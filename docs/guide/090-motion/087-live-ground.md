@@ -71,7 +71,7 @@ The panel says so when a part goes deeper than about twice its width.
 The settings are good as they are. Change them when you want to:
 
 - **Width**: 0 = as wide as the part.
-- **Open behind**: so many metres behind the part the walls keep standing. Type at least the length of a cable guide
+- **Stays open**: so many metres behind the part the walls keep standing. Type at least the length of a cable guide
   or box that follows in the slot. Do not tick that guide itself: it stands in the open slot. The app refuses it and says how
   many metres to type.
 - **Shuts within**: over so many metres after that, the slot fills up.

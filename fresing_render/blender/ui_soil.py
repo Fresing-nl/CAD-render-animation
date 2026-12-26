@@ -121,7 +121,7 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         col = split_props(box)
         col.enabled = it.slot
         units_fields.prop(col, it, "slot_width", "Width")
-        units_fields.prop(col, it, "slot_hold", "Open behind")
+        units_fields.prop(col, it, "slot_hold", "Stays open")
         units_fields.prop(col, it, "slot_within", "Shuts within")
         col.prop(it, "slot_own")
         sub = col.row(align=True)

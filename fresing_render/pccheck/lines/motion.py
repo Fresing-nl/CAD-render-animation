@@ -3563,7 +3563,7 @@ def motion_slot(ctx):
     scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
     s = scene.fresing
     t0 = time.time()
-    got = slot_example.set_up(scene, water=False, **slot_example.SHORT)     # (moving water: motion.wading)
+    got = slot_example.set_up(scene, **slot_example.DRY)
     ctx.metric("slot.set_up", time.time() - t0, "s")
     t0 = time.time()
     animation.bake(scene, got["animation"])

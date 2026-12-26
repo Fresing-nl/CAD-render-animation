@@ -668,7 +668,7 @@ def numbers(field, tile, slopes=None, marks=None, shapes: dict | None = None) ->
     n = C.TILE
     i0, j0 = tile[0] * n - 1, tile[1] * n - 1
     S, L = field.read(i0 - 2, j0 - 2, N + 6, N + 6)
-    S, L = S[2:-2, 2:-2], CL.beside(L, field.cell)
+    S, L = field.foot(i0 - 2, j0 - 2, S)[2:-2, 2:-2], CL.beside(L, field.cell)
     U = field.read_undug(i0, j0, N + 2, N + 2)
     out = np.zeros((ROWS, N, 4), np.float32)
     out[:N, :, 3] = CL.covered((S - U)[1:-1, 1:-1], L[1:-1, 1:-1])

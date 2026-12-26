@@ -219,9 +219,9 @@ def way(x: float, start: float, long_: float) -> tuple:
 
 
 def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True, before: float = 0.62, long_: float = WAY,
-           depths=DEPTHS) -> dict:
+           depths=DEPTHS, sea: bool = True) -> dict:
     """Beach, sea, machine, chain, ticks, its drive (``before``: the share of its way on the dry side), cables and steps. Nothing
-    is built. -> {"animation", "drive", "rig", "machine", "chain", "row", "cables"}."""
+    is built. -> {"animation", "drive", "rig", "machine", "chain", "row", "cables", "tip", "goes" (x, y)}."""
     from mathutils import Matrix
 
     from ..core import coast as C
@@ -233,7 +233,9 @@ def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True
     item = add_boom(scene)
     tip = reach(item)
     maker_coast.make(scene, C.Coast(**COAST))
-    if water:
+    if not sea:
+        s.background = "SKY"
+    elif water:
         s.sea.type = "NORTH_SEA"
         s.sea.beaufort = 3.0
         s.sea.swell_hs = 0.0
@@ -258,14 +260,18 @@ def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True
     d.speed = long_ / seconds
     a, b = drive.add_step(scene, d)
     add_animation(scene, d, float(b.duration), tip, depths)       # (it slows down in the bend: the drive says how long it takes)
-    if water:
+    if sea and water:
         moving_water.add(scene, [rig.top])
-    surroundings.waterline(scene)
-    return {"animation": a, "drive": d, "rig": rig, "machine": rig.top, "chain": item, "row": row, "cables": [i.name for i in its], "tip": tip}
+    if sea:
+        surroundings.waterline(scene)
+    return {"animation": a, "drive": d, "rig": rig, "machine": rig.top, "chain": item, "row": row, "cables": [i.name for i in its], "tip": tip,
+            "goes": (pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])}
 
 
 # a short film for the test tour, the PC check and the tests: it stands in the slot at 4 m when it ends
 SHORT = {"seconds": 16.0, "long_": 16.0, "before": -0.35, "depths": ((0.02, 0.50, 4.0, 0.0),)}
+# the same on the dry beach without the sea: the slot's walls and bottom are seen (a sea lies under the whole beach and shows its surf in a slot)
+DRY = {**SHORT, "before": 1.1, "sea": False}
 
 
 def result(scene, frame: int | None = None, ready: bool = True) -> dict:
@@ -328,17 +334,24 @@ def _vector(v):
     return Vector(v)
 
 
-def camera(scene, got: dict, cam, frame: int | None = None, back: float = 8.5, side: float = 3.4, up: float = 6.5) -> None:
-    """From behind and above, into the slot, at the film's last picture."""
+def camera(scene, got: dict, cam, frame: int | None = None, back: float = 8.5, side: float = 3.4, up: float = 6.5,
+           before_build: bool = False) -> None:
+    """From behind and above, into the slot, at the film's last picture. ``before_build``: the machine still stands at its start."""
     from mathutils import Matrix, Vector
     keep = scene.frame_current
     scene.frame_set(scene.frame_end if frame is None else frame)
     nose = named(scene, "NOSE WHEEL")
     m = nose.matrix_world @ (sum((Vector(c) for c in nose.bound_box), Vector()) / 8.0)
+    if before_build:
+        m += Vector((*got["goes"], 0.0))
     d = named(scene, "HIGH DECK").matrix_world.to_3x3().col[0].copy()
     d.z = 0.0
     d.normalize()
     z = named(scene, "HIGH DECK").matrix_world.translation.z
+    if before_build:
+        from . import maker_terrain
+        t, p = maker_terrain.current(scene), named(scene, "HIGH DECK").matrix_world.translation
+        z += float(t.height(p.x + got["goes"][0], p.y + got["goes"][1])) - float(t.height(p.x, p.y))
     look = Vector((m.x, m.y, z)) + d * 0.5
     eye = look - d * back + Vector((-d.y, d.x, 0.0)) * side + Vector((0.0, 0.0, up))
     cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
