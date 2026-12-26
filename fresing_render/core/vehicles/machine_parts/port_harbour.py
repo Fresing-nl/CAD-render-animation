@@ -1199,7 +1199,8 @@ def tower_box(m, v, c) -> list:
         zp = tz - .80 * k
         xa, xb, yp = front(zp) + .01, tx + .75, 1.05 * k
         out += grate("FOOT PLATFORM", xa, xb, -yp, yp, zp, .05, RAILS)
-        out += railing([(xa + .03, -yp + .02, zp), (xb - .02, -yp + .02, zp), (xb - .02, yp - .02, zp), (xa + .03, yp - .02, zp)], toe=False)
+        for s in BOTH:                                                # open in the middle, where the cylinder goes through
+            out += railing([(xa + .03, s * (yp - .02), zp), (xb - .02, s * (yp - .02), zp), (xb - .02, s * (.34 * k + .10), zp)], toe=False)
         out += [bar("PLATFORM ARM", PAINT, (xa - .03, s * .75 * k, zp - .60), (xb - .2, s * .75 * k, zp - .06), .06, .08) for s in BOTH]
         for s in BOTH:                                                # welds, slots, covers, lifting eyes on its sides
             y = s * (w + .001)
