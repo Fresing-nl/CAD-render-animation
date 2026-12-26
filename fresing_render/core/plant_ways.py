@@ -354,7 +354,8 @@ def _wrong(k: str, v, like) -> str:
 
 
 def grow(way: str, own: dict | None = None, seed: int = 1, lod: str = "DETAILED") -> MeshBuf:
-    """One shape: the plant ``seed`` of these numbers in version ``lod``."""
+    """One shape: the plant ``seed`` of these numbers in version ``lod``. (``core/plant_close.py`` grows its close-up form from the
+    very same numbers.)"""
     if lod not in P.LODS:
         raise WayError(f"A shape's version is one of {', '.join(P.LODS)}, not '{lod}'")
     n = numbers(way, own)
@@ -580,7 +581,27 @@ def _some(tw, share: float):
     return tuple(a[k] for a in tw)
 
 
-def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
+def _crown_twigs(n: Crown, rng, Q, par, R, nf: int, top, H: float):
+    """(the short twigs, the long hanging ones or None) of a crown's wood."""
+    middle = (top[0] * 0.5, top[1] * 0.5, n.base + (H - n.base) * (0.4 if n.form != "flat" else -0.2))
+    tw = P._twigs(Q, par, R, rng, n.twigs, n.twig, n.bend, n.up, max(n.tip * 3.0, 0.012), middle)
+    long_ = None
+    if n.hang:
+        ends = np.flatnonzero((par >= nf) & (R < n.tip * 3.5) & (Q[:, 2] > n.base + 0.15 * (H - n.base)))
+        ends = ends if len(ends) else np.arange(max(len(Q) - 40, 0), len(Q))
+        out = np.hypot(Q[ends][:, 0] - top[0], Q[ends][:, 1] - top[1])
+        ends = rng.choice(ends, max(n.hang // n.curtain, 1), p=(out + 0.1) / (out + 0.1).sum())   # more at its outside
+        k = rng.choice(ends, n.hang)                          # several from one branch end: they hang as curtains
+        out = _unit((Q[k] - np.array((top[0], top[1], 0.0))) * np.array((1.0, 1.0, 0.0)))
+        d = out * rng.uniform(0.06, 0.24, (n.hang, 1)) + rng.normal(0, 0.05, (n.hang, 3)) + np.array((0.0, 0.0, 0.12))
+        L = np.maximum(Q[k][:, 2] - rng.uniform(0.45, 1.2, n.hang), 0.3) / 0.95 * rng.uniform(0.45, 1.0, n.hang) ** 0.6
+        L = np.clip(L, 0.3, rng.uniform(*n.hang_long, n.hang))
+        long_ = (Q[k], d, L, np.full(n.hang, 1.05))          # over the edge, then straight down
+    return tw, long_
+
+
+def crown(n: Crown, seed: int, lod: str, close=None) -> MeshBuf:
+    """``close``: called with the grown wood and what draws its twigs, in place of drawing it (``plant_close``)."""
     if lod == "VIEW":
         return _crown_view(n, seed)
     rng = np.random.default_rng(7000 + seed)
@@ -622,6 +643,8 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
             main[cut.start:cut.stop - 1] = np.arange(cut.start + 1, cut.stop)
     skip = 0
     phase = float(rng.uniform(0, 6.28))
+    if close is not None:
+        return close(n, seed, rng, Q, par, main, R, stems, nf, top, H, phase)
     if n.ribs:                                              # a thick trunk: drawn with its folds, the branches from it
         skip = nf
         cut = stems[0]
@@ -642,20 +665,7 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
         fine = 0.0 if lod == "DETAILED" or bare else 0.0022 * n.height ** 0.7
         P._wood(b, Q, par, main, R, n.bark, lod == "DETAILED", fine, **kw)
     # the twigs (thin ends of the wood), the long hanging ones, and what grows on them
-    middle = (top[0] * 0.5, top[1] * 0.5, n.base + (H - n.base) * (0.4 if n.form != "flat" else -0.2))
-    tw = P._twigs(Q, par, R, rng, n.twigs, n.twig, n.bend, n.up, max(n.tip * 3.0, 0.012), middle)
-    long_ = None
-    if n.hang:
-        ends = np.flatnonzero((par >= nf) & (R < n.tip * 3.5) & (Q[:, 2] > n.base + 0.15 * (H - n.base)))
-        ends = ends if len(ends) else np.arange(max(len(Q) - 40, 0), len(Q))
-        out = np.hypot(Q[ends][:, 0] - top[0], Q[ends][:, 1] - top[1])
-        ends = rng.choice(ends, max(n.hang // n.curtain, 1), p=(out + 0.1) / (out + 0.1).sum())   # more at its outside
-        k = rng.choice(ends, n.hang)                          # several from one branch end: they hang as curtains
-        out = _unit((Q[k] - np.array((top[0], top[1], 0.0))) * np.array((1.0, 1.0, 0.0)))
-        d = out * rng.uniform(0.06, 0.24, (n.hang, 1)) + rng.normal(0, 0.05, (n.hang, 3)) + np.array((0.0, 0.0, 0.12))
-        L = np.maximum(Q[k][:, 2] - rng.uniform(0.45, 1.2, n.hang), 0.3) / 0.95 * rng.uniform(0.45, 1.0, n.hang) ** 0.6
-        L = np.clip(L, 0.3, rng.uniform(*n.hang_long, n.hang))
-        long_ = (Q[k], d, L, np.full(n.hang, 1.05))          # over the edge, then straight down
+    tw, long_ = _crown_twigs(n, rng, Q, par, R, nf, top, H)
     twig = 0.0030 * (n.height / 12.0) ** 0.5
     if lod != "FAR":
         near = lod == "DETAILED"
@@ -874,10 +884,10 @@ def shrub(n: Shrub, seed: int, lod: str) -> MeshBuf:
 # ---------------------------------------------------------------------------------------------- palms
 
 
-def palm(n: Palm, seed: int, lod: str) -> MeshBuf:
+def palm(n: Palm, seed: int, lod: str, close=None) -> MeshBuf:
     """One palm – or ``stems`` of them round one foot, the others smaller and leaning out."""
     if n.stems < 2 or lod == "VIEW":
-        return _palm(n, seed, lod)
+        return _palm(n, seed, lod, close=close)
     rng = np.random.default_rng(7500 + seed)
     b = MeshBuf()
     a0 = rng.uniform(0, 6.28)
@@ -895,7 +905,7 @@ def palm(n: Palm, seed: int, lod: str) -> MeshBuf:
     return b
 
 
-def _palm(n: Palm, seed: int, lod: str, among: int = 1) -> MeshBuf:
+def _palm(n: Palm, seed: int, lod: str, among: int = 1, close=None) -> MeshBuf:
     rng = np.random.default_rng(7000 + seed)
     b = MeshBuf()
     H = n.height * rng.uniform(0.92, 1.0)
@@ -959,6 +969,8 @@ def _palm(n: Palm, seed: int, lod: str, among: int = 1) -> MeshBuf:
         V = np.stack([p0, p1 + w, p2, p1 + w2], 1).reshape(-1, 3)
         b.add(V, (i[:, None] * 4) + np.arange(4)[None], n.mat, np.clip(tint, 0, 1))
         return b
+    if close is not None:                                   # the close-up form draws the same stem and fronds its own way
+        return close(n, seed, rng, H, stem, r, z, heart, at, side, out, long_, tint, down, a0)
     kk = len(turn)
     cuts = {"DETAILED": 9, "LIGHT": 6, "FAR": 3}[lod]
     ts = np.linspace(0.0, 1.0 if not n.fan else 1.0 - n.blade, cuts)

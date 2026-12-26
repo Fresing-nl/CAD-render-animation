@@ -56,6 +56,7 @@ PLANTS = (
            "twig": (0.35, 0.75), "up": 0.3, "per": 9, "leaf": 0.34, "wide": 0.42, "outline": "narrow", "face": 1.1, "droop": 0.35, "far": 1.10,
            "bark": "bark_kapok", "mat": "leaf_kapok"},
           **_FALLS, genera=("ceiba", "bombax"), ground={"mud": 0.7},
+          close={"bark": "smooth", "depth": 0.007, "leaf": "hand", "thorns": 420, "litter": 520, "litter_far": 5.5, "sticks": 25},
           source=("https://en.wikipedia.org/wiki/Ceiba_pentandra", "https://www.nparks.gov.sg/florafaunaweb/flora/2/7/2797")),
     Plant("meranti", "Meranti", "Shorea leprosula", "broadleaf", "tree", (20.0, 34.0),
           {"form": "full", "height": 27.0, "radius": 5.6, "base": 16.0, "widest": 0.55, "top": 0.45, "lumps": 26, "lump": 2.1, "flat": 0.62, "points": 760,

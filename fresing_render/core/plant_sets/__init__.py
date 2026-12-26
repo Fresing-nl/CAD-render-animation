@@ -47,6 +47,7 @@ class Plant:
     wades: float = 0.0           # m of water it stands in at most (a mangrove); 0 = water keeps it off
     autumn: tuple | None = None  # KEPT FREE (0818, season): its leaves' two colours in autumn; None = as in summer
     bare: bool = False           # KEPT FREE (0818, season): stands without leaves out of season
+    close: dict = field(default_factory=dict)    # what it looks like from 0.5 – 5 m (core/plant_close.Close's numbers)
     source: tuple = ()           # links: where its height, crown, bark and leaf were looked up
 
     @property

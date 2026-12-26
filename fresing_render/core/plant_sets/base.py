@@ -7,10 +7,13 @@ from . import Plant
 PLANTS = (
     Plant("coconut_palm", "Coconut palm", "Cocos nucifera", "broadleaf", "palm", (9.0, 19.0), {}, genera=("cocos",),
           ground={"sand": 1.0, "gravel": 0.3}, reach=5.6,
+          close={"litter": 90},
           source=("https://www.nparks.gov.sg/florafaunaweb/flora/5/6/5618",)),
     Plant("umbrella_acacia", "Umbrella acacia", "Vachellia tortilis", "broadleaf", "umbrella", (5.0, 12.0),
           {"bark": "bark_acacia", "mat": "leaf_acacia"}, cycle="deciduous", genera=("vachellia", "acacia", "senegalia"),
           species=("vachellia tortilis", "acacia tortilis"), ground={"sand": 0.7, "gravel": 0.3},
+          close={"depth": 0.014, "cell": 0.026, "long": 6.0, "twist": 0.05, "leaf": "feather", "spikes": 0.075, "pods": 260, "pod": "coil",
+                 "litter": 420, "roots": 1.1, "sticks": 90},
           source=("https://en.wikipedia.org/wiki/Vachellia_tortilis", "https://www.fao.org/4/Q2934E/Q2934E05.htm")),
     Plant("italian_cypress", "Italian cypress", "Cupressus sempervirens", "conifer", "column", (9.0, 17.0),
           {"bark": "bark_grey", "mat": "needles_cypress"}, leaf="needleleaved", genera=("cupressus",),
