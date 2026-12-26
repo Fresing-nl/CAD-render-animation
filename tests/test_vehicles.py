@@ -187,6 +187,29 @@ def test_parts_meet_where_the_whole_has_them(scene):
     assert not B.shapes() and not [o for o in bpy.data.objects if B.PART in o]
 
 
+def test_a_trailer_in_parts_stands_as_its_choices_say(scene):
+    """Task 0836d1: legs up, body tipped with its tailgate, rear doors on hinges; the same place for every point as in one piece."""
+    sp = V.new("semi_tipper", design="semi_tipper_round", tip="up", legs="up")
+    v = B.add(scene, sp, (1, 2, 0), .7, parts=True)
+    bpy.context.view_layer.update()
+    obs = {o[B.PART]: o for o in B._own_objects(v)}
+    assert obs["tailgate"].parent == obs["tip"] and obs["tip"].parent == v
+    m, inv = bake.model(sp, "light"), v.matrix_world.inverted()
+    for node in ("tip", "tailgate", "legs", "wheel_1l", "wheel_3r"):
+        a = np.empty(3 * len(obs[node].data.vertices), "f")
+        obs[node].data.vertices.foreach_get("co", a)
+        M, P = np.array(inv @ obs[node].matrix_world), np.concatenate([p.V for p in m.parts if p.node == node])
+        W = a.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+        assert np.allclose(W.min(0), P.min(0), atol=2e-3) and np.allclose(W.max(0), P.max(0), atol=2e-3), node
+    B.change(scene, v, tip="down")
+    obs = {o[B.PART]: o for o in B._own_objects(v)}
+    assert obs["tip"].rotation_euler.y == 0 and obs["tailgate"].parent == obs["tip"]
+    assert all(o[build.PROP_UID] == f"vehicle {v.name} {n}" for n, o in obs.items())
+    rig = vehicle_rig.set_up(scene, v, B.rig(v), name=v.name)
+    assert rig and B.rig(v)["hitch"]["at"][2] == pytest.approx(1.15)
+    B.remove(scene, B.add(scene, V.new("semi_heavy"), parts=True))
+
+
 def test_the_companys_logo_lies_on_its_sides(scene, tmp_path, monkeypatch):
     from fresing_render.blender import locations
     from fresing_render.core import brand
