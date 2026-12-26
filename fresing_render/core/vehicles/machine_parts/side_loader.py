@@ -45,7 +45,7 @@ def air_tyre(R, w, rim, blocks, count, deep, bulge, crown=.05, mat="rubber"):
     else:
         side = [(rim - .006, b * .72), (rim + .034, b * .87), (rim + .46 * H, b * (1.0 + bulge)), (rim + .66 * H, b * (1.0 + bulge)), (r0 - .012, b * .955)]
     h = side + [(r0 - float(fall(q * b)), q * b) for q in ((.92, .6, .3, 0.0) if K.close() else (.92, 0.0))]
-    out = [K._revolved("TYRE", mat, [(rim - .006, -b * .72), (rim + .46 * H, -b), (r0 - float(fall(.9 * b)), -b * .92)] + h[::-1], 60 if K.close() else 30, 50)]
+    out = [K._revolved("TYRE", mat, [(rim - .006, -b * .72), (rim + .46 * H, -b), (r0 - float(fall(.9 * b)), -b * .92)] + h[::-1], 56 if K.close() else 30, 50)]
     ps = []
     for o in blocks:
         q = np.asarray(o, float) * [P, b]
@@ -59,12 +59,24 @@ def air_tyre(R, w, rim, blocks, count, deep, bulge, crown=.05, mat="rubber"):
     return out + around([K.joined(ps)], count)
 
 
+def eased(pts, r, step):
+    """A line [(a, b)] whose corners are bent with radius ``r``, in as few steps as a turn of ``step`` degrees each needs."""
+    P, out = np.asarray(pts, float), [np.asarray(pts[0], float)]
+    for a, p, c in zip(P, P[1:], P[2:]):
+        u, w = (p - a) / np.linalg.norm(p - a), (c - p) / np.linalg.norm(c - p)
+        t = np.arccos(np.clip(u @ w, -1, 1))
+        d = min(r * np.tan(t / 2), .45 * np.linalg.norm(p - a), .45 * np.linalg.norm(c - p))
+        q = np.linspace(0, 1, max(1, int(np.ceil(np.degrees(t) / step))) + 1)[:, None]
+        out += list((1 - q) ** 2 * (p - u * d) + 2 * q * (1 - q) * p + q ** 2 * (p + w * d))
+    return [tuple(p) for p in [*out, P[-1]]]
+
+
 def air_wheel(m, v, kind="road", mat="rim", rim=.56, dish=.35, nuts=8, hub=.42, planet=False, text=""):
     """A tyre with its blocks on a pressed steel wheel. ``rim`` = the bead's share of the radius, ``dish`` = how far out the disc lies (share of half the width)."""
     R, w = v.tyre_r, v.tyre_w
     b, rr, k = w / 2, R * rim, R / .40
     if kind == "road":
-        t = air_tyre(R, w, rr, ROAD, 26, .011 * k, .02)
+        t = air_tyre(R, w, rr, ROAD, 24, .011 * k, .02)
     elif kind == "grip":
         t = air_tyre(R, w, rr, [GRIP, [(u + .5, -y) for u, y in GRIP[::-1]]], 17, .026 * k, .03, .045)
     else:
@@ -73,10 +85,10 @@ def air_wheel(m, v, kind="road", mat="rim", rim=.56, dish=.35, nuts=8, hub=.42, 
     f = b * dish
     lip = [(rr * .70, f - .012), (rr * .80, f + .003), (rr * .865, f + .012), (rr * .905, max(b * .62, f + .016)), (rr * .930, max(b * .76, f + .02)), (rr * .985, b * .84), (rr * 1.015, b * .885), (rr * 1.03, b * .87), (rr * 1.0, b * .79)]
     if m.close:
-        lip = [(p[0], p[1]) for p in L.bent([(*p, 0.0) for p in lip], .009, 1)]
+        lip = eased([lip[q] for q in (0, 2, 4, 5, 6, 7, 8)], .014, 21)
     elif m.near:
-        lip = [lip[q] for q in (0, 2, 3, 5, 7)]
-    m.add(turned("RIM", mat, lip + [(rr * .955, b * .72), (rr * .94, -b * .8), (rr * .80, -b * .8), (rr * .80, f - .03), (rr * .70, f - .024)][:4 if m.close else 2], 48),
+        lip = [lip[q] for q in (0, 2, 4, 5, 7)]
+    m.add(turned("RIM", mat, lip + [(rr * .955, b * .72), (rr * .94, -b * .8), (rr * .80, -b * .8), (rr * .80, f - .03), (rr * .70, f - .024)][:4 if m.close else 2], 44),
           turned("DISC", mat, [(0, f - .010), (rr * hub, f - .010), (rr * hub + .010, f - .006), (rr * .72, f - .006), (rr * .75, f - .012), (rr * .75, f - .03)] if m.close else [(0, f - .008), (rr * .75, f - .008), (rr * .75, f - .03)], 40, 15))
     if m.light:
         return
@@ -89,10 +101,10 @@ def air_wheel(m, v, kind="road", mat="rim", rim=.56, dish=.35, nuts=8, hub=.42, 
     else:
         h = .055 * k
         m.add(turned("HUB", "castiron", [(0, f + h), (c * .40, f + h), (c * .48, f + h - .006), (c * .52, f + h * .35), (c * .66, f + .010), (c * .70, f - .02)], 36),
-              few(turned("HUB CAP", "zinc", [(0, f + h + .010), (c * .22, f + h + .009), (c * .30, f + h + .003), (c * .30, f + h - .01), (0, f + h - .01)], 26)))
+              few(turned("HUB CAP", "zinc", [(0, f + h + .010), (c * .22, f + h + .009), (c * .30, f + h + .003), (c * .30, f + h - .01)], 32)))
     m.add(around(_nut(rr * (.56 if planet else .47), f - .006, .0095 * k if m.close else .010 * k, "zinc", True), nuts, .39 if hub < .5 else 0.0))
     if m.close:
-        m.add(around([revolve("RIM HOLE", "dark", [(0, .0006), (.014 * k, .0006), (.014 * k, 0)], 18).moved(t=(rr * .63, f - .0058, 0))] if hub < .5 else [], 6, .3),
+        m.add(around([revolve("RIM HOLE", "dark", [(0, .0006), (.014 * k, .0006)], 14).moved(t=(rr * .63, f - .0058, 0))] if hub < .5 else [], 6, .3),
               tube("VALVE", "seal", [(rr * .80, f + .002, .02), (rr * .815, f + .034, .02)], .005 * k, 8))
 
 
@@ -155,7 +167,7 @@ def treads(at, turn=0.0, n=2):
     ps = []
     for k in range(n):
         y, w, hh = (-.13 + .20 * k, .036 if k else .032, .075 if k else .105)
-        one = [slab("PEDAL", "blackpaint", rounded([(-hh, -w), (hh, -w), (hh, w), (-hh, w)], .010, 3), TOP, -.004, .004, .002), *[rbox("PEDAL RIB", "rubber", (.010, 2 * w - .010, .006), (x, 0, .006), .002, 1) for x in np.linspace(-hh + .018, hh - .018, 5)]]
+        one = [slab("PEDAL", "blackpaint", rounded([(-hh, -w), (hh, -w), (hh, w), (-hh, w)], .010, 3), TOP, -.004, .004, .002), *few([rbox("PEDAL RIB", "rubber", (.010, 2 * w - .010, .006), (x, 0, .006), .002, 1) for x in np.linspace(-hh + .018, hh - .018, 5)])]
         ps += [p.moved(R, (0, y, .115)) for p in one] + [tube("PEDAL LEVER", "blackpaint", [(.02, y, .10), (.09, y, .16), (.13, y, .30)], .008, 8)]
     return [p.moved(L.turn_z(turn), at) for p in ps]
 
@@ -190,7 +202,7 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
     else:                                                             # round tubes in the corners, plates between them that end on their round
         c, e = .040, .036
         for y in (y0 + c, y1 - c):
-            m.add(tube(name + " POST", mat, L.bent([(x1 - c, y, z0), (x1 - c, y, low - .02), (x1 - rake - c, y, zr)], .15, 7), c, 40 if m.close else 20), tube(name + " POST", mat, [(x0 + c, y, z0), (x0 + c, y, zr)], c, 40 if m.close else 20))
+            m.add(tube(name + " POST", mat, L.bent([(x1 - c, y, z0), (x1 - c, y, low - .02), (x1 - rake - c, y, zr)], .15, 7), c, 28 if m.close else 14), tube(name + " POST", mat, [(x0 + c, y, z0), (x0 + c, y, zr)], c, 28 if m.close else 14))
         wall = np.array([(x0 + e, z0), (x1 - e, z0), (x1 - e, low - .02), (x1 - rake - e, zr), (x0 + e, zr)])
         m.add(slab(name + " SIDE", mat, wall, SIDE, *sorted((ys, ys + so * t)), .004, holes=[sw]), slab(name + " SIDE", mat, wall, SIDE, *sorted((yo, yo - so * t)), .004, holes=[do] + qw),
               slab(name + " BACK", mat, rect(y0 + e, z0, y1 - e, zr, 0, 1), FRONT, x0, x0 + t, .004, holes=[rw]), slab(name + " FRONT", mat, rect(y0 + e, z0, y1 - e, low - .012, 0, 1), FRONT, x1 - t, x1, .004),
@@ -223,7 +235,7 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
     o = rounded([(x0 - .030, y0 - .022), (x1 - rake + .075, y0 - .022), (x1 - rake + .075, y1 + .022), (x0 - .030, y1 + .022)], .07, 12)
     if m.light:                                                       # as wide as with its mirror
         m.add(rbox("MIRROR", "plastic", (.05, .15, .25), (fx(zr) + .10, yo + so * .14, zr - .33), 0, 0))
-    m.add(slab(name + " ROOF", roof, o, TOP, zr - .006, zt - .012, .020, seg=6 if m.close else 2), slab(name + " ROOF", roof, K.grown(o, -.075), TOP, zt - .030, zt, .012, seg=4 if m.close else 1, both=False))
+    m.add(slab(name + " ROOF", roof, o, TOP, zr - .006, zt - .012, .020, seg=4 if m.close else 2), slab(name + " ROOF", roof, K.grown(o, -.075), TOP, zt - .030, zt, .012, seg=4 if m.close else 1, both=False))
     if m.near:
         m.add(slab("ROOF HATCH", "gloss", rounded([(x0 + .16, yc - W * .28), (x1 - rake - .20, yc - W * .28), (x1 - rake - .20, yc + W * .28), (x0 + .16, yc + W * .28)], .04, 5), TOP, zt - .004, zt + .010, .005))
         # the wiper over the windscreen
@@ -236,7 +248,7 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
     # ---- inside
     sx = seat_x if seat_x is not None else x0 + .40
     ow = yc
-    m.add(L.seat((sx, ow, z0 + .24), 0, .95), rbox("SEAT BOX", "plastic", (.42, .42, .21), (sx, ow, z0 + .135), .02, 4), steering((sx + wheel, ow, z0 + .70), 0, min(.62, (x1 - sx - wheel - .04) / .5)), rest((sx, ow, z0 + .24)))
+    m.add(L.seat((sx, ow, z0 + .24), 0, .95), rbox("SEAT BOX", "plastic", (.42, .42, .21), (sx, ow, z0 + .135), .02, 3), steering((sx + wheel, ow, z0 + .70), 0, min(.62, (x1 - sx - wheel - .04) / .5)), rest((sx, ow, z0 + .24)))
     if m.near:
         m.add(floor_mat(x0 + t + .012, x1 - t - .012, y0 + t + .012, y1 - t - .012, z0 + .03), treads((min(sx + wheel + .12, x1 - .22), ow, z0 + .045)),
               slab("CAB LINING", "greypaint", rounded([(y0 + t + .012, z0 + .04), (y1 - t - .012, z0 + .04), (y1 - t - .012, zr - .012), (y0 + t + .012, zr - .012)], .02, 3), FRONT, x0 + t + .001, x0 + t + .009, .002, holes=[K.grown(rw, .016)]),
@@ -509,7 +521,6 @@ def place(m, v):
     if m.near:
         for s, t in ((1, "l"), (-1, "r")):
             L.work(m, f"work_front_{t}", (x1 - .12 + .060, c["yc"] + s * (y1 - y0) * .34, zr - .045 + .085), (1, 0, -.30), (.12, .085, .05), bow=False)
-        L.work(m, "work_side", (x0 + .28, y1 + .052, zr - .010), (0, 1, -.45), (.115, .080, .045), bow=False)
         a, b = np.array([c["fx"](zr - .16) - .04, y0 + .01, zr - .16]), np.array([c["fx"](zr - .16) + .10, y0 - .15, zr - .20])
         m.add(tube("MIRROR ARM", "blackpaint", L.bent([a, (a + b) / 2 + (0, 0, .03), b, b - (0, 0, .22)], .04, 5), .009, 10), [p.moved(L.turn_z(-8), b - (0, 0, .13)) for p in _mirror()])
         L.signs(m, [("round", .07, (x0 + .16, y0 - .001, z0 + .34), (0, -1, 0)), ("warn", .07, (x0 + .16, y0 - .001, z0 + .46), (0, -1, 0))])
