@@ -918,7 +918,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Opus · Medium | open – **can start** (brief 26 Dec) | tasks/0856-pose-to-pose-time-line.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | built, `[full run]` green; sent back 26 Dec 15:25: merge `main` in (`props.py`, `reimport.py`, `ui_setup.py`), one more `[full run]`, queue again – `claude/inspiring-meitner-i1z19w` | tasks/0857-more-joints-and-mechanisms.md |
-| 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | open – **can start** (brief 26 Dec); pictures for his OK | tasks/0858-cranes-on-ships.md |
+| 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
 | 0858d | **Cranes on a ship's deck: Riding the ship, winch modes** | worker | Opus · High | **running** (26 Dec; branch claude/trusting-hamilton-gwjnld); clip for his OK | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0858d (0858a merged); brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
