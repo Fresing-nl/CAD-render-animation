@@ -16,6 +16,7 @@ from . import truck_big_mast as M
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, ball_box, bent, bolt, circle, cross, ease, ext, few, grown, pin, rbox, rect, revolve, rod, rounded,
                     shell, slab, soft, tube, turned, unit)
 from .truck_big_skin import fine
+from .truck_big_wheels import steered
 from .truck_big_cab import MOST, cast, join, less, meet, Cab, drawn, fair, hit, skin
 
 ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "swing", "clear", "arm_wide", "run", "place")
@@ -92,30 +93,28 @@ def front_beams(m, v, wheel, top, back, low, mat="greypaint"):
     return y0, y1
 
 
-def steer_axle(m, x, R, y_in, k, top, w, swing):
-    """The rear axle: a deep welded beam, its steering cylinder across, the arms to the hubs, the pin it swings on."""
-    z = R * .985
-    b = y_in - .075 * k
-    o = [(-b, z - .09 * k), (-b * .55, z - .15 * k), (b * .55, z - .15 * k), (b, z - .09 * k), (b, z + .09 * k), (b * .5, z + .13 * k), (-b * .5, z + .13 * k), (-b, z + .09 * k)]
-    m.add(cast("STEERING AXLE", "castiron", ext(soft(o, .05), FRONT, x - .11 * k, x + .11 * k, .018), .016, tol=2.0) if m.near else slab("STEERING AXLE", "castiron", o, FRONT, x - .1, x + .1))
+def steer_axle(m, v, k, top):
+    """The rear axle: a welded box, waisted, open at both ends – the arms with the wheels come out of it, the rod that steers them beside each –, and the pin
+    it swings on under the counterweight."""
+    a = steered(v)
+    c, z, x, g = a.c, a.z, -v.wheelbase, a.g
     if m.light:
+        m.add(rbox("STEERING AXLE", "castiron", (.16 * g, 2 * c, .10 * g), (x, 0, z), 0, 0))
         return
-    Rw = math.hypot(R, w / 2) - .014                                 # (a tyre's corner is round)
-    c = min(math.radians(swing), math.atan2(2 * R, w))
-    ye = y_in / .98 + R * math.sin(c) + w / 2 * math.cos(c)          # the wheel's middle: ``clear`` is where its corner comes when it is steered most
-    for s in L.BOTH:                                                 # the blocks under the counterweight that hold its pin
-        m.add(slab("AXLE BEARING", "castiron", [(-.14 * k, top + .03), (-.14 * k, z + .24 * k), (-.07 * k, z + .08 * k), (.07 * k, z + .08 * k), (.14 * k, z + .24 * k), (.14 * k, top + .03)], FRONT, *sorted((x + s * .125 * k, x + s * .185 * k)), .004))
-    m.add(tube("STEERING CYLINDER", "blackpaint", [(x - .19 * k, -b * .42, z), (x - .19 * k, b * .42, z)], .062 * k, 24 if m.close else 12), tube("STEERING ROD", "chrome", [(x - .19 * k, -b * .80, z), (x - .19 * k, b * .80, z)], .032 * k, 14), rod_eyes(x, z, b, k))
-    # the yoke at each end, hollow round the wheel's middle (``ye``): a steered wheel's corner and its hub go past it at every angle
-    a = np.radians(np.linspace(-34, 34, 15 if m.close else 9))
-    o = np.concatenate([np.stack([Rw * np.sin(a), ye - Rw * np.cos(a)], 1), [(.12 * k, ye - Rw - .13 * k), (-.12 * k, ye - Rw - .13 * k)]])
-    m.two(slab("STEERING YOKE", "castiron", o + [x, 0], TOP, z - .075 * k, z + .075 * k, .010 if m.close else .004))
-    m.two(turned("KINGPIN", "castiron", [(0, .16 * k), (.05 * k, .16 * k), (.062 * k, .14 * k), (.062 * k, -.14 * k), (.05 * k, -.16 * k), (0, -.16 * k)], 26).moved(L.UP, (x, b + .01, z)), rbox("STEERING ARM", "castiron", (.24 * k, .05 * k, .055 * k), (x - .10 * k, b * .86, z), .015, 2))
-    m.add(pin((x - .17 * k, 0, z + .15 * k), (x + .17 * k, 0, z + .15 * k), .05 * k))
-
-
-def rod_eyes(x, z, b, k):
-    return [turned("ROD EYE", "castiron", [(0, .035 * k), (.045 * k, .035 * k), (.045 * k, -.035 * k), (0, -.035 * k)], 22).moved(L.UP, (x - .19 * k, s * b * .84, z)) for s in L.BOTH]
+    w0, w1, t = a.mid, a.mouth, .009 * g
+    seg = 2 if m.close else 1
+    plan = rounded([(x - w0, 0), (x - w1, -c), (x + w1, -c), (x + w0, 0), (x + w1, c), (x - w1, c)], [.05, .016, .016, .05, .016, .016], 4 if m.close else 2)
+    m.add(slab("STEERING AXLE", "castiron", plan, TOP, z - .046 * g, z - .030 * g, .004, seg=seg), slab("STEERING AXLE", "castiron", plan, TOP, z + .064 * g, z + .080 * g, .004, seg=seg))
+    for s in L.BOTH:
+        wall = [(x + s * w0, 0), (x + s * w1, c - .012), (x + s * (w1 - t), c - .012), (x + s * (w0 - t), 0), (x + s * (w1 - t), -c + .012), (x + s * w1, -c + .012)]
+        m.add(slab("STEERING AXLE", "castiron", np.array(wall), TOP, z - .032 * g, z + .066 * g, 0))
+        m.add(few([bolt((x + s * (w1 - .035), y * (c - .035), z + .080 * g), (0, 0, 1), .013) for y in L.BOTH]))
+    zp = z + .080 * g + .085 * k                                     # the pin it swings on, in an eye on the box, its two blocks under the counterweight
+    eye_ = [(-.13 * k, z + .078 * g), (.13 * k, z + .078 * g), *[(.075 * k * math.cos(b), zp + .075 * k * math.sin(b)) for b in np.radians(np.linspace(-10, 190, 15 if m.close else 9))]]
+    m.add(slab("STEERING AXLE", "castiron", eye_, FRONT, x - .10 * k, x + .10 * k, .008, seg=seg))
+    for s in L.BOTH:
+        m.add(slab("AXLE BEARING", "castiron", [(-.14 * k, top + .03), (-.14 * k, zp + .06 * k), (-.07 * k, zp - .07 * k), (.07 * k, zp - .07 * k), (.14 * k, zp + .06 * k), (.14 * k, top + .03)], FRONT, *sorted((x + s * .115 * k, x + s * .175 * k)), .004))
+    m.add(pin((x - .19 * k, 0, zp), (x + .19 * k, 0, zp), .045 * k))
 
 
 def stack(m, x, y, z0, z1, r=.048, side=1):
@@ -374,7 +373,7 @@ def heavy_drive(m, v):
     o, k = q.cab, min(q.R / .56, 1.15)
     frame(m, v, q)
     drive_axle(m, q.R, q.inner + .02, k)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), min(k, 1.1), v.rear_r * .985 + q.arch, v.rear_w, v.swing)
+    steer_axle(m, v, min(k, 1.1), v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, o.x0 - .10, -o.half - .13, q.hood - .30, v.top + .02)
         intake(m, o.x0 - .10, o.half + .13, q.hood - .30, v.top - .06)

@@ -3,9 +3,11 @@ bars that bite into soft ground. Drawn as the left wheel, its outer side +y."""
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 
+from ..machine_arm import Node, Put
 from ..machine_frame import Run, Shape
 from . import _lift as L
 from . import truck_small_hidden as H
@@ -198,6 +200,38 @@ def rows(twin):
     return of
 
 
+def steered(v) -> SimpleNamespace:
+    """The steered axle, from its middle outwards, as ``truck_small.steered``: a box (half ``mid`` / ``mouth`` long, ``c`` wide), an arm that swings a little in it,
+    the wheel's king pin ``e`` inside the wheel's middle, its lug ``lug`` behind the pin with the rod that steers it."""
+    g = min(max(v.rear_r / .30, 1.0), 2.3)
+    e, half, y = v.rear_w / 2 + .005, .026 * g, halves(v)[1]
+    slip = math.atan2(half + .004, v.rear_r * .37)                   # so far the arm must turn out of the tyre's plane
+    return SimpleNamespace(g=g, e=e, half=half, slip=slip, y=y, c=v.clear - .012, z=v.rear_r * .985, long=y - e - .012, lug=.050 * g, mid=.085 * g, mouth=e + .028 + half)
+
+
+def steering(v, r) -> None:
+    """On each steered wheel its hub with the fork round the king pin; on that pin the arm into the axle and the rod, both of which follow the wheel."""
+    q, x = steered(v), -v.wheelbase
+    size = {"long": round(q.long, 4), "wide": round(.42 * v.rear_w / 2 - .02, 3), "r": round(v.rear_r * .145, 3), "thick": round(q.e, 4), "high": round(q.g, 3)}
+    for a, n in ((1, "l"), (-1, "r")):
+        w = "wheel_r" + n
+        pin_, lug = (x, a * (q.y - q.e), q.z), (x - q.lug, a * (q.y - q.e), q.z)
+        r.puts.append(Put("truck_knuckle", {**size, "part": 0}, w, (x, a * q.y, q.z), "axle", (1, a)))
+
+        def swings(p, at, a=a, w=w):
+            """How far the arm turns on its wheel: it points at the axle's middle, and out of the tyre's way when that stands across."""
+            P = at(w, (x, a * (q.y - q.e), q.z), "body")
+            t = math.atan2(a * (P[0] - x), q.y - a * P[1])           # the wheel's own angle
+            to = math.atan2(-a * (P[0] - x), a * P[1])               # towards the middle
+            s_ = 1.0 if t > 0 else -1.0
+            free = q.slip - (math.pi / 2 - abs(t))                   # out of the tyre's plane, seen from straight across
+            return math.degrees((s_ * free if free > s_ * to else to) - t)
+        r.nodes[f"steer_{n}"] = Node(f"steer_{n}", "Steering arm", w, pin_, "z", swings)
+        r.nodes[f"rod_{n}"] = Node(f"rod_{n}", "Steering rod", w, lug, "z", swings)
+        r.puts.append(Put("truck_knuckle", {**size, "part": 2}, f"steer_{n}", pin_, "axle", (1, a)))
+        r.puts.append(Put("truck_knuckle", {**size, "part": 3}, f"rod_{n}", lug, "axle", (1, a)))
+
+
 def inside(v) -> float:
     """The inner side of the front wheels, from the middle."""
     return v.width / 2 - v.tyre_w * (2 if v.run == "big_twin" else 1) - (.03 if v.run == "big_twin" else 0)
@@ -207,6 +241,6 @@ ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w")
 SIZE = ("tyre_r", "tyre_w", "tyre", "driven")
 MODULES = (
     Shape("big_outer", "Wheel, the outer one of a pair", outer, asks=SIZE, budget=MOST["wheel"]), Shape("big_single", "Wheel of a big truck", single, asks=SIZE, budget=MOST["wheel"]), Shape("big_second", "Wheel, the inner one of a pair", second, asks=SIZE, budget=MOST["tyre"]), Shape("rough_wheel", "Wheel for soft ground", rough, asks=SIZE, budget=MOST["wheel"]),
-    Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", gives=("twin",)),
-    Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second"),
-    Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second"))
+    Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", beam=False, gives=("twin",)),
+    Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second", beam=False),
+    Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second", beam=False))

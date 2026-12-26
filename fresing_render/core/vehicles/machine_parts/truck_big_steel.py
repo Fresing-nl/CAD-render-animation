@@ -230,7 +230,7 @@ def engine(m, v):
         m.add(tube("CROSS TUBE", "greypaint", [(-R * .72, -yb - .01, d - .32), (-R * .72, yb + .01, d - .32)], .065, 22), rbox("VALVE BLOCK", "zinc", (.16, .46, .20), (-R - .008, -.04, zv), .012, 2),
               *(tube("HOSE", "hose", [(-R, y, zv), (-R + .22, y, zv + .02), (-R * .3, y * .8, min(R + .42, zv - .10)), (n - .20, y * .7, R + .34)], .013, 8, spline=4) for y in (-.20, -.13, -.06, .01, .08, .15)))
     drive_axle(m, R, q.inner + .02, k)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
+    steer_axle(m, v, k, v.rear_r * .985 + q.arch)
     if m.near:
         z = q.hood - .08
         stack(m, q.cw1 + .16, -q.hw - .16, d + .02, (v.top if not q.low else q.hood + .75) - .10, .058)

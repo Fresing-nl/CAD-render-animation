@@ -215,7 +215,7 @@ def mid_drive(m, v):
     if m.near:
         m.add(*(tube("HOSE", "hose", [(-R * .54, y, R + .20), (-R * .3, y, R + .22), (n - .10, y * .8, R + .10)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .02, k)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
+    steer_axle(m, v, k, v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, q.x0 - .10, -q.half + .02, q.zs - .03, v.top + .06, .040)
 

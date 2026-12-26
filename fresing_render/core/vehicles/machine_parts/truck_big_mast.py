@@ -11,6 +11,7 @@ from ..machine_frame import Arm, Field, Number, Option, Shape
 from . import _lift as L                                              # noqa: F401
 from ._kit import back_of, tool_scale
 from .lift_mast import FREE, STAGES, Way, height, stand
+from .truck_big_wheels import steering
 
 SHIFT = .06                                                           # metres to each side
 SIDE_SHIFT = Field("side", "Shifts the forks sideways", (Option("yes", "Yes", 3), Option("no", "No", 1)))
@@ -110,8 +111,12 @@ def rig_of(kind, back_, forth):
         r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .10), Move("tilt", "Mast tilted back", -forth, back_, "°", .5)]
         (fx, _z, mz), y, x0 = tilt(v), cylinder_y(v) - 1.6 * o.s * .06 - .01, back(v)
         for i, c in enumerate(r.lines):
-            if c.id == "tilt_hose":                                   # over the axle, not down before it
-                r.lines[i] = hose(c.id, c.name, base, (base, (fx + .06, y - .05, mz - .18)), (1, 0, -.15), ("mast", (x0 - .022, y - .05, mz - .12)), (-1, 0, -.15), .010, 1.05)
+            if c.id == "tilt_hose":                                   # from a block on the beam the tilting cylinders push from, over the axle, to one on the mast's middle tie
+                q, yh = sizes(v)["tilt_r"], cylinder_y(v) - max(.05, sizes(v)["tilt_r"] + .045)
+                high = next(u.v["high"] for u in r.puts if u.shape == "lm_rails" and u.v["part"] == 0)
+                a, b = (fx + 1.5 * q - .002, yh, tilt(v)[1] - 2.4 * q - .051), (back(v) - .018 * o.s - .002, yh, o.foot + .53 * high)
+                r.puts += [Put("big_block", {}, base, a, "arm"), Put("big_block", {}, "mast", b, "arm", (-1, 1))]
+                r.lines[i] = hose(c.id, c.name, base, (base, (a[0] + .044, yh, a[2])), (1, 0, .3), ("mast", (b[0] - .044, yh, b[2])), (-1, 0, -.6), .010, 1.06)
             elif c.shape == "chain":
                 r.lines[i] = replace(c, v={**c.v, "thick": min(c.v["thick"], .0105)})
         dx = gap(o.s) - .024
@@ -131,6 +136,7 @@ def rig_of(kind, back_, forth):
             if u.shape == "lm_bracket" and dx > 0:
                 r.puts[i] = replace(u, v={**u.v, "long": round(u.v["long"] + dx, 3)}, at=(u.at[0] - dx, *u.at[1:]))
         r.puts.append(Put("big_shoe", {"high": round(.46 * o.s, 3), "thick": round(.040 * o.s, 3), "wide": round(o.wide - 2 * (o.n - 1) * (o.wall + .006) - 2 * o.wall, 3), "r": round(o.s, 3)}, "carriage", (v.face - back_of(v), 0.0, .05), "arm"))
+        steering(v, r)
         if o.side:
             r.moves.append(Move("side", "Forks to the left", -SHIFT, SHIFT, "m", .01))
         return r
@@ -147,7 +153,17 @@ def shoe(m, v):
         m.two(L.rbox("SLIDE SHOE", "blackpaint", (t * .28 + .006, .11 * s, h), (-t * .86 - .001, v.wide * .30, z), .004, 1), L.rbox("SLIDE SHOE", "brass", (t * .10, .115 * s, h * .5), (-t * .80, v.wide * .30, z), .002, 0))
 
 
-ASKS = ("lifts", "face", "arm_wide", "width", "tyre_r", "nose", "n", "place")
+@L.drawn("arm")
+def block(m, v):
+    """What a hose ends on: a block bolted flat on the steel behind it (x = 0), its fitting to the front."""
+    if m.light:
+        return
+    m.add(L.rbox("HOSE BLOCK", "zinc", (.034, .058, .044), (.017, 0, 0), .004, 2 if m.close else 1), L.turned("HOSE FITTING", "zinc", [(0, .050), (.013, .050), (.015, .046), (.015, .030), (0, .030)], 6 if not m.close else 12).moved(np.array([[0, 1.0, 0], [-1, 0, 0], [0, 0, 1]])))
+    if m.close:
+        m.add(L.few([L.bolt((.034, y, .010), (1, 0, 0), .005) for y in (.021, -.021)]))
+
+
+ASKS = ("lifts", "face", "arm_wide", "width", "tyre_r", "nose", "n", "place", "clear", "wheelbase", "rear_r", "rear_w", "tyre_w", "steer")
 FIELDS = (STAGES, Number("height", "Lifts to", 2.0, 7.0, .05), FREE)          # (the big ones move each fork by itself instead)
 STANDS = {"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": 1.0, "tilt": 0.0}}
 
@@ -157,5 +173,5 @@ def arm(i, label, kind, back_, forth, most2, most3, wide):
                moves=(Move("lift", "Forks at", 0.0, 7.0, "m", .01, .10), Move("tilt", "Mast tilted back", -15.0, 15.0, "°", .5), Move("side", "Forks to the left", -SHIFT, SHIFT, "m", .01)))
 
 
-MODULES = (Shape("big_shoe", "Slide shoes", shoe, asks=("high", "thick", "wide", "r")), arm("big_mast", "Heavy mast", "mid", 10.0, 6.0, 6.0, 6.6, .80), arm("heavy_mast", "Heavy mast with thick cylinders", "heavy", 10.0, 5.0, 6.0, 6.6, 1.0), arm("steel_mast", "Short thick mast", "steel", 10.0, 5.0, 6.5, 6.0, 1.2),
+MODULES = (Shape("big_block", "Block a hose ends on", block, asks=()), Shape("big_shoe", "Slide shoes", shoe, asks=("high", "thick", "wide", "r")), arm("big_mast", "Heavy mast", "mid", 10.0, 6.0, 6.0, 6.6, .80), arm("heavy_mast", "Heavy mast with thick cylinders", "heavy", 10.0, 5.0, 6.0, 6.6, 1.0), arm("steel_mast", "Short thick mast", "steel", 10.0, 5.0, 6.5, 6.0, 1.2),
            arm("ship_mast", "Low mast for ships", "low", 8.0, 5.0, 3.0, 3.0, 1.2), arm("rough_mast", "Mast that tilts far", "rough", 12.0, 10.0, 5.6, 7.0, .74))

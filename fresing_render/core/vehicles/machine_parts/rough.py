@@ -177,7 +177,7 @@ def diesel(m, v):
     if m.near:
         m.add(tube("SHAFT", "chassis", [(-R - .60, 0, q.sill + .22), (-q.wb + .1, 0, q.r)], .035, 14), *(tube("HOSE", "hose", [(-R * .68, y, R + .16), (-R * .4, y, R + .20), (n - .08, y * .8, R + .06)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
     drive_axle(m, R, q.inner + .03, k * .92)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .26), q.r / .56, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
+    steer_axle(m, v, q.r / .56, v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, q.x0 - .055, -q.half + .055, q.zd - .10, v.top - .08, .034)
 
