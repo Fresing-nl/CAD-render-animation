@@ -799,7 +799,7 @@ def _ibc(f, d):
     f.sweep(g, np.c_[oblong(1.18, 0.98, 0.04, 6), np.full(24, top)], circle(r * 1.4, 16), closed=True, sharp=70)
     with f.at(front(-0.285, -0.5005, 0.62)):
         f.plate("aluminium", oblong(0.34, 0.26, 0.004), 0.0012, 0.0004)
-        with f.at(move(0, 0, 0.0008)):
+        with f.at(move(0, 0, 0.0013)):
             f.label(0.32, 0.24, (rng.choice(("COOLANT 5 PCT", "DEMI WATER", "CLEANER 20 L/M3")), "UN 31HA1/Y", f"FILLED {rng.randrange(1, 28):02d}.11.2026", "NET 1000 KG"))
         for a in (-1, 1):
             for b in (-1, 1):
