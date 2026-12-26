@@ -36,11 +36,11 @@ def fork(m, r, w, drive):
     if m.light:
         m.add(rbox("WHEEL FORK", "blackpaint", (r * .7, .03, r + .03), (0, y, (r + .03) / 2), 0, 0))
         return
-    leg = rounded([(-r * .26, -r * .24), (r * .26, -r * .24), (r * .46, z), (-r * .46, z)], [r * .24, r * .24, .01, .01], 8)
+    leg = rounded([(-r * .26, -r * .24), (r * .26, -r * .24), (r * .46, z), (-r * .46, z)], [r * .24, r * .24, .004, .004], 5)
     m.add(slab("WHEEL FORK", "blackpaint", leg, SIDE, y - t / 2, y + t / 2, .005),
-          slab("WHEEL FORK", "blackpaint", rounded([(-r * .46, y - t / 2), (r * .46, y - t / 2), (r * .46, .0), (r * .30, w * .42), (-r * .30, w * .42), (-r * .46, 0)], [.01, .01, .05, .06, .06, .05], 6), TOP, z - .004, z + .018, .004),
-          turned("SLEWING RING", "castiron", [(0, .046), (r * .44, .046), (r * .46, .040), (r * .46, .016), (0, .016)], 40).moved(L.UP, (0, 0, z)),
-          turned("WHEEL MOTOR", "blackpaint", [(0, .0), (r * .30, 0), (r * .32, -.01), (r * .32, -.05 - .05 * drive), (r * .24, -.07 - .05 * drive), (0, -.07 - .05 * drive)], 30).moved(t=(0, y + t / 2, 0)))
+          slab("WHEEL FORK", "blackpaint", rounded([(-r * .46, y - t / 2), (r * .46, y - t / 2), (r * .46, .0), (r * .30, w * .42), (-r * .30, w * .42), (-r * .46, 0)], [.002, .002, .05, .06, .06, .05], 3), TOP, z - .004, z + .018, .004),
+          turned("SLEWING RING", "castiron", [(0, .046), (r * .44, .046), (r * .46, .040), (r * .46, .016)], 28).moved(L.UP, (0, 0, z)),
+          turned("WHEEL MOTOR", "blackpaint", [(0, .0), (r * .30, 0), (r * .32, -.01), (r * .32, -.05 - .05 * drive), (r * .24, -.07 - .05 * drive), (0, -.07 - .05 * drive)], 24).moved(t=(0, y + t / 2, 0)))
     if m.close:
         for a in range(6):
             q = np.radians(a * 60 + 30)
@@ -77,6 +77,7 @@ def chassis(m, v):
             m.add(rbox("STEP", "blackpaint", (a - b, .170, .020), ((a + b) / 2, y - .088, u + .11), .004, 1), few([rbox("STEP TOOTH", "zinc", (.012, .140, .006), (x, y - .088, u + .122), .001, 1) for x in np.linspace(b + .03, a - .03, 10)]),
                   rbox("STEP", "blackpaint", (a - b, .170, .020), ((a + b) / 2, y - .088, H - .010), .004, 1), few([rbox("STEP TOOTH", "zinc", (.012, .140, .006), (x, y - .088, H + .002), .001, 1) for x in np.linspace(b + .03, a - .03, 10)]))
         m.add(slab("FRAME BEAM", "greypaint", np.array([(xb - .05, u), (X1 - .10, u), (X1 - .012, u + .09), (X1 - .012, H), (xb - .05, H)]), SIDE, *sorted((s * gh, s * (gh + .030))), .004))
+        m.add(tube("WHEEL PIVOT", "castiron", [(0, s * yw, 1.985 * R + .006), (0, s * yw, zt)], .030, 12))
         # over the front wheel: the plate its ring turns in, and the deck's edge round it
         m.add(rbox("WHEEL PLATE", "chassis", (fr + X1 - .01, y - gh - .03, H - zt), ((X1 - .01 - fr) / 2, s * (gh + y) / 2, (H + zt) / 2), .004, 1))
         if m.near:
@@ -96,6 +97,7 @@ def chassis(m, v):
     m.add(slab("FRAME WALL", "chassis", rounded([(-gh - .02, zr - .30), (gh + .02, zr - .30), (gh + .02, D + .04), (-gh - .02, D + .04)], .02, 4), FRONT, xb - .05, xb - .025, .004) if m.near else rbox("FRAME WALL", "chassis", (.03, 2 * gh, D - zr + .30), (xb - .035, 0, (D + zr - .30) / 2), 0, 0),
           rbox("FRAME BRIDGE", "chassis", (xb - .03 - X0 - .02, 2 * ra + .03, .07), ((xb - .03 + X0 + .02) / 2, 0, zr + .035), .004, 1),
           slab("REAR PLATE", "greypaint", rounded([(-ra - .03, zr - .06), (ra + .03, zr - .06), (ra + .03, D + .05), (-ra - .03, D + .05)], .01, 3), FRONT, X0, X0 + .025, .004))
+    m.add(tube("WHEEL PIVOT", "castiron", [(-wb, 0, 1.985 * v.rear_r + .006), (-wb, 0, zr)], .030, 12))
     if m.near:
         m.add(turned("WHEEL RING", "castiron", [(0, .0), (v.rear_r * .52, 0), (v.rear_r * .52, .014), (0, .014)], 40).moved(L.UP, (-wb, 0, zr - .0135)))
     # ---- the hood: over the engine in the right corner and across behind the mast
@@ -112,7 +114,7 @@ def chassis(m, v):
         m.add(L.shell("MIDDLE COVER", "body", [(rect(X0 + .012, hy + .012, xb - .06, gh + .010, .02, 5), TOP, 0, 9), (side, SIDE, -9, 9)], .020))
         m.add(turned("FUEL CAP", "plastic", [(0, .040), (.030, .040), (.038, .034), (.040, .012), (.044, 0), (0, 0)], 30, 26).moved(L.UP, (xb - .24, -.16, mz - .005)), turned("OIL CAP", "plastic", [(0, .030), (.022, .030), (.028, .025), (.030, .008), (.034, 0), (0, 0)], 26, 26).moved(L.UP, (xb - .24, .16, mz - .005)))
         c0, c1 = X0 + .22, hx - .08                                   # the engine's door on the side
-        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, D - .01), (c1, D - .01), (c1, ht - .11), (c0, ht - .11)], .05, 7), yl - .006, -1, .006), L.vents(((c0 + c1) / 2 + .02, -yl - .001, D + .36), (0, -1, 0), (1, 0, 0), (c1 - c0) * .60, .17, 6),
+        m.add(L.cover("ENGINE DOOR", "body", rounded([(c0, D - .01), (c1, D - .01), (c1, ht - .11), (c0, ht - .11)], .05, 7), yl - .002, -1, .006), L.vents(((c0 + c1) / 2 + .02, -yl - .001, D + .36), (0, -1, 0), (1, 0, 0), (c1 - c0) * .60, .17, 6),
               [K.hinge((x, -yl, ht - .108), (1, 0, 0), (0, -1, 0), .085, .008) for x in (c0 + .15, c1 - .15)])
         m.add([p.moved(t=((c0 + c1) / 2, -yl - .002, D + .08)) for p in (slab("LATCH", "plastic", rounded([(-.055, -.026), (.055, -.026), (.055, .026), (-.055, .026)], .012, 4), SIDE, -.006, .002, .003), slab("LATCH", "blackpaint", rounded([(-.036, -.012), (.036, -.012), (.036, .012), (-.036, .012)], .006, 3), SIDE, -.012, -.004, .002))])
         ex, ey = hx - .16, hy - .13                                   # the exhaust

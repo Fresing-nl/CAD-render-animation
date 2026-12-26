@@ -50,5 +50,5 @@ MODULES = (
             has={"body": ("four_way",), "run": ("four_wheels",), "place": ("four_cab",), "arm": ("four_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 2004",
             about="Drives ahead and sideways: long loads lie across its two decks and go down a narrow aisle lengthways.", often=1,
             starts={"x_four_4t": ("Four-way truck, 4 t", dict(size="4", tool_long=1.15, tool_spread=.62, to_steer=0.0)),
-                    "x_four_5t_pipes": ("Four-way truck, 5 t, sideways with pipes", dict(size="5", paint={"scheme": "one", "c1": "RAL 5012"}, tool_long=1.15, tool_spread=.62, tool_load="pipes", to_lift=.72, to_steer=90.0))}),
+                    "x_four_5t_pipes": ("Four-way truck, 5 t, sideways with pipes", dict(size="5", paint={"scheme": "one", "c1": "RAL 5012"}, tool_long=1.15, tool_spread=.62, tool_load="pipes", to_lift=.70, to_steer=90.0))}),
 )

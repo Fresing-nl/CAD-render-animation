@@ -45,7 +45,7 @@ def air_tyre(R, w, rim, blocks, count, deep, bulge, crown=.05, mat="rubber"):
     else:
         side = [(rim - .006, b * .72), (rim + .034, b * .87), (rim + .46 * H, b * (1.0 + bulge)), (rim + .66 * H, b * (1.0 + bulge)), (r0 - .012, b * .955)]
     h = side + [(r0 - float(fall(q * b)), q * b) for q in ((.92, .6, .3, 0.0) if K.close() else (.92, 0.0))]
-    out = [K._revolved("TYRE", mat, [(rim - .006, -b * .72), (rim + .46 * H, -b), (r0 - float(fall(.9 * b)), -b * .92)] + h[::-1], 56 if K.close() else 30, 50)]
+    out = [K._revolved("TYRE", mat, [(rim - .006, -b * .72), (rim + .46 * H, -b), (r0 - float(fall(.9 * b)), -b * .92)] + h[::-1], 52 if K.close() else 30, 50)]
     ps = []
     for o in blocks:
         q = np.asarray(o, float) * [P, b]
@@ -88,7 +88,7 @@ def air_wheel(m, v, kind="road", mat="rim", rim=.56, dish=.35, nuts=8, hub=.42, 
         lip = eased([lip[q] for q in (0, 2, 4, 5, 6, 7, 8)], .014, 21)
     elif m.near:
         lip = [lip[q] for q in (0, 2, 4, 5, 7)]
-    m.add(turned("RIM", mat, lip + [(rr * .955, b * .72), (rr * .94, -b * .8), (rr * .80, -b * .8), (rr * .80, f - .03), (rr * .70, f - .024)][:4 if m.close else 2], 44),
+    m.add(turned("RIM", mat, lip + [(rr * .955, b * .72), (rr * .94, -b * .8), (rr * .80, -b * .8), (rr * .80, f - .03), (rr * .70, f - .024)][:4 if m.close else 2], 44 if kind == "road" else 40),
           turned("DISC", mat, [(0, f - .010), (rr * hub, f - .010), (rr * hub + .010, f - .006), (rr * .72, f - .006), (rr * .75, f - .012), (rr * .75, f - .03)] if m.close else [(0, f - .008), (rr * .75, f - .008), (rr * .75, f - .03)], 40, 15))
     if m.light:
         return
