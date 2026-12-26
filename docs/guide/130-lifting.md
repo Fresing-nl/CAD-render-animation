@@ -31,11 +31,21 @@ before that. The app remembers it for you (a preference), so it asks once per us
    (mobile, crawler, knuckle-boom) and size class, then your own items from your **Lifting equipment** folders ([Locations](#locations))
    (see [Own lifting equipment](#lifting-equipment)). An item with a problem in its file shows the problem in red and
    cannot be placed.
-2. Click a crane: its picture shows. Click **Place AT-40…** (or **Place a crane…** at the top of the section).
+2. Click a crane: its picture shows. Click **Place AT-40…** (or **Place a crane…** at the top of the section; with no
+   crane picked yet, a line under that button says **Pick a crane first**).
 3. The crane's model is read (Normal detail; Esc cancels) and rigged: joints, cylinders, its poses, crawler tracks
    that run, the hoist rope as a cable that ends on the hook block. Then it **follows the mouse** over the ground,
    a deck or any surface: **turn the mouse wheel** to turn it (15° a step), **click** where its slew axis should stand.
    **Esc** or a right-click takes it out again.
+
+**The numbers beside the mouse.** With a load chosen (Load), a box beside the mouse says while you move the crane (Place…,
+Move…): the **radius** to the load, the chart's **capacity** there and the crane **use** in %, green, amber or red as in
+the plan. They are for the hook above the load, as **Above the load** puts it (with the load already on the hook: where
+the crane holds it). A crane just placed still has its outriggers in: the numbers are then for the file's **Set up**
+pose and say **outriggers out**. When there is no number, the box says why: **no load yet**, **no chart**, **out of
+reach** or **no capacity here**. With **Set-down point…** the box shows the same for the point under the mouse, and a
+circle on the ground shows the crane's **reach** with this load (the furthest radius that is in the chart and that the
+booms get to); outside it the box says **out of reach**.
 
 Each crane has the hook for its load: a **single hook** with a latch, a **double hook** (ramshorn) from 160 t, a **ball
 with a small hook** when it lifts on one fall of rope. The block has a sheave for every loop of rope, a pin with a keeper
@@ -745,7 +755,8 @@ angle**, standing still and while tilting.
 1. **Pick**: the load where it hangs now (Rigging > **Hang on the hook**). Without a hung load the path is the hook's.
 2. **Hoist clear**: how far the load goes up first – that far above the higher of the pick and the set-down point.
 3. **Set-down point…**: click where the load goes (the ground, a deck, a truck bed; the crane and the load itself are
-   looked through). A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
+   looked through). Beside the mouse stand the [radius, capacity and use](#lifting-place) of the point under it, and the
+   crane's reach is drawn on the ground. A **set-down marker** (a ring with a cross and a post) shows the point in the 3D view. The app proposes the steps: **hoist clear**, **slew**, **luff / telescope** (a knuckle-boom crane
    folds its booms; the hook keeps its height), **travel** (a crawler, only when the point is out of reach from where
    it stands) and **lower** – so the load stands on the point. They are ordinary **Move joint** steps of an
    animation "Lift <load>" in 6 Animation, one per joint, each with its own name ("Lift · Luff / telescope 2/6
