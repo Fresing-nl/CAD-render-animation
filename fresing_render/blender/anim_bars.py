@@ -22,6 +22,8 @@ release: what it would do is a **ghost** (``show_ghost`` / ``hide_ghost``; for a
 
 from __future__ import annotations
 
+import dataclasses
+
 import bpy
 
 from ..core import anim_bars as core
@@ -231,7 +233,7 @@ def layout(region, scene, a, bars=None, rows=None, hold=None, extras=None):
     if not is_states(scene):
         return core.lay_out(bars, view.x_of, region.height, s), view, bars
     if extras is None:
-        extras = _extras(scene, a, bars)
+        extras = _extras(scene, a, bars) if hasattr(a, "cards") else []      # (no animation yet: a drag's stand-in)
     if kept:
         got = _rows(bars, view, region.height, s, max(core.rows_of(extras), default=-1) + 1) if bars else (None, 0)
         lay = core.lay_out_states(bars, view.x_of, region.height, s, got[0], _BARS["hold"], extras, got[1])
@@ -360,15 +362,29 @@ def _text(x, y, text, size, clip=None, colour=(1.0, 1.0, 1.0, 0.95)) -> None:
 def _draw() -> None:
     ctx = bpy.context
     area, region, scene = ctx.area, ctx.region, ctx.scene
-    if not is_timeline(area) or not is_on(scene):
+    if not is_timeline(area) or scene is None:
         return
+    ghost = STATE["ghost"] if STATE["area"] == area.as_pointer() else None
     a = anim_of(scene)
-    if a is None or not len(a.blocks):
+    if ghost is None and (not is_on(scene) or a is None or not len(a.blocks)):
+        return
+    a = ghost.film if a is None else a
+    if a is None:
         return
     try:
-        _draw_bars(area, region, scene, a)
+        if not is_on(scene):                               # (the bars are switched off: only where it would land)
+            _draw_moment(region, scene, a, ghost)
+        else:
+            _draw_bars(area, region, scene, a)
     except Exception as exc:  # noqa: BLE001 - a drawing must never stop the time line
         print("Fresing Render: step bars:", exc)
+
+
+def _draw_moment(region, scene, a, ghost) -> None:
+    """Only the line at a ghost's moment and its words."""
+    s = scale()
+    _quads([_ghost_line(region, View(region, int(a.fps)), ghost, s, ink())])
+    _ghost_words(region, View(region, int(a.fps)), ghost, s)
 
 
 def _draw_bars(area, region, scene, a) -> None:
@@ -432,7 +448,7 @@ def _draw_bars(area, region, scene, a) -> None:
 
 def _under_and_beside(region, lay, view, bars, scene, a, s, inks, show, ghost) -> None:
     """What both ways of drawing end with: the hint that rows are left out, the ghost's line, the words at the mouse."""
-    if lay.hidden or lay.unseen:
+    if (lay.hidden or lay.unseen) and (ghost is None or ghost.film is None):      # (a drag from the list says it itself)
         msg = HINT.format(n=len(bars)) if lay.hidden else HINT_EXTRAS
         _text(region.width - 340 * s, 6 * s, msg, 10 * s, colour=inks["hint"])
     if ghost is not None:
@@ -586,6 +602,7 @@ class Ghost:
     def __init__(self, bars, index, at: float, words: str, ok: bool = True, rows: dict | None = None):
         self.bars, self.index, self.at, self.words, self.ok, self.rows = bars, index, at, words, ok, rows
         self.extras = None                                 # the bars that are no steps, when one of them is dragged
+        self.film = None                                   # a drag from the list: what stands in for an animation, if none is there
         self.hold = None                                   # ``core.holds`` of its bars, worked out when it is drawn
 
 
@@ -601,18 +618,25 @@ def ghost_step(bars, result, index: int, want: float, rows: dict | None = None, 
     return Ghost(now, index, at, words, True, rows)
 
 
-def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, bars=None) -> Ghost:
+def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, bars=None,
+              moves: bool = False) -> Ghost:
     """The ghost of a thing that is not on the time line yet, held over ``want`` (s). ``result``:
-    ``key_states.preview``'s for it. (0856d; Ctrl + drag of a key uses it too.)"""
+    ``key_states.preview``'s for it. ``moves``: its bar has the step's own name, as in Moves. (0856d; Ctrl + drag of a key uses it too.)"""
     from . import key_states, steps
     bars = cached_bars(scene, a) if bars is None else bars
     if not result.ok:
         return Ghost(bars, -1, want, result.refused, False, rows)
     k, b = steps.get(thing.kind), key_states._New(thing)
-    label = state_name(b, k.label_of(b) if k.label_of is not None else k.label)
-    new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start), label=label,
+    b.id_data = scene                                       # (a weather's name asks where the project's place is)
+    if thing.kind == "WEATHER" and "wx_hour" not in thing.settings:
+        from . import weather
+        weather.step_from_preset(scene, b, b.wx_preset)     # what choosing the preset does to a step that is there
+    step = k.label_of(b) if k.label_of is not None else k.label
+    label = state_name(b, step)
+    new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start),
+                   label=(b.name or step) if moves else label,
                    kind=thing.kind, instant=result.end - result.start < 1e-6, role=result.role, track=result.track)
-    old = next((x.label for x in bars if result.replaced and x.index == result.index), "")
+    old = next((state_name(a.blocks[x.index], x.label) for x in bars if result.replaced and x.index == result.index), "")
     now = core.previewed(bars, result, new=new)
     words = " · ".join([core.key_words(label, result.role, result.start, result.end, new.instant),
                         *([f"instead of {old}"] if old else []), *result.said[:1]])
@@ -621,6 +645,16 @@ def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, ba
         near = [rows[x.index] for x in bars if x.track == result.track and x.track and x.index in rows]
         rows = {**rows, -1: near[-1] if near else max(rows.values(), default=-1) + 1}
     return Ghost(now, index, result.end if result.role == steps.STATE else result.start, words, True, rows)
+
+
+def drag_bars(scene, a) -> list:
+    """The steps as a drag from the list needs them (roles and tracks), named as they are drawn now (task 0856d)."""
+    out = state_bars(scene, a)
+    if is_states(scene):
+        return out
+    now = {b.index: b for b in bars_of(scene, a)}
+    return [dataclasses.replace(b, label=now[b.index].label, with_above=now[b.index].with_above) if b.index in now else b
+            for b in out]
 
 
 def rows_now(region, scene, a) -> dict:
@@ -670,6 +704,8 @@ def _words(region, mx: float, y: float, text: str, s: float) -> None:
     if x + w + 8 * s > region.width:
         x = mx - 12 * s - w
     x = max(min(x, region.width - w - 8 * s), 6 * s)
+    low = 14 * s if region.height >= h + 20 * s else 4 * s  # (over the scroll bar, which is drawn on top)
+    y = max(min(y, region.height - h - 6 * s), low)        # (at 200 % text size the time line is lower than that place)
     import gpu
     gpu.state.blend_set("ALPHA")
     _rects([(x - 4 * s, y - 3 * s, x + w + 4 * s, y + h + 4 * s)], (0.08, 0.08, 0.08, 0.92))

@@ -646,3 +646,93 @@ def test_move_to_as_an_arc_is_off_and_keeps_the_size(scene):
     assert same(now, keys(scene))
     b.cam_arc = False
     assert same(straight, keys(scene), tol=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# the three doors (task 0854c): the + menu, the picture tiles, the right-click
+# ---------------------------------------------------------------------------
+
+def test_every_tile_is_there_and_small():
+    from fresing_render.blender import ops_camera_moves as O
+    sizes = {k: os.path.getsize(os.path.join(O.TILES, k + ".png")) for k in cm.KINDS}
+    assert sum(sizes.values()) < 300_000, sizes
+    for k in cm.KINDS:
+        O.tile(k)                               # (a Blender without a window gives every picture the icon number 0)
+        assert tuple(O._ICONS[0][k].image_size) == (180, 180)
+
+
+class Rec:
+    """A layout that writes down what a menu or a popover shows."""
+
+    def __init__(self, log):
+        self.log = log
+
+    def _child(self, *a, **k):
+        return self
+
+    row = column = box = grid_flow = _child
+
+    def operator(self, idname, **k):
+        op = type("Op", (), {})()
+        self.log.append((idname, k.get("text"), k.get("depress", False), op))
+        return op
+
+    def menu(self, idname, **k):
+        self.log.append(("menu", idname, False, None))
+
+    def template_icon(self, icon_value=0, **k):
+        self.log.append(("tile", icon_value, False, None))
+
+    def separator(self, *a, **k):
+        pass
+
+    def label(self, *a, **k):
+        pass
+
+
+def test_the_box_shows_ten_tiles_with_the_picked_one_marked(scene):
+    from fresing_render.blender import ops_camera_moves as O
+    a = film(scene)
+    b = ready(scene, a, "SLIDE")
+    a.blocks_index = 0
+    log = []
+    O.FRESING_PT_camera_tiles.draw(type("P", (), {"layout": Rec(log)})(), bpy.context)
+    tiles = [x for x in log if x[0] == "tile"]
+    rows = [x for x in log if x[0] == "fresing.camera_ready_made"]
+    assert len(tiles) == len(rows) == len(KINDS)
+    assert [x[1] for x in rows] == [cm.KINDS[k].label for k in KINDS]
+    assert [x[3].move for x in rows if x[2]] == [b.mv_kind]
+
+
+def test_the_plus_menu_has_camera_moves_in_place_of_the_one_row(scene):
+    from fresing_render.blender.steps import camera_move
+    log = []
+    camera_move.add_menu(Rec(log))
+    assert ("menu", "FRESING_MT_camera_moves_add", False, None) in log
+    assert not any(x[1] == "Ready-made move" for x in log)
+    assert [x[3].kind for x in log if x[0] == "fresing.block_add"] == [k.id for k in steps.all() if k.id != "CAMERA_MOVE"]
+
+
+def test_a_move_from_the_plus_menu_goes_in_at_the_playhead_and_makes_a_film(scene):
+    assert not len(scene.fresing.animations)
+    scene.frame_set(1 + 25 * 3)
+    assert bpy.ops.fresing.camera_move_add(move="PUSH_IN") == {"FINISHED"}
+    a = scene.fresing.animations[0]
+    b = a.blocks[a.blocks_index]
+    assert (b.kind, b.mv_kind) == ("CAMERA_MOVE", "PUSH_IN")
+    assert animation.block_end(b) > b.start == pytest.approx(3.0, abs=0.05)
+    assert b.duration == pytest.approx(b.mv_pace_s, abs=0.01) and camera_moves.follows_pace(b)
+
+
+def test_a_part_from_the_right_click_and_a_built_film(scene):
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    ready(scene, a, "ORBIT", seconds=2.0)
+    built(scene, a)
+    trolley = ob(scene, "TROLLEY")
+    scene.frame_set(1 + 25 * 4)
+    assert bpy.ops.fresing.camera_move_add(move="ORBIT", part=trolley.name) == {"FINISHED"}
+    b = a.blocks[a.blocks_index]
+    assert b.aim_name == "TROLLEY" and b.mv_side_on and b.start == pytest.approx(4.0, abs=0.05)
+    assert animation.is_stale(scene)
+    assert bpy.ops.fresing.camera_move_add(move="PUSH_IN", part="nothing by this name") == {"CANCELLED"}

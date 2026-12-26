@@ -1770,6 +1770,57 @@ def anim_add_list(ctx):
     return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
 
 
+@line("anim.add_drag", "Rows of Add to the animation dragged onto the time line", "0.2.688",
+      what="Task 0856d: four poses and two cameras dragged from the list to their moments make the same film as six clicks; "
+           "nothing is written before the release; on a key the words say what goes; let go beside the time line nothing "
+           "happens; a mouse move beside 60 keys", order=2519)
+def anim_add_drag(ctx):
+    from ...blender import anim_bars, animation, cameras, joints, key_states, ops_add_drag as D, ops_key_states as K, states
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    for name, v in (("Down", 0.0), ("Half", 0.25), ("Up", 0.5)):
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    plan = (("POSE", "Up", 2.0), ("POSE", "Half", 4.0), ("CAMERA", "Front", 0.0), ("CAMERA", "Side", 4.0),
+            ("HOME", "", 6.0), ("POSE", "Down", 5.0))
+
+    def film():
+        a = animation.active(scene)
+        return [(b.kind, b.pose, b.camera and b.camera.name, round(b.start, 3), round(b.duration, 3)) for b in a.blocks]
+    for kind, name, t in plan:
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"'{name or kind}' at {t:g} s: {text}")
+    want = film()
+    scene.fresing.animations.clear()
+    for kind, name, t in plan:
+        d = D.held(scene, (kind, name, ""), t)
+        _check(d.ghost.ok and abs(d.at - t) < 1e-6, f"'{name or kind}' held at {t:g} s: {d.ghost.words}")
+        ok, text = d.drop()
+        _check(ok, f"'{name or kind}' let go at {t:g} s: {text}")
+    _check(film() == want, f"the drags made {film()}, the clicks {want}")
+    d = D.held(scene, ("POSE", "Down", ""), 2.0)
+    _check("instead of Up" in d.ghost.words, f"held on the key of 'Up' it says {d.ghost.words!r}")
+    d.leave()
+    _check(d.drop() == (False, "") and anim_bars.STATE["ghost"] is None and film() == want, "let go beside the time line")
+    a = animation.active(scene)
+    with animation.growing():
+        for i in range(60 - len(a.blocks)):
+            key_states.drop(scene, a, key_states.pose(("Up", "Half", "Down")[i % 3]), 7.0 + i)
+    line = D.Line(px_per_frame=1.0)
+    d = D.held(scene, ("POSE", "Up", ""), 20.0, line)
+    t0 = time.perf_counter()
+    for i in range(50):
+        d.over(line, line, line.x_of(20.0) + 13 * i, 100)
+    ms = (time.perf_counter() - t0) / 50 * 1000
+    d.leave()
+    K.forget()
+    ctx.metric("a mouse move beside 60 keys", ms, "ms")
+    return f"six drags = six clicks; nothing written before the release; a mouse move beside 60 keys {ms:.1f} ms"
+
+
 @line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",
       what="Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the "
            "camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved "

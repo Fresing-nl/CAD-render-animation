@@ -8,7 +8,7 @@ from ...core import places
 from ..tour import ALL, Build, MOTION, _check, _shot, stop, tour_set
 
 
-@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", order=616)
+@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.685", order=616)
 def build_parts(b: Build):
     """Task 0859b: a beam, a bolt in a hole, a wheel on the turning pin, a pipe with a bend and gears."""
     from .. import parts_example

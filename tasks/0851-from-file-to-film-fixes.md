@@ -192,7 +192,7 @@ branch without this change that hour; that test needs a split.
 
 # 0851e – Drawing the wire says the right thing (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0870b's finished branch** (green, waiting for the merge train): if `main` does not have 0870b yet, merge `claude/relaxed-planck-5qsglf` into yours first; queue only when 0870b is on `main` (0835d is in) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec): **starts from 0870b's finished branch** (green, waiting for the merge train): if `main` does not have 0870b yet, merge `claude/relaxed-planck-5qsglf` into yours first; queue only when 0870b is on `main` (0835d is in) · **Branch:** the session's
 **Area:** `blender/ops_drawn.py`, `drawn.py`, `paths.py` (`check_route`, `cut_words`), `ui_paths.py`, tests, guide
 
 Report 0830c, rows 4, 5, 7, 12 and 19; both testers lost most of their time here. Repeat each first (`tasks/0830/c/`).
@@ -203,3 +203,34 @@ Report 0830c, rows 4, 5, 7, 12 and 19; both testers lost most of their time here
 5. **A sheave is not a chute** (row 19): a round part on an axis, wrapped 148°, taken as "Chute … does not turn". Offer to change it in its row.
 
 **Done when:** the recipe's step 4 (`tasks/0830-a-customers-film.md`) works with clicks from the side, from the top and from three-quarter view · a real-app test with real clicks · the usual end.
+
+## Report – 0851e (25 Dec 2026, Opus · Medium)
+
+All five rows were repeated first and are fixed, but for one detail: the exact click that gave "Chute, 148°" (row 19) was **not
+repeated**; a click on the frame round a sheave gave the same fault (a chute, 240°), and that is what was fixed.
+
+| Row | What the app does now |
+| --- | --- |
+| 7 | A sheave's flat side, hub and pin, and the hole of the frame it sits in, all mean that sheave; the cable lies in its groove on the side clicked. Right on the middle there is no side: refused, "click nearer its rim". Only a flat face of a part that is no wheel ends the cable. The prompt names *Flip side*. The Lay line window and *Add* go the same way |
+| 4 | "The cable passes 'GUIDE SHEAVE' on the wrong side …": key **F** or the button **Other side of GUIDE SHEAVE** turns it and the cable is drawn. No single wheel helps: the old sentence and **Find stations…** |
+| 5 | "does not reach its load: it ends on 'PORTAL' … 'PUMP UNIT' goes up and down with joint 'Load up'"; in the app's warning colour (red, as every cable warning). The pipette at *Start on* / *End on* moves the end to the clicked place |
+| 12 | Remove and Add gives the same place, side and size back, with or without a click on another side; **▲ ▼** in the row under the list |
+| 19 | **It is a sheave: it turns** in the chute's row: the sheave takes its place and turns with the cable |
+
+**Tested (web machine, 4 cores):** `tests/test_draw_wire_0851e.py` (19; new invented hoist `test_hoist.step`), a new real-app test
+`drawwire` with real mouse clicks from the side, the top and a corner, the pipette and key F (12/12), PC-check line `cables.wheel_side`,
+1,437 existing cable, hover, drum and lay tests. Measured: a click from any of the three sides gives the same groove radius (247 mm);
+finding the wheel on the wrong side takes 1 – 4 s on that machine, at Enter only (at most 12 tries / 3 s, then the old sentence).
+Not tried: the owner's PC, and the recipe's customer model itself (the invented hoist stands in for it).
+
+**One existing test changed:** `ui_test_lay_route.py` wanted the view's text to be exactly the message; the view now adds where to go
+from there, so it wants the whole message plus "Find stations".
+
+**Runs:** 2 full. The first was red for that test (mine) and two others; `test_local_run` (a CPU-time check) did not come back.
+`test_chips.py::test_queue_render_shows_chips` was red in both: the renderer passed its 300 s limit. Timed side by side: 165 s on
+`main`, 168 s on this branch – not from this task. It shares a piece with another queued render; that job alone was run again: green.
+**For the lead:** that test sits near its limit on a slow runner and may stop a train.
+
+**Left open:** nothing of the brief. Queue only when 0870b is on `main` (this branch holds 0870b's commits).
+No subagents; the independent look is the second AI's after the merge. Model and effort were right.
+

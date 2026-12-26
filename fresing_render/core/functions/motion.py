@@ -47,6 +47,17 @@ fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="
    panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
    pccheck=("joints.follow_curve",), since="0.2.659",
    manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
+fn(id="joints.ready", order=797, task_ws=('animator', 'builder'), short="More kinds",
+   title="Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_set_add", text="More kinds…", guide="ready-joints", tour=("ready_joints",),
+   pccheck=("joints.ready",), since="0.2.688",
+   manual_estimate=("use", 900, "two or three joints on one middle, their order and axes, and the uneven follow of a universal "
+                                "joint worked out by hand"))                                                    # task 0857c
+fn(id="joints.load_swings", order=805, task_ws=('animator', 'video'), short="Load swings",
+   title="Loads that swing on the hook when a crane starts, stops or turns: None, Calm or Lively, worked out at Build",
+   family="motion", panel="FRESING_PT_joints", prop="swing", guide="load-swings", tour=("load_swings",),
+   pccheck=("scene.load_swings",), since="0.2.686",
+   manual_estimate=("use", 1800, "key a pendulum by hand so that the hook swings when the crane stops"))       # task 0803c
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
