@@ -86,6 +86,7 @@ ground (240 random ones, walls and holes: no error, links whole).
 - On stony ground the upper run hangs in its bow for the whole film; a track on even ground all the way stays as drawn in CAD.
 - Sharp edges sink 1 – 2 cm into the shoes. With stones on both sides a set can still hang at the end of its tilt; the app says so.
 - Seen by nobody on Windows or on a graphics card yet.
+- **For the lead:** the owner asked for a hydraulic tensioner (26 Dec): draft brief 0922c at the end of this file, no row in TASKS.md yet.
 
 **Runs:** 51985827218 (an early version, full: one real failure, a machine partly over nothing) · 51994364618 (`[full run]`: all green but `test_chips`, red twice: its background render passed its 300 s limit) · 52000086703 (`[full run]`, main merged in: no test red, two pieces stopped at 15 minutes: one hung in the checkout, one held `test_tour_clash_7`, which the new tour set had shifted to six long sets; the times per set are recorded now) · 52003051844 (`[full run]`). `test_chips` is not slower with this task (one try each on the web machine beside a render: 184 s, old code 220 s): it shared a piece with `test_vans_new` and `test_lightbake_break`, all three recorded far too short. Their real times are recorded here.
 **Subagents:** one (the tester, on its own copy). **Model:** Opus, effort High – right: new solver, and the faults were hard ones.
@@ -100,3 +101,25 @@ ground (240 random ones, walls and holes: no error, links whole).
 3. Bulldozer, drill, crawler crane, mini with rubber tracks: the same, by their own numbers.
 **Measure:** ten excavators driving, a picture while playing.
 **Done when:** a clip of the 22 t over a stone and up a bank **for the owner's OK** · then as a.
+
+# 0922c – Hydraulic track tensioner: a cylinder pushes an end wheel outward
+
+**DRAFT by the 0922a worker – lead review.** **Started by:** owner, 26 Dec 2026, on 0922a's clips:
+
+> "Could we also have Hydraulic suspension, a cylinder that pushes one of the main sheaves outward."
+
+**Who:** worker · **Model:** Opus · effort High (the chain solver again) · **Status:** draft – after 0922a on `main`
+**Area:** `core/track_chain.py`, `core/track_ride.py`, `blender/track_chain.py`, `track_ride.py`, `ui_track_ride.py`, `tracks.py`, `core/chain_make.py`, `blender/chain_make.py`; tests, tour, PC check, guide. **Not:** `core/vehicles/` (0922b takes it over later)
+
+**Today:** the wheels stand still in the track frame; the only spare chain is the play in the pins (at most 0.5 mm a link). `tracks.py`
+refuses a track "whose wheels move against each other (a tension idler on a joint)".
+
+1. **A tick "Hydraulic tensioner" per track set:** which end wheel slides (proposed: the one that does not drive), its stroke, how hard it pushes (soft – firm). Off = as 0922a.
+2. **On even ground** the cylinder holds the chain tight: the upper run hangs in its normal bow.
+3. **Over a stone** the shoes need more chain: the wheel gives way inward, up to its stroke, and the shoes wrap further round the stone before the frame is lifted. After the stone the cylinder pushes the wheel out again, smoothly.
+4. **What is seen moving:** the wheel, its fork and the cylinder's rod. Parts from CAD: click wheel, rod and barrel. A track the app made: the app draws a simple cylinder.
+5. The chain's length stays the same, pins together within 1 mm; worked out at Build, no Python while playing.
+**Open for the owner:** also a cylinder that lifts and lowers the whole set (ride height), or only this tensioner?
+**Measure:** Build and a picture while playing, against 0922a.
+**An independent tester:** 0922a's six cases with the tensioner on, stroke 0, stroke used up, both tracks at once.
+**Done when:** a clip, close by, of one track over a stone with the wheel giving way and coming back, **for the owner's OK** · one green `[full run]`, `changes/0922c.md`, report, queued.
