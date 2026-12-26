@@ -15,7 +15,7 @@ tyres or springs as the 26 t on three; for a truck without them it has no number
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from . import slots as SL, spec as SP, truck_frame as F
@@ -107,7 +107,8 @@ class Layout:
         f, v = self.f[i], self.sp.get(i)
         if v is not None and f.takes(v):
             return [entry(e) for e in v], True
-        got = [entry(e) for src in (self.cab.usual, self.body.usual) for e in src.get(i, ())]
+        body = self.body.usual
+        got = [entry(e) for src in (self.cab.usual, body(self.own("body", self.body)) if callable(body) else body) for e in src.get(i, ())]
         known = [e for e in got if f.option(e[0])]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 
@@ -141,6 +142,7 @@ class Layout:
         r, w, rim = self.tyre
         got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
                "springs": self.one("springs"), "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
+        got.update(floor=self.floor_at, rear_open=self.own("body", self.body).get("open") in ("rear", "all"))
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
         for n in ("gap", "wide", "bed"):
@@ -435,6 +437,8 @@ class Layout:
                         self.puts = [q for q in self.puts if (q.field, q.number) != e]       # the usual ones just stay away
                         break
                     self.clash(why, *fields, "body", "axles", "crane", "crane_at", entry=e)
+        for text, fields in self.body.check(self.body_values(), self):
+            self.clash(text, *fields)
         if self.crane:
             n = self.crane.axles(self.crane_v)
             if n > self.axles.count:
@@ -541,10 +545,35 @@ class Layout:
         if not self.tractor:
             v = self.body_values()
             top, wide = max(top, self.frame_z + self.body.high(v)), max(wide, self.body.width(v))
+            rear = min(rear, self.body_front - self.bed - self.body.reach(v))
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes")
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes" or self.standing)
+
+    @property
+    def standing(self) -> bool:
+        """Drawn at work (tipped, ramps down): not a truck on the road."""
+        return not self.tractor and bool(self.body.standing(self.body_values()))
+
+    @property
+    def floor_at(self) -> float:
+        """The loading floor's height above the frame."""
+        if self.tractor:
+            return self.body.floor_at
+        L = getattr(self, "bed", 6.0)
+        v = values(self.body, self.own("body", self.body), {"bed": L, "frame_z": self.frame_z})
+        f = self.body.floor(Values(self.body, {**v._got, "length": round(L, 4)}))
+        return self.body.floor_at if f is None else f.z
+
+    def floor(self):
+        """The body's floor on the truck (``truck_frame.Floor``; front axle x = 0, road z = 0), None = it has none."""
+        f = None if self.tractor else self.body.floor(self.body_values())
+        if f is None:
+            return None
+        x, z = self.body_front, self.frame_z
+        return replace(f, z=round(f.z + z, 4), front=round(f.front + x, 4), rear=round(f.rear + x, 4), strong=tuple((round(a + x, 4), b) for a, b in f.strong),
+                       lash=tuple((round(a + x, 4), b, round(c + z, 4)) for a, b, c in f.lash))
 
     def value(self, name: str):
         if name in self.said and self.num(name) is None:
@@ -592,6 +621,17 @@ class Layout:
             return w, round(1.198 - w / 2, 4), False
         two, one = self.kind[1] and twin, self.kind[2] if twin else w
         return one, round(1.24 - one / 2, 4), two
+
+    def floors(self) -> list:
+        """What one can stand on the truck, in the vehicle's own coordinates: per loading floor its height above the road, from x to x, its width
+        and its strongest places (where bearers cross the beams)."""
+        out = []
+        got = self.body.bearing(self.body_values())
+        if got:
+            x0 = self.body_front
+            out.append({"z": round(self.frame_z + self.floor_at, 4), "x": tuple(round(x0 + x, 4) for x in got["x"]), "width": got["width"],
+                        "strong": tuple((round(x0 + x, 4), y) for x in got["strong_x"] for y in got["strong_y"])})
+        return out
 
     def pieces(self) -> list:
         """The shapes and their places, the cab first, the body last."""

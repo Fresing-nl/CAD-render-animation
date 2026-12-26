@@ -439,7 +439,7 @@ def _fit(sp: dict, keep: tuple = ()) -> dict:
 
 # --------------------------------------------------------------------------------------------- the text
 DEFAULTS = {"dirt": .25, "state": "AUTO", "seed": 0}
-_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made")        # what every vehicle has beside its fields
+_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made", "use")        # what every vehicle has beside its fields
 _COMMON = (*_FREE, "fmt", "kind")
 
 
@@ -575,9 +575,11 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     """The vehicle of this number. ``hold`` = what is held, one id or several: ``{"group": "truck"}``, ``{"kind": "van", "scheme":
     "white"}``, ``{"colours": ["RAL 5010", "RAL 3020", "RAL 9016"]}``, ``{"dirt": 0.1}``, ``{"cab": ("day", "sleeper")}``. One design, several, or how often each:
     ``{"design": "van_a"}``, ``("van_a", "van_b")``, ``{"van_a": 3, "van_b": 1}`` (kinds and fields take such numbers too). Only designs on
-    offer are drawn, unless one is held by its id."""
-    from . import paint
+    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``."""
+    from . import paint, truck_uses
     hold = dict(hold or {})
+    if {"use", "place"} & set(hold):
+        return truck_uses.random_truck(seed, hold)
 
     def held(n):
         v = hold.get(n)
@@ -600,6 +602,8 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])
     if unknown or kid is None:
         raise ValueError("No vehicle fits what is held")
+    if truck_uses.has(kid) and all(d.frame is not None for d in ks[kid]):
+        return truck_uses.random_truck(seed, hold, tuple(d.id for d in ks[kid]))
     k = get(kid)
     did = pick(seed, "design", [(d.id, weight("design", d.id, d.weight)) for d in ks[kid]]) or ks[kid][0].id
     d = design(did)
