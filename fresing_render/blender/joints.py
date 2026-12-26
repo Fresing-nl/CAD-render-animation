@@ -3243,7 +3243,8 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             j.rot_min, j.rot_max = sp["rot_min"], sp["rot_max"]
             j.slide_min, j.slide_max = sp["slide_min"], sp["slide_max"]
             _set_raw(j, is_motor=bool(sp.get("motor", False)) and sp["kind"] == "ROTATE")
-            j.swing, j.swing_top = sp.get("swing", "NONE"), sp.get("swing_top", 0.0)     # task 0803a
+            if sp.get("swing", "NONE") != "NONE" or sp.get("swing_top"):                 # task 0803a (only then: each
+                j.swing, j.swing_top = sp.get("swing", "NONE"), sp.get("swing_top", 0.0)  # set updates the scene)
             module_props.put_joint_values(j, sp.get("module"))      # task 0880b: the modules' own settings
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v

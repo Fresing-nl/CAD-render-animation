@@ -339,6 +339,42 @@ def colour_rgb(scene, key: str) -> tuple:
     return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in found[1])
 
 
+# ------------------------------------------------------------------------------- how its load swings (task 0803c)
+
+def hoist(scene):
+    """The picked crane's hoist joint, where the choice is kept (None: it has no model)."""
+    from . import maker_cranes as MC
+    from . import workshop_crane as WC
+    got = picked(scene)
+    root = MC.roots(scene).get(got[0]) if got is not None else None
+    return WC.joint(scene, root, "hoist") if root is not None else None
+
+
+SWINGS = ("NONE", "CALM", "LIVELY")
+
+
+def _swing_get(self) -> int:
+    j = hoist(self.id_data)
+    return SWINGS.index(j.swing) if j is not None else 0
+
+
+def _swing_set(self, value: int) -> None:
+    j = hoist(self.id_data)
+    if j is not None and j.swing != SWINGS[value]:
+        j.swing = SWINGS[value]
+
+
+MAKER_PROPS = {
+    "crane_swing": bpy.props.EnumProperty(
+        name="Load swings", get=_swing_get, set=_swing_set,
+        description="How much the hook and what hangs on it swing when the crane starts and stops in a film. It is "
+                    "worked out when you press Build & play; the sliders always show the load hanging straight",
+        items=[("NONE", "None", "The load always hangs straight", 0),
+               ("CALM", "Calm", "A good crane driver: at most 3°, and it soon dies out", 1),
+               ("LIVELY", "Lively", "At most 8°, and it goes on for a while", 2)]),
+}
+
+
 # --------------------------------------------------------------------------------------------------- operators
 
 def _redraw() -> None:

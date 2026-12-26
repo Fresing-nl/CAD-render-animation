@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, ui, workspaces
+from . import swing, workshop_crane  # task 0803c
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
 from ..core import ball_ends, queue_words, units
@@ -494,6 +495,13 @@ def _draw_joints(context, layout, s):
             if below is None:                         # a joint in a stack sits on the joint under it
                 col = split_props(body)
                 col.prop(j, "base", text="Sits on")
+            if swing.offered(j):                      # task 0803c: a hoist – its load may swing
+                gap(body, size=0.5)
+                col = split_props(body)
+                col.row(align=True).prop(j, "swing", expand=True)
+                row = col.row(align=True)             # (an overhead crane of the app's own knows its rope's top)
+                row.active = j.swing != "NONE" and not any(workshop_crane.PART in ob for ob in mem)
+                row.prop(j, "swing_top")
 
 
 def _draw_coupling(context, box, s, j, lead) -> None:
