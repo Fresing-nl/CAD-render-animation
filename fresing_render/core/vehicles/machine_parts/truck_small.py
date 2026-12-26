@@ -17,7 +17,7 @@ from . import _lift as L
 from ._kit import back_of
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, against, ball_box, bolt, both, cast, circle, cross, drawn, ease, ext, faired, few, grown, hit, join, less, letters, many, meet, rbox, rect,  # noqa: F401
                     rod, rounded, shell, slab, soft, stuck, tube, turned, unit, wide)
-from .truck_small_hidden import block, box, lighter, revolve, skin, sleek
+from .truck_small_hidden import block, blunt, box, lighter, revolve, skin, sleek
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "room", "run", "drive", "clear", "face", "arm_wide")
 
@@ -265,9 +265,10 @@ def body(m, v):
     front(m, v, q, h)
     if not m.close:
         spare(m, ("REAR LAMP",), .5)
-    spare(m, ("FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "HOOD VENT"), .5)
+    spare(m, ("FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "HOOD VENT"), .5)
     thin(m, ("REAR LAMP",), 1, .6)
-    thin(m, ("STEP PLATE", "FLOOR MAT RIB", "STEP GRIP", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
+    thin(m, ("STEP PLATE",), 1, .3)
+    thin(m, ("FLOOR MAT RIB", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
     thin(m, ("BADGE", "BOLT"), .75, .5)
     sleek(m, ("FENDER",))
     thin(m, ("STEP WELL",), 1, 1 if q.three else .6)
@@ -296,14 +297,15 @@ def weight(m, v, q, h, a):
             well = rod((-q.wb, 0, -.1), (-q.wb, 0, 2 * q.r2 + .055), rw, .035)
             w = less(w, join(well, ext(soft([(-rw + .012, -.2), (rw - .012, -.2), (rw - .040, 2 * q.r2 - .02), (.10, 2 * q.r2 + .045), (-.10, 2 * q.r2 + .045), (-rw + .040, 2 * q.r2 - .02)], [0, 0, .05, .10, .10, .05]), FRONT, q.x - .2, -q.wb, 0), .02), .016)
         else:
-            w = less(w, ext(arch(v), SIDE, v.clear, 1.2, .02).both(), .018)
+            hole = ext(arch(v), SIDE, v.clear, 1.2, .02).both()                    # behind the wheel its edge is thin: blunt there, as a casting is
+            w = Sd(lambda P, w=w: blunt(w(P), -hole.by(P), .018 + .022 * ease((-q.wb - .30 * q.ra - P[:, 0]) / (.70 * q.ra))), w.lo, w.hi)
             y = q.y - .030 - q.w2 - .055                                          # and hollow behind them, over the axle
             w = less(w, ext(rect(max(-q.wb - q.ra * 1.12, q.x + .19), -.2, -q.wb + q.ra * 1.12, q.r2 + 1.16 * q.ra, .020, 4), SIDE, -y, y, .012), .008)
         F, at = lampframe(v, h)
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w, signs = tail_of(m, v, q, h, w)
-        m.add(skin("COUNTERWEIGHT", "body", w, .0125 if q.e else .009, most=None if m.close or q.three else .00048 if q.e else .00064))
+        m.add(skin("COUNTERWEIGHT", "body", w, .0085, most=None if m.close or q.three else .00048 if q.e else .00064))
         signs()
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)

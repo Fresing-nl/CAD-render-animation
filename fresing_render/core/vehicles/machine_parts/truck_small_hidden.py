@@ -196,6 +196,14 @@ def _mended(f, V, T, N, off=5.0, rounds=5):
     return V, T
 
 
+def blunt(a, b, r):
+    """``machine_kit._round`` with a rounding ``r`` of its own at every point."""
+    u, v = np.maximum(a + r, 0), np.maximum(b + r, 0)
+    m, both = np.maximum(u, v), (u > 0) & (v > 0)
+    m[both] *= (1 + (np.minimum(u, v)[both] / m[both]) ** K.SOFT) ** (1 / K.SOFT)
+    return np.minimum(np.maximum(a, b), -r) + m
+
+
 def skin(name, mat, f, h=.0085, rounds=8, most=None, off=None):
     """``machine_kit.cast`` for a skin the light runs along: first evened until nothing is left to divide (``cast`` stops after four rounds,
     in the middle of a long bend: flat places), then every point left out that neither the body nor its shine needs. ``most`` = metres and
