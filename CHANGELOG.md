@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.693 – 26 Dec 2026 – Test drive with one click (task 0916a)
+
+- **4 Motion > Drive along a path > Test drive…** (also in **Fresing > Settings…**, tab **Controllers**): click a vehicle and a ground,
+  press **Start driving**, and you sit at the wheel. A test car, a truck, the AT-40 crane, a machine on tracks or a tool trolley; with
+  the arrow keys or a game controller.
+- **Drive ground**, 200 × 200 m: a figure of eight, a parking bay between cones, a gravel road over a hill, a plank deck, a wavy field
+  and a side slope. **Flat yard** for a slow PC.
+- At the wheel: **H** = back to the start, **V** = another vehicle.
+- It is a new project of its own; your open project is asked about first. **Enter** keeps a drive for your animation, as always.
+
 ## 0.2.692 – 26 Dec 2026 – Lifting at sea: the ship's motion counts, and what is left out is said (0833d) · More rows on the time line (0856f)
 
 ### Lifting at sea: the ship's motion counts, and what is left out is said (task 0833d)
