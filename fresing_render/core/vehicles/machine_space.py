@@ -122,7 +122,8 @@ class Layout:
         self.plan = p = self.m.plan(g)
         self.turns, self.bends = "turns" in self.m.gives, self.steer == "bent" and not run.tracks
         self.upper = "upper" if self.turns else "body"                # what the driver sits on
-        self.base = "upper" if self.turns else "front" if self.bends else "body"         # what the arm stands on
+        self.trails = self.bends and "trails" in self.m.gives         # it bends, and the driver sits on the front half: the rear one is the part that turns
+        self.base = "upper" if self.turns else ("tail" if self.trails else "front") if self.bends else "body"         # what the arm stands on
         w = self.has.get("weight")
         self.facts.update({"rear": p.rear, "nose": p.nose, "under": p.under, "floor": p.floor, "deck": p.deck, "seat": p.seat, "room": p.room, "arm": p.arm, "arm_wide": p.arm_wide, "face": p.face,
                            "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z,
@@ -199,10 +200,10 @@ class Layout:
             self.steer_move = replace(F.STEER, lo=-most, hi=most)
             rig.moves.append(self.steer_move)
         if self.bends:
-            rig = rig.add(Rig([], [Node("front", "Front half", "body", (p.waist, 0.0, p.floor), "z", lambda q, at: q["steer"])]))
+            rig = rig.add(Rig([], [Node("tail", "Rear half", "body", (p.waist, 0.0, p.floor), "z", lambda q, at: -q["steer"]) if self.trails else Node("front", "Front half", "body", (p.waist, 0.0, p.floor), "z", lambda q, at: q["steer"])]))
         puts = [Put("body/" + body.id, f, self.upper, kind="body")]
         if body.base:
-            puts.append(Put(body.base, f, "body" if self.turns else "front" if self.bends else "body", kind="body"))
+            puts.append(Put(body.base, f, "body" if self.turns else self.base, kind="body"))
         for r, kind in (("weight", "weight"), ("drive", "drive"), ("place", "cab")):
             if r in self.has:
                 puts.append(Put(f"{r}/{self.has[r].id}", f, self.upper, kind=kind))
@@ -280,7 +281,7 @@ class Layout:
             z = round(r * .985, 4)
             where = "front" if k == 0 else "rear" if k == n - 1 else f"{k + 1}."
             mark = "f" if k == 0 else "r" if k == n - 1 else str(k + 1)
-            on = "front" if self.bends and x > self.plan.waist else "body"
+            on = ("tail" if self.trails else "front") if self.bends and (x > self.plan.waist) != self.trails else "body"
             look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven}
             pair = run.pair and k == n - 1
             if pair:
@@ -573,7 +574,8 @@ class Layout:
         """As it stands now."""
         p, s = self.plan, self.state
         half = self.width / 2
-        P = [s.at(self.upper, (self.rear, y, p.deck)) for y in (-half * .6, half * .6)] + [s.at(self.upper, (self.rear + .28, q * half * .96, p.deck)) for q in (1, -1)] + [s.at("body", (p.nose, 0, p.deck)), s.at("body", (0, half, .5)), s.at("body", (0, -half, .5))]
+        back = self.base if self.trails else self.upper
+        P = [s.at(back, (self.rear, y, p.deck)) for y in (-half * .6, half * .6)] + [s.at(back, (self.rear + .28, q * half * .96, p.deck)) for q in (1, -1)] + [s.at("body", (p.nose, 0, p.deck)), s.at("body", (0, half, .5)), s.at("body", (0, -half, .5))]
         for a in self.axles:
             z = round(a.r * .985, 4)
             P += [s.at(a.wheels.get(side, "body"), (a.x + d, q * a.y + e * a.w / 2, z + u)) for side, q in (("L", 1), ("R", -1)) for d, u in ((-a.r, 0), (a.r, 0), (0, -a.r), (0, a.r)) for e in (-1, 1)]
