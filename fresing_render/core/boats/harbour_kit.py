@@ -292,8 +292,8 @@ def tyres(P, N, step=1.6, r=.52, w=.30, up=.75, inward=0.0):
             t = np.cross(UP, n)
             for s in (-1, 1):
                 a, b = q + n * w * .5 + t * s * r * .42 + UP * r * .72, q + t * s * r * .52 + UP * up - n * (.02 + inward)
-                out.append(chain(a, b, .018, "gear"))
-                out.append(tube("CHAIN EYE", "gear", [b + n * .02, b - n * .16], .020, 5))
+                out.append(chain(a, b, .018, "black"))
+                out.append(tube("CHAIN EYE", "black", [b + n * .02, b - n * .16], .020, 5))
     return out
 
 

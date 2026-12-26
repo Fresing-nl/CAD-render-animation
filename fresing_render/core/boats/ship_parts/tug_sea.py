@@ -25,7 +25,7 @@ class Sea:
         self.tail, self.shoulder, self.nose = self.main + 1.10, self.fore + .22, self.fore + 1.08 + .1 * (self.k - 1)
         self.front = self.X(20.2)
         self.back = min(self.X(14.3), self.front - 5.4)
-        self.w = min(2.75, self.b - 1.35)
+        self.w = min(2.75, self.b - 1.35, .1 * self.L + .22)
         self.sill = self.fore + 1.30
 
     def X(self, m):

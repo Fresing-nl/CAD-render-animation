@@ -150,9 +150,8 @@ def _skiff(at):
 def _rooms(v, g):
     a, c, w, up, x = g.back, g.front, g.w, g.up, g.mid
     u = RISE if v.lift == "up" else 0.0
-    out = [(a - 1.5, a, .9, 1.8, g.main, up), (a, c + .02, -w - .1, w + .1, g.main, up), (a, c, -w, w, up, up + 1.1), (a + .8, a + 2.4, -w, w, up, up + 2.7), (x - 3.0, x + 2.8, -2.45, 2.45, up + u, up + 2.7 + u), (x - 1.4, x + 1.3, -1.2, 1.2, up + 2.5 + u, up + 6.2 + u)]
-    if u:
-        out.append((x - 1.3, x + 1.2, -1, 1, up, up + u))
+    out = [(a - 1.5, a, .9, 1.8, g.main, up), (a - .3, c + .02, -w - .1, w + .1, g.main, up), (a, c, -w, w, up, up + 1.1), (x - 3.6, x - 2.2, -1.0, 1.0, up + u - .1, up + 1.3 + u), (a + .8, a + 2.4, -w, w, up, up + 2.7), (x - 3.0, x + 2.8, -2.45, 2.45, up + u, up + 3.3 + u), (x - 1.4, x + 1.3, -1.2, 1.2, up + 2.5 + u, up + 6.2 + u), (x - 3.0, x + 2.8, -2.45, 2.45, up + 2.5 + u, up + 5.8 + u)]
+    out.append((x - 1.3, x + 1.2, -1, 1, up + u - RISE - .3, up + u))                                          # the column goes down into its well
     if v.mast == "down":
         out.append((x - 4.0, x + 1.4, -1.2, 1.2, up + 1.8 + u, up + 3.6 + u))
     return out

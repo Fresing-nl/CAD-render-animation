@@ -204,7 +204,7 @@ def _bunker(v, g, f, parts, moves, lamps):
             parts += [cyl("MONITOR FOOT", "red", (x, y + 1.1, z0), (x, y + 1.1, z0 + 1.3), .11, by(16, 9, 6))] + G.monitor((x, y + 1.1, z0 + 1.3), 20, .8)
         parts += K.crate((g.front + 1.0, -.62 * b, z0), 1.2, .8, .75, "yellow", "yellow", 0) + [cyl("DRUM", c_, (g.front + 1.0 + .66 * i, .60 * b, z0), (g.front + 1.0 + .66 * i, .60 * b, z0 + .88), .29, by(20, 10, 6), bevel=.02) for i, c_ in enumerate(("crate_blue", "crate_blue", "red"))]
         for x in (X(8.0), X(30.5), X(52.0)):
-            parts += K.hydrant((x, .55 * b, z0), 0) + K.cabinet((x + .7, .55 * b, z0 + .55), (1, 0, 0))
+            parts += K.hydrant((x, .55 * b, z0), 0) + K.cabinet((x + 1.05, .55 * b, z0), (1, 0, 0))
         parts += K.coil((X(56.0), -.5 * b, z0), .45, 6, .055, "rope", 3) + K.coil((X(4.0), .7 * b, z0), .45, 6, .055, "rope_new", 5)
         for s in (1, -1):
             parts += _sign((X(28.0), s * (b - .62), z0 + .35), s)
