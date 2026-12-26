@@ -1049,8 +1049,9 @@ def _joints(k, c, q, rig, sp, js, unit, r, turn, first: int, n: int, more: int, 
             drive.joint_keys(k, js["steer"], label, first, np.zeros(n))
     if turn is not None and "dolly" in js:
         most = float((sp.get("dolly") or {}).get("most") or 2.0)
-        values["dolly"] = np.clip(turn, -most, most)
-        drive.joint_keys(k, js["dolly"], label, first, values["dolly"][:n])
+        dolly = np.clip(turn, -most, most)
+        values.update(dolly=dolly)
+        drive.joint_keys(k, js["dolly"], label, first, dolly[:n])
     plan = VD._plan(rig)
     for i, s, d in V.stations(sp):
         key = V.key(i, s, "roll")
