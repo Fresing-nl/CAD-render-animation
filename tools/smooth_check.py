@@ -24,6 +24,8 @@ import sys
 import time
 from dataclasses import dataclass
 
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):                          # one thread each: beside other programs they wait for each other (100 s instead of 8)
+    os.environ.setdefault(_k, "1")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import numpy as np  # noqa: E402
@@ -462,8 +464,11 @@ def _hidden(parts, faults):
 
 
 def parts_of(what, level="close", pose=None):
-    """A machine's id, a ready machine's id (``machine_frame.starts()``), a vehicle design's id, or ``package.module:function``."""
+    """A machine's id, a ready machine's id (``machine_frame.starts()``) or ``frame:<start>`` = one put together from the frame's pieces (``frame:diesel_3_5t``), a vehicle design's id, or ``package.module:function``."""
     import bpy  # noqa: F401 - brings mathutils
+    if what.startswith("frame:"):
+        from fresing_render.core.vehicles import machine_frame
+        return machine_frame.make({**machine_frame.starts()[what[6:]][1], **(pose or {})}, level).parts
     if ":" in what:
         m, f = what.split(":")
         got = getattr(importlib.import_module(m), f)()

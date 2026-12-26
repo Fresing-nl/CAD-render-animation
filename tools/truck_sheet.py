@@ -12,6 +12,8 @@ import os
 import sys
 import time
 
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):                          # one thread each: beside other programs they wait for each other (100 s instead of 8)
+    os.environ.setdefault(_k, "1")
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
 WAY = {"corner": (1, .85, .42), "corner_r": (1, -.85, .42), "rear": (-1, .75, .38), "rear_r": (-1, -.75, .38), "side": (.04, 1, .10), "side_r": (.04, -1, .10), "front": (1, .02, .10), "back": (-1, .02, .10), "top": (-.02, .01, 1), "low": (.9, .8, .04), "high": (-.6, .7, 1.1)}
 

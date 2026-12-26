@@ -9,28 +9,26 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0807e · claude/optimistic-pasteur-sgz4aj · c5b7913e349bee72639551b1776cb41249813dea · run 51854342064 · queued 25 Dec 23:45
+task 0835k · claude/friendly-turing-qnfkzt · 91655bf7318f0ba668e309baf0574a69a5a9227c · run 51856468950 · queued 26 Dec 00:19
+task 0909 · claude/relaxed-lamport-9flfws · 38eedcc5c6af39b49b4958095c625deacbbd404c · run 51865637565 · no version · queued 26 Dec 01:08
+task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19b572c5d0 · run 51867525727 · no version · queued 26 Dec 01:31
+task 0854c · claude/pensive-noether-firbaz · e3d3fa375d5a0375fa6bf2ce45baef2fe346d1c4 · run 51869722717 · queued 26 Dec 01:51
+task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 02:04
+task 0858b · claude/funny-mccarthy-1nwp28 · 78208ef20eb45913c945d12433cca468b4bb32e9 · run 51871654051 · queued 26 Dec 02:11
+
+## On the train
+
+train 0.2.682 · train/0.2.682 · b1de38f0c5b82701507cdcfd2a9e31b5eaca833e · tasks 0844a, 0847b, 0834b, 0870b, 0846e, 0847g · started 26 Dec 02:06
 task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f85194f7a67 · run 51799624753 · queued 25 Dec 21:59
 task 0847b · claude/admiring-rubin-kjec77 · e6ce114900418cff54dcd3a8ed5de1841ea0b98e · run 51846259203 · queued 25 Dec 23:06
 task 0834b · claude/zealous-carson-z8jofg · 26b27444f8375b84dc62d2d718adfef6b4a44fef · run 51846829774 · queued 25 Dec 23:12
 task 0870b · claude/relaxed-planck-5qsglf · a6af988e903750be786a5ca78d56bf976d8e8ee6 · run 51852214543 · queued 25 Dec 23:38
 task 0846e · claude/funny-babbage-tgwvwd · 24377138e1370e7e35d7c205e088ec22b13b0280 · run 51853165525 · queued 25 Dec 23:42
 task 0847g · claude/zen-maxwell-q59zfg · 8395a5898c174aaa2266b0936785192216584fcf · run 51851729604 · queued 25 Dec 23:43
-task 0807e · claude/optimistic-pasteur-sgz4aj · c5b7913e349bee72639551b1776cb41249813dea · run 51854342064 · queued 25 Dec 23:45
-task 0835k · claude/friendly-turing-qnfkzt · 91655bf7318f0ba668e309baf0574a69a5a9227c · run 51856468950 · queued 26 Dec 00:19
-task 0909 · claude/relaxed-lamport-9flfws · 38eedcc5c6af39b49b4958095c625deacbbd404c · run 51865637565 · no version · queued 26 Dec 01:08
-task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19b572c5d0 · run 51867525727 · no version · queued 26 Dec 01:31
-
-## On the train
-
-train 0.2.681 · train/0.2.681 · f4c721f605a1315e1092b88b532f30a50ac79ce9 · tasks 0856g, 0902, 0898a, 0895a · started 26 Dec 01:29
-task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0af08aeeec47 · run 51826572565 · queued 25 Dec 19:32
-task 0902 · claude/amazing-franklin-s3dnbz · d34db16ce1c379645d8aee65b78ca0cd616d23e4 · run 51832406615 · no version · queued 25 Dec 20:31
-task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba3cb477 · run 51837340262 · no version · queued 25 Dec 21:05
-task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9153c005 · run 51841386764 · no version · queued 25 Dec 21:36
 
 ## Left the train
 
-- 25 Dec 15:38 main has new code (fresing_render/blender/queue.py, fresing_render/pccheck/heavy.py, tests/test_parts_app.py): the train goes on
 - 25 Dec 16:11 train 0.2.670 (tasks 0859d, 0852g, 0866c, 0856b, 0860b, 0857e) red in run 51801502803 (realapp:lessoni), no single task named: the next train takes at most 3
 - 25 Dec 16:53 train 0.2.670 landed on main: tasks 0859d, 0852g, 0866c (a09b87f)
 - 25 Dec 17:25 train 0.2.671 landed on main: tasks 0856b, 0860b, 0857e, 0852l, 0852d, 0852i (18c4fda)
@@ -60,3 +58,4 @@ task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9
 - 26 Dec 01:27 train 0.2.680 landed on main: tasks 0836d1, 0859e, 0884b, 0878a, 0852h (4af3215)
 - 26 Dec 01:29 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 26 Dec 01:29 task 0856e sent back: a conflict with main in fresing_render/blender/animation.py, fresing_render/blender/steps/cad.py, fresing_render/blender/steps/cylinder.py – merge main into your branch, push, queue again
+- 26 Dec 02:03 train 0.2.681 landed on main: tasks 0856g, 0902, 0898a, 0895a (6e9cba5)

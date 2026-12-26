@@ -123,7 +123,7 @@ class Layout:
         self.base = "upper" if self.turns else "front" if self.bends else "body"         # what the arm stands on
         w = self.has.get("weight")
         self.facts.update({"rear": p.rear, "nose": p.nose, "under": p.under, "floor": p.floor, "deck": p.deck, "seat": p.seat, "room": p.room, "arm": p.arm, "arm_wide": p.arm_wide, "face": p.face,
-                           "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z,
+                           "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z, "look": p.look,
                            "exhaust": p.exhaust, "bottle": p.bottle, "flap": p.flap})
         self.rear = p.rear - (w.back(self.v("weight")) if w else 0.0)
         self.facts["rear"] = round(self.rear, 4)
@@ -220,9 +220,11 @@ class Layout:
                 at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
             self.tool_at = (node, at)
             if tool.rig is not None:
-                rig = rig.add(tool.rig(self.v("tool"), node, at))
+                tv = self.v("tool")
+                tv.look = rig.look
+                rig = rig.add(tool.rig(tv, node, at))
             else:
-                rig.puts.append(Put("tool/" + tool.id, {**f, "width": round(p.tool_wide / .92, 4)} if p.tool_wide else f, node, at, "tool"))
+                rig.puts.append(Put("tool/" + tool.id, {**f, "look": rig.look, **({"width": round(p.tool_wide / .92, 4)} if p.tool_wide else {})}, node, at, "tool"))
         legs = self.has.get("legs")
         if legs is not None:
             lv = self.v("legs")
@@ -278,18 +280,19 @@ class Layout:
             where = "front" if k == 0 else "rear" if k == n - 1 else f"{k + 1}."
             mark = "f" if k == 0 else "r" if k == n - 1 else str(k + 1)
             on = "front" if self.bends and x > self.plan.waist else "body"
-            look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven}
+            look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven, "look": self.plan.look}
             pair = run.pair and k == n - 1
             if pair:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
-                puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
+                if run.beam:
+                    puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
             elif run.beam:
                 inner = y - w / 2 - (w + .03 if twin else 0) - .16 * w
                 end = inner
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
-                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3)}, on, (x, 0.0, z), "axle"))
+                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3)}, on, (x, 0.0, z), "axle"))
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
@@ -336,7 +339,7 @@ class Layout:
                 node, mt = (mt[0], mt[1]) if isinstance(mt, tuple) else (self.upper, mt)
                 tv = values(t, {q.id: own.get(q.id, first(q)) for q in t.fields}, {**self.facts, "half": mt.half})
                 w = t.wide(tv)
-                want = [1.0, -1.0] if t.both else [t.at]
+                want = [1.0, -1.0] if t.both else [t.at(tv) if callable(t.at) else t.at]
                 have = taken.setdefault(name, [])
                 got = []
                 for a in want:
@@ -500,7 +503,9 @@ class Layout:
                 continue
             M = np.linalg.inv(self.state.M[self.upper if up else "body"])
             q = P @ M[:3, :3].T + M[:3, 3]
-            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & (np.abs(q[:, 1]) < half - .02) & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
+            y = np.abs(q[:, 1])
+            aside = y > half[0] + .02 if isinstance(half, tuple) else y < half - .02           # (a pair: outside it on both sides – a truck's legs)
+            if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & aside & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
                 return True
         return False
 

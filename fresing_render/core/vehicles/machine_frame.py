@@ -61,7 +61,8 @@ class Plan:
     bottle: tuple = ()                  # where a gas bottle lies: the middle of its cradle's foot
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
     tool_wide: float = 0.0              # how wide what hangs in front may be, 0 = as wide as the machine
-    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part), …)
+    look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
+    solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -208,10 +209,10 @@ class Legs(Module):
 @dataclass(frozen=True)
 class Thing(Module):
     """A small thing on an edge. ``mount`` = the names of the edges it can sit on, best first; ``wide(v)`` = metres it takes along it; ``at`` = where on it
-    it would like to be: -1 the right end … 1 the left; ``both`` = one at each end."""
+    it would like to be: -1 the right end … 1 the left; ``both`` = one at each end. ``at`` may be a function of ``v``."""
     mount: tuple = ("roof_rear",)
     wide: Callable = lambda v: .2
-    at: float = 0.0
+    at: object = 0.0
     both: bool = False
     high: Callable = lambda v: 0.0      # above the edge
     role = "thing"
@@ -240,7 +241,7 @@ FACTS = {
     "swing": "degrees the steered wheels turn at most, the inner one", "clear": "half the width that stays free between the wheels, turned too",
     "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
     "exhaust": "x, y, z where an exhaust comes out", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
-    "half": "a small thing: half the length of the edge it sits on",
+    "look": "the finished look the places are for, '' = none", "half": "a small thing: half the length of the edge it sits on",
     # shapes: what ``Put.v`` may say
     "long": "a shape's length", "high": "its height", "wide": "its width", "thick": "its wall", "r": "its radius", "bore": "a tube's inner radius", "foot": "a cylinder's barrel: it has the lower eye",
     "eye": "a rod's eye", "points": "a hose's or chain's way", "part": "which of several", "drop": "how far it reaches down", "bend": "how far it is bent", "count": "how many", "steered": "is the axle steered",

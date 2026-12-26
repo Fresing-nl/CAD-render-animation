@@ -90,9 +90,9 @@ def stand(v, base, o: Way) -> Rig:
             xc, y = x0 - r - .024, o.wide / 2 - o.wall * .55
             for q, t in ((1, "left"), (-1, "right")):
                 rams.append(Ram(f"lift_{t}", f"Lifting cylinder, {t}", ("mast", (xc, q * y, o.foot + .05)), ("mast_2", (xc, q * y, o.foot + L_ - .06)), r))
-                puts.append(Put("lm_bracket", {"long": round(x0 - xc + .02, 3), "r": round(r, 4), "part": 0}, "mast_2", (xc, q * y, o.foot + L_ - .06), "arm"))
-                puts.append(Put("lm_bracket", {"long": round(x0 - xc + .02, 3), "r": round(r, 4), "part": 1}, "mast", (xc, q * y, o.foot + .05), "arm"))
-                puts.append(Put("lm_bracket", {"long": round(x0 - xc + .012, 3), "r": round(r, 4), "part": 2}, "mast", (xc, q * y, o.foot + (L_ - each) * .5 + .1 if o.n > 1 else 1.0), "arm"))
+                puts.append(Put("lm_bracket", {"long": round(x0 - xc, 3), "r": round(r, 4), "part": 0, "bend": round(o.wall * .95 + .006, 4), "thick": round(o.wall, 4)}, "mast_2", (xc, q * y, o.foot + L_ - .06), "arm", (1, q)))
+                puts.append(Put("lm_bracket", {"long": round(x0 - xc + .02, 3), "r": round(r, 4), "part": 1, "bend": 0.0, "thick": 0.0}, "mast", (xc, q * y, o.foot + .05), "arm"))
+                puts.append(Put("lm_bracket", {"long": round(x0 - xc + .012, 3), "r": round(r, 4), "part": 2, "bend": 0.0, "thick": 0.0}, "mast", (xc, q * y, o.foot + (L_ - each) * .5 + .1 if o.n > 1 else 1.0), "arm"))
     if o.cylinders:
         fx, y, fz, mz, cr = o.cylinders
         for q, t in ((1, "left"), (-1, "right")):
@@ -186,7 +186,7 @@ def carriage(m, v):
     else:
         m.two(rbox("CARRIAGE CHEEK", "blackpaint", (x1 - x0 - .03, .02, z), ((x0 + x1) / 2, y - .01, z * .6), 0, 0))
     for zz, h in ((z * .20, .10 * s), (z * .86, .10 * s)):
-        m.add(rbox("CARRIAGE BAR", "blackpaint", (.016 * s + .004, min(v.wide, inner - .05), h), (x1 - .010 * s, 0, zz), .004, 1 if m.near else 0))
+        m.add(rbox("CARRIAGE BAR", "blackpaint", (.016 * s + .004, min(v.wide, inner - .05), h), (x1 - .010 * s - .004, 0, zz), .004, 1 if m.near else 0))
     if m.near:
         rr = min(v.long * .42, .058 * s)
         for zz in (z * .30, z * 1.02):
@@ -256,7 +256,9 @@ def bracket(m, v):
     if m.light:
         return
     if v.part == 0:
-        m.add(slab("LIFT BRACKET", "blackpaint", rounded([(-r * .95, -r * .95), (d, -r * 1.25), (d, r * 1.25), (-r * .95, r * .95)], r * .5, 5), TOP, r * .75, r * .75 + .022, .003), few([revolve("LIFT NUT", "zinc", [(0, .016), (.012, .016), (.015, .012), (.015, 0)], 6, "z", 20).moved(t=(0, 0, r * .75 + .022))]))
+        y1, w = -v.bend, v.thick * .42                               # behind the outer rail inwards, then forward into the inner one
+        o = [(-r * .95, r * .95), (-r * .95, -r * .95), (-r * .6, y1 - w), (d + GAP + .012, y1 - w), (d + GAP + .012, y1 + w), (d - .004, y1 + w), (d - .004, r * .95)]
+        m.add(slab("LIFT BRACKET", "blackpaint", rounded(o, [r * .6, r * .5, .012, .002, .002, .006, r * .4], 5), TOP, r * .75, r * .75 + .022, .003), few([revolve("LIFT NUT", "zinc", [(0, .016), (.012, .016), (.015, .012), (.015, 0)], 6, "z", 20).moved(t=(0, 0, r * .75 + .022))]))
     elif v.part == 1:
         m.add(slab("LIFT FOOT", "blackpaint", rounded([(-r * 1.15, -r * 1.15), (d, -r * 1.3), (d, r * 1.3), (-r * 1.15, r * 1.15)], r * .5, 5), TOP, -r * 1.75, -r * 1.05, .003))
     else:
@@ -276,7 +278,7 @@ def wheel(m, v):
         m.add(pin((0, -w - .012, 0), (0, w + .012, 0), min(.013, r * .3)))
         z = r + .030
         for s in (1, -1):
-            m.add(slab("CHAIN WHEEL LUG", "blackpaint", rounded([(-r * .55, -r * .5), (r * .55, -r * .5), (r * .6, r * .4), (r * .2, z), (-r * 1.1, z), (-r * 1.1, r * .3)], .008, 4), SIDE, s * (w + .006) - .004, s * (w + .006) + .004, .0015))
+            m.add(slab("CHAIN WHEEL LUG", "blackpaint", rounded([(-r * .55, -r * .5), (r * .55, -r * .5), (r * .6, r * .4), (r * .2, z), (-r * 2.02, z), (-r * 2.02, r * .95), (-r * 1.1, r * .3)], .008, 4), SIDE, s * (w + .006) - .004, s * (w + .006) + .004, .0015))
 
 
 # --------------------------------------------------------------------------------------------- the trucks' masts
@@ -291,5 +293,5 @@ FREE = Field("free", "Lifts without growing", (Option("small", "A little", 4), O
 
 SHAPES = tuple(Shape(i, t, fn, asks=a) for i, t, fn, a in (
     ("lm_rails", "Mast section", rails, ("high", "wide", "long", "thick", "part", "count", "r", "bend")), ("lm_carriage", "Fork carriage", carriage, ("high", "wide", "long", "thick", "r", "bend")), ("lm_plate", "Fork bars", shift, ("high", "wide", "thick", "r", "bend", "drop")),
-    ("lm_pivot", "Mast's ears", pivot, ("long", "wide", "r", "thick", "bend", "sizes")), ("lm_foot", "Cylinder ears", foot, ("wide", "r", "long")), ("lm_bracket", "Cylinder bracket", bracket, ("long", "r", "part")), ("lm_wheel", "Chain wheel", wheel, ("r", "wide", "part"))))
+    ("lm_pivot", "Mast's ears", pivot, ("long", "wide", "r", "thick", "bend", "sizes")), ("lm_foot", "Cylinder ears", foot, ("wide", "r", "long")), ("lm_bracket", "Cylinder bracket", bracket, ("long", "r", "part", "bend", "thick")), ("lm_wheel", "Chain wheel", wheel, ("r", "wide", "part"))))
 MODULES = SHAPES
