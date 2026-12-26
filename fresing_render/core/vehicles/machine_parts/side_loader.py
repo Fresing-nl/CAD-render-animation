@@ -17,7 +17,7 @@ from ..machine_frame import Arm, Body, Mount, Place, Run, Shape
 from . import _lift as L
 from ._kit import Number
 from ._lift import FLAT, FRONT, SIDE, TOP, K, around, bolt, circle, drawn, few, pane_in, pin, plane, rbox, rect, revolve, rounded, shell, slab, soft, tube, turned
-from .lift_mast import GAP, Way, height, stand
+from .lift_mast import Way, height, stand
 from .reach import _name
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "n")
@@ -260,6 +260,13 @@ def cabin(m, x0, x1, y0, y1, z0, zt, sill, door=-1, rake=.10, mat="body", roof="
 
 
 # --------------------------------------------------------------------------------------------- the rails across a gap, the sled in them
+def long_rails(m, g, x0, x1, z):
+    """The same along the machine: in the gap's walls at y = ±``g``, from ``x0`` to ``x1``."""
+    n = len(m.parts)
+    cross_rails(m, [(-g, 1), (g, -1)], x0, x1, z)
+    m.parts[n:] = [p.moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])) for p in m.parts[n:]]
+
+
 def cross_rails(m, faces, y0, y1, z, h=.150, d=.060):
     """In each wall of the gap – ``faces`` = [(x, which way it looks), …] – a channel along y in which the sled's rollers run, and under it the chain that pulls it."""
     for x, s in faces:
@@ -304,44 +311,32 @@ def sled(m, v):
 
 @drawn("arm")
 def lug(m, v):
-    """``part`` 0: a plate from a mast's upper tie to the lug of a chain wheel (x = 0 the tie, ``long`` to the lug); 1: the pins the tilting forks hang on."""
-    if m.light:
-        return
-    if v.part == 0:
-        m.add(rbox("CHAIN WHEEL PLATE", "blackpaint", (v.long, v.wide, .012), (v.long / 2, 0, 0), .003, 1))
-    else:
+    """The pins the tilting forks hang on."""
+    if not m.light:
         m.two(tube("TILT PIN", "zinc", [(0, v.wide - .035, 0), (0, v.wide + .035, 0)], v.r, 18), rbox("TILT PIN EYE", "blackpaint", (2.6 * v.r + .036, .022, 2.8 * v.r), (0, v.wide, 0), .005, 1))
 
 
 def tied(r, o, v):
-    """The mast of ``stand`` with its chain wheels held by its tie, and the pins of forks that tilt."""
-    x0 = r.nodes["mast"].at[0]
-    for p in [q for q in r.puts if q.shape == "lm_wheel" and q.on.startswith("mast_") and q.v["part"] < 2]:
-        k = int(p.on.split("_")[1]) - 1
-        a, rr = x0 + GAP * k + .006, p.v["r"]
-        d = p.at[0] - .8 * rr - a
-        if d > .004:
-            r.puts.append(Put("mast_tie_lug", {"part": 0, "long": round(d, 4), "wide": round(p.v["wide"] + .024, 4), "r": 0.0}, p.on, (a, p.at[1], p.at[2] + rr + .020), "arm"))
-    for q in r.puts:
-        if q.shape == "lm_bracket" and q.v["part"] == 0:              # it may not reach into the outer rail when the mast is all the way down
-            q.v["long"] = round(q.v["long"] - .012, 4)
+    """The mast of ``stand`` with the pins of forks that tilt."""
     if o.nod:
         n = r.nodes["nod"]
-        r.puts.append(Put("mast_tie_lug", {"part": 1, "long": 0.0, "wide": round(o.wide * .28, 3), "r": round(.016 * o.s, 4)}, "carriage", (n.at[0] + .006, 0.0, n.at[2]), "arm"))
+        r.puts.append(Put("mast_tilt_pins", {"wide": round(o.wide * .28, 3), "r": round(.016 * o.s, 4)}, "carriage", (n.at[0] + .006, 0.0, n.at[2]), "arm"))
     return r
 
 
-def across(v, o, xm, face, reach, tilt, foot_x, rail, gap, ahead=.20):
-    """A mast ``o`` that stands in a gap whose middle is ``xm`` and slides out to the left: (its Rig, the base it stands on = "turned")."""
+def across(v, o, xm, face, reach, tilt, foot_x, rail, gap, ahead=.20, left=True):
+    """A mast ``o`` on a sled in a gap: its Rig from the node it stands on. ``left``: the gap's middle is ``xm`` and it slides out to the left; else ahead."""
     w = SimpleNamespace(face=xm + face, lifts=v.lifts, tyre_r=v.tyre_r, nose=0.0)
 
     def rig(base):
-        r = tied(stand(w, "turned", o), o, w)
-        r.nodes = {"turned": Node("turned", "Mast looks to the left", base, (xm, 0.0, 0.0), "z", lambda p, at: 90.0), **r.nodes}
+        on = "turned" if left else base
+        r = tied(stand(w, on, o), o, w)
+        if left:
+            r.nodes = {"turned": Node("turned", "Mast looks to the left", base, (xm, 0.0, 0.0), "z", lambda p, at: 90.0), **r.nodes}
         x0 = r.nodes["mast"].at[0]
         r.puts.insert(0, Put("side_sled", {"wide": round(gap, 4), "long": ahead, "high": rail, "bend": round(o.wide, 4), "foot": o.foot, "r": round(o.s, 3)}, "reach", (x0, 0.0, 0.0), "arm"))
         for k, y in enumerate((.06, .10, .14)):
-            r.lines.append(hose(f"reach_hose_{k}", "Hose to the mast", "turned", ("turned", (xm + foot_x, y, rail + .10)), (.8, 0, .6), ("reach", (x0 - .235, y - .02 * k, rail + .06)), (-1, 0, .3), .009, 1.10))
+            r.lines.append(hose(f"reach_hose_{k}", "Hose to the mast", on, (on, (xm + foot_x, y, rail + .10)), (.8, 0, .6), ("reach", (x0 - .235, y - .02 * k, rail + .06)), (-1, 0, .3), .009, 1.10))
         r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("reach", "Mast slid out", 0.0, round(reach, 2), "m", .01), Move("tilt", "Forks tilted back", *tilt, "°", .5)]
         return r
     return rig
@@ -572,7 +567,7 @@ def inner(m, v):
 
 MOVES = (Move("lift", "Forks at", 0.0, 7.0, "m", .01, .08), Move("reach", "Mast slid out", 0.0, 1.60, "m", .01), Move("tilt", "Forks tilted back", -5.0, 8.0, "°", .5))
 MODULES = (
-    Body("side_loader", "Side loader", chassis, asks=ASKS), Shape("side_sled", "Sled of a mast that slides out sideways", sled, asks=("wide", "long", "high", "bend", "foot", "r")), Shape("mast_tie_lug", "Plates and pins of a mast", lug, asks=("part", "long", "wide", "r")), Shape("side_wheel", "Side loader's wheel", wheel, asks=("tyre_r", "tyre_w", "driven")), Shape("side_twin", "Side loader's inner wheel", inner, asks=("tyre_r", "tyre_w", "driven")),
+    Body("side_loader", "Side loader", chassis, asks=ASKS), Shape("side_sled", "Sled of a mast that slides out sideways", sled, asks=("wide", "long", "high", "bend", "foot", "r")), Shape("mast_tilt_pins", "Pins of forks that tilt", lug, asks=("wide", "r")), Shape("side_wheel", "Side loader's wheel", wheel, asks=("tyre_r", "tyre_w", "driven")), Shape("side_twin", "Side loader's inner wheel", inner, asks=("tyre_r", "tyre_w", "driven")),
     Place("side_cab", "Cab in the front corner", place, gives=("cab",), asks=ASKS, mounts=lambda v: {"roof_rear": Mount((lines(v)["g1"] + .16, (lines(v)["yi"] - .035 - v.width / 2 + .012) / 2, v.top), half=.30)}),
     Run("side_wheels", "Four wheels, twins behind", asks=("wheelbase", "width", "tyre_w", "rear_w"), wheels=wheels, steers=("front",), angle={"front": 34.0}, wheel="side_wheel", second="side_twin", beam=False),
     Arm("side_mast", "Mast that slides out to the side", None, asks=("lifts", "face", "deck", "width", "wheelbase", "tyre_r", "n"), work=work, rig=rig, moves=MOVES, high=lambda v: height(way(v)), wide=.7, gives=("lifts_forks",),

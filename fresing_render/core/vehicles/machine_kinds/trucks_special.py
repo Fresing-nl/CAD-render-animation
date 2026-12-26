@@ -24,10 +24,31 @@ def side_plan(g) -> Plan:
                 solids=((xm + gh, nose, y, .30, D - .03, False), (rear, xm - gh, y, .30, D - .03, False)))
 
 
+def four(lifts, wheelbase, width, top, deckh, deckl, r1, w1, r2, w2, reach=1.2, often=1):
+    return Klass(f"{lifts:g}", f"{lifts:g} t", float(lifts), {"wheelbase": wheelbase, "width": width, "top": top, "deckh": deckh, "deckl": deckl, "r1": r1, "w1": w1, "r2": r2, "w2": w2, "reach": reach}, often)
+
+
+FOUR = (four(3, 1.80, 2.10, 2.42, .620, 1.10, .230, .200, .270, .220, 1.10, often=2), four(4, 1.915, 2.30, 2.48, .660, 1.20, .250, .220, .300, .240, often=4), four(5, 2.115, 2.40, 2.52, .700, 1.20, .270, .240, .320, .260, often=2),
+        four(6, 2.30, 2.50, 2.58, .740, 1.30, .290, .260, .340, .280, 1.30, often=1))
+
+
+def four_plan(g) -> Plan:
+    D, y = g.deckh, g.width / 2
+    rear, nose = -g.wheelbase - g.r2 - .10, .22
+    face, gh = nose - g.deckl, (.68 + .03 * g.lifts) / 2 + .125
+    return Plan(rear, nose, .19, D - .02, D, ((rear + face) / 2, (gh + y) / 2), (face - rear, y - gh), (face, 0.0, .2), 1.0, face, tool_wide=2 * gh - .19,
+                mounts={"hood": Mount((rear + .45, -(gh + y) / 2, D + .655), half=.25)}, exhaust=(face - .2, -gh - .15, D + .66), solids=((face, nose, (gh,), .30, D - .03, False),))
+
+
 MODULES = (
     Machine("side_loader", "Side loader", None, kind=("forklift", "Forklift"), sizes=SIDE, plan=side_plan, steers=("front",), tyres=("air",),
             has={"body": ("side_loader",), "run": ("side_wheels",), "place": ("side_cab",), "arm": ("side_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 1007",
             about="Carries long timber, pipes and steel along its own deck: the mast slides out to the side.", often=1,
             starts={"x_side_4t": ("Side loader, 4 t", dict(size="4", tool_long=1.2, tool_spread=.62)),
                     "x_side_6t_timber": ("Side loader, 6 t, timber on its deck", dict(size="6", paint={"scheme": "one", "c1": "RAL 6005"}, tool_long=1.2, tool_spread=.70, tool_load="timber", to_lift=1.06))}),
+    Machine("four_way", "Four-way truck", None, kind=("forklift", "Forklift"), sizes=FOUR, plan=four_plan, steers=("crab", "rear"), tyres=("solid",),
+            has={"body": ("four_way",), "run": ("four_wheels",), "place": ("four_cab",), "arm": ("four_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 2004",
+            about="Drives ahead and sideways: long loads lie across its two decks and go down a narrow aisle lengthways.", often=1,
+            starts={"x_four_4t": ("Four-way truck, 4 t", dict(size="4", tool_long=1.15, tool_spread=.62, to_steer=0.0)),
+                    "x_four_5t_pipes": ("Four-way truck, 5 t, sideways with pipes", dict(size="5", paint={"scheme": "one", "c1": "RAL 5012"}, tool_long=1.15, tool_spread=.62, tool_load="pipes", to_lift=.72, to_steer=90.0))}),
 )
