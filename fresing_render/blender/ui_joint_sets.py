@@ -134,6 +134,7 @@ def draw_sliders(box, context, st, j, setup: bool = True):
     if many:
         words = next((r.words for r, x in st.sliders if x.name == j.name), "")
         hint(box, context, f"Below: {words} (click another name above to set that one)")
+        return box.row(align=True)                                # (beside a name and a value there is no room for the note)
     return picked if picked is not None else box.row(align=True)
 
 

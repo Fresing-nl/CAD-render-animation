@@ -166,7 +166,8 @@ def _plus_note(row, scene, j) -> None:
     word = text[4:]
     op = sub.operator("fresing.joint_plus_way", text=text, emboss=False)
     op.why = (f"A positive {'angle' if j.kind == 'ROTATE' else 'distance'} moves it {word}; a negative one the other "
-              "way. To swap them: open 'Set-up: what moves, axis, type' and click the ⇆ button beside Axis")
+              "way" + ("" if joint_sets.of(scene, j) is not None else
+                       ". To swap them: open 'Set-up: what moves, axis, type' and click the ⇆ button beside Axis"))
 
 
 def hold_problem(a, b) -> str:
