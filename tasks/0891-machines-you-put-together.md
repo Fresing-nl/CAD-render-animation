@@ -36,7 +36,7 @@
 | **c** | Forklifts and warehouse trucks, all kinds | Opus · High | his OK on b, a's note | pictures |
 | **d** | Telehandlers, and platforms that lift people | Opus · High | his OK on b, a's note | pictures |
 | **e** | Port machines: reach stacker, empty handler, terminal tractor … | Opus · High | his OK on b, a's note, p | pictures |
-| **f** | Digging and loading: excavators, wheel loaders, dumpers … | Opus · High | his OK on b, a's note, p | pictures |
+| **f** | Digging and loading: wheel loaders, dumpers … (**excavators: `tasks/0908-excavators-you-put-together.md`**) | Opus · High | his OK on b, a's note, p | pictures |
 | **g** | Building site, the rest: bulldozer, roller, grader, pump, drill … | Opus · Medium | his OK on b, a's note, p | pictures |
 | **h** | What they carry in front: forks, clamps, buckets, hooks, baskets, loads | Opus · Medium | a's note | pictures |
 | **i** | Ready moves: pick up and stack, load a truck, dig and tip | Opus · Medium | a's note; lands after c or f | clip |
@@ -96,7 +96,7 @@ The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks 
 | **c** | **diesel with cab · electric three-wheel · old gas · 16 t with twin tyres** · electric four-wheel · 8 t · 25 – 50 t for steel and stone · rough ground · side loader for long loads · four-way for pipes · narrow aisle, bent in the middle · carried behind a truck · warehouse: reach truck, order picker, stacker, pallet truck driven, walked and by hand, tow tractor with trolleys, one without driver |
 | **d** | **site 4 t / 17 m · compact · with turning upper part** · farm · heavy, 10 – 30 t · **people up:** scissor lift electric and rough ground, boom lift bent and straight, mast lift, spider on tracks, on a trailer |
 | **e** | reach stacker · empty-container handler · terminal tractor with its trailers · forklift with a container frame on top · log and pipe handler · mobile harbour crane as a picture without a chart |
-| **f** | excavator on tracks 1 – 90 t, on wheels, with long arm · wheel loader small to large · backhoe loader · skid steer on wheels and tracks · dumper bent in the middle, stiff, small site dumper on tracks and wheels |
+| **f** | (excavators moved to 0908, 25 Dec) · wheel loader small to large · backhoe loader · skid steer on wheels and tracks · dumper bent in the middle, stiff, small site dumper on tracks and wheels |
 | **g** | bulldozer · grader · rollers · paver · trench cutter · concrete pump and mixer for the site · drill rig · piling rig · generator, compressor and light tower on skids |
 
 # 0891h – What they carry in front, and the loads

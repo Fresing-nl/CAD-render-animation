@@ -18,7 +18,7 @@ import math
 from dataclasses import dataclass
 from typing import Optional
 
-from . import spec as SP, truck_frame as F
+from . import slots as SL, spec as SP, truck_frame as F
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
@@ -29,6 +29,8 @@ SHARE = .42                             # the frame behind the last axle as a sh
 BESIDE = .04                            # metres between two things on the frame's side
 ROUND = .13                             # what a wheel with its mudguard takes beyond the tyre, along the frame
 TAIL = .22                              # the last metres of the frame: lamps and underrun bar
+LIFT = .08                              # a lifted axle stands this much higher
+SHAFT = -1.47                           # where the gearbox ends: the propeller shaft begins there (``chassis/rails.py``)
 FIFTH = .175                            # the fifth wheel's plate above the frame
 TURN = 2.04                             # metres from the king pin to the farthest point of a trailer's front (Directive 96/53/EC, Annex I 4.4)
 FRONT_AXLE = 9.0                        # tonnes on a steered front axle (Volvo FMX 8 x 4 tridem: 9 t by design, 8 t on the road)
@@ -79,6 +81,9 @@ class Layout:
         self.wheels()
         self.seam = self.cab.seam(self.cab_values())
         self.drop = self.frame_z - self.seam.frame                   # the cab stands with the frame
+        self.nose = self.seam.front                                    # the frame does not get longer with another bumper
+        self.parts = SL.Fits(self, self.cab, self.cab_values(), F.SHELF)       # what stands in the cab's slots
+        self.seam = self.parts.seam(self.seam)
         self.lengthwise()
         self.sides()
         self.cab_things()
@@ -135,7 +140,7 @@ class Layout:
     def facts(self, **more) -> dict:
         r, w, rim = self.tyre
         got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
-               "springs": self.one("springs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
+               "springs": self.one("springs"), "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
         for n in ("gap", "wide", "bed"):
@@ -328,8 +333,11 @@ class Layout:
                         self.clash(f"{t.label}: the side is closed already", side, entry=(side, k))
                     continue
                 seen = True
-                for a, b in free:
-                    if a - b > .5 and (b > self.xs[-1][0] or a - b > .8) and not (len(self.axles.front) == 2 and a > -1.9):
+                spans = free
+                for p in [p for p in self.puts if t.around and p.field == side and p.thing.shuts]:
+                    spans = [q for a, b in spans for q in ((a, max(b, min(a, p.at[0]))), (min(a, max(b, p.at[0] - p.length)), b)) if q[0] - q[1] > .4]
+                for a, b in spans:
+                    if a - b > (.4 if t.around else .5) and (b > self.xs[-1][0] or a - b > .8) and not (len(self.axles.front) == 2 and a > -1.9):
                         n = round(a - b - .06, 3)
                         self.puts.append(Put(t, side, k, own, (round(a - .03, 4), 0.0, self.frame_z), sign, n))
 
@@ -342,20 +350,20 @@ class Layout:
 
     # ------------------------------------------------------------------ on the cab and at the rear
     def cab_things(self) -> None:
-        self.top = self.seam.roof + self.drop
+        self.top = max(self.seam.roof, self.parts.top()) + self.drop
         if self.one("permit") == "yes":
             self.brings = {"roof": "beacon", "front": "marks", "rear": "marks"}
         else:
             self.brings = {}
         for name in ("roof", "front", "side"):
             got, chosen = self.with_permit(name)
-            taken = []
+            taken = self.parts.on_mounts()
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
                 M = self.seam.mounts.get(t.mount)
                 if M is None:
                     if chosen:
-                        self.clash(f"This cab has no place for this: {small(t.label)}", name, "cab", entry=(name, k))
+                        self.clash(f"This cab has no place for this: {small(t.label)}", name, *(f.slot.id for f in self.parts), "cab", entry=(name, k))
                     continue
                 facts = self.facts(half=M.half, deep=M.deep)
                 f = next((f for f in t.fields if f.id == t.grow), None)
@@ -371,7 +379,7 @@ class Layout:
                 if out or hit:
                     if chosen:
                         self.clash(f"{t.label}: there is no room on this cab" if out else already(t, hit),
-                                   name, *(("cab",) if out else ()), entry=(name, k))
+                                   name, *(("cab", *(f.slot.id for f in self.parts)) if out else (hit.slot,) if hit.role == "part" else ()), entry=(name, k))
                     continue
                 taken.append((t, rects))
                 at = (M.at[0], M.at[1], M.at[2] + self.drop)
@@ -411,10 +419,10 @@ class Layout:
 
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
-        tags = {*self.body.gives, *self.axles.gives, *self.cab.gives, *(self.crane.gives if self.crane else ()), *(g for p in self.puts for g in p.thing.gives),
+        tags = {*self.body.gives, *self.axles.gives, *self.cab.gives, *self.parts.gives(), *(self.crane.gives if self.crane else ()), *(g for p in self.puts for g in p.thing.gives),
                 f"{self.axles.count}_axles", self.one("springs"), "crane_" + self.one("crane_at") if self.crane else "", "rigid" if not self.tractor else "tractor"}
         self.tags = tags
-        for m, fields, e in [(self.body, ("body",), None), (self.cab, ("cab",), None), *([(self.crane, ("crane", "crane_at"), None)] if self.crane else ()),
+        for m, fields, e in [(self.body, ("body",), None), (self.cab, ("cab",), None), *self.parts.needs(), *([(self.crane, ("crane", "crane_at"), None)] if self.crane else ()),
                              *((p.thing, (p.field,), (p.field, p.number)) for p in self.puts)]:
             for tag, why in m.needs:
                 if (tag[1:] in tags) if tag.startswith("-") else tag not in tags:
@@ -445,7 +453,7 @@ class Layout:
         front = sum(x for x in A.front) / len(A.front)
         back = -self.wb + sum(a[0] * (.65 if not a[1] and len(A.rear) == 2 else 1) for a in A.rear) / sum((.65 if not a[1] and len(A.rear) == 2 else 1) for a in A.rear)
         self.kerb = sum(A.kerb) + self.cab.tonnes
-        on = [(self.cab.tonnes, self.seam.back / 2)]                    # (tonnes, where)
+        on = [(self.cab.tonnes, self.seam.back / 2), *self.parts.tonnes()]     # (tonnes, where)
         body_v = self.body_values()
         if not self.tractor:
             on.append((self.body.tonnes(body_v), self.body_front - self.bed / 2))
@@ -505,7 +513,7 @@ class Layout:
         return self.cab.waist(self.cab_values()) + self.drop
 
     def coupling(self) -> dict:
-        out = {}
+        out = {n: (x, y, round(z + self.drop, 4)) for n, (x, y, z) in self.parts.couplings().items()}
         if self.tractor:
             out["fifth_wheel"] = (self.fifth_x, 0.0, round(self.frame_z + FIFTH, 4))
         for p in self.puts:
@@ -564,8 +572,12 @@ class Layout:
         for k, (x, steered, driven, twin, _lift) in enumerate(self.xs):
             names = {0: ("wheel_fl", "wheel_fr"), 1: ("wheel_rl", "wheel_rr")}.get(k, (f"wheel_l{k + 1}", f"wheel_r{k + 1}"))
             w, y, two = self.wheel_at(k)
-            out.append(Axle(x, y - (w / 2 + .015 if two else 0), r, 2 * w + .03 if two else w, {"L": names[0], "R": names[1]}, steered=steered, driven=driven, twin=two))
+            out.append(Axle(x, y - (w / 2 + .015 if two else 0), r, 2 * w + .03 if two else w, {"L": names[0], "R": names[1]}, steered=steered, driven=driven, twin=two, up=self.wheel_z(k)))
         return out
+
+    def wheel_z(self, k: int) -> float:
+        """The wheels' middle above the road: a lifted axle stands higher."""
+        return round(self.axle_z + (LIFT if self.xs[k][4] and self.one("lift_axle") == "up" else 0.0), 4)
 
     def wheel_at(self, k: int) -> tuple:
         """(width of one tyre, the middle of the outer one, twin) of an axle."""
@@ -580,27 +592,30 @@ class Layout:
         """The shapes and their places, the cab first, the body last."""
         P, out = Piece, []
         r = self.tyre[0]
-        out.append(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
+        out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
         z = self.frame_z
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.seam.front - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), motor="electric" if "traction" in self.tags else "diesel", axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
         for p in self.puts:
             if p.field == "rear":
                 out.append(P(p.thing, values(p.thing, p.own, self.facts()), p.at, kind="thing"))
-        shafts = -.6
-        for k, (x, steered, driven, twin, _lift) in enumerate(self.xs):
+        shafts, fronts = SHAFT, len(self.axles.front)
+        drives = [k for k, a in enumerate(self.xs) if a[2] and k >= fronts]
+        for k, (x, steered, driven, twin, lifts) in enumerate(self.xs):
             w, y, two = self.wheel_at(k)
-            lead = k < len(self.axles.front)
-            f = self.facts(steered=steered, driven=driven, twin=two, track=y, tyre_w=w, to_axle=round(shafts - x, 3) if driven and not lead else 0.0)
+            lead = k < fronts
+            pair = next((j for j in (k - 1, k + 1) if j in drives), None) if k in drives else None
+            f = self.facts(steered=steered, driven=driven, twin=two, track=y, tyre_w=w, to_axle=round(shafts - x, 3) if driven and not lead else 0.0, axle_z=self.wheel_z(k), lead=lead, first=k == 0,
+                           partner=round((self.xs[pair][0] - x) / 2, 4) if pair is not None else 0.0, lifts=lifts, pusher=not lead and not driven and k < drives[0])
             if driven and not lead:
-                shafts = x - .22
-            out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle"))
+                shafts = round(x - .315, 3)
+            out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle", prefix=f"axle{k + 1}."))
             a = self.axle_list()[k]
-            fw = {**f, "steered": lead, "tyre_r": r}
+            fw = {**f, "steered": lead, "driven": driven and not lead, "tyre_r": r}
             v = values(shape["wheel"], {}, fw)
-            out.append(P(shape["wheel"], v, (x, y, self.axle_z), node=a.wheels["L"], kind="wheel"))
-            out.append(P(shape["wheel"], v, (x, -y, self.axle_z), (-1, -1), node=a.wheels["R"], kind="wheel"))
+            out.append(P(shape["wheel"], v, (x, y, self.wheel_z(k)), node=a.wheels["L"], kind="wheel"))
+            out.append(P(shape["wheel"], v, (x, -y, self.wheel_z(k)), (-1, -1), node=a.wheels["R"], kind="wheel"))
         for p in self.puts:
             if p.field == "rear":
                 continue
