@@ -213,6 +213,7 @@ class Model:
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
     made: bool = False                                      # drawn for its level already: nothing is left out or thinned any more
+    seen: list = None                                       # parts the far shape takes its colours from instead of ``parts``: the whole cab's, when some of them are drawn elsewhere
 
 
 def join(parts, name=None, mat=None, node=None):

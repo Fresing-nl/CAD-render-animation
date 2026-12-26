@@ -98,14 +98,18 @@ def bake(sp: dict, split: bool = False) -> dict:
 
 def clear_of_nose(m) -> list:
     """The lamps with how far the vehicle stands out before each: the light a pair shares must not shine inside the bodywork."""
-    V = np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts])
+    return clear_of(m.lamps, np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts]))
+
+
+def clear_of(lamps, V) -> list:
+    """The same for lamps and the points of what stands around them."""
     out = []
-    for p in m.lamps:
+    for p in lamps:
         a = p.aim[0]
         if abs(a) > .9:
             here = V[(np.abs(V[:, 2] - p.at[2]) < .22) & (np.abs(V[:, 1]) < .6)]
             if len(here):
-                p = replace(p, ahead=round(max(0.0, float((here[:, 0] * np.sign(a)).max()) - p.at[0] * np.sign(a) + .03), 3))
+                p = replace(p, ahead=round(max(p.ahead, float((here[:, 0] * np.sign(a)).max()) - p.at[0] * np.sign(a) + .03), 3))
         out.append(p)
     return out
 
@@ -160,7 +164,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
             if split:
                 meta["pivots"][node] = at.tolist()
     if far_limit and (best.skin is not None or best.boxes or best.far or p.kind == "wheel"):
-        out["far"] = far(best, best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind == "wheel" else 0.0)
+        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind == "wheel" else 0.0)
     out["meta"] = meta
     return out
 

@@ -55,7 +55,7 @@ def _lamps_of(data) -> list:
 
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
-    shapes, rows, lamps, seen, doors, pivots, steer, logo, placed = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], []
+    shapes, rows, lamps, seen, doors, pivots, steer, logo, placed, every = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], []
     for p in pieces:
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
@@ -67,6 +67,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         new = renamed(seen, [q.name for q in here])
         seen |= set(new.values())
         here = [replace(q, name=new[q.name]) for q in here]
+        every += here
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
         doors.update({p.prefix + k: {**d, "pivot": list(on(p, d["pivot"]))} for k, d in m["doors"].items()})
         steer = steer or ([list(on(p, m["steer"][0])), list(on(p, m["steer"][1], False))] if m["steer"] else ())
@@ -86,10 +87,25 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
             row = rows.setdefault(node, [])
             row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, []))))
             lamps[node] += mine
+    if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
+        far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
+        lamps = {n: [replace(q, ahead=far_out[q.name]) for q in some] for n, some in lamps.items()}
     out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo})
     if not split:
         out.far = _far(placed, axles, lamps["body"])
     return out
+
+
+def _nose(placed) -> np.ndarray:
+    """The points of the cab or van and its parts, where they stand on the vehicle."""
+    out = []
+    for p, s in placed:
+        if p.kind in ("cab", "part"):
+            for k, d in s.data.items():
+                if k.partition(":")[0] == "near":
+                    V = d["V"] + np.asarray(s.data["meta"]["pivots"].get(k.partition(":")[2], (0.0, 0.0, 0.0)))
+                    out.append(V * [*p.turn, 1] + p.at)
+    return np.concatenate(out)
 
 
 def _shape(shapes, p, budget, far_budget, folder, split):
