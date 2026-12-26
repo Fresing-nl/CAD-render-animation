@@ -95,6 +95,19 @@ def test_it_drives_in_and_sets_itself_up():
     assert np.allclose(world(root), W, atol=1e-6) and lifting.values(scene, c) == pytest.approx(want, abs=1e-2)
 
 
+@pytest.mark.parametrize("file", ["AT-100.step.gz", "AT-250.step.gz", "AT-500.step.gz"])        # (AT-40: every other test here)
+def test_the_bigger_cranes_arrive_too(file):
+    from fresing_render.blender.tour_sets import crane_arrival as T
+    name = file.split(".")[0]
+    assert os.path.isfile(os.path.join(LIB, name, file))
+    scene, c = fresh()
+    lifting.remove(scene, c)
+    _crane, got = T.set_up(scene, name)
+    info = animation.bake(scene, got["anim"])
+    assert got["notes"] == [] and info["warnings"] == []
+    T.check_arrival(scene, name)
+
+
 def test_it_comes_from_the_side_that_is_free():
     scene, c = fresh(heading=0.0, at=(0.0, 0.0, 0.0))
     got = CA.make(scene, c)
@@ -180,6 +193,23 @@ def test_a_built_animation_is_taken_off_first():
     assert not animation.has_keys(scene) and np.allclose(world(root), W, atol=1e-6)
     x, y, _z, _h = DR.home_place(scene, got["drive"], root)
     assert np.allclose(DR.read(got["drive"]).pieces[0].points[-1], (x, y), atol=1e-6)
+
+
+def test_a_pose_of_no_time_at_the_start_counts_from_the_first_picture():
+    scene, c = fresh()
+    assert lifting.apply_pose(scene, c, "Working")
+    a = scene.fresing.animations.add()
+    a.name = "Pose"
+    for name, start in (("Travel", 0.0), ("Set up", 1.0)):
+        b = a.blocks.add()
+        b.kind, b.pose, b.start, b.duration = "POSE", lifting.prefix(c) + name, start, 1.0 if start else 0.0
+    animation.bake(scene, a)
+    scene.frame_set(1)
+    assert shown(scene, c) == {}
+    scene.frame_set(scene.frame_end)
+    assert set(shown(scene, c)) == {"Outriggers", "Jacks"}
+    animation.clear_keys(scene)
+    assert "Luff" in shown(scene, c)
 
 
 def test_the_button(monkeypatch):

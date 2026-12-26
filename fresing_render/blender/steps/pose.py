@@ -25,7 +25,7 @@ def walk(k, b, f0, f1) -> None:
 
 
 def bake(k, b, f0, f1) -> None:
-    from .. import animation, states
+    from .. import animation, joints, loops, states
     s = k.s
     pose = s.poses.get(b.pose)
     if pose is None:
@@ -33,6 +33,14 @@ def bake(k, b, f0, f1) -> None:
         return
     values, deltas = states.pose_targets(k.scene, pose)
     ostate, ident = k.ostate, k.ident
+    if f1 <= f0 <= 1:                                     # 0 s at the very start: it stands so from the first picture (task 0847f)
+        for j in k.s.joints:
+            v = joints.clamp(j, values[j.name]) if j.name in values and not (j.follows or loops.is_worked(j)) else None
+            if v is not None and j.name not in k.jkeys and abs(v - k.jstate[j.name]) > 1e-9:
+                k.jkeys[j.name] = [(1, v, "CONSTANT", "AUTO")]
+                k.jwin.setdefault(j.name, []).append((1, 2))
+                k.jsid.setdefault(j.name, []).append(k.cur_step[0])
+                k.jstate[j.name] = v
     _joints(k, b, values, f0, f1)
     for name in (() if pose.joints_only else set(ostate) | set(deltas)):   # a crane's pose: joints only
         d_from, d_to = ostate.get(name, ident), deltas.get(name, ident)
