@@ -1,0 +1,76 @@
+{
+ "before": {
+  "columns": 20,
+  "lamps": 42,
+  "runway_m": 53.55,
+  "frames": 10,
+  "openings": 34,
+  "things": 24,
+  "problems": 0
+ },
+ "after_wall": {
+  "columns": 22,
+  "lamps": 45,
+  "runway_m": 59.55,
+  "frames": 11,
+  "openings": 34,
+  "things": 24,
+  "problems": 0
+ },
+ "after_door": {
+  "columns": 22,
+  "lamps": 45,
+  "runway_m": 59.55,
+  "frames": 11,
+  "openings": 35,
+  "things": 24,
+  "problems": 0
+ },
+ "door_at": 3.1,
+ "settings_changed": 13,
+ "settings_total": 15,
+ "parts_total": 22,
+ "parts_rewritten": 16,
+ "rebuild_all_s": 0.062,
+ "triangles_before": 10914,
+ "triangles_after": 11620,
+ "odd_move": {
+  "by_m": 2.5,
+  "counts": {
+   "columns": 20,
+   "lamps": 42,
+   "runway_m": 56.05,
+   "frames": 10,
+   "openings": 34,
+   "things": 24,
+   "problems": 1
+  },
+  "problems": [
+   "A column of \"Hall\" at 28.9, 0.3 m stands in a door's way."
+  ]
+ },
+ "before_out": {
+  "geometry_s": 0.0525,
+  "triangles": 10914,
+  "objects_s": 0.0352,
+  "render_s": 6.73
+ },
+ "before_open": {
+  "geometry_s": 0.0556,
+  "triangles": 10914,
+  "objects_s": 0.0139,
+  "render_s": 7.49
+ },
+ "after_out": {
+  "geometry_s": 0.0554,
+  "triangles": 11620,
+  "objects_s": 0.0142,
+  "render_s": 6.94
+ },
+ "after_open": {
+  "geometry_s": 0.1141,
+  "triangles": 11620,
+  "objects_s": 0.0198,
+  "render_s": 7.48
+ }
+}

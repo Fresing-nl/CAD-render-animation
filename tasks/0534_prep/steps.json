@@ -1,0 +1,88 @@
+[
+ {
+  "n": 1,
+  "title": "Start with",
+  "pieces": [
+   "HOUSING"
+  ],
+  "fasteners": [],
+  "lines": [
+   "1 x HOUSING"
+  ]
+ },
+ {
+  "n": 2,
+  "title": "Fit BEARING 6205",
+  "pieces": [
+   "BEARING 6205"
+  ],
+  "fasteners": [],
+  "lines": [
+   "1 x BEARING 6205"
+  ]
+ },
+ {
+  "n": 3,
+  "title": "Fit SPACER",
+  "pieces": [
+   "SPACER"
+  ],
+  "fasteners": [],
+  "lines": [
+   "1 x SPACER"
+  ]
+ },
+ {
+  "n": 4,
+  "title": "Fit BEARING 6205",
+  "pieces": [
+   "BEARING 6205"
+  ],
+  "fasteners": [],
+  "lines": [
+   "1 x BEARING 6205"
+  ]
+ },
+ {
+  "n": 5,
+  "title": "Fit SHAFT",
+  "pieces": [
+   "SHAFT"
+  ],
+  "fasteners": [],
+  "lines": [
+   "1 x SHAFT"
+  ]
+ },
+ {
+  "n": 6,
+  "title": "Fit COVER and fasten",
+  "pieces": [
+   "COVER"
+  ],
+  "fasteners": [
+   "ISO 4762 M8x30",
+   "ISO 4762 M8x30",
+   "ISO 4762 M8x30",
+   "ISO 4762 M8x30"
+  ],
+  "lines": [
+   "1 x COVER",
+   "4 x ISO 4762 M8x30"
+  ]
+ },
+ {
+  "n": 7,
+  "title": "Fit PULLEY and fasten",
+  "pieces": [
+   "PULLEY"
+  ],
+  "fasteners": [
+   "SKF KM 5 Locknut M25x1.5"
+  ],
+  "lines": [
+   "1 x PULLEY",
+   "1 x SKF KM 5 Locknut M25x1.5"
+  ]
+ }
+]

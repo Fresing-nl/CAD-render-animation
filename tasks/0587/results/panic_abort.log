@@ -1,0 +1,27 @@
+
+thread '<unnamed>' (7424) panicked at src/lib.rs:148:6:
+index out of bounds: the len is 3 but the index is 7
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::panic_bounds_check
+   3: <fr_fast::fault::MakeDef>::_PYO3_DEF::trampoline
+   4: <unknown>
+   5: PyObject_Vectorcall
+   6: _PyEval_EvalFrameDefault
+   7: PyEval_EvalCode
+   8: <unknown>
+   9: <unknown>
+  10: PyRun_StringFlags
+  11: <unknown>
+  12: <unknown>
+  13: <unknown>
+  14: <unknown>
+  15: <unknown>
+  16: <unknown>
+  17: __libc_start_call_main
+             at ./csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+  18: __libc_start_main_impl
+             at ./csu/../csu/libc-start.c:360:3
+  19: <unknown>
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

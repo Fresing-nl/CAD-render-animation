@@ -1,0 +1,2775 @@
+{
+"id": 48114923229,
+"branch": "task/0509-poly-haven",
+"title": "Task 0509: record the crane tour set's new stop [full run]",
+"created": "2026-12-08T17:09:57Z",
+"updated": "2026-12-08T18:19:22Z",
+"attempt": 1,
+"conclusion": "success",
+"jobs": [
+{
+"name": "Precheck (version, counts, groups; picks the mode)",
+"conclusion": "success",
+"created": "2026-12-08T17:10:31Z",
+"started": "2026-12-08T17:10:34Z",
+"completed": "2026-12-08T17:11:27Z",
+"runner": "GitHub Actions 1000010395",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:10:34Z",
+"completed": "2026-12-08T17:10:36Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:10:36Z",
+"completed": "2026-12-08T17:10:37Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:10:37Z",
+"completed": "2026-12-08T17:10:57Z",
+"conclusion": "success"
+},
+{
+"name": "main for comparison",
+"started": "2026-12-08T17:10:57Z",
+"completed": "2026-12-08T17:10:58Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:10:58Z",
+"completed": "2026-12-08T17:10:58Z",
+"conclusion": "success"
+},
+{
+"name": "Precheck (tools/ci_precheck.py)",
+"started": "2026-12-08T17:10:58Z",
+"completed": "2026-12-08T17:11:21Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:11:21Z",
+"completed": "2026-12-08T17:11:21Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:21Z",
+"completed": "2026-12-08T17:11:22Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:11:22Z",
+"completed": "2026-12-08T17:11:22Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:11:22Z",
+"completed": "2026-12-08T17:11:22Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite demo 1",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:15:05Z",
+"runner": "GitHub Actions 1000010396",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:33Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:33Z",
+"completed": "2026-12-08T17:11:33Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:33Z",
+"completed": "2026-12-08T17:11:56Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:56Z",
+"completed": "2026-12-08T17:11:59Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:59Z",
+"completed": "2026-12-08T17:11:59Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:11:59Z",
+"completed": "2026-12-08T17:12:20Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:12:20Z",
+"completed": "2026-12-08T17:12:20Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:12:20Z",
+"completed": "2026-12-08T17:12:20Z",
+"conclusion": "success"
+},
+{
+"name": "Make the demo project (tests/demo_made.py, scaled-down form)",
+"started": "2026-12-08T17:12:20Z",
+"completed": "2026-12-08T17:13:21Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:13:21Z",
+"completed": "2026-12-08T17:14:59Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:14:59Z",
+"completed": "2026-12-08T17:14:59Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:14:59Z",
+"completed": "2026-12-08T17:15:00Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:15:00Z",
+"completed": "2026-12-08T17:15:00Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:15:00Z",
+"completed": "2026-12-08T17:15:01Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:15:01Z",
+"completed": "2026-12-08T17:15:01Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:15:01Z",
+"completed": "2026-12-08T17:15:01Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:15:01Z",
+"completed": "2026-12-08T17:15:01Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Build the Windows installer zip",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:12:45Z",
+"runner": "GitHub Actions 1000010399",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:44Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:44Z",
+"completed": "2026-12-08T17:11:53Z",
+"conclusion": "success"
+},
+{
+"name": "Build (tools/build_release.py, as for a release)",
+"started": "2026-12-08T17:11:53Z",
+"completed": "2026-12-08T17:12:16Z",
+"conclusion": "success"
+},
+{
+"name": "Build an old version to update from (the same code as 0.0.1, with the 0.2.10 app template)",
+"started": "2026-12-08T17:12:16Z",
+"completed": "2026-12-08T17:12:24Z",
+"conclusion": "success"
+},
+{
+"name": "The assets pack for the Windows install test (task 0358 \u2013 the made-up test pack until a real one is pinned)",
+"started": "2026-12-08T17:12:24Z",
+"completed": "2026-12-08T17:12:28Z",
+"conclusion": "success"
+},
+{
+"name": "Documentation checks (docs-only push or catch-up; a full run does these in the test suite)",
+"started": "2026-12-08T17:12:28Z",
+"completed": "2026-12-08T17:12:28Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:12:28Z",
+"completed": "2026-12-08T17:12:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:12:31Z",
+"completed": "2026-12-08T17:12:35Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:12:35Z",
+"completed": "2026-12-08T17:12:39Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:12:39Z",
+"completed": "2026-12-08T17:12:41Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:12:41Z",
+"completed": "2026-12-08T17:12:41Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:12:41Z",
+"completed": "2026-12-08T17:12:41Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:12:41Z",
+"completed": "2026-12-08T17:12:41Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:12:41Z",
+"completed": "2026-12-08T17:12:41Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app pccheck-b",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:27:53Z",
+"completed": "2026-12-08T17:45:50Z",
+"runner": "GitHub Actions 1000010414",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:27:54Z",
+"completed": "2026-12-08T17:27:56Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:27:56Z",
+"completed": "2026-12-08T17:27:56Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:27:56Z",
+"completed": "2026-12-08T17:28:10Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:28:10Z",
+"completed": "2026-12-08T17:28:13Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:28:13Z",
+"completed": "2026-12-08T17:28:22Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:28:22Z",
+"completed": "2026-12-08T17:28:22Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:28:22Z",
+"completed": "2026-12-08T17:28:30Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:28:30Z",
+"completed": "2026-12-08T17:28:30Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:28:30Z",
+"completed": "2026-12-08T17:29:14Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group pccheck-b - pccheck2,lock,clientkeys,keys,demokits,drawn,quiet,lesson,move,jointfold)",
+"started": "2026-12-08T17:29:14Z",
+"completed": "2026-12-08T17:45:43Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:45:43Z",
+"completed": "2026-12-08T17:45:46Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:45:46Z",
+"completed": "2026-12-08T17:45:46Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:45:46Z",
+"completed": "2026-12-08T17:45:46Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:45:46Z",
+"completed": "2026-12-08T17:45:46Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:45:46Z",
+"completed": "2026-12-08T17:45:47Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:45:47Z",
+"completed": "2026-12-08T17:45:47Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app tour-b",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:27:50Z",
+"runner": "GitHub Actions 1000010398",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:41Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:41Z",
+"completed": "2026-12-08T17:11:42Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:42Z",
+"completed": "2026-12-08T17:11:46Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:11:46Z",
+"completed": "2026-12-08T17:11:46Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:11:46Z",
+"completed": "2026-12-08T17:11:52Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:11:52Z",
+"completed": "2026-12-08T17:11:52Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:11:52Z",
+"completed": "2026-12-08T17:12:03Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group tour-b - tour2,highlight,start,route,workspaces2,fromproject)",
+"started": "2026-12-08T17:12:03Z",
+"completed": "2026-12-08T17:27:44Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:27:44Z",
+"completed": "2026-12-08T17:27:46Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:27:46Z",
+"completed": "2026-12-08T17:27:46Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:27:46Z",
+"completed": "2026-12-08T17:27:47Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:27:47Z",
+"completed": "2026-12-08T17:27:47Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:27:47Z",
+"completed": "2026-12-08T17:27:47Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:27:47Z",
+"completed": "2026-12-08T17:27:47Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app machines",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:34:36Z",
+"runner": "GitHub Actions 1000010401",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:42Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:42Z",
+"completed": "2026-12-08T17:11:42Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:42Z",
+"completed": "2026-12-08T17:11:47Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:11:47Z",
+"completed": "2026-12-08T17:11:47Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:11:47Z",
+"completed": "2026-12-08T17:11:53Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:11:53Z",
+"completed": "2026-12-08T17:11:53Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:11:53Z",
+"completed": "2026-12-08T17:12:05Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group machines - sea,milling,cylinder,linkage,waycover,gcode,tourui,doublearm,clash,flex,cables,paths,undorebake,callouts,importagain,importsettings,place,copy,names,materials,measure,menus,renderstop,lessonb)",
+"started": "2026-12-08T17:12:05Z",
+"completed": "2026-12-08T17:34:29Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:34:29Z",
+"completed": "2026-12-08T17:34:33Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:34:33Z",
+"completed": "2026-12-08T17:34:33Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:34:33Z",
+"completed": "2026-12-08T17:34:33Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:34:33Z",
+"completed": "2026-12-08T17:34:33Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:34:33Z",
+"completed": "2026-12-08T17:34:33Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:34:33Z",
+"completed": "2026-12-08T17:34:33Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app pccheck",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:40:01Z",
+"runner": "GitHub Actions 1000010406",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:41Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:41Z",
+"completed": "2026-12-08T17:11:45Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:45Z",
+"completed": "2026-12-08T17:11:50Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:11:50Z",
+"completed": "2026-12-08T17:11:50Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:11:50Z",
+"completed": "2026-12-08T17:11:54Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:11:54Z",
+"completed": "2026-12-08T17:11:54Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:11:54Z",
+"completed": "2026-12-08T17:12:15Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group pccheck - pccheck,pccheckheavy)",
+"started": "2026-12-08T17:12:15Z",
+"completed": "2026-12-08T17:39:58Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:39:58Z",
+"completed": "2026-12-08T17:39:59Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:39:59Z",
+"completed": "2026-12-08T17:39:59Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:39:59Z",
+"completed": "2026-12-08T17:39:59Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:39:59Z",
+"completed": "2026-12-08T17:39:59Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:39:59Z",
+"completed": "2026-12-08T17:39:59Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:39:59Z",
+"completed": "2026-12-08T17:39:59Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app motion",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:40:03Z",
+"completed": "2026-12-08T18:05:42Z",
+"runner": "GitHub Actions 1000010454",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:40:03Z",
+"completed": "2026-12-08T17:40:05Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:40:05Z",
+"completed": "2026-12-08T17:40:05Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:40:05Z",
+"completed": "2026-12-08T17:40:14Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:40:14Z",
+"completed": "2026-12-08T17:40:15Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:40:15Z",
+"completed": "2026-12-08T17:40:21Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:40:21Z",
+"completed": "2026-12-08T17:40:21Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:40:21Z",
+"completed": "2026-12-08T17:40:26Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:40:26Z",
+"completed": "2026-12-08T17:40:26Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:40:26Z",
+"completed": "2026-12-08T17:40:37Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group motion - video,studio,update,ui2,faces,lifting,liftingmake,leadmotions,uselooks,renderview,colours,quicklook,xviews,steps,libraries,queuepc,jointarrows,handkeys,cameracurve,customer,anim_bars,layline,partshow,paintundo,gear,clickpick,viewnav,leadcomposite,search)",
+"started": "2026-12-08T17:40:37Z",
+"completed": "2026-12-08T18:05:35Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T18:05:35Z",
+"completed": "2026-12-08T18:05:38Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T18:05:38Z",
+"completed": "2026-12-08T18:05:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T18:05:38Z",
+"completed": "2026-12-08T18:05:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T18:05:38Z",
+"completed": "2026-12-08T18:05:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T18:05:38Z",
+"completed": "2026-12-08T18:05:38Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T18:05:38Z",
+"completed": "2026-12-08T18:05:38Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 1",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:43:33Z",
+"runner": "GitHub Actions 1000010397",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:42Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:42Z",
+"completed": "2026-12-08T17:11:43Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:43Z",
+"completed": "2026-12-08T17:11:43Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:11:43Z",
+"completed": "2026-12-08T17:11:53Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:11:53Z",
+"completed": "2026-12-08T17:11:53Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:11:53Z",
+"completed": "2026-12-08T17:11:56Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:11:56Z",
+"completed": "2026-12-08T17:43:29Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:43:29Z",
+"completed": "2026-12-08T17:43:29Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:43:29Z",
+"completed": "2026-12-08T17:43:29Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:43:29Z",
+"completed": "2026-12-08T17:43:30Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:43:30Z",
+"completed": "2026-12-08T17:43:30Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:43:30Z",
+"completed": "2026-12-08T17:43:30Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:43:30Z",
+"completed": "2026-12-08T17:43:30Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:43:30Z",
+"completed": "2026-12-08T17:43:31Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:43:31Z",
+"completed": "2026-12-08T17:43:31Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app scenes",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:34:38Z",
+"completed": "2026-12-08T17:51:24Z",
+"runner": "GitHub Actions 1000010451",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:34:39Z",
+"completed": "2026-12-08T17:34:43Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:34:43Z",
+"completed": "2026-12-08T17:34:44Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:34:44Z",
+"completed": "2026-12-08T17:34:59Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:34:59Z",
+"completed": "2026-12-08T17:35:02Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:35:02Z",
+"completed": "2026-12-08T17:35:13Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:35:13Z",
+"completed": "2026-12-08T17:35:13Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:35:13Z",
+"completed": "2026-12-08T17:35:21Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:35:21Z",
+"completed": "2026-12-08T17:35:21Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:35:21Z",
+"completed": "2026-12-08T17:36:08Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group scenes - surroundings,vessel,rulesets,decals,usage,setupcrane,backups,lessoni,projectlock,assetpicker)",
+"started": "2026-12-08T17:36:08Z",
+"completed": "2026-12-08T17:51:16Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:51:16Z",
+"completed": "2026-12-08T17:51:20Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:51:20Z",
+"completed": "2026-12-08T17:51:20Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:51:20Z",
+"completed": "2026-12-08T17:51:20Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:51:20Z",
+"completed": "2026-12-08T17:51:20Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:51:20Z",
+"completed": "2026-12-08T17:51:20Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:51:20Z",
+"completed": "2026-12-08T17:51:20Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 4",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:37:49Z",
+"runner": "GitHub Actions 1000010402",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:32Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:32Z",
+"completed": "2026-12-08T17:11:42Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:42Z",
+"completed": "2026-12-08T17:11:45Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:45Z",
+"completed": "2026-12-08T17:11:45Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:11:45Z",
+"completed": "2026-12-08T17:11:57Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:11:57Z",
+"completed": "2026-12-08T17:11:57Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:11:57Z",
+"completed": "2026-12-08T17:12:00Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:12:00Z",
+"completed": "2026-12-08T17:37:43Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:37:43Z",
+"completed": "2026-12-08T17:37:43Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:37:43Z",
+"completed": "2026-12-08T17:37:43Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:37:43Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:37:45Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:37:45Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:37:45Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:37:45Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:37:45Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 10",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:45:16Z",
+"completed": "2026-12-08T18:09:27Z",
+"runner": "GitHub Actions 1000010458",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:45:16Z",
+"completed": "2026-12-08T17:45:20Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:45:20Z",
+"completed": "2026-12-08T17:45:20Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:45:20Z",
+"completed": "2026-12-08T17:45:36Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:45:36Z",
+"completed": "2026-12-08T17:45:39Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:45:39Z",
+"completed": "2026-12-08T17:45:39Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:45:39Z",
+"completed": "2026-12-08T17:45:53Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:45:53Z",
+"completed": "2026-12-08T17:45:53Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:45:53Z",
+"completed": "2026-12-08T17:45:57Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:45:57Z",
+"completed": "2026-12-08T18:09:21Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T18:09:21Z",
+"completed": "2026-12-08T18:09:21Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T18:09:21Z",
+"completed": "2026-12-08T18:09:21Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T18:09:21Z",
+"completed": "2026-12-08T18:09:23Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T18:09:23Z",
+"completed": "2026-12-08T18:09:23Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T18:09:23Z",
+"completed": "2026-12-08T18:09:23Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T18:09:23Z",
+"completed": "2026-12-08T18:09:23Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T18:09:23Z",
+"completed": "2026-12-08T18:09:23Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T18:09:23Z",
+"completed": "2026-12-08T18:09:23Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 2",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:37:25Z",
+"runner": "GitHub Actions 1000010405",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:32Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:32Z",
+"completed": "2026-12-08T17:11:33Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:33Z",
+"completed": "2026-12-08T17:11:47Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:47Z",
+"completed": "2026-12-08T17:11:50Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:50Z",
+"completed": "2026-12-08T17:11:50Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:11:50Z",
+"completed": "2026-12-08T17:12:03Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:12:03Z",
+"completed": "2026-12-08T17:12:03Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:12:03Z",
+"completed": "2026-12-08T17:12:06Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:12:06Z",
+"completed": "2026-12-08T17:37:20Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:37:20Z",
+"completed": "2026-12-08T17:37:20Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:37:20Z",
+"completed": "2026-12-08T17:37:20Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:37:20Z",
+"completed": "2026-12-08T17:37:21Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:37:21Z",
+"completed": "2026-12-08T17:37:21Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:37:21Z",
+"completed": "2026-12-08T17:37:21Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:37:21Z",
+"completed": "2026-12-08T17:37:21Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:37:21Z",
+"completed": "2026-12-08T17:37:22Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:37:22Z",
+"completed": "2026-12-08T17:37:22Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 6",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:33:45Z",
+"completed": "2026-12-08T17:53:31Z",
+"runner": "GitHub Actions 1000010447",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:33:45Z",
+"completed": "2026-12-08T17:33:46Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:33:46Z",
+"completed": "2026-12-08T17:33:46Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:33:46Z",
+"completed": "2026-12-08T17:33:57Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:33:57Z",
+"completed": "2026-12-08T17:33:57Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:33:57Z",
+"completed": "2026-12-08T17:33:57Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:33:57Z",
+"completed": "2026-12-08T17:34:08Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:34:08Z",
+"completed": "2026-12-08T17:34:08Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:34:08Z",
+"completed": "2026-12-08T17:34:11Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:34:11Z",
+"completed": "2026-12-08T17:53:26Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:53:26Z",
+"completed": "2026-12-08T17:53:26Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:53:26Z",
+"completed": "2026-12-08T17:53:26Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:53:26Z",
+"completed": "2026-12-08T17:53:27Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:53:27Z",
+"completed": "2026-12-08T17:53:27Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:53:27Z",
+"completed": "2026-12-08T17:53:27Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:53:27Z",
+"completed": "2026-12-08T17:53:28Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:53:28Z",
+"completed": "2026-12-08T17:53:28Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:53:28Z",
+"completed": "2026-12-08T17:53:28Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 9",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:43:35Z",
+"completed": "2026-12-08T18:19:11Z",
+"runner": "GitHub Actions 1000010456",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:43:36Z",
+"completed": "2026-12-08T17:43:37Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:43:37Z",
+"completed": "2026-12-08T17:43:37Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:43:37Z",
+"completed": "2026-12-08T17:43:46Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:43:46Z",
+"completed": "2026-12-08T17:43:47Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:43:47Z",
+"completed": "2026-12-08T17:43:47Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:43:47Z",
+"completed": "2026-12-08T17:43:55Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:43:55Z",
+"completed": "2026-12-08T17:43:55Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:43:55Z",
+"completed": "2026-12-08T17:43:58Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:43:58Z",
+"completed": "2026-12-08T18:19:08Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T18:19:08Z",
+"completed": "2026-12-08T18:19:08Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T18:19:08Z",
+"completed": "2026-12-08T18:19:08Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T18:19:08Z",
+"completed": "2026-12-08T18:19:09Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T18:19:09Z",
+"completed": "2026-12-08T18:19:09Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T18:19:09Z",
+"completed": "2026-12-08T18:19:09Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T18:19:09Z",
+"completed": "2026-12-08T18:19:09Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T18:19:09Z",
+"completed": "2026-12-08T18:19:09Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T18:19:09Z",
+"completed": "2026-12-08T18:19:09Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app ui",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:31:54Z",
+"completed": "2026-12-08T17:52:27Z",
+"runner": "GitHub Actions 1000010445",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:31:54Z",
+"completed": "2026-12-08T17:31:57Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:31:57Z",
+"completed": "2026-12-08T17:31:57Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:31:57Z",
+"completed": "2026-12-08T17:32:11Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:32:11Z",
+"completed": "2026-12-08T17:32:15Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:32:15Z",
+"completed": "2026-12-08T17:32:20Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:32:20Z",
+"completed": "2026-12-08T17:32:20Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:32:20Z",
+"completed": "2026-12-08T17:32:24Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:32:24Z",
+"completed": "2026-12-08T17:32:24Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:32:24Z",
+"completed": "2026-12-08T17:33:08Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group ui - ui1,spool,layout,left,settings,locations,panel,setup,firstsetup,gearnodes)",
+"started": "2026-12-08T17:33:08Z",
+"completed": "2026-12-08T17:52:22Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:52:22Z",
+"completed": "2026-12-08T17:52:25Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:52:25Z",
+"completed": "2026-12-08T17:52:25Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:52:25Z",
+"completed": "2026-12-08T17:52:25Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:52:25Z",
+"completed": "2026-12-08T17:52:25Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:52:25Z",
+"completed": "2026-12-08T17:52:25Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:52:25Z",
+"completed": "2026-12-08T17:52:25Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 5",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:45:13Z",
+"runner": "GitHub Actions 1000010404",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:31Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:40Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:40Z",
+"completed": "2026-12-08T17:11:41Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:41Z",
+"completed": "2026-12-08T17:11:41Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:11:41Z",
+"completed": "2026-12-08T17:11:50Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:11:50Z",
+"completed": "2026-12-08T17:11:50Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:11:50Z",
+"completed": "2026-12-08T17:11:53Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:11:53Z",
+"completed": "2026-12-08T17:45:09Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:45:09Z",
+"completed": "2026-12-08T17:45:10Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:45:10Z",
+"completed": "2026-12-08T17:45:10Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:45:10Z",
+"completed": "2026-12-08T17:45:10Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:45:10Z",
+"completed": "2026-12-08T17:45:10Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:45:10Z",
+"completed": "2026-12-08T17:45:11Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:45:11Z",
+"completed": "2026-12-08T17:45:11Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:45:11Z",
+"completed": "2026-12-08T17:45:11Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:45:11Z",
+"completed": "2026-12-08T17:45:11Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 8",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:37:51Z",
+"completed": "2026-12-08T17:58:32Z",
+"runner": "GitHub Actions 1000010453",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:37:51Z",
+"completed": "2026-12-08T17:37:53Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:37:53Z",
+"completed": "2026-12-08T17:37:54Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:37:54Z",
+"completed": "2026-12-08T17:38:06Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:38:06Z",
+"completed": "2026-12-08T17:38:08Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:38:08Z",
+"completed": "2026-12-08T17:38:09Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:38:09Z",
+"completed": "2026-12-08T17:38:16Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:38:16Z",
+"completed": "2026-12-08T17:38:16Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:38:16Z",
+"completed": "2026-12-08T17:38:20Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:38:20Z",
+"completed": "2026-12-08T17:58:29Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:58:29Z",
+"completed": "2026-12-08T17:58:29Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:58:29Z",
+"completed": "2026-12-08T17:58:29Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:58:29Z",
+"completed": "2026-12-08T17:58:30Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:58:30Z",
+"completed": "2026-12-08T17:58:30Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:58:30Z",
+"completed": "2026-12-08T17:58:30Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:58:30Z",
+"completed": "2026-12-08T17:58:30Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:58:30Z",
+"completed": "2026-12-08T17:58:30Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:58:30Z",
+"completed": "2026-12-08T17:58:30Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app tour",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:29Z",
+"completed": "2026-12-08T17:31:52Z",
+"runner": "GitHub Actions 1000010400",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:11:32Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:32Z",
+"completed": "2026-12-08T17:11:32Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:32Z",
+"completed": "2026-12-08T17:11:41Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:41Z",
+"completed": "2026-12-08T17:11:41Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:41Z",
+"completed": "2026-12-08T17:11:46Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T17:11:46Z",
+"completed": "2026-12-08T17:11:46Z",
+"conclusion": "success"
+},
+{
+"name": "Blender from the cache",
+"started": "2026-12-08T17:11:46Z",
+"completed": "2026-12-08T17:11:52Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:11:52Z",
+"completed": "2026-12-08T17:11:52Z",
+"conclusion": "skipped"
+},
+{
+"name": "Virtual screen and screenshot tools",
+"started": "2026-12-08T17:11:52Z",
+"completed": "2026-12-08T17:12:30Z",
+"conclusion": "success"
+},
+{
+"name": "Real-app tests (group tour - tour,toolbox,forms,welds,trackdrive)",
+"started": "2026-12-08T17:12:30Z",
+"completed": "2026-12-08T17:31:47Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:31:47Z",
+"completed": "2026-12-08T17:31:49Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:31:49Z",
+"completed": "2026-12-08T17:31:49Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender from the cache",
+"started": "2026-12-08T17:31:49Z",
+"completed": "2026-12-08T17:31:49Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:31:49Z",
+"completed": "2026-12-08T17:31:49Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:31:49Z",
+"completed": "2026-12-08T17:31:49Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:31:49Z",
+"completed": "2026-12-08T17:31:49Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 7 + packaged self-test",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:37:27Z",
+"completed": "2026-12-08T17:59:18Z",
+"runner": "GitHub Actions 1000010452",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:37:27Z",
+"completed": "2026-12-08T17:37:30Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:37:30Z",
+"completed": "2026-12-08T17:37:30Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:37:30Z",
+"completed": "2026-12-08T17:37:42Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:37:42Z",
+"completed": "2026-12-08T17:37:44Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:37:44Z",
+"completed": "2026-12-08T17:37:45Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:37:45Z",
+"completed": "2026-12-08T17:37:53Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:37:53Z",
+"completed": "2026-12-08T17:37:53Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:37:53Z",
+"completed": "2026-12-08T17:37:56Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:37:56Z",
+"completed": "2026-12-08T17:57:45Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:57:45Z",
+"completed": "2026-12-08T17:57:45Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:57:45Z",
+"completed": "2026-12-08T17:59:15Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:59:15Z",
+"completed": "2026-12-08T17:59:16Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:59:16Z",
+"completed": "2026-12-08T17:59:16Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:59:16Z",
+"completed": "2026-12-08T17:59:16Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:59:16Z",
+"completed": "2026-12-08T17:59:16Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:59:16Z",
+"completed": "2026-12-08T17:59:16Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:59:16Z",
+"completed": "2026-12-08T17:59:16Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - test suite 3",
+"conclusion": "success",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:30Z",
+"completed": "2026-12-08T17:33:43Z",
+"runner": "GitHub Actions 1000010403",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:11:31Z",
+"completed": "2026-12-08T17:11:33Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:11:33Z",
+"completed": "2026-12-08T17:11:34Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:11:34Z",
+"completed": "2026-12-08T17:11:44Z",
+"conclusion": "success"
+},
+{
+"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
+"started": "2026-12-08T17:11:44Z",
+"completed": "2026-12-08T17:11:47Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:11:47Z",
+"completed": "2026-12-08T17:11:47Z",
+"conclusion": "success"
+},
+{
+"name": "Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:11:47Z",
+"completed": "2026-12-08T17:12:08Z",
+"conclusion": "success"
+},
+{
+"name": "Install packages (only when not cached)",
+"started": "2026-12-08T17:12:08Z",
+"completed": "2026-12-08T17:12:08Z",
+"conclusion": "skipped"
+},
+{
+"name": "Use the venv",
+"started": "2026-12-08T17:12:08Z",
+"completed": "2026-12-08T17:12:13Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite (pytest, this group's files)",
+"started": "2026-12-08T17:12:13Z",
+"completed": "2026-12-08T17:33:36Z",
+"conclusion": "success"
+},
+{
+"name": "Test suite verdict",
+"started": "2026-12-08T17:33:36Z",
+"completed": "2026-12-08T17:33:37Z",
+"conclusion": "success"
+},
+{
+"name": "Packaged self-test (extension zip installed the way users get it)",
+"started": "2026-12-08T17:33:37Z",
+"completed": "2026-12-08T17:33:37Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:33:37Z",
+"completed": "2026-12-08T17:33:38Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:33:38Z",
+"completed": "2026-12-08T17:33:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)",
+"started": "2026-12-08T17:33:38Z",
+"completed": "2026-12-08T17:33:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:33:38Z",
+"completed": "2026-12-08T17:33:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:33:38Z",
+"completed": "2026-12-08T17:33:39Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:33:39Z",
+"completed": "2026-12-08T17:33:39Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real assets pack",
+"conclusion": "skipped",
+"created": "2026-12-08T17:11:27Z",
+"started": "2026-12-08T17:11:27Z",
+"completed": "2026-12-08T17:11:27Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Windows - install B: install, PC check Heavy (scaled down)",
+"conclusion": "success",
+"created": "2026-12-08T17:12:45Z",
+"started": "2026-12-08T17:42:34Z",
+"completed": "2026-12-08T17:49:50Z",
+"runner": "GitHub Actions 1000010455",
+"labels": [
+"windows-2025"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:42:35Z",
+"completed": "2026-12-08T17:42:37Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:42:37Z",
+"completed": "2026-12-08T17:42:37Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:42:37Z",
+"completed": "2026-12-08T17:42:55Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:42:55Z",
+"completed": "2026-12-08T17:42:56Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:42:56Z",
+"completed": "2026-12-08T17:43:00Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:43:00Z",
+"completed": "2026-12-08T17:43:04Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:43:04Z",
+"completed": "2026-12-08T17:43:08Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:43:08Z",
+"completed": "2026-12-08T17:43:10Z",
+"conclusion": "success"
+},
+{
+"name": "The assets pack for the install (pinned, or the test pack)",
+"started": "2026-12-08T17:43:10Z",
+"completed": "2026-12-08T17:43:10Z",
+"conclusion": "success"
+},
+{
+"name": "The pinned assets pack from the cache",
+"started": "2026-12-08T17:43:10Z",
+"completed": "2026-12-08T17:43:10Z",
+"conclusion": "skipped"
+},
+{
+"name": "Download the pinned assets pack (only when not cached)",
+"started": "2026-12-08T17:43:10Z",
+"completed": "2026-12-08T17:43:10Z",
+"conclusion": "skipped"
+},
+{
+"name": "Blender version and checksum (pinned in the installer)",
+"started": "2026-12-08T17:43:10Z",
+"completed": "2026-12-08T17:43:10Z",
+"conclusion": "success"
+},
+{
+"name": "Blender zip from the cache",
+"started": "2026-12-08T17:43:10Z",
+"completed": "2026-12-08T17:43:17Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:43:17Z",
+"completed": "2026-12-08T17:43:17Z",
+"conclusion": "skipped"
+},
+{
+"name": "Part B: install, PC check Heavy (scaled down)",
+"started": "2026-12-08T17:43:17Z",
+"completed": "2026-12-08T17:49:42Z",
+"conclusion": "success"
+},
+{
+"name": "Self-test verdict",
+"started": "2026-12-08T17:49:42Z",
+"completed": "2026-12-08T17:49:42Z",
+"conclusion": "skipped"
+},
+{
+"name": "PC check verdict (the Windows lines of Full, started from its Tools-folder shortcut)",
+"started": "2026-12-08T17:49:42Z",
+"completed": "2026-12-08T17:49:42Z",
+"conclusion": "skipped"
+},
+{
+"name": "PC check verdict (Heavy, scaled down, from its Tools-folder shortcut)",
+"started": "2026-12-08T17:49:42Z",
+"completed": "2026-12-08T17:49:42Z",
+"conclusion": "success"
+},
+{
+"name": "Uninstall (Installed apps entry)",
+"started": "2026-12-08T17:49:42Z",
+"completed": "2026-12-08T17:49:42Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:49:42Z",
+"completed": "2026-12-08T17:49:44Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:49:44Z",
+"completed": "2026-12-08T17:49:44Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender zip from the cache",
+"started": "2026-12-08T17:49:44Z",
+"completed": "2026-12-08T17:49:44Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:49:44Z",
+"completed": "2026-12-08T17:49:44Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:49:44Z",
+"completed": "2026-12-08T17:49:46Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:49:46Z",
+"completed": "2026-12-08T17:49:46Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Windows - install A: update, install, icons, self-test, PC check Full, uninstall",
+"conclusion": "success",
+"created": "2026-12-08T17:12:45Z",
+"started": "2026-12-08T17:12:48Z",
+"completed": "2026-12-08T17:42:32Z",
+"runner": "GitHub Actions 1000010407",
+"labels": [
+"windows-2025"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T17:12:49Z",
+"completed": "2026-12-08T17:12:50Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T17:12:50Z",
+"completed": "2026-12-08T17:12:51Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T17:12:51Z",
+"completed": "2026-12-08T17:13:13Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T17:13:13Z",
+"completed": "2026-12-08T17:13:14Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:13:14Z",
+"completed": "2026-12-08T17:13:17Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:13:17Z",
+"completed": "2026-12-08T17:13:23Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:13:23Z",
+"completed": "2026-12-08T17:13:27Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T17:13:27Z",
+"completed": "2026-12-08T17:13:29Z",
+"conclusion": "success"
+},
+{
+"name": "The assets pack for the install (pinned, or the test pack)",
+"started": "2026-12-08T17:13:29Z",
+"completed": "2026-12-08T17:13:30Z",
+"conclusion": "success"
+},
+{
+"name": "The pinned assets pack from the cache",
+"started": "2026-12-08T17:13:30Z",
+"completed": "2026-12-08T17:13:30Z",
+"conclusion": "skipped"
+},
+{
+"name": "Download the pinned assets pack (only when not cached)",
+"started": "2026-12-08T17:13:30Z",
+"completed": "2026-12-08T17:13:30Z",
+"conclusion": "skipped"
+},
+{
+"name": "Blender version and checksum (pinned in the installer)",
+"started": "2026-12-08T17:13:30Z",
+"completed": "2026-12-08T17:13:30Z",
+"conclusion": "success"
+},
+{
+"name": "Blender zip from the cache",
+"started": "2026-12-08T17:13:30Z",
+"completed": "2026-12-08T17:13:38Z",
+"conclusion": "success"
+},
+{
+"name": "Download Blender (only when not cached)",
+"started": "2026-12-08T17:13:38Z",
+"completed": "2026-12-08T17:13:38Z",
+"conclusion": "skipped"
+},
+{
+"name": "Part A: update, install, icons, self-test, PC check Full, uninstall",
+"started": "2026-12-08T17:13:38Z",
+"completed": "2026-12-08T17:42:08Z",
+"conclusion": "success"
+},
+{
+"name": "Self-test verdict",
+"started": "2026-12-08T17:42:08Z",
+"completed": "2026-12-08T17:42:08Z",
+"conclusion": "success"
+},
+{
+"name": "PC check verdict (the Windows lines of Full, started from its Tools-folder shortcut)",
+"started": "2026-12-08T17:42:08Z",
+"completed": "2026-12-08T17:42:09Z",
+"conclusion": "success"
+},
+{
+"name": "PC check verdict (Heavy, scaled down, from its Tools-folder shortcut)",
+"started": "2026-12-08T17:42:09Z",
+"completed": "2026-12-08T17:42:09Z",
+"conclusion": "skipped"
+},
+{
+"name": "Uninstall (Installed apps entry)",
+"started": "2026-12-08T17:42:09Z",
+"completed": "2026-12-08T17:42:24Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T17:42:24Z",
+"completed": "2026-12-08T17:42:27Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T17:42:27Z",
+"completed": "2026-12-08T17:42:27Z",
+"conclusion": "success"
+},
+{
+"name": "Post Blender zip from the cache",
+"started": "2026-12-08T17:42:27Z",
+"completed": "2026-12-08T17:42:27Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T17:42:27Z",
+"completed": "2026-12-08T17:42:27Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T17:42:27Z",
+"completed": "2026-12-08T17:42:30Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T17:42:30Z",
+"completed": "2026-12-08T17:42:30Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Tests - verdict",
+"conclusion": "success",
+"created": "2026-12-08T18:19:11Z",
+"started": "2026-12-08T18:19:14Z",
+"completed": "2026-12-08T18:19:21Z",
+"runner": "GitHub Actions 1000010478",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T18:19:14Z",
+"completed": "2026-12-08T18:19:15Z",
+"conclusion": "success"
+},
+{
+"name": "All tests of this mode passed?",
+"started": "2026-12-08T18:19:15Z",
+"completed": "2026-12-08T18:19:15Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T18:19:15Z",
+"completed": "2026-12-08T18:19:17Z",
+"conclusion": "success"
+},
+{
+"name": "Free slots to runs that wait (tools/ci_helper.py --sweep)",
+"started": "2026-12-08T18:19:17Z",
+"completed": "2026-12-08T18:19:18Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T18:19:18Z",
+"completed": "2026-12-08T18:19:18Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T18:19:18Z",
+"completed": "2026-12-08T18:19:18Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Publish the release (new version on main)",
+"conclusion": "skipped",
+"created": "2026-12-08T18:19:22Z",
+"started": "2026-12-08T18:19:22Z",
+"completed": "2026-12-08T18:19:22Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Windows - an installed old version updates itself from the release",
+"conclusion": "skipped",
+"created": "2026-12-08T18:19:22Z",
+"started": "2026-12-08T18:19:22Z",
+"completed": "2026-12-08T18:19:22Z",
+"runner": null,
+"labels": [
+"windows-2025"
+],
+"steps": []
+},
+{
+"name": "Delete the rehearsal pre-release",
+"conclusion": "skipped",
+"created": "2026-12-08T18:19:22Z",
+"started": "2026-12-08T18:19:22Z",
+"completed": "2026-12-08T18:19:22Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Landing page (GitHub Pages, task 0047)",
+"conclusion": "skipped",
+"created": "2026-12-08T18:19:22Z",
+"started": "2026-12-08T18:19:22Z",
+"completed": "2026-12-08T18:19:22Z",
+"runner": null,
+"labels": [],
+"steps": []
+},
+{
+"name": "Offer the release to the apps (make it the newest release)",
+"conclusion": "skipped",
+"created": "2026-12-08T18:19:22Z",
+"started": "2026-12-08T18:19:22Z",
+"completed": "2026-12-08T18:19:22Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+}
+]
+}

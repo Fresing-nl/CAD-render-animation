@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0672 – moving the 3D view like a CAD program: your choices</title>
+<style>
+:root{color-scheme:light;--ink:#1d2430;--mute:#5b6676;--line:#d7dde5;--bg:#f6f7f9;--card:#fff;--acc:#1f5fbf;--sel:#f08a24;--act:#ffd25a;--ok:#2f7d32}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 140px}
+h1{font-size:1.6rem;margin:.2em 0 .1em}
+h2{font-size:1.25rem;margin:1.8em 0 .5em;border-bottom:2px solid var(--line);padding-bottom:.2em}
+h3{font-size:1.05rem;margin:1.1em 0 .3em}
+p{margin:.4em 0}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{display:block;width:100%;height:auto;cursor:zoom-in;background:#ddd}
+figcaption{padding:8px 10px;font-size:.92rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+.num{text-align:right;white-space:nowrap}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tw table{min-width:640px}
+.tag{display:inline-block;font-size:.78rem;padding:1px 7px;border-radius:9px;background:#e8eef9;color:#1f4a8c;margin-left:4px}
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(10,14,20,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;cursor:zoom-out;background:#222}
+/* questions */
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.q h3{margin-top:0}
+.q label{display:block;padding:6px 8px;border-radius:7px;cursor:pointer}
+.q label:hover{background:#f0f4fb}
+.q input{margin-right:8px}
+.star{color:#c98a00;font-weight:700}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#18202c;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:40}
+#bar code{flex:1 1 300px;background:#0d1219;padding:6px 8px;border-radius:6px;font-size:.88rem;white-space:normal;word-break:break-word;color:#cfe3ff}
+#bar button{background:#3d8a3d;color:#fff;border:0;border-radius:7px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+#bar textarea{flex:1 1 220px;min-height:38px;border-radius:6px;border:0;padding:6px;font:inherit;font-size:.9rem}
+@media (max-width:600px){h1{font-size:1.3rem}main{padding:12px 10px 220px}.crumbs{margin-left:0}}
+.crops{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.crops figure img{image-rendering:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Moving the 3D view like a CAD program – your choices</h1>
+<p class="mute">Study 0672 · 14 Dec 2026 · a prototype in the real app (Fresing Render 0.2.523) on the web machine:
+4 cores, no graphics card, the window drawn in software, 2560 × 1440. Nothing is in the app yet. Pictures: click to zoom.</p>
+
+<div class="card">
+<h2 style="margin-top:.2em">In short</h2>
+<ul>
+<li><b>A view cube in the corner of the 3D view</b> works as the app's own drawing: click a face, an edge or a corner
+(26 directions) and the view turns there smoothly and shows the whole model; a small house button = the home view
+(front-right, from above); drag the cube to turn the view. The zone under the mouse lights up blue. It also works in
+the Client view.</li>
+<li>Blender's own corner gizmo has only six coloured balls (no edges, corners, names or home) – the cube would replace it.</li>
+<li>The cube costs about 1 ms of the app's own work per redraw; the view did not get measurably slower here.</li>
+<li><b>Mouse schemes</b> are a switch: three tested, every drag did what it should (9 of 9).</li>
+<li><b>View keys without a numpad:</b> the number row 1 / 3 / 7 / 0 works (Ctrl = the other side needs one small change
+in the build). Page Up / Page Down stay the pick levels.</li>
+<li>Everything goes into one <b>Settings &gt; View</b> section, kept for you after a restart.</li>
+</ul>
+</div>
+
+<h2>The view cube (prototype)</h2>
+<div class="crops" id="crops"></div>
+<h3>The whole window</h3>
+<div class="grid" id="windows"></div>
+
+<h2>What was measured</h2>
+<div class="tw"><table>
+<tr><th>What</th><th>Result</th></tr>
+<tr><td>Home button → front-right, from above, whole model</td><td>right (0.000° off)</td></tr>
+<tr><td>Click a corner / Top / an edge → that view</td><td>right each time</td></tr>
+<tr><td>Drag on the cube</td><td>turns the view about the model's middle</td></tr>
+<tr><td>Scheme A, B, C: middle drag, Shift + middle, Ctrl + middle</td><td>9 of 9 did their job (turn / pan / zoom)</td></tr>
+<tr><td>Number row 1 → front</td><td>right</td></tr>
+<tr><td>Ctrl + 3 → left side</td><td>did nothing: the app already blocks Blender's Ctrl + 1 … 5 – the build changes that</td></tr>
+<tr><td>Client view: a click on the cube</td><td>works</td></tr>
+<tr><td>The cube's own work per redraw</td><td class="num">≈ 1 ms</td></tr>
+<tr><td>Whole view redraw: cube / Blender's gizmo / neither</td><td>95–110 / 90–95 / 92 ms – the same within the noise (software drawing)</td></tr>
+<tr><td>The smooth turn (0.07–0.15 s planned)</td><td>0.17–0.28 s in 1–2 steps here (each redraw takes ~0.1 s without a graphics card); on your RTX 3090 it should be smooth – an expectation, not measured</td></tr>
+</table></div>
+
+<h2>Your choices</h2>
+<p class="mute">★ = the recommendation. Your picks fill the line at the bottom; press Copy and paste it into the lead chat.</p>
+
+<div class="q" data-q="q1">
+<h3>1. The mouse – which scheme is the default?</h3>
+<label><input type="radio" name="q1" value="A_default" checked><span class="star">★</span> <b>A stays the default; B and C can be picked in Settings &gt; View.</b>
+<br><span class="mute">A = middle drag turns, Shift + middle pans, Ctrl + middle zooms (today). Most CAD programs turn with
+a plain middle drag, and the guide, the test tour and the lessons say so. B = middle drag pans, Shift + middle turns –
+what your own CAD programs do: you pick B for yourself in one click. C = middle drag turns, Ctrl + middle pans,
+Shift + middle zooms.</span></label>
+<label><input type="radio" name="q1" value="B_default"> <b>B as the default for everyone</b> (A and C in Settings).
+<br><span class="mute">Closer to your programs; the guide and tour pictures change with it.</span></label>
+<label><input type="radio" name="q1" value="A_only"> <b>Only A, no choice</b>.
+<br><span class="mute">Simplest; a user from another program has to get used to it.</span></label>
+</div>
+
+<div class="q" data-q="q2">
+<h3>2. The view cube</h3>
+<label><input type="radio" name="q2" value="own" checked><span class="star">★</span> <b>The app's own cube, instead of Blender's corner gizmo</b> (on by default; off and size in Settings &gt; View).
+<br><span class="mute">Faces, edges and corners to click, names on the faces, a home button, drag to turn.</span></label>
+<label><input type="radio" name="q2" value="blender"> <b>Keep Blender's gizmo</b> (six coloured balls).
+<br><span class="mute">Nothing to build; no edges, corners or home, and it turns about the point you last zoomed to.</span></label>
+<label><input type="radio" name="q2" value="both"> <b>Both</b>, the cube above Blender's gizmo.
+<br><span class="mute">More in the corner; two ways to do the same.</span></label>
+<label><input type="radio" name="q2" value="none"> <b>None</b> – only keys and the mouse.</label>
+</div>
+
+<div class="q" data-q="q3">
+<h3>3. What a click on the cube does</h3>
+<label><input type="radio" name="q3" value="fit" checked><span class="star">★</span> <b>Turns to that side and shows the whole model</b> (a setting can keep the zoom instead).
+<br><span class="mute">You never lose the model, however far you had zoomed in.</span></label>
+<label><input type="radio" name="q3" value="keep"> <b>Turns only, keeps the zoom</b> (as Blender's numpad keys).
+<br><span class="mute">Good for a close look at one place from another side; if you had zoomed near a part away from the
+middle, the model can swing out of view.</span></label>
+</div>
+
+<div class="q" data-q="q4">
+<h3>4. View keys on a keyboard without a numpad</h3>
+<label><input type="radio" name="q4" value="numrow" checked><span class="star">★</span> <b>The number row as the numpad: 1 front, 3 right, 7 top, Ctrl = the other side, 0 = the home view.</b>
+<br><span class="mute">The same layout as the numpad (which stays as it is), so there is one thing to learn. Changeable in
+Settings &gt; Keys. Page Up / Page Down stay the pick levels.</span></label>
+<label><input type="radio" name="q4" value="ctrl17"> <b>Ctrl + 1 … 7: front, back, left, right, top, bottom, home view</b> – one key per view.
+<br><span class="mute">The set one well-known CAD program uses; a different layout from the numpad.</span></label>
+<label><input type="radio" name="q4" value="none"> <b>No new keys</b> – the cube is enough.</label>
+</div>
+
+</main>
+<div id="bar"><code id="line"></code><textarea id="note" placeholder="A note (optional)"></textarea><button id="copy">Copy</button></div>
+<div id="lb"><img alt=""></div>
+<script>
+const CROPS = [
+ ["img/02_hover_edge_crop.png", "The cube from the home view; the mouse on the front-right edge lights that zone (100 % crop)."],
+ ["img/03_after_corner_click_crop.png", "After a click on the top-front-left corner: the view turned there, whole model in view."],
+ ["img/04_after_top_click_crop.png", "After a click on Top: the top view, flat (as Blender's numpad 7)."],
+ ["img/05_blender_gizmo_same_corner_crop.png", "For comparison: Blender's own gizmo in the same corner (six balls, four buttons)."],
+ ["img/06_client_view_crop.png", "In the Client view: a click on the front-right edge."]
+];
+const WINDOWS = [
+ ["img/01_window_home.jpg", "The whole window after the home button: the cube in the top-right corner of the 3D view, below the header's buttons and the Pick row (2560 × 1440)."],
+ ["img/06_client_view.jpg", "The Client view, after a click on the cube's front-right edge."]
+];
+function figs(el, list){
+  for(const [src,cap] of list){
+    const f=document.createElement('figure');
+    f.innerHTML=`<img loading="lazy" src="${src}" alt=""><figcaption>${cap}</figcaption>`;
+    el.appendChild(f);
+  }
+}
+figs(document.getElementById('crops'), CROPS);
+figs(document.getElementById('windows'), WINDOWS);
+const lb=document.getElementById('lb');
+document.addEventListener('click',e=>{
+  if(e.target.matches('figure img')){lb.querySelector('img').src=e.target.src;lb.classList.add('on');}
+  else if(e.target.closest('#lb')){lb.classList.remove('on');}
+});
+function line(){
+  const parts=[...document.querySelectorAll('.q')].map(q=>{
+    const k=q.dataset.q, v=q.querySelector('input:checked');
+    return k+'='+(v?v.value:'?');
+  });
+  const n=document.getElementById('note').value.trim();
+  return '0672 pick: '+parts.join(' ')+(n?' · note: '+n:'');
+}
+function show(){document.getElementById('line').textContent=line();}
+document.addEventListener('change',show);
+document.getElementById('note').addEventListener('input',show);
+document.getElementById('copy').addEventListener('click',async()=>{
+  const t=line();
+  try{await navigator.clipboard.writeText(t);}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+  const b=document.getElementById('copy');b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500);
+});
+show();
+</script>
+</body>
+</html>

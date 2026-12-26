@@ -1,0 +1,93 @@
+FRAnimBlock.speed_mmin | kind=speed stored=m/min | unit=NONE sub=NONE def=0 | Cable speed (m/min) | How fast the cable runs (laying a power cable is slow: a walking pace or less). Negative: 
+FRAnimBlock.speed_mms | kind=feed stored=mm/s | unit=NONE sub=NONE def=100 | Speed (mm/s) | How fast the joint slides, in mm per second. Negative: the other way
+FRAnimBlock.speed_rpm | kind=turning stored=rpm | unit=NONE sub=NONE def=12 | Speed (rpm) | How fast the motor turns, in turns per minute (rpm). Negative: the other way round
+FRAnimBlock.vw_speed | kind=sea_speed stored=knots | unit=NONE sub=NONE def=8 | Speed | Speed ahead (knots) at the end of the step: the wake, the bow wave and the propellers foll
+FRAnimBlock.wx_drop_size | kind=size stored=mm | unit=NONE sub=NONE def=2 | Drop size | Size of the rain drops (mm) at the end of the step
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'a_free', 'subtype'
+FRCable.a_free | kind=distance stored=None | unit=LENGTH sub= def=0 | Free length at the start | How far the cable runs straight on before its first contact. 0 = as drawn in the CAD file
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'b_free', 'subtype'
+FRCable.b_free | kind=distance stored=None | unit=LENGTH sub= def=0 | Free length at the end | How far the cable runs straight on after its last contact. 0 = as drawn in the CAD file
+FRCable.back_tension | kind=force stored=kN | unit=NONE sub=NONE def=2 | Back tension | The pull (kN) left in the cable on the carousel's or drum's side of the first tensioner th
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'mbr', 'subtype'
+FRCable.mbr | kind=distance stored=None | unit=LENGTH sub= def=0 | Smallest bend | The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middl
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'sea_depth', 'subtype'
+FRCable.sea_depth | kind=distance stored=None | unit=LENGTH sub= def=0 | Water depth | From the water's surface down to the seabed this cable lies on (m). 0 = the sea's own wate
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'sea_laid', 'subtype'
+FRCable.sea_laid | kind=distance stored=None | unit=LENGTH sub= def=60 | Already on the seabed | How much cable already lies on the seabed behind the touch-down, in the pose where you set
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'sea_layback', 'subtype'
+FRCable.sea_layback | kind=distance stored=None | unit=LENGTH sub= def=30 | Layback | How far behind the last contact the cable touches the seabed, measured flat (m). 26 to 39 
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'at', 'subtype'
+FRCableRider.at | kind=distance stored=None | unit=LENGTH sub= def=5 | Metres | From the cable's end: how far its front end is from the cable's end (m). At a payout mark:
+FRCnc.accel_x | kind=acceleration stored=mm/s² | unit=NONE sub=NONE def=1000 | X accel. (mm/s²) | The X axis' maximum acceleration in mm per second² (MAX_ACCELERATION of the axis in LinuxC
+FRCnc.accel_y | kind=acceleration stored=mm/s² | unit=NONE sub=NONE def=1000 | Y accel. (mm/s²) | The Y axis' maximum acceleration in mm per second² (MAX_ACCELERATION in LinuxCNC's .ini)
+FRCnc.accel_z | kind=acceleration stored=mm/s² | unit=NONE sub=NONE def=1000 | Z accel. (mm/s²) | The Z axis' maximum acceleration in mm per second² (MAX_ACCELERATION in LinuxCNC's .ini)
+FRCnc.rapid_x | kind=feed stored=mm/min | unit=NONE sub=NONE def=5000 | X rapid (mm/min) | The machine's rapid speed on X in mm per minute (MAX_VELOCITY of the axis in LinuxCNC's .i
+FRCnc.rapid_y | kind=feed stored=mm/min | unit=NONE sub=NONE def=5000 | Y rapid (mm/min) | The machine's rapid speed on Y in mm per minute
+FRCnc.rapid_z | kind=feed stored=mm/min | unit=NONE sub=NONE def=3000 | Z rapid (mm/min) | The machine's rapid speed on Z in mm per minute
+FRCnc.x_travel_from | kind=size stored=mm | unit=NONE sub=NONE def=-500 | X from (mm) | The lowest the X axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis
+FRCnc.x_travel_to | kind=size stored=mm | unit=NONE sub=NONE def=0 | X to (mm) | The highest the X axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axi
+FRCnc.y_travel_from | kind=size stored=mm | unit=NONE sub=NONE def=-500 | Y from (mm) | The lowest the Y axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis
+FRCnc.y_travel_to | kind=size stored=mm | unit=NONE sub=NONE def=0 | Y to (mm) | The highest the Y axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axi
+FRCnc.z_travel_from | kind=size stored=mm | unit=NONE sub=NONE def=-500 | Z from (mm) | The lowest the Z axis can go, in machine coordinates (mm; LinuxCNC's MIN_LIMIT of the axis
+FRCnc.z_travel_to | kind=size stored=mm | unit=NONE sub=NONE def=0 | Z to (mm) | The highest the Z axis can go, in machine coordinates (mm; LinuxCNC's MAX_LIMIT of the axi
+FRCraneGroup.mass_t | kind=mass stored=t | unit=NONE sub=NONE def=0 | Mass | The group's mass in t (from the maker's data sheet)
+FRCraneSetup.hook_block_t | kind=mass stored=t | unit=NONE sub=NONE def=0 | Hook block | The hook block's mass, t (added to the load unless the chart includes it)
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'clearance', 'subtype'
+FRLiftLoad.clearance | kind=distance stored=None | unit=LENGTH sub= def=2 | Above the load | How far above where it rests the load hangs after Above the load and Hang on the hook, m: 
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'leg_length', 'subtype'
+FRLiftLoad.leg_length | kind=distance stored=None | unit=LENGTH sub= def=3 | Leg length | The sling legs' length, m (hook – or the spreader's bottom padeye – to the shackle's pin).
+FRLiftLoad.mass_t | kind=mass stored=t | unit=NONE sub=NONE def=0 | Mass | The load's mass in t (without rigging and hook block)
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'top_length', 'subtype'
+FRLiftLoad.top_length | kind=distance stored=None | unit=LENGTH sub= def=3 | Top legs | With a spreader: the legs from the hook to its top padeyes, m
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'length', 'subtype'
+FRLiftPoint.length | kind=distance stored=None | unit=LENGTH sub= def=0 | Leg | This leg's length, m (hook to the shackle's pin). 0 = the sling set's leg length. Hang on 
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'clear_machine_m', 'subtype'
+FRLifting.clear_machine_m | kind=distance stored=None | unit=LENGTH sub= def=3.05 | Machine to machine | How far the boom, the load and the rigging must stay from another machine – another crane,
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'clear_structure_m', 'subtype'
+FRLifting.clear_structure_m | kind=distance stored=None | unit=LENGTH sub= def=3.05 | Load to structure | How far the boom, the load and the rigging must stay from a building, a wall, a stack or a
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'clearance_m', 'subtype'
+FRLifting.clearance_m | kind=distance stored=None | unit=LENGTH sub= def=3.05 | Power lines | How far the boom, the load and the rigging must stay from a power line, m. The default is 
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'path_clearance', 'subtype'
+FRLifting.path_clearance | kind=distance stored=None | unit=LENGTH sub= def=2 | Hoist clear | How far the load goes up before the crane slews: this far above the higher of the pick and
+00:05.139  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'zone_margin', 'subtype'
+FRLifting.zone_margin | kind=distance stored=None | unit=LENGTH sub= def=1 | Zone margin | How far the exclusion zone reaches past the crane's tail swing, its outriggers or tracks a
+FRMakerOutdoor.depth | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=250 | Depth | How deep (along Y) the ground is made when Size is Typed. A very large one is only warned 
+FRMakerOutdoor.flatten_height | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=0 | Height | The height Flatten makes the ground when Typed height is on (0 = the machine's floor)
+FRMakerOutdoor.radius | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=8 | Size | The brush's radius. [ and ] change it while you paint
+FRMakerOutdoor.width | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=250 | Width | How wide (along X) the ground is made when Size is Typed. A very large one is only warned 
+FRMakerSimple.depth | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=20 | Depth | The length from front to back (y), between the wall centre lines
+FRMakerSimple.eaves | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=6 | Eaves | The height of the walls under the roof. A shed is 2.5 m, a workshop 6 m, a tall hall 9 m o
+FRMakerSimple.pitch | kind=angle stored=° | unit=NONE sub=NONE def=10 | Pitch | How steep a sloping roof is, in degrees
+FRMakerSimple.width | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=30 | Width | The length along the front (x), between the wall centre lines
+FRPlaceSettings.by_distance | kind=distance stored=None | unit=LENGTH sub=DISTANCE def=1 | Distance | How far Move by moves what is selected (a minus moves it the other way)
+FRSceneSettings.light_rotation | kind=angle stored=° | unit=NONE sub=NONE def=0 | Rotate light | Turns the light, the sun or the 360° photo around the machine (degrees). Drag it and watch
+FRSceneSettings.out_bleed_mm | kind=size stored=mm | unit=NONE sub=NONE def=3 | Bleed (mm) | Width of the bleed strip in mm (usually 3)
+00:05.140  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'props_far', 'subtype'
+FRSceneSettings.props_far | kind=distance stored=None | unit=LENGTH sub= def=30 | Light beyond | With Detail on Auto: props further than this from the camera use their light version. Clos
+00:05.140  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'sea_clarity', 'subtype'
+FRSceneSettings.sea_clarity | kind=distance stored=None | unit=LENGTH sub= def=10 | Water clarity | How far you can see through the water (m): 5 to 10 m is a usual North Sea, 30 to 40 m very
+00:05.140  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'sea_depth', 'subtype'
+FRSceneSettings.sea_depth | kind=distance stored=None | unit=LENGTH sub= def=30 | Water depth | From the water's surface down to the seabed. The seabed shows through the cut-away; a cabl
+FRSceneSettings.small_part_mm | kind=size stored=mm | unit=NONE sub=NONE def=6 | Smaller than | Parts whose biggest side is smaller than this (in mm) are selected by 'Select the small pa
+FRSceneSettings.sun_elevation | kind=angle stored=° | unit=NONE sub=NONE def=45 | Sun height | Height of the sun above the horizon (degrees): low gives long shadows and warm light, 90 i
+00:05.140  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'water_level', 'subtype'
+FRSceneSettings.water_level | kind=distance stored=None | unit=LENGTH sub= def=0 | Water level | Height of the water from the machine's lowest point. 0: the machine stands on the water; r
+FRSea.from_deg | kind=angle stored=° | unit=NONE sub=NONE def=0 | Waves from | Where the waves come from, seen from the vessel: 0° on the bow, 90° from starboard, -90° f
+FRSea.hs | kind=distance stored=m | unit=NONE sub=NONE def=1 | Wave height (Hs) | The significant wave height: the mean of the highest third of the waves – the number forec
+FRSea.swell2_hs | kind=distance stored=m | unit=NONE sub=NONE def=0 | Second swell | A second swell from another direction (a crossing sea): its height (0 = none), period and 
+FRSea.swell_hs | kind=distance stored=m | unit=NONE sub=NONE def=0 | Swell | Long, smooth waves from a storm far away that run under the wind's waves: their height (Hs
+FRSpool.wound | kind=distance stored=m | unit=NONE sub=NONE def=10 | Wound at the start | How much cable is on the drum or carousel when the cable speed's joint is at 0, in m. Read
+FRToolpath.finish_feed | kind=feed stored=mm/min | unit=NONE sub=NONE def=0 | Finishing feed (mm/min) | Feed of the finishing tool in mm per minute. 0: worked out
+FRToolpath.finish_rpm | kind=turning stored=rpm | unit=NONE sub=NONE def=0 | Finishing speed (rpm) | Spindle speed of the finishing tool in turns per minute. 0: worked out
+FRToolpath.rough_feed | kind=feed stored=mm/min | unit=NONE sub=NONE def=0 | Roughing feed (mm/min) | Feed of the roughing tool in mm per minute (ramps go at half of it). 0: worked out from th
+FRToolpath.rough_rpm | kind=turning stored=rpm | unit=NONE sub=NONE def=0 | Roughing speed (rpm) | Spindle speed of the roughing tool in turns per minute. 0: worked out from the stock mater
+00:05.140  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'beam', 'subtype'
+FRVessel.beam | kind=distance stored=None | unit=LENGTH sub= def=28 | Beam | Width of the vessel. Used when 'Size from the model' is off
+00:05.140  bpy.rna          | WARNING current value '65536' matches no enum in 'FloatProperty', 'length', 'subtype'
+FRVessel.length | kind=distance stored=None | unit=LENGTH sub= def=124 | Length | Length of the vessel, bow to stern. Used when 'Size from the model' is off
+FRWeather.drop_size | kind=size stored=mm | unit=NONE sub=NONE def=2 | Drop size | Size of the rain drops (mm): 0.5 drizzle, 2 normal rain, 4 or more a heavy shower
+FRWeather.vessel_speed | kind=sea_speed stored=knots | unit=NONE sub=NONE def=0 | Vessel speed | How fast the vessel sails (knots): a wake with its wave pattern behind the stern, a bow wa
+FRWeb3D.env_sun_height | kind=angle stored=° | unit=NONE sub=NONE def=45 | Sun height | Height of the sun above the horizon on the page (degrees): low gives long shadows and warm
+FRXVWindow.x_mm | kind=size stored=mm | unit=NONE sub=NONE def=0 | X | This piece's distance from its CAD place along its sub-assembly's X, as Shown draws it now
+FRXVWindow.y_mm | kind=size stored=mm | unit=NONE sub=NONE def=0 | Y | This piece's distance from its CAD place along its sub-assembly's Y, as Shown draws it now
+FRXVWindow.z_mm | kind=size stored=mm | unit=NONE sub=NONE def=0 | Z | This piece's distance from its CAD place along its sub-assembly's Z, as Shown draws it now

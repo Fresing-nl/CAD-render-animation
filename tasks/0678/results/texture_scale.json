@@ -1,0 +1,12 @@
+{
+ "images": 1,
+ "materials": [
+  "Checker 1 m"
+ ],
+ "saved": [
+  "tex/page_image_0.webp"
+ ],
+ "tile_m": 0.2,
+ "note": "20 cm of the 1 m picture = 0.8 of one 25 cm square: a tile of one colour and a bit of the next; repeated every 20 cm on the page instead of 4 squares per metre",
+ "result": "the page's tile is one plain white 512 px picture (mean 1.0, min 1, max 1): no square, no red stripe"
+}

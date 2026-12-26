@@ -1,0 +1,20 @@
+# Blender 5.2.3, Commit date: 2026-10-21 09:21, Hash e13b728c6880
+bpy.context.space_data.params.directory = "/root/persona_files/L/"  # Property
+bpy.context.space_data.params.directory = "/root/persona_files/L/"  # Property
+
+# backtrace
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e5f2d]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x78ee1e]
+/lib/x86_64-linux-gnu/libc.so.6(+0xa1f93) [0x7f0ba3ea1f93]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x78ecdf]
+/lib/x86_64-linux-gnu/libc.so.6(+0x45330) [0x7f0ba3e45330]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16d5977]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16ca23f]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1692be7]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1682d00]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x75fa49]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca) [0x7f0ba3e2a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b) [0x7f0ba3e2a28b]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x789a8e]
+
+# Python backtrace

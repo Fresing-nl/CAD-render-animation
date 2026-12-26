@@ -1,0 +1,1098 @@
+name: Tests
+
+# Runs by itself at every push and pull request (task 0036 made it parallel; task 0583a: ~40-50 jobs of ~12 min, about
+# 16 minutes in all):
+#   - precheck (~1 min, first): version clash, CHANGELOG heading, real-app META / PC-check line ids, the plan covers every
+#     test, TASKS.md; it also picks the mode of the run (tools/ci_precheck.py):
+#       full   everything below
+#       docs   only documentation/version lines changed since a green commit: build + tooltip check + guide
+#       reuse  a push to main whose git tree already ran green (fast-forward): no tests, straight to the release
+#       lane   (task 0171) a branch push whose version is not raised yet: only the jobs its changed files need
+#              (tools/ci_groups.py lane_plan); proves nothing - the full run comes with the version raise
+#       catchup (task 0383) a branch whose full run went green, then merged main and raised its version: the tests
+#              of what main brought + of the branch's files, and the build; proves the tree (main reuses it)
+#       stale  (task 0383) the branch has a newer commit with a run of its own: the precheck cancels this run
+#   Jobs (task 0583a): tools/ci_layout.py packs the run into jobs of ~12 minutes by the recorded times
+#   (tools/ci_layout_times.json, tools/ci_times.json) – the matrices below come from it; every test file, real-app
+#   test, PC-check line and tour stop is in exactly one job (the precheck's cover check).
+#   Width (task 0400; 0583a): runs on main and the claim holder's catch-up run every job at once; every other run too
+#   when that many of the 500 slots are free beyond a reserve, else what is free (output par -> max-parallel).
+#   (Task 0466's helper runs are gone since task 0583a.)
+#   - Linux: the test suite in pieces (pytest-xdist, 4 workers), one of them also the packaged self-test
+#   - Linux: the real app on a virtual screen in pieces: simulated clicks, the accented-paths test, the in-app update,
+#     the PC check (Full, Heavy) and the test tour cut into pieces of lines (each tour piece builds only its sets)
+#   - Windows: the installer zip is built; the Windows jobs start with it and prepare (Python, Blender from the cache)
+#     while it builds, then take its files – every part tests the one zip that is released. Part u: an old build is
+#     installed and updates itself in the app from a local copy of the update listing. Part i: Install.bat
+#     unattended (install, then repair), files, shortcuts, icons, toolbox checks, the self-test and the Installed-apps
+#     entry's UninstallString (task 0265). Parts p1 …: Install.bat, a piece of the PC check (Full lines but
+#     WINDOWS_SKIPS) from its Tools-folder shortcut. Parts b1 …: a piece of the PC check Heavy (scaled down)
+#   - Linux: "Trial - what could have been kept" (task 0877b, full runs only): says which tests could have kept their
+#     last green result; nothing waits for it, every test runs
+#   - Linux: the real Fresing assets pack (task 0356) – the pinned release download, tools/assets_check.py and
+#     tests/real_pack/; skipped while installer/assets_pin.json does not exist
+# On main, when the version in blender_manifest.toml has no release yet and every test passed, it publishes
+# the release on GitHub (tag v<version>, installer, extension, index.json, changelog.json), checks on
+# Windows that an installed old version finds it and updates itself from it, and only then makes it the
+# newest ("latest") release - the one the installed apps are offered (task 0020).
+# A branch push whose commit message holds "[release rehearsal]" does the same with a draft release
+# v<version>-rehearsal.<run> (404 without a key, task 0790), checks it, and deletes it again.
+# How to read the results from a chat: CLAUDE.md section 5.
+
+on:
+  # A push or pull request that changes only the task list (TASKS.md, tasks/) starts no run; one that
+  # also changes anything else runs as usual (GitHub skips a run only when every changed file is listed).
+  # Task 0356: a tag of an assets pack's release (assets-1.0.0) starts nothing. GitHub never applies paths filters to a
+  # tag push, and a filter for tags alone would stop the branch runs: so every branch (as before) plus every tag but
+  # assets-* (as before for the v-tags; the release jobs make those with GITHUB_TOKEN, which starts no run anyway).
+  push:
+    branches: ["**"]
+    tags-ignore: ["assets-*"]
+    paths-ignore: ["TASKS.md", "tasks/**"]
+  pull_request:
+    paths-ignore: ["TASKS.md", "tasks/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  # A started run on main is never stopped (a main run still waiting is replaced by a newer
+  # one); on other branches a newer push stops the older run.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+  actions: read                      # precheck looks for green runs; reuse downloads another run's files
+
+env:
+  PYTHONUNBUFFERED: "1"
+  PYTHONUTF8: "1"
+  FRESING_SELFTEST_NO_GPU: "1"     # GitHub's runners have no graphics card: those checks say "skipped"
+  FRESING_PCCHECK_NO_OPEN: "1"     # the PC check does not open its report in a browser here
+  OCP_VERSION: "8.0.1.1.0"
+  MANIFOLD_VERSION: "3.5.4"         # bundled for milling (task 0027): keep equal to tools/build_release.py
+  PDFIUM_VERSION: "5.15.2"          # pypdfium2, a PDF page as a floor plan (task 0619): as tools/build_release.py
+
+jobs:
+  precheck:
+    name: Precheck (version, counts, the plan; picks the mode)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write                 # task 0383: reads runs; cancels its own run when it is stale
+    outputs:
+      mode: ${{ steps.pre.outputs.mode }}
+      artifacts_run: ${{ steps.pre.outputs.artifacts_run }}
+      pytest: ${{ steps.pre.outputs.pytest }}
+      realapp: ${{ steps.pre.outputs.realapp }}
+      demo: ${{ steps.pre.outputs.demo }}
+      windows: ${{ steps.pre.outputs.windows }}
+      build: ${{ steps.pre.outputs.build }}
+      realpack: ${{ steps.pre.outputs.realpack }}
+      par: ${{ steps.pre.outputs.par }}          # task 0400: jobs at once per matrix (work in progress shares the slots)
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 300             # the commit before, main, and (catch-up) where the branch parted from main
+
+      - name: main for comparison
+        run: git fetch --no-tags --depth=300 origin main:refs/remotes/origin/main || true
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Precheck (tools/ci_precheck.py)
+        id: pre
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python tools/ci_precheck.py --github --before "$BEFORE"
+
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Precheck: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Task 0583a: a piece of the test suite – its files on 4 workers (pytest-xdist, --dist loadfile: a file's tests stay
+  # together), a file longer than the target cut into pieces by test (tools/ci_shard.py, FR_SHARDS)
+  suite:
+    name: Linux - test suite ${{ matrix.group.label }}
+    needs: precheck
+    if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.pytest != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.group.timeout }}     # task 0583d: 15, or 1.5 x a longer piece's plan (tools/ci_layout.py)
+    strategy:
+      fail-fast: false               # every piece reports, also when one fails
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).pytest }}   # task 0400
+      matrix:
+        group: ${{ fromJSON(needs.precheck.outputs.pytest) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)
+        id: cache-venv
+        uses: actions/cache@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' }}
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+
+      - name: Use the venv
+        run: |
+          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+          ~/venv/bin/python -c "import bpy, OCP; print('bpy', bpy.app.version_string, '- OCP loads')"
+
+      - name: Test suite (pytest, this piece's files)
+        if: ${{ matrix.group.files != '' }}
+        env:
+          FILES: ${{ matrix.group.files }}
+          FR_REACH: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && 'on' || '' }}   # task 0877b
+          LABEL: ${{ matrix.group.label }}
+          FR_SHARDS: ${{ matrix.group.shards }}
+          XDIST: ${{ matrix.group.xdist }}
+          PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
+          FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 0791: a piece that stops says where, 90 s before the limit
+        run: |
+          # task 0877b: a full run gives every file a process of its own and records what it uses (the trial of "a test
+          # runs again only when something it uses has changed": every test still runs). Switch it off for every run:
+          # the repository variable FR_REACH = off (Settings > Secrets and variables > Actions > Variables)
+          if [ "$FR_REACH" = on ]; then
+            N=1; if [ "$XDIST" = true ]; then N=4; fi
+            python tools/test_reach.py each -n $N --junit test-results/pytest.xml --out "$RUNNER_TEMP/reach" \
+              --job "test suite $LABEL" $FILES -- -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings
+            exit
+          fi
+          N=""; if [ "$XDIST" = true ]; then N="-n 4 --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
+          python -m pytest $FILES $N -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings \
+            -p no:cacheprovider --junitxml=test-results/pytest.xml
+
+      - name: What each test used (task 0877b)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: reach-rec-t-${{ matrix.group.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reach/
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Test suite verdict
+        if: ${{ !cancelled() && matrix.group.files != '' }}
+        run: python tools/ci_pytest_summary.py test-results/pytest.xml --max-skipped ${{ matrix.group.skips }} --title "piece ${{ matrix.group.name }}"
+
+      - name: Packaged self-test (extension zip installed the way users get it)
+        if: ${{ !cancelled() && matrix.group.selftest }}
+        env:
+          BLENDER_USER_RESOURCES: ${{ runner.temp }}/fr_user
+        run: |
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 \
+            -d "$RUNNER_TEMP/linux-wheels"
+          t0=$(date +%s)
+          python tools/test_install_linux.py "$RUNNER_TEMP/linux-wheels" test-results/selftest-linux.txt || true
+          echo "SELFTEST_SECS $(( $(date +%s) - t0 ))"
+          python tools/ci_check_selftest.py test-results/selftest-linux.txt --title "Linux packaged self-test"
+
+      - uses: actions/upload-artifact@v7
+        if: always()                 # also after a timeout: the logs show where it stuck
+        with:
+          name: linux-test-suite-${{ matrix.group.name }}
+          path: |
+            test-results/
+            ~/Desktop/Fresing Render self-test/
+            ~/Fresing Render self-test/
+          retention-days: 14
+
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Test suite piece ${{ matrix.group.label }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Task 0145: the files that check the made demo project run in a job of their own. Task 0383: the job makes the demo
+  # first (~1.5 min; tests/demo_made.py) – the separate make job and its artifact were one more job for one group.
+  demo:
+    name: Linux - test suite ${{ matrix.group.label }}
+    needs: precheck
+    if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.demo != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.group.timeout }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).demo }}   # task 0400
+      matrix:
+        group: ${{ fromJSON(needs.precheck.outputs.demo) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Python packages from the cache (a venv, by the hash of tools/requirements-dev.txt)
+        id: cache-venv
+        uses: actions/cache@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' }}
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+
+      - name: Use the venv
+        run: echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Make the demo project (tests/demo_made.py, scaled-down form)
+        run: python tests/demo_made.py "$RUNNER_TEMP/demo-made"
+
+      - name: Test suite (pytest, this piece's files)
+        env:
+          FILES: ${{ matrix.group.files }}
+          FRESING_DEMO_MADE: ${{ runner.temp }}/demo-made
+        run: >
+          python -m pytest $FILES -q -rfE --durations=0 --durations-min=20 --disable-warnings -p no:cacheprovider
+          --junitxml=test-results/pytest.xml
+
+      - name: Test suite verdict
+        if: ${{ !cancelled() }}
+        run: python tools/ci_pytest_summary.py test-results/pytest.xml --max-skipped ${{ matrix.group.skips }} --title "piece ${{ matrix.group.name }}"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux-test-suite-${{ matrix.group.name }}
+          path: test-results/
+          retention-days: 14
+
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Test suite piece ${{ matrix.group.label }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  real-app:
+    name: Linux - real app ${{ matrix.group.name }}
+    needs: precheck
+    if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.realapp != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.group.timeout }}     # task 0583d: 15, or 1.5 x a longer piece's plan
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).realapp }}   # task 0400
+      matrix:
+        group: ${{ fromJSON(needs.precheck.outputs.realapp) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7          # task 0583a: no pip cache (473 MB for one package: markdown)
+        with:
+          python-version: "3.13"
+
+      - name: Blender version (pinned in the installer)
+        id: pin
+        run: |
+          v=$(sed -nE 's/^\$BlenderVersion *= *"([^"]+)".*/\1/p' installer/Install-FresingRender.ps1)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Blender from the cache
+        id: cache-blender
+        uses: actions/cache@v6
+        with:
+          path: ~/blender
+          key: blender-${{ steps.pin.outputs.version }}-linux-x64
+
+      - name: Download Blender (only when not cached)
+        if: ${{ steps.cache-blender.outputs.cache-hit != 'true' }}
+        env:
+          v: ${{ steps.pin.outputs.version }}
+        run: |
+          s=${v%.*}; f=blender-$v-linux-x64.tar.xz
+          cd "$RUNNER_TEMP"
+          curl -sSfL --retry 3 -o "$f" "https://download.blender.org/release/Blender$s/$f"
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender$s/blender-$v.sha256" | grep " $f\$" > blender.sha256
+          sha256sum -c blender.sha256
+          mkdir -p ~/blender && tar -xJf "$f" -C ~/blender
+
+      - name: Virtual screen and screenshot tools
+        run: |
+          PKGS="xvfb xauth imagemagick libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 libxfixes3 \
+            libxrender1 libxkbcommon0 libsm6 libice6 libvulkan1"
+          sudo apt-get update -q
+          if ! sudo apt-get install -y -q --no-install-recommends $PKGS; then
+            # 11 Nov 2026: the runners could not resolve *.ubuntu.com (the mirror list and archive/security alike), so
+            # every package failed. Fall back to an independent Ubuntu mirror (the same signed packages) and retry
+            echo "::warning::the Ubuntu mirrors failed; trying mirrors.edge.kernel.org"
+            for f in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+              if [ -f "$f" ]; then
+                sudo sed -i -E \
+                  's#(mirror\+file:/etc/apt/apt-mirrors\.txt|https?://[a-z.]*ubuntu\.com/ubuntu/?)#http://mirrors.edge.kernel.org/ubuntu/#g' "$f"
+              fi
+            done
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends $PKGS
+          fi
+
+      - name: "Real-app tests (piece ${{ matrix.group.name }}: ${{ matrix.group.what }})"
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+          TESTS: ${{ matrix.group.tests }}
+          PCC: ${{ matrix.group.pcc }}
+          FR_REACH_PARTS: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && format('{0}/reach', runner.temp) || '' }}   # task 0877b
+          FR_REACH_JOB: real app ${{ matrix.group.name }}
+        run: |
+          # task 0583a: whole tests (--only) and pieces of the PC check / Heavy / test tour (--pcc, tools/ci_layout.py)
+          python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"   # the guide goes into the zip
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 \
+            -d "$RUNNER_TEMP/linux-wheels"
+          python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
+            --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --only "$TESTS" --pcc "$PCC" --timeout-min 10
+
+      - name: What each test used (task 0877b)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: reach-rec-r-${{ matrix.group.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reach/
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - uses: actions/upload-artifact@v7
+        if: always()                 # also after a timeout: the logs show where it stuck
+        with:
+          name: linux-real-app-${{ matrix.group.name }}
+          path: real-app-results/
+          retention-days: 14
+
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Real app ${{ matrix.group.name }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Task 0877b, on trial: what the records of earlier runs say about this code – in this run's summary only. No other job
+  # waits for it, it never turns a run red, and every test runs whatever it says (tools/test_reach.py)
+  reach:
+    name: Trial - what could have been kept
+    needs: precheck
+    if: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' }}
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Python packages from the cache (the suite's venv)
+        id: cache-venv
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' }}
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+
+      - name: Hold this code against the records
+        run: ~/venv/bin/python tools/test_reach.py plan --out "$RUNNER_TEMP/plan" || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reach-plan
+          path: ${{ runner.temp }}/plan/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 3
+
+  build:
+    name: Build the Windows installer zip
+    needs: precheck
+    if: >-
+      ${{ needs.precheck.outputs.mode == 'full' || needs.precheck.outputs.mode == 'docs'
+      || needs.precheck.outputs.mode == 'catchup'
+      || (needs.precheck.outputs.mode == 'lane' && needs.precheck.outputs.build == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements-dev.txt
+
+      - name: Build (tools/build_release.py, as for a release)
+        run: |
+          python -m pip install "$(grep -E '^bpy==' tools/requirements-dev.txt)" "$(grep -E '^markdown==' tools/requirements-dev.txt)"
+          python tools/build_release.py
+
+      - name: Build an old version to update from (the same code as 0.0.1, with the 0.2.10 app template)
+        run: python tools/build_release.py --dist dist-old --version-as 0.0.1 --template-from tests/data/old_app_template
+
+      - name: The assets pack for the Windows install test (task 0358 – the made-up test pack until a real one is pinned)
+        if: ${{ needs.precheck.outputs.mode != 'docs' }}
+        run: python tools/make_test_assets_zip.py dist/assets-test
+
+      - name: Documentation checks (docs-only push or catch-up; a full run does these in the test suite)
+        if: ${{ needs.precheck.outputs.mode == 'docs' || needs.precheck.outputs.mode == 'catchup' }}
+        run: |
+          python -m pip install "$(grep -E '^pytest==' tools/requirements-dev.txt)"
+          python tools/tooltip_report.py --strict
+          python tools/build_guide.py
+          python -m pytest tests/test_user_guide.py tests/test_updates.py tests/test_ci_tools.py tests/test_site.py \
+            tests/test_tour_versions.py -q -rfE \
+            --disable-warnings -p no:cacheprovider --junitxml=test-results/pytest-docs.xml
+          python tools/ci_pytest_summary.py test-results/pytest-docs.xml --title "documentation checks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: dist/FresingRender-*-windows.zip
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: update-listing
+          path: dist/update-repo/
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer-old
+          path: dist-old/FresingRender-0.0.1-windows.zip
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ needs.precheck.outputs.mode != 'docs' }}
+        with:
+          name: assets-test-pack
+          path: dist/assets-test/
+          retention-days: 7
+
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Build: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Task 0583a: the Windows parts – u (the in-app update), i (install, repair, icons, toolbox, self-test, uninstall),
+  # p1 … (pieces of the PC check Full but WINDOWS_SKIPS), b1 … (pieces of Heavy, scaled down); tools/ci_layout.py plans
+  # them. Each job starts with the precheck and prepares (checkout, Python, Blender's zip from the cache) while the build
+  # runs, then waits for the build job (tools/ci_wait_build.py) and takes its files: every part tests the one zip that
+  # is released.
+  windows:
+    name: "Windows - install ${{ matrix.part.name }}: ${{ matrix.part.what }}"
+    needs: precheck
+    if: >-
+      ${{ needs.precheck.outputs.windows != '[]'
+      && contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
+    runs-on: windows-2025
+    timeout-minutes: ${{ matrix.part.timeout }}      # task 0583a: 1.5 x the piece's plan + 15 for the build's wait
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.precheck.outputs.par).windows }}   # task 0400
+      matrix:
+        part: ${{ fromJSON(needs.precheck.outputs.windows) }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Start the clock
+        run: '"JOB_T0=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Blender version and checksum (pinned in the installer)
+        id: pin
+        run: |
+          $ps1 = Get-Content -Raw installer/Install-FresingRender.ps1
+          $v = [regex]::Match($ps1, '\$BlenderVersion\s*=\s*"([^"]+)"').Groups[1].Value
+          $sha = [regex]::Match($ps1, '\$BlenderSha256\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $v -or -not $sha) { throw "Blender version/checksum not found in the installer" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+
+      - name: Blender zip from the cache
+        id: cache-blender
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/blender-zip
+          key: blender-${{ steps.pin.outputs.version }}-windows-x64-zip
+
+      - name: Download Blender (only when not cached)
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+          BLENDER_SHA256: ${{ steps.pin.outputs.sha }}
+        run: |
+          $v = $env:BLENDER_VERSION; $s = $v.Substring(0, $v.LastIndexOf('.'))
+          $dir = Join-Path $env:RUNNER_TEMP "blender-zip"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $zip = Join-Path $dir "blender-$v-windows-x64.zip"
+          curl.exe -sSfL --retry 3 -o $zip "https://download.blender.org/release/Blender$s/blender-$v-windows-x64.zip"
+          if ($LASTEXITCODE -ne 0) { throw "download failed" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+          if ($hash -ne $env:BLENDER_SHA256) { Remove-Item $zip; throw "checksum mismatch: $hash" }
+
+      - name: Wait for the build job (tools/ci_wait_build.py)
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/ci_wait_build.py --timeout-min 15   # < the job's timeout (ci_layout.WIN_BUILD_WAIT)
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+          path: ${{ runner.temp }}/release
+
+      - uses: actions/download-artifact@v8
+        if: ${{ matrix.part.part == 'u' }}
+        with:
+          name: windows-installer-old
+          path: ${{ runner.temp }}/release-old
+
+      - uses: actions/download-artifact@v8
+        if: ${{ matrix.part.part == 'u' }}
+        with:
+          name: update-listing
+          path: ${{ runner.temp }}/update-listing
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: assets-test-pack
+          path: ${{ runner.temp }}/assets-test
+
+      # Task 0358: the pack the installer gets – the one installer/assets_pin.json names (GitHub's cache, else the public
+      # release, checked like Blender's zip), and until a real pack is pinned (task 0365) the made-up test pack + its pin
+      - name: The assets pack for the install (pinned, or the test pack)
+        id: pack
+        run: |
+          if (Test-Path -LiteralPath installer/assets_pin.json) {
+            $pinPath = (Resolve-Path installer/assets_pin.json).Path
+            $dir = Join-Path $env:RUNNER_TEMP "assets-pack"
+            "real=true" >> $env:GITHUB_OUTPUT
+          } else {
+            $pinPath = Join-Path $env:RUNNER_TEMP "assets-test\assets_pin.json"
+            $dir = Join-Path $env:RUNNER_TEMP "assets-test"
+            "real=false" >> $env:GITHUB_OUTPUT
+          }
+          $pin = Get-Content -LiteralPath $pinPath -Raw | ConvertFrom-Json
+          "pin=$pinPath" >> $env:GITHUB_OUTPUT
+          "zip=$(Join-Path $dir $pin.file)" >> $env:GITHUB_OUTPUT
+          "version=$($pin.version)" >> $env:GITHUB_OUTPUT
+          "sha256=$($pin.sha256)" >> $env:GITHUB_OUTPUT
+          "url=$($pin.url)" >> $env:GITHUB_OUTPUT
+          "Assets pack for the install: $($pin.file) $(if ($dir -like '*assets-test') { '(the made-up test pack)' } else { '(pinned)' })"
+
+      - name: The pinned assets pack from the cache
+        if: steps.pack.outputs.real == 'true'
+        id: cache-pack
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/assets-pack
+          key: assets-windows-${{ steps.pack.outputs.version }}-${{ steps.pack.outputs.sha256 }}
+
+      - name: Download the pinned assets pack (only when not cached)
+        if: steps.pack.outputs.real == 'true' && steps.cache-pack.outputs.cache-hit != 'true'
+        env:
+          ZIP: ${{ steps.pack.outputs.zip }}
+          URL: ${{ steps.pack.outputs.url }}
+          SHA: ${{ steps.pack.outputs.sha256 }}
+        run: |
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $env:ZIP) | Out-Null
+          curl.exe -sSfL --retry 3 -o $env:ZIP $env:URL
+          if ($LASTEXITCODE -ne 0) { throw "download failed" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:ZIP).Hash.ToLower()
+          if ($hash -ne $env:SHA) { Remove-Item $env:ZIP; throw "checksum mismatch: $hash" }
+
+      - name: "Part ${{ matrix.part.name }}: ${{ matrix.part.what }}"
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+          PART: ${{ matrix.part.part }}
+          ONLY: ${{ matrix.part.only }}
+          ASSETS_ZIP: ${{ steps.pack.outputs.zip }}
+          ASSETS_PIN: ${{ steps.pack.outputs.pin }}
+        run: |
+          $release = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
+          $blender = Join-Path $env:RUNNER_TEMP "blender-zip\blender-$($env:BLENDER_VERSION)-windows-x64.zip"
+          $more = @{ AssetsZip = $env:ASSETS_ZIP; AssetsPin = $env:ASSETS_PIN; PcCheckOnly = $env:ONLY }   # task 0358 / 0583a
+          if ($env:PART -eq "u") {
+            $old = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release-old") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
+            # task 0790: the files as the release job publishes them, taken from a share, no network
+            $files = Join-Path $env:RUNNER_TEMP "release-files"
+            $v = [regex]::Match($release.Name, '^FresingRender-(.+)-windows\.zip$').Groups[1].Value
+            python tools/release_tools.py prepare --repo-dir (Join-Path $env:RUNNER_TEMP "update-listing") --out $files --tag "v$v"
+            if ($LASTEXITCODE -ne 0) { throw "release_tools.py prepare failed" }
+            $more += @{ OldReleaseZip = $old.FullName; UpdateRepo = $files; UpdateShare = $true }
+          }
+          ./tools/ci_windows_install.ps1 -Part $env:PART -ReleaseZip $release.FullName -BlenderZip $blender `
+            -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results @more
+
+      - name: Self-test verdict
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'i' }}
+        run: python tools/ci_check_selftest.py "windows-results/Fresing Render self-test.txt" --title "Windows self-test" --strict
+
+      - name: PC check verdict (the Full lines of this piece, started from its Tools-folder shortcut)
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'p' }}
+        env:
+          LINES: ${{ matrix.part.lines }}
+        run: python tools/ci_check_pccheck.py "windows-results/pccheck_last_run.txt" --title "Windows PC check, piece ${{ matrix.part.name }}" --min-lines $env:LINES
+
+      - name: PC check verdict (the Heavy lines of this piece, scaled down, from its Tools-folder shortcut)
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'b' }}
+        env:
+          LINES: ${{ matrix.part.lines }}
+        run: python tools/ci_check_pccheck.py "windows-results/pccheck_heavy_last_run.txt" --title "Windows PC check (Heavy, scaled down), piece ${{ matrix.part.name }}" --min-lines $env:LINES
+
+      - name: Uninstall (Installed apps entry)
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'i' }}
+        run: ./tools/ci_windows_install.ps1 -Uninstall -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results
+
+      - uses: actions/upload-artifact@v7
+        if: always()                 # also after a timeout: the logs show where it stuck
+        with:
+          name: windows-install-${{ matrix.part.name }}
+          path: windows-results/
+          retention-days: 14
+
+      - name: Minutes
+        if: always()
+        run: |
+          if (-not $env:JOB_T0) { return }
+          $m = ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$env:JOB_T0) / 60
+          $line = "⏱️ Windows ${{ matrix.part.name }}: {0:N1} min (planned ${{ matrix.part.minutes }})" -f $m
+          $line; $line >> $env:GITHUB_STEP_SUMMARY
+
+  # Task 0356: the REAL Fresing assets pack – the download installer/assets_pin.json names (the pin comes with task 0358),
+  # fetched as Blender's zip is (GitHub's cache by version + sha256; on a miss curl from the public release + sha256sum -c),
+  # then tools/assets_check.py and the with-pack tests (tests/real_pack/). Skipped while there is no pin; once there is
+  # one: every full run, and a lane run that changes the pack code (ci_precheck.real_pack_wanted). No token, no secret,
+  # nothing of the private working files. Self-contained: 0358 adds its Windows steps in a job of its own.
+  real-pack:
+    name: Linux - real assets pack
+    needs: precheck
+    if: ${{ needs.precheck.outputs.realpack == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Python packages from the cache (the suite's venv)
+        id: cache-venv
+        uses: actions/cache@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+
+      - name: The pin (installer/assets_pin.json)
+        id: pin
+        run: ~/venv/bin/python tools/assets_check.py --pin installer/assets_pin.json | tee -a "$GITHUB_OUTPUT"
+
+      - name: The pack from the cache
+        id: cache-pack
+        uses: actions/cache@v6
+        with:
+          path: ~/assets-pack
+          key: assets-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.sha256 }}
+
+      - name: Download the pack (only when not cached)
+        if: steps.cache-pack.outputs.cache-hit != 'true'
+        env:
+          URL: ${{ steps.pin.outputs.url }}
+          FILE: ${{ steps.pin.outputs.file }}
+          SHA: ${{ steps.pin.outputs.sha256 }}
+        run: |
+          mkdir -p ~/assets-pack && cd ~/assets-pack
+          curl -sSfL --retry 3 -o "$FILE" "$URL"
+          echo "$SHA  $FILE" > pack.sha256
+          sha256sum -c pack.sha256
+
+      - name: Pack checks (tools/assets_check.py)
+        env:
+          FILE: ${{ steps.pin.outputs.file }}
+        run: |
+          cd ~/assets-pack && sha256sum -c pack.sha256 && cd "$GITHUB_WORKSPACE"
+          ~/venv/bin/python tools/assets_check.py ~/assets-pack/"$FILE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: With-pack tests (tests/real_pack)
+        env:
+          FILE: ${{ steps.pin.outputs.file }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack" && unzip -q ~/assets-pack/"$FILE" -d "$RUNNER_TEMP/pack"
+          FRESING_ASSETS_REAL="$RUNNER_TEMP/pack/Fresing Assets" ~/venv/bin/python -m pytest tests/real_pack -q -rfE \
+            -p no:cacheprovider --junitxml=test-results/real-pack.xml
+          ~/venv/bin/python tools/ci_pytest_summary.py test-results/real-pack.xml --max-skipped 0 --title "real assets pack"
+
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Real assets pack: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  verdict:
+    name: "Tests - verdict${{ needs.precheck.outputs.mode == 'lane' && ' (lane run - not a release check)' || needs.precheck.outputs.mode == 'catchup' && ' (catch-up)' || '' }}"
+    needs: [precheck, suite, demo, real-app, build, windows, real-pack]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read                  # task 0583a: lists the run's jobs (the pieces) and reads the precheck's plan
+    steps:
+      # task 0583a: every piece with its result and planned minutes (a failed piece can be re-run by itself)
+      - uses: actions/checkout@v7
+        if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
+        continue-on-error: true      # a hiccup here never turns the verdict red
+
+      - name: The pieces of this run (tools/ci_status.py --pieces)
+        if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_status.py --run "$GITHUB_RUN_ID" --pieces
+
+      - name: The API calls left this hour (GITHUB_TOKEN, task 0583a)
+        if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api rate_limit --jq '"API_RATE core \(.resources.core.used) used of \(.resources.core.limit), \(.resources.core.remaining) left"'
+
+      - name: All tests of this mode passed?
+        env:
+          MODE: ${{ needs.precheck.outputs.mode }}
+          ART: ${{ needs.precheck.outputs.artifacts_run }}
+          PRE: ${{ needs.precheck.result }}
+          SUITE: ${{ needs.suite.result }}
+          DEMO: ${{ needs.demo.result }}
+          REAL: ${{ needs.real-app.result }}
+          BUILD: ${{ needs.build.result }}
+          WIN: ${{ needs.windows.result }}
+          RPACK: ${{ needs.real-pack.result }}
+          RPACK_WANT: ${{ needs.precheck.outputs.realpack }}
+        run: |
+          echo "mode=$MODE precheck=$PRE suite=$SUITE demo=$DEMO real-app=$REAL build=$BUILD windows=$WIN real-pack=$RPACK (wanted: $RPACK_WANT)"
+          ok=false
+          # lane / catch-up: every job the precheck planned is green; a job it did not plan is skipped (a failed job
+          # never is). The precheck plans a job only with a group in it, so an empty matrix is a skipped job.
+          lane_ok() { for r in "$SUITE" "$DEMO" "$REAL" "$BUILD" "$WIN"; do
+                        [ "$r" = success ] || [ "$r" = skipped ] || return 1; done; }
+          # task 0356: the real assets pack's job must pass when the precheck planned it (a pin exists), else it is skipped
+          rp_ok() { if [ "$RPACK_WANT" = true ]; then [ "$RPACK" = success ]; else [ "$RPACK" = skipped ]; fi; }
+          case "$MODE" in
+            full)  [ "$PRE$SUITE$DEMO$REAL$BUILD$WIN" = "successsuccesssuccesssuccesssuccesssuccess" ] && rp_ok && ok=true ;;
+            docs)  [ "$PRE$BUILD" = "successsuccess" ] && ok=true ;;
+            reuse) [ "$PRE" = "success" ] && ok=true ;;
+            lane)  [ "$PRE" = "success" ] && lane_ok && rp_ok && ok=true ;;
+            catchup) [ "$PRE$BUILD" = "successsuccess" ] && lane_ok && rp_ok && ok=true ;;
+          esac
+          case "$MODE" in
+            reuse) what="no tests: this tree already ran green in run $ART (https://github.com/$GITHUB_REPOSITORY/actions/runs/$ART)" ;;
+            docs)  what="documentation-only change: build, tooltip check, guide and their tests" ;;
+            full)  what="all tests" ;;
+            lane)  what="lane run - only the tests of the changed files (precheck's list); not a release check" ;;
+            catchup) what="catch-up - the branch's full run was green; the tests of what main brought, the build" ;;
+            stale) what="stale - the branch has a newer commit with its own run; nothing was tested" ;;
+            *)     what="the precheck failed: see its job (nothing else ran)" ;;
+          esac
+          if $ok; then echo "### ✅ Tests passed – mode ${MODE}: $what" >> "$GITHUB_STEP_SUMMARY"
+          else echo "### ❌ Tests failed – mode ${MODE:-?}: $what" >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "$what"
+          $ok
+
+
+  release:
+    name: Publish the release (new version on main)
+    needs: [precheck, verdict]
+    if: >-
+      ${{ !cancelled() && needs.verdict.result == 'success' && github.event_name == 'push'
+      && (github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release rehearsal]')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write                # this job only: create the tag and the release
+      actions: read                  # the installer files of another run (mode reuse)
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      artifacts_run: ${{ needs.precheck.outputs.artifacts_run }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Is there something to publish?
+        id: plan
+        run: |
+          args=""
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then args="--rehearsal"; fi
+          python tools/release_tools.py plan --ref "$GITHUB_REF" --run "$GITHUB_RUN_ID" $args | tee -a "$GITHUB_OUTPUT"
+
+      - name: Mode reuse - check once more that the run whose files are used is green and has this tree
+        if: steps.plan.outputs.publish == 'true' && needs.precheck.outputs.mode == 'reuse'
+        env:
+          ART: ${{ needs.precheck.outputs.artifacts_run }}
+        run: python tools/release_tools.py verify-run --run "$ART" --tree "$(git rev-parse 'HEAD^{tree}')"
+
+      - uses: actions/download-artifact@v8
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          name: windows-installer
+          path: release-in
+          run-id: ${{ needs.precheck.outputs.artifacts_run }}     # this run, or the green run of this tree
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          name: update-listing
+          path: update-listing
+          run-id: ${{ needs.precheck.outputs.artifacts_run }}
+          github-token: ${{ github.token }}
+
+      - name: Publish (tag, installer, extension, index.json, changelog.json, release text)
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+          RUN_STARTED: ${{ github.event.head_commit.timestamp }}
+        run: |
+          python tools/release_tools.py prepare --repo-dir update-listing --out release-out --tag "$TAG"
+          cp release-in/FresingRender-*-windows.zip release-out/
+          # not "latest" yet: the apps are offered it only after the Windows check below (job release-latest)
+          flags=""
+          # a rehearsal is a draft: it answers 404 to everyone without a key (task 0790)
+          if [ "$PRERELEASE" = "true" ]; then flags="--draft --prerelease"; else flags="--latest=false"; fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Fresing Render $VERSION" \
+            --notes-file release-out/notes.md $flags \
+            release-out/FresingRender-*-windows.zip release-out/fresing_render-*.zip \
+            release-out/index.json release-out/changelog.json $(ls release-out/assets.json 2>/dev/null)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          echo "### Published: [Fresing Render $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"
+          echo "⏱️ since the commit was made: $(( ($(date +%s) - $(date -d "$RUN_STARTED" +%s)) / 60 )) min" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release: $url"
+
+  # Task 0790: the files as GitHub holds them now, fetched with this job's key (no public access needed), for the
+  # Windows check. A job of its own: when it fails, "Re-run failed jobs" repeats only this – running the job above again
+  # would find the release already there, publish nothing and leave it unoffered
+  release-files:
+    name: Fetch the published files back into a folder
+    needs: [release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.publish == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write                # a rehearsal's draft is shown only to a key that may write; nothing is written
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+      PRERELEASE: ${{ needs.release.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch them with the key
+        run: |
+          for i in 1 2 3 4; do
+            if python3 tools/release_folder.py "$TAG" release-files --no-pack; then break; fi
+            test "$i" != 4 && sleep 15
+          done
+
+      - name: Rehearsal - without the key the same address answers 404
+        if: needs.release.outputs.prerelease == 'true'
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/index.json"
+          code=$(curl -sL -o /dev/null -w '%{http_code}' "$url")
+          echo "without a key $url answers $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$code" = 404
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: release-files/
+          retention-days: 7
+          compression-level: 0          # a zip already
+          overwrite: true               # a re-run of this job
+
+  release-check:
+    name: Windows - an installed old version updates itself from the release
+    needs: [release, release-files]
+    # !cancelled() and the explicit results: without them GitHub skips this job whenever a job further up the
+    # chain was skipped (the test jobs in mode docs or reuse), even though the release itself ran
+    if: ${{ !cancelled() && needs.release-files.result == 'success' && needs.release.outputs.publish == 'true' }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-installer-old
+          path: ${{ runner.temp }}/release-old
+          run-id: ${{ needs.release.outputs.artifacts_run }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8              # what the job above fetched from the release
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release-files
+
+      - name: Blender version (pinned in the installer)
+        id: pin
+        run: |
+          $ps1 = Get-Content -Raw installer/Install-FresingRender.ps1
+          $v = [regex]::Match($ps1, '\$BlenderVersion\s*=\s*"([^"]+)"').Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Blender zip from the cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/blender-zip
+          key: blender-${{ steps.pin.outputs.version }}-windows-x64-zip
+
+      - name: Install the old version, let it find the release's files in a folder and update itself
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          $old = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release-old") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
+          $blender = Join-Path $env:RUNNER_TEMP "blender-zip\blender-$($env:BLENDER_VERSION)-windows-x64.zip"
+          if (-not (Test-Path -LiteralPath $blender)) { $blender = "" }     # not cached: Install.bat downloads it
+          # the release's own files: it becomes "latest" (offered to every PC) only when this check passes
+          $files = Join-Path $env:RUNNER_TEMP "release-files"
+          ./tools/ci_windows_install.ps1 -OldReleaseZip $old.FullName -BlenderZip $blender -UpdateRepo $files `
+            -Expect $env:VERSION -OnlyUpdate -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir release-check-results
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-check
+          path: release-check-results/
+          retention-days: 14
+
+  release-latest:
+    name: Offer the release to the apps (make it the newest release)
+    needs: [release, release-check]
+    if: >-
+      ${{ !cancelled() && needs.release.result == 'success' && needs.release-check.result == 'success'
+      && needs.release.outputs.publish == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # both checks ask GitHub with this job's key: no public access needed (task 0790)
+      - name: Mark it "latest" - the release every installed app is offered
+        if: needs.release.outputs.prerelease == 'false'
+        run: |
+          gh release edit "$TAG" --latest
+          python3 tools/release_tools.py offered --tag "$TAG"
+          echo "### Offered to the apps: $TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rehearsal - the draft would be offered, and is not the newest release
+        if: needs.release.outputs.prerelease == 'true'
+        run: python3 tools/release_tools.py offered --tag "$TAG" --rehearsal
+
+  release-rehearsal-cleanup:
+    name: Delete the rehearsal draft
+    needs: [release, release-files, release-check, release-latest]
+    if: ${{ always() && needs.release.outputs.publish == 'true' && needs.release.outputs.prerelease == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Delete the draft (it has no tag)
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: gh release delete "$TAG" --yes
+
+  pages:
+    name: Landing page (GitHub Pages, task 0047)
+    needs: [release-latest]
+    if: ${{ !cancelled() && needs.release-latest.result == 'success' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      actions: read        # task 0339: pages.yml waits until the run lists its artifact
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

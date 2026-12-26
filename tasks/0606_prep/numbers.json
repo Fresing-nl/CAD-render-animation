@@ -1,0 +1,260 @@
+{
+ "results": [
+  [
+   "the extension is on",
+   true,
+   ""
+  ],
+  [
+   "Make lifting gear… opens the window",
+   true,
+   "{'FINISHED'}"
+  ],
+  [
+   "laid out: the page left, the gear's own view right",
+   true,
+   ""
+  ],
+  [
+   "the window fits a 1080p screen (≤ 1920 x 1000 px at UI scale 1)",
+   true,
+   [
+    1505,
+    936
+   ]
+  ],
+  [
+   "no object of the project is drawn in the gear's view",
+   true,
+   ""
+  ],
+  [
+   "door 1: the H-frame is read",
+   true,
+   ""
+  ],
+  [
+   "one top and four bottom points proposed and ticked",
+   true,
+   [
+    1,
+    4
+   ]
+  ],
+  [
+   "nothing entered the project",
+   true,
+   [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  [
+   "the page opens the first step not done by itself: 4 WLL",
+   true,
+   "wll"
+  ],
+  [
+   "its picture is made from the model",
+   true,
+   0.0941142320000381
+  ],
+  [
+   "round holes reachable by the mouse",
+   true,
+   5
+  ],
+  [
+   "hovering a hole lights it",
+   true,
+   3
+  ],
+  [
+   "a click on a proposed point unticks it",
+   true,
+   "HOOK A: not ticked"
+  ],
+  [
+   "Ctrl+Z over the window undoes the window's own change (ticked again)",
+   true,
+   [
+    4,
+    "Undone"
+   ]
+  ],
+  [
+   "a click in another hole adds it as a point",
+   true,
+   [
+    6,
+    5,
+    "Added: a bottom point in the Ø64 mm hole of HOOK A",
+    [
+     "HOOK A",
+     64.4
+    ]
+   ]
+  ],
+  [
+   "without a WLL the checks refuse (red)",
+   true,
+   [
+    "no_wll",
+    "mass_model"
+   ]
+  ],
+  [
+   "typing the WLL folds the step: every step done, Use once in view",
+   true,
+   ""
+  ],
+  [
+   "with the WLL typed nothing is red",
+   true,
+   []
+  ],
+  [
+   "Use once keeps the item in the project",
+   true,
+   [
+    "{'FINISHED'}",
+    1,
+    "'HF-12 H-frame spreader' is kept in this project: pick it in the Lifting gear window's cards (Use once)"
+   ]
+  ],
+  [
+   "the copy reads back (its name, its WLL)",
+   true,
+   "HF-12 H-frame spreader"
+  ],
+  [
+   "the copy's mesh is there",
+   true,
+   6756
+  ],
+  [
+   "Use once adds no object to the scene (one mesh only)",
+   true,
+   [
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  [
+   "Ctrl+Z in the main window takes Use once back (one step)",
+   true,
+   0
+  ],
+  [
+   "Ctrl+Shift+Z brings it back, its mesh too",
+   true,
+   1
+  ],
+  [
+   "door 2: the yoke's parts in the project become the item",
+   true,
+   [
+    "{'FINISHED'}",
+    "5 parts read – 1 top and 2 bottom points proposed: check them on the right, then type the WLL"
+   ]
+  ],
+  [
+   "the yoke: kind proposed Yoke, one top hole ticked, the others spares",
+   true,
+   [
+    "YOKE",
+    1,
+    [
+     true,
+     false,
+     true
+    ]
+   ]
+  ],
+  [
+   "the adjustable beam: its hole pairs proposed as positions",
+   true,
+   [
+    "",
+    [
+     "4 m",
+     "3 m",
+     "2 m"
+    ]
+   ]
+  ],
+  [
+   "Save to my library writes the item",
+   true,
+   [
+    "{'FINISHED'}",
+    "Saved in your library: /root/Documents/Fresing Render/Library/Lifting equipment/test_gear_adjust"
+   ]
+  ],
+  [
+   "its file is in the Lifting equipment folder (Mine)",
+   true,
+   [
+    "/root/Documents/Fresing Render/Library/Lifting equipment",
+    [
+     "/root/Documents/Fresing Render/Library/Lifting equipment/test_gear_adjust/test_gear_adjust.json"
+    ]
+   ]
+  ],
+  [
+   "it reads back as a 1.1 item with its positions",
+   true,
+   "1.1"
+  ],
+  [
+   "closed",
+   true,
+   ""
+  ],
+  [
+   "it opens again at the same size",
+   true,
+   [
+    [
+     1511,
+     935
+    ],
+    [
+     1505,
+     936
+    ]
+   ]
+  ]
+ ],
+ "times": {
+  "open_and_layout_s": 1.85,
+  "hframe_read_and_find_s": 0.12,
+  "hframe_find_s": 0.0177,
+  "hframe_picture_s": 0.094,
+  "use_once_s": 0.007,
+  "yoke_from_project_s": 0.114
+ },
+ "window_px": [
+  1505,
+  936
+ ],
+ "use_once_json_bytes": 835,
+ "use_once_tris": 6756,
+ "saved_files": [
+  "test_gear_adjust.json",
+  "test_gear_adjust.step"
+ ],
+ "machine": "Claude Code web machine, 4 cores, real Blender 5.2.3 under xvfb, UI scale 1, 0605 test gear (invented)"
+}

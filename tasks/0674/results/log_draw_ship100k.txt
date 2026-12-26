@@ -1,0 +1,30 @@
+GHOST/Wayland: error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e5f2d]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e6093]
+/lib/x86_64-linux-gnu/libwayland-client.so.0(+0x598e) [0x7f45f32ec98e]
+/lib/x86_64-linux-gnu/libwayland-client.so.0(wl_display_connect+0x36f) [0x7f45f32f1aef]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1a7a327]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1a597fd]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16cc3c1]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16a3865]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x75f9ab]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca) [0x7f45f342a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b) [0x7f45f342a28b]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x789a8e]
+05:11.233  operator         | Imported ship100k.step
+05:11.233  operator         | 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s – 3 Looks > Welds > Find in CAD file looks further
+Fresing Render (graphics): the window is drawn by llvmpipe (software)
+Warning: 1 × Draw window and swap: 123.6919 ms, average: 123.69190600 ms
+Info: Saved copy as "ship100k backup 2026-12-13 23-43.blend"
+Fresing Render (backups): Backup saved 23:43
+Warning: 1 × Draw window and swap: 2924.5528 ms, average: 2924.55277100 ms
+Warning: 1 × Draw window and swap: 3005.4094 ms, average: 3005.40942500 ms
+Warning: 1 × Draw window and swap: 2999.7846 ms, average: 2999.78461100 ms
+Warning: 1 × Draw window and swap: 3016.7459 ms, average: 3016.74588400 ms
+F0674 {"label": "ship100k", "step": "ship100k.step", "import s": 335.39, "result": ["RUNNING_MODAL"], "objects": 101782, "message": "Backup saved 23:43", "first draw s": 2.92, "next draws s": [3.006, 3.0, 3.017]}
+06:02.789  blend            | Saved session recovery to "/tmp/quit.blend"
+06:02.791  blend            | Writing user preferences: "/root/fr_user/config/userpref.blend" 
+06:02.792  reports          | Preferences saved
+
+Blender quit
+Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB

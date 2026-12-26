@@ -1,0 +1,179 @@
+{
+ "hero": {
+  "file": "fresing_mill_three_tools.mp4",
+  "poster": "fresing_mill_three_tools_poster.jpg",
+  "caption": "A Fresing CNC mill machining a plate with three tools (T1 face mill, T2 end mill, T3 chamfer mill): the G-code drives the machine and the chips fly (rendered with Fresing Render)",
+  "model": "fresing_mill",
+  "keep": true,
+  "functions": [
+   "cnc.gcode",
+   "cnc.tools",
+   "milling.chips"
+  ]
+ },
+ "pictures": [
+  {
+   "file": "thor_low.jpg",
+   "caption": "A 3D-printed 6-axis arm in the dark studio",
+   "model": "thor",
+   "functions": [
+    "scene.surroundings",
+    "looks.light_look"
+   ]
+  },
+  {
+   "file": "thor_iso_left.jpg",
+   "caption": "Thor lifting and turning: its six joints made in Fresing Render",
+   "model": "thor",
+   "functions": [
+    "joints.rotate",
+    "scene.camera"
+   ]
+  },
+  {
+   "file": "thor_product.mp4",
+   "poster": "thor_product_poster.jpg",
+   "caption": "Thor robot arm: Fresing Render's one-click product video",
+   "model": "thor",
+   "functions": [
+    "animation.product_video",
+    "joints.rotate"
+   ]
+  },
+  {
+   "file": "ceb_press_low.jpg",
+   "caption": "An open-source brick press: the hydraulic cylinder presses the earth block",
+   "model": "ceb_press",
+   "functions": [
+    "machines.cylinder",
+    "scene.still"
+   ]
+  },
+  {
+   "file": "ceb_press_iso_left.jpg",
+   "caption": "The press from the other side",
+   "model": "ceb_press",
+   "functions": [
+    "scene.camera",
+    "looks.materials"
+   ]
+  },
+  {
+   "file": "ceb_press_product.mp4",
+   "poster": "ceb_press_product_poster.jpg",
+   "caption": "The brick press at work: Fresing Render's one-click product video",
+   "model": "ceb_press",
+   "functions": [
+    "animation.product_video",
+    "machines.cylinder"
+   ]
+  },
+  {
+   "file": "iea15_offshore_work_boat.jpg",
+   "caption": "From a work boat: the transition piece with its platform, davit and boat landing",
+   "model": "iea15_offshore",
+   "functions": [
+    "scene.surroundings",
+    "scene.camera"
+   ]
+  },
+  {
+   "file": "iea15_offshore_whole_turbine.jpg",
+   "caption": "A 15 MW wind turbine on its monopile: 240 m rotor, hub 150 m above the sea",
+   "model": "iea15_offshore",
+   "functions": [
+    "scene.weather",
+    "scene.still"
+   ]
+  },
+  {
+   "file": "iea15_offshore_loop.mp4",
+   "poster": "iea15_offshore_loop_poster.jpg",
+   "caption": "The IEA 15 MW reference turbine at its rated 7.56 rpm (made in Fresing Render)",
+   "model": "iea15_offshore",
+   "functions": [
+    "animation.build",
+    "joints.rotate"
+   ]
+  }
+ ],
+ "models": {
+  "fresing_mill": {
+   "title": "Fresing mill",
+   "credit": "Milling video: a Fresing CNC mill, Fresing's own design, rendered with Fresing Render",
+   "link": "https://fresing.nl",
+   "licence": ""
+  },
+  "ceb_press": {
+   "title": "CEB brick press with hydraulic cylinders",
+   "credit": "CEB Press by Open Source Ecology, CC BY-SA 4.0 (pictures of it: CC BY-SA 4.0)",
+   "link": "https://github.com/goscommons/CEB-Press",
+   "licence": "CC BY-SA 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "thor": {
+   "title": "Thor robot arm",
+   "credit": "Thor robot arm by Ángel L. M. (AngelLM), CC BY-SA 4.0",
+   "link": "https://github.com/AngelLM/Thor",
+   "licence": "CC BY-SA 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "test_atc": {
+   "title": "Test mill with a tool changer",
+   "credit": "Test mill with a double-arm tool changer: an invented machine made by Fresing Render's own test-model maker (tools/make_test_atc.py)",
+   "link": "https://github.com/Fresing-nl/CAD-render-animation",
+   "licence": "GPL-3.0-or-later (as Fresing Render)"
+  },
+  "iea15_offshore": {
+   "title": "IEA 15 MW offshore wind turbine",
+   "credit": "IEA 15 MW Reference Wind Turbine (IEA-15-240-RWT) by IEA Wind TCP Task 37, Apache-2.0; nacelle cover, doors, platforms, monopile details, looks and motion added by Fresing",
+   "link": "https://github.com/IEAWindSystems/IEA-15-240-RWT",
+   "licence": "Apache-2.0",
+   "licence_link": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "iea15_onshore": {
+   "title": "IEA 15 MW wind turbine on land",
+   "credit": "IEA 15 MW Reference Wind Turbine (IEA-15-240-RWT) by IEA Wind TCP Task 37, Apache-2.0; nacelle cover, doors, platforms, monopile details, looks and motion added by Fresing",
+   "link": "https://github.com/IEAWindSystems/IEA-15-240-RWT",
+   "licence": "Apache-2.0",
+   "licence_link": "https://www.apache.org/licenses/LICENSE-2.0"
+  }
+ },
+ "feature": {
+  "file": "thor_side.jpg",
+  "caption": "Thor robot arm in the dark studio, rendered on a graphics card with Cycles",
+  "model": "thor",
+  "functions": [
+   "looks.light_look",
+   "scene.still"
+  ]
+ },
+ "web_models": [
+  {
+   "id": "test_atc",
+   "file": "test_atc.page.html",
+   "poster": "test_atc_poster.jpg",
+   "model": "test_atc",
+   "caption": "An invented test mill machining a part: face, pocket, contour, chamfer, holes, with its double-arm tool changer",
+   "seconds": 80.0,
+   "functions": [
+    "web.export",
+    "cnc.doublearm"
+   ],
+   "order": 1
+  },
+  {
+   "id": "thor",
+   "file": "thor.page.html",
+   "poster": "thor_poster.jpg",
+   "model": "thor",
+   "caption": "The open-source Thor robot arm: six joints and its gripper at work, in a loop",
+   "seconds": 10.0,
+   "functions": [
+    "web.export",
+    "joints.rotate"
+   ],
+   "order": 2
+  }
+ ]
+}

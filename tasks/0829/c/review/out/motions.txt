@@ -1,0 +1,25 @@
+
+== M1 'Boom goes down' after a Go to pose step (pose = 35 deg up). The film really lowers the boom
+Fresing Render: reading test_crane_a.step (draft)
+trolley z at 0/10/35 deg 2.65 3.167 4.326
+problem: way_round: The wrong way round: the step 'Boom goes down' of 'Film' should go down, but 'Boom' goes up
+  frame 1 boom 0.0
+  frame 51 boom 35.0
+  frame 101 boom 10.0
+
+== M1b the same with the joint standing at 35 deg now (no pose): first step 'Boom goes down' to 10
+problem: way_round: The wrong way round: the step 'Boom goes down' of 'Film' should go down, but 'Boom' goes up
+
+== M1c after a lead motion step
+problem: way_round: The wrong way round: the step 'Boom goes down' of 'Film' should go down, but 'Boom' goes up
+
+== M2 a pose step moves the boom while a Move joint step moves it too: is 'against each other' said?
+(nothing said about 'against')
+step:
+fine: limits: Inside the limits, and nothing else moves the same joint at that time
+
+== M3 a saved pose past the limits: asked 60 deg, limit now 20: Build clamps it
+fine: limits: Inside its limits, and they are enough for what the film asks
+step:
+fine: limits: Inside the limits, and nothing else moves the same joint at that time
+build warnings {'frames': 76, 'seconds': 3.0, 'warnings': ["'To pose High': Clamped by the joint's limit at 20° – the step takes 'Boom' to 35°"]}

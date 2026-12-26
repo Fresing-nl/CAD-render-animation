@@ -1,0 +1,917 @@
+{
+ "source": "test_crane_a.step",
+ "objects": 26,
+ "load_s": 2.1,
+ "tree_ms": 0.09,
+ "box_index_ms": 2.16,
+ "count_once_per_tree_ms": 0.1,
+ "opens": 24,
+ "open_ms": [
+  0.82,
+  1.16
+ ],
+ "ray_ms": [
+  0.74,
+  1.06
+ ],
+ "rows_ms": [
+  0.08,
+  0.13
+ ],
+ "behind_found": [
+  2.0,
+  3
+ ],
+ "study_n_below_per_open_ms": [
+  0.01,
+  0.02
+ ],
+ "hover_ms": {
+  "top": {
+   "ms": [
+    0.01,
+    0.02
+   ],
+   "parts": [
+    0.0,
+    0
+   ]
+  },
+  "L1": {
+   "ms": [
+    0.36,
+    1.72
+   ],
+   "parts": [
+    3.0,
+    3
+   ]
+  },
+  "part": {
+   "ms": [
+    0.22,
+    0.29
+   ],
+   "parts": [
+    1.0,
+    1
+   ]
+  },
+  "behind": {
+   "ms": [
+    0.12,
+    0.87
+   ],
+   "parts": [
+    1,
+    1
+   ]
+  }
+ },
+ "pick_ms": {
+  "level1": {
+   "ms": [
+    0.06,
+    0.15
+   ],
+   "selected": [
+    2.0,
+    4
+   ]
+  },
+  "behind": {
+   "ms": [
+    0.03,
+    0.04
+   ],
+   "selected": [
+    1.0,
+    1
+   ]
+  }
+ },
+ "rows": [
+  {
+   "part": "BOOM",
+   "front": "BOOM",
+   "depth": 3,
+   "behind": 1,
+   "open_ms": 0.85,
+   "ray_ms": 0.74,
+   "rows_ms": 0.1,
+   "hover": [
+    [
+     "top",
+     0,
+     0.02,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     1.7,
+     3
+    ],
+    [
+     "part",
+     0.02,
+     0.24,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.1,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "BOOM",
+   "front": "BOOM",
+   "depth": 3,
+   "behind": 0,
+   "open_ms": 0.92,
+   "ray_ms": 0.86,
+   "rows_ms": 0.05,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.31,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.21,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "BOOM",
+   "front": "TROLLEY",
+   "depth": 3,
+   "behind": 2,
+   "open_ms": 1.07,
+   "ray_ms": 0.97,
+   "rows_ms": 0.09,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     1.33,
+     3
+    ],
+    [
+     "part",
+     0.02,
+     0.17,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.2,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.51,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "TROLLEY",
+   "front": "TROLLEY",
+   "depth": 3,
+   "behind": 0,
+   "open_ms": 0.79,
+   "ray_ms": 0.73,
+   "rows_ms": 0.05,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.36,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.2,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "TROLLEY",
+   "front": "TROLLEY",
+   "depth": 3,
+   "behind": 0,
+   "open_ms": 0.82,
+   "ray_ms": 0.72,
+   "rows_ms": 0.09,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.37,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.14,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "TROLLEY",
+   "front": "TROLLEY",
+   "depth": 3,
+   "behind": 2,
+   "open_ms": 0.85,
+   "ray_ms": 0.76,
+   "rows_ms": 0.09,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.34,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.22,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.15,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "HYDRAULIC CYLINDER.BARREL",
+   "front": "HYDRAULIC CYLINDER.BARREL",
+   "depth": 3,
+   "behind": 2,
+   "open_ms": 1.16,
+   "ray_ms": 1.06,
+   "rows_ms": 0.09,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     1.48,
+     2
+    ],
+    [
+     "part",
+     0.02,
+     0.22,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.87,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "HYDRAULIC CYLINDER.BARREL",
+   "front": "HYDRAULIC CYLINDER.BARREL",
+   "depth": 3,
+   "behind": 1,
+   "open_ms": 0.88,
+   "ray_ms": 0.8,
+   "rows_ms": 0.07,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.42,
+     2
+    ],
+    [
+     "part",
+     0.01,
+     0.21,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "HYDRAULIC CYLINDER.BARREL",
+   "front": "BOOM",
+   "depth": 3,
+   "behind": 3,
+   "open_ms": 0.88,
+   "ray_ms": 0.78,
+   "rows_ms": 0.1,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.3,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.15,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.23,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "BASE",
+   "front": "BASE",
+   "depth": 2,
+   "behind": 0,
+   "open_ms": 0.78,
+   "ray_ms": 0.73,
+   "rows_ms": 0.05,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.16,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "BASE",
+   "front": "BASE",
+   "depth": 2,
+   "behind": 0,
+   "open_ms": 0.81,
+   "ray_ms": 0.74,
+   "rows_ms": 0.06,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.18,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "BASE",
+   "front": "BOOM",
+   "depth": 3,
+   "behind": 2,
+   "open_ms": 0.8,
+   "ray_ms": 0.71,
+   "rows_ms": 0.08,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.29,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.15,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.18,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "PEDESTAL",
+   "front": "HYDRAULIC CYLINDER.BARREL",
+   "depth": 3,
+   "behind": 2,
+   "open_ms": 0.86,
+   "ray_ms": 0.78,
+   "rows_ms": 0.08,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.31,
+     2
+    ],
+    [
+     "part",
+     0.01,
+     0.18,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.21,
+     1
+    ],
+    [
+     "behind",
+     0.01,
+     0.18,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "PEDESTAL",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 0,
+   "open_ms": 0.76,
+   "ray_ms": 0.71,
+   "rows_ms": 0.05,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.24,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "PEDESTAL",
+   "front": "BOOM",
+   "depth": 3,
+   "behind": 3,
+   "open_ms": 0.82,
+   "ray_ms": 0.72,
+   "rows_ms": 0.09,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "L1",
+     0.01,
+     0.32,
+     3
+    ],
+    [
+     "part",
+     0.01,
+     0.16,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.09,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.21,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 2,
+   "open_ms": 0.96,
+   "ray_ms": 0.87,
+   "rows_ms": 0.08,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.24,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.43,
+     1
+    ],
+    [
+     "behind",
+     0.01,
+     0.1,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 2,
+   "open_ms": 0.81,
+   "ray_ms": 0.68,
+   "rows_ms": 0.13,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.24,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.1,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.08,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9",
+   "front": "ISO 4762 M24 x 60 - 12.9",
+   "depth": 2,
+   "behind": 1,
+   "open_ms": 0.81,
+   "ray_ms": 0.75,
+   "rows_ms": 0.06,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.14,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.12,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9.001",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 2,
+   "open_ms": 0.78,
+   "ray_ms": 0.7,
+   "rows_ms": 0.07,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.28,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.11,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.08,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9.001",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 2,
+   "open_ms": 0.82,
+   "ray_ms": 0.73,
+   "rows_ms": 0.08,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.23,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.09,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.08,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9.001",
+   "front": "ISO 4762 M24 x 60 - 12.9.001",
+   "depth": 2,
+   "behind": 1,
+   "open_ms": 0.83,
+   "ray_ms": 0.76,
+   "rows_ms": 0.07,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.14,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.2,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9.002",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 2,
+   "open_ms": 0.77,
+   "ray_ms": 0.68,
+   "rows_ms": 0.08,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.29,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.11,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.08,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9.002",
+   "front": "PEDESTAL",
+   "depth": 2,
+   "behind": 2,
+   "open_ms": 0.83,
+   "ray_ms": 0.74,
+   "rows_ms": 0.08,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.23,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.1,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.08,
+     1
+    ]
+   ]
+  },
+  {
+   "part": "ISO 4762 M24 x 60 - 12.9.002",
+   "front": "ISO 4762 M24 x 60 - 12.9.002",
+   "depth": 2,
+   "behind": 1,
+   "open_ms": 0.82,
+   "ray_ms": 0.75,
+   "rows_ms": 0.06,
+   "hover": [
+    [
+     "top",
+     0,
+     0.01,
+     0
+    ],
+    [
+     "part",
+     0.01,
+     0.2,
+     1
+    ],
+    [
+     "behind",
+     0.0,
+     0.17,
+     1
+    ]
+   ]
+  }
+ ]
+}

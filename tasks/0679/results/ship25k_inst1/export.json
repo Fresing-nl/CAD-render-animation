@@ -1,0 +1,16 @@
+{
+ "prepare s": 64.6,
+ "objects": 24913,
+ "meshes": 3225,
+ "mesh objects": 23841,
+ "triangles": 455461,
+ "hidden empties shown for the export": 0,
+ "glTF export s": 16.91,
+ "glTF MB": 20.4,
+ "USD export s": 45.25,
+ "USD MB": 11.3,
+ "machine file s": 0.232,
+ "machine file kB": 4916.0,
+ "check": [],
+ "peak MB (this process)": 3259
+}

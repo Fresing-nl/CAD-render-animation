@@ -1,0 +1,612 @@
+{
+ "checks": {
+  "Blender's navigation gizmo is off while the cube is on": {
+   "ok": true,
+   "detail": ""
+  },
+  "Home: the view looks from the front-right, above": {
+   "ok": true,
+   "detail": "0.000\u00b0"
+  },
+  "hover on the front-right edge lights that zone": {
+   "ok": true,
+   "detail": "(140408765334176, (1, -1, 0))"
+  },
+  "a click on the top-front-left corner turns the view there": {
+   "ok": true,
+   "detail": "0.000\u00b0; turns [{'zone': (-1, -1, 1), 'frames': 2, 'ms': 232.6, 'planned_ms': 135}]"
+  },
+  "a click on Top turns the view to the top view": {
+   "ok": true,
+   "detail": "0.000\u00b0, ORTHO"
+  },
+  "a drag on the cube turns the view (no click turn)": {
+   "ok": true,
+   "detail": "19.2\u00b0"
+  },
+  "key 1 on the number row turns to the front": {
+   "ok": true,
+   "detail": "0.000\u00b0"
+  },
+  "Ctrl+3 on the number row turns to the left side": {
+   "ok": false,
+   "detail": "90.000\u00b0"
+  },
+  "scheme B: plain + middle drag pans": {
+   "ok": true,
+   "detail": "{'turn_deg': 0.0, 'eye_along_m': 0.0, 'eye_sideways_m': 1.3134}"
+  },
+  "scheme B: shift + middle drag turns": {
+   "ok": true,
+   "detail": "{'turn_deg': 49.72, 'eye_along_m': 3.3936, 'eye_sideways_m': 12.2963}"
+  },
+  "scheme B: ctrl + middle drag zooms": {
+   "ok": true,
+   "detail": "{'turn_deg': 0.0, 'eye_along_m': 2.5287, 'eye_sideways_m': 0.0}"
+  },
+  "scheme C: plain + middle drag turns": {
+   "ok": true,
+   "detail": "{'turn_deg': 49.72, 'eye_along_m': 3.394, 'eye_sideways_m': 12.2971}"
+  },
+  "scheme C: shift + middle drag zooms": {
+   "ok": true,
+   "detail": "{'turn_deg': 0.0, 'eye_along_m': 2.2308, 'eye_sideways_m': 0.0}"
+  },
+  "scheme C: ctrl + middle drag pans": {
+   "ok": true,
+   "detail": "{'turn_deg': 0.0, 'eye_along_m': 0.0, 'eye_sideways_m': 1.3134}"
+  },
+  "scheme A: plain + middle drag turns": {
+   "ok": true,
+   "detail": "{'turn_deg': 49.72, 'eye_along_m': 3.394, 'eye_sideways_m': 12.2971}"
+  },
+  "scheme A: shift + middle drag pans": {
+   "ok": true,
+   "detail": "{'turn_deg': 0.0, 'eye_along_m': -0.0, 'eye_sideways_m': 1.4889}"
+  },
+  "scheme A: ctrl + middle drag zooms": {
+   "ok": true,
+   "detail": "{'turn_deg': 0.0, 'eye_along_m': 2.5288, 'eye_sideways_m': 0.0}"
+  },
+  "Client view: a click on the cube still turns the view": {
+   "ok": true,
+   "detail": "0.000\u00b0"
+  }
+ },
+ "shots": {
+  "01_window_home": {
+   "crop": [
+    2053,
+    12,
+    253,
+    253
+   ]
+  },
+  "02_hover_edge": {
+   "crop": [
+    2053,
+    12,
+    253,
+    253
+   ]
+  },
+  "03_after_corner_click": {
+   "crop": [
+    2053,
+    12,
+    253,
+    253
+   ]
+  },
+  "04_after_top_click": {
+   "crop": [
+    2053,
+    12,
+    253,
+    253
+   ]
+  },
+  "05_blender_gizmo_same_corner": {
+   "crop": [
+    2053,
+    12,
+    253,
+    253
+   ]
+  },
+  "06_client_view": {
+   "crop": [
+    2053,
+    12,
+    253,
+    253
+   ]
+  }
+ },
+ "times": {
+  "redraw": {
+   "cube": {
+    "median_ms": 94.84,
+    "min_ms": 86.25,
+    "max_ms": 109.89,
+    "cube_draw_median_ms": 35.97,
+    "cube_draw_max_ms": 41.1,
+    "cube_draws": 18,
+    "cube_python_median_ms": 0.946
+   },
+   "blender_gizmo": {
+    "median_ms": 89.84,
+    "min_ms": 83.01,
+    "max_ms": 95.91
+   },
+   "none": {
+    "median_ms": 92.18,
+    "min_ms": 79.72,
+    "max_ms": 102.58
+   },
+   "cube_again": {
+    "median_ms": 109.5,
+    "min_ms": 100.69,
+    "max_ms": 122.73,
+    "cube_draw_median_ms": 41.964,
+    "cube_draw_max_ms": 48.027,
+    "cube_draws": 18,
+    "cube_python_median_ms": 0.986
+   },
+   "blender_gizmo_again": {
+    "median_ms": 95.38,
+    "min_ms": 90.76,
+    "max_ms": 100.01
+   }
+  }
+ },
+ "window": [
+  2560,
+  1440
+ ],
+ "hover_px": [
+  2174.595695923859,
+  1272.6133345428652
+ ],
+ "before_corner": [
+  [
+   0.8204732537269592,
+   0.42470818758010864,
+   0.17591989040374756,
+   0.33985114097595215
+  ],
+  [
+   4.0,
+   1.5,
+   1.590000033378601
+  ],
+  14.130321502685547
+ ],
+ "click_t": 741.116958802,
+ "ctrl3_items": [
+  [
+   "addon",
+   "fresing.proto_view_key",
+   true
+  ],
+  [
+   "addon",
+   "fresing.blender_key",
+   true
+  ],
+  [
+   "user",
+   "fresing.blender_key",
+   true
+  ],
+  [
+   "user",
+   "fresing.proto_view_key",
+   true
+  ],
+  [
+   "user",
+   "object.subdivision_set",
+   true
+  ]
+ ],
+ "schemes": {
+  "B": {
+   "items": [
+    [
+     "fresing.view_home",
+     "HOME",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_whole",
+     "MIDDLEMOUSE",
+     "DOUBLE_CLICK",
+     "{}"
+    ],
+    [
+     "fresing.view_turn",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'shift': True}"
+    ],
+    [
+     "view3d.move",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'ctrl': True}"
+    ],
+    [
+     "fresing.view_pivot",
+     "TRACKPADZOOM",
+     "ANY",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "WHEELOUTMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "WHEELINMOUSE",
+     "PRESS",
+     "{}"
+    ]
+   ],
+   "plain": {
+    "turn_deg": 0.0,
+    "eye_along_m": 0.0,
+    "eye_sideways_m": 1.3134,
+    "did": "pan"
+   },
+   "shift": {
+    "turn_deg": 49.72,
+    "eye_along_m": 3.3936,
+    "eye_sideways_m": 12.2963,
+    "did": "turn"
+   },
+   "ctrl": {
+    "turn_deg": 0.0,
+    "eye_along_m": 2.5287,
+    "eye_sideways_m": 0.0,
+    "did": "zoom"
+   }
+  },
+  "C": {
+   "items": [
+    [
+     "fresing.view_home",
+     "HOME",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_whole",
+     "MIDDLEMOUSE",
+     "DOUBLE_CLICK",
+     "{}"
+    ],
+    [
+     "fresing.view_turn",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "view3d.move",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'ctrl': True}"
+    ],
+    [
+     "fresing.view_pivot",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'ctrl': True}"
+    ],
+    [
+     "view3d.zoom",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'shift': True}"
+    ],
+    [
+     "fresing.view_pivot",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'shift': True}"
+    ],
+    [
+     "fresing.view_pivot",
+     "TRACKPADZOOM",
+     "ANY",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "WHEELOUTMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "WHEELINMOUSE",
+     "PRESS",
+     "{}"
+    ]
+   ],
+   "plain": {
+    "turn_deg": 49.72,
+    "eye_along_m": 3.394,
+    "eye_sideways_m": 12.2971,
+    "did": "turn"
+   },
+   "shift": {
+    "turn_deg": 0.0,
+    "eye_along_m": 2.2308,
+    "eye_sideways_m": 0.0,
+    "did": "zoom"
+   },
+   "ctrl": {
+    "turn_deg": 0.0,
+    "eye_along_m": 0.0,
+    "eye_sideways_m": 1.3134,
+    "did": "pan"
+   }
+  },
+  "A": {
+   "items": [
+    [
+     "fresing.view_home",
+     "HOME",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_whole",
+     "MIDDLEMOUSE",
+     "DOUBLE_CLICK",
+     "{}"
+    ],
+    [
+     "fresing.view_turn",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'shift': True}"
+    ],
+    [
+     "fresing.view_pivot",
+     "MIDDLEMOUSE",
+     "PRESS",
+     "{'ctrl': True}"
+    ],
+    [
+     "fresing.view_pivot",
+     "TRACKPADZOOM",
+     "ANY",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "WHEELOUTMOUSE",
+     "PRESS",
+     "{}"
+    ],
+    [
+     "fresing.view_pivot",
+     "WHEELINMOUSE",
+     "PRESS",
+     "{}"
+    ]
+   ],
+   "plain": {
+    "turn_deg": 49.72,
+    "eye_along_m": 3.394,
+    "eye_sideways_m": 12.2971,
+    "did": "turn"
+   },
+   "shift": {
+    "turn_deg": 0.0,
+    "eye_along_m": -0.0,
+    "eye_sideways_m": 1.4889,
+    "did": "pan"
+   },
+   "ctrl": {
+    "turn_deg": 0.0,
+    "eye_along_m": 2.5288,
+    "eye_sideways_m": 0.0,
+    "did": "zoom"
+   }
+  }
+ },
+ "client": "switched",
+ "before_client": [
+  [
+   0.8204732537269592,
+   0.42470818758010864,
+   0.17591989040374756,
+   0.33985114097595215
+  ],
+  [
+   4.0,
+   1.5,
+   1.590000033378601
+  ],
+  14.130321502685547
+ ],
+ "turns": [
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 169.7,
+   "planned_ms": 87
+  },
+  {
+   "zone": [
+    -1,
+    -1,
+    1
+   ],
+   "frames": 2,
+   "ms": 232.6,
+   "planned_ms": 135
+  },
+  {
+   "zone": [
+    0,
+    0,
+    1
+   ],
+   "frames": 2,
+   "ms": 242.0,
+   "planned_ms": 120
+  },
+  {
+   "zone": [
+    0,
+    -1,
+    0
+   ],
+   "frames": 2,
+   "ms": 225.9,
+   "planned_ms": 145
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 263.4,
+   "planned_ms": 111
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 200.5,
+   "planned_ms": 70
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 275.2,
+   "planned_ms": 106
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 207.5,
+   "planned_ms": 70
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 207.1,
+   "planned_ms": 106
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 188.3,
+   "planned_ms": 70
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 198.3,
+   "planned_ms": 70
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 216.3,
+   "planned_ms": 106
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 197.8,
+   "planned_ms": 70
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    1
+   ],
+   "frames": 1,
+   "ms": 191.5,
+   "planned_ms": 70
+  },
+  {
+   "zone": [
+    1,
+    -1,
+    0
+   ],
+   "frames": 2,
+   "ms": 260.8,
+   "planned_ms": 95
+  }
+ ],
+ "ui_scale": 1.0416666269302368,
+ "smooth_view_ms": 200
+}

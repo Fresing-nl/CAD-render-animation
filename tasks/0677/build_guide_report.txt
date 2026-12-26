@@ -1,0 +1,68 @@
+Sections behind their function (0): the function changed after its section was last edited – read the section, bring it up to date:
+  none
+Chapters and sections without a picture (65):
+  families                     Functions in this project: families on and off
+  own-workspaces               Your own workspaces
+  client-view                  Client view: the project locked against changes
+  whats-next                   The What's next card
+  how-do-i                     How do I …? – quick answers for Sales, Engineers and Animators
+  how-sales                    Sales – pictures, videos and pages for a customer
+  how-engineers                Engineers – joints, exploded views, checks and lifting
+  how-animators                Animators – videos, cameras, labels and the render queue
+  fr-mark                      The Fr mark in the top bar
+  joint-arrows                 Joint arrows: how a clicked joint's arrow looks
+  locations                    Locations: the folders the app reads from
+  export-places                Exports: where pictures, videos and 3D pages go
+  blender-editors              Blender's Outliner and Properties (hidden)
+  saving                       Saving a project – its name
+  welcome                      The welcome window
+  whats-new-start              What's new after an update
+  learn-basics                 Basics – how the app works
+  learn-workspaces             Workspaces – one short lesson each
+  learn-build                  Build it yourself
+  learn-fresing-projects       Fresing projects
+  learn-as-you-go              Learn as you go
+  next-to-learn                Next to learn
+  usage-profiles               Profiles: your side panel as one file
+  install                      Install (once per PC)
+  navigate                     Moving around in the view
+  mesh-models                  Mesh models (glTF, OBJ, FBX)
+  export-mesh                  Export mesh (STL, OBJ, glTF)
+  click-pick                   What a click picks
+  moving-parts                 Moving and turning parts
+  remove-model                 Remove a model, subassembly or parts
+  copy-paste                   Copy and paste a model, subassembly or parts
+  paste-across                 Paste in another project
+  from-project                 Add model from project – a model from another project
+  poly-haven                   Poly Haven: free 360° photos, textures and models
+  ambientcg                    ambientCG: free textures and 360° photos
+  mechanisms                   Mechanisms
+  brochure                     Brochure picture
+  light                        Light
+  overhead-crane               Overhead crane
+  render-pace                  Rendering over night: a quieter graphics card
+  lifting-first-use            First use: I understand
+  lifting-hang                 Hang on the hook, Set down
+  lifting-reeve                The hoist rope in its falls
+  demo-kits                    Demo kits
+  lifting-equipment            Own lifting equipment (file format)
+  tips                         Tips
+  inventor-export              Exporting from Inventor and Fusion
+  faster-renders               Faster renders
+  about-licences               About Fresing Render and the licences
+  troubleshooting              Troubleshooting
+  graphics-card                Graphics card
+  newer-project                Projects from a newer version
+  save-in-use                  Never over a colleague's project
+  self-test                    The self-test
+  pc-check                     The PC check (after every update)
+  update-window                The update window
+  allow-online                 Allow online access
+  updates-not-arriving         Updates do not arrive
+  renders-folder               Where are my renders?
+  whole-model                  Show the whole model
+  view-pointer                 Zoom and turn where the pointer is
+  panel-gone                   The side panel or the Fresing tab is gone
+  plain-blender                Fresing Render opened as plain Blender (a cube)
+  import-problems              Import problems
+  render-problems              Render problems

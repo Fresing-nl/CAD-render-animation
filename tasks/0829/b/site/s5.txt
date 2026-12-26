@@ -1,0 +1,15 @@
+25000 parts
+  an empty scene update                           0.24 s
+  terrain with hills made                         2.99 s
+  building added (store)                          6.47 s
+  building moved 1 m                              0.86 s  (worst 1.09)
+  yard drawn                                      3.26 s
+  road drawn                                      3.82 s
+  road point dragged                              0.46 s  (worst 0.66)
+  plants layer added                              3.31 s
+  trees layer added                               4.46 s
+  hall round the machine                          3.74 s
+  hall moved with the machine                     1.20 s  (worst 1.35)
+  machine dragged (0797), whole                   2.24 s
+  machine dragged again                           1.44 s
+  building removed                                6.21 s

@@ -1,0 +1,21 @@
+[
+ {
+  "id": "hide-two-ways",
+  "project": "/root/crash/big/Big ship.blend",
+  "steps": [
+   "open",
+   [
+    "wait",
+    4
+   ],
+   [
+    "py",
+    "import time\nL=mod('blender.logic'); obs=[o for o in scene.objects['ACCOMMODATION BLOCK'].children_recursive][:2000]\ndef two(h):\n    t=time.time()\n    for o in obs:\n        if o.hide_get()!=h: o.hide_set(h)\n    a=time.time()\n    for o in obs: o.hide_render=h\n    b=time.time()\n    for o in obs: o.hide_viewport=h\n    e=time.time(); C.view_layer.update(); return [round(x,2) for x in (a-t,b-a,e-b,time.time()-e)]\ndef one(h):\n    t=time.time()\n    for o in obs: L.set_visible_flags(o,h)\n    a=time.time(); C.view_layer.update(); return [round(a-t,2), round(time.time()-a,2)]\nr=[('app hide',one(True)),('app show',one(False)),('split hide',two(True)),('split show: switches first',None)]\nt=time.time()\nfor o in obs: o.hide_viewport=False; o.hide_render=False\nfor o in obs: o.hide_set(False)\nr[-1]=(r[-1][0],round(time.time()-t,2)); C.view_layer.update()\nnote=(len(obs),len(scene.objects),r,all(o.visible_get() for o in obs))"
+   ],
+   [
+    "py",
+    "import time\nL=mod('blender.logic'); obs=[o for o in scene.objects['ACCOMMODATION BLOCK'].children_recursive][:2000]\ndef two(h):\n    t=time.time()\n    for o in obs:\n        if o.hide_get()!=h: o.hide_set(h)\n    a=time.time()\n    for o in obs: o.hide_render=h\n    b=time.time()\n    for o in obs: o.hide_viewport=h\n    e=time.time(); C.view_layer.update(); return [round(x,2) for x in (a-t,b-a,e-b,time.time()-e)]\ndef one(h):\n    t=time.time()\n    for o in obs: L.set_visible_flags(o,h)\n    a=time.time(); C.view_layer.update(); return [round(a-t,2), round(time.time()-a,2)]\nr=[('app hide',one(True)),('app show',one(False)),('split hide',two(True)),('split show: switches first',None)]\nt=time.time()\nfor o in obs: o.hide_viewport=False; o.hide_render=False\nfor o in obs: o.hide_set(False)\nr[-1]=(r[-1][0],round(time.time()-t,2)); C.view_layer.update()\nnote=(len(obs),len(scene.objects),r,all(o.visible_get() for o in obs))"
+   ]
+  ]
+ }
+]

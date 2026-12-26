@@ -1,0 +1,96 @@
+# 0669 profile of 'workshop: move a corner': wall 6.570 s, Python (profiled) 6.569 s, rest = Blender's own (C) work
+
+         172855 function calls in 6.569 seconds
+
+   Ordered by: cumulative time
+   List reduced from 467 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    6.570    6.570 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:425(<lambda>)
+        1    5.872    5.872    5.895    5.895 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        1    0.000    0.000    0.675    0.675 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:586(move_corner)
+        1    0.003    0.003    0.675    0.675 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:560(_change)
+        1    0.002    0.002    0.664    0.664 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:422(rebuild)
+        1    0.000    0.000    0.538    0.538 /root/fr_user/extensions/user_default/fresing_render/blender/maker_looks_floors.py:96(after)
+        1    0.000    0.000    0.538    0.538 /root/fr_user/extensions/user_default/fresing_render/blender/maker_looks_floors.py:86(make_map)
+        1    0.220    0.220    0.295    0.295 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:192(wear_map)
+        1    0.010    0.010    0.243    0.243 /root/fr_user/extensions/user_default/fresing_render/blender/floor_looks.py:581(set_map)
+        1    0.230    0.230    0.230    0.230 /root/fr_user/extensions/user_default/fresing_render/blender/floor_looks.py:565(map_image)
+        2    0.000    0.000    0.074    0.037 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2682(parts)
+        2    0.000    0.000    0.044    0.022 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2630(<lambda>)
+        2    0.001    0.000    0.044    0.022 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2431(_build_lamps)
+        1    0.000    0.000    0.041    0.041 /root/fr_user/extensions/user_default/fresing_render/blender/maker_looks.py:388(after)
+      508    0.013    0.000    0.040    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:849(tube)
+        8    0.037    0.005    0.039    0.005 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:168(_segment)
+     5188    0.023    0.000    0.028    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:761(auto)
+       21    0.004    0.000    0.027    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:282(write_mesh)
+        1    0.000    0.000    0.024    0.024 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:343(_put_parts)
+    17670    0.023    0.000    0.023    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.021    0.021 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.000    0.000    0.021    0.021 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        6    0.003    0.001    0.016    0.003 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2402(_lamp_points)
+        5    0.000    0.000    0.016    0.003 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2598(_plan)
+        4    0.015    0.004    0.015    0.004 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:159(_lane_profile)
+       21    0.002    0.000    0.013    0.001 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:907(arrays)
+     3200    0.002    0.000    0.012    0.000 {built-in method builtins.any}
+      228    0.011    0.000    0.011    0.000 {built-in method numpy.asarray}
+        1    0.000    0.000    0.011    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:357(_hooks_after)
+        3    0.000    0.000    0.011    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/maker_doors.py:389(update)
+        3    0.000    0.000    0.010    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/maker_doors.py:486(update)
+        8    0.000    0.000    0.010    0.001 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2605(<lambda>)
+        8    0.001    0.000    0.009    0.001 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:1747(_build_wall)
+     6840    0.003    0.000    0.008    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2424(<genexpr>)
+        2    0.000    0.000    0.007    0.003 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2677(part_names)
+       16    0.001    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/maker_looks.py:354(apply)
+      116    0.006    0.000    0.006    0.000 {method 'foreach_set' of 'bpy_prop_collection' objects}
+     6033    0.004    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:953(_seg_dist)
+      500    0.005    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:814(beam)
+      197    0.001    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:787(prism)
+       55    0.000    0.000    0.005    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:51(_wrapfunc)
+       34    0.000    0.000    0.005    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2241(clip)
+      167    0.000    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:805(box)
+        2    0.000    0.000    0.005    0.002 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2627(<lambda>)
+        2    0.000    0.000    0.005    0.002 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2379(_build_columns)
+
+
+
+
+==== by own time ====
+         172855 function calls in 6.569 seconds
+
+   Ordered by: internal time
+   List reduced from 467 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    5.872    5.872    5.895    5.895 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        1    0.230    0.230    0.230    0.230 /root/fr_user/extensions/user_default/fresing_render/blender/floor_looks.py:565(map_image)
+        1    0.220    0.220    0.295    0.295 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:192(wear_map)
+        8    0.037    0.005    0.039    0.005 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:168(_segment)
+     5188    0.023    0.000    0.028    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:761(auto)
+    17670    0.023    0.000    0.023    0.000 {built-in method builtins.len}
+        4    0.015    0.004    0.015    0.004 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:159(_lane_profile)
+      508    0.013    0.000    0.040    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:849(tube)
+      228    0.011    0.000    0.011    0.000 {built-in method numpy.asarray}
+        1    0.010    0.010    0.243    0.243 /root/fr_user/extensions/user_default/fresing_render/blender/floor_looks.py:581(set_map)
+      116    0.006    0.000    0.006    0.000 {method 'foreach_set' of 'bpy_prop_collection' objects}
+      500    0.005    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:814(beam)
+    34656    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+       34    0.005    0.000    0.005    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:98(_clip)
+        1    0.005    0.005    0.005    0.005 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/shape_base.py:380(stack)
+       21    0.004    0.000    0.027    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:282(write_mesh)
+     6033    0.004    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:953(_seg_dist)
+     1292    0.004    0.000    0.004    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:733(wallrect)
+        1    0.004    0.004    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:179(_inside)
+        4    0.003    0.001    0.003    0.001 /root/fr_user/extensions/user_default/fresing_render/core/floor_wear.py:210(lane)
+        6    0.003    0.001    0.016    0.003 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2402(_lamp_points)
+        1    0.003    0.003    0.003    0.003 {method 'foreach_set' of 'bpy_prop_array' objects}
+     6840    0.003    0.000    0.008    0.000 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:2424(<genexpr>)
+        1    0.003    0.003    0.675    0.675 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:560(_change)
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:345(drop_tree_cache)
+     3200    0.002    0.000    0.012    0.000 {built-in method builtins.any}
+        1    0.002    0.002    0.664    0.664 /root/fr_user/extensions/user_default/fresing_render/blender/maker_workshop.py:422(rebuild)
+        1    0.002    0.002    0.002    0.002 {method 'astype' of 'numpy.ndarray' objects}
+       21    0.002    0.000    0.013    0.001 /root/fr_user/extensions/user_default/fresing_render/core/workshop.py:907(arrays)
+    12538    0.002    0.000    0.002    0.000 {built-in method math.sqrt}
+
+

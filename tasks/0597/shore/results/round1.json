@@ -1,0 +1,104 @@
+{
+ "what": "0312's shore tables (tools/vessels_proto/shore.py, copied unchanged as shore.py) re-run on today's main; Calm-type seas = core/sea.components(bft, 20 deg) (still the 28 deep-water rows), and today's Spec rows (64, each with its own omega) of the ocean types",
+ "rows": {
+  "bft3": {
+   "0312": {
+    "hs_open": 0.43035816182767794,
+    "surf_zone_m": 23.917808219178028,
+    "breaks_at_depth_m": 0.7972602739726009,
+    "tables_ms": 10.375637000038296,
+    "ns_per_point_per_comp": 75.62200803573458,
+    "flux_spread_outside_surf": 1.120053687458047e-15
+   },
+   "today": {
+    "hs_at_far_edge": 0.409670590482593,
+    "surf_zone_m": 23.917808219178028,
+    "breaks_at_depth_m": 0.7972602739726009,
+    "hs_open": 0.43035816182767794,
+    "tables_ms": 24.238357000058386,
+    "surface_ms": 347.0632379999188,
+    "points": 80000,
+    "ns_per_point_per_comp": 154.93894553567802,
+    "flux_spread_outside_surf": 1.120053687458047e-15,
+    "rows": 28
+   }
+  },
+  "bft5": {
+   "0312": {
+    "hs_open": 1.6688746210393832,
+    "surf_zone_m": 93.42465753424653,
+    "breaks_at_depth_m": 3.1141552511415513,
+    "tables_ms": 10.125105000042822,
+    "ns_per_point_per_comp": 97.18363303571817,
+    "flux_spread_outside_surf": 1.1886869097588436e-15
+   },
+   "today": {
+    "hs_at_far_edge": 1.570687744042702,
+    "surf_zone_m": 93.42465753424653,
+    "breaks_at_depth_m": 3.1141552511415513,
+    "hs_open": 1.6688746210393832,
+    "tables_ms": 24.107226000069204,
+    "surface_ms": 361.1137760001384,
+    "points": 80000,
+    "ns_per_point_per_comp": 161.21150714291892,
+    "flux_spread_outside_surf": 1.1886869097588436e-15,
+    "rows": 28
+   }
+  },
+  "NORTH_SEA": {
+   "today_row_omega": {
+    "hs_at_far_edge": 1.8937399446631655,
+    "surf_zone_m": 114.63013698630135,
+    "breaks_at_depth_m": 3.821004566210045,
+    "hs_open": 2.0363978000380967,
+    "tables_ms": 54.69649399992704,
+    "surface_ms": 701.3949560000583,
+    "rows": 64,
+    "shoreward_rows": 56,
+    "ns_per_point_per_comp": 136.9912023437614,
+    "flux_spread_outside_surf": 1.926672025219087e-15
+   },
+   "unchanged_code_period_error_max": 0.25564631967382867,
+   "unchanged_code_period_error_longest_row": 0.04694346490823473,
+   "unchanged_code_phase_drift_rad_per_min_max": 64.11332462429742,
+   "row_k_back_from_row_omega_max_rel": 3.0952599889264464e-16
+  },
+  "SHALLOW": {
+   "today_row_omega": {
+    "hs_at_far_edge": 1.5925016898089843,
+    "surf_zone_m": 93.42465753424653,
+    "breaks_at_depth_m": 3.1141552511415513,
+    "hs_open": 1.6528484534282022,
+    "tables_ms": 39.22601299996131,
+    "surface_ms": 595.3295429999343,
+    "rows": 64,
+    "shoreward_rows": 53,
+    "ns_per_point_per_comp": 116.27530136717468,
+    "flux_spread_outside_surf": 2.437154231417878e-15
+   },
+   "unchanged_code_period_error_max": 0.3092613828729326,
+   "unchanged_code_period_error_longest_row": 0.3092613828729326,
+   "unchanged_code_phase_drift_rad_per_min_max": 72.97482769554549,
+   "row_k_back_from_row_omega_max_rel": 2.2340635384043416e-16
+  },
+  "ATLANTIC": {
+   "today_row_omega": {
+    "hs_at_far_edge": 2.603894883033537,
+    "surf_zone_m": 186.4931506849315,
+    "breaks_at_depth_m": 6.2164383561643834,
+    "hs_open": 2.8118799565415307,
+    "tables_ms": 39.2701630000829,
+    "surface_ms": 667.5838080000176,
+    "rows": 64,
+    "shoreward_rows": 54,
+    "ns_per_point_per_comp": 130.38746250000344,
+    "flux_spread_outside_surf": 2.04842707574361e-15
+   },
+   "unchanged_code_period_error_max": 0.026782332187850724,
+   "unchanged_code_period_error_longest_row": 0.026782332187850724,
+   "unchanged_code_phase_drift_rad_per_min_max": 0.6169990059185648,
+   "row_k_back_from_row_omega_max_rel": 2.5530248937781507e-16
+  }
+ },
+ "change": "0312's per-wave tables fit today's rows with ONE change: omega from the row (core/sea.row_omega, less k (d . U) for the current) instead of sqrt(g k); its k at the sea's depth then comes back as the row's own k. Unchanged code mis-times finite-depth rows (period error and phase drift above)."
+}

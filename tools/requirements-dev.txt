@@ -1,0 +1,19 @@
+# Python packages for development and the automatic tests on GitHub (CLAUDE.md section 4).
+# Pinned, so a new release of a package cannot turn the tests red on its own.
+# bpy and cadquery-ocp must match the Blender and OpenCascade versions the app ships with.
+bpy==5.2.3
+cadquery-ocp==8.0.1.1.0
+# manifold3d: mesh booleans for milling (task 0027); the same version is bundled in the extension
+manifold3d==3.5.4
+# pypdfium2: a PDF page as a floor plan (task 0619); the same version is bundled in the extension
+pypdfium2==5.15.2
+numpy==2.5.4
+pillow==13.0.0
+pytest==9.2.0
+# pytest-xdist: the test suite's jobs run their files on 4 workers (task 0583a, --dist loadfile); execnet is its own
+pytest-xdist==3.8.0
+execnet==2.1.2
+# markdown: the user guide (tools/build_guide.py), built into every extension zip
+markdown==3.11.2
+# jsonschema: the house scene format's checker (tests/data/house/hsf-v1.0.2/check.py, task 0114; the format's own pin)
+jsonschema==4.26.0

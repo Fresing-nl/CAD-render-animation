@@ -1,0 +1,20 @@
+1 t, 1 girder: at its highest the hook's lowest point 9.226 (said 9.219), top of block 9.57; lowered fully: lowest point 0.768 m over the floor
+1 t, 2 girder: at its highest the hook's lowest point 10.731 (said 10.724), top of block 11.08; lowered fully: lowest point 0.768 m over the floor
+3.2 t, 1 girder: at its highest the hook's lowest point 8.880 (said 8.876), top of block 9.40; lowered fully: lowest point 0.755 m over the floor
+3.2 t, 2 girder: at its highest the hook's lowest point 10.562 (said 10.558), top of block 11.09; lowered fully: lowest point 0.755 m over the floor
+5 t, 1 girder: at its highest the hook's lowest point 8.941 (said 8.938), top of block 9.48; lowered fully: lowest point 0.743 m over the floor
+5 t, 2 girder: at its highest the hook's lowest point 10.543 (said 10.540), top of block 11.08; lowered fully: lowest point 0.743 m over the floor
+10 t, 1 girder: at its highest the hook's lowest point 8.564 (said 8.554), top of block 9.31; lowered fully: lowest point 0.720 m over the floor
+10 t, 2 girder: at its highest the hook's lowest point 10.344 (said 10.334), top of block 11.09; lowered fully: lowest point 0.720 m over the floor
+20 t, 1 girder: at its highest the hook's lowest point 7.820 (said 7.814), top of block 8.86; lowered fully: lowest point 0.686 m over the floor
+20 t, 2 girder: at its highest the hook's lowest point 9.870 (said 9.864), top of block 10.91; lowered fully: lowest point 0.686 m over the floor
+32 t, 1 girder: at its highest the hook's lowest point 7.417 (said 7.411), top of block 8.53; lowered fully: lowest point 0.656 m over the floor
+32 t, 2 girder: at its highest the hook's lowest point 9.527 (said 9.521), top of block 10.64; lowered fully: lowest point 0.656 m over the floor
+50 t, 1 girder: at its highest the hook's lowest point 6.886 (said 6.885), top of block 8.26; lowered fully: lowest point 0.620 m over the floor
+50 t, 2 girder: at its highest the hook's lowest point 9.036 (said 9.035), top of block 10.41; lowered fully: lowest point 0.620 m over the floor
+lamps
+eaves 7.0, rail typed None: rail 4.79, crane's top 6.51, lamp drop 0.38, lamps' lowest 6.62; says Fits.
+eaves 7.0, rail typed 5.2: rail 5.20, crane's top 6.93, lamp drop 0.05, lamps' lowest 6.95; says ['The rail of the crane "Overhead crane" is 5.20 m high, but the crane then reaches the roof or the lamps: at most 4.79 m.']
+eaves 7.0, rail typed 5.4: rail 5.40, crane's top 7.13, lamp drop 0.05, lamps' lowest 6.95; says ['The rail of the crane "Overhead crane" is 5.40 m high, but the crane then reaches the roof or the lamps: at most 4.79 m.']
+eaves 7.0, rail typed 6.0: rail 6.00, crane's top 7.73, lamp drop 0.05, lamps' lowest 6.95; says ['The rail of the crane "Overhead crane" is 6.00 m high, but the crane then reaches the roof or the lamps: at most 4.79 m.']
+eaves 8.0, rail typed 6.3: rail 6.30, crane's top 8.03, lamp drop 0.05, lamps' lowest 7.95; says ['The rail of the crane "Overhead crane" is 6.30 m high, but the crane then reaches the roof or the lamps: at most 5.79 m.']

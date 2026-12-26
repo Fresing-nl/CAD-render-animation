@@ -1,0 +1,75 @@
+# 0552 profile of 'click a row in 2 Structure': wall 0.627 s, Python (profiled) 0.627 s, rest = Blender's own (C) work
+
+         815412 function calls in 0.627 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.627    0.627 /home/user/CAD-render-animation/tasks/0552/everyday.py:430(pick)
+        1    0.000    0.000    0.627    0.627 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:760(_tree_index_set)
+        1    0.000    0.000    0.627    0.627 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:751(_tree_index_changed)
+        1    0.000    0.000    0.627    0.627 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:248(on_index_changed)
+        1    0.000    0.000    0.625    0.625 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:134(row_objects)
+        1    0.000    0.000    0.625    0.625 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:327(cached_tree)
+        1    0.219    0.219    0.615    0.615 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:289(__init__)
+   101782    0.178    0.000    0.241    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:96(logical_parent)
+   407139    0.162    0.000    0.162    0.000 {method 'get' of 'bpy_struct' objects}
+   101779    0.022    0.000    0.022    0.000 {method 'setdefault' of 'dict' objects}
+   101784    0.019    0.000    0.019    0.000 {built-in method builtins.isinstance}
+   102003    0.016    0.000    0.016    0.000 {method 'append' of 'list' objects}
+        3    0.009    0.003    0.009    0.003 {built-in method builtins.len}
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:227(select_objects)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:302(descendants)
+      225    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:299(children)
+      225    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+      224    0.000    0.000    0.000    0.000 {method 'extend' of 'list' objects}
+      224    0.000    0.000    0.000    0.000 {method 'pop' of 'list' objects}
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:23(ignore_next)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:756(_tree_index_get)
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        2    0.000    0.000    0.000    0.000 {method 'rpartition' of 'str' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+        1    0.000    0.000    0.000    0.000 {method 'add' of 'set' objects}
+
+
+
+
+==== by own time ====
+         815412 function calls in 0.627 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.219    0.219    0.615    0.615 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:289(__init__)
+   101782    0.178    0.000    0.241    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:96(logical_parent)
+   407139    0.162    0.000    0.162    0.000 {method 'get' of 'bpy_struct' objects}
+   101779    0.022    0.000    0.022    0.000 {method 'setdefault' of 'dict' objects}
+   101784    0.019    0.000    0.019    0.000 {built-in method builtins.isinstance}
+   102003    0.016    0.000    0.016    0.000 {method 'append' of 'list' objects}
+        3    0.009    0.003    0.009    0.003 {built-in method builtins.len}
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:227(select_objects)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:302(descendants)
+      225    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:299(children)
+      225    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+        1    0.000    0.000    0.627    0.627 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:248(on_index_changed)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+      224    0.000    0.000    0.000    0.000 {method 'extend' of 'list' objects}
+      224    0.000    0.000    0.000    0.000 {method 'pop' of 'list' objects}
+        1    0.000    0.000    0.625    0.625 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:134(row_objects)
+        1    0.000    0.000    0.627    0.627 /home/user/CAD-render-animation/tasks/0552/everyday.py:430(pick)
+        1    0.000    0.000    0.625    0.625 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:327(cached_tree)
+        1    0.000    0.000    0.627    0.627 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:751(_tree_index_changed)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:23(ignore_next)
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+        1    0.000    0.000    0.627    0.627 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:760(_tree_index_set)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:756(_tree_index_get)
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        2    0.000    0.000    0.000    0.000 {method 'rpartition' of 'str' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+        1    0.000    0.000    0.000    0.000 {method 'add' of 'set' objects}
+
+

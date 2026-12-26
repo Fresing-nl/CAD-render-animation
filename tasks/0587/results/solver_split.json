@@ -1,0 +1,13352 @@
+{
+"rate": 50.0,
+"kinds": {
+"liquid4": {
+"python": 327,
+"numpy": 376,
+"cpp": 235,
+"blender": 214,
+"wait": 1
+},
+"toolpath": {
+"numpy": 1099,
+"cpp": 740,
+"python": 744,
+"blender": 346,
+"wait": 1
+},
+"fine_sea": {
+"blender": 394,
+"numpy": 75,
+"python": 26,
+"wait": 1,
+"cpp": 1
+},
+"sea_cable": {
+"blender": 137,
+"numpy": 80,
+"python": 29,
+"wait": 1
+},
+"hoses": {
+"numpy": 158,
+"python": 87,
+"blender": 53,
+"wait": 2,
+"cpp": 1
+},
+"vessel_work": {
+"blender": 358,
+"numpy": 140,
+"python": 76,
+"cpp": 2
+},
+"moving_cable": {
+"python": 439,
+"blender": 517,
+"numpy": 560,
+"cpp": 1,
+"wait": 1
+},
+"liquid": {
+"numpy": 252,
+"cpp": 61,
+"blender": 94,
+"python": 151
+},
+"tracks": {
+"blender": 173,
+"numpy": 282,
+"python": 163,
+"cpp": 3,
+"wait": 1
+},
+"lifting": {
+"numpy": 179,
+"blender": 160,
+"python": 149,
+"cpp": 2,
+"wait": 2
+},
+"people": {
+"numpy": 104,
+"blender": 105,
+"python": 73,
+"wait": 1,
+"cpp": 4
+},
+"chains": {
+"numpy": 82,
+"blender": 115,
+"python": 56,
+"cpp": 3
+},
+"operator": {
+"python": 263,
+"numpy": 366,
+"blender": 147,
+"cpp": 20,
+"wait": 3
+},
+"welds": {
+"numpy": 142,
+"python": 89,
+"blender": 20,
+"cpp": 1
+},
+"spool": {
+"numpy": 189,
+"blender": 144,
+"python": 113,
+"wait": 1,
+"cpp": 4
+},
+"tools": {
+"python": 71,
+"numpy": 116,
+"blender": 43,
+"cpp": 10
+},
+"marks": {
+"python": 63,
+"cpp": 19,
+"blender": 44,
+"numpy": 139
+},
+"clash": {
+"numpy": 50,
+"python": 14,
+"blender": 17,
+"cpp": 3,
+"wait": 1
+},
+"vessel": {
+"numpy": 179,
+"blender": 329,
+"python": 81,
+"cpp": 4
+},
+"air": {
+"python": 66,
+"blender": 64,
+"numpy": 105,
+"cpp": 8
+},
+"coolant": {
+"numpy": 76,
+"blender": 42,
+"cpp": 4,
+"python": 56
+},
+"(set-up)": {
+"python": 58,
+"numpy": 15,
+"cpp": 14,
+"blender": 8
+},
+"sequence": {
+"python": 39,
+"blender": 30,
+"numpy": 90,
+"cpp": 2
+},
+"(other threads of the app)": {
+"python": 1155,
+"wait": 1
+},
+"cables": {
+"blender": 96,
+"numpy": 113,
+"python": 54
+},
+"flex_avoid": {
+"python": 79,
+"numpy": 198,
+"blender": 20,
+"wait": 1
+}
+},
+"spots": [
+[
+"liquid4",
+"corners (core/clash.py)",
+{
+"python": 1,
+"numpy": 9
+}
+],
+[
+"toolpath",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 59,
+"python": 19
+}
+],
+[
+"fine_sea",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 91
+}
+],
+[
+"sea_cable",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 26
+}
+],
+[
+"hoses",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 27
+}
+],
+[
+"vessel_work",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 85
+}
+],
+[
+"toolpath",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 708,
+"python": 5
+}
+],
+[
+"fine_sea",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 140,
+"python": 1
+}
+],
+[
+"moving_cable",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 20
+}
+],
+[
+"liquid",
+"world_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"tracks",
+"_set_time (blender/clash.py)",
+{
+"blender": 43
+}
+],
+[
+"lifting",
+"_in_rects (core/clash.py)",
+{
+"numpy": 5
+}
+],
+[
+"people",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 25
+}
+],
+[
+"chains",
+"env_pixels (core/studio.py)",
+{
+"numpy": 32
+}
+],
+[
+"toolpath",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 11,
+"python": 8
+}
+],
+[
+"toolpath",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 26
+}
+],
+[
+"moving_cable",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 90,
+"python": 21,
+"numpy": 4
+}
+],
+[
+"tracks",
+"local_points.<locals>.inside (core/clash.py)",
+{
+"numpy": 9
+}
+],
+[
+"liquid4",
+"_refine (blender/machining.py)",
+{
+"numpy": 8,
+"python": 4
+}
+],
+[
+"liquid4",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 40,
+"python": 27
+}
+],
+[
+"operator",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"python": 38,
+"numpy": 56
+}
+],
+[
+"welds",
+"unit (core/welds.py)",
+{
+"numpy": 5,
+"python": 3
+}
+],
+[
+"liquid4",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 9
+}
+],
+[
+"vessel_work",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 5,
+"python": 4
+}
+],
+[
+"lifting",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 13
+}
+],
+[
+"toolpath",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 15,
+"numpy": 11
+}
+],
+[
+"moving_cable",
+"transform (core/clash.py)",
+{
+"numpy": 49,
+"python": 19
+}
+],
+[
+"hoses",
+"narrow (core/clash_pairs.py)",
+{
+"python": 7,
+"numpy": 7,
+"blender": 2
+}
+],
+[
+"spool",
+"transform (core/clash.py)",
+{
+"numpy": 10,
+"python": 4
+}
+],
+[
+"toolpath",
+"signed_volume (core/clash.py)",
+{
+"numpy": 1,
+"python": 2
+}
+],
+[
+"liquid4",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 215,
+"python": 3
+}
+],
+[
+"liquid4",
+"_write_mesh (blender/coolant.py)",
+{
+"blender": 45,
+"python": 21,
+"numpy": 13
+}
+],
+[
+"operator",
+"transform (core/clash.py)",
+{
+"numpy": 24,
+"python": 10
+}
+],
+[
+"tools",
+"narrow (core/clash_pairs.py)",
+{
+"python": 4,
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 184,
+"python": 161,
+"blender": 63
+}
+],
+[
+"operator",
+"env_pixels (core/studio.py)",
+{
+"numpy": 38
+}
+],
+[
+"toolpath",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 31,
+"python": 24,
+"numpy": 3
+}
+],
+[
+"liquid",
+"motion_many (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"people",
+"_ellipse (core/props_detail.py)",
+{
+"numpy": 3,
+"python": 5
+}
+],
+[
+"moving_cable",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 81
+}
+],
+[
+"vessel_work",
+"_polish (core/clash_pairs.py)",
+{
+"numpy": 2,
+"blender": 2,
+"python": 3
+}
+],
+[
+"liquid",
+"_write_mesh (blender/coolant.py)",
+{
+"numpy": 4,
+"blender": 16,
+"python": 6
+}
+],
+[
+"marks",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"tracks",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 18
+}
+],
+[
+"liquid4",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"blender": 5,
+"python": 15,
+"numpy": 2
+}
+],
+[
+"clash",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 5
+}
+],
+[
+"lifting",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 5,
+"python": 4
+}
+],
+[
+"spool",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 5
+}
+],
+[
+"tracks",
+"off_axis (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"Pairs._link (core/clash_pairs.py)",
+{
+"python": 9,
+"numpy": 3
+}
+],
+[
+"operator",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 25
+}
+],
+[
+"tools",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 30,
+"python": 20
+}
+],
+[
+"operator",
+"corners (core/clash.py)",
+{
+"python": 10,
+"numpy": 12
+}
+],
+[
+"operator",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 49,
+"python": 44,
+"blender": 16
+}
+],
+[
+"moving_cable",
+"screw_between (core/clash.py)",
+{
+"python": 37,
+"numpy": 36
+}
+],
+[
+"spool",
+"_fresh (blender/tour.py)",
+{
+"blender": 1,
+"cpp": 1
+}
+],
+[
+"liquid4",
+"jet (core/coolant.py)",
+{
+"numpy": 11,
+"python": 10
+}
+],
+[
+"liquid",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 56,
+"python": 1
+}
+],
+[
+"fine_sea",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 99,
+"python": 1
+}
+],
+[
+"operator",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"vessel_work",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 81
+}
+],
+[
+"toolpath",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 3
+}
+],
+[
+"vessel",
+"local_points.<locals>.inside (core/clash.py)",
+{
+"numpy": 10
+}
+],
+[
+"vessel_work",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_rel_from (blender/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 25
+}
+],
+[
+"chains",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 2
+}
+],
+[
+"moving_cable",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 19,
+"python": 8
+}
+],
+[
+"tracks",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 55,
+"python": 15,
+"numpy": 3
+}
+],
+[
+"tracks",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 17,
+"python": 10,
+"blender": 3
+}
+],
+[
+"toolpath",
+"studio_image (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"air",
+"_Sim.carry_at (core/chips.py)",
+{
+"python": 2
+}
+],
+[
+"liquid",
+"env_pixels (core/studio.py)",
+{
+"numpy": 45
+}
+],
+[
+"liquid4",
+"_frames (core/coolant.py)",
+{
+"numpy": 24,
+"python": 14
+}
+],
+[
+"lifting",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 28,
+"python": 6
+}
+],
+[
+"toolpath",
+"_refine (blender/machining.py)",
+{
+"python": 3,
+"numpy": 8
+}
+],
+[
+"spool",
+"read_steps (blender/flex.py)",
+{
+"blender": 35,
+"cpp": 1
+}
+],
+[
+"vessel",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 31,
+"python": 11,
+"numpy": 2
+}
+],
+[
+"moving_cable",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 87
+}
+],
+[
+"moving_cable",
+"motion_many (core/clash.py)",
+{
+"python": 3,
+"numpy": 3
+}
+],
+[
+"liquid4",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 74,
+"python": 2
+}
+],
+[
+"lifting",
+"_NB.vec (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 21
+}
+],
+[
+"(set-up)",
+"<module> (core/libraries.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"symmetry_order.<locals>.lands (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"screw_between (core/clash.py)",
+{
+"numpy": 8,
+"python": 6
+}
+],
+[
+"sea_cable",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 9
+}
+],
+[
+"moving_cable",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 7,
+"numpy": 7
+}
+],
+[
+"liquid4",
+"hash01 (core/coolant.py)",
+{
+"numpy": 26,
+"python": 18
+}
+],
+[
+"fine_sea",
+"foam_value (core/sea.py)",
+{
+"numpy": 10
+}
+],
+[
+"moving_cable",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 60,
+"python": 11
+}
+],
+[
+"vessel",
+"place (core/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"narrow (core/clash_pairs.py)",
+{
+"blender": 44,
+"python": 83,
+"numpy": 85
+}
+],
+[
+"vessel",
+"_model_box (blender/surroundings.py)",
+{
+"blender": 4
+}
+],
+[
+"toolpath",
+"Shape.t (core/toolpath.py)",
+{
+"numpy": 35,
+"python": 1
+}
+],
+[
+"moving_cable",
+"box_tree (core/clash.py)",
+{
+"python": 2,
+"numpy": 7
+}
+],
+[
+"spool",
+"_length_to (core/spool.py)",
+{
+"python": 1,
+"numpy": 8
+}
+],
+[
+"moving_cable",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 10,
+"numpy": 8
+}
+],
+[
+"sequence",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 21
+}
+],
+[
+"(other threads of the app)",
+"tour_sets (core/assets_registry.py)",
+{
+"python": 5,
+"wait": 1
+}
+],
+[
+"air",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 7
+}
+],
+[
+"(set-up)",
+"(outside the app)",
+{
+"python": 31,
+"cpp": 13,
+"blender": 8
+}
+],
+[
+"vessel",
+"env_pixels (core/studio.py)",
+{
+"numpy": 31
+}
+],
+[
+"vessel_work",
+"_set_time (blender/clash.py)",
+{
+"blender": 6
+}
+],
+[
+"toolpath",
+"transform (core/clash.py)",
+{
+"numpy": 80,
+"python": 17,
+"wait": 1
+}
+],
+[
+"toolpath",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 136,
+"python": 94
+}
+],
+[
+"marks",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 16
+}
+],
+[
+"people",
+"_rot_to_fig (core/people.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Pairs._look_for_gap (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"env_pixels (core/studio.py)",
+{
+"numpy": 27
+}
+],
+[
+"tracks",
+"transform (core/clash.py)",
+{
+"numpy": 31,
+"python": 4,
+"wait": 1
+}
+],
+[
+"toolpath",
+"boxes_overlap (core/clash.py)",
+{
+"python": 8,
+"numpy": 4
+}
+],
+[
+"liquid4",
+"store_array (blender/idprops.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"cables",
+"_set_time (blender/clash.py)",
+{
+"blender": 9
+}
+],
+[
+"vessel",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 37
+}
+],
+[
+"moving_cable",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 26,
+"python": 2
+}
+],
+[
+"operator",
+"spin_stretches (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_set_time (blender/clash.py)",
+{
+"blender": 42,
+"cpp": 1,
+"wait": 3
+}
+],
+[
+"toolpath",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 65,
+"python": 1
+}
+],
+[
+"chains",
+"Check._read (blender/clash.py)",
+{
+"blender": 6,
+"numpy": 2
+}
+],
+[
+"marks",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 5
+}
+],
+[
+"toolpath",
+"in_zone (core/clash.py)",
+{
+"numpy": 12,
+"python": 8
+}
+],
+[
+"welds",
+"_norm.<locals>.<genexpr> (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_in_rects (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"_Nodes.new (blender/weather_sky.py)",
+{
+"blender": 3
+}
+],
+[
+"lifting",
+"_set_time (blender/clash.py)",
+{
+"blender": 17
+}
+],
+[
+"chains",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 34
+}
+],
+[
+"hoses",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 13,
+"python": 2
+}
+],
+[
+"operator",
+"Check._run_here (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_near_box (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"liquid",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"welds",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 47
+}
+],
+[
+"vessel",
+"_set_time (blender/clash.py)",
+{
+"blender": 67,
+"python": 1
+}
+],
+[
+"moving_cable",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 7
+}
+],
+[
+"toolpath",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 25
+}
+],
+[
+"flex_avoid",
+"Field.__call__ (core/flex_avoid.py)",
+{
+"python": 27,
+"numpy": 29
+}
+],
+[
+"toolpath",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 24,
+"python": 9
+}
+],
+[
+"operator",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 8
+}
+],
+[
+"operator",
+"Cutter.sweep (core/machining.py)",
+{
+"cpp": 3
+}
+],
+[
+"liquid4",
+"box_pairs (core/clash.py)",
+{
+"python": 7,
+"numpy": 9
+}
+],
+[
+"liquid4",
+"world_boxes (core/clash.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"spool",
+"arm_angle (core/spool.py)",
+{
+"python": 5,
+"numpy": 3
+}
+],
+[
+"lifting",
+"_lifting_points (blender/tour.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"hoses",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 32
+}
+],
+[
+"moving_cable",
+"_bend_fit (core/catenary.py)",
+{
+"python": 2
+}
+],
+[
+"tracks",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"wet_parts (blender/coolant.py)",
+{
+"blender": 4
+}
+],
+[
+"toolpath",
+"corners (core/clash.py)",
+{
+"numpy": 58,
+"python": 20
+}
+],
+[
+"moving_cable",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 11
+}
+],
+[
+"people",
+"Figure.frame (core/person_rig.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 18
+}
+],
+[
+"toolpath",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 12,
+"python": 4
+}
+],
+[
+"liquid4",
+"Workpiece.touches (core/machining.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 24,
+"python": 1
+}
+],
+[
+"sea_cable",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"moving_cable",
+"Pairs._link (core/clash_pairs.py)",
+{
+"python": 11,
+"numpy": 9
+}
+],
+[
+"moving_cable",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"studio_image (blender/world.py)",
+{
+"numpy": 1,
+"blender": 2
+}
+],
+[
+"marks",
+"Timeline.at (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_turn_depth (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"look_image (blender/world.py)",
+{
+"blender": 3
+}
+],
+[
+"vessel_work",
+"env_pixels (core/studio.py)",
+{
+"numpy": 37
+}
+],
+[
+"fine_sea",
+"env_pixels (core/studio.py)",
+{
+"numpy": 34,
+"python": 1
+}
+],
+[
+"operator",
+"Pairs._place_between (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"flex_avoid",
+"_system (core/flex.py)",
+{
+"numpy": 53,
+"python": 4
+}
+],
+[
+"liquid4",
+"turn_angles (core/clash.py)",
+{
+"python": 6,
+"numpy": 3
+}
+],
+[
+"welds",
+"Side.nearest_local (core/welds.py)",
+{
+"numpy": 21,
+"python": 2
+}
+],
+[
+"tools",
+"transform (core/clash.py)",
+{
+"numpy": 5,
+"python": 2
+}
+],
+[
+"toolpath",
+"Timeline._moves (core/machining.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"operator",
+"unit (core/person_rig.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"tracks",
+"_inside_box (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 10
+}
+],
+[
+"toolpath",
+"box_pairs (core/clash.py)",
+{
+"python": 44,
+"numpy": 53
+}
+],
+[
+"toolpath",
+"_set_time (blender/clash.py)",
+{
+"blender": 138
+}
+],
+[
+"toolpath",
+"screw_between (core/clash.py)",
+{
+"numpy": 35,
+"python": 26
+}
+],
+[
+"tracks",
+"look_image (blender/world.py)",
+{
+"cpp": 2,
+"blender": 3
+}
+],
+[
+"hoses",
+"env_pixels (core/studio.py)",
+{
+"numpy": 44,
+"python": 1
+}
+],
+[
+"spool",
+"env_pixels (core/studio.py)",
+{
+"numpy": 30
+}
+],
+[
+"liquid",
+"_tube (core/coolant.py)",
+{
+"numpy": 4,
+"python": 5
+}
+],
+[
+"operator",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 20,
+"python": 4
+}
+],
+[
+"toolpath",
+"DropCutter._edges.<locals>.f (core/toolpath.py)",
+{
+"numpy": 43,
+"python": 1
+}
+],
+[
+"moving_cable",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 4
+}
+],
+[
+"air",
+"env_pixels (core/studio.py)",
+{
+"numpy": 29
+}
+],
+[
+"toolpath",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 14,
+"numpy": 3
+}
+],
+[
+"coolant",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"tracks",
+"axial (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 23
+}
+],
+[
+"vessel",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 15
+}
+],
+[
+"spool",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 4,
+"python": 2
+}
+],
+[
+"cables",
+"_fresh (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid4",
+"look_image (blender/world.py)",
+{
+"cpp": 2,
+"blender": 1
+}
+],
+[
+"cables",
+"build_all (blender/tour.py)",
+{
+"blender": 6
+}
+],
+[
+"vessel",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 49
+}
+],
+[
+"liquid4",
+"combine.<locals>.<genexpr> (core/coolant.py)",
+{
+"python": 9
+}
+],
+[
+"tracks",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 5,
+"numpy": 4
+}
+],
+[
+"welds",
+"env_pixels (core/studio.py)",
+{
+"numpy": 40
+}
+],
+[
+"sequence",
+"_set_time (blender/clash.py)",
+{
+"blender": 14
+}
+],
+[
+"chains",
+"_set_time (blender/clash.py)",
+{
+"blender": 75,
+"cpp": 2
+}
+],
+[
+"vessel",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"hoses",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 10,
+"python": 1
+}
+],
+[
+"tracks",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 32
+}
+],
+[
+"tracks",
+"water_changed (blender/paths_sea.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 21
+}
+],
+[
+"sea_cable",
+"Check._read (blender/clash.py)",
+{
+"blender": 2
+}
+],
+[
+"people",
+"Check._read (blender/clash.py)",
+{
+"blender": 4,
+"numpy": 2
+}
+],
+[
+"toolpath",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 4,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"motion_many (core/clash.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"operator",
+"_on_frame (blender/flex.py)",
+{
+"python": 2
+}
+],
+[
+"tracks",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 14,
+"python": 9
+}
+],
+[
+"coolant",
+"env_pixels (core/studio.py)",
+{
+"numpy": 30
+}
+],
+[
+"welds",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"root (blender/coolant.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"cables",
+"_circle_2d (core/paths.py)",
+{
+"numpy": 2,
+"python": 3
+}
+],
+[
+"vessel",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 14
+}
+],
+[
+"tools",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 19
+}
+],
+[
+"marks",
+"corners (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"tracks",
+"world_boxes (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"lifting",
+"env_pixels (core/studio.py)",
+{
+"numpy": 35
+}
+],
+[
+"toolpath",
+"DropCutter._edges (core/toolpath.py)",
+{
+"numpy": 55,
+"python": 3
+}
+],
+[
+"cables",
+"line_box_distance (core/clash.py)",
+{
+"python": 1,
+"numpy": 5
+}
+],
+[
+"toolpath",
+"triangle_points (core/clash.py)",
+{
+"numpy": 36,
+"python": 43
+}
+],
+[
+"moving_cable",
+"turn_angles (core/clash.py)",
+{
+"numpy": 9,
+"python": 12
+}
+],
+[
+"vessel_work",
+"apply_rules (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 18,
+"python": 3
+}
+],
+[
+"air",
+"_cast (blender/chips.py)",
+{
+"python": 18,
+"blender": 25,
+"numpy": 4
+}
+],
+[
+"tracks",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 8
+}
+],
+[
+"operator",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 13
+}
+],
+[
+"cables",
+"read_steps (blender/flex.py)",
+{
+"blender": 14
+}
+],
+[
+"hoses",
+"<module> (blender/flex_avoid.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"_Contact.depth (core/flex.py)",
+{
+"numpy": 7,
+"python": 7
+}
+],
+[
+"toolpath",
+"_flat_contact (core/clash_pairs.py)",
+{
+"numpy": 12,
+"python": 11
+}
+],
+[
+"lifting",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 5
+}
+],
+[
+"people",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 22
+}
+],
+[
+"hoses",
+"Pairs._still_pairs (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"cables",
+"transform (core/clash.py)",
+{
+"numpy": 5
+}
+],
+[
+"chains",
+"studio_image (blender/world.py)",
+{
+"blender": 4
+}
+],
+[
+"toolpath",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 4
+}
+],
+[
+"liquid4",
+"_tube (core/coolant.py)",
+{
+"numpy": 10,
+"python": 7
+}
+],
+[
+"toolpath",
+"piece_boxes (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"vessel",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 17,
+"python": 1
+}
+],
+[
+"spool",
+"_set_time (blender/clash.py)",
+{
+"blender": 55,
+"wait": 1
+}
+],
+[
+"liquid",
+"_near_box (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"people",
+"_sample_person.<locals>.limits (core/people.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 3,
+"blender": 1
+}
+],
+[
+"fine_sea",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 19
+}
+],
+[
+"operator",
+"Floor.add_triangles (core/tc_person.py)",
+{
+"numpy": 3
+}
+],
+[
+"vessel",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 60
+}
+],
+[
+"coolant",
+"_write_mesh (blender/coolant.py)",
+{
+"numpy": 2,
+"blender": 5,
+"python": 1
+}
+],
+[
+"operator",
+"Figure.leg_ik (core/person_rig.py)",
+{
+"python": 7
+}
+],
+[
+"liquid",
+"MeshStore.__missing__ (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Check._read (blender/clash.py)",
+{
+"numpy": 4,
+"python": 2,
+"blender": 13
+}
+],
+[
+"(set-up)",
+"<module> (core/freeways.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 8
+}
+],
+[
+"liquid",
+"screw_between (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"cables",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"tools",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"look_image (blender/world.py)",
+{
+"numpy": 1,
+"blender": 4
+}
+],
+[
+"sequence",
+"env_pixels (core/studio.py)",
+{
+"numpy": 34
+}
+],
+[
+"sea_cable",
+"_fresh (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"(set-up)",
+"foam_value (core/sea.py)",
+{
+"numpy": 7
+}
+],
+[
+"liquid4",
+"drag_time (core/coolant.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"vessel",
+"row_omega (core/sea.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_Mesh.loft.<locals>.<genexpr> (blender/surroundings.py)",
+{
+"python": 3
+}
+],
+[
+"vessel_work",
+"_surface_of.<locals>.surface (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"vessel_work",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 56,
+"python": 14,
+"numpy": 4
+}
+],
+[
+"cables",
+"Motion.add (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"chains",
+"corners (core/clash.py)",
+{
+"python": 2
+}
+],
+[
+"liquid4",
+"narrow (core/clash_pairs.py)",
+{
+"python": 5,
+"numpy": 12,
+"blender": 4
+}
+],
+[
+"operator",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 6,
+"python": 8
+}
+],
+[
+"liquid4",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 5,
+"numpy": 1
+}
+],
+[
+"hoses",
+"_distance (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"place (core/machining.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"chains",
+"transform (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"welds",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 8
+}
+],
+[
+"chains",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"tracks",
+"symmetry_order.<locals>.lands (core/clash.py)",
+{
+"python": 3
+}
+],
+[
+"toolpath",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"python": 14,
+"blender": 23
+}
+],
+[
+"lifting",
+"turn_angles (core/clash.py)",
+{
+"python": 5,
+"numpy": 6
+}
+],
+[
+"tracks",
+"turn_angles (core/clash.py)",
+{
+"python": 7,
+"numpy": 5
+}
+],
+[
+"spool",
+"look_image (blender/world.py)",
+{
+"blender": 2,
+"cpp": 1
+}
+],
+[
+"clash",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 27
+}
+],
+[
+"lifting",
+"_rot (core/lifting_hang.py)",
+{
+"python": 6,
+"numpy": 1
+}
+],
+[
+"tracks",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 24,
+"python": 6
+}
+],
+[
+"lifting",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 3
+}
+],
+[
+"vessel",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 7
+}
+],
+[
+"operator",
+"Figure.blender_quaternion (core/person_rig.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"hoses",
+"corners (core/clash.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"liquid",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 7
+}
+],
+[
+"toolpath",
+"chain_map (blender/joints.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"_mesh_arrays (blender/clash.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"env_pixels (core/studio.py)",
+{
+"numpy": 29
+}
+],
+[
+"people",
+"_set_time (blender/clash.py)",
+{
+"blender": 34,
+"python": 2,
+"wait": 1
+}
+],
+[
+"toolpath",
+"basis (core/machining.py)",
+{
+"numpy": 8,
+"python": 18
+}
+],
+[
+"vessel_work",
+"water_nodes (blender/vessel_work.py)",
+{
+"blender": 3
+}
+],
+[
+"toolpath",
+"turn_angles (core/clash.py)",
+{
+"numpy": 12,
+"python": 15
+}
+],
+[
+"toolpath",
+"motion_many (core/clash.py)",
+{
+"numpy": 10,
+"python": 7
+}
+],
+[
+"air",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 22
+}
+],
+[
+"welds",
+"_heat (core/welds.py)",
+{
+"numpy": 2,
+"python": 3
+}
+],
+[
+"sea_cable",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 34
+}
+],
+[
+"tracks",
+"rotation_about (core/clash.py)",
+{
+"numpy": 9,
+"python": 7
+}
+],
+[
+"toolpath",
+"env_pixels (core/studio.py)",
+{
+"numpy": 39
+}
+],
+[
+"vessel_work",
+"thin (core/vessel_work.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 4
+}
+],
+[
+"moving_cable",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 7
+}
+],
+[
+"coolant",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"python": 5,
+"numpy": 6
+}
+],
+[
+"tracks",
+"corners (core/clash.py)",
+{
+"numpy": 19,
+"python": 2
+}
+],
+[
+"liquid4",
+"splash (core/coolant.py)",
+{
+"numpy": 20,
+"python": 13
+}
+],
+[
+"sea_cable",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 25
+}
+],
+[
+"operator",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 21,
+"python": 5
+}
+],
+[
+"cables",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 20,
+"python": 1
+}
+],
+[
+"sea_cable",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 15
+}
+],
+[
+"cables",
+"root_object (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_cross (core/paths.py)",
+{
+"numpy": 6,
+"python": 3
+}
+],
+[
+"(set-up)",
+"k_of (core/sea.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"Motion.add (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"marks",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 22,
+"python": 7
+}
+],
+[
+"liquid4",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 13
+}
+],
+[
+"lifting",
+"_System.gradient (core/lifting_hang.py)",
+{
+"numpy": 11,
+"python": 5
+}
+],
+[
+"vessel",
+"narrow (core/clash_pairs.py)",
+{
+"python": 7,
+"blender": 1,
+"numpy": 6
+}
+],
+[
+"operator",
+"Figure.arm_ik (core/person_rig.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"_set_time (blender/clash.py)",
+{
+"blender": 8
+}
+],
+[
+"moving_cable",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 47
+}
+],
+[
+"lifting",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 18,
+"python": 13
+}
+],
+[
+"liquid",
+"_frames (core/coolant.py)",
+{
+"python": 6,
+"numpy": 13
+}
+],
+[
+"cables",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 17
+}
+],
+[
+"liquid4",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"moving_cable",
+"_set_time (blender/clash.py)",
+{
+"blender": 35
+}
+],
+[
+"toolpath",
+"Timeline.at (core/machining.py)",
+{
+"cpp": 2
+}
+],
+[
+"liquid",
+"thin_out (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"_triangles (blender/faces.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"sequence",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 8
+}
+],
+[
+"air",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 4,
+"python": 1,
+"numpy": 1
+}
+],
+[
+"operator",
+"Floor._mark (core/tc_person.py)",
+{
+"numpy": 14,
+"python": 1
+}
+],
+[
+"operator",
+"Motion.add (core/clash.py)",
+{
+"numpy": 5,
+"python": 1
+}
+],
+[
+"sea_cable",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 12
+}
+],
+[
+"flex_avoid",
+"look_image (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"flex_avoid",
+"_Contact.points (core/flex.py)",
+{
+"numpy": 6,
+"python": 1
+}
+],
+[
+"liquid4",
+"boxes_overlap (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"transform (core/clash.py)",
+{
+"numpy": 4,
+"python": 4
+}
+],
+[
+"moving_cable",
+"drive (blender/weather_sky.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"_Sim.run (core/chips.py)",
+{
+"python": 2
+}
+],
+[
+"vessel_work",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 35
+}
+],
+[
+"hoses",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"_tool_at (blender/coolant.py)",
+{
+"python": 4,
+"numpy": 1
+}
+],
+[
+"vessel",
+"_env_branch (blender/world.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"blender": 1,
+"python": 2,
+"numpy": 2
+}
+],
+[
+"vessel_work",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 25
+}
+],
+[
+"spool",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 13
+}
+],
+[
+"liquid4",
+"Timeline._steps (core/machining.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"operator",
+"box_tree (core/clash.py)",
+{
+"numpy": 5
+}
+],
+[
+"toolpath",
+"DropCutter._faces (core/toolpath.py)",
+{
+"numpy": 11
+}
+],
+[
+"sea_cable",
+"_set_time (blender/clash.py)",
+{
+"blender": 11
+}
+],
+[
+"liquid4",
+"_hoses (blender/coolant.py)",
+{
+"python": 4
+}
+],
+[
+"cables",
+"rotation_about (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"sequence",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 25
+}
+],
+[
+"lifting",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 4
+}
+],
+[
+"operator",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 17,
+"python": 1
+}
+],
+[
+"lifting",
+"_frame_from (blender/lifting_rig.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"turn_angles (core/clash.py)",
+{
+"python": 4,
+"numpy": 1
+}
+],
+[
+"lifting",
+"_update (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"hash01 (core/coolant.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"fine_sea",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 47
+}
+],
+[
+"liquid",
+"runtime (blender/liquid.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 14,
+"blender": 1,
+"python": 10
+}
+],
+[
+"marks",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 24
+}
+],
+[
+"lifting",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid4",
+"in_zone (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"look_image (blender/world.py)",
+{
+"blender": 4,
+"cpp": 2,
+"numpy": 1
+}
+],
+[
+"liquid4",
+"place (core/machining.py)",
+{
+"numpy": 4
+}
+],
+[
+"toolpath",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"blender": 9,
+"python": 21,
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Cutter.sweep (core/machining.py)",
+{
+"cpp": 20,
+"numpy": 2,
+"python": 4
+}
+],
+[
+"chains",
+"Motion.add (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"chains",
+"_look (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"clash",
+"env_pixels (core/studio.py)",
+{
+"numpy": 19
+}
+],
+[
+"moving_cable",
+"_measure_waterline (blender/surroundings.py)",
+{
+"blender": 3,
+"numpy": 1
+}
+],
+[
+"operator",
+"studio_image (blender/world.py)",
+{
+"cpp": 2,
+"blender": 2
+}
+],
+[
+"sea_cable",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 26
+}
+],
+[
+"cables",
+"_arc (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"liquid",
+"_wet_driver (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 7,
+"cpp": 1
+}
+],
+[
+"liquid4",
+"_set_time (blender/clash.py)",
+{
+"blender": 6
+}
+],
+[
+"liquid",
+"_jet_path (core/coolant.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"lifting",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 3
+}
+],
+[
+"operator",
+"_hash_fcurve (blender/machining.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 6
+}
+],
+[
+"flex_avoid",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"lifting",
+"screw_axis (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"flex_avoid",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 23
+}
+],
+[
+"marks",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 22
+}
+],
+[
+"operator",
+"box_pairs (core/clash.py)",
+{
+"numpy": 11,
+"python": 18
+}
+],
+[
+"flex_avoid",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 29
+}
+],
+[
+"flex_avoid",
+"_along (core/flex.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"running (blender/gcode.py)",
+{
+"python": 6
+}
+],
+[
+"liquid4",
+"Pairs._link (core/clash_pairs.py)",
+{
+"python": 3
+}
+],
+[
+"lifting",
+"corners (core/clash.py)",
+{
+"numpy": 5,
+"python": 3
+}
+],
+[
+"welds",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 29
+}
+],
+[
+"liquid",
+"corners (core/clash.py)",
+{
+"numpy": 7,
+"python": 5
+}
+],
+[
+"moving_cable",
+"is_set_up (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"_lsolve (core/flex.py)",
+{
+"numpy": 6,
+"python": 1
+}
+],
+[
+"liquid4",
+"_write_points (blender/coolant.py)",
+{
+"blender": 11,
+"numpy": 1
+}
+],
+[
+"liquid4",
+"auto_nozzles (core/coolant.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"marks",
+"part_axes (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"_Nodes.new (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"triangle_points (core/clash.py)",
+{
+"python": 6,
+"numpy": 4
+}
+],
+[
+"spool",
+"corners (core/clash.py)",
+{
+"python": 3,
+"numpy": 4
+}
+],
+[
+"liquid4",
+"_update (blender/joints.py)",
+{
+"blender": 3
+}
+],
+[
+"spool",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 24
+}
+],
+[
+"operator",
+"look_image (blender/world.py)",
+{
+"blender": 2,
+"cpp": 1
+}
+],
+[
+"moving_cable",
+"Pairs._place_between (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 5
+}
+],
+[
+"spool",
+"Check._read (blender/clash.py)",
+{
+"blender": 4
+}
+],
+[
+"spool",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"toolpath",
+"sharp_edges (core/part_show.py)",
+{
+"numpy": 3
+}
+],
+[
+"liquid4",
+"transform (core/clash.py)",
+{
+"numpy": 10,
+"python": 6
+}
+],
+[
+"lifting",
+"_piece_inside (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 8,
+"python": 2
+}
+],
+[
+"toolpath",
+"_arc (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 3
+}
+],
+[
+"fine_sea",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"liquid4",
+"sample (blender/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 10,
+"python": 2
+}
+],
+[
+"operator",
+"grip_hand (core/tc_person.py)",
+{
+"numpy": 2,
+"python": 3
+}
+],
+[
+"toolpath",
+"thin_out (core/clash.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"shape_of_mesh (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"numpy": 2,
+"blender": 5,
+"python": 2
+}
+],
+[
+"sequence",
+"Check._read (blender/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 7
+}
+],
+[
+"operator",
+"separation (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid4",
+"basis (core/machining.py)",
+{
+"python": 4,
+"numpy": 3
+}
+],
+[
+"toolpath",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 27,
+"python": 18
+}
+],
+[
+"air",
+"narrow (core/clash_pairs.py)",
+{
+"python": 5,
+"numpy": 6
+}
+],
+[
+"moving_cable",
+"_acosh1p_1 (core/catenary.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 8
+}
+],
+[
+"sea_cable",
+"env_pixels (core/studio.py)",
+{
+"numpy": 26
+}
+],
+[
+"spool",
+"screw_axis (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel_work",
+"narrow (core/clash_pairs.py)",
+{
+"python": 1,
+"blender": 1,
+"numpy": 2
+}
+],
+[
+"sequence",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"sequence",
+"_mesh_arrays (blender/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"shape_of_mesh (blender/logic.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"env_pixels (core/studio.py)",
+{
+"numpy": 24
+}
+],
+[
+"moving_cable",
+"Check._read (blender/clash.py)",
+{
+"blender": 4,
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_Nodes.link (blender/weather_sky.py)",
+{
+"blender": 2
+}
+],
+[
+"toolpath",
+"Workpiece._tile_arrays (core/machining.py)",
+{
+"python": 4,
+"numpy": 4
+}
+],
+[
+"sea_cable",
+"update_floor (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"marks",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"python": 2,
+"blender": 7
+}
+],
+[
+"vessel_work",
+"corners (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"cables",
+"local_points.<locals>.inside (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"liquid",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 5,
+"python": 1
+}
+],
+[
+"toolpath",
+"Check._meshes_at (blender/clash.py)",
+{
+"python": 2,
+"cpp": 2
+}
+],
+[
+"spool",
+"water_changed (blender/paths_sea.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"Motion._keys (core/clash.py)",
+{
+"python": 4,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"patch_material.<locals>.new (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 9
+}
+],
+[
+"people",
+"_write (blender/animation.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"moving_cable",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 6,
+"python": 8
+}
+],
+[
+"liquid",
+"narrow (core/clash_pairs.py)",
+{
+"python": 17,
+"blender": 8,
+"numpy": 14
+}
+],
+[
+"chains",
+"_Walk.pins (core/flex_chain.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"spool",
+"_unit (core/paths.py)",
+{
+"numpy": 2
+}
+],
+[
+"(set-up)",
+"_jonswap_shape (core/sea.py)",
+{
+"numpy": 4
+}
+],
+[
+"vessel_work",
+"_in_rects (core/clash.py)",
+{
+"numpy": 8
+}
+],
+[
+"marks",
+"triangle_points (core/clash.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"sea_cable",
+"_round_outside (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"deltas (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Timeline.committed (core/machining.py)",
+{
+"cpp": 3
+}
+],
+[
+"hoses",
+"transform (core/clash.py)",
+{
+"numpy": 7,
+"python": 2
+}
+],
+[
+"tracks",
+"screw_axis (core/clash.py)",
+{
+"numpy": 3,
+"python": 3
+}
+],
+[
+"liquid",
+"_refine (blender/machining.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"flex_avoid",
+"env_pixels (core/studio.py)",
+{
+"numpy": 45
+}
+],
+[
+"toolpath",
+"Pairs._start (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 18,
+"python": 3,
+"numpy": 1
+}
+],
+[
+"lifting",
+"Tree.__init__ (blender/logic.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"fine_sea",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 4
+}
+],
+[
+"clash",
+"rotation_about (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"_mesh_arrays (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"liquid",
+"jet (core/coolant.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"people",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"python": 3
+}
+],
+[
+"liquid",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"python": 17,
+"numpy": 27
+}
+],
+[
+"marks",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"coolant",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 3
+}
+],
+[
+"lifting",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 19
+}
+],
+[
+"lifting",
+"rig_model (blender/lifting.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Floor.line_free (core/tc_person.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 5,
+"numpy": 2
+}
+],
+[
+"vessel_work",
+"Mesh._contradicted (core/clash_pairs.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"sequence",
+"Motion.add (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"blender": 3,
+"python": 17
+}
+],
+[
+"people",
+"_fresh (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"(set-up)",
+"add_keys (blender/ops_settings.py)",
+{
+"python": 3
+}
+],
+[
+"moving_cable",
+"_Nodes.vec (blender/weather_sky.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 14
+}
+],
+[
+"coolant",
+"_tangent (core/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"snap (core/lifting_snap.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"screw_between (core/clash.py)",
+{
+"python": 7,
+"numpy": 4
+}
+],
+[
+"tracks",
+"Loop.point2 (core/tracks.py)",
+{
+"numpy": 4,
+"python": 5
+}
+],
+[
+"air",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 11
+}
+],
+[
+"cables",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"vessel_work",
+"thin_out (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"_Nodes.link (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 19
+}
+],
+[
+"vessel_work",
+"Pairs._link (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"flex_avoid",
+"_energy (core/flex.py)",
+{
+"numpy": 2,
+"python": 2
+}
+],
+[
+"cables",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 16
+}
+],
+[
+"toolpath",
+"world_boxes (core/clash.py)",
+{
+"python": 2,
+"numpy": 6
+}
+],
+[
+"vessel_work",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 56
+}
+],
+[
+"toolpath",
+"tree_separation (core/clash.py)",
+{
+"numpy": 19,
+"python": 2
+}
+],
+[
+"hoses",
+"logical_parent (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"fine_sea",
+"studio_image (blender/world.py)",
+{
+"blender": 2,
+"cpp": 1
+}
+],
+[
+"lifting",
+"_load_json (core/lifting_library.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"blender": 4
+}
+],
+[
+"toolpath",
+"Motion.add (core/clash.py)",
+{
+"numpy": 5,
+"python": 7
+}
+],
+[
+"liquid4",
+"_in_scene (blender/machining.py)",
+{
+"blender": 4
+}
+],
+[
+"hoses",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 17,
+"numpy": 3,
+"python": 6
+}
+],
+[
+"cables",
+"env_pixels (core/studio.py)",
+{
+"numpy": 21
+}
+],
+[
+"liquid",
+"turn_angles (core/clash.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"marks",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 5
+}
+],
+[
+"marks",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"tracks",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"liquid",
+"_update (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel_work",
+"rotation_about (core/clash.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"flex_avoid",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 4
+}
+],
+[
+"liquid4",
+"_arc (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_System.point (core/lifting_hang.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"chains",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 9
+}
+],
+[
+"hoses",
+"ensure (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 16,
+"blender": 3
+}
+],
+[
+"liquid",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"blender": 4,
+"python": 6,
+"numpy": 2
+}
+],
+[
+"cables",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"lifting",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 24
+}
+],
+[
+"moving_cable",
+"_weld (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"rotation_about (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"flex_avoid",
+"MeshBody.distance (blender/flex_avoid.py)",
+{
+"blender": 2,
+"python": 4,
+"numpy": 1
+}
+],
+[
+"tracks",
+"make_objects (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"Side.distance (core/welds.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"marks",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 9
+}
+],
+[
+"clash",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 9
+}
+],
+[
+"vessel",
+"transform (core/clash.py)",
+{
+"numpy": 11,
+"python": 2
+}
+],
+[
+"operator",
+"signed_angles (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"footprint (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"marks",
+"world_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"_disc (core/toolpath.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_NB.math (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 4
+}
+],
+[
+"tracks",
+"Pairs._link (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"liquid4",
+"combine (core/coolant.py)",
+{
+"python": 20
+}
+],
+[
+"toolpath",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 50,
+"python": 3
+}
+],
+[
+"toolpath",
+"_gaps2 (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"people",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 6
+}
+],
+[
+"hoses",
+"forget (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"_env_branch (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_apply_n (blender/paths_sea.py)",
+{
+"numpy": 3
+}
+],
+[
+"air",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"marks",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 23
+}
+],
+[
+"air",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"vessel_work",
+"_convex_hull.<locals>.half (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"screw_between (core/clash.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_bend (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"quat (core/person_rig.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_acosh1p (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"prepare (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"box_pairs (core/clash.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"spool",
+"_square (core/paths.py)",
+{
+"python": 3
+}
+],
+[
+"tools",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 2
+}
+],
+[
+"coolant",
+"_frames (core/coolant.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"liquid",
+"liquid_material (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"Motion.add (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"_ring_sag (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"_outline (core/paths.py)",
+{
+"numpy": 2
+}
+],
+[
+"moving_cable",
+"tree_separation (core/clash.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"air",
+"box_pairs (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"toolpath",
+"Timeline._steps (core/machining.py)",
+{
+"numpy": 6,
+"python": 1
+}
+],
+[
+"spool",
+"_Chain.lengths (core/paths.py)",
+{
+"python": 3
+}
+],
+[
+"marks",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 13,
+"python": 4,
+"blender": 1
+}
+],
+[
+"lifting",
+"_update (blender/lifting.py)",
+{
+"blender": 11
+}
+],
+[
+"people",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 16
+}
+],
+[
+"liquid",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"vessel_work",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 16,
+"python": 3
+}
+],
+[
+"marks",
+"Cutter.sweep (core/machining.py)",
+{
+"cpp": 1,
+"numpy": 1
+}
+],
+[
+"liquid",
+"hash01 (core/coolant.py)",
+{
+"python": 8,
+"numpy": 6
+}
+],
+[
+"people",
+"check_paths (blender/people.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"tree_separation.<locals>.gaps (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"coolant",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 17
+}
+],
+[
+"tools",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid4",
+"_flat_contact (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 3
+}
+],
+[
+"lifting",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"moving_cable",
+"solve (blender/paths_sea.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 6
+}
+],
+[
+"vessel_work",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"people",
+"_pelvis_limits (core/people.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"lifting",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 5
+}
+],
+[
+"operator",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 11
+}
+],
+[
+"tools",
+"Check._read (blender/clash.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 19
+}
+],
+[
+"people",
+"_thin (blender/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_single (core/lifting_reach.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_dot (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"flex_avoid",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"tools",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 8
+}
+],
+[
+"liquid4",
+"_patch_new_materials.<locals>.<genexpr>.<genexpr> (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"air",
+"triangle_points (core/clash.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"people",
+"Figure.fk (core/person_rig.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"spool",
+"_Chain._between.<locals>.touch (core/paths.py)",
+{
+"python": 2,
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"_distances (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"transform (core/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"_Buckets.__init__ (core/toolpath.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 5
+}
+],
+[
+"moving_cable",
+"Motion.add (core/clash.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"liquid4",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 4,
+"python": 2
+}
+],
+[
+"flex_avoid",
+"_newton (core/flex.py)",
+{
+"python": 2,
+"numpy": 3
+}
+],
+[
+"spool",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 2,
+"numpy": 4
+}
+],
+[
+"toolpath",
+"Mesh.__init__ (core/clash_pairs.py)",
+{
+"numpy": 5
+}
+],
+[
+"chains",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"spool",
+"_update (blender/joints.py)",
+{
+"blender": 2
+}
+],
+[
+"lifting",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 5,
+"python": 1
+}
+],
+[
+"air",
+"q_mul (core/chips.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"world_boxes (core/clash.py)",
+{
+"numpy": 5
+}
+],
+[
+"operator",
+"Pairs._link (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"liquid",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 2
+}
+],
+[
+"coolant",
+"_hoses (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"in_zone (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"moving_cable",
+"corners (core/clash.py)",
+{
+"numpy": 10,
+"python": 8
+}
+],
+[
+"tools",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 2
+}
+],
+[
+"marks",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 6,
+"python": 1
+}
+],
+[
+"liquid",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 16
+}
+],
+[
+"marks",
+"_set_time (blender/clash.py)",
+{
+"blender": 4
+}
+],
+[
+"liquid4",
+"make_objects (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"Motion.add (core/clash.py)",
+{
+"python": 3
+}
+],
+[
+"liquid",
+"combine (core/coolant.py)",
+{
+"python": 5,
+"numpy": 2
+}
+],
+[
+"liquid",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 6
+}
+],
+[
+"liquid4",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"_Nodes.vmath (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_bake (blender/animation.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"resolved (core/tools.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"hang (core/catenary.py)",
+{
+"python": 2,
+"numpy": 6
+}
+],
+[
+"vessel",
+"box_tree (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"tracks",
+"tree_separation (core/clash.py)",
+{
+"numpy": 5,
+"python": 1
+}
+],
+[
+"tools",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"piece_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"objects (blender/liquid.py)",
+{
+"blender": 2
+}
+],
+[
+"marks",
+"look_image (blender/world.py)",
+{
+"blender": 3,
+"cpp": 1
+}
+],
+[
+"liquid4",
+"flow_at (core/coolant.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"liquid",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 4
+}
+],
+[
+"liquid",
+"layout (blender/vessel_work.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 4
+}
+],
+[
+"liquid4",
+"objects (blender/liquid.py)",
+{
+"blender": 10,
+"python": 1
+}
+],
+[
+"liquid4",
+"_frame_changed (blender/measure.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"settings (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_Ride._close (core/spool.py)",
+{
+"numpy": 2,
+"python": 5
+}
+],
+[
+"chains",
+"boxes_overlap (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"box_pairs (core/clash.py)",
+{
+"python": 10,
+"numpy": 4
+}
+],
+[
+"toolpath",
+"Pairs._maybe_window (core/clash_pairs.py)",
+{
+"python": 5
+}
+],
+[
+"vessel",
+"Check._read (blender/clash.py)",
+{
+"python": 1,
+"blender": 3
+}
+],
+[
+"moving_cable",
+"_horiz (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 3
+}
+],
+[
+"flex_avoid",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 11
+}
+],
+[
+"vessel_work",
+"_build_tree (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"flex_avoid",
+"studio_image (blender/world.py)",
+{
+"blender": 4
+}
+],
+[
+"liquid",
+"transform (core/clash.py)",
+{
+"numpy": 14,
+"python": 3
+}
+],
+[
+"chains",
+"pin_matrices (core/flex_chain.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 3,
+"blender": 1
+}
+],
+[
+"welds",
+"corners_at (core/welds.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"lifting",
+"_Ride._table (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"_jet_path (core/coolant.py)",
+{
+"numpy": 3,
+"python": 3
+}
+],
+[
+"operator",
+"tree_separation (core/clash.py)",
+{
+"python": 3,
+"numpy": 3
+}
+],
+[
+"hoses",
+"_in_rects.<locals>.cells (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"(other threads of the app)",
+"ImportJob._read_stderr (importer/runner.py)",
+{
+"python": 4
+}
+],
+[
+"flex_avoid",
+"_leigh (core/flex.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Check._read (blender/clash.py)",
+{
+"blender": 2,
+"python": 4
+}
+],
+[
+"fine_sea",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 6
+}
+],
+[
+"spool",
+"_arc (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"welds",
+"_loop (core/weld_cad.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"used_functions (blender/workspaces.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_dot (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"_on_frame (blender/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_box_of (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 4
+}
+],
+[
+"liquid4",
+"_near_box (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"sequence",
+"Rays.tree (blender/sequence.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"lifting",
+"triangle_points (core/clash.py)",
+{
+"numpy": 5,
+"python": 1
+}
+],
+[
+"tracks",
+"_bake (blender/animation.py)",
+{
+"blender": 2
+}
+],
+[
+"toolpath",
+"program_text (core/toolpath.py)",
+{
+"python": 2
+}
+],
+[
+"liquid4",
+"screw_axis (core/clash.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"air",
+"turn_angles (core/clash.py)",
+{
+"python": 3
+}
+],
+[
+"tracks",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"_attach (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"sea_cable",
+"_end_face (blender/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"env_pixels (core/studio.py)",
+{
+"numpy": 32
+}
+],
+[
+"welds",
+"_rebuild_write (blender/welds.py)",
+{
+"python": 4
+}
+],
+[
+"liquid",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"hoses",
+"rotation_about (core/clash.py)",
+{
+"numpy": 2,
+"python": 2
+}
+],
+[
+"sea_cable",
+"_apply_n (blender/paths_sea.py)",
+{
+"numpy": 2
+}
+],
+[
+"lifting",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 4
+}
+],
+[
+"sequence",
+"_fresh (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"coolant",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 5
+}
+],
+[
+"tracks",
+"_look (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"tools",
+"studio_image (blender/world.py)",
+{
+"cpp": 1,
+"blender": 2
+}
+],
+[
+"welds",
+"Side.near (core/welds.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"vessel_work",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 6,
+"blender": 1
+}
+],
+[
+"vessel_work",
+"transform (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"coolant",
+"_update (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"blender": 6,
+"numpy": 2
+}
+],
+[
+"marks",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"_Nodes.link (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 3
+}
+],
+[
+"moving_cable",
+"_turn_points (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 4
+}
+],
+[
+"liquid4",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 12,
+"python": 2
+}
+],
+[
+"hoses",
+"_set_time (blender/clash.py)",
+{
+"blender": 8
+}
+],
+[
+"air",
+"screw_between (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 3
+}
+],
+[
+"operator",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 6
+}
+],
+[
+"flex_avoid",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"turn_angles (core/clash.py)",
+{
+"python": 2
+}
+],
+[
+"tools",
+"Check._run_here (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Pairs._zones (core/clash_pairs.py)",
+{
+"python": 5
+}
+],
+[
+"liquid",
+"Motion.add (core/clash.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"people",
+"Ground.__call__ (blender/people.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid",
+"deltas (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"build_all (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"moving_cable",
+"_unit (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"deltas (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"_arc (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"vessel",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 9,
+"cpp": 1
+}
+],
+[
+"tracks",
+"_Nodes.mix (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 4,
+"python": 4
+}
+],
+[
+"toolpath",
+"Field.lookup (core/toolpath.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"box_tree (core/clash.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"spool",
+"_Chain._lift (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"_rest (core/paths.py)",
+{
+"numpy": 3
+}
+],
+[
+"liquid4",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 8
+}
+],
+[
+"people",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"cables",
+"_new_mesh (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"_hoses (blender/coolant.py)",
+{
+"python": 2
+}
+],
+[
+"lifting",
+"motion (core/clash.py)",
+{
+"numpy": 1,
+"python": 2
+}
+],
+[
+"moving_cable",
+"_Nodes.math (blender/weather_sky.py)",
+{
+"blender": 2
+}
+],
+[
+"moving_cable",
+"_a_onto_line_1 (core/catenary.py)",
+{
+"python": 2
+}
+],
+[
+"hoses",
+"turn_angles (core/clash.py)",
+{
+"python": 2
+}
+],
+[
+"liquid4",
+"show (blender/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_set (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 6
+}
+],
+[
+"sea_cable",
+"look_image (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"tools",
+"motion_many (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"max_filter (core/toolpath.py)",
+{
+"numpy": 1
+}
+],
+[
+"chains",
+"_Nodes.node (blender/materials.py)",
+{
+"cpp": 1,
+"blender": 3
+}
+],
+[
+"tracks",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_redraw (blender/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"people",
+"_hash_fcurve (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"water_changed (blender/paths_sea.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 2
+}
+],
+[
+"cables",
+"_fit_circle (core/paths.py)",
+{
+"python": 2
+}
+],
+[
+"lifting",
+"motion_many (core/clash.py)",
+{
+"python": 5,
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"_circles (core/flex_fit.py)",
+{
+"python": 2,
+"numpy": 7
+}
+],
+[
+"clash",
+"_in_rects (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"operator",
+"_Mesh._add.<locals>.<genexpr> (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"_in_rects (core/clash.py)",
+{
+"numpy": 9
+}
+],
+[
+"spool",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 3
+}
+],
+[
+"liquid",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 3
+}
+],
+[
+"spool",
+"_Drawn.nearest (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"air",
+"_fresh (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"operator",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"turn_angles (core/clash.py)",
+{
+"numpy": 1,
+"python": 3
+}
+],
+[
+"lifting",
+"ensure_material (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"press_hand (core/tc_person.py)",
+{
+"numpy": 3
+}
+],
+[
+"lifting",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Mesh.__init__ (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"_look (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"_sel_sig (blender/part_show.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_skew (core/lifting_hang.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"spool",
+"_Window._on (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"Loop.length (core/tracks.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"boxes_overlap (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"triangle_points (core/clash.py)",
+{
+"python": 4,
+"numpy": 8
+}
+],
+[
+"operator",
+"_ellipse (core/props_detail.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"people",
+"_rz (core/props_detail.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_in_rects (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"_Ride._shortfall (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"clash",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"toolpath",
+"_on_frame (blender/gcode.py)",
+{
+"python": 1,
+"blender": 4
+}
+],
+[
+"spool",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"python": 1,
+"blender": 16
+}
+],
+[
+"operator",
+"foot_frame (core/people.py)",
+{
+"numpy": 1
+}
+],
+[
+"marks",
+"_section_radius (core/machining.py)",
+{
+"numpy": 2
+}
+],
+[
+"liquid",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 9
+}
+],
+[
+"air",
+"corners (core/clash.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"tools",
+"box_pairs (core/clash.py)",
+{
+"python": 5,
+"numpy": 4
+}
+],
+[
+"people",
+"ellipsoid (core/props_detail.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"liquid",
+"basis (core/machining.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"_drops_group (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"tracks",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"_Nodes.vmath (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"_place (blender/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"_ab (core/clash.py)",
+{
+"python": 2
+}
+],
+[
+"marks",
+"box_pairs (core/clash.py)",
+{
+"numpy": 6,
+"python": 3
+}
+],
+[
+"moving_cable",
+"_edges_of (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"triangle_points (core/clash.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"moving_cable",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 3
+}
+],
+[
+"people",
+"bind (core/person_rig.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"people",
+"Figure.leg_ik (core/person_rig.py)",
+{
+"python": 5,
+"numpy": 1
+}
+],
+[
+"tracks",
+"_looks_to_parts (blender/props.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"world_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"sequence",
+"studio_image (blender/world.py)",
+{
+"cpp": 1
+}
+],
+[
+"toolpath",
+"Check._union_boxes (blender/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"_along (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"rebuild.<locals>.walk.<locals>.<genexpr> (blender/tree.py)",
+{
+"blender": 1
+}
+],
+[
+"clash",
+"look_image (blender/world.py)",
+{
+"blender": 3,
+"cpp": 1
+}
+],
+[
+"lifting",
+"world_boxes (core/clash.py)",
+{
+"numpy": 5
+}
+],
+[
+"operator",
+"split_long (core/clash.py)",
+{
+"numpy": 1,
+"python": 2
+}
+],
+[
+"moving_cable",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 4,
+"python": 2
+}
+],
+[
+"marks",
+"_update (blender/joints.py)",
+{
+"blender": 4
+}
+],
+[
+"moving_cable",
+"boxes_overlap (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"marks",
+"env_pixels (core/studio.py)",
+{
+"numpy": 33
+}
+],
+[
+"vessel_work",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"welds",
+"_rays (core/welds.py)",
+{
+"numpy": 16,
+"python": 11
+}
+],
+[
+"clash",
+"_frame (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"tag_moved (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"Motion.add (core/clash.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"moving_cable",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"lifting",
+"_project (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"look_image (blender/world.py)",
+{
+"cpp": 2,
+"blender": 2
+}
+],
+[
+"sea_cable",
+"studio_image (blender/world.py)",
+{
+"blender": 8
+}
+],
+[
+"moving_cable",
+"_alive (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"toolpath",
+"make_objects (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"cables",
+"world_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 3
+}
+],
+[
+"cables",
+"triangle_points (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"env_pixels (core/studio.py)",
+{
+"numpy": 38
+}
+],
+[
+"fine_sea",
+"_update (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"cables",
+"water_changed (blender/paths_sea.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 4,
+"numpy": 4
+}
+],
+[
+"hoses",
+"_box_of (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"welds",
+"look_image (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"moving_cable",
+"rotation_about (core/clash.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"chains",
+"runtime (blender/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"screw_between (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"chains",
+"build_all (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"lifting",
+"_after_change (blender/lock.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_apply_bend (core/tc_person.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 4
+}
+],
+[
+"operator",
+"Operator._lean_for.<locals>.clear (core/tc_person.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"tracks",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 5,
+"numpy": 1
+}
+],
+[
+"hoses",
+"_circles.<locals>.add (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"signature (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"Motion.add (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"_flat_contact (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"welds",
+"_update (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"tracks",
+"_update (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"tools",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 4
+}
+],
+[
+"operator",
+"running (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 8
+}
+],
+[
+"clash",
+"add_camera (blender/cameras.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"splash_level (core/coolant.py)",
+{
+"numpy": 2
+}
+],
+[
+"tracks",
+"Check._read (blender/clash.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"marks",
+"_fresh (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"sample.<locals>.<genexpr> (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"transform (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"liquid4",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 3
+}
+],
+[
+"spool",
+"_Chain._between (core/paths.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"air",
+"Check._read (blender/clash.py)",
+{
+"blender": 2
+}
+],
+[
+"tracks",
+"screw_between (core/clash.py)",
+{
+"python": 7,
+"numpy": 4
+}
+],
+[
+"tracks",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 12,
+"python": 1
+}
+],
+[
+"vessel",
+"axial (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"fine_sea",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 21
+}
+],
+[
+"operator",
+"_update (blender/joints.py)",
+{
+"blender": 4
+}
+],
+[
+"spool",
+"_live (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"narrow (core/clash_pairs.py)",
+{
+"blender": 2,
+"python": 3,
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Check._run_here (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"flex_avoid",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"clean (core/look_adjust.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_shape.<locals>.<genexpr> (core/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"hex_to_rgb.<locals>.<genexpr> (core/ral.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"sea_cable",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"hoses",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"signed_angles (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Cutter.sweep (core/machining.py)",
+{
+"cpp": 11,
+"numpy": 2
+}
+],
+[
+"liquid",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"(set-up)",
+"<module> (core/assets_registry.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"_Walk.walk (core/flex_chain.py)",
+{
+"numpy": 2
+}
+],
+[
+"clash",
+"triangle_points (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"screw_between (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_env_branch (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"sea_cable",
+"triangle_points (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"marks",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid4",
+"Check._read (blender/clash.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"vessel",
+"symmetry_order.<locals>.lands (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"tracks",
+"_fresh (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"lifting",
+"rotation_about (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"marks",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 6
+}
+],
+[
+"tracks",
+"clear_of_band (core/clash.py)",
+{
+"python": 2,
+"numpy": 5
+}
+],
+[
+"liquid4",
+"Timeline._moves (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"_in_rects (core/clash.py)",
+{
+"numpy": 7
+}
+],
+[
+"spool",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"operator",
+"_tool_shape (blender/tc_person.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"clash_rows (blender/flex.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"air",
+"wall_velocity (core/air.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"liquid4",
+"refresh (blender/coolant.py)",
+{
+"python": 3,
+"blender": 2
+}
+],
+[
+"vessel",
+"tree_separation.<locals>.gaps (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"(set-up)",
+"<module> (core/measure.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"Corner.mid (core/welds.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 4,
+"blender": 1
+}
+],
+[
+"chains",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"python": 4,
+"numpy": 2
+}
+],
+[
+"tracks",
+"boxes_overlap (core/clash.py)",
+{
+"numpy": 2,
+"python": 2
+}
+],
+[
+"liquid4",
+"rpm_at (blender/coolant.py)",
+{
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"piece_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Floor.ij (core/tc_person.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"liquid4",
+"Workpiece._split (core/machining.py)",
+{
+"cpp": 4,
+"python": 1
+}
+],
+[
+"liquid4",
+"Pairs._place_between (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"tracks",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"people",
+"_Mesh.loft (blender/surroundings.py)",
+{
+"numpy": 2,
+"python": 3
+}
+],
+[
+"hoses",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 7
+}
+],
+[
+"toolpath",
+"_near_box (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"operator",
+"_pose (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"sequence",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 6,
+"python": 3
+}
+],
+[
+"cables",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"_close (core/flex.py)",
+{
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"Mesh._orient (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"corners (core/clash.py)",
+{
+"numpy": 8,
+"python": 2
+}
+],
+[
+"welds",
+"reads_hidden.<locals>.run (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"Workpiece._tile_arrays (core/machining.py)",
+{
+"python": 1,
+"cpp": 1
+}
+],
+[
+"people",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 8
+}
+],
+[
+"liquid",
+"_feeds_key (blender/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"_speed (core/spool.py)",
+{
+"numpy": 9
+}
+],
+[
+"tracks",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"_left_over.<locals>.<genexpr> (blender/weather.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_covers_axis (core/shape_hints.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"sea_cable",
+"refresh (blender/paths.py)",
+{
+"blender": 2
+}
+],
+[
+"coolant",
+"refresh.<locals>.<genexpr> (blender/coolant.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"marks",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 6
+}
+],
+[
+"spool",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"refresh (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 3
+}
+],
+[
+"hoses",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 1,
+"python": 5
+}
+],
+[
+"air",
+"_Sim.surf_carrier (core/chips.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"find_segments.<locals>.ok (core/machining.py)",
+{
+"numpy": 2
+}
+],
+[
+"coolant",
+"_jet_path (core/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 4,
+"numpy": 3
+}
+],
+[
+"liquid",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"heights (core/toolpath.py)",
+{
+"numpy": 2
+}
+],
+[
+"cables",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 3
+}
+],
+[
+"toolpath",
+"Pairs._between.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"operator",
+"in_zone (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"fine_sea",
+"k_of (core/sea.py)",
+{
+"numpy": 3
+}
+],
+[
+"moving_cable",
+"_Nodes.link (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"chains",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel_work",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 14
+}
+],
+[
+"operator",
+"bake.<locals>.sample_at (blender/tc_person.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"awake.__enter__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"deltas (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_NB.comb (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"_distances (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"look_image (blender/world.py)",
+{
+"blender": 3,
+"cpp": 2
+}
+],
+[
+"vessel",
+"Pairs._in_window (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_water_shader (blender/surroundings.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"marks",
+"Motion.add (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"flex_avoid",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_delete_drawn (blender/lifting_rig.py)",
+{
+"blender": 3
+}
+],
+[
+"hoses",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Workpiece._split (core/machining.py)",
+{
+"cpp": 3
+}
+],
+[
+"spool",
+"assign (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"rig_of (blender/person_rig.py)",
+{
+"blender": 1
+}
+],
+[
+"people",
+"_points (blender/cameras.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"_fresh (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"spool",
+"_fit_line (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_MapSide.plan (core/machining.py)",
+{
+"python": 5
+}
+],
+[
+"lifting",
+"studio_image (blender/world.py)",
+{
+"cpp": 2,
+"blender": 6
+}
+],
+[
+"operator",
+"Mesh.tbox (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Workpiece.touches (core/machining.py)",
+{
+"python": 2,
+"numpy": 3
+}
+],
+[
+"coolant",
+"motion_many (core/clash.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"liquid4",
+"signed_volume (core/clash.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"sequence",
+"turn_angles (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"patch_material (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid4",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 4,
+"numpy": 5
+}
+],
+[
+"welds",
+"_write_mesh (blender/welds.py)",
+{
+"blender": 4,
+"numpy": 1,
+"python": 1
+}
+],
+[
+"air",
+"_Sim.air_at (core/chips.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"_project (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"_rounds (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"studio_image (blender/world.py)",
+{
+"blender": 4
+}
+],
+[
+"liquid4",
+"_tangent (core/coolant.py)",
+{
+"numpy": 2
+}
+],
+[
+"flex_avoid",
+"_principled (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"points (core/catenary.py)",
+{
+"numpy": 4
+}
+],
+[
+"tracks",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 3
+}
+],
+[
+"liquid4",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"air",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_math (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"world_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"hang_off (core/catenary.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"toolpath",
+"Pairs._body_spins (core/clash_pairs.py)",
+{
+"numpy": 4
+}
+],
+[
+"cables",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 7
+}
+],
+[
+"tracks",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 5
+}
+],
+[
+"(set-up)",
+"register (__init__.py)",
+{
+"python": 2
+}
+],
+[
+"operator",
+"_Mesh.loft (blender/surroundings.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"liquid",
+"boxes_overlap (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"hoses",
+"local_points.<locals>.inside (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"operator",
+"rotation_about (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"cables",
+"ease_curve (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"_mix_color (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"plan_accel (core/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Operator._aims (core/tc_person.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"_on_frame (blender/paths.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"tree_kept (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_cable (blender/spool.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"screw_between (core/clash.py)",
+{
+"python": 2,
+"numpy": 3
+}
+],
+[
+"sea_cable",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"_fit_line (core/paths.py)",
+{
+"python": 3
+}
+],
+[
+"sea_cable",
+"_circles.<locals>.add (core/flex_fit.py)",
+{
+"numpy": 3
+}
+],
+[
+"toolpath",
+"Timeline.committed (core/machining.py)",
+{
+"cpp": 3,
+"python": 1
+}
+],
+[
+"vessel",
+"screw_between (core/clash.py)",
+{
+"numpy": 2,
+"python": 2
+}
+],
+[
+"coolant",
+"_on_frame (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 4
+}
+],
+[
+"vessel",
+"_NT.__init__ (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"fine_sea",
+"_NB.math (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid",
+"splash (core/coolant.py)",
+{
+"numpy": 5
+}
+],
+[
+"chains",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"toolpath",
+"Timeline._apply (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Motion._keys (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"part_axes (blender/materials.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"spin_stretches (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Mesh._orient.<locals>.inward (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"python": 4,
+"numpy": 6
+}
+],
+[
+"toolpath",
+"_frame_changed (blender/measure.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"settings (blender/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Schedule.path (core/gcode.py)",
+{
+"python": 2
+}
+],
+[
+"sequence",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"blender": 4,
+"numpy": 1
+}
+],
+[
+"vessel",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"tracks",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"_distances (core/flex_fit.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"liquid4",
+"liquid_material (blender/coolant.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"liquid4",
+"_off_main_thread (blender/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"box_pairs (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"liquid4",
+"rotation_about (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"Pairs._link (core/clash_pairs.py)",
+{
+"python": 3
+}
+],
+[
+"toolpath",
+"_Buckets.pairs (core/toolpath.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 1,
+"numpy": 3
+}
+],
+[
+"sea_cable",
+"_horizon_group (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 8
+}
+],
+[
+"lifting",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"toolpath",
+"bake_step (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"Timeline._commit (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_grid (core/studio.py)",
+{
+"numpy": 2
+}
+],
+[
+"tracks",
+"motion_many (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"_in_rects.<locals>.cells (core/clash.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"tracks",
+"after_import (blender/weld_cad.py)",
+{
+"blender": 2
+}
+],
+[
+"chains",
+"world_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"marks",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"finish_import (blender/ops_import.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"motion_many (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"cables",
+"_fit_line (core/paths.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"spool",
+"_tree (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"motion (core/clash.py)",
+{
+"python": 5
+}
+],
+[
+"spool",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"sea_cable",
+"apply (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 6
+}
+],
+[
+"liquid",
+"Check._read (blender/clash.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"lifting",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"chains",
+"_moved_boxes (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"marks",
+"list_to_mat (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_write_window (blender/spool.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"tracks",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"body_mesh (blender/tc_person.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"sea_cable",
+"read_steps (blender/flex.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_B.new (blender/sea_view_cut.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"(other threads of the app)",
+"_projects (core/assets_registry.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_box_of (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 4
+}
+],
+[
+"vessel_work",
+"Mesh.depth_at (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"air",
+"Mesh._inside_by_rays.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"shape_of_mesh (blender/logic.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"list_to_mat (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"read_steps (blender/flex.py)",
+{
+"blender": 2
+}
+],
+[
+"sea_cable",
+"_B.put (blender/sea_view_cut.py)",
+{
+"blender": 2
+}
+],
+[
+"marks",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"cables",
+"_Window.fits (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"signed_volume (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"air",
+"sample (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"cables",
+"_in_rects (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"vessel_work",
+"triangle_points (core/clash.py)",
+{
+"numpy": 2,
+"python": 2
+}
+],
+[
+"people",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"Pairs._link (core/clash_pairs.py)",
+{
+"numpy": 4
+}
+],
+[
+"tracks",
+"_ring_sag (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_NB.vec (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid",
+"_Nodes.vmath (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid",
+"_set_time (blender/clash.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid",
+"_flat_contact (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"moving_cable",
+"_fresh (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"tools",
+"_on_frame (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"box_tree (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"combine (core/coolant.py)",
+{
+"python": 2
+}
+],
+[
+"toolpath",
+"_march (core/toolpath.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"build_all (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"tools",
+"Workpiece.cut (core/machining.py)",
+{
+"cpp": 9,
+"numpy": 1
+}
+],
+[
+"operator",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"iter_parts (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"clash",
+"studio_image (blender/world.py)",
+{
+"cpp": 1,
+"blender": 2
+}
+],
+[
+"liquid4",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"tracks",
+"track_parts (blender/tracks.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"world_boxes (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 6
+}
+],
+[
+"tools",
+"turn_angles (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"cut_look_changed (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_ring_sag (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"_on_frame (blender/flex.py)",
+{
+"python": 2
+}
+],
+[
+"fine_sea",
+"build_all (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"liquid",
+"_bytes (blender/liquid.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Pairs._look_for_gap (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"operator",
+"sample (blender/machining.py)",
+{
+"python": 2
+}
+],
+[
+"liquid",
+"_fly (core/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"Pairs._big (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"tree_separation (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"tracks",
+"_in_rects.<locals>.cells (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"operator",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 7,
+"python": 2
+}
+],
+[
+"chains",
+"_fresh (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"Pairs._place_between (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"update_bounds (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"box_pairs (core/clash.py)",
+{
+"python": 4,
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Pairs._big (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"_Nodes.link (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"_cutaway.<locals>.sock (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_fresh (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"vessel",
+"_bvh (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"sequence",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_bones (blender/person_rig.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"_draw (blender/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"off_axis (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"quat (core/person_rig.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"liquid",
+"_fresh (blender/tour.py)",
+{
+"cpp": 1,
+"blender": 1
+}
+],
+[
+"operator",
+"Pairs._zones (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Pairs._still_pairs (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"hoses",
+"apply (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"sea_cable",
+"_NB.vec (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 10
+}
+],
+[
+"moving_cable",
+"Mesh._inside_by_rays.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 4
+}
+],
+[
+"people",
+"_raw_person (core/props_detail.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"clean (core/look_adjust.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"spool",
+"split_long (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"triangle_points (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"hoses",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"spool",
+"_Ride._close (core/spool.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"clash",
+"_fresh (blender/tour.py)",
+{
+"blender": 1,
+"cpp": 1
+}
+],
+[
+"liquid4",
+"Timeline.at (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_hash_fcurve (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"sequence",
+"motion_many (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"operator",
+"Figure.shoulder (core/person_rig.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"coolant",
+"_simplify (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"split_long (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"tracks",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"spool",
+"_dot (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"build_nodes (blender/materials.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"(set-up)",
+"Term.angle (core/sea.py)",
+{
+"numpy": 3
+}
+],
+[
+"welds",
+"_bead_piece (core/welds.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"Check._hold_still (blender/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"chains",
+"read_steps (blender/flex.py)",
+{
+"blender": 4
+}
+],
+[
+"lifting",
+"_circles.<locals>.add (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"turn_angles (core/clash.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"spool",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"chains",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"_fit_circle (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"box_pairs (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"welds",
+"legs (core/welds.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_bake (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"sequence",
+"triangle_points (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_world (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"Mesh.__init__ (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_local (core/props_detail.py)",
+{
+"numpy": 1,
+"python": 2
+}
+],
+[
+"people",
+"_pose (core/people.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 3,
+"python": 1
+}
+],
+[
+"people",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"hoses",
+"_system (core/flex.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"marks",
+"Mesh._inside_by_rays.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"clear_of_band (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"hoses",
+"_end (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"_child (blender/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"node_group (blender/trails.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_config_key (core/lifting.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"closest_on_triangles (core/welds.py)",
+{
+"numpy": 5,
+"python": 4
+}
+],
+[
+"tracks",
+"triangle_points (core/clash.py)",
+{
+"python": 3,
+"numpy": 5
+}
+],
+[
+"fine_sea",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"blender": 3
+}
+],
+[
+"cables",
+"_Near.__init__ (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_Nodes.ramp (blender/weather_sky.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"auto_nozzles (core/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_theta_for (core/catenary.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"liquid",
+"material (blender/liquid.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"_np (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"_flat_contact (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_cross (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"metal_kind (blender/welds.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_fresh (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 2,
+"numpy": 3
+}
+],
+[
+"hoses",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"_touches (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"welds",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"marks",
+"split_long (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 1
+}
+],
+[
+"cables",
+"_update (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"operator",
+"_bones (blender/person_rig.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"_near_box (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"toolpath",
+"_pose (blender/machining.py)",
+{
+"python": 2
+}
+],
+[
+"moving_cable",
+"broken (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"tracks",
+"tree_separation.<locals>.gaps (core/clash.py)",
+{
+"numpy": 4
+}
+],
+[
+"spool",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"Loop.ahead (core/tracks.py)",
+{
+"python": 1
+}
+],
+[
+"fine_sea",
+"analyse (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"local_points (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"split_long (core/clash.py)",
+{
+"python": 2
+}
+],
+[
+"air",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 7
+}
+],
+[
+"air",
+"_Nodes.vmath (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"thin_out (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"_Search.at (core/lifting_reach.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"wheel_point (core/catenary.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"coolant",
+"patch_material.<locals>.new (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"vessel_work",
+"box_tree (core/clash.py)",
+{
+"numpy": 6
+}
+],
+[
+"lifting",
+"problems (core/lifting_set.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_project (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_a_onto_line (core/catenary.py)",
+{
+"numpy": 2
+}
+],
+[
+"tools",
+"look_image (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"chains",
+"_env_branch (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"tracks",
+"studio_image (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"Check.steps (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_t (core/props_detail.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"chains",
+"cache_root (blender/ops_import.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"_Mesh._add (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"Mesh._inside_by_rays.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Figure.fk (core/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"studio_image (blender/world.py)",
+{
+"cpp": 1,
+"blender": 1
+}
+],
+[
+"spool",
+"studio_image (blender/world.py)",
+{
+"blender": 4,
+"cpp": 1
+}
+],
+[
+"air",
+"_new_mesh (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"polyline_of (blender/spool.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"Pairs._link (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"combine.<locals>.<genexpr> (core/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 5
+}
+],
+[
+"tools",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 5
+}
+],
+[
+"hoses",
+"clear_of_band (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"clear_of_band (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"operator",
+"_write (blender/animation.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_along (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"_points (blender/cameras.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"tree_separation (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"liquid4",
+"_memo_fingerprint (blender/liquid.py)",
+{
+"python": 2
+}
+],
+[
+"moving_cable",
+"_B.put (blender/sea_view_cut.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"_env_branch (blender/world.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Figure.frame (core/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"_joints (core/flex.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Motion._keys (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"lifting",
+"transform (core/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"drop_diameter (core/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"loop_of (core/tracks.py)",
+{
+"numpy": 1
+}
+],
+[
+"sequence",
+"_inside_box (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"cables",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"lifting",
+"off_axis (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"tools",
+"corners (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"(set-up)",
+"<module> (core/part_types.py)",
+{
+"python": 2
+}
+],
+[
+"cables",
+"_cross (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"Mesh._orient.<locals>.inward (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"tracks",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"transform (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Reader._axis_time (core/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"lifting",
+"fix_view_clip (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"_draw_frame (blender/coolant.py)",
+{
+"python": 3
+}
+],
+[
+"liquid",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"build_welds (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"vessel",
+"_redraw (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"blender": 1
+}
+],
+[
+"chains",
+"_update (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"cables",
+"off_axis (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_Nodes.vmath (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"liquid4",
+"unround_band (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"screw_axis (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"vessel",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"people",
+"after_import (blender/weld_cad.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"world_of (blender/gcode.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"hoses",
+"_fresh (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"piece_boxes (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"cables",
+"corners (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"_fresh (blender/tour.py)",
+{
+"blender": 3
+}
+],
+[
+"cables",
+"_Nodes.new (blender/flex.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"schedule (blender/gcode.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"box_pairs (core/clash.py)",
+{
+"python": 2
+}
+],
+[
+"coolant",
+"build_all (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"vessel_work",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"hoses",
+"Motion.add (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"_set_time (blender/clash.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"repeats (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"screw_axis (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"studio_image (blender/world.py)",
+{
+"blender": 2,
+"cpp": 1
+}
+],
+[
+"tracks",
+"repeats (core/clash.py)",
+{
+"cpp": 1
+}
+],
+[
+"tracks",
+"_Nodes.new (blender/flex.py)",
+{
+"blender": 2
+}
+],
+[
+"tracks",
+"symmetry_order (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"_root_of (blender/models_listing.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_update (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"liquid_material (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"(set-up)",
+"<module> (blender/assets.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"_child (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_mix_color (blender/surroundings.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"coolant",
+"_box_of (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"marks",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"_write_layers (blender/spool.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_make_sea (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/travel_check.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"motion_many (core/clash.py)",
+{
+"python": 3,
+"numpy": 1
+}
+],
+[
+"clash",
+"indexed.__enter__ (blender/welds.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"wanted (blender/weather_look.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel_work",
+"spin_stretches (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_env_branch (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"sea_cable",
+"_project (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"solve (blender/paths_sea.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"Pairs._maybe_window (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_update (blender/joints.py)",
+{
+"blender": 7
+}
+],
+[
+"clash",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"_Buckets.cell_of (core/toolpath.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_k_for (core/catenary.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"operator",
+"key_poses (blender/person_rig.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"prepare (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"_write_points (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"Check._read (blender/clash.py)",
+{
+"blender": 4
+}
+],
+[
+"vessel",
+"_Mesh.loft (blender/surroundings.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"Pairs._still_pairs (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"spool",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"(set-up)",
+"<module> (core/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"hoses",
+"_lsolve (core/flex.py)",
+{
+"numpy": 2
+}
+],
+[
+"operator",
+"_piece_inside (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 3
+}
+],
+[
+"vessel_work",
+"_flat_contact (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"tracks",
+"clean (core/look_adjust.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_walk_way.<locals>.root (core/people.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_model_box (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"grid_for (core/chips.py)",
+{
+"numpy": 1
+}
+],
+[
+"marks",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"basis (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"Pairs._in_window (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"vessel_work",
+"piece_boxes (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"Motion.add (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"anchor (blender/paths_sea.py)",
+{
+"blender": 3
+}
+],
+[
+"spool",
+"_mesh_arrays (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"refresh (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"chains",
+"norm_hex.<locals>.<genexpr> (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"apply (blender/world.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/sea_types.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"studio_image (blender/world.py)",
+{
+"blender": 3
+}
+],
+[
+"flex_avoid",
+"Motion.add (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"_own_hidden (core/workspaces.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_cutaway.<locals>.sock (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"tracks",
+"_gaps2 (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"vessel",
+"_sync (blender/vessel_motion.py)",
+{
+"blender": 2
+}
+],
+[
+"moving_cable",
+"Pairs._maybe_window (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"thin (blender/spool.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"tracks",
+"_group_look_changed (blender/props.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"vessel",
+"studio_image (blender/world.py)",
+{
+"blender": 2,
+"cpp": 1
+}
+],
+[
+"people",
+"_rx (core/props_detail.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"corners (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"refresh (blender/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"slerp (core/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_refine (blender/machining.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"vessel_work",
+"unround_band (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"_Walk.solve (core/flex_chain.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"hoses",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 3
+}
+],
+[
+"sea_cable",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"tree_separation.<locals>.gaps (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"_regions (core/cut_normals.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"tree_separation (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"_on_frame (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"ease_curve (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"fine_sea",
+"look_image (blender/world.py)",
+{
+"blender": 1
+}
+],
+[
+"tools",
+"sample.<locals>.read (blender/machining.py)",
+{
+"blender": 4
+}
+],
+[
+"welds",
+"_find.<locals>.close_along (core/welds.py)",
+{
+"numpy": 2
+}
+],
+[
+"toolpath",
+"deltas (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"moving_cable",
+"_write_shapes (blender/paths.py)",
+{
+"blender": 4
+}
+],
+[
+"clash",
+"_hash_fcurve (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"stops_at.<locals>.at (blender/flex_route.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"toolpath",
+"Timeline._commit (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"liquid_at (core/coolant.py)",
+{
+"python": 2
+}
+],
+[
+"tracks",
+"round_about (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"Mesh._inside_by_rays.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"heat_material (blender/weld_looks.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"Pairs._dnode (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"marks",
+"in_zone (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"sea_cable",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 3
+}
+],
+[
+"liquid",
+"signed_volume (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"sea_cable",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"_tri_data (core/shape_hints.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"Pairs._link (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"people",
+"_frames_along (core/props_detail.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"rpm_at (blender/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"box_pairs (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"nearest_ral (core/colour_words.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"Mesh._orient.<locals>.inward (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"_flat_contact (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_arc (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"liquid",
+"patch_material.<locals>.new (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"sequence",
+"build_nodes (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"(set-up)",
+"register (blender/gear_window.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"narrow (core/clash_pairs.py)",
+{
+"blender": 2
+}
+],
+[
+"flex_avoid",
+"_tracked (blender/states.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_outline (core/paths.py)",
+{
+"numpy": 2
+}
+],
+[
+"spool",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"find_segments.<locals>.ok (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"Mesh._orient (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"prepare (blender/build.py)",
+{
+"python": 2
+}
+],
+[
+"moving_cable",
+"symmetry_order.<locals>.lands (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"sequence",
+"sample (blender/trails.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"_Ride._table (core/spool.py)",
+{
+"numpy": 4,
+"python": 2
+}
+],
+[
+"spool",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_to_fig (core/people.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"operator",
+"off_axis (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 6
+}
+],
+[
+"liquid4",
+"Pairs._between (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"liquid4",
+"_fly (core/coolant.py)",
+{
+"numpy": 4
+}
+],
+[
+"moving_cable",
+"_fit_line (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"box_tree (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"box_pairs (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_row_phase (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"_bvh (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_cad (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"air",
+"transform (core/clash.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"chains",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_frame (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_tri_edges (blender/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"stale (blender/hover.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"_Nodes.noise (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"motion (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"motion (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_tangents (core/flex.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"Figure.blender_quaternion (core/person_rig.py)",
+{
+"numpy": 2
+}
+],
+[
+"moving_cable",
+"_new_mesh (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"on_turning_axis (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"sea_cable",
+"_env_branch (blender/world.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"tracks",
+"piece_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"FRESING_OT_light_look.execute (blender/ops_scene.py)",
+{
+"blender": 1
+}
+],
+[
+"tracks",
+"iter_parts (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"studio_image (blender/world.py)",
+{
+"cpp": 1
+}
+],
+[
+"vessel_work",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"tag_moved (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"(set-up)",
+"<module> (blender/ops_measure.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"part_axes (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"coolant",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"_ry (core/props_detail.py)",
+{
+"python": 2
+}
+],
+[
+"tracks",
+"assign (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"_on_frame_pre (blender/liquid_lab.py)",
+{
+"python": 2
+}
+],
+[
+"operator",
+"tree_separation.<locals>.gaps (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"operator",
+"boxes_overlap (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_mix_color (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"sequence",
+"look_image (blender/world.py)",
+{
+"blender": 3
+}
+],
+[
+"tracks",
+"Model.__init__ (blender/xviews.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"iter_parts (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"split_long (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 2
+}
+],
+[
+"coolant",
+"triangle_points (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"_similar (core/welds.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"settings (blender/chips.py)",
+{
+"blender": 1
+}
+],
+[
+"(other threads of the app)",
+"(outside the app)",
+{
+"python": 1140
+}
+],
+[
+"moving_cable",
+"_circle_2d (core/paths.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"(set-up)",
+"<module> (blender/ui_lesson.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"motion_many (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"hang.<locals>._tdp_of (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"Cutter.sweep (core/machining.py)",
+{
+"cpp": 2,
+"numpy": 1
+}
+],
+[
+"operator",
+"_Mesh.loft.<locals>.<genexpr> (blender/surroundings.py)",
+{
+"python": 2
+}
+],
+[
+"cables",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"moving_cable",
+"_bvh (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"root_object (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"validate_chart (core/lifting.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_piece_inside (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"Foot.state (core/people.py)",
+{
+"python": 2
+}
+],
+[
+"liquid4",
+"Pairs._dnode (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_section_radius (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Pairs._between.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"clash",
+"_points (blender/cameras.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"vessel_work",
+"repeats (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"liquid4",
+"liquid_at (core/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/updates.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_unit (core/catenary.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"build_all (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel_work",
+"_mesh_arrays (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"motion (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"clash",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"blender": 3
+}
+],
+[
+"vessel",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"operator",
+"Operator.pose.<locals>.<genexpr> (core/tc_person.py)",
+{
+"python": 1
+}
+],
+[
+"flex_avoid",
+"set_up_test_avoid (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 2
+}
+],
+[
+"toolpath",
+"sample (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"_object (blender/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"Figure.arm_ik (core/person_rig.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"marks",
+"apply (blender/world.py)",
+{
+"python": 1,
+"cpp": 1
+}
+],
+[
+"moving_cable",
+"_Nodes.value (blender/weather_sky.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"q_from_rotvec (core/chips.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"Check._run_here (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"tma (core/sea.py)",
+{
+"cpp": 1
+}
+],
+[
+"marks",
+"basis (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_ab (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_outline (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"apply_settings_json.<locals>.<genexpr> (blender/states.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"build_all (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"toolpath",
+"settings (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"fine_sea",
+"_strain (core/sea.py)",
+{
+"numpy": 3
+}
+],
+[
+"sea_cable",
+"root_object (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_points (core/props_detail.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"look_image (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"lifting",
+"clear_of_band (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"tools",
+"clean (core/look_adjust.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"Pairs._dnode (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"path (blender/usage.py)",
+{
+"blender": 1
+}
+],
+[
+"people",
+"rounded_path (core/props_detail.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Workpiece._tile_arrays (core/machining.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"flex_avoid",
+"_dual_step (core/flex.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"chains",
+"look_image (blender/world.py)",
+{
+"blender": 4
+}
+],
+[
+"moving_cable",
+"world_boxes (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"_points (blender/cameras.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"Mesh._contradicted (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"update_blur (blender/cameras.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"box_pairs (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"signed_volume (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"guess_from (blender/tools.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"_fresh (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"welds",
+"closest_on_triangles.<locals>.put (core/welds.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"transform (core/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"running (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"tree_separation (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"Pairs._start (core/clash_pairs.py)",
+{
+"python": 3
+}
+],
+[
+"spool",
+"_Chain.polyline (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Figure._pose_of (core/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"import_model (blender/lifting.py)",
+{
+"wait": 1
+}
+],
+[
+"coolant",
+"corners (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"Pairs._body_spins (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"flex_avoid",
+"_swept_boxes (blender/flex.py)",
+{
+"numpy": 1
+}
+],
+[
+"cables",
+"_unit (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"air",
+"_bvh (blender/chips.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"_arc (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"tracks",
+"_rel_now (blender/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"symmetry_order.<locals>.lands (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_flex_edited (blender/props.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"local_points.<locals>.inside (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"welds",
+"_chain (core/welds.py)",
+{
+"python": 1
+}
+],
+[
+"marks",
+"place (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"clear_of_band (core/clash.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"clash",
+"apply_visible (blender/tc_person.py)",
+{
+"blender": 1
+}
+],
+[
+"sequence",
+"_state (blender/workspaces.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"Pairs._maybe_window (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"toolpath",
+"Reader.parse_words (core/gcode.py)",
+{
+"python": 2
+}
+],
+[
+"people",
+"build_nodes (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"awake.__enter__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_Chain.__init__ (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"Mesh._inside_by_rays.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"is_on (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"vessel",
+"hidden_used (blender/workspaces.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_ring_sag (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"flex_avoid",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"Pairs._start (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"heading_of (core/people.py)",
+{
+"numpy": 1
+}
+],
+[
+"chains",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"_flat_contact (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"screw_between (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"_follow (core/welds.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"lifting",
+"_write_shapes (blender/paths.py)",
+{
+"blender": 2
+}
+],
+[
+"operator",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"people",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Motion._keys (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"sequence",
+"_mesh_world (blender/sequence.py)",
+{
+"numpy": 1
+}
+],
+[
+"marks",
+"_Nodes.vmath (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"people",
+"_arrays (blender/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_gaps2 (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"liquid4",
+"film_share (core/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"end_preview (blender/sequence.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_cross (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Mesh.__init__ (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"world_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"clash",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"screw_between (core/clash.py)",
+{
+"numpy": 2
+}
+],
+[
+"flex_avoid",
+"world_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"sequence",
+"_Nodes.node (blender/materials.py)",
+{
+"cpp": 1
+}
+],
+[
+"vessel",
+"model_roots (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"_sinc (core/vessel_motion.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"axial (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_mesh_arrays (blender/clash.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_arc (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"Pairs._big (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"Pose.copy (core/person_rig.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"suspended (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"chains",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"workpiece (blender/machining.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"runtime (blender/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/brand.py)",
+{
+"python": 1
+}
+],
+[
+"clash",
+"_NT.node (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"tools",
+"boxes_overlap (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid4",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"bake_step (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"prepare (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"_NT.set (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"_update (blender/tour.py)",
+{
+"blender": 2
+}
+],
+[
+"people",
+"Path.at (core/people.py)",
+{
+"numpy": 1
+}
+],
+[
+"fine_sea",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"moving_cable",
+"bend_points (core/catenary.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_loft.<locals>.<genexpr> (core/props_detail.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"prepare (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"_Nodes.link (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"motion_many (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"_channelbag (blender/animation.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"rotation_about (core/clash.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"sequence",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"moving_cable",
+"_fit_circle (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"fingerprint.<locals>.<genexpr> (blender/lifting_zones.py)",
+{
+"blender": 1
+}
+],
+[
+"chains",
+"_model_box (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_fit_line (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"Pairs._pair (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"update_bounds (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_group_moving (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"_look (blender/tour.py)",
+{
+"blender": 1
+}
+],
+[
+"clash",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"vessel_work",
+"box_pairs (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"Pairs._start (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"toolpath",
+"_num (core/toolpath.py)",
+{
+"python": 1
+}
+],
+[
+"sea_cable",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"blender": 1
+}
+],
+[
+"cables",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"look_image (blender/world.py)",
+{
+"cpp": 1
+}
+],
+[
+"liquid",
+"splash_level (core/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"_sample_person (core/people.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"objects (blender/clash.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"Pairs.loop (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"tools",
+"rust_kind_of (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"reads_hidden (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"_u_of (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"Pairs._link (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"box_tree (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"liquid",
+"look_image (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"lifting",
+"_bake (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"cables",
+"_edges_of (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"lifting",
+"_outline (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"operator",
+"_scaled (core/props_detail.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"studio_image (blender/world.py)",
+{
+"cpp": 2,
+"blender": 1
+}
+],
+[
+"welds",
+"studio_image (blender/world.py)",
+{
+"blender": 1,
+"cpp": 1
+}
+],
+[
+"tools",
+"Motion.add (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/studio.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_rot (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"sea_cable",
+"_a_onto_line_1 (core/catenary.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_Mesh._add (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"coolant",
+"Timeline._pos (core/machining.py)",
+{
+"numpy": 1
+}
+],
+[
+"chains",
+"set_up_test_chains (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"read_steps (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"toolpath",
+"path_geometry (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"_surface_of.<locals>.surface (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"marks",
+"_refine (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"(other threads of the app)",
+"ImportJob._read_stdout (importer/runner.py)",
+{
+"python": 5
+}
+],
+[
+"air",
+"mover (blender/chips.py)",
+{
+"blender": 1
+}
+],
+[
+"tools",
+"_geom (blender/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"_NT.link (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"operator",
+"_on_frame (blender/hover.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"Schedule.velocity_at (core/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"by_uid (blender/states.py)",
+{
+"blender": 1
+}
+],
+[
+"tools",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"liquid4",
+"block_label (blender/animation.py)",
+{
+"python": 1
+}
+],
+[
+"operator",
+"_frames_along (core/props_detail.py)",
+{
+"numpy": 1
+}
+],
+[
+"sea_cable",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid",
+"_in_scene (blender/machining.py)",
+{
+"blender": 2
+}
+],
+[
+"liquid4",
+"sharp_edges (core/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"tree_separation (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"tables (blender/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"Side._pairs (core/welds.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"fix_view_clip (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"_flat_contact (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"hoses",
+"footprint (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"moving_cable",
+"ease_curve (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"footprint (core/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"vessel",
+"Pairs._local_axis (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"_NB.math (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"setup_values (core/lifting_reach.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"_slice (core/weld_cad.py)",
+{
+"numpy": 1
+}
+],
+[
+"toolpath",
+"mat_to_list (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"air",
+"motion_many (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"rebuild (blender/props_scale.py)",
+{
+"blender": 1
+}
+],
+[
+"moving_cable",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (pccheck/core.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"Motion._keys (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"spool",
+"tree_separation (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"_loop_mesh (blender/tracks.py)",
+{
+"blender": 1
+}
+],
+[
+"people",
+"_sample_person (core/people.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"spin_stretches (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"settings (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"vessel_work",
+"_model_box (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"spool",
+"box_tree (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel_work",
+"narrow.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"Machine.__init__ (blender/gcode.py)",
+{
+"python": 1
+}
+],
+[
+"marks",
+"_turn_depth (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"world_boxes (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"vessel",
+"material (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"_tangents (core/flex.py)",
+{
+"numpy": 1
+}
+],
+[
+"coolant",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"box_pairs (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"lifting",
+"_new_mesh (blender/gear_window.py)",
+{
+"blender": 1
+}
+],
+[
+"flex_avoid",
+"_settings_key (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (blender/ui_motion.py)",
+{
+"python": 1
+}
+],
+[
+"liquid4",
+"Timeline._apply (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"welds",
+"_hide_driver (blender/welds.py)",
+{
+"blender": 1
+}
+],
+[
+"marks",
+"Mesh._orient.<locals>.inward (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"air",
+"_update (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"lifting",
+"_System.energy (core/lifting_hang.py)",
+{
+"python": 1
+}
+],
+[
+"spool",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"hoses",
+"tree_separation (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/parts_list.py)",
+{
+"python": 1
+}
+],
+[
+"sequence",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"liquid",
+"rpm_at (blender/coolant.py)",
+{
+"numpy": 1
+}
+],
+[
+"chains",
+"after_import (blender/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"chains",
+"Motion.__getitem__ (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"people",
+"Pose.copy (core/person_rig.py)",
+{
+"numpy": 1
+}
+],
+[
+"tracks",
+"spin_stretches (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"moving_cable",
+"_Chain._pairs (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"tracks",
+"_update (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"hoses",
+"_grid (core/studio.py)",
+{
+"numpy": 1
+}
+],
+[
+"tools",
+"ImportJob.start (importer/runner.py)",
+{
+"python": 1
+}
+],
+[
+"fine_sea",
+"_build_tree (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"chains",
+"Motion._grow (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"people",
+"_on_frame (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"cables",
+"_world (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"liquid4",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 1
+}
+],
+[
+"liquid4",
+"Mesh.tbox (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+]
+]
+}

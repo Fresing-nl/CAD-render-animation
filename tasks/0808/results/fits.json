@@ -1,0 +1,112 @@
+{
+ "poses": {
+  "before": 0.00022780726703786058,
+  "after_go_to_pose": 0.00022780726703786058,
+  "after_live_too": 0.00022780726703786058
+ },
+ "lead motion": {
+  "slider_alone_mm": 8.577011420983126,
+  "slider_with_live_solver_mm": 0.00016672319884492026
+ },
+ "frames": 86,
+ "clash check": {
+  "s": 88.2,
+  "rows": [],
+  "n": 0
+ },
+ "review checks": {
+  "Height \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 7 parts', 'things': [], 'numbers': {'parts': 7, 'shown': 7}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'near_parts': 1, 'ms': 160.7}}",
+   "{'id': 'clash_on_the_way', 'level': 'problem', 'says': \"Runs into something on the way: 'PITCH LINK.3' goes 5.9 mm into 'BLADE.3' at 36 mm \u2013 and 3 more pairs\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['PITCH LINK.3 / BLADE.3: 5.93 mm', 'PITCH LINK.2 / BLADE.2: 5.93 mm', 'PITCH LINK.1 / BLADE.1: 5.92 mm', 'PITCH LINK.4 / BLADE.4: 5.89 mm'], 'clashes': 4, 'pair_tests': 256, 'cut_short': False, 'ms': 3118.2, 'moved_parts': 13}}"
+  ],
+  "Tilt X \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 6 parts', 'things': [], 'numbers': {'parts': 6, 'shown': 6}}",
+   "{'id': 'clash_on_the_way', 'level': 'look', 'says': \"Runs into something on the way: 'PITCH LINK.2' goes 8 mm into 'BLADE.2' at 10\u00b0 \u2013 and 3 more pairs \u2013 with the other joints as they stand now; the film moves 'Tilt X' with 'Height' at 36 mm \u2013 look at it in the film\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['PITCH LINK.2 / BLADE.2: 8.02 mm', 'PITCH LINK.4 / BLADE.4: 6.06 mm', 'PITCH LINK.1 / BLADE.1: 1.7 mm', 'PITCH LINK.3 / BLADE.3: 0.93 mm'], 'clashes': 4, 'others': \"'Height' at 36 mm\", 'pair_tests': 252, 'cut_short': False, 'ms': 3844.7, 'moved_parts': 12}}",
+   "{'id': 'left_behind', 'level': 'look', 'says': \"Left behind: 'Scissor lower' rests on SWASH.FIXED RING, which 'Tilt X' moves, but it sits on nothing \u2013 it stays where it was when 'Tilt X' moves. Sits on, in Joints, puts it on\", 'things': [], 'numbers': {'sitter': 'Scissor lower', 'onto': 'SWASH.FIXED RING'}}"
+  ],
+  "Tilt Y \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 6 parts', 'things': [], 'numbers': {'parts': 6, 'shown': 6}}",
+   "{'id': 'clash_on_the_way', 'level': 'look', 'says': \"Runs into something on the way: 'SWASH.FIXED RING' goes 12.3 mm into 'SCISSOR.LOWER' at 22.5\u00b0 \u2013 and 9 more pairs \u2013 no film or lead motion moves it yet; its limits allow it\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['SWASH.FIXED RING / SCISSOR.LOWER: 12.31 mm', 'PITCH LINK.2 / BLADE.2: 11.22 mm', 'ACTUATOR.2.ROD / SCISSOR.LOWER: 10.42 mm', 'SWASH.TURNING RING / SCISSOR.LOWER: 8.19 mm', 'SWASH.FIXED RING / HOUSING: 6.97 mm', 'SWASH.TURNING RING / PITCH LINK.3: 6.93 mm', 'PITCH LINK.3 / BLADE.3: 6.85 mm', 'SWASH.TURNING RING / PITCH LINK.2: 6.13 mm', 'SWASH.TURNING RING / PITCH LINK.4: 4.25 mm', 'SWASH.TURNING RING / PITCH LINK.1: 4.12 mm'], 'clashes': 10, 'beyond_the_film': True, 'pair_tests': 280, 'cut_short': False, 'ms': 4297.0, 'moved_parts': 12}}",
+   "{'id': 'left_behind', 'level': 'look', 'says': \"Left behind: 'Scissor lower' rests on SWASH.FIXED RING, which 'Tilt Y' moves, but it sits on nothing \u2013 it stays where it was when 'Tilt Y' moves. Sits on, in Joints, puts it on\", 'things': [], 'numbers': {'sitter': 'Scissor lower', 'onto': 'SWASH.FIXED RING'}}"
+  ],
+  "Ring twist \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 6 parts', 'things': [], 'numbers': {'parts': 6, 'shown': 6}}",
+   "{'id': 'clash_on_the_way', 'level': 'look', 'says': \"Runs into something on the way: 'PITCH LINK.2' goes 8 mm into 'SCISSOR.UPPER' at 30\u00b0 \u2013 and 8 more pairs \u2013 no film or lead motion moves it yet; its limits allow it\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['PITCH LINK.2 / SCISSOR.UPPER: 8 mm', 'PITCH LINK.2 / SCISSOR.LOWER: 6.78 mm', 'SWASH.TURNING RING / SCISSOR.LOWER: 6.13 mm', 'PITCH LINK.1 / BLADE.1: 3.32 mm', 'PITCH LINK.2 / BLADE.2: 3.25 mm', 'PITCH LINK.4 / BLADE.4: 2.69 mm', 'SWASH.TURNING RING / PITCH LINK.2: 2.35 mm', 'SWASH.TURNING RING / PITCH LINK.3: 1.95 mm', 'PITCH LINK.3 / BLADE.3: 1.12 mm'], 'clashes': 9, 'beyond_the_film': True, 'pair_tests': 271, 'cut_short': False, 'ms': 4290.0, 'moved_parts': 12}}",
+   "{'id': 'left_behind', 'level': 'look', 'says': \"Left behind: 'Scissor lower' rests on SWASH.FIXED.ASM, which 'Ring twist' moves, but it sits on nothing \u2013 it stays where it was when 'Ring twist' moves. Sits on, in Joints, puts it on\", 'things': [], 'numbers': {'sitter': 'Scissor lower', 'onto': 'SWASH.FIXED.ASM'}}"
+  ],
+  "Ring turn \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'A motor: it turns without limits', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 5 parts', 'things': [], 'numbers': {'parts': 5, 'shown': 5}}",
+   "{'id': 'clash_on_the_way', 'level': 'look', 'says': \"Runs into something on the way: 'SWASH.TURNING RING' goes 6.9 mm into 'PITCH LINK.3' at 204.1\u00b0 \u2013 and 4 more pairs \u2013 only beyond what the film and the lead motions use (-1.7\u00b0 \u2026 0\u00b0); its limits allow it\", 'things': [], 'numbers': {'moments': 9, 'pairs': ['SWASH.TURNING RING / PITCH LINK.3: 6.93 mm', 'SWASH.TURNING RING / PITCH LINK.1: 6.91 mm', 'SWASH.TURNING RING / PITCH LINK.4: 6.91 mm', 'SWASH.TURNING RING / PITCH LINK.2: 6.91 mm', 'SWASH.TURNING RING / SCISSOR.LOWER: 6.06 mm'], 'clashes': 5, 'beyond_the_film': True, 'pair_tests': 290, 'cut_short': False, 'ms': 3687.6, 'moved_parts': 5}}",
+   "{'id': 'left_behind', 'level': 'look', 'says': \"Left behind: 'Scissor lower' rests on SWASH.TURNING.ASM, which 'Ring turn' moves, but it sits on nothing \u2013 it stays where it was when 'Ring turn' moves. Sits on, in Joints, puts it on\", 'things': [], 'numbers': {'sitter': 'Scissor lower', 'onto': 'SWASH.TURNING.ASM'}}"
+  ],
+  "Rotor \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'A motor: it turns without limits', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 7 parts', 'things': [], 'numbers': {'parts': 7, 'shown': 7}}",
+   "{'id': 'clash_on_the_way', 'level': 'look', 'says': \"Runs into something on the way: 'ROTOR.HUB' goes 14.3 mm into 'PITCH LINK.2' at 205.7\u00b0 \u2013 and 6 more pairs \u2013 no film or lead motion moves it yet; its limits allow it\", 'things': [], 'numbers': {'moments': 8, 'pairs': ['ROTOR.HUB / PITCH LINK.2: 14.33 mm', 'PITCH LINK.3 / SWASH.TURNING RING: 6.93 mm', 'PITCH LINK.1 / SWASH.TURNING RING: 6.93 mm', 'PITCH LINK.4 / SWASH.TURNING RING: 6.93 mm', 'PITCH LINK.2 / SWASH.TURNING RING: 6.92 mm', 'SCISSOR.LOWER / SWASH.TURNING RING: 5.77 mm', 'PITCH LINK.2 / SCISSOR.UPPER: 3.98 mm'], 'clashes': 7, 'beyond_the_film': True, 'pair_tests': 312, 'cut_short': False, 'ms': 3518.9, 'moved_parts': 11}}",
+   "{'id': 'left_behind', 'level': 'look', 'says': \"Left behind: 'Height' rests on ROTOR.ASM, which 'Rotor' moves, but it sits on nothing \u2013 it stays where it was when 'Rotor' moves. Sits on, in Joints, puts it on\", 'things': [], 'numbers': {'sitter': 'Height', 'onto': 'ROTOR.ASM'}}"
+  ],
+  "Scissor upper \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 2 parts', 'things': [], 'numbers': {'parts': 2, 'shown': 2}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'near_parts': 1, 'ms': 18.1}}",
+   "{'id': 'clash_on_the_way', 'level': 'fine', 'says': 'Runs into nothing on the way (5 moments looked at)', 'things': [], 'numbers': {'moments': 5, 'pairs': 2, 'pair_tests': 49, 'cut_short': False, 'ms': 1163.0, 'moved_parts': 2}}"
+  ],
+  "Scissor lower \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 1 part', 'things': [], 'numbers': {'parts': 1, 'shown': 1}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'near_parts': 1, 'ms': 13.6}}",
+   "{'id': 'clash_on_the_way', 'level': 'problem', 'says': \"Runs into something on the way: 'SCISSOR.LOWER' goes 7.9 mm into 'SWASH.TURNING RING' at 12.1\u00b0 \u2013 and 1 more pair\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['SCISSOR.LOWER / SWASH.TURNING RING: 7.94 mm', 'SCISSOR.LOWER / SWASH.FIXED RING: 1.77 mm'], 'clashes': 2, 'pair_tests': 41, 'cut_short': False, 'ms': 916.2, 'moved_parts': 1}}"
+  ],
+  "Blade 1 \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 1 part', 'things': [], 'numbers': {'parts': 1, 'shown': 1}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'ms': 12.3}}",
+   "{'id': 'clash_on_the_way', 'level': 'problem', 'says': \"Runs into something on the way: 'BLADE.1' goes 5 mm into 'PITCH LINK.1' at 14.4\u00b0\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['BLADE.1 / PITCH LINK.1: 5.02 mm'], 'clashes': 1, 'pair_tests': 27, 'cut_short': False, 'ms': 543.2, 'moved_parts': 2}}"
+  ],
+  "Blade 2 \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 1 part', 'things': [], 'numbers': {'parts': 1, 'shown': 1}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'ms': 12.1}}",
+   "{'id': 'clash_on_the_way', 'level': 'problem', 'says': \"Runs into something on the way: 'BLADE.2' goes 5.9 mm into 'PITCH LINK.2' at 18.8\u00b0\", 'things': [], 'numbers': {'moments': 5, 'pairs': ['BLADE.2 / PITCH LINK.2: 5.89 mm'], 'clashes': 1, 'pair_tests': 41, 'cut_short': False, 'ms': 533.0, 'moved_parts': 2}}"
+  ],
+  "Blade 3 \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 1 part', 'things': [], 'numbers': {'parts': 1, 'shown': 1}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'ms': 127.1}}",
+   "{'id': 'clash_on_the_way', 'level': 'fine', 'says': 'Runs into nothing on the way (5 moments looked at)', 'things': [], 'numbers': {'moments': 5, 'pairs': 1, 'pair_tests': 32, 'cut_short': False, 'ms': 652.1, 'moved_parts': 2}}"
+  ],
+  "Blade 4 \u00b7 joint": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'No limits set', 'things': [], 'numbers': {}}",
+   "{'id': 'nothing_moves', 'level': 'fine', 'says': 'Moves 1 part', 'things': [], 'numbers': {'parts': 1, 'shown': 1}}",
+   "{'id': 'left_behind', 'level': 'fine', 'says': 'Nothing that was close stays behind', 'things': [], 'numbers': {'ms': 17.7}}",
+   "{'id': 'clash_on_the_way', 'level': 'fine', 'says': 'Runs into nothing on the way (5 moments looked at)', 'things': [], 'numbers': {'moments': 5, 'pairs': 1, 'pair_tests': 32, 'cut_short': False, 'ms': 573.4, 'moved_parts': 2}}"
+  ],
+  "Actuator 1 \u00b7 cylinder": [
+   "{'id': 'rod_stroke', 'level': 'problem', 'says': \"Rod pushed in too far: 'Actuator 1' would have to be 163 mm shorter than fully in when 'Height' is at 0 mm\", 'things': [], 'numbers': {'full_mm': 200.0, 'least_mm': -163.5, 'most_mm': -127.5}}"
+  ],
+  "Actuator 2 \u00b7 cylinder": [
+   "{'id': 'rod_stroke', 'level': 'problem', 'says': \"Rod pushed in too far: 'Actuator 2' would have to be 154 mm shorter than fully in when 'Height' is at 0 mm\", 'things': [], 'numbers': {'full_mm': 200.0, 'least_mm': -153.7, 'most_mm': -117.8}}"
+  ],
+  "Actuator 3 \u00b7 cylinder": [
+   "{'id': 'rod_stroke', 'level': 'problem', 'says': \"Rod pushed in too far: 'Actuator 3' would have to be 206 mm shorter than fully in when 'Height' is at 0 mm\", 'things': [], 'numbers': {'full_mm': 200.0, 'least_mm': -206.1, 'most_mm': -170.2}}"
+  ],
+  "All blades up \u00b7 lead": [
+   "{'id': 'against', 'level': 'fine', 'says': \"Its rows do not get in each other's way and stay inside the limits\", 'things': [], 'numbers': {}}"
+  ],
+  "Run Rotor \u00b7 step": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'Inside the limits, and nothing else moves the same joint at that time', 'things': [], 'numbers': {}}"
+  ],
+  "Height \u00b7 step": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'Inside the limits, and nothing else moves the same joint at that time', 'things': [], 'numbers': {}}"
+  ],
+  "Tilt X \u00b7 step": [
+   "{'id': 'limits', 'level': 'fine', 'says': 'Inside the limits, and nothing else moves the same joint at that time', 'things': [], 'numbers': {}}"
+  ]
+ }
+}

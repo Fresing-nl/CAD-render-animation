@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0749 – mock-up: the review mode (changes · motions · film notes)</title>
+<!-- Study 0749, invented content only (the test crane). One offline file, no network. Built on the look of
+     tasks/0596/mockup.html (Blender 5.2.3 Dark / Light as measured in 0549, the step rows of 0481a). -->
+<style>
+:root{--ground:#303030;--panel:#303030;--box:#3D3D3D;--row:#373737;--btn:#545454;--text:#E6E6E6;--hint:#8A8A8A;
+--view:#393939;--accent:#3C8323;--line:#91C37F;--menu:#181818;--edge:#242424;--amber:#C9952B;--amberline:#E2B85A;--red:#E0605A;--blue:#4772B3;--ink:#fff}
+body.light{--ground:#B3B3B3;--panel:#C4C4C4;--box:#D2D2D2;--row:#CACACA;--btn:#DBDBDB;--text:#000000;--hint:#4A4A4A;
+--view:#646464;--accent:#3C8323;--line:#2F6B1B;--menu:#CFCFCF;--edge:#9A9A9A;--amber:#9A6A10;--amberline:#8A5D06;--red:#B0302A;--blue:#2F5C9E;--ink:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:13px "IBM Plex Sans","Segoe UI",Arial,sans-serif;background:#1c2430}
+#help{background:#fff;color:#1c2430;padding:8px 14px;font-size:13.5px;line-height:1.45}
+#help .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+#help button{font:inherit;border:1px solid #9aa4b2;background:#f1f3f6;border-radius:4px;padding:3px 10px;cursor:pointer;color:#1c2430}
+#help button.on{background:#1c2430;color:#fff;border-color:#1c2430}
+#help .lbl{font-weight:600;margin:0 2px 0 10px}
+#help .lbl:first-child{margin-left:0}
+#story{margin-top:6px;padding:5px 9px;background:#eef6ea;border:1px solid #b9d7ac;border-radius:4px}
+#story b{color:#2f6b1b}
+#free{color:#55606e;font-size:12.5px;margin-left:10px}
+#stage{overflow:auto;border-top:3px solid #1c2430}
+#scale{transform-origin:0 0}
+#app{position:relative;background:var(--ground);color:var(--text);overflow:hidden}
+#top{height:26px;background:var(--menu);display:flex;align-items:center;gap:2px;padding:0 6px;font-size:12.5px}
+#top span{padding:2px 8px;border-radius:3px;color:var(--text);opacity:.92}
+#top .rv{background:var(--accent);color:#fff;opacity:1;cursor:pointer}
+#left,#side{position:absolute;top:26px;bottom:0;background:var(--panel);padding:6px;overflow:auto}
+#left{left:0;border-right:1px solid var(--edge)}
+#side{right:0;border-left:1px solid var(--edge)}
+#view{position:absolute;top:26px;bottom:0;background:var(--view);overflow:hidden}
+#modelbox{position:absolute;left:0;right:0;top:0;bottom:0}
+#modelbox svg{width:100%;height:100%;display:block}
+.sbar{display:flex;justify-content:space-between;align-items:center;background:var(--box);border-left:3px solid var(--line);
+ border-radius:3px;padding:4px 8px;margin:4px 0}
+.sbar .st{color:var(--hint);font-size:12px}
+.sbar.open{border-left-color:var(--accent);font-weight:600}
+.inset{margin:0 0 6px 10px;padding:6px 8px;background:var(--row);border-radius:3px;font-size:12.5px;line-height:1.5}
+.inset .fld{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
+.inset .fld.hot{outline:1px solid var(--line);outline-offset:2px;border-radius:2px}
+.inset .v{background:var(--btn);border-radius:3px;padding:0 8px;min-width:64px;text-align:right}
+.hint{color:var(--hint);font-size:12px;line-height:1.35}
+.h{font-weight:600;margin:2px 0 6px;display:flex;justify-content:space-between;align-items:center}
+button.b{font:inherit;font-size:12.5px;background:var(--btn);color:var(--text);border:1px solid var(--edge);border-radius:4px;
+ padding:3px 9px;cursor:pointer;white-space:nowrap}
+button.b:hover{filter:brightness(1.12)}
+button.main{background:var(--accent);color:#fff}
+button.blue{background:var(--blue);color:#fff}
+button.small{padding:1px 7px;font-size:12px}
+button.b:disabled{opacity:.45;cursor:default}
+button.b.on{background:var(--accent);color:#fff}
+input.t,textarea.t{font:inherit;background:var(--btn);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:3px 7px}
+input.num{width:62px;text-align:right}
+.tabs{display:flex;gap:2px;margin:0 0 6px}
+.tabs button{flex:1;border-radius:2px;padding:4px 4px}
+.filters{display:flex;gap:2px;margin:0 0 6px}
+.filters button{flex:1;font-size:11.5px;padding:1px 4px}
+.step{display:grid;grid-template-columns:24px 1fr;margin:3px 0;background:var(--row);border-radius:3px;overflow:hidden;
+ border:1px solid transparent;cursor:pointer}
+.step .n{background:var(--accent);color:#fff;font-weight:600;display:flex;align-items:flex-start;justify-content:center;padding-top:5px;font-size:12px}
+.step .tx{padding:4px 8px;line-height:1.35}
+.step .tx .why{color:var(--hint);font-size:11.5px;display:block}
+.step.look .n{background:var(--amber)}
+.step.prob .n{background:var(--red)}
+.step.grey .n{background:var(--btn);color:var(--text)}
+.step.off{opacity:.5}
+.step.off .ttl{text-decoration:line-through}
+.step.cur{border-color:var(--line)}
+.state{float:right;font-size:11.5px;color:var(--hint);margin-left:6px;white-space:nowrap}
+.state.ok{color:var(--line)}.state.warn{color:var(--amberline)}.state.bad{color:var(--red)}
+.chip{display:inline-block;font-size:11.5px;border:1px solid var(--edge);background:var(--box);border-radius:9px;padding:0 7px;margin:2px 3px 2px 0;
+ white-space:nowrap;cursor:pointer}
+.chip.kept{border-color:var(--line)}
+.chip.dropped{opacity:.45;text-decoration:line-through}
+.chip.gone{border-color:var(--red);color:var(--red);cursor:default}
+.chip .x{margin-left:5px;color:var(--hint)}
+.chk{display:block;font-size:12px;padding:1px 0 1px 16px;position:relative;line-height:1.35}
+.chk::before{content:"";position:absolute;left:3px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--line)}
+.chk.look::before{background:var(--amberline)}.chk.prob::before{background:var(--red)}
+/* the card: a bar over the 3D view, or a box in a panel / window */
+#bar{position:absolute;left:8px;right:8px;top:8px;background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:6px 10px;
+ box-shadow:0 3px 12px #0006;z-index:3}
+.card .l1{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.card .nm{font-weight:600}
+.card .l2{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.card .l3{margin-top:5px}
+.card .sp{flex:1}
+.card .try{color:var(--amberline);font-weight:600}
+.keys{color:var(--hint);font-size:11.5px}
+.kbd{border:1px solid var(--edge);border-radius:3px;padding:0 4px;background:var(--box);font-size:11px}
+/* time line */
+#tl{position:absolute;left:8px;right:8px;bottom:8px;background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:6px 10px;z-index:3}
+#tl .track{position:relative;height:44px;margin-top:4px;background:var(--box);border-radius:3px;cursor:pointer}
+#tl .sb{position:absolute;top:22px;height:16px;border-radius:2px;background:var(--accent);color:#fff;font-size:11px;padding:0 5px;overflow:hidden;white-space:nowrap;line-height:16px}
+#tl .sb.b2{background:#2F6B8A}
+#tl .mk{position:absolute;top:1px;width:18px;height:18px;margin-left:-9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--amber);
+ border:1px solid #0008;cursor:pointer}
+#tl .mk span{display:block;transform:rotate(45deg);font-size:10.5px;color:#fff;text-align:center;line-height:16px;font-weight:700}
+#tl .mk.closed{background:var(--btn)}
+#tl .mk.cur{box-shadow:0 0 0 2px var(--line)}
+#tl .now{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+#tl .row1{display:flex;gap:8px;align-items:center}
+/* a window of the app */
+.win{position:absolute;background:var(--panel);border:1px solid var(--edge);border-radius:5px;box-shadow:0 6px 22px #0008;z-index:6;display:flex;flex-direction:column}
+.win .title{padding:4px 10px;background:var(--menu);border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;font-size:12.5px;border-radius:5px 5px 0 0}
+.win .body{padding:8px 10px;overflow:auto;flex:1}
+.win .cols{display:grid;grid-template-columns:300px 1fr;gap:10px}
+.dlg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:440px;z-index:9}
+.pin{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--amber);color:#fff;font-weight:700;font-size:11.5px;
+ text-align:center;line-height:20px;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff6;z-index:2;cursor:pointer}
+.pin.closed{background:var(--btn)}
+#vstate{position:absolute;left:10px;bottom:10px;font-size:12px;color:#fff;background:#0008;padding:2px 8px;border-radius:3px;z-index:2}
+.cmp{display:flex;gap:6px;margin-top:6px;max-width:380px}
+.cmp div{flex:1;background:#0004;border-radius:3px;padding:3px;font-size:11px;text-align:center}
+.cmp svg{width:100%;display:block;background:var(--view);border-radius:2px}
+pre.copy{white-space:pre-wrap;font:12px/1.45 "IBM Plex Mono",Consolas,monospace;background:var(--box);padding:8px;border-radius:3px;margin:6px 0;max-height:300px;overflow:auto}
+/* what a colleague without the app gets: a plain page */
+#page{display:none;background:#f4f5f7;color:#1c2430;padding:18px}
+#page .pg{max-width:980px;margin:0 auto;background:#fff;border:1px solid #cfd5dd;border-radius:6px;padding:14px 18px}
+#page h2{margin:0 0 4px;font-size:18px}
+#page .film{background:#646464;border-radius:4px;position:relative;height:420px;margin:10px 0}
+#page .film svg{width:100%;height:100%}
+#page button{font:inherit;border:1px solid #9aa4b2;background:#f1f3f6;border-radius:4px;padding:4px 12px;cursor:pointer}
+#page button.go{background:#3C8323;color:#fff;border-color:#2f6b1b}
+#page textarea,#page input{font:inherit;border:1px solid #9aa4b2;border-radius:4px;padding:5px 8px}
+#page table{border-collapse:collapse;width:100%;margin-top:8px}
+#page td,#page th{border-bottom:1px solid #dfe3e8;padding:4px 6px;text-align:left;font-size:13px}
+</style>
+</head>
+<body>
+<div id="help"><b>Clickable mock-up (study 0749, the test crane, invented).</b> One review mode with three lists –
+<b>Changes</b> (what a helper did), <b>Motions</b> (is the machine right), <b>Film</b> (notes and answers) – and one card
+to open a thing, change it, try it and take it back. Nothing here is the real app; the numbers are examples.
+ <div class="row"><span class="lbl">Where it lives</span>
+  <button data-dir="main" class="on">A · In the main window ★</button><button data-dir="win">B · Its own window</button><button data-dir="side">C · In the side panel</button>
+  <span class="lbl">Screen</span><button data-scr="1080" class="on">1920 × 1080</button><button data-scr="1440">2560 × 1440</button>
+  <span class="lbl">Mode</span><button data-mode="dark" class="on">Dark</button><button data-mode="light">Light</button>
+  <span class="lbl">Size</span><button data-fit="1" class="on">Fit</button><button data-fit="0">100 %</button>
+  <span id="free"></span></div>
+ <div class="row"><span class="lbl">Show</span>
+  <button data-who="me" class="on">The app (you)</button><button data-who="page">What a colleague without the app gets</button>
+  <button id="reset">Start again</button></div>
+ <div id="story"></div>
+</div>
+<div id="stage"><div id="scale">
+<div id="app">
+ <div id="top"><span>Fr</span><span>File</span><span>Edit</span><span>Render</span><span>Window</span><span>Help</span><span>Fresing</span>
+  <span>Lead motions ▾</span><span class="rv" id="rvbtn">Review ✓</span><span style="margin-left:auto;opacity:.6">test_crane_a.blend</span></div>
+ <div id="left"></div>
+ <div id="view">
+  <div id="modelbox"><svg id="crane" viewBox="40 -120 600 470" preserveAspectRatio="xMidYMid meet">
+   <defs><linearGradient id="gfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0000"/><stop offset="1" stop-color="#0004"/></linearGradient></defs>
+   <rect x="40" y="330" width="600" height="20" fill="url(#gfloor)"/>
+   <g id="arc" fill="none"></g>
+   <g fill="#B9BEC2"><rect x="120" y="292" width="230" height="38" rx="3"/><rect x="146" y="270" width="88" height="22" rx="3" fill="#8F969B"/>
+    <rect x="248" y="196" width="46" height="96"/></g>
+   <g id="ghost" fill="none" stroke-dasharray="5 4" stroke-width="1.5"></g>
+   <line id="cyl" stroke="#D9DCDF" stroke-width="9" stroke-linecap="round"/>
+   <line id="rod" stroke="#8F969B" stroke-width="5" stroke-linecap="round"/>
+   <g id="g_boom"><polygon points="262,186 560,170 560,190 262,212" fill="#F6A900"/><circle cx="271" cy="199" r="6" fill="#555"/></g>
+   <g id="g_trol"><rect id="trol" width="40" height="14" rx="2" fill="#383E42"/><line id="rope" stroke="#222" stroke-width="2"/>
+    <rect id="hook" width="18" height="14" rx="2" fill="#13447C"/></g>
+   <g id="marks" fill="none" stroke-width="2.5"></g>
+  </svg><div id="pins"></div></div>
+  <div id="vstate"></div>
+  <div id="bar" class="card"></div>
+  <div id="tl"></div>
+ </div>
+ <div id="side"></div>
+ <div id="win" class="win" style="display:none"></div>
+ <div id="dlg"></div>
+</div>
+<div id="page"></div>
+</div></div>
+<script>
+"use strict";
+// ---------------------------------------------------------------- state
+const $=id=>document.getElementById(id);
+const E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let dir="main",scr="1080",mode="dark",fit=1,who="me",S;
+const SCR={"1080":[1920,1080],"1440":[2560,1440]};
+const LEFT_W=300,SIDE_W=400;                 // Blender's panels do not grow with the screen
+const FILM={len:10,steps:[{id:"s1",name:"Boom to 30°",t0:1,t1:6,cls:""},{id:"s2",name:"Trolley out 1,500 mm",t0:5.2,t1:9.8,cls:"b2"}]};
+function fresh(){S={tab:"changes",filter:"open",cur:{changes:"c2",motions:"m1",film:"n1"},
+ boomMax:75,boomMaxBy:"helper",boomTarget:30,trolFlip:false,trolGone:false,holdEnd:0.2,
+ tr:null,                                   // the one open try: {thing,field,before,value}
+ t:0,playing:false,pose:null,               // film time; pose = a pose shown outside the film (motions tab)
+ marks:{m1:"12 Dec",m2:"12 Dec",m4:"12 Dec"},
+ hist:{c2:["15 Dec 10:02 · the helper proposed 75° and wrote it"]},
+ notes:[
+  {id:"n1",from:"me",by:"You",when:"15 Dec 16:40",t0:4.1,step:"s1",f:0.62,text:"The boom should go higher here – show the full reach.",spot:[470,150],
+   links:[["part","Boom","kept"],["joint","Boom","kept"],["step","Boom to 30°","kept"],["camera","Front, low","proposed"],["function","6 Animation › Steps","proposed"]],state:"open"},
+  {id:"n2",from:"colleague",by:"Jan",when:"15 Dec 17:05",t0:9.6,step:"s2",f:0.96,text:"The trolley stops very abruptly.",spot:null,
+   links:[["joint","Trolley","kept"],["step","Trolley out 1,500 mm","kept"]],state:"open"},
+  {id:"n3",from:"app",by:"The app · rule A1",when:"15 Dec 17:20",t0:9.8,step:"",f:0,text:"The film ends 0.2 s after the trolley stops. A hold of 1.0–1.5 s after a motion reads calmer.",spot:null,
+   links:[["animation","Boom up, trolley out","kept"],["function","6 Animation › Steps","kept"]],state:"open",fix:"Add 1.0 s of hold at the end"},
+  {id:"n4",from:"app",by:"The app · rule S8",when:"15 Dec 17:20",t0:6,step:"s1",f:1,text:"At the end of the boom's step its tip is 4 % from the picture's edge – fine at 30°, check again if it goes higher.",spot:null,
+   links:[["camera","Front, low","kept"]],state:"later"}],
+ newNote:null,dlg:null,old:null,storyAt:0,list:false}}
+// ---------------------------------------------------------------- the data shown
+function records(){const r=[
+ {id:"c1",n:1,title:'Joint "Boom" made',why:"turns about the boom pin · + lifts · 14 parts",thing:["joint","Boom"],op:"make"},
+ {id:"c2",n:2,title:"Boom: highest angle "+(S.boomMaxBy==="helper"?"75°":S.boomMax+"°"),why:"the luffing cylinder is at the end of its stroke there",thing:["joint","Boom"],op:"set",motion:"m1"},
+ {id:"c3",n:3,title:'Joint "Trolley" made',why:"slides along the boom · + is out, away from the pin · 3 parts",thing:["joint","Trolley"],op:"make",trol:1},
+ {id:"c4",n:4,title:"Trolley: travel 0 … 1,500 mm",why:"the rail's length less the trolley's own",thing:["joint","Trolley"],op:"set",trol:1,motion:"m3"},
+ {id:"c5",n:5,title:"Step: Boom to "+S.boomTarget+"° in 5 s",why:"0.5 m/s at the tip – inside the calm-motion rule",thing:["step","Boom to 30°"],op:"make",motion:"m5"},
+ {id:"c6",n:6,title:"Step: Trolley out 1,500 mm in 4.6 s",why:"starts in the last 16 % of the boom's step",thing:["step","Trolley out 1,500 mm"],op:"make",trol:1,motion:"m6"},
+ {id:"c7",n:7,title:'Camera "Front, low"',why:"the whole motion fills 78 % of the picture's width",thing:["camera","Front, low"],op:"make"}];
+ return r.filter(x=>true)}
+function recState(c){ if(c.trol&&S.trolGone) return ["taken back","warn"];
+ if(c.id==="c2"&&S.boomMaxBy!=="helper") return ["yours: "+S.boomMax+"° · helper: 75°","warn"];
+ if(c.id==="c5"&&S.boomTarget!==30) return ["yours: "+S.boomTarget+"° · helper: 30°","warn"];
+ return ["applied","ok"]}
+function motions(){return [
+ {id:"m1",name:"Boom",kind:"joint · turns",sits:"the pedestal",axis:"about the boom pin · + lifts",field:"Highest angle",unit:"°",val:S.boomMax,before:S.boomMax,min:0,parts:"14 parts: boom, trolley, hook, rod …"},
+ {id:"m2",name:"Luffing cylinder",kind:"cylinder",sits:"the pedestal → the boom",axis:"barrel on the pedestal, rod eye on the boom",field:"Stroke",unit:" mm",val:820,fixed:true,parts:"barrel, rod"},
+ {id:"m3",name:"Trolley",kind:"joint · slides",sits:"the boom",axis:"along the boom · + is "+(S.trolFlip?"in, towards the pin":"out, away from the pin"),field:"Travel to",unit:" mm",val:1500,parts:"3 parts: trolley, rope, hook",gone:S.trolGone},
+ {id:"m4",name:"Boom up and out",kind:"lead motion",sits:"Boom, Trolley",axis:"one slider: boom 0 → 30°, then trolley 0 → 1,500 mm",field:"Seconds",unit:" s",val:8,fixed:true,parts:"2 joints"},
+ {id:"m5",name:"Boom to "+S.boomTarget+"°",kind:"animation step",sits:"film “Boom up, trolley out”",axis:"joint Boom · 1.0 s → 6.0 s · smooth",field:"Target",unit:"°",val:S.boomTarget,parts:"moves the boom"},
+ {id:"m6",name:"Trolley out 1,500 mm",kind:"animation step",sits:"film “Boom up, trolley out”",axis:"joint Trolley · 5.2 s → 9.8 s · smooth",field:"Target",unit:" mm",val:1500,parts:"moves the trolley",gone:S.trolGone}]}
+function tryVal(m){return S.tr&&S.tr.thing===m.id?S.tr.value:null}
+function checks(m){const v=tryVal(m)??m.val,out=[];
+ if(m.gone) return [["prob",'The joint "Trolley" is no longer in the project (taken back in Changes)']];
+ if(m.id==="m1"){out.push(["fine","Nothing is left behind: the trolley, the hook and the cylinder's rod ride along"]);
+  out.push(["fine","No clash on the way (14 parts against the 29 that stand still, 9 moments)"]);
+  if(v>84) out.push(["prob","At "+v+"° the rod is "+Math.round((v-84)*9)+" mm past its stroke – it would come out of the barrel"]);
+  else if(v>75) out.push(["look","At "+v+"° the luffing cylinder uses "+Math.round(88+(v-75)*1.6)+" % of its stroke (820 mm)"]);
+  else out.push(["fine","The luffing cylinder uses "+Math.round(v/75*88)+" % of its stroke at "+v+"°"]);
+  if(v<S.boomTarget) out.push(["prob","The film's step “Boom to "+S.boomTarget+"°” asks for more than this limit allows"])}
+ if(m.id==="m2"){out.push(["fine","The rod stays in the barrel over the boom's whole range (0 … "+S.boomMax+"°)"])}
+ if(m.id==="m3"){const fl=S.tr&&S.tr.thing==="m3"&&S.tr.field==="flip"?!S.trolFlip:S.trolFlip;
+  if(fl) out.push(["look","+ moves the trolley towards the boom's pin (3.4 → 1.9 m). “Out” is usually away from it"]);
+  else out.push(["fine","+ moves the trolley away from the boom's pin (3.4 → 4.9 m)"]);
+  out.push(["fine","Nothing is left behind: the rope and the hook ride along"])}
+ if(m.id==="m4") out.push(["fine","Its two rows do not work against each other (the trolley starts when the boom has stopped)"]);
+ if(m.id==="m5"){if(v>S.boomMax) out.push(["prob","The target "+v+"° is past the joint's highest angle ("+S.boomMax+"°)"]);
+  else out.push(["fine","Inside the joint's limits (0 … "+S.boomMax+"°)"]);
+  const sp=(v*Math.PI/180*5.2/5*1.6).toFixed(2);out.push([sp>0.6?"look":"fine","The boom's tip does "+sp+" m/s at most (calm: up to 0.6)"]);
+  if(v>40) out.push(["look","At "+v+"° the boom's tip leaves the picture of camera “Front, low” – the camera needs a new fit"])}
+ if(m.id==="m6") out.push(["fine","Inside the joint's travel (0 … 1,500 mm)"]);
+ return out}
+function nn(m){const k=m.kind.startsWith('joint')?'joint':'step',name=m.id==='m5'?'Boom to 30°':m.name,c=noteCount(k,name);return c?' · '+c+(c===1?' note':' notes'):''}
+function worst(cs){return cs.some(c=>c[0]==="prob")?"prob":cs.some(c=>c[0]==="look")?"look":"fine"}
+function marked(m){return S.marks[m.id]&&!(S.tr&&S.tr.thing===m.id)}
+function openNotes(){return S.notes.filter(n=>n.state!=="closed"&&n.state!=="ignored"&&n.state!=="later").length}
+function noteCount(kind,name){return S.notes.filter(n=>!["closed","ignored"].includes(n.state)&&n.links.some(l=>l[0]===kind&&l[1]===name&&l[2]!=="dropped")).length}
+const STATE_W={open:["open","warn"],tofix:["to fix","warn"],fixing:["being fixed","warn"],look:["fixed – look again","ok"],closed:["closed",""],later:["for later",""],ignored:["ignored",""]};
+// ---------------------------------------------------------------- the model
+function pose(){ // boom angle and trolley travel shown now
+ let b=0,t=0;
+ if(S.tab==="film"||S.playing){const tg=(S.tr&&S.tr.thing==="m5")?S.tr.value:S.boomTarget;
+  const e=x=>x<=0?0:x>=1?1:x*x*(3-2*x);b=tg*e((S.t-1)/5);t=S.trolGone?0:1500*e((S.t-5.2)/4.6)}
+ if(S.pose){b=S.pose.b??b;t=S.pose.t??t}
+ return [b,S.trolFlip&&!S.trolGone?-t*0.4:t]}
+function rotP(x,y,a){const r=-a*Math.PI/180,px=271,py=199;return [px+(x-px)*Math.cos(r)-(y-py)*Math.sin(r),py+(x-px)*Math.sin(r)+(y-py)*Math.cos(r)]}
+function paint(){const [b,t]=pose();
+ $('g_boom').setAttribute('transform',`rotate(${-b} 271 199)`);
+ const [cx,cy]=rotP(350+t/1750*170,214,b),tr=$('trol');
+ tr.setAttribute('x',cx-20);tr.setAttribute('y',cy-7);
+ const r=$('rope');r.setAttribute('x1',cx);r.setAttribute('y1',cy+7);r.setAttribute('x2',cx);r.setAttribute('y2',cy+58);
+ const h=$('hook');h.setAttribute('x',cx-9);h.setAttribute('y',cy+58);
+ const [ex,ey]=rotP(380,203,b),c=$('cyl'),rd=$('rod'),dx=ex-284,dy=ey-268,L=Math.hypot(dx,dy),k=Math.min(1,62/L);
+ c.setAttribute('x1',284);c.setAttribute('y1',268);c.setAttribute('x2',284+dx*k);c.setAttribute('y2',268+dy*k);
+ rd.setAttribute('x1',284+dx*k);rd.setAttribute('y1',268+dy*k);rd.setAttribute('x2',ex);rd.setAttribute('y2',ey);
+ // the range of the picked joint, and the pose that still counts while a try is open
+ let arc="",gh="";const m=curMotion();
+ if(S.tab==="motions"&&m&&m.id==="m1"){const mx=tryVal(m)??m.val,[x0,y0]=rotP(520,196,0),[x1,y1]=rotP(520,196,mx);
+  arc=`<path d="M${x0},${y0} A249,249 0 0 0 ${x1},${y1}" stroke="${S.tr?'#E2B85A':'#91C37F'}" stroke-width="2.5"/>
+   <text x="${x1+6}" y="${y1}" fill="${S.tr?'#E2B85A':'#91C37F'}" font-size="13">${mx}°</text><text x="${x0+6}" y="${y0+4}" fill="#91C37F" font-size="13">0°</text>`;
+  if(S.tr){const [gx,gy]=rotP(560,180,S.tr.before);gh=`<polygon points="262,186 560,170 560,190 262,212" stroke="#91C37F" transform="rotate(${-S.tr.before} 271 199)"/>
+   <text x="${gx-150}" y="${gy-12}" fill="#91C37F" font-size="12" stroke="none">what counts now: ${S.tr.before}°</text>`}}
+ if(S.tab==="motions"&&m&&m.id==="m3"&&!m.gone){const [ax,ay]=rotP(380,226,b),[bx,by]=rotP(540,226,b);
+  arc=`<path d="M${ax},${ay} L${bx},${by}" stroke="#91C37F" stroke-width="2.5" marker-end="url(#ah)"/><text x="${bx+4}" y="${by+4}" fill="#91C37F" font-size="13">+</text>`}
+ $('arc').innerHTML=arc;$('ghost').innerHTML=gh;
+ // note pins on the model
+ let pins="";if(S.tab==="film"){const mb=$('modelbox'),w=mb.clientWidth,hh=mb.clientHeight,k=Math.min(w/600,hh/470),ox=(w-600*k)/2-40*k,oy=(hh-470*k)/2+120*k;
+  S.notes.forEach((n,i)=>{if(n.spot&&Math.abs(S.t-n.t0)<1.2){const [x,y]=rotP(n.spot[0],n.spot[1]+30,b);
+   pins+=`<div class="pin ${n.state==='closed'?'closed':''}" style="left:${ox+x*k}px;top:${oy+y*k}px" data-note="${n.id}">${i+1}</div>`}})}
+ $('pins').innerHTML=pins;
+ $('vstate').textContent=S.tr?("TRY – not counted yet: "+S.tr.label):S.tab==="film"?("film · "+S.t.toFixed(1)+" s of "+(FILM.len+S.holdEnd-0.2).toFixed(1)+" s"):"";
+ $('vstate').style.display=$('vstate').textContent?"":"none";$('vstate').style.bottom=(S.tab==="film"?104:10)+"px";
+ $('vstate').style.background=S.tr?"#C9952B":"#0008"}
+// ---------------------------------------------------------------- pieces
+function curMotion(){return motions().find(m=>m.id===S.cur.motions)}
+function curNote(){return S.notes.find(n=>n.id===S.cur.film)}
+function tabsHTML(){const mo=motions(),nm=mo.filter(m=>marked(m)).length;
+ return `<div class="tabs"><button class="b ${S.tab==='changes'?'on':''}" data-tab="changes">Changes · ${records().length}</button>
+ <button class="b ${S.tab==='motions'?'on':''}" data-tab="motions">Motions · ${nm}/${mo.length} ✓</button>
+ <button class="b ${S.tab==='film'?'on':''}" data-tab="film">Film · ${openNotes()} open</button></div>
+ <div class="filters"><button class="b ${S.filter==='open'?'on':''}" data-filter="open">${S.tab==='motions'?'Not checked yet':'Open'}</button>
+ <button class="b ${S.filter==='says'?'on':''}" data-filter="says">${S.tab==='film'?'By the app':S.tab==='changes'?'Changed since':'Says something'}</button><button class="b ${S.filter==='all'?'on':''}" data-filter="all">All</button></div>`}
+function listHTML(){let h="";
+ if(S.tab==="changes"){h+=`<div class="hint" style="margin-bottom:5px"><b>You asked</b> (15 Dec 10:02, the app's helper – no AI): “boom up, then the trolley out to the tip – a 10 s clip from the front”</div>`;
+  records().forEach(c=>{const [st,cl]=recState(c);if(S.filter==="says"&&cl!=="warn")return;
+   h+=`<div class="step ${cl==='warn'?'look':''} ${st==='taken back'?'off':''} ${S.cur.changes===c.id?'cur':''}" data-rec="${c.id}"><div class="n">${c.n}</div>
+   <div class="tx"><span class="state ${cl}">${E(st)}</span><span class="ttl">${E(c.title)}</span><span class="why">${E(c.why)}</span></div></div>`});
+  h+=`<div class="hint" style="margin-top:6px">A click opens the thing. Nothing here is Blender's undo: one part can be taken back and the rest stays.</div>`}
+ if(S.tab==="motions"){motions().forEach((m,i)=>{const cs=checks(m),w=worst(cs),mk=marked(m);
+   if(S.filter==="open"&&mk&&w==="fine")return;if(S.filter==="says"&&w==="fine")return;
+   h+=`<div class="step ${w==='prob'?'prob':w==='look'?'look':''} ${m.gone?'off':''} ${S.cur.motions===m.id?'cur':''}" data-mot="${m.id}"><div class="n">${i+1}</div>
+   <div class="tx"><span class="state ${mk?'ok':''}">${mk?'✓ '+S.marks[m.id]:'not checked'}</span><span class="ttl">${E(m.name)}</span>
+   <span class="why">${E(m.kind)} · on ${E(m.sits)}${nn(m)}</span></div></div>`});
+  h+=`<div class="hint" style="margin-top:6px">From the base outwards: a wrong first axis shows before what rides on it. A mark falls off by itself when the motion changes.</div>`}
+ if(S.tab==="film"){S.notes.forEach((n,i)=>{const [st,cl]=STATE_W[n.state];if(S.filter==="open"&&["closed","ignored","later"].includes(n.state))return;if(S.filter==="says"&&n.from!=="app")return;
+   h+=`<div class="step ${n.from==='app'?'grey':''} ${['closed','ignored'].includes(n.state)?'off':''} ${S.cur.film===n.id?'cur':''}" data-note="${n.id}"><div class="n">${i+1}</div>
+   <div class="tx"><span class="state ${cl}">${st}</span><span class="ttl">${E(n.text.length>62?n.text.slice(0,60)+'…':n.text)}</span>
+   <span class="why">${E(n.by)} · at ${n.t0.toFixed(1)} s${n.step?' · step “'+E(FILM.steps.find(s=>s.id===n.step).name)+'”':''}</span></div></div>`});
+  h+=`<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap"><button class="b small" id="newnote">+ Note at ${S.t.toFixed(1)} s</button>
+   <button class="b small" id="applist">Remarks by the app</button><button class="b small" id="copylist">List for a meeting</button><button class="b small" id="colleague">For a colleague…</button></div>
+  <div class="hint" style="margin-top:6px">Before the film goes out, Make says: “${openNotes()} note${openNotes()===1?'':'s'} still open” – and lets you go on.</div>`}
+ return h}
+function chips(n){return n.links.map((l,i)=>{const gone=S.trolGone&&l[1].startsWith("Trol");
+  return `<span class="chip ${gone?'gone':l[2]}" data-link="${i}" title="${gone?'no longer in the project – the note keeps its name':'click: show it'}">${E(l[0])} ${E(l[1])}${gone?' – gone':''}
+  ${!gone&&l[2]==='proposed'?'<span class="x" data-keep="'+i+'">keep</span><span class="x" data-drop="'+i+'">drop</span>':''}</span>`}).join("")}
+function cardHTML(){
+ if(S.tab==="changes"){const c=records().find(x=>x.id===S.cur.changes),[st,cl]=recState(c),hs=S.hist[c.id]||[];
+  let h=`<div class="l1"><span class="nm">${c.n} · ${E(c.title)}</span><span class="state ${cl}" style="float:none">${E(st)}</span><span class="sp"></span>
+   ${c.motion?`<button class="b main" data-openmot="${c.motion}">Open it in Motions</button>`:`<button class="b" disabled>Show it</button>`}
+   ${st==='taken back'?`<button class="b" data-putback="1">Put it back</button>`:`<button class="b" data-takeback="${c.id}">Take back…</button>`}</div>
+   <div class="l2 hint">${E(c.thing[0])} “${E(c.thing[1])}” · why: ${E(c.why)}</div>`;
+  if(hs.length) h+=`<div class="l3 hint">${hs.map(E).join("<br>")}</div>`;
+  if(c.id==="c2"&&S.boomMaxBy!=="helper") h+=`<div class="l3"><button class="b small" data-toproposal="1">Back to the helper's 75°</button> <span class="hint">A later helper run will not overwrite your ${S.boomMax}°: it shows both.</span></div>`;
+  return h}
+ if(S.tab==="motions"){const m=curMotion(),ms=motions(),i=ms.findIndex(x=>x.id===m.id),cs=checks(m),tv=tryVal(m),mk=marked(m);
+  let h=`<div class="l1"><button class="b small" data-step="-1">◀</button><span class="hint">${i+1} / ${ms.length}</span><button class="b small" data-step="1">▶</button>
+   <span class="nm">${E(m.name)}</span><span class="hint">${E(m.kind)} · ${E(m.axis)} · moves ${E(m.parts)}</span><span class="sp"></span>
+   <span class="state ${mk?'ok':''}" style="float:none">${mk?'✓ checked '+S.marks[m.id]:(S.marks[m.id]?'changed since it was checked':'not checked')}</span></div>`;
+  if(m.gone){h+=`<div class="l3">${cs.map(c=>`<span class="chk ${c[0]}">${E(c[1])}</span>`).join("")}</div>`;return h}
+  h+=`<div class="l2"><span>${E(m.field)}</span>`;
+  if(m.fixed) h+=`<b>${m.val.toLocaleString()}${m.unit}</b><span class="hint">– set where it is made (${m.id==='m2'?'4 Motion › Cylinders':'Lead motions ▾'}); here it is only checked</span>`;
+  else{h+=`<b>${m.val.toLocaleString()}${m.unit}</b><span class="hint">→</span><input class="t num" id="tryv" value="${tv??m.val}">${m.unit}
+   <button class="b ${S.tr?'':'blue'}" id="trybtn">Try</button>${m.id==='m3'?'<button class="b" id="flipbtn">Try the other way round</button>':''}
+   <button class="b main" id="applybtn" ${S.tr?'':'disabled'}>Apply</button><button class="b" id="resetbtn" ${S.tr?'':'disabled'}>Reset</button>
+   ${m.id==='m1'?'<input type="range" id="sweep" min="0" max="'+(tv??m.val)+'" value="'+(S.pose?S.pose.b:0)+'" style="width:140px" title="move it through its range">':''}`;
+   if(S.tr) h+=`<span class="try">trying ${S.tr.label} – nothing counts until Apply</span>`}
+  h+=`<span class="sp"></span><button class="b ${mk?'':'main'}" id="markbtn" ${S.tr?'disabled':''}>${mk?'Checked ✓':'Checked – next'}</button></div>
+  <div class="l3">${cs.map(c=>`<span class="chk ${c[0]}">${E(c[1])}</span>`).join("")}</div>
+  <div class="l3 keys"><span class="kbd">←</span> <span class="kbd">→</span> back / next · <span class="kbd">T</span> try · <span class="kbd">Enter</span> apply, or checked and next · <span class="kbd">Esc</span> reset</div>`;
+  return h}
+ // film
+ if(S.newNote){const n=S.newNote;return `<div class="l1"><span class="nm">New note at ${n.t0.toFixed(1)} s</span><span class="hint">${n.spot?'on the part you clicked':'click a part in the view to point at it'}</span></div>
+  <div class="l2"><textarea class="t" id="nt" rows="2" style="flex:1" placeholder="What is wrong, or what do you want?">${E(n.text)}</textarea></div>
+  <div class="l3"><span class="hint">The app proposes – keep or drop each: </span>${chips(n)}</div>
+  <div class="l2"><button class="b main" id="savenote">Save the note</button><button class="b" id="cancelnote">Cancel</button></div>`}
+ const n=curNote();if(!n) return `<div class="hint">No note picked.</div>`;
+ const [st,cl]=STATE_W[n.state];
+ let h=`<div class="l1"><span class="nm">${E(n.by)}</span><span class="hint">${n.when} · at ${n.t0.toFixed(1)} s${n.step?' · '+Math.round(n.f*100)+' % into “'+E(FILM.steps.find(s=>s.id===n.step).name)+'”':''}</span>
+  <span class="sp"></span><span class="state ${cl}" style="float:none">${st}${n.who?' · '+E(n.who):''}</span></div>
+  <div class="l2" style="font-size:13.5px">${E(n.text)}</div><div class="l3">${chips(n)}</div>`;
+ if(n.state==="open") h+=`<div class="l2"><button class="b main" data-ans="fix-me">${n.fix?'Fix: '+E(n.fix):'Fix it myself'}</button><button class="b" data-ans="later">Later</button>
+   <button class="b" data-ans="ignore">Ignore…</button><span class="hint">or let</span><button class="b small" data-ans="fix-col">a colleague…</button>
+   <button class="b small" data-ans="fix-ai" title="Off: the AI helper is not switched on (Settings › Helper)">the AI (off)</button><span class="hint">fix it</span></div>`;
+ if(n.state==="tofix"||n.state==="fixing"){if(n.id==="n1"){const tv=S.tr&&S.tr.thing==="m5"?S.tr.value:S.boomTarget;
+   h+=`<div class="l2"><span>Step “Boom to ${S.boomTarget}°” · Target</span><b>${S.boomTarget}°</b><span class="hint">→</span><input class="t num" id="fixv" value="${tv}">°
+   <button class="b ${S.tr?'':'blue'}" id="fixtry">Try – play this stretch</button><button class="b main" id="fixapply" ${S.tr?'':'disabled'}>Apply</button><button class="b" id="fixreset" ${S.tr?'':'disabled'}>Reset</button>
+   ${S.tr?'<span class="try">trying '+S.tr.label+'</span>':'<span class="hint">opened from the note’s link: no searching in the panels</span>'}</div>
+   <div class="l3">${checks(motions()[4]).map(c=>`<span class="chk ${c[0]}">${E(c[1])}</span>`).join("")}</div>`}
+  else h+=`<div class="l2"><button class="b main" data-fixed="1">I fixed it – look again</button><span class="hint">or change the linked thing: a click on a link opens it</span></div>`}
+ if(n.state==="look") h+=`<div class="l2"><button class="b main" data-close="1">Good – close</button><button class="b" data-notyet="1">Not yet</button><button class="b small" id="replay">Play that stretch</button>
+   <span class="hint">only the note's writer or the project's owner closes it</span></div>${n.id==="n1"&&S.old!==null?cmpHTML():""}`;
+ if(n.state==="later"||n.state==="ignored"||n.state==="closed") h+=`<div class="l2"><button class="b small" data-reopen="1">Open it again</button>${n.reason?'<span class="hint">reason: '+E(n.reason)+'</span>':''}</div>`;
+ return h}
+function mini(a){const [x,y]=rotP(560,180,a);return `<svg viewBox="150 -70 460 410"><rect x="120" y="292" width="230" height="38" fill="#B9BEC2"/><rect x="248" y="196" width="46" height="96" fill="#B9BEC2"/>
+ <polygon points="262,186 560,170 560,190 262,212" fill="#F6A900" transform="rotate(${-a} 271 199)"/>${y<-60?'<text x="330" y="330" fill="#E0605A" font-size="20">tip out of the picture</text>':''}</svg>`}
+function cmpHTML(){return `<div class="cmp"><div>${mini(S.old)}before the fix · at 6.0 s · ${S.old}°</div><div>${mini(S.boomTarget)}now · at 6.0 s · ${S.boomTarget}°</div></div>`}
+function tlHTML(){const L=FILM.len+S.holdEnd-0.2,pc=t=>(100*t/L).toFixed(2)+"%";
+ let h=`<div class="row1"><button class="b small" id="play">${S.playing?'❚❚':'▶'}</button><span class="hint">Boom up, trolley out · ${L.toFixed(1)} s · built</span>
+  <span class="sp" style="flex:1"></span><span class="hint">marks = notes · bars = steps · click to stand at a moment</span></div><div class="track" id="track">`;
+ FILM.steps.forEach(s=>{if(s.id==="s2"&&S.trolGone)return;h+=`<div class="sb ${s.cls}" style="left:${pc(s.t0)};width:${pc(s.t1-s.t0)}">${E(s.id==='s1'?'Boom to '+S.boomTarget+'°':s.name)}</div>`});
+ S.notes.forEach((n,i)=>{h+=`<div class="mk ${['closed','ignored'].includes(n.state)?'closed':''} ${S.cur.film===n.id?'cur':''}" style="left:${pc(n.t0)}" data-note="${n.id}"><span>${i+1}</span></div>`});
+ h+=`<div class="now" style="left:${pc(S.t)}"></div></div>`;return h}
+function sideHTML(){ // the app's own side panel: the picked thing's row is open, as if the user had gone there
+ const m=curMotion(),n=curNote();let open="",body="";
+ if(S.tab==="motions"||(S.tab==="changes"&&["c1","c2","c3","c4"].includes(S.cur.changes))){open="4";
+  const j=S.tab==="motions"?m:(S.cur.changes<"c3"?motions()[0]:motions()[2]);
+  if(j.kind.startsWith("joint")&&!j.gone){const nn=noteCount("joint",j.name);
+   body=`<div class="fld"><b>Joints › ${E(j.name)}</b><span class="hint">${nn?nn+' note'+(nn>1?'s':''):''}</span></div>
+   <div class="fld"><span>Type</span><span class="v">${j.id==='m1'?'Rotate':'Slide'}</span></div><div class="fld"><span>Sits on</span><span class="v">${E(j.sits)}</span></div>
+   <div class="fld"><span>Min</span><span class="v">0${j.unit}</span></div>
+   <div class="fld hot"><span>Max</span><span class="v">${(tryVal(j)??j.val).toLocaleString()}${j.unit}</span></div>
+   <div class="hint">The same row you would have clicked to in 4 Motion – the review only brings you there.</div>`}
+  else if(j.kind==="cylinder") body=`<div class="fld"><b>Cylinders › Luffing cylinder</b></div><div class="fld"><span>Stroke</span><span class="v">820 mm</span></div>`;
+  else if(j.kind==="lead motion") body=`<div class="fld"><b>Lead motions ▾ › Boom up and out</b></div>`}
+ if(S.tab==="film"||(S.tab==="motions"&&m.kind==="animation step")||(S.tab==="changes"&&["c5","c6"].includes(S.cur.changes))){open="6";
+  body=`<div class="fld"><b>Steps › Boom to ${S.boomTarget}°</b><span class="hint">${noteCount("step","Boom to 30°")?noteCount("step","Boom to 30°")+' note':''}</span></div>
+  <div class="fld ${S.tr&&S.tr.thing==='m5'?'hot':''}"><span>Target</span><span class="v">${(S.tr&&S.tr.thing==='m5')?S.tr.value:S.boomTarget}°</span></div>
+  <div class="fld"><span>Start · seconds</span><span class="v">1.0 · 5.0 s</span></div>${S.trolGone?'':'<div class="fld"><b>Steps › Trolley out 1,500 mm</b><span class="hint">'+(noteCount("step","Trolley out 1,500 mm")?'1 note':'')+'</span></div>'}`}
+ const sec=[["1","1 Import","test_crane_a"],["2","2 Structure","43 parts"],["3","3 Looks","7 groups"],["4","4 Motion",S.trolGone?"1 joint · 1 cylinder":"2 joints · 1 cylinder"],
+  ["5","5 Scene & Render","Product"],["6","6 Animation","built · "+(FILM.len+S.holdEnd-0.2).toFixed(1)+" s"],["7","7 Render queue",openNotes()?openNotes()+" notes still open":"empty"]];
+ return sec.map(s=>`<div class="sbar ${open===s[0]?'open':''}"><span>${s[1]}</span><span class="st">${s[2]}</span></div>${open===s[0]&&body?'<div class="inset">'+body+'</div>':''}`).join("")}
+function plainLeft(){return `<div class="h">Workspace <span class="hint">All functions</span></div><div class="sbar"><span>Live preview</span><span class="st">off</span></div>
+ <div class="sbar"><span>Learning hub</span><span class="st">View</span></div><div class="sbar"><span>What's next</span><span class="st">Render image</span></div>
+ <div class="hint" style="margin-top:8px">The left panel as it is today. The review is ${dir==='win'?'in its own window':'in the side panel'} in this direction.</div>`}
+function review(){return `<div class="h">Review <button class="b small" id="rvclose">Done</button></div>`+tabsHTML()+listHTML()}
+// ---------------------------------------------------------------- drawing everything
+function layout(){const [W,H]=SCR[scr],app=$('app');app.style.width=W+"px";app.style.height=H+"px";
+ const lw=LEFT_W,sw=dir==="side"?SIDE_W+60:SIDE_W;
+ $('left').style.width=lw+"px";$('side').style.width=sw+"px";$('view').style.left=lw+"px";$('view').style.right=sw+"px";
+ const st=$('stage'),k=fit?Math.min(1,(st.clientWidth)/W):1;$('scale').style.transform=`scale(${k})`;$('scale').dataset.k=k;
+ $('scale').style.width=W+"px";$('scale').style.height=(who==="page"?"auto":H*k+"px");st.style.height=who==="page"?"auto":(H*k+4)+"px";
+ let vw=W-lw-sw,vh=H-26,note="";
+ $('modelbox').style.top=(dir==="main"&&$('bar').style.display!=="none"?Math.min($('bar').offsetHeight+14,H*0.45):0)+"px";$('modelbox').style.bottom=(S.tab==="film"?96:0)+"px";
+ if(dir==="main"){vh-=S.tab==="film"?(118+88):118;note="the bar over the view takes 118 px"+(S.tab==="film"?", the time line 88 px":"")}
+ if(dir==="win"){note="the review window (760 × 560) floats over it – or goes to a second screen"}
+ if(dir==="side"){note="the side panel is 460 px wide here and the card wraps to several lines"}
+ $('free').textContent=`3D view left free: ${vw} × ${vh} px (${Math.round(100*vw*vh/(W*H))} % of the screen) – ${note}`}
+function draw(){document.body.className=mode==="light"?"light":"";
+ $('app').style.display=who==="page"?"none":"";$('page').style.display=who==="page"?"block":"none";
+ if(who==="page"){pageDraw();layout();story();return}
+ layout();const card=`<div class="card">${cardHTML()}</div>`;
+ $('bar').style.display=dir==="main"?"":"none";$('win').style.display=dir==="win"?"flex":"none";
+ $('tl').style.display=(S.tab==="film")?"":"none";
+ $('tl').innerHTML=tlHTML();
+ if(dir==="main"){$('left').innerHTML=review();$('bar').innerHTML=cardHTML();$('side').innerHTML=sideHTML()}
+ if(dir==="win"){$('left').innerHTML=plainLeft();$('side').innerHTML=sideHTML();const w=$('win');w.style.left="312px";w.style.top="40px";w.style.width="760px";w.style.height="560px";
+  w.innerHTML=`<div class="title"><span>Review – test_crane_a</span><span>— ☐ ✕</span></div><div class="body"><div class="cols"><div>${tabsHTML()+listHTML()}</div><div>${card}</div></div></div>`}
+ if(dir==="side"){$('left').innerHTML=plainLeft();$('side').innerHTML=`<div class="sbar open"><span>Review</span><span class="st">${S.tab}</span></div><div class="inset" style="margin-left:0">${tabsHTML()+listHTML()}<hr style="border:0;border-top:1px solid var(--edge)">${card}</div>`+sideHTML()}
+ $('dlg').innerHTML=dlgHTML();paint();story();
+ document.querySelectorAll('#help [data-dir]').forEach(b=>b.classList.toggle('on',b.dataset.dir===dir));
+ document.querySelectorAll('#help [data-scr]').forEach(b=>b.classList.toggle('on',b.dataset.scr===scr));
+ document.querySelectorAll('#help [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+ document.querySelectorAll('#help [data-fit]').forEach(b=>b.classList.toggle('on',+b.dataset.fit===fit));
+ document.querySelectorAll('#help [data-who]').forEach(b=>b.classList.toggle('on',b.dataset.who===who))}
+function dlgHTML(){const d=S.dlg;if(!d)return"";const W=(t,b)=>`<div class="win dlg"><div class="title"><span>${t}</span><span data-dlg="x" style="cursor:pointer">✕</span></div><div class="body">${b}</div></div>`;
+ if(d.kind==="takeback") return W("Take back: the trolley",`<p style="margin:0 0 6px">This takes back <b>Joint “Trolley”</b> – the app's own opposite action, not Ctrl+Z. Everything else stays as it is.</p>
+  <div class="hint">Also goes, because it hangs on it:</div><span class="chk look">its travel 0 … 1,500 mm (change 4)</span><span class="chk look">1 step: “Trolley out 1,500 mm” (change 6) – the boom's step keeps its time</span>
+  <span class="chk look">1 note loses its link: Jan's “The trolley stops very abruptly” – it keeps the name</span>
+  <div class="hint" style="margin-top:6px">Stays: the boom, its limit, its step, the camera, the cylinder.</div>
+  <div style="margin-top:8px;display:flex;gap:6px"><button class="b main" data-dlg="tb-ok">Take these 3 back</button><button class="b" data-dlg="x">Cancel</button></div>`);
+ if(d.kind==="ignore") return W("Ignore this note",`<input class="t" id="reason" style="width:100%" placeholder="Why, in a few words (the customer wants it this way …)"><div style="margin-top:8px;display:flex;gap:6px"><button class="b main" data-dlg="ig-ok">Ignore</button><button class="b" data-dlg="x">Cancel</button></div>`);
+ if(d.kind==="col") return W("A colleague fixes it",`<input class="t" id="colname" style="width:100%" value="Jan"><div class="hint" style="margin-top:6px">He sees it as “to fix · Jan” when he opens the project (read-only is enough to answer; his notes go into his own small file).</div>
+  <div style="margin-top:8px;display:flex;gap:6px"><button class="b main" data-dlg="col-ok">Hand it to him</button><button class="b" data-dlg="x">Cancel</button></div>`);
+ if(d.kind==="ai") return W("The AI fixes it",`<p style="margin:0 0 6px">Off. With the helper switched on (Settings › Helper) the note's words, its links and their values go to the AI as text; what comes back is a <b>proposal</b> in Changes – you try it and apply it, it never goes straight into the project.</p>
+  <span class="chk look">A picture of the film leaves the PC only with its own tick – off from the start</span><div style="margin-top:8px"><button class="b" data-dlg="x">Close</button></div>`);
+ if(d.kind==="list") return W("List for a meeting",`<pre class="copy" id="listtxt">${E(listText())}</pre><div style="display:flex;gap:6px"><button class="b main" data-dlg="copy">Copy</button><button class="b" data-dlg="x">Close</button><span class="hint" id="copied"></span></div>`);
+ if(d.kind==="colleague") return W("Notes from a colleague",`<span class="chk">He has Fresing Render and the shared folder: he opens the project (read-only is enough) and writes notes – they land in his own small file beside the project.</span>
+  <span class="chk">He has no Fresing Render: send him the film page (one file). He writes notes on it and sends a small notes file back; “Take in a notes file…” adds it.</span>
+  <span class="chk look">Nothing he sends can change the project: a notes file is text, checked line by line.</span>
+  <span class="chk look">A customer gets the film or the page only – never this list, the changes, the checks or other people's notes.</span>
+  <div style="margin-top:8px;display:flex;gap:6px"><button class="b main" data-dlg="page">Show the page he gets</button><button class="b" data-dlg="takein">Take in a notes file…</button><button class="b" data-dlg="x">Close</button></div>`);
+ return ""}
+function listText(){let t="Review notes – test_crane_a · film “Boom up, trolley out” · "+openNotes()+" open\n\n";
+ S.notes.forEach((n,i)=>{const [st]=STATE_W[n.state];t+=`${i+1}. [${st}${n.who?' · '+n.who:''}] at ${n.t0.toFixed(1)} s – ${n.text}\n   ${n.by}, ${n.when}`+
+  (n.links.filter(l=>l[2]!=="dropped").length?" · about: "+n.links.filter(l=>l[2]!=="dropped").map(l=>l[0]+" “"+l[1]+"”").join(", "):"")+(n.reason?"\n   reason: "+n.reason:"")+"\n"});return t}
+// ---------------------------------------------------------------- the colleague's page
+let PN=[];
+function pageDraw(){$('page').innerHTML=`<div class="pg"><h2>Boom up, trolley out – for your remarks</h2>
+ <div>From Sebastian, 15 Dec 2026. Play the film, stop where something is not right, and write a note. Then <b>Save my notes</b> and send the small file back.
+ Nothing is uploaded: this page is one file on your own computer.</div>
+ <div class="film"><svg viewBox="0 0 640 420" id="pcrane"></svg></div>
+ <div style="display:flex;gap:8px;align-items:center"><button id="pplay">${S.playing?'❚❚':'▶'}</button><input type="range" id="pt" min="0" max="10" step="0.1" value="${S.t}" style="flex:1"><span id="ptt">${S.t.toFixed(1)} s</span></div>
+ <div style="display:flex;gap:8px;margin-top:10px"><input id="pname" placeholder="Your name" value="Jan" style="width:140px"><input id="ptext" placeholder="Your note at this moment" style="flex:1"><button id="padd">Add note</button></div>
+ <table><tr><th>At</th><th>Note</th></tr>${PN.map(n=>`<tr><td>${n.t0.toFixed(1)} s</td><td>${E(n.text)}</td></tr>`).join("")||'<tr><td colspan="2" style="color:#667">No notes yet.</td></tr>'}</table>
+ <div style="margin-top:10px"><button class="go" id="psave" ${PN.length?'':'disabled'}>Save my notes</button> <span style="color:#667;font-size:12.5px">writes “test_crane_a-notes-&lt;name&gt;.frnotes” – a small text file</span></div></div>`;
+ const src=$('crane').innerHTML;$('pcrane').innerHTML=src.replace(/id="/g,'id="p_');const [b,t]=pose();
+ const q=id=>document.getElementById('p_'+id);q('g_boom').setAttribute('transform',`rotate(${-b} 271 199)`);const [cx,cy]=rotP(350+t/1750*170,214,b);
+ q('trol').setAttribute('x',cx-20);q('trol').setAttribute('y',cy-7);q('rope').setAttribute('x1',cx);q('rope').setAttribute('y1',cy+7);q('rope').setAttribute('x2',cx);q('rope').setAttribute('y2',cy+58);
+ q('hook').setAttribute('x',cx-9);q('hook').setAttribute('y',cy+58);q('arc').innerHTML="";q('ghost').innerHTML="";q('cyl').setAttribute('stroke','none');q('rod').setAttribute('stroke','none')}
+function saveNotes(){const w="w-"+Math.random().toString(16).slice(2,10),name=($('pname').value||"colleague").slice(0,40);
+ const lines=PN.map((n,i)=>JSON.stringify({e:"note",id:"n-"+Math.random().toString(16).slice(2,14),n:1,t:new Date().toISOString(),w:w,by:name,from:"colleague",text:n.text,
+  at:{anim:{kind:"animation",id:"",name:"Boom up, trolley out"},t0:n.t0,t1:n.t0}}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join("\n")+"\n"],{type:"text/plain"}));a.download="test_crane_a-notes-"+name.replace(/[^A-Za-z0-9]+/g,"_")+".frnotes";a.click()}
+// ---------------------------------------------------------------- the story line
+const STORY=[
+ ["<b>1 · Changes.</b> A helper (no AI: the app's own rules) did seven things. Click change <b>2 “Boom: highest angle 75°”</b>, then <b>Open it in Motions</b>.",()=>S.tab==="motions"],
+ ["<b>2 · Try.</b> Type <b>80</b> in the field and press <b>Try</b>: the boom goes to 80°, the outline shows what still counts (75°), the checks answer in words.",()=>S.tr||S.boomMax!==75],
+ ["<b>3 · Apply</b> (or Reset – then nothing happened). The side panel shows the same value: the review only brought you to the row.",()=>S.boomMax!==75&&!S.tr],
+ ["<b>4 · Back in Changes</b> the list says “yours: 80° · helper: 75°”. Try <b>Take back…</b> on change 3 (the trolley) to see what hangs on it – then <b>Put it back</b>. Then open <b>Film</b>.",()=>S.tab==="film"],
+ ["<b>5 · Film.</b> Note 1 is yours, at 4.1 s, with the joint and the step linked. Answer it: <b>Fix it myself</b>.",()=>S.notes[0].state!=="open"],
+ ["<b>6 · The fix.</b> The linked step's target is right there: type <b>40</b>, <b>Try – play this stretch</b>, then <b>Apply</b>.",()=>S.notes[0].state==="look"||S.notes[0].state==="closed"],
+ ["<b>7 · Look again.</b> Before and after side by side. <b>Good – close</b>.",()=>S.notes[0].state==="closed"],
+ ["<b>Done.</b> Also try: note 3 (the app's own remark, one click fixes it) · <b>+ Note</b> (click a part: the app proposes links) · <b>For a colleague…</b> · the three places and two screens above.",()=>false]];
+function story(){if(who==="page"){$('story').innerHTML="<b>The colleague's page.</b> One file, no Fresing Render needed: play, stop, write a note, <b>Save my notes</b> – a small text file comes back to you. He sees no changes, no checks, no one else's notes.";return}
+ while(S.storyAt<STORY.length-1&&STORY[S.storyAt][1]())S.storyAt++;$('story').innerHTML=STORY[S.storyAt][0]}
+// ---------------------------------------------------------------- actions
+function resetTry(say){if(S.tr){S.tr=null;S.pose=null}}
+function setTab(t){resetTry();S.tab=t;S.pose=null;S.filter=t==="motions"?"all":"open";S.playing=false;if(t!=="film")S.t=0}
+function gotoMotion(id){resetTry();S.cur.motions=id;S.pose=id==="m1"?{b:0}:id==="m3"?{b:0,t:0}:null;if(id==="m5"||id==="m6"){S.pose=null}}
+function play(from,to,then){S.playing=true;S.t=from;const t0=performance.now();(function f(now){if(!S.playing)return;S.t=Math.min(to,from+(now-t0)/1000*2.2);
+  if(who==="page"){pageDraw()}else{paint();$('tl').innerHTML=tlHTML()}
+  if(S.t<to)requestAnimationFrame(f);else{S.playing=false;then&&then();draw()}})(t0)}
+function sweepTo(b,then){const from=(S.pose&&S.pose.b)||0,t0=performance.now();(function f(now){const k=Math.min(1,(now-t0)/500);S.pose={b:from+(b-from)*k};paint();if(k<1)requestAnimationFrame(f);else then&&then()})(t0)}
+document.addEventListener('click',ev=>{const t=ev.target,d=t.dataset||{},p=x=>t.closest(x);
+ if(d.dir){dir=d.dir;draw();return}if(d.scr){scr=d.scr;draw();return}if(d.mode){mode=d.mode;draw();return}if(d.fit){fit=+d.fit;draw();return}
+ if(d.who){who=d.who;S.playing=false;draw();return}
+ if(t.id==="reset"){fresh();PN=[];who="me";draw();return}
+ if(who==="page"){if(t.id==="pplay"){if(S.playing){S.playing=false;pageDraw()}else play(S.t>=10?0:S.t,10)}
+  if(t.id==="padd"&&$('ptext').value.trim()){PN.push({t0:S.t,text:$('ptext').value.trim().slice(0,400)});pageDraw()}
+  if(t.id==="psave")saveNotes();return}
+ if(d.tab){setTab(d.tab);draw();return}if(d.filter){S.filter=d.filter;draw();return}
+ if(t.id==="rvbtn"||t.id==="rvclose"){alert("Leaving the review: an open try is reset, everything else stays as you left it. (In the mock-up the review stays open.)");return}
+ const rec=p('[data-rec]');if(rec){S.cur.changes=rec.dataset.rec;draw();return}
+ const mot=p('[data-mot]');if(mot){gotoMotion(mot.dataset.mot);draw();return}
+ if(d.keep!==undefined||d.drop!==undefined){const n=S.newNote||curNote();n.links[+(d.keep??d.drop)][2]=d.keep!==undefined?"kept":"dropped";draw();return}
+ const lk=p('[data-link]');if(lk&&!S.newNote){const n=curNote(),l=n.links[+lk.dataset.link];if(lk.classList.contains('gone'))return;
+  if(l[0]==="joint"){setTab("motions");gotoMotion(l[1]==="Boom"?"m1":"m3")}else if(l[0]==="step"){setTab("motions");gotoMotion(l[1].startsWith("Boom")?"m5":"m6")}draw();return}
+ const nt=p('[data-note]');if(nt){S.newNote=null;S.cur.film=nt.dataset.note;if(S.tab!=="film")setTab("film");S.t=curNote().t0;draw();return}
+ if(d.openmot){setTab("motions");gotoMotion(d.openmot);draw();return}
+ if(d.takeback){if(["c3","c4","c6"].includes(d.takeback))S.dlg={kind:"takeback"};else alert("In the mock-up only the trolley (changes 3, 4 and 6) can be taken back. In the app every change can.");draw();return}
+ if(d.putback){S.trolGone=false;draw();return}
+ if(d.toproposal){S.boomMax=75;S.boomMaxBy="helper";S.hist.c2.push("15 Dec 10:09 · you went back to the helper's 75°");draw();return}
+ if(d.step){const ms=motions(),i=ms.findIndex(m=>m.id===S.cur.motions);gotoMotion(ms[(i+ +d.step+ms.length)%ms.length].id);draw();return}
+ if(t.id==="trybtn"){const m=curMotion(),v=parseFloat($('tryv').value);if(isNaN(v))return;S.tr={thing:m.id,field:m.field,before:m.val,value:v,label:m.name+" · "+m.field.toLowerCase()+" "+v+m.unit};
+  draw();if(m.id==="m1")sweepTo(v);return}
+ if(t.id==="flipbtn"){S.tr={thing:"m3",field:"flip",before:S.trolFlip,value:!S.trolFlip,label:"Trolley · the other way round"};S.pose={b:0,t:900};draw();return}
+ if(t.id==="applybtn"&&S.tr){const m=curMotion();if(S.tr.field==="flip"){S.trolFlip=S.tr.value}else if(m.id==="m1"){S.boomMax=S.tr.value;S.boomMaxBy="you";S.hist.c2.push("15 Dec 10:05 · you applied "+S.tr.value+"° in the review (first proposal: 75°)")}
+  else if(m.id==="m5"){S.boomTarget=S.tr.value}S.tr=null;delete S.marks[m.id];draw();return}
+ if(t.id==="resetbtn"){resetTry();S.pose=curMotion().id==="m1"?{b:0}:null;draw();return}
+ if(t.id==="markbtn"){const m=curMotion();if(!marked(m)){S.marks[m.id]="today";const ms=motions(),i=ms.findIndex(x=>x.id===m.id);if(i<ms.length-1)gotoMotion(ms[i+1].id)}draw();return}
+ if(t.id==="play"){if(S.playing){S.playing=false;draw()}else play(S.t>=FILM.len-0.05?0:S.t,FILM.len);return}
+ if(p('#track')&&!p('.mk')){const r=$('track').getBoundingClientRect();S.t=Math.max(0,Math.min(FILM.len,(ev.clientX-r.left)/r.width*(FILM.len+S.holdEnd-0.2)));draw();return}
+ if(t.id==="newnote"){S.newNote={t0:S.t,text:"",spot:null,links:[["step",S.t<5.2?"Boom to 30°":"Trolley out 1,500 mm","proposed"],["camera","Front, low","proposed"]]};draw();return}
+ if(p('#crane')&&S.newNote){const onBoom=S.t<5.2;S.newNote.spot=[470,150];S.newNote.links=[["part",onBoom?"Boom":"Trolley","proposed"],["joint",onBoom?"Boom":"Trolley","proposed"],
+   ["step",onBoom?"Boom to 30°":"Trolley out 1,500 mm","proposed"],["camera","Front, low","proposed"],["function","6 Animation › Steps","proposed"]];S.newNote.text=$('nt').value;draw();return}
+ if(t.id==="savenote"){const n=S.newNote;n.text=$('nt').value.trim()||"(no words)";n.links=n.links.filter(l=>l[2]!=="dropped").map(l=>[l[0],l[1],"kept"]);
+  Object.assign(n,{id:"n"+(S.notes.length+1),from:"me",by:"You",when:"today",step:n.t0<5.2?"s1":"s2",f:0.5,state:"open"});S.notes.push(n);S.cur.film=n.id;S.newNote=null;draw();return}
+ if(t.id==="cancelnote"){S.newNote=null;draw();return}
+ if(d.ans){const n=curNote();if(d.ans==="fix-me"){if(n.fix){S.holdEnd=1.2;n.state="look";n.who="the app's proposal"}else{n.state="tofix";n.who="you";if(n.id==="n1"){S.old=S.boomTarget;S.t=6}}}
+  if(d.ans==="later"){n.state="later"}if(d.ans==="ignore")S.dlg={kind:"ignore"};if(d.ans==="fix-col")S.dlg={kind:"col"};if(d.ans==="fix-ai")S.dlg={kind:"ai"};draw();return}
+ if(t.id==="fixtry"){const v=parseFloat($('fixv').value);if(isNaN(v))return;S.tr={thing:"m5",field:"Target",before:S.boomTarget,value:v,label:"step target "+v+"°"};curNote().state="fixing";draw();play(1,6.4);return}
+ if(t.id==="fixapply"&&S.tr){S.boomTarget=S.tr.value;S.tr=null;curNote().state="look";S.t=6;draw();return}
+ if(t.id==="fixreset"){resetTry();curNote().state="tofix";draw();return}
+ if(d.fixed){curNote().state="look";draw();return}if(d.close){curNote().state="closed";draw();return}
+ if(d.notyet){const n=curNote();n.state="tofix";draw();return}if(d.reopen){curNote().state="open";curNote().who="";draw();return}
+ if(t.id==="replay"){play(Math.max(0,curNote().t0-3),Math.min(FILM.len,curNote().t0+2.5));return}
+ if(t.id==="applist"){S.filter="says";draw();return}if(t.id==="copylist"){S.dlg={kind:"list"};draw();return}if(t.id==="colleague"){S.dlg={kind:"colleague"};draw();return}
+ if(d.dlg){const n=curNote();if(d.dlg==="tb-ok"){S.trolGone=true;S.dlg=null}
+  else if(d.dlg==="ig-ok"){n.state="ignored";n.reason=$('reason').value||"no reason given";S.dlg=null}
+  else if(d.dlg==="col-ok"){n.state="tofix";n.who=$('colname').value||"a colleague";S.dlg=null}
+  else if(d.dlg==="copy"){navigator.clipboard&&navigator.clipboard.writeText(listText());$('copied').textContent="copied";return}
+  else if(d.dlg==="page"){who="page";S.dlg=null}
+  else if(d.dlg==="takein"){S.notes.push({id:"n"+(S.notes.length+1),from:"colleague",by:"Jan (notes file)",when:"today",t0:2.4,step:"s1",f:0.28,text:"Could the camera be a little lower at the start?",spot:null,
+    links:[["step","Boom to 30°","proposed"],["camera","Front, low","proposed"]],state:"open"});S.dlg=null}
+  else S.dlg=null;draw();return}});
+document.addEventListener('input',ev=>{if(ev.target.id==="sweep"){S.pose={b:+ev.target.value};paint()}
+ if(ev.target.id==="pt"){S.t=+ev.target.value;pageDraw()}});
+document.addEventListener('keydown',ev=>{if(who==="page"||/INPUT|TEXTAREA/.test(ev.target.tagName)&&ev.key!=="Enter"&&ev.key!=="Escape")return;
+ if(S.tab!=="motions")return;const click=id=>{const b=$(id);if(b&&!b.disabled){b.click();return true}};
+ if(ev.key==="ArrowRight"){document.querySelector('[data-step="1"]').click();ev.preventDefault()}
+ if(ev.key==="ArrowLeft"){document.querySelector('[data-step="-1"]').click();ev.preventDefault()}
+ if(ev.key==="t"||ev.key==="T"){click('trybtn')}
+ if(ev.key==="Enter"){if(ev.target.id==="tryv"&&!S.tr){click('trybtn')}else if(!click('applybtn'))click('markbtn');ev.preventDefault()}
+ if(ev.key==="Escape"){click('resetbtn')}});
+window.addEventListener('resize',()=>draw());
+fresh();draw();
+</script>
+</body>
+</html>

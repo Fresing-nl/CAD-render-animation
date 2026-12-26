@@ -1,0 +1,862 @@
+{
+ "machine": "Claude Code web machine, 4 cores, no graphics card, SHARED with other agents (one rendering on cores 2-3); timed runs pinned to core 1 (taskset -c 1)",
+ "fps": 25,
+ "seconds": 300,
+ "cases": [
+  {
+   "type": "NORTH_SEA",
+   "knots": 0.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 5.443803260512106e-16,
+    "roll": 6.855270191294194e-05,
+    "pitch": 0.00011474146550518715
+   },
+   "zeta_sea": 0.0447,
+   "zeta_run": 0.0442,
+   "zeta_closed_form_terms": 0.0447,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 0.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 9.839271949050717e-16,
+    "roll": 0.0001555026654890769,
+    "pitch": 0.0001164163519874177
+   },
+   "zeta_sea": 0.0398,
+   "zeta_run": 0.0401,
+   "zeta_closed_form_terms": 0.0398,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 0.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 1.1422556019780912e-15,
+    "roll": 8.818139613609192e-05,
+    "pitch": 0.0001210020039156763
+   },
+   "zeta_sea": 0.0508,
+   "zeta_run": 0.0514,
+   "zeta_closed_form_terms": 0.0508,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 0.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 8.626680273928979e-16,
+    "roll": 8.953290671604824e-05,
+    "pitch": 0.00010551997757731942
+   },
+   "zeta_sea": 0.0526,
+   "zeta_run": 0.0522,
+   "zeta_closed_form_terms": 0.0526,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 0.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 6.35110380393079e-16,
+    "roll": 6.85527019127744e-05,
+    "pitch": 0.00011474146550538232
+   },
+   "zeta_sea": 0.0447,
+   "zeta_run": 0.0442,
+   "zeta_closed_form_terms": 0.0447,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 6.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 4.0429788255912105e-14,
+    "roll": 7.112315422759153e-05,
+    "pitch": 0.00012788629663531013
+   },
+   "zeta_sea": 0.0459,
+   "zeta_run": 0.0453,
+   "zeta_closed_form_terms": 0.0459,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 6.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 4.053867005810833e-14,
+    "roll": 0.000194344295076792,
+    "pitch": 0.0001436426307275104
+   },
+   "zeta_sea": 0.0374,
+   "zeta_run": 0.038,
+   "zeta_closed_form_terms": 0.0374,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 6.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 2.6490654653672737e-14,
+    "roll": 0.00010382320363522503,
+    "pitch": 0.00013331118092982245
+   },
+   "zeta_sea": 0.0498,
+   "zeta_run": 0.0514,
+   "zeta_closed_form_terms": 0.0498,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 6.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.0021159388406732e-14,
+    "roll": 8.134353570911717e-05,
+    "pitch": 8.763547690712564e-05
+   },
+   "zeta_sea": 0.0522,
+   "zeta_run": 0.0549,
+   "zeta_closed_form_terms": 0.0522,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 6.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 1.8886152351935993e-14,
+    "roll": 5.851829324203874e-05,
+    "pitch": 8.041979323600726e-05
+   },
+   "zeta_sea": 0.0528,
+   "zeta_run": 0.0523,
+   "zeta_closed_form_terms": 0.0528,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 12.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 2.8880838978064024e-14,
+    "roll": 7.84163398585101e-05,
+    "pitch": 0.0001482505820992754
+   },
+   "zeta_sea": 0.0392,
+   "zeta_run": 0.0396,
+   "zeta_closed_form_terms": 0.0392,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 12.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 4.276855972046496e-14,
+    "roll": 0.00019181362986555182,
+    "pitch": 0.00015896635514175012
+   },
+   "zeta_sea": 0.0371,
+   "zeta_run": 0.0371,
+   "zeta_closed_form_terms": 0.0371,
+   "overtaken_rows": 3
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 12.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 2.932956834676124e-14,
+    "roll": 0.00012654816224656667,
+    "pitch": 0.00012528086125633363
+   },
+   "zeta_sea": 0.0504,
+   "zeta_run": 0.0491,
+   "zeta_closed_form_terms": 0.0504,
+   "overtaken_rows": 6
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 12.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.776631175608474e-14,
+    "roll": 8.189101049514506e-05,
+    "pitch": 8.288782684553191e-05
+   },
+   "zeta_sea": 0.0561,
+   "zeta_run": 0.0565,
+   "zeta_closed_form_terms": 0.0561,
+   "overtaken_rows": 7
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 12.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 2.096758816646694e-14,
+    "roll": 5.526149606881608e-05,
+    "pitch": 5.556636489655339e-05
+   },
+   "zeta_sea": 0.0623,
+   "zeta_run": 0.0635,
+   "zeta_closed_form_terms": 0.0623,
+   "overtaken_rows": 6
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 20.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 3.644162405178503e-14,
+    "roll": 8.357756727390548e-05,
+    "pitch": 0.00015391171736589958
+   },
+   "zeta_sea": 0.0402,
+   "zeta_run": 0.0401,
+   "zeta_closed_form_terms": 0.0402,
+   "overtaken_rows": 3
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 20.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 4.223559786843814e-14,
+    "roll": 0.00019734974311500097,
+    "pitch": 0.00019000635111418335
+   },
+   "zeta_sea": 0.0377,
+   "zeta_run": 0.0376,
+   "zeta_closed_form_terms": 0.0376,
+   "overtaken_rows": 7
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 20.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 3.4020872327061584e-14,
+    "roll": 6.684664345668475e-05,
+    "pitch": 0.0001427788392601745
+   },
+   "zeta_sea": 0.0579,
+   "zeta_run": 0.0596,
+   "zeta_closed_form_terms": 0.0579,
+   "overtaken_rows": 12
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 20.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 3.684047267328979e-14,
+    "roll": 5.254536870724503e-05,
+    "pitch": 9.126040001272698e-05
+   },
+   "zeta_sea": 0.0728,
+   "zeta_run": 0.07,
+   "zeta_closed_form_terms": 0.0727,
+   "overtaken_rows": 22
+  },
+  {
+   "type": "NORTH_SEA",
+   "knots": 20.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 3.206482739257685e-14,
+    "roll": 4.462652142438172e-05,
+    "pitch": 5.389082793478126e-05
+   },
+   "zeta_sea": 0.0721,
+   "zeta_run": 0.0688,
+   "zeta_closed_form_terms": 0.0721,
+   "overtaken_rows": 17
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 0.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 6.790519788506146e-16,
+    "roll": 4.746349954380656e-05,
+    "pitch": 5.096497676138791e-05
+   },
+   "zeta_sea": 0.0618,
+   "zeta_run": 0.0618,
+   "zeta_closed_form_terms": 0.0617,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 0.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 5.584776718851902e-16,
+    "roll": 4.19040163971887e-05,
+    "pitch": 6.228826116284517e-05
+   },
+   "zeta_sea": 0.098,
+   "zeta_run": 0.0992,
+   "zeta_closed_form_terms": 0.098,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 0.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 8.521019595362664e-16,
+    "roll": 4.32029190300648e-05,
+    "pitch": 7.482309197977669e-05
+   },
+   "zeta_sea": 0.1005,
+   "zeta_run": 0.1032,
+   "zeta_closed_form_terms": 0.1005,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 0.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 6.419887827273965e-16,
+    "roll": 5.489561113753921e-05,
+    "pitch": 5.824447745051278e-05
+   },
+   "zeta_sea": 0.0702,
+   "zeta_run": 0.0723,
+   "zeta_closed_form_terms": 0.0702,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 0.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 5.658766490421788e-16,
+    "roll": 4.7463499546227066e-05,
+    "pitch": 5.096497676123491e-05
+   },
+   "zeta_sea": 0.0618,
+   "zeta_run": 0.0618,
+   "zeta_closed_form_terms": 0.0617,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 6.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 2.6840727396838117e-14,
+    "roll": 5.0856199225129255e-05,
+    "pitch": 7.006434067099678e-05
+   },
+   "zeta_sea": 0.0608,
+   "zeta_run": 0.0625,
+   "zeta_closed_form_terms": 0.0608,
+   "overtaken_rows": 2
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 6.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.942013017971445e-14,
+    "roll": 4.899527441680168e-05,
+    "pitch": 8.480339406266319e-05
+   },
+   "zeta_sea": 0.0996,
+   "zeta_run": 0.0864,
+   "zeta_closed_form_terms": 0.0996,
+   "overtaken_rows": 3
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 6.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 2.4870562839501082e-14,
+    "roll": 4.2882378955532285e-05,
+    "pitch": 8.510481759629095e-05
+   },
+   "zeta_sea": 0.1003,
+   "zeta_run": 0.1028,
+   "zeta_closed_form_terms": 0.1003,
+   "overtaken_rows": 3
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 6.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.02165663523455e-14,
+    "roll": 5.658652998563204e-05,
+    "pitch": 5.122472406626073e-05
+   },
+   "zeta_sea": 0.0634,
+   "zeta_run": 0.0623,
+   "zeta_closed_form_terms": 0.0634,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 6.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 1.5897578248908033e-14,
+    "roll": 4.5208496891395554e-05,
+    "pitch": 3.6393744676824865e-05
+   },
+   "zeta_sea": 0.0678,
+   "zeta_run": 0.0668,
+   "zeta_closed_form_terms": 0.0678,
+   "overtaken_rows": 2
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 12.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 3.011416903512618e-14,
+    "roll": 5.890132830822279e-05,
+    "pitch": 7.723287818014614e-05
+   },
+   "zeta_sea": 0.0547,
+   "zeta_run": 0.0556,
+   "zeta_closed_form_terms": 0.0547,
+   "overtaken_rows": 4
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 12.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.1398682740077387e-14,
+    "roll": 4.58995658213682e-05,
+    "pitch": 0.00010065526219930792
+   },
+   "zeta_sea": 0.0986,
+   "zeta_run": 0.0988,
+   "zeta_closed_form_terms": 0.0986,
+   "overtaken_rows": 5
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 12.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 1.5118662926471673e-14,
+    "roll": 4.0616455358011936e-05,
+    "pitch": 7.165246444169201e-05
+   },
+   "zeta_sea": 0.0944,
+   "zeta_run": 0.1067,
+   "zeta_closed_form_terms": 0.0944,
+   "overtaken_rows": 9
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 12.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 1.6943798943651904e-14,
+    "roll": 6.0885724144469985e-05,
+    "pitch": 4.176165562893278e-05
+   },
+   "zeta_sea": 0.0612,
+   "zeta_run": 0.0614,
+   "zeta_closed_form_terms": 0.0612,
+   "overtaken_rows": 10
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 12.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 1.4967176062369778e-14,
+    "roll": 4.01906090259917e-05,
+    "pitch": 2.3911028368164875e-05
+   },
+   "zeta_sea": 0.0714,
+   "zeta_run": 0.0708,
+   "zeta_closed_form_terms": 0.0714,
+   "overtaken_rows": 10
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 20.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 2.5480401812801498e-14,
+    "roll": 7.768008988790994e-05,
+    "pitch": 9.040034190923979e-05
+   },
+   "zeta_sea": 0.0448,
+   "zeta_run": 0.0441,
+   "zeta_closed_form_terms": 0.0448,
+   "overtaken_rows": 4
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 20.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.754109132329045e-14,
+    "roll": 5.075002225212077e-05,
+    "pitch": 0.00011144043372991784
+   },
+   "zeta_sea": 0.0967,
+   "zeta_run": 0.1027,
+   "zeta_closed_form_terms": 0.0967,
+   "overtaken_rows": 7
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 20.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 1.5897027222444073e-14,
+    "roll": 3.6418121849958044e-05,
+    "pitch": 7.064793170588717e-05
+   },
+   "zeta_sea": 0.0891,
+   "zeta_run": 0.091,
+   "zeta_closed_form_terms": 0.0891,
+   "overtaken_rows": 12
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 20.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 1.5597158490393755e-14,
+    "roll": 6.906759200767965e-05,
+    "pitch": 4.116249529562103e-05
+   },
+   "zeta_sea": 0.0693,
+   "zeta_run": 0.0558,
+   "zeta_closed_form_terms": 0.0693,
+   "overtaken_rows": 24
+  },
+  {
+   "type": "ATLANTIC",
+   "knots": 20.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 3.4953023110794514e-14,
+    "roll": 4.183137066964515e-05,
+    "pitch": 1.9942231393244863e-05
+   },
+   "zeta_sea": 0.053,
+   "zeta_run": 0.0504,
+   "zeta_closed_form_terms": 0.053,
+   "overtaken_rows": 28
+  },
+  {
+   "type": "STORM",
+   "knots": 0.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 7.017128140510143e-16,
+    "roll": 6.561301951765072e-05,
+    "pitch": 7.003400965526103e-05
+   },
+   "zeta_sea": 0.0949,
+   "zeta_run": 0.0883,
+   "zeta_closed_form_terms": 0.0949,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 0.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 8.676360813213978e-16,
+    "roll": 6.392770070028328e-05,
+    "pitch": 7.508410442616233e-05
+   },
+   "zeta_sea": 0.1294,
+   "zeta_run": 0.1141,
+   "zeta_closed_form_terms": 0.1294,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 0.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 8.230630365665013e-16,
+    "roll": 5.923292304087638e-05,
+    "pitch": 8.415284381243546e-05
+   },
+   "zeta_sea": 0.1496,
+   "zeta_run": 0.1487,
+   "zeta_closed_form_terms": 0.1496,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 0.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 7.344154625772494e-16,
+    "roll": 5.026436888806505e-05,
+    "pitch": 8.336938175379217e-05
+   },
+   "zeta_sea": 0.141,
+   "zeta_run": 0.1336,
+   "zeta_closed_form_terms": 0.141,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 0.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 7.017128140510143e-16,
+    "roll": 6.561301951558519e-05,
+    "pitch": 7.003400965488296e-05
+   },
+   "zeta_sea": 0.0949,
+   "zeta_run": 0.0883,
+   "zeta_closed_form_terms": 0.0949,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 6.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 2.432096820737852e-14,
+    "roll": 7.362094578262976e-05,
+    "pitch": 9.55299946657071e-05
+   },
+   "zeta_sea": 0.0766,
+   "zeta_run": 0.0805,
+   "zeta_closed_form_terms": 0.0766,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "STORM",
+   "knots": 6.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 1.9773469114843085e-14,
+    "roll": 6.525578205559911e-05,
+    "pitch": 9.011709523985912e-05
+   },
+   "zeta_sea": 0.1195,
+   "zeta_run": 0.1234,
+   "zeta_closed_form_terms": 0.1195,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 6.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 1.9010263396961544e-14,
+    "roll": 6.526169827071231e-05,
+    "pitch": 7.220654881127811e-05
+   },
+   "zeta_sea": 0.1532,
+   "zeta_run": 0.1641,
+   "zeta_closed_form_terms": 0.1532,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 6.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 1.9999483507750686e-14,
+    "roll": 5.150067645684151e-05,
+    "pitch": 7.06924514458283e-05
+   },
+   "zeta_sea": 0.149,
+   "zeta_run": 0.1838,
+   "zeta_closed_form_terms": 0.149,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 6.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 2.066901022588137e-14,
+    "roll": 5.255241570204848e-05,
+    "pitch": 5.6145818982354175e-05
+   },
+   "zeta_sea": 0.1012,
+   "zeta_run": 0.1042,
+   "zeta_closed_form_terms": 0.1012,
+   "overtaken_rows": 0
+  },
+  {
+   "type": "STORM",
+   "knots": 12.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 3.4313555558671493e-14,
+    "roll": 9.582606193535723e-05,
+    "pitch": 0.00011791183540246462
+   },
+   "zeta_sea": 0.0596,
+   "zeta_run": 0.056,
+   "zeta_closed_form_terms": 0.0596,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "STORM",
+   "knots": 12.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.139483548462976e-14,
+    "roll": 7.125526615130214e-05,
+    "pitch": 9.989963147454904e-05
+   },
+   "zeta_sea": 0.118,
+   "zeta_run": 0.1105,
+   "zeta_closed_form_terms": 0.118,
+   "overtaken_rows": 1
+  },
+  {
+   "type": "STORM",
+   "knots": 12.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 2.3789571363841655e-14,
+    "roll": 5.2934961735603676e-05,
+    "pitch": 7.233512578396494e-05
+   },
+   "zeta_sea": 0.1577,
+   "zeta_run": 0.1458,
+   "zeta_closed_form_terms": 0.1577,
+   "overtaken_rows": 3
+  },
+  {
+   "type": "STORM",
+   "knots": 12.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.6130191747130184e-14,
+    "roll": 4.677723767099958e-05,
+    "pitch": 6.466820888313766e-05
+   },
+   "zeta_sea": 0.1525,
+   "zeta_run": 0.1649,
+   "zeta_closed_form_terms": 0.1525,
+   "overtaken_rows": 3
+  },
+  {
+   "type": "STORM",
+   "knots": 12.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 1.900689294343978e-14,
+    "roll": 5.0605239882832207e-05,
+    "pitch": 4.272256468781294e-05
+   },
+   "zeta_sea": 0.1063,
+   "zeta_run": 0.1066,
+   "zeta_closed_form_terms": 0.1063,
+   "overtaken_rows": 2
+  },
+  {
+   "type": "STORM",
+   "knots": 20.0,
+   "heading": "head",
+   "max_error_share_of_peak": {
+    "heave": 3.548821507886577e-14,
+    "roll": 0.0001228808530374753,
+    "pitch": 0.00013539882792468433
+   },
+   "zeta_sea": 0.0501,
+   "zeta_run": 0.0517,
+   "zeta_closed_form_terms": 0.0501,
+   "overtaken_rows": 2
+  },
+  {
+   "type": "STORM",
+   "knots": 20.0,
+   "heading": "bow quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.230281057058245e-14,
+    "roll": 7.328297544430578e-05,
+    "pitch": 0.00011530204928653454
+   },
+   "zeta_sea": 0.1256,
+   "zeta_run": 0.1274,
+   "zeta_closed_form_terms": 0.1256,
+   "overtaken_rows": 6
+  },
+  {
+   "type": "STORM",
+   "knots": 20.0,
+   "heading": "beam",
+   "max_error_share_of_peak": {
+    "heave": 2.4094671234998066e-14,
+    "roll": 5.589145433934507e-05,
+    "pitch": 9.665337405003968e-05
+   },
+   "zeta_sea": 0.1484,
+   "zeta_run": 0.156,
+   "zeta_closed_form_terms": 0.1484,
+   "overtaken_rows": 10
+  },
+  {
+   "type": "STORM",
+   "knots": 20.0,
+   "heading": "stern quarter",
+   "max_error_share_of_peak": {
+    "heave": 2.4833801310136248e-14,
+    "roll": 4.5532222914263746e-05,
+    "pitch": 5.955956269362933e-05
+   },
+   "zeta_sea": 0.1459,
+   "zeta_run": 0.1401,
+   "zeta_closed_form_terms": 0.1459,
+   "overtaken_rows": 10
+  },
+  {
+   "type": "STORM",
+   "knots": 20.0,
+   "heading": "following",
+   "max_error_share_of_peak": {
+    "heave": 2.26287408368392e-14,
+    "roll": 5.295781712578488e-05,
+    "pitch": 2.6188924276361963e-05
+   },
+   "zeta_sea": 0.097,
+   "zeta_run": 0.0939,
+   "zeta_closed_form_terms": 0.097,
+   "overtaken_rows": 8
+  }
+ ],
+ "worst_error_share_of_peak": {
+  "heave": 4.276855972046496e-14,
+  "roll": 0.00019734974311500097,
+  "pitch": 0.00019000635111418335
+ },
+ "zeta_sea_vs_terms_worst_rel": 0.0026595744680850686,
+ "zeta_run_vs_terms_worst_rel": 0.2335570469798658,
+ "build_cost_one_vessel_python": {
+  "60s_25fps_sea_zeta_s": 0.028,
+  "60s_25fps_excitation_only_s": 0.023,
+  "60s_25fps_sliding_zeta_s": 0.032,
+  "600s_25fps_sea_zeta_s": 0.206,
+  "600s_25fps_excitation_only_s": 0.208,
+  "600s_25fps_sliding_zeta_s": 0.252
+ }
+}

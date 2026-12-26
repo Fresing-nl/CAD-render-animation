@@ -1,0 +1,2995 @@
+{
+"000-head.md": [],
+"010-layout.md": [
+[
+37,
+"How the side panel looks",
+[
+"How the side panel looks"
+]
+],
+[
+57,
+"Finding things in this guide",
+[
+"Finding things in this guide"
+]
+],
+[
+88,
+"Fold it away",
+[
+"Fold it away"
+]
+],
+[
+92,
+"Fold a part of it",
+[
+"Fold a part of it"
+]
+],
+[
+111,
+"<kbd>Ctrl</kbd>+click a title",
+[
+"<kbd",
+"Ctrl</kbd"
+]
+],
+[
+113,
+"The tabs All · 1 … 8",
+[
+"The tabs All · 1 … 8"
+]
+],
+[
+116,
+". There too",
+[
+". There too"
+]
+],
+[
+128,
+"new projects start here",
+[
+"new projects start here"
+]
+],
+[
+136,
+"moving the joints",
+[
+"moving the joints"
+]
+],
+[
+147,
+"A colleague's project opens in your workspace",
+[
+"A colleague's project opens in your workspace"
+]
+],
+[
+156,
+"Essentials is the start",
+[
+"Essentials is the start"
+]
+],
+[
+161,
+"Sales, Quick render, Animator and Reviewer",
+[
+"Sales, Quick render, Animator and Reviewer"
+]
+],
+[
+218,
+"opens the folder;",
+[
+"opens the folder;"
+]
+],
+[
+277,
+"Exploded views in the Client view",
+[
+"Exploded views in the Client view"
+]
+],
+[
+287,
+"New camera view",
+[
+"New camera view"
+]
+],
+[
+345,
+"Switching outputs in the window",
+[
+"Switching outputs in the window"
+]
+],
+[
+385,
+"No camera is added",
+[
+"No camera is added"
+]
+],
+[
+412,
+"Mass each / Mass total",
+[
+"Mass each / Mass total"
+]
+],
+[
+458,
+"Help > Fresing Render user guide",
+[
+"Fresing Render user guide"
+]
+]
+],
+"015-how-do-i.md": [
+[
+6,
+"Ctrl+K",
+[
+"Ctrl+K"
+]
+],
+[
+11,
+"Learning by doing?",
+[
+"Learning by doing?"
+]
+],
+[
+138,
+"is the position in the CAD file;",
+[
+"is the position in the CAD file;"
+]
+],
+[
+170,
+"X mm",
+[
+"X mm"
+]
+],
+[
+240,
+"and type a name;",
+[
+"and type a name;"
+]
+],
+[
+263,
+"step: set",
+[
+"step: set"
+]
+],
+[
+350,
+"Animation '…'",
+[
+"Animation '…'"
+]
+]
+],
+"020-start-here.md": [
+[
+20,
+"Make demo project… / Open demo project",
+[
+"Make demo project… / Open demo project"
+]
+],
+[
+61,
+"every function shows. In the",
+[
+"every function shows. In the"
+]
+],
+[
+146,
+"This project: Units for outputs",
+[
+"This project: Units for outputs"
+]
+],
+[
+149,
+"Which fields follow your units",
+[
+"Which fields follow your units"
+]
+],
+[
+151,
+"Part-scale sizes",
+[
+"Part-scale sizes"
+]
+],
+[
+164,
+"Your company's units",
+[
+"Your company's units"
+]
+],
+[
+175,
+"Follows your units",
+[
+"Follows your units"
+]
+],
+[
+180,
+"Stays metric on purpose",
+[
+"Stays metric on purpose"
+]
+],
+[
+215,
+"The colours: Fresing > Settings… > Look",
+[
+"The colours: Fresing"
+]
+],
+[
+227,
+"Back to <company>'s colour",
+[
+"Back to <company"
+]
+],
+[
+251,
+"Both ways + limits ★",
+[
+"Both ways + limits ★"
+]
+],
+[
+252,
+"Curved + limits ★",
+[
+"Curved + limits ★"
+]
+],
+[
+253,
+"On ★",
+[
+"On ★"
+]
+],
+[
+254,
+"Fainter ★",
+[
+"Fainter ★"
+]
+],
+[
+255,
+"Name + value ★",
+[
+"Name + value ★"
+]
+],
+[
+256,
+"Auto ★",
+[
+"Auto ★"
+]
+],
+[
+265,
+"Heads and numbers",
+[
+"Heads and numbers"
+]
+],
+[
+265,
+"a head at both ends",
+[
+"a head at both ends"
+]
+],
+[
+325,
+"Never in your outputs",
+[
+"Never in your outputs"
+]
+],
+[
+326,
+"A very big row is drawn simpler",
+[
+"A very big row is drawn simpler"
+]
+],
+[
+338,
+"Copy… / New, empty…",
+[
+"Copy… / New, empty…"
+]
+],
+[
+344,
+"as big as you left it",
+[
+"as big as you left it"
+]
+],
+[
+394,
+"Acme · Company",
+[
+"Acme · Company"
+]
+],
+[
+394,
+"Acme · Mine",
+[
+"Acme · Mine"
+]
+],
+[
+413,
+"Bring a set-up file in",
+[
+"Bring a set-up file in"
+]
+],
+[
+420,
+"A newer set-up file",
+[
+"A newer set-up file"
+]
+],
+[
+433,
+"Units in a set-up file",
+[
+"Units in a set-up file"
+]
+],
+[
+442,
+"Assets in a set-up file",
+[
+"Assets in a set-up file"
+]
+],
+[
+456,
+"Pictures\\Fresing Render\\<project>",
+[
+"Pictures\\Fresing Render\\<project"
+]
+],
+[
+481,
+"Surroundings, props and people from the pack",
+[
+"Surroundings, props and people from the pack"
+]
+],
+[
+488,
+"Materials and finishes from the pack",
+[
+"Materials and finishes from the pack"
+]
+],
+[
+497,
+"Where the pack comes from",
+[
+"Where the pack comes from"
+]
+],
+[
+674,
+"The tool row",
+[
+"The tool row"
+]
+],
+[
+676,
+"The start-up screen",
+[
+"The start-up screen"
+]
+],
+[
+710,
+"Saved: <file name>",
+[
+"Saved: <file name"
+]
+],
+[
+713,
+"No text over the 3D view",
+[
+"No text over the 3D view"
+]
+],
+[
+718,
+"To get it all back",
+[
+"To get it all back"
+]
+],
+[
+738,
+"in the [first-start set-up](#first-start)). A pill",
+[
+"in the [first-start set-up](#first-start)). A pill"
+]
+],
+[
+757,
+"Alt+P",
+[
+"Alt+P"
+]
+],
+[
+758,
+"(collections),",
+[
+"(collections),"
+]
+],
+[
+758,
+"(add),",
+[
+"(add),"
+]
+],
+[
+759,
+"Ctrl+Tab",
+[
+"Ctrl+Tab"
+]
+],
+[
+759,
+"Ctrl+Page Up / Page Down",
+[
+"Ctrl+Page Up / Page Down"
+]
+],
+[
+762,
+"Shift+F1 … Shift+F12",
+[
+"Shift+F1 … Shift+F12"
+]
+],
+[
+767,
+"(also with Shift) open the app's",
+[
+"(also with Shift) open the app's"
+]
+],
+[
+771,
+"hides the selected part,",
+[
+"hides the selected part,"
+]
+],
+[
+771,
+"selects all,",
+[
+"selects all,"
+]
+],
+[
+772,
+"for the shading and a bigger view,",
+[
+"for the shading and a bigger view,"
+]
+],
+[
+825,
+"Blender's keys and menu back",
+[
+"Blender's keys and menu back"
+]
+],
+[
+840,
+"Change one of Fresing's own keys",
+[
+"Change one of Fresing's own keys"
+]
+],
+[
+863,
+"first model you imported",
+[
+"first model you imported"
+]
+],
+[
+867,
+"Save As… on a saved project",
+[
+"Save As… on a saved project"
+]
+],
+[
+872,
+"A saved project keeps its name",
+[
+"A saved project keeps its name"
+]
+],
+[
+889,
+"Backup saved 14:35",
+[
+"Backup saved 14:35"
+]
+],
+[
+892,
+"Documents\\Fresing Render\\Backups\\Unsaved projects",
+[
+"Documents\\Fresing Render\\Backups\\Unsaved projects"
+]
+],
+[
+909,
+"A question when you open a project",
+[
+"A question when you open a project"
+]
+],
+[
+917,
+"1–50 and",
+[
+"1–50 and"
+]
+],
+[
+947,
+"wider than 2000 px",
+[
+"wider than 2000 px"
+]
+]
+],
+"030-learn.md": [
+[
+78,
+"In a sample project",
+[
+"In a sample project"
+]
+],
+[
+82,
+"In your own project",
+[
+"In your own project"
+]
+],
+[
+104,
+"Go on as Build it yourself",
+[
+"Go on as Build it yourself"
+]
+],
+[
+128,
+"5 mm depth per pass",
+[
+"5 mm depth per pass"
+]
+]
+],
+"040-usage.md": [
+[
+8,
+"What is stored, and where",
+[
+"What is stored, and where"
+]
+],
+[
+25,
+"Click a favourite",
+[
+"Click a favourite"
+]
+],
+[
+40,
+"3 app starts",
+[
+"3 app starts"
+]
+],
+[
+78,
+"). Switch the whole thing off with",
+[
+"). Switch the whole thing off with"
+]
+],
+[
+122,
+"This is not a measurement",
+[
+"This is not a measurement"
+]
+]
+],
+"050-start.md": [
+[
+9,
+"Run anyway",
+[
+"Run anyway"
+]
+],
+[
+53,
+"Remove Fresing Render",
+[
+"Remove Fresing Render"
+]
+],
+[
+57,
+"to remove it;",
+[
+"to remove it;"
+]
+],
+[
+63,
+"Uninstall.bat",
+[
+"Uninstall.bat"
+]
+],
+[
+81,
+"No unsaved changes",
+[
+"No unsaved changes"
+]
+],
+[
+82,
+"Unsaved changes in a saved project",
+[
+"Unsaved changes in a saved project"
+]
+],
+[
+103,
+"Update now refuses",
+[
+"Update now refuses"
+]
+],
+[
+109,
+"When an update fails",
+[
+"When an update fails"
+]
+]
+],
+"060-import.md": [
+[
+72,
+"How the colours get their default",
+[
+"How the colours get their default"
+]
+],
+[
+94,
+"A model imported before this version",
+[
+"A model imported before this version"
+]
+],
+[
+154,
+"Drop a file on the view",
+[
+"Drop a file on the view"
+]
+],
+[
+162,
+"Up axis: Z up / Y up",
+[
+"Up axis: Z up / Y up"
+]
+],
+[
+197,
+"Placing a copy",
+[
+"Placing a copy"
+]
+],
+[
+250,
+"What you get",
+[
+"What you get"
+]
+],
+[
+252,
+"Parts and names",
+[
+"Parts and names"
+]
+],
+[
+260,
+"Faces like a CAD model",
+[
+"Faces like a CAD model"
+]
+],
+[
+285,
+"Projects on a shared drive",
+[
+"Projects on a shared drive"
+]
+]
+],
+"070-structure.md": [
+[
+8,
+"What a click in the view selects",
+[
+"What a click in the view selects"
+]
+],
+[
+28,
+"Hiding makes a big model faster",
+[
+"Hiding makes a big model faster"
+]
+],
+[
+36,
+"the part right under the mouse pointer",
+[
+"the part right under the mouse pointer"
+]
+],
+[
+82,
+"to move or",
+[
+"to move or"
+]
+],
+[
+84,
+"G X 500",
+[
+"G X 500"
+]
+],
+[
+84,
+"R Z 90",
+[
+"R Z 90"
+]
+],
+[
+127,
+"to step it (the",
+[
+"to step it (the"
+]
+],
+[
+146,
+"A subassembly with a joint",
+[
+"A subassembly with a joint"
+]
+],
+[
+165,
+"Remove or Clean-up?",
+[
+"Remove or Clean-up?"
+]
+],
+[
+194,
+"Drawn cables, cables into the sea, tracks",
+[
+"Drawn cables, cables into the sea, tracks"
+]
+],
+[
+219,
+"\"Pasted … from project <name>\"",
+[
+"\"Pasted … from project <name"
+]
+],
+[
+222,
+"until your next Copy",
+[
+"until your next Copy"
+]
+],
+[
+238,
+"\"Reading the project… N s\"",
+[
+"\"Reading the project… N s\""
+]
+],
+[
+246,
+"Only what you ticked comes in",
+[
+"Only what you ticked comes in"
+]
+]
+],
+"080-looks.md": [
+[
+44,
+"Give a group its material",
+[
+"Give a group its material"
+]
+],
+[
+61,
+"What the materials look like",
+[
+"What the materials look like"
+]
+],
+[
+80,
+"Glass and polycarbonate",
+[
+"Glass and polycarbonate"
+]
+],
+[
+82,
+"At sea and outdoors",
+[
+"At sea and outdoors"
+]
+],
+[
+96,
+"More in this section",
+[
+"More in this section"
+]
+],
+[
+104,
+"adds a group;",
+[
+"adds a group;"
+]
+],
+[
+111,
+"Your own material stays",
+[
+"Your own material stays"
+]
+],
+[
+140,
+"(not known). A",
+[
+"(not known). A"
+]
+],
+[
+173,
+"The tab Materials",
+[
+"The tab Materials"
+]
+],
+[
+182,
+"The Fresing mark",
+[
+"The Fresing mark"
+]
+],
+[
+213,
+"Blendkit Open",
+[
+"Blendkit Open"
+]
+],
+[
+229,
+"Adjust a look: a few plain sliders",
+[
+"Adjust a look: a few plain sliders"
+]
+],
+[
+271,
+"One folder per material",
+[
+"One folder per material"
+]
+],
+[
+274,
+"Your company's and your department's materials",
+[
+"Your company's and your department's materials"
+]
+],
+[
+279,
+"A project keeps a copy",
+[
+"A project keeps a copy"
+]
+],
+[
+314,
+"When it asks the internet",
+[
+"When it asks the internet"
+]
+],
+[
+340,
+"When it asks the internet",
+[
+"When it asks the internet"
+]
+],
+[
+355,
+"When ambientCG is down or slow",
+[
+"When ambientCG is down or slow"
+]
+],
+[
+372,
+"On round parts",
+[
+"On round parts"
+]
+],
+[
+374,
+"(handles),",
+[
+"(handles),"
+]
+],
+[
+377,
+"Sheet and plate patterns",
+[
+"Sheet and plate patterns"
+]
+],
+[
+393,
+"Fine / Medium / Coarse",
+[
+"Fine / Medium / Coarse"
+]
+],
+[
+393,
+"Round holes / Slotted holes",
+[
+"Round holes / Slotted holes"
+]
+],
+[
+401,
+"Far away a pattern fades by itself",
+[
+"Far away a pattern fades by itself"
+]
+],
+[
+426,
+"every CAD face of its own",
+[
+"every CAD face of its own"
+]
+],
+[
+451,
+"Galvanized and zinc-plated steel",
+[
+"Galvanized and zinc-plated steel"
+]
+],
+[
+453,
+"Stainless steel, aluminium, brass, copper, plastics, glass",
+[
+"Stainless steel, aluminium, brass, copper, plastics, glass"
+]
+],
+[
+470,
+"Make your own rule set",
+[
+"Make your own rule set"
+]
+],
+[
+482,
+"Switch a project to another rule set",
+[
+"Switch a project to another rule set"
+]
+],
+[
+490,
+"More in Manage rule sets",
+[
+"More in Manage rule sets"
+]
+],
+[
+498,
+"Acme · Company",
+[
+"Acme · Company"
+]
+],
+[
+550,
+"Picture / Text / Sticker",
+[
+"Picture / Text / Sticker"
+]
+],
+[
+714,
+"one part with all the beads",
+[
+"one part with all the beads"
+]
+],
+[
+716,
+"not in the STEP file",
+[
+"not in the STEP file"
+]
+],
+[
+741,
+"its own shape from the CAD file",
+[
+"its own shape from the CAD file"
+]
+],
+[
+792,
+"Cuts … parts",
+[
+"Cuts … parts"
+]
+],
+[
+794,
+"to move it or",
+[
+"to move it or"
+]
+],
+[
+802,
+"A slice that moves in a video",
+[
+"A slice that moves in a video"
+]
+],
+[
+830,
+"Put ticked in new group '…'",
+[
+"Put ticked in new group '…'"
+]
+],
+[
+869,
+"saves the colours you have now;",
+[
+"saves the colours you have now;"
+]
+]
+],
+"090-motion/000-motion.md": [
+[
+19,
+"Before you click, the face lights up",
+[
+"Before you click, the face lights up"
+]
+],
+[
+43,
+"Use a joint",
+[
+"Use a joint"
+]
+],
+[
+49,
+"Click a joint in the list",
+[
+"Click a joint in the list"
+]
+],
+[
+72,
+"'Trolley' sits on BOOM",
+[
+"'Trolley' sits on BOOM"
+]
+],
+[
+85,
+"Two or more joints on one subassembly",
+[
+"Two or more joints on one subassembly"
+]
+]
+],
+"090-motion/010-couplings.md": [],
+"090-motion/020-cylinders.md": [
+[
+10,
+"Add a cylinder",
+[
+"Add a cylinder"
+]
+],
+[
+16,
+"Each can be several parts or subassemblies",
+[
+"Each can be several parts or subassemblies"
+]
+],
+[
+34,
+"Set the stroke instead: Drives the arm",
+[
+"Set the stroke instead: Drives the arm"
+]
+]
+],
+"090-motion/030-mechanisms.md": [],
+"090-motion/040-way-covers.md": [
+[
+22,
+"takes a section out;",
+[
+"takes a section out;"
+]
+],
+[
+25,
+"The biggest plate bolted to the carriage",
+[
+"The biggest plate bolted to the carriage"
+]
+],
+[
+43,
+"How the travel is shared out",
+[
+"How the travel is shared out"
+]
+],
+[
+52,
+"Changing it later",
+[
+"Changing it later"
+]
+],
+[
+57,
+"Projects from before 0.2.61",
+[
+"Projects from before 0.2.61"
+]
+]
+],
+"090-motion/050-hoses.md": [
+[
+12,
+"A hose or a cable",
+[
+"A hose or a cable"
+]
+],
+[
+25,
+"The settings of a hose",
+[
+"The settings of a hose"
+]
+],
+[
+59,
+"Fixed end / Moving end",
+[
+"Fixed end / Moving end"
+]
+],
+[
+65,
+"\"bends tighter than 80 mm\"",
+[
+"\"bends tighter than 80 mm\""
+]
+],
+[
+164,
+"Kind: As in the CAD file",
+[
+"Kind: As in the CAD file"
+]
+],
+[
+194,
+"on the side of its ends",
+[
+"on the side of its ends"
+]
+],
+[
+213,
+"(or Delete) over a dot removes it",
+[
+"(or Delete) over a dot removes it"
+]
+],
+[
+254,
+"A chain of real CAD links",
+[
+"A chain of real CAD links"
+]
+]
+],
+"090-motion/060-cables.md": [
+[
+16,
+"Add a cable",
+[
+"Add a cable"
+]
+],
+[
+19,
+"Add all … found by name",
+[
+"Add all … found by name"
+]
+],
+[
+67,
+"Make it run",
+[
+"Make it run"
+]
+],
+[
+84,
+"flat top of the cable coil",
+[
+"flat top of the cable coil"
+]
+],
+[
+108,
+"close on the cable's Ø",
+[
+"close on the cable's Ø"
+]
+],
+[
+111,
+"inlet and outlet rollers",
+[
+"inlet and outlet rollers"
+]
+],
+[
+144,
+"A wire rope read from CAD",
+[
+"A wire rope read from CAD"
+]
+],
+[
+206,
+"next to it makes the end a",
+[
+"next to it makes the end a"
+]
+],
+[
+232,
+"\"no longer touches 'SHEAVE 2'\"",
+[
+"\"no longer touches 'SHEAVE 2'\""
+]
+],
+[
+236,
+"\"This part is not a cable\"",
+[
+"\"This part is not a cable\""
+]
+],
+[
+274,
+"in your unit of Distances",
+[
+"in your unit of Distances"
+]
+],
+[
+292,
+"In the sea's current",
+[
+"In the sea's current"
+]
+],
+[
+307,
+"Sea state and bend radii",
+[
+"Sea state and bend radii"
+]
+],
+[
+310,
+"Bend at '…'",
+[
+"Bend at '…'"
+]
+],
+[
+322,
+"\"hangs too flat to touch 'HORN'\"",
+[
+"\"hangs too flat to touch 'HORN'\""
+]
+],
+[
+336,
+"Seeing it under water",
+[
+"Seeing it under water"
+]
+],
+[
+387,
+"A chute or quadrant lying flat",
+[
+"A chute or quadrant lying flat"
+]
+],
+[
+412,
+"stays exactly where it lay",
+[
+"stays exactly where it lay"
+]
+],
+[
+414,
+"one smooth bight",
+[
+"one smooth bight"
+]
+],
+[
+429,
+"Add contact",
+[
+"Add contact"
+]
+]
+],
+"090-motion/070-drums.md": [
+[
+15,
+"Add a drum or a carousel",
+[
+"Add a drum or a carousel"
+]
+],
+[
+53,
+"On it at start (m)",
+[
+"On it at start (m)"
+]
+],
+[
+99,
+"On it at start (m)",
+[
+"On it at start (m)"
+]
+],
+[
+100,
+"\"Overfills: … m more than it holds\"",
+[
+"\"Overfills: … m more than it holds\""
+]
+]
+],
+"090-motion/080-tracks.md": [
+[
+7,
+"with the cable, exactly as fast",
+[
+"with the cable, exactly as fast"
+]
+],
+[
+15,
+"Add a track",
+[
+"Add a track"
+]
+],
+[
+76,
+"moves against the others",
+[
+"moves against the others"
+]
+]
+],
+"090-motion/090-poses.md": [],
+"090-motion/100-exploded-views.md": [
+[
+24,
+"X mm",
+[
+"X mm"
+]
+],
+[
+54,
+"grow with Spread",
+[
+"grow with Spread"
+]
+],
+[
+59,
+"From pose ▾",
+[
+"From pose ▾"
+]
+],
+[
+65,
+"shows again when you open the project",
+[
+"shows again when you open the project"
+]
+],
+[
+95,
+"Working out the ways out … %",
+[
+"Working out the ways out … %"
+]
+],
+[
+106,
+"while it moves out along that axis",
+[
+"while it moves out along that axis"
+]
+],
+[
+108,
+"How many turns",
+[
+"How many turns"
+]
+],
+[
+110,
+"At most 8 turns are shown",
+[
+"At most 8 turns are shown"
+]
+]
+],
+"090-motion/110-lead-motions.md": [
+[
+22,
+"\"3 more not shown\"",
+[
+"\"3 more not shown\""
+]
+],
+[
+25,
+"Stop chips",
+[
+"Stop chips"
+]
+],
+[
+28,
+"\"moved by Boom up\"",
+[
+"\"moved by Boom up\""
+]
+],
+[
+33,
+"Making one",
+[
+"Making one"
+]
+],
+[
+110,
+"+1 more",
+[
+"+1 more"
+]
+]
+],
+"090-motion/120-measure.md": [
+[
+21,
+"middle of an edge",
+[
+"middle of an edge"
+]
+]
+],
+"090-motion/130-milling.md": [
+[
+22,
+"A CNC machine with a G-code program",
+[
+"A CNC machine with a G-code program"
+]
+],
+[
+69,
+"What it takes",
+[
+"What it takes"
+]
+],
+[
+72,
+"What stays exact, as before",
+[
+"What stays exact, as before"
+]
+],
+[
+107,
+"faced top",
+[
+"faced top"
+]
+],
+[
+222,
+"M100 … M199",
+[
+"M100 … M199"
+]
+],
+[
+298,
+"M7 and the air blast",
+[
+"M7 and the air blast"
+]
+],
+[
+308,
+"Slow (rim below about 1 m/s)",
+[
+"Slow (rim below about 1 m/s)"
+]
+],
+[
+313,
+"Fast (rim above 5 m/s)",
+[
+"Fast (rim above 5 m/s)"
+]
+],
+[
+318,
+"words, read again at every",
+[
+"words, read again at every"
+]
+],
+[
+342,
+"fills the pockets and slots",
+[
+"fills the pockets and slots"
+]
+],
+[
+343,
+", and the tray runs",
+[
+", and the tray runs"
+]
+],
+[
+389,
+"The six checks",
+[
+"The six checks"
+]
+]
+],
+"090-motion/140-cnc.md": [
+[
+12,
+"Set the machine up once",
+[
+"Set the machine up once"
+]
+],
+[
+34,
+"X / Y / Z rapid",
+[
+"X / Y / Z rapid"
+]
+],
+[
+37,
+"X / Y / Z accel",
+[
+"X / Y / Z accel"
+]
+],
+[
+93,
+"What the program may use",
+[
+"What the program may use"
+]
+],
+[
+99,
+"What follows the part",
+[
+"What follows the part"
+]
+],
+[
+105,
+"Milling on a turning part",
+[
+"Milling on a turning part"
+]
+]
+],
+"090-motion/150-tools.md": [
+[
+13,
+"Fill the list",
+[
+"Fill the list"
+]
+],
+[
+25,
+"Types and their sizes",
+[
+"Types and their sizes"
+]
+],
+[
+55,
+"M6 without G43 for the new tool",
+[
+"M6 without G43 for the new tool"
+]
+],
+[
+62,
+"G43 a few lines after the M6",
+[
+"G43 a few lines after the M6"
+]
+],
+[
+74,
+"What it looks like",
+[
+"What it looks like"
+]
+],
+[
+98,
+"Add T7 as",
+[
+"Add T7 as"
+]
+],
+[
+103,
+"Which part is T3? Click it",
+[
+"Which part is T3? Click it"
+]
+]
+],
+"090-motion/160-tool-changes.md": [
+[
+100,
+"Tool changer (ATC)",
+[
+"Tool changer (ATC)"
+]
+],
+[
+166,
+"on the station pot and",
+[
+"on the station pot and"
+]
+]
+],
+"100-scene/000-scene.md": [],
+"100-scene/010-light-look.md": [],
+"100-scene/020-brochure.md": [],
+"100-scene/030-surroundings.md": [
+[
+98,
+"Height Hs (m)",
+[
+"Height Hs (m)"
+]
+],
+[
+110,
+"Waves from (°)",
+[
+"Waves from (°)"
+]
+],
+[
+112,
+"Swell (m)",
+[
+"Swell (m)"
+]
+],
+[
+114,
+"Waves: Foam / Moving",
+[
+"Waves: Foam / Moving"
+]
+],
+[
+135,
+"The fine sea (Quality)",
+[
+"The fine sea (Quality)"
+]
+],
+[
+151,
+"The sea follows the camera; the horizon",
+[
+"The sea follows the camera; the horizon"
+]
+]
+],
+"100-scene/040-surroundings-maker.md": [
+[
+22,
+"40300 mm",
+[
+"40300 mm"
+]
+]
+],
+"100-scene/050-workshop.md": [],
+"100-scene/060-workshop-rooms.md": [],
+"100-scene/070-workshop-doors.md": [],
+"100-scene/080-workshop-machine.md": [],
+"100-scene/090-outdoor-terrain.md": [
+[
+64,
+"View: 3D",
+[
+"View: 3D"
+]
+]
+],
+"100-scene/100-light.md": [],
+"100-scene/110-weather.md": [
+[
+98,
+"Vessel (kn)",
+[
+"Vessel (kn)"
+]
+]
+],
+"100-scene/120-vessel-motion.md": [
+[
+34,
+"Harbour, Fjord, Lake",
+[
+"Harbour, Fjord, Lake"
+]
+],
+[
+38,
+"The vessel's size counts",
+[
+"The vessel's size counts"
+]
+]
+],
+"100-scene/130-vessel-work.md": [],
+"100-scene/140-props.md": [
+[
+7,
+"(ribbed walls, door bars),",
+[
+"(ribbed walls, door bars),"
+]
+],
+[
+7,
+"(two layers of taped boxes),",
+[
+"(two layers of taped boxes),"
+]
+],
+[
+68,
+"makes it as large as fits again",
+[
+"makes it as large as fits again"
+]
+],
+[
+78,
+"Monitor ▸",
+[
+"Monitor ▸"
+]
+]
+],
+"100-scene/150-overhead-crane.md": [
+[
+15,
+"It moves like an imported machine",
+[
+"It moves like an imported machine"
+]
+],
+[
+18,
+"One slider for a lift",
+[
+"One slider for a lift"
+]
+],
+[
+20,
+"Colours by section",
+[
+"Colours by section"
+]
+],
+[
+25,
+"Pendant or radio remote",
+[
+"Pendant or radio remote"
+]
+]
+],
+"100-scene/160-house.md": [
+[
+16,
+"Export to Fresing Render",
+[
+"Export to Fresing Render"
+]
+],
+[
+63,
+"the Fresing Render window comes forward",
+[
+"the Fresing Render window comes forward"
+]
+],
+[
+64,
+"From House Planner: <house> – <version>",
+[
+"From House Planner: <house",
+"– <version"
+]
+],
+[
+77,
+"A STEP file from Fresing ToolBox",
+[
+"A STEP file from Fresing ToolBox"
+]
+],
+[
+78,
+"From Fresing ToolBox: <file>",
+[
+"From Fresing ToolBox: <file"
+]
+],
+[
+95,
+"Update both on the same day",
+[
+"Update both on the same day"
+]
+]
+],
+"100-scene/170-camera.md": [],
+"100-scene/180-saved-scenes.md": [
+[
+11,
+"(stored with the scene),",
+[
+"(stored with the scene),"
+]
+],
+[
+20,
+"An animation's start scene",
+[
+"An animation's start scene"
+]
+]
+],
+"100-scene/190-image-size.md": [],
+"100-scene/200-turntable.md": [],
+"100-scene/210-web3d.md": [
+[
+98,
+", the links and pads of",
+[
+", the links and pads of"
+]
+],
+[
+99,
+"as the app draws it",
+[
+"as the app draws it"
+]
+],
+[
+109,
+"as the app cuts it",
+[
+"as the app cuts it"
+]
+],
+[
+133,
+"Sun / time of day",
+[
+"Sun / time of day"
+]
+],
+[
+137,
+"½×, 1×, 2×",
+[
+"½×, 1×, 2×"
+]
+],
+[
+143,
+"1 … 9",
+[
+"1 … 9"
+]
+],
+[
+143,
+"one row of buttons",
+[
+"one row of buttons"
+]
+],
+[
+144,
+"All views",
+[
+"All views"
+]
+],
+[
+145,
+"one control",
+[
+"one control"
+]
+],
+[
+151,
+"Help and keys",
+[
+"Help and keys"
+]
+],
+[
+170,
+"drag or zoom",
+[
+"drag or zoom"
+]
+],
+[
+170,
+"leaves the Film; the motion plays on",
+[
+"leaves the Film; the motion plays on"
+]
+],
+[
+175,
+"only while the Film is on",
+[
+"only while the Film is on"
+]
+],
+[
+216,
+". A lead motion whose",
+[
+". A lead motion whose"
+]
+],
+[
+257,
+"More tools",
+[
+"More tools"
+]
+],
+[
+262,
+"Light on the computer",
+[
+"Light on the computer"
+]
+],
+[
+276,
+"long press",
+[
+"long press"
+]
+],
+[
+282,
+"Round face Ø 100.0 mm",
+[
+"Round face Ø 100.0 mm"
+]
+],
+[
+287,
+"distance between the planes",
+[
+"distance between the planes"
+]
+],
+[
+292,
+"flat face and a round face",
+[
+"flat face and a round face"
+]
+],
+[
+313,
+"As exported",
+[
+"As exported"
+]
+],
+[
+325,
+"Several slices",
+[
+"Several slices"
+]
+],
+[
+326,
+"Slice 1 · on a flat face",
+[
+"Slice 1 · on a flat face"
+]
+],
+[
+326,
+"Slice 2 · across X",
+[
+"Slice 2 · across X"
+]
+],
+[
+327,
+"Delete all",
+[
+"Delete all"
+]
+],
+[
+328,
+"white arrow",
+[
+"white arrow"
+]
+],
+[
+366,
+"Sky from: The project",
+[
+"Sky from: The project"
+]
+],
+[
+417,
+"The camera can go under the water",
+[
+"The camera can go under the water"
+]
+],
+[
+442,
+"The heat tint",
+[
+"The heat tint"
+]
+],
+[
+479,
+"The choice for animations and vessel motion",
+[
+"The choice for animations and vessel motion"
+]
+]
+],
+"110-animation.md": [
+[
+31,
+"Fade a housing away",
+[
+"Fade a housing away"
+]
+],
+[
+71,
+"Starts: With above",
+[
+"Starts: With above"
+]
+],
+[
+71,
+"Lasts: To the end",
+[
+"Lasts: To the end"
+]
+],
+[
+91,
+"Make it longer or shorter",
+[
+"Make it longer or shorter"
+]
+],
+[
+93,
+"Play only this step",
+[
+"Play only this step"
+]
+],
+[
+116,
+"only one of them,",
+[
+"only one of them,"
+]
+],
+[
+237,
+"Key at 38",
+[
+"Key at 38"
+]
+],
+[
+250,
+"Build & play asks first",
+[
+"Build & play asks first"
+]
+],
+[
+306,
+"Edit the path as a curve",
+[
+"Edit the path as a curve"
+]
+],
+[
+329,
+"Fade a housing away (or to X-ray)",
+[
+"Fade a housing away (or to X-ray)"
+]
+],
+[
+382,
+"Make product video",
+[
+"Make product video"
+]
+],
+[
+385,
+"Steps inside steps",
+[
+"Steps inside steps"
+]
+],
+[
+394,
+"Parts round the subassembly",
+[
+"Parts round the subassembly"
+]
+],
+[
+401,
+"Parts that ride on another part",
+[
+"Parts that ride on another part"
+]
+],
+[
+409,
+"Back to CAD: undo a pose",
+[
+"Back to CAD: undo a pose"
+]
+],
+[
+445,
+"A still or a saved scene",
+[
+"A still or a saved scene"
+]
+],
+[
+503,
+"People: walk, carry and meet",
+[
+"People: walk, carry and meet"
+]
+],
+[
+515,
+"is where the person starts",
+[
+"is where the person starts"
+]
+],
+[
+516,
+"), add one between two (right-click >",
+[
+"), add one between two (right-click"
+]
+],
+[
+516,
+") or delete one (",
+[
+") or delete one ("
+]
+],
+[
+529,
+"where the person is",
+[
+"where the person is"
+]
+],
+[
+531,
+"Waiting for each other",
+[
+"Waiting for each other"
+]
+],
+[
+553,
+"3 clashes",
+[
+"3 clashes"
+]
+],
+[
+598,
+"Parts far apart",
+[
+"Parts far apart"
+]
+],
+[
+603,
+"Big models use all your cores",
+[
+"Big models use all your cores"
+]
+],
+[
+613,
+"Hoses in the clash check",
+[
+"Hoses in the clash check"
+]
+],
+[
+664,
+"Make the video",
+[
+"Make the video"
+]
+],
+[
+723,
+"It works in the Client view too",
+[
+"It works in the Client view too"
+]
+],
+[
+724,
+"(your built film stays as it is);",
+[
+"(your built film stays as it is);"
+]
+],
+[
+746,
+"Trail lines: the path of a point",
+[
+"Trail lines: the path of a point"
+]
+],
+[
+764,
+"Finishing: ready to post or send",
+[
+"Finishing: ready to post or send"
+]
+],
+[
+797,
+"Pictures and music",
+[
+"Pictures and music"
+]
+],
+[
+807,
+"(a small picture; the animation goes on)",
+[
+"(a small picture; the animation goes on)"
+]
+],
+[
+860,
+"Draw labels in renders",
+[
+"Draw labels in renders"
+]
+],
+[
+866,
+"Several lines and live numbers",
+[
+"Several lines and live numbers"
+]
+],
+[
+875,
+"Labels follow \"Units for outputs\"",
+[
+"Labels follow \"Units for outputs\""
+]
+]
+],
+"120-queue.md": [
+[
+24,
+"When the queue's file is busy",
+[
+"When the queue's file is busy"
+]
+],
+[
+38,
+"Animation '…'",
+[
+"Animation '…'"
+]
+]
+],
+"130-lifting.md": [
+[
+12,
+"The words the app uses",
+[
+"The words the app uses"
+]
+],
+[
+37,
+"turn the mouse wheel",
+[
+"turn the mouse wheel"
+]
+],
+[
+45,
+"On a moving deck",
+[
+"On a moving deck"
+]
+],
+[
+50,
+"Renamed one of its joints",
+[
+"Renamed one of its joints"
+]
+],
+[
+103,
+"stays at that length",
+[
+"stays at that length"
+]
+],
+[
+114,
+"clear of the ground",
+[
+"clear of the ground"
+]
+],
+[
+114,
+"rigging height",
+[
+"rigging height"
+]
+],
+[
+162,
+"rigging mass",
+[
+"rigging mass"
+]
+],
+[
+190,
+"CoG above the lift points",
+[
+"CoG above the lift points"
+]
+],
+[
+193,
+"on the surface under it",
+[
+"on the surface under it"
+]
+],
+[
+215,
+"Alike legs are drawn once",
+[
+"Alike legs are drawn once"
+]
+],
+[
+247,
+"Start from the card",
+[
+"Start from the card"
+]
+],
+[
+312,
+"Edit <name>…",
+[
+"Edit <name"
+]
+],
+[
+323,
+"As the spreader of a load",
+[
+"As the spreader of a load"
+]
+],
+[
+325,
+"As a piece of a set",
+[
+"As a piece of a set"
+]
+],
+[
+330,
+"Checked with its own numbers",
+[
+"Checked with its own numbers"
+]
+],
+[
+336,
+"A newer one in your library",
+[
+"A newer one in your library"
+]
+],
+[
+362,
+"along the whole path",
+[
+"along the whole path"
+]
+],
+[
+390,
+"Set up (beams and jacks)",
+[
+"Set up (beams and jacks)"
+]
+],
+[
+400,
+"Sling legs, shackles, spreader",
+[
+"Sling legs, shackles, spreader"
+]
+],
+[
+461,
+"The button in the 3D view's header",
+[
+"The button in the 3D view's header"
+]
+],
+[
+490,
+"chart row the worst moment used",
+[
+"chart row the worst moment used"
+]
+],
+[
+497,
+"Propose steps",
+[
+"Propose steps"
+]
+],
+[
+517,
+"Paper: A4 / A3",
+[
+"Paper: A4 / A3"
+]
+],
+[
+521,
+"in the output unit of Sizes",
+[
+"in the output unit of Sizes"
+]
+],
+[
+523,
+"CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS",
+[
+"CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS"
+]
+],
+[
+555,
+"A crane's sheet",
+[
+"A crane's sheet"
+]
+],
+[
+556,
+"use of the chart",
+[
+"use of the chart"
+]
+],
+[
+565,
+"one page per event",
+[
+"one page per event"
+]
+],
+[
+594,
+"The steps per kind",
+[
+"The steps per kind"
+]
+],
+[
+686,
+"Place … now…",
+[
+"Place … now…"
+]
+],
+[
+706,
+"empty capacity column",
+[
+"empty capacity column"
+]
+]
+],
+"140-tour.md": [
+[
+16,
+"Make it (once per version)",
+[
+"Make it (once per version)"
+]
+],
+[
+24,
+"brings the card back)",
+[
+"brings the card back)"
+]
+],
+[
+39,
+"Documents\\Fresing Render\\Learning hub",
+[
+"Documents\\Fresing Render\\Learning hub"
+]
+],
+[
+48,
+"Go through the stops",
+[
+"Go through the stops"
+]
+],
+[
+57,
+"Stops about a look",
+[
+"Stops about a look"
+]
+],
+[
+69,
+"Save a learning project as your own",
+[
+"Save a learning project as your own"
+]
+],
+[
+77,
+"Send the results",
+[
+"Send the results"
+]
+],
+[
+98,
+"In the Education & training workspace",
+[
+"In the Education & training workspace"
+]
+]
+],
+"150-demo.md": [
+[
+6,
+"offshore wind park",
+[
+"offshore wind park"
+]
+],
+[
+12,
+"Make it (once per version)",
+[
+"Make it (once per version)"
+]
+],
+[
+23,
+"Documents\\Fresing Render\\Demo\\<version>",
+[
+"Documents\\Fresing Render\\Demo\\<version"
+]
+],
+[
+59,
+"WTG 05",
+[
+"WTG 05"
+]
+],
+[
+60,
+"WTG 06",
+[
+"WTG 06"
+]
+],
+[
+88,
+"Documents\\Fresing Render\\Demo\\Kits\\<kit>\\<version>",
+[
+"Documents\\Fresing Render\\Demo\\Kits\\<kit"
+]
+],
+[
+88,
+"Help > Open <kit name>",
+[
+"Open <kit name"
+]
+]
+],
+"160-lifting-equipment.md": [
+[
+39,
+"The cranes that come with the app",
+[
+"The cranes that come with the app"
+]
+],
+[
+42,
+"Mobile telescopic cranes (all-terrain)",
+[
+"Mobile telescopic cranes (all-terrain)"
+]
+],
+[
+44,
+"Crawler cranes with a lattice boom",
+[
+"Crawler cranes with a lattice boom"
+]
+],
+[
+46,
+"Knuckle-boom cranes on a truck",
+[
+"Knuckle-boom cranes on a truck"
+]
+]
+],
+"170-tips.md": [
+[
+8,
+"214 – Automotive Design",
+[
+"214 – Automotive Design"
+]
+]
+],
+"180-about-licences.md": [
+[
+19,
+"not to sync at start",
+[
+"not to sync at start"
+]
+]
+],
+"190-troubleshooting.md": [
+[
+129,
+"To stop a Heavy check",
+[
+"To stop a Heavy check"
+]
+],
+[
+153,
+"Reading the stress table",
+[
+"Reading the stress table"
+]
+],
+[
+168,
+"environment variables",
+[
+"environment variables"
+]
+],
+[
+175,
+"With your own model (optional)",
+[
+"With your own model (optional)"
+]
+],
+[
+181,
+"What the report shows",
+[
+"What the report shows"
+]
+],
+[
+190,
+"A PC without a graphics card",
+[
+"A PC without a graphics card"
+]
+],
+[
+191,
+"\"skipped: built-in graphics only\"",
+[
+"\"skipped: built-in graphics only\""
+]
+],
+[
+195,
+"What to send back",
+[
+"What to send back"
+]
+],
+[
+210,
+"Installing … (20 s)",
+[
+"Installing … (20 s)"
+]
+],
+[
+211,
+"Starting Fresing Render … again",
+[
+"Starting Fresing Render … again"
+]
+],
+[
+211,
+"Fresing Render … is open again",
+[
+"Fresing Render … is open again"
+]
+],
+[
+215,
+"When something fails",
+[
+"When something fails"
+]
+]
+]
+}

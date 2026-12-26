@@ -1,0 +1,9 @@
+use Imperial: ok
+file written: True
+after re-register: current = Preset('Imperial', 'mine', custom) | distance decimals: {'distance': 2}
+   label: Imperial (changed)
+00:02.223  blend            | Read blend: "/tmp/tmpt0ex4tn5/old.blend"
+scene 'Scene': IMPERIAL INCHES scale 1.0 | fr_plan_length='mm' fr_output_units=False
+is_dirty after open: False
+outputs of the old project (3D page, video labels): custom | a label 'Load {load} t' -> 
+   label 'Load {load} t' with 12.5 t -> 'Load 27\xa0558 lb'

@@ -1,0 +1,84 @@
+== fresing_render/__init__.py: 173 tasks; hunks insert-only 108, edit 181
+    139 tasks  version                            +146    -146
+     48 tasks  register list                      +146    -34
+     36 tasks  other                              +71     -3
+== fresing_render/blender_manifest.toml: 139 tasks; hunks insert-only 0, edit 146
+    139 tasks  version                            +146    -146
+== CHANGELOG.md: 141 tasks; hunks insert-only 147, edit 8
+    141 tasks  entry                              +1316   -13
+    140 tasks  other                              +282    -2
+== fresing_render/core/functions.py: 127 tasks; hunks insert-only 103, edit 348
+    125 tasks  stamp since/changed                +423    -299
+     85 tasks  new entry fn(...)                  +233    -36
+     65 tasks  other                              +155    -12
+     28 tasks  id list line                       +59     -32
+== fresing_render/pccheck/checks.py: 110 tasks; hunks insert-only 131, edit 160
+    109 tasks  other                              +5194   -176
+     88 tasks  new line @line                     +158    -68
+== tools/ci_check_pccheck.py: 92 tasks; hunks insert-only 0, edit 149
+     92 tasks  counter MIN_LINES_*                +157    -157
+== tools/ci_real_app.py: 85 tasks; hunks insert-only 42, edit 175
+     85 tasks  MIN_CHECKS / GROUPS / TESTS entry  +216    -170
+     42 tasks  other                              +188    -12
+== tests/data/tour_versions.json: 71 tasks; hunks insert-only 8, edit 191
+     71 tasks  stamp / fingerprint                +316    -266
+== fresing_render/blender/tour.py: 70 tasks; hunks insert-only 147, edit 444
+     68 tasks  other                              +3305   -360
+     64 tasks  stop stamp                         +223    -152
+     49 tasks  new stop(...)                      +74     -10
+     48 tasks  set stamp changed=                 +140    -130
+== tests/data/compat/fields.json: 60 tasks; hunks insert-only 184, edit 47
+     60 tasks  field entry                        +15589  -85
+== fresing_render/blender/lock.py: 29 tasks; hunks insert-only 46, edit 43
+     23 tasks  ALLOWED / keys entry               +42     -17
+     12 tasks  other                              +435    -56
+== fresing_render/blender/form_window.py: 19 tasks; hunks insert-only 19, edit 0
+     19 tasks  WINDOWS / POPUPS entry             +20     -0
+      2 tasks  other                              +2      -0
+== tests/test_workspaces_independent.py: 14 tasks; hunks insert-only 0, edit 20
+     10 tasks  counter len(allowed) < N           +10     -10
+      7 tasks  other                              +24     -12
+== fresing_render/blender/props.py: 57 tasks; hunks insert-only 85, edit 130
+     57 tasks  other                              +1048   -87
+     42 tasks  new property                       +258    -89
+      5 tasks  PropertyGroup / pointer            +8      -0
+== docs/USER-GUIDE.md: 171 tasks; hunks insert-only 145, edit 329
+    171 tasks  other                              +3066   -529
+     74 tasks  anchor / heading                   +148    -3
+== CLAUDE.md: 37 tasks; hunks insert-only 49, edit 65
+     37 tasks  other                              +497    -122
+     23 tasks  things learned bullet              +37     -5
+== TASKS.md: 280 tasks; hunks insert-only 213, edit 811
+    280 tasks  table row                          +1098   -761
+     75 tasks  lane line                          +137    -123
+      1 tasks  other                              +1      -0
+== tests/data/guide_questions.json: 7 tasks; hunks insert-only 2, edit 5
+      7 tasks  question                           +96     -5
+== fresing_render/blender/ui.py: 24 tasks; hunks insert-only 23, edit 25
+     24 tasks  other                              +161    -49
+== fresing_render/blender/ui_motion.py: 25 tasks; hunks insert-only 33, edit 60
+     25 tasks  other                              +338    -124
+== fresing_render/blender/ui_settings.py: 11 tasks; hunks insert-only 17, edit 1
+     11 tasks  other                              +209    -1
+== fresing_render/blender/prefs.py: 10 tasks; hunks insert-only 14, edit 6
+     10 tasks  other                              +159    -12
+== fresing_render/blender/ui_top.py: 12 tasks; hunks insert-only 15, edit 11
+     12 tasks  other                              +80     -12
+== fresing_render/blender/handlers.py: 11 tasks; hunks insert-only 12, edit 16
+     11 tasks  other                              +101    -62
+== fresing_render/blender/animation.py: 13 tasks; hunks insert-only 86, edit 80
+     13 tasks  other                              +1895   -130
+== fresing_render/blender/reimport.py: 11 tasks; hunks insert-only 65, edit 44
+     11 tasks  other                              +769    -73
+== fresing_render/blender/quiet.py: 11 tasks; hunks insert-only 36, edit 46
+     11 tasks  other                              +765    -71
+== fresing_render/blender/ops_motion.py: 13 tasks; hunks insert-only 66, edit 44
+     13 tasks  other                              +826    -66
+== fresing_render/blender/logic.py: 14 tasks; hunks insert-only 22, edit 30
+     14 tasks  other                              +330    -72
+== fresing_render/pccheck/stress.py: 17 tasks; hunks insert-only 27, edit 35
+     17 tasks  other                              +991    -49
+== fresing_render/pccheck/heavy.py: 7 tasks; hunks insert-only 7, edit 4
+      7 tasks  other                              +486    -4
+== tools/guide_screens.py: 14 tasks; hunks insert-only 26, edit 17
+     14 tasks  other                              +234    -21

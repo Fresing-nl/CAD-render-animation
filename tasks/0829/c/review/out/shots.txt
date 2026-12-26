@@ -1,0 +1,64 @@
+
+== as it is
+Fresing Render: reading test_crane_a.step (draft)
+propose: {'FINISHED'}
+size m [8.0, 3.0, 3.18] long place  motion 
+  Shot 1 – three-quarter: fills 0.75 x 0.61 reach 0.75; wanted height share 1.02 got 1.02; machine 9.89..16.1 m, clip 0.0249..124; broken: []
+  Shot 2 – other side: fills 0.68 x 0.73 reach 0.73; wanted height share 1.26 got 1.26; machine 14.4..20.8 m, clip 0.0359..180; broken: []
+  Shot 3 – detail, BOOM.ASM: fills 2.71 x 2.21 reach 4.65; wanted height share 0.00 got 1.65; machine 6.69..13.8 m, clip 0.0234..117; broken: []
+
+== 1/100 (a 60 mm thing)
+propose: {'FINISHED'}
+size m [0.08, 0.03, 0.0318] long place  motion 
+  Shot 1 – three-quarter: fills 0.83 x 0.72 reach 0.83; wanted height share 0.95 got 0.95; machine 0.126..0.196 m, clip 0.001..100; broken: []
+  Shot 2 – other side: fills 0.80 x 0.70 reach 0.80; wanted height share 1.19 got 1.19; machine 0.178..0.228 m, clip 0.001..100; broken: []
+  Shot 3 – detail, BOOM.ASM: fills 3.89 x 2.80 reach 6.79; wanted height share 0.00 got 1.01; machine 0.0531..0.119 m, clip 0.001..100; broken: []
+
+== 1/1000
+propose: {'FINISHED'}
+size m [0.008, 0.003, 0.0032] long place  motion 
+  Shot 1 – three-quarter: fills 0.13 x 0.10 reach 0.13; wanted height share 0.95 got 0.94; machine 0.0971..0.104 m, clip 0.001..100; broken: ['S8: the machine fills 13% of the picture']
+  Shot 2 – other side: fills 0.17 x 0.13 reach 0.17; wanted height share 1.19 got 1.19; machine 0.0969..0.102 m, clip 0.001..100; broken: ['S8: the machine fills 17% of the picture']
+  Shot 3 – detail, BOOM.ASM: fills 0.25 x 0.20 reach 0.40; wanted height share 0.00 got 4.91; machine 0.0953..0.102 m, clip 0.001..100; broken: []
+
+== 30 mm long
+propose: {'FINISHED'}
+size m [0.03, 0.0112, 0.0119] long place  motion 
+  Shot 1 – three-quarter: fills 0.48 x 0.40 reach 0.48; wanted height share 0.95 got 0.95; machine 0.0888..0.115 m, clip 0.001..100; broken: ['S8: the machine fills 48% of the picture']
+  Shot 2 – other side: fills 0.62 x 0.52 reach 0.62; wanted height share 1.19 got 1.19; machine 0.0887..0.108 m, clip 0.001..100; broken: ['S8: the machine fills 62% of the picture']
+  Shot 3 – detail, BOOM.ASM: fills 1.03 x 0.83 reach 1.70; wanted height share 0.00 got 1.74; machine 0.0824..0.107 m, clip 0.001..100; broken: []
+
+== x 100 (hundreds of metres)
+propose: {'FINISHED'}
+size m [800.0, 300.0, 318.0] long place  motion 
+  Shot 1 – three-quarter: fills 0.75 x 0.61 reach 0.75; wanted height share 1.02 got 1.02; machine 989..1.61e+03 m, clip 2.49..1.24e+04; broken: []
+  Shot 2 – other side: fills 0.68 x 0.73 reach 0.73; wanted height share 1.26 got 1.26; machine 1.44e+03..2.08e+03 m, clip 3.59..1.8e+04; broken: []
+  Shot 3 – detail, BOOM.ASM: fills 2.71 x 2.21 reach 4.65; wanted height share 0.00 got 1.65; machine 669..1.38e+03 m, clip 2.34..1.17e+04; broken: []
+
+== long thin (x 30 along X, z 0.05)
+propose: {'FINISHED'}
+size m [240.0, 3.0, 0.159] long place  motion 
+  Shot 1 – three-quarter: fills 0.75 x 0.00 reach 0.75; wanted height share 1.02 got 1.04; machine 250..382 m, clip 0.631..3.15e+03; broken: []
+  Shot 2 – other side: fills 0.73 x 0.00 reach 0.73; wanted height share 1.26 got 1.23; machine 347..510 m, clip 0.858..4.29e+03; broken: []
+  Shot 3 – detail, TROLLEY.ASM: fills 2.34 x 1.02 reach 3.04; wanted height share 0.00 got 450.26; machine 174..325 m, clip 0.498..2.49e+03; broken: []
+
+== tall mast (z x 40)
+propose: {'FINISHED'}
+size m [1.6, 0.6, 127.2] tall place  motion 
+  Shot 1 – three-quarter: fills 0.01 x 0.75 reach 0.75; wanted height share 0.24 got 0.24; machine 343..355 m, clip 0.699..3.49e+03; broken: []
+  Shot 2 – other side: fills 0.00 x 0.73 reach 0.73; wanted height share 0.34 got 0.34; machine 539..544 m, clip 1.08..5.42e+03; broken: []
+  Shot 3 – detail, HYDRAULIC CYLINDER.ASM: fills 0.01 x 2.08 reach 2.18; wanted height share 0.00 got 1.24; machine 282..320 m, clip 0.597..2.98e+03; broken: []
+
+== 5 km off the origin
+propose: {'FINISHED'}
+size m [8.0, 3.0, 3.18] long place  motion 
+  Shot 1 – three-quarter: fills 0.75 x 0.61 reach 0.75; wanted height share 1.02 got 1.02; machine 9.89..16.1 m, clip 0.0249..124; broken: []
+  Shot 2 – other side: fills 0.68 x 0.73 reach 0.73; wanted height share 1.26 got 1.26; machine 14.4..20.8 m, clip 0.0359..180; broken: []
+  Shot 3 – detail, HYDRAULIC CYLINDER.ASM: fills 2.59 x 2.11 reach 4.23; wanted height share 0.00 got 1.52; machine 6.88..14 m, clip 0.0234..117; broken: []
+
+== below the floor, z -20
+propose: {'FINISHED'}
+size m [8.0, 3.0, 3.18] long place  motion 
+  Shot 1 – three-quarter: fills 0.75 x 0.61 reach 0.75; wanted height share 1.02 got 1.02; machine 9.89..16.1 m, clip 0.0249..124; broken: []
+  Shot 2 – other side: fills 0.68 x 0.73 reach 0.73; wanted height share 1.26 got 1.26; machine 14.4..20.8 m, clip 0.0359..180; broken: []
+  Shot 3 – detail, BOOM.ASM: fills 2.71 x 2.21 reach 4.65; wanted height share 0.00 got 1.65; machine 6.69..13.8 m, clip 0.0234..117; broken: []

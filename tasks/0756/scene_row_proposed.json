@@ -1,0 +1,32 @@
+{
+ "scene": "row",
+ "variant": "proposed",
+ "machine": "web machine, 4 cores, Cycles CPU",
+ "buildings": [
+  {
+   "name": "House 1",
+   "level": 2.27,
+   "margin_error_m": 0.0,
+   "method": "stepped"
+  },
+  {
+   "name": "Store",
+   "level": 1.32,
+   "margin_error_m": 0.0,
+   "method": "stepped"
+  },
+  {
+   "name": "Store",
+   "level": 0.28,
+   "margin_error_m": 0.04,
+   "method": "stepped"
+  },
+  {
+   "name": "Store",
+   "level": -0.76,
+   "margin_error_m": 0.04,
+   "method": "stepped"
+  }
+ ],
+ "render_s": 2.1
+}

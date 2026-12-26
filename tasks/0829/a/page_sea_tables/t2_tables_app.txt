@@ -1,0 +1,20 @@
+== 1 a new table saved over another one (and over own gear) of the same name
+own gear before: [('Yoke 12', 'spreader')]
+message: Saved Yoke 12 v1: <tmp>/Library/Lifting equipment
+after: [('Yoke 12', 'sling_standard')]
+message: Saved My slings v1: <tmp>/Library/Lifting equipme
+tables 'My slings': ['second']
+== 2 unsaved changes when another table is opened / started
+message: '' ; the draft now: My slings 'second'
+== 3 a file in kg
+in use: Kg table ; Size list: [(500.0, '500 t · violet · 40 mm'), (1000.0, '1000 t · violet · 45 mm')]
+Size picked: {'FINISHED'} {'id': 'n2', 'kind': 'round_sling', 'wll': 500.0, 'length': 3.0, 'colour': 'violet', 'width': 40.0, 'thickness': 6.0, 'std': {'id': 'kg', 'name': 'Kg table', 'version': 3}}
+a set of two of these 0.5 t slings round a part is rated: 2.8 t (weakest piece n2 ) Rating 2.80 t: 1.4 × 400 t (2 legs up to 0°, uniform load method); limited by the master link (2.8 t) to 2.80 t; round a part: round sling A choke 0.8, round sl []
+== 4 sizes the list offers and the button refuses
+8 of 10 rows cannot be picked, e.g. 9.616158
+Warning: Heavy has no round sling of 32.1 t.
+typed 32.1 t in the window, saved as 32.099998474121094 -> {'CANCELLED'}
+== 5 a broken file in the folder
+the whole library (cranes too) raises: OverflowError int too large to convert to float
+== 6 what one redraw of the window writes
+probe files made in the Lifting equipment folder per redraw of Save to: 2

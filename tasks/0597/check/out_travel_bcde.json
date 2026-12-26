@@ -1,0 +1,353 @@
+{
+ "b": {
+  "NORTH_SEA from 0 deg at (0.0, 0.0)": {
+   "zeta_spec_motion": 0.04469869199899624,
+   "zeta_travel_sea": 0.04470327826647598,
+   "errors": {
+    "heave": {
+     "vs_spec_motion_share_of_peak": 0.03847042152934329,
+     "vs_untrimmed_terms_share_of_peak": 8.121748177581455e-16,
+     "peak": 0.27365807432895045
+    },
+    "roll": {
+     "vs_spec_motion_share_of_peak": 0.03620981526277024,
+     "vs_untrimmed_terms_share_of_peak": 6.283551705455563e-05,
+     "peak": 0.021622193238410428
+    },
+    "pitch": {
+     "vs_spec_motion_share_of_peak": 0.041780414628645075,
+     "vs_untrimmed_terms_share_of_peak": 8.335904423117777e-05,
+     "peak": 0.008178169229565484
+    }
+   }
+  },
+  "ATLANTIC from 70 deg at (250.0, -90.0)": {
+   "zeta_spec_motion": 0.0863160288360998,
+   "zeta_travel_sea": 0.08632182369486398,
+   "errors": {
+    "heave": {
+     "vs_spec_motion_share_of_peak": 0.0378396975254328,
+     "vs_untrimmed_terms_share_of_peak": 2.4315079241173584e-15,
+     "peak": 1.2585107060651646
+    },
+    "roll": {
+     "vs_spec_motion_share_of_peak": 0.016617714546132548,
+     "vs_untrimmed_terms_share_of_peak": 6.310829100742392e-05,
+     "peak": 0.09537700645430651
+    },
+    "pitch": {
+     "vs_spec_motion_share_of_peak": 0.028584988905753242,
+     "vs_untrimmed_terms_share_of_peak": 5.080020048571677e-05,
+     "peak": 0.019278324672908013
+    }
+   }
+  },
+  "STORM from 135 deg at (-40.0, 600.0)": {
+   "zeta_spec_motion": 0.14938638845569074,
+   "zeta_travel_sea": 0.14938320334320943,
+   "errors": {
+    "heave": {
+     "vs_spec_motion_share_of_peak": 0.04798528004132423,
+     "vs_untrimmed_terms_share_of_peak": 1.041076736248213e-14,
+     "peak": 2.4032586992371074
+    },
+    "roll": {
+     "vs_spec_motion_share_of_peak": 0.03265676217871962,
+     "vs_untrimmed_terms_share_of_peak": 3.732725049184768e-05,
+     "peak": 0.16593671432654558
+    },
+    "pitch": {
+     "vs_spec_motion_share_of_peak": 0.052705176867187835,
+     "vs_untrimmed_terms_share_of_peak": 4.652287397974486e-05,
+     "peak": 0.05016639502528097
+    }
+   }
+  }
+ },
+ "c": {
+  "straight 12 kn bow quarter": {
+   "24 fps vs 240 fps": {
+    "heave_mm": 0.0,
+    "roll_deg": 0.00015413652307599759,
+    "pitch_deg": 9.829379709875696e-05,
+    "roll_share_of_peak": 5.266621658563258e-05,
+    "pitch_share_of_peak": 7.586875089907229e-05,
+    "track_place_mm": 0.0,
+    "track_heading_deg": 0.0,
+    "zeta": 0.07332717376251413,
+    "zeta_240": 0.07332717376251413,
+    "seconds_compared": 300,
+    "track_seconds": 300,
+    "track_seconds_240": 300
+   },
+   "30 fps vs 240 fps": {
+    "heave_mm": 0.0,
+    "roll_deg": 9.808860212379004e-05,
+    "pitch_deg": 6.255136413369583e-05,
+    "roll_share_of_peak": 3.351545409835391e-05,
+    "pitch_share_of_peak": 4.828070543544552e-05,
+    "track_place_mm": 0.0,
+    "track_heading_deg": 0.0,
+    "zeta": 0.07332717376251413,
+    "zeta_240": 0.07332717376251413,
+    "seconds_compared": 300,
+    "track_seconds": 300,
+    "track_seconds_240": 300
+   },
+   "60 fps vs 240 fps": {
+    "heave_mm": 0.0,
+    "roll_deg": 2.3354976391599693e-05,
+    "pitch_deg": 1.489342508921397e-05,
+    "roll_share_of_peak": 7.980057032854308e-06,
+    "pitch_share_of_peak": 1.1495593735099056e-05,
+    "track_place_mm": 0.0,
+    "track_heading_deg": 0.0,
+    "zeta": 0.07332717376251413,
+    "zeta_240": 0.07332717376251413,
+    "seconds_compared": 300,
+    "track_seconds": 300,
+    "track_seconds_240": 300
+   },
+   "peaks (heave m, roll deg, pitch deg)": [
+    1.053058720707908,
+    2.926667854057439,
+    1.2955768473045848
+   ]
+  },
+  "turn 90 deg at 10 kn": {
+   "24 fps vs 240 fps": {
+    "heave_mm": 0.0013015297684187965,
+    "roll_deg": 0.0002719063029110033,
+    "pitch_deg": 0.00011636832886960826,
+    "roll_share_of_peak": 4.81454471856846e-05,
+    "pitch_share_of_peak": 0.00010333927561670202,
+    "track_place_mm": 0.027730914834684827,
+    "track_heading_deg": 0.00016875019048910258,
+    "zeta": 0.08921258078911393,
+    "zeta_240": 0.08921258078904917,
+    "seconds_compared": 242,
+    "track_seconds": 242,
+    "track_seconds_240": 242
+   },
+   "30 fps vs 240 fps": {
+    "heave_mm": 0.0008282282600718949,
+    "roll_deg": 0.00017303310657201375,
+    "pitch_deg": 7.405395927304655e-05,
+    "roll_share_of_peak": 3.063833461986548e-05,
+    "pitch_share_of_peak": 6.576258834480886e-05,
+    "track_place_mm": 0.01764839564701985,
+    "track_heading_deg": 0.00010738375411572483,
+    "zeta": 0.08921258078910446,
+    "zeta_240": 0.08921258078904917,
+    "seconds_compared": 242,
+    "track_seconds": 242,
+    "track_seconds_240": 242
+   },
+   "60 fps vs 240 fps": {
+    "heave_mm": 0.00019719150662345086,
+    "roll_deg": 4.119893176656106e-05,
+    "pitch_deg": 1.7632331868835815e-05,
+    "roll_share_of_peak": 7.294943045593228e-06,
+    "pitch_share_of_peak": 1.5658147027276433e-05,
+    "track_place_mm": 0.004202698227570889,
+    "track_heading_deg": 2.5566743366540004e-05,
+    "zeta": 0.0892125807890905,
+    "zeta_240": 0.08921258078904917,
+    "seconds_compared": 242,
+    "track_seconds": 242,
+    "track_seconds_240": 242
+   },
+   "peaks (heave m, roll deg, pitch deg)": [
+    1.390471079284761,
+    5.647601565779016,
+    1.1260803617516402
+   ]
+  },
+  "stop from 12 kn": {
+   "24 fps vs 240 fps": {
+    "heave_mm": 0.0003153592107452141,
+    "roll_deg": 0.00011658886304854103,
+    "pitch_deg": 9.366689735821747e-05,
+    "roll_share_of_peak": 5.8570095042492326e-05,
+    "pitch_share_of_peak": 8.703824494416497e-05,
+    "track_place_mm": 0.022497812711485536,
+    "track_heading_deg": 0.0,
+    "zeta": 0.05625767507772035,
+    "zeta_240": 0.05625767507772035,
+    "seconds_compared": 241,
+    "track_seconds": 241,
+    "track_seconds_240": 241
+   },
+   "30 fps vs 240 fps": {
+    "heave_mm": 0.0002006829105671848,
+    "roll_deg": 7.419382056596872e-05,
+    "pitch_deg": 5.9607342821298497e-05,
+    "roll_share_of_peak": 3.7272334668064926e-05,
+    "pitch_share_of_peak": 5.53890291156936e-05,
+    "track_place_mm": 0.014316774641403959,
+    "track_heading_deg": 0.0,
+    "zeta": 0.05625767507772035,
+    "zeta_240": 0.05625767507772035,
+    "seconds_compared": 241,
+    "track_seconds": 241,
+    "track_seconds_240": 241
+   },
+   "60 fps vs 240 fps": {
+    "heave_mm": 4.778127371540819e-05,
+    "roll_deg": 1.7665487084824668e-05,
+    "pitch_deg": 1.4192585060925637e-05,
+    "roll_share_of_peak": 8.874511942871625e-06,
+    "pitch_share_of_peak": 1.3188199137198904e-05,
+    "track_place_mm": 0.003408729398703358,
+    "track_heading_deg": 0.0,
+    "zeta": 0.05625767507772035,
+    "zeta_240": 0.05625767507772035,
+    "seconds_compared": 241,
+    "track_seconds": 241,
+    "track_seconds_240": 241
+   },
+   "peaks (heave m, roll deg, pitch deg)": [
+    0.8121445943585966,
+    1.9905868850640647,
+    1.0761579282567657
+   ]
+  }
+ },
+ "d": {
+  "loc_x": {
+   "unit": "mm",
+   "tolerance": 1.0,
+   "kept": 442,
+   "of": 4501,
+   "first_last_kept": true,
+   "strictly_increasing": true,
+   "max_miss_at_frames": 0.9994750930957252,
+   "max_miss_at_half_frames_vs_50fps_run": 1.02834511726968,
+   "every_frame_keys_miss_at_half_frames": 0.06576398985203014,
+   "25_vs_50_fps_run_at_frames": 0.028616213455734396
+  },
+  "loc_y": {
+   "unit": "mm",
+   "tolerance": 1.0,
+   "kept": 428,
+   "of": 4501,
+   "first_last_kept": true,
+   "strictly_increasing": true,
+   "max_miss_at_frames": 0.9995054420528504,
+   "max_miss_at_half_frames_vs_50fps_run": 1.0327920264785462,
+   "every_frame_keys_miss_at_half_frames": 0.050454443055514275,
+   "25_vs_50_fps_run_at_frames": 0.025877511632188543
+  },
+  "loc_z": {
+   "unit": "mm",
+   "tolerance": 1.0,
+   "kept": 1564,
+   "of": 4501,
+   "first_last_kept": true,
+   "strictly_increasing": true,
+   "max_miss_at_frames": 0.9999398095907885,
+   "max_miss_at_half_frames_vs_50fps_run": 1.121442417141072,
+   "every_frame_keys_miss_at_half_frames": 0.3686226181689456,
+   "25_vs_50_fps_run_at_frames": 0.002605702415836575
+  },
+  "rot_x": {
+   "unit": "deg",
+   "tolerance": 0.01,
+   "kept": 822,
+   "of": 4501,
+   "first_last_kept": true,
+   "strictly_increasing": true,
+   "max_miss_at_frames": 0.009997225051459113,
+   "max_miss_at_half_frames_vs_50fps_run": 0.010547663334385437,
+   "every_frame_keys_miss_at_half_frames": 0.001637247554181748,
+   "25_vs_50_fps_run_at_frames": 0.0005454838625037402
+  },
+  "rot_y": {
+   "unit": "deg",
+   "tolerance": 0.01,
+   "kept": 376,
+   "of": 4501,
+   "first_last_kept": true,
+   "strictly_increasing": true,
+   "max_miss_at_frames": 0.009998491578209067,
+   "max_miss_at_half_frames_vs_50fps_run": 0.010256176167778821,
+   "every_frame_keys_miss_at_half_frames": 0.0004168169754870603,
+   "25_vs_50_fps_run_at_frames": 0.00013919527507674247
+  },
+  "rot_z": {
+   "unit": "deg",
+   "tolerance": 0.01,
+   "kept": 218,
+   "of": 4501,
+   "first_last_kept": true,
+   "strictly_increasing": true,
+   "max_miss_at_frames": 0.009989546671073758,
+   "max_miss_at_half_frames_vs_50fps_run": 0.009991529695570775,
+   "every_frame_keys_miss_at_half_frames": 7.255081973642108e-05,
+   "25_vs_50_fps_run_at_frames": 2.41840851038607e-05
+  },
+  "keys_total": 3850,
+  "keys_every_frame": 27006,
+  "edge": {
+   "constant": [
+    0,
+    4500
+   ],
+   "two_frames": [
+    0,
+    1
+   ],
+   "one_frame": [
+    0
+   ],
+   "nan_in_channel": {
+    "kept": 1777,
+    "keeps_the_nan_frame": true
+   }
+  }
+ },
+ "e": {
+  "current_vector": [
+   1.0,
+   0.0
+  ],
+  "rows": [
+   {
+    "k": 0.04595964973545565,
+    "row_omega": 0.6760613572033569,
+    "own_omega_sqrt(gk tanh kh)": 0.6301325368434432,
+    "k.U": 0.04592882035991378,
+    "row_omega - own - k.U": -3.469446951953614e-17
+   },
+   {
+    "k": 0.06141713519126953,
+    "row_omega": 0.8183824922370878,
+    "own_omega_sqrt(gk tanh kh)": 0.756968371893922,
+    "k.U": 0.061414120343165846,
+    "row_omega - own - k.U": 0.0
+   },
+   {
+    "k": 0.06774692603669903,
+    "row_omega": 0.8649402686261802,
+    "own_omega_sqrt(gk tanh kh)": 0.801352141695132,
+    "k.U": 0.06358812693104816,
+    "row_omega - own - k.U": 4.163336342344337e-17
+   }
+  ],
+  "rows_doppler_residual_max": 1.1102230246251565e-16,
+  "one_row": {
+   "period_fixed_point_2pi/row_omega_s": 7.264299669108278,
+   "period_in_the_water_2pi/own_omega_s": 7.840729412525827,
+   "measured_standing_still_over_ground_s": 7.264299656066038,
+   "measured_drifting_with_the_water_s": 7.840729411176004
+  },
+  "speed_used": {
+   "track_u_is": "speed over the ground (the track's own u, v)",
+   "planing(13 m/s over ground, 24 m hull)": true,
+   "Fn_over_ground": 0.847233710922923,
+   "Fn_through_water_if_4kn_current_with_her": 0.7129797536535982,
+   "Fn_through_water_if_4kn_current_against": 0.9814876681922478
+  },
+  "motion_signature": "(rows, track, length: 'float', beam: 'float', roll_period: 'float' = 11.0, gains=None, strength: 'float' = 1.0, zeta='sea', roll_speed_zeta: 'float' = 0.0, info: 'dict | None' = None)"
+ }
+}

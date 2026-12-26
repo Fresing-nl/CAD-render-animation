@@ -1,0 +1,96 @@
+# 0669 profile of 'Add model from project (bring)': wall 47.192 s, Python (profiled) 47.187 s, rest = Blender's own (C) work
+
+         10501935 function calls (10470708 primitive calls) in 47.187 seconds
+
+   Ordered by: cumulative time
+   List reduced from 512 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.007    0.007   47.192   47.192 /home/user/CAD-render-animation/tasks/0669/everyday.py:612(<lambda>)
+        1    0.019    0.019   47.185   47.185 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1441(bring)
+        1    7.689    7.689   44.413   44.413 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:666(_paste)
+        1    0.000    0.000   18.422   18.422 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1505(take_away)
+        2    0.000    0.000   17.717    8.858 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1203(close)
+        1   17.692   17.692   17.692   17.692 {method 'batch_remove' of 'BlendData' objects}
+        1    6.910    6.910    7.074    7.074 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:394(_make_objects)
+        2    0.000    0.000    3.939    1.970 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1078(_tidy)
+        1    0.000    0.000    3.937    3.937 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:480(rebuild_tree)
+        1    0.003    0.003    3.937    3.937 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:49(rebuild)
+        3    1.103    0.368    3.690    1.230 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:535(bounds)
+        6    1.181    0.197    3.397    0.566 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:303(__init__)
+        1    0.000    0.000    2.996    2.996 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1056(_landing)
+        1    0.093    0.093    2.630    2.630 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1138(__enter__)
+        1    2.536    2.536    2.536    2.536 {method '__exit__' of 'bpy_lib' objects}
+  4417790    2.271    0.000    2.271    0.000 {method 'get' of 'bpy_struct' objects}
+        5    0.000    0.000    2.177    0.435 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:357(cached_tree)
+        1    1.257    1.257    2.156    2.156 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:109(row_of)
+        3    0.076    0.025    1.800    0.600 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:529(_meshes)
+   557347    0.974    0.000    1.330    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+        1    0.020    0.020    1.294    1.294 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:412(move)
+  22278/2    0.193    0.000    1.005    0.502 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:70(walk)
+        1    0.151    0.151    0.876    0.876 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:389(_elsewhere_children)
+    15/11    0.000    0.000    0.711    0.065 {built-in method builtins.next}
+      7/5    0.000    0.000    0.703    0.141 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/contextlib.py:136(__enter__)
+        1    0.234    0.234    0.684    0.684 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1167(localize)
+        2    0.000    0.000    0.643    0.322 /root/fr_user/extensions/user_default/fresing_render/blender/own_chain.py:45(cad_pose)
+        2    0.000    0.000    0.643    0.321 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1139(cad_pose)
+        2    0.000    0.000    0.557    0.279 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1171(_whole_cad_pose)
+     6275    0.053    0.000    0.535    0.000 {built-in method builtins.sorted}
+        1    0.355    0.355    0.398    0.398 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:449(_after)
+   209318    0.384    0.000    0.384    0.000 {built-in method numpy.array}
+        2    0.373    0.186    0.373    0.186 {method 'user_map' of 'BlendData' objects}
+        1    0.004    0.004    0.350    0.350 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1036(_decals)
+        1    0.072    0.072    0.343    0.343 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:542(sync)
+        3    0.176    0.059    0.339    0.113 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:717(model_roots)
+        1    0.010    0.010    0.327    0.327 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1559(_keep_looks)
+        2    0.019    0.010    0.320    0.160 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:121(sort_plan)
+        1    0.129    0.129    0.290    0.290 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:220(used_uids)
+   210901    0.280    0.000    0.280    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.003    0.003    0.259    0.259 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1764(clear_keys)
+   101803    0.117    0.000    0.231    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:86(<lambda>)
+        1    0.009    0.009    0.220    0.220 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:813(sort_parts)
+   181974    0.218    0.000    0.218    0.000 {built-in method builtins.len}
+   104917    0.043    0.000    0.212    0.000 {method 'min' of 'numpy.ndarray' objects}
+
+
+
+
+==== by own time ====
+         10501935 function calls (10470708 primitive calls) in 47.187 seconds
+
+   Ordered by: internal time
+   List reduced from 512 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1   17.692   17.692   17.692   17.692 {method 'batch_remove' of 'BlendData' objects}
+        1    7.689    7.689   44.413   44.413 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:666(_paste)
+        1    6.910    6.910    7.074    7.074 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:394(_make_objects)
+        1    2.536    2.536    2.536    2.536 {method '__exit__' of 'bpy_lib' objects}
+  4417790    2.271    0.000    2.271    0.000 {method 'get' of 'bpy_struct' objects}
+        1    1.257    1.257    2.156    2.156 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:109(row_of)
+        6    1.181    0.197    3.397    0.566 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:303(__init__)
+        3    1.103    0.368    3.690    1.230 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:535(bounds)
+   557347    0.974    0.000    1.330    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+   209318    0.384    0.000    0.384    0.000 {built-in method numpy.array}
+        2    0.373    0.186    0.373    0.186 {method 'user_map' of 'BlendData' objects}
+        1    0.355    0.355    0.398    0.398 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:449(_after)
+   210901    0.280    0.000    0.280    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.234    0.234    0.684    0.684 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1167(localize)
+   181974    0.218    0.000    0.218    0.000 {built-in method builtins.len}
+  22278/2    0.193    0.000    1.005    0.502 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:70(walk)
+        3    0.176    0.059    0.339    0.113 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:717(model_roots)
+        2    0.173    0.087    0.173    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:962(_update)
+     6321    0.161    0.000    0.161    0.000 {method 'get' of 'bpy_prop_collection' objects}
+        1    0.151    0.151    0.876    0.876 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:389(_elsewhere_children)
+   792782    0.143    0.000    0.143    0.000 {built-in method builtins.isinstance}
+   632697    0.132    0.000    0.132    0.000 {method 'setdefault' of 'dict' objects}
+        1    0.129    0.129    0.290    0.290 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:220(used_uids)
+   819900    0.126    0.000    0.126    0.000 {method 'append' of 'list' objects}
+   101803    0.117    0.000    0.231    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:86(<lambda>)
+   209764    0.095    0.000    0.195    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:270(is_decal)
+        1    0.093    0.093    2.630    2.630 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1138(__enter__)
+        3    0.076    0.025    1.800    0.600 /root/fr_user/extensions/user_default/fresing_render/blender/place.py:529(_meshes)
+     3076    0.072    0.000    0.075    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:375(_clean)
+        1    0.072    0.072    0.343    0.343 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:542(sync)
+
+

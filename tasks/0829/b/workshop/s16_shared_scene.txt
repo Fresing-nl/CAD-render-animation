@@ -1,0 +1,12 @@
+FACTORY Assembly hall: 2 rooms · 54.00 m × 20.00 m · eaves 9.00 m · 4 doors
+   should stand [('roller', (15.0, -2.0)), ('door', (15.0, -7.0))] 
+   stands       [('roller', (15.0, 2.0)), ('door', (15.0, 7.0))]
+CNC Assembly hall: 2 rooms · 54.00 m × 20.00 m · eaves 9.00 m · 4 doors
+   should stand [('roller', (15.0, -2.0)), ('door', (15.0, -7.0))] 
+   stands       [('roller', (15.0, 2.0)), ('door', (15.0, 7.0))]
+ASSEMBLY Assembly hall: 2 rooms · 54.00 m × 20.00 m · eaves 9.00 m · 4 doors
+   should stand [('roller', (15.0, -2.0)), ('door', (15.0, -7.0))] 
+   stands       [('roller', (15.0, 2.0)), ('door', (15.0, 7.0))]
+WAREHOUSE Assembly hall: 2 rooms · 54.00 m × 20.00 m · eaves 9.00 m · 4 doors
+   should stand [('roller', (15.0, -2.0)), ('door', (15.0, -7.5))] 
+   stands       [('roller', (15.0, 2.0)), ('door', (15.0, 7.5))]

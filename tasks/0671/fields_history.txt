@@ -1,0 +1,16 @@
+6f1181e9a2 30 Nov 22:41 Task 0350a: the last load-time upgrades of five lanes taken out [full run]
+     removed_choice FRSceneSettings.waycover
+f2c0b38bec 04 Dec 21:39 Task 0529: hoses in the clash check, and a track that follows a joint [full r
+     removed_choice FRClash.hoses
+8285667b93 04 Dec 22:10 Task 0533: sign-off fields without the word the plan never uses, clearance wo
+     removed_choice FRLifting.approved_by
+     removed_choice FRLifting.approved_on
+6e718576f9 06 Dec 23:23 Units 4d: the rest of the texts in the user's units; the measure tool's "As m
+     defaults       FRMeasureSettings.units: 'MM' -> 'MINE' (choice)
+4277286c6f 11 Dec 22:58 Task 0553b: the level row Part, Sub, 1, 2, 3, Top in the 3D view's header, th
+     removed_choice FRSceneSettings.pick_mode
+
+94 commits on main changed the list (first e907e231e6 30 Nov 00:24 Task 0416a: the checked format list – every sav)
+after the first: {'added': 381, 'removed_choice': 5, 'removed_other': 5, 'numbers': 0, 'items_removed': 0, 'defaults': 1, 'types': 0, 'kinds': 0}
+commits that would have needed a chain step after a baseline: 5 of 93
+first list: 1467 fields

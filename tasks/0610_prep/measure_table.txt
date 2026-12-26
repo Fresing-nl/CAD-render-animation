@@ -1,0 +1,6 @@
+Upend column (CC-300 + AT-100): propose 0.25 s; table every 1 %: 116 samples 0.31 s (3 ms each, method planar); half way between samples ≤ 8.7 mm
+Upend column (CC-300 + AT-100): propose 0.25 s; table every 2 %: 67 samples 0.18 s (3 ms each, method planar); half way between samples ≤ 27.9 mm
+Module on three cranes: propose 0.65 s; table every 1 %: 105 samples 2.44 s (23 ms each, method 3-D); half way between samples ≤ 4.3 mm
+Module on three cranes: propose 0.65 s; table every 2 %: 57 samples 1.36 s (24 ms each, method 3-D); half way between samples ≤ 11.2 mm
+Tank under a spreader: propose 0.77 s; table every 1 %: 101 samples 4.20 s (42 ms each, method 3-D); half way between samples ≤ 2.8 mm
+Tank under a spreader: propose 0.77 s; table every 2 %: 53 samples 2.37 s (45 ms each, method 3-D); half way between samples ≤ 10.6 mm

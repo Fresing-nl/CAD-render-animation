@@ -1,0 +1,693 @@
+{
+ "walk": "lead",
+ "model": "test_crane_a.step",
+ "rows": [
+  {
+   "walk": "lead",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "lead",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "lead",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "lead",
+   "where": "section tabs",
+   "what": "4 (open 4 Motion)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "open the fold Poses & exploded views",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "+ (save pose: opens the Save pose window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "Save pose window",
+   "what": "Name: type Down",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 4
+  },
+  {
+   "walk": "lead",
+   "where": "Save pose window",
+   "what": "Save",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose",
+   "how": "fresing.pose_save called with the name (EXEC: what the window's Save runs); the window itself was not opened"
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Joints",
+   "what": "open the fold Joints",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Boom' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Joints",
+   "what": "Angle: type 35",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 2
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Trolley' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type 1200",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 4
+  },
+  {
+   "walk": "lead",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "+ (save pose: opens the Save pose window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "lead",
+   "where": "Save pose window",
+   "what": "Name: type Up and out",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 10
+  },
+  {
+   "walk": "lead",
+   "where": "Save pose window",
+   "what": "Save",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose",
+   "how": "fresing.pose_save called with the name (EXEC: what the window's Save runs); the window itself was not opened"
+  },
+  {
+   "walk": "lead",
+   "where": "top bar",
+   "what": "Lead motions \u25be (opens the drop-down)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "top bar > Lead motions",
+   "what": "Make one\u2026 (a new lead motion; opens the editor window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "lead",
+   "how": "fresing.lead_make_one EXEC (the new lead motion); the editor window was not opened, its fields were set as properties"
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "From two poses > Start: open the search list, pick Down",
+   "kind": "pick",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "From two poses > Start: open the search list, pick Down",
+   "kind": "pick",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "From two poses > End: open the search list, pick Up and out",
+   "kind": "pick",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "From two poses > End: open the search list, pick Up and out",
+   "kind": "pick",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "Use these poses",
+   "kind": "click",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "Seconds for \u25b6: type 7",
+   "kind": "type",
+   "stage": "make",
+   "thing": "lead",
+   "chars": 1
+  },
+  {
+   "walk": "lead",
+   "where": "Lead motions window",
+   "what": "close the window (its \u00d7)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "top bar",
+   "what": "Lead motions \u25be (opens the drop-down)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "top bar > Lead motions",
+   "what": "+ on the row of 'Lead motion 2' (Add to animation)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "section tabs",
+   "what": "6 (open 6 Animation)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Ready-made: Explode \u00b7 hold \u00b7 back -> Make one now (by assembly level)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "lead",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Ready-made: Explode \u00b7 hold \u00b7 back -> Make one now (by assembly level)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "lead",
+   "where": "top bar",
+   "what": "Lead motions \u25be (opens the drop-down)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "top bar > Lead motions",
+   "what": "+ on the row of 'Lead motion 2' again (the way back)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "lead"
+  },
+  {
+   "walk": "lead",
+   "where": "6 Animation > step",
+   "what": "From: type 100",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "lead",
+   "chars": 3
+  },
+  {
+   "walk": "lead",
+   "where": "6 Animation > step",
+   "what": "To: type 0",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "lead",
+   "chars": 1
+  },
+  {
+   "walk": "lead",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Ready-made: Turn around",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "lead",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Ready-made: Turn around",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "lead",
+   "where": "left panel",
+   "what": "Build & play",
+   "kind": "click",
+   "stage": "build",
+   "thing": "film"
+  }
+ ],
+ "notes": [
+  {
+   "key": "lead_first_name",
+   "text": "The project's first lead motion is named 'Lead motion 2' (the list holds 1): the new row is added before the free name is worked out, so its own default name 'Lead motion' counts as taken."
+  },
+  {
+   "key": "lead_from_poses_path",
+   "text": "A lead motion from two poses is made in three places: the poses in 4 Motion (two folds), the lead motion in a window reached from the top bar (Lead motions \u25be > Make one\u2026), and there the two poses are picked again by name from two search lists before Use these poses."
+  },
+  {
+   "key": "lead_plus_silent",
+   "text": "The + on a lead motion's row adds its step at the end of the animation picked in 6 Animation (or makes a new animation) and closes nothing: the drop-down stays, the side panel may show another section \u2013 the only sign is one line in the status bar ('Added \u2026 at 0.0 s: Build & play shows it'). Its step starts 'At a time' (a typed time), not 'After above' like a step from 6 Animation's own +."
+  },
+  {
+   "key": "lead_back_by_hand",
+   "text": "The + on a lead motion's row always adds 0 \u2192 100 %. For the way back the user presses + again and types From 100 and To 0 in the step (or uses Show every function, which adds out and back for EVERY lead motion). The step's From is a typed number even though the step before left the machine exactly there."
+  }
+ ],
+ "result": {
+  "app_version": "0.2.449",
+  "lead_new": {
+   "name": "Lead motion 2",
+   "seconds": 4.0,
+   "pose_a": "",
+   "pose_b": "",
+   "lead_motions": [
+    "Lead motion 2"
+   ]
+  },
+  "lead": {
+   "name": "Lead motion 2",
+   "rows": [
+    [
+     "Boom",
+     0.0,
+     0.6109,
+     0.0,
+     100.0
+    ],
+    [
+     "Trolley",
+     0.0,
+     1.2,
+     0.0,
+     100.0
+    ]
+   ],
+   "position": 0.0
+  },
+  "lead_step": {
+   "new_animation": true,
+   "animation": "Animation",
+   "start": 0.0,
+   "duration": 7.0,
+   "starts": "AT",
+   "from": 0.0,
+   "to": 100.0,
+   "use_from": false,
+   "start_scene": ""
+  },
+  "ready_explode": {
+   "preset": "EXPLODE",
+   "seconds": 0.002,
+   "steps": 3
+  },
+  "ready_turn": "{'FINISHED'}",
+  "build": "{'FINISHED'}",
+  "build_s": 0.03,
+  "seconds": 31.0,
+  "frames": 776,
+  "fps": "25",
+  "message": "'Animation': 31.0 s, 776 frames",
+  "steps": [
+   {
+    "label": "Lead motion 2: 0 % \u2192 100 %",
+    "kind": "LEAD",
+    "start": 0.0,
+    "duration": 7.0,
+    "starts": "AT",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Explode to Exploded view 1",
+    "kind": "XVIEW",
+    "start": 7.0,
+    "duration": 3.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Exploded view 1 100 % \u2192 100 %",
+    "kind": "XVIEW",
+    "start": 10.0,
+    "duration": 2.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Together from Exploded view 1",
+    "kind": "XVIEW",
+    "start": 12.0,
+    "duration": 3.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Lead motion 2: 100 % \u2192 0 %",
+    "kind": "LEAD",
+    "start": 15.0,
+    "duration": 7.0,
+    "starts": "AT",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Orbit 360\u00b0",
+    "kind": "CAMERA",
+    "start": 22.0,
+    "duration": 8.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   }
+  ],
+  "samples": [
+   {
+    "t": 0.0,
+    "frame": 1,
+    "joints": {
+     "Boom": 0.0,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     3.5,
+     1.125,
+     2.65
+    ],
+    "BOOM": [
+     0.5,
+     1.5,
+     2.4
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 7.0,
+    "frame": 176,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     3.797,
+     1.125,
+     5.0138
+    ],
+    "BOOM": [
+     0.5,
+     1.5,
+     2.4
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 10.0,
+    "frame": 251,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     4.4296,
+     1.0722,
+     9.4766
+    ],
+    "BOOM": [
+     1.1493,
+     1.5131,
+     4.5847
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 12.0,
+    "frame": 301,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     4.4296,
+     1.0722,
+     9.4766
+    ],
+    "BOOM": [
+     1.1493,
+     1.5131,
+     4.5847
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 15.0,
+    "frame": 376,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     3.797,
+     1.125,
+     5.0138
+    ],
+    "BOOM": [
+     0.5,
+     1.5,
+     2.4
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 22.0,
+    "frame": 551,
+    "joints": {
+     "Boom": 0.0,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     3.5,
+     1.125,
+     2.65
+    ],
+    "BOOM": [
+     0.5,
+     1.5,
+     2.4
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 26.0,
+    "frame": 651,
+    "joints": {
+     "Boom": 0.0,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     3.5,
+     1.125,
+     2.65
+    ],
+    "BOOM": [
+     0.5,
+     1.5,
+     2.4
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      -1.725,
+      10.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 30.0,
+    "frame": 751,
+    "joints": {
+     "Boom": 0.0,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     3.5,
+     1.125,
+     2.65
+    ],
+    "BOOM": [
+     0.5,
+     1.5,
+     2.4
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   }
+  ]
+ },
+ "actions": 37,
+ "kinds": {
+  "click": 23,
+  "type": 7,
+  "pick": 7,
+  "view": 0,
+  "drag": 0
+ },
+ "by_stage_thing": {
+  "import/model": {
+   "actions": 3,
+   "typed": 0
+  },
+  "make/pose": {
+   "actions": 13,
+   "typed": 4
+  },
+  "make/lead": {
+   "actions": 9,
+   "typed": 1
+  },
+  "animate/lead": {
+   "actions": 7,
+   "typed": 2
+  },
+  "animate/xview": {
+   "actions": 2,
+   "typed": 0
+  },
+  "animate/camera": {
+   "actions": 2,
+   "typed": 0
+  },
+  "build/film": {
+   "actions": 1,
+   "typed": 0
+  }
+ },
+ "visited": [
+  "1 Import",
+  "section tabs",
+  "4 Motion",
+  "Save pose window",
+  "top bar",
+  "Lead motions window",
+  "6 Animation",
+  "left panel"
+ ]
+}

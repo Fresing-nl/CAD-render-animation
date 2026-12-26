@@ -1,0 +1,213 @@
+"""Task 0349 (Lifting L6b) in the app – Blender as a Python module: the AT-40 with the pump skid hung on its hook.
+
+The clearance row against a wall put next to the boom (a lower bound of the true gap, close to it; the wall named),
+what the skid stands on left out, the row along the path; the reach rings, the exclusion zone round the path, the
+pads coloured as C5; the plan sheet written and its drawings well formed."""
+
+from __future__ import annotations
+
+import os
+import sys
+import xml.dom.minidom
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_lifting_rigging as T  # noqa: E402
+
+from fresing_render.core import lifting as core  # noqa: E402
+from fresing_render.core import lifting_zones as Z  # noqa: E402
+
+registered = T.registered
+
+
+def _mods():
+    from fresing_render.blender import lifting as BL, lifting_path as LP, lifting_rig as RG, lifting_zones as LZ
+    return BL, RG, LP, LZ
+
+
+def _skid_on_at40():
+    BL, RG, LP, LZ = _mods()
+    sc = T._new()
+    c = T._crane(sc)
+    ld = T._skid(sc)
+    T._above(sc, c, ld, 4.6 - ld.clearance)
+    RG.hang(sc, c, ld)
+    L = BL.plan(sc)
+    L.allowable_kpa, L.mat_size = 250.0, (1.2, 1.2)
+    LZ.forget()
+    LP.forget()
+    return sc, c, ld
+
+
+def _wall(sc, lo, hi, name="SITE WALL"):
+    me = bpy.data.meshes.new(name)
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    v = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    me.from_pydata(v, [], f)
+    ob = bpy.data.objects.new(name, me)
+    sc.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    return ob
+
+
+def _box_distance(points, lo, hi) -> float:
+    d = np.maximum(0.0, np.maximum(lo - points, points - hi))
+    return float(np.min(np.linalg.norm(d, axis=1)))
+
+
+def _mesh_box_distance(ob, lo, hi, spacing=0.01) -> float:
+    """The true gap between a mesh's surface and a box: points spread over its triangles near the box (1 cm apart;
+    a long face can pass nearer than any of its corners)."""
+    from fresing_render.core import clash
+    me = ob.data
+    me.calc_loop_triangles()
+    M = np.array(ob.matrix_world)
+    v = np.array([v.co for v in me.vertices]) @ M[:3, :3].T + M[:3, 3]
+    tri = v[np.array([t.vertices for t in me.loop_triangles])]
+    near = [t for t in tri if _box_distance(t, lo - 3.0, hi + 3.0) == 0.0]
+    if not near:
+        return float("inf")
+    pts, _w = clash.triangle_points(np.array(near), spacing, max_split=2000)
+    return _box_distance(pts, lo, hi)
+
+
+def _live(sc, LP):
+    LP.forget()
+    rows = LP.live_rows(sc, force=True)
+    assert isinstance(rows, list), rows
+    return {r.id: r for r in rows}
+
+
+def test_clearance_to_a_wall_beside_the_hook_block():
+    BL, RG, LP, LZ = _mods()
+    sc, c, ld = _skid_on_at40()
+    row = _live(sc, LP)["CLR"]
+    assert row.status != core.NOT_CHECKED, row.words
+    cl = LZ.clearance_for(sc, c, ld)
+    assert {b.kind for b in cl.bodies} == {"crane", "load", "rigging"}
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    gap = 0.8
+    wall = _wall(sc, (hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0), (hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0))
+    row = _live(sc, LP)["CLR"]
+    wlo, whi = np.array([hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0]), np.array([hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0])
+    # task 0852l: everything that moves counts from the start (before: the skid and its slings only once they moved)
+    truth = min(_mesh_box_distance(o, wlo, whi) for o, _k, _j in LZ.moving_objects(sc, c, ld))
+    assert truth <= gap + 1e-6
+    got = float(row.value.split()[0])
+    # the true gap as written (two decimals), or up to ~3 cm more
+    assert round(truth, 2) - 1e-3 <= got <= truth + 0.035, (got, truth, row.words)
+    assert "SITE WALL" in row.words and row.status == core.RED                     # 0.8 m < 3.05 m needed
+    pl = BL.plan(sc)                                  # task 0533: one number per kind – the wall is a structure
+    pl.clearance_m = pl.clear_machine_m = pl.clear_structure_m = 0.15
+    row = _live(sc, LP)["CLR"]
+    assert row.status == core.OK and "0.15 m needed" in row.words and "rigging" in row.words, row.words
+    bpy.data.objects.remove(wall)
+    pl.clearance_m = pl.clear_machine_m = pl.clear_structure_m = Z.REQUIRED_DEFAULT
+
+
+def test_path_rows_zone_rings_footprint_and_the_sheet(tmp_path):
+    BL, RG, LP, LZ = _mods()
+    sc, c, ld = _skid_on_at40()
+    hook = BL.hook_world(sc, c)
+    pt = np.array((hook[0] + 3.0, hook[1] - 5.0, 0.0))
+    assert LP.propose(sc, point=tuple(pt)).ok
+    out = LP.check(sc)
+    ids = [r["id"] for r in out["rows"]]
+    assert "CLR" in ids and ids.index("CLR") > ids.index("C5")
+    clr = next(r for r in out["rows"] if r["id"] == "CLR")
+    assert clr["status"] != core.NOT_CHECKED and clr["t"] is not None
+    v = out["view"]
+    zone = v["zone"]
+    assert Z.polygon_area(zone) > 0
+    for p in v["path_world"]:                                       # the hook's whole path inside the zone
+        assert Z.inside(zone, p[:2])
+    assert Z.inside(zone, v["slew"])
+    for d in v["patches"]:
+        for q in d["corners"]:
+            assert Z.inside(zone, q)
+    assert len(v["patches"]) == 4 and {d["status"] for d in v["patches"]} <= {core.OK, core.AMBER, core.RED}
+    assert v["rings"] and v["rings"][0][1] == core.RED
+    full = v["reach"]["full"]
+    ro = BL.readout(sc, c, ld)
+    assert full is not None and full >= ro.radius - 1e-6 or ro.status == core.RED
+    # the pads at the ground check's worst moment carry what C5 says
+    c5 = next(r for r in out["rows"] if r["id"] == "C5")
+    worst = max(v["patches"], key=lambda d: d["force"])
+    assert core.force_t(worst["force"]) == pytest.approx(c5["measure"], rel=1e-6)
+    # live: drawn data at the pose shown
+    d = LZ.live_view(sc)
+    assert d is not None and len(d["zone"]) >= 3 and LZ.tail_radius(sc, c) > 1.0
+    # the plan sheet
+    path = LZ.plan_sheet(sc, str(tmp_path / "plan.html"))
+    page = open(path, encoding="utf-8").read()
+    assert "Plan view" in page and "Range diagram" in page and "Clearance" in page and "Exclusion zone" in page
+    assert "set for this plan" in page and "SAMPLE" in page          # a wall: no power-line words (0500)
+    for svg in page.split("<svg")[1:]:
+        xml.dom.minidom.parseString("<svg" + svg.split("</svg>")[0] + "</svg>")
+    for w in core.FORBIDDEN_WORDS:
+        assert w not in page.lower()
+    assert bpy.ops.fresing.lifting_plan_sheet("EXEC_DEFAULT", True, show=False) == {"FINISHED"}
+    from fresing_render.blender import lifting_plan                   # task 0412: the button writes the PDF
+    assert os.path.isfile(lifting_plan.pdf_path(sc))
+
+
+def test_clearance_leaves_out_the_cranes_mats_but_counts_a_mast():
+    """Task 0424 (hunt 10 row 5): the 3.05 m clearance is checked against everything but the crane's own parts, its
+    rigging and the load – the crane's mats under its pads are not counted, a mast beside the hook is; the words name each
+    part once and say no "%". (The quay, the ship and her deck cargo: ``test_lifting_around_app.py``, task 0852l.)"""
+    BL, RG, LP, LZ = _mods()
+    sc, c, ld = _skid_on_at40()
+    from types import SimpleNamespace
+
+    from fresing_render.blender import tour
+    base = float(c.root.matrix_world.translation.z)
+    assert tour._crane_mats(SimpleNamespace(scene=sc), c) == 4         # 'Tour crane mat N' under the four pads
+    for ob in sc.objects:
+        if ob.name.startswith("Tour crane mat"):                        # the tour's crane stands on them: so here
+            ob.location.z = base
+    bpy.context.view_layer.update()
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    gap = 0.8
+    box = ((hi[0] + gap, lo[1] - 2.0, lo[2] - 1.0), (hi[0] + gap + 0.3, hi[1] + 2.0, hi[2] + 1.0))
+    got = LZ.clearance_for(sc, c, ld)
+    assert not [n for n in got.obstacles.names if "crane mat" in n], got.obstacles.names
+    assert len(got.around.pieces) == len(got.obstacles.names) + 4                      # they are there, and left out
+    row = _live(sc, LP)["CLR"]
+    assert "Tour crane mat" not in row.words and row.status != core.RED, row.words
+    mast = _wall(sc, *box, name="SITE MAST")                            # the same place, a real obstacle
+    row = _live(sc, LP)["CLR"]
+    assert row.status == core.RED and "SITE MAST" in row.words, row.words
+    assert "%" not in row.words and "3.05 m needed" in row.words, row.words
+    who = row.words.split(":", 1)[1].split(" to ")[0]
+    for name in who.replace("(", " ").replace(")", " ").split():
+        if name.isupper() and len(name) > 2:
+            assert who.count(name) == 1, row.words                    # no name twice
+    bpy.data.objects.remove(mast)
+    for ob in [o for o in sc.objects if o.name.startswith("Tour crane mat")]:
+        bpy.data.objects.remove(ob)
+
+
+def test_proposed_lift_blocks_have_one_name_each():
+    """Task 0424 (hunt 10 row 22): a luff / telescope piece moves several joints – each block its own name ("… 2/6
+    luff", "… 2/6 hoist"), and the plan's moments still give one step per movement."""
+    BL, RG, LP, LZ = _mods()
+    sc, c, ld = _skid_on_at40()
+    hook = BL.hook_world(sc, c)
+    assert LP.propose(sc, point=(hook[0] + 3.0, hook[1] - 5.0, 0.0)).ok
+    a = LP.path_anim(sc)
+    names = [b.name for b in a.blocks]
+    assert len(names) == len(set(names)), names
+    pieces = [n for n in names if "/6" in n]
+    assert pieces and all(n.split("/6", 1)[1].strip() for n in pieces), pieces
+    from fresing_render.blender import lifting_plan
+    labels = {lifting_plan.PIECE.sub("", n[len(LP.PREFIX):]) for n in pieces}
+    assert len(labels) == 1, labels

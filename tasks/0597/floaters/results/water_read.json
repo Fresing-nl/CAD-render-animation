@@ -1,0 +1,117 @@
+{
+ "NORTH_SEA": {
+  "hs_m": 2.0363978000380967,
+  "crest_push_lam": 0.9168939590717186,
+  "check_vs_core_Drawn_height_max_m": 8.596595657550665e-14,
+  "two_newton_steps": {
+   "rms_m": 4.3697553460653195e-06,
+   "max_m": 0.00020402203661779028
+  },
+  "plain_sines": {
+   "rms_m": 0.060566031759308595,
+   "max_m": 0.6209563140957595,
+   "rms_share_of_hs": 0.02974174876744393,
+   "surface_speed_rms_m_s": 0.07840057749016739
+  },
+  "body_mode_container_6m_linear": {
+   "rms_m": 0.008022513888982258,
+   "max_m": 0.08354677449975378,
+   "speed_rms_m_s": 0.015474417881718138,
+   "speed_max_m_s": 0.20433478711544578
+  },
+  "body_mode_container_6m_refined": {
+   "rms_m": 7.662958791225317e-05,
+   "max_m": 0.0032486227262709666,
+   "speed_rms_m_s": 9.499537663969298e-05,
+   "speed_max_m_s": 0.0031577752193840897
+  },
+  "body_mode_pallet_1m_linear": {
+   "rms_m": 0.0006402317654773542,
+   "max_m": 0.015389876271868386,
+   "speed_rms_m_s": 0.0008313208166245271,
+   "speed_max_m_s": 0.010947234557014742
+  },
+  "body_mode_pallet_1m_refined": {
+   "rms_m": 8.193532925451417e-07,
+   "max_m": 8.031598865088085e-05,
+   "speed_rms_m_s": 6.242371027956644e-07,
+   "speed_max_m_s": 3.601214701948333e-05
+  },
+  "body_mode_barge_30m_linear": {
+   "rms_m": 0.055100679606205016,
+   "max_m": 0.7950230603090309,
+   "speed_rms_m_s": 0.100225620752833,
+   "speed_max_m_s": 1.0610444623216138
+  },
+  "body_mode_barge_30m_refined": {
+   "rms_m": 0.0026126666856942874,
+   "max_m": 0.12186964801341635,
+   "speed_rms_m_s": 0.0041152234103428225,
+   "speed_max_m_s": 0.18132115437730323
+  },
+  "ms_per_read_of_5400_points": {
+   "exact_4_steps": 82.91509199989378,
+   "exact_2_steps": 52.801552999881096,
+   "plain": 19.85030500054563,
+   "body": 37.43433300041943
+  }
+ },
+ "STORM": {
+  "hs_m": 6.452293410098458,
+  "crest_push_lam": 1.2587823822495305,
+  "check_vs_core_Drawn_height_max_m": 1.6264767310758543e-13,
+  "two_newton_steps": {
+   "rms_m": 0.0004161690953978573,
+   "max_m": 0.014624148448585395
+  },
+  "plain_sines": {
+   "rms_m": 0.337303337543157,
+   "max_m": 2.190745502679877,
+   "rms_share_of_hs": 0.0522765032686277,
+   "surface_speed_rms_m_s": 0.27845685498175465
+  },
+  "body_mode_container_6m_linear": {
+   "rms_m": 0.014288680604353267,
+   "max_m": 0.33266945655628444,
+   "speed_rms_m_s": 0.0146045392443377,
+   "speed_max_m_s": 0.24861858449452648
+  },
+  "body_mode_container_6m_refined": {
+   "rms_m": 0.00020042190081380598,
+   "max_m": 0.01112991431626753,
+   "speed_rms_m_s": 0.00013729961164499427,
+   "speed_max_m_s": 0.0063641508650440605
+  },
+  "body_mode_pallet_1m_linear": {
+   "rms_m": 0.0006560248401986179,
+   "max_m": 0.008469058046205902,
+   "speed_rms_m_s": 0.0006138929356510911,
+   "speed_max_m_s": 0.008817197146550736
+  },
+  "body_mode_pallet_1m_refined": {
+   "rms_m": 4.624201877302668e-07,
+   "max_m": 1.9397106329588354e-05,
+   "speed_rms_m_s": 3.4297236569042387e-07,
+   "speed_max_m_s": 1.731005796285495e-05
+  },
+  "body_mode_barge_30m_linear": {
+   "rms_m": 0.12159529832740286,
+   "max_m": 1.4856243074421902,
+   "speed_rms_m_s": 0.15701314726381646,
+   "speed_max_m_s": 2.0820339800068255
+  },
+  "body_mode_barge_30m_refined": {
+   "rms_m": 0.010265895172945029,
+   "max_m": 0.4379085827548812,
+   "speed_rms_m_s": 0.010030663206007841,
+   "speed_max_m_s": 0.3773412184705944
+  },
+  "ms_per_read_of_5400_points": {
+   "exact_4_steps": 63.37686799997755,
+   "exact_2_steps": 39.44973099987692,
+   "plain": 15.275957000085327,
+   "body": 28.600439000001643
+  }
+ },
+ "timing": "median of 7, 1 core (taskset -c 1 in round 2) of the shared 4-core web machine; 64 rows"
+}

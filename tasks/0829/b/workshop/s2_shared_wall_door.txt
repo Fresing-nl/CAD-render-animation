@@ -1,0 +1,4 @@
+offset (20.0, 0.0)
+doors of the added hall where they belong: [('o1', 'roller', 'wDA', 10.0, -0.5), ('o2', 'door', 'wDA', 10.0, -6.0)]
+doors after Add to it: [('ob1', 'roller', 'wBC', 10.0, 0.5), ('ob2', 'door', 'wBC', 10.0, 6.0)]
+walls 7 stops []

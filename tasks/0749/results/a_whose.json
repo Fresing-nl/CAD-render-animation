@@ -1,0 +1,251 @@
+{
+ "where": "4-core web machine, bpy module; the tour's crane project",
+ "rows": [
+  {
+   "case": "the helper's 30° is stored as a 32-bit number",
+   "did": "nothing",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "'written' is the value read back, so rounding is already in it",
+   "proposed": 0.5235987755982988,
+   "read_back": 0.5235987901687622,
+   "compared_exactly_with_the_proposal": "yours"
+  },
+  {
+   "case": "he types 30 again in the field",
+   "did": "typed 30",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "same number, same rounding"
+  },
+  {
+   "case": "he types 30.04",
+   "did": "typed 30.04",
+   "whose": "yours",
+   "shown": "yours: 30.04° (the helper wrote 30°)",
+   "right": true,
+   "why": "a real change, shown with enough digits"
+  },
+  {
+   "case": "a new limit (20°) clamps the joint (it stood at 25°)",
+   "did": "applied the limit record",
+   "whose": "stands",
+   "shown": "20°",
+   "right": true,
+   "why": "the limit is a setting; the clamp is recorded as its side effect ('also')"
+  },
+  {
+   "case": "… the POSE record of that joint",
+   "did": "applied the limit record",
+   "whose": "yours",
+   "shown": "yours: 0.3491 (the helper wrote 0.4363)",
+   "right": false,
+   "why": "the app's own clamp moved the joint – nobody's choice. A pose must not be a record"
+  },
+  {
+   "case": "take back of the clamping limit",
+   "did": "take_back",
+   "whose": "-",
+   "right": true,
+   "shown": "the limit is 30° again; the joint stays at 20°",
+   "why": "a take-back restores the setting, never a pose (a try's Reset does that)"
+  },
+  {
+   "case": "Build animation: a limit record",
+   "did": "Build",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "Build writes no setting"
+  },
+  {
+   "case": "Build animation: a step's seconds",
+   "did": "Build",
+   "whose": "stands",
+   "shown": "6 s",
+   "right": true,
+   "why": "Build writes no setting"
+  },
+  {
+   "case": "Build animation: the pose record",
+   "did": "Build",
+   "whose": "taken_back",
+   "shown": "taken back – 0 again",
+   "right": false,
+   "why": "Build put the joint at the animation's first frame (0°): 'taken back' is wrong"
+  },
+  {
+   "case": "Build / Stop: which stored values of the project change",
+   "did": "Build, then Stop",
+   "whose": "-",
+   "shown": "anim_baked, anim_restore_pose, anim_restore_saved, cylinders.stroke",
+   "right": true,
+   "why": "only the app's own bookkeeping of the Build and a cylinder's stroke read-out (a pose)"
+  },
+  {
+   "case": "Stop: a limit record",
+   "did": "Stop",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "Stop writes no setting"
+  },
+  {
+   "case": "a pose applied: a limit record",
+   "did": "Go to pose",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "a pose writes joint values only"
+  },
+  {
+   "case": "a lead motion's slider: a limit record",
+   "did": "slider to 50 %",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "the slider writes joint values, its own position and the app's 'moved by' note"
+  },
+  {
+   "case": "a lead motion's slider: the pose record",
+   "did": "slider to 50 %",
+   "whose": "yours",
+   "shown": "yours: 0.5236 (the helper wrote 0.1745)",
+   "right": false,
+   "why": "the slider moved the joint: a pose, not his setting"
+  },
+  {
+   "case": "the joint a step names is renamed (Boom -> Jib)",
+   "did": "rename",
+   "whose": "stands",
+   "shown": "\"Jib\"",
+   "right": true,
+   "why": "the value is stored as a LINK (id + name), not as the name"
+  },
+  {
+   "case": "… the same value stored as plain text",
+   "did": "rename",
+   "whose": "yours",
+   "shown": "yours: \"Jib\" (the helper wrote \"Boom\")",
+   "right": false,
+   "why": "a value that names a thing must be a link in the record (DESIGN v1 stores the app's name)"
+  },
+  {
+   "case": "the renamed joint's own limit record",
+   "did": "rename",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "found by its id"
+  },
+  {
+   "case": "changed to 12° and back to 30°",
+   "did": "two edits",
+   "whose": "stands",
+   "shown": "30°",
+   "right": true,
+   "why": "cannot be known from the value – and nothing is lost by not knowing"
+  },
+  {
+   "case": "Ctrl+Z of the Apply – EMULATED: the value set back to 'before' (the bpy module has no undo stack)",
+   "did": "value = before",
+   "whose": "taken_back",
+   "shown": "taken back – 37.6° again",
+   "right": true,
+   "why": "what the table promises",
+   "emulated": true
+  },
+  {
+   "case": "the joint's limits are switched off",
+   "did": "use_limits off",
+   "whose": "stands",
+   "shown": "30°",
+   "right": false,
+   "why": "the 30° still stands but does nothing: the line should add 'limits are off' (a value that needs another)"
+  },
+  {
+   "case": "the cylinder is set to 'drives the arm': the app rewrites the joint's limits",
+   "did": "cylinder mode",
+   "whose": "taken_back",
+   "shown": "taken back – 37.6° again",
+   "right": false,
+   "why": "derived by the app from the cylinder's stroke – neither his nor a take-back",
+   "app_said": "'Boom' now stops where the cylinder does: -1.5° … 37.6°"
+  },
+  {
+   "case": "… then the cylinder's full stroke is made 10 % shorter",
+   "did": "full_stroke",
+   "whose": "yours",
+   "shown": "yours: 33.3° (the helper wrote 30°)",
+   "right": false,
+   "why": "the joint's limit followed the cylinder: derived, not typed by him"
+  },
+  {
+   "case": "a step's start under 'After the one above'",
+   "did": "applied",
+   "whose": "stands",
+   "shown": "6 s",
+   "right": true,
+   "why": "the helper wrote the very value the rule gives",
+   "rule_before_the_case": "AT",
+   "written": 6.0
+  },
+  {
+   "case": "… then the step above is made 2 s longer",
+   "did": "duration of the step above",
+   "whose": "yours",
+   "shown": "yours: 8 s (the helper wrote 6 s)",
+   "right": false,
+   "why": "the start is worked out by the rule: derived by the app, not typed by him"
+  },
+  {
+   "case": "he flips the joint's direction",
+   "did": "Flip",
+   "whose": "yours",
+   "shown": "yours: through (3000, -375, 250) mm, pointing (-1, 0, 0) (the helper wrote through (3000, -375, 250) mm, pointing (1, 0, 0))",
+   "right": true,
+   "why": "his change of a setting"
+  },
+  {
+   "case": "… and flips it back",
+   "did": "Flip",
+   "whose": "stands",
+   "shown": "through (3000, -375, 250) mm, pointing (1, 0, 0)",
+   "right": true,
+   "why": "the same axis again"
+  },
+  {
+   "case": "one of the joint's parts is deleted",
+   "did": "delete a part",
+   "whose": "stands",
+   "shown": "1200 mm",
+   "right": true,
+   "why": "the value still stands – but the record's stored part count is stale",
+   "parts_in_record": 3,
+   "parts_now": 2
+  },
+  {
+   "case": "everything the joint moves is deleted",
+   "did": "delete the sub-assembly",
+   "whose": "stands",
+   "shown": "1200 mm",
+   "right": false,
+   "why": "the joint is still in the list and moves nothing: the line should say so",
+   "joint_valid": true,
+   "members": 0
+  }
+ ],
+ "wrong": [
+  "… the POSE record of that joint",
+  "Build animation: the pose record",
+  "a lead motion's slider: the pose record",
+  "… the same value stored as plain text",
+  "the joint's limits are switched off",
+  "the cylinder is set to 'drives the arm': the app rewrites the joint's limits",
+  "… then the cylinder's full stroke is made 10 % shorter",
+  "… then the step above is made 2 s longer",
+  "everything the joint moves is deleted"
+ ]
+}

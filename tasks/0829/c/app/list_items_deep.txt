@@ -1,0 +1,39 @@
+blender/auto_joints.py:880 _give_back: 'j' is an item of 'fresing.joints', read after joints.add_members() at line 878 changed that list – take it again by its index or name
+blender/demo.py:629 make_joints: 'jt' is an item of 'fresing.joints', read after joints.set_follows() at line 625 changed that list – take it again by its index or name
+blender/helper.py:249 try_joint: 'j' is an item of 'fresing.joints', read after RM.settle() at line 247 changed that list – take it again by its index or name
+blender/joints.py:1874 create: 'j' is an item of 'fresing.joints', read after world_of() at line 1873 changed that list – take it again by its index or name
+blender/joints.py:2087 remove: 'j' is an item of 'fresing.joints', read after cad_pose() at line 2086 changed that list – take it again by its index or name
+blender/ops_motion.py:639 execute: 'j' is an item of 'fresing.joints', read after joints.set_follows() at line 638 changed that list – take it again by its index or name
+blender/ops_motion.py:318 modal: 'j' is an item of 'fresing.joints', read after joints.set_axis() at line 317 changed that list – take it again by its index or name
+blender/ops_paths.py:547 execute: 'c' is an item of 'contacts', read after grips.switch_side() at line 546 changed that list – take it again by its index or name
+blender/paths.py:1319 _merge: 'c' is an item of 'contacts', read after joints.set_follows() at line 1345 changed that list – take it again by its index or name
+blender/paths.py:844 _remove_joints: 'j' is an item of 'fresing.joints', read after joints._take_out() at line 843 changed that list – take it again by its index or name
+blender/paths.py:2388 _spool_followers: 'j' is an item of 'fresing.joints', read after _spool.add_follower() at line 2396 changed that list – take it again by its index or name
+blender/paths.py:589 place_joint: 'j' is an item of 'fresing.joints', read after joints.set_base() at line 588 changed that list – take it again by its index or name
+blender/paths_swivel.py:380 after_clear: 'j' is an item of 'fresing.joints', read after joints.set_follows() at line 393 changed that list – take it again by its index or name
+blender/review_motions.py:573 sweep: 'j' is an item of 'fresing.joints', read after settle() at line 558 changed that list – take it again by its index or name
+blender/review_proposals.py:353 _pre_checks: 'j' is an item of 'fresing.joints', read after RT.open_try() at line 350 changed that list – take it again by its index or name
+blender/spool.py:987 _drop_tables: 'j' is an item of 'fresing.joints', read after joints.set_follows() at line 988 changed that list – take it again by its index or name
+blender/tour_sets/into_sea.py:52 _check_into_sea: 'joint' is an item of 'fresing.joints', read after S.sees_touchdown() at line 54 changed that list – take it again by its index or name
+blender/tour_sets/sits_on.py:40 _setup_sits_on: 'j' is an item of 'fresing.joints', read after joints.set_base() at line 37 changed that list – take it again by its index or name
+blender/tour_sets/tracks.py:89 _check_track_drive: 'mot' is an item of 'fresing.joints', read after tracks.travel_now() at line 87 changed that list – take it again by its index or name
+blender/tour_sets/tracks.py:89 _check_track_drive: 'pa' is an item of 'fresing.joints', read after tracks.travel_now() at line 87 changed that list – take it again by its index or name
+blender/ui_waycover.py:101 draw: 'c' is an item of 'waycovers', read after waycover.axis_problem() at line 98 changed that list – take it again by its index or name
+blender/welds.py:1078 move_as_one: 'ja' is an item of 'fresing.joints', read after joints.add_members() at line 1077 changed that list – take it again by its index or name
+pccheck/lines/animation.py:307 hand_keys: 'j' is an item of 'fresing.joints', read after animation.bake() at line 305 changed that list – take it again by its index or name
+pccheck/lines/animation.py:969 queue_schemes: 'yellow' is an item of 'fresing.groups', read after queue.run_job() at line 959 changed that list – take it again by its index or name
+pccheck/lines/animation.py:255 user_keys: 'j' is an item of 'fresing.joints', read after animation.bake() at line 254 changed that list – take it again by its index or name
+pccheck/lines/milling.py:363 machining_waycover: 'c' is an item of 'waycovers', read after waycover.add_section() at line 352 changed that list – take it again by its index or name
+pccheck/lines/scene.py:1462 place_move: 'j' is an item of 'fresing.joints', read after place.move() at line 1460 changed that list – take it again by its index or name
+5 by the rule, 32 through every level
+
+how each change is reached:
+  joints.py:set_follows > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  joints.py:set_axis > joints.py:cad_pose > joints.py:_whole_cad_pose > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  joints.py:world_of > joints.py:_cover > joints.py:_scope_to_whole > joints.py:_whole_cad_pose > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  joints.py:cad_pose > joints.py:_whole_cad_pose > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  joints.py:add_members > joints.py:cad_pose > joints.py:_whole_cad_pose > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  joints.py:set_base > joints.py:cad_pose > joints.py:_whole_cad_pose > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  joints.py:_take_out > joints.py:_release > joints.py:_place > joints.py:world_of > joints.py:_cover > joints.py:_scope_to_whole > joints.py:_whole_cad_pose > animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints
+  grips.py:switch_side > grips.py:find_on > grips.py:_write
+  animation.py:clear_keys > paths.py:after_clear > paths.py:_draw > spool.py:after_draw > spool.py:_setup_noting_build > spool.py:_setup > paths.py:read_cad > paths.py:_remove_joints

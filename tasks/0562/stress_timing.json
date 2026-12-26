@@ -1,0 +1,275 @@
+{
+ "mode": "cool_light",
+ "model": "Fresing stress topside.step",
+ "shots": {
+  "window": {
+   "window": [
+    2560,
+    1440
+   ],
+   "ui": [
+    2266,
+    54,
+    292,
+    1258
+   ],
+   "tools": [
+    2,
+    54,
+    250,
+    1258
+   ],
+   "view": [
+    252,
+    54,
+    2014,
+    1258
+   ],
+   "focus": null
+  },
+  "panel_step4": {
+   "window": [
+    2560,
+    1440
+   ],
+   "ui": [
+    2266,
+    54,
+    292,
+    1258
+   ],
+   "tools": [
+    2,
+    54,
+    250,
+    1258
+   ],
+   "view": [
+    252,
+    54,
+    2014,
+    1258
+   ],
+   "focus": null
+  },
+  "selected": {
+   "window": [
+    2560,
+    1440
+   ],
+   "ui": [
+    2266,
+    54,
+    292,
+    1258
+   ],
+   "tools": [
+    2,
+    54,
+    250,
+    1258
+   ],
+   "view": [
+    252,
+    54,
+    2014,
+    1258
+   ],
+   "focus": [
+    1239,
+    745,
+    53,
+    46
+   ]
+  }
+ },
+ "import_s": 118.6,
+ "objects": 11542,
+ "dirty_before": true,
+ "redraw_by_background": [
+  [
+   "SINGLE_COLOR",
+   178.5
+  ],
+  [
+   "LINEAR",
+   204.1
+  ],
+  [
+   "RADIAL",
+   198.5
+  ],
+  [
+   "SINGLE_COLOR",
+   188.3
+  ],
+  [
+   "LINEAR",
+   185.0
+  ],
+  [
+   "RADIAL",
+   201.0
+  ],
+  [
+   "SINGLE_COLOR",
+   184.2
+  ],
+  [
+   "LINEAR",
+   196.0
+  ],
+  [
+   "RADIAL",
+   205.5
+  ]
+ ],
+ "times": [
+  {
+   "to": "cool_light",
+   "preset_ms": 104.7,
+   "table_ms": 10.07,
+   "app_colour_ms": 1.6,
+   "fields_set": 52,
+   "redraw_ms": 960.6,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "dark",
+   "preset_ms": 25.0,
+   "table_ms": 7.5,
+   "app_colour_ms": 1.63,
+   "fields_set": 1,
+   "redraw_ms": 877.7,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "soft_light",
+   "preset_ms": 84.9,
+   "table_ms": 8.26,
+   "app_colour_ms": 1.55,
+   "fields_set": 52,
+   "redraw_ms": 851.9,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "cool_dark",
+   "preset_ms": 25.2,
+   "table_ms": 7.33,
+   "app_colour_ms": 1.56,
+   "fields_set": 8,
+   "redraw_ms": 701.9,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "fresing_light",
+   "preset_ms": 108.8,
+   "table_ms": 8.12,
+   "app_colour_ms": 1.56,
+   "fields_set": 44,
+   "redraw_ms": 848.2,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "dark",
+   "preset_ms": 19.2,
+   "table_ms": 4.39,
+   "app_colour_ms": 0.95,
+   "fields_set": 1,
+   "redraw_ms": 707.4,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "cool_light",
+   "preset_ms": 134.4,
+   "table_ms": 11.28,
+   "app_colour_ms": 1.75,
+   "fields_set": 52,
+   "redraw_ms": 272.6,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "dark",
+   "preset_ms": 21.3,
+   "table_ms": 5.65,
+   "app_colour_ms": 1.33,
+   "fields_set": 1,
+   "redraw_ms": 202.8,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "soft_light",
+   "preset_ms": 109.6,
+   "table_ms": 10.28,
+   "app_colour_ms": 1.94,
+   "fields_set": 52,
+   "redraw_ms": 225.4,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "cool_dark",
+   "preset_ms": 29.2,
+   "table_ms": 8.9,
+   "app_colour_ms": 1.85,
+   "fields_set": 8,
+   "redraw_ms": 206.2,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "fresing_light",
+   "preset_ms": 112.5,
+   "table_ms": 9.64,
+   "app_colour_ms": 1.74,
+   "fields_set": 44,
+   "redraw_ms": 186.5,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  },
+  {
+   "to": "dark",
+   "preset_ms": 19.8,
+   "table_ms": 6.47,
+   "app_colour_ms": 1.74,
+   "fields_set": 1,
+   "redraw_ms": 191.1,
+   "depsgraph_updates": 0,
+   "ids_updated": 0,
+   "is_dirty": true
+  }
+ ],
+ "apply": {
+  "preset_ms": 117.8,
+  "table_ms": 9.19,
+  "app_colour_ms": 1.32,
+  "fields_set": 52
+ },
+ "live": {
+  "background_type": "LINEAR",
+  "top": "#B7C4D3",
+  "bottom": "#F4F6F9",
+  "selected": "#1F5FD1",
+  "outline_width": 2,
+  "accent": "#3C8323"
+ }
+}

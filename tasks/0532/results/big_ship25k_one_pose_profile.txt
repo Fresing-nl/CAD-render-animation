@@ -1,0 +1,38 @@
+         67689 function calls in 0.559 seconds
+
+   Ordered by: cumulative time
+   List reduced from 499 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.456    0.456    0.549    0.549 tasks/0532/lay_set_up.py:33(update)
+        2    0.000    0.000    0.098    0.049 fresing_render/blender/paths.py:3852(_live)
+        1    0.000    0.000    0.089    0.089 fresing_render/blender/paths.py:4781(_on_depsgraph)
+        1    0.000    0.000    0.089    0.089 fresing_render/blender/paths.py:4756(_follow)
+        1    0.000    0.000    0.070    0.070 fresing_render/blender/paths.py:2210(_draw)
+        5    0.000    0.000    0.042    0.008 fresing_render/blender/paths.py:324(_inputs_of)
+        5    0.000    0.000    0.041    0.008 fresing_render/blender/paths_sea.py:341(slot_objects)
+        5    0.031    0.006    0.041    0.008 fresing_render/blender/paths_sea.py:148(bed)
+        1    0.000    0.000    0.039    0.039 fresing_render/blender/paths.py:2010(_solve_item)
+        1    0.000    0.000    0.030    0.030 fresing_render/blender/spool.py:2168(after_draw)
+        2    0.014    0.007    0.029    0.015 fresing_render/blender/spool.py:1127(_made)
+        1    0.000    0.000    0.023    0.023 fresing_render/blender/paths_sea.py:670(solve)
+        2    0.000    0.000    0.020    0.010 fresing_render/blender/paths.py:3842(_moved)
+    23272    0.015    0.000    0.015    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.015    0.015 fresing_render/blender/spool.py:1548(_window_holds)
+        1    0.000    0.000    0.011    0.011 fresing_render/blender/paths_sea.py:542(_hang_offs)
+       30    0.010    0.000    0.010    0.000 {method 'get' of 'bpy_prop_collection' objects}
+        1    0.000    0.000    0.010    0.010 fresing_render/blender/paths_sea.py:516(_hang_of)
+        1    0.000    0.000    0.010    0.010 fresing_render/core/catenary.py:1116(hang_off)
+        1    0.000    0.000    0.010    0.010 fresing_render/blender/paths.py:3875(refresh)
+        8    0.000    0.000    0.009    0.001 fresing_render/core/catenary.py:1154(at)
+        9    0.001    0.000    0.008    0.001 fresing_render/core/catenary.py:258(hang)
+        1    0.000    0.000    0.008    0.008 fresing_render/blender/paths.py:1958(_solve_parts)
+       57    0.001    0.000    0.008    0.000 fresing_render/core/catenary.py:694(wheel_point)
+      146    0.002    0.000    0.006    0.000 numpy/_core/numeric.py:1563(cross)
+        1    0.000    0.000    0.004    0.004 fresing_render/blender/web3d.py:87(_changed)
+        1    0.002    0.002    0.004    0.004 fresing_render/blender/web3d.py:68(_only_selection)
+      438    0.001    0.000    0.003    0.000 numpy/_core/numeric.py:1489(moveaxis)
+        1    0.000    0.000    0.003    0.003 fresing_render/blender/paths_sea.py:386(__init__)
+       66    0.000    0.000    0.003    0.000 fresing_render/core/catenary.py:688(_rot)
+
+

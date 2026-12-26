@@ -1,0 +1,20 @@
+{
+ "machine": "Claude Code web session, 4 cores, venv Python 3.13 (no Blender)",
+ "date": "14 Dec 2026",
+ "cases": [
+  {
+   "case": "pipe 3 m \u00d8610, 2 round slings choked",
+   "to_hook_ms": 62.0,
+   "from_spreader_ms": 90.9,
+   "rounds": 2,
+   "tris": 192
+  },
+  {
+   "case": "box beam 5 m, 2 web slings choked",
+   "to_hook_ms": 41.0,
+   "from_spreader_ms": 75.1,
+   "rounds": 2,
+   "tris": 12
+  }
+ ]
+}

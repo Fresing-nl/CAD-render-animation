@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Task 0384: the OLD address of the landing page. Goes into the owner's user site repository
+     smholte/smholte.github.io as CAD-render-animation/index.html (and the same file as 404.html at its root, so
+     /CAD-render-animation/install/ and the other sub-pages land on the new page too). Change NEW once if the page
+     gets a custom domain (e.g. https://render.fresing.nl/). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresing Render has moved</title>
+<meta http-equiv="refresh" content="0; url=https://fresing-nl.github.io/CAD-render-animation/">
+<link rel="canonical" href="https://fresing-nl.github.io/CAD-render-animation/">
+<meta name="robots" content="noindex">
+<script>
+  var NEW = "https://fresing-nl.github.io/CAD-render-animation/";
+  var p = location.pathname, old = "/CAD-render-animation/";
+  var rest = p.toLowerCase().indexOf(old.toLowerCase()) === 0 ? p.slice(old.length) : "";
+  location.replace(NEW + rest + location.search + location.hash);
+</script>
+<style>body{font-family:system-ui,sans-serif;margin:3rem auto;max-width:36rem;padding:0 16px;color:#222;background:#fff}</style>
+</head>
+<body>
+<h1>Fresing Render has moved</h1>
+<p>The page is now at <a href="https://fresing-nl.github.io/CAD-render-animation/">fresing-nl.github.io/CAD-render-animation</a>.</p>
+</body>
+</html>

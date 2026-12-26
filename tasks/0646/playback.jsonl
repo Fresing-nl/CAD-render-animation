@@ -1,0 +1,6 @@
+{"scene": "quay", "sea": "NORTH_SEA", "proto": [], "frame_ms_median": 13.6, "frame_ms_max": 16.0, "sea_points": 57857}
+{"scene": "quay", "sea": "NORTH_SEA", "proto": ["wet", "foam", "reflect"], "frame_ms_median": 21.1, "frame_ms_max": 22.9, "sea_points": 57857}
+{"scene": "pile", "sea": "NORTH_SEA", "proto": [], "frame_ms_median": 28.5, "frame_ms_max": 34.9, "sea_points": 57857}
+{"scene": "pile", "sea": "NORTH_SEA", "proto": ["wet", "foam", "nohullfoam"], "frame_ms_median": 23.1, "frame_ms_max": 24.9, "sea_points": 57857}
+{"scene": "shore", "sea": "NORTH_SEA", "proto": [], "frame_ms_median": 30.9, "frame_ms_max": 38.0, "sea_points": 57857}
+{"scene": "shore", "sea": "NORTH_SEA", "proto": ["shore", "light_spec"], "frame_ms_median": 53.4, "frame_ms_max": 57.3, "sea_points": 57857}

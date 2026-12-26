@@ -1,0 +1,27 @@
+== A units of the file
+file says {'mass': 'kg', 'length': 'm'}, wll 500: refusals [], warnings []; true 0.500 t; app's rating number 500000 kg; length 6 m -> 6.0 m
+file says {'mass': 'lb', 'length': 'ft'}, wll 900: refusals [], warnings []; true 0.408 t; app's rating number 900000 kg; length 6 ft -> 6.0 m
+control: any other gear file, wll 500 kg -> 0.5 t
+== B broken files
+huge int wll: RAISES OverflowError: int too large to convert to float
+1e999: listed, ["Round slings, row 1: 'wll' must be a number above 0 (t, straight)."]
+NaN: listed, ['The file cannot be read: it is not valid JSON (NaN is not a number).']
+huge version: listed, []
+deep: RAISES RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode stri
+half: listed, ['The file cannot be read: it is not valid JSON (Expecting property name enclosed in double ']
+empty: listed, ['The file cannot be read: it is not valid JSON (Expecting value: line 1 column 1 (char 0)).']
+bin: listed, ['The file cannot be read: it is not valid JSON (Expecting value: line 1 column 1 (char 0)).']
+== C two people, same name / same table
+two new tables, default name 'My slings', ids differ: True -> same file: True ; tables left: [(True, 'BOB')]
+X saved v2..v4, then Y (opened v1) saves: file is v2, X's width 48.0 -> 45.0; no refusal, no word
+sling stamped from X v4: newer offered? None
+renamed to make 'a separate table': [('Company A', 1, 'c699af'), ('Company B', 2, 'c699af')] choose(A's id) -> Company B
+a sling from Company A is offered as newer: Company B
+== D which table when there are two in one level
+Alpha v1, Beta v2 -> Beta ; Alpha saved twice more (v3) -> Alpha
+chosen table's folder away -> Alpha
+== E a WLL with more than 6 figures
+ok
+typed in the window (32-bit) with one decimal, not pickable afterwards: 416 of 1000, from [32.1, 32.4, 32.6]
+== F labels / stamps
+[(2.0, '2 t · 5 t · 50 mm')]

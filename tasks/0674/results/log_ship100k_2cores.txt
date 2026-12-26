@@ -1,0 +1,8 @@
+Fresing Render: reading ship100k.step (normal)
+Info: Imported ship100k.step
+Info: 0 welds from the CAD file; the search for unnamed weld beads stopped after 10 s – 3 Looks > Welds > Find in CAD file looks further
+T0674 {"label": "ship100k_2cores", "import s": 343.95, "parts": 98933, "peak MB with reader": 6067}
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit
+Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB

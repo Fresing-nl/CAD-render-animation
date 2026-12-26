@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Task 0384: the root 404.html of the owner's user site smholte/smholte.github.io. Pages sites that moved to the
+     organization Fresing-nl (Pages never redirects by itself): an old address /<site>/<rest> goes to
+     https://fresing-nl.github.io/<site>/<rest>. Anything else shows a plain "not found". Project sites that stay on
+     smholte (e.g. /house-planner/) are served by their own repository and never reach this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found</title>
+<meta name="robots" content="noindex">
+<script>
+  var MOVED = ["CAD-render-animation", "toolbox-format"];
+  var p = location.pathname;
+  for (var i = 0; i < MOVED.length; i++) {
+    var old = "/" + MOVED[i].toLowerCase() + "/";
+    var low = (p + (p.slice(-1) === "/" ? "" : "/")).toLowerCase();
+    if (low.indexOf(old) === 0) {
+      var rest = p.length > old.length ? p.slice(old.length) : "";
+      location.replace("https://fresing-nl.github.io/" + MOVED[i] + "/" + rest + location.search + location.hash);
+      break;
+    }
+  }
+</script>
+<style>body{font-family:system-ui,sans-serif;margin:3rem auto;max-width:36rem;padding:0 16px;color:#222;background:#fff}</style>
+</head>
+<body>
+<h1>Page not found</h1>
+<p>Fresing's pages have moved to <a href="https://fresing-nl.github.io/CAD-render-animation/">fresing-nl.github.io</a>.</p>
+</body>
+</html>

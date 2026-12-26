@@ -1,0 +1,131 @@
+py-spy> Sampling process 50 times a second. Press Control-C to exit.
+
+00:01.606  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:01.606  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+Fresing Render 0.2.446 PC check (Stress), 20 steps. The report opens by itself at the end: /tmp/claude-0/s/899073239874/scratchpad/full/Fresing Render PC check.html
+Stress run: this takes long - about 8 minutes on a fast PC, more on a small one. It makes a 10,000-part model and times every heavy action. Stop it any time: Help > Cancel Fresing Render PC check in the app (or close this window).
+[1/20] Stress model is made …
+[ OK ] Stress model is made (64.0 s): 11228 parts, 1995 unique, 206 MB
+[2/20] Stress model: import at Normal, then from the cache …
+Fresing Render: reading stress_topside.step (normal)
+Info: Imported stress_topside.step
+Info: Imported stress_topside.step (from cache: file unchanged since last import)
+[ OK ] Stress model: import at Normal, then from the cache (71.8 s): 11228 parts, 4.1 M triangles
+[3/20] Stress model: sorting, Structure list, groups and search …
+Info: 3408 parts
+[ OK ] Stress model: sorting, Structure list, groups and search (4.0 s): 11228 parts in 58 groups, 3363 list rows, 123 names found, 3408 selected
+[4/20] Stress model: select all, hover highlight …
+[ OK ] Stress model: select all, hover highlight (0.6 s): 11228 parts; hover 3.4 ms per mouse move (52 of 60 on a part)
+[5/20] Stress model: hover on a big model, ms a mouse move …
+[ OK ] Stress model: hover on a big model, ms a mouse move (0.9 s): 11228 parts: 1.2 ms a mouse move (Blender's whole-scene ray 18.1 ms); boxes made in 0.06 s; 40 of 40 the same part and spot (3 ties, 0 along an edge; 11229 objects in boxes)
+[6/20] Stress model: side panel redraw, part selected, ms …
+[ OK ] Stress model: side panel redraw, part selected, ms (0.2 s): 11228 parts: 1.7 ms a redraw (before 19.9 ms); the first redraw after a change 23.7 ms; same answers
+[7/20] Stress model: joint on a sub-assembly: create s …
+[ OK ] Stress model: joint on a sub-assembly: create s (4.3 s): create 0.08 s (the old way 1.40 s); edits 29 ms at most; 8 edits on chains of at most 7 objects
+[8/20] Stress model: joints, Build and playback …
+[ OK ] Stress model: joints, Build and playback (13.1 s): 8 joints, 251 frames, 41.8 ms per frame
+[9/20] Stress model: Build again and Stop animation, s …
+[ OK ] Stress model: Build again and Stop animation, s (9.2 s): Build again 1.21 s (before 2.79 s), Stop 1.21 s (before 1.45 s); 8 objects looked at (before 11558)
+[10/20] Sea: moving sea on a big model, ms a frame …
+[ OK ] Sea: moving sea on a big model, ms a frame (28.8 s): 31.7 ms a frame without a sea; with a moving sea 37.6 (Simple), 41.3 (Detailed)
+[11/20] Stress model: dragging a joint …
+[ OK ] Stress model: dragging a joint (2.9 s): 45.7 ms per step (slowest 65 ms)
+[12/20] Stress model: dragging a joint with half hidden …
+[ OK ] Stress model: dragging a joint with half hidden (26.6 s): 4876 of 11228 parts hidden: 11.6 ms per step disabled, 36.2 ms with the eye only (29.4 ms all shown)
+[13/20] Stress model: what a joint moves …
+[ OK ] Stress model: what a joint moves (0.1 s): 216 parts: overlay ready in 29 ms, 1.6 ms per redraw (merged picture 2 ms, once)
+[14/20] Stress model: a list row shows its parts …
+[ OK ] Stress model: a list row shows its parts (0.8 s): 3408 parts of 'Fasteners galvanized': drawing ready in 233 ms at most, 0.54 ms per redraw; edges as boxes – too many to draw quickly, shown as boxes – too many to draw quickly
+[15/20] Stress model: clash check of the animation …
+[ OK ] Stress model: clash check of the animation (49.4 s): 11228 parts (10860 out of reach), 251 frames + 594 between, 0 helpers: 42 clashes
+[16/20] Stress model: save and open …
+Info: Saved as "Stress project.blend"
+04:38.740  blend            | Read blend: "/tmp/fresing_pccheck_mhyijqe0/Stress project.blend"
+[ OK ] Stress model: save and open (2.9 s): 17 MB
+[17/20] Stress model: an automatic backup …
+Info: Saved copy as "Stress project backup.blend"
+[ OK ] Stress model: an automatic backup (0.4 s): 0.4 s
+[18/20] Stress model: Undo after a big action …
+Info: 11228 parts in 58 groups, 0 unsorted
+[ OK ] Stress model: Undo after a big action (2.4 s)
+[19/20] Stress model: the travel check before a web page or a copy, ms …
+[ OK ] Stress model: the travel check before a web page or a copy, ms (0.1 s): 11559 objects: 5.0 ms, with one stamped prop 5.3 ms
+[20/20] Stress model: model update with about 1 % changed …
+Fresing Render: reading stress_topside_rev_b.step (normal)
+Info: Model updated: 11228 parts kept, 0 new, 0 missing
+[ OK ] Stress model: model update with about 1 % changed (124.5 s): 103 of 11228 parts changed; 1899 of 1995 parts reused; joints kept
+Stress table: /tmp/claude-0/s/899073239874/scratchpad/full/Fresing Render stress table.csv
+Fresing Render PC check 0.2.446 - Stress - 2026-12-10 03:28
+PC: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, 16 GB; renders on CPU; driver -; Linux 6.18.44-fc-v1478 (#1 SMP PREEMPT_DYNAMIC @0); Blender 5.2.3 LTS
+Result: 20 OK, 0 FAILED, 0 skipped in 407 s; first run of this kind on this PC
+[ OK ] stress.model 64.0 s | make 64.0 s, file 206 MB, parts placed 11228, unique parts 1995, fasteners 44 %, faces (unique) 42626, peak memory 351 MB, peak memory with helper programs 2479 MB,   at that moment: the app 351 MB,   at that moment: helper programs 2128 MB, helper programs, most at once 1
+[ OK ] stress.import_normal 71.8 s | import 64.5 s, parts 11228, triangles 4.14 M, triangles (unique) 1.15 M, from cache (build + sort) 7.22 s, peak memory 1209 MB, peak memory with helper programs 2928 MB,   at that moment: the app 358 MB,   at that moment: helper programs 2570 MB, helper programs, most at once 4
+[ OK ] stress.lists 4.0 s | sort parts 0.34 s, structure list 0.27 s, a click on a Structure row, slowest of the last 5 123 ms, one redraw of the list 1.53 ms, one redraw, searching 2.81 ms, find 0.03 s, select a group 0.28 s, peak memory 1072 MB
+[ OK ] stress.select 0.6 s | select all 0.16 s, deselect all 0.14 s, hover, mean 3.42 ms, hover, slowest 147 ms, peak memory 1081 MB
+[ OK ] stress.hover 0.9 s | boxes made 0.06 s, before: Blender's ray, mean 18.1 ms, hover a mouse move, mean 1.19 ms, hover a mouse move, slowest 3.76 ms, rays the same 37, rays a tie (two parts at the same distance) 3, rays along an edge (Blender's ray 0.02 mm aside agrees) 0, rays different 0, peak memory 1159 MB
+[ OK ] stress.panel 0.2 s | before: a redraw's whole-model work, mean 19.9 ms, after: a redraw's whole-model work, mean 1.66 ms, the first redraw of a file state 23.7 ms, peak memory 1159 MB
+[ OK ] stress.joint_chain 4.3 s | create 0.08 s, create the old way 1.40 s, move the axis 0.27 ms, slide 0.21 ms, rotate 0.09 ms, add a part 0.12 ms, remove a part 0.08 ms, second joint 29.1 ms, swap 0.25 ms, objects on the biggest chain 7, peak memory 1169 MB
+[ OK ] stress.build 13.1 s | make joints 1.35 s, joints 8, build 1.05 s, playback 41.8 ms/frame, frames 251, coolant frame handlers, no liquid 0.01 ms/frame, peak memory 1170 MB
+[ OK ] stress.build_again 9.2 s | Build again 1.21 s, Stop animation 1.21 s, objects looked at 8, before: Build again 2.79 s, before: Stop animation 1.46 s, before: objects looked at 11558, peak memory 1170 MB
+[ OK ] stress.sea 28.8 s | playback, no sea 31.7 ms/frame, playback with a moving sea, Simple 37.6 ms/frame, the sea's own share, Simple 5.88 ms/frame, playback with a moving sea, Detailed 41.3 ms/frame, the sea's own share, Detailed 9.61 ms/frame, peak memory 1209 MB
+[ OK ] stress.drag 2.9 s | per step 45.7 ms, slowest step 65.3 ms, peak memory 1209 MB
+[ OK ] stress.drag_hidden 26.6 s | hidden parts 4876, parts 11228, per step, hidden with the eye 36.2 ms, per step, disabled 11.6 ms, per step, all shown 29.4 ms, peak memory 1210 MB
+[ OK ] stress.joint_show 0.1 s | parts it moves 216, click to overlay 29.3 ms, per redraw 1.57 ms, merged picture, once 2.21 ms, peak memory 1210 MB
+[ OK ] stress.part_show 0.8 s | tint + edges: click 174 ms, tint + edges: per redraw 0.50 ms, edges only: click 111 ms, edges only: per redraw 0.54 ms, tint only: click 102 ms, tint only: per redraw 0.45 ms, see-through: click 95.8 ms, see-through: per redraw 0.47 ms, rest faded: click 233 ms, rest faded: per redraw 0.49 ms, parts in the row 3408, triangles 516752, peak memory 1227 MB
+[ OK ] stress.clash 49.4 s | clash check 48.4 s, moments 845, clashes 42, parts left out 10860, helpers 0, reading the motion 13.9 s, motion kept 5.79 MB, peak memory 1399 MB
+[ OK ] stress.save 2.9 s | save 0.38 s, project file 17.1 MB, open 2.52 s, peak memory 1419 MB
+[ OK ] stress.backup 0.4 s | backup 0.40 s, backup file 17.1 MB, peak memory 1375 MB
+[ OK ] stress.undo 2.4 s | sort parts 0.47 s, undo step 0.09 s, undo 1.68 s, peak memory 1375 MB
+[ OK ] stress.travel_check 0.1 s | the walk, no library asset 4.98 ms, the walk, one stamped prop 5.26 ms, peak memory 1375 MB
+[ OK ] stress.update 124.5 s | make revision B 64.0 s, parts changed 103, share changed 0.90 %, model update 60.3 s, parts reused 1899, update: take apart 3.60 s, update: build new 0.34 s, update: remove old 1.59 s, peak memory 1492 MB, peak memory with helper programs 3937 MB,   at that moment: the app 1375 MB,   at that moment: helper programs 2562 MB, helper programs, most at once 4
+
+Stress table:
+line                     mark           s  limit      MB +helpers   before  change
+stress.model             pass        64.0    120     351     2479                 
+stress.import_normal     pass        71.8    150    1209     2928                 
+stress.lists             pass         4.0     10    1072                          
+stress.select            pass         0.6     10    1081                          
+stress.hover             pass         0.9     15    1159                          
+stress.panel             pass         0.2     10    1159                          
+stress.joint_chain       pass         4.3     10    1169                          
+stress.build             pass        13.1     30    1170                          
+stress.build_again       pass         9.2     30    1170                          
+stress.sea               pass        28.8     45    1209                          
+stress.drag              pass         2.9     15    1209                          
+stress.drag_hidden       pass        26.6     90    1210                          
+stress.joint_show        pass         0.1     20    1210                          
+stress.part_show         pass         0.8     30    1227                          
+stress.clash             pass        49.4     80    1399                          
+stress.save              pass         2.9     15    1419                          
+stress.backup            pass         0.4     10    1375                          
+stress.undo              pass         2.4     30    1375                          
+stress.travel_check      pass         0.1     10    1375                          
+stress.update            pass       124.5    150    1492     3937                 
+RESULT 20/20 (20 OK, 0 failed, 0 skipped) in 407 s
+Report: /tmp/claude-0/s/899073239874/scratchpad/full/Fresing Render PC check.html
+WALL 407.2
+LINE stress.model OK 64.03  {'make': 64.029, 'file': 206.3, 'parts placed': 11228, 'unique parts': 1995, 'fasteners': 44, 'faces (unique)': 42626, 'peak memory': 351, 'peak memory with helper programs': 2479, '  at that moment: the app': 351, '  at that moment: helper programs': 2128, 'helper programs, most at once': 1}
+LINE stress.import_normal OK 71.83  {'import': 64.512, 'parts': 11228, 'triangles': 4.14, 'triangles (unique)': 1.15, 'from cache (build + sort)': 7.219, 'peak memory': 1209, 'peak memory with helper programs': 2928, '  at that moment: the app': 358, '  at that moment: helper programs': 2570, 'helper programs, most at once': 4}
+LINE stress.lists OK 4.0  {'sort parts': 0.336, 'structure list': 0.269, 'a click on a Structure row, slowest of the last 5': 123.397, 'one redraw of the list': 1.53, 'one redraw, searching': 2.815, 'find': 0.028, 'select a group': 0.282, 'peak memory': 1072}
+LINE stress.select OK 0.56  {'select all': 0.159, 'deselect all': 0.145, 'hover, mean': 3.42, 'hover, slowest': 147.397, 'peak memory': 1081}
+LINE stress.hover OK 0.91  {'boxes made': 0.058, "before: Blender's ray, mean": 18.101, 'hover a mouse move, mean': 1.191, 'hover a mouse move, slowest': 3.758, 'rays the same': 37, 'rays a tie (two parts at the same distance)': 3, "rays along an edge (Blender's ray 0.02 mm aside agrees)": 0, 'rays different': 0, 'peak memory': 1159}
+LINE stress.panel OK 0.23  {"before: a redraw's whole-model work, mean": 19.941, "after: a redraw's whole-model work, mean": 1.657, 'the first redraw of a file state': 23.68, 'peak memory': 1159}
+LINE stress.joint_chain OK 4.33  {'create': 0.076, 'create the old way': 1.398, 'move the axis': 0.268, 'slide': 0.213, 'rotate': 0.091, 'add a part': 0.119, 'remove a part': 0.081, 'second joint': 29.052, 'swap': 0.247, 'objects on the biggest chain': 7, 'peak memory': 1169}
+LINE stress.build OK 13.06  {'make joints': 1.351, 'joints': 8, 'build': 1.054, 'playback': 41.784, 'frames': 251, 'coolant frame handlers, no liquid': 0.005, 'peak memory': 1170}
+LINE stress.build_again OK 9.21  {'Build again': 1.207, 'Stop animation': 1.206, 'objects looked at': 8, 'before: Build again': 2.786, 'before: Stop animation': 1.455, 'before: objects looked at': 11558, 'peak memory': 1170}
+LINE stress.sea OK 28.8  {'playback, no sea': 31.68, 'playback with a moving sea, Simple': 37.562, "the sea's own share, Simple": 5.882, 'playback with a moving sea, Detailed': 41.292, "the sea's own share, Detailed": 9.611, 'peak memory': 1209}
+LINE stress.drag OK 2.93  {'per step': 45.684, 'slowest step': 65.31, 'peak memory': 1209}
+LINE stress.drag_hidden OK 26.64  {'hidden parts': 4876, 'parts': 11228, 'per step, hidden with the eye': 36.163, 'per step, disabled': 11.604, 'per step, all shown': 29.406, 'peak memory': 1210}
+LINE stress.joint_show OK 0.05  {'parts it moves': 216, 'click to overlay': 29.293, 'per redraw': 1.571, 'merged picture, once': 2.205, 'peak memory': 1210}
+LINE stress.part_show OK 0.76  {'tint + edges: click': 173.671, 'tint + edges: per redraw': 0.503, 'edges only: click': 111.291, 'edges only: per redraw': 0.542, 'tint only: click': 102.497, 'tint only: per redraw': 0.447, 'see-through: click': 95.763, 'see-through: per redraw': 0.471, 'rest faded: click': 233.286, 'rest faded: per redraw': 0.487, 'parts in the row': 3408, 'triangles': 516752, 'peak memory': 1227}
+LINE stress.clash OK 49.39  {'clash check': 48.413, 'moments': 845, 'clashes': 42, 'parts left out': 10860, 'helpers': 0, 'reading the motion': 13.935, 'motion kept': 5.791, 'peak memory': 1399}
+LINE stress.save OK 2.91  {'save': 0.38, 'project file': 17.1, 'open': 2.519, 'peak memory': 1419}
+LINE stress.backup OK 0.4  {'backup': 0.396, 'backup file': 17.1, 'peak memory': 1375}
+LINE stress.undo OK 2.38  {'sort parts': 0.473, 'undo step': 0.085, 'undo': 1.677, 'peak memory': 1375}
+LINE stress.travel_check OK 0.05  {'the walk, no library asset': 4.976, 'the walk, one stamped prop': 5.256, 'peak memory': 1375}
+LINE stress.update OK 124.5  {'make revision B': 64.033, 'parts changed': 103, 'share changed': 0.9, 'model update': 60.307, 'parts reused': 1899, 'update: take apart': 3.6, 'update: build new': 0.34, 'update: remove old': 1.59, 'peak memory': 1492, 'peak memory with helper programs': 3937, '  at that moment: the app': 1375, '  at that moment: helper programs': 2562, 'helper programs, most at once': 4}
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote raw flamegraph data to 'full_raw.txt'. Samples: 10627 Errors: 2
+py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG
+ment: helper programs': 2561, 'helper programs, most at once': 4}

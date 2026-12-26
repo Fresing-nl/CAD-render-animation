@@ -1,0 +1,107 @@
+Notes on "Review film" (test crane)
+===================================
+17 notes still open · 1 kept for later – 20 notes in all, as the project stands now
+
+1. [open]  0:00.5 in "Review film"
+   The pedestal is too dark in the first picture
+   – Sebastian, 2026-12-16
+   About: part "PEDESTAL"
+
+2. [open]  0:01.3 in "Review film", during "The boom goes up"
+   The cylinder's rod looks too thin here
+   – Sebastian, 2026-12-16
+   About: part "HYDRAULIC CYLINDER.ROD"; cylinder "Luffing cylinder"; joint "Boom"
+   ! The joint "Boom" is now called "Jib"
+
+3. [open]  0:02.0 in "Review film", during "The boom goes up"
+   Fade the cover here instead
+   – Sebastian, 2026-12-16
+   About: part "COVER"; function "Fade out and fade in"
+
+4. [to fix – Sebastian]  0:02.5 in "Review film", during "The boom goes up"
+   The boom starts with a jerk
+   – Sebastian, 2026-12-16
+   About: part "BOOM"; joint "Boom"
+   ! The joint "Boom" is now called "Jib"
+
+5. [open]  0:03.0 – 0:05.0 in "Review film", during "The boom goes up"
+   From here to here it is too busy
+   – Sebastian, 2026-12-16
+   About: part "BOOM"; joint "Boom"; animation step "The trolley runs out" in animation "Review film"; animation step "The cover turns X-ray" in animation "Review film"
+   ! The joint "Boom" is now called "Jib"
+
+6. [fixed – look again – Jan]  0:03.7 in "Review film", during "The boom goes up"
+   Slow this down at the end
+   – Sebastian, 2026-12-16
+
+7. [open]  0:04.6 in "Review film", during "The cover turns X-ray"
+   The cover fades too early
+   – Sebastian, 2026-12-16
+   About: part "COVER"
+
+8. [open · Jan asks to close]  0:05.0 in "Review film", during "The trolley runs out"
+   The trolley should not start before the boom stands still
+   – Sebastian, 2026-12-16
+   About: part "TROLLEY"; joint "Trolley"
+
+9. [open]  0:06.0 – 0:09.0 in "Review film", during "The trolley runs out" (with its step … its step 'The boom comes down a little' is gone: still at 9.0 s)
+   One long move would be nicer
+   – Sebastian, 2026-12-16
+   About: animation step "The boom comes down a little" in animation "Review film"
+   ! The animation step "The boom comes down a little" is no longer in the project
+
+10. [open]  0:06.5 in "Review film", during "The trolley runs out"
+   This wheel does not turn
+   – Sebastian, 2026-12-16
+   About: part "WHEEL"; joint "Trolley"
+
+11. [open]  0:07.2 in "Review film" ('The boom comes down a little' is gone: 0.2 s after 'The trolley runs out' ends – a step now runs here: 'The trolley comes back')
+   The trolley stands crooked while it waits
+   – Sebastian, 2026-12-16
+   About: part "TROLLEY"; joint "Trolley"
+
+12. [open]  0:08.3 in "Review film", during "The trolley comes back"
+   The label hides the trolley
+   – Sebastian, 2026-12-16
+   About: part "TROLLEY"; joint "Trolley"; label "Trolley"
+
+13. [open]  0:08.5 in "Review film", during "The trolley comes back"
+   This bolt sticks out
+   – Sebastian, 2026-12-16
+   About: part "ISO 4017 M30 x 120 - 8.8 HDG"
+
+14. [open]  0:09.0 in "Review film", during "The trolley comes back"
+   This bolt is the wrong length
+   – Sebastian, 2026-12-16
+   About: part "ISO 4017 M30 x 120 - 8.8 HDG"
+
+15. [open]  0:09.5 in "Review film", during "The boom comes down a little" (its step 'The boom comes down a little' is gone: still at 9.5 s)
+   Coming down, use the lead motion's speed
+   – Sebastian, 2026-12-16
+   About: part "BOOM"; joint "Boom"; lead motion "Boom up"
+   ! The joint "Boom" is now called "Jib"
+   ! The animation step "The boom comes down a little" is no longer in the project
+
+16. [to fix – the AI]  0:10.0 in "Review film", during "The boom comes down a little" (its step 'The boom comes down a little' is gone: still at 10.0 s)
+   The camera is too far away here
+   – Sebastian, 2026-12-16
+   About: camera "Three-quarter view"
+   ! The animation step "The boom comes down a little" is no longer in the project
+
+17. [open]  0:10.5 in "Review film"
+   The boom should end level
+   – Sebastian, 2026-12-16
+   About: part "BOOM"; joint "Boom"
+   ! The joint "Boom" is now called "Jib"
+
+18. [ignored: the title is the customer's choice]  0:00.4 in "Review film"
+   Start with the title a little longer
+   – Sebastian, 2026-12-16
+
+19. [later]  0:07.8 in "Review film" ('The boom comes down a little' is gone: 0.8 s after 'The trolley runs out' ends – a step now runs here: 'The trolley comes back')
+   This pause is too long
+   – Sebastian, 2026-12-16
+
+20. [closed]  0:11.0 in "Review film"
+   Hold the last picture longer
+   – Sebastian, 2026-12-16

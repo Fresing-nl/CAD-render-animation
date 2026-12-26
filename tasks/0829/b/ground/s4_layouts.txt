@@ -1,0 +1,66 @@
+DECK (0.05, 0.05, 0.05) SIMPLE keepout [2.1, 2.1, 1.7] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-66.9, 10.0, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, 0.3, 4.7]': 1}  
+DECK (0.05, 0.05, 0.05) DETAILED keepout [2.1, 2.1, 1.7] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-66.9, 10.0, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, 0.3, 4.7]': 1}  
+DECK (1, 0.6, 0.18) SIMPLE keepout [2.5, 2.3, 1.7] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-66.9, 10.0, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, 0.3, 4.7]': 1}  
+DECK (1, 0.6, 0.18) DETAILED keepout [2.5, 2.3, 1.7] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-66.9, 10.0, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, 0.3, 4.7]': 1}  
+DECK (6.4, 2.4, 2) SIMPLE keepout [5.2, 3.2, 3.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-65.7, 11.2, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-65.7, 11.2, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-65.7, 11.2, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-65.7, 11.2, 0.0, 9.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 17}
+DECK (6.4, 2.4, 2) DETAILED keepout [5.2, 3.2, 3.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-65.7, 11.2, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-65.7, 11.2, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-65.7, 11.2, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-65.7, 11.2, 0.0, 9.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 17}
+DECK (25, 8, 14) SIMPLE keepout [18.8, 10.2, 16.1] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-96.2, 24.8, 0.0, 14.4, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-96.2, 24.8, -14.4, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-96.2, 24.8, 0.0, 14.3, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-96.2, 24.8, 0.0, 14.5, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 35}
+DECK (25, 8, 14) DETAILED keepout [18.8, 10.2, 16.1] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-96.2, 24.8, 0.0, 14.4, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-96.2, 24.8, -14.4, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-96.2, 24.8, 0.0, 14.3, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-96.2, 24.8, 0.0, 14.5, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 35}
+DECK (8, 25, 14) SIMPLE keepout [10.2, 18.8, 16.1] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-176.1, 16.2, 0.0, 22.9, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-176.1, 16.2, -22.9, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-176.1, 16.2, 0.0, 22.8, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-176.1, 16.2, 0.0, 22.9, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 36}
+DECK (8, 25, 14) DETAILED keepout [10.2, 18.8, 16.1] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-176.1, 16.2, 0.0, 22.9, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-176.1, 16.2, -22.9, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-176.1, 16.2, 0.0, 22.8, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-176.1, 16.2, 0.0, 22.9, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 36}
+DECK (70, 20, 30) SIMPLE keepout [52.5, 27.5, 34.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-207.4, 58.5, 0.0, 31.6, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-207.4, 58.5, -31.6, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-207.4, 58.5, 0.0, 31.5, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-207.4, 58.5, 0.0, 31.7, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 79}
+DECK (70, 20, 30) DETAILED keepout [52.5, 27.5, 34.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-207.4, 58.5, 0.0, 31.6, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-207.4, 58.5, -31.6, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-207.4, 58.5, 0.0, 31.5, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-207.4, 58.5, 0.0, 31.7, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 79}
+DECK (80, 20, 40) SIMPLE keepout [60.0, 30.0, 46.0] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-220.9, 66.0, 0.0, 34.1, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-220.9, 66.0, -34.1, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-220.9, 66.0, 0.0, 34.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-220.9, 66.0, 0.0, 34.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 88}
+DECK (80, 20, 40) DETAILED keepout [60.0, 30.0, 46.0] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-220.9, 66.0, 0.0, 34.1, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-220.9, 66.0, -34.1, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-220.9, 66.0, 0.0, 34.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-220.9, 66.0, 0.0, 34.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 88}
+DECK (20, 120, 30) SIMPLE keepout [40.0, 90.0, 34.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-744.9, 46.0, 0.0, 94.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-744.9, 46.0, -94.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-744.9, 46.0, 0.0, 94.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-744.9, 46.0, 0.0, 94.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 122}
+DECK (20, 120, 30) DETAILED keepout [40.0, 90.0, 34.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-744.9, 46.0, 0.0, 94.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-744.9, 46.0, -94.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-744.9, 46.0, 0.0, 94.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-744.9, 46.0, 0.0, 94.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 122}
+DECK (120, 60, 150) SIMPLE keepout [90.0, 60.0, 172.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-442.9, 96.0, 0.0, 64.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-442.9, 96.0, -64.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-442.9, 96.0, 0.0, 64.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-442.9, 96.0, 0.0, 64.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 140}
+DECK (120, 60, 150) DETAILED keepout [90.0, 60.0, 172.5] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-442.9, 96.0, 0.0, 64.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-442.9, 96.0, -64.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-442.9, 96.0, 0.0, 64.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-442.9, 96.0, 0.0, 64.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 140}
+DECK (4, 4, 120) SIMPLE keepout [4.0, 4.0, 138.0] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-66.9, 10.0, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 16}
+DECK (4, 4, 120) DETAILED keepout [4.0, 4.0, 138.0] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, -9.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-66.9, 10.0, 0.0, 9.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-66.9, 10.0, 0.0, 9.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 16}
+DECK (400, 60, 60) SIMPLE keepout [300.0, 130.0, 69.0] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-820.9, 306.0, 0.0, 134.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-820.9, 306.0, -134.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-820.9, 306.0, 0.0, 134.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-820.9, 306.0, 0.0, 134.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 383}
+DECK (400, 60, 60) DETAILED keepout [300.0, 130.0, 69.0] IN THE MACHINE'S ROOM {'structure:hull_sea': 4, 'structure:hull_sea e.g. [-820.9, 306.0, 0.0, 134.2, -2.2, 4.7]': 1, 'structure:hull_sea e.g. [-820.9, 306.0, -134.2, 0.0, -2.2, 4.7]': 1, 'structure:ship_white': 2, 'structure:ship_white e.g. [-820.9, 306.0, 0.0, 134.0, -0.0, 4.7]': 1, 'structure:hull_sea e.g. [-820.9, 306.0, 0.0, 134.2, 0.3, 4.7]': 1} VIEW {'structure:hull_sea': 1, 'structure:rail_yellow': 383}
+QUAY (0.05, 0.05, 0.05) SIMPLE keepout [2.1, 2.1, 1.7] free   
+QUAY (0.05, 0.05, 0.05) DETAILED keepout [2.1, 2.1, 1.7] free   
+QUAY (1, 0.6, 0.18) SIMPLE keepout [2.5, 2.3, 1.7] free   
+QUAY (1, 0.6, 0.18) DETAILED keepout [2.5, 2.3, 1.7] free   
+QUAY (6.4, 2.4, 2) SIMPLE keepout [5.2, 3.2, 3.5] free   
+QUAY (6.4, 2.4, 2) DETAILED keepout [5.2, 3.2, 3.5] free   
+QUAY (25, 8, 14) SIMPLE keepout [18.8, 10.2, 16.1] free   
+QUAY (25, 8, 14) DETAILED keepout [18.8, 10.2, 16.1] free   
+QUAY (8, 25, 14) SIMPLE keepout [10.2, 18.8, 16.1] free   
+QUAY (8, 25, 14) DETAILED keepout [10.2, 18.8, 16.1] free   
+QUAY (70, 20, 30) SIMPLE keepout [52.5, 27.5, 34.5] free   
+QUAY (70, 20, 30) DETAILED keepout [52.5, 27.5, 34.5] free   
+QUAY (80, 20, 40) SIMPLE keepout [60.0, 30.0, 46.0] free   
+QUAY (80, 20, 40) DETAILED keepout [60.0, 30.0, 46.0] free   
+QUAY (20, 120, 30) SIMPLE keepout [40.0, 90.0, 34.5] free   
+QUAY (20, 120, 30) DETAILED keepout [40.0, 90.0, 34.5] free   
+QUAY (120, 60, 150) SIMPLE keepout [90.0, 60.0, 172.5] free   
+QUAY (120, 60, 150) DETAILED keepout [90.0, 60.0, 172.5] free   
+QUAY (4, 4, 120) SIMPLE keepout [4.0, 4.0, 138.0] free   
+QUAY (4, 4, 120) DETAILED keepout [4.0, 4.0, 138.0] free   
+QUAY (400, 60, 60) SIMPLE keepout [300.0, 130.0, 69.0] free   
+QUAY (400, 60, 60) DETAILED keepout [300.0, 130.0, 69.0] free   
+GROUND (0.05, 0.05, 0.05) SIMPLE keepout [2.1, 2.1, 1.7] free   
+GROUND (0.05, 0.05, 0.05) DETAILED keepout [2.1, 2.1, 1.7] free   
+GROUND (1, 0.6, 0.18) SIMPLE keepout [2.5, 2.3, 1.7] free   
+GROUND (1, 0.6, 0.18) DETAILED keepout [2.5, 2.3, 1.7] free   
+GROUND (6.4, 2.4, 2) SIMPLE keepout [5.2, 3.2, 3.5] free   
+GROUND (6.4, 2.4, 2) DETAILED keepout [5.2, 3.2, 3.5] free   
+GROUND (25, 8, 14) SIMPLE keepout [18.8, 10.2, 16.1] free   
+GROUND (25, 8, 14) DETAILED keepout [18.8, 10.2, 16.1] free   
+GROUND (8, 25, 14) SIMPLE keepout [10.2, 18.8, 16.1] free   
+GROUND (8, 25, 14) DETAILED keepout [10.2, 18.8, 16.1] free   
+GROUND (70, 20, 30) SIMPLE keepout [52.5, 27.5, 34.5] free   
+GROUND (70, 20, 30) DETAILED keepout [52.5, 27.5, 34.5] free   
+GROUND (80, 20, 40) SIMPLE keepout [60.0, 30.0, 46.0] free   
+GROUND (80, 20, 40) DETAILED keepout [60.0, 30.0, 46.0] free   
+GROUND (20, 120, 30) SIMPLE keepout [40.0, 90.0, 34.5] free   
+GROUND (20, 120, 30) DETAILED keepout [40.0, 90.0, 34.5] free   
+GROUND (120, 60, 150) SIMPLE keepout [90.0, 60.0, 172.5] free   
+GROUND (120, 60, 150) DETAILED keepout [90.0, 60.0, 172.5] free   
+GROUND (4, 4, 120) SIMPLE keepout [4.0, 4.0, 138.0] free   
+GROUND (4, 4, 120) DETAILED keepout [4.0, 4.0, 138.0] free   
+GROUND (400, 60, 60) SIMPLE keepout [300.0, 130.0, 69.0] free   
+GROUND (400, 60, 60) DETAILED keepout [300.0, 130.0, 69.0] free   

@@ -1,0 +1,1 @@
+20000 sets {'not too good': 19973, 'too good: below a sling in the same line (0824, known)': 27}

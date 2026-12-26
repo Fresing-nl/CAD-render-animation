@@ -1,0 +1,9 @@
+two cranes placed in 2.7 s
+propose 0.10 s, write 0.39 s (table 101 samples 0.32 s); rope 0.36°
+slider step 0.4 ms (median); joints off by ≤ 2.99e-05 (deg / mm); load off the played hang by ≤ 0.16 mm (between samples too)
+share bars from the table 0.006 ms: West 6.00 t 49 % 0.4° amber, East 6.00 t 49 % 0.4° amber
+check 0.81 s: events [('Off the ground', 1.8)]
+build 0.08 s
+built frames: load off the played hang by ≤ 3.45 mm
+.
+1 passed in 7.11s

@@ -1,0 +1,39 @@
+body: vehicles 1, joints 0, orphans 0 [('Test car', 'Press Set it up first', 0.0, False)]
+made: vehicles 1, joints 33, orphans 0 [('Test car', '', 0.0, False)]
+undo make: vehicles 1, joints 0, orphans 0 [('Test car', 'Press Set it up first', 0.0, False)]
+undo body: vehicles 0, joints 0, orphans 0 []
+redo both: vehicles 1, joints 33, orphans 0 [('Test car', '', 0.0, False)]
+  places 0.0 mm
+driven: vehicles 1, joints 33, orphans 0 [('Test car', '', 5.0, True)]
+undo forward: vehicles 1, joints 33, orphans 0 [('Test car', '', 0.0, False)]
+  places 0.0
+redo forward: vehicles 1, joints 33, orphans 0 [('Test car', '', 5.0, True)]
+  places 0.0
+  8, undo, 5: 0.0
+undo Back to start: vehicles 1, joints 33, orphans 0 [('Test car', '', 5.0, True)]
+00:03.399  blend            | Read blend: "/tmp/tmp6bu8o_na/car.blend"
+  places 0.0
+build {'FINISHED'}
+reopened: vehicles 1, joints 33, orphans 0 [('Test car', 'An animation is built: stop it to move the vehicle by hand', 5.0, True)]
+  film after reopen [np.float32(0.0), np.float32(0.0), np.float32(0.0), np.float32(0.0), np.float32(0.0)]
+  built again, as the queue does [np.float32(0.0), np.float32(0.002), np.float32(0.0), np.float32(0.002), np.float32(0.002)]
+Stop: vehicles 1, joints 33, orphans 0 [('Test car', '', 5.0, True)]
+  places after Stop against driven 0.0 forward 5.0
+Back to start after reopen: vehicles 1, joints 33, orphans 0 [('Test car', '', 0.0, False)]
+  top [0. 0. 0.]
+copied: vehicles 2, joints 66, orphans 0 [('Test car', '', 4.0, True), ('Test car 2', '', 0.0, False)]
+undo copy: vehicles 1, joints 33, orphans 0 [('Test car', '', 4.0, True)]
+redo copy: vehicles 2, joints 66, orphans 0 [('Test car', '', 4.0, True), ('Test car 2', '', 0.0, False)]
+copy driven: vehicles 2, joints 66, orphans 0 [('Test car', '', 4.0, True), ('Test car 2', '', 2.0, True)]
+first removed: vehicles 1, joints 33, orphans 0 [('Test car 2', '', 2.0, True)]
+undo remove: vehicles 2, joints 66, orphans 0 [('Test car', '', 4.0, True), ('Test car 2', '', 2.0, True)]
+drives: vehicles 2, joints 66, orphans 0 [('Test car', '', 6.0, True), ('Test car 2', '', 2.0, True)]
+  places 0.0
+set-up removed: vehicles 1, joints 33, orphans 0 [('Test car', '', 4.0, True)]
+undo: vehicles 2, joints 66, orphans 0 [('Test car', '', 4.0, True), ('Test car 2', '', 2.0, True)]
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+Blender quit
+real	0m4.391s
+user	0m4.325s
+sys	0m0.446s

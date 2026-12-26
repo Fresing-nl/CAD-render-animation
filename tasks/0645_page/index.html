@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0645 · The 360° photo background, round 2 – pick page</title>
+<style>
+:root{color-scheme:light}html,body{background:#fff}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d232a;margin:0;padding:0 16px 120px}
+main{max-width:1200px;margin:0 auto}
+h1{font-size:26px;margin:24px 0 4px}h2{margin-top:40px;border-bottom:2px solid #e2e6ea;padding-bottom:4px}
+h3{margin:22px 0 6px}h3 small{font-weight:400;color:#6a737d;font-size:14px}
+.note{color:#4b545c;font-size:14px}.judge{color:#7a3b00}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+figure{margin:0}figure img{width:100%;height:auto;display:block;border:1px solid #d8dde2;border-radius:4px}
+figcaption{font-size:13px;color:#4b545c;margin-top:2px}
+section{padding:6px 0 14px;border-bottom:1px solid #eef0f2}
+.pick{display:flex;flex-wrap:wrap;gap:6px 14px;background:#f5f7f9;border:1px solid #e2e6ea;border-radius:6px;
+padding:8px 10px;margin:8px 0}
+.pick label{white-space:nowrap}.tablewrap{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t td,table.t th{border:1px solid #dfe3e7;
+padding:4px 6px;text-align:left;vertical-align:top}table.t th{background:#f5f7f9}
+td.ok{background:#e8f5e9}td.care{background:#fff8e1}td.no{background:#fdecea}.bad{color:#b3261e;font-weight:600}
+.box{background:#f5f7f9;border-left:4px solid #0b6bcb;padding:8px 12px;margin:10px 0}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #0b6bcb;padding:8px 12px;
+display:flex;gap:10px;align-items:center}
+#bar code{flex:1;font-size:13px;overflow:auto;white-space:nowrap;background:#f5f7f9;padding:6px;border-radius:4px}
+#bar button{font:inherit;padding:6px 14px;background:#0b6bcb;color:#fff;border:0;border-radius:4px;cursor:pointer}
+#zoom{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;overflow:auto;z-index:9;cursor:zoom-out}
+#zoom img{display:block;margin:0 auto;max-width:none}
+.missing{color:#a33;border:1px dashed #a33;padding:30px 8px;font-size:13px}
+@media (max-width:700px){.pick label{white-space:normal}.row,.row3,.row4{grid-template-columns:1fr}
+body{padding:0 10px 150px}#bar{flex-wrap:wrap}}
+</style></head><body><main>
+<h1>0645 · The 360° photo background, round 2 – the machine really stands in the photo</h1>
+
+
+<div class="box"><b>In short.</b>
+<ul>
+<li><b>Today's "Stand on its ground" works for a small machine seen from eye height</b> – the test mill looks
+real on six of the eight photos. For a mid-size machine the ground in front of the camera smears into streaks;
+for a big machine (AT-100, camera 56 m out) the whole foreground falls apart. That is geometry, not a bug: a 2k
+photo has 1 cm of ground per pixel 2 m from where it was taken, 19 cm at 10 m, 73 cm at 20 m.</li>
+<li><b>Two real faults</b> (fix pack): <b>F1</b> the photo is projected from the scene's origin, not from above the
+machine's floor – the mill's photo acts as if taken at 2.6 m instead of 1.7 m, the crane's 4.3 m to one side;
+<b>F2</b> the ground's colour can come out up to 4× brighter than any real floor (indoor photos: the floor
+burns out white).</li>
+<li><b>What helps most</b>, prototyped below: a ground that stays flat only out to a sensible distance and then
+rises softly into the dome (crates and fences stand up instead of lying on the floor); "Photo taken at" set by
+<b>measuring two points on the photo's ground</b> (exact, because every ground distance scales with the height);
+a sharper ground from a bigger photo when the camera is close; wet ground and puddles that reflect the machine.</li>
+<li><b>The two other ways</b>: projecting inside the world shader gives the same picture as the dome (but needs a
+catcher for the shadow and keeps the dome's limits) – keep the dome. A <b>camera-matched backplate</b> (an ordinary
+sharp photo behind the machine) gives the best single still, but the user must match lens, height and horizon by
+eye (Poly Haven's backplates carry no lens data) – a later, separate mode.</li>
+<li><b>The guide</b> gets a limits table and a how-to for own 360° photos (Insta360 X5).</li>
+</ul></div>
+<p class="note">Measured on the web machine: 4 cores, no graphics card, Cycles on the processor, 64 samples. Your RTX
+3090 is many times faster – the times below only compare a change with the same picture without it. Photos: Poly
+Haven, CC0 (licence read at polyhaven.com/license on 10 Dec 2026: "You can use our assets for any purpose … You do not
+need to give credit"); downloaded through the app's own Poly Haven code, not part of the repository.
+No add-on was opened, read or used – everything here is built from the geometry and Blender's own manual.</p>
+<p><a href="#today">1 · Today, judged</a> · <a href="#limits">2 · Limits</a> · <a href="#fixes">3 · Fix pack</a> ·
+<a href="#improve">4 · Improvements</a> · <a href="#other">5 · Two other ways</a> · <a href="#howto">6 · Own photos</a>
+· <a href="#elsewhere">7 · View, animation, Web 3D</a> · <a href="#numbers">8 · Numbers</a> ·
+<a href="#build">9 · Build tasks</a></p>
+
+<h2 id="today">1 · Today's "Stand on its ground", judged with real photos</h2>
+<p>Eight Poly Haven 360° photos (2k, as the picker gives them), three invented models, the camera at eye height (1.7 m, the same as "Photo taken at"), distance fitted to the model: mill 5.6 m, crane 12 m, AT-100 56 m (20 mm lens). No setting touched. Click a picture to see it at full size.</p>
+<h3>Factory Yard <small>– industrial yard, crates and a lamp post close · <a href="https://polyhaven.com/a/factory_yard">polyhaven.com/a/factory_yard</a> · Sergej Majboroda · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_factory_yard.jpg" class="zoom"><img src="img/base_mill_factory_yard.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Convincing. Paving a little large for the mill (the photo&#x27;s point sits 0.9 m below its floor – fault F1, so the ground acts as if shot from 2.6 m).</span></figcaption></figure>
+<figure><a href="img/base_crane_factory_yard.jpg" class="zoom"><img src="img/base_crane_factory_yard.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">The sand patch in front is smeared into streaks; the orange crates are laid flat on the ground as long red wedges; the crane stands on sand, not on the path (F1).</span></figcaption></figure>
+<figure><a href="img/base_at100_factory_yard.jpg" class="zoom"><img src="img/base_at100_factory_yard.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Falls apart: the whole foreground is radial streaks (the camera is 56 m out, the photo&#x27;s ground is 1–3 m a pixel there). Crates and trees on the dome look right.</span></figcaption></figure>
+</div>
+<h3>Docklands 02 <small>– quay with water, sun · <a href="https://polyhaven.com/a/docklands_02">polyhaven.com/a/docklands_02</a> · Savva Zakharov · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_docklands_02.jpg" class="zoom"><img src="img/base_mill_docklands_02.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Convincing – cobbles, the rail in the quay, the water behind. Cobbles a bit coarse (F1).</span></figcaption></figure>
+<figure><a href="img/base_crane_docklands_02.jpg" class="zoom"><img src="img/base_crane_docklands_02.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">Good from mid-ground back; the pale slabs in front are smeared; a lamp post&#x27;s foot is a dark streak towards the camera.</span></figcaption></figure>
+<figure><a href="img/base_at100_docklands_02.jpg" class="zoom"><img src="img/base_at100_docklands_02.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">The quay in front is streaks; the buildings over the water are right and level.</span></figcaption></figure>
+</div>
+<h3>Abandoned Parking <small>– open concrete, sun · <a href="https://polyhaven.com/a/abandoned_parking">polyhaven.com/a/abandoned_parking</a> · Sergej Majboroda · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_abandoned_parking.jpg" class="zoom"><img src="img/base_mill_abandoned_parking.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Convincing; cracks and weeds read as ground. Shadow soft and in the right place.</span></figcaption></figure>
+<figure><a href="img/base_crane_abandoned_parking.jpg" class="zoom"><img src="img/base_crane_abandoned_parking.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">Front third smeared radially (looks like motion blur); grass tufts near the camera become long streaks.</span></figcaption></figure>
+<figure><a href="img/base_at100_abandoned_parking.jpg" class="zoom"><img src="img/base_at100_abandoned_parking.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Foreground streaks; the horizon and trees fine – the crane looks pasted at the end of a blurred runway.</span></figcaption></figure>
+</div>
+<h3>Mall Parking Lot <small>– car park, painted bays · <a href="https://polyhaven.com/a/mall_parking_lot">polyhaven.com/a/mall_parking_lot</a> · Sergej Majboroda · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_mall_parking_lot.jpg" class="zoom"><img src="img/base_mill_mall_parking_lot.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Good. Bay lines look wide for the mill: the photo was taken nearer 1.5 m than 1.7 m (measured, section 4 F) and F1 adds 0.9 m.</span></figcaption></figure>
+<figure><a href="img/base_crane_mall_parking_lot.jpg" class="zoom"><img src="img/base_crane_mall_parking_lot.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">The best crane picture: plain asphalt hides the stretch; the lines bend a little towards the camera.</span></figcaption></figure>
+<figure><a href="img/base_at100_mall_parking_lot.jpg" class="zoom"><img src="img/base_at100_mall_parking_lot.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Holds up best of the AT-100 pictures – an even, featureless ground shows no smear; the lines in front are stretched.</span></figcaption></figure>
+</div>
+<h3>Urban Street 02 <small>– street, bollards and bins close, overcast · <a href="https://polyhaven.com/a/urban_street_02">polyhaven.com/a/urban_street_02</a> · Andreas Mischok · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_urban_street_02.jpg" class="zoom"><img src="img/base_mill_urban_street_02.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Good, but the bollards on the left lie on the pavement as black diagonal stripes (upright things close to the photo&#x27;s point).</span></figcaption></figure>
+<figure><a href="img/base_crane_urban_street_02.jpg" class="zoom"><img src="img/base_crane_urban_street_02.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">Dark streaks in the front right; bollards smeared; bins far back stand fine.</span></figcaption></figure>
+<figure><a href="img/base_at100_urban_street_02.jpg" class="zoom"><img src="img/base_at100_urban_street_02.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Falls apart: street in front all streaks; the crane is taller than the houses beside it in a narrow street – a scale the photo cannot carry.</span></figcaption></figure>
+</div>
+<h3>Autumn Field <small>– a field of long grass · <a href="https://polyhaven.com/a/autumn_field">polyhaven.com/a/autumn_field</a> · Sergej Majboroda · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_autumn_field.jpg" class="zoom"><img src="img/base_mill_autumn_field.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Acceptable: the grass under it is flat (a photo), the mill sits ON the grass instead of in it.</span></figcaption></figure>
+<figure><a href="img/base_crane_autumn_field.jpg" class="zoom"><img src="img/base_crane_autumn_field.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">The grass in front is smeared like motion blur; the base floats on top of the grass.</span></figcaption></figure>
+<figure><a href="img/base_at100_autumn_field.jpg" class="zoom"><img src="img/base_at100_autumn_field.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Foreground streaks in green and brown; horizon fine.</span></figcaption></figure>
+</div>
+<h3>Hangar Interior <small>– indoors, a hangar · <a href="https://polyhaven.com/a/hangar_interior">polyhaven.com/a/hangar_interior</a> · Dimitrios Savva, Jarod Guest · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_hangar_interior.jpg" class="zoom"><img src="img/base_mill_hangar_interior.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">The planes close by are laid on the floor: a propeller and wings as diagonal stripes round the mill.</span></figcaption></figure>
+<figure><a href="img/base_crane_hangar_interior.jpg" class="zoom"><img src="img/base_crane_hangar_interior.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">Planes smeared over the floor, white streaks; indoors everything is close – the hardest case.</span></figcaption></figure>
+<figure><a href="img/base_at100_hangar_interior.jpg" class="zoom"><img src="img/base_at100_hangar_interior.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Wrong in every way: the floor in front burns out white (ground colour up to 4× brighter than a real floor – fault F2) and a 36 m crane in a 12 m high hangar.</span></figcaption></figure>
+</div>
+<h3>Learner Park <small>– dusk over a car park · <a href="https://polyhaven.com/a/learner_park">polyhaven.com/a/learner_park</a> · Greg Zaal · CC0</small></h3>
+<div class="row3">
+<figure><a href="img/base_mill_learner_park.jpg" class="zoom"><img src="img/base_mill_learner_park.jpg" alt="Test mill · small (2.4 m)" loading="lazy"></a><figcaption>Test mill · small (2.4 m)<br><span class="judge">Good; dusk light flat but believable.</span></figcaption></figure>
+<figure><a href="img/base_crane_learner_park.jpg" class="zoom"><img src="img/base_crane_learner_park.jpg" alt="Test crane · mid (8 m)" loading="lazy"></a><figcaption>Test crane · mid (8 m)<br><span class="judge">Good from the base back; the bay lines in front bend slightly.</span></figcaption></figure>
+<figure><a href="img/base_at100_learner_park.jpg" class="zoom"><img src="img/base_at100_learner_park.jpg" alt="Lifting AT-100, Working · large (22 × 36 m)" loading="lazy"></a><figcaption>Lifting AT-100, Working · large (22 × 36 m)<br><span class="judge">Foreground streaks (a white line becomes a fan of stripes).</span></figcaption></figure>
+</div>
+
+<h2 id="limits">2 · Limits – where it works, and where it falls apart</h2>
+<p>The camera moved away from the photo's point (the photo's point fixed over the machine's floor, F1; Factory Yard
+for the crane, Docklands for the mill, Abandoned Parking for the AT-100):</p>
+<div class="row3"><figure><a href="img/sweep_crane_12_1_7.jpg" class="zoom"><img src="img/sweep_crane_12_1_7.jpg" alt="crane · camera 12 m out, 1.7 m up (eye)" loading="lazy"></a><figcaption>crane · camera 12 m out, 1.7 m up (eye)</figcaption></figure><figure><a href="img/sweep_crane_30_1_7.jpg" class="zoom"><img src="img/sweep_crane_30_1_7.jpg" alt="30 m out, 1.7 m up" loading="lazy"></a><figcaption>30 m out, 1.7 m up</figcaption></figure><figure><a href="img/sweep_crane_30_5.jpg" class="zoom"><img src="img/sweep_crane_30_5.jpg" alt="30 m out, 5 m up" loading="lazy"></a><figcaption>30 m out, 5 m up</figcaption></figure><figure><a href="img/sweep_crane_30_10.jpg" class="zoom"><img src="img/sweep_crane_30_10.jpg" alt="30 m out, 10 m up" loading="lazy"></a><figcaption>30 m out, 10 m up</figcaption></figure><figure><a href="img/sweep_crane_30_20.jpg" class="zoom"><img src="img/sweep_crane_30_20.jpg" alt="30 m out, 20 m up (drone)" loading="lazy"></a><figcaption>30 m out, 20 m up (drone)</figcaption></figure><figure><a href="img/sweep_crane_60_10.jpg" class="zoom"><img src="img/sweep_crane_60_10.jpg" alt="60 m out, 10 m up" loading="lazy"></a><figcaption>60 m out, 10 m up</figcaption></figure><figure><a href="img/sweep_mill_2_6_1_7.jpg" class="zoom"><img src="img/sweep_mill_2_6_1_7.jpg" alt="mill · 2.6 m out, 1.7 m up" loading="lazy"></a><figcaption>mill · 2.6 m out, 1.7 m up</figcaption></figure><figure><a href="img/sweep_at100_45_1_7.jpg" class="zoom"><img src="img/sweep_at100_45_1_7.jpg" alt="AT-100 · 45 m out, 1.7 m up" loading="lazy"></a><figcaption>AT-100 · 45 m out, 1.7 m up</figcaption></figure><figure><a href="img/sweep_at100_45_20.jpg" class="zoom"><img src="img/sweep_at100_45_20.jpg" alt="AT-100 · 45 m out, 20 m up" loading="lazy"></a><figcaption>AT-100 · 45 m out, 20 m up</figcaption></figure></div>
+<p>What the pictures and the geometry say (<code>tasks/0645/ground_texels.py</code>): the ground is right where the
+photo was taken and gets coarser fast with distance; <b>the ground just in front of the render's camera is always
+the worst</b>, because it is far from the photo's point and seen up close. Raising the camera does not save it: from
+above the stretch shows more, not less. Upright things in the photo that stand on the flat part (crates, cars, bins,
+bollards, planes in a hangar) are painted flat on the floor and smear when the camera is not at the photo's point.</p>
+<div class="tablewrap"><table class="t">
+<tr><th>Situation</th><th>Works</th><th>Works with care</th><th>Use a built background instead</th></tr>
+<tr><td>Machine size</td><td class="ok">up to ~5 m (a machine tool, a small crane)</td>
+<td class="care">5–20 m: keep the ground in front out of the picture (look a little up, put the machine low in
+the frame), photo 4k or bigger</td><td class="no">over ~20 m (a mobile crane in working pose, a ship's deck
+equipment): the camera has to be so far out that the ground in front is streaks</td></tr>
+<tr><td>Camera distance from the machine's middle</td><td class="ok">up to ~3 × "Photo taken at" + the machine's
+half-size</td><td class="care">up to ~10 m beyond the machine</td><td class="no">more than ~15 m beyond it</td></tr>
+<tr><td>Camera height</td><td class="ok">within ±1 m of "Photo taken at"</td><td class="care">up to ~5 m</td>
+<td class="no">a drone view (10–20 m up)</td></tr>
+<tr><td>Photo size (render 1920 px wide)</td><td class="ok">8k–16k for the ground (light from 2k)</td>
+<td class="care">4k</td><td class="no">2k with the camera closer than ~10 m to the ground in front</td></tr>
+<tr><td>Kind of photo</td><td class="ok">open, flat, even ground: a car park, a yard, concrete, asphalt; overcast
+or sun 20–45° high</td><td class="care">a quay (water close), paving with patterns, a street (bollards, bins), dusk</td>
+<td class="no">indoors (everything is close: walls, machines, planes on the floor), long grass, a slope, rubble</td></tr>
+<tr><td>Animation</td><td class="ok">a turntable round the photo's point, a slow push in</td>
+<td class="care">a camera ride of a few metres at eye height</td><td class="no">a long ride or a fly-over: the
+smeared ground moves under the machine</td></tr>
+</table></div>
+<p class="note">Blur at the machine's feet (photo pixel ÷ render pixel; 1 = as sharp as the render, over 2 visibly
+soft, over 4 smeared), render 1920 px wide: mill 1.6 at 2k / 0.8 at 4k; crane (camera 12 m out) 3.0 / 1.5 / 0.8 at
+2k / 4k / 8k; AT-100 from a 20 m drone 3.8 / 1.9 / 0.9. The ground 80 % of the way to the camera: crane 68 at 2k,
+8.5 even at 16k – this is the "foreground smear", and no photo size fixes it.</p>
+
+
+<h2 id="fixes">3 · Fix pack – today's function, made right</h2>
+<section><h3>F1 · The photo's point over the machine's floor <small>(a fault)</small></h3>
+<p>The dome and the ground are built round the machine, but the photo is projected from the scene's origin at
+"Photo taken at" (<code>surroundings._photo_update</code> sets <code>fr_origin</code> to (0, 0, h) in world space).
+The test mill's floor is 0.9 m below the origin: its photo acts as if taken at 2.6 m – ground and lines 1.5 × too
+big. The crane's middle is 4.3 m from the origin, the AT-100's 6.4 m: the photo's sharp spot is beside the machine
+and the crane stands on the sand instead of the path the photographer stood on. Fix: the point = the surroundings'
+root (floor centre) + "Photo taken at". A one-line change; it changes how existing projects look – allowed before
+the baseline (CLAUDE.md 6), say it in What's new.</p>
+<div class="row"><figure><a href="img/base_mill_docklands_02.jpg" class="zoom"><img src="img/base_mill_docklands_02.jpg" alt="Today: mill on Docklands (the point 2.6 m above its floor)" loading="lazy"></a><figcaption>Today: mill on Docklands (the point 2.6 m above its floor)</figcaption></figure><figure><a href="img/fix_mill_docklands_02.jpg" class="zoom"><img src="img/fix_mill_docklands_02.jpg" alt="F1: the point 1.7 m above its floor" loading="lazy"></a><figcaption>F1: the point 1.7 m above its floor</figcaption></figure></div>
+<div class="row"><figure><a href="img/base_crane_factory_yard.jpg" class="zoom"><img src="img/base_crane_factory_yard.jpg" alt="Today: crane on Factory Yard (the point 4.3 m to the side)" loading="lazy"></a><figcaption>Today: crane on Factory Yard (the point 4.3 m to the side)</figcaption></figure><figure><a href="img/fix_crane_factory_yard.jpg" class="zoom"><img src="img/fix_crane_factory_yard.jpg" alt="F1: the crane stands where the photographer stood – on the path" loading="lazy"></a><figcaption>F1: the crane stands where the photographer stood – on the path</figcaption></figure></div>
+<div class="row"><figure><a href="img/base_at100_abandoned_parking.jpg" class="zoom"><img src="img/base_at100_abandoned_parking.jpg" alt="Today: AT-100 on Abandoned Parking" loading="lazy"></a><figcaption>Today: AT-100 on Abandoned Parking</figcaption></figure><figure><a href="img/fix_at100_abandoned_parking.jpg" class="zoom"><img src="img/fix_at100_abandoned_parking.jpg" alt="F1" loading="lazy"></a><figcaption>F1</figcaption></figure></div>
+<p>A follow-on wish, cheap with F1 done: <b>"Move the photo"</b> – two values (ahead / aside, m) that slide the
+photo's point under the machine, so the user can put the machine on the path instead of the sand (with Rotate,
+the full placement).</p>
+<div class="pick" data-name="f1"><label><input type="radio" name="f1" value="fix"> Fix F1</label><label><input type="radio" name="f1" value="fix_move" checked> Fix F1 + Move the photo (ahead / aside) ★</label><label><input type="radio" name="f1" value="no"> No</label></div>
+</section>
+<section><h3>F2 · The ground's colour kept to what a real floor can be <small>(a fault)</small></h3>
+<p>The ground's colour is the photo × π ÷ the light from the photo's sky, so that unshadowed it looks exactly like
+the photo. Outdoors that gives believable colours (median 0.07–0.28 on the 8 photos, 99 % below 0.4:
+<code>tasks/0645/albedo_check.json</code>). Indoors it does not: in the hangar 2.5 % of the floor comes out above 1
+and up to ~4 (the sunlit apron through the door, lamps' reflections) – a floor giving back more light than reaches
+it. It burns out white and lights the machine from below. Fix: cap the colour at 0.9 (keeps every outdoor photo
+as it is), and say in the panel that indoor photos are a hard case.</p>
+<div class="row"><figure><a href="img/base_at100_hangar_interior.jpg" class="zoom"><img src="img/base_at100_hangar_interior.jpg" alt="Today: AT-100 in the hangar – the floor in front burns out white" loading="lazy"></a><figcaption>Today: AT-100 in the hangar – the floor in front burns out white</figcaption></figure>
+<div><p class="note">The same cap is a clamp node in the ground material (no render cost). The 36 m crane in a 12 m
+hangar is another matter: the guide's limits table says what an indoor photo can carry.</p></div></div>
+<div class="pick" data-name="f2"><label><input type="radio" name="f2" value="fix" checked> Fix F2 (cap at 0.9) ★</label><label><input type="radio" name="f2" value="no"> No</label></div>
+</section>
+
+<h2 id="improve">4 · Improvements, prototyped</h2>
+<section><h3>A · The shape: flat only as far as it should be, then a soft rise into the dome</h3>
+<p>Today the ground is flat out to the dome (40 m, or 3 × the machine) and meets it in a crease. Everything in the
+photo nearer than that – crates, cars, fences, planes – is painted flat on the floor. Prototype: the ground flat out
+to a chosen radius, then a round rise (radius "soft") that runs smoothly into a dome of the size that fits
+(<code>protos.shape</code>; flat 10 m, soft 3 m for the crane → dome 13.5 m; flat 30 m, soft 10 m for the AT-100).
+Where the photo's crates start, they now stand up. The price: one radius for all directions – a thing nearer than
+it still lies flat, and the machine must fit inside the flat part. A good start value: the machine's half-size
++ 5 m (at least 8 m), with a slider "Ground reaches" for the user.</p>
+<div class="row"><figure><a href="img/fix_crane_factory_yard.jpg" class="zoom"><img src="img/fix_crane_factory_yard.jpg" alt="Ground flat to 40 m (today, with F1)" loading="lazy"></a><figcaption>Ground flat to 40 m (today, with F1)</figcaption></figure><figure><a href="img/shape_crane_factory_yard.jpg" class="zoom"><img src="img/shape_crane_factory_yard.jpg" alt="Flat to 10 m, soft rise 3 m – the crates stand up" loading="lazy"></a><figcaption>Flat to 10 m, soft rise 3 m – the crates stand up</figcaption></figure></div>
+<div class="row"><figure><a href="img/fix_crane_factory_yard_30_10.jpg" class="zoom"><img src="img/fix_crane_factory_yard_30_10.jpg" alt="Camera 30 m out, 10 m up: today&#x27;s shape (with F1)" loading="lazy"></a><figcaption>Camera 30 m out, 10 m up: today&#x27;s shape (with F1)</figcaption></figure><figure><a href="img/shape_crane_factory_yard_30_10.jpg" class="zoom"><img src="img/shape_crane_factory_yard_30_10.jpg" alt="The same with the soft rise – the camera now stands outside the 13.5 m dome, so beyond it shows the plain photo" loading="lazy"></a><figcaption>The same with the soft rise – the camera now stands outside the 13.5 m dome, so beyond it shows the plain photo</figcaption></figure></div>
+<div class="row"><figure><a href="img/fix_at100_abandoned_parking.jpg" class="zoom"><img src="img/fix_at100_abandoned_parking.jpg" alt="AT-100: flat to 40 m (with F1) – the camera 56 m out sees the ground stretched into streaks" loading="lazy"></a><figcaption>AT-100: flat to 40 m (with F1) – the camera 56 m out sees the ground stretched into streaks</figcaption></figure><figure><a href="img/shape_at100_abandoned_parking.jpg" class="zoom"><img src="img/shape_at100_abandoned_parking.jpg" alt="Flat to 30 m, soft rise 10 m – the camera stands outside the 41 m dome: in front it sees the plain photo" loading="lazy"></a><figcaption>Flat to 30 m, soft rise 10 m – the camera stands outside the 41 m dome: in front it sees the plain photo</figcaption></figure></div>
+<p class="note">A finding of its own: when the camera stands outside the dome, Blender shows the world there – the photo as taken, with its ground seen from the photo's own point. At eye height that reads far better than the stretched ground (the AT-100 above); from higher up it would not fit. The build must decide on purpose: the dome always round the camera, or (better for big machines at eye height) a flat part under the machine and the plain photo beyond it, with the seam softened.</p>
+<div class="pick" data-name="shape"><label><input type="radio" name="shape" value="slider" checked> Start value from the machine + a &#x27;Ground reaches&#x27; slider ★</label><label><input type="radio" name="shape" value="auto"> Start value from the machine only (no slider)</label><label><input type="radio" name="shape" value="no"> Keep today&#x27;s shape</label></div>
+</section>
+<section><h3>B · Relief and gloss read from the photo</h3>
+<p>The ground today is a matte picture. Prototype (<code>protos.relief</code>): a bump from the photo's own
+brightness (dark joints and cracks lie lower) and a roughness guess (0.55 on bright even ground, 0.85 on dark), in a
+Principled shader instead of the plain diffuse one. Seen from the machine's usual distance it does little: on the cobbles of Docklands the stones gain a faint sheen and the joints a little depth in the 100 % crop, and at 1280 px the pictures are hard to tell apart. Its cost is in section 8. Not worth a setting of its own; it can ride along with the wet looks (C), which need the Principled ground anyway.</p>
+<div class="row"><figure><a href="img/fix_mill_docklands_02.jpg" class="zoom"><img src="img/fix_mill_docklands_02.jpg" alt="Mill on Docklands: matte (with F1)" loading="lazy"></a><figcaption>Mill on Docklands: matte (with F1)</figcaption></figure><figure><a href="img/relief_mill_docklands_02.jpg" class="zoom"><img src="img/relief_mill_docklands_02.jpg" alt="Relief and gloss from the photo" loading="lazy"></a><figcaption>Relief and gloss from the photo</figcaption></figure></div>
+<div class="row"><figure><a href="img/crop_fix_mill_docklands.jpg" class="zoom"><img src="img/crop_fix_mill_docklands.jpg" alt="100 % crop: matte" loading="lazy"></a><figcaption>100 % crop: matte</figcaption></figure><figure><a href="img/crop_relief_mill_docklands.jpg" class="zoom"><img src="img/crop_relief_mill_docklands.jpg" alt="100 % crop: relief" loading="lazy"></a><figcaption>100 % crop: relief</figcaption></figure></div>
+<div class="row"><figure><a href="img/fix_crane_docklands_02.jpg" class="zoom"><img src="img/fix_crane_docklands_02.jpg" alt="Crane on Docklands: matte" loading="lazy"></a><figcaption>Crane on Docklands: matte</figcaption></figure><figure><a href="img/relief_crane_docklands_02.jpg" class="zoom"><img src="img/relief_crane_docklands_02.jpg" alt="Relief and gloss" loading="lazy"></a><figcaption>Relief and gloss</figcaption></figure></div>
+<div class="pick" data-name="relief"><label><input type="radio" name="relief" value="on"> On by standard</label><label><input type="radio" name="relief" value="option"> An option, off by standard</label><label><input type="radio" name="relief" value="no" checked> No ★</label></div>
+</section>
+<section><h3>C · Wet ground and puddles – the machine reflects in it</h3>
+<p>Prototype (<code>protos.wet</code>): <b>Puddles</b> – a mask in world space (bigger where the photo is darker),
+the puddles dark, smooth water (roughness 0.02, IOR 1.33), the dry ground as before; <b>Wet</b> – the whole ground a
+thin water film (darker, roughness 0.18). The machine and the sky reflect in them. Works best on asphalt and
+concrete; on a photo shot in dry sun it can contradict the sky. Puddles read as real at once – the crane, the trees and the lamp post mirror in them – but on a photo shot in dry sun the dry sky argues with them a little. 'Wet all over' at roughness 0.18 turned the car park into a polished floor (it lost its own pattern): the build should keep the photo's pattern and a roughness of ~0.3, and offer it for overcast or dusk photos.</p>
+<div class="row"><figure><a href="img/fix_crane_mall_parking_lot.jpg" class="zoom"><img src="img/fix_crane_mall_parking_lot.jpg" alt="Mall Parking Lot: dry (with F1)" loading="lazy"></a><figcaption>Mall Parking Lot: dry (with F1)</figcaption></figure><figure><a href="img/wet_crane_mall_parking_lot.jpg" class="zoom"><img src="img/wet_crane_mall_parking_lot.jpg" alt="Puddles (35 %)" loading="lazy"></a><figcaption>Puddles (35 %)</figcaption></figure></div>
+<div class="row"><figure><a href="img/fix_crane_learner_park.jpg" class="zoom"><img src="img/fix_crane_learner_park.jpg" alt="Learner Park at dusk: dry" loading="lazy"></a><figcaption>Learner Park at dusk: dry</figcaption></figure><figure><a href="img/wetall_crane_learner_park.jpg" class="zoom"><img src="img/wetall_crane_learner_park.jpg" alt="Wet all over" loading="lazy"></a><figcaption>Wet all over</figcaption></figure></div>
+<div class="pick" data-name="wet"><label><input type="radio" name="wet" value="option" checked> An option &#x27;Ground: as in the photo / wet / puddles&#x27; ★</label><label><input type="radio" name="wet" value="later"> Later</label><label><input type="radio" name="wet" value="no"> No</label></div>
+</section>
+<section><h3>D · The shadow</h3>
+<p>Study 0570's line "the photo's ground is never under the machine's shadow" is wrong: today's ground is lit by the
+photo and takes the machine's shadow. Three ways compared on a sunny photo: <b>today's matte ground</b>; Cycles'
+<b>shadow catcher</b> on the ground (with an opaque film it shows the plain photo behind, darkened by the shadow – so
+the ground is the photo at infinity again, not the projected ground); a <b>softer shadow</b> (the matte ground with
+35 % of the plain photo mixed back in). The shadow catcher shows the plain photo behind it – sharp, but the ground seen from the photo's own point, so the machine no longer stands on a ground that fits the camera (and its shadow is faint on concrete). The softer mix changes little on this photo. Today's matte ground is right; a 'Shadow strength' slider is a cheap extra for photos whose own shadows are soft.</p>
+<div class="row3"><figure><a href="img/fix_crane_abandoned_parking.jpg" class="zoom"><img src="img/fix_crane_abandoned_parking.jpg" alt="Today&#x27;s matte ground (with F1)" loading="lazy"></a><figcaption>Today&#x27;s matte ground (with F1)</figcaption></figure><figure><a href="img/catcher_crane_abandoned_parking.jpg" class="zoom"><img src="img/catcher_crane_abandoned_parking.jpg" alt="Shadow catcher" loading="lazy"></a><figcaption>Shadow catcher</figcaption></figure><figure><a href="img/tint_crane_abandoned_parking.jpg" class="zoom"><img src="img/tint_crane_abandoned_parking.jpg" alt="Softer: 35 % photo mixed in" loading="lazy"></a><figcaption>Softer: 35 % photo mixed in</figcaption></figure></div>
+<div class="pick" data-name="shadow"><label><input type="radio" name="shadow" value="matte" checked> Keep today&#x27;s matte ground ★</label><label><input type="radio" name="shadow" value="soft"> Matte + a &#x27;Shadow strength&#x27; slider</label><label><input type="radio" name="shadow" value="catcher"> Shadow catcher</label></div>
+</section>
+<section><h3>E · Sharpness: the ground from a bigger photo than the light</h3>
+<p>The light needs no more than 2k; what the camera sees of the ground does. Prototype (<code>protos.bigphoto</code>):
+the dome and the ground read a 4k / 8k / 16k copy of the same photo, the world (the light) stays 2k. Crane on Mall
+Parking Lot, 1920 × 1080, 100 % crops at the base's corner:</p>
+<div class="row4"><figure><a href="img/crop_big2k.jpg" class="zoom"><img src="img/crop_big2k.jpg" alt="ground from the 2k photo" loading="lazy"></a><figcaption>ground from the 2k photo</figcaption></figure><figure><a href="img/crop_big4k.jpg" class="zoom"><img src="img/crop_big4k.jpg" alt="ground from the 4k photo" loading="lazy"></a><figcaption>ground from the 4k photo</figcaption></figure><figure><a href="img/crop_big8k.jpg" class="zoom"><img src="img/crop_big8k.jpg" alt="ground from the 8k photo" loading="lazy"></a><figcaption>ground from the 8k photo</figcaption></figure><figure><a href="img/crop_big16k.jpg" class="zoom"><img src="img/crop_big16k.jpg" alt="ground from the 16k photo" loading="lazy"></a><figcaption>ground from the 16k photo</figcaption></figure></div>
+<p>What it shows: at the machine's feet 2k is a little soft and 4k already reaches the render's own sharpness –
+8k and 16k add little on this asphalt, which has hardly any fine detail; the ground near the camera stays soft in
+all four (section 2: no photo size fixes the foreground). 8k pays off where the tables say so: a drone view of a big
+machine, or paving with fine joints. The memory is the real price on the processor: 16k for the ground +2.1 GB,
+for light and ground +5.8 GB.</p>
+<div class="row"><figure><a href="img/big2k_full.jpg" class="zoom"><img src="img/big2k_full.jpg" alt="Whole picture, ground from 2k" loading="lazy"></a><figcaption>Whole picture, ground from 2k</figcaption></figure><figure><a href="img/big16k_full.jpg" class="zoom"><img src="img/big16k_full.jpg" alt="Whole picture, ground from 16k" loading="lazy"></a><figcaption>Whole picture, ground from 16k</figcaption></figure></div>
+<div class="tablewrap"><table class="t"><tr><th>Ground from</th><th>Render (web machine)</th><th>Peak memory (whole Blender)</th><th>Download (.exr)</th></tr><tr><td>2k</td><td>104 s</td><td>2.33 GB</td><td>4.7 MB</td></tr><tr><td>4k</td><td>105 s</td><td>2.47 GB</td><td>19 MB</td></tr><tr><td>8k</td><td>101 s</td><td>2.86 GB</td><td>77 MB</td></tr><tr><td>16k</td><td>100 s</td><td>4.40 GB</td><td>287 MB</td></tr><tr><td>16k for light and ground</td><td>118 s</td><td>8.02 GB</td><td>287 MB</td></tr></table></div><p class="note">Expectation for your RTX 3090 (24 GB), not measured: a 16k photo is 16384 × 8192 × 4 channels ≈ 1 GB on the card in half floats, 2 GB in full floats, 8k a quarter of that – both fit easily; the first load of a 16k .exr takes several seconds. The download is the real cost: 8k ≈ 77 MB, 16k ≈ 290 MB per photo.</p>
+<div class="pick" data-name="sharp"><label><input type="radio" name="sharp" value="4k" checked> &#x27;Sharp ground&#x27;: the ground from a 4k copy, the light from 2k (Poly Haven) ★</label><label><input type="radio" name="sharp" value="8k"> 8k for the ground</label><label><input type="radio" name="sharp" value="choice"> A choice 2k / 4k / 8k / 16k for the ground</label><label><input type="radio" name="sharp" value="no"> Keep one photo for all</label></div>
+</section>
+<section><h3>F · "Photo taken at" – found, not guessed</h3>
+<p><b>Poly Haven does not publish it</b>: its data for every sky (the <code>/info</code> answer, read for the photos used here on
+10 Dec 2026) has the camera's place on Earth, date, white balance and exposure range, but no height. Nor can
+the app read it from the photo alone: a photo taken at 1.5 m of small paving looks the same as one at 3 m of big
+paving. But <b>every distance on the projected ground scales with the height</b> – so one known distance fixes it
+exactly. Example: Mall Parking Lot seen from above at 1.7 m (<code>tasks/0645/topdown.py</code>): its bays measure
+2.79 m apart; bays are 2.5 m wide → the photo was taken at 1.7 × 2.5 ÷ 2.79 = <b>1.52 m</b>.</p>
+<div class="row"><figure><a href="img/top_mall.jpg" class="zoom"><img src="img/top_mall.jpg" alt="Mall Parking Lot&#x27;s ground from above, photo taken at 1.7 m, 1 m grid" loading="lazy"></a><figcaption>Mall Parking Lot&#x27;s ground from above, photo taken at 1.7 m, 1 m grid</figcaption></figure>
+<div><p><b>The tool for the build:</b> "Measure the ground…" – click two points on the photo's ground in the view
+(two ends of a parking line, a paving stone's edge, a door's width), type what it really is (2.5 m) – the app sets
+"Photo taken at". Plus a hint: a person (1.75 m, Props for scale) next to the machine shows whether it is roughly
+right. Level (horizon tilt) the same way: two values in the fold, rarely needed with Poly Haven's photos (the 8
+here showed no visible tilt).</p></div></div>
+<div class="row3"><figure><a href="img/h12.jpg" class="zoom"><img src="img/h12.jpg" alt="Photo taken at 1.2 m" loading="lazy"></a><figcaption>Photo taken at 1.2 m</figcaption></figure><figure><a href="img/h17.jpg" class="zoom"><img src="img/h17.jpg" alt="Photo taken at 1.7 m" loading="lazy"></a><figcaption>Photo taken at 1.7 m</figcaption></figure><figure><a href="img/h24.jpg" class="zoom"><img src="img/h24.jpg" alt="Photo taken at 2.4 m" loading="lazy"></a><figcaption>Photo taken at 2.4 m</figcaption></figure></div>
+<p class="note">A 1.75 m person beside the crane on Mall Parking Lot at three heights: the bays grow and shrink with
+the height; at 1.2 m the person looks too big for the bays, at 2.4 m too small.</p>
+<div class="pick" data-name="height"><label><input type="radio" name="height" value="measure" checked> &#x27;Measure the ground…&#x27; tool + the person hint ★</label><label><input type="radio" name="height" value="person"> Only the person hint in the guide</label><label><input type="radio" name="height" value="no"> Keep the slider only</label></div>
+</section>
+<section><h3>G · The tripod patch</h3>
+<p>Poly Haven's photos are cleaned straight down (all 8 checked). An own photo shows the tripod's feet, the stick and
+their shadow there. Usually that lies under the machine; it shows beside a narrow machine or with "Move the photo".
+Prototype (<code>protos.tripod</code>): the ground within r of the photo's point (0.7 m) takes the photo's ground
+mirrored out of the ring just outside it. Shown on a copy of Mall Parking Lot with a made-up patch, machine hidden.</p>
+<div class="row"><figure><a href="img/patch_ground.jpg" class="zoom"><img src="img/patch_ground.jpg" alt="A made-up tripod patch (own photo), nothing standing on it" loading="lazy"></a><figcaption>A made-up tripod patch (own photo), nothing standing on it</figcaption></figure><figure><a href="img/patch_filled.jpg" class="zoom"><img src="img/patch_filled.jpg" alt="Filled from the ring round it – the stick&#x27;s shadow outside 0.7 m stays as a faint smudge: the radius must cover it" loading="lazy"></a><figcaption>Filled from the ring round it – the stick&#x27;s shadow outside 0.7 m stays as a faint smudge: the radius must cover it</figcaption></figure></div>
+<div class="pick" data-name="tripod"><label><input type="radio" name="tripod" value="on" checked> &#x27;Hide the tripod&#x27; on by standard (0.7 m) ★</label><label><input type="radio" name="tripod" value="option"> An option, off by standard</label><label><input type="radio" name="tripod" value="no"> No</label></div>
+</section>
+<section><h3>H · Level</h3>
+<p>A photo not shot level gives a sloping horizon and a ground that tilts against the machine. Shown: Docklands
+turned 2° (<code>protos.tilt</code> turns dome, ground and light together) – the water's edge slopes. Poly Haven's
+photos are levelled by their makers; own photos from a hand-held stick often are not.</p>
+<div class="row"><figure><a href="img/fix_crane_docklands_02.jpg" class="zoom"><img src="img/fix_crane_docklands_02.jpg" alt="Level (with F1)" loading="lazy"></a><figcaption>Level (with F1)</figcaption></figure><figure><a href="img/tilt_crane_docklands_02.jpg" class="zoom"><img src="img/tilt_crane_docklands_02.jpg" alt="The same photo 2° off" loading="lazy"></a><figcaption>The same photo 2° off</figcaption></figure></div>
+<div class="pick" data-name="level"><label><input type="radio" name="level" value="fold" checked> Two values &#x27;Level&#x27; in the fold (front–back, side) ★</label><label><input type="radio" name="level" value="no"> No</label></div>
+</section>
+
+<h2 id="other">5 · The two other ways, compared</h2>
+<section><h3>The projection inside the world shader (no dome, no ground mesh)</h3>
+<p>Prototype (<code>protos.worldproj</code>): for camera rays that point down, the world works out where the ray meets
+a flat floor and shows the photo seen from its own point towards that spot – the same geometry as the dome, per ray.
+The camera's place reaches the world by drivers (simple expressions: no scripts). With a shadow-catcher plane for
+the shadow it gives the same picture as the dome:</p>
+<div class="row"><figure><a href="img/fix_crane_factory_yard.jpg" class="zoom"><img src="img/fix_crane_factory_yard.jpg" alt="The dome (with F1)" loading="lazy"></a><figcaption>The dome (with F1)</figcaption></figure><figure><a href="img/world_crane_factory_yard.jpg" class="zoom"><img src="img/world_crane_factory_yard.jpg" alt="The world shader + a shadow catcher – the same ground within the flat part; beyond 40 m it shows the plain photo (the crates on the right); the machine a little lighter" loading="lazy"></a><figcaption>The world shader + a shadow catcher – the same ground within the flat part; beyond 40 m it shows the plain photo (the crates on the right); the machine a little lighter</figcaption></figure></div>
+<div class="row3"><figure><a href="img/fix_crane_factory_yard_30_10.jpg" class="zoom"><img src="img/fix_crane_factory_yard_30_10.jpg" alt="Camera 30 m / 10 m: the dome" loading="lazy"></a><figcaption>Camera 30 m / 10 m: the dome</figcaption></figure><figure><a href="img/world_crane_factory_yard_30_10.jpg" class="zoom"><img src="img/world_crane_factory_yard_30_10.jpg" alt="the world shader" loading="lazy"></a><figcaption>the world shader</figcaption></figure><figure><a href="img/inf_crane_factory_yard_30_10.jpg" class="zoom"><img src="img/inf_crane_factory_yard_30_10.jpg" alt="the plain photo at infinity + a shadow catcher (the classic way) – from 10 m up the paving is seen as from 1.7 m: stones a metre wide" loading="lazy"></a><figcaption>the plain photo at infinity + a shadow catcher (the classic way) – from 10 m up the paving is seen as from 1.7 m: stones a metre wide</figcaption></figure></div>
+<div class="tablewrap"><table class="t">
+<tr><th></th><th>Dome + ground (today)</th><th>World shader</th></tr>
+<tr><td>Picture from the camera</td><td>right</td><td>the same</td></tr>
+<tr><td>Machine's shadow</td><td>yes (the lit ground)</td><td>only with a shadow-catcher plane (then the shadow is
+the catcher's, the ground the photo)</td></tr>
+<tr><td>Reflections in the machine</td><td>see the projected ground</td><td>see the plain photo (only camera rays are
+projected) – the ground in a reflection is from the wrong place</td></tr>
+<tr><td>Relief, wet ground, puddles (B, C)</td><td>yes – the ground is a surface</td><td>no</td></tr>
+<tr><td>The 3D view</td><td>a mesh: shows in every mode</td><td>needs the drivers to run in the view</td></tr>
+<tr><td>A moving camera</td><td>fine</td><td>fine (the drivers follow the camera)</td></tr>
+<tr><td>Render time (same picture)</td><td>42 s</td>
+<td>51 s</td></tr>
+</table></div>
+<p>The classic way (the plain photo at infinity + a shadow catcher) looks the same only with the camera at the photo's
+point; moved up, the machine slides on a ground seen from the wrong height. <b>Keep the dome</b>: the world shader
+saves a mesh and loses the surface the improvements need.</p>
+<div class="pick" data-name="world"><label><input type="radio" name="world" value="dome" checked> Keep the dome ★</label><label><input type="radio" name="world" value="world"> Change to the world shader</label></div>
+</section>
+<section><h3>A camera-matched backplate</h3>
+<p>An ordinary sharp photo behind the machine; the 360° photo only lights it; a shadow catcher under it. Prototype
+with Poly Haven's own backplate of Factory Yard (taken there, a few metres from the 360° photo), camera matched by eye
+(1.5 m up, level, 24 mm, lens shift 0.06), composited after the render (<code>composite.sh</code>):</p>
+<div class="row"><figure><a href="img/backplate_plate.jpg" class="zoom"><img src="img/backplate_plate.jpg" alt="Poly Haven&#x27;s backplate (Factory Yard, DSC_0413)" loading="lazy"></a><figcaption>Poly Haven&#x27;s backplate (Factory Yard, DSC_0413)</figcaption></figure><figure><a href="img/backplate_comp.jpg" class="zoom"><img src="img/backplate_comp.jpg" alt="The crane composited on it – sharp ground everywhere; the contact shadow is faint in the overcast light and the angle was matched by eye" loading="lazy"></a><figcaption>The crane composited on it – sharp ground everywhere; the contact shadow is faint in the overcast light and the angle was matched by eye</figcaption></figure></div>
+<p>The sharpest ground of all – it is a real photo of it – and no smear at any distance. But: <b>one fixed view</b>
+(no turning, no camera ride, no Web 3D), and the user must give the photo, its lens and the camera's height and
+match the horizon; Poly Haven's backplates carry no lens data (checked: neither the "pretty" nor the "plain" JPG has
+it), a user's own photo has it in its EXIF. The light's direction must be turned by eye to match the plate's shadows.
+Worth a mode of its own for the one hero picture – later, after the fix pack, as "Photo behind the machine".</p>
+<div class="pick" data-name="backplate"><label><input type="radio" name="backplate" value="later" checked> A separate mode later ★</label><label><input type="radio" name="backplate" value="now"> Build it with the fix pack</label><label><input type="radio" name="backplate" value="no"> No</label></div>
+</section>
+
+<h2 id="howto">6 · Your own 360° photos (Insta360 X5) – a how-to for the guide</h2>
+<p>Draft for the guide (task 0645). The camera is the owner&#x27;s Insta360 X5; the steps hold for any 360° camera. Facts</p>
+<p>about the X5 itself (its modes, its export) are taken from what such cameras usually offer – check them in the</p>
+<p>camera&#x27;s own manual; nothing here was tried with an X5.</p>
+<h3>Where to stand</h3>
+<p>1. Stand where the machine will stand – the middle of the spot, not its edge. The photo&#x27;s ground is sharp only</p>
+<p>close to where it was taken (a 2k photo: about 1 cm per pixel at 2 m, 19 cm at 10 m, 73 cm at 20 m).</p>
+<p>2. Pick open, flat ground: at least as far as the machine reaches, plus a few metres, with nothing standing up in</p>
+<p>it (cars, crates, fences, people). Upright things near the camera are laid flat on the ground and smear when you</p>
+<p>look from elsewhere. Far buildings, trees and sky are fine.</p>
+<p>3. Mind the background behind the machine: turn the photo later (&quot;Rotate light&quot;) so the nicest side is behind it.</p>
+<h3>The camera</h3>
+<p>4. On a tripod or a monopod with feet, level (the camera&#x27;s own horizon level if it has one). A tilt of 1–2°</p>
+<p>shows as a sloping horizon behind the machine.</p>
+<p>5. Measure the camera&#x27;s height: from the ground to the middle of the lens, with a tape. Write it down – this is</p>
+<p>&quot;Photo taken at&quot;. 1.5–1.7 m (eye height) suits most machines; for a big machine on a big site 2–3 m is better</p>
+<p>(the ground stays sharp further out). Lower than 1 m only for a small machine.</p>
+<p>6. Leave the area round the tripod free of bags and the camera case. Step away (or behind a corner) for the shot –</p>
+<p>the photo sees all round.</p>
+<h3>The light</h3>
+<p>7. Sun: morning or afternoon (sun 20–45° high) gives shadows of a good length. Midday sun: short, hard shadows; low</p>
+<p>sun: long shadows and dark sides. Overcast is the easiest – soft shadows, no harsh contrast – and forgives a</p>
+<p>small mistake in the photo&#x27;s height.</p>
+<p>8. Don&#x27;t shoot with the sun right behind a building edge or a tree: half-blocked sun makes the light unsteady.</p>
+<h3>Exposure and the file Fresing Render needs</h3>
+<p>9. Fresing Render reads a 360° photo as .exr or .hdr (a photo with the real brightness of the sun and sky; a</p>
+<p>normal JPG is cut off at white, so the sun is far too weak and the machine gets almost no shadow). So:</p>
+<p>- best: take exposure brackets (the same shot at several exposures, e.g. 5 shots 2 stops apart, in RAW/DNG if</p>
+<p>the camera allows), stitch them in the camera&#x27;s desktop program to an equirectangular (2:1) picture and merge</p>
+<p>the brackets to one .exr / .hdr in an HDR program; keep the full resolution;</p>
+<p>- quick: the camera&#x27;s own &quot;HDR photo&quot; mode gives a JPG with more range than a plain one – today the app does</p>
+<p>not take JPGs (a build option, see the page).</p>
+<p>10. Turn off any &quot;sky&quot; or &quot;beauty&quot; filters; keep white balance fixed (daylight) for all brackets.</p>
+<h3>Straight down (the tripod)</h3>
+<p>11. The stitched photo shows the tripod&#x27;s feet and its shadow straight down. Either paint it out in the stitching</p>
+<p>program (many have a &quot;nadir patch&quot; / logo option – use a plain one or none), or leave it: it lies under the</p>
+<p>machine, and the build&#x27;s &quot;Hide the tripod&quot; (page item G) fills it.</p>
+<h3>In Fresing Render</h3>
+<p>12. Background → 360° photo → &quot;Add my own…&quot; picks the file; &quot;Stand on its ground&quot; on; set &quot;Photo taken at&quot; to the</p>
+<p>height you measured. Place a person (1.75 m, Props for scale) next to the machine and compare with a car or a</p>
+<p>door in the photo: if the person looks too big, the height is set too low.</p>
+<div class="pick" data-name="guide"><label><input type="radio" name="guide" value="yes" checked> Limits table + how-to into the guide ★</label><label><input type="radio" name="guide" value="no"> Not now</label></div>
+<div class="pick" data-name="jpg"><label><input type="radio" name="jpg" value="later" checked> Own JPG 360° photos: accept later, with a &#x27;light is weaker&#x27; note ★</label><label><input type="radio" name="jpg" value="yes"> Accept JPGs now</label><label><input type="radio" name="jpg" value="no"> Only .exr / .hdr</label></div>
+
+<h2 id="elsewhere">7 · Elsewhere in the app – what it does today, what a build must keep</h2>
+<div class="tablewrap"><table class="t">
+<tr><th>Where</th><th>Today (from the code)</th><th>A build must</th></tr>
+<tr><td>3D view (Show in the view)</td><td>The dome is drawn as wire (<code>display_type WIRE</code>) so the view stays
+clear from outside; the ground is a solid disc. In Live preview (Cycles in the view) both look as in a render. In
+Material Preview and the Quick look (EEVEE drawing) the dome is expected to show as a wireframe – <b>not checked
+here</b> (no graphics card on the web machine): check on the owner's PC.</td><td>keep the wire dome; F1 / the shape
+change the mesh – rebuild it on the same "settings key"; give the Quick look the photo, not a wire cage.</td></tr>
+<tr><td>Animation, camera ride</td><td>Dome and ground stand still; the ground's texture does not swim, but anything
+the photo laid flat (crates, cars) changes its shape as the camera moves, and the foreground smear moves under the
+machine (sweep pictures, section 2).</td><td>say it in the guide's limits; the soft rise (A) keeps near things
+upright and helps most here.</td></tr>
+<tr><td>Web 3D export</td><td>The photo is the page's background at infinity (three.js
+<code>EquirectangularReflectionMapping</code>) and the light; no ground, no shadow, no floor with a photo
+(<code>fr_page.js</code> <code>floorOn = … && !photo</code>): the machine floats in front of the photo.</td>
+<td>add the ground: three.js has a ready "grounded skybox" (<code>GroundedSkybox</code>, MIT, the same idea as the
+dome: radius + height) – it is already inside the bundled model-viewer 4.4.0 (<code>skybox-height</code>) and in
+three.js r180 that <code>three-viewer.min.js</code> is built from; plus a shadow on it. Web lane.</td></tr>
+<tr><td>Render queue, background renders</td><td><code>render_still</code> → <code>world.apply</code> →
+<code>surroundings.ensure</code> → <code>_photo_update</code> sets origin, picture and turn again at every render.</td>
+<td>put F1 and every new setting into <code>_photo_update</code> (or the build), never only into a one-off step.</td></tr>
+</table></div>
+
+<h2 id="numbers">8 · Numbers – render time and memory, each change against the same picture without it</h2><div class="tablewrap"><table class="t"><tr><th>Change</th><th>Before</th><th>After</th><th>Time</th><th>Memory before</th><th>after</th></tr><tr><td>F1 point over the floor (crane, Factory Yard)</td><td>48 s</td><td>42 s</td><td><span>0.89 ×</span></td><td>1.39 GB</td><td>1.39 GB</td></tr><tr><td>A shape: flat 10 m + soft rise</td><td>42 s</td><td>42 s</td><td><span>0.98 ×</span></td><td>1.39 GB</td><td>1.39 GB</td></tr><tr><td>B relief and gloss (crane, Docklands)</td><td>41 s</td><td>54 s</td><td><span class="bad">1.34 ×</span></td><td>1.40 GB</td><td>1.39 GB</td></tr><tr><td>B relief and gloss (mill, Docklands)</td><td>54 s</td><td>76 s</td><td><span class="bad">1.42 ×</span></td><td>1.40 GB</td><td>1.40 GB</td></tr><tr><td>C puddles (Mall Parking Lot)</td><td>47 s</td><td>54 s</td><td><span>1.15 ×</span></td><td>1.39 GB</td><td>1.39 GB</td></tr><tr><td>C wet all over (Learner Park)</td><td>43 s</td><td>54 s</td><td><span>1.27 ×</span></td><td>1.39 GB</td><td>1.39 GB</td></tr><tr><td>D shadow catcher</td><td>43 s</td><td>59 s</td><td><span class="bad">1.37 ×</span></td><td>1.39 GB</td><td>1.45 GB</td></tr><tr><td>D softer shadow</td><td>43 s</td><td>43 s</td><td><span>0.99 ×</span></td><td>1.39 GB</td><td>1.39 GB</td></tr><tr><td>E ground from 4k (1920 px)</td><td>104 s</td><td>105 s</td><td><span>1.02 ×</span></td><td>2.33 GB</td><td>2.47 GB</td></tr><tr><td>E ground from 8k</td><td>104 s</td><td>101 s</td><td><span>0.98 ×</span></td><td>2.33 GB</td><td>2.86 GB</td></tr><tr><td>E ground from 16k</td><td>104 s</td><td>100 s</td><td><span>0.96 ×</span></td><td>2.33 GB</td><td>4.40 GB</td></tr><tr><td>E light and ground from 16k</td><td>104 s</td><td>118 s</td><td><span>1.13 ×</span></td><td>2.33 GB</td><td>8.02 GB</td></tr><tr><td>G tripod fill</td><td>25 s</td><td>27 s</td><td><span>1.06 ×</span></td><td>1.06 GB</td><td>1.06 GB</td></tr><tr><td>World shader + catcher</td><td>42 s</td><td>51 s</td><td><span>1.20 ×</span></td><td>1.39 GB</td><td>1.45 GB</td></tr></table></div><p class="note">Web machine, 4 cores, no graphics card, 64 samples, Cycles' adaptive sampling and denoising as the app sets them; one run each (expect ±10 % between runs). Red = above the 1.3 × rule (0344). Memory = the whole Blender process's peak (the app, the model, the photos). Building the photo ground takes 0.13–0.3 s today; every prototype adds under 0.1 s.</p>
+
+<h2 id="build">9 · Build tasks</h2>
+<div class="tablewrap"><table class="t">
+<tr><th>#</th><th>What</th><th>Files</th><th>Model · effort</th><th>Waits for</th></tr>
+<tr><td>a</td><td><b>Fix pack:</b> F1 the photo's point over the floor (+ "Move the photo" if picked), F2 the
+ground's colour capped at 0.9, A the shape (flat radius from the machine, soft rise, "Ground reaches"), G "Hide the
+tripod"; PC-check line, tour stop, guide, the limits table</td><td><code>blender/surroundings.py</code> (photo part),
+<code>props.py</code> (new settings, <code>fields.json</code>), <code>ui.py</code> (the photo rows),
+<code>tour.py</code>, <code>pccheck/checks.py</code>, <code>docs/USER-GUIDE.md</code></td><td>Opus · Medium</td>
+<td>the owner's picks; Backgrounds lane free</td></tr>
+<tr><td>b</td><td><b>Ground looks:</b> B relief and gloss, C "Ground: as in the photo / wet / puddles", D the shadow
+(as picked); one setting row</td><td><code>blender/surroundings.py</code> (ground material), <code>props.py</code>,
+<code>ui.py</code></td><td>Opus · Medium</td><td>a</td></tr>
+<tr><td>c</td><td><b>"Photo taken at" measured:</b> "Measure the ground…" (two clicks on the ground in the view +
+the real distance → the height); "Level" two values in the fold</td><td>new <code>ops_photo_ground.py</code> (a click
+picker like <code>hover.py</code>), <code>surroundings.py</code>, <code>ui.py</code></td><td>Opus · Medium</td>
+<td>a</td></tr>
+<tr><td>d</td><td><b>Sharp ground:</b> a bigger copy (4k, as picked) for the ground from Poly Haven (the picker's resolutions + one for
+the ground), the light stays 2k; own photos: the file as it is</td><td><code>core/polyhaven.py</code>,
+<code>blender/lib_polyhaven.py</code>, <code>surroundings.py</code>, <code>docs/COMPANY-USE.md</code> (a bigger
+download)</td><td>Opus · Medium</td><td>a</td></tr>
+<tr><td>e</td><td><b>Web 3D:</b> the photo's ground in the page (three.js GroundedSkybox, radius and height from the
+project) and the machine's shadow on it</td><td><code>web/fr_page.js</code>, <code>tools/build_web_viewer.py</code>
+(add the add-on), <code>blender/web3d_env.py</code></td><td>Opus · Medium</td><td>a (same numbers); Web lane free</td></tr>
+<tr><td>f</td><td><b>Guide:</b> the limits table and the how-to for own 360° photos</td><td><code>docs/USER-GUIDE.md</code>,
+<code>docs/SEARCH-WORDS.md</code></td><td>Sonnet · Low</td><td>a (its pictures)</td></tr>
+<tr><td>g</td><td>(later) <b>Photo behind the machine</b> – a backplate mode: the photo, lens from its EXIF, height,
+horizon by a line; shadow catcher; the 360° photo for the light</td><td><code>world.py</code> (Scene &amp; Render lane),
+<code>surroundings.py</code>, <code>render.py</code> (the composite)</td><td>Opus · High</td><td>a; the owner's pick</td></tr>
+<tr><td>h</td><td>(later) own JPG 360° photos accepted, with a note that the light is weaker</td><td><code>core/libraries.py</code>
+<code>PHOTO_EXTS</code>, <code>world.py</code></td><td>Sonnet · Medium</td><td>the owner's pick</td></tr>
+</table></div>
+
+
+</main>
+<div id="bar"><code id="pickline"></code><button id="copy" type="button">Copy</button></div>
+<div id="zoom"><img alt=""></div>
+<script>
+const line=document.getElementById('pickline');
+function update(){const parts=[];document.querySelectorAll('.pick').forEach(p=>{const n=p.dataset.name;
+const c=p.querySelector('input:checked');parts.push(n+'='+(c?c.value:'?'));});
+line.textContent='0645 pick: '+parts.join(', ');}
+document.addEventListener('change',update);update();
+document.getElementById('copy').onclick=async()=>{const t=line.textContent;try{await navigator.clipboard.writeText(t);}
+catch(e){const r=document.createRange();r.selectNodeContents(line);const s=getSelection();s.removeAllRanges();s.addRange(r);
+document.execCommand('copy');}document.getElementById('copy').textContent='Copied';
+setTimeout(()=>document.getElementById('copy').textContent='Copy',1500);};
+const z=document.getElementById('zoom');
+document.querySelectorAll('a.zoom').forEach(a=>a.onclick=e=>{e.preventDefault();z.querySelector('img').src=a.href;
+z.style.display='block';});z.onclick=()=>{z.style.display='none';};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')z.style.display='none';});
+</script></body></html>

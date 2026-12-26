@@ -1,0 +1,6 @@
+[LW] side_look DARK 1.0 off: '' stats: {'n': 2, 'ms': 1.2337484999989101, 'found': 2} lines_on: True
+[LW] side_look DARK 1.25 off: '' stats: {'n': 4, 'ms': 1.3927140000191685, 'found': 2} lines_on: True
+[LW] side_look DARK 1.5 off: '' stats: {'n': 4, 'ms': 1.6198652500065691, 'found': 2} lines_on: True
+[LW] side_look FRESING_LIGHT 1.0 off: '' stats: {'n': 4, 'ms': 1.2217220000252382, 'found': 2} lines_on: True
+[LW] side_look FRESING_LIGHT 1.25 off: '' stats: {'n': 4, 'ms': 1.543684750004104, 'found': 2} lines_on: True
+[LW] side_look FRESING_LIGHT 1.5 off: '' stats: {'n': 4, 'ms': 1.5417547499794182, 'found': 2} lines_on: True

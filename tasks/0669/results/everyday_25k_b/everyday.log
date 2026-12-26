@@ -1,0 +1,22 @@
+08:01:57 start 0.2.523 23843 parts 24913 objects
+08:02:00 -- action joints_from_sheet
+08:02:03 ACTION make the sheet's joints (once) median 2.6374 draw 0.6493 peak 2552 12 joints
+08:02:05 -- action camera_curve
+08:02:14 ACTION Build: one joint + one camera orbit median 3.2667 draw 0.3966 peak 2628 
+08:02:18 PROFILE Build: one joint + one camera orbit 3.362 python 3.362
+08:02:35 ACTION camera path: Make curve median 1.5531 draw 0.4827 peak 2633 
+08:02:39 PROFILE camera path: Make curve 1.429 python 1.429
+08:02:42 -- action queue
+08:02:42 -- action sea
+08:02:57 ACTION sea: background Sea + North Sea median 14.5315 draw 0.3848 peak 2668 
+08:02:59 PROFILE sea: background Sea + North Sea 1.539 python 1.539
+08:03:04 ACTION sea: type Hs (rebuilds the sea) median 1.4263 draw 0.3475 peak 2680 
+08:03:05 PROFILE sea: type Hs (rebuilds the sea) 1.12 python 1.12
+08:03:12 ACTION sea: type Tp (rebuilds the sea) median 1.6385 draw 0.4592 peak 2680 
+08:03:13 PROFILE sea: type Tp (rebuilds the sea) 1.558 python 1.558
+08:03:22 ACTION playing with a moving sea: one frame (no draw) median 0.0737 draw None peak 0 nothing animated but the sea
+08:03:24 -- action settings
+08:03:37 ACTION Settings: open the window (until shown) median 1.7465 draw 0.4107 peak 0 
+08:03:42 -- action save
+08:04:04 ACTION save (copy, in the window) median 6.6282 draw None peak 2973 
+08:04:05 DONE

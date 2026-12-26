@@ -1,0 +1,15 @@
+Fresing Render: reading hoist.step (draft)
+Info: Imported hoist.step
+drawn in the app: True | ends in FIXED | vessel motion on: True
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+page: vessel motion True | switch kept away: None
+frame 1: ship moved 0.000 m; wire on the page beside its place on the ship: 0 mm
+frame 26: ship moved 0.000 m; wire on the page beside its place on the ship: 0 mm
+frame 51: ship moved 0.000 m; wire on the page beside its place on the ship: 0 mm
+frame 76: ship moved 0.000 m; wire on the page beside its place on the ship: 0 mm
+frame 101: ship moved 0.000 m; wire on the page beside its place on the ship: 1 mm
+frame 126: ship moved 0.000 m; wire on the page beside its place on the ship: 0 mm
+frame 151: ship moved 0.000 m; wire on the page beside its place on the ship: 1 mm
+frame 176: ship moved 0.000 m; wire on the page beside its place on the ship: 0 mm
+WORST 1 mm at frame 101  (wire Ø 24 mm)

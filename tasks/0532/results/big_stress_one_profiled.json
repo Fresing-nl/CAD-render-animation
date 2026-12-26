@@ -1,0 +1,35 @@
+{
+ "label": "stress",
+ "route": "one",
+ "import_big_s": 9.2,
+ "objects_big": 11542,
+ "parts_big": 11229,
+ "play_without_ms": 0.03,
+ "play_control_ms": 24.47,
+ "import_lay_s": 4.4,
+ "setup": {
+  "clicks": 0.183,
+  "draw_cable": 12.006,
+  "sea_end": 2.204,
+  "tracks": 13.857
+ },
+ "notes": [
+  "Cable 'Lay cable': 1 sheave, 4 rollers, 1 chute; \u00d8 120 mm, 28.42 m; the path is at most 1.7 mm off the route as drawn",
+  "Cable 'Lay cable': 5 new joints so that what it touches turns with it"
+ ],
+ "objects_all": 11719,
+ "build_s": 25.71,
+ "warnings": [
+  "Drum 'Drum': fleet angle 4.4\u00b0 at the other flange (more than 1.5\u00b0)"
+ ],
+ "frames": 251,
+ "play_with_ms": 46.06,
+ "resolve_setting_s": 2.266,
+ "resolve_pose_s": [
+  0.223,
+  0.221,
+  0.255
+ ],
+ "resolve_diameter_s": 2.957,
+ "peak_mb": 1107.0
+}

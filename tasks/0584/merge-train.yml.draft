@@ -1,0 +1,51 @@
+# Task 0584 – DRAFT, not active (it lives under tasks/, GitHub never reads it). The workflow a build task would put in
+# .github/workflows/merge-train.yml for route B ("our own train, run by GitHub"). Sessions only queue
+# (python3 tools/merge_train.py --queue); this job merges, versions, tests and fast-forwards – nobody waits awake.
+#
+# Needs from the owner (Choices, report): a GitHub App or a fine-grained token with contents: write + actions: write,
+# stored as the secret TRAIN_TOKEN. A push made with the workflow's own GITHUB_TOKEN starts no other workflow (GitHub's
+# rule, from knowledge – docs.github.com was not reachable from the study session), so the train branch's test run and
+# main's release run would never start with it.
+name: Merge train
+on:
+  push:
+    branches: [main]
+    paths: ["tasks/QUEUE.md"]          # a session queued (its push is made with the owner's login: it starts this)
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]                 # a train run (or main's release run) ended: next step
+  schedule:
+    - cron: "*/15 * * * *"             # the safety net: a missed event costs at most 15 min
+  workflow_dispatch: {}
+concurrency:
+  group: merge-train                   # one train step at a time; never cancelled (a cancelled step is re-done)
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, token: "${{ secrets.TRAIN_TOKEN }}"}
+      - name: One train step
+        env:
+          GH_TOKEN: ${{ secrets.TRAIN_TOKEN }}
+        run: |
+          git config user.name "Fresing merge train"
+          git config user.email "train@users.noreply.github.com"
+          # The step, in tools/merge_train.py --step (to build; prototype has its pieces):
+          # 1. A train branch train/<version> exists and its Tests run is going      -> nothing to do.
+          # 2. Its run is green and main has not moved                               -> push HEAD:main (fast-forward;
+          #    main's run is a reuse run and publishes the release), remove its tasks from tasks/QUEUE.md, push.
+          #    Main moved (a lead's document push): merge it in, push the train again (a docs / catch-up run).
+          # 3. Its run is red                                                       -> after_red(): the tasks the
+          #    failure names go back (their line leaves the queue with the failing job's name; their session is told by
+          #    the note and by ci_status.py --queued); the rest form the next train. A runner fault (40-min limit,
+          #    lost runner) -> re-run the failed jobs once first.
+          # 4. No train                                                             -> take the queue's first K
+          #    (K = 6) whose green commit is still its branch's head and whose run is proven (ci_precheck.run_is_proven),
+          #    build(main, entries, next version, today) with the counts driver; tasks that conflict go back; push
+          #    train/<version> (its push carries [catch-up] – the precheck's catch-up plan of the batch).
+          python3 tools/merge_train.py --step

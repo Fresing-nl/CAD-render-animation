@@ -1,0 +1,8 @@
+{
+ "machine": "web session, 4 cores, Python 3.13.18",
+ "ms per values()": {
+  "10 children x 10 joints": 0.169,
+  "same, one level deeper": 0.574,
+  "the edit window's checks (problems)": 13.54
+ }
+}

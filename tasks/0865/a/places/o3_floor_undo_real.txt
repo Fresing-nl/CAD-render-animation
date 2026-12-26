@@ -1,0 +1,24 @@
+import {'FINISHED'}
+made: kind BOULDERS on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 638
+saved: kind BOULDERS on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 638
+mud: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+saved again: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+undo {'FINISHED'}
+undone: kind BOULDERS on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 638
+redo {'FINISHED'}
+redone: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+off: kind MUD on False; shapes 0, empty 0, dangling 0, sets 0, instances drawn 0
+undo of off: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+saved: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+redo: off again: kind MUD on False; shapes 0, empty 0, dangling 0, sets 0, instances drawn 0
+undo: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+00:08.673  blend            | Read blend: "/tmp/tmp7_5hpg9x/floor.blend"
+opened: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+shuffle: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 7
+undo: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+redo: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 7
+saved: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 7
+undo after save: kind MUD on True; shapes 107, empty 2, dangling 0, sets 14, instances drawn 0
+DONE 1198952
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+Blender quit

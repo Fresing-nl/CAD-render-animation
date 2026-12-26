@@ -1,0 +1,17 @@
+merges: 68
+  1  git: clean     driver: differs from by hand
+130  git: clean     driver: same as by hand
+  2  git: conflict  driver: differs from by hand
+ 75  git: conflict  driver: same as by hand
+ 19  git: conflict  driver: same, both sides in the other order
+
+tools/ci_check_pccheck.py {'git: clean / driver: same as by hand': 7, 'git: conflict / driver: same as by hand': 31}
+tools/ci_real_app.py {'git: conflict / driver: same as by hand': 21, 'git: clean / driver: same as by hand': 5, 'git: conflict / driver: same, both sides in the other order': 12, 'git: conflict / driver: differs from by hand': 2}
+fresing_render/__init__.py {'git: clean / driver: same as by hand': 19, 'git: conflict / driver: same, both sides in the other order': 4, 'git: conflict / driver: same as by hand': 10}
+fresing_render/pccheck/checks.py {'git: clean / driver: same as by hand': 42, 'git: conflict / driver: same, both sides in the other order': 2}
+fresing_render/core/functions.py {'git: clean / driver: same as by hand': 38, 'git: conflict / driver: same as by hand': 2, 'git: clean / driver: differs from by hand': 1}
+fresing_render/blender/tour.py {'git: conflict / driver: same as by hand': 11, 'git: clean / driver: same as by hand': 19, 'git: conflict / driver: same, both sides in the other order': 1}
+
+0506 tools/ci_real_app.py: -              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "col | +              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "col
+0508 tools/ci_real_app.py: -    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", " | +    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", " | -               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows" | +               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows"
+0566 fresing_render/core/functions.py: -   changed="V",                                  # task 0566: a Time test (V: Turntable again keeps the user' | +   changed="V",                                  # task 0330: Turntable again keeps the steps the user added | -   pccheck=("animation.product_video",), since="V", changed="V",     # task 0566: a Time test | +   pccheck=("animation.product_video",), since="V", changed="V",

@@ -1,0 +1,183 @@
+
+> window frames black
+    frames | RAL 9005 Jet black | MAIN FRAME, BOOM
+    window | RAL 9005 Jet black | WINDOW FRAME
+
+> boom cover red
+    cover | RAL 3020 Traffic red | MOTOR GUARD, GEARBOX COVER, COVER LEFT
+    boom | RAL 3020 Traffic red | BOOM, BOOM COVER
+
+> motor guard RAL 1023
+    motor | RAL 1023 Traffic yellow | MOTOR, MOTOR GUARD
+    said: guard: its parts all take the look of another piece
+
+> wheel nuts black
+    wheel | RAL 9005 Jet black | WHEEL
+    nuts | RAL 9005 Jet black | ISO 4017 M16 x 50
+
+> cylinder pins black
+    cylinder | RAL 9005 Jet black | HYDRAULIC CYLINDER.BARREL
+    pins | RAL 9005 Jet black | PIN OF CYLINDER
+    said: cylinder: piston rods are left as they are (write "rods …" to change them)
+
+> cover left yellow
+    cover | RAL 1023 Traffic yellow | BOOM COVER, MOTOR GUARD, GEARBOX COVER
+    left | RAL 1023 Traffic yellow | COVER LEFT, LADDER LEFT
+
+> hose reel grey
+    hose | RAL 7037 Dusty grey | HOSE
+    reel | RAL 7037 Dusty grey | HOSE REEL
+
+> guards yellow, motors blue
+    motors | RAL 5010 Gentian blue | MOTOR, MOTOR GUARD
+    said: guards: its parts all take the look of another piece
+
+> motors blue, guards yellow
+    motors | RAL 5010 Gentian blue | MOTOR
+    guards | RAL 1023 Traffic yellow | MOTOR GUARD
+
+> don't paint the covers red
+    covers | RAL 3020 Traffic red | BOOM COVER, MOTOR GUARD, GEARBOX COVER, COVER LEFT
+    said: don't paint the covers red: not understood: don, t (the rest of this piece is used)
+
+> do n't
+    said: do n't: no colour or material in it
+
+> never paint the covers red
+    covers | RAL 3020 Traffic red | BOOM COVER, MOTOR GUARD, GEARBOX COVER, COVER LEFT
+    said: never paint the covers red: not understood: never (the rest of this piece is used)
+
+> covers red instead of blue
+    said: covers red instead of blue: two looks in one piece – put a comma between them
+
+> everything grey excluding the boom
+    everything | RAL 7037 Dusty grey | MAIN FRAME, WINDOW FRAME, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    boom | RAL 7037 Dusty grey | BOOM, BOOM COVER
+    said: everything grey excluding the boom: not understood: excluding (the rest of this piece is used)
+    said: everything: piston rods are left as they are (write "rods …" to change them)
+
+> everything grey apart from the boom
+    everything | RAL 7037 Dusty grey | MAIN FRAME, WINDOW FRAME, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    boom | RAL 7037 Dusty grey | BOOM, BOOM COVER
+    said: everything grey apart from the boom: not understood: apart, from (the rest of this piece is used)
+    said: everything: piston rods are left as they are (write "rods …" to change them)
+
+> alles grijs uitgezonderd de boom
+    alles | RAL 7037 Dusty grey | MAIN FRAME, WINDOW FRAME, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    boom | RAL 7037 Dusty grey | BOOM, BOOM COVER
+    said: alles grijs uitgezonderd de boom: not understood: uitgezonderd (the rest of this piece is used)
+    said: alles: piston rods are left as they are (write "rods …" to change them)
+
+> alles grau bis auf boom
+    alles | RAL 7037 Dusty grey | MAIN FRAME, WINDOW FRAME, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    boom | RAL 7037 Dusty grey | BOOM, BOOM COVER
+    said: alles grau bis auf boom: not understood: bis, auf (the rest of this piece is used)
+    said: alles: piston rods are left as they are (write "rods …" to change them)
+
+> alles blau ausgenommen boom
+    alles | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    boom | RAL 5010 Gentian blue | BOOM, BOOM COVER
+    said: alles blau ausgenommen boom: not understood: ausgenommen (the rest of this piece is used)
+    said: alles: piston rods are left as they are (write "rods …" to change them)
+
+> everything grey, leave the boom
+    everything | RAL 7037 Dusty grey | MAIN FRAME, WINDOW FRAME, BOOM, BOOM COVER, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    said: everything: piston rods are left as they are (write "rods …" to change them)
+    said: leave the boom: no colour or material in it
+
+> leave the boom black
+    boom | RAL 9005 Jet black | BOOM, BOOM COVER
+    said: leave the boom black: not understood: leave (the rest of this piece is used)
+
+> covers unpainted
+    said: covers unpainted: no colour or material in it
+
+> tables yellow
+    tables | RAL 1023 Traffic yellow | ADJUSTABLE FOOT, TABLE
+
+> frame RAL 50100
+    said: frame RAL 50100: no colour or material in it
+
+> frame RAL 501
+    said: frame RAL 501: no colour or material in it
+
+> frame RAL 5O10
+    said: frame RAL 5O10: no colour or material in it
+
+> frame RAL5010
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+
+> frame RAL-5010
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+
+> frame RAL 9999 blue
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+    said: frame RAL 9999 blue: RAL 9999 is not a RAL Classic colour
+
+> frame 5010
+    said: frame 5010: no colour or material in it
+
+> all parts blue
+    said: all parts blue: which parts? (write a part word before or after the look)
+
+> covers RAL 5010 boom
+    covers | RAL 5010 Gentian blue | MOTOR GUARD, GEARBOX COVER, COVER LEFT
+    boom | RAL 5010 Gentian blue | BOOM, BOOM COVER
+
+> frame, boom and covers RAL 5010
+    covers | RAL 5010 Gentian blue | MOTOR GUARD, GEARBOX COVER, COVER LEFT
+    boom | RAL 5010 Gentian blue | BOOM, BOOM COVER
+    said: frame: no colour or material in it
+
+> frame blue. boom yellow
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME
+    boom | RAL 1023 Traffic yellow | BOOM, BOOM COVER
+
+> frame blue / boom yellow
+    said: frame blue / boom yellow: two looks in one piece – put a comma between them
+
+> frame: blue
+boom: yellow
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME
+    boom | RAL 1023 Traffic yellow | BOOM, BOOM COVER
+
+> rails chrome
+    rails | Chrome | HANDRAIL
+
+> frame blue, everything else white
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+    everything else | RAL 9010 Pure white | BOOM COVER, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    said: everything else: piston rods are left as they are (write "rods …" to change them)
+
+> everything white, frame blue
+    everything | RAL 9010 Pure white | BOOM COVER, MOTOR, MOTOR GUARD, GEARBOX COVER, WHEEL, ADJUSTABLE FOOT, COVER LEFT, LADDER LEFT, HYDRAULIC CYLINDER.BARREL, BASE, HOSE, HOSE REEL, TABLE, LINEAR RAIL, HANDRAIL
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+    said: everything: piston rods are left as they are (write "rods …" to change them)
+
+> frame dark green
+    frame | RAL 6018 Yellow green | MAIN FRAME, WINDOW FRAME, BOOM
+    said: frame dark green: not understood: dark (the rest of this piece is used)
+
+> frame zinc yellow
+    frame | RAL 1018 Zinc yellow | MAIN FRAME, WINDOW FRAME, BOOM
+
+> frame rot
+    frame | RAL 3020 Traffic red | MAIN FRAME, WINDOW FRAME, BOOM
+
+> Handlauf gelb
+    said: Handlauf gelb: no part is called that
+
+> leuningen geel
+    leuningen | RAL 1023 Traffic yellow | HANDRAIL
+
+> covers glass black
+    said: covers glass black: Glass, clear has its own colour – put a comma between two looks
+
+> steel frame blue
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+
+> frame blue steel
+    frame | RAL 5010 Gentian blue | MAIN FRAME, WINDOW FRAME, BOOM
+
+> yellow parts black
+    said: yellow parts black: no part is called that

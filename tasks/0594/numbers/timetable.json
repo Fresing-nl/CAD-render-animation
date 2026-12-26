@@ -1,0 +1,450 @@
+{
+ "end_s": 170.27983225279112,
+ "rows": [
+  {
+   "machine": "INFEED",
+   "what": "brings block 1 to the stop",
+   "t0": 0.0,
+   "t1": 3.99
+  },
+  {
+   "machine": "ROBOT",
+   "what": "PICK_IN",
+   "t0": 3.99,
+   "t1": 9.937
+  },
+  {
+   "machine": "INFEED",
+   "what": "brings block 2 to the stop",
+   "t0": 9.937,
+   "t1": 10.737
+  },
+  {
+   "machine": "ROBOT",
+   "what": "LOAD_A",
+   "t0": 9.937,
+   "t1": 11.939
+  },
+  {
+   "machine": "MILL",
+   "what": "vise closes",
+   "t0": 11.939,
+   "t1": 12.939
+  },
+  {
+   "machine": "ROBOT",
+   "what": "LOAD_B",
+   "t0": 12.939,
+   "t1": 15.751
+  },
+  {
+   "machine": "MILL",
+   "what": "doors close",
+   "t0": 15.751,
+   "t1": 18.251
+  },
+  {
+   "machine": "MILL",
+   "what": "cuts block 1 (G-code)",
+   "t0": 18.251,
+   "t1": 71.464
+  },
+  {
+   "machine": "MILL",
+   "what": "doors open",
+   "t0": 71.464,
+   "t1": 73.964
+  },
+  {
+   "machine": "ROBOT",
+   "what": "UNLOAD_A",
+   "t0": 73.964,
+   "t1": 76.775
+  },
+  {
+   "machine": "MILL",
+   "what": "vise opens",
+   "t0": 76.775,
+   "t1": 77.775
+  },
+  {
+   "machine": "ROBOT",
+   "what": "UNLOAD_B",
+   "t0": 77.775,
+   "t1": 79.778
+  },
+  {
+   "machine": "ROBOT",
+   "what": "PLACE_OUT",
+   "t0": 79.778,
+   "t1": 82.877
+  },
+  {
+   "machine": "ROBOT",
+   "what": "HOME_OUT",
+   "t0": 82.877,
+   "t1": 83.753
+  },
+  {
+   "machine": "OUTFEED",
+   "what": "takes block 1 away",
+   "t0": 82.877,
+   "t1": 91.317
+  },
+  {
+   "machine": "ROBOT",
+   "what": "PICK_IN",
+   "t0": 83.753,
+   "t1": 89.7
+  },
+  {
+   "machine": "ROBOT",
+   "what": "LOAD_A",
+   "t0": 89.7,
+   "t1": 91.702
+  },
+  {
+   "machine": "MILL",
+   "what": "vise closes",
+   "t0": 91.702,
+   "t1": 92.702
+  },
+  {
+   "machine": "ROBOT",
+   "what": "LOAD_B",
+   "t0": 92.702,
+   "t1": 95.514
+  },
+  {
+   "machine": "MILL",
+   "what": "doors close",
+   "t0": 95.514,
+   "t1": 98.014
+  },
+  {
+   "machine": "MILL",
+   "what": "cuts block 2 (G-code)",
+   "t0": 98.014,
+   "t1": 151.227
+  },
+  {
+   "machine": "MILL",
+   "what": "doors open",
+   "t0": 151.227,
+   "t1": 153.727
+  },
+  {
+   "machine": "ROBOT",
+   "what": "UNLOAD_A",
+   "t0": 153.727,
+   "t1": 156.538
+  },
+  {
+   "machine": "MILL",
+   "what": "vise opens",
+   "t0": 156.538,
+   "t1": 157.538
+  },
+  {
+   "machine": "ROBOT",
+   "what": "UNLOAD_B",
+   "t0": 157.538,
+   "t1": 159.541
+  },
+  {
+   "machine": "ROBOT",
+   "what": "PLACE_OUT",
+   "t0": 159.541,
+   "t1": 162.64
+  },
+  {
+   "machine": "ROBOT",
+   "what": "HOME_OUT",
+   "t0": 162.64,
+   "t1": 163.516
+  },
+  {
+   "machine": "OUTFEED",
+   "what": "takes block 2 away",
+   "t0": 162.64,
+   "t1": 170.28
+  }
+ ],
+ "waits": [
+  {
+   "machine": "ROBOT",
+   "signal": "at_pick",
+   "t0": 0.0,
+   "t1": 3.99
+  },
+  {
+   "machine": "INFEED",
+   "signal": "taken",
+   "t0": 3.99,
+   "t1": 9.937
+  },
+  {
+   "machine": "MILL",
+   "signal": "in_vise",
+   "t0": 0.0,
+   "t1": 11.939
+  },
+  {
+   "machine": "ROBOT",
+   "signal": "vise_closed",
+   "t0": 11.939,
+   "t1": 12.939
+  },
+  {
+   "machine": "MILL",
+   "signal": "robot_out",
+   "t0": 12.939,
+   "t1": 15.751
+  },
+  {
+   "machine": "ROBOT",
+   "signal": "cut_done",
+   "t0": 15.751,
+   "t1": 73.964
+  },
+  {
+   "machine": "MILL",
+   "signal": "gripped",
+   "t0": 73.964,
+   "t1": 76.775
+  },
+  {
+   "machine": "ROBOT",
+   "signal": "vise_open",
+   "t0": 76.775,
+   "t1": 77.775
+  },
+  {
+   "machine": "MILL",
+   "signal": "robot_out",
+   "t0": 77.775,
+   "t1": 79.778
+  },
+  {
+   "machine": "OUTFEED",
+   "signal": "out_clear",
+   "t0": 0.0,
+   "t1": 82.877
+  },
+  {
+   "machine": "MILL",
+   "signal": "in_vise",
+   "t0": 79.778,
+   "t1": 91.702
+  },
+  {
+   "machine": "ROBOT",
+   "signal": "vise_closed",
+   "t0": 91.702,
+   "t1": 92.702
+  },
+  {
+   "machine": "MILL",
+   "signal": "robot_out",
+   "t0": 92.702,
+   "t1": 95.514
+  },
+  {
+   "machine": "ROBOT",
+   "signal": "cut_done",
+   "t0": 95.514,
+   "t1": 153.727
+  },
+  {
+   "machine": "MILL",
+   "signal": "gripped",
+   "t0": 153.727,
+   "t1": 156.538
+  },
+  {
+   "machine": "ROBOT",
+   "signal": "vise_open",
+   "t0": 156.538,
+   "t1": 157.538
+  },
+  {
+   "machine": "MILL",
+   "signal": "robot_out",
+   "t0": 157.538,
+   "t1": 159.541
+  },
+  {
+   "machine": "OUTFEED",
+   "signal": "out_clear",
+   "t0": 91.317,
+   "t1": 162.64
+  }
+ ],
+ "signals": [
+  {
+   "t": 0.0,
+   "signal": "mill_ready",
+   "machine": "MILL"
+  },
+  {
+   "t": 3.99,
+   "signal": "at_pick",
+   "machine": "INFEED"
+  },
+  {
+   "t": 9.937,
+   "signal": "taken",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 10.737,
+   "signal": "at_pick",
+   "machine": "INFEED"
+  },
+  {
+   "t": 11.939,
+   "signal": "in_vise",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 12.939,
+   "signal": "vise_closed",
+   "machine": "MILL"
+  },
+  {
+   "t": 15.751,
+   "signal": "robot_out",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 73.964,
+   "signal": "cut_done",
+   "machine": "MILL"
+  },
+  {
+   "t": 76.775,
+   "signal": "gripped",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 77.775,
+   "signal": "vise_open",
+   "machine": "MILL"
+  },
+  {
+   "t": 79.778,
+   "signal": "mill_ready",
+   "machine": "MILL"
+  },
+  {
+   "t": 79.778,
+   "signal": "robot_out",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 82.877,
+   "signal": "out_clear",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 89.7,
+   "signal": "taken",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 91.702,
+   "signal": "in_vise",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 92.702,
+   "signal": "vise_closed",
+   "machine": "MILL"
+  },
+  {
+   "t": 95.514,
+   "signal": "robot_out",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 153.727,
+   "signal": "cut_done",
+   "machine": "MILL"
+  },
+  {
+   "t": 156.538,
+   "signal": "gripped",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 157.538,
+   "signal": "vise_open",
+   "machine": "MILL"
+  },
+  {
+   "t": 159.541,
+   "signal": "mill_ready",
+   "machine": "MILL"
+  },
+  {
+   "t": 159.541,
+   "signal": "robot_out",
+   "machine": "ROBOT"
+  },
+  {
+   "t": 162.64,
+   "signal": "out_clear",
+   "machine": "ROBOT"
+  }
+ ],
+ "hands": [
+  {
+   "t": 5.98,
+   "how": "take",
+   "part": 1,
+   "holder": "TOOL"
+  },
+  {
+   "t": 12.939,
+   "how": "give",
+   "part": 1,
+   "holder": "VISE"
+  },
+  {
+   "t": 76.575,
+   "how": "take",
+   "part": 1,
+   "holder": "TOOL"
+  },
+  {
+   "t": 81.566,
+   "how": "give",
+   "part": 1,
+   "holder": "OUTFEED"
+  },
+  {
+   "t": 85.743,
+   "how": "take",
+   "part": 2,
+   "holder": "TOOL"
+  },
+  {
+   "t": 92.702,
+   "how": "give",
+   "part": 2,
+   "holder": "VISE"
+  },
+  {
+   "t": 156.338,
+   "how": "take",
+   "part": 2,
+   "holder": "TOOL"
+  },
+  {
+   "t": 161.329,
+   "how": "give",
+   "part": 2,
+   "holder": "OUTFEED"
+  }
+ ]
+}

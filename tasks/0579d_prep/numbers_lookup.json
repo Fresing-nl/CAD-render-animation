@@ -1,0 +1,13 @@
+{
+ "25000 objects": {
+  "all_screens_ms": 43.7,
+  "find_ms": 24.31
+ },
+ "100000 objects": {
+  "all_screens_ms": 226.7,
+  "find_ms": 109.35
+ },
+ "step label, 100000 objects (kept map)": {
+  "ms": 0.008
+ }
+}

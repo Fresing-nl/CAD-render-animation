@@ -1,0 +1,60 @@
+{
+ "plan_keys": {
+  "offset": [
+   [
+    1,
+    0,
+    "CONSTANT"
+   ],
+   [
+    51,
+    0,
+    "LINEAR"
+   ],
+   [
+    100,
+    -49,
+    "CONSTANT"
+   ],
+   [
+    101,
+    -50,
+    "CONSTANT"
+   ]
+  ],
+  "state": [
+   [
+    1,
+    2,
+    "CONSTANT"
+   ]
+  ]
+ },
+ "face_fit": {
+  "face_mm": [
+   900,
+   373
+  ],
+  "screen_mm": [
+   485,
+   303
+  ],
+  "diagonal_in": 22.5
+ },
+ "times_s": {
+  "clip": {
+   "frames": 250,
+   "size": "640x360",
+   "first_s": 5.27,
+   "median_s": 5.27,
+   "max_s": 5.27,
+   "total_s": 1316.4
+  }
+ },
+ "engine": "BLENDER_EEVEE",
+ "machine": {
+  "cpu": "\t: Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 4,
+  "blender": "5.2.3 LTS"
+ }
+}

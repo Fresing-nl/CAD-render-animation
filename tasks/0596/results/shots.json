@@ -1,0 +1,44 @@
+{
+ "projects": 200,
+ "proposals": 600,
+ "rule_breaks": 0,
+ "rule_break_examples": [],
+ "hero_pairs_alike": 44,
+ "hero_pairs": 19900,
+ "hero_alike_pct": 0.22,
+ "distinct_heroes": 169,
+ "same_project_same_proposals": 200,
+ "show_me_others_changes_hero": 196,
+ "twins_same_hero_of_100": 5,
+ "taste_dark_share_before": 0.4,
+ "taste_dark_share_after": 0.75,
+ "taste_height_mean_before": 1.065,
+ "taste_height_mean_after": 1.011,
+ "taste_lens_mean_before": 67.5,
+ "taste_lens_mean_after": 63.7,
+ "lights": {
+  "PRODUCT": 33,
+  "DARK": 35,
+  "STUDIO": 26,
+  "WHITE": 22,
+  "SUN": 39,
+  "OVERCAST": 45
+ },
+ "places": {
+  "COLOR": 116,
+  "QUAY": 17,
+  "SKY": 9,
+  "DECK": 9,
+  "SEA": 7,
+  "FACTORY": 23,
+  "ASSEMBLY": 7,
+  "CNC": 12
+ },
+ "pacing_examples": {
+  "boom 30\u00b0 on a 5 m boom (far end 2.6 m)": 6.9,
+  "trolley 1.5 m": 4.0,
+  "gripper 60 mm": 1.5,
+  "orbit 60\u00b0, slow": 10.0,
+  "orbit 360\u00b0": 45.0
+ }
+}

@@ -1,0 +1,154 @@
+[
+ {
+  "id": "zero-undo-redo",
+  "project": "<tour>/Learning hub 0.2.523.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.cnc_zero_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   "redo",
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   "esc",
+   "walk"
+  ]
+ },
+ {
+  "id": "build-undo-zero-redo",
+  "project": "<tour>/Learning hub 0.2.523.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "exec",
+    "fresing.anim_build"
+   ],
+   "undo",
+   [
+    "op",
+    "fresing.cnc_zero_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "redo",
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   "esc",
+   "walk"
+  ]
+ },
+ {
+  "id": "zero-undo-move-mill",
+  "project": "<tour>/Learning hub 0.2.523 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.cnc_zero_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   [
+    "wait",
+    0.5
+   ],
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   [
+    "click",
+    0.4,
+    0.6
+   ],
+   "esc",
+   "walk"
+  ]
+ },
+ {
+  "id": "zero-esc-undo-control",
+  "project": "<tour>/Learning hub 0.2.523.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.cnc_zero_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "esc",
+   "undo",
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   "walk"
+  ]
+ },
+ {
+  "id": "fuzz6700-replay",
+  "project": "<tour>/Learning hub 0.2.523.blend",
+  "steps": [
+   "open",
+   "push",
+   "undo",
+   "walk",
+   "redo",
+   "redo",
+   "esc",
+   [
+    "op",
+    "fresing.mat_filters_clear"
+   ],
+   "undo",
+   [
+    "op",
+    "fresing.own_gear_rows"
+   ],
+   [
+    "op",
+    "fresing.anim_build"
+   ],
+   "undo",
+   [
+    "op",
+    "fresing.cnc_zero_click"
+   ],
+   "redo",
+   [
+    "op",
+    "fresing.crane_flip"
+   ],
+   [
+    "wait",
+    1
+   ],
+   "walk"
+  ]
+ }
+]

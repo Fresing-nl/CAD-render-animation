@@ -1,0 +1,90 @@
+{
+ "where": "4-core web machine, bpy module; study 0593's stand-in requests run through the change list",
+ "note": "The owner's outside report with 'four levels' is not in the repository (only the brief's one-line summary), so only the brief's two levels are counted here.",
+ "runs": [
+  {
+   "run": "0593 request 1",
+   "records": 13,
+   "helper_steps_with_records": 5,
+   "tries": 4,
+   "calls_without_a_record": [
+    "light_look",
+    "add_camera",
+    "save_scene",
+    "build_animation"
+   ],
+   "each_step": {
+    "apply_by_themselves": 0,
+    "clicks_per_record": 13,
+    "clicks_per_step": 5
+   },
+   "stop_at_doubt": {
+    "apply_by_themselves": 13,
+    "clicks": 0,
+    "stops": []
+   }
+  },
+  {
+   "run": "0593 request 2",
+   "records": 15,
+   "helper_steps_with_records": 7,
+   "tries": 4,
+   "calls_without_a_record": [
+    "build_animation"
+   ],
+   "each_step": {
+    "apply_by_themselves": 0,
+    "clicks_per_record": 15,
+    "clicks_per_step": 7
+   },
+   "stop_at_doubt": {
+    "apply_by_themselves": 15,
+    "clicks": 0,
+    "stops": []
+   }
+  },
+  {
+   "run": "0593 request 3",
+   "records": 19,
+   "helper_steps_with_records": 10,
+   "tries": 0,
+   "calls_without_a_record": [
+    "build_animation"
+   ],
+   "each_step": {
+    "apply_by_themselves": 0,
+    "clicks_per_record": 19,
+    "clicks_per_step": 10
+   },
+   "stop_at_doubt": {
+    "apply_by_themselves": 19,
+    "clicks": 0,
+    "stops": []
+   }
+  },
+  {
+   "run": "request 2 without its cylinder (my variant)",
+   "records": 12,
+   "helper_steps_with_records": 6,
+   "tries": 4,
+   "calls_without_a_record": [
+    "build_animation"
+   ],
+   "each_step": {
+    "apply_by_themselves": 0,
+    "clicks_per_record": 12,
+    "clicks_per_step": 6
+   },
+   "stop_at_doubt": {
+    "apply_by_themselves": 11,
+    "clicks": 1,
+    "stops": [
+     {
+      "title": "New turning joint 'Boom' on BOOM.ASM",
+      "why": "Left behind: HYDRAULIC CYLINDER.ROD"
+     }
+    ]
+   }
+  }
+ ]
+}

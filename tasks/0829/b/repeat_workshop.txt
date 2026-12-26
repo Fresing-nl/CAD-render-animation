@@ -1,0 +1,6 @@
+1 a workshop saved with a yard, then added beside itself
+   placed 50 m further: hall corners x [35.0, 65.0] | yard [[[16.0, -6.0], [30.0, -6.0], [30.0, 6.0], [16.0, 6.0]]]
+   merged: rooms 2 (1 + 1) yards 1 (1 + 1) | problems said: []
+2 a hall added so that it shares a wall: middle of each door on the shared wall x = 15
+   as saved: [('roller', (15.0, -2.0)), ('door', (15.0, -7.0))]
+   stands  : [('roller', (15.0, 2.0)), ('door', (15.0, 7.0))]

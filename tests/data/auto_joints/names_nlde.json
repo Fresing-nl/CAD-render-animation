@@ -1,0 +1,26 @@
+{
+ "model": "names_nlde",
+ "step": "names_nlde.step",
+ "made_by": "tests/names_models.py (written at test time)",
+ "held_out": true,
+ "links": {
+  "VLEUGEL": "/VLEUGEL\\.ASM#1/",
+  "BOVENBOUW": "/BOVENBOUW\\.ASM#1/",
+  "SCHLITTEN": "/SCHLITTEN\\.ASM#1/",
+  "ZWENKARM": "/ZWENKARM\\.ASM#1/",
+  "STANGE": "/STANGE\\.ASM#1/",
+  "LAEUFER": "/LAEUFER\\.ASM#1/"
+ },
+ "either": "^(SCHARNIER|DRAAIKRANS|DRAAICILINDER|RILLENKUGELLAGER 6204)$",
+ "joints": [
+  {"a": "base", "b": "VLEUGEL", "kind": "turn", "point_mm": [-709.0, -794.0, 250.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "de DEUR draait om de as van de drie SCHARNIERen (local x 6 = middle of the 12 mm gap, y 100 + r 9; the station turned 90° about z at (-600, -800)); one joint for three hinges. The KOZIJN (frame) stands on the floor and is bigger: the hinges stay with it"},
+  {"a": "base", "b": "BOVENBOUW", "kind": "turn", "point_mm": [1000.0, -500.0, 640.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "the BOVENBOUW (with its 8 DIN 931 bolts + DIN 934 nuts) turns on the DRAAIKRANS about the ring's axis; the inner ring is bolted from below to the KOLOM's flange (fixed, the bigger neighbour)"},
+  {"a": "base", "b": "SCHLITTEN", "kind": "slide", "point_mm": [2500.0, -705.0, 18.0], "direction": [0.0, 1.0, 0.0], "needs_name": true, "note": "der FUEHRUNGSWAGEN (a U wrapping the rail: top and both sides touch, no play) with its TRAEGERPLATTE slides along the FUEHRUNGSSCHIENE (y)"},
+  {"a": "base", "b": "ZWENKARM", "kind": "turn", "point_mm": [-500.0, 1000.0, 300.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "the ZWENKARM turns about the DRAAICILINDER's own vertical axis (a Dutch rotary actuator: a CILINDER word that turns, not slides); the actuator stands on the STEUNBLOK (fixed, the bigger neighbour)"},
+  {"a": "base", "b": "STANGE", "kind": "slide", "point_mm": [700.0, 1000.0, 140.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "die KOLBENSTANGE slides up and down in the ZYLINDERROHR (bore Ø20 = the rod, one radius, no play: a bare shaft in a bore to the shapes, which would turn it); the tube stands on the HALTER (fixed). A shape turn on the same line may stay as an alternative of this slide"},
+  {"a": "base", "b": "LAEUFER", "kind": "turn", "point_mm": [2500.0, 1000.0, 150.0], "direction": [0.0, 1.0, 0.0], "needs_name": false, "note": "die WELLE turns in the two RILLENKUGELLAGER 6204 (pressed into the LAGERGEHAEUSE and onto the shaft, no play; the rings may go with either side)"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tests/names_models.py model_nlde (task 0753's breaker, written before the names step was tuned). Not words of core/part_types_data.py (plain names on purpose): KOZIJN, BOVENBOUW, STEUNBLOK, ZWENKARM; ZYLINDERROHR reads as a pipe there. cylinders 0: the two-part cylinder has no pins at its ends."
+}

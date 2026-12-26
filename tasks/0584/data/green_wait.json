@@ -1,0 +1,623 @@
+[
+ {
+  "ver": "0.2.365",
+  "task": "0501",
+  "br": "task/0501-cable-small-points",
+  "green": "2026-12-04 19:05:41+00:00",
+  "claim": "2026-12-05 00:02:46+00:00",
+  "wait": 297.0833333333333,
+  "title": "Task 0501: the Lebus stand-in test sets its wound amount (a "
+ },
+ {
+  "ver": "0.2.366",
+  "task": "0488a",
+  "br": "task/0488a-callers-own-chain",
+  "green": "2026-12-04 17:40:10+00:00",
+  "claim": "2026-12-05 00:50:53+00:00",
+  "wait": 430.71666666666664,
+  "title": "0488a: a failed model update compares a cylinder's length wi"
+ },
+ {
+  "ver": "0.2.367",
+  "task": "0477a",
+  "br": "claude/gallant-bardeen-sctpds",
+  "green": "2026-12-04 23:55:22+00:00",
+  "claim": "2026-12-05 01:22:19+00:00",
+  "wait": 86.95,
+  "title": "Task 0477a: test_toolbox_forward clears the last job's line "
+ },
+ {
+  "ver": "0.2.368",
+  "task": "0519",
+  "br": "claude/admiring-bell-gvs5es",
+  "green": "2026-12-04 23:44:03+00:00",
+  "claim": "2026-12-05 02:00:05+00:00",
+  "wait": 136.03333333333333,
+  "title": "Task 0519: fixes from the first full run [full run]"
+ },
+ {
+  "ver": "0.2.369",
+  "task": "0533",
+  "br": "claude/cool-keller-k4y7se",
+  "green": "2026-12-05 01:34:53+00:00",
+  "claim": "2026-12-05 02:38:12+00:00",
+  "wait": 63.31666666666667,
+  "title": "Task 0533: tour versions recorded, PC-check line since the b"
+ },
+ {
+  "ver": "0.2.370",
+  "task": "0521",
+  "br": "task/0521-learning-hub-names-and-stops",
+  "green": "2026-12-05 00:49:08+00:00",
+  "claim": "2026-12-05 03:17:33+00:00",
+  "wait": 148.41666666666666,
+  "title": "Task 0521: props and import-again stops show what their card"
+ },
+ {
+  "ver": "0.2.371",
+  "task": "0513",
+  "br": "claude/magical-bardeen-pawdqg",
+  "green": "2026-12-05 01:43:20+00:00",
+  "claim": "2026-12-05 03:54:51+00:00",
+  "wait": 131.51666666666668,
+  "title": "Task 0513: fixes from the full run [full run]"
+ },
+ {
+  "ver": "0.2.372",
+  "task": "0518",
+  "br": "claude/practical-bohr-q8x0kz",
+  "green": "2026-12-04 22:15:08+00:00",
+  "claim": "2026-12-05 05:11:51+00:00",
+  "wait": 416.71666666666664,
+  "title": "Task 0518: looks tried in the Client view are not saved [ful"
+ },
+ {
+  "ver": "0.2.373",
+  "task": "0522",
+  "br": "claude/zealous-sagan-kfx78k",
+  "green": "2026-12-05 02:11:29+00:00",
+  "claim": "2026-12-05 05:57:16+00:00",
+  "wait": 225.78333333333333,
+  "title": "Task 0522: version stamps at the branch's version until the "
+ },
+ {
+  "ver": "0.2.374",
+  "task": "0529",
+  "br": "claude/brave-pascal-ewqum9",
+  "green": "2026-12-05 01:42:26+00:00",
+  "claim": "2026-12-05 06:37:24+00:00",
+  "wait": 294.96666666666664,
+  "title": "Task 0529: PC-check lines since today's version, tour versio"
+ },
+ {
+  "ver": "0.2.375",
+  "task": "0480b",
+  "br": "claude/laughing-hamilton-w2fs3y",
+  "green": "2026-12-05 18:57:03+00:00",
+  "claim": "2026-12-05 18:57:31+00:00",
+  "wait": 0.4666666666666667,
+  "title": "0480b: version stamps at the branch's version until the clai"
+ },
+ {
+  "ver": "0.2.376",
+  "task": "0530",
+  "br": "claude/gracious-thompson-0zls9k",
+  "green": "2026-12-05 20:07:33+00:00",
+  "claim": "2026-12-05 20:08:06+00:00",
+  "wait": 0.55,
+  "title": "Task 0530: version stamps at the branch's version until the "
+ },
+ {
+  "ver": "0.2.377",
+  "task": "0506",
+  "br": "claude/brave-ride-mcm8jq",
+  "green": "2026-12-05 20:16:44+00:00",
+  "claim": "2026-12-05 20:48:22+00:00",
+  "wait": 31.633333333333333,
+  "title": "Task 0506: fixes from the first full run [full run]"
+ },
+ {
+  "ver": "0.2.378",
+  "task": "0515",
+  "br": "task/0515-one-night-queue",
+  "green": "2026-12-05 21:15:07+00:00",
+  "claim": "2026-12-05 23:13:19+00:00",
+  "wait": 118.2,
+  "title": "0515: the Client view's list check knows Move in the queue ("
+ },
+ {
+  "ver": "0.2.379",
+  "task": "0502",
+  "br": "claude/gifted-ride-u1qxyp",
+  "green": "2026-12-05 23:13:14+00:00",
+  "claim": "2026-12-05 23:53:06+00:00",
+  "wait": 39.86666666666667,
+  "title": "Task 0502: merge main, version 0.2.378 [full run]"
+ },
+ {
+  "ver": "0.2.381",
+  "task": "0531",
+  "br": "claude/festive-davinci-guch0c",
+  "green": "2026-12-06 00:14:59+00:00",
+  "claim": "2026-12-06 02:35:46+00:00",
+  "wait": 140.78333333333333,
+  "title": "Task 0531: version stamps at the current version until the c"
+ },
+ {
+  "ver": "0.2.382",
+  "task": "0523",
+  "br": "task/0523-add-model-from-project",
+  "green": "2026-12-06 01:54:54+00:00",
+  "claim": "2026-12-06 03:15:07+00:00",
+  "wait": 80.21666666666667,
+  "title": "Task 0523: merge main, version 0.2.380"
+ },
+ {
+  "ver": "0.2.383",
+  "task": "0536a",
+  "br": "claude/inspiring-euler-d2hdkj",
+  "green": "2026-12-05 23:55:55+00:00",
+  "claim": "2026-12-06 05:34:12+00:00",
+  "wait": 338.28333333333336,
+  "title": "Task 0536a: the units helper core/units.py; the private _mm("
+ },
+ {
+  "ver": "0.2.384",
+  "task": "0514",
+  "br": "task/0514-labels-before-and-email-clip",
+  "green": "2026-12-06 05:34:07+00:00",
+  "claim": "2026-12-06 06:05:09+00:00",
+  "wait": 31.033333333333335,
+  "title": "Task 0514: merge main, version 0.2.383"
+ },
+ {
+  "ver": "0.2.386",
+  "task": "0532a",
+  "br": "claude/blissful-hawking-p4vtgz",
+  "green": "2026-12-06 01:50:11+00:00",
+  "claim": "2026-12-06 07:21:24+00:00",
+  "wait": 331.21666666666664,
+  "title": "Task 0532a: a part deleted before a chain batch reads it is "
+ },
+ {
+  "ver": "0.2.388",
+  "task": "0528",
+  "br": "claude/affectionate-gates-pmtqqi",
+  "green": "2026-12-06 01:01:51+00:00",
+  "claim": "2026-12-06 10:13:24+00:00",
+  "wait": 551.55,
+  "title": "Merge main into task 0528 (0506's libraries); stamps at main"
+ },
+ {
+  "ver": "0.2.389",
+  "task": "0507",
+  "br": "claude/cool-pascal-tmqozb",
+  "green": "2026-12-06 02:11:49+00:00",
+  "claim": "2026-12-06 10:51:54+00:00",
+  "wait": 520.0833333333334,
+  "title": "Task 0507: shorter tour stop title, tour versions recorded ["
+ },
+ {
+  "ver": "0.2.390",
+  "task": "0526",
+  "br": "claude/vigilant-cray-x9f7wc",
+  "green": "2026-12-06 01:03:25+00:00",
+  "claim": "2026-12-06 22:46:15+00:00",
+  "wait": 1302.8333333333333,
+  "title": "Task 0526: PC-check line stamped with the current version un"
+ },
+ {
+  "ver": "0.2.391",
+  "task": "0524",
+  "br": "claude/cad-render-task-0524-5r85sp",
+  "green": "2026-12-06 23:40:58+00:00",
+  "claim": "2026-12-06 23:46:59+00:00",
+  "wait": 6.016666666666667,
+  "title": "Task 0524: Ctrl+C / Ctrl+V across projects [full run]"
+ },
+ {
+  "ver": "0.2.392",
+  "task": "0480f",
+  "br": "ccr-1c7b1b01-e5j3bc",
+  "green": "2026-12-07 00:50:38+00:00",
+  "claim": "2026-12-07 00:50:53+00:00",
+  "wait": 0.25,
+  "title": "Task 0480f: play an exploded view [full run]"
+ },
+ {
+  "ver": "0.2.395",
+  "task": "0350c",
+  "br": "claude/cad-render-task-0350c-kmyrgr",
+  "green": "2026-12-07 03:55:09+00:00",
+  "claim": "2026-12-07 03:55:27+00:00",
+  "wait": 0.3,
+  "title": "Old-project cleanup, Sea (task 0350c): the 0.2.153 view cut "
+ },
+ {
+  "ver": "0.2.396",
+  "task": "0551f",
+  "br": "ccr-fb16c8d6-cw01vj",
+  "green": "2026-12-07 03:56:41+00:00",
+  "claim": "2026-12-07 04:33:14+00:00",
+  "wait": 36.55,
+  "title": "Task 0551f: gear pictures keep coming after File > Open; own"
+ },
+ {
+  "ver": "0.2.397",
+  "task": "0404",
+  "br": "ccr-4de9444c-pql88b",
+  "green": "2026-12-07 05:16:16+00:00",
+  "claim": "2026-12-07 05:38:28+00:00",
+  "wait": 22.2,
+  "title": "Task 0404: the finer sea \u2013 FFT detail tiles, Quality Low / M"
+ },
+ {
+  "ver": "0.2.398",
+  "task": "0545",
+  "br": "claude/dreamy-tesla-myfj7h",
+  "green": "2026-12-07 04:08:52+00:00",
+  "claim": "2026-12-07 08:08:18+00:00",
+  "wait": 239.43333333333334,
+  "title": "Task 0545: the gear canvas real-app test names its new check"
+ },
+ {
+  "ver": "0.2.399",
+  "task": "0512",
+  "br": "claude/cad-render-task-0512-t4gzuj",
+  "green": "2026-12-07 04:18:05+00:00",
+  "claim": "2026-12-07 08:47:04+00:00",
+  "wait": 268.98333333333335,
+  "title": "Task 0512: the travel check's function entry is not shown in"
+ },
+ {
+  "ver": "0.2.400",
+  "task": "0516",
+  "br": "claude/cad-render-task-0516-f7ws59",
+  "green": "2026-12-07 05:16:29+00:00",
+  "claim": "2026-12-07 09:54:54+00:00",
+  "wait": 278.4166666666667,
+  "title": "Task 0516: fix the red full run \u2013 stamps at the branch's ver"
+ },
+ {
+  "ver": "0.2.401",
+  "task": "0480d",
+  "br": "ccr-5938136d-akohw9",
+  "green": "2026-12-07 07:31:29+00:00",
+  "claim": "2026-12-07 10:39:31+00:00",
+  "wait": 188.03333333333333,
+  "title": "Task 0480d: the PC-check line's version stays the app's unti"
+ },
+ {
+  "ver": "0.2.402",
+  "task": "0480i",
+  "br": "ccr-ed4025d8-ai0n61",
+  "green": "2026-12-07 07:23:31+00:00",
+  "claim": "2026-12-07 11:54:29+00:00",
+  "wait": 270.96666666666664,
+  "title": "Task 0480i: merge main, version 0.2.398; a realistic view pl"
+ },
+ {
+  "ver": "0.2.403",
+  "task": "0532b",
+  "br": "claude/cad-render-task-0532b-yp3i4s",
+  "green": "2026-12-07 08:44:56+00:00",
+  "claim": "2026-12-07 12:35:01+00:00",
+  "wait": 230.08333333333334,
+  "title": "Task 0532b: merge main, version 0.2.398"
+ },
+ {
+  "ver": "0.2.406",
+  "task": "0556",
+  "br": "claude/keen-cori-oo0i8d",
+  "green": "2026-12-07 15:47:43+00:00",
+  "claim": "2026-12-07 16:03:57+00:00",
+  "wait": 16.233333333333334,
+  "title": "Task 0556: a click keeps the part tree"
+ },
+ {
+  "ver": "0.2.407",
+  "task": "0364",
+  "br": "claude/epic-brown-mybelt",
+  "green": "2026-12-07 15:55:12+00:00",
+  "claim": "2026-12-07 16:40:53+00:00",
+  "wait": 45.68333333333333,
+  "title": "Task 0364: a 3D page never carries a full-size pack file [fu"
+ },
+ {
+  "ver": "0.2.408",
+  "task": "0557",
+  "br": "task/0557-text-size-kept",
+  "green": "2026-12-07 15:33:17+00:00",
+  "claim": "2026-12-07 17:21:29+00:00",
+  "wait": 108.2,
+  "title": "Task 0557: the text size is kept in its own file and put bac"
+ },
+ {
+  "ver": "0.2.409",
+  "task": "0560",
+  "br": "claude/practical-goodall-2w0aac",
+  "green": "2026-12-07 17:35:11+00:00",
+  "claim": "2026-12-07 18:00:55+00:00",
+  "wait": 25.733333333333334,
+  "title": "Task 0560: Save As ends read-only, the model's name on the S"
+ },
+ {
+  "ver": "0.2.410",
+  "task": "0551a",
+  "br": "claude/trusting-johnson-f2mnq8",
+  "green": "2026-12-07 18:33:44+00:00",
+  "claim": "2026-12-07 21:02:10+00:00",
+  "wait": 148.43333333333334,
+  "title": "Task 0551a: render queue safety [full run]"
+ },
+ {
+  "ver": "0.2.410",
+  "task": "0554",
+  "br": "task/0554-sea-fast-hs-tp",
+  "green": "2026-12-07 21:30:39+00:00",
+  "claim": "2026-12-07 21:44:25+00:00",
+  "wait": 13.766666666666667,
+  "title": "Sea: Hs / Tp rows in the real-app test, a label that fits (t"
+ },
+ {
+  "ver": "0.2.410",
+  "task": "0561",
+  "br": "task/0561-stress-hover-ray",
+  "green": "2026-12-07 19:37:03+00:00",
+  "claim": "2026-12-07 22:22:57+00:00",
+  "wait": 165.9,
+  "title": "0561: hover ray takes ties the same way every time; stress.h"
+ },
+ {
+  "ver": "0.2.411",
+  "task": "0559",
+  "br": "task/0559-video-box",
+  "green": "2026-12-07 22:14:04+00:00",
+  "claim": "2026-12-07 23:01:36+00:00",
+  "wait": 47.53333333333333,
+  "title": "Task 0559: the Make > Animation window shows the Time test's"
+ },
+ {
+  "ver": "0.2.413",
+  "task": "0551d",
+  "br": "claude/awesome-lovelace-q7tggl",
+  "green": "2026-12-07 21:37:46+00:00",
+  "claim": "2026-12-08 02:14:58+00:00",
+  "wait": 277.2,
+  "title": "Task 0551d: a joint-steps-only Build updates once at its end"
+ },
+ {
+  "ver": "0.2.414",
+  "task": "0558",
+  "br": "claude/beautiful-bardeen-60i6qb",
+  "green": "2026-12-07 21:10:02+00:00",
+  "claim": "2026-12-08 02:51:50+00:00",
+  "wait": 341.8,
+  "title": "Task 0558: Look at the tool works with the PC check's stand-"
+ },
+ {
+  "ver": "0.2.417",
+  "task": "0565",
+  "br": "claude/loving-lamport-w6mcpn",
+  "green": "2026-12-08 01:03:29+00:00",
+  "claim": "2026-12-08 04:42:32+00:00",
+  "wait": 219.05,
+  "title": "Task 0565: faces.undo since= the branch's version until the "
+ },
+ {
+  "ver": "0.2.419",
+  "task": "0537a",
+  "br": "claude/vibrant-noether-cbvr7z",
+  "green": "2026-12-08 02:14:52+00:00",
+  "claim": "2026-12-08 06:01:53+00:00",
+  "wait": 227.01666666666668,
+  "title": "0.2.413: the user guide has its own search box (task 0537a)"
+ },
+ {
+  "ver": "0.2.424",
+  "task": "0564",
+  "br": "claude/keen-meitner-c7ldv8",
+  "green": "2026-12-08 01:39:18+00:00",
+  "claim": "2026-12-08 10:50:50+00:00",
+  "wait": 551.5333333333333,
+  "title": "Task 0564: the view operators on the Client view's allow-lis"
+ },
+ {
+  "ver": "0.2.425",
+  "task": "0508",
+  "br": "claude/cad-render-task-0508-28ilqk",
+  "green": "2026-12-07 14:22:38+00:00",
+  "claim": "2026-12-08 11:55:37+00:00",
+  "wait": 1292.9833333333333,
+  "title": "Task 0508: the owner's OK round \u2013 real pictures of Fresing's"
+ },
+ {
+  "ver": "0.2.426",
+  "task": "0566",
+  "br": "task/0566-time-test-turntable-video",
+  "green": "2026-12-08 10:56:28+00:00",
+  "claim": "2026-12-08 13:39:06+00:00",
+  "wait": 162.63333333333333,
+  "title": "0566: a Time test for the Turntable and the Product video [f"
+ },
+ {
+  "ver": "0.2.427",
+  "task": "0572b",
+  "br": "claude/task-0572b-cad-render-f68fo9",
+  "green": "2026-12-08 12:22:20+00:00",
+  "claim": "2026-12-08 14:18:31+00:00",
+  "wait": 116.18333333333334,
+  "title": "0572b: a lead motion's row may run another lead motion, in t"
+ },
+ {
+  "ver": "0.2.428",
+  "task": "0537c",
+  "br": "ccr-47623fe9-ec9w3s",
+  "green": "2026-12-08 14:01:10+00:00",
+  "claim": "2026-12-08 14:59:40+00:00",
+  "wait": 58.5,
+  "title": "0537c: one search inside the app \u2013 functions, guide sections"
+ },
+ {
+  "ver": "0.2.429",
+  "task": "0547",
+  "br": "claude/cad-render-animation-0547-kc4pza",
+  "green": "2026-12-08 12:13:40+00:00",
+  "claim": "2026-12-08 15:39:13+00:00",
+  "wait": 205.55,
+  "title": "0547: the printed plan names the gear set and lists its gear"
+ },
+ {
+  "ver": "0.2.430",
+  "task": "0568",
+  "br": "claude/wonderful-carson-euw3f5",
+  "green": "2026-12-08 11:50:53+00:00",
+  "claim": "2026-12-08 16:39:44+00:00",
+  "wait": 288.85,
+  "title": "Task 0568: merge main; version stamps at main's 0.2.422 unti"
+ },
+ {
+  "ver": "0.2.431",
+  "task": "0579a",
+  "br": "claude/dazzling-hypatia-hdbw82",
+  "green": "2026-12-08 17:28:31+00:00",
+  "claim": "2026-12-08 17:29:12+00:00",
+  "wait": 0.6833333333333333,
+  "title": "Task 0579a: screens core \u2013 sizes, glass, brightness, play pl"
+ },
+ {
+  "ver": "0.2.432",
+  "task": "0551b",
+  "br": "task/0551b-exploded-views-fixes",
+  "green": "2026-12-08 15:34:50+00:00",
+  "claim": "2026-12-08 19:56:43+00:00",
+  "wait": 261.8833333333333,
+  "title": "0551b: PC check motion.realistic \u2013 a take-apart shown at sav"
+ },
+ {
+  "ver": "0.2.433",
+  "task": "0509",
+  "br": "task/0509-poly-haven",
+  "green": "2026-12-08 18:19:22+00:00",
+  "claim": "2026-12-08 20:31:50+00:00",
+  "wait": 132.46666666666667,
+  "title": "Task 0509: record the crane tour set's new stop [full run]"
+ },
+ {
+  "ver": "0.2.434",
+  "task": "0405",
+  "br": "task/0405-sea-follows-camera",
+  "green": "2026-12-08 21:04:10+00:00",
+  "claim": "2026-12-08 21:07:52+00:00",
+  "wait": 3.7,
+  "title": "Task 0405: the PC check's search timing takes each search's "
+ },
+ {
+  "ver": "0.2.435",
+  "task": "0567",
+  "br": "claude/great-franklin-u21lti",
+  "green": "2026-12-08 19:48:00+00:00",
+  "claim": "2026-12-08 21:48:56+00:00",
+  "wait": 120.93333333333334,
+  "title": "Task 0567: the Client view's allow-list count takes the 5 gr"
+ },
+ {
+  "ver": "0.2.436",
+  "task": "0551h",
+  "br": "task/0551h-joint-arrows-cable-words",
+  "green": "2026-12-08 13:17:23+00:00",
+  "claim": "2026-12-08 23:52:11+00:00",
+  "wait": 634.8,
+  "title": "0551h: the Arrow look fold's id is recorded in the compat fi"
+ },
+ {
+  "ver": "0.2.437",
+  "task": "0511",
+  "br": "claude/happy-ramanujan-c8jag0",
+  "green": "2026-12-08 23:51:13+00:00",
+  "claim": "2026-12-09 00:33:48+00:00",
+  "wait": 42.583333333333336,
+  "title": "Task 0511: version 0.2.436, changelog"
+ },
+ {
+  "ver": "0.2.438",
+  "task": "0555",
+  "br": "task/0555-build-stop-hooks",
+  "green": "2026-12-08 02:33:43+00:00",
+  "claim": "2026-12-09 01:16:07+00:00",
+  "wait": 1362.4,
+  "title": "Merge main [full run]"
+ },
+ {
+  "ver": "0.2.439",
+  "task": "0569",
+  "br": "claude/nifty-dijkstra-nq215t",
+  "green": "2026-12-07 23:22:09+00:00",
+  "claim": "2026-12-09 02:33:28+00:00",
+  "wait": 1631.3166666666666,
+  "title": "Task 0569: record the tour set's new text [full run]"
+ },
+ {
+  "ver": "0.2.440",
+  "task": "0481a",
+  "br": "claude/cool-planck-6p6ftc",
+  "green": "2026-12-08 02:28:32+00:00",
+  "claim": "2026-12-09 03:24:05+00:00",
+  "wait": 1495.55,
+  "title": "Task 0481a: panel tests open the app's own folds [full run]"
+ },
+ {
+  "ver": "0.2.441",
+  "task": "0575",
+  "br": "claude/cad-render-task-0575-91781d",
+  "green": "2026-12-08 13:38:49+00:00",
+  "claim": "2026-12-09 09:43:12+00:00",
+  "wait": 1204.3833333333334,
+  "title": "0.2.426: task 0575 \u2013 merge main, version, CHANGELOG, functio"
+ },
+ {
+  "ver": "0.2.442",
+  "task": "0563",
+  "br": "claude/confident-bell-z7bs4q",
+  "green": "2026-12-08 00:18:46+00:00",
+  "claim": "2026-12-09 10:34:30+00:00",
+  "wait": 2055.733333333333,
+  "title": "Task 0563: the save question is a popup on purpose; the left"
+ },
+ {
+  "ver": "0.2.443",
+  "task": "0517",
+  "br": "claude/vigilant-brown-r1i21e",
+  "green": "2026-12-09 13:31:07+00:00",
+  "claim": "2026-12-09 13:51:40+00:00",
+  "wait": 20.55,
+  "title": "Task 0517: fixes from the full run - brochure and job cards "
+ },
+ {
+  "ver": "0.2.444",
+  "task": "0480e",
+  "br": "claude/friendly-lovelace-56h78d",
+  "green": "2026-12-09 14:23:26+00:00",
+  "claim": "2026-12-09 14:30:15+00:00",
+  "wait": 6.816666666666666,
+  "title": "Merge main, version 0.2.443: ready-made steps in the + (task"
+ },
+ {
+  "ver": "0.2.445",
+  "task": "0476c",
+  "br": "task/0476c-row-zoom",
+  "green": "2026-12-09 14:12:08+00:00",
+  "claim": "2026-12-09 15:16:06+00:00",
+  "wait": 63.96666666666667,
+  "title": "Task 0476c: finished; one full run on top of main [full run]"
+ },
+ {
+  "ver": "0.2.446",
+  "task": "0520",
+  "br": "claude/epic-maxwell-74chqy",
+  "green": "2026-12-09 13:44:08+00:00",
+  "claim": "2026-12-09 16:01:07+00:00",
+  "wait": 136.98333333333332,
+  "title": "Task 0520: fixes from the first full run [full run]"
+ }
+]

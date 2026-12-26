@@ -1,0 +1,8 @@
+{
+ "machine": "4-core web machine, bpy 5.2.3 module",
+ "ms_per_frame_by_sines_per_channel": {
+  "20": 0.542,
+  "40": 0.505,
+  "64": 0.499
+ }
+}

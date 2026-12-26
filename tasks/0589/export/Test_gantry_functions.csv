@@ -1,0 +1,5 @@
+﻿function;axis;unit;start_cad;end_cad;start_machine;end_machine;travel;time_s;mean_speed_per_s;top_speed_per_s;easing;limit_min_cad;limit_max_cad;inside_limits;description
+Gantry to the back;Y;mm;0.000;-800.000;850.000;50.000;-800.000;4.00;200.000;300.000;SMOOTH;-850.000;400.000;yes;Y: the gantry runs 800 mm along the bed
+Carriage to the right;X;mm;0.000;750.000;850.000;1600.000;750.000;4.00;187.500;281.250;SMOOTH;-850.000;800.000;yes;X: the carriage runs 750 mm along the beam
+Head down;Z;mm;0.000;-180.000;0.000;-180.000;-180.000;2.00;90.000;135.000;SMOOTH;-200.000;0.000;yes;Z: the spindle goes down 180 mm
+Carousel one pocket;Carousel;deg;0.000;90.000;0.000;90.000;90.000;2.00;45.000;67.500;SMOOTH;0.000;360.000;yes;The tool carousel turns one pocket (90°)

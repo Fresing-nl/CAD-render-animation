@@ -1,0 +1,5 @@
+gantry draw calls (one per primitive per node, instanced node = 1): 22
+stress draw calls (one per primitive per node, instanced node = 1): 3051
+stress_noinst draw calls (one per primitive per node, instanced node = 1): 11228
+ship25k_inst1 draw calls (one per primitive per node, instanced node = 1): 6659
+ship25k_inst0 draw calls (one per primitive per node, instanced node = 1): 23840

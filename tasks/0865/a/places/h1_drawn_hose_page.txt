@@ -1,0 +1,9 @@
+the ship moves the machine 0.432 m; app: hose ends off their fittings 0.0 mm
+page, vessel motion on  : hose ends off their fittings [-0.0, -0.0] mm (at every moment: the page moves both alike)
+page, vessel motion off : hose ends off their fittings [-0.0, -0.0] mm (at every moment: the page moves both alike)
+BUILT, vessel motion on the page on  frame 1 : app 0.0 mm; page: hose ends off their fittings 213.2 mm; ship moved 0.15 m
+BUILT, vessel motion on the page on  frame 20 : app 0.0 mm; page: hose ends off their fittings 334.1 mm; ship moved 0.3 m
+BUILT, vessel motion on the page on  frame 40 : app 0.0 mm; page: hose ends off their fittings 454.9 mm; ship moved 0.45 m
+BUILT, vessel motion on the page off frame 1 : app 0.0 mm; page: hose ends off their fittings 213.2 mm; ship moved 0.15 m
+BUILT, vessel motion on the page off frame 20 : app 0.0 mm; page: hose ends off their fittings 334.1 mm; ship moved 0.3 m
+BUILT, vessel motion on the page off frame 40 : app 0.0 mm; page: hose ends off their fittings 454.9 mm; ship moved 0.45 m

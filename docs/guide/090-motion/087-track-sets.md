@@ -1,0 +1,53 @@
+<a id="track-sets"></a>
+### Machines on track sets
+
+A heavy machine often stands on several **track sets**: one, two or more tracks on a beam that tilts under the frame. **Set up a
+tracked machine…** makes each set lie on the ground under it – a ramp, a beach, a terrain you drew – while the frame rests on the
+pivots, and every track runs as far as the ground passes under it.
+
+<img class="panel" src="img/setup_track_sets.png" alt="The Set-up window on step 2 of Set up a tracked machine: four track sets, each with its two tracks">
+
+<img class="wide" src="img/view_track_sets.jpg" alt="A test machine on four track sets on a ramp and a rough beach, each set tilted its own way">
+
+**Set it up**
+
+1. First let the links run: add every track in 4 Motion > [Tracks and belts](#tracks). (Without them a set still tilts; its links stand still.)
+2. In 4 Motion > **Machines on track sets**, press **Set up a tracked machine…**. The [Set-up window](#setup-window) opens.
+3. **The frame:** click any part of the frame in the main window – not a track set – and press **Use clicked**. The app proposes the sets from
+   the tracks. Front and rear mixed up? Press **Front is the other end** in step 2.
+4. **The sets:** each line is a set with its tracks. A set is missing? Click its parts (Ctrl+click for more) and press **Add clicked as a set**. The
+   minus takes a set out.
+5. **The pivots:** the app looks for a pin through the frame and the set. Another place? Click the pin or a round hole, then press the pipette
+   of that set. No pin in the model: the pivot is the middle of the set.
+6. **How far they tilt:** front and rear up and down (±15° at the start), and sideways (±5°; 0 = not at all). The button under the list ("All as Front left")
+   gives every set the first one's.
+7. **Check and try:** press **Set it up**. Something that does not fit is said in red, with what to do.
+
+**What the frame does**
+
+| Choice | What happens |
+| --- | --- |
+| Rests on its sets | The frame lies as well as it can on all pivots, so it leans with a slope. What is left – on rough ground four pivots never lie in one plane – is said per set in mm, for example "Front left 34 mm". |
+| Stays level | The frame stays upright; a cylinder at each set takes up the difference, as far as its stroke. |
+
+**Let it move**
+
+- **Try it:** **Forward** drives it straight on, its tracks run; one slider per set tilts it. **Back to start** puts all back.
+- **Along a path:** in 4 Motion > [Drive along a path](#drive-path), draw a path with a part of the machine selected. It drives as a tracked
+  machine, also backwards and on the spot, and each track runs its own way in a bend.
+- **On a joint of its own:** a machine that only slides along one [joint](#move-joints) needs no drive. Move that joint in 6 Animation, and its
+  sets tilt and its tracks run in the same way.
+
+The sets follow the ground when you press **Build & play**: nothing is worked out while it plays or renders.
+
+**Good to know**
+
+- The ground is read under the whole track. A hollow shorter than the track is bridged, as with a real one.
+- A set at the end of its tilt or stroke, or with nothing under it, is named after a Build with the frames in which it happens.
+- A track that cannot reach down – the edge of a trench, a hump under the middle – is said with how far it hangs.
+- The ground is read every 10 cm. On a rail or a post narrower than that a track can sink up to 4 cm.
+- Changed something in the steps, made the machine larger or smaller, or removed one of its joints? Press **Set it up again**. A Build
+  says so too.
+- Copy the machine and the copy is set up too; add its tracks again in Tracks and belts – tracks are not copied.
+- After a [model update](#update-model) the set-up stays; what is gone from the new model is named.
+- **Remove** (the minus beside the list) takes its joints off; the tracks run on their own again.

@@ -1,0 +1,86 @@
+{
+ "checks": [
+  [
+   "the animation builds",
+   true,
+   ""
+  ],
+  [
+   "the Cameras window opens",
+   true,
+   "{'FINISHED'}"
+  ],
+  [
+   "Take the current view: the camera at the view's eye",
+   true,
+   "0.004 mm"
+  ],
+  [
+   "\u2026 one Ctrl+Z puts the camera back",
+   true,
+   "0.000 mm from where it was"
+  ],
+  [
+   "Steer starts with the view at the camera's eye",
+   true,
+   "0.000 mm, 0.0000\u00b0"
+  ],
+  [
+   "\u2026 the picture's frame is drawn inside the view",
+   true,
+   "[(131.3478546142578, 136.44569396972656), (1882.65234375, 136.4456024169922), (1882.652099609375, 1121.5543212890625), (131.3478546142578, 1121.5543212890625)]"
+  ],
+  [
+   "Done: the camera at the steered eye",
+   true,
+   "0.000 mm"
+  ],
+  [
+   "\u2026 after three view moves ONE Ctrl+Z puts the camera back",
+   true,
+   "0.000 mm"
+  ],
+  [
+   "Lock Camera to View moves the camera with the view",
+   true,
+   "2.036 m"
+  ],
+  [
+   "Lock Camera to View: Ctrl+Z presses to get the camera back",
+   true,
+   "2"
+  ],
+  [
+   "Client view: Lock Camera to View does not move a locked camera",
+   true,
+   "0.0000 m"
+  ],
+  [
+   "this point = the current view: the built camera passes through it (no Build)",
+   true,
+   "12.9 mm, 18.1 ms"
+  ]
+ ],
+ "numbers": {
+  "thumbnail_ms_software_gl": [
+   195,
+   71,
+   54,
+   47
+  ],
+  "window_px": [
+   2,
+   298,
+   524,
+   1115
+  ],
+  "take_ms": 2.9,
+  "take_one_undo_mm": 0.0,
+  "steer_moved_m": 1.581,
+  "lock_moved_m": 2.036,
+  "lock_undos_needed": 2,
+  "client_lock_camera_moved_m": 0.0,
+  "point_from_view_ms": 18.1,
+  "point_passes_within_mm": 12.9
+ }
+}

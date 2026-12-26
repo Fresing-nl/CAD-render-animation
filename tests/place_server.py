@@ -1,0 +1,193 @@
+"""A small server for the tests of the fetched place (task 0863b): it plays the map server and the two file stores, well and
+badly. Nothing here reaches the internet; every place, height and land cover is made up.
+
+``Server()`` – ``.policy()`` = the company's own servers pointing at it; ``.play[key]`` = a list of what the next answers do
+("busy", ("busy", 1), "slow", "cut", "html", …), then it answers well; ``.seen`` = [(method, path, headers, body)].
+"""
+
+import gzip
+import http.server
+import json
+import re
+import threading
+import time
+import urllib.parse
+from pathlib import Path
+
+import numpy as np
+import test_geotiff as TG
+
+from fresing_render.core import place_store as P
+
+HERE = Path(__file__).parent
+LAT, LON = 44.0, -30.0                       # where the invented places of tools/make_test_places.py lie
+MAP = (HERE / "data" / "place" / "village.json").read_bytes()
+SPACING = (0.0005, 0.0003)
+
+
+def height(lat, lon):
+    return 20.0 + (np.asarray(lat) - LAT) * 900 + (np.asarray(lon) - LON) * 500
+
+
+def kinds(lat, lon):
+    return np.where((np.asarray(lon) - LON) * np.ones_like(lat) > 0, 10, 30)
+
+
+def tile(lat: int, lon: int, size: int, fn, dtype, pad=0) -> bytes:
+    """The part of a ``size`` degree file that lies near the test places (its lower or upper, left or right corner)."""
+    w, h = 60, 100                                                       # 0.03 x 0.03 degrees: 2.4 x 3.3 km
+    left = max(lon, min(lon + size - w * SPACING[0], LON - w * SPACING[0] / 2))
+    top = min(lat + size, max(lat + h * SPACING[1], LAT + h * SPACING[1] / 2))
+    la = top - (np.arange(h) + 0.5) * SPACING[1]
+    lo = left + (np.arange(w) + 0.5) * SPACING[0]
+    a = np.asarray(fn(la[:, None], lo[None, :])).astype(dtype)
+    return TG.tiff(a, change={33922: (12, [0, 0, 0, left, top, 0])}, pad=pad)
+
+
+class Server:
+    def __init__(self, map_data: bytes = MAP):
+        self.map = map_data
+        self.files = {}
+        sq = P.Square.of(LAT, LON, 400)
+        for _, path, (a, b) in P.files_of(sq, "heights"):
+            self.files["/heights/" + path] = tile(a, b, 1, height, "f4", pad=70000 if a == 44 else 0)
+        for _, path, (a, b) in P.files_of(sq, "cover"):
+            self.files["/cover/" + path] = tile(a, b, 3, kinds, "u1")
+        self.play = {"map": [], "heights": [], "cover": [], "status": []}
+        self.seen = []
+        self.status = b"Connected as: 1\nRate limit: 2\nSlot available after: 2026-12-23T10:00:00Z, in 1 seconds.\n"
+        self.open = threading.Event()                 # "hang" waits for it
+        self.now = self.most = 0                      # requests at the same time
+        self.lock = threading.Lock()
+        srv = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                srv._answer(self)
+
+            do_POST = do_GET
+
+        class T(http.server.ThreadingHTTPServer):
+            daemon_threads = True
+
+            def handle_error(self, *a):
+                pass
+        self.http = T(("127.0.0.1", 0), H)
+        self.port = self.http.server_address[1]
+        self.url = f"http://127.0.0.1:{self.port}"
+        threading.Thread(target=self.http.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+
+    def close(self):
+        self.open.set()
+        self.http.shutdown()
+        self.http.server_close()
+
+    def servers(self) -> dict:
+        return {"map": self.url + "/api/", "heights": self.url + "/heights/", "cover": self.url + "/cover/"}
+
+    def policy(self, use="ask") -> P.Policy:
+        return P.Policy(use, self.servers(), "Test company")
+
+    def paths(self, key="") -> list:
+        return [p for _, p, _, _ in self.seen if p.startswith({"map": "/api/interpreter", "status": "/api/status"}.get(
+            key, f"/{key}"))]
+
+    # ---- the answers
+    def _answer(self, h):
+        body = h.rfile.read(int(h.headers.get("Content-Length") or 0))
+        with self.lock:
+            self.seen.append((h.command, h.path, dict(h.headers), body))
+            self.now += 1
+            self.most = max(self.most, self.now)
+        try:
+            self._do(h, body)
+        except OSError:                               # the app hung up
+            pass
+        finally:
+            with self.lock:
+                self.now -= 1
+
+    def send(self, h, code, data=b"", headers=None, length=None):
+        h.send_response(code)
+        for k, v in (headers or {}).items():
+            h.send_header(k, v)
+        h.send_header("Content-Length", str(len(data) if length is None else length))
+        h.end_headers()
+        h.wfile.write(data)
+
+    def _do(self, h, body):
+        path = h.path.split("?")[0]
+        key = "status" if path == "/api/status" else "map" if path.startswith("/api/") else path.split("/")[1]
+        todo = self.play.get(key) or []
+        act = todo.pop(0) if todo else "good"
+        act, arg = act if isinstance(act, tuple) else (act, None)
+        if act == "code":
+            return self.send(h, arg, b"<html>an error</html>", {"Content-Type": "text/html"})
+        if act == "busy":
+            return self.send(h, 429, b"busy", {} if arg is None else {"Retry-After": str(arg)})
+        if act == "send_on":
+            return self.send(h, 302 if h.command == "GET" else 307, b"", {"Location": arg})
+        if act == "html":
+            return self.send(h, 200, b"<!DOCTYPE html><html>Log in to the guest network</html>", {"Content-Type": "text/html"})
+        if act == "hang":
+            self.open.wait(20)
+            return None
+        if act == "drip":                             # a byte now and then, for ever
+            h.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n\r\n")
+            while not self.open.wait(0.05):
+                h.wfile.write(b"{")
+            return None
+        if act == "drop":
+            h.close_connection = True
+            h.connection.close()
+            return None
+        if act == "raw":                              # exactly these bytes as a good answer
+            return self.send(h, 200, arg, {"Content-Type": "application/json"})
+        if act == "big":                              # says how much it is and starts
+            return self.send(h, 206 if key in ("heights", "cover") else 200, b"{" * 1000, {}, length=arg)
+        if act == "endless":                          # does not say, and never stops
+            h.wfile.write(b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n")
+            while True:
+                h.wfile.write(b" " * 65536)
+        if key == "status":
+            return self.send(h, 200, self.status)
+        if key == "map":
+            data = gzip.compress(self.map, mtime=0) if "gzip" in h.headers.get("Accept-Encoding", "") else self.map
+            head = {"Content-Encoding": "gzip", "Content-Type": "application/json"}
+            if act == "cut":
+                h.close_connection = True
+                return self.send(h, 200, data[:len(data) // 2], head, length=len(data))
+            return self.send(h, 200, data, head)
+        data = self.files.get(path)
+        if data is None:
+            return self.send(h, 404, b"<Error><Code>NoSuchKey</Code></Error>", {"Content-Type": "application/xml"})
+        m = re.fullmatch(r"bytes=(\d+)-(\d+)", h.headers.get("Range", ""))
+        if act == "whole" or not m:
+            return self.send(h, 200, data)
+        a, b = int(m[1]), min(int(m[2]), len(data) - 1)
+        tag = {"ETag": '"other"' if act == "changed" else '"one"',
+               "Content-Range": f"bytes {a + (act == 'shifted')}-{b}/{len(data)}"}
+        if act == "cut":
+            h.close_connection = True
+            return self.send(h, 206, data[a:b + 1][:50], tag, length=b + 1 - a)
+        return self.send(h, 206, data[a:b + 1], tag)
+
+
+def query_of(seen) -> str:
+    return urllib.parse.parse_qs(seen[3].decode())["data"][0]
+
+
+def until(ready, seconds=20.0):
+    end = time.monotonic() + seconds
+    while not ready():
+        assert time.monotonic() < end, "it did not come in time"
+        time.sleep(0.01)
+
+
+def elements(*els, **more) -> bytes:
+    return json.dumps({"version": 0.6, "elements": list(els), **more}).encode()

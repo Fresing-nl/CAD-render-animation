@@ -1,0 +1,96 @@
+# 0552 profile of 'Exploded views: one drag step of a piece': wall 0.347 s, Python (profiled) 0.347 s, rest = Blender's own (C) work
+
+         38290 function calls in 0.347 seconds
+
+   Ordered by: cumulative time
+   List reduced from 90 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.347    0.347 /home/user/CAD-render-animation/tasks/0552/everyday.py:549(step)
+        1    0.303    0.303    0.338    0.338 /home/user/CAD-render-animation/tasks/0552/everyday.py:81(update)
+        1    0.000    0.000    0.025    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:99(_on_depsgraph)
+        1    0.002    0.002    0.025    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+        1    0.005    0.005    0.023    0.023 {built-in method builtins.any}
+    38124    0.019    0.000    0.019    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:93(<genexpr>)
+        8    0.017    0.002    0.017    0.002 {built-in method builtins.len}
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:569(move_piece)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:183(model)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:162(ok)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:327(cached_tree)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.002    0.002    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:390(_set_basis)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:240(basis_at)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:691(_pixel_angle_handler)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:239(_after_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:507(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:378(refresh_personal)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:58(state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/welds.py:1209(_depsgraph)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:69(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:59(_key)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:224(_conj)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:380(_ours)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:96(logical_parent)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.all}
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:387(<genexpr>)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:316(active_view)
+        4    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:1729(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:266(locked)
+        1    0.000    0.000    0.000    0.000 <frozen _collections_abc>:808(get)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:219(_rest_basis)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:819(_on_update)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:242(_state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/section.py:1004(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/utils/__init__.py:918(user_resource)
+        1    0.000    0.000    0.000    0.000 <frozen os>:712(__getitem__)
+        1    0.000    0.000    0.000    0.000 <frozen posixpath>:72(join)
+        3    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+
+
+
+
+==== by own time ====
+         38290 function calls in 0.347 seconds
+
+   Ordered by: internal time
+   List reduced from 90 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.303    0.303    0.338    0.338 /home/user/CAD-render-animation/tasks/0552/everyday.py:81(update)
+    38124    0.019    0.000    0.019    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:93(<genexpr>)
+        8    0.017    0.002    0.017    0.002 {built-in method builtins.len}
+        1    0.005    0.005    0.023    0.023 {built-in method builtins.any}
+        1    0.002    0.002    0.025    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+        1    0.002    0.002    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:59(_key)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:569(move_piece)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/welds.py:1209(_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:390(_set_basis)
+        1    0.000    0.000    0.025    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:99(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:96(logical_parent)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:239(_after_change)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        4    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:316(active_view)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:387(<genexpr>)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:240(basis_at)
+        1    0.000    0.000    0.347    0.347 /home/user/CAD-render-animation/tasks/0552/everyday.py:549(step)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:242(_state)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:327(cached_tree)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:819(_on_update)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:131(state)
+        6    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/section.py:1004(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:56(list_to_mat)
+
+

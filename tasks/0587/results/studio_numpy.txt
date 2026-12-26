@@ -1,0 +1,3 @@
+PRODUCT  2048x1024: today 0.582 s, separable 0.090 s  x6; largest difference 0.00e+00 (of values up to 9.2)
+WHITE    1024x512: today 0.083 s, separable 0.023 s  x4; largest difference 0.00e+00 (of values up to 4.1)
+DARK     2048x1024: today 0.707 s, separable 0.121 s  x6; largest difference 0.00e+00 (of values up to 16.0)

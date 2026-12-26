@@ -1,0 +1,70 @@
+https://www.google.com/maps/@52.3702,4.8952,15z                                                                  ok 52.3702 4.8952 15.0 
+https://www.google.com/maps/place/Dam/@52.0,4.0,15z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d52.3702!4d4.8952!16s   ok 52.3702 4.8952 15.0 
+https://www.google.com/maps/search/?api=1&query=52.3702%2C4.8952                                                 ok 52.3702 4.8952 None 
+https://maps.google.com/maps?ll=52.0,4.0&z=14&t=m&hl=en&gl=NL&mapclient=embed&q=52.3702,4.8952                   ok 52.0 4.0 None 
+https://maps.google.com/?q=52.3702,4.8952&ll=52.0,4.0                                                            ok 52.3702 4.8952 None 
+https://www.google.com/maps/dir/52.3702,4.8952/51.9,4.4/@52.1,4.6,10z                                            ok 52.1 4.6 10.0 
+https://www.google.com/maps/dir/Home/Work/@52.1,4.6,10z/data=!3m1!4b1!4m9!4m8!1m1!4e2!1m5!1m1!1s0!2m2!1d4.8952   ok 52.1 4.6 10.0 
+https://www.google.com/maps/@?api=1&map_action=map&center=52.3702%2C4.8952&zoom=12                               ok 52.3702 4.8952 None 
+https://www.google.com/maps/@-33.8568,151.2153,3a,75y,90h,90t/data=!3m6                                          ok -33.8568 151.2153 None 
+https://www.google.com/maps/@52.3702,4.8952,1500m/data=!3m1!1e3                                                  ok 52.3702 4.8952 None 
+https://www.google.com/maps/place/52%C2%B022'12.7%22N+4%C2%B053'42.7%22E/@52.3,4.7,17z                           ok 52.3 4.7 17.0 
+https://www.google.com/maps?q=52%C2%B022'12.7%22N+4%C2%B053'42.7%22E&z=17                                        no None None None This link holds no coordinates. A short link must be opened 
+https://www.google.com/maps/search/52.3702,+4.8952?entry=tts                                                     no None None None This link holds no coordinates. A short link must be opened 
+https://www.openstreetmap.org/#map=15/52.3702/4.8952                                                             ok 52.3702 4.8952 15.0 
+https://www.openstreetmap.org/?mlat=52.3702&mlon=4.8952#map=12/52.0/4.0                                          ok 52.3702 4.8952 12.0 
+https://www.openstreetmap.org/?mlon=4.8952&mlat=52.3702#map=12/52.0/4.0                                          ok 52.0 4.0 12.0 
+https://www.openstreetmap.org/node/123#map=15/52.3702/4.8952&layers=N                                            ok 52.3702 4.8952 15.0 
+https://www.bing.com/maps?cp=52.3702%7E4.8952&lvl=11.0                                                           ok 52.3702 4.8952 None 
+https://www.bing.com/maps?cp=52.0~4.0&lvl=11&sp=point.52.3702_4.8952_Dam                                         ok 52.0 4.0 None 
+https://maps.apple.com/?ll=52.3702,4.8952&q=Dam                                                                  ok 52.3702 4.8952 None 
+https://maps.apple.com/?ll=52.0,4.0&q=52.3702,4.8952                                                             ok 52.0 4.0 None 
+https://maps.apple.com/place?coordinate=52.3702,4.8952&name=x                                                    ok 52.3702 4.8952 None 
+https://maps.apple.com/?sll=52.3702,4.8952&q=Cafe                                                                no None None None This link holds no coordinates. A short link must be opened 
+geo:52.3702,4.8952?z=15                                                                                          ok 52.3702 4.8952 None 
+geo:0,0?q=52.3702,4.8952(Dam)                                                                                    ok 52.3702 4.8952 None 
+53,5373 N 9,9180 E                                                                                               ok 53.5373 9.918 None 
+53,5373 N, 9,9180 E                                                                                              ok 53.5373 9.918 None 
+53.5373 N, 9,9180 E                                                                                              no None None None This is not a place the app can read. Paste a link from Open
+N 53,5373 E 9,9180                                                                                               ok 53.5373 9.918 None 
+53°32'14,3" N 9°55'4,8" O                                                                                        no None None None This is not a place the app can read. Paste a link from Open
+53.5 N 9.9 O                                                                                                     no None None None This is not a place the app can read. Paste a link from Open
+53.5 N 9.9 0                                                                                                     no None None None This is not a place the app can read. Paste a link from Open
+52 Z 4 W                                                                                                         no None None None This is not a place the app can read. Paste a link from Open
+33.8568 S 151.2153 E                                                                                             ok -33.8568 151.2153 None 
+-33.8568, 151.2153                                                                                               ok -33.8568 151.2153 None 
+151.2153, -33.8568                                                                                               no None None None The first number, 151.215, is no latitude (0 to 90 degrees).
+-33.8568 S 18 E                                                                                                  no None None None This is not a place the app can read. Paste a link from Open
+52,37 4,89                                                                                                       ask None None None ((52.37, 4.89), (4.89, 52.37))
+52,37, 4,89                                                                                                      no None None None This is not a place the app can read. Paste a link from Open
+52,37,4,89                                                                                                       no None None None This is not a place the app can read. Paste a link from Open
+52.37 4.89                                                                                                       ask None None None ((52.37, 4.89), (4.89, 52.37))
+53 32 N 9 55 E                                                                                                   ok 53.53333333333333 9.916666666666666 None 
+53 32 14 9 55 5                                                                                                  no None None None This is not a place the app can read. Paste a link from Open
+4.8952 E 52.3702 N                                                                                               ok 52.3702 4.8952 None 
+lat 52,37 lon 4,89                                                                                               ok 52.37 4.89 None 
+lon: 4.89 lat: 52.37                                                                                             ok 52.37 4.89 None 
+longitude 4.89, latitude 52.37                                                                                   ok 52.37 4.89 None 
+-0.5, -0.5                                                                                                       ok -0.5 -0.5 None 
+52.3702/4.8952                                                                                                   no None None None This is not a place the app can read. Paste a link from Open
+(52.3702, 4.8952)                                                                                                no None None None This is not a place the app can read. Paste a link from Open
+52.3702N4.8952E                                                                                                  ok 52.3702 4.8952 None 
+53 5 N 9 9 E                                                                                                     ok 53.083333333333336 9.15 None 
+5 3 N 9 E                                                                                                        ok 5.05 9.0 None 
+52.3702° N, 4.8952° E                                                                                            ok 52.3702 4.8952 None 
+52° 22.212' N 4° 53.712' E                                                                                       ok 52.3702 4.8952 None 
+1,234 N 5 E                                                                                                      ok 1.234 5.0 None 
+-73.98, 40.75                                                                                                    ask None None None ((-73.98, 40.75), (40.75, -73.98))
+9.918E, 53.5373N                                                                                                 ok 53.5373 9.918 None 
+scene direction against NOAA, 4000 places both halves: worst deg 0.017353667607369606
+2026-03-29 01:59:00 1 eu 2026-03-29 00:59:00+00:00
+2026-03-29 03:00:00 1 eu 2026-03-29 01:00:00+00:00
+2026-10-25 02:30:00 1 eu 2026-10-25 00:30:00+00:00
+2026-03-08 03:00:00 -5 us 2026-03-08 07:00:00+00:00
+2026-11-01 01:30:00 -5 us 2026-11-01 05:30:00+00:00
+2026-01-01 12:00:00 10 au 2026-01-01 01:00:00+00:00
+2026-07-01 12:00:00 10 au 2026-07-01 02:00:00+00:00
+2026-04-05 02:30:00 10 au 2026-04-04 15:30:00+00:00
+2026-10-04 03:00:00 10 au 2026-10-03 16:00:00+00:00
+2026-03-29 01:00:00 0 eu 01:00 on 29 March 2026 does not exist: the clock goes forward an hour for summer time.
+1 deg of lat at 52: (np.float64(0.0), np.float64(111276.82580400351))  expected 111 267 m; lon 5.1: (np.float64(6867.800767783024), np.float64(4.722776555456221)) expected 6868 m

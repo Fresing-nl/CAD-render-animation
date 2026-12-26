@@ -1,0 +1,8 @@
+1 ['move', 'level', 'add', 'fit', '(mezz: WorkshopError A mezzanine has no setting "id".)', 'remove', 'yard', 'move', '(mezz: WorkshopError A mezzanine has no setting "id".)'] 41 kinds of parts, SAME
+2 ['yard', 'yard', 'add', 'yard', '(mezz: WorkshopError A mezzanine has no setting "id".)', 'remove', 'move', '(mezz: WorkshopError A mezzanine has no setting "id".)', 'yard'] 44 kinds of parts, SAME
+3 ['move', 'fit', 'fit', 'yard', 'level', 'move', '(mezz: WorkshopError A mezzanine has no setting "id".)', 'move', 'add'] 57 kinds of parts, SAME
+4 ['move', 'add', 'yard', 'yard', "(add: SiteRefused The building cannot stand there: another building's walls ru)", 'yard', 'add', 'yard', 'remove'] 64 kinds of parts, SAME
+5 ['fit', '(mezz: WorkshopError A mezzanine has no setting "id".)', 'yard', '(mezz: WorkshopError A mezzanine has no setting "id".)', 'yard', 'level', 'move', 'fit', 'fit'] 42 kinds of parts, SAME
+6 ['yard', 'fit', 'level', 'move', 'yard', 'add', 'fit', '(mezz: WorkshopError A mezzanine has no setting "id".)', '(move: SiteRefused That building is no longer there.)'] 62 kinds of parts, SAME
+7 ['remove', 'level', 'fit', 'remove', '(fit: IndexError Cannot choose from an empty sequence)', '(move: IndexError Cannot choose from an empty sequence)', 'add', 'fit', 'add'] 32 kinds of parts, SAME
+8 ['move', 'add', 'move', 'level', 'yard', 'level', 'yard', "(add: SiteRefused The building cannot stand there: another building's walls ru)", '(mezz: WorkshopError A mezzanine has no setting "id".)'] 58 kinds of parts, SAME

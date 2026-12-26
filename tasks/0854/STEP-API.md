@@ -1,0 +1,45 @@
+# The step "Ready-made move" in the app (0854b) – for 0854c, d and e
+
+Files: `blender/steps/camera_move.py` (the kind `CAMERA_MOVE`, number 19, and its box), `blender/camera_moves.py` (the
+scene's side of `core/camera_moves.py`), `blender/ops_camera_moves.py` (buttons and the menu `FRESING_MT_ready_made`).
+
+## Add or change one (0854c)
+
+- `camera_moves.choose(scene, anim, b, "PUSH_IN", part=ob)` makes the step `b` that move: own settings, the length of the
+  pace rule, the side it starts on (stored), and a built film's camera follows. "Fly around this" = `ORBIT` + the part.
+- At a moment on the time line: `key_states.drop(scene, anim, key_states.camera_move(scene, anim, "ORBIT", part=ob,
+  height="HIGH"), t)`.
+- The menu's button is `fresing.camera_ready_made(move=…)`: it changes the picked camera step. The **+** menu has one row
+  "Ready-made move" (an Orbit) today. Picture tiles go where `camera_move.move_menu` draws the menu.
+- `camera_moves.aim_at(scene, b, ob | None)`, `side_from(scene, b, place)`.
+- Every option is a property `mv_<option>` with a getter and a setter: setting it is enough, the camera follows. Several
+  in one go: `with camera_moves.quiet():`, then `camera_moves.rekey(scene, b)`.
+
+## What Build does
+
+`camera_path.Context` measures once per Build: the machine's corners (over 5 moments of the step when the film moves the
+machine), the part's place per frame, floor / quay / water / hills. It is kept in memory (`camera_moves.KEPT`), so an
+option writes the camera's keys only. Undo, another project and a new Build drop it; the next option then reads again.
+A step whose length changed is stale as ever and is not read again until the Build.
+
+`camera_moves.Shape`: a film with a ready-made move sets the Animation camera's sensor for the video's shape itself
+(`data["fr_shaped"]`), so the view, Quick look, the queue and the 3D page show one picture; `video.apply_shape_fit` then
+leaves the camera as it is. Films without such a step are as before.
+
+Ask `steps.camera_mode(b)` ("CUT", "MOVE", "ORBIT", "RIDE", "PATH", "AIM", "READY" or ""), never `kind == "CAMERA"`.
+
+## For 0854e
+
+- A new move of the core shows up by itself: the menu, the enum `mv_kind` (built from `cm.KINDS`: **add at the end**, the
+  number is saved) and the box. A new option needs its `mv_…` property (`props._mv_choice`) and a line in `fields.json`.
+- `camera_moves.choices(b)` is the one place that turns a step into `cm.Choices`: shake, its strength and seed go there.
+- `camera_moves.swing` does the arc of "Move to".
+- **A fault to look at in `cm.swing`:** between a camera straight above and one at the end of a long machine the machine
+  grows out of the picture half way. Measured on the test crane (8 x 3 m; 1.0 = the picture's edge): Top to Right 1.5
+  (straight line 4.4), Top to Front 1.8 (11.4). Between cameras on two sides it stays in (0.94 – 0.99, straight 1.2 – 9.7).
+  It keeps the size of the middle, not of the corners; the arc could widen as it does where it would cut the model.
+
+## For 0854d
+
+"Make it a curve" is not offered for a ready-made move yet: `ops_camera_path.FRESING_OT_path_make_curve.poll` asks for a
+Camera step. `cm.Move.places(n)` gives the places.

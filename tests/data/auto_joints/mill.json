@@ -1,0 +1,20 @@
+{
+ "model": "mill",
+ "step": "test_mill.step",
+ "links": {
+  "Y": "/Y\\.ASM#1/",
+  "X": "/X\\.ASM#1/",
+  "Z": "/Z\\.ASM#1/",
+  "SP": "/Z\\.ASM#1/(SPINDLE|END MILL D10)#"
+ },
+ "either": "WAY COVER Y (FRONT [1-5]|BACK [1-4])$",
+ "joints": [
+  {"a": "base", "b": "Y", "kind": "slide", "point_mm": [-330.0, 0.0, -306.0], "direction": [0.0, 1.0, 0.0], "note": "the saddle's blocks on the Y rails (x +/-330)"},
+  {"a": "Y", "b": "X", "kind": "slide", "point_mm": [0.0, -125.0, -60.0], "direction": [1.0, 0.0, 0.0], "note": "the X rails under the table ride in the saddle's blocks"},
+  {"a": "base", "b": "Z", "kind": "slide", "point_mm": [-220.0, 664.0, 500.0], "direction": [0.0, 0.0, 1.0], "note": "the head's blocks on the Z rails on the column"},
+  {"a": "Z", "b": "SP", "kind": "turn", "point_mm": [0.0, 0.0, 130.0], "direction": [0.0, 0.0, 1.0], "note": "the spindle shaft Ø80 and its end mill turn about x 0, y 0 in the cartridge's bore Ø100"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tools/make_test_mill.py docstring: the saddle (Y.ASM) along Y on the bed, the table (X.ASM) along X on the saddle, the head (Z.ASM) along Z on the column; the spindle's axis x = 0, y = 0. Way cover sections FRONT 1..5 / BACK 1..4 follow k/N of Y (blender/waycover.set_up_test_mill): either side; FRONT 0 / BACK 0 are fixed, FRONT 6 / BACK 5 ride on the saddle. The BALL MILL D6 sits fixed in the head's bracket. a slide's point is only a place on its line of travel (not scored)."
+}

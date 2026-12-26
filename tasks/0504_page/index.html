@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0504 slings round a part – choke, basket, double wrap</title><style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29;--warn:#b54708}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16191f;--fg:#e6e9ee;--mut:#9aa4b2;--line:#323946;--card:#1e232b;--warn:#f79009}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:16px}h1{font-size:1.5rem}h2{margin-top:2.2rem;border-bottom:2px solid var(--acc)}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.pics figure{margin:0;flex:0 0 auto;max-width:100%}
+.pics img{max-width:100%;height:auto;border:1px solid var(--line);display:block}figcaption{font-size:.85rem;color:var(--mut);max-width:620px}
+.wide figure{flex:1 1 100%}.two figure{flex:1 1 calc(50% - 10px)}.two img{width:100%}.two figcaption{max-width:none}.wide img{width:100%}.wide figcaption{max-width:none}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}.d{color:var(--mut);font-size:.85rem}label{display:block;margin:8px 0 0}.star{color:var(--acc)}
+.why{font-size:.85rem;color:var(--mut);margin:2px 0 0 24px}.amb{color:var(--warn)}
+#bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--acc);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bar code{flex:1;min-width:240px;word-break:break-word}button{font:inherit;padding:8px 18px;background:var(--acc);color:#fff;border:0;border-radius:6px;cursor:pointer}
+#note{font:inherit;width:100%;max-width:700px}
+</style></head><body><main>
+<h1>0504 – Slings round a part: choke, basket, double wrap, several slings on one part</h1>
+<p>Every picture is made by a working prototype in <b>real Blender 5.2.3</b> (Cycles, on the web test machine without a
+graphics card): the spot on the part is found by a click ray as the app's picker does, the sling's shape is worked out
+from the part's own mesh, and the load is hung by the app's own hang solver (G1). The loads are invented (a pipe, a
+pipe spool with a bend, a box beam); the sling sizes are invented in public ranges. Nothing here is in the app yet.
+Pictures marked 100 % are shown at their real size. Pick at the bottom, press <b>Copy</b> and paste the line to the lead.</p>
+
+<div class="card"><b>In short.</b> A sling round a part works with the parts the app already has: a click on the part,
+a slice of <b>that part only</b>, the sling laid round it, and the load hung as today – the wrap <b>7–15 ms</b> and its
+drawing <b>10–25 ms</b> per sling on this slow machine, and the wrap moves with the part, only the legs change during a lift. Choke and basket get their
+standard ratings (choke 0.8, basket 2.0 with straight legs, 1.4 up to 45°); a choke that is not at its natural place
+(about 120°) is rated lower as ASME B30.9 gives it. The app finds sharp edges itself and says <b>"Edge protection
+needed"</b>; it says a single basket round a pipe can slip and how to fix it. New finding: <b>a single sling or two
+slings on a long part are very touchy to where they sit</b> – 2 cm beside the balance line tips a pipe spool 2–3°, a
+single basket 9° – so a button <b>"Over the balance point"</b> is proposed. Web slings (flat, new) and chains choked work
+the same way.</div>
+
+<h2>1 · The six lifts, 2560 px</h2>
+<div class="pics two">
+<figure><img src="img/a_basket.jpg" alt="a"><figcaption><b>(a)</b> Round sling 3 t (yellow), basket under a pipe Ø610,
+both eyes on the hook. Legs 25° from vertical → basket 1.4 × 3 t = 4.2 t. <span class="amb">Amber:</span> "A single
+basket round a round part can roll or slip out: wrap it twice (double wrap), or use two slings choked."</figcaption></figure>
+<figure><img src="img/b_choke.jpg" alt="b"><figcaption><b>(b)</b> Round sling 2 t (green) choked round the same pipe.
+Choke angle 120° (the natural place) → 0.8 × 2 t = 1.6 t.</figcaption></figure>
+<figure><img src="img/c_double_basket.jpg" alt="c"><figcaption><b>(c)</b> Double wrap basket: the sling goes round the
+pipe once more (a longer sling, 4.6 m). Same rating, more grip: the slip warning goes away.</figcaption></figure>
+<figure><img src="img/d_web_choke_beam.jpg" alt="d"><figcaption><b>(d)</b> Two flat web slings 2 t (green, sewn eyes)
+choked round a box beam. The app finds the beam's corners (0.7 mm round – sharp) where the slings lie and marks them red:
+<span class="amb">"Edge protection needed: the sling lies on an edge of 0.7 mm, sharper than the sling is thick
+(7 mm)."</span></figcaption></figure>
+<figure><img src="img/e_chain_choke.jpg" alt="e"><figcaption><b>(e)</b> Chain sling 10 mm grade 8 choked round a pipe
+Ø324 with its clevis hook on the chain. 0.8 × 3.15 t = 2.52 t; round pipe, no edge reduction (radius more than 2 × the
+chain).</figcaption></figure>
+<figure><img src="img/f_spool_two_chokes.jpg" alt="f"><figcaption><b>(f)</b> A pipe spool with a bend hung from a
+spreader's two hooks by two round slings 4 t (grey – the EN 1492-2 colour of 4 t), each choked round the pipe at its own spot – one on the straight
+run, one in the bend. The plane of each sling follows the pipe there.</figcaption></figure>
+</div>
+
+<h2>2 · 100 % crops – where the sling meets the part</h2>
+<div class="pics" id="crops">
+<figure><img src="img/a_basket_100.png" alt=""><figcaption>(a) basket</figcaption></figure>
+<figure><img src="img/b_choke_100.png" alt=""><figcaption>(b) choke point</figcaption></figure>
+<figure><img src="img/c_double_basket_100.png" alt=""><figcaption>(c) the second turn</figcaption></figure>
+<figure><img src="img/d_web_choke_beam_100.png" alt=""><figcaption>(d) web sling on a sharp corner (red)</figcaption></figure>
+<figure><img src="img/e_chain_choke_100.png" alt=""><figcaption>(e) chain choke</figcaption></figure>
+<figure><img src="img/f_spool_two_chokes_100.png" alt=""><figcaption>(f) the choke in the bend</figcaption></figure>
+</div>
+
+<h2>3 · (g) The end node "Round a part" (a mock – 0503 owns the canvas)</h2>
+<div class="pics wide">
+<figure><img src="img/g_node_mock.jpg" alt="g"><figcaption>The set of (f) in the top-down node maker: crane hook,
+top legs, spreader, two round slings, and two end nodes <b>Round a part</b> where today a lift point would be. Its
+settings on the right: the part and <b>Pick the spot…</b>, the hitch (Choke / Basket), Once / Twice (double wrap), the
+sling's plane turned, where the choke point sits, edge protection, and <b>Over the balance point</b>. The pictures on the
+nodes are crops of the renders above (the app would make them as 0503 does).</figcaption></figure>
+</div>
+
+<h2>4 · What looked wrong on the contact sheet – and what was done</h2>
+<div class="pics"><figure><img src="img/contact_sheet.jpg" alt="sheet"><figcaption>All six at a glance (after the fixes
+below)</figcaption></figure><figure><img src="img/eevee_sheet.jpg" alt="eevee"><figcaption>(b), (d), (f) in EEVEE (960 px,
+12–28 s each on this machine): the same colours, shadows and red edge marks</figcaption></figure></div>
+<ul>
+<li>First try: the pipes in (a) and (c) hung <b>standing on end</b> – the basket was handed to the solver as one point on
+the pipe's middle line, where the pipe has no reason to stay level. Now the basket hands over its two legs.</li>
+<li>The pipes in (a)–(c) hung <b>9° tilted</b> when the spot was clicked 2 cm off the middle: correct (a single sling is a
+seesaw), but it is a trap for the user → the proposed <b>"Over the balance point"</b> button (choice 3). The pictures use it.</li>
+<li>The spool in (f) <b>rolled over</b> about the line between its two slings: that line passed 3.6 cm beside the balance
+point. The second spot was moved onto the line (y 0.68 → 0.617 m).</li>
+<li>The web slings in (d) leaned 39° along the beam (spots 3.2 m apart, one hook): the wrap stays square to the beam
+while the leg pulls sideways, which looks – and is – wrong. Now 2.4 m apart with 6 m slings (15°); over 20° the app says
+"hang the hook over the sling, or use a spreader".</li>
+<li>Still visible: the pipes are drawn as solid bars (no bore at the ends); the web slings read thin from this
+distance (a 60 mm band); the crane hook block; the web sling's sewn eye is a plain loop; the chain's choke hook is G1's clevis
+hook without a latch detail; the round sling's cover has a fine weave bump only.</li>
+</ul>
+
+<h2>5 · Your choices</h2>
+<div class="card">
+<b>1 · Where the hitch is set</b>
+<label><input type="radio" name="h" value="end-node" checked> An end node <b>"Round a part"</b> next to "Lift point", the hitch set on it <span class="star">★</span></label>
+<div class="why">Pick if a sling round a part should read like any other end of the set: the round sling, web sling or
+chain above it stays the same piece of gear whether it goes to a shackle or round the part. Why ★: it matches the node
+maker (the hook on top, the ends at the bottom), the end's picture shows the wrap, and its checks (edge, slip, choke
+angle) belong to the place on the part, not to the sling.</div>
+<label><input type="radio" name="h" value="sling-setting"> A setting "Hitch: straight / choke / basket" on the sling node</label>
+<div class="why">Pick if you think of the hitch as a way of using the sling. Leave empty if the node maker should stay
+"one end = one place on the load". Then the sling node ends in nothing and the place on the part is hidden in a setting.</div>
+</div>
+<div class="card">
+<b>2 · How the spot is picked</b>
+<label><input type="radio" name="s" value="click-square" checked> Click the spot; the sling's plane stands square to the part there; turn it with a typed angle or a drag <span class="star">★</span></label>
+<div class="why">Why ★: one click is enough on pipes, spools and beams – the part's direction is read from the faces
+round the spot (a bend gives the bend's direction, measured: within 0.4° on the test spool). The angle is for a
+sling that must go round at a slant.</div>
+<label><input type="radio" name="s" value="click-two"> Click two points: the spot and a second one that sets the plane</label>
+<div class="why">Pick if your parts are often odd shapes where "square to the part" is not clear (castings, frames).</div>
+</div>
+<div class="card">
+<b>3 · Help to hang the load level</b>
+<label><input type="radio" name="b" value="button" checked> A button <b>"Over the balance point"</b> on the end + the tilt shown in degrees <span class="star">★</span></label>
+<div class="why">Pick if you want to see the tilt and fix it with one click. It moves the spot along the part (one
+sling: over the balance point; two slings: the last one onto the line through the balance point). Why ★: measured on
+the test pieces, 2 cm off tilts a single basket 9° and the spool 2–3° – nobody clicks that exactly. You stay in charge
+of where the slings go.</div>
+<label><input type="radio" name="b" value="auto"> The app moves the spot itself when you click</label>
+<div class="why">Pick if you always want the load level. Leave empty if a tilted load should sometimes be shown (a lift
+made to tip a part).</div>
+<label><input type="radio" name="b" value="tilt-only"> Only show the tilt</label>
+<div class="why">Pick if you place slings by measure and want no help.</div>
+</div>
+<div class="card">
+<b>4 · Which checks stop "Put on the load"</b>
+<label><input type="radio" name="r" value="red-only" checked> Only red ones stop it; amber ones show on the end and in the plan <span class="star">★</span></label>
+<div class="why">Red: more than the sling's rating, legs over 60°, the sling too short to go round, a chain in a basket.
+Amber: edge protection needed, a single basket round a round part, a choke away from its natural place (rated lower),
+a leg leaning along the part, a slack leg. Why ★: amber things are fixed on site with pads or a second wrap – they
+belong in the plan, not in a blocked button.</div>
+<label><input type="radio" name="r" value="amber-ok"> Red stops it; amber needs a tick "Noted" before it is put on</label>
+<div class="why">Pick if you want each amber point confirmed once.</div>
+</div>
+<div class="card">
+<b>5 · Edge protection</b>
+<label><input type="radio" name="e" value="tick-pads" checked> A tick "Pads on the edges" on the end: draws pads on the corners the sling touches and turns the amber line green <span class="star">★</span></label>
+<div class="why">Why ★: the app already knows which corners the sling lies on (it marks them red); the tick says the
+plan includes protection and the picture shows it. The rating stays as the maker gives it.</div>
+<label><input type="radio" name="e" value="gear-piece"> Edge protection as its own piece of gear (a node with its own size)</label>
+<div class="why">Pick if you want to choose sleeves or corner protectors by size, as gear in the list.</div>
+<label><input type="radio" name="e" value="warning-only"> Only the warning, nothing drawn</label>
+</div>
+<p>Note (optional): <input id="note" placeholder="anything else for the lead"></p>
+<div id="bar"><code id="line"></code><button id="copy">Copy</button></div>
+</main><script>
+function v(n){var e=document.querySelector('input[name='+n+']:checked');return e?e.value:'?'}
+function upd(){var n=document.getElementById('note').value.trim();
+document.getElementById('line').textContent='0504 pick: 1 '+v('h')+' · 2 '+v('s')+' · 3 '+v('b')+' · 4 '+v('r')+' · 5 '+v('e')+' · note: '+(n||'-');}
+document.addEventListener('change',upd);document.addEventListener('input',upd);upd();
+document.getElementById('copy').onclick=function(){var t=document.getElementById('line').textContent,b=this;
+function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb)}else fb()}catch(e){fb()}
+b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};
+</script></body></html>

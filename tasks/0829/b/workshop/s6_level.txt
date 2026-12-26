@@ -1,0 +1,7 @@
+no terrain | Hill hall: 1 room · 26.00 m × 20.00 m · eaves 7.00 m · 2 doors | notes []
+  machine in the hall: True its foot z 0.0 | hall's floor level 2.5 drawn floor top 2.501 problems []
+  Floor level 0 typed on the page then says: The machine stands in the Hall: its floor stays at 0.00 m, and the ground is fitted to it.
+terrain | Hill hall: 1 room · 26.00 m × 20.00 m · eaves 7.00 m · 2 doors | notes []
+  machine in the hall: True its foot z 0.0 | hall's floor level 2.5 drawn floor top 2.501 problems []
+  ground drawn at the machine: 2.35
+  Floor level 0 typed on the page then says: The machine stands in the Hall: its floor stays at 0.00 m, and the ground is fitted to it.

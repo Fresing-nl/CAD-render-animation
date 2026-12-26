@@ -1,0 +1,42 @@
+23:00:32 start stress_1core
+23:02:24 end stress_1core rc=0
+23:02:24 start stress_2cores
+23:04:11 end stress_2cores rc=0
+23:04:11 start ship25k_1core
+23:05:41 end ship25k_1core rc=0
+23:05:41 start ship25k_2cores
+23:07:14 end ship25k_2cores rc=0
+23:07:14 start ship100k_1core
+23:13:20 end ship100k_1core rc=0
+23:13:20 start ship100k_2cores
+23:19:11 end ship100k_2cores rc=0
+23:19:11 start nurbs200_1core
+23:22:33 end nurbs200_1core rc=0
+23:22:33 start nurbs200_2cores
+23:25:23 end nurbs200_2cores rc=0
+23:25:23 start stress_4cores
+23:26:37 end stress_4cores rc=0
+23:26:37 start ship25k_4cores
+23:27:54 end ship25k_4cores rc=0
+23:27:54 start ship100k_4cores
+23:32:48 end ship100k_4cores rc=0
+23:32:48 start nurbs200_4cores
+23:34:37 end nurbs200_4cores rc=0
+23:34:37 ALL DONE
+23:34:51 start draw_stress
+23:36:33 end draw_stress rc=0
+23:36:33 start draw_ship25k
+23:38:16 end draw_ship25k rc=0
+23:38:16 start draw_ship100k
+23:44:21 end draw_ship100k rc=0
+23:44:21 start draw_nurbs200
+00:24:21 end draw_nurbs200 rc=0
+00:24:21 start split4_stress
+00:25:33 end split4_stress rc=0
+00:25:33 start split4_ship25k
+00:26:21 end split4_ship25k rc=0
+00:26:21 start split4_nurbs200
+00:27:21 end split4_nurbs200 rc=0
+00:27:21 start split4_ship100k
+00:30:18 end split4_ship100k rc=0
+00:30:18 AFTER DONE

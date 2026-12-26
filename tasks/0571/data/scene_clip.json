@@ -1,0 +1,37 @@
+{
+ "setup_s": 1.0,
+ "machine_import_s": 1.48,
+ "machine": {
+  "result": [
+   "FINISHED"
+  ],
+  "parts": 51,
+  "size_m": [
+   2.98,
+   1.99,
+   2.5
+  ]
+ },
+ "geometry_s": 0.03,
+ "objects_s": 0.1072,
+ "triangles_hall": 3558,
+ "crane_s": 0.136,
+ "crane_simple_expression": true,
+ "triangles_crane": 1288,
+ "door_simple_expression": true,
+ "plan_m_per_px": 0.02117,
+ "plan_turn_deg": 1.3,
+ "lead_motion": "Lift and move",
+ "build_total_s": 2.91,
+ "triangles_total_scene": 12385,
+ "peak_mb_built": 584,
+ "clip_first_frame_s": 27.5,
+ "clip_s_per_frame": 24.8,
+ "clip_joint_values_end": {
+  "Door 1": 4.85,
+  "Crane 1 bridge": 17.0,
+  "Crane 1 trolley": -4.0,
+  "Crane 1 hoist": 1.2
+ },
+ "peak_mb": 1136
+}

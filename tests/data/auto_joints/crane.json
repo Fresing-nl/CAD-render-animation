@@ -1,0 +1,22 @@
+{
+ "model": "crane",
+ "step": "test_crane_a.step",
+ "held_out": true,
+ "links": {
+  "BOOM": "/BOOM\\.ASM#1/",
+  "TROLLEY": "/TROLLEY\\.ASM#1/",
+  "BARREL": "/HYDRAULIC CYLINDER\\.BARREL#",
+  "ROD": "/HYDRAULIC CYLINDER\\.ROD#"
+ },
+ "either": "PIN|WHEEL",
+ "joints": [
+  {"a": "base", "b": "BOOM", "kind": "turn", "point_mm": [500.0, 1500.0, 2400.0], "direction": [0.0, 1.0, 0.0], "note": "the boom on BOOM.PIN in the pedestal's fork (PIVOT)"},
+  {"a": "BOOM", "b": "TROLLEY", "kind": "slide", "point_mm": [3875.0, 1500.0, 2650.0], "direction": [1.0, 0.0, 0.0], "note": "the trolley rides along the boom's top"},
+  {"a": "base", "b": "BARREL", "kind": "turn", "point_mm": [950.0, 1500.0, 1375.0], "direction": [0.0, 1.0, 0.0], "note": "the luffing cylinder's barrel on PEDESTAL.LUFF.PIN"},
+  {"a": "BARREL", "b": "ROD", "kind": "slide", "point_mm": [950.0, 1500.0, 1375.0], "direction": [0.930408393, 0.0, 0.366524518], "note": "the rod along the cylinder, pin to pin"},
+  {"a": "ROD", "b": "BOOM", "kind": "turn", "point_mm": [2600.0, 1500.0, 2025.0], "direction": [0.0, 1.0, 0.0], "note": "the rod eye on BOOM.LUFF.PIN under the boom"}
+ ],
+ "cylinders": 1,
+ "mechanisms": 0,
+ "source": "tools/make_test_crane.py: PIVOT (500, 1500, 2400), the boom along +X, the trolley placed on the boom (TROLLEY.ASM at pivot + (3000, -375, 250)), luff_pins() for the cylinder (all pins along Y); tour._boom_joint, the 'vessel' tour set's 'Trolley' slide along X on BOOM.ASM, tour.luff_cylinder. The trolley's WHEELs have no axle (they touch its side only): either side, as the pins."
+}

@@ -1,0 +1,1512 @@
+{
+ "model": "Fresing stress topside.step",
+ "parts": 11228,
+ "levels": {
+  "2": 139,
+  "3": 5001,
+  "4": 3201,
+  "5": 2631,
+  "6": 256
+ },
+ "import_s": 11.576143026351929,
+ "targets": [
+  {
+   "x": 1223,
+   "y": 547,
+   "front": "SWG CABINET BODY E1000.002",
+   "behind": "BUSBAR CU 10x100 L1000.008",
+   "level": 5
+  },
+  {
+   "x": 1546,
+   "y": 582,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "behind": "DECK PLATE t8 30505",
+   "level": 4
+  }
+ ],
+ "rows": [
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 1223,
+   "y": 547,
+   "active": "A60 WALL PANEL WP-600x3600",
+   "active_obj": "A60 WALL PANEL WP-600x3600.012",
+   "active_level": 4,
+   "selected": 3699,
+   "selection_is_level": 1,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 156.4,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    3699
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     3699,
+     1,
+     3699
+    ],
+    [
+     "describe",
+     3699,
+     3699
+    ]
+   ],
+   "sel_loop": 3699,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('A60 WALL PANEL WP-600x3600.012', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 1223,
+   "y": 547,
+   "active": "PANEL CLIP PC-80",
+   "active_obj": "PANEL CLIP PC-80.090",
+   "active_level": 4,
+   "selected": 3699,
+   "selection_is_level": 1,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 52.34,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    3699
+   ],
+   "after_press": [
+    3699,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     3699,
+     1,
+     3699
+    ],
+    [
+     "describe",
+     3699,
+     3699
+    ]
+   ],
+   "sel_loop": 3699,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('PANEL CLIP PC-80.090', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 1223,
+   "y": 547,
+   "active": "A60 WALL PANEL WP-600x3600",
+   "active_obj": "A60 WALL PANEL WP-600x3600.011",
+   "active_level": 4,
+   "selected": 3699,
+   "selection_is_level": 1,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 55.46,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    3699
+   ],
+   "after_press": [
+    3699,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     3699,
+     1,
+     3699
+    ],
+    [
+     "describe",
+     3699,
+     3699
+    ]
+   ],
+   "sel_loop": 3699,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('A60 WALL PANEL WP-600x3600.011', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 1225,
+   "y": 548,
+   "active": "PANEL CLIP PC-80",
+   "active_obj": "PANEL CLIP PC-80.090",
+   "active_level": 4,
+   "selected": 3699,
+   "selection_is_level": 1,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 54.87,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    3699
+   ],
+   "after_press": [
+    3699,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     3699,
+     1,
+     3699
+    ],
+    [
+     "describe",
+     3699,
+     3699
+    ]
+   ],
+   "sel_loop": 3699,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('PANEL CLIP PC-80.090', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 1225,
+   "y": 548,
+   "active": "SWG CABINET BODY C900",
+   "active_obj": "SWG CABINET BODY C900.002",
+   "active_level": 5,
+   "selected": 3699,
+   "selection_is_level": 1,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 85.24,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    3699
+   ],
+   "after_press": [
+    3699,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     3699,
+     1,
+     3699
+    ],
+    [
+     "describe",
+     3699,
+     3699
+    ]
+   ],
+   "sel_loop": 3699,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('SWG CABINET BODY C900.002', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 1223,
+   "y": 547,
+   "active": "A60 WALL PANEL WP-600x3600",
+   "active_obj": "A60 WALL PANEL WP-600x3600.012",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.38,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('A60 WALL PANEL WP-600x3600.012', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 1223,
+   "y": 547,
+   "active": "PANEL CLIP PC-80",
+   "active_obj": "PANEL CLIP PC-80.090",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.32,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('PANEL CLIP PC-80.090', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 1223,
+   "y": 547,
+   "active": "A60 WALL PANEL WP-600x3600",
+   "active_obj": "A60 WALL PANEL WP-600x3600.011",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.29,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('A60 WALL PANEL WP-600x3600.011', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 1225,
+   "y": 548,
+   "active": "PANEL CLIP PC-80",
+   "active_obj": "PANEL CLIP PC-80.090",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.32,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('PANEL CLIP PC-80.090', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 1225,
+   "y": 548,
+   "active": "SWG CABINET BODY C900",
+   "active_obj": "SWG CABINET BODY C900.002",
+   "active_level": 5,
+   "selected": 1,
+   "selection_is_level": 5,
+   "front": "SWG CABINET BODY E1000",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.4,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "MEZZANINE DECK EL+12",
+   "rule_size": 3699,
+   "last_key": "('SWG CABINET BODY C900.002', True)",
+   "chain": [
+    "SWG CABINET BODY E1000",
+    "SWG CABINET E1000",
+    "SWITCHGEAR LINEUP 33 kV",
+    "SWITCHGEAR ROOM S1",
+    "MEZZANINE DECK EL+12",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 1546,
+   "y": 582,
+   "active": "HANDRAIL SECTION HR-3000-334",
+   "active_obj": "HANDRAIL SECTION HR-3000-334",
+   "active_level": 4,
+   "selected": 556,
+   "selection_is_level": 1,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 51.25,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    556
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     556,
+     1,
+     556
+    ],
+    [
+     "describe",
+     556,
+     556
+    ]
+   ],
+   "sel_loop": 556,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('HANDRAIL SECTION HR-3000-334', True)",
+   "chain": [
+    "HANDRAIL SECTION HR-3000-334",
+    "HANDRAIL HR-3000",
+    "HANDRAIL",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 1546,
+   "y": 582,
+   "active": "DECK PLATE t8 30505",
+   "active_obj": "DECK PLATE t8 30505",
+   "active_level": 3,
+   "selected": 556,
+   "selection_is_level": 1,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 47.14,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    556
+   ],
+   "after_press": [
+    556,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     556,
+     1,
+     556
+    ],
+    [
+     "describe",
+     556,
+     556
+    ]
+   ],
+   "sel_loop": 556,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('DECK PLATE t8 30505', True)",
+   "chain": [
+    "HANDRAIL SECTION HR-3000-334",
+    "HANDRAIL HR-3000",
+    "HANDRAIL",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 1546,
+   "y": 582,
+   "active": "DECK PLATE t8 30506",
+   "active_obj": "DECK PLATE t8 30506",
+   "active_level": 3,
+   "selected": 556,
+   "selection_is_level": 1,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 46.71,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    556
+   ],
+   "after_press": [
+    556,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     556,
+     1,
+     556
+    ],
+    [
+     "describe",
+     556,
+     556
+    ]
+   ],
+   "sel_loop": 556,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('DECK PLATE t8 30506', True)",
+   "chain": [
+    "HANDRAIL SECTION HR-3000-334",
+    "HANDRAIL HR-3000",
+    "HANDRAIL",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 1548,
+   "y": 583,
+   "active": "HANDRAIL SECTION HR-3000-334",
+   "active_obj": "HANDRAIL SECTION HR-3000-334",
+   "active_level": 4,
+   "selected": 556,
+   "selection_is_level": 1,
+   "front": "DECK PLATE t8 30505",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 49.22,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    556
+   ],
+   "after_press": [
+    556,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     556,
+     1,
+     556
+    ],
+    [
+     "describe",
+     556,
+     556
+    ]
+   ],
+   "sel_loop": 556,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('HANDRAIL SECTION HR-3000-334', True)",
+   "chain": [
+    "DECK PLATE t8 30505",
+    "DECK PLATING",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 1548,
+   "y": 583,
+   "active": "DECK PLATE t8 30505",
+   "active_obj": "DECK PLATE t8 30505",
+   "active_level": 3,
+   "selected": 556,
+   "selection_is_level": 1,
+   "front": "DECK PLATE t8 30505",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 43.12,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    556
+   ],
+   "after_press": [
+    556,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     556,
+     1,
+     556
+    ],
+    [
+     "describe",
+     556,
+     556
+    ]
+   ],
+   "sel_loop": 556,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('DECK PLATE t8 30505', True)",
+   "chain": [
+    "DECK PLATE t8 30505",
+    "DECK PLATING",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 1546,
+   "y": 582,
+   "active": "HANDRAIL SECTION HR-3000-334",
+   "active_obj": "HANDRAIL SECTION HR-3000-334",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.77,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('HANDRAIL SECTION HR-3000-334', True)",
+   "chain": [
+    "HANDRAIL SECTION HR-3000-334",
+    "HANDRAIL HR-3000",
+    "HANDRAIL",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 1546,
+   "y": 582,
+   "active": "DECK PLATE t8 30505",
+   "active_obj": "DECK PLATE t8 30505",
+   "active_level": 3,
+   "selected": 1,
+   "selection_is_level": 3,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.78,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('DECK PLATE t8 30505', True)",
+   "chain": [
+    "HANDRAIL SECTION HR-3000-334",
+    "HANDRAIL HR-3000",
+    "HANDRAIL",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 1546,
+   "y": 582,
+   "active": "DECK PLATE t8 30506",
+   "active_obj": "DECK PLATE t8 30506",
+   "active_level": 3,
+   "selected": 1,
+   "selection_is_level": 3,
+   "front": "HANDRAIL SECTION HR-3000-334",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.43,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('DECK PLATE t8 30506', True)",
+   "chain": [
+    "HANDRAIL SECTION HR-3000-334",
+    "HANDRAIL HR-3000",
+    "HANDRAIL",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 1548,
+   "y": 583,
+   "active": "HANDRAIL SECTION HR-3000-334",
+   "active_obj": "HANDRAIL SECTION HR-3000-334",
+   "active_level": 4,
+   "selected": 1,
+   "selection_is_level": 4,
+   "front": "DECK PLATE t8 30505",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.57,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('HANDRAIL SECTION HR-3000-334', True)",
+   "chain": [
+    "DECK PLATE t8 30505",
+    "DECK PLATING",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 1548,
+   "y": 583,
+   "active": "DECK PLATE t8 30505",
+   "active_obj": "DECK PLATE t8 30505",
+   "active_level": 3,
+   "selected": 1,
+   "selection_is_level": 3,
+   "front": "DECK PLATE t8 30505",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.41,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "WEATHER DECK EL+18",
+   "rule_size": 556,
+   "last_key": "('DECK PLATE t8 30505', True)",
+   "chain": [
+    "DECK PLATE t8 30505",
+    "DECK PLATING",
+    "WEATHER DECK EL+18",
+    "OSS-TOPSIDE-M01"
+   ]
+  }
+ ]
+}

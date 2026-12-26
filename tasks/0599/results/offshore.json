@@ -1,0 +1,82 @@
+{
+ "today": {
+  "kit_triangles": 20740,
+  "skin_triangles": 2936,
+  "per_item": {
+   "suit": 13992,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lifejacket": 1180
+  }
+ },
+ "lowpoly": {
+  "kit_triangles": 2388,
+  "skin_triangles": 228,
+  "per_item": {
+   "suit": 1008,
+   "boots": 328,
+   "gloves": 72,
+   "hat": 124,
+   "chinstrap": 52,
+   "glasses": 128,
+   "harness": 464,
+   "lifejacket": 212
+  }
+ },
+ "realistic": {
+  "kit_triangles": 20740,
+  "skin_triangles": 11964,
+  "per_item": {
+   "suit": 13992,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lifejacket": 1180
+  }
+ },
+ "realistic_OFFSHORE": {
+  "kit_triangles": 18264,
+  "per_item": {
+   "coverall": 13752,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "ears": 608
+  }
+ },
+ "realistic_HEIGHT": {
+  "kit_triangles": 19516,
+  "per_item": {
+   "coverall": 13176,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lanyard": 772
+  }
+ },
+ "realistic_TRANSFER": {
+  "kit_triangles": 20740,
+  "per_item": {
+   "suit": 13992,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lifejacket": 1180
+  }
+ }
+}

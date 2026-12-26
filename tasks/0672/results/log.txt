@@ -1,0 +1,28 @@
+import {'FINISHED'}
+imported: 26 objects
+CHECK OK  Blender's navigation gizmo is off while the cube is on 
+CHECK OK  Home: the view looks from the front-right, above 0.000°
+shot 01_window_home
+CHECK OK  hover on the front-right edge lights that zone (140408765334176, (1, -1, 0))
+shot 02_hover_edge
+CHECK OK  a click on the top-front-left corner turns the view there 0.000°; turns [{'zone': (-1, -1, 1), 'frames': 2, 'ms': 232.6, 'planned_ms': 135}]
+shot 03_after_corner_click
+CHECK OK  a click on Top turns the view to the top view 0.000°, ORTHO
+shot 04_after_top_click
+CHECK OK  a drag on the cube turns the view (no click turn) 19.2°
+CHECK OK  key 1 on the number row turns to the front 0.000°
+Ctrl+3 items in order: [('addon', 'fresing.proto_view_key', True), ('addon', 'fresing.blender_key', True), ('user', 'fresing.blender_key', True), ('user', 'fresing.proto_view_key', True), ('user', 'object.subdivision_set', True)]
+CHECK FAIL Ctrl+3 on the number row turns to the left side 90.000°
+redraw times {'cube': {'median_ms': 94.84, 'min_ms': 86.25, 'max_ms': 109.89, 'cube_draw_median_ms': 35.97, 'cube_draw_max_ms': 41.1, 'cube_draws': 18, 'cube_python_median_ms': 0.946}, 'blender_gizmo': {'median_ms': 89.84, 'min_ms': 83.01, 'max_ms': 95.91}, 'none': {'median_ms': 92.18, 'min_ms': 79.72, 'max_ms': 102.58}, 'cube_again': {'median_ms': 109.5, 'min_ms': 100.69, 'max_ms': 122.73, 'cube_draw_median_ms': 41.964, 'cube_draw_max_ms': 48.027, 'cube_draws': 18, 'cube_python_median_ms': 0.986}, 'blender_gizmo_again': {'median_ms': 95.38, 'min_ms': 90.76, 'max_ms': 100.01}}
+shot 05_blender_gizmo_same_corner
+CHECK OK  scheme B: plain + middle drag pans {'turn_deg': 0.0, 'eye_along_m': 0.0, 'eye_sideways_m': 1.3134}
+CHECK OK  scheme B: shift + middle drag turns {'turn_deg': 49.72, 'eye_along_m': 3.3936, 'eye_sideways_m': 12.2963}
+CHECK OK  scheme B: ctrl + middle drag zooms {'turn_deg': 0.0, 'eye_along_m': 2.5287, 'eye_sideways_m': 0.0}
+CHECK OK  scheme C: plain + middle drag turns {'turn_deg': 49.72, 'eye_along_m': 3.394, 'eye_sideways_m': 12.2971}
+CHECK OK  scheme C: shift + middle drag zooms {'turn_deg': 0.0, 'eye_along_m': 2.2308, 'eye_sideways_m': 0.0}
+CHECK OK  scheme C: ctrl + middle drag pans {'turn_deg': 0.0, 'eye_along_m': 0.0, 'eye_sideways_m': 1.3134}
+CHECK OK  scheme A: plain + middle drag turns {'turn_deg': 49.72, 'eye_along_m': 3.394, 'eye_sideways_m': 12.2971}
+CHECK OK  scheme A: shift + middle drag pans {'turn_deg': 0.0, 'eye_along_m': -0.0, 'eye_sideways_m': 1.4889}
+CHECK OK  scheme A: ctrl + middle drag zooms {'turn_deg': 0.0, 'eye_along_m': 2.5288, 'eye_sideways_m': 0.0}
+CHECK OK  Client view: a click on the cube still turns the view 0.000°
+shot 06_client_view

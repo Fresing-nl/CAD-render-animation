@@ -1,0 +1,357 @@
+[
+ {
+  "replay_s": 0.172,
+  "objects_s": 0.256,
+  "building_and_prop_triangles": 8336,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "yard",
+    "rect": [
+     -30.900000000000002,
+     30.900000000000002,
+     -36.0,
+     36.0
+    ],
+    "z": -0.007,
+    "cut_m3": 27.3,
+    "fill_m3": 141.3,
+    "deepest_cut": 0.02,
+    "highest_fill": 0.18
+   }
+  ],
+  "kind": "yard",
+  "seed": 1,
+  "view": "over",
+  "strokes": 8,
+  "props": 8,
+  "buildings": [
+   "Machine shop S \u00b7 1",
+   "Small workshop M \u00b7 102"
+  ],
+  "dict_bytes": 6287,
+  "scatter_s": 2.39,
+  "instances": {
+   "tree": 22,
+   "conifer": 21
+  },
+  "file": "area_yard_1_over.jpg",
+  "render_s": 54.7
+ },
+ {
+  "replay_s": 0.202,
+  "objects_s": 0.271,
+  "building_and_prop_triangles": 8336,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "yard",
+    "rect": [
+     -30.900000000000002,
+     30.900000000000002,
+     -36.0,
+     36.0
+    ],
+    "z": -0.007,
+    "cut_m3": 27.3,
+    "fill_m3": 141.3,
+    "deepest_cut": 0.02,
+    "highest_fill": 0.18
+   }
+  ],
+  "kind": "yard",
+  "seed": 1,
+  "view": "eye",
+  "strokes": 8,
+  "props": 8,
+  "buildings": [
+   "Machine shop S \u00b7 1",
+   "Small workshop M \u00b7 102"
+  ],
+  "dict_bytes": 6287,
+  "scatter_s": 2.45,
+  "instances": {
+   "tree": 14,
+   "conifer": 14
+  },
+  "file": "area_yard_1_eye.jpg",
+  "render_s": 34.54
+ },
+ {
+  "replay_s": 0.108,
+  "objects_s": 0.183,
+  "building_and_prop_triangles": 5564,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "yard",
+    "rect": [
+     -28.900000000000002,
+     28.900000000000002,
+     -38.0,
+     38.0
+    ],
+    "z": 0.005,
+    "cut_m3": 147.4,
+    "fill_m3": 26.3,
+    "deepest_cut": 0.24,
+    "highest_fill": 0.02
+   }
+  ],
+  "kind": "yard",
+  "seed": 2,
+  "view": "over",
+  "strokes": 8,
+  "props": 9,
+  "buildings": [
+   "Machine shop S \u00b7 2",
+   "Shed M \u00b7 103"
+  ],
+  "dict_bytes": 5728,
+  "scatter_s": 2.27,
+  "instances": {
+   "tree": 20,
+   "conifer": 20
+  },
+  "file": "area_yard_2_over.jpg",
+  "render_s": 58.32
+ },
+ {
+  "replay_s": 0.161,
+  "objects_s": 0.281,
+  "building_and_prop_triangles": 8670,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "apron",
+    "rect": [
+     -130.0,
+     130.0,
+     -45,
+     41.0
+    ],
+    "z": 0.0,
+    "cut_m3": 292.5,
+    "fill_m3": 880.9,
+    "deepest_cut": 0.66,
+    "highest_fill": 0.36
+   }
+  ],
+  "kind": "quay",
+  "seed": 1,
+  "view": "over",
+  "strokes": 7,
+  "props": 11,
+  "buildings": [
+   "Fabrication hall S \u00b7 1"
+  ],
+  "dict_bytes": 5192,
+  "scatter_s": 3.04,
+  "instances": {
+   "tree": 23,
+   "conifer": 28,
+   "bush": 20
+  },
+  "file": "area_quay_1_over.jpg",
+  "render_s": 49.27
+ },
+ {
+  "replay_s": 0.141,
+  "objects_s": 0.21,
+  "building_and_prop_triangles": 8670,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "apron",
+    "rect": [
+     -130.0,
+     130.0,
+     -45,
+     41.0
+    ],
+    "z": 0.0,
+    "cut_m3": 292.5,
+    "fill_m3": 880.9,
+    "deepest_cut": 0.66,
+    "highest_fill": 0.36
+   }
+  ],
+  "kind": "quay",
+  "seed": 1,
+  "view": "eye",
+  "strokes": 7,
+  "props": 11,
+  "buildings": [
+   "Fabrication hall S \u00b7 1"
+  ],
+  "dict_bytes": 5192,
+  "scatter_s": 2.91,
+  "instances": {
+   "tree": 23,
+   "conifer": 27,
+   "bush": 20
+  },
+  "file": "area_quay_1_eye.jpg",
+  "render_s": 31.77
+ },
+ {
+  "replay_s": 0.203,
+  "objects_s": 0.25,
+  "building_and_prop_triangles": 10414,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "apron",
+    "rect": [
+     -130.0,
+     130.0,
+     -30,
+     92.0
+    ],
+    "z": 0.0,
+    "cut_m3": 263.0,
+    "fill_m3": 347.0,
+    "deepest_cut": 0.17,
+    "highest_fill": 0.23
+   }
+  ],
+  "kind": "quay",
+  "seed": 2,
+  "view": "over",
+  "strokes": 7,
+  "props": 15,
+  "buildings": [
+   "Shipyard hall S \u00b7 2"
+  ],
+  "dict_bytes": 7133,
+  "scatter_s": 2.4,
+  "instances": {
+   "tree": 21,
+   "conifer": 27,
+   "bush": 13
+  },
+  "file": "area_quay_2_over.jpg",
+  "render_s": 46.21
+ },
+ {
+  "replay_s": 0.397,
+  "objects_s": 0.323,
+  "building_and_prop_triangles": 608,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "pad",
+    "rect": [
+     -16.716,
+     -7.416,
+     -13.462,
+     -1.4619999999999997
+    ],
+    "z": 0.463,
+    "cut_m3": 67.3,
+    "fill_m3": 25.2,
+    "deepest_cut": 0.68,
+    "highest_fill": 0.38
+   }
+  ],
+  "kind": "field",
+  "seed": 2,
+  "view": "over",
+  "strokes": 13,
+  "props": 0,
+  "buildings": [
+   "Shed M \u00b7 2"
+  ],
+  "dict_bytes": 3040,
+  "scatter_s": 3.05,
+  "instances": {
+   "tree": 3,
+   "conifer": 6,
+   "bush": 5,
+   "rock": 3,
+   "grass": 8808
+  },
+  "file": "area_field_2_over.jpg",
+  "render_s": 62.39
+ },
+ {
+  "replay_s": 0.269,
+  "objects_s": 0.212,
+  "building_and_prop_triangles": 608,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "pad",
+    "rect": [
+     -16.716,
+     -7.416,
+     -13.462,
+     -1.4619999999999997
+    ],
+    "z": 0.463,
+    "cut_m3": 67.3,
+    "fill_m3": 25.2,
+    "deepest_cut": 0.68,
+    "highest_fill": 0.38
+   }
+  ],
+  "kind": "field",
+  "seed": 2,
+  "view": "eye",
+  "strokes": 13,
+  "props": 0,
+  "buildings": [
+   "Shed M \u00b7 2"
+  ],
+  "dict_bytes": 3040,
+  "scatter_s": 2.44,
+  "instances": {
+   "tree": 3,
+   "conifer": 6,
+   "bush": 5,
+   "grass": 18055
+  },
+  "file": "area_field_2_eye.jpg",
+  "render_s": 36.96
+ },
+ {
+  "replay_s": 0.25,
+  "objects_s": 0.134,
+  "building_and_prop_triangles": 608,
+  "terrain_vertices": 68121,
+  "pads": [
+   {
+    "name": "pad",
+    "rect": [
+     -20.604,
+     -10.803999999999998,
+     -18.782,
+     -7.882
+    ],
+    "z": 1.008,
+    "cut_m3": 86.2,
+    "fill_m3": 77.7,
+    "deepest_cut": 0.66,
+    "highest_fill": 0.78
+   }
+  ],
+  "kind": "field",
+  "seed": 3,
+  "view": "over",
+  "strokes": 12,
+  "props": 0,
+  "buildings": [
+   "Shed M \u00b7 3"
+  ],
+  "dict_bytes": 2952,
+  "scatter_s": 2.41,
+  "instances": {
+   "tree": 16,
+   "conifer": 13,
+   "bush": 5,
+   "grass": 11451
+  },
+  "file": "area_field_3_over.jpg",
+  "render_s": 58.64
+ }
+]

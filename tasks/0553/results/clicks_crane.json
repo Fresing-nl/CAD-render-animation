@@ -1,0 +1,2497 @@
+{
+ "model": "test_crane_a.step",
+ "parts": 20,
+ "levels": {
+  "1": 12,
+  "2": 8
+ },
+ "import_s": 1.87823486328125,
+ "targets": [
+  {
+   "x": 1294,
+   "y": 861,
+   "front": "TROLLEY",
+   "behind": "BOOM",
+   "level": 2
+  },
+  {
+   "x": 1259,
+   "y": 861,
+   "front": "WHEEL.001",
+   "behind": "BOOM",
+   "level": 2
+  },
+  {
+   "x": 971,
+   "y": 931,
+   "front": "BOOM",
+   "behind": "PEDESTAL",
+   "level": 2
+  }
+ ],
+ "rows": [
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 1294,
+   "y": 861,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "TROLLEY",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.45,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [
+    [
+     625,
+     1,
+     0
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 1294,
+   "y": 861,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "TROLLEY",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.23,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     309,
+     1,
+     0
+    ],
+    [
+     624,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 1294,
+   "y": 861,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "TROLLEY",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.2,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     253,
+     1,
+     0
+    ],
+    [
+     571,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 1296,
+   "y": 862,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "TROLLEY",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": null,
+   "handler_calls": 0,
+   "selected_after_handler": [],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     234,
+     1,
+     0
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 1296,
+   "y": 862,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "TROLLEY",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.15,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     245,
+     1,
+     0
+    ],
+    [
+     554,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 1294,
+   "y": 861,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "TROLLEY",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.14,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [
+    [
+     281,
+     1,
+     0
+    ],
+    [
+     573,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 1294,
+   "y": 861,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "TROLLEY",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.08,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     250,
+     1,
+     0
+    ],
+    [
+     570,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 1294,
+   "y": 861,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "TROLLEY",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.16,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     233,
+     1,
+     0
+    ],
+    [
+     514,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 1296,
+   "y": 862,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "TROLLEY",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": null,
+   "handler_calls": 0,
+   "selected_after_handler": [],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     238,
+     1,
+     0
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 0,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 1296,
+   "y": 862,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "TROLLEY",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.13,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     256,
+     1,
+     0
+    ],
+    [
+     564,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "TROLLEY",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 1259,
+   "y": 861,
+   "active": "WHEEL",
+   "active_obj": "WHEEL.001",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "WHEEL",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.31,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [
+    [
+     305,
+     1,
+     0
+    ],
+    [
+     629,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('WHEEL.001', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 1259,
+   "y": 861,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "WHEEL",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.17,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     232,
+     1,
+     0
+    ],
+    [
+     533,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 1259,
+   "y": 861,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "WHEEL",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.21,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     235,
+     1,
+     0
+    ],
+    [
+     534,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 1261,
+   "y": 862,
+   "active": "WHEEL",
+   "active_obj": "WHEEL.001",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "WHEEL",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.28,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     278,
+     1,
+     0
+    ],
+    [
+     603,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('WHEEL.001', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 1261,
+   "y": 862,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "WHEEL",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.14,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     252,
+     1,
+     0
+    ],
+    [
+     544,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 1259,
+   "y": 861,
+   "active": "WHEEL",
+   "active_obj": "WHEEL.001",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "WHEEL",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.08,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [
+    [
+     293,
+     1,
+     0
+    ],
+    [
+     594,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('WHEEL.001', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 1259,
+   "y": 861,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "WHEEL",
+   "active_is_front": false,
+   "active_rank_on_ray": -1,
+   "handler_ms": 0.08,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     239,
+     1,
+     0
+    ],
+    [
+     524,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 1259,
+   "y": 861,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "WHEEL",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.17,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     236,
+     1,
+     0
+    ],
+    [
+     587,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 1261,
+   "y": 862,
+   "active": "WHEEL",
+   "active_obj": "WHEEL.001",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "WHEEL",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.11,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     266,
+     1,
+     0
+    ],
+    [
+     578,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('WHEEL.001', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 1,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 1261,
+   "y": 862,
+   "active": "TROLLEY",
+   "active_obj": "TROLLEY",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "WHEEL",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.16,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     271,
+     1,
+     0
+    ],
+    [
+     589,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "TROLLEY.ASM",
+   "rule_size": 4,
+   "last_key": "('TROLLEY', True)",
+   "chain": [
+    "WHEEL",
+    "TROLLEY.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "SUBASSEMBLY",
+   "click": "same 1",
+   "x": 971,
+   "y": 931,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "BOOM",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.36,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [
+    [
+     294,
+     1,
+     0
+    ],
+    [
+     636,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "SUBASSEMBLY",
+   "click": "same 2",
+   "x": 971,
+   "y": 931,
+   "active": "PEDESTAL",
+   "active_obj": "PEDESTAL",
+   "active_level": 1,
+   "selected": 1,
+   "selection_is_level": 1,
+   "front": "BOOM",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.14,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     262,
+     1,
+     0
+    ],
+    [
+     571,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "PEDESTAL",
+   "rule_size": 1,
+   "last_key": "('PEDESTAL', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "SUBASSEMBLY",
+   "click": "same 3",
+   "x": 971,
+   "y": 931,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 4,
+   "selection_is_level": 1,
+   "front": "BOOM",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.21,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    4
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     239,
+     1,
+     0
+    ],
+    [
+     538,
+     4,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     4,
+     1,
+     4
+    ],
+    [
+     "describe",
+     4,
+     4
+    ]
+   ],
+   "sel_loop": 4,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "SUBASSEMBLY",
+   "click": "moved 2 px",
+   "x": 973,
+   "y": 932,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "BOOM",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": null,
+   "handler_calls": 0,
+   "selected_after_handler": [],
+   "after_press": [
+    4,
+    []
+   ],
+   "trace": [
+    [
+     260,
+     1,
+     0
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "SUBASSEMBLY",
+   "click": "moved, same again",
+   "x": 973,
+   "y": 932,
+   "active": "PEDESTAL",
+   "active_obj": "PEDESTAL",
+   "active_level": 1,
+   "selected": 1,
+   "selection_is_level": 1,
+   "front": "BOOM",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.2,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     242,
+     1,
+     0
+    ],
+    [
+     533,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "PEDESTAL",
+   "rule_size": 1,
+   "last_key": "('PEDESTAL', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "PART",
+   "click": "same 1",
+   "x": 971,
+   "y": 931,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "BOOM",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.23,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    0,
+    []
+   ],
+   "trace": [
+    [
+     404,
+     1,
+     0
+    ],
+    [
+     707,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "PART",
+   "click": "same 2",
+   "x": 971,
+   "y": 931,
+   "active": "PEDESTAL",
+   "active_obj": "PEDESTAL",
+   "active_level": 1,
+   "selected": 1,
+   "selection_is_level": 1,
+   "front": "BOOM",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.11,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     259,
+     1,
+     0
+    ],
+    [
+     558,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "PEDESTAL",
+   "rule_size": 1,
+   "last_key": "('PEDESTAL', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "PART",
+   "click": "same 3",
+   "x": 971,
+   "y": 931,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "BOOM",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": 0.07,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     284,
+     1,
+     0
+    ],
+    [
+     608,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "PART",
+   "click": "moved 2 px",
+   "x": 973,
+   "y": 932,
+   "active": "BOOM",
+   "active_obj": "BOOM",
+   "active_level": 2,
+   "selected": 1,
+   "selection_is_level": 2,
+   "front": "BOOM",
+   "active_is_front": true,
+   "active_rank_on_ray": 0,
+   "handler_ms": null,
+   "handler_calls": 0,
+   "selected_after_handler": [],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     283,
+     1,
+     0
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "BOOM.ASM",
+   "rule_size": 4,
+   "last_key": "('BOOM', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  },
+  {
+   "target": 2,
+   "mode": "PART",
+   "click": "moved, same again",
+   "x": 973,
+   "y": 932,
+   "active": "PEDESTAL",
+   "active_obj": "PEDESTAL",
+   "active_level": 1,
+   "selected": 1,
+   "selection_is_level": 1,
+   "front": "BOOM",
+   "active_is_front": false,
+   "active_rank_on_ray": 1,
+   "handler_ms": 0.14,
+   "handler_calls": 1,
+   "selected_after_handler": [
+    1
+   ],
+   "after_press": [
+    1,
+    []
+   ],
+   "trace": [
+    [
+     264,
+     1,
+     0
+    ],
+    [
+     615,
+     1,
+     1
+    ]
+   ],
+   "dg_trace": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     "describe",
+     1,
+     1
+    ]
+   ],
+   "sel_loop": 1,
+   "operators": [
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ],
+    [
+     "VIEW3D_OT_select",
+     {
+      "deselect_all": true,
+      "select_passthrough": false,
+      "toggle": false
+     }
+    ]
+   ],
+   "tool": "builtin.select_box",
+   "rule_gives": "PEDESTAL",
+   "rule_size": 1,
+   "last_key": "('PEDESTAL', True)",
+   "chain": [
+    "BOOM",
+    "BOOM.ASM",
+    "TEST.CRANE"
+   ]
+  }
+ ]
+}

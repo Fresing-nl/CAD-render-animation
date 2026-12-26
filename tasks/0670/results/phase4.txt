@@ -1,0 +1,6 @@
+cases: 223 {'crash': 3, 'ok': 220}
+  CRASH    fresing.flex_route@hoses  exit=134  last=['DONE\t0\t22\tdiag\t0 bad: ', 'STEP\t0\t23\tredo']
+  CRASH    fresing.crane_save@crane_setup  exit=139  last=['DONE\t200\t15\tesc\t', 'STEP\t200\t16\tundo']
+  CRASH    fresing.work_light_add@weather  exit=137  last=['DONE\t222\t5\tstate\tob=36 me=18 ma=20 co=5 ac=0 cam=4 sc=1 win=1 dirty=True', 'STEP\t222\t6\tdiag']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0

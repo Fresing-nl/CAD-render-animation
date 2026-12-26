@@ -1,0 +1,43 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "largest_difference": 2.3841870699925494e-07,
+ "limit": 1e-05,
+ "tries": [
+  {
+   "try": "Y test value 50 mm",
+   "field": "value",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Y limits on",
+   "field": "use_limits",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Y furthest position 40 mm",
+   "field": "slide_max",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "X the other way round",
+   "field": "flip",
+   "largest_difference_after_reset": 2.3841870699925494e-07,
+   "also": []
+  },
+  {
+   "try": "Z axis and pivot moved",
+   "field": "axis",
+   "largest_difference_after_reset": 2.3841856489070778e-07,
+   "also": []
+  },
+  {
+   "try": "'Run Tour program.ngc' seconds 10 s",
+   "field": "duration",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  }
+ ]
+}

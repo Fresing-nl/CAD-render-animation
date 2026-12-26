@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0532 – One continuous cable: reel → tensioner → chute → seabed</title>
+<style>
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 120px;color:#1c2430;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}figure{margin:16px 0}figure img{width:100%;border:1px solid #cfd5df}figcaption{font-size:14px;color:#4a5566}
+.row{display:flex;gap:16px;align-items:flex-start}.row figure{flex:1}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#c47f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center}
+#bar code{flex:1;background:#2c3646;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap}
+#bar input{width:220px;padding:5px}#bar button{padding:7px 16px;font-weight:600;cursor:pointer}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}.warn{color:#b3261e;font-weight:600}.ok{color:#1d7a35;font-weight:600}
+</style>
+</head>
+<body>
+<h1>0532 – One continuous cable: reel → tensioner → chute → seabed</h1>
+<p class="lead">Study, 5 Dec 2026. Your wish O2: the cable-lay line as <b>one</b> cable – off the reel, through the
+tensioner, over the deck rollers and the stern chute, down through the water onto the seabed – with a lay animation,
+and a learning set "Lay vessel" (C7). Everything below is an <b>invented</b> line on 0234's invented workboat (the
+model is written by <code>tasks/0532/make_lay_line.py</code>), set up in today's app the way a user would. Pick below
+and press <b>Copy</b>. Measured on the 4-core web machine.</p>
+
+<h2>In short</h2>
+<ul>
+<li class="ok">Today's app can already do it as one cable: one cable item starts on the reel (wound in 8 layers), runs
+over the tensioner's two cable rollers, the two deck rollers and the chute, and hangs into the sea down to the seabed.
+<b>One pay-out joint</b> drives all of it: the reel turns and its layers go down, the rollers turn, the tensioner's
+tracks run, the catenary keeps its length, the cable on the seabed lies still.</li>
+<li>Cost on the small line: drawing the route <b>1.4 s</b>, Into the sea <b>0.07 s</b>, the two tracks <b>0.4 s</b>,
+Build of a 10 s lay (251 frames) <b>0.6 s</b>, playing <b>4 ms a frame</b>.</li>
+<li class="warn">Next to a big model it gets slow – Build <b>26 s</b> beside the 11,228-part stress model, <b>100 s</b>
+beside the 25k-part ship – but not because of the cable: Build looks up every object by name one at a time, and the
+set-up updates the whole scene 19 times. A small task (L0) fixes the first and uses 0488's faster joint pose for the second.</li>
+<li class="warn">But a user cannot draw it with plain clicks yet – three faults (F1–F3) refuse the route; I needed
+work-arounds. They are the first build task.</li>
+<li>Missing for a real lay: the tensioner is not part of the cable (its tracks only follow the speed), the smallest
+bend (MBR) is checked only on rollers and chutes, tension is shown only at the sea end, the vessel can only sail
+straight, and the layback cannot change during a lay.</li>
+<li>Two cables joined at the tensioner (route B) <b>measured worse</b>: the second one was read backwards and its
+touch-down landed under the hull.</li>
+<li>★ Recommended: keep <b>one cable item</b> and complete it (route A): fixes F1–F3, the tensioner as a "grip" on
+the cable, MBR and tension along the whole line. The "Lay line" helper (route C) and a curved route come later.</li>
+</ul>
+
+<h2>The invented line (one cable, today's app)</h2>
+<figure><img src="../0532/img/lay_overview.jpg"><figcaption>Overview at the middle of the lay (frame 126 of 251).
+Reel (blue, 8 layers wound), tensioner (two caterpillar tracks), two deck rollers, the stern chute, the cable hanging
+into 20 m of water, 30 m layback, 40 m already on the seabed. The cut-away shows the water. 2560 px.</figcaption></figure>
+<div class="row">
+<figure><img src="../0532/img/crop_reel.jpg"><figcaption>The reel at 100 %: the layers and the cable leaving its
+underside. Fleet angle 4.4° – the app warns (no level wind).</figcaption></figure>
+<figure><img src="../0532/img/crop_stern.jpg"><figcaption>The chute at 100 %: the cable in the trough and over
+the transom.</figcaption></figure>
+</div>
+<figure><img src="../0532/img/crop_tensioner.jpg"><figcaption>The tensioner at 100 %: the pads move exactly with the
+cable (8 mm a frame, measured), but they only <i>follow</i> it – the cable does not know it is held there.</figcaption></figure>
+<figure><img src="../0532/img/crop_touchdown.jpg"><figcaption>The touch-down at 100 %: the catenary meets the
+seabed; the stripes on the laid part stand still while the vessel moves on.</figcaption></figure>
+<p>Full pictures: <a href="../0532/img/lay_reel.jpg">reel</a> · <a href="../0532/img/lay_tensioner.jpg">tensioner</a>
+· <a href="../0532/img/lay_stern.jpg">stern</a> · <a href="../0532/img/lay_touchdown.jpg">touch-down</a> (each
+2560 × 1440, Cycles on the processor, 16 samples, 80–125 s each).</p>
+
+<h2>Measured</h2>
+<table><tr><th></th><th>Route A – one cable</th><th>Route B – two cables, handed over at the tensioner</th></tr>
+<tr><td>Draw the route(s)</td><td>1.4 s</td><td>1.0 s (two routes)</td></tr>
+<tr><td>Build 10 s of lay (251 frames)</td><td>0.57 s</td><td>0.65 s</td></tr>
+<tr><td>Playing</td><td>4.1 ms a frame</td><td>4.0–4.7 ms a frame</td></tr>
+<tr><td>Layback / top tension</td><td>30.0 m / 6.1 kN – as set</td><td class="warn">27.6 m / 5.7 kN – and "bends over the end of the chute"</td></tr>
+<tr><td>Reel fleet angle</td><td>4.4°</td><td class="warn">11.2°</td></tr>
+<tr><td>Hand-over</td><td>the reel's cable meets the line exactly (0 mm gap)</td><td class="warn">the second cable was read backwards (chute first); the stripes jump at the hand-over</td></tr>
+<tr><td>Smallest bend found</td><td colspan="2">2.85 m on the chute · 5.5–6.0 m in the water and at the touch-down · 19.8 m over the stern</td></tr></table>
+<p id="big">In a big project (the lay line imported next to the model, then Build and live changes):</p>
+<table id="bigtable"><tr><th>Project</th><th>Parts</th><th>Draw</th><th>Build</th><th>Playing</th><th>A changed setting</th><th>Pay-out moved by hand</th></tr>
+<tr><td>Tracks test model + line</td><td>368</td><td>2.1 s</td><td>0.8 s</td><td>9.6 ms</td><td>0.06 s</td><td>0.03 s</td></tr>
+<tr><td>Stress model (0315) + line</td><td>11,719</td><td>10–12 s</td><td>25.7 s</td><td>42 ms (33 ms is Blender's own)</td><td>2.2 s</td><td>0.25 s</td></tr>
+<tr><td>Ship 25k (0465) + line</td><td>25,090</td><td>19.9 s</td><td class="warn">100.5 s</td><td>138 ms</td><td>4.6 s</td><td>0.5 s</td></tr>
+</table>
+<p>None of this is the cable's own work (0.03–0.12 s in every project). Build's time goes to looking up 11,838 objects
+by name one at a time (8.3 s on the stress model – it grows with the square of the part count) and to hiding and
+showing them (5.3 s); set-up's to 19 whole-scene updates. Both have a known cure (one name map; the per-chain CAD pose
+of task 0488) – task L0 below.</p>
+
+<h2>Your picks</h2>
+
+<div class="choice"><h3>1 · How the line is built</h3>
+<div class="opt"><label><input type="radio" name="q1" value="A" checked> <span class="star">★</span> A – one cable item, made complete</label>
+<p>Today's cable from reel to seabed, plus the fixes and the pieces below. <b>Why ★</b>: it works today, one length, one pay-out, one set of stripes; the cheapest in time.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="B"> B – one cable per piece, joined at hand-overs</label>
+<p><b>Pick if</b> each piece must have its own diameter or look (a bundle, a joint box). <b>Leave empty if</b> you want one length: measured worse – read backwards, touch-down under the hull, stripes jump.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="AC"> A now, and a "Lay line" helper on top of it soon (route C)</label>
+<p>A window that asks for the stations one by one (reel, tensioner, rollers, chute, water depth, layback) and builds route A. <b>Pick if</b> you want it in the first round; otherwise it comes with the learning set.</p></div></div>
+
+<div class="choice"><h3>2 · The tensioner</h3>
+<div class="opt"><label><input type="radio" name="q2" value="grip" checked> <span class="star">★</span> A "grip" on the cable</label>
+<p>The cable runs straight between the pads, the tracks follow the pay-out, and the tension may differ either side of it (low on the reel side, the sea tension on the chute side). <b>Why ★</b>: that is what a tensioner is for; the tension numbers need it.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="follow"> As today: its tracks follow the cable's speed</label>
+<p><b>Pick if</b> the look is enough. The pads move right (measured), the cable does not know it is held.</p></div></div>
+
+<div class="choice"><h3>3 · Smallest bend (MBR)</h3>
+<div class="opt"><label><input type="radio" name="q3" value="warn" checked> <span class="star">★</span> Checked along the whole cable, a warning naming where</label>
+<p>The reel's first layer, every roller and chute, the free spans, the catenary, the touch-down. <b>Why ★</b>: today only rollers and chutes are checked; a reel too small is the common fault.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="stop"> The same, and Build refuses</label>
+<p><b>Pick if</b> a lay too tight must never be rendered.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="today"> As today (rollers and chutes)</label></div></div>
+
+<div class="choice"><h3>4 · Tension shown</h3>
+<div class="opt"><label><input type="radio" name="q4" value="stations" checked> <span class="star">★</span> At every station: reel, tensioner, chute top, touch-down</label>
+<p>In the cable's panel and as fields for the lay data label. <b>Why ★</b>: those are the numbers a lay plan names.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="colour"> The same, plus the cable coloured by tension in a picture</label>
+<p>A "tension view" (blue low → red high). <b>Pick if</b> you want it for presentations; one more task.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="today"> As today: top tension, layback, speed at the sea end</label></div></div>
+
+<div class="choice"><h3>5 · The vessel's route</h3>
+<div class="opt"><label><input type="radio" name="q5" value="straight" checked> <span class="star">★</span> Straight in the first build, a curved route later</label>
+<p>Today the seabed moves aft under the vessel in a straight line (with the lay, or at the vessel's own speed – the touch-down then moves). <b>Why ★</b>: works now; a curve needs the seabed to turn too.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="curve"> A curved route in the first build</label>
+<p><b>Pick if</b> turns at a turbine matter for your first videos.</p></div></div>
+
+<div class="choice"><h3>6 · Changes during a lay</h3>
+<div class="opt"><label><input type="radio" name="q6" value="later" checked> <span class="star">★</span> Later: speed steps now, layback / tension steps in a later task</label>
+<p>Today the lay speed can change from one animation step to the next; the layback and the bottom tension are one number for the whole lay. <b>Why ★</b>: the first videos need speed only.</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="now"> Layback and tension steps in the first build</label></div></div>
+
+<div class="choice"><h3>7 · Learning set "Lay vessel" (C7, task 0535)</h3>
+<div class="opt"><label><input type="radio" name="q7" value="workboat" checked> <span class="star">★</span> This study's invented line on the workboat</label>
+<p>Reel, tensioner, deck rollers, chute – all invented, public. <b>Why ★</b>: small (127 parts), fast, nothing private.</p></div>
+<div class="opt"><label><input type="radio" name="q7" value="demo"> On the public demo ship (with its crane)</label>
+<p><b>Pick if</b> the bigger ship matters more than speed; the lay equipment would still be invented and added to it.</p></div></div>
+
+<h2>The build tasks after your picks</h2>
+<table><tr><th>#</th><th>What</th><th>Files</th><th>Waits for</th></tr>
+<tr><td>L0</td><td>Faster in big projects: a name map in Build's pass through the frames (and hide only when it pays); the per-chain CAD pose in cable, reel and track set-up</td><td><code>blender/flex.py</code> (<code>read_steps</code>), <code>blender/joints.py</code> (<code>_batch</code>)</td><td>nothing (after 0488a's files are free)</td></tr>
+<tr><td>L1</td><td>Draw a lay line with plain clicks: F1 (a free end after a chute hangs on its right side), F2 (a roller in line with its neighbours is "lifted", not "350° round"), F3 (a click under a reel); the invented lay-line test model</td><td><code>blender/paths.py</code>, <code>core/paths.py</code>, new <code>tools/make_test_lay.py</code> + <code>tests/data/test_lay.step</code></td><td>nothing</td></tr>
+<tr><td>L2</td><td>The tensioner as a grip on the cable</td><td><code>blender/paths.py</code>, <code>core/paths.py</code>, <code>blender/tracks.py</code>, <code>props.py</code> (adds), <code>ui_paths.py</code>, <code>ui_tracks.py</code></td><td>L1</td></tr>
+<tr><td>L3</td><td>MBR along the whole cable + tension at every station, the label fields</td><td><code>blender/paths_sea.py</code>, <code>core/catenary.py</code>, <code>blender/spool.py</code>, <code>blender/kinds.py</code>, <code>core/callouts.py</code>, <code>ui_paths.py</code></td><td>L2</td></tr>
+<tr><td>L4</td><td>The learning set "Lay vessel": tour set, lesson, PC-check line (= 0535)</td><td><code>blender/tour.py</code>, new <code>blender/lessons/lay.py</code>, <code>pccheck/checks.py</code>, guide</td><td>L1 (L2, L3 for their steps)</td></tr>
+<tr><td>L5 later</td><td>"Lay line" helper window (route C)</td><td>new <code>blender/layline.py</code>, <code>ops_layline.py</code>, <code>ui_layline.py</code></td><td>L3</td></tr>
+<tr><td>L6 later</td><td>A curved route; layback / tension steps during a lay</td><td><code>blender/paths_sea.py</code>, <code>surroundings.py</code>, <code>vessel_motion.py</code>, <code>animation.py</code></td><td>L3</td></tr></table>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="note (optional)"><button id="copy">Copy</button></div>
+<script>
+const N=7;
+function line(){let s="0532 pick:";for(let i=1;i<=N;i++){const r=document.querySelector('input[name=q'+i+']:checked');s+=(i>1?" ·":"")+" "+i+" "+(r?r.value:"-");}
+const n=document.getElementById('note').value.trim();return s+" · note: "+(n||"-");}
+function show(){document.getElementById('out').textContent=line();}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',show));
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(line());document.getElementById('copy').textContent="Copied";setTimeout(()=>document.getElementById('copy').textContent="Copy",1500);};
+show();
+</script>
+</body>
+</html>

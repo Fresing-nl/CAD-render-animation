@@ -1,0 +1,107 @@
+[
+ [
+  "1",
+  "The machine's building, when you drag it",
+  [
+   [
+    "a",
+    "★ The machine goes along; its floor stays at 0 m and the ground is fitted to it",
+    "The words beside the mouse say so while you drag. The machine never ends up on a slope.",
+    true
+   ],
+   [
+    "b",
+    "The machine stays where it is; only the building moves round it",
+    "Lets you shift the walls round a machine that is already placed – but a drag can leave the machine outside its building."
+   ],
+   [
+    "c",
+    "The machine's building cannot be dragged",
+    "Safest, but the first building you try to move is often this one."
+   ]
+  ]
+ ],
+ [
+  "2",
+  "A building on a slope",
+  [
+   [
+    "a",
+    "★ Automatic per building: levelled pad, stepped foundation, storey in the slope or posts – changeable on its page",
+    "A hall is always a pad; a house from about 5 % gets a stepped foundation (the plinth shows downhill); a shed from about 15 % stands on posts. Never refused.",
+    true
+   ],
+   [
+    "b",
+    "Always a levelled pad (today)",
+    "Simple; from about 10 % houses and sheds sit on a man-made hill that hides the slope."
+   ],
+   [
+    "c",
+    "Automatic, but only pad and stepped",
+    "Fewer parts to build first; posts and the storey in the slope later."
+   ]
+  ]
+ ],
+ [
+  "3",
+  "Two buildings close together at different heights",
+  [
+   [
+    "a",
+    "★ Flat ground wins, banks share",
+    "Neither building's flat edge is changed by the other (measured 0.00 m); where two flat edges meet, a step and the line \"a retaining wall would be usual\".",
+    true
+   ],
+   [
+    "b",
+    "The building placed last wins (today)",
+    "Its bank runs onto the other's edge: 1.44 m on two houses 3 m apart on a 10 % slope."
+   ]
+  ]
+ ],
+ [
+  "4",
+  "Where the wall meets the ground",
+  [
+   [
+    "a",
+    "★ A strip of its own along the wall with a crisp edge – gravel by default; paving, grass or a mud strip as choices",
+    "150–300 triangles a building; no measurable render time.",
+    true
+   ],
+   [
+    "b",
+    "Painted gravel into the ground (today)",
+    "Its edge is a soft 0.4 m smear seen up close."
+   ],
+   [
+    "c",
+    "Grass up to the plinth, no strip",
+    "Cleanest, least real for a hall."
+   ]
+  ]
+ ],
+ [
+  "5",
+  "Buildings on a map area (hundreds to thousands)",
+  [
+   [
+    "a",
+    "★ One \"mass\" ground stamp per map area; a map building becomes a workshop building only when you pick it to work on",
+    "The same ground as single buildings, bit for bit. 10,000 open in 10.5 s and a vehicle reads its ground in 0.5 ms.",
+    true
+   ],
+   [
+    "b",
+    "Every map building as a workshop building",
+    "825 took 3 minutes and each new one 0.55 s; 10,000 would take hours."
+   ],
+   [
+    "c",
+    "Map buildings without any ground fit (they stand on the ground as it is)",
+    "Cheapest; on a slope they float or sink into it."
+   ]
+  ]
+ ]
+]

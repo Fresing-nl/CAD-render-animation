@@ -1,0 +1,20 @@
+lane, then a store with its middle 0.0 m beside the road's centre (floor +0.95):
+   before ground - road: -12 .. -3 mm, road covered on 0 %, floating > 5 cm on 0 %; app's ground_through -2.9 mm
+   after  ground - road: -19 .. +9 mm, road covered on 1 %, floating > 5 cm on 0 %; app's ground_through 1.0 mm
+   said {'site': ['The Store stands on Lane 1.'], 'road': []}
+lane, then a store with its middle 7.0 m beside the road's centre (floor +0.78):
+   before ground - road: -12 .. -3 mm, road covered on 0 %, floating > 5 cm on 0 %; app's ground_through -2.9 mm
+   after  ground - road: -44 .. +20 mm, road covered on 2 %, floating > 5 cm on 0 %; app's ground_through 12.7 mm
+   said {'site': [], 'road': []}
+street, then a store with its middle 9.0 m beside the road's centre (floor +0.92):
+   before ground - road: -105 .. +106 mm, road covered on 5 %, floating > 5 cm on 2 %; app's ground_through -2.9 mm
+   after  ground - road: -105 .. +106 mm, road covered on 7 %, floating > 5 cm on 2 %; app's ground_through 9.8 mm
+   said {'site': [], 'road': []}
+lane, then a store with its middle 9.5 m beside the road's centre (floor +0.84):
+   before ground - road: -12 .. -3 mm, road covered on 0 %, floating > 5 cm on 0 %; app's ground_through -2.9 mm
+   after  ground - road: -84 .. +36 mm, road covered on 1 %, floating > 5 cm on 0 %; app's ground_through 26.4 mm
+   said {'site': [], 'road': []}
+a lane drawn up to the store's side wall: ground - road: -11 .. +16 mm, road covered on 3 %, floating > 5 cm on 0 %; app's ground_through 11.7 mm {'site': ['The Store stands on Lane 1.'], 'road': []}
+  its aprons' far edges [(-1.8, 29.9, 0.73), (1.7, 34.4, 0.82)] level 0.869
+a lane, then an asphalt yard over it: ground - road: -25 .. +19 mm, road covered on 1 %, floating > 5 cm on 0 %; app's ground_through 11.7 mm {'site': [], 'road': []}
+a yard, then a lane drawn to 1 m into it: ground - road: -16 .. +12 mm, road covered on 3 %, floating > 5 cm on 0 %; app's ground_through 5.9 mm {'site': [], 'road': []}

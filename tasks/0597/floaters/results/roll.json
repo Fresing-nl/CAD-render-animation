@@ -1,0 +1,142 @@
+{
+ "container": {
+  "size_m": [
+   6.06,
+   2.44,
+   2.59
+  ],
+  "mass_kg": 12300.0,
+  "cg_below_middle_m": 0.645,
+  "GM_m": 0.3671137760796408,
+  "C44_Nm_per_rad": 44297.049563097695,
+  "roll_inertia_kgm2": 12978.2425,
+  "natural_period_formula_s": 3.725555464786644,
+  "natural_period_0312_no_added_inertia_s": 3.400951278833814
+ },
+ "damping": {
+  "0312_share_of_critical": 0.11639014418774779,
+  "new_linear_share_of_critical": 0.03,
+  "new_B1_Nms": 1575.931063677029,
+  "new_B2_Nms2": 13014.417130849453,
+  "new_cd_eddy": 4.0,
+  "new_equivalent_share_of_critical": {
+   "5 deg": 0.06095022620170646,
+   "10 deg": 0.09190045240341292,
+   "20 deg": 0.15380090480682587
+  },
+  "where_numbers_come_from": {
+   "zeta 0.03": "ours: wave-making roll damping of a small box, low end of the few percent usually quoted for barges",
+   "Cd_eddy 4": "ours, from the commonly quoted rule that a sharp-edged plate in oscillating flow has Cd ~ 8 KC^-1/3 (Graham 1980 \u2013 not checked at its source here): at the container's bilge (edge 1.4 m from the roll axis, length = the draught 0.8 m) KC ~ 1\u20134 for 5\u201320 deg of roll -> Cd ~ 5\u20138; we take 4, below that (less damping, on the safe side for a lively picture)",
+   "strip formula": "B2 = 0.5 rho Cd L (B^4/32 + 2 int |z - zg|^3 dz): a plate's drag turned about the centre of gravity, over the wetted bottom and sides (derived)",
+   "added inertia 20 %": "ours"
+  }
+ },
+ "free_decay": {
+  "after": {
+   "period_s": 3.9638787980146866,
+   "roll_peaks_deg": [
+    7.57,
+    5.96,
+    4.82,
+    3.97,
+    3.32,
+    2.82,
+    2.41,
+    2.08
+   ]
+  },
+  "none": {
+   "period_s": 3.854371552446887,
+   "roll_peaks_deg": [
+    9.8,
+    9.61,
+    9.43,
+    9.24,
+    9.07,
+    8.91,
+    8.75,
+    8.59
+   ]
+  }
+ },
+ "roll_20_min": {
+  "Beaufort 4 (today's sea)": {
+   "seed 107": {
+    "before_0312": {
+     "two_sigma_deg": 19.704607009887695,
+     "max_deg": 35.79705047607422
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 26.855165481567383,
+     "max_deg": 50.66119384765625
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 11.534944534301758,
+     "max_deg": 18.64667320251465
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 9.217392921447754,
+     "max_deg": 15.715662956237793
+    }
+   },
+   "seed 7": {
+    "before_0312": {
+     "two_sigma_deg": 20.015026092529297,
+     "max_deg": 36.7451057434082
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 22.837350845336914,
+     "max_deg": 35.460025787353516
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 10.777934074401855,
+     "max_deg": 18.07379913330078
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 9.233824729919434,
+     "max_deg": 16.751087188720703
+    }
+   }
+  },
+  "North Sea type": {
+   "seed 107": {
+    "before_0312": {
+     "two_sigma_deg": 23.074296951293945,
+     "max_deg": 44.57846450805664
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 25.8719425201416,
+     "max_deg": 38.2623176574707
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 13.582073211669922,
+     "max_deg": 25.00354766845703
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 11.61038875579834,
+     "max_deg": 17.76162338256836
+    }
+   },
+   "seed 7": {
+    "before_0312": {
+     "two_sigma_deg": 23.09821128845215,
+     "max_deg": 41.35624313354492
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 28.87401008605957,
+     "max_deg": 49.634639739990234
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 14.227458953857422,
+     "max_deg": 23.12306785583496
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 11.044995307922363,
+     "max_deg": 19.342758178710938
+    }
+   }
+  }
+ },
+ "roll_runs": "20 minutes each, beam on at the start (the heading is free and wanders), the sea's own seed 107 and seed 7; round 2 (Froude-Krylov pressure, added mass in momentum form, slow damping)",
+ "why_29_deg": "The container's natural roll period (3.7 s; 3.4 s without added inertia) sits inside the Beaufort 4 sea's wave periods (Tp 5.0 s): it rolls in resonance, and its largest swings come with the bigger wave groups. 0312's damping is linear, about 12 % of critical at any roll: the swing grows in proportion to the group. Eddies shed at a box's sharp bilges damp with the square of the roll rate: little at small rolls, much at large ones, so the peaks are cut."
+}

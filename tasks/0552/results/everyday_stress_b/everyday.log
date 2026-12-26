@@ -1,0 +1,23 @@
+01:10:32 start 0.2.389 11228 parts 11542 objects
+01:10:35 -- action joints_from_sheet
+01:10:36 ACTION make the sheet's joints (once) median 1.089 draw 0.4314 peak 1823 8 joints
+01:10:37 -- action build
+01:10:43 ACTION Build: one joint step (3 s) median 0.8226 draw 0.364 peak 1816 
+01:10:48 ACTION Build: 30 joint steps (12 s) median 0.7468 draw 0.3577 peak 1816 
+01:10:54 ACTION Stop animation (clear the keys) median 0.6512 draw 0.3917 peak 1816 
+01:10:55 PROFILE Stop animation (clear the keys) 0.693 python 0.693
+01:10:58 ACTION playing: one frame (frame_set, no draw) median 0.0133 draw None peak 0 50 frames per run
+01:11:21 ACTION playing: one frame drawn median 0.3856 draw None peak 0 20 frames per run, frame_set + window draw
+01:11:23 -- action camera_curve
+01:11:29 ACTION Build: one joint + one camera orbit median 2.026 draw 0.3765 peak 1839 
+01:11:32 PROFILE Build: one joint + one camera orbit 2.191 python 2.191
+01:11:42 ACTION camera path: Make curve median 0.6847 draw 0.3879 peak 1842 
+01:11:44 PROFILE camera path: Make curve 0.63 python 0.63
+01:11:46 -- action queue
+01:12:04 ACTION night queue: add a job (3 jobs) median 0.0014 draw 0.3044 peak 1868 the copy saved after each add is not in s
+01:12:04 ACTION night queue: Start later (with 3 jobs) median 0.0004 draw 0.1255 peak 1892 
+01:12:09 ACTION night queue: Start now (copy saved + renderer started) median 5.1698 draw 0.1523 peak 1946 
+01:12:15 PROFILE night queue: Start now 5.143 python 5.143
+01:12:17 -- action settings
+01:12:27 ACTION Settings: open the window (until shown) median 1.4065 draw 0.3871 peak 0 
+01:12:31 DONE

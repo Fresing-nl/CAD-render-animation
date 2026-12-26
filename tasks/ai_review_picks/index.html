@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI and review – your picks</title>
+<meta name="claude:search" content="A pick page for Fresing Render's AI helper, MCP link and review mode: twenty choices from four studies, each with a recommended answer marked with a star, recommendations adjusted for a single company using the app. Radio-button choices grouped in four bands on a deep navy page, with a Copy bar that turns the picks into one line to paste back. Also called a decision sheet or options form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--card:#13204a;--line:#24356e;--ink:#eef1fb;--dim:#a9b3d6;--star:#4fc1c6;--chg:#f7e463;--off:#e8452c;--acc:#3b4fd8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,6vw,52px);font-weight:800}
+h2{font-size:clamp(24px,3.6vw,32px);font-weight:800}
+main,header,footer{max-width:1240px;margin:0 auto;padding:0 18px}
+a{color:var(--star)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:40px;padding-bottom:28px;display:grid;gap:22px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end}
+@media(max-width:820px){header{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:18px;color:var(--dim);max-width:62ch;margin:14px 0 0}
+.keys{display:grid;gap:10px;background:var(--card);border-radius:14px;padding:18px}
+.keys div{display:flex;gap:10px;align-items:baseline}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:1px 10px;white-space:nowrap}
+.t-star{background:var(--star);color:#06202a}.t-chg{background:var(--chg);color:#2a2400}.t-off{background:var(--off);color:#fff}
+.tally{font-family:"Red Hat Display";font-size:44px;font-weight:800;line-height:1}
+</style>
+<header>
+  <div>
+    <h1>AI and review in Fresing Render – your picks</h1>
+    <p class="lead">Four studies (0593 the AI helper, 0596 looks and shots, 0749 the review mode, 0750 a real AI and MCP) in one page. Every ★ is ticked already and is chosen for <b>Fresing as the only user for now</b>, working on customers' models. Change what you like, add a note, press <b>Copy</b> and paste the line into the lead chat.</p>
+  </div>
+  <div class="keys">
+    <div><span class="tally" id="nChoices">20</span><span>choices, all with a ★ ticked</span></div>
+    <div><span class="tag t-star">★</span><span>the lead's recommendation</span></div>
+    <div><span class="tag t-chg">changed</span><span>the ★ differs from the study's, because only Fresing uses the app</span></div>
+    <div><span class="tag t-off">parked</span><span>not needed while Fresing is the only user</span></div>
+  </div>
+</header>
+
+<style>
+.short{background:var(--acc);color:#fff}
+.short main{padding-top:26px;padding-bottom:26px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.short h3{font-size:20px;margin-bottom:6px}
+.short p{margin:0;color:#e3e7ff}
+</style>
+<section class="short">
+  <main>
+    <div><h3>No key, no bill in the app</h3><p>Your own AI app (Claude Desktop, on the company's account) works the app through MCP. Every change it asks for is a card; nothing happens before you click Accept.</p></div>
+    <div><h3>Each customer decides about AI</h3><p>Per project you set what the customer allowed: no AI, text only, or text and pictures. The app holds to it. The words table and the shot rules work without AI.</p></div>
+    <div><h3>Review first, AI after</h3><p>Checking every motion and taking film notes helps every customer job from day one, AI or not. The customer reviews a film on one page and sends a small notes file back.</p></div>
+  </main>
+</section>
+
+<style>
+.grp{padding-top:40px}
+.grp>p{color:var(--dim);margin:8px 0 18px;max-width:70ch}
+.ch{background:var(--card);border-radius:14px;padding:18px;margin-bottom:14px}
+.ch h3{font-size:19px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.ch h3 .n{color:var(--star)}
+.ch .why{color:var(--dim);margin:6px 0 12px;font-size:15px}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);margin-top:8px;cursor:pointer;min-height:44px}
+.opt:has(input:checked){border-color:var(--star);background:#0f2a4f}
+.opt input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--star)}
+.opt b{font-weight:700}
+.opt small{grid-column:2;color:var(--dim);font-size:14px}
+.opt:focus-within{outline:2px solid var(--chg);outline-offset:2px}
+.parked{border:1px dashed var(--off);border-radius:14px;padding:16px 18px;color:var(--dim)}
+.parked b{color:var(--ink)}
+</style>
+<main id="groups"></main>
+
+<style>
+.order{padding-top:44px}
+.steps{display:grid;gap:10px;margin-top:16px;counter-reset:s}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;background:var(--card);border-radius:12px;padding:14px}
+.step::before{counter-increment:s;content:counter(s);font:800 26px "Red Hat Display";color:var(--star)}
+.step p{margin:2px 0 0;color:var(--dim);font-size:15px}
+.note{padding-top:36px}
+textarea{width:100%;min-height:96px;font:16px/1.5 "Red Hat Text",sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px}
+</style>
+<main class="order">
+  <h2>What happens after your picks</h2>
+  <div class="steps">
+    <div class="step"><div><b>The tool layer and the change record (0593 A1, in 0749's shape)</b><p>One set of checked actions that buttons, your AI app and later a key all use; every change writes one record. Beside it: the review's list and Motions (RV0 – RV3) – no AI needed.</p></div></div>
+    <div class="step"><div><b>The link for your AI app (M1 + M2) and the customer-model switch</b><p>127.0.0.1 only, a one-time code, "Let AI apps on this PC use Fresing Render" off from the start, "Add to Claude Desktop…". A project marked "Customer's model" refuses every AI call. With it M3, the add-on warning.</p></div></div>
+    <div class="step"><div><b>"Propose three shots" and the words table</b><p>Both without AI: three good cameras from the shot rules; your RAL codes and paint words turn into looks on a fresh import.</p></div></div>
+    <div class="step"><div><b>You run the local-model kit once (K)</b><p>About 3 steps, 1 – 3 hours by itself on the RTX 3090. If a model on your PC is good enough, customers' models can get AI help with nothing leaving the PC.</p></div></div>
+    <div class="step"><div><b>Film notes and the customer's review page (RV4 – RV5)</b><p>Notes on a moment of the film, linked to a joint or part, with an answer each; the customer's page with the film and "Save my notes".</p></div></div>
+  </div>
+</main>
+
+<main class="note">
+  <h2>A note for the lead</h2>
+  <p style="color:var(--dim)">Anything the choices don't cover. It goes into the copied line.</p>
+  <textarea id="note" aria-label="Note for the lead" placeholder="For example: also ask me before…"></textarea>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:#060c22;border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.bar div{max-width:1240px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar code{flex:1 1 300px;font-size:13px;color:var(--dim);max-height:3.2em;overflow:hidden}
+.bar button{font:700 16px "Red Hat Text",sans-serif;background:var(--star);color:#06202a;border:0;border-radius:10px;padding:0 22px;min-height:44px;cursor:pointer}
+.bar button:focus-visible{outline:2px solid var(--chg);outline-offset:2px}
+#copyBox{display:none;width:100%;margin-top:8px;font-size:13px;min-height:60px}
+</style>
+<div class="bar"><div><code id="line"></code><button id="copy" type="button">Copy</button><span id="done" aria-live="polite" style="color:var(--chg)"></span><textarea id="copyBox" aria-label="Copied line" readonly></textarea></div></div>
+
+<script>
+{
+const G=[
+ {t:"A · The way to an AI",d:"Who pays, what leaves the PC, and what stays protected on a customer's model.",c:[
+  {n:1,s:"0593 · 0750",q:"Which way to an AI first",w:"Both ways use the same tools and cards. Only Fresing uses the app, so the company's AI app is enough – no key to store, no bill in the app. Use it on a company plan (Claude Team): Anthropic does not train on a commercial plan's data unless you opt in.",o:[
+   ["mcp","Your own AI app first (MCP: Claude Desktop on the company's account)","Tasks M1 + M2 after the tool layer. Not yet tried on Windows or in Claude Desktop itself.",1],
+   ["key","The helper with an API key first","The helper in the app's own panel, one bill per key; needs the cost test A0."],
+   ["both","Both side by side","One tool layer, two doors; more work at once."],
+   ["none","Neither for now – review mode only","The tools stay a study; 0749 is built without AI."]]},
+  {n:2,s:"new",chg:1,q:"A customer's model: may AI be used on it?",w:"New for the services work: some customers will allow AI, some will not. You set it per project from the customer's written answer; the app holds to it.",o:[
+   ["levels","Per project: No AI (the default for a customer's model) · Text only · Text and pictures – shown in the title bar, with the date of the customer's answer","No AI: the link refuses every call. Text only: names and sizes, never a picture. The review mode and the shot rules work at every level.",1],
+   ["onoff","Only on / off per project","Simpler; no difference between text and pictures."],
+   ["none","No switch","You decide by not opening the AI app."]]},
+  {n:3,s:"0593 #5",q:"What may leave the PC",w:"For Fresing's own and invented models, and for a customer who allows \"Text only\" (choice 2).",o:[
+   ["text","Text only: the request, names, sizes, guide text","Never the STEP, a render or a path.",1],
+   ["pic","Also a small picture of the view when you tick it","The helper sees what you see; a picture of the machine leaves the PC."],
+   ["nothing","Nothing: a model on your own PC only","Then choice 1 becomes \"local\"."]]},
+  {n:4,s:"0750 #5",q:"A model on your own PC",w:"More important now: it is the only way an AI can help on a customer's model with nothing leaving the PC.",o:[
+   ["kit","You run the kit first, then we decide","3 steps, ~48 GB download, 1 – 3 hours by itself on the RTX 3090; paste its grey block to the lead.",1],
+   ["now","Build a local-model way now","Before any numbers on how well a 20 – 27B model uses the tools."],
+   ["not","Not now","Cloud models only."]]},
+  {n:5,s:"0750 #3",q:"A change your AI app asks for: how long it waits for your click",w:"",o:[
+   ["60","Wait up to ~60 s, then \"waiting for the user\"","A quick Accept gives the AI the real result; a slow one never blocks it.",1],
+   ["once","Answer at once","Simplest; the AI must come back and ask."],
+   ["wait","Wait until you answer","The AI always knows; a forgotten card holds it up to 10 minutes."]]},
+  {n:6,s:"0750 #4",chg:1,q:"Blender Lab's AI server and other code add-ons",w:"Measured: it switched the Client view lock off. With only Fresing's PCs, a company list of allowed add-ons is more than needed.",o:[
+   ["warncv","A warning at start + the Client view refuses while one is on","Task M3, smaller (no company list).",1],
+   ["full","The same + a company list of allowed add-ons","The study's ★; worth it once other companies use the app."],
+   ["warn","Only the warning at start","A customer's view could still be unlocked by such an add-on."],
+   ["nothing","Nothing","Only a line in the guide."]]}]},
+ {t:"B · How the helper works",d:"What you see while an AI changes the project.",c:[
+  {n:7,s:"0593 #3 · 0749 #3",q:"How the helper's steps run",w:"",o:[
+   ["two","Two levels: \"Every step\" (a card each, Accept one by one, Accept all for a plan you have seen) and \"Stops when in doubt\"","Every accepted step is one Ctrl+Z; on 0593's requests 5 / 7 / 10 cards, or 0 stops.",1],
+   ["every","Only \"Every step\"","Nothing applied without a click; slowest."],
+   ["plan","The plan shown first, then all at once","One undo for the whole plan."],
+   ["four","The four levels of your outside report","Paste that chapter to the lead."]]},
+  {n:8,s:"0596 #1",chg:1,q:"Where the helper's answers show",w:"With MCP first, you talk to the AI in your AI app; the app needs no Ask box yet.",o:[
+   ["app","In your AI app; its changes come in as cards in the review list – no Ask box in Fresing Render for now","The Ask box and Helper window come with the key way, if ever.",1],
+   ["search","Ask in Search; big answers open a Helper window","The study's ★, for the key way."],
+   ["window","Only a Helper window","Room for everything; one more window."],
+   ["beside","Cards in the left panel, marks on the model","Most visual; the left panel is narrow."]]}]},
+ {t:"C · Looks and shots",d:"Most of this works without any AI – on customers' models too.",c:[
+  {n:9,s:"0596 #2",q:"Looks from your words",w:"The words table is built first either way and works on every model; the AI only adds where the project allows it (choice 2).",o:[
+   ["rules","Rules first (a words table: your RAL codes, paint words, part words, and the STEP's paint); the AI reads your words for the rest where the project allows AI","Measured 94 – 98 % of placed parts right after one answer; without AI 86 % / 95 %.",1],
+   ["table","Rules only: the words table, never the AI","Only words the table knows."],
+   ["ai","The AI decides every look","Ignores what the app knows for sure."]]},
+  {n:10,s:"0596 #3",chg:1,q:"A photo of the real machine",w:"Customers' photos are theirs; you type their RAL codes anyway.",o:[
+   ["not","Not now","Nothing but text ever leaves the PC.",1],
+   ["tick","Only when you tick it for one photo; colours as a proposal","The study's ★; the photo leaves the PC (≈ 0.5 – 1.3 US ct)."],
+   ["local","On the PC: you line up a photo with the model and click each part, no AI","Nothing leaves the PC; more clicks."]]},
+  {n:11,s:"0596 #4",q:"Who makes the shots",w:"",o:[
+   ["rules","The app's own rules make three shots (no AI); the AI only picks, explains and nudges","Measured: 600 shots, 0 rule breaks.",1],
+   ["taste","The AI chooses camera numbers by its own taste","Varies more; may break rules."],
+   ["look","The AI looks at small previews and picks","Three small renders leave the PC."]]},
+  {n:12,s:"0596 #5",q:"What comes first among looks and shots",w:"",o:[
+   ["shots","\"Propose three shots\" as a button in the Cameras window – no AI, no key","Useful at once on every customer job.",1],
+   ["looks","Looks from words","Needs the tool layer."],
+   ["motion","Motion requests","Builds on lead motions."]]}]},
+ {t:"D · The review mode",d:"Checking every motion, and notes on the film from you, a colleague, the customer or an AI – each with an answer.",c:[
+  {n:13,s:"0749 #1",q:"Where the review lives",w:"",o:[
+   ["main","In the main window: list in the left panel, the card as one bar over the 3D view","55 % of a 1080p screen stays 3D view (65 % at 1440p).",1],
+   ["own","A window of its own","Good with two screens."],
+   ["side","In the side panel","Nothing new, but sections 1 – 7 get pushed down."]]},
+  {n:14,s:"0749 #2",q:"What is built first",w:"",o:[
+   ["motions","Motions first: every motion, try before it counts, checks in words, a \"checked\" mark","Helps every customer job from day one.",1],
+   ["notes","Film notes first","Motions after."],
+   ["both","Both side by side","More merging, more usage at once."]]},
+  {n:15,s:"0749 #4",q:"Someone without the app – a colleague, or your customer",w:"For the services work this is how a customer reviews your film.",o:[
+   ["page","One page with the film; a small notes file comes back","They play, stop, type, \"Save my notes\", mail the file; you drop it on the app. The project never changes.",1],
+   ["list","Only a printable list, answers by mail","You type their remarks yourself."],
+   ["app","Colleagues use the app read-only on a shared folder","Not for customers."]]},
+  {n:16,s:"0749 #5",q:"Who may close a note",w:"",o:[
+   ["writer","Its writer or the project's owner","Anyone else's close shows as \"… asks to close\".",1],
+   ["any","Anyone",""],["only","Only its writer",""]]},
+  {n:17,s:"0749 #6",q:"What \"fix yourself\" means",w:"",o:[
+   ["me","\"I fix it\" – the one who answers","One button.",1],
+   ["writer","The note's writer fixes it","The button reads \"Back to <name>\"."]]},
+  {n:18,s:"0749 #7",q:"Notes still open when a film goes out",w:"",o:[
+   ["warn","Make says \"3 notes still open\" and lets you go on","\"Kept for later\" does not count.",1],
+   ["block","Make refuses until every note has an answer",""],
+   ["say","Say nothing",""]]},
+  {n:19,s:"0749 #8",q:"The AI looking at the film",w:"Sonnet found 5 of 5 planted faults; ~US$0.07 – 0.16 for a film of 8 clips. Pictures leave the PC, so only where choice 2 allows them.",o:[
+   ["click","Off; per click, the cost shown first; only where the project allows \"Text and pictures\"","Its remarks come in as notes \"by the AI\".",1],
+   ["never","Never – only the app's own rules","Nothing leaves the PC."],
+   ["auto","By itself after every Quick look","Pictures leave the PC without a click."]]},
+  {n:20,s:"0749 #9",q:"The review in the Client view (in front of a customer)",w:"Other people's notes hold names and reasons a customer must never see.",o:[
+   ["look","Looking only: motions with their marks and checks, the test move","No try, no Apply, nobody else's notes.",1],
+   ["remark","Looking, and the customer can add a remark","Into a file of its own."],
+   ["hide","Hidden in the Client view",""]]}]}];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const box=document.getElementById("groups");
+box.innerHTML=G.map(g=>`<section class="grp"><h2>${esc(g.t)}</h2><p>${esc(g.d)}</p>${g.c.map(c=>`
+ <div class="ch" role="radiogroup" aria-labelledby="q${c.n}">
+  <h3 id="q${c.n}"><span class="n">${c.n}</span> ${esc(c.q)} ${c.chg?'<span class="tag t-chg">changed</span>':''}<span class="tag" style="border:1px solid var(--line);color:var(--dim)">${esc(c.s)}</span></h3>
+  ${c.w?`<p class="why">${esc(c.w)}</p>`:'<div style="height:4px"></div>'}
+  ${c.o.map(o=>`<label class="opt"><input type="radio" name="c${c.n}" id="c${c.n}-${o[0]}" value="${o[0]}" ${o[3]?'checked':''}><b>${o[3]?'★ ':''}${esc(o[1])}</b>${o[2]?`<small>${esc(o[2])}</small>`:''}</label>`).join('')}
+ </div>`).join('')}</section>`).join('')+
+ `<section class="grp"><div class="parked"><span class="tag t-off">parked</span> <b>Only for the key way, not asked now:</b> the helper's default model (0593 #2, 0750 #2 – ★ was Sonnet) and where the key lives (0593 #4 – ★ was Windows' password store). They come back if you ever choose the key way.</div></section>`;
+
+const all=G.flatMap(g=>g.c);
+document.getElementById("nChoices").textContent=all.length;
+const lineEl=document.getElementById("line"),note=document.getElementById("note");
+function line(){
+ const p=all.map(c=>{const v=document.querySelector(`input[name="c${c.n}"]:checked`);const o=c.o.find(x=>v&&x[0]===v.value);return `${c.n} ${v?v.value:"–"}${o&&o[3]?"★":""}`});
+ const n=note.value.trim();
+ return "AI and review picks (21 Dec): "+p.join(" · ")+(n?" · Note: "+n.replace(/\s+/g," "):"");
+}
+const upd=()=>{lineEl.textContent=line()};
+document.addEventListener("change",upd);note.addEventListener("input",upd);upd();
+document.getElementById("copy").addEventListener("click",async()=>{
+ const t=line(),d=document.getElementById("done"),cb=document.getElementById("copyBox");
+ try{await navigator.clipboard.writeText(t);d.textContent="Copied – paste it into the lead chat";cb.style.display="none"}
+ catch(e){cb.value=t;cb.style.display="block";cb.focus();cb.select();d.textContent="Select and copy the text below"}
+});
+addEventListener("claude:export",e=>e.detail.setRows("#groups",all.map(c=>{const v=document.querySelector(`input[name="c${c.n}"]:checked`);const o=c.o.find(x=>v&&x[0]===v.value);return{"#":String(c.n),"Choice":c.q,"Picked":o?o[1]:"",
+ "Recommended":(c.o.find(x=>x[3])||[])[1]||""}})));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

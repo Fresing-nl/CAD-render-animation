@@ -1,0 +1,9 @@
+row J1 Z.ASM True arrow now at (2.0, 0.6659, 0.53)
+row J2 Y.ASM True arrow now at (2.0, 0.004, -0.3098)
+row J3 SPINDLE True arrow now at (2.0, 0.0, 0.157)
+row J4 X.ASM True arrow now at (2.0, -0.0, -0.0741)
+Made 4 joints. Now type each joint's Min and Max
+made Z.ASM slide axis at (0.0, 0.6659, 0.53) (0.0, 0.0, 1.0)
+made Y.ASM slide axis at (0.0, 0.004, -0.3098) (-0.0, 1.0, 0.0)
+made SPINDLE rotate axis at (0.0, 0.0, 0.157) (0.0, 0.0, 1.0)
+made X.ASM slide axis at (0.0, -0.0, -0.0741) (1.0, -0.0, 0.0)

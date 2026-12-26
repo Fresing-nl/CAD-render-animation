@@ -1,0 +1,13 @@
+clean:
+ one deck -> no problem said
+two decks 0.2 m apart in height, one through the other -> no problem said
+m1's stair comes down through the deck m2 -> no problem said
+   m1's stair footprint y [15.0, 15.0, 10.94, 10.94]  m2 deck y 9..13
+rooms [('r1', 600), ('r2', 30)]
+deck at 3.2 m through the walls of a 4 m high office in the hall -> no problem said
+L hall corners in the room: [True, True, False, True]
+L hall, turned deck [(18.9, 9.5), (12.5, 15.9), (6.1, 9.5), (12.5, 3.1)] -> [('mezz_wall', True)]
+L hall, deck [(5.1, 8.7), (10.7, 3.1), (14.9, 7.3), (9.3, 12.9)] with the inner wall corner (12, 10) under it: True -> no problem said
+roller 4 x 4.5 in the wall at y 20
+deck at 3.2 m right across a 4.5 m roller door -> no problem said
+decks whose longest flight is over 3 m (with landings): [(5.85, 3.019), (8.65, 3.009), (8.7, 3.026), (8.85, 3.013), (8.9, 3.03), (11.45, 3.003), (11.5, 3.016), (11.55, 3.03)] … 14 of 205

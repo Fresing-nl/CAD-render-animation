@@ -1,0 +1,16 @@
+Info: Imported test_car.step (from cache: file unchanged since last import)
+test_car.step wheel radius 0.36 bounds z 0.001
+  Forward 0.0 | COLOR+SHADOW: ground 0.001, tyres -0.000 m above it | QUAY: ground 0.001, tyres +0.000 m above it | SKY: ground 0.001, tyres +0.000 m above it | FACTORY: ground 0.001, tyres +0.000 m above it | bounds z 0.001
+  Forward 0.25 | COLOR+SHADOW: ground 0.001, tyres -0.001 m above it | QUAY: ground -0.146, tyres +0.146 m above it | SKY: ground -0.146, tyres +0.146 m above it | FACTORY: ground -0.146, tyres +0.146 m above it | bounds z 0.001
+  Forward 1.0 | COLOR+SHADOW: ground 0.001, tyres -0.000 m above it | QUAY: ground -0.104, tyres +0.104 m above it | SKY: ground -0.104, tyres +0.104 m above it | FACTORY: ground -0.104, tyres +0.104 m above it | bounds z 0.001
+  Forward 2.0 | COLOR+SHADOW: ground 0.001, tyres -0.000 m above it | QUAY: ground -0.148, tyres +0.148 m above it | SKY: ground -0.148, tyres +0.148 m above it | FACTORY: ground -0.148, tyres +0.148 m above it | bounds z 0.001
+  Forward 5.0 | COLOR+SHADOW: ground 0.001, tyres -0.001 m above it | QUAY: ground -0.077, tyres +0.077 m above it | SKY: ground -0.077, tyres +0.077 m above it | FACTORY: ground -0.077, tyres +0.077 m above it | bounds z 0.001
+  Forward 20.0 | COLOR+SHADOW: ground 0.001, tyres -0.000 m above it | QUAY: ground -0.138, tyres +0.138 m above it | SKY: ground -0.138, tyres +0.138 m above it | FACTORY: ground -0.138, tyres +0.138 m above it | bounds z 0.001
+Info: Imported test_truck.step (from cache: file unchanged since last import)
+test_truck.step wheel radius 0.52 bounds z 0.0
+  Forward 0.0 | COLOR+SHADOW: ground 0.000, tyres -0.000 m above it | QUAY: ground 0.000, tyres +0.000 m above it | SKY: ground 0.000, tyres +0.000 m above it | FACTORY: ground 0.000, tyres +0.000 m above it | bounds z 0.0
+  Forward 0.25 | COLOR+SHADOW: ground 0.000, tyres -0.000 m above it | QUAY: ground -0.181, tyres +0.181 m above it | SKY: ground -0.181, tyres +0.181 m above it | FACTORY: ground -0.181, tyres +0.181 m above it | bounds z 0.0
+  Forward 1.0 | COLOR+SHADOW: ground 0.000, tyres -0.000 m above it | QUAY: ground -0.147, tyres +0.147 m above it | SKY: ground -0.147, tyres +0.147 m above it | FACTORY: ground -0.147, tyres +0.147 m above it | bounds z 0.0
+  Forward 2.0 | COLOR+SHADOW: ground 0.000, tyres +0.001 m above it | QUAY: ground -0.212, tyres +0.213 m above it | SKY: ground -0.212, tyres +0.213 m above it | FACTORY: ground -0.212, tyres +0.213 m above it | bounds z 0.0
+  Forward 5.0 | COLOR+SHADOW: ground 0.000, tyres +0.000 m above it | QUAY: ground -0.089, tyres +0.089 m above it | SKY: ground -0.089, tyres +0.089 m above it | FACTORY: ground -0.089, tyres +0.089 m above it | bounds z 0.0
+  Forward 20.0 | COLOR+SHADOW: ground 0.000, tyres +0.001 m above it | QUAY: ground -0.215, tyres +0.216 m above it | SKY: ground -0.215, tyres +0.216 m above it | FACTORY: ground -0.215, tyres +0.216 m above it | bounds z 0.0

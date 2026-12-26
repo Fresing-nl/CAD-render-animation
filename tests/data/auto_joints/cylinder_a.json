@@ -1,0 +1,31 @@
+{
+ "model": "cylinder_a",
+ "step": "test_cylinder_a.step",
+ "links": {
+  "ARM": "/ARM\\.ASM#1/",
+  "B1": "/CYL\\.ASM#1/CYL\\.BARREL#1/",
+  "R1": "/CYL\\.ASM#1/CYL\\.ROD#1/",
+  "B2": "/CYL\\.ASM#2/CYL\\.BARREL#1/",
+  "R2": "/CYL\\.ASM#2/CYL\\.ROD#1/",
+  "TB": "/TELE\\.ASM#1/TELE\\.BARREL#",
+  "TS": "/TELE\\.ASM#1/TELE\\.STAGE#",
+  "TR": "/TELE\\.ASM#1/TELE\\.ROD#"
+ },
+ "either": "PIN",
+ "joints": [
+  {"a": "base", "b": "ARM", "kind": "turn", "point_mm": [300.0, 0.0, 1800.0], "direction": [0.0, 1.0, 0.0], "note": "the arm's pivot in the post's fork (PIVOT)"},
+  {"a": "base", "b": "B1", "kind": "turn", "point_mm": [1500.0, 240.0, 450.0], "direction": [0.0, 1.0, 0.0], "note": "barrel pin on BASE.PIN (cylinder at y 240)"},
+  {"a": "B1", "b": "R1", "kind": "slide", "point_mm": [1500.0, 240.0, 450.0], "direction": [0.707106781, 0.0, 0.707106781], "note": "the rod along the cylinder, pin to pin (45°)"},
+  {"a": "R1", "b": "ARM", "kind": "turn", "point_mm": [2400.0, 240.0, 1350.0], "direction": [0.0, 1.0, 0.0], "note": "rod eye on ARM.ROD.PIN"},
+  {"a": "base", "b": "B2", "kind": "turn", "point_mm": [1500.0, 960.0, 450.0], "direction": [0.0, 1.0, 0.0], "note": "barrel pin on BASE.PIN (cylinder at y 960)"},
+  {"a": "B2", "b": "R2", "kind": "slide", "point_mm": [1500.0, 960.0, 450.0], "direction": [0.707106781, 0.0, 0.707106781], "note": "the rod along the cylinder, pin to pin (45°)"},
+  {"a": "R2", "b": "ARM", "kind": "turn", "point_mm": [2400.0, 960.0, 1350.0], "direction": [0.0, 1.0, 0.0], "note": "rod eye on ARM.ROD.PIN"},
+  {"a": "base", "b": "TB", "kind": "turn", "point_mm": [1500.0, 600.0, 450.0], "direction": [0.0, 1.0, 0.0], "note": "telescopic barrel on BASE.PIN"},
+  {"a": "TB", "b": "TS", "kind": "slide", "point_mm": [1500.0, 600.0, 450.0], "direction": [0.707106781, 0.0, 0.707106781], "note": "the stage out of the barrel"},
+  {"a": "TS", "b": "TR", "kind": "slide", "point_mm": [1500.0, 600.0, 450.0], "direction": [0.707106781, 0.0, 0.707106781], "note": "the rod out of the stage"},
+  {"a": "TR", "b": "ARM", "kind": "turn", "point_mm": [2400.0, 600.0, 1350.0], "direction": [0.0, 1.0, 0.0], "note": "telescopic rod eye on ARM.ROD.PIN"}
+ ],
+ "cylinders": 3,
+ "mechanisms": 0,
+ "source": "tools/make_test_cylinder.py: PIVOT (300, 1800), BARREL_PIN (1500, 450), ROD_PIN (2400, 1350), every pin along Y; cylinders at y CYL_Y 240 / 960 and the telescopic one at TELE_Y 600 (tour set 'cylinder' makes the arm's 'Luff' joint at (0.3, 0.6, 1.8) m along Y). Three cylinders (two plain, one telescopic with a stage); their loops with the arm are cylinders, not mechanisms. Pins sit on either side."
+}

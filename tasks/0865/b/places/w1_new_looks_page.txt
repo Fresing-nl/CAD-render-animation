@@ -1,0 +1,8 @@
+looks of 0820b without a size on the page: ['cassette', 'cassette_mix', 'perforated', 'standing_seam', 'larch', 'plaster', 'brick_painted', 'cast_concrete', 'half_paint', 'brick_white', 'roof_tiles', 'roof_green', 'roof_solar', 'floor_tiles', 'wood_blocks', 'door_timber']
+brick            likeness   0.86   page spread 0.101  app spread 0.106   mean 0.350 / 0.348   has a size: True
+concrete         likeness   0.98   page spread 0.045  app spread 0.046   mean 0.511 / 0.510   has a size: True
+real	2m0.303s
+looks of 0820b without a size on the page: ['cassette', 'cassette_mix', 'perforated', 'standing_seam', 'larch', 'plaster', 'brick_painted', 'cast_concrete', 'half_paint', 'brick_white', 'roof_tiles', 'roof_green', 'roof_solar', 'floor_tiles', 'wood_blocks', 'door_timber']
+brick_painted    likeness  -0.01   page spread 0.022  app spread 0.096   mean 0.799 / 0.809   has a size: False
+floor_tiles      likeness   0.00   page spread 0.021  app spread 0.051   mean 0.298 / 0.314   has a size: False
+real	1m33.152s

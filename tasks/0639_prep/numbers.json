@@ -1,0 +1,123 @@
+{
+ "F2 machine feet z": -0.9,
+ "blender switch away_s": 0.33,
+ "blender test mill": {
+  "apply_s": 2.3,
+  "capacity_t": 10.0,
+  "contents": 0.191,
+  "crane": {
+   "bay": 6.0,
+   "bracket_on": "columns",
+   "bracket_out": 0.34,
+   "brackets": [
+    0.09,
+    5.974,
+    11.858,
+    17.742,
+    23.626,
+    29.51
+   ],
+   "capacity_t": 10.0,
+   "colour": "RAL 1003",
+   "colour_hook": "",
+   "colour_runway": "",
+   "colour_trolley": "",
+   "control": "PENDANT",
+   "girders": 2,
+   "hook_low": 0.8,
+   "keep_free": 0.0,
+   "kind": "BRIDGE",
+   "length": 29.599999999999998,
+   "name": "Workshop crane",
+   "pendant_at": 0.85,
+   "rail_z": 4.85145960065715,
+   "remote": true,
+   "runway": true,
+   "span": 13.56,
+   "supports": "BRACKETS",
+   "version": 1,
+   "walkway": "AUTO"
+  },
+  "crane_and_motion": 0.014,
+  "hall": [
+   30.0,
+   15.0,
+   7.0
+  ],
+  "notes": [],
+  "workshop": 2.074,
+  "workshop_faces": 1083
+ },
+ "plan bench 1.2 x 0.8 x 1.4": {
+  "capacity_t": 5.0,
+  "hall_m": [
+   30.0,
+   15.0,
+   7.0
+  ],
+  "hook_high_m": 5.57,
+  "notes": [],
+  "plan_s": 0.298,
+  "rail_m": 5.03,
+  "shapes": 89,
+  "span_m": 13.56
+ },
+ "plan big 14 x 9 x 9": {
+  "capacity_t": 32.0,
+  "hall_m": [
+   42.0,
+   20.0,
+   13.5
+  ],
+  "hook_high_m": 11.17,
+  "notes": [],
+  "plan_s": 0.309,
+  "rail_m": 10.45,
+  "shapes": 89,
+  "span_m": 18.24
+ },
+ "plan frame 8 x 4 x 4": {
+  "capacity_t": 20.0,
+  "hall_m": [
+   36.0,
+   15.0,
+   8.5
+  ],
+  "hook_high_m": 6.46,
+  "notes": [],
+  "plan_s": 0.601,
+  "rail_m": 5.84,
+  "shapes": 89,
+  "span_m": 13.44
+ },
+ "plan test mill 2.5 x 2.2 x 2.8": {
+  "capacity_t": 10.0,
+  "hall_m": [
+   30.0,
+   15.0,
+   7.0
+  ],
+  "hook_high_m": 5.4,
+  "notes": [],
+  "plan_s": 0.278,
+  "rail_m": 4.85,
+  "shapes": 89,
+  "span_m": 13.56
+ },
+ "plan too wide 10 x 34 x 6": {
+  "capacity_t": 32.0,
+  "hall_m": [
+   36.0,
+   36.5,
+   10.5
+  ],
+  "hook_high_m": 8.15,
+  "notes": [
+   "The machine is 34.0 m across: the hall is as wide as a crane spans (35 m), the machine fills it."
+  ],
+  "plan_s": 0.336,
+  "rail_m": 7.09,
+  "shapes": 51,
+  "span_m": 34.37
+ }
+}

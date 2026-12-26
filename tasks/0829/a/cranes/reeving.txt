@@ -1,0 +1,12 @@
+AT-100   plate    100 t |  8 falls x  6.5 t: the winch lifts   43.8 t =  44 % of the plate | rope 20 mm breaks at  25.7 t, x falls   205.6 t: safety at the plate's load 2.06
+AT-250   plate    250 t | 12 falls x  8.5 t: the winch lifts   79.8 t =  32 % of the plate | rope 22 mm breaks at  31.1 t, x falls   373.2 t: safety at the plate's load 1.49
+AT-40    plate     40 t |  4 falls x  4.5 t: the winch lifts   16.3 t =  41 % of the plate | rope 16 mm breaks at  16.4 t, x falls    65.8 t: safety at the plate's load 1.64
+AT-500   plate    500 t | 16 falls x 10.0 t: the winch lifts  116.5 t =  23 % of the plate | rope 24 mm breaks at  37.0 t, x falls   592.2 t: safety at the plate's load 1.18
+CC-100   plate    100 t |  8 falls x  8.0 t: the winch lifts   53.9 t =  54 % of the plate | rope 22 mm breaks at  31.1 t, x falls   248.8 t: safety at the plate's load 2.49
+CC-1600  plate   1600 t | 28 falls x 25.0 t: the winch lifts  416.6 t =  26 % of the plate | rope 36 mm breaks at  83.3 t, x falls  2331.7 t: safety at the plate's load 1.46
+CC-300   plate    300 t | 14 falls x 12.0 t: the winch lifts  126.8 t =  42 % of the plate | rope 26 mm breaks at  43.4 t, x falls   608.1 t: safety at the plate's load 2.03
+CC-750   plate    750 t | 20 falls x 17.0 t: the winch lifts  231.0 t =  31 % of the plate | rope 30 mm breaks at  57.8 t, x falls  1156.6 t: safety at the plate's load 1.54
+KB-100   plate     30 t |  1 falls x  3.5 t: the winch lifts    3.4 t =  11 % of the plate | rope 14 mm breaks at  12.6 t, x falls    12.6 t: safety at the plate's load 0.42
+KB-20    plate      8 t |  1 falls x  1.2 t: the winch lifts    1.2 t =  14 % of the plate | rope 8 mm breaks at   4.1 t, x falls     4.1 t: safety at the plate's load 0.51
+KB-200   plate     52 t |  1 falls x  5.0 t: the winch lifts    4.8 t =   9 % of the plate | rope 18 mm breaks at  20.8 t, x falls    20.8 t: safety at the plate's load 0.40
+KB-50    plate     16 t |  1 falls x  2.0 t: the winch lifts    1.9 t =  12 % of the plate | rope 12 mm breaks at   9.3 t, x falls     9.3 t: safety at the plate's load 0.58

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0570 · Backgrounds round 2 – pick page</title>
+<style>
+:root{color-scheme:light}html,body{background:#fff}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d232a;margin:0;padding:0 16px 120px}
+main{max-width:1200px;margin:0 auto}
+h1{font-size:26px;margin:24px 0 4px}h2{margin-top:40px;border-bottom:2px solid #e2e6ea;padding-bottom:4px}
+h3 small{font-weight:400;color:#6a737d}
+.note{color:#4b545c;font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+figure{margin:0}figure img,figure video{width:100%;height:auto;display:block;border:1px solid #d8dde2;border-radius:4px}
+figcaption{font-size:13px;color:#4b545c;margin-top:2px}
+section{padding:6px 0 14px;border-bottom:1px solid #eef0f2}
+.faults{margin:6px 0}.fix .cost{color:#6a737d;font-size:14px;margin-left:6px}
+.pick{display:flex;flex-wrap:wrap;gap:6px 14px;background:#f5f7f9;border:1px solid #e2e6ea;border-radius:6px;
+padding:8px 10px;margin:8px 0}
+.pick label{white-space:nowrap}.tablewrap{overflow-x:auto}
+table.rank{border-collapse:collapse;width:100%;font-size:14px}table.rank td,table.rank th{border:1px solid #dfe3e7;
+padding:4px 6px;text-align:left;vertical-align:top}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #0b6bcb;padding:8px 12px;
+display:flex;gap:10px;align-items:center}
+#bar code{flex:1;font-size:13px;overflow:auto;white-space:nowrap;background:#f5f7f9;padding:6px;border-radius:4px}
+#bar button{font:inherit;padding:6px 14px;background:#0b6bcb;color:#fff;border:0;border-radius:4px;cursor:pointer}
+#zoom{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;overflow:auto;z-index:9;cursor:zoom-out}
+#zoom img{display:block;margin:0 auto;max-width:none}
+.missing{color:#a33}
+@media (max-width:700px){.pick label{white-space:normal}.row,.row3{grid-template-columns:1fr}body{padding:0 10px 140px}#bar{flex-wrap:wrap}}
+</style></head><body><main>
+<h1>0570 · Backgrounds round 2 – pick page</h1>
+<p>Every one-click background judged on two invented models, five fixes tried, and four new backgrounds built as
+prototypes: the <b>workshop with a working overhead crane</b>, the <b>drydock</b>, the <b>building site</b> and the
+<b>industrial yard</b>. Pick per block; ★ is my recommendation (already ticked). The bar at the bottom copies your
+picks for the lead chat.</p>
+<p class="note">Measured on the web machine: 4 cores, no graphics card, Cycles on the processor. Your RTX 3090 is
+many times faster – the times only compare backgrounds with each other.</p>
+<p><a href="#today">1 · Today's 11</a> · <a href="#fixes">2 · Five fixes</a> · <a href="#new">3 · New backgrounds</a>
+· <a href="#rank">Ranked list</a></p>
+
+<h2 id="today">1 · Today's 11 backgrounds, judged</h2>
+<p class="note">Each picture: the app's own background on the test crane and on the Lifting AT-100 in its Working pose, the app's own camera fit, 1280 × 720, <b>Preview</b> quality (128 samples). Render times on the web machine (4 cores, no graphics card). Click a picture to see it full size.</p>
+<section class="bg" id="k-COLOR"><h3>Plain colour <small>(COLOR)</small></h3>
+<p>Clean and quick; the right look for a product shot.</p><div class="row">
+<figure><a href="img/before_crane_COLOR.jpg" class="zoom"><img src="img/before_crane_COLOR.jpg" alt="Test crane – 54 s" loading="lazy"></a><figcaption>Test crane – 54 s</figcaption></figure>
+<figure><a href="img/before_at100_COLOR.jpg" class="zoom"><img src="img/before_at100_COLOR.jpg" alt="AT-100 – 44 s" loading="lazy"></a><figcaption>AT-100 – 44 s</figcaption></figure>
+</div><ol class="faults"><li>The backdrop burns out to pure white: the machine looks cut out and pasted on.</li><li>The shadow is faint and very long (the studio&#x27;s low key light) – the machine hardly stands on anything.</li><li>A big machine (AT-100) comes out small in an empty white field.</li></ol>
+<p class="fix"><b>Fix:</b> Keep. A soft floor tone (a few % grey) and a tighter contact shadow; frame big machines closer (Scene lane). <span class="cost">Cost: low</span></p></section>
+<section class="bg" id="k-TRANSPARENT"><h3>Transparent <small>(TRANSPARENT)</small></h3>
+<p>Renders like Plain colour, with a see-through background for the user&#x27;s own.</p><div class="row">
+<figure><a href="img/before_crane_TRANSPARENT.jpg" class="zoom"><img src="img/before_crane_TRANSPARENT.jpg" alt="Test crane – 55 s" loading="lazy"></a><figcaption>Test crane – 55 s</figcaption></figure>
+<figure><a href="img/before_at100_TRANSPARENT.jpg" class="zoom"><img src="img/before_at100_TRANSPARENT.jpg" alt="AT-100 – 44 s" loading="lazy"></a><figcaption>AT-100 – 44 s</figcaption></figure>
+</div><ol class="faults"><li>Same as Plain colour (it is the same studio until the picture is saved).</li><li>The shadow catcher&#x27;s faint long shadow carries into the user&#x27;s own background.</li></ol>
+<p class="fix"><b>Fix:</b> Keep as it is; the contact-shadow change of Plain colour helps here too. <span class="cost">Cost: none</span></p></section>
+<section class="bg" id="k-SKY"><h3>Sky <small>(SKY)</small></h3>
+<p>Sky light and a sun: good light, but nothing under the machine.</p><div class="row">
+<figure><a href="img/before_crane_SKY.jpg" class="zoom"><img src="img/before_crane_SKY.jpg" alt="Test crane – 62 s" loading="lazy"></a><figcaption>Test crane – 62 s</figcaption></figure>
+<figure><a href="img/before_at100_SKY.jpg" class="zoom"><img src="img/before_at100_SKY.jpg" alt="AT-100 – 50 s" loading="lazy"></a><figcaption>AT-100 – 50 s</figcaption></figure>
+</div><ol class="faults"><li>Looking down, everything under the horizon is a flat grey plane – &#x27;grey nothing&#x27;.</li><li>The hard sun shadow lies on that grey plane: reads as a test render, not a place.</li><li>No scale: nothing tells how big the machine is.</li></ol>
+<p class="fix"><b>Fix:</b> F5: a ground to the horizon – grass far, a gravel pad under the machine. <span class="cost">Cost: low (2 materials, 24 triangles)</span> <a href="#fixes">→ prototyped: F5</a></p></section>
+<section class="bg" id="k-HDRI"><h3>360° photo <small>(HDRI)</small></h3>
+<p>With a photo picked it is as good as the photo; without one it is a dark studio.</p><div class="row">
+<figure><a href="img/before_crane_HDRI.jpg" class="zoom"><img src="img/before_crane_HDRI.jpg" alt="Test crane – 57 s" loading="lazy"></a><figcaption>Test crane – 57 s</figcaption></figure>
+<figure><a href="img/before_at100_HDRI.jpg" class="zoom"><img src="img/before_at100_HDRI.jpg" alt="AT-100 – 49 s" loading="lazy"></a><figcaption>AT-100 – 49 s</figcaption></figure>
+</div><ol class="faults"><li>Without a photo: a dark grey void with a dim machine.</li><li>Nothing in the app says &#x27;pick a photo&#x27; in the picture itself.</li><li>The photo&#x27;s ground is never under the machine&#x27;s shadow (0311&#x27;s photo ground is still open).</li></ol>
+<p class="fix"><b>Fix:</b> Show a ground like F5 until a photo is picked; the photo libraries (0506–0512) bring the rest. <span class="cost">Cost: low</span></p></section>
+<section class="bg" id="k-SEA"><h3>Sea <small>(SEA)</small></h3>
+<p>Good water. The machine stands on nothing in it.</p><div class="row">
+<figure><a href="img/before_crane_SEA.jpg" class="zoom"><img src="img/before_crane_SEA.jpg" alt="Test crane – 99 s" loading="lazy"></a><figcaption>Test crane – 99 s</figcaption></figure>
+<figure><a href="img/before_at100_SEA.jpg" class="zoom"><img src="img/before_at100_SEA.jpg" alt="AT-100 – 92 s" loading="lazy"></a><figcaption>AT-100 – 92 s</figcaption></figure>
+</div><ol class="faults"><li>A white foam patch round the machine&#x27;s foot reads as snow or ice, not water round a structure.</li><li>The machine stands in the open sea with no foundation, vessel or platform: it only makes sense for a monopile or jacket.</li><li>A land machine (AT-100) in the open sea makes no sense at all.</li></ol>
+<p class="fix"><b>Fix:</b> Draw a foundation top (a transition piece) under the machine, or steer the user to Vessel deck; the foam patch only where a structure meets the water (Sea lane). <span class="cost">Cost: low–medium</span></p></section>
+<section class="bg" id="k-DECK"><h3>Vessel deck <small>(DECK)</small></h3>
+<p>A working deck with containers and railings – readable for the crane.</p><div class="row">
+<figure><a href="img/before_crane_DECK.jpg" class="zoom"><img src="img/before_crane_DECK.jpg" alt="Test crane – 84 s" loading="lazy"></a><figcaption>Test crane – 84 s</figcaption></figure>
+<figure><a href="img/before_at100_DECK.jpg" class="zoom"><img src="img/before_at100_DECK.jpg" alt="AT-100 – 117 s" loading="lazy"></a><figcaption>AT-100 – 117 s</figcaption></figure>
+</div><ol class="faults"><li>The hull is a box: from any wider view the &#x27;vessel&#x27; reads as a pontoon or a barge.</li><li>The deck is one flat grey plate; the deckhouse a stack of white boxes.</li><li>The railings are thin and far apart; no bulwark, no bitts, no deck gear.</li></ol>
+<p class="fix"><b>Fix:</b> F3: a ship&#x27;s hull (bow, stern, sheer, bulwark) round the same deck. <span class="cost">Cost: low (+≈ 1,600 triangles)</span> <a href="#fixes">→ prototyped: F3</a></p></section>
+<section class="bg" id="k-QUAY"><h3>Quayside <small>(QUAY)</small></h3>
+<p>Sound concrete and water, but empty.</p><div class="row">
+<figure><a href="img/before_crane_QUAY.jpg" class="zoom"><img src="img/before_crane_QUAY.jpg" alt="Test crane – 77 s" loading="lazy"></a><figcaption>Test crane – 77 s</figcaption></figure>
+<figure><a href="img/before_at100_QUAY.jpg" class="zoom"><img src="img/before_at100_QUAY.jpg" alt="AT-100 – 103 s" loading="lazy"></a><figcaption>AT-100 – 103 s</figcaption></figure>
+</div><ol class="faults"><li>A wide empty concrete apron, very bright – nothing moored, nothing to lift from or to.</li><li>The tall shed sits between camera and machine on the big model (AT-100): half the picture is a white box.</li><li>Clean concrete with no wear, stains or wet edge.</li></ol>
+<p class="fix"><b>Fix:</b> F4: a vessel moored along the quay, stained and wet dock concrete. <span class="cost">Cost: low (+≈ 2,100 triangles)</span> <a href="#fixes">→ prototyped: F4</a></p></section>
+<section class="bg" id="k-FACTORY"><h3>Factory hall <small>(FACTORY)</small></h3>
+<p>A tidy hall; the most &#x27;render-like&#x27; of the halls.</p><div class="row">
+<figure><a href="img/before_crane_FACTORY.jpg" class="zoom"><img src="img/before_crane_FACTORY.jpg" alt="Test crane – 133 s" loading="lazy"></a><figcaption>Test crane – 133 s</figcaption></figure>
+<figure><a href="img/before_at100_FACTORY.jpg" class="zoom"><img src="img/before_at100_FACTORY.jpg" alt="AT-100 – 41 s" loading="lazy"></a><figcaption>AT-100 – 41 s</figcaption></figure>
+</div><ol class="faults"><li>Flat, shadowless light: the studio light comes in through the walls (they are see-through for every ray, so the camera can look in); the light lines in the roof light nothing.</li><li>Spotless white floor and walls – no wear, no work.</li><li>A big machine sees the hall from outside: a doll&#x27;s house in a dark grey void.</li></ol>
+<p class="fix"><b>Fix:</b> F1: the hall keeps its own light (walls see-through for the camera only, lamps under the light lines). F2: a used floor. <span class="cost">Cost: F1: 1.45–1.9 × the time (too slow as it is); F2: free</span> <a href="#fixes">→ prototyped: F1 F2</a></p></section>
+<section class="bg" id="k-CNC"><h3>CNC workshop <small>(CNC)</small></h3>
+<p>Green floor and a row of machines – reads as a workshop.</p><div class="row">
+<figure><a href="img/before_crane_CNC.jpg" class="zoom"><img src="img/before_crane_CNC.jpg" alt="Test crane – 164 s" loading="lazy"></a><figcaption>Test crane – 164 s</figcaption></figure>
+<figure><a href="img/before_at100_CNC.jpg" class="zoom"><img src="img/before_at100_CNC.jpg" alt="AT-100 – 70 s" loading="lazy"></a><figcaption>AT-100 – 70 s</figcaption></figure>
+</div><ol class="faults"><li>The same flat light as the factory hall.</li><li>The CNC machines are plain boxes in one row.</li><li>Clean floor, nothing on the benches.</li></ol>
+<p class="fix"><b>Fix:</b> F1 + F2 (shared with every hall); later: pack machines with more shape (Assets lane). <span class="cost">Cost: as F1+F2</span> <a href="#fixes">→ prototyped: F1 F2</a></p></section>
+<section class="bg" id="k-ASSEMBLY"><h3>Assembly hall <small>(ASSEMBLY)</small></h3>
+<p>Space for big machines, a crane runway – but the crane is scenery and the hall is empty.</p><div class="row">
+<figure><a href="img/before_crane_ASSEMBLY.jpg" class="zoom"><img src="img/before_crane_ASSEMBLY.jpg" alt="Test crane – 97 s" loading="lazy"></a><figcaption>Test crane – 97 s</figcaption></figure>
+<figure><a href="img/before_at100_ASSEMBLY.jpg" class="zoom"><img src="img/before_at100_ASSEMBLY.jpg" alt="AT-100 – 48 s" loading="lazy"></a><figcaption>AT-100 – 48 s</figcaption></figure>
+</div><ol class="faults"><li>The overhead crane cannot move (scenery only) and is not a crane of the Lifting plans.</li><li>Sparse: a few benches and pallets far away; flat light.</li><li>A tall machine: the camera ends up outside the hall.</li></ol>
+<p class="fix"><b>Fix:</b> F1 + F2, and the new Workshop with a working crane (below) as its successor. <span class="cost">Cost: as F1+F2</span> <a href="#fixes">→ prototyped: F1 F2</a></p></section>
+<section class="bg" id="k-WAREHOUSE"><h3>Warehouse <small>(WAREHOUSE)</small></h3>
+<p>The best of the halls: racks full of goods give scale and depth.</p><div class="row">
+<figure><a href="img/before_crane_WAREHOUSE.jpg" class="zoom"><img src="img/before_crane_WAREHOUSE.jpg" alt="Test crane – 158 s" loading="lazy"></a><figcaption>Test crane – 158 s</figcaption></figure>
+<figure><a href="img/before_at100_WAREHOUSE.jpg" class="zoom"><img src="img/before_at100_WAREHOUSE.jpg" alt="AT-100 – 88 s" loading="lazy"></a><figcaption>AT-100 – 88 s</figcaption></figure>
+</div><ol class="faults"><li>Flat light (as every hall).</li><li>Racks repeat the same boxes – visible in a close shot.</li><li>Slow: 105,000–167,000 triangles of racks and goods, the slowest hall to render (158 s for the test crane).</li></ol>
+<p class="fix"><b>Fix:</b> F1 + F2; racks as instances (one rack mesh, many copies) to save build time and memory. <span class="cost">Cost: as F1+F2</span> <a href="#fixes">→ prototyped: F1 F2</a></p></section>
+<h2 id="fixes">2 · Five fixes, prototyped – before and after</h2>
+<p class="note">Prototypes in <code>tasks/0570/fixes.py</code>, applied to the background the app built (nothing in the app changed). Same camera, size and quality as the before picture.</p>
+<section class="fixbox" id="fix-F1"><h3>F1 · Hall light</h3><p>The hall&#x27;s walls stay see-through for the camera, but block light: the hall is lit by lamps under its light lines and a little by its windows and skylights. Shadows under the machine, light pools on the floor, darker corners.</p>
+<div class="row"><figure><a href="img/b_crane_FACTORY.jpg" class="zoom"><img src="img/b_crane_FACTORY.jpg" alt="Before – crane FACTORY – 133 s" loading="lazy"></a><figcaption>Before – crane FACTORY – 133 s</figcaption></figure><figure><a href="img/a_crane_FACTORY.jpg" class="zoom"><img src="img/a_crane_FACTORY.jpg" alt="After – 219 s (1.64 ×)" loading="lazy"></a><figcaption>After – 219 s (1.64 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/b_crane_ASSEMBLY.jpg" class="zoom"><img src="img/b_crane_ASSEMBLY.jpg" alt="Before – crane ASSEMBLY – 97 s" loading="lazy"></a><figcaption>Before – crane ASSEMBLY – 97 s</figcaption></figure><figure><a href="img/a_crane_ASSEMBLY.jpg" class="zoom"><img src="img/a_crane_ASSEMBLY.jpg" alt="After – 185 s (1.90 ×)" loading="lazy"></a><figcaption>After – 185 s (1.90 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/b_at100_ASSEMBLY.jpg" class="zoom"><img src="img/b_at100_ASSEMBLY.jpg" alt="Before – at100 ASSEMBLY – 48 s" loading="lazy"></a><figcaption>Before – at100 ASSEMBLY – 48 s</figcaption></figure><figure><a href="img/a_at100_ASSEMBLY.jpg" class="zoom"><img src="img/a_at100_ASSEMBLY.jpg" alt="After – 64 s (1.34 ×)" loading="lazy"></a><figcaption>After – 64 s (1.34 ×)</figcaption></figure></div>
+<div class="pick" data-name="F1"><label><input type="radio" name="F1" value="yes"> Build it</label><label><input type="radio" name="F1" value="later" checked> Later / redo cheaper ★</label><label><input type="radio" name="F1" value="no"> No</label></div></section>
+<section class="fixbox" id="fix-F2"><h3>F2 · Used hall floor</h3><p>Worn paint where traffic goes, tyre tracks along the hall, a few oil stains, a little gloss – one app-made material per floor colour.</p>
+<div class="row"><figure><a href="img/b_crane_CNC.jpg" class="zoom"><img src="img/b_crane_CNC.jpg" alt="Before – crane CNC – 164 s" loading="lazy"></a><figcaption>Before – crane CNC – 164 s</figcaption></figure><figure><a href="img/a_crane_CNC.jpg" class="zoom"><img src="img/a_crane_CNC.jpg" alt="After – 238 s (1.45 ×)" loading="lazy"></a><figcaption>After – 238 s (1.45 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/b_crane_WAREHOUSE.jpg" class="zoom"><img src="img/b_crane_WAREHOUSE.jpg" alt="Before – crane WAREHOUSE – 158 s" loading="lazy"></a><figcaption>Before – crane WAREHOUSE – 158 s</figcaption></figure><figure><a href="img/a_crane_WAREHOUSE.jpg" class="zoom"><img src="img/a_crane_WAREHOUSE.jpg" alt="After – 242 s (1.53 ×)" loading="lazy"></a><figcaption>After – 242 s (1.53 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/crop_after_crane_CNC.jpg" class="zoom"><img src="img/crop_after_crane_CNC.jpg" alt="100 % crop of the after picture: the used floor" loading="lazy"></a><figcaption>100 % crop of the after picture: the used floor</figcaption></figure></div>
+<div class="pick" data-name="F2"><label><input type="radio" name="F2" value="yes" checked> Build it ★</label><label><input type="radio" name="F2" value="later"> Later / redo cheaper</label><label><input type="radio" name="F2" value="no"> No</label></div></section>
+<section class="fixbox" id="fix-F3"><h3>F3 · Ship&#x27;s hull under the deck</h3><p>The deck plate, containers, railings and house stay; the box hull gives way to a hull with a bow, a stern, sheer and a bulwark (an invented hull, red below the waterline).</p>
+<div class="row"><figure><a href="img/b_at100_DECK.jpg" class="zoom"><img src="img/b_at100_DECK.jpg" alt="Before – at100 DECK – 117 s" loading="lazy"></a><figcaption>Before – at100 DECK – 117 s</figcaption></figure><figure><a href="img/a_at100_DECK.jpg" class="zoom"><img src="img/a_at100_DECK.jpg" alt="After – 88 s (0.75 ×)" loading="lazy"></a><figcaption>After – 88 s (0.75 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/b_crane_DECK.jpg" class="zoom"><img src="img/b_crane_DECK.jpg" alt="Before – crane DECK – 84 s" loading="lazy"></a><figcaption>Before – crane DECK – 84 s</figcaption></figure><figure><a href="img/a_crane_DECK.jpg" class="zoom"><img src="img/a_crane_DECK.jpg" alt="After – 77 s (0.91 ×)" loading="lazy"></a><figcaption>After – 77 s (0.91 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/crop_after_at100_DECK.jpg" class="zoom"><img src="img/crop_after_at100_DECK.jpg" alt="100 % crop of the after picture: the new hull&#x27;s stern and side" loading="lazy"></a><figcaption>100 % crop of the after picture: the new hull&#x27;s stern and side</figcaption></figure></div>
+<div class="pick" data-name="F3"><label><input type="radio" name="F3" value="yes" checked> Build it ★</label><label><input type="radio" name="F3" value="later"> Later / redo cheaper</label><label><input type="radio" name="F3" value="no"> No</label></div></section>
+<section class="fixbox" id="fix-F4"><h3>F4 · Life on the quay</h3><p>An invented vessel moored along the quay with its lines on the bollards; the apron gets stained, wet-edged dock concrete.</p>
+<div class="row"><figure><a href="img/b_crane_QUAY.jpg" class="zoom"><img src="img/b_crane_QUAY.jpg" alt="Before – crane QUAY – 77 s" loading="lazy"></a><figcaption>Before – crane QUAY – 77 s</figcaption></figure><figure><a href="img/a_crane_QUAY.jpg" class="zoom"><img src="img/a_crane_QUAY.jpg" alt="After – 72 s (0.94 ×)" loading="lazy"></a><figcaption>After – 72 s (0.94 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/b_at100_QUAY.jpg" class="zoom"><img src="img/b_at100_QUAY.jpg" alt="Before – at100 QUAY – 103 s" loading="lazy"></a><figcaption>Before – at100 QUAY – 103 s</figcaption></figure><figure><a href="img/a_at100_QUAY.jpg" class="zoom"><img src="img/a_at100_QUAY.jpg" alt="After – 80 s (0.78 ×)" loading="lazy"></a><figcaption>After – 80 s (0.78 ×)</figcaption></figure></div>
+<div class="pick" data-name="F4"><label><input type="radio" name="F4" value="yes" checked> Build it ★</label><label><input type="radio" name="F4" value="later"> Later / redo cheaper</label><label><input type="radio" name="F4" value="no"> No</label></div></section>
+<section class="fixbox" id="fix-F5"><h3>F5 · A ground under the sky</h3><p>Grass to the horizon and a gravel pad under the machine instead of the grey plane: the sun&#x27;s shadow falls on a place.</p>
+<div class="row"><figure><a href="img/b_at100_SKY.jpg" class="zoom"><img src="img/b_at100_SKY.jpg" alt="Before – at100 SKY – 50 s" loading="lazy"></a><figcaption>Before – at100 SKY – 50 s</figcaption></figure><figure><a href="img/a_at100_SKY.jpg" class="zoom"><img src="img/a_at100_SKY.jpg" alt="After – 45 s (0.90 ×)" loading="lazy"></a><figcaption>After – 45 s (0.90 ×)</figcaption></figure></div>
+<div class="row"><figure><a href="img/b_crane_SKY.jpg" class="zoom"><img src="img/b_crane_SKY.jpg" alt="Before – crane SKY – 62 s" loading="lazy"></a><figcaption>Before – crane SKY – 62 s</figcaption></figure><figure><a href="img/a_crane_SKY.jpg" class="zoom"><img src="img/a_crane_SKY.jpg" alt="After – 72 s (1.16 ×)" loading="lazy"></a><figcaption>After – 72 s (1.16 ×)</figcaption></figure></div>
+<div class="pick" data-name="F5"><label><input type="radio" name="F5" value="yes" checked> Build it ★</label><label><input type="radio" name="F5" value="later"> Later / redo cheaper</label><label><input type="radio" name="F5" value="no"> No</label></div></section>
+
+<h2 id="new">3 · New backgrounds</h2>
+<p class="note">Prototypes in <code>tasks/0570/proto_layouts.py</code> (the layouts), <code>protomats.py</code>
+(new app-made materials) and <code>proto_crane.py</code> (the working crane), built through the app's own
+background code. Pictures 1280 × 720 Preview; the drydock's B and C mocks 960 × 540.</p>
+
+<section class="new" id="n-workshop"><h3>Workshop with a working overhead crane <small>(owner)</small></h3><div class="row"><figure><a href="img/p_workshop_hero.jpg" class="zoom"><img src="img/p_workshop_hero.jpg" alt="The workshop round the test crane – 151 s" loading="lazy"></a><figcaption>The workshop round the test crane – 151 s</figcaption></figure><figure><video src="img/workshop_clip.mp4" controls loop muted playsinline preload="metadata" poster="img/p_workshop_hero.jpg"></video><figcaption>The clip: bridge, trolley, then the hook down and up – the three joints keyed, nothing else.</figcaption></figure></div>
+<p>A hall sized round the machine (today's assembly hall), with a <b>double-girder overhead crane that really
+moves</b>: the bridge runs along the hall, the trolley across, the hook goes up and down. They are three ordinary
+joints of the app – <b>Bridge</b>, <b>Trolley</b>, <b>Hoist</b> – and the two rope falls follow the hoist (6 rope pieces
+each, as the way covers follow their axis). So the crane plays in Lead motions and in an animation step like any
+machine, and the clip above is nothing but three keyed joints. Around it: welding bays with orange curtains, a
+cantilever rack with steel, plates on trestles, gas bottles, a tool trolley, an open roller door with the yard
+outside.</p>
+<p>The crane is made by the app (24 m span here, 5.2 m lift, 15,900 triangles), imported like a STEP model and
+marked as scenery (<code>fr_scenery</code>, as the demo's wind park): it is not counted as the machine, so the hall
+keeps fitting the user's model.</p>
+<p><b>One crane, three users:</b> a pure crane module (shapes + rig sheet: span, rail height, lift, capacity class,
+single / double girder, pendant / radio) is shared by (1) <b>this background</b> – a ready hall with a ready crane;
+(2) <b>0571's maker</b> – the same crane on a runway the user draws in his own workshop; (3) <b>Lifting L8</b> – the
+same crane as a library item with its WLL, so a lift plan can use the hall's crane and check it.</p>
+<div class="pick" data-name="workshop"><label><input type="radio" name="workshop" value="yes" checked> Build it (first of the new ones) ★</label><label><input type="radio" name="workshop" value="later"> Later</label><label><input type="radio" name="workshop" value="no"> No</label></div><p><b>The crane's home:</b></p><div class="pick" data-name="crane_split"><label><input type="radio" name="crane_split" value="shared" checked> One crane module, used by this background, 0571&#x27;s maker and Lifting L8 ★</label><label><input type="radio" name="crane_split" value="bg_only"> Only in this background for now</label></div></section>
+<section class="new" id="n-drydock"><h3>Drydock <small>(owner)</small></h3>
+<p>What would a user put in a drydock? Three honest answers: (A) a machine being <b>mobilised on a ship's deck</b>
+while the ship stands dry – the cable-lay and offshore crane users; (B) a machine standing <b>on the dock floor</b>
+beside a ship being built or repaired – yard equipment, big cranes, the scale of a ship behind; (C) the same in a
+<b>floating dock</b> – a U-shaped pontoon lying in the harbour. A and B are one graving dock (dock walls with steps,
+keel blocks, a gate, cranes on rails, the yard round it) with a switch where the machine stands; C is a second build.
+The ship is <b>invented</b> (the same hull as F3's) – never a real shipyard, a real vessel or any real equipment.</p>
+<p>Built from today's pieces + 4 new app-made materials (dock concrete stained towards its foot, keel-block oak,
+dock water, hull paint). A project stores only the choice and its settings; the dock is rebuilt.</p>
+<div class="row3"><figure><a href="img/p_drydock_deck.jpg" class="zoom"><img src="img/p_drydock_deck.jpg" alt="A · Graving dock, machine on the ship&#x27;s deck – 62 s" loading="lazy"></a><figcaption>A · Graving dock, machine on the ship&#x27;s deck – 62 s</figcaption></figure><figure><a href="img/p_drydock_floor.jpg" class="zoom"><img src="img/p_drydock_floor.jpg" alt="B · Graving dock, machine on the dock floor – 28 s" loading="lazy"></a><figcaption>B · Graving dock, machine on the dock floor – 28 s</figcaption></figure><figure><a href="img/p_drydock_floating.jpg" class="zoom"><img src="img/p_drydock_floating.jpg" alt="C · Floating dock – 22 s" loading="lazy"></a><figcaption>C · Floating dock – 22 s</figcaption></figure></div><div class="pick" data-name="drydock"><label><input type="radio" name="drydock" value="deck"> A · machine on the ship&#x27;s deck</label><label><input type="radio" name="drydock" value="floor"> B · machine on the dock floor</label><label><input type="radio" name="drydock" value="both" checked> A and B (one background, a switch) ★</label><label><input type="radio" name="drydock" value="floating"> C · floating dock</label><label><input type="radio" name="drydock" value="later"> Later</label></div></section>
+<section class="new" id="n-site"><h3>Building site <small>(0311 ★)</small></h3><div class="row"><figure><a href="img/p_site_at100.jpg" class="zoom"><img src="img/p_site_at100.jpg" alt="Building site round the AT-100 – 50 s" loading="lazy"></a><figcaption>Building site round the AT-100 – 50 s</figcaption></figure><figure><a href="img/p_site_crane.jpg" class="zoom"><img src="img/p_site_crane.jpg" alt="Building site round the test crane – 86 s" loading="lazy"></a><figcaption>Building site round the test crane – 86 s</figcaption></figure></div>
+<p>Gravel ground with grass beyond, a site fence, site huts (stacked containers), a skip, rebar and pallets, barriers,
+sand and gravel heaps, a far mobile crane, a ring of trees. 0311's first pick; for cranes, lifting plans and machines
+being delivered. Today's pieces + gravel, grass, sand, asphalt, fence mesh, bark and leaves materials (all
+app-made).</p>
+<div class="pick" data-name="site"><label><input type="radio" name="site" value="yes" checked> Build it ★</label><label><input type="radio" name="site" value="later"> Later</label><label><input type="radio" name="site" value="no"> No</label></div></section>
+<section class="new" id="n-yard"><h3>Industrial yard <small>(0311 ★)</small></h3><div class="row"><figure><a href="img/p_yard_crane.jpg" class="zoom"><img src="img/p_yard_crane.jpg" alt="Industrial yard round the test crane – 63 s" loading="lazy"></a><figcaption>Industrial yard round the test crane – 63 s</figcaption></figure><figure><a href="img/p_yard_at100.jpg" class="zoom"><img src="img/p_yard_at100.jpg" alt="Industrial yard round the AT-100 – 42 s" loading="lazy"></a><figcaption>Industrial yard round the AT-100 – 42 s</figcaption></figure></div>
+<p>An asphalt yard with parking bays, the hall's outside wall with its doors, a fence, lamp posts, containers,
+pallets, an IBC and a gas rack. For machines and vehicles outdoors next to a hall – the "outside" of the
+workshop.</p>
+<div class="pick" data-name="yard"><label><input type="radio" name="yard" value="yes" checked> Build it ★</label><label><input type="radio" name="yard" value="later"> Later</label><label><input type="radio" name="yard" value="no"> No</label></div></section>
+
+<h3 id="rank">The ranked list</h3>
+<div class="tablewrap"><table class="rank">
+<tr><th>#</th><th>Background</th><th>Who needs it</th><th>Built from</th><th>Cost</th></tr>
+<tr><td>1 ★</td><td>Workshop with a working overhead crane</td><td>everyone with a machine made in a hall; lifting
+plans in a hall (L8)</td><td>today's pieces + the shared crane module</td><td>medium</td></tr>
+<tr><td>2 ★</td><td>Drydock A + B (graving dock, a switch)</td><td>offshore cranes, cable lay, ship equipment, big
+yard machines</td><td>today's pieces + 4 materials</td><td>medium</td></tr>
+<tr><td>3 ★</td><td>Building site</td><td>cranes, lifting plans, deliveries</td><td>today's pieces + ground
+materials</td><td>low</td></tr>
+<tr><td>4 ★</td><td>Industrial yard</td><td>machines and vehicles outdoors</td><td>today's pieces</td><td>low</td></tr>
+<tr><td>5</td><td>Fabrication / assembly quay with a crawler crane</td><td>offshore wind, big lifts</td><td>QUAY +
+F4 + a crawler crane from the Lifting library as scenery</td><td>low</td></tr>
+<tr><td>6</td><td>Onshore wind farm</td><td>wind, blade lifts</td><td>0311's prototype; turbines from
+<code>demo_model/turbine.py</code></td><td>medium</td></tr>
+<tr><td>7</td><td>Test bay / pit</td><td>machines being tested (load tests, FAT)</td><td>a hall + a pit + test weights</td>
+<td>low</td></tr>
+<tr><td>8</td><td>Showroom / exhibition stand</td><td>sales pictures</td><td>the studio + a stand floor, walls with the
+brand kit</td><td>low</td></tr>
+<tr><td>9</td><td>Harbour basin (extends QUAY)</td><td>cable lay, offshore loading</td><td>QUAY + F4</td><td>low</td></tr>
+<tr><td>10</td><td>Drydock C · floating dock</td><td>ship equipment</td><td>today's pieces</td><td>low</td></tr>
+<tr><td>11</td><td>Road &amp; crossroads, beach / landfall, meadow</td><td>vehicles, landfall</td><td>0311 – after the
+maker (0571) for curves, slopes and plants</td><td>maker</td></tr>
+<tr><td>–</td><td>Forest edge, snow, desert</td><td>rarely</td><td>the maker / weather</td><td>–</td></tr>
+</table></div>
+<p>Pick the next ones after the four above:</p>
+
+
+<p>Next after the four (pick any):</p>
+<div class="pick" data-name="next" data-multi="1">
+<label><input type="checkbox" name="next" value="fabquay" checked> Fabrication quay with a crawler crane ★</label>
+<label><input type="checkbox" name="next" value="windfarm"> Onshore wind farm</label>
+<label><input type="checkbox" name="next" value="testbay"> Test bay / pit</label>
+<label><input type="checkbox" name="next" value="showroom"> Showroom / stand</label>
+<label><input type="checkbox" name="next" value="harbour"> Harbour basin</label>
+</div>
+</main>
+<div id="bar"><code id="pickline"></code><button id="copy" type="button">Copy</button></div>
+<div id="zoom"><img alt=""></div>
+<script>
+const line=document.getElementById('pickline');
+function update(){const parts=[];document.querySelectorAll('.pick').forEach(p=>{const n=p.dataset.name;
+if(p.dataset.multi){const v=[...p.querySelectorAll('input:checked')].map(i=>i.value);parts.push(n+'='+(v.join('+')||'none'));}
+else{const c=p.querySelector('input:checked');parts.push(n+'='+(c?c.value:'?'));}});
+line.textContent='0570 pick: '+parts.join(', ');}
+document.addEventListener('change',update);update();
+document.getElementById('copy').onclick=async()=>{const t=line.textContent;try{await navigator.clipboard.writeText(t);}
+catch(e){const r=document.createRange();r.selectNodeContents(line);const s=getSelection();s.removeAllRanges();s.addRange(r);
+document.execCommand('copy');}document.getElementById('copy').textContent='Copied';
+setTimeout(()=>document.getElementById('copy').textContent='Copy',1500);};
+const z=document.getElementById('zoom');
+document.querySelectorAll('a.zoom').forEach(a=>a.onclick=e=>{e.preventDefault();z.querySelector('img').src=a.href;
+z.style.display='block';});z.onclick=()=>{z.style.display='none';};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')z.style.display='none';});
+</script></body></html>

@@ -1,0 +1,20 @@
+{
+ "placed": 11228,
+ "unique": 1995,
+ "fasteners": 4940,
+ "fastener_share": 0.44,
+ "faces_unique": 42626,
+ "bspline_faces": 576,
+ "bspline_share": 0.014,
+ "levels": 6,
+ "nurbs_converted": 29,
+ "nameless": 9,
+ "changed_unique": [],
+ "changed_placed": 0,
+ "revision": "A",
+ "small": false,
+ "root": "OSS-TOPSIDE-M01",
+ "seconds_shapes": 43.0,
+ "seconds": 65.0,
+ "mb": 206.3
+}

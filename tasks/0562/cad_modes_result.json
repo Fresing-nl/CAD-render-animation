@@ -1,0 +1,892 @@
+{
+ "dark": {
+  "name": "Dark (today)",
+  "mode": {
+   "format": 2,
+   "kind": "fresing-mode",
+   "name": "Dark (today)",
+   "level": "builtin",
+   "base": "Dark",
+   "changed": {}
+  },
+  "red": 3,
+  "lines": [
+   [
+    "Text on buttons",
+    6.1,
+    4.5,
+    true
+   ],
+   [
+    "Text in the side panel",
+    10.6,
+    4.5,
+    true
+   ],
+   [
+    "Text in menus",
+    6.2,
+    4.5,
+    true
+   ],
+   [
+    "Text in the 3D view",
+    10.6,
+    3.0,
+    true
+   ],
+   [
+    "Grey hints in the side panel",
+    3.9,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (top)",
+    10.6,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (bottom)",
+    10.6,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (top)",
+    3.7,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (bottom)",
+    3.7,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (top)",
+    6.5,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (bottom)",
+    6.5,
+    3.0,
+    true
+   ],
+   [
+    "Selection apart from the clash red (ΔE)",
+    24,
+    25,
+    false
+   ],
+   [
+    "Selection apart from the warning amber (ΔE)",
+    39,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the error red (ΔE)",
+    27,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the picking magenta (ΔE)",
+    108,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the measuring blue (ΔE)",
+    131,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the joint arrow yellow (ΔE)",
+    57,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the app colour (ΔE)",
+    103,
+    25,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (deuteranopia)",
+    2,
+    22,
+    false
+   ],
+   [
+    "Selection apart from clash red / amber (protanopia)",
+    10,
+    22,
+    false
+   ],
+   [
+    "Selection colour off the panel markers",
+    0,
+    0,
+    true
+   ],
+   [
+    "Grid visible but quiet (top)",
+    1.74,
+    1.3,
+    true
+   ],
+   [
+    "Grid visible but quiet (bottom)",
+    1.74,
+    1.3,
+    true
+   ]
+  ],
+  "meaning": {
+   "clash red": 3.4,
+   "warning amber": 6.7,
+   "error red": 3.1,
+   "picking magenta": 3.9,
+   "measuring blue": 6.7,
+   "joint arrow yellow": 8.4
+  },
+  "fields": {
+   "view_3d.space.gradients.background_type": "SINGLE_COLOR",
+   "view_3d.space.gradients.high_gradient": "#303030",
+   "view_3d.space.gradients.gradient": "#303030",
+   "view_3d.grid": "#545454",
+   "view_3d.object_selected": "#ED5700",
+   "view_3d.object_active": "#FFA028",
+   "view_3d.space.text": "#E6E6E6",
+   "regions.sidebars.back": "#303030",
+   "user_interface.panel_text": "#E6E6E6",
+   "user_interface.wcol_regular.inner": "#545454",
+   "user_interface.wcol_regular.text": "#E6E6E6"
+  }
+ },
+ "fresing_light": {
+  "name": "Fresing Light (0549)",
+  "mode": {
+   "format": 2,
+   "kind": "fresing-mode",
+   "name": "Fresing Light (0549)",
+   "level": "builtin",
+   "base": "Light",
+   "changed": {
+    "text": "#000000",
+    "panels": "#C4C4C4"
+   }
+  },
+  "red": 5,
+  "lines": [
+   [
+    "Text on buttons",
+    15.2,
+    4.5,
+    true
+   ],
+   [
+    "Text in the side panel",
+    12.0,
+    4.5,
+    true
+   ],
+   [
+    "Text in menus",
+    6.9,
+    4.5,
+    true
+   ],
+   [
+    "Text in the 3D view",
+    3.5,
+    3.0,
+    true
+   ],
+   [
+    "Grey hints in the side panel",
+    3.5,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (top)",
+    3.5,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (bottom)",
+    3.5,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (top)",
+    1.7,
+    3.0,
+    false
+   ],
+   [
+    "Selection outline on the 3D view (bottom)",
+    1.7,
+    3.0,
+    false
+   ],
+   [
+    "Active part's outline on the 3D view (top)",
+    3.1,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (bottom)",
+    3.1,
+    3.0,
+    true
+   ],
+   [
+    "Selection apart from the clash red (ΔE)",
+    23,
+    25,
+    false
+   ],
+   [
+    "Selection apart from the warning amber (ΔE)",
+    40,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the error red (ΔE)",
+    27,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the picking magenta (ΔE)",
+    108,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the measuring blue (ΔE)",
+    133,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the joint arrow yellow (ΔE)",
+    57,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the app colour (ΔE)",
+    104,
+    25,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (deuteranopia)",
+    3,
+    22,
+    false
+   ],
+   [
+    "Selection apart from clash red / amber (protanopia)",
+    11,
+    22,
+    false
+   ],
+   [
+    "Selection colour off the panel markers",
+    0,
+    0,
+    true
+   ],
+   [
+    "Grid visible but quiet (top)",
+    3.55,
+    1.3,
+    true
+   ],
+   [
+    "Grid visible but quiet (bottom)",
+    3.55,
+    1.3,
+    true
+   ]
+  ],
+  "meaning": {
+   "clash red": 1.5,
+   "warning amber": 3.0,
+   "error red": 1.4,
+   "picking magenta": 1.8,
+   "measuring blue": 3.0,
+   "joint arrow yellow": 3.8
+  },
+  "fields": {
+   "view_3d.space.gradients.background_type": "SINGLE_COLOR",
+   "view_3d.space.gradients.high_gradient": "#646464",
+   "view_3d.space.gradients.gradient": "#646464",
+   "view_3d.grid": "#000000",
+   "view_3d.object_selected": "#F15800",
+   "view_3d.object_active": "#FFAA40",
+   "view_3d.space.text": "#000000",
+   "regions.sidebars.back": "#C4C4C4",
+   "user_interface.panel_text": "#000000",
+   "user_interface.wcol_regular.inner": "#DBDBDB",
+   "user_interface.wcol_regular.text": "#000000"
+  }
+ },
+ "cool_light": {
+  "name": "Cool light",
+  "mode": {
+   "format": 2,
+   "kind": "fresing-mode",
+   "name": "Cool light",
+   "level": "builtin",
+   "base": "Light",
+   "changed": {
+    "text": "#000000",
+    "panels": "#CDD3DA",
+    "view3d": "#F4F6F9",
+    "view3d_top": "#B7C4D3",
+    "selection": "#1F5FD1"
+   },
+   "gradient": "LINEAR",
+   "outline": 2
+  },
+  "red": 0,
+  "lines": [
+   [
+    "Text on buttons",
+    15.2,
+    4.5,
+    true
+   ],
+   [
+    "Text in the side panel",
+    13.9,
+    4.5,
+    true
+   ],
+   [
+    "Text in menus",
+    6.9,
+    4.5,
+    true
+   ],
+   [
+    "Text in the 3D view",
+    19.4,
+    3.0,
+    true
+   ],
+   [
+    "Grey hints in the side panel",
+    3.6,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (top)",
+    11.9,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (bottom)",
+    19.4,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (top)",
+    3.3,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (bottom)",
+    5.4,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (top)",
+    5.3,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (bottom)",
+    8.7,
+    3.0,
+    true
+   ],
+   [
+    "Selection apart from the clash red (ΔE)",
+    141,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the warning amber (ΔE)",
+    140,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the error red (ΔE)",
+    115,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the picking magenta (ΔE)",
+    74,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the measuring blue (ΔE)",
+    60,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the joint arrow yellow (ΔE)",
+    152,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the app colour (ΔE)",
+    134,
+    25,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (deuteranopia)",
+    133,
+    22,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (protanopia)",
+    110,
+    22,
+    true
+   ],
+   [
+    "Selection colour off the panel markers",
+    0,
+    0,
+    true
+   ],
+   [
+    "Grid visible but quiet (top)",
+    1.5,
+    1.3,
+    true
+   ],
+   [
+    "Grid visible but quiet (bottom)",
+    2.46,
+    1.3,
+    true
+   ]
+  ],
+  "meaning": {
+   "clash red": 2.2,
+   "warning amber": 1.1,
+   "error red": 2.4,
+   "picking magenta": 1.9,
+   "measuring blue": 1.1,
+   "joint arrow yellow": 1.1
+  },
+  "fields": {
+   "view_3d.space.gradients.background_type": "LINEAR",
+   "view_3d.space.gradients.high_gradient": "#B7C4D3",
+   "view_3d.space.gradients.gradient": "#F4F6F9",
+   "view_3d.grid": "#9A9FA6",
+   "view_3d.object_selected": "#1F5FD1",
+   "view_3d.object_active": "#164292",
+   "view_3d.space.text": "#000000",
+   "regions.sidebars.back": "#CDD3DA",
+   "user_interface.panel_text": "#000000",
+   "user_interface.wcol_regular.inner": "#DBDBDB",
+   "user_interface.wcol_regular.text": "#000000"
+  }
+ },
+ "soft_light": {
+  "name": "Soft light",
+  "mode": {
+   "format": 2,
+   "kind": "fresing-mode",
+   "name": "Soft light",
+   "level": "builtin",
+   "base": "Light",
+   "changed": {
+    "text": "#000000",
+    "panels": "#C4C4C4",
+    "view3d": "#D3D6DA",
+    "view3d_top": "#FBFBFC",
+    "selection": "#1F5FD1"
+   },
+   "gradient": "LINEAR",
+   "outline": 2
+  },
+  "red": 0,
+  "lines": [
+   [
+    "Text on buttons",
+    15.2,
+    4.5,
+    true
+   ],
+   [
+    "Text in the side panel",
+    12.0,
+    4.5,
+    true
+   ],
+   [
+    "Text in menus",
+    6.9,
+    4.5,
+    true
+   ],
+   [
+    "Text in the 3D view",
+    14.4,
+    3.0,
+    true
+   ],
+   [
+    "Grey hints in the side panel",
+    3.5,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (top)",
+    20.3,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (bottom)",
+    14.4,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (top)",
+    5.6,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (bottom)",
+    4.0,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (top)",
+    9.1,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (bottom)",
+    6.5,
+    3.0,
+    true
+   ],
+   [
+    "Selection apart from the clash red (ΔE)",
+    141,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the warning amber (ΔE)",
+    140,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the error red (ΔE)",
+    115,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the picking magenta (ΔE)",
+    74,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the measuring blue (ΔE)",
+    60,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the joint arrow yellow (ΔE)",
+    152,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the app colour (ΔE)",
+    134,
+    25,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (deuteranopia)",
+    133,
+    22,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (protanopia)",
+    110,
+    22,
+    true
+   ],
+   [
+    "Selection colour off the panel markers",
+    0,
+    0,
+    true
+   ],
+   [
+    "Grid visible but quiet (top)",
+    2.33,
+    1.3,
+    true
+   ],
+   [
+    "Grid visible but quiet (bottom)",
+    1.65,
+    1.3,
+    true
+   ]
+  ],
+  "meaning": {
+   "clash red": 2.7,
+   "warning amber": 1.3,
+   "error red": 2.9,
+   "picking magenta": 2.3,
+   "measuring blue": 1.4,
+   "joint arrow yellow": 1.1
+  },
+  "fields": {
+   "view_3d.space.gradients.background_type": "LINEAR",
+   "view_3d.space.gradients.high_gradient": "#FBFBFC",
+   "view_3d.space.gradients.gradient": "#D3D6DA",
+   "view_3d.grid": "#A6A7A9",
+   "view_3d.object_selected": "#1F5FD1",
+   "view_3d.object_active": "#164292",
+   "view_3d.space.text": "#000000",
+   "regions.sidebars.back": "#C4C4C4",
+   "user_interface.panel_text": "#000000",
+   "user_interface.wcol_regular.inner": "#DBDBDB",
+   "user_interface.wcol_regular.text": "#000000"
+  }
+ },
+ "cool_dark": {
+  "name": "Cool dark",
+  "mode": {
+   "format": 2,
+   "kind": "fresing-mode",
+   "name": "Cool dark",
+   "level": "builtin",
+   "base": "Dark",
+   "changed": {
+    "view3d": "#1E2329",
+    "view3d_top": "#4A5563",
+    "selection": "#6FA8FF"
+   },
+   "gradient": "LINEAR",
+   "outline": 2
+  },
+  "red": 0,
+  "lines": [
+   [
+    "Text on buttons",
+    6.1,
+    4.5,
+    true
+   ],
+   [
+    "Text in the side panel",
+    10.6,
+    4.5,
+    true
+   ],
+   [
+    "Text in menus",
+    6.2,
+    4.5,
+    true
+   ],
+   [
+    "Text in the 3D view",
+    12.7,
+    3.0,
+    true
+   ],
+   [
+    "Grey hints in the side panel",
+    3.9,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (top)",
+    6.1,
+    3.0,
+    true
+   ],
+   [
+    "Text in the 3D view (bottom)",
+    12.7,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (top)",
+    3.1,
+    3.0,
+    true
+   ],
+   [
+    "Selection outline on the 3D view (bottom)",
+    6.6,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (top)",
+    4.3,
+    3.0,
+    true
+   ],
+   [
+    "Active part's outline on the 3D view (bottom)",
+    9.1,
+    3.0,
+    true
+   ],
+   [
+    "Selection apart from the clash red (ΔE)",
+    136,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the warning amber (ΔE)",
+    122,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the error red (ΔE)",
+    110,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the picking magenta (ΔE)",
+    85,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the measuring blue (ΔE)",
+    30,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the joint arrow yellow (ΔE)",
+    131,
+    25,
+    true
+   ],
+   [
+    "Selection apart from the app colour (ΔE)",
+    112,
+    25,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (deuteranopia)",
+    116,
+    22,
+    true
+   ],
+   [
+    "Selection apart from clash red / amber (protanopia)",
+    98,
+    22,
+    true
+   ],
+   [
+    "Selection colour off the panel markers",
+    0,
+    0,
+    true
+   ],
+   [
+    "Grid visible but quiet (top)",
+    1.33,
+    1.3,
+    true
+   ],
+   [
+    "Grid visible but quiet (bottom)",
+    2.77,
+    1.3,
+    true
+   ]
+  ],
+  "meaning": {
+   "clash red": 1.9,
+   "warning amber": 3.9,
+   "error red": 1.8,
+   "picking magenta": 2.3,
+   "measuring blue": 3.8,
+   "joint arrow yellow": 4.8
+  },
+  "fields": {
+   "view_3d.space.gradients.background_type": "LINEAR",
+   "view_3d.space.gradients.high_gradient": "#4A5563",
+   "view_3d.space.gradients.gradient": "#1E2329",
+   "view_3d.grid": "#61676F",
+   "view_3d.object_selected": "#6FA8FF",
+   "view_3d.object_active": "#A1C6FF",
+   "view_3d.space.text": "#E6E6E6",
+   "regions.sidebars.back": "#303030",
+   "user_interface.panel_text": "#E6E6E6",
+   "user_interface.wcol_regular.inner": "#545454",
+   "user_interface.wcol_regular.text": "#E6E6E6"
+  }
+ }
+}

@@ -1,0 +1,13 @@
+1 drag into a store on the hill, store moved 1 m
+  dragged in: machine's feet at +1.98 m; ground +1.83 m; hall floor +1.98 m -> machine +0.00 m off its floor
+  store moved 1 m: machine's feet at +1.98 m; ground -0.15 m; hall floor +0.00 m -> machine +1.98 m off its floor
+  page's problems: []
+2 drag up the hill, then Outdoor > the machine's pad fitted
+  dragged: machine's feet at +2.14 m; ground +2.14 m -> +0.00 m off the ground
+  Fit the pad: machine's feet at +2.14 m; ground +0.00 m -> +2.14 m off the ground
+4 drag up the hill, then a ready-made hall round the machine (Simple page)
+  the hall stands round it: True
+  hall made: machine's feet at +2.14 m; ground -0.15 m; hall floor +0.00 m -> machine +2.14 m off its floor
+5 as 1, but by the page: a store added round the machine on the hill, then its level field
+  store added round it: machine's feet at +2.14 m; ground +1.83 m; hall floor +1.98 m -> machine +0.16 m off its floor
+  Floor level refused: The machine stands in the Store: its floor stays at 0.00 m, and the ground is fitted to it.

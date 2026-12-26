@@ -1,0 +1,96 @@
+0.2.440 task 0481a: 3 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.441 task 0575: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.442 task 0563: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.443 task 0517: 7 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.444 task 0480e: 3 own stamps -> next (1 set changed= erased), sets found productvideo, back: SAME tree
+0.2.445 task 0476c: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.446 task 0520: 4 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.447 task 0583b: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.448 task 0480h: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.449 task 0480j: 2 own stamps -> next (1 set changed= erased), sets found sequence, back: SAME tree
+0.2.450: skipped (no merge of main found next to the version commit)
+0.2.451 task 0585c: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.452 task 0585d3: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.453 task 0572e: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.454 task 0585e: to_next refused – CHANGELOG.md has more than one section main lacks (0.2.454, 0.2.453): keep only this task's, then run --to-next again
+0.2.455 task 0605: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.456 task 0609: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.457 task 0618: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.458 task 0619: 4 own stamps -> next (1 set changed= erased), sets found -, back: 2 file(s) differ
+    fresing_render/blender/tour_sets/maker.py: -@tour_set("maker", "Your floor plan under the mill", "test_mill.step", added="0.2.458", changed="0.2.458", order=495) / +@tour_set("maker", "Your floor plan under the mill", "test_mill.step", added="0.2.458", order=495)
+    tests/data/tour_versions.json: -   "changed": "0.2.458", / +   "changed": "",
+0.2.459 task 0600: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.460 task 0602: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.461 task 0583d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.462 task 0578: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.463 task 0525: 2 own stamps -> next (1 set changed= erased), sets found faces, back: SAME tree
+0.2.464 task 0603: 1 own stamps -> next (1 set changed= erased), sets found finishes, back: SAME tree
+0.2.465 task 0617: 4 own stamps -> next (1 set changed= erased), sets found -, back: 2 file(s) differ
+    fresing_render/blender/tour_sets/workshop_crane.py: -@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.465", changed="0.2.465", order=645) / +@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.465", order=645)
+    tests/data/tour_versions.json: -   "changed": "0.2.465", / +   "changed": "",
+0.2.466 task 0606: 3 own stamps -> next (1 set changed= erased), sets found lifting, back: SAME tree
+0.2.467 task 0610: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.468 task 0585d1: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.469 task 0585d2: 2 own stamps -> next (0 set changed= erased), sets found -, back: 2 file(s) differ
+    fresing_render/core/functions/lifting.py: -   tour=("lifting_own_gear",), pccheck=("lifting.own_gear",), since="0.2.466", workspaces=_LIFT)   # task 0606 / +   tour=("lifting_own_gear",), pccheck=("lifting.own_gear",), since="0.2.469", workspaces=_LIFT)   # task 0606
+    fresing_render/core/functions/scene.py: -   pccheck=("scene.overhead_crane",), since="0.2.465")       # task 0617 (the maker: 0619 / 0623) / +   pccheck=("scene.overhead_crane",), since="0.2.469")       # task 0617 (the maker: 0619 / 0623)
+0.2.470 task 0604a: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.471 task 0607: to_next refused – CHANGELOG.md has more than one section main lacks (0.2.471, 0.2.470, 0.2.469, 0.2.468): keep only this task's, then run --to-next again
+0.2.472 task 0647: 4 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.473 task 0621a: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.474 task 0627b: to_next refused – CHANGELOG.md has more than one section main lacks (0.2.474, 0.2.473, 0.2.472, 0.2.471, 0.2.470): keep only this task's, then run --to-next again
+0.2.475 task 0637: 4 own stamps -> next (1 set changed= erased), sets found cables, back: SAME tree
+0.2.476 task 0549a: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.477 task 0532c: 2 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.478 task 0572c: 4 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.479 task 0403: 7 own stamps -> next (1 set changed= erased), sets found vessel, back: SAME tree
+0.2.480 task 0536b: to_next refused – CHANGELOG.md has more than one section main lacks (0.2.480, 0.2.479): keep only this task's, then run --to-next again
+0.2.481 task 0553b: 5 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.482 task 0534: 4 own stamps -> next (1 set changed= erased), sets found sequence, back: 1 file(s) differ CHANGELOG: +
+0.2.483 task 0553d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.484 task 0658: 6 own stamps -> next (1 set changed= erased), sets found crane, back: SAME tree
+0.2.485 task 0622a: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.486 task 0620e: 9 own stamps -> next (1 set changed= erased), sets found maker, back: SAME tree
+0.2.487 task 0604e: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.488 task 0604d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.489 task 0604c: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.490 task 0604b: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.491 task 0622c: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.492 task 0622b: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.493 task 0621d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.494 task 0621c: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.495 task 0621e: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.496 task 0659b: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.497 task 0659a: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.498 task 0579b1: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.499 task 0622d: 5 own stamps -> next (1 set changed= erased), sets found -, back: 2 file(s) differ
+    fresing_render/blender/tour_sets/maker_doors.py: -@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.499", / +@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499",
+    tests/data/tour_versions.json: -   "changed": "0.2.499", / +   "changed": "",
+0.2.500 task 0604f: 5 own stamps -> next (1 set changed= erased), sets found -, back: SAME tree
+0.2.501 task 0536e: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.502 task 0612: 2 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.503 task 0662: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.504 task 0659c: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.505 task 0536f: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.506 task 0536c: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.507 task 0661: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.508 task 0660: 6 own stamps -> next (1 set changed= erased), sets found lifting, back: SAME tree
+0.2.509 task 0536i: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.510 task 0608: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.511 task 0536d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.512 task 0572d: 2 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.513: skipped (no merge of main found next to the version commit)
+0.2.514 task 0621b: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.515: skipped (no merge of main found next to the version commit)
+0.2.516: skipped (no merge of main found next to the version commit)
+0.2.517 task 0536k: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.518 task 0536j: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.519 task 0537d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.520 task 0579e: to_next refused – CHANGELOG.md has more than one section main lacks (0.2.520, 0.2.519, 0.2.518): keep only this task's, then run --to-next again
+0.2.521 task 0579c: 4 own stamps -> next (1 set changed= erased), sets found operator, back: SAME tree
+0.2.522 task 0510: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.523 task 0535: 5 own stamps -> next (1 set changed= erased), sets found -, back: 2 file(s) differ
+    fresing_render/blender/tour_sets/lay.py: -@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.523", order=225) / +@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", order=225)
+    tests/data/tour_versions.json: -   "changed": "0.2.523", / +   "changed": "",
+
+{'same': 69, 'diff': 6, 'skip': 9}

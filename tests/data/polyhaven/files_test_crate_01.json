@@ -1,0 +1,62 @@
+{
+ "blend": {
+  "1k": {
+   "blend": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/test_crate_01/test_crate_01_1k.blend",
+    "md5": "",
+    "size": 0,
+    "include": {
+     "textures/test_crate_01_diff_1k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/test_crate_01/test_crate_01_diff_1k.jpg",
+      "md5": "",
+      "size": 0
+     },
+     "../outside.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/x/outside.jpg",
+      "md5": "",
+      "size": 0
+     },
+     "textures/evil.jpg": {
+      "url": "https://evil.example/evil.jpg",
+      "md5": "",
+      "size": 0
+     }
+    }
+   }
+  },
+  "2k": {
+   "blend": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/2k/test_crate_01/test_crate_01_2k.blend",
+    "md5": "",
+    "size": 0,
+    "include": {
+     "textures/test_crate_01_diff_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/test_crate_01/test_crate_01_diff_2k.jpg",
+      "md5": "",
+      "size": 0
+     },
+     "../outside.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/x/outside.jpg",
+      "md5": "",
+      "size": 0
+     },
+     "textures/evil.jpg": {
+      "url": "https://evil.example/evil.jpg",
+      "md5": "",
+      "size": 0
+     }
+    }
+   }
+  }
+ },
+ "gltf": {},
+ "Diffuse": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/test_crate_01/test_crate_01_diff_1k.jpg",
+    "md5": "",
+    "size": 0
+   }
+  }
+ }
+}

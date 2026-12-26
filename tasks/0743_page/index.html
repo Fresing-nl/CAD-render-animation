@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0743 – A project log: hours and notes per project</title>
+<meta name="claude:search" content="A study pick page: where a log of the owner's hours and notes per project should live – inside Fresing Render, in ToolBox, both, or an existing tool – with clickable mock-ups filled with two invented projects, Copy for AI, CSV, and radio-button choices with a Copy bar.">
+<style>
+/* VOICE: a calm study sheet in Fresing's dark – findings first, then try it, then choose
+   IDEA: three mock-ups of one log (in the app, in ToolBox, both) on the same invented three weeks
+   COLOUR and TYPE: Blender's dark greys (ui_colours DARK: #303030 panel, #181818 menus and top bar), ToolBox's bar
+   #1A2027 and light ground for B / C, Fresing green #479B29, an amber star; system sans (IBM Plex if installed)
+   LAYOUT: one column up to 1080 px; mock-ups full width; tables scroll sideways on a phone */
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#303030;--menu:#181818;--btn:#545454;--text:#E6E6E6;--muted:#A8A8A8;
+  --line:#444;--green:#479B29;--green2:#5CB83A;--amber:#E8A317;--tb-bar:#1A2027;--tb-ground:#F1F3F5;--tb-surface:#fff;
+  --tb-text:#252E36;--tb-muted:#5B6670;--tb-line:#D3D9DE}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--text)}
+body{font-family:"IBM Plex Sans",system-ui,"Segoe UI",Arial,sans-serif;max-width:1080px;margin:0 auto;padding:24px 22px 170px;
+  line-height:1.5;overflow-x:clip;font-size:15px}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px}
+h2{margin-top:38px;font-size:21px;border-bottom:2px solid var(--line);padding-bottom:4px}
+h3{font-size:17px;margin:18px 0 6px}
+a{color:#8fd06f}
+.lead,.note{color:#cfcfcf}.small{font-size:13px;color:var(--muted)}
+code{background:#2a2a2a;padding:0 4px;border-radius:3px;font-size:92%}
+table.t{border-collapse:collapse;font-size:13.5px;display:block;overflow-x:auto;margin:10px 0}
+table.t th,table.t td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;text-align:left}
+table.t th{background:#2a2a2a}
+.choice{border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin:14px 0;background:#232323}
+.choice h3{margin:0 0 6px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 27px;font-size:14px;color:#c9c9c9}.star{color:var(--amber)}
+input[type=radio],input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;accent-color:var(--green)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#14301c;color:#e8f3ea;padding:10px 16px;display:flex;gap:10px;
+  align-items:center;flex-wrap:wrap;z-index:50;border-top:1px solid #2c5a37}
+#bar code{background:#22492e;color:#fff;flex:1 1 380px;padding:6px 8px;font-size:13px;word-break:break-word}
+#bar input{flex:0 1 220px;padding:6px;border-radius:3px;border:0;font:inherit;background:#f4f7f4;color:#10240f}
+#bar button{background:#6cbf6c;color:#10240f;border:0;border-radius:3px;padding:7px 16px;font:inherit;font-weight:700;
+  cursor:pointer;min-height:36px}
+/* the mock-up switcher */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.seg button{background:#2a2a2a;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px 14px;font:inherit;
+  cursor:pointer;min-height:40px}
+.seg button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.mock{position:relative;border:1px solid #555;border-radius:8px;overflow:hidden;margin:8px 0 6px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.cap{font-size:13px;color:var(--muted);margin:4px 0 16px}
+/* A: the app */
+.bl-top{background:var(--menu);display:flex;align-items:center;gap:2px;padding:0 6px;height:34px;font-size:13px;
+  color:#ddd;white-space:nowrap;overflow:hidden;position:relative}
+.bl-top .fr{background:var(--green);color:#fff;font-weight:700;border-radius:4px;padding:0 5px;margin-right:6px;font-size:12px}
+.bl-top span.m{padding:4px 8px;border-radius:3px}.bl-top .sp{flex:1}
+.bl-top button.timeline{background:#262626;border:1px solid #3a3a3a;color:#e6e6e6;border-radius:4px;padding:3px 10px;font:inherit;
+  cursor:pointer;display:flex;gap:6px;align-items:center}
+.bl-top button.timeline b{font-weight:600}
+.pop{position:absolute;background:var(--menu);border:1px solid #2e2e2e;border-radius:6px;padding:10px;z-index:5;width:290px;
+  box-shadow:0 6px 20px rgba(0,0,0,.6);font-size:13px;white-space:normal}
+.bl-body{display:grid;grid-template-columns:1fr minmax(0,560px);background:#3d3d3d;min-height:470px}
+.bl-view{background:linear-gradient(#3d3d3d,#2b2b2b);position:relative;display:flex;align-items:center;justify-content:center;color:#777;font-size:13px}
+.bl-view svg{width:70%;max-width:280px;opacity:.75}
+.win{background:var(--panel);border-left:1px solid #222;display:flex;flex-direction:column}
+.win .title{background:#262626;padding:6px 10px;font-size:13px;display:flex;justify-content:space-between;color:#cfcfcf}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;flex-wrap:wrap}
+.tabs button{background:transparent;border:0;color:#bdbdbd;padding:6px 10px;border-radius:4px 4px 0 0;font:inherit;font-size:13.5px;cursor:pointer}
+.tabs button.on{background:#3a3a3a;color:#fff;font-weight:600;box-shadow:inset 0 2px 0 var(--green)}
+.pane{background:#3a3a3a;margin:0 8px 8px;padding:10px;border-radius:0 4px 4px 4px;flex:1;font-size:13.5px;overflow:auto;max-height:560px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.pane select,.pane input[type=text],.pane input[type=number],.pane input[type=date],.pane textarea{background:#545454;color:#eee;border:1px solid #616161;
+  border-radius:4px;padding:4px 6px;font:inherit;font-size:13px}
+.pane textarea{width:100%;min-height:42px}
+.btn{background:var(--btn);color:#eee;border:1px solid #626262;border-radius:4px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:30px}
+.btn.blue{background:#4772b3;border-color:#5a86c8;color:#fff}
+.btn.green{background:var(--green);border-color:var(--green2);color:#fff}
+table.h{border-collapse:collapse;width:100%;font-size:13px}
+table.h td,table.h th{padding:4px 6px;border-bottom:1px solid #4a4a4a;text-align:left;vertical-align:top}
+table.h td.n,table.h th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.h tr.day td{background:#333;font-weight:600}
+.tag{font-size:11px;border-radius:3px;padding:0 5px;white-space:nowrap}
+.tag.meas{background:#2f5a24;color:#d9f2cf}.tag.typed{background:#555;color:#eee}.tag.chg{background:#6b5313;color:#ffe9b0}
+.tag.tb{background:#24425f;color:#d6e8fb}
+.was{color:#c9b276;font-size:11.5px}
+.barrow{display:grid;grid-template-columns:140px 1fr 70px;gap:8px;align-items:center;margin:5px 0}
+.stack{display:flex;height:16px;border-radius:3px;overflow:hidden;background:#2b2b2b}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#ccc;margin:8px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+pre.ai{white-space:pre-wrap;background:#262626;border:1px solid #4a4a4a;border-radius:4px;padding:8px;font-size:12px;max-height:280px;overflow:auto;margin:6px 0}
+.ok{color:#8fd06f;font-size:12.5px}
+.notes li{margin:4px 0}.wish{color:var(--amber);font-weight:600}
+/* B / C: ToolBox */
+.tb{background:var(--tb-ground);color:var(--tb-text)}
+.tb-bar{background:var(--tb-bar);height:44px;display:flex;align-items:flex-end;padding:0 8px;gap:2px;color:#D3D9DE;font-size:13px;overflow:hidden}
+.tb-bar .mark{align-self:center;display:flex;gap:8px;align-items:center;margin-right:10px;font-weight:600;color:#fff;white-space:nowrap}
+.tb-bar .mark i{flex:none;width:22px;height:22px;border-radius:5px;background:var(--green);display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;font-weight:700}
+.tb-tab{height:36px;padding:0 12px;display:flex;align-items:center;border-radius:6px 6px 0 0;white-space:nowrap}
+.tb-tab.here{background:var(--tb-ground);color:var(--tb-text);font-weight:600;box-shadow:inset 0 3px 0 var(--green)}
+.tb-main{display:grid;grid-template-columns:240px 1fr;min-height:470px}
+.tb-side{border-right:1px solid var(--tb-line);padding:12px;background:#E8ECEF;font-size:13.5px}
+.card{background:var(--tb-surface);border:1px solid var(--tb-line);border-radius:6px;padding:10px;margin-bottom:10px}
+.card h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--tb-muted);font-weight:600}
+.tb .pane{background:var(--tb-surface);color:var(--tb-text);border:1px solid var(--tb-line);margin:0 12px 12px}
+.tb .tabs{padding:10px 12px 0}.tb .tabs button{color:var(--tb-muted)}.tb .tabs button.on{background:var(--tb-surface);color:var(--tb-text);border:1px solid var(--tb-line);border-bottom:0}
+.tb input[type=checkbox]{color-scheme:light}.tb code{background:#e8ecef;color:#252E36;word-break:break-all}.tb .small{color:var(--tb-muted)}
+.tb .pane select,.tb .pane input:not([type=checkbox]),.tb .pane textarea,.tb-side select,.tb-side input:not([type=checkbox]){background:#fff;color:var(--tb-text);border:1px solid #c2c9cf;border-radius:4px;padding:4px 6px;font:inherit;font-size:13px}
+.tb .btn{background:#fff;color:var(--tb-text);border:1px solid #b9c1c8}.tb .btn.green{background:var(--green);color:#fff;border-color:#3d8a22}
+.tb .btn.blue{background:#2f6a1b;border-color:#2f6a1b}
+.tb table.h td,.tb table.h th{border-bottom:1px solid #e2e6ea}.tb table.h tr.day td{background:#F1F3F5}
+.tb .tag.typed{background:#e2e6ea;color:#252E36}.tb .tag.meas{background:#dcefd3;color:#1f4d12}.tb .tag.tb{background:#dbe8f5;color:#173a5c}.tb .tag.chg{background:#fbecc4;color:#5a4410}
+.tb .stack{background:#e8ecef}.tb .legend{color:var(--tb-muted)}.tb pre.ai{background:#F6F8F9;border-color:#d3d9de;color:#222}
+.tb .ok{color:#2f6a1b}.tb .was{color:#7a5d12}
+.timer{font-size:28px;font-variant-numeric:tabular-nums;font-weight:600;margin:4px 0}
+.switch{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.tray{position:absolute;right:10px;bottom:10px;background:#2b2b2b;color:#eee;border:1px solid #444;border-radius:6px;font-size:12.5px;width:220px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.tray div{padding:6px 10px}.tray div:hover{background:#3a3a3a}.tray hr{border:0;border-top:1px solid #444;margin:2px 0}
+@media (max-width:820px){
+  .bl-body{grid-template-columns:1fr}.bl-view{min-height:90px}.bl-view svg{max-width:120px}
+  .tb-main{grid-template-columns:1fr}.tb-side{border-right:0;border-bottom:1px solid var(--tb-line)}
+  .barrow{grid-template-columns:96px 1fr 58px}
+  .bl-top span.m.hide{display:none}
+}
+@media (max-width:700px){#aLineName,.tb-bar .mark b{display:none}.bl-top button.timeline{white-space:nowrap}
+  body{padding:14px 12px 230px}h1{font-size:25px}.pop{left:6px!important;right:6px;width:auto}
+  .tray{position:static;width:auto;margin:0 12px 12px}}
+</style>
+</head>
+<body>
+<h1>0743 – A project log: hours and notes per project</h1>
+<p class="lead">Where should a log of your hours per project and kind of task live – inside Fresing Render, in ToolBox,
+both, or an existing tool – what fills in by itself, what you still type, and how it goes into an AI chat. Try the three
+mock-ups below: they are filled with two <strong>invented</strong> projects over three weeks (23 Nov – 11 Dec), worked
+out by the study's prototype. ★ = recommended; the bar at the bottom copies your picks.</p>
+
+<h2 id="in-short">In short</h2>
+<ul>
+<li><strong>Today the app keeps one total per stage, with no project and no date</strong> (0181's "My usage"). With two
+app windows open, the window that saves last wins and the other's counts are lost. The render queue keeps no time per
+job. So hours per project are new work – but small: one more call where the clock already ticks.</li>
+<li><strong>Inside the app everything of the app can be measured:</strong> your time per project, day and stage, and the
+PC's time per render, with the seconds of finished video – so "your minutes and the PC's minutes per finished second of
+video" (invented sample: 44 and 25). Time <em>outside</em> the app (CAD, calls) is typed – or, later, counted by ToolBox.</li>
+<li><strong>A separate tool can measure</strong> – a tray program can ask Windows which program is in front and how long
+since the last input. But it then sees every window title (file names, mail subjects). Only as an opt-in that keeps the
+program and the project, never the titles; not in the first step.</li>
+<li>★ <strong>C, built as A first:</strong> Fresing Render records into a small open folder of its own
+(<code>%LOCALAPPDATA%\Fresing\Project log</code>), then gets its window and Copy for AI; ToolBox can read the same folder
+later and add typed hours and a timer for all your work. A alone works for anyone without ToolBox.</li>
+<li><strong>Private by rule:</strong> off until you turn it on; only your own view; never in or beside a project, backup,
+customer folder or 3D page (the project file gets only a random key); nothing is sent anywhere.</li>
+<li>The prototype played the awkward cases – rename, Save as, unsaved work, two windows, midnight, the PC asleep, a crash,
+a render while you work in CAD: all 22 checks came out right (a crash loses at most a minute).</li>
+</ul>
+
+<h2 id="try">Try the mock-ups</h2>
+<p class="note">Click around: the tabs, <em>Add hours</em>, a measured number (to change it), <em>Note</em>, the overview's
+period, and <em>Copy for AI</em>. Nothing leaves this page.</p>
+<div class="seg" id="seg">
+<button data-m="A" class="on">A · In Fresing Render</button>
+<button data-m="B">B · In ToolBox</button>
+<button data-m="C">C · Both (★)</button>
+</div>
+
+<div id="mockA">
+<div class="mock">
+<div class="bl-top" id="aTop">
+<span class="fr">Fr</span><span class="m">File</span><span class="m">Edit</span><span class="m hide">Render</span><span class="m hide">Window</span><span class="m">Help</span><span class="m">Fresing</span>
+<span class="m hide" style="color:#aaa">Lead motions ▾</span><span class="sp"></span>
+<button class="timeline" id="aLine" title="Your time on the open project today">⏱ <b id="aLineName">Pump skid video ·</b> <span id="aLineTime">1 h 12</span> today ▾</button>
+</div>
+<div class="bl-body">
+<div class="bl-view"><svg viewBox="0 0 200 120" aria-hidden="true"><g fill="none" stroke="#9a9a9a" stroke-width="2"><rect x="30" y="60" width="140" height="30"/><rect x="45" y="35" width="40" height="25"/><circle cx="125" cy="47" r="13"/><path d="M85 47h27M20 90h160"/></g></svg></div>
+<div class="win" id="aWin"></div>
+</div>
+</div>
+<p class="cap">A: the top bar's line shows today's time on the open project (click it for a note or to change the
+project); <strong>Fresing &gt; Project log…</strong> opens the window on the right – a window of its own, like Fresing
+Settings. The stages are measured; CAD, calls and changes are typed here.</p>
+</div>
+
+<div id="mockB" hidden>
+<div class="mock tb" style="position:relative">
+<div class="tb-bar"><span class="mark"><i>Ft</i><b>Fresing ToolBox</b></span><span class="tb-tab">Tools</span><span class="tb-tab">House Planner</span><span class="tb-tab here">Project log</span></div>
+<div class="tb-main"><div class="tb-side" id="bSide"></div><div id="bWin"></div></div>
+<div class="tray" id="bTray" title="ToolBox's icon next to the clock: right-click"><div><b>Fresing ToolBox</b></div><hr><div data-act="tray-start">▶ Start timer · <span class="tp">Pump skid video</span></div><div data-act="tray-note">Note…</div><div>Open ToolBox</div><hr><div style="color:#999">Quit</div></div>
+</div>
+<p class="cap">B: a page of ToolBox's window, and two lines in its tray menu (bottom right). It knows nothing of the
+app's stages or renders: everything is typed or timed – unless you switch on "the program in front" (left, off).</p>
+</div>
+
+<div id="mockC" hidden>
+<div class="mock tb">
+<div class="tb-bar"><span class="mark"><i>Ft</i><b>Fresing ToolBox</b></span><span class="tb-tab">Tools</span><span class="tb-tab">House Planner</span><span class="tb-tab here">Project log</span></div>
+<div class="tb-main"><div class="tb-side" id="cSide"></div><div id="cWin"></div></div>
+</div>
+<p class="cap">C: Fresing Render measures (green "app" rows, read from its log folder); ToolBox adds typed and timed
+hours (blue "ToolBox") and shows every project. The app's own window (A) shows the same numbers.</p>
+</div>
+
+<h2 id="compare">The four options side by side</h2>
+<table class="t">
+<tr><th></th><th>A · in Fresing Render</th><th>B · in ToolBox</th><th>C · both ★</th><th>D · an existing tool</th></tr>
+<tr><th>Fills in by itself</th><td>your time per project, day, stage; the PC's renders, bakes, 3D pages with finished seconds of video</td><td>nothing – or, opt-in, the program in front matched to a project</td><td>A's, and with ToolBox B's</td><td>ActivityWatch / ManicTime: program + window title, idle; none knows the app's stages or renders</td></tr>
+<tr><th>You type</th><td>CAD, calls, changes – in the app</td><td>everything (timer in the tray)</td><td>outside-the-app hours where you like</td><td>projects, tags, rules</td></tr>
+<tr><th>Works alone</th><td>yes</td><td>yes</td><td>A alone yes; ToolBox adds</td><td>yes</td></tr>
+<tr><th>Worker tasks</th><td>3 here</td><td>2–3 in ToolBox</td><td>3 here + 2 in ToolBox, later</td><td>none</td></tr>
+<tr><th>Risks</th><td>a plainer window than a web page; the log lost at an uninstall if kept in the app's folder (so: kept outside it)</td><td>no app detail; watching windows = Windows-only native code + a privacy question; nothing for users without ToolBox</td><td>two apps write one folder: one written format, one lock (both proven in the prototype)</td><td>cloud ones (Toggl, Clockify) send everything away; local ones log every title; Kimai is a server to run</td></tr>
+</table>
+<p class="small">Existing tools – prices for one user, before VAT, read 15 Dec 2026, <strong>most from search summaries only</strong>
+(the vendors' sites could not be opened from the study's machine): ActivityWatch – free, MPL-2.0, on the PC, automatic,
+JSON export; ManicTime – free version on one PC, paid versions ~US$ 9 a month or ~US$ 87 once (sources disagree);
+Toggl Track – cloud, free plan, ~US$ 9 a month; Clockify – cloud, free plan, from ~US$ 4 a month; Kimai – AGPL, free on
+your own server, cloud from €2.99 a month. Details and sources: <code>tasks/0743/FINDINGS.md</code> section 4.</p>
+
+<h2 id="picks">Your picks</h2>
+<p class="note">★ = recommended. The bar at the bottom copies your picks as one line to paste into the lead chat.</p>
+
+<div class="choice"><h3>1 · Where the log lives</h3>
+<div class="opt"><label><input type="radio" name="where" value="C" checked> <span class="star">★</span> C – both: the app measures, ToolBox collects (built as A first)</label><p>Fresing Render records and has its own window; ToolBox later reads the same folder and adds typed hours and a timer for all your work. Without ToolBox, A still does everything for the app.</p></div>
+<div class="opt"><label><input type="radio" name="where" value="A"> A – only in Fresing Render</label><p>Hours outside the app are typed in the app's window. Simplest; nothing for ToolBox's lead to do.</p></div>
+<div class="opt"><label><input type="radio" name="where" value="B"> B – only in ToolBox</label><p>One log for all work, but it knows nothing of the app's stages, renders or finished video seconds unless the app hands them over – which is C.</p></div>
+<div class="opt"><label><input type="radio" name="where" value="D"> D – an existing tool (ActivityWatch for all programs)</label><p>Free and local today, automatic per program and title; no projects of the app, no render hours, notes and Copy for AI by hand.</p></div></div>
+
+<div class="choice"><h3>2 · What is measured</h3>
+<div class="opt"><label><input type="radio" name="measure" value="app" checked> <span class="star">★</span> Your time in the app per project and stage, and the PC's renders, bakes and exports</label><p>Your time only while you give input (2 minutes without = away); the PC's as its working seconds, so a PC that slept mid-render does not count the night.</p></div>
+<div class="opt"><label><input type="radio" name="measure" value="app_front"> The same + the program in front, via ToolBox (later, opt-in)</label><p>Also CAD hours, matched to a project by its file name in the title. Needs Windows-only code in ToolBox; it keeps only the program and the project, never the title.</p></div>
+<div class="opt"><label><input type="radio" name="measure" value="typed"> Nothing – only typed hours and a timer</label><p>No measuring at all; you type or press start / stop.</p></div></div>
+
+<div class="choice"><h3>3 · The kinds of task</h3>
+<div class="opt"><label><input type="radio" name="kinds" value="twelve" checked> <span class="star">★</span> The app's six stages (measured) + six typed kinds, your own can be added</label><p>Import &amp; structure, Looks, Motion &amp; rigging, Scene &amp; surroundings, Animation, Render &amp; export · CAD preparation, Meetings &amp; calls, Waiting for a render, Changes after feedback, Fixing the app, Other.</p></div>
+<div class="opt"><label><input type="radio" name="kinds" value="short"> Fewer: "In Fresing Render" as one kind + the six typed ones</label><p>Shorter lists; the stages still show in the overview, not as kinds.</p></div>
+<div class="opt"><label><input type="radio" name="kinds" value="own"> Only my own kinds</label><p>You make the list; the app's time goes to the kind you pick per project.</p></div></div>
+
+<div class="choice"><h3>4 · How a file finds its project</h3>
+<div class="opt"><label><input type="radio" name="recognise" value="key" checked> <span class="star">★</span> A random key in the project file + its path and name in the log</label><p>The file carries only 10 meaningless characters (no name, no hours). Rename, move, Save as a new version: same project, nothing asked. Save as under another name: asked once in the log window. A file without a key is found by path, then name.</p></div>
+<div class="opt"><label><input type="radio" name="recognise" value="path"> Nothing in the file: path and name only</label><p>Nothing at all in the project; a file renamed to an unrelated name becomes a new project you merge by hand.</p></div>
+<div class="opt"><label><input type="radio" name="recognise" value="ask"> Ask at every new file</label><p>Sure, but a question each time a file opens that the log does not know.</p></div></div>
+
+<div class="choice"><h3>5 · Notes</h3>
+<div class="opt"><label><input type="radio" name="notes" value="quick" checked> <span class="star">★</span> One-line notes from the top bar (or a key), a tick "Wish for the app"</label><p>Enter to keep it, back to work. A wish carries the app version and the stage you were in, and can be copied on its own for the lead chat.</p></div>
+<div class="opt"><label><input type="radio" name="notes" value="window"> Notes only in the log window</label><p>Fewer things on screen; a note means opening the window.</p></div>
+<div class="opt"><label><input type="radio" name="notes" value="none"> No notes – hours only</label><p>Notes stay where they are today.</p></div></div>
+
+<div class="choice"><h3>6 · Into an AI chat</h3>
+<div class="opt"><label><input type="radio" name="ai" value="md" checked> <span class="star">★</span> "Copy for AI": project(s) + period, a preview of exactly what is copied, a tick for "Project 1, 2…", a separate copy of the wishes, and a CSV</label><p>Plain markdown: hours per kind, the PC's hours and what was finished, notes by date (the sample: ~530 tokens for three weeks of two projects). CSV with your Windows separator and decimal sign.</p></div>
+<div class="opt"><label><input type="radio" name="ai" value="csv"> CSV only</label><p>You paste or attach the spreadsheet yourself.</p></div></div>
+
+<div class="choice"><h3>7 · Where it is kept</h3>
+<div class="opt"><label><input type="radio" name="kept" value="local" checked> <span class="star">★</span> <code>%LOCALAPPDATA%\Fresing\Project log</code> – one file a month</label><p>Yours only, never synced, outside both install folders: an uninstall or reinstall keeps it. "Save a copy of my log" / "Read a log copy" for a new PC.</p></div>
+<div class="opt"><label><input type="radio" name="kept" value="config"> In the app's settings folder</label><p>Beside today's usage file – but <code>Uninstall.bat</code> deletes that folder, and ToolBox would have to look inside the app's install.</p></div>
+<div class="opt"><label><input type="radio" name="kept" value="docs"> In Documents\Fresing Render</label><p>Easy to find and back up – but a company's OneDrive often syncs Documents, so it would leave the PC.</p></div></div>
+
+<div class="choice"><h3>8 · The default for other users</h3>
+<div class="opt"><label><input type="radio" name="default" value="off" checked> <span class="star">★</span> Off until the user turns it on; only his own view; a company can switch it off for all, never on</label><p>A tool for the person who uses it, not for an employer. Dutch rules ask for necessity, telling staff first and the works council's consent for anything that <em>can</em> watch staff (not legal advice) – so no manager view at all.</p></div>
+<div class="opt"><label><input type="radio" name="default" value="on_single"> On by default for a one-person install</label><p>Counts from the first day; a company install (set-up file) starts with it off.</p></div></div>
+
+<div class="choice"><h3>9 · What is built first</h3>
+<div class="opt"><label><input type="radio" name="first" value="record" checked> <span class="star">★</span> A1 recording (no window yet) → A2 the window → A3 Copy for AI and CSV; ToolBox later</label><p>Hours start counting at A1, so the window has weeks of real numbers the day it comes.</p></div>
+<div class="opt"><label><input type="radio" name="first" value="window"> The window with typed hours first, measuring next</label><p>Usable at once for typing; the measured part follows.</p></div>
+<div class="opt"><label><input type="radio" name="first" value="toolbox"> ToolBox first</label><p>One log for all work first (typed); the app's measuring after.</p></div></div>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="a note (optional)"><button id="copy">Copy</button><span id="copied" class="small" style="color:#cde8cf"></span></div>
+
+<script id="data" type="application/json">{"projects":{"p4eeabd3503":"Pump skid video","p7a19838a44":"Test gantry"},"kinds":{"import":"Import & structure","looks":"Looks","rigging":"Motion & rigging","scene":"Scene & surroundings","animation":"Animation","render":"Render & export","cad":"CAD preparation","meeting":"Meetings & calls","waiting":"Waiting for a render","changes":"Changes after feedback","appfix":"Fixing the app","other":"Other"},"pc_what":{"video":"Video","still":"Still","page":"3D page","bake":"Bake","clash":"Clash check","test":"Time test"},"own":[["p4eeabd3503","2026-11-23","import",3190],["p4eeabd3503","2026-11-23","looks",3520],["p4eeabd3503","2026-11-25","meeting",2700],["p4eeabd3503","2026-11-26","cad",5400],["p4eeabd3503","2026-11-27","cad",5400],["p4eeabd3503","2026-11-27","import",2600],["p4eeabd3503","2026-11-27","looks",7870],["p4eeabd3503","2026-11-30","cad",5400],["p4eeabd3503","2026-11-30","looks",1280],["p4eeabd3503","2026-11-30","rigging",4880],["p4eeabd3503","2026-12-01","animation",1740],["p4eeabd3503","2026-12-01","looks",380],["p4eeabd3503","2026-12-01","rigging",1650],["p4eeabd3503","2026-12-02","animation",3410],["p4eeabd3503","2026-12-02","looks",360],["p4eeabd3503","2026-12-02","rigging",5850],["p4eeabd3503","2026-12-03","animation",2480],["p4eeabd3503","2026-12-03","looks",2250],["p4eeabd3503","2026-12-03","rigging",2840],["p4eeabd3503","2026-12-04","looks",2950],["p4eeabd3503","2026-12-04","rigging",5970],["p4eeabd3503","2026-12-07","cad",5400],["p4eeabd3503","2026-12-08","animation",3110],["p4eeabd3503","2026-12-08","cad",5400],["p4eeabd3503","2026-12-08","render",2140],["p4eeabd3503","2026-12-08","scene",1350],["p4eeabd3503","2026-12-09","animation",4950],["p4eeabd3503","2026-12-09","changes",3600],["p4eeabd3503","2026-12-09","render",920],["p4eeabd3503","2026-12-09","scene",2150],["p4eeabd3503","2026-12-10","animation",3260],["p4eeabd3503","2026-12-10","cad",2700],["p4eeabd3503","2026-12-10","render",2580],["p4eeabd3503","2026-12-10","scene",3230],["p4eeabd3503","2026-12-11","animation",2430],["p4eeabd3503","2026-12-11","render",680],["p4eeabd3503","2026-12-11","scene",2660],["p7a19838a44","2026-11-23","import",4740],["p7a19838a44","2026-11-24","import",4000],["p7a19838a44","2026-11-25","import",4440],["p7a19838a44","2026-11-26","import",6850],["p7a19838a44","2026-11-27","import",7240],["p7a19838a44","2026-11-27","meeting",1200],["p7a19838a44","2026-12-01","looks",260],["p7a19838a44","2026-12-01","scene",5780],["p7a19838a44","2026-12-02","meeting",2700],["p7a19838a44","2026-12-03","looks",3830],["p7a19838a44","2026-12-03","meeting",1200],["p7a19838a44","2026-12-04","looks",5910],["p7a19838a44","2026-12-04","scene",600],["p7a19838a44","2026-12-07","render",5640],["p7a19838a44","2026-12-07","scene",2220],["p7a19838a44","2026-12-08","meeting",2700],["p7a19838a44","2026-12-09","render",2280],["p7a19838a44","2026-12-09","scene",6120],["p7a19838a44","2026-12-10","render",3010],["p7a19838a44","2026-12-10","scene",420],["p7a19838a44","2026-12-11","render",1860],["p7a19838a44","2026-12-11","scene",2950]],"measured":[["p7a19838a44","2026-11-25","import",7410]],"pc":[["p4eeabd3503","2026-12-03","test",1200,0.0,1],["p4eeabd3503","2026-12-07","video",21960,0.0,0],["p4eeabd3503","2026-12-10","video",44400,45.0,1],["p7a19838a44","2026-12-02","still",540,0.0,1],["p7a19838a44","2026-12-04","still",720,0.0,1],["p7a19838a44","2026-12-09","bake",2400,0.0,0],["p7a19838a44","2026-12-09","still",900,0.0,1],["p7a19838a44","2026-12-10","page",1320,0.0,1]],"notes":[["2026-11-24","10:00","p4eeabd3503","Customer wants the skid in their blue, RAL 5015.",false,"","Looks"],["2026-11-26","14:00","p4eeabd3503","Sorting put the 214 bolts in 'Other' – the M12 hex bolts should be found.",true,"0.2.531","Import & structure"],["2026-11-30","11:00","p7a19838a44","Gantry beam is 6 m, not 5 – new STEP from CAD on Wednesday.",false,"","Import & structure"],["2026-12-02","15:00","p4eeabd3503","Joints: I want to copy a joint to the 3 other pump feet in one go.",true,"0.2.531","Motion & rigging"],["2026-12-04","16:00","p7a19838a44","Customer liked still 2; wants one from the operator's side.",false,"","Render & export"],["2026-12-08","09:00","p4eeabd3503","The draft took 6 h – check the light bounces before the final.",false,"","Render & export"],["2026-12-09","10:00","p4eeabd3503","Render queue: show the expected end time in the list itself.",true,"0.2.531","Render & export"],["2026-12-10","14:00","p7a19838a44","3D page sent; customer asks whether the trolley can move on the page.",false,"","Render & export"]],"first":"2026-11-23","last":"2026-12-11","app":"0.2.531"}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STAGES = ["import","looks","rigging","scene","animation","render"];
+const COL = {import:"#5b8ed6",looks:"#d6a85b",rigging:"#8f6fd0",scene:"#4fb39b",animation:"#d0698a",render:"#b9c95a",
+  cad:"#9aa4ad",meeting:"#6f8090",waiting:"#c48a4f",changes:"#c06b55",appfix:"#7c5fb0",other:"#8a8a8a"};
+const P = D.projects, PK = Object.keys(P);
+const hm = s => { const m = Math.round(s/60); return `${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`; };
+const WEEKS = [["2026-11-23","2026-11-27","23 – 27 Nov"],["2026-11-30","2026-12-04","30 Nov – 4 Dec"],["2026-12-07","2026-12-11","7 – 11 Dec"]];
+const dayName = d => new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+
+/* one log state per mock-up: rows {p, day, kind, sec, src: app|typed|tb, was?}; pc; notes */
+function makeState(mode){
+  const measured = {}; D.measured.forEach(([p,d,k,s]) => measured[p+d+k] = s);
+  let own = D.own.map(([p,d,k,s]) => ({p, day:d, kind:k, sec:s, src: STAGES.includes(k) ? "app" : (mode==="C" ? "tb" : "typed"),
+    was: measured[p+d+k]}));
+  if (mode === "B") own = own.filter(r => !STAGES.includes(r.kind)).map(r => ({...r, src:"tb"}));
+  return {mode, own, pc: mode==="B" ? [] : D.pc.map(([p,d,w,b,v,c]) => ({p,day:d,what:w,busy:b,video_s:v,count:c})),
+    notes: D.notes.map(([d,t,p,text,wish,app,stage]) => ({day:d,time:t,p,text,wish,app: mode==="B" ? "" : app,stage: mode==="B" ? "" : stage})),
+    tab:"hours", week:2, ov:"all", front:false, timer:null, ai:{only:PK.slice(), period:"all", anon:false, wishes:false}};
+}
+const S = {A: makeState("A"), B: makeState("B"), C: makeState("C")};
+
+function inPeriod(day, per){ if (per==="all") return true; const w = WEEKS[per]; return day >= w[0] && day <= w[1]; }
+function sum(st, f){ return st.own.filter(f).reduce((a,r)=>a+r.sec,0); }
+function srcTag(r, mode){
+  if (r.was !== undefined && Math.abs(r.was-r.sec) > 1) return `<span class="tag chg" title="You changed it">changed</span> <span class="was">measured ${hm(r.was)}</span>`;
+  if (r.src==="app") return `<span class="tag meas">${mode==="A" ? "measured" : "app"}</span>`;
+  if (r.src==="tb") return `<span class="tag tb">${mode==="C" ? "ToolBox" : "typed"}</span>`;
+  return `<span class="tag typed">typed</span>`;
+}
+
+/* ---------- the panes ---------- */
+function hoursPane(st){
+  const w = WEEKS[st.week];
+  const days = [...new Set(st.own.filter(r => inPeriod(r.day, st.week)).map(r => r.day))].sort();
+  let h = `<div class="row"><button class="btn" data-act="wk" data-d="-1" ${st.week?"":"disabled"}>◀</button><b>${w[2]}</b><button class="btn" data-act="wk" data-d="1" ${st.week<2?"":"disabled"}>▶</button>
+    <span style="flex:1"></span><button class="btn green" data-act="add">Add hours…</button></div><div data-slot="form"></div>
+    <table class="h"><tr><th>Project · kind</th><th class="n">Hours</th><th>From</th></tr>`;
+  let tot = 0;
+  for (const d of days){
+    const rows = st.own.map((r,i)=>[r,i]).filter(([r])=>r.day===d);
+    const t = rows.reduce((a,[r])=>a+r.sec,0); tot += t;
+    h += `<tr class="day"><td>${dayName(d)}</td><td class="n">${hm(t)}</td><td></td></tr>`;
+    rows.sort((a,b)=>(a[0].p+a[0].kind).localeCompare(b[0].p+b[0].kind));
+    for (const [r,i] of rows){
+      const edit = r.src==="app" ? `<button class="btn" data-act="fix" data-i="${i}" title="Change this measured number – the measured one stays beside it">${hm(r.sec)}</button>` : hm(r.sec);
+      h += `<tr><td>${esc(P[r.p])} · ${esc(D.kinds[r.kind]||r.kind)}</td><td class="n">${edit}</td><td>${srcTag(r, st.mode)}</td></tr>`;
+    }
+  }
+  h += `<tr class="day"><td>Week</td><td class="n">${hm(tot)}</td><td></td></tr></table>`;
+  if (st.pc.length){
+    const pcs = st.pc.filter(c => inPeriod(c.day, st.week));
+    if (pcs.length){
+      h += `<p style="margin:10px 0 4px"><b>The PC's work this week</b> <span class="small">(working seconds, not your time)</span></p><table class="h">`;
+      for (const c of pcs) h += `<tr><td>${dayName(c.day)} · ${esc(P[c.p])} · ${esc(D.pc_what[c.what])}</td><td class="n">${hm(c.busy)}</td><td>${c.what==="video" && c.video_s ? c.video_s+" s finished" : c.count ? c.count+" finished" : "draft / test"}</td></tr>`;
+      h += `</table>`;
+    }
+  }
+  return h;
+}
+function addForm(st){
+  const kinds = Object.entries(D.kinds).filter(([k]) => st.mode==="B" || !STAGES.includes(k) || true);
+  return `<div style="background:rgba(0,0,0,.12);padding:8px;border-radius:4px;margin:6px 0">
+    <div class="row"><select data-f="p">${PK.map(k=>`<option value="${k}">${esc(P[k])}</option>`).join("")}</select>
+    <input type="date" data-f="day" value="${WEEKS[st.week][0]}" min="2026-11-23" max="2026-12-11">
+    <select data-f="kind">${kinds.filter(([k])=>!STAGES.includes(k)).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("")}</select>
+    <input type="number" data-f="min" value="60" min="5" max="720" step="5" style="width:70px"> min</div>
+    <div class="row"><input type="text" data-f="text" placeholder="What (optional): Simplified the frame in CAD" style="flex:1"><button class="btn green" data-act="addok">Add</button><button class="btn" data-act="addno">Cancel</button></div></div>`;
+}
+function overviewPane(st){
+  const per = st.ov;
+  const opts = [["all","All three weeks"],[0,WEEKS[0][2]],[1,WEEKS[1][2]],[2,WEEKS[2][2]]];
+  let h = `<div class="row">Period <select data-act="ov">${opts.map(([v,t])=>`<option value="${v}" ${String(v)===String(per)?"selected":""}>${t}</option>`).join("")}</select></div>`;
+  const used = new Set();
+  const rowsP = PK.map(p => { const by = {}; st.own.filter(r=>r.p===p && inPeriod(r.day,per)).forEach(r=>{by[r.kind]=(by[r.kind]||0)+r.sec; used.add(r.kind);}); return [p,by]; });
+  const max = Math.max(1, ...rowsP.map(([,by]) => Object.values(by).reduce((a,b)=>a+b,0)));
+  h += `<p style="margin:8px 0 2px"><b>Where your time went</b></p>`;
+  for (const [p,by] of rowsP){
+    const t = Object.values(by).reduce((a,b)=>a+b,0);
+    h += `<div class="barrow"><span>${esc(P[p])}</span><span class="stack" style="width:${Math.max(2,t/max*100)}%">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,s])=>`<i title="${esc(D.kinds[k])}: ${hm(s)}" style="width:${s/t*100}%;background:${COL[k]}"></i>`).join("")}</span><span class="n" style="text-align:right">${hm(t)}</span></div>`;
+  }
+  h += `<div class="legend">${[...used].map(k=>`<span><i style="background:${COL[k]}"></i>${esc(D.kinds[k])}</span>`).join("")}</div>`;
+  const allK = {}; st.own.filter(r=>inPeriod(r.day,per) && STAGES.includes(r.kind)).forEach(r=>allK[r.kind]=(allK[r.kind]||0)+r.sec);
+  const top = Object.entries(allK).sort((a,b)=>b[1]-a[1])[0];
+  if (top) h += `<p class="small">The app's stage that took the most of your time: <b style="color:inherit">${esc(D.kinds[top[0]])}</b>, ${hm(top[1])}.</p>`;
+  if (st.pc.length){
+    h += `<p style="margin:10px 0 2px"><b>Per finished output</b></p><table class="h"><tr><th>Project</th><th class="n">Yours</th><th class="n">PC</th><th>Finished</th></tr>`;
+    for (const p of PK){
+      const mine = sum(st, r=>r.p===p && inPeriod(r.day,per));
+      const pcs = st.pc.filter(c=>c.p===p && inPeriod(c.day,per));
+      const vid = pcs.filter(c=>c.what==="video"); const vs = vid.reduce((a,c)=>a+c.video_s,0), vb = vid.reduce((a,c)=>a+c.busy,0);
+      const n = pcs.filter(c=>["still","page"].includes(c.what)).reduce((a,c)=>a+c.count,0);
+      const pcAll = pcs.reduce((a,c)=>a+c.busy,0);
+      let fin = vs ? `${vs} s of video: yours ${(mine/vs/60).toFixed(0)} min, PC ${(vb/vs/60).toFixed(0)} min per second` : n ? `${n} stills / 3D pages: yours ${hm(mine/n)} each` : "nothing finished yet";
+      h += `<tr><td>${esc(P[p])}</td><td class="n">${hm(mine)}</td><td class="n">${hm(pcAll)}</td><td>${fin}</td></tr>`;
+    }
+    h += `</table>`;
+  } else h += `<p class="small">ToolBox alone does not see the app's renders, so "per finished second of video" cannot be worked out here.</p>`;
+  return h;
+}
+function notesPane(st){
+  let h = `<div class="row" style="align-items:flex-start"><select data-f="np">${PK.map(k=>`<option value="${k}">${esc(P[k])}</option>`).join("")}</select>
+    <input type="text" data-f="nt" placeholder="One line – Enter keeps it" style="flex:1 1 200px">
+    <label class="small" style="color:inherit"><input type="checkbox" data-f="nw"> Wish for the app</label><button class="btn green" data-act="noteok">Keep</button></div>
+    ${st.mode==="B" ? `<p class="small">ToolBox does not know the app's version or stage: a wish carries only the date.</p>` : `<p class="small">A wish takes along the app version and the stage you were in.</p>`}<ul class="notes">`;
+  for (const n of [...st.notes].reverse()) h += `<li><span class="small">${dayName(n.day)} ${n.time}</span> · ${esc(P[n.p])}${n.wish?` · <span class="wish">wish${n.app?` · ${n.app} · ${esc(n.stage)}`:""}</span>`:""}<br>${esc(n.text)}</li>`;
+  return h + `</ul>`;
+}
+function aiText(st){
+  const a = st.ai, per = a.period, ps = PK.filter(p=>a.only.includes(p));
+  const first = per==="all" ? D.first : WEEKS[per][0], last = per==="all" ? D.last : WEEKS[per][1];
+  const order = ps.map(p=>[p, sum(st, r=>r.p===p && inPeriod(r.day,per))]).sort((x,y)=>y[1]-x[1]);
+  const name = {}; order.forEach(([p],i)=>name[p] = a.anon ? `Project ${i+1}` : P[p]);
+  const anonT = t => a.anon ? PK.reduce((x,p)=>x.split(P[p]).join(name[p] || "Project"), t) : t;
+  const notes = st.notes.filter(n=>ps.includes(n.p) && inPeriod(n.day,per)).map(n=>({...n, text: anonT(n.text)}));
+  if (a.wishes){
+    const w = notes.filter(n=>n.wish);
+    return [`# Wishes for Fresing Render – ${first} to ${last}`, "", `${w.length} wishes noted while working${st.mode==="B"?"":" (app version and stage at the moment of the note)"}.`, "",
+      ...w.map(n=>`- ${n.day}${n.app?` · ${n.app} · ${n.stage}`:""} · ${name[n.p]}: ${n.text}`)].join("\n")+"\n";
+  }
+  const L = [`# Project log – ${first} to ${last}`, "", st.mode==="B" ? "My hours, typed or timed, per project and kind of task. Hours as h:mm." :
+    "My own hours (measured in the app where it says so, else typed) and the PC's render hours, per project and kind of task. Hours as h:mm.", "",
+    `**${ps.length} project${ps.length===1?"":"s"} · ${hm(order.reduce((x,[,s])=>x+s,0))} own time**`, ""];
+  for (const [p,t] of order){
+    const rs = st.own.filter(r=>r.p===p && inPeriod(r.day,per)); const days = new Set(rs.map(r=>r.day)).size;
+    const by = {}; rs.forEach(r=>by[r.kind]=(by[r.kind]||0)+r.sec);
+    L.push(`## ${name[p]}`, "", `Own time ${hm(t)} over ${days} days.`, "", "| Kind of task | Hours | Measured? |", "| --- | --- | --- |");
+    Object.entries(by).sort((x,y)=>y[1]-x[1]).forEach(([k,s])=>L.push(`| ${D.kinds[k]} | ${hm(s)} | ${STAGES.includes(k)?"measured":"typed"} |`));
+    const pcs = st.pc.filter(c=>c.p===p && inPeriod(c.day,per));
+    if (pcs.length){
+      const w = {}; pcs.forEach(c=>{w[c.what] = w[c.what]||{b:0,v:0,n:0}; w[c.what].b+=c.busy; w[c.what].v+=c.video_s; w[c.what].n+=c.count;});
+      L.push("", "| PC work | PC hours | Finished |", "| --- | --- | --- |");
+      Object.entries(w).forEach(([k,x])=>L.push(`| ${D.pc_what[k]} | ${hm(x.b)} | ${k==="video"?`${x.v} s of video`:["still","page"].includes(k)?x.n:"–"} |`));
+      if (w.video && w.video.v) L.push("", `Per finished second of video: own ${(t/w.video.v/60).toFixed(1)} min, PC ${(w.video.b/w.video.v/60).toFixed(1)} min.`);
+    }
+    L.push("");
+  }
+  if (notes.length){ L.push("## Notes", ""); notes.forEach(n=>L.push(`- ${n.day} · ${name[n.p]}${n.wish?" **(wish for the app)**":""}: ${n.text}`)); L.push(""); }
+  return L.join("\n");
+}
+function csvText(st){
+  const per = st.ai.period, ps = st.ai.only;
+  const num = s => (s/3600).toFixed(2).replace(".", ",");
+  const out = ["Date;Project;Kind of task;Hours;Measured hours;Source"];
+  st.own.filter(r=>ps.includes(r.p) && inPeriod(r.day,per)).sort((a,b)=>(a.day+a.p+a.kind).localeCompare(b.day+b.p+b.kind)).forEach(r=>{
+    const was = r.was ?? r.sec; const src = Math.abs(was-r.sec)>1 ? "changed by me" : (r.src==="app" ? "measured" : r.src==="tb" ? "ToolBox" : "typed");
+    out.push([r.day, st.ai.anon ? "Project "+(PK.indexOf(r.p)+1) : P[r.p], D.kinds[r.kind], num(r.sec), num(was), src].join(";")); });
+  st.pc.filter(c=>ps.includes(c.p) && inPeriod(c.day,per)).forEach(c=>out.push([c.day, st.ai.anon ? "Project "+(PK.indexOf(c.p)+1) : P[c.p], "PC: "+D.pc_what[c.what], num(c.busy), num(c.busy), "PC"].join(";")));
+  return out.join("\r\n")+"\r\n";
+}
+function copyPane(st){
+  const a = st.ai, t = aiText(st);
+  return `<div class="row">${PK.map(p=>`<label style="color:inherit"><input type="checkbox" data-act="aip" value="${p}" ${a.only.includes(p)?"checked":""}> ${esc(P[p])}</label>`).join("")}</div>
+  <div class="row">Period <select data-act="aiper"><option value="all">All three weeks</option>${WEEKS.map((w,i)=>`<option value="${i}" ${String(a.period)===String(i)?"selected":""}>${w[2]}</option>`).join("")}</select>
+  <label style="color:inherit"><input type="checkbox" data-act="aianon" ${a.anon?"checked":""}> Names as "Project 1, 2…"</label>
+  <label style="color:inherit"><input type="checkbox" data-act="aiw" ${a.wishes?"checked":""}> Only the wishes (for the lead chat)</label></div>
+  <p class="small" style="margin:6px 0 0">Exactly this is copied (${new Blob([t]).size.toLocaleString("en")} bytes, ~${Math.round(t.length/4)} tokens):</p>
+  <pre class="ai" data-slot="ai">${esc(t)}</pre>
+  <div class="row"><button class="btn green" data-act="aicopy">Copy for AI</button><button class="btn" data-act="csv">Save as CSV…</button><span class="ok" data-slot="aiok"></span></div>`;
+}
+function panes(st){
+  const T = [["hours","Hours"],["overview","Overview"],["notes","Notes"],["copy","Copy for AI"]];
+  const body = st.tab==="hours" ? hoursPane(st) : st.tab==="overview" ? overviewPane(st) : st.tab==="notes" ? notesPane(st) : copyPane(st);
+  return `<div class="tabs">${T.map(([k,t])=>`<button data-act="tab" data-t="${k}" class="${st.tab===k?"on":""}">${t}</button>`).join("")}</div><div class="pane">${body}</div>`;
+}
+function today(st){ return sum(st, r=>r.p===PK[0] && r.day==="2026-12-11"); }
+
+/* ---------- the side column of B / C ---------- */
+function side(st){
+  const tm = st.timer; const run = tm && tm.on;
+  const el = run ? (Date.now()-tm.t0)/1000 : 0;
+  let h = `<div class="card"><h4>Timer</h4><div class="row"><select data-f="tp">${PK.map(k=>`<option value="${k}" ${tm&&tm.p===k?"selected":""}>${esc(P[k])}</option>`).join("")}</select></div>
+    <div class="row"><select data-f="tk">${Object.entries(D.kinds).filter(([k])=>!STAGES.includes(k)).map(([k,t])=>`<option value="${k}" ${tm&&tm.k===k?"selected":""}>${esc(t)}</option>`).join("")}</select></div>
+    <div class="timer" data-slot="clock">${run ? clock(el) : "0:00:00"}</div>
+    <button class="btn ${run?"":"green"}" data-act="timer">${run ? "■ Stop – keep it" : "▶ Start"}</button>
+    <p class="small" style="margin:6px 0 0">Also in the tray menu. Stops by itself after 10 minutes without input (it asks whether to keep them).</p></div>`;
+  h += `<div class="card"><h4>The program in front</h4><label class="switch"><input type="checkbox" data-act="front" ${st.front?"checked":""}><span>Count time per program ${st.front ? "(on)" : "(off)"}<br><span class="small">Keeps the program and, when a file name matches, the project – never the window title.</span></span></label>
+    ${st.front ? `<p class="small" style="margin:8px 0 0">Would keep, e.g.: <b>Inventor · Pump skid video · 0 h 40</b> · <b>Outlook · – · 0 h 15</b> (no titles). Needs Windows-only code in ToolBox; not in the first step.</p>` : ""}</div>`;
+  if (st.mode==="C") h += `<div class="card"><h4>From Fresing Render</h4><p class="small" style="margin:0">Reads <code>%LOCALAPPDATA%\\Fresing\\Project log</code> – your time in the app and the PC's renders, written by the app. Updated a minute ago.</p></div>`;
+  else h += `<div class="card"><h4>Fresing Render</h4><p class="small" style="margin:0">Not connected: ToolBox alone does not know the app's stages or renders (that is option C).</p></div>`;
+  return h;
+}
+const clock = s => { s = Math.floor(s); return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+
+/* ---------- drawing and events ---------- */
+const W = {A: () => $("aWin"), B: () => $("bWin"), C: () => $("cWin")};
+function draw(m){
+  const st = S[m];
+  if (m==="A"){ W.A().innerHTML = `<div class="title"><span>Project log</span><span>✕</span></div>` + panes(st); $("aLineTime").textContent = hm(today(st)); }
+  else { W[m]().innerHTML = panes(st); $(m.toLowerCase()+"Side").innerHTML = side(st); }
+}
+function host(m){ return m==="A" ? $("mockA") : m==="B" ? $("mockB") : $("mockC"); }
+function val(root, f){ const e = root.querySelector(`[data-f="${f}"]`); return e ? (e.type==="checkbox" ? e.checked : e.value) : null; }
+function flash(root, slot, t){ const e = root.querySelector(`[data-slot="${slot}"]`); if (e) e.textContent = t; }
+
+["A","B","C"].forEach(m => {
+  const root = host(m);
+  root.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-act]"); if (!b || !root.contains(b)) return;
+    const st = S[m], act = b.dataset.act;
+    if (act==="tab"){ st.tab = b.dataset.t; draw(m); }
+    else if (act==="wk"){ st.week = Math.max(0, Math.min(2, st.week + +b.dataset.d)); draw(m); }
+    else if (act==="add"){ root.querySelector('[data-slot="form"]').innerHTML = addForm(st); }
+    else if (act==="addno"){ root.querySelector('[data-slot="form"]').innerHTML = ""; }
+    else if (act==="addok"){
+      const day = val(root,"day"); const min = Math.max(1, +val(root,"min")||0);
+      if (!day || day < "2026-11-23" || day > "2026-12-11"){ alert("Pick a day between 23 Nov and 11 Dec (the mock-up's three weeks)."); return; }
+      st.own.push({p: val(root,"p"), day, kind: val(root,"kind"), sec: min*60, src: m==="A" ? "typed" : "tb"});
+      st.week = WEEKS.findIndex(w => day >= w[0] && day <= w[1]); if (st.week < 0) st.week = 2; draw(m);
+    }
+    else if (act==="fix"){
+      const r = st.own[+b.dataset.i];
+      const v = prompt(`Change ${P[r.p]} · ${D.kinds[r.kind]} on ${dayName(r.day)} (measured ${hm(r.was ?? r.sec)}).\nMinutes:`, Math.round(r.sec/60));
+      if (v !== null && !isNaN(+v) && +v >= 0){ if (r.was === undefined) r.was = r.sec; r.sec = Math.round(+v)*60; draw(m); }
+    }
+    else if (act==="noteok"){
+      const t = (val(root,"nt")||"").trim(); if (!t) return;
+      st.notes.push({day:"2026-12-11", time:new Date().toTimeString().slice(0,5), p: val(root,"np"), text:t, wish: val(root,"nw"), app: m==="B" ? "" : D.app, stage: m==="B" ? "" : "Animation"}); draw(m);
+    }
+    else if (act==="aicopy"){ const t = aiText(st);
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>flash(root,"aiok","Copied – paste it into the chat"),
+        ()=>{ const r = document.createRange(); r.selectNodeContents(root.querySelector('[data-slot="ai"]')); getSelection().removeAllRanges(); getSelection().addRange(r); flash(root,"aiok","Selected – press Ctrl+C"); }); }
+    else if (act==="csv"){ const blob = new Blob(["﻿"+csvText(st)], {type:"text/csv"}); const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "project-log.csv"; a.click(); flash(root,"aiok","CSV made (Dutch Excel: ; and ,)"); }
+    else if (act==="timer"){
+      if (st.timer && st.timer.on){ const s = Math.max(60, (Date.now()-st.timer.t0)/1000);
+        st.own.push({p: st.timer.p, day:"2026-12-11", kind: st.timer.k, sec: Math.round(s/60)*60, src:"tb"}); st.timer = null; st.week = 2; st.tab = "hours"; draw(m); }
+      else { st.timer = {on:true, t0:Date.now(), p: val(root,"tp"), k: val(root,"tk")}; draw(m); }
+    }
+    else if (act==="tray-start"){ S.B.tab = "hours"; if (!(S.B.timer && S.B.timer.on)) S.B.timer = {on:true, t0:Date.now(), p:PK[0], k:"cad"}; draw("B"); }
+    else if (act==="tray-note"){ S.B.tab = "notes"; draw("B"); const i = root.querySelector('[data-f="nt"]'); if (i) i.focus(); }
+  });
+  root.addEventListener("change", ev => {
+    const e = ev.target, st = S[m], act = e.dataset.act;
+    if (act==="ov"){ st.ov = e.value==="all" ? "all" : +e.value; draw(m); }
+    else if (act==="aip"){ st.ai.only = [...root.querySelectorAll('[data-act="aip"]:checked')].map(x=>x.value); draw(m); }
+    else if (act==="aiper"){ st.ai.period = e.value==="all" ? "all" : +e.value; draw(m); }
+    else if (act==="aianon"){ st.ai.anon = e.checked; draw(m); }
+    else if (act==="aiw"){ st.ai.wishes = e.checked; draw(m); }
+    else if (act==="front"){ st.front = e.checked; draw(m); }
+  });
+  root.addEventListener("keydown", ev => { if (ev.key==="Enter" && ev.target.dataset.f==="nt"){ root.querySelector('[data-act="noteok"]').click(); } });
+});
+setInterval(() => { ["B","C"].forEach(m => { const t = S[m].timer; if (t && t.on){ const c = host(m).querySelector('[data-slot="clock"]'); if (c) c.textContent = clock((Date.now()-t.t0)/1000); } }); }, 1000);
+
+/* A's top-bar line: a popover with Note… and the project */
+$("aLine").addEventListener("click", ev => {
+  ev.stopPropagation(); const old = $("aPop"); if (old){ old.remove(); return; }
+  const p = document.createElement("div"); p.className = "pop"; p.id = "aPop";
+  const r = $("aLine").getBoundingClientRect(), top = $("aTop").getBoundingClientRect();
+  p.style.right = "auto";
+  p.style.top = "34px"; p.style.left = Math.max(6, r.right - top.left - 290) + "px";
+  p.innerHTML = `<div style="margin-bottom:6px"><b>Pump skid video</b> · today ${hm(today(S.A))}<br><span style="color:#aaa">This file: Pump skid video v3.blend · Stage now: Animation</span></div>
+    <input type="text" id="aPopNote" placeholder="Note… (Enter keeps it)" style="width:100%;background:#545454;color:#eee;border:1px solid #616161;border-radius:4px;padding:5px">
+    <label style="display:block;margin:6px 0"><input type="checkbox" id="aPopWish"> Wish for the app (adds ${D.app} · Animation)</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn green" id="aPopOk">Keep note</button><button class="btn" id="aPopOpen">Open Project log…</button><button class="btn" id="aPopOther" title="Count this file's time to another project">Not this project…</button></div>
+    <div id="aPopMsg" class="ok" style="margin-top:6px"></div>`;
+  $("mockA").querySelector(".mock").appendChild(p); $("aPopNote").focus();
+  const keep = () => { const t = $("aPopNote").value.trim(); if (!t) return; S.A.notes.push({day:"2026-12-11", time:new Date().toTimeString().slice(0,5), p:PK[0], text:t, wish:$("aPopWish").checked, app:D.app, stage:"Animation"});
+    $("aPopNote").value = ""; $("aPopMsg").textContent = "Kept – see Notes"; if (S.A.tab==="notes") draw("A"); };
+  $("aPopOk").onclick = keep; $("aPopNote").onkeydown = e => { if (e.key==="Enter") keep(); };
+  $("aPopOpen").onclick = () => { S.A.tab = "hours"; draw("A"); p.remove(); };
+  $("aPopOther").onclick = () => { $("aPopMsg").textContent = "Would offer: Test gantry · a new project… (the minutes since this file opened move along)"; };
+  p.addEventListener("click", e => e.stopPropagation());
+});
+document.addEventListener("click", () => { const p = $("aPop"); if (p) p.remove(); });
+
+$("seg").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  $("seg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b));
+  ["A","B","C"].forEach(m => host(m).hidden = (m !== b.dataset.m));
+});
+["A","B","C"].forEach(draw);
+
+/* the Copy bar */
+function line(){
+  const parts = [];
+  document.querySelectorAll(".choice").forEach((ch,i) => { const r = ch.querySelector("input[type=radio]:checked"); if (r) parts.push(`${i+1} ${r.value}`); });
+  const n = $("note").value.trim();
+  return "0743 pick: " + parts.join(" · ") + (n ? " · note: " + n : "");
+}
+function upd(){ $("out").textContent = line(); }
+document.querySelectorAll(".choice input").forEach(i => i.addEventListener("change", upd));
+$("note").addEventListener("input", upd);
+$("copy").addEventListener("click", async () => {
+  const t = line();
+  try { await navigator.clipboard.writeText(t); $("copied").textContent = "Copied"; }
+  catch (err) { const r = document.createRange(); r.selectNodeContents($("out")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copied").textContent = "Selected – press Ctrl+C"; }
+});
+upd();
+}
+</script>
+</body>
+</html>

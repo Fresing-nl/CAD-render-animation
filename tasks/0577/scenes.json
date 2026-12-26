@@ -1,0 +1,123 @@
+{
+ "lift_plan": {
+  "set": "lifting",
+  "stop": "lifting_path",
+  "look": "SUN",
+  "surroundings": "QUAY",
+  "weather": "CLEAR_DAY",
+  "camera": "stop"
+ },
+ "lift_rig": {
+  "set": "lifting",
+  "stop": "lifting_rig",
+  "look": "SUN",
+  "surroundings": "QUAY",
+  "weather": "CLEAR_DAY",
+  "camera": "stop"
+ },
+ "lift_night": {
+  "set": "lifting",
+  "stop": "lifting_path",
+  "look": "SUN",
+  "surroundings": "QUAY",
+  "weather": "NIGHT_SHIFT",
+  "camera": "stop"
+ },
+ "knuckle": {
+  "set": "crane_setup",
+  "stop": "crane_setup",
+  "look": "SUN",
+  "surroundings": "QUAY",
+  "weather": "GREY_NORTH_SEA",
+  "camera": "stop"
+ },
+ "five_axis": {
+  "set": "liquid5",
+  "stop": "liquid5",
+  "camera": "stop",
+  "prepare": true
+ },
+ "four_axis": {
+  "set": "liquid4",
+  "stop": "liquid4",
+  "camera": "stop",
+  "prepare": true
+ },
+ "mill_operator": {
+  "set": "operator",
+  "stop": "operator",
+  "camera": "stop",
+  "prepare": true
+ },
+ "chains": {
+  "set": "chains",
+  "stop": "chains",
+  "at": 0.5,
+  "camera": "stop"
+ },
+ "hoses": {
+  "set": "hoses",
+  "stop": "hoses",
+  "at": 0.5,
+  "camera": "stop"
+ },
+ "spool": {
+  "set": "spool",
+  "stop": "spool",
+  "at": 0.6,
+  "camera": "stop"
+ },
+ "vessel_work": {
+  "set": "vessel_work",
+  "stop": "vessel_work",
+  "at": 0.5,
+  "camera": "stop"
+ },
+ "vessel_sea": {
+  "set": "vessel",
+  "stop": "vessel",
+  "camera": "stop"
+ },
+ "fine_sea": {
+  "set": "fine_sea",
+  "stop": "fine_sea",
+  "camera": "stop"
+ },
+ "exploded": {
+  "set": "sequence",
+  "stop": "exploded_realistic",
+  "camera": "stop"
+ },
+ "play_view": {
+  "set": "productvideo",
+  "stop": "play_view",
+  "camera": "stop"
+ },
+ "painted": {
+  "set": "painted",
+  "stop": "painted",
+  "camera": "stop"
+ },
+ "welds": {
+  "set": "welds",
+  "stop": "welds",
+  "camera": "stop"
+ },
+ "people": {
+  "set": "people",
+  "stop": "people",
+  "camera": "stop"
+ },
+ "tracks": {
+  "set": "tracks",
+  "stop": "tracks",
+  "at": 0.5,
+  "camera": "stop"
+ },
+ "five_axis_b": {
+  "set": "liquid5",
+  "stop": "liquid5",
+  "camera": "stop",
+  "prepare": true
+ }
+}

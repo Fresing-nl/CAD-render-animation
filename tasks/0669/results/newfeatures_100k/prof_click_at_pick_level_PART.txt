@@ -1,0 +1,96 @@
+# 0669 profile of 'click at pick level PART': wall 0.803 s, Python (profiled) 0.803 s, rest = Blender's own (C) work
+
+         234 function calls in 0.803 seconds
+
+   Ordered by: cumulative time
+   List reduced from 102 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.803    0.803 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:96(<lambda>)
+        1    0.749    0.749    0.788    0.788 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+       20    0.043    0.002    0.043    0.002 {built-in method builtins.len}
+        3    0.000    0.000    0.024    0.008 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:103(_only_selection)
+        1    0.000    0.000    0.015    0.015 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.007    0.007    0.015    0.015 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        1    0.000    0.000    0.015    0.015 /root/fr_user/extensions/user_default/fresing_render/blender/pick.py:188(click)
+        1    0.000    0.000    0.011    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:357(cached_tree)
+        1    0.000    0.000    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/pick.py:447(_on_update)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:119(_on_depsgraph)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+        1    0.000    0.000    0.005    0.005 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:927(_on_update)
+        1    0.000    0.000    0.005    0.005 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:291(_keep_for_selection)
+        1    0.003    0.003    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/pick.py:116(select_level)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:216(follow_view)
+        1    0.001    0.001    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:168(reveal)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:507(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:69(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:404(chain_of)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:378(refresh_personal)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:58(state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:691(_pixel_angle_handler)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:59(_key)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:434(pick_level)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:257(_after_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/welds.py:1224(_depsgraph)
+        4    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:136(_on_active_changed)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        9    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+       23    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:382(top_level)
+        1    0.000    0.000    0.000    0.000 <frozen _collections_abc>:808(get)
+        6    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.000    0.000 <frozen os>:712(__getitem__)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/flex.py:3110(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:266(locked)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:1730(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/prefs.py:462(get)
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/utils/__init__.py:918(user_resource)
+        9    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+       16    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+
+
+
+
+==== by own time ====
+         234 function calls in 0.803 seconds
+
+   Ordered by: internal time
+   List reduced from 102 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.749    0.749    0.788    0.788 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+       20    0.043    0.002    0.043    0.002 {built-in method builtins.len}
+        1    0.007    0.007    0.015    0.015 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        1    0.003    0.003    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/pick.py:116(select_level)
+        1    0.001    0.001    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:168(reveal)
+        3    0.000    0.000    0.024    0.008 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:103(_only_selection)
+        1    0.000    0.000    0.011    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:357(cached_tree)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:59(_key)
+        1    0.000    0.000    0.015    0.015 /root/fr_user/extensions/user_default/fresing_render/blender/pick.py:188(click)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:119(_on_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.005    0.005 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:291(_keep_for_selection)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/welds.py:1224(_depsgraph)
+        4    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+       23    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        6    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:434(pick_level)
+        1    0.000    0.000    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/pick.py:447(_on_update)
+        9    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:257(_after_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:404(chain_of)
+        1    0.000    0.000    0.015    0.015 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+       16    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/tree.py:216(follow_view)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:242(_state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/flex.py:3089(_follow)
+
+

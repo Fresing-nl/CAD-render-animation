@@ -1,0 +1,166 @@
+{
+ "all | T 2.55 s, a 0.05 m": {
+  "stokes_surface_m_s": 0.0038,
+  "wall_limit_N (rho g a^2 L/2, L 6.06 m)": 76.2,
+  "container_free_beam_on": {
+   "drift_m_s": [
+    0.0952,
+    -0.0
+   ],
+   "speed_m_s": 0.0952,
+   "heave_amp_last_min_m": 0.0724,
+   "roll_amp_last_min_deg": 0.72,
+   "heading_end_deg": 90.0
+  },
+  "container_held_beam_on": {
+   "mean_push_N": [
+    64.2,
+    -0.0
+   ],
+   "push_N": 64.2
+  },
+  "pallet_free": {
+   "drift_m_s": [
+    0.0041,
+    -0.0
+   ],
+   "speed_m_s": 0.0041,
+   "heave_amp_last_min_m": 0.049,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": -0.0
+  },
+  "buoy_free": {
+   "drift_m_s": [
+    -0.0186,
+    -0.0
+   ],
+   "speed_m_s": 0.0186,
+   "heave_amp_last_min_m": 0.0523,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": 0.0
+  }
+ },
+ "all | T 3.96 s, a 0.12 m": {
+  "stokes_surface_m_s": 0.0059,
+  "wall_limit_N (rho g a^2 L/2, L 6.06 m)": 438.7,
+  "container_free_beam_on": {
+   "drift_m_s": [
+    0.1256,
+    -0.0
+   ],
+   "speed_m_s": 0.1256,
+   "heave_amp_last_min_m": 0.1253,
+   "roll_amp_last_min_deg": 8.06,
+   "heading_end_deg": 90.0
+  },
+  "container_held_beam_on": {
+   "mean_push_N": [
+    100.2,
+    0.0
+   ],
+   "push_N": 100.2
+  },
+  "pallet_free": {
+   "drift_m_s": [
+    0.0037,
+    0.0
+   ],
+   "speed_m_s": 0.0037,
+   "heave_amp_last_min_m": 0.1196,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": -0.0
+  },
+  "buoy_free": {
+   "drift_m_s": [
+    0.006,
+    0.0
+   ],
+   "speed_m_s": 0.006,
+   "heave_amp_last_min_m": 0.1205,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": 0.0
+  }
+ },
+ "all | T 6.00 s, a 0.50 m": {
+  "stokes_surface_m_s": 0.0293,
+  "wall_limit_N (rho g a^2 L/2, L 6.06 m)": 7616.9,
+  "container_free_beam_on": {
+   "drift_m_s": [
+    0.0452,
+    -0.0
+   ],
+   "speed_m_s": 0.0452,
+   "heave_amp_last_min_m": 0.5037,
+   "roll_amp_last_min_deg": 4.96,
+   "heading_end_deg": 90.0
+  },
+  "container_held_beam_on": {
+   "mean_push_N": [
+    27.9,
+    0.0
+   ],
+   "push_N": 27.9
+  },
+  "pallet_free": {
+   "drift_m_s": [
+    0.0159,
+    -0.0
+   ],
+   "speed_m_s": 0.0159,
+   "heave_amp_last_min_m": 0.4997,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": -0.0
+  },
+  "buoy_free": {
+   "drift_m_s": [
+    0.0222,
+    -0.0
+   ],
+   "speed_m_s": 0.0222,
+   "heave_amp_last_min_m": 0.5005,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": 0.0
+  }
+ },
+ "all | T 9.00 s, a 1.00 m": {
+  "stokes_surface_m_s": 0.0347,
+  "wall_limit_N (rho g a^2 L/2, L 6.06 m)": 30467.4,
+  "container_free_beam_on": {
+   "drift_m_s": [
+    0.0302,
+    -0.0
+   ],
+   "speed_m_s": 0.0302,
+   "heave_amp_last_min_m": 1.0019,
+   "roll_amp_last_min_deg": 3.37,
+   "heading_end_deg": 90.0
+  },
+  "container_held_beam_on": {
+   "mean_push_N": [
+    15.2,
+    -0.0
+   ],
+   "push_N": 15.2
+  },
+  "pallet_free": {
+   "drift_m_s": [
+    0.0211,
+    0.0
+   ],
+   "speed_m_s": 0.0211,
+   "heave_amp_last_min_m": 0.9999,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": -0.0
+  },
+  "buoy_free": {
+   "drift_m_s": [
+    0.0261,
+    0.0
+   ],
+   "speed_m_s": 0.0261,
+   "heave_amp_last_min_m": 1.0003,
+   "roll_amp_last_min_deg": 0.0,
+   "heading_end_deg": 0.0
+  }
+ }
+}

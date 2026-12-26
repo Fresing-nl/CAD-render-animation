@@ -1,0 +1,94 @@
+# DRAFT – task 0659 (findings only). NEVER copy this into .github/workflows/ on any branch until the owner's picks and
+# the build task (B2) say so: a job that asks for a self-hosted runner would wait for the box (or run on it).
+#
+# The test box: one Windows 11 desktop at the owner's home (i5-11600K, 32 GB; its built-in graphics first, later maybe
+# an AMD or Intel Arc card) that runs the PC check on the RELEASED app every night and reports – it never gates a merge.
+#
+# Safety (report, "Safety for a public repository"):
+#   * triggers: schedule + workflow_dispatch only – never push, pull_request or pull_request_target, so no fork and no
+#     branch can start it; GitHub runs a schedule only from the default branch (main).
+#   * the box's job is NOT in this file: it is in box-job.yml (a reusable workflow), and the runner group "Test box"
+#     allows only this repository AND only box-job.yml at ONE commit (selected workflows, pinned to a full SHA – GitHub
+#     allows a SHA pin only for reusable workflows). A push to main – a worker's, a mistake, anything – cannot change
+#     what runs on the box: a changed box-job.yml, or this file calling another commit, is refused by GitHub before the
+#     box sees it. Only the owner moves the pin (one line in the organization's settings) after reading the change.
+#   * the box tests what users get: the newest release's Windows zip, checked against the sha256 GitHub stored for it.
+#     No checkout of the repository: the only repository text the box runs is box-job.yml at the pinned commit.
+#   * GITHUB_TOKEN read-only on the box's job; no secrets anywhere in this workflow.
+#   * This file (on main, the caller) runs only on GitHub's own machine: it decides what tonight is and keeps watch.
+#   * everything a run writes lives in C:\box\run (emptied at the start of every run); only C:\box\keep survives
+#     (the PC check's history and the nights' archive – numbers only).
+#   * hard limits: 7 h for the box job, at least 60 GB free before it starts, a watchdog on GitHub's own machine that
+#     cancels the run when the box has not picked it up within 45 min (box off / asleep / broken).
+
+name: Test box (nightly)
+
+on:
+  schedule:                       # 00:23 UTC = 01:23 Amsterdam in winter, 02:23 in summer; the box wakes at 01:15 local
+    - cron: "23 0 * * 1-5"        # Monday–Friday: night = install + self-test + Full + Stress (~2–2.5 h)
+    - cron: "23 0 * * 6"          # Saturday: heavy = install + Heavy at full size (~3–5 h on built-in graphics)
+    - cron: "23 0 * * 0"          # Sunday: ship = install + the 100k ship (build task B5) + the Learning hub tour
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to run on the box"
+        type: choice
+        options: [night, heavy, ship, quick, install-only]
+        default: night
+      wait_minutes:
+        description: "How long to wait for the box to pick the run up before giving up (wake it by hand first)"
+        type: number
+        default: 45
+
+permissions:
+  contents: read                  # nothing else; the watchdog job asks for actions: write for itself only
+
+concurrency:
+  group: test-box                 # one box run at a time; a newer one waits, and replaces an older one still waiting
+  cancel-in-progress: false
+
+jobs:
+  # ---------------------------------------------------------------------------------------------------------------
+  # On GitHub's own Linux machine: gives up cleanly when the box does not answer (it is off, asleep or broken), so a
+  # run never sits in the queue for GitHub's 24 hours. Needs actions: write to cancel its own run – on GitHub's
+  # machine, never on the box.
+  # ---------------------------------------------------------------------------------------------------------------
+  watchdog:
+    name: Is the box there?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      actions: write
+    steps:
+      - name: Wait for the box to pick the run up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT: ${{ inputs.wait_minutes || 45 }}
+        run: |
+          end=$(( $(date +%s) + WAIT * 60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" \
+                 --jq '.jobs[] | select(.name | test("Box - ")) | .status' | head -1)
+            case "$st" in
+              in_progress|completed) echo "The box took the run ($st)."; exit 0 ;;
+            esac
+            sleep 60
+          done
+          echo "### Test box: offline – night skipped" >> "$GITHUB_STEP_SUMMARY"
+          echo "The box did not pick the run up within $WAIT minutes (off, asleep, or the runner service stopped)." >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=Test box::offline – the run is cancelled; nothing was tested tonight"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"
+          sleep 30
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # The box's own job, from ONE pinned commit (replace <PINNED-SHA> with the commit the owner approved; the same SHA
+  # stands in the runner group's "Selected workflows"). A worker never edits this line on its own: the lead asks the
+  # owner, who moves the pin in the organization's settings first.
+  # ---------------------------------------------------------------------------------------------------------------
+  box:
+    uses: Fresing-nl/CAD-render-animation/.github/workflows/box-job.yml@<PINNED-SHA>
+    with:
+      what: ${{ inputs.what || (github.event.schedule == '23 0 * * 6' && 'heavy') || (github.event.schedule == '23 0 * * 0' && 'ship') || 'night' }}
+      cycles_gpu: ${{ vars.BOX_CYCLES_GPU == 'yes' }}
+    permissions:
+      contents: read

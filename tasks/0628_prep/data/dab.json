@@ -1,0 +1,21 @@
+{
+ "counts": {
+  "broadleaf": 112,
+  "conifer": 31,
+  "bush": 126,
+  "boulder": 13,
+  "stones": 196
+ },
+ "paint_bush_dab_r3_ms": 7.9,
+ "  core_ms_r3": 6.05,
+ "  write_ms_r3": 0.0,
+ "raise_dab_with_plants_r3_ms": 8.3,
+ "paint_bush_dab_r8_ms": 13.8,
+ "  core_ms_r8": 10.75,
+ "  write_ms_r8": 0.0,
+ "raise_dab_with_plants_r8_ms": 14.0,
+ "paint_bush_dab_r25_ms": 22.0,
+ "  core_ms_r25": 16.34,
+ "  write_ms_r25": 0.0,
+ "raise_dab_with_plants_r25_ms": 22.9
+}

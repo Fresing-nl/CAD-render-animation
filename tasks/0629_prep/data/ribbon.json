@@ -1,0 +1,18 @@
+[
+ {
+  "kind": "road",
+  "visible_share_under_ribbon": 0.1005,
+  "over_all_max_mm": -4.2,
+  "over_visible_max_mm": -4.3,
+  "over_visible_p999_mm": -4.5,
+  "hidden_faces": 6587
+ },
+ {
+  "kind": "street",
+  "visible_share_under_ribbon": 0.07,
+  "over_all_max_mm": 112.0,
+  "over_visible_max_mm": -4.1,
+  "over_visible_p999_mm": -4.3,
+  "hidden_faces": 9820
+ }
+]

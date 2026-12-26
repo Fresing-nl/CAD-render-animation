@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0562 – Modes that feel like the CAD program you come from</title>
+<style>
+:root{color-scheme:light}
+html,body{background:#fff;color:#1c2430}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 140px;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}figure{margin:16px 0}figure img{width:100%;border:1px solid #cfd5df;cursor:zoom-in;background:#fff}
+figcaption{font-size:14px;color:#4a5566}
+.row{display:flex;gap:12px;align-items:flex-start}.row figure{flex:1;min-width:0}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0;background:#fff}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#b06f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bar code{flex:1;min-width:200px;background:#2c3646;color:#fff;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar input{width:220px;max-width:100%;padding:5px;background:#fff;color:#1c2430}#bar button{padding:7px 16px;font-weight:600;cursor:pointer;background:#fff;color:#1c2430;border:0;border-radius:4px}
+#bar small{color:#c3ccd9}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}.bad{color:#b3261e;font-weight:600}.good{color:#2e7d32;font-weight:600}
+.scroll{overflow-x:auto}
+#zoom{position:fixed;inset:0;background:#000d;display:none;align-items:flex-start;justify-content:flex-start;z-index:10;cursor:zoom-out;overflow:auto}
+#zoom img{max-width:none}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid #0004;vertical-align:middle;margin-right:3px}
+.grad{display:inline-block;width:46px;height:28px;border:1px solid #0004;vertical-align:middle;margin-right:4px}
+@media (max-width:700px){.row{flex-direction:column}body{padding:14px 12px 190px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<h1>0562 – Modes that feel like the CAD program you come from</h1>
+<p class="lead">Study, 7 Dec 2026. Your wish: "colour schemes that feel similar to the CAD programs users come from" –
+the panels, the 3D view's background (gradient, floor / grid) and the selection / hover highlight. Three drafts were
+built as data on top of 0549's modes and tried in the real app on the test crane and the 11,500-part Stress model (web
+test machine, no graphics card – not your PC). The modes get neutral names; no program is named in the app. Pick below
+and press <b>Copy</b>.</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>Blender can carry the look.</b> Its theme has a 3D-view gradient (flat, top-to-bottom or round, two colours),
+the grid colour, the selection outline colours and the outline width – all switchable at run time like 0549's modes.</li>
+<li><b>Two built-in modes are enough</b> (★): <b>Cool light</b> (light panels, a blue-grey gradient, blue selection)
+and <b>Cool dark</b> (the dark panels, a dark blue-grey gradient, light-blue selection). A third, <b>Soft light</b>
+(neutral grey gradient), looks too close to Cool light to be worth a separate entry.</li>
+<li><b>M3 needs two more settings than 0549's seven colours:</b> the gradient (a second 3D-view colour + flat / top to
+bottom / round) and a <b>selection colour</b> (the outline width and the active part follow by rule).</li>
+<li><b>Checks pass:</b> all three drafts read (text, hints, 3D text, selection on both gradient ends) and the blue
+selection keeps clear of clash red, measuring blue and the picking magenta. <span class="bad">Watch:</span> a blue
+selection comes near the app colours <b>Blue</b>, <b>Blender blue</b> and <b>Violet</b> – the Look page should say so.</li>
+<li><b>Cheap to switch:</b> 0 scene updates on the Stress model, the mode's own table 4–11 ms, then one redraw. A
+gradient draws no slower than a flat colour that you could measure here.</li>
+<li><b>Not a colour:</b> CAD programs also light up a part under the mouse and draw edges on shaded parts. Blender
+does neither by itself – that belongs with the later mouse / view-cube study (★ later).</li>
+</ul>
+
+<h2>The drafts in the real app (test crane, step 4 open)</h2>
+<p>Click a picture to see it at full size (2560 px wide).</p>
+<figure><img src="img/cool_light_window.jpg" alt="Cool light, whole window"><figcaption><b>Cool light</b> ★ – Fresing
+Light's black text, a cool-grey side panel (#CDD3DA), the 3D view a blue-grey gradient darker at the top
+<span class="sw" style="background:#B7C4D3"></span>#B7C4D3 → almost white at the bottom
+<span class="sw" style="background:#F4F6F9"></span>#F4F6F9, selection <span class="sw" style="background:#1F5FD1"></span>#1F5FD1, 2 px.</figcaption></figure>
+<figure><img src="img/cool_dark_window.jpg" alt="Cool dark, whole window"><figcaption><b>Cool dark</b> ★ – Dark's
+panels, the 3D view a dark blue-grey gradient <span class="sw" style="background:#4A5563"></span>#4A5563 at the top →
+<span class="sw" style="background:#1E2329"></span>#1E2329 at the bottom, selection
+<span class="sw" style="background:#6FA8FF"></span>#6FA8FF, 2 px.</figcaption></figure>
+<figure><img src="img/soft_light_window.jpg" alt="Soft light, whole window"><figcaption><b>Soft light</b> – Fresing
+Light's panels, a neutral gradient white <span class="sw" style="background:#FBFBFC"></span>#FBFBFC at the top → grey
+<span class="sw" style="background:#D3D6DA"></span>#D3D6DA at the bottom, the same blue selection. Next to Cool light the
+difference is small.</figcaption></figure>
+<div class="row">
+<figure><img src="img/dark_window.jpg" alt="Dark today"><figcaption>For comparison: <b>Dark</b> (today).</figcaption></figure>
+<figure><img src="img/fresing_light_window.jpg" alt="Fresing Light"><figcaption>For comparison: <b>Fresing Light</b>
+(0549, picked) – Blender Light's flat mid-grey 3D view.</figcaption></figure>
+</div>
+
+<h2>Close-ups at 100 %</h2>
+<p>Left to right: Dark · Fresing Light · Cool light · Soft light · Cool dark.</p>
+<h3>The side panel</h3>
+<div class="row">
+<figure><img src="img/dark_panel.png" alt=""></figure><figure><img src="img/fresing_light_panel.png" alt=""></figure>
+<figure><img src="img/cool_light_panel.png" alt=""></figure><figure><img src="img/soft_light_panel.png" alt=""></figure>
+<figure><img src="img/cool_dark_panel.png" alt=""></figure>
+</div>
+<p style="font-size:14px;color:#4a5566">The cool tint shows only in the panel's ground – the step rows stay Blender
+Light's grey. Make's icons and the green lines are pale on every light panel: that is 0549's M1 fix (icons and lines
+worked out against the ground), the same for these modes.</p>
+<h3>A selected part (the boom)</h3>
+<div class="row">
+<figure><img src="img/dark_selected.png" alt=""></figure><figure><img src="img/fresing_light_selected.png" alt=""></figure>
+<figure><img src="img/cool_light_selected.png" alt=""></figure><figure><img src="img/soft_light_selected.png" alt=""></figure>
+<figure><img src="img/cool_dark_selected.png" alt=""></figure>
+</div>
+<p style="font-size:14px;color:#4a5566">Blender shows a selection as an outline only (no tint of the faces, as a CAD
+program does). 2 px instead of 1 makes the blue outline easier to see on an orange part.</p>
+<h3>The hover while picking a face (Add joint)</h3>
+<div class="row">
+<figure><img src="img/dark_hover.png" alt=""></figure><figure><img src="img/fresing_light_hover.png" alt=""></figure>
+<figure><img src="img/cool_light_hover.png" alt=""></figure><figure><img src="img/soft_light_hover.png" alt=""></figure>
+<figure><img src="img/cool_dark_hover.png" alt=""></figure>
+</div>
+<h3>A joint shown</h3>
+<div class="row">
+<figure><img src="img/dark_joint.png" alt=""></figure><figure><img src="img/fresing_light_joint.png" alt=""></figure>
+<figure><img src="img/cool_light_joint.png" alt=""></figure><figure><img src="img/soft_light_joint.png" alt=""></figure>
+<figure><img src="img/cool_dark_joint.png" alt=""></figure>
+</div>
+<h3>A measurement and a clash (meaning colours – never change)</h3>
+<div class="row">
+<figure><img src="img/dark_measure_clash.png" alt=""></figure><figure><img src="img/fresing_light_measure_clash.png" alt=""></figure>
+<figure><img src="img/cool_light_measure_clash.png" alt=""></figure><figure><img src="img/soft_light_measure_clash.png" alt=""></figure>
+<figure><img src="img/cool_dark_measure_clash.png" alt=""></figure>
+</div>
+<figure><img src="img/cool_light_stress.jpg" alt="Stress model in Cool light"><figcaption>The Stress model (11,542 objects)
+in Cool light, a few parts selected.</figcaption></figure>
+
+<h2>The checks</h2>
+<div class="scroll"><table>
+<tr><th>Check</th><th>Need</th><th>Dark today</th><th>Fresing Light</th><th>Cool light</th><th>Soft light</th><th>Cool dark</th></tr>
+<tr><td>Text in the side panel / on buttons</td><td>4.5</td><td>10.6 / 6.1</td><td>12.0 / 15.2</td><td>13.9 / 15.2</td><td>12.0 / 15.2</td><td>10.6 / 6.1</td></tr>
+<tr><td>Grey hints in the side panel</td><td>3.0</td><td>3.9</td><td>3.5</td><td>3.6</td><td>3.5</td><td>3.9</td></tr>
+<tr><td>Text in the 3D view (worse end)</td><td>3.0</td><td>10.6</td><td>3.5</td><td>11.9</td><td>14.4</td><td>6.1</td></tr>
+<tr><td>Selection outline on the 3D view (worse end)</td><td>3.0</td><td>3.7</td><td class="bad">1.7</td><td>3.3</td><td>4.0</td><td>3.1</td></tr>
+<tr><td>Selection apart from clash red (ΔE)</td><td>25</td><td class="bad">24</td><td class="bad">23</td><td>141</td><td>141</td><td>136</td></tr>
+<tr><td>… for red-green colour blindness</td><td>22</td><td class="bad">2 – 10</td><td class="bad">3 – 11</td><td>110</td><td>110</td><td>98</td></tr>
+<tr><td>Selection apart from measuring blue (ΔE)</td><td>25</td><td>–</td><td>–</td><td>60</td><td>60</td><td>30</td></tr>
+<tr><td>Selection apart from the app colour Blue / Blender blue / Violet (ΔE)</td><td>25</td><td>–</td><td>–</td><td class="bad">23 / 31 / 23</td><td class="bad">23 / 31 / 23</td><td class="bad">13 / 23 / 31</td></tr>
+</table></div>
+<p style="font-size:14px;color:#4a5566">Contrast numbers (WCAG, 1 – 21) worked out from the theme colours with 0549's check; ΔE = how far two colours lie apart (CIE76; below 25 they are easily taken for each other).</p>
+<p style="font-size:14px;color:#4a5566">Found on the way: Blender's own orange selection (Dark today) sits close to the
+clash red – for red-green colour-blind users nearly the same colour. The blue selection does not. Measuring blue, the
+warning amber and the joint's yellow arrow read only by their dark outline on a near-white 3D ground (1.1 : 1 without
+it) – the arrow and the measure labels have one (pictures above); 0549's M1 gives the measure line a dark under-line too.</p>
+
+<h2>Your picks</h2>
+<div class="choice"><h3>1 · Which CAD-like modes come with the app</h3>
+<div class="opt"><label><input type="radio" name="q1" value="two" checked> <span class="star">★</span> Two: Cool light + Cool dark</label>
+<p>Light panels with a blue-grey gradient, and its dark twin. They cover what the three programs share (light UI, a
+soft gradient, blue selection; a dark choice).</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="three"> Three: + Soft light</label>
+<p>Also the neutral grey gradient. Hard to tell from Cool light at a glance – one more entry in the list.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="one"> One: Cool light only</label>
+<p>The simplest list; users who want it dark make their own from Dark.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="none"> None built in</label>
+<p>Only the new settings below, so users make such a mode themselves.</p></div></div>
+
+<div class="choice"><h3>2 · The selection in these modes</h3>
+<div class="opt"><label><input type="radio" name="q2" value="blue" checked> <span class="star">★</span> Blue, 2 px</label>
+<p>As the CAD programs; the active part darker on a light view, lighter on a dark one. Clear of every meaning colour.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="orange"> Blender's orange, as today</label>
+<p>Keeps one selection colour in every mode – but it is close to the clash red.</p></div></div>
+
+<div class="choice"><h3>3 · What your own modes (M3) get on top of the seven colours</h3>
+<div class="opt"><label><input type="radio" name="q3" value="gradient+selection" checked> <span class="star">★</span> The gradient + a selection colour</label>
+<p>3D view: a second colour and Flat / Top to bottom / Round; a selection colour (checked against the meaning colours
+and your app colour). The grid, the active part and the outline width follow by rule. Nine colours and one choice.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="gradient"> Only the gradient</label>
+<p>Selection stays Blender's orange in own modes.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="none"> Nothing more</label>
+<p>The built-in modes have it; own modes keep the seven colours (experts use "All of Blender's theme…").</p></div></div>
+
+<div class="choice"><h3>4 · Where it is built</h3>
+<div class="opt"><label><input type="radio" name="q4" value="in-m3" checked> <span class="star">★</span> Inside M3 (0549c)</label>
+<p>The new settings belong to the own-mode editor anyway, and the two modes are just two more tables in its mode file –
+one task, one guide chapter.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="after-m3"> A small task right after M3</label>
+<p>M3 stays as planned; a follow-up adds the two settings and the two modes.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="in-m2"> The two modes already in M2 (0549b)</label>
+<p>The modes show earlier, as fixed tables; the settings follow in M3. M2 gets a bit bigger.</p></div></div>
+
+<div class="choice"><h3>5 · Part under the mouse lights up, and edges on shaded parts</h3>
+<div class="opt"><label><input type="radio" name="q5" value="later" checked> <span class="star">★</span> Later, with the mouse / view-cube study</label>
+<p>Both are not colours: a hover needs a ray at every mouse move (about 15 ms on 100,000 parts, 0475) and a CAD-like edge
+display is a drawing of its own. They fit with "feel like your CAD program" when navigation is studied.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="study-now"> A study of its own now</label>
+<p>Look at the hover and the edges before the navigation study.</p></div></div>
+
+<p>Note (optional, goes into the line): <input id="note" type="text" style="width:60%;max-width:100%"></p>
+
+<h2>What would be built (★)</h2>
+<ul>
+<li><b>M2 (0549b)</b> – nothing extra; its mode tables keep room for the background type and the selection colour.</li>
+<li><b>M3 (0549c)</b> – in <code>core/modes.py</code>: two more keys (<code>view3d_top</code> + the gradient choice,
+<code>selection</code>), the rules (grid from the background, active part, 2 px), the check lines (3D text on both
+ends, selection on both ends, selection apart from the meaning colours and the app colour), the two built-in tables;
+in <code>blender/modes.py</code>: setting <code>view_3d.space.gradients</code>, <code>object_selected</code>,
+<code>object_active</code>, <code>outline_width</code>; the Look page: two rows more in the editor. A PC-check line
+and a tour stop of M3 switch to Cool light once.</li>
+<li>Later: the hover and edges (with the navigation study); exact matches to a program's colours only if you read them
+from the program's own colour dialog on your PC.</li>
+</ul>
+
+<div id="bar"><b>0562</b><code id="out"></code><button id="copy">Copy</button><small id="fb"></small></div>
+<div id="zoom"><img alt=""></div>
+<script>
+const N=5;
+function line(){let s="0562 pick:";for(let i=1;i<=N;i++){const r=document.querySelector('input[name=q'+i+']:checked');s+=(i>1?" ·":"")+" "+i+" "+(r?r.value:"-");}
+const n=document.getElementById('note').value.trim();return s+" · note: "+(n||"-");}
+function show(){document.getElementById('out').textContent=line();}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',show));
+document.getElementById('copy').onclick=()=>{const t=line(),b=document.getElementById('copy');
+ const done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)};
+ const fallback=()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);
+  document.getElementById('fb').textContent="Selected – press Ctrl+C";};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,fallback)}else{fallback()}};
+document.querySelectorAll('figure img').forEach(i=>i.onclick=()=>{const z=document.getElementById('zoom');z.querySelector('img').src=i.src;z.style.display='flex'});
+document.getElementById('zoom').onclick=()=>{document.getElementById('zoom').style.display='none'};
+show();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+ "big": 25000,
+ "big_make_s": 4.009888664999949,
+ "objects": 25171,
+ "view_picture_ms": 169.7,
+ "mode": "ghost",
+ "pictures_per_second": 11.7,
+ "step_to_picture_ms": {
+  "median": 85.4,
+  "worst": 93.4
+ },
+ "tool_step_ms": {
+  "median": 0.07,
+  "worst": 0.11
+ },
+ "release_s": 0.18963086600001589,
+ "store_moved_to": [
+  -0.87,
+  42.0
+ ],
+ "store_from": [
+  5.0,
+  42.0
+ ],
+ "help_line": "The Store was moved \u00b7 Press on a building and drag it \u00b7 R turns it \u00b7 Esc stops"
+}

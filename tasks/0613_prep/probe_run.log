@@ -1,0 +1,87 @@
+
+two cranes placed in 3.3 s
+master Beam in tandem rows [('LEAD', 'West · Lift'), ('LEAD', 'East · Lift'), ('LEAD', 'West · Travel'), ('LEAD', 'East · Travel'), ('LEAD', 'West · Set down'), ('LEAD', 'East · Set down'), ('JOINT', 'Beam in tandem · slider')] stops [('Start', 0.0), ('Off the ground', 1.8), ('End', 100.0)]
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+export 5.2 s {'lead_motions': 7, 'lead_joints': 23, 'lead_keys': 2140}
+motions [('West · Lift', False, 1, None), ('West · Travel', False, 4, None), ('West · Set down', False, 2, None), ('East · Lift', False, 1, None), ('East · Travel', False, 4, None), ('East · Set down', False, 2, None), ('Beam in tandem', True, 7, [{'name': 'Start', 'at': 0.0}, {'name': 'Off the ground', 'at': 1.75}, {'name': 'End', 'at': 100.0}])]
+joints [(0, 'SLIDE', 1), (1, 'ROTATE', 2), (2, 'ROTATE', 2), (3, 'SLIDE', 3), (4, 'SLIDE', 3), (5, 'ROTATE', 4), (6, 'ROTATE', 4), (7, 'SLIDE', 7), (8, 'SLIDE', 7), (9, 'SLIDE', 8), (10, 'SLIDE', 8), (11, 'SLIDE', 9), (12, 'SLIDE', 9), (13, 'SLIDE', 10), (14, 'SLIDE', 10), (15, 'SLIDE', 11), (16, 'SLIDE', 11), (17, 'SLIDE', 12), (18, 'SLIDE', 12), (19, 'ROTATE', 15), (20, 'ROTATE', 15), (21, 'ROTATE', 30), (22, 'ROTATE', 30)]
+html size 1855874 glb 867636
+drawn kinds {'': (147, ['CHASSIS FRAME', 'CARRIER DECK', 'CARRIER CAB', 'CARRIER CAB WINDOW'])}
+  0.0%  worst     0.00 mm   [('HOOK BLOCK HOOK', np.float64(0.0), ''), ('HOOK BLOCK', np.float64(0.0), ''), ('FR block sheaves West', np.float64(0.0), '')]
+ 10.0%  worst     7.75 mm   [('FR drum West', np.float64(7.7), ''), ('FR drum East', np.float64(4.7), ''), ('FR drum rope West', np.float64(0.0), '')]
+ 30.0%  worst     3.49 mm   [('FR drum West', np.float64(3.5), ''), ('FR drum East', np.float64(2.1), ''), ('FR block sheaves East', np.float64(0.2), '')]
+ 50.0%  worst     3.81 mm   [('FR drum West', np.float64(3.8), ''), ('FR drum East', np.float64(2.3), ''), ('FR block sheaves East', np.float64(0.1), '')]
+ 75.0%  worst     7.66 mm   [('FR drum West', np.float64(7.7), ''), ('FR drum East', np.float64(4.6), ''), ('FR block sheaves East', np.float64(0.1), '')]
+ 90.0%  worst     0.11 mm   [('FR head sheaves East', np.float64(0.1), ''), ('FR block sheaves East', np.float64(0.1), ''), ('LUFF CYLINDER BARREL', np.float64(0.1), '')]
+100.0%  worst     0.01 mm   [('FR head sheaves East', np.float64(0.0), ''), ('FR block sheaves East', np.float64(0.0), ''), ('FR block sheaves West', np.float64(0.0), '')]
+--- beam & hook
+beam objs in nodes: ['OUTRIGGER BEAM FL', 'OUTRIGGER BEAM FL STAGE 2', 'OUTRIGGER BEAM FR', 'OUTRIGGER BEAM FR STAGE 2', 'OUTRIGGER BEAM RL', 'OUTRIGGER BEAM RL STAGE 2', 'OUTRIGGER BEAM RR', 'OUTRIGGER BEAM RR STAGE 2', 'OUTRIGGER BEAM FL.001', 'OUTRIGGER BEAM FL STAGE 2.001', 'OUTRIGGER BEAM FR.001', 'OUTRIGGER BEAM FR STAGE 2.001', 'OUTRIGGER BEAM RL.001', 'OUTRIGGER BEAM RL STAGE 2.001', 'OUTRIGGER BEAM RR.001', 'OUTRIGGER BEAM RR STAGE 2.001', 'FR load box Beam']
+all non-crane-ish: ['FR load box Beam', 'FR head sheaves West', 'FR block sheaves West', 'FR drum West', 'FR drum rope West', 'FR head sheaves East', 'FR block sheaves East', 'FR drum East', 'FR drum rope East']
+hook parent HOOK BLOCK.ASM constraints []
+  up: HOOK BLOCK.ASM [] False
+  up: Joint West · Hoist (motion) [] True
+  up: Joint West · Hoist [] False
+  up: Joint West · Hook swing (motion) [] True
+  up: Joint West · Hook swing [] False
+  up: Joint West · Telescope 7 (motion) [] True
+  up: Joint West · Telescope 7 [] False
+  up: Joint West · Telescope 6 (motion) [] True
+  up: Joint West · Telescope 6 [] False
+  up: Joint West · Telescope 5 (motion) [] True
+  up: Joint West · Telescope 5 [] False
+  up: Joint West · Telescope 4 (motion) [] True
+  up: Joint West · Telescope 4 [] False
+  up: Joint West · Telescope 3 (motion) [] True
+  up: Joint West · Telescope 3 [] False
+  up: Joint West · Telescope (motion) [] True
+  up: Joint West · Telescope [] False
+  up: Joint West · Luff (motion) [] True
+  up: Joint West · Luff [] False
+  up: Joint West · Slew (motion) [] True
+  up: Joint West · Slew [] False
+  up: AT-100 [] False
+slider joint Beam in tandem · slider in page joints?
+--- joints
+  West · Slew ROTATE follows  None None
+  West · Luff ROTATE follows  None None
+  West · Telescope SLIDE follows  None None
+  West · Telescope 3 SLIDE follows West · Telescope None None
+  West · Telescope 4 SLIDE follows West · Telescope None None
+  West · Telescope 5 SLIDE follows West · Telescope None None
+  West · Telescope 6 SLIDE follows West · Telescope None None
+  West · Telescope 7 SLIDE follows West · Telescope None None
+  West · Hook swing ROTATE follows West · Luff None None
+  West · Hoist SLIDE follows  None None
+  West · Outriggers SLIDE follows  None None
+  West · Outrigger FL 2 SLIDE follows West · Outriggers None None
+  West · Jacks SLIDE follows  None None
+  West · Outrigger FR SLIDE follows West · Outriggers None None
+  West · Outrigger FR 2 SLIDE follows West · Outriggers None None
+  West · Jack FR SLIDE follows West · Jacks None None
+  West · Outrigger RL SLIDE follows West · Outriggers None None
+  West · Outrigger RL 2 SLIDE follows West · Outriggers None None
+  West · Jack RL SLIDE follows West · Jacks None None
+  West · Outrigger RR SLIDE follows West · Outriggers None None
+  West · Outrigger RR 2 SLIDE follows West · Outriggers None None
+  West · Jack RR SLIDE follows West · Jacks None None
+  West · Hoist drum ROTATE follows West · Hoist None None
+beam: Beam FR load box Beam ['FR CoG Beam', 'FR load box Beam', 'FR multi hang Beam in tandem', 'FR multi slider Beam in tandem', 'Joint Beam in tandem · slider', 'Joint Beam in tandem · slider (motion)']
+ box users_collection ['Scene Collection'] hide_render False parent None type MESH keys ['fr_load_box']
+rope-ish objects: ['FR drum rope East', 'FR drum rope West', 'FR rope East', 'FR rope West', 'HOIST ROPE', 'HOIST ROPE.001']
+--- visible meshes not on the page
+   FR Floor MESH {'fr_helper': True} [] parent None
+   FR rope West MESH {'fr_reeved': 'West'} ['HOOK:FR hook drum', 'HOOK:FR hook head', 'HOOK:FR hook block'] parent None
+   FR rope East MESH {'fr_reeved': 'East'} ['HOOK:FR hook drum', 'HOOK:FR hook head', 'HOOK:FR hook block'] parent None
+--- rope
+verts 123 faces 0 groups ['drum', 'head', 'block']
+{(('drum', 1.0),): 1, (('head', 1.0),): 58, (('block', 1.0),): 64}
+--- browser
+node /opt/node22/bin/node works True
+browser 30.0%: worst part 3.49 mm, joints vs twin 0.00e+00, nodes placed 295
+browser 75.0%: worst part 7.66 mm, joints vs twin 5.55e-17, nodes placed 295
+--- lifts block
+lifts 1 json bytes 659
+page share vs app readout: worst 32 kg over 401 positions
+[('West', 6.0, 0.5, 0.486, 0.32333333333333336, 1), ('East', 6.0, 0.5, 0.486, 0.32333333333333336, 1)]
+use worst 0.12 %-points, rope worst 0.044 deg, samples 18 of 261

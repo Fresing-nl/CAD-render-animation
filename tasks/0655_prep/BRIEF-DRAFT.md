@@ -1,0 +1,128 @@
+# 0655a–d – Slings round a part W4: from a spreader's hooks (four pieces)
+
+> **DRAFT – lead review.** Written by prep session P0655 (14 Dec 2026) from `tasks/0655_prep/DESIGN.md`. The lead turns
+> it into `tasks/0655-slings-spreader.md`, fixes models and the order, and gives the start sentences. Owner's questions:
+> DESIGN.md section 6 (answers change 0655b's card and 0655a's amber line only).
+
+**Started by:** lead (from P0655) · **Owner's answer behind it:** 11 Dec, 0604 answer 2 ("W4: 0602's core hangs spreader
++ wraps as two bodies, then the window allows it") · **Prep:** `tasks/0655_prep/` (DESIGN, `results/times.json`),
+prototype on branch `prep/0655-slings-spreader` – take files from it with `git show origin/prep/0655-slings-spreader:<file>`,
+**never merge that branch**.
+
+**Order** (0585 rules – one owner per file):
+
+```
+0655a (API, nothing visible)  ──►  0655b window  ∥  0655c Hang on the hook  ──►  0655d visible
+```
+
+Nothing saved changes (no `fields.json`, no FORMAT step, no cache). Claim: `python3 tools/ci_status.py --claim
+--when-free` (never `--claim` alone).
+
+---
+
+## 0655a – W4 P0: the core and the app's calls
+
+**Who:** worker · **Status:** open · **Branch:** `task/0655a-wrap-spreader-api`
+**Model:** Opus · effort High · **Area:** `core/lifting_wrap.py` (additive), `blender/lifting_wrap.py`, new
+`tests/test_lifting_wrap_spreader.py`, `tests/test_lifting_wrap_app.py` (additions).
+
+### Goal
+0602's wrap hang carries a spreader as a second body; the app's `lifting_wrap.solve` / `put_on` / `balance` use it when
+the set has one. The refusals stay (0655b / c lift them) – nothing visible.
+
+### Background
+- DESIGN.md sections 2–3 are the contract. From the prototype take `core/lifting_wrap.py`'s additions (`End.top_on` as
+  the **last** field, `solve(bodies=)`, `_top_world`, `_leg_top`, `balance(**hang)`, section 11: `spreader_rest`,
+  `SpreaderHang`, `from_spreader`, `spreader_plan`, `SPREADER_PLUMB`) and `tests/test_lifting_wrap_spreader_prep.py`
+  (rename to `test_lifting_wrap_spreader.py`, keep every check).
+- Measured on the prototype (web machine): from a spreader 75–91 ms vs 41–62 ms to the hook, 2 rounds.
+
+### Do
+1. The prototype's core, plus: the plumb checks into each path's `rating.checks`; `tops[*]["target"]` `spreader` /
+   `shackle`; a shackle between padeye and sling adds its `inside_length` to the leg (planning, DESIGN 3);
+   `Result.spreader`.
+2. `blender/lifting_wrap.py`: `_setup` returns the plan (0607's `lifting_rig.lookup`), `solve` → `from_spreader` with a
+   plan (`hook_over` raised by the spreader), `draw_spreader` (G1 / 0603 shapes, load's rest frame, removed by
+   `take_off`), `put_on` draws it, `balance` passes the spreader.
+3. Optional one line: a wrap's too-short leg says "Sling A is too short to reach the hook …" (DESIGN 5.4).
+
+### Done when
+- [ ] The prototype's 7 checks green under their new names; + a frame (LF-20, 4 padeyes, 2 used) hangs level; + Put on
+      with a spreader in the bpy module draws 2 wraps + the spreader (a test: nothing of the spreader inside the load's
+      boxes, the wraps' tops at the padeyes ±2 mm)
+- [ ] 0602's, 0603's, 0604a's tests unchanged and green
+- [ ] Times measured again (same machine kind) in the report; merged with a version
+
+### Not in this task
+The refusals, the canvas, the window, Rigging (0655b / c); `core/lifting_shapes.py` (call it).
+
+---
+
+## 0655b – W4 P1: the gear window allows it
+
+**Who:** worker · **Status:** after 0655a · **Branch:** `task/0655b-wrap-spreader-window`
+**Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_points.py`, `blender/gear_window.py`,
+`blender/gear_nodes.py`; their tests (`test_gear_points.py`, `test_gear_layout.py`, `test_gear_window_wrap.py`,
+`test_lifting_set.py`).
+
+### Goal
+In the Lifting gear window a sling round a part may hang from a spreader's padeye; Put on the load draws the slings and
+the spreader; the spreader's node shows its use.
+
+### Do
+1. `wrap_refusals` without `WRAP_UNDER_SPREADER`; `spreader_plan`'s refusals in `problems(solving=True)`;
+   `gear_points.refusal` without `UNDER_SPREADER`. `gear_layout.decide` follows by itself – its test changes.
+2. `put_on_wraps` draws the spreader (`lifting_wrap.draw_spreader`); a spreader over its WLL red in the words.
+3. Node dots: the spreader's use %; the padeye-plumb amber on the end's dot.
+4. (Owner's question 1) the card "Beam + 2 slings round a part" in `ROUND_TEMPLATES` (SB-10, two web slings 1 t × 2 m
+   choked, pads).
+
+### Done when
+- [ ] The four refusal tests now prove the opposite (allowed, put on, drawn); two spreaders / ends half under it are
+      refused in words
+- [ ] `test_gear_window_wrap.py`: a set under SB-10 picked, Put on, the spreader drawn, Take off removes it
+- [ ] Merged with a version
+
+### Not in this task
+`lifting_rig.py` (0655c); lift points + round parts in one set (0656, still refused).
+
+---
+
+## 0655c – W4 P2: Hang on the hook with a spreader
+
+**Who:** worker · **Status:** after 0655a (beside 0655b) · **Branch:** `task/0655c-wrap-spreader-rigging`
+**Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `tests/test_lifting_wrap_rigging.py`.
+
+### Do
+1. `wrap_refusal` without `WRAPS_SPREADER`; `_solve_wraps` with a spreader: `used["spreader"]`,
+   `used["spreader_rest"]` (the lift-point path's keys – 0607's own-model drawing works unchanged).
+2. `_draw`: after `LW.draw`, the top legs (`at_hook`), the master link and the spreader on the hook object.
+3. `_wrap_results`: the spreader's C4 row, the top legs' rows, `rigging_mass` with the spreader; the plan's gear list
+   names it.
+
+### Done when
+- [ ] `test_lifting_wrap_rigging.py`: the box beam under SB-10 HUNG, 2 wraps + spreader drawn, both slings < 1° off the
+      plumb, C4 rows green, Set down / Remove take the spreader off; an own spreader (0607) is drawn with its model
+- [ ] `WRAPS_MULTI` still refused; merged with a version
+
+---
+
+## 0655d – W4 P3: visible
+
+**Who:** worker · **Status:** after 0655b and 0655c · **Branch:** `task/0655d-wrap-spreader-visible`
+**Model:** Sonnet · effort Medium · **Area:** `blender/tour_sets/lifting_wrap.py`, `pccheck/lines/lifting.py`,
+`core/functions/lifting.py`, `docs/guide/130-lifting.md` + `docs/img/`, `docs/SEARCH-WORDS.md`,
+`tests/data/guide_questions.json`, `tools/ui_test_wrap.py`, `tests/data/tour_versions.json`.
+
+### Do
+1. Tour stop `lifting_wrap_spreader` in the set `lifting_wrap` (no new model: the box beam of `test_wrap.step` under the
+   built-in SB-10, two web slings 1 t × 2 m choked at ±2.0 m, pads, on the AT-40); `since=`, the set's `changed=`,
+   `tools/tour_versions.py --record`; 0 clashes (`test_tour_clash.py`).
+2. PC check `lifting.wrap_spreader` (Full, after `lifting.wrap`), the same steps, a CPU still.
+3. Function entry (lead's pick: new `lifting.wrap_spreader`, recommended), its guide anchor and section "From a
+   spreader" with a picture (`tools/guide_screens.py`), a search word, a guide question (top 3).
+4. `ui_test_wrap.py`: the card, Put on, Hang on the hook – its `META["checks"]` raised.
+
+### Done when
+- [ ] Tour stop, PC-check line, function entry, guide, real-app test green on GitHub; merged with a version
+- [ ] Report: what the owner should look at on his PC (the stop's picture: the beam level under the SB-10)

@@ -1,0 +1,4 @@
+set_wall bulge 0.3 on wBC: accepted
+problems line: The sectional door in the wall from B to C sits in a curved wall, which cannot take an opening yet. Make the wall straight or move the opening. (and 1 more)
+door o4 still there: True | moved: False
+workshop parts for o4: []

@@ -1,0 +1,26 @@
+[0536d] is_dirty after open: False
+[0536d] is_dirty after scene.unit_settings.system set from a timer: False
+[0536d] blender METRIC/MILLIMETERS: typed '2.5' -> stored 1 m
+[0536d] blender METRIC/MILLIMETERS: typed '2,5' -> stored 0.007 m
+[0536d] blender METRIC/MILLIMETERS: typed '2 ft 6 in' -> stored 0.762 m
+[0536d] blender METRIC/MILLIMETERS: typed '100 mm' -> stored 0.1 m
+[0536d] blender METRIC/MILLIMETERS: typed '5/2' -> stored 0.0025 m
+[0536d] blender METRIC/MILLIMETERS: typed '1 500' -> stored 1 m
+[0536d] blender IMPERIAL/INCHES: typed '2.5' -> stored 0.0635 m
+[0536d] blender IMPERIAL/INCHES: typed '2,5' -> stored 0.1778 m
+[0536d] blender IMPERIAL/INCHES: typed '2 ft 6 in' -> stored 0.762 m
+[0536d] blender IMPERIAL/INCHES: typed '100 mm' -> stored 0.1 m
+[0536d] blender IMPERIAL/INCHES: typed '5/2' -> stored 0.0635 m
+[0536d] blender IMPERIAL/INCHES: typed '1 500' -> stored 1 m
+[0536d] shown METRIC/MILLIMETERS: typed '2.5' -> stored 1 m
+[0536d] shown METRIC/MILLIMETERS: typed '2,5' -> stored 7 m
+[0536d] shown METRIC/MILLIMETERS: typed '2 ft 6 in' -> stored 1 m
+[0536d] shown METRIC/MILLIMETERS: typed '100 mm' -> stored 1 m
+[0536d] shown METRIC/MILLIMETERS: typed '5/2' -> stored 2.5 m
+[0536d] shown METRIC/MILLIMETERS: typed '1 500' -> stored 1 m
+[0536d] shown IMPERIAL/INCHES: typed '2.5' -> stored 0.762 m
+[0536d] shown IMPERIAL/INCHES: typed '2,5' -> stored 2.1336 m
+[0536d] shown IMPERIAL/INCHES: typed '2 ft 6 in' -> stored 1 m
+[0536d] shown IMPERIAL/INCHES: typed '100 mm' -> stored 1 m
+[0536d] shown IMPERIAL/INCHES: typed '5/2' -> stored 0.762 m
+[0536d] shown IMPERIAL/INCHES: typed '1 500' -> stored 1 m

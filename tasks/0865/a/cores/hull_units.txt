@@ -1,0 +1,14 @@
+(points, triangles, weight: 'float | None' = None, z: 'float | None' = None, key: 'str | None' = None) -> 'Guess' | (self, points, triangles)
+by hand: 80 x 20 x 2 m x 1.025 = 3280 t, KB 1, BM 400/24 = 16.667
+box: weight 3280 t, lwl 80.00 bwl 20.00, KB 1.000, BM 16.667, hulls 1, below 0.00
+faces turned: weight 3280 t, lwl 80.00 bwl 20.00, KB 1.000, BM 16.667, hulls 1, below 0.00
+halves: weight 3280 t, lwl 80.00 bwl 20.00, KB 1.000, BM 16.667, hulls 1, below 0.00
+overlapping: weight 3280 t, lwl 80.00 bwl 20.00, KB 1.000, BM 16.667, hulls 1, below 0.00
+no lid: weight 3280 t, lwl 80.00 bwl 20.00, KB 1.000, BM 16.667, hulls 1, below 0.00
+two hulls 4 m wide: weight 1312 t, lwl 80.00 bwl 20.00, KB 1.000, BM 32.667, hulls 2, below 0.00
+two hulls by hand: 80x8x2x1.025 = 1312 t
+turned 28.6 deg: weight 3279 t, lwl 79.80 bwl 55.91, KB 1.000, BM 74.096, hulls 1, below 0.00
+mm: weight 3280000001527 t, lwl 80000.00 bwl 20000.00, KB 1000.000, BM 16666.667, hulls 1, below 0.00
+box Platform supply vessel 80.0 20.0 7872 problems []
+along y Platform supply vessel 80.0 20.0 7872 problems []
+mm Cable-layer 80000.0 20000.0 7064615380503 problems []

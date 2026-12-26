@@ -1,0 +1,101 @@
+[
+ {
+  "id": "cnc_coolant_click-undo-move",
+  "project": "<tour>/Learning hub 0.2.523 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.cnc_coolant_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   [
+    "wait",
+    0.5
+   ],
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   [
+    "click",
+    0.4,
+    0.6
+   ],
+   "esc",
+   "walk"
+  ]
+ },
+ {
+  "id": "cnc_air_click-undo-move",
+  "project": "<tour>/Learning hub 0.2.523 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.cnc_air_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   [
+    "wait",
+    0.5
+   ],
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   [
+    "click",
+    0.4,
+    0.6
+   ],
+   "esc",
+   "walk"
+  ]
+ },
+ {
+  "id": "cnc_pocket_click-undo-move",
+  "project": "<tour>/Learning hub 0.2.523 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.cnc_pocket_click"
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   [
+    "wait",
+    0.5
+   ],
+   [
+    "click",
+    0.5,
+    0.5
+   ],
+   [
+    "click",
+    0.4,
+    0.6
+   ],
+   "esc",
+   "walk"
+  ]
+ }
+]

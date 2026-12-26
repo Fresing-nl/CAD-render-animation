@@ -1,0 +1,96 @@
+# 0552 profile of 'joint edit: turn <-> slide': wall 1.204 s, Python (profiled) 1.204 s, rest = Blender's own (C) work
+
+         655 function calls in 1.204 seconds
+
+   Ordered by: cumulative time
+   List reduced from 121 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    1.204    1.204 /home/user/CAD-render-animation/tasks/0552/everyday.py:341(<lambda>)
+        1    1.199    1.199    1.203    1.203 /home/user/CAD-render-animation/tasks/0552/everyday.py:81(update)
+        1    0.000    0.000    0.003    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.000    0.000    0.003    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+       12    0.003    0.000    0.003    0.000 {built-in method builtins.len}
+        2    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1892(set_kind)
+        4    0.000    0.000    0.001    0.000 {built-in method builtins.next}
+        2    0.000    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/contextlib.py:136(__enter__)
+        4    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1139(cad_pose)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1022(chain_reason)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1384(_add_driver)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1105(_evaluated)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:986(chain_objects)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:507(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:378(refresh_personal)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:58(state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:691(_pixel_angle_handler)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        4    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:923(_same)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+       30    0.000    0.000    0.000    0.000 {built-in method builtins.any}
+        4    0.000    0.000    0.000    0.000 {built-in method builtins.all}
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1073(chain_world)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:239(_after_change)
+        8    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:87(find)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:316(apply_limits)
+       52    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:924(<genexpr>)
+       78    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1374(_unbias)
+        8    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:252(get_value)
+        4    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:77(rest_basis)
+        4    0.000    0.000    0.000    0.000 {method 'driver_remove' of 'bpy_struct' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/welds.py:1209(_depsgraph)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:99(_on_depsgraph)
+        4    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:61(get_mat)
+        8    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_prop_collection' objects}
+        1    0.000    0.000    0.000    0.000 <frozen _collections_abc>:808(get)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1346(_model_size)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:266(locked)
+        1    0.000    0.000    0.000    0.000 <frozen os>:712(__getitem__)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:69(_on_change)
+        2    0.000    0.000    0.000    0.000 {method 'driver_add' of 'bpy_struct' objects}
+        7    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+
+
+
+
+==== by own time ====
+         655 function calls in 1.204 seconds
+
+   Ordered by: internal time
+   List reduced from 121 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.199    1.199    1.203    1.203 /home/user/CAD-render-animation/tasks/0552/everyday.py:81(update)
+       12    0.003    0.000    0.003    0.000 {built-in method builtins.len}
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1022(chain_reason)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1384(_add_driver)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:986(chain_objects)
+        2    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1892(set_kind)
+       78    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+       52    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:924(<genexpr>)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1374(_unbias)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1073(chain_world)
+        4    0.000    0.000    0.000    0.000 {method 'driver_remove' of 'bpy_struct' objects}
+        8    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:252(get_value)
+        4    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1139(cad_pose)
+        1    0.000    0.000    0.003    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        8    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_prop_collection' objects}
+       30    0.000    0.000    0.000    0.000 {built-in method builtins.any}
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1105(_evaluated)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        8    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:87(find)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:316(apply_limits)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1346(_model_size)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:239(_after_change)
+        2    0.000    0.000    0.000    0.000 {method 'driver_add' of 'bpy_struct' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:242(_state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:59(_key)
+        6    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.003    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        4    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:56(list_to_mat)
+
+

@@ -1,0 +1,4 @@
+{"file":"stress/model.glb","MB":18.3,"load_s":2.5121999999999534,"wall_s":2.6,"fps":6.5,"render":null}
+{"file":"stress_noinst/model.glb","MB":24.4,"load_s":2.5653000000000468,"wall_s":2.7,"fps":5.9,"render":null}
+{"file":"ship25k_inst1/model.glb","MB":20.4,"load_s":3.3496999999999533,"wall_s":3.8,"fps":3,"render":null}
+{"file":"ship25k_inst0/model.glb","MB":34,"load_s":3.7406999999999533,"wall_s":4.3,"fps":2.6,"render":null}

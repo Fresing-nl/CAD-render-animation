@@ -1,0 +1,12 @@
+00:01.938  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+at sea against still (must differ): line apart 99.00000 m, joints 0.00000; dangling []
+undone: line apart 0.00000 m, joints 0.00000; dangling []
+redone: line apart 0.00000 m, joints 0.00000; dangling []
+built again: line apart 0.00000 m, joints 0.00000; dangling []
+Stop undone: line apart 0.00000 m, joints 0.00000; dangling []
+back to still: line apart 0.00000 m, joints 0.00000; dangling []
+forward once: line apart 0.00000 m, joints 0.00000; dangling []
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit

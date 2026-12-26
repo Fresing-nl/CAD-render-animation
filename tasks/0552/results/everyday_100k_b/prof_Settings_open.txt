@@ -1,0 +1,49 @@
+# Settings open, profiled across timer steps: wall 3.347 s, profiled 0.361 s (the rest: Blender making and drawing the window between the steps)
+         30403 function calls (30387 primitive calls) in 0.361 seconds
+
+   Ordered by: cumulative time
+   List reduced from 618 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      580    0.287    0.000    0.287    0.000 {built-in method builtins.len}
+       24    0.000    0.000    0.281    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:43(_kept)
+       24    0.000    0.000    0.281    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:35(_slot)
+       24    0.000    0.000    0.281    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:24(state_key)
+       59    0.001    0.000    0.260    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:397(draw)
+       59    0.003    0.000    0.258    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:351(draw_title)
+        7    0.000    0.000    0.175    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:252(draw_header_preset)
+       14    0.000    0.000    0.173    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:53(model_roots)
+        7    0.000    0.000    0.087    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/project_name.py:89(label)
+        7    0.000    0.000    0.087    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/project_name.py:78(labels)
+        7    0.000    0.000    0.077    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:508(draw_header_preset)
+        7    0.000    0.000    0.076    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:66(part_count)
+        3    0.000    0.000    0.035    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/ui_top.py:37(draw)
+        2    0.000    0.000    0.034    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/ops_setup.py:629(<lambda>)
+        2    0.000    0.000    0.034    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/ops_setup.py:497(_run)
+        1    0.025    0.025    0.034    0.034 /root/fr_user/extensions/user_default/fresing_render/blender/ops_setup.py:387(_finish)
+        3    0.000    0.000    0.033    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:411(hidden_in_use)
+        3    0.000    0.000    0.033    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:402(hidden_used)
+        3    0.000    0.000    0.033    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:286(used_functions)
+        3    0.000    0.000    0.032    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/house_import.py:54(has_house)
+        3    0.000    0.000    0.032    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:72(house_walked)
+      438    0.000    0.000    0.009    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:427(poll)
+      494    0.002    0.000    0.008    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:264(visible)
+        1    0.000    0.000    0.006    0.006 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.000    0.000    0.006    0.006 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+      561    0.001    0.000    0.003    0.000 {built-in method builtins.any}
+      441    0.001    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:58(side_window)
+        8    0.003    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/measure.py:625(_draw_view)
+       17    0.000    0.000    0.003    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:1180(draw_ls)
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/ops_setup.py:487(_close)
+        7    0.001    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/ui_top.py:260(draw)
+     2279    0.002    0.000    0.002    0.000 {built-in method builtins.getattr}
+     3063    0.001    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:63(<genexpr>)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/toolbox_inbox.py:158(_tick)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/toolbox_inbox.py:173(look)
+       49    0.000    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/ui.py:204(header_status)
+       95    0.000    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/ops_settings.py:201(poll)
+        3    0.000    0.000    0.002    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/workspaces.py:206(current)
+        7    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:511(_after_draw)
+      108    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:323(label)
+
+

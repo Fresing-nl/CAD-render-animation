@@ -1,0 +1,69 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "largest_difference": 6.661338147750939e-16,
+ "limit": 1e-05,
+ "tries": [
+  {
+   "try": "Scissor lift drive test value 30\u00b0",
+   "field": "value",
+   "largest_difference_after_reset": 6.661338147750939e-16,
+   "also": []
+  },
+  {
+   "try": "Scissor lift drive highest angle 40\u00b0",
+   "field": "rot_max",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint 'Scissor lift drive' value (pose, only shown)"
+   ]
+  },
+  {
+   "try": "Scissor lift the driving joint's highest angle 40\u00b0",
+   "field": "rot_max",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint 'Scissor lift drive' value (pose, only shown)"
+   ]
+  },
+  {
+   "try": "Scissor lift the driving joint's limits off",
+   "field": "use_limits",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Four-bar drive test value 40\u00b0",
+   "field": "value",
+   "largest_difference_after_reset": 2.220446049250313e-16,
+   "also": []
+  },
+  {
+   "try": "Slider-crank drive limits on",
+   "field": "use_limits",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Lift cylinder full stroke 300 mm",
+   "field": "full_stroke",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "'Platform to 1.5 m' target 1000 mm",
+   "field": "to",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint 'Scissor lift drive' value (pose, only shown)"
+   ]
+  },
+  {
+   "try": "'Four-bar drive' target 90\u00b0",
+   "field": "to",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint 'Four-bar drive' value (pose, only shown)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+length in the window before Make 25.777
+Fresing Render: Cable 'Lay cable': 2 sheaves, 5 rollers, 2 chutes; Ø 120 mm, 25.78 m; the path is at most 1.7 mm off the route as drawn
+Fresing Render: Cable 'Lay cable': 7 new joints so that what it touches turns with it
+Fresing Render: Joint 'Carousel turn' made: the carousel turns as a whole
+Fresing Render: Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)
+Fresing Render: Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)
+made | list: ['CABLE COIL', 'GUIDE SHEAVE', 'TENSIONER', 'TENSIONER', 'DECK ROLLER DECK ROLLER', 'DECK ROLLER DECK ROLLER.001', 'STERN CHUTE'] | cable's rollers: ['DECK ROLLER', 'DECK ROLLER.001'] | roller joints follow: [('DECK ROLLER rotate', 'Cable Lay cable'), ('DECK ROLLER rotate 2', 'Cable Lay cable')] | window length 24.972
+Remove DECK ROLLER {'FINISHED'}
+list now ['CABLE COIL', 'GUIDE SHEAVE', 'TENSIONER', 'TENSIONER', 'DECK ROLLER', 'STERN CHUTE'] window length 25.777
+Fresing Render: Cable 'Lay cable': 2 sheaves, 5 rollers, 2 chutes; Ø 120 mm, 25.78 m; the path is at most 1.7 mm off the route as drawn
+Fresing Render: Cable 'Lay cable': 7 new joints so that what it touches turns with it
+Fresing Render: Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)
+Fresing Render: Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)
+Fresing Render: Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)
+Fresing Render: Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)
+Update {'FINISHED'}
+after Update | list: ['CABLE COIL', 'GUIDE SHEAVE', 'TENSIONER', 'TENSIONER', 'DECK ROLLER DECK ROLLER', 'DECK ROLLER DECK ROLLER.001', 'STERN CHUTE'] | cable's rollers: ['DECK ROLLER', 'DECK ROLLER.001'] | roller joints follow: [('DECK ROLLER rotate', 'Cable Lay cable'), ('DECK ROLLER rotate 2', 'Cable Lay cable')] | window length 24.972

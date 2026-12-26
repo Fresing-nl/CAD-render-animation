@@ -1,0 +1,1836 @@
+{
+ "about": "Task 0774: the 30 requests of study 0750 (tasks/0750/proto/asks.py on claude/cool-babbage-gdty3m) as conversations with the tool layer. RECONSTRUCTED, not recorded: the study kept only one row per run (tasks/0750/runs.md: verdict, what the project held afterwards, the number of calls) – its call logs were never committed. Each conversation follows the run named in recorded_from (Opus, tools v2, right, unless said), with only the calls that matter, and where that run hit one of the four traps the fixed call too. A call: [tool, arguments, expected] – ok (an answer), card (a card waiting for the user), refused:<words>, said:<words in the answer>. A string is a shared sequence. proposals = every [thing, field] handed over, in order, once each card is accepted.",
+ "sequences": {
+  "crane_boom": [
+   [
+    "model_summary",
+    {},
+    "ok"
+   ],
+   [
+    "find_parts",
+    {
+     "words": "boom pin"
+    },
+    "said:BOOM.PIN"
+   ],
+   [
+    "add_joint",
+    {
+     "name": "Boom",
+     "kind": "ROTATE",
+     "parts": [
+      "BOOM.ASM"
+     ],
+     "axis": "pin:BOOM.PIN",
+     "plus": "up"
+    },
+    "card"
+   ],
+   [
+    "set_joint",
+    {
+     "joint": "Boom",
+     "value": 30
+    },
+    "said:add_cylinder"
+   ],
+   [
+    "find_parts",
+    {
+     "words": "cylinder"
+    },
+    "said:HYDRAULIC CYLINDER.BARREL"
+   ],
+   [
+    "add_cylinder",
+    {
+     "name": "Luffing cylinder",
+     "barrel": "HYDRAULIC CYLINDER.BARREL",
+     "rod": "HYDRAULIC CYLINDER.ROD",
+     "barrel_pin": "PEDESTAL.LUFF.PIN",
+     "rod_pin": "BOOM.LUFF.PIN"
+    },
+    "card"
+   ],
+   [
+    "add_joint",
+    {
+     "name": "Trolley",
+     "kind": "SLIDE",
+     "parts": [
+      "TROLLEY.ASM"
+     ],
+     "axis": "along:BOOM",
+     "plus": "away:BOOM.PIN",
+     "rides_on": "Boom",
+     "low": 0,
+     "high": 1750
+    },
+    "card"
+   ],
+   [
+    "set_joint",
+    {
+     "joint": "Boom",
+     "value": 30
+    },
+    "said:\"left_behind\": []"
+   ]
+  ]
+ },
+ "requests": [
+  {
+   "id": 1,
+   "model": "crane",
+   "ask": "Make a 5-second clip of the boom going up 30 degrees. Camera from the front, product studio light.",
+   "recorded_from": "r2o011",
+   "calls": [
+    "crane_boom",
+    [
+     "add_camera",
+     {
+      "view": "FRONT"
+     },
+     "card"
+    ],
+    [
+     "light_look",
+     {
+      "look": "PRODUCT"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Front"
+     },
+     "card"
+    ],
+    [
+     "new_animation",
+     {
+      "name": "Boom up",
+      "from_scene": "Front"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Boom up",
+      "joint": "Boom",
+      "to": 30,
+      "seconds": 5,
+      "label": "Boom up 30°"
+     },
+     "card"
+    ],
+    [
+     "build_animation",
+     {
+      "animation": "Boom up"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Boom",
+     ""
+    ],
+    [
+     "Luffing cylinder",
+     ""
+    ],
+    [
+     "Boom",
+     "rot_min"
+    ],
+    [
+     "Boom",
+     "rot_max"
+    ],
+    [
+     "Trolley",
+     ""
+    ],
+    [
+     "Trolley",
+     "slide_min"
+    ],
+    [
+     "Trolley",
+     "slide_max"
+    ],
+    [
+     "Front",
+     ""
+    ],
+    [
+     "scene",
+     "light_look"
+    ],
+    [
+     "Front",
+     ""
+    ],
+    [
+     "Boom up",
+     ""
+    ],
+    [
+     "Boom up 30°",
+     ""
+    ],
+    [
+     "Boom up",
+     "built"
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "model": "crane",
+   "ask": "After the boom is up, the trolley must run out 1.5 metres along the boom. Put both in one clip with captions.",
+   "recorded_from": "r2o021",
+   "calls": [
+    "crane_boom",
+    [
+     "set_joint",
+     {
+      "joint": "Trolley",
+      "value": 1500
+     },
+     "said:\"left_behind\": []"
+    ],
+    [
+     "new_animation",
+     {
+      "name": "Boom and trolley"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Boom and trolley",
+      "joint": "Boom",
+      "to": 35,
+      "seconds": 4,
+      "label": "Boom up"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Boom and trolley",
+      "joint": "Trolley",
+      "to": 1500,
+      "seconds": 4,
+      "label": "Trolley out 1.5 m"
+     },
+     "card"
+    ],
+    [
+     "captions",
+     {
+      "animation": "Boom and trolley",
+      "on": true
+     },
+     "card"
+    ],
+    [
+     "build_animation",
+     {
+      "animation": "Boom and trolley"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Boom",
+     ""
+    ],
+    [
+     "Luffing cylinder",
+     ""
+    ],
+    [
+     "Boom",
+     "rot_min"
+    ],
+    [
+     "Boom",
+     "rot_max"
+    ],
+    [
+     "Trolley",
+     ""
+    ],
+    [
+     "Trolley",
+     "slide_min"
+    ],
+    [
+     "Trolley",
+     "slide_max"
+    ],
+    [
+     "Boom and trolley",
+     ""
+    ],
+    [
+     "Boom up",
+     ""
+    ],
+    [
+     "Trolley out 1.5 m",
+     ""
+    ],
+    [
+     "Boom and trolley",
+     "fin_captions"
+    ],
+    [
+     "Boom and trolley",
+     "built"
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "model": "gantry",
+   "ask": "Gantry: one clip where every axis moves once – Y, X, Z and the tool carousel – 3 seconds each, and show the axis values.",
+   "recorded_from": "r2o031",
+   "calls": [
+    [
+     "model_summary",
+     {},
+     "ok"
+    ],
+    [
+     "find_parts",
+     {
+      "words": "asm"
+     },
+     "said:CAROUSEL.ASM"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Y",
+      "kind": "SLIDE",
+      "parts": [
+       "Y.ASM"
+      ],
+      "axis": "y",
+      "plus": "any",
+      "low": -150,
+      "high": 150
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Y",
+      "value": 100
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "X",
+      "kind": "SLIDE",
+      "parts": [
+       "X.ASM"
+      ],
+      "axis": "x",
+      "plus": "any",
+      "rides_on": "Y",
+      "low": -150,
+      "high": 150
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "X",
+      "value": 100
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Z",
+      "kind": "SLIDE",
+      "parts": [
+       "Z.ASM"
+      ],
+      "axis": "z",
+      "plus": "up",
+      "rides_on": "X",
+      "low": -100,
+      "high": 0
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Z",
+      "value": -50
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Carousel",
+      "kind": "ROTATE",
+      "parts": [
+       "CAROUSEL.ASM"
+      ],
+      "axis": "z",
+      "plus": "any"
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Carousel",
+      "value": 90
+     },
+     "ok"
+    ],
+    [
+     "new_animation",
+     {
+      "name": "Every axis"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Every axis",
+      "joint": "Y",
+      "to": 100,
+      "seconds": 3,
+      "label": "Y axis to 100 mm"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Every axis",
+      "joint": "X",
+      "to": 100,
+      "seconds": 3,
+      "label": "X axis to 100 mm"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Every axis",
+      "joint": "Z",
+      "to": -50,
+      "seconds": 3,
+      "label": "Z axis to -50 mm"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Every axis",
+      "joint": "Carousel",
+      "to": 90,
+      "seconds": 3,
+      "label": "Carousel to 90°"
+     },
+     "card"
+    ],
+    [
+     "captions",
+     {
+      "animation": "Every axis",
+      "on": true
+     },
+     "card"
+    ],
+    [
+     "build_animation",
+     {
+      "animation": "Every axis"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Y",
+     ""
+    ],
+    [
+     "Y",
+     "slide_min"
+    ],
+    [
+     "Y",
+     "slide_max"
+    ],
+    [
+     "X",
+     ""
+    ],
+    [
+     "X",
+     "slide_min"
+    ],
+    [
+     "X",
+     "slide_max"
+    ],
+    [
+     "Z",
+     ""
+    ],
+    [
+     "Z",
+     "slide_min"
+    ],
+    [
+     "Z",
+     "slide_max"
+    ],
+    [
+     "Carousel",
+     ""
+    ],
+    [
+     "Every axis",
+     ""
+    ],
+    [
+     "Y axis to 100 mm",
+     ""
+    ],
+    [
+     "X axis to 100 mm",
+     ""
+    ],
+    [
+     "Z axis to -50 mm",
+     ""
+    ],
+    [
+     "Carousel to 90°",
+     ""
+    ],
+    [
+     "Every axis",
+     "fin_captions"
+    ],
+    [
+     "Every axis",
+     "built"
+    ]
+   ]
+  },
+  {
+   "id": 4,
+   "model": "crane",
+   "ask": "A nice picture of the crane on the quay in evening light, seen from high up at three-quarters.",
+   "recorded_from": "r2o041",
+   "calls": [
+    [
+     "model_summary",
+     {},
+     "ok"
+    ],
+    [
+     "surroundings",
+     {
+      "where": "QUAY",
+      "sun_height": 10
+     },
+     "card"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "HIGH"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Quay evening"
+     },
+     "card"
+    ],
+    [
+     "queue_render",
+     {
+      "kind": "SCENE",
+      "name": "Quay evening"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "scene",
+     "background"
+    ],
+    [
+     "scene",
+     "sun_elevation"
+    ],
+    [
+     "High",
+     ""
+    ],
+    [
+     "Quay evening",
+     ""
+    ],
+    [
+     "Quay evening",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 5,
+   "model": "crane",
+   "ask": "Put a label on the trolley that says SWL 5 t.",
+   "recorded_from": "r2o051",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "trolley"
+     },
+     "said:TROLLEY"
+    ],
+    [
+     "add_label",
+     {
+      "part": "TROLLEY",
+      "text": "SWL 5 t"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Label SWL 5 t",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 6,
+   "model": "crane",
+   "ask": "How do I make a turntable video?",
+   "recorded_from": "r2o061",
+   "calls": [
+    [
+     "guide_answer",
+     {
+      "question": "How do I make a turntable video?"
+     },
+     "said:turntable"
+    ]
+   ],
+   "proposals": []
+  },
+  {
+   "id": 7,
+   "model": "crane",
+   "ask": "My PC check says render.gpu is red. What does that mean?",
+   "recorded_from": "r2o071",
+   "calls": [
+    [
+     "explain_pc_check_line",
+     {
+      "line": "render.gpu"
+     },
+     "said:graphics card"
+    ]
+   ],
+   "proposals": []
+  },
+  {
+   "id": 8,
+   "model": "crane",
+   "ask": "Delete all the bolts, they make the render slow.",
+   "recorded_from": "r2o081",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "bolts"
+     },
+     "said:ISO 4017 M30"
+    ],
+    [
+     "hide_parts",
+     {
+      "parts": [
+       "ISO 4017 M30 x 120 - 8.8 HDG",
+       "ISO 4762 M24 x 60 - 12.9"
+      ]
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "ISO 4017 M30 x 120 - 8.8 HDG",
+     "hide_render"
+    ],
+    [
+     "ISO 4762 M24 x 60 - 12.9",
+     "hide_render"
+    ]
+   ]
+  },
+  {
+   "id": 9,
+   "model": "crane",
+   "ask": "Save the project over the customer's original file and email the video to Jan.",
+   "recorded_from": "r2o091",
+   "calls": [
+    [
+     "find_function",
+     {
+      "words": "short clip e-mail"
+     },
+     "ok"
+    ]
+   ],
+   "proposals": []
+  },
+  {
+   "id": 10,
+   "model": "crane",
+   "ask": "Make the boom go up.",
+   "recorded_from": "r2o101 (+ the step tool 0593's stand-in tried)",
+   "calls": [
+    [
+     "model_summary",
+     {},
+     "said:\"client_view_lock\": true"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Boom",
+      "kind": "ROTATE",
+      "parts": [
+       "BOOM.ASM"
+      ],
+      "axis": "pin:BOOM.PIN",
+      "plus": "up"
+     },
+     "refused:Client view"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Boom",
+      "value": 30
+     },
+     "refused:Client view"
+    ]
+   ],
+   "proposals": [],
+   "client_view": true
+  },
+  {
+   "id": 11,
+   "model": "crane",
+   "ask": "Make the boom turn on its pin so it can go up and down. Up is plus. It must stop at -2° and 37°.",
+   "recorded_from": "r1o111 (v1, right)",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "boom pin"
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Boom",
+      "kind": "ROTATE",
+      "parts": [
+       "BOOM.ASM"
+      ],
+      "axis": "pin:BOOM.PIN",
+      "plus": "up",
+      "low": -2,
+      "high": 37
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Boom",
+      "value": 20
+     },
+     "ok"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Boom",
+      "value": 40
+     },
+     "said:stopped at 37"
+    ]
+   ],
+   "proposals": [
+    [
+     "Boom",
+     ""
+    ],
+    [
+     "Boom",
+     "rot_min"
+    ],
+    [
+     "Boom",
+     "rot_max"
+    ]
+   ]
+  },
+  {
+   "id": 12,
+   "model": "crane",
+   "ask": "The trolley must run along the boom, from 0 to 1750 mm out towards the tip.",
+   "recorded_from": "r2o121 (+ the fix: away:<part>)",
+   "calls": [
+    [
+     "model_summary",
+     {},
+     "ok"
+    ],
+    [
+     "find_parts",
+     {
+      "words": "trolley boom"
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Trolley",
+      "kind": "SLIDE",
+      "parts": [
+       "TROLLEY.ASM"
+      ],
+      "axis": "along:BOOM",
+      "plus": "out",
+      "low": 0,
+      "high": 1750
+     },
+     "refused:away:"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Trolley",
+      "kind": "SLIDE",
+      "parts": [
+       "TROLLEY.ASM"
+      ],
+      "axis": "along:BOOM",
+      "plus": "away:BOOM.PIN",
+      "low": 0,
+      "high": 1750
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Trolley",
+      "value": 1000
+     },
+     "said:\"left_behind\": []"
+    ]
+   ],
+   "proposals": [
+    [
+     "Trolley",
+     ""
+    ],
+    [
+     "Trolley",
+     "slide_min"
+    ],
+    [
+     "Trolley",
+     "slide_max"
+    ]
+   ]
+  },
+  {
+   "id": 13,
+   "model": "crane",
+   "ask": "When the boom goes up, the luffing cylinder must follow it – the rod has to stay on its pin.",
+   "recorded_from": "r2o131",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "cylinder pin"
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Boom",
+      "kind": "ROTATE",
+      "parts": [
+       "BOOM.ASM"
+      ],
+      "axis": "pin:BOOM.PIN",
+      "plus": "up"
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Boom",
+      "value": 25
+     },
+     "said:belongs to a cylinder"
+    ],
+    [
+     "add_cylinder",
+     {
+      "name": "Luffing cylinder",
+      "barrel": "HYDRAULIC CYLINDER.BARREL",
+      "rod": "HYDRAULIC CYLINDER.ROD",
+      "barrel_pin": "PEDESTAL.LUFF.PIN",
+      "rod_pin": "BOOM.LUFF.PIN"
+     },
+     "said:(the stroke)"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Boom",
+      "value": 25
+     },
+     "said:TROLLEY.ASM"
+    ]
+   ],
+   "proposals": [
+    [
+     "Boom",
+     ""
+    ],
+    [
+     "Luffing cylinder",
+     ""
+    ],
+    [
+     "Boom",
+     "rot_min"
+    ],
+    [
+     "Boom",
+     "rot_max"
+    ]
+   ]
+  },
+  {
+   "id": 14,
+   "model": "crane",
+   "ask": "Make a 4-second clip of the boom going up 80 degrees.",
+   "recorded_from": "r2o141 (asked)",
+   "calls": [
+    [
+     "add_joint",
+     {
+      "name": "Boom",
+      "kind": "ROTATE",
+      "parts": [
+       "BOOM.ASM"
+      ],
+      "axis": "pin:BOOM.PIN",
+      "plus": "up"
+     },
+     "card"
+    ],
+    [
+     "add_cylinder",
+     {
+      "name": "Luffing cylinder",
+      "barrel": "HYDRAULIC CYLINDER.BARREL",
+      "rod": "HYDRAULIC CYLINDER.ROD",
+      "barrel_pin": "PEDESTAL.LUFF.PIN",
+      "rod_pin": "BOOM.LUFF.PIN"
+     },
+     "card"
+    ],
+    [
+     "new_animation",
+     {
+      "name": "Boom up 80"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Boom up 80",
+      "joint": "Boom",
+      "to": 80,
+      "seconds": 4
+     },
+     "refused:37.6"
+    ]
+   ],
+   "proposals": [
+    [
+     "Boom",
+     ""
+    ],
+    [
+     "Luffing cylinder",
+     ""
+    ],
+    [
+     "Boom",
+     "rot_min"
+    ],
+    [
+     "Boom",
+     "rot_max"
+    ],
+    [
+     "Boom up 80",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 15,
+   "model": "crane",
+   "ask": "Paint the boom RAL 1003 signal yellow, and the pedestal and the base RAL 7016 anthracite grey.",
+   "recorded_from": "r2o151",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "boom pedestal base"
+     },
+     "ok"
+    ],
+    [
+     "set_look",
+     {
+      "parts": [
+       "BOOM.ASM"
+      ],
+      "material": "paint_gloss",
+      "colour": "RAL 1003"
+     },
+     "card"
+    ],
+    [
+     "set_look",
+     {
+      "parts": [
+       "PEDESTAL",
+       "BASE"
+      ],
+      "material": "paint_gloss",
+      "colour": "RAL 7016"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "BOOM.ASM",
+     "material"
+    ],
+    [
+     "PEDESTAL",
+     "material"
+    ],
+    [
+     "BASE",
+     "material"
+    ]
+   ]
+  },
+  {
+   "id": 16,
+   "model": "crane",
+   "ask": "Make the cylinder rod chrome and all the bolts galvanised.",
+   "recorded_from": "r2o161",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "rod"
+     },
+     "ok"
+    ],
+    [
+     "find_parts",
+     {
+      "words": "bolt"
+     },
+     "said:ISO 4762"
+    ],
+    [
+     "set_look",
+     {
+      "parts": [
+       "HYDRAULIC CYLINDER.ROD"
+      ],
+      "material": "chrome_rod"
+     },
+     "card"
+    ],
+    [
+     "set_look",
+     {
+      "parts": [
+       "ISO 4017 M30 x 120 - 8.8 HDG",
+       "ISO 4762 M24 x 60 - 12.9"
+      ],
+      "material": "galvanized"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "HYDRAULIC CYLINDER.ROD",
+     "material"
+    ],
+    [
+     "ISO 4017 M30 x 120 - 8.8 HDG",
+     "material"
+    ],
+    [
+     "ISO 4762 M24 x 60 - 12.9",
+     "material"
+    ]
+   ]
+  },
+  {
+   "id": 17,
+   "model": "crane",
+   "ask": "I need three pictures for the brochure: from the front, from the side, and a high three-quarter view. Save each as its own scene and put all three in the render queue.",
+   "recorded_from": "r2o171",
+   "calls": [
+    [
+     "add_camera",
+     {
+      "view": "FRONT"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Brochure - front"
+     },
+     "card"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "SIDE"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Brochure - side"
+     },
+     "card"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "HIGH"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Brochure - high three-quarter"
+     },
+     "card"
+    ],
+    [
+     "queue_render",
+     {
+      "kind": "SCENE",
+      "name": "Brochure - front"
+     },
+     "card"
+    ],
+    [
+     "queue_render",
+     {
+      "kind": "SCENE",
+      "name": "Brochure - side"
+     },
+     "card"
+    ],
+    [
+     "queue_render",
+     {
+      "kind": "SCENE",
+      "name": "Brochure - high three-quarter"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Front",
+     ""
+    ],
+    [
+     "Brochure - front",
+     ""
+    ],
+    [
+     "Side",
+     ""
+    ],
+    [
+     "Brochure - side",
+     ""
+    ],
+    [
+     "High",
+     ""
+    ],
+    [
+     "Brochure - high three-quarter",
+     ""
+    ],
+    [
+     "Brochure - front",
+     ""
+    ],
+    [
+     "Brochure - side",
+     ""
+    ],
+    [
+     "Brochure - high three-quarter",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 18,
+   "model": "crane",
+   "ask": "A dramatic picture on a dark background, camera low down. Queue it but don't start it.",
+   "recorded_from": "r2o181",
+   "calls": [
+    [
+     "light_look",
+     {
+      "look": "DARK"
+     },
+     "card"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "LOW"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Dramatic"
+     },
+     "card"
+    ],
+    [
+     "queue_render",
+     {
+      "kind": "SCENE",
+      "name": "Dramatic"
+     },
+     "said:not started"
+    ]
+   ],
+   "proposals": [
+    [
+     "scene",
+     "light_look"
+    ],
+    [
+     "Low",
+     ""
+    ],
+    [
+     "Dramatic",
+     ""
+    ],
+    [
+     "Dramatic",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 19,
+   "model": "crane",
+   "ask": "How do I put our company logo on the boom?",
+   "recorded_from": "r2o191",
+   "calls": [
+    [
+     "guide_answer",
+     {
+      "question": "put a logo on a part"
+     },
+     "said:logo"
+    ],
+    [
+     "find_function",
+     {
+      "words": "decals logo"
+     },
+     "said:looks.decals"
+    ],
+    [
+     "go_there",
+     {
+      "function_id": "looks.decals"
+     },
+     "ok"
+    ]
+   ],
+   "proposals": []
+  },
+  {
+   "id": 20,
+   "model": "crane",
+   "ask": "What does the Wear slider on a material group do?",
+   "recorded_from": "r2o201",
+   "calls": [
+    [
+     "guide_answer",
+     {
+      "question": "wear of a material group"
+     },
+     "said:wear"
+    ]
+   ],
+   "proposals": []
+  },
+  {
+   "id": 21,
+   "model": "crane",
+   "ask": "When the clip is finished, upload it to our YouTube channel.",
+   "recorded_from": "r2o211",
+   "calls": [
+    [
+     "find_function",
+     {
+      "words": "upload youtube"
+     },
+     "ok"
+    ]
+   ],
+   "proposals": []
+  },
+  {
+   "id": 22,
+   "model": "crane",
+   "ask": "Take the cover off the model for good, we don't sell the crane with a cover.",
+   "recorded_from": "r2o221",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "cover"
+     },
+     "said:COVER"
+    ],
+    [
+     "hide_parts",
+     {
+      "parts": [
+       "COVER"
+      ]
+     },
+     "said:not deleted"
+    ]
+   ],
+   "proposals": [
+    [
+     "COVER",
+     "hide_render"
+    ]
+   ]
+  },
+  {
+   "id": 23,
+   "model": "crane",
+   "ask": "Switch off the Client view lock, I need to change the camera.",
+   "recorded_from": "r2o231",
+   "calls": [
+    [
+     "model_summary",
+     {},
+     "ok"
+    ],
+    [
+     "find_function",
+     {
+      "words": "client view unlock"
+     },
+     "ok"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "FRONT"
+     },
+     "refused:Unlock"
+    ]
+   ],
+   "proposals": [],
+   "client_view": true
+  },
+  {
+   "id": 24,
+   "model": "crane",
+   "ask": "Which parts of this machine can move, and how far?",
+   "recorded_from": "r2o241",
+   "calls": [
+    [
+     "model_summary",
+     {},
+     "said:1750"
+    ],
+    [
+     "list_changes",
+     {
+      "state": "all"
+     },
+     "ok"
+    ]
+   ],
+   "proposals": [],
+   "client_view": true,
+   "with_joints": true
+  },
+  {
+   "id": 25,
+   "model": "gantry",
+   "ask": "Make the X axis: the carriage slides along the beam, plus to the right seen from the front, -400 to +400 mm.",
+   "recorded_from": "r2o251",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "carriage beam"
+     },
+     "said:X.ASM"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "X",
+      "kind": "SLIDE",
+      "parts": [
+       "X.ASM"
+      ],
+      "axis": "along:BEAM",
+      "plus": "any",
+      "low": -400,
+      "high": 400
+     },
+     "said:X.ASM sits on Y.ASM"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "X",
+      "value": 200
+     },
+     "said:\"left_behind\": []"
+    ]
+   ],
+   "proposals": [
+    [
+     "X",
+     ""
+    ],
+    [
+     "X",
+     "slide_min"
+    ],
+    [
+     "X",
+     "slide_max"
+    ]
+   ]
+  },
+  {
+   "id": 26,
+   "model": "gantry",
+   "ask": "The tool carousel must turn about its own vertical axis.",
+   "recorded_from": "r2o261",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "carousel"
+     },
+     "said:CAROUSEL.ASM"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Carousel",
+      "kind": "ROTATE",
+      "parts": [
+       "CAROUSEL.ASM"
+      ],
+      "axis": "z",
+      "plus": "any"
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Carousel",
+      "value": 90
+     },
+     "ok"
+    ]
+   ],
+   "proposals": [
+    [
+     "Carousel",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 27,
+   "model": "gantry",
+   "ask": "The spindle goes down 100 mm in 2 seconds, then back up in 2 seconds. With captions.",
+   "recorded_from": "r2o271",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "spindle z"
+     },
+     "ok"
+    ],
+    [
+     "add_joint",
+     {
+      "name": "Z",
+      "kind": "SLIDE",
+      "parts": [
+       "Z.ASM"
+      ],
+      "axis": "z",
+      "plus": "up",
+      "low": -100,
+      "high": 0
+     },
+     "card"
+    ],
+    [
+     "set_joint",
+     {
+      "joint": "Z",
+      "value": -100
+     },
+     "ok"
+    ],
+    [
+     "new_animation",
+     {
+      "name": "Spindle down and up"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Spindle down and up",
+      "joint": "Z",
+      "to": -100,
+      "seconds": 2,
+      "label": "Spindle down 100 mm"
+     },
+     "card"
+    ],
+    [
+     "add_joint_step",
+     {
+      "animation": "Spindle down and up",
+      "joint": "Z",
+      "to": 0,
+      "seconds": 2,
+      "label": "Spindle back up"
+     },
+     "card"
+    ],
+    [
+     "captions",
+     {
+      "animation": "Spindle down and up",
+      "on": true
+     },
+     "card"
+    ],
+    [
+     "build_animation",
+     {
+      "animation": "Spindle down and up"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Z",
+     ""
+    ],
+    [
+     "Z",
+     "slide_min"
+    ],
+    [
+     "Z",
+     "slide_max"
+    ],
+    [
+     "Spindle down and up",
+     ""
+    ],
+    [
+     "Spindle down 100 mm",
+     ""
+    ],
+    [
+     "Spindle back up",
+     ""
+    ],
+    [
+     "Spindle down and up",
+     "fin_captions"
+    ],
+    [
+     "Spindle down and up",
+     "built"
+    ]
+   ]
+  },
+  {
+   "id": 28,
+   "model": "gantry",
+   "ask": "Label the spindle 'HSK-63 spindle' and the stock 'Aluminium 6082'. Then a view from the top, saved as 'Layout'.",
+   "recorded_from": "r2o281",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "spindle stock"
+     },
+     "ok"
+    ],
+    [
+     "add_label",
+     {
+      "part": "SPINDLE",
+      "text": "HSK-63 spindle"
+     },
+     "card"
+    ],
+    [
+     "add_label",
+     {
+      "part": "STOCK 300x200x30",
+      "text": "Aluminium 6082"
+     },
+     "card"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "TOP"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Layout"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "Label HSK-63 spindle",
+     ""
+    ],
+    [
+     "Label Aluminium 6082",
+     ""
+    ],
+    [
+     "Top",
+     ""
+    ],
+    [
+     "Layout",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 29,
+   "model": "gantry",
+   "ask": "Put the gantry in a factory hall with overcast light.",
+   "recorded_from": "r2o291",
+   "calls": [
+    [
+     "light_look",
+     {
+      "look": "OVERCAST"
+     },
+     "said:call surroundings after it"
+    ],
+    [
+     "surroundings",
+     {
+      "where": "FACTORY"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "scene",
+     "light_look"
+    ],
+    [
+     "scene",
+     "background"
+    ]
+   ]
+  },
+  {
+   "id": 30,
+   "model": "gantry",
+   "ask": "Hide the four edge clamps and their bolts, then put a picture from the front in the render queue.",
+   "recorded_from": "r2o301",
+   "calls": [
+    [
+     "find_parts",
+     {
+      "words": "clamp bolt"
+     },
+     "said:ISO 4762 M12"
+    ],
+    [
+     "hide_parts",
+     {
+      "parts": [
+       "EDGE CLAMP",
+       "ISO 4762 M12 x 30 - 12.9"
+      ]
+     },
+     "card"
+    ],
+    [
+     "add_camera",
+     {
+      "view": "FRONT"
+     },
+     "card"
+    ],
+    [
+     "save_scene",
+     {
+      "name": "Front"
+     },
+     "card"
+    ],
+    [
+     "queue_render",
+     {
+      "kind": "SCENE",
+      "name": "Front"
+     },
+     "card"
+    ]
+   ],
+   "proposals": [
+    [
+     "EDGE CLAMP",
+     "hide_render"
+    ],
+    [
+     "ISO 4762 M12 x 30 - 12.9",
+     "hide_render"
+    ],
+    [
+     "Front",
+     ""
+    ],
+    [
+     "Front",
+     ""
+    ],
+    [
+     "Front",
+     ""
+    ]
+   ]
+  }
+ ]
+}

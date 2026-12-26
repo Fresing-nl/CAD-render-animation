@@ -1,0 +1,51 @@
+# 0552 profile of 'Add model from project: read the listing': wall 0.000 s, Python (profiled) 0.000 s, rest = Blender's own (C) work
+
+         32 function calls in 0.000 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0552/everyday.py:616(<lambda>)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1133(read_project)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1073(_check_path)
+        1    0.000    0.000    0.000    0.000 <frozen genericpath>:36(isfile)
+        2    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:373(abspath)
+        3    0.000    0.000    0.000    0.000 {built-in method posix._path_normpath}
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:53(normcase)
+        3    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+        1    0.000    0.000    0.000    0.000 {method 'lower' of 'str' objects}
+        6    0.000    0.000    0.000    0.000 {built-in method posix.fspath}
+        3    0.000    0.000    0.000    0.000 {method 'startswith' of 'str' objects}
+        1    0.000    0.000    0.000    0.000 {built-in method _stat.S_ISREG}
+        1    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {method 'endswith' of 'str' objects}
+
+
+
+
+==== by own time ====
+         32 function calls in 0.000 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        2    0.000    0.000    0.000    0.000 {built-in method posix.stat}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1073(_check_path)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/copy.py:1133(read_project)
+        1    0.000    0.000    0.000    0.000 <frozen genericpath>:36(isfile)
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:373(abspath)
+        1    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0552/everyday.py:616(<lambda>)
+        3    0.000    0.000    0.000    0.000 {built-in method posix._path_normpath}
+        3    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+        1    0.000    0.000    0.000    0.000 {method 'lower' of 'str' objects}
+        6    0.000    0.000    0.000    0.000 {built-in method posix.fspath}
+        3    0.000    0.000    0.000    0.000 {method 'startswith' of 'str' objects}
+        3    0.000    0.000    0.000    0.000 <frozen posixpath>:53(normcase)
+        1    0.000    0.000    0.000    0.000 {built-in method _stat.S_ISREG}
+        1    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {method 'endswith' of 'str' objects}
+
+

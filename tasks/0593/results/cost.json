@@ -1,0 +1,266 @@
+{
+ "assumptions": {
+  "chars_per_token_text": 3.0,
+  "chars_per_token_json": 2.6,
+  "thinking_per_turn": 150,
+  "tool_system_tokens": 286,
+  "prices_usd_per_mtok": {
+   "Opus 5.5": [
+    4.0,
+    5.0,
+    0.2,
+    20.0
+   ],
+   "Sonnet 5.5": [
+    2.0,
+    2.5,
+    0.1,
+    10.0
+   ],
+   "Haiku 5.5": [
+    0.1,
+    0.125,
+    0.01,
+    0.5
+   ]
+  },
+  "prices_read": "2026-12-10 platform.claude.com/docs/en/about-claude/pricing.md",
+  "usd_to_eur": 0.86
+ },
+ "requests": [
+  {
+   "id": 1,
+   "model_turns": 5,
+   "tool_calls": 16,
+   "stable_tokens": 3999,
+   "input_tokens": 24308,
+   "output_tokens": 1684,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.1309,
+     "cache": 0.0741
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0655,
+     "cache": 0.0371
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0033,
+     "cache": 0.0019
+    }
+   }
+  },
+  {
+   "id": 2,
+   "model_turns": 5,
+   "tool_calls": 15,
+   "stable_tokens": 3999,
+   "input_tokens": 24695,
+   "output_tokens": 1641,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.1316,
+     "cache": 0.0748
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0658,
+     "cache": 0.0374
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0033,
+     "cache": 0.002
+    }
+   }
+  },
+  {
+   "id": 3,
+   "model_turns": 4,
+   "tool_calls": 14,
+   "stable_tokens": 3999,
+   "input_tokens": 19961,
+   "output_tokens": 1473,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.1093,
+     "cache": 0.0677
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0547,
+     "cache": 0.0339
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0027,
+     "cache": 0.0018
+    }
+   }
+  },
+  {
+   "id": 4,
+   "model_turns": 3,
+   "tool_calls": 5,
+   "stable_tokens": 3999,
+   "input_tokens": 12678,
+   "output_tokens": 688,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.0645,
+     "cache": 0.0381
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0322,
+     "cache": 0.019
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0016,
+     "cache": 0.001
+    }
+   }
+  },
+  {
+   "id": 5,
+   "model_turns": 3,
+   "tool_calls": 2,
+   "stable_tokens": 3999,
+   "input_tokens": 12361,
+   "output_tokens": 556,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.0606,
+     "cache": 0.0342
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0303,
+     "cache": 0.0171
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0015,
+     "cache": 0.0009
+    }
+   }
+  },
+  {
+   "id": 6,
+   "model_turns": 2,
+   "tool_calls": 2,
+   "stable_tokens": 3999,
+   "input_tokens": 10186,
+   "output_tokens": 480,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.0503,
+     "cache": 0.0391
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0252,
+     "cache": 0.0196
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0013,
+     "cache": 0.001
+    }
+   }
+  },
+  {
+   "id": 7,
+   "model_turns": 3,
+   "tool_calls": 2,
+   "stable_tokens": 3999,
+   "input_tokens": 14043,
+   "output_tokens": 650,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.0692,
+     "cache": 0.0428
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0346,
+     "cache": 0.0214
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0017,
+     "cache": 0.0011
+    }
+   }
+  },
+  {
+   "id": 8,
+   "model_turns": 3,
+   "tool_calls": 2,
+   "stable_tokens": 3999,
+   "input_tokens": 12453,
+   "output_tokens": 626,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.0623,
+     "cache": 0.0359
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0312,
+     "cache": 0.018
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0016,
+     "cache": 0.0009
+    }
+   }
+  },
+  {
+   "id": 9,
+   "model_turns": 2,
+   "tool_calls": 1,
+   "stable_tokens": 3999,
+   "input_tokens": 8280,
+   "output_tokens": 442,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.042,
+     "cache": 0.0308
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.021,
+     "cache": 0.0154
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.001,
+     "cache": 0.0008
+    }
+   }
+  },
+  {
+   "id": 10,
+   "model_turns": 3,
+   "tool_calls": 2,
+   "stable_tokens": 1564,
+   "input_tokens": 5151,
+   "output_tokens": 633,
+   "usd": {
+    "Opus 5.5": {
+     "no_cache": 0.0333,
+     "cache": 0.0229
+    },
+    "Sonnet 5.5": {
+     "no_cache": 0.0166,
+     "cache": 0.0115
+    },
+    "Haiku 5.5": {
+     "no_cache": 0.0008,
+     "cache": 0.0006
+    }
+   }
+  }
+ ],
+ "total_10_requests_usd": {
+  "Opus 5.5": {
+   "no_cache": 0.754,
+   "cache": 0.46
+  },
+  "Sonnet 5.5": {
+   "no_cache": 0.377,
+   "cache": 0.23
+  },
+  "Haiku 5.5": {
+   "no_cache": 0.019,
+   "cache": 0.012
+  }
+ }
+}

@@ -1,0 +1,12 @@
+the entry as the picker reads it: (True, 'My rusty paint')
+in A, Standard: {'group': 'Welded frames & structures #F9A800', 'material': 'paint_satin', 'color': '#F9A800', 'key': '', 'wear': 0.8, 'rust': 0.9}
+in A, Night   : {'group': 'Welded frames & structures #F9A800', 'material': 'paint_gloss', 'color': '#884400', 'key': 'own:rusty1', 'wear': 0.8, 'rust': 0.9}
+in A, saved in : {'group': 'Welded frames & structures #F9A800', 'material': 'paint_satin', 'color': '#F9A800', 'key': '', 'wear': 0.0, 'rust': 0.0}
+bring | project materials: [] | schemes: [('Standard', []), ('Night', [('Welded frames & structures #F9A800', '#884400', 'own:rusty1')])]
+  after the paste: {'group': 'Welded frames & structures #F9A800', 'material': 'paint_satin', 'color': '#F9A800', 'key': '', 'wear': 0.0, 'rust': 0.0} 
+  notes: ["Brought 'TEST.CRANE (2)' from A.blend: 20 parts It is a copy: a later change in A.blend does not reach it; Update to new revision… follows its own STEP file"]
+  Night applied  : {'group': 'Welded frames & structures #F9A800', 'material': 'paint_gloss', 'color': '#884400', 'key': '', 'wear': 0.0, 'rust': 0.0}
+paste | project materials: [] | schemes: [('Standard', []), ('Night', [('Welded frames & structures #F9A800', '#884400', 'own:rusty1')])]
+  after the paste: {'group': 'Welded frames & structures #F9A800', 'material': 'paint_satin', 'color': '#F9A800', 'key': '', 'wear': 0.0, 'rust': 0.0} 
+  notes: ["Pasted 'TEST.CRANE' from project A: 20 parts. Ctrl+Z takes it away"]
+  Night applied  : {'group': 'Welded frames & structures #F9A800', 'material': 'paint_gloss', 'color': '#884400', 'key': '', 'wear': 0.0, 'rust': 0.0}

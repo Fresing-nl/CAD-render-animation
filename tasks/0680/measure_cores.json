@@ -1,0 +1,58 @@
+[
+ {
+  "what": "hanging load, own model, 8 substeps",
+  "median_ms": 0.0041,
+  "p95_ms": 0.0055,
+  "share_of_frame_pct": 0.02,
+  "note": "plain Python"
+ },
+ {
+  "what": "hanging load, own model, 32 substeps",
+  "median_ms": 0.0153,
+  "p95_ms": 0.0177,
+  "share_of_frame_pct": 0.09,
+  "note": "plain Python"
+ },
+ {
+  "what": "sea height, 1 point (64 rows, the drawn surface)",
+  "median_ms": 0.1589,
+  "p95_ms": 0.1881,
+  "share_of_frame_pct": 0.95,
+  "note": ""
+ },
+ {
+  "what": "sea height, 64 hull points",
+  "median_ms": 0.2997,
+  "p95_ms": 0.3777,
+  "share_of_frame_pct": 1.8,
+  "note": ""
+ },
+ {
+  "what": "vessel heave / roll / pitch, one moment",
+  "median_ms": 0.1359,
+  "p95_ms": 0.2263,
+  "share_of_frame_pct": 0.82,
+  "note": "39 heave terms"
+ },
+ {
+  "what": "cable hang-off to the seabed, one moment (catenary)",
+  "median_ms": 0.2596,
+  "p95_ms": 0.3289,
+  "share_of_frame_pct": 1.56,
+  "note": ""
+ },
+ {
+  "what": "one hose between two moving ends, one frame",
+  "median_ms": 3.6664,
+  "p95_ms": 5.0321,
+  "share_of_frame_pct": 22.0,
+  "note": "flex.solve_hose, n = 33"
+ },
+ {
+  "what": "a wire over three sheaves, one moment (tight string)",
+  "median_ms": 0.4899,
+  "p95_ms": 0.8941,
+  "share_of_frame_pct": 2.94,
+  "note": "paths.solve"
+ }
+]

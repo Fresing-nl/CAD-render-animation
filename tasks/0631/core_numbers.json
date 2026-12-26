@@ -1,0 +1,60 @@
+{
+ "site_points": 410881,
+ "add_lake_ms": 0.05,
+ "add_pond_ms": 2.28,
+ "fit_river_ms": 1.68,
+ "add_river_ms": 12.2,
+ "sync_all_ms": 11.35,
+ "bodies": {
+  "lake 1": {
+   "wet_m2": 331.25,
+   "warn": []
+  },
+  "pond 1": {
+   "wet_m2": 374.5,
+   "warn": []
+  },
+  "river 1": {
+   "wet_m2": 1600.75,
+   "warn": [
+    "river 1: its path climbs 4.6 m over a hill at (-1, -60) \u2013 water cannot run uphill, so its channel cuts through there; draw it round the hill to keep it shallow",
+    "river 1: it cuts 2.6 m into the ground at (-2, -59)",
+    "river 1: its water stands 2.1 m above the ground at (-120, -80) \u2013 a bank holds it"
+   ]
+  }
+ },
+ "flood_whole_grid_ms (not used by sync)": 15.69,
+ "bank_height_ms": 2.7,
+ "meshes_ms": {
+  "lake 1": 0.52,
+  "pond 1": 1.61,
+  "river 1": 3.98
+ },
+ "mesh_points": {
+  "lake 1": 1523,
+  "pond 1": 1704,
+  "river 1": 7845
+ },
+ "sync_cached_ms": 0.0,
+ "dab_alone_ms": 0.08,
+ "dab_away_then_sync_ms": 0.26,
+ "dab_in_lake_then_sync_ms": 1.2,
+ "dab_in_pond_then_sync_ms": 0.57,
+ "keep_first_ms": 36.91,
+ "spill_level_ms": 356.59,
+ "shore_ms": 42.97,
+ "river_speed_ms": 1.211,
+ "river_levels": [
+  0.49,
+  0.49,
+  0.49,
+  0.49,
+  -0.41
+ ],
+ "lake_fetch_m": 23.0,
+ "lake_spec_bft4": {
+  "hs": 0.014,
+  "tp": 0.5
+ },
+ "store_kb_with_water": 1455.2
+}

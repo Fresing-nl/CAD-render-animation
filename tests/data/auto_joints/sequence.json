@@ -1,0 +1,14 @@
+{
+ "model": "sequence",
+ "step": "test_sequence.step",
+ "links": {
+  "SHAFT": "/(SHAFT|PULLEY|SKF KM 5[^/]*)#"
+ },
+ "either": "BEARING|SPACER",
+ "joints": [
+  {"a": "base", "b": "SHAFT", "kind": "turn", "point_mm": [0.0, 0.0, 15.0], "direction": [0.0, 0.0, 1.0], "note": "the shaft with its pulley and lock nut turns in the two 6205 bearings about Z"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tools/make_test_sequence.py: every part of SPINDLE.UNIT is round about the Z axis; the shaft Ø24.8 sits in the bearings' bores Ø25 (0.1 mm play), the pulley is keyed to it, the KM 5 nut holds it. Bearings and the spacer sit between shaft and housing: either side."
+}

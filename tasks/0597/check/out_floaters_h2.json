@@ -1,0 +1,50 @@
+{
+ "T 6.0 s a 0.5 m": {
+  "Fx_all": 38.4214,
+  "Fx_pressure": 77.6553,
+  "Fx_drag": -39.2339,
+  "Fx_push": 34.5312,
+  "P_heave_damper": 72.3107,
+  "P_roll_damper": 2.0272,
+  "P_drag": 20.7488,
+  "vx": 0.1264,
+  "wave_speed_c_m_s": 9.3679,
+  "pressure_push_x_c_W": 727.4642,
+  "power_taken_by_dampers_W": 74.3379,
+  "limit_total_reflection_N": 7616.8519,
+  "limit_point_absorber_N": 5621.92,
+  "stokes_m_s": 0.0293
+ },
+ "T 3.96 s a 0.12 m": {
+  "Fx_all": -1.8161,
+  "Fx_pressure": 56.0414,
+  "Fx_drag": -57.8575,
+  "Fx_push": 14.5161,
+  "P_heave_damper": 48.0256,
+  "P_roll_damper": 106.2395,
+  "P_drag": 21.1025,
+  "vx": 0.14,
+  "wave_speed_c_m_s": 6.1828,
+  "pressure_push_x_c_W": 346.4921,
+  "power_taken_by_dampers_W": 154.265,
+  "limit_total_reflection_N": 438.7307,
+  "limit_point_absorber_N": 141.0571,
+  "stokes_m_s": 0.0059
+ },
+ "T 2.55 s a 0.05 m": {
+  "Fx_all": 55.3267,
+  "Fx_pressure": 224.0083,
+  "Fx_drag": -168.6815,
+  "Fx_push": 41.6497,
+  "P_heave_damper": 442.7755,
+  "P_roll_damper": 21.8024,
+  "P_drag": 84.9177,
+  "vx": 0.2551,
+  "wave_speed_c_m_s": 3.9813,
+  "pressure_push_x_c_W": 891.8532,
+  "power_taken_by_dampers_W": 464.5779,
+  "limit_total_reflection_N": 76.1685,
+  "limit_point_absorber_N": 10.1546,
+  "stokes_m_s": 0.0038
+ }
+}

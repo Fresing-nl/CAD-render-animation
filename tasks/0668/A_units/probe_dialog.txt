@@ -1,0 +1,13 @@
+Imperial: list field shows '78.7, 100.1, 118.1 ft'
+   typed back -> '23.988, 30.51, 35.997'  (want '24, 30.5, 36')
+   Field.shown -> '24, 30.5, 36 m'
+   range_text -> '19.7 … 820.2 ft'
+ft+in: list field shows '78′ 8 7/8″, 100′ 13/16″, 118′ 1 5/16″ 3 3/8″'
+   typed back -> '24, 30.501, 36.085'  (want '24, 30.5, 36')
+   range_text -> '19′ 8 1/4″ … 820′ 2 1/2″'
+mass field rated typed '5 ton' -> 4.535923700000001 t (5 t wanted)
+mass field rated typed '5 tons' (imperial) -> 4.535923700000001 t
+path row words (Metric screen): 'its 1.2 × 2.4 m mat' -> Imperial sheet: 'its 1.2 × 7.9 ft mat'  true: 3.9 × 7.9 ft
+point pair (Metric screen): '(12.30, 4.50) m' -> Imperial sheet: '(12.30, 4.50) m'
+single field L0 = 34.0 m shows '111.5 ft'; the same text given back -> 33.9852 m
+single field L0 = 12.5 m shows '41.0 ft'; the same text given back -> 12.4968 m

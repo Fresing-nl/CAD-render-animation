@@ -1,0 +1,21 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "unplanted_remarks": [],
+ "limit_too_small": {
+  "said": [
+   "Limit too small: the step 'Boom goes up' of 'Boom up' takes 'Boom' to 35\u00b0, its limit stops it at 20\u00b0 \u2013 and 10 more remarks like it",
+   "Limit too small: the lead motion 'Boom up and out' takes 'Boom' to 35\u00b0, its limit stops it at 20\u00b0"
+  ],
+  "remarks_while_planted": 12,
+  "repair": "Boom highest angle 37.6\u00b0",
+  "remarks_after_repair": 0
+ },
+ "axis_the_wrong_way": {
+  "said": [
+   "The wrong way round: the step 'Boom goes up' of 'Boom up' should go up, but 'Boom' goes down \u2013 and 8 more remarks like it"
+  ],
+  "remarks_while_planted": 4,
+  "repair": "Boom the other way round",
+  "remarks_after_repair": 0
+ }
+}

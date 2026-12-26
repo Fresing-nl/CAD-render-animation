@@ -1,0 +1,11 @@
+import {'FINISHED'}
+shot 00_dark_main {'size': '1920x1200', 'commonest': '#3F3F3F', 'dark_share': 0.812, 'mid_dark_share': 0.989}
+look {'FINISHED'} FRESING_LIGHT
+shot 11_light_main {'size': '1920x1200', 'commonest': '#646464', 'dark_share': 0.036, 'mid_dark_share': 0.67}
+shot 12_light_tools {'size': '250x1036', 'commonest': '#C4C4C4', 'dark_share': 0.052, 'mid_dark_share': 0.081}
+shot 12_light_ui {'size': '292x1036', 'commonest': '#C4C4C4', 'dark_share': 0.027, 'mid_dark_share': 0.07}
+shot 13_light_topbar {'size': '1920x28', 'commonest': '#999999', 'dark_share': 0.088, 'mid_dark_share': 0.142}
+gear {'FINISHED'}
+card {'FINISHED'}
+shot 14_gear_set {'size': '1855x1001', 'commonest': '#C4C4C4', 'dark_share': 0.246, 'mid_dark_share': 0.588}
+done

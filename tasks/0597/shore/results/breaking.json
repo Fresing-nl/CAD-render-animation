@@ -1,0 +1,221 @@
+{
+ "what": "breaking (Hs <= 0.78 h, carried along the peak row's rays), run-up (Stockdon et al. 2006 with the type's whole Hs and its main system's Tp; Hunt 1959 beside it) on three cross-shore cuts of the invented coast",
+ "types": {
+  "NORTH_SEA": {
+   "hs_total_m": 2.0363978000380967,
+   "tp_main_s": 6.7411,
+   "cuts": {
+    "bay (1:60, sandbar)": {
+     "waterline_x_m": 264.0,
+     "breaks_at_x_m": 136.0,
+     "breaker_hs_m": 1.7729052883637235,
+     "breaker_depth_m": 2.3577715544842834,
+     "surf_zone_m": 128.0,
+     "hs_on_bar_crest_m": 0.5265885492992605,
+     "bar_crest_depth_m": 0.6751135247426416,
+     "actively_breaking_m": 96.0,
+     "foreshore_slope": 0.015151515151515152,
+     "runup_r2_m": 0.49493683829138796,
+     "setup_m": 0.07011701880716605,
+     "swash_m": 0.8496396389684439,
+     "runup_reach_up_beach_m": 32.66583132723161,
+     "iribarren": 0.08943347256044608,
+     "hunt_regular_runup_m": 0.18212212677185988
+    },
+    "plain beach (~1:32)": {
+     "waterline_x_m": 164.0,
+     "breaks_at_x_m": 96.0,
+     "breaker_hs_m": 1.8864030971111692,
+     "breaker_depth_m": 2.3448862177231296,
+     "surf_zone_m": 68.0,
+     "actively_breaking_m": 72.0,
+     "foreshore_slope": 0.03333333333333333,
+     "runup_r2_m": 0.6038833091338148,
+     "setup_m": 0.1542574413757653,
+     "swash_m": 0.899251735516099,
+     "runup_reach_up_beach_m": 18.116499274014444,
+     "iribarren": 0.19675363963298137,
+     "hunt_regular_runup_m": 0.40066867889809177
+    },
+    "headland (1:15)": {
+     "waterline_x_m": -44.0,
+     "breaks_at_x_m": -84.0,
+     "breaker_hs_m": 2.359336623294616,
+     "breaker_depth_m": 2.962456156194869,
+     "surf_zone_m": 40.0,
+     "actively_breaking_m": 44.0,
+     "foreshore_slope": 0.07692307692307693,
+     "runup_r2_m": 0.9220376318101794,
+     "setup_m": 0.35597871086715077,
+     "swash_m": 1.1321178418860571,
+     "runup_reach_up_beach_m": 11.986489213532332,
+     "iribarren": 0.45404686069149547,
+     "hunt_regular_runup_m": 0.9246200282263656
+    }
+   },
+   "surf_area_share_of_wet": 0.12285285721198046
+  },
+  "ATLANTIC": {
+   "hs_total_m": 2.8118799565415307,
+   "tp_main_s": 13.0,
+   "cuts": {
+    "bay (1:60, sandbar)": {
+     "waterline_x_m": 264.0,
+     "breaks_at_x_m": 84.0,
+     "breaker_hs_m": 3.3098495693112486,
+     "breaker_depth_m": 4.101674718960559,
+     "surf_zone_m": 180.0,
+     "hs_on_bar_crest_m": 0.5265885492992605,
+     "bar_crest_depth_m": 0.6751135247426416,
+     "actively_breaking_m": 148.0,
+     "foreshore_slope": 0.015151515151515152,
+     "runup_r2_m": 1.1215778936422833,
+     "setup_m": 0.1588923922771704,
+     "swash_m": 1.9253710027302255,
+     "runup_reach_up_beach_m": 74.0241409803907,
+     "iribarren": 0.14677280637394066,
+     "hunt_regular_runup_m": 0.4127075124082348
+    },
+    "plain beach (~1:32)": {
+     "waterline_x_m": 164.0,
+     "breaks_at_x_m": 40.0,
+     "breaker_hs_m": 3.4678049645014415,
+     "breaker_depth_m": 4.229740026235076,
+     "surf_zone_m": 124.0,
+     "actively_breaking_m": 128.0,
+     "foreshore_slope": 0.03333333333333333,
+     "runup_r2_m": 1.3684618267700708,
+     "setup_m": 0.3495632630097748,
+     "swash_m": 2.0377971275205917,
+     "runup_reach_up_beach_m": 41.053854803102126,
+     "iribarren": 0.32290017402266946,
+     "hunt_regular_runup_m": 0.9079565272981165
+    },
+    "headland (1:15)": {
+     "waterline_x_m": -44.0,
+     "breaks_at_x_m": -116.0,
+     "breaker_hs_m": 4.035760069690779,
+     "breaker_depth_m": 5.091938433793191,
+     "surf_zone_m": 72.0,
+     "actively_breaking_m": 76.0,
+     "foreshore_slope": 0.07692307692307693,
+     "runup_r2_m": 2.089432317292464,
+     "setup_m": 0.8066844530994806,
+     "swash_m": 2.565495728385966,
+     "runup_reach_up_beach_m": 27.16262012480203,
+     "iribarren": 0.7451542477446219,
+     "hunt_regular_runup_m": 2.0952842937648843
+    }
+   },
+   "surf_area_share_of_wet": 0.18302124159287753
+  },
+  "TROPICAL": {
+   "hs_total_m": 1.420094676421259,
+   "tp_main_s": 5.0203,
+   "cuts": {
+    "bay (1:60, sandbar)": {
+     "waterline_x_m": 264.0,
+     "breaks_at_x_m": 144.0,
+     "breaker_hs_m": 1.440328072211626,
+     "breaker_depth_m": 1.7936604183916909,
+     "surf_zone_m": 120.0,
+     "hs_on_bar_crest_m": 0.5265885492992605,
+     "bar_crest_depth_m": 0.6751135247426416,
+     "actively_breaking_m": 88.0,
+     "foreshore_slope": 0.015151515151515152,
+     "runup_r2_m": 0.3078052481055084,
+     "setup_m": 0.04360634469009151,
+     "swash_m": 0.5283978068308338,
+     "runup_reach_up_beach_m": 20.315146374963554,
+     "iribarren": 0.07975752239752645,
+     "hunt_regular_runup_m": 0.11326323296127665
+    },
+    "plain beach (~1:32)": {
+     "waterline_x_m": 164.0,
+     "breaks_at_x_m": 108.0,
+     "breaker_hs_m": 1.6440675613468276,
+     "breaker_depth_m": 1.953092959978887,
+     "surf_zone_m": 56.0,
+     "actively_breaking_m": 60.0,
+     "foreshore_slope": 0.03333333333333333,
+     "runup_r2_m": 0.37555994505560664,
+     "setup_m": 0.09593395831820133,
+     "swash_m": 0.5592519734748106,
+     "runup_reach_up_beach_m": 11.2667983516682,
+     "iribarren": 0.1754665492745582,
+     "hunt_regular_runup_m": 0.24917911251480865
+    },
+    "headland (1:15)": {
+     "waterline_x_m": -44.0,
+     "breaks_at_x_m": -72.0,
+     "breaker_hs_m": 1.7803189908475214,
+     "breaker_depth_m": 2.1638286018463924,
+     "surf_zone_m": 28.0,
+     "actively_breaking_m": 32.0,
+     "foreshore_slope": 0.07692307692307693,
+     "runup_r2_m": 0.5734227078382459,
+     "setup_m": 0.22138605765738772,
+     "swash_m": 0.7040733003617163,
+     "runup_reach_up_beach_m": 7.454495201897196,
+     "iribarren": 0.4049228060182113,
+     "hunt_regular_runup_m": 0.57502872118802
+    }
+   },
+   "surf_area_share_of_wet": 0.10233705907969226
+  },
+  "SHALLOW": {
+   "hs_total_m": 1.6528484534282022,
+   "tp_main_s": 5.4783,
+   "cuts": {
+    "bay (1:60, sandbar)": {
+     "waterline_x_m": 264.0,
+     "breaks_at_x_m": 148.0,
+     "breaker_hs_m": 1.2687546873522049,
+     "breaker_depth_m": 1.4988262442485802,
+     "surf_zone_m": 116.0,
+     "hs_on_bar_crest_m": 0.5240113690407987,
+     "bar_crest_depth_m": 0.6751135247426416,
+     "actively_breaking_m": 80.0,
+     "foreshore_slope": 0.015151515151515152,
+     "runup_r2_m": 0.3623681589206444,
+     "setup_m": 0.05133619696175901,
+     "swash_m": 0.6220639239177708,
+     "runup_reach_up_beach_m": 23.91629848876253,
+     "iribarren": 0.0806733194762531,
+     "hunt_regular_runup_m": 0.13334077132924418
+    },
+    "plain beach (~1:32)": {
+     "waterline_x_m": 164.0,
+     "breaks_at_x_m": 116.0,
+     "breaker_hs_m": 1.37356112808749,
+     "breaker_depth_m": 1.6901409465344537,
+     "surf_zone_m": 48.0,
+     "actively_breaking_m": 52.0,
+     "foreshore_slope": 0.03333333333333333,
+     "runup_r2_m": 0.4421333511749928,
+     "setup_m": 0.11293963331586983,
+     "swash_m": 0.658387435718246,
+     "runup_reach_up_beach_m": 13.264000535249785,
+     "iribarren": 0.17748130284775682,
+     "hunt_regular_runup_m": 0.2933496969243372
+    },
+    "headland (1:15)": {
+     "waterline_x_m": -44.0,
+     "breaks_at_x_m": -72.0,
+     "breaker_hs_m": 1.6875727016841418,
+     "breaker_depth_m": 2.1638286018463924,
+     "surf_zone_m": 28.0,
+     "actively_breaking_m": 28.0,
+     "foreshore_slope": 0.07692307692307693,
+     "runup_r2_m": 0.6750701367229781,
+     "setup_m": 0.26062992303662275,
+     "swash_m": 0.8288804273727106,
+     "runup_reach_up_beach_m": 8.775911777398715,
+     "iribarren": 0.40957223734097725,
+     "hunt_regular_runup_m": 0.6769608390561628
+    }
+   },
+   "surf_area_share_of_wet": 0.09665166690859825
+  }
+ }
+}

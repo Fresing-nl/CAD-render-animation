@@ -1,0 +1,631 @@
+[
+ {
+  "group": "Motion data",
+  "source": "CMU Graphics Lab Motion Capture Database",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host allowed, but its security certificate cannot be checked from here",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Copies on other sites show three different wordings (commercial products yes but no resale / research only). The front page and FAQ must be read by hand."
+ },
+ {
+  "group": "Motion data",
+  "source": "Bandai Namco Research motion dataset",
+  "links": [
+   [
+    "Licence file",
+    "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset/blob/master/dataset/Bandai-Namco-Research-Motiondataset-1/LICENSE"
+   ],
+   [
+    "README",
+    "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC BY-NC 4.0 for both datasets (MIT only for the Blender scripts)",
+  "a": "no: non-commercial only",
+  "b": "no: non-commercial only",
+  "c": "no: a company's commercial video is commercial use",
+  "asks": "Credit. Non-commercial only. No AI clause. Personality rights not licensed.",
+  "own": "no",
+  "verdict": "no",
+  "note": "Free to look at, not to use: non-commercial only."
+ },
+ {
+  "group": "Motion data",
+  "source": "100STYLE",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed (project page and Zenodo)",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "A search snippet says CC BY 4.0 with credit 'The 100STYLE Dataset - Ian Mason'. Not confirmed at the source."
+ },
+ {
+  "group": "Motion data",
+  "source": "LAFAN1 (Ubisoft)",
+  "links": [
+   [
+    "Licence file",
+    "https://github.com/ubisoft/ubisoft-laforge-animation-dataset/blob/master/license.txt"
+   ],
+   [
+    "README",
+    "https://github.com/ubisoft/ubisoft-laforge-animation-dataset"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC BY-NC-ND 4.0",
+  "a": "no: non-commercial, no changed versions",
+  "b": "no: non-commercial, no changed versions",
+  "c": "no: non-commercial only",
+  "asks": "Credit. Non-commercial. Changed versions may not be shared at all.",
+  "own": "no",
+  "verdict": "no",
+  "note": "Research use only."
+ },
+ {
+  "group": "Motion data",
+  "source": "AMASS (Max Planck)",
+  "links": [
+   [
+    "Licence (author's GitHub copy)",
+    "https://github.com/nghorbani/amass/blob/master/LICENSE.txt"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Own licence: non-commercial scientific research only (the site's own licence page was not reachable)",
+  "a": "no: commercial use and sharing forbidden",
+  "b": "no: commercial use and re-sale forbidden",
+  "c": "no: commercial use forbidden",
+  "asks": "Cite the paper. No sharing. No training of AI for commercial use. Commercial licence by e-mail.",
+  "own": "no",
+  "verdict": "no",
+  "note": "The strictest of the motion sets; it also forbids commercial AI training in words."
+ },
+ {
+  "group": "Motion data",
+  "source": "Rokoko free motion library",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: usable in commercial projects; nothing seen on passing the files on."
+ },
+ {
+  "group": "Motion data",
+  "source": "Truebones free mocap",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: commercial use allowed, re-distribution or re-sale of the motion files 'strictly prohibited', credit asked."
+ },
+ {
+  "group": "PPE and clothes models",
+  "source": "Poly Haven - models",
+  "links": [
+   [
+    "Licence",
+    "https://polyhaven.com/license"
+   ],
+   [
+    "Life jacket",
+    "https://polyhaven.com/a/life_jacket"
+   ],
+   [
+    "Rubber boots",
+    "https://polyhaven.com/a/rubber_boots"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC0 for every asset",
+  "a": "yes: CC0, redistribution allowed in words",
+  "b": "yes: 'even in a product you sell'",
+  "c": "yes: any purpose, commercial included",
+  "asks": "No credit needed (appreciated). No AI ban. Logo and example renders are not CC0. No scraping of the site.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also fine for the pack. Has life jacket, rubber boots, garden gloves, gas mask, hat. No hard hat, vest, harness, ear defenders, glasses, coverall."
+ },
+ {
+  "group": "PPE and clothes models",
+  "source": "MakeHuman / MPFB - bundled assets",
+  "links": [
+   [
+    "MPFB licence",
+    "https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md"
+   ],
+   [
+    "MakeHuman licence",
+    "https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Bundled assets (body, hands, rigs, clothes) CC0; program code GPLv3 / AGPL",
+  "a": "yes: bundled assets are CC0",
+  "b": "yes: bundled assets are CC0",
+  "c": "yes: they claim nothing over exports and renders",
+  "asks": "Nothing for the assets. Community clothes have their own licence per item (not read).",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Good for hands and basic clothes; also fine for the pack. Never copy its code into the pack. No work PPE found."
+ },
+ {
+  "group": "PPE and clothes models",
+  "source": "Kenney, Quaternius, KayKit (low-poly packs)",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: not part of this round",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippets say CC0. Toy-like style; no hard-hat worker found by search."
+ },
+ {
+  "group": "PPE and clothes models",
+  "source": "'CC0' hard hats on Womp, grab3d, a Meshy post",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: hosts not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Maker and method unknown or AI-made. A CC0 label there proves nothing about where the shape came from."
+ },
+ {
+  "group": "Textures and materials",
+  "source": "Poly Haven - textures",
+  "links": [
+   [
+    "Licence",
+    "https://polyhaven.com/license"
+   ],
+   [
+    "Asset list (sitemap)",
+    "https://polyhaven.com/sitemap.xml"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC0 for every asset",
+  "a": "yes: CC0",
+  "b": "yes: 'even in a product you sell'",
+  "c": "yes",
+  "asks": "No credit needed. No AI ban.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "About 20 denim, jersey, fleece, wool, leather and rubber textures by name; nothing reflective or hi-vis. Also fine for the pack."
+ },
+ {
+  "group": "Textures and materials",
+  "source": "ambientCG",
+  "links": [
+   [
+    "Licence",
+    "https://docs.ambientcg.com/license/"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Creative Commons CC0 1.0 Universal for all assets and preview renders",
+  "a": "yes: 'You can include the raw files in your project'",
+  "b": "yes: distribute 'even for commercial purposes'",
+  "c": "yes",
+  "asks": "No credit needed (appreciated). AI, endorsement, likeness not mentioned.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also fine for the pack. Its asset list is drawn by script, so fabric / reflective materials were not listed."
+ },
+ {
+  "group": "Textures and materials",
+  "source": "ShareTextures",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Warning from a snippet: now a 'Custom CC0 licence with specific restrictions' (terms 10.04.2025). Do not treat as CC0 until read."
+ },
+ {
+  "group": "Textures and materials",
+  "source": "cgbookcase",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Other sites call it CC0; its own licence page was not seen."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Sketchfab - CC0 models",
+  "links": [
+   [
+    "Terms of Use",
+    "https://sketchfab.com/terms"
+   ],
+   [
+    "Licences (help)",
+    "https://help.sketchfab.com/en/articles/16152217-downloading-3d-models"
+   ],
+   [
+    "Standard licence",
+    "https://sketchfab.com/licenses"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "'CC0 - Public Domain: No Rights Reserved', chosen per model by the uploader",
+  "a": "yes: CC0",
+  "b": "yes: CC0",
+  "c": "yes",
+  "asks": "No credit. Trademarks on scanned products are not cleared by CC0. NoAI tag possible per model.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "No CC0 hard hat, vest, boot, glove or harness was found among 59 model pages opened. The site's CC0 filter could not be used."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Sketchfab - CC Attribution models",
+  "links": [
+   [
+    "Terms of Use",
+    "https://sketchfab.com/terms"
+   ],
+   [
+    "Licences (help)",
+    "https://help.sketchfab.com/en/articles/16152217-downloading-3d-models"
+   ],
+   [
+    "Standard licence",
+    "https://sketchfab.com/licenses"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC BY 4.0, chosen per model; credit needed 'wherever you publicly reuse their work'",
+  "a": "yes: with the credit kept in the repository",
+  "b": "yes: with a credit kept with the item, no extra terms on it",
+  "c": "yes: but a 3D web page carrying the mesh must carry the credit",
+  "asks": "Credit to the author, always. No implied endorsement. Personality rights not licensed.",
+  "own": "only the changes",
+  "verdict": "user's own download only",
+  "note": "Every downloadable hard hat and vest found is this licence. Could go in the pack with a credits list, but the credit duty never ends."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Sketchfab - 'Free Standard' models",
+  "links": [
+   [
+    "Terms of Use",
+    "https://sketchfab.com/terms"
+   ],
+   [
+    "Licences (help)",
+    "https://help.sketchfab.com/en/articles/16152217-downloading-3d-models"
+   ],
+   [
+    "Standard licence",
+    "https://sketchfab.com/licenses"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Sketchfab Standard licence: all media, commercial too, but never as a stand-alone file",
+  "a": "no: not as a stand-alone file others can take",
+  "b": "no: not if the value lies with the model itself",
+  "c": "renders and video yes; a 3D web page that lets the mesh be taken: no",
+  "asks": "No credit. No redistribution as a file. No AI use when tagged NoAI. No claim to be its maker.",
+  "own": "no",
+  "verdict": "user's own download only",
+  "note": "The Sketchfab Store closed (Oct 2026); Sketchfab is now run by KitBash SF Operations LLC, terms of 27 Oct 2026."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Sketchfab - NonCommercial, NoDerivatives, Editorial",
+  "links": [
+   [
+    "Terms of Use",
+    "https://sketchfab.com/terms"
+   ],
+   [
+    "Licences (help)",
+    "https://help.sketchfab.com/en/articles/16152217-downloading-3d-models"
+   ],
+   [
+    "Standard licence",
+    "https://sketchfab.com/licenses"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC BY-NC / -ND per model; Editorial: no commercial or promotional use",
+  "a": "no: non-commercial or no changes",
+  "b": "no",
+  "c": "no",
+  "asks": "Credit, and non-commercial or unchanged only.",
+  "own": "no",
+  "verdict": "no",
+  "note": "Most scans of real safety boots found are NonCommercial."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Blendkit (was BlenderKit) - Royalty Free",
+  "links": [
+   [
+    "Licences",
+    "https://www.blendkit.com/docs/licenses/"
+   ],
+   [
+    "Licensing FAQ",
+    "https://www.blendkit.com/docs/licenses/licensing-faq/"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Royalty Free: commercial use, no credit, no re-sale as a model, in an asset pack or game level, 'even if modified'",
+  "a": "no: models must not be easy to extract",
+  "b": "no: 'part of assetpack', even if modified",
+  "c": "renders and animations yes; a 3D web page with the mesh: no",
+  "asks": "No credit. No re-sale as a 3D model or in an asset pack. AI not mentioned.",
+  "own": "no",
+  "verdict": "user's own download only",
+  "note": "BlenderKit is now called Blendkit; blenderkit.com redirects to blendkit.com."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Blendkit (was BlenderKit) - CC0 assets",
+  "links": [
+   [
+    "Licences",
+    "https://www.blendkit.com/docs/licenses/"
+   ],
+   [
+    "Licensing FAQ",
+    "https://www.blendkit.com/docs/licenses/licensing-faq/"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC0 - No Rights Reserved",
+  "a": "yes: CC0",
+  "b": "yes: CC0 (they recommend not to sell them)",
+  "c": "yes",
+  "asks": "Nothing required; they ask to appreciate the authors.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also fine for the pack. Each asset shows which of the two licences it has."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Poly Pizza",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: the site refuses tools (403)",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Other sites say: licence shown per model, mostly CC-BY, some CC0."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "OpenGameArt",
+  "links": [
+   [
+    "FAQ (licences)",
+    "https://opengameart.org/content/faq"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Per item, chosen by the artist: CC0, CC-BY, CC-BY-SA, OGA-BY or GPL",
+  "a": "yes for CC0 items; others need credit or share-alike",
+  "b": "yes for CC0 items only",
+  "c": "yes: 'Even in commercial projects' within each licence",
+  "asks": "CC0: nothing. Others: credit; -SA and GPL: share-alike. AI not in the FAQ.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Verdict is for CC0 items only. Searching 3D art for hard hat, safety helmet, vest gave no PPE at all."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Smithsonian Open Access 3D",
+  "links": [
+   [
+    "Metadata repository (CC0)",
+    "https://github.com/Smithsonian/OpenAccess"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "CC0 1.0 for items marked CC0 (only the GitHub repository was read; 3d.si.edu and the terms were not reachable)",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "Not read. Snippet: no use of the Smithsonian name or marks.",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Museum objects, not work PPE. Not needed for this study."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "NASA 3D Resources",
+  "links": [
+   [
+    "README",
+    "https://github.com/nasa/NASA-3D-Resources"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "README: 'These assets are free and without copyright'; it points to usage guidelines that were not reachable",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "README asks to read the usage guidelines (not read). Snippet: no NASA insignia, no implied endorsement.",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "No PPE need here. The guidelines decide; they were not read."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Thingiverse / Printables",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: hosts not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Licence per model. Hard hats there are print models; none confirmed CC0."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "Fab (Epic) - Standard licence",
+  "links": [
+   [
+    "Licence summary",
+    "https://www.fab.com/eula"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Fab Standard License - only the non-binding summary is in the page; the full text loads by script",
+  "a": "no: no free redistribution 'on a standalone basis'",
+  "b": "no: no resale 'on a standalone basis'",
+  "c": "renders and video yes; a 3D web page with the mesh: the summary does not say",
+  "asks": "No credit. No standalone resale or free redistribution. Sharing only with collaborators via a private repository.",
+  "own": "no",
+  "verdict": "user's own download only",
+  "note": "Fab has no CC0. The AI clause is in the full text, which was not read."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "TurboSquid",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: royalty-free use inside your own creations; AI use needs permission. Expected: not in an app or pack."
+ },
+ {
+  "group": "Model sites and marketplaces",
+  "source": "CGTrader",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: the buyer cannot resell the model in digital form; renders may be sold."
+ },
+ {
+  "group": "AI generators",
+  "source": "Meshy",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: free plan output is CC BY 4.0 (credit Meshy) and public; paid plans own their output."
+ },
+ {
+  "group": "AI generators",
+  "source": "Tripo",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: Tripo keeps all rights in free users' output; paid users have the rights."
+ },
+ {
+  "group": "AI generators",
+  "source": "Rodin (Hyper3D)",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "not read: host not allowed",
+  "a": "not read",
+  "b": "not read",
+  "c": "not read",
+  "asks": "not read",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "Snippet: free-tier rights not stated; 'any use' from the Creator plan up."
+ }
+]

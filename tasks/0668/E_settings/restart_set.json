@@ -1,0 +1,38 @@
+{
+ "before": {
+  "app_template": "fresing_render",
+  "ui_scale": 1.0,
+  "text_size_file": null,
+  "use_zoom_to_mouse": false,
+  "use_online_access": false,
+  "view_pointer": true,
+  "backup_folder": "",
+  "backup_minutes": 5,
+  "blender_switch": false,
+  "blender_switch_file": false
+ },
+ "allow_online": [
+  "FINISHED"
+ ],
+ "after_set": {
+  "app_template": "fresing_render",
+  "ui_scale": 1.25,
+  "text_size_file": 1.25,
+  "use_zoom_to_mouse": true,
+  "use_online_access": true,
+  "view_pointer": false,
+  "backup_folder": "/tmp/claude-0/s/457734046528/scratchpad/E share \u00e9",
+  "backup_minutes": 17,
+  "blender_switch": true,
+  "blender_switch_file": true
+ },
+ "settings_file": {
+  "format": "fresing-settings",
+  "version": 2,
+  "settings": {
+   "backup_folder": "/tmp/claude-0/s/457734046528/scratchpad/E share \u00e9",
+   "backup_minutes": 17,
+   "view_pointer": false
+  }
+ }
+}

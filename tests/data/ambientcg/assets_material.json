@@ -1,0 +1,41 @@
+{
+ "totalResults": 3,
+ "nextPageHttp": null,
+ "currentPageHttp": "https://ambientcg.com/api/v3/assets?sort=downloads",
+ "previousPageHttp": null,
+ "assets": [
+  {
+   "id": "TestPlanks001",
+   "type": "material",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "Made-up planks",
+   "title": "Test Planks 001",
+   "tags": [
+    "001",
+    "planks",
+    "wood",
+    "floor"
+   ]
+  },
+  {
+   "id": "TestBricks002",
+   "type": "material",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "",
+   "title": "Test Bricks 002",
+   "tags": [
+    "002",
+    "bricks",
+    "wall"
+   ]
+  },
+  {
+   "id": "Bad id!",
+   "type": "material",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "",
+   "title": "Bad",
+   "tags": []
+  }
+ ]
+}

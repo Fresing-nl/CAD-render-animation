@@ -1,0 +1,8 @@
+one bit flipped, 1500 copies: {'TRACEBACK error:': 132, 'TRACEBACK OSError:': 2, 'TRACEBACK NotImplementedError:': 4, 'picture TRACEBACK NotImplementedError': 1}
+{'TRACEBACK error:': (275, 'TRACEBACK error: Error -3 while decompressing data: invalid distance too far back'), 'TRACEBACK OSError:': (1776, 'TRACEBACK OSError: [Errno 22] Invalid argument'), 'TRACEBACK NotImplementedError:': (1712, 'TRACEBACK NotImplementedError: That compression method is not supported | picture TRACEBACK NotImplementedError'), 'picture TRACEBACK NotImplementedError': (1712, 'TRACEBACK NotImplementedError: That compression method is not supported | picture TRACEBACK NotImplementedError')}
+a plan_lines.npy that says 10^12 rows -> TRACEBACK MemoryError: Unable to allocate 14.6 TiB for an array with shape (4000000000000,) and data type float32
+picture.png over the limit -> refused: 'picture.png' in this file is larger than a saved workshop may hold.
+a name of numbers -> read
+deep json -> refused: 'x.frsurr' is not a saved workshop: its settings cannot be read.
+empty file -> refused: 'x.frsurr' is not a saved workshop (it cannot be opened as one).
+cut in half -> refused: 'x.frsurr' is not a saved workshop (it cannot be opened as one).

@@ -1,0 +1,7 @@
+Fresing Render: reading stress.step (normal)
+Info: Imported stress.step
+T0674 {"label": "stress_2cores", "import s": 103.01, "parts": 11228, "peak MB with reader": 2141}
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit
+Error: Not freed memory blocks: 315, total unfreed memory 0.023346 MB

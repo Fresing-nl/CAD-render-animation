@@ -1,0 +1,11 @@
+10:05:02 start 0.2.523 23843 parts 24913 objects
+10:05:05 -- action joints_from_sheet
+10:05:08 ACTION make the sheet's joints (once) median 2.8203 draw 0.4285 peak 2555 12 joints
+10:05:09 -- action screens
+10:05:14 PROFILE screens: a monitor + a 2x2 video wall added 4.946 python 4.942
+10:05:14 ACTION screens: a monitor + a 2x2 video wall added, video set median 0.0 draw None peak 0 
+10:05:34 ACTION screens: playing, one frame (frame_set, no draw) median 0.131 draw None peak 0 50 frames per run
+10:05:37 PROFILE screens: 20 frames played 2.704 python 2.704
+10:05:58 ACTION screens: playing, one frame, the screens hidden median 0.1303 draw None peak 0 50 frames per run
+10:06:30 ACTION screens: playing, one frame drawn median 0.4918 draw None peak 0 20 frames per run (Solid view: the screens' video is drawn in Material / Rendered view only)
+10:06:31 DONE

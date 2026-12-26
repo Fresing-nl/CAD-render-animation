@@ -1,0 +1,29 @@
+choice   by place                       137
+choice   explicit                       66
+choice   function (could not call: AttributeError) 4
+choice   function: explicit             4
+choice   function: mixed                2
+choice   mixed                          1
+derived  by place                       1
+derived  explicit                       14
+derived  function (could not call: AttributeError) 1
+derived  function: explicit             1
+files with stored enums numbered by place:
+   126 blender/props.py
+     5 blender/decals.py
+     5 blender/welds.py
+     1 blender/measure.py
+flag enums (stored as a bit mask): ['FRMaker.column_by_size', 'FRMaker.room_by_size', 'FRMaker.wall_by_size']
+dynamic:
+  derived  FRAnimation.start_shot_pick          function (could not call: AttributeError)
+  choice   FRCable.colour                       function (could not call: AttributeError)
+  choice   FRCable.size                         function (could not call: AttributeError)
+  choice   FRFlex.colour                        function (could not call: AttributeError)
+  choice   FRFlex.size                          function (could not call: AttributeError)
+  derived  FRLiftCrane.boom_pick                function: explicit
+  choice   FRMaterialGroup.fin_base             function: explicit
+  choice   FRMaterialGroup.fin_kind             function: explicit
+  choice   FRMaterialGroup.material             function: mixed
+  choice   FRMilling.cut_material               function: mixed
+  choice   FRToolpath.finish_tool               function: explicit
+  choice   FRToolpath.rough_tool                function: explicit

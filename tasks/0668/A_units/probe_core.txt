@@ -1,0 +1,52 @@
+== 0536a findings
+read("5 ton","mass") kg                                      -> 4535.9237
+read("5 t","mass") kg                                        -> 5000.0
+show(12.5,"force",stored="t") Metric                         -> ValueError: a value stored in t is not a force value
+show(3 kg,"mass") Metric                                     -> '0.00 t'
+== small values in imperial texts
+T.old(1 m/min cable, speed, m_min, 1) imperial               -> '0.0 mph'
+T.old(1 m/min, speed) metric                                 -> '1.0 m/min'
+T.speed(0.02 m/s hoist) imperial                             -> '0.0 mph'
+T.kn(0.02 kN) imperial                                       -> '0.00 kip'
+T.t(0.0001 t = 0.1 kg) imperial                              -> '0 lb'
+T.mm(0.0004 m) imperial                                      -> '0.016 in'
+T.mm(-0.0004 m) imperial                                     -> '−0.016 in'
+T.m(0.01 m) imperial                                         -> '0.0 ft'
+T.m(-0.01 m) imperial                                        -> '0.0 ft'
+show(-0.0001 size) ft_in                                     -> '0″'
+show(0.30479 size) ft_in (12″?)                              -> '1′ 0″'
+== round trips: type a value in imperial, read it back
+read('12.5 in',size) imperial                                -> 0.3175
+read('300',size) imperial                                    -> 7.62
+read('300 mm',size) imperial                                 -> 0.3
+read('1\'6"',size) imperial                                  -> 0.4572
+read("1' 6",size) imperial                                   -> 0.4572
+read('1′ 6″',size) imperial                                  -> 0.4572
+read('1 ft 6 in',size) imperial                              -> 0.4572
+read("1.5'",size) imperial                                   -> 0.45720000000000005
+read('6"',distance) imperial                                 -> 0.15239999999999998
+read("12'6",distance) imperial                               -> 3.8100000000000005
+read('5 ton',mass) imperial                                  -> 4535.9237
+read('5 tonnes',mass) imperial                               -> 5000.0
+read('5 lbs',mass) imperial                                  -> 2.2679618500000003
+read('10 kn',speed) imperial                                 -> 5.144444444444445
+read('10 knots',sea_speed) imperial                          -> 5.144444444444445
+read('3 mph',sea_speed) imperial                             -> 1.34112
+read('100 psi',pressure) imperial                            -> 689475.7293168361
+read('2 kips',force) imperial                                -> 8896.443230521
+read('2 t',force) imperial                                   -> 19613.3
+read('2 ton',force) imperial                                 -> ReadError: 'ton' is not a unit of force (use kN, t, lbf, kip)
+read('1,5 in',size) imperial                                 -> 0.038099999999999995
+read('1/2',size) imperial                                    -> 0.0127
+read('-1/2',size) imperial                                   -> -0.0127
+read('1 1/2 in',size) imperial                               -> 0.038099999999999995
+read('12 in 1/2',size) imperial                              -> ReadError: '1/2': say its unit (mm, cm, m, µm, in, ft)
+== retext (0536k)
+retext "Rope pull 12.5 t" src=Metric+tf force -> Imperial    -> 'Rope pull 27\xa0558 lb'
+retext "Load 12.5 t" Metric -> Imperial                      -> 'Load 27\xa0558 lb'
+retext "Radius 12 m, 1 500 kg" Metric -> Imperial            -> 'Radius 39.4 ft, 3307 lb'
+retext already-imperial text "Load 27 558 lb" src=Metric     -> 'Load 27 558 lb'
+retext "Leg 3 m (EN 13414)" Metric->Imperial                 -> 'Leg 9.8 ft at 60° (EN 13414-1)'
+retext "1.2 m/s wind" Metric->Imperial                       -> 'Wind 21.9 mph, gust 3.9 ft'
+retext "Load 12,5 t; 3 m" comma Metric -> Imperial           -> 'Load 27\xa0558 lb; 9.8 ft'
+retext "Load 12.5 t" written with point, src=comma           -> 'Load 12.5 t'

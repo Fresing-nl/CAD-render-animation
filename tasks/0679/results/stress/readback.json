@@ -1,0 +1,135 @@
+{
+ "gltf": {
+  "load s": 3.09,
+  "nodes": 3354,
+  "meshes": 1996,
+  "materials": 58,
+  "meshes used more than once": 101,
+  "nodes with EXT_mesh_gpu_instancing": 812,
+  "extensionsUsed": [
+   "KHR_materials_clearcoat",
+   "KHR_materials_specular",
+   "KHR_materials_anisotropy",
+   "KHR_materials_sheen",
+   "EXT_mesh_gpu_instancing"
+  ],
+  "nodes with extras.fr_uid": 2551,
+  "joint node chains (node: its parents up to the root)": {},
+  "Joint X node": null,
+  "first materials": [
+   {
+    "name": "FR Cables #141417",
+    "base": [
+     0.006995410192757845,
+     0.006995410192757845,
+     0.008568125776946545,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.5,
+    "textures": false
+   },
+   {
+    "name": "FR Plates, blocks & brackets #141417",
+    "base": [
+     0.006995410192757845,
+     0.006995410192757845,
+     0.008568125776946545,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Cable trays & DIN rails",
+    "base": null,
+    "metal": null,
+    "rough": null,
+    "textures": false
+   },
+   {
+    "name": "FR Fasteners galvanized",
+    "base": null,
+    "metal": null,
+    "rough": null,
+    "textures": false
+   },
+   {
+    "name": "FR Plates, blocks & brackets #ADB2B8",
+    "base": [
+     0.41788506507873535,
+     0.44520118832588196,
+     0.4793201684951782,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Gratings, stairs & railings #ADB2B8",
+    "base": [
+     0.41788506507873535,
+     0.44520118832588196,
+     0.4793201684951782,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Fasteners black",
+    "base": [
+     0.0035010159481316805,
+     0.0035010159481316805,
+     0.003935939632356167,
+     1.0
+    ],
+    "metal": 0.8999999761581421,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Gratings, stairs & railings #E6731A",
+    "base": [
+     0.7912979125976562,
+     0.17144110798835754,
+     0.01032982300966978,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   }
+  ],
+  "animations": 0,
+  "physics": []
+ },
+ "usd": {
+  "open s": 0.191,
+  "upAxis": "Z",
+  "metersPerUnit": 1.0,
+  "prim types": {
+   "Xform": 11541,
+   "Mesh": 11228,
+   "Scope": 1,
+   "Material": 58,
+   "Shader": 58,
+   "DomeLight": 1
+  },
+  "prims with userProperties:fr_uid": 11540,
+  "instance / instanceable prims": 0,
+  "materials": 58,
+  "first material": {
+   "material": "FR_Fasteners_galvanized",
+   "shaders": [
+    "UsdPreviewSurface"
+   ]
+  },
+  "physics prims": [],
+  "joint prims": {},
+  "Joint_X xform ops": []
+ }
+}

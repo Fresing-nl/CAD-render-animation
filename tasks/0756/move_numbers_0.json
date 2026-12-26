@@ -1,0 +1,97 @@
+{
+ "big_objects": 0,
+ "workshop_objects": 50,
+ "scene_objects": 121,
+ "full": {
+  "median_ms": 130.4,
+  "best_ms": 120.27,
+  "worst_ms": 215.12,
+  "per_second": 7.7
+ },
+ "rigid_objects": 19,
+ "rigid": {
+  "median_ms": 0.4,
+  "best_ms": 0.33,
+  "worst_ms": 0.91,
+  "per_second": 2498.3
+ },
+ "ghost": {
+  "median_ms": 0.0,
+  "best_ms": 0.0,
+  "worst_ms": 0.02,
+  "per_second": 1258653.2
+ },
+ "release": {
+  "median_ms": 156.02,
+  "best_ms": 152.19,
+  "worst_ms": 161.39,
+  "per_second": 6.4
+ },
+ "release_parts": [
+  {
+   "rebuild_ms": 133.5,
+   "update_ms": 16.7,
+   "objects_before_after": [
+    [
+     121,
+     95
+    ],
+    [
+     121,
+     95
+    ]
+   ],
+   "times": {
+    "rebuild_geometry": 0.004330973999969956,
+    "rebuild_meshes": 0.006122408999999607,
+    "rebuilt": 17,
+    "made": 0,
+    "changed": 17
+   }
+  },
+  {
+   "rebuild_ms": 142.9,
+   "update_ms": 16.5,
+   "objects_before_after": [
+    [
+     121,
+     95
+    ],
+    [
+     121,
+     95
+    ]
+   ],
+   "times": {
+    "rebuild_geometry": 0.0033469820000391337,
+    "rebuild_meshes": 0.006295564999959424,
+    "rebuilt": 17,
+    "made": 0,
+    "changed": 17
+   }
+  },
+  {
+   "rebuild_ms": 135.5,
+   "update_ms": 18.5,
+   "objects_before_after": [
+    [
+     121,
+     95
+    ],
+    [
+     121,
+     95
+    ]
+   ],
+   "times": {
+    "rebuild_geometry": 0.003570621999983814,
+    "rebuild_meshes": 0.00621063400001276,
+    "rebuilt": 17,
+    "made": 0,
+    "changed": 17
+   }
+  }
+ ],
+ "fit_level_ms": 0.9,
+ "fit_words": "Floor at 1.06 m: 18 m\u00b3 dug away, 18 m\u00b3 filled in."
+}

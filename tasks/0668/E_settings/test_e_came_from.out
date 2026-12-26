@@ -1,0 +1,10 @@
+came_from before the save: Sales; after the first save: All functions
+____________________ test_came_from_survives_the_first_save ____________________
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-5/test_came_from_survives_the_fi0')
+    def test_came_from_survives_the_first_save(tmp_path):
+        before = workspaces.came_from(sc)
+        after = workspaces.came_from(sc)
+        print(f"came_from before the save: {before}; after the first save: {after}")
+tasks/0668/E_settings/test_e_came_from.py:33: AssertionError
+FAILED tasks/0668/E_settings/test_e_came_from.py::test_came_from_survives_the_first_save
+1 failed in 2.22s

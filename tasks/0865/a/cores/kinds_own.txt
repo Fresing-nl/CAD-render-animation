@@ -1,0 +1,27 @@
+RIB: L 9.0 v 11.5 trip 45 s, finite True, roll 6.5, step 11.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.2 s
+RIB x0.3: refused: ['Her turning circle is too small for her usual speed.', 'She stops too hard for her usual speed: give her more ship lengths.']
+RIB x4.0: L 36.0 v 11.5 trip 151 s, finite True, roll 7.6, step 11.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.5 s
+CTV: L 26.0 v 9.1 trip 137 s, finite True, roll 6.7, step 9.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.4 s
+CTV x0.3: refused: ['Her turning circle is too small for her usual speed.', 'She stops too hard for her usual speed: give her more ship lengths.']
+CTV x4.0: L 104.0 v 9.1 trip 519 s, finite True, roll 3.9, step 9.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.7 s
+TUG: L 32.0 v 4.1 trip 275 s, finite True, roll 10.0, step 4.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.4 s
+TUG x0.3: L 9.6 v 4.1 trip 90 s, finite True, roll 8.2, step 4.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.3 s
+TUG x4.0: L 128.0 v 4.1 trip 1071 s, finite True, roll 1.9, step 4.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 1.0 s
+MULTICAT: L 27.0 v 3.3 trip 302 s, finite True, roll 8.4, step 3.3 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.4 s
+MULTICAT x0.3: L 8.1 v 3.3 trip 98 s, finite True, roll 8.1, step 3.3 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.2 s
+MULTICAT x4.0: L 108.0 v 3.3 trip 1180 s, finite True, roll 2.5, step 3.3 m/s, MAP, lost fields ['key', 'base'], 0 notes, 1.0 s
+PSV: L 85.0 v 4.9 trip 707 s, finite True, roll 3.6, step 4.9 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.8 s
+PSV x0.3: L 25.5 v 4.9 trip 219 s, finite True, roll 6.7, step 4.9 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.4 s
+PSV x4.0: L 340.0 v 4.9 trip 2798 s, finite True, roll 0.3, step 4.9 m/s, MAP, lost fields ['key', 'base'], 0 notes, 4.9 s
+CLV: L 130.0 v 4.1 trip 1263 s, finite True, roll 2.3, step 4.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 1.2 s
+CLV x0.3: L 39.0 v 4.1 trip 386 s, finite True, roll 7.2, step 4.1 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.5 s
+CLV x4.0: L 520.0 v 4.1 trip 4056 s, finite True, roll 0.2, step 4.1 m/s, MAP, lost fields ['key', 'length', 'beam', 'lwl', 'bwl', 'weight', 'base'], 5 notes, 5.5 s
+BARGE: L 91.0 v 2.5 trip 1024 s, finite True, roll 8.7, step 2.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.9 s
+BARGE x0.3: L 27.3 v 2.5 trip 314 s, finite True, roll 9.0, step 2.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.3 s
+BARGE x4.0: L 364.0 v 2.5 trip 4067 s, finite True, roll 1.0, step 2.5 m/s, MAP, lost fields ['key', 'beam', 'bwl', 'base'], 2 notes, 5.6 s
+JACKUP: L 134.0 v 3.3 trip 1661 s, finite True, roll 1.7, step 3.3 m/s, MAP, lost fields ['key', 'base'], 0 notes, 1.6 s
+JACKUP x0.3: L 40.2 v 3.3 trip 505 s, finite True, roll 8.0, step 3.3 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.6 s
+JACKUP x4.0: L 536.0 v 3.3 trip 5374 s, finite True, roll 0.1, step 3.3 m/s, MAP, lost fields ['key', 'length', 'beam', 'lwl', 'bwl', 'weight', 'base'], 5 notes, 8.8 s
+YACHT: L 12.0 v 2.5 trip 175 s, finite True, roll 8.8, step 2.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.3 s
+YACHT x0.3: L 3.6 v 2.5 trip 59 s, finite True, roll 8.7, step 2.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.2 s
+YACHT x4.0: L 48.0 v 2.5 trip 669 s, finite True, roll 7.3, step 2.5 m/s, MAP, lost fields ['key', 'base'], 0 notes, 0.6 s

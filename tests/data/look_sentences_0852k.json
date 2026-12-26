@@ -1,0 +1,22 @@
+[
+ {"lang": "en", "text": "rails bare steel", "paint": {"DOOR RAIL": "steel_machined", "LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT"], "asks": false},
+ {"lang": "en", "text": "rails and spindle bare steel", "paint": {"DOOR RAIL": "steel_machined", "LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined", "SPINDLE": "steel_machined"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT", "SPINDLE HOUSING", "SPINDLE MOTOR"], "asks": false},
+ {"lang": "en", "text": "door rail chrome", "paint": {"DOOR RAIL": "chrome"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT", "LINEAR RAIL X"], "asks": false},
+ {"lang": "en", "text": "sliding door RAL 5010", "paint": {"SLIDING DOOR": "RAL 5010", "SLIDING DOOR RIGHT": "RAL 5010"}, "never": ["DOOR RAIL"], "asks": false},
+ {"lang": "en", "text": "doors blue", "paint": {"SLIDING DOOR": "RAL 5010", "SLIDING DOOR RIGHT": "RAL 5010"}, "never": ["DOOR RAIL"], "asks": false},
+ {"lang": "en", "text": "linear rails steel", "paint": {"LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined"}, "never": ["DOOR RAIL"], "asks": false},
+ {"lang": "en", "text": "cabinet light grey RAL 7035", "paint": {"ENCLOSURE": "RAL 7035"}, "never": ["BED", "CONTROL PANEL"], "asks": false},
+ {"lang": "en", "text": "steel frame red", "paint": {"COLUMN": "RAL 3020", "SADDLE": "RAL 3020"}, "never": ["TABLE"], "asks": false},
+ {"lang": "en", "text": "spindle chrome", "paint": {"SPINDLE": "chrome"}, "never": ["SPINDLE HOUSING", "SPINDLE MOTOR"], "asks": false},
+ {"lang": "en", "text": "spindle and spindle motor black", "paint": {"SPINDLE": "RAL 9005", "SPINDLE MOTOR": "RAL 9005"}, "never": ["SPINDLE HOUSING"], "asks": false},
+ {"lang": "en", "text": "everything grey except the steel rails", "paint": {"BED": "RAL 7037", "ENCLOSURE": "RAL 7037"}, "never": ["DOOR RAIL", "LINEAR RAIL X", "LINEAR RAIL Y", "LINEAR RAIL Z"], "asks": false},
+ {"lang": "en", "text": "don't paint the steel rails", "paint": {}, "never": ["DOOR RAIL", "LINEAR RAIL X", "LINEAR RAIL Y", "LINEAR RAIL Z"], "asks": false},
+ {"lang": "nl", "text": "rails blank staal", "paint": {"DOOR RAIL": "steel_machined", "LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT"], "asks": false},
+ {"lang": "nl", "text": "kast RAL 7035", "paint": {"ENCLOSURE": "RAL 7035"}, "never": ["BED"], "asks": false},
+ {"lang": "nl", "text": "spil verchroomd", "paint": {"SPINDLE": "chrome"}, "never": ["SPINDLE HOUSING", "SPINDLE MOTOR"], "asks": false},
+ {"lang": "nl", "text": "rails en spil staal", "paint": {"DOOR RAIL": "steel_machined", "LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined", "SPINDLE": "steel_machined"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT", "SPINDLE HOUSING", "SPINDLE MOTOR"], "asks": false},
+ {"lang": "de", "text": "Schienen blanker Stahl", "paint": {"DOOR RAIL": "steel_machined", "LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT"], "asks": false},
+ {"lang": "de", "text": "Schrank RAL 7035", "paint": {"ENCLOSURE": "RAL 7035"}, "never": ["BED"], "asks": false},
+ {"lang": "de", "text": "Spindel verchromt", "paint": {"SPINDLE": "chrome"}, "never": ["SPINDLE HOUSING", "SPINDLE MOTOR"], "asks": false},
+ {"lang": "de", "text": "Schienen Blankstahl, Schrank grau", "paint": {"DOOR RAIL": "steel_machined", "LINEAR RAIL X": "steel_machined", "LINEAR RAIL Y": "steel_machined", "LINEAR RAIL Z": "steel_machined", "ENCLOSURE": "RAL 7037"}, "never": ["SLIDING DOOR", "SLIDING DOOR RIGHT"], "asks": false}
+]

@@ -1,0 +1,14 @@
+08:08:37 start 0.2.523 11228 parts 11542 objects
+08:08:40 -- action joints_from_sheet
+08:08:42 ACTION make the sheet's joints (once) median 1.1425 draw 0.4336 peak 1858 8 joints
+08:08:42 -- action drag
+08:08:44 ACTION drag a joint: one step (value + scene update) median 0.0214 draw None peak 0 median of 20 steps per run
+08:08:50 ACTION drag a joint: one step drawn (the view redraws each step) median 0.4093 draw 0.3705 peak 0 s = value + update + draw
+08:08:51 -- action build
+08:08:56 ACTION Build: one joint step (3 s) median 0.8237 draw 0.4027 peak 1888 
+08:09:03 ACTION Build: 30 joint steps (12 s) median 0.8177 draw 0.4208 peak 1888 
+08:09:09 ACTION Stop animation (clear the keys) median 0.7071 draw 0.3886 peak 1888 
+08:09:10 PROFILE Stop animation (clear the keys) 0.721 python 0.721
+08:09:16 ACTION playing: one frame (frame_set, no draw) median 0.0281 draw None peak 0 50 frames per run
+08:09:43 ACTION playing: one frame drawn median 0.4537 draw None peak 0 20 frames per run, frame_set + window draw
+08:09:44 DONE

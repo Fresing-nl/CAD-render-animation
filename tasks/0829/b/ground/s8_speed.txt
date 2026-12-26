@@ -1,0 +1,38 @@
+== old
+COLOR Exposure step [2.54, 2.25, 1.65] s
+SKY Exposure step [2.0, 2.25, 2.52] s
+         101464 function calls in 2.381 seconds
+
+   Ordered by: internal time
+   List reduced from 145 to 7 due to restriction <7>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    2.258    2.258    2.321    2.321 /tmp/tmp.XJc2jiQqVM/old/fresing_render/blender/logic.py:638(update_bounds)
+        1    0.024    0.024    0.031    0.031 /tmp/tmp.XJc2jiQqVM/old/fresing_render/blender/build.py:739(model_roots)
+    25002    0.021    0.000    0.027    0.000 /tmp/tmp.XJc2jiQqVM/old/fresing_render/blender/weather.py:153(<genexpr>)
+        1    0.019    0.019    0.024    0.024 /tmp/tmp.XJc2jiQqVM/old/fresing_render/blender/build.py:744(iter_parts)
+    75006    0.017    0.000    0.017    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.017    0.017    0.017    0.017 /tmp/tmp.XJc2jiQqVM/old/fresing_render/blender/vessel_motion.py:228(_constraints)
+        9    0.010    0.001    0.010    0.001 {method 'get' of 'bpy_prop_collection' objects}
+
+
+
+== CAD-render-animation
+COLOR Exposure step [2.0, 1.75, 1.79] s
+SKY Exposure step [0.07, 0.06, 0.07] s
+         100279 function calls in 0.123 seconds
+
+   Ordered by: internal time
+   List reduced from 88 to 7 due to restriction <7>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.021    0.021    0.029    0.029 /home/user/CAD-render-animation/fresing_render/blender/build.py:739(model_roots)
+        1    0.021    0.021    0.028    0.028 /home/user/CAD-render-animation/fresing_render/blender/marine_looks.py:171(sea_z)
+        1    0.021    0.021    0.021    0.021 /home/user/CAD-render-animation/fresing_render/blender/vessel_motion.py:246(_constraints)
+    75041    0.019    0.000    0.019    0.000 {method 'get' of 'bpy_struct' objects}
+    25005    0.018    0.000    0.022    0.000 /home/user/CAD-render-animation/fresing_render/blender/weather.py:153(<genexpr>)
+        1    0.009    0.009    0.012    0.012 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:813(fix_clip)
+       10    0.007    0.001    0.007    0.001 {method 'get' of 'bpy_prop_collection' objects}
+
+
+

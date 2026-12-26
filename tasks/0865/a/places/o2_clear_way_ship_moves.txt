@@ -1,0 +1,8 @@
+vessel motion off shuffle 0: clear way 6.17 m wide (half 3.09), the laid cable strays 2.25 m from its middle; things through the cable {}, biggest stone 0.00 m
+vessel motion off shuffle 1: clear way 6.17 m wide (half 3.09), the laid cable strays 2.25 m from its middle; things through the cable {}, biggest stone 0.00 m
+vessel motion off shuffle 2: clear way 6.17 m wide (half 3.09), the laid cable strays 2.25 m from its middle; things through the cable {}, biggest stone 0.00 m
+vessel motion off shuffle 3: clear way 6.17 m wide (half 3.09), the laid cable strays 2.25 m from its middle; things through the cable {}, biggest stone 0.00 m
+vessel motion ON  shuffle 0: clear way 2.12 m wide (half 1.06), the laid cable strays 2.05 m from its middle; things through the cable {'rock': 1}, biggest stone 0.17 m
+vessel motion ON  shuffle 1: clear way 2.12 m wide (half 1.06), the laid cable strays 2.05 m from its middle; things through the cable {}, biggest stone 0.00 m
+vessel motion ON  shuffle 2: clear way 2.12 m wide (half 1.06), the laid cable strays 2.05 m from its middle; things through the cable {}, biggest stone 0.00 m
+vessel motion ON  shuffle 3: clear way 2.12 m wide (half 1.06), the laid cable strays 2.05 m from its middle; things through the cable {'red': 1, 'rock': 1}, biggest stone 0.69 m

@@ -1,0 +1,3 @@
+before (0620's still leaves): ['opening o1 leaf', 'opening o10 leaf', 'opening o14 leaf', 'opening o15 leaf', 'opening o2 leaf', 'opening o3 leaf', 'opening o4 leaf']
+after one change of o2: still leaves [] | doors that open ['o1', 'o2']
+doors with neither a still leaf nor a door: ['o10', 'o14', 'o15', 'o3', 'o4']

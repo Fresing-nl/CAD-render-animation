@@ -1,0 +1,99 @@
+py-spy> Sampling process 50 times a second. Press Control-C to exit.
+
+Fresing Render: reading test_flex_hoses_a.step (draft)
+Info: Imported test_flex_hoses_a.step
+Info: Saved as "Hoses and a cable.blend"
+CASE hoses {"build the set": 3.77, "Build again (every animation)": 0.24, "clash check (every animation)": 3.25, "animations": 1}
+Fresing Render: reading test_flex_avoid_a.step (draft)
+Info: Imported test_flex_avoid_a.step
+Info: Saved as "Hose around a block.blend"
+CASE flex_avoid {"build the set": 3.3, "Build again (every animation)": 3.34, "clash check (every animation)": 0.14, "animations": 1}
+Fresing Render: reading test_flex_chains_a.step (draft)
+Info: Imported test_flex_chains_a.step
+Info: Saved as "Drag chains.blend"
+CASE chains {"build the set": 3.09, "Build again (every animation)": 0.2, "clash check (every animation)": 2.06, "animations": 1}
+Fresing Render: reading test_paths_a.step (draft)
+Info: Imported test_paths_a.step
+Info: Saved as "Cable over sheaves.blend"
+CASE cables {"build the set": 3.73, "Build again (every animation)": 0.27, "clash check (every animation)": 2.49, "animations": 1}
+Fresing Render: reading test_spool.step (draft)
+Info: Imported test_spool.step
+Info: Saved as "Drum and carousel spooling.blend"
+CASE spool {"build the set": 5.02, "Build again (every animation)": 0.81, "clash check (every animation)": 4.1, "animations": 1}
+Fresing Render: reading test_sea.step (draft)
+Info: Imported test_sea.step
+Info: Saved as "Cable into the sea.blend"
+CASE sea_cable {"build the set": 5.23, "Build again (every animation)": 0.28, "clash check (every animation)": 0.39, "animations": 1}
+Fresing Render: reading test_moving.step (draft)
+Info: Imported test_moving.step
+Info: Saved as "A cable on a moving part.blend"
+CASE moving_cable {"build the set": 9.62, "Build again (every animation)": 1.06, "clash check (every animation)": 20.28, "animations": 1}
+Fresing Render: reading test_tracks.step (draft)
+Info: Imported test_tracks.step
+Info: Saved as "Tracks and a belt.blend"
+CASE tracks {"build the set": 3.58, "Build again (every animation)": 0.17, "clash check (every animation)": 9.59, "animations": 2}
+Fresing Render: reading test_thrusters.step (draft)
+Info: Imported test_thrusters.step
+Info: Saved as "Vessel at work.blend"
+CASE vessel_work {"build the set": 8.15, "Build again (every animation)": 0.03, "clash check (every animation)": 4.04, "animations": 1}
+Fresing Render: reading test_clash.step (draft)
+Info: Imported test_clash.step
+Info: Saved as "Clash check.blend"
+CASE clash {"build the set": 2.51, "Build again (every animation)": 0.01, "clash check (every animation)": 0.36, "animations": 1}
+Fresing Render: reading test_sequence.step (draft)
+Info: Imported test_sequence.step
+Info: Saved as "Assembly sequence.blend"
+CASE sequence {"build the set": 2.53, "Build again (every animation)": 0.11, "clash check (every animation)": 1.12, "animations": 1}
+Fresing Render: reading test_toolpath.step (draft)
+Info: Imported test_toolpath.step
+Info: Saved as "The app makes the toolpath.blend"
+CASE toolpath {"build the set": 7.29, "Build again (every animation)": 0.59, "clash check (every animation)": 55.84, "animations": 1}
+Fresing Render: reading test_mill.step (draft)
+Info: Imported test_mill.step
+Info: Saved as "Three tools and the hand.blend"
+CASE tools {"build the set": 2.98, "Build again (every animation)": 0.33, "clash check (every animation)": 2.71, "animations": 1}
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+Info: Saved as "Tool marks.blend"
+CASE marks {"build the set": 2.07, "Build again (every animation)": 0.04, "clash check (every animation)": 2.74, "animations": 1}
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+Info: Saved as "Air blast.blend"
+CASE air {"build the set": 2.33, "Build again (every animation)": 0.34, "clash check (every animation)": 2.43, "animations": 1}
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+Info: Saved as "Coolant.blend"
+CASE coolant {"build the set": 1.72, "Build again (every animation)": 0.3, "clash check (every animation)": 1.96, "animations": 1}
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+Info: Saved as "Coolant liquid.blend"
+CASE liquid {"build the set": 4.79, "Build again (every animation)": 0.05, "clash check (every animation)": 6.48, "animations": 1}
+Fresing Render: reading test_4axis.step (draft)
+Info: Imported test_4axis.step
+Info: Saved as "Coolant liquid on a 4th axis.blend"
+CASE liquid4 {"build the set": 12.69, "Build again (every animation)": 0.15, "clash check (every animation)": 12.32, "animations": 1}
+Fresing Render: reading test_weldment.step (draft)
+Info: Imported test_weldment.step
+Fresing Render: reading test_weldment_cad_inventor.step (draft)
+Info: Imported test_weldment_cad_inventor.step
+Info: 6 welds from the CAD file (3 Looks > Welds)
+Info: Saved as "Welds.blend"
+CASE welds {"build the set": 6.3, "Build again (every animation)": 0.0, "clash check (every animation)": 0.0, "animations": 0}
+Fresing Render: reading test_loads.step (draft)
+Info: Imported test_loads.step
+Info: Saved as "Lifting plan.blend"
+CASE lifting {"build the set": 7.29, "Build again (every animation)": 0.02, "clash check (every animation)": 5.14, "animations": 1}
+Fresing Render: reading test_crane_a.step (draft)
+Info: Imported test_crane_a.step
+Info: Saved as "The fine sea.blend"
+CASE fine_sea {"build the set": 11.0, "Build again (every animation)": 0.0, "clash check (every animation)": 0.0, "animations": 0}
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+Info: Saved as "Vessel motion.blend"
+CASE vessel {"build the set": 5.91, "Build again (every animation)": 0.06, "clash check (every animation)": 6.08, "animations": 1}
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+Info: Saved as "People walk and meet.blend"
+CASE people {"build the set": 3.68, "Build again (every animation)": 0.85, "clash check (every animation)": 1.04, "animations": 1}
+Fresing Render: reading test_mill_cabinet.step (draft)
+Info: Imported test_mill_cabinet.step
+Info: Saved as "A person changes the tool.blend"
+CASE operator {"build the set": 3.64, "Build again (every animation)": 2.27, "clash check (every animation)": 12.25, "animations": 1}
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote raw flamegraph data to 'sol_raw.txt'. Samples: 14516 Errors: 20
+py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG

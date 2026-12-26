@@ -1,0 +1,1 @@
+{"read_s": 0.38, "plan_s": 252.82, "joints": 12, "notes": 723, "left_out": 0}

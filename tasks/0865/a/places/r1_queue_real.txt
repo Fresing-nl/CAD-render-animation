@@ -1,0 +1,5 @@
+frame 1 parts worst mm 0.0 of 33 | floor things 604 604 same
+frame 20 parts worst mm 0.0 of 33 | floor things 604 604 same
+frame 45 parts worst mm 0.0 of 33 | floor things 604 604 same
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+Blender quit

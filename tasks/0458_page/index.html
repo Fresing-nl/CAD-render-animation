@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifting gear builder</title>
+<style>
+  :root { --bg: #f6f6f4; --fg: #1d1f22; --muted: #5d636b; --card: #ffffff; --line: #d9dbde; --star: #1f7a3a;
+          --pick: #e8f4ec; --amber: #b7791f; --red: #c53030; --green: #2f855a; --blue: #2b6cb0; --panel: #2b2d31;
+          --panelfg: #e6e6e6; --panelmuted: #9aa0a8; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #16181b; --fg: #e8e9eb; --muted: #a2a7ae; --card: #1f2226; --line: #30343a;
+      --star: #5fd08a; --pick: #1c2f24; }
+  }
+  :root[data-theme="dark"] { --bg: #16181b; --fg: #e8e9eb; --muted: #a2a7ae; --card: #1f2226; --line: #30343a;
+    --star: #5fd08a; --pick: #1c2f24; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 18px; }
+  p.lead, .muted { color: var(--muted); }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: .85rem; color: var(--muted); padding: 4px 8px; }
+  .grid { display: grid; gap: 10px; margin: 8px 0 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g6 { grid-template-columns: repeat(6, 1fr); }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 20px; font-size: .92rem; }
+  td, th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .choice { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 14px 0; }
+  .choice h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .opt { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+  .opt.star { border-color: var(--star); background: var(--pick); }
+  .opt b.n { display: inline-block; min-width: 1.6em; }
+  .opt .why { font-size: .9rem; color: var(--muted); }
+  .star-mark { color: var(--star); font-weight: 700; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 2px 10px; font-size: .9rem; margin-top: 4px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  code { font-size: .88em; }
+  .tabs button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--fg);
+                 padding: 6px 12px; border-radius: 6px 6px 0 0; cursor: pointer; }
+  .tabs button[aria-selected="true"] { border-bottom-color: var(--panel); background: var(--panel); color: var(--panelfg); }
+  /* the mock window: dark like Blender */
+  .win { background: var(--panel); color: var(--panelfg); border-radius: 0 6px 6px 6px; padding: 10px; font-size: .86rem; }
+  .win .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--panelmuted); margin-bottom: 8px; }
+  .win .cols { display: grid; grid-template-columns: 270px 1fr 290px; gap: 8px; }
+  .win .box { background: #232428; border: 1px solid #3a3d43; border-radius: 4px; padding: 8px; }
+  .win .btn { display: block; width: 100%; background: #3d4046; color: #eee; border: 1px solid #50545b;
+              border-radius: 4px; padding: 5px 8px; margin: 4px 0; text-align: left; font: inherit; cursor: pointer; }
+  .win .btn.primary { background: #3b6ea8; border-color: #4b7fbb; text-align: center; }
+  .win .btn.row { display: inline-block; width: auto; }
+  .win .node { padding: 3px 6px; border-radius: 3px; cursor: pointer; }
+  .win .node:hover { background: #33363c; }
+  .win .node.sel { background: #3b6ea8; }
+  .win .ind1 { padding-left: 18px; } .win .ind2 { padding-left: 36px; } .win .ind3 { padding-left: 54px; }
+  .win label { display: grid; grid-template-columns: 110px 1fr; gap: 6px; align-items: center; margin: 4px 0;
+               color: var(--panelmuted); }
+  .win select, .win input { background: #1d1e21; color: #eee; border: 1px solid #4a4d53; border-radius: 3px;
+                            padding: 3px 5px; font: inherit; width: 100%; }
+  .win .chk { display: flex; gap: 6px; align-items: baseline; margin: 3px 0; }
+  .dot { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
+  .ok { background: #3c9a5f; } .am { background: #d69e2e; } .rd { background: #e53e3e; }
+  .win .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+  .win .card { background: #232428; border: 1px solid #3a3d43; border-radius: 4px; padding: 6px; text-align: center;
+               cursor: pointer; font-size: .8rem; }
+  .win .card.sel { border-color: #5b9be0; }
+  .win .card svg { width: 100%; height: 46px; }
+  .win .preview { background: #3a3c40; border-radius: 4px; overflow: hidden; position: relative; min-height: 230px; }
+  .win .preview img { width: 100%; display: block; opacity: .95; }
+  .win .preview .tag { position: absolute; left: 6px; top: 6px; background: #0008; padding: 2px 6px; border-radius: 3px; }
+  .win .steps { display: flex; gap: 2px; margin-bottom: 8px; }
+  .win .steps div { flex: 1; text-align: center; background: #3d4046; padding: 4px; border-radius: 3px; cursor: pointer; }
+  .win .steps div.sel { background: #3b6ea8; }
+  .hidden { display: none !important; }
+  @media (max-width: 900px) { table { display: block; overflow-x: auto; } .win { overflow-x: hidden; } .tabs button { padding: 6px 6px; font-size: .85rem; } .win .cols { grid-template-columns: 1fr; } .g6 { grid-template-columns: repeat(3, 1fr); }
+    .g3, .g2 { grid-template-columns: 1fr; } .win .cards { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+<h1>Lifting gear: a builder window and manual hoists (study 0458)</h1>
+<p class="lead">Your wish of 30 Nov: shackles, chains, master links and more placed by picking a few points; one
+arrangement built in its own window, parametric, saved for reuse or used once, snapping onto lift points; a manual
+hoist in assembly A that lifts assembly B. Below: what was tried, the pictures from the prototypes (app-made shapes,
+Cycles on the 4-core test machine, no graphics card), and <b>14 choices</b>. Each has a <span class="star-mark">★</span>
+proposal – tick nothing and the ★ is taken. Sizes are invented, in public catalogue ranges; no maker's catalogue was
+copied.</p>
+
+<div class="grid g2">
+  <figure><img src="img/lift.gif" alt="A manual chain hoist on a beam clamp lifts a skid up to a portal beam"><figcaption>
+  A CH-5 manual chain hoist on a beam clamp of the portal (assembly A) lifts the 2.4 t skid (assembly B) on a 4-leg
+  grade-8 set with a master link and 4 shackles. Legs slack while B stands; then it hangs level (legs solved to whole
+  links). The hang is the app's own solver.</figcaption></figure>
+  <figure><img src="img/clip.gif" alt="Close-up: the hoist's chains running"><figcaption>
+  <b>Your question: yes, the chains run.</b> The load chain runs up into the hoist, the slack end comes out, the hand
+  chain loop runs – all from the hoist's one joint (chain out). Hand chain drawn at 1/10 of its real speed here (a real
+  one runs ~30–40 × the hook and would flicker at 25 frames a second).</figcaption></figure>
+</div>
+
+<h2>A · The catalogue: what to add, and in what order</h2>
+<div class="grid g6">
+  <figure><img src="img/cat_bow_shackle.jpg" alt=""><figcaption>Bow shackle, safety pin ★</figcaption></figure>
+  <figure><img src="img/cat_d_shackle.jpg" alt=""><figcaption>D shackle, screw pin ★</figcaption></figure>
+  <figure><img src="img/cat_master.jpg" alt=""><figcaption>Master link ★</figcaption></figure>
+  <figure><img src="img/cat_quad.jpg" alt=""><figcaption>Master link + quad set ★</figcaption></figure>
+  <figure><img src="img/cat_hook.jpg" alt=""><figcaption>Self-locking hook ★</figcaption></figure>
+  <figure><img src="img/cat_eyebolt.jpg" alt=""><figcaption>Eye bolt ★</figcaption></figure>
+  <figure><img src="img/cat_swivel.jpg" alt=""><figcaption>Swivel lift point ★</figcaption></figure>
+  <figure><img src="img/cat_clamp.jpg" alt=""><figcaption>Beam clamp ★</figcaption></figure>
+  <figure><img src="img/cat_trolley.jpg" alt=""><figcaption>Beam trolley (later)</figcaption></figure>
+  <figure><img src="img/cat_chainhoist.jpg" alt=""><figcaption>Manual chain hoist ★</figcaption></figure>
+  <figure><img src="img/cat_leverhoist.jpg" alt=""><figcaption>Lever hoist ★</figcaption></figure>
+  <figure><img src="img/cat_electric.jpg" alt=""><figcaption>Electric chain hoist (later)</figcaption></figure>
+</div>
+<table>
+<tr><th>Item</th><th>What you set</th><th>Size classes (invented)</th><th>What it adds to the checks</th><th>Set</th></tr>
+<tr><td>Shackles: bow / D, safety pin / screw pin</td><td>WLL (or "fit the padeye"), shape, pin</td><td>0.5–55 t (today 2–150 t bow only)</td><td>WLL × side-load share; pin through the hole; plate in the jaw (≥ 75 % filled, else spacers); the padeye's rim inside the bow</td><td>★ first</td></tr>
+<tr><td>Master link, quad set (master + 2 intermediate links)</td><td>the leg size it carries, 1 / 2 / 3–4 legs</td><td>for chain 7–22 mm</td><td>its WLL ≥ the set's rating; the hook's seat fits in it</td><td>★ first</td></tr>
+<tr><td>Chain legs grade 8 (today) + <b>grade 10</b></td><td>size, length, shortening clutch (whole links), end fitting</td><td>6–32 mm (grade 10 ≈ 1.25 × grade 8 WLL)</td><td>leg factor by angle (EN 818-4), 60° limit, mixed WLLs</td><td>★ first</td></tr>
+<tr><td>Wire rope and round slings (today)</td><td>length (catalogue steps), WLL, hitch</td><td>as today</td><td>as chain (EN 13414-1, EN 1492-2)</td><td>★ first (no change)</td></tr>
+<tr><td>Hooks at the leg ends: clevis self-locking, eye hook with latch</td><td>size by chain</td><td>for chain 7–22 mm</td><td>WLL; the throat takes the padeye / shackle</td><td>★ first</td></tr>
+<tr><td>Eye bolts and swivel lift points</td><td>thread M8–M48</td><td>invented WLLs in the usual DIN 580 / swivel ranges</td><td>eye bolt: angle share, never across its eye; swivel point: full WLL any way (as makers state)</td><td>★ first</td></tr>
+<tr><td>Spreader beam / frame (today)</td><td>a node in the set</td><td>as today</td><td>as today</td><td>★ first (no change)</td></tr>
+<tr><td><b>Manual chain hoist</b></td><td>class, chain out (a joint), support</td><td>CH-0.5 … CH-20 (1–8 falls, headroom 0.27–0.9 m, 3 m lift)</td><td>H1 hoist WLL, H2 support (load + hoist), H3 side pull, lift range</td><td>★ first</td></tr>
+<tr><td><b>Lever hoist</b></td><td>class, chain out</td><td>LH-0.75 … LH-6 (1.5 m lift)</td><td>as above</td><td>★ first</td></tr>
+<tr><td>Beam clamp</td><td>flange width</td><td>1–10 t, flanges 75–320 mm</td><td>its WLL straight down only; the flange fits</td><td>★ first</td></tr>
+<tr><td>Beam trolley (plain / geared), electric chain hoist</td><td>travel along the beam (a slide joint); speeds</td><td>1–10 t; 0.25–10 t</td><td>flange fit, end stops; powered: speeds</td><td>later</td></tr>
+<tr><td>Plate clamps, web slings, swivel hooks, equaliser plates, choke / basket hitch drawn</td><td></td><td></td><td></td><td>later</td></tr>
+</table>
+
+<div class="choice" id="c1"><h3>1 · The first set</h3>
+<div class="opt star"><b class="n">★</b> The ★ rows above: shackles (bow / D), master link + quad set, grade 10, end
+hooks, eye bolts + swivel points, manual chain hoist, lever hoist, beam clamp.
+<div class="kv"><span>Pick if</span><span>you want every item of your example (4 shackles → 4 chains → one master link) and a hoist hanging in an assembly in the first round.</span>
+<span>Leave empty if</span><span>(this is the default)</span>
+<span>Why ★</span><span>covers the owner's example and the machine-building lifts (eye bolts on motors and frames are the most common lift point there); trolleys and electric hoists add motion and speeds that are easier after the hoist works.</span></div></div>
+<div class="opt"><b class="n">B</b> Smaller: shackles, master / quad, chain hoist only; the rest later.
+<div class="kv"><span>Pick if</span><span>you want the first task done sooner.</span><span>Leave empty if</span><span>you lift motors and housings on eye bolts often.</span></div></div>
+<div class="opt"><b class="n">C</b> Larger: also the beam trolley (running along the beam) and the electric chain hoist now.
+<div class="kv"><span>Pick if</span><span>workshop overhead lifts are a large share of your plans.</span><span>Leave empty if</span><span>a hoist that stays where it hangs is enough to start.</span></div></div>
+</div>
+
+<h2>B · The builder window – three layouts to click</h2>
+<p class="muted">Mock-ups, not screenshots. Click the tree, the templates, the steps. The 3D preview shows the set on the
+load's own lift points (choice 3). Numbers are the prototype's (2.4 t skid, 10 mm grade 8, 4.75 t shackles).</p>
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-lay="A">A · Tree + preview ★</button>
+  <button role="tab" aria-selected="false" data-lay="B">B · Steps (like Set up a crane)</button>
+  <button role="tab" aria-selected="false" data-lay="C">C · Templates + one form</button>
+</div>
+<div class="win" id="win">
+  <div class="bar"><b style="color:#eee">Lifting gear</b> · <span id="setname">4-leg chain set to one master link</span>
+    <span style="margin-left:auto" id="forwhat">for: Pump skid (2.4 t) · on: AT-100's hook</span></div>
+  <!-- templates row (A and C) -->
+  <div class="cards" id="cards"></div>
+  <!-- steps row (B) -->
+  <div class="steps hidden" id="steps"></div>
+  <div class="cols">
+    <div class="box" id="left"></div>
+    <div class="preview"><img src="img/lift_7.jpg" alt="preview"><span class="tag" id="ptag">Preview on the load's lift points</span></div>
+    <div class="box" id="right"></div>
+  </div>
+  <div class="box" style="margin-top:8px" id="checks"></div>
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px">
+    <button class="btn row">Use once (this project)</button><button class="btn row">Save to the library…</button>
+    <button class="btn row">Load a saved set…</button><span style="flex:1"></span>
+    <button class="btn row primary" style="width:200px">Put on the load</button></div>
+</div>
+
+<div class="choice" id="c2"><h3>2 · The window's layout</h3>
+<div class="opt star"><b class="n">★ A</b> Tree + preview, with the templates on top.
+<div class="kv"><span>Pick if</span><span>you want to build any set – mixed legs, a spreader in the middle, hooks on two legs and shackles on two – and still start from a picture in one click.</span>
+<span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>the gear is a tree (hook → link → legs → ends → points); a tree shows it as it hangs, and the selected item's settings sit under it (the app's rule: details of the selected list item under the list). Templates make the common case one click.</span></div></div>
+<div class="opt"><b class="n">B</b> Steps, one at a time (Top · Legs · Ends · Lengths · Check · Save), like Set up a crane.
+<div class="kv"><span>Pick if</span><span>you like the Set-up window's way and mostly build simple sets.</span><span>Leave empty if</span><span>you build sets with different legs: a step list makes you walk back and forth.</span></div></div>
+<div class="opt"><b class="n">C</b> Templates + one form (no tree; "Edit each leg…" opens a list).
+<div class="kv"><span>Pick if</span><span>9 of 10 sets are a 1-, 2- or 4-leg set and you want the fewest clicks.</span><span>Leave empty if</span><span>you want to see the set as it hangs.</span></div></div>
+</div>
+
+<div class="choice" id="c3"><h3>3 · Where the preview is</h3>
+<div class="opt star"><b class="n">★</b> On the real load: the window's 3D view looks at the active load; the set is drawn on its lift
+points while you edit (temporary objects, gone on Close). With no load picked: a 2 × 1.2 m test box with 4 points.
+<div class="kv"><span>Pick if</span><span>you want to see at once whether the shackles fit the padeyes and the legs clear the load.</span><span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>snapping is the point of the window. A separate preview scene in the same project would be stamped, saved and undone like a real scene (format stamps, File › Save, Ctrl+Z) – risky for little gain.</span></div></div>
+<div class="opt"><b class="n">B</b> A separate preview scene with a stand-in load; the real load only after "Put on the load".
+<div class="kv"><span>Pick if</span><span>you build sets for the library away from any project.</span><span>Leave empty if</span><span>most sets are built for the load in front of you.</span></div></div>
+</div>
+
+<div class="choice" id="c4"><h3>4 · How a set's rating is worked out</h3>
+<div class="opt star"><b class="n">★</b> The uniform load method (EN 818-4 chain, EN 13414-1 wire, EN 1492 round slings): 2 legs ×1.4 up to
+45°, ×1.0 to 60°; 3–4 legs ×2.1 / ×1.5; above 60° not rated. A Settings switch shows the trigonometric method (ASME B30.9) beside it.
+<div class="kv"><span>Pick if</span><span>your slings carry European tags.</span><span>Leave empty if</span><span>(default)</span>
+<span>Why ★</span><span>it is what the tag on the sling says. Example (10 mm grade 8, 3.15 t a leg): 6.62 t up to 45°, 4.72 t to 60°; trigonometric at 50°: 4.05 t. The weakest item limits the set and is named (4 × 2 t shackles on 10 mm legs → 4.20 t, "limited by shackle A").</span></div></div>
+<div class="opt"><b class="n">B</b> Trigonometric only (the real angle, 1 / cos β).
+<div class="kv"><span>Pick if</span><span>you mostly work to US rules.</span><span>Leave empty if</span><span>your sets are tagged by EN.</span></div></div>
+</div>
+
+<h2>C · Putting the set on the load by a few points</h2>
+<div class="grid g2">
+  <figure><img src="img/snap_welded.jpg" alt=""><figcaption>Padeyes welded along the skid (the usual way): the legs to one
+  hook leave the padeye's plane by <b>16–18°</b> – the shackle carries ~90 % of its WLL (makers' tables: 45° → 70 %,
+  90° → 50 %) and the padeye takes a side load.</figcaption></figure>
+  <figure><img src="img/snap_turned.jpg" alt=""><figcaption>Padeyes turned to the middle: <b>3–4°</b> left (the CoG is 0.25 m off
+  the middle, not under the hook's middle of the points) – full WLL. The pin lies on the hole's axis in both.</figcaption></figure>
+</div>
+<table>
+<tr><th>Rule (what the app does)</th><th>Measured on the prototype (2.4 t skid, CoG 0.25 m off the middle)</th></tr>
+<tr><td>Pick the points (Find lift points / a click in a padeye's hole: as today). The app reads the hole's Ø and the plate's thickness from the same round face.</td><td>–</td></tr>
+<tr><td>The set's ends go to the points by their angle round the CoG (A, B, C, D anticlockwise); drag in the list to swap.</td><td>–</td></tr>
+<tr><td>Shackle: pin through the padeye's hole on its axis, the plate in the middle of the jaw, the bow turned in the padeye's plane towards its leg; what is left is the side angle (C4 side load, worked out now – 0232 left it open).</td><td>16–18° welded along the skid, 3–4° turned to the middle</td></tr>
+<tr><td>Shackle size: the smallest that carries the leg <i>and</i> fits the padeye (pin ≤ hole, plate ≤ jaw); a loose pin or a half-empty jaw is amber with the reason.</td><td>0.87 t a leg needs 2 t, but the 24 mm hole / 28 mm plate takes the 4.75 t shackle. A 60 mm hole in a 12 mm plate fits no shackle well: "a bushing or cheek plates".</td></tr>
+<tr><td>Leg lengths: "Level" works out each leg so the load hangs as it stands with the hook over the CoG, rounded up to whole links (a shortening clutch) or the sling's length steps; "Equal" keeps the set's lengths and shows the tilt.</td><td>Equal 1.9 m legs: 7.7° tilt; Level (2.075 / 1.835 m): 0.2°</td></tr>
+<tr><td>Points at different heights: Level works it out; Equal says which leg is slack and the tilt.</td><td>0.35 m step, equal 2.4 m legs: leg A slack, 14.3° tilt; solved: 0.9° tilt, A still slack (rounding)</td></tr>
+<tr><td>4 legs on a rigid load: the rounding to links decides which two legs carry – the window says which; C3 still plans "two legs carry".</td><td>up to one link (30 mm) changes the carrying pair</td></tr>
+<tr><td>2 or 3 points: the load turns until its CoG is under the line / the triangle; the tilt is said.</td><td>2 diagonal points: 21.8° tilt; 3 points: 0.1°</td></tr>
+<tr><td>A spreader in the set: its bottom padeyes snap like lift points; top legs to the hook (0232's solver as it is).</td><td>–</td></tr>
+<tr><td>More points than ends, or fewer: refused with "pick which 4 points".</td><td>–</td></tr>
+</table>
+
+<div class="choice" id="c5"><h3>5 · Leg lengths when the set is put on</h3>
+<div class="opt star"><b class="n">★</b> Level: solved per leg, rounded to whole links / length steps; the rest shows as tilt.
+<div class="kv"><span>Pick if</span><span>you want the load to hang level whenever the gear allows it.</span><span>Leave empty if</span><span>(default)</span><span>Why ★</span><span>a planner asks "how do I make it hang level"; the answer (shorten B and C by 8 links) is what goes on the plan.</span></div></div>
+<div class="opt"><b class="n">B</b> Equal: the set's lengths as they are; the app shows tilt and slack legs, you shorten by hand.</div>
+</div>
+<div class="choice" id="c6"><h3>6 · Which way a shackle goes on</h3>
+<div class="opt star"><b class="n">★</b> Pin through the padeye, the sling in the bow (the usual way); a switch per point turns it round.
+<div class="kv"><span>Why ★</span><span>the bow takes the leg's angle; the pin in the hole keeps it centred.</span></div></div>
+<div class="opt"><b class="n">B</b> Bow on the padeye, the pin through the sling's eye.</div>
+</div>
+<div class="choice" id="c7"><h3>7 · A shackle loaded out of its plane</h3>
+<div class="opt star"><b class="n">★</b> Its WLL is taken down by the usual maker table (45° → 70 %, 90° → 50 %; the file can carry the maker's own),
+plus a note that the padeye's own side load is the engineer's to check.
+<div class="kv"><span>Why ★</span><span>16–18° is common with welded padeyes; ignoring it overstates the margin.</span></div></div>
+<div class="opt"><b class="n">B</b> A note only (as today: "use the maker's reduction").</div>
+</div>
+
+<h2>D · A manual hoist in assembly A lifts assembly B</h2>
+<div class="grid g2">
+  <figure><img src="img/lift_0.jpg" alt=""><figcaption>Start: B on the floor, the legs slack, the hook low (chain out 2.55 m).</figcaption></figure>
+  <figure><img src="img/tandem.jpg" alt=""><figcaption>Later (choice 9): two CH-2 in tandem. Suspension points as far apart as
+  the lift points: chains plumb, 0.9 / 1.5 t (statics, CoG 0.25 m off). 1.6 m apart instead of 2.0: chains 7.7° out of plumb.</figcaption></figure>
+</div>
+<ul>
+<li><b>A "hook provider".</b> Today Hang on the hook asks a crane for its hook. A provider is a crane <i>or</i> a hoist: it
+gives the hook point, the object the load rides on, its WLL and its own checks. Hang on the hook, Set down, the lift path
+and its checks per moment then work for both – no second copy of the rigging code.</li>
+<li><b>Placing the hoist:</b> pick its support on assembly A – a lift point / padeye (a shackle goes on it), or a beam
+clamp on a beam part (click the flange). The hoist rides on that part (it moves with A) and hangs plumb under it, like a
+crane's hook.</li>
+<li><b>Chain out is a joint</b> ("Hoist 1 · Chain", m, + = hook down, 0 = closed): Move joint steps, poses, animations,
+the lift path and the 3D page move it like any joint. The chains are drawn from it (load chain, slack end = falls × the
+travel up, hand chain loop) – all by plain drivers, no Python while playing or rendering.</li>
+<li><b>Checks:</b> H1 the hoist's WLL; H2 the support (load + hoist + chain) on the beam clamp / padeye of A, straight down
+only for a clamp; H3 side pull (only when something pulls the chain out of plumb: tandem, a guided load); the lift range;
+the clearance to A's own parts (0349 / 0424: A is an obstacle, the hoist and its support are not).</li>
+<li>Prototype: CH-5 (2 falls), 2.4 t + 60 kg gear: H1 49 %, H2 42 % on a 6 t clamp; one hang 50–85 ms; the hang does not change shape
+while the hook goes straight up – solved once, then it rides on the hook.</li>
+</ul>
+<div class="choice" id="c8"><h3>8 · What a hoist can hang from (first round)</h3>
+<div class="opt star"><b class="n">★</b> A lift point / padeye (with a shackle) and a beam clamp.
+<div class="kv"><span>Why ★</span><span>a hoist that stays where it hangs covers "assembly A lifts assembly B"; a trolley adds a second joint (travel along the beam) and end stops – next round.</span></div></div>
+<div class="opt"><b class="n">B</b> Also the beam trolley now (push / geared, travels along the beam).</div>
+</div>
+<div class="choice" id="c9"><h3>9 · Two hoists in tandem</h3>
+<div class="opt star"><b class="n">★</b> Later, its own small task: the solver change is ~30 lines (fixed top points, tried here); the window
+proposes the suspension spacing that keeps the chains plumb.
+<div class="kv"><span>Why ★</span><span>one hoist first, measured on your PC; tandem needs a check of its own (each hoist's share with the CoG off-centre, chains out of plumb).</span></div></div>
+<div class="opt"><b class="n">B</b> Now, in the hoist task.</div>
+</div>
+<div class="choice" id="c10"><h3>10 · Side pull on a hoist (H3)</h3>
+<div class="opt star"><b class="n">★</b> Amber from 3°, red above 6° out of plumb – the app's own numbers, said as such ("makers say: no side pull").
+<div class="kv"><span>Why ★</span><span>the EN hoist standards give no angle a planner can use; makers forbid side pull. A small amber band catches a hoist hung beside the load.</span></div></div>
+<div class="opt"><b class="n">B</b> Red from 2° (strict). <b class="n">C</b> Your own numbers: write them in the comment.</div>
+</div>
+
+<h2>E · Looks and speed</h2>
+<table>
+<tr><th>One move of a joint + a scene update (web machine, 4 cores)</th><th>150 links</th><th>600 links</th><th>2,400 links</th></tr>
+<tr><td>a) one object per link</td><td>1.31 ms</td><td>5.41 ms</td><td>21.0 ms</td></tr>
+<tr><td>b) one mesh written again</td><td>4.54 ms</td><td>20.7 ms</td><td>90.1 ms</td></tr>
+<tr><td><b>c) one Geometry Nodes modifier (links as instances)</b></td><td><b>0.22 ms</b></td><td><b>0.30 ms</b></td><td><b>0.32 ms</b></td></tr>
+</table>
+<p class="muted">Measured without drawing (no graphics card here): what drawing 2,400 links costs on your RTX 3090 is
+an expectation, not a measurement. The gear's shapes are made from numbers (no STEP); one picture tile above took ~1 s.
+Finishes from the looks the app has: galvanised (shackles, clamps), dark grade 8 / red fittings, blue grade 10 (as many
+makers paint it), painted hoists, round slings in their EN 1492-2 colours.</p>
+<div class="choice" id="c11"><h3>11 · How chains are drawn</h3>
+<div class="opt star"><b class="n">★</b> Links as instances near the camera, a tube with a link pattern far away (the props' detail switch, 0155).
+<div class="kv"><span>Why ★</span><span>links read as chain in a close-up; a 20 m view of 2,000 links is only triangles. On the 3D page: the tube (600 links would be ~210,000 triangles).</span></div></div>
+<div class="opt"><b class="n">B</b> Always links. <b class="n">C</b> Always the tube (as today).</div>
+</div>
+
+<h2>F · What a project stores · G · The build tasks</h2>
+<p>A project keeps only choices: the set (a tree, as text, on the load – or the path of a library set), each lift point's
+end and its shackle override, and per hoist its class, support, support WLL and joint name. Shapes, chains, the hang
+and the checks are rebuilt. A library file stays <code>fresing-lifting-equipment</code>; it goes 1.0 → 1.1 (only
+additions: a new kind <code>rigging_set</code> with a tree, and hoist / clamp / eye-bolt kinds). An old sling-set file
+reads as "master link → N legs" and is not rewritten.</p>
+<table>
+<tr><th>Task</th><th>Files</th><th>Model · effort</th><th>When</th></tr>
+<tr><td><b>G1</b> Gear core: the set as a tree, ratings, weakest item, snapping and fit, the gear shapes, library 1.1, the new size classes (no Blender)</td><td>new <code>core/lifting_set.py</code>, <code>core/lifting_snap.py</code>, <code>core/lifting_shapes.py</code>, <code>core/lifting_hoist.py</code>; additive <code>core/lifting_gear.py</code>, <code>core/lifting_library.py</code></td><td>Opus · High (+ independent tester)</td><td>after 0412 and 0424 (Lifting lane)</td></tr>
+<tr><td><b>G2</b> The Lifting gear window: templates, tree, preview on the load, checks, Use once / Save; Rigging reads a set</td><td>new <code>blender/gear_window.py</code>, <code>ops_gear.py</code>, <code>ui_gear.py</code>, <code>gear_draw.py</code>; <code>lifting_rig.py</code>, <code>ops_lifting_rig.py</code>, one button in <code>ui_lifting.py</code>, <code>props.py</code> (add)</td><td>Opus · High</td><td>after G1</td></tr>
+<tr><td><b>G3</b> Hook providers + manual / lever hoists in an assembly, their chains running, checks H1–H3 on the lift path</td><td>new <code>blender/lifting_hoist.py</code>, <code>ops_lifting_hoist.py</code>; <code>lifting_rig.py</code>, <code>lifting.py</code>, <code>lifting_path.py</code>, <code>core/lifting_path.py</code></td><td>Opus · High</td><td>after G2 (both touch <code>lifting_rig.py</code>)</td></tr>
+<tr><td>G4 Tandem hoists, beam trolley, electric hoist, plate clamps, hitches drawn, chains on the 3D page</td><td>per piece</td><td>Opus · Medium</td><td>after G3, by your picks</td></tr>
+</table>
+<div class="choice" id="c12"><h3>12 · Order of the build tasks</h3>
+<div class="opt star"><b class="n">★</b> G1 → G2 (window) → G3 (hoist).
+<div class="kv"><span>Why ★</span><span>the hoist hangs loads on rigging; with the window first, a hoist gets the full set (master link, 4 legs, shackles) on day one.</span></div></div>
+<div class="opt"><b class="n">B</b> G1 → G3 (hoist) → G2: the hoist sooner, on today's sling sets.</div>
+</div>
+<div class="choice" id="c13"><h3>13 · Before or after the baseline</h3>
+<div class="opt star"><b class="n">★</b> After is fine: every new field only adds (the three sling / shackle / spreader fields stay and read as a set).
+<div class="kv"><span>Why ★</span><span>you allowed lifting work after the baseline; nothing here has to wait for it, nor hold it up.</span></div></div>
+<div class="opt"><b class="n">B</b> Before: G2 replaces the three fields with the set (cleaner, needs the baseline to wait for G2).</div>
+</div>
+<div class="choice" id="c14"><h3>14 · Where a saved set goes</h3>
+<div class="opt star"><b class="n">★</b> "Save to the library…" into Lifting equipment at Mine / Department / Company (the Locations levels you have);
+"Use once" keeps it in the project only.
+<div class="kv"><span>Why ★</span><span>a company's standard sets are shared like its cranes; a one-off set does not clutter the list.</span></div></div>
+<div class="opt"><b class="n">B</b> Mine only for now.</div>
+</div>
+<p class="muted">Prototypes (scripts, tests, numbers) are on the branch <code>task/0458-study-lifting-gear-builder</code>,
+folder <code>tasks/0458_proto/</code>. The report is in <code>tasks/0458-study-lifting-gear-builder.md</code>.</p>
+</main>
+
+<script>
+const SKID = "Pump skid";
+const TEMPLATES = [
+  {id: "1", name: "1 leg", legs: 1}, {id: "2", name: "2 legs", legs: 2}, {id: "4", name: "4 legs + master link", legs: 4},
+  {id: "s", name: "Spreader + 4", legs: 4, spreader: true}, {id: "h", name: "Hoist + 2 legs", legs: 2, hoist: true}];
+let tpl = "4", sel = "top", lay = "A", step = 0;
+function svg(t) {
+  const n = t.legs, w = 100, top = t.hoist ? 6 : 10;
+  let s = `<svg viewBox="0 0 100 46">`;
+  if (t.hoist) s += `<rect x="44" y="2" width="12" height="9" rx="3" fill="#d69e2e"/>`;
+  s += `<ellipse cx="50" cy="${top + 6}" rx="4" ry="6" fill="none" stroke="#e05" stroke-width="2"/>`;
+  let y0 = top + 12;
+  if (t.spreader) { s += `<line x1="50" y1="${y0}" x2="22" y2="24" stroke="#bbb"/><line x1="50" y1="${y0}" x2="78" y2="24" stroke="#bbb"/><rect x="16" y="23" width="68" height="4" fill="#3b6ea8"/>`; y0 = 27; }
+  const xs = n === 1 ? [50] : n === 2 ? [20, 80] : [12, 36, 64, 88];
+  for (const x of xs) s += `<line x1="${t.spreader ? x : 50}" y1="${y0}" x2="${x}" y2="40" stroke="#bbb" stroke-width="1.5"/><circle cx="${x}" cy="41" r="2.5" fill="#ccc"/>`;
+  return s + `</svg>`;
+}
+function tree() {
+  const t = TEMPLATES.find(x => x.id === tpl);
+  const n = [];
+  if (t.hoist) n.push(["hoist", 0, "Hoist 1 · CH-2 (2 t) on beam clamp"]);
+  n.push(["top", t.hoist ? 1 : 0, t.legs >= 3 ? "Master link + quad set · 6.6 t" : t.legs === 2 ? "Master link · 4.4 t" : "Hook"]);
+  if (t.spreader) n.push(["spr", 1, "Spreader beam SB-10 · 4 m"]);
+  const L = "ABCD".slice(0, t.legs);
+  for (const c of L) {
+    n.push(["leg" + c, (t.hoist ? 2 : 1) + (t.spreader ? 1 : 0), `Leg ${c} · chain G8 10 mm · ${c === "A" || c === "D" ? "2.075" : "1.835"} m`]);
+    n.push(["end" + c, (t.hoist ? 3 : 2) + (t.spreader ? 1 : 0), `Shackle 4.75 t bow → point ${c}`]);
+  }
+  return n;
+}
+const FORMS = {
+  hoist: [["Class", "CH-2 · 2 t · 1 fall"], ["Support", "Beam clamp on 'A beam' (flange 150 mm)"], ["Chain out", "1.20 m"], ["Support WLL", "3 t"]],
+  top: [["Type", "Master link + quad set"], ["Size", "for 10 mm chain"], ["WLL", "6.6 t (4 legs ≤ 45°)"], ["Colour", "Grade 8 red"]],
+  spr: [["Beam", "SB-10 (built-in)"], ["Top legs", "3.0 m"], ["Bottom padeyes", "4 → snap like lift points"]],
+  leg: [["Material", "Chain grade 8"], ["Size", "10 mm · 3.15 t"], ["Length", "Level (solved) · 2.075 m"], ["Shortening clutch", "yes · 0 links"], ["End fitting", "Shackle"]],
+  end: [["Fitting", "Bow shackle, safety pin"], ["Size", "Fit the padeye → 4.75 t"], ["Goes on", "point (pin through the hole)"], ["Side angle", "3.4° → 100 % of its WLL"]],
+};
+function form(id) {
+  const k = id.startsWith("leg") ? "leg" : id.startsWith("end") ? "end" : id;
+  const f = FORMS[k] || [];
+  let h = `<div style="color:#eee;margin-bottom:4px"><b>${(tree().find(x => x[0] === id) || ["", "", ""])[2]}</b></div>`;
+  for (const [a, b] of f) h += `<label>${a}<input value="${b}"></label>`;
+  if (k === "leg" || k === "end") h += `<button class="btn">Same for every leg</button>`;
+  return h;
+}
+function checks() {
+  const t = TEMPLATES.find(x => x.id === tpl);
+  const rows = t.legs === 4
+    ? [["ok", "Set rating 6.62 t (2.1 × 3.15 t, legs up to 40°) – load 2.46 t: 37 %"], ["ok", "Weakest: leg A (3.15 t)"],
+       ["ok", "Shackles A–D: 4.75 t, fit the 24 mm holes and 28 mm plates"], ["am", "Leg A carries little (rounding to whole links): plan with two legs carry (C3)"],
+       ["ok", "Hangs level: tilt 0.2°"]]
+    : t.legs === 2
+    ? [["ok", "Set rating 4.41 t (1.4 × 3.15 t, legs up to 40°)"], ["am", "2 points: the load turns until its CoG is under the line – tilt 21.8°"], ["ok", "Shackles fit"]]
+    : [["ok", "1 leg: 3.15 t – 78 %"], ["rd", "One point: the load hangs 37° tilted: its CoG is not under the point"]];
+  if (t.hoist) rows.unshift(["rd", "H1 hoist CH-2: 2.46 t on 2 t – 123 % → a CH-3 or larger"]);
+  return `<b style="color:#eee">Checks</b>` + rows.map(([c, w]) => `<div class="chk"><span class="dot ${c}"></span>${w}</div>`).join("");
+}
+function draw() {
+  const cards = document.getElementById("cards"), steps = document.getElementById("steps");
+  const left = document.getElementById("left"), right = document.getElementById("right");
+  cards.classList.toggle("hidden", lay === "B");
+  steps.classList.toggle("hidden", lay !== "B");
+  cards.innerHTML = TEMPLATES.map(t => `<div class="card ${t.id === tpl ? "sel" : ""}" data-t="${t.id}">${svg(t)}${t.name}</div>`).join("");
+  const T = TEMPLATES.find(x => x.id === tpl);
+  document.getElementById("setname").textContent = T.name + " · chain grade 8";
+  if (lay === "A") {
+    left.innerHTML = `<b style="color:#eee">The set</b>` + tree().map(([id, d, w]) =>
+      `<div class="node ind${d} ${id === sel ? "sel" : ""}" data-n="${id}">${d ? "└ " : ""}${w}</div>`).join("") +
+      `<button class="btn">+ Add a leg</button>`;
+    right.innerHTML = form(sel);
+  } else if (lay === "B") {
+    const S = ["1 Top", "2 Legs", "3 Ends", "4 Lengths", "5 Check", "6 Save"];
+    steps.innerHTML = S.map((s, i) => `<div class="${i === step ? "sel" : ""}" data-s="${i}">${s}</div>`).join("");
+    const pick = ["top", "legA", "endA", "legA", "", ""][step];
+    left.innerHTML = `<b style="color:#eee">Step ${S[step]}</b><p style="color:#9aa0a8">` + [
+      "What hangs on the hook: a hook, a master link, a quad set, a spreader.",
+      "How many legs, which material and size. Every leg the same, or each its own.",
+      "What goes on the lift points: shackles, hooks.",
+      "Level (solved, whole links) or equal lengths.",
+      "The checks of the whole set on this load.",
+      "Use once, or save to the library."][step] + `</p><button class="btn" data-s="${Math.max(0, step - 1)}">Back</button><button class="btn primary" data-s="${Math.min(5, step + 1)}">Next</button>`;
+    right.innerHTML = pick ? form(pick) : (step === 4 ? checks() : `<label>Name<input value="4-leg G8 10 mm, 2.1 m"></label><label>Where<select><option>Mine</option><option>Department</option><option>Company</option></select></label>`);
+  } else {
+    left.innerHTML = `<b style="color:#eee">${T.name}</b>` + [["Material", "Chain grade 8"], ["Size", "10 mm · 3.15 t a leg"], ["Length", "Level (solved)"], ["Ends", "Shackles · fit the padeye"]].map(([a, b]) => `<label>${a}<input value="${b}"></label>`).join("") + `<button class="btn">Edit each leg…</button>`;
+    right.innerHTML = checks();
+  }
+  document.getElementById("checks").innerHTML = lay === "C" ? `<span style="color:#9aa0a8">Checks: right of the preview</span>` : checks();
+  document.getElementById("forwhat").textContent = "for: Pump skid (2.4 t) · on: " + (T.hoist ? "Hoist 1 (CH-2)" : "AT-100's hook");
+  document.getElementById("checks").classList.toggle("hidden", lay === "B" && step === 4);
+  document.getElementById("ptag").textContent = T.hoist ? "Preview: on Hoist 1's hook" : "Preview on the load's lift points";
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  lay = b.dataset.lay; draw();
+}));
+document.getElementById("win").addEventListener("click", e => {
+  const c = e.target.closest("[data-t]"), n = e.target.closest("[data-n]"), s = e.target.closest("[data-s]");
+  if (c) { tpl = c.dataset.t; sel = "top"; draw(); }
+  if (n) { sel = n.dataset.n; draw(); }
+  if (s) { step = +s.dataset.s; draw(); }
+});
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,877 @@
+{
+ "walk": "crane",
+ "model": "test_crane_a.step",
+ "rows": [
+  {
+   "walk": "crane",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "crane",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "crane",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "crane",
+   "where": "section tabs",
+   "what": "4 (open 4 Motion)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Joints",
+   "what": "open the fold Joints",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Boom' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Joints",
+   "what": "Angle: type 35",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 2
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "open the fold Poses & exploded views",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "+ (save pose: opens the Save pose window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "Save pose window",
+   "what": "Name: type Lifted",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 6
+  },
+  {
+   "walk": "crane",
+   "where": "Save pose window",
+   "what": "Save",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose",
+   "how": "fresing.pose_save called with the name (EXEC: what the window's Save runs); the window itself was not opened"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Trolley' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type 1200",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 4
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "+ (save pose: opens the Save pose window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "Save pose window",
+   "what": "Name: type Reached",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 7
+  },
+  {
+   "walk": "crane",
+   "where": "Save pose window",
+   "what": "Save",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose",
+   "how": "fresing.pose_save called with the name (EXEC: what the window's Save runs); the window itself was not opened"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion",
+   "what": "Everything back to CAD position",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "Exploded views\u2026 (opens its window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "Exploded views window",
+   "what": "Explode (no view yet: makes one of the whole model)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "3D view",
+   "what": "click WHEEL",
+   "kind": "view",
+   "stage": "make",
+   "thing": "xview",
+   "how": "the object selected + xviews.clicked() \u2013 the function the click's selection ends in"
+  },
+  {
+   "walk": "crane",
+   "where": "Exploded views window",
+   "what": "Use clicked (this view explodes only that sub-assembly)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "Exploded views window",
+   "what": "close the window (its \u00d7)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "section tabs",
+   "what": "5 (open 5 Scene & Render)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "5 Scene & Render > Camera",
+   "what": "open the fold Camera",
+   "kind": "click",
+   "stage": "make",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "5 Scene & Render > Camera",
+   "what": "Add a camera: Front",
+   "kind": "click",
+   "stage": "make",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "section tabs",
+   "what": "6 (open 6 Animation)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "film"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation",
+   "what": "+ (new animation)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "film"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Pose: open the search list, pick Lifted",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Pose: open the search list, pick Lifted",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 6",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "pose",
+   "chars": 1
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 6",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "pose",
+   "chars": 1
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Camera",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Camera",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "mode Move",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Starts: open the list, pick With above",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Starts: open the list, pick With above",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: open the list, pick As above",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: open the list, pick As above",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 5",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 1
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "From: type 100",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 3
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "To: type 0",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 1
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 5",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 1
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Starts: open the list, pick At a time",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "hold"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Starts: open the list, pick At a time",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "hold"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Start: type 20",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "hold",
+   "chars": 2
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Back to CAD",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "cad"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Back to CAD",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "cad"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 6",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "cad",
+   "chars": 1
+  },
+  {
+   "walk": "crane",
+   "where": "left panel",
+   "what": "Build & play",
+   "kind": "click",
+   "stage": "build",
+   "thing": "film"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation",
+   "what": "Start scene: open the list, pick Hero view",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "6 Animation",
+   "what": "Start scene: open the list, pick Hero view",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "crane",
+   "where": "left panel",
+   "what": "Build & play",
+   "kind": "click",
+   "stage": "build",
+   "thing": "film"
+  }
+ ],
+ "notes": [
+  {
+   "key": "pose_needs_joints",
+   "text": "A pose is made in two folds of 4 Motion: the values are typed in Joints (one joint row clicked at a time), the pose is saved in Poses & exploded views below it. With the Joints fold open the Poses list is a scroll away; nothing in Joints says 'now save this as a pose'."
+  },
+  {
+   "key": "pose_back_to_cad",
+   "text": "After saving the second pose the machine stays in it. Nothing says that the film starts from its Start scene and not from what is on screen: the user presses Everything back to CAD position (top of 4 Motion) to be safe."
+  },
+  {
+   "key": "xview_sub_two_steps",
+   "text": "An exploded view of ONE sub-assembly cannot be asked for directly: Explode first makes a view of the whole model, then a part is clicked in the 3D view and Use clicked (a small button on the right of the 'Explodes:' line) narrows the view to its sub-assembly."
+  },
+  {
+   "key": "xview_shown_stays",
+   "text": "Closing the Exploded views window leaves the view shown: the trolley stays apart in the 3D view and no line of the window says what that means for the film. Measured here: Build & play puts the parts back by itself (frame 1 has the wheel at its CAD place), so dragging Shown to 0 % first is not needed \u2013 it is not counted \u2013 but until the first Build the screen shows a machine that is not the film's start."
+  },
+  {
+   "key": "pose_step_default",
+   "text": "A new Go to pose step comes with the pose selected in 4 Motion's list ('Reached', the one saved last), not the first one the story needs: the Pose search list is opened and 'Lifted' picked."
+  },
+  {
+   "key": "pose_to_pose_fields",
+   "text": "Pose to pose is two Go to pose steps one after the other: the first goes from the Start scene's pose to 'Lifted', the second from wherever the machine is to 'Reached'. A step has no 'From' \u2013 where it starts is whatever the steps before it left, and the step's box does not say what that is."
+  },
+  {
+   "key": "camera_move_from",
+   "text": "A Camera step 'Move' has only 'To camera'. It comes with the ACTIVE camera (the one added last) already filled in; it flies there from the Start scene's camera. Which camera the film starts with is set three rows higher (Start scene) \u2013 the step does not name it."
+  },
+  {
+   "key": "hold_by_sum",
+   "text": "A hold has no step of its own: the user reads the end of the step above off its list row ('12\u201317 s'), adds 3 in the head and types 20 as the next step's Start after switching its Starts to 'At a time'. Every later change of an earlier step's length leaves this typed Start where it was (the hold shrinks or the steps overlap)."
+  },
+  {
+   "key": "camera_does_not_move",
+   "text": "First Build & play: the camera did not move (the same place at all 7 samples). The new animation's Start scene was empty ('As the model is now'), so the film starts with the active camera \u2013 the one added last, which is also what the Camera step's 'To camera' was filled with: it flies from Front to Front. No line says so; Build reports no warning. Fix: Start scene > Hero view (its camera is the first one), Build & play again."
+  }
+ ],
+ "result": {
+  "app_version": "0.2.449",
+  "xv_window": "{'FINISHED'}",
+  "xview": {
+   "name": "Exploded view 1",
+   "kind": "RADIAL",
+   "explodes": "TROLLEY.ASM",
+   "pieces": 2
+  },
+  "xv_window_open": true,
+  "wheel_after_window": [
+   3.425,
+   0.617,
+   2.5006
+  ],
+  "start_scene": "",
+  "camera_step_to": "Front",
+  "xview_step_view": "Exploded view 1",
+  "build": "{'FINISHED'}",
+  "build_s": 0.03,
+  "seconds": 32.0,
+  "frames": 801,
+  "fps": "25",
+  "message": "'Animation': 32.0 s, 801 frames",
+  "steps": [
+   {
+    "label": "To pose Lifted",
+    "kind": "POSE",
+    "start": 0.0,
+    "duration": 6.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "To pose Reached",
+    "kind": "POSE",
+    "start": 6.0,
+    "duration": 6.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Camera to Front",
+    "kind": "CAMERA",
+    "start": 6.0,
+    "duration": 6.0,
+    "starts": "WITH",
+    "lasts": "SAME"
+   },
+   {
+    "label": "Explode to Exploded view 1",
+    "kind": "XVIEW",
+    "start": 12.0,
+    "duration": 5.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Together from Exploded view 1",
+    "kind": "XVIEW",
+    "start": 20.0,
+    "duration": 5.0,
+    "starts": "AT",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Back to CAD",
+    "kind": "CAD",
+    "start": 25.0,
+    "duration": 6.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   }
+  ],
+  "samples": [
+   {
+    "t": 0.0,
+    "frame": 1,
+    "joints": {
+     "Boom": 0.0,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     3.5,
+     1.125,
+     2.65
+    ],
+    "WHEEL": [
+     3.65,
+     1.025,
+     2.7
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 6.0,
+    "frame": 151,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     2.8141,
+     1.125,
+     4.3255
+    ],
+    "WHEEL": [
+     2.9083,
+     1.025,
+     4.4525
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      9.725,
+      -7.145,
+      7.342
+     ]
+    ]
+   },
+   {
+    "t": 12.0,
+    "frame": 301,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     3.797,
+     1.125,
+     5.0138
+    ],
+    "WHEEL": [
+     3.8912,
+     1.025,
+     5.1408
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      3.841,
+      -11.097,
+      2.937
+     ]
+    ]
+   },
+   {
+    "t": 17.0,
+    "frame": 426,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     3.797,
+     1.125,
+     5.0138
+    ],
+    "WHEEL": [
+     3.8213,
+     0.617,
+     4.8484
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      3.841,
+      -11.097,
+      2.937
+     ]
+    ]
+   },
+   {
+    "t": 19.0,
+    "frame": 476,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     3.797,
+     1.125,
+     5.0138
+    ],
+    "WHEEL": [
+     3.8213,
+     0.617,
+     4.8484
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      3.841,
+      -11.097,
+      2.937
+     ]
+    ]
+   },
+   {
+    "t": 25.0,
+    "frame": 626,
+    "joints": {
+     "Boom": 0.6109,
+     "Trolley": 1.2
+    },
+    "TROLLEY": [
+     3.797,
+     1.125,
+     5.0138
+    ],
+    "WHEEL": [
+     3.8912,
+     1.025,
+     5.1408
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      3.841,
+      -11.097,
+      2.937
+     ]
+    ]
+   },
+   {
+    "t": 31.0,
+    "frame": 776,
+    "joints": {
+     "Boom": 0.0,
+     "Trolley": 0.0
+    },
+    "TROLLEY": [
+     3.5,
+     1.125,
+     2.65
+    ],
+    "WHEEL": [
+     3.65,
+     1.025,
+     2.7
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      3.841,
+      -11.097,
+      2.937
+     ]
+    ]
+   }
+  ],
+  "first_build": {
+   "camera_places": 1,
+   "camera": [
+    "Animation camera",
+    [
+     3.841,
+     -11.097,
+     2.937
+    ]
+   ],
+   "start_scene": "",
+   "build_s": 0.02
+  },
+  "camera_places_after_fix": 2
+ },
+ "actions": 60,
+ "kinds": {
+  "click": 34,
+  "type": 12,
+  "pick": 13,
+  "view": 1,
+  "drag": 0
+ },
+ "by_stage_thing": {
+  "import/model": {
+   "actions": 3,
+   "typed": 0
+  },
+  "make/pose": {
+   "actions": 14,
+   "typed": 4
+  },
+  "make/xview": {
+   "actions": 5,
+   "typed": 0
+  },
+  "make/camera": {
+   "actions": 3,
+   "typed": 0
+  },
+  "animate/film": {
+   "actions": 2,
+   "typed": 0
+  },
+  "animate/pose": {
+   "actions": 8,
+   "typed": 2
+  },
+  "animate/camera": {
+   "actions": 9,
+   "typed": 0
+  },
+  "animate/xview": {
+   "actions": 8,
+   "typed": 4
+  },
+  "animate/hold": {
+   "actions": 3,
+   "typed": 1
+  },
+  "animate/cad": {
+   "actions": 3,
+   "typed": 1
+  },
+  "build/film": {
+   "actions": 2,
+   "typed": 0
+  }
+ },
+ "visited": [
+  "1 Import",
+  "section tabs",
+  "4 Motion",
+  "Save pose window",
+  "Exploded views window",
+  "3D view",
+  "5 Scene & Render",
+  "6 Animation",
+  "left panel"
+ ]
+}

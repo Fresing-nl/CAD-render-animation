@@ -1,0 +1,18 @@
+sea: [('heading', 'BEAM'), ('strength', 100.0)] sea_state ROUGH
+frame 1: tilt 0.73 deg; rows that differ from the still sea: {} ; rigging stale: False
+frame 37: tilt 3.73 deg; rows that differ from the still sea: {} ; rigging stale: False
+frame 90: tilt 1.98 deg; rows that differ from the still sea: {} ; rigging stale: False
+frame 151: tilt 1.94 deg; rows that differ from the still sea: {} ; rigging stale: False
+== check rows still / at sea
+   C1 ('Crane use', '6.53 t', 'ok')
+   C10 ('Line pull', '1.80 t', 'ok')
+   SETUP ('Set-up', '6.00 m', 'ok')
+   C5 ('Outriggers', '17.1 t', 'not_checked')
+   BACK ('Back stability', '', 'not_checked')
+   CLR ('Clearance', '3.55 m', 'amber')
+   C3 ('Sling legs', '69 %', 'ok')
+   C4 ('Shackles, gear', '77 %', 'ok')
+== sheet lines that differ: []
+== notes that differ: []
+== words on the whole sheet: {'dynamic': False, 'daf': False, 'vessel': False, 'sea': False, 'motion': False, 'offshore': False, 'wave': False}
+== hook over 16 s (own numbers): heave range 1.16 m, vertical acceleration up to 0.58 m/s2 = 6 % of g; sideways 0.12 m/s2

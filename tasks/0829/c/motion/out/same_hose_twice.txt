@@ -1,0 +1,6 @@
+Fresing Render: reading hoses.step (draft)
+made HYDRAULIC HOSE
+look 1 same: ['UNIT 2'] busy: []
+  hoses now: [('HYDRAULIC HOSE', 'HYDRAULIC HOSE'), ('HYDRAULIC HOSE (UNIT 2)', 'HYDRAULIC HOSE.001')]
+look 2 same: ['UNIT 2'] busy: []
+  hoses now: [('HYDRAULIC HOSE', 'HYDRAULIC HOSE'), ('HYDRAULIC HOSE (UNIT 2)', 'HYDRAULIC HOSE.001'), ('HYDRAULIC HOSE (UNIT 2) (2)', 'HYDRAULIC HOSE.001')]

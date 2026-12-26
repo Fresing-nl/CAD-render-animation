@@ -1,0 +1,214 @@
+{
+"010-layout.md": [
+[
+111,
+"<kbd>Ctrl</kbd>+click a title",
+[
+"<kbd",
+"Ctrl</kbd"
+],
+"-"
+],
+[
+458,
+"Help > Fresing Render user guide",
+[
+"Fresing Render user guide"
+],
+"guide is in the app under"
+]
+],
+"015-how-do-i.md": [
+[
+6,
+"Ctrl+K",
+[
+"Ctrl+K"
+],
+" imported one yet). Press"
+],
+[
+170,
+"X mm",
+[
+"X mm"
+],
+"here you want it, or type"
+],
+[
+350,
+"Animation '…'",
+[
+"Animation '…'"
+],
+"**7 Render queue**, click"
+]
+],
+"020-start-here.md": [
+[
+215,
+"The colours: Fresing > Settings… > Look",
+[
+"The colours: Fresing"
+],
+""
+],
+[
+227,
+"Back to <company>'s colour",
+[
+"Back to <company"
+],
+"ations)), the button says"
+],
+[
+456,
+"Pictures\\Fresing Render\\<project>",
+[
+"Pictures\\Fresing Render\\<project"
+],
+"– and"
+],
+[
+710,
+"Saved: <file name>",
+[
+"Saved: <file name"
+],
+" row says what was saved:"
+]
+],
+"050-start.md": [
+[
+63,
+"Uninstall.bat",
+[
+"Uninstall.bat"
+],
+"- double-click"
+]
+],
+"060-import.md": [
+[
+285,
+"Projects on a shared drive",
+[
+"Projects on a shared drive"
+],
+">"
+]
+],
+"070-structure.md": [
+[
+219,
+"\"Pasted … from project <name>\"",
+[
+"\"Pasted … from project <name"
+],
+"t. The window's note says"
+]
+],
+"090-motion/000-motion.md": [
+[
+72,
+"'Trolley' sits on BOOM",
+[
+"'Trolley' sits on BOOM"
+],
+"and a button"
+]
+],
+"090-motion/150-tools.md": [
+[
+103,
+"Which part is T3? Click it",
+[
+"Which part is T3? Click it"
+],
+"with a button"
+]
+],
+"100-scene/160-house.md": [
+[
+64,
+"From House Planner: <house> – <version>",
+[
+"From House Planner: <house",
+"– <version"
+],
+"in its middle:"
+],
+[
+78,
+"From Fresing ToolBox: <file>",
+[
+"From Fresing ToolBox: <file"
+],
+"with"
+]
+],
+"110-animation.md": [
+[
+237,
+"Key at 38",
+[
+"Key at 38"
+],
+"3. Press"
+],
+[
+516,
+"), add one between two (right-click >",
+[
+"), add one between two (right-click"
+],
+"lets you drag points (**G"
+]
+],
+"130-lifting.md": [
+[
+312,
+"Edit <name>…",
+[
+"Edit <name"
+],
+"made this way has"
+]
+],
+"150-demo.md": [
+[
+23,
+"Documents\\Fresing Render\\Demo\\<version>",
+[
+"Documents\\Fresing Render\\Demo\\<version"
+],
+"It goes to"
+],
+[
+88,
+"Documents\\Fresing Render\\Demo\\Kits\\<kit>\\<version>",
+[
+"Documents\\Fresing Render\\Demo\\Kits\\<kit"
+],
+""
+],
+[
+88,
+"Help > Open <kit name>",
+[
+"Open <kit name"
+],
+"xt to the app's own demo."
+]
+],
+"190-troubleshooting.md": [
+[
+168,
+"environment variables",
+[
+"environment variables"
+],
+"e: in Windows search type"
+]
+]
+}

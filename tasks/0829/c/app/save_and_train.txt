@@ -1,0 +1,10 @@
+[0829c] full disk, PNG KEEP: says saved to SMALL/Front.png (refused: ''); size 409600; cannot be opened (cannot reshape array of size 0 into shape (0,4))
+[0829c] full disk, PNG COLOR: says saved to /root/Pictures/Fresing Render/Front.png (refused: 'expected sequence size 4, got 0'); size 1764903; 900 px wide, 700 of 700 rows hold a picture
+[0829c] full disk, JPEG KEEP: says saved to /root/Pictures/Fresing Render/Front.jpg (refused: 'expected sequence size 4, got 0'); size 410332; 900 px wide, 700 of 700 rows hold a picture
+[0829c] earlier Front.png: 655 bytes; 200 px wide, 0 of 150 rows hold a picture
+[0829c] new save went to /root/Pictures/Fresing Render/Front_002.png because expected sequence size 4, got 0
+[0829c] earlier Front.png now: 655 ; 200 px wide, 0 of 150 rows hold a picture
+[0829c] Save picture… with the name 'Front' while Front.png is there: {'FINISHED'} | Front.png is now 2078953 bytes (was 31); files: ['Front.png']
+failure -> the train reads: 'FAILED tests/test_cables.py::test_slow - Timeout'
+cancelled -> the train reads: ''
+timed_out -> the train reads: ''

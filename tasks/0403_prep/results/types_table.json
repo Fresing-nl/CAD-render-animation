@@ -1,0 +1,457 @@
+{
+ "machine": "4-core web machine (no graphics card), plain Python + NumPy",
+ "rule": "spec_motion, gains {'roll': 0.727, 'pitch': 0.473, 'heave': 0.892}, roll growth 1.0",
+ "types": {
+  "NORTH_SEA": {
+   "hs": 2.04,
+   "ms_head": 27.2,
+   "head": {
+    "roll": 1.24,
+    "pitch": 0.47,
+    "heave": 0.27,
+    "roll_s": 8.94,
+    "pitch_s": 7.09,
+    "heave_s": 7.36
+   },
+   "zeta_head": 0.045,
+   "ms_bow": 20.1,
+   "bow": {
+    "roll": 2.07,
+    "pitch": 0.67,
+    "heave": 0.38,
+    "roll_s": 9.29,
+    "pitch_s": 7.59,
+    "heave_s": 7.73
+   },
+   "zeta_bow": 0.055,
+   "bow_64": {
+    "roll": 2.79,
+    "pitch": 1.89,
+    "heave": 0.65,
+    "roll_s": 9.01,
+    "pitch_s": 6.5,
+    "heave_s": 7.26
+   },
+   "ms_beam": 29.7,
+   "beam": {
+    "roll": 2.18,
+    "pitch": 0.88,
+    "heave": 0.52,
+    "roll_s": 8.44,
+    "pitch_s": 6.98,
+    "heave_s": 6.92
+   },
+   "zeta_beam": 0.054
+  },
+  "ATLANTIC": {
+   "hs": 2.81,
+   "ms_head": 31.7,
+   "head": {
+    "roll": 2.17,
+    "pitch": 1.14,
+    "heave": 0.93,
+    "roll_s": 10.89,
+    "pitch_s": 11.32,
+    "heave_s": 12.01
+   },
+   "zeta_head": 0.062,
+   "ms_bow": 27.8,
+   "bow": {
+    "roll": 3.18,
+    "pitch": 1.22,
+    "heave": 1.09,
+    "roll_s": 10.9,
+    "pitch_s": 10.19,
+    "heave_s": 12.0
+   },
+   "zeta_bow": 0.07,
+   "bow_64": {
+    "roll": 3.96,
+    "pitch": 2.01,
+    "heave": 1.36,
+    "roll_s": 11.32,
+    "pitch_s": 8.45,
+    "heave_s": 11.31
+   },
+   "ms_beam": 26.0,
+   "beam": {
+    "roll": 5.49,
+    "pitch": 0.99,
+    "heave": 1.27,
+    "roll_s": 11.08,
+    "pitch_s": 9.15,
+    "heave_s": 11.55
+   },
+   "zeta_beam": 0.1
+  },
+  "BALTIC": {
+   "hs": 1.38,
+   "ms_head": 22.8,
+   "head": {
+    "roll": 0.07,
+    "pitch": 0.13,
+    "heave": 0.07,
+    "roll_s": 5.27,
+    "pitch_s": 5.72,
+    "heave_s": 5.1
+   },
+   "zeta_head": 0.031,
+   "ms_bow": 26.8,
+   "bow": {
+    "roll": 0.32,
+    "pitch": 0.18,
+    "heave": 0.16,
+    "roll_s": 5.95,
+    "pitch_s": 6.04,
+    "heave_s": 5.75
+   },
+   "zeta_bow": 0.034,
+   "bow_64": {
+    "roll": 0.5,
+    "pitch": 0.57,
+    "heave": 0.24,
+    "roll_s": 5.39,
+    "pitch_s": 5.51,
+    "heave_s": 5.59
+   },
+   "ms_beam": 26.2,
+   "beam": {
+    "roll": 0.38,
+    "pitch": 0.2,
+    "heave": 0.13,
+    "roll_s": 5.44,
+    "pitch_s": 5.8,
+    "heave_s": 5.67
+   },
+   "zeta_beam": 0.034
+  },
+  "HARBOUR": {
+   "hs": 0.12,
+   "ms_head": 20.4,
+   "head": {
+    "roll": 0.01,
+    "pitch": 0.01,
+    "heave": 0.0,
+    "roll_s": 4.69,
+    "pitch_s": 6.45,
+    "heave_s": 4.84
+   },
+   "zeta_head": 0.03,
+   "ms_bow": 18.2,
+   "bow": {
+    "roll": 0.01,
+    "pitch": 0.01,
+    "heave": 0.01,
+    "roll_s": 6.5,
+    "pitch_s": 6.51,
+    "heave_s": 6.23
+   },
+   "zeta_bow": 0.03,
+   "bow_64": {
+    "roll": 0.02,
+    "pitch": 0.04,
+    "heave": 0.02,
+    "roll_s": 6.5,
+    "pitch_s": 6.59,
+    "heave_s": 6.31
+   },
+   "ms_beam": 18.2,
+   "beam": {
+    "roll": 0.02,
+    "pitch": 0.01,
+    "heave": 0.01,
+    "roll_s": 7.39,
+    "pitch_s": 6.58,
+    "heave_s": 7.32
+   },
+   "zeta_beam": 0.03
+  },
+  "FJORD": {
+   "hs": 0.09,
+   "ms_head": 7.3,
+   "head": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.34,
+    "pitch_s": 1.87,
+    "heave_s": 1.2
+   },
+   "zeta_head": 0.03,
+   "ms_bow": 6.3,
+   "bow": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.49,
+    "pitch_s": 1.26,
+    "heave_s": 1.42
+   },
+   "zeta_bow": 0.03,
+   "bow_64": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.49,
+    "pitch_s": 1.36,
+    "heave_s": 1.49
+   },
+   "ms_beam": 6.4,
+   "beam": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.89,
+    "pitch_s": 1.2,
+    "heave_s": 1.2
+   },
+   "zeta_beam": 0.03
+  },
+  "TROPICAL": {
+   "hs": 1.42,
+   "ms_head": 29.3,
+   "head": {
+    "roll": 0.98,
+    "pitch": 0.5,
+    "heave": 0.2,
+    "roll_s": 11.62,
+    "pitch_s": 9.53,
+    "heave_s": 11.15
+   },
+   "zeta_head": 0.043,
+   "ms_bow": 24.7,
+   "bow": {
+    "roll": 1.04,
+    "pitch": 0.55,
+    "heave": 0.23,
+    "roll_s": 11.0,
+    "pitch_s": 9.29,
+    "heave_s": 8.34
+   },
+   "zeta_bow": 0.045,
+   "bow_64": {
+    "roll": 2.07,
+    "pitch": 1.25,
+    "heave": 0.53,
+    "roll_s": 10.48,
+    "pitch_s": 7.42,
+    "heave_s": 8.78
+   },
+   "ms_beam": 18.7,
+   "beam": {
+    "roll": 3.98,
+    "pitch": 0.44,
+    "heave": 0.54,
+    "roll_s": 10.65,
+    "pitch_s": 8.54,
+    "heave_s": 9.07
+   },
+   "zeta_beam": 0.078
+  },
+  "STORM": {
+   "hs": 6.45,
+   "ms_head": 21.2,
+   "head": {
+    "roll": 5.76,
+    "pitch": 3.91,
+    "heave": 1.49,
+    "roll_s": 10.25,
+    "pitch_s": 8.89,
+    "heave_s": 9.47
+   },
+   "zeta_head": 0.095,
+   "ms_bow": 23.4,
+   "bow": {
+    "roll": 10.93,
+    "pitch": 2.89,
+    "heave": 1.96,
+    "roll_s": 10.73,
+    "pitch_s": 8.5,
+    "heave_s": 10.17
+   },
+   "zeta_bow": 0.145,
+   "bow_64": {
+    "roll": 11.13,
+    "pitch": 6.08,
+    "heave": 2.85,
+    "roll_s": 10.17,
+    "pitch_s": 7.8,
+    "heave_s": 9.14
+   },
+   "ms_beam": 23.5,
+   "beam": {
+    "roll": 12.14,
+    "pitch": 3.34,
+    "heave": 3.15,
+    "roll_s": 9.58,
+    "pitch_s": 9.06,
+    "heave_s": 9.58
+   },
+   "zeta_beam": 0.162
+  },
+  "SEVERE_STORM": {
+   "hs": 11.4,
+   "ms_head": 25.7,
+   "head": {
+    "roll": 10.93,
+    "pitch": 6.61,
+    "heave": 5.04,
+    "roll_s": 10.53,
+    "pitch_s": 10.14,
+    "heave_s": 11.08
+   },
+   "zeta_head": 0.155,
+   "ms_bow": 23.4,
+   "bow": {
+    "roll": 10.61,
+    "pitch": 5.99,
+    "heave": 4.35,
+    "roll_s": 11.15,
+    "pitch_s": 10.22,
+    "heave_s": 11.87
+   },
+   "zeta_bow": 0.175,
+   "bow_64": {
+    "roll": 12.12,
+    "pitch": 10.2,
+    "heave": 4.86,
+    "roll_s": 10.55,
+    "pitch_s": 8.32,
+    "heave_s": 11.19
+   },
+   "ms_beam": 25.5,
+   "beam": {
+    "roll": 17.29,
+    "pitch": 4.94,
+    "heave": 5.69,
+    "roll_s": 10.95,
+    "pitch_s": 10.1,
+    "heave_s": 11.4
+   },
+   "zeta_beam": 0.215
+  },
+  "GLASSY": {
+   "hs": 1.4,
+   "ms_head": 26.8,
+   "head": {
+    "roll": 0.79,
+    "pitch": 0.67,
+    "heave": 0.46,
+    "roll_s": 11.38,
+    "pitch_s": 10.81,
+    "heave_s": 12.38
+   },
+   "zeta_head": 0.041,
+   "ms_bow": 22.6,
+   "bow": {
+    "roll": 3.21,
+    "pitch": 0.63,
+    "heave": 0.7,
+    "roll_s": 11.18,
+    "pitch_s": 10.03,
+    "heave_s": 11.4
+   },
+   "zeta_bow": 0.075,
+   "bow_64": {
+    "roll": 3.77,
+    "pitch": 0.88,
+    "heave": 0.83,
+    "roll_s": 11.19,
+    "pitch_s": 8.9,
+    "heave_s": 10.88
+   },
+   "ms_beam": 22.9,
+   "beam": {
+    "roll": 4.24,
+    "pitch": 0.26,
+    "heave": 0.82,
+    "roll_s": 11.2,
+    "pitch_s": 8.3,
+    "heave_s": 10.83
+   },
+   "zeta_beam": 0.088
+  },
+  "LAKE": {
+   "hs": 0.14,
+   "ms_head": 7.2,
+   "head": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.78,
+    "pitch_s": 1.76,
+    "heave_s": 1.47
+   },
+   "zeta_head": 0.03,
+   "ms_bow": 6.2,
+   "bow": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.71,
+    "pitch_s": 1.74,
+    "heave_s": 1.71
+   },
+   "zeta_bow": 0.03,
+   "bow_64": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.66,
+    "pitch_s": 1.8,
+    "heave_s": 1.71
+   },
+   "ms_beam": 6.2,
+   "beam": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.35,
+    "pitch_s": 1.51,
+    "heave_s": 1.35
+   },
+   "zeta_beam": 0.03
+  },
+  "SHALLOW": {
+   "hs": 1.65,
+   "ms_head": 34.2,
+   "head": {
+    "roll": 1.21,
+    "pitch": 0.27,
+    "heave": 0.15,
+    "roll_s": 9.07,
+    "pitch_s": 7.55,
+    "heave_s": 7.75
+   },
+   "zeta_head": 0.046,
+   "ms_bow": 30.0,
+   "bow": {
+    "roll": 1.73,
+    "pitch": 0.29,
+    "heave": 0.17,
+    "roll_s": 10.05,
+    "pitch_s": 6.92,
+    "heave_s": 7.75
+   },
+   "zeta_bow": 0.056,
+   "bow_64": {
+    "roll": 2.51,
+    "pitch": 1.03,
+    "heave": 0.33,
+    "roll_s": 9.72,
+    "pitch_s": 6.34,
+    "heave_s": 6.93
+   },
+   "ms_beam": 27.6,
+   "beam": {
+    "roll": 1.13,
+    "pitch": 0.25,
+    "heave": 0.13,
+    "roll_s": 11.24,
+    "pitch_s": 6.62,
+    "heave_s": 6.74
+   },
+   "zeta_beam": 0.047
+  }
+ }
+}

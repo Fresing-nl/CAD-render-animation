@@ -1,0 +1,35 @@
+08:11:34 start 0.2.523 98940 parts 101782 objects
+08:11:37 -- action joints_from_sheet
+08:11:50 ACTION make the sheet's joints (once) median 12.1354 draw 0.9846 peak 7104 12 joints
+08:11:52 -- action drag
+08:12:11 ACTION drag a joint: one step (value + scene update) median 0.3072 draw None peak 0 median of 20 steps per run
+08:12:25 ACTION drag a joint: one step drawn (the view redraws each step) median 0.9366 draw 0.6014 peak 0 s = value + update + draw
+08:12:26 -- action undo_after_drag
+08:13:05 ACTION Undo after a drag median 10.1788 draw 0.9133 peak 7740 s = ed.undo; the push in extra
+08:13:06 -- action joint_create
+08:13:45 ACTION a new rotate joint on the crane boom (create) median 5.9348 draw 0.9465 peak 7283 
+08:13:50 PROFILE a new rotate joint on the crane boom (create) 5.736 python 5.722
+08:14:38 ACTION a new slide joint on the crane boom (create) median 5.65 draw 0.9187 peak 7315 
+08:14:44 PROFILE a new slide joint on the crane boom (create) 5.855 python 5.838
+08:15:01 ACTION joint edit: move its axis median 0.3303 draw 0.6872 peak 7281 
+08:15:01 PROFILE joint edit: move its axis 0.365 python 0.365
+08:15:20 ACTION joint edit: turn <-> slide median 5.8282 draw 0.623 peak 7296 
+08:15:26 PROFILE joint edit: turn <-> slide 5.639 python 5.639
+08:15:34 -- action structure_click
+08:15:38 ACTION click a row in 2 Structure median 0.0148 draw 1.3763 peak 7274 
+08:15:39 -- action click_view
+08:16:26 ACTION click a part in the 3D view (window back) median 3.0046 draw 2.8483 peak 7328 hover look 738 ms; CRANE HOUSE CH-40: Flat face – axis at right angles to it
+08:16:27 ACTION hover: one mouse move's look (ray + face) median 0.0027 draw None peak 0 
+08:16:31 -- action joint_row
+08:16:41 ACTION click a joint's row (arrow + what it moves shown) median 0.0693 draw 3.2756 peak 7338 
+08:16:47 ACTION 3D-view redraw while the joint is shown median 0.0 draw 2.1587 peak 7334 s = nothing; draw s = the redraw
+08:16:52 -- action xviews
+08:17:07 ACTION Exploded views: open the window median 12.9712 draw 2.5707 peak 0 
+08:17:20 ACTION Exploded views: Explode whole median 2.1728 draw 1.8953 peak 7905 
+08:17:22 PROFILE Exploded views: Explode whole 1.487 python 1.487
+08:17:30 ACTION Exploded views: one drag step of a piece median 0.4386 draw 1.5886 peak 7770 101806 objects (xviews.BIG 20000: above it the drag moves a stand-in)
+08:17:30 PROFILE Exploded views: one drag step of a piece 0.439 python 0.439
+08:17:38 ACTION Exploded views: the Shown slider, one step (pieces placed) median 0.6485 draw 2.1188 peak 7703 
+08:17:39 PROFILE Exploded views: the Shown slider, one step (pieces placed) 0.727 python 0.727
+08:17:47 ACTION Exploded views: the Shown slider as the window sets it (stand-in) median 0.0135 draw 2.4201 peak 7702 
+08:18:01 DONE

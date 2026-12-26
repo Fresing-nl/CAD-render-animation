@@ -1,0 +1,4 @@
+leans most 2.88 deg at frame 32
+pose holds places: 0 values {'Travel': 4.0, 'Hoist': 3.0} joints 4.0 3.0
+built twice, apart m: 0.0
+pose used after Stop: hook lean deg 0.0 at [ 4. -0.  6.] expected x 4.0 z 6.0

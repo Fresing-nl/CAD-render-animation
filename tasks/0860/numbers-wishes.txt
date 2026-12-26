@@ -1,0 +1,60 @@
+shed: 0 problems · left out {'crane': 255, 'door_size': 164, 'annex': 226, 'pitch': 51, 'roof_lights': 91, 'mezzanine': 228, 'roof': 61, 'windows': 101} · looks {'timber': 839, 'farm': 778, 'brickworks': 206, 'shipyard': 44, 'logistics': 44, 'concrete70': 44, 'assembly': 45} · 0.3 ms each, the slowest 1.6 ms
+    left annex: S 3: A shed has no offices.
+    left crane: M 1: A shed has no frames to carry an overhead crane.
+    left door_size: L 2: That wall takes a door of at most 1.50 m, not 1.60 m.
+    left mezzanine: L 5: A shed is too low for a mezzanine.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof: M 10: A shed 2.90 m wide is too narrow for a saw-tooth roof.
+    left roof_lights: L 5: Strips of roof light lie in a sloped roof only.
+    left windows: L 23: Under eaves of 2.60 m the windows are at eye height.
+small: 0 problems · left out {'crane': 206, 'door': 109, 'pitch': 24, 'roof_lights': 101, 'mezzanine': 221, 'door_size': 187, 'windows': 93, 'annex': 10} · looks {'concrete70': 336, 'logistics': 180, 'brickworks': 644, 'farm': 225, 'timber': 387, 'shipyard': 44, 'assembly': 184} · 0.5 ms each, the slowest 1.2 ms
+    left annex: L 71: Under eaves of 2.60 m there is no lower part beside the hall.
+    left crane: M 1: Eaves of 7.00 m are too low for a crane over the doors: it needs 7.10 m.
+    left door: L 2: Only 1 of 4 big doors fit.
+    left door_size: M 13: Between two columns a door is at most 3.40 m wide, not 5.30 m.
+    left mezzanine: L 5: The hall is too low for a mezzanine: people stand on it and walk under it.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof_lights: L 5: Strips of roof light lie in a sloped roof only.
+    left windows: L 23: Under eaves of 4.70 m the windows are at eye height.
+machine: 0 problems · left out {'mezzanine': 556, 'door': 25, 'pitch': 41, 'roof_lights': 153, 'door_size': 186, 'crane': 79, 'windows': 41, 'crane_smaller': 7} · looks {'logistics': 404, 'concrete70': 390, 'assembly': 632, 'brickworks': 262, 'timber': 220, 'shipyard': 44, 'farm': 48} · 1.4 ms each, the slowest 9.8 ms
+    left crane: S 15: Eaves of 3.50 m are too low for a crane over the doors: it needs 7.70 m.
+    left crane_smaller: L 407: Under these eaves a crane of 3.2 t fits, not 5 t.
+    left door: L 2: Only 2 of 4 big doors fit.
+    left door_size: M 13: Between two columns a door is at most 4.90 m wide, not 8.60 m.
+    left mezzanine: M 1: The hall is too low for a mezzanine: people stand on it and walk under it.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof_lights: L 5: Strips of roof light lie in a sloped roof only.
+    left windows: S 63: Under eaves of 5.30 m the windows are at eye height.
+fabrication: 0 problems · left out {'pitch': 32, 'door_size': 363, 'crane': 218, 'mezzanine': 41, 'roof_lights': 77, 'windows': 2, 'crane_smaller': 4, 'door': 9} · looks {'concrete70': 466, 'shipyard': 717, 'brickworks': 48, 'assembly': 221, 'logistics': 462, 'timber': 38, 'farm': 48} · 1.7 ms each, the slowest 6.2 ms
+    left crane: L 14: The hall is 43.70 m wide: an overhead crane spans at most 35.00 m.
+    left crane_smaller: L 359: Under these eaves a crane of 16 t fits, not 20 t.
+    left door: M 904: Only 1 of 2 big doors fit in the end wall.
+    left door_size: M 13: Between two columns a door is at most 5.00 m wide, not 13.50 m.
+    left mezzanine: S 39: The hall is too low for a mezzanine: people stand on it and walk under it.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof_lights: L 74: Strips of roof light lie in a sloped roof only.
+    left windows: S 297: Under eaves of 5.00 m the windows are at eye height.
+assembly: 0 problems · left out {'door_size': 447, 'pitch': 50, 'roof_lights': 124, 'crane': 268, 'mezzanine': 20, 'door': 6, 'crane_smaller': 1} · looks {'assembly': 1023, 'logistics': 597, 'brickworks': 48, 'shipyard': 202, 'timber': 38, 'farm': 48, 'concrete70': 44} · 1.9 ms each, the slowest 5.4 ms
+    left crane: L 14: The hall is 58.20 m wide: an overhead crane spans at most 35.00 m.
+    left crane_smaller: L 1220: Under these eaves a crane of 40 t fits, not 50 t.
+    left door: L 935: Only 2 of 3 big doors fit in the end wall.
+    left door_size: L 2: 4 doors in the end wall: each 7.40 m wide instead of 10.00 m.
+    left mezzanine: M 100: The hall leaves no corner for a mezzanine.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof_lights: L 5: Strips of roof light lie in a sloped roof only.
+warehouse: 0 problems · left out {'crane': 180, 'roof_lights': 262, 'door': 15, 'pitch': 115, 'roof': 169, 'mezzanine': 199, 'door_size': 96, 'windows': 2} · looks {'logistics': 1202, 'brickworks': 48, 'concrete70': 391, 'timber': 38, 'shipyard': 44, 'assembly': 229, 'farm': 48} · 3.8 ms each, the slowest 46.6 ms
+    left crane: M 1: The hall stands on inner columns: an overhead crane is added by hand there.
+    left door: L 2: Only 3 of 4 big doors fit.
+    left door_size: M 13: Between two columns a door is at most 6.50 m wide, not 6.90 m.
+    left mezzanine: L 5: The hall leaves no corner for a mezzanine.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof: M 4: A warehouse 35.00 m wide stands on inner columns under a flat roof.
+    left roof_lights: L 2: Strips of roof light lie in a sloped roof only.
+    left windows: S 297: Under eaves of 4.50 m the windows are at eye height.
+shipyard: 0 problems · left out {'door_size': 612, 'pitch': 88, 'roof_lights': 124, 'crane': 375, 'door': 1} · looks {'shipyard': 1338, 'brickworks': 48, 'assembly': 221, 'timber': 38, 'logistics': 263, 'farm': 48, 'concrete70': 44} · 3.3 ms each, the slowest 9.4 ms
+    left crane: S 12: A crane's rail lies at most 28.80 m high: these doors are too high for one.
+    left door: L 935: Only 1 of 3 big doors fit in the end wall.
+    left door_size: L 2: 4 doors in the end wall: each 12.10 m wide instead of 36.00 m.
+    left pitch: M 4: Such a roof takes 1° to 30°: 30° is used.
+    left roof_lights: L 5: Strips of roof light lie in a sloped roof only.
+problems in all: 0

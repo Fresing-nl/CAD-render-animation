@@ -1,0 +1,3232 @@
+{
+ "look_versions": {
+  "0477a": "0.2.367",
+  "0481a": "0.2.440",
+  "0549a": "0.2.476",
+  "0549": null,
+  "0519": "0.2.368",
+  "0553b": "0.2.481",
+  "0564": "0.2.424"
+ },
+ "rows": [
+  {
+   "pic": "img/air_blast.jpg",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "96e49538 2026-11-21 Task 0280: stop 60's camera rides on the table, guide pictures, before",
+   "version": "0.2.201",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/app_after_import.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "e3368442 2026-11-21 Task 0259: the app's window, joint arrows and hover pictures on the ne",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/backups_window.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "452cc7a1 2026-11-23 Task 0282: function dialogs become windows that stay open (0.2.213)",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/blender_switch.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "bebca91f 2026-12-12 Merge main, version 0.2.474: the Outdoor tab (task 0627b)",
+   "version": "0.2.474",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/carbon.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "401a67e0 2026-11-24 Task 0318: independent tester's faults fixed (chamfers not spheres, we",
+   "version": "0.2.232",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/coolant.jpg",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "96e49538 2026-11-21 Task 0280: stop 60's camera rides on the table, guide pictures, before",
+   "version": "0.2.201",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/coolant_liquid.jpg",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "707a56f9 2026-11-25 Task 0346: the bake reads the machine at the first frame; the cache's ",
+   "version": "0.2.258",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/cutaway.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "ffe14b07 2026-11-21 Task 0259: guide pictures of the crane made again; the people stop's t",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/decals.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "ffe14b07 2026-11-21 Task 0259: guide pictures of the crane made again; the people stop's t",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/demo_overview.jpg",
+   "where": [
+    "150-demo.md"
+   ],
+   "commit": "b1c0eb1c 2026-11-20 Task 0247: the cut \u2013 the public demo is \"Vessel in a wind park\"",
+   "version": "0.2.184",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/dialog_8_make_crane.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "452cc7a1 2026-11-23 Task 0282: function dialogs become windows that stay open (0.2.213)",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/finishes_sheet.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "1c75d0c4 2026-11-24 0274: hammertone with F1 Voronoi (+38 % instead of +110 %); guide shee",
+   "version": "0.2.220",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/first_setup_company.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "63e51007 2026-12-02 0448: first start and Set-up window \u2013 what you pick is what you get, t",
+   "version": "0.2.311",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/first_setup_done.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "63e51007 2026-12-02 0448: first start and Set-up window \u2013 what you pick is what you get, t",
+   "version": "0.2.311",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/first_setup_hub.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "63e51007 2026-12-02 0448: first start and Set-up window \u2013 what you pick is what you get, t",
+   "version": "0.2.311",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/first_setup_pc.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "63e51007 2026-12-02 0448: first start and Set-up window \u2013 what you pick is what you get, t",
+   "version": "0.2.311",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/first_setup_welcome.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "63e51007 2026-12-02 0448: first start and Set-up window \u2013 what you pick is what you get, t",
+   "version": "0.2.311",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/first_setup_work.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "bebca91f 2026-12-12 Merge main, version 0.2.474: the Outdoor tab (task 0627b)",
+   "version": "0.2.474",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/form_workspace_save.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "452cc7a1 2026-11-23 Task 0282: function dialogs become windows that stay open (0.2.213)",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/gear_window.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "4a185daf 2026-12-07 Task 0546: no tick for a set rated below its load, node words at the p",
+   "version": "0.2.402",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/gear_wrap.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "ab6f7d49 2026-12-12 Task 0604f: slings round a part made visible \u2013 test model, tour stop, ",
+   "version": "0.2.492",
+   "looks_after": []
+  },
+  {
+   "pic": "img/gear_wrap_crop.jpg",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "ab6f7d49 2026-12-12 Task 0604f: slings round a part made visible \u2013 test model, tour stop, ",
+   "version": "0.2.492",
+   "looks_after": []
+  },
+  {
+   "pic": "img/help_menu.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "4bc10645 2026-11-18 Guide: all side-panel pictures re-made for the new side panel (task 00",
+   "version": "0.2.150",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/hub_card_progress.png",
+   "where": [
+    "140-tour.md"
+   ],
+   "commit": "b2f7a74d 2026-11-23 Task 0275: Making the Learning hub card (progress, Hide, Stop, ready, ",
+   "version": "0.2.211",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/hub_card_ready.png",
+   "where": [
+    "140-tour.md"
+   ],
+   "commit": "b2f7a74d 2026-11-23 Task 0275: Making the Learning hub card (progress, Hide, Stop, ready, ",
+   "version": "0.2.211",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/instructions_step.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "9326b0de 2026-12-11 Task 0534: assembly instructions \u2013 a picture per Build step and a PDF ",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/lead_bars.png",
+   "where": [
+    "090-motion/110-lead-motions.md"
+   ],
+   "commit": "92e32d62 2026-12-11 Task 0572c: the strip's tour stop, PC-check line, function entry, guid",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/lead_motions_editor.png",
+   "where": [
+    "090-motion/110-lead-motions.md"
+   ],
+   "commit": "92e32d62 2026-12-11 Task 0572c: the strip's tour stop, PC-check line, function entry, guid",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/lead_motions_menu.png",
+   "where": [
+    "090-motion/110-lead-motions.md"
+   ],
+   "commit": "0979e65f 2026-12-12 Lead motions drop-down: Show in the menu, diamond on composites, stop ",
+   "version": "0.2.493",
+   "looks_after": []
+  },
+  {
+   "pic": "img/learn_question.png",
+   "where": [
+    "040-usage.md"
+   ],
+   "commit": "4f756d0f 2026-11-18 Task 0208: learn as you go \u2013 the question teaches, My learning list, o",
+   "version": "0.2.158",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/learn_window.png",
+   "where": [
+    "030-learn.md"
+   ],
+   "commit": "f909bff6 2026-12-03 Task 0304: Learn window \u2013 Basics chapter and one lesson per workspace ",
+   "version": "0.2.340",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/learning_list.png",
+   "where": [
+    "040-usage.md"
+   ],
+   "commit": "452cc7a1 2026-11-23 Task 0282: function dialogs become windows that stay open (0.2.213)",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/left_hub.png",
+   "where": [
+    "030-learn.md"
+   ],
+   "commit": "0ef02102 2026-11-21 Task 0260: two panels \u2013 the left panel (Live preview, Build & play, Wo",
+   "version": "0.2.194",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/left_panel.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "0ef02102 2026-11-21 Task 0260: two panels \u2013 the left panel (Live preview, Build & play, Wo",
+   "version": "0.2.194",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/lesson_lay.jpg",
+   "where": [
+    "030-learn.md"
+   ],
+   "commit": "d7fc8544 2026-12-13 Task 0535: lesson \"Lay vessel\" \u2013 one power cable from a carousel to th",
+   "version": "0.2.517",
+   "looks_after": []
+  },
+  {
+   "pic": "img/lesson_show_me.jpg",
+   "where": [
+    "030-learn.md"
+   ],
+   "commit": "a0db4dde 2026-11-20 Task 0230: merge main (0236 took 0.2.181): this task is 0.2.182 \u2013 vers",
+   "version": "0.2.182",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/lifting_marks_camera.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "b2b8413f 2026-12-04 Lifting plans from the user tests (task 0533): empty chart CSV, boom l",
+   "version": "0.2.361",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/lifting_plan_dxf.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "a2604fe5 2026-11-29 Task 0412: Plan and drawings panel, the PDF plan sheet, DXF export, PC",
+   "version": "0.2.293",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/lifting_plan_gear.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "ebc5689f 2026-12-08 0547: the printed plan names the gear set and lists its gear (item, WL",
+   "version": "0.2.422",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/lifting_plan_sheet.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "f8202f1f 2026-12-01 Task 0412: report \u2013 green full run 46552232362, samples in tasks/img, ",
+   "version": "0.2.304",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/look_fresing_light.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "05276cd8 2026-12-12 Task 0549b: Look \u2013 Dark, Fresing Light or Follow Windows [full run]",
+   "version": "0.2.492",
+   "looks_after": []
+  },
+  {
+   "pic": "img/looks.jpg",
+   "where": [
+    "100-scene/010-light-look.md"
+   ],
+   "commit": "ffe14b07 2026-11-21 Task 0259: guide pictures of the crane made again; the people stop's t",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/make_strip_narrow.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "44393bc4 2026-11-24 Task 0308: Make \u2013 large icons, the outputs strip in every output windo",
+   "version": "0.2.220",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/make_strip_wide.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "44393bc4 2026-11-24 Task 0308: Make \u2013 large icons, the outputs strip in every output windo",
+   "version": "0.2.220",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/maker_doors.jpg",
+   "where": [
+    "100-scene/070-workshop-doors.md"
+   ],
+   "commit": "e31288e2 2026-12-12 0622d: doors that open \u2013 tour stop, PC-check line, function entry, gui",
+   "version": "0.2.492",
+   "looks_after": []
+  },
+  {
+   "pic": "img/maker_plan.png",
+   "where": [
+    "100-scene/040-surroundings-maker.md"
+   ],
+   "commit": "267091e5 2026-12-10 Task 0619: the Surroundings maker window and the floor plan under the ",
+   "version": "0.2.449",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_scale.png",
+   "where": [
+    "100-scene/040-surroundings-maker.md"
+   ],
+   "commit": "267091e5 2026-12-10 Task 0619: the Surroundings maker window and the floor plan under the ",
+   "version": "0.2.449",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_terrain.png",
+   "where": [
+    "100-scene/090-outdoor-terrain.md"
+   ],
+   "commit": "355e5c01 2026-12-11 Task 0627b: the page says the size it will make (whole tiles), View's ",
+   "version": "0.2.466",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_terrain_map.png",
+   "where": [
+    "100-scene/090-outdoor-terrain.md"
+   ],
+   "commit": "355e5c01 2026-12-11 Task 0627b: the page says the size it will make (whole tiles), View's ",
+   "version": "0.2.466",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_workshop_inside.jpg",
+   "where": [
+    "100-scene/080-workshop-machine.md"
+   ],
+   "commit": "adfefe52 2026-12-11 Task 0620e: the Workshop tab's visible bits \u2013 tour stops, PC check, fu",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_workshop_outside.jpg",
+   "where": [
+    "100-scene/050-workshop.md"
+   ],
+   "commit": "adfefe52 2026-12-11 Task 0620e: the Workshop tab's visible bits \u2013 tour stops, PC check, fu",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_workshop_rooms.png",
+   "where": [
+    "100-scene/060-workshop-rooms.md"
+   ],
+   "commit": "adfefe52 2026-12-11 Task 0620e: the Workshop tab's visible bits \u2013 tour stops, PC check, fu",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/maker_workshop_simple.png",
+   "where": [
+    "100-scene/050-workshop.md"
+   ],
+   "commit": "adfefe52 2026-12-11 Task 0620e: the Workshop tab's visible bits \u2013 tour stops, PC check, fu",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/material_picker.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "6b48c27a 2026-11-29 Task 0410: material picker names read whole (two lines, no two buttons",
+   "version": "0.2.293",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/material_sheet.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "401a67e0 2026-11-24 Task 0318: independent tester's faults fixed (chamfers not spheres, we",
+   "version": "0.2.232",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/measure_menu.png",
+   "where": [
+    "090-motion/120-measure.md"
+   ],
+   "commit": "4d61470f 2026-11-29 Task 0395: Size line in Measure, File > Export mesh (STL / OBJ / glTF)",
+   "version": "0.2.286",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/milling_marks.jpg",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "96e49538 2026-11-21 Task 0280: stop 60's camera rides on the table, guide pictures, before",
+   "version": "0.2.201",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/own_gear_use.jpg",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "bebca91f 2026-12-12 Merge main, version 0.2.474: the Outdoor tab (task 0627b)",
+   "version": "0.2.474",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/own_gear_use_crop.jpg",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "bebca91f 2026-12-12 Merge main, version 0.2.474: the Outdoor tab (task 0627b)",
+   "version": "0.2.474",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/own_gear_window.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "47ff3d91 2026-12-11 Task 0606: Make lifting gear \u2013 tests, tour stop, PC check, guide; the ",
+   "version": "0.2.463",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_1_import.png",
+   "where": [
+    "060-import.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_1_import_start.png",
+   "where": [
+    "050-start.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_1_imported_models.png",
+   "where": [
+    "060-import.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_2_cleanup.png",
+   "where": [
+    "070-structure.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_2_place.png",
+   "where": [
+    "070-structure.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_2_structure.png",
+   "where": [
+    "070-structure.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_2_visibility.png",
+   "where": [
+    "070-structure.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_cutaway.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_decals.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_faces.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_find.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_looks.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_rule_sets.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_rules.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_schemes.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_welds.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_welds_cad.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_3_xray.png",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_air.png",
+   "where": [
+    "090-motion/140-cnc.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_chips.png",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_cnc.png",
+   "where": [
+    "090-motion/140-cnc.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_coolant.png",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_coupling.png",
+   "where": [
+    "090-motion/010-couplings.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_cylinders.png",
+   "where": [
+    "090-motion/020-cylinders.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_flex.png",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_flex_chain.png",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "b215a27c 2026-11-29 Task 0376: hose ID band, cables inside open chains, CAD rope \u00d8 and she",
+   "version": "0.2.286",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/panel_4_flex_empty.png",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_milling.png",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_motion.png",
+   "where": [
+    "090-motion/000-motion.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_motion_start.png",
+   "where": [
+    "090-motion/000-motion.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_poses.png",
+   "where": [
+    "090-motion/090-poses.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_rotary.png",
+   "where": [
+    "090-motion/140-cnc.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_toolchange_arm.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_toolchange_atc.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_toolchange_manual.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_toolpath.png",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_tools.png",
+   "where": [
+    "090-motion/150-tools.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_4_waycover.png",
+   "where": [
+    "090-motion/040-way-covers.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_camera.png",
+   "where": [
+    "100-scene/170-camera.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_house.png",
+   "where": [
+    "100-scene/160-house.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_output.png",
+   "where": [
+    "100-scene/190-image-size.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_props.png",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_scene.png",
+   "where": [
+    "100-scene/010-light-look.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_screens.png",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "a948834f 2026-12-13 Task 0579c: drag a screen's corners, edges and middle in the view [ful",
+   "version": "0.2.517",
+   "looks_after": []
+  },
+  {
+   "pic": "img/panel_5_shots.png",
+   "where": [
+    "100-scene/180-saved-scenes.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_surroundings.png",
+   "where": [
+    "100-scene/030-surroundings.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_turntable.png",
+   "where": [
+    "100-scene/200-turntable.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_vessel_motion.png",
+   "where": [
+    "100-scene/120-vessel-motion.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_vessel_work.png",
+   "where": [
+    "100-scene/130-vessel-work.md"
+   ],
+   "commit": "72a8aa7a 2026-12-11 Task 0403: guide pictures of Vessel motion and Vessel at work; the lab",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_weather.png",
+   "where": [
+    "100-scene/110-weather.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_5_web3d.png",
+   "where": [
+    "100-scene/210-web3d.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_animation.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_back_to_cad.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_brand.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_camera_path.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_camera_ride.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_cards.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_clash.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_fade.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_finishing.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_gcode.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_gcode_air.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_gcode_coolant.png",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_gcode_toolchange.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_labels.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_lead_step.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "5dd62f6c 2026-12-02 Task 0460: the Lead motion step's guide picture with its start line [f",
+   "version": "0.2.323",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/panel_6_motor.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_music.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_people.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_product_video.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_sequence.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_trails.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_6_watermark.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_7_queue.png",
+   "where": [
+    "120-queue.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_equipment.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_hook.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_load.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_path.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_plan.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_rigging.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_8_lifting_zones.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_cable_sea.png",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_cables.png",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_spools.png",
+   "where": [
+    "090-motion/070-drums.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_top_make.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_top_tabs.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_top_workspace.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "4bc10645 2026-11-18 Guide: all side-panel pictures re-made for the new side panel (task 00",
+   "version": "0.2.150",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/panel_tour.png",
+   "where": [
+    "140-tour.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_tracks.png",
+   "where": [
+    "090-motion/080-tracks.md"
+   ],
+   "commit": "c4f9b4d1 2026-12-09 Task 0481b: side-panel pictures retaken in the new look, report, done",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/panel_update.png",
+   "where": [
+    "050-start.md"
+   ],
+   "commit": "4bc10645 2026-11-18 Guide: all side-panel pictures re-made for the new side panel (task 00",
+   "version": "0.2.150",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/panel_update_done.png",
+   "where": [
+    "050-start.md"
+   ],
+   "commit": "4bc10645 2026-11-18 Guide: all side-panel pictures re-made for the new side panel (task 00",
+   "version": "0.2.150",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/people_meet.jpg",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "ffe14b07 2026-11-21 Task 0259: guide pictures of the crane made again; the people stop's t",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/pick_row.png",
+   "where": [
+    "070-structure.md"
+   ],
+   "commit": "4277286c 2026-12-11 Task 0553b: the level row Part, Sub, 1, 2, 3, Top in the 3D view's hea",
+   "version": "0.2.469",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/props_lineup.jpg",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "e491ab43 2026-11-16 Task 0155: props for scale in detail \u2013 a posable person (6 poses, 3 he",
+   "version": "0.2.122",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/props_people.jpg",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "e491ab43 2026-11-16 Task 0155: props for scale in detail \u2013 a posable person (6 poses, 3 he",
+   "version": "0.2.122",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/quiet_header.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "8f76c299 2026-11-20 Task 0241: a quiet window \u2013 the 3D view header, tool header, top bar, ",
+   "version": "0.2.181",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/quiet_menus.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "ddd7eee5 2026-11-25 Task 0367: shorter top-bar menus, Blender's side-panel tabs (Item, glT",
+   "version": "0.2.261",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/quiet_splash.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "8f76c299 2026-11-20 Task 0241: a quiet window \u2013 the 3D view header, tool header, top bar, ",
+   "version": "0.2.181",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/render_crane.jpg",
+   "where": [
+    "000-head.md"
+   ],
+   "commit": "ffe14b07 2026-11-21 Task 0259: guide pictures of the crane made again; the people stop's t",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/render_view_window.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "ca07ac1d 2026-12-03 0467: Render this view opens a small settings window first; Render ima",
+   "version": "0.2.333",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/rust.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "401a67e0 2026-11-24 Task 0318: independent tester's faults fixed (chamfers not spheres, we",
+   "version": "0.2.232",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/screens.jpg",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "a455cc94 2026-12-13 Task 0579b4: screen tour stop, PC-check line, function entries, guide,",
+   "version": "0.2.512",
+   "looks_after": []
+  },
+  {
+   "pic": "img/screens_ready.jpg",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "71a4b59c 2026-12-13 Task 0579e: ready-made screens \u2013 monitors in five styles, control desk",
+   "version": "0.2.517",
+   "looks_after": []
+  },
+  {
+   "pic": "img/screens_shape.jpg",
+   "where": [
+    "100-scene/140-props.md"
+   ],
+   "commit": "a948834f 2026-12-13 Task 0579c: drag a screen's corners, edges and middle in the view [ful",
+   "version": "0.2.517",
+   "looks_after": []
+  },
+  {
+   "pic": "img/search_window.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "81785301 2026-12-08 0537c: one search inside the app \u2013 functions, guide sections and lesso",
+   "version": "0.2.422",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_about.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_assets.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_backups.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_colours.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "421ed6d9 2026-12-07 0476a: the Settings picture of Show a row's parts; the Colours page pi",
+   "version": "0.2.389",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_exports.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_general.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_keys.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_keys_changed.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_lessons.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_libraries.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "7141044c 2026-12-05 Task 0506: libraries by address, Online Essentials off once [full run]",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_locations.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_panel.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_part_show.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "421ed6d9 2026-12-07 0476a: the Settings picture of Show a row's parts; the Colours page pi",
+   "version": "0.2.389",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/settings_updates.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/setup_crane_chart.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "05bcf018 2026-11-18 Task 0203: guide pictures of the crane set-up",
+   "version": "0.2.156",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/setup_crane_luff.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "05bcf018 2026-11-18 Task 0203: guide pictures of the crane set-up",
+   "version": "0.2.156",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/setup_crane_masses.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "05bcf018 2026-11-18 Task 0203: guide pictures of the crane set-up",
+   "version": "0.2.156",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/setup_crane_other.png",
+   "where": [
+    "130-lifting.md"
+   ],
+   "commit": "05bcf018 2026-11-18 Task 0203: guide pictures of the crane set-up",
+   "version": "0.2.156",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/setup_window.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "4ef08287 2026-11-18 Task 0062: the Set-up window wired in (Make, Mechanisms, its own tab o",
+   "version": "0.2.150",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/sidebar_sections.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "f5da8ee1 2026-12-09 Task 0481b: first 45 side-panel pictures retaken in the new look",
+   "version": "0.2.440",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/step_bars.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "deec2db8 2026-12-07 Task 0480d: the animation's steps as bars on the time line [full run]",
+   "version": "0.2.389",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/steps_together.jpg",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "52a8c444 2026-12-05 0480b: tour stop, PC-check line, function entry, guide section, real-a",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/steps_together_crop.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "52a8c444 2026-12-05 0480b: tour stop, PC-check line, function entry, guide section, real-a",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/toolchange_person.jpg",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "0dc9abe9 2026-11-21 Task 0249: the small test mill becomes an invented VMC (X 1000 x Y 500",
+   "version": "0.2.193",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/toolchange_person_trolley.jpg",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "0dc9abe9 2026-11-21 Task 0249: the small test mill becomes an invented VMC (X 1000 x Y 500",
+   "version": "0.2.193",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/tools.jpg",
+   "where": [
+    "090-motion/150-tools.md"
+   ],
+   "commit": "4585f329 2026-11-08 Tool library: Tools panel, operators, PC-check line, guide chapter and",
+   "version": "0.2.34",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/usage_bar.png",
+   "where": [
+    "040-usage.md"
+   ],
+   "commit": "0c453b67 2026-11-21 Task 0278: Live preview and Build & play only on the left panel; Favou",
+   "version": "0.2.202",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/usage_window.png",
+   "where": [
+    "040-usage.md"
+   ],
+   "commit": "65044d73 2026-12-04 Task 0477a: app colour and highlight colour in Settings (tab Colours);",
+   "version": "0.2.359",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/use_new_looks.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "0f8445a0 2026-12-04 Task 0360: the Use the new Fresing looks picture lists Deck too",
+   "version": "0.2.357",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_cables_looks.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "6d2cd7a2 2026-11-23 Task 0263: winch and spool test models at real size; the winch drum ho",
+   "version": "0.2.216",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_cables_luffed.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "6d2cd7a2 2026-11-23 Task 0263: winch and spool test models at real size; the winch drum ho",
+   "version": "0.2.216",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_cables_rope.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "6d2cd7a2 2026-11-23 Task 0263: winch and spool test models at real size; the winch drum ho",
+   "version": "0.2.216",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_cables_served.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "7e6743b6 2026-11-16 Task 0164: close-up renders, guide picture",
+   "version": "0.2.123",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_cables_winch.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "6d2cd7a2 2026-11-23 Task 0263: winch and spool test models at real size; the winch drum ho",
+   "version": "0.2.216",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_chain_types.jpg",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "a69ec062 2026-11-23 Task 0262: the gantry routers x 2.5 on a stand, the drag-chain router ",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_clash.png",
+   "where": [
+    "110-animation.md"
+   ],
+   "commit": "57f500a5 2026-11-28 Task 0373: guide pictures tool sets All functions itself, refuses blan",
+   "version": "0.2.273",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_drawn_cable.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "6d2cd7a2 2026-11-23 Task 0263: winch and spool test models at real size; the winch drum ho",
+   "version": "0.2.216",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_drawn_hose.jpg",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "b23ef3cf 2026-11-23 Task 0261: the cylinder arm and the hose arm x 3, the mesh crane x 2.5",
+   "version": "0.2.210",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_find_in.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "15ce9ac1 2026-12-12 Task 0658: a sorting rule's line names the group it gave the part [ful",
+   "version": "0.2.470",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/view_flex_avoid.jpg",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "6945eac5 2026-11-24 Task 0298: fixes after the independent tests, tour stops, PC check lin",
+   "version": "0.2.220",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_flex_before_after.jpg",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "b23ef3cf 2026-11-23 Task 0261: the cylinder arm and the hose arm x 3, the mesh crane x 2.5",
+   "version": "0.2.210",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_flex_chains.jpg",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "a69ec062 2026-11-23 Task 0262: the gantry routers x 2.5 on a stand, the drag-chain router ",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_flex_kinds.jpg",
+   "where": [
+    "090-motion/050-hoses.md"
+   ],
+   "commit": "b23ef3cf 2026-11-23 Task 0261: the cylinder arm and the hose arm x 3, the mesh crane x 2.5",
+   "version": "0.2.210",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_hover.png",
+   "where": [
+    "090-motion/000-motion.md"
+   ],
+   "commit": "e3368442 2026-11-21 Task 0259: the app's window, joint arrows and hover pictures on the ne",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_joint_shown.png",
+   "where": [
+    "090-motion/000-motion.md"
+   ],
+   "commit": "6917c727 2026-12-05 Task 0502: joint arrow styles in Settings > Colours \u2013 both ways with l",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_joints.png",
+   "where": [
+    "090-motion/000-motion.md"
+   ],
+   "commit": "e3368442 2026-11-21 Task 0259: the app's window, joint arrows and hover pictures on the ne",
+   "version": "0.2.200",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_part_show_looks.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "d7c30939 2026-12-06 Task 0476a: fixes from the first lane run",
+   "version": "0.2.389",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_right_click.png",
+   "where": [
+    "020-start-here.md"
+   ],
+   "commit": "232c4d18 2026-12-12 Task 0658: right-click a part > Find in \u2013 every list the part is in, o",
+   "version": "0.2.470",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/view_rotary.png",
+   "where": [
+    "090-motion/140-cnc.md"
+   ],
+   "commit": "13a7817d 2026-11-22 Task 0250: way covers follow Y on the three mills, the site's 3D model",
+   "version": "0.2.205",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_sea_cutaway.jpg",
+   "where": [
+    "090-motion/060-cables.md"
+   ],
+   "commit": "bd2c260a 2026-11-14 Task 0122: guide pictures of the changed models re-made (crane, machin",
+   "version": "0.2.99",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_spools.jpg",
+   "where": [
+    "090-motion/070-drums.md"
+   ],
+   "commit": "6d2cd7a2 2026-11-23 Task 0263: winch and spool test models at real size; the winch drum ho",
+   "version": "0.2.216",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_spools_full.jpg",
+   "where": [
+    "090-motion/070-drums.md"
+   ],
+   "commit": "16ebce82 2026-12-01 0409 WIP: app tests of the eased leave and the riding drum, guide pict",
+   "version": "0.2.310",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_toolchange_arm.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "13a7817d 2026-11-22 Task 0250: way covers follow Y on the three mills, the site's 3D model",
+   "version": "0.2.205",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_toolchange_atc.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "a69ec062 2026-11-23 Task 0262: the gantry routers x 2.5 on a stand, the drag-chain router ",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_toolchange_hand.png",
+   "where": [
+    "090-motion/160-tool-changes.md"
+   ],
+   "commit": "a69ec062 2026-11-23 Task 0262: the gantry routers x 2.5 on a stand, the drag-chain router ",
+   "version": "0.2.213",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_toolpath.png",
+   "where": [
+    "090-motion/130-milling.md"
+   ],
+   "commit": "0dc9abe9 2026-11-21 Task 0249: the small test mill becomes an invented VMC (X 1000 x Y 500",
+   "version": "0.2.193",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_tracks.jpg",
+   "where": [
+    "090-motion/080-tracks.md"
+   ],
+   "commit": "bd2c260a 2026-11-14 Task 0122: guide pictures of the changed models re-made (crane, machin",
+   "version": "0.2.99",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/view_waycover.png",
+   "where": [
+    "090-motion/040-way-covers.md"
+   ],
+   "commit": "57f500a5 2026-11-28 Task 0373: guide pictures tool sets All functions itself, refuses blan",
+   "version": "0.2.273",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/web3d_motions.png",
+   "where": [
+    "100-scene/210-web3d.md"
+   ],
+   "commit": "f78403ef 2026-11-24 Task 0310: the lead motions as sliders on the web 3D page (0.2.238)",
+   "version": "0.2.238",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/web3d_phone.jpg",
+   "where": [
+    "100-scene/210-web3d.md"
+   ],
+   "commit": "d35c8a6a 2026-11-17 Task 0179: web player on a phone \u2013 one saved-views control, nothing ov",
+   "version": "0.2.139",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/welds.jpg",
+   "where": [
+    "080-looks.md"
+   ],
+   "commit": "49ffa0fb 2026-11-24 Task 0319: ground-flush butt welds (one band, square ends), guide pict",
+   "version": "0.2.220",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/window_import_options.png",
+   "where": [
+    "060-import.md"
+   ],
+   "commit": "cdc0b6fa 2026-12-02 0341 WIP: PC-check line, guide, picture, function list, report design",
+   "version": "0.2.324",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/window_import_settings.png",
+   "where": [
+    "060-import.md"
+   ],
+   "commit": "19ea1056 2026-12-01 0342: tour stop, PC-check line, guide, function list, real-app steps; ",
+   "version": "0.2.310",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/workspace_stars.png",
+   "where": [
+    "010-layout.md"
+   ],
+   "commit": "7cd388f9 2026-11-24 Task 0321: workspaces Welding, Machine builder, Video producer, Houses",
+   "version": "0.2.237",
+   "looks_after": [
+    "0477a",
+    "0481a",
+    "0549a",
+    "0519",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/xviews_drag.png",
+   "where": [
+    "090-motion/100-exploded-views.md"
+   ],
+   "commit": "a6494b63 2026-12-05 0480c: PC-check and Heavy lines, two tour stops, function entry, guide",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/xviews_inside.jpg",
+   "where": [
+    "090-motion/100-exploded-views.md"
+   ],
+   "commit": "18f5a436 2026-12-05 0480c: report pictures (2560 px + 100 % crops), the guide's third pict",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  },
+  {
+   "pic": "img/xviews_trails.jpg",
+   "where": [
+    "090-motion/100-exploded-views.md"
+   ],
+   "commit": "f984c4ec 2026-12-10 Task 0480h: trail lines on an exploded view (stills, turntable, video,",
+   "version": "0.2.446",
+   "looks_after": [
+    "0549a",
+    "0553b"
+   ]
+  },
+  {
+   "pic": "img/xviews_window.png",
+   "where": [
+    "090-motion/100-exploded-views.md"
+   ],
+   "commit": "a6494b63 2026-12-05 0480c: PC-check and Heavy lines, two tour stops, function entry, guide",
+   "version": "0.2.374",
+   "looks_after": [
+    "0481a",
+    "0549a",
+    "0553b",
+    "0564"
+   ]
+  }
+ ],
+ "unused": []
+}

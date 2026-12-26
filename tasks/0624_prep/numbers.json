@@ -1,0 +1,40 @@
+{
+ "build_s": 1.914,
+ "objects": 42,
+ "triangles": {
+  "roof hall": 60,
+  "trim hall": 48,
+  "roof shop": 12,
+  "steel hall": 1760,
+  "steel shop": 168,
+  "mezzanine m1": 896,
+  "markings": 89
+ },
+ "mezzanine_deck_change": {
+  "s": 0.016,
+  "rebuilt": 1
+ },
+ "stair_turned": {
+  "s": 0.0151,
+  "rebuilt": 1
+ },
+ "marking_change": {
+  "s": 0.0118,
+  "rebuilt": 1
+ },
+ "hall_eaves_change": {
+  "s": 0.0755,
+  "rebuilt": 34
+ },
+ "hall_eaves_back": {
+  "s": 0.0778,
+  "rebuilt": 34
+ },
+ "render_s": {
+  "outside_sawtooth": 7.1,
+  "outside_glazing": 8.2,
+  "inside_hall_trusses": 23.3,
+  "inside_shop_mezzanine": 28.8
+ },
+ "samples": 16
+}

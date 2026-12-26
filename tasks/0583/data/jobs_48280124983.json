@@ -1,0 +1,330 @@
+{
+"id": 48280124983,
+"branch": "main",
+"title": "Merge main into task 0481b",
+"created": "2026-12-09T10:20:35Z",
+"updated": "2026-12-09T10:21:49Z",
+"attempt": 1,
+"conclusion": "success",
+"jobs": [
+{
+"name": "Precheck (version, counts, groups; picks the mode)",
+"conclusion": "success",
+"created": "2026-12-09T10:20:36Z",
+"started": "2026-12-09T10:20:38Z",
+"completed": "2026-12-09T10:21:12Z",
+"runner": "GitHub Actions 1000010996",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-09T10:20:38Z",
+"completed": "2026-12-09T10:20:39Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-09T10:20:39Z",
+"completed": "2026-12-09T10:20:39Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-09T10:20:39Z",
+"completed": "2026-12-09T10:20:56Z",
+"conclusion": "success"
+},
+{
+"name": "main for comparison",
+"started": "2026-12-09T10:20:56Z",
+"completed": "2026-12-09T10:20:56Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-09T10:20:56Z",
+"completed": "2026-12-09T10:20:56Z",
+"conclusion": "success"
+},
+{
+"name": "Precheck (tools/ci_precheck.py)",
+"started": "2026-12-09T10:20:56Z",
+"completed": "2026-12-09T10:21:10Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-09T10:21:10Z",
+"completed": "2026-12-09T10:21:10Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-09T10:21:10Z",
+"completed": "2026-12-09T10:21:10Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-09T10:21:10Z",
+"completed": "2026-12-09T10:21:11Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-09T10:21:11Z",
+"completed": "2026-12-09T10:21:11Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Tests - verdict",
+"conclusion": "success",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:15Z",
+"completed": "2026-12-09T10:21:20Z",
+"runner": "GitHub Actions 1000010997",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-09T10:21:16Z",
+"completed": "2026-12-09T10:21:17Z",
+"conclusion": "success"
+},
+{
+"name": "All tests of this mode passed?",
+"started": "2026-12-09T10:21:17Z",
+"completed": "2026-12-09T10:21:17Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-09T10:21:17Z",
+"completed": "2026-12-09T10:21:18Z",
+"conclusion": "success"
+},
+{
+"name": "Free slots to runs that wait (tools/ci_helper.py --sweep)",
+"started": "2026-12-09T10:21:18Z",
+"completed": "2026-12-09T10:21:18Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-09T10:21:18Z",
+"completed": "2026-12-09T10:21:19Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-09T10:21:19Z",
+"completed": "2026-12-09T10:21:19Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Windows - install ${{ matrix.part.name }}: ${{ matrix.part.what }}",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:13Z",
+"completed": "2026-12-09T10:21:13Z",
+"runner": null,
+"labels": [
+"windows-2025"
+],
+"steps": []
+},
+{
+"name": "Build the Windows installer zip",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:13Z",
+"completed": "2026-12-09T10:21:13Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - real assets pack",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:13Z",
+"completed": "2026-12-09T10:21:13Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - test suite ${{ matrix.group.name }}${{ ((matrix.group.selftest && ' + packaged self-test') || '') }}",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:13Z",
+"completed": "2026-12-09T10:21:13Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - real app ${{ matrix.group.name }}",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:13Z",
+"completed": "2026-12-09T10:21:13Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - test suite ${{ matrix.group.name }}",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:13Z",
+"started": "2026-12-09T10:21:13Z",
+"completed": "2026-12-09T10:21:13Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Publish the release (new version on main)",
+"conclusion": "success",
+"created": "2026-12-09T10:21:21Z",
+"started": "2026-12-09T10:21:24Z",
+"completed": "2026-12-09T10:21:49Z",
+"runner": "GitHub Actions 1000010998",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-09T10:21:24Z",
+"completed": "2026-12-09T10:21:27Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-09T10:21:27Z",
+"completed": "2026-12-09T10:21:41Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-09T10:21:41Z",
+"completed": "2026-12-09T10:21:41Z",
+"conclusion": "success"
+},
+{
+"name": "Is there something to publish?",
+"started": "2026-12-09T10:21:41Z",
+"completed": "2026-12-09T10:21:45Z",
+"conclusion": "success"
+},
+{
+"name": "Mode reuse - check once more that the run whose files are used is green and has this tree",
+"started": "2026-12-09T10:21:45Z",
+"completed": "2026-12-09T10:21:45Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-09T10:21:45Z",
+"completed": "2026-12-09T10:21:45Z",
+"conclusion": "skipped"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-09T10:21:45Z",
+"completed": "2026-12-09T10:21:45Z",
+"conclusion": "skipped"
+},
+{
+"name": "Publish (tag, installer, extension, index.json, changelog.json, release text)",
+"started": "2026-12-09T10:21:45Z",
+"completed": "2026-12-09T10:21:45Z",
+"conclusion": "skipped"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-09T10:21:45Z",
+"completed": "2026-12-09T10:21:46Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-09T10:21:46Z",
+"completed": "2026-12-09T10:21:46Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-09T10:21:46Z",
+"completed": "2026-12-09T10:21:46Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Windows - an installed old version updates itself from the release",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:49Z",
+"started": "2026-12-09T10:21:49Z",
+"completed": "2026-12-09T10:21:49Z",
+"runner": null,
+"labels": [
+"windows-2025"
+],
+"steps": []
+},
+{
+"name": "Delete the rehearsal pre-release",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:49Z",
+"started": "2026-12-09T10:21:49Z",
+"completed": "2026-12-09T10:21:49Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Landing page (GitHub Pages, task 0047)",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:49Z",
+"started": "2026-12-09T10:21:49Z",
+"completed": "2026-12-09T10:21:49Z",
+"runner": null,
+"labels": [],
+"steps": []
+},
+{
+"name": "Offer the release to the apps (make it the newest release)",
+"conclusion": "skipped",
+"created": "2026-12-09T10:21:49Z",
+"started": "2026-12-09T10:21:49Z",
+"completed": "2026-12-09T10:21:49Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+}
+]
+}

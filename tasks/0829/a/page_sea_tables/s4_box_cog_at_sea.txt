@@ -1,0 +1,25 @@
+(False,)
+  button: {'FINISHED'}
+  still frame 37 box [4. 2. 1.] CoG from the box's middle (its own axes, mm): [0. 0. 0.] shown as set by hand: False
+   {'FINISHED'} {'FINISHED'}
+   hung: tilt 0.0 deg; legs t: [2.69, 2.69, 2.69, 2.69] checks: [('C3', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok')]
+(True, 37)
+  button: {'FINISHED'}
+  at sea frame 37 box [4. 2. 1.] CoG from the box's middle (its own axes, mm): [ 0. -0. -0.] shown as set by hand: False
+   {'FINISHED'} {'FINISHED'}
+   hung: tilt 0.0 deg; legs t: [2.69, 2.69, 2.69, 2.69] checks: [('C3', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok')]
+(True, 90)
+  button: {'FINISHED'}
+  at sea frame 90 box [4. 2. 1.] CoG from the box's middle (its own axes, mm): [-0. -0.  0.] shown as set by hand: False
+   {'FINISHED'} {'FINISHED'}
+   hung: tilt 0.0 deg; legs t: [2.7, 2.69, 2.7, 2.69] checks: [('C3', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok')]
+(True, 37, False)
+  button: {'FINISHED'}
+  at sea frame 37 box [4. 2. 1.] CoG from the box's middle (its own axes, mm): [-0.  0.  0.] shown as set by hand: False
+   {'FINISHED'} {'FINISHED'}
+   hung: tilt 0.0 deg; legs t: [2.69, 2.69, 2.69, 2.69] checks: [('C3', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok')]
+a 12 m x 2 m x 4 m box, frame 37:
+  button: {'FINISHED'}
+  at sea frame 37 box [12.  2.  4.] CoG from the box's middle (its own axes, mm): [ 0.  0. -0.] shown as set by hand: False
+   {'FINISHED'} {'FINISHED'}
+   hung: tilt 0.0 deg; legs t: [3.39, 3.39, 3.39, 3.39] checks: [('C3', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok'), ('C4', 'ok')]

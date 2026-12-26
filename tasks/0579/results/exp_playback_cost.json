@@ -1,0 +1,42 @@
+{
+ "cost": {
+  "still png": {
+   "median_s": 0.073,
+   "max_s": 0.086,
+   "rss_mb": 339,
+   "rss_growth_mb": 50
+  },
+  "720p": {
+   "median_s": 0.108,
+   "max_s": 0.181,
+   "rss_mb": 380,
+   "rss_growth_mb": 49
+  },
+  "1080p": {
+   "median_s": 0.161,
+   "max_s": 0.2,
+   "rss_mb": 384,
+   "rss_growth_mb": 5
+  },
+  "4K": {
+   "median_s": 0.355,
+   "max_s": 0.689,
+   "rss_mb": 607,
+   "rss_growth_mb": 153
+  },
+  "4 x 1080p": {
+   "median_s": 0.328,
+   "max_s": 0.495,
+   "rss_mb": 933,
+   "rss_growth_mb": 201
+  },
+  "4 x 1080p, 4 files": {
+   "median_s": 0.356,
+   "max_s": 0.53,
+   "rss_mb": 939,
+   "rss_growth_mb": 3
+  }
+ },
+ "cpu": "\t: Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "threads": 4
+}

@@ -1,0 +1,497 @@
+{
+"id": 48161540347,
+"branch": "main",
+"title": "Task 0509: merge main, version 0.2.433",
+"created": "2026-12-08T21:07:15Z",
+"updated": "2026-12-08T21:11:39Z",
+"attempt": 1,
+"conclusion": "success",
+"jobs": [
+{
+"name": "Precheck (version, counts, groups; picks the mode)",
+"conclusion": "success",
+"created": "2026-12-08T21:07:16Z",
+"started": "2026-12-08T21:07:18Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": "GitHub Actions 1000010628",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T21:07:19Z",
+"completed": "2026-12-08T21:07:20Z",
+"conclusion": "success"
+},
+{
+"name": "Start the clock",
+"started": "2026-12-08T21:07:20Z",
+"completed": "2026-12-08T21:07:20Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T21:07:20Z",
+"completed": "2026-12-08T21:07:38Z",
+"conclusion": "success"
+},
+{
+"name": "main for comparison",
+"started": "2026-12-08T21:07:38Z",
+"completed": "2026-12-08T21:07:38Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T21:07:38Z",
+"completed": "2026-12-08T21:07:38Z",
+"conclusion": "success"
+},
+{
+"name": "Precheck (tools/ci_precheck.py)",
+"started": "2026-12-08T21:07:38Z",
+"completed": "2026-12-08T21:07:54Z",
+"conclusion": "success"
+},
+{
+"name": "Minutes",
+"started": "2026-12-08T21:07:54Z",
+"completed": "2026-12-08T21:07:54Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T21:07:54Z",
+"completed": "2026-12-08T21:07:54Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T21:07:54Z",
+"completed": "2026-12-08T21:07:55Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T21:07:55Z",
+"completed": "2026-12-08T21:07:55Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Tests - verdict",
+"conclusion": "success",
+"created": "2026-12-08T21:07:58Z",
+"started": "2026-12-08T21:08:01Z",
+"completed": "2026-12-08T21:08:11Z",
+"runner": "GitHub Actions 1000010629",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T21:08:01Z",
+"completed": "2026-12-08T21:08:03Z",
+"conclusion": "success"
+},
+{
+"name": "All tests of this mode passed?",
+"started": "2026-12-08T21:08:03Z",
+"completed": "2026-12-08T21:08:03Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T21:08:03Z",
+"completed": "2026-12-08T21:08:08Z",
+"conclusion": "success"
+},
+{
+"name": "Free slots to runs that wait (tools/ci_helper.py --sweep)",
+"started": "2026-12-08T21:08:08Z",
+"completed": "2026-12-08T21:08:08Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T21:08:08Z",
+"completed": "2026-12-08T21:08:08Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T21:08:08Z",
+"completed": "2026-12-08T21:08:08Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Linux - real app ${{ matrix.group.name }}",
+"conclusion": "skipped",
+"created": "2026-12-08T21:07:58Z",
+"started": "2026-12-08T21:07:58Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Build the Windows installer zip",
+"conclusion": "skipped",
+"created": "2026-12-08T21:07:58Z",
+"started": "2026-12-08T21:07:58Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - real assets pack",
+"conclusion": "skipped",
+"created": "2026-12-08T21:07:58Z",
+"started": "2026-12-08T21:07:58Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - test suite ${{ matrix.group.name }}",
+"conclusion": "skipped",
+"created": "2026-12-08T21:07:59Z",
+"started": "2026-12-08T21:07:59Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Linux - test suite ${{ matrix.group.name }}${{ ((matrix.group.selftest && ' + packaged self-test') || '') }}",
+"conclusion": "skipped",
+"created": "2026-12-08T21:07:59Z",
+"started": "2026-12-08T21:07:59Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Windows - install ${{ matrix.part.name }}: ${{ matrix.part.what }}",
+"conclusion": "skipped",
+"created": "2026-12-08T21:07:59Z",
+"started": "2026-12-08T21:07:59Z",
+"completed": "2026-12-08T21:07:58Z",
+"runner": null,
+"labels": [
+"windows-2025"
+],
+"steps": []
+},
+{
+"name": "Publish the release (new version on main)",
+"conclusion": "success",
+"created": "2026-12-08T21:08:11Z",
+"started": "2026-12-08T21:08:13Z",
+"completed": "2026-12-08T21:08:51Z",
+"runner": "GitHub Actions 1000010630",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T21:08:14Z",
+"completed": "2026-12-08T21:08:15Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T21:08:15Z",
+"completed": "2026-12-08T21:08:27Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T21:08:27Z",
+"completed": "2026-12-08T21:08:28Z",
+"conclusion": "success"
+},
+{
+"name": "Is there something to publish?",
+"started": "2026-12-08T21:08:28Z",
+"completed": "2026-12-08T21:08:29Z",
+"conclusion": "success"
+},
+{
+"name": "Mode reuse - check once more that the run whose files are used is green and has this tree",
+"started": "2026-12-08T21:08:29Z",
+"completed": "2026-12-08T21:08:30Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T21:08:30Z",
+"completed": "2026-12-08T21:08:37Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T21:08:37Z",
+"completed": "2026-12-08T21:08:42Z",
+"conclusion": "success"
+},
+{
+"name": "Publish (tag, installer, extension, index.json, changelog.json, release text)",
+"started": "2026-12-08T21:08:42Z",
+"completed": "2026-12-08T21:08:48Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T21:08:48Z",
+"completed": "2026-12-08T21:08:48Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T21:08:48Z",
+"completed": "2026-12-08T21:08:48Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T21:08:48Z",
+"completed": "2026-12-08T21:08:48Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Windows - an installed old version updates itself from the release",
+"conclusion": "success",
+"created": "2026-12-08T21:08:52Z",
+"started": "2026-12-08T21:08:54Z",
+"completed": "2026-12-08T21:10:42Z",
+"runner": "GitHub Actions 1000010631",
+"labels": [
+"windows-2025"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T21:08:55Z",
+"completed": "2026-12-08T21:08:58Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T21:08:58Z",
+"completed": "2026-12-08T21:09:13Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T21:09:13Z",
+"completed": "2026-12-08T21:09:13Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/download-artifact@v8",
+"started": "2026-12-08T21:09:13Z",
+"completed": "2026-12-08T21:09:17Z",
+"conclusion": "success"
+},
+{
+"name": "Blender version (pinned in the installer)",
+"started": "2026-12-08T21:09:17Z",
+"completed": "2026-12-08T21:09:17Z",
+"conclusion": "success"
+},
+{
+"name": "Blender zip from the cache",
+"started": "2026-12-08T21:09:17Z",
+"completed": "2026-12-08T21:09:22Z",
+"conclusion": "success"
+},
+{
+"name": "Install the old version, let it find the release on GitHub and update itself",
+"started": "2026-12-08T21:09:22Z",
+"completed": "2026-12-08T21:10:36Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-artifact@v7",
+"started": "2026-12-08T21:10:36Z",
+"completed": "2026-12-08T21:10:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T21:10:38Z",
+"completed": "2026-12-08T21:10:38Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T21:10:38Z",
+"completed": "2026-12-08T21:10:40Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T21:10:40Z",
+"completed": "2026-12-08T21:10:40Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Offer the release to the apps (make it the newest release)",
+"conclusion": "success",
+"created": "2026-12-08T21:10:42Z",
+"started": "2026-12-08T21:10:44Z",
+"completed": "2026-12-08T21:10:52Z",
+"runner": "GitHub Actions 1000010632",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T21:10:45Z",
+"completed": "2026-12-08T21:10:45Z",
+"conclusion": "success"
+},
+{
+"name": "Mark it \"latest\" - the address every installed app asks",
+"started": "2026-12-08T21:10:45Z",
+"completed": "2026-12-08T21:10:51Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T21:10:51Z",
+"completed": "2026-12-08T21:10:51Z",
+"conclusion": "success"
+}
+]
+},
+{
+"name": "Delete the rehearsal pre-release",
+"conclusion": "skipped",
+"created": "2026-12-08T21:10:43Z",
+"started": "2026-12-08T21:10:43Z",
+"completed": "2026-12-08T21:10:42Z",
+"runner": null,
+"labels": [
+"ubuntu-24.04"
+],
+"steps": []
+},
+{
+"name": "Landing page (GitHub Pages, task 0047) / Build and publish the landing page",
+"conclusion": "success",
+"created": "2026-12-08T21:10:53Z",
+"started": "2026-12-08T21:10:56Z",
+"completed": "2026-12-08T21:11:39Z",
+"runner": "GitHub Actions 1000010633",
+"labels": [
+"ubuntu-24.04"
+],
+"steps": [
+{
+"name": "Set up job",
+"started": "2026-12-08T21:10:57Z",
+"completed": "2026-12-08T21:10:59Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/checkout@v7",
+"started": "2026-12-08T21:10:59Z",
+"completed": "2026-12-08T21:11:17Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/setup-python@v7",
+"started": "2026-12-08T21:11:17Z",
+"completed": "2026-12-08T21:11:17Z",
+"conclusion": "success"
+},
+{
+"name": "Build the page (tools/build_site.py)",
+"started": "2026-12-08T21:11:17Z",
+"completed": "2026-12-08T21:11:25Z",
+"conclusion": "success"
+},
+{
+"name": "Run actions/upload-pages-artifact@v5",
+"started": "2026-12-08T21:11:25Z",
+"completed": "2026-12-08T21:11:29Z",
+"conclusion": "success"
+},
+{
+"name": "Wait until the run lists the artifact",
+"started": "2026-12-08T21:11:29Z",
+"completed": "2026-12-08T21:11:29Z",
+"conclusion": "success"
+},
+{
+"name": "Publish",
+"started": "2026-12-08T21:11:29Z",
+"completed": "2026-12-08T21:11:35Z",
+"conclusion": "success"
+},
+{
+"name": "Pause before the second try",
+"started": "2026-12-08T21:11:35Z",
+"completed": "2026-12-08T21:11:35Z",
+"conclusion": "skipped"
+},
+{
+"name": "Publish (second try)",
+"started": "2026-12-08T21:11:35Z",
+"completed": "2026-12-08T21:11:35Z",
+"conclusion": "skipped"
+},
+{
+"name": "Address",
+"started": "2026-12-08T21:11:35Z",
+"completed": "2026-12-08T21:11:35Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/setup-python@v7",
+"started": "2026-12-08T21:11:35Z",
+"completed": "2026-12-08T21:11:35Z",
+"conclusion": "success"
+},
+{
+"name": "Post Run actions/checkout@v7",
+"started": "2026-12-08T21:11:35Z",
+"completed": "2026-12-08T21:11:36Z",
+"conclusion": "success"
+},
+{
+"name": "Complete job",
+"started": "2026-12-08T21:11:36Z",
+"completed": "2026-12-08T21:11:36Z",
+"conclusion": "success"
+}
+]
+}
+]
+}

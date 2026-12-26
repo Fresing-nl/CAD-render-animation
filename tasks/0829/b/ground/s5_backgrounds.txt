@@ -1,0 +1,26 @@
+== 1 switching round
+ round 0 {'objects': 16, 'meshes': 7, 'materials': 64, 'node_groups': 4, 'images': 1, 'collections': 3} camera clip [(0.0033, 26000.0)]
+ round 1 {'objects': 16, 'meshes': 7, 'materials': 64, 'node_groups': 4, 'images': 1, 'collections': 3} camera clip [(0.0033, 26000.0)]
+ round 2 {'objects': 16, 'meshes': 7, 'materials': 64, 'node_groups': 4, 'images': 1, 'collections': 3} camera clip [(0.0033, 26000.0)]
+== 2 older project (Sky, no look stored): Client view, a light look tried, view left again
+  before: background SKY look PLAIN objects of a background 0
+  locked [True] All functions
+  tried Product: background COLOR
+  after leaving: background SKY look REAL objects 2
+== 3 save in the Client view after trying a look
+  still tried, look COLOR REAL
+  in the saved file: background SKY look REAL set True objects 2
+== 4 floor gap changed with a terrain under Sky
+  ground minus terrain along the west border: (0.0, 25)
+  Floor gap 0.5 m: (-0.5, 25) root z -0.5
+  back: (0.0, 25)
+== 5 workshop, machine not at z = 0
+  machine's lowest point +0.0: ground round the workshop at -0.040 … +0.000, workshop floor at 0
+  machine's lowest point +0.8: ground round the workshop at -0.040 … +0.000, workshop floor at 0
+  machine's lowest point -0.8: ground round the workshop at -0.840 … -0.800, workshop floor at 0
+== 6 machine moved after Sky was picked
+  machine moved 100 m; root [0.5, 0.3, 0.0] misfit False
+== 7 the workshop's doors counted as the machine
+  machine box [[0.0, 0.0, 0.0], [1.0, 0.6, 0.18]] root [0.5, 0.3, 0.0]
+  with a workshop round it [[0.0, 0.0, 0.0], [13.25, 0.6, 4.74]] model roots ['TEST.MACHINE', 'Workshop doors']
+  after 'Fit': root [6.63, 0.3, 0.0]

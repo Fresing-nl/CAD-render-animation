@@ -1,0 +1,25 @@
+car                line  -2.850 rig  -2.850  base 2.850 rig 2.850  tightest bend model 0.2049 rig 0.2094  Steer at kmax 30.28 rig limit 30.83
+                   worst wheel angle off 0.572 deg, rolling off 0.28 %
+truck              line  -4.800 rig  -4.800  base 4.800 rig 4.800  tightest bend model 0.1269 rig 0.1293  Steer at kmax 31.35 rig limit 31.82
+                   worst wheel angle off 0.475 deg, rolling off 0.24 %
+car mirrored       line  -2.850 rig  -2.850  base 2.850 rig 2.850  tightest bend model 0.2049 rig 0.2094  Steer at kmax 30.28 rig limit 30.83
+                   worst wheel angle off 0.572 deg, rolling off 0.28 %
+car turned round   line  -2.850 rig  -2.850  base 2.850 rig 2.850  tightest bend model 0.2049 rig 0.2049  Steer at kmax 30.28 rig limit 30.28
+                   worst wheel angle off 0.000 deg, rolling off 0.00 %
+car 250 deg        line  -2.850 rig  -2.850  base 2.850 rig 2.850  tightest bend model 0.2049 rig 0.2094  Steer at kmax 30.28 rig limit 30.83
+                   worst wheel angle off 0.572 deg, rolling off 0.28 %
+truck 90 deg       line  -4.800 rig  -4.800  base 4.800 rig 4.800  tightest bend model 0.1269 rig 0.1293  Steer at kmax 31.35 rig limit 31.82
+                   worst wheel angle off 0.475 deg, rolling off 0.24 %
+forklift           line   0.000 rig   0.000  base 1.600 rig 1.600  tightest bend model 0.3466 rig 0.3466  Steer at kmax 29.01 rig limit 29.01
+                   worst wheel angle off 0.000 deg, rolling off 0.00 %
+four axles         line  -6.285 rig  -6.285  base 6.285 rig 6.285  tightest bend model 0.1002 rig 0.1002  Steer at kmax 32.21 rig limit 32.21
+                   worst wheel angle off 0.000 deg, rolling off 0.00 %
+all steer 5        line  -5.380 rig  -5.380  base 6.420 rig 6.420  tightest bend model 0.0964 rig 0.0964  Steer at kmax 31.76 rig limit 31.76
+                   worst wheel angle off 0.000 deg, rolling off 0.00 %
+front+rear steer   line  -3.000 rig  -3.000  base 3.000 rig 3.000  tightest bend model 0.1892 rig 0.1892  Steer at kmax 29.58 rig limit 29.58
+                   worst wheel angle off 0.000 deg, rolling off 0.00 %
+one wheel missing on the rear axle: the rig's own check says ['Rear axle: no wheel on the right'] can be made
+  rig joints ['1L.roll', '1R.roll', '2L.roll']  model's wheels ['1L', '1R', '2M']  where the model has that wheel: y = 0.0 rig y = 0.6
+  w.of('2L') -> ValueError '2L' is not in list
+an axle with no wheel ticked: rig check [] ['axle 2: no wheels']
+  from_rig -> ValueError Every axle needs a wheel on both sides, or one in the middle.

@@ -1,0 +1,16 @@
+NORTH_SEA: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+ATLANTIC: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+BALTIC: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+HARBOUR: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps False
+FJORD: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps False
+TROPICAL: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+STORM: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+SEVERE_STORM: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+GLASSY: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps False
+LAKE: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+SHALLOW: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+STORM, own Hs 9: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+speed settings: [] ['vessel_speed', 'vessel_speed_u', 'vessel_speed_u_i']
+rig now [ 0.025  0.065 -1.161] page has a vessel True
+STORM at 10 kn: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True
+model moved and turned by Place: water worst 0.0 mm, ship's place worst 0.0 mm; rows 64, caps True

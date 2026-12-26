@@ -1,0 +1,68 @@
+{
+ "stress": {
+  "score": {
+   "parts": 11228,
+   "bodies": 83,
+   "truth": 8,
+   "found": 0,
+   "wrong_kind": 0,
+   "missed": 8,
+   "wrong": 0,
+   "extra": 0,
+   "angle_max": 0.0,
+   "offset_max": 0.0,
+   "flipped": 0,
+   "misplaced": 244,
+   "parts_scored": 11228,
+   "loops": [],
+   "floating": 3656,
+   "missed_list": [
+    "base\u2013J0 turn",
+    "base\u2013J1 turn",
+    "base\u2013J2 turn",
+    "base\u2013J3 turn",
+    "base\u2013J4 turn",
+    "J4\u2013J5 turn",
+    "J5\u2013J6 slide",
+    "base\u2013J7 turn"
+   ],
+   "wrong_list": [],
+   "per_link": {
+    "base": [
+     6,
+     10961
+    ],
+    "J2": [
+     12,
+     12
+    ],
+    "J3": [
+     12,
+     12
+    ],
+    "J4": [
+     124,
+     124
+    ],
+    "J5": [
+     87,
+     87
+    ],
+    "J7": [
+     3,
+     3
+    ]
+   },
+   "times": {
+    "pairs": 0.497,
+    "contacts": 5.55,
+    "bodies+joints": 0.729,
+    "total": 6.828
+   },
+   "pairs": 28561,
+   "contacts": 11606,
+   "read_s": 1.872
+  },
+  "rows": []
+ }
+}

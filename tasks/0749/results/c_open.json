@@ -1,0 +1,15 @@
+{
+ "says": "17 notes still open · 1 kept for later",
+ "open": 17,
+ "later": 1,
+ "what_counts_as_open": "no answer yet, to fix, being fixed, and fixed but not looked at again. Kept for later is said beside it; ignored and closed do not count.",
+ "states": {
+  "open": 14,
+  "to fix": 2,
+  "later": 1,
+  "ignored": 1,
+  "being fixed": 0,
+  "fixed – look again": 1,
+  "closed": 1
+ }
+}

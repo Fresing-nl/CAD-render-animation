@@ -1,0 +1,440 @@
+{
+ "site": {
+  "build_s": 1.36,
+  "grid_points": 271441,
+  "step_m": 0.5,
+  "road_m": 261.7,
+  "track_m": 117.6,
+  "stamps": {
+   "hump_long": 1,
+   "hump_short": 1,
+   "pothole": 46,
+   "ruts": 1
+  }
+ },
+ "half_metre_grid": {
+  "long hump 75 mm x 3.7 m": {
+   "height_mm": 75.0,
+   "worst_error_on_half_metre_grid_mm": 3.3
+  },
+  "short hump 70 mm x 0.9 m": {
+   "height_mm": 70.0,
+   "worst_error_on_half_metre_grid_mm": 41.1
+  }
+ },
+ "road_as_path": {
+  "lane_m": 261.1,
+  "points": 58,
+  "max_off_mm": 24.9,
+  "fit_ms": 45,
+  "offset_m": 1.75,
+  "steer_jump_10cm_deg_road_line_as_drawn": 35.83,
+  "steer_jump_10cm_deg_fitted_path": 0.15
+ },
+ "tiles_road": {
+  "tiles": 90,
+  "tile_m": 6.4,
+  "step_m": 0.05,
+  "points": 1497690,
+  "megabytes": 6.0,
+  "fill_s": 0.56,
+  "us_per_point": 0.38,
+  "lookup_us": 0.076,
+  "direct_us": 1.194,
+  "tile_vs_direct_max_mm": 0.77
+ },
+ "mesh_to_tiles": {
+  "terrain_mesh": {
+   "tiles": 40,
+   "triangles": 540800,
+   "seconds": 0.56,
+   "points": 665640,
+   "us_per_point": 0.83,
+   "max_error_mm": 17.77,
+   "note": "error = two flat triangles per 0.5 m cell against the bilinear cell"
+  },
+  "fine_mesh_10cm": {
+   "tiles": 12,
+   "triangles": 98304,
+   "seconds": 0.13,
+   "us_per_point": 0.65,
+   "max_error_mm": 0.0
+  },
+  "rays_us_per_point": 21.0
+ },
+ "trailer": {
+  "frames": 1493,
+  "ms": 9.1,
+  "largest_angle_to_tractor_deg": 22.9,
+  "notes": [
+   "piece 1: bends slow it on 39 % of the way, down to 13 km/h (asked 25)"
+  ]
+ },
+ "rides": {
+  "car_road": {
+   "frames": 788,
+   "seconds": 31.5,
+   "metres": 261.1,
+   "ground_slope_deg_max": 4.3,
+   "pitch_deg": [
+    -2.22,
+    1.44
+   ],
+   "roll_deg": [
+    -1.23,
+    1.07
+   ],
+   "travel_mm": [
+    -61,
+    48
+   ],
+   "airborne_frames": 14,
+   "solve_s": {
+    "path + speed": 0.001,
+    "wheels on the ground": 1.244,
+    "ride (1 ms steps)": 0.489,
+    "frames": 0.038
+   },
+   "solve_ms_per_frame": 2.25,
+   "plan_ms": 15,
+   "plan_frames": 789,
+   "notes": [],
+   "planted": {
+    "mean_mm": 0.3,
+    "p05_mm": -8.9,
+    "p95_mm": 9.7,
+    "worst_sunk_mm": -18.3,
+    "worst_float_mm": 17.6
+   },
+   "round_1_way": {
+    "planted": {
+     "mean_mm": -0.3,
+     "p05_mm": -10.2,
+     "p95_mm": 10.1,
+     "worst_sunk_mm": -121.5,
+     "worst_float_mm": 19.1
+    },
+    "airborne_frames": 53,
+    "pitch_deg": [
+     -7.65,
+     9.2
+    ]
+   }
+  },
+  "truck_road": {
+   "frames": 1135,
+   "seconds": 45.4,
+   "metres": 261.1,
+   "ground_slope_deg_max": 4.1,
+   "pitch_deg": [
+    -0.81,
+    0.49
+   ],
+   "roll_deg": [
+    -3.45,
+    3.02
+   ],
+   "travel_mm": [
+    -76,
+    79
+   ],
+   "airborne_frames": 24,
+   "solve_s": {
+    "path + speed": 0.002,
+    "wheels on the ground": 1.795,
+    "ride (1 ms steps)": 0.749,
+    "frames": 0.073
+   },
+   "solve_ms_per_frame": 2.31,
+   "plan_ms": 15,
+   "plan_frames": 1137,
+   "notes": [],
+   "planted": {
+    "mean_mm": 0.2,
+    "p05_mm": -10.2,
+    "p95_mm": 10.6,
+    "worst_sunk_mm": -54.8,
+    "worst_float_mm": 31.0
+   },
+   "round_1_way": {
+    "planted": {
+     "mean_mm": -0.7,
+     "p05_mm": -13.6,
+     "p95_mm": 12.4,
+     "worst_sunk_mm": -174.0,
+     "worst_float_mm": 32.2
+    },
+    "airborne_frames": 62,
+    "pitch_deg": [
+     -7.01,
+     4.14
+    ]
+   }
+  },
+  "car_track": {
+   "frames": 942,
+   "seconds": 37.6,
+   "metres": 138.1,
+   "ground_slope_deg_max": 16.3,
+   "pitch_deg": [
+    -1.48,
+    1.38
+   ],
+   "roll_deg": [
+    -1.67,
+    2.46
+   ],
+   "travel_mm": [
+    -88,
+    93
+   ],
+   "airborne_frames": 29,
+   "solve_s": {
+    "path + speed": 0.001,
+    "wheels on the ground": 1.47,
+    "ride (1 ms steps)": 0.567,
+    "frames": 0.053
+   },
+   "solve_ms_per_frame": 2.22,
+   "new_tiles": 41,
+   "tiles_fill_s": 0.36,
+   "max_grade_pct": 24.3,
+   "planted": {
+    "mean_mm": 2.0,
+    "p05_mm": -9.2,
+    "p95_mm": 13.6,
+    "worst_sunk_mm": -45.3,
+    "worst_float_mm": 34.3
+   },
+   "too_tight": 0
+  },
+  "car_yard": {
+   "samples": 631,
+   "seconds": 21.0,
+   "fit_ms": 19,
+   "pieces": [
+    {
+     "reverse": false,
+     "driven_m": 42.2,
+     "points": 11,
+     "max_dev_mm": 35.3,
+     "mean_dev_mm": 8.2,
+     "speed_keys": 6,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    },
+    {
+     "reverse": true,
+     "driven_m": 8.7,
+     "points": 5,
+     "max_dev_mm": 22.2,
+     "mean_dev_mm": 7.8,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    },
+    {
+     "reverse": false,
+     "driven_m": 10.0,
+     "points": 3,
+     "max_dev_mm": 29.6,
+     "mean_dev_mm": 9.4,
+     "speed_keys": 3,
+     "heading_keys": 0,
+     "wait_s": 0.37
+    },
+    {
+     "reverse": true,
+     "driven_m": 1.2,
+     "points": 2,
+     "max_dev_mm": 22.8,
+     "mean_dev_mm": 12.1,
+     "speed_keys": 2,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    }
+   ],
+   "stored_bytes": {
+    "form": 384,
+    "with_recording": 28848
+   },
+   "piece_1": {
+    "frames": 230,
+    "seconds": 9.2,
+    "metres": 42.1,
+    "ground_slope_deg_max": 0.8,
+    "pitch_deg": [
+     -1.2,
+     0.54
+    ],
+    "roll_deg": [
+     -3.36,
+     2.41
+    ],
+    "travel_mm": [
+     -77,
+     44
+    ],
+    "airborne_frames": 2,
+    "solve_s": {
+     "path + speed": 0.0,
+     "wheels on the ground": 0.324,
+     "ride (1 ms steps)": 0.134,
+     "frames": 0.011
+    },
+    "solve_ms_per_frame": 2.04,
+    "planted": {
+     "mean_mm": -0.2,
+     "p05_mm": -6.6,
+     "p95_mm": 5.8,
+     "worst_sunk_mm": -24.1,
+     "worst_float_mm": 13.5
+    }
+   },
+   "piece_2": {
+    "frames": 120,
+    "seconds": 4.8,
+    "metres": 8.7,
+    "ground_slope_deg_max": 0.3,
+    "pitch_deg": [
+     -0.36,
+     0.91
+    ],
+    "roll_deg": [
+     -0.15,
+     0.86
+    ],
+    "travel_mm": [
+     -25,
+     21
+    ],
+    "airborne_frames": 0,
+    "solve_s": {
+     "path + speed": 0.0,
+     "wheels on the ground": 0.113,
+     "ride (1 ms steps)": 0.068,
+     "frames": 0.006
+    },
+    "solve_ms_per_frame": 1.56,
+    "planted": {
+     "mean_mm": -0.0,
+     "p05_mm": -2.4,
+     "p95_mm": 2.2,
+     "worst_sunk_mm": -4.0,
+     "worst_float_mm": 4.0
+    }
+   },
+   "piece_3": {
+    "frames": 99,
+    "seconds": 3.9,
+    "metres": 10.0,
+    "ground_slope_deg_max": 0.9,
+    "pitch_deg": [
+     -1.33,
+     0.88
+    ],
+    "roll_deg": [
+     -0.79,
+     0.78
+    ],
+    "travel_mm": [
+     -51,
+     40
+    ],
+    "airborne_frames": 0,
+    "solve_s": {
+     "path + speed": 0.0,
+     "wheels on the ground": 0.088,
+     "ride (1 ms steps)": 0.056,
+     "frames": 0.005
+    },
+    "solve_ms_per_frame": 1.51,
+    "planted": {
+     "mean_mm": -0.1,
+     "p05_mm": -5.0,
+     "p95_mm": 4.3,
+     "worst_sunk_mm": -22.8,
+     "worst_float_mm": 14.7
+    }
+   },
+   "piece_4": {
+    "frames": 36,
+    "seconds": 1.4,
+    "metres": 1.2,
+    "ground_slope_deg_max": 1.1,
+    "pitch_deg": [
+     -0.61,
+     0.68
+    ],
+    "roll_deg": [
+     -0.26,
+     0.26
+    ],
+    "travel_mm": [
+     -28,
+     25
+    ],
+    "airborne_frames": 0,
+    "solve_s": {
+     "path + speed": 0.0,
+     "wheels on the ground": 0.03,
+     "ride (1 ms steps)": 0.02,
+     "frames": 0.002
+    },
+    "solve_ms_per_frame": 1.44,
+    "planted": {
+     "mean_mm": -0.2,
+     "p05_mm": -4.8,
+     "p95_mm": 4.9,
+     "worst_sunk_mm": -9.5,
+     "worst_float_mm": 8.9
+    }
+   }
+  },
+  "car_km": {
+   "frames": 3450,
+   "seconds": 138.0,
+   "metres": 1076.5,
+   "ground_slope_deg_max": 19.6,
+   "pitch_deg": [
+    -4.66,
+    3.48
+   ],
+   "roll_deg": [
+    -2.04,
+    3.73
+   ],
+   "travel_mm": [
+    -92,
+    95
+   ],
+   "airborne_frames": 86,
+   "solve_s": {
+    "path + speed": 0.005,
+    "wheels on the ground": 6.466,
+    "ride (1 ms steps)": 2.111,
+    "frames": 0.171
+   },
+   "solve_ms_per_frame": 2.54,
+   "length_m": 1076.5,
+   "curve_ms": 10,
+   "tiles": 334,
+   "tiles_megabytes": 22.2,
+   "tiles_fill_s": 2.01,
+   "speed_plan_ms": 25,
+   "slowest_kmh": 7.9,
+   "mean_kmh": 28.1,
+   "wheels_without_tiles_s_estimate": 79.8,
+   "tiles_by_rays_s_estimate": 116.7,
+   "too_tight": 2,
+   "planted": {
+    "mean_mm": 1.7,
+    "p05_mm": -7.8,
+    "p95_mm": 11.6,
+    "worst_sunk_mm": -69.5,
+    "worst_float_mm": 44.2
+   },
+   "total_build_s": 10.8
+  }
+ }
+}

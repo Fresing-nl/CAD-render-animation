@@ -1,0 +1,96 @@
+# 0669 profile of 'Exploded views: Explode whole': wall 1.487 s, Python (profiled) 1.487 s, rest = Blender's own (C) work
+
+         193070 function calls (193063 primitive calls) in 1.487 seconds
+
+   Ordered by: cumulative time
+   List reduced from 229 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.972    0.972    1.487    1.487 /home/user/CAD-render-animation/tasks/0669/everyday.py:534(explode)
+        1    0.000    0.000    0.390    0.390 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:212(call)
+        1    0.000    0.000    0.390    0.390 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:190(_run)
+        1    0.000    0.000    0.390    0.390 /root/fr_user/extensions/user_default/fresing_render/blender/ops_xviews.py:84(execute)
+        1    0.000    0.000    0.389    0.389 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:956(explode)
+        1    0.001    0.001    0.389    0.389 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:832(show)
+        1    0.001    0.001    0.350    0.350 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:672(plan)
+        1    0.028    0.028    0.295    0.295 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:582(node)
+        1    0.047    0.047    0.184    0.184 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:133(branch_boxes)
+       59    0.110    0.002    0.110    0.002 {built-in method builtins.len}
+       14    0.000    0.000    0.082    0.006 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/einsumfunc.py:1057(einsum)
+       14    0.082    0.006    0.082    0.006 {built-in method numpy._core._multiarray_umath.c_einsum}
+        1    0.000    0.000    0.079    0.079 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:119(_on_depsgraph)
+        1    0.000    0.000    0.079    0.079 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+        1    0.014    0.014    0.079    0.079 {built-in method builtins.any}
+        2    0.000    0.000    0.066    0.033 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:250(_read)
+   101482    0.065    0.000    0.065    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:97(<genexpr>)
+        2    0.042    0.021    0.042    0.021 {method 'foreach_get' of 'bpy_prop_collection' objects}
+     1513    0.041    0.000    0.041    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.000    0.000    0.039    0.039 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:261(bound_boxes)
+        3    0.000    0.000    0.039    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:53(model_roots)
+        3    0.000    0.000    0.039    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:43(_kept)
+        3    0.000    0.000    0.039    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:35(_slot)
+        3    0.000    0.000    0.039    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:24(state_key)
+        1    0.000    0.000    0.035    0.035 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:266(parent_inverses)
+        2    0.000    0.000    0.026    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:302(model)
+        2    0.000    0.000    0.026    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:280(ok)
+        2    0.000    0.000    0.026    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:357(cached_tree)
+        2    0.000    0.000    0.025    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/panels.py:558(poll)
+        2    0.000    0.000    0.025    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/ops_xviews.py:80(poll)
+        2    0.000    0.000    0.025    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/ops_xviews.py:21(_scene_ok)
+        1    0.000    0.000    0.024    0.024 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:363(plan)
+        1    0.000    0.000    0.023    0.023 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:331(explode_offsets)
+      740    0.000    0.000    0.022    0.000 {method 'min' of 'numpy.ndarray' objects}
+      740    0.000    0.000    0.021    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:45(_amin)
+        1    0.000    0.000    0.021    0.021 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.000    0.000    0.021    0.021 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+      741    0.000    0.000    0.020    0.000 {method 'max' of 'numpy.ndarray' objects}
+      741    0.000    0.000    0.020    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:41(_amax)
+      8/1    0.002    0.000    0.018    0.018 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:339(spread_children)
+      710    0.005    0.000    0.016    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:823(_set_basis)
+        1    0.000    0.000    0.014    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:296(target)
+        1    0.000    0.000    0.014    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:287(whole)
+       12    0.010    0.001    0.010    0.001 {method 'at' of 'numpy.ufunc' objects}
+      710    0.001    0.000    0.010    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:813(_ours)
+
+
+
+
+==== by own time ====
+         193070 function calls (193063 primitive calls) in 1.487 seconds
+
+   Ordered by: internal time
+   List reduced from 229 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.972    0.972    1.487    1.487 /home/user/CAD-render-animation/tasks/0669/everyday.py:534(explode)
+       59    0.110    0.002    0.110    0.002 {built-in method builtins.len}
+       14    0.082    0.006    0.082    0.006 {built-in method numpy._core._multiarray_umath.c_einsum}
+   101482    0.065    0.000    0.065    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:97(<genexpr>)
+        1    0.047    0.047    0.184    0.184 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:133(branch_boxes)
+        2    0.042    0.021    0.042    0.021 {method 'foreach_get' of 'bpy_prop_collection' objects}
+     1513    0.041    0.000    0.041    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.028    0.028    0.295    0.295 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:582(node)
+        1    0.014    0.014    0.079    0.079 {built-in method builtins.any}
+       12    0.010    0.001    0.010    0.001 {method 'at' of 'numpy.ufunc' objects}
+     6584    0.008    0.000    0.008    0.000 {built-in method numpy.asarray}
+        2    0.008    0.004    0.008    0.004 {method 'astype' of 'numpy.ndarray' objects}
+     9230    0.006    0.000    0.008    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:820(<genexpr>)
+      710    0.005    0.000    0.016    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:823(_set_basis)
+     6560    0.003    0.000    0.003    0.000 {method 'get' of 'bpy_struct' objects}
+     1420    0.003    0.000    0.004    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+        1    0.003    0.003    0.005    0.005 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:103(whole_boxes)
+     1565    0.003    0.000    0.005    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/linalg/_linalg.py:2623(norm)
+        8    0.002    0.000    0.006    0.001 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:197(explode_pieces)
+      718    0.002    0.000    0.008    0.000 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:84(box_through)
+      879    0.002    0.000    0.002    0.000 {built-in method numpy.array}
+        2    0.002    0.001    0.002    0.001 {method 'copy' of 'numpy.ndarray' objects}
+      719    0.002    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:602(make)
+      710    0.002    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:360(basis_at)
+      8/1    0.002    0.000    0.018    0.018 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:339(spread_children)
+      718    0.002    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/core/xviews.py:79(corners)
+     4283    0.002    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+        1    0.001    0.001    0.389    0.389 /root/fr_user/extensions/user_default/fresing_render/blender/xviews.py:832(show)
+    17041    0.001    0.000    0.001    0.000 {built-in method builtins.abs}
+      710    0.001    0.000    0.009    0.000 {built-in method builtins.all}
+
+

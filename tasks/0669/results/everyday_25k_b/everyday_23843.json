@@ -1,0 +1,254 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 2.6374,
+     "peak MB": 2552,
+     "draw s": 0.6493,
+     "extra": 12
+    }
+   ],
+   "median s": 2.6374,
+   "median draw s": 0.6493,
+   "peak MB": 2552,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "Build: one joint + one camera orbit": {
+   "runs": [
+    {
+     "s": 1.8614,
+     "peak MB": 2608,
+     "draw s": 0.4459,
+     "extra": 101
+    },
+    {
+     "s": 3.2667,
+     "peak MB": 2628,
+     "draw s": 0.3881,
+     "extra": 101
+    },
+    {
+     "s": 3.388,
+     "peak MB": 2626,
+     "draw s": 0.3966,
+     "extra": 101
+    }
+   ],
+   "median s": 3.2667,
+   "median draw s": 0.3966,
+   "peak MB": 2628,
+   "note": "",
+   "limit s": 1.0
+  },
+  "camera path: Make curve": {
+   "runs": [
+    {
+     "s": 1.5531,
+     "peak MB": 2629,
+     "draw s": 0.4319,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 1.577,
+     "peak MB": 2631,
+     "draw s": 0.4827,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 1.341,
+     "peak MB": 2633,
+     "draw s": 0.5701,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 1.5531,
+   "median draw s": 0.4827,
+   "peak MB": 2633,
+   "note": "",
+   "limit s": 0.3
+  },
+  "sea: background Sea + North Sea": {
+   "runs": [
+    {
+     "s": 14.5315,
+     "peak MB": 2668,
+     "draw s": 0.3848,
+     "extra": [
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "median s": 14.5315,
+   "median draw s": 0.3848,
+   "peak MB": 2668,
+   "note": "",
+   "limit s": 1.0
+  },
+  "sea: type Hs (rebuilds the sea)": {
+   "runs": [
+    {
+     "s": 1.4263,
+     "peak MB": 2679,
+     "draw s": 0.3319
+    },
+    {
+     "s": 1.4231,
+     "peak MB": 2680,
+     "draw s": 0.397
+    },
+    {
+     "s": 1.4837,
+     "peak MB": 2680,
+     "draw s": 0.3475
+    }
+   ],
+   "median s": 1.4263,
+   "median draw s": 0.3475,
+   "peak MB": 2680,
+   "note": "",
+   "limit s": 1.0
+  },
+  "sea: type Tp (rebuilds the sea)": {
+   "runs": [
+    {
+     "s": 1.5869,
+     "peak MB": 2680,
+     "draw s": 0.4592
+    },
+    {
+     "s": 1.6917,
+     "peak MB": 2680,
+     "draw s": 0.5116
+    },
+    {
+     "s": 1.6385,
+     "peak MB": 2673,
+     "draw s": 0.4366
+    }
+   ],
+   "median s": 1.6385,
+   "median draw s": 0.4592,
+   "peak MB": 2680,
+   "note": "",
+   "limit s": 1.0
+  },
+  "playing with a moving sea: one frame (no draw)": {
+   "runs": [
+    {
+     "s": 0.07912
+    },
+    {
+     "s": 0.07366
+    },
+    {
+     "s": 0.07255
+    }
+   ],
+   "median s": 0.0737,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "nothing animated but the sea",
+   "limit s": null
+  },
+  "Settings: open the window (until shown)": {
+   "runs": [
+    {
+     "s": 1.5218,
+     "draw s": 0.4107
+    },
+    {
+     "s": 1.7465,
+     "draw s": 0.374
+    },
+    {
+     "s": 1.7701,
+     "draw s": 0.4265
+    }
+   ],
+   "median s": 1.7465,
+   "median draw s": 0.4107,
+   "peak MB": 0,
+   "note": "",
+   "limit s": 1.0
+  },
+  "save (copy, in the window)": {
+   "runs": [
+    {
+     "s": 8.8723,
+     "peak MB": 2973,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 6.6282,
+     "peak MB": 2910,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 6.1696,
+     "peak MB": 2925,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 6.6282,
+   "median draw s": null,
+   "peak MB": 2973,
+   "note": "",
+   "limit s": null
+  }
+ },
+ "notes": [
+  "queue: no animation 0669 one step",
+  "saved file 19 MB"
+ ],
+ "opts": {
+  "src": "/tmp/w/src.blend",
+  "only": "camera_curve,queue,sea,settings,save"
+ },
+ "version": "0.2.523",
+ "parts": 23843,
+ "objects": 24913,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "Build: one joint + one camera orbit": {
+   "file": "prof_Build__one_joint___one_camera_orbit.txt",
+   "wall s": 3.362,
+   "python s": 3.362
+  },
+  "camera path: Make curve": {
+   "file": "prof_camera_path__Make_curve.txt",
+   "wall s": 1.429,
+   "python s": 1.429
+  },
+  "sea: background Sea + North Sea": {
+   "file": "prof_sea__background_Sea___North_Sea.txt",
+   "wall s": 1.539,
+   "python s": 1.539
+  },
+  "sea: type Hs (rebuilds the sea)": {
+   "file": "prof_sea__type_Hs__rebuilds_the_sea_.txt",
+   "wall s": 1.12,
+   "python s": 1.12
+  },
+  "sea: type Tp (rebuilds the sea)": {
+   "file": "prof_sea__type_Tp__rebuilds_the_sea_.txt",
+   "wall s": 1.558,
+   "python s": 1.558
+  }
+ }
+}

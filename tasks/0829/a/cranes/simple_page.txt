@@ -1,0 +1,21 @@
+30 x 20 m, eaves 6 m, 2 doors: Made a workshop of 30.00 m by 20.00 m, eaves 6.00 m. With a 10 t double-girder crane, span 18.56 m.
+   door 4.0 x 4.4 m at 7.50: in front of the opening (lowest point, from, to along the door) {'Runway beams': (2.55, -1.98, 1.91), 'Runway rails': (3.04, -1.96, 1.95), 'Runway brackets': (1.59, -1.47, -1.19)}; inside the roll by (m) nothing
+   door 4.0 x 4.4 m at 22.50: in front of the opening (lowest point, from, to along the door) {'Runway beams': (2.55, -1.87, 1.92), 'Runway rails': (3.04, -1.95, 1.91), 'Runway brackets': (1.59, 1.19, 1.47)}; inside the roll by (m) nothing
+   the app says: Fits.
+30 x 20 m, eaves 7 m, 2 doors: Made a workshop of 30.00 m by 20.00 m, eaves 7.00 m. With a 10 t double-girder crane, span 18.56 m.
+   door 4.0 x 4.4 m at 7.50: in front of the opening (lowest point, from, to along the door) {'Runway beams': (3.55, -1.98, 1.91), 'Runway rails': (4.04, -1.96, 1.95), 'Runway brackets': (2.59, -1.47, -1.19)}; inside the roll by (m) nothing
+   door 4.0 x 4.4 m at 22.50: in front of the opening (lowest point, from, to along the door) {'Runway beams': (3.55, -1.87, 1.92), 'Runway rails': (4.04, -1.95, 1.91), 'Runway brackets': (2.59, 1.19, 1.47)}; inside the roll by (m) nothing
+   the app says: Fits.
+30 x 20 m, eaves 8 m, 2 doors: Made a workshop of 30.00 m by 20.00 m, eaves 8.00 m. With a 10 t double-girder crane, span 18.56 m.
+   door 4.0 x 4.4 m at 7.50: in front of the opening (lowest point, from, to along the door) {'Runway brackets': (3.59, -1.47, -1.19)}; inside the roll by (m) {'Runway beams': 0.03, 'Runway brackets': 0.07}
+   door 4.0 x 4.4 m at 22.50: in front of the opening (lowest point, from, to along the door) {'Runway brackets': (3.59, 1.19, 1.47)}; inside the roll by (m) {'Runway beams': 0.03, 'Runway brackets': 0.07}
+   the app says: Fits.
+24 x 12 m, eaves 6 m, 2 doors: Made a workshop of 24.00 m by 12.00 m, eaves 6.00 m. With a 5 t single-girder crane, span 10.56 m.
+   door 4.0 x 4.4 m at 6.00: in front of the opening (lowest point, from, to along the door) {'Runway beams': (3.2, -1.98, 1.99), 'Runway rails': (3.49, -1.96, 1.99), 'Runway brackets': (2.46, 0.01, 0.29)}; inside the roll by (m) nothing
+   door 4.0 x 4.4 m at 18.00: in front of the opening (lowest point, from, to along the door) {'Runway beams': (3.2, -1.97, 1.94), 'Runway rails': (3.49, -1.98, 1.92), 'Runway brackets': (2.46, -0.28, -0.0)}; inside the roll by (m) nothing
+   the app says: Fits.
+40 x 20 m, eaves 9 m, 3 doors: Made a workshop of 40.00 m by 20.00 m, eaves 9.00 m. With a 10 t double-girder crane, span 18.44 m.
+   door 5.0 x 5.5 m at 6.67: in front of the opening (lowest point, from, to along the door) {'Runway brackets': (4.6, -0.86, -0.58)}; inside the roll by (m) nothing
+   door 5.0 x 5.5 m at 20.00: in front of the opening (lowest point, from, to along the door) nothing; inside the roll by (m) nothing
+   door 5.0 x 5.5 m at 33.33: in front of the opening (lowest point, from, to along the door) {'Runway brackets': (4.6, 0.58, 0.86)}; inside the roll by (m) nothing
+   the app says: Fits.

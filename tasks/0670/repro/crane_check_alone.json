@@ -1,0 +1,46 @@
+[
+ {
+  "id": "crane-check-alone-0",
+  "project": "<tour>/Learning hub 0.2.523 files/Set up a crane from a STEP.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.crane_check"
+   ],
+   "state",
+   "undo",
+   [
+    "wait",
+    1
+   ],
+   "state",
+   "redo",
+   "state",
+   "walk"
+  ]
+ },
+ {
+  "id": "crane-check-alone-1",
+  "project": "<tour>/Learning hub 0.2.523 files/Set up a crane from a STEP.blend",
+  "steps": [
+   "open",
+   "push",
+   [
+    "op",
+    "fresing.crane_check"
+   ],
+   "state",
+   "undo",
+   [
+    "wait",
+    1
+   ],
+   "state",
+   "redo",
+   "state",
+   "walk"
+  ]
+ }
+]

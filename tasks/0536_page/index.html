@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>0536 – Metric / Imperial, a unit per kind of measurement</title>
+<style>
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 120px;color:#1c2430;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}figure{margin:16px 0}figure img{width:100%;border:1px solid #cfd5df}figcaption{font-size:14px;color:#4a5566}
+.row{display:flex;gap:16px;align-items:flex-start}.row figure{flex:1}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#c47f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center}
+#bar code{flex:1;background:#2c3646;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap}
+#bar input{width:220px;padding:5px}#bar button{padding:7px 16px;font-weight:600;cursor:pointer}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}.warn{color:#b3261e;font-weight:600}
+a.btn{display:inline-block;background:#3b6fd8;color:#fff;padding:8px 16px;border-radius:5px;text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<h1>0536 – Metric / Imperial, and a unit per kind of measurement</h1>
+<p class="lead">Study, 4 Dec 2026. Your wish: "Metric and imperial selection in the menu, plus an advanced selection per
+measurement type, where the user can pick mm, cm, m, inch etc." What the app does today, what real Blender does by
+itself (measured), what Inventor, SolidWorks, Fusion and OrcaFlex do, and a clickable mock-up. Pick below and press
+<b>Copy</b>. Projects never change their stored numbers – only what is shown and typed changes.</p>
+<p><a class="btn" href="mockup.html">Open the clickable mock-up</a> &nbsp; (click <b>Fresing</b> in the top bar → Units;
+change a unit in Settings → it shows <b>Custom</b>; type "2 ft 3 in" or "2,5" in the box at the bottom right)</p>
+
+<h2>In short</h2>
+<ul>
+<li>Today: <b>161 settings</b> follow Blender's scene units (set to mm by the import), <b>44 settings</b> have a unit
+written into their name ("Speed (rpm)", "X rapid (mm/min)", "Mass (t)"), and about <b>840 texts</b> you read write "mm",
+"m", "t", "°" by hand – in 139 files.</li>
+<li><b>Blender alone cannot do it</b> (measured in real Blender 5.2.3): it has <b>one</b> length unit for everything – in
+millimetres a water depth reads <b>124000 mm</b>, in feet a bolt hole reads <b>0.0443'</b>. No force, pressure or
+load-moment units at all.</li>
+<li class="warn">Found on the way: typing <b>2,5</b> (decimal comma) into a metre field stores <b>7 m</b>; into a
+millimetre field <b>7 mm</b>. Blender adds the numbers up, with no message. That is true today, in metric too.</li>
+<li>Switching units on an <b>11,228-part</b> scene: <b>70 ms</b>, no part touched, the project is not marked as changed.</li>
+<li>★ Recommended: the app's own units (one small helper every panel uses), <b>yours on this PC</b>, switched in the
+<b>Fresing menu</b>, a unit per kind in <b>Settings &gt; Units</b>, part <b>sizes</b> and site <b>distances</b> apart
+(13.5 mm and 124 m at the same time), and the plan sheet / 3D page / video in the <b>project's output units</b> so a
+US client's plan stays in feet on every PC.</li>
+<li>6 build tasks; the first (the helper) can start right after your picks.</li>
+</ul>
+
+<h2>What Blender itself does (real Blender 5.2.3, today)</h2>
+<figure><img src="img/05_blender_today.png"><figcaption>The same eight values under six scene settings, left to right:
+Metric mm · Metric m · Metric adaptive · Imperial inches · Imperial feet · Imperial feet with "separate units". One length
+unit for a 13.5 mm hole and a 124 m water depth: 124000 mm, 4882", 0.0443', "0' 531.496 thou". 100 % crop.</figcaption></figure>
+<table><tr><th>Typed into a Blender length field</th><th>Scene in m</th><th>Scene in mm</th></tr>
+<tr><td>2.5</td><td>2.5 m ✓</td><td>–</td></tr>
+<tr><td>2,5</td><td class="warn">7 m</td><td class="warn">7 mm</td></tr>
+<tr><td>1,5,3</td><td class="warn">9 m</td><td>–</td></tr>
+<tr><td>300</td><td>–</td><td>300 mm ✓</td></tr>
+<tr><td>2 ft 3 in · 2' 3"</td><td>–</td><td>685.8 mm ✓</td></tr>
+<tr><td>1 500 (in inches)</td><td colspan="2">refused, value kept</td></tr></table>
+
+<h2>The mock-up (an invented crawler crane)</h2>
+<figure><img src="img/01_menu.png"><figcaption>1 – Fresing menu &gt; Units ▸ Metric · Imperial · Custom (grey until you change one kind) · Per kind of measurement…</figcaption></figure>
+<div class="row">
+<figure><img src="img/crop_menu.png"><figcaption>The menu at 100 %.</figcaption></figure>
+<figure><img src="img/crop_imperial_panel.png"><figcaption>2 – After Imperial: the lifting box, the sea cable and the CNC box redraw – 27 558 lb, 59.9 ft, 406.8 ft, 5.315 in, 13.78 kip, 20.6 psi; the current stays in knots. G-code keeps its own units.</figcaption></figure>
+</div>
+<figure><img src="img/02_imperial.png"><figcaption>The whole window in Imperial; the labels in the 3D view follow too.</figcaption></figure>
+<figure><img src="img/03_settings.png"><figcaption>3 – Settings &gt; Units in Metric: a unit and the decimals per kind, an example, what the kind is used for.</figcaption></figure>
+<figure><img src="img/crop_custom_settings.png"><figcaption>4 – Custom: Imperial with distances in metres and loads in tonnes, sizes as feet + inches (to 1/16″). The fold "For outputs of this project" is saved in the project. 100 %.</figcaption></figure>
+<figure><img src="img/04_custom.png"><figcaption>Custom in the whole window: "2′ 3 1/4″" typed into the try-it box reads 692.15 mm.</figcaption></figure>
+
+<h2>Other tools</h2>
+<table><tr><th>Tool</th><th>Where the choice lives</th><th>Per kind</th></tr>
+<tr><td>Inventor</td><td>Document Settings &gt; Units – in the file; "12mm" typed in an inch file is kept</td><td>length, mass, angle, time</td></tr>
+<tr><td>SolidWorks</td><td>Per document: MKS / CGS / MMGS / IPS or Custom; a quick switch in the status bar; dual dimensions on drawings</td><td>only under Custom</td></tr>
+<tr><td>Fusion</td><td>Default for new designs in Preferences + "Change active units" per design</td><td>one length unit</td></tr>
+<tr><td>Blender</td><td>Per project: Metric / Imperial, one length unit</td><td>no force, pressure, moment</td></tr>
+<tr><td>OrcaFlex (offshore)</td><td>Per model: SI (m, t, kN) / US (ft, kips, kips) / User</td><td>yes (User)</td></tr>
+<tr><td>3D Lift Plan, Terex Liftplan</td><td>US or metric</td><td>–</td></tr></table>
+<p>Sources and every number: <code>tasks/0536-study-units.md</code>.</p>
+
+<h2>Your picks</h2>
+
+<div class="choice"><h3>1 · How it is built</h3>
+<div class="opt"><label><input type="radio" name="q1" value="B" checked> <span class="star">★</span> B – the app's own units; Blender's fields where they fit</label>
+<p>One helper every panel, message, sheet and the 3D page use. Part-size fields stay Blender fields (drag, Ctrl+wheel, "2 ft 3 in" typed); site distances and the 44 hand-labelled settings get a field in your unit. <b>Why ★</b>: sizes and distances can differ, every kind (force, pressure, moment) is possible, dragging stays.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="A"> A – Blender's scene units only, plus the texts</label>
+<p><b>Pick if</b> you want it quickest. <b>Leave empty if</b> 124000 mm or 0.0443' would bother you – one length unit for everything, no force / pressure / moment.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="C"> C – every value a text field</label>
+<p><b>Pick if</b> typing "2,5" or "2′ 3 1/4″" everywhere matters more than dragging values. Most work: all 205 settings change, no drag or Ctrl+wheel.</p></div></div>
+
+<div class="choice"><h3>2 · Whose choice it is</h3>
+<div class="opt"><label><input type="radio" name="q2" value="both" checked> <span class="star">★</span> Yours on this PC for the screen + "Units for outputs" per project</label>
+<p>You see your units in every project; the plan sheet, the 3D page and video labels use the project's output choice (As my units / Metric / Imperial). <b>Why ★</b>: the screen is yours, the documents are the client's – like a SolidWorks drawing.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="user"> Yours on this PC only</label>
+<p><b>Pick if</b> outputs should always be in the maker's units.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="project"> Per project only (Blender's and Inventor's way)</label>
+<p><b>Leave empty if</b> you open clients' projects: your screen would change with each.</p></div></div>
+
+<div class="choice"><h3>3 · The quick switch</h3>
+<div class="opt"><label><input type="radio" name="q3" value="menu" checked> <span class="star">★</span> Fresing menu &gt; Units ▸ (Metric · Imperial · Custom · Per kind…)</label>
+<p><b>Why ★</b>: where you asked for it; two clicks; Custom shows when you changed one kind.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="menu+status"> The menu, and "Units: Metric" in the status bar (click to switch – SolidWorks' place)</label>
+<p><b>Pick if</b> you switch often and want to see the units at a glance.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="settings"> Only in Settings &gt; Units</label>
+<p><b>Pick if</b> you set it once and never again.</p></div></div>
+
+<div class="choice"><h3>4 · Lengths</h3>
+<div class="opt"><label><input type="radio" name="q4" value="two" checked> <span class="star">★</span> Two kinds: Sizes (parts, holes, tools: mm / in) and Distances (water depth, radius, boom, site: m / ft)</label>
+<p><b>Why ★</b>: a bolt hole in mm and a crane radius in m at the same time – what the app already writes by hand today in lifting and at sea.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="one"> One Length kind for everything</label>
+<p><b>Leave empty if</b> "124 000 mm" water depth or "0.531 in" hole next to "4 882 in" radius would bother you.</p></div></div>
+
+<div class="choice"><h3>5 · Imperial sizes</h3>
+<div class="opt"><label><input type="radio" name="q5" value="decimal-in" checked> <span class="star">★</span> Decimal inches: 0.531 in, 5.315 in</label>
+<p><b>Why ★</b>: what Inventor and SolidWorks show for machine parts. Feet + inches stays one click away in Settings.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="ft-in"> Feet + inches with fractions: 2′ 3 1/4″ (to 1/16″)</label>
+<p><b>Pick if</b> your US users are on building sites and steel structures more than in machine design.</p></div></div>
+
+<div class="choice"><h3>6 · Mass and force in Imperial</h3>
+<div class="opt"><label><input type="radio" name="q6" value="lb-kip" checked> <span class="star">★</span> Mass in lb (27 558 lb), force in kips (13.78 kip), moment in kip·ft</label>
+<p><b>Why ★</b>: pounds on US load charts and rigging tags, kips in engineering (OrcaFlex's US set uses kips).</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="shtn"> Mass in US short tons (13.78 sh tn – 2 000 lb)</label>
+<p><b>Pick if</b> your US users think in "tons". Never just "ton" – too easily read as tonnes (Blender writes "tn").</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="kips"> Mass and force both in kips</label>
+<p><b>Pick if</b> offshore engineers are the main imperial users.</p></div></div>
+
+<div class="choice"><h3>7 · Speeds at sea</h3>
+<div class="opt"><label><input type="radio" name="q7" value="knots" checked> <span class="star">★</span> Current and vessel speed in knots in both systems (a kind "Sea speed")</label>
+<p><b>Why ★</b>: offshore people use knots everywhere; wind and hoist speeds follow Speed (m/s or mph).</p></div>
+<div class="opt"><label><input type="radio" name="q7" value="speed"> Follow the Speed kind (m/s · mph)</label>
+<p><b>Pick if</b> you want one speed unit for everything.</p></div></div>
+
+<div class="choice"><h3>8 · The decimal comma (2,5 → 7 today)</h3>
+<div class="opt"><label><input type="radio" name="q8" value="hint+read" checked> <span class="star">★</span> The app reads 2,5 as 2.5 wherever it reads the text itself; a hint in Settings &gt; Units and the guide for Blender's own fields</label>
+<p><b>Why ★</b>: fixes what the app can fix without losing dragging; Blender's own fields can only be explained.</p></div>
+<div class="opt"><label><input type="radio" name="q8" value="hint+tip"> The same, plus a one-time tip on a PC whose Windows uses a decimal comma</label>
+<p><b>Pick if</b> you expect Dutch and German users to fall into it. A small task of its own.</p></div>
+<div class="opt"><label><input type="radio" name="q8" value="nothing"> Nothing now</label>
+<p><b>Leave empty if</b> wrong values without a message bother you.</p></div></div>
+
+<div class="choice"><h3>9 · Your own checks</h3>
+<div class="opt"><label><input type="radio" name="q9" value="metric" checked> <span class="star">★</span> PC check, test tour and the guide's pictures stay metric (the PC check says so in its header)</label>
+<p><b>Why ★</b>: their numbers are compared with fixed limits and with the guide; 583 places would move for no gain.</p></div>
+<div class="opt"><label><input type="radio" name="q9" value="follow"> They follow your units</label>
+<p><b>Pick if</b> you want to check the units themselves on your PC – the build tasks add one PC-check line for that anyway.</p></div></div>
+
+<h2>The build tasks after your picks</h2>
+<table><tr><th>#</th><th>What</th><th>Waits for</th></tr>
+<tr><td>U1</td><td>The helper <code>core/units.py</code> (show and read per kind) + tests; the app's 12 private "mm" formatters use it – nothing visible changes yet</td><td>nothing – can start after your picks</td></tr>
+<tr><td>U2</td><td>Fresing menu &gt; Units, Settings &gt; Units, "Units for outputs" per project, Blender's length unit follows Sizes</td><td>the Settings chain (0477a → 0502 → 0476a → 0481a)</td></tr>
+<tr><td>U3</td><td>The 27 site distances and 44 hand-labelled settings shown in your units</td><td>U2; lifting after 0533, sea cable after 0531</td></tr>
+<tr><td>U4 a–d</td><td>The texts, one lane at a time: lifting (285 places), cables / sea (166), CNC + motion (90), the rest + the measure tool</td><td>U1 (and U3 of the same lane)</td></tr>
+<tr><td>U5</td><td>Outputs: plan sheet, drawings, DXF header, 3D page (its measure tool gets a unit button), video labels</td><td>U2, U4a</td></tr>
+<tr><td>U6</td><td>Lessons ("Type 1000 in X (mm)"), the guide chapter, tooltips</td><td>U4</td></tr></table>
+<p><b>0531</b> (water depth and layback in metres) goes ahead as briefed – its metre fields are the first of U3's kind.
+<b>LATER:</b> inch G-code written by the app (G20), inch DXF, temperature, dual display "13.5 mm [0.531 in]" on the plan sheet.</p>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="note (optional)"><button id="copy">Copy</button></div>
+<script>
+const N=9;
+function line(){let s="0536 pick:";for(let i=1;i<=N;i++){const r=document.querySelector('input[name=q'+i+']:checked');s+=(i>1?" ·":"")+" "+i+" "+(r?r.value:"-");}
+const n=document.getElementById('note').value.trim();return s+" · note: "+(n||"-");}
+function show(){document.getElementById('out').textContent=line();}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',show));
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(line());document.getElementById('copy').textContent="Copied";setTimeout(()=>document.getElementById('copy').textContent="Copy",1500);};
+show();
+</script>
+</body>
+</html>

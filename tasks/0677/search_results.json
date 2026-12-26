@@ -1,0 +1,688 @@
+[
+ {
+  "role": "sales",
+  "q": "change the colour of the machine to the customer colour",
+  "want": [
+   "how-customer-colour",
+   "schemes",
+   "scheme-from-ral"
+  ],
+  "top3": [
+   [
+    "web3d",
+    "Web 3D model"
+   ],
+   [
+    "web3d-tools",
+    "On the page: part info, measure, slice, fade the rest"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "put our logo on the machine",
+  "want": [
+   "how-customer-logo",
+   "decals"
+  ],
+  "top3": [
+   [
+    "locations",
+    "Locations: the folders the app reads from"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "spinning video of the machine",
+  "want": [
+   "turntable",
+   "how-turntable-for-client"
+  ],
+  "top3": [
+   [
+    "turntable",
+    "Turntable video"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "coolant-liquid",
+    "Coolant liquid on the machine"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "send customer a 3d model they can turn in the browser",
+  "want": [
+   "web3d",
+   "how-web-page-for-customer"
+  ],
+  "top3": [
+   [
+    "web3d",
+    "Web 3D model"
+   ],
+   [
+    "web3d-page-views",
+    "Page views"
+   ],
+   [
+    "blendkit",
+    "Blendkit"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "picture with white background for brochure",
+  "want": [
+   "brochure",
+   "how-brochure-picture"
+  ],
+  "top3": [
+   [
+    "light-look",
+    "Light look"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "small video to email",
+  "want": [
+   "email-clip",
+   "how-email-clip"
+  ],
+  "top3": [
+   [
+    "email-clip",
+    "Short clip for e-mail"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "web3d",
+    "Web 3D model"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "stop customer changing my project",
+  "want": [
+   "client-view",
+   "how-lock-for-customer"
+  ],
+  "top3": [
+   [
+    "how-lock-for-customer",
+    "How do I let a customer look at the project without changing anything?"
+   ],
+   [
+    "client-view",
+    "Client view: the project locked against changes"
+   ],
+   [
+    "client-unlock",
+    "Leaving the Client view"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "machine on a ship at sea",
+  "want": [
+   "surroundings",
+   "ocean-types",
+   "vessel-motion"
+  ],
+  "top3": [
+   [
+    "vessel-motion",
+    "Vessel motion"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "vessel-on-type",
+    "On an ocean type"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "factory hall background",
+  "want": [
+   "surroundings",
+   "workshop",
+   "surroundings-maker"
+  ],
+  "top3": [
+   [
+    "surroundings",
+    "Background & surroundings"
+   ],
+   [
+    "workshop",
+    "Surroundings maker: the workshop \u2013 walls, a quick hall or one from your plan"
+   ],
+   [
+    "hall-floor",
+    "A hall's floor: Used or Clean"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "sales",
+  "q": "show a person next to the machine for size",
+  "want": [
+   "props",
+   "how-picture-for-quote"
+  ],
+  "top3": [
+   [
+    "tool-change-person",
+    "A person changes the tool"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "props",
+    "Props for scale"
+   ]
+  ],
+  "rank": 3,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "import inventor assembly",
+  "want": [
+   "import",
+   "inventor-export"
+  ],
+  "top3": [
+   [
+    "import",
+    "1 Import \u2013 bring in the STEP model"
+   ],
+   [
+    "import-settings",
+    "Import settings \u2013 painted, bare and partly painted parts"
+   ],
+   [
+    "looks",
+    "3 Looks \u2013 materials and colours"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "new version of the step file",
+  "want": [
+   "update-model",
+   "how-new-revision"
+  ],
+  "top3": [
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "welds-from-cad",
+    "Welds from the CAD file"
+   ],
+   [
+    "locations",
+    "Locations: the folders the app reads from"
+   ]
+  ],
+  "rank": 5,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "make the arm rotate",
+  "want": [
+   "move-joints",
+   "motion",
+   "how-move-a-part"
+  ],
+  "top3": [
+   [
+    "how-hydraulic-cylinder",
+    "How do I add a hydraulic cylinder that lifts an arm?"
+   ],
+   [
+    "cables",
+    "Cables and paths"
+   ],
+   [
+    "tool-change-person",
+    "A person changes the tool"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "hydraulic cylinder rod follows",
+  "want": [
+   "cylinders",
+   "how-hydraulic-cylinder"
+  ],
+  "top3": [
+   [
+    "cylinders",
+    "Cylinders"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "looks",
+    "3 Looks \u2013 materials and colours"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "parts hitting each other",
+  "want": [
+   "clash",
+   "how-clash-check"
+  ],
+  "top3": [
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "demo",
+    "Demo project \u2013 Vessel in a wind park"
+   ],
+   [
+    "hoses",
+    "Hoses and drag chains"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "measure distance between two parts",
+  "want": [
+   "measure",
+   "how-measure"
+  ],
+  "top3": [
+   [
+    "measure",
+    "Measure in the 3D view"
+   ],
+   [
+    "web3d-tools",
+    "On the page: part info, measure, slice, fade the rest"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "exploded drawing",
+  "want": [
+   "exploded-views",
+   "how-exploded-view"
+  ],
+  "top3": [
+   [
+    "exploded-views",
+    "Exploded views"
+   ],
+   [
+    "how-exploded-view",
+    "How do I make an exploded view?"
+   ],
+   [
+    "web3d-exploded-views",
+    "Exploded views as sliders"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "crane lift plan with load chart",
+  "want": [
+   "lifting",
+   "how-lifting-plan",
+   "lifting-make-chart"
+  ],
+  "top3": [
+   [
+    "lifting",
+    "8 Lifting plan \u2013 a crane, the load and the hook"
+   ],
+   [
+    "lifting-multi-sheets",
+    "Multi-crane lift (tandem lift): plan sheets"
+   ],
+   [
+    "lifting-own-crane",
+    "Set up your own crane"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "cable chain energy chain",
+  "want": [
+   "hoses",
+   "draw-chain",
+   "chain-types"
+  ],
+  "top3": [
+   [
+    "chain-types",
+    "Drag chain types"
+   ],
+   [
+    "draw-chain",
+    "Draw a drag chain between two brackets"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "run gcode from fusion",
+  "want": [
+   "cnc",
+   "milling-cnc",
+   "run-gcode"
+  ],
+  "top3": [
+   [
+    "cnc",
+    "CNC machine (G-code)"
+   ],
+   [
+    "toolpath",
+    "Make a toolpath"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "see inside the housing",
+  "want": [
+   "xray",
+   "slice",
+   "how-see-inside",
+   "fade"
+  ],
+  "top3": [
+   [
+    "fade",
+    "Fade a housing away (or to X-ray)"
+   ],
+   [
+    "how-see-inside",
+    "How do I show the inside of a machine?"
+   ],
+   [
+    "how-fade-cover",
+    "How do I fade a cover away to show what moves inside?"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "engineer",
+  "q": "bill of materials",
+  "want": [
+   "parts-list"
+  ],
+  "top3": [
+   [
+    "assembly-instructions",
+    "Assembly instructions (PDF)"
+   ],
+   [
+    "parts-list",
+    "A parts list for Excel"
+   ]
+  ],
+  "rank": 2,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "camera flying around the machine",
+  "want": [
+   "camera-path",
+   "how-camera-move"
+  ],
+  "top3": [
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "weather",
+    "Weather & time"
+   ],
+   [
+    "people",
+    "People: walk, carry and meet"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "render the video overnight",
+  "want": [
+   "queue",
+   "how-render-overnight",
+   "render-pace"
+  ],
+  "top3": [
+   [
+    "how-render-overnight",
+    "How do I render videos overnight in the background?"
+   ],
+   [
+    "queue",
+    "7 Render queue \u2013 render in the background"
+   ],
+   [
+    "faster-renders",
+    "Faster renders"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "text arrows pointing at parts",
+  "want": [
+   "labels",
+   "how-labels"
+  ],
+  "top3": [
+   [
+    "look",
+    "Look: Dark, Fresing Light or Follow Windows; the app colour and the highlight colour"
+   ],
+   [
+    "web3d-tools",
+    "On the page: part info, measure, slice, fade the rest"
+   ],
+   [
+    "layout",
+    "How the app is laid out"
+   ]
+  ],
+  "rank": 6,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "background music",
+  "want": [
+   "pictures-music",
+   "how-title-card-music"
+  ],
+  "top3": [
+   [
+    "queue",
+    "7 Render queue \u2013 render in the background"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "workspaces",
+    "Workspaces: only the functions your work needs"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "make the cover disappear",
+  "want": [
+   "fade",
+   "how-fade-cover"
+  ],
+  "top3": [
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "where did my video go",
+  "want": [
+   "renders-folder",
+   "export-places"
+  ],
+  "top3": [
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "settle",
+    "A let-go cable settles onto the seabed"
+   ]
+  ],
+  "rank": null,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "rain and fog",
+  "want": [
+   "weather",
+   "weather-mist",
+   "how-weather-change"
+  ],
+  "top3": [
+   [
+    "weather",
+    "Weather & time"
+   ],
+   [
+    "animation",
+    "6 Animation \u2013 make a video"
+   ],
+   [
+    "weather-change",
+    "In a video"
+   ]
+  ],
+  "rank": 1,
+  "in_tests": false
+ },
+ {
+  "role": "animator",
+  "q": "render is black",
+  "want": [
+   "render-problems",
+   "graphics-card"
+  ],
+  "top3": [
+   [
+    "look",
+    "Look: Dark, Fresing Light or Follow Windows; the app colour and the highlight colour"
+   ],
+   [
+    "render-problems",
+    "Render problems"
+   ],
+   [
+    "looks",
+    "3 Looks \u2013 materials and colours"
+   ]
+  ],
+  "rank": 2,
+  "in_tests": false
+ }
+]

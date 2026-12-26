@@ -1,0 +1,155 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 1.3403,
+     "peak MB": 1826,
+     "draw s": 0.4978,
+     "extra": 8
+    }
+   ],
+   "median s": 1.3403,
+   "median draw s": 0.4978,
+   "peak MB": 1826,
+   "note": "8 joints",
+   "limit s": null
+  },
+  "click a row in 2 Structure": {
+   "runs": [
+    {
+     "s": 0.0822,
+     "peak MB": 1807,
+     "draw s": 0.5577,
+     "extra": "3363 rows"
+    },
+    {
+     "s": 0.0023,
+     "peak MB": 1807,
+     "draw s": 0.5586,
+     "extra": "3363 rows"
+    },
+    {
+     "s": 0.0017,
+     "peak MB": 1807,
+     "draw s": 0.4836,
+     "extra": "3363 rows"
+    },
+    {
+     "s": 0.0017,
+     "peak MB": 1807,
+     "draw s": 0.53,
+     "extra": "3363 rows"
+    },
+    {
+     "s": 0.0034,
+     "peak MB": 1807,
+     "draw s": 0.5591,
+     "extra": "3363 rows"
+    }
+   ],
+   "median s": 0.0023,
+   "median draw s": 0.5577,
+   "peak MB": 1807,
+   "note": "",
+   "limit s": 0.1
+  },
+  "click a part in the 3D view (window back)": {
+   "runs": [
+    {
+     "s": 1.0304,
+     "draw s": 0.7374,
+     "peak MB": 1868,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.5135,
+     "draw s": 0.5587,
+     "peak MB": 1871,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.5004,
+     "draw s": 0.5334,
+     "peak MB": 1874,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.532,
+     "draw s": 0.5649,
+     "peak MB": 1877,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.5398,
+     "draw s": 0.6115,
+     "peak MB": 1880,
+     "extra": {
+      "selected": 343
+     }
+    }
+   ],
+   "median s": 0.532,
+   "median draw s": 0.5649,
+   "peak MB": 1880,
+   "note": "hover look 23 ms; CRANE HOUSE CH-40: Flat face \u2013 axis at right angles to it",
+   "limit s": null
+  },
+  "hover: one mouse move's look (ray + face)": {
+   "runs": [
+    {
+     "s": 0.0141,
+     "extra": {
+      "look ms": 14.0
+     }
+    },
+    {
+     "s": 0.178,
+     "extra": {
+      "look ms": 178.0
+     }
+    },
+    {
+     "s": 0.0007,
+     "extra": {
+      "look ms": 0.7
+     }
+    },
+    {
+     "s": 0.0005,
+     "extra": {
+      "look ms": 0.5
+     }
+    },
+    {
+     "s": 0.0005,
+     "extra": {
+      "look ms": 0.5
+     }
+    }
+   ],
+   "median s": 0.0007,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "",
+   "limit s": null
+  }
+ },
+ "notes": [],
+ "opts": {
+  "only": "structure_click,click_view",
+  "reps": "5"
+ },
+ "version": "0.2.403",
+ "parts": 11228,
+ "objects": 11542,
+ "blend": "/tmp/w/ev_project.blend"
+}

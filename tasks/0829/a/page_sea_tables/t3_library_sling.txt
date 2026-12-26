@@ -1,0 +1,2 @@
+library sling: 1000.0 kg; after Size 10 t: {'kind': 'round_sling', 'ref': 'Our 1 t sling', 'length': 4.0, 'wll': 10.0, 'colour': 'orange', 'width': 98.0, 'thickness': 15.0} -> 10000.0 kg; mass per m 0.3 -> 0.3
+own kg/m kept when the size goes 1 -> 10 t: 0.3 kg/m; the app's own for 10 t: 1.52

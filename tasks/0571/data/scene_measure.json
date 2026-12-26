@@ -1,0 +1,98 @@
+{
+ "setup_s": 1.0,
+ "machine_import_s": 1.83,
+ "machine": {
+  "result": [
+   "FINISHED"
+  ],
+  "parts": 51,
+  "size_m": [
+   2.98,
+   1.99,
+   2.5
+  ]
+ },
+ "geometry_s": 0.0277,
+ "objects_s": 0.137,
+ "triangles_hall": 3558,
+ "crane_s": 0.194,
+ "crane_simple_expression": true,
+ "triangles_crane": 1288,
+ "door_simple_expression": true,
+ "plan_m_per_px": 0.02117,
+ "plan_turn_deg": 1.3,
+ "lead_motion": "Lift and move",
+ "build_total_s": 3.34,
+ "triangles_total_scene": 12385,
+ "peak_mb_built": 583,
+ "wall_change": [
+  {
+   "geometry_s": 0.0272,
+   "meshes_s": 0.0068,
+   "update_s": 0.0194,
+   "parts_rewritten": 41
+  },
+  {
+   "geometry_s": 0.0422,
+   "meshes_s": 0.0071,
+   "update_s": 0.0257,
+   "parts_rewritten": 41
+  },
+  {
+   "geometry_s": 0.0355,
+   "meshes_s": 0.0114,
+   "update_s": 0.0211,
+   "parts_rewritten": 41
+  },
+  {
+   "geometry_s": 0.0381,
+   "meshes_s": 0.0071,
+   "update_s": 0.0172,
+   "parts_rewritten": 41
+  },
+  {
+   "geometry_s": 0.0276,
+   "meshes_s": 0.0071,
+   "update_s": 0.0191,
+   "parts_rewritten": 41
+  }
+ ],
+ "door_move": [
+  {
+   "geometry_s": 0.0342,
+   "meshes_s": 0.0009,
+   "update_s": 0.0248,
+   "parts_rewritten": 4
+  },
+  {
+   "geometry_s": 0.0603,
+   "meshes_s": 0.0014,
+   "update_s": 0.0225,
+   "parts_rewritten": 4
+  },
+  {
+   "geometry_s": 0.0357,
+   "meshes_s": 0.0011,
+   "update_s": 0.0157,
+   "parts_rewritten": 4
+  },
+  {
+   "geometry_s": 0.046,
+   "meshes_s": 0.0015,
+   "update_s": 0.0231,
+   "parts_rewritten": 4
+  },
+  {
+   "geometry_s": 0.0373,
+   "meshes_s": 0.0009,
+   "update_s": 0.0162,
+   "parts_rewritten": 4
+  }
+ ],
+ "blend_kb_without_plan": 649,
+ "blend_kb_with_plan_photo_png": 3213,
+ "blend_kb_with_pdf_page_150dpi": 737,
+ "blend_kb_with_dxf_as_text": 694,
+ "blend_kb_workshop_meshes_emptied": 608,
+ "peak_mb": 583
+}

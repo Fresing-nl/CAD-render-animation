@@ -1,0 +1,4379 @@
+{
+"rate": 50.0,
+"kinds": {
+"(other threads of the app)": {
+"python": 1077,
+"wait": 70
+},
+"stress.lists": {
+"blender": 160,
+"python": 31,
+"wait": 5
+},
+"stress.clash": {
+"python": 397,
+"blender": 939,
+"numpy": 1195,
+"wait": 13
+},
+"stress.save": {
+"blender": 144,
+"python": 4,
+"cpp": 2
+},
+"stress.update": {
+"python": 251,
+"blender": 733,
+"numpy": 28,
+"wait": 32,
+"cpp": 4
+},
+"(set-up)": {
+"blender": 35,
+"python": 71,
+"numpy": 15
+},
+"stress.drag_hidden": {
+"blender": 1374,
+"wait": 15,
+"python": 20
+},
+"stress.sea": {
+"python": 36,
+"blender": 1399,
+"wait": 4,
+"numpy": 17,
+"cpp": 1
+},
+"stress.import_normal": {
+"blender": 431,
+"python": 251,
+"numpy": 104,
+"wait": 33,
+"cpp": 3
+},
+"stress.drag": {
+"blender": 131
+},
+"stress.joint_chain": {
+"blender": 203,
+"python": 8,
+"numpy": 2,
+"wait": 1
+},
+"stress.undo": {
+"blender": 121,
+"python": 10
+},
+"stress.build_again": {
+"blender": 420,
+"python": 18,
+"wait": 1
+},
+"stress.build": {
+"blender": 635,
+"python": 12,
+"numpy": 4,
+"wait": 1
+},
+"stress.hover": {
+"blender": 48,
+"numpy": 4
+},
+"stress.part_show": {
+"numpy": 20,
+"blender": 6,
+"python": 6
+},
+"stress.select": {
+"blender": 19,
+"numpy": 2,
+"python": 2
+},
+"stress.panel": {
+"blender": 7,
+"python": 3
+},
+"stress.backup": {
+"blender": 14,
+"python": 1
+},
+"stress.model": {
+"wait": 29
+},
+"stress.joint_show": {
+"blender": 2,
+"python": 2
+},
+"stress.travel_check": {
+"blender": 1
+}
+},
+"spots": [
+[
+"(other threads of the app)",
+"tour_sets (core/assets_registry.py)",
+{
+"python": 5
+}
+],
+[
+"stress.lists",
+"stress_lists (pccheck/stress.py)",
+{
+"blender": 10
+}
+],
+[
+"stress.clash",
+"Mesh.depths (core/clash_pairs.py)",
+{
+"python": 27,
+"blender": 96,
+"numpy": 7
+}
+],
+[
+"stress.save",
+"_check_opened (blender/paths.py)",
+{
+"blender": 51
+}
+],
+[
+"stress.update",
+"make_objects (blender/build.py)",
+{
+"python": 4,
+"blender": 8
+}
+],
+[
+"(set-up)",
+"(outside the app)",
+{
+"blender": 34,
+"python": 31,
+"numpy": 1
+}
+],
+[
+"stress.lists",
+"parts_in_group (blender/logic.py)",
+{
+"python": 8,
+"blender": 22
+}
+],
+[
+"stress.clash",
+"Check._read (blender/clash.py)",
+{
+"blender": 119,
+"numpy": 27,
+"python": 16
+}
+],
+[
+"stress.clash",
+"Motion.__getitem__ (core/clash.py)",
+{
+"numpy": 12,
+"python": 5
+}
+],
+[
+"stress.drag_hidden",
+"_update (pccheck/checks.py)",
+{
+"blender": 312,
+"python": 1
+}
+],
+[
+"stress.sea",
+"world_bounds (blender/build.py)",
+{
+"python": 11,
+"blender": 8,
+"numpy": 4
+}
+],
+[
+"stress.sea",
+"_NB.put (blender/surroundings.py)",
+{
+"blender": 19,
+"wait": 1
+}
+],
+[
+"stress.drag_hidden",
+"_driven_children (blender/logic.py)",
+{
+"wait": 4,
+"blender": 4,
+"python": 2
+}
+],
+[
+"stress.update",
+"_update (blender/joints.py)",
+{
+"blender": 181
+}
+],
+[
+"stress.update",
+"get_mat (blender/build.py)",
+{
+"python": 4,
+"blender": 10
+}
+],
+[
+"stress.sea",
+"_update (pccheck/checks.py)",
+{
+"blender": 137
+}
+],
+[
+"stress.import_normal",
+"Context.fresh (pccheck/runner.py)",
+{
+"blender": 106,
+"wait": 1
+}
+],
+[
+"stress.update",
+"_model_sig (blender/paths.py)",
+{
+"numpy": 8,
+"python": 10,
+"wait": 1,
+"blender": 9
+}
+],
+[
+"stress.sea",
+"at_first_frame (blender/flex.py)",
+{
+"blender": 233
+}
+],
+[
+"stress.update",
+"cache_is_valid (importer/runner.py)",
+{
+"python": 8
+}
+],
+[
+"stress.clash",
+"tree_separation (core/clash.py)",
+{
+"numpy": 41,
+"python": 14,
+"wait": 1
+}
+],
+[
+"stress.clash",
+"_in_rects (core/clash.py)",
+{
+"numpy": 230,
+"python": 5
+}
+],
+[
+"stress.import_normal",
+"prepare (blender/build.py)",
+{
+"python": 48,
+"numpy": 1,
+"cpp": 1
+}
+],
+[
+"stress.drag",
+"clear_keys (blender/animation.py)",
+{
+"blender": 62
+}
+],
+[
+"stress.joint_chain",
+"_update (pccheck/checks.py)",
+{
+"blender": 11
+}
+],
+[
+"stress.import_normal",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 59
+}
+],
+[
+"stress.sea",
+"_measure_waterline (blender/surroundings.py)",
+{
+"blender": 65,
+"numpy": 6,
+"python": 6,
+"wait": 1
+}
+],
+[
+"stress.clash",
+"clear_of_band (core/clash.py)",
+{
+"python": 2,
+"numpy": 2
+}
+],
+[
+"stress.import_normal",
+"logical_parent (blender/build.py)",
+{
+"blender": 4
+}
+],
+[
+"(set-up)",
+"add_keys (blender/ops_settings.py)",
+{
+"python": 4
+}
+],
+[
+"stress.joint_chain",
+"_update (blender/joints.py)",
+{
+"blender": 163
+}
+],
+[
+"stress.import_normal",
+"_new_mesh (blender/build.py)",
+{
+"blender": 28,
+"python": 4
+}
+],
+[
+"stress.import_normal",
+"apply (blender/workspaces.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"narrow (core/clash_pairs.py)",
+{
+"numpy": 45,
+"python": 24,
+"blender": 9,
+"wait": 3
+}
+],
+[
+"stress.update",
+"dissolve_all (blender/joints.py)",
+{
+"blender": 30
+}
+],
+[
+"stress.import_normal",
+"mat_to_list (blender/build.py)",
+{
+"blender": 6,
+"python": 2
+}
+],
+[
+"stress.save",
+"stress_save (pccheck/stress.py)",
+{
+"blender": 84,
+"cpp": 2
+}
+],
+[
+"stress.undo",
+"stress_undo (pccheck/stress.py)",
+{
+"blender": 101
+}
+],
+[
+"stress.build_again",
+"_bake (blender/animation.py)",
+{
+"blender": 232
+}
+],
+[
+"stress.import_normal",
+"rebuild.<locals>.walk.<locals>.<lambda> (blender/tree.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"stress.build",
+"_bake (blender/animation.py)",
+{
+"blender": 37
+}
+],
+[
+"stress.clash",
+"_polish (core/clash_pairs.py)",
+{
+"numpy": 10,
+"python": 12,
+"blender": 4
+}
+],
+[
+"stress.update",
+"_tri_geom (core/weld_cad.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"cache_is_valid (importer/runner.py)",
+{
+"python": 20
+}
+],
+[
+"stress.lists",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.update",
+"adjust (blender/import_settings.py)",
+{
+"python": 3,
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._nearest.<locals>.nearest (core/clash_pairs.py)",
+{
+"python": 36,
+"blender": 60,
+"numpy": 4
+}
+],
+[
+"stress.update",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 17
+}
+],
+[
+"stress.update",
+"model_objects (blender/joints.py)",
+{
+"blender": 7,
+"python": 2
+}
+],
+[
+"(set-up)",
+"foam_value (core/sea.py)",
+{
+"numpy": 10
+}
+],
+[
+"stress.sea",
+"follow_seabed_motion (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.clash",
+"_mesh_arrays (blender/clash.py)",
+{
+"numpy": 2,
+"blender": 7,
+"python": 1
+}
+],
+[
+"stress.clash",
+"transform (core/clash.py)",
+{
+"numpy": 124,
+"python": 14,
+"wait": 3
+}
+],
+[
+"stress.update",
+"clear_keys (blender/animation.py)",
+{
+"blender": 44
+}
+],
+[
+"stress.build_again",
+"_channelbag (blender/animation.py)",
+{
+"blender": 11
+}
+],
+[
+"stress.clash",
+"corners (core/clash.py)",
+{
+"numpy": 96,
+"python": 7
+}
+],
+[
+"stress.clash",
+"box_pairs (core/clash.py)",
+{
+"numpy": 51,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_triangles (pccheck/stress.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.build",
+"get_mat (blender/build.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"stress.clash",
+"triangle_points (core/clash.py)",
+{
+"numpy": 28,
+"python": 17,
+"wait": 1
+}
+],
+[
+"stress.clash",
+"world_boxes (core/clash.py)",
+{
+"numpy": 21,
+"python": 2
+}
+],
+[
+"stress.import_normal",
+"rebuild.<locals>.walk (blender/tree.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.lists",
+"row_of (blender/tree.py)",
+{
+"blender": 7,
+"python": 2,
+"wait": 1
+}
+],
+[
+"(other threads of the app)",
+"MemoryWatch._loop (pccheck/stress.py)",
+{
+"python": 245,
+"wait": 3
+}
+],
+[
+"stress.save",
+"root.<locals>.<genexpr> (blender/house_import.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.sea",
+"model_root_of (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"clear_keys (blender/animation.py)",
+{
+"blender": 114,
+"python": 1
+}
+],
+[
+"stress.update",
+"_same.<locals>.<genexpr> (blender/joints.py)",
+{
+"python": 12,
+"blender": 10
+}
+],
+[
+"stress.sea",
+"_playback_ms (pccheck/stress.py)",
+{
+"blender": 696,
+"python": 2,
+"cpp": 1
+}
+],
+[
+"stress.import_normal",
+"make_objects (blender/build.py)",
+{
+"blender": 89,
+"python": 5,
+"wait": 1
+}
+],
+[
+"stress.update",
+"write_groups (blender/faces.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"apply_visibility_data (blender/states.py)",
+{
+"python": 1
+}
+],
+[
+"stress.hover",
+"stress_hover (pccheck/stress.py)",
+{
+"blender": 42
+}
+],
+[
+"stress.joint_chain",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"_Kept.__init__ (blender/reimport.py)",
+{
+"python": 16,
+"blender": 3
+}
+],
+[
+"stress.update",
+"stress_update (pccheck/stress.py)",
+{
+"blender": 88,
+"python": 7
+}
+],
+[
+"stress.update",
+"carry_over (blender/weld_cad.py)",
+{
+"blender": 87
+}
+],
+[
+"stress.joint_chain",
+"Maps._children_map (blender/tree_maps.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"_inside_box (core/clash_pairs.py)",
+{
+"numpy": 17,
+"python": 6
+}
+],
+[
+"stress.update",
+"free_moves (blender/joints.py)",
+{
+"blender": 4,
+"python": 2
+}
+],
+[
+"stress.update",
+"update_bounds (blender/logic.py)",
+{
+"blender": 52
+}
+],
+[
+"stress.drag_hidden",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.build_again",
+"Model.__init__ (blender/xviews.py)",
+{
+"python": 3,
+"blender": 5
+}
+],
+[
+"stress.import_normal",
+"analyse (core/part_types.py)",
+{
+"python": 14,
+"wait": 1
+}
+],
+[
+"stress.lists",
+"iter_parts (blender/build.py)",
+{
+"blender": 30,
+"python": 3
+}
+],
+[
+"stress.import_normal",
+"without_scenery.<locals>.<genexpr> (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.clash",
+"footprint (core/clash.py)",
+{
+"numpy": 10
+}
+],
+[
+"(other threads of the app)",
+"write_text (pccheck/core.py)",
+{
+"python": 3
+}
+],
+[
+"stress.sea",
+"_ReplayNodes.new (blender/surroundings.py)",
+{
+"blender": 12,
+"wait": 1
+}
+],
+[
+"stress.drag_hidden",
+"set_visible_flags (blender/logic.py)",
+{
+"blender": 874,
+"wait": 8,
+"python": 7
+}
+],
+[
+"(set-up)",
+"_console (pccheck/runner.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Motion.add (core/clash.py)",
+{
+"numpy": 10,
+"python": 2
+}
+],
+[
+"stress.sea",
+"update_bounds (blender/logic.py)",
+{
+"blender": 63
+}
+],
+[
+"stress.clash",
+"Mesh.ptree (core/clash_pairs.py)",
+{
+"python": 15,
+"numpy": 1,
+"blender": 3
+}
+],
+[
+"stress.joint_chain",
+"remove (blender/joints.py)",
+{
+"blender": 15
+}
+],
+[
+"stress.lists",
+"_update (pccheck/checks.py)",
+{
+"blender": 49
+}
+],
+[
+"stress.part_show",
+"transform (core/part_show.py)",
+{
+"numpy": 7,
+"python": 2
+}
+],
+[
+"stress.clash",
+"Model.__init__ (blender/xviews.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.clash",
+"line_box_distance (core/clash.py)",
+{
+"numpy": 55,
+"python": 5
+}
+],
+[
+"stress.import_normal",
+"world_bounds (blender/build.py)",
+{
+"python": 5,
+"numpy": 2,
+"blender": 4,
+"wait": 1
+}
+],
+[
+"stress.import_normal",
+"known_part (core/weld_cad.py)",
+{
+"python": 4
+}
+],
+[
+"stress.import_normal",
+"after_import (blender/weld_cad.py)",
+{
+"blender": 93
+}
+],
+[
+"stress.update",
+"awake.__enter__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.undo",
+"write_groups (blender/faces.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"sea_z (blender/marine_looks.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.drag_hidden",
+"_hide_graph_helpers (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"(other threads of the app)",
+"_linux_family (pccheck/stress.py)",
+{
+"python": 127,
+"wait": 67
+}
+],
+[
+"stress.clash",
+"screw_between (core/clash.py)",
+{
+"numpy": 6,
+"python": 8
+}
+],
+[
+"stress.update",
+"_norm (blender/reimport.py)",
+{
+"python": 7
+}
+],
+[
+"stress.clash",
+"narrow.<locals>.keep (core/clash_pairs.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"stress.clash",
+"split_long (core/clash.py)",
+{
+"numpy": 9
+}
+],
+[
+"stress.select",
+"_update (pccheck/checks.py)",
+{
+"blender": 10
+}
+],
+[
+"(set-up)",
+"<module> (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_carry_over (blender/reimport.py)",
+{
+"blender": 84,
+"python": 5
+}
+],
+[
+"stress.import_normal",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 15
+}
+],
+[
+"stress.sea",
+"_model_box (blender/surroundings.py)",
+{
+"blender": 32
+}
+],
+[
+"stress.import_normal",
+"_Nodes.coord (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"tree_separation.<locals>.gaps (core/clash.py)",
+{
+"numpy": 13,
+"wait": 1
+}
+],
+[
+"stress.update",
+"_parts_of (blender/weld_cad.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 27
+}
+],
+[
+"stress.import_normal",
+"load_cache (blender/build.py)",
+{
+"python": 6
+}
+],
+[
+"stress.import_normal",
+"set_mat (blender/build.py)",
+{
+"wait": 1,
+"blender": 2
+}
+],
+[
+"stress.update",
+"_NodeOb.bound_box (blender/reimport.py)",
+{
+"python": 6,
+"numpy": 5,
+"blender": 3
+}
+],
+[
+"stress.drag",
+"_update (pccheck/checks.py)",
+{
+"blender": 69
+}
+],
+[
+"stress.clash",
+"Pairs._still_pairs (core/clash_pairs.py)",
+{
+"numpy": 18,
+"python": 1
+}
+],
+[
+"stress.build",
+"_update (blender/joints.py)",
+{
+"blender": 53
+}
+],
+[
+"stress.hover",
+"crossing (core/boxes.py)",
+{
+"numpy": 3
+}
+],
+[
+"stress.joint_chain",
+"sharp_edges (core/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"apply_free_moves (blender/joints.py)",
+{
+"python": 3,
+"blender": 5
+}
+],
+[
+"stress.clash",
+"_ring_sag (core/clash.py)",
+{
+"wait": 2,
+"numpy": 5,
+"python": 2
+}
+],
+[
+"stress.clash",
+"narrow.<locals>.<genexpr> (core/clash_pairs.py)",
+{
+"python": 16,
+"numpy": 2
+}
+],
+[
+"stress.save",
+"web_sweep (blender/spool.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.build_again",
+"root (blender/coolant.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.clash",
+"Pairs._dnode (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Mesh._inside_by_rays.<locals>.odd (core/clash_pairs.py)",
+{
+"blender": 3,
+"python": 2
+}
+],
+[
+"stress.drag_hidden",
+"stress_drag_hidden (pccheck/stress.py)",
+{
+"blender": 168,
+"python": 3,
+"wait": 2
+}
+],
+[
+"stress.sea",
+"iter_parts (blender/build.py)",
+{
+"wait": 1,
+"blender": 5
+}
+],
+[
+"stress.sea",
+"model_roots (blender/build.py)",
+{
+"blender": 8
+}
+],
+[
+"stress.clash",
+"Pairs._moved (core/clash_pairs.py)",
+{
+"numpy": 1,
+"wait": 1,
+"python": 3
+}
+],
+[
+"stress.update",
+"logical_parent (blender/build.py)",
+{
+"python": 13,
+"blender": 14
+}
+],
+[
+"stress.sea",
+"_objects_reach.<locals>.walk (blender/surroundings.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"stress.update",
+"tree_of (blender/import_settings.py)",
+{
+"python": 16
+}
+],
+[
+"stress.clash",
+"_near_box (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.clash",
+"_bake (blender/animation.py)",
+{
+"blender": 46
+}
+],
+[
+"stress.import_normal",
+"iter_parts (blender/build.py)",
+{
+"python": 1,
+"blender": 7
+}
+],
+[
+"stress.clash",
+"_flat_contact (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 5
+}
+],
+[
+"stress.import_normal",
+"detect (blender/weld_cad.py)",
+{
+"python": 5,
+"blender": 5
+}
+],
+[
+"stress.update",
+"_centre (blender/reimport.py)",
+{
+"python": 6,
+"blender": 4
+}
+],
+[
+"(set-up)",
+"<module> (core/sales.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_matrix (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"_moved_boxes (core/clash.py)",
+{
+"numpy": 206,
+"python": 1
+}
+],
+[
+"stress.update",
+"Tree.__init__ (blender/logic.py)",
+{
+"python": 4,
+"blender": 4
+}
+],
+[
+"stress.clash",
+"repeats (core/clash.py)",
+{
+"python": 1,
+"numpy": 2
+}
+],
+[
+"stress.import_normal",
+"part_axes (blender/materials.py)",
+{
+"numpy": 7,
+"python": 1,
+"blender": 5
+}
+],
+[
+"stress.build",
+"stress_build (pccheck/stress.py)",
+{
+"blender": 528
+}
+],
+[
+"stress.import_normal",
+"tree_of (blender/import_settings.py)",
+{
+"python": 18
+}
+],
+[
+"(set-up)",
+"<module> (core/travel_check.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"indexed.__enter__ (blender/welds.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.clash",
+"turn_angles (core/clash.py)",
+{
+"python": 3
+}
+],
+[
+"stress.import_normal",
+"build_nodes (blender/materials.py)",
+{
+"blender": 3,
+"wait": 1
+}
+],
+[
+"stress.update",
+"list_to_mat (blender/build.py)",
+{
+"python": 7,
+"blender": 2
+}
+],
+[
+"stress.build",
+"Model.__init__ (blender/xviews.py)",
+{
+"blender": 5,
+"python": 2
+}
+],
+[
+"stress.import_normal",
+"_looks_to_parts (blender/props.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"stress.clash",
+"logical_parent (blender/build.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"parse (core/fasteners.py)",
+{
+"python": 4
+}
+],
+[
+"stress.import_normal",
+"face_of_triangles (core/web3d_faces.py)",
+{
+"python": 4,
+"wait": 1
+}
+],
+[
+"stress.lists",
+"path_of (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_constraints (blender/vessel_motion.py)",
+{
+"blender": 5,
+"python": 2
+}
+],
+[
+"stress.clash",
+"_gaps2 (core/clash.py)",
+{
+"numpy": 11,
+"python": 2
+}
+],
+[
+"(set-up)",
+"icon (core/make_icons.py)",
+{
+"python": 1
+}
+],
+[
+"stress.lists",
+"sort_plan (blender/logic.py)",
+{
+"blender": 3,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_points (blender/cameras.py)",
+{
+"python": 15,
+"blender": 4,
+"numpy": 8
+}
+],
+[
+"stress.import_normal",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 3,
+"python": 1
+}
+],
+[
+"stress.update",
+"records.<locals>.<genexpr> (blender/reimport.py)",
+{
+"python": 2,
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"finish_import (blender/ops_import.py)",
+{
+"blender": 6,
+"python": 5
+}
+],
+[
+"stress.sea",
+"_NB.new (blender/surroundings.py)",
+{
+"blender": 23,
+"python": 1
+}
+],
+[
+"stress.clash",
+"Mesh._contradicted (core/clash_pairs.py)",
+{
+"blender": 23,
+"python": 28
+}
+],
+[
+"stress.update",
+"prepare (blender/build.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"stress.sea",
+"clear (blender/surroundings.py)",
+{
+"blender": 10
+}
+],
+[
+"stress.update",
+"Maps._children_map (blender/tree_maps.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"mat_to_list (blender/build.py)",
+{
+"python": 9,
+"blender": 2
+}
+],
+[
+"stress.clash",
+"Pairs._round_tol (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_new_mesh (blender/build.py)",
+{
+"blender": 5,
+"numpy": 1
+}
+],
+[
+"stress.clash",
+"box_tree (core/clash.py)",
+{
+"numpy": 8
+}
+],
+[
+"stress.update",
+"_NodeOb.get (blender/reimport.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"known_part (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"stress.part_show",
+"_mesh_key (blender/part_show.py)",
+{
+"blender": 2,
+"python": 2
+}
+],
+[
+"stress.select",
+"stress_select (pccheck/stress.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.update",
+"sharp_edges (core/part_show.py)",
+{
+"numpy": 3
+}
+],
+[
+"stress.update",
+"_mesh (blender/hover.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"local_points.<locals>.inside (core/clash.py)",
+{
+"numpy": 31
+}
+],
+[
+"stress.update",
+"_update_model (blender/reimport.py)",
+{
+"python": 2
+}
+],
+[
+"stress.panel",
+"iter_parts (blender/build.py)",
+{
+"blender": 4,
+"python": 2
+}
+],
+[
+"stress.build_again",
+"apply_free_moves (blender/joints.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.clash",
+"rotation_about (core/clash.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"stress.import_normal",
+"confirm (blender/hidden_check.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"symmetry_order.<locals>.misses (core/clash.py)",
+{
+"numpy": 8,
+"python": 2
+}
+],
+[
+"stress.sea",
+"_objects_updated (pccheck/stress.py)",
+{
+"blender": 13
+}
+],
+[
+"stress.clash",
+"Check._setup (blender/clash.py)",
+{
+"python": 2,
+"blender": 1
+}
+],
+[
+"stress.lists",
+"run_search (blender/finder.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.clash",
+"symmetry_order.<locals>.lands (core/clash.py)",
+{
+"python": 3
+}
+],
+[
+"stress.import_normal",
+"studio_image (blender/world.py)",
+{
+"blender": 8,
+"numpy": 1,
+"cpp": 2
+}
+],
+[
+"stress.build_again",
+"_same.<locals>.<genexpr> (blender/joints.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.sea",
+"_settings_key (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"update_model (blender/reimport.py)",
+{
+"python": 2
+}
+],
+[
+"stress.build_again",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.build",
+"_same.<locals>.<genexpr> (blender/joints.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"stress.clash",
+"_set_time (blender/clash.py)",
+{
+"blender": 552
+}
+],
+[
+"stress.update",
+"volume (core/weld_cad.py)",
+{
+"numpy": 1,
+"python": 3
+}
+],
+[
+"stress.clash",
+"Mesh._inside (core/clash_pairs.py)",
+{
+"python": 26,
+"blender": 1
+}
+],
+[
+"stress.hover",
+"_Index.__init__ (blender/hover.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.build_again",
+"logical_parent (blender/build.py)",
+{
+"blender": 4,
+"python": 5,
+"wait": 1
+}
+],
+[
+"stress.update",
+"Tree.children (blender/logic.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.build",
+"_sig (blender/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"local_points (core/clash.py)",
+{
+"numpy": 7,
+"python": 3
+}
+],
+[
+"stress.select",
+"ray (blender/hover.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.save",
+"models.<locals>.<genexpr> (blender/models_listing.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.update",
+"weld_name (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Pairs._candidates (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 7
+}
+],
+[
+"stress.clash",
+"deltas (core/clash.py)",
+{
+"numpy": 9
+}
+],
+[
+"stress.import_normal",
+"_tri_geom (core/weld_cad.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"fit (blender/cameras.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"stress.update",
+"_same (blender/joints.py)",
+{
+"python": 2
+}
+],
+[
+"(set-up)",
+"<module> (blender/ops_cylinders.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Pairs._in_window (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"reuse_dir_for (importer/runner.py)",
+{
+"python": 5
+}
+],
+[
+"stress.update",
+"_walk (blender/tagged.py)",
+{
+"blender": 5
+}
+],
+[
+"(other threads of the app)",
+"_projects (core/assets_registry.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"_piece_inside (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"ImportJob._prune_older (importer/runner.py)",
+{
+"python": 4
+}
+],
+[
+"stress.save",
+"marked.<locals>.<genexpr> (blender/lock.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.undo",
+"plan (blender/faces.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"_cad_world (blender/flex.py)",
+{
+"blender": 1,
+"numpy": 1
+}
+],
+[
+"stress.update",
+"face_of_triangles (core/web3d_faces.py)",
+{
+"python": 4,
+"wait": 1
+}
+],
+[
+"stress.drag_hidden",
+"_anim_keyed (blender/logic.py)",
+{
+"blender": 2,
+"python": 1,
+"wait": 1
+}
+],
+[
+"stress.joint_chain",
+"model_objects (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build",
+"_attach (blender/joints.py)",
+{
+"blender": 1,
+"wait": 1
+}
+],
+[
+"stress.joint_chain",
+"ensure_bases (blender/build.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"prepare.<locals>.<genexpr> (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"_ReplayLinks.new (blender/surroundings.py)",
+{
+"python": 2,
+"blender": 16
+}
+],
+[
+"stress.update",
+"records (blender/reimport.py)",
+{
+"python": 5,
+"blender": 1
+}
+],
+[
+"stress.backup",
+"models.<locals>.<genexpr> (blender/models_listing.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"by_uid (blender/states.py)",
+{
+"python": 2,
+"blender": 4
+}
+],
+[
+"stress.select",
+"_Index.ray (blender/hover.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.backup",
+"write_copy (blender/backups.py)",
+{
+"blender": 12
+}
+],
+[
+"stress.sea",
+"_left_over.<locals>.<genexpr> (blender/weather.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"stress.build_again",
+"object_count (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"apply_rules (blender/logic.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.update",
+"weld_name.<locals>.<genexpr> (core/weld_cad.py)",
+{
+"python": 3
+}
+],
+[
+"stress.sea",
+"stress_sea (pccheck/stress.py)",
+{
+"blender": 4
+}
+],
+[
+"stress.import_normal",
+"ImportJob._prune_older (importer/runner.py)",
+{
+"python": 4
+}
+],
+[
+"stress.sea",
+"_on_frame (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"stress.save",
+"sync_disabled (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"_surface_of.<locals>.surface (core/clash_pairs.py)",
+{
+"numpy": 13,
+"python": 24,
+"blender": 3
+}
+],
+[
+"stress.build",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.drag_hidden",
+"iter_parts (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build",
+"clear_keys (blender/animation.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.import_normal",
+"facts_for_object (blender/logic.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.sea",
+"_names (blender/tagged.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.import_normal",
+"link_slots (blender/faces.py)",
+{
+"blender": 1,
+"wait": 1
+}
+],
+[
+"stress.build_again",
+"model_objects (blender/joints.py)",
+{
+"python": 1,
+"blender": 6
+}
+],
+[
+"stress.import_normal",
+"_row (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"end_preview (blender/sequence.py)",
+{
+"blender": 9
+}
+],
+[
+"stress.build",
+"arrays (blender/part_show.py)",
+{
+"numpy": 2
+}
+],
+[
+"(set-up)",
+"<module> (core/cad_materials.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (blender/ops_gcode.py)",
+{
+"python": 1
+}
+],
+[
+"stress.joint_chain",
+"free_moves (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.part_show",
+"_sig (blender/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.build_again",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"apply_rules (blender/logic.py)",
+{
+"blender": 6
+}
+],
+[
+"stress.import_normal",
+"rgb_to_hex.<locals>.<genexpr> (core/ral.py)",
+{
+"python": 2
+}
+],
+[
+"stress.build_again",
+"rest_basis (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"stress.lists",
+"own_material_of (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"_parts_of (blender/weld_cad.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.clash",
+"Mesh.tree (core/clash_pairs.py)",
+{
+"python": 6
+}
+],
+[
+"stress.part_show",
+"_matrix (blender/part_show.py)",
+{
+"numpy": 3,
+"blender": 2
+}
+],
+[
+"stress.sea",
+"_convex_hull (blender/surroundings.py)",
+{
+"numpy": 5,
+"python": 1
+}
+],
+[
+"stress.save",
+"_root_of (blender/models_listing.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_Kept.show_moved (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"capture_visibility (blender/states.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Pairs._period_done (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"stress.joint_chain",
+"transform (core/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.update",
+"remove_path (blender/gcode.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.joint_chain",
+"settings (blender/machining.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"create (blender/joints.py)",
+{
+"blender": 4
+}
+],
+[
+"stress.joint_chain",
+"_same.<locals>.<genexpr> (blender/joints.py)",
+{
+"blender": 4,
+"python": 4
+}
+],
+[
+"stress.update",
+"_shape (blender/reimport.py)",
+{
+"python": 7,
+"blender": 1
+}
+],
+[
+"stress.select",
+"_Index.__init__ (blender/hover.py)",
+{
+"blender": 4
+}
+],
+[
+"stress.update",
+"world_bounds (blender/build.py)",
+{
+"blender": 1,
+"numpy": 1
+}
+],
+[
+"stress.build",
+"list_to_mat (blender/build.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"own_material_of (blender/materials.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.clash",
+"axial (core/clash.py)",
+{
+"python": 3
+}
+],
+[
+"stress.part_show",
+"arrays (blender/part_show.py)",
+{
+"numpy": 8,
+"python": 1
+}
+],
+[
+"stress.clash",
+"Check._hold_still (blender/clash.py)",
+{
+"numpy": 6
+}
+],
+[
+"stress.sea",
+"_new_object (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.update",
+"rebuild.<locals>.walk.<locals>.<genexpr> (blender/tree.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.undo",
+"facts_for_object (blender/logic.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.clash",
+"thin_out (core/clash.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"stress.update",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 2
+}
+],
+[
+"(set-up)",
+"<module> (blender/ui_lead_motions.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"update_floor (blender/world.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.drag_hidden",
+"after_clear (blender/fade.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"studio_image (blender/world.py)",
+{
+"cpp": 4
+}
+],
+[
+"stress.clash",
+"_in_rects.<locals>.cells (core/clash.py)",
+{
+"python": 3,
+"numpy": 2
+}
+],
+[
+"stress.hover",
+"iter_parts (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.lists",
+"sortable_parts (blender/logic.py)",
+{
+"python": 8,
+"blender": 11,
+"wait": 3
+}
+],
+[
+"stress.import_normal",
+"model_root_of (blender/build.py)",
+{
+"python": 2,
+"blender": 2
+}
+],
+[
+"stress.sea",
+"without_scenery.<locals>.<genexpr> (blender/build.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.update",
+"_shape.<locals>.<genexpr> (blender/reimport.py)",
+{
+"python": 3,
+"wait": 1
+}
+],
+[
+"stress.update",
+"meshes_of (blender/weld_cad.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.update",
+"_shifted_made_parts (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_ReplaySocket.__setattr__ (blender/surroundings.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.lists",
+"rebuild.<locals>.count (blender/tree.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"type_of (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"records.<locals>.cad_matrix (blender/reimport.py)",
+{
+"python": 2,
+"blender": 1
+}
+],
+[
+"stress.update",
+"assign (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.joint_chain",
+"arrays (blender/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.clash",
+"Pairs._check_pairs (core/clash_pairs.py)",
+{
+"numpy": 6,
+"python": 2
+}
+],
+[
+"stress.update",
+"arrays (blender/part_show.py)",
+{
+"numpy": 2
+}
+],
+[
+"stress.update",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 9,
+"python": 1
+}
+],
+[
+"stress.update",
+"confirm (blender/hidden_check.py)",
+{
+"python": 3
+}
+],
+[
+"stress.lists",
+"select_objects (blender/tree.py)",
+{
+"blender": 3,
+"wait": 1
+}
+],
+[
+"stress.save",
+"_objects_reach.<locals>.walk (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"_hide_graph_helpers (blender/animation.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.update",
+"_centre.<locals>.<genexpr> (blender/reimport.py)",
+{
+"python": 4,
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._moment (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.sea",
+"apply (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.backup",
+"models (blender/models_listing.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Motion._keys (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"stress.clash",
+"Pairs._between (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1,
+"wait": 1
+}
+],
+[
+"stress.build_again",
+"is_hidden (blender/logic.py)",
+{
+"blender": 2
+}
+],
+[
+"(set-up)",
+"register (blender/props.py)",
+{
+"python": 2
+}
+],
+[
+"stress.lists",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.build_again",
+"after_clear (blender/fade.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.clash",
+"Check._round (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"stress.drag_hidden",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.drag_hidden",
+"set_hidden (blender/logic.py)",
+{
+"python": 2,
+"blender": 2
+}
+],
+[
+"stress.drag_hidden",
+"state (blender/usage.py)",
+{
+"python": 1
+}
+],
+[
+"stress.undo",
+"model_root_of (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.undo",
+"apply_rules (blender/logic.py)",
+{
+"python": 2,
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"_norm.<locals>.<genexpr> (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"_jonswap_shape (core/sea.py)",
+{
+"numpy": 2
+}
+],
+[
+"stress.lists",
+"_only_selection (blender/handlers.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_make_sea (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"(other threads of the app)",
+"ImportJob._read_stderr (importer/runner.py)",
+{
+"python": 44
+}
+],
+[
+"(other threads of the app)",
+"run.<locals>.heartbeat (pccheck/runner.py)",
+{
+"python": 323
+}
+],
+[
+"stress.clash",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"_hide_graph_helpers (blender/animation.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.save",
+"_parent (blender/models_listing.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"_names (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"meshes_of (blender/weld_cad.py)",
+{
+"numpy": 2
+}
+],
+[
+"stress.import_normal",
+"_objects_reach.<locals>.walk (blender/surroundings.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"stress.sea",
+"root_object (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.update",
+"_take_names (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.select",
+"face_shape (blender/hover.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.import_normal",
+"volume (core/weld_cad.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"path (blender/usage.py)",
+{
+"python": 1
+}
+],
+[
+"stress.lists",
+"is_merged (blender/merged.py)",
+{
+"python": 3,
+"blender": 5
+}
+],
+[
+"(other threads of the app)",
+"family_memory_mb (pccheck/stress.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/material_files.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"_linux_family (pccheck/stress.py)",
+{
+"python": 4
+}
+],
+[
+"stress.undo",
+"logical_parent (blender/build.py)",
+{
+"blender": 4
+}
+],
+[
+"stress.sea",
+"_NB.ramp (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_convex_hull.<locals>.half (blender/surroundings.py)",
+{
+"python": 3
+}
+],
+[
+"stress.part_show",
+"box_lines (core/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.lists",
+"cached_tree (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.hover",
+"face_shape (blender/hover.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.clash",
+"Pairs._narrow (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"stress.clash",
+"_anim_ids (blender/clash.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"piece_boxes (core/clash.py)",
+{
+"numpy": 3
+}
+],
+[
+"stress.import_normal",
+"hint (core/shape_hints.py)",
+{
+"numpy": 3
+}
+],
+[
+"stress.import_normal",
+"rgb_to_hex (core/ral.py)",
+{
+"python": 3
+}
+],
+[
+"stress.update",
+"ensure_bases (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"_names (blender/tagged.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"row_of (blender/tree.py)",
+{
+"blender": 2
+}
+],
+[
+"(other threads of the app)",
+"(outside the app)",
+{
+"python": 287
+}
+],
+[
+"stress.import_normal",
+"rows_from_tree (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"awake.__enter__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"remove (blender/coolant.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.drag_hidden",
+"root (blender/coolant.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_norm (core/part_types.py)",
+{
+"python": 2
+}
+],
+[
+"stress.sea",
+"_is_crane (blender/surroundings.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"rig (blender/vessel_motion.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.update",
+"sync (blender/section.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.undo",
+"adjust (blender/import_settings.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.lists",
+"facts_for_object (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"load_cache (blender/build.py)",
+{
+"python": 2
+}
+],
+[
+"stress.lists",
+"classify_one (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"lock_all (blender/logic.py)",
+{
+"blender": 4,
+"python": 1
+}
+],
+[
+"stress.update",
+"_made_assemblies (blender/reimport.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"get (blender/prefs.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"adjust (blender/import_settings.py)",
+{
+"python": 1,
+"blender": 1,
+"wait": 1
+}
+],
+[
+"stress.select",
+"stress_select.<locals>.<genexpr> (pccheck/stress.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.panel",
+"stress_panel (pccheck/stress.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"sort_plan (blender/logic.py)",
+{
+"blender": 4
+}
+],
+[
+"(set-up)",
+"<module> (blender/web3d_env.py)",
+{
+"python": 2
+}
+],
+[
+"stress.part_show",
+"stress_part_show (pccheck/stress.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"_cad (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.undo",
+"iter_parts (blender/build.py)",
+{
+"blender": 5,
+"python": 1
+}
+],
+[
+"stress.build",
+"model_objects (blender/joints.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"_norm (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"register (blender/lifting.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"_box_of (core/clash_pairs.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"stress.backup",
+"_parent (blender/models_listing.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"register (__init__.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"weld_name (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"clear (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_Mesh.to_mesh (blender/surroundings.py)",
+{
+"blender": 4,
+"numpy": 1
+}
+],
+[
+"(set-up)",
+"k_of (core/sea.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.import_normal",
+"saved (blender/rule_sets.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"rebuild.<locals>.walk.<locals>.<lambda> (blender/tree.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"stress.update",
+"_same_mesh (blender/build.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.clash",
+"Pairs._path_between (core/clash_pairs.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"stress.undo",
+"norm_hex (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"end_preview (blender/sequence.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"boxes_overlap (core/clash.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.lists",
+"hint (core/shape_hints.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"is_hidden (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.lists",
+"rebuild.<locals>.walk.<locals>.<genexpr> (blender/tree.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_walk (blender/tagged.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.update",
+"_alive (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._local_axis (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.undo",
+"sort_plan (blender/logic.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"facts_for (core/rules.py)",
+{
+"python": 4
+}
+],
+[
+"stress.part_show",
+"_hold (blender/part_show.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.undo",
+"assign (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"rebuild.<locals>.count (blender/tree.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.sea",
+"_set (blender/world.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"shape_wanted (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_every_face (blender/import_settings.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/gpu_choice.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"state_key (blender/panel_cache.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"rgb_to_hex.<locals>.<genexpr> (core/ral.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build",
+"apply_free_moves (blender/joints.py)",
+{
+"python": 1
+}
+],
+[
+"stress.undo",
+"path_of (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"norm_hex (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_geom (blender/part_show.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.panel",
+"Tree.__init__ (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_model_objects_of (blender/reimport.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.clash",
+"MeshStore.add_arrays (core/clash_pairs.py)",
+{
+"numpy": 2
+}
+],
+[
+"stress.drag_hidden",
+"logical_parent (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"face_counts (blender/import_settings.py)",
+{
+"python": 3
+}
+],
+[
+"stress.update",
+"model_root_of (blender/build.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.part_show",
+"_part_colour (blender/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_norm (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"carry_over (blender/decals.py)",
+{
+"python": 1,
+"blender": 3
+}
+],
+[
+"stress.clash",
+"tree_clear_of_band (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"Term.angle (core/sea.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.update",
+"maybe_bead (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_mesh (blender/hover.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"Maps._collections_map (blender/tree_maps.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"after_clear (blender/fade.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build",
+"_hide_graph_helpers (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._band (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.import_normal",
+"ensure_axes (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"_in_place (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.sea",
+"_same_value (blender/surroundings.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"stress.sea",
+"fix_clip (blender/surroundings.py)",
+{
+"blender": 5
+}
+],
+[
+"stress.clash",
+"Check._model_rows (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"_on_frame (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_take_from_pool.<locals>.<genexpr> (blender/build.py)",
+{
+"python": 2
+}
+],
+[
+"stress.lists",
+"rebuild.<locals>.walk (blender/tree.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"own_material_of (blender/materials.py)",
+{
+"python": 3,
+"blender": 1
+}
+],
+[
+"stress.clash",
+"left_out (blender/clash.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Pairs._link (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.drag_hidden",
+"update_pixel_angle (blender/cameras.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"get_mat (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.build",
+"_channelbag (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.joint_chain",
+"apply_free_moves (blender/joints.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"stress.lists",
+"is_current (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"iter_parts (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/lead_motions.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"shape_of_mesh (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.model",
+"make_model (pccheck/stress.py)",
+{
+"wait": 29
+}
+],
+[
+"(set-up)",
+"run (pccheck/runner.py)",
+{
+"python": 6
+}
+],
+[
+"stress.update",
+"_group_notes (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"work_lights (blender/weather_sky.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.import_normal",
+"children_map (blender/weld_cad.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"ancestors_of (core/part_types.py)",
+{
+"python": 2
+}
+],
+[
+"stress.import_normal",
+"ImportJob._move_into_place (importer/runner.py)",
+{
+"python": 1
+}
+],
+[
+"stress.joint_show",
+"_hold (blender/joint_show.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._start (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"shape_wanted (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_Index.hits (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/vessel_work.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"_write (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build_again",
+"_key (blender/handlers.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"_names (blender/tagged.py)",
+{
+"blender": 1
+}
+],
+[
+"(set-up)",
+"_classes (__init__.py)",
+{
+"python": 2
+}
+],
+[
+"(set-up)",
+"MemoryWatch.__exit__ (pccheck/stress.py)",
+{
+"python": 1
+}
+],
+[
+"stress.undo",
+"own_material_of (blender/materials.py)",
+{
+"python": 2
+}
+],
+[
+"stress.build",
+"transform (core/part_show.py)",
+{
+"numpy": 2
+}
+],
+[
+"stress.import_normal",
+"update_bounds (blender/logic.py)",
+{
+"wait": 1,
+"blender": 3
+}
+],
+[
+"(set-up)",
+"<module> (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build",
+"logical_parent (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.lists",
+"logical_parent (blender/build.py)",
+{
+"blender": 1,
+"python": 1
+}
+],
+[
+"stress.update",
+"indexed.__enter__ (blender/welds.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.panel",
+"state_key (blender/panel_cache.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"_bvh (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"mesh_pool (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.build_again",
+"stress_build_again.<locals>.<genexpr> (pccheck/stress.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"_Models.of (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"stress.joint_chain",
+"get_mat (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"facts_for_object (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"root_object (blender/surroundings.py)",
+{
+"blender": 4
+}
+],
+[
+"stress.update",
+"iter_parts (blender/build.py)",
+{
+"blender": 3
+}
+],
+[
+"stress.clash",
+"copies_all (blender/gcode.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._maybe_window (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_may_be (blender/weld_cad.py)",
+{
+"python": 3
+}
+],
+[
+"stress.joint_show",
+"_hold (blender/part_show.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.joint_chain",
+"_walk (blender/tagged.py)",
+{
+"wait": 1
+}
+],
+[
+"stress.import_normal",
+"classify_one (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"maybe_bead (core/weld_cad.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.update",
+"_matches (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.joint_show",
+"arrays (blender/part_show.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"motion_many (core/clash.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"stress.import_normal",
+"norm_hex.<locals>.<genexpr> (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"free_moves (blender/joints.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"stress.clash",
+"Pairs._pair_spins (core/clash_pairs.py)",
+{
+"python": 1,
+"numpy": 1
+}
+],
+[
+"stress.import_normal",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 23
+}
+],
+[
+"(set-up)",
+"<module> (core/lifting_path.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"label (blender/clash.py)",
+{
+"blender": 2
+}
+],
+[
+"stress.joint_chain",
+"cached_tree (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.joint_show",
+"_part_centre (blender/joint_show.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"parent_assembly (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.build",
+"Maps._children_map (blender/tree_maps.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"_wanted_names (blender/reimport.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Mesh.depth_at (core/clash_pairs.py)",
+{
+"python": 2
+}
+],
+[
+"stress.update",
+"_sel_sig (blender/part_show.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.select",
+"_mesh_box (blender/hover.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.update",
+"_same_meshes (blender/reimport.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"stress.update",
+"_point_set (blender/reimport.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.import_normal",
+"ensure_material (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"stress.sea",
+"_NB.vec (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"_Names.made (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"(other threads of the app)",
+"ImportJob._read_stdout (importer/runner.py)",
+{
+"python": 39
+}
+],
+[
+"stress.import_normal",
+"_contains (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_norm.<locals>.<genexpr> (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"_ab (core/clash.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_Kept.cad_was (blender/reimport.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"used_uids (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"_words (core/fasteners.py)",
+{
+"python": 1
+}
+],
+[
+"stress.undo",
+"facts_for (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"face_counts (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_triangles (blender/faces.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"_left_over.<locals>.<genexpr> (blender/weather.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"stress.update",
+"hint (core/shape_hints.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"before_model_update (blender/paths.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build",
+"_follow (blender/paths.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"_every_face (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"free_scope (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"(other threads of the app)",
+"descendants (pccheck/stress.py)",
+{
+"python": 1
+}
+],
+[
+"stress.import_normal",
+"_set (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._look_for_gap (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"(set-up)",
+"<module> (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"make_model (pccheck/stress.py)",
+{
+"wait": 19
+}
+],
+[
+"stress.clash",
+"_draw (blender/liquid.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"_contains.<locals>.<genexpr> (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"stress.lists",
+"adjust (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"cached_tree (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"(other threads of the app)",
+"_linux_family.<locals>.<genexpr> (pccheck/stress.py)",
+{
+"python": 1
+}
+],
+[
+"stress.lists",
+"apply_rules (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.update",
+"transform (core/part_show.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.build",
+"_frame_changed (blender/measure.py)",
+{
+"python": 1
+}
+],
+[
+"stress.update",
+"set_mat (blender/build.py)",
+{
+"wait": 1
+}
+],
+[
+"stress.clash",
+"_read_edits (blender/animation.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build",
+"free_moves (blender/joints.py)",
+{
+"python": 1
+}
+],
+[
+"stress.travel_check",
+"stress_travel_check (pccheck/stress.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.lists",
+"assign (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"stress.build_again",
+"_bag (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.joint_chain",
+"Tree.children (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.import_normal",
+"sortable_parts (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"stress.clash",
+"Pairs._near_points (core/clash_pairs.py)",
+{
+"numpy": 1
+}
+],
+[
+"stress.select",
+"box_index (blender/hover.py)",
+{
+"python": 1
+}
+],
+[
+"stress.clash",
+"Mesh._inside_by_rays (core/clash_pairs.py)",
+{
+"python": 1
+}
+],
+[
+"stress.drag_hidden",
+"Tree.children (blender/logic.py)",
+{
+"python": 1
+}
+]
+]
+}

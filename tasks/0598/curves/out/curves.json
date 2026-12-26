@@ -1,0 +1,1517 @@
+{
+ "vehicles": {
+  "Test car": {
+   "wheelbase_m": 2.85,
+   "min_radius_m": 4.802105399169378,
+   "full_lock_bicycle_deg": 30.68869373649334
+  },
+  "Test truck": {
+   "wheelbase_m": 4.8,
+   "min_radius_m": 6.7237607942080615,
+   "full_lock_bicycle_deg": 35.52251747314446
+  }
+ },
+ "click_sets": {
+  "0306 clicks": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    12.0,
+    0.5
+   ],
+   [
+    22.0,
+    4.0
+   ],
+   [
+    30.0,
+    11.0
+   ],
+   [
+    34.0,
+    20.0
+   ],
+   [
+    40.0,
+    26.0
+   ],
+   [
+    52.0,
+    28.0
+   ],
+   [
+    64.0,
+    27.0
+   ]
+  ],
+  "gentle S": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    15.0,
+    3.536
+   ],
+   [
+    30.0,
+    5.0
+   ],
+   [
+    45.0,
+    3.536
+   ],
+   [
+    60.0,
+    0.0
+   ],
+   [
+    75.0,
+    -3.536
+   ],
+   [
+    90.0,
+    -5.0
+   ],
+   [
+    105.0,
+    -3.536
+   ],
+   [
+    120.0,
+    -0.0
+   ]
+  ],
+  "nasty corner": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    40.0,
+    0.0
+   ],
+   [
+    44.242640687119284,
+    1.7573593128807143
+   ],
+   [
+    46.0,
+    6.0
+   ],
+   [
+    46.0,
+    46.0
+   ]
+  ],
+  "same corner, 5 clicks": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    40.0,
+    0.0
+   ],
+   [
+    42.29610059419054,
+    0.45672280493228
+   ],
+   [
+    44.242640687119284,
+    1.7573593128807143
+   ],
+   [
+    45.543277195067716,
+    3.703899405809461
+   ],
+   [
+    46.0,
+    6.0
+   ],
+   [
+    46.0,
+    46.0
+   ]
+  ]
+ },
+ "A drawn car paths": {
+  "0306 clicks": {
+   "catmull": {
+    "length_m": 76.14211581888627,
+    "wiggles": 3,
+    "car": {
+     "jump_10cm_deg": 12.054705685787361,
+     "rate_deg_s": 1107.832826014331,
+     "max_steer_deg": 19.86306331701187,
+     "min_radius_m": 7.888924553135059,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 18.694391751943805,
+     "rate_deg_s": 1774.5916473847155,
+     "max_steer_deg": 31.318336399462435,
+     "min_radius_m": 7.888924553135059,
+     "too_tight": false
+    }
+   },
+   "c2": {
+    "length_m": 76.23357587592066,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.28694374543088585,
+     "rate_deg_s": 25.175385536734556,
+     "max_steer_deg": 12.219398784752414,
+     "min_radius_m": 13.160198780118339,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.4629841882949073,
+     "rate_deg_s": 40.26087947354836,
+     "max_steer_deg": 20.038739866381746,
+     "min_radius_m": 13.160198780118339,
+     "too_tight": false
+    }
+   },
+   "c2_centripetal": {
+    "length_m": 76.23080282281333,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.3291523804740013,
+     "rate_deg_s": 29.86102537128272,
+     "max_steer_deg": 13.196738585374188,
+     "min_radius_m": 12.15414892573643,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.5307363208702611,
+     "rate_deg_s": 48.11486812724923,
+     "max_steer_deg": 21.550395335459875,
+     "min_radius_m": 12.15414892573643,
+     "too_tight": false
+    }
+   },
+   "quintic": {
+    "length_m": 76.1841554369054,
+    "wiggles": 3,
+    "car": {
+     "jump_10cm_deg": 1.2743775281020238,
+     "rate_deg_s": 109.3807666088016,
+     "max_steer_deg": 16.5956515223356,
+     "min_radius_m": 9.562785767835264,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 2.072793341739656,
+     "rate_deg_s": 177.44189351532168,
+     "max_steer_deg": 26.654169914249053,
+     "min_radius_m": 9.562785767835264,
+     "too_tight": false
+    }
+   },
+   "clothoid": {
+    "length_m": 76.24785887735267,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.24447691203640964,
+     "rate_deg_s": 21.314067636101235,
+     "max_steer_deg": 11.698748513478794,
+     "min_radius_m": 13.763643407915525,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.3955165349335985,
+     "rate_deg_s": 34.27312698315613,
+     "max_steer_deg": 19.22595543458253,
+     "min_radius_m": 13.763643407915525,
+     "too_tight": false
+    }
+   },
+   "c2_guard": {
+    "length_m": 76.23357587592066,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.28694374543088585,
+     "rate_deg_s": 25.175385536734556,
+     "max_steer_deg": 12.219398784752414,
+     "min_radius_m": 13.160198780118339,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.4629841882949073,
+     "rate_deg_s": 40.26087947354836,
+     "max_steer_deg": 20.038739866381746,
+     "min_radius_m": 13.160198780118339,
+     "too_tight": false
+    }
+   },
+   "c2c_guard": {
+    "length_m": 76.23080282281333,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.3291523804740013,
+     "rate_deg_s": 29.86102537128272,
+     "max_steer_deg": 13.196738585374188,
+     "min_radius_m": 12.15414892573643,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.5307363208702611,
+     "rate_deg_s": 48.11486812724923,
+     "max_steer_deg": 21.550395335459875,
+     "min_radius_m": 12.15414892573643,
+     "too_tight": false
+    }
+   }
+  },
+  "gentle S": {
+   "catmull": {
+    "length_m": 122.01684476847032,
+    "wiggles": 5,
+    "car": {
+     "jump_10cm_deg": 1.7201585971282725,
+     "rate_deg_s": 171.53534396111684,
+     "max_steer_deg": 2.8434944374610587,
+     "min_radius_m": 57.3797104826577,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 2.8965165216501294,
+     "rate_deg_s": 288.88736226730003,
+     "max_steer_deg": 4.781845397939555,
+     "min_radius_m": 57.3797104826577,
+     "too_tight": false
+    }
+   },
+   "c2": {
+    "length_m": 122.02812887039957,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.010599600110109408,
+     "rate_deg_s": 1.24902726656223,
+     "max_steer_deg": 2.3864339567668647,
+     "min_radius_m": 68.38594147534351,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.01782748486125474,
+     "rate_deg_s": 2.097106020674571,
+     "max_steer_deg": 4.014998215990669,
+     "min_radius_m": 68.38594147534351,
+     "too_tight": false
+    }
+   },
+   "c2_centripetal": {
+    "length_m": 122.02820725066071,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.01095439012620103,
+     "rate_deg_s": 1.250778323148023,
+     "max_steer_deg": 2.3710152973556817,
+     "min_radius_m": 68.83116680467909,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.018429756379919837,
+     "rate_deg_s": 2.100219230386348,
+     "max_steer_deg": 3.9891118453635497,
+     "min_radius_m": 68.83116680467909,
+     "too_tight": false
+    }
+   },
+   "quintic": {
+    "length_m": 122.02257783042913,
+    "wiggles": 5,
+    "car": {
+     "jump_10cm_deg": 0.08059171985163041,
+     "rate_deg_s": 6.7392331369553595,
+     "max_steer_deg": 2.6139798160028063,
+     "min_radius_m": 62.425754504668674,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.13573335120670155,
+     "rate_deg_s": 11.350286523048974,
+     "max_steer_deg": 4.396897733410612,
+     "min_radius_m": 62.425754504668674,
+     "too_tight": false
+    }
+   },
+   "clothoid": {
+    "length_m": 122.02834002085207,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.01085435168878468,
+     "rate_deg_s": 1.1782708198116238,
+     "max_steer_deg": 2.3740450911986795,
+     "min_radius_m": 68.74322295180947,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.018256046780485757,
+     "rate_deg_s": 1.9783616332583964,
+     "max_steer_deg": 3.9941986464224835,
+     "min_radius_m": 68.74322295180947,
+     "too_tight": false
+    }
+   },
+   "c2_guard": {
+    "length_m": 122.02812887039957,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.010599600110109408,
+     "rate_deg_s": 1.24902726656223,
+     "max_steer_deg": 2.3864339567668647,
+     "min_radius_m": 68.38594147534351,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.01782748486125474,
+     "rate_deg_s": 2.097106020674571,
+     "max_steer_deg": 4.014998215990669,
+     "min_radius_m": 68.38594147534351,
+     "too_tight": false
+    }
+   },
+   "c2c_guard": {
+    "length_m": 122.02820725066071,
+    "wiggles": 1,
+    "car": {
+     "jump_10cm_deg": 0.01095439012620103,
+     "rate_deg_s": 1.250778323148023,
+     "max_steer_deg": 2.3710152973556817,
+     "min_radius_m": 68.83116680467909,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 0.018429756379919837,
+     "rate_deg_s": 2.100219230386348,
+     "max_steer_deg": 3.9891118453635497,
+     "min_radius_m": 68.83116680467909,
+     "too_tight": false
+    }
+   }
+  },
+  "nasty corner": {
+   "catmull": {
+    "length_m": 89.41124132998911,
+    "wiggles": 2,
+    "car": {
+     "jump_10cm_deg": 6.516681889438277,
+     "rate_deg_s": 576.3450353082542,
+     "max_steer_deg": 32.95863162952598,
+     "min_radius_m": 4.395559891927086,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 10.6098716279539,
+     "rate_deg_s": 950.1799984939108,
+     "max_steer_deg": 47.51836613381135,
+     "min_radius_m": 4.395559891927086,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.5739194834082487,
+    "straight_over_5cm_m": 34.65435695843538,
+    "straight_right_m": 0.5739194834082487,
+    "straight_left_m": -0.0
+   },
+   "c2": {
+    "length_m": 89.70545875658192,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 1.0263063559953984,
+     "rate_deg_s": 85.5270909989691,
+     "max_steer_deg": 38.37572609174645,
+     "min_radius_m": 3.5989362484830068,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 1.2805188948910313,
+     "rate_deg_s": 106.71680237509197,
+     "max_steer_deg": 53.13822968163041,
+     "min_radius_m": 3.5989362484830068,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 1.7254196266034683,
+    "straight_over_5cm_m": 39.55240684306371,
+    "straight_right_m": 1.7254196266034638,
+    "straight_left_m": -0.0
+   },
+   "c2_centripetal": {
+    "length_m": 89.41296607464433,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 0.8886140990586675,
+     "rate_deg_s": 74.04281431246729,
+     "max_steer_deg": 31.597265046032433,
+     "min_radius_m": 4.633104408841599,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 1.1785224553569549,
+     "rate_deg_s": 98.25450966292259,
+     "max_steer_deg": 46.013602203929196,
+     "min_radius_m": 4.633104408841599,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.6227219037406523,
+    "straight_over_5cm_m": 38.1555330620546,
+    "straight_right_m": 0.6227219037406523,
+    "straight_left_m": -0.0
+   },
+   "quintic": {
+    "length_m": 89.42990138526396,
+    "wiggles": 2,
+    "car": {
+     "jump_10cm_deg": 2.0186249302472383,
+     "rate_deg_s": 168.52787951887342,
+     "max_steer_deg": 33.62756525948506,
+     "min_radius_m": 4.285120751182442,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 2.7543177148082663,
+     "rate_deg_s": 229.49953898684026,
+     "max_steer_deg": 48.24364268202516,
+     "min_radius_m": 4.285120751182442,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.639337450158859,
+    "straight_over_5cm_m": 32.26078657354321,
+    "straight_right_m": 0.639337450158859,
+    "straight_left_m": -0.0
+   },
+   "clothoid": {
+    "length_m": 89.59660435974678,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 0.8076496370169322,
+     "rate_deg_s": 67.29415750487343,
+     "max_steer_deg": 34.74612535202296,
+     "min_radius_m": 4.108851292725981,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 1.3484956548384766,
+     "rate_deg_s": 112.45687453656099,
+     "max_steer_deg": 49.436121137781996,
+     "min_radius_m": 4.108851292725981,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 1.3977684605645726,
+    "straight_over_5cm_m": 39.27042681317768,
+    "straight_right_m": 1.3977684605645726,
+    "straight_left_m": -0.0
+   },
+   "c2_guard": {
+    "length_m": 89.3635998885303,
+    "wiggles": 4,
+    "car": {
+     "jump_10cm_deg": 0.5848689669571279,
+     "rate_deg_s": 49.07177374793037,
+     "max_steer_deg": 33.22641059375784,
+     "min_radius_m": 4.350878002087069,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 0.7193595676270235,
+     "rate_deg_s": 60.57460276259915,
+     "max_steer_deg": 47.809802834211304,
+     "min_radius_m": 4.350878002087069,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.09500508285385223,
+    "straight_over_5cm_m": 2.850433796108689,
+    "straight_right_m": 0.09500508285384966,
+    "straight_left_m": 0.025712688926001193
+   },
+   "c2c_guard": {
+    "length_m": 89.36584771701317,
+    "wiggles": 4,
+    "car": {
+     "jump_10cm_deg": 0.645829553214726,
+     "rate_deg_s": 54.00411372984825,
+     "max_steer_deg": 32.86017976498759,
+     "min_radius_m": 4.412149954008601,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 1.0801412023976509,
+     "rate_deg_s": 90.26419463213885,
+     "max_steer_deg": 47.41084378670987,
+     "min_radius_m": 4.412149954008601,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.09724610695702504,
+    "straight_over_5cm_m": 3.0005321001795133,
+    "straight_right_m": 0.09724610695702504,
+    "straight_left_m": 0.02855517849380381
+   }
+  },
+  "same corner, 5 clicks": {
+   "catmull": {
+    "length_m": 89.42838115517993,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 5.578466200279722,
+     "rate_deg_s": 552.8748943227658,
+     "max_steer_deg": 35.96414784335948,
+     "min_radius_m": 3.927854711209235,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 9.194028714307091,
+     "rate_deg_s": 918.1729439010279,
+     "max_steer_deg": 50.70643210999397,
+     "min_radius_m": 3.927854711209235,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.22520359049184435,
+    "straight_over_5cm_m": 30.459666735740814,
+    "straight_right_m": 0.22520359049183503,
+    "straight_left_m": -0.0
+   },
+   "c2": {
+    "length_m": 89.50859717032591,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 1.3530948176217503,
+     "rate_deg_s": 112.75023900856222,
+     "max_steer_deg": 31.322318232220073,
+     "min_radius_m": 4.683315967625635,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 2.2357356712878227,
+     "rate_deg_s": 186.53441078877773,
+     "max_steer_deg": 45.704939629584885,
+     "min_radius_m": 4.683315967625635,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.8467397308364184,
+    "straight_over_5cm_m": 38.65371263277203,
+    "straight_right_m": 0.8467397308363945,
+    "straight_left_m": -0.0
+   },
+   "c2_centripetal": {
+    "length_m": 89.42604890820418,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 3.6255319657923515,
+     "rate_deg_s": 308.383338624862,
+     "max_steer_deg": 36.07617737332273,
+     "min_radius_m": 3.9117409195080257,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 4.427964048144098,
+     "rate_deg_s": 382.6374659893088,
+     "max_steer_deg": 50.82182421225329,
+     "min_radius_m": 3.9117409195080257,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.18654802375755963,
+    "straight_over_5cm_m": 33.55977562494687,
+    "straight_right_m": 0.1865480237575591,
+    "straight_left_m": -0.0
+   },
+   "quintic": {
+    "length_m": 89.43162330854022,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 6.655352794202681,
+     "rate_deg_s": 554.4585867426035,
+     "max_steer_deg": 38.84423812473059,
+     "min_radius_m": 3.5390860373811566,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 8.707446740094476,
+     "rate_deg_s": 727.296362541708,
+     "max_steer_deg": 53.59829232341231,
+     "min_radius_m": 3.5390860373811566,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.25087350698113653,
+    "straight_over_5cm_m": 28.15995745117905,
+    "straight_right_m": 0.2508735069811328,
+    "straight_left_m": -0.0
+   },
+   "clothoid": {
+    "length_m": 89.50452093957787,
+    "wiggles": 0,
+    "car": {
+     "jump_10cm_deg": 1.4138955046209243,
+     "rate_deg_s": 117.91915105562622,
+     "max_steer_deg": 30.958176801767504,
+     "min_radius_m": 4.751048678440776,
+     "too_tight": true
+    },
+    "truck": {
+     "jump_10cm_deg": 2.3612684132690154,
+     "rate_deg_s": 197.22840330103517,
+     "max_steer_deg": 45.2936514788869,
+     "min_radius_m": 4.751048678440776,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.8244096026056127,
+    "straight_over_5cm_m": 38.65195233871156,
+    "straight_right_m": 0.8244096025970605,
+    "straight_left_m": -0.0
+   },
+   "c2_guard": {
+    "length_m": 89.4181976089715,
+    "wiggles": 4,
+    "car": {
+     "jump_10cm_deg": 0.7583428074604734,
+     "rate_deg_s": 63.183576215426406,
+     "max_steer_deg": 28.70726712917752,
+     "min_radius_m": 5.204064399006043,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 1.2771601537053836,
+     "rate_deg_s": 106.41359993568467,
+     "max_steer_deg": 42.687079286935486,
+     "min_radius_m": 5.204064399006043,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.02302013550391419,
+    "straight_over_5cm_m": 0.0,
+    "straight_right_m": 0.02302013550391419,
+    "straight_left_m": 0.013288781428926083
+   },
+   "c2c_guard": {
+    "length_m": 89.41851676782247,
+    "wiggles": 4,
+    "car": {
+     "jump_10cm_deg": 1.1847399682969721,
+     "rate_deg_s": 101.42087851413127,
+     "max_steer_deg": 28.349909987444693,
+     "min_radius_m": 5.281996583818042,
+     "too_tight": false
+    },
+    "truck": {
+     "jump_10cm_deg": 1.9888645792354507,
+     "rate_deg_s": 170.12845483380428,
+     "max_steer_deg": 42.26290731815354,
+     "min_radius_m": 5.281996583818042,
+     "too_tight": true
+    },
+    "straight_overshoot_m": 0.023290352308478646,
+    "straight_over_5cm_m": 0.0,
+    "straight_right_m": 0.023290352308474867,
+    "straight_left_m": 0.00700439248791061
+   }
+  }
+ },
+ "B locality": {
+  "0306 clicks, click 4 of 8": {
+   "catmull": {
+    "1cm": {
+     "before_m": 19.463781025471178,
+     "after_m": 16.95636372889755,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 20.764500480984346,
+     "after_m": 18.006944827581265,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "whole_m": 76.14211581888627
+   },
+   "c2": {
+    "1cm": {
+     "before_m": 32.12258131673379,
+     "after_m": 28.203988569329404,
+     "clicks_before": 3,
+     "clicks_after": 3,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 33.273088039270654,
+     "after_m": 42.06009127118637,
+     "clicks_before": 3,
+     "clicks_after": 4,
+     "to_the_end": false
+    },
+    "whole_m": 76.23357587592066
+   },
+   "c2_centripetal": {
+    "1cm": {
+     "before_m": 31.86202373853867,
+     "after_m": 28.162230452652928,
+     "clicks_before": 3,
+     "clicks_after": 3,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 33.21256945784048,
+     "after_m": 42.01782912845299,
+     "clicks_before": 3,
+     "clicks_after": 4,
+     "to_the_end": false
+    },
+    "whole_m": 76.23080282281333
+   },
+   "quintic": {
+    "1cm": {
+     "before_m": 18.820024473916433,
+     "after_m": 16.445786151834255,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 20.270674840082066,
+     "after_m": 17.596301959482865,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "whole_m": 76.1841554369054
+   },
+   "clothoid": {
+    "1cm": {
+     "before_m": 32.57737650233033,
+     "after_m": 39.51787588760747,
+     "clicks_before": 3,
+     "clicks_after": 4,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 33.32784755427278,
+     "after_m": 42.46972869191443,
+     "clicks_before": 3,
+     "clicks_after": 4,
+     "to_the_end": true
+    },
+    "whole_m": 76.24785887735267
+   }
+  },
+  "21 clicks 10 m apart, click 11": {
+   "catmull": {
+    "1cm": {
+     "before_m": 19.211911633666517,
+     "after_m": 18.640328588515104,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 20.311976739198883,
+     "after_m": 19.740393694047455,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "whole_m": 202.2619705399269
+   },
+   "c2": {
+    "1cm": {
+     "before_m": 29.26452193793213,
+     "after_m": 28.693185327227994,
+     "clicks_before": 3,
+     "clicks_after": 3,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 48.76711540938377,
+     "after_m": 48.29579209853323,
+     "clicks_before": 5,
+     "clicks_after": 5,
+     "to_the_end": false
+    },
+    "whole_m": 202.27689895390225
+   },
+   "c2_centripetal": {
+    "1cm": {
+     "before_m": 29.314517910943223,
+     "after_m": 28.693212288919142,
+     "clicks_before": 3,
+     "clicks_after": 3,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 48.81711685744868,
+     "after_m": 48.34583122732079,
+     "clicks_before": 5,
+     "clicks_after": 5,
+     "to_the_end": false
+    },
+    "whole_m": 202.27695574003732
+   },
+   "quintic": {
+    "1cm": {
+     "before_m": 18.563407113995908,
+     "after_m": 18.040147893141594,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 19.86353338474123,
+     "after_m": 19.29026930731979,
+     "clicks_before": 2,
+     "clicks_after": 2,
+     "to_the_end": false
+    },
+    "whole_m": 202.2696448140317
+   },
+   "clothoid": {
+    "1cm": {
+     "before_m": 29.314564547240863,
+     "after_m": 28.793222557318686,
+     "clicks_before": 3,
+     "clicks_after": 3,
+     "to_the_end": false
+    },
+    "1mm": {
+     "before_m": 48.86718482080609,
+     "after_m": 48.39584953235085,
+     "clicks_before": 5,
+     "clicks_after": 5,
+     "to_the_end": false
+    },
+    "whole_m": 202.27710743368624
+   }
+  }
+ },
+ "C recorded car drives": {
+  "car, keyboard": {
+   "pieces_m": [
+    142.6,
+    11.9,
+    29.9
+   ],
+   "tolerance_mm": 50.0,
+   "driven_steer_rate_deg_s": 44.40422912264236,
+   "catmull": {
+    "failed": null,
+    "fit_ms": 56.995760000063456,
+    "points": [
+     28,
+     8,
+     4
+    ],
+    "max_dev_mm": 40.18597696221105,
+    "jump_10cm_deg": 29.078021025709678,
+    "rate_deg_s": 1110.7276769694263,
+    "too_tight_stretches": 2,
+    "end_dir_err_deg": 0.4638238257952726
+   },
+   "c2": {
+    "failed": null,
+    "fit_ms": 33.359655999902316,
+    "points": [
+     22,
+     8,
+     5
+    ],
+    "max_dev_mm": 25.00334747716952,
+    "jump_10cm_deg": 2.804733832531036,
+    "rate_deg_s": 40.39701892322586,
+    "too_tight_stretches": 1,
+    "end_dir_err_deg": 0.14426757191975373
+   },
+   "c2_centripetal": {
+    "failed": null,
+    "fit_ms": 35.056361999977526,
+    "points": [
+     25,
+     4,
+     4
+    ],
+    "max_dev_mm": 35.18371991692003,
+    "jump_10cm_deg": 2.7155935272524907,
+    "rate_deg_s": 111.22530587846879,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.23398332650674608
+   },
+   "quintic": {
+    "failed": null,
+    "fit_ms": 32.88458199995148,
+    "points": [
+     26,
+     8,
+     4
+    ],
+    "max_dev_mm": 48.63914408912713,
+    "jump_10cm_deg": 46.743550684775755,
+    "rate_deg_s": 1164.8420680454813,
+    "too_tight_stretches": 2,
+    "end_dir_err_deg": 0.36921442627366186
+   },
+   "clothoid": {
+    "failed": null,
+    "fit_ms": 47.35608900000443,
+    "points": [
+     20,
+     6,
+     5
+    ],
+    "max_dev_mm": 27.06627450461788,
+    "jump_10cm_deg": 2.6833545523138422,
+    "rate_deg_s": 37.50904055761529,
+    "too_tight_stretches": 1,
+    "end_dir_err_deg": 0.1945793120294646
+   }
+  },
+  "car, controller": {
+   "pieces_m": [
+    329.8
+   ],
+   "tolerance_mm": 50.0,
+   "driven_steer_rate_deg_s": 20.718890281585445,
+   "catmull": {
+    "failed": null,
+    "fit_ms": 64.16858600005071,
+    "points": [
+     42
+    ],
+    "max_dev_mm": 49.775012360538796,
+    "jump_10cm_deg": 4.291521459682851,
+    "rate_deg_s": 394.24642813111257,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.08042866320743819
+   },
+   "c2": {
+    "failed": null,
+    "fit_ms": 38.12851199995748,
+    "points": [
+     26
+    ],
+    "max_dev_mm": 35.37162394716902,
+    "jump_10cm_deg": 0.4179360970244219,
+    "rate_deg_s": 4.260547490927862,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.0606155874545162
+   },
+   "c2_centripetal": {
+    "failed": null,
+    "fit_ms": 81.06780299999627,
+    "points": [
+     41
+    ],
+    "max_dev_mm": 45.935659565458536,
+    "jump_10cm_deg": 0.6746313330743381,
+    "rate_deg_s": 70.1706196868477,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.059371974184920136
+   },
+   "quintic": {
+    "failed": null,
+    "fit_ms": 80.11514899999383,
+    "points": [
+     49
+    ],
+    "max_dev_mm": 47.167781293361685,
+    "jump_10cm_deg": 2.968036522227335,
+    "rate_deg_s": 303.57558181126564,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.06913516954057183
+   },
+   "clothoid": {
+    "failed": null,
+    "fit_ms": 51.25018700005057,
+    "points": [
+     25
+    ],
+    "max_dev_mm": 33.68822491869304,
+    "jump_10cm_deg": 0.39059078381764945,
+    "rate_deg_s": 4.520894969850641,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.06047862559602591
+   }
+  },
+  "truck, keyboard": {
+   "pieces_m": [
+    53.2,
+    9.4,
+    10.8
+   ],
+   "tolerance_mm": 80.0,
+   "driven_steer_rate_deg_s": 50.133807073952006,
+   "catmull": {
+    "failed": null,
+    "fit_ms": 24.070299999948475,
+    "points": [
+     16,
+     3,
+     2
+    ],
+    "max_dev_mm": 59.56398347782406,
+    "jump_10cm_deg": 76.54246749654347,
+    "rate_deg_s": 3445.1157744374955,
+    "too_tight_stretches": 4,
+    "end_dir_err_deg": 0.10755728398661558
+   },
+   "c2": {
+    "failed": null,
+    "fit_ms": 13.804701000026398,
+    "points": [
+     11,
+     6,
+     2
+    ],
+    "max_dev_mm": 65.3904820225791,
+    "jump_10cm_deg": 2.1954523158278825,
+    "rate_deg_s": 42.277299228628294,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.07185321217299066
+   },
+   "c2_centripetal": {
+    "failed": null,
+    "fit_ms": 9.465232999900763,
+    "points": [
+     9,
+     3,
+     2
+    ],
+    "max_dev_mm": 58.97473909087347,
+    "jump_10cm_deg": 3.114907023981186,
+    "rate_deg_s": 38.413211465499344,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.13491796290132135
+   },
+   "quintic": {
+    "failed": null,
+    "fit_ms": 18.510458000037033,
+    "points": [
+     15,
+     3,
+     2
+    ],
+    "max_dev_mm": 66.79037416822823,
+    "jump_10cm_deg": 107.76498484468681,
+    "rate_deg_s": 7152.348103137986,
+    "too_tight_stretches": 4,
+    "end_dir_err_deg": 0.09622253029064204
+   },
+   "clothoid": {
+    "failed": null,
+    "fit_ms": 25.34222500003125,
+    "points": [
+     11,
+     6,
+     2
+    ],
+    "max_dev_mm": 65.17509513241656,
+    "jump_10cm_deg": 2.0056378348500417,
+    "rate_deg_s": 40.69098338000849,
+    "too_tight_stretches": 0,
+    "end_dir_err_deg": 0.07594942560649183
+   }
+  }
+ },
+ "D vessels": {
+  "recorded CTV drive": {
+   "track_m": 727.2355618686216,
+   "tolerance_m": 0.78,
+   "rdp_points": 19,
+   "catmull": {
+    "rdp_max_off_m": 0.8193025021598752,
+    "rdp_mean_off_m": 0.19745904742255652,
+    "fit_points": 15,
+    "fit_max_off_m": 0.6218030337828174,
+    "fit_within_tolerance": true,
+    "fit_ms": 300.878455999964
+   },
+   "c2": {
+    "rdp_max_off_m": 2.112873400679135,
+    "rdp_mean_off_m": 0.48519560297892583,
+    "fit_points": 17,
+    "fit_max_off_m": 0.6988083063583594,
+    "fit_within_tolerance": true,
+    "fit_ms": 298.08311099986895
+   },
+   "c2_centripetal": {
+    "rdp_max_off_m": 0.6747278611566863,
+    "rdp_mean_off_m": 0.19507607506878288,
+    "fit_points": 17,
+    "fit_max_off_m": 0.6420855812944877,
+    "fit_within_tolerance": true,
+    "fit_ms": 267.49093600005835
+   },
+   "quintic": {
+    "rdp_max_off_m": 0.9435070914803602,
+    "rdp_mean_off_m": 0.204527782365649,
+    "fit_points": 19,
+    "fit_max_off_m": 0.5057289259785079,
+    "fit_within_tolerance": true,
+    "fit_ms": 330.9618370001317
+   },
+   "clothoid": {
+    "rdp_max_off_m": 2.095778451284056,
+    "rdp_mean_off_m": 0.4831564317675435,
+    "fit_points": 18,
+    "fit_max_off_m": 0.7500406679243673,
+    "fit_within_tolerance": true,
+    "fit_ms": 304.0790459999698
+   }
+  },
+  "drawn S-bend, piloted": {
+   "paths_apart_m": {
+    "c2": {
+     "max": 2.789771449031292,
+     "mean": 0.8483279844928531
+    },
+    "c2_centripetal": {
+     "max": 2.906634790863822,
+     "mean": 0.8314147469649348
+    },
+    "quintic": {
+     "max": 0.8861864296866275,
+     "mean": 0.1911072710252986
+    },
+    "clothoid": {
+     "max": 2.9546774490593726,
+     "mean": 0.9190228658249466
+    }
+   },
+   "TUG": {
+    "knots": 9,
+    "length_m": 32.0,
+    "r_min_m": 25.6,
+    "t_r_s": 2.4330461624588877,
+    "catmull": {
+     "xte_mean_m": 4.449629563314592,
+     "xte_max_m": 16.12578535637472,
+     "seconds": 198.56666666671683,
+     "yaw_acc_max_rad_s2": 0.013647252086693845,
+     "yaw_rate_max_deg_s": 4.213113385883582,
+     "helm_change_max_per_s": 1.8840855865054285,
+     "path_tighter_than_vessel_share": 0.0
+    },
+    "c2": {
+     "xte_mean_m": 4.555531878804683,
+     "xte_max_m": 16.178354523039726,
+     "seconds": 199.03333333338387,
+     "yaw_acc_max_rad_s2": 0.006615281895872016,
+     "yaw_rate_max_deg_s": 3.808931055077985,
+     "helm_change_max_per_s": 0.6077522435559857,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 1.9092262892195069,
+     "track_vs_catmull_mean_m": 0.6756353731194665
+    },
+    "c2_centripetal": {
+     "xte_mean_m": 4.541599925611392,
+     "xte_max_m": 16.18298572748113,
+     "seconds": 199.1666666667173,
+     "yaw_acc_max_rad_s2": 0.006342992601959807,
+     "yaw_rate_max_deg_s": 3.857491674172346,
+     "helm_change_max_per_s": 0.6130572216445485,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 1.9981085547661877,
+     "track_vs_catmull_mean_m": 0.6448873569998561
+    },
+    "quintic": {
+     "xte_mean_m": 4.4747935049054055,
+     "xte_max_m": 16.154464224560943,
+     "seconds": 198.766666666717,
+     "yaw_acc_max_rad_s2": 0.011090881755793092,
+     "yaw_rate_max_deg_s": 4.260456022042477,
+     "helm_change_max_per_s": 1.4429354455456422,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 0.4771572355939802,
+     "track_vs_catmull_mean_m": 0.08548516778499808
+    },
+    "clothoid": {
+     "xte_mean_m": 4.5710400336657715,
+     "xte_max_m": 16.197518476663053,
+     "seconds": 199.26666666671738,
+     "yaw_acc_max_rad_s2": 0.005680590820933418,
+     "yaw_rate_max_deg_s": 3.6601542692483293,
+     "helm_change_max_per_s": 0.5799880388657147,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 1.998365316570432,
+     "track_vs_catmull_mean_m": 0.7174288486643153
+    }
+   },
+   "PSV": {
+    "knots": 11,
+    "length_m": 85.0,
+    "r_min_m": 148.75,
+    "t_r_s": 3.5653365575261837,
+    "catmull": {
+     "xte_mean_m": 21.11704834435951,
+     "xte_max_m": 61.47540352949524,
+     "seconds": 295.96666666672616,
+     "yaw_acc_max_rad_s2": 0.006792701386377359,
+     "yaw_rate_max_deg_s": 3.1590667180251075,
+     "helm_change_max_per_s": 22.775985019475986,
+     "path_tighter_than_vessel_share": 0.537
+    },
+    "c2": {
+     "xte_mean_m": 22.10532476947868,
+     "xte_max_m": 63.73245626745692,
+     "seconds": 296.4666666667257,
+     "yaw_acc_max_rad_s2": 0.015259151082893004,
+     "yaw_rate_max_deg_s": 2.6627997032726345,
+     "helm_change_max_per_s": 27.78953430920183,
+     "path_tighter_than_vessel_share": 0.5343333333333333,
+     "track_vs_catmull_max_m": 2.279499801349038,
+     "track_vs_catmull_mean_m": 0.47364211119772526
+    },
+    "c2_centripetal": {
+     "xte_mean_m": 22.026958791874435,
+     "xte_max_m": 63.73747865895437,
+     "seconds": 296.500000000059,
+     "yaw_acc_max_rad_s2": 0.012591549955954743,
+     "yaw_rate_max_deg_s": 2.6814613344858698,
+     "helm_change_max_per_s": 25.79027700145998,
+     "path_tighter_than_vessel_share": 0.5513333333333333,
+     "track_vs_catmull_max_m": 2.281332452117056,
+     "track_vs_catmull_mean_m": 0.45782219526182677
+    },
+    "quintic": {
+     "xte_mean_m": 21.704052926861493,
+     "xte_max_m": 63.67865397055337,
+     "seconds": 296.10000000005937,
+     "yaw_acc_max_rad_s2": 0.008789097112904543,
+     "yaw_rate_max_deg_s": 3.1713201412506056,
+     "helm_change_max_per_s": 26.148569479683495,
+     "path_tighter_than_vessel_share": 0.5536666666666666,
+     "track_vs_catmull_max_m": 2.202571177997529,
+     "track_vs_catmull_mean_m": 0.08126127198428386
+    },
+    "clothoid": {
+     "xte_mean_m": 22.092731176272185,
+     "xte_max_m": 63.78408965051519,
+     "seconds": 296.5333333333923,
+     "yaw_acc_max_rad_s2": 0.014332415997912653,
+     "yaw_rate_max_deg_s": 2.8152563576772383,
+     "helm_change_max_per_s": 27.689651359299457,
+     "path_tighter_than_vessel_share": 0.5653333333333334,
+     "track_vs_catmull_max_m": 2.320177665707527,
+     "track_vs_catmull_mean_m": 0.4741711866033299
+    }
+   },
+   "CTV": {
+    "knots": 20,
+    "length_m": 26.0,
+    "r_min_m": 45.5,
+    "t_r_s": 1.8445909122717483,
+    "catmull": {
+     "xte_mean_m": 7.426022114836477,
+     "xte_max_m": 26.39256640250889,
+     "seconds": 113.16666666666153,
+     "yaw_acc_max_rad_s2": 0.04692947074467213,
+     "yaw_rate_max_deg_s": 9.186374445438618,
+     "helm_change_max_per_s": 0.8543710125197095,
+     "path_tighter_than_vessel_share": 0.02266666666666667
+    },
+    "c2": {
+     "xte_mean_m": 7.433341417636889,
+     "xte_max_m": 26.386101610307005,
+     "seconds": 113.06666666666153,
+     "yaw_acc_max_rad_s2": 0.031748318156843425,
+     "yaw_rate_max_deg_s": 8.085450829936207,
+     "helm_change_max_per_s": 0.5051072143695401,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 2.1116004732291493,
+     "track_vs_catmull_mean_m": 0.900271071715673
+    },
+    "c2_centripetal": {
+     "xte_mean_m": 7.564486182335719,
+     "xte_max_m": 26.511577124648603,
+     "seconds": 113.89999999999482,
+     "yaw_acc_max_rad_s2": 0.031414554623632185,
+     "yaw_rate_max_deg_s": 8.099296115816077,
+     "helm_change_max_per_s": 0.5017215187709878,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 2.2047870096969278,
+     "track_vs_catmull_mean_m": 0.8951911134118753
+    },
+    "quintic": {
+     "xte_mean_m": 7.527010030711737,
+     "xte_max_m": 26.46430221249587,
+     "seconds": 113.5666666666615,
+     "yaw_acc_max_rad_s2": 0.04953704498760203,
+     "yaw_rate_max_deg_s": 8.839836689590893,
+     "helm_change_max_per_s": 0.6474291968523238,
+     "path_tighter_than_vessel_share": 0.025333333333333333,
+     "track_vs_catmull_max_m": 0.5615378126735862,
+     "track_vs_catmull_mean_m": 0.11425867340142482
+    },
+    "clothoid": {
+     "xte_mean_m": 7.435170209539564,
+     "xte_max_m": 26.396152719936534,
+     "seconds": 113.09999999999486,
+     "yaw_acc_max_rad_s2": 0.024409015249426957,
+     "yaw_rate_max_deg_s": 7.380054294536878,
+     "helm_change_max_per_s": 0.46132343672272036,
+     "path_tighter_than_vessel_share": 0.0,
+     "track_vs_catmull_max_m": 2.2241550788576694,
+     "track_vs_catmull_mean_m": 0.9541366280258692
+    }
+   }
+  },
+  "follower copy equals 0312's (PSV, max difference of the records)": 3.2661487446919435e-13,
+  "drawn S-bend, exactly on the curve": {
+   "catmull": {
+    "curvature_step_at_a_click_1_per_m": 0.015355745990467282,
+    "tightest_radius_m": 28.751340469360642,
+    "curvature_rate_max_1_per_m2": 0.10737993913757501,
+    "TUG": {
+     "cruise_knots": 10.0,
+     "yaw_rate_step_deg_s": 4.526178302055764,
+     "yaw_rate_in_the_bend_deg_s": 10.251859396691144,
+     "yaw_rate_it_can_deg_s": 11.513855467120361
+    },
+    "PSV": {
+     "cruise_knots": 12.0,
+     "yaw_rate_step_deg_s": 5.431413962466916,
+     "yaw_rate_in_the_bend_deg_s": 12.30223127602937,
+     "yaw_rate_it_can_deg_s": 2.3778530416802517
+    },
+    "CTV": {
+     "cruise_knots": 22.0,
+     "yaw_rate_step_deg_s": 9.957592264522681,
+     "yaw_rate_in_the_bend_deg_s": 22.554090672720516,
+     "yaw_rate_it_can_deg_s": 14.251875602378433
+    }
+   },
+   "c2": {
+    "curvature_step_at_a_click_1_per_m": 4.5328889128075714e-05,
+    "tightest_radius_m": 45.95578406137734,
+    "curvature_rate_max_1_per_m2": 0.0016298319144022466,
+    "TUG": {
+     "cruise_knots": 10.0,
+     "yaw_rate_step_deg_s": 0.013360903114388154,
+     "yaw_rate_in_the_bend_deg_s": 6.413875989246851,
+     "yaw_rate_it_can_deg_s": 11.513855467120361
+    },
+    "PSV": {
+     "cruise_knots": 12.0,
+     "yaw_rate_step_deg_s": 0.016033083737265783,
+     "yaw_rate_in_the_bend_deg_s": 7.6966511870962195,
+     "yaw_rate_it_can_deg_s": 2.3778530416802517
+    },
+    "CTV": {
+     "cruise_knots": 22.0,
+     "yaw_rate_step_deg_s": 0.029393986851653942,
+     "yaw_rate_in_the_bend_deg_s": 14.110527176343073,
+     "yaw_rate_it_can_deg_s": 14.251875602378433
+    }
+   },
+   "c2_centripetal": {
+    "curvature_step_at_a_click_1_per_m": 0.00013314522919454994,
+    "tightest_radius_m": 47.16015847677254,
+    "curvature_rate_max_1_per_m2": 0.0015255580864325519,
+    "TUG": {
+     "cruise_knots": 10.0,
+     "yaw_rate_step_deg_s": 0.03924518208211616,
+     "yaw_rate_in_the_bend_deg_s": 6.250078657039601,
+     "yaw_rate_it_can_deg_s": 11.513855467120361
+    },
+    "PSV": {
+     "cruise_knots": 12.0,
+     "yaw_rate_step_deg_s": 0.04709421849853938,
+     "yaw_rate_in_the_bend_deg_s": 7.500094388447519,
+     "yaw_rate_it_can_deg_s": 2.3778530416802517
+    },
+    "CTV": {
+     "cruise_knots": 22.0,
+     "yaw_rate_step_deg_s": 0.08633940058065555,
+     "yaw_rate_in_the_bend_deg_s": 13.750173045487122,
+     "yaw_rate_it_can_deg_s": 14.251875602378433
+    }
+   },
+   "quintic": {
+    "curvature_step_at_a_click_1_per_m": 0.00048737019356657335,
+    "tightest_radius_m": 37.395223215433724,
+    "curvature_rate_max_1_per_m2": 0.0029842775288591583,
+    "TUG": {
+     "cruise_knots": 10.0,
+     "yaw_rate_step_deg_s": 0.14365465517332476,
+     "yaw_rate_in_the_bend_deg_s": 7.882148430033447,
+     "yaw_rate_it_can_deg_s": 11.513855467120361
+    },
+    "PSV": {
+     "cruise_knots": 12.0,
+     "yaw_rate_step_deg_s": 0.17238558620798972,
+     "yaw_rate_in_the_bend_deg_s": 9.458578116040135,
+     "yaw_rate_it_can_deg_s": 2.3778530416802517
+    },
+    "CTV": {
+     "cruise_knots": 22.0,
+     "yaw_rate_step_deg_s": 0.31604024138131454,
+     "yaw_rate_in_the_bend_deg_s": 17.340726546073583,
+     "yaw_rate_it_can_deg_s": 14.251875602378433
+    }
+   },
+   "clothoid": {
+    "curvature_step_at_a_click_1_per_m": 7.336147285158523e-05,
+    "tightest_radius_m": 53.45346990735237,
+    "curvature_rate_max_1_per_m2": 0.0015891921651441654,
+    "TUG": {
+     "cruise_knots": 10.0,
+     "yaw_rate_step_deg_s": 0.0216236389188666,
+     "yaw_rate_in_the_bend_deg_s": 5.514229487237434,
+     "yaw_rate_it_can_deg_s": 11.513855467120361
+    },
+    "PSV": {
+     "cruise_knots": 12.0,
+     "yaw_rate_step_deg_s": 0.025948366702639915,
+     "yaw_rate_in_the_bend_deg_s": 6.617075384684919,
+     "yaw_rate_it_can_deg_s": 2.3778530416802517
+    },
+    "CTV": {
+     "cruise_knots": 22.0,
+     "yaw_rate_step_deg_s": 0.04757200562150652,
+     "yaw_rate_in_the_bend_deg_s": 12.131304871922353,
+     "yaw_rate_it_can_deg_s": 14.251875602378433
+    }
+   }
+  }
+ },
+ "E cost ms": {
+  "8": {
+   "dense_points": 3550,
+   "catmull": 0.543952000043646,
+   "c2": 0.36095299992666696,
+   "c2_centripetal": 0.23206199989544984,
+   "quintic": 0.3129599999738275,
+   "clothoid": 1.1558409998997377,
+   "clothoid_newton_steps": 3,
+   "c2_guard": 0.3760249999231746,
+   "c2c_guard": 0.26999600004273816
+  },
+  "30": {
+   "dense_points": 15197,
+   "catmull": 2.2131530001843203,
+   "c2": 1.4323770001283265,
+   "c2_centripetal": 0.7751119999284128,
+   "quintic": 1.1242479999964416,
+   "clothoid": 4.334153000172591,
+   "clothoid_newton_steps": 3,
+   "c2_guard": 1.477813000064998,
+   "c2c_guard": 0.8821149999675981
+  },
+  "200": {
+   "dense_points": 104277,
+   "catmull": 15.341489000093134,
+   "c2": 10.091017000149805,
+   "c2_centripetal": 5.161675999943327,
+   "quintic": 7.05604199993104,
+   "clothoid": 91.90728199996556,
+   "clothoid_newton_steps": 3,
+   "c2_guard": 10.673363000023528,
+   "c2c_guard": 5.843773999913537
+  }
+ },
+ "clothoid robustness": {
+  "sets": 200,
+  "failed": 33,
+  "newton_steps_median": 7.0,
+  "newton_steps_max": 27
+ },
+ "seconds": 11.433559453000044
+}

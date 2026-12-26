@@ -1,0 +1,20 @@
+{
+ "none_render_s": 4.61,
+ "opaque_build_s": 0.34272247600006267,
+ "opaque_render_s": 5.19,
+ "opaque+band_build_s": 0.2758345450000661,
+ "opaque+band_band_s": 0.015,
+ "opaque+band_render_s": 6.52,
+ "clear+band_build_s": 0.4570238229999859,
+ "clear+band_band_s": 0.02,
+ "clear+band_render_s": 6.32,
+ "opaque64_build_s": 3.822473066999919,
+ "opaque64_render_s": 6.6,
+ "ratios": {
+  "none": 1.0,
+  "opaque": 1.126,
+  "opaque+band": 1.414,
+  "clear+band": 1.371,
+  "opaque64": 1.432
+ }
+}

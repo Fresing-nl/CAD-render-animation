@@ -1,0 +1,13 @@
+A. Add crane pressed twice
+   k1 Overhead crane at (0.2, 9.0, 0.0) hook (2.29, 9.0, 6.41) line: Fits.
+   k2 Overhead crane 2 at (0.2, 9.0, 0.0) hook (2.29, 9.0, 6.41) line: Fits.
+   Lift and move k1: {'FINISHED'} warning: ''
+B. Second crane in a 7.5 x 7 m room
+   k1 hook (1.58, 3.5, 4.55) line: Fits.
+   k1.2 hook (5.92, 3.5, 4.55) line: Fits.
+C. Lift and move: machine box high / in a corner
+   tall machine 4 m high, eaves 6 m: hook ends 0.00 m beside the machine's middle, seat 4.41 m, machine's top 4.00 m (+0.41); the app says: the hook from the runway's near end (the room has no door) to over the machine | line: Fits. | crash: ''
+   taller machine 5 m high, eaves 6 m: hook ends 0.00 m beside the machine's middle, seat 4.41 m, machine's top 5.00 m (-0.59); the app says: the hook from the runway's near end (the room has no door) to over the machine | line: Fits. | crash: ''
+   machine 1 m from the side wall: hook ends 0.23 m beside the machine's middle, seat 2.50 m, machine's top 2.00 m (+0.50); the app says: the hook from the runway's near end (the room has no door) to over the machine | line: Fits. | crash: ''
+   machine 2 m from the end wall: hook ends 0.29 m beside the machine's middle, seat 2.50 m, machine's top 2.00 m (+0.50); the app says: the hook from the runway's near end (the room has no door) to over the machine | line: Fits. | crash: ''
+   machine outside the hall: hook ends 14.13 m beside the machine's middle, seat 2.50 m, machine's top 2.00 m (+0.50); the app says: the hook from the runway's near end (the room has no door) to over the machine | line: Fits. | crash: ''

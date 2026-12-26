@@ -1,0 +1,10 @@
+   Add crane {'FINISHED'} | undo puts it back: True | redo: True
+   Second crane {'FINISHED'} | undo puts it back: True | redo: True
+   Lift and move {'FINISHED'} | undo puts it back: True | redo: True
+   state {'cranes': [('k1', [None, 'Overhead crane 2'])], 'models': {'k1': ('Overhead crane', (10.5, 2.13, 0.8)), 'k1.2': ('Overhead crane 2', (27.71, 9.0, 6.41))}, 'joints': ['Overhead crane 2 bridge', 'Overhead crane 2 hoist', 'Overhead crane 2 trolley', 'Overhead crane bridge', 'Overhead crane hoist', 'Overhead crane trolley'], 'leads': ['Lift and move – Overhead crane'], 'lamp': 0.38}
+   save + reopen the same: True
+   Remove first {'FINISHED'} | undo puts it back: True | redo: True
+   state {'cranes': [('k1', ['Overhead crane 2'])], 'models': {'k1': ('Overhead crane 2', (2.29, 9.0, 6.41))}, 'joints': ['Overhead crane 2 bridge', 'Overhead crane 2 hoist', 'Overhead crane 2 trolley'], 'leads': [], 'lamp': 0.38}
+   lead again ['Lift and move – Overhead crane 2']
+   Delete workshop {'FINISHED'} | undo puts it back: True | redo: True
+   after {'none': True, 'left': ['FR ws lamp light'], 'joints': [], 'leads': []}

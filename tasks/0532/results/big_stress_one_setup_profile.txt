@@ -1,0 +1,48 @@
+         10240680 function calls (10209029 primitive calls) in 28.379 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1592 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       19   16.028    0.844   16.270    0.856 fresing_render/blender/joints.py:962(_update)
+      2/1    0.017    0.009   13.805   13.805 tasks/0532/lay_set_up.py:96(set_up)
+        2    0.001    0.000   13.631    6.815 fresing_render/blender/tracks.py:669(add)
+        1    0.000    0.000   11.841   11.841 fresing_render/blender/paths.py:1464(draw_cable)
+  398/340    0.001    0.000   10.948    0.032 {built-in method builtins.next}
+       10    0.000    0.000   10.947    1.095 fresing_render/blender/joints.py:1194(_batch)
+       10    0.000    0.000   10.947    1.095 fresing_render/blender/joints.py:1137(cad_pose)
+       10    0.001    0.000   10.947    1.095 fresing_render/blender/joints.py:1160(_whole_cad_pose)
+        2    0.000    0.000   10.509    5.254 fresing_render/blender/tracks.py:714(_setup)
+       13    1.023    0.079    7.517    0.578 fresing_render/blender/joints.py:796(set_follows)
+        2    0.001    0.000    7.326    3.663 fresing_render/blender/paths.py:1183(read_cad)
+  153/135    0.000    0.000    6.277    0.046 contextlib.py:136(__enter__)
+        2    0.000    0.000    5.688    2.844 fresing_render/blender/tracks.py:977(couple)
+  153/143    0.000    0.000    4.672    0.033 contextlib.py:145(__exit__)
+        1    0.000    0.000    3.977    3.977 fresing_render/blender/spool.py:1792(add)
+        1    0.005    0.005    3.976    3.976 fresing_render/blender/spool.py:1848(_setup)
+        2    0.000    0.000    2.532    1.266 fresing_render/blender/paths.py:573(_make_joints)
+        1    0.000    0.000    2.204    2.204 fresing_render/blender/paths_sea.py:1001(add_sea_end)
+        1    1.896    1.896    2.060    2.060 fresing_render/blender/paths_sea.py:961(anchor)
+        1    0.000    0.000    2.013    2.013 fresing_render/blender/spool.py:913(_write_tables)
+        1    0.000    0.000    1.988    1.988 fresing_render/blender/joints.py:609(set_table)
+        2    0.001    0.000    1.969    0.985 fresing_render/blender/paths.py:860(_read)
+        3    0.000    0.000    1.663    0.554 fresing_render/blender/paths.py:640(_couple)
+        1    0.000    0.000    1.450    1.450 fresing_render/blender/paths.py:518(add_cable)
+        1    0.000    0.000    1.450    1.450 fresing_render/blender/paths.py:494(_new_cable_joint)
+  2638714    1.422    0.000    1.422    0.000 {method 'get' of 'bpy_struct' objects}
+       10    0.141    0.014    1.152    0.115 fresing_render/blender/joints.py:949(apply_free_moves)
+   116718    0.057    0.000    1.105    0.000 fresing_render/blender/joints.py:923(_same)
+        3    0.000    0.000    1.053    0.351 fresing_render/blender/paths.py:3130(_apply_look)
+   116829    0.192    0.000    1.048    0.000 {built-in method builtins.all}
+        5    0.049    0.010    1.043    0.209 fresing_render/blender/animation.py:1331(clear_keys)
+        3    0.000    0.000    0.995    0.332 fresing_render/blender/paths.py:3150(_group)
+        5    0.066    0.013    0.905    0.181 fresing_render/blender/joints.py:927(free_moves)
+  1517334    0.736    0.000    0.856    0.000 fresing_render/blender/joints.py:924(<genexpr>)
+        1    0.026    0.026    0.683    0.683 fresing_render/blender/logic.py:158(apply_rules)
+        1    0.042    0.042    0.585    0.585 fresing_render/blender/logic.py:114(sort_plan)
+        2    0.000    0.000    0.551    0.275 fresing_render/core/paths.py:2015(read_cable)
+        2    0.001    0.000    0.549    0.275 fresing_render/core/paths.py:2078(_read_cable)
+        2    0.222    0.111    0.529    0.265 fresing_render/blender/flex.py:335(__init__)
+        1    0.000    0.000    0.495    0.495 fresing_render/blender/spool.py:1560(_draw)
+
+

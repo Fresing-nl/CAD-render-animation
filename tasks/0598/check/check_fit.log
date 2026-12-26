@@ -1,0 +1,180 @@
+=== 1–4. the five drives of measure_drive.py (same keys, same seed) ===
+
+--- car: 1021 samples, 240.99 m recorded, 3 pieces (my stretches: 3), tol 50 mm
+  piece 1    183.82 m  29 pts  max   25.7 mm (author  24.4)  mean   4.8 (author  10.9)  OK   worst at 24.0 m = bend (R 11.7 m), 9.27 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 2 R    6.80 m   2 pts  max   61.7 mm (author  46.8)  mean  23.9 (author  25.6)  OVER  worst at 1.67 m = bend (R 7.4 m), 1.96 m/s; over tol 15.2 % of samples; end gaps 0.0 / 0.0 mm
+  piece 3     50.27 m  12 pts  max   20.9 mm (author  25.0)  mean   4.7 (author  10.6)  OK   worst at 9.44 m = bend (R 9.3 m), 5.94 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  replay_recording: same moment mean 0.07 max 0.395 m (moving), all samples max 0.395 m at t 29.13;  line mean 0.6 max 4.2 mm;  time at the same place mean |0.015| max |0.044| s (signed mean -0.015)
+     seconds: recording 34.0, last movement 32.77, track 32.7;  heading same place max 0.07 mean 0.0 deg; same moment max 1.85 mean 0.14 deg; standing: 0.01 deg
+     waits recorded [0.37, 0.37, 0.37]
+     waits planned  [0.4, 0.33, 0.37]
+     piece seconds recorded [18.47, 4.13, 9.07]
+     piece seconds planned  [18.44, 4.12, 9.04]
+       piece 1   heading err same place max 0.07 mean 0.0 deg; same moment max 0.07 deg; time err max 0.01 mean 0.0 s
+       piece 2 R heading err same place max 0.01 mean 0.0 deg; same moment max 0.63 deg; time err max 0.03 mean 0.03 s
+       piece 3   heading err same place max 0.03 mean 0.0 deg; same moment max 1.85 deg; time err max 0.04 mean 0.04 s
+  replay_form: same moment mean 0.662 max 2.198 m (moving), all samples max 2.198 m at t 12.2;  line mean 6.9 max 61.8 mm;  time at the same place mean |0.064| max |0.13| s (signed mean 0.048)
+     seconds: recording 34.0, last movement 32.77, track 32.66;  heading same place max 3.55 mean 0.41 deg; same moment max 5.13 mean 1.34 deg; standing: 3.58 deg
+     waits recorded [0.37, 0.37, 0.37]
+     waits planned  [0.4, 0.33, 0.37]
+     piece seconds recorded [18.47, 4.13, 9.07]
+     piece seconds planned  [18.44, 4.08, 9.04]
+       piece 1   heading err same place max 1.07 mean 0.2 deg; same moment max 5.13 deg; time err max 0.13 mean 0.09 s
+       piece 2 R heading err same place max 3.55 mean 1.82 deg; same moment max 3.64 deg; time err max 0.09 mean 0.02 s
+       piece 3   heading err same place max 0.85 mean 0.18 deg; same moment max 1.09 deg; time err max 0.12 mean 0.03 s
+
+--- truck: 1381 samples, 166.38 m recorded, 4 pieces (my stretches: 4), tol 100 mm
+  piece 1    117.84 m  17 pts  max   81.5 mm (author  83.0)  mean  13.1 (author  19.8)  OK   worst at 84.95 m = straight / gentle, 9.06 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 2 R   14.74 m  11 pts  max   12.3 mm (author  22.4)  mean   5.0 (author   3.3)  OK   worst at 8.37 m = bend (R 8.8 m), 2.5 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 3     32.47 m  13 pts  max   19.3 mm (author  25.0)  mean   4.3 (author  11.5)  OK   worst at 8.28 m = bend (R 10.3 m), 3.47 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 4 R    1.26 m   2 pts  max    0.0 mm (author  25.1)  mean   0.0 (author  12.1)  OK   worst at 0.0 m = start, 0.06 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  replay_recording: same moment mean 0.036 max 0.217 m (moving), all samples max 0.217 m at t 40.1;  line mean 0.2 max 3.3 mm;  time at the same place mean |0.016| max |0.068| s (signed mean -0.016)
+     seconds: recording 46.0, last movement 46.0, track 45.93;  heading same place max 0.04 mean 0.0 deg; same moment max 0.99 mean 0.08 deg; standing: 0.0 deg
+     waits recorded [0.37, 0.37, 0.37, 0.37]
+     waits planned  [0.47, 0.43, 0.4, 0.43]
+     piece seconds recorded [22.23, 9.13, 10.7, 2.47]
+     piece seconds planned  [22.12, 9.04, 10.64, 2.4]
+       piece 1   heading err same place max 0.03 mean 0.0 deg; same moment max 0.03 deg; time err max 0.01 mean 0.0 s
+       piece 2 R heading err same place max 0.01 mean 0.0 deg; same moment max 0.26 deg; time err max 0.02 mean 0.01 s
+       piece 3   heading err same place max 0.04 mean 0.0 deg; same moment max 0.99 deg; time err max 0.04 mean 0.04 s
+       piece 4 R heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.07 mean 0.07 s
+  replay_form: same moment mean 0.494 max 1.26 m (moving), all samples max 1.26 m at t 17.3;  line mean 8.3 max 81.1 mm;  time at the same place mean |0.113| max |0.278| s (signed mean 0.098)
+     seconds: recording 46.0, last movement 46.0, track 45.89;  heading same place max 1.76 mean 0.24 deg; same moment max 6.77 mean 1.46 deg; standing: 0.44 deg
+     waits recorded [0.37, 0.37, 0.37, 0.37]
+     waits planned  [0.47, 0.43, 0.4, 0.43]
+     piece seconds recorded [22.23, 9.13, 10.7, 2.47]
+     piece seconds planned  [22.08, 9.04, 10.64, 2.4]
+       piece 1   heading err same place max 1.76 mean 0.31 deg; same moment max 6.77 deg; time err max 0.22 mean 0.14 s
+       piece 2 R heading err same place max 0.76 mean 0.19 deg; same moment max 5.23 deg; time err max 0.28 mean 0.14 s
+       piece 3   heading err same place max 0.75 mean 0.17 deg; same moment max 1.39 deg; time err max 0.13 mean 0.04 s
+       piece 4 R heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.16 mean 0.06 s
+
+--- forklift: 901 samples, 61.76 m recorded, 6 pieces (my stretches: 6), tol 50 mm
+  piece 1     17.74 m   6 pts  max   19.9 mm (author  22.2)  mean   6.8 (author   5.2)  OK   worst at 10.77 m = bend (R 6.8 m), 4.95 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 2 R   11.46 m   8 pts  max   17.9 mm (author  25.2)  mean   6.5 (author  15.9)  OK   worst at 3.78 m = bend (R 5.5 m), 2.5 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 3     11.01 m   4 pts  max   41.3 mm (author  26.4)  mean  10.7 (author  11.1)  OK   worst at 1.38 m = bend (R 6.2 m), 2.31 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 4 R   11.64 m   8 pts  max   18.9 mm (author  22.1)  mean   8.8 (author   5.4)  OK   worst at 2.02 m = bend (R 6.4 m), 2.15 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 5      5.87 m   2 pts  max    0.0 mm (author  25.1)  mean   0.0 (author  15.2)  OK   worst at 4.75 m = straight / gentle, 2.61 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 6 R    3.97 m   2 pts  max    0.0 mm (author  24.5)  mean   0.0 (author  16.2)  OK   worst at 0.01 m = start, 0.12 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  replay_recording: same moment mean 0.093 max 0.272 m (moving), all samples max 0.272 m at t 29.13;  line mean 0.2 max 1.4 mm;  time at the same place mean |0.05| max |0.14| s (signed mean -0.05)
+     seconds: recording 30.0, last movement 30.0, track 29.86;  heading same place max 0.04 mean 0.0 deg; same moment max 1.82 mean 0.31 deg; standing: 0.02 deg
+     waits recorded [0.33, 0.4, 0.37, 0.37, 0.37, 0.37]
+     waits planned  [0.37, 0.37, 0.33, 0.33, 0.33, 0.37]
+     piece seconds recorded [5.63, 5.97, 4.2, 6.07, 3.2, 2.73]
+     piece seconds planned  [5.6, 6.0, 4.2, 6.04, 3.2, 2.72]
+       piece 1   heading err same place max 0.04 mean 0.0 deg; same moment max 0.04 deg; time err max 0.01 mean 0.0 s
+       piece 2 R heading err same place max 0.01 mean 0.0 deg; same moment max 0.91 deg; time err max 0.04 mean 0.03 s
+       piece 3   heading err same place max 0.02 mean 0.0 deg; same moment max 1.21 deg; time err max 0.04 mean 0.03 s
+       piece 4 R heading err same place max 0.02 mean 0.0 deg; same moment max 1.82 deg; time err max 0.07 mean 0.07 s
+       piece 5   heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.1 mean 0.09 s
+       piece 6 R heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.14 mean 0.13 s
+  replay_form: same moment mean 0.138 max 0.468 m (moving), all samples max 0.468 m at t 25.97;  line mean 5.6 max 41.4 mm;  time at the same place mean |0.077| max |0.256| s (signed mean -0.073)
+     seconds: recording 30.0, last movement 30.0, track 29.78;  heading same place max 3.32 mean 0.3 deg; same moment max 3.62 mean 0.48 deg; standing: 3.4 deg
+     waits recorded [0.33, 0.4, 0.37, 0.37, 0.37, 0.37]
+     waits planned  [0.37, 0.37, 0.33, 0.33, 0.33, 0.37]
+     piece seconds recorded [5.63, 5.97, 4.2, 6.07, 3.2, 2.73]
+     piece seconds planned  [5.6, 5.96, 4.2, 6.0, 3.2, 2.72]
+       piece 1   heading err same place max 0.63 mean 0.27 deg; same moment max 0.87 deg; time err max 0.08 mean 0.02 s
+       piece 2 R heading err same place max 0.74 mean 0.28 deg; same moment max 1.61 deg; time err max 0.08 mean 0.04 s
+       piece 3   heading err same place max 3.32 mean 0.78 deg; same moment max 3.62 deg; time err max 0.12 mean 0.04 s
+       piece 4 R heading err same place max 0.89 mean 0.33 deg; same moment max 3.01 deg; time err max 0.17 mean 0.09 s
+       piece 5   heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.23 mean 0.16 s
+       piece 6 R heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.26 mean 0.21 s
+
+--- crane (crab): 1321 samples, 282.89 m recorded, 2 pieces (my stretches: 2), tol 100 mm
+  piece 1    281.26 m  37 pts  max   93.4 mm (author  93.9)  mean  12.0 (author  19.3)  OK   worst at 14.88 m = straight / gentle, 3.26 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 2 R    1.61 m   2 pts  max    0.0 mm (author  22.6)  mean   0.0 (author  10.4)  OK   worst at 0.01 m = start, 0.12 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  replay_recording: same moment mean 0.002 max 0.029 m (moving), all samples max 0.029 m at t 43.13;  line mean 0.2 max 4.3 mm;  time at the same place mean |0.002| max |0.053| s (signed mean -0.002)
+     seconds: recording 44.0, last movement 44.0, track 43.95;  heading same place max 0.03 mean 0.0 deg; same moment max 0.03 mean 0.0 deg; standing: 0.0 deg
+     waits recorded [0.4, 0.4]
+     waits planned  [0.47, 0.4]
+     piece seconds recorded [40.47, 2.73]
+     piece seconds planned  [40.4, 2.68]
+       piece 1   heading err same place max 0.03 mean 0.0 deg; same moment max 0.03 deg; time err max 0.0 mean 0.0 s
+       piece 2 R heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.05 mean 0.03 s
+  replay_form: same moment mean 0.552 max 0.929 m (moving), all samples max 0.929 m at t 24.0;  line mean 11.1 max 93.3 mm;  time at the same place mean |0.077| max |0.121| s (signed mean 0.074)
+     seconds: recording 44.0, last movement 44.0, track 43.95;  heading same place max 1.35 mean 0.41 deg; same moment max 4.19 mean 0.72 deg; standing: 0.01 deg
+     waits recorded [0.4, 0.4]
+     waits planned  [0.47, 0.4]
+     piece seconds recorded [40.47, 2.73]
+     piece seconds planned  [40.4, 2.68]
+       piece 1   heading err same place max 1.35 mean 0.43 deg; same moment max 4.19 deg; time err max 0.12 mean 0.08 s
+       piece 2 R heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.1 mean 0.05 s
+
+--- tracked: 4501 samples, 37.45 m recorded, 2 pieces (my stretches: 2), tol 100 mm
+  piece 1     27.02 m   7 pts  max   96.9 mm (author  98.9)  mean  37.1 (author  37.7)  OK   worst at 10.17 m = bend (R 10.9 m), 0.4 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  piece 2     10.28 m   3 pts  max   93.5 mm (author  65.2)  mean  36.0 (author  28.9)  OK   worst at 3.88 m = stop / crawl, 0.24 m/s; over tol 0.0 % of samples; end gaps 0.0 / 0.0 mm
+  replay_recording: same moment mean 0.002 max 0.005 m (moving), all samples max 0.016 m at t 96.0;  line mean 1.1 max 15.9 mm;  time at the same place mean |0.008| max |0.021| s (signed mean -0.008)
+     seconds: recording 150.0, last movement 140.73, track 140.6;  heading same place max 0.0 mean 0.0 deg; same moment max 0.12 mean 0.02 deg; standing: 25.44 deg
+     waits recorded [1.07, 24.8]
+     waits planned  [1.47, 25.33]
+     piece seconds recorded [70.2, 44.67]
+     piece seconds planned  [69.68, 44.12]
+       piece 1   heading err same place max 0.0 mean 0.0 deg; same moment max 0.0 deg; time err max 0.0 mean 0.0 s
+       piece 2   heading err same place max 0.0 mean 0.0 deg; same moment max 0.12 deg; time err max 0.02 mean 0.02 s
+  replay_form: same moment mean 0.09 max 0.154 m (moving), all samples max 0.154 m at t 137.0;  line mean 29.0 max 96.9 mm;  time at the same place mean |0.246| max |0.638| s (signed mean 0.015)
+     seconds: recording 150.0, last movement 140.73, track 140.6;  heading same place max 1.34 mean 0.45 deg; same moment max 1.91 mean 0.58 deg; standing: 25.44 deg
+     waits recorded [1.07, 24.8]
+     waits planned  [1.47, 25.33]
+     piece seconds recorded [70.2, 44.67]
+     piece seconds planned  [69.68, 44.12]
+       piece 1   heading err same place max 1.09 mean 0.33 deg; same moment max 1.27 deg; time err max 0.32 mean 0.19 s
+       piece 2   heading err same place max 1.34 mean 0.64 deg; same moment max 1.91 deg; time err max 0.64 mean 0.33 s
+
+=== 5. where a key lives (own locate, own at <-> metres) ===
+key at s 166.36 m of 204.9 m, at 6.483
+  move point 3 (far before the key) 8 m sideways: length 204.9 -> 211.4 (claimed 211.4)
+      mine    {'path points (at)': 0.01, 'metres from the start': 6.46, 'share of the length': 1.22}
+      claimed {'path points (at)': 0.01, 'metres from the start': 6.46, 'share of the length': 1.22}
+  move point 7 (the point before the key) 3 m sideways: length 204.9 -> 203.8 (claimed 203.8)
+      mine    {'path points (at)': 1.86, 'metres from the start': 2.08, 'share of the length': 1.86}
+      claimed {'path points (at)': 1.86, 'metres from the start': 2.08, 'share of the length': 1.86}
+  add a detour of two points before the key: length 204.9 -> 232.3 (claimed 232.3)
+      mine    {'path points (at)': 0.03, 'metres from the start': 27.03, 'share of the length': 5.16}
+      claimed {'path points (at)': 0.03, 'metres from the start': 27.03, 'share of the length': 5.16}
+  delete point 4: length 204.9 -> 203.1 (claimed 203.1)
+      mine    {'path points (at)': 0.07, 'metres from the start': 1.81, 'share of the length': 0.35}
+      claimed {'path points (at)': 0.07, 'metres from the start': 1.81, 'share of the length': 0.35}
+  keys every half point after 'move point 3 (far before the key) 8 m sideways' (point index 2 moved): (at, moved m) [(0.5, 0.94), (1.0, 0.0), (1.5, 4.42), (2.0, 8.0), (2.5, 4.37), (3.0, 0.0), (3.5, 0.68), (4.0, 0.0), (4.5, 0.21), (5.0, 0.0), (5.5, 0.06), (6.0, 0.0), (6.5, 0.01), (7.0, 0.0), (7.5, 0.01)]
+  keys every half point after 'move point 7 (the point before the key) 3 m sideways' (point index 6 moved): (at, moved m) [(0.5, 0.0), (1.0, 0.0), (1.5, 0.01), (2.0, 0.0), (2.5, 0.03), (3.0, 0.0), (3.5, 0.09), (4.0, 0.0), (4.5, 0.38), (5.0, 0.0), (5.5, 1.77), (6.0, 3.0), (6.5, 1.79), (7.0, 0.0), (7.5, 0.46)]
+
+=== 6. redrive (the author's two takes, measured with my own distances) ===
+
+--- round a parked thing and back: {'rejoined': True, 'points_before': 7, 'points_after': 15, 'rejoin_at_old_m': 119.7, 'cut_at_m': 60.1}
+   cut_m: 60.13
+   before_cut_moved_mm: {'margin 0 m': 0.9, 'margin 1 m': 0.9, 'margin 3 m': 0.8, 'margin 5 m': 0.8, 'margin 10 m': 0.4}
+   speed_before_cut_changed_mps_max: 0.005
+   after_rejoin_moved_mm: {'margin 0 m': 100.7, 'margin 3 m': 96.6, 'margin 6 m': 94.2, 'margin 12 m': 94.1, 'margin 20 m': 36.8, 'margin 40 m': 6.8}
+   speed_after_rejoin_changed_mps_max: 0.001
+   speed_after_rejoin_changed_at_old_m: 131.8
+   take_to_new_curve_mm_until_rejoin: {'max': 346.4, 'mean': 53.9, 'samples': 231, 'worst_take_m': 60.2}
+   take_off_old_path_at_rejoin_mm: 449.4
+   take_after_rejoin_to_new_curve_mm_max: 366.4
+   old_keys: [{'at': 0.0, 's_m': 0.0, 'xy': [0.0, 0.0], 'mps': 8.0, 'outside': True}, {'at': 3.0, 's_m': 120.5, 'xy': [120.0, -0.0], 'mps': 5.0, 'outside': True}, {'at': 6.0, 's_m': 241.6, 'xy': [240.0, 0.0], 'mps': 8.0, 'outside': True}]
+   new_keys: [{'at': 0.0, 'xy': [0.0, 0.0], 'mps': 8.0}, {'at': 3.993, 'xy': [59.96, 2.22], 'mps': 6.68}, {'at': 4.7, 'xy': [73.28, 3.68], 'mps': 8.01}, {'at': 8.997, 'xy': [119.98, 0.01], 'mps': 5.0}, {'at': 14.0, 'xy': [240.0, 0.0], 'mps': 8.0}]
+   keys_outside_kept: [{'old_at': 0.0, 'new_at': 0.0, 'moved_m': 0.0, 'value_old': 8.0, 'value_new': 8.0}, {'old_at': 3.0, 'new_at': 8.997, 'moved_m': 0.019, 'value_old': 5.0, 'value_new': 5.0}, {'old_at': 6.0, 'new_at': 14.0, 'moved_m': 0.0, 'value_old': 8.0, 'value_new': 8.0}]
+   new_curve_tightest_R_m: 17.85
+   new_curve_tightest_at_m: 121.4
+   car_r_min_m: 4.8
+   plan_finite: True
+   plan_notes: []
+   plan_off_path_max_m: 0.0
+   claimed: {'rejoined': True, 'points_before': 7, 'points_after': 15, 'rejoin_at_old_m': 119.7, 'cut_at_m': 60.1, 'redrive_ms': 50, 'driven_m': 110.9, 'old_part_before_the_cut_moved_mm': 4.1, 'new_line_off_the_driven_mm': 346.4, 'speed_keys': [3, 5], 'old_part_after_the_rejoin_moved_mm': 94.2}
+
+--- off to another end: {'rejoined': False, 'points_before': 7, 'points_after': 12, 'rejoin_at_old_m': None, 'cut_at_m': 60.1}
+   cut_m: 60.13
+   before_cut_moved_mm: {'margin 0 m': 6.6, 'margin 1 m': 6.6, 'margin 3 m': 5.5, 'margin 5 m': 5.5, 'margin 10 m': 5.1}
+   speed_before_cut_changed_mps_max: 0.002
+   take_to_new_curve_mm: {'max': 43.4, 'mean': 7.6}
+   old_keys: [{'at': 0.0, 's_m': 0.0, 'xy': [0.0, 0.0], 'mps': 8.0, 'outside': True}, {'at': 3.0, 's_m': 120.5, 'xy': [120.0, -0.0], 'mps': 5.0, 'outside': False}, {'at': 6.0, 's_m': 241.6, 'xy': [240.0, 0.0], 'mps': 8.0, 'outside': False}]
+   new_keys: [{'at': 0.0, 'xy': [0.0, 0.0], 'mps': 8.0}, {'at': 3.994, 'xy': [59.96, 2.23], 'mps': 6.68}, {'at': 5.507, 'xy': [72.95, 5.42], 'mps': 8.01}, {'at': 11.0, 'xy': [153.44, 16.0], 'mps': 8.01}]
+   keys_outside_kept: [{'old_at': 0.0, 'new_at': 0.0, 'moved_m': 0.0, 'value_old': 8.0, 'value_new': 8.0}]
+   new_curve_tightest_R_m: 47.55
+   new_curve_tightest_at_m: 67.4
+   car_r_min_m: 4.8
+   plan_finite: True
+   plan_notes: []
+   plan_off_path_max_m: 0.0
+   claimed: {'rejoined': False, 'points_before': 7, 'points_after': 12, 'rejoin_at_old_m': None, 'cut_at_m': 60.1, 'redrive_ms': 35, 'driven_m': 94.9, 'old_part_before_the_cut_moved_mm': 10.3, 'new_line_off_the_driven_mm': 44.5, 'speed_keys': [3, 4]}
+
+written /home/user/CAD-render-animation/tasks/0598/check/check_fit.json

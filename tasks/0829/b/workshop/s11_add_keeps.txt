@@ -1,0 +1,6 @@
+[('Roller door o1', 0.0), ('Personnel door o2', 0.0), ('Overhead crane bridge', 0.0), ('Overhead crane trolley', 0.0), ('Overhead crane hoist', 0.0)]
+values kept after Add to it: all | shared source: {'key': '1a69ee8b4a43', 'name': 'Assembly hall', 'level': 'builtin', 'file': '', 'sha256': ''}
+rooms 1 loose wall w1 in the building's walls: False
+  stale part: floor r1 drawn y 9.85 18.15 should be 9.85 18.15
+  stale part: apron o1 drawn y 3.85 9.85 should be 3.85 9.85
+  stale part: apron o2 drawn y 8.35 9.85 should be 8.35 9.85

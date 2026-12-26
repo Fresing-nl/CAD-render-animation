@@ -1,0 +1,53 @@
+23:22:30 start 0.2.523 23843 parts 24913 objects
+23:22:33 -- action joints_from_sheet
+23:22:37 ACTION make the sheet's joints (once) median 2.8766 draw 0.398 peak 2552 12 joints
+23:22:37 -- action drag
+23:22:43 ACTION drag a joint: one step (value + scene update) median 0.0947 draw None peak 0 median of 20 steps per run
+23:22:49 ACTION drag a joint: one step drawn (the view redraws each step) median 0.3904 draw 0.3071 peak 0 s = value + update + draw
+23:22:50 -- action undo_after_drag
+23:22:59 ACTION Undo after a drag median 1.7937 draw 0.416 peak 2788 s = ed.undo; the push in extra
+23:22:59 -- action joint_create
+23:23:08 ACTION a new rotate joint on the crane boom (create) median 1.2565 draw 0.3622 peak 2715 
+23:23:10 PROFILE a new rotate joint on the crane boom (create) 1.351 python 1.348
+23:23:21 ACTION a new slide joint on the crane boom (create) median 1.2755 draw 0.335 peak 2719 
+23:23:22 PROFILE a new slide joint on the crane boom (create) 1.36 python 1.358
+23:23:27 ACTION joint edit: move its axis median 0.0691 draw 0.2635 peak 2722 
+23:23:31 ACTION joint edit: turn <-> slide median 1.1806 draw 0.2999 peak 2723 
+23:23:33 PROFILE joint edit: turn <-> slide 1.175 python 1.175
+23:23:34 -- action build
+23:23:45 ACTION Build: one joint step (3 s) median 1.624 draw 0.3724 peak 2733 
+23:23:47 PROFILE Build: one joint step (3 s) 2.018 python 2.018
+23:23:59 ACTION Build: 30 joint steps (12 s) median 1.632 draw 0.3822 peak 2736 
+23:24:01 PROFILE Build: 30 joint steps (12 s) 1.965 python 1.964
+23:24:15 ACTION Stop animation (clear the keys) median 1.3709 draw 0.372 peak 2736 
+23:24:16 PROFILE Stop animation (clear the keys) 1.79 python 1.789
+23:24:31 ACTION playing: one frame (frame_set, no draw) median 0.0804 draw None peak 0 50 frames per run
+23:24:55 ACTION playing: one frame drawn median 0.3949 draw None peak 0 20 frames per run, frame_set + window draw
+23:24:58 -- action structure_click
+23:25:00 ACTION click a row in 2 Structure median 0.0041 draw 0.5285 peak 2752 
+23:25:00 -- action click_view
+23:25:18 ACTION click a part in the 3D view (window back) median 0.9984 draw 1.1101 peak 2838 hover look 196 ms; CRANE HOUSE CH-40: Flat face – axis at right angles to it
+23:25:18 ACTION hover: one mouse move's look (ray + face) median 0.0011 draw None peak 0 
+23:25:20 -- action joint_row
+23:25:24 ACTION click a joint's row (arrow + what it moves shown) median 0.0187 draw 1.217 peak 2822 
+23:25:27 ACTION 3D-view redraw while the joint is shown median 0.0 draw 0.9151 peak 2822 s = nothing; draw s = the redraw
+23:25:29 -- action xviews
+23:25:35 ACTION Exploded views: open the window median 4.6345 draw 0.9714 peak 0 
+23:25:39 ACTION Exploded views: Explode whole median 0.6901 draw 0.7951 peak 3001 
+23:25:42 ACTION Exploded views: one drag step of a piece median 0.1016 draw 0.7012 peak 2920 24937 objects (xviews.BIG 20000: above it the drag moves a stand-in)
+23:25:42 PROFILE Exploded views: one drag step of a piece 0.108 python 0.108
+23:25:45 ACTION Exploded views: the Shown slider, one step (pieces placed) median 0.1573 draw 0.8242 peak 2904 
+23:25:46 PROFILE Exploded views: the Shown slider, one step (pieces placed) 0.168 python 0.168
+23:25:49 ACTION Exploded views: the Shown slider as the window sets it (stand-in) median 0.0038 draw 1.0269 peak 2902 
+23:25:54 -- action add_from_project
+23:33:55 ACTION Add model from project (bring) median 14.1022 draw 1.2459 peak 3242 source src.blend; read the listing 0.37 s
+23:34:09 PROFILE Add model from project (bring) 14.689 python 14.686
+23:36:37 PROFILE Add model from project: read the listing 0.0 python 0.0
+23:36:39 -- action hand_keys
+23:36:46 ACTION hand key: I on a joint (built animation) median 0.1006 draw 1.1125 peak 3281 
+23:36:56 ACTION Build again keeping the hand keys (30 steps) median 2.0187 draw 1.1982 peak 3274 
+23:36:58 PROFILE Build again keeping the hand keys (30 steps) 2.497 python 2.497
+23:37:02 ACTION Show its keys (joint_keys: the Graph Editor maximised) median 0.2376 draw None peak 3274 
+23:37:08 -- action camera_curve
+23:37:23 ACTION Build: one joint + one camera orbit median 4.0246 draw 1.1239 peak 3319 
+23:37:27 PROFILE Build: one joint + one camera orbit 3.312 python 3.312

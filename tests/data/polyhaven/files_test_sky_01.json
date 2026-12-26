@@ -1,0 +1,51 @@
+{
+ "hdri": {
+  "1k": {
+   "hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/test_sky_01_1k.hdr",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/1k/test_sky_01_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/test_sky_01_2k.hdr",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/test_sky_01_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/test_sky_01_4k.hdr",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/4k/test_sky_01_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "backplates": {},
+ "tonemapped": {
+  "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/test_sky_01.jpg",
+  "md5": "",
+  "size": 0
+ },
+ "colorchart": {
+  "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/test_sky_01_chart.jpg",
+  "md5": "",
+  "size": 0
+ }
+}

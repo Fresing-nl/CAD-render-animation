@@ -1,0 +1,36 @@
+
+== C1 a joint card; the user names a joint the same meanwhile; the film is built; Accept
+Fresing Render: reading test_crane_a.step (draft)
+  call add_joint -> {'card': 'c-431f1aa740bd', 'state': 'waiting for the user', 'why': 'always asks: a joint or cylinder is something other things hang on'}
+  film built: True steps of undo 0
+  accept refused (No): There is a joint called 'Swing' by now: skip this card
+  film still built: False undo steps [] card waiting for the user
+
+== C2 every light look and surroundings card: accepted, or refused after it was written?
+   surroundings {'where': 'SKY', 'sun_height': -20} no card: {'refused': 'sun_height is degrees above the horizon: -10 … 90.'}
+   surroundings {'where': 'SKY', 'sun_height': 120} no card: {'refused': 'sun_height is degrees above the horizon: -10 … 90.'}
+   surroundings {'where': 'SKY', 'sun_height': 400} no card: {'refused': 'sun_height is degrees above the horizon: -10 … 90.'}
+  done 5 looks 19 steps
+
+== C3 a part hidden from a card while the film is built, then Stop / Build again
+  film built: True steps of undo 0
+  call hide_parts -> {'card': 'c-998201438eac', 'state': 'waiting for the user', 'why': 'Every step: waits for Accept'}
+  accept: done; ['hidden'] []
+  hidden after Accept: [True]
+  after Stop: [False] card says accepted
+  film built: True steps of undo 1
+  by hand the same way: [False]
+
+== C4 an old conversation after another project was opened
+  call hide_parts -> {'card': 'c-59c0fcf42b6b', 'state': 'waiting for the user', 'why': 'Every step: waits for Accept'}
+  scene names Scene Scene
+  call hide_parts -> {'card': 'c-3bcccf89301b', 'state': 'waiting for the user', 'why': 'Every step: waits for Accept'}
+  project now: second.blend - the old session made a card in it: True
+
+== C5 joint card made at rest; the boom stands at 20 deg at Accept: same axis?
+  call add_joint -> {'card': 'c-f5e25d778384', 'state': 'waiting for the user', 'why': 'always asks: a joint or cylinder is something other things hang on'}
+  accept: done; ["'Trol' made", '0 mm', '1000 mm'] []
+  boom at 0 axis with boom at 0: [3.875, 1.435, 2.8651, 1.0, -0.0, 0.0]
+  call add_joint -> {'card': 'c-7b2de3085a0a', 'state': 'waiting for the user', 'why': 'always asks: a joint or cylinder is something other things hang on'}
+  accept: done; ["'Trol' made", '0 mm', '1000 mm'] []
+  boom at 20 axis with boom at 0: [3.8306, 1.435, 1.6828, 1.0, -0.0, 0.0]

@@ -1,0 +1,128 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 1.2166,
+     "peak MB": 1875,
+     "draw s": 0.4225,
+     "extra": 8
+    }
+   ],
+   "median s": 1.2166,
+   "median draw s": 0.4225,
+   "peak MB": 1875,
+   "note": "8 joints",
+   "limit s": null
+  },
+  "multi-crane: two cranes + the beam placed, the lift made": {
+   "runs": [
+    {
+     "s": 30.7123,
+     "peak MB": 2142,
+     "draw s": 0.5651
+    }
+   ],
+   "median s": 30.7123,
+   "median draw s": 0.5651,
+   "peak MB": 2142,
+   "note": "",
+   "limit s": 5.0
+  },
+  "multi-crane: Propose": {
+   "runs": [
+    {
+     "s": 3.031,
+     "peak MB": 2084,
+     "draw s": 0.4873,
+     "extra": {
+      "problems": []
+     }
+    }
+   ],
+   "median s": 3.031,
+   "median draw s": 0.4873,
+   "peak MB": 2084,
+   "note": "",
+   "limit s": 2.0
+  },
+  "multi-crane: master slider, one step (position + update)": {
+   "runs": [
+    {
+     "s": 0.0235,
+     "extra": {
+      "slowest": 0.0336
+     }
+    },
+    {
+     "s": 0.0228,
+     "extra": {
+      "slowest": 0.0308
+     }
+    },
+    {
+     "s": 0.0243,
+     "extra": {
+      "slowest": 0.0326
+     }
+    }
+   ],
+   "median s": 0.0235,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "median of 20 steps",
+   "limit s": 0.3
+  },
+  "multi-crane: master slider, one step drawn": {
+   "runs": [
+    {
+     "s": 0.4446,
+     "draw s": 0.4172
+    },
+    {
+     "s": 0.4242,
+     "draw s": 0.3868
+    },
+    {
+     "s": 0.4416,
+     "draw s": 0.3925
+    }
+   ],
+   "median s": 0.4416,
+   "median draw s": 0.3925,
+   "peak MB": 0,
+   "note": "s = position + update + draw",
+   "limit s": null
+  }
+ },
+ "notes": [],
+ "opts": {
+  "only": "multicrane"
+ },
+ "version": "0.2.523",
+ "parts": 11228,
+ "objects": 11542,
+ "blend": "/tmp/w/nf_project.blend",
+ "profiles": {
+  "multi-crane: place one crane (AT-100 from the library)": {
+   "file": "prof_multi_crane__place_one_crane__AT_100_from_the_library_.txt",
+   "wall s": 18.171,
+   "python s": 21.308
+  },
+  "multi-crane: remove one crane": {
+   "file": "prof_multi_crane__remove_one_crane.txt",
+   "wall s": 3.973,
+   "python s": 2.239
+  },
+  "multi-crane: Propose": {
+   "file": "prof_multi_crane__Propose.txt",
+   "wall s": 3.634,
+   "python s": 4.012
+  },
+  "multi-crane: Delete the lift": {
+   "file": "prof_multi_crane__Delete_the_lift.txt",
+   "wall s": 1.594,
+   "python s": 1.8
+  }
+ }
+}

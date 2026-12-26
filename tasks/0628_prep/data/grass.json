@@ -1,0 +1,13 @@
+{
+ "density_per_m2": 40.0,
+ "painted_m2": 1800,
+ "eval_ms": 44.9,
+ "clumps": 12311,
+ "camera_move_eval_ms": 40.4,
+ "clumps_kept_after_move": 12212,
+ "clumps_before": 12311,
+ "clumps_after": 12311,
+ "render_s": 6.7,
+ "render_cycles_mem_mb": 110.0,
+ "blender_peak_rss_mb": 798
+}

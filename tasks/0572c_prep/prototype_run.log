@@ -1,0 +1,27 @@
+PASS the test crane is imported
+PASS a composite of two children and a joint row (['LEAD', 'LEAD', 'JOINT'])
+PASS Edit lead motions… opens ({'FINISHED'})
+PASS the strip's area is in the window (588x238)
+strip laid out 2.7 s after the press; window 592x937; areas [('VIEW_3D', 2, 243, 588, 693), ('TEXT_EDITOR', 2, 2, 588, 238)]
+PASS the strip was drawn (3)
+strip drawing: 3 draws, median 2.69 ms, slowest 10.47 ms
+PASS dragging a bar's right end 20 % left: the bar ends at 80 % (40.0-80.0)
+PASS a press on a bar selects its row
+PASS dragging a bar's middle 10 % right moves it as it is (10.0-70.0)
+PASS dragging the ruler moves the slider and the model (50.00 %, 0.0e+00)
+warning line: “Boom up” and “Boom” both move Boom between 50 % and 70 %: from 50 % the later bar (“Boom”) has it. | Boom jumps at 50 % (by −3°): “Boom” starts it from another place.
+PASS the warning line names the Boom's jump / overlap (['“Boom up” and “Boom” both move Boom between 50 % and 70 %: from 50 % the later bar (“Boom”) has it.', 'Boom jumps at 50 % (by −3°): “Boom” starts it from another place.'])
+PASS Undo 1: the ruler drag back (0.0)
+PASS Undo 2: the body drag back (0.0-60.0)
+strip drawing at the end: median 2.40 ms, slowest 10.47 ms (11)
+last model move: 0.11 ms, moves 21
+PASS an overlap to put after (['“Boom up” and “Boom” both move Boom between 50 % and 60 %: from 50 % the later bar (“Boom”) has it.'])
+PASS Put it after: the later bar starts where the other ends ([(0.0, 60.0), (40.0, 80.0), (60.0, 100.0)])
+PASS All at once: every bar 0-100 % ([(0.0, 100.0), (0.0, 100.0), (0.0, 100.0)])
+PASS One after another, equal bars ([(0.0, 33.33), (33.33, 66.67), (66.67, 100.0)])
+PASS Add pause after the first bar: 10 % where nothing moves ([(30.0, 40.0)])
+PASS Stops at the bar ends ([('Start', 0.0), ('After Boom up', 30.0), ('After Trolley out', 70.0), ('End', 100.0)])
+PASS Make the way back: a new lead motion, the same way reversed (['Boom up', 'Trolley out', 'Set up', 'Set up – back'])
+PASS Add refuses the lead motion itself (“Set up” cannot run itself.)
+PASS Record bars: two bars in the order the sliders were dragged, a pause between ([('Trolley out', 0, 14), ('Boom up', 71, 71)])
+RESULT 21/21 passed

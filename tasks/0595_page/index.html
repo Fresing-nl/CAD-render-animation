@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>0595 – CAD add-ins: joints from Inventor and Fusion</title><style>
+:root{color-scheme:light}
+html,body{background:#fff;color:#1c2430}
+*{box-sizing:border-box;min-width:0}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1060px;margin:0 auto;padding:24px 24px 150px;line-height:1.5;overflow-x:clip}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}h2{margin-top:36px;font-size:21px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+h3{font-size:17px}.lead,.note{color:#3d4757}.note{font-size:14px}
+table{border-collapse:collapse;font-size:13.5px;display:block;overflow-x:auto;margin:10px 0}
+th,td{border:1px solid #d6dbe4;padding:5px 7px;vertical-align:top;text-align:left}th{background:#f2f4f8}
+td.n{text-align:right;white-space:nowrap}tr.hi td{background:#fff8e6}
+code{background:#f2f4f8;padding:0 3px;border-radius:3px;font-size:92%}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 26px;font-size:14px;color:#3d4757}.star{color:#b06f00}
+input[type=radio]{width:18px;height:18px;vertical-align:-3px}
+ol li{margin:4px 0}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:12px 0}
+.box{border:1px solid #c9d2df;border-radius:6px;background:#f7f9fc;padding:8px 10px;flex:1 1 170px;font-size:13.5px}
+.box b{display:block;margin-bottom:2px}.arrow{align-self:center;color:#7a8597;font-size:20px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1f3a2a;color:#e8f3ea;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar code{background:#2c4d39;color:#fff;flex:1 1 380px;padding:6px 8px;font-size:13px}
+#bar input{flex:0 1 220px;padding:6px;border-radius:3px;border:0;font:inherit}
+#bar button{background:#6cbf6c;color:#10240f;border:0;border-radius:3px;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:36px}
+@media (max-width:700px){body{padding:14px 12px 200px}h1{font-size:25px}}
+</style></head><body>
+<h1>CAD add-ins: Send and Update from Inventor and Fusion</h1><p class='lead'>Study 0595, 10 Dec 2026 – findings only. Two buttons in your CAD program: <b>Send to Fresing Render</b> (the model with its joints) and <b>Update the Fresing Render model</b> (only what changed).</p>
+<h2>In short</h2><ul>
+<li><b>It can be done, and most of the app side exists:</b> the rule that reads your constraints (0104), the planner that makes joints from them,
+the model update that keeps your work (0345) and the ToolBox hand-over (0217). Missing: the add-in with its two buttons, a faster Update and a planner that scales.</li>
+<li><b>An update today reads the whole STEP again.</b> 100k-part test ship, 1 % changed: 119 s of reading, 109 s of it only parsing the 379 MB file –
+plus the CAD program writing that file again. <b>Sending only the changed parts avoids both.</b></li>
+<li><b>Matching old and new parts is fast</b> (1.5 s at 100k). Stable ids from the add-in make an update <i>right</i> (renames, replaced parts), not faster.</li>
+<li><b>The joint planner must get faster:</b> ~1k parts 3 s; ~11k parts 253 s as written, 19.6 s with indexes (same joints); 100k over 25 min (stopped) – one more fix needed.</li>
+<li><b>Other programs:</b> no free or student licence allows testing a company's add-in. Onshape gives a free developer licence; SolidWorks needs a trial or a paid quarter (~US$850).</li>
+<li><b>Only your PC can tell</b> whether the rule reads your constraints right and how long Inventor takes on a big assembly: a 30-minute check list below.</li>
+</ul>
+<h2>How it would work</h2><div class='flow'>
+<div class='box'><b>1 · In Inventor</b>Send: the STEP + the joints file. Update: the part list with places + only changed parts.</div><div class='arrow'>→</div>
+<div class='box'><b>2 · ToolBox folder</b>A job in Fresing Render's inbox; waits when the app is closed. Only files inside the job are read.</div><div class='arrow'>→</div>
+<div class='box'><b>3 · Fresing Render</b>Imports or updates the model; makes the joints; keeps looks, steps, cameras and your own joint changes.</div>
+</div>
+<h2>Measured on invented ships</h2><p class='note'>4-core web machine, Linux, Normal quality. The STEP is written by OpenCascade here, not by Inventor – Inventor's export time is for your check list.</p>
+<table><tr><th></th><th>~1k parts</th><th>~11k parts</th><th>~100k parts</th></tr>
+<tr><td>Parts / part shapes</td><td class=n>947 / 69</td><td class=n>10,635 / 2,133</td><td class=n>98,940 / 7,635</td></tr>
+<tr><td>STEP size</td><td class=n>2.6 MB</td><td class=n>90 MB</td><td class=n>379 MB</td></tr>
+<tr><td>Import: reading the STEP</td><td class=n>2.6 s</td><td class=n>22.6 s</td><td class=n>139 s</td></tr>
+<tr class=hi><td>Update (1 % changed): reading the STEP again</td><td class=n>1.2 s</td><td class=n>18.5 s</td><td class=n>119 s</td></tr>
+<tr class=hi><td>Update with only changed parts (estimate)</td><td class=n>&lt; 1 s</td><td class=n>~1–2 s</td><td class=n>~5 s</td></tr>
+<tr><td>Joints file / zipped</td><td class=n>2.1 / 0.06 MB</td><td class=n>22.6 / 0.6 MB</td><td class=n>208 / 5.1 MB</td></tr>
+<tr><td>Making the joint plan (with indexes)</td><td class=n>1.5 s</td><td class=n>19.6 s</td><td class=n>over 25 min (stopped)</td></tr>
+<tr><td>Matching old ↔ new parts</td><td class=n>–</td><td class=n>0.07 s</td><td class=n>1.5 s</td></tr>
+<tr><td>Auto joints without an add-in (0590)</td><td class=n>~0.6 s</td><td class=n>6–7 s</td><td class=n>~60 s (est.)</td></tr>
+</table>
+<h2>Per program</h2><table>
+<tr><th></th><th>Inventor 2027</th><th>Fusion</th><th>SolidWorks</th><th>Onshape</th></tr>
+<tr><td>Add-in</td><td>.NET (2027: .NET 10), inside Inventor; or an iLogic rule</td><td>Python add-in</td><td>.NET / COM add-in</td><td>no add-in: the app calls its web API</td></tr>
+<tr><td>Joints and limits</td><td>constraints, joints, limits, drive settings</td><td>joints, limits</td><td>mates, limit mates</td><td>mate types; limits to confirm</td></tr>
+<tr><td>Ids for Update</td><td>none built in: the add-in stamps its own</td><td>entity tokens</td><td>persist references (fragile)</td><td>ids per version + translation</td></tr>
+<tr><td>Install</td><td>per user, no admin</td><td>per user, no admin</td><td>needs admin</td><td>nothing to install</td></tr>
+<tr><td>Who tests</td><td>you</td><td>you</td><td>a paid trial (student licence: not allowed)</td><td>free developer licence</td></tr>
+</table><p class='note'>Vendor pages could not be opened from the study machine; facts are from search summaries, with sources in <code>tasks/0595/sources_*.md</code>. Licence points are not legal advice.</p>
+<h2>Your check list (≈ 30 min)</h2><p class='note'>Your own assemblies only – never a client's model or the Fresing 400.</p><ol>
+<li><b>5 min</b> – the 0104 rule on the small test assembly (<code>tools/inventor/README.md</code>); send the <code>.fresing.json</code>.</li>
+<li><b>10 min</b> – the rule on your biggest own assembly: part count and the time from Run to done; send both and the file size.</li>
+<li><b>5 min</b> – same assembly: export STEP and glTF, time each; send times and sizes.</li>
+<li><b>5 min</b> – Fusion: a small design with two joints, the 0104 script; send the file.</li>
+<li><b>3 min</b> – rename one occurrence, replace one part, move one, save, run the rule again; send both files.</li>
+<li><b>2 min</b> – open the big assembly in Express mode and run the rule; does it work?</li></ol>
+<h2>Your picks</h2><p class='note'>★ = recommended. The bar at the bottom copies your picks as one line to paste into the lead chat.</p>
+<div class='choice'><h3>1 · Which program first?</h3>
+<div class='opt'><label><input type='radio' name='prog' value='inv' checked> <span class=star>★</span> Inventor first, Fusion second</label><p>Your daily tool first; Fusion uses the same app side and a small Python add-in afterwards.</p></div>
+<div class='opt'><label><input type='radio' name='prog' value='fus'> Fusion first</label><p>Easier to change and try; your bigger models are in Inventor.</p></div>
+<div class='opt'><label><input type='radio' name='prog' value='both'> Both at once</label><p>Two Windows-only add-ins to review and test at the same time.</p></div>
+</div>
+<div class='choice'><h3>2 · Rule or add-in?</h3>
+<div class='opt'><label><input type='radio' name='kind' value='rule' checked> <span class=star>★</span> The existing rule now, the add-in with its two buttons once the rule's file is right</label><p>No install: you put the rule on your ribbon by hand (Inventor 2023 and newer can). The add-in follows when the reading is proven on your PC.</p></div>
+<div class='opt'><label><input type='radio' name='kind' value='addin'> Straight to the add-in</label><p>Two buttons sooner; the reading is tested inside the add-in.</p></div>
+<div class='opt'><label><input type='radio' name='kind' value='ruleonly'> The rule only, no add-in</label><p>One button you place yourself; no Update button that knows what changed.</p></div>
+</div>
+<div class='choice'><h3>3 · The route into the app</h3>
+<div class='opt'><label><input type='radio' name='route' value='toolbox' checked> <span class=star>★</span> The ToolBox folder</label><p>Works when the app is closed (the job waits), the app comes forward for a job, and the safety rules already exist. Needs a small toolbox-format change.</p></div>
+<div class='opt'><label><input type='radio' name='route' value='direct'> A direct connection to the running app</label><p>About a second faster; opens a port on the PC (firewall questions on company PCs) and needs the app running.</p></div>
+<div class='opt'><label><input type='radio' name='route' value='file'> A file next to the STEP, imported by hand</label><p>No add-in hand-over; you import as today and the joints come along.</p></div>
+</div>
+<div class='choice'><h3>4 · What Update sends</h3>
+<div class='opt'><label><input type='radio' name='update' value='parts' checked> <span class=star>★</span> The part list with places + only the changed parts as small STEP files</label><p>At 100k parts with 1 % changed: seconds in the CAD program instead of a whole STEP export, ~5 s reading in the app instead of 119 s.</p></div>
+<div class='opt'><label><input type='radio' name='update' value='whole'> Always the whole STEP</label><p>Simplest; on big models a long STEP export plus ~2 minutes of reading every time.</p></div>
+<div class='opt'><label><input type='radio' name='update' value='mesh'> The CAD program's own meshes</label><p>Fastest to read (1.9 s at 100k); no exact round-face axes (joints, hover and auto joints use them) and a second importer to keep right.</p></div>
+</div>
+<div class='choice'><h3>5 · The add-in's licence and installer</h3>
+<div class='opt'><label><input type='radio' name='lic' value='mit' checked> <span class=star>★</span> MIT, installed by Fresing Render's own installer</label><p>Per user, no admin rights; like Fresing Viewer and toolbox-format. The Autodesk App Store later if you want reach (0 % commission today).</p></div>
+<div class='opt'><label><input type='radio' name='lic' value='gpl'> GPL like the app</label><p>Needs an extra permission to use Autodesk's API (not legal advice).</p></div>
+<div class='opt'><label><input type='radio' name='lic' value='store'> The Autodesk App Store only</label><p>Review of 1–3 weeks per version; the store's installer needs admin rights.</p></div>
+</div>
+<div id='bar'><code id='out'></code><input id='note' placeholder='a note (optional)'><button id='copy'>Copy</button><span id='copied'></span></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+function line(){
+  const parts=[];
+  document.querySelectorAll(".choice").forEach((ch,i)=>{
+    const r=ch.querySelector("input[type=radio]:checked"); if (r) parts.push(`${i+1} ${r.value}`);
+  });
+  const n=$("note").value.trim();
+  return "0595 pick: "+parts.join(" · ")+(n?" · note: "+n:"");
+}
+function upd(){ $("out").textContent=line(); }
+document.querySelectorAll(".choice input").forEach(i=>i.addEventListener("change",upd));
+$("note").addEventListener("input",upd);
+$("copy").addEventListener("click",async()=>{
+  const t=line();
+  try{ await navigator.clipboard.writeText(t); $("copied").textContent="Copied"; }
+  catch(err){ const r=document.createRange(); r.selectNodeContents($("out")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $("copied").textContent="Selected – press Ctrl+C"; }
+});
+upd();
+}
+</script></body></html>

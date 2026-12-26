@@ -1,0 +1,49 @@
+"""Test tour set "props": Props for scale and people – its build and its stops.
+
+Task 0585d3: one file per set, loaded by ``blender/tour.py`` (the framework); ``order=`` puts the set and
+each stop at their place in the tour."""
+
+from __future__ import annotations
+
+from ..tour import Build, LOOK, _look, _shot, _surround, stop, tour_set
+
+
+@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.370", order=490)
+def build_props(b: Build):
+    import bpy
+    from mathutils import Vector
+
+    from .. import cameras, props_scale
+    from .. import surroundings as sur
+    _look("PRODUCT")
+    obs = props_scale.line_up(b.scene)
+    # task 0521 (B8 F1 row 15): the container stood between the camera and the row and hid the pallet, barrier, IBC,
+    # gas rack and trolley – it goes to the far end of the row
+    box = next((o for o in obs if o.get(sur.PROP_TAG) == "CONTAINER"), None)
+    rest = [o for o in obs if o is not box]
+    if box is not None and rest:
+        far = max((o.matrix_world @ Vector(c)).y for o in rest for c in o.bound_box)
+        box.location.y += far + 1.0 - min((box.matrix_world @ Vector(c)).y for c in box.bound_box)
+        box.location.x -= max(0.0, min((box.matrix_world @ Vector(c)).x for c in box.bound_box) -
+                              min((o.matrix_world @ Vector(c)).x for o in rest for c in o.bound_box))
+        bpy.context.view_layer.update()
+    # task 0233: real-size things belong in a hall; task 0521 (B8 F1 row 15): the warehouse's racks stood among the
+    # row of props (it keeps only 2 m round the crane clear) – the clean factory hall leaves the floor open
+    _surround(b, "FACTORY")
+    cameras.add_camera(b.scene, "ISO", 50.0, "Tour props", points=props_scale.corners(obs))
+    _shot(b, "@props")
+
+
+def _check_props(scene):
+    from .. import props_scale
+    return props_scale.check_line_up(scene)
+
+
+stop("props", LOOK, "props", "Props for scale and people",
+     "In a factory hall, beside the crane: three people – one standing in navy overalls and a yellow helmet, one pointing in an orange "
+     "offshore coverall with reflective bands and gloves, one with both hands forward in office clothes and a "
+     "yellow vest – then a pallet of taped boxes, a red and white barrier, an IBC tank in its cage, a rack of four "
+     "gas bottles, a red tool trolley and, at the far end, a container with ribbed walls. Faces, fingers and shoe soles show close "
+     "up; nothing floats or sinks into the floor.",
+     where="5 Scene & Render > Props for scale (click a person for its pose and clothes)", since="0.2.124",
+     check=_check_props, changed="0.2.370", order=290)

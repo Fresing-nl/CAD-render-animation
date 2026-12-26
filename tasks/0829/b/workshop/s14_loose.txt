@@ -1,0 +1,10 @@
+removed wAB | loose walls ['wEF', 'wFA'] | rooms 1 | not made again after the move: ['wall wFA', 'flashings wFA', 'opening o10 frame', 'opening o10 leaf']
+removed wBC | loose walls ['wCD', 'wDE'] | rooms 1 | not made again after the move: ['wall wCD', 'flashings wCD']
+removed wCD | loose walls ['wBC', 'wDE'] | rooms 1 | not made again after the move: ['opening o3 frame', 'opening o3 leaf', 'opening o4 frame', 'opening o4 leaf']
+removed wDE | loose walls ['wBC', 'wCD'] | rooms 1 | not made again after the move: ['wall wCD', 'flashings wCD', 'opening o3 frame', 'opening o3 leaf', 'opening o4 frame', 'opening o4 leaf']
+removed wEF | loose walls ['wAB', 'wFA'] | rooms 1 | not made again after the move: ['wall wFA', 'flashings wFA', 'opening o1 frame', 'opening o1 leaf', 'opening o2 frame', 'opening o2 leaf']
+removed wFA | loose walls ['wAB', 'wEF'] | rooms 1 | not made again after the move: ['opening o1 frame', 'opening o1 leaf', 'opening o2 frame', 'opening o2 leaf', 'opening o10 frame', 'opening o10 leaf']
+-- in the scene: the example workshop, wall wDE removed, its building moved 30 m
+wall wBC drawn y -0.7..30.1 settings say -0.7..30.1
+wall wCD drawn y -0.2..22.0 settings say -0.7..22.0
+opening o3 frame drawn y 0.2..2.7 settings say 21.9..26.7

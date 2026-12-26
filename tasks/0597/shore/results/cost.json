@@ -1,0 +1,17 @@
+{
+ "what": "times on one core of the web machine (taskset -c 1); making maps: median of 3 over 8 waves of the North Sea type; the surface: median of 5",
+ "make": {
+  "rays_grid_8m_per_wave_s": 0.1692267677499899,
+  "rays_grid_4m_per_wave_s": 0.21994828587503434,
+  "rays_grid_2m_per_wave_s": 0.8453804920000039
+ },
+ "surface": {
+  "shore_band_omega_scale_ns_per_point_per_row": 52.12262299108618,
+  "points": 80000,
+  "rows": 56,
+  "groups": 16,
+  "open_sea_ns_per_point_per_row": 24.673424330298335,
+  "shore_band_ns_per_point_per_row": 135.9569870536299,
+  "note": "'shore_band' = each row's residual scaled by its own k at the local depth (Eckart + 4 Newton steps per row and point); 'omega_scale' = scaled by the frequency ratio (no Newton); both include reading 16 groups x 2 maps bilinear once per point. 0312 measured 75\u201397 ns (its tables, 28 rows) on 23 Nov; its same code measures 155\u2013161 ns today (round1.json): the machine was slower / shared today"
+ }
+}

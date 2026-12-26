@@ -1,0 +1,14 @@
+{
+ "ball_click": "a click on the ball: 'round face \u00d860.0 mm', axis [0.0, 0.0, 1.0], passes the ball's centre at 0.0000 mm",
+ "ball_mm": 0.0002326004932274084,
+ "ball_way_deg": 4.40637829538372,
+ "ball_stuck": "at Ball Y = 90 deg Ball X and Ball Z turn about the same line",
+ "screw_mm": 0.00012189149856567383,
+ "two_leaders_deg": 0,
+ "cam_lead_mm_SMOOTH": 0.1703279689145134,
+ "cam_lead_mm_LINEAR": 2.156541844507055,
+ "cam_table_mm": 0.002458007984585696,
+ "cam_table_twice_round_mm": -1.4411865327687128,
+ "aframe_drive": "'A-frame' now stops where the cylinder does: -27.5\u00b0 \u2026 36.9\u00b0",
+ "aframe_mm": 0.00038857474358097607
+}

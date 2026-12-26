@@ -1,0 +1,11 @@
+workpiece: COLUMN | arm lifted 50 mm by hand
+screen on BASE: ['Screen']
+window: Nothing hangs on one body alone: nothing is lost
+screens after: 0
+after: workpiece None | message: SUPPLIER UNIT is one part again. Ctrl+Z brings the split back | notes: ['Milling: the workpiece is gone in the new revision (pick it again in 4 Motion > Milling)', "Screen 'Screen' was on BASE, which is not in the new model: it is gone", "Screen 'Screen' was on BASE, which is not in the new model: it is gone", 'SUPPLIER UNIT is one part again']
+--- joint at 100 mm, animation built, then split
+invoke lines mention build? []
+build {'FINISHED'}
+keys True
+y before 0.1 after 0.1 value 0.10000000149011612 keys False steps 1
+message SUPPLIER UNIT is split into 12 parts, one per body. One part again (right-click a body) undoes it ['SUPPLIER UNIT is split into 12 parts, one per body']

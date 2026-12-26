@@ -1,0 +1,25 @@
+[
+ {
+  "at": "before Place\u2026",
+  "objects": 26,
+  "cranes": 0
+ },
+ {
+  "at": "Place\u2026 invoked",
+  "res": [
+   "RUNNING_MODAL"
+  ],
+  "objects": 26,
+  "cranes": 0
+ },
+ {
+  "at": "crane placing (follows the mouse)",
+  "objects": 152,
+  "cranes": 1
+ },
+ {
+  "at": "Ctrl+Z 1 sent",
+  "objects": 152,
+  "cranes": 1
+ }
+]

@@ -1,0 +1,42 @@
+{
+ "terrain_make_s": 0.17396857200000682,
+ "fit_Office": "Floor at 1.07 m: 33 m\u00b3 dug away, 33 m\u00b3 filled in.",
+ "fit_Store": "Floor at 0.51 m: 28 m\u00b3 dug away, 28 m\u00b3 filled in.",
+ "workshop_build_s": 1.0589405690000007,
+ "after_hook": {
+  "levels": 0.00238446400000214,
+  "site_parts": 0.006055790999994315,
+  "terrain": 0.01667266500000153,
+  "tiles": 8,
+  "site": 7,
+  "added": 4,
+  "moved": 0,
+  "removed": 0
+ },
+ "store_level_change_s": 0.07500935000000197,
+ "store_level_hook": {
+  "levels": 0.0024295230000035417,
+  "site_parts": 0.0030153099999949973,
+  "terrain": 0.007573305999997615,
+  "tiles": 2,
+  "site": 7,
+  "added": 0,
+  "moved": 1,
+  "removed": 0
+ },
+ "store_move_s": 0.08040256900000031,
+ "store_move_hook": {
+  "levels": 0.002809440999996582,
+  "site_parts": 0.0037721070000031887,
+  "terrain": 0.00885327900000732,
+  "tiles": 4,
+  "site": 7,
+  "added": 0,
+  "moved": 1,
+  "removed": 0
+ },
+ "objects": 50,
+ "terrain_points": 148225,
+ "problems": [],
+ "render_s": 14.744035960999994
+}

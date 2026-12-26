@@ -1,0 +1,9 @@
+flat steel = trusses steel r1 points 2472 more than 0.5 m outside the hall: 720 furthest 13.9 m; z 5.02 7.0
+flat steel = trusses columns r1 points 640 more than 0.5 m outside the hall: 0 furthest 0 m; z 0.0 7.0
+   problems: [] []
+pitched steel = rafters steel r1 points 672 more than 0.5 m outside the hall: 216 furthest 13.85 m; z 6.27 8.23
+pitched steel = rafters columns r1 points 640 more than 0.5 m outside the hall: 0 furthest 0 m; z 0.0 7.01
+   problems: [] []
+sawtooth steel = rafters steel r1 points 1296 more than 0.5 m outside the hall: 372 furthest 13.85 m; z 6.25 8.29
+sawtooth steel = rafters columns r1 points 640 more than 0.5 m outside the hall: 0 furthest 0 m; z 0.0 7.71
+   problems: ['"Room 1": the roof angle is 6° – a saw-tooth roof takes 10° to 35°.'] []

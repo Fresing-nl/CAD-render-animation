@@ -1,0 +1,26 @@
+DEF pick_place( )
+  ; invented test cell (task 0591): the gripper takes a block from table A and puts it on table B
+  $TOOL = TOOL_DATA[1]
+  $BASE = BASE_DATA[1]
+  BAS(#VEL_PTP, 60)
+  $VEL.CP = 0.6
+  $APO.CDIS = 40
+  PTP HOME
+  PTP P_ABOVE_A
+  $VEL.CP = 0.25
+  LIN P_PICK
+  $OUT[1] = TRUE
+  WAIT SEC 0.2
+  $VEL.CP = 0.6
+  LIN P_ABOVE_A C_DIS
+  LIN P_TRAVEL C_DIS
+  LIN P_ABOVE_B
+  $VEL.CP = 0.25
+  LIN P_PLACE
+  $OUT[1] = FALSE
+  WAIT SEC 0.2
+  $VEL.CP = 0.6
+  LIN P_ABOVE_B
+  CIRC P_ARC_AUX, P_ARC_END
+  PTP HOME
+END

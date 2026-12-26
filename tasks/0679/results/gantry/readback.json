@@ -1,0 +1,215 @@
+{
+ "gltf": {
+  "load s": 0.045,
+  "nodes": 34,
+  "meshes": 22,
+  "materials": 12,
+  "meshes used more than once": 0,
+  "nodes with EXT_mesh_gpu_instancing": 6,
+  "extensionsUsed": [
+   "KHR_materials_clearcoat",
+   "KHR_materials_anisotropy",
+   "EXT_mesh_gpu_instancing"
+  ],
+  "nodes with extras.fr_uid": 21,
+  "joint node chains (node: its parents up to the root)": {
+   "Joint Carousel (motion)": [
+    "Joint Carousel",
+    "TEST.GANTRY"
+   ],
+   "Joint Carousel": [
+    "TEST.GANTRY"
+   ],
+   "Joint Z (motion)": [
+    "Joint Z",
+    "X.ASM",
+    "Joint X (motion)",
+    "Joint X",
+    "Y.ASM",
+    "Joint Y (motion)",
+    "Joint Y",
+    "TEST.GANTRY"
+   ],
+   "Joint Z": [
+    "X.ASM",
+    "Joint X (motion)",
+    "Joint X",
+    "Y.ASM",
+    "Joint Y (motion)",
+    "Joint Y",
+    "TEST.GANTRY"
+   ],
+   "Joint X (motion)": [
+    "Joint X",
+    "Y.ASM",
+    "Joint Y (motion)",
+    "Joint Y",
+    "TEST.GANTRY"
+   ],
+   "Joint X": [
+    "Y.ASM",
+    "Joint Y (motion)",
+    "Joint Y",
+    "TEST.GANTRY"
+   ],
+   "Joint Y (motion)": [
+    "Joint Y",
+    "TEST.GANTRY"
+   ],
+   "Joint Y": [
+    "TEST.GANTRY"
+   ]
+  },
+  "Joint X node": {
+   "translation": null,
+   "rotation": [
+    0.4999999403953552,
+    0.4999999403953552,
+    -0.4999998211860657,
+    0.5000002980232239
+   ],
+   "extras keys": [
+    "fr_joint",
+    "fr_kind"
+   ]
+  },
+  "first materials": [
+   {
+    "name": "FR Colour #13447C",
+    "base": [
+     0.006512090563774109,
+     0.05780543014407158,
+     0.2015562504529953,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Welded frames & structures #13447C",
+    "base": [
+     0.006512090563774109,
+     0.05780543014407158,
+     0.2015562504529953,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Plates, blocks & brackets #40454C",
+    "base": [
+     0.05126945674419403,
+     0.05951123684644699,
+     0.07227185368537903,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Fasteners black",
+    "base": [
+     0.0035010159481316805,
+     0.0035010159481316805,
+     0.003935939632356167,
+     1.0
+    ],
+    "metal": 0.8999999761581421,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Winch drums & sheaves #8C9199",
+    "base": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 1.0,
+    "textures": false
+   },
+   {
+    "name": "FR Tool holders & tools",
+    "base": [
+     0.3546920716762543,
+     0.3546920716762543,
+     0.36724647879600525,
+     1.0
+    ],
+    "metal": 1.0,
+    "rough": 1.0,
+    "textures": false
+   },
+   {
+    "name": "FR Linear guides & ball screws",
+    "base": [
+     0.3931231200695038,
+     0.3931231200695038,
+     0.4064483046531677,
+     1.0
+    ],
+    "metal": 1.0,
+    "rough": 1.0,
+    "textures": false
+   },
+   {
+    "name": "FR Shafts, pins & spacers",
+    "base": [
+     0.3931231200695038,
+     0.3931231200695038,
+     0.4064483046531677,
+     1.0
+    ],
+    "metal": 1.0,
+    "rough": 1.0,
+    "textures": false
+   }
+  ],
+  "animations": 0,
+  "physics": []
+ },
+ "usd": {
+  "open s": 0.018,
+  "upAxis": "Z",
+  "metersPerUnit": 1.0,
+  "prim types": {
+   "Xform": 46,
+   "Mesh": 32,
+   "Scope": 1,
+   "Material": 12,
+   "Shader": 12,
+   "DomeLight": 1
+  },
+  "prims with userProperties:fr_uid": 37,
+  "instance / instanceable prims": 0,
+  "materials": 12,
+  "first material": {
+   "material": "FR_Linear_guides___ball_screws",
+   "shaders": [
+    "UsdPreviewSurface"
+   ]
+  },
+  "physics prims": [],
+  "joint prims": {
+   "Joint_Y": "/root/TEST_GANTRY/Joint_Y",
+   "Joint_Y__motion_": "/root/TEST_GANTRY/Joint_Y/Joint_Y__motion_",
+   "Joint_X": "/root/TEST_GANTRY/Joint_Y/Joint_Y__motion_/Y_ASM/Joint_X",
+   "Joint_X__motion_": "/root/TEST_GANTRY/Joint_Y/Joint_Y__motion_/Y_ASM/Joint_X/Joint_X__motion_",
+   "Joint_Z": "/root/TEST_GANTRY/Joint_Y/Joint_Y__motion_/Y_ASM/Joint_X/Joint_X__motion_/X_ASM/Joint_Z",
+   "Joint_Z__motion_": "/root/TEST_GANTRY/Joint_Y/Joint_Y__motion_/Y_ASM/Joint_X/Joint_X__motion_/X_ASM/Joint_Z/Joint_Z__motion_",
+   "Joint_Carousel": "/root/TEST_GANTRY/Joint_Carousel",
+   "Joint_Carousel__motion_": "/root/TEST_GANTRY/Joint_Carousel/Joint_Carousel__motion_"
+  },
+  "Joint_X xform ops": [
+   "xformOp:translate",
+   "xformOp:rotateXYZ",
+   "xformOp:scale"
+  ]
+ }
+}

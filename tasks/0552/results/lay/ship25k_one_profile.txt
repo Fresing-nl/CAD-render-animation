@@ -1,0 +1,38 @@
+         67789 function calls in 0.446 seconds
+
+   Ordered by: cumulative time
+   List reduced from 504 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.346    0.346    0.438    0.438 /home/user/CAD-render-animation/tasks/0532/lay_set_up.py:33(update)
+        2    0.000    0.000    0.098    0.049 /home/user/CAD-render-animation/fresing_render/blender/paths.py:3864(_live)
+        1    0.000    0.000    0.089    0.089 /home/user/CAD-render-animation/fresing_render/blender/paths.py:4793(_on_depsgraph)
+        1    0.000    0.000    0.089    0.089 /home/user/CAD-render-animation/fresing_render/blender/paths.py:4768(_follow)
+        1    0.000    0.000    0.075    0.075 /home/user/CAD-render-animation/fresing_render/blender/paths.py:2222(_draw)
+        1    0.000    0.000    0.038    0.038 /home/user/CAD-render-animation/fresing_render/blender/paths.py:2010(_solve_item)
+        1    0.000    0.000    0.036    0.036 /home/user/CAD-render-animation/fresing_render/blender/spool.py:2168(after_draw)
+        2    0.018    0.009    0.034    0.017 /home/user/CAD-render-animation/fresing_render/blender/spool.py:1127(_made)
+        1    0.001    0.001    0.030    0.030 /home/user/CAD-render-animation/fresing_render/blender/paths_sea.py:670(solve)
+        5    0.000    0.000    0.028    0.006 /home/user/CAD-render-animation/fresing_render/blender/paths.py:324(_inputs_of)
+        5    0.000    0.000    0.028    0.006 /home/user/CAD-render-animation/fresing_render/blender/paths_sea.py:341(slot_objects)
+        5    0.021    0.004    0.028    0.006 /home/user/CAD-render-animation/fresing_render/blender/paths_sea.py:148(bed)
+        1    0.000    0.000    0.018    0.018 /home/user/CAD-render-animation/fresing_render/blender/spool.py:1548(_window_holds)
+        2    0.000    0.000    0.017    0.008 /home/user/CAD-render-animation/fresing_render/blender/paths.py:3854(_moved)
+    23272    0.017    0.000    0.017    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.015    0.015 /home/user/CAD-render-animation/fresing_render/blender/paths_sea.py:542(_hang_offs)
+        1    0.000    0.000    0.014    0.014 /home/user/CAD-render-animation/fresing_render/blender/paths_sea.py:516(_hang_of)
+        1    0.000    0.000    0.014    0.014 /home/user/CAD-render-animation/fresing_render/core/catenary.py:1116(hang_off)
+        8    0.000    0.000    0.012    0.002 /home/user/CAD-render-animation/fresing_render/core/catenary.py:1154(at)
+        9    0.001    0.000    0.011    0.001 /home/user/CAD-render-animation/fresing_render/core/catenary.py:258(hang)
+       57    0.001    0.000    0.010    0.000 /home/user/CAD-render-animation/fresing_render/core/catenary.py:694(wheel_point)
+        1    0.000    0.000    0.008    0.008 /home/user/CAD-render-animation/fresing_render/blender/paths.py:3887(refresh)
+      146    0.002    0.000    0.008    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/numeric.py:1563(cross)
+       30    0.007    0.000    0.007    0.000 {method 'get' of 'bpy_prop_collection' objects}
+      438    0.001    0.000    0.005    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/numeric.py:1489(moveaxis)
+        1    0.000    0.000    0.004    0.004 /home/user/CAD-render-animation/fresing_render/blender/paths.py:1958(_solve_parts)
+       66    0.000    0.000    0.004    0.000 /home/user/CAD-render-animation/fresing_render/core/catenary.py:688(_rot)
+        1    0.000    0.000    0.004    0.004 /home/user/CAD-render-animation/fresing_render/blender/paths_sea.py:386(__init__)
+       18    0.000    0.000    0.003    0.000 /home/user/CAD-render-animation/fresing_render/core/catenary.py:153(a_for_span)
+        9    0.002    0.000    0.003    0.000 /home/user/CAD-render-animation/fresing_render/core/catenary.py:240(_a_onto_line_1)
+
+

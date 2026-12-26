@@ -1,0 +1,10 @@
+{
+ "today": {
+  "barrel_points_past_the_rod_deg": 2.9112091183763207,
+  "rod_eye_off_mm": 1.2956912588831806
+ },
+ "ball ends": {
+  "barrel_points_past_the_rod_deg": 0,
+  "rod_eye_off_mm": 0.0020230487285229134
+ }
+}

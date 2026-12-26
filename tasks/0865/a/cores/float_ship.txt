@@ -1,0 +1,4 @@
+current  0.0: way 1.60 / 2.24 m; heave range 0.98 / 0.98; pitch range 15.1 / 14.9; heave off 0.073
+current  1.5: way 46.48 / 46.32 m; heave range 0.98 / 0.93; pitch range 15.1 / 13.6; heave off 0.103
+current -1.5: way -43.28 / -44.77 m; heave range 0.98 / 1.09; pitch range 15.1 / 16.1; heave off 0.115
+tug at 6 m/s passes 30 m off: water at the box -0.02 .. 0.13 m, the box 0.05 m, step in height per frame at most 0.022 m, clamped 0, 40 s of film in 89.6 s, box ends at [ 0.17  0.01 -0.16]

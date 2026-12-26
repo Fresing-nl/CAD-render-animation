@@ -1,0 +1,96 @@
+# 0669 profile of 'terrain: make': wall 4.832 s, Python (profiled) 4.832 s, rest = Blender's own (C) work
+
+         527761 function calls in 4.832 seconds
+
+   Ordered by: cumulative time
+   List reduced from 272 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    4.832    4.832 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:461(make)
+        1    0.002    0.002    3.162    3.162 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:458(make)
+        1    1.916    1.916    2.482    2.482 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:395(_measure)
+        1    1.665    1.665    1.670    1.670 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        4    0.103    0.026    0.312    0.078 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:777(world_bounds)
+       56    0.204    0.004    0.299    0.005 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:166(_new_tile)
+        1    0.037    0.037    0.226    0.226 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:490(remove)
+        3    0.189    0.063    0.189    0.063 {method 'batch_remove' of 'BlendData' objects}
+        1    0.000    0.000    0.156    0.156 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:242(_remove_objects)
+    23985    0.064    0.000    0.151    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:741(model_root_of)
+     3597    0.115    0.000    0.115    0.000 {built-in method numpy.array}
+   223175    0.103    0.000    0.103    0.000 {method 'get' of 'bpy_struct' objects}
+        2    0.000    0.000    0.091    0.045 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:345(_after)
+        2    0.000    0.000    0.091    0.045 /root/fr_user/extensions/user_default/fresing_render/blender/maker_map.py:191(_hook)
+        2    0.000    0.000    0.091    0.045 /root/fr_user/extensions/user_default/fresing_render/blender/maker_map.py:156(refresh)
+        1    0.000    0.000    0.091    0.091 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:1129(map_picture)
+        1    0.015    0.015    0.090    0.090 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:1134(map_window)
+    25106    0.057    0.000    0.076    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+       56    0.038    0.001    0.056    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:141(_fill)
+    23988    0.030    0.000    0.055    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:722(iter_parts)
+        2    0.027    0.014    0.051    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:717(model_roots)
+       56    0.002    0.000    0.039    0.001 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:965(tile_arrays)
+       57    0.010    0.000    0.034    0.001 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:949(normals)
+        4    0.000    0.000    0.033    0.008 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:768(without_scenery)
+      122    0.004    0.000    0.033    0.000 {built-in method builtins.any}
+    23987    0.013    0.000    0.029    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:771(<genexpr>)
+        9    0.000    0.000    0.028    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/einsumfunc.py:1057(einsum)
+        9    0.028    0.003    0.028    0.003 {built-in method numpy._core._multiarray_umath.c_einsum}
+        1    0.000    0.000    0.027    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:451(_pad_rect)
+        1    0.000    0.000    0.027    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:429(_boxes_now)
+        1    0.000    0.000    0.027    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:379(_roots)
+        1    0.000    0.000    0.027    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:53(model_roots)
+        1    0.000    0.000    0.027    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:43(_kept)
+     6751    0.024    0.000    0.024    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.000    0.000    0.024    0.024 /root/fr_user/extensions/user_default/fresing_render/blender/panel_cache.py:56(<lambda>)
+    97194    0.021    0.000    0.021    0.000 {method 'append' of 'list' objects}
+        2    0.002    0.001    0.020    0.010 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:544(_refresh)
+      182    0.020    0.000    0.020    0.000 {method 'astype' of 'numpy.ndarray' objects}
+        1    0.000    0.000    0.018    0.018 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:440(new)
+        1    0.000    0.000    0.018    0.018 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:394(__post_init__)
+        6    0.000    0.000    0.016    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2241(clip)
+        6    0.000    0.000    0.015    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:51(_wrapfunc)
+        6    0.000    0.000    0.015    0.003 {method 'clip' of 'numpy.ndarray' objects}
+        6    0.015    0.003    0.015    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:98(_clip)
+      602    0.014    0.000    0.014    0.000 {built-in method builtins.len}
+
+
+
+
+==== by own time ====
+         527761 function calls in 4.832 seconds
+
+   Ordered by: internal time
+   List reduced from 272 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.916    1.916    2.482    2.482 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:395(_measure)
+        1    1.665    1.665    1.670    1.670 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+       56    0.204    0.004    0.299    0.005 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:166(_new_tile)
+        3    0.189    0.063    0.189    0.063 {method 'batch_remove' of 'BlendData' objects}
+     3597    0.115    0.000    0.115    0.000 {built-in method numpy.array}
+        4    0.103    0.026    0.312    0.078 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:777(world_bounds)
+   223175    0.103    0.000    0.103    0.000 {method 'get' of 'bpy_struct' objects}
+    23985    0.064    0.000    0.151    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:741(model_root_of)
+    25106    0.057    0.000    0.076    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+       56    0.038    0.001    0.056    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:141(_fill)
+        1    0.037    0.037    0.226    0.226 /root/fr_user/extensions/user_default/fresing_render/blender/maker_terrain.py:490(remove)
+    23988    0.030    0.000    0.055    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:722(iter_parts)
+        9    0.028    0.003    0.028    0.003 {built-in method numpy._core._multiarray_umath.c_einsum}
+        2    0.027    0.014    0.051    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:717(model_roots)
+     6751    0.024    0.000    0.024    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    97194    0.021    0.000    0.021    0.000 {method 'append' of 'list' objects}
+      182    0.020    0.000    0.020    0.000 {method 'astype' of 'numpy.ndarray' objects}
+        6    0.015    0.003    0.015    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:98(_clip)
+        1    0.015    0.015    0.090    0.090 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:1134(map_window)
+      602    0.014    0.000    0.014    0.000 {built-in method builtins.len}
+    23987    0.013    0.000    0.029    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:771(<genexpr>)
+      504    0.012    0.000    0.012    0.000 {method 'foreach_set' of 'bpy_prop_collection' objects}
+        3    0.010    0.003    0.011    0.004 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:264(_rect_dist)
+       57    0.010    0.000    0.034    0.001 /root/fr_user/extensions/user_default/fresing_render/core/terrain.py:949(normals)
+    23997    0.007    0.000    0.007    0.000 {method 'get' of 'dict' objects}
+       57    0.007    0.000    0.009    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:994(gradient)
+    25144    0.007    0.000    0.007    0.000 {built-in method builtins.isinstance}
+        1    0.007    0.007    0.007    0.007 /root/fr_user/extensions/user_default/fresing_render/blender/ground_looks.py:102(material)
+      176    0.006    0.000    0.006    0.000 {method 'copy' of 'numpy.ndarray' objects}
+     4011    0.006    0.000    0.006    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+
+

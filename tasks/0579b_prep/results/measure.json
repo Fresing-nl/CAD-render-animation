@@ -1,0 +1,69 @@
+{
+ "still_texture_evaluate": [
+  {
+   "frame": 0,
+   "read": 0,
+   "ms": 18.2
+  },
+  {
+   "frame": 40,
+   "read": 40,
+   "ms": 39.9
+  },
+  {
+   "frame": 299,
+   "read": 299,
+   "ms": 38.0
+  },
+  {
+   "frame": 7,
+   "read": 7,
+   "ms": 17.2
+  },
+  {
+   "frame": 150,
+   "read": 150,
+   "ms": 36.7
+  }
+ ],
+ "still_compositor_8px": [
+  {
+   "frame": 0,
+   "read": 24,
+   "ms": 71.3
+  },
+  {
+   "frame": 40,
+   "read": 24,
+   "ms": 14.9
+  },
+  {
+   "frame": 299,
+   "read": 24,
+   "ms": 8.4
+  },
+  {
+   "frame": 7,
+   "read": 24,
+   "ms": 7.6
+  }
+ ],
+ "still_gl_load": "Image.gl_load(frame=) segfaults in Blender as a Python module (no GPU) \u2013 not usable",
+ "carrier_100mb": {
+  "pack_s": 0.045,
+  "rss_before_mb": 644,
+  "rss_after_pack_mb": 744,
+  "save_plain_s": 0.023,
+  "file_plain_mb": 105.5,
+  "save_compressed_s": 0.033,
+  "file_compressed_mb": 105.0,
+  "open_s": 0.07,
+  "write_out_s": 0.173,
+  "same_bytes": true,
+  "rss_after_open_and_write_mb": 850
+ },
+ "machine": "Claude Code on the web, 4 cores, bpy 5.2.3 as a module, disk writes cached",
+ "still_compositor_note": "Without scene.frame_set() first the compositor kept showing one frame (24) whatever the node's offset; in a first scratch run with frame_set(1) before each render it read 0 / 40 / 100 / 40 right (Cycles 8 x 8: 96 ms first, ~45 ms after). Fragile, and it replaces the user's Render Result: not used.",
+ "lighter_copy": "tests/test_screens_prep.py on the prep branch: 300 frames 1280 x 720 H.264 -> 640 x 360 by Blender's video editor in a scene of its own (strip scaled, Standard view, H.264, no sound): 1.6-1.9 s, 300 frames, 25 fps kept, frames 0/1/150/299 exact",
+ "prototype_tests": "prep branch tests/test_screens_prep.py: Cycles read-back of play / pause / go on on a screen on the decal test panel 6 / 6 frames (~0.5 s a 320 x 180 render); saved, cache emptied, reopened: written out by load_post in 27-30 ms and frame 76 right; add_on_face 135-173 ms; video_info 18-20 ms; frame_pixels 17-48 ms"
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sand and soil that move</title>
+<meta name="claude:search" content="Study 0795 for Fresing Render: sand and soil that a machine cuts, live in the 3D view. A clickable mock-up of the set-up, clips of each level, soil kinds, a table of speed and memory, and six choices to pick and copy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171614);--ink:light-dark(#1b1a17,#f0ece4);--soft:light-dark(#5a554b,#b5ad9e);--sand:light-dark(#d9bf95,#4a3d29);--sandink:light-dark(#241c0e,#f5ead6);--sea:#0e4a4c;--go:#ef8a17;--line:light-dark(#ddd6c8,#3a362e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:20px}
+p{margin:.5em 0;max-width:70ch}.in{max-width:1240px;margin:0 auto;padding:36px 16px}
+.sand{background:var(--sand);color:var(--sandink)}.sea{background:var(--sea);color:#eaf6f4}
+.top{padding-top:24px;padding-bottom:28px}.small{font-size:14px}.soft{color:var(--soft)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 316px;background:#2b2b2b;color:#e6e6e6;border-radius:8px;overflow:hidden;margin-top:18px}
+.view{position:relative;background:#3d3d3d;aspect-ratio:1196/693}.view>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.view[data-s=still] .v,.view[data-s=live] .i,.view[data-s=grain] .i{visibility:hidden}
+#hot{inset:auto;left:25%;top:42%;width:15%;height:26%;background:none;border:2px solid #fff;border-radius:6px;cursor:pointer;min-width:44px;min-height:44px}
+#hot.on{border-color:var(--go);box-shadow:inset 0 0 0 40px #ef8a1755}#tag{inset:auto;left:8px;bottom:8px;width:auto;height:auto;background:#000b;padding:4px 10px;border-radius:4px;font-size:14px}
+.side{padding:12px;font-size:15px;display:flex;flex-direction:column;gap:9px;background:#303030}
+.side b{font-weight:600}.box{border:1px solid #4b4b4b;border-radius:6px;padding:10px;display:grid;gap:8px}
+.side label{display:flex;gap:9px;align-items:center;min-height:32px}.side select,.side button{font:inherit;font-size:16px;min-height:44px;background:#545454;color:#fff;border:0;border-radius:4px;padding:0 10px;width:100%}
+.side input[type=checkbox]{width:22px;height:22px;accent-color:#4a9a25;flex:none}.side input[type=range]{width:100%;accent-color:#4a9a25}
+.hint{color:#b9b9b9;font-size:14px;margin:0}.off{opacity:.45;pointer-events:none}.count{display:flex;justify-content:space-between;align-items:baseline;margin-top:auto}.count strong{font-size:30px;color:#ffb25c;line-height:1}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.pc{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}.pc label{display:flex;gap:8px;align-items:center;min-height:44px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:20px}.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+figure{margin:0}figure video,figure img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;background:#0003;border-radius:4px}figcaption{padding-top:8px}figcaption b{font-size:18px}
+.fake{display:block;font-size:15px;opacity:.85}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--line)}th{font-weight:600}.scroll{overflow-x:auto}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:18px 0}legend{float:left;width:100%;font:600 20px/1.2 "IBM Plex Sans Condensed",Arial,sans-serif;padding:0 0 6px}fieldset label{clear:both;display:grid;grid-template-columns:26px 1fr;gap:8px;padding:8px 0;cursor:pointer}fieldset input{width:20px;height:20px;accent-color:#d67708;margin:3px 0 0}
+#copy{font:600 16px "IBM Plex Sans",Arial;min-height:48px;padding:0 22px;background:var(--go);color:#1b1a17;border:0;border-radius:4px;cursor:pointer}#line{display:block;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:4px;margin:0 0 12px;user-select:all;overflow-wrap:anywhere}
+li{margin:.35em 0;max-width:75ch}a{color:inherit}
+@media(max-width:900px){.app{grid-template-columns:1fr}.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.g{grid-template-columns:1fr}.five{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}}
+</style></head><body>
+<div class="sand"><div class="in top">
+<h1>Sand and soil that move</h1>
+<p>It works live in the 3D view, on any PC, without an NVIDIA card: pick the tool, switch it on. Try it here. The pictures are real; the panel is a mock-up.</p>
+<div class="app"><div class="view" id="view" data-s="still">
+<img class="i" src="view0.jpg" alt="The 3D view of the app with an invented trencher standing on sand"><video class="v" id="vid" muted loop playsinline preload="auto" src="view.mp4"></video>
+<button id="hot" aria-label="Click the plough share"></button><div id="tag">Click the plough share</div></div>
+<div class="side"><b>Sand and soil</b><div class="box" id="box"></div>
+<div class="count"><button id="back" style="width:auto">Undo (Ctrl+Z)</button><span>Clicks <strong id="n">0</strong></span></div></div></div>
+<div class="pc"><b style="align-self:center">This PC has</b><label><input type="radio" name="pc" id="pc1" checked> an NVIDIA card</label><label><input type="radio" name="pc" id="pc0"> no NVIDIA card</label></div>
+</div></div>
+
+<div class="in"><h2>What each level looks like</h2>
+<div class="g" id="clips"></div></div>
+
+<div class="sea"><div class="in"><h2>Under water</h2><div class="g" style="align-items:center"><figure><video controls muted loop playsinline preload="none" poster="sea-p.jpg" src="sea.mp4"></video></figure>
+<div><p>The same Live level with the sea's light, lamps on the machine and a cloud of stirred-up sand that is let go at the share, rises, spreads and thins out.</p>
+<p><b>Still looks fake:</b> the cloud is puffs that follow a rule, not water that flows round the frame. Study 0796 (water round moving things) can carry it properly. In real jetting the camera often sees almost nothing: a slider for "how much you can see" is needed.</p></div></div></div></div>
+
+<div class="in"><h2>Five kinds of soil, one list</h2><div class="g five" id="soils"></div></div>
+
+<div class="in" style="padding-top:0"><h2>Speed and memory</h2>
+<p>Measured on the web machine: 4 processor cores, no graphics card. The column for your RTX 3090 waits for the sand test you got (Sand results.zip).</p>
+<div class="scroll"><table id="speed"></table></div></div>
+
+<div class="sand"><div class="in"><h2>What a viewer must see to believe it</h2>
+<div class="scroll"><table id="real" style="--line:#0003"></table></div></div></div>
+
+<div class="in"><h2>Your choices</h2><p class="soft">★ = my recommendation, already ticked.</p><form id="q"></form><code id="line"></code><button id="copy">Copy my choices</button></div>
+
+<div class="in" style="padding-top:0"><h2>What it is not</h2><p>In the app and in the guide: <b>“Looks right. Not a calculation of trench depth, forces or stability.”</b></p><ul id="limits"></ul></div>
+<script>{
+const $=i=>document.getElementById(i);
+const kinds={"Dry sand":"dry-sand","Wet sand":"wet-sand","Clay":"clay","Gravel":"gravel","Mud":"mud"};
+const fresh=()=>({pick:0,on:0,kind:"Dry sand",grain:0,more:0,fall:0,cloud:0,n:0,card:1});
+let s=fresh(),past=[],timer=0;
+const go=f=>{past.push({...s});f();s.n++;draw()};
+function draw(){
+ const v=$("view"),live=s.on&&s.pick;v.dataset.s=live?"live":"still";$("hot").className=s.pick?"on":"";$("hot").hidden=!!live;
+ const vid=$("vid"),src=s.grain===2&&live?"grain.mp4":"view.mp4";if(vid.getAttribute("src")!==src)vid.setAttribute("src",src);
+ if(live)vid.play().catch(()=>{});else vid.pause();
+ $("tag").textContent=!s.pick?"Click the plough share":!s.on?"SHARE is picked":s.grain===2?"Single grains (picture: a finished render)":"Live: the sand follows the joint";
+ $("n").textContent=s.n;
+ $("box").innerHTML=!s.pick?'<p class="hint">Click the part that goes through the ground: a plough, a bucket, a wheel.</p>':
+ `<div>Part: <b>SHARE</b></div><label><input type="checkbox" id="on" ${s.on?"checked":""}> <b>Moves the ground</b></label>`+(s.on?
+ `<p class="hint">Sand made under the machine, 24 × 18 m. Or pick your terrain below.</p>
+ <div>Soil<select id="kind">${Object.keys(kinds).map(k=>`<option ${k===s.kind?"selected":""}>${k}</option>`).join("")}</select></div>
+ ${s.card?`<label><input type="checkbox" id="grain" ${s.grain?"checked":""}> Single grains</label>${s.grain===1?'<p class="hint">Getting the sand engine, once (146 MB). The sand keeps moving meanwhile.</p>':""}`:'<p class="hint">Single grains need an NVIDIA card. Everything else works here, films too.</p>'}
+ <button id="more" aria-expanded="${!!s.more}">${s.more?"Less":"More…"}</button>${s.more?`<label for="fall">Trench falls in again: ${s.fall} %</label><input type="range" id="fall" max="100" step="25" value="${s.fall}"><label><input type="checkbox" id="cloud" ${s.cloud?"checked":""}> Cloud under water</label><p class="hint">Also here: the ground it uses, hard ground below, size of the sand box.</p>`:""}
+ <p class="hint">Looks right. Not a calculation of depth, forces or stability.</p>`:"");
+ const on=(i,e,f)=>$(i)&&$(i).addEventListener(e,f);
+ on("on","change",e=>go(()=>s.on=+e.target.checked));
+ on("kind","change",e=>{const k=e.target.value;go(()=>{s.kind=k;s.n++})});
+ on("grain","change",e=>{const c=e.target.checked;go(()=>s.grain=+c);clearTimeout(timer);if(c)timer=setTimeout(()=>{if(s.grain===1){s.grain=2;draw()}},2500)});
+ on("more","click",()=>go(()=>s.more=+!s.more));on("fall","change",e=>{const x=e.target.value;go(()=>s.fall=x)});on("cloud","change",e=>{const c=e.target.checked;go(()=>s.cloud=+c)});
+}
+$("hot").onclick=()=>s.pick||go(()=>s.pick=1);
+$("back").onclick=()=>{clearTimeout(timer);if(past.length){const c=s.card;s=past.pop();s.card=c;if(s.grain===1)s.grain=2;draw()}};
+$("pc1").onchange=()=>{s.card=1;draw()};$("pc0").onchange=()=>{s.card=0;s.grain=0;draw()};
+draw();
+const C=[["view.mp4", "Live, in the 3D view", "The real app window while a joint is dragged: 77 pictures, one per step, played at 25 a second.", "one plain colour for all soil in this view, small black specks for loose grains."], ["dry.mp4", "Live, rendered: dry sand", "The same sand in a finished render. Loose crumbs are added on dug soil in renders only.", "the ridges are too even, and no dust hangs in the air."], ["tyre.mp4", "Live, rendered: wheels in wet sand", "Four tyres of 1.2 m press their own tread into the ground.", "no sand sticks to the tyres, and the sides of the track are a little too clean."], ["grain.mp4", "Live + grains, rendered", "Real sand lumps (Newton) in a box of 3.4 × 3.8 × 1 m that travels with the share; the simple ground before and behind it. ", "lumps of 6 cm are too coarse, so the heap is soft and round. Moving crumbs vanish when they stop."], ["fine.mp4", "Final, rendered", "The same with 258,000 lumps of 4 cm instead of 56,000, worked out before the render. The shape hardly differs from the clip beside it.", "still no single grains by itself: the crumbs are added on top and vanish when they stop."]];
+$("clips").innerHTML=C.map(c=>`<figure><video controls muted loop playsinline preload="none" poster="${c[0].replace(".mp4","-p.jpg")}" src="${c[0]}"></video><figcaption><b>${c[1]}</b><br>${c[2]}<span class="fake"><b style="font-size:15px">Still looks fake:</b> ${c[3]}</span></figcaption></figure>`).join("");
+const S={"Dry sand":"Slides at 33°. Trench walls run in at once.","Wet sand":"Stands steeper, breaks in small crumbs.","Clay":"Comes up in lumps, the cut stays open. Lumps are still too round.","Gravel":"Stones on every slope.","Mud":"Flows back slowly. Stands too steep right behind the share."};
+$("soils").innerHTML=Object.keys(kinds).map(k=>`<figure><img loading="lazy" src="soil-${kinds[k]}.jpg" alt="Trench in ${k.toLowerCase()}"><figcaption><b>${k}</b><br><span class="small">${S[k]}</span></figcaption></figure>`).join("");
+const T=(id,h,r)=>$(id).innerHTML=`<thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")}</tbody>`;
+T("speed",["What","Web machine","Your RTX 3090","Memory"],[
+["<b>Live</b>, one trencher alone","about 40 ms a picture (30–58 on different runs), 17–33 a second. <b>Just at the aim of 25.</b>","second small test: live sand","about 300 MB for 60 m of trench with every step kept"],
+["<b>Live</b>, four tyres","65–97 ms (10–15 a second)","–","same"],
+["<b>Live</b>, beside the 11,000-part test model","101–105 ms (10 a second); the model alone takes 21–42 ms. <b>Below the aim of 25.</b>","second small test","same"],
+["<b>Live + grains</b>, 56,000 lumps of 6 cm","0.75 s a picture, on the processor","waits for your sand test. Expectation from other people's figures, not measured: 15 a second or more","1.2 GB in the helper program with 258,000 lumps"],
+["<b>Final</b>, 258,000 lumps of 4 cm","3.4 s a picture: about 4 minutes for 3 seconds of film, plus the render","waits for your sand test","same"]]);
+T("real",["Tool","What you see in reality","What the prototype does"],[
+["Plough","A wedge of soil thrown up on both sides, part of it falls back behind the share (<a href='https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4655639'>patent 4655639</a>)","Ridges, falling back, open trench: yes"],
+["Jetting","Sand turned to soup, the trench fills again behind the swords, hardly any sight (<a href='https://www.windpowerengineering.com/adaptable-cable-trencher-digs-in-soft-and-hard-seabed-soils/'>Windpower Engineering</a>, <a href='https://www.issmge.org/uploads/publications/132/133/ISFOG2025-446.pdf'>ISFOG 2025</a>)","Cloud: yes. Falling in again: to be built"],
+["Chain cutter","For hard ground: a narrow slot with straight walls, crumbs beside it (<a href='https://cms.ore.catapult.org.uk/wp-content/uploads/2018/02/Overview-of-the-offshore-transmission-cable-installation-process-in-the-UK.pdf'>ORE Catapult</a>)","Clay keeps its walls: yes. Crumbs thrown off the chain: to be built"],
+["Bucket","Fills, lifts, pours a heap","Digs and pushes: yes. <b>Lifting soil in the bucket: not yet</b>"],
+["Dredge pipe","Soil disappears into the pipe, a funnel forms","Funnel slope: yes. Taking soil away: to be built"],
+["Tyres and tracks","Tread print, raised sides, deeper in soft ground","Yes"]]);
+const Q=[["What gets built first?", ["The Live level for every PC now; single grains after your test numbers", "The Live level only", "All three levels at once"]], ["How does a user switch it on?", ["Click the part, tick “Moves the ground”; sand is made by itself", "First make the ground in Surroundings, then pick the part"]], ["How does the sand engine (146 MB) get on a PC?", ["By itself, the first time somebody ticks Single grains; the sand keeps moving meanwhile", "Ask first, with a Download button", "Inside the installer for everybody"]], ["The movement was changed. When is the sand worked out again?", ["At once, by itself", "Only at Build"]], ["Under water", ["The cloud comes by itself, with a slider for how much you can see", "No cloud until ticked"]], ["The trench under water", ["Stays open; a slider “falls in again”", "Falls in about three quarters by itself"]]];
+$("q").innerHTML=Q.map((q,i)=>`<fieldset><legend>${i+1}. ${q[0]}</legend>${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" id="q${i}${j}" value="${"abc"[j]}" ${j===0?"checked":""}><span>${j===0?"★ ":""}${o}</span></label>`).join("")}</fieldset>`).join("");
+const line=()=>$("line").textContent="0795: "+Q.map((q,i)=>`${i+1}${document.querySelector(`[name=q${i}]:checked`).value}`).join(" ");
+$("q").addEventListener("change",line);line();
+$("copy").onclick=async()=>{line();try{await navigator.clipboard.writeText($("line").textContent);$("copy").textContent="Copied"}catch{$("copy").textContent="Select the line above and copy it"}setTimeout(()=>$("copy").textContent="Copy my choices",2500)};
+$("limits").innerHTML=["Tall heaps do not spread far enough: a column of dry sand twice as high as its radius runs out 1.2 × its radius. Experiments with real sand give clearly more.", "Heaps stop 1–2° steeper than the slope that is set, mud 2–4°.", "Very large tools (several metres) pile up too high unless the ground gets coarser squares; the build must do that by itself.", "The prototype draws at most about 126 m of trench.", "Rendering through the app's render queue was not tried yet."].map(x=>`<li>${x}</li>`).join("");
+}</script><script type="module">const h=self.claude?.hot;h?.snapshot?.(()=>({q:[...document.querySelectorAll('#q input:checked')].map(e=>e.id)}));h?.ready?.(d=>{d?.q?.forEach(i=>document.getElementById(i)?.click())})</script></body></html>

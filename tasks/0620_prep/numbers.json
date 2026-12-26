@@ -1,0 +1,71 @@
+{
+ "add_door": {
+  "rebuilt": 3,
+  "total_s": 0.0027
+ },
+ "big_scene_25k": {
+  "move_corner_s": 0.0139,
+  "move_corner_with_update_s": 0.286,
+  "room_eaves_with_update_s": 0.2114,
+  "text_write_and_update_s": 0.0
+ },
+ "example": {
+  "build_geometry": 0.0032598290000578345,
+  "build_lamps": 0.0013818859999901179,
+  "build_meshes": 0.012358495999933439,
+  "changed": 0,
+  "lights": 1,
+  "made": 39,
+  "objects": 39,
+  "parts": 39,
+  "triangles": 3074
+ },
+ "file": {
+  "blend_bytes": 159989,
+  "json_bytes": 3573
+ },
+ "from_layer": {
+  "openings": 7,
+  "rooms": 2,
+  "total_s": 0.0127,
+  "walls": 7,
+  "words": "7 walls and 7 openings found. 14 other lines on the layer left out (door jambs and the like)."
+ },
+ "hall_120x40": {
+  "full": {
+   "build_geometry": 0.00538232499991409,
+   "build_lamps": 0.0011961630000314472,
+   "build_meshes": 0.011203225000031125,
+   "changed": 0,
+   "made": 13,
+   "parts": 13,
+   "problems": [],
+   "rebuild_geometry": 0.003216368000039438,
+   "rebuild_meshes": 0.008841996999990442,
+   "rebuilt": 30
+  },
+  "shell": {
+   "build_geometry": 0.0005905730000677067,
+   "build_lamps": 2.0736000010401767e-05,
+   "build_meshes": 0.0014541649999273432,
+   "changed": 6,
+   "made": 0,
+   "parts": 6,
+   "problems": [],
+   "rebuild_geometry": 0.003216368000039438,
+   "rebuild_meshes": 0.008841996999990442,
+   "rebuilt": 30
+  },
+  "shell_objects": 6
+ },
+ "move_corner": {
+  "geometry_s": 0.0025,
+  "meshes_s": 0.0044,
+  "rebuilt": 27,
+  "total_s": 0.0111
+ },
+ "room_eaves": {
+  "rebuilt": 30,
+  "total_s": 0.0138
+ }
+}

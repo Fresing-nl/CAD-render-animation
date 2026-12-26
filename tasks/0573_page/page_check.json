@@ -1,0 +1,21 @@
+{
+ "1280px share at 0 %": "10.67 t · plan 10.7 | 9.33 t · plan 9.3",
+ "1280px share at 30 %": "10.69 t · plan 10.7 | 9.31 t · plan 9.3",
+ "1280px share at 60 %": "10.64 t · plan 10.9 | 9.36 t · plan 9.1",
+ "1280px share at 85 %": "19.85 t · plan 20.0 | 0.15 t · plan 0.0",
+ "1280px share at 100 %": "20.00 t · plan 20.0 | 0.00 t · plan 0.0",
+ "1280px event stop": "85 % · after “Handed over to crane 1”",
+ "1280px limit 50 %": "Crane 2 is at 54 % of its chart – above the tandem limit of 50 % entered.",
+ "1280px copy line": "0573 pick: 1 lift-item · 2 load-first · 3 count · 4 played-live · 5 entered-75 · 6 found-renamed · 7 band-warn · 8 3-calc-4-refused · 9 row-2deg · 10 now · 11 mobile-first · 12 per-crane-plus-combined · 13 dropdown-and-client · note: -",
+ "1280px scroll width": 1280,
+ "390px share at 0 %": "10.67 t · plan 10.7 | 9.33 t · plan 9.3",
+ "390px share at 30 %": "10.69 t · plan 10.7 | 9.31 t · plan 9.3",
+ "390px share at 60 %": "10.64 t · plan 10.9 | 9.36 t · plan 9.1",
+ "390px share at 85 %": "19.85 t · plan 20.0 | 0.15 t · plan 0.0",
+ "390px share at 100 %": "20.00 t · plan 20.0 | 0.00 t · plan 0.0",
+ "390px event stop": "85 % · after “Handed over to crane 1”",
+ "390px limit 50 %": "Crane 2 is at 54 % of its chart – above the tandem limit of 50 % entered.",
+ "390px copy line": "0573 pick: 1 lift-item · 2 load-first · 3 count · 4 played-live · 5 entered-75 · 6 found-renamed · 7 band-warn · 8 3-calc-4-refused · 9 row-2deg · 10 now · 11 mobile-first · 12 per-crane-plus-combined · 13 dropdown-and-client · note: -",
+ "390px scroll width": 390,
+ "errors": []
+}

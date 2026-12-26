@@ -1,0 +1,343 @@
+{
+ "gantry_plc": {
+  "model": "gantry",
+  "logic": "plc",
+  "guard": [
+   true,
+   "WRITING TO A SIMULATED PLC"
+  ],
+  "events": 98,
+  "written": 98,
+  "panel_to_sim": {
+   "n": 98,
+   "median": 0.41,
+   "p95": 0.99,
+   "max": 2.32
+  },
+  "write_call": {
+   "n": 98,
+   "median": 0.81,
+   "p95": 1.71,
+   "max": 12.5
+  },
+  "panel_to_plc_scan": {
+   "n": 97,
+   "median": 6.22,
+   "p95": 10.84,
+   "max": 12.91
+  },
+  "panel_to_answer_back": {
+   "n": 98,
+   "median": 13.92,
+   "p95": 18.73,
+   "max": 19.18
+  },
+  "panel_to_joints_set": {
+   "n": 98,
+   "median": 22.47,
+   "p95": 32.19,
+   "max": 34.64
+  },
+  "panel_to_panel_lamp": {
+   "n": 97,
+   "median": 14.8,
+   "p95": 19.5,
+   "max": 24.6
+  },
+  "switches": [
+   {
+    "switch": "LS1_Max",
+    "speed_at_hit": 400.0,
+    "to_setpoint_zero_ms": 11.1,
+    "ran_past_switch_mm": 55.0
+   }
+  ],
+  "frame_cost_ms": {
+   "drives_ms": {
+    "n": 4500,
+    "median": 0.03,
+    "p95": 0.06,
+    "max": 4.05
+   },
+   "joints_ms": {
+    "n": 4500,
+    "median": 0.73,
+    "p95": 1.09,
+    "max": 6.27
+   },
+   "swing_ms": {
+    "n": 4500,
+    "median": 0.0,
+    "p95": 0.0,
+    "max": 0.05
+   },
+   "sensors_ms": {
+    "n": 4500,
+    "median": 0.06,
+    "p95": 0.39,
+    "max": 5.94
+   }
+  },
+  "frame_total_ms": {
+   "n": 4500,
+   "median": 0.84,
+   "p95": 1.34,
+   "max": 11.93
+  },
+  "swing_model_us": null,
+  "frame_interval_ms": {
+   "n": 4499,
+   "median": 16.7,
+   "p95": 17.2,
+   "max": 28.1
+  },
+  "frames": 4500,
+  "cpu_pct_of_one_core": 28.0
+ },
+ "gantry_own": {
+  "model": "gantry",
+  "logic": "own",
+  "guard": [
+   true,
+   "Own logic in the simulator \u2013 no PLC connected"
+  ],
+  "events": 98,
+  "written": 98,
+  "panel_to_sim": {
+   "n": 98,
+   "median": 0.54,
+   "p95": 0.92,
+   "max": 3.35
+  },
+  "write_call": {
+   "n": 98,
+   "median": 0.01,
+   "p95": 0.02,
+   "max": 0.05
+  },
+  "panel_to_plc_scan": {
+   "n": 97,
+   "median": 4.72,
+   "p95": 9.65,
+   "max": 10.81
+  },
+  "panel_to_answer_back": {
+   "n": 98,
+   "median": 4.73,
+   "p95": 9.65,
+   "max": 10.82
+  },
+  "panel_to_joints_set": {
+   "n": 98,
+   "median": 15.19,
+   "p95": 24.1,
+   "max": 25.79
+  },
+  "panel_to_panel_lamp": {
+   "n": 97,
+   "median": 5.3,
+   "p95": 11.0,
+   "max": 11.4
+  },
+  "switches": [
+   {
+    "switch": "LS1_Max",
+    "speed_at_hit": 400.0,
+    "to_setpoint_zero_ms": 6.7,
+    "ran_past_switch_mm": 58.5
+   }
+  ],
+  "frame_cost_ms": {
+   "drives_ms": {
+    "n": 4500,
+    "median": 0.04,
+    "p95": 0.07,
+    "max": 3.12
+   },
+   "joints_ms": {
+    "n": 4500,
+    "median": 0.83,
+    "p95": 1.3,
+    "max": 15.89
+   },
+   "swing_ms": {
+    "n": 4500,
+    "median": 0.0,
+    "p95": 0.0,
+    "max": 0.06
+   },
+   "sensors_ms": {
+    "n": 4500,
+    "median": 0.06,
+    "p95": 0.12,
+    "max": 3.5
+   }
+  },
+  "frame_total_ms": {
+   "n": 4500,
+   "median": 0.94,
+   "p95": 1.47,
+   "max": 15.98
+  },
+  "swing_model_us": null,
+  "frame_interval_ms": {
+   "n": 4499,
+   "median": 16.7,
+   "p95": 17.2,
+   "max": 31.9
+  },
+  "frames": 4500,
+  "cpu_pct_of_one_core": 27.9
+ },
+ "crane_plc": {
+  "model": "crane",
+  "logic": "plc",
+  "guard": [
+   true,
+   "WRITING TO A SIMULATED PLC"
+  ],
+  "events": 18,
+  "written": 18,
+  "panel_to_sim": {
+   "n": 18,
+   "median": 0.38,
+   "p95": 0.72,
+   "max": 0.72
+  },
+  "write_call": {
+   "n": 18,
+   "median": 0.78,
+   "p95": 1.44,
+   "max": 1.44
+  },
+  "panel_to_plc_scan": {
+   "n": 17,
+   "median": 5.55,
+   "p95": 10.51,
+   "max": 10.51
+  },
+  "panel_to_answer_back": {
+   "n": 18,
+   "median": 10.74,
+   "p95": 15.3,
+   "max": 15.3
+  },
+  "panel_to_joints_set": {
+   "n": 18,
+   "median": 20.8,
+   "p95": 29.15,
+   "max": 29.15
+  },
+  "panel_to_panel_lamp": {
+   "n": 17,
+   "median": 11.8,
+   "p95": 16.0,
+   "max": 16.0
+  },
+  "switches": [],
+  "frame_cost_ms": {
+   "drives_ms": {
+    "n": 3720,
+    "median": 0.02,
+    "p95": 0.03,
+    "max": 1.13
+   },
+   "joints_ms": {
+    "n": 3720,
+    "median": 0.71,
+    "p95": 1.04,
+    "max": 9.71
+   },
+   "swing_ms": {
+    "n": 3720,
+    "median": 0.05,
+    "p95": 0.09,
+    "max": 1.3
+   },
+   "sensors_ms": {
+    "n": 3720,
+    "median": 0.06,
+    "p95": 0.43,
+    "max": 5.3
+   }
+  },
+  "frame_total_ms": {
+   "n": 3720,
+   "median": 0.89,
+   "p95": 1.36,
+   "max": 11.5
+  },
+  "swing_model_us": {
+   "n": 3720,
+   "median": 15.62,
+   "p95": 26.39,
+   "max": 1243.25
+  },
+  "frame_interval_ms": {
+   "n": 3719,
+   "median": 16.7,
+   "p95": 17.1,
+   "max": 25.7
+  },
+  "frames": 3720,
+  "cpu_pct_of_one_core": 27.7
+ },
+ "guard_real": {
+  "model": "gantry",
+  "logic": "plc",
+  "guard": [
+   false,
+   "Read only: the PLC at 127.0.0.1 calls itself 'urn:machine:plc:line3', which is not the simulated PLC you approved. Check that this is PLCSIM Advanced, not a machine."
+  ],
+  "events": 6,
+  "written": 0,
+  "panel_to_sim": null,
+  "write_call": null,
+  "panel_to_plc_scan": null,
+  "panel_to_answer_back": null,
+  "panel_to_joints_set": null,
+  "panel_to_panel_lamp": null,
+  "switches": [],
+  "frame_cost_ms": {
+   "drives_ms": {
+    "n": 1800,
+    "median": 0.02,
+    "p95": 0.04,
+    "max": 1.01
+   },
+   "joints_ms": {
+    "n": 1800,
+    "median": 0.71,
+    "p95": 1.03,
+    "max": 7.17
+   },
+   "swing_ms": {
+    "n": 1800,
+    "median": 0.0,
+    "p95": 0.0,
+    "max": 0.04
+   },
+   "sensors_ms": {
+    "n": 1800,
+    "median": 0.06,
+    "p95": 0.14,
+    "max": 5.43
+   }
+  },
+  "frame_total_ms": {
+   "n": 1800,
+   "median": 0.8,
+   "p95": 1.16,
+   "max": 11.51
+  },
+  "swing_model_us": null,
+  "frame_interval_ms": {
+   "n": 1799,
+   "median": 16.7,
+   "p95": 17.0,
+   "max": 24.8
+  },
+  "frames": 1800,
+  "cpu_pct_of_one_core": 25.8
+ }
+}

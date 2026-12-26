@@ -1,0 +1,105 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 2.8203,
+     "peak MB": 2555,
+     "draw s": 0.4285,
+     "extra": 12
+    }
+   ],
+   "median s": 2.8203,
+   "median draw s": 0.4285,
+   "peak MB": 2555,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "screens: a monitor + a 2x2 video wall added, video set": {
+   "runs": [
+    {
+     "s": 0.0
+    }
+   ],
+   "median s": 0.0,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "",
+   "limit s": 1.0
+  },
+  "screens: playing, one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.13503
+    },
+    {
+     "s": 0.13099
+    },
+    {
+     "s": 0.12316
+    }
+   ],
+   "median s": 0.131,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "screens: playing, one frame, the screens hidden": {
+   "runs": [
+    {
+     "s": 0.12403
+    },
+    {
+     "s": 0.13032
+    },
+    {
+     "s": 0.13439
+    }
+   ],
+   "median s": 0.1303,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "screens: playing, one frame drawn": {
+   "runs": [
+    {
+     "s": 0.52785
+    },
+    {
+     "s": 0.47963
+    },
+    {
+     "s": 0.49183
+    }
+   ],
+   "median s": 0.4918,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run (Solid view: the screens' video is drawn in Material / Rendered view only)",
+   "limit s": null
+  }
+ },
+ "notes": [],
+ "opts": {
+  "only": "screens"
+ },
+ "version": "0.2.523",
+ "parts": 23843,
+ "objects": 24913,
+ "blend": "/tmp/w/nf_project.blend",
+ "profiles": {
+  "screens: a monitor + a 2x2 video wall added": {
+   "file": "prof_screens__a_monitor___a_2x2_video_wall_added.txt",
+   "wall s": 4.946,
+   "python s": 4.942
+  },
+  "screens: 20 frames played": {
+   "file": "prof_screens__20_frames_played.txt",
+   "wall s": 2.704,
+   "python s": 2.704
+  }
+ }
+}

@@ -1,0 +1,291 @@
+{
+ "import_s": 1.0108031920000258,
+ "objects": 135,
+ "timings": {
+  "clicks": 0.005600245999971776,
+  "draw_cable": 0.9608912789999522,
+  "sea_end": 0.03605643800005964,
+  "tracks": 0.42419338099989545
+ },
+ "notes": [
+  "Cable 'Reel cable': 1 sheave, 1 roller; \u00d8 120 mm, 13.35 m; the path is at most 0.9 mm off the route as drawn",
+  "Cable 'Reel cable': 2 new joints so that what it touches turns with it",
+  "Cable 'Sea cable': 3 rollers, 1 chute; \u00d8 120 mm, 15.07 m; the path is at most 1.7 mm off the route as drawn",
+  "Cable 'Sea cable': 3 new joints so that what it touches turns with it"
+ ],
+ "cables": [
+  "Reel cable",
+  "Sea cable"
+ ],
+ "joint": "Cable Reel cable",
+ "spools": [
+  "Drum"
+ ],
+ "tracks": [
+  "Bottom track",
+  "Top track"
+ ],
+ "animation": "Lay",
+ "cable": {
+  "Reel cable": {
+   "length": 6.000003337860107,
+   "contacts": [
+    [
+     "CABLE ROLLER",
+     "ROLLER",
+     0.16
+    ]
+   ],
+   "a_kind": "SPOOL",
+   "b_kind": "FIXED",
+   "problem": "",
+   "moving": true,
+   "problem_after": ""
+  },
+  "Sea cable": {
+   "length": 86.74250793457031,
+   "contacts": [
+    [
+     "STERN CHUTE",
+     "CHUTE",
+     2.9998
+    ],
+    [
+     "DECK ROLLER",
+     "ROLLER",
+     0.2101
+    ],
+    [
+     "DECK ROLLER",
+     "ROLLER",
+     0.2101
+    ],
+    [
+     "CABLE ROLLER",
+     "ROLLER",
+     0.16
+    ]
+   ],
+   "a_kind": "FIXED",
+   "b_kind": "SEA",
+   "problem": "bends over the end of 'STERN CHUTE' \u2013 more bottom tension or a longer chute in this pose",
+   "moving": true,
+   "problem_after": "bends over the end of 'STERN CHUTE' \u2013 more bottom tension or a longer chute at frame 1"
+  }
+ },
+ "sea_numbers_pose": {
+  "layback": 27.63648166173101,
+  "angle": 62.47261846266491,
+  "bottom": 2.636563312564675,
+  "top": 5.704717468136397,
+  "laid": 39.70327503606481,
+  "hanging": 37.69639496835533,
+  "kind": 0,
+  "a": 19.646403769794674,
+  "height": 22.862411488878994,
+  "depth": 20.0,
+  "weight": 13.680001087188742,
+  "hang_off": "STERN CHUTE"
+ },
+ "spool": {
+  "Drum": {
+   "kind": "DRUM",
+   "cable": "Reel cable",
+   "layers": 8,
+   "layer": 1,
+   "on_spool": 87.85337829589844,
+   "capacity": 1789.2784423828125,
+   "problem": "fleet angle 11.2\u00b0 at the other flange (more than 1.5\u00b0): the cable may not spool well \u2013 add a level wind, or move the sheave further away",
+   "r1": 1.5600001811981201,
+   "pitch": 0.0,
+   "problem_after": "fleet angle 11.2\u00b0 at the other flange (more than 1.5\u00b0): the cable may not spool well \u2013 add a level wind, or move the sheave further away"
+  }
+ },
+ "build_s": 0.6535372710000047,
+ "warnings": [
+  "Cable 'Sea cable' bends over the end of 'STERN CHUTE' \u2013 more bottom tension or a longer chute at frame 1",
+  "Drum 'Drum': fleet angle 11.2\u00b0 at the other flange (more than 1.5\u00b0)"
+ ],
+ "frames": 251,
+ "playback_ms": 4.03149571713151,
+ "playback_ms_2": 4.660670832668963,
+ "sea_numbers_end": {
+  "layback": 27.636481661743503,
+  "angle": 62.4726184626529,
+  "bottom": 2.636563312566716,
+  "top": 5.704717468138521,
+  "laid": 41.70327503605263,
+  "hanging": 37.69639496836525,
+  "kind": 0,
+  "a": 19.646403769809883,
+  "height": 22.862411488879612,
+  "depth": 20.0,
+  "weight": 13.680001087188742,
+  "hang_off": "STERN CHUTE"
+ },
+ "bends": {
+  "Reel cable": {
+   "1": {
+    "deck": [
+     Infinity,
+     0.1,
+     [
+      16.9,
+      0.0,
+      4.5
+     ]
+    ],
+    "seabed": [
+     Infinity,
+     0.1,
+     [
+      16.9,
+      0.0,
+      4.5
+     ]
+    ]
+   },
+   "251": {
+    "deck": [
+     Infinity,
+     0.1,
+     [
+      16.9,
+      -0.03,
+      4.5
+     ]
+    ],
+    "seabed": [
+     Infinity,
+     0.1,
+     [
+      16.9,
+      -0.03,
+      4.5
+     ]
+    ]
+   }
+  },
+  "Sea cable": {
+   "1": {
+    "deck": [
+     2.884,
+     3.8,
+     [
+      -0.06,
+      -0.0,
+      3.68
+     ]
+    ],
+    "water": [
+     5.512,
+     41.15,
+     [
+      26.49,
+      -0.0,
+      -19.11
+     ]
+    ],
+    "seabed": [
+     5.199,
+     46.25,
+     [
+      31.51,
+      -0.0,
+      -19.96
+     ]
+    ],
+    "over the stern": [
+     2.915,
+     1.7,
+     [
+      -0.98,
+      -0.0,
+      1.84
+     ]
+    ]
+   },
+   "251": {
+    "deck": [
+     2.884,
+     3.8,
+     [
+      -0.06,
+      -0.0,
+      3.68
+     ]
+    ],
+    "water": [
+     5.512,
+     41.15,
+     [
+      26.49,
+      -0.0,
+      -19.11
+     ]
+    ],
+    "seabed": [
+     5.199,
+     46.25,
+     [
+      31.51,
+      -0.0,
+      -19.96
+     ]
+    ],
+    "over the stern": [
+     2.915,
+     1.7,
+     [
+      -0.98,
+      -0.0,
+      1.84
+     ]
+    ]
+   }
+  }
+ },
+ "rope_meets_cable": {
+  "1": {
+   "nearest_rope_vertex_mm": 60.0,
+   "cable_radius_mm": 60.0,
+   "rope_vertices": 6696
+  },
+  "251": {
+   "nearest_rope_vertex_mm": 60.0,
+   "cable_radius_mm": 60.0,
+   "rope_vertices": 6552
+  }
+ },
+ "pads": {
+  "Top track": [
+   8,
+   8
+  ],
+  "Bottom track": [
+   8,
+   8
+  ],
+  "pay_per_frame_m": 0.008000001311302185,
+  "pad_dx_per_frame_m": [
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008,
+   -0.008
+  ]
+ },
+ "marks": {
+  "Reel cable": {
+   "length": 6.0,
+   "pay": 0.08800005912780762
+  },
+  "Sea cable": {
+   "length": 86.83,
+   "pay": 0.08800005912780762
+  }
+ }
+}

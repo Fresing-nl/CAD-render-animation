@@ -1,0 +1,77 @@
+{
+ "machine": "Claude Code on the web, 4 cores (Intel Xeon 2.1 GHz), 15 GB, Blender 5.2.3 as the venv's bpy, no graphics card",
+ "import_s": 0.9631306279999308,
+ "joints_s": 0.025389031000031537,
+ "joints": 14,
+ "way_covers": true,
+ "mesh_objects": 74,
+ "cnc_problem": "",
+ "gcode_s": 53.21324157714844,
+ "solve_s": 0.1446210259999816,
+ "cell_end_s": 170.27983225279112,
+ "infeed_busy_s": 4.79,
+ "infeed_waited_s": 5.95,
+ "robot_busy_s": 39.1,
+ "robot_waited_s": 124.42,
+ "mill_busy_s": 120.43,
+ "mill_waited_s": 39.11,
+ "outfeed_busy_s": 16.08,
+ "outfeed_waited_s": 154.2,
+ "build_s": 0.12678549600002498,
+ "frames": 4258,
+ "robot_keys_s": 0.6036756890000561,
+ "read_table_s": 6.832774070000028,
+ "block_keys_s": 0.13150101999997332,
+ "tcp_vs_plan_mm_max": 0.0020167658262365685,
+ "cut": {
+  "RAW BLOCK 1": {
+   "samples": 4368,
+   "sample_s": 3.79,
+   "timeline_s": 0.05,
+   "cutting_moves": 91
+  },
+  "RAW BLOCK 2": {
+   "samples": 4368,
+   "sample_s": 3.59,
+   "timeline_s": 0.03,
+   "cutting_moves": 91
+  }
+ },
+ "cut_all_s": 7.460787548999974,
+ "rss_after_bake_mb": 842.68359375,
+ "bake_total_s": 20.120291175000034,
+ "play_ms_median": 6.376342000010027,
+ "play_ms_p95": 31.513096800063053,
+ "play_ms_max": 64.17848499995671,
+ "play_fps_cpu": 80.64753023592355,
+ "play_ms_median_while_cutting": 15.954315999977098,
+ "play_ms_median_not_cutting": 5.418275000010908,
+ "jump_ms_median": 96.1970405000443,
+ "jump_ms_p95": 377.4522671499824,
+ "rss_peak_mb": 842.68359375,
+ "blocks_at_end": {
+  "RAW BLOCK 1": {
+   "volume_mm3": 370804.5,
+   "triangles": 2230
+  },
+  "RAW BLOCK 2": {
+   "volume_mm3": 370805.1,
+   "triangles": 2238
+  }
+ },
+ "expected_removed_mm3": 13241.2,
+ "block_mm3": 384000,
+ "RAW BLOCK 1 at end (mm)": [
+  4148.0,
+  0.0,
+  0.0
+ ],
+ "RAW BLOCK 2 at end (mm)": [
+  4788.0,
+  0.0,
+  0.0
+ ],
+ "save_s": 0.03921224400005485,
+ "blend_mb": 1.289618,
+ "joint_count": 23
+}

@@ -1,0 +1,5 @@
+[('J1', 'slide', 'Z.ASM', 5), ('J2', 'slide', 'Y.ASM', 17), ('J3', 'turn', 'SPINDLE', 2), ('J4', 'slide', 'X.ASM', 14)]
+Look again: [('Z.ASM', 'slide', 5, 'ticked', ''), ('Y.ASM', 'slide', 17, 'ticked', ''), ('SPINDLE', 'turn', 2, 'ticked', ''), ('X.ASM', 'slide', 14, 'ticked', '')]
+Make: {'made': [('J1', 'joint', 'Z.ASM slide'), ('J2', 'joint', 'Y.ASM slide'), ('J3', 'joint', 'SPINDLE rotate'), ('J4', 'joint', 'X.ASM slide')], 'failed': [], 'notes': [], 'record': 'Save the project first: its review folder lies beside it'}
+new joint Z.ASM slide set to 100.0 mm; 'Mine' holds SPINDLE HOUSING
+moved mm: {'BALL MILL D6': 100.0, 'END MILL D10': 100.0, 'SPINDLE HOUSING': 100.0, 'SPINDLE MOTOR': 100.0, 'SPINDLE': 100.0}

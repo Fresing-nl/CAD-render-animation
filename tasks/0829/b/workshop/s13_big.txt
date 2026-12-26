@@ -1,0 +1,22 @@
+== 10 objects
+nothing (an update): 0.00 s
+assembly hall: 1.73 s
+again: 0.07 s
+mezzanine: 0.02 s
+its deck: 0.01 s
+walkway: 0.04 s
+saw-tooth + steel: 0.09 s
+save: 0.02 s
+add beside: 0.51 s
+environment copy: 0.02 s
+== 25,000 objects
+nothing (an update): 0.00 s
+assembly hall: 6.29 s
+again: 0.45 s
+mezzanine: 1.65 s
+its deck: 0.29 s
+walkway: 1.74 s
+saw-tooth + steel: 1.96 s
+save: 0.02 s
+add beside: 5.03 s
+environment copy: 3.10 s

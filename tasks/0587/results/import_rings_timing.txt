@@ -1,0 +1,6 @@
+today  total 49.2 s  mesh 14.1 s  read 33.8 s  helpers 3
+numpy  total 48.7 s  mesh 13.1 s  read 34.1 s  helpers 3
+rust   total 44.1 s  mesh 9.3 s  read 33.4 s  helpers 3
+today  total 49.7 s  mesh 14.3 s  read 33.9 s  helpers 3
+numpy  total 49.3 s  mesh 13.2 s  read 34.8 s  helpers 3
+rust   total 46.2 s  mesh 9.9 s  read 34.6 s  helpers 3

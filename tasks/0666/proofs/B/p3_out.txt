@@ -1,0 +1,8 @@
+A  weather now: used | workshop parts' ages {'used'} | doors' ages {'used'}
+A  after set_weather('old'): workshop parts' ages {'old'} | doors' ages {'used'}
+B  after a corner move: roller o1 2.000 m (was 2.000), door o2 60.0° (was 60.0)
+B  after o1 width 5.0 -> 4.5: roller o1 2.000 m (was 2.000)
+C  o3 sectional: height -> 3.0 m: joint limits (0.0, 4.25) -> (0.0, 3.05); the model's (0.0, 3.05)
+C  o1 roller: height -> 3.0 m: joint limits (0.0, 4.85) -> (0.0, 2.85); the model's (0.0, 2.85)
+D  Other side=False: Hinges=Left puts the hinge on the left, seen from INSIDE the room (the leaf opens to the inside)
+D  Other side=True: Hinges=Left puts the hinge on the right, seen from INSIDE the room (the leaf opens to the outside)

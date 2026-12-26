@@ -1,0 +1,11 @@
+{
+ "where": "4-core web machine, Python 3.13",
+ "rules": {
+  "one page, three saves (two people)": "4 notes in the list, none replaced; the same save again: nothing new",
+  "a copy of a save with other words": "left out and listed: the note was written in another file – words are changed only where they were written",
+  "look-alike writer files": "3 files left out: its name is not one the app writes · 1 line left out",
+  "a colleague's 'keep for later' on my note": "open · Jan asks to keep it for later",
+  "'in' is a link to another folder": "Could not take in: the folder 'in' is not a normal folder",
+  "'in' is a file": "Could not take in: the folder 'in' is not a normal folder"
+ }
+}

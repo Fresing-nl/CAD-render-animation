@@ -1,0 +1,261 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "crane": [
+  [
+   "joint",
+   "Boom",
+   "",
+   0
+  ],
+  [
+   "cylinder",
+   "Luffing cylinder",
+   "",
+   0
+  ],
+  [
+   "joint",
+   "Trolley",
+   "",
+   1
+  ],
+  [
+   "lead",
+   "Boom up and out",
+   "",
+   0
+  ],
+  [
+   "lead",
+   "Boom up",
+   "",
+   0
+  ],
+  [
+   "lead",
+   "Trolley out",
+   "",
+   0
+  ],
+  [
+   "lead",
+   "Set up",
+   "",
+   0
+  ],
+  [
+   "step",
+   "Boom goes up",
+   "Boom up",
+   0
+  ],
+  [
+   "step",
+   "Boom",
+   "Boom and trolley",
+   0
+  ],
+  [
+   "step",
+   "Trolley",
+   "Boom and trolley",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "Fade and trail",
+   0
+  ],
+  [
+   "step",
+   "Trolley",
+   "Fade and trail",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "Camera rides and flies",
+   0
+  ],
+  [
+   "step",
+   "Trolley",
+   "Camera rides and flies",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "The camera rides the whole lift",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "Drag the boom step",
+   0
+  ],
+  [
+   "step",
+   "The trolley runs out",
+   "Drag the boom step",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "Your own key on the boom",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "The camera flies a curve",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up, then the trolley runs out",
+   "Every function",
+   0
+  ],
+  [
+   "step",
+   "Boom up and out: 100 % \u2192 0 %",
+   "Every function",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up to 35\u00b0",
+   "Every function",
+   0
+  ],
+  [
+   "step",
+   "Boom up: 100 % \u2192 0 %",
+   "Every function",
+   0
+  ],
+  [
+   "step",
+   "Trolley out",
+   "Every function",
+   0
+  ],
+  [
+   "step",
+   "Trolley out: 100 % \u2192 0 %",
+   "Every function",
+   0
+  ],
+  [
+   "step",
+   "The boom goes up",
+   "Finished video",
+   0
+  ],
+  [
+   "step",
+   "Boom",
+   "Queue video",
+   0
+  ]
+ ],
+ "gantry": [
+  [
+   "joint",
+   "Y",
+   "",
+   0
+  ],
+  [
+   "joint",
+   "X",
+   "",
+   1
+  ],
+  [
+   "joint",
+   "Z",
+   "",
+   2
+  ],
+  [
+   "step",
+   "Run Tour program.ngc",
+   "G-code",
+   0
+  ],
+  [
+   "step",
+   "Run Acceleration.ngc",
+   "Acceleration",
+   0
+  ]
+ ],
+ "linkage": [
+  [
+   "joint",
+   "Scissor lift drive",
+   "",
+   0
+  ],
+  [
+   "mechanism",
+   "Scissor lift",
+   "",
+   0
+  ],
+  [
+   "cylinder",
+   "Lift cylinder",
+   "",
+   0
+  ],
+  [
+   "joint",
+   "Slider-crank drive",
+   "",
+   0
+  ],
+  [
+   "mechanism",
+   "Slider-crank",
+   "",
+   0
+  ],
+  [
+   "joint",
+   "Four-bar drive",
+   "",
+   0
+  ],
+  [
+   "mechanism",
+   "Four-bar",
+   "",
+   0
+  ],
+  [
+   "step",
+   "Platform to 1.5 m",
+   "Lift and crank",
+   0
+  ],
+  [
+   "step",
+   "Slider-crank drive",
+   "Lift and crank",
+   0
+  ],
+  [
+   "step",
+   "Four-bar drive",
+   "Lift and crank",
+   0
+  ]
+ ]
+}

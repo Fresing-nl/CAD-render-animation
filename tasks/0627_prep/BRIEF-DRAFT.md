@@ -1,0 +1,140 @@
+# Prep 0627 – BRIEF DRAFT (draft – lead review)
+
+Two task files as the lead would write them, from `tasks/TEMPLATE.md`. Design, numbers and the owner's questions:
+`DESIGN.md` beside this file. Prototype: branch `prep/0627-terrain`. Proposed numbers **0627a** and **0627b** – the lead
+names them.
+
+---
+
+# 0627a – Surroundings O1a: the terrain core (pure Python) + its hand-over note
+
+**Who:** worker · **Status:** open – can start now · **Branch:** `task/0627a-terrain-core`
+**Started by:** lead (from prep 0627) · **Model:** Opus · effort Medium
+**Area (only these):** new `fresing_render/core/terrain.py`, `tests/test_terrain.py`, `tasks/0627/TERRAIN-API.md`.
+No Blender, no shared file. Raises no version (`ci_status.py --claim --no-version`): nothing imports the core yet.
+
+## Goal
+
+The Outdoor tab's ground exists as plain numbers: a terrain in 32 m tiles that brushes raise, lower, smooth, flatten
+and paint with 8 ground kinds, that the machine's pad and (later) roads, bumps, buildings and water shape without
+leaving a mark, and that the Vehicles lane, the scatter, the roads and the water can read. Its hand-over note lets
+0628, 0629, 0631, 0632, 0630 and 0598's V6 plan against it today.
+
+## Background
+
+- Study 0571 (picks 10 Dec 22:22: O1 = yes, ground = app) and 0311 M1; **prep 0627** (`tasks/0627_prep/DESIGN.md` §1–3.2,
+  §5, the numbers in §2). The prototype on `prep/0627-terrain` has the whole core working with 18 tests: take
+  `fresing_render/core/terrain.py` and `tests/test_terrain.py` (`git checkout origin/prep/0627-terrain -- <files>`),
+  **review them as if someone else wrote them**, and finish.
+- 0598's interface note ("For the lead" on `tasks/0598_page/`, `tasks/0598/DRIVE-API.md` §9): height, slope, layer
+  shares + a kind table (grip, roughness, dust / spray), the pieces for 5 cm fine tiles (`height_fine` works the stamps
+  out at any points), bumps kept as stamps, never pressed into the grid.
+- Determinism (CLAUDE.md 8, task 0184): no `hypot` / `exp` / trig in what a brush writes; the same strokes give the same
+  arrays bit for bit.
+
+## Do
+
+1. Review the prototype: every docstring true, every function used or removed, errors in plain words
+   (`TerrainError`). Things the prep left: `map_window(t, win)` (the Map picture of a window, for a stroke's redraw);
+   `Terrain.version` (a number that grows with every change – the Vehicles lane's "ground changed under a drive");
+   `store_text(t)` / `from_store(text)` = the project's store (zlib of base float32 + paint as bytes, base85 – DESIGN
+   §3.4; a test that paint comes back within 1/255 and base exactly).
+2. More tests: a dab at the area's edge and fully outside; `grow` on every side; `move_stamp` with a bad setting;
+   `base_changed` of a stamp widens the refresh (a test stamp); `Stroke` with spacing larger than one mouse step;
+   `ray` grazing a hill (the first hit, not a later one); `kind_at` where two slots are equal (the lower slot wins –
+   say so); channels survive `grow` and `to_data`.
+3. An **independent tester** (a subagent that did not write the code) gets the DESIGN's §3.2 and this list and tries to
+   break it (CLAUDE.md 2: task 0078 found ten faults that way). Send its findings back, fix, keep its tests.
+4. `tasks/0627/TERRAIN-API.md`: the hand-over note (DESIGN §3.2 + §5 in the form of 0618's `WORKSHOP-API.md`): the
+   settings dict, the arrays, the stamp protocol with one worked example (a road-like stamp), the reading calls with
+   their costs, the kinds table with "grip numbers to be checked at a source by V5". Push it to `main` early
+   (`tasks/`-only, `[skip ci]`) once its API is fixed.
+
+## Done when
+
+- [ ] `core/terrain.py` reviewed and finished; `tests/test_terrain.py` + the independent tester's tests pass (also on
+      GitHub: a lane run picks them)
+- [ ] the costs in the report on the web machine: make a 260 m site, a dab (r 3 / 8 / 25 m), `height` of 1 M points, the
+      ray, `map_window` of one dab's window, `store_text` / `from_store` (prep: 0.23 s, 0.05–3.6 ms, 63 ms, 0.37 ms, –,
+      0.07 / 0.30 s)
+- [ ] `TERRAIN-API.md` on `main`; report filled in; merged (`--claim --no-version`)
+
+## Not in this task
+
+Anything in Blender (0627b); scatter kinds and their "grows on" table (0628), road shapes (0629), water (0631).
+
+---
+
+# 0627b – Surroundings O1b: the Outdoor tab – terrain, brushes, 8 ground layers, Map view
+
+**Who:** worker · **Status:** open – after **0627a** and **0619** are merged · **Branch:** `task/0627b-outdoor-tab`
+**Started by:** lead (from prep 0627) · **Model:** Opus · effort High
+**Area (only these):** new `blender/maker_terrain.py`, `blender/ops_maker_terrain.py`, `blender/ui_maker_outdoor.py`,
+`blender/maker_map.py`, `core/ground_looks.py`, `blender/ground_looks.py`, their tests, `tools/ui_test_maker_terrain.py`;
+**one line** in `blender/ui_maker.py` (0619's: the Outdoor tab draws `ui_maker_outdoor.draw`); add only:
+`blender/props.py`, the package's registration, `core/assets_registry.py` (a reader for the kind `ground`),
+`blender/weather_look.py` (the terrain's material joins "FR weather"), `core/compat.py` (`FAMILY_DATA`, `COMPAT_SETS`);
+appends to `tour.py`, `pccheck/checks.py`, `pccheck/heavy.py`, `core/functions.py`, `docs/USER-GUIDE.md`,
+`tests/data/compat/fields.json`, `tools/ci_real_app.py`, `tools/ci_check_pccheck.py`, version files, CHANGELOG.
+**Not:** `blender/surroundings.py`, `world.py` (their lanes: the hole in the background's ground is the lead's item 2 in
+the prep's DESIGN §8), 0618's / 0619's other files.
+
+## Goal
+
+On the Surroundings maker's **Outdoor** tab the user makes a ground round the machine, shapes it with brushes (raise,
+lower, smooth, flatten), paints it with 8 ground kinds (grass, gravel, sand, asphalt, concrete, rock, mud, snow), sees
+it as a map, and keeps it in a small project; the machine always stands level on its pad.
+
+## Background
+
+- Prep 0627: `tasks/0627_prep/DESIGN.md` (§3.3–3.7 the design, §3.4 saving, §6 tests, §7 the owner's answers – the
+  lead writes them here –, §9 risks). The sketch `blender/maker_terrain.py` and the measure scripts on
+  `prep/0627-terrain`.
+- 0619's window (`maker_window.py`: the page in the toolbar region, the view beside it, `say` for the help line; Simple |
+  More). 0571's picks: O1 = yes, ground = app (the app's own looks; photo grounds are 0632).
+- **Saving (owner's rule "keep saved data small", measured):** the tiles as meshes make a 260 m site's project 62.6 MB;
+  the work as one store string and the tiles emptied for the save: 3.2 MB. The tiles are made again at `save_post` and
+  `load_post`; `undo_post` reads the work back from the tiles.
+- Never `fr_env` on the tiles (`surroundings.clear()` removes every `fr_env` object).
+- Settings that change often: plain or `get=` / `set=`, never `update=` (0498).
+- A modal that changes the project pushes an undo step after each stroke and has no `UNDO` flag (0565); never
+  `GRAB_CURSOR` / `BLOCKING` (0600).
+
+## Do – three subagents with one file set each (CLAUDE.md 2 "Subagents"), the worker does the shared files
+
+Commit the interfaces (DESIGN §3.3–3.7, function names below) under "Design" in this file before spawning.
+
+- **P1 – the terrain in the scene** (`blender/maker_terrain.py`, `core/ground_looks.py`, `blender/ground_looks.py`,
+  tests): `current(scene)`, `make(scene, width, depth, step)`, `remove(scene)`, `update(scene) -> int`, `fit_pad(scene)`,
+  `pad_off(scene) -> bool`, `set_look(scene, slot, look)`; tiles in place; the material (8 slot groups, the mix, "FR
+  weather" hook); the handlers `save_pre` / `save_post` / `load_post` / `undo_post` / `redo_post` (+ the safety timer);
+  the tag and the walks that must leave the tiles out (clash, Structure / `logic.Tree`, hidden-inside, model updates,
+  web 3D) – each with a test.
+- **P2 – the tab and the brush tool** (`blender/ui_maker_outdoor.py`, `blender/ops_maker_terrain.py`, tests): the page
+  (DESIGN §3.6, Simple / More, numbers through `core/units.py`), Make terrain / Remove / Grow… / Hills… (a form window,
+  0282) / Fit the pad, the brush modal (§3.5: ray, ring, strokes, pressure, keys, one undo step per stroke, Esc and
+  right-click end it).
+- **P3 – the Map view** (`blender/maker_map.py`, tests): `show(scene, on)`, `refresh(scene, tiles)` – a GPU texture from
+  `map_window`, drawn in the maker window's view only; View: 3D · Map · Through the camera.
+- **The worker:** props (`FRTerrainSlot`, `FRMakerOutdoor` on 0619's `FRMaker`), registration, the one line in
+  `ui_maker.py`, the registry reader, `weather_look.py`, compat + `fields.json` (DESIGN §3.4), the real-app test, tour
+  set "outdoor" + stop `outdoor_terrain`, PC check `maker.terrain` (Full, with a picture) and `heavy.terrain` (Heavy: 1 km
+  at 1 m – make, a 20-dab stroke, project size, reopen), function entries, guide section with pictures at 1920 × 1080,
+  `docs/TOOLTIPS-TODO.md` rows if any. An **independent tester** subagent on the save / undo / reopen paths at the end.
+
+## Done when
+
+- [ ] make, shape, paint, Map view work in the real app (real-app test); a dab with its tiles ≤ ~15 ms on the web
+      machine (prep: 1–11 ms) and on the stress model (the Heavy line names the number)
+- [ ] save → reopen gives the same terrain bit for bit (paint within 1/255); the 260 m site adds ≤ ~3 MB to a project;
+      undo / redo after strokes right (real Blender); a failed save leaves no empty terrain
+- [ ] the machine stays level on its pad; "Fit the pad" after a model was moved; the tiles are left out of the clash
+      check, Structure, model updates; another background never removes the terrain
+- [ ] the material: 8 slots, + ≤ 10 % render time for slots that are not painted (prep: +9.5 %); snow and wet show on it
+- [ ] tour stop (0 clashes), PC-check lines, function entries, guide, saved fields recorded; tests green on GitHub;
+      merged with a version (CLAUDE.md 7); report: subagents, what each did, what was re-done after merging
+
+## Not in this task
+
+Plants and rocks (0628), roads (0629), buildings (0630), water (0631), photo grounds from the picker (0632), realistic
+looks (0633), saved areas (0634); the hole in the background's ground (Backgrounds lane – unless the lead adds it here).

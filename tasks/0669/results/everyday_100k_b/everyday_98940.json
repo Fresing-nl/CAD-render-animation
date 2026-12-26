@@ -1,0 +1,584 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 11.952,
+     "peak MB": 7098,
+     "draw s": 1.0342,
+     "extra": 12
+    }
+   ],
+   "median s": 11.952,
+   "median draw s": 1.0342,
+   "peak MB": 7098,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "Build: one joint step (3 s)": {
+   "runs": [
+    {
+     "s": 8.8922,
+     "peak MB": 7152,
+     "draw s": 1.0978,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 10.0985,
+     "peak MB": 7201,
+     "draw s": 1.4371,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 9.1977,
+     "peak MB": 7214,
+     "draw s": 1.2336,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    }
+   ],
+   "median s": 9.1977,
+   "median draw s": 1.2336,
+   "peak MB": 7214,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Build: 30 joint steps (12 s)": {
+   "runs": [
+    {
+     "s": 8.4675,
+     "peak MB": 7220,
+     "draw s": 1.078,
+     "extra": 301
+    },
+    {
+     "s": 8.1506,
+     "peak MB": 7233,
+     "draw s": 0.9568,
+     "extra": 301
+    },
+    {
+     "s": 8.6779,
+     "peak MB": 7236,
+     "draw s": 0.9589,
+     "extra": 301
+    }
+   ],
+   "median s": 8.4675,
+   "median draw s": 0.9589,
+   "peak MB": 7236,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Stop animation (clear the keys)": {
+   "runs": [
+    {
+     "s": 6.2939,
+     "peak MB": 7235,
+     "draw s": 0.8721
+    },
+    {
+     "s": 5.8827,
+     "peak MB": 7234,
+     "draw s": 0.8963
+    },
+    {
+     "s": 5.7419,
+     "peak MB": 7233,
+     "draw s": 0.8947
+    }
+   ],
+   "median s": 5.8827,
+   "median draw s": 0.8947,
+   "peak MB": 7235,
+   "note": "",
+   "limit s": 0.5
+  },
+  "playing: one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.31712
+    },
+    {
+     "s": 0.3351
+    },
+    {
+     "s": 0.33609
+    }
+   ],
+   "median s": 0.3351,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "playing: one frame drawn": {
+   "runs": [
+    {
+     "s": 1.00208
+    },
+    {
+     "s": 0.97236
+    },
+    {
+     "s": 0.92585
+    }
+   ],
+   "median s": 0.9724,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run, frame_set + window draw",
+   "limit s": null
+  },
+  "Add model from project (bring)": {
+   "runs": [
+    {
+     "s": 45.2507,
+     "peak MB": 7381,
+     "draw s": 0.9634,
+     "extra": {
+      "objects added": 3076,
+      "remove again s": 458.998
+     }
+    },
+    {
+     "s": 61.8107,
+     "peak MB": 7515,
+     "draw s": 1.1932,
+     "extra": {
+      "objects added": 3076,
+      "remove again s": 486.028
+     }
+    },
+    {
+     "s": 48.2043,
+     "peak MB": 7586,
+     "draw s": 0.9962,
+     "extra": {
+      "objects added": 3076,
+      "remove again s": 477.042
+     }
+    }
+   ],
+   "median s": 48.2043,
+   "median draw s": 0.9962,
+   "peak MB": 7586,
+   "note": "source src.blend; read the listing 1.95 s",
+   "limit s": 2.0
+  },
+  "hand key: I on a joint (built animation)": {
+   "runs": [
+    {
+     "s": 0.3595,
+     "peak MB": 7574,
+     "draw s": 1.0254
+    },
+    {
+     "s": 0.3129,
+     "peak MB": 7574,
+     "draw s": 0.5783
+    },
+    {
+     "s": 0.3172,
+     "peak MB": 7574,
+     "draw s": 0.5559
+    }
+   ],
+   "median s": 0.3172,
+   "median draw s": 0.5783,
+   "peak MB": 7574,
+   "note": "",
+   "limit s": null
+  },
+  "Build again keeping the hand keys (30 steps)": {
+   "runs": [
+    {
+     "s": 8.3672,
+     "peak MB": 7592,
+     "draw s": 1.017,
+     "extra": 301
+    },
+    {
+     "s": 8.2583,
+     "peak MB": 7593,
+     "draw s": 0.9159,
+     "extra": 301
+    },
+    {
+     "s": 8.033,
+     "peak MB": 7593,
+     "draw s": 0.989,
+     "extra": 301
+    }
+   ],
+   "median s": 8.2583,
+   "median draw s": 0.989,
+   "peak MB": 7593,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Show its keys (joint_keys: the Graph Editor maximised)": {
+   "runs": [
+    {
+     "s": 1.9187,
+     "peak MB": 7575,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.0007,
+     "peak MB": 7509,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 1.1168,
+     "peak MB": 7509,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 1.1168,
+   "median draw s": null,
+   "peak MB": 7575,
+   "note": "",
+   "limit s": 0.3
+  },
+  "Build: one joint + one camera orbit": {
+   "runs": [
+    {
+     "s": 18.3239,
+     "peak MB": 7609,
+     "draw s": 1.103,
+     "extra": 101
+    },
+    {
+     "s": 15.7773,
+     "peak MB": 7606,
+     "draw s": 0.9323,
+     "extra": 101
+    },
+    {
+     "s": 15.5275,
+     "peak MB": 7606,
+     "draw s": 0.9817,
+     "extra": 101
+    }
+   ],
+   "median s": 15.7773,
+   "median draw s": 0.9817,
+   "peak MB": 7609,
+   "note": "",
+   "limit s": 1.0
+  },
+  "camera path: Make curve": {
+   "runs": [
+    {
+     "s": 6.626,
+     "peak MB": 7606,
+     "draw s": 1.0935,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 6.2194,
+     "peak MB": 7607,
+     "draw s": 0.9323,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 6.2475,
+     "peak MB": 7607,
+     "draw s": 0.9457,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 6.2475,
+   "median draw s": 0.9457,
+   "peak MB": 7607,
+   "note": "",
+   "limit s": 0.3
+  },
+  "night queue: add a job (3 jobs)": {
+   "runs": [
+    {
+     "s": 0.0081,
+     "peak MB": 7588,
+     "draw s": 0.7376,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.0026,
+     "peak MB": 7588,
+     "draw s": 0.727,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.0032,
+     "peak MB": 7588,
+     "draw s": 0.3445,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.0032,
+   "median draw s": 0.727,
+   "peak MB": 7588,
+   "note": "the copy saved after each add is not in s",
+   "limit s": null
+  },
+  "night queue: Start later (with 3 jobs)": {
+   "runs": [
+    {
+     "s": 0.0003,
+     "peak MB": 7581,
+     "draw s": 0.3286,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.0003,
+   "median draw s": 0.3286,
+   "peak MB": 7581,
+   "note": "",
+   "limit s": null
+  },
+  "sea: background Sea + North Sea": {
+   "runs": [
+    {
+     "s": 41.4175,
+     "peak MB": 7581,
+     "draw s": 1.3267,
+     "extra": [
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "median s": 41.4175,
+   "median draw s": 1.3267,
+   "peak MB": 7581,
+   "note": "",
+   "limit s": 1.0
+  },
+  "sea: type Hs (rebuilds the sea)": {
+   "runs": [
+    {
+     "s": 2.9598,
+     "peak MB": 7576,
+     "draw s": 0.6798
+    },
+    {
+     "s": 2.9916,
+     "peak MB": 7623,
+     "draw s": 0.6419
+    },
+    {
+     "s": 3.1105,
+     "peak MB": 7623,
+     "draw s": 0.6156
+    }
+   ],
+   "median s": 2.9916,
+   "median draw s": 0.6419,
+   "peak MB": 7623,
+   "note": "",
+   "limit s": 1.0
+  },
+  "sea: type Tp (rebuilds the sea)": {
+   "runs": [
+    {
+     "s": 3.0337,
+     "peak MB": 7623,
+     "draw s": 0.5824
+    },
+    {
+     "s": 2.9159,
+     "peak MB": 7623,
+     "draw s": 0.7249
+    },
+    {
+     "s": 2.8052,
+     "peak MB": 7623,
+     "draw s": 0.7277
+    }
+   ],
+   "median s": 2.9159,
+   "median draw s": 0.7249,
+   "peak MB": 7623,
+   "note": "",
+   "limit s": 1.0
+  },
+  "playing with a moving sea: one frame (no draw)": {
+   "runs": [
+    {
+     "s": 0.38162
+    },
+    {
+     "s": 0.34465
+    },
+    {
+     "s": 0.343
+    }
+   ],
+   "median s": 0.3447,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "nothing animated but the sea",
+   "limit s": null
+  },
+  "Settings: open the window (until shown)": {
+   "runs": [
+    {
+     "s": 4.2758,
+     "draw s": 1.0285
+    },
+    {
+     "s": 4.1619,
+     "draw s": 0.8422
+    },
+    {
+     "s": 4.2954,
+     "draw s": 1.037
+    }
+   ],
+   "median s": 4.2758,
+   "median draw s": 1.0285,
+   "peak MB": 0,
+   "note": "",
+   "limit s": 1.0
+  },
+  "save (copy, in the window)": {
+   "runs": [
+    {
+     "s": 28.4593,
+     "peak MB": 8061,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 27.219,
+     "peak MB": 8137,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 29.2883,
+     "peak MB": 8143,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 28.4593,
+   "median draw s": null,
+   "peak MB": 8143,
+   "note": "",
+   "limit s": null
+  }
+ },
+ "notes": [
+  "hand keys stored: 189 characters",
+  "queue: Start now left out (nostart=1)",
+  "saved file 48 MB"
+ ],
+ "opts": {
+  "src": "/tmp/w/src.blend",
+  "nostart": "1",
+  "only": "build,add_from_project,hand_keys,camera_curve,queue,sea,settings,save"
+ },
+ "version": "0.2.523",
+ "parts": 98940,
+ "objects": 101782,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "Build: one joint step (3 s)": {
+   "file": "prof_Build__one_joint_step__3_s_.txt",
+   "wall s": 9.445,
+   "python s": 9.445
+  },
+  "Build: 30 joint steps (12 s)": {
+   "file": "prof_Build__30_joint_steps__12_s_.txt",
+   "wall s": 9.523,
+   "python s": 9.523
+  },
+  "Stop animation (clear the keys)": {
+   "file": "prof_Stop_animation__clear_the_keys_.txt",
+   "wall s": 6.006,
+   "python s": 6.006
+  },
+  "Add model from project (bring)": {
+   "file": "prof_Add_model_from_project__bring_.txt",
+   "wall s": 47.192,
+   "python s": 47.187
+  },
+  "Add model from project: read the listing": {
+   "file": "prof_Add_model_from_project__read_the_listing.txt",
+   "wall s": 0.0,
+   "python s": 0.0
+  },
+  "Build again keeping the hand keys (30 steps)": {
+   "file": "prof_Build_again_keeping_the_hand_keys__30_steps_.txt",
+   "wall s": 8.886,
+   "python s": 8.886
+  },
+  "Show its keys (joint_keys: the Graph Editor maximised)": {
+   "file": "prof_Show_its_keys__joint_keys__the_Graph_Editor_maximised_.txt",
+   "wall s": 0.001,
+   "python s": 0.001
+  },
+  "Build: one joint + one camera orbit": {
+   "file": "prof_Build__one_joint___one_camera_orbit.txt",
+   "wall s": 15.617,
+   "python s": 15.617
+  },
+  "camera path: Make curve": {
+   "file": "prof_camera_path__Make_curve.txt",
+   "wall s": 6.712,
+   "python s": 6.712
+  },
+  "sea: background Sea + North Sea": {
+   "file": "prof_sea__background_Sea___North_Sea.txt",
+   "wall s": 6.672,
+   "python s": 6.672
+  },
+  "sea: type Hs (rebuilds the sea)": {
+   "file": "prof_sea__type_Hs__rebuilds_the_sea_.txt",
+   "wall s": 2.848,
+   "python s": 2.848
+  },
+  "sea: type Tp (rebuilds the sea)": {
+   "file": "prof_sea__type_Tp__rebuilds_the_sea_.txt",
+   "wall s": 2.787,
+   "python s": 2.787
+  }
+ }
+}

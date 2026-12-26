@@ -1,0 +1,154 @@
+== CHANGELOG.md: 145 hunks, median 26 lines
+     1 ## N – N Dec N – Ready-made steps: a good film in one click (task Ne)  <>  ## N – N Dec N – Sales in one click: brochure pictures, RAL schemes, j
+     1 ## N – N Dec N – A milled block is cut on the ND page (task N)  <>  ## N – N Dec N – A calmer, clearer side panel (task Na)
+     1 ## N – N Dec N – Blendkit in the Assets window: Get… / Open, and what   <>  ## N – N Dec N – Joint arrows keep their angle, with the arrow setting
+     1 ## N – N Dec N – The sea follows the camera; a curved horizon (task N)  <>  ## N – N Dec N – Poly Haven in the Assets window; your own texture fol
+     1 ## N – N Dec N – The user guide has its own search box (task Na)  <>  ## N – N Dec N – Add model from project: the list at once, only what y
+     1 ## N – N Dec N – The user guide has its own search box (task Na)  <>  ## N – N Dec N – Groundwork: a lead motion may run another lead motion
+== tools/ci_real_app.py: 125 hunks, median 2 lines
+    28 "paths": N, "pccheck": N, "pccheckN": N, "pccheckheavy": N, "update":   <>  "paths": N, "pccheck": N, "pccheckN": N, "pccheckheavy": N, "update": 
+    23 "leadmotions": N, "materials": N, "projectlock": N, "renderstop": N, "  <>  "leadmotions": N, "materials": N, "projectlock": N, "renderstop": N, "
+    14 "renderview", "colours", "quicklook", "xviews", "steps", "libraries",   <>  "renderview", "colours", "quicklook", "xviews", "steps", "libraries", 
+    11 "milling": N, "video": N, "callouts": N, "cylinder": N, "linkage": N,   <>  "milling": N, "video": N, "callouts": N, "cylinder": N, "linkage": N, 
+     5 "firstsetup": N,  <>  "firstsetup": N,
+     3 "jointarrows": N, "cameracurve": N, "gearnodes": N, "layline": N, "par  <>  "jointarrows": N, "cameracurve": N, "gearnodes": N, "layline": N, "par
+== tools/ci_check_pccheck.py: 78 hunks, median 4 lines
+    68 MIN_LINES_FULL = N          # raise it when the check gets new lines  <>  MIN_LINES_FULL = N          # raise it when the check gets new lines
+     8 MIN_LINES_HEAVY = N         # the Heavy lines (task N)  <>  MIN_LINES_HEAVY = N         # the Heavy lines (task N)
+     2 MIN_LINES_TOUR = N          # the test tour: Make test tour project +   <>  MIN_LINES_TOUR = N          # the test tour: Make test tour project + 
+== fresing_render/__init__.py: 48 hunks, median 2 lines
+    31 __version__ = "N"  <>  __version__ = "N"
+     2 from .blender import lib_blendkit  <>  from .blender import lib_polyhaven
+     1 + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops  <>  + ui_left.CLASSES + app_layout.CLASSES + ui_app_layout.CLASSES + ui_le
+     1 + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES + side_look.CL  <>  + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+     1 + render_pace.CLASSES  <>  + parts_list_ops.CLASSES
+     1 + search_window.CLASSES)  <>  + view_nav.CLASSES)
+== tests/data/tour_versions.json: 39 hunks, median 4 lines
+    34 "changed": "N",  <>  "changed": "N",
+     1 "fp": "adafNdNcNee"  <>  "fp": "bNfNbNaNbNd"
+     1 "fp": "NdaNaNdN"  <>  "fp": "NbeaNeNfNfNcN"
+     1 "changed": "",  <>  "changed": "N",
+     1 "fp": "NefNaNfd"  <>  "fp": "NcNfNcNaNadeb"
+     1 "fp": "NcfNccNfbeNfN"  <>  "fp": "NbNeNaNadN"
+== TASKS.md: 33 hunks, median 3 lines
+     1 | Nb | The guide's side-panel pictures in the new look – N of N `panel  <>  | N | Site render kit round N: a ticked row "Pitch + site – Tue N Dec"
+     1 | N | **Study: the surroundings maker round N – Outdoor (N brought up   <>  | N | **Study: the surroundings maker round N – Outdoor (N brought up 
+     1 | N | **Study: built-in modes that feel like the CAD program a user co  <>  | N | **Study: built-in modes that feel like the CAD program a user co
+     1 | Ne | **Camera view labels fast on big models; the e-mail clip asks f  <>  | Ne | **Camera view labels fast on big models; the e-mail clip asks f
+     1 | N | **Study: metric and imperial units, a unit per kind of measureme  <>  | N | **Study: metric and imperial units, a unit per kind of measureme
+     1 | N | **Study: the gear node maker top-down – each piece snaps in belo  <>  | N | **Study: the gear node maker top-down – each piece snaps in belo
+== fresing_render/blender_manifest.toml: 31 hunks, median 2 lines
+    31 version = "N"  <>  version = "N"
+== fresing_render/blender/tour.py: 25 hunks, median 2 lines
+    17 @tour_set(HUB_SET, "Crane", "test_crane_a.step", added="N", changed="N  <>  @tour_set(HUB_SET, "Crane", "test_crane_a.step", added="N", changed="N
+     2 @tour_set("welds", "Welds", "test_weldment.step", added="N", changed="  <>  def _round_face(ob) -> int:
+     1 @tour_set("looks", "Materials", "test_crane_a.step", added="N", change  <>  @tour_set("looks", "Materials", "test_crane_a.step", added="N", change
+     1 camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task N:   <>  hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task N
+     1 stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",  <>  stop("hand_key", MOTION, HUB_SET, "Your own key with I",
+     1 @tour_set("import", "Import a model again", "test_crane_a.step", added  <>  @tour_set("import", "Import a model again", "test_crane_a.step", added
+== fresing_render/blender/lock.py: 7 hunks, median 3 lines
+     2 "fresing.render", "fresing.render_view", "fresing.preview", "fresing.t  <>  "fresing.render", "fresing.render_view", "fresing.preview", "fresing.t
+     1 "fresing.open_app_layout",                          # task N: back to   <>  "fresing.render", "fresing.render_view", "fresing.preview", "fresing.t
+     1 "fresing.parts_list",                          # task N: the parts lis  <>  "fresing.xv_slide",                            # task Ng: an exploded 
+     1 "fresing.xv_slide",                            # task Ng: an exploded   <>  "fresing.gear_window", "fresing.gear_window_close",   # task N: the Li
+     1 "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.qu  <>  "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.qu
+     1 "fresing.open_read_only",                      # task N: makes a colle  <>  "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",  
+== fresing_render/core/functions.py: 6 hunks, median 12 lines
+     1 "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.  <>  "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profil
+     1 fn(id="scene.blendkit", short="Blendkit", title="Blendkit in the Asset  <>  fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the
+     1 fn(id="scene.assets", short="Assets window", title="The Assets window:  <>  fn(id="help.travel_check", short="Travel check", title="Before a web N
+     1 "settings.assets", "settings.colours", "settings.joint_arrows",  <>  "settings.assets", "settings.libraries", "settings.colours",
+     1 fn(id="help.whats_new", headline=True, short="What's new", title="What  <>  # task N (user tests PN, PN, PN, PN, PN)
+     1 since="N",  <>  lesson="ws_builder:N", since="N",
+== tests/test_workspaces_independent.py: 5 hunks, median 2 lines
+     1 assert len(allowed) < N         # task Nc: + the zoom icon on a list r  <>  assert len(allowed) < N         # task N: + Open Fresing Render (N: re
+     1 assert len(allowed) < N         # task N: + the Import settings window  <>  assert len(allowed) < N         # task N: + H / Shift+H / Alt+H (hide 
+     1 # task N: the Import settings window (its name has "_set") and a row's  <>  # task N: H / Shift+H / Alt+H hide in the view only, as the right-clic
+     1 assert len(allowed) < N         # task N: + Open a copy of a Fresing p  <>  assert len(allowed) < N         # task N: + Copy the size (N: the clip
+     1 assert len(allowed) < N         # task N: + Measure, its key M, Copy,   <>  assert len(allowed) < N         # task N: + the weld list and its CSV 
+== fresing_render/pccheck/checks.py: 5 hunks, median 132 lines
+     1 @line("panel.app_layout", "Started without the app's layout: the left   <>  @line("panel.side_look", "Side panel look: step bars, function rows, g
+     1 @line("assets.picker", "Assets window: the tabs, ~N items of your own,  <>  @line("libraries.travel_check", "Travel check: an asset that may not b
+     1 @line("anim.bars", "Steps as bars on the time line: drag, stretch, scr  <>  @line("libraries.travel_check", "Travel check: an asset that may not b
+     1 @line("motion.realistic", "Exploded views: realistic take-apart (each   <>  @line("anim.xview", "Play an exploded view: a step, a saved scene, the
+     1 def off(a, b, keys=None):  <>  def off(a, b):
+== fresing_render/blender/form_window.py: 5 hunks, median 2 lines
+     1 "fresing.xv_window",                            # task Nc: Exploded vi  <>  "fresing.library_add",                          # task N: + Add a libr
+     1 "fresing.add_from_project",                     # task N: Add model fr  <>  "fresing.library_add",                          # task N: + Add a libr
+     1 "fresing.sea_preset_save",                      # task N: Save as my s  <>  "fresing.render_view",                          # task N: Render this 
+     1 "fresing.import_settings",                      # task N: a STEP file'  <>  "fresing.assets_use_new",                       # task N: Use the new 
+     1 "fresing.mat_save", "fresing.mat_from_blender",  # task N: Save as my   <>  "fresing.weld_list",                            # task N: the weld lis
+== CLAUDE.md: 4 hunks, median 12 lines
+     1 - `bpy.ops.wm.redraw_timer` draws only the regions that are tagged: a   <>  - `bpy.data.temp_data()` + `libraries.load` into it aborts or segfault
+     1 - A bare `ob.update_tag()` tells Blender N that *everything* of the ob  <>  - The clash check's memory on a big model went into things made for ev
+     1 - The clash check's memory on a big model went into things made for ev  <>  - Setting a ND view's `show_region_hud` (the "Adjust Last Operation" b
+     1 - A bare `ob.update_tag()` tells Blender N that *everything* of the ob  <>  - Setting a ND view's `show_region_hud` (the "Adjust Last Operation" b
+== docs/USER-GUIDE.md: 3 hunks, median 47 lines
+     1 <a id="assets-window"></a>  <>  <a id="own-material"></a>
+     1 <a id="exploded-views"></a>  <>  N. Select the subassembly to explode, in the view or in N Structure. "
+     1 **Where the pack comes from.** **Install.bat** puts the pack beside th  <>  <a id="use-new-looks"></a>
+== THIRD-PARTY-NOTICES.md: 3 hunks, median 2 lines
+     1 **The Toolbox format's reference code** (task N, tag `vN` since task N  <>  **The Toolbox format's reference code** (task N, tag `vN` since task N
+     1 | `tests/data/house/hsf-vN/` – a pinned copy of the house scene format  <>  | `tests/data/house/hsf-vN/` – a pinned copy of the house scene format
+     1 | N | `Fresing-nl/house-scene-format` has **no licence file**, and a c  <>  | N | ~~`smholte/house-scene-format` has no licence file~~ | **Closed 
+== fresing_render/licenses/THIRD-PARTY-NOTICES.md: 3 hunks, median 2 lines
+     1 **The Toolbox format's reference code** (task N, tag `vN` since task N  <>  **The Toolbox format's reference code** (task N, tag `vN` since task N
+     1 | `tests/data/house/hsf-vN/` – a pinned copy of the house scene format  <>  | `tests/data/house/hsf-vN/` – a pinned copy of the house scene format
+     1 | N | `Fresing-nl/house-scene-format` has **no licence file**, and a c  <>  | N | ~~`smholte/house-scene-format` has no licence file~~ | **Closed 
+== tests/data/guide_questions.json: 2 hunks, median 7 lines
+     1 ["ready-made steps", ["ready-made-steps"]],  <>  ["brochure picture", ["brochure"]],
+     1 ["graphics card too hot", ["render-pace"]],  <>  ["poly haven", ["poly-haven"]],
+== docs/COMPANY-USE.md: 2 hunks, median 14 lines
+     1 | N | **Update check**: reads one small file, `index.json` (the newest  <>  | N | **Update check**: reads one small file, `index.json` (the newest
+     1 (`https://github.com/Fresing-nl/CAD-render-animation/releases`): `inde  <>  (`https://github.com/smholte/CAD-render-animation/releases`): `index.j
+== fresing_render/core/toolbox.py: 2 hunks, median 7 lines
+     1 The format is ``Fresing-nl/toolbox-format`` tag vN (pinned in ``tests/  <>  The format is ``smholte/toolbox-format`` tag vN (pinned in ``tests/dat
+     1 MAX_SIZE = N**N - N       # bytes: no file is larger, JavaScript canno  <>  REPLY_GIVE_UP = N * N  # s a result is tried again (a manifest held) b
+== fresing_render/licenses/COMPANY-USE.md: 2 hunks, median 14 lines
+     1 | N | **Update check**: reads one small file, `index.json` (the newest  <>  | N | **Update check**: reads one small file, `index.json` (the newest
+     1 (`https://github.com/Fresing-nl/CAD-render-animation/releases`): `inde  <>  (`https://github.com/smholte/CAD-render-animation/releases`): `index.j
+== fresing_render/blender/gcode.py: 2 hunks, median 70 lines
+     1 (empty)  <>  ACCEL_MARK = "fr_accel_v"           # task N: the set-up knows the acc
+     1 key = ("prog", _sig(text), tuple(round(x, N) for x in gN), tuple(rapid  <>  mark_accel(scene)
+== fresing_render/blender/surroundings.py: 1 hunks, median 4 lines
+     1 from . import tagged  <>  elif _work().LAYOUT_KEY in ob:
+== fresing_render/blender/libraries.py: 1 hunks, median 14 lines
+     1 def register_source(key: str, entries, picture=None, download=None, sh  <>  def register_source(key: str, entries, picture=None, download=None, sh
+== fresing_render/blender/ops_motion.py: 1 hunks, median 4 lines
+     1 FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys  <>  FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys
+== fresing_render/pccheck/heavy.py: 1 hunks, median 99 lines
+     1 @line("heavy.part_show", "Big machine: a list row shows its parts", "N  <>  @line("heavy.freeways", "Big machine: realistic take-apart", "N", (H,)
+== fresing_render/blender/ops_web3d.py: 1 hunks, median 13 lines
+     1 page = self.filepath or webNd.default_page_path(scene)  <>  path = self.filepath or webNd.default_path(scene)
+== fresing_render/blender/ops_drawn.py: 1 hunks, median 4 lines
+     1 _say(context, self, f"Cable '{item.name}' drawn over {plural(len(item.  <>  _say(context, self, f"Cable '{item.name}' drawn over {plural(len(paths
+== fresing_render/blender/xviews.py: 1 hunks, median 56 lines
+     1 def window_of(scene, uid: str):  <>  def plan_of(scene, view) -> dict:
+== tests/data/compat/fields.json: 1 hunks, median 2 lines
+     1 "pccheck/checks.py"  <>  "core/libraries.py"
+== fresing_render/blender/lessons/crane.py: 1 hunks, median 13 lines
+     1 Step("poses.exploded_views", "An exploded view",  <>  Step("poses.explode", "An exploded view",
+== fresing_render/blender/ui_motion.py: 1 hunks, median 5 lines
+     1 big(box, "fresing.xv_window", "Exploded views…", "FULLSCREEN_EXIT")  <>  big(box, "fresing.explode", "Explode", "FULLSCREEN_EXIT")
+== tests/test_toolbox_forward.py: 1 hunks, median 2 lines
+     1 ti._S["last"] = None                      # a result line another test  <>  ti._S["last"] = None                      # (a result an earlier test 
+== tests/test_tour.py: 1 hunks, median 92 lines
+     1 # task N: the Learning hub for learners  <>  # task N: the Learning hub's crane is a clean customer project (BN row
+== tests/test_stress.py: 1 hunks, median 2 lines
+     1 "stress.orbit", "stress.live", "stress.build", "stress.drag", "stress.  <>  "stress.live", "stress.build", "stress.sea", "stress.drag", "stress.dr
+== fresing_render/core/house_hash.py: 1 hunks, median 2 lines
+     1 github.com/Fresing-nl/house-scene-format, tag vN). No Blender.  <>  github.com/smholte/house-scene-format, tag vN). No Blender.
+== fresing_render/core/house_scene.py: 1 hunks, median 4 lines
+     1 The format is the public repository github.com/Fresing-nl/house-scene-  <>  The format is the public repository github.com/smholte/house-scene-for
+== fresing_render/core/house_snow.py: 1 hunks, median 4 lines
+     1 """Snow layers for a House Planner bake (task N; FORMAT.md section N o  <>  """Snow layers for a House Planner bake (task N; FORMAT.md section N o
+== fresing_render/core/tbf/__init__.py: 1 hunks, median 2 lines
+     1 https://github.com/Fresing-nl/toolbox-format, tag vN (commit ccNcNcNcN  <>  https://github.com/smholte/toolbox-format, tag vN (commit NaaNcdNbNeNe
+== tests/test_learning.py: 1 hunks, median 4 lines
+     1 # a function of the first version is listed only when it was improved   <>  # came after it, or was improved after it (task N: Import STEP, there 
+== tests/test_toolbox_blender.py: 1 hunks, median 4 lines
+     1 PIN = HERE / "data" / "toolbox" / "tbf-vN"  <>  PIN = HERE / "data" / "toolbox" / "tbf-vN"
+== docs/img/panel_8_lifting_path.png: 1 hunks, median 0 lines
+     1 (binary)
+== tools/ci_groups.py: 1 hunks, median 3 lines
+     1 "tests/test_web_tools.py",                # no node on GitHub's Linux   <>  "tests/test_compat_projects.py"}          # task N: no kept test proje

@@ -1,0 +1,17 @@
+00:01.559  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+Info: Saved copy as "late.blend"
+00:10.608  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/late.blend"
+saved at frame 620, opened, played: drawn line apart 0.0000 m (frame 651); worst joint (0.0, 'Quadrant up', 651)
+… built again at frame 620 without Stop: points apart at most 0.00000 m (frame 1)
+   sampled: drawn line apart 0.0000 m (frame 651); worst joint (0.0, 'Quadrant up', 651)
+… Stop, Build: points apart at most 0.00000 m (frame 1)
+   sampled: drawn line apart 0.0000 m (frame 651); worst joint (0.0, 'Quadrant up', 651)
+00:02.098  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+00:12.075  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+re-bake asked: False
+sea switched on after Build against built at sea: drawn line apart 0.0000 m (frame 401); worst joint (0.0, 'Quadrant up', 651)
+… and off again against the still Build: drawn line apart 0.0000 m (frame 651); worst joint (0.0, 'Quadrant up', 651)
+['rna_type', 'name', 'type', 'beaufort', 'state_code', 'fetch', 'hs', 'tp', 'gamma', 'from_deg', 'spread', 'seed']
+00:01.764  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+00:37.349  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+ocean type changed after Build against built with it: drawn line apart 0.0000 m (frame 401); worst joint (0.0, 'Quadrant up', 651)

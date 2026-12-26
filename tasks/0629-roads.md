@@ -1,0 +1,499 @@
+# 0629 – Surroundings O3: roads (0629a – 0629c)
+
+## Lead's review (14 Dec 2026 23:4x) – this file is the brief of 0629a, 0629b, 0629c, 0629d, 0629e
+
+- **The owner's answers:** asked one by one 14 Dec 23:3x – 23:5x – **Q1 seven kinds: yard / site road, lane, country road, street with kerbs
+  and pavements, gravel track, farm track (grass in the middle) – in 0629a–c – and the motorway WITH full interchanges
+  (slip roads, bridges, flyovers) – its own piece 0629e** · Q2 the banks follow at once; "Follow the ground" ticked on a
+  new road, unticked once a height is pinned · **Q3 drive on the right now (white lines, dashes 3 m in 9 m); left-hand
+  traffic later, near the release – keep it in mind: the markings' side is one value per road / kind
+  (`drive="right"`), never hard-coded** · **Q4 crossings AND roundabouts now – piece 0629d** · Q5 the pad stays flat,
+  the road takes its height there with a warning line.
+- **0629a's API leaves room** for 0629d / 0629e: junction kinds (T, crossing, roundabout), a road part that is a deck
+  above the ground (bridge / flyover – the heightfield cannot carry it), the motorway's section (two carriageways,
+  central reserve, barriers, hard shoulder). Name them in `ROADS-API.md` even where 0629a builds only the T-junction.
+- **Lead items:** `core/path_c2.py` is **0629a's** (0598's drive build will import it – no V0 task exists yet);
+  `AFTER_UPDATE` from `_sync_tiles` – whichever of 0628b / 0629b merges first; the `STROKE_END` hook in
+  `ops_maker_terrain.py` – 0629c; the pad's order against roads (R2) = the pad wins (Q5). 0631's `_seg_dist`: two
+  copies for now (0631a keeps its own).
+- **Order:** **0629a now** (no version) – its `core/terrain.py` change (`Stamp.areas`, `refresh_areas`) after **0628a**
+  merged (merge `main` first) → 0629b (after 0629a) → 0629c (after 0629b; its own step in `ui_maker_outdoor.py`) → **0629d** crossings + roundabouts
+  (after 0629c) → **0629e** the motorway with interchanges (after 0629d; **findings first inside the task**: bridges /
+  flyovers as objects over the terrain, ramps' grades, what the drive curve of 0598 needs; pictures for the owner's OK
+  before the build part).
+- **0584c's rules apply** (they may post-date the draft): never a version number on the branch – `since="next"`,
+  `changes/<task>.md`, the claim by `python3 tools/ci_status.py --claim --when-free` in the background, then
+  `tools/stamps.py --land`. Where a piece below says "merged with a version" / "no version", that is the land step's
+  job (`--claim --no-version` for an API piece that ships nothing visible).
+- **Take files from the prep branch with `git show origin/<prep branch>:<file>`; never merge the prep branch.**
+- **Running beside it (14 Dec 23:xx – re-check `git for-each-ref` at your start):** 0623b (`ui_maker_workshop.py`,
+  `maker_simple.py`, `props.py` FRMaker, `ops_maker_cranes.py`) · 0623c (`maker_cranes.py`, `maker_workshop_draw.py`,
+  `ops_maker_workshop.py`) · 0699 (`maker_doors.py`, `core/workshop_doors.py`, `joints.py`) · 0690 (gear window:
+  `gear_nodes.py`, `gear_window.py`, `ops_gear.py`, `ui_gear.py`, `core/gear_layout.py`, `core/lifting_set.py`,
+  `core/lifting_pictures.py`) · 0691 (`lifting_plan.py`, `lifting_path.py`, `core/lifting_sheet.py`) · 0693 / 0715
+  (`paths*.py`) · 0695 (`core/web3d_lead.py`, `web/fr_page.js`) · 0702 (sea) · 0703 (`queue.py`) · 0704 (asset picker
+  files) · 0706 (backups) · 0708 (`models_listing.py`, `copy.py`) · 0711 (`travel_check.py`, `pick.py`) · 0713
+  (lessons) · 0714 (decals) · 0718 (`web3d.py`, `ui_web3d.py` – merging) · waiting: 0700 (`maker_workshop.py`,
+  `ops_maker_workshop.py`, `maker_simple.py`, `props.py` `_ws_*`), 0705 (units), 0623d. In a shared file: your
+  functions only; whoever merges second merges `main`.
+
+
+**Was the draft of prep P0629 (`tasks/0629_prep/`, prototype on `prep/0629-roads`); now the brief.**
+
+*Written by the prep session of 14 Dec 2026 (`tasks/0629_prep/DESIGN.md`, prototype on `prep/0629-roads`). The lead
+turns this into the real brief(s) `tasks/0629-roads.md` and decides the split, models and order. The owner's answers to
+DESIGN.md's questions go in before it starts.*
+
+---
+
+# 0629a – Road core (pure Python)
+
+**Who:** worker · **Status:** done · **Branch:** `claude/pensive-fermi-dohyg5` (the session's branch) · **Model:** Opus · effort High
+**Started by:** Claude Code on the web, 14 Dec 2026 · **Area:** `core/path_c2.py` (new), `core/roads.py` (new), `core/terrain.py` (small,
+additive), `tests/test_roads.py`; no version (like 0627a)
+
+## Goal
+
+Roads on the terrain worked out in plain Python – drawn as points, with their own heights, banks cut and filled into
+the ground, kerbs, pavements, painted or ribbon surfaces, T-junctions without a step – the same ground every time, with
+a hand-over note the Blender piece and the Roads step build on.
+
+## Background
+
+- Study 0571 (O3 = yes; `core/roads.py`, Opus · High; the owner: "must look real" – 0633 does the looks). Design and
+  numbers: `tasks/0629_prep/DESIGN.md` (read it first: "The line", "The road", "Changes to 0627's core").
+- The prototype on `prep/0629-roads` (`core/path_c2.py`, `core/roads.py`, `tests/test_roads.py`, the
+  `core/terrain.py` diff): take it, then finish and harden it.
+- Measured on the web machine: a 262 m road added in 0.15 s, a point dragged 0.10 s, a brush dab beside it 1.5 ms, the
+  ground bit for bit the same; with `Stamp.areas()` a diagonal road moves in 0.15 s instead of 1.18 s.
+- 0598's `DRIVE-API.md` v2: the C2 curve with chord-length knots and hidden helper points; `Surface.height` holds all a
+  wheel feels; "Drive along this road" (`from_road`).
+- 0628's contract: a road's `keep(X, Y, reach)` keeps plants off; it marks its tiles dirty.
+
+## Done when
+
+- [x] `core/path_c2.py` (`helpers`, `tangents`, `Line`) – **one module with 0598 V0's drive curve**: if V0 is merged,
+      use its curve and keep `Line`'s calls; if not, V0 will import this (ask the lead).
+- [x] `core/roads.py` as in DESIGN.md: `RoadKind`, `KINDS` (the owner's answer to question 1), the stamp `Road`
+      (settings, `areas`, `locate`, `section`, `shape`, `paint`, `keep(reach)`, `base_changed`), `new`, `add`, `fit`,
+      `move`, `join`, `fit_stale`, `roads`, `surface_z`, `mesh`, `hidden_faces`, `lane_line`, `problems` (the pad
+      warning of R2 added). Only + − * / sqrt floor in what decides a height.
+- [x] `core/terrain.py`: `Stamp.areas()` and `Terrain.refresh_areas()` used by add / move / remove – **after 0628a's
+      change is merged** (merge `main` first); the terrain tests unchanged and green.
+- [x] Tests: the prototype's 15 + a **golden file** of heights along a fixed road on a fixed site (a change that moves
+      the ground fails), a 1 km road's add / drag times written in the report, two roads crossing without a join
+      refused in words (R3), the store round trip with three roads and a join.
+- [x] An **independent tester** (an agent that did not write the code) tries to break it from DESIGN.md: a road along
+      a tile seam, a hairpin tighter than the width, two points on one spot, a road off the area, a join to its own
+      end, a join to a gravel track, a side road of a side road, NaN-free on a cliff; findings sent back and fixed.
+- [x] `tasks/0629/ROADS-API.md`: the functions, data and units 0629b / 0629c and 0598 call; the contract (DESIGN.md
+      "Contract for later tasks", "For the wheels") word for word.
+- [x] Report filled in; merged without a version (a pure-core piece).
+
+## Report (14–15 Dec 2026)
+
+**What changed**
+- `core/path_c2.py` (new): the C2 line with chord-length knots, hidden helpers, loops and end directions; `knot_s` one
+  station per clicked point (a doubled click included); a line that turns straight back on a point is refused in words,
+  `turns_back()` finds any cusp. 0598 V0 is not merged: it imports this module (ROADS-API §1).
+- `core/roads.py` (new): the six kinds of the owner's Q1 (yard, lane, country road, street with kerbs and pavements,
+  gravel track, farm track with grass in the middle), `drive` per road ("right" now), the stamp `Road` and every call of
+  the brief, plus `pin` / `unpin`, `insert_point`, `delete_point`, `drag_point`, `unjoin`, `remove`, `crossing`,
+  `lane_offset`. Crossings without a join and a road crossing itself are refused in words (R3); the pad stays flat and
+  a road across it gets a warning line (R2). Every change is all or nothing (side roads included).
+- `core/terrain.py`: `Stamp.areas()` + `Terrain.refresh_areas()`. **Made before 0628a** (the brief said after it is
+  merged): 0628a has not started, and a three-way merge of this change with 0628a's prototype `terrain.py` gave no
+  conflict, so waiting would only have kept the slow drag. The terrain's 530 tests are unchanged and green.
+- `tasks/0629/ROADS-API.md`: the hand-over note (contract and "For the wheels" word for word, room for 0629d / 0629e,
+  measurements); `tasks/0627/TERRAIN-API.md`: one change-log line.
+
+**Tests:** `tests/test_roads.py` 37 (the prototype's 15 + loops, kinds, lanes / drive, crossings, joins, side of side,
+pins, points, pad, store round trip with three roads and a join, golden heights `tests/data/roads_golden.json`, exact
+`refresh_areas`); `tests/test_roads_breakers.py` 87 (the independent tester's). With the terrain suites: 718 passed.
+
+**Independent tester** (one subagent, did not write the code; worked from DESIGN.md and the brief): 87 cases, 30 failed
+at first – all fixed, none of its tests changed:
+- the line: NaN tangents on a road drawn out and back on one line and on a loop through points on one line (now refused
+  in words); a pin on a doubled click went to the wrong point (`knot_s` was one per different point);
+- values of the wrong kind (None, a word, a list, a tick box for a width; "2" for a bank slope; bad xy in point edits)
+  came out as TypeError / ValueError or were kept – now `TerrainError` in words, nothing changed;
+- a refused change deep in a chain of 32 side roads left the chain half moved – now every road is put back (the ground
+  bit for bit);
+- a main road moved 10 or 20 m sideways silently dropped its side road – now the side road's end follows however far
+  (a side road that cannot stay on it refuses the whole change in words);
+- a lane meeting a street 12° off square met a 12 cm kerb wedge in its mouth – now that wedge comes down to the main
+  carriageway (a dropped kerb; a sixth number on a joined end says how far: before the baseline, nothing stored yet);
+- a pin the road could reach broke its steepest grade (8 % on a 6 % road) – pins now pull in at half the grade and
+  their bump is wide enough; pins drifted by ~1 cm when points were dragged with "Follow the ground" off – now exact;
+  deleting a pinned point left its 4 m hump – now the road is fitted again;
+- the same road drawn from the other end got heights metres apart – the grade clip now runs both ways and averages.
+  This moved the golden heights (up to 0.80 m on 231 of 1,457 points, on purpose); the file was written again.
+
+**Measured** (web machine, 4 cores; `tasks/0629/measure_1km.py`, a 1,116 m road on a 1 km × 1 km site at 0.5 m):
+add 0.46 s, drag a point 0.50 s, width without refit 0.48 s, stroke-end refit 0.49 s, side street add / join 0.14 /
+0.16 s, main road dragged with a side road 0.72 s. Without `Stamp.areas`: add 1.18 s, drag 2.42 s, main + side 3.61 s.
+
+**Runs:** 1 lane run (green); 3 `[full run]`s – the 1st red only in `test_stamps_breaker.py` (its date was pinned to 14 Dec, the run passed midnight; fixed on main by task 0695), the 2nd red only in `test_ci_tools.py` (146 jobs over the 145-job cap, raised on main by task 0698), the 3rd green after re-running the known flaky `test_drag_is_no_slower_with_the_plan`; after the claim: a lane run on the merge with main (green) and one full run started by hand on that merge (green, 149 jobs, 11.3 min), because main had brought shared files (`props.py`, the package's `__init__.py`) and the push of a no-version task runs as a lane run, not a catch-up. GitHub was short of runners: each of the first three full runs took about 1.5 h.
+
+**Open points**
+- A drag of a long road refits and refreshes the whole road (~0.5 s for 1 km): if 0629c finds it slow, refit only the
+  stretch near the dragged point (ROADS-API §8).
+- A side road joined so far off square that its kerb wedge reaches past the main road's middle (the mouth's reach is
+  capped at the main road's half width) can still show a sliver of kerb; the mouth's pavement keeps the pavement paint (cosmetic, 0633).
+- The ribbon of a skewed mouth: the main road's kerb faces are left out over the side road's corridor widened by the
+  angle (`_gaps`); the Blender picture is 0629b's to check.
+
+## Not in this task
+
+Blender files, the Outdoor tab, `maker_terrain.py`. The looks (0633). Crossings and roundabouts (question 4).
+
+---
+
+# 0629b – Roads in Blender
+
+**Who:** worker · **Status:** done (15 Dec, 0.2.570) · **Branch:** `ccr-36f80ae9-z96aoh` (the session's branch) · **Model:** Opus · effort High
+**Area:** `blender/maker_roads.py` (new); additive: `blender/maker_terrain.py` (hook calls only), `pccheck/lines/scene.py`,
+`pccheck/heavy.py`, a tour set, `tests/data/compat/fields.json`
+
+## Goal
+
+Roads drawn on the terrain show in the view and in renders: asphalt with its markings, kerbs and pavements, no ground
+poking through, saved small and right after save, open and undo.
+
+## Background
+
+- `tasks/0629_prep/DESIGN.md` ("Blender"), `tasks/0629/ROADS-API.md` (0629a), 0627b's `maker_terrain.py` (tiles,
+  `AFTER_UPDATE`, save / refill / undo).
+- The prototype `blender/maker_roads.py` on `prep/0629-roads`: ribbons, the three materials, `fr_hide` + the "FR
+  terrain hole" modifier, the tile hook – take it as a start. `tasks/0629_prep/measure_blender.py` made
+  `img/roads.jpg`: ribbons 62 ms for three, a dragged point 0.28 s with everything.
+
+## Done when
+
+- [x] Ribbons (one object per ribbon road, tags `fr_road` / `fr_roads`, unselectable), the markings from the UVs and
+      `fr_road_mark` (no texture, no driver), the hidden ground faces under ribbons (none seen through, none missing
+      at a mouth – a test reads the visible ground against the ribbon, as `measure_core.py ribbon` does).
+- [x] Save / open / undo: ribbons emptied at save like the tiles and written again at the refill, at open and after an
+      undo; `AFTER_UPDATE` also called from `_sync_tiles` / the refill (**unless 0628b did it**).
+- [x] The ribbons are left out of the clash check, Place the machine, the sorting and the travel check (they are
+      ground).
+- [x] `fields.json`: `fr_road`, `fr_roads`, `fr_road_style`, `fr_road_half` recorded as **derived**
+      (`python3 tools/compat_fields.py --record`). No new choice field (the road settings are in `fr_terrain_meta`).
+- [x] PC check: Full line `scene.roads` (a street, a side street joined, a country road; picture; the ground under the
+      ribbon checked) and Heavy line `heavy.roads` (a 1 km road on a 1 km site: add, drag, the view's frame rate with
+      the holes on every tile). Tour stop "roads" in the outdoor set (`check` = the number of ribbons + hidden faces).
+- [x] Report filled in, version + CHANGELOG at the claim as usual.
+
+## Not in this task
+
+The Roads step and its tools (0629c). The core (0629a). The looks (0633).
+
+## Report (15 Dec 2026)
+
+**What changed**
+- `blender/maker_roads.py` (new): one object per ribbon road in the collection "FR roads" (tags `fr_road` /
+  `fr_roads`, `hide_select`), its mesh rewritten in place (never a new datablock from a hook – CLAUDE.md §8, task
+  0682); three materials (asphalt, kerb, pavement) whose markings come from the UVs, `fr_road_style` / `fr_road_half`
+  on the object and `fr_road_mark` on the points (Attribute nodes: no picture, no driver); the ground faces under a
+  ribbon get `fr_hide` and the tiles one Geometry Nodes "FR terrain hole" (Delete Geometry). The tile hook
+  (`AFTER_UPDATE`) writes only the ribbons whose road meets the changed tiles. Save empties the ribbons like the tiles;
+  the refill, open and undo write them again. The page calls 0629c needs (`add`, `change`, `drag_point`,
+  `insert_point`, `delete_point`, `join`, `unjoin`, `pin`, `unpin`, `remove`, `fit_stale`) are one change each.
+- `blender/maker_terrain.py` (additive): `_sync_tiles` collects the tiles it filled and `current()`, `grow()`, the
+  refill and `refill_empty()` call `AFTER_UPDATE` with them (0628b had not merged when this was done – whoever merges
+  second keeps one call).
+- **0629a's core changed** (`core/roads.py`, found when the ribbons were drawn – details and numbers in
+  `tasks/0629/ROADS-API.md` "Changes after the first version"): a joined end keeps the main road's edge, band and
+  band height (`JOIN_LEN` 6 → 76 numbers, derived); the corridor ends on the main carriageway's edge; the side road's
+  ribbon is mitred onto it; the main road's kerb top and pavement make way exactly where the side road's ribbon
+  crosses them (`mouth_gaps`), a 3 mm kerb lip stays under the mitre; the side road's kerbs and pavements run into the
+  main pavement (no bank over it); a joined end's pin has a 6 m landing. **The golden file
+  `tests/data/roads_golden.json` was rewritten** for that (heights near joined ends moved; the rest of the line is the
+  same).
+- Left out of the clash check, Place the machine, sorting and the travel check (they live under the terrain's
+  collection tag; the tests walk each).
+- `fields.json`: `fr_road`, `fr_roads`, `fr_road_style`, `fr_road_half`, `fr_road_mark`, `fr_hide` recorded as derived.
+- PC check `scene.roads` (crane test model: street, side street joined, country road; drag, save / open, picture) and
+  Heavy `heavy.roads`; tour stop "roads" in the outdoor set (its own camera "Tour roads"); both named on the
+  `scene.terrain` function entry (0629c adds the roads' own entry and guide section).
+
+**Tested and measured** (web machine, 4 cores, bpy module)
+- New tests: `test_maker_roads.py` (15, including a real Blender child for Ctrl+Z / redo / save / open –
+  `roads_undo_child.py`, 14 checks), `test_roads_mouth.py` (8: the main carriageway within 1 mm round a skewed mouth,
+  the mitre, every hidden ground face under a ribbon for street / road / lane). Road, terrain, tour (outdoor) tests
+  pass: 146 road + 615 terrain locally.
+- Ground against ribbon (rays down at random points of every ribbon, against the tiles as drawn): at least 2.0 mm
+  under the ribbon at 20,000 points a road (was up to 54 mm above it at the mouth before the core changes); no hidden
+  ground face without a ribbon over it.
+- PC line `scene.roads`: 3 ribbons in 0.33 s, a drag 0.13 s, 2,418 ribbon faces, 7,843 ground faces hidden, render
+  0.8 s (CPU draft). Heavy `heavy.roads` full size: a 1,059 m road on a 1 km site added in 0.35 s, a point dragged in
+  0.36 s, 4,228 ribbon faces, 5,984 ground faces hidden, 256 tiles with the hole modifier, peak 861 MB; the view's
+  frame rate is measured only in the real app (GitHub's Heavy pieces, the owner's PC).
+
+**Runs on GitHub:** 2 full runs + 1 job re-run. The first full run was red in 4 pieces from 2 causes: the ribbons'
+`save_pre` asked `compat.blocked()` on every save, which took the PC check's newer stamp in memory for a look-only
+project, so the newer file was not kept aside (`project.newer` Linux + Windows, `test_compat_review`) – it now asks
+only when there is a terrain, as the terrain's own `save_pre`; and `heavy.roads` on GitHub's Windows (no OpenGL at
+all: the Blender with a window never answered) – on Windows without a graphics card the view's turning is not
+measured (a two-line Windows-only skip, no independent review: it only skips). The second full run: one timing test
+of the lifting lane (`test_lifting_path_app`, 0.446 s against 0.444 s) – re-run, green.
+
+**Landed as 0.2.570** (15 Dec). The merge of `main` met task 0628b (plants) in six files: the terrain's hooks are
+now told every tile after a read or a refill (0628b's call; the tiles `_sync_tiles` filled are dropped from `_FILLED`
+there, `_all`), Grow still tells only the tiles it made (`_flush`); the tour set builds the roads before the plants (the
+plants stand on the final ground), the roads' stop moved to order 296.8 and the PC line `scene.roads` to 2588 (0628b's
+photo swatch and plants took 296.5 / 2585 / 2587); a broken auto-merge of the two `unregister` lines in the package's
+`__init__.py` was fixed by hand. Checked locally on the merge: 894 terrain / roads / plants / split tests, the outdoor
+tour set and its clash test, the PC lines maker.terrain, maker.terrain_photo, scene.plants, scene.roads (all OK).
+The catch-up went **full** (a conflict settled by hand in code): green at the first try (run 49656265847, 151 jobs,
+12 min). In all: 3 full runs + 2 job re-runs.
+
+**Subagents:** none.
+
+**Open points**
+- The ribbons are not in the weather look yet (wet / snow) – 0633.
+- Markings for more than two lanes and the drive side are 0629d / 0629e.
+- A side street that joins steeply: its kerb face in the mouth can be up to ~1.5 cm high (a lip, as a dropped kerb);
+  no ground through it.
+- The mouth's pavement ramp is 2 m (`BAND_RAMP`): a very short side road (< 2 x its width) ramps over most of it.
+
+---
+
+# 0629c – The Roads step on the Outdoor tab
+
+**Who:** worker · **Status:** done (22 Dec) · **Branch:** `claude/nice-davinci-gf76z9` (the session's branch) · **Model:** Opus · effort Medium (Sonnet for
+the guide text)
+**Area:** `blender/ops_maker_roads.py` (new); shared: `blender/ui_maker_outdoor.py` (the new step, after 0628c),
+`blender/maker_map.py` (roads on the Map view), `blender/ops_maker_terrain.py` (the `STROKE_END` hook, one line),
+`core/functions/scene.py`, `core/places.py`, the guide's Outdoor chapter + pictures, tooltips
+
+## Goal
+
+The owner draws a road on his outdoor area with a few clicks, drags its points, joins a side road to it and sees the
+banks and the road change as he goes; the Map view shows the roads.
+
+## Background
+
+- `tasks/0629_prep/DESIGN.md` ("Drawing"), `tasks/0629/ROADS-API.md`; 0598 §13 (how a drawn path is edited – the same
+  feel for drives later); 0627b's brush modal in `ops_maker_terrain.py` (one undo step per stroke, CLAUDE.md §8 task
+  0565).
+- Measured: a click / drag step costs 0.1 s (fit + stamp), 0.28 s with the tiles and ribbons on the web machine.
+
+## Done when
+
+- [x] Step 6 "Roads" instead of the `LATER` line: the list, Add road (kind first), the picked road's settings under it
+      (kind, width, kerb, markings, Follow the ground, the problems in words on a row that is always there).
+- [x] Draw: click on the ground → points (the road shows as you go), Enter ends, Esc cancels; drag a point, click the
+      line to add one, X deletes; an end dropped on another road joins it; right-click a point → Pin the height. One
+      undo step per edit; Ctrl+Z while drawing is right (a test counts steps, CLAUDE.md §8).
+- [x] A brush stroke beside a road with Follow the ground refits it inside the stroke's undo step (`STROKE_END` hook).
+- [x] The Map view draws the roads (their outline, a colour per kind).
+- [x] Function entries (`core/functions/scene.py`: roads, join, pin), `core/places.py`, guide section with
+      `<a id="outdoor-roads">` and pictures (`tools/guide_screens.py`), tooltips (`tools/tooltip_report.py`), a line in
+      `docs/SEARCH-WORDS.md` ("street", "kerb", "path"), a question in `tests/data/guide_questions.json`.
+- [x] A real-app test: draw a road with simulated clicks, join a side road, drag a point, undo twice.
+- [x] Report filled in; merges after 0629b.
+
+## Not in this task
+
+The core (0629a), the ribbons and holes (0629b), crossings and roundabouts, "Drive along this road" (0598's build adds
+it on its side with `lane_line`).
+
+## Report (22 Dec 2026)
+
+**What changed**
+- **6 Roads** on the Outdoor tab (`ui_maker_roads.py`): Add road ▾ with the six kinds, the list (length, "joins Street 1"),
+  the picked road's kind, width, kerbs and pavements, lines, Follow the ground, its points with height and pin, Remove, and
+  two message rows that are always there (problems in words).
+- **Drawing** (`ops_maker_roads.py`): the road stands on the ground from the second click; Enter ends, Backspace takes a point
+  back, Esc drops it; a click on another road joins it there.
+- **No button first** (`maker_roads_view.py`): click a road and its points show; drag a point, press on the line for a new
+  one, X deletes, a right click pins the height. The real road and its banks follow the mouse while a step takes ≤ 0.12 s, on
+  a slower one when the mouse rests 0.2 s; two blue lines always follow. A drag is worked out from where the road was, so
+  only its end counts; a drag that is refused (a crossing) changes nothing and says why. One undo step per edit.
+- **Brush strokes** (and Hills…) beside a road with Follow the ground fit it again inside their own undo step.
+- The **Map** shows the roads, a colour per kind. Functions, guide (3 anchors, 2 pictures), search words, 3 questions, tour
+  stop "roads" (text), PC-check line `scene.roads_edit`.
+
+**Two faults of 0629a / 0629b found and fixed**
+- A road **forgot its kind** when a project was opened again or after Ctrl+Z: every road came back as a "yard"
+  (`Stamp.to_data` wrote the stamp's kind over the road's). It kept its shape. Now stored as `own_kind`; a road saved before
+  this version still comes back as a yard road (pick its kind again).
+- After Ctrl+Z the ribbons were written while the page was drawing, which Blender refuses (an error line in the console). What
+  a ribbon was written from is now kept on the ribbon (`fr_road_key`), so undo brings it back with it.
+
+**Tests:** `tests/test_maker_roads_step.py` 20, `tests/test_roads.py` + 1 (the kinds), real app `ui_test_maker_roads.py`
+19 checks (draw a street, join a lane, drag, pull the end off, Ctrl+Z twice + redo, add / pin / delete a point, a brush
+stroke, the Map). No subagent; no independent tester (the brief asks for none).
+
+**Measured** (web machine, 4 cores, 0.5 m ground, one drag step with banks and ribbons): 256 m wide: side road 0.08 s, main
+road with a side road joined 0.12 – 0.15 s; 512 m wide: 0.09 s and 0.20 – 0.29 s (there the road follows when the mouse rests).
+
+**Runs:** no lane run (built and tested on the web machine); 2 `[full run]`s – the 1st red in 3 of 168 jobs: a rounding
+error in a new test, the guide text in a file of its own (a file must be a `###` section), and once the PC check's
+`heavy.web3d_turn` ("the browser opened no debugging connection", not this change); the 2nd green.
+
+**Model · effort:** Opus · Medium – right.
+
+**Open points**
+- A road through a **pond or river** gives no warning yet.
+- The guide's contents list with 5 Scene & Render open is one row short of its limit on a 1080 screen, and "draw" is close to
+  the guide search's "too common" limit: 0629d adds a `####` section, not a `###`.
+
+---
+
+# 0629d – Roads O3 P3: crossings and roundabouts (lead's brief, 14 Dec)
+
+**Who:** worker · **Status:** done (22 Dec; merges with the train) · **Branch:** `claude/cad-render-task-0629-x9uqew` (the session's branch)
+**Model:** Opus · effort High · **Area:** `core/roads.py` (the junction kinds 0629a left room for), `blender/maker_roads.py`,
+`blender/ops_maker_roads.py`, the Roads step's rows, tests; the visible bits (tour stop, PC-check line, function entry,
+guide section) in this task.
+
+**Goal:** two roads that cross make a crossing (four arms, no step, kerbs round the corners, stop lines); a roundabout
+is placed on a crossing or drawn as a circle with its arms (island, splitter islands, give-way markings, kerb radii
+by the road kinds). Drive on the right (markings' side from the road / kind value – left-hand traffic later).
+
+**Done when:** a golden heights file across a crossing and a roundabout (no step > 1 mm at a seam); an independent
+tester's cases (a roundabout on a slope, five arms, an arm too short, two roundabouts touching – refused in words); a
+real-app test draws a crossing and a roundabout and undoes them; pictures (outside, two views) for the owner's OK
+before the claim; report.
+
+## Design (0629d, 22 Dec 2026)
+
+- **New module `core/road_junctions.py`** (`J`; imported at the end of `core/roads.py`): one stamp kind "junction"
+  (`Junction`: `at`, `kind` crossing | roundabout, `radius`, `ring`, `corner`, `splitters`, `stops`, its plane `z gx gy`,
+  `follow`, `reach`, `roads`, `id`), order 35 = after every road, before bumps, yards, buildings, water and the pad.
+- **Who is on it:** a road with a clicked point exactly on `at` – a point in the middle = goes through, an end = one arm.
+  Roads stay whole. Moving the junction moves those points.
+- **One plane:** fitted to the ground along the arms (at most 4 % / 2.5 %); a road with Follow off gives its own height.
+  Each road carries `nodes` (derived, as `ends` is): the plane, how far the junction reaches back / ahead, the metres it
+  takes to turn into its own cross-section. At the seam both sides are the same formula: no step.
+- **Exact shape** (`Geo`): the distance outside the carriageway's outline = the least of the road edges, the ring and the
+  corner arcs (each touching both edges); beside it the kerb + pavement or shoulder of that edge, one turning into the
+  other round the corner; then banks. No grid, no angles in what `shape` / `paint` write.
+- **One change** (`roads._change`): settings are written straight onto the stamps, the ground is worked out once at the
+  end; refused anywhere = every road and junction as it was.
+- **A road drawn or dragged over another makes the crossing by itself** (`cross=True`, the page); in the core a crossing
+  road without it stays refused. **Refused in words:** arms under 30° apart, an arm too short, junctions that touch, a
+  side road joined inside one, a road over a roundabout that does not end on it.
+- **Ribbon:** its own object per junction in "FR roads"; the roads' ribbons stop at the seams with the same row of points.
+- **Page:** the list shows the junctions too; a tool Roundabout (click the middle – on a crossing it becomes one –, move
+  for the size, click); the middle and the ring dragged in the view with no button first.
+- **Split:** one session builds core → Blender → page; an independent tester (subagent, own worktree) writes tests from the
+  brief and this design; the drive path through a junction and left-hand traffic stay for later tasks.
+
+## Report (0629d, 22 Dec 2026)
+
+**The owner's OK on round 3's pictures, 23 Dec 2026: "Pictures OK, queue it".**
+
+**Round 3 – the owner on round 2's pictures: "Not good enough yet"** (no detail given; judged beside a drawing of a Dutch protected
+roundabout and the guides' sizes; Wikimedia's photos refused the web machine with "too many requests").
+
+- **Shapes:** the ways in and out of a roundabout are tight (6 m corners on the green islands, were 9), so the ring reads as a ring;
+  dashes along the ring's edge across the ways out (Netherlands, Germany, United States).
+- **Surfaces:** grey, patchy asphalt with wheel tracks (along each lane, round the ring; gone at every seam) and a crack here and
+  there; white paint worn through in places; concrete kerbs and pavements in a natural grey, were nearly white.
+- **Green islands are the ground itself** inside a 0.95 m edge: the grass and plants layers grow on them.
+- **The flower bed** is made of rounded shrubs with leaves (low ones with purple tips at the edge, flowering ones inside) and, where
+  there is room, a small tree with several stems.
+- **The pictures** are made on a larger ground with straight streets, trees, grass and buildings, all made with the app's own
+  Surroundings maker, under the app's "Outdoor sun". Cycles.
+- An older project keeps the road materials it has.
+- **Tested** (web machine, 4 cores): the road, junction and maker tests (the second independent tester's 51 and the first one's 52
+  included), the tour set, the guide and list tests, 42 random edits with every country (no hole, no step, no ground showing
+  through), the PC-check lines `scene.roads`, `roads_edit`, `road_junctions`, the real app `maker_roads` 25/25 (before the last speed fix).
+  One old check changed on purpose: the new dashes lie on the way OUT, give-way marks on the way in.
+- **Measured:** moving the roundabout 1.2 – 1.7 s a step (round 2's code on the same machine that hour: 1.2 – 1.6 s).
+- Seen, not changed: a few grass blades stand on the pavement's outer edge (the plants layer works on the 0.5 m ground cells, since 0628b).
+
+**Round 2 – after the owner saw the first pictures** ("Can be much better. look at examples from different contries from
+the internet. for example the netherlands and other contires").
+
+(Its pictures were replaced by round 3's: `tasks/img/0629d_crossing.jpg`, `0629d_roundabout.jpg` (Netherlands),
+`0629d_countries.jpg` (the same roundabout: Netherlands, Germany, United Kingdom, United States).)
+
+- **Country** (a list under Add road; new projects start with Netherlands): Netherlands, Germany, United Kingdom, France, United States or Plain. It sets every road
+  and junction: driving side, lines, give-way marks, zebras, cycle paths, corner islands, the lorry strip, signs, lamps, flowers.
+  Each junction has its own ticks for these too. All shapes and signs are drawn by the app; no foreign picture is in the repository.
+- **Sizes from** (read 22 Dec): SWOV on single-lane roundabouts (NL), UK Traffic Signs Manual chapter 5 and LTN 1/20, the US MUTCD
+  part 3 and NACTO "Don't Give Up at the Intersection"; Germany and France from search summaries of their guides only. They are
+  made to look right, they are no road design (the guide says so).
+- **Room:** where a road is short the corners get tighter by themselves; two junctions close together each get what fits, instead of
+  a refusal. Roads crossing at less than 55° get no cycle paths round them.
+- New `core/road_look.py`; API in `tasks/0629/ROADS-API.md` section 9; function `scene.road_country`, guide section "Roads as in your
+  country"; tour stop and PC-check line `scene.road_junctions` now show the Dutch pair, the line also tries every country.
+- Also: pavements show their paving, their outer edge has no teeth any more.
+- **Independent tester, round 2** (a subagent that did not write the code; `tests/test_road_look_tester.py`, 51 tests): 21 failed = 6 faults,
+  all fixed: an island past the junction's end (US, wide streets); the Netherlands refused where a smaller version fits; white
+  blocks square beside a slanted cycle path; a 16 cm step at a slanted T on a wide road (from round 1); signs on a very large
+  ring; old marks after a road's surface changed. Its 45° case now expects no cycle paths (a decision, see Room).
+- 129 random sequences of 20 edits with country changes: one more fault (a 3 m road with a 3.8 m pavement at a small roundabout),
+  fixed; the 66 after it clean.
+- **Measured** (web machine, 4 cores, other work running): moving the roundabout 1.6 s a step in the PC check, 0.9 s on the
+  real-app test's layout (round 1: 0.6 – 1.0 s), another country for two junctions and three streets 1.6 s.
+- **The owner's wish for later** ("later there should be different roads and signs genereated on bases of the location when
+  generating a map from satelite data and 3d height maps"): not built here. The hook is there (`J.dress(t, "DE")`, a new country = one
+  row); noted for the lead in TASKS.md at 0636.
+
+**Round 1** (its pictures were replaced):
+
+**What changed**
+- **A road drawn (or a point dragged) over another road makes a crossing by itself:** both roads level there, kerbs round
+  the corners, white stop lines on the side that drives in (all roads, the side roads only, or none).
+- **Roundabout** (a tool beside Add road): click the middle – on a crossing, where a side road joins, or on open ground –,
+  move for the size, click. Green island with a kerb, splitter islands, give-way blocks. Up to four arms fit by themselves,
+  five or more need a larger one (the message says how large). A road is connected by ending it on the roundabout.
+- **By hand, no button first:** drag its middle (the roads come along), drag a roundabout's edge for its size, right click
+  pins its height. On the page: Crossing or Roundabout, Diameter, Stop lines, Splitter islands, Corner radius, Height,
+  Remove. One undo step each.
+- **Refused in words, nothing changed:** an arm too short, roads under 30° apart, two that touch, a side road joined inside
+  one, a road over a roundabout it does not end on, a road that comes to one twice.
+- The dark band beside every kerb is gone, and the asphalt runs on over a seam without a change of tone (all roads).
+- New: `core/road_junctions.py`; API in `tasks/0629/ROADS-API.md` section 9; tour stop "road_junctions", PC-check line
+  `scene.road_junctions`, functions `scene.road_crossings` + `scene.roundabout`, guide sections with 2 pictures.
+
+**Tests**
+- `tests/test_road_junctions.py` (golden heights `tests/data/road_junctions_golden.json` across a crossing and a
+  roundabout; largest step at a seam 0.00 mm on the test ground, < 1 mm in every test). 0629a / b's golden heights did not move.
+- **Independent tester** (a subagent that did not write the code): 52 tests in `tests/test_road_junctions_tester.py` – the
+  brief's cases held (slope, five arms, short arm, two touching); **21 failed = 14 faults, all fixed:** deleting a point
+  beside a crossing; a larger corner at a slant (ground 12 cm over the asphalt); a street that bends just outside a
+  roundabout; moving a roundabout past its road's next point; banks after a typed height or size; a road with Follow off
+  lost its own heights (now `Road.own`, saved); a road over a roundabout's kerb; banks over a neighbouring road or
+  junction; a height pinned on or right beside a crossing; the roads' order after undo; a point clicked twice; a road drawn
+  *to* another road's middle; a wrong point number. A road coming to one roundabout twice (seen, no test of its own) too.
+- After the fixes 55 new random sequences of 20 edits: no fault.
+- Real app `maker_roads`: 25 checks (9 new: a crossing drawn, a roundabout put on it, dragged, three Ctrl+Z, redo). One of
+  0629c's checks looked a fixed 0.8 s after a mouse move and failed once on the busy machine: it now waits for the point.
+
+**Measured** (web machine, 4 cores): moving a junction with two roads 0.6 – 1.0 s a step on 256 m ground, so its light outline
+follows the mouse and the ground follows when the mouse rests. Set-up of the test place 2.0 s.
+
+**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364), green at the first attempt: 13 min, 170 jobs. Round 2: a second `[full run]`, because the look changed after the owner's answer (51177583350, 17 min, 170 jobs: one red piece, r56, the lock popup's real-app test `move`, 26/27 – not this task's code; green when that job ran again). Round 3: a lane run (green) and a third `[full run]`, because the look changed again after the owner's second answer (51307722697), green at the first attempt: 15 min, 170 jobs.
+
+**Model · effort:** Opus · High – right (new geometry; the tester's faults were in the rare cases).
+
+**Open points**
+- Gravel verges (roads without a pavement) have small teeth from the 0.5 m paint grid, as on every road since 0629b.
+- A road that kinks a few metres from a crossing folds over (the page says so); the asphalt then stands off the ground there.
+- Making a roundabout larger over a side road's T is refused; putting a new roundabout there takes the T in.
+- The drive path through a junction: a later task.
+
+---
+
+# 0629e – Roads O3 P4: the motorway with full interchanges (lead's brief, 14 Dec)
+
+**Who:** worker · **Status:** running (23 Dec) · **Branch:** `claude/zealous-lovelace-6tem3w` (the session's branch)
+**Model:** Opus · effort High · **Area:** findings first (≤ 1 h, a section `## Findings` here before any code); then
+`core/roads.py` (the motorway section, ramps), new `core/road_decks.py` (decks above the ground), `blender/maker_roads.py`
+(+ new `blender/maker_road_decks.py`), the Roads step, tests, visible bits.
+
+**The owner's words (14 Dec):** motorway "full interchanges" – slip roads, bridges, flyovers.
+**Findings first:** how a road above the ground is drawn and stored next to the terrain's heightfield (a deck object
+with piers and abutments, the ground left under it); ramp grades and lengths (a named source); which interchange
+shapes to offer first (diamond, a trumpet, a cloverleaf?) with a picture each – stop with "WAITING FOR YOU: pick the
+first interchange shapes" if more than one is worth building; what 0598's drive curve needs to drive over a deck.
+**Goal:** a motorway section (two carriageways, central reserve, crash barriers, hard shoulder, markings) drawn as any
+road; on- and off-ramps join it; a road crosses over or under it on a bridge; the picked interchange shapes placed in
+a few clicks. **Done when:** tests as 0629a (golden heights on the deck and the ramps), a real-app test, pictures for
+the owner's OK before the claim, the Heavy PC-check line on a 2 km motorway with one interchange, report.

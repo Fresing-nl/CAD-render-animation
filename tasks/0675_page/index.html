@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0675 – Ready-made camera moves</title>
+<meta name="claude:search" content="A pick page for a study of ready-made camera moves in a render app: orbit, loop, push in, crane up, hero arc, slide, top-down, fly-over, follow, focus pull and shake. Each move has looping clips on a small test crane and an invented ship, four questions with radio choices, tick boxes for the moves and a Copy line that collects the picks.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f4f5f6;color:#1d2226}
+main{max-width:1040px;margin:auto;padding:16px 20px 80px} h1{font-size:24px} h3{margin:0 0 6px;font-size:18px}
+.move{background:#fff;border-radius:8px;padding:14px 16px;margin:14px 0;box-shadow:0 1px 2px #0002}
+.wave{font-size:12px;color:#2e7d32;margin-left:8px} table{border-collapse:collapse;margin:6px 0}
+th{text-align:left;vertical-align:top;padding:2px 10px 2px 0;color:#555;font-weight:600;width:70px} td{padding:2px 0}
+.opt{background:#eef3ee;border-radius:4px;padding:0 5px} .clips{display:flex;flex-wrap:wrap;gap:10px}
+figure{margin:0} video,img{max-width:100%;border-radius:4px;background:#ccc} figcaption{font-size:12px;color:#666}
+fieldset{background:#fff;border:0;border-radius:8px;margin:14px 0;padding:12px 16px;box-shadow:0 1px 2px #0002}
+legend{font-weight:700;font-size:17px} .choice{display:block;padding:6px 0} .choice span{color:#444}
+#copy{position:sticky;bottom:0;background:#1d2226;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center}
+#line{flex:1;font-family:monospace;font-size:13px;word-break:break-all} button{font-size:15px;padding:6px 14px}
+.note{color:#555;font-size:13px}
+</style></head><body><main>
+<h1>Ready-made camera moves – your picks (study 0675)</h1>
+<p>Pick a move, and the camera is placed round your model and plays at once. Each clip below is a prototype on the
+<b>test crane</b> (8 m) and an <b>invented 130 m ship</b>, made with the app's own camera maths on the 4-core web machine
+(Workbench – the 3D view's look, 480 × 270; not a final render). ★ = suggested. Untick a move you don't want.</p>
+<h2>The four questions</h2>
+<fieldset><legend>1 · What is a ready-made move?</legend><label class="choice"><input type="radio" name="what" value="A" checked>
+<b>A move that stays a move ★</b><br><span>A new kind of Camera step (&#x27;Ready-made move&#x27;): it keeps its move and 2–4 options and is worked out again – exactly – at every Build, so it fits a changed model by itself. Want to bend it by hand? &#x27;Make it a curve&#x27; (0528) turns it into a Fly a path step.</span></label><label class="choice"><input type="radio" name="what" value="B" >
+<b>It fills in a Fly a path step once</b><br><span>The move only places the points of today&#x27;s Fly a path step. Simple, but the options are gone once placed and an arc is never quite round.</span></label></fieldset><fieldset><legend>2 · Where do you pick one?</legend><label class="choice"><input type="radio" name="where" value="A" checked>
+<b>Three places ★</b><br><span>The Camera step&#x27;s box gets a 7th choice &#x27;Ready-made ▾&#x27; with picture tiles; the + of 6 Animation gets &#x27;Camera moves ▸&#x27; (one click adds it after the last step); right-click on a part: &#x27;Fly around this&#x27; · &#x27;Push in to this&#x27; · &#x27;Follow this&#x27;.</span></label><label class="choice"><input type="radio" name="where" value="B" >
+<b>A strip of moving tiles</b><br><span>A row of small looping tiles above the steps in 6 Animation; click one to add it.</span></label><label class="choice"><input type="radio" name="where" value="C" >
+<b>Only in the Cameras window</b><br><span>Under &#x27;New camera ▾ › A move…&#x27; of the coming Cameras window (study 0580).</span></label></fieldset><fieldset><legend>3 · How fast on a big model?</legend><label class="choice"><input type="radio" name="pace" value="A" checked>
+<b>A little slower for big things ★</b><br><span>The same move takes 6.6 s on the 8 m crane and 8.6 s on the 130 m ship (+25 % per ten times the size), with Quick · Normal · Calm. Big things move slowly in real films.</span></label><label class="choice"><input type="radio" name="pace" value="B" >
+<b>The same seconds for every size</b><br><span>Every move takes its seconds, whatever the model.</span></label></fieldset><fieldset><legend>4 · When an arc becomes a curve to edit</legend><label class="choice"><input type="radio" name="edit" value="A" checked>
+<b>Keep it round ★</b><br><span>Points every 30° (12 a turn): it strays at most 0.5 % of the distance, and its ends leave in the arc&#x27;s own direction.</span></label><label class="choice"><input type="radio" name="edit" value="B" >
+<b>As today</b><br><span>Make it a curve&#x27;s few points (7 for a whole turn): the model grows and shrinks 2.4 % on each round of a loop.</span></label></fieldset>
+<h2>The moves</h2>
+<p class="note">Clicks today are counted from the app's panels (6 Animation, 5 Scene &amp; Render), not timed with a person.
+With a ready-made move every one of them is 2–3 clicks: + › Camera moves › the move (or right-click on a part), then Build &amp; play.</p>
+<section class="move" id="m-orbit">
+<h3><label><input type="checkbox" name="mv" value="orbit" checked> Orbit</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>Camera step › Orbit (or + › Turn around): goes round the model&#x27;s middle from wherever the camera already is <b>(3 (Turn around) – 8 clicks)</b></td></tr>
+<tr><th>New</th><td>the height (a person&#x27;s eye, middle, high), how close, the way round – placed for you; round a picked part</td></tr><tr><th>Options</th><td><span class=opt>Turn 90 · 180 · 360°</span> · <span class=opt>Height: person&#x27;s eye · middle · high</span> · <span class=opt>Distance: close · normal · roomy</span> · <span class=opt>Round: the model · a picked part</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_orbit_middle.mp4" poster="clips/crane_orbit_middle_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · orbit middle</figcaption></figure><figure><video src="clips/ship_orbit_middle.mp4" poster="clips/ship_orbit_middle_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · orbit middle</figcaption></figure><figure><video src="clips/crane_orbit_high.mp4" poster="clips/crane_orbit_high_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · orbit high</figcaption></figure><figure><video src="clips/ship_orbit_high.mp4" poster="clips/ship_orbit_high_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · orbit high</figcaption></figure><figure><video src="clips/crane_orbit_eye.mp4" poster="clips/crane_orbit_eye_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · orbit eye</figcaption></figure><figure><video src="clips/ship_orbit_eye.mp4" poster="clips/ship_orbit_eye_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · orbit eye</figcaption></figure><figure><video src="clips/crane_orbit_even.mp4" poster="clips/crane_orbit_even_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · orbit even</figcaption></figure><figure><video src="clips/ship_orbit_even.mp4" poster="clips/ship_orbit_even_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · orbit even</figcaption></figure></div></section><section class="move" id="m-loop">
+<h3><label><input type="checkbox" name="mv" value="loop" checked> Loop (closed orbit)</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>+ › Turn around, then Make it a curve (ticks Closed loop) <b>(4 clicks)</b></td></tr>
+<tr><th>New</th><td>plays on and on without a bump; stays a true circle (today&#x27;s curve: 7 points, the model grows and shrinks 2.4 %)</td></tr><tr><th>Options</th><td><span class=opt>Height</span> · <span class=opt>Distance</span> · <span class=opt>Seconds a round</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_loop.mp4" poster="clips/crane_loop_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · loop</figcaption></figure><figure><video src="clips/ship_loop.mp4" poster="clips/ship_loop_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · loop</figcaption></figure></div></section><section class="move" id="m-orbit_part">
+<h3><label><input type="checkbox" name="mv" value="orbit_part" checked> Orbit a part</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>not possible (Orbit always turns round the model&#x27;s middle); by hand: Fly a path through ~8 views + Look at a part + Closed loop <b>(~25 + 8 view moves clicks)</b></td></tr>
+<tr><th>New</th><td>one click on a part: Fly around this</td></tr><tr><th>Options</th><td><span class=opt>Turn</span> · <span class=opt>Height</span> · <span class=opt>Distance</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_orbit_part.mp4" poster="clips/crane_orbit_part_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · orbit part</figcaption></figure><figure><video src="clips/ship_orbit_part.mp4" poster="clips/ship_orbit_part_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · orbit part</figcaption></figure></div></section><section class="move" id="m-push_in">
+<h3><label><input type="checkbox" name="mv" value="push_in" checked> Push in / Pull out (reveal)</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>two saved cameras from the same side (Frame Model, then Frame Selection) + Cut to + Move to <b>(~15 clicks)</b></td></tr>
+<tr><th>New</th><td>one click on a part; the aim slides to it; Pull out = the reveal</td></tr><tr><th>Options</th><td><span class=opt>How close: a little · half · close-up</span> · <span class=opt>In or out</span> · <span class=opt>From the side · front · above</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_push_in.mp4" poster="clips/crane_push_in_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · push in</figcaption></figure><figure><video src="clips/ship_push_in.mp4" poster="clips/ship_push_in_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · push in</figcaption></figure><figure><video src="clips/crane_pull_out.mp4" poster="clips/crane_pull_out_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · pull out</figcaption></figure><figure><video src="clips/ship_pull_out.mp4" poster="clips/ship_pull_out_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · pull out</figcaption></figure></div></section><section class="move" id="m-crane_up">
+<h3><label><input type="checkbox" name="mv" value="crane_up" checked> Crane up / down</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>two cameras placed by flying the view (low, high) + Where I look now ×2 + Cut to + Move to <b>(~11 + 2 view moves clicks)</b></td></tr>
+<tr><th>New</th><td>starts at a person&#x27;s eye on the floor / quay and rises above the top</td></tr><tr><th>Options</th><td><span class=opt>Up or down</span> · <span class=opt>How high: a little · above the top · drone</span> · <span class=opt>With a little push in: on · off</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_crane_up.mp4" poster="clips/crane_crane_up_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · crane up</figcaption></figure><figure><video src="clips/ship_crane_up.mp4" poster="clips/ship_crane_up_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · crane up</figcaption></figure></div></section><section class="move" id="m-hero">
+<h3><label><input type="checkbox" name="mv" value="hero" checked> Hero arc</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>camera 3/4 hero low + lens 24 + Cut to + Orbit <b>(~11 clicks)</b></td></tr>
+<tr><th>New</th><td>at a person&#x27;s eye, wide lens, fitted at every point of the arc (the boom stays in)</td></tr><tr><th>Options</th><td><span class=opt>Lens 24 · 35 mm</span> · <span class=opt>Turn 40 · 60 · 90°</span> · <span class=opt>Way round</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_hero.mp4" poster="clips/crane_hero_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · hero</figcaption></figure><figure><video src="clips/ship_hero.mp4" poster="clips/ship_hero_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · hero</figcaption></figure></div></section><section class="move" id="m-slide">
+<h3><label><input type="checkbox" name="mv" value="slide" checked> Slide past (dolly)</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>two cameras side by side by panning the view + Cut to + Move to <b>(~11 + 2 view moves clicks)</b></td></tr>
+<tr><th>New</th><td>a straight track along the model&#x27;s long side</td></tr><tr><th>Options</th><td><span class=opt>How far: half · whole length</span> · <span class=opt>Look: at the model · straight ahead</span> · <span class=opt>Side</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_slide.mp4" poster="clips/crane_slide_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · slide</figcaption></figure><figure><video src="clips/ship_slide.mp4" poster="clips/ship_slide_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · slide</figcaption></figure></div></section><section class="move" id="m-top_down">
+<h3><label><input type="checkbox" name="mv" value="top_down" checked> Top-down to side</label>
+<span class="wave">★ first build</span></h3>
+<table><tr><th>Today</th><td>Top + Front cameras + Cut to + Move to – Move to flies a straight line, so the model grows 1.4× in the middle; or Make path from saved cameras through three <b>(~9 clicks)</b></td></tr>
+<tr><th>New</th><td>one even arc from the plan view down to the side</td></tr><tr><th>Options</th><td><span class=opt>Ends at: front · side · 3/4</span> · <span class=opt>Down or up</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_top_down.mp4" poster="clips/crane_top_down_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · top down</figcaption></figure><figure><video src="clips/ship_top_down.mp4" poster="clips/ship_top_down_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · top down</figcaption></figure></div></section><section class="move" id="m-fly_over">
+<h3><label><input type="checkbox" name="mv" value="fly_over" > Fly-over</label>
+<span class="wave">later</span></h3>
+<table><tr><th>Today</th><td>Fly a path: 4 × (fly the view + Add this view) + Look <b>(~9 + 4 view moves clicks)</b></td></tr>
+<tr><th>New</th><td>in low, over the top, out the other end – along or across</td></tr><tr><th>Options</th><td><span class=opt>Along · across</span> · <span class=opt>How high above the top</span> · <span class=opt>Look: ahead · at the model</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_fly_over.mp4" poster="clips/crane_fly_over_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · fly over</figcaption></figure><figure><video src="clips/ship_fly_over.mp4" poster="clips/ship_fly_over_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · fly over</figcaption></figure></div></section><section class="move" id="m-follow">
+<h3><label><input type="checkbox" name="mv" value="follow" > Follow a moving part (chase)</label>
+<span class="wave">later</span></h3>
+<table><tr><th>Today</th><td>Ride along + Keep level: rides stiffly on the part, from where the camera already is <b>(7 clicks)</b></td></tr>
+<tr><th>New</th><td>framed on the part; a lag so a swinging hook does not shake the picture</td></tr><tr><th>Options</th><td><span class=opt>Lag: none (= Ride along) · soft · loose</span> · <span class=opt>From: the side · behind · above</span> · <span class=opt>Distance</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_follow_ride.mp4" poster="clips/crane_follow_ride_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · follow ride</figcaption></figure><figure><video src="clips/ship_follow_ride.mp4" poster="clips/ship_follow_ride_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · follow ride</figcaption></figure><figure><video src="clips/crane_follow_chase.mp4" poster="clips/crane_follow_chase_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · follow chase</figcaption></figure><figure><video src="clips/ship_follow_chase.mp4" poster="clips/ship_follow_chase_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · follow chase</figcaption></figure></div></section><section class="move" id="m-focus_pull">
+<h3><label><input type="checkbox" name="mv" value="focus_pull" > Focus pull</label>
+<span class="wave">later</span></h3>
+<table><tr><th>Today</th><td>two cameras at one spot, each its own sharp spot, + Move to (the sharp distance follows from one to the next) – not tried <b>(~16 clicks)</b></td></tr>
+<tr><th>New</th><td>one move: pick the near part and the far part</td></tr><tr><th>Options</th><td><span class=opt>Near part</span> · <span class=opt>Far part</span> · <span class=opt>When: early · middle · late</span></td></tr></table>
+<div class="clips"><figure><img src="clips/crane_focus_pull_strip.jpg" width="720"><figcaption>crane · focus pull (sharp near → sharp far, Cycles)</figcaption></figure><figure><img src="clips/ship_focus_pull_strip.jpg" width="720"><figcaption>ship · focus pull (sharp near → sharp far, Cycles)</figcaption></figure></div></section><section class="move" id="m-shake">
+<h3><label><input type="checkbox" name="mv" value="shake" > Shake on any move</label>
+<span class="wave">later</span></h3>
+<table><tr><th>Today</th><td>not possible <b>(– clicks)</b></td></tr>
+<tr><th>New</th><td>a turn of a fraction of a degree, the same at every Build (a seed); the same look on a 3 m crane and a 130 m ship</td></tr><tr><th>Options</th><td><span class=opt>Kind: hand-held · walking · vehicle · on deck</span> · <span class=opt>Strength</span> · <span class=opt>Seed (another shake)</span></td></tr></table>
+<div class="clips"><figure><video src="clips/crane_push_in_shake.mp4" poster="clips/crane_push_in_shake_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>crane · push in shake</figcaption></figure><figure><video src="clips/ship_push_in_shake.mp4" poster="clips/ship_push_in_shake_strip.jpg" autoplay muted loop playsinline width="480" height="270"></video><figcaption>ship · push in shake</figcaption></figure></div></section>
+<p class="note">Focus pull, blur size at 2560 px with a 50 mm lens (worked out, thin-lens rule): crane {&quot;f/1.4&quot;: {&quot;far_part_when_near_sharp&quot;: 10.7, &quot;near_part_when_far_sharp&quot;: 10.6}, &quot;f/2.8&quot;: {&quot;far_part_when_near_sharp&quot;: 5.3, &quot;near_part_when_far_sharp&quot;: 5.3}, &quot;f/5.6&quot;: {&quot;far_part_when_near_sharp&quot;: 2.7, &quot;near_part_when_far_sharp&quot;: 2.7}};
+ship {&quot;f/1.4&quot;: {&quot;far_part_when_near_sharp&quot;: 7.5, &quot;near_part_when_far_sharp&quot;: 7.4}, &quot;f/2.8&quot;: {&quot;far_part_when_near_sharp&quot;: 3.7, &quot;near_part_when_far_sharp&quot;: 3.7}, &quot;f/5.6&quot;: {&quot;far_part_when_near_sharp&quot;: 1.9, &quot;near_part_when_far_sharp&quot;: 1.9}}. On a big model the blur only shows on parts close to the camera.</p>
+<label>Anything else: <input id="note" size="60" placeholder="optional"></label>
+</main>
+<div id="copy"><span id="line"></span><button id="btn">Copy line</button></div>
+<script>
+function line(){
+  const q=["what","where","pace","edit"].map(k=>k+" "+(document.querySelector('input[name='+k+']:checked')||{value:"-"}).value);
+  const mv=[...document.querySelectorAll('input[name=mv]:checked')].map(x=>x.value);
+  const n=document.getElementById('note').value.trim();
+  return "0675 pick: "+q.join(" · ")+" · moves: "+(mv.join(" ")||"none")+(n?" · note: "+n:"");
+}
+function upd(){document.getElementById('line').textContent=line();}
+document.addEventListener('change',upd);document.addEventListener('input',upd);upd();
+document.getElementById('btn').onclick=()=>{const t=line();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');
+  a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();});
+  document.getElementById('btn').textContent="Copied";setTimeout(()=>document.getElementById('btn').textContent="Copy line",1500);};
+</script></body></html>

@@ -1,0 +1,96 @@
+# 0552 profile of 'a new slide joint on the crane boom (create)': wall 1.339 s, Python (profiled) 1.339 s, rest = Blender's own (C) work
+
+         59230 function calls in 1.339 seconds
+
+   Ordered by: cumulative time
+   List reduced from 173 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    1.339    1.339 /home/user/CAD-render-animation/tasks/0552/everyday.py:324(make)
+        1    1.297    1.297    1.301    1.301 /home/user/CAD-render-animation/tasks/0552/everyday.py:81(update)
+        1    0.002    0.002    0.038    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1504(create)
+        1    0.000    0.000    0.028    0.028 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:2966(_joint_clicked)
+        1    0.000    0.000    0.028    0.028 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:211(joint_clicked)
+        1    0.000    0.000    0.028    0.028 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:156(show)
+        1    0.000    0.000    0.024    0.024 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:88(joint_parts)
+        2    0.001    0.000    0.023    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:73(_meshes)
+       12    0.001    0.000    0.021    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:57(children_recursive)
+       12    0.012    0.001    0.019    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+        2    0.000    0.000    0.006    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:279(users_collection)
+        4    0.006    0.001    0.006    0.001 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:290(<genexpr>)
+       16    0.005    0.000    0.005    0.000 {built-in method builtins.len}
+    27399    0.004    0.000    0.004    0.000 {method 'append' of 'list' objects}
+        1    0.000    0.000    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.000    0.000    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+    24936    0.003    0.000    0.003    0.000 {method 'setdefault' of 'dict' objects}
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:135(_sel_sig)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:291(_hold)
+        2    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1353(_new_empty)
+     1240    0.001    0.000    0.001    0.000 {method 'get' of 'bpy_struct' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/contextlib.py:136(__enter__)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1139(cad_pose)
+     1255    0.000    0.000    0.000    0.000 {method 'extend' of 'list' objects}
+     1269    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+     1256    0.000    0.000    0.000    0.000 {method 'add' of 'set' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1022(chain_reason)
+     1267    0.000    0.000    0.000    0.000 {method 'pop' of 'list' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1105(_evaluated)
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.sum}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:293(<genexpr>)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1384(_add_driver)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1463(check_members)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1420(_attach)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:507(_on_change)
+        3    0.000    0.000    0.000    0.000 {built-in method fromkeys}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:378(refresh_personal)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:58(state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:691(_pixel_angle_handler)
+        3    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1073(chain_world)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1441(_detach)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:986(chain_objects)
+
+
+
+
+==== by own time ====
+         59230 function calls in 1.339 seconds
+
+   Ordered by: internal time
+   List reduced from 173 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.297    1.297    1.301    1.301 /home/user/CAD-render-animation/tasks/0552/everyday.py:81(update)
+       12    0.012    0.001    0.019    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+        4    0.006    0.001    0.006    0.001 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:290(<genexpr>)
+       16    0.005    0.000    0.005    0.000 {built-in method builtins.len}
+    27399    0.004    0.000    0.004    0.000 {method 'append' of 'list' objects}
+    24936    0.003    0.000    0.003    0.000 {method 'setdefault' of 'dict' objects}
+        1    0.002    0.002    0.038    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1504(create)
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:135(_sel_sig)
+       12    0.001    0.000    0.021    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:57(children_recursive)
+        2    0.001    0.000    0.023    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:73(_meshes)
+        2    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1353(_new_empty)
+     1240    0.001    0.000    0.001    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.000    0.000    0.024    0.024 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:88(joint_parts)
+        1    0.000    0.000    0.028    0.028 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:156(show)
+     1255    0.000    0.000    0.000    0.000 {method 'extend' of 'list' objects}
+     1269    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+     1256    0.000    0.000    0.000    0.000 {method 'add' of 'set' objects}
+     1267    0.000    0.000    0.000    0.000 {method 'pop' of 'list' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:293(<genexpr>)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1022(chain_reason)
+        3    0.000    0.000    0.000    0.000 {built-in method fromkeys}
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:136(riders)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1384(_add_driver)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1441(_detach)
+        2    0.000    0.000    0.006    0.003 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:279(users_collection)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1420(_attach)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:986(chain_objects)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1463(check_members)
+        3    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1073(chain_world)
+
+

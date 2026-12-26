@@ -1,0 +1,13 @@
+A. drag the machine into a store on the hill, then move the store 3 m
+  store added, machine still outside: floor -0.122 m, machine's lowest point 0.000 m, machine at (0.0, 0.0), floats +0.122 m; ground there 0.000
+  machine dragged in: floor -0.122 m, machine's lowest point -0.121 m, machine at (45.0, 30.0), floats +0.001 m; ground there -0.272
+  in the store by the app's own test: ['Machine'] | problems: []
+  Fit to the ground says: The machine stands in the Store: its floor stays at 0.00 m, and the ground is fitted to it.
+  store moved 3 m: floor 0.000 m, machine's lowest point -0.121 m, machine at (48.0, 30.0), floats -0.121 m; ground there -0.150
+  problems: [] | ground changed line: False
+B. machine dragged onto the hillside, then a store added round it, then moved
+  machine on the hill at -0.339 m
+  store added round it: floor -0.122 m, machine's lowest point -0.339 m, machine at (45.0, 30.0), floats -0.217 m; ground there -0.272
+  store moved 3 m: floor 0.000 m, machine's lowest point -0.339 m, machine at (45.0, 33.0), floats -0.339 m; ground there -0.150
+C. as A, but 'Edit': the level field / Place X typed
+  X typed 46: floor 0.000 m, machine's lowest point -0.121 m, machine at (46.0, 30.0), floats -0.121 m; ground there -0.150

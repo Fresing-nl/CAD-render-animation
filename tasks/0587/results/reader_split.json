@@ -1,0 +1,330 @@
+{
+"rate": 50.0,
+"kinds": {
+"all": {
+"cpp": 2712,
+"numpy": 612,
+"python": 827,
+"wait": 32
+}
+},
+"spots": [
+[
+"all",
+"_read_step (importer/step_reader.py)",
+{
+"cpp": 1968,
+"numpy": 3,
+"python": 14
+}
+],
+[
+"all",
+"_first_look (importer/tube_mesh.py)",
+{
+"numpy": 14,
+"cpp": 11,
+"python": 30
+}
+],
+[
+"all",
+"_record_normals (importer/step_reader.py)",
+{
+"numpy": 15,
+"python": 12
+}
+],
+[
+"all",
+"_point_normal (importer/tube_mesh.py)",
+{
+"cpp": 32,
+"python": 13
+}
+],
+[
+"all",
+"rings.<locals>.fits (importer/tube_mesh.py)",
+{
+"numpy": 497,
+"python": 372
+}
+],
+[
+"all",
+"_read_step.<locals>.add_node (importer/step_reader.py)",
+{
+"python": 2,
+"cpp": 3
+}
+],
+[
+"all",
+"_part_size (importer/step_reader.py)",
+{
+"cpp": 8
+}
+],
+[
+"all",
+"_label_name (importer/step_reader.py)",
+{
+"cpp": 4
+}
+],
+[
+"all",
+"_mesh_shape (importer/step_reader.py)",
+{
+"cpp": 223,
+"python": 19,
+"wait": 27,
+"numpy": 15
+}
+],
+[
+"all",
+"read_step (importer/step_reader.py)",
+{
+"cpp": 113
+}
+],
+[
+"all",
+"_orient (importer/tube_mesh.py)",
+{
+"numpy": 3,
+"python": 1
+}
+],
+[
+"all",
+"_surface_point (importer/tube_mesh.py)",
+{
+"python": 140,
+"cpp": 204,
+"wait": 5
+}
+],
+[
+"all",
+"(outside the app)",
+{
+"python": 1
+}
+],
+[
+"all",
+"_occ (importer/step_reader.py)",
+{
+"cpp": 22,
+"python": 19
+}
+],
+[
+"all",
+"_plan (importer/tube_mesh.py)",
+{
+"python": 90,
+"numpy": 45,
+"cpp": 43
+}
+],
+[
+"all",
+"_round_sag (importer/tube_mesh.py)",
+{
+"numpy": 8,
+"cpp": 3,
+"python": 6
+}
+],
+[
+"all",
+"_Tube.at (importer/tube_mesh.py)",
+{
+"python": 6
+}
+],
+[
+"all",
+"_Axes.add (importer/step_reader.py)",
+{
+"numpy": 3,
+"python": 6
+}
+],
+[
+"all",
+"_bulk_triangulations (importer/step_reader.py)",
+{
+"cpp": 10,
+"python": 4
+}
+],
+[
+"all",
+"_face_axis (importer/step_reader.py)",
+{
+"cpp": 38,
+"python": 2
+}
+],
+[
+"all",
+"_part_blob (importer/step_reader.py)",
+{
+"cpp": 13
+}
+],
+[
+"all",
+"_mesh_tube (importer/tube_mesh.py)",
+{
+"cpp": 3,
+"numpy": 6,
+"python": 4
+}
+],
+[
+"all",
+"_face_colors (importer/step_reader.py)",
+{
+"python": 4,
+"cpp": 3
+}
+],
+[
+"all",
+"rings (importer/tube_mesh.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"all",
+"_plan.<locals>.<genexpr> (importer/tube_mesh.py)",
+{
+"cpp": 3
+}
+],
+[
+"all",
+"_worth_reading.<locals>.<genexpr> (importer/step_meta.py)",
+{
+"python": 33
+}
+],
+[
+"all",
+"_trsf_to_matrix (importer/step_reader.py)",
+{
+"python": 4,
+"cpp": 1
+}
+],
+[
+"all",
+"_type_name (importer/tube_mesh.py)",
+{
+"cpp": 2,
+"python": 1
+}
+],
+[
+"all",
+"plan (importer/tube_mesh.py)",
+{
+"cpp": 1
+}
+],
+[
+"all",
+"_ring_area (importer/tube_mesh.py)",
+{
+"cpp": 1,
+"numpy": 1
+}
+],
+[
+"all",
+"<module> (importer/step_reader.py)",
+{
+"python": 7
+}
+],
+[
+"all",
+"_worth_reading (importer/step_meta.py)",
+{
+"python": 21
+}
+],
+[
+"all",
+"_read_step.<locals>.store (importer/step_reader.py)",
+{
+"python": 1
+}
+],
+[
+"all",
+"_parse_triangulations (importer/step_reader.py)",
+{
+"python": 6,
+"numpy": 1
+}
+],
+[
+"all",
+"_label_entry (importer/step_reader.py)",
+{
+"python": 1
+}
+],
+[
+"all",
+"_cap (importer/tube_mesh.py)",
+{
+"cpp": 3
+}
+],
+[
+"all",
+"mesh_params (importer/step_reader.py)",
+{
+"python": 1
+}
+],
+[
+"all",
+"part_key (importer/../core/part_hash.py)",
+{
+"python": 2
+}
+],
+[
+"all",
+"_ends_straight_across (importer/tube_mesh.py)",
+{
+"python": 1
+}
+],
+[
+"all",
+"parse (importer/../core/fasteners.py)",
+{
+"python": 1
+}
+],
+[
+"all",
+"read (importer/step_meta.py)",
+{
+"python": 1
+}
+]
+]
+}

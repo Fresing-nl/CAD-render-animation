@@ -1,0 +1,25 @@
+{
+ "about": "The parts of tests/data/test_crane_a.step (invented), as the import's tree gives them: name, the sub-assembly it sits in, kind, copies. A stand-in for the open project in the tool layer's tests (task 0774). touches = parts that touch a part in the CAD pose (a test move leaves them behind unless they move too); cylinder = the joint a cylinder drives and its stroke in degrees; lesson = the crane as the crane lesson leaves it (request 24).",
+ "parts": [
+  {"name": "TEST.CRANE", "parent": "", "kind": "assembly", "copies": 1},
+  {"name": "BASE", "parent": "TEST.CRANE", "kind": "part", "copies": 1},
+  {"name": "PEDESTAL", "parent": "TEST.CRANE", "kind": "part", "copies": 1},
+  {"name": "ISO 4762 M24 x 60 - 12.9", "parent": "TEST.CRANE", "kind": "part", "copies": 4},
+  {"name": "BOOM.ASM", "parent": "TEST.CRANE", "kind": "assembly", "copies": 1},
+  {"name": "BOOM", "parent": "BOOM.ASM", "kind": "part", "copies": 1},
+  {"name": "BOOM.PIN", "parent": "BOOM.ASM", "kind": "part", "copies": 1},
+  {"name": "BOOM.LUFF.PIN", "parent": "BOOM.ASM", "kind": "part", "copies": 1},
+  {"name": "TROLLEY.ASM", "parent": "TEST.CRANE", "kind": "assembly", "copies": 1},
+  {"name": "TROLLEY", "parent": "TROLLEY.ASM", "kind": "part", "copies": 1},
+  {"name": "WHEEL", "parent": "TROLLEY.ASM", "kind": "part", "copies": 2},
+  {"name": "COVER", "parent": "TEST.CRANE", "kind": "part", "copies": 1},
+  {"name": "HYDRAULIC CYLINDER.ASM", "parent": "TEST.CRANE", "kind": "assembly", "copies": 1},
+  {"name": "HYDRAULIC CYLINDER.BARREL", "parent": "HYDRAULIC CYLINDER.ASM", "kind": "part", "copies": 1},
+  {"name": "HYDRAULIC CYLINDER.ROD", "parent": "HYDRAULIC CYLINDER.ASM", "kind": "part", "copies": 1},
+  {"name": "PEDESTAL.LUFF.PIN", "parent": "TEST.CRANE", "kind": "part", "copies": 1},
+  {"name": "ISO 4017 M30 x 120 - 8.8 HDG", "parent": "TEST.CRANE", "kind": "part", "copies": 4}
+ ],
+ "touches": {"BOOM": ["TROLLEY.ASM", "HYDRAULIC CYLINDER.ROD", "BOOM.LUFF.PIN"], "BOOM.LUFF.PIN": ["HYDRAULIC CYLINDER.ROD"]},
+ "cylinder": {"rod": "HYDRAULIC CYLINDER.ROD", "drives": ["BOOM.ASM", "BOOM"], "low_deg": -1.5, "high_deg": 37.6},
+ "lesson": {"joints": [{"name": "Boom", "kind": "ROTATE", "parts": ["BOOM.ASM"], "limits_user": [-1.5, 37.6], "rides_on": ""}, {"name": "Trolley", "kind": "SLIDE", "parts": ["TROLLEY.ASM"], "limits_user": [0, 1750], "rides_on": "Boom"}], "cylinders": ["Luffing cylinder"], "animations": [{"name": "Crane lesson", "steps": ["Boom up", "Trolley out"], "captions": false, "built": true}]}
+}

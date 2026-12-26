@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0572 – Lead motions made of lead motions</title>
+<meta name="claude:search" content="A study pick page for machine motion sliders: one slider that runs several motions, each in its own window. It has a clickable mock-up with draggable bars on a 0 to 100 percent strip, a drawn truck crane that moves, radio-button choices with recommendations and a Copy bar. Like a timeline or sequencer editor for an animation.">
+<style>
+:root{color-scheme:light}
+html,body{background:#fff;color:#1c2430}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 150px;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0;background:#fff}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#b06f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+#bar code{flex:1;min-width:200px;background:#2c3646;color:#fff;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar input{width:220px;max-width:100%;padding:5px;background:#fff;color:#1c2430}#bar button{padding:7px 16px;font-weight:600;cursor:pointer;background:#fff;color:#1c2430;border:0;border-radius:4px}
+#bar small{color:#c3ccd9}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}.bad{color:#b3261e;font-weight:600}.good{color:#2e7d32;font-weight:600}
+.scroll{overflow-x:auto}
+/* the mock-up */
+.mock{border:2px solid #c9d1dd;border-radius:8px;background:#f4f6f9;padding:12px;display:flex;gap:12px;flex-wrap:wrap}
+.panel{background:#fff;border:1px solid #cfd6e0;border-radius:6px;padding:10px 12px;min-width:0}
+.dd{flex:0 0 300px}.ed{flex:1 1 520px}
+.dd h4,.ed h4{margin:0 0 8px;font-size:15px}
+.lm{border-bottom:1px solid #edf0f4;padding:6px 0}.lm:last-child{border-bottom:0}
+.lm .top{display:flex;align-items:center;gap:6px;font-size:14px}
+.lm .top b{flex:1;font-weight:600}.mark{color:#1f6fb2;font-size:12px;font-weight:700}
+.lm input[type=range]{width:100%;margin:2px 0;accent-color:#2d8a4e}
+.lm .st{font-size:12px;color:#6a7484;min-height:16px}
+.btn{font:inherit;font-size:13px;padding:4px 9px;border:1px solid #b7c0cc;background:#fff;color:#1c2430;border-radius:4px;cursor:pointer}
+.btn:hover{background:#eef2f7}.btn.blue{background:#2d6fb7;color:#fff;border-color:#2d6fb7}
+.play{width:30px;padding:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;min-height:22px}
+.chip{font-size:12px;padding:1px 7px;border:1px solid #9fb6cf;border-radius:10px;background:#eef4fb;color:#1f4f80;cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:13px}
+.tools select,.tools input{font:inherit;font-size:13px;padding:2px 4px;background:#fff;color:#1c2430;border:1px solid #b7c0cc;border-radius:4px}
+.strip{position:relative;margin:4px 0 0;user-select:none;touch-action:none}
+.scale{position:relative;height:16px;font-size:11px;color:#6a7484}
+.scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.lane{position:relative;height:30px;border-top:1px dashed #e2e6ec}
+.pause{position:absolute;top:16px;bottom:0;background:repeating-linear-gradient(45deg,#f1f3f6 0 6px,#e3e7ed 6px 12px);border-left:1px solid #d3d9e1;border-right:1px solid #d3d9e1}
+.pause i{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:11px;color:#7b8594;font-style:normal}
+.barx{position:absolute;top:3px;height:24px;border-radius:4px;background:#4f8fd1;color:#fff;font-size:12px;line-height:24px;padding:0 9px;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;box-sizing:border-box;border:2px solid transparent}
+.barx.sel{border-color:#1c2430}.barx.c1{background:#2f8f5b}.barx.c2{background:#c07a12}.barx.c3{background:#7c5cc4}.barx.c4{background:#b8445e}
+.barx::before,.barx::after{content:"";position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;background:#0002}
+.barx::before{left:0}.barx::after{right:0}
+.cursor{position:absolute;top:16px;bottom:0;width:2px;background:#d0342c;pointer-events:none}
+.det{min-height:58px;font-size:13px;border-top:1px solid #e3e7ee;margin-top:8px;padding-top:6px}
+.det input,.det select{font:inherit;font-size:13px;width:60px;padding:1px 3px;background:#fff;color:#1c2430;border:1px solid #b7c0cc;border-radius:3px}
+.det select{width:auto}
+.warn{min-height:40px;font-size:13px;color:#8a4b00;background:#fff8e6;border:1px solid #f0d9a8;border-radius:4px;padding:4px 8px;margin-top:6px}
+.warn.ok{color:#2e6b3a;background:#eef8f0;border-color:#c5e3cc}
+.msg{min-height:18px;font-size:13px;color:#b3261e;margin-top:4px}
+.pv{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pv canvas{width:100%;max-width:560px;height:auto;border:1px solid #d6dbe4;border-radius:4px;background:#fbfcfe}
+.strip5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.strip5 figure{margin:0}.strip5 canvas{width:100%;height:auto;border:1px solid #d6dbe4;border-radius:4px;background:#fbfcfe}
+.strip5 figcaption{font-size:12px;color:#4a5566;text-align:center}
+@media (max-width:700px){body{padding:14px 12px 200px}h1{font-size:21px}.dd{flex:1 1 100%}.strip5{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<h1>0572 – Lead motions made of lead motions</h1>
+<p class="lead">Study, 7 Dec 2026. Your wish: "the entire motion is from 0 % to 100 % … from 0–75 % motion 1 is going,
+motion 2 between 25 %–50 % and another between 75 % and 100 % … run all motions at once or at separate times
+through the slider". Below: how it would work, a mock-up you can click (the crane is a drawing; the numbers follow the
+prototype's rules, which are tested in Python), the lead's and my suggestions as choices, and what would be built.
+Nothing in the app is changed yet. Pick below and press <b>Copy</b>.</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>A row of a lead motion can be another lead motion.</b> It runs inside its own window of the slider (a bar), the
+whole way (0 → 100 %), part of it (0 → 60 %) or backwards (100 → 0 %). "All at once" and "One after another" are two
+buttons that lay the bars out; you can drag them after that.</li>
+<li><b>One rule for everything</b>, the same as today inside one lead motion: before its bar a motion stands at its
+start, after its bar at its end. When two bars move the same joint, <b>the bar that started last has it</b>. The edit
+window warns when two bars move one joint at the same time, and when a joint would jump.</li>
+<li><b>Fast:</b> a slider step of a motion made of 10 motions × 10 joints costs <b>0.18 ms</b> in the prototype (one
+level deeper 0.43 ms) – nothing next to moving the joints themselves.</li>
+<li><b>Inside each other:</b> up to 4 deep; a motion that would end up running itself is refused with a sentence.</li>
+<li><b>The 3D web page and animation steps need nothing new</b> but the rows of the new kind: the page's joint clips stay
+as they are (tested: the page's sum gives the app's places along the whole slider).</li>
+<li><b>Recommended extras (★):</b> named stops on the slider (Stowed / Transport / Working), "Make the way back" as its
+own lead motion you can reorder, children's sliders that follow, each motion played at its own pace. Clash check
+along the slider: later.</li>
+<li><b>Multi-crane lift plans (0573)</b> can use the same core: one master slider over several cranes' motions, plus
+events ("crane 2 carries the load") at a slider position.</li>
+</ul>
+
+<h2>Your example on an invented truck crane</h2>
+<p>"Set up for work" = <b>Outriggers</b> 0–75 % · <b>Boom up</b> 25–50 % · <b>Slew to work</b> 75–100 %. The pictures
+are drawn from the prototype's numbers (Python), the same the mock-up below works out in your browser:
+<span id="selfcheck">…</span></p>
+<div class="strip5" id="strip"></div>
+
+<h2>The mock-up – click and drag</h2>
+<p>Left: the top bar's <b>Lead motions ▾</b> drop-down as today – one slider per lead motion; a lead motion made of
+others shows like any other, with a small ◆. Right: its edit window. Drag a bar to move it, drag its ends to change its
+window, click it to change what part of the motion it runs. Move the slider at the bottom (or ▶) to see the crane.</p>
+<div class="mock">
+ <div class="panel dd"><h4>Lead motions ▾</h4><div id="ddlist"></div></div>
+ <div class="panel ed">
+  <h4>Edit lead motion: <select id="edsel" class="btn"></select></h4>
+  <div class="tools">
+   <button class="btn" id="b_all">All at once</button>
+   <button class="btn" id="b_seq">One after another</button>
+   <label><input type="checkbox" id="b_pace" checked> each at its own pace</label>
+   <label>overlap <input type="number" id="b_ov" value="0" min="0" max="30" style="width:44px"> %</label>
+   <button class="btn" id="b_pause">Add pause after</button>
+  </div>
+  <div class="tools">
+   <select id="addsel"></select><button class="btn" id="b_add">Add</button>
+   <button class="btn" id="b_back">Make the way back</button>
+   <button class="btn" id="b_stops">Stops at the bar ends</button>
+   <span id="secs"></span>
+  </div>
+  <div class="strip" id="strip_ed"></div>
+  <div class="det" id="det"></div>
+  <div class="warn" id="warn"></div>
+  <div class="msg" id="msg"></div>
+  <div class="pv"><canvas id="cv" width="560" height="330"></canvas></div>
+ </div>
+</div>
+
+<h2>The choices</h2>
+<p>★ = my recommendation. Each choice says what you would see.</p>
+
+<div class="choice"><h3>1 · What a bar can run</h3>
+<div class="opt"><label><input type="radio" name="q1" value="part-and-back" checked> <span class="star">★</span> The whole motion, part of it, or backwards</label>
+<p>A bar says "Boom up · 0 → 60 %" or "Boom up · 100 → 0 %". One lead motion "Boom up" serves going up, half way and
+down – no copies.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="whole"> Only the whole motion, forwards</label>
+<p>Simpler to read, but "half way" or "back down" needs its own lead motion.</p></div>
+</div>
+
+<div class="choice"><h3>2 · The edit window</h3>
+<div class="opt"><label><input type="radio" name="q2" value="bars" checked> <span class="star">★</span> Bars on a 0–100 % strip (as in the mock-up)</label>
+<p>Drag, see the order and the pauses at a glance; numbers under the picked bar. Joint rows (today's) get the same bars
+in the build, so one strip shows everything.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="table"> A table of numbers (today's rows: Starts at / Ends at)</label>
+<p>Less to build, harder to see the order.</p></div>
+</div>
+
+<div class="choice"><h3>3 · "One after another" lays the bars out …</h3>
+<div class="opt"><label><input type="radio" name="q3" value="own-pace" checked> <span class="star">★</span> by each motion's own time</label>
+<p>Outriggers 6 s, Boom up 5 s, Slew 4 s → bars of 40 %, 33 %, 27 %, and the composite's time becomes 15 s: every motion
+moves exactly as fast as its own slider plays it. Untick "each at its own pace" in the mock-up for the other way.</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="equal"> in equal bars (like "Order the joints" today)</label>
+<p>A short motion then crawls and a long one rushes.</p></div>
+</div>
+
+<div class="choice"><h3>4 · Two bars that move one joint</h3>
+<div class="opt"><label><input type="radio" name="q4" value="later-wins-warn" checked> <span class="star">★</span> The bar that started last has the joint – with a warning and a "Put it after" button</label>
+<p>The same rule as inside one lead motion today, in the app, in animation steps and on the 3D page. The warning says
+which joint, where, and how far it jumps ("Boom luff jumps at 40 % (by −0.6)"). Try it: drag "Boom up" in the mock-up
+onto "Boom down" of "Up, wait, down".</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="refuse"> Refuse such bars</label>
+<p>Safe, but "up, then a little back" with two bars on one joint can then only be done with overlapping windows that
+do not touch – fiddly.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="mix"> Mix both (average)</label>
+<p>Not recommended: the joint then goes where neither motion meant it to.</p></div>
+</div>
+
+<div class="choice"><h3>5 · Inside each other</h3>
+<div class="opt"><label><input type="radio" name="q5" value="4deep" checked> <span class="star">★</span> Up to 4 deep; a loop is refused with a sentence</label>
+<p>"Rig up" = "Set up for work" + "Boom out" works. Adding "Rig up" into "Set up for work" says: “Rig up” already runs
+“Set up for work” … a lead motion cannot end up running itself.</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="1deep"> One level only</label>
+<p>A lead motion made of others can not itself be used inside another.</p></div>
+</div>
+
+<div class="choice"><h3>6 · Named stops on the slider</h3>
+<div class="opt"><label><input type="radio" name="q6" value="stops" checked> <span class="star">★</span> Yes – click a stop to play there</label>
+<p>"Stowed 0 %", "Transport 40 %", "Working 100 %" as small buttons under the slider – in the drop-down, the Client view
+and on the 3D page. An animation step can say "Lead motion Set up for work to stop Working". "Stops at the bar ends"
+makes them in one click (mock-up).</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="later"> Later</label><p></p></div>
+<div class="opt"><label><input type="radio" name="q6" value="no"> No</label><p></p></div>
+</div>
+
+<div class="choice"><h3>7 · The way back</h3>
+<div class="opt"><label><input type="radio" name="q7" value="make-back" checked> <span class="star">★</span> Same way reversed by default + "Make the way back"</label>
+<p>The slider going down still runs the same way reversed (as today). "Make the way back" adds a second lead motion
+("Set up for work – back") that starts mirrored; reorder its bars (outriggers in last) and use it in a step or with its
+own ▶. Try it in the mock-up.</p></div>
+<div class="opt"><label><input type="radio" name="q7" value="reversed"> Only the same way reversed (as today)</label><p></p></div>
+<div class="opt"><label><input type="radio" name="q7" value="one-slider"> One slider with its own order back</label>
+<p>Not recommended: the slider then means something else going down than going up, and the machine jumps when you turn
+round half way.</p></div>
+</div>
+
+<div class="choice"><h3>8 · Children's sliders while the composite moves</h3>
+<div class="opt"><label><input type="radio" name="q8" value="follow" checked> <span class="star">★</span> They follow, greyed note "moved by Set up for work"</label>
+<p>Move "Set up for work" in the mock-up: "Boom up" goes along. Then pressing "Boom up" ▶ starts from where it really is.</p></div>
+<div class="opt"><label><input type="radio" name="q8" value="stay"> They stay where they were</label><p></p></div>
+</div>
+
+<div class="choice"><h3>9 · A long drop-down</h3>
+<div class="opt"><label><input type="radio" name="q9" value="tick" checked> <span class="star">★</span> A tick "Show in the menu" per lead motion</label>
+<p>Parts only used inside a composite can be left out of the drop-down for a sales person; they stay in the edit list.</p></div>
+<div class="opt"><label><input type="radio" name="q9" value="all"> Always show all</label><p></p></div>
+</div>
+
+<div class="choice"><h3>10 · Make a composite by moving the sliders in order ("Record")</h3>
+<div class="opt"><label><input type="radio" name="q10" value="record" checked> <span class="star">★</span> Yes, in the build of the edit window</label>
+<p>Press Record, drag Outriggers, then Boom up, then Slew; Stop makes the bars in that order, at the times you moved
+them, pauses where you waited (tested in the prototype).</p></div>
+<div class="opt"><label><input type="radio" name="q10" value="later"> Later</label><p></p></div>
+</div>
+
+<div class="choice"><h3>11 · Clash check along the slider (red parts of the slider)</h3>
+<div class="opt"><label><input type="radio" name="q11" value="later" checked> <span class="star">★</span> Later, a task of its own</label>
+<p>It would run the existing clash check at ~100 slider positions. On the 11,000-part Stress model your PC took 38 s for
+791 moments (0327) – fine as a button, too slow while dragging. Best after the build, with the clash lane free.</p></div>
+<div class="opt"><label><input type="radio" name="q11" value="now"> In this build</label><p></p></div>
+</div>
+
+<p><label>Note for the lead: <input id="note" style="width:420px;max-width:100%" placeholder="(optional)"></label></p>
+
+<h2>What would be built (★)</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>Task</th><th>Files</th><th>Model · effort</th><th>Waits for</th></tr>
+<tr><td>B1</td><td>Core: child rows, the rule, loops, warnings, stops, way back, record, seconds, Sequence + events for 0573</td><td><code>core/lead_motions.py</code> (+ tests)</td><td>Opus · High</td><td>the picks</td></tr>
+<tr><td>B2</td><td>Saved fields + the app: rows of kind Lead motion, child renamed / deleted, children follow, Delete asks, model update</td><td><code>props.py</code>, <code>blender/lead_motions.py</code>, <code>reimport.py</code> (check only), <code>tests/data/compat/fields.json</code></td><td>Opus · High</td><td>B1; 0558's branch (animation.py, lead_motions.py)</td></tr>
+<tr><td>B3</td><td>Edit window with bars (strip, drag, buttons, pause, Add with refusals, warnings, Record)</td><td><code>ui_lead_motions.py</code>, <code>ops_lead_motions.py</code></td><td>Opus · High</td><td>B2; 0480g's branch (ui_lead_motions.py)</td></tr>
+<tr><td>B4</td><td>Drop-down: ◆ mark, stops, Show in the menu; Client view; animation step "to stop"</td><td><code>ui_lead_motions.py</code>, <code>ui_topbar.py</code>, <code>lock.py</code>, <code>animation.py</code></td><td>Sonnet · Medium</td><td>B3</td></tr>
+<tr><td>B5</td><td>3D page: child rows + stops in fr_page.js (recursion ~15 lines)</td><td><code>core/web3d_lead.py</code>, <code>blender/web3d.py</code>, <code>web/fr_page.js</code></td><td>Sonnet · Medium</td><td>B2; 0480g merged</td></tr>
+<tr><td>B6</td><td>Guide, tour stop, PC-check line, lesson step (crane)</td><td><code>docs/USER-GUIDE.md</code>, <code>tour.py</code>, <code>pccheck/checks.py</code>, <code>lessons/crane.py</code></td><td>Sonnet · Low</td><td>B4 (B6's pieces go into B3–B5 where CLAUDE.md asks for them in the same task)</td></tr>
+</table></div>
+
+<div id="bar"><b>0572</b><code id="out"></code><button id="copy">Copy</button><small id="fb"></small></div>
+
+<script>
+/* ---------- the prototype's numbers (tasks/0572/make_page_data.py writes this line) ---------- */
+var EXAMPLE = /*EXAMPLE*/{"lead motion":"Set up for work","values":{"0":{"Outrigger":0.0,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"1":{"Outrigger":0.026666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"2":{"Outrigger":0.053333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"3":{"Outrigger":0.08,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"4":{"Outrigger":0.106666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"5":{"Outrigger":0.133333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"6":{"Outrigger":0.16,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"7":{"Outrigger":0.186666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"8":{"Outrigger":0.213333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"9":{"Outrigger":0.24,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"10":{"Outrigger":0.266666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"11":{"Outrigger":0.293333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"12":{"Outrigger":0.32,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"13":{"Outrigger":0.346666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"14":{"Outrigger":0.373333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"15":{"Outrigger":0.4,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"16":{"Outrigger":0.426666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"17":{"Outrigger":0.453333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"18":{"Outrigger":0.48,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"19":{"Outrigger":0.506666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"20":{"Outrigger":0.533333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"21":{"Outrigger":0.56,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"22":{"Outrigger":0.586666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"23":{"Outrigger":0.613333333333,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"24":{"Outrigger":0.64,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"25":{"Outrigger":0.666666666667,"Jack":0.0,"Boom luff":0.0,"Slew":0.0},"26":{"Outrigger":0.693333333333,"Jack":0.0,"Boom luff":0.036,"Slew":0.0},"27":{"Outrigger":0.72,"Jack":0.0,"Boom luff":0.072,"Slew":0.0},"28":{"Outrigger":0.746666666667,"Jack":0.0,"Boom luff":0.108,"Slew":0.0},"29":{"Outrigger":0.773333333333,"Jack":0.0,"Boom luff":0.144,"Slew":0.0},"30":{"Outrigger":0.8,"Jack":0.0,"Boom luff":0.18,"Slew":0.0},"31":{"Outrigger":0.826666666667,"Jack":0.0,"Boom luff":0.216,"Slew":0.0},"32":{"Outrigger":0.853333333333,"Jack":0.0,"Boom luff":0.252,"Slew":0.0},"33":{"Outrigger":0.88,"Jack":0.0,"Boom luff":0.288,"Slew":0.0},"34":{"Outrigger":0.906666666667,"Jack":0.0,"Boom luff":0.324,"Slew":0.0},"35":{"Outrigger":0.933333333333,"Jack":0.0,"Boom luff":0.36,"Slew":0.0},"36":{"Outrigger":0.96,"Jack":0.0,"Boom luff":0.396,"Slew":0.0},"37":{"Outrigger":0.986666666667,"Jack":0.0,"Boom luff":0.432,"Slew":0.0},"38":{"Outrigger":1.013333333333,"Jack":0.005333333333,"Boom luff":0.468,"Slew":0.0},"39":{"Outrigger":1.04,"Jack":0.016,"Boom luff":0.504,"Slew":0.0},"40":{"Outrigger":1.066666666667,"Jack":0.026666666667,"Boom luff":0.54,"Slew":0.0},"41":{"Outrigger":1.093333333333,"Jack":0.037333333333,"Boom luff":0.576,"Slew":0.0},"42":{"Outrigger":1.12,"Jack":0.048,"Boom luff":0.612,"Slew":0.0},"43":{"Outrigger":1.146666666667,"Jack":0.058666666667,"Boom luff":0.648,"Slew":0.0},"44":{"Outrigger":1.173333333333,"Jack":0.069333333333,"Boom luff":0.684,"Slew":0.0},"45":{"Outrigger":1.2,"Jack":0.08,"Boom luff":0.72,"Slew":0.0},"46":{"Outrigger":1.2,"Jack":0.090666666667,"Boom luff":0.756,"Slew":0.0},"47":{"Outrigger":1.2,"Jack":0.101333333333,"Boom luff":0.792,"Slew":0.0},"48":{"Outrigger":1.2,"Jack":0.112,"Boom luff":0.828,"Slew":0.0},"49":{"Outrigger":1.2,"Jack":0.122666666667,"Boom luff":0.864,"Slew":0.0},"50":{"Outrigger":1.2,"Jack":0.133333333333,"Boom luff":0.9,"Slew":0.0},"51":{"Outrigger":1.2,"Jack":0.144,"Boom luff":0.9,"Slew":0.0},"52":{"Outrigger":1.2,"Jack":0.154666666667,"Boom luff":0.9,"Slew":0.0},"53":{"Outrigger":1.2,"Jack":0.165333333333,"Boom luff":0.9,"Slew":0.0},"54":{"Outrigger":1.2,"Jack":0.176,"Boom luff":0.9,"Slew":0.0},"55":{"Outrigger":1.2,"Jack":0.186666666667,"Boom luff":0.9,"Slew":0.0},"56":{"Outrigger":1.2,"Jack":0.197333333333,"Boom luff":0.9,"Slew":0.0},"57":{"Outrigger":1.2,"Jack":0.208,"Boom luff":0.9,"Slew":0.0},"58":{"Outrigger":1.2,"Jack":0.218666666667,"Boom luff":0.9,"Slew":0.0},"59":{"Outrigger":1.2,"Jack":0.229333333333,"Boom luff":0.9,"Slew":0.0},"60":{"Outrigger":1.2,"Jack":0.24,"Boom luff":0.9,"Slew":0.0},"61":{"Outrigger":1.2,"Jack":0.250666666667,"Boom luff":0.9,"Slew":0.0},"62":{"Outrigger":1.2,"Jack":0.261333333333,"Boom luff":0.9,"Slew":0.0},"63":{"Outrigger":1.2,"Jack":0.272,"Boom luff":0.9,"Slew":0.0},"64":{"Outrigger":1.2,"Jack":0.282666666667,"Boom luff":0.9,"Slew":0.0},"65":{"Outrigger":1.2,"Jack":0.293333333333,"Boom luff":0.9,"Slew":0.0},"66":{"Outrigger":1.2,"Jack":0.304,"Boom luff":0.9,"Slew":0.0},"67":{"Outrigger":1.2,"Jack":0.314666666667,"Boom luff":0.9,"Slew":0.0},"68":{"Outrigger":1.2,"Jack":0.325333333333,"Boom luff":0.9,"Slew":0.0},"69":{"Outrigger":1.2,"Jack":0.336,"Boom luff":0.9,"Slew":0.0},"70":{"Outrigger":1.2,"Jack":0.346666666667,"Boom luff":0.9,"Slew":0.0},"71":{"Outrigger":1.2,"Jack":0.357333333333,"Boom luff":0.9,"Slew":0.0},"72":{"Outrigger":1.2,"Jack":0.368,"Boom luff":0.9,"Slew":0.0},"73":{"Outrigger":1.2,"Jack":0.378666666667,"Boom luff":0.9,"Slew":0.0},"74":{"Outrigger":1.2,"Jack":0.389333333333,"Boom luff":0.9,"Slew":0.0},"75":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.0},"76":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.062831853072},"77":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.125663706144},"78":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.188495559215},"79":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.251327412287},"80":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.314159265359},"81":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.376991118431},"82":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.439822971503},"83":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.502654824574},"84":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.565486677646},"85":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.628318530718},"86":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.69115038379},"87":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.753982236862},"88":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.816814089933},"89":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.879645943005},"90":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":0.942477796077},"91":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.005309649149},"92":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.068141502221},"93":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.130973355292},"94":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.193805208364},"95":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.256637061436},"96":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.319468914508},"97":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.38230076758},"98":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.445132620651},"99":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.507964473723},"100":{"Outrigger":1.2,"Jack":0.4,"Boom luff":0.9,"Slew":1.570796326795}}}/*END*/;
+
+/* ---------- the rules: tasks/0572/lead_compose.py in JavaScript ---------- */
+var MAXD = 4, EPS = 1e-9;
+var LIB = {
+ "Outriggers": {seconds: 6, rows: [{joint: "Outrigger", v0: 0, v1: 1.2, start: 0, end: 60, easing: "LINEAR"},
+                                   {joint: "Jack", v0: 0, v1: 0.4, start: 50, end: 100, easing: "LINEAR"}]},
+ "Boom up": {seconds: 5, rows: [{joint: "Boom luff", v0: 0, v1: 0.9, start: 0, end: 100, easing: "LINEAR"}]},
+ "Boom out": {seconds: 8, rows: [{joint: "Boom extend", v0: 0, v1: 6, start: 0, end: 100, easing: "LINEAR"}]},
+ "Slew to work": {seconds: 4, rows: [{joint: "Slew", v0: 0, v1: Math.PI / 2, start: 0, end: 100, easing: "LINEAR"}]},
+ "Set up for work": {seconds: 10, stops: [], rows: [
+   {child: "Outriggers", start: 0, end: 75, from: 0, to: 100, easing: "LINEAR"},
+   {child: "Boom up", start: 25, end: 50, from: 0, to: 100, easing: "LINEAR"},
+   {child: "Slew to work", start: 75, end: 100, from: 0, to: 100, easing: "LINEAR"}]},
+ "Rig up": {seconds: 12, stops: [], rows: [
+   {child: "Set up for work", start: 0, end: 80, from: 0, to: 100, easing: "LINEAR"},
+   {child: "Boom out", start: 80, end: 100, from: 0, to: 100, easing: "LINEAR"}]},
+ "Up, wait, down": {seconds: 8, stops: [], rows: [
+   {child: "Boom up", start: 0, end: 40, from: 0, to: 100, easing: "LINEAR"},
+   {child: "Boom up", start: 60, end: 100, from: 100, to: 0, easing: "LINEAR"}]}
+};
+var ORDER = Object.keys(LIB);
+function cl(x) { return Math.min(Math.max(x, 0), 100); }
+function ease(k, p) {
+  p = Math.min(Math.max(p, 0), 1);
+  if (k === "LINEAR") return p;
+  if (k === "EASE_IN") return 1 - Math.cos(p * Math.PI / 2);
+  if (k === "EASE_OUT") return Math.sin(p * Math.PI / 2);
+  return 0.5 - 0.5 * Math.cos(Math.PI * p);
+}
+function win(r) { var a = cl(r.start), b = cl(r.end); return a <= b ? [a, b] : [b, a]; }
+function share(r, pct) {
+  var w = win(r); pct = cl(pct);
+  if (w[1] - w[0] < 1e-9) return pct >= w[1] ? 1 : 0;
+  return ease(r.easing, (pct - w[0]) / (w[1] - w[0]));
+}
+function isChild(r) { return r.child !== undefined; }
+function values(name, pct, path) {               // lead_compose.values: rule 1 + rule 2
+  path = path || [name];
+  var m = LIB[name], c = [];
+  if (!m) return {};
+  m.rows.forEach(function (r, i) {
+    var a = win(r)[0];
+    if (!isChild(r)) { c.push([a, i, r.joint, r.v0 + (r.v1 - r.v0) * share(r, pct)]); return; }
+    if (!LIB[r.child] || path.indexOf(r.child) >= 0 || path.length >= MAXD) return;
+    var v = values(r.child, r.from + (r.to - r.from) * share(r, pct), path.concat([r.child]));
+    for (var j in v) c.push([a, i, j, v[j]]);
+  });
+  c.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+  var out = {};
+  c.forEach(function (x) { if ((x[2] in out) && x[0] > pct + EPS) return; out[x[2]] = x[3]; });
+  return out;
+}
+function childrenOf(name, path, out) {
+  path = path || [name]; out = out || [];
+  (LIB[name] ? LIB[name].rows : []).forEach(function (r) {
+    if (isChild(r) && path.indexOf(r.child) < 0 && path.length < MAXD) {
+      if (out.indexOf(r.child) < 0) out.push(r.child);
+      childrenOf(r.child, path.concat([r.child]), out);
+    }
+  });
+  return out;
+}
+function depth(name, path) {
+  path = path || [name]; var d = 0;
+  (LIB[name] ? LIB[name].rows : []).forEach(function (r) {
+    if (isChild(r) && LIB[r.child] && path.indexOf(r.child) < 0 && path.length < MAXD + 2) d = Math.max(d, 1 + depth(r.child, path.concat([r.child])));
+  });
+  return d;
+}
+function above(name, path) {
+  path = path || []; var best = -1;
+  ORDER.forEach(function (n) {
+    if (n !== name && path.indexOf(n) < 0 && LIB[n].rows.some(function (r) { return r.child === name; }))
+      best = Math.max(best, above(n, path.concat([name])));
+  });
+  return best + 1;
+}
+function canHold(parent, child) {                // lead_compose.can_hold
+  if (parent === child) return "“" + parent + "” cannot run itself.";
+  if (childrenOf(child).indexOf(parent) >= 0)
+    return "“" + child + "” already runs “" + parent + "”: a lead motion cannot end up running itself.";
+  if (above(parent) + 2 + depth(child) > MAXD) return "Too deep: at most " + MAXD + " lead motions inside each other.";
+  return "";
+}
+function jointsOf(name) { var v = values(name, 0), o = []; for (var j in v) o.push(j); return o; }
+function moves(r) {
+  if (!isChild(r)) { var o = {}; if (Math.abs(r.v1 - r.v0) > 1e-6) o[r.joint] = 1; return o; }
+  var lo = {}, hi = {};
+  for (var k = 0; k <= 40; k++) {
+    var v = values(r.child, r.from + (r.to - r.from) * k / 40);
+    for (var j in v) { lo[j] = j in lo ? Math.min(lo[j], v[j]) : v[j]; hi[j] = j in hi ? Math.max(hi[j], v[j]) : v[j]; }
+  }
+  var out = {}; for (var j2 in lo) if (hi[j2] - lo[j2] > 1e-6) out[j2] = 1; return out;
+}
+function rowName(r) { return isChild(r) ? r.child : r.joint; }
+function warnings(name) {                        // lead_compose.overlaps + jumps
+  var rows = LIB[name].rows, mv = rows.map(moves), out = [];
+  for (var i = 0; i < rows.length; i++) for (var k = i + 1; k < rows.length; k++) {
+    var a = win(rows[i]), b = win(rows[k]), lo = Math.max(a[0], b[0]), hi = Math.min(a[1], b[1]);
+    if (hi - lo <= 1e-6) continue;
+    for (var j in mv[i]) if (mv[k][j]) {
+      var later = a[0] > b[0] || (a[0] === b[0] && i > k) ? rows[i] : rows[k];
+      var who = rowName(rows[i]) === rowName(rows[k]) ? "Two “" + rowName(rows[i]) + "” bars" : "“" + rowName(rows[i]) + "” and “" + rowName(rows[k]) + "”";
+      out.push(who + " both move " + j + " between " + r1(lo) + " % and " + r1(hi) + " %: from " + r1(lo) + " % the later bar (“" +
+               rowName(later) + "”) has it.");
+    }
+  }
+  var starts = rows.map(function (r) { return win(r)[0]; }).filter(function (s, i, a) { return s > 0 && a.indexOf(s) === i; });
+  starts.forEach(function (s) {
+    var bf = values(name, s - 1e-7), af = values(name, s);
+    for (var j in af) if ((j in bf) && Math.abs(af[j] - bf[j]) > 1e-4)
+      out.push(j + " jumps at " + r1(s) + " % (by " + (af[j] - bf[j] >= 0 ? "+" : "") + (af[j] - bf[j]).toFixed(2) + "): the bar starting there starts it from another place.");
+  });
+  return out;
+}
+function r1(x) { return Math.round(x * 10) / 10; }
+function naturalSeconds(name) {
+  var best = 0;
+  LIB[name].rows.forEach(function (r) {
+    if (!isChild(r) || !LIB[r.child]) return;
+    var w = win(r); if (w[1] - w[0] < 1e-6) return;
+    best = Math.max(best, LIB[r.child].seconds * Math.abs(r.to - r.from) / (w[1] - w[0]));
+  });
+  return best || LIB[name].seconds;
+}
+function pausesOf(name) {
+  var ws = LIB[name].rows.map(win).sort(function (a, b) { return a[0] - b[0]; }), out = [], t = 0;
+  ws.forEach(function (w) { if (w[0] > t + 1e-6) out.push([t, w[0]]); t = Math.max(t, w[1]); });
+  if (t < 100 - 1e-6) out.push([t, 100]);
+  return out;
+}
+
+/* ---------- the invented truck crane, side view (metres) ---------- */
+function drawCrane(cv, v, box) {
+  box = box || {x0: -3.6, x1: 16.9, h: 14.5};
+  var g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  var s = Math.min(W / (box.x1 - box.x0), (H - 26) / box.h), x0 = -box.x0 * s, y0 = H - 18;
+  function X(x) { return x0 + x * s; } function Y(y) { return y0 - y * s; }
+  var o = v["Outrigger"] || 0, jack = v["Jack"] || 0, luff = v["Boom luff"] || 0, ext = v["Boom extend"] || 0, sl = v["Slew"] || 0;
+  var lift = Math.max(0, jack - 0.25);
+  g.fillStyle = "#e8ecf1"; g.fillRect(0, y0, W, H - y0);
+  g.strokeStyle = "#9aa5b4"; g.beginPath(); g.moveTo(0, y0); g.lineTo(W, y0); g.stroke();
+  // outriggers: beams out of the chassis ends, jacks down to pads
+  g.fillStyle = "#4b5563";
+  [[0.4, -1], [7.6, 1]].forEach(function (e) {
+    var bx = e[0] + e[1] * o, top = 1.05 + lift;
+    g.fillRect(Math.min(X(e[0]), X(bx)), Y(top), Math.abs(X(bx) - X(e[0])) + 2, 0.22 * s);
+    var pad = Math.max(0.25 - jack, 0);
+    g.fillRect(X(bx) - 0.1 * s, Y(top), 0.2 * s, Y(pad) - Y(top));
+    g.fillRect(X(bx) - 0.35 * s, Y(pad) - 0.08 * s, 0.7 * s, 0.08 * s);
+  });
+  // wheels and chassis
+  g.fillStyle = "#2b2f36";
+  [1.2, 2.5, 5.6, 6.9].forEach(function (x) { g.beginPath(); g.arc(X(x), Y(0.5 + lift), 0.5 * s, 0, 7); g.fill(); });
+  g.fillStyle = "#e0b400"; g.fillRect(X(0), Y(2.0 + lift), 8 * s, 0.95 * s);
+  g.fillStyle = "#cfa400"; g.fillRect(X(6.4), Y(3.4 + lift), 1.6 * s, 1.4 * s);           // cab
+  g.fillStyle = "#9fc3e0"; g.fillRect(X(6.8), Y(3.2 + lift), 1.0 * s, 0.6 * s);
+  // turret (slew shown by its width and by the boom's length seen from the side)
+  var c = Math.cos(sl), tw = 2.2 * (0.55 + 0.45 * Math.abs(c));
+  g.fillStyle = "#d4a300"; g.fillRect(X(2.0 - tw / 2), Y(3.1 + lift), tw * s, 1.1 * s);
+  // boom: base 7 m + telescope, luff about the pin
+  var px = 1.6, py = 3.0 + lift, Lb = 7, Lt = Lb + ext;
+  var dx = Math.cos(luff) * c, dy = Math.sin(luff);
+  function seg(l0, l1, wd, col) {
+    var nx = -dy, ny = dx, k = Math.hypot(nx, ny) || 1; nx /= k; ny /= k;
+    g.fillStyle = col; g.beginPath();
+    g.moveTo(X(px + dx * l0 + nx * wd), Y(py + dy * l0 + ny * wd)); g.lineTo(X(px + dx * l1 + nx * wd), Y(py + dy * l1 + ny * wd));
+    g.lineTo(X(px + dx * l1 - nx * wd), Y(py + dy * l1 - ny * wd)); g.lineTo(X(px + dx * l0 - nx * wd), Y(py + dy * l0 - ny * wd)); g.fill();
+  }
+  seg(0.5, Lt, 0.17, "#c78f00"); seg(-0.5, Lb, 0.3, "#e3a800");
+  var tx = px + dx * Lt, ty = py + dy * Lt;
+  g.strokeStyle = "#333"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(tx), Y(ty)); g.lineTo(X(tx), Y(Math.max(ty - 2.2, 0.8))); g.stroke();
+  g.fillStyle = "#333"; g.fillRect(X(tx) - 4, Y(Math.max(ty - 2.2, 0.8)), 8, 7);
+  // top view of the slew, upper right
+  var cx = W - 34, cy = 34; g.strokeStyle = "#9aa5b4"; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.stroke();
+  g.strokeStyle = "#c78f00"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 22 * Math.cos(sl), cy - 22 * Math.sin(sl)); g.stroke();
+  g.fillStyle = "#6a7484"; g.font = "11px Arial"; g.textAlign = "center"; g.fillText("slew, seen from above", cx - 30, cy + 40);
+  g.lineWidth = 1;
+}
+
+/* ---------- picture strip: the prototype's numbers ---------- */
+(function () {
+  var host = document.getElementById("strip");
+  [0, 25, 50, 75, 100].forEach(function (p) {
+    var f = document.createElement("figure"), cv = document.createElement("canvas");
+    cv.width = 320; cv.height = 230; f.appendChild(cv);
+    var cap = document.createElement("figcaption");
+    cap.textContent = p + " %" + ({0: " – start", 25: " – Boom up starts", 50: " – Boom up done", 75: " – Outriggers done, slew starts", 100: " – ready to work"})[p];
+    f.appendChild(cap); host.appendChild(f);
+    drawCrane(cv, EXAMPLE ? EXAMPLE.values[String(p)] : values("Set up for work", p), {x0: -2.6, x1: 10.6, h: 9.6});
+  });
+  var sc = document.getElementById("selfcheck");
+  if (!EXAMPLE) { sc.textContent = "(prototype numbers missing)"; return; }
+  var worst = 0;
+  for (var k in EXAMPLE.values) {
+    var a = EXAMPLE.values[k], b = values("Set up for work", +k);
+    for (var j in a) worst = Math.max(worst, Math.abs(a[j] - b[j]));
+  }
+  sc.innerHTML = worst < 1e-9 ? "<span class='good'>this page's rules give the prototype's numbers at all 101 positions ✓</span>"
+                              : "<span class='bad'>the page differs from the prototype by " + worst + "</span>";
+  sc.dataset.worst = worst;
+})();
+
+/* ---------- the mock-up ---------- */
+var pos = {}, used = {}, tick = 0, drivenBy = {}, editing = "Set up for work", sel = 0, playing = null;
+ORDER.forEach(function (n) { pos[n] = 0; used[n] = 0; });
+var COLS = ["", "c1", "c2", "c3", "c4"];
+function composite(n) { return LIB[n].rows.some(isChild); }
+function jointValues() {
+  var out = {};
+  ORDER.filter(function (n) { return used[n]; }).sort(function (a, b) { return used[a] - used[b]; })
+    .forEach(function (n) { var v = values(n, pos[n]); for (var j in v) out[j] = v[j]; });
+  return out;
+}
+function follow(name, p) {                        // children's sliders follow (choice 8)
+  LIB[name].rows.forEach(function (r) {
+    if (!isChild(r) || !LIB[r.child]) return;
+    var cp = r.from + (r.to - r.from) * share(r, p);
+    pos[r.child] = cp; drivenBy[r.child] = name; follow(r.child, cp);
+  });
+}
+function setPos(name, p) {
+  pos[name] = cl(p); used[name] = ++tick; drivenBy[name] = "";
+  follow(name, pos[name]);
+  refresh();
+}
+function movedBy(name) {
+  if (drivenBy[name]) return "moved by " + drivenBy[name];
+  if (!used[name]) return "";
+  var mine = jointsOf(name), who = "";
+  ORDER.forEach(function (n) {
+    if (n !== name && used[n] > used[name] && !who && jointsOf(n).some(function (j) { return mine.indexOf(j) >= 0; })) who = n;
+  });
+  return who ? "moved by " + who : "";
+}
+function play(name, to) {
+  if (playing) cancelAnimationFrame(playing.raf);
+  var from = pos[name], secs = Math.abs(to - from) / 100 * (LIB[name].seconds || 4), t0 = performance.now();
+  if (secs < 1e-3) return;
+  function step(now) {
+    var k = Math.min((now - t0) / 1000 / secs, 1);
+    setPos(name, from + (to - from) * k);
+    if (k < 1) playing = {raf: requestAnimationFrame(step)}; else playing = null;
+  }
+  playing = {raf: requestAnimationFrame(step)};
+}
+function drawList() {
+  var host = document.getElementById("ddlist"); host.innerHTML = "";
+  ORDER.forEach(function (n) {
+    var d = document.createElement("div"); d.className = "lm";
+    d.innerHTML = "<div class='top'><b></b><span class='mark'></span><button class='btn play'>▶</button></div>" +
+                  "<input type='range' min='0' max='100' step='0.5'><div class='st'></div><div class='chips'></div>";
+    d.querySelector("b").textContent = n;
+    d.querySelector(".mark").textContent = composite(n) ? "◆" : "";
+    d.querySelector(".mark").title = composite(n) ? "made of other lead motions" : "";
+    var rg = d.querySelector("input");
+    rg.value = pos[n]; rg.dataset.name = n;
+    rg.oninput = function () { if (playing) cancelAnimationFrame(playing.raf); setPos(n, +rg.value); };
+    d.querySelector(".play").onclick = function () { play(n, pos[n] >= 99.95 ? 0 : 100); };
+    var ch = d.querySelector(".chips");
+    (LIB[n].stops || []).forEach(function (s) {
+      var b = document.createElement("span"); b.className = "chip"; b.textContent = s.name + " " + r1(s.at) + " %";
+      b.onclick = function () { play(n, s.at); }; ch.appendChild(b);
+    });
+    if (!(LIB[n].stops || []).length) ch.style.minHeight = "0";
+    host.appendChild(d);
+  });
+}
+function refresh() {
+  document.querySelectorAll("#ddlist input[type=range]").forEach(function (rg) {
+    var n = rg.dataset.name; if (document.activeElement !== rg) rg.value = pos[n];
+    rg.parentNode.querySelector(".st").textContent = Math.round(pos[n]) + " %  " + movedBy(n);
+  });
+  drawCrane(document.getElementById("cv"), jointValues());
+  var cur = document.getElementById("cursor");
+  if (cur) cur.style.left = "calc(" + pos[editing] + "% - 1px)";
+}
+function fillSelects() {
+  var es = document.getElementById("edsel"); es.innerHTML = "";
+  ORDER.filter(composite).forEach(function (n) { var o = document.createElement("option"); o.textContent = n; es.appendChild(o); });
+  es.value = editing;
+  var as = document.getElementById("addsel"); as.innerHTML = "";
+  ORDER.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = "+ " + n; as.appendChild(o); });
+}
+function drawStrip() {
+  var host = document.getElementById("strip_ed"), rows = LIB[editing].rows;
+  host.innerHTML = "<div class='scale'>" + [0, 25, 50, 75, 100].map(function (p) {
+    return "<span style='left:" + p + "%" + (p === 0 ? ";transform:none" : p === 100 ? ";transform:translateX(-100%)" : "") +
+           "'>" + p + " %</span>"; }).join("") + "</div>";
+  pausesOf(editing).forEach(function (w) {
+    var p = document.createElement("div"); p.className = "pause"; p.style.left = w[0] + "%"; p.style.width = (w[1] - w[0]) + "%";
+    p.innerHTML = "<i>pause</i>"; host.appendChild(p);
+  });
+  var names = [];
+  rows.forEach(function (r, i) {
+    var lane = document.createElement("div"); lane.className = "lane"; host.appendChild(lane);
+    var b = document.createElement("div"), w = win(r), ci = names.indexOf(rowName(r));
+    if (ci < 0) { names.push(rowName(r)); ci = names.length - 1; }
+    b.className = "barx " + COLS[ci % COLS.length] + (i === sel ? " sel" : "");
+    b.style.left = w[0] + "%"; b.style.width = Math.max(w[1] - w[0], 0.5) + "%";
+    b.textContent = isChild(r) ? (r.to < r.from ? "◀ " : "") + r.child + " · " + r1(r.from) + " → " + r1(r.to) + " %" : r.joint;
+    b.title = b.textContent + "  (window " + r1(w[0]) + "–" + r1(w[1]) + " %)";
+    b.onpointerdown = function (e) { startDrag(e, i, b); };
+    lane.appendChild(b);
+  });
+  var cur = document.createElement("div"); cur.className = "cursor"; cur.id = "cursor"; host.appendChild(cur);
+  drawDetails(); drawWarn();
+  document.getElementById("secs").textContent = "time at its own pace: " + r1(naturalSeconds(editing)) + " s";
+  refresh();
+}
+function startDrag(e, i, b) {
+  e.preventDefault(); sel = i;
+  var host = document.getElementById("strip_ed"), W = host.getBoundingClientRect().width, r = LIB[editing].rows[i];
+  var rect = b.getBoundingClientRect(), off = e.clientX - rect.left;
+  var mode = off < 9 ? "a" : (off > rect.width - 9 ? "b" : "m"), x0 = e.clientX, a0 = r.start, b0 = r.end;
+  function mv(ev) {
+    var d = Math.round((ev.clientX - x0) / W * 100);
+    if (mode === "m") { var wd = b0 - a0, na = Math.min(Math.max(a0 + d, 0), 100 - wd); r.start = na; r.end = na + wd; }
+    else if (mode === "a") r.start = Math.min(Math.max(a0 + d, 0), r.end - 1);
+    else r.end = Math.max(Math.min(b0 + d, 100), r.start + 1);
+    drawStrip();
+  }
+  function up() { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); drawStrip(); }
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  drawStrip();
+}
+function drawDetails() {
+  var d = document.getElementById("det"), r = LIB[editing].rows[sel];
+  if (!r) { d.innerHTML = "<span style='color:#6a7484'>Click a bar to see its settings.</span>"; return; }
+  d.innerHTML = "<b></b> runs its own range from <input id='d_from' type='number' min='0' max='100'> % to " +
+    "<input id='d_to' type='number' min='0' max='100'> % · window <input id='d_a' type='number' min='0' max='100'> – " +
+    "<input id='d_b' type='number' min='0' max='100'> % · <select id='d_e'><option>LINEAR</option><option>SMOOTH</option>" +
+    "<option>EASE_IN</option><option>EASE_OUT</option></select> <button class='btn' id='d_rev'>Backwards</button> " +
+    "<button class='btn' id='d_rm'>Remove</button>";
+  d.querySelector("b").textContent = rowName(r);
+  var F = {d_from: "from", d_to: "to", d_a: "start", d_b: "end"};
+  Object.keys(F).forEach(function (id) {
+    var el = document.getElementById(id); el.value = r1(r[F[id]]);
+    el.onchange = function () { r[F[id]] = cl(+el.value); drawStrip(); };
+  });
+  var ee = document.getElementById("d_e"); ee.value = r.easing; ee.onchange = function () { r.easing = ee.value; drawStrip(); };
+  document.getElementById("d_rev").onclick = function () { var t = r.from; r.from = r.to; r.to = t; drawStrip(); };
+  document.getElementById("d_rm").onclick = function () { LIB[editing].rows.splice(sel, 1); sel = 0; drawStrip(); };
+}
+function drawWarn() {
+  var w = warnings(editing), el = document.getElementById("warn");
+  el.className = "warn" + (w.length ? "" : " ok");
+  el.textContent = w.length ? "⚠ " + w.join("  ⚠ ") : "No warnings: no joint is moved by two bars at once, nothing jumps.";
+}
+function say(t) { document.getElementById("msg").textContent = t; }
+document.getElementById("edsel").onchange = function (e) { editing = e.target.value; sel = 0; say(""); drawStrip(); };
+document.getElementById("b_all").onclick = function () {
+  LIB[editing].rows.forEach(function (r) { r.start = 0; r.end = 100; }); say(""); drawStrip(); };
+document.getElementById("b_seq").onclick = function () {   // lead_compose.one_after_another
+  var rows = LIB[editing].rows, ov = +document.getElementById("b_ov").value || 0, pace = document.getElementById("b_pace").checked;
+  var w = rows.map(function (r) {
+    if (!pace) return 1;
+    var c = isChild(r) && LIB[r.child] ? LIB[r.child].seconds : 4;
+    return Math.max(1e-3, c * (isChild(r) ? Math.abs(r.to - r.from) / 100 : 1));
+  });
+  var tot = w.reduce(function (a, b) { return a + b; }, 0), room = 100 + ov * (rows.length - 1), t = 0;
+  rows.forEach(function (r, k) { var wd = room * w[k] / tot; r.start = r1(Math.max(0, t)); r.end = r1(Math.min(100, t + wd)); t += wd - ov; });
+  if (rows.length) rows[rows.length - 1].end = 100;
+  if (pace) LIB[editing].seconds = r1(naturalSeconds(editing));
+  say(""); drawStrip();
+};
+document.getElementById("b_pause").onclick = function () {
+  var rows = LIB[editing].rows, r = rows[sel]; if (!r) return;
+  var at = win(r)[1], gap = 10;
+  rows.forEach(function (x) { if (win(x)[0] >= at - 1e-6) { x.start += gap; x.end += gap; } });
+  var top = Math.max.apply(null, rows.map(function (x) { return Math.max(x.start, x.end); }));
+  if (top > 100) rows.forEach(function (x) { x.start = r1(x.start * 100 / top); x.end = r1(x.end * 100 / top); });
+  say(""); drawStrip();
+};
+document.getElementById("b_add").onclick = function () {
+  var c = document.getElementById("addsel").value, why = canHold(editing, c);
+  if (why) { say(why); return; }
+  LIB[editing].rows.push({child: c, start: 0, end: 100, from: 0, to: 100, easing: "LINEAR"});
+  sel = LIB[editing].rows.length - 1; say(""); drawStrip();
+};
+document.getElementById("b_back").onclick = function () {  // lead_compose.way_back
+  var n = editing + " – back"; if (LIB[n]) { editing = n; fillSelects(); drawStrip(); return; }
+  var M = {EASE_IN: "EASE_OUT", EASE_OUT: "EASE_IN"};
+  LIB[n] = {seconds: LIB[editing].seconds, stops: [], rows: LIB[editing].rows.map(function (r) {
+    var w = win(r), e = M[r.easing] || r.easing;
+    return isChild(r) ? {child: r.child, start: 100 - w[1], end: 100 - w[0], from: r.to, to: r.from, easing: e}
+                      : {joint: r.joint, v0: r.v1, v1: r.v0, start: 100 - w[1], end: 100 - w[0], easing: e};
+  })};
+  ORDER.push(n); pos[n] = 0; used[n] = 0; editing = n; sel = 0;
+  fillSelects(); drawList(); drawStrip();
+  say("Made “" + n + "”: it goes back the same way at first – drag its bars to change the order (outriggers in last).");
+};
+document.getElementById("b_stops").onclick = function () {
+  var st = [{name: "Start", at: 0}];
+  LIB[editing].rows.forEach(function (r) {
+    var b = win(r)[1]; if (b > 0 && b < 100 && st.every(function (s) { return Math.abs(s.at - b) > 0.5; })) st.push({name: rowName(r) + " done", at: b});
+  });
+  st.push({name: "End", at: 100}); st.sort(function (a, b) { return a.at - b.at; });
+  LIB[editing].stops = st; say(""); drawList(); refresh();
+};
+fillSelects(); drawList(); drawStrip();
+
+/* ---------- picks ---------- */
+const N = 11;
+function line() {
+  let s = "0572 pick:";
+  for (let i = 1; i <= N; i++) { const r = document.querySelector('input[name=q' + i + ']:checked'); s += (i > 1 ? " ·" : "") + " " + i + " " + (r ? r.value : "-"); }
+  const n = document.getElementById('note').value.trim(); return s + " · note: " + (n || "-");
+}
+function show() { document.getElementById('out').textContent = line(); }
+document.querySelectorAll('input[type=radio],#note').forEach(e => e.addEventListener('input', show));
+document.getElementById('copy').onclick = () => {
+  const t = line(), b = document.getElementById('copy');
+  const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500) };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('out')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    document.getElementById('fb').textContent = "Selected – press Ctrl+C"; };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(done, fallback) } else { fallback() }
+};
+show();
+</script>
+</body>
+</html>

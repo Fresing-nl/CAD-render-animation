@@ -1,0 +1,30 @@
+{
+ "today": {
+  "nodes": {
+   "nodes": 1213,
+   "image_textures": 0,
+   "noise_textures": 5,
+   "math": 757
+  },
+  "frame_set_ms_median_of_30": 174.28,
+  "frame_set_ms_min_max": [
+   155.85,
+   205.15
+  ]
+ },
+ "round2": {
+  "install_s": 9.8,
+  "nodes": {
+   "nodes": 1169,
+   "image_textures": 1,
+   "noise_textures": 7,
+   "math": 698
+  },
+  "frame_set_ms_median_of_30": 165.48,
+  "frame_set_ms_min_max": [
+   128.98,
+   274.46
+  ]
+ },
+ "note": "the demo ship's scene (North Sea type, Low sea detail), the ship on one keyed empty in both"
+}

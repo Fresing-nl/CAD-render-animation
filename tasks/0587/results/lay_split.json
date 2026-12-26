@@ -1,0 +1,1875 @@
+{
+"rate": 50.0,
+"kinds": {
+"import": {
+"python": 218,
+"blender": 248,
+"numpy": 66,
+"cpp": 4,
+"wait": 14
+},
+"(rest)": {
+"blender": 481,
+"numpy": 27,
+"python": 30,
+"cpp": 1
+},
+"draw + wind + hang the cable": {
+"blender": 605,
+"numpy": 54,
+"python": 48
+},
+"Build (251 frames)": {
+"blender": 866,
+"python": 4,
+"numpy": 3
+},
+"playing": {
+"blender": 268,
+"cpp": 1
+},
+"(other threads of the app)": {
+"python": 70,
+"cpp": 1
+}
+},
+"spots": [
+[
+"import",
+"iter_parts (blender/build.py)",
+{
+"python": 1,
+"blender": 7
+}
+],
+[
+"import",
+"assign (blender/materials.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"(rest)",
+"clear_keys (blender/animation.py)",
+{
+"blender": 39
+}
+],
+[
+"draw + wind + hang the cable",
+"_write_layers (blender/spool.py)",
+{
+"blender": 12
+}
+],
+[
+"(rest)",
+"(outside the app)",
+{
+"blender": 295,
+"python": 19,
+"cpp": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_update (blender/joints.py)",
+{
+"blender": 415
+}
+],
+[
+"(rest)",
+"_Ride._table (core/spool.py)",
+{
+"numpy": 4,
+"python": 1
+}
+],
+[
+"import",
+"volume (core/weld_cad.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"(rest)",
+"register (__init__.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"lock_all (blender/logic.py)",
+{
+"blender": 6,
+"python": 1
+}
+],
+[
+"import",
+"after_import (blender/weld_cad.py)",
+{
+"blender": 103
+}
+],
+[
+"draw + wind + hang the cable",
+"Loop.point2 (core/tracks.py)",
+{
+"numpy": 8,
+"python": 5
+}
+],
+[
+"draw + wind + hang the cable",
+"_sel_sig (blender/part_show.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"_bake (blender/animation.py)",
+{
+"blender": 158
+}
+],
+[
+"draw + wind + hang the cable",
+"adjust (blender/import_settings.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"(outside the app)",
+{
+"python": 25,
+"blender": 16,
+"cpp": 3
+}
+],
+[
+"draw + wind + hang the cable",
+"_along (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"prepare (blender/build.py)",
+{
+"python": 18,
+"numpy": 1,
+"cpp": 1
+}
+],
+[
+"import",
+"prune_old_caches (importer/runner.py)",
+{
+"python": 40
+}
+],
+[
+"(rest)",
+"core_spool (blender/spool.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"make_objects (blender/build.py)",
+{
+"blender": 42,
+"python": 3
+}
+],
+[
+"import",
+"path_of (blender/build.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"import",
+"_Nodes.put (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"draw + wind + hang the cable",
+"anchor (blender/paths_sea.py)",
+{
+"blender": 83
+}
+],
+[
+"(rest)",
+"anchor (blender/paths_sea.py)",
+{
+"blender": 66
+}
+],
+[
+"Build (251 frames)",
+"read_steps (blender/flex.py)",
+{
+"blender": 694
+}
+],
+[
+"import",
+"logical_parent (blender/build.py)",
+{
+"python": 3,
+"blender": 5
+}
+],
+[
+"playing",
+"(outside the app)",
+{
+"blender": 267,
+"cpp": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_fit_line (core/paths.py)",
+{
+"python": 2,
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"iter_parts (blender/build.py)",
+{
+"python": 3,
+"blender": 4
+}
+],
+[
+"(rest)",
+"_write_layers (blender/spool.py)",
+{
+"blender": 14
+}
+],
+[
+"import",
+"world_bounds (blender/build.py)",
+{
+"python": 4,
+"numpy": 7
+}
+],
+[
+"draw + wind + hang the cable",
+"logical_parent (blender/build.py)",
+{
+"blender": 5,
+"python": 3
+}
+],
+[
+"import",
+"_studio_pixels.<locals>.softbox (blender/world.py)",
+{
+"numpy": 26,
+"python": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_touches (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"link_slots (blender/faces.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"clear_keys (blender/animation.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"_constraints (blender/vessel_motion.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"import",
+"apply_rules (blender/logic.py)",
+{
+"blender": 3,
+"python": 1
+}
+],
+[
+"(rest)",
+"_update (blender/joints.py)",
+{
+"blender": 48
+}
+],
+[
+"(rest)",
+"bed (blender/paths_sea.py)",
+{
+"blender": 5
+}
+],
+[
+"import",
+"ancestors_of (core/part_types.py)",
+{
+"python": 6
+}
+],
+[
+"import",
+"<module> (blender/ops_rule_sets.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_matches (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"(outside the app)",
+{
+"blender": 6
+}
+],
+[
+"draw + wind + hang the cable",
+"shape_of_mesh (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"_write_window (blender/spool.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"foam_value (core/sea.py)",
+{
+"numpy": 9
+}
+],
+[
+"import",
+"finish_import (blender/ops_import.py)",
+{
+"blender": 15
+}
+],
+[
+"draw + wind + hang the cable",
+"_Near.__init__ (blender/flex.py)",
+{
+"python": 6,
+"numpy": 2
+}
+],
+[
+"import",
+"tree_of (blender/import_settings.py)",
+{
+"python": 14
+}
+],
+[
+"import",
+"_points (blender/cameras.py)",
+{
+"python": 8,
+"blender": 5,
+"numpy": 6
+}
+],
+[
+"(rest)",
+"layer_objects (blender/spool.py)",
+{
+"blender": 2
+}
+],
+[
+"(rest)",
+"_Ride._close (core/spool.py)",
+{
+"numpy": 3,
+"python": 2
+}
+],
+[
+"import",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 1,
+"python": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_setup (blender/spool.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_mesh_box (blender/hover.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_parts_data (blender/tracks.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"rebuild.<locals>.count (blender/tree.py)",
+{
+"blender": 3
+}
+],
+[
+"Build (251 frames)",
+"root_object (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"rebuild.<locals>.walk.<locals>.<lambda> (blender/tree.py)",
+{
+"blender": 3
+}
+],
+[
+"(rest)",
+"_write_window (blender/spool.py)",
+{
+"blender": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_hold (blender/part_show.py)",
+{
+"blender": 2
+}
+],
+[
+"(other threads of the app)",
+"ImportJob._read_stderr (importer/runner.py)",
+{
+"python": 12
+}
+],
+[
+"draw + wind + hang the cable",
+"_outline (core/paths.py)",
+{
+"numpy": 3
+}
+],
+[
+"draw + wind + hang the cable",
+"_rest (core/paths.py)",
+{
+"numpy": 4
+}
+],
+[
+"import",
+"_studio_pixels (blender/world.py)",
+{
+"numpy": 8
+}
+],
+[
+"(rest)",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 2
+}
+],
+[
+"(rest)",
+"_speed (core/spool.py)",
+{
+"numpy": 7
+}
+],
+[
+"Build (251 frames)",
+"read_steps.<locals>._back (blender/flex.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"own_material_of (blender/materials.py)",
+{
+"blender": 3
+}
+],
+[
+"import",
+"<module> (core/lifting_path.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"detect (blender/weld_cad.py)",
+{
+"blender": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_length_to (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"_norm.<locals>.<genexpr> (core/weld_cad.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"plan (blender/faces.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_walk (blender/tagged.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"sync_bed (blender/paths_sea.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_attach (blender/tracks.py)",
+{
+"blender": 12
+}
+],
+[
+"import",
+"<module> (core/lead_motions.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"adjust (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"clear_keys (blender/animation.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_circles (core/flex_fit.py)",
+{
+"numpy": 7,
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"_write_shapes (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"(rest)",
+"waterline (blender/paths_sea.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"parse (core/fasteners.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (blender/vessel_work.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_edges_of (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"FRDecalSettings (blender/decals.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"_Nodes.node (blender/materials.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"k_of (core/sea.py)",
+{
+"numpy": 1,
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_rounds (blender/paths.py)",
+{
+"python": 3,
+"numpy": 1,
+"blender": 1
+}
+],
+[
+"import",
+"_new_mesh (blender/build.py)",
+{
+"blender": 8
+}
+],
+[
+"import",
+"<module> (blender/ui_coolant.py)",
+{
+"python": 3
+}
+],
+[
+"import",
+"analyse (core/part_types.py)",
+{
+"python": 9
+}
+],
+[
+"import",
+"<module> (core/settings_file.py)",
+{
+"python": 7
+}
+],
+[
+"draw + wind + hang the cable",
+"Loop.ahead (core/tracks.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"facts_for_object (blender/logic.py)",
+{
+"python": 1,
+"blender": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"list_to_mat (blender/build.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"assign (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"<module> (core/machining.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"confirm (blender/hidden_check.py)",
+{
+"python": 4
+}
+],
+[
+"draw + wind + hang the cable",
+"apply_rules (blender/logic.py)",
+{
+"blender": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_circles.<locals>.add (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"import",
+"is_merged (blender/merged.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"ensure_axes (blender/materials.py)",
+{
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"wet_parts (blender/coolant.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"import",
+"type_of (core/part_types.py)",
+{
+"python": 3
+}
+],
+[
+"draw + wind + hang the cable",
+"_made (blender/spool.py)",
+{
+"blender": 4
+}
+],
+[
+"draw + wind + hang the cable",
+"Maps._children_map (blender/tree_maps.py)",
+{
+"blender": 3
+}
+],
+[
+"draw + wind + hang the cable",
+"_Window._on (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"track_parts (blender/tracks.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_Ride._close (core/spool.py)",
+{
+"numpy": 2,
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_Index.__init__ (blender/hover.py)",
+{
+"blender": 2,
+"python": 1
+}
+],
+[
+"import",
+"norm_hex (core/import_options.py)",
+{
+"python": 2
+}
+],
+[
+"import",
+"ensure_material (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"layer_objects (blender/spool.py)",
+{
+"blender": 7
+}
+],
+[
+"(rest)",
+"_write_shapes (blender/paths.py)",
+{
+"blender": 3
+}
+],
+[
+"(rest)",
+"_eval (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_write_window (blender/spool.py)",
+{
+"blender": 2
+}
+],
+[
+"(rest)",
+"_Ride.radius (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"weld_name (core/weld_cad.py)",
+{
+"python": 2
+}
+],
+[
+"import",
+"sort_plan (blender/logic.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"clean (core/look_adjust.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"_contains.<locals>.<genexpr> (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"_walk (blender/tagged.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"set_mat (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"_tokens (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"PartFacts.get (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_circle_2d (core/paths.py)",
+{
+"numpy": 3
+}
+],
+[
+"import",
+"is_own_material (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"(rest)",
+"_Pieces.path (core/spool.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"_marks (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_hide_driver (blender/spool.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"_turn_points (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"_Models.of (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"load_cache (blender/build.py)",
+{
+"python": 2
+}
+],
+[
+"(rest)",
+"_made (blender/spool.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_tree (blender/tracks.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"Term.angle (core/sea.py)",
+{
+"numpy": 2
+}
+],
+[
+"import",
+"row_of (blender/tree.py)",
+{
+"blender": 1
+}
+],
+[
+"(rest)",
+"tangent (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"children_map (blender/weld_cad.py)",
+{
+"blender": 1
+}
+],
+[
+"(rest)",
+"_Ride._refine (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"_may_be (blender/weld_cad.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"_hang_offs (blender/paths_sea.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"ray (blender/hover.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"root_object (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_cut (core/flex_fit.py)",
+{
+"numpy": 3
+}
+],
+[
+"draw + wind + hang the cable",
+"end_preview (blender/sequence.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"own_material_of (blender/materials.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"(rest)",
+"_horiz (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"model_root_of (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_np (blender/flex.py)",
+{
+"blender": 1,
+"numpy": 2
+}
+],
+[
+"import",
+"norm_hex.<locals>.<genexpr> (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (blender/ops_sea.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_speed (core/spool.py)",
+{
+"numpy": 4
+}
+],
+[
+"draw + wind + hang the cable",
+"root_object (blender/surroundings.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"register (__init__.py)",
+{
+"python": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_put (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"rebuild.<locals>.walk (blender/tree.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"meshes_of (blender/weld_cad.py)",
+{
+"numpy": 1
+}
+],
+[
+"(rest)",
+"_all_classes (__init__.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"xyz (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"(rest)",
+"thin (blender/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_fit_circle (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_same.<locals>.<genexpr> (blender/joints.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"rows_from_tree (core/import_options.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"suspended (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"import",
+"<module> (core/lifting.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_round_outside (core/paths.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"has_sets (blender/faces.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"root_object (blender/surroundings.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"sync_bed (blender/paths_sea.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"known_part (core/weld_cad.py)",
+{
+"python": 2
+}
+],
+[
+"import",
+"mat_to_list (blender/build.py)",
+{
+"python": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"create (blender/joints.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_write_shapes (blender/paths.py)",
+{
+"blender": 3
+}
+],
+[
+"import",
+"<module> (blender/web3d_env.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"update_bounds (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"<module> (blender/ui_section.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"part_axes (blender/materials.py)",
+{
+"python": 2
+}
+],
+[
+"import",
+"PartFacts.get (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"analyse.<locals>.<genexpr> (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (core/linkages.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_turning_parts (blender/spool.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"<module> (blender/measure.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"in_weldment (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"used_uids (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (core/liquid.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"apply_free_moves (blender/joints.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"_jonswap_shape (core/sea.py)",
+{
+"numpy": 2
+}
+],
+[
+"import",
+"<module> (core/assets_registry.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_mesh_arrays (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_Chain._flag (core/paths.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (core/functions.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"model_roots (blender/build.py)",
+{
+"blender": 2
+}
+],
+[
+"draw + wind + hang the cable",
+"_Ride._table (core/spool.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"waterline (blender/paths_sea.py)",
+{
+"blender": 2
+}
+],
+[
+"Build (251 frames)",
+"_on_frame (blender/flex.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"Boxes.__init__ (core/boxes.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_cad_world (blender/flex.py)",
+{
+"numpy": 2,
+"blender": 1,
+"python": 1
+}
+],
+[
+"(rest)",
+"register (blender/props.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"_quiet_one (blender/ops_settings.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"hs_spectrum (core/sea.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"ensure_bases (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"unscoped (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"without_scenery.<locals>.<genexpr> (blender/build.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"get_mat (blender/build.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"layer_end (core/spool.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_edges (core/flex_fit.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_Nodes.math (blender/materials.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"cad_sets (blender/faces.py)",
+{
+"blender": 1
+}
+],
+[
+"(other threads of the app)",
+"tour_sets (core/assets_registry.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_layer_tree (blender/spool.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"_made (blender/spool.py)",
+{
+"blender": 2
+}
+],
+[
+"import",
+"fit (blender/cameras.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_Nodes.link (blender/flex.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"Tree.__init__ (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"Build (251 frames)",
+"points (core/catenary.py)",
+{
+"numpy": 1
+}
+],
+[
+"playing",
+"settings (blender/coolant.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"hint (core/shape_hints.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"app_disabled (blender/logic.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"_code_text (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_project (core/flex_fit.py)",
+{
+"python": 1
+}
+],
+[
+"(other threads of the app)",
+"(outside the app)",
+{
+"python": 40
+}
+],
+[
+"import",
+"<module> (core/tracks.py)",
+{
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"_channelbag (blender/animation.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"_names (blender/tagged.py)",
+{
+"blender": 1
+}
+],
+[
+"import",
+"facts_for_object (blender/logic.py)",
+{
+"python": 1,
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_only_selection (blender/web3d.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"model_objects (blender/joints.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"_Ride._nodes (core/spool.py)",
+{
+"numpy": 2
+}
+],
+[
+"import",
+"spectrum (core/sea.py)",
+{
+"numpy": 1
+}
+],
+[
+"(rest)",
+"_Ride._shortfall.<locals>.at (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_dot (core/flex_fit.py)",
+{
+"numpy": 2
+}
+],
+[
+"import",
+"<module> (core/assets_keep.py)",
+{
+"python": 1
+}
+],
+[
+"(rest)",
+"_wrap_of (core/catenary.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (lifting_model/classes.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"classify_one (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"face_counts (blender/import_settings.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"_Index.hits (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"(other threads of the app)",
+"ImportJob._read_stdout (importer/runner.py)",
+{
+"cpp": 1,
+"python": 17
+}
+],
+[
+"import",
+"_norm (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"Build (251 frames)",
+"waterline (blender/paths_sea.py)",
+{
+"blender": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"locations (core/locations.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"FRESING_OT_import_step.execute (blender/ops_import.py)",
+{
+"wait": 14
+}
+],
+[
+"import",
+"<module> (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"shape_may_decide (core/part_types.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_tree (blender/paths.py)",
+{
+"blender": 1
+}
+],
+[
+"(rest)",
+"find (blender/joints.py)",
+{
+"python": 1
+}
+],
+[
+"import",
+"<module> (importer/step_meta.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"facts_for (core/rules.py)",
+{
+"python": 1
+}
+],
+[
+"draw + wind + hang the cable",
+"_looks_to_parts (blender/props.py)",
+{
+"blender": 1
+}
+],
+[
+"(rest)",
+"_length_to (core/spool.py)",
+{
+"numpy": 1
+}
+],
+[
+"(rest)",
+"wheel_point (core/catenary.py)",
+{
+"numpy": 1
+}
+]
+]
+}

@@ -1,0 +1,1 @@
+200 random CAD poses: the seven numbers back within 3.41e-13 mm; the flange point from the read angles within 8.35e-13 mm
