@@ -13,4 +13,4 @@ What was not found on a sheet and is worked out from these and from 0891a's plai
 middle of the mast, the bottle across the casting –, its sizes are estimates). The gas bottle: 11 kg, Ø300 x 800.
 
 Shape, seen on the sheets' photos: electric – a dark loop of a guard from the fender over the roof to the casting, painted low flank, dark step and hood, round back, the casting's bottom rising over the twin wheel; diesel – the rear wheel in an arch, fins
-over the radiator between the lamps, a dark lid behind the guard. The tilting cylinders are drawn under the floor (one of the measured makes has them over the roof: not taken over).
+over the radiator between the lamps, a dark lid behind the guard. The old gas truck's roof stands 2.11 – 2.24 m high, 1 m over its seat, as those of today's sheets do. The tilting cylinders are drawn under the floor (one of the measured makes has them over the roof: not taken over).
