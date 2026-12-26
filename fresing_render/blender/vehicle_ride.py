@@ -207,7 +207,7 @@ def ride(k, b, item, ob, track, f0: int) -> None:
     if before is not None and 0 <= f0 - before[0] < len(before[1][1]):
         go_on = (before[1][0], before[1][1][f0 - before[0]])
     walls = vehicle_tyres.before(k, scene, rig, sp, label)              # task 0847e: its tyres squash
-    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on, walls=walls)
+    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on, walls=walls, stood=_stood(item, track, sp), driven=drive.read(item).as_driven)
     t2 = time.perf_counter()
     k.rides[ob.name] = (last, r.state)
     more = max(min(r.tail, _film_end(k) - last), 0)
@@ -230,6 +230,16 @@ def ride(k, b, item, ob, track, f0: int) -> None:
         fn(k, scene, rig, r, f0)
     STATS.update(ground=t1 - t0, solve=t2 - t1, keys=time.perf_counter() - t2, frames=n, tail=more, tiles=len(ground),
                  cell=ground.cell)
+
+
+def _stood(item, track, sp):
+    """The stops in which its wheels were turned over by hand (``core/vehicle_live.py``), for ``solve``; None without any."""
+    from ..core import vehicle_live as LV
+    extra = drive.read(item).extra
+    if not LV.stands_of(extra):
+        return None
+    t, most = np.asarray(track.t, float), max(abs(V.curve_of(sp, V.largest_steer(sp))), 1e-6)
+    return lambda rows, speed, bend: LV.stood(extra, np.interp(rows, np.arange(len(t)), t), speed, bend, None, most)[0]
 
 
 def item_kind(item) -> str:

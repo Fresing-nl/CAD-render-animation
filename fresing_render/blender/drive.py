@@ -297,6 +297,10 @@ def measure(scene, item, front=None, ground=None) -> None:
     item.measured = json.dumps(out)
 
 
+OUT = 0.25                          # m between two looks from the middle of a thing out to its feet
+UPHILL = 0.35                       # m the ground may rise between two of them
+
+
 def _climb(height: float) -> float:
     """How high a step it looks up: half its own height, 15 cm to 1 m – it drives round a table, not onto it."""
     return min(max(0.5 * height, 0.15), 1.0)
@@ -384,6 +388,18 @@ def _ground(scene, item=None):
     return GD.Ground(scene, names)
 
 
+def feet_from(ground, xy, feet, z: float, climb: float) -> np.ndarray:
+    """The height under each of the points ``feet`` (k, 2) when it stands at ``xy`` on the height ``z``: walked out to them, so on a hill the feet
+    of a long thing find the hill as well (task 0916b)."""
+    xy, feet = np.asarray(xy, float), np.asarray(feet, float)
+    n = max(int(math.ceil(np.hypot(*(feet - xy).T).max() / OUT)), 1)
+    last = np.full(len(feet), float(z))
+    for e in np.arange(1, n + 1) / n:
+        got, who = ground.under(xy + (feet - xy) * e, np.maximum(z + climb, last + UPHILL))
+        last = np.where((who == -2) & (ground.floor > last + KERB), last, got)
+    return last
+
+
 class Underfoot(D.Surface):
     """The ground along a way, walked from ``z`` on; every look starts ``climb`` above the last height."""
 
@@ -397,22 +413,23 @@ class Underfoot(D.Surface):
         n, k = P.shape[:2]
         out = np.empty((n, k))
         z = self.z if z is None else z
+        own = feet_from(self.ground, P[0].mean(0), P[0], z, self.climb) if n and k > 1 else np.full(k, float(z))
         i = 0
         gap = np.hypot(*np.diff(P.mean(1), axis=0).T).mean() if n > 1 else 1.0
         least = max(1, int(LOOK / max(gap, 1e-6)))
         size = 64
         while i < n:
             j = min(n, i + max(size, least))
-            got, who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
-            if self.ground.floor > z + 0.6:                       # beside ground that lies lower: the floor is no step up
-                got = np.where(who == -2, z, got)
-            got = got.reshape(-1, k)
-            far = np.abs(got.mean(1) - z) > 0.5 * self.climb      # the look starts anew before the level can change
+            # (each foot looks from its own last height, never lower than from the middle's: up a hill the front stands higher)
+            got, who = self.ground.under(P[i:j].reshape(-1, 2), np.tile(np.maximum(z, own) + self.climb, j - i))
+            got, who = got.reshape(-1, k), who.reshape(-1, k)
+            got = np.where((who == -2) & (self.ground.floor > own + KERB), own, got)       # beside ground that lies lower: the floor is no step up
+            far = np.abs(got - own).max(1) > 0.5 * self.climb     # the look starts anew before the level can change
             stop = int(np.argmax(far)) if far.any() else j - i
             stop = min(max(stop, least), j - i)
             out[i:i + stop] = got[:stop]
             i += stop
-            z = float(out[i - 1].mean())
+            z, own = float(out[i - 1].mean()), out[i - 1]
             size = 16 if far.any() else min(size * 2, 512)
         self.z = z
         return out

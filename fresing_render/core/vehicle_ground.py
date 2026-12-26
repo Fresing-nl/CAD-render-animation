@@ -32,6 +32,9 @@ CHUNK = 3_000_000                 # candidates looked at together
 STEP_LEVEL = 1.0                  # m: heights of a way in one tile that lie further apart are two levels
 
 
+NO_STEP = 0.25                    # m: the studio's own floor so much higher than the way is no step up
+
+
 class Fine:
     def __init__(self, ways, reach: float, climb: float, cell: float = CELL, cells: int = CELLS):
         """``ways`` = [(xy, z)]; ``reach`` = how far from a way a wheel can touch the ground (m), ``climb`` = how far above it
@@ -221,10 +224,12 @@ class Fine:
             self.h[a] = np.fmax(self.h[a], H.astype(np.float32))
 
     def floor(self, z: float) -> None:
-        """Where nothing was found: the floor – never above what the layer looks at."""
+        """Where nothing was found: the floor – never above what the layer looks at, and no step up from ground that lies lower (else a
+        vehicle that comes to its end climbs on what it looks up to)."""
         wide = (np.arange(self.cells + 1) + 8) // 16
         for a in np.nonzero(~np.isfinite(self.h).all((1, 2)))[0].tolist():
-            low = np.minimum(z, self.top[a][np.ix_(wide, wide)]) - self.level[a]
+            top = self.top[a][np.ix_(wide, wide)]
+            low = np.where(z > top - self.climb + NO_STEP, top - self.climb, np.minimum(z, top)) - self.level[a]
             self.h[a] = np.where(np.isfinite(self.h[a]), self.h[a], low)
 
     # ------------------------------------------------------------------------------------------------ asking

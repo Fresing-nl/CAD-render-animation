@@ -35,9 +35,10 @@ LATE = 2.0 / SWING                # s that takes it: so far ahead of the wheels 
 AHEAD = 0.75                      # m: so far ahead it looks for what it has to climb
 EVERY = 0.05                      # m between two looks ahead
 AGAIN = 0.4                       # m it goes before it looks again whether the ground ahead is steep, and whether its tiles are there
+ROUGH = 0.005                     # m the ground ahead bends within two looks: the film's pictures between two moments are worked out as well
 STEEP = 0.9                       # m per m: ground ahead that is nowhere steeper needs no such look
 SOON = 1.2                        # s of way whose ground is laid ahead
-MOST = 0.25                       # s: a longer pause is no drive
+ASKEW = math.radians(3.0)         # a kept stop's crab angle fits the drive round it within this
 
 
 class LiveRide:
@@ -119,19 +120,22 @@ class LiveRide:
         cx, cy, hw, z, _up, _b = self._wheels(*_along(x, y, h, u, v, r, np.arange(n + 1) * EVERY / fast), bend, raw)
         d = np.linspace(-1.0, 1.0, 9)[:, None] * self.wr[:, None, None]      # (a coarse look: is anything steep there?)
         q = self.ground.height(cx[:, None] + d * np.cos(hw)[:, None], cy[:, None] + d * np.sin(hw)[:, None], z[:, None])
-        self.steep = bool((np.abs(np.diff(q, axis=2)) >= STEEP * EVERY).any())
+        d = np.diff(q, axis=2)
+        self.steep = bool((np.abs(d) >= STEEP * EVERY).any())
+        self.rough = bool((np.abs(np.diff(d, axis=2)) >= ROUGH).any())
 
     # -------------------------------------------------------------------------------------------- the drive
 
     def start(self, t: float, x: float, y: float, h: float, z: float, bend: float = 0.0, along: float = 0.0, across: float = 0.0,
-              state=None) -> None:
-        """It stands (or is) here at ``t``, at rest on its springs, or with the springs' ``state`` of an earlier ride."""
+              state=None, lean=(0.0, 0.0)) -> None:
+        """It stands (or is) here at ``t``, at rest on its springs, or with the springs' ``state`` of an earlier ride. ``lean``: how much
+        its front and its left go up per metre as it stands (a long vehicle on a steep hill looks for its ground there)."""
         self.t = self.done = float(t)
         self.on = np.array([x, y, h], float)                           # where the carrying plane is meant for
         self.pose = np.array([x, y, h], float)
         self.vel, self.acc, self.bend = np.zeros(3), np.array([along, across], float), self._bend(bend)
-        self.clear, self.steep = 0.0, False
-        raw = np.array([z, 0.0, 0.0])
+        self.clear, self.steep, self.rough = 0.0, False, False
+        raw = np.array([z, *lean], float)
         for _ in range(3):
             self._lay(x, y, h, self.bend, raw, None)
             lift, _cx, _cy = self._looks(x, y, h, self.bend, raw)
@@ -165,11 +169,11 @@ class LiveRide:
         fast = math.hypot(u, v) + abs(r) * self.far
         moved = float(np.hypot(*(p1 - p0)[:2]) + abs(p1[2] - p0[2]) * self.far)
         self.clear -= moved
-        if fast > 0.02:
+        if fast > R.STANDS:
             self._look_out(u, v, r, x, y, h, bend, raw, fast)
         # ---- how high the ground lifts the wheels on the way here, and what they have to climb ahead of it
         want = self.want                                               # (what the plane swings after: the ground they will stand on soon)
-        if moved > 1e-6 or fast > 0.02 or bend != self.bend:
+        if moved > 1e-6 or fast > R.STANDS or bend != self.bend:
             n = max(int(math.ceil(moved / R.LOOK)), 1)
             e = np.arange(1, n + 1) / n
             way = p0[:, None] + (p1 - p0)[:, None] * np.r_[e, 1.0]
@@ -177,13 +181,13 @@ class LiveRide:
             real, cx, cy = self._looks(*way, bend, raw)
             want = self.pin @ real[:, -1]
             real, cx, cy = real[:, :-1], cx[:, :-1], cy[:, :-1]
-            if not self.steep or fast <= 0.02:
+            if not self.steep or fast <= R.STANDS:
                 lift = R._climbs(real, cx, cy) if n > 1 else real
             else:
                 more = self._looks(*_along(x, y, h, u, v, r, np.arange(1, int(AHEAD / EVERY) + 1) * EVERY / fast), bend, raw)
                 lift = R._climbs(*(np.concatenate([a, b], 1) for a, b in zip((real, cx, cy), more)))[:, :n]
             # (what it sees only now - it turned its wheels, it starts off again - does not throw it up)
-            most = self.extra[:, None] + max(1.0, 1.5 * R.CLIMB * fast) * gap * e
+            most = R.climbed(self.extra[:, None], fast, gap * e)
             lift = np.minimum(lift, real + most)
             times = np.r_[self.lift_t, t0 + gap * e]
             lifts = np.concatenate([self.lift[:, None], lift], 1)
@@ -326,6 +330,33 @@ def _between(times, rows, at) -> np.ndarray:
 # A path does not say how the wheels of a standing vehicle are turned: Build turns them over evenly until it goes on. Somebody at the
 # wheel does it when they like, so a take keeps it: ``Drive.extra["stands"]`` = per stop in which they were turned, [[s, bend 1/m, crab rad] …].
 
+def chase(bend: float, crab: float, u: float, v: float, r: float, dt: float, model) -> tuple:
+    """How the wheels of ``model`` stand ``dt`` s on, on a vehicle that is driven as something without wheels of its own (it glides, it floats):
+    they turn after the way as fast as they can and stay as they are at a stop."""
+    speed = math.hypot(u, v)
+    if speed <= DC.STANDS:
+        return bend, crab
+    sign = -1.0 if u < 0.0 else 1.0
+    kmax, most = getattr(model, "kmax", math.inf), 2.5 * getattr(model, "rate", 0.0) * dt
+    want = min(max(r / (sign * speed), -kmax), kmax)
+    bend = min(max(want, bend - most), bend + most) if most else want
+    side = math.atan2(sign * v, sign * u)
+    if getattr(model, "crab_max", 0.0):
+        most = 2.5 * model.crab_max / model.spec.crab_time * dt
+        side = min(max(side, crab - most), crab + most)
+    return bend, side
+
+
+def chased(track, model) -> tuple:
+    """(bend, crab) of ``chase`` at every row of a track."""
+    n = len(track)
+    bend, crab, b, c = np.zeros(n), np.zeros(n), 0.0, 0.0
+    for i in range(n):
+        dt = float(track.t[i] - track.t[i - 1]) if i else 0.0
+        b, c = bend[i], crab[i] = chase(b, c, float(track.u[i]), float(track.v[i]), float(track.r[i]), dt, model)
+    return bend, crab
+
+
 def stands(rows, still: float = DC.STANDS) -> list:
     """The stops of a take in which the wheels were turned over. ``rows`` (n, 4): s, speed, bend, crab at every moment."""
     a = np.asarray(rows, float).reshape(-1, 4)
@@ -361,17 +392,20 @@ def stands_of(extra) -> list:
 
 def stood(extra, t, speed, bend, crab, most: float, still: float = DC.STANDS) -> tuple:
     """``bend`` and ``crab`` of a drive at the times ``t`` with the stops as they were driven. A stop whose ends are not how the wheels stand
-    before and after it any more (the path was edited: within a tenth of the lock ``most``) is left to Build."""
+    before and after it any more (the path was edited: within a tenth of the lock ``most``) is left to Build. ``crab`` None: only the bend is asked for."""
     kept = stands_of(extra)
     if not kept or not len(t):
         return bend, crab
-    bend, crab = np.array(bend, float), np.array(crab, float)
+    asked = crab
+    bend, crab = np.array(bend, float), np.zeros(len(t)) if crab is None else np.array(crab, float)
     t = np.asarray(t, float) - float(t[0])
     for i, j in _runs(np.abs(speed) <= still):
         for a in kept:
             if a[-1, 0] < t[i] or a[0, 0] > t[j - 1]:
                 continue
-            near = [abs(np.interp(t[k], a[:, 0], a[:, 1]) - bend[k]) <= 0.1 * most for k in (i - 1, j) if 0 <= k < len(t)]
+            near = [abs(np.interp(t[k], a[:, 0], a[:, 1]) - bend[k]) <= 0.1 * most
+                    and (asked is None or abs(np.interp(t[k], a[:, 0], a[:, 2]) - crab[k]) <= ASKEW)
+                    for k in (i - 1, j) if 0 <= k < len(t)]
             if all(near):
                 bend[i:j], crab[i:j] = np.interp(t[i:j], a[:, 0], a[:, 1]), np.interp(t[i:j], a[:, 0], a[:, 2])
             break

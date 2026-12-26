@@ -227,7 +227,8 @@ def _steering(k, item, rig, sp, js, track, f0: int, fps: float, label: str) -> t
         return None, f0
     scene, ob = k.scene, drive.thing_of(k.scene, item)
     m = drive.model_of(item)
-    if not isinstance(m, drive_car.Wheeled):                           # a thing without wheels, a tracked machine: its own axles all the same
+    slips = not isinstance(m, drive_car.Wheeled)
+    if slips:                                                          # a thing without wheels, a tracked machine: its own axles all the same
         kind = kind_of(rig) or "car"
         try:
             m = _own(sp, rig.name, drive_models.make(kind, ""), drive.measured(item), _size(rig))
@@ -237,6 +238,8 @@ def _steering(k, item, rig, sp, js, track, f0: int, fps: float, label: str) -> t
                           f"'{rig.name}' slip. Pick a {drive_models.title(kind).lower()} under Drives as")
     d = drive.read(item)
     W = drive_car.wheels(m, track, d.as_driven)
+    if slips and d.as_driven:                                          # (as they were seen while it was driven, task 0916b)
+        W.bend, W.crab = LV.chased(track, m)
     W.bend, W.crab = LV.stood(d.extra, track.t, np.hypot(track.u, track.v), W.bend, W.crab, m.kmax)      # (0916b)
     k.warnings += [f"'{label}': {t}" for t in W.notes]
     side, over = np.abs(W.crab) > SIDEWAYS, js.get("crab")             # task 0847f: all its wheels the same way

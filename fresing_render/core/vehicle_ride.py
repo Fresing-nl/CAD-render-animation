@@ -36,6 +36,7 @@ from . import vehicle_tyres as VT
 GRAVITY = 9.81
 PLANE_S = 0.15                    # s over which the carrying plane is smoothed
 STEP = 0.002                      # s between two moments
+STANDS = 0.02                     # m/s: slower than this it stands
 LOOK = 0.02                       # m of way between two looks at the ground
 STILL = 1e-4                      # m and rad: the body has come to rest
 TAIL = 2.5                        # s: longer than this it is not watched coming to rest
@@ -472,6 +473,25 @@ def _climbs(lift, cx, cy) -> np.ndarray:
     return np.maximum(np.maximum.accumulate((lift - d)[:, ::-1], axis=1)[:, ::-1] + d, lift)
 
 
+def climbed(extra, fast: float, gap: float):
+    """How much more than the ``extra`` of before it can have climbed ahead of a kerb ``gap`` s on (m): what it sees only now does not throw it up."""
+    return extra + max(1.0, 1.5 * CLIMB * fast) * gap
+
+
+def _begun(real, lift, fast, dt: float) -> np.ndarray:
+    """``lift`` as somebody sees it who does not know the way on: nothing of a kerb while it stands, then no faster than ``climbed``."""
+    more = lift - real
+    if not (more > 1e-6).any():
+        return lift
+    out, last = real.copy(), more[:, 0] * (fast[0] > STANDS)
+    for k in np.nonzero((more > 1e-6).any(0))[0].tolist():
+        if fast[k] <= STANDS:
+            continue
+        before = out[:, k - 1] - real[:, k - 1] if k else last
+        out[:, k] = real[:, k] + np.minimum(more[:, k], climbed(before, fast[k], dt))
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- the ride
 
 @dataclass
@@ -492,8 +512,11 @@ class Ride:
 
 
 def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = "", limits: dict | None = None,
-          state=None, tail: bool = True, crest: bool = True, walls: dict | None = None) -> Ride:
+          state=None, tail: bool = True, crest: bool = True, walls: dict | None = None, stood=None,
+          driven: bool = False) -> Ride:
     """The vehicle of ``spec`` (``core/vehicle_rig.py``) along ``way`` over ``ground`` (``height(x, y, z)``: ``vehicle_ground.Fine``).
+    ``stood(rows, speed, bend)`` -> the bend its wheels stand for, with the stops in which somebody turned them over (task 0916b).
+    ``driven``: somebody drove it: standing before a kerb it has not begun to climb it, and it starts to as it was seen (``core/vehicle_live.py``).
     ``walls``: wheel key -> how high its tyre's wall is: its tyres squash as its text says, and it stands that much lower."""
     body = Body(spec, feel or feel_of(spec), kind, limits)
     W, fps, rows = body.wheels, way.fps, len(way.x)
@@ -516,6 +539,8 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
         i = np.maximum.accumulate(np.where(rolls, np.arange(T), -1))
         bend = np.where(i >= 0, bend[np.maximum(i, 0)], bend[int(np.argmax(rolls))])
     most = max(abs(V.curve_of(spec, V.largest_steer(spec))), 1e-6)
+    if stood is not None:
+        bend = np.asarray(stood(at, np.abs(go) / dt, bend), float)
     bend = np.clip(bend, -most, most)
     hw = np.stack([h + (np.arctan2(bend * (w.x - xl), 1.0 - bend * w.y) if w.steered else 0.0) for w in W])
     # ---- the plane, and where the wheels then stand (a slope shortens the vehicle on the map: twice)
@@ -528,6 +553,9 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
         cy = np.stack([py + s * (w.x - way.at) * fx + c * w.y * fy for w in W])
         real = _looks(body, ground, cx, cy, hw, zs, (_up(c, s, p), p[2]))
         lift = _climbs(real, cx, cy)
+        if driven and T > 1:
+            fast = (np.hypot(np.gradient(px), np.gradient(py)) + np.abs(turn) * float(np.hypot(*(np.array([(w.x - way.at, w.y) for w in W]).T)).max())) / dt
+            lift = _begun(real, lift, fast, dt)
         p = _smooth(pin @ lift, PLANE_S / dt)
         zs = A @ p
         p[1] /= fx

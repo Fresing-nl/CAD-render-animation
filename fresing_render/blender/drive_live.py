@@ -384,8 +384,13 @@ class Live:
             ahead, side = (max(float(v), 0.02) for v in m["foot"])
             ca, sa = math.cos(s.heading), math.sin(s.heading)
             P = [(s.x + a * ca - b * sa, s.y + a * sa + b * ca) for a, b in ((ahead, 0), (-ahead, 0), (0, side), (0, -side))]
-            last = self.z0 if self.soft is None else float(self.soft.mean())
-            z4, _who = self.ground.under(P, last + self.climb)
+            if self.soft is None:                                      # (as ``drive.Underfoot`` walks it)
+                z4 = DR.feet_from(self.ground, (s.x, s.y), P, self.z0, self.climb)
+            else:
+                own = self.feet
+                z4, who = self.ground.under(P, np.maximum(float(self.soft.mean()), own) + self.climb)
+                z4 = np.where((who == -2) & (self.ground.floor > own + DR.KERB), own, z4)
+            self.feet = z4
             f = 1.0 if self.soft is None else 1.0 - math.exp(-way / max(0.25 * ahead, 0.15))
             self.soft = z4 if self.soft is None else self.soft + (z4 - self.soft) * f
             mid, up, left = E.lie(self.soft[None], ahead, side)
@@ -501,7 +506,7 @@ class Live:
         t = self.rec.seconds
         while len(self.trail) > 1 and self.trail[-1][0] > t + 1e-6:
             self.trail.pop()
-        self.soft = self.trail[-1][4].copy()
+        self.soft = self.feet = self.trail[-1][4].copy()
         self._stand(0.0)
         if self.wheels is not None:
             self.wheels.back()

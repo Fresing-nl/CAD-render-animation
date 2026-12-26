@@ -66,7 +66,8 @@ class Wheels:
         self.crabs = "crab" in self.js
         self.base, self.most, self.crab_most = V.steer_base(sp), V.largest_steer(sp), V.crab_most(sp)
         m = live.model
-        if self.steers and not isinstance(m, drive_car.Wheeled):       # (as Build does it: its own axles all the same)
+        self.slips = not isinstance(m, drive_car.Wheeled)
+        if self.steers and self.slips:       # (as Build does it: its own axles all the same)
             from ..core import drive_models
             try:
                 m = VD._own(sp, rig.name, drive_models.make(VD.kind_of(rig) or "car", ""), live.numbers, self.size)
@@ -89,6 +90,7 @@ class Wheels:
         self.rows: list = []                                           # (s, speed, bend, crab) of every moment, for the stops
         self.marks: list = []
         self.bend = self.crab = 0.0
+        self.at = None
         self.over = None                                               # a stand-in's groups: which rig joint carries each
         self._begin()
         STATS.update(start_s=time.perf_counter() - t0, wheels=len(st), rides=self.ride is not None)
@@ -121,6 +123,8 @@ class Wheels:
         end = max(int(np.searchsorted(t, t0 + 1e-6, side="right")), 1)
         W = drive_car.wheels(self.model, track, self.live.old.as_driven) if isinstance(self.model, drive_car.Wheeled) else None
         bend, crab = (W.bend, W.crab) if W is not None else (np.zeros(len(t)), np.zeros(len(t)))
+        if W is not None and self.slips and self.live.old.as_driven:
+            bend, crab = L.chased(track, self.model)
         if W is not None:
             bend, crab = L.stood(self.live.old.extra, t, np.hypot(track.u, track.v), bend, crab, self.model.kmax)
         i = max(end - 1 - int(BEFORE / max(t[1] - t[0], 1e-3)), 0) if len(t) > 1 else 0
@@ -157,7 +161,7 @@ class Wheels:
             self.ride.far = float(np.hypot(self.ride.wx - self.ride.at, self.ride.wy).max())
             self.point = np.array([self.ride.at, 0.0, 0.0, 1.0])
             p = F @ self.point
-            self.ride.start(self.t, p[0], p[1], h + self.turn, p[2], self.bend * self.size)
+            self.ride.start(self.t, p[0], p[1], h + self.turn, p[2], self.bend * self.size, lean=(F[2, 0], F[2, 1]))
             self.F = self.ride.place
         self.vals = self._values(self.bend, self.crab)
         self.roll.start(self.F, self.vals)
@@ -184,18 +188,10 @@ class Wheels:
     def _steer(self, s) -> None:
         """How its wheels stand: as the model turned them, or – a thing that knows no wheels – as its way bends."""
         own = s.own or {}
-        if "bend" in own:
+        if "bend" in own and not self.slips:
             self.bend, self.crab = float(own["bend"]), float(own.get("crab", 0.0))
             return
-        speed = math.hypot(s.u, s.v)
-        if speed > drive_car.STANDS:
-            sign = -1.0 if s.u < 0.0 else 1.0
-            most = 2.5 * getattr(self.model, "rate", 0.0) * max(self.live.t0 + self.live.rec.seconds - self.t, 0.0)
-            want = s.r / (sign * speed)
-            kmax = getattr(self.model, "kmax", abs(want))
-            want = min(max(want, -kmax), kmax)
-            self.bend = min(max(want, self.bend - most), self.bend + most) if most else want
-            self.crab = math.atan2(sign * s.v, sign * s.u)
+        self.bend, self.crab = L.chase(self.bend, self.crab, s.u, s.v, s.r, max(self.live.t0 + self.live.rec.seconds - self.t, 0.0), self.model)
 
     def go(self, a, b, dt: float) -> None:
         """The drive went from the state ``a`` to ``b`` in ``dt`` s."""
@@ -206,7 +202,24 @@ class Wheels:
         self._mark()
 
     def _on(self, t, x, y, h, u, v, r, du, dv, G=None) -> None:
-        F = self._frame(x, y, h, G)
+        """On to the moment ``t``. Over edges it stops at the film's pictures on the way: a wheel is not on the straight line between."""
+        F, old, end = self._frame(x, y, h, G), self.t, (float(x), float(y), float(h), float(self.bend), float(self.crab))
+        if self.ride is not None and self.ride.rough and self.at is not None:
+            (x0, y0, h0, b0, c0), F0 = self.at
+            for k in range(math.floor(old * self.fps + 1e-6) + 1, math.ceil(t * self.fps - 1e-6)):
+                e = (k / self.fps - old) / (t - old)
+                late = (t - old) * (1.0 - e)
+                self.bend, self.crab = b0 + (end[3] - b0) * e, c0 + (end[4] - c0) * e
+                self._step(k / self.fps, x0 + (x - x0) * e, y0 + (y - y0) * e, h0 + (h - h0) * e, u - du * late, v - dv * late, r, du, dv,
+                           F0 + (F - F0) * e)
+        self.bend, self.crab = end[3:]
+        self._step(t, x, y, h, u, v, r, du, dv, F)
+        self.at = end, self._frame(x, y, h, G)
+        self.film = math.floor(t * self.fps + 1e-6) > math.floor(old * self.fps + 1e-6)
+
+    at = None                                                          # where it was at the last moment: (x, y, heading, bend, crab), its frame
+
+    def _step(self, t, x, y, h, u, v, r, du, dv, F) -> None:
         if self.ride is not None:
             c, s = math.cos(self.turn), math.sin(self.turn)            # (a thing may look another way than its path's front)
             along, across = du - r * v, dv + r * u
@@ -219,7 +232,6 @@ class Wheels:
         self.F, self.vals = F, self._values(self.bend, self.crab)
         gap = max(t - old, 1e-9)
         self.roll.go(F, self.vals, [min(max((k / self.fps - old) / gap, 0.0), 1.0) for k in range(i + 1, j + 1)])
-        self.film = j > i
 
     film = True
 
@@ -237,7 +249,7 @@ class Wheels:
         while len(self.marks) > 1 and self.marks[-1][0] > t + 1e-6:
             self.marks.pop()
         was, self.t, self.bend, self.crab, self.F, vals, roll, ride = self.marks[-1]
-        self.vals = dict(vals)
+        self.vals, self.at = dict(vals), None
         self.roll.back_to(roll)
         if ride is not None:
             self.ride.back_to(ride)
