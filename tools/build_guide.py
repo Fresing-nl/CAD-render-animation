@@ -199,7 +199,7 @@ body {{ margin: 0; background: var(--bg); color: var(--text);
         margin: 0 auto; padding: 32px 24px 80px; }}
 nav {{ position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; }}
 nav .brand {{ font-weight: 700; font-size: 18px; margin: 0 0 2px; }}
-nav .meta {{ color: var(--muted); font-size: 13px; margin: 0 0 12px; }}
+nav .meta {{ color: var(--muted); font-size: 13px; margin: 0 0 4px; }}
 .toc {{ list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }}
 .toc li a {{ display: block; padding: 5px 0 5px 14px; color: var(--muted); text-decoration: none; font-size: 15px; }}
 .toc li a:hover {{ color: var(--accent); }}

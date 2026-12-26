@@ -20,9 +20,18 @@ fn(id="web.export", order=1990, task_ws=('sales', 'animator', 'video', 'houses')
 fn(id="web.surroundings", order=2000, task_ws=('sales', 'houses'), title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
    since="0.2.86", changed="0.2.556")
+fn(id="web.around", order=2002, short="Round it on page", title="Web 3D model: the quay and its ship, the ground, the hall, people and props on the page", family="web",
+   panel="FRESING_PT_web3d", prop="env_ground", guide="web3d-around", tour=("web3d_quay",), pccheck=("web3d.around",),
+   since="0.2.676")
 fn(id="web.sea_type", order=2005, short="Sea on 3D page", title="Web 3D model: the project's own ocean type on the page", family="web",
    panel="FRESING_PT_web3d", prop="env_sea_detail", guide="web3d-sea", tour=("web3d_sea",), pccheck=("web3d.sea",),
    since="0.2.646")
+fn(id="web.wake", order=2007, short="Wake on 3D page", title="Web 3D model: the water behind the vessel on the page, with a tick at Export and a button on the page",
+   family="web", panel="FRESING_PT_web3d", prop="env_wake", guide="web3d-wake", tour=("web3d_wake",), pccheck=("web3d.wake",),
+   since="0.2.682")
+fn(id="web.sail", order=2008, short="Sail on 3D page", title="Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
+   family="web", panel="FRESING_PT_web3d", prop="env_sail", guide="web3d-sail", tour=("web3d_sail",), pccheck=("web3d.sail",),
+   since="0.2.688")
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",

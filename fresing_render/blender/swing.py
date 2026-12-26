@@ -23,6 +23,7 @@ count) rays look whether the load stands on something there; the last metre befo
 
 from __future__ import annotations
 
+import math
 from contextlib import contextmanager
 from functools import wraps
 
@@ -43,6 +44,36 @@ INTO = 0.3                   # m: … and at most this deep in it (a ray starts 
 STEEP = 0.5                  # a hoist that runs flatter than 30 degrees is no rope: it does not swing
 RAYS = 16
 PATHS = ("delta_rotation_euler", "delta_location")
+
+
+_BY_APP = [0]                # > 0 while the app itself sets how a load swings (a crane made, a rope hung again)
+
+
+@contextmanager
+def set_by_app():
+    """The app sets a joint's swing for a moment: no "changed since Build"."""
+    _BY_APP[0] += 1
+    try:
+        yield
+    finally:
+        _BY_APP[0] -= 1
+
+
+def changed(scene) -> None:
+    """The user picked another swing (``FRJoint.swing`` / ``swing_top``): the built film shows the old one, so 6
+    Animation asks for Build & play."""
+    from . import animation
+    if not _BY_APP[0] and not animation._BAKING[0] and scene.fresing.anim_baked and not scene.get(animation.STALE):
+        scene[animation.STALE] = True
+
+
+def offered(j) -> bool:
+    """Can a load hang on this joint: a slide that runs up and down (within ``PLUMB`` degrees)? Then 4 Motion has the
+    row Load swings for it."""
+    if j.kind != "SLIDE" or j.frame is None or j.motion is None:
+        return False
+    d = j.frame.matrix_world.to_3x3().col[2]
+    return d.length > 0.0 and abs(d.normalized().z) >= math.cos(math.radians(PLUMB))
 
 
 def hooks(scene) -> list:
@@ -121,7 +152,8 @@ def _water(scene) -> set:
     """The names of what is only water (the sea and its foam, a pond): no ground."""
     from . import surroundings
     return {o.name for o in scene.objects
-            if o.get(surroundings.TAG) in ("sea", "hull_foam", "spray", "sea_cut") or "fr_terrain_water" in o}
+            if o.get(surroundings.TAG) in ("sea", "hull_foam", "spray", "sea_cut") or "fr_terrain_water" in o
+            or "fr_moving_water" in o}
 
 
 def _stands(scene, hung: _Hung, M: np.ndarray, ignore: set, ground: float) -> bool:
@@ -271,6 +303,8 @@ def bake(scene, frames: int) -> list[str]:
     LAST.clear()
     if not hooks(scene):
         return []
+    from . import workshop_crane
+    workshop_crane.ropes_for_build(scene)
     picked, notes = _pick(scene)
     if not picked:
         return notes
@@ -278,6 +312,9 @@ def bake(scene, frames: int) -> list[str]:
     with _quiet():
         try:
             at, read = _places(scene, picked, frames)
+            picked = [j for j in picked if j.name in read or not _stands_still(at, j)]
+            if not picked:                          # (a new crane that this film does not use costs nothing more)
+                return notes
             scene.frame_set(1)
             carried, water, ground = _hangs_on(scene), _water(scene), _ground(scene)
             done = []
@@ -299,6 +336,12 @@ def bake(scene, frames: int) -> list[str]:
         from . import vessel_motion
         vessel_motion.remember(scene, MOTION_KEY, seabed=False)
     return notes
+
+
+def _stands_still(at: dict, j) -> bool:
+    """Neither the crane nor its hook moves in this film: nothing makes the load swing. (A slide off plumb still hangs
+    its load plumb.)"""
+    return offered(j) and all(np.abs(at[o.name] - at[o.name][:1]).max() < 1e-9 for o in (j.frame, j.motion))
 
 
 def _ground(scene) -> float:

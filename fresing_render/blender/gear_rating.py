@@ -40,6 +40,7 @@ NOT_PUT = "legs taken at {a}: put the set on the load for its own angles"
 WORKING = "working out the legs' angles …"
 LENGTHS = ("the legs' lengths of 8 Lifting plan > Rigging are not the set's own – press Put on the load for the set's")
 SAME_LENGTH = 3e-3               # m
+UNIT_SOFT = "how much the passive heave unit softens (no ship)"
 SEVERAL = "Slings and shackles: not checked – this set hangs from two or more hooks."
 SEVERAL_PLAN = ("Slings and shackles: not checked for a lift with several cranes – check each one by hand against its WLL "
                 "and leg angle.")
@@ -660,6 +661,8 @@ def of(ld, g=None, wait: bool = False, sound: bool | None = None) -> Input:
         g = LWB.filled(g, ld)
     out = Input(graph=g, mass=_mass(ld), contingency=_contingency(ld), multi=RG.multi_of(ld),
                 lookup=RG.lookup(ld.id_data), key=k)
+    if any(n.get("kind") == LS.HEAVE_UNIT for n in _flat(g).nodes):
+        out.not_checked.append(UNIT_SOFT)                 # task 0858g: on land only a heavy link
     if len(_flat(g).starts()) > 1:
         out.assumed = SEVERAL
         return out
@@ -698,8 +701,9 @@ def beside(inp: Input, r: LS.Rating) -> list:
     """[(words, 'bad' | 'warn')] of what stands beside the set's rating: the hook's own WLL, and one of 3 or more legs that
     carries more than the plan's rule takes because the CoG is not in the middle."""
     kg = inp.kg
+    unit = unit_words(inp)                                # task 0858g: said also while the angles are only assumed
     if not kg or inp.assumed or not r.rating:
-        return []
+        return unit
     out = []
     for s in LS.as_graph(inp.graph).starts():
         w = s.get("wll")
@@ -714,7 +718,20 @@ def beside(inp: Input, r: LS.Rating) -> list:
         piece = re.sub(r" [A-Z]$", "", worst[2].title.removeprefix("the "))       # (which leg: any of them can be the one)
         out.append((worst[0], f"The CoG is beside the middle: one leg can have to carry {UT.t(worst[1] / 1000, 2)}, "
                               f"{worst[0] * 100:.0f} % of its {piece}'s WLL"))
-    return [(words, state(use)) for use, words in sorted(out, key=lambda t: -t[0])]
+    return unit + [(words, state(use)) for use, words in sorted(out, key=lambda t: -t[0])]
+
+
+def unit_words(inp: Input) -> list:
+    """[(words, 'bad' | 'warn')] of a passive heave unit under this load: outside its load range, or its stroke ended."""
+    from ..core import gear_swell as SW
+    out = []
+    g = LS.flatten(LS.as_graph(inp.graph))
+    for n in SW.find(g):
+        u = SW.unit_of(n, inp.lookup)
+        if inp.mass > 0 or u.problems:
+            out += SW.words(u, SW.carried(g, n["id"], inp.mass, inp.lookup),
+                            SW.carried(g, n["id"], inp.kg, inp.lookup))
+    return out
 
 
 def verdict(inp: Input, r: LS.Rating) -> tuple[str, str]:

@@ -216,7 +216,7 @@ class Job:
         import gpu
         import numpy as np
 
-        from . import finish_view
+        from . import finish_view, maker_scatter_view
         scene = self.scene
         cam = scene.camera
         if cam is None:
@@ -228,6 +228,8 @@ class Job:
             self._off = gpu.types.GPUOffScreen(w, h)
         dg = layer.depsgraph
         dg.update()
+        if maker_scatter_view.settle_camera(scene, w, dg):      # big woods: far and near plants are the camera's
+            dg.update()
         eye = cam.evaluated_get(dg)
         shading, overlay, rv3d = space.shading, space.overlay, space.region_3d
         old = shading.type, overlay.show_overlays, space.show_gizmo, rv3d.view_perspective
@@ -305,7 +307,7 @@ class Job:
             raise Stopped(WENT_BACK)
 
     def _record(self, work: str, t0: float):
-        from . import animation, callouts, queue, video
+        from . import animation, callouts, moving_water, queue, video
         scene = self.scene
         s = scene.fresing
         a = s.animations.get(self.name)
@@ -348,6 +350,7 @@ class Job:
                 a = self._anim()
                 t1 = time.perf_counter()
                 scene.frame_set(f)
+                moving_water.sync(scene)                     # task 0862b: the water at this frame, worked out to the end
                 pixels = self._draw(size, self.look)
                 drawn.append(time.perf_counter() - t1)
                 with open(os.path.join(work, f"frame_{f:04d}.png"), "wb") as fh:

@@ -1,6 +1,6 @@
 """User guide (task 0021): the page builds with every chapter and picture, the Help-menu entry of the app
 template finds and opens it, and the tooltip check reads every button and setting of the side panel. Task 0537a: the
-page's own search finds every test question in its top 3 and at MiniSearch's place or better, every anchor is in its
+page's own search finds every test question in its top 3 and beats MiniSearch over all of them, every anchor is in its
 index, the contents fold and fit one screen."""
 
 import importlib.util
@@ -11,6 +11,8 @@ import sys
 import types
 
 import pytest
+
+import search_judge as SJ
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TOOLS = os.path.join(ROOT, "tools")
@@ -157,35 +159,95 @@ def test_questions_cover_every_chapter():
 
 
 def test_every_question_finds_its_section_in_the_top_3(entries):
-    from fresing_render.core import guide_search as GS
-    s = GS.Search(entries)
-    bad = []
-    for q, want in _questions():
-        ids = [r.id for r in s.find(q)]
-        place = next((n + 1 for n, x in enumerate(ids) if x in want), 99)
-        if place > 3:
-            bad.append((q, want, ids[:4]))
-    assert not bad, f"not in the top 3: {bad}"
+    bad = SJ.guide_failures(entries, _questions())
+    assert not bad, f"not in the top 3:{''.join(bad)}"
 
 
-def test_our_search_beats_minisearch_on_every_question(entries, tmp_path):
-    """The owner's yardstick (0537 note): MiniSearch – fetched pinned at test time, never shipped – over the same
-    index with the study's settings; our place must be the same or better for every question (not found = 99)."""
+def _minisearch_places(entries, folder) -> tuple:
+    """(our places, MiniSearch's places) for every question, over the same index (tests/guide_yardstick.js)."""
     import shutil
     import subprocess
     from outside_code import minisearch
     node = shutil.which("node")
     assert node, "node is needed (GitHub's runners have it)"
-    (tmp_path / "index.json").write_text(json.dumps(entries), encoding="utf-8")
+    (folder / "index.json").write_text(json.dumps(entries), encoding="utf-8")
     r = subprocess.run([node, os.path.join(ROOT, "tests", "guide_yardstick.js"), minisearch(),
-                        os.path.join(TOOLS, "guide_search.js"), str(tmp_path / "index.json"), QUESTIONS],
+                        os.path.join(TOOLS, "guide_search.js"), str(folder / "index.json"), QUESTIONS],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     out = json.loads(r.stdout)
-    rows = [(q, o[0], m[0]) for (q, _w), o, m in zip(_questions(), out["ours"], out["minisearch"])]
-    worse = [row for row in rows if row[1] > row[2]]
-    assert not worse, f"MiniSearch places these higher (question, ours, MiniSearch): {worse}"
-    assert sum(o == 1 for _q, o, _m in rows) >= sum(m == 1 for _q, _o, m in rows)
+    return [p for p, _ids in out["ours"]], [p for p, _ids in out["minisearch"]]
+
+
+@pytest.fixture(scope="module")
+def yardstick(entries, tmp_path_factory):
+    return _minisearch_places(entries, tmp_path_factory.mktemp("yardstick"))
+
+
+def test_our_search_beats_minisearch(yardstick):
+    """The owner's yardstick (0537 note): MiniSearch – fetched pinned at test time, never shipped – over the same
+    index with the study's settings. Over all questions together ours is better (task 0880c: one question a place
+    behind while still in the top 3 only warns – every new section shifts the weights a little)."""
+    failures, warns = SJ.against_yardstick(_questions(), *yardstick)
+    if warns:
+        import warnings
+        warnings.warn("MiniSearch places these higher (ours still in the top 3): " + "; ".join(warns))
+    assert not failures, "\n".join(failures)
+
+
+# Task 0880c, the test of the test: what another task's new sections look like to the search. Invented features in
+# the words of the app.
+EXTRA = [("Lantern posts", "Put lantern posts along the quay and the road. Each lamp shows in the camera picture."),
+         ("Bird flocks", "Birds fly past the camera in the video. Choose how many and how high."),
+         ("Fireworks", "Fireworks above the sea in a film. The animation times each burst with the waves."),
+         ("Name banner", "A banner with your text hangs on the crane or on a wall of the hall."),
+         ("Pet robots", "A small robot walks round the machine. Its joint moves turn with each step."),
+         ("Snow drifts", "Snow lies on parts and on the ground. The weather settings say how much."),
+         ("Paper plans", "Print the set-up as paper pages with a picture of every part."),
+         ("Voice notes", "Record a note on a part and play it when the video runs."),
+         ("Tide tables", "Read a table of water levels for the sea and the quay."),
+         ("Kite lines", "A kite on a long rope; the wire follows the wind like a cable."),
+         ("Balloon rigs", "Balloons lift a load. The sling and hook hang as in lifting."),
+         ("Steam vents", "Steam comes out of a pipe or hose end in the render."),
+         ("Mirror balls", "A ball of mirrors turns in the hall under the lights."),
+         ("Sand clocks", "A sand clock on the screen counts the time of the film."),
+         ("Ice sheets", "Ice floats on the pond; the ship breaks it on her way."),
+         ("Garden gnomes", "Small figures for scale on the terrain beside the trees."),
+         ("Echo maps", "A map of where sound goes in the workshop."),
+         ("Colour wheels", "A wheel of colours to pick paint for a group of parts."),
+         ("Stamp marks", "Stamp a mark on a drawing sheet with the date."),
+         ("Quiz cards", "Cards with a question about your project for a lesson.")]
+
+
+@pytest.fixture(scope="module")
+def grown(tmp_path_factory):
+    """The guide with twenty invented sections more, as entries."""
+    import build_guide
+    extra = "".join(f'\n\n<a id="invented-{n}"></a>\n## {title}\n\n{text}\n' for n, (title, text) in enumerate(EXTRA))
+    _t, body = build_guide.body_html(build_guide.read_source() + extra)
+    found, _unused = build_guide.index_entries(body)
+    assert sum(e["id"].startswith("invented-") for e in found) == len(EXTRA) == 20
+    return found
+
+
+def test_twenty_new_sections_still_pass(grown, tmp_path):
+    bad = SJ.guide_failures(grown, _questions())
+    assert not bad, f"not in the top 3:{''.join(bad)}"
+    failures, _warns = SJ.against_yardstick(_questions(), *_minisearch_places(grown, tmp_path))
+    assert not failures, "\n".join(failures)
+
+
+def test_a_search_made_worse_still_fails(entries, yardstick, monkeypatch):
+    from fresing_render.core import guide_search as GS
+    monkeypatch.setattr(GS, "WEIGHT", {"t": 1, "k": 1, "o": 1, "x": 1})      # a title counts no more than the text
+    monkeypatch.setattr(GS, "LEVEL", {2: 0, 3: 0, 4: 0, 5: 0})
+    monkeypatch.setattr(GS, "PHRASE", 0)
+    bad = SJ.guide_failures(entries, _questions())
+    assert bad and "docs/SEARCH-WORDS.md" in bad[0] and "in front of it" in bad[0]
+    search = GS.Search(entries)
+    ours = [where for _q, _w, where, _r in SJ.guide_places(search, _questions())]
+    failures, _warns = SJ.against_yardstick(_questions(), ours, yardstick[1])
+    assert any("over all" in f for f in failures), failures
 
 
 def test_print_shows_the_full_contents_and_no_search(page):

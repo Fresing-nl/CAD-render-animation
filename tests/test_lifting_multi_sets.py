@@ -137,8 +137,11 @@ def test_two_starts_give_each_crane_its_point_and_the_lift_plays():
     assert spreaders == [] and links == []
     by = {h.name: h for h in holds}
     assert by["A"].crane == "West" and by["B"].crane == "East"
-    assert by["A"].point == pytest.approx((-4.0, 0.0, 1.0), abs=1e-5)
-    assert by["B"].point == pytest.approx((4.0, 0.0, 1.0), abs=1e-5)
+    from fresing_render.blender import gear_lug            # task 0825a: it ends in the hole of the lug on the box
+    up = gear_lug.rise(ld, ld.points[0])
+    assert up[2] > 0.01 and up[:2] == pytest.approx((0.0, 0.0), abs=1e-6)
+    assert by["A"].point == pytest.approx((-4.0, 0.0, 1.0 + up[2]), abs=1e-5)
+    assert by["B"].point == pytest.approx((4.0, 0.0, 1.0 + up[2]), abs=1e-5)
     assert by["A"].length == pytest.approx(LEG + SHACKLE_INSIDE, abs=1e-3)      # the leg + the shackle in it
     assert all(h.body == 0 for h in holds)
 

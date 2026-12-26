@@ -31,6 +31,7 @@ import bpy
 from bpy.props import EnumProperty, StringProperty
 
 from ..core import places
+from . import panel_cache
 
 CATEGORY = "Fresing"
 SECTIONS = list(places.SECTIONS)             # the section classes, in order (8 since task 0201)
@@ -502,6 +503,10 @@ def _frames(name: str) -> bool:
 
 def _make_draw(cls, body):
     def draw(self, context):
+        with panel_cache.drawing(context):
+            return _draw(self, context)
+
+    def _draw(self, context):
         if getattr(self, "is_popover", True):          # no such attribute: a stand-in, not Blender's panel
             return body(self, context)                 # a test's stand-in, or a popover: the body only
         try:
@@ -540,6 +545,10 @@ def _make_poll(cls, own):
     name = cls.__name__
 
     def poll(c, context):
+        with panel_cache.drawing(context):
+            return _poll(c, context)
+
+    def _poll(c, context):
         if not visible(name, context):
             return False
         if _BLINK["name"] == name:                       # task 0448: left out for one draw of that region

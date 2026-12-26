@@ -140,9 +140,9 @@ def test_the_pass_time_is_taken_after_the_walk(project, monkeypatch):
     sc, c = project
     real = LZ._walk
 
-    def slow(scene):
+    def slow(*scene):
         time.sleep(LZ.SAME_LOOK + 0.05)
-        return real(scene)
+        return real(*scene)
     monkeypatch.setattr(LZ, "_walk", slow)
     LZ.forget()
     w0 = LZ.COUNT["walk"]

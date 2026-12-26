@@ -45,3 +45,11 @@ other way** turns the glass to the other side (a factory turns it away from the 
 trusses under a flat roof wider than 15 m. The steel is made in **Full** detail only (step 10 Building). An overhead
 crane runs under it.
 
+In an **L, T or U shaped room** the steel stays inside the walls. At each inner corner a beam runs on from the wall to
+the other side and carries the steel that ends there, with a column under the corner when the room has columns.
+
+**Steel in front of a tall door**, or in the way of a door as it opens, is named in the problems line under step 1, for
+example "The trusses of "Hall" hang in front of the roller door … 4.00 m of its 5.50 m stays free". The hall is built
+all the same. Make the door lower or the room higher, move the door, or take rafters – they need less
+height than trusses.
+

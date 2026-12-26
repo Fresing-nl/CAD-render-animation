@@ -28,6 +28,7 @@ from functools import cached_property, lru_cache
 
 import numpy as np
 
+from . import gear_hardware as HW
 from . import lifting_shapes as SH
 
 CLEAR = 0.0015                 # m: a loop's inside against the steel it goes round
@@ -622,9 +623,9 @@ def horn_tops(hook: Hook, plan: Plan, sides, pulls, forces) -> tuple:
 # ---------------------------------------------------------------------------------------------------------------------
 # drawn
 
-SLOTS = ("textile", "steel", "fittings", "pads")     # ``blender/lifting_wrap.PIECES``
+SLOTS = ("textile", "steel", "fittings", "pads", "welds")     # ``blender/lifting_wrap.PIECES``
 NEAR, FAR = 1, 2                                     # ``props_scale``'s levels
-RING = {NEAR: (12, 10), FAR: (4, 5)}                 # points round a ring's end, round its bar
+RING = {NEAR: (14, 12), FAR: (4, 5)}                 # points round a ring's end, round its bar
 
 
 def _unit(v):
@@ -694,7 +695,7 @@ class Ring:
     def mesh(self, lv: int) -> SH.Mesh:
         na, n = RING[lv]
         z = -self.down
-        return SH.stadium(self.length, self.width, self.bar, na, n).moved(
+        return HW.link(self.length, self.width, self.bar, lv, segs=(na, n)).moved(
             _mat(self.side, np.cross(z, self.side), z, self.top + self.down * self.length / 2))
 
     def seat(self, th: float) -> Bar:
@@ -1046,14 +1047,7 @@ def leg(material: str, a: Bar, b: Bar, size: dict, lv: int) -> list:
 
 def shackle_far(pin: float, jaw: float, inside: float, bar: float) -> SH.Mesh:
     """``lifting_shapes.shackle`` in few triangles."""
-    xe = jaw / 2 + bar / 2
-    A, z1 = 1.55 * xe, 0.45 * inside
-    top = inside + bar / 2 - z1
-    P = [(-xe, 0, 0), (-xe, 0, 0.7 * z1)] + [(A * math.cos(t), 0, z1 + top * math.sin(t))
-                                             for t in np.linspace(math.pi * 0.86, math.pi * 0.14, 7)]
-    P += [(xe, 0, 0.7 * z1), (xe, 0, 0)]
-    ext = xe + 1.6 * bar
-    return SH.join(SH.tube(P, bar / 2, n=5), SH.cyl((-ext, 0, 0), (ext, 0, 0), pin / 2, n=6))
+    return SH.shackle(pin, jaw, inside, bar, lv=FAR)
 
 
 @lru_cache(maxsize=32)
@@ -1079,8 +1073,8 @@ class Shackle:
     @property
     def bow(self) -> float:
         """The bow's inside radius at its crown (``lifting_shapes.shackle``'s outline there)."""
-        _p, jaw, inside, bar = self.size
-        return max(0.3 * jaw, (1.55 * (jaw + bar) / 2) ** 2 / (0.55 * inside + bar / 2) - bar / 2)
+        jaw = self.size[1]
+        return max(0.3 * jaw, HW.bow_radius(*self.size))
 
 
 def shackle_at(pin_at, towards, size: tuple, axis=None) -> Shackle:

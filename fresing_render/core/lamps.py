@@ -301,6 +301,8 @@ class Lamp:
     colour: tuple | None = None     # None = the kind's
     round: bool = True
     power: float = 1.0              # x the kind's beam
+    ahead: float = 0.0              # m its real light stands before the glass at least: two headlamps shine as one light
+    #                                 between them, which must not stand inside a curved nose (task 0836b)
 
     @property
     def spec(self) -> Kind:

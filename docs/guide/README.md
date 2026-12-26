@@ -70,8 +70,8 @@ Good examples
 - Render animation: "Renders this animation in the background and starts the queue (7 Render queue).
   Keep working, or close the app: it keeps going"   (now: "Add a render to the queue", shared by five
   buttons)
-- Stop now: "Stops the render at once; the frame being rendered is lost. Start queue continues an
-  animation where it stopped"   (now: the text of Stop after this frame – wrong for this button)
+- Stop now: "Stops the render at once; the frame being rendered is lost. The other jobs keep
+  waiting; Render again goes on with this one"   (now: the text of Stop after this frame – wrong for this button)
 - ↻ next to Find in the tree: "Reads the model tree again (after parts were added, removed or
   renamed). Open and closed subassemblies stay as they are"   (now: "Rebuild the subassembly list")
 - Detail (Draft / Normal / Fine): "How finely round faces are turned into triangles. Normal suits most

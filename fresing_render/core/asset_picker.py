@@ -1,7 +1,7 @@
 """The asset picker's items, no Blender (task 0508; study 0286 layout 1 + 3, owner's picks 4 Dec 2026).
 
-One window (the Materials window of task 0273, grown) shows four kinds as tabs – Materials, Environments, 360° photos,
-Props – from every source: Fresing (the built-in looks and the Fresing assets pack, always first), the online sources
+One window (the Materials window of task 0273, grown) shows five kinds as tabs – Materials, Environments, 360° photos,
+Props, Parts (task 0859b: Fresing's parts library only) – from every source: Fresing (the built-in looks and the Fresing assets pack, always first), the online sources
 once their task is in (0509 Poly Haven, 0510 ambientCG, 0511 Blendkit), each library by address (0506), Company,
 each Department and Mine (0507's folders). Each source hands the window ``Item`` s (``blender/libraries.py``'s source
 hook); everything here is plain Python and tested in ``tests/test_asset_picker.py``.
@@ -18,15 +18,16 @@ from dataclasses import dataclass, field
 
 from . import libraries as LB
 
-KINDS = ("material", "environment", "hdri", "prop")
+KINDS = ("material", "environment", "hdri", "prop", "part")
 TABS = (("MATERIALS", "material", "Materials", "MATERIAL"),
         ("ENVIRONMENTS", "environment", "Environments", "WORLD"),
         ("PHOTOS", "hdri", "360° photos", "IMAGE_BACKGROUND"),
-        ("PROPS", "prop", "Props", "COMMUNITY"))
+        ("PROPS", "prop", "Props", "COMMUNITY"),
+        ("PARTS", "part", "Parts", "TOOL_SETTINGS"))      # task 0859b: the parts library; not in the Client view
 TAB_OF = {t[1]: t[0] for t in TABS}
 KIND_OF_TAB = {t[0]: t[1] for t in TABS}
 TITLE = "Assets"                       # the window's title and its name in the menus (task 0508)
-KIND_WORDS = {"material": "material", "environment": "environment", "hdri": "360° photo", "prop": "prop"}
+KIND_WORDS = {"material": "material", "environment": "environment", "hdri": "360° photo", "prop": "prop", "part": "part"}
 LEVEL_SOURCES = ("company", "department", "mine")
 ALL = "ALL"
 
@@ -34,7 +35,7 @@ ALL = "ALL"
 @dataclass
 class Item:
     key: str                           # stable: see the module's docstring
-    kind: str                          # material / environment / hdri / prop
+    kind: str                          # material / environment / hdri / prop / part
     name: str
     source: str                        # a key of ``libraries.SOURCES`` ("pack" = Fresing: the built-in looks + the pack)
     source_label: str                  # what the badge says: "Fresing", the library's own name, "Mine", a department

@@ -1,0 +1,44 @@
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps/place/Dam/@52.30,4.80,14z/data=!3m1!4b1!4m6!3m5!1s0x47:0x5!8m2!3d52.3702!4d4.8952!
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps/search/?api=1&query=52.3702%2C4.8952
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps/@?api=1&map_action=map&center=52.3702,4.8952&zoom=12
+REFUSED   no                 want (52.3702, 4.8952)  https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.3702,4.8952
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://maps.google.com/?q=52.3702,4.8952&ll=52.1,4.1&z=10
+REFUSED   no                 want (52.3702, 4.8952)  https://www.google.com/maps/dir/?api=1&destination=52.3702,4.8952
+WRONG PLACE, no word (52.1, 4.6)        want route              https://www.google.com/maps/dir/51.9,4.4/52.3702,4.8952/@52.1,4.6,10z
+WRONG PLACE, no word (52.1, 4.6)        want (52.3702, 4.8952)  https://www.google.com/maps/dir//52.3702,4.8952/@52.1,4.6,10z
+WRONG PLACE, no word (52.1, 4.6)        want (52.3702, 4.8952)  https://maps.google.com/?daddr=52.3702,4.8952&ll=52.1,4.6
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps/place/52%C2%B022'12.7%22N+4%C2%B053'42.7%22E/@52.1,4.1,17z
+ok        (-33.857, 151.215) want (-33.8568, 151.2153) https://www.google.nl/maps/place/-33.8568,151.2153
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://maps.apple.com/?ll=52.3702,4.8952&q=Dam
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://maps.apple.com/?q=52.3702,4.8952&sll=52.1,4.1
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://maps.apple.com/place?coordinate=52.3702,4.8952&name=Dam
+WRONG PLACE, no word (52.1, 4.1)        want (52.3702, 4.8952)  https://maps.apple.com/?daddr=52.3702,4.8952&ll=52.1,4.1
+REFUSED   no                 want (52.3702, 4.8952)  https://maps.apple.com/directions?destination=52.3702,4.8952
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.bing.com/maps?cp=52.1~4.1&lvl=15&sp=point.52.3702_4.8952_Dam_note
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.bing.com/maps?cp=52.3702~4.8952&lvl=11
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.bing.com/maps?where1=52.3702,4.8952&cp=52.1~4.1
+WRONG PLACE, no word (52.1, 4.1)        want route              https://bing.com/maps/default.aspx?rtp=pos.51.9_4.4~pos.52.3702_4.8952&cp=52.1~4.1
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.openstreetmap.org/?mlat=52.3702&mlon=4.8952#map=12/52.1/4.1
+WRONG PLACE, no word (52.1, 4.1)        want (52.3702, 4.8952)  https://www.openstreetmap.org/?mlat=52.3702&amp;mlon=4.8952#map=12/52.1/4.1
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.openstreetmap.org/search?query=52.3702%2C4.8952#map=5/52.1/4.1
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.openstreetmap.org/#map=15/52.3702/4.8952
+WRONG PLACE, no word (52.1, 4.6)        want route              https://www.openstreetmap.org/directions?engine=x&route=51.9%2C4.4%3B52.3702%2C4.8952#map=10/52.1/4.6
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  geo:0,0?q=52.3702,4.8952(Dam)
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  geo:52.3702,4.8952;u=35
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps?q=N52.3702+E4.8952
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps/search/52.3702+4.8952/@52.1,4.1,10z
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  https://www.google.com/maps/search/4.8952+E+52.3702+N
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  52.3702N, 4.8952E
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  N 52° 22.212' E 4° 53.712'
+REFUSED   no                 want (52.3702, 4.8952)  52,3702 N 4,8952 O.L.
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  4.8952 E, 52.3702 N
+REFUSED   no                 want (52.3702, 4.8952)  52°22'12.7"NB 4°53'42.7"OL
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  lat 52,3702 lon 4,8952
+ok        (52.37, 4.895)     want (52.3702, 4.8952)  lon 4.8952 lat 52.3702
+ok        ask                want ask                52.3702 -4.8952
+ok        no                 want no                 121000 487000
+ok        no                 want no                 121.000, 487.000
+ok        no                 want no                 52 22 4 53
+ok        (-33.857, 151.215) want (-33.8568, 151.2153) 33.8568 S 151.2153 E
+ok        (-33.857, 151.215) want (-33.8568, 151.2153) -33.8568, 151.2153
+ok        no                 want no                 151.2153, -33.8568

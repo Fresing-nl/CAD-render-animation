@@ -33,7 +33,7 @@ AT_STEP = 0.1                  # a stair's middle on whole 0.1 m along its edge
 SQUARE_DEG = 1.0               # a wall within this of the room's own directions keeps the deck on the ridge
 SNAP_WORDS = {"face": "On a wall's face", "face corner": "Corner of a room", "column": "Column",
               "deck": "Corner of a mezzanine", **TR.SNAP_WORDS}
-STAIR_CODES = ("stair_wall", "stair_edge", "stair_head")
+STAIR_CODES = ("stair_wall", "stair_edge", "stair_head", "stair_deck")
 
 
 def _snapped(v: float, step: float) -> float:
