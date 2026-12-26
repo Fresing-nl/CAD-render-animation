@@ -218,7 +218,7 @@ def flat_side(o):
 def lamp_at(v, h):
     """Where the left tail lamp sits: (point, outward)."""
     q = lines(v)
-    z = q.zb - (.105 if q.e else .150)
+    z = q.zb - (.182 if q.e else .116 + .076 * q.k ** .5)                   # all of it under the shoulder
     return hit(h, (q.x + .42 - 1.2 * .72, 1.2 * .70 + .10, z), (.72, -.70, 0))
 
 
@@ -269,7 +269,7 @@ def weight(m, v, q, h, a):
             y = q.y - .030 - q.w2 - .055                                          # and hollow behind them, over the axle
             w = less(w, ext(rect(max(-q.wb - q.ra * 1.12, q.x + .19), -.2, -q.wb + q.ra * 1.12, q.r2 + 1.16 * q.ra, 0, 1), SIDE, -y, y, 0), .001)
         F, at = lampframe(v, h)
-        lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .102 * q.k ** .5)
+        lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w = tail_of(m, v, q, h, w)
         m.add(cast("COUNTERWEIGHT", "body", w, .0085, tol=1.2 if m.close else 2.4, even=1))
@@ -303,14 +303,14 @@ def tail_of(m, v, q, h, w):
     k = q.k
     zp = max(2 * q.r2 + .14, .43) if q.three else q.u + .36 * k - .010
     if q.e:
-        z = q.zb - .092                                                          # a dark slot from lamp to lamp, slats in it
+        z = q.zb - .118                                                          # a dark slot from lamp to lamp, slats in it
         o = soft([(-.235 * k, z - .030), (.235 * k, z - .030), (.255 * k, z + .030), (-.255 * k, z + .030)], .018)
         w = less(w, ext(o, FRONT, q.x - .2, q.x + .055, .01), .008)
         m.add(slab("VENT", "dark", grown(o, .002), FRONT, q.x + .050, q.x + .056, 0))
         for d in (-.018, 0, .018):
             m.add(slab("VENT FIN", "plastic", rect(-.25 * k, z + d - .0035, .25 * k, z + d + .0035, .002, 2), FRONT, q.x + .030, q.x + .052, .001))
     else:
-        z0, z1 = q.zb - .240, q.zb - .102
+        z0, z1 = q.zb - .256, q.zb - .124
         o = soft([(-.340 * k, z0), (.340 * k, z0), (.372 * k, (z0 + z1) / 2), (.326 * k, z1), (-.326 * k, z1), (-.372 * k, (z0 + z1) / 2)], .022)
         w = less(w, ext(o, FRONT, q.x - .5, q.x + .20, 0), .012)
         m.add(slab("RADIATOR", "dark", rect(-.36 * k, z0 - .01, .36 * k, z1 + .01, 0, 1), FRONT, q.x + .185, q.x + .200, 0))
@@ -335,8 +335,8 @@ def tail_of(m, v, q, h, w):
         m.two(few(revolve("PLUG", "plastic", [(0, .0), (.017, .0), (.018, -.02), (0, -.02)], 16, "z").moved(t=(q.xg - .16, .45 * k, q.zg - .022))))
     kg = "%d KG" % (round(v.lifts * (430 if q.e else 520) / 10) * 10)
     # the badge
-    zb = q.zb - .175 if q.e else q.zb - .276
-    p, n = hit(h, (q.x - .4, 0, max(zb, zp + c + .035)), (1, 0, 0))
+    zb = q.zb - .198 if q.e else q.zb - .292
+    p, n = hit(h, (q.x - .4, 0, max(zb, zp + c + .042)), (1, 0, 0))
     L.badge(m, p, unit(n[0], 0, max(n[2], 0)), .050)
     y = -.075 - wide(kg, .026) / 2                                               # the mass cast on beside it, facing the reader
     p, n = hit(h, (q.x - .4, y, p[2]), (1, 0, 0))

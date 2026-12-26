@@ -120,7 +120,7 @@ def panes_front_rear(m, q, xf, xr, w):
     n = F2[:, 2]
     bow = .020
     curve = lambda u, z: -bow * np.sin(np.clip(z / H, 0, 1) * math.pi) + 0 * u         # noqa: E731
-    m.add(pane_in("WINDSCREEN", rounded([(-w0, 0), (w0, 0), (w1, H), (-w1, H)], [.03, .03, .06, .06], 14), (F2, a2), rubber=.013, deep=.024, curve=curve))
+    m.add(pane_in("WINDSCREEN", rounded([(-w0, 0), (w0, 0), (w1, H), (-w1, H)], [.05, .05, .06, .06], 20), (F2, a2), rubber=.013, deep=.024, curve=curve, fine=True))
     if m.near:
         P = lambda u, z, d: a2 + F2 @ [u, z, d + bow * math.sin(min(max(z / H, 0), 1) * math.pi)]       # noqa: E731
         k = H / 1.15
@@ -129,7 +129,7 @@ def panes_front_rear(m, q, xf, xr, w):
     A, B = (X(r, zr0) + .030, zr0), (X(r, zr1) + .030, zr1)
     F3, a3, H3 = slope(A, B, -1)
     w0, w1 = half_at(q, zr0) - T - .006, half_at(q, zr1) - T - .006
-    m.add(pane_in("REAR WINDOW", rounded([(-w0, 0), (w0, 0), (w1, H3), (-w1, H3)], .05, 14), (F3, a3), rubber=.013, deep=.022))
+    m.add(pane_in("REAR WINDOW", rounded([(-w0, 0), (w0, 0), (w1, H3), (-w1, H3)], .05, 20), (F3, a3), rubber=.013, deep=.022, fine=True))
     # what is left open below them
     m.add(rbox("REAR SILL", "blackpaint", (.030, 2 * half_at(q, zr0) - 2 * T, .075), (X(r, zr0) + .035, 0, zr0 - .040), .006, 1), rbox("FRONT SILL", "blackpaint", (.030, 2 * half_at(q, zf0) - 2 * T, .10), (X(f, zf0) - .040, 0, zf0 - .055), .006, 1))
     assert n is not None and w
@@ -292,7 +292,7 @@ def grips(m, q, b):
     m.two(tube("GRIP", "rubber", K.bent([p(z0, -.004), p(z0 + .015, .042), p(z1 - .015, .042), p(z1, -.004)], .03), .0115, 12))
 
 
-MOST = (52500, 14200, 900)
+MOST = (55000, 14200, 900)
 SMALL = ("WORK LAMP", "WORK LAMP CUP", "WORK LAMP BOW", "PEDAL RIB", "BOLT", "MIRROR RIM", "SEAT BELLOWS", "GRIP", "LEVER BOOT", "GUARD FOOT", "FRONT INDICATOR", "DOOR SEAL", "PEDAL", "DOOR HANDLE", "DOOR HANDLE LEVER", "LAMP ARM", "MIRROR ARM", "SWITCH", "LEVER", "WIPER FOOT", "WORK LAMP RIB")
 
 
