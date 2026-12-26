@@ -9712,6 +9712,30 @@
 "short": "Wake on 3D page"
 },
 {
+"id": "web.sail",
+"title": "Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sail",
+"guide": "web3d-sail",
+"tour": [
+"web3d_sail"
+],
+"pccheck": [
+"web3d.sail"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sail on 3D page"
+},
+{
 "id": "web.marine_detail",
 "title": "Web 3D model: Marine detail Normal / Fine",
 "family": "web",

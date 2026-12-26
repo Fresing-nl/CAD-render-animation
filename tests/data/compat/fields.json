@@ -16310,6 +16310,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRWeb3D.env_sail": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.env_sea": {
    "default": false,
    "file": "blender/props.py",
@@ -18760,7 +18766,8 @@
   },
   "fr_float_ob": {
    "files": [
-    "blender/floaters.py"
+    "blender/floaters.py",
+    "blender/web3d_sail.py"
    ],
    "kind": "derived"
   },
@@ -22794,6 +22801,12 @@
    ],
    "kind": "derived"
   },
+  "fr_tour_web3d_sail_": {
+   "files": [
+    "blender/tour_sets/float.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tour_web3d_wake_": {
    "files": [
     "blender/tour_sets/vessel_work.py"
@@ -23362,7 +23375,8 @@
   },
   "fr_vm": {
    "files": [
-    "blender/web3d.py"
+    "blender/web3d.py",
+    "pccheck/lines/web3d.py"
    ],
    "kind": "derived"
   },

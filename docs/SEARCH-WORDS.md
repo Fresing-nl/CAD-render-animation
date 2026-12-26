@@ -99,6 +99,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
 | quay on the page, ground on the page, hall on the page, people on the page, how long does a 3d page export take | #web3d-around |
 | wake on the page, ship trail on the 3d page, water behind the boat on the web page | #web3d-wake |
+| ship sails on the page, moving ship on the 3d page, view goes with the ship, follow the ship, floating things on the web page | #web3d-sail |
 | gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
 | real speed, ramp, accelerate, acceleration, motor speed, faster than real, data sheet speed | #real-speed |
 | slow, speed, quick, quicker, render time | #faster-renders |

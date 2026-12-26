@@ -1175,6 +1175,68 @@ def web3d_wake_line(ctx):
     return f"the wake adds {more:.0f} kB; unticked nothing of it; {note}"
 
 
+@line("web3d.sail", "Web 3D model: a vessel that sails and things that float on the page", "next",
+      what="Task 0844b: a workboat (test model) sails past three floating containers: saved as a web 3D page with the tick "
+           "Sailing vessels and without. On the page with it every part must stand within 1 cm of where the app has it at five "
+           "moments, the page without must hold nothing of it; opened in Edge or Chrome when the PC has one, the page "
+           "must draw it with no error and have a button Sailing vessels", order=1566)
+def web3d_sail_line(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, float_example, web3d, web3d_env, web3d_sail
+    from ...core import web3d as core, web3d_env as env, web3d_sail as sail
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    got = float_example.set_up_bumps(scene, build.model_roots(scene)[0])
+    got["animation"].blocks[0].duration = 6.0
+    animation.bake(scene, got["animation"])
+    w = scene.fresing.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    w.animation_shown = True
+    _check(web3d_sail.has(scene) and web3d_sail.goes(scene), "the panel has no tick Sailing vessels although the boat sails")
+
+    def save(name, on):
+        job = web3d.Job(scene, os.path.join(ctx.work, "web3d", f"{name}.glb"), size=256, hide_names=False, light="LIVE",
+                        animation=True, surroundings=dict(web3d_env.choice(scene), sail=on, sea_detail=False))
+        out = job.run()
+        with open(out["html"], encoding="utf-8") as fh:
+            return job, out, fh.read()
+    _job, bare, text = save("Boat lies web 3D", False)
+    _check("FRSail" not in text and "sail" not in env.page_settings(text), "unticked, the page still holds it")
+    job, out, text = save("Boat sails web 3D", True)
+    st = env.page_settings(text)
+    block = st.get("sail")
+    _check(block and len(block["ships"]) == 1 and len(block["floats"]) == 3, "the boat and its containers are not on the page")
+    with open(out["path"], "rb") as fh:
+        doc = core.read_glb(fh.read())[0]
+    still = {ob.name: (np.array(doc["nodes"][k]["matrix"], float).reshape(4, 4).T, (doc["nodes"][k].get("extras") or {}).get("fr_vm", ""))
+             for ob, k in job._nodes if "matrix" in doc["nodes"][k]}
+    _check(len(still) > 3, "too few parts to compare")
+    worst, fps = 0.0, scene.render.fps / scene.render.fps_base
+    for part in (0.0, 0.2, 0.45, 0.7, 1.0):
+        f = scene.frame_start + round(part * (scene.frame_end - scene.frame_start))
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        for name, (M, group) in still.items():
+            ob = scene.objects[name]
+            G = sail.matrix(block, st.get("vessel"), group, (f - scene.frame_start) / fps) @ M
+            worst = max(worst, float(np.abs(G[:3, 3] - np.array(ob.matrix_world)[:3, 3]).max()))
+    scene.frame_set(scene.frame_start)
+    _check(worst < 0.01, f"a part on the page is {worst * 100:.1f} cm from its place in the app (at most 1 cm)")
+    more = (os.path.getsize(out["html"]) - os.path.getsize(bare["html"])) / 1e3
+    ctx.metric("the vessels in the page", more, "kB")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        seen = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        _check(seen["state"].startswith("ready"), f"the page did not get ready: {seen['state'][:200]}")
+        _check("sail" in (seen["player"] or {}).get("items", []), "the page has no switch Sailing vessels")
+        note = f"opened without a window in {os.path.basename(browser)}: {seen['state']}" + env.tries_note(seen)
+    return (f"the boat goes {block['far']:.0f} m on the page, every part within {worst * 1000:.1f} mm of the app; it adds "
+            f"{more:.0f} kB, unticked nothing; {note}")
+
+
 @line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.441",
       what="The mill's bit cuts a slot into the block; the project saved as a web 3D model with its animation: the "
            "page gets the block whole at the first frame and cut at every frame after, the same as the app's own cut "

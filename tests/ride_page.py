@@ -16,7 +16,7 @@ import bpy
 
 import test_web3d_moving as MV
 from fresing_render.blender import build, logic, vessel_motion as VM, web3d, web3d_env
-from fresing_render.core import web3d as core, web3d_env as env, web3d_ride as K, web3d_tubes as T
+from fresing_render.core import web3d as core, web3d_env as env, web3d_ride as K, web3d_sail as SAIL, web3d_tubes as T
 
 E4 = np.eye(4)
 
@@ -96,10 +96,19 @@ class Page:
         return self.doc["nodes"][self.nodes[ob.name]].get("extras") or {}
 
     def ship(self, ob, ts: float, on: bool) -> np.ndarray:
-        """What the page's own ship motion does to a part (the group its node says it is in)."""
+        """What the page's own ship motion does to a part (the group its node says it is in). On a page with vessels that
+        sail or things that float (task 0844b) ``ts`` is the film's moment."""
+        if self.st.get("sail"):
+            return SAIL.matrix(self.st["sail"], self.vessel, self.extras(ob).get("fr_vm", ""), ts - self.start, True, on, ts)
         return env.vessel_matrix(self.vessel, ts, self.extras(ob).get("fr_vm", "")) if self.vessel and on else E4
 
     def moves(self, spec, ts, t, on):
+        if self.st.get("sail"):
+            def g(at, mode, moves=True):
+                return SAIL.matrix(self.st["sail"], self.vessel, mode, at, True, moves, self.start + at)
+            rb, now = spec.get("rb", ""), ts - self.start
+            back, then = np.linalg.inv(g(now, rb, on)), g(t, rb)
+            return np.array([back @ g(now, m, on) @ np.linalg.inv(g(t, m)) @ then for m in spec["rg"]]).reshape(-1, 4, 4)
         return K.matrices(self.vessel, on, ts, self.start + t, spec.get("rb", ""), spec["rg"])
 
     def line(self, ob, ts, t, on=True):
