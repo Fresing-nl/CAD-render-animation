@@ -934,7 +934,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0858d (0858a merged); brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – **can start** (brief 26 Dec) | tasks/0859-parts-you-can-resize.md |
+| 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | **running** (26 Dec, branch `claude/loving-carson-lx2ah1`) | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – 0859b is built; after the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | built, **waits for the owner's OK** (25 Dec: page "Pictures for your OK, 25 December") – `claude/gifted-brown-dk1c5w` | tasks/0860-workshop-generator.md |
 | 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | built, **waits for the owner's OK** (25 Dec: page "Pictures for your OK, 25 December") – `claude/charming-keller-8yllx6` | tasks/0860-workshop-generator.md |

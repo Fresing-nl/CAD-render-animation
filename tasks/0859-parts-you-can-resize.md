@@ -451,7 +451,7 @@ permission check; nothing was fetched another way until the hosts were allowed.
 
 # 0859i – Own parts, STEP out (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0859b – h are on `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/loving-carson-lx2ah1`
 **Area:** new `blender/ops_parts_own.py`; a kind `parts` in `core/locations.py` (`KINDS`); additive in `ui_parts.py`, `asset_sources.py`; tests, tour stop, PC check, guide. **Not:** `core/parts/<kind>.py`, `core/parts/__init__.py`, new kinds of parts
 
 Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.md`.
