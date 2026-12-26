@@ -88,12 +88,14 @@ def _only_selection(depsgraph) -> bool:
     """True for an update that can only have changed what is selected, active or hidden in the view layer: the scene
     alone, ONE entry without a transform, geometry or shading flag (``handlers._only_selection``'s rule, task 0556 –
     task 0718, 0669 G9: it no longer reads ``u.id`` of every entry, 4 / ~18 ms an update at 25k / 100k objects). An
-    update without any entry (a Python change of a material or a mesh in Blender as a module) is a change."""
-    ups = depsgraph.updates
-    if len(ups) != 1:
+    update without any entry (a Python change of a material or a mesh in Blender as a module) is a change. Task 0875b:
+    only the first two entries are asked for – ``len`` lets Blender count them all, 10 ms per Hide on 25,000 objects –;
+    ``id_type_updated("OBJECT")`` is no answer: Blender says yes for a plain selection too."""
+    entries = iter(depsgraph.updates)
+    u = next(entries, None)
+    if u is None or u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading:
         return False
-    u = ups[0]
-    return not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading)
+    return next(entries, None) is None
 
 
 @bpy.app.handlers.persistent
