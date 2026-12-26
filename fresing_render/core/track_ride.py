@@ -19,6 +19,12 @@ How it is worked out:
 - **The frame** is the best plane through the pivots (or stays level); what is left is each set's ``slide``. A set whose
   ground is too far down hangs; no set is ever pushed into the ground.
 - **A track's run** is the way of its own foot point along its own direction, over the ground, in bends too.
+- **A chain that gives** (task 0922a, ``Track.chain`` = ``core.track_chain.Chain``): between two rollers the shoes come up by some
+  cm before the frame feels a stone. That much (``Chain.give``, ``share`` of it when stones lie under more gaps than the slack
+  is good for) is taken off the ground there, and rough ground is read ``FINE`` apart in place of the footprint's points: each
+  of those takes the highest place round it. ``profiles`` = the ground under a track for the chain itself.
+- **A machine without pivots** (``Machine.fixed``): all its tracks are one plate, loaded at its middle. Over the top of a
+  stone it tips no faster than ``_tipping``.
 """
 from __future__ import annotations
 
@@ -30,6 +36,9 @@ import numpy as np
 STEP = 0.05                 # m of way between two samples
 MOST_STEPS = 40000          # samples at most: a longer way gets longer steps
 CELL = 0.10                 # m, the ground's raster
+FINER = 3                   # … and so many times finer where there are stones and edges
+FINE = CELL / FINER
+BENT = 0.008                # m: ground bent more than this over 10 cm is rough
 POINT = 0.12                # m between two footprint points along a track
 ACROSS = 0.30               # m between two rows of them at most, across it
 SINK = 0.0003               # m: how far a set sinks on flat ground (taken off again)
@@ -54,6 +63,7 @@ class Track:
     half: float
     shape: list
     name: str = ""
+    chain: object = None        # core.track_chain.Chain (x forward, z up in machine coordinates): its shoes give
 
 
 @dataclass
@@ -71,6 +81,7 @@ class Machine:
     sets: list
     level: bool = False                     # the frame stays level, a cylinder per set
     stroke: float = 0.30                    # m each way: the slide at the pivot (level: the cylinder)
+    fixed: bool = False                     # no pivots: its tracks are fast in the frame
 
 
 @dataclass
@@ -97,10 +108,47 @@ class Raster:
     again."""
     TILE = 64
 
-    def __init__(self, cast, cell: float = CELL, storey: float = 1.0):
+    def __init__(self, cast, cell: float = CELL, storey: float = 1.0, small=None):
         self.cast, self.cell, self.storey = cast, float(cell), float(storey)
         self.tiles = {}
         self.casts = 0
+        self.small = np.asarray(small, float).reshape(-1, 4) if small is not None else np.zeros((0, 4))
+        self._fine = None
+
+    @property
+    def fine(self) -> "Raster":
+        """The same ground ``FINER`` times finer – looked at only where this one is bent or a small thing (``small``: boxes
+        x0, y0, x1, y1) lies; elsewhere what lies between its own places."""
+        if self._fine is None:
+            self._fine = Raster(self._closer, self.cell / FINER, self.storey)
+        return self._fine
+
+    def _closer(self, xy, z):
+        c = self.cell
+        i = np.floor(xy / c + 1e-6)
+        off = np.array([(a, b) for a in (-1, 0, 1, 2) for b in (-1, 0, 1, 2)], float)
+        order = np.lexsort((i[:, 1], i[:, 0], z))
+        key = np.column_stack([z, i])[order]
+        first = np.concatenate([[True], (np.diff(key, axis=0) != 0).any(1)])
+        cells = key[first]
+        H = np.concatenate([self((q[:, None, 1:] + off) * c, q[:, 0]) for q in np.array_split(cells, len(cells) // 4096 + 1)])
+        G = H.reshape(-1, 4, 4)
+        bent = np.maximum(np.abs(np.diff(G, 2, axis=1)).max((1, 2)), np.abs(np.diff(G, 2, axis=2)).max((1, 2))) > BENT
+        lo = cells[:, 1:] * c
+        for x0, y0, x1, y1 in self.small:
+            bent |= (lo[:, 0] < x1) & (lo[:, 0] + c > x0) & (lo[:, 1] < y1) & (lo[:, 1] + c > y0)
+        of = np.empty(len(xy), np.int64)
+        of[order] = np.cumsum(first) - 1
+        f = xy / c - i
+        G = G[of]
+        out = (G[:, 1, 1] * (1 - f[:, 0]) * (1 - f[:, 1]) + G[:, 2, 1] * f[:, 0] * (1 - f[:, 1])
+               + G[:, 1, 2] * (1 - f[:, 0]) * f[:, 1] + G[:, 2, 2] * f[:, 0] * f[:, 1])
+        k = np.flatnonzero(bent[of])
+        if len(k):
+            h = np.asarray(self.cast(xy[k], z[k]), float)
+            self.casts += len(k)
+            out[k] = np.where(np.isfinite(h), h, AIR)
+        return out
 
     def _window(self, i0, i1, lay, need):
         """The heights of the nodes i0 … i1 (both in) as one array; those ``need`` asks for are read when unknown."""
@@ -174,6 +222,25 @@ class _Rows:
     more: int
     step: float
     span: int                               # points along the part that lies flat
+    fine: tuple = None                      # a track that gives: see ``_fine_points``
+
+
+def _fine_points(t: Track, pts, k: int, rows: int, u) -> tuple:
+    """(points (f, 3) ``FINE`` apart under the track, which footprint point each belongs to (sorted), where each one's begin,
+    x and z of the underside against that footprint point's, how far the shoes give there)."""
+    n = max(2, int(math.ceil((u[-1] - u[0]) / FINE)) + 1)
+    x = np.linspace(u[0], u[-1], n)
+    v = np.linspace(-t.half, t.half, max(3, int(math.ceil(2.0 * t.half / (1.5 * FINE))) + 1))
+    shape = np.asarray(sorted(t.shape), float)
+    z = np.interp(x, shape[:, 0], shape[:, 1])
+    a = np.clip(np.rint((x - u[0]) / (u[1] - u[0])).astype(int), 0, k - 1)
+    b = np.clip(np.rint((v + t.half) / (2.0 * t.half) * (rows - 1)).astype(int), 0, rows - 1)
+    who = (a[:, None] * rows + b).ravel()
+    P = np.stack([np.repeat(x, len(v)), np.tile(t.y + v, n), np.repeat(z, len(v))], 1)
+    order = np.argsort(who, kind="stable")
+    who, P = who[order], P[order]
+    first = np.flatnonzero(np.concatenate([[True], np.diff(who) > 0]))
+    return P, who, first, P - pts[who], t.chain.give(P[:, 0])
 
 
 def _ground_rows(t: Track) -> _Rows:
@@ -185,7 +252,8 @@ def _ground_rows(t: Track) -> _Rows:
     tail = np.repeat(pts[-1:], more, 0)
     lead[:, :, 0] -= step * np.arange(more, 0, -1)[:, None]
     tail[:, :, 0] += step * np.arange(1, more + 1)[:, None]
-    return _Rows(np.concatenate([lead, pts, tail]), more, step, max(int(flat / step + 1e-6), 1))
+    fine = _fine_points(t, pts.reshape(-1, 3), k, rows, u) if t.chain is not None else None
+    return _Rows(np.concatenate([lead, pts, tail]), more, step, max(int(flat / step + 1e-6), 1), fine)
 
 
 def bridged(h, span: int, lean=0.0, most: float = 9.0):
@@ -270,18 +338,56 @@ def _early(h, P, ground, z, ahead, moves=None):
     return out
 
 
-def _read(s: Set, rows, ground, xy, at, Rs, z, lean, moves=None):
-    """Heights (n, m) under the set's footprint, hollows shorter than a track bridged."""
+def _rough(h, P, ground):
+    """(n,): is the ground ``h`` (n, k, rows) at ``P`` (n, k rows, 2) more than one even slope, or something small on it?"""
+    out = (np.abs(np.diff(h, 2, axis=1)).max((1, 2)) > BENT) if h.shape[1] > 2 else np.zeros(len(h), bool)
+    out |= np.abs(np.diff(h, axis=2) - (h[:, :1, 1:] - h[:, :1, :-1])).max((1, 2), initial=0.0) > BENT
+    small = getattr(ground, "small", None)
+    if small is not None and len(small):
+        lo, hi = P.min(1), P.max(1)
+        for x0, y0, x1, y1 in small:
+            out |= (lo[:, 0] < x1) & (hi[:, 0] > x0) & (lo[:, 1] < y1) & (hi[:, 1] > y0)
+    return out
+
+
+def _closer(g: _Rows, s: Set, ground, xy, at, Rs, z, lean, share):
+    """What the footprint's points of one track feel (n, points): the highest place round each, less what the shoes give, moved
+    to the point along the slope the set has."""
+    P, who, first, off, give = g.fine
+    fine = getattr(ground, "fine", ground)
+    out = np.empty((len(xy), len(first)))
+    for a in range(0, len(xy), 128):
+        e = slice(a, a + 128)
+        rel = np.einsum("nij,mj->nmi", Rs[e, :2], P - np.asarray(s.pivot, float))
+        h = fine(xy[e, None] + at[e, None, :2] + rel, z[e])
+        h = h - give * np.sqrt(share[e, None])
+        out[e] = np.maximum.reduceat(h - Rs[e, 2] @ off.T, first, axis=1)
+    return out
+
+
+def _read(s: Set, rows, ground, xy, at, Rs, z, lean, moves=None, shares=None):
+    """Heights (n, m) under the set's footprint, hollows shorter than a track bridged; a track that gives: less what it gives
+    (``shares``: per track (n,), the share of its slack each stone may take)."""
     out = []
-    for g in rows:
+    for j, g in enumerate(rows):
         kk, nr = g.at.shape[:2]
         most = (math.tan(max(s.up, s.down)) + 0.05) * g.step
         rel = np.einsum("nij,mj->nmi", Rs[:, :2], g.at.reshape(-1, 3) - np.asarray(s.pivot, float))
         P = xy[:, None] + at[:, None, :2] + rel
-        h = _early(ground(P, z).reshape(len(xy), kk, nr), P, ground, z, Rs[:, :2, 0], moves)
+        plain = ground(P, z).reshape(len(xy), kk, nr)
+        h = _early(plain, P, ground, z, Rs[:, :2, 0], moves)
         flat = h.transpose(0, 2, 1).reshape(-1, kk)
         flat = bridged(flat, g.span, np.repeat(lean, nr)[:, None] * g.step, most)
         h = flat.reshape(len(xy), nr, kk).transpose(0, 2, 1)
+        if g.fine is not None:
+            k = np.flatnonzero(_rough(plain, P, ground))
+            if len(k):
+                share = np.ones(len(k)) if shares is None else shares[j][k]
+                near = _closer(g, s, ground, xy[k], at[k], Rs[k], z[k], lean[k], share).reshape(len(k), kk - 2 * g.more, nr)
+                have, was = h[k, g.more:kk - g.more], plain[k, g.more:kk - g.more]
+                less = s.tracks[j].chain.give(g.at[g.more:kk - g.more, :, 0])
+                h = h.copy()                                    # (raised above: an edge near by, a hollow filled up)
+                h[k, g.more:kk - g.more] = np.maximum(near, np.where(have > was + 0.01, have - less, AIR))
         out.append(h[:, g.more:kk - g.more].reshape(len(xy), -1))
     return np.concatenate(out, 1)
 
@@ -539,6 +645,9 @@ def way_of(xy, head, radius: float):
 def ride(m: Machine, xy, head, ground, z0=None, tell=None) -> Ride:
     """``xy`` (n, 2) and ``head`` (n,; radians, 0 = +x, not wrapped) = the way of the machine's origin per frame;
     ``ground(xy (n, m, 2), z (n,))`` -> heights (a ``Raster``); ``z0``: about how high the ground is per frame."""
+    whole = m
+    if m.fixed:
+        m = _as_one(m)
     xy, head = np.asarray(xy, float).reshape(-1, 2), np.asarray(head, float)
     n = len(xy)
     head = np.unwrap(head)
@@ -562,10 +671,11 @@ def ride(m: Machine, xy, head, ground, z0=None, tell=None) -> Ride:
     R = _turned(AF, CF, head)
     place = np.zeros((n, 4, 4))
     place[:, :3, :3], place[:, :2, 3], place[:, 2, 3], place[:, 3, 3] = R, xy, cF, 1.0
+    m = whole
     S = len(m.sets)
     lim_s = m.stroke
     tilt, side, slide, gap = (np.zeros((n, S)) for _ in range(4))
-    for i, s in enumerate(m.sets):
+    for i, s in enumerate(m.sets if not m.fixed else ()):
         A, C = _at(way, grid, out["A"][:, i]), _at(way, grid, out["C"][:, i])
         t, sd = _angles(R, A, C, head)
         tilt[:, i] = np.clip(t, -s.down, s.up)
@@ -576,6 +686,14 @@ def ride(m: Machine, xy, head, ground, z0=None, tell=None) -> Ride:
     r.off = _hanging(m, r, ground)
     r.ends = ends(m, r)
     return r
+
+
+def _as_one(m: Machine) -> Machine:
+    """A machine without pivots as one set of all its tracks, loaded at their middle (or where the sets' pivots say)."""
+    tracks = [t for s in m.sets for t in s.tracks]
+    p = np.mean([s.pivot for s in m.sets], axis=0)
+    wide = math.radians(60.0)
+    return Machine([Set(tuple(float(v) for v in p), tracks, wide, wide, wide, "*")], False, 0.0, True)
 
 
 def _hanging(m, r, ground):
@@ -600,19 +718,20 @@ def _before(grid, v, reach: float):
     return smooth(grid, out, 0.3 * reach)
 
 
-def _no_jump(grid, v, rate: float = 1.5):
-    """``v`` raised where it goes up or down faster than ``rate`` metres per metre of way."""
-    w = rate * (grid - grid[0])
+def _no_jump(grid, v, rate=1.5):
+    """``v`` raised where it goes up or down faster than ``rate`` metres per metre of way (one number, or one per sample)."""
+    w = rate * (grid - grid[0]) if np.ndim(rate) == 0 else np.concatenate([[0.0], np.cumsum(rate[1:] * np.diff(grid))])
     return np.maximum(np.maximum.accumulate(v + w) - w, np.maximum.accumulate((v - w)[::-1])[::-1] + w)
 
 
-def _calm(grid, v, rate: float = 1.0):
+def _calm(grid, v, rate=1.0):
     """``v`` with no change faster than ``rate`` per metre of way: the middle between the nearest curves above and below."""
     return 0.5 * (_no_jump(grid, v, rate) - _no_jump(grid, -v, rate))
 
 
-def _lift(m, rows, grid, xy, head, ground, frame, A, C, slide, gap, moves):
-    """The last look: where a set still cuts into a sharp edge (the smoothed tilt, a wall) it is lifted out of it."""
+def _lift(m, rows, grid, xy, head, ground, frame, A, C, slide, gap, moves, shares):
+    """The last look: where a set still cuts into a sharp edge (the smoothed tilt, a wall) it is lifted out of it – a machine
+    without pivots as a whole."""
     cF, AF, CF = frame
     R = _turned(AF, CF, head)
     for i, s in enumerate(m.sets):
@@ -621,7 +740,7 @@ def _lift(m, rows, grid, xy, head, ground, frame, A, C, slide, gap, moves):
             t, sd = _angles(R, A[:, i], C[:, i], head)
             Rs = np.einsum("nij,njk->nik", R, _set_axes(np.clip(t, -s.down, s.up), np.clip(sd, -s.side, s.side)))
             at = np.einsum("nij,nj->ni", R, piv[None] + np.stack([0.0 * cF, 0.0 * cF, slide[:, i]], 1))
-            h = _read(s, rows[i], ground, xy, at, Rs, cF, A[:, i], moves[i])
+            h = _read(s, rows[i], ground, xy, at, Rs, cF, A[:, i], moves[i], shares[i])
             pts = footprint(s)[0]
             sunk = (h - (cF + at[:, 2])[:, None] - np.einsum("nj,mj->nm", Rs[:, 2], pts - piv))
             a, tops = 0, []
@@ -634,12 +753,51 @@ def _lift(m, rows, grid, xy, head, ground, frame, A, C, slide, gap, moves):
             need = np.maximum(sunk - 0.008, 0.0)
             if need.max() < 0.004:
                 break
+            if m.fixed:
+                cF += _before(grid, need, 0.10)
+                continue
             up = np.minimum(_before(grid, need, 0.10), np.maximum(m.stroke - slide[:, i], 0.0))
             slide[:, i] += up
             gap[:, i] += np.where(gap[:, i] > 1e-6, up, 0.0)
+        if m.fixed:
+            cF[:] = _no_jump(grid, cF, 0.8)
+            continue
         slow = _no_jump(grid, slide[:, i])                          # over an edge it goes down, it does not drop
         gap[:, i] += np.where(gap[:, i] > 1e-6, slow - slide[:, i], 0.0)
         slide[:, i] = slow
+
+
+def _tipping(m, grid, rest):
+    """rad per metre of way: how fast a set may turn. A machine without pivots tips over the top of a stone (its ``rest``
+    (n, 3) jumps from one side to the other there) slowly: in about a third of its length."""
+    if not m.fixed or len(grid) < 2:
+        return 1.0
+    x = np.concatenate([np.asarray(t.shape, float)[:, 0] for t in m.sets[0].tracks])
+    long = max(float(np.ptp(x)), 0.1)
+    slow = min(max(3.6 / long ** 2, 0.35), 1.0)
+    jump = np.abs(np.diff(rest[:, 1:], axis=0)).max(1) > 0.07
+    near = _before(grid, np.concatenate([[0.0], jump.astype(float)]), 0.25 * long)
+    return 1.0 + (slow - 1.0) * np.clip(near, 0.0, 1.0)
+
+
+def _shares(s, rows, h, X, Y, B, c, a, b, was, grid):
+    """Per track (n,): the share of its slack each stone may take. Many stones at once: each lifts the shoes less."""
+    out, k0 = [], 0
+    for t, g, old in zip(s.tracks, rows, was):
+        kk, nr = len(g.at) - 2 * g.more, g.at.shape[1]
+        e = slice(k0, k0 + kk * nr)
+        k0 += kk * nr
+        if t.chain is None:
+            out.append(old)
+            continue
+        x = g.at[g.more:g.more + kk, 0, 0]
+        give = t.chain.give(x)
+        up = h[:, e] - (c[:, None] + a[:, None] * X[:, e] + b[:, None] * Y[:, e] + B[:, e])
+        up = np.clip(up.reshape(len(h), kk, nr).max(2) + give * np.sqrt(old[:, None]), 0.0, give * np.sqrt(old[:, None]))
+        need = t.chain.need(x, up)
+        new = np.clip(old * 0.9 * t.chain.slack / np.maximum(need, 1e-9), 0.05, 1.0)
+        out.append(np.clip(smooth(grid, np.minimum(new, 1.0), 0.05), 0.05, 1.0))
+    return out
 
 
 def _aside(s, xy, head):
@@ -683,6 +841,7 @@ def _on_grid(m, feet, grid, xy, head, z, ground, tell=None) -> dict:
         slide[k, i] = np.maximum(full, -m.stroke)
         gap[k, i] = (slide[k, i] - full) * up[k]
 
+    shares = [[np.ones(n) for _t in s.tracks] for s in m.sets]
     rests = [None] * S                                      # each set's rest in the pass before: the next starts there
     for ps in range(PASSES):
         was = cF, AF, CF
@@ -695,7 +854,7 @@ def _on_grid(m, feet, grid, xy, head, z, ground, tell=None) -> dict:
             at = np.einsum("nij,nj->ni", R, np.stack([np.full(n, s.pivot[0]), np.full(n, s.pivot[1]),
                                                       s.pivot[2] + slide[:, i]], 1))        # pivot from the origin
             rel = np.einsum("nij,mj->nmi", Rs, pts - np.asarray(s.pivot, float))              # points from the pivot
-            h = _read(s, rows[i], ground, xy, at, Rs, cF, A[:, i], moves[i])
+            h = _read(s, rows[i], ground, xy, at, Rs, cF, A[:, i], moves[i], shares[i])
             X = rel[..., 0] * ch[:, None] + rel[..., 1] * sh[:, None]
             Y = -rel[..., 0] * sh[:, None] + rel[..., 1] * ch[:, None]
             up = np.sqrt(1.0 + A[:, i] ** 2 + C[:, i] ** 2)
@@ -708,6 +867,8 @@ def _on_grid(m, feet, grid, xy, head, z, ground, tell=None) -> dict:
             begin = rests[i] if rests[i] is not None and not none.any() and rests[i][:, 0].min() > AIR / 2 else None
             rests[i] = np.stack(_lie(h, X, Y, B, w, lx, ly, f, start=begin), 1)
             _c, a, b = rests[i].T
+            if ps < 3 and any(t.chain is not None for t in s.tracks):
+                shares[i] = _shares(s, rows[i], h, X, Y, B, _c, a, b, shares[i], grid)
             a, b = np.where(none, AF, a), np.where(none, CF, b)
             A0[:, i], C0[:, i] = a, b
             raw = smooth(grid, a, 0.03), smooth(grid, b, 0.03)
@@ -727,6 +888,17 @@ def _on_grid(m, feet, grid, xy, head, z, ground, tell=None) -> dict:
             X_[:, i] = at[:, 0] * ch + at[:, 1] * sh
             Y_[:, i] = -at[:, 0] * sh + at[:, 1] * ch
             keep.append((h, X, Y, B, w))
+        if m.fixed:                                             # the frame is the set
+            AF, CF = A[:, 0].copy(), C[:, 0].copy()
+            held = c[:, 0] > AIR / 2                            # no ground under any track: it keeps its height
+            here = np.arange(n)
+            cc = np.where(held, c[:, 0], np.interp(here, here[held], c[held, 0])) if held.any() else z
+            cF = cc - AF * X_[:, 0] - CF * Y_[:, 0]
+            if tell is not None:
+                tell((ps + 1) / PASSES)
+            if ps > 1 and max(np.abs(a - b).max() * f for a, b, f in zip(was, (cF, AF, CF), (1.0, big, big))) < SETTLED:
+                break
+            continue
         soft = max(0.08, 0.04 * float(np.ptp(np.concatenate([f[0][:, 0] for f in feet]))))
         low = q < AIR / 2                                                                  # over nothing: it hangs
         if low.any():
@@ -787,9 +959,19 @@ def _on_grid(m, feet, grid, xy, head, z, ground, tell=None) -> dict:
             tell((ps + 1) / PASSES)
         if ps > 1 and max(np.abs(a - b).max() * f for a, b, f in zip(was, (cF, AF, CF), (1.0, big, big))) < SETTLED:
             break
+    rate = _tipping(m, grid, rests[0])
     for i in range(S):                                      # over an edge a set tips, it does not snap
-        seat(i, _calm(grid, A[:, i]), _calm(grid, C[:, i]))
-    _lift(m, rows, grid, xy, head, ground, (cF, AF, CF), A, C, slide, gap, moves)
+        a, b = _calm(grid, A[:, i], rate), _calm(grid, C[:, i], rate)
+        if m.fixed:
+            h, X, Y, B, w = keep[0]
+            a, b = smooth(grid, a, 0.08), smooth(grid, b, 0.08)
+            cc = _lie(h, X, Y, B, w, np.full(n, loads[0][0]), np.full(n, loads[0][1]), flats[0], fixed=(a, b))[0]
+            cF = np.where(c[:, 0] > AIR / 2, cc, cF + AF * X_[:, 0] + CF * Y_[:, 0]) - a * X_[:, 0] - b * Y_[:, 0]
+            AF, CF = a, b
+            A[:, 0], C[:, 0] = a, b
+            break
+        seat(i, a, b)
+    _lift(m, rows, grid, xy, head, ground, (cF, AF, CF), A, C, slide, gap, moves, shares)
     return {"frame": (cF, AF, CF), "A": A, "C": C, "slide": slide, "gap": gap}
 
 
@@ -811,6 +993,50 @@ def runs(m: Machine, place, tilt, side, slide) -> list:
         for j, t in enumerate(s.tracks):
             P = at + np.einsum("nij,j->ni", Rs, np.array([piv[0], t.y, 0.0]) - piv)
             one[1:, j] = np.cumsum((np.diff(P, axis=0) * mid).sum(1) * arc)
+        out.append(one)
+    return out
+
+
+def profiles(m: Machine, r: Ride, ground, frames=None) -> list:
+    """Per set, per track: (rough (n,), x0, H (k, G), step) – how high the ground stands under a track at x0 + i * step, in the
+    set's own upright plane as drawn, the highest place across a shoe; H only for the ``k`` rough frames (the others lie on one
+    even slope). None for a track without a chain."""
+    fr = np.arange(len(r.place)) if frames is None else np.asarray(frames)
+    out = []
+    R, T = r.place[fr][:, :3, :3], r.place[fr][:, :3, 3]
+    for i, s in enumerate(m.sets):
+        Rs = np.einsum("nij,njk->nik", R, _set_axes(r.tilt[fr, i], r.side[fr, i]))
+        piv = np.asarray(s.pivot, float)
+        up = np.zeros((len(fr), 3))
+        up[:, 2] = r.slide[fr, i]
+        at = np.einsum("nij,nj->ni", R, piv + up)
+        one = []
+        for t in s.tracks:
+            if t.chain is None:
+                one.append(None)
+                continue
+            pts, k, rows, _u, _flat = _track_points(t)
+            P = T[:, None, :2] + at[:, None, :2] + np.einsum("nij,mj->nmi", Rs[:, :2], pts - piv)
+            h = ground(P, T[:, 2])
+            off = (T + at)[:, None, 2] + np.einsum("nj,mj->nm", Rs[:, 2], pts - piv) - h
+            flat = pts[:, 2] < pts[:, 2].min() + 1e-3                       # (not on it: it hangs there)
+            rough = _rough(h.reshape(len(fr), k, rows), P, ground) | (np.abs(off[:, flat]).max(1) > BENT)
+            a, b = sorted((t.chain.at(t.chain.low[0])[0], t.chain.at(t.chain.low[1])[0]))
+            step = FINE
+            x = a - t.chain.pitch + step * np.arange(int(math.ceil((b - a + 2.0 * t.chain.pitch) / step)) + 1)
+            v = np.linspace(-t.half, t.half, max(3, int(math.ceil(2.0 * t.half / (1.5 * FINE))) + 1))
+            low = float(t.chain.at(0.5 * (t.chain.low[0] + t.chain.low[1]))[1] - t.chain.out)
+            Q = np.stack([np.repeat(x, len(v)), np.tile(t.y + v, len(x)), np.full(len(x) * len(v), low)], 1) - piv
+            which = np.flatnonzero(rough)
+            H = np.empty((len(which), len(x)))
+            fine = getattr(ground, "fine", ground)
+            for c in range(0, len(which), 128):
+                e = which[c:c + 128]
+                q = np.einsum("nij,mj->nmi", Rs[e], Q) + (T[e] + at[e])[:, None]
+                g = fine(q[..., :2], T[e, 2])
+                d = np.where(g > AIR / 2, (g - q[..., 2]) * Rs[e, 2, 2][:, None], AIR)
+                H[c:c + 128] = low + d.reshape(len(e), len(x), len(v)).max(2)
+            one.append((rough, float(x[0]), H, step))
         out.append(one)
     return out
 

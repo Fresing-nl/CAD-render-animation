@@ -15,7 +15,7 @@
 
 # 0922a – The chain gives (made tracks, CAD tracks, track sets)
 
-**Who:** worker · **Model:** Opus · effort High (new solver) · **Status:** open – can start, **after 0920 in rank** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new solver) · **Status:** running (26 Dec) · **Branch:** `claude/funny-allen-vuv7qy`
 **Area:** new `core/track_chain.py`; `core/track_ride.py`, `blender/track_ride.py`, `core/chain_make.py`, `blender/chain_make.py`, `tracks.py`; tests, tour, PC check, guide. **Not:** `soil*.py` (0920), `core/vehicles/` (b)
 
 1. **The lower run lies on the ground between the rollers:** each shoe on stone, kerb, plank or edge, up to what the chain's slack allows; the length of the chain stays the same (the upper run gives it back). The links stay whole, the pins together within 1 mm.
@@ -37,6 +37,23 @@
 3. Bulldozer, drill, crawler crane, mini with rubber tracks: the same, by their own numbers.
 **Measure:** ten excavators driving, a picture while playing.
 **Done when:** a clip of the 22 t over a stone and up a bank **for the owner's OK** · then as a.
+
+---
+
+## Design 0922a
+
+- **`core/track_chain.py`** (new): one track as a chain in its set's own upright plane. `of_loop` = the loop, where its rollers
+  and carrier rollers are, the play in its pins (at most 0.5 mm a pin: that is where the slack comes from, wheels stay put).
+  `Chain.give(x)` = how far a stone may lift the shoes at x (0 under a roller). `solve(chain, travel, xs, ground)` = every pin at
+  every frame: the lower run as a string with stiff links over the ground and under the rollers, the upper run hangs with what
+  is left.
+- **`core/track_ride.py`**: a `Track` may carry its `chain`; a `Machine` may be `fixed` (its tracks fast in the frame: all
+  tracks one plate, loaded at its middle, tipped slowly). `Raster` reads 3 cm where the ground is rough. What a chain gives is
+  taken off the ground before the set is laid on it. `profiles` = the ground under each track, for the chain.
+- **`blender/track_chain.py`** (new): after a Build the pins of every frame in one hidden table a track; a node tree of its own
+  reads the frame's row (no driver, no Python); Stop puts the everyday tree back. Flat ground: no table, all as before.
+- **Live ground:** a function in `track_ride.GROUNDS` that reads the ground **as it was before anything dug**, pressed in by the
+  kind of soil. `soil*.py` stays untouched.
 
 ---
 
