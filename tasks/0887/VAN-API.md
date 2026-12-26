@@ -184,6 +184,18 @@ The calls are the truck's (`V.fields`, `V.options`, `V.why_not`, `V.change_said`
 `under` = "Must fit under" (a garage): what makes the van too high is refused then. What gives way first: `VanFrame.order`; a van never becomes a chassis cab by itself, nor the other way round, and a garage's height never gives way. **To add one thing to a list or take one out use `V.listed`,** not `V.value`: there an automatic size has become a number.
 The old single design of 0836b, `van_draft`, stays as it is for older projects.
 
+## Added with the classic van (0887i)
+
+- **`VanSeam.long`** = length over all when a choice of the type's own changes it (another face). **`VanSeam.bed`** = the length of the body it is sold with.
+- **`Van.words`** = other names in the lists: `{"form": {"chassis": "Pick-up"}}`. **`Van.odds`** = how often, where the lists say nothing: `{"roof": {"low": 6, "high": 1}}`.
+- **`usual={"body": "…"}`** = the body a type is mostly built with. A body for one type only: `needs=(("<id>", "This bed is part of …"),)`, and the type gives that tag (`gives=("classic", …)`). Its own weight stays low.
+- **`gives=("own_frame",)`**: no frame is drawn under a pick-up; the type draws what is below.
+- **`rules`** may name the type's own choices as `van_<id>`, and `body`.
+- **`belt=True`** + the skin's zones (0 below its dividing line, 1 above): the paint scheme "two". Random then paints it white, in one or in two colours, never as a parcel or building van. A choice `age` (`kept`, `restored`, `faded`, `rusty`; `paint.AGE`) ages the paint.
+- A choice with **`shape=False`** does not reach `v`: the same mesh serves all its values.
+- **`van_kit.RIMS.update(<rim>=maker)`** = a wheel drawn by a type's own function; the name also goes at the end of `van_frame.RIMS`.
+- **Slot `badge`**, and `Slot.must` = the lamps the law asks for in this slot when they differ from `slots.MUST`.
+
 ## Estimates, to be replaced when someone knows better
 
 Empty weights, `gross` with twin tyres and battery, `half`, `half_top`, `ceiling` and `behind` are estimates; lengths, wheelbases and heights are from `REF-vans.md`.

@@ -40,6 +40,14 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **A light smudge beside a pressed edge** means there is no row of points on the flat beside it: the step's slope then colours a triangle a metre long. `field` puts one on each side of its edge; a pressing of your own needs the same. `smear` in `decimate` keeps the thinning from doing it again.
 - Look at grey AND at the striped sky, all round, from 1.5 m, every size: each shows faults the other hides.
 
+## Learned from the classic van (0887i): no drawing, only photos
+
+- **The camera behind each photo can be worked out**: mark 15 – 25 points seen in several photos, let one calculation find the cameras and the points together, the wheelbase as the scale (rest 10 – 20 mm on the van). Render ours through the same camera and lay both on each other. **Leave widths free too**: one width taken from memory put a nose 5 cm out on each side.
+- A photo shows the van as it stands: 0.7° nose-down is its springs, not its shape.
+- **The corner of roof and side needs one radius along the whole van**: two radii meeting at the rear corner gave a crumpled strip.
+- **Cut a door seam from the side it faces**: a seam on the side, cut from the front, comes out wavy.
+- The first things that say "toy": wheels too plain, rubber too thick, lamps too big, wipers standing off the glass.
+
 ## Limits
 
 | | the van itself | whole van | a wheel |
