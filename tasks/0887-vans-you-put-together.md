@@ -257,7 +257,7 @@ Pictures for his OK: both faces from the front corner, front, side and rear corn
 
 ## Report of 0887i (26 Dec 2026)
 
-**The classic van is there, with both its faces.** Page for his OK: `tasks/0887_page/i/index.html` (36 pictures, tick and remark bar, the glass table). No button in the app yet, as for the other vans (0836g).
+**The classic van is there, with both its faces.** Page for his OK: https://claude.ai/artifact/5MJ8FmotJiTLfRSUdzDj42 (private to him; the same in `tasks/0887_page/i/index.html`: 37 pictures, tick and remark bar, the glass table). No button in the app yet, as for the other vans (0836g).
 
 - **Faces:** windscreen in two halves (until 1967) and one curved windscreen (1967 – 1979; the years as 0887p checked them, `tasks/0887/REF-vans.md`). The square one is left for later, as asked.
 - **Bodies, each with either face:** closed · crew · half and all round windows (the early bus also with eight small roof windows) · pick-up with single and crew cab on a bed of its own (flaps, slats, canvas) · camper: lifting roof down or up, fixed high roof, awning, curtains.
@@ -288,7 +288,7 @@ Outline from the front and the corners: Traffic within 20 mm, further away withi
 
 **Tests:** `tests/test_van_classic.py` (glass, sizes, limits of every body with both faces, outline from far away, nothing in the wheels' way, beds, slots, 120 random ones); `tools/van_measure.py` knows its underside.
 **Subagents:** one, the third comparison. **Sites that were blocked** (drawings, the maker's press page) were not needed: photos and the maker's published sizes were enough.
-**GitHub runs:** three stopped by newer pushes while building; the first full one (51887729319) had 5 tests of the shared van and slot files that did not know this van, and one that is not ours: with every new test file a full run passed the rule's 178 jobs. `TARGET_MIN` 7 as in 0908a (the same lines) and the van tests' real times: 165 jobs. The full run after it: RUNLINE
+**GitHub runs:** three stopped by newer pushes while building; the first full one (51887729319) had 5 tests of the shared van and slot files that did not know this van, and one that is not ours: with every new test file a full run passed the rule's 178 jobs. `TARGET_MIN` 7 as in 0908a (the same lines) and the van tests' real times: 165 jobs. The full run after it: 51896211298, green (one piece, `test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more`, was red once and green when run again: it watches a fast program every 0.02 s and came too late on that runner; not touched here).
 **Model · effort:** Opus · High, right for it: the shape is new geometry throughout.
 **Open:** queues when 0883a, 0883e, 0887a, 0903a and 0887b are on `main`. 0903c (`claude/kind-lamport-3tl7ah`) also changes the list `REAL` in `tests/test_slots.py`: keep both names there.
 
