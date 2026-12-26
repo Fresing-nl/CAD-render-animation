@@ -160,7 +160,7 @@ def beam(name, q, x0, x1, z, high, y, mat=None, lip=.012) -> list:
 
 def gussets(q, x0, x1, z, y, big, down=True, mat=None) -> list:
     """The plates with a round edge in the corners between a beam and its rails."""
-    n = pick(7, 2, 1)
+    n = pick(5, 2, 1)
     s = -1 if down else 1
     arc = [(y - big + big * math.sin(a), z + s * (big - big * math.cos(a))) for a in np.linspace(0, math.pi / 2, n + 1)]
     o = [(y, z), *[(a, b) for a, b in arc]]
@@ -229,7 +229,7 @@ def d_bracket(v):
     xa = -.004 if q is EMPTY else -.040
     o = rounded([(xa, zc + r * 2.6), (xa, zc - r * 3.2), (xc + r * .3, zc - r * 1.25), (xc - r * 1.25, zc - r * 1.0), (xc - r * 1.25, zc + r * 1.0), (xc + r * .3, zc + r * 1.25)], [0, 0, r * .8, r * .95, r * .95, r * .8], pick(7, 3, 1))
     left = [p, *(slab("MAST EAR", q.mat, o, SIDE, *sorted((ty + u * half, ty + u * (half + q.plate))), pick(.004, 0, 0), seg=1) for u in (BOTH if q is LADEN else (-1,)))]
-    left += X.boss("MAST EAR", (xc, ty + half + q.plate + .010, zc), .012, r * 1.05, mat=q.mat) + X.pin("TILT PIN", (xc, ty, zc), half + q.plate + .030, r * .60, keeper=1, turn=70)
+    left += cap("MAST EAR", (xc, ty + half + q.plate + .010, zc), .012, r * 1.05, q.mat) + X.pin("TILT PIN", (xc, ty, zc), half + q.plate + .030, r * .60, keeper=1, turn=70)
     if q is LADEN:                                                    # what holds the outer ear: a plate behind the lift cylinder, two shelves
         out = ty + half + q.plate
         left += [slab("MAST EAR", q.mat, np.array([(yb + .01, zc - r * 3.2), (out - .06, zc - r * 3.2), (out, zc - r * 2.6), (out, zc + r * 2.6), (yb + .01, zc + r * 2.6)]), FRONT, xa - .024, xa, pick(.004, 0, 0), seg=1)]
@@ -245,7 +245,7 @@ def d_bracket(v):
             continue
         w = q.r + .030
         ring = [(cx + (q.r + .001) * math.cos(a), cy + (q.r + .001) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, pick(16, 7, 6), endpoint=False)]
-        o = rounded([(cx - w - .055, yb + q.plate), (cx - w + .02, yb + q.plate), (cx - w * .2, yb + q.plate), (cx + w, cy - w * .4), (cx + w, cy + w), (cx - w, cy + w), (cx - w - .055, cy + .03)], [0, 0, 0, .02, .035, .03, .02], pick(3, 1, 1))
+        o = rounded([(cx - w - .055, yb + q.plate), (cx - w + .02, yb + q.plate), (cx - w * .2, yb + q.plate), (cx + w, cy - w * .4), (cx + w, cy + w), (cx - w, cy + w), (cx - w - .055, cy + .03)], [0, 0, 0, .02, .035, .03, .02], pick(2, 1, 1))
         left.append(slab("LIFT CLAMP", q.mat, o, TOP, z - .032, z + .032, pick(.004, 0, 0), seg=1, holes=[ring]))
         left += few(X.screw((cx + s * (q.r + .017), cy + w - .001, z), (0, 1, 0), .016) for s in BOTH)
         left += few(X.screw((cx - w - .034, cy + .015, z + s * .016), (0, 1, 0), .012) for s in BOTH)
@@ -256,7 +256,7 @@ def d_bracket(v):
     ax, az, ar = axle
     ya = q.y - q.t * .5
     R = ar + .045
-    o = rounded([(.02, max(.0, az - R * 1.5)), (.02, az + R * 2.3), (ax, az + R), (ax - R, az + R * .4), (ax - R, az - R * .5), (ax - R * .2, az - R)], [0, 0, R * .7, R * .5, R * .5, R * .6], pick(7, 3, 1))
+    o = rounded([(.02, max(.0, az - R * 1.5)), (.02, az + R * 2.3), (ax, az + R), (ax - R, az + R * .4), (ax - R, az - R * .5), (ax - R * .2, az - R)], [0, 0, R * .7, R * .5, R * .5, R * .6], pick(5, 3, 1))
     for s in BOTH:
         left.append(slab("MAST AXLE EYE", q.mat, o, SIDE, *sorted((ya + s * .070, ya + s * .036)), pick(.005, 0, 0), seg=1))
     left += X.boss("MAST AXLE EYE", (ax, ya, az), .105, R * .98, mat=q.mat, edge=.01)
@@ -335,8 +335,8 @@ def d_inner(v):
         ps += wheel(q, xw, yy, zw, w, hoses=yy == 0)
         for s in BOTH:
             a = yy + s * (w / 2 + .013)
-            ps.append(slab("WHEEL PLATE", q.mat, rounded([(xw - .080, zt - .158), (xw + .080, zt - .158), (xw + .055, zw - .055), (xw - .055, zw - .055)], [0, 0, .05, .05], pick(6, 3, 1)), SIDE, *sorted((a, a + s * .014)), pick(.002, 0, 0), seg=1))
-        ps += X.pin("WHEEL PIN", (xw, yy, zw), w / 2 + .034, .026, keeper=1 if yy >= 0 else -1, turn=90, side=(1,) if yy >= 0 else (-1,))
+            ps.append(slab("WHEEL PLATE", q.mat, rounded([(xw - .080, zt - .158), (xw + .080, zt - .158), (xw + .055, zw - .055), (xw - .055, zw - .055)], [0, 0, .05, .05], pick(4, 3, 1)), SIDE, *sorted((a, a + s * .014)), pick(.002, 0, 0), seg=1))
+        ps += X.pin("WHEEL PIN", (xw, yy, zw), w / 2 + .034, .026, keeper=0 if abs(yy) < 1e-6 else 1 if yy > 0 else -1, turn=90, side=(1,) if yy >= 0 else (-1,))
     m.parts = ps
     return m
 
@@ -345,6 +345,15 @@ def beam_x(q: Look) -> tuple:
     """The inner beams' middle and half depth: in front of the chains' rear strands, behind the carriage that passes them."""
     a, b = q.back2 + rear_strand(q) + q.chain[1] / 2 + .005, carriage_back(q) - .008
     return (a + b) / 2, (b - a) / 2
+
+
+def cap(name, at, half, r, mat, to=1, edge=.008) -> list:
+    """The outer half of ``port_kit.boss``: what lies against a plate is not drawn."""
+    e = edge if K.close() else 0
+    p = [(r, -half), (r, half - e), (r - .29 * e, half - .29 * e), (r - e, half), (0, half)] if e else [(r, -half), (r, half), (0, half)]
+    n = pick(28, 12, 8)
+    a = K._revolved(name, mat, p, n, max(32, 380 / n))               # left open at its back
+    return [(a if to > 0 else a.mirrored()).moved(t=at)]
 
 
 def inner_beams(q: Look, L: float) -> list:
@@ -386,11 +395,11 @@ def d_carriage(v):
     zs = (lo + rr + .02, hi - rr - .02)
     ys = yi - .030 - .034                                             # the side plates between the rails
     o = rounded([(back, zs[0] - .075), (xr + .06, lo), (-.004, lo), (-.004, hi), (xr + .06, hi), (back, zs[1] + .075), (back, zs[1] - .10), (xr + .115, zs[1] - .22), (xr + .115, zs[0] + .22), (back, zs[0] + .10)],
-                [.05, .03, 0, 0, .03, .05, .05, .08, .08, .05], pick(6, 2, 1))
+                [.05, .03, 0, 0, .03, .05, .05, .08, .08, .05], pick(4, 2, 1))
     left.append(slab("CARRIAGE SIDE", q.mat, o, SIDE, ys, ys + .034, pick(.004, 0, 0), seg=1))
     for z in zs:                                                      # rollers in the inner rails
-        left += [X.turned("CARRIAGE ROLLER", "steel", [(rr * .30, 0), (rr * .86, 0), (rr, .010), (rr, .052), (rr * .92, .058), (rr * .55, .058), (rr * .5, .052), (rr * .30, .052)] if K.close() else [(rr * .3, 0), (rr, 0), (rr, .055), (rr * .3, .055)], pick(24, 10, 6)).moved(t=(xr, yi + .006, z)),
-                 *X.boss("CARRIAGE SIDE", (xr, ys + .034, z), .030, .050, mat=q.mat), tube("ROLLER PIN", "steel", [(xr, ys + .02, z), (xr, yi + .070, z)], .030, pick(16, 8, 5))]
+        left += [X.turned("CARRIAGE ROLLER", "steel", [(rr * .86, 0), (rr, .010), (rr, .052), (rr * .92, .058), (rr * .55, .058), (rr * .5, .052), (rr * .30, .052)] if K.close() else [(rr * .3, 0), (rr, 0), (rr, .055), (rr * .3, .055)], pick(20, 10, 6)).moved(t=(xr, yi + .006, z)),
+                 *cap("CARRIAGE SIDE", (xr, ys + .049, z), .015, .050, q.mat), tube("ROLLER PIN", "steel", [(xr, ys + .02, z), (xr, yi + .070, z)], .030, pick(16, 8, 5))]
         left += few(X.screw((xr, ys - .001, z), (0, -1, 0), .030))
     # the frame in front: two uprights, bars across, a plate with a window
     yu = w - .085
@@ -434,7 +443,7 @@ def d_foot(v):
     o = rounded([(-r * 1.9, -down), (r * 2.2, -down), (r * 1.15, r * 1.05), (-r * 1.05, r * 1.05)], [0, 0, r, r], pick(8, 4, 1))
     ps = [slab("TILT FOOT", "blackpaint", o, SIDE, *sorted((s * y0, s * (y0 + t))), pick(.004, 0, 0), seg=1) for s in BOTH]
     ps += [rbox("TILT FOOT PLATE", "blackpaint", (4.8 * r, 2 * (y0 + t) + .07, .024), (r * .15, 0, -down + .012), .004, 1)]
-    ps += [a for s in BOTH for a in X.boss("TILT FOOT", (0, s * (y0 + t + .006), 0), .012, r * .98, mat="blackpaint")]
+    ps += [a for s in BOTH for a in cap("TILT FOOT", (0, s * (y0 + t + .006), 0), .012, r * .98, "blackpaint", s)]
     ps += X.pin("TILT PIN", (0, 0, 0), y0 + t + .034, r * .60, keeper=1, turn=-75)
     ps += few(X.screw((r * .15 + a * 2.0 * r, s * (y0 + t + .018), -down + .024), (0, 0, 1), .020) for s in BOTH for a in BOTH)
     return ps
