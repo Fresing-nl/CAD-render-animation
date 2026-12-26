@@ -189,3 +189,19 @@ Made of ordinary steps that can be changed: pick up a pallet, back off, drive, s
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, c and one of d – f · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses of p as rows: kind, size, drive, mast or boom, attachment, load, colours of a fleet, wear (a warehouse is clean, a scrap yard is not), how often and where. Locks, own set-ups saved as for trucks. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one. Sixteen ready machines.
+
+## Design 0891f (26 Dec 2026)
+
+Drawn directly as modules of the frame (`MACHINE-API.md`), the way 0908b does its excavators. **The wheel loader is the pattern** – read its files first.
+Every module wears `@drawn` (`earth_kit.py`) and asks `pick(close, near, light)` per level. **One owner per file; nobody edits another one's or a shared one:**
+
+| Who | Files (all in `fresing_render/core/vehicles/`) | Kinds |
+| --- | --- | --- |
+| the session | `earth_kit.py`, `machine_kinds/wheel_loader.py`, `backhoe.py`, `machine_parts/earth_cabs.py`, `earth_wheels.py`, `loader_*.py`, `backhoe_*.py`, every shared file, tests, page, notes | `wheel_loader` (5, 12, 20, 52 t; today's, nineties), `backhoe` (compact, normal, large) |
+| helper "dumpers" | `machine_kinds/dumpers.py`, `machine_parts/dumper_*.py`, `site_dumper_*.py` | `dumper` (bent, 25, 29, 39 t), `site_dumper` (1, 3, 6, 9 t; tub tips in front or turns; roll bar or cab), `track_dumper` (0.7, 1.2, 3.7 t) |
+| helper "skid" | `machine_kinds/skid_steer.py`, `machine_parts/skid_*.py` | `skid_steer` (on wheels), `track_loader` (the same on rubber tracks) |
+
+Shared pieces to use, not to copy: `earth_cabs.py` (`cab(Look(...))`, `driver`, `seat`, `screen`, places `dumper_cab`, `site_cab`), `earth_wheels.py` (`wheel(style)`, runs `four_block`,
+`four_bar`, `six_bent`), `loader_bodies.py` helpers (`fender`, `louvres`, `grille`, `ladder`, `rail`, `ears`, `lamp`, `groove`), `shapes.py` cylinders and hoses (0908b makes them better: leave them).
+**Left out, too rare:** the stiff dumper of the quarries (40 and 63 t). Real sizes: `tasks/0891/REF-machines.md` section f.
+

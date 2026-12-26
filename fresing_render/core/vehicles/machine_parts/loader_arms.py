@@ -85,7 +85,7 @@ def arms(v):
         # hose clamps and pipes along the inner side
         zl = .30 * h
         out += X.few(X.pipe([(.10 * L, q * (w - t - .022), zl * .2), (.34 * L, q * (w - t - .022), zl), (.52 * L, q * (w - t - .022), zl * 1.5)], .012, .10), X.clamp((.26 * L, q * (w - t), zl * .72), (0, -q, 0), (1, 0, .3), 1, .03, .012))
-        out += X.few(X.seam((.30 * L, -.435 * h), (.30 * L, .60 * h), q * (w + t), q, .006)) if h > .3 else []
+        out += X.few(X.seam((.30 * L, -.435 * h), (.30 * L, .60 * h), q * (w + t), q, .006)) if .3 < h < .5 else []
     r = .095 * s
     out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(36, 14, 6)).moved(t=(m[0], 0, m[1])))
     if X.near():

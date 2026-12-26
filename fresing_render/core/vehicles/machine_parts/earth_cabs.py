@@ -205,10 +205,10 @@ def roof(v, f) -> list:
     k, c = f.k, f.c
     (x0, x1), y = roof_line(f), f.w + k.over[2]
     z1 = v.top
-    pad = .022 if k.pad else 0.0
+    pad = .022 if k.pad and K.close() else 0.0
     o = [(x0, c - y), (x1, c - y), (x1, c + y), (x0, c + y)]
     out = [X.pressed("CAB ROOF", k.roof, o, [.10, .12, .12, .10], TOP, z1 - k.high, z1 - pad, (.016, .046), pick(10, 5, 1), pick(6, 3, 1))]
-    if pad and K.close():                                             # raised fields, as pressed roofs have
+    if pad:                                             # raised fields, as pressed roofs have
         i = [(x0 + .13, c - y + .15), (x1 - .16, c - y + .15), (x1 - .16, c + y - .15), (x0 + .13, c + y - .15)]
         out.append(X.pressed("CAB ROOF PAD", k.roof, i, .09, TOP, z1 - pad - .01, z1, (0, .016), pick(8, 4, 1), pick(4, 2, 1)))
     out.append(X.slab("ROOF GUTTER", "seal", rounded([(x0 + .02, c - y + .02), (x1 - .02, c - y + .02), (x1 - .02, c + y - .02), (x0 + .02, c + y - .02)], .09, pick(6, 3, 1)), TOP, z1 - k.high - .012, z1 - k.high + .004, 0))
