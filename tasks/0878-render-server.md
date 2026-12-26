@@ -6,7 +6,7 @@
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
 | **a** (R1) | Send, receive, the film shared over the cards | Opus · High | 0837b and 0852g (same file `blender/queue.py`) |
-| **b** (R3) | In the app: "Render on: this PC · the server", Settings, words, guide | Opus · Medium | a; brief later |
+| **b** (R3) | In the app: "Render on: this PC · the server", Settings, words, guide | Opus · Medium | a (on `main`): **can start** |
 | c (R2) | The server's set-up: starts by itself, right versions, memory rules, deleting, encrypted disk | Opus · High | a, the machine; brief later |
 | d (R4) | From another place: Tailscale steps, fewer megabytes after reopening | Opus · Medium | a; brief later |
 | e (R5) | The virtual machine for tests, then workers' renders | Opus · High | c; brief later |
@@ -94,3 +94,23 @@ switched on in the app yet (part b); without a server set up nothing runs, nothi
   Python (only with Auto Run on). This PC's graphics limits are not used on the server; the PC does not sleep or shut down by
   itself after a render on the server.
 - A setting that names a file in a way of its own must be added to `server_link._walk`, or the server renders without it.
+
+---
+
+# 0878b – In the app: "Render on" (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0878a is on `main`) · **Branch:** the session's
+**Area:** new `blender/ops_server.py`, `ui_server.py` (a section of Fresing Settings, found by name); one row in the render queue's panel; words, tests, a real-app test, tour, PC check, guide, `docs/COMPANY-USE.md` if a word changes. **Not:** `server/`, `queue.py`'s way of sending, the server's set-up (c)
+
+Every call is in `tasks/0878/SERVER-API.md`, "For the panel and Settings (b)". There is no server yet: everything is tried against the receiver started on the same machine, as 0878a's tests do.
+
+1. **Settings > Render server:** address, key, **Test the connection** (in a thread; the window never waits): cards, free space, the app versions it has, or the reason in words. Remove. The key is never shown again after saving, not in a report, a log or a picture.
+2. **Render queue: "Render on: This PC · The server"**, one row, there **only when a server is set up**. Without one nothing in the app looks different.
+3. **While it renders:** the same rows, bar and buttons as on this PC, plus which card makes how many frames, what is being sent (MB of MB), and "The server does not answer since 14:05 – trying again". Stop and Stop now say what each ends.
+4. **Before sending,** one line: how much goes to the server, and that it is deleted there when everything is back, the rest after 7 days. A tick "Delete it there at once when it is done" (`server_forget`).
+5. **Refusals** (`SERVER-API.md`, last section) stand at the job with the button "Render it on this PC".
+6. A waiting job made before the server was set up says "open the project and add the job again", with a button that opens it.
+7. **"This PC does not sleep or shut down by itself after a render on the server"** is said where that is set.
+8. Guide: one page, no address or name of a real machine in it (this repository is public).
+
+**Done when:** real-app test: set up, test the connection, send a two-frame film to a receiver on the same machine, Stop now, go on, all frames back, Remove, the row is gone · a server that goes away and a wrong key in words · one green `[full run]`, `changes/0878b.md`, report with the steps for the owner's first try once the server stands, queued.
