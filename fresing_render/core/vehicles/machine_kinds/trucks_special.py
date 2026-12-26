@@ -19,7 +19,7 @@ def side_plan(g) -> Plan:
     gh = (.70 + .05 * g.lifts + .10) / 2 + .125
     xm = -g.wheelbase * g.gap
     face = y - g.deckw
-    return Plan(rear, nose, .30, D - .025, D, ((xm + gh + nose) / 2, (face - y) / 2), (nose - xm - gh, g.width - g.deckw), (xm, 0.0, .2), 1.3, face, tool_wide=2 * gh - .16,
+    return Plan(rear, nose, .30, D - .025, D, ((xm + gh + nose) / 2, (face - y) / 2), (nose - xm - gh, g.width - g.deckw), (xm, 0.0, .2), 1.3, face, tool_wide=2 * gh - .23,
                 mounts={"hood": Mount((rear + .5, (face - y) / 2, D + .595), half=.25)}, exhaust=(rear + .4, -y + .2, D + .6),
                 solids=((xm + gh, nose, y, .30, D - .03, False), (rear, xm - gh, y, .30, D - .03, False)))
 
@@ -29,5 +29,5 @@ MODULES = (
             has={"body": ("side_loader",), "run": ("side_wheels",), "place": ("side_cab",), "arm": ("side_mast",), "tool": ("forks",)}, usual={"size": "4", "things": ("beacon",)}, colour="RAL 1007",
             about="Carries long timber, pipes and steel along its own deck: the mast slides out to the side.", often=1,
             starts={"x_side_4t": ("Side loader, 4 t", dict(size="4", tool_long=1.2, tool_spread=.62)),
-                    "x_side_6t_timber": ("Side loader, 6 t, timber on its deck", dict(size="6", paint={"scheme": "one", "c1": "RAL 6005"}, tool_long=1.2, tool_spread=.70, tool_load="timber", to_lift=1.0))}),
+                    "x_side_6t_timber": ("Side loader, 6 t, timber on its deck", dict(size="6", paint={"scheme": "one", "c1": "RAL 6005"}, tool_long=1.2, tool_spread=.70, tool_load="timber", to_lift=1.06))}),
 )
