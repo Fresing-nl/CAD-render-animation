@@ -11389,6 +11389,30 @@
 "short": "Ground layers"
 },
 {
+"id": "motion.ground_marks",
+"title": "Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_style",
+"text": "",
+"prop": "",
+"guide": "look-into-the-ground-marks",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground marks"
+},
+{
 "id": "motion.wading",
 "title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
 "family": "motion",
@@ -11415,30 +11439,6 @@
 ],
 "headline": true,
 "short": "Into the sea"
-},
-{
-"id": "motion.ground_marks",
-"title": "Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style",
-"family": "motion",
-"panel": "FRESING_PT_ground_cut",
-"fold": "",
-"button": "fresing.ground_style",
-"text": "",
-"prop": "",
-"guide": "look-into-the-ground-marks",
-"tour": [
-"ground_cut"
-],
-"pccheck": [
-"motion.ground_cut"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [],
-"headline": false,
-"short": "Ground marks"
 },
 {
 "id": "motion.wading_cut",
