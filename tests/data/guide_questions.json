@@ -85,6 +85,7 @@
  ["platform on cylinders", ["platforms"]],
  ["gangway kept still at sea", ["platform-still", "platforms"]],
  ["cylinder with ball ends", ["ball-ends"]],
+ ["helicopter swashplate", ["swashplate"]],
  ["weater", ["weather"]],
  ["hydrualic", ["cylinders", "how-hydraulic-cylinder"]],
  ["materail picker", ["material-picker"]],

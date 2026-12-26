@@ -29,7 +29,9 @@ SET_SECONDS = 150           # time box of one set: build + every animation built
 CHECKED: dict[str, int] = {}
 # task 0847g: long drives whose wheels turn hundreds of times past the same parts – their first picture (how deep parts are in
 # each other as drawn is read there), the start and both tightest bends. The whole drives were checked by hand: 0 rows.
-PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764))}
+PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764)),
+          # task 0857g: every part of a rotor head moves past every other in every picture: the start and both furthest tilts
+          "Collective and cyclic": ((1, 3), (74, 77), (100, 102))}
 
 
 def partly(monkeypatch, scene, name: str) -> None:

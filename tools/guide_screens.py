@@ -74,6 +74,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       as "render".
 
   closed_rings  4 Motion > Closed rings with the scissor lift on its lever and rod (task 0857f; as "panels").
+  swashplate  4 Motion > Swashplates on its test model, the rings up and tilted forward (task 0857g; as "panels"). The Set-up
+      window's page (setup_swashplate.png) and the view (view_swashplate.jpg) are pictures of tools/ui_test_swashplate.py.
   spools_panel   the panel 4 Motion > Drums and carousels (panel_spools; as "panels", on test_spool.step, task 0080).
 
   welds_panel   the panel 3 Looks > Welds (panel_3_welds; as "panels", on test_weldment.step, task 0319): every joint
@@ -2368,6 +2370,26 @@ elif MODE == "closed_rings":
         return 2.5
     step(_ring_setup)
     step(lambda: (shoot_sidebar("panel_4_closed_rings"), 0.5)[1])
+
+elif MODE == "swashplate":
+    # task 0857g: 4 Motion > Swashplates on its test model, the rings up and tilted
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_swashplate.step")))
+    step(_wait_import)
+
+    def _swash_setup():
+        sc = bpy.context.scene
+        mod("blender.workspaces").use_all(sc)
+        item = mod("blender.swashplate").example(sc)
+        item.height, item.tilt_y, item.rotor = 0.02, math.radians(8), math.radians(30)
+        bpy.context.view_layer.update()
+        select_only()
+        show_only([("FRESING_PT_swashplates", False, True)])
+        wiggle()
+        return 2.5
+    step(_swash_setup)
+    step(lambda: (shoot_sidebar("panel_4_swashplates"), 0.5)[1])
+
 elif MODE == "tour":
     # task 0059: the Test tour panel (Help > Make test tour project, then open it). Same command as "panels"
     # (xvfb 1500x7000), with GUIDE_SHOTS=tour. The tour is made in the scratch folder; two stops marked, stop 7 picked.

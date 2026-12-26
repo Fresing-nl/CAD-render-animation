@@ -16,6 +16,8 @@ KIND = "SWASHPLATE"
 
 
 class _Op(_Base):
+    bl_options = {"REGISTER", "UNDO"}
+
     def execute(self, context):
         try:
             text = self.work(context, context.scene, SW.active(context.scene))

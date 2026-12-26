@@ -68,7 +68,7 @@ def _parts(layout, context):
     col = layout.column(align=True)
     for k in SW.PICKS:
         row = col.row(align=True)
-        split = row.split(factor=0.42, align=True)
+        split = row.split(factor=0.52, align=True)
         split.label(text=PARTS[k][0], icon="CHECKMARK" if have[k] is not None else "RIGHTARROW" if k == todo else "DOT")
         split.label(text=SW._label(have[k]) if have[k] is not None else "–", translate=False)
         sub = row.row(align=True)

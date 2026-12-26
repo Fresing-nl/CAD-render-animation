@@ -546,6 +546,7 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.swashplate",
 "machines.track_make",
 "machines.track_sets",
 "machines.vehicle_presets",
@@ -904,6 +905,7 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.swashplate",
 "machines.track_make",
 "machines.track_sets",
 "machines.tracks",
@@ -4132,6 +4134,34 @@
 ],
 "headline": false,
 "short": "Closed rings"
+},
+{
+"id": "machines.swashplate",
+"title": "Swashplate: a helicopter's rotor head from five clicks",
+"family": "machines",
+"panel": "FRESING_PT_swashplates",
+"fold": "",
+"button": "fresing.swash_setup",
+"text": "",
+"prop": "",
+"guide": "swashplate",
+"tour": [
+"swashplate"
+],
+"pccheck": [
+"motion.swashplate"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"twelve joints, four rods and three cylinders with ball ends, and the closed ring that holds them"
+],
+"headline": false,
+"short": "Swashplates"
 },
 {
 "id": "machines.waycover",

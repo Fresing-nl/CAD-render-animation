@@ -67,8 +67,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
 | gangway, walk to work, motion compensation, motion compensated, stewart platform, tilting table, six cylinders, three cylinders | #platforms |
 | compensated, heave compensation, stays level, stays still on a ship | #platform-still |
+| swashplate, helicopter, rotor head, collective, cyclic, pitch link, blade pitch, tail rotor, wobble plate | #swashplate |
 | linkage, scissor, four bar, lever | #mechanisms |
-| closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
+| closed loop, closed chain, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
