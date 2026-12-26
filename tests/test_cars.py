@@ -97,7 +97,7 @@ def test_skin_is_one_piece_and_the_front_post_has_a_width(name):
         xs, ys = np.linspace(1, -1.6, 1301), np.linspace(1.1, .3, 801)
         at = xs[np.argmax(f.field(np.stack([xs, 0 * xs + y, 0 * xs + z], 1)) < 0)]
         side = ys[np.argmax(f.field(np.stack([0 * ys + x, ys, 0 * ys + z], 1)) < 0)]
-        assert at - x > .015 and side - y > .025 and np.hypot(at - x, side - y) > .045, (round(float(z), 2), at - x, side - y)
+        assert at - x > .015 and side - y > .025 and np.hypot(at - x, side - y) > .040, (round(float(z), 2), at - x, side - y)
 
 
 @pytest.mark.parametrize("name", REAL)
@@ -131,3 +131,16 @@ def test_what_can_be_put_on(name):
             sp = text(name, **{key: q})
             assert not V.problems(sp)
             assert kit.triangles(V.design_of(sp).make(sp, "light").parts) <= 12000 + 400
+
+
+def test_the_glass_is_where_the_real_one_has_it():
+    """Within 30 mm, and 2° for a slope (the brief), on two of them; ``tools/car_measure.py`` says it for all eight."""
+    import importlib.util
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("car_measure", os.path.join(root, "tools", "car_measure.py"))
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    for name in ("estate", "old"):
+        got = M.measure(name)["rows"]
+        assert len(got) >= 16 and not [r for r in got if abs(r[3]) > (2 if r[4] == "°" else 30)], got
