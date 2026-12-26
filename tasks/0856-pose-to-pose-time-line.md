@@ -287,6 +287,9 @@ number up once more (`--as-merged`, nothing gone). Two things git merged without
 `lead_motions._start_state`, and a new line of `main` in `vessel_work.py` read the steps with three values where this task keeps
 four – Build stopped on a Vessel at work step. Both fixed, two new tests (40 now). For later: `walk` and `ways` say nearly the same
 thing; one of them could read the other.
+Two `[full run]`s this time: 51885352154 was red on one check only, the number of jobs (179, one over the rule; `main` alone stood
+at 178). `TARGET_MIN` 6.5 → 7.0 as the lead's note and 0908a's branch have it, the same lines: 162 jobs, the same planned length.
+(`CLAUDE.md` section 5 still says 6.5: left to the lead, that file sends tasks back.)
 
 ---
 

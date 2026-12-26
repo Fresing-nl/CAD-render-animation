@@ -1084,10 +1084,11 @@ def _give_back(scene, f, order, did, res) -> None:
             j = joints.find(scene, did[min(on, key=lambda q: len(q.moving)).id][1])
             left = [o for o in _objects(sorted(idx)) if joints.joint_of_object(scene, o) is None
                     and not any(_inside(o, m) for m in joints.members(j))]
+            name = j.name                     # (add_members may change the joint list)
             try:
                 joints.add_members(scene, j, counts.tops(left))
             except RuntimeError as exc:
-                res["notes"].append(f"{p.id}: its parts do not move with '{j.name}' ({exc})")
+                res["notes"].append(f"{p.id}: its parts do not move with '{name}' ({exc})")
 
 
 def _pin(pin) -> tuple:
