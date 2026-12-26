@@ -52,7 +52,10 @@ def weight_skin(q):
     return plan, side
 
 
-@drawn("body")
+MOST, WHEEL = (68000, 16000, 850), (11600, 1500, 110)                    # triangles: the casting, the hood and a floor of chequer plate; tyres with blocks
+
+
+@drawn("body", limits=MOST)
 def body(m, v):
     q = lines(v)
     k = q.k
@@ -103,14 +106,14 @@ def body(m, v):
         m.add(tube("EXHAUST", "castiron", K.bent([(-q.wb - .08, .10, q.u + .12), (q.x + .30, ye, q.u + .11), (q.x + .13, ye, q.u + .050), (q.x + .060, ye, q.u + .035)], .05), .0215, 18, spline=0))
         m.add(slab("EXHAUST", "dark", circle(0, 0, .0185, 18), FLAT, 0, .001, 0).moved(*against((q.x + .0595, ye, q.u + .035), (-1, 0, -.21))))
     # ---- the engine's hood: folded sheet, louvres, a latch; the seat stands on it
-    hood = soft([(q.xj + .004, q.zc - .02), (q.xr, q.zc - .02), (q.xr, q.d - .055), (q.xr - .050, q.d), (q.xj + .004, q.d)], [.004, .004, .045, .045, .010])
+    hood = soft([(q.xj + .004, q.zc - .02), (q.xr, q.zc - .02), (q.xr, q.d - .055), (q.xr - .050, q.d), (q.xj + .004, q.d)], [.004, .004, .055, .055, .010])
     lou = []
     n = 6
     x0 = q.xj + .075
     for i in range(n):
         z = q.d - .085 - .028 * i
         lou.append((rect(x0, z, x0 + .19 * k, z + .010, .004, 3), SIDE, q.yh - .012, 1, .002, .002))
-    m.add(shell("HOOD", "body", [(hood, SIDE, -1, 1), (rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3)], .014, holes=lou if m.near else (), both_=True, h=.008))
+    m.add(shell("HOOD", "body", [(hood, SIDE, -1, 1), (rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3)], .018, holes=lou if m.near else (), both_=True, h=.007))
     m.two(slab("CHASSIS SIDE", "body", rounded([(q.xj + .006, q.u + .07), (q.xf, q.u + .07), (q.xf, q.f - .16), (q.xr + .03, q.f - .16), (q.xr + .03, q.zc), (q.xj + .006, q.zc)], [.008, .02, .008, .02, .008, .008], 4), SIDE, q.yh - .10, q.y, .006 if m.near else 0))
     m.add(slab("FRAME", "chassis", rounded([(q.xf - .02, q.u + .05), (q.xf - .02, q.f - .05), (q.xj, q.f - .05), (q.xj, q.u + .05)], .01, 2), SIDE, -q.yh + .05, q.yh - .05, 0))
     if m.near:
@@ -333,7 +336,7 @@ def mounts(v) -> dict:
 BLOCK = [[(-.20, 1.005), (-.24, .62), (.16, .56), (.24, 1.005)], [(.24, .50), (.30, .10), (.70, .04), (.66, .44)]]
 
 
-@drawn("wheel")
+@drawn("wheel", limits=WHEEL)
 def wheel(m, v):
     """A tyre with plain blocks on a painted split rim: a ring bolted on the disc, round holes in it."""
     R, W, rim = v.tyre_r, v.tyre_w, rim_of(v)
@@ -346,7 +349,7 @@ def wheel(m, v):
     X = lambda P: [(r * k, y) for r, y in P]                                                       # noqa: E731
     mat = "white"
     if m.near:
-        m.add(turned("RIM", mat, X([(.140, face - .010), (.166, face + .006), (.186, face + .008), (.190, b * .76), (.206, b * .85), (.213, b * .85), (.213, b * .80), (.202, b * .74), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.140, face - .022)]), N))
+        m.add(turned("RIM", mat, X([(.140, face - .010), (.166, face + .006), (.186, face + .008), (.190, b * .76), (.206, b * .85), (.213, b * .85), (.213, b * .80), (.202, b * .74), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.140, face - .022)]), N, 12))
         m.add(turned("RIM RING", mat, X([(.150, face + .010), (.184, face + .012), (.187, face + .004), (.187, face - .004), (.150, face - .004)]), N, 25))
     m.add(turned("DISC", mat, X([(0, face - .014), (.100, face - .014), (.112, face - .004), (.156, face - .004), (.156, face - .03), (0, face - .03)]), N, 20))
     if m.light:
@@ -401,8 +404,8 @@ def gas(m, v):
 
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
 MODULES = (
-    Body("truck_old_body", "Old forklift, square", body, asks=ASKS), Place("truck_old_guard", "Roof guard of square tube", guard, asks=ASKS, mounts=mounts, gives=("roof",)),
-    Shape("truck_old_wheel", "Old forklift's wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
+    Body("truck_old_body", "Old forklift, square", body, budget=MOST, asks=ASKS), Place("truck_old_guard", "Roof guard of square tube", guard, asks=ASKS, mounts=mounts, gives=("roof",)),
+    Shape("truck_old_wheel", "Old forklift's wheel", wheel, budget=WHEEL, asks=("tyre_r", "tyre_w", "tyre", "driven")), Run("truck_old_four", "Four wheels, old rims", None, asks=ROWS, wheels=four, steers=("rear",), angle={"rear": 80.0}, wheel="truck_old_wheel", second="truck_old_wheel", beam=False),
     Arm("truck_old_mast", "Mast with one cylinder in the middle", None, asks=ASKED, work=work, rig=rig, moves=(MOVES[0], MOVE_TILT), high=lambda v: height(way(v)), wide=.50, gives=("lifts_forks",),
         stands={"half": {"lift": .5}, "up": {"lift": 1.0}}, fields=(Number("height", "Lifts to", 2.0, 4.5, .05),)),
     Drive("truck_old_gas", "Gas", gas, asks=("bottle",), gives=("engine", "bottle")))

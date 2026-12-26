@@ -72,7 +72,7 @@ def axles(m, v, q, ear, room):
     free there) – and the steered one under the counterweight, with its cylinder and rods."""
     s, z = mast_scale(v), q.r1 * .985
     e, R = .022 * s + .030, min(.24 * q.r1, room)
-    yi, yh = q.y + .008 - q.w1, q.y + .008 - q.w1 * .52
+    yi, yh = q.y + .008 - q.w1, q.y + .008 - max(.1 * q.w1 + .068, .3 * q.w1)
     n = 26 if m.close else 14 if m.near else 6
     put = lambda p: p.moved(t=(0, 0, z))                                                 # noqa: E731
     m.add(put(turned("AXLE PIN", "castiron", [(0, yh), (R * .78, yh), (R * .78, -yh), (0, -yh)], n)))
@@ -80,7 +80,10 @@ def axles(m, v, q, ear, room):
     m.add(put(turned("DRIVE AXLE", "castiron", [(0, b), (R * .85, b), (R * .85, b * .42), (min(R * 1.5, .3 * q.r1), b * .22), (min(R * 1.5, .3 * q.r1), -b * .22), (R * .85, -b * .42), (R * .85, -b), (0, -b)], n)))
     if m.near:
         m.two(put(turned("BRAKE DRUM", "castiron", [(0, yh), (.41 * q.r1, yh), (.41 * q.r1, yi + .015), (.36 * q.r1, yi + .004), (.22 * q.r1, yi + .002), (R, max(ear + e, yi - .03)), (0, max(ear + e, yi - .03))], n)))
-    if q.three:
+    if q.three:                                                                          # the pair turns under a ring in the well's roof, on a leg between its tyres
+        t, zr = 2 * q.r2 + .012, q.r2 * .985
+        top = 2 * q.r2 + .075
+        m.add(revolve("KNUCKLE", "castiron", [(0, zr - .05), (.018, zr - .05), (.022, zr - .04), (.022, t - .03), (.030, t), (.085, t + .006), (.105, t + .022), (.105, top), (0, top)], n, "z").moved(t=(-q.wb, 0, 0)))
         return
     c, zr, x = v.clear - .012, q.r2 * .985, -q.wb
     h = min(.055 * q.k + .010, .42 * q.r2)
@@ -215,7 +218,10 @@ def lamp_at(v, h):
 
 
 # --------------------------------------------------------------------------------------------- the body
-@drawn("body")
+MOST, FLANKS = (68000, 17500, 850), (22500, 5000, 350)                  # triangles: a large smooth casting and covers
+
+
+@drawn("body", limits=MOST)
 def body(m, v):
     q = lines(v)
     h, a = hull(v)
@@ -395,7 +401,7 @@ def covers(m, v, q, h):
     fx = tilt_rams(v)[0] - .060
     xe = max(q.st - .05, -q.wb + q.ra + .055)
     side_ = lambda a, z0, z1: rounded([(a, q.u + .06 + z0), (a, q.f - .04), (q.xr - .02, q.f - .04), (xe, q.d + z1), (xe, q.u + .06)], .02, 2)           # noqa: E731
-    m.add(slab("FRAME", "chassis", side_(fx, 0, 0), SIDE, -q.y + .16, q.y - .16, .006 if m.near else 0))
+    m.add(slab("FRAME", "chassis", side_(fx, 0, 0), SIDE, -min(q.y - .16, beside_tyre(q)), min(q.y - .16, beside_tyre(q)), .006 if m.near else 0))
     yi = q.yc - .052 * mast_scale(v)
     m.add(slab("FRAME", "chassis", rect(fx - .02, q.u + .05, q.xf + .02, q.f - .05, .01, 2), SIDE, -yi, yi, .005 if m.near else 0))
     if m.light:
@@ -458,7 +464,7 @@ def front(m, v, q, h):
     m.add(shell("FRONT WALL", "blackpaint", [(soft(wall, .012), SIDE, -q.y + .10, q.y - .10)], .01, holes=[*[(rect(min(s * bt, s * 2.0), q.f - .2, max(s * bt, s * 2.0), tt, 0, 1), FRONT, -2, 2, 0) for s in (1, -1)], (soft([(-.30 * q.k, q.f + .05), (.30 * q.k, q.f + .05), (.33 * q.k, top - .06), (-.33 * q.k, top - .06)], .03), FRONT, x - .045, .3, .008)]))
 
 
-@drawn("weight")
+@drawn("weight", limits=FLANKS)
 def flanks(m, v):
     """The battery's or engine's cover on each side and the sill under it: a module of its own, they carry long lights as the casting does."""
     q = lines(v)
@@ -497,4 +503,4 @@ def flanks(m, v):
         m.two(cast("SILL", "greypaint", sill, .0085, tol=1.4 if m.close else 2.4, even=1))
 
 
-MODULES = (Body("truck_small", "Small forklift", body, asks=ASKS), Weight("truck_small_covers", "Side covers", flanks, asks=ASKS))
+MODULES = (Body("truck_small", "Small forklift", body, budget=MOST, asks=ASKS), Weight("truck_small_covers", "Side covers", flanks, budget=FLANKS, asks=ASKS))

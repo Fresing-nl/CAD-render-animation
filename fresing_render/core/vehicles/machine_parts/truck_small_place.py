@@ -293,7 +293,10 @@ def grips(m, q, b):
     m.two(tube("GRIP", "rubber", K.bent([p(z0, -.004), p(z0 + .015, .042), p(z1 - .015, .042), p(z1, -.004)], .03), .0115, 12))
 
 
-@drawn("cab")
+MOST = (46000, 15000, 900)
+
+
+@drawn("cab", limits=MOST)
 def guard(m, v):
     q = lines(v)
     xf, xr, w, b = frame(m, q, False)
@@ -305,7 +308,7 @@ def guard(m, v):
     boxes(m, q, xf, xr, w)
 
 
-@drawn("cab")
+@drawn("cab", limits=MOST)
 def cab(m, v):
     q = lines(v)
     xf, xr, w, b = frame(m, q, True)
@@ -341,4 +344,4 @@ def mounts(v) -> dict:
             "post_rear": Mount((float(np.interp(zr, r[:, 1], r[:, 0])) + .03, yr, zr), (0, 1, 0), .14)}
 
 
-MODULES = (Place("truck_guard", "Roof guard", guard, asks=ASKS, mounts=mounts, gives=("roof",)), Place("truck_cab", "Closed cab", cab, asks=(*ASKS, "doors"), mounts=mounts, gives=("roof", "door")))
+MODULES = (Place("truck_guard", "Roof guard", guard, budget=MOST, asks=ASKS, mounts=mounts, gives=("roof",)), Place("truck_cab", "Closed cab", cab, budget=MOST, asks=(*ASKS, "doors"), mounts=mounts, gives=("roof", "door")))
