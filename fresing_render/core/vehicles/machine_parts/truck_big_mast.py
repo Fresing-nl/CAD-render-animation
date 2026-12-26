@@ -150,7 +150,7 @@ def shoe(m, v):
         return
     s, t = v.r, v.thick
     for z, h in ((.095 * s, .085 * s), (v.high - .045 * s, .075 * s)):
-        m.two(L.rbox("SLIDE SHOE", "blackpaint", (t * .28 + .006, .11 * s, h), (-t * .86 - .001, v.wide * .30, z), .004, 1), L.rbox("SLIDE SHOE", "brass", (t * .10, .115 * s, h * .5), (-t * .80, v.wide * .30, z), .002, 0))
+        m.two(L.rbox("SLIDE SHOE", "blackpaint", (t * .28 + .006, .11 * s, h), (-t * .86 - .001, v.wide * .30, z), .004, 1 if m.close else 0), L.rbox("SLIDE SHOE", "brass", (t * .10, .115 * s, h * .5), (-t * .80, v.wide * .30, z), .002, 0))
 
 
 @L.drawn("arm")
@@ -158,7 +158,7 @@ def block(m, v):
     """What a hose ends on: a block bolted flat on the steel behind it (x = 0), its fitting to the front."""
     if m.light:
         return
-    m.add(L.rbox("HOSE BLOCK", "zinc", (.034, .058, .044), (.017, 0, 0), .004, 2 if m.close else 1), L.turned("HOSE FITTING", "zinc", [(0, .050), (.013, .050), (.015, .046), (.015, .030), (0, .030)], 6 if not m.close else 12).moved(np.array([[0, 1.0, 0], [-1, 0, 0], [0, 0, 1]])))
+    m.add(L.rbox("HOSE BLOCK", "zinc", (.034, .058, .044), (.017, 0, 0), .004, 2 if m.close else 0), L.turned("HOSE FITTING", "zinc", [(0, .050), (.013, .050), (.015, .046), (.015, .030), (0, .030)], 6 if not m.close else 12).moved(np.array([[0, 1.0, 0], [-1, 0, 0], [0, 0, 1]])))
     if m.close:
         m.add(L.few([L.bolt((.034, y, .010), (1, 0, 0), .005) for y in (.021, -.021)]))
 

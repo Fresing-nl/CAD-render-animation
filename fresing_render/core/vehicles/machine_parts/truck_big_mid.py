@@ -9,11 +9,11 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, soft, tube
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, lean, name_on, pressed, shouldered, stack, steer_axle, tread
+from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, name_on, pressed, shouldered, stack, steer_axle, tread
 from .truck_big_skin import fine
-from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit
+from .truck_big_cab import LIMIT, lean, slab, cast, less, meet, drawn, Cab, fair, hit
 
 ASKS = BIG
 
@@ -306,5 +306,5 @@ def cab_mounts(v):
     return C.roof_mounts(cab_of(v))
 
 
-MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS, budget=MOST["body"]), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS, budget=MOST["weight"]), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS, budget=MOST["drive"]),
-           Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=MOST["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=cab_mounts))
+MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS, budget=LIMIT["body"]), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS, budget=LIMIT["weight"]), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS, budget=LIMIT["drive"]),
+           Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=LIMIT["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=(*ASKS, "doors"), budget=LIMIT["cab"], gives=("roof", "door"), mounts=cab_mounts))

@@ -13,15 +13,43 @@ from ..machine_frame import Mount
 from . import _lift as L
 from . import truck_big_skin as B
 from . import truck_small_hidden as H
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, soft, tube, turned, unit
 
-MOST = {"body": (36000, 9600, 850), "weight": (35000, 7600, 450), "cab": (33000, 7600, 850), "drive": (8000, 1900, 150), "wheel": (7800, 1750, 110),
-        "tyre": (3000, 1050, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
+MOST = {"body": (36000, 7200, 850), "weight": (35000, 4500, 450), "cab": (33000, 7000, 850), "drive": (8000, 1900, 150), "wheel": (7800, 1750, 110),
+        "tyre": (3000, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
 WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER")
 
 CALM = ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "FENDER", "CAB", "SEAT", "DASH", "CONSOLE", "COWL", "HOOD", "BONNET", "GUARD")          # drawn as light as they may be: thinned by a share, their shine breaks up
+
+
+LIMIT = {k: (a * 13 // 10, b * 15 // 10, c) for k, (a, b, c) in MOST.items()}          # what the frame may thin to: ``drawn`` keeps to MOST itself, by what is small
+
+
+def lean(o, tol=.0007):
+    """An outline with no more points than its bends need."""
+    return np.asarray(max(cross(o).simplify(tol).to_polygons(), key=len))
+
+
+def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=None, both=True, angle=42):
+    """``machine_kit.slab``; further off drawn with few points from the start: thinned afterwards, its edges break up in the light."""
+    if K.DETAIL[0] == "near":
+        outline, holes, seg, r = lean(outline, .0012), [lean(h, .0012) for h in holes], 1, 0 if r <= .005 else r
+    return K.slab(name, mat, outline, frame, w0, w1, r, node, holes, seg, both, angle)
+
+
+def thin(parts, most):
+    """The small things of a piece thinned until they fit: the ones with the most triangles most."""
+    for f in (.75, .6, .5, .5):
+        n = K.triangles(parts)
+        if n <= most:
+            break
+        parts = [K.thinned(p, f) if len(p.T) > 60 else p for p in sorted(parts, key=lambda p: -len(p.T))]
+    return parts
+
+FAR_OFF = ("WORK LAMP CUP", "DOOR LOCK", "HINGE PIN", "GRID FOOT", "COVER LOCK", "WIPER CAP", "FENDER GRIP")
+LESS = ("SEAT BELLOWS", "DOOR HANDLE", "DOOR SEAL", "DOOR LOCK", "HINGE", "ROOF GUARD BAR", "SEAT BOX", "GUARD FOOT", "DOOR HOLLOW", "ROOF GUARD", "CAB PEDESTAL")          # small and dark: thinned with the rest
 
 
 # --------------------------------------------------------------------------------------------- true rounds
@@ -187,7 +215,7 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
         return K.cast(name, mat, f, h, node, tol, even)
     if even:                                                # paint the light runs along: evened to the end, then thinned by what the shine needs
         for k, rounds in ((1.0, 8), (1.0, 5), (.94, 4)):         # (where two flats meet in a sharp hollow there is always something left to divide, and at last it folds)
-            p = B.skin(name, mat, f, (.0076 if K.close() else .0115) * k, rounds, .00032 if K.close() else .0009)
+            p = B.skin(name, mat, f, (.0076 if K.close() else .0115) * k, rounds, .00032 if K.close() else {"COUNTERWEIGHT": .0013, "DECK BOX": .0013, "DASH": .0025}.get(name, .0009))
             if _shut(p):
                 p.node = node
                 return p
@@ -222,9 +250,12 @@ def drawn(kind, most=24):
                         names = WHOLE + (ROUND if kind in ("wheel", "tyre") and v.level != "light" else ())
                         if v.level != "light":
                             names = (*names, *CALM)
-                        whole = [p for p in m.parts if any(w in p.name for w in names)]                # thinned, a plate full of holes falls apart
+                        if v.level == "near":                        # what nobody sees from there: a lamp is a bright dot, not a cup
+                            m.parts = [p for p in m.parts if p.name not in FAR_OFF]
+                        whole = [p for p in m.parts if any(w in p.name for w in names) and p.name not in LESS]                # thinned, a plate full of holes falls apart
                         rest = MOST[kind][("close", "near", "light").index(v.level)] - K.triangles(whole)
-                        m.parts = whole + K.fewer([p for p in m.parts if not any(w in p.name for w in names)], rest)
+                        other = [p for p in m.parts if not any(w in p.name for w in names) or p.name in LESS]
+                        m.parts = whole + (thin if v.level == "near" else K.fewer)(other, rest)
                 finally:
                     K.DETAIL[0], L.LEVEL[0] = was, old
                 while len(kept) >= most:
@@ -684,6 +715,8 @@ def seat(m, at, k=1.0):
     from . import truck_small_place as P_
     skin_ = ("SEAT CUSHION", "SEAT BACK")
     out = [L._scaled(p, np.eye(3) * k, at) for p in P_.cushions(m.close)]
+    if not m.close:
+        out = [H.sleeked(p, .004, 5.9) for p in out]
     for p in ps:
         if p.name not in skin_:
             out.append(H.sleeked(p, .0002 if m.close else .0015, 3 if m.close else 5.9) if p.name.startswith("SEAT") and p.name != "SEAT BELLOWS" and len(p.T) > 60 else lean_(p)[0])
@@ -753,8 +786,8 @@ def roof_bars(m, o: Cab, n=7, wide=None):
     y = (wide or o.half - o.lean) - .10
     xa, xb = o.x0 + o.back + .13, o.x1 - o.rake - .17
     z = o.z1 + .032
-    m.add(*(rbox("ROOF GUARD", "blackpaint", (.045, 2 * y + .04, .035), (x, 0, z), .008, 2 if m.near else 0) for x in (xa, xb)))
-    m.add(*(rbox("ROOF GUARD BAR", "blackpaint", (xb - xa, .014, .040), ((xa + xb) / 2, q, z + .004), .004, 1 if m.near else 0) for q in np.linspace(-y, y, n if m.near else 3)))
+    m.add(*(rbox("ROOF GUARD", "blackpaint", (.045, 2 * y + .04, .035), (x, 0, z), .008, 2 if m.close else 1 if m.near else 0) for x in (xa, xb)))
+    m.add(*(rbox("ROOF GUARD BAR", "blackpaint", (xb - xa, .014, .040), ((xa + xb) / 2, q, z + .004), .004, 1 if m.close else 0) for q in np.linspace(-y, y, n if m.near else 3)))
 
 
 def front_grid(m, o: Cab, f, n=9):
@@ -768,9 +801,9 @@ def front_grid(m, o: Cab, f, n=9):
             p, q = hit(f, (o.x1 + 1, y, z), (-1, 0, 0))
             P.append(p + q * .055)
         ring.append((P[0], P[-1]))
-        m.add(tube("SCREEN GRID", "blackpaint", np.array(P), .0085, 8 if m.close else 5, spline=2))
+        m.add(tube("SCREEN GRID", "blackpaint", np.array(P), .0085, 8 if m.close else 4, spline=2 if m.close else 0))
     for k in (0, 1):
-        m.add(tube("SCREEN GRID", "blackpaint", np.array([r[k] for r in ring]), .013, 10 if m.close else 6, spline=2))
+        m.add(tube("SCREEN GRID", "blackpaint", np.array([r[k] for r in ring]), .013, 10 if m.close else 5, spline=2 if m.close else 0))
     if m.near:
         for y in (ys[0], ys[-1], 0):
             for z in (zb, zt):

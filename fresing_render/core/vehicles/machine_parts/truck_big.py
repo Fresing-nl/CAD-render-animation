@@ -14,10 +14,10 @@ from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, arc, ball_box, bent, bolt, circle, cross, ease, ext, few, grown, pin, rbox, rect, revolve, rod, rounded,
-                    shell, slab, soft, tube, turned, unit)
+                    shell, soft, tube, turned, unit)
 from .truck_big_skin import fine
 from .truck_big_wheels import steered
-from .truck_big_cab import MOST, cast, join, less, meet, Cab, drawn, fair, hit, skin
+from .truck_big_cab import LIMIT, lean, slab, cast, join, less, meet, Cab, drawn, fair, hit, skin
 
 ASKS = ("wheelbase", "width", "rear", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "face", "lifts", "seat", "room", "nose", "n", "swing", "clear", "arm_wide", "run", "place")
 
@@ -34,13 +34,13 @@ def spots(name, mat, outline, where, node="body"):
 def tread(m, x0, x1, y0, y1, z, side=1, mat="alu", lip=.045):
     """A step: a folded plate with grip holes, its front edge turned down."""
     a, b = sorted((side * y0, side * y1))
-    o = rect(x0, a, x1, b, .012, 3)
+    o = rect(x0, a, x1, b, .012, 3 if m.close else 1)
     holes = []
     if m.close:
         e = max(1.0, ((x1 - x0) * (b - a) / .16) ** .5)
         n, k = max(2, int((x1 - x0 - .06) / .10 / e)), max(1, int((b - a - .03) / .066 / e))
         holes = [[(x + p * e, y + r * e) for p, r in ((-.027, 0), (-.018, -.0095), (.018, -.0095), (.027, 0), (.018, .0095), (-.018, .0095))] for x in np.linspace(x0 + .055, x1 - .055, n) for y in np.linspace(a + .040, b - .040, k)]
-    m.add(slab("STEP", mat, o, TOP, z - .006, z, 0, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.near else 0))
+    m.add(slab("STEP", mat, o, TOP, z - .006, z, 0, holes=holes), rbox("STEP EDGE", mat, (x1 - x0, .006, lip), ((x0 + x1) / 2, side * (y1 - .003), z - lip / 2), .002, 1 if m.close else 0))
     if m.near:
         m.add(*(rbox("STEP END", mat, (.006, b - a, lip), (x, (a + b) / 2, z - lip / 2), 0) for x in (x0 + .003, x1 - .003)))
 
@@ -150,11 +150,6 @@ def flanged(m, name, mat, outline, y, side, to=.008):
         o = np.asarray(outline)
         x0, x1, z0, z1 = o[:, 0].min(), o[:, 0].max(), o[:, 1].min(), o[:, 1].max()
         m.add([revolve("COVER LOCK", "zinc", [(0, .004), (.013, .004), (.016, 0)], 20, "y").moved(np.diag([1, side, 1.0]) if side > 0 else np.diag([-1, -1, 1.0]), (x, side * (y + to), z)) for x, z in ((x0 + .06, z1 - .06), (x1 - .06, z1 - .06))] if x1 - x0 > .3 and z1 - z0 > .2 else [])
-
-
-def lean(o, tol=.0007):
-    """An outline with no more points than its bends need."""
-    return np.asarray(max(cross(o).simplify(tol).to_polygons(), key=len))
 
 
 def stripes(m, f, y0, y1, z, s, h=.080):
@@ -457,7 +452,7 @@ def steps(m, v, q, f):
             rail(m, [(p[0], s * yr, z0 - .01), (p[0], s * yr, z0 + .78), (xe, s * (yr - .06), z0 + .78), (xe, s * (yr - .06), z1 - .01)], .017)
             rail(m, [(p[0] - .003, s * yr, z0 + .42), (xe, s * (yr - .06), z0 + .42)], .012)
             for x, yy, zz in ((p[0], s * yr, z0), (xe, s * (yr - .06), z1)):
-                m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.035, .012), (.040, .006), (.040, -.006), (0, -.006)], 22 if m.close else 12, "z").moved(t=(x, yy, zz)))
+                m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.035, .012), (.040, .006), (.040, -.006), (0, -.006)] if m.close else [(0, .012), (.037, .011), (.040, -.006)], 22 if m.close else 8, "z").moved(t=(x, yy, zz)))
     name = "FR %d" % round(v.lifts * 10)
     for s in L.BOTH:
         name_on(m, f, name, .13, ((x0 + q.split) / 2 - .08, q.plat - .20), s)
@@ -488,13 +483,13 @@ def fenders(m, v, q):
     o = np.concatenate([P, inn[::-1]])
     yo = W + .004
     if m.near:
-        o = lean(grown(grown(o, -.011), .011))                             # its ends' corners rounded
+        o = lean(grown(grown(o, -.011), .011), .0007 if m.close else .0022)                             # its ends' corners rounded
     if m.light:
         m.two(slab("FENDER", "body", o, SIDE, y0, yo))
         return
     lip = np.concatenate([(P + (inn - P) * -.06)[1:-1], (P + (inn - P) * 2.4)[1:-1][::-1]])          # a hair above the sheet: a bead
     lip = lean(grown(grown(lip, -.016), .016) if m.close else lip)
-    m.two(slab("FENDER", "body", o, SIDE, y0, yo - .012, .012), slab("FENDER", "body", lip, SIDE, yo - .034, yo, .010 if m.close else .006))
+    m.two(slab("FENDER", "body", o, SIDE, y0, yo - .012, .012), slab("FENDER", "body", lip if m.close else lean(lip, .0022), SIDE, yo - .034, yo, .010 if m.close else .006))
     m.two(slab("FENDER LINER", "blackpaint", lean(np.concatenate([inn + (inn - P) * .02, (inn + (inn - P) * .25)[::-1]]), .001), SIDE, y0 + .01, yo - .035, .002, seg=1))
     # the lamps that light the way, on the fender's front
     for s, i in ((1, "dipped.L"), (-1, "dipped.R")):
@@ -543,4 +538,4 @@ def roof_mounts(v):
     return C.roof_mounts(o)
 
 
-MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS, budget=MOST["body"]), Weight("heavy_weight", "Cast round the rear wheels", heavy_weight, asks=ASKS, budget=MOST["weight"]), Drive("heavy_diesel", "Diesel", heavy_drive, asks=ASKS, budget=MOST["drive"]), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=(*ASKS, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=roof_mounts))
+MODULES = (Body("big_heavy", "Heavy truck", heavy, asks=ASKS, budget=LIMIT["body"]), Weight("heavy_weight", "Cast round the rear wheels", heavy_weight, asks=ASKS, budget=LIMIT["weight"]), Drive("heavy_diesel", "Diesel", heavy_drive, asks=ASKS, budget=LIMIT["drive"]), Place("heavy_cab", "Closed cab in the middle", heavy_place, asks=(*ASKS, "doors"), budget=LIMIT["cab"], gives=("roof", "door"), mounts=roof_mounts))

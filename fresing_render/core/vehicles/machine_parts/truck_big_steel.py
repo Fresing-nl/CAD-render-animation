@@ -11,10 +11,10 @@ from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
 from . import truck_big_mast as M
-from ._lift import FRONT, SIDE, TOP, ball_box, bent, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube, turned
-from .truck_big import ASKS, arch_of, drive_axle, eye, flanged, front_beams, grip_plate, head, intake, lean, m_tail, name_back, name_on, rail, stack, steer_axle, stripes, tread
+from ._lift import FRONT, SIDE, TOP, ball_box, bent, ext, few, grown, rbox, rect, revolve, rod, rounded, soft, tube, turned
+from .truck_big import ASKS, arch_of, drive_axle, eye, flanged, front_beams, grip_plate, head, intake, m_tail, name_back, name_on, rail, stack, steer_axle, stripes, tread
 from .truck_big_skin import fine
-from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, hit
+from .truck_big_cab import LIMIT, lean, slab, cast, less, meet, drawn, Cab, hit
 
 
 ASKED = (*ASKS, "weight")
@@ -140,7 +140,7 @@ def bonnet(m, v, q, flat):
             m.add(few(rbox("BONNET LATCH", "rubber", (.05, .022, .11), (x, s * (h + .010), z - .27), .008, 2)))
     xa, xb = x0 + .12, x1 - .30
     m.add(slab("BONNET GRILLE", "plastic", rect(xa, -h + .24, xb, h - .24, .04, 4), TOP, z - .01, z + .016, .006, holes=[rect(xa + .04, -h + .28, xb - .04, h - .28, .02, 3)]), slab("BONNET GRILLE", "dark", rect(xa + .03, -h + .27, xb - .03, h - .27, .02, 3), TOP, z - .008, z + .004, 0))
-    for x in np.arange(xa + .07, xb - .05, .060 if m.close else .09):
+    for x in np.arange(xa + .07, xb - .05, .060 if m.close else .12):
         m.add(rbox("BONNET FIN", "plastic", (.040, 2 * h - .53, .006), (0, 0, 0), 0, 0).moved(np.array([[.88, 0, .47], [0, 1, 0], [-.47, 0, .88]]), (x, 0, z + .010)))
 
 
@@ -156,10 +156,10 @@ def rails(m, v, q):
         for x in np.linspace(xa, xb, n + 2)[1:-1]:
             rail(m, [(x, s * y, d + .01), (x, s * y, d + .915)], .015)
         for x in np.linspace(xa, xb, n + 2):
-            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22 if m.close else 12, "z").moved(t=(x, s * y, d + .008)))
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)] if m.close else [(0, .012), (.039, .011), (.042, -.004)], 22 if m.close else 8, "z").moved(t=(x, s * y, d + .008)))
         rail(m, [(q.step0 + .05, s * y, d + .01), (q.step0 + .05, s * y, d + .86), (q.step0 + .36, s * y, d + .86), (q.step0 + .36, s * y, d + .02)], .017)
         for x in (q.step0 + .05, q.step0 + .36):
-            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)], 22 if m.close else 12, "z").moved(t=(x, s * y, d + .010)))
+            m.add(revolve("RAIL FOOT", "blackpaint", [(0, .012), (.036, .012), (.042, .006), (.042, -.004), (0, -.004)] if m.close else [(0, .012), (.039, .011), (.042, -.004)], 22 if m.close else 8, "z").moved(t=(x, s * y, d + .010)))
 
 
 # --------------------------------------------------------------------------------------------- the tail
@@ -295,6 +295,6 @@ def mounts(low):
     return of
 
 
-MODULES = (Body("steel_deck", "Long, with a deck to walk on", steel, asks=ASKED, budget=MOST["body"]), Weight("steel_tail", "High behind the bonnet", tail_high, asks=ASKED, budget=MOST["weight"]), Weight("steel_flat", "Flat, one sees over it", tail_flat, asks=ASKED, budget=MOST["weight"]),
-           Drive("steel_diesel", "Diesel", engine, asks=ASKED, budget=MOST["drive"]), Place("steel_cab", "High cab with a grid", high_place, asks=(*ASKED, "doors"), budget=MOST["cab"], gives=("roof", "door"), mounts=mounts(False)),
-           Place("ship_cab", "Low cab for ships", ship_place, asks=(*ASKED, "doors"), budget=MOST["cab"], gives=("door",), mounts=mounts(True), roof=False, high=ship_top))
+MODULES = (Body("steel_deck", "Long, with a deck to walk on", steel, asks=ASKED, budget=LIMIT["body"]), Weight("steel_tail", "High behind the bonnet", tail_high, asks=ASKED, budget=LIMIT["weight"]), Weight("steel_flat", "Flat, one sees over it", tail_flat, asks=ASKED, budget=LIMIT["weight"]),
+           Drive("steel_diesel", "Diesel", engine, asks=ASKED, budget=LIMIT["drive"]), Place("steel_cab", "High cab with a grid", high_place, asks=(*ASKED, "doors"), budget=LIMIT["cab"], gives=("roof", "door"), mounts=mounts(False)),
+           Place("ship_cab", "Low cab for ships", ship_place, asks=(*ASKED, "doors"), budget=LIMIT["cab"], gives=("door",), mounts=mounts(True), roof=False, high=ship_top))

@@ -11,8 +11,8 @@ from ..machine_arm import Node, Put
 from ..machine_frame import Run, Shape
 from . import _lift as L
 from . import truck_small_hidden as H
-from ._lift import K, around, circle, few, revolve, slab, tube, turned
-from .truck_big_cab import MOST, drawn
+from ._lift import K, around, circle, few, revolve, tube, turned
+from .truck_big_cab import LIMIT, slab, drawn
 
 LUG = [(-.40, 1.004), (-.41, .60), (-.24, .12), (-.10, -.10), (.13, -.10), (.13, .10), (.26, .30), (.36, .62), (.36, 1.004)]      # a block of a port's tyre: from the shoulder past the middle
 BAR = [(-.52, 1.004), (-.50, .72), (-.10, -.05), (.17, -.05), (.17, .06), (-.10, .66), (-.10, 1.004)]                               # a tractor's bar, leaning
@@ -52,7 +52,7 @@ def across(o):
 def nuts(n, circle_, y, d, mat="zinc", studs=True):
     """A ring of wheel nuts on washers, the studs' ends out of them."""
     if not K.close():
-        return around([revolve("WHEEL NUT", mat, [(0, .95 * d), (.56 * d, .85 * d), (.62 * d, 0)], 5, "y", 20).moved(t=(circle_, y, 0))], n)
+        return around([revolve("WHEEL NUT", mat, [(0, .95 * d), (.56 * d, .85 * d), (.62 * d, 0)], 4, "y", 20).moved(t=(circle_, y, 0))], n)
     P = [revolve("WHEEL NUT", mat, [(0, .95 * d), (.42 * d, .95 * d), (.56 * d, .80 * d), (.56 * d, .16 * d), (.78 * d, .15 * d), (.78 * d, 0)], 6, "y", 20)]
     if studs and K.close():
         P.append(revolve("WHEEL STUD", mat, [(0, 1.45 * d), (.26 * d, 1.45 * d), (.30 * d, 1.38 * d), (.30 * d, .9 * d)], 8, "y", 30))
@@ -113,7 +113,7 @@ def big(m, v, twin):
         m.add(turned("HUB", "greypaint", tight([(0, end), (hub * .52, end), (hub * .60, end - .006), (hub * .62, end - .022 * k), (hub * .90, end - .030 * k), (hub * .98, end - .040 * k), (hub, end - .055 * k), (hub, dish + .03 * k), (hub * 1.06, dish + .02 * k), (hub * 1.06, dish), (0, dish)] if m.close else
                                               [(0, end), (hub * .60, end - .006), (hub * .62, end - .030 * k), (hub, end - .045 * k), (hub, dish)]), nn))
         if m.near:                                                     # the planets' cover with its own ring of bolts, the oil plug
-            m.add(*around([cap_bolt((hub * .77, end - .026 * k, 0), .013 * k)], 12))
+            m.add(*few(around([cap_bolt((hub * .77, end - .026 * k, 0), .013 * k)], 12)))
             m.add(few([revolve("OIL PLUG", "zinc", [(0, .012), (.011, .012), (.013, .008), (.013, 0)], 6, "y", 20).moved(t=(0, end, 0))]))
             m.add(*nuts(10 if R < .7 else 16, q * .66 * .86 + (.012 if R > .7 else 0), dish, .019 * k ** .7))
     else:
@@ -123,7 +123,7 @@ def big(m, v, twin):
         e = b * .80
         m.add(turned("HUB", "greypaint", tight([(0, e), (hub * .50, e), (hub * .62, e - .008), (hub * .66, e - .030), (hub * .92, e - .034), (hub, e - .046), (hub, dish), (0, dish)]), nn))
         if m.near:
-            m.add(*around([cap_bolt((hub * .79, e - .033, 0), .011 * k)], 6))
+            m.add(*few(around([cap_bolt((hub * .79, e - .033, 0), .011 * k)], 6)))
             m.add(*nuts(10 if R < .7 else 16, q * .66 * .84, dish, .019 * k ** .7))
     if m.close:
         m.add(valve(q - .05, b * .45))
@@ -150,7 +150,7 @@ def rubber(R, w, rim, blocks, count, deep, crown, n, bulge, text=""):
         p = slab("TYRE BLOCK", "solid_rubber", np.asarray(q), L.FLAT, -.010, deep, 0, both=False, angle=35)
         keep = p.V[p.T][:, :, 2].max(1) > 0                          # (their feet stand in the tyre)
         ps.append(K._wrapped(K.part("TYRE BLOCK", "solid_rubber", p.V, p.T[keep], 35), R - deep, fall))
-    return [*out, K._around(K.joined(ps), count)]
+    return [*out, *([K._around(K.joined(ps), count)] if ps else [])]
 
 
 @drawn("wheel")
@@ -173,7 +173,7 @@ def second(m, v):
     if m.light:
         m.add(H.ring("TYRE", "solid_rubber", [(q, -.80 * b), (R, -.84 * b), (R, .84 * b), (q, .80 * b)]), H.ring("DISC", "rim", [(q, .80 * b), (0, .2 * b)]))
         return
-    m.add(rubber(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=36 if m.close else 24 if m.near else 11, bulge=.012))
+    m.add(rubber(R, w, q + .006, [(LUG, .1), (across(LUG), .1)] if m.close else [], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, n=36 if m.close else 24 if m.near else 11, bulge=.012))
     n = 28 if m.close else 14
     m.add(turned("RIM", "rim", tight([(q + .004, b * .80), (q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q - .016, -b * .80), (q + .018, -b * .90), (q + .004, -b * .80)] if m.close else
                                      [(q + .018, b * .90), (q - .006, b * .86), (q - .016, b * .3), (q * .45, b * .2), (q * .45, -b * .5), (q - .016, -b * .5), (q + .018, -b * .90)]), n))
@@ -257,7 +257,7 @@ def inside(v) -> float:
 ROWS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w")
 SIZE = ("tyre_r", "tyre_w", "tyre", "driven")
 MODULES = (
-    Shape("big_outer", "Wheel, the outer one of a pair", outer, asks=SIZE, budget=MOST["wheel"]), Shape("big_single", "Wheel of a big truck", single, asks=SIZE, budget=MOST["wheel"]), Shape("big_second", "Wheel, the inner one of a pair", second, asks=SIZE, budget=MOST["tyre"]), Shape("rough_wheel", "Wheel for soft ground", rough, asks=SIZE, budget=MOST["wheel"]),
+    Shape("big_outer", "Wheel, the outer one of a pair", outer, asks=SIZE, budget=LIMIT["wheel"]), Shape("big_single", "Wheel of a big truck", single, asks=SIZE, budget=LIMIT["wheel"]), Shape("big_second", "Wheel, the inner one of a pair", second, asks=SIZE, budget=LIMIT["tyre"]), Shape("rough_wheel", "Wheel for soft ground", rough, asks=SIZE, budget=LIMIT["wheel"]),
     Run("big_twin", "Twin wheels in front", None, weight=3, asks=ROWS, wheels=rows(True), steers=("rear",), angle={"rear": 70.0}, wheel="big_outer", second="big_second", beam=False, gives=("twin",)),
     Run("big_four", "Four wheels", None, weight=2, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 70.0}, wheel="big_single", second="big_second", beam=False),
     Run("rough_four", "Four wheels for soft ground", None, weight=1, asks=ROWS, wheels=rows(False), steers=("rear",), angle={"rear": 52.0}, wheel="rough_wheel", second="big_second", beam=False))
