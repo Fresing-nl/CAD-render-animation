@@ -27,7 +27,8 @@ from ..core import drive_ground as G
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 PICTURES = os.path.join(DATA, "test_drive")
 KEY = "fr_test_drive"                    # on the scene: "<vehicle>|<ground>"
-THING, HOME = KEY + "_thing", KEY + "_at"        # … the object that is driven, its place at the start (JSON)
+THING = "fr_test_drive_thing"               # … the object that is driven
+HOME = "fr_test_drive_at"                 # … its place at the start (JSON)
 DECK, PAINT, CONES = "Plank deck", "FR drive ground lines", "FR drive ground cones"
 STATS: dict = {}
 
@@ -282,6 +283,33 @@ def to_start(scene) -> bool:
     ob.matrix_basis = home
     bpy.context.view_layer.update()
     return True
+
+
+def test_check(scene, metres: float = 20.0) -> dict:
+    """Made keys and a made-up controller drive the vehicle of this project from its start; then it stands there again (the test
+    tour, the PC check). The user's own controller stays out of it."""
+    from ..core import gamepad
+    from . import devices, drive_live as L
+    ob = driven(scene)
+    v = vehicle(now(scene)[0])
+    to_start(scene)
+    dev = devices.DD.MadeUp(gamepad.PARTS, {})
+    dev.raw = still = {p.name: 0.0 for p in dev.parts}
+    live = L.Live(scene, ob, kind=v.kind, preset=v.preset, real=True)
+    got = {"title": v.title}
+    try:
+        live.device = devices.DD.Devices([dev.look])
+        z = live.G[2, 3]
+        for held, raw, key in ((("UP",), still, "keys"), ((), {**still, "right_trigger": 1.0}, "controller")):
+            dev.raw = raw
+            t0, m0 = live.seconds, live.metres
+            while live.metres - m0 < metres / 2 and live.seconds - t0 < 30.0:
+                live.tick(held, (), 1.0 / 60.0)
+            got[key] = live.metres - m0
+        got.update(high=float(abs(live.G[2, 3] - z)), seconds=live.seconds)
+        return got
+    finally:
+        live.close()
 
 
 def picture(key: str) -> int:

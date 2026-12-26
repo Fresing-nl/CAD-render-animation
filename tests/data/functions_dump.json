@@ -564,6 +564,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -926,6 +927,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1058,6 +1060,7 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -10840,6 +10843,30 @@
 ],
 "headline": true,
 "short": "Wheels turn"
+},
+{
+"id": "motion.test_drive",
+"title": "Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.test_drive",
+"text": "Test drive…",
+"prop": "",
+"guide": "test-drive",
+"tour": [
+"test_drive"
+],
+"pccheck": [
+"motion.test_drive"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Test drive"
 },
 {
 "id": "motion.drive_live",
