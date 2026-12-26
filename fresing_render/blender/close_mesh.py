@@ -195,7 +195,7 @@ def _paint(t, c, rough, wear):
     col = t.mix(chip, col, (0.27, 0.235, 0.21))
     steel = t.mix(t.m("MULTIPLY", t.spots(45.0, 0.42, 0.62), t.rusty), (0.28, 0.27, 0.26), (0.13, 0.055, 0.028))
     col = t.mix(deep, col, steel)
-    col, r = t.soil(col, r, 0.35 + 0.5 * wear)
+    col, r = t.soil(col, r, (0.35 + 0.5 * wear) * (0.35 if max(c) < 0.06 else 1.0))   # (dirt shows far more on black)
     dust = t.dust(0.10 + 0.32 * wear)
     col = t.mix(dust, col, (0.33, 0.30, 0.26))
     peel = t.noise(t.own, 420.0, 2.0, 0.5)
@@ -366,6 +366,9 @@ def _plastic(t, c, rough, wear):
     scuff = t.sum(t.m("MULTIPLY", t.cuts(0.045, 0.0004, 0.6), 0.35), t.m("MULTIPLY", t.edge, t.rng(t.noise(t.own, 80.0, 4.0, 0.7), 0.45, 0.65, 0.0, 0.32)))
     scuff = t.m("MULTIPLY", scuff, t.worn)
     col = t.mix(scuff, col, tuple(0.6 * v + 0.05 + 0.25 * max(c) for v in c))
+    if max(c) > 0.5 and min(c) > 0.4:                                    # white: every hand and pen shows, as on a desk top
+        col, r = t.soil(col, r, 0.40)
+        col = t.mix(t.times(t.most(t.cuts(0.11, 0.0006, 0.5), t.cuts(0.04, 0.0004, 0.4)), 0.4, t.worn), col, (0.20, 0.19, 0.18))
     dust = t.dust(0.10 + 0.6 * wear)
     col = t.mix(dust, col, (0.32, 0.29, 0.25))
     r = t.sum(r, t.m("MULTIPLY", t.rng(soft, 0.3, 0.7, -0.15 * rough, 0.2 * rough), t.rng(t.dirty, 0, 1, 0.3, 1.0)), t.m("MULTIPLY", dust, 0.3))
@@ -404,9 +407,11 @@ def _film(t, c, rough, wear):
 def _curtain(t, c, rough, wear):
     through = t.n("ShaderNodeBsdfTransparent", Color=tuple(min(1.0, x * 1.05 + 0.01) for x in c)).outputs[0]
     glow = t.n("ShaderNodeBsdfTranslucent", Color=c).outputs[0]
-    spatter = t.times(t.rng(t.n("ShaderNodeTexVoronoi", Vector=t.own, Scale=60.0).outputs["Distance"], 0.05, 0.10, 1.0, 0.0), t.spots(5.0, 0.5, 0.6), t.dirty)
-    skin = t.bsdf(t.mix(spatter, c, (0.02, 0.015, 0.012)), t.rng(t.noise(t.own, 9.0, 4.0), 0.3, 0.7, rough * 0.7, t.rng(t.dirty, 0, 1, rough * 0.9, rough * 1.6)), 0.0, t.bump(t.noise(t.own, 5.0, 3.0), 0.5, 0.006))
-    return t.mix_shader(0.55, through, t.mix_shader(0.5, glow, skin))
+    spatter = t.times(t.rng(t.n("ShaderNodeTexVoronoi", Vector=t.own, Scale=60.0).outputs["Distance"], 0.10, 0.22, 1.0, 0.0), t.spots(5.0, 0.42, 0.55), t.dirty)
+    haze = t.times(t.rng(t.noise(t.own, 3.0, 5.0, 0.65), 0.25, 0.80), 0.16, t.dusty)
+    skin = t.bsdf(t.mix(spatter, t.mix(haze, c, (0.33, 0.30, 0.26)), (0.02, 0.015, 0.012)), t.rng(t.noise(t.own, 9.0, 4.0), 0.3, 0.7, rough * 0.7, t.rng(t.dirty, 0, 1, rough * 0.9, rough * 1.6)), 0.0, t.bump(t.noise(t.own, 5.0, 3.0), 0.5, 0.006))
+    solid = t.m("MAXIMUM", spatter, t.m("ADD", 0.55, t.m("MULTIPLY", haze, 0.6)))
+    return t.mix_shader(solid, through, t.mix_shader(t.m("MAXIMUM", spatter, t.m("ADD", 0.5, haze)), glow, skin))
 
 
 def _screen(t, c, rough, wear):
@@ -427,7 +432,14 @@ def _tank(t, c, rough, wear):
 
 
 def _plain(t, c, rough, wear):
-    return t.bsdf(t.scale_col(c, t.rng(t.noise(t.own, 60.0, 4.0, 0.7), 0.3, 0.7, t.rng(t.worn, 0, 1, 0.97, 0.85), 1.1)), rough)
+    col = t.scale_col(c, t.rng(t.noise(t.own, 60.0, 4.0, 0.7), 0.3, 0.7, t.rng(t.worn, 0, 1, 0.97, 0.85), 1.1))
+    if not wear:                                                         # (ink, a dark gap)
+        return t.bsdf(col, rough)
+    col, r = t.soil(col, rough, 0.45)                                    # a desk top, a painted mark
+    cut = t.m("MULTIPLY", t.most(t.cuts(0.11, 0.0005, 0.5), t.cuts(0.04, 0.0003, 0.4)), t.worn)
+    col = t.mix(t.m("MULTIPLY", cut, 0.45), col, tuple(0.35 * x for x in c))
+    col = t.mix(t.times(t.edge, 0.4, t.worn), col, (0.20, 0.17, 0.14))
+    return t.bsdf(col, r, 0.0, t.bump(cut, 0.6, -0.0002))
 
 
 def _weld(t, c, rough, wear):
