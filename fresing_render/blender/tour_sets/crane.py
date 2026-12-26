@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.681", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.684", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1486,7 +1486,7 @@ stop("real_speed", MOTION, HUB_SET, "Steps as fast as the machine",
      "trolley runs out at its own speed. In 6 Animation both steps say Lasts 'At real speed' and Motion 'Machine'; the "
      "line under them names the seconds and the joint. While the trolley still runs, the boom goes back in half a second: "
      "that step says, in amber, 'Faster than real'. The speeds are in 4 Motion > Joints: Real speed.",
-     where="6 Animation (a step's Lasts / Motion), 4 Motion > Joints (Real speed)", since="next", animation=REAL_ANIM,
+     where="6 Animation (a step's Lasts / Motion), 4 Motion > Joints (Real speed)", since="0.2.684", animation=REAL_ANIM,
      play=True, check=_check_real_speed, auto="clip", order=425)
 
 stop("step_bars", MOTION, HUB_SET, "Steps as bars on the time line",

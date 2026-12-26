@@ -9990,7 +9990,7 @@
 ],
 "lesson": "film:8",
 "since": "0.2.375",
-"changed": "next",
+"changed": "0.2.684",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10013,7 +10013,7 @@
 "animation.real_speed"
 ],
 "lesson": "crane:17",
-"since": "next",
+"since": "0.2.684",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

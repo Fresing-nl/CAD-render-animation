@@ -2258,7 +2258,7 @@
   {
    "id": "animation.real_speed",
    "title": "Steps as fast as the real machine",
-   "since": "next",
+   "since": "0.2.684",
    "modes": [
     "full"
    ],

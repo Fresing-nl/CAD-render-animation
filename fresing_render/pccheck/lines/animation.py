@@ -406,7 +406,7 @@ def steps_together(ctx):
     return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
 
 
-@line("animation.real_speed", "Steps as fast as the real machine", "next",
+@line("animation.real_speed", "Steps as fast as the real machine", "0.2.684",
       what="Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), "
            "and is never faster in the built film; another real speed changes the length at once and the step after it "
            "follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the "

@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.681"
+   "changed": "0.2.684"
   },
   {
    "id": "looks",
@@ -2930,7 +2930,7 @@
    "title": "Steps as fast as the machine",
    "see": "The boom goes up as fast as this crane can – it speeds up evenly, keeps its speed and slows down evenly –, and the trolley runs out at its own speed. In 6 Animation both steps say Lasts 'At real speed' and Motion 'Machine'; the line under them names the seconds and the joint. While the trolley still runs, the boom goes back in half a second: that step says, in amber, 'Faster than real'. The speeds are in 4 Motion > Joints: Real speed.",
    "where": "6 Animation (a step's Lasts / Motion), 4 Motion > Joints (Real speed)",
-   "since": "next",
+   "since": "0.2.684",
    "changed": "",
    "shot": "",
    "animation": "As fast as the real crane",
@@ -7785,7 +7785,7 @@
   "crane": {
    "fp": "6f57a182f59de88d",
    "added": "0.2.47",
-   "changed": "0.2.681",
+   "changed": "0.2.684",
    "models": [
     "test_crane_a.step"
    ],
@@ -7947,7 +7947,7 @@
     },
     "real_speed": {
      "fp": "4c7afe1d04fc31e7",
-     "since": "next",
+     "since": "0.2.684",
      "changed": ""
     },
     "step_bars": {
