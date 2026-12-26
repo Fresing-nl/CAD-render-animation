@@ -1212,8 +1212,8 @@ class Run:
         if self.film is not None and abs(self.film.fps - fps) < 1e-9:
             k = self.film.change(path)
             self.done = min(self.done, k)
-            _tell_water(scene, self.first + k)
             self.heard = {q: a for q, a in self.heard.items() if q < k}
+            _tell_water(scene, self.first + k)
         else:
             self.fresh()
             self.heard = {}
