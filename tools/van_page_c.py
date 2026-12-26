@@ -30,10 +30,10 @@ SIZES = {"medium": "l1 low:near,l1 medium:near,l2 low:near,l2 medium:near,l2 hig
 def jobs(kind):
     """(the picture's name, van_sheet's arguments)."""
     out = [("day", ["--shots", "corner,rear,front,back,side,screen,door,lamp,behind,wheel"]), ("grey", ["--grey", "--shots", "corner,rear,lamp"]), ("dusk", ["--dusk", "--shots", "corner,rear"])]
-    out += [("sizes", ["--row", SIZES[kind], "--apart", "2.9", "--cam", {"medium": "13.5,-14.5,3.4 -1.0,-5.4,.95 39 .46", "electric": "10.5,-9.0,2.8 -1.0,-2.6,.90 46 .50"}[kind], "--tag", "sizes"])]
+    out += [("sizes", ["--row", SIZES[kind], "--apart", "2.9", "--cam", {"medium": "13.5,-14.5,3.4 -1.0,-6.1,.95 38 .46", "electric": "10.5,-9.0,2.8 -1.0,-2.6,.90 46 .50"}[kind], "--tag", "sizes"])]
     out += [("own", ["--shots", "nose", "--tag", "own"])] + [(o, ["--size", f"{i}={o}", "--shots", "nose", "--tag", "part"]) for i, o in OWN[kind]]
     out += [("normal", ["--row", ":near," + " ".join(f"{i}={o}" for i, o in OWN[kind][::2]) + ":near," + " ".join(f"{i}={o}" for i, o in OWN[kind][1::2]) + ":near", "--apart", "2.6",
-                        "--cam", "12.5,-2.6,1.5 0,-2.6,.85 62 .34", "--tag", "normal"])]
+                        "--cam", "12.5,-2.6,1.5 0,-2.6,.85 56 .34", "--tag", "normal"])]
     if kind == "electric":
         out += [("two", ["--colour", TWO, "--tag", "two", "--size", "l2", "--shots", "corner,rear"])]
     return out
@@ -74,10 +74,10 @@ def sections(kind):
            (f"{kind}_close", f"{n}: glass, lamps and wheel, close", "", pic([("day_screen", "Windscreen"), ("day_door", "Door window"), ("day_lamp", "Lamp and nose"), ("day_behind", "Rear lamp and bumper"), ("day_wheel", "Wheel and arch")])),
            (f"{kind}_nose", f"{n}: what you can change on its nose", "The names are those in the app. Every one goes with every other.",
             pic([("own", "As it comes")] + [(o, f"{word[i]}: {say[o]}") for i, o in OWN[kind]])
-            + pic([("normal", "Three noses at Normal, from 12 m: as it comes, and the two sets of three")], "one"))]
+            + pic([("normal", "Three noses at Normal, from 12 m: on the right as it comes, beside it the two sets of three")], "one"))]
     if kind == "electric":
         out.append(("electric_two", f"{n}: in two colours", "White above the line under the windows, the colour below it. The long one, 4.96 m.", pic([("two_corner", "Front corner"), ("two_rear", "Rear corner")])))
-    out += [(f"{kind}_sizes", f"{n}: its sizes", {"medium": "From the left: 4.90 m low and raised, 5.30 m low, raised and high.", "electric": "From the left: 4.71 m, 4.96 m, 4.96 m with windows. One roof height."}[kind],
+    out += [(f"{kind}_sizes", f"{n}: its sizes", {"medium": "From the left: 5.30 m with the high, the raised and the low roof, 4.90 m with the raised and the low one.", "electric": "From the left: 4.96 m with windows, 4.96 m, 4.71 m. One roof height."}[kind],
              pic([("sizes", "Side by side")], "one")),
             (f"{kind}_grey", f"{n}: the grey picture", "One grey, a low sun: only the shape speaks.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner"), ("grey_lamp", "Lamp")])),
             (f"{kind}_dusk", f"{n}: at dusk, lamps on", "", pic([("dusk_corner", "Front"), ("dusk_rear", "Rear")])),
@@ -104,7 +104,8 @@ def main(argv=None):
              "<p>Tick what is right, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
     text = page("The medium and the electric van", intro, sections("medium") + sections("electric"), REAL)
     with open(os.path.join(FOLDER, "index.html"), "w", encoding="utf-8") as f:
-        f.write(text.replace(json.dumps("0887b"), json.dumps("0887c")))
+        f.write(text.replace(json.dumps("0887b"), json.dumps("0887c")).replace("</title>", '</title><meta name="claude:search" content="Pictures of two redrawn vans for a rendering app, a medium and an electric '
+                'one: every side, close-ups, choices of bumper, lamps and grille, sizes, dusk, the glass measured in tables. Tick what is right, write remarks, copy the picks.">', 1))
     return 0
 
 

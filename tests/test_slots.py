@@ -16,7 +16,7 @@ from fresing_render.core import lamps as L, vehicles as V             # noqa: E4
 from fresing_render.core.vehicles import assembly, bake, kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF   # noqa: E402
 
 FRAMES = {"truck": TF, "van": VF}
-REAL = ("medium", "electric")                                            # types with parts of their own: the plain ones are not measured against them
+REAL = {"large": 0, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least (the large one's come with task 0903c): the plain ones are not measured against them
 TYPES = [("truck", t.id) for t in TF.modules("cab") if t.slots] + [("van", t.id) for t in VF.modules("van") if t.slots]
 
 
@@ -81,7 +81,7 @@ def test_every_part_keeps_its_place_and_its_limits(kind, i):
             if g is not f:
                 bad += [f"{slot} = {part}, its {g.slot.id}: {x}" for x in SL.check_part(g.part, g.slot, g.v, F.BUDGET)]
         seen += 1
-    assert bad == [] and seen >= (6 if i in REAL else 8)
+    assert bad == [] and seen >= REAL.get(i, 8)
 
 
 # ------------------------------------------------------------------------------------------- nothing chosen: as before
