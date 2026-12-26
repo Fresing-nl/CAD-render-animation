@@ -331,7 +331,7 @@ class FRESING_OT_lifting_leg_go(bpy.types.Operator):
 
 class FRESING_OT_lifting_reeve(bpy.types.Operator):
     """Reeves the crane's hoist rope in its falls: from the winch drum over the head's sheaves and down and up through
-    the hook block's (8 falls over 4 + 4 sheaves on the AT-100). The drum then winds falls x the hook's travel and the
+    the hook block's (14 falls over 7 + 7 sheaves on the AT-100). The drum then winds falls x the hook's travel and the
     line pull is checked (C10). New cranes are reeved when placed"""
     bl_idname = "fresing.lifting_reeve"
     bl_label = "Reeve the rope"

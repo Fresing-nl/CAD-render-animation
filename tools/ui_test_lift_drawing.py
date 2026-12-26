@@ -24,10 +24,14 @@ META = {
 import importlib
 import os
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests"))
+import steady  # noqa: E402 - speed checks that do not swing with the machine (task 0745)
 
 os.environ.setdefault("FRESING_LIFTING_UNDERSTOOD", "1")
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_lift_drawing"))
@@ -36,6 +40,9 @@ LOG = open(os.path.join(OUT, "ui_test_lift_drawing.log"), "w")
 RESULTS = []
 S = {}
 STEPS = []
+EVERY = 0.2            # s: the drawing worked out at most this often (lifting_path.LIVE_EVERY)
+LOOK_MS = 100.0        # ms: the drawing on the ground worked out once, 12-45 measured. At most every 0.2 s: 8 ms a
+                       # mouse step (task 0660 allowed 20)
 
 
 def log(*a):
@@ -234,8 +241,59 @@ def s_drag():
     check("dragging with the drawing on: it follows the crane", on["views"] >= 1 and on["outlines"] >= 1)
     check("a drag step with the drawing on is about as quick as off",
           on["ms"] < 2.0 * off["ms"] + 15.0, f"{on['ms']:.1f} ms on, {off['ms']:.1f} ms off")
-    check("the drawing's own work: a few ms a step (its draw is the graphics card's: here a software one)",
-          on["split"].get("ground", 0.0) < 20.0, str(on["split"]))
+    mod("blender.lifting").plan(sc).show_ground = False
+    return 0.5
+
+
+@step
+def s_own_work():
+    """What the drawing costs beside the crane's own move, without the screen (task 0860g).
+
+    Timed inside the drag with redraws it measured the runner's software screen: while a redraw stayed short the
+    drawing was worked out inside it (0.04 ms a step left over at 456 ms a redraw), at 685 ms in every step before it
+    (26.7 ms: red, on ``main`` too). A step's share also grows with the clock on a busy machine: more looks fall due.
+    So: the cost of ONE working out – this thread's processor time, the median of a drag, the best of 3 drags, on the
+    yardstick of ``tests/steady.py`` – and, counted, that it is worked out no more often than every 0.2 s."""
+    sc = bpy.context.scene
+    D = mod("pccheck.lift_drag")
+    LZ = mod("blender.lifting_zones")
+    c = next(x for x in mod("blender.lifting").plan(sc).cranes if x.name == S["crane"])
+    steps, tries, calls = 60, [], []
+    orig = LZ.drawing
+
+    def own_yard():                              # this thread's time: Blender's idle threads spin and would count
+        t = time.thread_time()
+        steady.yardstick()
+        return time.thread_time() - t
+
+    def timed(scene):
+        n, at, t = LZ.COUNT["view"], time.perf_counter(), time.thread_time()
+        try:
+            return orig(scene)
+        finally:
+            calls.append((at, 1000.0 * (time.thread_time() - t), LZ.COUNT["view"] > n))
+
+    yard = own_yard()
+    LZ.drawing = timed
+    try:
+        for _ in range(3):
+            calls.clear()
+            r = D.drag(sc, c, ground=True, steps=steps)
+            moved = calls[-steps:]               # not the two looks before the drag, with the crane standing
+            looks = sorted(ms for _at, ms, looked in moved if looked)
+            tries.append((looks[len(looks) // 2] if looks else 0.0, max(r["views"], r["outlines"]),
+                          (moved[-1][0] - moved[0][0]) / EVERY + 1))
+            yard = min(yard, own_yard())
+    finally:
+        LZ.drawing = orig
+    log(f"the drawing's own work, 3 drags of {steps} steps (ms a working out, times worked out, times allowed): "
+        f"{[tuple(round(x, 1) for x in t) for t in tries]}, yardstick {yard:.3f} s")
+    one = steady.scaled(min(t[0] for t in tries), yard)
+    share = one / EVERY / 60.0                   # a mouse step on a screen of 60 pictures a second
+    check("the drawing's own work: a few ms a step (no redraw: that is the graphics card's)",
+          0.0 < one < LOOK_MS and all(n <= most for _ms, n, most in tries),
+          f"one working out {one:.0f} ms on the web machine's yardstick = {share:.1f} ms a mouse step; worked out "
+          f"{[t[1] for t in tries]} times of {[int(t[2]) for t in tries]} allowed")
     mod("blender.lifting").plan(sc).show_ground = False
     return 0.5
 

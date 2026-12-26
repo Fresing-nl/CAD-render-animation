@@ -334,7 +334,10 @@ class FRESING_OT_ws_preset_use(bpy.types.Operator):
             saved = MS.load(e, scene)
             if e.builtin:
                 ui_maker_mezz.new_steel(saved.workshop)
-            line = MS.use(scene, saved, how="add" if add else "replace", where="beside" if add else "model")
+            from . import machine_floor
+            with machine_floor.film(scene) as film:
+                line = MS.use(scene, saved, how="add" if add else "replace", where="beside" if add else "model")
+            line = film.add(line)
         except (P.PresetError, W.WorkshopError, OSError) as exc:
             self.report({"ERROR"}, " ".join(str(exc).split()))
             return {"CANCELLED"}

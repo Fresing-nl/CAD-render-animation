@@ -338,7 +338,9 @@ def test_each_cranes_worst_moment_is_the_studys(study):
     lift, _pr, ck = study
     c1 = next(r for r in ck.rows["Crane 1"] if r.id == "C1")
     c2 = next(r for r in ck.rows["Crane 2"] if r.id == "C1")
-    assert c1.use == pytest.approx(0.58, abs=0.006) and 84.9 <= c1.t <= 90.1     # alone, after the hand-over
+    # by hand (task 0833e): the study's 58 % was (20 + 3.2) t with the CC-300's old block; its block for 22 falls weighs
+    # 4.5 t: 0.58 x (20 + 4.5) / (20 + 3.2) = 0.6125
+    assert c1.use == pytest.approx(0.6125, abs=0.006) and 84.9 <= c1.t <= 90.1     # alone, after the hand-over
     assert c2.use == pytest.approx(0.63, abs=0.006) and 10.0 < c2.t < 60.0       # while it follows in
     assert ck.rows["Crane 1"][0].id == "C1" and ck.rows["Crane 1"][1].id == MM.TANDEM
     assert not ck.problems

@@ -91,6 +91,54 @@ def _kit_fields(s) -> dict:
             "font": bpy.path.abspath(s.brand_font) if s.brand_font else "", "end_text": s.brand_contact}
 
 
+_LOOKS: dict = {}                # (logo path, its time and size) -> brand.LogoLook or None (task 0852i)
+
+
+def logo_look(path: str, load: bool = True):
+    """The logo's tones for the card's colours, kept per file. ``load`` False (a panel's draw, which may not load a
+    picture): only what is already known."""
+    try:
+        key = (path, os.path.getmtime(path), os.path.getsize(path))
+    except OSError:
+        return None
+    if key not in _LOOKS:
+        if not load:
+            return None
+        try:
+            _LOOKS[key] = brand.logo_look(_load_rgba(path, max_w=256))
+        except (RuntimeError, AttributeError, ValueError):     # unreadable, or a draw that may not load it
+            return None
+    return _LOOKS[key]
+
+
+def look_later(path: str) -> None:
+    """Read the logo from a timer and draw the side panel again (the panel's own draw may not)."""
+    def run():
+        logo_look(path)
+        for window in bpy.context.window_manager.windows:
+            for area in window.screen.areas:
+                area.tag_redraw()
+        return None
+    try:
+        known = (path, os.path.getmtime(path), os.path.getsize(path)) in _LOOKS
+    except OSError:
+        return
+    if not known and not bpy.app.background and not bpy.app.timers.is_registered(_LATER.get(path, run)):
+        _LATER[path] = run
+        bpy.app.timers.register(run, first_interval=0.1)
+
+
+_LATER: dict = {}
+
+
+def card_colours(s, load: bool = True):
+    """brand.Card of the project's title and end card: the colours somebody chose, the others picked for the logo."""
+    logo = _logo_path(s)
+    kit = _kit_fields(s)
+    return brand.pick_card(kit["color1"], kit["color2"], s.is_property_set("brand_color1"),
+                           s.is_property_set("brand_color2"), logo_look(logo, load) if logo else None)
+
+
 def _cards_of(anim) -> list:
     out = []
     for c in anim.cards:
@@ -132,7 +180,8 @@ def film_length(anim) -> tuple[float, int, int]:
 def finishing_for_animation(scene, anim, watermark: bool = False) -> Finishing:
     s = scene.fresing
     logo = _logo_path(s)
-    fin = Finishing(cards=_cards_of(anim), music=_music_of(anim),
+    card = card_colours(s)
+    fin = Finishing(cards=_cards_of(anim), music=_music_of(anim), card1=card.ground, card2=card.text,
 
         logo_corner=anim.fin_logo, logo_file=logo, logo_size=anim.fin_logo_size,
         title_on=anim.fin_title_on, title=anim.fin_title.strip() or project_title(scene), subtitle=anim.fin_subtitle,
@@ -233,7 +282,7 @@ def warnings_for(scene, anim=None) -> list[str]:
     if needs_logo and not _logo_path(s) and (corner in brand.CORNERS):
         out.append("A logo corner is on, but the brand kit has no logo (PNG or JPG): no logo in the picture")
     if s.brand_font and not os.path.isfile(bpy.path.abspath(s.brand_font)):
-        out.append("The brand font file cannot be found: Blender's own font is used")
+        out.append("The brand font file cannot be found: the app's own font is used")
     if anim is not None:
         for c in anim.cards:
             if c.enabled and c.path and not _cards_of_one(c):
@@ -262,8 +311,15 @@ def _cards_of_one(c) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def app_font() -> str:
+    """The font file of the app's own letters (what the camera view and the labels' boxes are measured with)."""
+    return os.path.join(bpy.utils.system_resource("DATAFILES", path="fonts"), "Inter.woff2")
+
+
 def _font(path: str):
     if not path or not os.path.isfile(path):
+        path = app_font()                # task 0852i: a text strip without a font is drawn in typewriter letters
+    if not os.path.isfile(path):
         return None
     try:
         return bpy.data.fonts.load(path, check_existing=True)
@@ -384,9 +440,9 @@ def _card(strips, tag: str, frames: tuple[int, int], fin: Finishing, size, fps: 
     first, last = frames
     bg = strips.new_effect(name=f"{tag} card", type="COLOR", channel=CH_CARD, frame_start=first,
                            length=last - first + 1)
-    bg.color = brand.hex_to_rgb(fin.color1)
+    bg.color = FL.card_bg(fin)
     fade = brand.seconds_to_frames(brand.CARD_FADE_SECONDS, fps)
-    fg = brand.hex_to_rgb(fin.color2, brand.DEFAULT_COLOR_2)
+    fg = FL.card_fg(fin)
     if logo_box and fin.logo_file:
         _faded(lambda fr, k: _image(strips, f"{tag} logo {k}", fin.logo_file, fr, CH_CARD + 1, logo_box, size)[0],
                first, last, fade)
@@ -746,6 +802,8 @@ def apply_shape_fit(scene, mode: str, shape: str) -> None:
     if cam is None or cam.type != "CAMERA" or shape == "presentation":
         return
     d = cam.data
+    if d.get("fr_shaped") == mode:            # task 0854b: Build framed a film with a ready-made move for it already
+        return
     if mode == brand.FIT_CROP:
         d.sensor_fit = "VERTICAL"
         d.sensor_height = d.sensor_width * brand.CROP_ASPECT
@@ -810,6 +868,7 @@ def all_kits() -> list:
 def kit_from_settings(s) -> brand.BrandKit:
     return brand.BrandKit(name=s.brand_name.strip(), logo=os.path.basename(s.brand_logo) if s.brand_logo else "",
                           color1=brand.linear_to_hex(s.brand_color1), color2=brand.linear_to_hex(s.brand_color2),
+                          auto1=not s.is_property_set("brand_color1"), auto2=not s.is_property_set("brand_color2"),
                           font=bpy.path.abspath(s.brand_font) if s.brand_font else "", contact=s.brand_contact)
 
 
@@ -819,8 +878,11 @@ def load_into_settings(s, folder: str, kit: brand.BrandKit) -> None:
     try:
         s.brand_name = kit.name
         s.brand_logo = brand.logo_path(brand_dir() if brand.is_shipped(kit.name) else folder, kit)
-        s.brand_color1 = brand.rgb_linear(kit.color1)
-        s.brand_color2 = brand.rgb_linear(kit.color2, brand.DEFAULT_COLOR_2)
+        for name, color, default, auto in (("brand_color1", kit.color1, brand.DEFAULT_COLOR_1, kit.auto1),
+                                           ("brand_color2", kit.color2, brand.DEFAULT_COLOR_2, kit.auto2)):
+            setattr(s, name, brand.rgb_linear(color, default))
+            if auto:                               # task 0852i: nobody chose it – the card picks its own
+                s.property_unset(name)
         s.brand_font = kit.font
     finally:
         s.live_update = live

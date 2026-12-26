@@ -14,7 +14,7 @@ from ..tour import Build, MOTION, _check, _look, _shot, _update, stop, tour_set
 INTO_SEA_ANIM = "Into the sea"          # = lessons/into_sea.ANIM
 
 
-@tour_set("into_sea", "Cable into the sea (lesson)", "test_sea.step", added="0.2.603", order=228)
+@tour_set("into_sea", "Cable into the sea (lesson)", "test_sea.step", added="0.2.603", changed="0.2.683", order=228)
 def build_into_sea(b: Build):
     """The lesson's 8 steps (the cable read, into the sea with its layback, Offshore power cable O120, the North Sea's
     current, a camera at the touch-down through the cut-away, the lay built, the data sheet's MBR), then the lesson's
@@ -49,6 +49,7 @@ def _check_into_sea(scene):
     for f in (scene.frame_start, scene.frame_end):
         scene.frame_set(f)
         _update()
+        joint = joints.find(scene, it.joint)          # (the last round's look may have changed the list)
         seen.append(joints.get_value(joint))
         lays.append(paths_sea.numbers(scene, it)["layback"])
         _check(S.sees_touchdown(scene), f"frame {f}: the camera does not see the touch-down")

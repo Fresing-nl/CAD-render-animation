@@ -135,14 +135,14 @@ the Fresing tab picks what the side panel shows:
 | **Product design & R&D** | looks, exploded views, assembly sequence, slice, turntable, web 3D model | CNC, milling, cables, sea, weather |
 | **Client view** | surroundings, camera views, saved scenes, turntable, render, queue | everything else – and the project is locked (below) |
 | **Education & training** | every kind of motion, animation, camera | web 3D model |
-| **Lifting plans** | 8 Lifting plan, import, structure, looks, scene, animation, render queue | CNC, milling, cables, sea, joints by hand |
+| **Lifting plans** | 8 Lifting plan, import, structure, looks, scene, animation, 3D page (in Make and in 5), render queue | CNC, milling, cables, sea, joints by hand |
 | **Sales** | saved scenes, looks and paint schemes, logos, surroundings and weather, pictures, turntable, product video, video finishing, 3D page, render queue; **moving the joints** (sliders, poses, back to CAD) to show the machine working | import, structure, adding and setting up joints (the project is **not** locked: unlike the Client view you can still move joints and change looks, scenes and outputs) |
 | **Quick render** | import a STEP, sort into groups and looks, surroundings, light, camera, one picture or a turntable | everything else |
-| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, the weather extras (night lights, lightning, mist, hail, heat), the Vessel at work step, labels, video finishing, render queue and every paint scheme, the 3D page and its Film (the same tools as Video producer) | CNC, milling, cables, sea |
+| **Animator** | joints, cylinders, mechanisms, poses, animation steps, cameras and camera paths, light, saved scenes, weather and time (with its presets and the change at the playhead), turntable, Render this view, Save start scene, the weather extras (night lights, lightning, mist, hail, heat), the Vessel at work step, labels, video finishing, clash check, render queue and every paint scheme, the 3D page and its Film (the same tools as Video producer) | CNC, milling, cables, sea |
 | **Reviewer** | saved scenes, slice, X-ray, poses and exploded views, labels, visibility sets, Build & play, clash check | import, joints, looks, outputs |
 | **Welding** | import, structure, the parts' looks, Welds, surroundings, light, camera, picture, Render this view | motion, animation, video, queue |
-| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, video finishing, 3D page |
-| **Video producer** | animation steps, camera paths, weather and time (with its presets and the change at the playhead), turntable, Render this view, the joint sliders, Save start scene, labels, picture cards, music, brand kit, watermark, captions, render queue | import, structure, making joints |
+| **Machine builder** | import, structure, place, joints, cylinders, mechanisms, way covers, hoses and drag chains, tracks, Set-up window, clash check, title card and logo; of the looks the materials, sorting rules, rule sets and Adjust a look | the other looks, the rest of video finishing, 3D page |
+| **Video producer** | animation steps, camera paths, weather and time (with its presets and the change at the playhead), turntable, Render this view, the joint sliders, Save start scene, labels, picture cards, music, brand kit, watermark, captions, clash check, render queue | import, structure, making joints |
 | **Houses** | House from House Planner, surroundings, weather and time, light, camera, picture, turntable, 3D page | machine motion, CNC, cables |
 | **Full access** | everything, plus Blender's own tabs, toolbar and menus | – |
 
@@ -158,7 +158,8 @@ has a **Play** button once the animation is built.
 <a id="essentials"></a>
 **Essentials is the start.** Anyone who has not chosen a workspace yet starts new projects in Essentials. If you used
 the app before Essentials came, nothing changes for you: the update writes down **All functions** as your
-choice. A project keeps the workspace it was saved in.
+choice. A project keeps the workspace it was saved in. Essentials has no title card, logo or clash check: a
+grey line in **6 Animation** says they are in **Animator**, and **Switch to Animator** takes you there.
 
 <a id="task-workspaces"></a>
 **Sales, Quick render, Animator and Reviewer** (and the four below) are made for one job each and show only that job's functions – hover
@@ -172,8 +173,8 @@ with its own icon in the list:
 | Workspace | Shows | Does not show |
 | --- | --- | --- |
 | **Welding** | Import, the structure (to pick the two parts of a weld and hide what is in the way), 3 Looks with **Welds** (placement, types, looks, finish, rust), finishes, rust, paint faces, sorting rules; surroundings, light look, light, camera, background blur, **Render a picture**, **Render this view**, saved scenes | Motion, animation, video, the render queue, CNC, cables |
-| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play) and the **Clash check** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, video finishing, render queue, 3D page |
-| **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue | Import, structure, adding joints and cylinders |
+| **Machine builder** | Import, structure, move and place, copy, clean-up; joints, couplings, poses; cylinders, mechanisms, way covers, hoses and drag chains, tracks; the Set-up window; a first animation (Move joint, Run motor, Build & play), the **Clash check**, the title and end card and **Brand kit & logo** | The other looks (the groups' sorting rules, rule sets and Adjust a look stay), surroundings, the rest of video finishing, render queue, 3D page |
+| **Video producer** | Saved scenes, poses, surroundings, light, camera, the weather extras (night lights, lightning, mist, hail, heat); every animation step, the Vessel at work step, the 3D page and its Film, camera paths, fades, trails, assembly sequence, product video, labels, title and captions, picture cards, music, brand kit, watermark, the render queue, the Clash check | Import, structure, adding joints and cylinders |
 | **Houses** | **House from House Planner** (also by itself through the Toolbox folder), surroundings, weather and time of day, night, props for scale, light, camera, picture, Render this view, turntable, saved scenes, the 3D page | Machine motion, CNC, cables, video finishing |
 
 The weld symbols and the weld list show in Welding too; 2D drawings come later. Switching to Welding opens 3 Looks at **Welds** at once.

@@ -79,7 +79,9 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
-LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
+# "startupdate" makes nearly every tour project in the app: 475 s recorded, 7.4 - 10.7 min on 23 Dec 2026 (task 0847c); its
+# job gets the time too (ci_layout.plan) and its own wait is 13 min (ui_test_start.py) - past that it must be split.
+LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "startupdate": 14}
 
 # Task 0585a: no list to edit – every real-app script declares itself in a ``META = {...}`` at its top (read with ast,
 # no Blender): "key" (its name for --only), "checks" (the fewest checks it must report: a check that silently disappears
@@ -225,6 +227,17 @@ def install(blender: str, wheels: str, user_res: str, work: str) -> str:
     return zip_path
 
 
+def forget_locations(user_res: str) -> None:
+    """Task 0876b: the user's folders and set-ups a test before left in the job are taken away – a made library folder
+    (ui_test_lifting_make.py) made ui_test_locations.py's "first start" fail when both ran in one piece."""
+    config = os.path.join(user_res, "config")
+    shutil.rmtree(os.path.join(config, "fresing_setups"), ignore_errors=True)
+    try:
+        os.remove(os.path.join(config, "fresing_locations.json"))
+    except OSError:
+        pass
+
+
 def fake_install(blender: str, folder: str) -> str:
     """Task 0563: a made-up Install.bat folder (``installed.txt`` beside Blender's folder) whose Blender is this one –
     its program linked (or copied) in, everything else beside it linked – so ``bpy.app.binary_path`` lies inside."""
@@ -311,6 +324,8 @@ def main(argv=None) -> int:
 
     base_env = dict(os.environ, BLENDER_USER_RESOURCES=user_res, PYTHONUNBUFFERED="1",
                     TOOLBOX_HOME=os.path.join(work, "Toolbox é"))   # task 0217: never the runner's own home folder
+    import test_reach                                # task 0877b, on trial: what each test uses, in a full run only
+    reach = test_reach.RealApp(blender, os.environ.get("FR_REACH_PARTS", ""))
     rows = []
     keys = [k.strip() for k in args.only.split(",") if k.strip()]
     pieces = {}                                      # task 0583a: "pccheck#3" -> {"pcc", "ids", "with", "sets"}
@@ -332,6 +347,7 @@ def main(argv=None) -> int:
         # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
         # (the tests before it in the same job would otherwise leave their jobs in its list)
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
+        forget_locations(user_res)
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
         if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
@@ -340,6 +356,36 @@ def main(argv=None) -> int:
             # (the update half ran after "start" and found its file: What's new instead of the first-start set-up)
             try:
                 os.remove(os.path.join(user_res, "config", "fresing_start.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0819: begins with the first start's own folders – "liftingmake"
+            try:                                     # before it in the same job left its test folder as the user's
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0873a: a first start too – without the folders another test in
+            try:                                     # the job left ("liftingmake" stores its own temporary library)
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0871: it checks the FIRST start's own folders – the folders
+            try:                                     # a test before it in the job set (liftingmake) are taken away
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0863e: begins as a new user too – "liftingmake" and "panel"
+            try:                                     # before it in the job point the own folders at a temporary one
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0846d: its first check is a new user's folders – what a test
+            try:                                     # before it in the job chose (liftingmake: its own folder) goes
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0873a: a first start too – without the folders another test in
+            try:                                     # the job left ("liftingmake" stores its own temporary library)
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
             except OSError:
                 pass
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
@@ -407,6 +453,7 @@ def main(argv=None) -> int:
             if os.path.isfile(cf):
                 os.remove(cf)
         minutes = args.timeout_min if piece else max(args.timeout_min, LONG_MIN.get(key, 0))
+        reach.before(env, part)
         code, secs, text = run(cmd, env, os.path.join(folder, "blender_output.log"), minutes * 60)
         if code not in (0, 1):                       # Blender itself stopped (139 = it crashed): show where
             import glob
@@ -418,6 +465,7 @@ def main(argv=None) -> int:
                                        len(run_ids) if piece else None)
         if not piece:
             secs_of[key] = round(secs, 1)
+        bad_lines, line_secs = [], {}
         if gui == "pccheck":                         # skips only for "no graphics card", every line there
             import ci_check_pccheck
             block = os.path.join(folder, "history", "last_run.txt")
@@ -427,13 +475,17 @@ def main(argv=None) -> int:
                                                                     "tour": "tour"}.get(key, "full"))
             _rows, problems = ci_check_pccheck.judge(text_block, len(want), want)
             ci_check_pccheck.print_line_secs(_rows, "linux")
+            line_secs = {r[1]: float(r[2]) for r in _rows}
+            bad_lines = [r[1] for r in _rows if r[0] not in ("OK", "skipped")] + [i for i in want if i not in line_secs][:1]
             if problems:
                 verdict = False
                 detail += "; " + "; ".join(problems[:3])
                 fails += problems
+        reach.after(part, verdict, secs, bad_lines if run_ids else fails, run_ids, line_secs)
         rows.append((title, verdict, detail, secs, fails))
         print(f"== {title}: {'PASS' if verdict else 'FAIL'} - {detail} ({secs:.0f} s)", flush=True)
 
+    reach.close(os.environ.get("FR_REACH_JOB", "real app"))
     if secs_of:                                      # task 0583a: read by ci_status.py --record
         print("REALAPP_SECS " + json.dumps(secs_of, sort_keys=True), flush=True)
     lines = ["### Real app (Linux, virtual screen)", "", "| Test | Result | Time |", "| --- | --- | --- |"]

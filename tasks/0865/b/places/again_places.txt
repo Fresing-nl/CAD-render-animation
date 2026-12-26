@@ -1,0 +1,4 @@
+concrete70 added to assembly | age before: old | after: used
+assembly added to concrete70 | age before: used | after: old
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+feet -0.9 | floor in the saved environment [-0.899] | placed at -0.9 -> floor [-1.799]

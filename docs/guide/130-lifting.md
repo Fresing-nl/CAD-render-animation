@@ -55,7 +55,7 @@ boom head. The gear is as heavy as the crane: light yellow, grey and red slings 
 and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
 
 **Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
-[New, Slightly worn, Worn out](#condition).
+[New, Slightly worn, Worn out](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
 
 You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
 corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
@@ -107,6 +107,17 @@ If the crane's equipment file changes after you placed it (its charts edited), t
 charts are used, check the plan again. If the crane itself was made again (**Make a crane…** with **Replace**, another hook
 block or boom), the panel says "Remove the crane and place it again": until then Hook to here and the readout stop,
 because the crane in the project is still the old one.
+
+<a id="crane-road"></a>
+**Ready for the road.** At an all-terrain crane (AT-40 to AT-500, and one you made with Make a crane…) this button puts the legs in, the boom down on its
+rest and the hook up, and sets the crane on its own wheels: they roll and steer. Nothing has to be picked. Set the load down first, and
+stop a built animation. Then drive it in 4 Motion > [Vehicles on their wheels](#vehicles-on-wheels), by hand or along a path. There **Steering** says how:
+
+- **On the road**: the front axles steer (2 of the AT-40's three, 4 of the AT-500's eight), up to 85 km/h.
+- **On site**: every axle steers, for the tightest bend, up to 20 km/h – and the crane can **crab**: with the slider **Crab** all wheels turn the same way and it
+  goes slantwise without turning.
+
+These are usual values of cranes of this class, not a data sheet of yours.
 
 <a id="lifting-load"></a>
 ### Load: what is lifted, its mass
@@ -236,6 +247,8 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
 - **A double hook**: the legs are shared over both horns, and the hook stays the way it stands. One leg hangs from a
   shackle through the hole in its middle.
 - **At the load**: every leg ends round the bow of its shackle; the shackle's pin goes through the lift point.
+- **A box load** (Load > a box) has no lifting eyes of its own: a point on its face gets a **lug** welded there, and the
+  shackle's pin goes through the lug's hole. The leg ends at that hole, so the box hangs a few centimetres lower.
 
 A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
 a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
@@ -327,6 +340,23 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
 A set with a spreader and legs beside it (two paths to the hook) cannot be put on the load yet: the words say so.
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
+
+<a id="lifting-heave-unit"></a>
+### Passive heave unit: a gas spring between the hook and the load
+
+In the Lifting gear window the gear strip has **Heave units** (sample sizes for up to 10 t, 30 t and 80 t; all made up,
+marked SAMPLE). Click the hook on the canvas, then a unit: it snaps in between the hook and everything below it, so the
+slings or the spreader hang from the unit. It is refused under a sling or a spreader, and there is one in a set.
+The unit is drawn as a cylinder with its rod and two gas bottles, with an eye at each end, as far out as the load pulls
+it (its gas charged for the load it carries, inside its load range).
+
+Select the unit to read its load range, stroke, mass, length with the rod in and out, its own period and where the rod
+stands. **Type own numbers…** takes a real unit's: smallest and largest load, mass, the two lengths, and either its own
+period or its gas volume and piston diameter. The words under the canvas say when the load is below or above the
+range, or the rod stands on an end.
+
+The unit's own mass is counted with the gear, on everything above it and on the crane. **On land it is only a heavy
+link:** how much it softens a ship's motion is not said here, and the plan's row *Heave unit* says *not checked*.
 
 <a id="lifting-wrap"></a>
 #### Slings round a part (choke, basket)
@@ -587,15 +617,119 @@ size, and fits a 1080p screen.
 
 A crane you place gets its hoist rope **reeved**: from the winch drum up to the boom head, over the head's lead
 sheave, down and up through the hook block's sheaves to the **dead end** – on the head when the falls are even, on the
-block when they are odd. The AT-100's hook block hangs in 8 falls over 4 head and 4 block sheaves. Raising the hook
-1 m winds 8 m onto the drum, which turns as the joint "<crane> · Hoist drum" (4 Motion > Joints), layer by layer.
-Cranes placed with an older version keep their rope in one piece until you press **Reeve the rope** under Equipment.
+block when they are odd. The AT-100's hook block hangs in 14 falls over 7 head and 7 block sheaves. Raising the hook
+1 m winds 14 m onto the drum, which turns as the joint "<crane> · Hoist drum" (4 Motion > Joints), layer by layer.
+
+**What the plate says, the rope carries.** Every crane of the library has as many falls, a winch and a rope as a real crane
+of its size: falls x line pull, less the friction of the sheaves, is at least the load on the hook block's plate, and the
+rope breaks at 4.5 times the line pull or more. The largest hang on **two ropes** from two winches side by side: AT-500,
+CC-750 and CC-1600, 2 x 26 falls each. On the boom's upper side the rope runs over guide rollers.
+
+A crane placed with an older version keeps the rope it has; its line pull then reads "not checked". Remove it and place it
+again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
+under Equipment.)
 
 **Line pull (C10)** = gross load / (falls x E). E is the reeving efficiency of API RP 9B (14th ed., 2015):
 E = (K^N − 1) / (K^S · N · (K − 1)) with N falls, S sheaves the rope runs over (here as many as the falls) and the
-sheave friction factor K = 1.04 for roller bearings (1.09 for plain bushings). Example: 10 t on 8 falls: E = 84.2 %,
-line pull 1.49 t – 22.9 % of the AT-100's winch (6.5 t). It leaves out the rope's own weight, acceleration and the
-drum's layers.
+sheave friction factor K. The library's cranes have K = 1.02 (2 % per sheave on roller bearings, DIN 15020-1); a crane file
+without one counts 1.04 (API RP 9B). Example: 10 t on 14 falls: E = 86.2 %, line pull 0.83 t – 9.7 % of the AT-100's winch
+(8.5 t). It leaves out the rope's own weight, acceleration and the drum's layers.
+
+<a id="lifting-two-hooks"></a>
+### A loader crane's two hooks
+
+The rope of a loader crane (KB-20 – KB-200) runs in 2 or 4 falls and carries a part of what the crane lifts: 2.3, 3.8, 13.3
+and 19 t. The largest loads – 8, 16, 30 and 52 t – hang on a second hook, **fixed to the end of the boom**. No rope runs
+then: the boom itself raises and lowers the load, so this hook does not come low close to the truck. When a load stands too
+near, the app says from how far out it can be reached.
+
+**Which hook hangs there** stands under 8 Lifting plan > Equipment, with what its plate says:
+
+- **By the load** (the start): the rope's hook while it can carry the load with its contingency and its rigging, else the
+  fixed one. The app looks at **Above the load**, **Hook to here** and the lift path.
+- **On the rope** or **Fixed**: that one, always.
+
+The fixed hook lies on the truck while the rope's hook is in use. With a load on the hook the app does not change it: set the
+load down first. In a lift with several cranes you pick the hook yourself: **Propose** says so when a crane's share is more
+than the hook on its rope carries. With the fixed hook the line pull is not checked (there is no rope in the lift), and the lift path raises,
+carries and lowers the load with the boom.
+
+<a id="deck-cranes"></a>
+### Cranes on a ship's deck
+
+A crane can stand on a vessel: a knuckle-boom crane or a boom on a pedestal at her side, an A-frame over her stern. It belongs to
+that vessel, shows in her list and moves with her in the waves. Its angles count from the ship: **0° = to the stern, 90° = to
+starboard, 180° = to the bow, 270° = to port**.
+
+<img src="img/deck_cranes.jpg" alt="The app's work vessel with an A-frame tilted out over her stern and a knuckle-boom crane at her starboard side">
+
+**Put one on the deck**
+
+1. Have a vessel: your own ship's model with the sea on (5 Scene & Render), or the background **Vessel deck**.
+2. 8 Lifting plan > Equipment > **Place…**, pick the crane and click the spot on the deck.
+3. **Stands on** says whose deck it is. Clicked the wrong place? **Move…** and click again; a click on the quay or the water
+   takes it off the ship.
+
+**A crane that is already drawn in the ship's model**
+
+1. Import the ship. Press **Set up a crane…**, pick its kind and do the steps on the crane's own parts.
+2. In the step **Stands on** pick **A vessel**: there are no outriggers or tracks then.
+3. In the last step press **This is a crane of this vessel**. It is in 8 Lifting plan > Equipment, and its joints stay where you
+   made them. Do the same for the next crane of that ship. **Remove** takes it out of the plan only: the ship keeps every part, and
+   the crane its joints and cylinders in 4 Motion. To set it up again, remove those there first.
+
+The app finds the stern from the ship's shape: the bow is her narrow end. Wrong way round? Set **Bow** in 5 Scene & Render > Weather
+& time. Turn the ship and the angles turn with her.
+
+What holds the crane to the deck – the pedestal, the hinges, the welds, the deck itself – is **not checked** by the app; the plan
+says so.
+
+<a id="deck-crane-areas"></a>
+#### Slew range and no-go areas
+
+8 Lifting plan > Equipment > **Slew and no-go areas**.
+
+<img class="panel" src="img/panel_8_deck_cranes.png" alt="A deck crane in Equipment: it stands on the Vessel deck, its line red in the A-frame's no-go area, the wave height, the areas and the winch">
+
+- **Slew range:** tick it and type from where to where the crane may slew.
+- **No-go areas:** where the boom must not come – over the house, a mast, another crane. Type a name and two angles, or press
+  **Propose from the ship**: the app looks at what stands within the boom's reach and higher than its foot, adds a margin of 1 m
+  and makes the areas. Change or remove any of them.
+- When the boom points into an area, or outside its range, its line turns **red** and names it – also beside its slider in 4 Motion
+  > Joints and on a Move joint step that passes through one. Nothing is blocked.
+- With Clearance & zones > **On the ground** ticked they are drawn round the crane's foot in the 3D view, and in the plan's view
+  from above.
+
+With several cranes on one ship each has its own place, range and areas; Propose takes the other cranes along.
+
+<a id="deck-crane-winch"></a>
+#### The winch and the waves
+
+**Winch and leads** holds the numbers of the hoist winch: rope speed, acceleration, reaction time, its modes, and how far the rope
+may lead out of plumb (off-lead: in the boom's direction; side-lead: across it). Take them from the maker's data sheet. **Leave what
+you do not know at 0**: the app then says **not checked** and never fills in a number of its own.
+
+**Wave height (Hs).** A deck crane's chart often has a column per wave height. Paste it as it is – the first line names the columns:
+
+`radius; still water; Hs 1.0 m; Hs 1.5 m`
+
+Then pick the wave height of the day under the crane: the capacity comes from the next higher column. Above the highest column
+the app gives no capacity.
+
+<a id="a-frame"></a>
+#### An A-frame
+
+<img class="panel" src="img/panel_8_a_frame.png" alt="An A-frame in Equipment: Hold the hook's height, Tilts with the load, the wave height, Winch and leads">
+
+It tilts on two cylinders and carries a sheave at its top; the winch stands on deck. The maker rates it by **one load per tilt
+angle**, standing still and while tilting.
+
+- **Load per tilt** (in Set up a crane…): paste the table, `tilt; standing still; while tilting`, 0° = upright, + = outboard. A line
+  `Hs 1.5 m` starts the table for that wave height, or give each wave height a column: `tilt; still water; Hs 1.5 m`. The app follows
+  the names in the first line and refuses a name it does not know. Between two rows the lower load counts.
+- **Hold the hook's height:** ticked, the winch pays out while the frame tilts and the hook goes out level. Not ticked, the winch
+  stands still: the tilt lifts or lowers the hook. When the hook would come up into the sheave, the crane's line says so.
+- **Tilts with the load:** ticked, the load for tilting counts, else the one for standing still.
 
 <a id="lifting-path"></a>
 ### Lift path & checks: the whole lift, its worst moment
@@ -646,7 +780,9 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
 
 When the path, the crane's set-up, the load or the ground change, the line above the table says **Changed since it
 was checked**: check again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
-joint or the load; the 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check
+joint or the load. When a number is missing, the title
+says **missing** and the line under **Check along the path** names it, for example *"Not entered: ground pressure."*
+The 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check
 now; the white tick is your 75 % limit). It is worked out at most five times a second while you drag, so the drag is
 not slower (measured on the test crane: 9.6 → 9.7 ms per mouse move).
 
@@ -666,9 +802,14 @@ against the real crane or ground: the lift must be checked and approved by a com
 8 Lifting plan > **Clearance & zones** adds four things to the lift:
 
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
-  other models, a second crane as it stands, props, a hall's walls, a mast. Not counted: the crane's own parts, its
-  rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
-  (what lies below the crane's base, under its carrier and outriggers).
+  other models, a second crane as it stands, props, the **quay**, the **ship** with her hull, rails, house and deck
+  cargo, a hall's or workshop's walls and roof, fences, vehicles, trees, a mast.
+  **What carries the lift is no obstacle.** The ground, a floor or a ship's deck does not count for what is above it.
+  Lower the load past the quay's edge, and the quay's wall and the ship's side count. A pallet or a cradle the load
+  stands on does not count for the load. What stands **beside** the load counts from the start, also where it is
+  picked up and set down. Never counted: the crane's own parts, its mats, its rigging and the load.
+  **What the app does not look at is named**, in the Clearance row and on the plan sheet: the water, grass and small
+  stones, parts that are hidden. Another machine that moves in the same film counts as it stands now, and the row says so.
   <a id="lifting-clearance-kinds"></a>
   **Clearance needed** has three numbers, one per **kind of obstacle**:
   - **Power lines** – default **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft for lines up to 50 kV. The grey line
@@ -688,8 +829,8 @@ against the real crane or ground: the lift must be checked and approved by a com
   amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – each obstacle
   against the number of its kind; the row shows the one that comes nearest to its limit – for example
   *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
-  2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* What the load stands on where the lift starts and
-  ends does not count for it. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
+  2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* A plan checked with an older version of the app says
+  **Check again: ship and quay count now.** once: the older check left them out. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
   exact faces: the true gap, or up to about 3 cm more.
 - **Reach rings.** Two rings on the ground round the slew axis: **red** – how far out the crane's chart (for its
   set-up now) still carries the load; **amber** – how far it carries it within your 75 % limit.
@@ -741,13 +882,14 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   hung** (each leg's force in t and kN, its angle from vertical, its length and the force its check is planned for –
   to check by hand; a leg more than 60° from vertical is marked "not rated", and its check row says so: "red: the leg
   is 66° from vertical, above 60° it is not rated"), the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
-  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
+  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes, with **Not checked for clearance:** and what the app did not look at. The
   **pick** is page 1 of the path; the steps are counted from 1 (a long luff or telescope in pieces is one step), the
   same number the panel says after **Propose steps**. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
   plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
   the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
-  "(3D)" where the view shows the gap at a slant), the exclusion zone, the reach rings and the hook's path; under the
+  "(3D)" where the view shows the gap at a slant), what stands round the lift – the **quay's edge**, the **ship**, her
+  deck and rails, halls; the side view cuts through them where the boom points, so you see what the load stands on –, the exclusion zone, the reach rings and the hook's path; under the
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
@@ -789,7 +931,7 @@ since, it draws the **pose shown** only, and page 1 says so.
 The drawings are made from the model each time – nothing of them is kept in the project. The outlines are the parts as
 seen from above and from the side, one per joint (a boom section, the counterweight …).
 
-<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid, measured, with the title block">
+<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid beside a ship at the quay, measured, with the title block">
 
 <img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
@@ -815,6 +957,7 @@ per crane + the combined sheet, and the drawings at each event."
   multi-crane lift is a planned, directed lift: name the person who directs it." and **Lift directed by: ____**, and
   the sign-off boxes. Then **one page per event**: a plan view (north up) and a side view along the line between the
   cranes, drawn to scale, with each crane's radius and hook height and the nearest distance between the two cranes.
+  These sheets do not check the clearance to what stands round the lift, and say so.
 - **Drawings (DXF)…** writes the same two views per event as DXF files ("multi-lift <lift> – 01 <event> – plan
   view.dxf" …) into the lift drawings folder, with the single lift's layers.
 
@@ -832,7 +975,7 @@ exactly as on the built-in cranes.
 1. Import the crane's STEP (File > Import STEP or 1 Model) with every joint at the place the maker's drawing calls 0:
    boom as drawn, sections in, rope up.
 2. 8 Lifting plan > Equipment > **Set up a crane…** and pick its kind: **Mobile telescopic crane**, **Crawler
-   crane**, **Knuckle-boom crane** or **Other crane**. The Set-up window opens on step 1 (also from its own kind
+   crane**, **Knuckle-boom crane**, **Other crane** or **A-frame**. The Set-up window opens on step 1 (also from its own kind
    list, next to CNC mill and mechanism).
 3. Each step: type a part or sub-assembly name in the search box (or click the parts in the main window and press
    **Use clicked**), press **Find the axes** and pick one from the list – the round faces of the parts you picked
@@ -860,13 +1003,15 @@ exactly as on the built-in cranes.
 - **Knuckle-boom crane:** Model → Slew (the column) → Main boom + its cylinder → Knuckle + its cylinder →
   Extensions (as the telescope) → Winch → Hook → Stabilisers (as the outriggers) → Masses & CoG → Load chart →
   Poses → Check → Save.
+- **A-frame:** Model → Stands on → Tilt (the frame and its hinges, then its two cylinders) → Sheave at the top → Hook →
+  Winch → Masses & CoG → Load per tilt → Poses → Check → Save. More under [An A-frame](#a-frame).
 - **Other crane:** the same building blocks in any order: pick the parts, pick the **role**, find the axes, Make.
   Slew, luff and hoist are needed.
 
 <img class="panel" src="img/setup_crane_other.png" alt="Set up another crane, step Joints: every joint with its role picked by hand">
 
 **Roles.** Every joint carries its role (you see it in 4 Motion > Joints): **Slew**, **Luff**, **Telescope**,
-**Jib**, **Knuckle**, **Extension**, **Hoist**, **Hook swing**, **Outrigger**, **Jack**, **Track**, **Travel**. Hook
+**Jib**, **Knuckle**, **Extension**, **Hoist**, **Hook swing**, **Outrigger**, **Jack**, **Track**, **Travel**, **Tilt**, **Winch payout**. Hook
 to here finds the crane's joints by them, whatever they are called. A role knows its way round: + turns the slew
 anticlockwise seen from above, raises the boom, the jib and the knuckle, slides sections, extensions and beams out,
 lets the hook and the jacks down. A joint made the other way round is turned at once.
@@ -919,7 +1064,7 @@ numbers, and lands in your library like any other item.
    boom lengths typed as a list like `24, 30, 36`, and an optional luffing jib), **Carrier** / **Tracks** /
    **Truck** (axles, wheels, width; a crawler's track pitch, links, shoes and gauge), **Outriggers** /
    **Stabilisers** (spreads full, middle, narrow; front to rear; the **Pad size**), **Counterweight** (the steps of
-   the charts, how far behind the slew axis), **Hoist & hook** (falls, line pull, hook block) and **Masses**. Lengths
+   the charts, how far behind the slew axis), **Hoist & hook** (falls, line pull, hook block; the line under them says what the rope then carries beside the plate) and **Masses**. Lengths
    are in m (small sizes in mm), masses in t.
    <a id="lifting-make-form"></a>
    Three helps in the folds: the **Outriggers** / **Stabilisers** fold shows a small drawing of the words (spread

@@ -1,0 +1,13 @@
+
+two cranes placed in 3.1 s
+West table: most 1.293 at 87.2 % ; every 10 %: [(0, np.float64(0.04)), (3, np.float64(0.65)), (8, np.float64(0.65)), (12, np.float64(0.65)), (18, np.float64(1.02)), (31, np.float64(1.02)), (53, np.float64(1.11)), (72, np.float64(1.29)), (85, np.float64(1.29)), (93, np.float64(1.29)), (100, np.float64(1.29))]
+East table: most 1.293 at 84.5 % ; every 10 %: [(0, np.float64(0.04)), (3, np.float64(0.65)), (8, np.float64(0.65)), (12, np.float64(0.65)), (18, np.float64(1.02)), (31, np.float64(1.02)), (53, np.float64(1.11)), (72, np.float64(1.29)), (85, np.float64(1.29)), (93, np.float64(1.29)), (100, np.float64(1.29))]
+check says:
+   West at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red (at 85 % of the slider).
+   East at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red (at 97 % of the slider).
+moment at 0.0 {'share': {'West': 0.00023751845741405204, 'East': 0.0}, 'plan_share': {'West': 15000.0, 'East': 15000.0}}
+moment at 50.0 {'share': {'West': 14999.999981351675, 'East': 15000.000018648307}, 'plan_share': {'West': 15000.0, 'East': 15000.0}}
+moment at 85.0 {'share': {'West': 15000.000071069153, 'East': 14999.999928930809}, 'plan_share': {'West': 15000.0, 'East': 15000.0}}
+moment at 97.0 {'share': {'West': 14999.999351162944, 'East': 15000.00064883347}, 'plan_share': {'West': 15000.0, 'East': 15000.0}}
+moment at 100.0 {'share': {'West': 15000.00006867285, 'East': 14999.999931327104}, 'plan_share': {'West': 15000.0, 'East': 15000.0}}
+worst fields: ['bands', 'events', 'moments', 'notes', 'problems', 'rows', 'seconds', 'worst'] {'West': Found(worst={'C1': Row(id='C1', title='Crane use', status='amber', use=0.9696969697594454, value='16.00 t', limit='16.50 t at 14 m', words='Crane at 97 % of its chart at 13.2 m – amber, your limit is 75 %.', amber_at=0.75, t=85.0, measure=13.152946430823805), 'TANDEM': Row(id='TANDEM', title='Tandem limit', status='red', use=1.292929293012594, value='97 % of its chart', limit='75 % of its chart, entered by J. Smit', words='West at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red.', amber_at=1.0, t=85.0, measure=0.9696969697594454), 'PLUMB': Row(id='PLUMB', title='Rope off plumb', status='ok', use=0.17578410305762832, value='0.4°', limit='2° entered by J. Smit', words="West's hoist rope pulls 0.4° off plumb – within the limit of 2° entered by J. Smit – green.", amber_at=1.0, t=50.198268, measure=0.35156820611525663), 'APART': R

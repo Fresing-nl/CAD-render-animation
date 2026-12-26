@@ -1,0 +1,45 @@
+== before-0835g
+"don't paint the boom, pedestal and hook red"        {'RAL 3020': ['PEDESTAL', 'HOOK']} | said: ["don't paint the boom: no colour or material in it"]
+'never paint the boom, the covers or the hook blue'  {'RAL 5010': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR', 'HOOK']} | said: ['never paint the boom: no colour or material in it']
+'frame and window grey'                              {'RAL 7040': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'cover the boom in yellow'                           {'RAL 1023': ['SIDE COVER', 'ENGINE HATCH', 'SLIDING DOOR', 'BOOM', 'BOOM COVER']} | said: NOTHING
+'cover the frame with blue paint'                    {'RAL 5010': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID', 'SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: NOTHING
+'paint the steel frame'                              {} | said: ['paint the steel frame: no colour or material in it']
+'paint the steel frame, RAL 5010'                    {} | said: ['paint the steel frame: no colour or material in it', 'RAL 5010: which parts? (write a part word before or after the look)']
+'the frame is steel, paint it blue'                  {} | said: ['the frame is steel: no colour or material in it', 'paint it blue: which parts? (write a part word before or after the look)']
+'boom with a grey base coat'                         {'RAL 7037': ['BOOM', 'BOOM COVER', 'BASE']} | said: ['boom with a grey base coat: not understood: coat (the rest of this piece is used)']
+'hatch yellow'                                       {'RAL 1023': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: NOTHING
+'skid yellow'                                        {'RAL 1023': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'covers grey, hatch yellow'                          {'RAL 1023': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: ['covers: its parts all take the look of another piece']
+'boom but also pedestal yellow'                      {} | said: ["boom but also pedestal yellow: words like 'not' or 'except' are not understood – write what each part gets instead"]
+'not only the boom but also the pedestal yellow'     {} | said: ["not only the boom but also the pedestal yellow: words like 'not' or 'except' are not understood – write what each part gets instead"]
+== after-0835g
+"don't paint the boom, pedestal and hook red"        {'RAL 3020': ['PEDESTAL', 'HOOK']} | said: ['boom: 1 part left as it is']
+'never paint the boom, the covers or the hook blue'  {'RAL 5010': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR', 'HOOK']} | said: ['boom: 1 part left as it is']
+'frame and window grey'                              {'RAL 7040': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'cover the boom in yellow'                           {'RAL 1023': ['BOOM COVER']} | said: NOTHING
+'cover the frame with blue paint'                    {'RAL 5010': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR', 'BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: ['no part is called "cover frame" – taken as cover and frame']
+'paint the steel frame'                              {} | said: ['paint the steel frame: no colour or material in it']
+'paint the steel frame, RAL 5010'                    {} | said: ['paint the steel frame: no colour or material in it', 'RAL 5010: which parts? (write a part word before or after the look)']
+'the frame is steel, paint it blue'                  {} | said: ['the frame is steel: no colour or material in it', 'paint it blue: which parts? (write a part word before or after the look)']
+'boom with a grey base coat'                         {'RAL 7037': ['BOOM', 'BASE']} | said: NOTHING
+'hatch yellow'                                       {'RAL 1023': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: NOTHING
+'skid yellow'                                        {'RAL 1023': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'covers grey, hatch yellow'                          {'RAL 1023': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: ['covers: its parts all take the look of another piece']
+'boom but also pedestal yellow'                      {'RAL 1023': ['BOOM']} | said: ['pedestal: 1 part left as it is']
+'not only the boom but also the pedestal yellow'     {} | said: ['boom, pedestal: 2 parts left as they are']
+== now
+"don't paint the boom, pedestal and hook red"        {'RAL 3020': ['PEDESTAL', 'HOOK']} | said: ['boom: 1 part left as it is']
+'never paint the boom, the covers or the hook blue'  {'RAL 5010': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR', 'HOOK']} | said: ['boom: 1 part left as it is']
+'frame and window grey'                              {'RAL 7040': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'cover the boom in yellow'                           {'RAL 1023': ['BOOM COVER']} | said: NOTHING
+'cover the frame with blue paint'                    {'RAL 5010': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR', 'BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: ['no part is called "cover frame" – taken as cover and frame']
+'paint the steel frame'                              {'steel_machined': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'paint the steel frame, RAL 5010'                    {'steel_machined': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: ['RAL 5010: which parts? (write a part word before or after the look)']
+'the frame is steel, paint it blue'                  {'steel_machined': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: ['paint it blue: which parts? (write a part word before or after the look)']
+'boom with a grey base coat'                         {'RAL 7037': ['BOOM', 'BASE']} | said: NOTHING
+'hatch yellow'                                       {'RAL 1023': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: NOTHING
+'skid yellow'                                        {'RAL 1023': ['BOOM', 'MAIN FRAME', 'PEDESTAL', 'SKID']} | said: NOTHING
+'covers grey, hatch yellow'                          {'RAL 1023': ['SIDE COVER', 'BOOM COVER', 'ENGINE HATCH', 'SLIDING DOOR']} | said: ['covers: its parts all take the look of another piece']
+'boom but also pedestal yellow'                      {'RAL 1023': ['BOOM']} | said: ['pedestal: 1 part left as it is']
+'not only the boom but also the pedestal yellow'     {} | said: ['boom, pedestal: 2 parts left as they are']

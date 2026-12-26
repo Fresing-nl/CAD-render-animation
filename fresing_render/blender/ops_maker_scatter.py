@@ -126,6 +126,7 @@ def set_shown(scene, lid: str, on: bool) -> None:
     for mod in ob.modifiers:
         if mod.name in (maker_scatter.MOD, maker_scatter.GRASS_MOD) and mod.show_viewport != bool(on):
             mod.show_viewport = bool(on)
+    maker_scatter._big(scene)
     _DOTS.pop(scene.name, None)
 
 

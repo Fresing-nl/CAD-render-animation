@@ -20,9 +20,20 @@ fn(id="machines.ball_ends", order=885, task_ws=('animator', 'builder'), short="B
    family="machines", panel="FRESING_PT_cylinders", button="fresing.cylinder_rod_add", guide="ball-ends", tour=("ball_ends",),
    pccheck=("joints.ball_ends",), since="0.2.655",
    manual_estimate=("use", 900, "an aim constraint per rod and a check that it keeps its length"))
+fn(id="machines.platform", order=887, task_ws=('animator', 'builder'), short="Platforms", family="machines",
+   title="Platform on cylinders: tilting tables, gangways kept still at sea", panel="FRESING_PT_platforms",
+   button="fresing.platform_setup", guide="platforms", tour=("platform",), pccheck=("motion.platform",), since="0.2.671",
+   manual_estimate=("use", 3600, "six cylinders with ball ends, six joints and a check of every stroke"))
+fn(id="machines.platform_still", order=888, task_ws=('animator', 'builder'), short="Still at sea", family="machines",
+   title="Keep a platform still at sea", panel="FRESING_PT_platforms", prop="still", guide="platform-still", tour=("platform",),
+   pccheck=("motion.platform",), since="0.2.671")
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
    pccheck=("joints.mechanism",), since="0.2.26", changed="0.2.597")
+fn(id="machines.loops", order=895, task_ws=('animator', 'builder'), short="Closed rings",
+   title="Closed rings: the app works out the joints that follow", family="machines", panel="FRESING_PT_loops",
+   button="fresing.loop_hold", guide="closed-rings", tour=("ring_lift",), pccheck=("joints.closed_ring",), since="0.2.665",
+   manual_estimate=("use", 3600, "bones and inverse kinematics, or every joint keyed by hand, frame by frame"))
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
    since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
@@ -67,9 +78,21 @@ fn(id="flex.chain_fill", order=1020, task_ws=('builder',), title="Cables drawn i
 fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
    button="fresing.track_add", guide="tracks", tour=("tracks", "tensioner"), pccheck=("motion.tracks", "app.lesson_tensioner"), lesson="tensioner:3", since="0.2.87",
    changed="0.2.338")
+fn(id="machines.track_make", order=1031, short="Make a track", task_ws=('animator', 'builder'), title="Make a track from two wheels or a plain block",
+   family="machines", panel="FRESING_PT_tracks", button="fresing.track_make", guide="make-track", tour=("track_make",),
+   pccheck=("motion.made_chains",), since="0.2.675")
+fn(id="machines.digging_chain", order=1032, short="Digging chain", task_ws=('animator', 'builder'), title="Make a digging chain round a boom",
+   family="machines", panel="FRESING_PT_tracks", button="fresing.digging_chain_make", guide="make-digging-chain",
+   tour=("digging_chain_make",), pccheck=("motion.made_chains",), since="0.2.675")
 fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'builder'), title="Set up a vehicle: wheels, steering, suspension",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_setup", guide="vehicles-on-wheels",
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")
+fn(id="machines.vehicle_ride", order=1036, task_ws=('animator', 'builder'), title="A vehicle rides over the ground on its springs",
+   family="machines", panel="FRESING_PT_vehicles", prop="ride_firm", text="Soft – Firm", guide="vehicle-ride",
+   tour=("vehicle_ride_car", "vehicle_ride_truck"), pccheck=("motion.vehicle_ride",), since="0.2.664")
+fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), short="Vehicle presets", title="Vehicle presets: keep a set-up, use it on another model",
+   family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_preset_save", guide="vehicle-presets",
+   tour=("vehicle_preset",), pccheck=("motion.vehicle_presets",), since="0.2.682")     # task 0847b
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
    button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")

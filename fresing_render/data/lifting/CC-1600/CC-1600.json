@@ -13,7 +13,7 @@
     "upper": 220.0,
     "counterweight": 520.0,
     "boom": 150.0,
-    "hook_block": 15.0,
+    "hook_block": 44.0,
     "jib": 48.0
   },
   "cog": {
@@ -302,9 +302,9 @@
         },
         "rod_pin": {
           "point": [
-            90836.76009416315,
+            89808.33173019263,
             1308.0000000000002,
-            121238.0355746615
+            122403.77039848507
           ],
           "axis": [
             0.0,
@@ -337,9 +337,9 @@
         },
         "rod_pin": {
           "point": [
-            90836.76009416315,
+            89808.33173019263,
             -1308.0000000000002,
-            121238.0355746615
+            122403.77039848507
           ],
           "axis": [
             0.0,
@@ -1726,9 +1726,9 @@
   "hook_blocks": [
     {
       "name": "main",
-      "mass": 15.0,
-      "falls": 28,
-      "sheaves": 14,
+      "mass": 44.0,
+      "falls": 52,
+      "sheaves": 26,
       "wll": 1600.0
     }
   ],
@@ -1741,7 +1741,7 @@
       0.0,
       152.06
     ],
-    "max_line_pull": 25.0,
+    "max_line_pull": 40.0,
     "boom_angle": [
       30.0,
       84.0
@@ -1776,25 +1776,97 @@
   },
   "reeving": {
     "units": "mm",
-    "rope_d": 36.0,
-    "head_r": 551.2,
-    "block_r": 468.5,
-    "head_pitch": 108.0,
-    "block_pitch": 108.0,
+    "rope_d": 46.0,
+    "ropes": 2,
+    "head_r": 448.2,
+    "block_r": 448.2,
+    "head_pitch": 101.2,
+    "block_pitch": 101.2,
+    "dead_end": 138.0,
     "block_above_hook": 2571.8,
     "drum": {
       "centre": [
         -3460.0,
         0.0,
-        3321.3
+        3849.3
       ],
       "r": 792.0,
-      "w": 3240.0,
-      "joint": "Slew"
+      "w": 1570.0,
+      "joint": "Slew",
+      "y": 835.0,
+      "leave": 135.56
     },
-    "k": 1.04,
+    "guides": [
+      {
+        "name": "boom foot",
+        "joint": "Luff",
+        "centre": [
+          4992.4,
+          0.0,
+          13835.4
+        ],
+        "r": 184.0,
+        "from": 144.28,
+        "to": 144.28,
+        "y": 50.6
+      },
+      {
+        "name": "boom head",
+        "joint": "Luff",
+        "centre": [
+          47556.4,
+          0.0,
+          87558.4
+        ],
+        "r": 184.0,
+        "from": 150.0,
+        "to": 119.59,
+        "y": 50.6
+      },
+      {
+        "name": "jib foot",
+        "joint": "Jib",
+        "centre": [
+          54095.6,
+          0.0,
+          91649.5
+        ],
+        "r": 184.0,
+        "from": 127.81,
+        "to": 127.81,
+        "y": 50.6
+      },
+      {
+        "name": "hook head",
+        "joint": "Jib",
+        "centre": [
+          89682.4,
+          0.0,
+          122626.6
+        ],
+        "r": 184.0,
+        "from": 131.04,
+        "to": 71.5,
+        "y": 50.6
+      },
+      {
+        "name": "lead sheave",
+        "joint": "Jib",
+        "centre": [
+          92687.8,
+          0.0,
+          121342.3
+        ],
+        "r": 448.2,
+        "from": 71.5,
+        "to": -4.0,
+        "y": 50.6
+      }
+    ],
+    "onto": 45.0,
+    "k": 1.0204,
     "bearings": "roller",
-    "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"
+    "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"
   },
   "sample": true,
   "source": "invented sample – Fresing Render",

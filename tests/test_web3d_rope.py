@@ -29,7 +29,7 @@ from fresing_render.core import web3d_rope as rope  # noqa: E402
 
 registered = A.registered
 ROPE_M = 1e-3                    # the rope within 1 mm of Blender's
-BYTES = 5000                     # a crane's rope in the page
+BYTES = 7000                     # a crane's rope in the page (14 falls since task 0833e)
 PLACES = [10.0, 30.0, 50.0, 75.0, 100.0]
 
 
@@ -138,7 +138,7 @@ def test_each_crane_has_its_rope_and_it_is_small(beam):
         assert len(e["p"]) == 3 * len(ob.data.vertices) == 3 * sum(n for _g, n in e["runs"])
         assert len(json.dumps(e, separators=(",", ":"))) <= BYTES
         assert 0.005 < e["r"] < 0.03 and e["sides"] == 8 and e["metal"] > 0.5
-        assert len(set(e["nodes"])) == 3
+        assert len(set(e["nodes"])) == 5                   # drum, the two rollers on the boom (0833e), head, block
 
 
 @pytest.mark.parametrize("p", PLACES)

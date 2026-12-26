@@ -13,7 +13,7 @@
     "superstructure": 12.0,
     "counterweight": 80.0,
     "boom": 20.0,
-    "hook_block": 2.3
+    "hook_block": 3.5
   },
   "cog": {
     "carrier": [
@@ -589,7 +589,7 @@
           "point": [
             4940.0,
             0.0,
-            3110.0
+            3835.0
           ],
           "axis": [
             0.0,
@@ -3252,9 +3252,9 @@
   "hook_blocks": [
     {
       "name": "main",
-      "mass": 2.3,
-      "falls": 12,
-      "sheaves": 6,
+      "mass": 3.5,
+      "falls": 26,
+      "sheaves": 13,
       "wll": 250.0
     }
   ],
@@ -3267,7 +3267,7 @@
       0.0,
       74.02
     ],
-    "max_line_pull": 8.5,
+    "max_line_pull": 12.5,
     "boom_angle": [
       0.0,
       82.0
@@ -3290,25 +3290,83 @@
   },
   "reeving": {
     "units": "mm",
-    "rope_d": 22.0,
-    "head_r": 290.9,
-    "block_r": 247.3,
-    "head_pitch": 66.0,
-    "block_pitch": 66.0,
+    "rope_d": 26.0,
+    "ropes": 1,
+    "head_r": 253.3,
+    "block_r": 253.3,
+    "head_pitch": 57.2,
+    "block_pitch": 57.2,
+    "dead_end": 78.0,
     "block_above_hook": 1512.8,
     "drum": {
       "centre": [
         -2125.0,
         0.0,
-        2579.0
+        2643.0
       ],
       "r": 439.0,
       "w": 1070.0,
-      "joint": "Slew"
+      "joint": "Slew",
+      "leave": 170.33
     },
-    "k": 1.04,
+    "guides": [
+      {
+        "name": "boom foot",
+        "joint": "Luff",
+        "centre": [
+          -995.0,
+          0.0,
+          5640.0
+        ],
+        "r": 104.0,
+        "from": 129.33,
+        "to": 90.0,
+        "y": -343.2
+      },
+      {
+        "name": "boom mouth",
+        "joint": "Luff",
+        "centre": [
+          11753.3,
+          0.0,
+          5640.0
+        ],
+        "r": 104.0,
+        "from": 90.0,
+        "to": 84.94,
+        "y": -343.2
+      },
+      {
+        "name": "boom head",
+        "joint": "Telescope 7",
+        "centre": [
+          14040.3,
+          0.0,
+          5248.0
+        ],
+        "r": 104.0,
+        "from": 84.94,
+        "to": 8.0,
+        "y": -343.2
+      },
+      {
+        "name": "lead sheave",
+        "joint": "Telescope 7",
+        "centre": [
+          14060.0,
+          0.0,
+          4035.0
+        ],
+        "r": 253.3,
+        "from": 8.0,
+        "to": -37.0,
+        "y": -343.2
+      }
+    ],
+    "onto": 45.0,
+    "k": 1.0204,
     "bearings": "roller",
-    "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"
+    "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"
   },
   "sample": true,
   "source": "invented sample – Fresing Render",

@@ -457,6 +457,12 @@ def test_on_the_seabed(sc, detailed):
     up = [tuple(round(v, 3) for v in n.vector) for n in r.bed.ob.data.corner_normals]
     assert set(up) == {(0.0, 0.0, 1.0)}                                         # (its foot shades like the seabed: no line round the bed)
     assert "in the seabed" in m.name and any(n.bl_idname == "ShaderNodeTexCoord" and n.object == bed for n in m.node_tree.nodes)
+    if detailed:                                                              # and no stone or plant stands on the bed
+        from fresing_render.blender import ocean_floor
+        ways = next(ob for ob in ocean_floor._objects() if ob.name == ocean_floor.WAYS)
+        P = np.array([v.co[:2] for v in ways.data.vertices]) + np.array(ways["fr_floor_centre"], float)[:2]
+        for corner in ((x0 - 0.5, y0 - 0.5), (x1 + 0.5, y1 + 0.5)):
+            assert np.abs(P - corner).max(1).min() < 0.01
 
 
 def test_a_floor_makes_room(sc):

@@ -107,7 +107,7 @@ def plan(scene, objs) -> dict:
         if r is not None and r not in roots:
             roots.append(r)
     out["roots"] = [r.name for r in roots]
-    out["_cranes"] = [c.name for c in _cranes_in(scene, top)]          # task 0337 (0328 row 22)
+    out["_cranes"] = [c.name for c in _cranes_in(scene, top)] + _ship_cranes_gone(scene, objs)   # task 0337 (0328 row 22)
     for cn in out["_cranes"]:
         out["loses"].append(f"'{cn}' is a lifting crane: its rope, drum, joints, poses and its entry in 8 Lifting plan "
                             f"go with it")
@@ -122,6 +122,11 @@ def plan(scene, objs) -> dict:
     out["_machines"] = [r.uid for r in going]
     for r in going:
         out["loses"].append(f"Machine '{r.name}' goes with its track sets")
+    from . import platforms                  # task 0857e
+    going = platforms.going(scene, names)
+    out["_platforms"] = [r.uid for r in going]
+    for r in going:
+        out["loses"].append(f"Platform '{r.name}' loses its set-up: its sliders and the cylinders made for it go")
 
     from . import pattern                    # task 0798: light copies show the original: they go with it
     for pt in pattern.patterns(scene):
@@ -169,6 +174,10 @@ def plan(scene, objs) -> dict:
     out["cylinders"], out["_cylinders"] = len(cyl), cyl
     mech = [m.name for m in s.mechanisms if any(any_gone(_refs(lk.objs)) for lk in m.links)]
     out["mechanisms"], out["_mechanisms"] = len(mech), mech
+    from . import loops                       # task 0857f: what a closed ring loses with its part or rod
+    ring = [i for i, t in enumerate(s.loops) if t.rod in cyl or
+            any(o is not None and o.name in names for o, _p in loops.ends(scene, t))]
+    out["loops"], out["_loops"] = len(ring), ring
     covers = []
     for i, w in enumerate(getattr(s, "waycovers", ())):
         secs = [sec.joint for sec in getattr(w, "sections", ()) if getattr(sec, "joint", "")]
@@ -185,6 +194,8 @@ def plan(scene, objs) -> dict:
     for it in getattr(s, "drives", ()):          # task 0846c
         if it.thing is not None and it.thing.name in names:
             loses.append(f"Drive '{it.name}' has nothing to move any more (its path stays: pick another thing for it)")
+    from . import moving_water                   # task 0862b
+    loses += [f"The water no longer moves round '{moving_water.shown_name(o)}'" for o in moving_water.names_in(scene, names)]
     cuts = []
     for i, cut in enumerate(getattr(s, "cuts", ())):
         tu = [t.uid for t in cut.targets if t.uid]
@@ -240,12 +251,13 @@ def plan(scene, objs) -> dict:
     out["_decals"], out["decals"] = decals, len(decals)
 
     # animation steps
+    from . import steps as step_kinds
     steps = []
     for a, anim in enumerate(s.animations):
         for b, blk in enumerate(anim.blocks):
             if _step_goes(blk, j_gone, cyl, mech, uids):
                 steps.append((a, b))
-            elif blk.kind == "CAMERA" and (blk.target_uid in uids or blk.aim_uid in uids):
+            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids):
                 loses.append(f"Camera step '{blk.name or anim.name}' looked at or rode on it: pick its part again")
     out["_steps"], out["steps"] = steps, len(steps)
     return out
@@ -291,6 +303,17 @@ def _take_off_items(scene, p: dict) -> None:
                 vehicle_rig.take_off(scene, vehicle_rig.by_uid(scene, uid))
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: Remove: a vehicle's set-up not taken off:", exc)
+    if p.get("_loops"):                           # task 0857f: a closed ring opens where a part or rod goes
+        from . import loops
+        for i in sorted(p["_loops"], reverse=True):
+            loops.remove(scene, i)
+    if p.get("_platforms"):                       # task 0857e: a platform's joints, its cylinders and its row
+        from . import platforms
+        for uid in p["_platforms"]:
+            try:
+                platforms.take_off(scene, platforms.by_uid(scene, uid))
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: Remove: a platform's set-up not taken off:", exc)
     if p.get("_machines"):                        # task 0868a: a machine's joints and its row
         from . import track_ride
         for uid in p["_machines"]:
@@ -360,6 +383,15 @@ def _take_off_items(scene, p: dict) -> None:
             anim.blocks_index = max(0, min(anim.blocks_index, len(anim.blocks) - 1))
 
 
+def _ship_cranes_gone(scene, objs) -> list:
+    """Task 0858b: the cranes drawn in a ship's own model that lose a moving part with ``objs`` (the ship, or the crane's
+    sub-assembly): they leave the plan first, then the parts go as any other."""
+    from . import joints, lifting
+    names = {o.name for o in gone_objects(scene, chosen(scene, objs), logic.Tree(scene))}
+    return [c.name for c in lifting.plan(scene).cranes if c.in_ship and any(
+        m.name in names for j in lifting.own_joints(scene, c) for m in joints.members(j))]
+
+
 def _out_of_scene(objs) -> object:
     """Take objects out of every collection of the scene but keep them alive (in a collection of their own that is
     in no scene): the set-up is built again on what stays while hooks may still read them."""
@@ -378,6 +410,8 @@ def remove(scene, objs) -> dict:
     ``"notes"`` (what the rebuild said)."""
     from . import animation, joints, reimport, sequence, states, vessel_motion
     from . import lifting
+    for n in _ship_cranes_gone(scene, objs):
+        lifting.remove(scene, lifting.crane_named(scene, n))
     cranes = _cranes_in(scene, chosen(scene, objs))
     if cranes:                                # task 0337: a crane goes whole, with its rope and plan entry
         keep = [o.name for o in objs if o is not None and o.name not in {c.root.name for c in cranes if c.root}]
@@ -402,7 +436,7 @@ def remove(scene, objs) -> dict:
                 continue
             model = reimport._model_objects_of(root, tree)
             st = reimport._State(root, root, None)
-            st.cyl_specs, st.mech_specs, st.specs = reimport._take_apart(scene, root)
+            st.cyl_specs, st.mech_specs, st.specs, st.loop_specs = reimport._take_apart(scene, root)
             kept = [o for o in model if o.name not in gone_names]
             goners = [o for o in model if o.name in gone_names]
             mapping = {_uid(o): _uid(o) for o in kept if _uid(o)}

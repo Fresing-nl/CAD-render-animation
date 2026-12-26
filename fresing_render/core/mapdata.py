@@ -30,13 +30,17 @@ FILE_MOST = 300_000_000        # bytes, unpacked: a bigger answer is refused (25
 POINTS_MOST = 8_000_000        # points of the map in memory
 TAG_MOST = 400                 # characters of one tag's value kept
 
-KINDS = ("road", "rail", "river", "water", "coast", "land", "building", "tank", "quay", "fence", "tree", "trees")
+KINDS = ("road", "rail", "river", "water", "coast", "land", "building", "tank", "quay", "fence", "tree", "trees", "rail_point",
+         "rail_old")                               # the last two (task 0906a): turnouts, buffers …; lines without trains
 AREAS = ("water", "land", "building", "tank")      # always closed; a "quay" is a line or an area
 
 NO_ROAD = {"proposed", "construction", "razed", "abandoned", "disused", "planned", "demolished", "corridor", "elevator",
            "via_ferrata", "no", "bus_stop", "platform", "rest_area", "services", "traffic_island",
            "emergency_access_point", "street_lamp"}
 RAILS = {"rail", "light_rail", "tram", "narrow_gauge", "subway", "monorail", "funicular", "preserved", "miniature"}
+RAIL_POINTS = {"switch", "railway_crossing", "buffer_stop", "derail", "turntable", "traverser", "level_crossing", "crossing",
+               "tram_level_crossing", "tram_crossing", "signal", "milestone", "stop", "halt", "station", "tram_stop"}
+RAIL_OLD = ("abandoned", "disused", "razed", "dismantled", "demolished", "construction", "proposed", "planned")
 RIVERS = {"river", "canal", "stream", "ditch", "drain", "tidal_channel"}
 QUAYS = {"pier", "quay", "breakwater", "groyne", "jetty"}
 TANKS = {"storage_tank", "silo", "gasometer", "water_tank", "tank"}
@@ -497,6 +501,16 @@ def _water(tags: dict) -> str:
     return ""                                         # (a bay's or a sea's area only names it: the coast line draws it)
 
 
+def _old_rail(tags: dict) -> str:
+    """Why no train runs on this line ("" = one does, or it is no railway): "abandoned", "disused", "construction" …"""
+    v = tags.get("railway", "")
+    if v in RAIL_OLD:
+        return v
+    if v in RAILS:
+        return next((k for k in ("abandoned", "disused") if tags.get(k) in YES), "")
+    return next((k for k in RAIL_OLD if tags.get(f"{k}:railway") in RAILS), "") if not v else ""
+
+
 def kinds_of(tags: dict, closed: bool) -> list:
     """What a way or an area with these tags is: [(kind, what, is an area)] – mostly one, none for what is left alone."""
     out = []
@@ -519,13 +533,20 @@ def kinds_of(tags: dict, closed: bool) -> list:
             roadish = land in ("square", "roadway") and tags.get("area") not in YES and tags.get("place") != "square"
             if land and not roadish:
                 out.append(("land", land, True))
+        if tags.get("railway") in ("turntable", "traverser"):
+            out.append(("rail_point", tags["railway"], True))
     if tags.get("natural") == "coastline":
         out.append(("coast", "coastline", False))
     h = tags.get("highway", "")
     if h and h not in NO_ROAD and not (area and tags.get("area") in YES):
         out.append(("road", h, False))
-    if tags.get("railway") in RAILS:
+    old = _old_rail(tags)
+    if old:
+        out.append(("rail_old", old, False))
+    elif tags.get("railway") in RAILS:
         out.append(("rail", tags["railway"], False))
+    elif tags.get("railway") == "platform" and not area:
+        out.append(("rail_point", "platform", False))
     if tags.get("waterway") in RIVERS:
         out.append(("river", tags["waterway"], False))
     if tags.get("man_made") in QUAYS and not area:
@@ -698,6 +719,9 @@ def _things(raw: _Raw) -> tuple:
         tags = raw.node_tags[ref]
         if tags.get("natural") == "tree":
             things.append(Thing(f"node/{ref}", "tree", tags.get("leaf_type") or "tree", tags,
+                                points=np.asarray([raw.nodes[ref]], float), nodes=(ref,)))
+        if tags.get("railway") in RAIL_POINTS:
+            things.append(Thing(f"node/{ref}", "rail_point", tags["railway"], tags,
                                 points=np.asarray([raw.nodes[ref]], float), nodes=(ref,)))
     return things, missing, holes
 

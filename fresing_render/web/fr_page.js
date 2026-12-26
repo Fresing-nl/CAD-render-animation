@@ -207,6 +207,7 @@
   var floorY = ST.floor != null ? ST.floor : ST.model.min[2];
   var hasSea = !!ST.sea;
   var camera = new T.PerspectiveCamera(30, 1, R * 0.01, hasSea ? 30000 : R * 400);
+  camera.far = 30000;            // task 0852n: the ground, the quay reach further than a small machine's own distance // [around]
 
   // ---------------------------------------------------------------- under the sea (task 0143)
   // ST.under (the open sea only): the seabed, the cut-away box behind the stern (a box of water taken away, from the
@@ -572,6 +573,10 @@
   // ---------------------------------------------------------------- the sea
   var sea = null, seaUniforms = null, rippleTex = null;
   var ocean = null;                      // [sea] task 0407: the project's own ocean type (fr_sea.js)
+  var trail = null;                      // [wake] task 0844a: the water behind the vessel (fr_wake.js)
+  // task 0844b: vessels that sail, things that float (fr_sail.js)                                // [sail]
+  var SAIL = window.FRSail.setup({ T: T, M: M, ST: ST, page: page, toThree: toThree,              // [sail]
+    on: function () { return [on.sail !== false || filmOn, on.vessel !== false]; } });            // [sail]
   function rippleTexture(n) {
     // tileable ripples: sums of sines with whole wave numbers (so the picture wraps); xy = slope, a = foam noise
     var rnd = mulberry(7), waves = [], foamW = [];
@@ -719,6 +724,8 @@
           'normal = normalize(normal + (viewMatrix * vec4(-dr.x * kR, 0.0, -dr.y * kR, 0.0)).xyz);'].join('\n'));
     };
     ocean = window.FRSea.setup({ T: T, sea: S, material: seaMat, uniforms: seaUniforms });   // [sea]
+    trail = window.FRWake.setup({ T: T, wake: ST.wake, sea: S, material: seaMat });                // [wake]
+    SAIL.sea(seaMat);                                                                             // [sail]
     var seaBelow = null;
     if (UW) {                              // task 0143: open inside the cut-away box; seen from below too
       seaUniforms.uCutOn = { value: 0 };
@@ -972,6 +979,7 @@
     catcher.position.set(centre.x, floorY - R * 0.0005, centre.z);
     catcher.receiveShadow = true;
     scene.add(catcher);
+    if (ST.around.floor) { scene.remove(catcher); catcher = null; }    // a real floor takes the shadows // [around]
   }
 
   // ---------------------------------------------------------------- rain and spray (moved on the graphics card)
@@ -1054,6 +1062,7 @@
   var vesselGroup = new T.Group(), levelGroup = new T.Group(), stillGroup = new T.Group();
   vesselGroup.matrixAutoUpdate = levelGroup.matrixAutoUpdate = false;
   top.add(vesselGroup, levelGroup, stillGroup);
+  SAIL.hang(top, vesselGroup, levelGroup, stillGroup);                                            // [sail]
   scene.add(top);
   var mixer = null, meshes = [], baked = null, wet = [];
 
@@ -1472,16 +1481,24 @@
   function setupTubes(gltf) {
     var holders = [];
     gltf.scene.traverse(function (o) { if (o.userData && o.userData.fr_tube) holders.push(o); });
+    [stillGroup, levelGroup].forEach(function (g) {       // [ride] and those that stand still, or stay level
+      g.traverse(function (o) { if (o.userData && o.userData.fr_tube) holders.push(o); });     // [ride]
+    });                                                                                        // [ride]
+    SAIL.others().forEach(function (g) {                                                          // [sail]
+      g.traverse(function (o) { if (o.userData && o.userData.fr_tube) holders.push(o); });        // [sail]
+    });                                                                                           // [sail]
     if (!holders.length || !window.FRTubes) return Promise.resolve();
     var parser = gltf.parser;
     return Promise.all(holders.map(function (o) {
       var spec = o.userData.fr_tube, keys = window.FRTubes.KEYS.filter(function (k) {
         return typeof spec[k] === 'number' && spec[k] === Math.floor(spec[k]) && (k !== 'pay' || spec.pay_t != null);
       });
+      if (spec.rw != null) keys.push('rw');                                                    // [ride] task 0866a
       return Promise.all(keys.map(function (k) { return parser.getDependency('accessor', spec[k]); })).then(function (got) {
         var a = {};
         keys.forEach(function (k, i) { a[k] = got[i].array; });
         var tb = window.FRTubes.make(spec, a);
+        if (a.rw) window.FRRide.tube(tb, spec, a.rw);                                          // [ride]
         var src = null;
         o.traverse(function (c) {
           if (c.isMesh && !c.userData.frTube) {
@@ -1532,6 +1549,28 @@
     page.info.ropes = tubes.filter(function (tb) { return tb.rope; }).length;
     updateTubes(0);
   }
+  var rides = !!ST.ride && !!window.FRRide;                                                    // [ride]
+  function rideNow(t, tScene) {                                                                // [ride]
+    var tt = leadOn ? LEAD.t : ST.animated ? t : 0;                                            // [ride]
+    if (page.duration > 0) tt = tt % page.duration;                                            // [ride]
+    window.FRRide.now(M, ST.vessel, on.vessel !== false, tScene, tt, ST.time.start);           // [ride]
+    window.FRRide.now(SAIL.forRides, SAIL, true, SAIL.now(), tt, ST.time.start);           // [ride] // [sail]
+    window.FRRide.update();                                                                    // [ride]
+  }                                                                                            // [ride]
+  function setupRides(gltf) {      // [ride] the parts that move as one piece: their shares read from the file
+    var all = [];                                                                              // [ride]
+    top.traverse(function (o) { if (o.userData && o.userData.fr_ride) all.push(o); });         // [ride]
+    return Promise.all(all.map(function (o) {                                                  // [ride]
+      if (o.userData.fr_ride.line) { window.FRRide.shape(T, o, o.userData.fr_ride); return null; }           // [ride]
+      var spec = o.userData.fr_ride, keys = ['times', 'rw'].filter(function (k) { return spec[k] != null; });  // [ride]
+      return Promise.all(keys.map(function (k) { return gltf.parser.getDependency('accessor', spec[k]); }))    // [ride]
+        .then(function (got) {                                                                 // [ride]
+          var a = {};                                                                          // [ride]
+          keys.forEach(function (k, i) { a[k] = got[i].array; });                              // [ride]
+          window.FRRide.node(T, o, spec, a);                                                   // [ride]
+        });                                                                                    // [ride]
+    }));                                                                                       // [ride]
+  }                                                                                            // [ride]
   var ropeInv = new T.Matrix4();
   function updateRope(tb) {
     var R0 = tb.rope, lo = tb.a.lo, key = [], gone = false, i, c;
@@ -1563,6 +1602,7 @@
     for (var i = 0; i < tubes.length; i++) {
       var tb = tubes[i];
       if (tb.rope) { updateRope(tb); continue; }
+      if (tb.ride && window.FRRide.due(tb, t)) tb.last = null;      // [ride] the ship has moved on: its points too
       if (tb.last !== null && (!tb.moves || tb.last === t)) continue;
       tb.at(t);
       var d = tb.fill();
@@ -1878,6 +1918,35 @@
     document.documentElement.dataset.frProbe = JSON.stringify(out);
   }
 
+  // task 0852n: the quay, the ground, a hall round the machine. A hall's walls are seen from inside only (their looks are // [around]
+  // one-sided) and "cut" things are left out where they stand between the camera and the machine, or are the roof's while // [around]
+  // the camera is above it: surroundings._cutaway in the app                                       // [around]
+  var arMats = {};                                                                                  // [around]
+  function around(o) {                                                                              // [around]
+    var n = o;                                                                                      // [around]
+    while (n && !(n.userData && n.userData.fr_ar)) n = n.parent;                                    // [around]
+    if (!n) return;                                                                                 // [around]
+    var how = n.userData.fr_ar, cut = ST.around.cut;                                                // [around]
+    if (how !== 'still') o.castShadow = false;                                                      // [around]
+    if (how !== 'cut' || !cut || Array.isArray(o.material) || o.material.userData.fr_keep) return;                                 // [around]
+    if (arMats[o.material.uuid]) { o.material = arMats[o.material.uuid]; return; }                  // [around]
+    var m = arMats[o.material.uuid] = o.material.clone();                                           // [around]
+    arMats[m.uuid] = m;                                                                             // [around]
+    o.material = m;                                                                                 // [around]
+    m.onBeforeCompile = function (sh) {                                                             // [around]
+      sh.uniforms.uArC = { value: b2t(cut.c) };                                                     // [around]
+      sh.vertexShader = 'varying vec3 vArP;\n' + sh.vertexShader.replace('#include <project_vertex>', // [around]
+        '#include <project_vertex>\n  vArP = (modelMatrix * vec4(transformed, 1.0)).xyz;');         // [around]
+      sh.fragmentShader = 'uniform vec3 uArC;\nvarying vec3 vArP;\n' + sh.fragmentShader.replace(   // [around]
+        '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' +            // [around]
+        '  { vec3 d = vArP - cameraPosition, m = uArC - cameraPosition; float a = length(m), l = length(d);\n' + // [around]
+        '    float q = dot(d, m) / max(a * l, 1e-6), s = sqrt(max(1.0 - q * q, 0.0));\n' +          // [around]
+        '    if (s * a < ' + glf(cut.r * 1.15 + 0.3) + ' * q && l * q < a) discard;\n' +            // [around]
+        (cut.roof != null ? '    if (cameraPosition.y > ' + glf(cut.roof) + ' && vArP.y > ' + glf(cut.roof - 0.01) + ') discard;\n' : '') + // [around]
+        '  }');                                                                                     // [around]
+    };                                                                                              // [around]
+    m.customProgramCacheKey = function () { return 'fr-around'; };                                  // [around]
+  }                                                                                                 // [around]
   function prepare(gltf) {
     var root = gltf.scene;
     vesselGroup.add(root);
@@ -1885,11 +1954,13 @@
     var model = root.getObjectByName('Model') || root;
     page.gltf = gltf;                  // task 0135: the part tools read the file's face data and its meshes
     model.children.forEach(function (c) { c.userData.frPart = true; });    // a part's node: what a click picks
+    model.children.forEach(function (c) { if (c.userData.fr_ar) c.userData.frPart = false; });   // no part of the machine // [around]
     var moves = [];
     var welds = { beads: 0, heat: 0 };
     model.traverse(function (o) {
       if (o.isMesh) {
         o.castShadow = !!ST.shadows; o.receiveShadow = !!ST.shadows;
+        around(o);                                                                                  // [around]
         meshes.push(o);
         // task 0369: a weld's heat zone is a see-through strip 0.05 mm over its part: drawn over it, no shadow
         var wk = !Array.isArray(o.material) && o.material.userData && o.material.userData.fr_weld;
@@ -1941,11 +2012,13 @@
       }
       var vm = o.userData && o.userData.fr_vm;
       if (vm === 'STILL' || vm === 'LEVEL') moves.push([o, vm]);
+      if (vm && vm !== 'STILL' && vm !== 'LEVEL') moves.push([o, vm]);                            // [sail]
     });
     page.welds = welds.beads || welds.heat ? welds : null;
     if (ST.light) { baked = bakedLight(meshes); }
     moves.forEach(function (pair) {   // parts that keep their place in the world (or stay level)
       var g = pair[1] === 'STILL' ? stillGroup : levelGroup;
+      g = SAIL.group(pair[1]);                                                                    // [sail]
       var holder = g.getObjectByName('fr-holder');
       if (!holder) {
         holder = new T.Group();
@@ -1972,6 +2045,8 @@
       if (a && a.nodes !== undefined && !(a.nodes in page.nodes)) page.nodes[a.nodes] = o;
     });
     if (LEAD) prepareLead(gltf);      // task 0310
+    page.duration = Math.max(page.duration, (ST.sail.n - 1) / ST.sail.fps);                       // [sail]
+    page.animated = !!ST.animated && page.duration > 0;                                           // [sail]
     if (FILM) {                       // a film whose camera moves round a machine that stands still plays too
       page.duration = Math.max(page.duration, FILM.duration);
       page.animated = !!ST.animated && page.duration > 0;
@@ -2004,6 +2079,7 @@
   var MAX_DIST = controls.maxDistance;      // task 0252: a Film shot from further away lifts it (see setFilm)
   var HORIZON = Math.PI * 0.497;
   if (hasSea) controls.maxPolarAngle = HORIZON;
+  if (!hasSea && ST.around.floor) controls.maxPolarAngle = HORIZON;                                 // [around]
   // task 0143: the camera may dive (Camera under water); 0147 row 11: a saved view below the water or the floor is
   // shown where it is – no clamp while the camera is on a saved view, until the visitor drags
   var onView = false;
@@ -2039,6 +2115,7 @@
     return { pos: b2t(v.eye), target: b2t(v.target), fov: viewFov(v) };      // [hall]
   }                                                                          // [hall]
   function put(v) {
+    v = SAIL.along(v);                                                                            // [sail]
     camera.position.copy(v.pos);
     controls.target.copy(v.target);
     camera.fov = v.fov;
@@ -2058,6 +2135,7 @@
   // flying to a view (saved views, Reset view): 0.9 s, eased
   var fly = null;
   function flyTo(v, seconds) {
+    v = SAIL.along(v);                                                                            // [sail]
     fly = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, to: v,
             t0: performance.now(), ms: 1000 * (seconds == null ? 0.9 : seconds) };
     stopTurn();
@@ -2130,6 +2208,29 @@
     wake();
     return true;
   };
+  // task 0844b: the view stays where it is, or goes along with a vessel. Switched on while she is out of the picture it // [sail]
+  // flies to her; otherwise nothing jumps                                                        // [sail]
+  page.sailViews = ST.sail.ships.map(function (h, k) { return { k: k, name: h.name, sails: h.sails }; }) // [sail]
+    .filter(function (v) { return v.sails; });                                                    // [sail]
+  page.following = function () { return SAIL.following(); };                                      // [sail]
+  page.setFollow = function (k) {                                                                 // [sail]
+    var far = new T.Vector3();                                                                    // [sail]
+    fly = null;                                                                                   // [sail]
+    SAIL.follow(k);                                                                               // [sail]
+    k = SAIL.following();                                                                         // [sail]
+    if (k >= 0 && !filmOn) {                                                                      // [sail]
+      far = SAIL.place(k, far).sub(controls.target);                                              // [sail]
+      far.y = 0;                                                                                  // [sail]
+      if (far.length() > ST.sail.ships[k].long) {                                                 // [sail]
+        far.sub(SAIL.at);                                                                         // [sail]
+        flyTo({ pos: camera.position.clone().add(far), target: controls.target.clone().add(far), fov: camera.fov }); // [sail]
+      }                                                                                           // [sail]
+    }                                                                                             // [sail]
+    moved = true;                                                                                 // [sail]
+    wake();                                                                                       // [sail]
+    changed('follow');                                                                            // [sail]
+  };                                                                                              // [sail]
+  page.sailState = function () { return SAIL.state(); };     // tests, the PC check               // [sail]
   page.drawInfo = function () {           // tests: what one picture costs (draw calls, triangles, programs)
     var r = renderer.info;
     return { calls: r.render.calls, triangles: r.render.triangles, programs: (r.programs || []).length,
@@ -2202,6 +2303,7 @@
     // the point the camera turns about when the visitor drags out of the film: as far ahead as the model's middle
     fwdTmp.set(0, 0, -1).applyQuaternion(camera.quaternion);
     var d = Math.max(fwdTmp.dot(centre.clone().sub(camera.position)), R * 0.3);
+    d = Math.max(fwdTmp.dot(SAIL.place(Math.max(SAIL.following(), 0), new T.Vector3()).sub(camera.position)), R * 0.3); // [sail]
     controls.target.copy(camera.position).addScaledVector(fwdTmp, d);
   }
   function startCard(kind) {
@@ -2260,6 +2362,7 @@
         changed('card');
       }
     }
+    applyItems();                                                                          // [wake] // [sail]
     limitPolar();
     wake();
     changed('film');
@@ -2304,6 +2407,10 @@
     if (kind === 'LINEAR') return p;
     if (kind === 'EASE_IN') return 1 - Math.cos(p * Math.PI / 2);
     if (kind === 'EASE_OUT') return Math.sin(p * Math.PI / 2);
+    if (kind === 'MACHINE') {              // core/real_speed.machine, ramps of 15 %
+      if (p < 0.15) return p * p / 0.255;
+      return p > 0.85 ? 1 - (1 - p) * (1 - p) / 0.255 : (p - 0.075) / 0.85;
+    }
     return 0.5 - 0.5 * Math.cos(Math.PI * p);
   }
   function rowWindow(r) {
@@ -2580,6 +2687,9 @@
     var theta = Math.atan2(off.x, off.z) * 180 / Math.PI, phi = Math.acos(T.MathUtils.clamp(off.y / d, -1, 1)) * 180 / Math.PI;
     var p = ['orbit=' + theta.toFixed(1) + ',' + phi.toFixed(1) + ',' + (d / R).toFixed(4),
              'at=' + [controls.target.x, controls.target.y, controls.target.z].map(function (x) { return x.toFixed(3); }).join(',')];
+    var own = controls.target.clone().sub(SAIL.at);                                               // [sail]
+    p[1] = 'at=' + own.toArray().map(function (x) { return x.toFixed(3); }).join(',');            // [sail]
+    if (SAIL.following() !== ST.sail.follow) p.push('follow=' + SAIL.following());                // [sail]
     if (Math.abs(camera.fov - FOV) > 0.05) p.push('fov=' + camera.fov.toFixed(1));
     if (moving() || page.paused || page.animated) p.push('time=' + elapsed.toFixed(2));
     if (page.paused) p.push('paused=1');
@@ -2602,6 +2712,8 @@
   var on = {};
   page.items = [];
   if (hasSea) page.items.push('sea');
+  page.items.push('wake');                                                                         // [wake]
+  page.items.push('sail');                                                                        // [sail]
   if (ST.vessel && !ST.vessel.keep) page.items.push('vessel');   // task 0189: kept on when a sea cable hangs from it
   if (!plain) page.items.push('sky');
   if (ST.haze) page.items.push('haze');
@@ -2638,6 +2750,8 @@
   }
   function applyItems(first) {
     if (sea) sea.visible = on.sea !== false;
+    if (trail.show(on.wake !== false && on.sea !== false) && !first) warm(2500);                   // [wake]
+    if (ST.wake.sails && on.sail === false && !filmOn) trail.show(false);                  // [wake] // [sail]
     if (rain) rain.visible = on.rain !== false;
     if (spray) spray.visible = on.rain !== false && on.sea !== false;
     wet.forEach(function (m) {
@@ -2971,6 +3085,7 @@
     : hasSea ? [[ST.model.min[0], midY, ST.sea.level], [ST.model.max[0], midY, ST.sea.level]] : [];
   var prevGap = hullEnds.map(function () { return 0; });
   var lowest = hasSea ? ST.sea.level + 1.5 * (ST.sea.amp || 0.25) + 0.3 : floorY;   // the camera stays above this
+  if (!hasSea && ST.around.floor) lowest = floorY + 0.05;                                           // [around]
 
   // task 0143: under the sea
   var underNow = false;
@@ -3013,6 +3128,7 @@
     var dist = camera.position.distanceTo(controls.target);
     var r = Math.min(R * 1.15, Math.max(dist * 1.5, R * 0.06));
     var c = r < R ? controls.target : centre;
+    c = filmOn ? SAIL.place(Math.max(SAIL.following(), 0), new T.Vector3()) : controls.target;    // [sail]
     sun.target.position.copy(c);
     sun.position.copy(c).addScaledVector(sunDir, R * 2.5);
     var cam = sun.shadow.camera;
@@ -3035,6 +3151,8 @@
     page.time = elapsed;
     if (filmOn) filmPose(t, performance.now());          // task 0252: the camera follows the video's camera
     var tScene = ST.time.start + t;
+    tScene = SAIL.time(leadOn ? LEAD.t : filmTime(t), tScene);                                    // [sail]
+    SAIL.carry(filmOn ? [] : [camera.position, controls.target].concat(fly ? [fly.pos, fly.target, fly.to.pos, fly.to.target] : [])); // [sail]
     var dist = camera.position.distanceTo(controls.target);
     camera.near = T.MathUtils.clamp(dist * 0.01, 0.002, 20);
     camera.updateProjectionMatrix();
@@ -3057,6 +3175,7 @@
     else if (mixer) mixer.setTime(ST.animated ? t : 0);
     if (merged && merged.active) merged.sync();   // task 0734: a part a slider moved is drawn by itself
     if (wantPlaces) placeProbe();
+    if (rides) rideNow(t, tScene);  // [ride] task 0866a: cables, hoses, chains between two things that move apart
     if (tubes.length) {            // the moment the mixer shows: the animation repeats (t = its length is its start)
       var tt = leadOn ? LEAD.t : ST.animated ? t : 0;
       if (page.duration > 0) tt = tt % page.duration;
@@ -3076,9 +3195,14 @@
       levelGroup.matrix.copy(vOn ? toThree(M.vesselMatrix(ST.vessel, tScene, 'LEVEL')) : ONE);
       vesselGroup.matrixWorldNeedsUpdate = levelGroup.matrixWorldNeedsUpdate = true;
     }
+    SAIL.move();                                                                                  // [sail]
     var tSea = hasSea && ST.sea.moving ? tScene : 0;
     if (sea) seaUniforms.uTime.value = tSea;
     ocean.time(tSea);                                                                          // [sea]
+    var tw = leadOn ? LEAD.t : ST.animated ? t : 0;       // the film's own moment, as the parts   // [wake]
+    if (!ST.animated && !leadOn && ST.wake.plays) tw = t % ST.wake.plays;      // (no part moves in the film: the water does) // [wake]
+    if (page.duration > 0) tw = tw % page.duration;                                                // [wake]
+    trail.time(ST.time.start + tw, tSea, 2 * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.height); // [wake]
     if (UW) {                              // task 0143: the seabed's drift; the water round a camera under it
       var tb2 = ST.animated ? t : 0;
       if (page.duration > 0) tb2 = tb2 % page.duration;
@@ -3110,6 +3234,7 @@
     }
     if (spray && hullEnds.length && spray.visible) {
       var vmB = vOn ? M.vesselMatrix(ST.vessel, tScene) : null;
+      vmB = SAIL.matrix('');                                                                      // [sail]
       var limit = 0.25 * seaUniforms.uAmpOwn.value;
       for (var e = 0; e < hullEnds.length; e++) {
         var end = hullEnds[e];
@@ -3272,6 +3397,8 @@
     page.ready = true;
     setLevel(level);
     applyItems(true);
+    SAIL.time(leadOn ? LEAD.t : filmTime(elapsed), ST.time.start + elapsed);                      // [sail]
+    SAIL.follow(Q.has('follow') ? parseInt(Q.get('follow'), 10) : ST.sail.follow);                // [sail]
     firstView();
     if (page.newerText) note(page.newerText, 12);             // task 0353: a page of a newer format, said once
     if (Q.get('film') === '1') page.setFilm(true, false);    // task 0252: a link to the Film
@@ -3296,6 +3423,14 @@
   loader.setMeshoptDecoder(T.MeshoptDecoder);
   // task 0175: in a packed page the model is unpacked by the browser's own gzip (DecompressionStream). (A data:
   // address read the 40 MB demo page's text in 0.8-1.3 s, atob and a loop in 0.15 s: the loop stays.)
+  page.wakeState = function () { return { kind: trail.kind, on: trail.on, ready: trail.ready, points: trail.points }; }; // [wake]
+  // the fields at places of the sea [[x, y], …], by the shader itself (fr_wake.js probe): tests, the PC check // [wake]
+  page.wakeProbe = function (places) { return trail.probe(renderer, places); };                    // [wake]
+  (function () {                                                                                   // [wake]
+    var el = document.getElementById('fr-pic-wake');                                               // [wake]
+    var said = function (e) { page.errors.push('wake: ' + (e && e.message || e)); mark(); };       // [wake]
+    if (el) trail.load(textBytes(el.textContent.trim())).then(function () { warm(1500); wake(); mark(); }).catch(said); // [wake]
+  })();                                                                                            // [wake]
   function textBytes(text) {
     var s = atob(text), a = new Uint8Array(s.length);
     for (var k = 0; k < s.length; k++) a[k] = s.charCodeAt(k);
@@ -3324,6 +3459,7 @@
             judgeModel(gltf);
             prepare(gltf);
             setupTubes(gltf).then(setupRopes)                                 // tasks 0142, 0613c
+              .then(function () { return setupRides(gltf); })                 // [ride] task 0866a
               .then(function () { return setupStock(gltf); })                 // task 0575
               .then(function () { page.info.doors = doorsBent = window.FRDoors.setup(T, top, page.nodes, meshes); })   // [bent]
               .then(function () { batchParts(gltf); resize(); oneLess(); }, bad);

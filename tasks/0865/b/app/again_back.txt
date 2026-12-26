@@ -1,0 +1,6 @@
+Info: Imported test_bodies_a.step (from cache: file unchanged since last import)
+Info: SUPPLIER UNIT is split into 12 parts, one per body. One part again (right-click a body) undoes it
+window on the first model: Lost – it hangs on one body alone: Work on the first (ARM)
+window on the copy     : Nothing hangs on one body alone: nothing of your work is lost
+Info: SUPPLIER UNIT is one part again. Ctrl+Z brings the split back
+after: joints [] | message: SUPPLIER UNIT is one part again. Ctrl+Z brings the split back
