@@ -59,11 +59,14 @@ one after the other: it came on top and had no limit.
   old code, faults of every kind: no other mode. It found five faults in the time limits and the processes, all mended (the
   worst: a slow answer about the pinned assets pack would have failed a run). One more found while mending: an answer from
   before the wait for a docs run could be taken for a new one.
-- 699 tests of the CI tools and the merge train green on the web machine; `[full run]` 51865637565 (still going at this push).
+- 699 tests of the CI tools and the merge train green on the web machine; `[full run]` 51865637565 green (second attempt, see Runs).
 
 **Open points:**
 - With GitHub slow **all the time**, the 150 s for the mode can end in "full" where the old code might have found docs or
   catch-up after minutes. That only tests more, never less.
 - The wait for a docs run that is still going (up to 6 min) stays: it decides the mode and saves a full run. In that one
   case the precheck can take longer than 5 minutes.
-- Runs: one lane run, one `[full run]`.
+- Runs: one lane run, one `[full run]` with one job run again: real app r56 hung in the checkout's `git fetch` until its
+  15-minute limit, before any test began; run again, green.
+- For the lead: that checkout hang is not this task's fault and is not mended here. On 25 Dec it also stopped pieces of
+  0884b, 0903a and 0883b. A short time limit and a second try on the checkout step would save 15 minutes each time.
