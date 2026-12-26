@@ -54,7 +54,7 @@ def rig(look):
             i = f"kelly_{k + 1}"
             nodes.append(Node(i, names[k], "drill", axis, "slide", (lambda c, a, k=k: -min(c["kelly"], first(c) + k * out)) if k < 3 else lambda c, a: -c["kelly"], (0.0, 0.0, 1.0)))
             puts.append(Put("kelly_tube", {"long": round((long + .05 * k) * s, 3), "r": round(r * s, 4), "part": k, "drop": round(UNDER * s, 3)}, i, p(AXIS, 0, LOW), "arm"))
-        puts += [Put("kelly_swivel", {"r": s}, "kelly_4", swivel, "arm"), Put("drill_" + v.bit, {"wide": round(wide, 3), "high": round(1.37 * s, 3), "r": s}, "kelly_4", p(AXIS, 0, LOW - .08), "tool")]
+        puts += [Put("kelly_swivel", {"r": s}, "kelly_4", swivel, "arm"), Put("drill_" + v.bit, {"wide": round(wide, 3), "high": round(1.30 * s, 3), "r": s}, "kelly_4", p(AXIS, 0, LOW - .08), "tool")]
         lines = []
         for k in range(5):
             y, z = -.66 - .055 * (k % 2), n.get("saddle", SADDLE)

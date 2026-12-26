@@ -1,7 +1,7 @@
 """Driver's places of building-site machines (task 0891g): cabs of ``earth_cabs`` in other outlines, and roofs on posts over an open seat."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 
 from .. import earth_kit as X
@@ -80,5 +80,6 @@ def _canopy(i, label, q, weight=2):
     return Place(i, label, canopy(q), weight=weight, asks=("floor", "top", "seat", "room"), mounts=mounts(q), gives=("roof",))
 
 
-MODULES = (C._place("dozer_cab", "Cab with a door on both sides", DOZER, 5), _canopy("dozer_canopy", "Roof on thick posts", CANOPY), _canopy("roller_canopy", "Roof on thick posts", Roof(.075, .045)), _canopy("light_roof", "Roof on thin posts", LIGHT))
+MIXER = replace(C.SITE, mirrors=0.0, seat=.58)                              # (no mirrors: the shovel's arms pass close by it)
+MODULES = (C._place("mixer_cab", "Small cab", MIXER), C._place("dozer_cab", "Cab with a door on both sides", DOZER, 5), _canopy("dozer_canopy", "Roof on thick posts", CANOPY), _canopy("mixer_roof", "Roof on thin posts", replace(LIGHT, over=(.03, .10, .04))), _canopy("roller_canopy", "Roof on thick posts", Roof(.075, .045)), _canopy("light_roof", "Roof on thin posts", LIGHT))
 del np

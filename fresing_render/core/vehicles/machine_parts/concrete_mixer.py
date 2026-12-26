@@ -18,7 +18,7 @@ from .loader_bodies import fender, ladder, lamp, louvres
 from .site_shell import letters
 
 ASKS = ("rear", "nose", "under", "floor", "deck", "width", "wheelbase", "top", "tyre_r", "tyre_w", "arm", "n")
-REST, ASIDE, TIPS = 15.0, 14.0, 27.0
+REST, ASIDE, TIPS = 15.0, 14.0, 23.0
 SHELL = ((-1.62, 0.0), (-1.62, .42), (-1.47, .72), (-1.04, 1.0), (-.22, 1.0), (1.10, .53), (1.90, .48))         # the drum: (u, r), as shares
 DRUM = (Move("drum_turn", "Drum turned on the frame", 0.0, 180.0, "°", 5.0), Move("drum_tip", "Drum's mouth lowered", 0.0, TIPS, "°", 1.0), Move("drum_spin", "Drum turned round", -360.0, 360.0, "°", 5.0), Move("chute", "Chute folded out", 0.0, 140.0, "°", 5.0))
 ARM = (Move("raise", "Shovel's arms at", -34.0, 64.0, "°", 1.0, -30.0), Move("tip", "Shovel tipped back", -65.0, 15.0, "°", 1.0, 0.0), Move("gate", "Shovel's gate open", 0.0, 70.0, "°", 2.0))
@@ -154,17 +154,29 @@ def body(v):
 
 @drawn
 def axle(v):
-    """The cast axle of a wheel loader, its ends made for wheels that steer: a fork each with the pin the wheel turns about."""
+    """The cast axle of a wheel loader, its ends made for wheels that steer: a slim arm goes on into the rim, to the pin the wheel turns about."""
     m = EW.axle(v)
     parts = [p for p in m.parts if p.name != "HUB"]
     if not X.near():
         return Model(parts)
     t, r = max(v.track, .12), v.r
-    n = pick(22, 9, 5)
+    y1 = t + v.wide - .4 * .694 * r / .24 + .08                       # the pin: the wheel's middle (``wide`` = to its disc, a tyre is .694 of its radius wide)
+    n = pick(22, 6, 5)
     for s in BOTH:
-        y = s * (t - .02)
-        parts += [tube("STEERING PIN", "castiron", [(0, y, -r * 1.30), (0, y, r * 1.30)], r * .42, n), *[P.drum("AXLE FORK", "castiron", r * .66, .70 * r, 1.12 * r, (0, y, 0), (0, 0, e), .008 if K.close() else 0, n) for e in BOTH]]
+        parts += [P.spun("AXLE ARM", "castiron", [(0, t - .03), (r * .95, t - .03), (r * .95, t + .01), (r * .56, t + .08), (r * .44, y1 - .05), (0, y1 - .02)], (0, 0, 0), (0, s, 0), n),
+                  tube("STEERING PIN", "castiron", [(0, s * y1, -r * .98), (0, s * y1, r * .98)], r * .30, n),
+                  *[P.drum("AXLE FORK", "castiron", r * .46, .52 * r, .90 * r, (0, s * y1, 0), (0, 0, e), 0, n) for e in BOTH],
+                  *[X.slab("AXLE FORK", "castiron", rounded([(-r * .34, s * (y1 - r * 1.35)), (r * .34, s * (y1 - r * 1.35)), (r * .34, s * y1), (-r * .34, s * y1)][::s], .01, 1), TOP, *sorted((e * r * .52, e * r * .74)), 0) for e in BOTH],
+                  P.box("AXLE FORK", "castiron", -r * .34, r * .34, *sorted((s * (y1 - r * 1.40), s * (y1 - r * 1.05))), -r * .73, r * .73, 0)]
     return Model(X.flat(parts))
+
+
+@drawn
+def knuckle(v):
+    """What turns with a steered wheel: the boss between the fork's arms, its stub to the wheel's disc."""
+    n = pick(22, 9, 5)
+    r = v.r / .6
+    return Model([P.drum("KNUCKLE", "castiron", r * .46, -.50 * r, .50 * r, (0, 0, 0), (0, 0, 1), 0, n), tube("KNUCKLE", "castiron", [(0, 0, 0), (0, v.wide, 0)], r * .48, n)])
 
 
 # --------------------------------------------------------------------------------------------- the drum
@@ -467,7 +479,7 @@ def arms(v):
             ya, yb = s * (w - t + .004), s * (w - .155 * k)
             out += [tube("CYLINDER PIN", "castiron", [(x, ya, z), (x, yb, z)], r, pick(22, 9, 5)), P.spun("PIN EYE", "body", [(r * .98, 0), (r * 1.9, 0), (r * 1.7, .030 * k), (r * .98, .030 * k)], (x, ya, z), (0, -s, 0), pick(26, 10, 5))]
         out += few(X.pipe([(.14 * L, s * (w - t - .016), .03 * k), (.30 * L, s * (w - t - .016), .05 * k), (tx - .05 * k, s * (w - t - .016), tz + .012 * k)], .009, .10), X.clamp((.24 * L, s * (w - t), .043 * k), (0, -s, 0), (1, 0, .1), 1, .03, .009))
-    xc = L - .30 * k
+    xc = L - .17 * k
     r = .052 * k
     out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(32, 12, 6)).moved(t=(xc, 0, -.02 * k)))
     return Model(X.flat(out))
@@ -541,7 +553,7 @@ def gate(v):
 FILL = (Field("fill", "Concrete in the drum", (Option("none", "Empty", 2), Option("full", "Filled", 2))),)
 F = ("deck", "width", "n")
 MODULES = (
-    Run("mixer_wheels", "Four wheels that all steer", None, asks=EW.ROWS, wheels=EW.four, shapes={"wheel": "block_wheel", "axle": "mixer_axle"}), Shape("mixer_axle", "Axle for wheels that steer", axle, asks=("track", "r", "driven", "steered", "wide")),
+    Run("mixer_wheels", "Four wheels that all steer", None, asks=EW.ROWS, wheels=EW.four, angle={"all": 28.0, "front": 32.0}, shapes={"wheel": "block_wheel", "axle": "mixer_axle", "spindle": "mixer_knuckle"}), Shape("mixer_knuckle", "Steered hub", knuckle, asks=("long", "wide", "r")), Shape("mixer_axle", "Axle for wheels that steer", axle, asks=("track", "r", "driven", "steered", "wide")),
     Body("mixer_frame", "Chassis with tanks", body, asks=ASKS), Extra("mixer_drum", "Drum that turns on the frame", None, asks=ASKS, rig=drum, moves=DRUM, fields=FILL),
     Arm("mixer_shovel", "Loading shovel with a gate", None, asks=ASKS, rig=shovel, moves=ARM, head="shovel", stands={"half": {"raise": .4}, "up": {"raise": 1.0}}, digs=True),
     Shape("mixer_turntable", "Turntable", turntable, asks=F), Shape("mixer_cradle", "Drum's frame", cradle, asks=F), Shape("mixer_drum", "Drum", shell, asks=F), Shape("mixer_blades", "Spirals in the drum", blades, asks=F), Shape("mixer_concrete", "Concrete", concrete, asks=F),

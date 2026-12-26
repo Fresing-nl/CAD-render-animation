@@ -45,7 +45,7 @@ def rig(look):
         rest = round(max(.3 * far, min(far, long - LOW * s + .30)), 1) if v.pile != "none" else round(.3 * far, 1)
         at = p(AXIS, 0, LOW)
         eye = p(AXIS, 0, LOW + TALL + .10)
-        R = mast_rig(v, base, (-18.0, 18.0), (-18.0, 18.0), sections(top), look, ((lambda at_: at_("hammer", eye, "mast")), AXIS), wind=lambda c: -c["hammer"], lie=72.0, reach=8.0)
+        R = mast_rig(v, base, (-18.0, 18.0), (-12.0, 12.0), sections(top), look, ((lambda at_: at_("hammer", eye, "mast")), AXIS), wind=lambda c: -c["hammer"], lie=72.0, reach=8.0)
         nodes = [Node("hammer", "Hammer", "mast", at, "slide", lambda c, a: c["hammer"], (0.0, 0.0, 1.0)), Node("drop_weight", "Drop weight", "hammer", at, "slide", lambda c, a: c["blow"], (0.0, 0.0, 1.0))]
         half = WIDE[v.pile]
         out = .26 if half[1] > .5 else 0.0                            # so much farther out the hoses leave the mast beside the wide cap of the sheet piles

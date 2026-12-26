@@ -1368,7 +1368,7 @@
     "piling_rig",
     "72",
     "",
-    "side=18",
+    "side=12",
     "30,6,6 0,0,9 40 1.3",
     ""
    ],
@@ -1609,7 +1609,7 @@
     "self_mixer",
     "35",
     "",
-    "drum_turn=90,drum_tip=27,chute=60",
+    "drum_turn=90,drum_tip=23,chute=60",
     "corner",
     ""
    ],
@@ -1618,7 +1618,7 @@
     "2.5 m³, open under a roof",
     "self_mixer",
     "25",
-    "place=light_roof,extra_fill=full",
+    "place=mixer_roof,extra_fill=full",
     "",
     "corner",
     ""
