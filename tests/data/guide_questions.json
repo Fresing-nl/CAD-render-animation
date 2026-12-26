@@ -363,5 +363,7 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["cables from the ground into the ground", ["ground-cables"]],
+ ["bury a cable in a trench", ["ground-cables"]]
 ]
