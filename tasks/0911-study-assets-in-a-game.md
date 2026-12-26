@@ -106,7 +106,7 @@ animations/control on vehicle, like the back doors on a trailer or crane on a bo
 
 **What the app would have to add for a game:** weight, height of the middle of weight and spring numbers per road vehicle – **I guessed them for this trial.** The boats have theirs already. The van has no doors that open yet.
 
-**Simplified in the trial:** boats do not disturb the water beyond foam and wake, and the quay is only a wall to them; the tipper is empty; other traffic drives through you; telehandlers and trains are not in it.
+**Simplified in the trial:** boats do not disturb the water beyond foam and wake, and the quay is only a wall to them; the tipper is empty; other traffic drove through you (changed in round 3); telehandlers and trains are not in it.
 
 **Tasks to brief (his choice).** Prototypes for all three are on the branch.
 
@@ -117,6 +117,53 @@ animations/control on vehicle, like the back doors on a trailer or crane on a bo
 | C. "For a game engine" at the 3D export | what is in the file: [GAME-EXPORT.md](0911/GAME-EXPORT.md) | `unpack.py`, `make_vehicles.py`, `make_boats.py` | Opus · Medium |
 
 A and B can run side by side; C is best after A, as it writes A's levels.
+
+### Round 3 (26 Dec 2026): his second run, wheels that fly, boats that go with the wave, a configurator
+
+The owner, after round 2: *"The ships move, but not the same as the visual waves actually around the ship. There are some visual bugs for the vehicles. and when driving with a car/truck when going
+down into a bump the wheels follows them directly on the ground when in real life they would have flown over the ground."* And: *"Could we also get a vehicle configurator and randomizer? for this test."*
+
+**His PC with round 2's zip (RTX 3090, 1920 x 1080; pictures per second, in brackets the slowest 1 in 100 in ms).** Loading about 1 second a map.
+
+| Map | View | 20 | 160 | 640 vehicles | 640, all in full (as in round 1) |
+| --- | --- | --- | --- | --- | --- |
+| Village | street | 611 (2.5) | 538 (2.7) | 324 (4.4) | 185 (6.2) |
+| | air | 566 (2.7) | 519 (2.7) | 344 (3.7) | 181 (6.1) |
+| Town | street | 662 (2.2) | 614 (2.5) | 354 (3.9) | 192 (6.2) |
+| | air | 721 (2.1) | 640 (2.3) | 379 (3.7) | 198 (6.2) |
+| Countryside | street | 529 (2.8) | 513 (2.9) | 355 (4.0) | 182 (6.6) |
+| | air | 573 (2.7) | 540 (2.7) | 393 (3.2) | 186 (6.4) |
+| Sea, four kinds | beside a boat / air | 249 – 323 / 250 – 254 (4.0 – 4.9) | | | |
+
+**Far levels nearly double the speed with 640 vehicles** (185 → 324). At sea the card itself needs 2.0 – 3.4 ms of the ~4 ms a picture takes.
+
+**What was wrong, and what it does now** (all measured on the web machine, no graphics card)
+
+| He saw | Cause | Now |
+| --- | --- | --- |
+| Boats not with the waves | **my fault: they rolled the wrong way round.** My checks of round 2 looked at the numbers inside, not at the boat as she is drawn, so they stayed green | checked as drawn, at bow, stern and both sides, against the water there (1 = exactly with the wave): up and down 0.97 – 1.00, bow to stern 0.72 – 0.98, side to side 0.5 – 0.9 for the two smaller boats in waves of 2 m and more, 0.2 once (work boat under way, Atlantic). The 80 m ship lies across several waves and goes less with each, as a long ship does |
+| Wheels stuck to the road | wheels had no weight of their own and were simply put on the ground | each wheel has weight, a tyre that only pushes, and a spring with stops. In the air everything falls at 9.81 m/s². Over a 30 cm crest at 80 km/h: van 0.48 s and bus 0.90 s with all wheels in the air, truck and trailer wheels up to 0.67 m up; at 20 km/h no wheel leaves the road by more than 6 cm |
+| Visual faults | seen in pictures of every vehicle from close by: rims one could look through, torn shapes far away, axles leaning the wrong way, the low loader's rear wheels steering with the truck, wheels 3 cm over or in the ground, the camera inside houses; I cannot know whether these are the ones he meant | repaired |
+| Traffic | it knew nothing of others | brakes, gives way, turns off at crossings. 90 s in the town with 160 vehicles: no jumps, none turning on the spot; at crossings a nose still cuts into another now and then (town 1.6 % of the looks, country 0.3 %, village with 20 vehicles 2 of 900) |
+
+**A find for the app:** the rim of the light truck wheel faces **inwards**. Blender draws both sides of a face, so nobody sees it there; a game or a 3D page that draws only the front looks through the rim. Belongs in task A or C.
+
+**Another one, in the vehicle work not yet on `main`** (branch `claude/blissful-sagan-1mh2iq`, 4b03fad6a): the old bonneted truck with the headlamps "Four square blocks" (`lamp_blocks`) stops with an error (`parts.py` line 92, "'NoneType' object has no attribute 'lamp'"). Left out of the configurator.
+
+**Configurator and randomizer.** Key **B** beside a truck: design, cab, bumper, grille, headlamps, visor, mirrors, axles, body, rims, mudguards, light bar, bull bar, stack, two colours; the same for the trailer.
+**N**: a random truck. **M**: twelve random kinds for the traffic. What does not go together gives way, and the panel says so.
+
+- The parts and the rules are the **app's own**: the exporter asks the app for thousands of variants and keeps every part with the choices it depends on. 6 trucks and 10 trailers, from 192 combinations (container trailer) to 12 million (town truck).
+- **Proof:** per design 100 vehicles with choices drawn at random, compared part for part with what the app makes: **100 of 100 the same for all 16**.
+- In the game a random vehicle is built in 24 ms, the slowest 86 (web machine); the parts are 179 MB, about 34 in the zip.
+- Not in it: van, bus, forklifts, boats; and the app's own weight limit, so a combination it would call too heavy can appear (in one proof of the electric truck: 3 of 103).
+
+| | |
+| --- | --- |
+| ![](0911/img/panel.jpg) The panel (key B) | ![](0911/img/random.jpg) Nine random trucks |
+| ![](0911/img/jump.jpg) Over the crest at 80 km/h | ![](0911/img/with_the_wave.jpg) Balls put where the water is calculated: drawn waves, balls and boat agree |
+
+**Still guessed:** weights, springs and tyres of the road vehicles. The boats' rolling is held back more than in the app, so that they go with the wave; they swing out in 4.7 / 3.0 / 7.3 s instead of 4.1 / 2.6 / 6.5 s.
 
 ### 1. What goes across
 
@@ -133,7 +180,7 @@ A and B can run side by side; C is best after A, as it writes A's levels.
 | Hanging hoses and cables | the still shape goes across; moving **again** (engine's rope) or a table per position | read in, still only; moving not tried |
 | Crawler tracks, digging chains | links repeated along the loop from one number, worked out in the engine | not tried |
 | Steering, rolling wheels, trailer | as it is: axle places, wheel sizes, coupling point; about 40 lines work out the driving | tried |
-| Suspension, tyre grip, weight transfer | **again**, with the engine's vehicle physics | springs tried (round 2); tyre grip not |
+| Suspension, tyre grip, weight transfer | **again**, with the engine's vehicle physics | springs tried (rounds 2 and 3, wheels leave the road); tyre grip not |
 | Ready moves and films | baked as a clip in the .glb, plays at once | tried (5 s crane film) |
 | Paint colour, a scheme, a colour per copy | as it is: all plain looks in one tiny picture; 640 trucks each their own colour in one draw | tried |
 | Glass | as it is, see-through | tried |
@@ -258,16 +305,16 @@ GPL code (excerpt). Whoever decides on Unreal opens that page himself: it refuse
 2. **Which engine first, if ever?** Godot · Unreal · Unity. **Recommended: Godot** – free, tried, and 0793 uses it.
 3. **How do looks go across?** a) colours + a small repeating structure + one soft dirt picture · b) everything baked in one big picture. **Recommended: a**, sharp close by and small.
 4. **Which maps may leave the house?** a) invented ones only · b) real places too, with OpenStreetMap's duties. **Recommended: a**, until a lawyer has looked at b.
-5. **Run the trial on your PC?** – **done for round 1; round 2's numbers to come.** **Recommended: yes**, five minutes; it gives the only numbers missing here.
+5. **Run the trial on your PC?** – **done for rounds 1 and 2**; round 3's impression is his to give.
 
-### The trial on your PC, round 2 (about ten minutes)
+### The trial on your PC, round 3 (about ten minutes)
 
-`Fresing game trial.zip` (79 MB) was sent in the chat of this task. This version was tried on Linux only; round 1's ran on his Windows PC. Steps stand in the chat; the keys stand on the screen.
-**1 Play the village** · **2 Play at sea** · **3 Measure the village** · **4 Measure the sea**; send back `result_village.txt` and `result_sea.txt`.
+`Fresing game trial.zip` (112 MB) was sent in the chat of this task; this version was tried on Linux only. Steps stand in the chat, the keys on the screen.
+**1 Play the village**: Tab to the truck, **B** panel, **N** random truck, **M** random traffic; the yellow humps and the long crest lie ahead of it · **2 Play at sea** · **3** and **4** measure; send back `result_village.txt` and `result_sea.txt`.
 
 ### About this task
 
 - **Not tried, plainly:** Unreal, Unity, tyre grip, moving hoses, people that walk, trains, lamps, wear on vehicles, loading a map in squares.
 - **For 0793:** Godot 4.8 read the WebP pictures inside our .glb here; the points' packing is what stopped the untouched file.
 - Three helper agents only read web pages; most licence pages refused them, so I read the texts' copies on GitHub where there were any. No independent tester.
-- Opus · Medium was right. The prototype took more than the third the brief allowed; the maps and the driving are why.
+- Round 3: no helper agents, no independent tester; the wrong roll of round 2 is what such a tester would have found. Opus · Medium was right. The prototype took more than the third the brief allowed; the maps and the driving are why.

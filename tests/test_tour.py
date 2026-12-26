@@ -26,7 +26,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 def test_every_stop_is_complete():
     ids = [s.id for s in tour.STOPS]
     assert len(ids) == len(set(ids)), "two stops with the same id"
-    assert 20 <= len(tour.STOPS) <= 380         # 321 after 0869b; 261 after 0846c + 0847a; 202 after 0535 + main of 13 Dec; 151 after 0523; 111 after 0319; 110 after 0299 + 0274; 104 after 0298 + 0293; 101 after 0298; 91 after 0232; 38 after tasks 0035 + 0087, 41 after 0085 + 0077, 45 after 0058 + 0099, 52 after 0106 + 0079, 55 after 0109, 59 after 0082
+    assert 20 <= len(tour.STOPS) <= 340         # 322 after 0869b; 321 after 0916b; 261 after 0846c + 0847a; 202 after 0535 + main of 13 Dec; 151 after 0523; 111 after 0319; 110 after 0299 + 0274; 104 after 0298 + 0293; 101 after 0298; 91 after 0232; 38 after tasks 0035 + 0087, 41 after 0085 + 0077, 45 after 0058 + 0099, 52 after 0106 + 0079, 55 after 0109, 59 after 0082
     assert [s.number for s in tour.STOPS] == list(range(1, len(tour.STOPS) + 1))
     for s in tour.STOPS:
         assert s.group in tour.GROUPS, s.id
@@ -693,6 +693,79 @@ def test_the_buttons_stay_in_one_place():
     log.clear()
     ui_tour.controls(Lay(log), None, st, "", "", testing=False)
     assert [i for i, _t in log] == ["fresing.tour_go", "fresing.tour_go"]     # a learner: no OK / Problem
+
+
+class _Rows:
+    """A stand-in layout that counts the drawn rows: a label, button or field takes a row of its column, one row
+    of a row() holds all of them (task 0917)."""
+
+    def __init__(self, rows, row=None):
+        self.rows, self.one = rows, row
+        self.scale_y, self.enabled, self.alignment, self.active, self.alert = 1.0, True, "", True, False
+
+    def column(self, *a, **kw):
+        return _Rows(self.rows, self.one)
+
+    box = column
+
+    def row(self, *a, **kw):
+        if self.one is None:
+            self.rows.append([])
+        return _Rows(self.rows, self.one if self.one is not None else len(self.rows) - 1)
+
+    def _add(self, what):
+        if self.one is None:
+            self.rows.append([what])
+        else:
+            self.rows[self.one].append(what)
+        return type("Op", (), {})()
+
+    def label(self, text="", **kw):
+        self._add(text)
+
+    def operator(self, idname, text="", **kw):
+        return self._add(f"<{idname}> {text}")
+
+    def prop(self, data, name, text="", **kw):
+        self._add(text)
+
+    def separator(self, *a, **kw):
+        pass
+
+
+@pytest.mark.parametrize("testing", [False, True])
+@pytest.mark.parametrize("missing", [False, True])
+def test_go_and_next_stay_in_sight_after_a_big_update(monkeypatch, testing, missing):
+    """Task 0917: after a jump of many versions the hub's stops panel listed every new and changed set above Go and
+    Next – over 40 lines. At the narrowest panel Go and Next are within the first 12 rows."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import first_setup, ops_tour, ui_tour
+
+    sets = list(tour.SETS)
+    made = [k for k in sets if not missing or k != tour.STOPS[-1].set]
+    monkeypatch.setattr(tour, "tour_of_file", lambda scene: ("folder", "9.9.9"))
+    monkeypatch.setattr(tour, "made_sets", lambda folder, version: made)
+    monkeypatch.setattr(tour, "load_results", lambda folder, version: {"stops": {}, "current": tour.STOPS[0].id})
+    monkeypatch.setattr(ops_tour, "test_mode", lambda: testing)
+    monkeypatch.setattr(first_setup, "suggested_chapter", lambda: "")
+    monkeypatch.setattr(ui_tour, "_since", lambda: "0.0.1")        # every set is new to this user
+    monkeypatch.setattr(ui_tour.ui, "fold", lambda *a, **kw: None)
+    monkeypatch.setattr(ui_tour.ui, "big_row", lambda layout, *a: layout.row())
+    context = SimpleNamespace(scene=None, window_manager=SimpleNamespace(), region=SimpleNamespace(width=110),
+                              preferences=SimpleNamespace(system=SimpleNamespace(ui_scale=1.0)))
+    rows = []
+    ui_tour.FRESING_PT_tour.draw(SimpleNamespace(layout=_Rows(rows)), context)
+    go = next(i for i, row in enumerate(rows) if any("<fresing.tour_go> Go:" in c for c in row))
+    assert any("<fresing.tour_go> Next:" in c for c in rows[go])
+    assert go < 12, rows[:go + 1]
+    words = " ".join(c for row in rows for c in row)
+    assert "New or changed since" not in words
+    assert any("\u2013 New" in c for row in rows for c in row)          # the mark behind a stop stays
+    n = sum(1 for s in tour.STOPS if s.set not in made)
+    said = " ".join(c for row in rows[:go] for c in row)
+    assert (f"{n} stops' projects are not made yet." in said or f"{n} stop's project is not made yet." in said) == missing
+    assert any("<fresing.tour_make>" in c for row in rows[:go] for c in row) == missing
 
 
 def test_the_props_stop_sees_every_prop(built):
