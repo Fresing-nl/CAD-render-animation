@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor_beach", "A beach with the sea in it", "test_crane_a.step", added="0.2.674", order=498.5)
+@tour_set("outdoor_beach", "A beach with the sea in it", "test_crane_a.step", added="0.2.674", changed="0.2.685", order=498.5)
 def build_outdoor_beach(b: Build):
     """Task 0873a: the test beach, seen over the water."""
     from .. import maker_coast

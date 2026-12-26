@@ -1543,6 +1543,7 @@ class Job:
         self._rides = None                     # task 0866a: what carries the drawn things (web3d_ride.Rides)
         self._ride_nodes: dict = {}            # … its stiff parts between two groups of the page: (groups, own, shares)
         self._rode = False                     # … and the page needs fr_ride.js
+        self._sail = None                      # task 0844b: the vessels that sail on the page (web3d_sail.Sail)
         self._times = np.zeros(1)
         # task 0252: the Film's extras on the page (the export's tick boxes), and the film read with the motion
         self.film_want = {"captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
@@ -1575,7 +1576,9 @@ class Job:
         return str(ob.get(build.PROP_GROUP) or "")
 
     def steps(self):
+        from . import web3d_sail
         rest = hold = None
+        sails = web3d_sail.job(self)           # task 0844b: do the vessels sail on this page?
         try:
             if self.surroundings is not None:  # task 0106: the parts where they stand on a still sea; the page moves them
                 from . import vessel_motion
@@ -1585,6 +1588,8 @@ class Job:
                     rest = vessel_motion.at_rest(self.scene)
                     rest.__enter__()
                     self._rested = True
+                    if sails:
+                        self._sail = web3d_sail.Sail(self.scene, self.hide_names)
             for f in self._steps():
                 if self.light == "LIVE":
                     yield f
@@ -1593,6 +1598,7 @@ class Job:
                 else:                          # the looks before it (0 … 0.5 -> 0 … 30 %), the parts after it
                     yield f * 0.6 if f <= 0.5 else 0.8 + (f - 0.5) * 0.4
         finally:
+            web3d_sail.job_done()
             if self._bake is not None:
                 self._bake.close()
                 self._bake = None
@@ -2271,6 +2277,9 @@ class Job:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
             uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+        if bend is not None and bend.hang:               # task 0803c: the page leans a rope from where it hangs straight
+            co = np.array(co)
+            co[:, 0] = rest_co(bend.ob.data)[:, 0]
         keep_uv = False
         if uv is not None and not (is_decal or own_uv) and any(m in self._coords for m in mats):         # task 0737
             from . import web3d_size
@@ -2432,6 +2441,9 @@ class Job:
         from . import web3d_film                # task 0252: the video's Animation camera, read on the same frames
         if web3d_film.camera(scene) is not None:
             self._film = web3d_film.Film(scene, self._nodes, self._drawn.place, **self.film_want)
+            if self._sail is not None:
+                from . import web3d_ride
+                self._film.carry = web3d_ride.added
         from . import web3d_env
         bed = [] if self.surroundings is not None and web3d_env.seabed_object(scene) is not None else None
         try:
@@ -2485,7 +2497,7 @@ class Job:
             self._film_block = self._film.block(fps, float(np.linalg.norm(np.subtract(mx, mn))))
             self._film = None
         if not len(moving):
-            return tubes or self._film_block is not None
+            return tubes or self._film_block is not None or self._sail is not None
         tracks = []
         kept = 0
         dropped = 0
@@ -2543,6 +2555,9 @@ class Job:
 
     def _reach(self, ob) -> float:
         """How far the part reaches from its own origin (m): a turn by an angle moves its far end that much more."""
+        for b in self._bends.values():         # task 0803c: a hoist joint's empty – its rope and load hang below it
+            if b.motion == ob:
+                return b.reach()
         it = self._drawn.items.get(ob.name) if self._drawn is not None else None
         if it is not None and it.kind == "RIGID":
             return it.reach
@@ -2565,6 +2580,8 @@ class Job:
         if self.surroundings.get("vessel"):
             block = web3d_env.vessel_block(self.scene, self.surroundings,
                                            web3d_env.sea_block(self.scene, self.surroundings, *self._bounds))
+            if self._sail is not None:         # task 0844b
+                block = self._sail.vessel(block)
         rides.on_page(block, self.animation and animation.has_keys(self.scene)
                       and self.scene.frame_end > self.scene.frame_start)
         rides.at(self.scene.frame_current)
@@ -2632,7 +2649,12 @@ class Job:
             title = os.path.splitext(os.path.basename(self.path))[0]
             animated = bool(self.result.get("animated"))
             ch = self.surroundings if self.surroundings is not None else web3d_env.plain_choice(self.scene)
-            st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
+            from . import web3d_sail
+            with web3d_sail.goes_as(self._sail is not None):
+                st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
+            if self._sail is not None and animated and st.get("sea"):      # task 0844b
+                st["vessel"] = self._sail.vessel(st.get("vessel"))
+                st["sail"] = self._sail.block(st["sea"], st["wake"].get("sails", False) if st.get("wake") else False)
             if st.get("under") and self._bed_track is not None:
                 st["under"] = env.under_motion(st["under"], *self._bed_track)
             if self._lit is not None:
