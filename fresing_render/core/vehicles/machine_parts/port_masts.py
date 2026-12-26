@@ -358,7 +358,7 @@ def wheel(q, x, y, z, w, hoses=False) -> list:
         prof += [(r * 1.10, h), (r * .22, h)]
     else:
         prof = [(r * .24, -h), (r * 1.18, -h), (r * 1.18, -h + .006), (r - .002, -h + .009), (r - .002, h - .009), (r * 1.18, h - .006), (r * 1.18, h), (r * .24, h)]
-    return [X.turned("CHAIN WHEEL", "plastic" if hoses else "castiron", prof if K.close() else [(r * .24, -h), (r * 1.03, -h), (r * 1.03, h), (r * .24, h)], pick(28, 14, 8)).moved(t=(x, y, z))]
+    return [X.turned("CHAIN WHEEL", "plastic" if hoses else "castiron", prof if K.close() else [(r * .24, -h), (r * 1.03, -h), (r * 1.03, h), (r * .24, h)], pick(24, 14, 8)).moved(t=(x, y, z))]
 
 
 # --------------------------------------------------------------------------------------------- the carriage
@@ -384,7 +384,7 @@ def d_carriage(v):
                 [.05, .03, 0, 0, .03, .05, .05, .08, .08, .05], pick(6, 2, 1))
     left.append(slab("CARRIAGE SIDE", q.mat, o, SIDE, ys, ys + .034, pick(.004, 0, 0), seg=1))
     for z in zs:                                                      # rollers in the inner rails
-        left += [X.turned("CARRIAGE ROLLER", "steel", [(rr * .30, 0), (rr * .86, 0), (rr, .010), (rr, .052), (rr * .92, .058), (rr * .55, .058), (rr * .5, .052), (rr * .30, .052)] if K.close() else [(rr * .3, 0), (rr, 0), (rr, .055), (rr * .3, .055)], pick(32, 10, 6)).moved(t=(xr, yi + .006, z)),
+        left += [X.turned("CARRIAGE ROLLER", "steel", [(rr * .30, 0), (rr * .86, 0), (rr, .010), (rr, .052), (rr * .92, .058), (rr * .55, .058), (rr * .5, .052), (rr * .30, .052)] if K.close() else [(rr * .3, 0), (rr, 0), (rr, .055), (rr * .3, .055)], pick(24, 10, 6)).moved(t=(xr, yi + .006, z)),
                  *X.boss("CARRIAGE SIDE", (xr, ys + .034, z), .030, .050, mat=q.mat), tube("ROLLER PIN", "steel", [(xr, ys + .02, z), (xr, yi + .070, z)], .030, pick(16, 8, 5))]
         left += few(X.screw((xr, ys - .001, z), (0, -1, 0), .030))
     # the frame in front: two uprights, bars across, a plate with a window

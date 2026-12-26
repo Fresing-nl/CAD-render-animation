@@ -67,13 +67,13 @@ def d_hanger(v):
     # hooks over the beam's rail, with their sliding blocks
     for y in (.30, .74):
         o = rounded([(.028, .90), (.066, .955), (.130, .955), (.130, .925), (.158, .925), (.158, .985), (.140, 1.000), (.028, 1.000)], [0, 0, 0, 0, .004, .012, .012, 0], pick(3, 1, 1))
-        left += [slab("SLIDE HOOK", MAT, o, SIDE, y - .075, y + .075, pick(.003, 0, 0), seg=1), rbox("SLIDE BLOCK", "plastic", (.055, .13, .012), (.100, y, .949), .002, 1)]
+        left += [slab("SLIDE HOOK", MAT, o, SIDE, y - .075, y + .075, pick(.003, 0, 0), seg=1), rbox("SLIDE BLOCK", "plastic", (.055, .13, .012), (.100, y, .949), 0, 0)]
         left += few(X.screw((.09 + k * .035, y + q * .045, 1.000), (0, 0, 1), .012) for k in (0, 1) for q in BOTH)
     for y in (.35, .85):                                              # blocks behind the beam
-        left += [rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .44), .004, 1), rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .80 if y < .5 else .55), .004, 1)]
+        left += [rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .44), 0, 0), rbox("SLIDE BLOCK", "plastic", (.056, .16, .10), (.059, y, .80 if y < .5 else .55), 0, 0)]
     # the box below the beam, its brackets with two bolts each
     left += [slab("KEEPER", MAT, rounded([(.030, .150), (.332, .150), (.372, .20), (.372, .440), (.354, .440), (.354, .335), (.030, .335)], [0, .02, .02, .004, .004, 0, 0], pick(4, 2, 1)), SIDE, .70, .84, pick(.003, 0, 0), seg=1),
-             rbox("SLIDE BLOCK", "plastic", (.24, .14, .014), (.215, .77, .342), .002, 1)]
+             rbox("SLIDE BLOCK", "plastic", (.24, .14, .014), (.215, .77, .342), 0, 0)]
     left += few(X.screw((.372, .77 + q * .04, .372 + k * .040), (1, 0, 0), .014) for q in BOTH for k in (0, 1))
     ps += left + [a.mirrored() for a in left]
     ps += [rbox("KEEPER BEAM", MAT, (.27, 1.42, .010), (.165, 0, .150), .002, 1), rbox("KEEPER BEAM", MAT, (.012, 1.42, .165), (.292, 0, .237), .002, 1), rbox("KEEPER BEAM", MAT, (.012, 1.42, .165), (.048, 0, .237), 0, 0)]
@@ -88,11 +88,11 @@ def d_hanger(v):
     ps += [rbox("VALVE BLOCK", "castiron", (.07, .36, .10), (.085, -.02, 1.36 + .10), .005, 1), rbox("VALVE BLOCK", "blackpaint", (.05, .40, .02), (.075, -.02, 1.40), .003, 1)]
     for k in range(5):
         y = -.02 + (k - 2) * .068
-        ps += few(rbox("VALVE COIL", "plastic", (.042, .046, .062), (.09, y, 1.54), .008, 2), tube("VALVE NUT", "zinc", [(.09, y, 1.57), (.09, y, 1.582)], .011, 6))
-        ps += few(K.hose([(.122, y, 1.46), (.150, y, 1.45), (.158, y + .02 * (k - 2), 1.40), (.150, y + .05 * (k - 2), 1.36), (.10, y + .055 * (k - 2), 1.345)], .0095))
+        ps += few(rbox("VALVE COIL", "plastic", (.042, .046, .062), (.09, y, 1.54), .007, 1), tube("VALVE NUT", "zinc", [(.09, y, 1.57), (.09, y, 1.582)], .011, 6))
+        ps += few(K.hose([(.122, y, 1.46), (.150, y, 1.45), (.158, y + .02 * (k - 2), 1.40), (.150, y + .05 * (k - 2), 1.36), (.10, y + .055 * (k - 2), 1.345)], .0095, spline=4))
     for k in range(4):
         y = .20 + k * .030
-        ps += few(K.hose([(.09, .17, 1.48 - .0 * k), (.10 + k * .012, y + .06, 1.50 + k * .012), (.10 + k * .010, .60 + k * .02, 1.56 + k * .01), (.10 + k * .018, .92, 1.662), (.10 + k * .018, 1.06, 1.664)], .009))
+        ps += few(K.hose([(.09, .17, 1.48 - .0 * k), (.10 + k * .012, y + .06, 1.50 + k * .012), (.10 + k * .010, .60 + k * .02, 1.56 + k * .01), (.10 + k * .018, .92, 1.662), (.10 + k * .018, 1.06, 1.664)], .009, spline=4))
     m = Model(ps)
     m.boxes = [((.07, 1.9, 1.0), (.035, 0, .70))]
     return m
@@ -122,7 +122,7 @@ def d_middle(v):
     ps.append(plate_x("BEAM PLATE", [*o, *[(-y, z) for y, z in o[::-1] if y > 0]], X1 - .010, X1 + .001, .003))
     # the collar at its end with the blocks the sliding beam runs on
     left += [rbox("BEAM COLLAR", MAT, (.012, .20, Z1 - ZE + .044), (X1 + .008, OUT - .10, (ZE + Z1) / 2), .003, 1), *(rbox("BEAM COLLAR", MAT, (X1 - X0 + .03, .20, .012), ((X0 + X1) / 2 + .006, OUT - .10, z), .003, 1) for z in (ZE - .010, Z1 + .010))]
-    left += [rbox("SLIDE BLOCK", "plastic", (.20, .020, .030), ((X0 + X1) / 2, OUT + .004, z), .003, 1) for z in (ZE + .030, Z1 - .030)]
+    left += [rbox("SLIDE BLOCK", "plastic", (.20, .020, .030), ((X0 + X1) / 2, OUT + .004, z), 0, 0) for z in (ZE + .030, Z1 - .030)]
     left += few(X.screw((X1 + .014, OUT - .10 + a * .06, (ZE + Z1) / 2 + b * .17), (1, 0, 0), .014) for a in BOTH for b in (-1, 0, 1))
     left += [rbox("BEAM MOUTH", "dark", (X1 - X0 - .05, .002, Z1 - ZE - .05), ((X0 + X1) / 2, OUT - .30, (ZE + Z1) / 2), 0, 0)]
     # a lamp in its cage at the end, a cable to it
@@ -188,7 +188,7 @@ def d_end(v):
     for z in (z1 - .055, z0 + .055):                                  # collars
         ps += [rbox("POST COLLAR", MAT, (x1 - x0 + .040, .014, .10), ((x0 + x1) / 2, y0 + s * (w + .006), z), .003, 1) for s in BOTH] + [rbox("POST COLLAR", MAT, (.014, 2 * w + .024, .10), (x, y0, z), .003, 1) for x in (x0 - .006, x1 + .006)]
         ps += few(X.screw((x1 + .013, y0 + a * .07, z + b * .025), (1, 0, 0), .013) for a in BOTH for b in BOTH) + few(X.screw(((x0 + x1) / 2 + a * .08, y0 + w + .013, z), (0, 1, 0), .013) for a in BOTH)
-    ps += [rbox("GUIDE BLOCK", "plastic", (x1 - x0 - .034, .012, .05), ((x0 + x1) / 2, y0 + s * (w - .018), z1 - .012), .002, 1) for s in BOTH] + [rbox("GUIDE BLOCK", "plastic", (.012, .17, .05), (x, y0, z1 - .012), .002, 1) for x in (x0 + .020, x1 - .020)]
+    ps += [rbox("GUIDE BLOCK", "plastic", (x1 - x0 - .034, .012, .05), ((x0 + x1) / 2, y0 + s * (w - .018), z1 - .012), 0, 0) for s in BOTH] + [rbox("GUIDE BLOCK", "plastic", (.012, .17, .05), (x, y0, z1 - .012), 0, 0) for x in (x0 + .020, x1 - .020)]
     # its foot: a short square tube forward to the box's side
     zf = .225
     ps += [rbox("POST FOOT", MAT, (x1 - x0 - .03, .17, .15), ((x0 + x1) / 2, y0, .235), .006, 1)]
@@ -203,7 +203,7 @@ def d_end(v):
     # warning stripes on its outer side
     where = K.plane(((x0 + x1) / 2, y0 + w + .0005, 0), (-1, 0, 0), (0, 0, 1))
     ps += X.stripes("STRIPES", [(-.105, .46), (.105, .46), (.105, 1.50), (-.105, 1.50)], where, .10, 1.0)
-    ps += few(K.hose([(.13, y0 - .13, 1.12), (.12, y0 - .20, 1.20), (.115, y0 - .19, 1.45), (.13, y0 - .135, 1.62)], .009))
+    ps += few(K.hose([(.13, y0 - .13, 1.12), (.12, y0 - .20, 1.20), (.115, y0 - .19, 1.45), (.13, y0 - .135, 1.62)], .009, spline=4))
     m = Model(ps)
     m.boxes = [((.24, .22, 1.40), (.215, y0, .95))]
     return m
@@ -237,7 +237,7 @@ def d_head(v):
         lock(ps, y0, LOCK + .24)
         ps += [rbox("GUIDE PLATE", MAT, (.012, .26, .36), (xb - .010, y0, top - .20), .004, 1), rbox("GUIDE PLATE", MAT, (.14, .26, .012), (xb - .075, y0, top - .012), .004, 1)]
     # hoses down to the post, a cover with screws on the head's outer side
-    ps += few(K.hose([(xa + .02, y0 + k * .03, 2.18), (xa - .03, y0 + k * .03, 2.10), (.02, y0 + k * .03, 1.98), (.085, y0 + k * .03, 1.90), (.098, y0 + k * .03, 1.75)], .008) for k in (-1, 0, 1))
+    ps += few(K.hose([(xa + .02, y0 + k * .03, 2.18), (xa - .03, y0 + k * .03, 2.10), (.02, y0 + k * .03, 1.98), (.085, y0 + k * .03, 1.90), (.098, y0 + k * .03, 1.75)], .008, spline=4) for k in (-1, 0, 1))
     ps += few(rbox("HEAD COVER", MAT, (.17, .006, .16), (.19, y0 + .090, LOCK - .01), .002, 1), [X.screw((.19 + a * .07, y0 + .093, LOCK - .01 + b * .065), (0, 1, 0), .009) for a in BOTH for b in BOTH])
     m = Model(ps)
     m.boxes = [((.42, .17, top - 1.9), (.185, y0, (top + 1.9) / 2))]

@@ -59,7 +59,7 @@ def d_hanger(v):
         left.append(side("HANGER ARM", o, y, y + .025, .004))
     left += [rbox("HANGER ARM", MAT, (.018, .200, 2.1), (.155, ARM, 1.52), .0, 0), rbox("HANGER ARM", MAT, (.018, .200, 2.6), (.016, ARM, 1.75), 0, 0)]
     left += [rbox("HANGER WAY", MAT, (.60, .200, .020), (.345, ARM, z), .002, 1) for z in (2.985,)]
-    left += [rbox("SLIDE BLOCK", "plastic", (.58, .012, .05), (.345, ARM + s * .092, z), .002, 1) for s in BOTH for z in (3.02, 3.22)]
+    left += [rbox("SLIDE BLOCK", "plastic", (.58, .012, .05), (.345, ARM + s * .092, z), 0, 0) for s in BOTH for z in (3.02, 3.22)]
     left += [*X.boss("HANGER ARM", (.10, ARM + .125, 1.72), .016, .075, mat=MAT)] + X.pin("HANGER PIN", (.10, ARM, 1.72), .150, .040, keeper=1, turn=60, side=(1,))
     left += few(X.screw((x, ARM + .125, z), (0, 1, 0), .020) for x in (.24, .36, .48, .60) for z in (3.03, 3.21))
     # its hold on the carriage: a wide foot with bolts, a claw above
@@ -69,13 +69,13 @@ def d_hanger(v):
     ps = both(left)
     # beams between the arms, the reach cylinders' feet, the distributor
     for z, h in ((.66, .26), (2.30, .22), (2.78, .14)):
-        ps += [rbox("HANGER BEAM", MAT, (.10, 2 * ARM - .24, h), (.070, 0, z), .008, pick(2, 1, 0))]
+        ps += [rbox("HANGER BEAM", MAT, (.10, 2 * ARM - .24, h), (.070, 0, z), .006, 1)]
     ps += both([side("REACH EAR", rounded([(.115, 2.18), (.115, 2.42), (.215, 2.37), (.235, 2.30), (.20, 2.24)], [0, 0, .04, .05, .04], pick(5, 2, 1)), .20 + s * .052 - .008, .20 + s * .052 + .008) for s in BOTH] + [tube("REACH PIN", "castiron", [(.185, .125, 2.31), (.185, .275, 2.31)], .024, pick(14, 8, 4))])
     ps += [rbox("VALVE BLOCK", "castiron", (.09, .34, .14), (.075, 0, 1.45), .006, 1), rbox("VALVE PLATE", "blackpaint", (.012, 2 * ARM - .24, .30), (.030, 0, 1.45), .002, 1)]
     for k in range(5):
         y = (k - 2) * .062
-        ps += few(rbox("VALVE COIL", "plastic", (.048, .046, .07), (.075, y, 1.55), .009, 2), tube("VALVE NUT", "zinc", [(.075, y, 1.585), (.075, y, 1.60)], .012, 6))
-        ps += few(K.hose([(.12, y, 1.45), (.165, y, 1.46), (.185, y * .9, 1.60), (.150, y * .8, 1.86), (.140, y * .7, 2.12), (.155, y * .6, 2.62)], .010))
+        ps += few(rbox("VALVE COIL", "plastic", (.048, .046, .07), (.075, y, 1.55), .007, 1), tube("VALVE NUT", "zinc", [(.075, y, 1.585), (.075, y, 1.60)], .012, 6))
+        ps += few(K.hose([(.12, y, 1.45), (.165, y, 1.46), (.185, y * .9, 1.60), (.150, y * .8, 1.86), (.140, y * .7, 2.12), (.155, y * .6, 2.62)], .010, spline=4))
     m = Model(ps)
     m.boxes = [((.17, .20, 3.0), (.085, s * ARM, 1.9)) for s in BOTH]
     return m
@@ -88,19 +88,19 @@ def d_slide(v):
         m = Model([rbox("TUBE SLEEVE", MAT, (2.5 * r, .20, 2.5 * r), (x, s * ARM, z), 0, 0) for s in BOTH] + [rbox("SLIDE ARM", MAT, (.30, .14, .6), (x, s * ARM, 3.35), 0, 0) for s in BOTH])
         m.boxes = [((.4, .2, .8), (x, s * ARM, 3.6)) for s in BOTH]
         return m
-    n = pick(40, 14, 8)
+    n = pick(26, 14, 8)
     ring = [(x + r * 1.42 * math.cos(a), z + r * 1.42 * math.sin(a)) for a in np.linspace(-.18 * math.pi, 1.18 * math.pi, n)]
     o = [(x - .16, 3.06), (x + .20, 3.06), (x + .20, 3.30), *ring, (x - .16, 3.30)]
-    hole = [(x + (r + .004) * math.cos(a), z + (r + .004) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 36, endpoint=False)]
+    hole = [(x + (r + .004) * math.cos(a), z + (r + .004) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
     left = [side("SLIDE ARM", o, ARM + s * .066 - .013, ARM + s * .066 + .013, .004, [hole]) for s in BOTH]
     left += [rbox("SLIDE ARM", MAT, (.40, .150, .16), (x + .02, ARM, 3.115), .004, 1), rbox("SLIDE ARM", MAT, (.018, .108, .34), (x + .188, ARM, 3.32), 0, 0), rbox("SLIDE ARM", MAT, (.018, .108, .34), (x - .148, ARM, 3.32), 0, 0)]
-    left += [X.turned("TUBE SLEEVE", MAT, [(r + .004, -.105), (r + .036, -.105), (r + .040, -.101), (r + .040, .101), (r + .036, .105), (r + .004, .105)], pick(48, 18, 8)).moved(t=(x, ARM, z))]
-    left += [X.turned("TUBE SLEEVE", MAT, [(r + .004, a), (r + .062, a), (r + .062, a + .022), (r + .004, a + .022)], pick(48, 18, 8)).moved(t=(x, ARM, z)) for a in (-.112, .090)]
+    left += [X.turned("TUBE SLEEVE", MAT, [(r + .004, -.105), (r + .036, -.105), (r + .040, -.101), (r + .040, .101), (r + .036, .105), (r + .004, .105)], pick(34, 18, 8)).moved(t=(x, ARM, z))]
+    left += [X.turned("TUBE SLEEVE", MAT, [(r + .004, a), (r + .062, a), (r + .062, a + .022), (r + .004, a + .022)], pick(34, 18, 8)).moved(t=(x, ARM, z)) for a in (-.112, .090)]
     left += few(tube("GREASE NIPPLE", "zinc", [(x, ARM, z + r + .038), (x, ARM, z + r + .060)], .007, 8))
     left += [side("REACH EAR", rounded([(.17, 3.16), (.40, 3.16), (.395, 3.02), (.33, 2.975), (.265, 3.02)], [0, 0, .04, .05, .04], pick(5, 2, 1)), .20 + s * .052 - .008, .20 + s * .052 + .008) for s in BOTH] + [tube("REACH PIN", "castiron", [(.33, .125, 3.03), (.33, .275, 3.03)], .024, pick(14, 8, 4))]
     left += [rbox("SLIDE BEAM", MAT, (.26, ARM - .06, .020), (.29, ARM / 2 - .02, 3.165), 0, 0)]
     ps = both(left)
-    ps += [rbox("SLIDE BEAM", MAT, (.13, 2 * ARM - .14, .13), (.29, 0, 3.235), .008, pick(2, 1, 0))]
+    ps += [rbox("SLIDE BEAM", MAT, (.13, 2 * ARM - .14, .13), (.29, 0, 3.235), .006, 1)]
     m = Model(ps)
     m.boxes = [((.4, .2, .8), (x, s * ARM, 3.6)) for s in BOTH]
     return m
@@ -115,7 +115,7 @@ def d_upper(v):
         m.boxes = [((xf - x, .10, .24), ((x + xf) / 2, s * (yh - .16), z)) for s in BOTH] + [((.3, 2 * yh, .3), (x, 0, z)), ((.16, 2 * yh, .24), (xf, 0, z))]
         return m
     ye = yh - .10                                                     # the side plates' middle
-    n = pick(22, 9, 4)
+    n = pick(16, 9, 4)
     # the side plate: a big round end at the tube, a hump, thinner towards the front
     end = [(x + 1.62 * r * math.cos(a), z + 1.62 * r * math.sin(a)) for a in np.linspace(.40 * math.pi, 1.42 * math.pi, n)]
     lowr = rounded([(x + .30, z - .13), (xf + .12, z - .16), (xf + .12, z + .085), (x + .95, z + .10), (x + .50, z + .20)], [.10, .05, .03, .25, .20], pick(6, 3, 1))
@@ -128,23 +128,23 @@ def d_upper(v):
     # the cylinders' upper ears: in front on the beam, at the rear on the side plates
     for xh in (xr, xf):
         s0 = rounded([(yh - .055, TOPH + .10), (yh + .055, TOPH + .10), (yh + .055, TOPH - .005), (yh + .03, TOPH - .055), (yh - .03, TOPH - .055), (yh - .055, TOPH - .005)], [0, 0, .03, .03, .03, .03], pick(4, 2, 1))
-        left += [front("HANG EAR", s0, xh + s * .054 - .010, xh + s * .054 + .010) for s in BOTH] + [rbox("HANG EAR", MAT, (.13, .13, .016), (xh, yh, TOPH + .092), .002, 1)]
+        left += [front("HANG EAR", s0, xh + s * .054 - .010, xh + s * .054 + .010) for s in BOTH] + [rbox("HANG EAR", MAT, (.13, .13, .016), (xh, yh, TOPH + .092), 0, 0)]
         left += [tube("HANG PIN", "castiron", [(xh - .082, yh, TOPH), (xh + .082, yh, TOPH)], .028, pick(14, 8, 4)), tube("HANG PIN", "zinc", [(xh + .080, yh, TOPH), (xh + .090, yh, TOPH)], .038, pick(14, 8, 4))]
         left += [rbox("HANG EAR", MAT, (.13, .10, .10), (xh, yh - .055, TOPH + .045), .004, 1)] if xh < 0 else []
     # a lamp under the frame's front corner, an eye on top
     left += [side("LIFTING EYE", rounded([(xf - .12, z + .075), (xf + .02, z + .075), (xf - .01, z + .19), (xf - .09, z + .19)], [0, 0, .05, .05], pick(5, 2, 1)), ye - .012, ye + .012, .003, [K.circle(xf - .05, z + .145, .025, 14)] if K.close() else ())]
     ps = both(left)
-    ps.append(tube("CROSS TUBE", MAT, [(x, -ye, z), (x, ye, z)], r, pick(48, 18, 8)))
-    ps.append(tube("CROSS TUBE", "worn", [(x, -ARM - .38, z), (x, ARM + .38, z)], r + .0015, pick(48, 18, 8)))
+    ps.append(tube("CROSS TUBE", MAT, [(x, -ye, z), (x, ye, z)], r, pick(34, 18, 8)))
+    ps.append(tube("CROSS TUBE", "worn", [(x, -ARM - .38, z), (x, ARM + .38, z)], r + .0015, pick(34, 18, 8)))
     # the front beam, the slanting stays, a rail for the hoses
-    ps += [rbox("UPPER BEAM", MAT, (.17, 2 * ye + .02, .24), (xf - .02, 0, z - .025), .012, pick(2, 1, 0)), rbox("UPPER BEAM", MAT, (.17, 2 * yh + .13, .10), (xf - .0, 0, z - .11), .008, 1)]
+    ps += [rbox("UPPER BEAM", MAT, (.17, 2 * ye + .02, .24), (xf - .02, 0, z - .025), .008, 1), rbox("UPPER BEAM", MAT, (.17, 2 * yh + .13, .10), (xf - .0, 0, z - .11), .008, 1)]
     for s in BOTH:
         a, b = np.array([x + r * .8, s * .12, z - .02]), np.array([xf - .09, s * (ye - .10), z - .05])
-        ps.append(tube("STAY", MAT, [a, b], .048, pick(20, 8, 4)))
+        ps.append(tube("STAY", MAT, [a, b], .048, pick(16, 8, 4)))
         ps += few(rbox("STAY PLATE", MAT, (.10, .16, .016), (xf - .14, s * (ye - .14), z - .05), .003, 1))
     for k in range(4):
         y = (k - 1.5) * .034
-        ps += few(K.hose([(x - .10, y, z - .50), (x - .02, y, z - .22 - .0), (x + .24, y, z + .02), (x + .55, y, z + .05), (.05, y, z + .02), (.09, y, z - .20), (.02, y, B1 + .20)][2:], .011))
+        ps += few(K.hose([(x - .10, y, z - .50), (x - .02, y, z - .22 - .0), (x + .24, y, z + .02), (x + .55, y, z + .05), (.05, y, z + .02), (.09, y, z - .20), (.02, y, B1 + .20)][2:], .011, spline=4))
     ps += few(rbox("HOSE CLAMP", "plastic", (.03, .16, .034), (x + .55, 0, z + .05), .005, 1), rbox("HOSE RAIL", "blackpaint", (.05, 2 * ye - .8, .012), (x + .55, 0, z + .030), .002, 1))
     m = Model(ps)
     if K.close():
@@ -176,7 +176,7 @@ def d_beams(v):
         h = [(a + .004, B0 + .004), (b - .004, B0 + .004), (b - .004, B1 - .004), (a + .004, B1 - .004)]
         for y in (OUT - .020, OUT - .36):                             # collars at the ends
             left.append(slab("BEAM COLLAR", MAT, np.array(c), SIDE, y, y + .022, pick(.003, 0, 0), seg=1, holes=[h[::-1]]) if K.close() else rbox("BEAM COLLAR", MAT, (b - a + .044, .022, .022), ((a + b) / 2, y + .011, B1 + .011), 0, 0))
-        left += [rbox("SLIDE BLOCK", "plastic", (b - a - .10, .030, .022), ((a + b) / 2, OUT + .010, z), pick(.003, 0, 0), pick(1, 0, 0)) for z in (B0 + .030, B1 - .030)]
+        left += [rbox("SLIDE BLOCK", "plastic", (b - a - .10, .030, .022), ((a + b) / 2, OUT + .010, z), 0, 0) for z in (B0 + .030, B1 - .030)]
         out = a if a < 0 else b
         q = -1 if a < 0 else 1
         # what makes them stronger: a plate along the upper half, low plates at the hangers, their edges in a wave
@@ -187,15 +187,15 @@ def d_beams(v):
         xh, yh = (HANG[0] if q < 0 else HANG[1]), HANG[2]
         o = [(out - q * .01, B0 + .02), (xh - q * .02, B0 + .04), (xh + q * .055, LOWH - .06), (xh + q * .055, LOWH + .03), (xh, LOWH + .055), (out - q * .01, LOWH + .10)]
         o = np.array(o if q > 0 else o[::-1])
-        left += [slab("HANG BRACKET", MAT, o, SIDE, yh + s * .062 - .011, yh + s * .062 + .011, pick(.003, 0, 0), seg=1, holes=[K.circle(out + q * PUSH, PUSH_Z, .054, pick(20, 10, 6))]) for s in BOTH]          # the push cylinder runs through them
+        left += [slab("HANG BRACKET", MAT, o, SIDE, yh + s * .062 - .011, yh + s * .062 + .011, pick(.003, 0, 0), seg=1, holes=[K.circle(out + q * PUSH, PUSH_Z, .054, pick(14, 8, 6))]) for s in BOTH]          # the push cylinder runs through them
         left += [tube("HANG PIN", "castiron", [(xh, yh - .092, LOWH), (xh, yh + .092, LOWH)], .028, pick(14, 8, 4)), rbox("HANG BRACKET", MAT, (abs(xh - out) - .01, .12, .014), ((xh + out) / 2, yh, B0 + .055), 0, 0)]
         # the cylinder that pushes this beam's end out lies beside it: its eye's bracket here
-        ps += [rbox("PUSH BRACKET", MAT, (.012, .10, .13), (out + q * (PUSH - .030 + k), -q * PUSH_AT, PUSH_Z), .003, 1) for k in (0, .060)]
+        ps += [rbox("PUSH BRACKET", MAT, (.012, .10, .13), (out + q * (PUSH - .030 + k), -q * PUSH_AT, PUSH_Z), 0, 0) for k in (0, .060)]
         ps += [rbox("PUSH BRACKET", MAT, (.100, .014, .13), (out + q * PUSH, -q * (PUSH_AT + .05), PUSH_Z), .002, 0), tube("PUSH PIN", "castiron", [(out + q * (PUSH - .045), -q * PUSH_AT, PUSH_Z), (out + q * (PUSH + .045), -q * PUSH_AT, PUSH_Z)], .020, pick(12, 6, 4))]
-        ps += [rbox("CYLINDER CLAMP", MAT, (.100, .030, .022), (out + q * .046, q * y, PUSH_Z - .048), .003, 1) for y in (-.60, 1.10)]
+        ps += [rbox("CYLINDER CLAMP", MAT, (.100, .030, .022), (out + q * .046, q * y, PUSH_Z - .048), 0, 0) for y in (-.60, 1.10)]
     ps += both(left)
     # between them: cross plates, pipes, the valve box, the chain for the hoses
-    ps += [rbox("FRAME TIE", MAT, (.17, .30, .016), (0, y, z), .003, 1) for y in (-2.0, -.75, .75, 2.0) for z in (B1 - .010, B0 + .012)]
+    ps += [rbox("FRAME TIE", MAT, (.17, .30, .016), (0, y, z), 0, 0) for y in (-2.0, -.75, .75, 2.0) for z in (B1 - .010, B0 + .012)]
     ps += [rbox("FRAME TIE", MAT, (.17, .020, B1 - B0 - .03), (0, y, (B0 + B1) / 2), 0, 0) for y in (-.75, .75)]
     ps += [p for k in range(3) for p in X.pipe([((k - 1) * .036, -2.3, B1 + .030), ((k - 1) * .036, .0, B1 + .030), ((k - 1) * .036, 2.3, B1 + .030)], .012)]
     ps += few(X.clamp((0, y, B1 + .012), (0, 0, 1), (0, 1, 0), 3, .036, .012) for y in (-1.9, -1.0, 1.0, 1.9))
@@ -240,7 +240,7 @@ def d_end(v):
         ps += [rbox("LOCK HOUSING", MAT, (.215, .29, .20), (x, 0, z0 + .085), .010, pick(2, 1, 0)), rbox("LOCK SHOE", "castiron", (.165, .15, .050), (x, 0, .030), .006, 1)]
         ps += [X.turned("LOCK HOUSING", "castiron", [(.030, 0), (.075, 0), (.072, .018), (.030, .018)], pick(24, 10, 6)).moved(np.array([[1.0, 0, 0], [0, 0, 1], [0, 1, 0]]), (x, 0, z1))]
         ps += [tube("LOCK SHAFT", "worn", [(x, 0, z1), (x, 0, z1 + .045)], .026, pick(14, 7, 4)), slab("LOCK LEVER", "zinc", rounded([(x - .03, -.03), (x + .03, -.03), (x + .022, .10), (x - .022, .10)], [.03, .03, .022, .022], pick(5, 2, 1)), TOP, z1 + .026, z1 + .038, 0)]
-        ps += few(rbox("SENSOR", "plastic", (.034, .05, .034), (x - q * .10, .0, z1 + .018), .005, 1), rbox("SENSOR", "signal", (.022, .022, .05), (x - q * .055, .055, .045), .004, 1))
+        ps += few(rbox("SENSOR", "plastic", (.034, .05, .034), (x - q * .10, .0, z1 + .018), 0, 0), rbox("SENSOR", "signal", (.022, .022, .05), (x - q * .055, .055, .045), .004, 1))
         # guide flaps beside the lock: on the outer face, and across the end
         o = rounded([(x - .07, -.15), (x + .07, -.15), (x + .10, .0), (x + .10, z0 + .055), (x - .10, z0 + .055), (x - .10, .0)], [.03, .03, .05, .01, .01, .05], pick(4, 1, 1))
         ps += [side("GUIDE FLAP", o, y1 + .002, y1 + .016, .003)]
@@ -258,7 +258,7 @@ def d_end(v):
         for q in BOTH:
             with X.level("light"):
                 K.work_lamp(m, f"end.{'F' if q > 0 else 'B'}", (q * .80, y0 - .05, z1 + .02), (0, -.35, -1), size=(.12, .09, .055), bow=False)
-            m.parts.append(rbox("LAMP FOOT", "blackpaint", (.05, .05, .05), (q * .80, y0 - .018, z1 + .02), .003, 1))
+            m.parts.append(rbox("LAMP FOOT", "blackpaint", (.05, .05, .05), (q * .80, y0 - .018, z1 + .02), 0, 0))
     m.boxes = [((2 * e, .27, z1 - z0), (0, 0, (z0 + z1) / 2))]
     return m
 
