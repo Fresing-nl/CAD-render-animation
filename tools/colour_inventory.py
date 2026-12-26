@@ -318,6 +318,10 @@ PLACES = {
         "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
     B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
         "The theme's own red."),
+    B + "ground_cut_styles.py": row("Pictures of the ready-made grounds and styles of marks (task 0869b, bpy.utils.previews)", "icon/picture",
+                                    "no", OUT_, "Rendered pictures of content (tools/make_ground_tiles.py): read on both panels."),
+    B + "ui_ground_cut.py": row("Why nothing is cut, in 4 Motion > Look into the ground (task 0869b)", "panel", "no", FINE,
+                                "Blender's own alert red."),
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),

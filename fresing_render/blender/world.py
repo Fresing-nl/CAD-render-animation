@@ -335,6 +335,8 @@ def apply(scene, settings) -> None:
     _surroundings_and_after(scene, s)
     from . import soil
     soil.after_world(scene)                 # task 0861b: a floor just made makes room for the live ground's bed
+    from . import ground_cut
+    ground_cut.after_world(scene)           # task 0869b: … and is cut open where one looks into the ground
 
 
 def apply_sea(scene, settings) -> None:

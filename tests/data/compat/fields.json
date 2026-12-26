@@ -297,6 +297,18 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRAnimBlock.ground_from": {
+   "default": 0.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.ground_to": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.joint": {
    "default": "",
    "file": "blender/props.py",
@@ -315,6 +327,7 @@
     "FADE_IN": 10,
     "FADE_OUT": 9,
     "GCODE": 8,
+    "GROUND": 20,
     "HIDE": 4,
     "JOINT": 0,
     "LEAD": 15,
@@ -5749,6 +5762,346 @@
    "kind": "derived",
    "type": "BOOLEAN"
   },
+  "FRGroundCut.beside": {
+   "default": "AUTO",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "AUTO": 0,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.beside_at": {
+   "default": 0.5,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.bold": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.borders": {
+   "default": "WAVY",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "STRAIGHT": 1,
+    "UNEVEN": 2,
+    "WAVY": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.brand": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.deep": {
+   "default": 3.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.deep_on": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.digger": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.end": {
+   "default": [
+    5.0,
+    0.0
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.front": {
+   "default": "AUTO",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "AUTO": 0,
+    "AWAY": 2,
+    "PIT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.layers": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "FRGroundLayer",
+   "type": "COLLECTION"
+  },
+  "FRGroundCut.layers_index": {
+   "default": 0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRGroundCut.length": {
+   "default": 12.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.line_colour": {
+   "default": [
+    0.94,
+    0.94,
+    0.92
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.line_thick": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.mark_at": {
+   "default": 54.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark_part": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.mark_side": {
+   "default": "LEFT",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "LEFT": 0,
+    "RIGHT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.mark_size": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark_text": {
+   "default": "",
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundCut.name": {
+   "default": "",
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundCut.names": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.on": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.open": {
+   "default": 100.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.other_way": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.part": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.plate": {
+   "default": "PLATE",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "NONE": 2,
+    "OUTLINE": 1,
+    "PLATE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.plate_colour": {
+   "default": [
+    0.0075,
+    0.0144,
+    0.0273
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.shift": {
+   "default": 0.7,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.side": {
+   "default": "AUTO",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "AUTO": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.slot": {
+   "default": "DUG",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "DUG": 0,
+    "NONE": 2,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.slot_deep": {
+   "default": 1.5,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.slot_wide": {
+   "default": 0.4,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.staff": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.staff_at": {
+   "default": 12.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.staff_look": {
+   "default": "BLOCKS",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "BLOCKS": 0,
+    "LINE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.start": {
+   "default": [
+    -5.0,
+    0.0
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.text_colour": {
+   "default": [
+    0.94,
+    0.94,
+    0.92
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.thicks": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.water": {
+   "default": 1.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.water_mark": {
+   "default": true,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.water_on": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.where": {
+   "default": "WAY",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "LINE": 1,
+    "WAY": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.wide": {
+   "default": 4.0,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.window": {
+   "default": "TRAVELS",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "STAYS": 1,
+    "TRAVELS": 0,
+    "WHOLE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRGroundLay.ahead": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -5905,6 +6258,50 @@
   "FRGroundLay.width": {
    "default": 0.5,
    "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLayer.colour": {
+   "default": [
+    0.4,
+    0.285,
+    0.155
+   ],
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLayer.kind": {
+   "default": "SAND",
+   "file": "blender/ground_cut_settings.py",
+   "items": {
+    "CLAY": 4,
+    "GRAVEL": 6,
+    "GREY": 2,
+    "PEAT": 5,
+    "ROCK": 7,
+    "SAND": 1,
+    "SILT": 3,
+    "TOP": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLayer.name": {
+   "default": "",
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundLayer.own_colour": {
+   "default": false,
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundLayer.thick": {
+   "default": 1.0,
+   "file": "blender/ground_cut_settings.py",
    "kind": "choice",
    "type": "FLOAT"
   },
@@ -11678,6 +12075,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.ground_cut": {
+   "file": "blender/ground_cut_settings.py",
+   "kind": "choice",
+   "of": "FRGroundCut",
+   "type": "POINTER"
   },
   "FRSceneSettings.ground_kind": {
    "default": "LAND",
@@ -18270,6 +18673,8 @@
   },
   "fr_cut_key": {
    "files": [
+    "blender/ground_cut_draw.py",
+    "blender/ground_cut_marks.py",
     "blender/machining.py"
    ],
    "kind": "derived"
@@ -18291,6 +18696,12 @@
   "fr_cut_slot": {
    "files": [
     "blender/machining.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_wide": {
+   "files": [
+    "blender/ground_cut_marks.py"
    ],
    "kind": "derived"
   },
@@ -18511,6 +18922,7 @@
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -19231,6 +19643,12 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_ground_cut": {
+   "files": [
+    "blender/ground_cut_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_distance": {
    "files": [
     "blender/ground_looks.py"
@@ -19618,6 +20036,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_lifting": {
    "files": [
     "blender/ui_lifting.py"
@@ -19969,7 +20393,6 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
-    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -20127,6 +20550,12 @@
     "blender/spool.py"
    ],
    "kind": "derived"
+  },
+  "fr_layers_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
   },
   "fr_lead": {
    "files": [
@@ -20345,6 +20774,7 @@
   },
   "fr_light": {
    "files": [
+    "blender/ground_cut_draw.py",
     "blender/lightbake.py",
     "blender/surroundings.py",
     "blender/underwater.py"
@@ -20496,12 +20926,19 @@
   },
   "fr_mark": {
    "files": [
+    "blender/ground_cut_draw.py",
     "blender/soil_draw.py",
     "blender/soil_look.py",
     "blender/tour_sets/crane.py",
     "core/functions/help.py"
    ],
    "kind": "derived"
+  },
+  "fr_marks_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
   },
   "fr_material": {
    "files": [
@@ -20721,6 +21158,12 @@
     "blender/ocean_floor.py"
    ],
    "kind": "derived"
+  },
+  "fr_more_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
   },
   "fr_mount_z": {
    "files": [
@@ -21280,6 +21723,7 @@
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -23340,6 +23784,7 @@
   },
   "fr_uw_role": {
    "files": [
+    "blender/soil_draw.py",
     "blender/underwater.py"
    ],
    "kind": "derived"
@@ -24255,6 +24700,7 @@
   "fr_ws_part": {
    "files": [
     "blender/cameras.py",
+    "blender/ground_cut.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
     "blender/maker_workshop.py",

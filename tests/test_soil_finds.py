@@ -126,14 +126,18 @@ def test_what_lay_there_lies_there_until_it_is_dug(sc):  # noqa: F811
     a = _spots(first)
     assert len(a) > 100 and (a[:, 0] > x0 - 0.6).all() and (a[:, 0] < x1 + 0.6).all()
     assert (a[:, 1] > y0 - 0.6).all() and (a[:, 1] < y1 + 0.6).all()
-    # the very things the floor has there when its clear way is not in the way
+    # round the bed the floor's own things lie on
     things = next(o for o in surroundings.seabed_objects() if o.get(surroundings.TAG) == "stones")
+    _as_a_render()
+    own = np.array([q[1:3] for q in _lying(sc, things)]).reshape(-1, 2)
+    near = np.maximum(np.maximum(x0 - own[:, 0], own[:, 0] - x1), np.maximum(y0 - own[:, 1], own[:, 1] - y1))
+    assert (near > -0.1).all() and (near < 3.0).sum() > 100, (len(own), near.min(), int((near < 3.0).sum()))
+    # the very things the floor has there when its clear way is not in the way
     ways = next(ob for ob in ocean_floor._objects() if ob.name == ocean_floor.WAYS)
     for v in ways.data.vertices:
         v.co.x += 1000.0
     ways.data.update()
     things.modifiers[soil_draw.CUT].show_viewport = False              # (what cuts them off at the bed)
-    _as_a_render()
     b = _spots(_lying(sc, things))
     off = np.linalg.norm(a[:, None, :2] - b[None, :, :2], axis=2)
     k = off.argmin(1)

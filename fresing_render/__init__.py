@@ -326,6 +326,8 @@ def register():
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
+    from .blender import ground_cut
+    ground_cut.register()                    # task 0869b: the look into the ground follows new tiles and a changed terrain
     from .blender import maker_scatter_view
     maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
@@ -630,6 +632,8 @@ def unregister():
     ops_ground_drag.unregister()             # task 0797
     from .blender import soil
     soil.unregister()                        # task 0861b
+    from .blender import ground_cut
+    ground_cut.unregister()                  # task 0869b
     from .blender import ops_parts, parts_arrows
     parts_arrows.unregister()                # task 0859b
     ops_parts.unregister()

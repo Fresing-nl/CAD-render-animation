@@ -375,6 +375,8 @@ def _stand_brand_changed(self, context):
     """Task 0643: the exhibition stand wears the project's own kit: changed colours and logo show on its walls."""
     if self.background == "SHOWROOM" and not self.env_stand_kit:
         _world_changed(self, context)
+    from . import ground_cut_marks
+    ground_cut_marks.brand_changed(self.id_data)                       # (task 0869b: the marks in the ground wear the kit too)
 
 
 @_one_rebake

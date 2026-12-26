@@ -38,7 +38,7 @@ MOD = "FR live ground"
 HOLE = "FR live ground hole"
 CUT = "FR live ground cut"
 NUDGE = 2.4e-7
-VERSION = 2
+VERSION = 3
 RIPPLES = 0.25                     # m the cut stands over a seabed: its ripples are up to 0.15 m high
 ROWS = 2 * N                        # a tile's picture: its heights, over them its marks (task 0861c)
 BLOCKS = 6                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials
@@ -257,11 +257,18 @@ def _trim_nodes(b) -> None:
     pos = b.new("GeometryNodeInputPosition").outputs[0]
     d = b.new("ShaderNodeSeparateXYZ")
     b.links.new(b.vec("ABSOLUTE", b.vec("DIVIDE", b.vec("SUBTRACT", pos, gi.outputs["Middle"]), gi.outputs["Size"])), d.inputs[0])
-    gone = b.new("GeometryNodeDeleteGeometry")
-    gone.domain = "FACE"
-    b.links.new(gi.outputs["Geometry"], gone.inputs["Geometry"])
-    b.put(gone.inputs["Selection"], b.math("MULTIPLY", b.math("LESS_THAN", d.outputs[0], 0.5), b.math("LESS_THAN", d.outputs[1], 0.5)))
-    b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
+    inside = b.math("MULTIPLY", b.math("LESS_THAN", d.outputs[0], 0.5), b.math("LESS_THAN", d.outputs[1], 0.5))
+    # faces and laid out things apart: "by face" also asks the faces of every stone, where they lie in the stone itself – with
+    # the bed over the floor's origin (nearly always) all its pebbles, shells and stones were gone, also far from the bed
+    parts, join = b.new("GeometryNodeSeparateComponents"), b.new("GeometryNodeJoinGeometry")
+    b.links.new(gi.outputs["Geometry"], parts.inputs[0])
+    for kind, domain in (("Mesh", "FACE"), ("Instances", "INSTANCE")):
+        gone = b.new("GeometryNodeDeleteGeometry")
+        gone.domain = domain
+        b.links.new(parts.outputs[kind], gone.inputs["Geometry"])
+        b.put(gone.inputs["Selection"], inside)
+        b.links.new(gone.outputs[0], join.inputs[0])
+    b.links.new(join.outputs[0], b.new("NodeGroupOutput").inputs[0])
 
 
 def _level_nodes(b) -> None:
@@ -449,6 +456,14 @@ def at_rest(ob):
     return M.translation
 
 
+DRESS: list = []                   # fn(scene, objects): these got a new modifier of the live ground (task 0869b: the cut comes after)
+
+
+def _dressed(scene, obs) -> None:
+    for fn in DRESS if obs else ():
+        fn(scene, obs)
+
+
 class Pool:
     """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
 
@@ -513,7 +528,7 @@ class Pool:
         """At least ``n`` objects (in blocks: every new one makes Blender sort the whole scene again). True = made some."""
         if n <= len(self.obs):
             return False
-        n = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32)
+        n, before = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32), len(self.obs)
         g = tile_group(self.look, bool(self.floor))
         for i in range(len(self.obs), n):
             ob = live_made.made("objects", bpy.data.objects.new(f"{COLL} {i + 1}", self.mesh))
@@ -528,6 +543,7 @@ class Pool:
             give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {}), **self.floor})
             self.coll.objects.link(ob)
             self.free.insert(0, i)
+        _dressed(self.scene, self.obs[-(n - before):])
         return True
 
     def fits(self) -> None:
@@ -761,6 +777,7 @@ class Holes:
         coll = MT.collection(self.scene)
         have = MT._tile_map(coll) if coll is not None else {}
         g = nud = None
+        new = []
         for tid in tids:
             ob = have.get(tid)
             if ob is None:
@@ -772,6 +789,7 @@ class Holes:
             if m is None:
                 m = ob.modifiers.new(HOLE, "NODES")
                 m.show_expanded = False
+                new.append(ob)
             ids = _ids(m.node_group) if m.node_group == g else {}
             im = own(getattr(m.properties.inputs, ids["Picture"]).value) if ids else None
             if im is None:
@@ -782,6 +800,7 @@ class Holes:
                 self.dark[tid] = (im, np.zeros((T.TILE, T.TILE, 4), np.float32))
             else:
                 self.dark[tid] = (im, self.dark[tid][1])
+        _dressed(self.scene, new)
 
     def show(self, tiles, again: bool = False) -> None:
         """The faces under ``tiles`` are gone, all others are there. ``again``: written whatever was there."""
@@ -928,6 +947,7 @@ class Bed:
         give(self.mod, hole_group(), {"Picture": self.im, "Origin": (0.0, 0.0, 0.0), "Size": (w * s, h * s, 1.0),
                                       "Nudge": self.holes.nudger()})
         self.looks()
+        _dressed(self.scene, [self.ob])
         return True
 
     def looks(self) -> None:
@@ -949,6 +969,7 @@ class Bed:
         if self.rect is not None:
             self.cover(self.rect[:4], self.rect[4])
             self.looks()
+            _dressed(self.scene, [self.ob])
 
     def alive(self) -> bool:
         try:
@@ -990,7 +1011,8 @@ def _floors(scene) -> list:
     except Exception:  # noqa: BLE001 – no workshop in this scene
         c = None
     out += [ob for ob in c.objects if ob.get("fr_ws_part")] if c is not None else []
-    return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob]
+    return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob
+            and not ob.get("fr_uw_role")]                             # (task 0841's haze and wall under water: no ground)
 
 
 def _is_seabed(ob) -> bool:
@@ -1043,6 +1065,7 @@ def make_room(scene, rect, level: float) -> int:
                 m = ob.modifiers.new(CUT, "NODES")
                 m.show_expanded = False
             give(m, cut_group(fine, _is_seabed(ob)), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
+            _dressed(scene, [ob])
             n += 1
         elif m is not None:
             ob.modifiers.remove(m)

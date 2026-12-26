@@ -565,6 +565,9 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.ground_cut",
+"motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -936,6 +939,9 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.ground_cut",
+"motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1079,6 +1085,9 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.ground_cut",
+"motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
@@ -11301,6 +11310,58 @@
 "short": "Kind of soil"
 },
 {
+"id": "motion.ground_cut",
+"title": "Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "on",
+"guide": "look-into-the-ground",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"
+],
+"headline": true,
+"short": "Ground cut"
+},
+{
+"id": "motion.ground_layers",
+"title": "Layers in the cut ground: six ready-made grounds as pictures, or up to five of your own; borders, the ground water",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_ready",
+"text": "",
+"prop": "",
+"guide": "look-into-the-ground-layers",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground layers"
+},
+{
 "id": "motion.wading",
 "title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
 "family": "motion",
@@ -11327,6 +11388,30 @@
 ],
 "headline": true,
 "short": "Into the sea"
+},
+{
+"id": "motion.ground_marks",
+"title": "Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_style",
+"text": "",
+"prop": "",
+"guide": "look-into-the-ground-marks",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground marks"
 },
 {
 "id": "motion.wading_cut",
