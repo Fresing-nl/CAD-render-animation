@@ -19,7 +19,7 @@ task 0858b · claude/funny-mccarthy-1nwp28 · 78208ef20eb45913c945d12433cca468b4
 
 ## On the train
 
-train 0.2.682 · train/0.2.682 · b1de38f0c5b82701507cdcfd2a9e31b5eaca833e · tasks 0844a, 0847b, 0834b, 0870b, 0846e, 0847g · started 26 Dec 02:06
+train 0.2.682 · train/0.2.682 · b1de38f0c5b82701507cdcfd2a9e31b5eaca833e · tasks 0844a, 0847b, 0834b, 0870b, 0846e, 0847g · started 26 Dec 02:06 · re-runs 1
 task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f85194f7a67 · run 51799624753 · queued 25 Dec 21:59
 task 0847b · claude/admiring-rubin-kjec77 · e6ce114900418cff54dcd3a8ed5de1841ea0b98e · run 51846259203 · queued 25 Dec 23:06
 task 0834b · claude/zealous-carson-z8jofg · 26b27444f8375b84dc62d2d718adfef6b4a44fef · run 51846829774 · queued 25 Dec 23:12
