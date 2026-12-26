@@ -185,7 +185,7 @@ def flood(m, name, at, w, h) -> None:
                 ps += few(V.revolve("FLOOD LAMP CUP", "chrome", [(.004, -.0190), (.014, -.0165), (.0215, -.0110), (.027, -.004), (.0282, -.0045), (.027, -.0192)], 8, "x", 60).moved(t=(0, y, z)))
                 ps.append(K.tagged(X.slab("FLOOD LAMP", "led", K.circle(y, z, .0065, 7), FRONT, -.0192, -.0165, 0), name, "source"))
         ps.append(K.tagged(X.slab("FLOOD LAMP GLASS", "clear", i, FRONT, -.003, -.0015, 0), name, "lens"))
-        ps.append(tube("LAMP BOW", "blackpaint", V.bent([(-.030, -w / 2 - .008, 0), (-.030, -w / 2 - .008, -h / 2 - .014), (-.030, w / 2 + .008, -h / 2 - .014), (-.030, w / 2 + .008, 0)], .012, pick(6, 4, 1)), .006, pick(8, 5, 4)))
+        ps.append(tube("LAMP BOW", "blackpaint", V.bent([(-.030, -w / 2 - .008, 0), (-.030, -w / 2 - .008, -h / 2 - .014), (-.030, w / 2 + .008, -h / 2 - .014), (-.030, w / 2 + .008, 0)], .012, pick(6, 3, 1)), .006, pick(8, 5, 4)))
         for e in BOTH:
             ps.append(P.drum("LAMP BOW", "zinc", .010, -.012, .012, (-.030, e * (w / 2 + .008), 0), (0, e, 0), .001, pick(12, 6, 4)))
     m.parts += [p.moved(t=at) for p in X.flat(ps)]
