@@ -157,13 +157,15 @@ def mid_weight(m, v):
     top = less(ext(top_line(q, .002), SIDE, -3, 3, 0), ext([(-wb + .015, q.zs + .055), (3, q.zs + .055), (3, 9), (-wb + .015, 9)], SIDE, -3, 3, 0), .012)
     w = less(f, corner(q, v.under + .12), .06)                       # (before the wheel's hollow: a wall thinner than a round tears it)
     w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014), top, .035)
+    pin = X + .085
     if m.near:
         hole = soft([(-W * .52, z - .44), (W * .52, z - .44), (W * .57, z - .36), (W * .50, z - .20), (-W * .50, z - .20), (-W * .57, z - .36)], .03)
         w = less(w, ext(hole, FRONT, X - 1, X + .175, .012), .014)
-        pocket = ext(soft([(-.14, z - .85), (.14, z - .85), (.165, z - .56), (-.165, z - .56)], .035), FRONT, X - 1, X + .16, .02)
+        pin = max(X + .085, hit_back(f, X, 0, z - .89)[0][0] + .058)        # its hole keeps clear of the pocket's rim where the tail leans in
+        pocket = ext(soft([(-.14, z - .85), (.14, z - .85), (.165, z - .56), (-.165, z - .56)], .035), FRONT, X - 1, pin + .075, .02)
         shelf = meet(f.grown(-.032), ball_box((X - 1, -.4, z - .72), (X + 1, .4, z - .682), .006), .009)
         w = less(w, less(pocket, shelf, .011), .016)
-        w = less(w, rod((X + .085, 0, z - .87), (X + .085, 0, z - .52), .021), .003)
+        w = less(w, rod((pin, 0, z - .87), (pin, 0, z - .52), .021), .003)
         for s in L.BOTH:
             p, n = hit_back(f, X, s * W * .74, z - .33)
             F, at = L.against(p, n * [1, 1, 0])
@@ -182,7 +184,7 @@ def mid_weight(m, v):
         eye(m, -wb - .20, s * W * .56, z - .006, 1.0, w)
         p, n = hit_back(f, X, s * W * .60, z - .62)
         m.add(few(revolve("REFLEX", "lens_red", [(0, .007), (.026, .007), (.030, .003), (.030, 0)], 24, "z").moved(L.against(p, n)[0], p)))
-    m.add(tube("TOW PIN", "zinc", [(X + .085, 0, z - .86), (X + .085, 0, z - .545)], .019, 18), tube("TOW PIN GRIP", "zinc", bent([(X + .085, -.035, z - .548), (X + .085, -.035, z - .495), (X + .085, .035, z - .495), (X + .085, .035, z - .548)], .02, 4), .0065, 8))
+    m.add(tube("TOW PIN", "zinc", [(pin, 0, z - .86), (pin, 0, z - .545)], .019, 18), tube("TOW PIN GRIP", "zinc", bent([(pin, -.035, z - .548), (pin, -.035, z - .495), (pin, .035, z - .495), (pin, .035, z - .548)], .02, 4), .0065, 8))
     if m.near:
         text = "%.1f T" % v.lifts
         p, n = hit_back(f, X, W * .36, z - .62)

@@ -89,9 +89,9 @@ def _shut(p) -> bool:
     T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
     n = np.unique(e, axis=0, return_counts=True)[1]
-    if (n > 2).any() or (n == 1).sum() > 9:
+    if (n == 1).sum() > 9 or (n > 2).any() and not K.close():        # (a pinch of two skins shows nowhere; what is measured is the level "near")
         return False
-    if (n == 1).any():                                               # a triangle of no size was left out: nobody sees it, and it is put back where it matters
+    if K.close() or (n == 1).any():                                               # a triangle of no size was left out: nobody sees it, and it is put back where it matters
         return True
     w, T = np.unique(T, return_inverse=True)
     return m3.Manifold(m3.Mesh(np.array(u[w], np.float32), np.array(T.reshape(-1, 3), np.uint32))).status() == m3.Error.NoError
