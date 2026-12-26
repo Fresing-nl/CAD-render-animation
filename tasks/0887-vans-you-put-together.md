@@ -277,6 +277,10 @@ the pieces 7 minutes long instead of 6.5 (`tools/ci_layout.py`): slots, trucks a
 - Electric: a small dark notch at the pillar cover's upper front corner, seen only very close; from 70 m a few dark splinters by the plate. Medium: two small smudges at the rear side field's top edge, seen only in the striped sky.
 - 0903a's plain stand-in parts still show in the lists of the large van until 0903c takes them away.
 
+**A mistake of mine on `main` (26 Dec, 06:19 Amsterdam time):** the push of this task's row (0df121c46) took 10,368 files out of `main`: it was committed with `-a` in a helper folder that held only part of the files.
+Put back about a minute later (002b34811): the tree of the commit before it plus the two rows, no history rewritten. No branch had picked it up and the merge train's step ran on the whole tree. Lesson: stage the file by name and look at
+the commit before pushing to `main`.
+
 **Model:** Opus · High was right: reading the drawings, the panes and the joints took the most thought. Subagents: two reviewers, one per van.
 
 # 0887i – The look: the classic "Bulli", a seventh type
