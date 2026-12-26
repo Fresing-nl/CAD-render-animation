@@ -16,14 +16,8 @@ task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c3396
 task 0851e · claude/practical-mendel-cc45yt · d3bb12edd5f9219285f0532c4acb28c36704aca6 · run 51801038426 · queued 26 Dec 04:24
 task 0807e · claude/optimistic-pasteur-sgz4aj · e960b5d4d279a8610c07fc515c943772b7e41d7b · run 51884875317 · queued 26 Dec 04:28
 
-## On the train
-
-train no version · train/no-version-26-Dec-0357 · 5f0f257a7e255ecaf9bf8fa386cb1361a28051e9 · tasks 0904a · started 26 Dec 03:57 · re-runs 1
-task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19b572c5d0 · run 51867525727 · no version · queued 26 Dec 01:31
-
 ## Left the train
 
-- 25 Dec 17:26 task 0858b sent back: a conflict with main in fresing_render/blender/lifting_zones.py, fresing_render/blender/props.py, fresing_render/blender/ui_setup.py – merge main into your branch, push, queue again
 - 25 Dec 17:46 train 0.2.672 landed on main: tasks 0842b, 0834h, 0852f, 0866g, 0877a (44a9519)
 - 25 Dec 17:47 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 25 Dec 17:47 task 0856e sent back: a conflict with main in docs/guide/030-learn.md, fresing_render/blender/tour_sets/crane.py, fresing_render/blender/ui_motion.py – merge main into your branch, push, queue again
@@ -53,3 +47,4 @@ task 0904a · claude/youthful-hawking-tzkctz · 7894f729f384b2cd4fc2a181929aae19
 - 26 Dec 02:56 train 0.2.682 landed on main: tasks 0844a, 0847b, 0834b, 0870b, 0846e, 0847g (5e7651b)
 - 26 Dec 03:12 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 26 Dec 03:41 train 0.2.683 landed on main: tasks 0835k, 0909 (b9109f4)
+- 26 Dec 04:41 train no version landed on main: tasks 0904a (efc58b8)
