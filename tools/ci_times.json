@@ -1175,7 +1175,7 @@
   "tests/test_ball_ends_core.py": 0.0,
   "tests/test_crane_doors_0834.py": 103.6,
   "tests/test_parts.py": 23.2,
-  "tests/test_parts_kinds.py": 44.5,
+  "tests/test_parts_kinds.py": 355.9,
   "tests/test_vans_new.py": 175.0,
   "tests/test_vans_new_sizes.py": 210.0,
   "tests/test_vans_medium.py": 260.0,

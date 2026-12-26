@@ -1,7 +1,7 @@
 """Swap body on its legs (task 0883h). EN 284: 7.15, 7.45 and 7.82 m long; locks 5.853 m apart, as a 20 ft container's."""
 import numpy as np
 
-from ..trailer_bodies import curtain, rear_doors, ribbed, twist_locks
+from ..trailer_walls import curtain, rear_doors, ribbed, twist_locks
 from ..truck_frame import Body, Field, Floor, Option
 from ._open import GUARDED, ONE_PIECE, SUB, Bed, grounded, leaves, strong
 from .container import cradle

@@ -1,7 +1,7 @@
 """Container carrier for a 20 ft container (task 0883h). ISO 668: 6.058 x 2.438 m, 2.591 or 2.896 m high."""
 import numpy as np
 
-from ..trailer_bodies import container, twist_locks
+from ..trailer_walls import container, twist_locks
 from ..truck_frame import Body, Field, Floor, Option
 from ._open import GUARDED, ONE_PIECE, SUB, Bed, leaves, mark, strong, subframe
 

@@ -2,7 +2,7 @@
 import numpy as np
 
 from ..kit import FRONT, Door, cross, plate, prism, solid
-from ..trailer_bodies import half_pipe, tarp_roof
+from ..trailer_walls import half_pipe, tarp_roof
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
 from ._open import BARE, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, hinge, ladder, ram, subframe, tipped

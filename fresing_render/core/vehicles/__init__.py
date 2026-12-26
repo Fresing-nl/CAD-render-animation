@@ -12,6 +12,7 @@
   trailers: ``trailer_frame.py`` ``trailer_space.py`` and the modules in ``trailer_chassis/`` ``trailer_extras/``
   ``trailer_bodies/`` ``trailer_loads/`` (``tasks/0884/TRAILER-API.md``)
 - buses: ``bus_frame.py`` ``bus_space.py`` and the modules in ``buses/`` (the types) ``bus_parts/`` ``bus_inside/`` (``tasks/0888/BUS-API.md``)
+- rail vehicles: ``train_frame.py`` ``train_space.py``, the modules in ``trains/`` and ``trains_plain/``, a whole train ``consist.py`` (``tasks/0905/TRAIN-API.md``)
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
@@ -45,6 +46,10 @@ def found(what: str = "KINDS", folder: str | None = None) -> list:
 for _name in found():
     for _k in importlib.import_module(f"{__name__}.{_name}").KINDS:
         spec.register(_k)
+_rails = importlib.import_module(f"{__name__}.train_frame")
+_rails.SHELF.load()
+for _d in _rails.designs():                         # a real sort of rail vehicle is a design of its kind (task 0905a)
+    spec.register_design(_d)
 for _name in found("DESIGN"):
     _d = importlib.import_module(f"{__name__}.designs.{_name}").DESIGN
     if _d.id != _name:

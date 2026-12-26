@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 FORMAT = 1
-GROUPS = {"van": "Vans", "truck": "Trucks", "bus": "Buses", "trailer": "Trailers", "car": "Cars", "machine": "Machines on wheels"}
+GROUPS = {"van": "Vans", "truck": "Trucks", "bus": "Buses", "trailer": "Trailers", "car": "Cars", "machine": "Machines on wheels", "rail": "Trains"}
 STATES = ("AUTO", "OFF", "PARKED", "DRIVING", "BRAKING", "TURN_LEFT", "TURN_RIGHT", "HAZARD", "WORKING", "REVERSING")
 
 # Directive 96/53/EC, Annex I (weights and sizes in the EU), read on 23 Dec 2026 in the version of 31 Dec 2020:
@@ -160,9 +160,9 @@ class Size:
     width: float
     height: float
     conditioned: bool = False           # a refrigerated body may be 2.60 m wide
-    longer: float = 0.0                 # metres a long aerodynamic nose may be over the law's length (Directive 96/53/EC, article 9a, since 1 Sep 2020)
     special: bool = False               # for loads that cannot be divided: on the road with a permit, wider or longer than Directive 96/53/EC allows
     long: bool = False                  # goes in a long combination, up to 25.25 m (``LONG``)
+    longer: float = 0.0                 # metres a long aerodynamic nose may be over the law's length (Directive 96/53/EC, article 9a, since 1 Sep 2020)
 
     @property
     def length(self) -> float:

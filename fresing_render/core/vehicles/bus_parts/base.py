@@ -4,7 +4,9 @@ from __future__ import annotations
 import numpy as np
 
 from ..bus_frame import Shape
-from ..chassis.base import wheel as truck_wheel_of
+from ..kit import Model
+from ..truck_kit import truck_wheel
+from ..wheels import tyre
 from ._kit import Bench, bar, flat, rbox, revolve, tube
 
 
@@ -51,7 +53,17 @@ def axle(v):
 
 
 def wheel(v):
-    return truck_wheel_of(v)
+    """The truck's first plain wheel (0836c1); a wheel in detail: ``chassis/wheel.py``."""
+    if not v.near:                                                     # in traffic: a tyre and a disc in it
+        r, w, q = v.tyre_r, v.tyre_w / 2, v.rim_r
+        deep = w - (.12 if v.twin else .03)
+        return Model([revolve("TYRE", "rubber", [(q, -w), (r * .97, -w), (r, 0), (r * .97, w), (q, w), (q, deep)], 12, angle=50), revolve("RIM", "alu" if v.rim in ("alloy", "cover") else "rim", [(q, deep), (0, deep + .03)], 12, angle=50)])
+    k = 32
+    out = [tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, k, True, truck=True, block=.022 if v.tread == "site" else .010)] + truck_wheel(v.rim, v.rim_r, v.tyre_w, True, dish=v.twin)
+    if v.twin:
+        turn = np.diag([-1., -1., 1.])
+        out += [tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 24, False).moved(turn, (0, -v.tyre_w - .03, 0)), out[1].moved(turn, (0, -v.tyre_w - .03, 0))]
+    return Model(out)
 
 
 MODULES = (
