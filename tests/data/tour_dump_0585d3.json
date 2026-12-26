@@ -6963,6 +6963,27 @@
   },
   {
    "number": 273,
+   "id": "web3d_sail",
+   "group": "Output",
+   "set": "float_hits",
+   "title": "A vessel sails on the 3D page",
+   "see": "Go saves the boat and the containers with their film as a web 3D model (a few seconds). Press Open page in 5 Scene & Render > Web 3D model: the boat sails through the containers and the view goes along with her. In the page's settings (the gear), under The view, pick Stays where it is: now she sails past you. Switch Sailing vessels off: she lies where she was put, on the waves. In Surroundings on the page the tick Sailing vessels decides whether it goes into the file.",
+   "where": "5 Scene & Render > Web 3D model > Surroundings on the page",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "Out of the way",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_web3d_sail",
+   "auto": "still",
+   "setup": "_sail_page",
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 274,
    "id": "web3d_light",
    "group": "Output",
    "set": "crane",
@@ -6983,7 +7004,7 @@
    "makes": true
   },
   {
-   "number": 274,
+   "number": 275,
    "id": "house",
    "group": "Output",
    "set": "house",
@@ -7004,7 +7025,7 @@
    "makes": false
   },
   {
-   "number": 275,
+   "number": 276,
    "id": "house_toolbox",
    "group": "Output",
    "set": "house",
@@ -7025,7 +7046,7 @@
    "makes": false
   },
   {
-   "number": 276,
+   "number": 277,
    "id": "workspace",
    "group": "Output",
    "set": "crane",
@@ -7046,7 +7067,7 @@
    "makes": false
   },
   {
-   "number": 277,
+   "number": 278,
    "id": "make",
    "group": "Output",
    "set": "crane",
@@ -7067,7 +7088,7 @@
    "makes": false
   },
   {
-   "number": 278,
+   "number": 279,
    "id": "render_view",
    "group": "Output",
    "set": "crane",
@@ -7088,7 +7109,7 @@
    "makes": false
   },
   {
-   "number": 279,
+   "number": 280,
    "id": "print_model",
    "group": "Output",
    "set": "print_model",
@@ -7109,7 +7130,7 @@
    "makes": false
   },
   {
-   "number": 280,
+   "number": 281,
    "id": "parts_list",
    "group": "Output",
    "set": "crane",
@@ -7130,7 +7151,7 @@
    "makes": false
   },
   {
-   "number": 281,
+   "number": 282,
    "id": "demo",
    "group": "Output",
    "set": "crane",
@@ -7151,7 +7172,7 @@
    "makes": false
   },
   {
-   "number": 282,
+   "number": 283,
    "id": "panel_back",
    "group": "Output",
    "set": "crane",
@@ -7172,7 +7193,7 @@
    "makes": false
   },
   {
-   "number": 283,
+   "number": 284,
    "id": "whole_model",
    "group": "Output",
    "set": "crane",
@@ -7193,7 +7214,7 @@
    "makes": false
   },
   {
-   "number": 284,
+   "number": 285,
    "id": "blender_switch",
    "group": "Output",
    "set": "crane",
@@ -7214,7 +7235,7 @@
    "makes": false
   },
   {
-   "number": 285,
+   "number": 286,
    "id": "start_here",
    "group": "Output",
    "set": "crane",
@@ -7235,7 +7256,7 @@
    "makes": false
   },
   {
-   "number": 286,
+   "number": 287,
    "id": "keys",
    "group": "Output",
    "set": "crane",
@@ -7256,7 +7277,7 @@
    "makes": false
   },
   {
-   "number": 287,
+   "number": 288,
    "id": "find_in",
    "group": "Output",
    "set": "crane",
@@ -7277,7 +7298,7 @@
    "makes": false
   },
   {
-   "number": 288,
+   "number": 289,
    "id": "click_pick",
    "group": "Output",
    "set": "crane",
@@ -7298,7 +7319,7 @@
    "makes": false
   },
   {
-   "number": 289,
+   "number": 290,
    "id": "pick_row",
    "group": "Output",
    "set": "crane",
@@ -7319,7 +7340,7 @@
    "makes": false
   },
   {
-   "number": 290,
+   "number": 291,
    "id": "pick_list",
    "group": "Output",
    "set": "crane",
@@ -7340,7 +7361,7 @@
    "makes": false
   },
   {
-   "number": 291,
+   "number": 292,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -7361,7 +7382,7 @@
    "makes": false
   },
   {
-   "number": 292,
+   "number": 293,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -7382,7 +7403,7 @@
    "makes": false
   },
   {
-   "number": 293,
+   "number": 294,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -7403,7 +7424,7 @@
    "makes": false
   },
   {
-   "number": 294,
+   "number": 295,
    "id": "units_tab",
    "group": "Output",
    "set": "crane",
@@ -7424,7 +7445,7 @@
    "makes": false
   },
   {
-   "number": 295,
+   "number": 296,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -7445,7 +7466,7 @@
    "makes": false
   },
   {
-   "number": 296,
+   "number": 297,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -7466,7 +7487,7 @@
    "makes": false
   },
   {
-   "number": 297,
+   "number": 298,
    "id": "look",
    "group": "Output",
    "set": "crane",
@@ -7487,7 +7508,7 @@
    "makes": false
   },
   {
-   "number": 298,
+   "number": 299,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -7508,7 +7529,7 @@
    "makes": false
   },
   {
-   "number": 299,
+   "number": 300,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -7529,7 +7550,7 @@
    "makes": false
   },
   {
-   "number": 300,
+   "number": 301,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -7550,7 +7571,7 @@
    "makes": false
   },
   {
-   "number": 301,
+   "number": 302,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -7571,7 +7592,7 @@
    "makes": false
   },
   {
-   "number": 302,
+   "number": 303,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -7592,7 +7613,7 @@
    "makes": false
   },
   {
-   "number": 303,
+   "number": 304,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -7613,7 +7634,7 @@
    "makes": false
   },
   {
-   "number": 304,
+   "number": 305,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -7634,7 +7655,7 @@
    "makes": false
   },
   {
-   "number": 305,
+   "number": 306,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -7655,7 +7676,7 @@
    "makes": false
   },
   {
-   "number": 306,
+   "number": 307,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -7676,7 +7697,7 @@
    "makes": false
   },
   {
-   "number": 307,
+   "number": 308,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -7697,7 +7718,7 @@
    "makes": false
   },
   {
-   "number": 308,
+   "number": 309,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -7718,7 +7739,7 @@
    "makes": false
   },
   {
-   "number": 309,
+   "number": 310,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -7739,7 +7760,7 @@
    "makes": false
   },
   {
-   "number": 310,
+   "number": 311,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -7760,7 +7781,7 @@
    "makes": false
   },
   {
-   "number": 311,
+   "number": 312,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -9131,19 +9152,26 @@
    }
   },
   "float_hits": {
-   "fp": "84dcd6099a946865",
+   "fp": "0c963f5a9435fa98",
    "added": "0.2.676",
    "changed": "",
    "models": [
     "test_thrusters.step"
    ],
    "helpers": [
+    "_check_web3d_sail",
+    "_sail_page",
     "check_bumps"
    ],
    "stops": {
     "float_bumps": {
      "fp": "294d0c8b017155ae",
      "since": "0.2.676",
+     "changed": ""
+    },
+    "web3d_sail": {
+     "fp": "d66c8f56371e21dc",
+     "since": "next",
      "changed": ""
     }
    }
@@ -12330,6 +12358,10 @@
     "vessel"
    ],
    [
+    "tour.web3d_sail",
+    "float_hits"
+   ],
+   [
     "tour.web3d_light",
     "crane"
    ],
@@ -12760,6 +12792,7 @@
    "tour.web3d_sea",
    "tour.web3d_wake",
    "tour.web3d_quay",
+   "tour.web3d_sail",
    "tour.web3d_light",
    "tour.house",
    "tour.house_toolbox",
@@ -13073,6 +13106,7 @@
    "web3d_sea",
    "web3d_wake",
    "web3d_quay",
+   "web3d_sail",
    "web3d_light",
    "house",
    "house_toolbox",

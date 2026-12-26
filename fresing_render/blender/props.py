@@ -5879,6 +5879,11 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Wake", default=True,
         description="The water behind the vessel goes along: white, turquoise, the calm lane and her waves (up to about "
                     "0.4 MB). Visitors can switch it off beside Sea. Untick it and nothing of it is in the file")
+    env_sail: BoolProperty(
+        name="Sailing vessels", default=True,
+        description="Vessels that sail their line and things that float go along in the page's animation; the visitor "
+                    "lets the view stay or go with a vessel, and can switch it off. Untick it and nothing of it is in "
+                    "the file: every vessel then lies where it was put. Needs Sea, Vessel motion and Animation")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "

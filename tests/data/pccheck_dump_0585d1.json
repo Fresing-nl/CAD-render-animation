@@ -3664,6 +3664,22 @@
    "code": "f5bedbb2766c7c5e"
   },
   {
+   "id": "web3d.sail",
+   "title": "Web 3D model: a vessel that sails and things that float on the page",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0844b: a workboat (test model) sails past three floating containers: saved as a web 3D page with the tick Sailing vessels and without. On the page with it every part must stand within 1 cm of where the app has it at five moments, the page without must hold nothing of it; opened in Edge or Chrome when the PC has one, the page must draw it with no error and have a button Sailing vessels",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_sail_line",
+   "code": "9befb4761106b9d3"
+  },
+  {
    "id": "camera.curve",
    "title": "The camera path as a curve you drag",
    "since": "0.2.388",
@@ -8293,6 +8309,7 @@
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
+  "web3d_sail_line",
   "web3d_sea_type",
   "web3d_small",
   "web3d_surroundings",
@@ -8534,6 +8551,7 @@
    "camera.path",
    "camera.moves",
    "web3d.wake",
+   "web3d.sail",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -9138,6 +9156,7 @@
     "camera.path",
     "camera.moves",
     "web3d.wake",
+    "web3d.sail",
     "camera.curve",
     "video.finishing",
     "video.cards",
@@ -9622,6 +9641,7 @@
     "tour.web3d_sea",
     "tour.web3d_wake",
     "tour.web3d_quay",
+    "tour.web3d_sail",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -9892,6 +9912,7 @@
    "camera.path",
    "camera.moves",
    "web3d.wake",
+   "web3d.sail",
    "camera.curve",
    "video.finishing",
    "video.cards",
