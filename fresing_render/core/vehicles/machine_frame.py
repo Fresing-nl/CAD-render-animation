@@ -140,6 +140,7 @@ class Run(Module):
     most: float = 1e9                   # tonnes of the size class it is made for
     pair: bool = False                  # the last axle's two wheels turn together about their middle
     shapes: dict = field(default_factory=dict)      # {"wheel": the id of its own shape for it, "axle": …, "tyre": …} (0891f)
+    fits: Callable = lambda v: ()       # as ``Tool.fits`` (0891f)
     role = "run"
 
 

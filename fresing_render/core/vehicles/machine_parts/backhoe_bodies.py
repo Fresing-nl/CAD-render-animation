@@ -38,7 +38,7 @@ def body(look):
         near = X.near()
         (ax, _y, az), w = v.arm, v.arm_wide / 2
         s = math.hypot(v.face - ax, az) / 2.45
-        yh = w - .165 * s                                             # the hood stands inside the rockers
+        yh = w - .190 * s                                             # the hood stands inside the rockers
         xc, xb = v.seat[0] + v.room[0] / 2, v.seat[0] - v.room[0] / 2
         x1, x0 = xc + .03, v.nose
         zb, zt = v.tyre_r + .30 * k, v.deck
@@ -77,7 +77,7 @@ def body(look):
         yf, u = min(.27 * k, yh - .02), v.under
         for q in BOTH:
             b.add(X.slab("FRAME RAIL", "chassis", [(v.rear, u + .14 * k), (xb + .30, u + .10 * k), (ax + .10, u + .10 * k), (x0 - .30 * k, zb - .20 * k), (x0 - .02, zb - .20 * k), (x0 - .02, zb + .01), (ax + .10, zb + .01), (xb + .30, u + .44 * k), (v.rear, u + .44 * k)], SIDE, *sorted((q * yf, q * (yf - .07 * k))), 0))
-        b.add(rbox("GEARBOX", "castiron", (.62 * k, .34 * k, .34 * k), (ax - .28 * k, 0, u + .24 * k), .03, pick(2, 0, 0)), rbox("ENGINE", "chassis", (x0 - x1 - .30 * k, 2 * yh - .12 * k, .10 * k), ((x0 + x1) / 2 - .05, 0, zb - .02), 0, 0))
+        b.add(rbox("GEARBOX", "castiron", (.62 * k, 2 * yf - .10 * k, .34 * k), (ax - .28 * k, 0, u + .24 * k), .03, pick(2, 0, 0)), rbox("ENGINE", "chassis", (x0 - x1 - .30 * k, 2 * yh - .12 * k, .10 * k), ((x0 + x1) / 2 - .05, 0, zb - .02), 0, 0))
         b.add(rbox("FRAME CROSS", "chassis", (.05, 2 * yf, .30 * k), (v.rear + .025, 0, u + .29 * k), 0, 0), rbox("FRONT BUMPER", "blackpaint", (.05, 2 * yf + .04, .22 * k), (x0 - .01, 0, zb - .10 * k), .006, pick(1, 0, 0)))
         for q in BOTH:                                                # the plate that carries the digging arm's frame
             b.add(X.slab("HOE PLATE", "chassis", rounded([(v.rear + .45 * k, u + .16 * k), (v.rear - .02, u + .16 * k), (v.rear - .02, u + .92 * k), (v.rear + .10 * k, u + .92 * k)], .02, pick(3, 1, 1)), SIDE, *sorted((q * (yf + .002), q * (yf + .022))), 0))
@@ -89,7 +89,7 @@ def body(look):
                 b.add(X.slab("ARM TOWER", "body", o, SIDE, *sorted((q * y, q * (y + .018 * k))), pick(.004, 0, 0), seg=1))
             b.add(rbox("ARM TOWER", "body", (.40 * k, w + .062 * s - yh, .05 * k), (ax + .0 * k, q * (w + .062 * s + yh) / 2, zb - .13 * k), 0, 0), rbox("ARM TOWER", "body", (.30 * k, yh + .02 - yf, .10 * k), (ax, q * (yh + .02 + yf) / 2, zb - .10 * k), 0, 0))
             if near:
-                b.add(*X.flat([*X.pin("ARM PIN", (ax, q * (w + .02 * s), az), .075 * s, .034 * s, q, 100, side=(q,)), *X.pin("CYLINDER PIN", (ax + .03 * s, q * (w + .02 * s), zl), .070 * s, .028 * s, q, -60, side=(q,)), *X.pin("CYLINDER PIN", (ax - .02 * s, q * (yh + .055 * s), az + .10 * s), .052 * s, .024 * s, 0)]))
+                b.add(*X.flat([*X.pin("ARM PIN", (ax, q * (w + .02 * s), az), .075 * s, .034 * s, q, 100, side=(q,)), *X.pin("CYLINDER PIN", (ax + .03 * s, q * (w + .02 * s), zl), .070 * s, .028 * s, q, -60, side=(q,)), *X.pin("CYLINDER PIN", (ax - .02 * s, q * (yh + .058 * s), az + .10 * s), .052 * s, .024 * s, 0)]))
         # ---- beside the frame, under the cab: tank and batteries, the steps in front of the rear wheels
         xw = -v.wheelbase + v.rear_r + .05
         xs = (xw, min(xc + .02, ax - .22 * k))
@@ -98,6 +98,7 @@ def body(look):
         for q in BOTH:
             if xs[1] - xs[0] > .16:
                 b.add(*ladder(*xs, q * (ys - .06), v.under + .16 * k, zp, q, 2))
+                b.add(rbox("STEP ARM", "blackpaint", (xs[1] - xs[0] - .02, ys - .04 - yf, .03), ((xs[0] + xs[1]) / 2, q * (ys - .04 + yf) / 2, zp - .035), 0, 0))
                 b.add(X.pressed("TANK" if q > 0 else "BATTERY BOX", "blackpaint", [(xs[0] + .01, u + .12 * k), (xs[1] - .01, u + .12 * k), (xs[1] - .01, zp - .06), (xs[0] + .01, zp - .06)], .04, SIDE, *sorted((q * (yf + .02), q * (ys - .19))), .022, pick(5, 2, 1), pick(3, 1, 1)))
         yc = v.room[1] / 2
         b.add(rbox("PLATFORM", "blackpaint", (xc - xb + .04, 2 * yc - .02, .05), ((xc + xb) / 2, 0, zp), .006, pick(1, 0, 0)))
@@ -123,4 +124,4 @@ def body(look):
 
 MODULES = (Body("backhoe", "Hood between the arms", body(NOW), weight=5, asks=(*SIZES, "face")), Body("backhoe_old", "Of the nineties", body(OLD), weight=1, asks=(*SIZES, "face")),
            Run("four_hoe", "Four wheels, small ones in front", None, weight=5, asks=ROWS, wheels=four, steers=("front",), angle={"front": 32.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}),
-           Run("four_hoe_all", "Four wheels, all steered", None, weight=2, asks=ROWS, wheels=four, steers=("all",), angle={"all": 20.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}))
+           Run("four_hoe_all", "Four wheels, all steered", None, weight=2, asks=ROWS, wheels=four, steers=("all",), fits=lambda v: [("These large rear wheels have no room to steer under the cab", ("run", "size"))] if v.rear_r > .68 else [], angle={"all": 12.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}))

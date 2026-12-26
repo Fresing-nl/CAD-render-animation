@@ -108,6 +108,10 @@ def hits(kind, n=0, more=""):
             sp = V.change(sp, **{k: v})
         ids = [q.id for q in F.FRAME.layout(sp).rig.moves]
         jobs += [(kind, (c, p)) for p in [{}, *({q: u} for q in ids for u in (0, .5, 1)), {q: 1 for q in ids}, {q: 0 for q in ids if q not in ("raise",)}]]
+    if os.environ.get("EARTH_PART"):                                  # "1/2" = the first half of them
+        a, b = map(int, os.environ["EARTH_PART"].split("/"))
+        jobs = jobs[a - 1::b]
+    print(len(jobs), "to look at", flush=True)
     jobs += [(kind, 1000 + i) for i in range(int(n))]
     bad = defaultdict(list)
     with ProcessPoolExecutor(int(os.environ.get("EARTH_JOBS", "3"))) as pool:
