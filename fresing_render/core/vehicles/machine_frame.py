@@ -269,7 +269,7 @@ FACTS = {
     "face": "x of the front face of what it carries, as it drives", "ring": "x, y, z of the ring it turns on, () = none", "waist": "x where it bends", "legs": "free stretches for legs", "leg_z": "the height of their beams",
     "tyre_r": "the (front) tyre's radius", "tyre_w": "its width", "rear_r": "the rear tyre's radius", "rear_w": "its width", "tyre": "air, solid or foam", "run": "the wheels' module", "steer": "which wheels steer",
     "swing": "degrees the steered wheels turn at most, the inner one", "clear": "half the width that stays free between the wheels, turned too",
-    "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
+    "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "tilt": "what tilts and turns the tool, if anything", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
     "exhaust": "x, y, z where an exhaust comes out", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
     "half": "a small thing: half the length of the edge it sits on",
     # shapes: what ``Put.v`` may say

@@ -180,7 +180,7 @@ class Layout:
         if not lo - 1e-6 <= self.klass.lifts <= hi + 1e-6:
             self.clash(f"{tool.label}: made for machines {'up to ' + format(hi, 'g') if self.klass.lifts > hi else 'from ' + format(lo, 'g')} t, this one is of the {self.klass.label} class", "tool", "size")
         for text, about in tool.fits(self.v("tool")):
-            self.clash(text, *("tool_" + a for a in about), "tool", "size")
+            self.clash(text, *("tool_" + a if arm_has(tool, a) else a for a in about), "tool", "size")
         if head in ("carriage", "coupler"):
             tv, w = self.v("tool"), self.has.get("weight")
             out = self.plan.face + self.ahead + tool.ahead(tv)
