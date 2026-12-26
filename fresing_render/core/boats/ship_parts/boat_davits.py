@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from functools import lru_cache
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -500,21 +501,33 @@ def _ramp(v):
 
 
 # --------------------------------------------------------------------------------------------- the modules
+def by_length(room):
+    """A room that goes by the boat's length alone, worked out once per length: the frame asks for it at every place it tries on the deck (~50 times a change)."""
+    @lru_cache(maxsize=256)
+    def got(long):
+        return room(SimpleNamespace(long=long))
+    return lambda v: got(v.long)
+
+
+@by_length
 def _r_room(v):
     f, lift, hook, B = _r_sizes(v)
     return v.long + 2.2, B + .55, max(lift + hook[2] + 1.05, lift + 3.45) + .4
 
 
+@by_length
 def _d_room(v):
     f, lift, aft, fore, B = _d_sizes(v)
     return v.long + .3, B + 1.85, lift + max(aft[2], fore[2]) + 2.1
 
 
+@by_length
 def _l_room(v):
     _f, lift, hooks, B, _c = _l_sizes(v)
     return v.long + .3, B + 1.55, lift + max(h[2] for h in hooks) + 1.0
 
 
+@by_length
 def _ramp_room(v):
     f, B = _ramp_sizes(v)
     a = math.radians(ANGLE)
