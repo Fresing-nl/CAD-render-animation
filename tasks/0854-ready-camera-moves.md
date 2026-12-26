@@ -315,3 +315,19 @@ Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first.
 6. New kinds and options are added at the **end** of their lists (the numbers are saved). The three new moves get their tiles, readable in Light and Dark.
 
 **Done when:** the three moves and the shake in the panel, the + menu and (Follow) the right-click · tests with the numbers above on the test crane, a 3 m machine and a 130 m ship · **a clip for the owner's OK ("WAITING FOR YOU:"):** each new move about 5 s, one after the other · tour stop, PC-check line, guide · one green `[full run]`, `changes/0854e.md`, report, queued. After a merge with `main` write the step dump again (0854c was sent back twice for it).
+
+## Report 0854e (26 Dec)
+
+**State:** built, on `claude/awesome-darwin-53j6vm`; the clip waits for the owner's OK.
+
+**What changed:**
+- Three more ready-made moves: **Fly-over**, **Follow**, **Focus pull** – in the box, the + menu, as picture tiles (now three beside each
+  other), and **Follow this** in the right-click on a part. **Shake** and Strength on every camera step.
+- The arc of "Move to" widens so all of the machine stays in the picture.
+- Tour stop, PC-check line "Fly over, focus pull, follow and shake", guide with new pictures, `tasks/layout/0854e.md`.
+
+**Open points:**
+- A Focus pull does not see a third part that stands in the way; **From side** is the way out.
+- Follow takes one part; the right-click takes the part or sub-assembly under the mouse.
+
+**Model:** Opus · Medium. No subagents; the second AI reviews after the merge.
