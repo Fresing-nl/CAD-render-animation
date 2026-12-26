@@ -15,6 +15,7 @@ def build_parts(b: Build):
     parts_example.set_up_test(b.scene)
     parts_example.test_camera(b.scene, "Tour parts")
     _shot(b, "@parts_library")
+    _shot(b, "@parts_own")
 
 
 def _check_parts(scene):
