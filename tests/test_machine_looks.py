@@ -92,3 +92,7 @@ def test_the_look_lies_near_the_real_one():
         assert abs(off) <= limit, (what, off)
     for what, _r, _o, off, _u in d["sizes"]:
         assert abs(off) <= (55 if "raised" in what else 10), (what, off)
+    deep = {w: v for w, _want, v in d["steps"]}                       # what makes it real is depth (0885): glass behind its frame, lamps flush, dark behind gaps
+    assert 0 < deep["Door pane behind the door's frame"] <= 20
+    assert abs(next(v for w, v in deep.items() if w.startswith("Tail lamp"))) <= 7
+    assert deep["Radiator behind the fins"] >= 50 and deep["Vents in the side cover, deep"] >= 15
