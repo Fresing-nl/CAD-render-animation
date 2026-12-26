@@ -189,7 +189,7 @@ def walked(m, v):
         L.badge(m, (X0 + .052, 0, h - .155), (-1, 0, .62), .040)
         for s in L.BOTH:
             m.add(L.seam((x + .01, s * (r - .001), z0 + .05), (x1 - .012, s * (r - .001), z0 + .05), (0, s, 0)))
-        rows = [("FR T%d" % round(v.lifts * 10), .042, ((x + x1) / 2 + .015, s * (r - .001), z0 + .16), (0, s, 0)) for s in L.BOTH] + [("warn", .038, ((x + x1) / 2 + .035, r - .001, z0 + .022), (0, 1, 0))]
+        rows = [("FR T%d" % round(v.lifts * 10), .032, ((x + x1) / 2 - .024, s * (r - .001), z0 + .16), (0, s, 0)) for s in L.BOTH] + [("warn", .038, ((x + x1) / 2 + .035, r - .001, z0 + .022), (0, 1, 0))]
         L.signs(m, rows)
     m.box(X0, x1, r, .05, h)
 

@@ -21,7 +21,7 @@ ROLES = {  # what a machine is made of: role -> (name of the choice, its group),
     "body": ("Body", "Machine"), "weight": ("Counterweight", "Machine"), "drive": ("Drive", "Drive and wheels"), "run": ("Wheels", "Drive and wheels"),
     "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tool": ("In front", "In front"), "legs": ("Legs", "Legs")}
 TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1), ("poly", "Polyurethane", 5))
-STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other"}
+STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other", "crab": "All wheels alike, also sideways"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
 
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
@@ -332,7 +332,7 @@ def part_of(sp: dict, role: str) -> Optional[Module]:
 
 
 SLEW = Move("slew", "Upper part turned", -180.0, 180.0, "°", 1.0)
-STEER = Move("steer", "Wheels turned", -85.0, 85.0, "°", 1.0)
+STEER = Move("steer", "Wheels turned", -180.0, 180.0, "°", 1.0)
 
 
 def fields(sp: dict) -> tuple:

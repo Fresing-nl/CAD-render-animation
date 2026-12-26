@@ -271,6 +271,8 @@ class Layout:
                 a = q.get("steer", 0.0)
                 if abs(a) < 1e-6:
                     return 0.0
+                if self.steer == "crab" or abs(a) > 90.0:             # all alike; a single wheel that turns right round
+                    return a if self.steer == "crab" or x > mid else -a
                 b = math.degrees(math.atan2(x - mid, abs(far / math.tan(math.radians(abs(a)))) - y * (1 if a > 0 else -1)))
                 return b if a > 0 else -b
             return value

@@ -1049,10 +1049,10 @@ def sticker(kind, size, at=(0, 0)):
 
 
 # --------------------------------------------------------------------------------------------- glass in rubber
-def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=.022, node="body", glass="pane", mat="seal", curve=None, out=1.0):
+def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=.022, node="body", glass="pane", mat="seal", curve=None, out=1.0, fine=False):
     """A pane in its rubber, drawn in the plane (u, v), the outside at + ``out``: the rubber's profile stands round the opening's edge ``outline``, holds the
-    glass ``band`` inside it. ``curve(u, v)`` = how far the pane is bent back there (metres)."""
-    o = _ccw(grown(outline, 0))
+    glass ``band`` inside it. ``curve(u, v)`` = how far the pane is bent back there (metres); ``fine`` = the outline's own points, for tight corners."""
+    o = _ccw(outline if fine else grown(outline, 0))
     ps = []
     inner = grown(o, -rubber * .5)
     c = cross(inner)
