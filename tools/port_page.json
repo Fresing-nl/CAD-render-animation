@@ -204,7 +204,7 @@
       "--pose",
       "lift=3",
       "--cam",
-      "18,-18,4 0,0,4.6 42 .9"
+      "-15,-17,6 -.5,0,4.2 42 .9"
      ]
     ],
     [
@@ -240,7 +240,7 @@
       "--pose",
       "lift=0",
       "--cam",
-      "27,-37,8 0,0,10.4 45 1.2"
+      "15,-21,6 0,0,8.6 45 1.2"
      ]
     ],
     [
@@ -252,7 +252,7 @@
       "--pose",
       "lift=6.9",
       "--cam",
-      "27,-37,8 0,0,10.4 45 1.2"
+      "15,-21,6 0,0,8.6 45 1.2"
      ]
     ],
     [
@@ -264,7 +264,7 @@
       "--pose",
       "lift=13.8",
       "--cam",
-      "27,-37,8 0,0,10.4 45 1.2"
+      "15,-21,6 0,0,8.6 45 1.2"
      ]
     ],
     [
@@ -319,7 +319,7 @@
       "--pose",
       "lift=1.5",
       "--cam",
-      "17,-18,4 .5,0,3.4 42 .8"
+      "-14,-16,5.5 -.5,0,2.9 42 .8"
      ]
     ],
     [
@@ -355,7 +355,7 @@
       "--pose",
       "lift=0",
       "--cam",
-      "18,-25,6 0,0,6.0 45 1.1"
+      "12,-17,5 0,0,5.6 45 1.0"
      ]
     ],
     [
@@ -367,7 +367,7 @@
       "--pose",
       "lift=3.6",
       "--cam",
-      "18,-25,6 0,0,6.0 45 1.1"
+      "12,-17,5 0,0,5.6 45 1.0"
      ]
     ],
     [
@@ -379,7 +379,7 @@
       "--pose",
       "lift=7.2",
       "--cam",
-      "18,-25,6 0,0,6.0 45 1.1"
+      "12,-17,5 0,0,5.6 45 1.0"
      ]
     ],
     [
@@ -799,5 +799,56 @@
   "The handler for scrap and bulk with a cab that rises: another task (0908d) has it.",
   "Reach stackers for barges with a bent boom: rare."
  ],
- "links": []
+ "links": [
+  [
+   "Reach stacker, maker's sheet",
+   "https://www.konecranes.com/sites/default/files/download/kc-td-liftace-rs-01.pdf",
+   "sizes and drawing"
+  ],
+  [
+   "Older reach stackers",
+   "https://www.konecranes.com/sites/default/files/download/konecranes_brochure_lifttrucks_rst_en_2015.pdf",
+   "photos and class table"
+  ],
+  [
+   "Empty container handler, maker's sheet",
+   "https://www.konecranes.com/sites/default/files/download/kc-td-liftace-ech-01.pdf",
+   "sizes and drawing"
+  ],
+  [
+   "Container lift trucks",
+   "https://www.konecranes.com/sites/default/files/download/konecranes_brochure_lifttrucks_clt_en_0.pdf",
+   "empty and full, sizes and photos"
+  ],
+  [
+   "Terminal tractor YT223",
+   "https://www.terbergspecialvehicles.com/en/products/terminal-tractors/",
+   "sizes"
+  ],
+  [
+   "Terminal tractor TT7",
+   "https://www.kalmarglobal.com/493355/contentassets/6d68c7b3a85c41e0b5edd28a305c26a8/kalmar-tt7-brochure.pdf",
+   "36 t, lift of the plate"
+  ],
+  [
+   "4x4 tractor",
+   "https://issuu.com/nc-nielsen.dk/docs/terberg_rt223_-_4x4_uk",
+   "for roll trailers"
+  ],
+  [
+   "Roll trailer 40 ft, 100 t",
+   "https://forkliftcenter.com/forklifts/files/1080-SpecificationRT40100T-8298-n5n.pdf",
+   "sizes"
+  ],
+  [
+   "Photos of terminal tractors",
+   "https://commons.wikimedia.org/wiki/Category:Terminal_tractors",
+   "Wikimedia"
+  ],
+  [
+   "Mobile harbour crane, brochure",
+   "https://assets-cdn.liebherr.com/versions/bfccc242-01b5-4f49-a315-2e9c54a6ea1f/original/",
+   "sizes, photos"
+  ]
+ ]
 }

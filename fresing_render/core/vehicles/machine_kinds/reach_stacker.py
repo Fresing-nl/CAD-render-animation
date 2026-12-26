@@ -22,7 +22,7 @@ def plan(g) -> Plan:
     mounts = {"back": Mount((rear, 0.0, 2.10), (-1, 0, 0), .5), "hood": Mount((rear + .75, 0.0, g.hood), (0, 0, 1), .75)}
     return Plan(rear, .80, .30, floor, g.hood, seat, room, (px, 0.0, round(3.35 + max(0.0, g.top - 3.53), 3)), 2 * hb, g.past, mounts=mounts,
                 solids=((-wb - .82, .86, g.width / 2, 0.0, 1.86, False), (px - .55, px + .60, .58, g.hood, 3.5, False),
-                        (px - .90, 3.0, g.boom_wide / 2 + .02, 3.60, 4.60, "boom"), (px + 1.2, 3.55, g.boom_wide / 2 - .06, 3.90, 4.50, "boom_2"), (rear, -1.8, 1.66, .6, g.hood, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
+                        (px - .90, 3.0, g.boom_wide / 2 + .02, 3.60, 4.60, "boom"), (px + 1.2, 3.85, g.boom_wide / 2 + .02, 3.78, 4.60, "boom_2"), (rear, -1.8, 1.66, .6, g.hood, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
 
 
 MODULE = Machine("reach_stacker", "Reach stacker", None, kind=("reach_stacker", "Reach stacker"), sizes=SIZES, plan=plan, steers=("rear",), tyres=("air",),
