@@ -40,7 +40,7 @@ class Look:
 
 
 LOADER = Look()
-OLD = Look(front=((.02, -.05), (.0, .04), (.0, .42), (.075, .93)), back=((.975, .93), (1.0, .42), (1.0, -.05)), round_=(.03, .3, .3, .05, .05, .3, .03), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)),
+OLD = Look(front=((.0, -.05), (.0, .04), (.0, .42), (.075, .93)), back=((.975, .93), (1.0, .42), (1.0, -.05)), round_=(.05, .3, .3, .05, .05, .3, .05), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)),
            right=(("pane", .035, .50, .40), ("pane", .54, .955, .40)), posts=.082, frame="body", roof="body", over=(.10, .06, .07), high=.085, pad=False, lamps=1)
 BACKHOE = Look(front=((.03, -.05), (.0, .10), (.0, .42), (.10, .93)), back=((.93, .93), (1.0, .46), (1.0, -.05)), left=(("door", .03, .56, .02), ("pane", .60, .955, .36)), right=(("pane", .03, .56, .06), ("pane", .60, .955, .36)),
                rear=.30, posts=.058, over=(.06, .06, .03), mirrors=.18, seat=.50)
@@ -292,14 +292,16 @@ def seat(m, x, y, z, slim=1.0):
     m.parts += few(tube("SEAT BELT", "plastic", [(x - .26, y + .25 * slim, z - .02), (x - .22, y + .262 * slim, z + .09)], .014, 8), rbox("BELT BUCKLE", "plastic", (.028, .02, .09), (x - .16, y - .256 * slim, z + .05), .005, 1), rbox("BELT BUCKLE", "gasred", (.018, .014, .012), (x - .16, y - .256 * slim, z + .099), 0, 0))
 
 
-def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44):
-    """Where one sits and what the hands and feet have: ``z0`` = the floor, ``x`` = the seat's middle; ``console`` = the side it stands on (0 = none)."""
+def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=True, high=.44, foot=1.0, near_=0.0):
+    """Where one sits and what the hands and feet have: ``z0`` = the floor, ``x`` = the seat's middle; ``console`` = the side it stands on (0 = none). ``foot`` = how far the column's foot and
+    the pedals reach (1 = 0.80 m before the seat's middle, 0 = right under the wheel), ``near_`` = how much nearer the wheel stands: ``room_for`` says both."""
     z = z0 + high
     out = []
+    X_ = lambda d: x - near_ + .455 + (d - .455) * foot               # noqa: E731 - a place before the seat, drawn in where the cab is short
     seat(m, x, y, z, slim)
     out.append(rbox("SEAT PEDESTAL", "blackpaint", (.38, .36, max(high - .19, .03)), (x - .02, y, z0 + max(high - .19, .03) / 2), 0, 0))
     if wheel:
-        c, t = np.array([x + .435, y, z + .315]), K.unit(-.52, 0, .854)
+        c, t = np.array([x - near_ + .435, y, z + .315]), K.unit(-.52, 0, .854)
         R = np.stack([K.unit(*np.cross([0, 1.0, 0], t)), [0, 1.0, 0], t], 1)
         n = pick(36, 16, 7)
         a = np.linspace(0, 2 * math.pi, n, endpoint=False)
@@ -307,15 +309,15 @@ def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=Tru
         spoke = rounded([(-.180, -.036), (-.05, -.050), (.04, -.175), (.085, -.165), (.060, -.02), (.060, .02), (.085, .165), (.04, .175), (-.05, .050), (-.180, .036)], [.01, .04, .01, .01, .04, .04, .01, .01, .04, .01], pick(4, 1, 1))
         out.append(X.slab("STEERING WHEEL", "plastic", spoke, K.FLAT, -.018, .002, pick(.006, 0, 0)).moved(R, c))
         out += few(X.slab("STEERING WHEEL", "greypaint", K.circle(-.01, 0, .045, 24), K.FLAT, 0, .008, .003).moved(R, c), revolve("STEERING KNOB", "plastic", [(0, .062), (.014, .060), (.022, .050), (.022, .040), (.012, .022), (.012, 0), (0, 0)], 16, "z").moved(t=(.10, .150, .010)).moved(R, c))
-        out.append(X.pressed("COLUMN", "plastic", [(x + .80, z0 + .01), (x + .77, z0 + .42), (x + .63, z + .22), (x + .49, z + .275), (x + .455, z + .215), (x + .60, z + .06), (x + .68, z0 + .01)], [.02, .12, .10, .03, .03, .15, .02], SIDE, y - .075, y + .075, .020, pick(6, 3, 1), pick(4, 1, 1)))
+        out.append(X.pressed("COLUMN", "plastic", [(X_(.80), z0 + .01), (X_(.77), z0 + .42), (X_(.63), z + .22), (X_(.49), z + .275), (X_(.455), z + .215), (X_(.80) - .17, z + .06), (X_(.80) - .12, z0 + .01)], [.02, .12, .10, .03, .03, .15, .02], SIDE, y - .075, y + .075, .020, pick(6, 3, 1), pick(4, 1, 1)))
         out.append(tube("COLUMN", "blackpaint", [c - t * .09, c - t * .012], .028, pick(14, 6, 4)))
         out += few(tube("COLUMN LEVER", "plastic", [c - t * .055 + [0, .02, 0], c - t * .055 + [.02, .13, .01], c - t * .050 + [.03, .20, .02]], [.006, .006, .009], 8))
     if pedals:
         for yy, wd in ((y - .17, .10), (y + .17, .09)):
             R2 = np.stack([K.unit(-.80, 0, -.60), [0, 1, 0], K.unit(-.60, 0, .80)], 1)
-            at = (x + .70, yy, z0 + .10)
+            at = (X_(.80) - .10, yy, z0 + .10)
             out.append(X.slab("PEDAL", "rubber", rounded([(-.10, -wd / 2), (.10, -wd / 2), (.10, wd / 2), (-.10, wd / 2)], .014, pick(3, 1, 1)), K.FLAT, 0, .014, 0).moved(R2, at))
-            out += few([rbox("PEDAL RIB", "rubber", (.007, wd * .8, .005), (d, 0, .016), 0, 0).moved(R2, at) for d in np.linspace(-.08, .08, 7)], rbox("PEDAL", "blackpaint", (.04, .03, .10), (x + .72, yy, z0 + .05), 0, 0))
+            out += few([rbox("PEDAL RIB", "rubber", (.007, wd * .8, .005), (d, 0, .016), 0, 0).moved(R2, at) for d in np.linspace(-.08, .08, 7)], rbox("PEDAL", "blackpaint", (.04, .03, .10), (X_(.80) - .08, yy, z0 + .05), 0, 0))
     if console:
         yy = y + console * .345
         out.append(X.pressed("CONSOLE", "plastic", [(x + .34, z + .17), (x + .33, z + .245), (x + .20, z + .285), (x - .20, z + .235), (x - .30, z + .20), (x - .28, z - .10), (x + .02, z - .10), (x + .16, z + .13)], [.03, .04, .06, .05, .04, .04, .08, .10], SIDE, yy - .085, yy + .085, .020, pick(7, 3, 1), pick(4, 1, 1)))
@@ -331,6 +333,18 @@ def driver(m, x, y, z0, lever=True, console=-1, slim=1.0, wheel=True, pedals=Tru
     m.parts += out
 
 
+def room_for(f) -> tuple:
+    """(the seat's middle, ``foot``, ``near_``) so that everything stands inside the cab's front: first the column stands steeper, then the seat goes back, then the wheel comes nearer."""
+    z0, x = f.z0 + .012, f.x(f.k.seat)
+    P = [(.80, .01), (.77, .42), (.63, .66), (.49, .715)]
+    wall = lambda h: f.front_at(z0 + h) - .085                        # noqa: E731
+    over = lambda foot: max([x + .455 + (d - .455) * foot - wall(h) for d, h in P] + [x + .62 - wall(.86)])      # noqa: E731
+    foot = next((q for q in np.linspace(1, .45, 12) if over(q) <= 0), .45)
+    more = max(over(foot), 0.0)
+    back = min(more, max(x - .40 - (f.x(1) + .07), 0.0))
+    return x - back, float(foot), more - back
+
+
 def screen(m, at, look_):
     w = K.against(at, look_)
     m.parts += [K.laid(p, w) for p in (X.slab("SCREEN HOUSING", "plastic", rounded([(-.125, -.085), (.125, -.085), (.125, .085), (-.125, .085)], .016, pick(4, 1, 1)), K.FLAT, -.036, 0, pick(.008, 0, 0)), X.slab("SCREEN", "gloss", rounded([(-.112, -.064), (.112, -.064), (.112, .072), (-.112, .072)], .006, 1), K.FLAT, 0, .0008, 0))]
@@ -340,8 +354,8 @@ def screen(m, at, look_):
 def inside(m, f):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
     out = [X.slab("CAB FLOOR", "rubber", rounded([(x(.045), c - w + .05), (x(.965), c - w + .05), (x(.965), c + w - .05), (x(.045), c + w - .05)], .03, 2), TOP, f.z0 - .01, f.z0 + .012, 0)]
-    xs = x(k.seat)
-    driver(m, xs, c, f.z0 + .012, k.lever)
+    xs, foot, near_ = room_for(f)
+    driver(m, xs, c, f.z0 + .012, k.lever, foot=foot, near_=near_)
     zt = f.z(.52)
     xf = f.front_at(zt)
     screen(m, (xf - .20, c - w + .17, zt), (-1, .55, .08))
@@ -350,7 +364,8 @@ def inside(m, f):
     for a, b in ((.24, .40), (.62, .92)):
         out.append(X.slab("ROOF LINING", "headliner", rounded([(x(a), c - w + .09), (x(b), c - w + .09), (x(b), c + w - .09), (x(a), c + w - .09)], .03, pick(3, 1, 1)), TOP, zl, zl + .02, pick(.006, 0, 0)))
     zb = f.z(min(k.rear or .34, .34))
-    out.append(X.pressed("REAR SHELF", "plastic", [(x(.86), f.z0 + .02), (x(.87), zb - .02), (x(.965), zb - .02), (x(.965), f.z0 + .02)], [.02, .05, .02, .02], SIDE, c - w + .06, c + w - .06, .018, pick(6, 2, 1), pick(3, 1, 1)))
+    if xs - .39 > x(.86):
+        out.append(X.pressed("REAR SHELF", "plastic", [(x(.86), f.z0 + .02), (x(.87), zb - .02), (x(.965), zb - .02), (x(.965), f.z0 + .02)], [.02, .05, .02, .02], SIDE, c - w + .06, c + w - .06, .018, pick(6, 2, 1), pick(3, 1, 1)))
     m.parts += out
 
 

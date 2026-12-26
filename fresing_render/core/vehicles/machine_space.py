@@ -386,6 +386,8 @@ class Layout:
             got = self.num("to_" + q.id)
             if got is None and q.id in shares:
                 got = q.share(shares[q.id]) if not isinstance(shares[q.id], tuple) else shares[q.id][0]
+            if got is None and q.id == "raise" and "door_front" in self.tags and self.one("doors") == "open":
+                got = q.hi                                                # the arms stand up: the door in front opens under the tool
             v = q.rest if got is None else got
             if not q.lo - 1e-6 <= v <= q.hi + 1e-6:
                 about = [r for r, g in self.has.items() if q.id in [x.id for x in getattr(g, "moves", ())]] or ["run", "steer"]
@@ -489,6 +491,8 @@ class Layout:
             return
         if not tool.digs and C[:, 2].min() < -.03:
             self.clash(f"{tool.label} would be {m2(-C[:, 2].min())} in the ground", *moves, "stand")
+        if "door_front" in self.tags and self.one("doors") == "open" and C[:, 2].min() < self.plan.floor + 1.2:
+            self.clash(f"The {small(tool.label)} is in the way of the open door in front: lift the arms first", "doors", *moves)
         if self.within(C):
             self.clash(f"{tool.label} would hit the machine itself", *moves, "stand", "tool")
 

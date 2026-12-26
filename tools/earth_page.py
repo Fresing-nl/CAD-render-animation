@@ -41,7 +41,7 @@ KINDS: dict = {
         ("up", "Arms up", "--size 47 --pose raise=70,tip=20 --cam \"5.6,4.4,2.5 -.45,0,1.85 35 .85\""), ("small", "3.7 t with a closed driver's place and forks", "--size 37 --set arm=skid_radial,place=skid_cab,tool=forks --shots corner")]),
     "dumper": ("Dumper that bends in the middle", "25, 29 and 39 t, six wheels. It steers by bending behind the cab and tips to the back.", [
         ("corner", "25 t, front corner", "--size 25 --shots corner"), ("rear", "25 t, rear corner", "--size 25 --shots rear"),
-        ("up", "39 t: body up, bent to the side", "--size 39 --pose tip=70,steer=30 --cam \"5.5,11.5,4.2 -4.2,-.6,2.6 30 .9\""), ("large", "39 t", "--size 39 --shots corner"),
+        ("up", "39 t: body up, bent to the side", "--size 39 --pose tip=70,steer=30 --cam \"5.0,10.5,9.5 -3.9,.4,2.2 31 .9\""), ("large", "39 t", "--size 39 --shots corner"),
         ("old", "The nineties: angular bonnet", "--size 25 --set body=dumper_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 25 --grey --shots corner")]),
     "site_dumper": ("Site dumper", "1, 3, 6 and 9 t. The tub is in front of the driver; on some it also turns to the side.", [
         ("corner", "6 t with a roll bar", "--size 6 --shots corner"), ("rear", "9 t with a cab, rear corner", "--size 9 --set place=site_cab --shots rear"),
@@ -52,7 +52,7 @@ KINDS: dict = {
         ("up", "0.7 t: tub tipped", "--size 0.7 --pose tip=60 --shots corner"), ("flat", "0.7 t with a flat bed", "--size 0.7 --set arm=track_flat --shots corner")]),
     "track_dumper_turning": ("Tracked dumper whose top turns", "3.7 t on rubber tracks, with a roll bar or a cab.", [
         ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
-        ("up", "With a cab, turned to the side and tipped", "--set place=site_cab --pose slew=60,tip=60 --shots corner")]),
+        ("up", "With a cab, turned to the side and tipped", "--set place=site_cab --pose slew=60,tip=60 --cam=\"-6.2,5.2,2.9 -.9,.3,1.35 36 .85\"")]),
 }
 OUT = "Left out because it is too rare here: the stiff dump truck, which only works in quarries."
 

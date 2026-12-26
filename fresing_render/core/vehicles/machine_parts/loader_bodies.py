@@ -119,6 +119,7 @@ def rear(look):
         x0 = v.rear
         yh = min(W / 2 - w2 - .035, .70 * k)
         zb, zt = v.floor - L.low * k, v.deck
+        rails = x1 - x0 > 1.2 * k                                     # a short hood is reached from the ground
         # ---- the hood
         P = [(x1, zb), (x1, zt), (x0 + .45 * k, zt - L.slope * k * .75), (x0 + L.lean * k, zt - (L.slope + .30) * k), (x0 + .02, zb)]
         n, g = pick(10, 5, 1), pick(6, 3, 1)
@@ -156,10 +157,11 @@ def rear(look):
             if K.close():                                             # latches, hinges, a lifting eye on top
                 x, z = x0 + .52 * k, zb + .50 * k
                 b.add(X.slab("COVER LATCH", "blackpaint", rounded([(x - .022, z - .04), (x + .022, z - .04), (x + .022, z + .04), (x - .022, z + .04)], .010, 3), SIDE, *sorted((s * (yh - .004), s * (yh + .006))), .003))
-                w = K.against((x0 + .96 * k, s * (yh + .0008), zb + .50 * k), (0, s, 0))
-                t = f"FR {v.lifts:.0f}"
-                q = X.bold(t, .15 * k)
-                b.add(*[p.moved(t=(-(p.V[:, 0].max() + p.V[:, 0].min()) / 2, 0, 0)).moved(*w) for p in q])
+                xb, xf = x0 + .60 * k, x1 - (.36 * k + .05 if rails else .12 * k)              # behind the rail's foot, over the louvres, under the cover's edge
+                seam = lambda q: float(np.interp(q, [x0 + .46 * k, x0 + .62 * k, x1 - .08 * k], [zt - (L.slope + .24) * k, zt - (L.slope + .11) * k, zt - .13 * k]))      # noqa: E731
+                low = lz[1] + .035 * k
+                xb = next((q for q in np.linspace(xb, xf - .10, 12) if (seam(q) - .025 * k - low) * 3.2 >= min(xf - q, .15 * k * 3.2)), xb)
+                b.add(*X.badge(f"FR {v.lifts:.0f}", xb, xf, low, seam(xb) - .025 * k, s * yh, s, .15 * k))
         # ---- on the hood: the air filter's cap
         if near:
             at = (x1 - .30 * k, .22 * k, zt - .10 * k)
@@ -170,7 +172,7 @@ def rear(look):
         xr = min(xw - R - .06, x0 + .85 * k)                          # behind the wheels
         o = [(x0 + .015, -yw * .80), (x0 + .015, yw * .80), (x0 + .17 * k, yw), (xr, yw), (xr, -yw), (x0 + .17 * k, -yw)]
         zc = zb - .012
-        w0 = X.cushion(o, [.14 * k, .14 * k, .16 * k, .05, .05, .16 * k], TOP, zu, zc, (.05 * k, .022), n, g)
+        w0 = X.cushion(o, [.14 * k, .14 * k, .16 * k, .05, .05, .16 * k], TOP, zu, zc, (.05 * k, .022), pick(10, 8, 1), pick(6, 4, 1))
         cw = X.Curve(o, [.14 * k, .14 * k, .16 * k, .05, .05, .16 * k], TOP, zu, zc, (.05 * k, .022))
         if near:
             w0 = w0 - prism(cross(rounded([(-.13 * k, zu + .10 * k), (.13 * k, zu + .10 * k), (.13 * k, zu + .30 * k), (-.13 * k, zu + .30 * k)], .02, 3)), FRONT, x0 - .1, x0 + .16 * k)
@@ -238,7 +240,7 @@ def rear(look):
         yi = min(yh - .005, W / 2 - w2 - .04)
         for s in BOTH:
             b.add(*fender("REAR FENDER", L.fender, xw, zw, R + .075 * k, 38, a1, s * yi, s * (W / 2 + .005), flat=() if L.full else [(x0 + .75 * k, zb - .02)]))
-        if near:                                                      # walkway plates beside the hood, a rail on both sides
+        if near and rails:                                            # walkway plates beside the hood, a rail on both sides
             for s in BOTH:
                 b.add(*rail([(x1 - .05, s * (yh - .02), zt - .30 * k), (x1 - .05, s * (yh + .08), zt - .24 * k), (x1 - .05, s * (yh + .08), zt + .30 * k), (x1 - .36 * k, s * (yh + .08), zt + .26 * k), (x1 - .36 * k, s * (yh + .08), zt - .26 * k), (x1 - .36 * k, s * (yh - .02), zt - .32 * k)]))
         b.boxes = [((x1 - x0, 2 * yh, zt - zb), ((x1 + x0) / 2, 0, (zt + zb) / 2)), ((xr - x0, 2 * yw, zc - zu), ((x0 + xr) / 2, 0, (zc + zu) / 2))]

@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -91,3 +92,56 @@ def test_no_two_movements_share_a_name(kind):
         rig = F.FRAME.layout(machine(kind, m.usual["size"], **({"tool": t} if t else {}))).rig
         for what in ([q.id for q in rig.moves], [r.id for r in rig.rams]):
             assert len(what) == len(set(what)), (kind, t, sorted(q for q in what if what.count(q) > 1))
+
+
+def drawn_parts(sp):
+    lay = F.FRAME.layout(sp)
+    return lay, [p for pc in lay.pieces() for p in M.placed(M.model_of(pc, "close", False, F.BUDGET), pc).parts]
+
+
+CABS = [k for k in sorted(REAL) if k[0] in ("wheel_loader", "backhoe", "dumper", "site_dumper", "track_dumper_turning")]
+
+
+@pytest.mark.parametrize("kind,size", CABS)
+def test_the_steering_column_stays_behind_the_front_window(kind, size):
+    _lay, parts = drawn_parts(machine(kind, size, **({"place": "site_cab"} if kind in ("site_dumper", "track_dumper_turning") else {})))
+    from mathutils.bvhtree import BVHTree
+    front = [BVHTree.FromPolygons(p.V.tolist(), np.asarray(p.T).tolist()) for p in parts if p.name.startswith("CAB") or p.mat == "pane"]
+    inside = [p for p in parts if p.name in ("COLUMN", "STEERING WHEEL", "PEDAL")]
+    assert inside and front
+    for p in inside:                                                  # looking ahead from it one sees the cab's front, from beyond it nothing
+        for v in p.V[::7].tolist():
+            assert any(t.ray_cast((v[0], v[1], v[2] + d), (1.0, 0.0, 0.0), 1.2)[0] is not None for t in front for d in (0, .02, -.02)), (p.name, np.round(v, 3).tolist())
+
+
+@pytest.mark.parametrize("kind", sorted({k for k, _s in REAL}))
+def test_no_hose_ends_in_the_air(kind):
+    from mathutils.bvhtree import BVHTree
+    for size in [s for k, s in sorted(REAL) if k == kind]:
+        _lay, parts = drawn_parts(machine(kind, size))
+        ends = [p for p in parts if p.name == "HOSE END"]
+        near = [q for q in parts if q.name not in ("HOSE", "HOSE END")]
+        trees = [(q.name, q.V.min(0), q.V.max(0), BVHTree.FromPolygons(q.V.tolist(), np.asarray(q.T).tolist())) for q in near]
+        for p in ends:
+            lo, hi = p.V.min(0) - .02, p.V.max(0) + .02
+            gap = min((t.find_nearest(v, .02)[3] or .02 for _n, a, b, t in trees if (a < hi).all() and (b > lo).all() for v in p.V.tolist()), default=.02)
+            assert gap < .015, (size, p.V.mean(0).round(2).tolist())
+
+
+def test_it_says_what_is_in_the_way():
+    words = lambda *a, **c: " ".join(x.text for x in F.FRAME.layout(machine(*a, **c)).clashes)      # noqa: E731
+    sp = machine("skid_steer", "38", place="skid_cab", doors="open")                               # the door in front opens under the arms: they go up by themselves
+    assert sp["place"] == "skid_cab" and not F.FRAME.layout(sp).clashes and F.FRAME.layout(sp).pose["raise"] > 60
+    assert "open door in front" in " ".join(x.text for x in F.FRAME.layout({**sp, "to_raise": 0.0}).clashes)
+    assert "door" not in words("skid_steer", "38", place="skid_cab")
+    sp = machine("site_dumper", "3", arm="site_turntable", to_turn=90.0)
+    assert "hit the machine" in " ".join(x.text for x in F.FRAME.layout({**sp, "to_steer": 30.0}).clashes)
+    assert not words("site_dumper", "3", arm="site_turntable", to_turn=90.0)
+    assert not words("site_dumper", "3", arm="site_turntable", to_steer=30.0)
+
+
+@pytest.mark.parametrize("kind,size", [k for k in sorted(REAL) if k[0] in ("site_dumper", "track_dumper_turning")])
+def test_under_a_roll_bar_the_column_stays_behind_the_shield(kind, size):
+    _lay, parts = drawn_parts(machine(kind, size, place="roll_bar"))
+    shield = min(p.V[:, 0].min() for p in parts if p.name == "SHIELD")
+    assert max(p.V[:, 0].max() for p in parts if p.name in ("COLUMN", "PEDAL")) < shield + .002

@@ -79,7 +79,7 @@ def rig(v, base) -> Rig:
     for j, q in enumerate(BOTH):
         y = q * b.w * .30
         lines += [hose(f"hoe_hose_{j + 1}", "Hose to the digging boom", "post", ("post", P(.18 * s, z + .10 * s, q * .149 * s)), (0, 0, 1), ("hoe", P(x + .22 * B, z + b.up * .55, q * (b.w / 2 + .016))), (1, 0, .5), .010, 1.10),
-                  hose(f"dip_hose_{j + 1}", "Hose to the digging stick", "hoe", ("hoe", P(x1 - .34 * s, z + .13 * s, q * (b.w / 2 + .014))), (-1, 0, .5), ("dip", P(x1 + .30 * s, z + .13 * s, q * (b.w / 2 + .010))), (1, 0, .8), .009, 1.12)]
+                  hose(f"dip_hose_{j + 1}", "Hose to the digging stick", "hoe", ("hoe", P(x1 - .34 * s, z + .13 * s, q * (b.w / 2 + .014))), (-1, 0, .5), ("dip", P(x1 + .30 * s, z + .065 * s, q * (b.w * .31 + .009))), (1, 0, .8), .009, 1.12)]
     moves = [MOVES[0], Move("slide", MOVES[1].label, -slide, slide, "m", .01), *MOVES[2:]]
     marks += [("hoe", P(x1, z)), ("dip", P(x2, z)), ("dip", P(x1 - .35 * s, z + .070 * s)), ("scoop", P(x2 + 1.15 * b.k, z - .44 * b.k)), ("scoop_rocker", P(*high))]
     return Rig(moves, nodes, puts, rams, lines, None, marks)
