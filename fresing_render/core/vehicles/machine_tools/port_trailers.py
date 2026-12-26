@@ -86,8 +86,8 @@ def yard(v):
     if X.near():                                                      # the air tank, the pipes along the rail, the axles' hangers
         out.append(revolve("AIR TANK", "blackpaint", [(0, -.36), (.07, -.355), (.11, -.32), (.118, -.28), (.118, .28), (.11, .32), (.07, .355), (0, .36)], pick(20, 9, 5), "x").moved(t=(xa + 2.1, 0, h(1.20))))
         for s in BOTH:
-            for x in (xa + .98, xa, xa - .98):
-                out.append(X.slab("SPRING HANGER", mat, np.array([(-.13, h(1.062)), (.13, h(1.062)), (.055, h(.86)), (-.055, h(.86))]) + [x, 0], SIDE, *sorted((s * (yr - .045), s * (yr + .045))), 0))
+            for x in (xa + 1.235, xa, xa - 1.235):                      # two plates with the springs' ends moving between them
+                out += [X.slab("SPRING HANGER", mat, np.array([(-.17, h(1.062)), (.17, h(1.062)), (.10, h(.665)), (-.10, h(.665))]) + [x, 0], SIDE, *sorted((s * (yr + e * .046), s * (yr + e * .055))), 0) for e in BOTH]
         for i, m_ in enumerate(("red_hose", "yellow_hose")):
             P = [(xf - .10, -.10 - .06 * i, zt - .05), (-1.9, -.10 - .06 * i, zt - .05), (-2.4, -.36 - .03 * i, h(1.13)), (xa + 1.9, -.36 - .03 * i, h(1.13))]
             out.append(tube("AIR PIPE", m_, P if not K.close() else K.through(P, .12), .008, pick(7, 4, 3)))
@@ -218,7 +218,7 @@ def yard_axles(v):
             out.append(rbox("AXLE", "chassis", (.13, 2 * half, .13), (x, 0, 0), 0, 0))
             continue
         out.append(rbox("AXLE", "chassis", (.14, 1.28, .14), (x, 0, 0), .016 if K.close() else 0, 2))
-        out.append(tube("AXLE", "chassis", [(x, -half - .02, 0), (x, half + .02, 0)], .055, pick(16, 8, 4)))
+        out.append(tube("AXLE", "chassis", [(x, -half - .13, 0), (x, half + .13, 0)], .055, pick(16, 8, 4)))
         for s in BOTH:
             y = s * .47
             L = .60 if K.close() else .58
@@ -226,7 +226,7 @@ def yard_axles(v):
                 l_ = L * (1 - .17 * k)
                 a = np.linspace(-l_, l_, pick(11, 5, 3))
                 P = [(x + e, y, .165 - .013 * k + .055 * (e / L) ** 2) for e in a]
-                out.append(X.bar("LEAF SPRING", "castiron", P, [(-.0058, -.038), (.0058, -.038), (.0058, .038), (-.0058, .038)], (0, 0, 1.0), angle=30) if K.close() else plain("LEAF SPRING", "castiron", P, .012, 4, flat=3.0))
+                out.append(X.bar("LEAF SPRING", "castiron", P, [(-.0058, -.038), (.0058, -.038), (.0058, .038), (-.0058, .038)], (0, 0, 1.0), angle=30) if X.near() else plain("LEAF SPRING", "castiron", P, .018, 4, flat=3.0))
             out.append(rbox("SPRING SEAT", "castiron", (.16, .11, .05), (x, y, .083), .006 if K.close() else 0, 1))
             if K.close():
                 for e in BOTH:
@@ -249,10 +249,11 @@ def yard_wheel(v):
     for p in rim:
         if p.mat == "rim":
             p.mat = mat
-    out = [p.moved(t=(0, d, 0)) for p in [*[truck_tyre(R, W, q)], *rim] for p in (p if isinstance(p, list) else [p])]
-    out += [p.moved(t=(0, -d, 0)) for p in truck_tyre(R, W, q)]
+    out = [p.moved(t=(0, d, 0)) for p in [*[truck_tyre(R, W, q, lugs=False)], *rim] for p in (p if isinstance(p, list) else [p])]
+    out += [p.moved(t=(0, -d, 0)) for p in truck_tyre(R, W, q, True)]
     b = W / 2 * .82
-    out.append(X.turned("RIM", mat, [(q - .036, -b), (q + .008, -b), (q + .008, b), (q - .036, b)], pick(26, 12, 7)).moved(t=(0, -d, 0)))
+    out.append(X.turned("HUB", "castiron", [(0, -d), (.105, -d), (.105, d - .03), (0, d - .03)], pick(18, 9, 5)))
+    out.append(X.turned("RIM", mat, [(q - .036, -b), (q + .008, -b), (q + .008, 2 * d - b + .004), (q - .030, 2 * d - b + .004)], pick(26, 12, 7)).moved(t=(0, -d, 0)))
     return out
 
 
@@ -338,13 +339,14 @@ def roll(v):
     out.append(X.slab("FRONT PLATE", mat, rounded([(-H + .02, zt - .20), (-.98, zl), (.98, zl), (H - .02, zt - .20), (H - .02, zt - .02), (-H + .02, zt - .02)], 0, 1), FRONT, x1 - .016, x1, 0, holes=[K._ccw(np.asarray(q)) for q in hs]))
     for s in BOTH:
         out += [X.slab("NECK POCKET", mat, [(x1 - .62, zl), (x1 - .01, zl), (x1 - .01, zt - .03), (x1 - .62, zt - .03)], SIDE, s * .36 + e - .007, s * .36 + e + .007, 0) for e in (-.105, .105)]
-        out.append(rbox("FRONT FOOT", mat, (.30, .16, .20), (x1 - .30, s * .78, zl - .10 + .005), .006 if K.close() else 0, 1))
-        out.append(rbox("FRONT FOOT", "rubber", (.28, .15, .03), (x1 - .30, s * .78, zl - .205), 0, 0))
+        out.append(rbox("FRONT FOOT", mat, (.30, .16, .20), (x1 - .30, s * (H - .195), zl - .10 + .005), .006 if K.close() else 0, 1))
+        out.append(rbox("FRONT FOOT", "rubber", (.28, .15, .03), (x1 - .30, s * (H - .195), zl - .205), 0, 0))
     out.append(X.slab("END PLATE", mat, [(-H + .02, zt - .17), (H - .02, zt - .17), (H - .02, zt - .005), (-H + .02, zt - .005)], FRONT, x0 - .001, x0 + .014, 0))
     where = K.plane((x0 - .0012, 0, zt - .086), (0, -1.0, 0), (0, 0, 1.0))
     for s in BOTH:
         a, b = sorted((s * .55, s * (H - .04)))
         out += X.stripes("STRIPES", [(a, -.065), (b, -.065), (b, .065), (a, .065)], where, .09, 1.0 * s, ("signal", "ink"))
+    out.append(rbox("ROCKER BEAM", mat, (.24, 2 * H - .42, .13), (xa, 0, zt - .0915), .004 if K.close() else 0, 1))
     for s in BOTH:                                                    # what the rockers hang on
         for e in (-.085, .085):
             out.append(X.slab("ROCKER EAR", mat, rounded([(xa - .16, zt - .155), (xa + .16, zt - .155), (xa + .07, h(.34)), (xa - .07, h(.34))], [0, 0, .06, .06], pick(5, 1, 1)), SIDE, s * .62 + e - .011, s * .62 + e + .011, 0))

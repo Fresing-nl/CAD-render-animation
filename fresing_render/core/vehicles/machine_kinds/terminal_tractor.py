@@ -5,11 +5,11 @@ from ..machine_frame import Klass, Machine, Mount, Plan
 from ..machine_parts.port_tractor import PIN, STEP_OFF, TOP_Z
 
 
-def n(wheelbase, width, top, front, behind, all_):
-    return {"wheelbase": wheelbase, "width": width, "top": top, "front": front, "behind": behind, "r1": .53, "w1": .315, "r2": .53, "w2": .315, "all": all_}
+def n(wheelbase, width, top, front, behind, all_=0, w1=.315):
+    return {"wheelbase": wheelbase, "width": width, "top": top, "front": front, "behind": behind, "r1": .53, "w1": w1, "r2": .53, "w2": .315, "all": all_}
 
 
-SIZES = (Klass("4x2", "4x2, for the yard", 36, n(3.30, 2.53, 3.23, 1.45, .85, 0), 4), Klass("4x4", "4x4, for a ship's ramp", 45, n(3.50, 2.55, 3.28, 1.50, .90, 1), 1))
+SIZES = (Klass("4x2", "4x2, for the yard", 36, n(3.30, 2.53, 3.23, 1.45, .85), 4), Klass("4x4", "4x4, for a ship's ramp", 45, n(3.50, 2.55, 3.28, 1.50, .90, 1, .385), 1))
 
 
 def plan(g) -> Plan:

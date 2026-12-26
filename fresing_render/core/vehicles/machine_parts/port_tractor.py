@@ -57,14 +57,14 @@ def rails(t) -> list:
         out.append(X.slab("FRAME RAIL", "chassis", side, SIDE, *sorted((s * y, s * (y - .010))), 0, holes=holes))
         if X.near():
             out += [rbox("FRAME FLANGE", "chassis", (x1 - x0 - .55, .075, .010), ((x0 + x1) / 2 - .02, s * (y - .0375), z), 0, 0) for z in (z0 + .005, z1 - .005)]
-    for x, r in ((x1 - .14, .05), (t.back - .42, .05), (t.pin + .80, .055), (t.rx - .46, .055)):
-        out.append(tube("CROSS TUBE", "chassis", [(x, -y + .008, z0 + .10), (x, y - .008, z0 + .10)], r, pick(14, 8, 4)))
+    for x, r, z in ((x1 - .14, .05, .86), (t.back - .42, .05, .86), (t.rx - .46, .055, .86)):
+        out.append(tube("CROSS TUBE", "chassis", [(x, -y + .008, z), (x, y - .008, z)], r, pick(14, 8, 4)))
         if K.close():
             for s in BOTH:                                            # its flange with four bolts on the rail's outside
-                out.append(X.turned("CROSS TUBE", "chassis", [(0, 0), (.095, 0), (.095, .010), (0, .010)], 16).moved(t=(x, s * y - (0 if s > 0 else .010), z0 + .10)))
+                out.append(X.turned("CROSS TUBE", "chassis", [(0, 0), (.095, 0), (.095, .010), (0, .010)], 16).moved(t=(x, s * y - (0 if s > 0 else .010), z)))
                 for a in BOTH:
                     for b in BOTH:
-                        out += X.screw((x + a * .058, s * (y + .010), z0 + .10 + b * .058), (0, s, 0), .014, washer=False)
+                        out += X.screw((x + a * .058, s * (y + .010), z + b * .058), (0, s, 0), .014, washer=False)
     return out
 
 
@@ -128,7 +128,7 @@ def front(t, mats=("signal", "ink")) -> tuple:
             q = rounded([(-.255, -.105), (.255, -.105), (.255, .105), (-.255, .105)], .04, pick(4, 1, 1))
             pocket = prism(cross(q), where[0], -.085, -th - .001) - prism(cross(K.grown(np.asarray(q), -.012)), where[0], -.073, 0)
             out.append(solid("LAMP POCKET", "plastic", pocket.translate(tuple(where[1])), 32))
-        cooler(t, out, n - .13, -.60, .60, .50, 1.05)
+        cooler(t, out, n - .185, -.60, .60, .50, 1.097)
         out.append(X.slab("FRONT EDGE", "seal", np.concatenate([X.less(K.grown(outer, -.030)), ]), TOP, zt + .001, zt + .020, 0))
         for s in BOTH:                                                # stripes round the corners
             a, b = np.array([xc + .05, s * (H - .004)]), np.array([n - .055, s * yc])
@@ -183,7 +183,7 @@ def front_lamps(m, t, spots, old=False):
             K.work_lamp(m, f"dipped.{side}", at(-.06, .008), way, size=(.20, .115, .06), kind="dipped", bow=False)
         w = K.against(at(.13, .034), (*nrm, 0))
         from ..parts import lamp_over, tagged
-        p = K.laid(X.slab("INDICATOR", "lens_amber", rounded([(-.040, -.055), (.040, -.055), (.040, .055), (-.040, .055)], .010, pick(3, 1, 1)), K.FLAT, -.02, .012, pick(.004, 0, 0)), w)
+        p = K.laid(X.slab("INDICATOR", "lens_amber", rounded([(-.040, -.055), (.040, -.055), (.040, .055), (-.040, .055)], .010, pick(3, 1, 1)), K.FLAT, -.045, .012, pick(.004, 0, 0)), w)
         tagged(p, f"indicator_front.{side}", "face")
         m.parts.append(p)
         m.lamps.append(lamp_over(f"indicator_front.{side}", "indicator", [p], (1, 0, 0), function="left" if s > 0 else "right"))
@@ -199,6 +199,9 @@ def fenders(t) -> list:
     line = np.asarray(line)
     for s in BOTH:
         out += X.fender("FENDER", "chassis", line, s * (t.ry + .16), s * (H - .012), .010, .045)
+        if X.near():                                                  # carried by two arms from the rail, over the tyre
+            for x in (-.30, .30):
+                out += [rbox("FENDER ARM", "chassis", (.06, .05, zt - t.z1), (x, s * (t.ry - .03), (zt + t.z1) / 2 - .001), 0, 0), rbox("FENDER ARM", "chassis", (.06, .26, .016), (x, s * (t.ry + .07), zt - .0072), 0, 0)]
         if K.close():                                                 # stiffened by a folded strip below, and a bolted seam
             for x in (-.30, .05, .36):
                 out += X.screw((x, s * (H - .05), zt + .010), (0, 0, 1), .010)
@@ -212,11 +215,12 @@ def fenders(t) -> list:
         out.append(X.slab("MUD FLAP", "rubber", o, FRONT, rx - q - .125, rx - q - .113, 0))
         if X.near():
             out.append(rbox("MUD FLAP BAR", "chassis", (.03, H - inner - .06, .05), (rx - q - .105, s * (H + inner) / 2, .905), 0, 0))
+        if X.near():
+            for x in (rx - .22, rx + .22):                              # what carries it, on the rail
+                out.append(tube("FENDER ARM", "chassis", [(x, s * (t.ry - .01), t.z1 - .04), (x, s * (t.ry + .035), z - .018), (x, s * (H - .10), z - .014)], .014, pick(10, 5, 3)))
         if K.close():
             for e in np.linspace(.08, H - inner - .10, 4):
                 out += X.screw((rx - q - .126, s * (inner + e), .895), (-1, 0, 0), .010)
-            for x in (rx - .22, rx + .22):                              # what carries it, on the rail
-                out.append(tube("FENDER ARM", "chassis", [(x, s * (t.ry - .01), t.z1 - .04), (x, s * (inner + .02), t.z1 - .02), (x, s * (H - .10), z - .025)], .018, 10))
             for x in np.arange(rx - .28, rx + .30, .07):               # rows of raised dots to stand on
                 for y in np.arange(inner + .10, H - .08, .07):
                     out.append(rbox("TREAD DOT", "chassis", (.028, .009, .003), (x, s * y, z + .012 + .0013), 0, 0))
@@ -232,7 +236,7 @@ def tail(t, m) -> list:
     holes = []
     for s in BOTH:
         holes += [K.circle(s * (w - .13), .955, .066, 24), K.circle(s * (w - .30), .955, .066, 24), K.circle(s * (w - .46), .955, .036, 16), rounded([(s * .46, .74), (s * .70, .74), (s * .70, .84), (s * .46, .84)], .025, 4), K.circle(s * .20, .955, .028, 14)]
-    out.append(X.slab("END PLATE", "chassis", o, FRONT, x, x + .014, pick(.003, 0, 0), holes=[K._ccw(np.asarray(h)) for h in holes] if K.close() else ()))
+    out.append(X.slab("END PLATE", "chassis", o, FRONT, x, x + .014, pick(.003, 0, 0), seg=1, holes=[K._ccw(np.asarray(h)) for h in holes] if K.close() else ()))
     if X.near():
         out.append(X.slab("END PLATE", "chassis", [(x + .010, -w), (x + .20, -w), (x + .20, w), (x + .010, w)], TOP, z1 - .012, z1, 0))
         out += [X.slab("END GUSSET", "chassis", [(x + .012, z0 + .08), (x + .20, t.z0 + .02), (x + .20, z1 - .010), (x + .012, z1 - .010)], SIDE, s * y - .005, s * y + .005, 0) for s in BOTH for y in (t.ry - .02, w - .02)]
@@ -258,11 +262,11 @@ def round_rear(m, name, kind, at, r, mat, fn=""):
     """A round lamp looking back: its rubber ring, a lens with rings."""
     from ..parts import lamp_over, tagged
     x, y, z = at
-    p = revolve("LAMP LENS", mat, [(0, -.020), (r * .45, -.019), (r * .80, -.014), (r * .92, -.006), (r * .92, .004), (0, .004)] if K.close() else [(0, -.016), (r * .92, -.004), (r * .92, .004), (0, .004)], pick(26, 12, 6), "x").moved(t=at)
+    p = revolve("LAMP LENS", mat, [(0, -.020), (r * .45, -.019), (r * .80, -.014), (r * .92, -.006), (r * .92, .004), (0, .004)] if K.close() else [(0, -.016), (r * .92, -.004), (r * .92, .004)], pick(26, 10, 5), "x").moved(t=at)
     tagged(p, name, "face")
     m.parts.append(p)
-    if X.near():
-        m.parts.append(revolve("LAMP RING", "seal", [(r * .93, .012), (r * .93, -.008), (r * .98, -.012), (r * 1.10, -.010), (r * 1.10, .012)], pick(26, 12, 6), "x", closed=True).moved(t=at))
+    if X.near() and (K.close() or r > .04):
+        m.parts.append(revolve("LAMP RING", "seal", [(r * .93, .012), (r * .93, -.008), (r * .98, -.012), (r * 1.10, -.010), (r * 1.10, .012)] if K.close() else [(r * .93, -.010), (r * 1.10, -.010), (r * 1.10, .012)], pick(20, 10, 6), "x", closed=K.close()).moved(t=at))
     m.lamps.append(lamp_over(name, kind, [p], (-1, 0, 0), function=fn))
 
 
@@ -289,9 +293,10 @@ def side_boxes(t) -> list:
     if X.near():
         out.append(X.pressed("FUEL TANK", "alu" if not t.old else "chassis", P, .10, FRONT, a, b, (.018, .018), pick(8, 3, 1), pick(4, 1, 1)))
         w = pick(8, 3, 1)
-        for x in (a + .16, b - .16):
+        for x in (a + .16, b - .16) if K.close() else ():
             ring = cross(rounded(P, .10, w))
             out.append(solid("TANK STRAP", "zinc" if not t.old else "blackpaint", prism(ring.offset(.006, ROUND, 2.0, 32) - ring.offset(.001, ROUND, 2.0, 32), FRONT, x - .025, x + .025), 32))
+        out += [rbox("BOX ARM", "chassis", (.06, .10, .30), (x, -(y0 - .005), .82), 0, 0) for x in (a + .10, b - .10)]
         out.append(rbox("TANK SHELF", "chassis", (b - a - .06, .50, .05), ((a + b) / 2, -(y0 + .28), .402), 0, 0))
         out.append(revolve("TANK CAP", "blackpaint", [(0, .060), (.040, .058), (.046, .050), (.046, .028), (.036, .026), (.036, -.01), (0, -.01)], pick(20, 9, 5), "z").moved(t=(b - .30, -(y1 - .14), zt - .03)))
         out += few(tube("TANK CHAIN", "steel", [(b - .254, -(y1 - .14), zt + .005), (b - .22, -(y1 - .13), zt - .02), (b - .19, -(y1 - .14), zt - .028)], .003, 5))
@@ -299,8 +304,9 @@ def side_boxes(t) -> list:
         out.append(rbox("FUEL TANK", "chassis", (b - a, y1 - y0, zt - .46), ((a + b) / 2, -(y0 + y1) / 2, (zt + .40) / 2), 0, 0))
     out += chest(t, xe, k - .01, y0, y1, .44, zt, -1, lid=False)
     if X.near():                                                      # air tanks lying across, above the shaft
-        for i, x in enumerate((t.pin + .62, )):
+        for x in (t.pin + 1.62,):
             for s in BOTH:
+                out += [rbox("TANK HOOP", "zinc", (.035, .05, .14), (x + e, s * (t.ry - .16), .742), 0, 0) for e in (-.17, .17)] + [rbox("TANK HOOP", "zinc", (.035, .17, .012), (x + e, s * (t.ry - .09), .80), 0, 0) for e in (-.17, .17)]
                 out.append(revolve("AIR TANK", "blackpaint", [(0, -.30), (.06, -.295), (.095, -.26), (.10, -.23), (.10, .23), (.095, .26), (.06, .295), (0, .30)], pick(20, 9, 5), "x").moved(t=(x, s * (t.ry - .16), .60)))
     return out
 
@@ -313,6 +319,7 @@ def chest(t, x0, x1, y0, y1, z0, z1, s, lid=True) -> list:
     P = [(x0, z0), (x1, z0), (x1, z1 - .03), (x0, z1 - .03)]
     out = [X.pressed("SIDE BOX", "chassis", P, .02, SIDE, a, b, (.012, .012), pick(3, 1, 1), pick(2, 1, 1)),
            X.pressed("BOX LID", "chassis", [(a - (.008 if s < 0 else 0), z1 - .055), (b + (.008 if s > 0 else 0), z1 - .055), (b + (.008 if s > 0 else 0), z1), (a - (.008 if s < 0 else 0), z1)], .012, FRONT, x0 - .008, x1 + .004, (.008, .008), pick(3, 1, 1), pick(2, 1, 1))]
+    out += [rbox("BOX ARM", "chassis", (.05, .075, .26), (x, s * (y0 - .022), .84), 0, 0) for x in (x0 + .08, x1 - .08)]
     face = s * y1
     d = K.plane((0, face, 0), (-s, 0, 0), (0, 0, 1.0))
     q = rounded(np.array([(x0 + .05, z0 + .05), (x1 - .05, z0 + .05), (x1 - .05, z1 - .10), (x0 + .05, z1 - .10)]) * [-s, 1], .03, pick(4, 1, 1))
@@ -381,10 +388,10 @@ def couplings(t, x0, z) -> list:
                 out.append(plain("COUPLING NUT", "brass", [(px + .004, py, pz), (px - .022, py, pz)], .013, 6))
                 if up < 0:
                     out.append(revolve("COUPLING HEAD", col, [(0, .030), (.026, .028), (.032, .020), (.032, -.002), (0, -.002)], 18, "z").moved(t=(px + .010, py, pz + .019)))
-        A, B = np.array(a) - [.020, 0, 0], np.array(b) - [.020, 0, 0]
-        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .036, pick(9, 5, 1), 0.0, pick(118, 34, 5))
+        A, B = np.array(a) + [.008, 0, 0], np.array(b) + [.008, 0, 0]
+        P = helix(A - [.06, 0, .02], B - [.06, 0, -.02], .034, pick(8, 4, 1), 0.0, pick(88, 28, 5))
         P = np.concatenate([[A, A - [.03, 0, .002]], P, [B - [.03, 0, -.002], B]])
-        out.append(tube("AIR HOSE", mat, P, .0075, pick(7, 4, 3)))
+        out.append(tube("AIR HOSE", mat, P, .0075, pick(6, 3, 3)))
     return out
 
 
@@ -392,9 +399,10 @@ def shaft(t) -> list:
     """The gearbox behind the engine and the shaft to the rear axle, with its two joints."""
     if not X.near():
         return []
-    a, b = np.array([-.62, 0, .80]), np.array([t.rx + .40, 0, t.zr + .02])
+    a, b = np.array([-.55, 0, .81]), np.array([t.rx + .04, 0, t.zr + .01])
     d = b - a
-    out = [plain("GEARBOX", "castiron", [(.10, 0, .84), (-.10, 0, .84), (-.45, 0, .82), (-.58, 0, .81)], [.25, .22, .16, .10], pick(20, 10, 5)), tube("SHAFT", "blackpaint", [a + d * .04, a + d * .96], .046, pick(16, 8, 4))]
+    out = [plain("GEARBOX", "castiron", [(.10, 0, .84), (-.10, 0, .84), (-.45, 0, .82), (-.58, 0, .81)], [.25, .22, .16, .10], pick(20, 10, 5)), tube("SHAFT", "blackpaint", [a, b], .046, pick(16, 8, 4)),
+           rbox("GEARBOX MOUNT", "castiron", (.09, 2 * t.ry - .018, .05), (-.32, 0, .80), 0, 0)]
     if K.close():
         for q in (.02, .98):
             c = a + d * q
@@ -424,9 +432,12 @@ def feet(t) -> list:
     if not X.near():
         return [rbox("FRONT PLATE", "chassis", (x1 - x0, 2 * H - .12, .01), ((x0 + x1) / 2, 0, 1.10), 0, 0)]
     out = [rbox("FRONT PLATE", "chassis", (x1 - t.arch - .02, 2 * H - .10, .008), ((x1 + t.arch - .02) / 2, 0, 1.098), 0, 0), rbox("FRONT BEAM", "chassis", (.10, 2 * t.ry - .03, .09), (x1 - .2, 0, 1.045), 0, 0)]
-    for x in (t.back + .12, x1 - .10):
+    hm = t.v.floor - .055 * (t.v.top - t.v.floor) - 1.100 + .003       # up to the cab's floor
+    xb = t.back + .12                                                 # the beam under the cab's rear end, on two posts
+    out += [rbox("CAB BEAM", "chassis", (.11, t.c + .36 + t.ry - .02, .034), (xb, (t.c + .36 - t.ry + .02) / 2, 1.0835), 0, 0), *[rbox("CAB BEAM", "chassis", (.09, .06, .072), (xb, s * (t.ry - .055), 1.0345), 0, 0) for s in BOTH]]
+    for x in (xb, x1 - .10):
         for y in (t.c - .30, t.c + .30):
-            out.append(revolve("CAB MOUNT", "rubber", [(0, 0), (.045, 0), (.052, .012), (.045, .026), (0, .026)], pick(18, 8, 5), "z").moved(t=(x, y, 1.115)))
+            out.append(revolve("CAB MOUNT", "rubber", [(0, 0), (.045, 0), (.054, hm / 2), (.045, hm), (0, hm)], pick(18, 8, 5), "z").moved(t=(x, y, 1.100)))
     return out
 
 
@@ -494,6 +505,12 @@ def hood(t, high=.60, front=.30) -> list:
     return out
 
 
+def hood_feet(t) -> list:
+    """The strips of rubber the hood lies on, on the plate over the wheels."""
+    y0, y1 = -t.H + .08, t.right - .08
+    return [rbox("HOOD FOOT", "rubber", (.06, y1 - y0, .032), (x, (y0 + y1) / 2, 1.1155), 0, 0) for x in (t.arch + .10, t.nose - .24)]
+
+
 def stack(t, x, y, old) -> list:
     """The silencer standing behind the hood in its shield full of holes, the pipe up beside the cab with its bend."""
     z0, top = 1.16, t.v.top - .02
@@ -539,7 +556,7 @@ def stack(t, x, y, old) -> list:
         out.append(X.slab("SHIELD", "chassis", o, TOP, zz[0], zz[1], 0))
     out += [rbox("SILENCER FOOT", "chassis", (.16, .16, .05), (x, y, z0 - .045), 0, 0)]
     for z in (zz[0] + .015, zz[1] - .015):
-        out += few(rbox("SHIELD ARM", "chassis", (.05, .04, .02), (x + .105, y + .02, z), 0, 0))
+        out += [rbox("SHIELD ARM", "chassis", (.05, .04, .02), (x + q * R * .93 - (.012 if q > 0 else -.012) * 0, y + e, z), 0, 0) for q, e in ((-1, 0),)]
     return out
 
 
@@ -595,6 +612,8 @@ def diesel(v):
     xs = -.50
     out = [hood(t, *((.60, .30) if not t.old else (.56, .40))), shelf(t, xs - .17, -.29), stack(t, xs, -t.H + .20, t.old), air(t, xs, -t.H + .50), mirror_post(t)]
     if X.near():
+        out += hood_feet(t)
+        out.append(rbox("ENGINE MOUNT", "castiron", (.10, 2 * t.ry - .018, .05), (.42, 0, .815), 0, 0))
         out.append(rbox("ENGINE", "castiron", (.72, .52, .26), (.55, -.02, .92), .02 if K.close() else 0, 1))
         out.append(rbox("ENGINE PAN", "blackpaint", (.60, .36, .12), (.58, -.02, .74), .02 if K.close() else 0, 1))
     return out
@@ -637,6 +656,8 @@ def electric(v):
         out += few(plain("CABLE GLAND", "plastic", [(x0 + .012, yy, z0 + .34), (x0 - .035, yy, z0 + .338)], .024, 8))
     out += [rbox("SHELF", "chassis", (.16, y1 - y0, .012), (x0 - .055, y, 1.119), 0, 0)] if not K.close() else []
     out += mirror_post(t)
+    out += hood_feet(t)
+    out.append(rbox("ENGINE MOUNT", "castiron", (.10, 2 * t.ry - .018, .05), (.42, 0, .815), 0, 0))
     out.append(revolve("MOTOR", "alu", [(0, -.42), (.20, -.42), (.215, -.40), (.215, .0), (.20, .02), (0, .02)], pick(26, 11, 5), "x").moved(t=(.62, 0, .87)))
     return out
 
@@ -646,11 +667,11 @@ YARD = C.Look(front=((.0, -.055), (.0, .06), (.0, .19), (.10, .945)), back=((1.0
               left=(("pane", .11, .50, .16), ("pane", .54, .94, .16)), right=(("pane", .11, .50, .30), ("pane", .54, .94, .30)), rear=0, posts=.062, frame="body", roof="body", over=(.10, .05, .02), high=.115, pad=False, mirrors=0, lamps=1, seat=.56)
 YARD_OLD = C.Look(front=((.0, -.055), (.0, .12), (.02, .24), (.17, .94)), back=((1.0, .94), (1.0, -.055)), round_=(.03, .3, .06, .06, .05, .03), panes=((2, 3),),
                   left=(("pane", .13, .44, .28), ("pane", .50, .94, .36)), right=(("pane", .13, .50, .34), ("pane", .55, .94, .34)), rear=0, posts=.070, frame="body", roof="body", over=(.03, .05, .025), high=.085, pad=True, mirrors=0, lamps=1, seat=.55)
-BEND = .15                              # how far the corners of today's screen stand back
+BEND = .13                              # how far the corners of today's screen stand back
 
 
-def sliced(p, at):
-    """A piece with an edge along every plane y = ``at``: so it can be bent there."""
+def sliced(p, at, xs=-1e9):
+    """A piece with an edge along every plane y = ``at`` (where it reaches before ``xs``): so it can be bent there."""
     V, N, F = [*map(np.asarray, p.V)], [*map(np.asarray, p.N)], p.T.tolist()
     for y0 in at:
         d = np.array([q[1] for q in V]) - y0
@@ -669,6 +690,9 @@ def sliced(p, at):
             got[i, j] = got[j, i] = len(V) - 1
             return len(V) - 1
         for f in F:
+            if max(V[i][0] for i in f) <= xs:
+                more.append(f)
+                continue
             s = [np.sign(d[i]) for i in f]
             if min(s) >= 0 or max(s) <= 0:
                 more.append(f)
@@ -699,11 +723,13 @@ def bend(m, f, deep, n) -> None:
         q = (P[:, 1] - c) / w
         return deep * q * q * s, deep * q * q * ds, deep * 2 * q / w * s
     for p in m.parts:
-        if p.V[:, 0].max() < x0 or p.name.startswith(("SEAT", "BELT", "DOOR", "LEVER", "SWITCH")):
+        if p.V[:, 0].max() < x0 or p.name.startswith(("SEAT", "BELT", "DOOR", "LEVER", "SWITCH", "ROOF LINING", "STEERING", "CONSOLE", "COLUMN", "PEDAL", "SCREEN HOUSING", "SCREEN PICTURE", "CAB FLOOR")):
             continue
-        y = p.V[:, 1][p.T]
-        if (y.max(1) - y.min(1)).max() > 2.2 * w / n:
-            sliced(p, cuts)
+        if np.ptp(p.V[:, 1]) < .24:                                    # a small thing goes along as it is
+            b = back(p.V.mean(0)[None])[0][0]
+            p.V = p.V - [b, 0, 0]
+            continue
+        sliced(p, cuts, x0)
         b, bx, by = back(p.V)
         p.V = p.V - np.stack([b, 0 * b, 0 * b], 1)
         N = np.stack([p.N[:, 0] / (1 - bx), p.N[:, 1] + p.N[:, 0] / (1 - bx) * by, p.N[:, 2]], 1)
@@ -719,16 +745,42 @@ def cab(look, deep):
             m = C.far(v, f)
             return m
         m = C.close_(v, f)
-        m.parts = [p for p in m.parts if p.name != "REAR SHELF"]
-        back_door(m, v, f)
+        m.parts = [p for p in m.parts if p.name not in ("REAR SHELF", *(("CAB ROOF", "CAB ROOF PAD", "ROOF GUTTER") if deep else ()))]
+        rear = f.x(.8)                                                # (its lamps to the back stand on the roof, as things of their own)
+        m.parts = [p for p in m.parts if not (p.name.startswith(("WORK LAMP", "LAMP BRACKET")) and p.V[:, 0].max() < rear)]
+        m.lamps = [q for q in m.lamps if q.at[0] > rear]
+        if K.close():                                                 # behind glass: the seat's sides as Normal has them
+            s = Model([])
+            with X.level("near"):
+                C.seat(s, f.x(look.seat), f.c, f.z0 + .012 + .44)
+            m.parts = [p for p in m.parts if p.name != "SEAT BOLSTER"] + [p for p in s.parts if p.name == "SEAT BOLSTER"]
+        back_door(m, v, f, bool(deep))
         if deep:
-            bend(m, f, deep, pick(14, 6, 2))
+            bend(m, f, deep, pick(10, 5, 2))
+            m.parts += lid(v, f, deep)
+        zb = f.z(-.055)                                               # the frame it stands on its mounts with
+        m.parts.append(rbox("CAB BASE", "blackpaint", (f.L - .24, 2 * f.w - .13, .05), (f.x(.5) - .05, f.c, zb + .0235), 0, 0))
         m.parts += outside(v, f, deep)
         return m
     return make
 
 
-def back_door(m, v, f) -> None:
+def lid(v, f, deep) -> list:
+    """The roof of today's cab: its front bent as the screen, a deep edge, a black gap under it."""
+    k, c = f.k, f.c
+    (x0, x1), y = C.roof_line(f), f.w + k.over[2]
+    z1 = v.top
+    P = lambda e: [(x0 + e, c - y + e), (x1 - deep * .95 - e, c - y + e), (x1 + deep * .20 - e, c), (x1 - deep * .95 - e, c + y - e), (x0 + e, c + y - e)]          # noqa: E731
+    r = [.09, .10, .9, .10, .09]
+    out = [X.pressed("CAB ROOF", k.roof, P(0), r, TOP, z1 - k.high, z1, (.014, .050), pick(9, 4, 1), pick(6, 3, 1)),
+           X.slab("ROOF GUTTER", "seal", rounded(P(.022), r, pick(6, 3, 1)), TOP, z1 - k.high - .016, z1 - k.high + .004, 0)]
+    if K.close():                                                     # two pressed ribs along it, its aerial
+        out += [X.pressed("ROOF RIB", k.roof, [(x0 + .16, c + s * .20 - .05), (x1 - .30, c + s * .20 - .05), (x1 - .30, c + s * .20 + .05), (x0 + .16, c + s * .20 + .05)], .045, TOP, z1 - .02, z1 + .008, (0, .007), 6, 2) for s in BOTH]
+        out.append(tube("AERIAL", "blackpaint", [(x0 + .09, c - y + .10, z1 - .01), (x0 + .09, c - y + .10, z1 + .03), (x0 + .02, c - y + .10, z1 + .34)], [.014, .008, .003], 8))
+    return out
+
+
+def back_door(m, v, f, black=False) -> None:
     """The way in: an opening in the back at the left, a door that slides to the right before the fixed pane."""
     k, x, c, w = f.k, f.x(1.0), f.c, f.w
     z = f.z
@@ -744,7 +796,14 @@ def back_door(m, v, f) -> None:
     fix = K._ccw(np.asarray(fixed) * [-1, 1])
     M = M - prism(cross(X.less(fix, .0004)), look_back[0], -.1, .1).translate(tuple(look_back[1]))
     pts = f.side()
-    m.parts[i] = X.true(solid("CAB FRAME", k.frame, M, 32), X.Curve(pts, k.round_, SIDE, c - w, c + w, .045))
+    line = X.Curve(pts, k.round_, SIDE, c - w, c + w, .045)
+    if black:                                                         # the screen's surround is black, as are the posts beside it
+        za, zb_ = z(.205), z(1.2)
+        band = prism(cross([(f.front_at(za) - .085, za), (f.front_at(za) + .3, za), (f.front_at(zb_) + .3, zb_), (f.front_at(zb_) - .085, zb_)]), SIDE, c - w - .1, c + w + .1)
+        m.parts[i] = X.true(solid("CAB FRAME", k.frame, M - band, 32), line)
+        m.parts.insert(i, X.true(solid("SCREEN SURROUND", "gloss", M ^ band, 32), line))
+    else:
+        m.parts[i] = X.true(solid("CAB FRAME", k.frame, M, 32), line)
     m.parts += X.pane("REAR", fix, look_back)
     # the door: a frame of its own before the opening
     at = K.plane((x - .046, 0, 0), (0, -1.0, 0), (0, 0, 1.0))
@@ -799,28 +858,29 @@ def rows(v):
 LUG = [(.04, .30), (.42, .30), (.46, .62), (.40, 1.0), (.02, 1.0), (.06, .62)]
 
 
-def truck_tyre(R, w, q) -> list:
-    """A tyre for the yard: ribs round it, notches in its shoulders, a fat side wall with a step where it rubs."""
+def truck_tyre(R, w, q, hidden=False, lugs=True) -> list:
+    """A tyre for the yard: ribs round it, notches in its shoulders, a fat side wall with a step where it rubs. ``hidden`` = the inner one of two; ``lugs`` False = a
+    trailer's: only ribs round it."""
     H, b = R - q, w / 2
     if not X.near():
-        return [X.turned("TYRE", "rubber", [(q, -.80 * b), (R - .02, -.94 * b), (R - .02, .94 * b), (q, .80 * b)], 9, 45)]
-    d, n = .016, pick(56, 22, 9)
-    wall = [(q - .004, .72), (q + .012, .84), (q + .035, .88), (q + .05, .93), (q + .30 * H, .985), (q + .50 * H, 1.0), (q + .60 * H, .996), (q + .62 * H, 1.012), (q + .66 * H, 1.012), (q + .68 * H, .985), (q + .84 * H, .95), (R - .020, .915)]
+        return [X.turned("TYRE", "rubber", [(R - .02, -.94 * b), (R - .02, .94 * b), (q, .80 * b)], 9, 45)]
+    d, n = .016, pick(30 if hidden else 52 if lugs else 40, 20, 9)
+    wall = [(q - .004, .72), (q + .012, .85), (q + .045, .91), (q + .30 * H, .985), (q + .59 * H, 1.0), (q + .62 * H, 1.014), (q + .66 * H, 1.012), (q + .68 * H, .985), (R - .020, .915)]
     if not K.close():
-        wall = [wall[i] for i in (0, 3, 5, 9, 11)]
+        wall = [wall[i] for i in (0, 2, 4, 8)]
     ribs = []
     if K.close():
         for v in (.56, .19):
-            ribs += [(R - .001, v + .032), (R - d, v + .024), (R - d, v - .024), (R - .001, v - .032)]
-        edge = [(R - d, .885), (R - d, .80)]
+            ribs += [(R - .001, v + .034), (R - d, v), (R - .001, v - .034)]
+        edge = [(R - d, .80)] if not hidden else [(R - .001, .90), (R - .001, .80)]
     else:
         edge = [(R - .003, .84)]
-    half = [(r, y * b) for r, y in [*wall, *edge, *([(R - .002, .795)] if K.close() else []), *ribs]]
+    half = [(r, y * b) for r, y in [*wall, *edge, *([(R - .002, .795)] if K.close() and not hidden else []), *ribs]]
     out = [X.turned("TYRE", "rubber", [(r, -y) for r, y in half] + half[::-1], n, pick(38, 40, 45))]
-    if K.close():                                                     # the shoulders' lugs
-        k = 46
+    if K.close() and lugs and not hidden:                                      # the shoulders' lugs
+        k = 38
         a = 2 * math.pi / k
-        p = K.slab("TYRE LUG", "rubber", K._ccw(np.array([(-.30, .795), (.30, .795), (.34, .90), (.25, .945), (-.25, .945), (-.34, .90)]) * [a * R, b]), K.FLAT, -d - .004, 0, .003, seg=1, both=False, angle=35)
+        p = K.slab("TYRE LUG", "rubber", K._ccw(np.array([(-.30, .795), (.30, .795), (.34, .90), (.25, .945), (-.25, .945), (-.34, .90)]) * [a * R, b]), K.FLAT, -d - .004, 0, 0, angle=35)
         p.T = p.T[(p.V[p.T][:, :, 2] > -d - .0035).any(1)]
         lug = K._wrapped(p, R - .0012, lambda v: .030 * (np.abs(v) / b - .78).clip(0))
         out += [K._around(lug, k), K._around(lug.moved(np.diag([1, -1.0, 1])), k, a / 2)]
@@ -832,22 +892,14 @@ def wheel(mat):
     def make(v):
         R, w = v.tyre_r, v.tyre_w
         q = .286 * min(1.0, R / .52)
-        ps = steel_truck(q, w, X.near(), rear=v.driven and w < .9 and not getattr(v, "steered", False))
+        ps = steel_truck(q, w, K.close(), rear=v.driven and w < .35)
+        if not X.near():
+            ps = [X.turned("RIM", "rim", [(0, w * .30), (q * .95, w * .34), (q * .95, w * .30), (0, w * .26)], 7)]
         for p in ps:
             if p.mat == "rim":
                 p.mat = mat
-        return [truck_tyre(R, w, q), ps if K.close() or not X.near() else lighter(ps)]
+        return [truck_tyre(R, w, q), ps]
     return make
-
-
-def lighter(ps):
-    """At Normal a rim without what nobody sees there."""
-    out = []
-    for p in ps:
-        if p.name == "WHEEL NUTS":
-            continue
-        out.append(p)
-    return out
 
 
 @drawn
@@ -855,7 +907,9 @@ def inner(v):
     R, w = v.tyre_r, v.tyre_w
     q = .286 * min(1.0, R / .52)
     b = w / 2 * .82
-    return [truck_tyre(R, w, q), X.turned("RIM", "rim", [(q - .036, -b), (q + .008, -b), (q + .008, -b + .015), (q - .024, -b + .05), (q - .024, b - .03), (q - .036, b - .03)], pick(30, 12, 7))]
+    if not X.near():
+        return truck_tyre(R, w, q)
+    return [truck_tyre(R, w, q, True), X.turned("RIM", "rim", [(q - .036, -b), (q + .008, -b), (q + .008, -b + .015), (q - .024, -b + .05), (q - .024, b - .03), (q - .036, b - .03)], pick(30, 12, 7))]
 
 
 # --------------------------------------------------------------------------------------------- the lifting plate
@@ -879,7 +933,7 @@ def arm_rig(v, base):
     def tip(p, at):                                                   # level, then against the trailer it carries
         return raised(p["lift"]) + math.degrees(math.asin(p["lift"] / LONG)) * math.cos(math.radians(p.get("turn", 0.0)))
     nodes = [Node("lift_frame", "Lifting frame", base, (x + HINGE, 0.0, HZ), "y", lambda p, at: -raised(p["lift"])), Node("plate", "Coupling plate", "lift_frame", (x, 0.0, PZ), "y", tip)]
-    puts = [Put("port_lift", {"part": "frame", "sizes": (round(y, 3),)}, "lift_frame", (x + HINGE, 0.0, HZ)), Put("port_lift", {"part": "plate", "sizes": ()}, "plate", (x, 0.0, TOP_Z))]
+    puts = [Put("port_lift", {"part": "frame", "sizes": (round(y, 3),)}, "lift_frame", (x + HINGE, 0.0, HZ)), Put("port_lift", {"part": "plate", "sizes": (round(y, 3),)}, "plate", (x, 0.0, TOP_Z))]
     fx, fz = foot_at(x)
     rams = [Ram("lift_" + s, f"Lifting cylinder, {n}", (base, (fx, q * RAM_Y, fz)), ("lift_frame", (x + .24, q * RAM_Y, .955)), .048) for q, s, n in ((1, "l", "left"), (-1, "r", "right"))]
     marks = [("plate", (x + a, b, TOP_Z)) for a in (-.45, .45) for b in (-.44, .44)]
@@ -921,7 +975,8 @@ def ear_(x, y, z):
 
 def plate_(v):
     """The plate itself: 0 = the middle of the king pin at its upper side. Its rear opens in a V with sloping lips; the jaw, the grip that opens it; grease."""
-    zp = PZ - TOP_Z
+    (w,) = v.sizes
+    zp, w_mid = PZ - TOP_Z, w - .075
     n = pick(40, 16, 7)
     R = .465
     a = np.radians(np.linspace(-118, 118, n))
@@ -952,7 +1007,7 @@ def plate_(v):
     ring = cross(np.array([*rim, (back, ye - .05), (back, -ye + .05)]))
     out.append(solid("PLATE RIM", "castiron", prism(ring - ring.offset(-.016, ROUND, 2.0, 32) - m3.CrossSection([[(back - .1, -.36), (back + .06, -.36), (back + .06, .36), (back - .1, .36)]]), TOP, -.075, -.034), 34))
     for s in BOTH:
-        out += [p.moved(t=(0, s * (w_mid := .30), 0)) for p in [X.slab("PLATE POST", "castiron", rounded([(-.13, -.036), (.13, -.036), (.055, zp - .045), (-.055, zp - .045)], [0, 0, .05, .05], pick(6, 2, 1)), SIDE, -.028, .028, pick(.004, 0, 0))]]
+        out += [p.moved(t=(0, s * w_mid, 0)) for p in [X.slab("PLATE POST", "castiron", rounded([(-.13, -.036), (.13, -.036), (.055, zp - .045), (-.055, zp - .045)], [0, 0, .05, .05], pick(6, 2, 1)), SIDE, -.028, .028, pick(.004, 0, 0))]]
         out += X.pin("PLATE PIN", (0, s * w_mid, zp), .072, .026, keeper=s, side=(s,))
         # the lips that lead a trailer in
         lip = X.slab("PLATE LIP", "worn", K._ccw(np.array([(back + .004, s * (yi + .025)), (back + .004, s * (ye - .055)), (back - .16, s * (ye - .08)), (back - .16, s * (yi + .055))])), TOP, -.020, 0, 0)
