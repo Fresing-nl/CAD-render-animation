@@ -331,7 +331,7 @@ class Layout(TS.Layout):
         if L is None:
             top = l0 + math.floor((min(l1, x0 - hi) - l0) / step + 1e-6) * step
             low = l0 + math.ceil((max(l0, x0 - lo) - l0) / step - 1e-6) * step
-            L = max(l0, min(max(usual, low), top))
+            L = max(l0, min(max(s.bed or usual, low), top))
         self.bed, self.end = round(L, 4), round(x0 - L, 4)
         if not hi - 1e-6 <= self.end <= lo + 1e-6:
             self.clash(f"{a(b.label).capitalize()} of {m2(L)} ends {m2(abs(-self.wb - self.end))} {'behind' if self.end < -self.wb else 'before'} the rear axle; at a wheelbase of {m2(self.wb)} it is "
@@ -496,7 +496,7 @@ class Layout(TS.Layout):
         below = {"battery": "battery", "engine": "exhaust"}.get(self.one("power"))             # (an engine at the rear is the type's own)
         if below:
             out.append(P(shape[below], values(shape[below], {}, self.facts()), (0.0, 0.0, self.up), kind="under"))
-        if self.chassis and not (self.form == "platform" and self.body is not NONE):       # (a low body carries itself)
+        if self.chassis and not (self.form == "platform" and self.body is not NONE) and "own_frame" not in t.gives:       # (a low body carries itself)
             r = shape["rails"]
             out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4), tyre_r=self.tyre[0])), (self.seam.back, 0.0, self.floor), kind="under"))
         if self.body is not NONE:

@@ -192,7 +192,7 @@ def cab_inside(v, s, face, wall, behind):
     if not near:
         return
     floor = .600
-    out.append(rbox("FLOOR", "interior", (.62 - wall, 1.50, .03), ((.62 + wall) / 2, 0, floor), .005, 1))
+    out += [rbox("FLOOR", "interior", (.30 - wall, 1.50, .03), ((.30 + wall) / 2, 0, floor), .005, 1), rbox("FLOOR", "interior", (.34, 1.16, .03), (.46, 0, floor), .005, 1)]
     for y in (.60, -.60):                                                                        # the wheels' boxes: one sits on them
         out.append(rbox("WHEEL BOX", "grey", (.80, .44, .14), (-.06, y, floor + .06), .05, 2))
     x, z = (.50, 1.150) if split else (.56, 1.135)
@@ -298,7 +298,7 @@ def curtains(v, s, windows, mat="linen"):
 def below(v, s, face, wb, z, track):
     """What hangs under it: the flat floor, the front axle's two crosswise tubes with trailing arms, gearbox, swing axles, the engine with its cooling tins and the exhaust behind."""
     out, near, t = v.out, s.near, face.tail
-    out += [rbox("UNDERSIDE", "dark", (wb - .92, 1.60, .02), (-wb / 2, 0, .405), .004, 0), rbox("UNDERSIDE", "dark", (.42, 1.30, .02), (.60, 0, .420), .004, 0), rbox("UNDERSIDE", "dark", (.90, 1.02, .02), (0, 0, .44), .004, 0),
+    out += [rbox("UNDERSIDE", "dark", (wb - .92, 1.60, .02), (-wb / 2, 0, .405), .004, 0), rbox("UNDERSIDE", "dark", (.34, 1.04, .02), (.55, 0, .420), .004, 0), rbox("UNDERSIDE", "dark", (.90, 1.02, .02), (0, 0, .44), .004, 0),
             rbox("UNDERSIDE", "dark", (.92, 1.02, .02), (-wb, 0, .62), .004, 0)]
     out.append(rbox("ENGINE", "castiron", (.46, .62, .30), (-2.80, 0, .47), .05, 1 if near else 0))
     ex, low = t + .10, .335
@@ -317,7 +317,7 @@ def below(v, s, face, wb, z, track):
           tube("ENGINE TIN", "black", [(-2.78, .22, .40), (-2.78, .38, .40)], .080, 14)]
     v.pair(L)
     out += [soft_box("GEARBOX", "castiron", (.52, .24, .24), (-2.30, 0, z + .05), r=.07), tube("GEAR ROD", "steel", [(-.2, .02, .365), (-2.05, .02, .365)], .010, 7), tube("TORSION TUBE", "chassis", [(-wb + .45, -.55, z + .06), (-wb + .45, .55, z + .06)], .045, 14),
-            rbox("FUEL TANK", "black", (.36, .56, .20), (-2.40, 0, .80), .04, 1), rbox("ENGINE TIN", "black", (.62, .94, .008), (-2.83, 0, .615), 0, 0)]
+            rbox("FUEL TANK", "black", (.36, .56, .20), (-2.40, 0, .80), .04, 1), rbox("ENGINE TIN", "black", (.44, .90, .008), (-2.80, 0, .615), 0, 0)]
     for x in (-.70, -1.25, -1.75):
         out.append(rbox("CROSS MEMBER", "chassis", (.07, 1.42, .05), (x, 0, .372), .010, 1))
 

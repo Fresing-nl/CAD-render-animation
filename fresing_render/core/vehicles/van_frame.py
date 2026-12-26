@@ -75,6 +75,7 @@ class VanSeam:
     dip: float = 0.0                    # how much lower the roof lies there than its highest point (a short cab's roof still rises)
     mounts: dict = field(default_factory=dict)      # "bumper" -> Mount
     long: float = 0.0                   # its length over all when a choice of the type's own changes it (another face); 0 = the step's
+    bed: float = 0.0                    # the length of the body it is sold with; 0 = the body's own usual one
 
 
 @dataclass(frozen=True)

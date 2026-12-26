@@ -73,7 +73,7 @@ def low_make(v):
 REAR = {"at_rear": ("lamps",)}
 WIDE = Number("width", "Width", 1.90, 2.30, .05)
 SIDES = Number("side_height", "Drop sides", .30, .60, .10)
-FRAME = (("-platform", "This body stands on a frame, a platform cab has none"),)
+FRAME = (("-platform", "This body stands on a frame, a platform cab has none"), ("-own_frame", "The classic pick-up has a floor of its own over the engine: only its own flat bed fits on it"))
 MODULES = (
     Body("flat", "Flat bed", bed_make, weight=4, fields=(SIDES, WIDE), length=(2.0, 4.5, .05, 3.2), high=lambda v: SUB + .80, width=lambda v: v.width or 2.05, gives=("floor", "open"),
          mass=lambda v: .12 + .07 * v.bed, least=lambda v: .5, asks=("bed",), needs=FRAME, usual=REAR, close=False),
