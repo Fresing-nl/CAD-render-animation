@@ -11,6 +11,7 @@ from dataclasses import replace
 
 import manifold3d as m3
 import numpy as np
+from mathutils.kdtree import KDTree
 from .. import boat_kit as K, fit as F, hull as H, shared as S
 from ..boat_kit import box, by, cyl, light
 from ..cabin import Ring, ccw, plate as wall_plate
@@ -129,6 +130,68 @@ def port_light(place, w=.62, h=.27):
     a = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], h * .49, n)
     P = [E(p) + E(q) * .012 for p, q in (place(*s) for s in a)]
     return [tube("PORT LIGHT RING", "hull", P, .026, by(8, 5, 4), closed=True), *K.patch(place, H.inset(a, .012), "glass", .004, "PORT LIGHT", .2)]
+
+
+def grid(lines, m=64):
+    """Long lines as ``boat_kit.shell`` lays them out: (lines, m stations, 3)."""
+    u, out = np.linspace(0, 1, m), []
+    for L in lines:
+        L = E(L, float)
+        t = (L[:, 0] - L[0, 0]) / (L[-1, 0] - L[0, 0])
+        out.append(np.stack([H.curve(t, L[:, k], u) if len(L) > 2 else np.interp(u, t, L[:, k]) for k in range(3)], 1))
+    return E(out)
+
+
+def between(A, n):
+    """More long lines between those of a ``grid``, on a round curve through them: ``n`` steps from one to the next. The same grid, closer."""
+    k = len(A)
+    s = np.concatenate([np.linspace(i, i + 1, n, endpoint=False) for i in range(k - 1)] + [[k - 1.0]])
+    out = np.empty((len(s), *A.shape[1:]))
+    for j in range(A.shape[1]):
+        P = A[:, j]
+        L = np.r_[0, np.cumsum(np.maximum(np.linalg.norm(np.diff(P, axis=0), axis=1), 1e-6))]
+        d = np.gradient(P, L, axis=0)                                                                  # (Hermite, a slope at every line)
+        i = np.minimum(s.astype(int), k - 2)
+        t, h = (s - i)[:, None], (L[i + 1] - L[i])[:, None]
+        out[:, j] = (1 + 2 * t) * (1 - t) ** 2 * P[i] + t * (1 - t) ** 2 * h * d[i] + t * t * (3 - 2 * t) * P[i + 1] + t * t * (t - 1) * h * d[i + 1]
+    return out
+
+
+def skin_normals(parts, lines, spans, m=170, n=7):
+    """The curved sides of a hull shaded as the smooth surface through her long lines, not triangle by triangle: ``spans`` = (from, to) by the lines' numbers,
+    one for each stretch without a knuckle. Only what lies on that surface and looks nearly its way is changed."""
+    if light():
+        return parts
+    trees = []
+    for a, c in spans:
+        A = between(grid(lines[a:c + 1], m), n) if c - a > 1 else np.concatenate([grid(lines[a:c + 1], m)[:1] * (1 - t) + grid(lines[a:c + 1], m)[1:] * t for t in np.linspace(0, 1, n)])
+        N = np.cross(np.gradient(A, axis=1), np.gradient(A, axis=0)).reshape(-1, 3)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+        P, t = A.reshape(-1, 3), KDTree(A.shape[0] * A.shape[1])
+        for i, q in enumerate(P):
+            t.insert(q, i)
+        t.balance()
+        trees.append((t, N))
+    for p in parts:
+        if p.mat != "hull":
+            continue
+        N = np.array(p.N, float)
+        for i, (v, w) in enumerate(zip(p.V, N)):
+            s, best = -1.0 if v[1] < 0 else 1.0, None
+            for t, G in trees:
+                got = t.find_n((v[0], abs(v[1]), v[2]), 4)
+                if got[0][2] < .10:
+                    k = E([1 / (d + 1e-4) for _q, _j, d in got])
+                    g = G[[j for _q, j, _d in got]]
+                    g = ((g * np.sign(g @ g[0])[:, None]) * k[:, None]).sum(0)
+                    g = g / max(np.linalg.norm(g), 1e-12) * [1, s, 1]
+                    c = float(g @ w)
+                    if abs(c) > .90 and (best is None or abs(c) > best[0]):
+                        best = abs(c), g * math.copysign(1, c)
+            if best is not None:
+                N[i] = best[1]
+        p.N = N
+    return parts
 
 
 def turned_edge(path, inward, r=.022, mat="hull"):
@@ -254,7 +317,13 @@ def walk(f):
 
 
 def body(b):
-    M = K.shell(b.lines)
+    n, lines = by(4, 2, 1), b.lines
+    if n > 1:                                                                                          # the arch between the hulls, round
+        k = 8                                                                                          # (from under the water; the last one mirrored, so that it is level in the middle)
+        A = grid(lines[k:], by(64, 30, 9) + 1)
+        A = between(np.concatenate([A, A[-2:-1] * [1, -1, 1]]), n)[:(len(lines) - 1 - k) * n + 1]
+        lines = [*lines[:k + 1], *(list(map(tuple, q)) for q in A[n:-1]), lines[-1]]                         # (no closer round the keel)
+    M = K.shell(lines)
     X, big = b.X, 30
     # the aft deck and the side decks that climb to the foredeck; the plate along her side stays
     P = E(SWEEP)
@@ -329,21 +398,75 @@ def fenders(b, parts):
             parts += two(K.strip([(X(v - t * .42), b.side(v - t * .42, q), q) for t, q in ((0, low(v) - .06), (.5, low(v) - .33), (1, low(v) - .60))], .07, .10, 9, out=(0, 1, 0), flats=None))
         parts += two(K.strip([(X(v), b.side(v, q), q) for v, q in ((15.0, 2.43), (14.72, 1.95), (14.45, 1.47), (14.2, 1.02), (13.95, .56))], .08, .11, 9, out=(0, 1, 0), flats=None))
         for z in (1.15, .36):                                                                          # bars on the stems
-            parts += two(K.strip([(X(v), b.side(v, z), z) for v in (23.1, 24.1, 25.1, 25.9)], .045, .045, 9, flats=None))
+            parts += two(K.strip([(X(v), b.side(v, z), z) for v in (22.95, 23.8, 24.65)], .045, .045, 9, flats=None))
     half = b.Y(3.74)
     kind = b.get("fender")
     if kind == "tubes" and not light():
         parts += K.bow_tubes(X(STEM), half, 2.94, 3.60)
     else:
         n = max(5, int(round(2 * half / 1.25)) // 2 * 2 + 1)
-        parts += K.bow_blocks(X(STEM), half, 2.95, 3.585, .62, .0 if kind == "blocks" else .10, n)
-    parts += two(K.strip([(X(v), b.side(v, 3.27), 3.27) for v in (23.0, 24.0, 25.0, 25.9)], .11, .50, 9, flats=None))
+        nose, in_ = .0 if kind == "blocks" else .10, half - .34
+        if light():
+            parts += K.bow_blocks(X(STEM), half, 2.95, 3.585, .62, nose, n)
+        else:                                                                                            # (one block more at each end, taken out again: the kit rounds the last ones off, here the corner piece follows)
+            parts += [replace(q, T=q.T[np.abs(q.V[q.T].mean(1)[:, 1]) < in_]) for q in K.bow_blocks(X(STEM), in_ * (n + 2) / n, 2.95, 3.585, .62, nose, n + 2) if q.name not in ("FENDER BACK", "FENDER SHELF")]
+            parts += [box("FENDER BACK", "hull", (.05, 2 * half + .04, .695), (X(STEM) + .02, 0, 3.2675), .006), box("FENDER SHELF", "hull", (.26, 2 * half, .018), (X(STEM) + .12, 0, 2.925), .004)]
+    if kind == "tubes":
+        parts += two(K.strip([(X(v), b.side(v, 3.27), 3.27) for v in (23.0, 24.0, 25.0, 25.9)], .11, .50, 9, flats=None))
+    else:
+        parts += two([corner_rubber(b, half, 2.95, 3.585, .665)])
     for s in (1, -1):                                                                                  # round the platforms at the sterns
         y0, y1 = s * b.Y(2.04), s * b.Y(5.14)
         z = LOW - .10
         path = [(X(STERN) - .02, y1, z), (X(0) + .02, y1, z), (X(0) + .02, y0, z), (X(STERN) - .02, y0, z)]
         for a, c, o in ((path[0], path[1], (0, s, 0)), (path[1], path[2], (-1, 0, 0)), (path[2], path[3], (0, -s, 0))):
             parts += K.strip([a, c], .12, .18, 9, out=o, flats=None)
+
+
+def corner_rubber(b, half, z0, z1, deep):
+    """The bow fender goes on round her corner and a stretch aft along her side, where it gets thinner: one moulded piece to port."""
+    X, n = b.X, by(12, 7, 3)
+    x, thin = X(STEM), .17
+    f = np.linspace(25.75, 23.0, by(8, 5, 3))
+    y1 = b.side(25.9, 3.27)
+    r = .50
+    a = np.linspace(0, math.pi / 2, n)
+    out = [(x + deep, half - .335), *zip(x + deep - r + r * np.cos(a), y1 + thin - r + r * np.sin(a)), (x - .12, y1 + thin), *((X(v), b.side(v, 3.27) + thin) for v in f), (X(22.9), b.side(22.9, 3.27) + .06)]
+    ins = [(x + .02, half - .335), *zip(np.full(n, x + .01), np.linspace(half - .32, y1 - .02, n)), (x - .12, y1 - .02), *((X(v), b.side(v, 3.27) - .02) for v in f), (X(22.9), b.side(22.9, 3.27) - .02)]
+    h, k = z1 - z0, by(6, 4, 2)
+    rows = []
+    for (x0, y0), (x2, y2) in zip(ins, out):                                                              # a section: back below, round to the front, two grooves, back above
+        d = math.hypot(x2 - x0, y2 - y0)
+        q = min(.17, .55 * d)
+        g = [(d - q + q * math.sin(t), q - q * math.cos(t)) for t in np.linspace(0, math.pi / 2, k)]
+        c = min(.03, .3 * d)
+        slots = [] if light() else [(e, h * t + w) for t in (.30, .70) for e, w in ((d, -.022), (d - c, -.012), (d - c, .012), (d, .022))]
+        S = [(0, 0), *g, *slots, *((u, h - w) for u, w in g[::-1]), (0, h)]
+        rows.append([(x0 + (x2 - x0) * u / d, y0 + (y2 - y0) * u / d, z0 + w) for u, w in S])
+    P = E(rows)
+    m, j = P.shape[:2]
+    T = [t for a in range(m - 1) for c in range(j) for e in [(c + 1) % j] for t in ((a * j + c, a * j + e, a * j + j + e), (a * j + c, a * j + j + e, a * j + j + c))]
+    T += [(0, c + 1, c) for c in range(1, j - 1)] + [((m - 1) * j, (m - 1) * j + c, (m - 1) * j + c + 1) for c in range(1, j - 1)]
+    return F.outward(part("BOW FENDER", "fender", P.reshape(-1, 3), E(T, int), 32))
+
+
+def anchor(at, turn=0.0, k=1.0):
+    """An anchor lashed down on the foredeck: shank, crown, two flukes bent up a little, its stock, two chocks under it, the first links of its chain."""
+    n, t = by(8, 5, 3), .035
+    out = [box("ANCHOR", "black", (1.10, .075, .055), (.0, 0, .135), .012), cyl("ANCHOR", "black", (.52, -.36, .115), (.52, .36, .115), .026, by(12, 8, 5)), box("ANCHOR", "black", (.20, .24, .10), (.50, 0, .125), .02)]
+    for s in (-1, 1):
+        P = [(.56, s * .10), (.50, s * .30), (-.16, s * .235), (.02, s * .10)]
+        V, T = H.arrays(m3.CrossSection([ccw(rounded(E(P), .03, by(4, 2, 1)))]).extrude(t))
+        out.append(part("ANCHOR", "black", V + E([0, 0, .15]) + np.column_stack([0 * V[:, 0], 0 * V[:, 0], .10 * np.clip(.5 - V[:, 0], 0, 1)]), T, 30))
+    out += [tube("ANCHOR SHACKLE", "steel", F._soft([(-.53, -.05, .135), (-.66, -.05, .135), (-.66, .05, .135), (-.53, .05, .135)], .04), .014, n)]
+    out += [box("ANCHOR CHOCK", "deck", (.09, .66, .10), (x, 0, .05), .012) for x in (-.34, .30)]
+    if K.close():
+        for q in range(5):                                                                                  # links lying to the hatch
+            a = math.radians(20 * q)
+            c = E([-.70 - .085 * q, -.012 * q * q, .03])
+            L = [(c[0] + .055 * u * math.cos(a) - .024 * v * math.sin(a), c[1] + .055 * u * math.sin(a) + .024 * v * math.cos(a), c[2] + (.018 * v if q % 2 else 0)) for u, v in ((-1, -.6), (-.6, -1), (.6, -1), (1, -.6), (1, .6), (.6, 1), (-.6, 1), (-1, .6))]
+            out.append(tube("ANCHOR CHAIN", "steel", L, .009, 5, closed=True))
+    return F.turned([replace(q, V=q.V * k) for q in out], z=turn, t=at)
 
 
 def decks(b, parts, moves):
@@ -394,7 +517,7 @@ def decks(b, parts, moves):
     if light():
         return
     parts += K.buoy((X(STERN) + .04, Y(4.55), AFT + .62), (-1, 0, 0)) + K.buoy((X(5.0), -b.edge(5.0) + .10, AFT + .62), (0, -1, 0))
-    parts += K.buoy((X(24.3), -(e(24.3, .20)), zb + .66), (0, -1, 0)) + K.buoy((X(22.2), e(22.2, .20), zb + .66), (0, 1, 0))
+    parts += K.buoy((X(24.3), -(e(24.3, .20)), zb + .66), (0, -1, 0)) + K.buoy((X(25.35), e(25.35, .20), zb + .66), (0, 1, 0)) + anchor((X(23.75), e(23.75, .98), zb), 174, 1.0)
     parts += _davit(b, moves)
     parts += K.coil((X(24.0), Y(1.0), zb), .33, 6, .036, "rope_new", 3) + K.coil((X(1.9), Y(1.3), AFT), .28, 5, .03, "rope", 4) + K.coil((X(15.9), -Y(3.85), zb), .24, 7, .024, "rubber", 6)
     parts += [q.moved(t=(X(15.9), Y(2.2), zb)) for q in K.mats()]
@@ -765,14 +888,14 @@ def marks(b, name, port, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731
-        parts += [q for u in (-.62, .62) for q in K.hazard(zone(b.f_at(X(3.95) + u), 1.30), .62, 1.92, .17)]
+        parts += [q for u in (-.62, .62) for q in [*K.hazard(zone(b.f_at(X(3.95) + u), 1.93), .62, .90, .155), *K.hazard(zone(b.f_at(X(3.95) + u), .64), .62, .74, .155)]]     # (they stop at the fender and over her knuckle)
         for f in (12.4, 15.45):
             parts += port_light(zone(f, 1.94))
         for x in np.arange(X(7.6), X(14.6), 2.02):
             f = float(np.interp(x, X(np.linspace(5, 20, 61)), np.linspace(5, 20, 61)))
             parts += K.patch(zone(f, 2.72), rounded([(-.30, -.065), (.30, -.065), (.30, .065), (-.30, .065)], .06, by(6, 3, 1)), "dark", .003)
         parts += K.letters(name, .42, zone(18.8, 2.75), "mark", "NAME", bold=.22, off=.012, cell=.12)
-        parts += F.draught_marks(tree, X(24.9), -2.15, 1.5, s) + F.draught_marks(tree, X(.6), -1.75, .5, s)
+        parts += F.draught_marks(tree, X(25.2), -2.15, 1.5, s) + F.draught_marks(tree, X(.6), -1.75, .5, s)
         ring = [(.15 * math.cos(a), .15 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]       # the mark over a thruster
         parts += K.patch(zone(22.6, .72), ring, "mark", .003)
         for a in (45, 135):
