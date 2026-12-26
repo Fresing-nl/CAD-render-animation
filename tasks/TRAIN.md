@@ -15,7 +15,7 @@ task 0854c · claude/pensive-noether-firbaz · 3bf1a39ed8a38b8e8f5c69252ffb72fe6
 
 ## On the train
 
-train 0.2.686 · train/0.2.686 · 7f23c398a42d117dc2c69a23e319889d124be713 · tasks 0803c, 0895c · started 26 Dec 14:35
+train 0.2.686 · train/0.2.686 · 7f23c398a42d117dc2c69a23e319889d124be713 · tasks 0803c, 0895c · started 26 Dec 14:35 · re-runs 1
 task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
 task 0895c · claude/funny-archimedes-z1bhcm · 938082e916d2ecc9b6df517f8181f0998e248230 · run 51948423586 · queued 26 Dec 14:01
 
