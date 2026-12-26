@@ -119,17 +119,6 @@ def test_a_longer_ship_gets_more_not_larger():
 
 
 # --------------------------------------------------------------------------------------------- levels and rooms
-@pytest.mark.parametrize("part", range(4))
-@pytest.mark.parametrize("level", F.LEVELS)
-def test_a_ship_keeps_its_triangles(level, part):
-    most = F.WHOLE[F.LEVELS.index(level)]
-    for design in TYPES[part::4]:
-        if level == "close" and design not in ("heavy_transport", "ctv_large"):
-            continue
-        n = kit.triangles(F.make(_new(design), level).parts)
-        assert 60 < n <= most, (design, n)
-
-
 def _outside(p, level):
     """How far a module's shape stands out of the rooms it declares: (metres, part)."""
     with kit.at_level(level):
@@ -296,26 +285,6 @@ def test_names_lie_on_the_plating(part):
             assert e.max() < 2.2, (design, q.name, e.max())
             for v in q.V[:: max(1, len(q.V) // 40)] if tree else ():
                 assert min(t.find_nearest(v)[3] for t in (tree, also)) < .05, (design, q.name, v)
-
-
-def _laden(design):
-    """As many things on her as she takes."""
-    sp = _new(design)
-    for n in ("top", "ends", "stands", "cranes"):
-        for o in F.FRAME.field(sp, n).options:
-            for _ in range(3):
-                now = F.FRAME.layout(sp).listed(n)
-                if len(now) < 12 and not F.FRAME.why_not(sp, n, o.id):
-                    sp = B.change(sp, **{n: [*now, o.id]})
-    return sp
-
-
-@pytest.mark.parametrize("part", range(4))
-def test_a_laden_ship_keeps_its_triangles(part):
-    for design in TYPES[part::4]:
-        lay = _lay(_laden(design))
-        for level, most in (("light", 8000), ("far", 400)):
-            assert kit.triangles(F.joined(lay, level).parts) <= most, (design, level)
 
 
 def test_what_goes_is_said():

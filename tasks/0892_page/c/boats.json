@@ -201,7 +201,7 @@
   "id": "patrol_vessel",
   "label": "Patrol vessel",
   "sizes": "30 to 45 m",
-  "says": "A leaning bow, a long low house with the wheelhouse on it, a tall mast, a fast boat in a davit aft from 35 m. The word PATROL and stripes, no service's signs, unarmed.",
+  "says": "A leaning bow, a long low house with the wheelhouse on it, a tall mast, a fast boat in a davit aft from 38.5 m. The word PATROL and stripes, no service's signs, unarmed.",
   "choose": "length, height of the lower house, place of the wheelhouse, the boat in her davit, word and stripes, mast, roof gear, people, colours",
   "links": [
    [

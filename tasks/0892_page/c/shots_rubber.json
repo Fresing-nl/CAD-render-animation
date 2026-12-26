@@ -34,6 +34,6 @@
 {"name": "fast_rescue_boat_davit", "design": "service_ship", "look": "day", "set": {"length": 85, "stands": [["rescue_davit", {"state": "water"}]]}, "cam": {"at": [11.01, 17.94, 3.31], "aim": [-0.99, 10.14, 2.71], "lens": 38}},
 {"name": "daughter_craft_davit", "design": "service_ship", "look": "day", "set": {"length": 95, "stands": [["daughter_davit", {"state": "down", "side": "starboard"}]]}, "cam": {"at": [8.23, -17.44, 3.52], "aim": [-3.77, -9.64, 2.92], "lens": 38}},
 {"name": "lifeboat_closed_davit", "design": "service_ship", "look": "day", "set": {"length": 85, "stands": [["lifeboat_davits", {"state": "out"}]]}, "cam": {"at": [14.26, 17.44, 3.31], "aim": [2.26, 9.64, 2.71], "lens": 38}},
-{"name": "lifeboat_free_fall_ramp", "design": "general_cargo", "look": "day", "set": {"length": 100, "ends": ["windlass", "lifeboat_ramp"]}, "cam": {"at": [-62.0, 12.0, 6.38], "aim": [-46.8, 0.0, 4.88], "lens": 36}},
+{"name": "lifeboat_free_fall_ramp", "design": "general_cargo", "look": "day", "set": {"length": 100, "ends": ["windlass", "lifeboat_ramp"]}, "cam": {"at": [-43.5, 23.5, 9.5], "aim": [-45.8, 0.0, 6.0], "lens": 36}},
 {"name": "lifeboat_free_fall_falling", "design": "general_cargo", "look": "day", "set": {"length": 100, "ends": ["windlass", ["lifeboat_ramp", {"state": "fall"}]]}, "cam": {"at": [-54.0, 24.0, 4.9], "aim": [-54.0, 0, 4.4], "lens": 36}}
 ]
