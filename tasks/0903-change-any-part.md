@@ -111,7 +111,7 @@
 
 # 0903b – The parts for the two truck cabs
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; start from 0883b's branch, merge a's: row in `TASKS.md`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, WAITING FOR YOU: his OK on the page (26 Dec)
 **Area:** `core/vehicles/cab_parts/`, `tasks/0903_page/b/`; `cab_kit.py` only by additions at the end; from `cabs/long_round.py` and `cabs/site.py` only what is taken out into parts
 **Where it runs:** where pictures can be looked at (as 0883b)
 
@@ -125,6 +125,42 @@ First take today's front of both cabs apart into a's slots, looking the same as 
 
 Bull bars and everything hung on come from 0883f; test each bumper with them.
 **Then "WAITING FOR YOU:"** page: every option of every slot as a small picture on its cab; twelve whole fronts that go together, by day and at dusk with their lamps on; the grey picture; tick, remark, Copy bar.
+
+### Report 0903b (26 Dec 2026)
+
+**Made.** Both cabs' fronts are apart in slots and look as before (same camera: fewer than 0.05 % of the picture's points differ). Every kind of place has real parts, drawn new for these cabs' openings, one shape shared by all that wear it:
+
+| | Long distance, round nose | Building site |
+| --- | --- | --- |
+| Bumpers | smooth, deep lip, rough roads, closed | steel in three, short, tow beam, plough plate, front step |
+| Headlamps · fog lamps | halogen, xenon, LED strip, LED matrix · round, square, LED row, cornering, blank | the same parts |
+| Upper · lower grille | 4 + closed + winter · 3 + closed + winter | the same |
+| Hatch · visor · mirrors | 3 · none, flat, deep, tinted, with lamps · two-piece, one-piece, long arm, cameras | the same |
+| Steps · arch edges · deflectors | 3, lit or not · 3 · none, short, long, adjustable roof one | 3 · 3 · short, adjustable |
+
+Colours, chrome edges, caps, surrounds and guards are choices of the part. **For his OK:** `tasks/0903_page/b/index.html`: before and now, twelve whole fronts (day, dusk, grey), every choice small on its cab (307 pictures).
+
+- Nobody has to choose. Refused in a sentence: the adjustable roof deflector on a high roof, a grille in a hatch that is shut, a bull bar where the plough plate hangs.
+- Bull bar: tried on every bumper; it stands before it and in none. Only the plain bull bar exists here; 0883f's other hung-on things were not on this branch.
+- The real ones: `tasks/0903/REF-parts.md` (links; not found: winter cover, lamp guard, long mirror arm). Nothing was measured on a maker's drawing. The plough plate follows no standard: EN 15432 was not read.
+- How they are drawn, the picture tools: `tasks/layout/0903b.md`.
+
+**Mended on the way**
+- `slots._cut`: a cab that draws its far shape itself was thinned a second time, slice by slice (seen only with 0883b part 2 and 0903a together).
+- The building-site cab's side marker lamp on the short cabs moved up 16 cm: it was hidden in the arch edge.
+- The mirror over the windscreen no longer swings with the door.
+- 0883b's own dusk picture shows only the daytime lamps: that picture yard has no sun for the lamps to go by. This page switches them on.
+- 0903a's plain parts are off the cabs' shelf; tests put them back.
+
+**Measured** (4-core web machine): a part takes 0.1 – 7 s to draw once at close, under 4 s at normal; each within the slots' limits.
+
+**Open**
+- **A random truck draws these parts now**, but not their own choices (0903d). So more shapes are drawn in the tests: `test_truck_frame.py` takes 458 s (recorded 115); its times and those of the slots' tests are recorded anew, `test_slots*.py` are cut into five files. `test_truck_frame.py` (0883e's) should be cut too.
+- **The counts merge driver hangs** on this branch's merge of `main` (stopped after 2 minutes; `tests/data/compat/fields.json`). Git's own way took seconds: `git -c merge.frcounts.driver='git merge-file %A %O %B' merge origin/main`, then `merge_train.py --settle`. The train may meet it too.
+- **Not queued:** the brief stops for his OK, and this branch holds 0883b and 0903a, which wait for 0883e and 0887a on `main`.
+
+**Subagents:** none. **Model · effort:** Opus · High, right: shapes that have to fit an opening.
+**Runs:** @RUNS@
 
 # 0903c – The parts for the large van
 
