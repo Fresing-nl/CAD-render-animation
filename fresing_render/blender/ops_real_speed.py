@@ -6,14 +6,13 @@ from __future__ import annotations
 import bpy
 from bpy.props import StringProperty
 
-from . import joints
+from . import joint_sets, joints
 from ..core import real_speed as core
 from ..core import units
 
 
 def _joint(context):
-    s = context.scene.fresing
-    j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
+    j = joint_sets.picked(context.scene)
     return j if j is not None and joints.is_valid(j) else None
 
 

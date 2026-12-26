@@ -12,7 +12,7 @@ from ..tour import (  # noqa: F401
     Build, DATA, MOTION, _boom_joint, _camera, _check, _look, _ob, _shot, _surround, _update, stop, tour_set)
 
 
-@tour_set("update", "Model update", "test_crane_a.step", added="0.2.47", changed="0.2.203", order=280)
+@tour_set("update", "Model update", "test_crane_a.step", added="0.2.47", changed="0.2.685", order=280)
 def build_update(b: Build):
     import bpy
 
