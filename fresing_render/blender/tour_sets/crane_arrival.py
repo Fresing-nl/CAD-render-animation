@@ -82,7 +82,7 @@ def _curves(joint):
     return [c for c in swing._curves(joint.motion) if not c.data_path.startswith("hide")]
 
 
-stop("crane_arrival", MOTION, "crane_arrival", "A crane drives in and sets itself up",
+stop("crane_arrival", MOTION, "crane_arrival", "A crane drives in and sets up",
      "Press Build & play. The AT-40 comes from its left, turns into its place – every axle steers – and stops where it stood. Then its "
      "legs come out, its jacks go down, the boom goes up and out and the hook comes down. One button made it: Drives in and sets "
      "up…. All of it is ordinary steps: make one longer in 6 Animation, or drag a dot of its path.",

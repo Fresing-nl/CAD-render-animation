@@ -78,6 +78,7 @@ FROZEN_ALLOWED = [
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
     "fresing.coast_make", "fresing.coast_water",    # task 0873a
+    "fresing.crane_arrive",                       # task 0847f
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b
     "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
@@ -97,7 +98,7 @@ FROZEN_WINDOWS = [
     "fresing.terrain_grow", "fresing.terrain_hills", "fresing.text_size",    # terrain: task 0627b
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
-    "fresing.crane_arrive", "fresing.vehicle_preset_save", "fresing.vehicle_preset_use",
+    "fresing.vehicle_preset_save", "fresing.vehicle_preset_use",
     "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]

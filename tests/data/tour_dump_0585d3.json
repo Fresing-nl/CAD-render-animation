@@ -3924,7 +3924,7 @@
    "id": "crane_arrival",
    "group": "Motion",
    "set": "crane_arrival",
-   "title": "A crane drives in and sets itself up",
+   "title": "A crane drives in and sets up",
    "see": "Press Build & play. The AT-40 comes from its left, turns into its place – every axle steers – and stops where it stood. Then its legs come out, its jacks go down, the boom goes up and out and the hook comes down. One button made it: Drives in and sets up…. All of it is ordinary steps: make one longer in 6 Animation, or drag a dot of its path.",
    "where": "8 Lifting plan > Equipment",
    "since": "next",
@@ -9373,7 +9373,7 @@
    }
   },
   "crane_arrival": {
-   "fp": "5b7c0c24351451eb",
+   "fp": "fe9063f1190d41b6",
    "added": "next",
    "changed": "",
    "models": [],
@@ -9383,7 +9383,7 @@
    ],
    "stops": {
     "crane_arrival": {
-     "fp": "ef1038ef851e15ed",
+     "fp": "d33969d6998b04d3",
      "since": "next",
      "changed": ""
     }
