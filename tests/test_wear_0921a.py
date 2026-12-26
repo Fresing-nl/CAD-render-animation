@@ -362,3 +362,74 @@ def test_a_crane_of_the_library_is_nearly_new_and_its_gear_follows(app):
     assert not any(CO.USED in o for o in parts(sc, c.root)) and CO.USED in ob, "the gear has its own choice"
     condition.set_gear(sc, ld, None)
     assert CO.USED not in ob
+
+
+def _reads(sc, ob):
+    from fresing_render.blender import condition
+    c, whose, _who = condition.Chosen(sc).of(ob)
+    return CO.pack(c), whose, round(dust(ob), 4)
+
+
+def test_saved_and_opened_again_with_the_scene_off_and_a_group(two, tmp_path):
+    """The render queue draws the saved file too: it holds everything the picture needs."""
+    from fresing_render.blender import build, condition
+    sc, a, b = two
+    condition.set_scene(sc, CO.ready("SITE", 0.3).but("rust", value=0.33))
+    k = condition.make_set(sc, [b])
+    condition.set_group(sc, k, "STORE")
+    condition.set_choice(sc, parts(sc, a)[0], "WORN")
+    obs = [parts(sc, a)[0], parts(sc, a)[1], parts(sc, b)[0]]
+    want = {o.name: _reads(sc, o) for o in obs}
+    assert [w[1] for w in want.values()] == ["thing", "scene", "group"] and all(w[2] > 0 for w in want.values())
+    for off in (False, True):
+        condition.show(sc, not off)
+        path = str(tmp_path / f"wear{off}.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+        bpy.ops.wm.open_mainfile(filepath=path)
+        sc = bpy.context.scene
+        assert condition.shown(sc) is not off
+        if off:
+            assert all(dust(sc.objects[n]) == 0.0 for n in want)
+            condition.show(sc, True)
+        assert {n: _reads(sc, sc.objects[n]) for n in want} == want
+        assert all(m.node_tree.nodes.get(condition.NODE) for n in want for m in condition.materials_on(sc.objects[n]))
+        assert len(build.model_roots(sc)) == 2
+
+
+def test_undo_takes_back_one_choice_at_a_time(two):
+    from fresing_render.blender import build, condition
+    sc, a, _b = two
+    one, root = parts(sc, a)[0].name, a.name
+    bpy.context.preferences.edit.use_global_undo = True
+    bpy.ops.ed.undo_push(message="start")
+    seen = [_reads(sc, bpy.data.objects[one])]
+    s = sc.fresing
+    s.wear_for = "SCENE"
+    s.wear_dust = 60.0
+    bpy.ops.ed.undo_push(message="Dust")
+    seen.append(_reads(sc, bpy.data.objects[one]))
+    condition.set_choice(sc, bpy.data.objects[root], "WORN")
+    bpy.ops.ed.undo_push(message="Old and rusty")
+    seen.append(_reads(sc, bpy.data.objects[one]))
+    assert len(set(seen)) == 3
+    for back in (seen[1], seen[0]):
+        bpy.ops.ed.undo()
+        assert _reads(bpy.context.scene, bpy.data.objects[one]) == back
+    for on in (seen[1], seen[2]):
+        bpy.ops.ed.redo()
+        assert _reads(bpy.context.scene, bpy.data.objects[one]) == on
+    assert build.model_roots(bpy.context.scene)
+
+
+def test_a_copy_is_as_worn_and_changes_by_itself(two):
+    from fresing_render.blender import build, condition, copy
+    sc, a, _b = two
+    condition.set_choice(sc, a, CO.ready("SITE").but("rust", value=0.7))
+    copy.paste(sc, [a])
+    bpy.context.view_layer.update()
+    new = next(r for r in build.model_roots(sc) if r not in (a, _b))
+    assert [condition.Chosen(sc).of(o)[0] for o in (parts(sc, a)[0], parts(sc, new)[0])] == [CO.ready("SITE").but("rust", value=0.7)] * 2
+    assert dust(parts(sc, new)[0]) > 0
+    condition.set_choice(sc, new, "NEW")
+    assert dust(parts(sc, new)[0]) == 0.0 < dust(parts(sc, a)[0])
+    assert new in build.model_roots(sc)

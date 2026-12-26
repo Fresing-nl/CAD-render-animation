@@ -968,9 +968,9 @@ def looks_words(ctx):
     return f"{res['parts']} parts got their look"
 
 
-@line("looks.condition", "New, Slightly worn, Worn out: a whole machine", "0.2.656",
-      what="The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, "
-           "a chrome rod not at all; a small picture is rendered; New gives back every look exactly", order=2630)
+@line("looks.condition", "How worn, how dirty: a whole machine old and rusty", "0.2.656",
+      what="The test crane is made old and rusty with one click: every part of it carries it, the exhaust-like parts rust first, "
+           "a chrome rod not at all; a small picture is rendered; Brand new gives back every look exactly", order=2630)
 def looks_condition(ctx):
     import bpy
 
@@ -980,7 +980,7 @@ def looks_condition(ctx):
     root = build.model_roots(scene)[0]
     n = len(list(build.iter_parts(scene)))
     t0 = time.time()
-    _check(bpy.ops.fresing.condition(level="WORN", machine=root.name) == {"FINISHED"}, "Worn out did nothing")
+    _check(bpy.ops.fresing.condition(level="WORN", machine=root.name) == {"FINISHED"}, "Old and rusty did nothing")
     took = time.time() - t0
     obs = condition.parts_of(scene, root)
     _check(all(condition.is_worn(o) for o in obs), "parts still look new")
@@ -1000,8 +1000,61 @@ def looks_condition(ctx):
     s.use_gpu = False
     path = os.path.join(ctx.work, "condition.png")
     render.render_still(scene, s, "draft", filepath=path)
-    ctx.picture(path, "condition", "The test crane worn out (processor, draft)", model_check=False)
+    ctx.picture(path, "condition", "The test crane old and rusty (processor, draft)", model_check=False)
     bpy.ops.fresing.condition(level="NEW", machine=root.name)
     _check(not any(k in o for o in obs for k in CO.PROPS) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
-           "New left some wear behind")
+           "Brand new left some wear behind")
     return f"{n} parts worn out in {took:.1f} s, and new again"
+
+
+@line("looks.wear", "How worn, how dirty: the sliders for a part, a group and the scene", "next",
+      what="Two test cranes: the scene is made muddy, one crane used, one of its parts brand new, and each shows the nearest choice; "
+           "the scene's rust slider writes nothing on the parts; Show wear and dirt off and on; the way back; the seconds of a slider step",
+      order=2632)
+def looks_wear(ctx):
+    import bpy
+
+    from ...blender import build, condition
+    from ...core import condition as CO
+    scene = ctx.fresh(CRANE_A)
+    _check(bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft") == {"FINISHED"}, "the second crane did not come in")
+    one, two = build.model_roots(scene)[:2]
+    obs = condition.parts_of(scene, one)
+    part = obs[0]
+    s = scene.fresing
+
+    def pick(ob, what):
+        for o in list(bpy.context.selected_objects):
+            o.select_set(False)
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        s.wear_for = what
+
+    def whose(ob):
+        c, kind, _who = condition.Chosen(scene).of(ob)
+        return c.ready(), kind
+    _check(whose(part) == ("NEW", "start"), "an imported machine does not start brand new")
+    s.wear_for = "SCENE"
+    bpy.ops.fresing.condition(level="SITE", machine="PANEL")
+    _check(whose(part) == ("SITE", "scene"), "the parts do not follow the scene")
+    had = {o.name: tuple(o[CO.RUST]) for o in obs if CO.RUST in o}
+    s.wear_rust = 40.0
+    _check(had == {o.name: tuple(o[CO.RUST]) for o in obs if CO.RUST in o}, "the scene's slider wrote on the parts")
+    pick(part, "GROUP")
+    bpy.ops.fresing.condition(level="SLIGHT", machine="PANEL")
+    _check(whose(part)[0] == "SLIGHT" and whose(condition.parts_of(scene, two)[0])[1] == "scene", "the group's choice went wrong")
+    pick(part, "THING")
+    bpy.ops.fresing.condition(level="NEW", machine="PANEL")
+    _check(whose(part)[0] == "NEW" and whose(obs[1])[0] == "SLIGHT", "the part's own choice does not win")
+    t0 = time.perf_counter()
+    for v in range(10, 60, 10):
+        s.wear_dirt = float(v)
+        bpy.context.view_layer.update()
+    step = (time.perf_counter() - t0) / 5
+    _check(abs(s.wear_dirt - 50.0) < 0.01 and part[CO.USED][1] > 0.0, "the slider did not reach the part")
+    s.wear_show = False
+    _check(not condition.shown(scene) and whose(obs[1])[0] == "SLIGHT", "Show wear and dirt off lost a choice")
+    s.wear_show = True
+    bpy.ops.fresing.wear_back()
+    _check(whose(part)[0] == "SLIGHT", "the part does not follow its machine again")
+    return f"the nearest choice wins; a slider step on one part takes {step * 1000:.0f} ms"

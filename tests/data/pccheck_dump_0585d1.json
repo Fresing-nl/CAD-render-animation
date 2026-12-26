@@ -6525,19 +6525,19 @@
   },
   {
    "id": "looks.condition",
-   "title": "New, Slightly worn, Worn out: a whole machine",
+   "title": "How worn, how dirty: a whole machine old and rusty",
    "since": "0.2.656",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; New gives back every look exactly",
+   "what": "The test crane is made old and rusty with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; Brand new gives back every look exactly",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "looks_condition",
-   "code": "24a8d03773af325d"
+   "code": "d541464cb9dcd1a8"
   },
   {
    "id": "scene.vehicle_lamps",
@@ -6570,6 +6570,22 @@
    "limit": 0.0,
    "fn": "lifting_truck_cranes",
    "code": "64723ed13d0a3054"
+  },
+  {
+   "id": "looks.wear",
+   "title": "How worn, how dirty: the sliders for a part, a group and the scene",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two test cranes: the scene is made muddy, one crane used, one of its parts brand new, and each shows the nearest choice; the scene's rust slider writes nothing on the parts; Show wear and dirt off and on; the way back; the seconds of a slider step",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_wear",
+   "code": "750ed0ed528703c2"
   },
   {
    "id": "structure.parts",
@@ -8236,6 +8252,7 @@
   "looks_plain_steel",
   "looks_rust",
   "looks_served_cable",
+  "looks_wear",
   "looks_weld_cad",
   "looks_weld_gap",
   "looks_weld_symbols",
@@ -8884,6 +8901,7 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "looks.wear",
    "structure.parts",
    "scene.moving_water"
   ],
@@ -9501,6 +9519,7 @@
     "looks.condition",
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
+    "looks.wear",
     "structure.parts",
     "scene.moving_water"
    ],
@@ -10274,6 +10293,7 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "looks.wear",
    "structure.parts",
    "scene.moving_water"
   ]

@@ -155,7 +155,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt, company units, department units, standard units, copy to mine, unit in brackets, in my units | #units, #units-organisation, #setup-units |
 | exhibition, trade fair, fair stand, booth, showroom, stand, messe, messestand, beurs, beursstand, logo on the wall | #showroom |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |
-| make the machine look old, old machine, aged, weathered, old crane, rusty crane, dirty crane, used crane, worn crane, crane condition, crane age, dirty rope, rusty rope, worn paint, faded paint | #condition |
+| make the machine look old, old machine, aged, weathered, old crane, rusty crane, dirty crane, used crane, worn crane, crane condition, crane age, dirty rope, rusty rope, worn paint, faded paint, slightly worn, worn out, brand new, mud, muddy, dusty, how dirty, dirt off, hide the dirt, clean machine, paint chipped, greasy | #condition |
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |

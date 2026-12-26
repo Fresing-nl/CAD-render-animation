@@ -809,6 +809,7 @@ if MODE == "panels":
         ("panel_3_schemes", [("FRESING_PT_schemes", False, True)]),
         ("panel_3_faces", [("FRESING_PT_faces", False, True)]),
         ("panel_3_decals", [("FRESING_PT_decals", False, True)]),
+        ("panel_3_wear", [("FRESING_PT_wear", False, True)]),             # task 0921a: the crane used, its boom picked
         ("panel_3_xray", [("FRESING_PT_xray", False, True)]),             # the cover in X-ray (task 0073)
         ("panel_4_motion", [("FRESING_PT_joints", False, True)]),
         ("panel_4_poses", [("FRESING_PT_poses", False, True)]),
@@ -861,6 +862,9 @@ if MODE == "panels":
             if name == "panel_2_place":                 # task 0292: the boom's subassembly, unlocked
                 mod("blender.ops_place").set_lock(ob("BOOM.ASM"), False)
                 select_only(ob("BOOM.ASM"))
+            elif name == "panel_3_wear":
+                select_only(ob("BOOM"))
+                bpy.ops.fresing.condition(level="SLIGHT", machine="PANEL")
             elif name == "panel_3_looks":                 # a part clicked: its box under the groups
                 mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))

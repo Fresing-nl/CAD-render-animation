@@ -12915,6 +12915,113 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.wear_differ": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_dirt": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_dirt_on": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.wear_dust": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_dust_on": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.wear_fade": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_fade_on": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.wear_for": {
+   "default": "GROUP",
+   "file": "blender/ui_condition.py",
+   "items": {
+    "GROUP": 1,
+    "SCENE": 2,
+    "THING": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.wear_grease": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_grease_on": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.wear_group": {
+   "default": "",
+   "file": "blender/ui_condition.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.wear_group_name": {
+   "default": "",
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRSceneSettings.wear_paint": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_paint_on": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.wear_rust": {
+   "default": 0.0,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.wear_rust_on": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.wear_show": {
+   "default": false,
+   "file": "blender/ui_condition.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.weather": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -18013,7 +18120,6 @@
   },
   "fr_condition": {
    "files": [
-    "blender/reimport.py",
     "core/condition.py"
    ],
    "kind": "choice"
@@ -18025,6 +18131,24 @@
     "blender/web3d.py"
    ],
    "kind": "derived"
+  },
+  "fr_condition_set": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_condition_sets": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_condition_start": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "choice"
   },
   "fr_convert_": {
    "files": [
@@ -18403,6 +18527,7 @@
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -19860,7 +19985,6 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
-    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -21162,6 +21286,7 @@
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_around.py",
+    "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -21812,12 +21937,36 @@
    ],
    "kind": "derived"
   },
+  "fr_scene_edge": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "derived"
+  },
   "fr_scene_more": {
    "files": [
     "blender/ui.py",
     "core/functions/scene.py"
    ],
    "kind": "name"
+  },
+  "fr_scene_rust": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_scene_used": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_scene_wear": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "choice"
   },
   "fr_scenery": {
    "files": [
@@ -23100,6 +23249,12 @@
    ],
    "kind": "derived"
   },
+  "fr_used_role": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "derived"
+  },
   "fr_used_rust": {
    "files": [
     "core/condition.py"
@@ -23107,6 +23262,12 @@
    "kind": "derived"
   },
   "fr_used_up": {
+   "files": [
+    "core/condition.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_used_vary": {
    "files": [
     "core/condition.py"
    ],

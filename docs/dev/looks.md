@@ -22,7 +22,7 @@ One note: `python3 tools/notes.py <file or word>`. New modules: a file of your o
   hammertone, wrinkle, anti-skid, VDI, leather, spangle, as-cast: settings, metal bases, kinds,
   ``key`` = a group's settings as text, ``face_frames`` = the face data, ``shown`` = the far fade,
   ``far`` = the web model's numbers),
-- **core/condition.py** (task 0848: New / Slightly worn / Worn out – ``role_of(name, look)`` → ``ROLES`` = how much of each kind of
+- **core/condition.py** (tasks 0848, 0921a: ``READY`` = the ready ones, ``SLIDERS``, ``Choice``; ``tasks/0921/WEAR-API.md`` – ``role_of(name, look)`` → ``ROLES`` = how much of each kind of
   wear a part gets, the names of the numbers a part carries (``PROPS``), an even tone for the 3D page)
 - **blender/condition.py ops_condition.py** – task 0848: **Condition** – the numbers of ``core/condition.py`` on each part (``set_machine`` / ``follow``;
   ``fr_condition`` on the machine's top), ONE shared node group "FR condition" behind the look of the

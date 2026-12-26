@@ -3103,9 +3103,9 @@
 },
 {
 "id": "looks.condition",
-"title": "New, Slightly worn, Worn out: a whole machine with faded paint, dust and rust where it starts",
+"title": "How worn, how dirty: worn paint, rust, faded, mud, dust and grease for a thing, a group or the whole scene",
 "family": "looks",
-"panel": "FRESING_PT_looks",
+"panel": "FRESING_PT_wear",
 "fold": "",
 "button": "fresing.condition",
 "text": "",
@@ -3115,15 +3115,16 @@
 "condition"
 ],
 "pccheck": [
-"looks.condition"
+"looks.condition",
+"looks.wear"
 ],
 "lesson": "",
 "since": "0.2.656",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": "Condition"
+"short": "Wear and dirt"
 },
 {
 "id": "looks.picker",
