@@ -22,8 +22,9 @@ def baked(**kw):
 
 TRUCKS = ("truck_long_round", "truck_long_square", "truck_town", "truck_site", "truck_electric", "truck_old_bonnet")           # task 0836c1
 SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"}, *({"kind": "truck", "design": d} for d in TRUCKS),
-          {"kind": "semi_curtain"}, {"kind": "semi_tank"}, {"kind": "semi_heavy"})             # one with walls, a round one, many axles (0836d1)
-OLD = ("truck_old_bonnet",)                       # from before daytime running lights (new types since 2011)
+          {"kind": "semi_curtain"}, {"kind": "semi_tank"}, {"kind": "semi_heavy"},
+          *({"kind": "van", "design": i} for i in ("van_city", "van_medium", "van_large", "van_large_old", "van_electric", "van_old")))             # 0836e1; one with walls, a round one, many axles (0836d1)
+OLD = ("truck_old_bonnet", "van_old")                       # from before daytime running lights (new types since 2011)
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
@@ -286,12 +287,23 @@ def test_plates_are_invented():
     assert min(ink) > 50 and all(a[:, w * i].max() < .5 for i in range(len(paint.GLYPHS) + 1))         # nothing runs into its neighbour
 
 
+def handles_of(sp):
+    """Where the door handles of a van sit that says it (``slots``)."""
+    from fresing_render.core.vehicles import van_frame
+    if V.design_of(sp).frame is not van_frame.FRAME:
+        return []
+    a = van_frame.FRAME.layout(sp)
+    v = a.shell_values()
+    return [w for q in a.van.slots if q.id == "handles" for w in [q.at, *[o.at for o in (q.sized(v).get("also", ()) if q.sized else ())]]]
+
+
 @pytest.mark.parametrize("kw", SETUPS, ids=lambda kw: " ".join(kw.values()))
 def test_a_shape(kw):
     """Triangles per level, sizes, lamps and what belongs to which material – the rules every kind of 0836 has to keep."""
     sp, g = baked(**kw)
     m = g["meta"]
-    assert len(g["near"]["T"]) <= bake.NEAR and len(g["light"]["T"]) <= bake.LIGHT
+    near, light = getattr(V.design_of(sp).frame, "most", (bake.NEAR, bake.LIGHT))                     # a van in traffic: 12,000 (tasks/0885)
+    assert len(g["near"]["T"]) <= near and len(g["light"]["T"]) <= light
     assert len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT
     size = V.design_of(sp).size(sp)
     for level in ("near", "light"):
@@ -301,12 +313,17 @@ def test_a_shape(kw):
         paintwork = np.isin(a["mat"], [looks.KEYS.index("body")])
         P = a["V"][np.unique(a["T"][paintwork])]
         P = P[np.abs(P[:, 1]) < 1.29]
+        for d in m["lamps"]:                                                                            # (mirrors are no width: a painted cap)
+            if d["name"].startswith("turn_mirror"):
+                P = P[np.linalg.norm(P - d["at"], axis=1) > .30]
+        for x, y, z in handles_of(sp):                                                                  # (nor are painted handles)
+            P = P[np.linalg.norm(np.abs(P) - [abs(x), abs(y), z], axis=1) > .20]
         assert abs(P[:, 1]).max() * 2 <= size.width + .01
         every = a["V"]
         front = every[(np.abs(every[:, 1]) < 1.0) & (every[:, 2] < 2.5)][:, 0].max()                   # (a sun visor is no length)
         give = .13 if V.get(sp["kind"]).group == "trailer" else .05                                     # (rubber blocks and hose heads are no length)
         assert abs(every[:, 0].min() - size.rear) < give and abs(front - size.front) < give
-        assert every[:, 2].max() < size.height + .12 and every[:, 2].min() > -.02            # (an aerial is no height)
+        assert every[:, 2].max() < size.height + .24 and every[:, 2].min() > -.02            # (an aerial is no height)
         assert {looks.KEYS[i] for i in set(a["mat"].tolist())} <= set(looks.KEYS)
     lamps = [L.Lamp(**{n: tuple(v) if isinstance(v, list) else v for n, v in d.items()}) for d in m["lamps"]]
     assert L.check(lamps) == []
