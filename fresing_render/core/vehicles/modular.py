@@ -388,7 +388,7 @@ class Frame:
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
     lead: tuple = ()                    # what is chosen first at random, the rest round it
-    keep_long: tuple = ()               # what stays as long as it can when everything else goes back to the usual
+    keep_long: tuple = ("axles", "wheelbase", "body")               # what stays as long as it can when everything else goes back to the usual
     tells: tuple = ()                   # what is always said when it changes with something else
     prefixes: tuple = ()                # ("body", "crane"): their own choices come and go with them ("body_length")
 

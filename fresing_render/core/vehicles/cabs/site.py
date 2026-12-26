@@ -3,6 +3,7 @@ bars in one black mask, square lamps behind guard bars, a steel bumper in three 
 metres. The cab stands on steel coil springs. Built as ``long_round.py`` is: read that first."""
 from __future__ import annotations
 
+import functools
 import numpy as np
 
 from .. import cab_kit
@@ -30,6 +31,7 @@ AZ, UNDER, ARCH = .520, 1.145, .705
 FOLD = [(0, 1.80), (1.10, 1.70)]
 
 
+@functools.lru_cache(8)                                          # (asked for at every layout of a truck)
 def body(size) -> Body:
     rear, top, roof = SIZES[size]
     return Body(

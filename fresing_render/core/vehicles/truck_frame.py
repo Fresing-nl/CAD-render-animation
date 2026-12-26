@@ -292,7 +292,6 @@ class TruckFrame(Frame):
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")
     lead = ("body", "crane", "cab", "axles")
-    keep_long = ("axles", "wheelbase", "body")
     prefixes = ("body", "crane", *SL.SLOTS)
 
     def fields(self, sp) -> tuple:

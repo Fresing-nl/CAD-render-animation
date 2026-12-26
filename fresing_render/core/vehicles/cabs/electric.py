@@ -5,6 +5,8 @@ One shell in four rows: day, sleeper and high differ behind the door and over th
 steps in ahead of the wheel. Built as ``long_round.py`` is: read that first."""
 from __future__ import annotations
 
+import functools
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -54,6 +56,7 @@ FOLDS = [([(-.86, 1.500), (-.01, 1.345), (1.12, 1.070)], .018, .035, .24), ([(-.
 MARKER = {"day": (-.290, 1.252), "sleeper": (-.470, 1.190), "high": (-.470, 1.190), "low_entry": (-.195, 1.236)}               # the amber lamp on the side: ahead of the back wall's corner, clear of the arch
 
 
+@functools.lru_cache(8)                                          # (asked for at every layout of a truck)
 def body(size) -> Body:
     r = ROWS[size]
     x, z = lambda q: round(q + r.dx, 4), lambda q: round(q + r.dz, 4)

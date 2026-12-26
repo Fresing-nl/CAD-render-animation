@@ -5,6 +5,7 @@ high, extra high – are other rows for the roof and the header over the screen;
 """
 from __future__ import annotations
 
+import functools
 import numpy as np
 
 from .. import cab_kit
@@ -32,6 +33,7 @@ AZ, UNDER, ARCH = .496, 1.105, .67
 FOLDS = [([(-.86, 1.775), (0, 1.56), (1.12, 1.285)], .022, .035, .30), ([(-.86, 2.425), (0, 2.215), (1.12, 1.94)], .016, .035, .26)]
 
 
+@functools.lru_cache(8)                                          # (asked for at every layout of a truck)
 def body(size) -> Body:
     over, roof, _top = ROOFS[size]
     return Body(

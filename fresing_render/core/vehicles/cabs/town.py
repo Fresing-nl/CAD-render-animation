@@ -3,6 +3,7 @@ wide mouth between two upright lamps with a line of light down their outer edge 
 that first. The sizes – day, long day, sleeper, crew with four doors – are other rows for the back wall; the crew cab's roof lies 4 cm higher."""
 from __future__ import annotations
 
+import functools
 import numpy as np
 
 from .. import cab_kit
@@ -23,6 +24,7 @@ LAMP = rounded([(.705, .600), (1.015, .575), (1.070, .620), (1.082, .860), (1.04
 AZ, UNDER, ARCH, ACZ = .385, 1.040, .530, .505
 
 
+@functools.lru_cache(8)                                          # (asked for at every layout of a truck)
 def body(size) -> Body:
     rear, up = BACK[size], .039 if size == "crew" else 0.0
     return Body(

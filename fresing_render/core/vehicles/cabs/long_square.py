@@ -3,6 +3,7 @@ across the whole front, a dark band over them, oblong lamps in a row over a dark
 Built as ``long_round.py`` is: read that first. The sizes – day, sleeper, high – are other rows for the back wall and the roof."""
 from __future__ import annotations
 
+import functools
 import numpy as np
 
 from .. import cab_kit
@@ -32,6 +33,7 @@ FOG = rounded([(.800, .452), (1.085, .452), (1.105, .566), (.800, .566)], .025, 
 AZ, UNDER, ARCH = .500, 1.105, .67
 
 
+@functools.lru_cache(8)                                          # (asked for at every layout of a truck)
 def body(size) -> Body:
     rear, over, roof, _top = SIZES[size]
     return Body(

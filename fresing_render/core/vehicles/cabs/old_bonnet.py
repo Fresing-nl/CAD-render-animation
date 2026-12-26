@@ -5,6 +5,7 @@ the front axle, z up from the road, metres.
 Four skins: the cab, the bonnet, the wings (one skin over both, open in the middle) and the scuttle that is part of the cab. The cab does not tilt: the bonnet's lid opens."""
 from __future__ import annotations
 
+import functools
 import numpy as np
 
 from .. import cab_kit
@@ -20,6 +21,7 @@ REAR = {"day": -1.77, "sleeper": -2.32}                                         
 NOSE = {"long": 0.0, "short": -.26}                                                 # the bonnet's front and the bumper; the wings stay where the wheel is
 
 
+@functools.lru_cache(8)                                          # (asked for at every layout of a truck)
 def body(size) -> Body:
     r = REAR[size]
     return Body(
