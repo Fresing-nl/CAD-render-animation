@@ -179,18 +179,18 @@ def test_how_worn_is_six_numbers_and_none_is_brand_new(scene, tmp_path):
     cam.location, cam.rotation_euler, cam.data.type, cam.data.ortho_scale = (0, -2, 0), (1.5708, 0, 0), "ORTHO", 0.4
     sc.collection.objects.link(cam)
     sc.camera = cam
-    sc.render.engine, sc.cycles.samples = "CYCLES", 1
+    sc.render.engine, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", 1, False
     sc.render.resolution_x = sc.render.resolution_y = 96
     spread = {}
-    for look in ("paint RAL 3020", "plastic RAL 6005", "galv"):
+    for look in ("paint RAL 3020", "plastic RAL 6005"):      # not zinc: its flakes are there from the first day
         ob.data.materials.clear()
         ob.data.materials.append(_bare(MC.material(look)))
         for wear in ("new", "used", "worn"):
             MC.set_wear(ob, wear)
             ob.update_tag()
             spread[look, wear] = _spread(sc, tmp_path)
-        assert spread[look, "new"] < 0.5 * spread[look, "used"] or look == "galv"      # zinc keeps its flakes
-        assert spread[look, "new"] < 0.7 * spread[look, "worn"]
+        assert spread[look, "new"] < 0.5 * spread[look, "used"]
+        assert spread[look, "used"] < spread[look, "worn"]
     assert spread["paint RAL 3020", "new"] < 0.005
 
 
