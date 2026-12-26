@@ -253,7 +253,7 @@ def spare(m, names, share=.6):
 def thin(m, names, close, near):
     """Every one of these pieces with this share of its triangles, rubber and prints too (``spare`` leaves them out)."""
     if not m.light:
-        m.parts[:] = [K.thinned(p, close if m.close else near) if p.name in names and len(p.T) > 40 else p for p in m.parts]
+        m.parts[:] = [K.thinned(p, close if m.close else near) if p.name in names and len(p.T) > 40 and (close if m.close else near) < 1 else p for p in m.parts]
 
 
 @drawn("body", limits=MOST)
@@ -264,6 +264,7 @@ def body(m, v):
     covers(m, v, q, h)
     front(m, v, q, h)
     spare(m, ("REAR LAMP", "FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "STEP WELL", "FENDER", "HOOD VENT"), .5)
+    thin(m, ("STEP PLATE", "REAR LAMP", "FLOOR MAT RIB"), .65, 1)
     lighter(m, [box(q.sb, q.xr + .02, -q.y + .02, q.y - .02, q.zs, q.d - .02)])
     m.box(q.x + .02, q.xr, q.y, q.u + .05, q.zr)
     m.box(q.xr, q.xf, q.y, q.u, q.zs)
@@ -360,10 +361,10 @@ def tail_of(m, v, q, h, w):
     kg = "%d KG" % (round(v.lifts * (430 if q.e else 520) / 10) * 10)
     # the badge
     zb = q.zb - .198 if q.e else q.zb - .292
-    z_ = zp - .004 if q.three else max(zb, rim + .040)                          # three wheels: little room over the pocket, so beside it
-    p, n = hit(h, (q.x - .4, .155 * k if q.three else 0, z_), (1, 0, 0))
+    aside = q.three or rim + .040 > zb + .006                                    # little room over the pocket: beside it
+    p, n = hit(h, (q.x - .4, (.155 if q.three else .175) * k if aside else 0, zp - .004 if aside else max(zb, rim + .040)), (1, 0, 0))
     mark = p, unit(n[0], n[1], max(n[2], 0))
-    y = -(.120 * k if q.three else .075) - wide(kg, .026) / 2                                               # the mass cast on beside it, facing the reader
+    y = -(.120 * k if aside else .075) - wide(kg, .026) / 2                      # the mass cast on beside it, facing the reader
     p, n = hit(h, (q.x - .4, y, p[2]), (1, 0, 0))
     m.add(few(stuck([s.moved(t=(-wide(kg, .026) / 2, -.013, 0)) for s in letters(kg, .026, "body", .24, .003)], h, against(p, n))))
     return w, lambda: L.badge(m, *mark, .050)

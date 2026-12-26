@@ -331,7 +331,9 @@ def cab(m, v):
     thin(m, RUBBER, .55, .45)
     thin(m, ("DOOR HINGE", "WORK LAMP", "WORK LAMP CUP", "DOOR SEAL", "GUARD FOOT", "MIRROR GLASS", "MIRROR RIM", "SEAT BELLOWS"), .75, .45)
     thin(m, ("CAB DOOR",), .74, .75)
-    thin(m, ("GUARD", "GUARD BEAM", "STEERING WHEEL", "COLUMN", "DASH"), .74, .52)
+    thin(m, ("GUARD", "GUARD BEAM", "COLUMN", "DASH"), .74, .52)
+    thin(m, ("STEERING WHEEL",), 1, .52)
+    thin(m, ("SEAT CUSHION", "SEAT BACK", "ARMREST"), .72, 1)                      # behind glass
     if m.near and not m.close:
         thin(m, ("SEAT CUSHION", "SEAT BACK", "SEAT SHELL", "MIRROR", "MIRROR FOOT", "GUARD POST", "GUARD BAR", "GUARD FOOT", "ARMREST", "ARMREST PAD", "PANE BAR", "SCREEN HOUSING"), 1, .5)
     lighter(m, under(q))
