@@ -559,10 +559,10 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             col = layout.column(align=True)
             for i, p in enumerate(ld.points):
                 part = p.obj.get("fr_name", p.obj.name) if p.obj is not None else "(part gone)"
-                col.label(text=f"{p.name}: {part}", icon="DOT")
-                row = col.row(align=True)
-                UF.prop(row, p, "length", text="Leg")
+                row = col.row(align=True)          # task 0852o: the X beside the point's name, not its leg
+                row.label(text=f"{p.name}: {part}", icon="DOT")
                 row.operator("fresing.lifting_point_remove", text="", icon="X").index = i
+                UF.prop(col, p, "length", text="Leg")
             hint(layout, context, "Leg 0 = the sling set's leg length.")
         wr = RG.wrap_rows(scene, ld)                    # task 0604e: a row per sling round a part
         if wr:
