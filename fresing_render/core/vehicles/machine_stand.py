@@ -15,7 +15,7 @@ from typing import Optional
 
 import numpy as np
 
-HOLE = -1e3                             # the height of a place without ground
+HOLE = -1e6                             # the height of a place without ground
 CLEAR = .12                             # metres that stay free under the frame
 NEAR = .004                             # metres a wheel that stands may be off the ground
 MOST = 50.0                             # degrees it leans at most: more is not standing
@@ -44,7 +44,7 @@ class Leg:
     updown: tuple = (-28.0, 61.0)
     sideways: tuple = (-10.0, 50.0)
     most_in: float = 10.0               # degrees its wheel turns towards its own leg
-    foot: Optional[tuple] = None
+    foot: Optional[tuple] = None        # … and how far it goes up from there
 
     def inwards(self, side, turn):
         """How far the wheel is turned towards its leg, in degrees."""
@@ -72,16 +72,17 @@ class Leg:
         a = np.radians(np.linspace(-88, 88, 45 if fine is True or fine == 1 else 23 if fine else 13) if np.isscalar(fine) else fine)
         b = np.radians(turn)
         f, y = np.array([math.cos(b), math.sin(b), 0.0]), np.array([-math.sin(b), math.cos(b), 0.0])
-        O = np.concatenate([(np.sin(a) * r)[:, None] * f - (np.cos(a) * r)[:, None] * (0, 0, 1.0) + y * w for w, r in (((-.5, .96), (-.3, 1), (0, 1), (.3, 1), (.5, .96)) if not np.isscalar(fine) or fine == 1 else ((-.5, .96), (0, 1), (.5, .96))) for w, r in [(w * self.w, r * self.r)]])
+        W = np.linspace(-.5, .5, 13) if not np.isscalar(fine) else (-.5, -.3, 0, .3, .5) if fine is True or fine == 1 else (-.5, 0, .5)
+        O = np.concatenate([(np.sin(a) * r)[:, None] * f - (np.cos(a) * r)[:, None] * (0, 0, 1.0) + y * w for w, r in ((q * self.w, self.r * (1 - .2 * max(0.0, abs(q) - .3))) for q in W)])
         return self.wheel(lift, side, turn)[..., None, :] + O
 
     def sole(self, lift, side=0.0, out=0.0) -> np.ndarray:
         """Points round the foot's sole: (…, n, 3)."""
-        fx, fy, low, _way, r = self.foot
+        fx, fy, low, _way, r = self.foot[:5]
         p, u, n = self.end(lift, side)
         p = p + u * fx + n * -fy * -1.0
         p[..., 2] -= low + out
-        O = [(0, 0), *((r * math.cos(t), r * math.sin(t)) for t in np.radians(range(0, 360, 45)))]
+        O = [(0, 0), *((r * math.cos(t), r * math.sin(t)) for t in np.radians(np.arange(0, 360, 22.5)))]
         return np.stack([p + (a, b, 0) for a, b in O], -2)
 
 
@@ -195,12 +196,12 @@ def touching(ground, xy, R, P) -> np.ndarray:
 
 
 def rests(m, g, ground, xy, R, lift, side, turn=0.0) -> tuple:
-    """(how high the frame's middle is when this wheel touches, where it touches): looked at closely, also on a sharp edge – every half degree round the tyre."""
+    """(how high the frame's middle is when this wheel touches, where it touches): looked at closely, also on a sharp edge – every quarter degree round the tyre."""
     best = None
-    for q in (True, None):
-        if q is None:
+    for q, step in ((True, 0), (10.0, 1.0), (1.25, .25)):
+        if step:
             a = math.degrees(math.asin(max(-1.0, min(1.0, best[2]))))
-            q = np.linspace(max(-90.0, a - 4.0), min(90.0, a + 4.0), 17)
+            q = np.arange(max(-90.0, a - q), min(90.0, a + q) + 1e-6, step)
         P = g.tyre(lift, side, turn, q)
         W = (P - m.mid) @ R.T
         h = heights(ground, W[:, 0] + xy[0], W[:, 1] + xy[1]) - W[:, 2]
@@ -209,6 +210,22 @@ def rests(m, g, ground, xy, R, lift, side, turn=0.0) -> tuple:
             c, b = g.wheel(lift, side, turn), math.radians(turn)
             best = float(h[k]), W[k] + (*xy, 0.0), float((P[k] - c) @ (math.cos(b), math.sin(b), 0.0)) / g.r
     return best[0], best[1]
+
+
+def sole_at(m, g, ground, xy, R, lift, side, out) -> float:
+    """How high the frame's middle is when this leg's foot touches."""
+    return float(m.row(g, ground, xy, R, np.array([lift]), side, foot=out)[0])
+
+
+def tuck(m, g, ground, xy, R, z, lift, side, clear=.03) -> float:
+    """How far a foot is drawn up (below 0) so that it is off the ground beside its wheel."""
+    out = 0.0
+    for _n in range(3):
+        over = sole_at(m, g, ground, xy, R, lift, side, out) - z + clear
+        out = max(-g.foot[5], min(0.0, out - over))
+        if out == 0.0 or out == -g.foot[5]:
+            break
+    return out
 
 
 def _root(f, a, b, least, most) -> Optional[float]:
@@ -237,6 +254,8 @@ def stand(sp: dict, ground, at=(0.0, 0.0), heading: float = 0.0, before: Optiona
     """The machine on a ground, the middle of its frame over ``at``. Its legs are bent so that the upper part is level, or leans as little as it can; how far they
     are out to the side, where the wheels point and how the arm stands is as the text says. ``before`` = take the answer nearest to that one."""
     m = Legged(sp)
+    if not np.isfinite(np.asarray([*at, heading], float)).all():
+        return Stand({}, (0.0, 0.0, 0.0), 0.0, 0.0, 0.0, [], True, ["That is no place to stand: a number of it is missing"])
     if not m.legs:
         return _stiff(m, ground, at, heading)
     P = np.array([g.wheel(5.0, m.side(g), m.turn(g)) - m.mid for g in m.legs]) @ turned(heading, 0, 0).T + (*at, 0)
@@ -250,6 +269,8 @@ def _spans(m, ground, xy, R, lifts, fine) -> tuple:
     lo, hi = [], []
     for g in m.legs:
         H = m.row(g, ground, xy, R, lifts, fine=fine)
+        if g.foot:                                                    # drawn up as far as it goes, its foot still comes down first on a steep side slope
+            H = np.maximum(H, m.row(g, ground, xy, R, lifts, foot=-g.foot[5]))
         top = H.max(-1)
         if g.foot:
             top = np.maximum(top, m.row(g, ground, xy, R, lifts, foot=g.foot[3]).max(-1))
@@ -299,12 +320,19 @@ def _least(m, ground, xy, heading, legs, near=None) -> Optional[tuple]:
 
 def _contact(m, g, ground, xy, R, z, near, side=None, turn=None) -> Optional[tuple]:
     """(lift, foot slid out) with which a leg stands when the frame's middle is at ``z``; the nearest to ``near``."""
+    q = (m.side(g) if side is None else side), (m.turn(g) if turn is None else turn)
     H = m.row(g, ground, xy, R, m.fine, side, turn) - z
+
+    def high(x):
+        h = rests(m, g, ground, xy, R, x, *q)[0]
+        return (h if not g.foot else max(h, sole_at(m, g, ground, xy, R, x, q[0], -g.foot[5]))) - z
+    if g.foot:
+        H = np.maximum(H, m.row(g, ground, xy, R, m.fine, side, foot=-g.foot[5]) - z)
     k = np.flatnonzero((H[:-1] <= 0) != (H[1:] <= 0))
     for i in sorted(k, key=lambda i: abs(m.fine[i] - near)):
-        x = _root(lambda x: rests(m, g, ground, xy, R, x, m.side(g) if side is None else side, m.turn(g) if turn is None else turn)[0] - z, m.fine[i], m.fine[i + 1], *g.updown)
-        if x is not None:
-            return x, 0.0
+        x = _root(high, m.fine[i], m.fine[i + 1], *g.updown)
+        if x is not None and all(abs(max(rests(m, replace(g, w=g.w + e), ground, xy, R, x, *q)[0], sole_at(m, g, ground, xy, R, x, q[0], -g.foot[5]) if g.foot else -1e9) - z) < .03 for e in (-.02, .02)):      # (not one that only grazes a wall)
+            return x, tuck(m, g, ground, xy, R, z, x, q[0]) if g.foot else 0.0
     if g.foot:                                                        # the wheel does not come down to it: its foot
         F = np.stack([m.row(g, ground, xy, R, m.fine[::3], side, foot=o) for o in (0.0, g.foot[3])], -1) - z
         W = m.row(g, ground, xy, R, m.fine[::3], side, turn) - z
@@ -409,20 +437,23 @@ def _made(m, ground, xy, heading, pitch, roll, z, legs) -> Stand:
             lift, out = legs[i]
         else:                                                         # it hangs: as it drives, higher when something is under it
             H = m.row(g, ground, xy, R, m.fine) - z
+            if g.foot:
+                H = np.maximum(H, m.row(g, ground, xy, R, m.fine, foot=-g.foot[5]) - z)
             ok = np.flatnonzero(H < -.10) if (H < -.10).any() else np.array([int(np.argmin(H))])
             lift, out = float(m.fine[ok[np.argmin(abs(m.fine[ok] - 5.0))]]), 0.0
+            out = tuck(m, g, ground, xy, R, z, lift, m.side(g)) if g.foot else 0.0
         pose["lift_" + g.id] = round(lift, 3)
         if g.foot:
             pose["foot_" + g.id] = round(out, 4)
-        if out > 0:
+        high, at = rests(m, g, ground, xy, R, lift, m.side(g), m.turn(g))
+        gap, at, on = z - high, at + (0.0, 0.0, z), "wheel"
+        if g.foot:
             W = (g.sole(lift, m.side(g), out) - m.mid) @ R.T + (*xy, z)
             d = W[:, 2] - heights(ground, W[:, 0], W[:, 1])
             k = int(np.argmin(d))
-            gap, at = float(d[k]), W[k]
-        else:
-            high, at = rests(m, g, ground, xy, R, lift, m.side(g), m.turn(g))
-            gap, at = z - high, at + (0.0, 0.0, z)
-        feet.append(Foot(g.id, ("foot" if out > 0 else "wheel") if i in legs else "", round(gap, 4), tuple(at.tolist())))
+            if out > 0 or d[k] < gap - .002 and d[k] < NEAR:
+                gap, at, on = float(d[k]), W[k], "foot"
+        feet.append(Foot(g.id, on if i in legs else "", round(gap, 4), tuple(at.tolist())))
     place = np.array((*xy, z)) - R @ m.mid
     return Stand({"to_" + k: v for k, v in pose.items()}, tuple(place.tolist()), heading, float(pitch), float(roll), feet, lean_of(pitch, roll) < .05)
 
@@ -433,7 +464,10 @@ def slope_at(m, ground, xy, heading) -> tuple:
     z = heights(ground, P[:, 0], P[:, 1])
     A = np.c_[P[:, :2], np.ones(len(P))]
     c = np.linalg.lstsq(A, z, rcond=None)[0]
-    return math.degrees(math.atan(np.hypot(c[0], c[1]))), math.degrees(math.atan2(c[1], c[0])) - heading, float(abs(A @ c - z).max()), float(z.min()), float(z.max())
+    q = np.stack(np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 9)), -1).reshape(-1, 2)
+    G = P[3, :2] + q[:, :1] * (P[1, :2] - P[3, :2]) + q[:, 1:] * (P[2, :2] - P[3, :2])         # all over the ground between them: is it a slope at all?
+    off = max(float(abs(A @ c - z).max()), float(abs(np.c_[G, np.ones(len(G))] @ c - heights(ground, G[:, 0], G[:, 1])).max()))
+    return math.degrees(math.atan(np.hypot(c[0], c[1]))), math.degrees(math.atan2(c[1], c[0])) - heading, off, float(z.min()), float(z.max())
 
 
 def levels_to(m, way: float) -> float:
@@ -494,6 +528,14 @@ def _stiff(m, ground, at, heading) -> Stand:
     mid = np.array([P[:, 0].mean(), 0.0, 0.0])
     Q = P - mid
     R, xy = turned(heading, 0, 0), np.asarray(at, float)
+    W = Q @ R.T
+    z = heights(ground, W[:, 0] + xy[0], W[:, 1] + xy[1])
+    fin = z > HOLE / 2
+    if not fin.all():
+        if fin.sum() < 3 or inside(W[fin, :2], (0.0, 0.0)) < .05:
+            p = np.array((*xy, float(z[fin].max()) if fin.any() else 0.0)) - R @ mid
+            return Stand({}, tuple(p.tolist()), heading, 0.0, 0.0, [], True, ["It cannot stand there: there is no ground under it" if not fin.any() else "It cannot stand there: there is no ground under half of it or more"])
+        Q = Q[fin]
     from itertools import combinations
     best = None
     for _n in range(8):                                               # (its points move a little as it leans)
@@ -618,12 +660,15 @@ def reach(sp: dict, place, edge=None, into=None, before: Optional[dict] = None, 
 def _reach(a: Arm, place, edge=None, into=None, before=None, stands=None) -> Reach:
     if not a.ok or not a.moves:
         return Reach({}, float("inf"), 0.0, ["This machine has no arm that brings a tool to a place" if not a.ok else "Nothing of its arm may move"])
+    if np.shape(place) != (3,) or any(q is not None and np.shape(q) != (3,) for q in (edge, into)):
+        return Reach({}, float("inf"), 0.0, ["A place and a direction are three numbers each"])
     W = np.linalg.inv(stands.matrix()) if stands is not None else np.eye(4)
     goal = W[:3, :3] @ np.asarray(place, float) + W[:3, 3]
     ways = [None if q is None else W[:3, :3] @ (np.asarray(q, float) / max(np.linalg.norm(q), 1e-12)) for q in (edge, into)]
     if not np.isfinite(goal).all() or any(q is not None and (not np.isfinite(q).all() or np.linalg.norm(q) < .5) for q in ways):
         return Reach({}, float("inf"), 0.0, ["That is no place or no direction"])
-    x0 = np.array([{**{k[3:]: v for k, v in (before or {}).items() if k.startswith("to_") and v is not None}, **{k: v for k, v in (before or {}).items() if v is not None}}.get(i, a.rest[i]) for i in a.ids], float)
+    was = {k.removeprefix("to_"): float(v) for k, v in (before or {}).items() if v is not None and math.isfinite(v)}
+    x0 = np.array([was.get(i, a.rest[i]) for i in a.ids], float)
     x0 = np.clip(x0, a.lo, a.hi)
     p, y, d = a.state(a.solve(x0))
     other = False
@@ -651,28 +696,55 @@ def _reach(a: Arm, place, edge=None, into=None, before=None, stands=None) -> Rea
     if not there(best):                                               # there may be a way from another pose
         turns = {"rotor": (0.0, 90.0, -90.0, 180.0), "tilt_head": (0.0,), "tilt_side": (0.0,)}
         seeds = []
-        for k, t in enumerate((.5, .3, .7, .5, .3, .7, .6, .4)):
+        for k, t in enumerate((.5, .3, .7, .5, .3, .7, .6, .4, .85, .15, .5, .75)):
             z = np.array([turns[i][k % len(turns[i])] if i in turns else (-x0[n] if k % 2 and i == "slew" and abs(x0[n]) > 150 else x0[n]) if i in ("slew", "roll", "swing", "offset") else a.lo[n] + (a.hi[n] - a.lo[n]) * min(1.0, max(0.0, t + (.2 if (k >> n % 3) & 1 else -.2))) for n, i in enumerate(a.ids)])
-            seeds.append(np.clip(z, a.lo, a.hi))
+            seeds.append(_aimed(a, np.clip(z, a.lo, a.hi), goal))
         got = []
-        for z in seeds:
+        for n, z in enumerate(seeds):
+            if n >= 6 and any(there(q) for q in got):
+                break
             for e in (None,) if first is None else (first, -first):
                 q = _go(a, z, goal, [e, ways[1]], x0, 50)
                 got.append((q, *_misses(a, q, goal, (e, ways[1]))))
+        if not any(there(q) for q in got) and np.linalg.norm(goal) < 1.1 * max(np.linalg.norm(a.state(a.solve(z))[0]) for z in seeds) + 1.0:
+            r = np.random.default_rng(0)                              # it may be in reach all the same: other poses, until one comes there
+            for _n in range(40):
+                q = _go(a, _aimed(a, r.uniform(a.lo, a.hi), goal), goal, [first if _n % 2 or first is None else -first, ways[1]], x0, 50)
+                got.append((q, *_misses(a, q, goal, ways)))
+                if there(got[-1]):
+                    break
+        near = min(got, key=lambda q: q[1] + q[2] / 90)
         got = [q for q in got if there(q)]
         if got:
             best, other = min(got, key=far_from), before is not None
+        elif near[1] + near[2] / 90 < best[1] + best[2] / 90 - .05:
+            best, other = near, before is not None
     x, off, turned_ = best
-    words = []
+    lost = sum(v is not None and not math.isfinite(v) for v in (before or {}).values())
+    words = ["A number of the pose it comes from is missing: it is left out"] if lost else []
     if off > .02 or turned_ > 1.0:
-        ends = [f"{q.label[:1].lower() + q.label[1:]} is at its end, {v:.4g} {q.unit}".replace(" °", "°") for q, v in zip(a.moves, x) if min(v - q.lo, q.hi - v) < 1e-3 * (q.hi - q.lo)]
+        ends = [f"{q.label[:1].lower() + q.label[1:]} {v:.4g} {q.unit}".replace(" °", "°") for q, v in zip(a.moves, x) if min(v - q.lo, q.hi - v) < 1e-3 * (q.hi - q.lo)]
         tool = a.lay.has.get("tool")
         what = (tool.label if tool else "The arm's end")
         miss = f"{what} stays {off:.2f} m away from that place" if off > .02 else f"{what} comes there, but {turned_:.0f}° off the direction asked for"
-        words.append(miss + (": " + "; ".join(ends) if ends else ""))
+        words.append(miss + (". At its end: " + ", ".join(ends) if ends else ""))
     if other:
         words.append("From the pose before it does not come there without a break: the arm has to be lifted and set down anew")
     return Reach({"to_" + i: round(float(v), 4) for i, v in zip(a.ids, x)}, off, turned_, words, other)
+
+
+def _aimed(a, x, goal) -> np.ndarray:
+    """The upper part turned so that the arm points at the place."""
+    if "slew" not in a.ids:
+        return x
+    k = a.ids.index("slew")
+    q = next(n for n in a.chain if n.id == "upper").at if any(n.id == "upper" for n in a.chain) else (0.0, 0.0, 0.0)
+    p = a.state(a.solve(x))[0]
+    d = math.degrees(math.atan2(goal[1] - q[1], goal[0] - q[0]) - math.atan2(p[1] - q[1], p[0] - q[0]))
+    x = x.copy()
+    v = (x[k] + d + 180) % 360 - 180
+    x[k] = min(a.hi[k], max(a.lo[k], v))
+    return x
 
 
 def _between(q, w, t):
@@ -683,7 +755,8 @@ def _between(q, w, t):
 
 def _misses(a, x, goal, ways) -> tuple:
     p, y, d = a.state(a.solve(x))
-    return float(np.linalg.norm(goal - p)), max((math.degrees(math.atan2(np.linalg.norm(np.cross(q, w)), q @ w)) for q, w in ((y, ways[0]), (d, ways[1])) if w is not None), default=0.0)
+    turned_ = [math.degrees(math.atan2(np.linalg.norm(np.cross(q, w)), abs(q @ w) if edge else q @ w)) for q, w, edge in ((y, ways[0], True), (d, ways[1], False)) if w is not None]
+    return float(np.linalg.norm(goal - p)), max(turned_, default=0.0)
 
 
 def _go(a, x, goal, ways, x0, rounds) -> np.ndarray:
@@ -799,7 +872,7 @@ class _Way:
         self.rows()
         for _n in range(3):                                           # over the edge of a slope the wheels are further apart in height than the slope says
             all4 = _between_all(self, (0, 1, 2, 3))
-            lack = np.where((np.abs(self.along) > .15) & (self.lo.max(1) < 9e3) & (self.hi.min(1) > -9e3), np.maximum(0.0, all4[0] - all4[1]), 0.0)
+            lack = np.where((np.abs(self.along) > .15) & (self.lo.max(1) < 9e7) & (self.hi.min(1) > -9e7), np.maximum(0.0, all4[0] - all4[1]), 0.0)
             if not (lack > 0).any() or lack.max() > 1.2:
                 break
             w = abs(m.legs[0].pin[0] - m.legs[2].pin[0]) + 2 * m.legs[0].hang
@@ -813,11 +886,23 @@ class _Way:
         side = np.array([-self.u[1], self.u[0]])
         y = abs(w.pin[1]) + w.aside + w.wheel_out
         t = np.linspace(-5.0, 5.0, 41)
-        Z = [heights(self.ground, *(self.xy[:, None, :] + t[:, None] * self.u + e * y * side).transpose(2, 0, 1)) for e in (1, -1)]
+        q = np.arange(-7.5, self.long + 7.5 + .25, .25)
+        Z = []
+        for e in (1, -1):
+            z = heights(self.ground, *(self.xy[0] + q[:, None] * self.u + e * y * side).T)
+            for far in (np.max, np.min):                              # a hole less than four metres wide is no slope: filled up for this
+                z = far(np.lib.stride_tricks.sliding_window_view(np.pad(z, 8, mode="edge"), 17), 1)
+            Z.append(np.interp(self.s[:, None] + t, q, np.where(z > HOLE / 2, z, np.nan)))
         i, j = np.triu_indices(len(t), 12)
-        along = np.median(np.concatenate([(z[:, j] - z[:, i]) / (t[j] - t[i]) for z in Z], 1), 1)
-        across = np.median((Z[0] - Z[1]) / (2 * y), 1)
-        self.along = along
+
+
+        def middle(a):                                                # (what is steeper than 70° is an edge)
+            a = np.where(np.abs(a) < 2.75, a, np.nan)
+            a[~np.isfinite(a).any(1)] = 0.0
+            return np.nanmedian(a, 1)
+        along = middle(np.concatenate([(z[:, j] - z[:, i]) / (t[j] - t[i]) for z in Z], 1))
+        across = middle((Z[0] - Z[1]) / (2 * y))
+        self.along, self.across = along, across
         self.down = (along < -math.tan(math.radians(5.0)))
         self.slope = np.degrees(np.arctan(np.hypot(along, across)))
         P = np.zeros((len(self.s), 2))
@@ -847,7 +932,7 @@ class _Way:
         """For every place and leg: how far out to the side the leg goes at each angle so that its wheel keeps to its line, and the frame's height then."""
         m, n = self.m, len(self.s)
         side = np.array([-self.u[1], self.u[0], 0.0])
-        self.sides, self.high = [], []
+        self.sides, self.high, self.tops = [], [], []
         for g in m.legs:
             want = g.wheel(5.0, 0.0, 0.0)[1]                           # its line, metres beside the middle
             S = np.zeros((n, len(self.lifts)))
@@ -859,7 +944,16 @@ class _Way:
             P = np.stack([g.tyre(self.lifts, S[k], 0.0, .5) for k in range(n)]) - m.mid
             W = np.einsum("nab,nlpb->nlpa", self.R, P)
             H = (heights(self.ground, W[..., 0] + self.xy[:, None, None, 0], W[..., 1] + self.xy[:, None, None, 1]) - W[..., 2]).max(-1)
+            H[H < HOLE / 2] = np.nan                                   # there is no ground
             H[np.abs(f) > .004] = np.nan                               # it does not get to its line there
+            T = H
+            if g.foot:                                                 # its foot, drawn up, must stay off the ground beside it
+                P = np.stack([g.sole(self.lifts, S[k], -g.foot[5]) for k in range(n)]) - m.mid
+                W = np.einsum("nab,nlpb->nlpa", self.R, P)
+                Hs = (heights(self.ground, W[..., 0] + self.xy[:, None, None, 0], W[..., 1] + self.xy[:, None, None, 1]) - W[..., 2]).max(-1)
+                T = np.fmax(H, Hs)
+                H = np.where(Hs > H - .02, np.nan, H)
+            self.tops.append(T)
             self.sides.append(S)
             self.high.append(H)
         self.belly = np.array([float(m.over(self.ground, self.xy[k], self.R[k])) for k in range(n)])
@@ -868,7 +962,8 @@ class _Way:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 self.lo, self.hi = np.stack([np.nanmin(H, 1) for H in self.high], 1), np.stack([np.nanmax(H, 1) for H in self.high], 1)
-        self.lo, self.hi = np.where(np.isfinite(self.lo), self.lo, 1e4), np.where(np.isfinite(self.hi), self.hi, -1e4)
+                self.off = np.nan_to_num(np.stack([np.nanmin(H, 1) for H in self.tops], 1), nan=-1e9)
+        self.lo, self.hi = np.where(np.isfinite(self.lo), self.lo, 1e8), np.where(np.isfinite(self.hi), self.hi, -1e8)
 
     def _w(self, g, S):
         """The wheel's middle seen from the frame's, in the world's directions: (places, lifts, 3)."""
@@ -955,7 +1050,7 @@ class _No(Exception):
 
 def _between_all(w, legs, off=()) -> tuple:
     """(lowest, highest) of the frame's middle per place with ``legs`` on the ground and the others ``off`` it, everything clear."""
-    lo = np.maximum(np.maximum(w.lo[:, list(legs)].max(1), w.belly), w.lo[:, list(off)].max(1) + .03 if off else -1e9) + .006
+    lo = np.maximum(np.maximum(w.lo[:, list(legs)].max(1), w.belly), w.off[:, list(off)].max(1) + .03 if off else -1e9) + .006
     return lo, w.hi[:, list(legs)].min(1) - .006
 
 
@@ -976,10 +1071,10 @@ def _plan(w) -> tuple:
 def _first(w) -> tuple:
     """([(kind, from place, to place)], the frame's height at every place, how far it comes): the way in as few pulls as it goes. Kinds: roll, lower (all four, held from above), pull (front legs up), push (rear legs up)."""
     all4, pull, push = _between_all(w, (0, 1, 2, 3)), _between_all(w, REAR, FRONT), _between_all(w, FRONT, REAR)
-    ok = {k: a <= b for k, (a, b) in (("roll", all4), ("pull", pull), ("push", push))}
+    ok = {k: (a <= b) & (w.slope <= MOST) for k, (a, b) in (("roll", all4), ("pull", pull), ("push", push))}
     rough = np.zeros((w.n + 1, 4), bool)
     for i in range(4):                                                # a wheel that stands does not roll over an edge or down a wall
-        mid = np.where((w.lo[:, i] < 9e3) & (w.hi[:, i] > -9e3), (w.lo[:, i] + w.hi[:, i]) / 2, 1e6)
+        mid = np.where((w.lo[:, i] < 9e7) & (w.hi[:, i] > -9e7), (w.lo[:, i] + w.hi[:, i]) / 2, 1e6)
         jump = np.abs(np.diff(mid) - np.diff(w.even)) > STEEP * EVERY
         jump = np.concatenate([[False], jump]) | np.concatenate([jump, [False]])
         rough[:, i] = jump | np.concatenate([[False], jump[:-1]]) | np.concatenate([jump[1:], [False]]) | w.bad[:, i]
@@ -1040,15 +1135,18 @@ def _stuck(w, k, here=None) -> str:
     here = k if here is None else here
     at = f"after {w.s[here]:.1f} m" if here else "at its start"
     j = min(k + 1, w.n)
-    for i, g in enumerate(w.m.legs):
-        if w.lo[j, i] > 9e3:
-            return f"It comes no further {at}: the leg {g.name} does not get its wheel to its line there"
+    G = [heights(w.ground, *(w.xy[j] + (turned(w.heading, 0, 0) @ (g.wheel(5.0) - w.m.mid))[:2])[:, None])[0] for g in w.m.legs]
+    if not here and max(G) < HOLE / 2:
+        return "There is no ground under its wheels where it starts"
     if w.slope[max(0, k - 5):j + 6].max() > MOST:
         return f"It comes no further {at}: the slope there is {w.slope[max(0, k - 5):j + 6].max():.0f}°"
     far = STROKE * w.m.legs[0].long / 1.46
+    side = math.degrees(math.atan(abs(w.across[max(0, k - 5):j + 6]).max()))
+    if side > 30:
+        return f"It comes no further {at}: it goes across a slope of {side:.0f}° there, and its front feet would drag over the ground"
     hang = {}
     for name, legs in (("front", FRONT), ("rear", REAR)):
-        q = w.hi[k:, list(legs)].min(1) < np.maximum(w.lo[k:].max(1), w.belly[k:])
+        q = w.hi[k:, list(legs)].min(1) < np.maximum(np.where(w.lo[k:] > 9e7, -1e9, w.lo[k:]).max(1), w.belly[k:])
         if q.any():
             a = int(np.argmax(q))
             b = a + int(np.argmin(q[a:])) if not q[a:].all() else len(q)
@@ -1056,6 +1154,9 @@ def _stuck(w, k, here=None) -> str:
     if hang:
         most = max(hang.values())
         return f"It comes no further {at}: its {min(hang, key=lambda n: -hang[n])} wheels would hang over a hole for {most:.1f} m, and one pull of the arm brings it on {far:.1f} m at most"
+    for i, g in enumerate(w.m.legs):
+        if w.lo[j, i] > 9e7:
+            return f"It comes no further {at}: the leg {g.name} does not get its wheel to its line there"
     return f"It comes no further {at}: the ground there goes up or down more than its legs take up"
 
 
@@ -1086,6 +1187,11 @@ class _Walker:
 
     def row(self, what, down, dt) -> None:
         w, k = self.w, self.k
+        if self.rows:                                                 # no leg goes faster than 25° a second, however it stands
+            was = self.rows[-1].pose
+            dt = max(dt, *(abs(self.lift[i] - was["to_lift_" + g.id]) / 25 for i, g in enumerate(w.m.legs)))
+            dt = max(dt, float(np.linalg.norm(np.subtract((*w.xy[k], self.z[k]), (*self.rows[-1].middle, self.was)))) / 1.2)
+        self.was = self.z[k]
         self.t += dt
         pose = {}
         for i, g in enumerate(w.m.legs):
@@ -1116,6 +1222,72 @@ class _Walker:
                 self.stroke(kind, a, b)
         self.carry()
         self.row("stands", (0, 1, 2, 3), .5)
+        self.between()
+        return self.feet_up()
+
+    def between(self) -> None:
+        """More rows where a wheel rolls over an edge: halfway between two rows it would hang over it, or go through it."""
+        w, legs, new, more = self.w, self.w.m.legs, [self.rows[0]], dict.fromkeys(self.roll, 0.0)
+
+        def mix(a, b, t):
+            f = lambda x, y: x + (y - x) * t                          # noqa: E731
+            return Row(f(a.t, b.t), tuple(f(np.array(a.place), np.array(b.place)).tolist()), a.heading, f(a.pitch, b.pitch), f(a.roll, b.roll), {k: f(v, b.pose[k]) for k, v in a.pose.items()}, {k: f(v, b.wheels[k]) for k, v in a.wheels.items()},
+                       tuple(i for i in a.down if i in b.down), a.bucket and b.bucket, b.what, b.at, tuple(f(np.array(a.middle), np.array(b.middle)).tolist()))
+
+        def exact(c):
+            """The wheels of a row put on the ground, looked at closely; how far they were off."""
+            R = turned(c.heading, c.pitch, c.roll)
+            z, off = (np.array(c.place) + R @ w.m.mid)[2], 0.0
+            for g in legs:
+                if g.id not in c.down:
+                    continue
+                high = lambda x, side=c.pose["to_side_" + g.id], g=g: rests(w.m, g, w.ground, c.middle, R, x, side)[0] - z      # noqa: E731,B023
+                x = c.pose["to_lift_" + g.id]
+                e = abs(high(x))
+                if e > .003:
+                    for d in (.6, 1.5, 3.5):
+                        q = _root(high, max(g.updown[0], x - d), min(g.updown[1], x + d), *g.updown)
+                        if q is not None:
+                            c.pose["to_lift_" + g.id], off = round(q, 3), max(off, e)
+                            break
+            return off
+
+        def settle(a, b, deep):
+            """The rows between ``a`` and ``b``."""
+            c = mix(a, b, .5)
+            off = exact(c)
+            if not off:
+                return []
+            return [c] if deep < 1 or off < .006 else [*settle(a, c, deep - 1), c, *settle(c, b, deep - 1)]
+        L = np.array([[r.pose["to_lift_" + g.id] for g in legs] for r in self.rows])
+        for k in range(1, len(self.rows)):
+            a, b = self.rows[k - 1], self.rows[k]
+            bend = max((np.abs(L[j + 1] - 2 * L[j] + L[j - 1]).max() for j in (k - 1, k) if 0 < j < len(L) - 1), default=0.0)
+            if a.middle != b.middle and bend > .15:
+                exact(b)
+                new += settle(a, b, 2)
+            new.append(b)
+        for a, b in zip(new, new[1:]):                                # what each wheel rolled, anew
+            for g in legs:
+                if g.id in a.down and g.id in b.down:
+                    d = np.subtract(*(r.matrix()[:3, :3] @ g.wheel(r.pose["to_lift_" + g.id], r.pose["to_side_" + g.id]) + r.place for r in (b, a)))
+                    more[g.id] += math.degrees(math.copysign(float(np.linalg.norm(d)), float(d[:2] @ w.u)) / g.r)
+            b.wheels = dict(more)
+        self.rows = new
+
+    def feet_up(self) -> list:
+        """The front feet drawn up where the ground beside their wheels asks for it, in time and evenly."""
+        for g in self.w.m.legs:
+            if not g.foot:
+                continue
+            need = np.array([-tuck(self.w.m, g, self.w.ground, r.middle, turned(r.heading, r.pitch, r.roll), (np.array(r.place) + r.matrix()[:3, :3] @ self.w.m.mid)[2], r.pose["to_lift_" + g.id], r.pose["to_side_" + g.id]) for r in self.rows])
+            if need.max() <= 0:
+                continue
+            view = np.lib.stride_tricks.sliding_window_view
+            need = view(np.pad(need, 8, mode="edge"), 17).max(1)
+            need = np.convolve(np.pad(need, 7, mode="edge"), np.ones(15) / 15, "valid")
+            for r, v in zip(self.rows, need):
+                r.pose["to_foot_" + g.id] = -min(g.foot[5], round(float(v), 3))
         return self.rows
 
     # ---- one pull or push
@@ -1143,8 +1315,7 @@ class _Walker:
             self.hand = over
             self.row("upper part turns", full, max(.8, turn / 45))
         above = {**hands[0], "raise": float(min(self.arm.hi[self.arm.ids.index("raise")], hands[0]["raise"] + 9.0))}
-        self.hand = above
-        self.row("arm out", full, 1.6)
+        self.over(above, "arm out", 1.6)
         self.hand = hands[0]
         self.held = self.hold_at
         self.row("bucket set in the ground", full, .8)
@@ -1171,9 +1342,34 @@ class _Walker:
             self.touch(i, b)
         self.row(("front" if kind == "pull" else "rear") + " legs down", full, 1.4)
 
+    def over(self, hand, what, dt) -> None:
+        """The arm to ``hand``, higher on its way there when the ground is in between."""
+        w, k, ids = self.w, self.k, self.arm.ids
+        was, now = (np.array([h[i] for i in ids]) for h in (self.hand, hand))
+
+        def clear(a, b):
+            P = np.array([self.arm.state(self.arm.solve(a + (b - a) * t))[0] for t in np.linspace(.1, .9, 9)])
+            P = (P - w.m.mid) @ w.R[k].T + (*w.xy[k], self.z[k])
+            return float((P[:, 2] - heights(w.ground, P[:, 0], P[:, 1])).min())
+        j = ids.index("raise")
+        if clear(was, now) < .05:
+            best = None
+            for up in range(5, 61, 5):
+                mid = (was + now) / 2
+                mid[j] = min(self.arm.hi[j], mid[j] + up)
+                c = min(clear(was, mid), clear(mid, now))
+                if best is None or c > best[0] + .01:
+                    best = c, mid
+                if c >= .05:
+                    break
+            self.hand = {i: float(v) for i, v in zip(ids, best[1])}
+            self.row(what, (0, 1, 2, 3), dt * .6)
+        self.hand = hand
+        self.row(what, (0, 1, 2, 3), dt)
+
     def free(self, i, k) -> float:
         """The lowest a leg may hang at place ``k`` with its wheel clear of the ground, as it comes from above."""
-        H, L = self.w.high[i][k] - self.z[k], self.w.lifts
+        H, L = np.nan_to_num(self.w.tops[i][k], nan=-1e9) - self.z[k], self.w.lifts
         for gap in (.35, .25, .15, .06, .02):
             bad = np.flatnonzero(~(H < -gap))
             if not len(bad) or bad[0] > 0:

@@ -12,14 +12,16 @@ from ._kit import SIDE, TOP, Bench, Body, Legs, Move, Node, Put, Ram, Rig, Run, 
 from .bodies import SIZES, house
 
 BOTH = (1, -1)
+MOST_OUT = 70.0                                                       # a front wheel against its own foot, turned that far the other way
 HANG, LONG, PAST, ASIDE = .14, 1.46, .10, .10                         # the level pin, the leg, the kingpin past its end and beside it
 REST = 5.0                              # degrees the legs point down as it drives
-FOOT = (.02, -.40, .42, .85)            # the front foot: past the leg's end, beside the leg (inwards), its sole under the wheel's middle, how far it slides
+FOOT = (.02, -.40, .42, .85)            # the front foot: past the leg's end, beside the leg (inwards), its sole under the wheel's middle, how far it slides out …
+UP = .36                                # … and up from there, clear of the ground on the side of a slope
 WHO = (("fl", 1, 1, "front left"), ("fr", 1, -1, "front right"), ("rl", -1, 1, "rear left"), ("rr", -1, -1, "rear right"))
 SIDEWAYS, UPDOWN, MOST_IN = (-10.0, 50.0), (-28.0, 61.0), 10.0        # a wheel's rear comes against its own leg when it is turned that far the wrong way
 LOW, BAR = (-.289, -.345), .17          # the lift cylinder's foot from the level pin; how high over it the bar's pin is
 MOVES = tuple(q for i, _x, _y, t in WHO for q in (Move("lift_" + i, f"Leg {t}, down", *UPDOWN, "°", .5, REST), Move("side_" + i, f"Leg {t}, out to its side", *SIDEWAYS, "°", .5), Move("turn_" + i, f"Wheel {t}, turned", -85.0, 85.0, "°", .5))) + tuple(
-    Move("foot_" + i, f"Foot {t}, slid out", 0.0, FOOT[3], "m", .01) for i, _x, _y, t in WHO[:2])
+    Move("foot_" + i, f"Foot {t}, slid out", -UP, FOOT[3], "m", .01, 0.0) for i, _x, _y, t in WHO[:2])
 
 
 def pins(wheelbase, width, tyre_r, k) -> tuple:
@@ -38,7 +40,7 @@ def legs_of(v) -> list:
     out = []
     for i, sx, sy, name in WHO:
         out.append(Leg(i, name, sx, sy, (mid + sx * x, sy * y, z), k * HANG, k * LONG, k * PAST, k * ASIDE, v.width / 2 - v.tyre_w / 2 - y - k * ASIDE, v.tyre_r, v.tyre_w, UPDOWN, SIDEWAYS, MOST_IN,
-                       (k * FOOT[0], k * FOOT[1], k * FOOT[2], round(k * FOOT[3], 2), .11 * k) if sx > 0 else None))
+                       (k * FOOT[0], k * FOOT[1], k * FOOT[2], round(k * FOOT[3], 2), .15 * k, math.floor(k * UP * 100) / 100) if sx > 0 else None))
     return out
 
 
@@ -59,14 +61,14 @@ def rig(v, base) -> Rig:
         at = (P(HANG + LONG + PAST)[0], sy * (v.width - v.tyre_w) / 2, z)
         puts += [Put("wheel", {"tyre_r": v.tyre_r, "tyre_w": v.tyre_w, "tyre": v.tyre, "driven": True}, f"wheel_{i}", at, "wheel", (1, sy)),
                  Put("walk_hub", {**look, "long": round(g.wheel_out, 3), "wide": round(.4 * v.tyre_w - (.05 if v.tyre_r < .5 else .10) - .03, 3)}, f"wheel_{i}", at, "leg", t)]
-        rams += [Ram(f"lift_{i}", f"Lift cylinder, {g.name}", (f"side_{i}", P(HANG + LOW[0], 0, LOW[1])), (f"leg_{i}", P(HANG + .80)), .052 * k), Ram(f"side_{i}", f"Swing cylinder, {g.name}", (base, P(-.65, .16)), (f"side_{i}", P(.02, .22)), .042 * k, (0.0, 0.0, 1.0))]
+        rams += [Ram(f"lift_{i}", f"Lift cylinder, {g.name}", (f"side_{i}", P(HANG + LOW[0], 0, LOW[1])), (f"leg_{i}", P(HANG + .80)), .052 * k), Ram(f"side_{i}", f"Swing cylinder, {g.name}", (base, P(-min(.65, abs(x + v.wheelbase / 2) / k - .08), .16)), (f"side_{i}", P(.02, .22)), .042 * k, (0.0, 0.0, 1.0))]
         marks += [(f"wheel_{i}", (at[0] + a, at[1] + sy * v.tyre_w / 2, at[2] + b)) for a, b in ((v.tyre_r, 0), (-v.tyre_r, 0), (0, v.tyre_r), (0, -v.tyre_r))]
         if g.foot:
             nodes.append(Node(f"foot_{i}", f"Foot, {g.name}", f"head_{i}", P(HANG + LONG + FOOT[0], FOOT[1]), "slide", lambda p, _a, m="foot_" + i: p[m], (0.0, 0.0, -1.0)))
             puts.append(Put("walk_foot", look, f"foot_{i}", P(HANG + LONG + FOOT[0], FOOT[1]), "leg", t))
             marks.append((f"foot_{i}", P(HANG + LONG + FOOT[0], FOOT[1], -FOOT[2])))
         groups.append(ways)
-    moves = tuple(q if not q.id.startswith("foot_") else Move(q.id, q.label, q.lo, round(k * FOOT[3], 2), q.unit, q.step) for q in MOVES)
+    moves = tuple(q if not q.id.startswith("foot_") else Move(q.id, q.label, -math.floor(k * UP * 100) / 100, round(k * FOOT[3], 2), q.unit, q.step, 0.0) for q in MOVES)
     return Rig(moves, nodes, puts, rams, marks=marks, groups=groups)
 
 
@@ -75,6 +77,9 @@ def poses(v, pose) -> list:
     out = []
     for g in legs_of(v):
         a = g.inwards(pose.get("side_" + g.id, 0.0), pose.get("turn_" + g.id, 0.0))
+        if g.foot and a < -MOST_OUT - 1e-6:
+            free = pose.get("turn_" + g.id, 0.0) - g.sx * g.sy * (a + MOST_OUT)
+            out.append((f"The wheel {g.name} would turn into its own foot: with the leg {pose.get('side_' + g.id, 0.0):g}° out it goes to {free:g}° at most", (f"to_turn_{g.id}", f"to_side_{g.id}")))
         if a > MOST_IN + 1e-6:
             free = pose.get("turn_" + g.id, 0.0) - g.sx * g.sy * (a - MOST_IN)
             out.append((f"The wheel {g.name} would turn into its own leg: with the leg {pose.get('side_' + g.id, 0.0):g}° out it goes to {free:g}° at most", (f"to_turn_{g.id}", f"to_side_{g.id}")))
@@ -132,8 +137,8 @@ def walk_head(v):
     if v.foot:
         x, y = FOOT[0] * k, FOOT[1] * k
         n = v.pick(28, 16, 6)
-        b.add(revolve("FOOT SLEEVE", "body", [(.058 * k, -.25 * k), (.078 * k, -.25 * k), (.078 * k, .82 * k), (0, .82 * k), (0, .80 * k), (.058 * k, .80 * k)], n, "z", closed=True).moved(t=(x, y, 0)))
-        b.add(*(rbox("LEG HEAD", "chassis", (.05 * k, .20 * k, .03 * k), (.062 * k, -.235 * k, z * k), .003, 1) for z in (-.14, .20)))
+        b.add(revolve("FOOT SLEEVE", "body", [(.058 * k, .03 * k), (.078 * k, .03 * k), (.078 * k, .84 * k), (.058 * k, .84 * k)], n, "z", closed=True).moved(t=(x, y, 0)))
+        b.add(*(rbox("LEG HEAD", "chassis", (.05 * k, .20 * k, .03 * k), (.062 * k, -.235 * k, z * k), .003, 1) for z in (.08, .21)))
     return b.done()
 
 
@@ -148,7 +153,7 @@ def walk_hub(v):
 def walk_foot(v):
     """The rod with its foot, drawn slid in: the sole at z = -.42 k, claws forward."""
     b, k, z = Bench(v), v.scale, -FOOT[2] * v.scale
-    b.add(tube("FOOT ROD", "chrome", [(0, 0, z + .04 * k), (0, 0, .78 * k)], .056 * k, v.pick(24, 14, 5)), rbox("FOOT PLATE", "chassis", (.22 * k, .20 * k, .04 * k), (0, 0, z + .03 * k), .006, 1))
+    b.add(tube("FOOT ROD", "chrome", [(0, 0, z + .04 * k), (0, 0, .99 * k)], .056 * k, v.pick(24, 14, 5)), rbox("FOOT PLATE", "chassis", (.22 * k, .20 * k, .04 * k), (0, 0, z + .03 * k), .006, 1))
     claw = rounded([(.02 * k, z + .05 * k), (.02 * k, z + .012 * k), (.13 * k, z), (.17 * k, z + .02 * k), (.12 * k, z + .05 * k)], .008 * k, 2)
     b.add(*(plate("FOOT CLAW", "castiron", claw, SIDE, q * .07 * k - .015 * k, q * .07 * k + .015 * k, 0) for q in (-1, 0, 1)))
     return b.done()

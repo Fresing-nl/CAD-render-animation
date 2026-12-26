@@ -92,7 +92,7 @@ def sticks(v, lo, hi, usual, B, bad) -> float:
     if v.stick is None:
         return round(usual * B, 1)
     if not lo - 1e-6 <= v.stick <= hi + 1e-6:
-        bad.append((f"To this boom goes a stick of {lo:g} to {hi:g} m, not {v.stick:g}", ("stick",)))
+        bad.append((f"To this boom goes a stick of {lo:g} to {hi:g} m, not {v.stick:g} m", ("stick",)))
     return min(hi, max(lo, v.stick))
 
 
@@ -263,6 +263,7 @@ def r_shovel(v, base) -> Rig:
     m.put("cross_pin", {"wide": 2 * y2 + 2.4 * r, "r": .05 * s}, x - 2.85 * s, -.36 * s, "boom")
     m.put("shovel_lug", {"wide": round(m.w * .8, 3), "high": .24 * s, "r": .05 * s}, x - 2.85 * s, -.36 * s, "boom")
     m.tip(x + S, s, foot, -1)
+    m.marks += [("stick", m.at(x - .18 * s, .22 * s)), ("boom", m.at(x, .22 * s))]
     m.hoses(m.x + .20 * B, .05 * B + .40 * s, "boom", ("boom", x), .10 * s)
     return m.rig(SHOVEL)
 

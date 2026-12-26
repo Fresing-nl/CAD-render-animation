@@ -219,7 +219,7 @@ def r_gripper(v, base, at) -> Rig:
         P = T.plus(at, .16 * s, e * .10 * s, GRIP_Z * s)
         N.append(Node(f"finger_{name}", f"Gripper's {name} finger", base, P, "z", lambda p, _a, e=e: e * p["grip"]))
         Q.append(put("finger", f"finger_{name}", P, e))
-        rams.append(Ram(f"grip_{name}", f"Gripper's cylinder, {name}", (base, T.plus(at, -.075 * s, e * .175 * s, GRIP_Z * s)), (f"finger_{name}", T.plus(P, .10 * s, e * .105 * s, 0)), .020 * s, (0.0, 0.0, 1.0)))
+        rams.append(Ram(f"grip_{name}", f"Gripper's cylinder, {name}", (base, T.plus(at, -.075 * s, e * .175 * s, GRIP_Z * s)), (f"finger_{name}", T.plus(P, .10 * s, e * .105 * s, 0)), .027 * s, (0.0, 0.0, 1.0)))
     return Rig([GRIP], N, Q, rams, [], (base, T.plus(at, low_ahead(v))), [(f"finger_{n}", T.plus(at, .60 * s, 0, GRIP_Z * s)) for n in ("left", "right")], groups=[("grip",)])
 
 
@@ -293,5 +293,5 @@ MODULES = (
     head("tilt_only", "Tilting coupler", "none", "A tilting coupler", False, 1, moves=(TILT_ONLY,)),
     Under("low", "Quick coupler", low_hitch, 3, asks=("n", "lifts"), ahead=low_ahead, heads=("pins",), needs=(("tilts", "The low coupler goes under something that tilts or turns: this machine has a quick coupler of its own"),), mass=lambda v: .009 * v.lifts),
     Under("gripper", "Quick coupler with a gripper", None, 2, asks=("n", "lifts"), rig=r_gripper, moves=(GRIP,), heads=("pins",), needs=(("tilts", "The gripper sits under something that tilts or turns: choose a tiltrotator too"),), mass=lambda v: .017 * v.lifts),
-    Thumb("thumb", "Thumb", None, asks=("n", "lifts"), rig=r_thumb, moves=(THUMB,), needs=(("-tilts", WHY),), mass=lambda v: .010 * v.lifts),
+    Thumb("thumb", "Thumb", None, asks=("n", "lifts"), rig=r_thumb, moves=(THUMB,), needs=(("-tilts", WHY), ("-arm:digger_shovel", "A thumb closes against a bucket that curls towards the machine: the bucket of a front shovel goes the other way"), *(("-arm:" + i, "A thumb's cylinder sits where the cylinder of a stick that slides out is: it goes on an arm whose stick keeps its length") for i in ("digger_slide", "digger_tele"))), mass=lambda v: .010 * v.lifts),
     T.pieces("tilt_heads", "Tilting head", {"upper": d_upper, "clips": d_clips, "housing": d_housing, "rotor": d_rotor, "tongue": d_tongue, "cassette": d_cassette, "finger": d_finger, "thumb_foot": d_thumb_foot, "thumb_ear": d_thumb_ear, "thumb": d_thumb}))

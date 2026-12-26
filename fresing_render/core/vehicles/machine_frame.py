@@ -87,6 +87,7 @@ class Machine(Module):
     plan: Callable = None               # plan(g) -> Plan; g = the size class's numbers + lifts, wheelbase, width, top, run, steer, tyre_r …
     usual: dict = field(default_factory=dict)       # {"things": ("beacon",), …}
     starts: dict = field(default_factory=dict)      # {id: (name, {choices})}: well-known ones to begin with
+    drives: dict = field(default_factory=dict)      # {move: how it is while it drives}, where the arm's own way does not go (its tool would sit in the feet)
     offered: bool = False
     colour: str = "RAL 1003"
     about: str = ""
