@@ -375,7 +375,7 @@ def s_build():
 def s_film():
     shot(main_window(), "2_film")
     gear = mod("blender.cable_lift").gear_of(scene())
-    n = sum(o.visible_get() for o in gear)
+    n = sum(o.visible_get() for o in gear if "cable end" not in o.name)
     with override():
         mod("blender.animation").clear_keys(scene())
         bpy.context.view_layer.update()

@@ -948,6 +948,8 @@ class Film:
                 began = (_along(at_first, self.s[marks], self.s) * self.across).sum(axis=1) if len(nodes) == len(marks) else 0.0 * aside
                 to_go = np.where(np.abs(began) > 0.05, np.clip(aside / np.where(np.abs(began) > 0.05, began, 1.0), 0.0, 1.0), 0.0)
                 behind = np.abs(((self.x0 - y) * self.across).sum(axis=1) * to_go - shift)
+                fade = np.clip((to_go - 0.35) / 0.4, 0.0, 1.0)   # (gone well before it comes to the rims)
+                behind *= fade * fade * (3.0 - 2.0 * fade)
             # (and never sooner there than the hook: what lies on the rack stays on it until it is lifted off)
             beside = np.maximum(GIVE * np.maximum(left - self.early, 0.0), behind) + 0.3 * r
             off = np.sqrt(((x0 - y) ** 2).sum(axis=1))           # (the last bit, for what is all but there: exactly)

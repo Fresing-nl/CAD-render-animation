@@ -262,3 +262,18 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 
 **26 Dec, on the newest `main` (0870b is in):** merged by hand where both sides had added lines, nothing changed in how the step works; its tests, the clash check of its tour set and its real-app test (8 of 8) pass again. A full run had grown to 180 jobs (178 is the most): `TARGET_MIN` in `tools/ci_layout.py` is 7.0 instead of 6.5, 164 jobs, the planned length is the same (9.6 min); 0908a does the same on its branch. Full run 51890274491: green at once.
 
+**Round 2 (26 Dec 2026; "The ends on the left hang a bit strange, when sitting on the rack"):**
+
+| Asked | Now (measured on the 4-core web machine) |
+| --- | --- |
+| Straight on the supports, short ends | the example's rack is longer; the ends stick out 0.38 – 0.43 m, go on straight and sag 1 mm. On the old, short rack 2.2 m stick out and sag 0.25 – 0.4 m, without a kink or a curl |
+| Side by side, ends in line, a cap | ends within 7 cm of each other; each has a grey cap |
+| The free end hangs and swings softly | it swings at most 0.35 m; the bends at the slings stay as wide as the cable's smallest radius asks |
+| The other end, to the ground | one natural bow from the last support to the ground, all three beside each other |
+| Two clips | `tasks/0870/cable-lift.mp4` (the same camera), `tasks/0870/cable-lift-ends.mp4` (close) |
+
+Found and mended on the way: a cable was dragged sideways over the rack before it was lifted off (the hook now goes straight up first); with the first
+version of that a thin cable snapped down 12 mm in its last picture – the test of 0870c found it on GitHub.
+Tried again: another crane, one sling, a grip, a fast lift, a slope of 2 cm per metre, humps, the short rack – 0 warnings. **Left:** the thin cable's loose end
+passes up to 4 cm into a rack support for a moment (6 cm before). The caps, like the slings, are not on the 3D page. `tests/test_tour.py` allows 400 stops now (321 there are, of all tasks).
+
