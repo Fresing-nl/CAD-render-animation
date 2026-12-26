@@ -332,7 +332,7 @@ def paint(b, v, parts, tree, h=.30):
     """Her name, port and draught figures."""
     if light():
         return
-    x = b.stern + {"slanted": .50, "landing": .66}.get(v.bow, .74) * b.length
+    x = b.stern + {"slanted": .50, "landing": .36}.get(v.bow, .74) * b.length
     z = float(b.at(x)[1][1]) * .52
     if v.fender == "collar":
         x, h = b.stern + .80 * b.length, .9 * h
@@ -340,8 +340,8 @@ def paint(b, v, parts, tree, h=.30):
     for s in (1, -1):
         parts += K.letters(v.name, h, F.on_side(tree, x, z, s), "mark", "NAME")
         parts += F.draught_marks(tree, b.stern + .93 * b.length, -.9 * b.draught, .5, s)
-    zs = b.deck(b.stern) - .34
-    parts += K.letters(v.name, .17, F.on_stern(tree, -.27 * b.beam, zs), "mark", "NAME") + K.letters(v.port, .12, F.on_stern(tree, .27 * b.beam, zs), "mark", "NAME")
+    zs, q = b.deck(b.stern) - .36, .235 if v.fender == "strip" else .19
+    parts += K.letters(v.name, .13, F.on_stern(tree, -q * b.beam, zs), "mark", "NAME") + K.letters(v.port, .10, F.on_stern(tree, q * b.beam, zs), "mark", "NAME")
 
 
 def people(b, v, parts, places):

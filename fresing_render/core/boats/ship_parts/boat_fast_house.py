@@ -60,6 +60,16 @@ class Plan_:
         return tuple(K.mirrored([(x1, n * w), (x1 - c, w), (x0, w)]))
 
 
+def loft(lo, hi, z0, z1):
+    """A solid between two outlines with as many points: a round front stays one smooth face (``Cabin`` rounds every corner by itself)."""
+    n = len(lo)
+    V = E([(*p, z0) for p in lo] + [(*p, z1) for p in hi], float)
+    i = np.arange(n)
+    j = (i + 1) % n
+    f = np.asarray(kit.m3.triangulate([E(lo, float)]), int)
+    return H.solid(V, np.concatenate([np.stack([i, j, j + n], 1), np.stack([i, j + n, i + n], 1), f[:, ::-1], np.asarray(kit.m3.triangulate([E(hi, float)]), int) + n]))
+
+
 def roof(parts, T, z, crown=.10, over=.16, trim="trim"):
     """A roof on the walls' upper outline: a slanting edge in the second colour, a crowned top, a gutter."""
     r = K.House([Ring(z - .02, tuple(K.ring_out(T, .02))), Ring(z + .02, tuple(K.ring_out(T, over))), Ring(z + .17, tuple(K.ring_out(T, over * .62))), Ring(z + .19, tuple(K.ring_out(T, over * .3)))], .10)
@@ -89,11 +99,10 @@ def trunk(p, parts):
     half = [(b - e + e * math.sin(u) ** .80, .97 * w * math.cos(u) ** .62) for u in t[::-1][1:]]
     half = [*half, (a, w)]
     lo, hi = tuple(K.mirrored(half)), tuple(K.mirrored([(x - (.10 if x > a else 0), y - .05) for x, y in half]))
-    c = K.House([Ring(-.12, lo), Ring(z0 + .05, hi)], .02)
     big = 9
-    c.minus.append(H.side_prism([(p.front - .2, z0), (p.front + .1, z0), (b - .1, z1 + .03), (b + 1, z1 - .10), (b + 1, 9), (p.front - .2, 9)], -big, big))
-    V, T = H.arrays(c._solid() - c.minus[0])
-    parts.append(part("HOUSE", "house", V, T, 26))
+    cut = H.side_prism([(p.front - .2, z0), (p.front + .1, z0), (b - .1, z1 + .03), (b + 1, z1 - .10), (b + 1, 9), (p.front - .2, 9)], -big, big)
+    V, T = H.arrays(loft(lo, hi, -.12, z0 + .05) - cut)
+    parts.append(part("HOUSE", "house", V, T, 42))
     top = lambda x: float(np.interp(x, (p.front, b), (z0, z1)))                               # noqa: E731
     n = max(1, int(round(long / 1.9)))
     tilt = math.degrees(math.atan2(z0 - z1, long))
@@ -166,25 +175,33 @@ def walls(v, p, parts, moves):
                     c.bits += port_light(wl.__class__(wl.o + wl.n * .012, wl.u, wl.v, wl.n, wl.quad, wl.w, wl.h), x - .32, h * .5 - .17, .64, .34)
     aft = c.wall(0, 3)
     x = p.aft
-    c.extra.append(S.box((x - .02, x + .30), (-.50, .50), (-.10, hi - .004)))                    # the way out aft: a door in its own upright casing
     casing = K.face((x - .02, .50, 0), (0, -1, 0), (0, 0, 1), 1.0, hi)
-    c.leaf(casing, None, .50, .12, .70, 1.74, "door_aft", title="Door aft", window=(.50, .88))
+    c.leaf(casing, None, .50, .12, .70, 1.74, "door_aft", title="Door aft", window=(.50, .88))              # the way out aft: a door in its own upright casing
+    cased(c, (x - .02, x + (.12 if lean > 0 else .30)), (-.50, .50), (-.10, hi - .004))
     wa = c.wall(1, 3)
     for sg in (-1, 1):
         a = wa.w / 2 + sg * (.60 + (wa.w / 2 - .60) / 2)
         d = (wa.w / 2 - .60) / 2 - .09
         if d > .12:
             c.pane(1, 3, a - d, .16, a + d, h - .07, **kw)
-    if v.style in ("crew", "rescue"):                                                           # a low door in each side as well
+    if v.style in ("crew", "rescue", "bridge", "cutter"):                                                           # a low door in each side as well
         for i, sg in ((2, 1), (4, -1)):
             wl = c.wall(0, i)
-            c.leaf(0, i, wl.w - .62 if sg > 0 else .62, .20, .66, wl.h - .26, "door_side_" + "ps"[sg < 0], left=sg < 0, window=None, title="Low door to the engine room")
+            c.leaf(0, i, wl.w - .62 if sg > 0 else .62, .20, .66, wl.h - .26, "door_side_" + "ps"[sg < 0], left=sg < 0, window=None if v.style in ("crew", "rescue") else (.60, .92), title="Side door")
     if not light():
         dress(v, p, c, aft)
     c.corner_beads(0, (2, 5))
     parts += c.parts()
     moves.update(c.moves)
     return c
+
+
+def cased(c, x, y, z):
+    """The upright casing round the door drawn last: a piece of its own, or the dark band of the glass would run down over it."""
+    M = S.box(x, y, z)
+    if not light():
+        M = M - c.holes[-1]
+    c.bits.append(part("DOOR CASING", "house", *H.arrays(M), 25))
 
 
 def strip(w, a0, a1, z0, z1):
@@ -228,7 +245,7 @@ def inside(v, p, parts):
         return
     z = min(.20, s.sill - 1.0)
     parts += [part("CABIN FLOOR", "lining", *H.arrays(H.prism(p.outline(p.aft + .1, p.front - .08, w - .12), z - .03, z)), 30), part("CABIN CEILING", "ceiling", *H.arrays(H.prism(p.outline(p.aft + .16, p.front + min(0, s.lean) - .12, w - .16 - s.tuck), s.head - .06, s.head - .03)), 30)]
-    parts += K.console(p.front - .12 + min(0, s.lean * .35), 0, z, min(2 * w * s.nose + .5, 2 * w - .5), .62, max(3, int(2 * w / .75)), min(.95, s.sill - z - .1))
+    parts += K.console(p.front - .12 + min(0, s.lean * .35), 0, z, 2 * w * s.nose - .12, .62, max(3, int(2 * w / .75)), min(.95, s.sill - z - .1))
     x = p.front - 1.35 + min(0, s.lean * .35)
     y = .30 * w + .12
     for q in (y, -y):
@@ -249,7 +266,7 @@ def inside(v, p, parts):
 def mast(v, p, parts, moves, lamps, x, r):
     """The mast on the roof: a leaning foot of plate, a radar, a pole with lamps and aerials; what stands about it."""
     s = p.s
-    big = 1.0 if p.l > 6 else .85
+    big = {"bridge": 1.75, "cutter": 2.3}.get(v.style, 1.0 if p.l > 6 else .85)
     parts += K.pylon((x, 0, r - .06), .74 * big, 1.05 * big, .46, .42, .26, -.32)
     top = r - .06 + .74 * big
     mx = x - .32
@@ -325,7 +342,7 @@ def _one(v):
     porch(p, parts)
     roof(parts, c.rings[2].outline, s.head, .10, .17, "trim")
     inside(v, p, parts)
-    x = {"pilot": p.aft + .95, "crew": p.aft + 1.0, "rescue": p.aft + .75, "patrol": p.aft + .95, "survey": max(p.mid, p.aft + 1.0)}[v.style]
+    x = {"pilot": p.aft + .95, "crew": p.aft + 1.0, "rescue": p.aft + .75, "patrol": p.aft + .95, "survey": max(p.mid, p.aft + 1.0)}.get(v.style, p.aft + 1.7)
     mast(v, p, parts, moves, lamps, x, p.top)
     on_roof(v, p, parts)
     return Model(K.dressed(K.seen(parts)), (), lamps, moves, [((p.front - 1.2, sg * (p.w + .005), s.sill * .8), (0, sg, 0), 1.2, .2) for sg in (1, -1)])
@@ -350,7 +367,7 @@ def _rooms(v):
     low = [(p.aft - .25, p.front, p.w + .16), (p.front, cut, p.w), (cut, p.tip - .22 * t, .93 * p.w), (p.tip - .22 * t, p.tip + .02, .66 * p.w)] if s.trunk > .15 else [(p.aft - .25, p.front - 1.1 * s.corner, p.w + .10), (p.front - 1.1 * s.corner, p.front - .4 * s.corner, .92 * p.w), (p.front - .4 * s.corner, p.tip + .02, (s.nose + .10) * p.w)]
     out = [*((a, b, -y, y, 0.0, min(s.sill, .99)) for a, b, y in low), (p.aft - .25, p.tip if s.trunk <= .15 else p.front + .1, -p.w - .16, p.w + .16, min(s.sill, 1.01), s.sill + .02), (p.aft - .2, e, -p.w - .24, p.w + .24, s.sill, r + .3), (p.aft - 1.0, p.front, -.75, .75, r + .3, r + 3.4)]
     if s.over:
-        out += [(p.aft - s.over - .35, p.aft - .2, -p.w - .1, p.w + .1, s.head, r + .5)]
+        out += [(p.aft - s.over - .35, p.aft - .2, -p.w - .1, p.w + .1, s.head, r + .5), (p.aft - s.over - .05, p.aft - s.over + .65, -p.w + .30, -p.w + 1.15, 0, s.head)]
     if s.trunk > .15:
         out.append((p.front, p.tip, -p.w, p.w, s.sill, s.trunk_high[0] + .55))
     out += [(p.aft - .8, p.aft + .4, sg * (p.w - .2) - .2, sg * (p.w - .2) + .2, r + .3, r + 4.7) for sg in (1, -1)]
