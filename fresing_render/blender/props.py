@@ -2177,7 +2177,17 @@ def _mv_default(key: str) -> str:
 def _mv_choice(key: str) -> dict:
     o = _cam_moves.OPTIONS[key]
     get, set_ = _mv("mv_" + key, [i[0] for i in o.items].index(o.default))
-    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": set_}
+    own = f"mv_{key}_own"
+
+    def pick(self, value):                     # a word picked: the slider goes back to it (task 0854e)
+        if key in _cam_moves.LIMITS and self.get(own) is not None:
+            from . import camera_moves
+            with camera_moves.changing(self, pace=key == "pace"):
+                del self[own]
+                set_(self, value)
+        else:
+            set_(self, value)
+    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": pick}
 
 
 _MV_KIND = _mv("mv_kind", 0)

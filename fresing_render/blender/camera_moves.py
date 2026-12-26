@@ -74,6 +74,71 @@ def _shake_prop(attr: str, default, *limits, kind=int):
 SHAKE_TIPS = {"HANDHELD": "As a camera in somebody's hands", "WALK": "As somebody who walks with the camera",
               "VEHICLE": "As from a vehicle that drives: small and quick", "DECK": "As on the deck of a ship: slow and wide"}
 
+# --- the sliders beside the words (task 0854e, the owner's wish of 26 Dec) ---------------------------------------------------
+# ``mv_<key>_own`` keeps the number (NO_OWN: the word counts), in the core's own values; ``mv_<key>_by`` shows it in the panel's
+# units. After the words and in this order: a step is copied property by property, and picking a word drops the number
+
+NO_OWN = -1.0
+
+
+def own_of(b, key: str):
+    """What an option of the step is: the slider's number, or its word."""
+    if key in cm.LIMITS:
+        own = getattr(b, f"mv_{key}_own")
+        if own >= 0.0:
+            return own
+    return getattr(b, "mv_" + key)
+
+
+def _own_prop(key: str) -> dict:
+    get, put = props._raw_value(f"mv_{key}_own", NO_OWN)
+    return {"default": NO_OWN, "get": get, "set": put}
+
+
+def _by(key: str, shown, back, **more):
+    """A slider: ``shown`` turns the core's value into the panel's, ``back`` the other way."""
+    def get(self):
+        v = own_of(self, key)
+        v = cm.OPTIONS[key].value(v)
+        return 0.0 if v is None else shown(v)               # (a person's eye is no angle: the panel shows the word)
+
+    def set_(self, value):
+        was = get(self)
+        if abs(was - value) <= 1e-5 * max(1.0, abs(was)):     # (a copied step: what it reads as is no number of its own)
+            return
+        with changing(self, pace=key == "pace"):
+            self[f"mv_{key}_own"] = cm.OPTIONS[key].value(float(back(value)))
+    lo, hi = sorted(shown(x) for x in cm.LIMITS[key])
+    return FloatProperty(get=get, set=set_, min=lo, max=hi, **more)
+
+
+def _percent(key: str, name: str, about: str):
+    return _by(key, lambda v: v * 100.0, lambda x: x / 100.0, name=name, subtype="PERCENTAGE", precision=0, step=500,
+               description=about)
+
+
+SLIDERS = {
+    "height": _by("height", math.radians, math.degrees, name="Height", subtype="ANGLE", precision=0, step=500,
+                  description="How steeply the camera looks down on it: 0 = level with its middle, 80 = nearly from above. "
+                              "The arrow beside it has the ready choices"),
+    "distance": _percent("distance", "Distance", "How much room there is round it: 100 % fills the picture, 200 % is twice as "
+                                                 "far away. The arrow beside it has the ready choices"),
+    "closeness": _percent("closeness", "How close", "How much of the way to the close-up the camera goes. The arrow beside it has "
+                                                    "the ready choices"),
+    "rise": _percent("rise", "How high", "How far above its top the camera goes: 100 % is once its own height. The arrow beside "
+                                         "it has the ready choices"),
+    "travel": _percent("travel", "How far", "How far the camera slides, as a share of the picture's width. The arrow beside it "
+                                            "has the ready choices"),
+    "pace": _by("pace", lambda v: 100.0 / v, lambda x: 100.0 / max(x, 1.0), name="Speed", subtype="PERCENTAGE", precision=0,
+                step=500, description="How quickly the camera goes: 200 % is twice as quick. It sets the length of the step, so "
+                                      "Build again after it. The arrow beside it has the ready choices"),
+    "lag": _by("lag", float, float, name="Lag (s)", precision=2, step=5,
+               description="How many seconds the camera is late, and how softly it catches up. The arrow beside it has the ready "
+                           "choices"),
+    "when": _percent("when", "Turns sharp", "When the sharpness goes from the near part to the far one, as a share of the step. "
+                                            "The arrow beside it has the ready choices"),
+}
+
 STEP_PROPS = {
     "mv_flight": EnumProperty(**props._mv_choice("flight"), description="Does the camera come down while it flies over"),
     "mv_where": EnumProperty(**props._mv_choice("where"), description="How the camera goes along with the part"),
@@ -92,6 +157,12 @@ STEP_PROPS = {
         name="Strength", default=1.0, min=0.0, max=5.0, soft_max=3.0, step=10, precision=1,
         **_shake_prop("cam_shake_strength", 1.0, 0.0, 5.0, kind=float),
         description="How strong the shake is: 1 = as in a film, 2 = twice as much, 0 = none"),
+    "cam_shake_speed": FloatProperty(
+        name="Shake speed", default=1.0, min=0.2, max=2.0, step=10, precision=1,
+        **_shake_prop("cam_shake_speed", 1.0, 0.2, 2.0, kind=float),
+        description="How quickly the camera trembles: 1 = as in a film, 2 = twice as quick, 0.5 = slow and lazy"),
+    **{f"mv_{k}_own": FloatProperty(**_own_prop(k)) for k in SLIDERS},
+    **{f"mv_{k}_by": p for k, p in SLIDERS.items()},
 }
 
 
@@ -133,7 +204,8 @@ def choices(b, seconds: float | None = None) -> cm.Choices:
     return cm.Choices(kind=k.id, turn=math.degrees(b.mv_turn) if "turn" in k.options else None,
                       side=math.degrees(b.mv_side) if b.mv_side_on and has_side(b) else None,
                       seconds=seconds, motion=b.easing, ramp=RAMP, shake=b.cam_shake,
-                      strength=b.cam_shake_strength, **{o: getattr(b, "mv_" + o) for o in OPTIONS})
+                      strength=b.cam_shake_strength, shake_speed=b.cam_shake_speed,
+                      **{o: own_of(b, o) for o in OPTIONS})
 
 
 def aspect_of(anim) -> float:
@@ -363,7 +435,7 @@ def plan(ctx, anim, b, cur, f0: int, f1: int, warnings: list):
         both = [u if u and ctx.has(u) else "" for u in (uid, far_uid(b))]
         if all(both):
             track = [_track(ctx, u, frames) for u in both]
-            at = f0 + int(round((f1 - f0) * cm.OPTIONS["when"].value(b.mv_when)))      # (the far one as it is then)
+            at = f0 + int(round((f1 - f0) * cm.OPTIONS["when"].value(own_of(b, "when"))))      # (the far one as it is then)
             part, far = (cm.Subject(*_box(ctx.corners[u], np.array(ctx.world(u, f))),
                                     points=_put(ctx.corners[u], np.array(ctx.world(u, f)))) for u, f in zip(both, (f0, at)))
     elif uid:
@@ -539,7 +611,8 @@ def shake_angles(anim, b, f0: int, f1: int, loop: bool = False) -> np.ndarray:
     from . import animation
     fps = animation.fps_of(anim)
     n = f1 - f0 + 1
-    return cm.shake_at(b.cam_shake, np.arange(n) / fps, (n if loop else n - 1) / fps, b.cam_shake_strength, loop=loop)
+    return cm.shake_at(b.cam_shake, np.arange(n) / fps, (n if loop else n - 1) / fps, b.cam_shake_strength, loop=loop,
+                       speed=b.cam_shake_speed)
 
 
 def shake_track(anim, segs, track: list, loops=()) -> None:

@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 import pytest
-from test_camera_moves import CRANE, PICTURES, SHIP, corners, outside, pictured, thing
+from test_camera_moves import CRANE, PART, PICTURES, SHIP, corners, outside, pictured, thing
 
 from fresing_render.core import camera_moves as M
 
@@ -206,3 +206,50 @@ def test_an_arc_between_the_standard_views_keeps_all_of_it_in_the_picture(S, asp
 def test_shake_leaves_the_matrices_alone_without_a_turn():
     mats = np.random.default_rng(3).normal(size=(4, 4, 4))
     assert np.allclose(np.asarray(M.shaken(mats, np.zeros((4, 3))))[:, :3, 3], mats[:, :3, 3])
+
+
+# ---------------------------------------------------------------------------
+# numbers instead of words (the panel's sliders)
+# ---------------------------------------------------------------------------
+
+def test_a_words_number_is_the_word():
+    """The slider standing on a word's own number gives that word's move, bit for bit."""
+    for kind in M.KINDS.values():
+        for key in (k for k in kind.options if k in M.LIMITS):
+            for word, _l, _a, value in M.OPTIONS[key].items:
+                if value is None:                                    # (a person's eye is no angle)
+                    continue
+                lo, hi = M.LIMITS[key]
+                assert lo <= value <= hi, (key, word)
+                a, b = (M.make(M.Choices(kind=kind.id, **{key: v}), CRANE, PART if kind.part else None,
+                               other=M.Subject((0, 0, 0), (1, 1, 1), ground=0.0) if kind.id == "FOCUS_PULL" else None)
+                        for v in (word, value))
+                assert a.seconds == b.seconds
+                assert a.sample(25.0).matrices().tobytes() == b.sample(25.0).matrices().tobytes(), (kind.id, key, word)
+
+
+@pytest.mark.parametrize("kind", ["ORBIT", "LOOP", "PUSH_IN", "PULL_OUT", "CRANE_UP", "CRANE_DOWN", "HERO", "SLIDE",
+                                  "TOP_DOWN", "TOP_UP"])
+def test_sliders_at_their_ends_keep_the_rules(kind):
+    """The least, the most and past them: in the picture, out of the machine, above the ground – 3 m, crane, ship."""
+    k = M.KINDS[kind]
+    keys = [x for x in k.options if x in M.LIMITS]
+    for S in (M.Subject((0, 0, 0), (3, 2, 1.5)), CRANE, SHIP):
+        for ends in itertools.product(*[(*M.LIMITS[x], 1e6) for x in keys]):
+            c = M.Choices(kind=kind, **dict(zip(keys, ends)))
+            m = M.make(c, S)
+            f = m.sample(5.0)
+            assert m.reach().max() <= 1.0 + 1e-6, c
+            assert f.pos[:, 2].min() >= S.low - 1e-6, c
+            assert ((f.pos < S.lo) | (f.pos > S.hi)).any(axis=1).all(), c
+            assert 0.0 < m.seconds < 200.0
+
+
+def test_shake_speed():
+    """Twice as quick is the same shake in half the time; 1 is the shake as it was, to the last bit."""
+    t = np.linspace(2.0, 8.0, 400)
+    for kind in M.SHAKES:
+        assert M.shake_at(kind, t, 100.0).tobytes() == M.shake_at(kind, t, 100.0, speed=1.0).tobytes()
+        assert np.allclose(M.shake_at(kind, t, 100.0, speed=2.0), M.shake_at(kind, 2.0 * t, 100.0), atol=1e-12)
+        ends = M.shake_at(kind, [0.0, 7.0], 7.0, loop=True, speed=1.7)
+        assert np.allclose(ends[0], ends[1], atol=1e-9)              # a Loop still closes

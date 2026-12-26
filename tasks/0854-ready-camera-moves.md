@@ -318,11 +318,13 @@ Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first.
 
 ## Report 0854e (26 Dec)
 
-**State:** built, on `claude/awesome-darwin-53j6vm`; the clip waits for the owner's OK.
+**State:** built; the owner said OK to the clip on 26 Dec and asked for sliders, which are in.
 
 **What changed:**
 - Three more ready-made moves: **Fly-over**, **Follow**, **Focus pull** – in the box, the + menu, as picture tiles (now three beside each
   other), and **Follow this** in the right-click on a part. **Shake** and Strength on every camera step.
+- **Sliders** (owner, 26 Dec, with his OK on the clip): Speed, Height, Distance, How close, How high, How far, Lag, Turns sharp, Strength and
+  Shake speed; the ready words are under the arrow at the end of the row. Speed takes the place of Pace in the panel.
 - The arc of "Move to" widens so all of the machine stays in the picture.
 - Tour stop, PC-check line "Fly over, focus pull, follow and shake", guide with new pictures, `tasks/layout/0854e.md`.
 

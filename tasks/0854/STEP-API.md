@@ -36,6 +36,12 @@ Ask `steps.camera_mode(b)` ("CUT", "MOVE", "ORBIT", "RIDE", "PATH", "AIM", "READ
 - `camera_moves.swing` does the arc of "Move to".
 - **Done in 0854e:** the arc widens so all of the machine stays in the picture (reach 0.97 between all standard views).
 
+## Sliders (0854e)
+
+- An option in `cm.LIMITS` may be a number. `camera_moves.own_of(b, key)` = the number or the word: **never read `b.mv_height` for the
+  value**. `mv_<key>_own` is saved (-1: the word counts), `mv_<key>_by` is the slider in the panel's units, `SLIDERS` lists them;
+  setting a word drops the number. A new option gets a slider with one line in both `LIMITS` and `SLIDERS`.
+
 ## Two parts, shake, blur (0854e)
 
 - `far_uid(b)` beside `part_uid(b)`: a Focus pull's second part (`far_at(scene, b, ob)`, saved as `far_uid` / `far_name`). Whoever asks a

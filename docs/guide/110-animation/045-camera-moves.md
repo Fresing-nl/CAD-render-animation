@@ -36,22 +36,25 @@ There are three ways in:
    the camera follows at once – no new Build. The degree buttons under **Turn** set the usual turns.
 4. **Build & play**.
 
+- **Sliders**: **Height**, **Distance**, **How close**, **How high**, **How far**, **Lag**, **Turns sharp** and **Speed** are
+  sliders: drag them, or double-click to type a number. The small arrow at the end of the row has the ready choices, such as Close,
+  Normal and Roomy; picking one sets the slider to it. **Person's eye** is under the arrow of **Height**: the camera then stands at 1.7 m.
 - **From side**: where the camera starts, seen from above (-90° = the front). Turn the view to where you want it to start
   and click the eye button. The arrow beside it goes back to the move's own side.
 - **A part** (Orbit, Loop, Push in, Pull out): select a part or a subassembly and click **Use selected**. The camera then goes round that part, or in on
   it, and goes along when the part moves. The **X** takes the whole model again.
 - **Follow** needs the part it goes along with: pick it the same way, or right-click it and choose **Follow this**. **Goes along**
-  sets it beside the part or behind it (a vehicle: behind, by itself), **Lag** how late it is. The camera stays above the ground.
+  sets it beside the part or behind it (a vehicle: behind, by itself), **Lag** how many seconds late it is. The camera stays above the ground.
   In sharp bends it cuts the corner, so the picture stays calm.
 - **Focus pull** needs two parts. Select the near one and click the first **Use selected**, then the far one and the second.
-  **Turns sharp** says when: early, half way or late. The camera looks for a place from where both are seen. When something
+  **Turns sharp** says when, as a share of the step: 50 % is half way. The camera looks for a place from where both are seen. When something
   else stands in the way, turn the view and click the eye button at **From side**. The blur shows in a render, or in the view with
   Rendered; the steps around it keep the blur they had. A camera without perspective has no blur: the last row says so.
 - **The last row** says how the move comes out: "Stays in the picture", or what to look at – for example that the camera comes close to
   the machine, or that the part is gone after a model update (then the move shows the whole model). Rest the mouse on it
   for the whole sentence.
-- **Pace** (Quick, Normal, Calm) sets the length. A big machine gets a little more time. Type a **Duration** of your own
-  and it stays as you typed it, whatever you change – until you pick another Pace. A new length needs a new Build, like any other step's.
+- **Speed** sets the length: 200 % is twice as quick, 50 % half as quick. Quick, Normal and Calm are under its arrow. A big machine gets a little more time. Type a **Duration** of your own
+  and it stays as you typed it, whatever you change – until you change the Speed. A new length needs a new Build, like any other step's.
 - **Blend in (s)**: 0 cuts to the move; more lets the camera glide into it from where it was.
 
 The step keeps your choices, not the way itself: after a model update the next Build makes a move that fits the new
@@ -60,7 +63,8 @@ list.
 
 <a id="camera-shake"></a>
 **Shake**: every camera step – also a plain Cut to, Move to or Fly a path – can tremble a little, as if somebody holds
-the camera. **Shake**: **Hand-held**, **Walking**, **Vehicle** or **On deck**; **Strength**: 1 is as in a film, 2 twice as much. It
+the camera. **Shake**: **Hand-held**, **Walking**, **Vehicle** or **On deck**; **Strength**: how far it
+trembles (1 is as in a film, 2 twice as much); **Shake speed**: how quickly (2 is twice as quick, 0.5 slow and lazy). Both are sliders. It
 comes and goes softly, and it is the same at every Build. A **Loop** still starts again without a jump. After a **Cut to** it goes
 on until the next camera step. **None** is the still camera.
 

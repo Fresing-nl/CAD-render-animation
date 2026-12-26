@@ -50,6 +50,12 @@ UP = np.array([0.0, 0.0, 1.0])
 # the choices, in the words of the panel
 # ---------------------------------------------------------------------------
 
+# the options that may also be a number between its words (task 0854e, the panel's sliders): least and most, in the option's
+# own values: degrees, times the size, shares, seconds, times as long
+LIMITS = {"height": (0.0, 80.0), "distance": (1.02, 3.0), "closeness": (0.1, 1.0), "rise": (0.1, 5.0), "travel": (0.1, 0.95),
+          "pace": (0.25, 5.0), "lag": (0.05, 3.0), "when": (0.17, 0.83)}
+
+
 @dataclass(frozen=True)
 class Option:
     """One choice of a move: ``items`` = (id, label, tooltip, value)."""
@@ -59,6 +65,9 @@ class Option:
     default: str
 
     def value(self, ident):
+        if isinstance(ident, (int, float)) and self.key in LIMITS:      # a number of the user's own (a slider)
+            lo, hi = LIMITS[self.key]
+            return min(max(float(ident), lo), hi)
         for i in self.items:
             if i[0] == ident:
                 return i[3]
@@ -165,7 +174,8 @@ KINDS = {k.id: k for k in (
 
 @dataclass(frozen=True)
 class Choices:
-    """What the user picks – all that has to be stored. A choice its kind does not have is not looked at."""
+    """What the user picks – all that has to be stored. A choice its kind does not have is not looked at. An option in
+    ``LIMITS`` may be a number instead of one of its words."""
     kind: str = "ORBIT"
     turn: float | None = None           # degrees; None = the kind's own
     height: str = "MIDDLE"
@@ -189,6 +199,7 @@ class Choices:
     shake: str = "NONE"                 # NONE or one of SHAKES
     strength: float = 1.0
     seed: int = 1
+    shake_speed: float = 1.0            # 2 = twice as quick
 
 
 # ---------------------------------------------------------------------------
@@ -393,9 +404,10 @@ ROLL = 0.6                          # it leans this share of the turn
 FADE = 0.6                          # s the shake takes to come and to go: no jump at a cut to a still camera
 
 
-def shake_at(kind: str, t, seconds: float, strength: float = 1.0, seed: int = 1, loop: bool = False) -> np.ndarray:
+def shake_at(kind: str, t, seconds: float, strength: float = 1.0, seed: int = 1, loop: bool = False,
+             speed: float = 1.0) -> np.ndarray:
     """The shake at the moments ``t`` (s): n x 3 radians – up / down, sideways, lean. The same ``seed`` gives the same
-    shake at every Build. It is nothing at both ends; in a ``loop`` it runs on without a jump instead."""
+    shake at every Build. It is nothing at both ends; in a ``loop`` it runs on without a jump instead. ``speed``: 2 = twice as quick."""
     if kind not in SHAKES:
         raise ValueError(f"Shake: '{kind}' is not one of NONE, {', '.join(SHAKES)}")
     s = SHAKES[kind]
@@ -406,6 +418,7 @@ def shake_at(kind: str, t, seconds: float, strength: float = 1.0, seed: int = 1,
     for axis in range(3):
         total = 0.0
         for hz in s.hz:
+            hz = hz * speed
             weight, phase = 0.6 + 0.4 * dice.random(), 2.0 * math.pi * dice.random()
             if loop:                                     # whole waves in one round
                 hz = max(1, round(hz * seconds)) / seconds
@@ -488,7 +501,7 @@ class Move:
         r, v, f, d = _axes(pos, aim, up)
         c = self.choices
         if c.shake != "NONE" and c.strength > 0.0:
-            a = shake_at(c.shake, t, self.seconds, c.strength, c.seed, self.closed)
+            a = shake_at(c.shake, t, self.seconds, c.strength, c.seed, self.closed, c.shake_speed)
             r, v, f = _turned(r, v, f, a)
             aim = pos + f * d[:, None]
         out = Frames(t, pos + self.origin, aim + self.origin, r, v, f, self.lens_at(u), d)
@@ -1147,7 +1160,7 @@ def follow(move: Move, track, fps: float, ground: Callable | None = None, still:
         pos[:, 2] += np.convolve(wide, soft / soft.sum(), mode="valid")
     r, v, f, dist = _axes(pos, aim, _ups(n))
     if c.shake != "NONE" and c.strength > 0.0 and not still:
-        r, v, f = _turned(r, v, f, shake_at(c.shake, t, max(n - 1, 1) / fps, c.strength, c.seed))
+        r, v, f = _turned(r, v, f, shake_at(c.shake, t, max(n - 1, 1) / fps, c.strength, c.seed, speed=c.shake_speed))
         aim = pos + f * dist[:, None]
     return Frames(t, pos, aim, r, v, f, lens, dist)
 

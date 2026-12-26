@@ -398,3 +398,70 @@ def test_an_arc_keeps_the_machine_in_the_picture_between_all_standard_views(mach
         f0, f1 = (animation.frame_of(a, v) for v in (t, t + 0.5))
         got = [in_picture(m, p, pts) for _f, m, p in views(machine, range(f0, f1 + 1))]
         assert max(got) <= max(1.0, got[0], got[-1]) + 1e-3, (x, y, max(got))
+
+
+# ---------------------------------------------------------------------------
+# the sliders beside the words
+# ---------------------------------------------------------------------------
+
+def test_a_slider_moves_the_camera_at_once(scene):
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    b = ready(scene, a, "ORBIT", seconds=2.0)
+    animation.bake(scene, a)
+    word = raw(scene)
+    for key, value in (("height", math.radians(60.0)), ("distance", 200.0)):
+        was = raw(scene)
+        setattr(b, f"mv_{key}_by", value)
+        assert raw(scene) != was, key                       # no Build in between
+        assert getattr(b, f"mv_{key}_by") == pytest.approx(value, rel=1e-5)
+        assert not animation.is_stale(scene)
+    b.mv_height, b.mv_distance = b.mv_height, b.mv_distance  # the words picked again, also the same ones
+    assert b.mv_height_own == b.mv_distance_own == camera_moves.NO_OWN
+    assert raw(scene) == word
+
+
+def test_the_speed_slider_sets_the_length(scene):
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    b = ready(scene, a, "ORBIT")
+    normal = b.duration
+    assert b.mv_pace_by == pytest.approx(100.0)
+    b.mv_pace_by = 200.0
+    assert b.duration == pytest.approx(normal / 2.0, abs=0.11) and camera_moves.follows_pace(b)
+    b.duration_typed = 4.0
+    b.mv_pace_by = 50.0
+    assert b.duration == pytest.approx(normal * 2.0, abs=0.11)
+    b.mv_pace = "NORMAL"
+    assert b.duration == pytest.approx(normal) and b.mv_pace_by == pytest.approx(100.0)
+
+
+def test_a_copied_step_keeps_its_sliders(scene):
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    b = ready(scene, a, "FOLLOW", part=ob(scene, "BOOM"), seconds=2.0)
+    for words in (True, False):
+        b = a.blocks[0]
+        b.mv_lag, b.mv_height, b.mv_pace = "LOOSE", "HIGH", "QUICK"
+        if not words:
+            b.mv_lag_by, b.mv_height_by, b.cam_shake_speed = 0.9, math.radians(50.0), 1.6
+        a.blocks_index = 0
+        bpy.ops.fresing.block_duplicate()
+        b, c = a.blocks[0], a.blocks[len(a.blocks) - 1]
+        assert camera_moves.choices(b, 2.0) == camera_moves.choices(c, 2.0)
+        for key in camera_moves.SLIDERS:
+            assert getattr(b, f"mv_{key}_own") == getattr(c, f"mv_{key}_own"), (words, key)
+
+
+def test_shake_speed_on_a_plain_step(scene):
+    start = cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    plain(scene, a, "CUT", 0.0, 0.0, camera=start)
+    b = plain(scene, a, "ORBIT", 0.5, 2.0, orbit_angle=1.0)
+    b.cam_shake = "WALK"
+    animation.bake(scene, a)
+    was = raw(scene)
+    b.cam_shake_speed = 2.0
+    assert raw(scene) != was
+    b.cam_shake_speed = 1.0
+    assert raw(scene) == was

@@ -37,7 +37,7 @@ def draw(context, box, col, scene, a, b) -> None:
             row.operator("fresing.camera_move_turn", text=f"{t:.0f}°", depress=_is_turn(b, t)).turn = t
     for key in kind.options:
         if key in cm.OPTIONS and key != "pace":
-            col.prop(b, "mv_" + key)
+            option_row(col, b, key)
     if camera_moves.has_side(b):
         row = col.row(align=True)
         row.prop(b, "mv_side_shown")
@@ -50,6 +50,17 @@ def draw(context, box, col, scene, a, b) -> None:
         part_row(box, b.aim_uid and b.aim_name, "Pick the part it follows" if b.mv_kind == "FOLLOW" else "The whole model")
     shake_rows(split_props(box), b)
     note_row(box, *camera_moves.row(camera_moves.words(scene, a, b)))
+
+
+def option_row(col, b, key: str) -> None:
+    """An option: a slider with its ready choices behind the arrow (task 0854e), or only the choices when it is no number."""
+    from .. import camera_moves
+    if key not in camera_moves.SLIDERS or camera_moves.own_of(b, key) == "EYE":       # (a person's eye is no angle)
+        col.prop(b, "mv_" + key)
+        return
+    row = col.row(align=True)
+    row.prop(b, f"mv_{key}_by", slider=True)
+    row.prop(b, "mv_" + key, text="", icon_only=True)
 
 
 def part_row(box, name: str, empty: str, far: bool = False) -> None:
@@ -66,11 +77,12 @@ def part_row(box, name: str, empty: str, far: bool = False) -> None:
 
 
 def shake_rows(col, b) -> None:
-    """The shake of a camera step, of every kind (task 0854e): two rows that are always there."""
+    """The shake of a camera step, of every kind (task 0854e): three rows that are always there."""
     col.prop(b, "cam_shake")
-    row = col.row()
-    row.active = b.cam_shake != "NONE"
-    row.prop(b, "cam_shake_strength")
+    sub = col.column()
+    sub.active = b.cam_shake != "NONE"
+    sub.prop(b, "cam_shake_strength", slider=True)
+    sub.prop(b, "cam_shake_speed", slider=True)
 
 
 def note_row(box, short: str, text: str, bad: bool) -> None:
@@ -109,7 +121,7 @@ def add_menu(layout) -> None:
 
 def draw_motion(col, b) -> None:
     from .. import camera_moves
-    col.prop(b, "mv_pace")
+    option_row(col, b, "pace")
     row = col.row()
     row.active = b.mv_kind != "LOOP"               # (a round that starts again has one speed)
     row.prop(b, "mv_motion")

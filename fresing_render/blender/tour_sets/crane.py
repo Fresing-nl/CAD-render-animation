@@ -1681,7 +1681,7 @@ stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
 stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
      "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
      "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
-     "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
+     "camera goes round' and drag Height or Distance – the camera follows at once, without a new Build. Ready-made on top of "
      "the step's box shows all of them as pictures; + > Camera moves adds one at the playhead, and a right-click on a part "
      "has Fly around this, Push in to this and Follow this.", where="6 Animation (Ready-made move step)", since="0.2.664",
      animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455, changed="next")
@@ -1690,7 +1690,7 @@ stop("camera_more_moves", MOTION, HUB_SET, "Fly over, focus pull, follow",
      "The camera flies over the crane from end to end. Then the trolley is sharp first and the pedestal after it: the "
      "blur shows in a render, or with Rendered in the view. At last it goes along with the boom while that goes up, a little "
      "late, as if somebody holds it. Try it: in 6 Animation pick 'Follow: along with the boom, hand-held' and "
-     "change Lag or Shake: the camera follows at once, without a new Build. Shake is on every camera step.",
+     "drag Lag, Strength or Shake speed: the camera follows at once, without a new Build. Shake is on every camera step.",
      where="6 Animation (Ready-made move step, Shake)", since="next", animation=MORE_MOVES_ANIM, play=True,
      check=_check_more_moves, auto="clip", order=456)
 
