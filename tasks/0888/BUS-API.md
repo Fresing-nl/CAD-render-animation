@@ -152,16 +152,16 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
-| front | 50,000 | 8,000 | 700 | 0 |
-| rear | 25,000 | 4,000 | 550 | 0 |
-| a bay | 5,000 | 420 | 60 | 0 |
-| a door | 12,000 | 900 | 70 | 0 |
+| front | 50,000 | 16,000 | 700 | 0 |
+| rear | 25,000 | 7,000 | 700 | 0 |
+| a bay | 5,000 | 560 | 70 | 0 |
+| a door | 12,000 | 2,400 | 70 | 0 |
 | two seats | 2,600 | 420 | 36 | 0 |
 | a thing | 16,000 | 900 | 90 | 12 |
 | **whole bus** | 300,000 | 60,000 | 6,000 | 300 |
 | **articulated, two decks** | 400,000 | 60,000 | 6,000 | 300 |
 
-A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there every triangle counts. Plain ones today: up to 118,000 Close-up, 38,000 Normal, 4,300 Traffic.
+A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there every triangle counts. The city bus (0888b): 105,000 Close-up, 47,000 Normal, 3,200 Traffic; plain ones up to 118,000, 38,000 and 4,300.
 
 ## A bus that bends
 
