@@ -9,17 +9,18 @@ import numpy as np
 from ..machine_frame import Body, Drive, Mount, Place, Weight
 from . import _lift as L
 from . import truck_big_cab as C
-from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, slab, soft, tube
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, ball_box, bent, ease, ext, few, grown, rbox, rect, revolve, rod, rounded, soft, tube
 from .truck_big import ASKS as BIG
-from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, lean, name_on, pressed, shouldered, stack, steer_axle, tread
-from .truck_big_cab import MOST, cast, less, meet, drawn, Cab, fair, hit
+from .truck_big import arch_of, corner, drive_axle, eye, front_beams, grip_plate, head, hit_back, name_on, pressed, shouldered, stack, steer_axle, tread
+from .truck_big_skin import fine
+from .truck_big_cab import LIMIT, lean, slab, cast, less, meet, drawn, Cab, fair, hit
 
 ASKS = BIG
 
 
 def lines(v) -> NS:
     R, W, wb = v.tyre_r, v.width / 2, v.wheelbase
-    q = NS(W=W, R=R, wb=wb, B=W - .012, zf=v.floor, zd=v.deck, tail=v.rear, sill=v.under + .03, arch=v.rear_r + .075, inner=W - v.tyre_w * (2 if v.run == "big_twin" else 1) - (.06 if v.run == "big_twin" else .03))
+    q = NS(W=W, R=R, wb=wb, B=W - .012, zf=v.floor, zd=v.deck, place=v.deck, tail=v.rear, sill=v.under + .03, arch=v.rear_r + .075, inner=W - v.tyre_w * (2 if v.run == "big_twin" else 1) - (.06 if v.run == "big_twin" else .03))
     q.wheel = q.inner + .03
     q.half = min(v.room[1] / 2, W - .24)                              # the cab, the guard
     q.hw = q.half - .075                                              # the hood between its sides
@@ -27,7 +28,7 @@ def lines(v) -> NS:
     q.step0 = -R - .10
     q.step1 = q.step0 - .50
     q.hood0 = v.seat[0] - .26                                         # behind the seat the hood is the body's, before it the place's
-    q.split = -wb + v.rear_r + .13                                    # between side cover and counterweight, at the ground
+    q.split = -wb + v.rear_r + .045                                   # between side cover and counterweight, at the ground
     q.zs = q.zf - .035                                                # the shoulder in front
     return q
 
@@ -45,12 +46,12 @@ def hull(v, q) -> Sd:
     h = q.hw + .03
     u_ = [(xf, h), (-wb * .55, h), (-wb + .1, h - .004), (-wb - .20, h - .05), (X + .27, min(h - .16, W * .66)), (X + .17, W * .36), (X + .110, 0)]
     upper = fair(u_ + [(x, -y) for x, y in u_[-2::-1]], .015, .03, True)
-    o, u = ext(plan, TOP, -.5, 3.5, 0), ext(upper, TOP, -.5, 3.5, 0)
+    o, u = ext(plan, TOP, -.5, 3.5, 0), C.wide(upper, TOP, -.5, 3.5)
     ar = ext(arch_of(v, q), SIDE, -2, 2, 0)
     z0, z1 = q.zs, q.zd - .13
 
     def at(P):
-        return P[:, 2] - (z0 + (z1 - z0) * ease((-wb + .55 - P[:, 0]) / 1.0))
+        return P[:, 2] - (z0 + (z1 - z0) * ease((-wb + .85 - P[:, 0]) / 1.55))
 
     def low(P):
         x, z = P[:, 0], P[:, 2]
@@ -72,12 +73,12 @@ def mid(m, v):
     W, R, wb, B = q.W, q.R, q.wb, q.B
     f, arch = hull(v, q), arch_of(v, q)
     # ---- side covers with their leaning front edge, cut round the wheel
-    side = soft([(q.step1, q.sill), (split_x(q, q.sill) + .005, q.sill), (split_x(q, q.zd + .4) + .005, q.zd + .4), (q.hood0 + .002, q.zd + .4), (q.hood0 + .002, q.zs + .02), (q.step1 - .07, q.zs - .03), (q.step1 - .01, q.sill + .30)], [.03, .01, 0, 0, .03, .10, .4])
-    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014)
-    b = meet(b, ext(top_line(q), SIDE, -3, 3, 0), .030)
+    side = fine([(q.step1, q.sill), (split_x(q, q.sill) + .005, q.sill), (split_x(q, q.zd + .4) + .005, q.zd + .4), (q.hood0 + .002, q.zd + .4), (q.hood0 + .002, q.zs + .02), (q.step1 - .07, q.zs - .03), (q.step1 - .01, q.sill + .30)], [.03, .01, 0, 0, .03, .10, .4])
+    b = meet(f, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .060), .014)
+    b = meet(b, ext(top_line(q), SIDE, -3, 3, 0), .050)
     foot = ext(seam_line(q, -.16, True), SIDE, -3, 3, 0)
     b = less(b, meet(Sd(lambda P: q.inner_(P) - .0375, f.lo, f.hi), foot, .01), .010)
-    m.add(cast("SIDE COVER", "body", b, .008, tol=1.4, even=.8) if m.near else cast("SIDE COVER", "body", b, .03))
+    m.add(cast("SIDE COVER", "body", b, .008, even=1) if m.near else cast("SIDE COVER", "body", b, .03))
     if m.near:
         pressed(m, f, louvre(q))
         for s in L.BOTH:
@@ -87,13 +88,13 @@ def mid(m, v):
             m.add([K.stuck(k, f, L.against(p, (0, s, 0)), .0008) for k in L.sticker("warn", .055)])
     # ---- the hood behind the seat, its lines pressed in
     xh = -wb + .02
-    hood = meet(f, ext(top_line(q), SIDE, -3, 3, 0), .030)
+    hood = meet(f, ext(top_line(q), SIDE, -3, 3, 0), .050)
     hood = meet(meet(hood, meet(Sd(lambda P: q.inner_(P) - .0335, f.lo, f.hi), foot, .01), .010), ext(rect(xh, -1, q.hood0, 5, 0, 1), SIDE, -3, 3, 0), .012)
     if m.near:
         for y in (.30, .0):
             for s in ((1, -1) if y else (1,)):
                 hood = less(hood, ball_box((xh + .06, s * y - .010, q.zd - .006), (q.hood0 - .06, s * y + .010, q.zd + .2), .006), .008)
-    m.add(cast("HOOD", "blackpaint", hood, .010, tol=1.4, even=1.01) if m.near else cast("HOOD", "blackpaint", hood, .03))
+    m.add(cast("HOOD", "blackpaint", hood, .010, even=1) if m.near else cast("HOOD", "blackpaint", hood, .03))
     # ---- steps, the deck they lead to, fenders
     y = q.half - .06
     zs = np.linspace(q.sill + .10, q.zf, 3)
@@ -153,10 +154,10 @@ def mid_weight(m, v):
     q = lines(v)
     f, arch = hull(v, q), arch_of(v, q)
     X, z, W, wb = q.tail, q.zd, q.W, q.wb
-    side = soft([(split_x(q, v.under + .04) - .005, v.under + .04), (split_x(q, z + .4) - .005, z + .4), (X - .3, z + .4), (X - .3, v.under + .13), (X + .05, v.under + .13), (X + .30, v.under + .04)], [.02, 0, 0, 0, .05, .05])
+    side = fine([(split_x(q, v.under + .04) - .005, v.under + .04), (split_x(q, z + .4) - .005, z + .4), (X - .3, z + .4), (X - .3, v.under + .13), (X + .05, v.under + .13), (X + .30, v.under + .04)], [.02, 0, 0, 0, .05, .05])
     top = less(ext(top_line(q, .002), SIDE, -3, 3, 0), ext([(-wb + .015, q.zs + .055), (3, q.zs + .055), (3, 9), (-wb + .015, 9)], SIDE, -3, 3, 0), .012)
     w = less(f, corner(q, v.under + .12), .06)                       # (before the wheel's hollow: a wall thinner than a round tears it)
-    w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .035), .014), top, .035)
+    w = meet(meet(w, less(ext(side, SIDE, -3, 3, 0), ext(arch, SIDE, -4, 4, 0), .016), .014), top, .05)
     pin = X + .085
     if m.near:
         hole = soft([(-W * .52, z - .44), (W * .52, z - .44), (W * .57, z - .36), (W * .50, z - .20), (-W * .50, z - .20), (-W * .57, z - .36)], .03)
@@ -170,7 +171,7 @@ def mid_weight(m, v):
             p, n = hit_back(f, X, s * W * .74, z - .33)
             F, at = L.against(p, n * [1, 1, 0])
             w = less(w, ext(rect(-.052, -.118, .052, .118, .022, 5), FLAT, -.024, .2, .01).at(at, F), .008)
-    m.add(cast("COUNTERWEIGHT", "body", w, .010, tol=1.5, even=1.2) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
+    m.add(cast("COUNTERWEIGHT", "body", w, .0085, even=1) if m.near else cast("COUNTERWEIGHT", "body", w, .03))
     if m.light:
         return
     m.add(slab("COOLER", "dark", grown(hole, -.002), FRONT, X + .170, X + .176, 0))
@@ -187,8 +188,8 @@ def mid_weight(m, v):
     m.add(tube("TOW PIN", "zinc", [(pin, 0, z - .86), (pin, 0, z - .545)], .019, 18), tube("TOW PIN GRIP", "zinc", bent([(pin, -.035, z - .548), (pin, -.035, z - .495), (pin, .035, z - .495), (pin, .035, z - .548)], .02, 4), .0065, 8))
     if m.near:
         text = "%.1f T" % v.lifts
-        p, n = hit_back(f, X, W * .36, z - .62)
-        m.add(few(K.stuck([k.moved(t=(-L.wide(text, .045) / 2, 0, 0)) for k in L.letters(text, .045, "body", .24, .003)], f, L.against(p, n))))
+        p, n = hit_back(f, X, W * .36, z - .66)
+        m.add(K.stuck([k.moved(t=(-L.wide(text, .070) / 2, 0, 0)) for k in L.letters(text, .070, "body", .20, .006)], f, L.against(p, n)))
 
 
 def lamps_up(m, f, X, y, z, s):
@@ -213,8 +214,8 @@ def mid_drive(m, v):
     m.add(slab("FRAME WALL", "greypaint", rect(-R * .60 - .10, R * .6, -R * .55 - .10, dict(v.n)["tz"] - .16, 0, 1), SIDE, -b - .01, b + .01, .003), rbox("FRAME", "chassis", (q.step1 - q.split + .2, 2 * b + .02, .40), ((q.step1 + q.split) / 2, 0, v.under + .28), .02, 1))
     if m.near:
         m.add(*(tube("HOSE", "hose", [(-R * .54, y, R + .20), (-R * .3, y, R + .22), (n - .10, y * .8, R + .10)], .010, 8, spline=4) for y in (-.12, -.07, -.02, .03, .08)))
-    drive_axle(m, R, q.inner + .02, k)
-    steer_axle(m, -q.wb, v.rear_r, max(v.clear * .98, .3), k, v.rear_r * .985 + q.arch, v.rear_w, v.swing)
+    drive_axle(m, R, q.inner + .02, k, q.W, v.tyre_w, v.run == "big_twin")
+    steer_axle(m, v, k, v.rear_r * .985 + q.arch)
     if m.near:
         stack(m, q.x0 - .10, -q.half + .02, q.zs - .03, v.top + .06, .040)
 
@@ -222,7 +223,7 @@ def mid_drive(m, v):
 # --------------------------------------------------------------------------------------------- where the driver sits
 def engine_front(m, v, q, ahead=.30):
     """The hood under the seat, sloping to the floor."""
-    x, z, h = v.seat[0], q.zd, q.hw - .02
+    x, z, h = v.seat[0], q.place, q.hw - .02
     o = soft([(q.hood0 + .006, q.zf - .02), (x + ahead + .06, q.zf - .02), (x + ahead + .01, z - .13), (x + ahead - .10, z - .010), (q.hood0 + .006, z - .004)], [0, 0, .10, .06, .035])
     b = meet(ext(o, SIDE, -3, 3, 0), ext(soft([(-h, q.zf - .1), (h, q.zf - .1), (h - .03, z), (-h + .03, z)], [0, 0, .06, .06]), FRONT, -9, 9, 0), .035)
     m.add(cast("HOOD", "blackpaint", b, .012, tol=1.6, even=1) if m.near else rbox("HOOD", "blackpaint", (x + ahead - q.hood0, 2 * h, z - q.zf), ((x + ahead + q.hood0) / 2, 0, (z + q.zf) / 2), 0, 0))
@@ -239,11 +240,11 @@ def guard_place(m, v):
 
 def open_place(m, v, q, zr):
     """``zr`` = what the rear posts stand on."""
-    x, z = v.seat[0], q.zd
+    x, z = v.seat[0], q.place
     top, h = v.top, q.half
     engine_front(m, v, q)
     L.guard(m, [(q.x1 - .02, q.zf - .01), (q.x1 - .06, q.zf + .35), (q.x1 - .32, top - .025)], [(q.x0 + .02, zr - .01), (q.x0 + .05, top - .40), (q.x0 + .17, top - .025)], h, top, .085, .070, 13, inset=.05, bend=.14)
-    m.add(C.lean_(L.seat((x, 0, z - .006), 0, 1.0)))
+    m.add(C.seat(m, (x, 0, z - .006)))
     xw = x + .47
     m.add(L.wheel_column((xw, 0, z + .50), 0, .60))
     m.steer = ((xw, 0.0, z + .50), tuple(L.unit(-.5, 0, .866).tolist()))
@@ -276,10 +277,10 @@ def cab_place(m, v):
 
 
 def closed_place(m, v, q, o):
-    f = C.shell(m, o)
+    f = C.shell(m, o, v.doors)
     engine_front(m, v, q)
-    x, z = v.seat[0], q.zd
-    m.add(C.lean_(L.seat((x, 0, z - .006), 0, 1.0)))
+    x, z = v.seat[0], q.place
+    m.add(C.seat(m, (x, 0, z - .006)))
     xw = x + .47
     m.add(L.wheel_column((xw, 0, z + .50), 0, .60))
     m.steer = ((xw, 0.0, z + .50), tuple(L.unit(-.5, 0, .866).tolist()))
@@ -291,9 +292,9 @@ def closed_place(m, v, q, o):
     C.mirrors(m, o, f, reach=.22)
     if m.near:
         for s in L.BOTH:
-            p, _n = hit(f, (o.x1 - .24, s * 2, o.z0 + .455), (0, -s, 0))
-            m.add(tube("LAMP ARM", "blackpaint", [p - [0, s * .01, 0], (o.x1 - .20, s * (o.half + .10), o.z0 + .455)], .014, 10))
-            head(m, "dipped.L" if s > 0 else "dipped.R", (o.x1 - .16, s * (o.half + .10), o.z0 + .53), s)
+            p, _n = hit(f, (o.x1 - .12, s * 2, o.z0 + .455), (0, -s, 0))
+            m.add(tube("LAMP ARM", "blackpaint", [p - [0, s * .01, 0], (o.x1 - .12, s * (o.half + .10), o.z0 + .455)], .014, 10))
+            head(m, "dipped.L" if s > 0 else "dipped.R", (o.x1 - .10, s * (o.half + .10), o.z0 + .53), s)
 
 
 def guard_mounts(v):
@@ -305,5 +306,5 @@ def cab_mounts(v):
     return C.roof_mounts(cab_of(v))
 
 
-MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS, budget=MOST["body"]), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS, budget=MOST["weight"]), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS, budget=MOST["drive"]),
-           Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=MOST["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=ASKS, budget=MOST["cab"], mounts=cab_mounts))
+MODULES = (Body("mid_body", "Two steps up", mid, asks=ASKS, budget=LIMIT["body"]), Weight("mid_weight", "Cast, round at the back", mid_weight, asks=ASKS, budget=LIMIT["weight"]), Drive("mid_diesel", "Diesel, exhaust standing up", mid_drive, asks=ASKS, budget=LIMIT["drive"]),
+           Place("mid_guard", "Open, under a guard", guard_place, asks=ASKS, budget=LIMIT["cab"], mounts=guard_mounts), Place("mid_cab", "Closed cab on the hood", cab_place, asks=(*ASKS, "doors"), budget=LIMIT["cab"], gives=("roof", "door"), mounts=cab_mounts))

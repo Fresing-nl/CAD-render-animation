@@ -38,7 +38,7 @@ def mid(g) -> Plan:
     twin = g.run == "big_twin"
     wide = arm_room(g, twin)
     floor = 2 * g.r1 + .15
-    deck = floor + .36
+    deck = floor + .23                                                # the cushion comes .48 above the floor
     x1, long = -.04, 1.50 + .06 * (g.r1 - .388) / .037
     rear = -g.back - mid_longer(g)
     return Plan(rear, nose_of(g, wide), .20, floor, deck, (x1 - .86, 0.0), (long, 1.34), (0.0, 0.0, g.r1), wide, g.face,
@@ -52,18 +52,19 @@ def ro(i, t, often, wb, width, top, face, over, r1, w1, r2, w2, clear):
 
 
 ROUGH = (ro("2_5", 2.5, 4, 1.92, 1.88, 2.42, .68, .74, .527, .400, .445, .275, .36), ro("3", 3, 5, 1.99, 1.92, 2.45, .70, .76, .527, .400, .445, .275, .38),
-         ro("4", 4, 3, 2.06, 2.02, 2.47, .74, .82, .585, .420, .465, .300, .41), ro("5", 5, 2, 2.12, 2.08, 2.50, .78, .86, .590, .455, .505, .340, .43))
+         ro("4", 4, 3, 2.06, 2.02, 2.44, .74, .82, .585, .420, .465, .300, .41), ro("5", 5, 2, 2.12, 2.08, 2.43, .78, .86, .590, .455, .505, .340, .43))
 rough_longer = standard(ROUGH)
 
 
 def rough(g) -> Plan:
     wide = arm_room(g, False, .07)
-    floor = 1.86 * g.r1
+    floor = min(1.86 * g.r1, 1.0)
+    deck = floor + .17
     x1, long = -.03, 1.40
     rear = -g.back - rough_longer(g)
-    return Plan(rear, nose_of(g, wide), g.clear, floor, floor + .29, (x1 - .84, 0.0), (long, wide), (0.0, 0.0, g.r1), wide, g.face,
-                mounts={"hood": Mount((-g.wheelbase + .1, 0.0, floor + .30), (0, 0, 1), .35), "back": Mount((rear - .002, 0.0, .95), (-1, 0, 0), .4), "side_l": Mount((-g.r1 - .75, g.width / 2 - .1, .75), (0, 1, 0), .2)},
-                solids=((rear, -g.r1, wide / 2, g.clear, floor + .29, False), (x1 - long, x1 - .2, wide / 2, floor, g.top, False)))
+    return Plan(rear, nose_of(g, wide), g.clear, floor, deck, (x1 - .84, 0.0), (long, wide), (0.0, 0.0, g.r1), wide, g.face,
+                mounts={"hood": Mount((-g.wheelbase + .1, 0.0, g.r2 * 1.985 + .34), (0, 0, 1), .35), "back": Mount((rear - .002, 0.0, deck - .32), (-1, 0, 0), .4), "side_l": Mount((-g.r1 - .75, g.width / 2 - .1, .75), (0, 1, 0), .2)},
+                solids=((rear, x1 - long, wide / 2, g.clear, g.r2 * 1.985 + .33, False), (x1 - long, -g.r1, wide / 2, g.clear, deck, False), (x1 - long, x1 - .2, wide / 2, floor, g.top, False)))
 
 
 # --------------------------------------------------------------------------------------------- 10 – 18 t
