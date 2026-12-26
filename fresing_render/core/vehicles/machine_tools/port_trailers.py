@@ -84,7 +84,7 @@ def yard(v):
     out += king(mat, yr, zt)
     out += tail_(xr, mat, zb)
     if X.near():                                                      # the air tank, the pipes along the rail, the axles' hangers
-        out.append(revolve("AIR TANK", "blackpaint", [(0, -.36), (.07, -.355), (.11, -.32), (.118, -.28), (.118, .28), (.11, .32), (.07, .355), (0, .36)], pick(20, 9, 5), "x").moved(t=(xa + 2.1, 0, h(1.20))))
+        out.append(revolve("AIR TANK", "blackpaint", [(0, -.36), (.055, -.354), (.088, -.338), (.110, -.312), (.118, -.28), (.118, .28), (.110, .312), (.088, .338), (.055, .354), (0, .36)] if K.close() else [(0, -.36), (.08, -.345), (.108, -.315), (.118, -.28), (.118, .28), (.108, .315), (.08, .345), (0, .36)], pick(20, 9, 5), "x").moved(t=(xa + 2.1, 0, h(1.20))))
         for s in BOTH:
             for x in (xa + 1.235, xa, xa - 1.235):                      # two plates with the springs' ends moving between them
                 out += [X.slab("SPRING HANGER", mat, np.array([(-.17, h(1.062)), (.17, h(1.062)), (.10, h(.665)), (-.10, h(.665))]) + [x, 0], SIDE, *sorted((s * (yr + e * .046), s * (yr + e * .055))), 0) for e in BOTH]
@@ -167,7 +167,7 @@ def tail_(xr, mat, zb) -> list:
         out += X.stripes("STRIPES", [(a, -.075), (b, -.075), (b, .075), (a, .075)], where, .10, 1.0 * s, ("gasred", "white")) if X.near() else []
     if X.near():
         for s in BOTH:                                                # rubber the crane's trucks may touch
-            out.append(rbox("BUFFER", "rubber", (.09, .11, .24), (xr - .042, s * .30, zb - .26), .014 if K.close() else 0, 2))
+            out.append(rbox("BUFFER", "rubber", (.09, .11, .24), (xr - .042, s * .30, zb - .26), .014 if K.close() else 0, 3))
     return out
 
 
@@ -192,7 +192,7 @@ def yard_legs(v):
     if X.near():
         out += [tube("LEG SHAFT", "zinc", [(.0, -y, h(1.18)), (.0, y, h(1.18))], .016, pick(10, 5, 3)), sheet_strip("LEG BRACE", mat, [(.0, -y + .05, h(.88)), (.0, y - .05, h(1.09))], .05)]
         P = [(0, y + .06, h(1.18)), (0, y + .20, h(1.18)), (0, y + .20, h(.98)), (0, y + .30, h(.98))]
-        P = bent(P, .035, pick(7, 5, 2))
+        P = bent(P, .035, pick(7, 9, 2))
         out.append(tube("LEG CRANK", "zinc", P, .011, pick(8, 4, 3)))
     return out
 
@@ -229,7 +229,7 @@ def yard_axles(v):
             out.append(rbox("SPRING SEAT", "castiron", (.16, .11, (zs := .160 - .013 * (pick(5, 2, 1) - 1)) - .058), (x, y, (zs + .058) / 2), .006 if K.close() else 0, 1))
             if K.close():
                 for e in BOTH:
-                    out.append(tube("SPRING BOW", "zinc", K.through([(x + e * .06, y - .050, -.10), (x + e * .06, y - .050, .165), (x + e * .06, y, .182), (x + e * .06, y + .050, .165), (x + e * .06, y + .050, -.10)], .03), .009, 6))
+                    out.append(tube("SPRING BOW", "zinc", bent([(x + e * .06, y - .050, -.10), (x + e * .06, y - .050, .165), (x + e * .06, y, .182), (x + e * .06, y + .050, .165), (x + e * .06, y + .050, -.10)], .03, 3), .009, 5))
                 out.append(rbox("SPRING PLATE", "castiron", (.18, .14, .018), (x, y, -.082), .004, 1))
                 out.append(revolve("BRAKE CYLINDER", "blackpaint", [(0, -.09), (.07, -.085), (.078, -.02), (.086, -.015), (.086, .015), (.078, .02), (.072, .08), (0, .09)], 16, "x").moved(t=(x + .17, s * .27, .06)))
                 out.append(tube("BRAKE ROD", "steel", [(x + .09, s * .27, .06), (x + .03, s * .27, -.07)], .009, 6))
@@ -244,7 +244,7 @@ def yard_wheel(v):
     d, q = W / 2 + .018, .286
     if not X.near():
         return [X.turned("TYRE", "rubber", [(.06, -2 * d + .03), (R - .02, -2 * d + .02), (R - .02, 2 * d - .02), (.06, 2 * d - .03)], 9, 45), X.turned("RIM", mat, [(0, 2 * d - .028), (q - .01, 2 * d - .028), (q - .01, 2 * d - .024), (0, 2 * d - .024)], 7)]
-    rim = truck_rim(q, W, True, mat)
+    rim = truck_rim(q, W, True, mat, 34)
     out = [p.moved(t=(0, d, 0)) for p in [*[truck_tyre(R, W, q, lugs=False)], *rim] for p in (p if isinstance(p, list) else [p])]
     out += [p.moved(t=(0, -d, 0)) for p in truck_tyre(R, W, q, True)]
     b = W / 2 * .82
@@ -314,7 +314,7 @@ def roll(v):
         out.append(rbox("DECK RIM", mat, (x1 - x0, .07, .012), ((x0 + x1) / 2, s * (H - .052), zt - .144), 0, 0))
         for i, x in enumerate(np.arange(x0 + .95, x1 - .5, RINGS)):        # rings
             q = K.against((x, s * (H + .001), zt - .085), (0, s, 0))
-            out += [K.laid(p, q) for p in (plain("LASH RING", "zinc", [(.038 * np.cos(a), -.026 + .040 * np.sin(a), .012) for a in np.linspace(0, 2 * math.pi, pick(14, 7, 5), endpoint=False)], .0085, pick(6, 4, 3), closed=True), *few(rbox("LASH LUG", mat, (.045, .030, .022), (0, .012, .011), .004, 1)))]
+            out += [K.laid(p, q) for p in (plain("LASH RING", "zinc", [(.038 * np.cos(a), -.026 + .040 * np.sin(a), .012) for a in np.linspace(0, 2 * math.pi, pick(10, 7, 5), endpoint=False)], .0085, pick(5, 4, 3), closed=True), *few(rbox("LASH LUG", mat, (.045, .030, .022), (0, .012, .011), 0, 0)))]
     for x in np.arange(x0 + .36, x1 - .1, .62 if K.close() else 1.24):
         out.append(rbox("CROSS BEAM", mat, (.012 if K.close() else .05, 2 * H - .42, .13), (x, 0, zt - .092), 0, 0))
     # the deck: steel plate, planks let in
@@ -371,11 +371,11 @@ def small_wheel(v):
     r, w, d = RS, WS / 2 * .80, 0
     if not X.near():
         return [X.turned("SOLID TYRE", "solid_rubber", [(.04, -w), (r - .02, -w), (r - .02, w), (.04, w)], 8, 45)]
-    n = pick(44, 18, 8)
+    n = pick(38, 18, 8)
     P = [(.205, -w + .012), (.215, -w), (r - .030, -w), (r - .010, -w + .008), (r, -w + .030), (r, w - .030), (r - .010, w - .008), (r - .030, w), (.215, w), (.205, w - .012)]
     out = [X.turned("SOLID TYRE", "solid_rubber", P, n, 32)]
     c = [(.205, -w + .012), (.205, w - .012), (.185, w - .014), (.180, w - .055), (.095, w - .070), (.085, w - .03), (.055, w - .026), (.040, w - .010), (0, w - .010)]
-    out.append(X.turned("RIM", "white", [*[(r_, -y) for r_, y in c[::-1]][:-1], *c[1:]], pick(30, 12, 8), 32))
+    out.append(X.turned("RIM", "white", [*[(r_, -y) for r_, y in c[::-1]][:-1], *c[1:]], pick(26, 12, 8), 32))
     if K.close():
         for k in range(5):
             a = 2 * math.pi * k / 5
@@ -386,7 +386,7 @@ def small_wheel(v):
 
 # --------------------------------------------------------------------------------------------- what holds a load on the roll trailer
 RINGS = .815                            # from one ring in the side beam to the next
-LOADS = {"coil": (6, 2), "reel": (5, 3), "crate": (6, 2)}      # how many, how many rings apart
+LOADS = {"coil": (6, 2), "reel": (4, 3), "crate": (6, 2)}      # how many, how many rings apart
 
 
 def wedge(name, r, z0, x0, x1, along, side) -> list:
@@ -414,7 +414,7 @@ def lashing(x, over, H, side) -> list:
         m = -m
     out = [X.slab("STRAP", "signal", K._ccw(np.concatenate([P + m * .0032, P[::-1]])), FRONT, x - .025, x + .025, 0, angle=30)]
     for s in BOTH if K.close() else ():
-        out.append(tube("STRAP HOOK", "zinc", bent([(x, s * (H + .019), -.020), (x, s * (H + .030), -.050), (x, s * (H + .030), -.092), (x, s * (H + .013), -.088)], .012, 4), .006, 7))
+        out.append(tube("STRAP HOOK", "zinc", bent([(x, s * (H + .019), -.020), (x, s * (H + .030), -.050), (x, s * (H + .030), -.092), (x, s * (H + .013), -.088)], .012, 4), .006, 5))
     a, b = np.array(rim), np.array(over[0])
     L = np.linalg.norm(b - a)
     e = (b - a) / L
