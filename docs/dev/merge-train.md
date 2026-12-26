@@ -21,6 +21,10 @@ App "Fresing merge train"). A session queues and ends its turn. The order:
    it is refused with a `"next"`, a `changes/` file or a changed tour set). It needs the green run of the branch's
    green commit (the report push after it is fine) and a `changes/<task>.md` the land step can read, and writes one
    line in **`tasks/TRAIN.md`** on `main`: exit 0 = queued, 1 = not (it says why).
+   **A branch that holds other finished tasks too** (task 0915): `--also NNNN,NNNN`. They land with it: their `changes/` files
+   ride along, a task without one is named in brackets in the title of the queuing task's own `changes/` file ("… (with 0887a,
+   0891a)") – that heading is where the train finds its version. Each has one row under Done, version "train", and none left in
+   the open lists; `--queue` checks all of it, and names a `changes/` file that rides along for a task nobody named.
 4. **End the turn.** Nothing in the background, nothing pushed after the queue line: the train takes the branch as
    it is when it starts (seconds after the queue line), so a later push does not ride along.
 

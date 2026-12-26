@@ -75,10 +75,11 @@ class Number:
     unit: str = "m"
     shape: bool = True
     group: str = ""
+    fine: bool = False                  # any value between the steps too (an arm's angle); else a step of 1 or more means whole numbers (axles)
     sort = "number"
 
     def takes(self, v) -> bool:
-        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6 and (self.step < 1 or abs(v - round(v)) < 1e-6)
+        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6 and (self.fine or self.step < 1 or abs(v - round(v)) < 1e-6)
 
     def range(self) -> str:
         """From where to where it goes, in words."""

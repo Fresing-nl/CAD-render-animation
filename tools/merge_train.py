@@ -2433,9 +2433,61 @@ def no_version_problem(env, sha: str, main_sha: str) -> str:
     return ""
 
 
-def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merged: bool = False) -> int:
+def also_problems(env, task: str, also: list[str], sha: str, head: str, main_sha: str) -> list[str]:
+    """Task 0915: ``task``'s branch holds other finished tasks (``also``), which land with it. [] or what would leave one of
+    them without its row and its version. The train itself knows nothing of them: it writes What's new and the number
+    from every changes/ file it finds, and gives a "train" row the version whose heading names the task – so each needs its
+    changes/ file, or its number in brackets in the title of ``task``'s own, and one row under Done in the report push."""
+    import stamps
+    import task_list
+    show = lambda at, path: git("show", f"{at}:{path}", cwd=env.cwd, check=False).stdout
+    done = lambda text: task_list.parse(text)[1].get(task_list.DONE)
+    out = []
+    try:
+        text = show(head, task_list.PATH)
+        mine, mains = done(text), done(show(main_sha, task_list.PATH))
+        title = stamps.read_fragment(show(sha, f"{stamps.CHANGES}/{task}.md"))[0]
+    except ValueError as exc:
+        return [str(exc)]
+    st = read_train(env.main_text(TRAIN))
+    named = task_list.versions(f"## 0.0.0 – {title}")
+    rows = lambda table, t: [r for r in (table.rows.values() if table else ()) if task_list.number(r) == t]
+    last = lambda row: task_list.cells(row)[-1].strip()
+    for t in also:
+        if not re.fullmatch(TASK_NO, t):
+            out.append(f"{t} is no task number")
+            continue
+        if t == task or also.count(t) > 1:
+            out.append(f"{t} is named twice")
+        if any(e["task"] == t for e in st["waiting"] + st["riding"]):
+            out.append(f"task {t} is in the train's list itself")
+        landed_ = [r for r in rows(mains, t) if task_list.VERSION.search(last(r))]
+        if landed_:
+            out.append(f"task {t} is on main already ({last(landed_[0])})")
+            continue
+        row = rows(mine, t)
+        if len(row) != 1 or not task_list.TRAIN_WORD.match(last(row[0])):
+            out.append(f"task {t} needs one row under Done in TASKS.md with the version \"train\" (report push)")
+        elif len(task_list.landed(text, [t], "0.0.0").splitlines()) < len(text.splitlines()):
+            out.append(f"task {t} still has its row in the open lists: take it out there")
+        if show(sha, f"{stamps.CHANGES}/{t}.md"):
+            bad = fragment_problem(env, sha, t)
+            if bad:
+                out.append(bad)
+        elif t not in named:
+            out.append(f"task {t} has no changes/{t}.md: name it in brackets in the title of changes/{task}.md, or it lands "
+                       "without a version")
+    names = git("ls-tree", "--name-only", sha, f"{stamps.CHANGES}/", cwd=env.cwd).stdout.split()
+    for n in names:
+        m = stamps.FRAGMENT.match(os.path.basename(n))
+        if m and m.group("task") not in (task, *also):
+            out.append(f"{n} rides along: add {m.group('task')} to --also, or take the file out when that task has landed")
+    return list(dict.fromkeys(out))
+
+
+def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merged: bool = False, also=()) -> int:
     """``--queue``: this branch's head must have a green run that proves it; then one line in tasks/TRAIN.md on
-    main. 0 = queued (end the turn), 1 = not (it says why)."""
+    main. ``also``: other finished tasks this branch holds. 0 = queued (end the turn), 1 = not (it says why)."""
     env = env or Env()
     try:
         main_sha = env.fetch_main()
@@ -2472,6 +2524,12 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
         if bad:
             log(f"Not queued: {bad}.")
             return 1
+    if also:
+        bad = (["--also needs What's new: not with --no-version"] if no_version
+               else also_problems(env, task, list(also), sha, head, main_sha))
+        if bad:
+            log("Not queued:\n  " + "\n  ".join(bad))
+            return 1
     import shared_lists
     lost = shared_lists.lost_by_hand(env.cwd, head, main_sha)       # task 0792: the merges of main made on the branch
     if lost:
@@ -2493,7 +2551,7 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
                 return st, []
             said.append("newer")                 # a fix pushed after it got on: it waits for the next train
         return train_enqueue(st, entry), []
-    ok, err = _write_state(env, change, f"Merge train: task {task} queued")
+    ok, err = _write_state(env, change, f"Merge train: task {task} queued" + (f", with {', '.join(also)}" if also else ""))
     if not ok:
         log(f"Could not write tasks/TRAIN.md on main: {err}")
         return 1
@@ -2506,7 +2564,7 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merg
     extra = (" It rides now with an older commit; this one waits for the next train." if said == ["newer"] else "")
     report = "" if head != sha else (" (No report push after the green run: the train takes the branch as it is "
                                      "– the report push comes BEFORE --queue.)")
-    log(f"QUEUED for the merge train: task {task} ({sha[:7]}, run {run['id']}), place {pos}.{extra}{report} End the "
+    log(f"QUEUED for the merge train: task {task}{' with ' + ', '.join(also) if also else ''} ({sha[:7]}, run {run['id']}), place {pos}.{extra}{report} End the "
         "turn: nothing pushed after this rides along – the train merges the branch as it is now, or sends it back "
         "with a line in tasks/TRAIN.md.")
     return 0
@@ -2608,6 +2666,7 @@ def main(argv=None) -> int:
     ap.add_argument("--branches", default="", help="with --dry: these branches (their heads) instead of the queue")
     ap.add_argument("--k", type=int, default=K, help=f"tasks per train at most (default {K})")
     ap.add_argument("--task", default="", help="--queue on a branch not named task/NNNN-…")
+    ap.add_argument("--also", default="", metavar="NNNN,NNNN", help="--queue: other finished tasks this branch holds")
     ap.add_argument("--no-version", action="store_true", help="--queue: nothing the owner sees changed")
     ap.add_argument("--as-merged", action="store_true", help="--queue: what a merge of main on this branch left out of "
                     "the lists (tools/shared_lists.py) was left out on purpose")
@@ -2648,7 +2707,8 @@ def main(argv=None) -> int:
         if not task:
             print("On a branch not named task/NNNN-…: give --task NNNN.")
             return 1
-        return queue(task, branch, a.no_version, as_merged=a.as_merged)
+        return queue(task, branch, a.no_version, as_merged=a.as_merged,
+                     also=[x.strip() for x in a.also.split(",") if x.strip()])
     if a.step:
         env = Env()
         entries = None

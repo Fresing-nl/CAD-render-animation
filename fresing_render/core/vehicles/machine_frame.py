@@ -347,7 +347,7 @@ def _pose(ids: tuple) -> tuple:
         for q in getattr(module(role, i), "moves", ()):
             if q.id not in seen:
                 seen.add(q.id)
-                out.append(Number("to_" + q.id, q.label, q.lo, q.hi, q.step, q.unit, True, "How it stands"))
+                out.append(Number("to_" + q.id, q.label, q.lo, q.hi, q.step, q.unit, True, "How it stands", True))
     return tuple(out)
 
 
@@ -392,7 +392,7 @@ def fields(sp: dict) -> tuple:
 
 
 def _number(q: Move) -> Number:
-    return Number("to_" + q.id, q.label, q.lo, q.hi, q.step, q.unit, True, "How it stands")
+    return Number("to_" + q.id, q.label, q.lo, q.hi, q.step, q.unit, True, "How it stands", True)
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:

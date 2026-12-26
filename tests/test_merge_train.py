@@ -475,6 +475,40 @@ def test_queue_refuses_a_lane_run_and_a_missing_whats_new_then_queues(repo):
     assert [(e["task"], e["no_version"]) for e in st["waiting"]] == [("0601", False), ("0603", True)]
 
 
+def test_also_brings_the_other_tasks_a_branch_holds(repo):
+    """Task 0915: fifteen finished tasks on one branch; every one gets its row under Done and the version."""
+    head, rest = TASKS.split("| 0601 | A |")[0], "\n## Done\n\n| # | Task | V |\n| --- | --- | --- |\n"
+    row = lambda n, v="train": f"| {n} | x | {v} |\n"
+    commit(repo, {"TASKS.md": TASKS + rest + row("0500", "0.2.500")}, "a Done table")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    env, out = FakeEnv(repo), []
+
+    def ask(also, files, no=False):
+        sha = task_branch(repo, "0610", dict({"changes/0610.md": "# Many together (with 0612, 0613)\n\n- One.\n"}, **files))
+        env.give_run(sha, "task/0610-x")
+        out.clear()
+        return mt.queue("0610", "task/0610-x", no, env=env, log=out.append, also=also)
+    done = {"TASKS.md": head + rest + row("0610") + row("0611") + row("0612") + row("0613") + row("0500", "0.2.500"),
+            "changes/0611.md": "# Eleven\n\n- Eleven.\n"}
+    assert ask(["0611"], {**done, "changes/0609.md": "# Nine\n\n- Nine.\n"}) == 1 and "changes/0609.md rides along" in out[-1]
+    assert ask(["0611", "0614"], done) == 1 and "0614 needs one row" in out[-1] and "has no changes/0614.md" in out[-1]
+    assert "0611" not in out[-1]
+    assert ask(["0500", "0611"], done) == 1 and "0500 is on main already (0.2.500)" in out[-1]
+    assert ask(["0611", "0611"], done) == 1 and "twice" in out[-1]
+    assert ask(["0611"], {**done, "changes/0611.md": "no title\n"}) == 1 and "changes/0611.md cannot be read" in out[-1]
+    assert ask(["0611"], done, no=True) == 1
+    assert ask(["0611"], {**done, "TASKS.md": done["TASKS.md"].replace(
+        "| --- | --- | --- |\n", "| --- | --- | --- |\n| 0611 | x | open |\n", 1)}) == 1 and "still has its row in the open" in out[-1]
+    assert ask(["0611", "0612", "0613"], done) == 0 and "with 0611, 0612, 0613" in out[-1]
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert [e["task"] for e in st["waiting"]] == ["0610"]
+    got = mt.build("origin/main", st["waiting"], lambda: "0.2.545", DAY, repo)
+    text = show(repo, got["head"], "TASKS.md")
+    assert all(f"| {n} | x | 0.2.545 |" in text for n in ("0610", "0611", "0612", "0613")) and "| 0500 | x | 0.2.500 |" in text
+    assert "(0611)" in show(repo, got["head"], S.CHANGELOG).split("\n")[2]
+
+
 def test_queue_names_what_a_hand_made_merge_of_main_lost(repo):
     """Task 0792: the train merges nothing when main is in the branch already, so the question is put here."""
     commit(repo, {FQ: _q("a", "b")}, "the list")
