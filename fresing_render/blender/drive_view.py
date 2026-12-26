@@ -68,6 +68,7 @@ class Line:
     notes: list = field(default_factory=list)      # [((x, y, z), text)] beside them
     heads: bool = True            # small arrow heads along it: which way it goes
     foot: str = ""                # the line under the texts: "142 m · 36 s"
+    tight: list = field(default_factory=list)      # [(m, 3)] stretches that cannot be gone: drawn red over the path (task 0879b)
 
 
 class Work:
@@ -641,6 +642,8 @@ def draw_view() -> None:
                 _strip(sh, ln.way[a:b], col["line"], 2.0 if ln.active else 1.2, 1.0 if ln.active else 0.55)
             for r in ln.real:
                 _strip(sh, r, col["real"], 2.0)
+            for r in ln.tight:
+                _strip(sh, r, col["stop"], 4.0)
             for arrow in arrows(ln):
                 _strip(sh, arrow, col["line"], 1.6, 1.0 if ln.active else 0.55)
             if not ln.active:

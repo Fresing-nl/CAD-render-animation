@@ -770,6 +770,12 @@ def _part(c: Laid, f: int):
 def _near(p, q):
     """The shortest way between two polylines (points of each against the pieces of the other), and where."""
     best = (math.inf, None)
+    if len(p) > 8 and len(q) > 8:                           # (task 0879b) only the pieces that can be the nearest: the others are further
+        mid, half = zip(*(((c[1:] + c[:-1]) / 2, 0.5 * np.linalg.norm(np.diff(c, axis=0), axis=1)) for c in (p, q)))      # away than a pair known
+        apart = np.sqrt(np.maximum((mid[0] ** 2).sum(1)[:, None] + (mid[1] ** 2).sum(1)[None] - 2.0 * mid[0] @ mid[1].T, 0.0))
+        may = apart - half[0][:, None] - half[1][None] <= apart.min() + 0.06
+        i, j = np.flatnonzero(may.any(axis=1)), np.flatnonzero(may.any(axis=0))
+        p, q = p[i[0]:i[-1] + 2], q[j[0]:j[-1] + 2]
     for a, b in ((p, q), (q, p)):
         d = np.diff(b, axis=0)
         ll = np.maximum((d * d).sum(axis=1), 1e-18)

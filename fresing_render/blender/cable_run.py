@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import dataclass
 
 import bpy
 import numpy as np
@@ -424,32 +425,65 @@ def kinds_along(scene, P, marks=()) -> list:
     return G.sections_at(s, z < level if level is not None else np.zeros(len(s), bool), t.kind_at(x, y) == "grass", np.minimum(*beside))
 
 
-def make_sections(scene, again: bool = False) -> None:
-    """The sections of the line as it lies now. What the user typed for a kind of ground stays with it; starts and kinds the user set
-    stay where they are (``own_sections``) unless they are asked for ``again``."""
+@dataclass
+class Row:
+    """A section as plain values: what an edit in the view works on."""
+    start: float
+    kind: str
+    depth: float
+    speed: float
+    gives: float
+
+
+def rows_of(scene) -> list:
+    return sorted((Row(float(r.start), r.kind, float(r.depth), float(r.speed), float(r.gives)) for r in settings(scene).sections), key=lambda r: r.start)
+
+
+def rows_for(scene, q: dict, old: list, own: bool, was: dict | None = None) -> list:
+    """The sections of the line ``q``. What the user typed for a kind of ground stays with it. ``own``: the user's own starts and kinds stay at
+    their places in the world (``was`` = the line they were set on)."""
+    if own and old:
+        s, xy = way(q["points"], q["marks"])
+        if was is not None and not (len(was["points"]) == len(q["points"]) and np.allclose(was["points"], q["points"])):
+            s0, xy0 = way(was["points"], was["marks"])
+            for r in old[1:]:
+                at = np.array([np.interp(r.start, s0, xy0[:, k]) for k in (0, 1)])
+                r.start = float(s[np.argmin(np.hypot(*(xy - at).T))])
+        out = [old[0]]
+        for r in sorted(old[1:], key=lambda r: r.start):
+            if out[-1].start + 0.5 < r.start < s[-1] - 1.0:
+                out.append(r)
+        return out
+    left, out = list(old), []
+    for start, kind in kinds_along(scene, q["points"], q["marks"]):
+        same = next((o for o in left if o.kind == kind), None)
+        if same is not None:
+            left.remove(same)
+        else:
+            same = next((o for o in reversed(out) if o.kind == kind), None) or Row(0.0, kind, DEPTHS[kind], SPEEDS[kind], 0.0)
+        out.append(C.replace(same, start=round(float(start), 1)))
+    return out
+
+
+def make_sections(scene, again: bool = False, was: dict | None = None) -> None:
+    """The sections of the line as it lies now (``rows_for``) into the list; ``again``: also what the user set goes back to the ground's."""
     s = settings(scene)
-    q = read(scene)
     if again:
         s["own_sections"] = False
-    if s.own_sections and len(s.sections):
-        L = float(way(q["points"], q["marks"])[0][-1])
-        for i in range(len(s.sections) - 1, 0, -1):
-            if s.sections[i].start > L - 1.0:
-                s.sections.remove(i)
-        return
-    old = [(r.kind, r.depth, r.speed, r.gives) for r in s.sections]
-    s.sections.clear()
-    for start, kind in kinds_along(scene, q["points"], q["marks"]):
-        r = s.sections.add()
-        same = next((o for o in old if o[0] == kind), None)
-        if same is not None:
-            old.remove(same)
-        else:
-            same = next(((kind, o.depth, o.speed, o.gives) for o in reversed(s.sections[:-1]) if o.kind == kind), None)
-        r["start"], r["kind"] = round(float(start), 1), [k[0] for k in KINDS].index(kind)
-        r.name = G.NAMES[kind]
-        _k, r["depth"], r["speed"], r["gives"] = same or (kind, DEPTHS[kind], SPEEDS[kind], 0.0)
-    s["sections_index"] = min(s.sections_index, len(s.sections) - 1)
+    keep_rows(scene, rows_for(scene, read(scene), rows_of(scene), s.own_sections, was))
+
+
+def keep_rows(scene, rows: list) -> None:
+    s = settings(scene)
+    while len(s.sections) > len(rows):
+        s.sections.remove(len(s.sections) - 1)
+    while len(s.sections) < len(rows):
+        s.sections.add()
+    for r, q in zip(s.sections, rows):
+        r.name = G.NAMES[q.kind]
+        r["start"], r["kind"] = q.start, [k[0] for k in KINDS].index(q.kind)
+        r["depth"], r["speed"], r["gives"] = q.depth, q.speed, q.gives
+    s["sections_index"] = min(s.sections_index, max(len(s.sections) - 1, 0))
 
 
 # ------------------------------------------------------------------------------------------------- the line driven and checked
@@ -505,18 +539,44 @@ def _soil_name(scene) -> str:
     return soil.KINDS.get(scene.fresing.soil.kind, "Dry sand")
 
 
-def _work_out(scene) -> Worked:
+UP, OFF = "Tool up", "Drives off"                          # the stretches the run puts in by itself
+
+
+def _after_turns(P, marks, secs, m: C.Machine) -> list:
+    """The sections with the tool left up after each turn on the spot until the cables' way out stands over the corner: else they would lie
+    in a loop beside it."""
+    out, at = list(secs), 0.0
+    cut = [0, *marks, len(P) - 1]
+    legs = [D.Curve(np.asarray(P, float)[a:b + 1]) for a, b in zip(cut[:-1], cut[1:])]
+    bend = max((c.bend for c in m.cables), default=0.0)
+    for k, (a, b) in enumerate(zip(legs[:-1], legs[1:])):
+        at += a.length
+        turn = abs(float(D.wrap(float(b.heading(np.array([0.0]))[0]) - float(a.heading(np.array([a.length]))[0]))))
+        here = [q for q in out if q.start <= at + 1e-6][-1]
+        if turn < math.radians(12.0) or here.depth <= 0.0 or not m.cables:
+            continue
+        far = max(-m.tool.mouth_at(here.depth)[0], 0.0) + min(bend * math.tan(0.5 * min(turn, 2.6)), 3.0) + 0.3
+        far = min(far, 0.6 * b.length)
+        then = [q for q in out if q.start <= at + far][-1]
+        out = [q for q in out if q.start < at - 1e-6 or q.start > at + far]
+        out += [C.Section(at, UP, 0.0, here.speed), C.replace(then, start=at + far)]
+        out.sort(key=lambda q: q.start)
+    return out
+
+
+def work_out(scene, q: dict, rows: list) -> Worked:
+    """The line ``q`` with the sections ``rows`` (the project's own, or a copy in the hand). ValueError in words."""
     w = Worked()
     s = settings(scene)
-    q = read(scene)
     P, marks = q["points"], q["marks"]
     w.s, w.xy = way(P, marks, 0.25)
     L = float(w.s[-1])
     secs = [C.Section(float(r.start), G.NAMES[r.kind], float(r.depth), float(r.speed) / 60.0, None, float(r.gives))
-            for r in sorted(s.sections, key=lambda r: r.start)] or [C.Section(0.0, "Beach", 2.0)]
-    kinds = [r.kind for r in sorted(s.sections, key=lambda r: r.start)] or [G.BEACH]
-    w.route = C.Route(P, secs, tuple(marks), q["back"], q["own"])
+            for r in rows] or [C.Section(0.0, "Beach", 2.0)]
+    kinds = [r.kind for r in rows] or [G.BEACH]
     w.machine = m = machine(scene)
+    secs = _after_turns(P, marks, secs, m)
+    w.route = C.Route(P, secs, tuple(marks), q["back"], q["own"])
     w.inland = "START" if kinds[-1] == G.WATER and kinds[0] != G.WATER else "END"
     soil = _soil_name(scene)
     if s.pit:
@@ -531,7 +591,7 @@ def _work_out(scene) -> Worked:
                 if w.ends < max(first.start + 2.0, 5.0):
                     raise C.RunError(f"The last section is too short for the pit: the machine needs {ut.m(need + 4.0)} of line behind where the "
                                      "digging starts there. Draw the line further, or take the pit off.")
-                w.route = C.Route(P, [*secs, C.Section(w.ends, "Drives off", 0.0, first.speed)], tuple(marks), q["back"], q["own"])
+                w.route = C.Route(P, [*secs, C.Section(w.ends, OFF, 0.0, first.speed)], tuple(marks), q["back"], q["own"])
                 w.opens = w.ends + need
             else:
                 w.opens = 0.0
@@ -563,7 +623,7 @@ def worked(scene) -> Worked | None:
     import time
     t0 = time.perf_counter()
     try:
-        w = _work_out(scene)
+        w = work_out(scene, read(scene), rows_of(scene))
     except ValueError as exc:                                 # (RunError too)
         w = Worked()
         w.why = str(exc)
@@ -601,8 +661,8 @@ def _no_steps_yet(scene, item) -> bool:
     return not any(b.kind == "DRIVE" and b.drive == item.name for a in scene.fresing.animations for b in a.blocks)
 
 
-def apply(scene, sections: bool = True) -> None:
-    """After every change of the run: its sections, its checks, its Drive, its film's pieces."""
+def apply(scene, sections: bool = True, was: dict | None = None) -> None:
+    """After every change of the run: its sections, its checks, its Drive, its film's pieces. ``was`` = the line before."""
     from . import drive as DR
     if _BUSY[0] or not there(scene):
         return
@@ -610,7 +670,7 @@ def apply(scene, sections: bool = True) -> None:
     try:
         q = read(scene)
         if sections:
-            make_sections(scene)
+            make_sections(scene, was=was)
         w = worked(scene)
         item = item_of(scene)
         if item is not None and w is not None:
@@ -656,6 +716,12 @@ def make_takes(scene, w: Worked, again: bool = False) -> None:
     if s.own_takes and len(s.takes):
         return
     got = F.takes_of(w.run)
+    ways = [(q.start, n.start) for q, n in zip(w.route.sections, w.route.sections[1:]) if q.name == UP]
+    for a, b in ways:                                         # the turn and the way with the tool up are one piece
+        one = next((t for t in got if t.view == "TOP" and t.s0 <= a <= t.s1), None)
+        if one is not None:
+            one.s1, one.seconds = min(b + 3.0, w.run.length), one.seconds + 3.0
+            got = [t for t in got if t is one or not one.s0 <= t.s0 < one.s1]
     if w.pit is not None and w.inland == "END":               # the last cables come out; then the open pit with the machine beyond it
         L, e = w.run.length, w.ends
         got = [t for t in got if t.s0 < e - 12.0]
@@ -929,6 +995,65 @@ def start(scene, ob, points, z: float | None = None, preset: str = PRESET) -> ob
     return item
 
 
+def start_with(scene, ob) -> None:
+    """Another machine for the line that is there."""
+    from . import drive as DR
+    q = read(scene)
+    item = item_of(scene)
+    if item is None:
+        item = DR.add(scene, ob, q["points"], q["z"], "tracked", PRESET)
+        d = DR.read(item)
+        d.extra = {**dict(d.extra), MARK: 1}
+        item.data = json.dumps(D.to_data(d), separators=(",", ":"))
+    elif DR.thing_of(scene, item) != ob:
+        DR.take(scene, item, ob)
+    apply(scene)
+
+
+_TURNS: dict = {}
+
+
+def smallest_words(scene, r) -> str:
+    """The smallest bend at a section's depth, in a few words (kept: it is asked while the panel is drawn)."""
+    w = known(scene)
+    if w is None or w.machine is None or r.depth <= 0.0:
+        return "Tool up: it turns on the spot" if r.depth <= 0.0 else ""
+    key = (w.key, round(r.depth, 3), round(r.gives, 4))
+    if key not in _TURNS:
+        if len(_TURNS) > 40:
+            _TURNS.clear()
+        try:
+            t = C.smallest_turn(w.machine, float(r.depth), float(r.gives))
+            _TURNS[key] = "Only straight on at this depth" if not math.isfinite(t.radius) else f"Smallest bend at this depth: {ut.m(t.radius, 0)}"
+        except ValueError as exc:
+            _TURNS[key] = str(exc)
+    return _TURNS[key]
+
+
+def queue_pieces(scene) -> int:
+    """Every piece of the built film as a job of its own. ValueError in words."""
+    got = kept(scene)
+    if got is None:
+        raise ValueError("Press Build & play first")
+    q, _rows = got
+    a = scene.fresing.animations.get(q["anim"])
+    if a is None:
+        raise ValueError("The animation of this run is gone: Add to animation, then Build & play")
+    was = a.piece_on, a.piece_from, a.piece_to
+    n = 0
+    try:
+        a.piece_on = True
+        for i, j in q["pieces"]:
+            a.piece_from, a.piece_to = (q["f0"] + i - 2) / q["fps"], (q["f0"] + j - 1) / q["fps"]
+            if bpy.ops.fresing.queue_add("EXEC_DEFAULT", kind="ANIMATION", name=a.name, start=False) == {"FINISHED"}:
+                n += 1
+    finally:
+        a.piece_on, a.piece_from, a.piece_to = was
+    if not n:
+        raise ValueError("Nothing was added: the pieces are in the render queue already")
+    return n
+
+
 def digs(scene, ob) -> None:
     """``ob`` digs the slot: ticked in 4 Motion > Live ground with its tracks, which press."""
     from . import ops_soil, soil
@@ -991,15 +1116,7 @@ def mend(scene, how: str, at: float | None = None) -> C.Mended:
     if got.done:
         q = read(scene)
         of_route(scene, got.route, q["z"])
-        s = settings(scene)
-        _BUSY[0] = True
-        try:
-            if s.own_sections:                                 # they stay at the same places
-                for r, sec in zip(sorted(s.sections, key=lambda r: r.start), got.route.sections):
-                    r.start = sec.start
-        finally:
-            _BUSY[0] = False
-        apply(scene)
+        apply(scene, was=q)
     return got
 
 
