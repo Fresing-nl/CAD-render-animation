@@ -249,3 +249,10 @@ As 0883l, **from what it is for:** about 25 uses with their kinds, lengths, axle
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883m · **Area:** additions to 0883m's page and `.frvehicle`
 
 Groups for a trailer: Kind · Length and bed · Axles and steering · Front · Things · Load · Paint · Condition. **Truck and trailer side by side as one combination:** add, swap or take off a trailer; what does not fit is grey with its sentence. The bend it needs is drawn from above in a small picture. Random for the truck, the trailer or both, with locks. **Save as mine** for a trailer or the whole combination, with loads and moves; Mine / Department / Company. Starter set: twenty from 0836d1 and ten combinations he approves.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0884h (the cars as loads, `stand_ins.car`; the same file as 0894c):** the last line builds each piece anew and loses the kit's mark. Make it `return lit([Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy(), sheet=p.sheet) for p in got])` with `from .kit import lit`. Tried on 0894c: 349 → 195 places. The two boats as loads: HOUSE and FOREDECK dents of 7° (`trailer_loads/boats.py` `_house`).
+- **0884e:** SLIDING COVER (10°), RIM (11°), CHIPS (28°). **0884f:** RIM (11°), SILO SHELL (5°), MANHOLE (7°). **0884i, d:** the rims (up to 12°).

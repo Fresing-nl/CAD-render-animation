@@ -27,13 +27,6 @@ MM = 1e-3
 SET_SECONDS = 150           # time box of one set: build + every animation built and checked (the slowest sets, the
                             # toolpath's milling program and the 4th axis, take about 40 s on the 4-core web machine)
 CHECKED: dict[str, int] = {}
-PARTS = 8                   # this file and test_tour_clash_2.py … _8.py: a set in each, in turn
-
-
-def sets_of(part: int) -> list:
-    return list(tour.SETS)[part::PARTS]
-
-
 # task 0847g: long drives whose wheels turn hundreds of times past the same parts – their first picture (how deep parts are in
 # each other as drawn is read there), the start and both tightest bends. The whole drives were checked by hand: 0 rows.
 PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764))}
@@ -46,6 +39,13 @@ def partly(monkeypatch, scene, name: str) -> None:
     assert max(b for _a, b in parts) < scene.frame_end
     monkeypatch.setattr(clash, "sample_times", lambda _sc: [float(f) for a, b in parts for f in range(a, b + 1)])
     monkeypatch.setattr(clash, "_jumps", lambda _sc, objs: {float(a): np.ones(len(objs), dtype=bool) for a, _b in parts[1:]})
+
+
+PARTS = 8                   # this file and test_tour_clash_2.py … _8.py: a set in each, in turn
+
+
+def sets_of(part: int) -> list:
+    return list(tour.SETS)[part::PARTS]
 
 
 @pytest.fixture(scope="module", autouse=True)

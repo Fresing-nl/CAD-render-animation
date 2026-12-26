@@ -26,7 +26,7 @@ fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and cha
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
 fn(id="lifting.crane_road", order=1745, short="Crane on road", title="Ready for the road: an all-terrain crane rolls, steers and crabs",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.crane_road", guide="crane-road",
-   tour=("crane_road",), pccheck=("motion.vehicle_presets",), since="next", workspaces=_LIFT)     # task 0847b
+   tour=("crane_road",), pccheck=("motion.vehicle_presets",), since="0.2.682", workspaces=_LIFT)     # task 0847b
 fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your own crane: joints, hook, masses, load chart, Save", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.crane_setup", guide="lifting-own-crane",
    tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", changed="0.2.528", workspaces=_LIFT)
@@ -59,6 +59,11 @@ fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear 
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
    pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.557",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
+
+fn(id="lifting.heave_unit", order=1821, short="Heave unit", title="A passive heave unit (a gas spring) between the hook "
+   "and the load: three sample sizes or your own numbers, drawn as far out as the load pulls it",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-heave-unit",
+   tour=("lifting_heave",), pccheck=("lifting.heave_unit",), since="0.2.675", workspaces=_LIFT)   # task 0858g
 
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",

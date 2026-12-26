@@ -13,7 +13,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 DRIVE_ANIM = "Trolley drives"
 
 
-@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", changed="0.2.667", order=617)
+@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", changed="0.2.682", order=617)
 def build_drive(b: Build):
     """Task 0846c: the trolley's path with a stop and a speed dot, and its Drive step."""
     from mathutils import Vector
@@ -102,4 +102,4 @@ stop("drive_device", MOTION, "drive", "Drive with a game controller",
      "For a PC with a game controller (Xbox type). 1. Plug it in; Fresing > Settings…, tab Controllers: it is listed, and the bars "
      "move with its sticks and triggers. 2. Press Drive it yourself…: the right trigger goes, the left one brakes, the left stick "
      "steers. 3. Pull it out while you drive: the trolley rolls on and the arrow keys take over.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="next", check=_check_drive_device, order=989.5)
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="0.2.682", check=_check_drive_device, order=989.5)

@@ -77,7 +77,7 @@ For each number say: opened at the source (link), from a search only, or an esti
 
 # 0888b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on 0887b's first van, (p's glass table is there)
+**Who:** worker · **Model:** Opus · effort High · **Status:** his OK on 0887b's first van is there (25 Dec); starts after 0887b part 2's green run (from its branch; p's glass table is there)
 **Area:** `core/vehicles/buses/city.py`, `coach.py`, new `bus_kit.py`, `tasks/0888_page/b/`, `tasks/0888/BUS-WAY.md`; takes the pane, frame and lamp tools of 0887b and 0883b, never a second copy
 **Where it runs:** where pictures can be looked at (as 0887b)
 
@@ -119,3 +119,9 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 - **Uses as rows** (from p's point 5): types and ages, lengths, doors, inside, people, paint, lamps, how often and where. Places of 0883l get theirs: town, station, port, airport, building site, wind farm road.
 - Random, locks and own set-ups come from 0883l and 0883m. Twelve ready buses.
 - **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0888a, b:** little is left: RIM (8°), MIRROR (9°), STEERING WHEEL (10°), RIM (7°). **0888b builds on the van's kit:** the two changes in `tasks/0887-…` (`Stairs.to`, `done`) count here too.

@@ -32,7 +32,7 @@ def bake(k, b, f0, f1) -> None:
         return
     v0, v1 = ends(b)
     f1 = max(f1, f0 + 1)
-    interp, ez = animation.EASING.get(b.easing, animation.EASING["SMOOTH"])
+    interp, ez = animation.keys_of_easing(b, animation.fps_of(k.anim))
     xray = (bool(b.fade_xray), tuple(b.fade_color), float(b.fade_strength))
     gone = not b.fade_xray and max(v0, v1) >= 1.0 - 1e-9
     from .. import tree_maps

@@ -7,7 +7,7 @@
 | **a** | Drawn wires, cables and hoses in their place on the 3D page of a moving ship; Steer with wheel travel | 1, 6 | Opus · High | **now** |
 | **b** | The ground stays under the wheels, the quay stays where it is | 2 | Opus · Medium | **now** |
 | **c** | The ocean floor makes room again | 4, 5 | Opus · Medium | **now** |
-| **d** | Saved scenes keep the sea and its floor | 3, the pose of 0847a | Opus · Medium | **now** |
+| **d** | Saved scenes keep the sea and its floor | 3, the pose of 0847a | Opus · Medium | **done** (25 Dec) |
 | **e** | Vessel kinds: legs, skegs, save and load, small boats | 9, 10, 14 | Opus · Medium | **now**; before 0839e and 0843a |
 | **f** | Floating things: a ship's waves in a current | 8 | Opus · Medium | **done** (24 Dec) |
 | **g** | Small ones: a missing wheel, the lesson's sentence, "Vessel goes on by itself" | 11, 12, 13 | Sonnet · Medium | **now** |
@@ -383,3 +383,51 @@ saved and loaded. The public ship's own tests are unchanged and pass.
 No independent tester (the brief asks for none); 0865a's scripts and the random hulls stand in for one. The review's own
 recorded outputs in `tasks/0865/a` are unchanged; `kind_big.py` now stops at the refusal, as it should.
 One GitHub run: `[full run]` 51651837636, green the first time (174 jobs, 28 min). Opus · Medium was right.
+
+### 0866d – Saved scenes keep the sea and its floor (25 Dec 2026)
+
+**What the owner sees now.** **Use** on a saved scene brings the whole sea back: ocean type with all its numbers, water depth,
+clarity, the cut-away, the ocean floor with its kind, How much, Shuffle and Things people left behind. Before, none of these were
+in a saved scene. The same for an animation's start scene at Build (the Sea rows say so before Build, with Save into start scene).
+
+**How.** The settings are read from the setting groups themselves (`states.sea_names`, `sea_group`), so a later one comes along by
+itself. What is not kept stands in `states.LEFT_OUT` with its reason; a test fails on a setting that is in neither.
+
+**Older saved scenes** change nothing of the sea and say so once a session ("… was saved before the sea was kept: update it …").
+
+**The same list elsewhere (point 3)**
+
+| Where | What was done or found |
+| --- | --- |
+| Templates | same list, stored and loaded; tested. An older one that shows a sea says so |
+| Render queue | the job's stamp now holds the sea, tested on the settings; no queued render of a sea was run. Frames of a sea job stopped before this version are rendered again once |
+| Save As, open again | tested: everything there |
+| Copy between projects | found by reading: it does not use saved scenes or backgrounds, nothing to do |
+| Client pack | found by reading: no separate function; a saved copy is the whole file |
+
+**The other background settings (point 4)**
+
+| Kept already | Added now (one line each) | Not kept: one per project |
+| --- | --- | --- |
+| Look, Things around, ship, stand, Weather & time with fog, floodlights, the real place and its sun | hall floor Used / Clean, the way the bow points, the current a ship's trail comes from | workshop, Outdoor terrain / plants / roads / water, Vessel motion, floating things, where a whole model stands, vehicle lamps that light the ground, props' detail |
+
+**A pose or saved scene for a car that is a whole model (point 6).** It stays where it stands, as with 2 Structure > Place; its
+wheels turn as saved, and a message says its place is not part of the pose or scene.
+
+**Measured (web machine, 4 cores).** Changing between two saved seas that are already built 0.28 s; two scenes with the same sea do
+not build it again (tested). A new kind of detailed ocean floor costs 10 – 14 s the first time, as before this task, then 0.04 s.
+
+**Tests.** `tests/test_saved_scene_sea.py` (10): the completeness check, twenty random seas saved, changed and used again (values and
+waves compared), one of them rendered small in Cycles with the same picture back, old scene, template, start scene, Save As, queue
+stamp, the car. The review's `w1_saved_scene.py`: before nothing came back, now "NOT back: {}". New PC-check line
+`scene.saved_sea`. No tour stop of its own: the saved-scenes stop shows the function.
+
+**Done when, taken literally:** "twenty random settings … the same picture" is proved on values and waves for all twenty, on a
+rendered picture for one.
+
+**Open**
+- `surroundings.py`: at a water level where the hull is read bow the other way, the sea's build key is noted one build late (waves are
+  right at once; it costs one extra build at most). It was there before; not changed here.
+- Fix row C of the 0865 review (workshop hall) waited for this task's `states.py`: free once this is on `main`.
+
+**Runs:** one, the `[full run]`, green the first time (51692437802, 39 min: GitHub was short of runners). **Model:** Opus · Medium, right for this task. No subagents; the independent check is the second AI's review.

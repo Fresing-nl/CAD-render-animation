@@ -39,7 +39,7 @@ M30
 """
 
 
-@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.376", order=390)
+@tour_set("tools", "Three tools and the hand", "test_mill.step", added="0.2.47", changed="0.2.676", order=390)
 def build_tools(b: Build):
     import bpy
     from mathutils import Vector

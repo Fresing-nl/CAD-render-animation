@@ -70,7 +70,7 @@ def set_up(scene, car, truck) -> dict:
     return out
 
 
-@tour_set("vehicle_drive", "Wheels that turn on a drive", "test_car.step", "test_truck.step", added="next", order=267)
+@tour_set("vehicle_drive", "Wheels that turn on a drive", "test_car.step", "test_truck.step", added="0.2.682", order=267)
 def build_vehicle_drive(b: Build):
     from .. import build, logic
     sc = b.scene
@@ -189,10 +189,10 @@ stop("vehicle_drive_car", MOTION, "vehicle_drive", "A car drives a figure of eig
      "Press Build & play. The test car drives along the painted eight: its front wheels turn right, then left, the steering wheel with "
      "them, and every wheel rolls without slipping. Nobody set that up: a vehicle on its wheels drives as itself, as Drives as says "
      "in 4 Motion > Drive along a path. Drag a point of the path in the view and build again: the wheels follow.",
-     where=places.where("FRESING_PT_drive"), animation=CAR_ANIM, play=True, since="next", models=("car",),
+     where=places.where("FRESING_PT_drive"), animation=CAR_ANIM, play=True, since="0.2.682", models=("car",),
      check=lambda scene: check_drive(scene, "Test car"), auto="clip", order=681)
 
 stop("vehicle_drive_truck", MOTION, "vehicle_drive", "A truck drives a figure of eight",
      "The test truck on a wider eight: its twin rear wheels follow a little inside the front ones, as a real truck's do.",
-     where=places.where("FRESING_PT_drive"), animation=TRUCK_ANIM, play=True, since="next", models=("truck",),
+     where=places.where("FRESING_PT_drive"), animation=TRUCK_ANIM, play=True, since="0.2.682", models=("truck",),
      check=lambda scene: check_drive(scene, "Test truck"), auto="clip", order=684)

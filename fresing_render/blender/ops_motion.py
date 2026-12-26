@@ -316,8 +316,9 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
                 joints.note_rests(scene, j)              # task 0558: parts that rest on another joint's parts
             else:
                 j = _active_joint(context)
-                joints.set_axis(scene, j, origin, direction, ref=ob)
-                msg = f"Axis of '{j.name}' set on a {desc}"
+                name = j.name
+                joints.set_axis(scene, j, origin, direction, ref=ob)     # (may change the joint list)
+                msg = f"Axis of '{name}' set on a {desc}"
         except RuntimeError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
@@ -351,12 +352,12 @@ class FRESING_OT_joint_sits_on(bpy.types.Operator):
             self.report({"WARNING"}, "That joint or part is no longer in the project")
             return {"CANCELLED"}
         try:
-            joints.set_base(scene, j, onto)
+            joints.set_base(scene, j, onto)               # (may change the joint list)
         except RuntimeError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         name = onto.get(build.PROP_NAME, onto.name)
-        msg = f"'{j.name}' sits on {name} now and moves along with it"
+        msg = f"'{self.joint}' sits on {name} now and moves along with it"
         scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         return {"FINISHED"}
@@ -638,8 +639,9 @@ class FRESING_OT_joint_follow(bpy.types.Operator):
         j = _active_joint(context)
         if self.mode == "FREE":
             if j.follows:
-                joints.set_follows(scene, j, "")
-                j["_follow_error"] = ""
+                name = j.name
+                joints.set_follows(scene, j, "")       # (may change the joint list)
+                joints.find(scene, name)["_follow_error"] = ""
             return {"FINISHED"}
         if j.follows:
             return {"FINISHED"}
@@ -696,8 +698,11 @@ class FRESING_OT_pose_apply(bpy.types.Operator):
     name: StringProperty(options={"SKIP_SAVE"})
 
     def execute(self, context):
+        left = states.pose_leaves(context.scene, context.scene.fresing.poses.get(self.name))
         if not states.apply_pose(context.scene, self.name):
             return {"CANCELLED"}
+        for w in left:
+            self.report({"WARNING"}, w)
         return {"FINISHED"}
 
 
@@ -1097,7 +1102,7 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         from . import camera_moves
         with camera_moves.quiet():              # task 0854b: a ready-made move's options key nothing half-way
             for key in b.bl_rna.properties.keys():
-                if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+                if key in ("rna_type", "start_typed", "duration_typed", "ramp_typed"):    # other views of start / duration: setting
                     continue                                                 # one switches the rule it follows (0809)
                 try:
                     setattr(nb, key, getattr(b, key))
@@ -1747,6 +1752,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
     again: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
     # task 0513 (V3): True once its time was said (the question's Start): it is not measured again
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
+    film_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0852h: its films were checked for clashes
 
     @classmethod
     def description(cls, context, properties):
@@ -1777,9 +1783,15 @@ class FRESING_OT_queue_add(bpy.types.Operator):
         make = None
         if self.kind == "ANIMATION" and self.when != "LATER":
             a = context.scene.fresing.animations.get(self.name) if self.name else _active_anim(context)
+            if a is not None and self.start and not queue.is_running(context.scene):
+                from . import film_check             # task 0852h: clashes are seen before the render
+                if not film_check.before(self, context, [(a.name, queue.piece_of(a))], {
+                        "kind": self.kind, "name": a.name, "start": True, "when": self.when, "again": self.again}):
+                    return {"CANCELLED"}
             if a is not None:
                 make = estimate.Make("VIDEO", self.bl_idname, {"kind": self.kind, "name": a.name,
-                                                               "start": self.start, "when": self.when}, anim=a.name)
+                                                               "start": self.start, "when": self.when,
+                                                               "film_ok": self.film_ok}, anim=a.name)
         elif self.kind == "STILL":
             make = estimate.Make("PICTURE", self.bl_idname, {"kind": self.kind, "start": self.start})
         if make is not None and not estimate.before(self, context, make):
@@ -1811,8 +1823,8 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 return self._already(context, same)
             queue.add_job(scene, self.kind, animation=a.name)
             if self.kind == "ANIMATION":             # a one-line note, it stops nothing (task 0065)
-                from . import clash
-                note = clash.queue_note(scene, a.name)
+                from . import film_check
+                note = film_check.note(scene, a)
                 if note:
                     s.last_message = note
                     self.report({"WARNING"}, note)
@@ -1949,6 +1961,15 @@ def _confirm_second_runner(op, context, event):
                                                  confirm_text="Start anyway", icon="WARNING")
 
 
+def _films_checked(op, context) -> bool:
+    """Task 0852h: Start queue / Start now / Start later look for clashes in this project's waiting films first."""
+    if queue.is_running(context.scene):
+        return True
+    from . import film_check
+    props = {"memory_ok": True} if hasattr(op, "memory_ok") else {}
+    return film_check.before(op, context, film_check.queued(context.scene), props)
+
+
 class FRESING_OT_queue_start(bpy.types.Operator):
     """Start rendering the queue in the background (keeps going when you close the app)"""
 
@@ -1964,6 +1985,7 @@ class FRESING_OT_queue_start(bpy.types.Operator):
                 "on their row. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
+    film_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0852h: its films were checked for clashes
     memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
 
     def invoke(self, context, event):
@@ -1971,9 +1993,11 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         asked = ops_queue_pc.ask_memory(self, context)
         if asked:
             return asked
+        if not _films_checked(self, context):        # task 0852h
+            return {"CANCELLED"}
         from . import estimate                       # task 0513 (V3): the whole queue's time, a long one asks first
         if not queue.is_running(context.scene) and not estimate.before(
-                self, context, estimate.Make("QUEUE", self.bl_idname)):
+                self, context, estimate.Make("QUEUE", self.bl_idname, {"film_ok": True})):
             return {"CANCELLED"}
         return _confirm_second_runner(self, context, event)
 
@@ -2020,12 +2044,18 @@ class FRESING_OT_queue_start_later(bpy.types.Operator):
 
     seconds: FloatProperty(name="Seconds", default=-1.0, options={"HIDDEN", "SKIP_SAVE"},
                            description="Test only: wait this many seconds instead of the panel's setting")
+    film_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0852h: its films were checked for clashes
 
     @classmethod
     def description(cls, context, properties):
         return ("Starts the queue by itself after the time you set: in a number of hours and minutes, or at a clock "
                 "time. Every waiting job of every project starts then; opening another project keeps the start, and "
                 "closing the app asks whether to keep it. Cancel stops the wait, Start now starts at once")
+
+    def invoke(self, context, event):
+        if not _films_checked(self, context):        # task 0852h: now, while you are here – not at 22:00
+            return {"CANCELLED"}
+        return self.execute(context)
 
     def execute(self, context):
         s = context.scene.fresing
@@ -2071,12 +2101,15 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
                 "plan, leave it and render one video with Render animation instead")
 
     memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
+    film_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0852h: its films were checked for clashes
 
     def invoke(self, context, event):
         from . import ops_queue_pc                   # task 0551a (0552 F7): the memory it needs, said first
         asked = ops_queue_pc.ask_memory(self, context)
         if asked:
             return asked
+        if not _films_checked(self, context):        # task 0852h
+            return {"CANCELLED"}
         return _confirm_second_runner(self, context, event)
 
     def execute(self, context):
