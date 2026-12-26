@@ -1,6 +1,6 @@
 # 0912 – A task that is sent back does not make the next train small
 
-**Found by:** lead, 26 Dec 2026, 00:30 Amsterdam · **Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** built, full run going; not queued yet
+**Found by:** lead, 26 Dec 2026, 00:30 Amsterdam · **Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** done, queued for the train
 **Area:** `tools/merge_train.py`, its tests. **No version** (`--no-version`)
 
 ## What was seen
@@ -57,7 +57,9 @@
   limit made smaller by an unwritten train was forgotten, and a task with two faulty lists heard of only one. Held: random whole
   trains against a simple rule, `main` moving at every point, time running out inside a merge and inside a command.
 
-**Runs:** one `[full run]` (51886207258, commit 0a3687c) – still going when this was pushed
+**Runs:** one `[full run]` (51886207258, commit 0a3687c): green at the second attempt. "Linux - real app r60" had hung in
+the checkout's `git fetch` until its 15-minute limit, before any test; only that job was run again (6 min, green). The same
+hang stopped pieces of 0884b, 0903a, 0883b and 0909 on 25 Dec.
 
 **Open points**
 
