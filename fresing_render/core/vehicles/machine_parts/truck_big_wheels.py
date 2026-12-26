@@ -105,7 +105,7 @@ def big(m, v, twin):
         H.light_wheel(m, R, w, q, -b * .25 if v.driven and twin else b * .45, "rim")
         return
     k = R / .56
-    m.add(rubber(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=48 if m.close else 30 if m.near else 11, bulge=.012))
+    m.add(rubber(R, w, q + .006, [(LUG, .1), (across(LUG), .1)], int(round(20 + 4 * min(k, 1.5 if m.close else .9))), deep=.030 * k, crown=.030, text="" if not m.close else "HEAVY DUTY   %d.00-%d" % (round(w * 39.4), round(q * 78.7)), n=48 if m.close else 30 if m.near else 11, bulge=.012))
     if v.driven:
         dish, hub, end = (-b * .30 if twin else b * .10), .275 * R, (b * .45 if twin else b * .62)
         rim(m, q, b, b * .05 if twin else b * .30, dish)
@@ -115,7 +115,7 @@ def big(m, v, twin):
         if m.near:                                                     # the planets' cover with its own ring of bolts, the oil plug
             m.add(*few(around([cap_bolt((hub * .77, end - .026 * k, 0), .013 * k)], 12)))
             m.add(few([revolve("OIL PLUG", "zinc", [(0, .012), (.011, .012), (.013, .008), (.013, 0)], 6, "y", 20).moved(t=(0, end, 0))]))
-            m.add(*nuts(10 if R < .7 else 16, q * .66 * .86 + (.012 if R > .7 else 0), dish, .019 * k ** .7))
+            m.add(*nuts(10 if R < .7 else 16 if m.close else 12, q * .66 * .86 + (.012 if R > .7 else 0), dish, .019 * k ** .7))
     else:
         dish, hub = b * .42, .20 * R
         rim(m, q, b, b * .20, dish)
@@ -124,7 +124,7 @@ def big(m, v, twin):
         m.add(turned("HUB", "greypaint", tight([(0, e), (hub * .50, e), (hub * .62, e - .008), (hub * .66, e - .030), (hub * .92, e - .034), (hub, e - .046), (hub, dish), (0, dish)]), nn))
         if m.near:
             m.add(*few(around([cap_bolt((hub * .79, e - .033, 0), .011 * k)], 6)))
-            m.add(*nuts(10 if R < .7 else 16, q * .66 * .84, dish, .019 * k ** .7))
+            m.add(*nuts(10 if R < .7 else 16 if m.close else 12, q * .66 * .84, dish, .019 * k ** .7))
     if m.close:
         m.add(valve(q - .05, b * .45))
 

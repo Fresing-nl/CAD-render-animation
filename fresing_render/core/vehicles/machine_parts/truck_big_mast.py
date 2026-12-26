@@ -49,6 +49,12 @@ def clear(v) -> float:
     return back(v) - gap(q["s"]) - 2 * q["lift_r"]
 
 
+def side(v) -> float:
+    """How far the outer rails and the lifting cylinders behind them reach to the side."""
+    q = sizes(v)
+    return max(q["wide"] / 2, ears(v)[0] + ears(v)[1] + .016 + 2 * q["lift_r"])
+
+
 def ears(v) -> tuple:
     """The ears it turns on: half their distance (inside the lifting cylinders), half a plate, their radius – as ``lift_mast`` draws them."""
     q = sizes(v)
@@ -78,7 +84,7 @@ def way(v, kind) -> Way:
 
 def plate_of(v) -> float:
     t = v.lifts
-    return round(v.width * .985 if t >= 10 else min(v.width * .80, 1.90) if t > 5.1 else min(v.width * .82, 1.40), 3)
+    return round(v.width * .985 if t >= 10 else min(v.width * .92, 2.4) + .02 if t > 5.1 else min(v.width * .82, 1.40), 3)
 
 
 def usual_lift(v, kind) -> float:

@@ -108,7 +108,8 @@ def steel(m, v):
 
 def fenders(m, v, q):
     """A folded cover over the twin wheels, its rear skirt down to the running board."""
-    R, W, d, y0 = q.R, q.W, q.deck, q.inner - .03
+    R, W, d = q.R, q.W, q.deck
+    y0 = max(q.inner - .03, min(M.side(v) + .014, q.wheel - .006))                     # (clear of the mast and its cylinders on a narrow truck)
     P = [(R * .86, d - .30), (R * .52, d + .004), (-R * .50, d + .004), (-R - .095, R * 1.34), (-R - .185, q.sill + .02)]
     a = soft([*P, *[(x, z) for x, z in ((-R - .220, q.sill + .02), (-R - .132, R * 1.36), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285))]], [.004, .10, .10, .16, .004, .004, .20, .14, .14, .004])
     lip = soft([(R * .80, d - .30), (R * .50, d - .035), (-R * .49, d - .035), (-R - .050, R * 1.32), (-R - .135, q.sill + .02), (-R - .220, q.sill + .02), (-R - .132, R * 1.36), (-R * .50 - .03, d + .038), (R * .52 + .02, d + .038), (R * .86 + .035, d - .285)],
