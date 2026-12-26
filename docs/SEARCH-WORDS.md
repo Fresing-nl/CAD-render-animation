@@ -87,7 +87,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
-| sea waves, waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| waves, sea waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
@@ -223,10 +223,13 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
+| drive into the water | #drive-into-sea |
+| how deep can the machine go | #drive-into-sea |
+| wet tracks | #drive-into-sea |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
 | bury a cable, burial, trench, slot, cable into the ground, underground cable, lay cables on land, land cable, data cable, fibre, plough, cable guide | #ground-cables |
 | saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
-| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson, learn to lay a cable into the sea | #learn-into-sea |
+| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |

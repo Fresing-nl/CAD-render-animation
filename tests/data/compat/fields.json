@@ -12885,6 +12885,12 @@
    "of": "FRVisSet",
    "type": "COLLECTION"
   },
+  "FRSceneSettings.wading": {
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "of": "FRWading",
+   "type": "POINTER"
+  },
   "FRSceneSettings.water_keel": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -15789,6 +15795,30 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRWading.dries": {
+   "default": 8.0,
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWading.name": {
+   "default": "",
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRWading.sand": {
+   "default": 0.0,
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRWading.wet": {
+   "default": true,
+   "file": "blender/wading_machine.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWayCover.axis": {
    "default": "",
    "file": "blender/props.py",
@@ -17573,7 +17603,8 @@
    "files": [
     "blender/moving_water.py",
     "blender/moving_water_look.py",
-    "blender/showroom_looks.py"
+    "blender/showroom_looks.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -17581,7 +17612,8 @@
    "files": [
     "blender/moving_water.py",
     "blender/moving_water_look.py",
-    "blender/showroom_looks.py"
+    "blender/showroom_looks.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -18379,7 +18411,9 @@
   "fr_df": {
    "files": [
     "blender/moving_water.py",
-    "blender/moving_water_look.py"
+    "blender/moving_water_look.py",
+    "blender/wading.py",
+    "blender/wading_look.py"
    ],
    "kind": "derived"
   },
@@ -20455,6 +20489,7 @@
     "blender/tour_sets/flex_drawn.py",
     "blender/tour_sets/marine.py",
     "blender/tour_sets/mill.py",
+    "blender/wading_look.py",
     "blender/weather_look.py",
     "blender/web3d_drawn.py",
     "blender/weld_looks.py",
@@ -20486,6 +20521,7 @@
     "blender/vessel_motion.py",
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
+    "blender/wading_machine.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -20584,6 +20620,7 @@
     "blender/vessel_motion.py",
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
+    "blender/wading_machine.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -20599,7 +20636,8 @@
   "fr_mix": {
    "files": [
     "blender/moving_water.py",
-    "blender/moving_water_look.py"
+    "blender/moving_water_look.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -20806,7 +20844,8 @@
   },
   "fr_odd": {
    "files": [
-    "blender/shore.py"
+    "blender/shore.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -22020,7 +22059,8 @@
   },
   "fr_seacut": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/wading_look.py"
    ],
    "kind": "derived"
   },
@@ -22134,7 +22174,8 @@
   },
   "fr_sh_a": {
    "files": [
-    "blender/shore.py"
+    "blender/shore.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -22146,7 +22187,8 @@
   },
   "fr_sh_n": {
    "files": [
-    "blender/shore.py"
+    "blender/shore.py",
+    "blender/wading.py"
    ],
    "kind": "derived"
   },
@@ -23527,6 +23569,31 @@
    ],
    "kind": "derived"
   },
+  "fr_wade_deck": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_wade_sea": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wading": {
+   "files": [
+    "blender/wading.py",
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wading_foam": {
+   "files": [
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wake": {
    "files": [
     "blender/surroundings.py",
@@ -23837,6 +23904,43 @@
     "blender/coolant.py",
     "blender/ground_looks.py",
     "blender/maker_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_film": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_high": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_node": {
+   "files": [
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_on": {
+   "files": [
+    "blender/materials.py",
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_rest": {
+   "files": [
+    "blender/wading_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_sand": {
+   "files": [
+    "blender/wading_machine.py"
    ],
    "kind": "derived"
   },

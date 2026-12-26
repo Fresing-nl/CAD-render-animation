@@ -568,6 +568,8 @@
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -934,6 +936,8 @@
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1069,6 +1073,8 @@
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -11178,6 +11184,58 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Kind of soil"
+},
+{
+"id": "motion.wading",
+"title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_deck",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key wet marks, foam and waves round every leg by hand, and measure the water along the way"
+],
+"headline": true,
+"short": "Into the sea"
+},
+{
+"id": "motion.wading_cut",
+"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_cut",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea-cut",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cut the sea open"
 },
 {
 "id": "view.measure",

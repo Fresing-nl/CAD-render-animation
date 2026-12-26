@@ -161,6 +161,8 @@ def _state(layout, context, scene, item) -> None:
         wrap(layout, context, DR.SAID[0], icon="ERROR", alert=True)
     for t in notes[:4]:
         wrap(layout, context, t[0].upper() + t[1:], icon="INFO")
+    from . import ops_wading
+    ops_wading.draw(layout, context, scene, item)                  # task 0874: how deep its way goes into the sea
 
 
 def draw_step(context, box, col, scene, a, b) -> None:

@@ -390,6 +390,8 @@
  ["universal joint between two shafts", ["ready-joints"]],
  ["a spindle that moves its nut", ["ready-joints"]],
  ["a pin that slides in a slot", ["ready-joints"]],
+ ["my machine drives from the beach into the sea", ["drive-into-sea"]],
+ ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]],
  ["dust when digging in dry sand", ["live-ground-look"]],
  ["cloud of sand under water", ["live-ground-look"]]
 ]

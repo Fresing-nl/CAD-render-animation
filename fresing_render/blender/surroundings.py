@@ -41,7 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
-from . import underwater
+from . import underwater, wading, wading_look
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -2957,6 +2957,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
     underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
+    wading_look.detach(mat)                        # task 0874: the foam round machines (put back with the next picture)
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "water"
@@ -3037,6 +3038,7 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
     try:
         still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
         still += [["float", it.uid] for it in scene.fresing.floating.items if it.uid]         # task 0840b
+        still += [["wades", n] for n in sorted(wading.names(scene))]                          # task 0874
     except Exception:
         still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
@@ -3110,7 +3112,7 @@ def _still_names(scene) -> set:
     everything under them in the CAD structure): they do not float."""
     from . import floaters, vessel_motion
     try:
-        marks = floaters.names(scene)                  # task 0840b: what floats by itself has its own ring of foam
+        marks = floaters.names(scene) | wading.names(scene)        # task 0874: what drives through the sea; task 0840b: what floats by itself has its own ring of foam
         if len(vessel_motion.settings(scene).still):
             marks |= {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
     except Exception:
