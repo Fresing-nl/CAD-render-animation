@@ -69,6 +69,8 @@ HOOK = "step hook: "
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "add_drag": "Letting go presses the row's own button at that moment (fresing.key_add, called with its undo step): one "
+                "step, as a click; the drag itself writes nothing (task 0856d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",

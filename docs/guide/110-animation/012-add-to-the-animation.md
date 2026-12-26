@@ -26,6 +26,20 @@ What is in the list:
 
 An empty group says how to get its first one. Above ten rows a search field shortens the list.
 
+<a id="drag-onto-the-time-line"></a>
+**Or drag the row to its moment.** Press a row, hold the mouse button and pull it onto the time line:
+
+<img src="img/add_drag.png" alt="The pose Low is held over the time line at 8 seconds: a green key, the see-through move to it, a line at the moment and the words Low at 8 s, the move takes 2 s">
+
+- A see-through bar shows where it lands and what the moves beside it become. The words beside the mouse say the time.
+- It lands on half seconds, on the ends of the steps and on the playhead. Hold **Shift** for any frame.
+- Over a key that is there already the words say **instead of …**: the new one takes its place.
+- Near the left or right side the time line moves along.
+- Let go: it stands there, and the film is built. **Ctrl+Z** takes it off again.
+- **Esc**, the right mouse button, or letting go anywhere else (also back on the row): nothing happens.
+- While the film plays the rows cannot be dragged: stop it first (Space).
+- *"The time line is too low to show it"*: drag the top edge of the time line up, then you see the bars too.
+
 **The same list is on the time line itself:** a right click, **Add here**, puts something at the mouse; **Add** in its
 header puts it at the playhead.
 

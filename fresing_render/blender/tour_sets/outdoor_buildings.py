@@ -10,7 +10,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor_buildings", "Buildings on the ground", "test_crane_a.step", added="0.2.626", order=498)
+@tour_set("outdoor_buildings", "Buildings on the ground", "test_crane_a.step", added="0.2.626", changed="0.2.685", order=498)
 def build_outdoor_buildings(b: Build):
     """Task 0630b: the test site round the crane, seen from high in front of the hall."""
     from .. import maker_site

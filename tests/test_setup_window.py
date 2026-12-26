@@ -182,7 +182,7 @@ def draw_every_step(sc) -> dict:
 
 def test_the_table_of_set_ups():
     assert list(ui_setup.SETUPS) == ["CNC", "MECH", "CRANE_MOBILE", "CRANE_CRAWLER", "CRANE_KNUCKLE", "CRANE_OTHER",
-                                       "VEHICLE", "TRACKED", "PLATFORM", "SWASHPLATE"]
+                                       "VEHICLE", "TRACKED", "PLATFORM", "CRANE_AFRAME", "SWASHPLATE"]
     # (task 0203: Set up a crane, four kinds; task 0847a: a vehicle; task 0868a: a tracked machine; 0857e: a platform; 0857g: a swashplate)
     kinds = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["setup_kind"].enum_items
     assert [e.identifier for e in kinds] == list(ui_setup.SETUPS), "props.py and SETUPS list the same set-ups"
@@ -200,7 +200,8 @@ def test_the_table_of_set_ups():
 def test_every_step_draws_on_an_empty_scene(tmp_path):
     sc = new_scene(tmp_path)
     drawn = draw_every_step(sc)
-    assert len(drawn) == 9 + 14 + 13 + 13 + 9 + 5 + 5 + 4 + 3  # CNC, mechanism, the four crane kinds (task 0203), a vehicle (0847a), 0868a, 0857e, 0857g
+    # CNC + mechanism, the four crane kinds (task 0203; 0858b: two and one steps more), an A-frame, a vehicle (0847a), 0868a, 0857e, 0857g
+    assert len(drawn) == 9 + 14 + 13 + 15 + 11 + 11 + 5 + 5 + 4 + 3
     for (kind, k), seen in drawn.items():
         assert not ui_setup.is_done(bpy.context, kind, k), (kind, k)
         assert not seen["errors"], (kind, k, seen["errors"])

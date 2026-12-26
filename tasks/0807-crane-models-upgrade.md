@@ -438,3 +438,67 @@ time in `tools/ci_times.json`, so the planner puts it with 40 others: record a g
 
 **Open:** a fly jib and a front stabiliser (they change the rig and the charts: a task of their own if the owner wants them); a worn crane on a web page
 shows an even faded look, without rust in its exact places.
+
+## Report – 0807e (the ship's deck crane, the test crane, pictures)
+
+**Chat / date:** Claude Code on the web, 24 – 25 Dec 2026, Opus · Medium (right for this).
+
+**What changed:**
+- **The ship's deck crane** (new `demo_model/deck_crane.py`, from the cranes' kit): round pedestal with door, ladder, platform and
+  railings; machinery house; cab with a view down; box boom with hoses and work lamps; ball hook; plate "SWL 10 t". **Two luffing
+  cylinders** hold the boom and follow **DECK CRANE: Luff**. Its five joints, hoist wire, drum and hook point are as before.
+- **The test crane** (`tools/make_test_crane.py`): rails, wheels on both sides, a hoist with ribbed motor and grooved drum, hatch, fork
+  pockets, bolted cylinder gland. Its parts, names, joints, sizes and the faces the lessons click are as before.
+- **Crane list:** the pictures of the 12 cranes made again, larger in the frame (`tools/make_lifting_cranes.py`).
+- **Guide:** new demo_crane, demo_overview, condition, render_crane, cutaway, decals, looks, app_after_import, view_joints, view_hover,
+  view_right_click, lifting_marks_camera; the demo's text.
+- The ship's file is written with the cranes' small STEP writer. PC check `heavy.demo` and the tour's demo stop check the cylinders.
+
+**Pictures** (`tasks/0807/e/`, before beside now): `deck_crane_whole`, `_base`, `_head`; `test_crane_whole`, `_trolley`, `_foot`, `_other`;
+`crane_list` (upper three rows before, lower three now).
+
+**Measured** (4-core web machine, no graphics card, Normal; one import each, that machine's speed moved by up to half within the evening):
+
+| | STEP kB | Parts placed | Triangles placed | Import s |
+| --- | --- | --- | --- | --- |
+| Demo ship | 12,441 -> 6,970 | 107 -> 200 | 490,389 -> 705,707 | 5.0 -> 7.0 |
+| Test crane | 1,284 -> 680 | 21 -> 21 | 11,332 -> 20,524 | about 1 – 2, before and now |
+
+Making the demo project: 59 -> 68 s. Moving the whole ship: 0.2 -> 0.4 ms an update. **Drawing time was not measured.** The 12 crane
+STEP files are not changed by this part.
+
+**Tested:**
+- New `tests/test_deck_crane.py` (11): one sound solid per part, nothing inside anything else at four luff and four slew angles, cylinder
+  stroke. `test_demo_project.py`: the cylinders stay on their pins while the boom moves. Test crane: no part inside another.
+- About 3,200 local tests on the test crane, then the areas again after each change of its shape.
+- No separate tester (subagent): the second AI's review follows after the merge.
+- GitHub: two `[full run]`s. The first (51695127970) was red in three jobs: Measure's click snapped to a corner of a fork pocket (pockets
+  moved), the size limit of `outdoor.blend`, the recorded step list. The second (51706945390, commit d908afb7): success, 12.4 min.
+
+- **Sent back by the train on 25 Dec** (`main` had split `test_tour_clash.py` into eight files): `main` merged, both sides kept, the lists
+  written again. In the step dump six camera values are neither side's ("Boom up" and "A film with six clicks", x / y / z): `main`
+  recorded those two films with the old crane; with the new one their camera stands where this branch has it in the other films. So
+  this merge is queued with `--as-merged`. 1,004 local tests passed, then the third `[full run]` (51854342064, commit c5b7913e): green.
+- **Sent back once more on 26 Dec** (task 0847g had added its rule for the two long drives at the same lines of `test_tour_clash.py`):
+  `main` merged, both kept, the lists written again. Of 6,941 recorded values three are neither side's: the camera of `main`'s new film
+  "A film from saved scenes" (x / y / z), same reason as above, so queued with `--as-merged` again. 1,262 local tests passed; the
+  crane set's clash check takes 149 s alone (limit 190; `main` gave the set one more film). The fourth `[full run]`
+  (51884875317, commit e960b5d4): green; one piece (test suite 13) hung in the
+  checkout's `git fetch` before any test and was run again.
+- **Sent back a third time on 26 Dec**, 06:19 (while `main` had lost its files for a minute, 0914). The real conflict was the tour and
+  step lists only: `main` merged, both written again, no value left that is neither side's. No file of `main` or of this branch is
+  missing. 777 local tests passed, one skipped. The fifth `[full run]` (51944950998, commit c4ced2a2): green after one job was run again.
+- **For the lead, not from this task:** in that job `test_chips.py::test_queue_render_shows_chips` was stopped by its own 300 s limit.
+  63 s alone and 203 s beside two copies of itself on the web machine, 123 s recorded on GitHub: probably a slow runner (not proved).
+
+**Limits in tests that I changed, and why:**
+- `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
+- `test_compat_projects.py`: `outdoor.blend` may be 1.7 instead of 1.5 MB (it is 1.6: the crane has twice the triangles).
+- `test_showroom.py`, wall test: the median of five pictures instead of one, limit 0.04 instead of 0.03. Render noise alone reached 0.03
+  on the crane's small bright parts; calmed it is 0.030, and 0.027 with the old crane.
+
+**Open points:**
+- `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails on this web machine (camera 1 degree off at one moment), **also
+  without this task's changes**. GitHub's Linux runners skip it (no browser), so nobody sees it there. Worth a look by the Web lane.
+- Guide pictures in which the test crane is small still show the old one (`xviews_*`, `view_find_joints`, `view_part_show_looks` …).
+- An existing demo project keeps its old deck crane; make the demo again to get the new one.

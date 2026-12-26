@@ -432,6 +432,42 @@ def joints_follow_curve(ctx):
             f"{worst['Carrier']:.5f}°; a circle is refused")
 
 
+@line("joints.ready", "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot", "0.2.688",
+      what="The six ready joints are made on the test model from the clicks a user makes and put in 40 positions: every part "
+           "stands where its real machine would hold it; one is taken apart and one removed, nothing jumps", order=589)
+def joints_ready(ctx):
+    import math
+
+    from ...blender import joint_sets, joints, ready_joints_example as X
+    from ...core import joint_sets as J
+    from ..checks import READY_JOINTS
+    scene = ctx.fresh(READY_JOINTS)
+    names = X.set_up_test_model(scene)
+    _check(len(joint_sets.every(scene)) == 6, f"{len(joint_sets.every(scene))} ready joints, not 6")
+    worst = {}
+    for k in range(40):
+        s = lambda m, n, k=k: m * math.sin(n * k + 0.3)                                         # noqa: E731
+        X.put(scene, J.BALL, tilt1=s(170, 0.7), tilt2=s(170, 1.1), turn=s(180, 1.9))
+        X.put(scene, J.UNIVERSAL, **{"in": 27.0 * k - 500})
+        X.put(scene, J.SCREW, turn=s(3600, 1.3))
+        X.put(scene, J.CYLINDRICAL, along=s(100, 0.9), turn=s(360, 1.7))
+        X.put(scene, J.FLAT, x=s(100, 0.8), y=s(100, 1.2), turn=s(180, 0.5))
+        X.put(scene, J.SLOT, along=s(120, 1.0), turn=s(90, 0.6))
+        _update()
+        for kind, off in X.test_errors(scene).items():
+            worst[kind] = max(worst.get(kind, 0.0), off)
+    _check(len(worst) == 6 and max(worst.values()) < 0.02, f"a part stands beside its joint (mm): {worst}")
+    hook = _ob(scene, "HOOK")
+    before = hook.matrix_world.copy()
+    joint_sets.take_apart(scene, joint_sets.find(scene, names[J.BALL]))
+    joint_sets.remove(scene, joint_sets.find(scene, names[J.FLAT]))
+    _update()
+    _check((hook.matrix_world.translation - before.translation).length < 1e-6, "the hook jumped when its joint was taken apart")
+    _check(len(joint_sets.every(scene)) == 4 and len(scene.fresing.joints) == 12
+           and joints.find(scene, "Hook: tilt 1") is not None, "taking apart or removing went wrong")
+    return "every part to " + ", ".join(f"{J.KINDS[k].name.lower()} {v:.4f}" for k, v in worst.items()) + " mm in 40 positions"
+
+
 @line("joints.mechanism", "Mechanisms: scissor lift height, slider-crank", "0.2.26",
       what="A 3-stage scissor lift is made from its arms (pins found by themselves): the platform goes to 1.5 m "
            "and every arm follows; a slider-crank's piston sits where the formula says", order=590)
@@ -1143,6 +1179,48 @@ def cables_lay_route(ctx):
     _check(why == "", f"the route over both tensioners is refused: {why}")
     why = paths.check_route(scene, start, [wheels[0]] + wheels[5:], None, 0.12)
     _check("'TENSIONER'" in why and "Backspace" in why, f"the route without the tensioners says: '{why}'")
+    return why[:120]
+
+
+@line("cables.wheel_side", "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave", "0.2.685",
+      what="The lay-line test model with its guide sheave clicked on its top, two clicks before the place where the "
+           "cable then runs into a tensioner: the app names the guide sheave, and on its other side the route goes free. A "
+           "click on the sheave's flat side takes the sheave, not the end of the cable (task 0851e)", order=689)
+def cables_wheel_side(ctx):
+    import numpy as np
+
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import drawn, hover, ops_drawn, paths, route_help
+    from ...blender.lessons import lay
+    scene = ctx.fresh(os.path.join(DATA, "test_lay_lesson.step"))
+
+    def cast(o, d):
+        _update()
+        return hover.cast(scene, bpy.context.evaluated_depsgraph_get(), Vector(o) * 0.001, Vector(d))
+    got = [cast(o, d) for (o, d), _name in lay.CLICKS[:9]]
+    start, wheels = drawn.spot(*got[0]), [(g[0], np.array(g[2]), False) for g in got[1:]]
+    ob = wheels[0][0]
+    c, d, reach = drawn._round_about(ob)
+    top = cast((1000 * c[0], 1000 * c[1], 9000.0), (0, 0, -1))
+    _check(top[0] == ob, f"the click for the guide sheave's top lands on '{top[0].name}'")
+    t0 = time.time()
+    why, fix = paths.route_check(scene, start, [(ob, np.array(top[2]), False)] + wheels[1:], None, 0.02)
+    ctx.metric("find the wheel on the wrong side", time.time() - t0, "s")
+    _check(fix is not None and fix["part"] == ob.name, f"the wheel on the wrong side is not found: '{why}'")
+    _check(paths.check_route(scene, start, [(ob, np.array(top[2]), True)] + wheels[1:], None, 0.02) == "",
+           "with the guide sheave on its other side the route is still refused")
+    u = np.cross(d, (0.0, 0.0, 1.0))
+    clicks = [(start["part"].name, 0, tuple(start["point"]), tuple(start["dir"]))]
+    near = c + 0.6 * reach * u / np.linalg.norm(u)
+    side = route_help.meant_wheel(scene, ob, near)
+    _check(side[0] == ob and abs(np.linalg.norm(side[1] - c) - reach) < 0.2 * reach, "the sheave's side is not its rim")
+    turn = np.array(ob.matrix_world, dtype=float)[:3, :3]
+    flat = next((p.index for p in ob.data.polygons if abs(float((turn @ np.array(p.normal)) @ d)) > 0.999), None)
+    _check(flat is not None, "the guide sheave has no flat side")
+    what = ops_drawn.click_does(scene, clicks, ob, flat, tuple(near), tuple(d))[0]
+    _check(what == "wheel", f"a click on the sheave's flat side is taken as '{what}'")
     return why[:120]
 
 

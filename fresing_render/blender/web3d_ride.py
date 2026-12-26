@@ -28,7 +28,8 @@ difference – so it stays on its wheels *and* on the seabed at any moment, and 
 
 A thing whose carriers are all its own (a CAD cable on the ship) needs nothing of this: its file is what it was.
 
-A vessel that sails stands still on the page (``vessel_sail.web_left_out``): what lies on the seabed under it goes along with her
+Vessels that sail and things that float (task 0844b): with the page's tick each has groups of its own (``web3d_sail``) and stands
+exactly as in the app; the seabed is the world's. Without it a vessel that sails stands still on the page: what lies on the seabed under it goes along with her
 way (``_way``), only heave, roll and pitch are taken out. A bed that moves aft with the payout is the page's own bed's.
 """
 
@@ -229,7 +230,8 @@ class Rides:
         self.job, self.scene = job, job.scene
         self.items: dict = {}
         self.vessel = None                  # the page's vessel motion (``st["vessel"]``) or None
-        self.modes = web3d_env.vessel_modes(self.scene) if vessel_motion.effective(self.scene) else {}
+        self.sail = job._sail               # task 0844b: vessels that sail, things that float (web3d_sail.Sail) or None
+        self.modes = web3d_env.vessel_modes(self.scene) if vessel_motion.effective(self.scene) and not self.sail else {}
         self._groups: dict = {}
         self._kept: dict = {}
         self._frame = None
@@ -243,11 +245,15 @@ class Rides:
         sc = self.scene
         self.start = web3d_env._seconds(sc, sc.frame_start if web3d.include_animation(sc) else sc.frame_current)
         self.animated = animated
+        if self.sail is not None:
+            self.sail.on_page(block, self.start)
 
     def group_of(self, ob) -> str:
         """The page's group a thing goes in: "" with the ship, LEVEL, STILL (nothing carries it, or it is marked)."""
         if ob is None:
             return "STILL"
+        if self.sail is not None:
+            return self.sail.group_of(ob)
         if ob.name not in self._groups:
             g, x = None, ob
             while x is not None and g is None:
@@ -257,6 +263,8 @@ class Rides:
         return self._groups[ob.name]
 
     def _page(self, group: str, frame: int) -> np.ndarray:
+        if self.sail is not None:
+            return self.sail.matrix(group)
         if self.vessel is None:
             return np.eye(4)
         sc = self.scene
@@ -278,7 +286,9 @@ class Rides:
         return r.number(ob, self.group_of(ob), names(ob))
 
     def _ground(self, r: Ride) -> int:
-        """The seabed (and what a cable was let go on): under a ship it goes with her way."""
+        """The seabed (and what a cable was let go on): under a ship that lies still on the page it goes with her way."""
+        if self.sail is not None:
+            return r.number(None, "STILL", ())
         under = next((c.ob for c in r.carriers if c.ob is not None and names(c.ob) and not floats(c.ob)),
                      None)
         return r.number(under, "STILL", (GROUND,) if under is not None else ())
@@ -361,6 +371,8 @@ class Rides:
     def at(self, frame: int) -> None:
         self._frame = int(frame)
         self._kept, self._turned = {}, {}
+        if self.sail is not None:
+            self.sail.read(self._frame, self._kept)
 
     def _added(self, c: Carrier) -> np.ndarray:
         if c.ob is None:
