@@ -457,6 +457,7 @@
 "animator": [
 "animation.add",
 "animation.add_list",
+"animation.add_scenes",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
@@ -813,6 +814,7 @@
 "builder": [
 "animation.add",
 "animation.add_list",
+"animation.add_scenes",
 "animation.brand",
 "animation.build",
 "animation.clash",
@@ -971,6 +973,7 @@
 "video": [
 "animation.add",
 "animation.add_list",
+"animation.add_scenes",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
@@ -9954,6 +9957,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Add to film"
+},
+{
+"id": "animation.add_scenes",
+"title": "Saved scenes, visibility sets, labels, cards and music on the time line",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "scenes-and-music-on-the-time-line",
+"tour": [
+"film_things"
+],
+"pccheck": [
+"anim.film_things"
+],
+"lesson": "",
+"since": "0.2.681",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Scenes to film"
 },
 {
 "id": "animation.motor",

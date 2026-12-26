@@ -5528,6 +5528,22 @@
    "code": "27f1d6c8a47bd930"
   },
   {
+   "id": "anim.film_things",
+   "title": "Saved scenes, visibility sets, labels, cards and music on the time line",
+   "since": "0.2.681",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved by a drag, the title card and music; a scene that cannot go there changes nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_film_things",
+   "code": "3523173a52121867"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -7789,6 +7805,7 @@
   "_yard_ground",
   "anim_add_list",
   "anim_bars",
+  "anim_film_things",
   "anim_key_bars",
   "anim_presets",
   "anim_xview",
@@ -8523,6 +8540,7 @@
    "anim.bars",
    "anim.key_bars",
    "anim.add_list",
+   "anim.film_things",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -9117,6 +9135,7 @@
     "anim.bars",
     "anim.key_bars",
     "anim.add_list",
+    "anim.film_things",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -9296,6 +9315,7 @@
     "tour.step_bars",
     "tour.key_bars",
     "tour.add_list",
+    "tour.film_things",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -9855,6 +9875,7 @@
    "anim.bars",
    "anim.key_bars",
    "anim.add_list",
+   "anim.film_things",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",

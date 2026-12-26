@@ -20,31 +20,39 @@ def solid(p):
     u, i = np.unique(p.V.round(5), axis=0, return_inverse=True)
     T = i.reshape(-1)[p.T]
     T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-    if len(T) < 4:
+    T = closed(T)
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    if len(T) < 4 or (np.unique(e, axis=0, return_counts=True)[1] % 2).any():
         return m3.Manifold()
-    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
-    odd = np.unique(np.sort(E, 1), axis=0, return_counts=True)[1] % 2
-    if odd.any():                                                  # a sliver without width that was left out where three points lie on one line: shut
-        if odd.sum() > 9:
-            return m3.Manifold()
-        have = {tuple(e) for e in E.tolist()}
-        go = {b: a for a, b in have if (b, a) not in have}
-        while go:
-            a, q = go.popitem()
-            loop = [a]
-            while q != a and q in go:
-                loop.append(q)
-                q = go.pop(q)
-            if q != a or len(loop) < 3:
-                return m3.Manifold()
-            T = np.concatenate([T, [[loop[0], loop[k], loop[k + 1]] for k in range(1, len(loop) - 1)]])
     used, T = np.unique(T, return_inverse=True)
     return m3.Manifold(m3.Mesh(np.array(u[used], np.float32), np.array(T.reshape(-1, 3), np.uint32)))
+
+
+def closed(T, most=9):
+    """A triangle of no size at all that was left out of a large casting is put back: a hole of up to ``most`` edges."""
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    have = set(map(tuple, E.tolist()))
+    after = {b: a for a, b in have if (b, a) not in have}               # round the hole the other way
+    if not 0 < len(after) <= 4 * most:
+        return T
+    more = []
+    while after:
+        a, b = after.popitem()
+        ring = [a]
+        while b != ring[0] and b in after:
+            ring.append(b)
+            b = after.pop(b)
+        if b != ring[0] or not 3 <= len(ring) <= most:
+            return T
+        more += [(ring[0], ring[k], ring[k + 1]) for k in range(1, len(ring) - 1)]
+    return np.concatenate([T, np.array(more)])
 
 
 def meant(a: str, b: str, groups: set) -> bool:
     """A pin in what holds it, a rope on its wheel, a rocker on its tube."""
     if {a, b} == {"ROCKER", "CROSS TUBE"}:
+        return True
+    if "LIFT CLAMP" in (a, b) and any(n.startswith("CYLINDER") for n in (a, b)):       # the clamp round a lifting cylinder
         return True
     if "ROPE" in (a, b) and "HOOD" not in (a, b):
         return True

@@ -95,6 +95,9 @@ def forklift(folder):
     pic = lambda names, cols="two": pictures(folder, names, cols)                                             # noqa: E731
     key = '<div class="key"><span class="real"><i></i>the real one</span><span class="ours"><i></i>ours</span></div>'
     out = [
+        ("back", "The bumps at the back, before and after", "The counterweight has its lines drawn anew: one long curve round the back, one shoulder, one line over the fins, one arch. In the third and fourth row the truck is black gloss under "
+         "striped lights (on a good surface the stripes run in even curves) and grey with the places our new check found in red.", pic([("before_weight", "Before"), ("weight", "Now"), ("before_rear", "Before"), ("rear", "Now"), ("stripes_before", "Before, striped lights"),
+         ("stripes_after", "Now, striped lights"), ("map_before", f"Before: {m['places'][0]} places not smooth"), ("map_after", f"Now: {m['places'][1]} small ones, on dark parts and edges")])),
         ("before", "Before and after", "The forklift of round 1 and the new one, from the same place in the same light.", pic([("old_corner", "Before: round 1"), ("corner", "Now")])),
         ("sides", "From all sides", "Click a picture to see it large.", pic([("corner", "Front corner"), ("rear", "Rear corner"), ("side", "Side"), ("front", "Front"), ("back", "Rear"), ("low", "From low down")])),
         ("mast", "The mast, close", "Two rails running in each other on rollers, chains over their wheels with their anchors, hoses, lift and tilt cylinders. The paint is worn where rollers run and pallets slide.", pic([("mast", "Rails, chains, hoses"), ("wheel", "Forks' carriage, wheel, fender")])),
@@ -108,7 +111,7 @@ def forklift(folder):
          key + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m["glass"])),
         ("steps", "Steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))]
     intro = ("<p>Drawn after a real 3.5 t diesel truck of today (Linde H35): its proportions, posts, glass, mast and build. Colour, badge, name, fins and lamps are ours.</p>"
-             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The telehandler (4 t, 17 m) follows on this page after your answer.</p>")
+             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. You liked this truck; new are the smooth back, the check for smooth surfaces and that it now comes in pieces: other masts, a roof guard instead of the cab, gas or electric fit on it.</p>")
     links = [("Linde H35 – H50, data sheet", SHEET, " – our sizes, the side view and the top view come from here"), ("Linde H20 – H35, brochure", BROCHURE, " – the photos we compared with")]
     return page("The diesel forklift", intro, out, links)
 
