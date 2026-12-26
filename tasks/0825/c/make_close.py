@@ -1,6 +1,6 @@
 """Pictures of task 0825c, round 2: today's (Normal) form and the Close-up form of one thing, from the same place.
 
-    ~/venv/bin/python tasks/0825/c/make_close.py <out dir> <item> <view> [--old] [--grey] [--size 1000x750] [--samples 48]
+    ~/venv/bin/python tasks/0825/c/make_close.py <out dir> <item> <view> [--old] [--grey] [--how New|Nearly_new|Used|Worn] [--size 1000x750] [--samples 48]
 
 Items and views: the lists at the bottom. ``--old``: today's form; ``--grey``: one mid grey, a low sun from the side."""
 import math
@@ -23,6 +23,9 @@ fresing_render.register()
 
 from fresing_render.blender import gear_close_looks as BC, gear_looks  # noqa: E402
 from fresing_render.core import gear_close_beams as GC, lifting_shapes as SH  # noqa: E402
+
+
+HOW = "Worn"
 
 
 def opt(name, default=None):
@@ -118,6 +121,7 @@ def put(sc, name, old, new, M=None, kind="spreader"):
     else:
         me = BC.mesh(name, new(), M)
     ob = bpy.data.objects.new(name, me)
+    BC.set_wear(ob, HOW)
     sc.collection.objects.link(ob)
     return ob
 
@@ -172,7 +176,9 @@ def clamp(sc):
     from fresing_render.core import gear_beams as GB
     s = GB.Section(h=0.20, b=b, tw=0.009, tf=t, r=0.018) if hasattr(GB, "Section") else None
     me = BC.mesh("girder", GC.done([GC.h_beam(s, 1.2)], {}), at(0, 0, 1.6 + 0.10), (0.52, 0.54, 0.55))
-    sc.collection.objects.link(bpy.data.objects.new("girder", me))
+    ob = bpy.data.objects.new("girder", me)
+    BC.set_wear(ob, HOW)
+    sc.collection.objects.link(ob)
 
 
 def hook_block(sc):
@@ -187,7 +193,7 @@ ITEMS = {
     "lever": (hung("lever_hoist", 1.5, 0.38), {"1m": ((-0.45, -0.90, 1.80), (0, -0.03, 1.70), 50), "near": ((0.30, -0.45, 1.86), (0.0, -0.05, 1.80), 45), "3m": ((-1.3, -2.6, 1.8), (0, 0, 1.60), 110)}),
     "clamp": (clamp, {"1m": ((0.75, -0.62, 1.52), (0, -0.01, 1.56), 62), "near": ((0.40, -0.42, 1.50), (0, -0.07, 1.55), 50), "3m": ((2.2, -2.0, 1.45), (0, 0, 1.57), 150)}),
     "block": (hook_block, {"1m": ((0.55, -0.95, 1.65), (0, 0, 1.44), 50), "near": ((0.24, -0.50, 1.66), (0, 0, 1.60), 40), "bowl": ((0.20, -0.45, 1.36), (0, 0, 1.27), 40), "3m": ((1.5, -2.6, 1.75), (0, 0, 1.44), 120)}),
-    "frame": (frame, {"1m": ((2.85, -1.75, 1.95), (2.0, -0.95, 1.48), 35), "3m": ((4.2, -3.1, 2.7), (0.9, 0, 1.35), 35)}),
+    "frame": (frame, {"near": ((1.40, -0.45, 1.74), (1.02, -0.88, 1.50), 35), "1m": ((2.85, -1.75, 1.95), (2.0, -0.95, 1.48), 35), "3m": ((4.2, -3.1, 2.7), (0.9, 0, 1.35), 35)}),
 }
 
 
@@ -195,6 +201,8 @@ def main():
     out, item, view = sys.argv[1:4]
     size = tuple(int(x) for x in opt("--size", "1000x750").split("x"))
     grey = "--grey" in sys.argv
+    global HOW
+    HOW = opt("--how", "Worn").replace("_", " ")
     sc = scene(grey, size, int(opt("--samples", 48)))
     make, views = ITEMS[item]
     make(sc)
@@ -212,7 +220,7 @@ def main():
     cam.data.dof.focus_distance = (Vector(to) - Vector(eye)).length * 0.97
     cam.data.dof.aperture_fstop = 8.0
     os.makedirs(out, exist_ok=True)
-    name = f"{item}_{view}{'_grey' if grey else ''}{'_old' if '--old' in sys.argv else ''}"
+    name = f"{item}_{view}{'_grey' if grey else ''}{'_old' if '--old' in sys.argv else ''}{'_' + HOW.replace(' ', '') if '--how' in sys.argv else ''}"
     sc.render.filepath = os.path.join(os.path.abspath(out), name + ".png")
     bpy.ops.render.render(write_still=True)
     print(name, sum(len(o.data.polygons) for o in sc.objects if o.type == "MESH" and o.name != "floor"), flush=True)

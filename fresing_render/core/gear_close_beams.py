@@ -29,6 +29,13 @@ STEEL, CAST, RUBBER, CLOTH, CHAIN, YARN = range(5, 11)    # turned steel, cast a
 LOOKS = 11
 
 
+#: how much of each kind of wear a thing has, 0 … 1 (tasks/0921/WEAR-API.md; ``core.condition.KEYS`` in its order): the shape says
+#: where, these say how much. All 0 = brand new
+WEAR = ("edge", "scrape", "slide", "polish", "fade", "dirt", "dust", "rust", "streak", "grease")
+READY = {"New": (0.0,) * 10, "Nearly new": (0.08, 0.10, 0.0, 0.15, 0.03, 0.05, 0.08, 0.02, 0.0, 0.10),
+         "Used": (0.42, 0.42, 0.45, 0.85, 0.32, 0.60, 0.50, 0.32, 0.28, 0.55), "Worn": (1.0,) * 10}
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # pieces
 

@@ -124,3 +124,83 @@ def test_in_blender_its_looks_and_its_wear_arrive():
     finally:
         for q in [q for q in bpy.data.meshes if q.name.startswith("close hoist")]:
             bpy.data.meshes.remove(q)
+
+
+def test_the_amounts_have_the_names_everybody_uses():
+    from fresing_render.core import condition
+    assert GC.WEAR == condition.KEYS and all(len(v) == len(GC.WEAR) for v in GC.READY.values())
+    assert GC.READY["New"] == (0.0,) * 10
+
+
+def spread(look, how, tmp_path, kind="itself"):
+    """How uneven the plain colour of a plate is whose every spot is an edge, a rubbed place and a corner that holds dirt: the
+    standard deviation over the picture. ``kind``: the amounts stand on the thing itself, on the copy that shows it, or nowhere."""
+    import bpy
+
+    from fresing_render.blender import gear_close_looks as BC
+    sc = bpy.data.scenes.new("worn")
+    made = []
+    try:
+        me = bpy.data.meshes.new("worn plate")
+        me.from_pydata([(-.1, -.1, 0), (.1, -.1, 0), (.1, .1, 0), (-.1, .1, 0)], [], [(0, 1, 2, 3)])
+        me.attributes.new(BC.WEAR, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", [0.5] * 12)
+        me.attributes.new(BC.CUT, "FLOAT_VECTOR", "POINT")
+        me.materials.append(look())
+        ob = shown = bpy.data.objects.new("worn plate", me)
+        made += [ob]
+        if kind == "copy":
+            col = bpy.data.collections.new("worn shape")
+            col.objects.link(ob)
+            shown = bpy.data.objects.new("worn copy", None)
+            shown.instance_type, shown.instance_collection = "COLLECTION", col
+            made += [shown, col]
+        sc.collection.objects.link(shown)
+        if kind != "nowhere":
+            BC.set_wear(shown, how)
+        cam = bpy.data.cameras.new("worn")
+        cam.type, cam.ortho_scale = "ORTHO", 0.18
+        eye = bpy.data.objects.new("worn eye", cam)
+        eye.location = (0, 0, 1)
+        sc.collection.objects.link(eye)
+        made += [eye, cam, me]
+        world = bpy.data.worlds.new("worn")
+        world.use_nodes = True
+        world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+        made += [world]
+        sc.camera, sc.world, sc.render.engine = eye, world, "CYCLES"
+        sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.use_adaptive_sampling = 8, False, False
+        sc.render.resolution_x = sc.render.resolution_y = 96
+        sc.view_settings.view_transform = "Raw"
+        sc.render.image_settings.file_format = "OPEN_EXR"
+        sc.render.filepath = str(tmp_path / "worn.exr")
+        bpy.ops.render.render(write_still=True, scene=sc.name)
+        im = bpy.data.images.load(sc.render.filepath)
+        px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]
+        bpy.data.images.remove(im)
+        return float(px.std(0).max()), px.mean(0)
+    finally:
+        bpy.data.scenes.remove(sc)
+        bpy.data.batch_remove([q for q in made if q is not None])
+
+
+PAINTED = range(0, GC.LOOKS)
+
+
+@pytest.mark.parametrize("k", PAINTED)
+def test_nothing_worn_is_left_when_new(k, tmp_path):
+    from fresing_render.blender import gear_close_looks as BC
+    look = BC.mats()[k]
+    new, colour = spread(look, "New", tmp_path)
+    bare, same = spread(look, "New", tmp_path, "nowhere")
+    worn, _ = spread(look, "Worn", tmp_path)
+    print(k, "new", round(new, 4), "worn", round(worn, 4), colour.round(3))
+    assert np.allclose(colour, same, atol=1e-3) and abs(new - bare) < 1e-3                 # nobody wrote anything = brand new
+    assert worn > 1.3 * new and new < 0.05, (new, worn)
+
+
+def test_a_shared_shape_is_as_worn_as_the_thing_that_shows_it(tmp_path):
+    from fresing_render.blender import gear_close_looks as BC
+    look = BC.mats()[0]
+    new, a = spread(look, "New", tmp_path, "copy")
+    worn, b = spread(look, "Worn", tmp_path, "copy")
+    assert worn > 5 * new and np.abs(a - b).max() > 0.05

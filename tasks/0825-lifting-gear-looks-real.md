@@ -146,7 +146,14 @@ second time for 0.5 – 5 m; `blender/gear_close_looks.py` has their looks. Same
 | Spreader SB-10 / 25 / 50 | 116,000 / 138,000 / 156,000 | 250,000 |
 | Frame LF-20 | 287,000 | 250,000: four beams, eight padeyes |
 
-**Pictures:** `tasks/0825/c/close/` – per kind today's form beside Close-up from 1 m and 3 m, the same in grey; `scene.jpg` = SB-10 on the AT-40.
+**Worn or new (his answer of the evening, rule of 0921):** no wear is built in any more. The looks take ten amounts, 0 – 1, by the names of
+`tasks/0921/WEAR-API.md` (chips, scratches, slide marks, rubbed bright, faded, dirt, dust, rust, streaks, grease); the shape only says where. At 0 – also
+when nobody wrote a number – a thing is brand new; what the first round 2 pictures showed is now 1 = Worn. One place reads them (`gear_close_looks._numbers`,
+kind Instancer, so two copies of one shared shape can differ): when 0921a is on `main` it is handed to `condition.numbers`. The default "Nearly new" is
+0921's. Tested by rendering a plate of every look where all of it is edge, rubbed and corner: the same as an untouched one at New, uneven at Worn.
+
+**Pictures:** `tasks/0825/c/close/` – per kind today's form beside Close-up at New · Used · Worn, from 0.5 m, 1 m and 3 m, and the shape in grey;
+`scene.jpg` = SB-10 on the AT-40 at New, Used and Worn (only the beam: crane, shackles and slings have looks of their own).
 
 **What would fall behind beside them:** the **shackles** (0825a: smooth, one even orange), the **chain slings** (0825b: links without weld or wear), the
 **top and bottom hook of a sling** and the **wire ropes** on the hook block. In `scene.jpg` the shackles and chains show it.
@@ -157,10 +164,10 @@ hook block – [US5476247A](https://patents.google.com/patent/US5476247), [US325
 beam clamp – [US4371203A](https://patents.google.com/patent/US4371203) (left and right thread, nuts held in the plates), [girder clamps](https://www.unirope.com/?p=8642), the data sheets in `SIZES.md`;
 beams – [LEEA 059-4](https://devmain.leeaint.com/images/upload/news_docs/PDF/LEEA-059-4%20Documentation%20and%20Marking%20-%20Part%204%20Lifting%20Accessories,%20non-fixed%20load%20lifting%20attachments%20-%20version%202.pdf), [padeye with cheek plates](https://www.scribd.com/document/317940628/Padeye-Design-Cheek).
 
-**Tests:** `tests/test_gear_close_beams.py` (35).
+**Tests:** `tests/test_gear_close_beams.py` (48).
 
 **Not done yet, after the OK:** nothing in the app shows these forms yet. 0918's switch (`tasks/0918/CLOSE-API.md`, branch `claude/loving-feynman-r6oiq5`) asks a shape
-function for `lv=CLOSE`; its `close_gear.make` has to take this module's own materials and the points' wear. 0825c queues after 0918 is on `main`.
+function for `lv=CLOSE`; its `close_gear.make` has to take this module's own materials and the points' wear. The amounts come from 0921a's node. 0825c queues after 0918 is on `main`.
 Then one `[full run]`.
 
 # 0825d – What the user sees

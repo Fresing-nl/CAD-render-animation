@@ -5,7 +5,11 @@ and EEVEE.
 The paint reads what the shape says per point (``fr_wear``: edge, rubbed, dirt; ``fr_cut``: the way through a cut plate)
 and breaks it up with noise in the object's own metres: the edges chip down to primer and steel and rust there, where a
 shackle or a chain lies the steel is bright, dust and grease lie in the corners and on what looks up. Nothing repeats.
-Two of the same differ by the object's own random number."""
+Two of the same differ by the object's own random number.
+
+**How much** is never in a look (task 0921): ten amounts on the thing that shows the shape (``core.gear_close_beams.WEAR``); ``_numbers`` is
+the one place that reads them, to be handed to ``condition.numbers`` of task 0921a. All 0 – also when nobody wrote them – is brand
+new: no chip, rust, scratch, stain or dust."""
 
 from __future__ import annotations
 
@@ -16,8 +20,46 @@ from ..core import gear_close_beams as core
 from .materials import _Nodes
 
 PREFIX = "FR close "
-VERSION = 4                       # raise it when a look changes: the materials are made again
+VERSION = 6                       # raise it when a look changes: the materials are made again
 WEAR, CUT = "fr_wear", "fr_cut"
+HOW = tuple(f"fr_how_{i}" for i in range(4))       # on the drawn object, three amounts each in the order of core.WEAR
+GROUP = PREFIX + "how worn"
+
+
+def set_wear(ob, how) -> None:
+    """``how``: one of ``core.READY`` or the amounts 0 – 1 in the order of ``core.WEAR``. For pictures and tests until 0921a's sliders."""
+    all_ = [min(1.0, max(0.0, float(x))) for x in (core.READY[how] if isinstance(how, str) else how)] + [0.0, 0.0]
+    for i, name in enumerate(HOW):
+        ob[name] = all_[3 * i:3 * i + 3]
+    ob.update_tag()
+
+
+def _numbers():
+    """The node group that gives the amounts of the thing that shows the shape: kind Instancer, for a Close-up form is shared (Object
+    would give 0 there)."""
+    ng = bpy.data.node_groups.get(GROUP)
+    if ng is not None:
+        return ng
+    ng = bpy.data.node_groups.new(GROUP, "ShaderNodeTree")
+    out = ng.nodes.new("NodeGroupOutput")
+    for i, name in enumerate(core.WEAR):
+        ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketFloat")
+        if i % 3 == 0:
+            a, s = ng.nodes.new("ShaderNodeAttribute"), ng.nodes.new("ShaderNodeSeparateXYZ")
+            a.attribute_type, a.attribute_name = "INSTANCER", HOW[i // 3]
+            ng.links.new(a.outputs["Vector"], s.inputs[0])
+        ng.links.new(s.outputs[i % 3], out.inputs[i])
+    return ng
+    ng = bpy.data.node_groups.new(GROUP, "ShaderNodeTree")
+    out = ng.nodes.new("NodeGroupOutput")
+    for i, name in enumerate(core.WEAR):
+        ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketFloat")
+        if i % 3 == 0:
+            a, s = ng.nodes.new("ShaderNodeAttribute"), ng.nodes.new("ShaderNodeSeparateXYZ")
+            a.attribute_type, a.attribute_name = "OBJECT", HOW[i // 3]
+            ng.links.new(a.outputs["Vector"], s.inputs[0])
+        ng.links.new(s.outputs[i % 3], out.inputs[i])
+    return ng
 
 
 class _B(_Nodes):
@@ -29,6 +71,12 @@ class _B(_Nodes):
         s = self.node("ShaderNodeSeparateXYZ", -1950, 500)
         self.put(s.inputs[0], a.outputs["Vector"])
         return s.outputs[0], s.outputs[1], s.outputs[2]
+
+    def how(self) -> dict:
+        """The amounts of ``core.WEAR``, by name."""
+        n = self.node("ShaderNodeGroup", -2400, 800)
+        n.node_tree = _numbers()
+        return {k: n.outputs[k] for k in core.WEAR}
 
     def place(self):
         """The object's metres, moved by its own random number (two copies are not worn alike)."""
@@ -137,7 +185,11 @@ def paint(name: str, rgb, rough: float = 0.36, cast: bool = False, weld: bool = 
         return mat
     b = _B(mat.node_tree)
     edge, rub, dirt = b.mask()
+    how = b.how()
     p = b.place()
+    # chips come early at the edges and spread slowly; what hangs in a hole takes longer to wear it bright
+    chips = b.math("MULTIPLY", b.math("POWER", how["edge"], 0.28, x=-2100, y=900), wear, x=-2000, y=900)
+    bared = b.math("POWER", how["polish"], 0.55, x=-2100, y=1000)
     big = b.noise(p, 6.0, 4.0, x=-1700, y=900)
     mid = b.noise(p, 55.0, 5.0, x=-1700, y=700)
     fine = b.noise(p, 420.0, 4.0, x=-1700, y=550)
@@ -150,49 +202,59 @@ def paint(name: str, rgb, rough: float = 0.36, cast: bool = False, weld: bool = 
     flake = b.math("ADD", b.math("MULTIPLY", r1, 0.30, x=-1450, y=-50), b.math("MULTIPLY", r2, 0.16, x=-1450, y=-200), x=-1300, y=-100)
     where = b.math("MULTIPLY", edge, b.math("ADD", b.math("ADD", 0.30, b.math("MULTIPLY", much, 0.30, x=-1400, y=350), x=-1300, y=350), flake, x=-1200, y=300),
                    x=-1100, y=350)
-    gone = b.math("ADD", b.math("MULTIPLY", where, wear, x=-1000, y=350), rag, x=-900, y=500)
-    gone = b.math("ADD", gone, b.math("MULTIPLY", rub, 0.95, x=-1200, y=400), x=-1050, y=500)
+    gone = b.math("ADD", b.math("MULTIPLY", where, chips, x=-1000, y=350), rag, x=-900, y=500)
+    gone = b.math("ADD", gone, b.math("MULTIPLY", rub, b.math("MULTIPLY", bared, 0.95, x=-1300, y=450), x=-1200, y=400), x=-1050, y=500)
     d, rnd = b.cells(p, 34.0, -1700, 200)
     knock = b.math("MULTIPLY", b.step(rnd, 0.93, 0.02, -1400, 200), b.math("SUBTRACT", 0.22, b.math("ADD", d, b.math("MULTIPLY", fine, 0.16, x=-1500, y=120), x=-1400, y=120), x=-1300, y=150),
                    x=-1200, y=200)
-    gone = b.math("ADD", gone, b.math("MULTIPLY", knock, 5.0 * wear, x=-1100, y=200), x=-950, y=450)
-    primer = b.step(gone, 1.20, 0.010, -800, 500)
-    bare = b.step(gone, 1.255, 0.018, -800, 350)
-    bright = b.step(b.math("ADD", rub, b.math("MULTIPLY", mid, 0.5, x=-1000, y=0), x=-900, y=0), 0.88, 0.16, -800, 0)
+    gone = b.math("ADD", gone, b.math("MULTIPLY", knock, b.math("MULTIPLY", how["edge"], 5.0 * wear, x=-1200, y=100), x=-1100, y=200), x=-950, y=450)
+    some = b.step(b.math("MAXIMUM", how["edge"], how["polish"], x=-1050, y=600), 0.012, 0.010, -950, 600)             # (0 is 0: no chip by chance)
+    primer = b.math("MULTIPLY", b.step(gone, 1.20, 0.010, -800, 500), some, x=-700, y=500)
+    bare = b.math("MULTIPLY", b.step(gone, 1.255, 0.018, -800, 350), some, x=-700, y=350)
+    bright = b.math("MULTIPLY", b.step(b.math("ADD", rub, b.math("MULTIPLY", mid, 0.5, x=-1000, y=0), x=-900, y=0), 0.88, 0.16, -800, 0), some, x=-700, y=0)
     # the paint: never one even colour
     base = _lin(rgb)
     deep = tuple(x * q for x, q in zip(base[:3], (0.80, 0.72, 0.62))) + (1.0,)
     pale = tuple(min(1.0, x * 0.93 + 0.045) for x in base[:3]) + (1.0,)
-    col = b.mix("RGBA", b.map(b.math("ADD", b.math("MULTIPLY", big, 0.55, x=-900, y=950), b.math("MULTIPLY", mid, 0.45, x=-900, y=900), x=-800, y=950), 0.40, 0.62, 0.0, 0.45, x=-700, y=900), base, pale, x=-550, y=900)
-    col = b.mix("RGBA", b.math("MULTIPLY", b.step(mid, 0.60, 0.12, -700, 800), 0.28, x=-600, y=800), col, deep, x=-450, y=850)
-    scr = b.scratches(p)
+    tone = b.map(b.math("ADD", b.math("MULTIPLY", big, 0.55, x=-900, y=950), b.math("MULTIPLY", mid, 0.45, x=-900, y=900), x=-800, y=950), 0.40, 0.62, 0.25, 1.0, x=-700, y=900)
+    col = b.mix("RGBA", b.math("MULTIPLY", tone, b.math("MULTIPLY", how["fade"], 0.60, x=-800, y=1000), x=-650, y=950), base, pale, x=-550, y=900)
+    old = b.math("MULTIPLY", b.math("MAXIMUM", how["fade"], how["dirt"], x=-900, y=750), 0.78, x=-800, y=750)
+    col = b.mix("RGBA", b.math("MULTIPLY", b.math("MULTIPLY", b.step(mid, 0.60, 0.12, -700, 800), 0.36, x=-600, y=800), old, x=-500, y=780), col, deep, x=-450, y=850)
+    scr = b.math("MULTIPLY", b.scratches(p), how["scrape"], x=-650, y=650)
     g = b.node("ShaderNodeNewGeometry", -1500, 1500)
     z = b.node("ShaderNodeSeparateXYZ", -1350, 1500)
     b.put(z.inputs[0], g.outputs["Normal"])
     side = b.step(b.math("ABSOLUTE", z.outputs[2], x=-1200, y=1500), 0.45, -0.25, -1050, 1500)      # rain runs down what stands upright
     run = b.math("MULTIPLY", side, b.map(b.noise(b.stretched(p, (0.0, 0.0, 1.0), 7.0, 95.0, -1700, 1700), 1.0, 6.0, x=-1100, y=1700), 0.52, 0.76, 0.0, 0.60, x=-950, y=1700), x=-800, y=1600)
     run = b.math("MULTIPLY", run, b.step(b.noise(b.vmath("ADD", p, (1.3, 8.1, 2.2), x=-1100, y=1850), 5.5, 3.0, x=-950, y=1850), 0.53, 0.12, -800, 1850), x=-650, y=1700)
+    run = b.math("MULTIPLY", run, b.math("ADD", b.math("MULTIPLY", how["streak"], 0.60, x=-700, y=1600), b.math("MULTIPLY", how["dirt"], 0.40, x=-700, y=1500), x=-600, y=1600), x=-500, y=1650)
     col = b.mix("RGBA", run, col, tuple(x * q for x, q in zip(base[:3], (0.50, 0.42, 0.40))) + (1.0,), x=-400, y=900)
     col = b.mix("RGBA", b.math("MULTIPLY", scr, 0.55, x=-500, y=650), col, tuple(min(1.0, x * 1.15 + 0.08) for x in base[:3]) + (1.0,), x=-350, y=800)
     dust = b.math("MULTIPLY", _up(b), b.map(b.noise(p, 23.0, 9.0, x=-1100, y=1100), 0.40, 0.72, 0.03, 0.42, x=-950, y=1100), x=-800, y=1100)
     dirty = b.math("MULTIPLY", b.math("ADD", dirt, b.math("MULTIPLY", big, 0.25, x=-900, y=1300), x=-800, y=1300, clamp=True),
                    b.map(mid, 0.32, 0.62, 0.15, 0.95, x=-800, y=1400), x=-650, y=1300)
-    dirty = b.math("MULTIPLY", dirty, dirt, x=-600, y=1200, clamp=True)
+    dirty = b.math("MULTIPLY", b.math("MULTIPLY", dirty, dirt, x=-600, y=1200, clamp=True), how["dirt"], x=-450, y=1200)
+    dust = b.math("MULTIPLY", dust, how["dust"], x=-650, y=1100)
+    ring = b.math("MULTIPLY", b.math("MULTIPLY", rub, b.math("SUBTRACT", 1.0, rub, x=-900, y=1450), x=-800, y=1500), 3.4, x=-700, y=1450)      # grease is pressed out round it
+    smear = b.math("MULTIPLY", b.math("MULTIPLY", ring, b.map(mid, 0.36, 0.60, 0.0, 1.0, x=-800, y=1550), x=-600, y=1450), how["grease"], x=-500, y=1450, clamp=True)
     # the metal under it: rusty in most chips, bright where something lies on it
-    rusty = b.mix("RGBA", b.step(fine, 0.47, 0.10, -700, -300), _lin((0.33, 0.32, 0.31)), rust.color(b, 700.0, x=-900, y=-500), x=-500, y=-350)
+    rusty = b.mix("RGBA", b.math("MULTIPLY", b.step(fine, 0.47, 0.10, -700, -300), b.math("POWER", how["rust"], 0.6, x=-800, y=-400), x=-600, y=-300), _lin((0.33, 0.32, 0.31)), rust.color(b, 700.0, x=-900, y=-500), x=-500, y=-350)
     metal = b.mix("RGBA", bright, rusty, _lin((0.60, 0.59, 0.57)), x=-350, y=-300)
     col = b.mix("RGBA", primer, col, _lin((0.42, 0.40, 0.38)), x=-100, y=700)
     col = b.mix("RGBA", bare, col, metal, x=50, y=600)
     col = b.mix("RGBA", dirty, col, _lin((0.115, 0.095, 0.075)), x=200, y=600)
+    col = b.mix("RGBA", smear, col, _lin((0.075, 0.062, 0.05)), x=270, y=600)
     col = b.mix("RGBA", dust, col, _lin((0.50, 0.46, 0.40)), x=350, y=600)
-    rg = b.math("ADD", rough - 0.18, b.math("ADD", b.math("MULTIPLY", big, 0.16, x=-300, y=300), b.math("MULTIPLY", mid, 0.26, x=-300, y=380), x=-250, y=300), x=-200, y=300)
+    patch = b.math("ADD", b.math("MULTIPLY", big, 0.16, x=-300, y=300), b.math("MULTIPLY", mid, 0.26, x=-300, y=380), x=-250, y=300)
+    use = b.math("MAXIMUM", how["scrape"], how["fade"], x=-350, y=450)        # new paint is glossy and even
+    rg = b.mix("FLOAT", use, rough - 0.09, b.math("ADD", rough - 0.17, patch, x=-200, y=300), x=-150, y=300)
     rg = b.math("ADD", rg, b.math("MULTIPLY", scr, 0.22, x=-300, y=200), x=-100, y=250)
-    rg = b.mix("FLOAT", bare, rg, b.mix("FLOAT", bright, 0.72, 0.30, x=-200, y=100), x=100, y=250)
+    rg = b.mix("FLOAT", bare, rg, b.mix("FLOAT", bright, b.mix("FLOAT", how["rust"], 0.42, 0.74, x=-300, y=0), 0.30, x=-200, y=100), x=100, y=250)
     rg = b.mix("FLOAT", b.math("MAXIMUM", dust, dirty, x=150, y=400), rg, 0.80, x=250, y=250)
-    metallic = b.math("MULTIPLY", bare, b.math("ADD", 0.25, b.math("MULTIPLY", bright, 0.75, x=0, y=50), x=100, y=50), x=200, y=100)
+    metallic = b.math("MULTIPLY", bare, b.math("MAXIMUM", b.math("SUBTRACT", 1.0, how["rust"], x=0, y=-20), b.math("ADD", 0.25, b.math("MULTIPLY", bright, 0.75, x=0, y=50), x=50, y=50), x=100, y=50), x=200, y=100)
     wavy = b.noise(p, 15.0, 2.0, x=-700, y=-1150)                   # no plate is quite flat
     # relief: the metal's own skin, the cut edge's drag lines, the paint's step at a chip, its orange peel
-    n = b.bump(wavy, 0.0011, 0.6, None, -400, -1150)
+    n = b.bump(wavy, 0.0007, 0.6, None, -400, -1150)
     if cast:
         rough_skin = b.math("ADD", b.math("MULTIPLY", b.noise(p, 260.0, 4.0, x=-700, y=-900), 0.6, x=-550, y=-900), b.noise(p, 900.0, 2.0, x=-700, y=-1000), x=-400, y=-900)
         n = b.bump(b.math("MULTIPLY", rough_skin, b.math("SUBTRACT", 1.0, b.math("MULTIPLY", bright, 0.88, x=-500, y=-1050), x=-400, y=-1050), x=-300, y=-950), 0.0006, 0.6, n, -200, -900)
@@ -220,30 +282,42 @@ def metal(name: str, rgb, rough: float, spots=(0.60, 0.60, 0.57), spot: float = 
         return mat
     b = _B(mat.node_tree)
     edge, rub, dirt = b.mask()
+    how = b.how()
+    aged = b.math("MAXIMUM", how["edge"], how["scrape"], x=-2000, y=900)      # its skin goes dull and blotchy
+    rub = b.math("MULTIPLY", rub, how["polish"], x=-1800, y=600)
     p = b.place()
     big = b.noise(p, 24.0, 5.0, x=-1700, y=900)
     fine = b.noise(p, 520.0, 4.0, x=-1700, y=600)
     d, rnd = b.cells(p, 210.0, -1700, 300)
-    col = b.mix("RGBA", b.map(rnd, 0.0, 1.0, 0.0, 0.55, x=-900, y=800), _lin(rgb), _lin(tuple(x * 0.80 for x in rgb)), x=-750, y=800)
+    col = b.mix("RGBA", b.math("MULTIPLY", rnd, b.math("ADD", 0.08, b.math("MULTIPLY", aged, 0.47, x=-1000, y=850), x=-950, y=850), x=-900, y=800), _lin(rgb), _lin(tuple(x * 0.80 for x in rgb)), x=-750, y=800)
     white = b.math("MULTIPLY", b.step(b.math("ADD", big, b.math("MULTIPLY", fine, 0.25, x=-1200, y=600), x=-1100, y=650), 0.72, 0.09, -950, 650), spot, x=-800, y=650)
+    white = b.math("MULTIPLY", white, how["rust"], x=-700, y=650)
     col = b.mix("RGBA", white, col, _lin(spots), x=-600, y=750)
     r0 = b.math("ADD", b.math("MULTIPLY", edge, 0.16, x=-1200, y=400), b.math("MULTIPLY", dirt, 0.12, x=-1200, y=300), x=-1050, y=350)
     r0 = b.math("ADD", r0, b.math("ADD", b.math("MULTIPLY", big, 0.6, x=-1050, y=250), b.math("MULTIPLY", fine, 0.4, x=-1050, y=150), x=-900, y=250), x=-800, y=350)
-    rusty = b.math("MULTIPLY", b.step(r0, 0.80 - 0.18 * rust_at, 0.05, -650, 350), min(1.0, 0.4 + rust_at), x=-500, y=350)
+    rusty = b.math("MULTIPLY", b.step(b.math("ADD", r0, b.math("MULTIPLY", b.math("SUBTRACT", how["rust"], 1.0, x=-900, y=450), 0.17, x=-800, y=450), x=-700, y=400), 0.80 - 0.18 * rust_at, 0.05, -650, 350), min(1.0, 0.4 + rust_at), x=-500, y=350)
+    rusty = b.math("MULTIPLY", rusty, b.math("MULTIPLY", how["rust"], 3.0, x=-600, y=250, clamp=True), x=-450, y=400)
     rusty = b.math("MULTIPLY", rusty, b.math("SUBTRACT", 1.0, rub, x=-500, y=250, clamp=True), x=-350, y=350)
     col = b.mix("RGBA", rusty, col, rust.color(b, 800.0, x=-900, y=-300), x=-200, y=700)
     oily = b.math("MULTIPLY", dirt, b.map(big, 0.30, 0.60, 0.25, 1.0, x=-500, y=100), x=-350, y=100)
-    oily = b.math("MULTIPLY", oily, grease, x=-200, y=100)
+    oily = b.math("MULTIPLY", oily, b.math("MULTIPLY", how["grease"], grease, x=-300, y=50), x=-200, y=100, clamp=True)
     col = b.mix("RGBA", oily, col, _lin((0.085, 0.070, 0.055)), x=0, y=650)
     col = b.mix("RGBA", b.math("MULTIPLY", rub, 0.8, x=0, y=500), col, _lin((0.70, 0.69, 0.67)), x=150, y=650)
-    scr = b.scratches(p, 0.60)
-    rg = b.math("ADD", rough - 0.17, b.math("ADD", b.math("MULTIPLY", big, 0.34, x=-300, y=0), b.math("MULTIPLY", rnd, 0.10, x=-300, y=60), x=-200, y=0), x=-150, y=0)
+    dust = b.math("MULTIPLY", b.math("MULTIPLY", _up(b), b.map(b.noise(p, 30.0, 8.0, x=-200, y=1100), 0.38, 0.70, 0.05, 0.60, x=-50, y=1100), x=100, y=1000), how["dust"], x=200, y=950)
+    mud = b.math("MULTIPLY", b.math("MULTIPLY", dirt, b.map(big, 0.42, 0.62, 0.0, 0.7, x=-50, y=1250), x=100, y=1250, clamp=True), how["dirt"], x=200, y=1200)
+    dust = b.math("MAXIMUM", dust, mud, x=300, y=1000)
+    col = b.mix("RGBA", dust, col, _lin((0.40, 0.36, 0.30)), x=300, y=650)
+    scr = b.math("MULTIPLY", b.scratches(p, 0.60), how["scrape"], x=-300, y=-150)
+    patch = b.math("ADD", b.math("MULTIPLY", big, 0.34, x=-300, y=0), b.math("MULTIPLY", rnd, 0.10, x=-300, y=60), x=-200, y=0)
+    rg = b.mix("FLOAT", aged, b.math("ADD", max(0.12, rough - 0.12), b.math("MULTIPLY", rnd, 0.03, x=-300, y=120), x=-200, y=120), b.math("ADD", rough - 0.17, patch, x=-150, y=60),
+               x=-150, y=0)
     rg = b.math("ADD", rg, b.math("MULTIPLY", scr, 0.18, x=-150, y=-100), x=0, y=0)
     rg = b.mix("FLOAT", rusty, rg, 0.85, x=150, y=0)
     rg = b.mix("FLOAT", b.math("MULTIPLY", rub, 0.7, x=150, y=-120), rg, 0.24, x=300, y=0)
     rg = b.mix("FLOAT", oily, rg, 0.42, x=450, y=0)
-    met = b.math("MULTIPLY", b.math("SUBTRACT", 1.0, rusty, x=300, y=200), b.math("SUBTRACT", 1.0, b.math("MULTIPLY", oily, 0.8, x=300, y=100), x=400, y=100), x=500, y=200)
-    n = b.bump(b.math("ADD", fine, b.math("MULTIPLY", rusty, 0.8, x=0, y=-500), x=100, y=-500), 0.00022, 0.7, b.bump(b.noise(p, 45.0, 3.0, x=0, y=-800), 0.0006, 0.5, None, 100, -800), 250, -500)
+    rg = b.mix("FLOAT", dust, rg, 0.85, x=550, y=0)
+    met = b.math("MULTIPLY", b.math("SUBTRACT", 1.0, rusty, x=300, y=200), b.math("SUBTRACT", 1.0, b.math("MAXIMUM", b.math("MULTIPLY", oily, 0.8, x=300, y=100), dust, x=350, y=100), x=400, y=100), x=500, y=200)
+    n = b.bump(b.math("ADD", b.math("MULTIPLY", fine, b.math("ADD", 0.25, b.math("MULTIPLY", aged, 0.75, x=-200, y=-450), x=-100, y=-450), x=0, y=-450), b.math("MULTIPLY", rusty, 0.8, x=0, y=-500), x=100, y=-500), 0.00022, 0.7, b.bump(b.noise(p, 45.0, 3.0, x=0, y=-800), 0.0006, 0.5, None, 100, -800), 250, -500)
     n = b.bump(b.math("MULTIPLY", scr, -1.0, x=100, y=-700), 0.00004, lines, n, 400, -600)
     return _out(b, mat, Base_Color=col, Roughness=rg, Metallic=met, Normal=n)
 
@@ -255,17 +329,19 @@ def soft(name: str, rgb, rough: float, weave: bool = False) -> bpy.types.Materia
         return mat
     b = _B(mat.node_tree)
     edge, rub, dirt = b.mask()
+    how = b.how()
     p = b.place()
     big = b.noise(p, 18.0, 5.0, x=-1500, y=700)
     fine = b.noise(p, 700.0, 3.0, x=-1500, y=500)
     base = _lin(rgb)
-    col = b.mix("RGBA", b.map(big, 0.36, 0.66, 0.0, 0.5, x=-1200, y=700), base, tuple(x * 1.9 + 0.012 for x in base[:3]) + (1.0,), x=-1000, y=700)
+    col = b.mix("RGBA", b.math("MULTIPLY", b.map(big, 0.36, 0.66, 0.1, 0.65, x=-1200, y=700), how["fade"], x=-1100, y=750), base, tuple(x * 1.9 + 0.012 for x in base[:3]) + (1.0,), x=-1000, y=700)
     dusty = b.math("MULTIPLY", b.math("ADD", _up(b), b.math("MULTIPLY", edge, 0.6, x=-900, y=400), x=-800, y=450, clamp=True),
                    b.map(b.noise(p, 40.0, 6.0, x=-1100, y=300), 0.40, 0.70, 0.0, 0.7, x=-900, y=300), x=-650, y=450)
-    dusty = b.math("MAXIMUM", dusty, b.math("MULTIPLY", dirt, 0.6, x=-650, y=300), x=-500, y=400)
+    dusty = b.math("MAXIMUM", b.math("MULTIPLY", dusty, how["dust"], x=-580, y=450), b.math("MULTIPLY", dirt, b.math("MULTIPLY", how["dirt"], 0.6, x=-750, y=250), x=-650, y=300), x=-500, y=400)
     col = b.mix("RGBA", dusty, col, _lin((0.42, 0.39, 0.34)), x=-300, y=650)
     rg = b.math("ADD", rough - 0.08, b.math("MULTIPLY", big, 0.2, x=-500, y=100), x=-350, y=100)
-    rg = b.mix("FLOAT", rub, rg, max(0.2, rough - 0.25), x=-200, y=100)
+    rg = b.mix("FLOAT", b.math("MULTIPLY", rub, how["polish"], x=-350, y=0), rg, max(0.2, rough - 0.25), x=-200, y=100)
+    rg = b.mix("FLOAT", dusty, rg, 0.9, x=-50, y=100)
     if weave:
         s = b.node("ShaderNodeSeparateXYZ", -1500, -200)
         b.put(s.inputs[0], b.coord())

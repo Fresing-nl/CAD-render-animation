@@ -1,6 +1,7 @@
 """Task 0825c: a spreader beam and a lifting frame on a real lift – pictures at eye height and close by, and the times.
 
     ~/venv/bin/python tasks/0825/c/make_lift.py <out dir> beam|frame [--root <another checkout>] [--time] [--quick] [--close]
+        [--only eye|3m|close] [--how New,Used,Worn]
 
 ``--time``: no pictures; ms to hang the load (best of 8, this thread's processor time) and for one step of a drag, triangles."""
 import math
@@ -126,11 +127,20 @@ def main():
     shots = {"eye": (Vector((mid.x + 3.0, mid.y - 6.0, 1.7)), mid + Vector((0.1, 0, -0.35)), 32),
              "3m": (Vector((hi.x + 0.9, lo.y - 2.4, mid.z + 0.7)), Vector((hi.x - 0.9, lo.y, mid.z)), 32),
              "close": (Vector((hi.x + 0.35, lo.y - 0.75, mid.z + 0.25)), Vector((hi.x - 0.15, lo.y, mid.z - 0.05)), 35)}
-    for name, (eye, at, lens) in shots.items():
+    hows = ARGS[ARGS.index("--how") + 1].split(",") if "--how" in ARGS else [""]
+    if "--only" in ARGS:
+        shots = {k: v for k, v in shots.items() if k == ARGS[ARGS.index("--only") + 1]}
+    for how, name in ((h, n) for h in hows for n in shots):
+        eye, at, lens = shots[name]
+        if how:
+            from fresing_render.blender import gear_close_looks as BC
+            for ob in sc.objects:
+                if ob.type == "MESH" and BC.WEAR in ob.data.attributes:
+                    BC.set_wear(ob, how)
         cam.matrix_world = Matrix.Translation(eye) @ (at - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         cam.data.lens = lens
         sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = *size, 100
-        sc.render.filepath = os.path.join(out, f"{'scene_' if '--close' in ARGS else ''}{what}_{name}.png")
+        sc.render.filepath = os.path.join(out, f"{'scene_' if '--close' in ARGS else ''}{what}_{name}{'_' + how if how else ''}.png")
         bpy.context.view_layer.update()
         bpy.ops.render.render(write_still=True)
 
