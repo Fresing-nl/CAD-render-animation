@@ -9,8 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 13:02
 task 0904b · claude/ecstatic-turing-oohwwa · 33f34fdaae41b1f83f6bfd448b631e3961418df3 · run 51878775894 · no version · queued 26 Dec 13:04
+
+## On the train
+
+train 0.2.685 · train/0.2.685 · 6b14540839161ab79d290cfd554f0841262a6fcd · tasks 0883a · started 26 Dec 13:03
+task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 13:02
 
 ## Left the train
 
