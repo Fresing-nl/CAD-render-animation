@@ -13,8 +13,8 @@ from ..machine_frame import Mount
 from . import _lift as L
 from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cross, ext, few, grown, m3, rbox, rect, revolve, slab, soft, tube, turned, unit
 
-MOST = {"body": (33500, 8600, 850), "weight": (35000, 5200, 450), "cab": (26500, 6800, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1350, 110),
-        "tyre": (2800, 800, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
+MOST = {"body": (33500, 8600, 850), "weight": (35000, 4900, 450), "cab": (26500, 6200, 850), "drive": (8000, 1900, 150), "wheel": (6200, 1230, 110),
+        "tyre": (2800, 700, 90)}                                     # triangles: more for the large smooth castings, less for all the rest
 
 ROUND = ("RIM", "LOCK RING", "HUB", "WHEEL NUT")                                 # … and a thinned rim is no longer round
 WHOLE = ("STEP", "GAP", "SEAM", "DOOR", "LID", "COVER", "FENDER", "DECK PLATE", "SHIELD HOLE", "COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "GRILLE", "TANK", "BOX", "FILTER")
@@ -152,7 +152,7 @@ def cast(name, mat, f, h=.009, node="body", tol=1.0, even=None):
     if K.light() or mat == "castiron":
         return K.cast(name, mat, f, h, node, tol, even)
     even = even if K.close() or not even else 3.0
-    tol = tol if K.close() or name not in ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "CAB") else tol * 3.0
+    tol = tol if K.close() or name not in ("COUNTERWEIGHT", "SIDE COVER", "DECK BOX", "CAB") else tol * (1.8 if name == "COUNTERWEIGHT" else 3.0)
     for k, e in ((1.0, even), (.94, even), (1.07, even), (.88, even), (1.0, 0)):
         p = K.cast(name, mat, f, h * k, node, tol, e)
         if _shut(p):
