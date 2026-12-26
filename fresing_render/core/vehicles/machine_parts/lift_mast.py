@@ -186,7 +186,8 @@ def carriage(m, v):
     else:
         m.two(rbox("CARRIAGE CHEEK", "blackpaint", (x1 - x0 - .03, .02, z), ((x0 + x1) / 2, y - .01, z * .6), 0, 0))
     for zz, h in ((z * .20, .10 * s), (z * .86, .10 * s)):
-        m.add(rbox("CARRIAGE BAR", "blackpaint", (.016 * s + .004, min(v.wide, inner - .05), h), (x1 - .010 * s - .004, 0, zz), .004, 1 if m.near else 0))
+        more = max(0, (s - 1) * .02)                                    # a big truck's are thicker, to the rear: the chains hang on them
+        m.add(rbox("CARRIAGE BAR", "blackpaint", (.016 * s + .004 + more, min(v.wide, inner - .05), h), (x1 - .010 * s - .004 - more / 2, 0, zz), .004, 1 if m.near else 0))
     if m.near:
         rr = min(v.long * .42, .058 * s)
         for zz in (z * .30, z * 1.02):

@@ -49,8 +49,9 @@ class Sheet:
         self.boxes.append(((x1 - x0, 2 * half, z1 - z0), ((x0 + x1) / 2, y, (z0 + z1) / 2)))
 
 
-def drawn(kind, most=48):
-    """``make(v)`` from a function ``fn(m, v)`` that draws on a ``Sheet``; ``kind`` = whose limit of triangles it has (``machine_frame.BUDGET``)."""
+def drawn(kind, most=48, limits=()):
+    """``make(v)`` from a function ``fn(m, v)`` that draws on a ``Sheet``; ``kind`` = whose limit of triangles it has (``machine_frame.BUDGET``),
+    or ``limits`` = its own (close, near, light): the module says the same as its ``budget``."""
     def wrap(fn):
         kept = {}
 
@@ -66,7 +67,7 @@ def drawn(kind, most=48):
                     with flats_keep():
                         m = Sheet(v)
                         fn(m, v)
-                        m.parts = K.fewer(m.parts, BUDGET[kind][("close", "near", "light").index(v.level)])
+                        m.parts = K.fewer(m.parts, (limits or BUDGET[kind])[("close", "near", "light").index(v.level)])
                 finally:
                     K.DETAIL[0], LEVEL[0] = was, old
                 while len(kept) >= most:
