@@ -164,7 +164,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
-   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="next", short="Workshop cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.686", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
@@ -218,6 +218,16 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
+   tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "look up bay sizes, model the ground, lines and lamps and place every car"))  # task 0895c
+fn(id="scene.slots_here", order=1518.3, title="Slots here: parking bays and lanes on a deck, floor or yard of your own model",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_draw", guide="slots-here",
+   tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Slots here",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "draw bays and lanes on the surface round everything that stands on it"))  # task 0895c
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",

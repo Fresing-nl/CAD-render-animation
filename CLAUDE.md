@@ -43,8 +43,8 @@ review). The owner starts them by hand. **The lead tells the owner when a task s
 chat and gives the exact sentence to paste, with where, which model and which effort**, for example:
 
 > **Claude Code on the web · Opus · effort High**
-> 0013 – Drag chains. Read CLAUDE.md and TASKS.md in github.com/Fresing-nl/CAD-render-animation and do task 0013. You have
-> my permission
+> 0013 – Drag chains.
+> Read CLAUDE.md and TASKS.md in github.com/Fresing-nl/CAD-render-animation and do task 0013. You have my permission
 > to push to main: the task list and the merge train's queue, without asking me. When your full run is green, push your
 > report to your branch, queue for the merge train and end your turn.
 

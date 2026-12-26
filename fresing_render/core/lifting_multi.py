@@ -409,7 +409,7 @@ class Crane:
         self.drop = max(0.0, float(drop))
         self.data = data
         self.charts = list(charts or ())
-        self.rig = LR.Rig(data)
+        self.rig = LR.rig_for(data, plan.hold if plan is not None else None)
         self.world = np.asarray(world, float) if world is not None else placed(place, heading, self.rig.up)
         self.R = self.world[:3, :3]
         self.t = self.world[:3, 3]

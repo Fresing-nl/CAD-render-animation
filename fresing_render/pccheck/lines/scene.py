@@ -1783,10 +1783,12 @@ def camera_path(ctx):
 @line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
            "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
-           "film: the camera follows at once, without a Build", order=1565)
+           "film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead "
+           "goes in", order=1565)
 def camera_moves_line(ctx):
     from ...blender import animation, camera_moves, tour
     from ...core import camera_moves as cm
+    import bpy
     scene = ctx.fresh(CRANE_A)
     s = scene.fresing
     tour._boom_joint(scene)
@@ -1808,6 +1810,14 @@ def camera_moves_line(ctx):
         slowest = max(slowest, time.time() - t0)
         _check(b.mv_kind == move and not animation.is_stale(scene), f"{cm.KINDS[move].label}: the film asks for a Build")
     ctx.metric("follow", slowest * 1000, "ms")
+    from ...blender import ops_camera_moves
+    for move in cm.KINDS:
+        ops_camera_moves.tile(move)
+        _check(tuple(ops_camera_moves._ICONS[0][move].image_size) == (180, 180), f"no picture for {cm.KINDS[move].label}")
+    n = len(a.blocks)
+    scene.frame_set(animation.frame_of(a, animation.length_seconds(a)))
+    bpy.ops.fresing.camera_move_add(move="CRANE_DOWN", part="")
+    _check(len(a.blocks) == n + 1 and a.blocks[a.blocks_index].mv_kind == "CRANE_DOWN", "the + menu's move did not go in")
     return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
 
 
@@ -2427,7 +2437,7 @@ def overhead_crane(ctx):
             f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
 
 
-@line("scene.load_swings", "A crane's load swings when it stops", "next",
+@line("scene.load_swings", "A crane's load swings when it stops", "0.2.686",
       what="An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, "
            "None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the "
            "widest swing", order=2561)
@@ -4242,3 +4252,33 @@ def structure_parts(ctx):
     render.render_still(scene, s, "draft", filepath=png)
     ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
     return f"5 parts; a new size in {max(times):.2f} s"
+
+
+@line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
+      what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
+           "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "
+           "(processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey", order=2598)
+def scene_car_parks(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_car_park as M
+    from ..checks import DECK
+    scene = ctx.fresh(DECK)
+    _check(hasattr(bpy.ops.fresing, "car_park_draw"), "Slots here… is missing on the Outdoor tab")
+    t0 = _time.perf_counter()
+    ids = M.example(scene)
+    ctx.metric("car_parks.make", _time.perf_counter() - t0, "s")
+    note = M.check_example(scene)
+    t0 = _time.perf_counter()
+    M.change(scene, ids["yard"], fill=1.0)
+    fill = _time.perf_counter() - t0
+    ctx.metric("car_parks.fill", fill, "s")
+    n = len(M.objects(scene, ids["yard"])[(ids["yard"], "vehicles")].data.vertices)
+    _check(n == len(M.plan(M.park(scene, ids["yard"])).bays), "a full car park has a vehicle in every bay")
+    M.change(scene, ids["yard"], fill=0.5)
+    scene.camera = M.example_camera(scene, "PC check car parks")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
+    return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"

@@ -89,6 +89,7 @@
  "free_way": 3.0,
  "maker_presets": 4.0,
  "maker_generate": 6.0,
+ "car_parks": 6.0,
  "outdoor_buildings": 4.0,
  "outdoor_beach": 9.0,
  "road_junctions": 3.0,
@@ -107,5 +108,7 @@
  "parts": 3.0,
  "made_chains": 6.0,
  "vehicle_drive": 9.0,
- "groundcables": 9.0
+ "groundcables": 9.0,
+ "deck_cranes": 9.0,
+ "ship_own_cranes": 12.0
 }

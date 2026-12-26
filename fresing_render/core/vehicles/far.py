@@ -66,11 +66,11 @@ def picture(parts):
     return (np.round(255 * np.clip(col, 0, 1)).astype(np.uint8), np.round(255 * out[..., 3:]).astype(np.uint8)), views, lo
 
 
-def shell(m: Model, limit: int):
+def shell(m: Model, limit: int, wheel: float = 0.0):
     """The skin with very few triangles + boxes + eight-sided wheels -> corners (n, 3, 3) and their normals."""
     out, wheels = [], [(a, s) for a in m.axles for s in (1, -1)]
     room = limit - 12 * len(m.boxes) - sum(len(p.T) for p in m.far) - 28 * len(wheels)
-    if room < 0:                                             # many axles: a row of wheels as one block, its picture shows them apart
+    if room < 0 and wheels:                                  # many axles: a row of wheels as one block, its picture shows them apart
         rows, wheels = m.axles, []
         lo, hi = min(a.x - a.r for a in rows), max(a.x + a.r for a in rows)
         out += [(p.V[p.T], p.N[p.T]) for a in rows[:1] for s in (1, -1) for p in [rbox("w", "rubber", (hi - lo, a.w, 2 * a.r), ((lo + hi) / 2, s * a.y, a.r), 0, 0)]]
@@ -91,6 +91,15 @@ def shell(m: Model, limit: int):
     for size, at in m.boxes:
         p = rbox("b", "body", size, at, 0, 0)
         out.append((p.V[p.T], p.N[p.T]))
+    if wheel:                                                # one wheel about its own middle, the left one: no face on its inner side
+        V = np.concatenate([p.V for p in m.parts])
+        y0, y1 = V[:, 1].min(), V[:, 1].max()
+        a = np.radians(np.arange(8) * 45 + 22.5)
+        c = np.stack([wheel * np.cos(a), 0 * a, wheel * np.sin(a)], 1)
+        i, j = np.arange(8), (np.arange(8) + 1) % 8
+        T = np.concatenate([np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1), np.stack([i, 8 + i, 8 + j], 1), np.stack([i, 8 + j, j], 1)])
+        q = part("w", "rubber", np.concatenate([c + [0, y1, 0], c + [0, y0, 0]]), T[:, ::-1], 50)
+        out.append((q.V[q.T], q.N[q.T]))
     i = np.arange(8)
     j = (i + 1) % 8
     for a, s in wheels:
@@ -103,10 +112,10 @@ def shell(m: Model, limit: int):
     return np.concatenate([a for a, _ in out]), np.concatenate([b for _, b in out])
 
 
-def far(m: Model, parts, lamp_room: int):
-    """-> dict of arrays: points and normals of the corners, their places in the picture, the two pictures."""
+def far(m: Model, parts, lamp_room: int, wheel: float = 0.0):
+    """``wheel`` = the radius when it is one wheel. -> dict of arrays: points and normals of the corners, their places in the picture, the two pictures."""
     (col, msk), views, lo = picture(parts)
-    P, N = shell(m, LIMIT - lamp_room)
+    P, N = shell(m, LIMIT - lamp_room, wheel)
     H, W = col.shape[:2]
     f = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     k = (np.abs(f) * [1.0, 1.0, .8]).argmax(1)

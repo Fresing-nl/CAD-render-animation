@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _look, _shot, _surround, stop, tour_set
 
 
-@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.370", order=490)
+@tour_set("props", "Props for scale and people", "test_crane_a.step", added="0.2.124", changed="0.2.685", order=490)
 def build_props(b: Build):
     import bpy
     from mathutils import Vector

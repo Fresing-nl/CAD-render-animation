@@ -99,7 +99,8 @@ This is where the owner's wish came from (11 Dec: the rope is "a solid cable str
   **Sent back once by the train** (26 Dec 06:46, conflicts with 0912, 0880a, 0856e): `main` merged in – its short `CLAUDE.md` and its `ci_layout.py`
   taken as they are, both tasks' lines kept in `joints.py` and `ui_motion.py`, the lists written again; then a third full run (51944512468): one machine hung
   fetching the code, and `test_parts_kinds.py` ran out of the 15 minutes (12 min on that machine). The parts library's checker looked at the same sizes
-  again and again (11,366 looks, 4,712 different ones): each now once, 490 s of work became about 330 s, nothing left out. The fourth: see below.
+  again and again (11,366 looks, 4,712 different ones): each now once, 490 s of work became about 330 s, nothing left out. The fourth (51947073813): green but
+  for one more machine that hung fetching the code; that piece alone was run again: green. That makes four such hangs in four full runs.
 
 **Model · effort:** Opus · Medium, right for it. No subagents; the second AI's review comes after the merge.
 

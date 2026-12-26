@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.684", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.687", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1547,8 +1547,9 @@ stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
      "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
      "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
      "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
-     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="0.2.664",
-     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455)
+     "the step's box shows all ten as pictures; + > Camera moves adds one at the playhead, and a right-click on a part "
+     "has Fly around this and Push in to this.", where="6 Animation (Ready-made move step)", since="0.2.664",
+     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455, changed="0.2.687")
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
@@ -1999,9 +2000,10 @@ stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and "
      "the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and "
      "6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds "
-     "her place, her crane slews and lowers its hook, the rotors turn, night falls. This stop only checks that the "
-     "demo is there.",
-     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="0.2.217", shot="Tour view", check=_check_demo,
+     "her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a "
+     "ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This "
+     "stop only checks that the demo is there.",
+     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="0.2.685", shot="Tour view", check=_check_demo,
      auto=lambda ctx, scene, st: "", order=1560)
 
 
