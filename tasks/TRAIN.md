@@ -21,7 +21,7 @@ task 0856e · claude/gracious-cerf-kczixn · 119013771bba8547eb533a546faeb3d60c1
 
 ## On the train
 
-train 0.2.684 · train/0.2.684 · 8bb96cf8e8a154b7fe2b1c0ffa15efc8688ffdb3 · tasks 0883a · started 26 Dec 04:59
+train 0.2.684 · train/0.2.684 · 8bb96cf8e8a154b7fe2b1c0ffa15efc8688ffdb3 · tasks 0883a · started 26 Dec 04:59 · re-runs 1
 task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 02:04
 
 ## Left the train
