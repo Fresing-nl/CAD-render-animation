@@ -613,7 +613,7 @@ class Layout:
                 _l, w, h = p.module.size(p.v)
                 wide, high = max(wide, w), max(high, p.z + h)
             elif p.field == "roof":
-                high = max(high, p.z + (p.module.high(p.v) if raised or not p.module.power else min(.45, p.module.high(p.v))))
+                high = max(high, p.z + (p.module.high(p.v) if raised or not p.module.power else min(.70, p.module.high(p.v))))
         for s in self.stands:
             wide, high = max(wide, s.width), max(high, s.at[2] + s.height)
         return wide, high

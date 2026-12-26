@@ -9,7 +9,7 @@ import numpy as np
 from .. import machine_kit as M
 from ..kit import FRONT, SIDE, TOP, revolve, rounded, tube
 from ..train_frame import Field, Number, Option, Thing
-from ._look import LIMITS, Look, detail
+from ._look import LIMITS, Look, drawn
 
 WIRED = ("rail_loco", "rail_coach", "rail_metro", "rail_tram")
 BASE = .310                                     # the insulators' height: the frame lies on them
@@ -33,9 +33,9 @@ def insulator(at, h, r=.062, sheds=6, core=.034, mat="porcelain", cap="galv", ax
     return [q.moved(R, at) for q in out]
 
 
+@drawn
 def pantograph(v):
-    with detail(v):
-        return _pantograph(v)
+    return _pantograph(v)
 
 
 def joints(v):
@@ -161,9 +161,9 @@ def _head(s, v, w, head, n):
                 s.put(tube("HEAD SPRING", "zinc", [(x + dx * .3, y, z - .050), (x + dx * 1.45, y, z - .030)], .0135, 8))
 
 
+@drawn
 def gear_box(v):
-    with detail(v):
-        return _gear(v)
+    return _gear(v)
 
 
 def _gear(v):

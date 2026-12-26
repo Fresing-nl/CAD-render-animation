@@ -11,7 +11,7 @@ from ..kit import FRONT, SIDE, TOP, rect, revolve, rounded, tube
 from ..trains_plain.locos import ASKS
 from ..train_frame import Body
 from ._kit import sized
-from ._look import LIMITS, Look, detail
+from ._look import LIMITS, Look, drawn
 
 DROP = .31                                      # how far the hatches lie below the cabs' roofs: there the pantographs stand
 
@@ -21,9 +21,9 @@ def section(w, z):
     return [(w - .020, z(3.205)), (w - .030, z(3.232)), (w - .330, z(3.500)), (w - .440, z(3.540)), (0, z(3.550))]
 
 
+@drawn
 def body(v):
-    with detail(v):
-        return _body(v)
+    return _body(v)
 
 
 def _body(v):

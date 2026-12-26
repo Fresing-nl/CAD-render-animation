@@ -6,14 +6,14 @@ import numpy as np
 from .. import machine_kit as M
 from ..kit import FRONT, SIDE, revolve, rounded, tube
 from ..train_frame import Number, Thing
-from ._look import LIMITS, Look, detail
+from ._look import LIMITS, Look, drawn
 
 SEATED = ("rail_coach", "rail_metro", "rail_tram")
 
 
+@drawn
 def plough(v):
-    with detail(v):
-        return _plough(v)
+    return _plough(v)
 
 
 def _sheet(pts, thick=.010):
@@ -60,9 +60,9 @@ def _plough(v):
 
 
 def boxes(name, wide=1.26, deep=.55, kinds=1.0, mat="greypaint"):
+    @drawn
     def make(v):
-        with detail(v):
-            return _boxes(v, name, wide, deep, kinds, mat)
+        return _boxes(v, name, wide, deep, kinds, mat)
     return make
 
 

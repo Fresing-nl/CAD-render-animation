@@ -173,6 +173,12 @@ def face(s, q, c, v, mouth):
     q.frame("GRILLE FRAME", "black", mouth, [(-.030, -.004), (.012, -.006), (.018, .002), (.014, .016), (-.030, .020)], n=v.pick(140, 60, 20))
     P, N = front_line(q.S, [(0, z(2.165))])
     s.put(fr_badge(P[0], N[0], .175, v.close))
+    if v.close:                                                   # the locomotive's number beside the badge; the sign that warns of the wire, on the roof's edge
+        n = M.letters("905 001", .090, "white", weight=.15)
+        s.put(on_front(q, n, .345, z(2.125)))
+        for x, h in ((.30, 3.40), (1.92, 3.40)):
+            P, N = side_line(q.S, [(x, z(h))])
+            s.both([M.laid(p, M.against(P[0] + N[0] * .001, N[0])) for p in M.sticker("warn", .125)])
     # ---- the cowl: three grips to hold on to, a grating to stand on, the wipers' feet
     for y in (-.86, 0, .86):
         P, _n = front_line(q.S, [((y + t) * k, z(2.392)) for t in (-.19, -.19, -.17, 0, .17, .19, .19)])
@@ -187,6 +193,15 @@ def face(s, q, c, v, mouth):
         s.both(tube("CORNER RAIL", "blackpaint", P + N * off[:, None], .0125, v.pick(10, 6, 5), spline=v.pick(3, 0, 0)))
         for i in (0, -1):
             s.both(revolve("RAIL FOOT", "blackpaint", [(0, 0), (.024, 0), (.024, .006), (.014, .012), (0, .012)], v.pick(12, 8, 6), "z").moved(np.stack([np.cross([0, 0, 1.], N[i]), np.cross(N[i], np.cross([0, 0, 1.], N[i])), N[i]], 1), P[i]))
+
+
+def on_front(q, ps, y0, z0):
+    """Flat pieces (u, v, how far they stand out) laid on the bent front, their corner at (y0, z0); the letters run to the reader's right."""
+    out = []
+    for p in ps:
+        P, N = front_line(q.S, [(y0 + u, z0 + w) for u, w, _h in p.V])
+        out.append(replace(p, V=P + N * (.0105 + p.V[:, 2:3]), N=N * np.sign(p.N[:, 2:3] + 1e-9)))
+    return out
 
 
 def wiper(s, q, c, v, sgn):
@@ -309,7 +324,7 @@ def ladder(s, a, w, v):
 
 def box(s, a, c, v, top):
     """The crumple box that carries a buffer: plates round an open inside, two windows in its side, a tread on top, and the beam across."""
-    x0, x1, y0, y1, z0, z1 = 2.560, NOSE - .005, .500, 1.300 * c.k, .490 + a, 1.290 + a
+    x0, x1, y0, y1, z0, z1 = 2.560, NOSE - .005, .500, c.w - .030, .490 + a, 1.290 + a
     if not v.near:
         s.box("BUFFER BOX", "chassis", (x0, x1), (y0, y1), (z0, z1), 0, 0, both=True)
         s.box("END BEAM", "chassis", (x0, LONG), (-y0, y0), (.80 + a, 1.25 + a), 0, 0)
@@ -318,6 +333,13 @@ def box(s, a, c, v, top):
     win = [rounded(rect(x0 + .095, z0 + h, x1 - .080, z0 + h + .215, 0), .030, 4) for h in (.085, .500)]
     s.both(_low("BUFFER BOX SIDE", "chassis", side, SIDE, y1 - .014, y1, .004, holes=win), _low("BUFFER BOX SIDE", "chassis", side, SIDE, y0, y0 + .014, .004))
     s.both(_low("BUFFER BOX FRONT", "chassis", rect(y0 - .010, z0, y1 + .006, z1 + .004, .020, 4), FRONT, x1 - .018, x1, .004))
+    # the buffer's own flange, held by a bolt in each ear
+    ears = rounded([(.875 - .235, 1.05 - .20), (.875 - .15, 1.05 - .20), (.875 - .11, 1.05 - .165), (.875 + .11, 1.05 - .165), (.875 + .15, 1.05 - .20), (.875 + .235, 1.05 - .20), (.875 + .235, 1.05 + .20), (.875 + .15, 1.05 + .20),
+                    (.875 + .11, 1.05 + .165), (.875 - .11, 1.05 + .165), (.875 - .15, 1.05 + .20), (.875 - .235, 1.05 + .20)], [.03, .03, .03, .03, .03, .03, .03, .03, .03, .03, .03, .03], 2)
+    s.both(_low("BUFFER FLANGE", "castiron", [(y, h + a) for y, h in ears], FRONT, x1, x1 + .028, .006))
+    for y in (-.185, .185):
+        for h in (-.155, .155):
+            s.close(M.bolt((x1 + .028, .875 + y, 1.05 + a + h), (1, 0, 0), .024), both=True)
     s.both(_low("BUFFER BOX BACK", "chassis", rect(y0, z0 + .06, y1, z1, 0), FRONT, x0, x0 + .014, .002))
     for z in (z0 + .035, z0 + .395, z0 + .455):
         s.both(_low("BUFFER BOX RIB", "chassis", rect(x0 + .01, y0 + .01, x1 - .01, y1 - .012, 0), TOP, z, z + .012, .001))

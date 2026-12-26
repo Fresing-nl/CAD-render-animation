@@ -8,14 +8,14 @@ import numpy as np
 from .. import machine_kit as M
 from ..kit import FRONT, SIDE, rounded, tube
 from ..train_frame import End
-from ._look import LIMITS, Look, detail
+from ._look import LIMITS, Look, drawn
 
 APART = .875                                    # from the middle to a buffer's
 
 
+@drawn
 def screw(v):
-    with detail(v):
-        return _screw(v)
+    return _screw(v)
 
 
 def _screw(v):
@@ -46,13 +46,13 @@ def buffer(s, v, z, X, n):
     if v.near:                                                    # the greased patch in the middle, shiny from rubbing
         spot = [np.array([(face(y * k, u * k) + .0012, APART + y * k, z + u * k) for y, u in rounded([(-w * .55, -h * .60), (w * .60, -h * .52), (w * .52, h * .62), (-w * .60, h * .50)], .07, v.pick(5, 3, 2))]) for k in np.linspace(.10, 1, v.pick(6, 3, 2))]
         s.both(M.loft("BUFFER GREASE", "greased", spot))
-    prof = [(0, -.05), (.070, -.05), (.082, -.075), (.082, -.27), (0, -.27)]
+    prof = [(0, -.05), (.082, -.05), (.094, -.075), (.094, -.20), (0, -.20)]
     s.both(M.turned("BUFFER PLUNGER", "castiron", prof[::-1], n).moved(_x(), (0, APART, z)))
-    case = [(0, X), (.128, X), (.128, X + .06), (.118, X + .075), (.112, -.275), (.120, -.262), (.120, -.238), (.112, -.228), (.086, -.228), (.086, -.27), (0, -.27)]
+    case = [(0, X), (.150, X), (.150, X + .05), (.136, X + .07), (.130, -.235), (.142, -.222), (.142, -.188), (.130, -.176), (.098, -.176), (.098, -.20), (0, -.20)]
     s.both(M.turned("BUFFER CASE", "chassis", case, n).moved(_x(), (0, APART, z)))
     for k in range(4 if v.close else 0):                         # ribs from the flange to the casing
         a = math.radians(45 + 90 * k)
-        s.both(M.slab("BUFFER RIB", "chassis", [(X + .02, .105), (X + .20, .105), (X + .03, .19), (X + .02, .19)], SIDE, -.007, .007, .002, seg=1).moved(np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]), (0, APART, z)))
+        s.both(M.slab("BUFFER RIB", "chassis", [(X + .02, .125), (X + .20, .125), (X + .03, .20), (X + .02, .20)], SIDE, -.007, .007, .002, seg=1).moved(np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]), (0, APART, z)))
     fl = rounded([(APART - .205, z - .19), (APART + .205, z - .19), (APART + .205, z + .19), (APART - .205, z + .19)], .045, 4)
     s.both(M.slab("BUFFER FLANGE", "chassis", fl, FRONT, X - .004, X + .026, .005))
     for y in (-.160, .160):

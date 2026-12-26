@@ -3,6 +3,8 @@ for the big painted sheets, the machine kit's castings and plates (``machine_kit
 from __future__ import annotations
 
 import contextlib
+import functools
+from dataclasses import replace
 
 import numpy as np
 
@@ -12,6 +14,7 @@ from ..train_frame import BUDGET, LAMPS
 from ._kit import Bench
 
 KEEP = ("GRILLE BLADE", "BADGE", "CONTACT", "PANTO FRAME")                   # thinned last: one sees at once when they bend
+STEPS = {"close": (.0006, .012), "near": (.0015, .03), "light": (.006, .09)}      # how far a thinned shape may be off, metres: the first try, the last
 LIMITS = BUDGET                                 # triangles of a piece at Close-up, Normal, Traffic
 
 
@@ -26,6 +29,23 @@ def detail(v):
         M.DETAIL[0] = was
 
 
+def drawn(make):
+    """A module's drawing function at its level of detail, worked out once per choice: both bogies, all wheelsets and both couplings of a vehicle are one shape."""
+    kept = {}
+
+    @functools.wraps(make)
+    def ask(v) -> Model:
+        k = (v.key(), v.level, v.split)
+        if k not in kept:
+            while len(kept) >= 12:
+                kept.pop(next(iter(kept)))
+            with detail(v):
+                kept[k] = make(v)
+        m = kept[k]
+        return replace(m, parts=[replace(p) for p in m.parts], lamps=list(m.lamps), boxes=list(m.boxes))
+    return ask
+
+
 def within(parts, limit, drop=()):
     """At most ``limit`` triangles: small things first (``drop`` = beginnings of names), then every shape as coarse as it may be by how far it is then
     off – the same distance for all (``coarse``), so that no corner goes before a rounding does."""
@@ -33,13 +53,15 @@ def within(parts, limit, drop=()):
         return parts
     parts = [p for p in parts if not p.name.startswith(drop) or p.lamp]
     todo, seen = [], {}
-    sizes = sorted((len(p.T) for p in parts if not getattr(p, "even", False)), reverse=True)                                       # the small ones stay as they are when the large ones have enough to give
+    first, last = STEPS[M.DETAIL[0]]
+    # the small ones stay as they are when the large ones have enough to give
+    sizes = sorted((len(p.T) for p in parts if not getattr(p, "even", False)), reverse=True)
     least = next((n for n in (120, 60, 24) if sum(q - n for q in sizes if q > n) * .55 > triangles(parts) - limit), 12)
     for p in parts:
         fixed = len(p.T) <= least or p.uv is not None or (getattr(p, "even", False) or p.name.startswith(KEEP)) and M.DETAIL[0] != "light"
-        todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), .0006, .03, grow=1.7)))
-    off = .0006
-    while sum(len(p.T) if k is None else len(coarse.pick(k, off, whole=True)[2]) for p, k in todo) > limit and off < .06:
+        todo.append((p, None if fixed else coarse.once(seen, p.V, cab_kit._one(p.V)[p.T], np.zeros(len(p.T), int), first, last, grow=1.7)))
+    off = first
+    while sum(len(p.T) if k is None else len(coarse.pick(k, off, whole=True)[2]) for p, k in todo) > limit and off < 2.5 * last:
         off *= 1.07
     out = []
     for p, k in todo:

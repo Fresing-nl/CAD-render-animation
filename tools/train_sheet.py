@@ -93,6 +93,8 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
             me.materials[i] = away if key == "clear" else d if key in looks.GLASS else g
     else:
         L.add(scene, ob, state, lights=state != "OFF")
+        if state != "OFF":                                                        # it drives forward: white in front, red behind (the train sets this for its cars)
+            ob["fr_lamp_" + train_frame.LAMPS["rear", "red"]] = 1.0
     return ob
 
 
@@ -188,7 +190,7 @@ def main(argv=None):
         floor.location.z = -.75 if not a.no_track else 0
     if not a.no_track:
         track(scene)
-    put(scene, a.design, a.level, a.colour, "DUSK" if a.dusk else "OFF", a.grey, a.only, **(json.loads(a.set) if a.set else {}))
+    put(scene, a.design, a.level, a.colour, "DRIVING" if a.dusk else "OFF", a.grey, a.only, **(json.loads(a.set) if a.set else {}))
     shots = [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i + 1}", *S.cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in shots:
         S.shoot(scene, cam, sun, os.path.join(a.out, f"{a.tag}{n}{'_grey' if a.grey else ''}{'_dusk' if a.dusk else ''}.jpg"), at, to, lens, shape, a.width, turn=a.turn)

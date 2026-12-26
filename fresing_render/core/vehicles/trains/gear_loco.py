@@ -9,12 +9,12 @@ import numpy as np
 from .. import machine_kit as M
 from ..kit import FRONT, SIDE, TOP, revolve, rounded, tube
 from ..train_frame import Gear, Shape
-from ._look import LIMITS, Look, detail
+from ._look import LIMITS, Look, drawn
 
 
+@drawn
 def wheelset(v):
-    with detail(v):
-        return _wheelset(v)
+    return _wheelset(v)
 
 
 def _wheelset(v):
@@ -98,9 +98,9 @@ def spring(name, at, r, wire, z0, z1, turns, mat="blackpaint"):
             revolve(name + " SEAT", "bogiegrey", [(0, z1), (r * 1.10, z1), (r * 1.10, z1 + .012), (0, z1 + .012)], 20, "z").moved(t=(x, y, 0))]
 
 
+@drawn
 def bogie(v):
-    with detail(v):
-        return _bogie(v)
+    return _bogie(v)
 
 
 def _bogie(v):
