@@ -10,7 +10,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("groundcables", "Cables from the ground into the ground", "test_ground_cables.step", added="next", order=268)
+@tour_set("groundcables", "Cables from the ground into the ground", "test_ground_cables.step", added="0.2.682", order=268)
 def build_groundcables(b: Build):
     from mathutils import Vector
 
@@ -46,5 +46,5 @@ stop("ground_cables", MOTION, "groundcables", "Five cables into the ground",
      "come up over its two wheels and three quadrants, run together into one orange guide and go into the ground behind it, first "
      "deep, later less deep. A cable that lies on or in the ground does not move; only the wheels turn. 4 Motion > Cables and paths "
      "> From / into the ground has the depth and the order in the guide.",
-     where=places.where("FRESING_PT_cables"), animation="Five cables into the ground", play=True, since="next",
+     where=places.where("FRESING_PT_cables"), animation="Five cables into the ground", play=True, since="0.2.682",
      check=_check_ground_cables, auto="clip", order=677)

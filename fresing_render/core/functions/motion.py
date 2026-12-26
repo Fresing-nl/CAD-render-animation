@@ -130,7 +130,7 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
 fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'video'), short="Wheels turn", headline=True,
    title="A vehicle on its wheels drives as itself: its wheels steer and roll along the path", family="motion",
    panel="FRESING_PT_drive", text="Drives as", button="fresing.drive_kind", guide="vehicle-drive",
-   tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="next",
+   tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="0.2.682",
    manual_estimate=("use", 900, "work out how far every wheel turns along the way and key each one and the steering"))
 fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
    title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
@@ -154,4 +154,4 @@ fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video
 fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
    title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
    "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
-   tour=("drive_device",), pccheck=("motion.drive_device",), since="next")
+   tour=("drive_device",), pccheck=("motion.drive_device",), since="0.2.682")

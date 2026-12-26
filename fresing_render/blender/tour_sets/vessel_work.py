@@ -14,7 +14,7 @@ from ..tour import (
 )
 
 
-@tour_set("vessel_work", "Vessel at work", "test_thrusters.step", added="0.2.127", changed="0.2.196", order=230)
+@tour_set("vessel_work", "Vessel at work", "test_thrusters.step", added="0.2.127", changed="0.2.682", order=230)
 def build_vessel_work(b: Build):
     """Task 0154: a workboat with two azimuths and a bow thruster sails ahead at 8 knots, then pushes sideways."""
     from mathutils import Matrix, Vector
@@ -119,5 +119,5 @@ stop("web3d_wake", OUT, "vessel_work", "The wake on the 3D page",
      "her waves fanning out from the bow, two thin white lines beside it. After 3 s she slows down, the white fades and the "
      "trail stops growing. In the page's settings (the gear) Wake stands beside Sea: switch it off and on. In Surroundings on the page "
      "the tick Wake decides whether it goes into the file.",
-     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="next",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682",
      check=_check_web3d_wake, setup=_wake_page, order=1486)

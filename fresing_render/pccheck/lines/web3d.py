@@ -1130,7 +1130,7 @@ def web3d_sea_type(ctx):
             f"app's; {note}")
 
 
-@line("web3d.wake", "Web 3D model: the wake on the page, and none of it without the tick", "next",
+@line("web3d.wake", "Web 3D model: the wake on the page, and none of it without the tick", "0.2.682",
       what="Task 0844a: a workboat (test model) sails ahead at 8 knots, then stops in a film: saved as a web 3D page with "
            "the tick Wake and without. The page with it must hold her trail and add at most 0.5 MB, the one without "
            "nothing of it; opened in Edge or Chrome when the PC has one, the page must draw the water with no error and "

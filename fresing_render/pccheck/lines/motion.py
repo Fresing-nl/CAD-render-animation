@@ -1479,7 +1479,7 @@ def cables_second_end(ctx):
     return note
 
 
-@line("motion.ground_cables", "Five cables from the ground into the ground", "next",
+@line("motion.ground_cables", "Five cables from the ground into the ground", "0.2.682",
       what="The invented machine with five lanes: five cables of three thicknesses set up by clicks on their wheels and one guide, "
            "a drive over a beach with a bend while the guide goes to two depths; every cable lies still on the ground and in its "
            "slot, is drawn on its line, turns its wheel, and Stop lays them over the machine where it stands",
@@ -1731,7 +1731,7 @@ def motion_vehicles(ctx):
     return "; ".join(notes)
 
 
-@line("motion.vehicle_presets", "A vehicle preset, and a crane ready for the road", "next",
+@line("motion.vehicle_presets", "A vehicle preset, and a crane ready for the road", "0.2.682",
       what="The app's own preset set up on the test truck, saved as a preset of your own and read back; the 50 t all-terrain crane made "
            "ready for the road with one button (legs in, boom down), set to On site and driven 2 m slantwise with crab steering",
       order=717)
@@ -2948,7 +2948,7 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
-@line("motion.vehicle_drive", "A car drives a figure of eight: its wheels steer and roll without slipping", "next",
+@line("motion.vehicle_drive", "A car drives a figure of eight: its wheels steer and roll without slipping", "0.2.682",
       what="The test car is set up on its wheels and drives along a painted eight. Every wheel is followed picture by picture: its "
            "rim must go exactly as far as its middle, its front wheels must steer both ways, Stop puts everything back; rendered "
            "small (processor, draft): judge the turned front wheels", order=717)
@@ -3097,7 +3097,7 @@ def motion_drive(ctx):
     return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
 
 
-@line("motion.drive_device", "Drive with a controller: a made-up one drives and is pulled out; is a real one there?", "next", (F,),
+@line("motion.drive_device", "Drive with a controller: a made-up one drives and is pulled out; is a real one there?", "0.2.682", (F,),
       requires=("import.crane",),
       what="A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go "
            "on. Then says which real controllers this PC has – none is no fault",

@@ -22,7 +22,7 @@ fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable 
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.ground", order=1065, short="Into the ground", title="Cables from the ground, over a machine, into the ground",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_ground", button="fresing.ground_cable", guide="ground-cables",
-   tour=("ground_cables",), pccheck=("motion.ground_cables",), since="next",
+   tour=("ground_cables",), pccheck=("motion.ground_cables",), since="0.2.682",
    manual_estimate=("use", 5400, "draw every cable over its wheel and through the guide, keep it lying still on and in the ground "
                                  "while the machine drives under it, and turn the wheels with it"))
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",

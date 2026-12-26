@@ -4632,7 +4632,7 @@
 "motion.vehicle_presets"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.682",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -4739,7 +4739,7 @@
 "motion.ground_cables"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.682",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -6311,7 +6311,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "next",
+"changed": "0.2.682",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8462,7 +8462,7 @@
 "motion.vehicle_presets"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.682",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -9469,7 +9469,7 @@
 "web3d.wake"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.682",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10699,7 +10699,7 @@
 "motion.vehicle_drive"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.682",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -10779,7 +10779,7 @@
 "motion.drive_device"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.682",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
