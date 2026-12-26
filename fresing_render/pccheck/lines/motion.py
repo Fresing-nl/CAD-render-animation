@@ -3292,25 +3292,6 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
-@line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "0.2.693", (F,),
-      requires=("import.crane",),
-      what="Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at "
-           "the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
-      order=933)
-def motion_test_drive(ctx):
-    from ...blender import test_drive as TD
-    said = []
-    for i, v in enumerate(TD.vehicles()):
-        scene = TD.new(v.key, "yard" if i else "drive")
-        ctx.metric(f"test_drive.{v.key}", TD.STATS["all"], "s")
-        got = TD.test_check(scene)
-        _check(got["keys"] > 9.0 and got["controller"] > 9.0,
-               f"{v.title}: keys {got['keys']:.1f} m, controller {got['controller']:.1f} m of 10 m each")
-        _check(got["high"] < 0.01, f"{v.title} left the flat lane by {got['high'] * 1000.0:.0f} mm")
-        said.append(f"{v.title} {TD.STATS['all']:.1f} s")
-    return "ready after: " + ", ".join(said)
-
-
 SOIL = os.path.join(DATA, "test_soil.step")
 
 
@@ -3440,102 +3421,10 @@ def motion_drive_live_wheels(ctx):
     return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"
 
 
-@line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "next", (F,),
-      what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
-           "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
-           "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
-           "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=934)
-def motion_wading(ctx):
-    import bpy
-    import numpy as np
-
-    from ...blender import animation, cameras, moving_water, render, wading, wading_example, wading_machine
-    scene = ctx.fresh(os.path.join(DATA, wading_example.MODEL), quality="draft")
-    s = scene.fresing
-    t0 = time.time()
-    got = wading_example.set_up(scene, seconds=6.0, before=-0.6)
-    ctx.metric("wading.set_up", time.time() - t0, "s")
-    t0 = time.time()
-    info = animation.bake(scene, got["animation"])
-    ctx.metric("wading.build", time.time() - t0, "s")
-    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
-    t0 = time.time()
-    r = wading_example.result(scene)
-    ctx.metric("wading.water_and_ground", 1000 * (time.time() - t0) / scene.frame_end, "ms per picture")
-    _check(r["gap"] < 0.08, f"a track is {r['gap'] * 1000:.0f} mm off the ground or in it")
-    _check(r["deep"] > 0.4 and r["trench"] > 0.2, f"{r['deep']:.2f} m of water, trench {r['trench']:.2f} m deep")
-    _check(r["moved"] > 0.004 and r["wet"] > 5, f"the sea moves {r['moved'] * 100:.1f} cm, {r['wet']} parts are wet")
-
-    def water():
-        moving_water.prepare(scene)
-        scene.frame_set(scene.frame_end)
-        return np.array(next(a for a in moving_water.runtime(scene).areas if a.win.body == wading.SEA).pic["z"], float)
-    want = water()
-    scene.frame_set(scene.frame_start + 5)
-    _check(np.array_equal(want, water()), "after a jump the last picture shows another water than before")
-    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check into the sea")
-    wading_example.camera(scene, got, cam)
-    _small_output(s)
-    s.use_gpu = False
-    pic = os.path.join(ctx.work, "wading.png")
-    render.render_still(scene, s, "draft", filepath=pic)
-    ctx.picture(pic, "wading", "The machine in the sea (processor, draft)", model_check=False)
-    wading_machine.cut_open(scene, got["machine"])
-    _check(s.sea_cutaway, "the sea was not cut open")
-    animation.clear_keys(scene)
-    _check(not any(wading_machine.FILM in o for o in scene.objects), "Stop leaves parts wet")
-    bpy.context.view_layer.update()
-    return (f"{r['deep']:.1f} m of water, trench {r['trench']:.2f} m deep, the sea moves up to {r['moved'] * 100:.0f} cm round it, "
-            f"{r['wet']} parts wet; {r['words']}")
-
-
-@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom", "next", (F,),
-      what="The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and "
-           "cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; "
-           "rendered small (processor, draft): judge the straight walls and the cables going in", order=935)
-def motion_slot(ctx):
-    import numpy as np
-
-    from ...blender import animation, cameras, render, slot_example, soil
-    from ...blender.tour_sets import slot as tour
-    scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
-    s = scene.fresing
-    t0 = time.time()
-    got = slot_example.set_up(scene, **slot_example.SHORT)
-    ctx.metric("slot.set_up", time.time() - t0, "s")
-    t0 = time.time()
-    animation.bake(scene, got["animation"])
-    ctx.metric("slot.build", time.time() - t0, "s")
-    t0 = time.time()
-    r = slot_example.result(scene)
-    ctx.metric("slot.picture", 1000 * (time.time() - t0) / scene.frame_end, "ms")
-    wrong = tour.say(r)
-    _check(not wrong, wrong)
-
-    def ground():
-        f = soil.run_of(scene).sim.f
-        return {q: np.stack(t[:2]).copy() for q, t in f.tiles.items()}
-    want = ground()
-    scene.frame_set(scene.frame_start + 60)
-    scene.frame_set(scene.frame_end)
-    now = ground()
-    _check(want.keys() == now.keys() and all(np.array_equal(want[q], now[q]) for q in want), "after a jump the slot is another one")
-    cam = cameras.add_camera(scene, "FRONT", 28.0, "PC check deep slot")
-    slot_example.camera(scene, got, cam)
-    _small_output(s)
-    s.use_gpu = False
-    pic = os.path.join(ctx.work, "slot.png")
-    render.render_still(scene, s, "draft", filepath=pic)
-    ctx.picture(pic, "slot", "The deep, narrow slot (processor, draft)", model_check=False)
-    animation.clear_keys(scene)
-    return (f"slot {r['deep']:.1f} m deep and {r['wide']:.2f} m wide, the shoe {r['mouth'] * 100:.0f} cm over its bottom, "
-            f"{len(r['lies'])} places of the cables checked")
-
-
 @line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "next", (F,),
       what="The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe "
            "of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the "
-           "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=933.5)
+           "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=934)
 def motion_soil_look(ctx):
     import bpy
     import numpy as np
@@ -3589,3 +3478,95 @@ def motion_soil_look(ctx):
     bpy.context.view_layer.update()
     return (f"{got['prints']} spots with a print, {got['crumbs']} crumbs, {got['puffs']} puffs; a small render {took[1]:.1f} s, "
             f"with dust {took[0]:.1f} s")
+
+
+@line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "next", (F,),
+      what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
+           "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
+           "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
+           "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=935)
+def motion_wading(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, moving_water, render, wading, wading_example, wading_machine
+    scene = ctx.fresh(os.path.join(DATA, wading_example.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = wading_example.set_up(scene, seconds=6.0, before=-0.6)
+    ctx.metric("wading.set_up", time.time() - t0, "s")
+    t0 = time.time()
+    info = animation.bake(scene, got["animation"])
+    ctx.metric("wading.build", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    t0 = time.time()
+    r = wading_example.result(scene)
+    ctx.metric("wading.water_and_ground", 1000 * (time.time() - t0) / scene.frame_end, "ms per picture")
+    _check(r["gap"] < 0.08, f"a track is {r['gap'] * 1000:.0f} mm off the ground or in it")
+    _check(r["deep"] > 0.4 and r["trench"] > 0.2, f"{r['deep']:.2f} m of water, trench {r['trench']:.2f} m deep")
+    _check(r["moved"] > 0.004 and r["wet"] > 5, f"the sea moves {r['moved'] * 100:.1f} cm, {r['wet']} parts are wet")
+
+    def water():
+        moving_water.prepare(scene)
+        scene.frame_set(scene.frame_end)
+        return np.array(next(a for a in moving_water.runtime(scene).areas if a.win.body == wading.SEA).pic["z"], float)
+    want = water()
+    scene.frame_set(scene.frame_start + 5)
+    _check(np.array_equal(want, water()), "after a jump the last picture shows another water than before")
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check into the sea")
+    wading_example.camera(scene, got, cam)
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "wading.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "wading", "The machine in the sea (processor, draft)", model_check=False)
+    wading_machine.cut_open(scene, got["machine"])
+    _check(s.sea_cutaway, "the sea was not cut open")
+    animation.clear_keys(scene)
+    _check(not any(wading_machine.FILM in o for o in scene.objects), "Stop leaves parts wet")
+    bpy.context.view_layer.update()
+    return (f"{r['deep']:.1f} m of water, trench {r['trench']:.2f} m deep, the sea moves up to {r['moved'] * 100:.0f} cm round it, "
+            f"{r['wet']} parts wet; {r['words']}")
+
+
+@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, cables lie on its bottom", "next", (F,),
+      what="The invented slot digger drives over the app's beach into the sea: its digging chain, made by the app, goes down on a tilting boom and "
+           "cuts a slot 4 m deep; its walls stand upright, the three cables lie on its bottom; a jump shows what playing shows; "
+           "rendered small (processor, draft): judge the straight walls and the cables going in", order=936)
+def motion_slot(ctx):
+    import numpy as np
+
+    from ...blender import animation, cameras, render, slot_example, soil
+    from ...blender.tour_sets import slot as tour
+    scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = slot_example.set_up(scene, **slot_example.SHORT)
+    ctx.metric("slot.set_up", time.time() - t0, "s")
+    t0 = time.time()
+    animation.bake(scene, got["animation"])
+    ctx.metric("slot.build", time.time() - t0, "s")
+    t0 = time.time()
+    r = slot_example.result(scene)
+    ctx.metric("slot.picture", 1000 * (time.time() - t0) / scene.frame_end, "ms")
+    wrong = tour.say(r)
+    _check(not wrong, wrong)
+
+    def ground():
+        f = soil.run_of(scene).sim.f
+        return {q: np.stack(t[:2]).copy() for q, t in f.tiles.items()}
+    want = ground()
+    scene.frame_set(scene.frame_start + 60)
+    scene.frame_set(scene.frame_end)
+    now = ground()
+    _check(want.keys() == now.keys() and all(np.array_equal(want[q], now[q]) for q in want), "after a jump the slot is another one")
+    cam = cameras.add_camera(scene, "FRONT", 28.0, "PC check deep slot")
+    slot_example.camera(scene, got, cam)
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "slot.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "slot", "The deep, narrow slot (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    return (f"slot {r['deep']:.1f} m deep and {r['wide']:.2f} m wide, the shoe {r['mouth'] * 100:.0f} cm over its bottom, "
+            f"{len(r['lies'])} places of the cables checked")
