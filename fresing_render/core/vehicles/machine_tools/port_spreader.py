@@ -182,7 +182,12 @@ def rig(v, base, at):
                 Q.append(leg if q > 0 else half_round(leg))
         moves.append(Move("legs", "Legs down", 0.0, 90.0, "°", 1.0, 0.0))
     c = goods.GOODS[v.load].size if v.load != "none" else None
-    return Rig(moves, N, Q + (load_put(v, "frame_shift", plus(at, -c[0] / 2, 0, -TOP_ - c[2])) if c else []), rams)
+    # what must not get into the machine or its boom when it is turned: the ends with their beams, the container's outside
+    feels = [(f"frame_{t}", plus(at, x, q * LO / 2 - q * y, z)) for q, t in ((1, "left"), (-1, "right")) for x in np.linspace(-1.28, 1.28, 9) for y in (-.12, .12) for z in (-TOP_, -.85)]
+    feels += [("frame_shift", plus(at, x, y, z)) for x in (-.55, .55) for y in np.linspace(-LO / 2, LO / 2, 13) for z in (-1.25, -.85)]
+    if c:
+        feels += [("frame_shift", plus(at, x, y, -TOP_ - z)) for x in np.linspace(-c[0] / 2, c[0] / 2, 7) for y in np.linspace(-c[1] / 2, c[1] / 2, 25) for z in np.linspace(.02, c[2], 6) if abs(x) > c[0] / 2 - .01 or abs(y) > c[1] / 2 - .01 or z < .03 or z > c[2] - .01]
+    return Rig(moves, N, Q + (load_put(v, "frame_shift", plus(at, -c[0] / 2, 0, -TOP_ - c[2])) if c else []), rams, feels=feels)
 
 
 def half_round(p):

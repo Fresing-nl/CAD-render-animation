@@ -178,6 +178,331 @@
    ]
   },
   {
+   "id": "empty",
+   "title": "Empty container handler",
+   "kind": "empty_handler",
+   "line": "Stacks empty containers 5, 6, 7 or 8 high, held by their long side; today's look and one of the nineties; a frame for one box or for two at once.",
+   "pictures": [
+    [
+     "eh_front",
+     "6 high, as it drives",
+     [
+      "--size",
+      "6",
+      "--cam",
+      "12,-12,3.2 -1,0,3.6 42 1.0"
+     ]
+    ],
+    [
+     "eh_box",
+     "With an empty 40 foot container",
+     [
+      "--size",
+      "6",
+      "--set",
+      "tool_load=c40",
+      "--pose",
+      "lift=3",
+      "--cam",
+      "18,-18,4 0,0,4.6 42 .9"
+     ]
+    ],
+    [
+     "eh_rear",
+     "From behind: cab, tilt cylinders, mast",
+     [
+      "--size",
+      "8",
+      "--cam",
+      "-10,-6.5,4.6 -2.2,0,2.4 48 .8"
+     ]
+    ],
+    [
+     "eh_old",
+     "The older look",
+     [
+      "--size",
+      "5",
+      "--set",
+      "run=port_twin_old,body=port_truck_old,place=port_cab_old",
+      "--colour",
+      "RAL 2004",
+      "--cam",
+      "12,-12,3.2 -1,0,3.4 42 1.0"
+     ]
+    ],
+    [
+     "eh_low",
+     "Low",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=0",
+      "--cam",
+      "27,-37,8 0,0,10.4 45 1.2"
+     ]
+    ],
+    [
+     "eh_half",
+     "Half way",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=6.9",
+      "--cam",
+      "27,-37,8 0,0,10.4 45 1.2"
+     ]
+    ],
+    [
+     "eh_up",
+     "Right up",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=13.8",
+      "--cam",
+      "27,-37,8 0,0,10.4 45 1.2"
+     ]
+    ],
+    [
+     "eh_frame",
+     "The frame's hooks and end posts",
+     [
+      "--size",
+      "6",
+      "--pose",
+      "lift=1",
+      "--cam",
+      "6.5,-6.5,2.6 .8,-1.2,2.0 45 .75"
+     ]
+    ],
+    [
+     "eh_grey",
+     "Without colour, to judge the shape",
+     [
+      "--size",
+      "6",
+      "--grey",
+      "--cam",
+      "12,-12,3.2 -1,0,3.6 42 1.0"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "laden",
+   "title": "Container forklift, 37 and 45 t",
+   "kind": "container_forklift",
+   "line": "A heavy forklift with a frame on top for full containers, 3 or 4 high; today's look and one of the nineties.",
+   "pictures": [
+    [
+     "cf_front",
+     "37 t, as it drives",
+     [
+      "--size",
+      "37",
+      "--cam",
+      "11,-12,3.6 -.6,0,2.8 42 .8"
+     ]
+    ],
+    [
+     "cf_box",
+     "With a full 40 foot container",
+     [
+      "--size",
+      "37",
+      "--set",
+      "tool_load=c40",
+      "--pose",
+      "lift=1.5",
+      "--cam",
+      "17,-18,4 .5,0,3.4 42 .8"
+     ]
+    ],
+    [
+     "cf_rear",
+     "From behind",
+     [
+      "--size",
+      "45",
+      "--cam",
+      "-12,8,4.4 -2,0,2.4 45 .75"
+     ]
+    ],
+    [
+     "cf_old",
+     "The older look",
+     [
+      "--size",
+      "37",
+      "--set",
+      "run=port_twin_old,body=port_truck_old,place=port_cab_old",
+      "--colour",
+      "RAL 1003",
+      "--cam",
+      "11,-12,3.6 -.6,0,2.8 42 .8"
+     ]
+    ],
+    [
+     "cf_low",
+     "Low",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=0",
+      "--cam",
+      "18,-25,6 0,0,6.0 45 1.1"
+     ]
+    ],
+    [
+     "cf_half",
+     "Half way",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=3.6",
+      "--cam",
+      "18,-25,6 0,0,6.0 45 1.1"
+     ]
+    ],
+    [
+     "cf_up",
+     "Right up",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=7.2",
+      "--cam",
+      "18,-25,6 0,0,6.0 45 1.1"
+     ]
+    ],
+    [
+     "cf_long",
+     "The frame at 40 feet, its cylinders out",
+     [
+      "--size",
+      "37",
+      "--pose",
+      "lift=1,long=11.98",
+      "--cam",
+      "9,-11,6.0 1.4,0,3.2 40 .75"
+     ]
+    ],
+    [
+     "cf_grey",
+     "Without colour, to judge the shape",
+     [
+      "--size",
+      "37",
+      "--grey",
+      "--cam",
+      "11,-12,3.6 -.6,0,2.8 42 .8"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "logs",
+   "title": "Log and pipe handler",
+   "kind": "log_handler",
+   "line": "Forks below, arms that close from above; for logs of 6 m or pipes of 12 m.",
+   "pictures": [
+    [
+     "lh_logs",
+     "With logs",
+     [
+      "--set",
+      "tool_load=heap_logs",
+      "--cam",
+      "11,-12,3.4 -.6,0,2.4 42 .75"
+     ]
+    ],
+    [
+     "lh_pipes",
+     "With pipes of 12 m",
+     [
+      "--set",
+      "tool_load=heap_pipes",
+      "--pose",
+      "lift=.8",
+      "--cam",
+      "15,-16,4.4 0,0,2.6 42 .75"
+     ]
+    ],
+    [
+     "lh_empty",
+     "Empty, arms half open",
+     [
+      "--cam",
+      "9,-9,3.0 -.2,0,2.4 45 .8"
+     ]
+    ],
+    [
+     "lh_old",
+     "The older look",
+     [
+      "--size",
+      "25",
+      "--set",
+      "run=port_twin_old,body=port_truck_old,place=port_cab_old,tool_load=heap_pipes",
+      "--colour",
+      "RAL 1007",
+      "--pose",
+      "lift=.6",
+      "--cam",
+      "13,-15,4 0,0,2.4 42 .75"
+     ]
+    ],
+    [
+     "lh_open",
+     "Arms open",
+     [
+      "--pose",
+      "close=0",
+      "--cam",
+      "8,-13,2.8 .2,0,2.6 42 .85"
+     ]
+    ],
+    [
+     "lh_shut",
+     "Arms closed",
+     [
+      "--pose",
+      "close=84",
+      "--cam",
+      "8,-13,2.8 .2,0,2.6 42 .85"
+     ]
+    ],
+    [
+     "lh_up",
+     "Lifted right up, tilted back",
+     [
+      "--set",
+      "tool_load=heap_logs",
+      "--pose",
+      "lift=5.4,tilt=6",
+      "--cam",
+      "17,-20,4 0,0,4.8 42 1.0"
+     ]
+    ],
+    [
+     "lh_grey",
+     "Without colour, to judge the shape",
+     [
+      "--grey",
+      "--cam",
+      "9,-9,3.0 -.2,0,2.4 45 .8"
+     ]
+    ]
+   ]
+  },
+  {
    "id": "tractor",
    "title": "Terminal tractor with its trailers",
    "kind": "terminal_tractor",

@@ -495,9 +495,9 @@ class Layout:
     def inside(self, P, upper=True) -> bool:
         """Is one of these points in one of the machine's ``solids``? ``upper`` = in those that turn with the arm too."""
         for x0, x1, half, z0, z1, up in self.plan.solids:
-            if up and not upper:
+            if up is True and not upper:
                 continue
-            M = np.linalg.inv(self.state.M[self.upper if up else "body"])
+            M = np.linalg.inv(self.state.M[up if isinstance(up, str) else self.upper if up else "body"])      # (a name: it moves with that node, as a boom does)
             q = P @ M[:3, :3].T + M[:3, 3]
             if ((q[:, 0] > x0 + .02) & (q[:, 0] < x1 - .02) & (np.abs(q[:, 1]) < half - .02) & (q[:, 2] > z0 + .02) & (q[:, 2] < z1 - .02)).any():
                 return True

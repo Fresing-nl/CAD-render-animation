@@ -179,7 +179,7 @@ def _far(placed, axles, lamps) -> dict:
                 keys.append(s.key)
             slot.extend([keys.index(s.key)] * len(q.T))
             room -= len(q.T)
-    for p, s in sorted(rest, key=lambda ps: (ps[0].kind != "crane", ps[0].kind != "rails", ps[0].kind != "arm", -np.ptp(ps[1].data["far"]["V"], axis=0).prod())):
+    for p, s in sorted(rest, key=lambda ps: (ps[0].kind != "crane", ps[0].kind != "rails", -np.ptp(ps[1].data["far"]["V"], axis=0).prod())):
         if len(s.data["far"]["V"]) // 3 <= room:
             take(p, s)
     return {"V": np.concatenate(P).astype("f4"), "N": np.concatenate(N).astype("f4"), "uv": np.concatenate(U).astype("f4"), "slot": np.array(slot, "i4"), "keys": keys,
