@@ -14,7 +14,7 @@ task 0878b · claude/fervent-curie-xoiw3e · 396acbc75b5d154f32c92d710cab6defef1
 
 ## On the train
 
-train 0.2.688 · train/0.2.688 · a2d64070b05591e01d4d05506728eeeadd0e5975 · tasks 0857c, 0883i, 0844b, 0856d · started 26 Dec 15:25
+train 0.2.688 · train/0.2.688 · a2d64070b05591e01d4d05506728eeeadd0e5975 · tasks 0857c, 0883i, 0844b, 0856d · started 26 Dec 15:25 · re-runs 1
 task 0857c · claude/keen-goodall-9s6vde · 52791eb55cfa5a49346ace324c69c640010a3371 · run 51954748834 · queued 26 Dec 15:03
 task 0883i · claude/tender-cori-ymozxx · 1ea542d7c37b5dcac72150945519d890e43c23db · run 51825598373 · queued 26 Dec 15:04
 task 0844b · claude/amazing-cannon-99k2q8 · 955d3b96b2e3c0634191e1409cfb655402d095f0 · run 51955233131 · queued 26 Dec 15:19
