@@ -33,7 +33,7 @@ def triangles(m) -> int:
 
 
 # --------------------------------------------------------------------------------------------- one module's shape of a boat put together (task 0890a)
-CODE = 1                                # raise it when the tools change what every shape looks like
+CODE = 2                                # raise it when the tools change what every shape looks like
 
 
 def piece(p, level: str, more: float = 1.0, folder: str = "") -> dict:

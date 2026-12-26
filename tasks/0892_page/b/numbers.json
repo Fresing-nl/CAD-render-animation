@@ -2,13 +2,13 @@
 "review": "<p>Three rounds of comparing with photos. In the last one a second AI that had not built her listed what still gave her away. Its ten points were worked on, then it looked again:</p><ul><li><b>Solved:</b> the bow\u2019s frame between the hulls, two loose rods behind the house, a loose hose end on the crane, a box hanging over its bin, black fenders that looked like wood.</li><li><b>Better:</b> people, water, deck, crane and the white house, which now has dirt, streaks and a little rust.</li><li><b>Still seen:</b> people close to the camera look like models, the foam round the hull is flat, and the sky is hazy.</li><li>Its verdict at first glance, before the last repairs: stern and bow pass as a photo for a moment, the wheelhouse almost, the view from above and the foredeck do not.</li></ul>",
 "triangles": {
 "Close-up": [
-188367,
-195586,
+188885,
+195616,
 200000
 ],
 "Normal": [
-74634,
-78029,
+74618,
+77975,
 80000
 ],
 "Light": [
@@ -21,5 +21,28 @@
 256,
 400
 ]
-}
+},
+"work": {
+"Close-up": [
+147313,
+160383,
+200000
+],
+"Normal": [
+62472,
+67790,
+80000
+],
+"Light": [
+5840,
+6852,
+8000
+],
+"Far": [
+210,
+234,
+400
+]
+},
+"work_review": "<p>Four rounds of comparing with photos. Then a second AI that had not built her listed what still gave her away:</p><ul><li><b>Repaired after that:</b> an empty wheelhouse, a roof window sunk in the roof, the bow fender, boxes that looked like wood, the towing eye in the stern, a missing anchor, bare winch drums and posts, a black side that shone like metal, too much dirt on the house, draught marks that disagreed, tyres that hung on nothing, a door without a step, a drum in the way.</li><li><b>Still seen:</b> people close to the camera look like models, the sea is a little too green with foam round a boat that lies still, and the rudders are plain plates.</li><li>Its verdict at first glance, before these repairs: dusk nearly passes as a photo; the bow, the stern, the view from above and the crane almost; the wheelhouse, the working deck and the picture out of the water do not. It has not looked again since.</li></ul>"
 }
