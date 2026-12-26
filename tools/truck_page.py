@@ -18,10 +18,10 @@ LINDE = "https://www.linde-mh.com/media/Datasheets/"
 FRONT, REAR = "low:corner", "low:rear"
 
 
-def usual(a, b, ends, close=(), more=()):
+def usual(a, b, ends, close=(), more=(), second=FRONT):
     """The pictures each kind has: ``a`` = its start, ``b`` = the second look, ``ends`` = [(words, choices, view)] of what moves."""
     return [("Front", a, {}, FRONT, False), ("The same, grey: only the shape", a, {}, FRONT, True), ("Rear", a, {}, REAR, False), *((w, a, {}, v, False) for w, v in close),
-            *((w, a, g, v, False) for w, g, v in ends), ("The second look", b, {}, FRONT, False), *more]
+            *((w, a, g, v, False) for w, g, v in ends), ("The second look", b, {}, second, False), *more]
 
 
 KINDS = [
@@ -32,22 +32,22 @@ KINDS = [
      usual("order_picker_1_6t", "order_picker_2_5t", [("Step down", {"to_step": 0, "to_lift": 0}, "low:side"), ("Step and forks up", {"to_step": .8, "to_lift": .125}, "low:side")], [("Where he stands", "-1.75 0 .95;-.45 -1 .75;1.35")]),
      [("Length", "2,655", "2,650"), ("Width", "800", "800"), ("Height", "1,422", "about 1,360")], [("Linde N16", LINDE + "EN_ds_n16_li_1115_en_a_0819_view.pdf")]),
     ("stacker", "Stacker, walked", "Stacks pallets; the forks lie over two legs with rollers.",
-     usual("stacker_1_4t", "stacker_2t", [("Forks down, tiller up", {"to_lift": 0, "to_tiller": 0}, "side"), ("Forks up, tiller down", {"to_lift": 2.8, "to_tiller": 82}, "side")], [("Tiller, cover, guard", "-1.45 0 .75;-1 .7 .5;1.4")]),
+     usual("stacker_1_4t", "stacker_2t", [("Forks down, tiller up", {"to_lift": 0, "to_tiller": 0}, "side"), ("Forks up, tiller down", {"to_lift": 2.8, "to_tiller": 82}, "side")], [("Tiller, cover, guard", "-1.45 0 .75;-1 .7 .5;1.4")], second=REAR),
      [("Length without the tiller", "1,950", "1,950"), ("Width", "800", "800"), ("Mast, lowered", "1,915", "1,872"), ("Lifts to", "1,844 – 5,316", "1,600 – 5,400")], [("Linde L14 – L20", LINDE + "EN_ds_l14_20_br1173_en_b_0315_view.pdf")]),
     ("pallet_ride", "Pallet truck to ride on", "The step and the side bars fold.",
      usual("pallet_ride_2t", "pallet_ride_2_5t", [("Step down", {"to_platform": 0, "to_lift": 0}, "low:side"), ("Step folded up, forks up", {"to_platform": 88, "to_lift": .125}, "low:rear")], [("Handle and tops", "-1.35 0 1.0;-.8 .8 .7;1.0")]),
      [("Length", "2,276 / 3,526", "2,276 / 3,526"), ("Width", "790", "790"), ("Lifts", "125", "125")], [("Linde T20 / T25", LINDE + "EN_ds_t20_25_ap_sp_1156_en_c_0225_view.pdf")]),
     ("pallet_walk", "Pallet truck, walked", "One walks before it with the tiller; it drives itself.",
-     usual("pallet_walk_1_6t", "pallet_walk_2t", [("Forks down, tiller up", {"to_lift": 0, "to_tiller": 0}, "low:side"), ("Forks up, tiller down and turned", {"to_lift": .125, "to_tiller": 70, "to_steer": 40}, "low:rear")], [("Load rollers", "0 0 .08;.6 1 .35;.75")]),
+     usual("pallet_walk_1_6t", "pallet_walk_2t", [("Forks down, tiller up", {"to_lift": 0, "to_tiller": 0}, "low:side"), ("Forks up, tiller down and turned", {"to_lift": .125, "to_tiller": 70, "to_steer": 40}, "low:rear")], [("Load rollers", "0 0 .08;.6 1 .35;.75")], second=REAR),
      [("Length, tiller up", "2,102", "about 2,050"), ("Width", "720", "700 / 720"), ("Lifts", "125", "125")], [("Linde T16P / T20P", LINDE + "EN_ds_t16_t20_p_1155_en_b_0725_view.pdf")]),
     ("pallet_hand", "Pallet truck by hand", "Pumped with its handle; the forks push their rollers down.",
-     usual("pallet_hand_2_5t", "pallet_hand_2t", [("Down", {"to_lift": 0, "to_tiller": 0}, "low:side"), ("Pumped up, handle down", {"to_lift": .12, "to_tiller": 60}, "low:side")], [("Pump and wheels", "-1.05 0 .28;-.8 1 .45;.7")]),
+     usual("pallet_hand_2_5t", "pallet_hand_2t", [("Down", {"to_lift": 0, "to_tiller": 0}, "low:side"), ("Pumped up, handle down", {"to_lift": .12, "to_tiller": 60}, "low:side")], [("Pump and wheels", "-1.05 0 .28;-.8 1 .45;.7")], second=REAR),
      [("Length", "1,550", "1,563"), ("Over the forks", "525", "550"), ("Lifts", "115", "120")], [("Linde M25", LINDE + "EN_ds_m25_br033_01_en_a_0318.pdf")]),
     ("tow", "Tow tractor with trolleys", "None to four trolleys, empty or loaded; each follows on its own drawbar.",
      usual("tow_tractor_6t", "tow_tractor_8t", [("Straight, one trolley empty", {"arm_count_": 1, "arm_load": "none"}, "low:side"), ("Train in a curve", {"to_curve": 20, "to_steer": 30}, "high")], [("Seat, wheel, step", "-.45 0 .85;-.5 1 .55;1.5")]),
      [("Length", "1,830", "1,830 (+ coupling)"), ("Width", "996", "996"), ("Roof", "1,915", "1,915"), ("Deck", "645", "645")], [("Linde P60 / P80", LINDE + "EN_ds_p60_p80_1191_01_en_c_0523_view.pdf")]),
     ("agv", "Stacker without a driver", "A laser on top finds the way, scanners low at the corners see people.",
-     usual("stacker_agv_1_2t", "stacker_agv_1_6t", [("Forks down", {"to_lift": 0}, "side"), ("Forks up", {"to_lift": 1.85}, "side")], [("Scanners and screen", "-1.5 0 .65;-1 .75 .35;1.3")]),
+     usual("stacker_agv_1_2t", "stacker_agv_1_6t", [("Forks down", {"to_lift": 0}, "side"), ("Forks up", {"to_lift": 1.85}, "side")], [("Scanners and screen", "-1.5 0 .65;-1 .75 .35;1.3")], second=REAR),
      [("Length", "1,785", "1,910"), ("Width", "887", "887"), ("Mast, lowered", "1,415", "1,397"), ("Laser", "about 2,200", "2,146")], [("Linde L-Matic core", LINDE + "EN_ds_l_matic_core_1195_01_en_b_0425_view.pdf")]),
     ("side", "Side loader for long loads", "Forks look to the side; the load lies on its deck while it drives.",
      usual("x_side_4t", "x_side_6t_timber", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "low:side"), ("Mast slid out, forks up", {"to_reach": 1.4, "to_lift": 3}, "corner")]),
@@ -59,7 +59,7 @@ KINDS = [
      usual("x_carried_2_5t", "x_carried_3t", [("Mast in, forks down", {"to_reach": 0, "to_lift": 0}, "low:side"), ("Mast slid out, wheel turned", {"to_reach": .9, "to_lift": 1.5, "to_steer": 60}, "low:rear")], [("The driver's place", "-.95 .75 1;1 .9 .55;1.9")]),
      [("Wheelbase", "1,727", "1,727"), ("Width", "2,527", "2,495"), ("Height", "2,489", "2,592 with its beacon"), ("Mast slides out", "902", "900"), ("Mast tilts", "6° / 7°, the whole mast", "2.5° / 3°, the forks")], [("Hiab Moffett M5", "https://cms.hiab.com/globalassets/documents/local/united-states/m5_50-4-nx---truck-mounted-forklift.pdf")]),
     ("bent", "Narrow aisle, bent in the middle", "The front with the mast swings 90° to either side.",
-     usual("x_bent_2t", "x_bent_2_5t_turned", [("Swung to the left, forks up", {"to_steer": 90, "to_lift": 3}, "corner"), ("Swung to the right", {"to_steer": -90, "to_lift": .1}, "low:corner")], [("The pin it swings on", "-.45 0 .55;.3 1 .5;1.7")]),
+     usual("x_bent_2t", "x_bent_2_5t_turned", [("Swung to the left, forks up", {"to_steer": 90, "to_lift": 3}, "corner"), ("Swung to the right", {"to_steer": -90, "to_lift": .1}, "low:corner")], [("The pin it swings on", "-.45 0 .55;.3 1 .5;1.7")], second=REAR),
      [("Wheelbase", "1,840 – 1,880", "1,920"), ("Width", "1,070 – 1,300", "1,210"), ("Swings", "90 – 100°", "90°")], [("Bendi B313", "https://trucksdirectuk.co.uk/wp-content/uploads/2024/10/Bendi_B313-Data-spec-sheet-please-click-this-link-to-view.pdf")]),
 ]
 
