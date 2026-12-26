@@ -33,7 +33,7 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 
 # 0831a – Shapes and joints (no button)
 
-**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** running (26 Dec) · **Branch:** `claude/amazing-noether-03iamw`
+**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** done (26 Dec) · **Branch:** `claude/amazing-noether-03iamw`
 **Area:** new `core/workshop_crane_light.py`; additive in `core/workshop_crane.py` (kinds, the hand-over) and `blender/workshop_crane.py`; tests
 **Not:** the Workshop tab (0626b, 0831b) · the overhead crane's rope (0803c runs in it) · the gear window's hoists (0825c)
 
@@ -46,12 +46,12 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 7. **Pictures for the owner:** each kind smallest and largest, a person beside it, eye height; the light crane in a 6 × 3.5 × 2.6 m garage.
 
 **Done when:**
-- [ ] 200 random cranes per kind: closed solids, no part through another over the whole travel, at most 40,000 triangles
-- [ ] joints right at both limits, chain plumb, hook where `hook_point` says
-- [ ] an independent subagent that did not write it tried extreme sizes (smallest span with the largest load, 1.9 m high)
-- [ ] every kind of 0617 and 0626a: the same parts and joints as before (test)
-- [ ] the hand-over note `tasks/0831/LIGHT-API.md`
-- [ ] **the owner's OK on the pictures before queueing**
+- [x] 200 random cranes per kind: closed solids, no part through another over the whole travel, at most 40,000 triangles
+- [x] joints right at both limits, chain plumb, hook where `hook_point` says
+- [x] an independent subagent that did not write it tried extreme sizes (smallest span with the largest load, 1.9 m high)
+- [x] every kind of 0617 and 0626a: the same parts and joints as before (test)
+- [x] the hand-over note `tasks/0831/LIGHT-API.md`
+- [x] **the owner's OK on the pictures before queueing**
 - [ ] one green `[full run]`, report, queued with `--no-version`
 
 # 0831b – In the Workshop tab, by the room's size
@@ -106,7 +106,7 @@ bolts nobody could see. The pictures showed a seventh: the light crane's bridge 
 **Changed on the way:** a jib's `K.start` now begins with the chain hoist; `core/web3d_doors.py` and `web/fr_doors.js` know a moving cable
 ("feed"); two new derived keys (`fr_crane_draw`, `fr_crane_end`).
 
-**Pictures:** `tasks/0831/img/` (`tools/workshop_crane_light_pictures.py`). The owner's OK: asked 26 Dec, waiting.
+**Pictures:** `tasks/0831/img/` (`tools/workshop_crane_light_pictures.py`). The owner's OK: 26 Dec 2026.
 
 **Runs on GitHub:** four, none red for the cranes. The first `[full run]` had one red piece twice: `tests/test_ship_frame.py` (0890a, 440 s on the web machine, no
 recorded time) overfilled its piece past 15 minutes. The second was needed for the plates; it carries the times of all 33 files that had none.
