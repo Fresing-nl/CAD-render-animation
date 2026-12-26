@@ -2003,7 +2003,8 @@ def register():
 
 
 def unregister():
-    from . import lifting_path, lifting_zones
+    from . import lift_readout, lifting_path, lifting_zones
+    lift_readout.unregister()
     lifting_zones.unregister()
     lifting_path.unregister()
     if _DRAW["handle"] is not None:
