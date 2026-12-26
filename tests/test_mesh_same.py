@@ -16,7 +16,8 @@ mf = pytest.importorskip("manifold3d")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import build, chips, coolant, gcode, liquid, machining, mesh_same  # noqa: E402
+from fresing_render.blender import (build, chips, coolant, faces, gcode, liquid, machining, merged,  # noqa: E402
+                                    mesh_same, weather_look)
 
 HERE = os.path.dirname(__file__)
 MILL = os.path.join(HERE, "data", "test_mill.step")
@@ -192,6 +193,22 @@ def test_a_forced_refresh_writes_whatever_the_block_holds(scene):
     assert dump(me) == right
 
 
+def test_paint_on_the_milled_block_goes_at_the_next_picture_as_before(scene):
+    """Paint faces changes the block behind the writers' backs: writing at every frame took it away again, and it
+    still must (the independent tester: the paint stayed for the rest of the film and every cut lost its look)."""
+    sc = scene
+    sc.frame_set(sc.frame_end - 1)
+    block = machining.workpiece(sc)
+    right = dump(block.data)
+    group = sc.fresing.groups[0].name
+    faces.paint(block, [0], group)
+    assert dump(block.data) != right
+    faces.unpaint(block, [0])
+    sc.frame_set(sc.frame_end)                       # the same cut as the frame before: written all the same
+    assert dump(block.data) == right
+    assert mesh_same.PROP in block.data
+
+
 def test_quick_normals_never_take_the_place_of_exact_ones_on_the_same_cut(scene):
     sc = scene
     sc.frame_set(sc.frame_end)
@@ -241,6 +258,27 @@ def test_the_fingerprint_sees_every_difference():
     me[mesh_same.PROP] = "0123456789ab:" + me[mesh_same.PROP].split(":", 1)[1]      # saved by another run of the app
     assert not mesh_same.holds(me, key())
     bpy.data.meshes.remove(me)
+
+
+@pytest.mark.parametrize("change", ["faces", "merged", "weather"])
+def test_whoever_changes_the_slots_of_a_mesh_takes_the_fingerprint_off(addon, change):
+    me = bpy.data.meshes.new("slots")
+    me.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+    me[mesh_same.PROP] = "written"
+    ob = bpy.data.objects.new("slots", me)
+    bpy.context.scene.collection.objects.link(ob)
+    if change == "faces":
+        faces._write(me, [])
+    elif change == "merged":
+        merged._write_slots(me, [], [])
+    else:
+        mat = bpy.data.materials.new("weathered")
+        mat[weather_look.MADE] = 1
+        me.materials.append(mat)
+        ob[weather_look.MARK], ob[weather_look.ADDED] = 1, 1
+        assert weather_look.remove_objects(bpy.context.scene, [ob]) == 1
+    assert mesh_same.PROP not in me
+    bpy.data.objects.remove(ob)
 
 
 def test_the_fingerprint_goes_with_a_copy_of_the_mesh(scene):

@@ -11,8 +11,9 @@ Reading an attribute back looked simpler and is not safe: Blender 5.2.3 gives a 
 read, its corner normals stay pointing at the old one, and when nothing is written afterwards they are freed memory
 (garbage in the picture, a crash not far off).
 
-What it cannot see: a change of the points that keeps their number, made by someone else than the writers (by hand in
-Edit Mode). It stays until what is wanted changes, or a writer is told to write anyway.
+It only knows what the writers wrote. Whoever else changes such a mesh and keeps its numbers of points and faces calls
+``forget`` (Paint faces on the milled block, the slots of merged parts, weather taken off). A change by hand in Edit
+Mode is not seen: it stays until what is wanted changes, or a writer is told to write anyway.
 """
 
 from __future__ import annotations
@@ -66,3 +67,9 @@ def holds(me, k: tuple, keep_exact: bool = False) -> bool:
 def wrote(me, k: tuple) -> None:
     """``me`` has just been written with what ``k`` describes."""
     me[PROP] = k[1] + k[2]
+
+
+def forget(me) -> None:
+    """Someone else has changed ``me``: its next writer writes it."""
+    if PROP in me:
+        del me[PROP]
