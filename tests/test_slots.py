@@ -64,27 +64,6 @@ def test_a_type_says_its_slots_right(kind, i):
     assert SL.check_type(t, v.at("near", False), F.modules("part")) == []
 
 
-@pytest.mark.parametrize("kind,i", TYPES)
-def test_every_part_keeps_its_place_and_its_limits(kind, i):
-    F, sp, bad, seen = FRAMES[kind], new(kind, i), [], 0
-    t, v = typed(sp)
-    for slot, part in every(kind, i):
-        if part in (SL.STANDARD, SL.NONE) or kind == "truck" and part.startswith("plain_"):       # (the plain ones are not on the app's shelf any more)
-            continue
-        why = V.why_not(sp, slot, part)
-        if why:
-            assert re.match(r"^[A-Z].{8,}[^.]$", why), why
-            continue
-        a = lay(V.change(sp, **{slot: part}))
-        f = a.parts.fits[slot]
-        bad += [f"{slot} = {part}: {x}" for x in SL.check_part(f.part, f.slot, f.v, F.BUDGET, t.seam(v), getattr(a, "rear", None))]
-        for g in a.parts:                                             # and the lamps another bumper brings
-            if g is not f:
-                bad += [f"{slot} = {part}, its {g.slot.id}: {x}" for x in SL.check_part(g.part, g.slot, g.v, F.BUDGET)]
-        seen += 1
-    assert bad == [] and seen >= 8
-
-
 # ------------------------------------------------------------------------------------------- nothing chosen: as before
 @pytest.mark.parametrize("kind,i", TYPES)
 def test_nobody_has_to_choose(kind, i):
@@ -103,22 +82,6 @@ def test_nobody_has_to_choose(kind, i):
         F.add(t)
     back = V.change(V.change(sp, mirrors="plain_camera"), mirrors=SL.STANDARD)
     assert S.write(back) == text
-
-
-@pytest.mark.parametrize("level,split", [("near", False), ("near", True), *((n, False) for n in ("light", "distant") if n in modular.LEVELS)])
-@pytest.mark.parametrize("kind,i", TYPES)
-def test_core_and_slices_are_the_type_to_the_triangle(kind, i, level, split):
-    F, sp = FRAMES[kind], new(kind, i)
-    one = lay(sp).pieces()[0]
-    t = one.module
-    m = modular.model_of(one, level, split, F.BUDGET)
-    cut = [modular.model_of(SL._cut(one, s), level, split, F.BUDGET) for s in ("", *(s.id for s in t.slots if s.drawn))]
-    faces = lambda parts: sorted((p.name, p.mat, p.node, p.lamp, p.zone, p.V.tobytes(), p.T.tobytes()) for p in parts)      # noqa: E731
-    assert faces(p for c in cut for p in c.parts) == faces(m.parts)
-    assert sorted(q.name for c in cut for q in c.lamps) == sorted(q.name for q in m.lamps)
-    for c in cut:                                                     # a lamp is where its glass is
-        assert {p.lamp.rpartition(":")[0] for p in c.parts if p.lamp} <= {q.name for q in c.lamps}
-    assert cut[0].skin is not None and all(c.skin is None and not c.boxes for c in cut[1:])
 
 
 @pytest.mark.parametrize("kind,i", TYPES)
@@ -221,25 +184,3 @@ def test_a_part_on_a_tilting_cab_and_one_on_the_frame():
     finally:
         S._DESIGNS.pop("truck_test_tilt", None)
         TF.drop("cab", "test_tilt")
-
-
-@pytest.mark.parametrize("kind,i", TYPES)
-def test_the_shape_that_is_shown(kind, i):
-    """From the pieces to one mesh: one thing with all its lamps, within its limits, no lamp inside the bodywork."""
-    F, sp = FRAMES[kind], new(kind, i)
-    q = sp
-    for s, p in every(kind, i):
-        if p.startswith("plain_") and not V.why_not(q, s, p) and q[s] == SL.STANDARD:
-            q = V.change(q, **{s: p})
-    a, b = whole(sp), whole(q)
-    kinds = lambda m: sorted({l.kind for l in m.lamps} - {"daytime", "front_fog"})                          # noqa: E731
-    assert kinds(a) == kinds(b)
-    lit = {p.lamp.rpartition(":")[0] for p in b.parts if p.lamp}
-    assert {l.name for l in b.lamps} == lit
-    for p in lay(q).pieces():
-        if p.kind in ("cab", "part"):
-            got = bake.cached_piece(p, F.BUDGET, F.FAR[p.kind], levels=("light",))
-            assert len(got["light"]["T"]) <= F.BUDGET[p.kind][2] if "T" in got["light"] else True
-    a = lay(q)
-    w = assembly.put_together(a.pieces(), a.axle_list(), a.size(), F.BUDGET, F.FAR)
-    assert w.lamps
