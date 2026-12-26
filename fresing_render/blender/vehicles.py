@@ -274,7 +274,9 @@ def material(key: str):
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
         m.diffuse_color = (.8, .8, .78, 1)
     elif key == "rubber":
-        got = _surface(b, (.018, .018, .019), .72, 0.0, 0.0, .5, normal=_grain(b, 60.0, .10, .001, 4.0))
+        grain = _grain(b, 60.0, .10, .001, 4.0)
+        got = _surface(b, (.018, .018, .019), .72, 0.0, 0.0, .5, normal=grain)
+        got = machine_wear.over(b, key, got, (.018, .018, .019), .72, 0.0, 0.0, normal=grain)
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]

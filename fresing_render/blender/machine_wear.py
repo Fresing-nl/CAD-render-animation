@@ -43,6 +43,15 @@ def over(b, key, clean, col, rough, metal, coat, coat_normal=None, normal=None):
         edge = b.step(b.m("SUBTRACT", 1.0, b.v("DOT_PRODUCT", bev.outputs[0], geo.outputs["Normal"])), .015, .16)
         scuffed = SCUFFED.get(key, 0.0)
         if key in PAINT:                                               # chalky and paler
+            # a coat that has been out: broad clouds, thin runs of rain, rubbed duller where hands and hoses go – full at a tenth, so "nearly new" has it
+            used = b.m("MULTIPLY", most, 7.0, clamp=True)
+            tone = b.m("ADD", b.m("MULTIPLY", noise(1.3, 4.0, .62), .68), b.m("MULTIPLY", noise(3.4, 5.0, .7, b.v("MULTIPLY", rest, (6.0, 6.0, .55))), .32))
+            spots = past(noise(11.0, 6.0, .72), .56, .30)
+            shade = b.m("SUBTRACT", 1.03, b.m("MULTIPLY", b.m("ADD", b.m("MULTIPLY", tone, .30), b.m("MULTIPLY", spots, .07)), used))
+            col = b.v("SCALE", col, scale=shade)
+            rough = b.m("ADD", rough, b.m("MULTIPLY", used, b.m("ADD", b.m("MULTIPLY", tone, .10), b.m("MULTIPLY", spots, .12))))
+            coat = b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, b.m("MULTIPLY", used, b.m("ADD", .08, b.m("MULTIPLY", spots, .45)))))
+            c, ro, co = col, rough, coat
             pale = _mix(b, .35, col, (.62, .58, .50) if key in looks.PAINTED else (.12, .12, .12))
             c = _mix(b, b.m("MULTIPLY", W["fade"], b.m("ADD", .55, b.m("MULTIPLY", wide, .45))), col, pale)
             ro = b.m("ADD", rough, b.m("MULTIPLY", W["fade"], .30))

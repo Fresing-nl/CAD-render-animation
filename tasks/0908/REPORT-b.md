@@ -1,6 +1,32 @@
-# 0908b – report (22 t; the walking one follows after the owner's answer)
+# 0908b – report (22 t, round 2; the walking one beside it)
 
-**State (26 Dec 2026):** the 22 t on tracks is ready for his look: page `tasks/0908_page/b/index.html`, private: https://claude.ai/artifact/DCGJKvRg85VSTXT4jh5c4t. Branch `claude/awesome-euler-96bbmz` (starts from 0891h's `claude/eloquent-cori-5v56x9`, merged 0891b's at `58884d31e`). `offered=False` until his OK. No `[full run]` yet, nothing queued.
+**State (26 Dec 2026):** the 22 t on tracks is ready for his second look: page `tasks/0908_page/b/index.html`, private: https://claude.ai/artifact/DCGJKvRg85VSTXT4jh5c4t. Branch `claude/awesome-euler-96bbmz` (starts from 0891h's `claude/eloquent-cori-5v56x9`, merged 0891b's at `58884d31e`). `offered=False` until his OK. No `[full run]` yet, nothing queued.
+
+## Round 2 (26 Dec 2026, his answer "decent, but could get some more details")
+
+**His list, point by point** (everything new is Close-up only)
+1. Bucket: heel wear plates, blocks low on the side, beads round ribs and ears, eye with its weld, cutting edge, adapters with pins and rubber locks, rolled plate beside the ears.
+2. Arm: seams, bolted hand-hole covers, grease lines from one block to the pins, lifting eyes, hose guards, hammer and rotator lines with taps and couplings.
+3. Tracks: bolts on every shoe, mud holes, sprocket teeth, tensioner valve, bolted roller guards, motor cover and hoses.
+4. Under: ring with bolts and seal, swivel, travel hoses, bottom plates.
+5. Upper part: door rubber, locks, hinges, cooler behind the grille, caps, extinguisher, two cameras, walkway edge, battery switch, plates, own signs.
+6. Cab: wiper with motor, hatch on struts with blind, lit screen, levers with buttons, belt, mat, foot rests, vents.
+7. Paint: `blender/machine_wear.py` + `core/vehicles/wear.py` – six numbers with the names and values of `tasks/0921/WEAR-API.md`; at 0 nothing is left (tested). 0921b connects them to the sliders; `fr_w_…` is written only by the picture tool now, in one place.
+
+**Measured** (web machine, 4 cores): Close-up 291,840 triangles (limit 350,000), Normal 50,563 (60,000), Traffic 1,848 (6,000); no piece over its own limit. The seven main sizes as before (within 29 mm). Smooth surfaces: counterweight, hood, cab, doors, roof, tanks 0 faults at Close-up;
+at Normal two spots of 3 and 10 cm on the window frame (light 7.7° off). Named: the new door rubber (hidden in the gap), welds, hose guards, tracks.
+Nothing touches or hangs loose in digging, far and transport pose; the tests of 0891a and 0908a pass on these shapes (frame 111, joints 49, stand 26, tools 242, excavator 21).
+
+**Changed in others' files, to be said to them**
+- `machine_frame.py` `BUDGET`: Close-up limits raised to the owner's 350,000 (0891, table in `MACHINE-API.md`).
+- `digger_arms_more.py` (0908a): his seven other arms now aim at the ears my stick and boom have; hoses start at the pipes over the boom's foot; a wide stick (long reach, demolition) narrows to its end. `test_machine_joints.py`: a pose the app itself refuses is no longer looked at for touching pieces.
+- `truck_rig.suspension`: a forklift's axle is no truck axle (came up with `main`'s new suspension).
+
+**Open, not 0908b's**
+- Telescopic boom: its ring and brackets touch the tanks and the tool's hoses by 12 – 32 mm; sliding stick: collar against the hose brackets 15 mm; thumb and peel grab against tools folded in: `digger_arms_more.py`, `tilt_heads.py` (0908a / 0908c).
+- `test_machine_looks.py` (0891b's older state here): see below.
+
+## Round 1
 
 **What is new:** house, counterweight, engine side, cab, tracks, cylinders, boom, stick, links, pipes and hoses, bucket and coupler, all drawn from numbers (`tasks/0908/EXCAVATOR-WAY.md` says how, `tasks/layout/0908b.md` where).
 

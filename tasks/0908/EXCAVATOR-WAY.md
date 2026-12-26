@@ -18,5 +18,8 @@ Read `tasks/0891/MACHINE-WAY.md` first (how a machine is taken for a real one), 
 6. **Look:** `tools/excavator_sheet.py --shots corner,side,rear,links,foot,tracks,cab,reach,lorry --out <folder>` (`--stripes`, `--grey`, `--level near`, `--cam "from to lens .7"` = any place), beside the photo from the same place.
    Then `tools/smooth_check.py machine_excavator --level close` and `near`. **The page:** `tools/excavator_page.py tasks/0908_page/b`.
 7. **Go close.** Every fault still there after round two was invisible from the corner picture: a hose ending 10 cm beside the boom, a cover the hoses swing through with the boom fully up, pipes with five flat sides.
+8. **Close-up, 0.5 – 5 m** (round 2): `X.fillet` / `round_weld` / `ring_weld` = a bead between two pieces (looks "weld", "blackweld", "greyweld"); `cover_plate`, `plate_sign`, `nipple`, `grease_block`, `thin_line`, `sleeve` (hose guard), `X.put(pieces, place, facing, up)`. All in `few(…)` or `if X.K.close()`: Normal does not grow.
+9. **Wear is numbers** (`core/vehicles/wear.py`, `blender/machine_wear.py`, names of `tasks/0921/WEAR-API.md`). The shape only says *where*: "bodywear" = painted steel that digs, "ironwear" = bare steel that digs. Pictures: `--wear new|nearly|used|worn`.
+10. **Another arm on the same stick:** aim at `STICK_EAR` and `CURL_RAM`, never at own numbers; a wide stick narrows by itself.
 
 **Open:** the hammer's chisel can be folded into the boom (stick below −147°, tool below −85°): the frame checks a tool against the machine, not against its own arm (`machine_space.py`, 0908a's file).

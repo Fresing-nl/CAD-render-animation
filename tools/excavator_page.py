@@ -39,24 +39,42 @@ def sizes() -> list:
 
 def excavator(folder):
     pic = lambda names, cols="two": P.pictures(folder, names, cols)                                             # noqa: E731
+    pair = lambda name, now: pic([("old_" + name, "Before: round 1"), (name, "Now: " + now)])                   # noqa: E731
     out = [
-        ("sides", "From all sides", "Click a picture to see it large.", pic([("corner", "Front corner"), ("rear", "Rear corner"), ("side", "Side"), ("above", "From above")])),
-        ("links", "Bucket and links, close", "A welded bucket: doubled rims, wear plates at its heel, strips along its back (bare steel where they slide), teeth on adapters, bolted side cutters. Pins with locking plates and grease points.", pic([("links", "Bucket, rocker and link"), ("joint", "Where the stick turns: hoses, pipes, couplings")])),
-        ("foot", "The boom's foot, close", "Two cylinders beside the foot with their hoses, the turning motor between them, tool box and step.", pic([("foot", "Cylinders and boom's foot"), ("engine", "Hood, walkway, exhaust")])),
-        ("tracks", "The tracks, close", "49 shoes a side with three low ribs, links, rollers, idler and sprocket; the chain hangs a little on top.", pic([("tracks", "Track frame, rollers, steps"), ("tail", "Sprocket side and counterweight")])),
-        ("cab", "The cab, close", "Panes in their rubber, a door with hinges and handle, wiper, roof hatch; inside the seat, levers, pedals and a screen.", pic([("cab", "Cab")], "one")),
-        ("poses", "Digging, reaching far, folded for the lorry", "Everything follows: cylinders, links, hoses. It is a picture, not a load chart.", pic([("side", "Digging"), ("reach", "Reaching far")]) + pic([("lorry", "Folded for transport: 9.7 m long, 3.0 m wide")], "one")),
+        ("metres", "From 3 m and from 10 m", "At a person's eye height. Click a picture to see it large.", pic([("metres_3", "3 m away"), ("metres_10", "10 m away")])),
+        ("bucket", "The bucket", "Wear plates and strips with their welds, beads round every rib and ear, hard blocks low on the side, the lifting eye, the cutting edge with teeth on adapters and their pins. The fold beside the ears is a rolled plate now, not paper.",
+         pair("links", "welds, wear plates, blocks") + pic([("teeth", "Cutting edge, teeth, side cutters")], "one")),
+        ("arm", "The arm", "Weld seams, bolted inspection covers, grease lines to the pins from one block, lifting eyes, guards round the hoses, and the lines for a hammer and a rotator with their taps and couplings.", pair("joint", "taps, couplings, grease lines") + pic([("arm", "The stick, close")], "one")),
+        ("tracks", "The tracks", "Four bolts on every shoe, mud holes, the sprocket's teeth between the links, the tensioner's grease valve, bolted roller guards, the drive motor behind its bolted cover.", pair("tracks", "bolts, guards, valve, mud holes") + pic([("drive", "Rollers, links, sprocket")], "one")),
+        ("under", "Under and between", "The turning ring with its bolts and seal, the swivel in the middle, hoses from there to both motors, bolted plates below.", pair("foot", "hoses, pins, turning motor") + pic([("under", "Seen from low down")], "one")),
+        ("upper", "The upper part", "Rubber in the gaps of the doors, hinges, locks, a cooler behind the grille, caps, fire extinguisher, cameras, a raised edge along the walkway, battery switch, plates and our own warning signs.",
+         pair("tail", "reflectors, plates, camera") + pic([("upper", "Left side"), ("right_side", "Right side")])),
+        ("cab", "The cab", "Wiper with arm and motor, roof hatch on two struts with a blind, a lit screen, levers with buttons, red belt, ribbed mat, foot rests, heater vents.", pair("cab", "wiper, hatch, handles") + pic([("front_pane", "Through the front window"), ("seat", "From the driver's seat")])),
+        ("wear", "New, used, worn", "Wear and dirt are numbers, not part of the drawing: at 0 the machine is brand new. The other pictures on this page show it nearly new. The sliders in the app come with another task.",
+         pic([("new_corner", "New"), ("used_corner", "Used"), ("worn_corner", "Worn")], "three") + pic([("new_links", "New"), ("used_links", "Used"), ("worn_links", "Worn")], "three")),
+        ("sides", "From all sides", "", pair("corner", "front corner") + pic([("rear", "Rear corner"), ("side", "Side"), ("above", "From above"), ("engine", "Hood, walkway, exhaust")])),
+        ("poses", "Reaching far, folded for the lorry", "Everything follows: cylinders, links, hoses. It is a picture, not a load chart.", pic([("reach", "Reaching far"), ("lorry", "Folded for transport")])),
         ("grey", "The grey picture", "One grey, a low sun: only the shape speaks.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner")])),
-        ("stripes", "Striped light", "Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides: 0 faults in the check. Uneven on purpose: the bucket's strips, grip plates, tracks, bolts and hoses; rubber seals and rims a few mm wide are drawn in few steps.",
-         pic([("stripes_tail", "Counterweight and hood"), ("stripes_cab", "Cab and roof"), ("stripes_side", "Side and arm"), ("stripes_rear", "Rear corner")])),
-        ("levels", "Near and far", "Close-up has at most 200,000 triangles, Normal 60,000.", pic([("near_corner", "The same corner at Normal")], "one")),
+        ("stripes", "Striped light", STRIPED, pic([("stripes_tail", "Counterweight and hood"), ("stripes_cab", "Cab and roof"), ("stripes_side", "Side and arm"), ("stripes_rear", "Rear corner")])),
+        ("levels", "Near and far", "Close-up has at most 350,000 triangles, Normal 60,000. The new details are only in Close-up.", pic([("near_corner", "The same corner at Normal")], "one")),
         ("sizes", "The sizes, against the data sheet", "Ours measured on the finished machine.", P.glass(sizes()))]
-    intro = ("<p>A 22 t excavator on tracks, drawn after real machines of today: their sizes, plates, joints and hoses. Name, badge, colours and face are ours.</p>"
-             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The walking excavator (12 t) follows after your answer.</p>")
+    if os.path.exists(os.path.join(folder, "img", "w_corner.jpg")):
+        out += walker(pic)
+    intro = ("<p>Round 2 of the 22 t excavator: your list from 26 December, point by point, with the old picture beside the new one. Name, badge, colours and face are ours.</p>"
+             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
     links = [("Volvo EC220E, brochure and data sheet", BROCHURES, " – our sizes and side view come from here"), ("Komatsu PC220LC, brochure", KOMATSU, " – boom, stick, pipes and hoses"), ("Liebherr R 938, brochure", LIEBHERR, " – tracks and counterweight")]
-    return P.page("The 22 t excavator", intro, out, links).replace('"0891b"', '"0908b"').replace(
-        "</title>", '</title><meta name="claude:search" content="Pictures of a 22-tonne tracked excavator drawn as a 3D model: all sides, close-ups, poses, a grey picture and striped light. '
+    return P.page("The 22 t excavator, round 2", intro, out, links + LINKS).replace('"0891b"', '"0908b"').replace(
+        "</title>", '</title><meta name="claude:search" content="Pictures of a 22-tonne tracked excavator drawn as a 3D model, second round: old beside new, close-ups, new, used and worn, a grey picture and striped light. '
         'The viewer ticks each part, writes remarks and copies the picks.">', 1)
+
+
+STRIPED = ("Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides: 0 faults in the check at Close-up. "
+           "Uneven on purpose: weld beads, the bucket's strips, grip plates, tracks, bolts and hoses; rubber seals and rims a few mm wide are drawn in few steps.")
+LINKS: list = []
+
+
+def walker(pic) -> list:
+    return []
 
 
 def main(argv=None):
