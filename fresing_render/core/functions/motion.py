@@ -161,7 +161,7 @@ fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'
 fn(id="motion.test_drive", order=2329.3, task_ws=('animator', 'builder', 'video'), short="Test drive", headline=True,
    title="Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
    family="motion", panel="FRESING_PT_drive", button="fresing.test_drive", text="Test drive…", guide="test-drive",
-   tour=("test_drive",), pccheck=("motion.test_drive",), since="next")
+   tour=("test_drive",), pccheck=("motion.test_drive",), since="0.2.693")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",

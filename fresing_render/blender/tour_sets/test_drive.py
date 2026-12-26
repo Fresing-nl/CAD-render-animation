@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("test_drive", "Test drive", added="next", order=618)
+@tour_set("test_drive", "Test drive", added="0.2.693", order=618)
 def build_test_drive(b: Build):
     from mathutils import Vector
 
@@ -37,4 +37,4 @@ stop("test_drive", MOTION, "test_drive", "Test drive with one click",
      "controller: the figure of eight, the bay between the cones, the plank deck, the gravel road over the hill. 3. H = back to the "
      "start, V = another vehicle (in a new project). 4. Enter keeps the drive, then Add to animation and Build & play. "
      "In your own project it begins with Test drive….",
-     where=places.where("FRESING_PT_drive"), shot="Tour: test drive", since="next", check=_check_test_drive, order=989.7)
+     where=places.where("FRESING_PT_drive"), shot="Tour: test drive", since="0.2.693", check=_check_test_drive, order=989.7)

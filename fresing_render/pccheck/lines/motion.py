@@ -3292,7 +3292,7 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
-@line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "next", (F,),
+@line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "0.2.693", (F,),
       requires=("import.crane",),
       what="Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at "
            "the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
