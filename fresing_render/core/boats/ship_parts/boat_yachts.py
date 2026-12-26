@@ -11,6 +11,7 @@ from ...vehicles import kit
 from ...vehicles.kit import part, tube
 from . import _craft as C
 from ._craft import Draft, pick
+from .boat_open_boats import sit
 
 E = np.array
 m3 = kit.m3
@@ -88,7 +89,8 @@ def motor_yacht(v, b, parts, moves, lamps):
             parts += C.ball_fender((X(f), s * (b.side(f, .9) + .17), .92), .13, .62, "canvas", .30)
     C.marks(b, v, parts, tree, None, .92, .26, .12)
     if v.people == "crew":
-        C.people(b, ((1.1, -.55, COCKPIT, 0, "SITTING", "OFFICE", 1.70, 1), (10.35, .38, zf(10.2) + .0, 175, "SITTING", "OFFICE", 1.66, 2)), parts)
+        C.people(b, ((1.1, -.55, COCKPIT, 0, "SITTING", "OFFICE", 1.70, 1), ), parts)
+        sit(b, parts, X(9.72), .38, zf(9.8) + .12, 0, C.LOUNGE, 1.66, 2, False)
     return V, T
 
 
@@ -98,8 +100,8 @@ FLY = 3.10                                                # the flying bridge's 
 def motor_house(v, b, parts, moves, lamps):
     X = b.X
     # the saloon: a low wall, a band of raked glass all round, open to the cockpit through a glass door
-    c = K.House([C.ring(b, .90, [(9.55, .62), (8.5, 1.36), (2.62, 1.62)]), C.ring(b, 2.06, [(9.18, .60), (8.12, 1.30), (2.62, 1.56)]), C.ring(b, 2.92, [(7.52, .56), (6.66, 1.16), (2.40, 1.44)]),
-                 C.ring(b, 3.02, [(7.42, .55), (6.6, 1.15), (2.36, 1.43)])], .10, .05, "gel_house", "gel_house", bands={1: "frit"})
+    c = K.House([C.ring(b, .90, [(9.55, .62), (8.5, 1.36), (2.62, 1.62)]), C.ring(b, 2.06, [(9.18, .60), (8.12, 1.30), (2.62, 1.56)]), C.ring(b, 2.92, [(7.52, .56), (6.66, 1.16), (2.62, 1.44)]),
+                 C.ring(b, 3.02, [(7.42, .55), (6.6, 1.15), (2.60, 1.43)])], .10, .05, "gel_house", "gel_house", bands={1: "frit"})
     c.drop = .75
     kw = dict(rim=.03, r=.07, stand=.008)
     c.panes(1, 5, 2, .06, .98 * c.wall(1, 5).h - .05, .06, .07, **kw)
@@ -385,7 +387,7 @@ def launch(v, b, parts, moves, lamps):
         for q, s in ((7.0, 1), (7.0, -1), (3.4, 1), (3.4, -1), (.35, 1), (.35, -1)):
             parts += F.cleat((X(q), s * (b.on(1, q)[0] - .08), b.on(1, q)[1] + .01), 0, "chrome")
         parts += C.hatch_glass((X(6.25), 0, b.deck(6.25) + .005), .46, .46) + K.coil((X(6.75), .0, b.deck(6.75) + .01), .13, 5, .016, "rope_new", 3) + C.flag((X(.08), -.6, .78), .85)
-        for q, s in ((1.2, 1), (3.6, 1), (5.3, 1)):
+        for q, s in ((1.2, 1), (3.2, 1)):
             parts += C.ball_fender((X(q), s * (b.side(q, .4) + .15), .38), .10, .48, "fender", .32)
     parts += F.anchor((X(7.55), 0, b.deck(7.5) + .06), 180, .26, "chrome") if not light() else []
     C.marks(b, v, parts, tree, (5.6, .62), None, .16, .09, mat="mark")
@@ -432,21 +434,21 @@ def launch_house(v, b, parts, moves, lamps):
     lamps.append(p)
     moves.update(mv)
     if v.helm == "yes":
-        parts += C.folk((X(4.15), -.36, .62), 0, "OPERATOR", 1.78, 1)
+        parts += C.folk((X(4.15), -.36, .30), 0, "OPERATOR", 1.72, 1)
 
 
 INDOORS = C.indoors
 HELM = pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House")
 MODULES = (
-    C.hull("motor_yacht_hull", "Motor yacht: chined hull, cockpit, bathing platform", MOTOR_YACHT, motor_yacht, (1.1, .75, .22, 2.9, .02), far=(("HULL BOW", "gel", 8.6, 11.8, .9, .9, 2.1), ("PLATFORM", "gel_house", -1.0, .1, 1.7, .2, .38)), ships=(10, 16), limits=(80000, 30000, 2700),
+    C.hull("motor_yacht_hull", "Motor yacht: chined hull, cockpit, bathing platform", MOTOR_YACHT, motor_yacht, (1.1, .75, .22, 2.9, .02), far=(("HULL BOW", "gel", 8.6, 11.8, .9, .9, 2.1), ("PLATFORM", "gel_house", -1.0, .1, 1.7, .2, .38)), ships=(10, 16), limits=(21800, 10300, 1000),
            fields=(DECKS, PEOPLE, pick("fenders", "Fenders", (("in", "Stowed"), ("out", "Hung out", .5))))),
-    C.house("motor_yacht_house", "Saloon with raked glass, a flying bridge on it", MOTOR_YACHT, motor_house, (2.6, 9.55), 2.9, MOTOR_YACHT.deck, ((2.6, 6.4, -1.66, 1.66, .9, 3.0), (6.4, 9.6, -1.3, 1.3, .9, 3.0), (.8, 7.6, -1.75, 1.75, 2.9, 4.6), (1.6, 3.2, -1.5, 1.5, 4.5, 7.0)), 1.7, (5.6, 4.7),
+    C.house("motor_yacht_house", "Saloon with raked glass, a flying bridge on it", MOTOR_YACHT, motor_house, (2.6, 9.55), 2.9, MOTOR_YACHT.deck, ((2.6, 6.4, -1.66, 1.66, .9, 3.0), (6.4, 9.6, -1.3, 1.3, .9, 3.0), (.8, 7.6, -1.75, 1.75, 2.9, 4.6), (1.6, 3.2, -1.5, 1.5, 4.5, 7.0), (2.7, 6.0, -1.5, 1.5, 4.5, 5.45), (.8, 2.6, 1.2, 1.62, .9, 3.0), (.8, 2.6, -1.62, -1.2, .9, 3.0)), 1.7, (5.6, 4.7),
             (("HOUSE", "gel_house", 2.6, 9.0, 1.4, 1.3, 2.1), ("GLASS BAND", "frit", 2.6, 8.0, 1.35, 2.1, 2.95), ("FLYBRIDGE", "gel_house", 1.0, 7.4, 1.55, 2.95, 3.7), ("ARCH", "gel_house", 2.0, 2.4, 1.2, 4.5, 4.8)), (10, 16), (5.4, 10.4),
-            (HELM, pick("floor", "Deck", (("teak", "Teak"), ("white", "Non-slip, light", .6)), "House"), pick("top", "Over the flying bridge", (("open", "Nothing"), ("bimini", "A bimini", .7)), "House")), indoors=((4.2, .4, 2.8, 25), (6.2, 0, 2.7, 25)), limits=(90000, 36000, 3600)),
+            (HELM, pick("floor", "Deck", (("teak", "Teak"), ("white", "Non-slip, light", .6)), "House"), pick("top", "Over the flying bridge", (("open", "Nothing"), ("bimini", "A bimini", .7)), "House")), indoors=((4.2, .4, 2.8, 25), (6.2, 0, 2.7, 25)), limits=(30100, 9900, 1800)),
     C.hull("sailing_yacht_hull", "Sailing yacht: fin keel, coachroof, mast and sails", SAILING_YACHT, sailing_yacht, lambda v: (.15, .75, .05, 20.4, .02), ((3.9, 9.6, -1.4, 1.4, 1.1, 2.4), (7.2, 7.8, -.4, .4, 1.1, 19)),
            lambda v: (("COACHROOF", "gel_house", 4, 9, 1.0, 1.2, 1.7), ("MAST", "alu", 7.35, 7.55, .08, 1.7, 19.4), *((("MAIN SAIL", "sail", 4.8, 7.3, .02, 3.0, 13), ("MAIN SAIL", "sail", 6.2, 7.3, .02, 13, 18.6), ("GENOA", "sail", 7.8, 10.4, .02, 2.2, 11)) if v.sails == "set" else (("SAIL BAG", "canvas", 2.6, 7.4, .15, 2.8, 3.2),))),
-           ships=(9.5, 15), limits=(170000, 66000, 6200), fields=(pick("sails", "Sails", (("set", "Set"), ("furled", "Put away", .8))), DECKS, pick("wheels", "Steering", (("one", "One wheel"), ("two", "Two wheels", .6))), pick("hood", "Sprayhood", (("up", "Up"), ("none", "None", .4))), PEOPLE)),
-    C.hull("launch_hull", "Launch: a rubber round her, benches aft", HARBOUR_LAUNCH, launch, (.6, .25, .12, 1.8, .02), far=(("HULL BOW", "gel", 5.4, 7.4, .6, .6, 1.25),), ships=(6.5, 11), limits=(70000, 26000, 2700), fields=(PEOPLE,)),
-    C.house("launch_house", "Wheelhouse for two, a sliding door aft", HARBOUR_LAUNCH, launch_house, (2.85, 5.35), 2.0, HARBOUR_LAUNCH.deck, ((2.7, 5.5, -1.0, 1.0, .34, 2.3), (2.7, 5.2, -.95, .95, 2.3, 3.1), (2.7, 3.4, -.7, .7, 3.1, 4.5)), .45, (4.5, 1.9),
-            (("HOUSE", "gel_house", 2.8, 5.3, .92, .4, 1.45), ("GLASS BAND", "frit", 2.8, 5.2, .87, 1.45, 2.1), ("ROOF", "gel_house", 2.4, 5.5, .95, 2.1, 2.28)), (6.5, 11), None, (HELM,), indoors=((4.0, 0, 2.05, 15),), limits=(50000, 20000, 2100)),
+           ships=(9.5, 15), limits=(39200, 17400, 3200), fields=(pick("sails", "Sails", (("set", "Set"), ("furled", "Put away", .8))), DECKS, pick("wheels", "Steering", (("one", "One wheel"), ("two", "Two wheels", .6))), pick("hood", "Sprayhood", (("up", "Up"), ("none", "None", .4))), PEOPLE)),
+    C.hull("launch_hull", "Launch: a rubber round her, benches aft", HARBOUR_LAUNCH, launch, (.6, .25, .12, 1.8, .02), far=(("HULL BOW", "gel", 5.4, 7.4, .6, .6, 1.25),), ships=(6.5, 11), limits=(22500, 10000, 1100), fields=(PEOPLE,)),
+    C.house("launch_house", "Wheelhouse for two, a sliding door aft", HARBOUR_LAUNCH, launch_house, (2.85, 5.35), 2.0, HARBOUR_LAUNCH.deck, ((2.7, 5.5, -1.0, 1.0, .34, 2.3), (2.25, 5.7, -1.0, 1.0, 2.0, 3.1), (2.7, 3.4, -.7, .7, 3.1, 4.5)), .45, (4.5, 1.9),
+            (("HOUSE", "gel_house", 2.8, 5.3, .92, .4, 1.45), ("GLASS BAND", "frit", 2.8, 5.2, .87, 1.45, 2.1), ("ROOF", "gel_house", 2.4, 5.5, .95, 2.1, 2.28)), (6.5, 11), None, (HELM,), indoors=((4.0, 0, 2.05, 15),), limits=(20900, 6600, 900)),
 )

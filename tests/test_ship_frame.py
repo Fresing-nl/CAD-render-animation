@@ -133,7 +133,7 @@ def test_a_ship_keeps_its_triangles(level, part):
 def _outside(p, level):
     """How far a module's shape stands out of the rooms it declares: (metres, part)."""
     with kit.at_level(level):
-        parts = [q for q in p.module.make(p.v.at(level, False)).parts if "RAIL" not in q.name or "COVER" in q.name]
+        parts = [q for q in p.module.make(p.v.at(level, False)).parts if ("RAIL" not in q.name or "COVER" in q.name) and q.name not in ("WATER JET", "SPLASH")]       # (water a cannon throws is in nobody's way)
     if not parts:
         return 0.0, ""
     V = np.concatenate([q.V for q in parts])

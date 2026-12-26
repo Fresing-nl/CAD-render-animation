@@ -32,7 +32,7 @@ def _screws(v):
 
 
 def _boxes(v):
-    return tuple((x - 2.2 * r, x + v.shaft * r, y - 1.25 * r, y + 1.25 * r, z - 1.24 * r, max(top, z + 1.1 * r)) for x, y, z, r, top in v.spots)
+    return tuple((x - 2.2 * r, x + v.shaft * r + .35, y - 1.25 * r, y + 1.25 * r, z - 1.24 * r, max(top, z + 1.1 * r) + .32) for x, y, z, r, top in v.spots)
 
 
 def _far(v):
@@ -41,6 +41,6 @@ def _far(v):
 
 MODULES = (
     Drive("craft_screws", "Propeller and rudder", _screws, ships=(5, 45), weight=0, asks=("spots",), what="prop", count=lambda v: int(v.count), rooms=_boxes, mass=lambda v: 1.1 * sum(s[3] ** 2 for s in v.spots), high=lambda v: .01,
-          limits=(14000, 2600, 500), distant=_far, fields=(pick("ring", "Round the propeller", (("open", "Nothing"), ("nozzle", "A ring", .5)), "Drive"), Number("count", "How many", 1, 2, 1, "", True, "Drive"),
+          limits=(2400, 1000, 400), distant=_far, fields=(pick("ring", "Round the propeller", (("open", "Nothing"), ("nozzle", "A ring", .5)), "Drive"), Number("count", "How many", 1, 2, 1, "", True, "Drive"),
                                                                                            Number("shaft", "Shaft outside her, times the propeller's radius", 1.5, 14, .5, "", True, "Drive")), auto={"count": lambda f: 1, "shaft": lambda f: 6.0}),
 )

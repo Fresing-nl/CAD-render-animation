@@ -216,12 +216,14 @@ def _beam(b, parts, c, s, hang):
         sag = lambda q, d: [c + [h * .95 * u, -s * .05, -.62 - d * (1 - u * u)] for u in np.linspace(-1, 1, by(17, 9, 5))]                  # noqa: E731
         parts += [tube("TICKLER CHAIN", "steel", sag(0, d), .022, by(5, 4, 3)) for d in ((.35, .6, .9, 1.2) if not light() else (.8,))]
         P = [c + [h * .9 * u, -s * .1, -.15 - .35 * (1 - u * u)] for u in np.linspace(-1, 1, 9)]
-        parts.append(C.bundle("NET", "net", P, [.10, .22, .26, .22, .10], seed=1 + s, folds=6))
-        parts.append(C.bundle("NET", "net", [c + [0, -s * .12, -.4], c + [-.15, -s * .16, -1.3], c + [-.25, -s * .15, -2.3], c + [-.28, -s * .10, -3.2]], [.52, .36, .30, .34], seed=3 + s, folds=8))
-        parts.append(C.bundle("NET BAG", "net_warm", [c + [-.28, -s * .10, -3.1], c + [-.30, -s * .10, -3.5], c + [-.30, -s * .10, -4.1], c + [-.30, -s * .10, -4.35]], [.26, .46, .48, .10], seed=5 + s, folds=5, deep=.10))
+        parts += C.netting("NET", "net", P, [.10, .22, .26, .22, .10], seed=1 + s, folds=6)
+        parts += C.netting("NET", "net", [c + [0, -s * .12, -.4], c + [-.15, -s * .16, -1.3], c + [-.25, -s * .15, -2.3], c + [-.28, -s * .10, -3.2]], [.62, .34, .24, .26], seed=3 + s, folds=9, deep=.34)
+        parts += C.netting("NET BAG", "net_warm", [c + [-.28, -s * .10, -3.1], c + [-.30, -s * .10, -3.5], c + [-.30, -s * .10, -4.1], c + [-.30, -s * .10, -4.35]], [.24, .48, .52, .10], seed=5 + s, folds=5, deep=.10)
+        if not light():                                                                          # the cod end is laced shut, a rope round its neck
+            parts += [tube("LACING", "rope", [c + [-.29 + .27 * math.cos(a), -s * .10 + .27 * math.sin(a), -3.12] for a in np.linspace(0, C.TAU, 14)], .022, 6), tube("LACING", "rope", [c + [-.30, -s * .10, -4.30], c + [-.27, -s * .10, -4.62], c + [-.34, -s * .07, -4.86]], .016, 5)]
         return
     P = [c + [u * 2.0, -s * (.05 + .07 * math.sin(3 * u)), .20 + .05 * math.cos(4 * u)] for u in np.linspace(-1, 1, 9)]
-    parts.append(C.bundle("NET", "net", P, [.12, .27, .30, .26, .30, .24, .12], seed=2 + s, folds=7))
+    parts += C.netting("NET", "net", P, [.12, .27, .30, .26, .30, .24, .12], seed=2 + s, folds=7)
     parts.append(C.bundle("NET BAG", "net_warm", [c + [-1.7, -s * .55, -.12], c + [-.8, -s * .62, -.14], c + [.2, -s * .58, -.16]], [.16, .26, .20], seed=4 + s, folds=5))
     if not light():
         parts += [tube("TICKLER CHAIN", "steel", [c + [2.1 - .4 * k, -s * .40, -.36], c + [1.2 - .3 * k, -s * (.75 + .06 * k), -.39], c + [.2 - .3 * k, -s * (.55 + .1 * k), -.39]], .022, by(5, 4, 3)) for k in range(4)]
@@ -379,7 +381,7 @@ def cutter(v, b, parts, moves, lamps):
         out = v.gear == "towing"
         at = E([X(.02) - .34, y, 1.35]) if not out else E([X(.02) - .5, y * 1.12, .55])
         M = kit.m3.Manifold.hull_points(E([(q * .55, y_ * .10, h) for q, h in ((-.9, -.75), (-1.1, -.2), (-1.0, .75), (.9, .75), (1.1, 0), (.9, -.75)) for y_ in (-1, 1)]))
-        parts.append(part("TRAWL DOOR", "red" if not out else "red", *H.arrays(M.rotate([0, 0, 90 if not out else 72 * s]).translate(at.tolist())), 28))
+        parts.append(part("TRAWL DOOR", "gear", *H.arrays(M.rotate([0, 0, 90 if not out else 72 * s]).translate(at.tolist())), 28))
         if not light():
             parts += [box("TRAWL DOOR", "steel", (.10, 1.1, .16), at + [0, 0, -.76], .02), tube("CHAIN", "steel", [at + [.10, 0, .5], at + [.22, 0, .9], (X(1.05), s * 1.75, 4.9)], .018, 5)]
         parts += C.wires([(X(8.6), s * 1.05, 1.75), (X(1.05), s * 1.72, 5.0), at + [0, 0, .8]], .011, "dark", name="WARP")
@@ -387,7 +389,7 @@ def cutter(v, b, parts, moves, lamps):
             parts += C.wires([at + [-.1, 0, -.2], at + [-7.5, s * 1.6, -2.4]], .012, "dark", name="WARP")
         parts += K.bitts((X(2.3), s * (b.on(1, 2.3)[0] - .40), z), 0, 1.0) + K.bitts((X(12.4), s * (b.on(1, 12.4)[0] - .36), z), 0, .9)
     if v.gear == "towing":                                                                       # the net runs off the drum over the stern
-        parts.append(C.bundle("NET", "net", [(X(3.0), 0, 2.55), (X(1.5), 0, 2.35), (X(.3), 0, 2.15), (X(-.6), 0, 1.2), (X(-2.0), 0, -.3)], [.55, .42, .40, .46, .55], seed=6, folds=9))
+        parts += C.netting("NET", "net", [(X(3.0), 0, 2.55), (X(1.5), 0, 2.35), (X(.3), 0, 2.15), (X(-.6), 0, 1.2), (X(-2.0), 0, -.3)], [.55, .42, .40, .46, .55], seed=6, folds=9)
     _winch(b, parts, 8.6, z, ((1.05, .85), (-1.05, .85)))
     # a pole mast ahead of the house carries nothing heavy; the lattice boom amidships lands the catch
     x = X(11.6)
@@ -483,17 +485,17 @@ HELM = pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), 
 _FAR = (("BULWARK", "hull", 0, 17.6, 3.5, .9, 2.0), ("HULL BOW", "hull", 17.6, 23.6, 2.9, 1.0, 3.9), ("HULL BOW", "hull", 23.6, 26.2, 1.0, 2.0, 4.6))
 MODULES = (
     C.hull("trawler_hull", "Trawler: raised bow, mast with two booms, trawl winch", TRAWLER, trawler, lambda v: (.2, .5, {"stowed": .4, "towing": 11.5, "hauling": 9.0}[v.gear], 17.0, .02), ((.9, 1.9, -2.8, 2.8, .9, 4.1), (8.3, 11.4, -2.4, 2.4, .9, 14)),
-           (*_FAR, ("MAST", "house", 10.6, 11.1, .3, .9, 13.4)), True, SHIPS["trawler"], limits=(130000, 46000, 4800),
+           (*_FAR, ("MAST", "house", 10.6, 11.1, .3, .9, 13.4)), True, SHIPS["trawler"], limits=(100900, 37400, 4000),
            fields=(pick("gear", "Her nets", (("stowed", "Booms up, beams on deck"), ("towing", "Towing: booms out, nets under water", .7), ("hauling", "Hauling: beams at the booms' ends", .7)), "Hull"), PEOPLE)),
     C.house("trawler_house", "Deckhouse with the wheelhouse on its forward end", TRAWLER, trawler_house, (11.55, 21.4), 5.0, TRAWLER.deck,
-            ((11.4, 17.9, -2.5, 2.5, .9, 4.4), (16.6, 21.5, -2.45, 2.45, 3.3, 6.2), (16.8, 21.4, -2.4, 2.4, 6.1, 7.0), (17.9, 19.3, -1.0, 1.0, 7.0, 13.3)), 19, (20.3, 5.35),
+            ((11.4, 17.9, -2.5, 2.5, .9, 4.4), (16.6, 21.5, -2.45, 2.45, 3.3, 6.2), (16.8, 21.4, -2.4, 2.4, 6.1, 7.0), (17.9, 19.3, -1.0, 1.0, 7.0, 13.3), (12.4, 13.7, -.5, .5, 4.4, 5.7)), 19, (20.3, 5.35),
             (("HOUSE", "house", 11.6, 21.0, 2.3, .9, 4.4), ("GLASS BAND", "frame", 16.9, 21.1, 2.28, 4.45, 5.5), ("HOUSE", "house", 16.8, 21.3, 2.35, 5.5, 6.05), ("MAST", "house", 18.2, 18.4, .3, 6.05, 9.6)), SHIPS["trawler"], (9.85, 13.5), (HELM,), True,
-            ((18.4, .8, 5.7, 40), (20, -.8, 5.7, 40), (14, 0, 3.1, 40)), limits=(70000, 28000, 2700)),
+            ((18.4, .8, 5.7, 40), (20, -.8, 5.7, 40), (14, 0, 3.1, 40)), limits=(58800, 20000, 1800)),
     C.hull("cutter_hull", "Cutter: whaleback bow, two net drums, trawl doors at the stern", CUTTER, cutter, lambda v: ({"towing": 8.2}.get(v.gear, .9), .6, 1.2 if v.gear != "landing" else 3.2, 12.0, .02), ((.4, 9.5, -2.6, 2.6, .9, 5.4), (11.3, 12.0, -.4, .4, .9, 12)),
-           (*_FAR, ("MAST", "house", 11.5, 11.8, .15, .9, 11.4), ("DRUM", "net", 2.4, 6.8, 1.6, 1.1, 3.0)), True, SHIPS["cutter"], limits=(130000, 46000, 4800),
+           (*_FAR, ("MAST", "house", 11.5, 11.8, .15, .9, 11.4), ("DRUM", "net", 2.4, 6.8, 1.6, 1.1, 3.0)), True, SHIPS["cutter"], limits=(74800, 30900, 3100),
            fields=(pick("gear", "Her nets", (("stowed", "On the drums"), ("towing", "A net going out over the stern", .7), ("landing", "Landing the catch", .7)), "Hull"), PEOPLE)),
     C.house("cutter_house", "House over her breadth, a tall wheelhouse on it", CUTTER, cutter_house, (13.1, 20.2), 5.0, CUTTER.deck,
-            ((12.4, 20.4, -2.6, 2.6, .9, 4.35), (14.1, 19.5, -2.3, 2.3, 4.3, 6.2), (14.2, 19.4, -2.2, 2.2, 6.1, 7.1), (15.8, 17.2, -1.0, 1.0, 7.1, 12.6)), 18, (18.2, 5.5),
+            ((12.4, 20.4, -2.6, 2.6, .9, 4.35), (14.1, 19.5, -2.3, 2.3, 4.3, 6.2), (14.2, 19.4, -2.2, 2.2, 6.1, 7.1), (15.8, 17.2, -1.0, 1.0, 7.1, 12.6), (13.1, 14.1, -1.85, -.8, 4.3, 5.6)), 18, (18.2, 5.5),
             (("HOUSE", "house", 13.1, 20.0, 2.45, .9, 4.6), ("GLASS BAND", "frame", 14.6, 19.0, 2.0, 4.6, 5.7), ("HOUSE", "house", 14.3, 19.4, 2.1, 5.7, 6.15), ("MAST", "house", 16.1, 16.3, .3, 6.1, 9.1)), SHIPS["cutter"], (7.1, 10.5), (HELM,), True,
-            ((15.8, .8, 5.8, 40), (17.8, -.8, 5.8, 40), (15.5, 0, 3.1, 40)), limits=(70000, 28000, 2700)),
+            ((15.8, .8, 5.8, 40), (17.8, -.8, 5.8, 40), (15.5, 0, 3.1, 40)), limits=(46800, 16200, 1700)),
 )

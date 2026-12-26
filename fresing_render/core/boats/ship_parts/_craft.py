@@ -144,12 +144,13 @@ def well(b, t, floor, f0, f1, high=6.0, round_=True):
         z = np.linspace(asked(f), b.on(1, f)[1], 40)
         return float(next((q for q in z if b.side(f, q) > t + .035), z[-1] - .01))
     f = np.linspace(f0, f1, by(26, 16, 6))
+    end = E([(p[0][0], p[0][2]) for p in b.d.lines[1:]])[::-1]                                       # her stern leans: the hollow keeps ``t`` off it at every height
     rows = []
     for q in f:
         P = [(max(b.on(k, q)[0] - t, .004), max(b.on(k, q)[1] + (t if k > 1 else 0), fz(q))) for k in range(1, len(b.d.lines) - 1)]
         P = [(P[0][0], high), *[p for p in P if p[1] > fz(q) + 1e-6], (float(np.interp(fz(q), [p[1] for p in P[::-1]], [p[0] for p in P[::-1]])), fz(q))]
         P += [(max(p[0] - .0, .004), fz(q)) for p in P[-1:]]
-        rows.append(E([(b.X(q), s * y, z) for y, z in P for s in (1, -1)]))
+        rows.append(E([(max(b.X(q), b.X(np.interp(z, end[:, 1], end[:, 0])) + t), s * y, z) for y, z in P for s in (1, -1)]))
     return m3.Manifold.batch_boolean([m3.Manifold.hull_points(np.concatenate([p, q])) for p, q in zip(rows, rows[1:])], m3.OpType.Add)
 
 
@@ -375,9 +376,20 @@ def foil(chord, thick, n=10):
     return ccw(np.concatenate([np.column_stack([-x * chord, y]), np.column_stack([-x[-2:0:-1] * chord, -y[-2:0:-1]])]))
 
 
+def dive(P, w):
+    """The two ends of a band along her side taper away into it, over the length of three widths."""
+    P = np.array(P, float)
+    at = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    s = np.unique(np.r_[at[0], at[(at > 3 * w) & (at < at[-1] - 3 * w)], 3 * w, at[-1] - 3 * w, at[-1]])
+    Q = np.stack([np.interp(s, at, P[:, i]) for i in range(3)], 1)
+    for i in (0, -1):
+        Q[i, 1] -= math.copysign(min(w * 1.05, abs(Q[i, 1])), Q[i, 1])
+    return Q
+
+
 def rubbing(b, f0, f1, k=1, w=.06, h=.09, mat="fender", dz=-.06, n=None, name="RUBBING BAND"):
     """A band along her side on either hand, on the long line ``k``."""
-    P = b.rim(f0, f1, n or by(44, 24, 9), k, -.002, dz)
+    P = dive(b.rim(f0, f1, n or by(44, 24, 9), k, -.002, dz), w)
     S_ = [(-.02, -h / 2), *[(w * math.cos(a) ** .7 if abs(a) < 1.57 else 0, h / 2 * math.sin(a)) for a in np.linspace(-1.4, 1.4, by(7, 5, 3))], (-.02, h / 2)]
     return F.both([carry(name, mat, P, S_)])
 
@@ -473,6 +485,24 @@ def bundle(name, mat, path, r, node="body", seed=0, folds=7, deep=.22, n=None):
     return F.outward(part(name, mat, V, T, 50, node))
 
 
+def netting(name, mat, path, r, node="body", seed=0, folds=7, deep=.22, twine="black", gap=.16):
+    """A net gathered along a line (``bundle``), its meshes drawn on it from close by: twine that crosses in diamonds, and it hangs out between them."""
+    M = bundle(name, mat, path, r, node, seed, folds, deep)
+    if not close():
+        return [M]
+    n = 26
+    A = M.V[:(len(M.V) - 2) // n * n]
+    if len(M.V) < 2 * n + 2 or len(A) != len(M.V) - 2:
+        return [M]
+    A = A.reshape(-1, n, 3)
+    A = A + (A - A.mean(1, keepdims=True)) * .02
+    k, out = len(A), []
+    for way in (1, -1):
+        for j0 in range(0, n, 2):
+            out.append(tube(name + " TWINE", twine, [A[i, (j0 + way * i) % n] for i in range(k)], .009, 3, node))
+    return [M] + out
+
+
 # --------------------------------------------------------------------------------------------- a wheelhouse from inside, masts
 def bridge(b, parts, f0, f1, y0, y1, z, up, seats=((0.0),), wide=None, back=.95, helm=None, desk=.92, table=False):
     """Floor, ceiling, desk with screens, chairs, someone at the wheel, in a wheelhouse from ``f0`` (its after wall) to ``f1`` (its front at the floor); half breadth ``y0`` aft, ``y1`` at the front."""
@@ -524,8 +554,8 @@ def block(at, r=.13, mat="gear", node="body", turn=(0, 1, 0)):
 ROWING = {"pelvis": (8, 0, 0), "spine": (10, 0, 0), "chest": (6, 0, 0), "head": (-10, 0, 0), "l_thigh": (90, 7, 0), "r_thigh": (90, 7, 0), "l_shin": 28, "r_shin": 28, "l_foot": 8, "r_foot": 8,
           "l_arm": (56, 6, 0), "r_arm": (56, 6, 0), "l_forearm": 18, "r_forearm": 18, "l_fingers": .9, "r_fingers": .9}
 PADDLING = {"pelvis": (-2, 0, 0), "spine": (5, 0, 8), "chest": (4, 0, 10), "head": (0, 0, -14), "l_thigh": (80, 9, 0), "r_thigh": (80, 9, 0), "l_shin": 16, "r_shin": 16,
-            "l_foot": 0, "r_foot": 0, "l_arm": (56.1, -2.2, -1.2), "r_arm": (1.8, 18.5, 6.5), "l_forearm": 19.1, "r_forearm": 37.5, "l_fingers": 0.9, "r_fingers": 0.9}
-PADDLE_ONE = {**PADDLING, "l_thigh": (80, 2, 0), "r_thigh": (80, 2, 0), "chest": (4, 0, 14.4), "l_arm": (56.4, 24.4, -18.0), "r_arm": (11.1, 32.6, -39.2), "l_forearm": 69.0, "r_forearm": 38.5}
+            "l_foot": 0, "r_foot": 0, "l_arm": (39.2, -3.1, -3.0), "r_arm": (-5.1, 24.0, 16.6), "l_forearm": 82.8, "r_forearm": 90.7, "l_fingers": 0.9, "r_fingers": 0.9}
+PADDLE_ONE = {**PADDLING, "l_thigh": (80, 2, 0), "r_thigh": (80, 2, 0), "spine": (8, 0, 8), "chest": (6, 0, 14), "l_arm": (66.1, -7.2, -59.8), "r_arm": (-14.2, 50.8, 14.2), "l_forearm": 83.4, "r_forearm": 79.7}
 STAND_PADDLE = {"spine": (8, 0, 6), "chest": (9.7, 0, -10.6), "head": (0, 0, -8), "l_thigh": (14, 8, 0), "r_thigh": (14, 8, 0), "l_shin": 18, "r_shin": 18,
                 "l_foot": 4, "r_foot": 4, "l_arm": (115.9, -25.0, -16.3), "r_arm": (49.8, 17.7, -5.0), "l_forearm": 41.2, "r_forearm": 5.6, "l_fingers": 0.9, "r_fingers": 0.9}
 STEERING = {"spine": (4, 0, 0), "head": (-2, 0, 0), "l_thigh": (80, 9, 0), "r_thigh": (80, 9, 0), "l_shin": 74, "r_shin": 74,
@@ -545,15 +575,23 @@ class Pose(dict):
 
 
 SAILING = {**STEERING, "l_thigh": (100, 9, 0), "r_thigh": (98, 9, 0), "l_shin": 86, "r_shin": 88}
+LOUNGE = {**STEERING, "pelvis": (-8, 0, 0), "spine": (-6, 0, 0), "head": (8, 0, 0), "l_thigh": (86, 6, 0), "r_thigh": (82, 9, 0), "l_shin": 6, "r_shin": 4, "l_arm": (14, 6, 0), "r_arm": (14, 6, 0), "l_forearm": 40, "r_forearm": 40}
+EASE = {"l_thigh": (84, 9, 0), "r_thigh": (82, 11, 0), "l_shin": 82, "r_shin": 86, "l_arm": (24, 5, 0), "r_arm": (20, 6, 0), "l_forearm": 36, "r_forearm": 44, "l_twist": 0, "r_twist": 0, "l_fingers": .5, "r_fingers": .5, "spine": (-2, 0, 0), "head": (4, 0, 8)}
 LOW_SEAT = {**STEERING, "l_thigh": (90, 6, 0), "r_thigh": (90, 6, 0), "l_shin": 46, "r_shin": 46, "l_arm": (28, 8, 0), "r_arm": (28, 8, 0), "l_forearm": 44, "r_forearm": 44}
-ROWING, PADDLING, SAILING, LOW_SEAT, PADDLE_ONE, STAND_PADDLE, STEERING, ASTRIDE = (Pose(n, d) for n, d in (("ROWING", ROWING), ("PADDLING", PADDLING), ("SAILING", SAILING), ("LOW_SEAT", LOW_SEAT), ("PADDLE_ONE", PADDLE_ONE), ("STAND_PADDLE", STAND_PADDLE), ("STEERING", STEERING), ("ASTRIDE", ASTRIDE)))
+LOUNGE, EASE, ROWING, PADDLING, SAILING, LOW_SEAT, PADDLE_ONE, STAND_PADDLE, STEERING, ASTRIDE = (Pose(n, d) for n, d in (("LOUNGE", LOUNGE), ("EASE", EASE), ("ROWING", ROWING), ("PADDLING", PADDLING), ("SAILING", SAILING), ("LOW_SEAT", LOW_SEAT), ("PADDLE_ONE", PADDLE_ONE), ("STAND_PADDLE", STAND_PADDLE), ("STEERING", STEERING), ("ASTRIDE", ASTRIDE)))
 
 
 @functools.lru_cache(maxsize=64)
+def _eased(pose, look):
+    """Not everyone sits alike: two of three have their hands on their knees."""
+    return EASE if isinstance(pose, str) and pose == "SITTING" and look % 3 else pose
+
+
 def bones(pose, height, look=0):
     """Where the hands, the hips and the soles of someone in this pose are, looking along +x from (0, 0, 0): {"l_hand": (x, y, z), …}; the figure's feet are at z = 0."""
     from ... import props_detail as D
     from ..boat_kit import SITTING
+    pose = _eased(pose, look)
     _s, sk, up = D._raw_person(SITTING if pose == "SITTING" else pose, "WORKSHOP", False, False, look, D.LIGHT)
     k = height / D.REST_HEIGHT if height else 1.0
     return {n: E([-q[1], q[0], q[2] + up]) * k for n, q in ((n, (sk[n][0] + sk[n][2]) / 2 if n.endswith("hand") else sk[n][0]) for n in ("l_hand", "r_hand", "pelvis", "l_foot", "r_foot", "l_thigh", "r_thigh", "l_shin", "r_shin"))}
@@ -599,6 +637,7 @@ def _halves(p, z):
 
 def folk(at, turn=0.0, pose="STANDING", height=1.75, look=0, jacket=False, dress=None, above=None):
     """Someone in their own clothes: a top and trousers of another colour (``DRESS``). ``above`` = what lies lower than this is left out (legs inside a closed deck)."""
+    pose = _eased(pose, look)
     got = K.person((0, 0, 0), turn, pose, "OFFICE", height, look, helmet=False, jacket=jacket)
     top, legs = DRESS[(look if dress is None else dress) % len(DRESS)]
     joints = bones(pose, height, look)

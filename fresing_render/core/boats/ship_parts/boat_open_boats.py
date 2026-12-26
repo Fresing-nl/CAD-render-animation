@@ -103,7 +103,7 @@ SLOOP = Draft((6.5, 2.42, 1.14, .50), SLOOP_L, (1.8, 4.2), (2.9, 3.1), .95, _ske
 def sloop(v, b, parts, moves, lamps):
     X = b.X
     floor = .10
-    got, V, T, tree = C.hull_parts(b, [(C.well(b, .075, floor, .14, 6.05), "gel_house", "teak")], hull="gel", deck="gel_house", z=.5, angle=34)
+    got, V, T, tree = C.hull_parts(b, [(C.well(b, .075, floor, .25, 6.05), "gel_house", "teak")], hull="gel", deck="gel_house", z=.5, angle=34)
     parts += got + gunwale(b, .02, .135, .026, "teak", .028)
     parts += [C.slab("GUNWALE", "teak", [(X(-.03), -b.Y(.85)), (X(.13), -b.Y(.88)), (X(.13), b.Y(.88)), (X(-.03), b.Y(.85))], .70, .727)]
     parts += C.rope_round(b, .02, .052, -.055)
@@ -155,7 +155,7 @@ def sloop(v, b, parts, moves, lamps):
         parts.extend(C.folk((x - .42, y, floor), 0, "OPERATOR", 1.80, 1))
         for i, (f, s) in enumerate(((3.0, 1), (3.4, -1), (4.35, 1), (4.45, -1), (2.5, -1), (1.55, -1))[:3 if v.people == "some" else 6]):
             sit(b, parts, X(f), s * (z0(f) + inner(b, f, .1, zs)) / 2, zs + .06, -90 * s, "SITTING", 1.62 + .045 * ((i * 3) % 5), i + 2, False)
-    C.marks(b, v, parts, tree, (5.0, .46), .42, .13, .07)
+    C.marks(b, v, parts, tree, (5.0, .46), .33, .12, .06)
     if not light():
         parts.append(tube("LAMP STAFF", "chrome", [(X(.10), .35, .70), (X(.10), .35, 1.62)], .011, 8))
     with kit.at_level("close" if close() else "light"):
@@ -280,10 +280,10 @@ def rowing_boat(v, b, parts, moves, lamps):
     wood = v.finish == "varnish"
     skin, inside = ("varnish", "varnish") if wood else ("gel", "gel_house")
     got, V, T, tree = C.hull_parts(b, [(C.well(b, .022, .045, .06, 3.95), inside, "plank")], hull=skin, deck=skin, z=.36, angle=30)
-    parts += got + gunwale(b, .0, .045, .022, "teak" if wood else "varnish", .020)
+    parts += got + gunwale(b, .0, .045, .022, "varnish", .020)
     if not light():                                                                                   # clinker: each plank's lower edge stands proud
         for k, z in ((1, .105), (1, .205), (2, .125), (2, .215)):
-            P = b.rim(.04, 4.02 if k == 1 else 3.9, by(34, 20, 8), k, 0, -z)
+            P = b.rim(.04, {.105: 4.165, .205: 4.13, .125: 4.055, .215: 4.0}[z], by(34, 20, 8), k, 0, -z)       # every plank runs into the stem
             P = E([(x, b.side(b.f(x), q) + .001, q) for x, _y, q in P])
             parts += F.both([C.carry("PLANK EDGE", skin, P, [(-.012, -.006), (.009, -.006), (.002, .030), (-.012, .030)], np.tile([0, 1.0, 0], (len(P), 1)))])
         for f in np.linspace(.45, 3.45, by(11, 7, 0)):                                                # ribs
@@ -292,8 +292,8 @@ def rowing_boat(v, b, parts, moves, lamps):
     P = [(X(q[-1][0]) - (.004 if k else -.004), 0, q[-1][2]) for k, q in enumerate(b.d.lines[1:])]
     parts.append(tube("STEM", skin, F._soft(P, .06), .017, by(10, 7, 4)))
     for f in (.55, 1.62, 2.85):                                                                       # thwarts
-        parts += sheet(b, "THWART", "teak" if wood else "varnish", f - .12, f + .12, .27, .022, (3, 3, 2), None, .026)
-    parts += [C.slab("TRANSOM CAP", "teak" if wood else "varnish", [(X(-.02), -b.Y(.50)), (X(.05), -b.Y(.52)), (X(.05), b.Y(.52)), (X(-.02), b.Y(.50))], .54, .565)]
+        parts += sheet(b, "THWART", "varnish", f - .12, f + .12, .27, .022, (3, 3, 2), None, .026)
+    parts += [C.slab("TRANSOM CAP", "varnish", [(X(-.02), -b.Y(.50)), (X(.05), -b.Y(.52)), (X(.05), b.Y(.52)), (X(-.02), b.Y(.50))], .54, .565)]
     if not light():
         parts += sheet(b, "FOREDECK", "teak" if wood else "varnish", 3.62, 4.0, .50, .02, (6, 4, 2), None, .02)
         parts += [tube("PAINTER RING", "chrome", [(X(4.10) + .03 * math.cos(t), 0, .50 + .03 * math.sin(t)) for t in np.linspace(0, C.TAU, 12, endpoint=False)], .006, 6, closed=True)] + K.coil((X(3.35), .10, .055), .10, 4, .011, "rope", 1, False)
@@ -324,11 +324,11 @@ def rowing_boat(v, b, parts, moves, lamps):
 
 
 MODULES = (
-    C.hull("sloop_hull", "Sloop: a bench all round, a rope fender", SLOOP, sloop, (.15, .08, .12, 2.1, .03), ((.2, 5.4, -1.05, 1.05, .1, 1.7),), (("BENCH", "cushion", .3, 5.0, .9, .44, .5), ("CONSOLE", "gel_house", 1.9, 2.2, .3, .3, .85)), ships=(4.8, 9.5), limits=(85000, 32000, 3000),
+    C.hull("sloop_hull", "Sloop: a bench all round, a rope fender", SLOOP, sloop, (.15, .08, .12, 2.1, .03), ((.2, 5.4, -1.05, 1.05, .1, 1.7),), (("BENCH", "cushion", .3, 5.0, .9, .44, .5), ("CONSOLE", "gel_house", 1.9, 2.2, .3, .3, .85)), ships=(4.8, 9.5), limits=(45900, 18100, 1900),
            fields=(pick("people", "People", (("some", "Some"), ("full", "Six", .5), ("none", "Nobody", .6))), pick("hood", "Sprayhood", (("none", "None"), ("up", "Up", .7))))),
-    C.hull("open_boat_hull", "Open boat with an outboard", OPEN, open_boat, (.95, .1, .1, 1.95, .55), ((.4, 4.8, -.9, .9, .08, 1.6),), (("ENGINE", "engine", -.6, -.1, .2, .4, 1.1), ("FOREDECK", "gel_house", 4.3, 5.0, .3, .55, .64)), ships=(4.0, 7.5), limits=(75000, 28000, 3000),
+    C.hull("open_boat_hull", "Open boat with an outboard", OPEN, open_boat, (.95, .1, .1, 1.95, .55), ((.4, 4.8, -.9, .9, .08, 1.6),), (("ENGINE", "engine", -.6, -.1, .2, .4, 1.1), ("FOREDECK", "gel_house", 4.3, 5.0, .3, .55, .64)), ships=(4.0, 7.5), limits=(28300, 11900, 1600),
            fields=(pick("people", "People", (("one", "One"), ("two", "Two"), ("none", "Nobody", .6))), pick("helm", "Steering", (("tiller", "A tiller on the engine"), ("console", "A console with a wheel"))), pick("engine", "Engine", (("30", "Small"), ("60", "Bigger", .7))),
                    pick("load", "On board", (("none", "Nothing"), ("crates", "Crates", .7))))),
-    C.hull("rowing_boat_hull", "Rowing boat of clinker planks", ROW, rowing_boat, (.1, .06, 1.75, 1.5, .02), ((.2, 3.6, -.6, .6, .05, 1.4),), (("THWART", "varnish", 1.5, 1.75, .6, .27, .3),), ships=(3.0, 6.0), limits=(65000, 24000, 2600),
+    C.hull("rowing_boat_hull", "Rowing boat of clinker planks", ROW, rowing_boat, (.1, .06, 1.75, 1.5, .02), ((.2, 3.6, -.6, .6, .05, 1.4),), (("THWART", "varnish", 1.5, 1.75, .6, .27, .3),), ships=(3.0, 6.0), limits=(20600, 9800, 1000),
            fields=(pick("oars", "Oars", (("out", "Out, someone rows"), ("in", "Laid in the boat", .7))), pick("people", "Someone in the stern", (("none", "Nobody"), ("two", "Yes", .7))), pick("finish", "Finish", (("varnish", "Varnish"), ("paint", "Paint"))))),
 )

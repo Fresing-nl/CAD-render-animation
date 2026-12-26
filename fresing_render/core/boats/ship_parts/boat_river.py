@@ -41,7 +41,8 @@ def tour_boat(v, b, parts, moves, lamps):
     seats = []
     for i, x in enumerate(at):
         for s in (1, -1):
-            y = s * 1.18
+            wall = float(np.interp(b.f(x) + .8, [2.95, 14.3, 15.45], [1.86, 1.62, .62])) * b.Y(1.0)
+            y = s * min(1.18, wall - .70)                                                              # room for elbows beside the glass
             if light():
                 parts.append(box("BENCH", "cushion", (.9, 1.0, .45), (x, y, AISLE + .24), 0))
                 continue
@@ -51,7 +52,9 @@ def tour_boat(v, b, parts, moves, lamps):
                 seats += [(b.f(x + q - way * .02), y + e, AISLE, 0 if way > 0 else 180, "SITTING") for e in (.24, -.24)]
             parts += [box("TABLE", "varnish", (.42, .92, .035), (x, y, AISLE + .74), .012), cyl("TABLE", "chrome", (x, y, AISLE), (x, y, AISLE + .73), .03, 10)]
     if v.people != "none" and not light():
-        crowd(b, parts, seats[::1 if v.people == "full" else 3], by(1, 2, 9) if v.people == "full" else 1)
+        fine = close()
+        with kit.at_level("near"):                                                                    # behind glass nobody counts fingers
+            crowd(b, parts, seats[::1 if v.people == "full" else 3], (1 if fine else 4) if v.people == "full" else 1)
         C.people(b, ((1.5, -.6, None, 160, "STANDING", "OFFICE", 1.78, 3),), parts)
     # aft deck: a bench round the stern, rails, a life raft; mooring gear
     parts += K.rail(b.round(.35, by(20, 12, 6), d=.12)[:1].tolist() and [(X(2.9), b.Y(1.88), .84), (X(1.1), b.Y(1.78), .83), (X(.18), b.Y(1.45), .82), (X(.18), -b.Y(1.45), .82), (X(1.1), -b.Y(1.78), .83), (X(2.9), -b.Y(1.88), .84)], .95, (.33, .66), 1.1, .017, "chrome")
@@ -63,7 +66,7 @@ def tour_boat(v, b, parts, moves, lamps):
         parts += K.coil((X(16.4), .3, b.deck(16.4) + .01), .20, 5, .02, "rope", 2) + K.raft((X(.62), 0, .84), 90, 1.0, .25, "house", .2) + C.flag((X(.10), 0, .82), 1.2)
         for q in (4.2, 8.2, 12.4):
             parts += C.ball_fender((X(q), b.side(q, .4) + .15, .34), .11, .55, "fender", .4) if v.people != "full" else []
-    C.marks(b, v, parts, tree, (14.6, .42), .52, .24, .11)
+    C.marks(b, v, parts, tree, (14.6, .33), .52, .20, .11)
     return V, T
 
 
@@ -149,6 +152,7 @@ def houseboat(v, b, parts, moves, lamps):
     parts += bicycle((X(2.1), -b.Y(2.30), .66), 4) + (bicycle((X(1.95), -b.Y(2.12), .66), -5, "red") if close() else [])
     g = X(3.6)
     parts += [box("GANGWAY", "plank", (.80, 2.3, .06), (g, b.Y(2.70) + 1.08, .74), .01)] + [tube("GANGWAY RAIL", "house", F._soft([(g + q, b.Y(2.72), .76), (g + q, b.Y(2.72), 1.66), (g + q, b.Y(2.70) + 2.15, 1.66), (g + q, b.Y(2.70) + 2.15, .76)], .08), .018, 8) for q in (-.38, .38)] if v.gangway == "out" else []
+    C.marks(b, v, parts, tree, (14.0, .285), None, .14)
     return V, T
 
 
@@ -253,19 +257,28 @@ def car(at, turn=0.0, mat="box", k=0):
     M = m3.CrossSection([kit.rounded(C.ccw(low), .10, by(5, 3, 1))]).extrude(1.76).rotate([90, 0, 0]).translate([0, .88, 0])
     for x in (-1.25, 1.25):
         M = M - m3.Manifold.cylinder(2.2, .36, .36, by(26, 14, 7), True).rotate([90, 0, 0]).translate([x, 0, .32])
-    P = [(x, s * (.84 if z < 1 else .62 + .02 * (z < 1.45)), z) for x, z in top for s in (1, -1)]
+    half = lambda z: .84 if z < 1 else .62 + .02 * (z < 1.45)                                         # noqa: E731
+    P = [(x, s * half(z), z) for x, z in top for s in (1, -1)]
     cab = m3.Manifold.hull_points(E(P, float))
     out += [C.plain(M, "CAR", mat, 40), C.plain(cab, "CAR", mat, 40)]
-    g = m3.Manifold.hull_points(E([(x * (1.0 if z > 1 else 1), y * 1.012, z) for x, y, z in P], float))
-    band = g ^ S.box((-1.62, .93), (-2, 2), (.97, 1.385))
-    out.append(C.plain(band + (m3.Manifold.hull_points(E([(x + .012 * np.sign(x), y * .93, z - .012) for x, y, z in P], float)) ^ S.box((-3, 3), (-2, 2), (.99, 1.37))), "CAR GLASS", "frit", 40))
+    # its glass: two panes a side with the pillars between them, windscreen and rear window with the roof's edge round them
+    wide = m3.Manifold.hull_points(E([(x, y * 1.010, z) for x, y, z in P], float))
+    for q in ([(-1.46, .99), (-1.17, 1.385), (-.90, 1.40), (-.37, 1.40), (-.37, .99)], [(-.27, .99), (-.27, 1.40), (.12, 1.39), (.86, .99)]):
+        M = m3.CrossSection([kit.rounded(C.ccw(q), .05, by(4, 2, 1))]).extrude(2.4).rotate([90, 0, 0]).translate([0, 1.2, 0])
+        out.append(C.plain(wide ^ M, "CAR GLASS", "frit", 40))
+    long = m3.Manifold.hull_points(E([(x + .012 * np.sign(x), y * .90, z - .010) for x, y, z in P], float))
+    out.append(C.plain((long ^ S.box((-3, 3), (-2, 2), (1.0, 1.385))) - S.box((-1.30, .32), (-2, 2), (0, 3)), "CAR GLASS", "frit", 40))
     for x in (-1.25, 1.25):
         for s in (1, -1):
-            out += [cyl("CAR WHEEL", "rubber", (x, s * .66, .32), (x, s * .87, .32), .315, by(24, 13, 7), bevel=.03 if close() else 0), cyl("CAR RIM", "alu", (x, s * .80, .32), (x, s * .878, .32), .205, by(18, 10, 5))]
+            out.append(cyl("CAR WHEEL", "rubber", (x, s * .66, .32), (x, s * .87, .32), .315, by(24, 13, 7), bevel=.03 if close() else 0))
+            out.append(cyl("CAR RIM", "black" if close() else "gear", (x, s * .80, .32), (x, s * .874, .32), .215, by(22, 10, 5)))
+            if close():                                                                               # five spokes in their ring
+                out += [tube("CAR RIM", "steel", [(x + .20 * math.cos(a), s * .878, .32 + .20 * math.sin(a)) for a in np.linspace(0, C.TAU, 18, endpoint=False)], .016, 5, closed=True), cyl("CAR RIM", "steel", (x, s * .86, .32), (x, s * .884, .32), .05, 10)]
+                out += [tube("CAR RIM", "steel", [(x + .03 * math.cos(a), s * .876, .32 + .03 * math.sin(a)), (x + .20 * math.cos(a), s * .876, .32 + .20 * math.sin(a))], .020, 5) for a in np.linspace(0, C.TAU, 5, endpoint=False) + .3]
     if not light():
         out += [box("CAR LAMP", "clear", (.06, .38, .13), (2.0, s * .60, .70), .02) for s in (1, -1)] + [box("CAR LAMP", "red", (.05, .30, .14), (-1.95, s * .66, .80), .02) for s in (1, -1)]
         out += [box("CAR PLATE", "yellow", (.02, .50, .11), (x, 0, .48), .004) for x in (2.055, -2.02)] + [box("CAR MIRROR", mat, (.12, .16, .11), (.72, s * .98, 1.0), .03) for s in (1, -1)]
-        out += [box("PILLAR", mat, (.07, .012, .5), (-.32, s * .742, 1.18), 0) for s in (1, -1)]
+        out += [box("CAR GRILLE", "black", (.03, .80, .12), (2.045, 0, .62), .01)]
     return F.turned(out, z=turn, t=at)
 
 
@@ -427,8 +440,8 @@ def monitor(parts, moves, node, at, turn, tip, title, jet=0.0, k=1.0, mat="red")
         rng = np.random.default_rng(int(abs(turn)) + 3)
         for i in range(by(5, 3, 1)):                                                                  # the solid jet frays into strands that spread as they fly
             w = rng.normal(size=3) * .5
-            r = (.045 + .30 * (t / t1) ** 1.4) * k * (1 if i == 0 else .62)
-            parts.append(tube("WATER JET", "water", P + w * ((t / t1) ** 1.3 * jet * .030)[:, None] * (0 if i == 0 else 1), r, by(12, 8, 5), gun))
+            r = (.050 + .26 * (t / t1) ** 1.7) * k * (1 if i == 0 else .62) * (1 + .16 * np.sin(np.arange(len(t)) * 2.3 + i) * np.clip(t / t1 - .2, 0, 1))
+            parts.append(tube("WATER JET", "water", P + w * ((t / t1) ** 1.8 * jet * .034)[:, None] * (0 if i == 0 else 1), r, by(12, 8, 5), gun))
         q = P[-1]
         for i in range(by(26, 10, 0)):                                                                # where it falls: splashes
             z_ = rng.uniform(.10, .9)
@@ -550,22 +563,22 @@ INDOORS = C.indoors
 HELM = pick("helm", "Someone at the wheel", (("yes", "Yes"), ("no", "No", .5)), "House")
 RUN = (("ready", "Standing by"), ("running", "Throwing water", .6))
 MODULES = (
-    C.hull("tour_hull", "Tour boat: benches at tables, an open deck aft", TOUR, tour_boat, (.15, .1, .12, 2.6, .02), ((3.0, 14.4, -1.7, 1.7, .0, 1.9), (.5, 2.5, -1.6, 1.6, .8, 1.9)), ships=(13, 28), limits=(150000, 58000, 5200),
+    C.hull("tour_hull", "Tour boat: benches at tables, an open deck aft", TOUR, tour_boat, (.15, .1, .12, 2.6, .02), ((3.0, 14.4, -1.7, 1.7, .0, 1.9), (.5, 2.5, -1.6, 1.6, .8, 1.9)), ships=(13, 28), limits=(150000, 56000, 1100),
            fields=(pick("people", "Passengers", (("some", "Some"), ("full", "Full", .5), ("none", "Nobody", .5))),)),
-    C.house("tour_house", "A long room of glass, glass in its roof", TOUR, tour_house, (2.95, 15.45), 3.80, TOUR.deck, ((2.95, 14.6, -1.9, 1.9, .76, 2.2), (11.5, 14.4, -.5, .5, 2.0, 2.8)), 2.2, (12.6, 1.3),
-            (("GLASS BAND", "frit", 3.1, 14.2, 1.70, 1.0, 1.95), ("ROOF", "gel_house", 3.0, 13.4, 1.5, 1.95, 2.14)), (13, 28), (7.0, 22.0), (HELM,), indoors=((4.5, 0, 1.85, 18), (8.0, 0, 1.85, 18), (11.5, 0, 1.85, 14)), limits=(60000, 24000, 2600)),
-    C.hull("houseboat_hull", "Houseboat: a concrete tub with a terrace", TUB, houseboat, (.12, .12, 2.6, 3.4, .0), ((.1, 2.9, -2.6, 2.6, .66, 3.1),), ships=(11, 26), limits=(60000, 22000, 1800),
+    C.house("tour_house", "A long room of glass, glass in its roof", TOUR, tour_house, (2.95, 15.45), 3.80, TOUR.deck, ((2.95, 14.6, -1.9, 1.9, .76, 2.2), (14.5, 15.6, -.95, .95, .76, 2.2), (11.5, 14.4, -.5, .5, .0, 2.8)), 2.2, (12.6, 1.3),
+            (("GLASS BAND", "frit", 3.1, 14.2, 1.70, 1.0, 1.95), ("ROOF", "gel_house", 3.0, 13.4, 1.5, 1.95, 2.14)), (13, 28), (7.0, 22.0), (HELM,), indoors=((4.5, 0, 1.85, 18), (8.0, 0, 1.85, 18), (11.5, 0, 1.85, 14)), limits=(39800, 16100, 900)),
+    C.hull("houseboat_hull", "Houseboat: a concrete tub with a terrace", TUB, houseboat, (.12, .12, 2.6, 3.4, .0), ((.1, 2.9, -2.6, 2.6, .66, 3.1),), ships=(11, 26), limits=(24000, 10400, 400),
            fields=(pick("people", "People", (("home", "At home"), ("none", "Nobody", .6))), pick("shade", "Parasol", (("up", "Open"), ("none", "None", .6))), pick("gangway", "Gangway", (("out", "To the quay"), ("none", "None", .5))))),
-    C.house("houseboat_house", "Timber house with a flat roof", TUB, houseboat_house, (3.1, 15.6), 4.4, TUB.deck, ((2.5, 15.9, -2.3, 2.3, .6, 3.5), (6.0, 14.9, -2.0, 2.0, 3.4, 4.5)), 9.0, (10, 2.2),
+    C.house("houseboat_house", "Timber house with a flat roof", TUB, houseboat_house, (3.1, 15.6), 4.4, TUB.deck, ((2.5, 15.9, -2.3, 2.3, .6, 3.5), (2.5, 15.9, -2.6, 2.6, 3.3, 4.95)), 9.0, (10, 2.2),
             (("HOUSE", "plank", 3.1, 15.6, 2.18, .6, 3.2), ("ROOF", "house", 2.5, 15.9, 2.45, 3.2, 3.42)), (11, 26), (6.5, 21.0),
-            (pick("wall", "Walls", (("timber", "Bare timber"), ("dark", "Dark"), ("painted", "Painted", .6)), "House"), pick("roof", "Roof", (("solar", "Solar panels"), ("bare", "Bare", .5)), "House")), indoors=((5.5, 0, 2.95, 45), (10.0, 0, 2.95, 45), (13.8, 0, 2.95, 30)), limits=(70000, 26000, 2600)),
-    C.hull("river_ferry_hull", "River ferry: a flat deck with a flap at either end", FERRY, river_ferry, (3.9, 3.9, .12, 3.4, .0), ((3.4, 20.6, -2.7, 4.4, .95, 2.7),), (("CARS", "box", 5, 19, 2.2, .95, 2.4),), True, (18, 42), limits=(150000, 60000, 6000),
+            (pick("wall", "Walls", (("timber", "Bare timber"), ("dark", "Dark"), ("painted", "Painted", .6)), "House"), pick("roof", "Roof", (("solar", "Solar panels"), ("bare", "Bare", .5)), "House")), indoors=((5.5, 0, 2.95, 45), (10.0, 0, 2.95, 45), (13.8, 0, 2.95, 30)), limits=(22600, 7400, 1000)),
+    C.hull("river_ferry_hull", "River ferry: a flat deck with a flap at either end", FERRY, river_ferry, (3.9, 3.9, .12, 3.4, .0), ((3.4, 20.6, -2.7, 4.4, .95, 2.7),), (("CARS", "box", 5, 19, 2.2, .95, 2.4),), True, (18, 42), limits=(79300, 25200, 7200),
            fields=(pick("traffic", "Cars", (("some", "Some"), ("full", "Full", .6), ("empty", "None", .6))), pick("ramps", "Flaps", (("up", "Both up"), ("fore", "Down ahead", .5), ("aft", "Down aft", .5))), pick("people", "People on deck", (("some", "Some"), ("none", "Nobody", .5))))),
     C.house("river_ferry_house", "Engine house with the wheelhouse on top, at starboard", FERRY, ferry_house, (9.4, 14.6), 7.6, FERRY.deck, ((9.4, 14.6, -4.38, -2.1, .93, 5.7), (11.0, 13.0, -4.0, -2.6, 5.6, 8.2)), 7.5, (12.6, 4.8),
-            (("HOUSE", "house", 9.8, 14.2, .01, .93, 1.0),), (18, 42), None, (HELM,), indoors=((12.0, -3.28, 5.3, 20),), limits=(50000, 20000, 2000)),
-    C.hull("fire_boat_hull", "Fire boat: pumps and three monitors", FIRE, fire_boat, lambda v: (.2, .5, .25, 4.0, .05), ((4.5, 8.9, -2.3, 2.3, 1.2, 3.0), (17.6, 20, -.6, .6, 1.9, 4.0)), (("PUMP CASING", "red", 4.6, 7.2, 1.0, 1.2, 2.1), ("BULWARK", "hull", 11, 20.5, 1.3, 1.6, 2.7)), True, (16, 34), limits=(125000, 50000, 5200),
+            (("HOUSE", "house", 9.8, 14.2, .01, .93, 1.0),), (18, 42), None, (HELM,), indoors=((12.0, -3.28, 5.3, 20),), limits=(23300, 8100, 700)),
+    C.hull("fire_boat_hull", "Fire boat: pumps and three monitors", FIRE, fire_boat, lambda v: (.2, .5, .25, 4.0, .05), ((4.5, 8.9, -2.3, 2.3, 1.2, 3.0), (17.6, 20, -.6, .6, 1.9, 4.0)), (("PUMP CASING", "red", 4.6, 7.2, 1.0, 1.2, 2.1), ("BULWARK", "hull", 11, 20.5, 1.3, 1.6, 2.7)), True, (16, 34), limits=(71400, 26900, 2200),
            fields=(pick("monitors", "Monitors", RUN), pick("people", "People on deck", (("crew", "Her crew"), ("none", "Nobody", .5))))),
-    C.house("fire_boat_house", "Deckhouse, wheelhouse on it, a monitor over that", FIRE, fire_house, (9.3, 15.2), 4.4, FIRE.deck, ((9.1, 15.2, -2.25, 2.25, 1.2, 3.1), (9.2, 15.0, -2.1, 2.1, 3.1, 5.4), (10.2, 14.2, -1.2, 1.2, 5.3, 8.8)), 7.0, (13.6, 4.6),
+    C.house("fire_boat_house", "Deckhouse, wheelhouse on it, a monitor over that", FIRE, fire_house, (9.3, 15.2), 4.4, FIRE.deck, ((9.1, 15.2, -2.25, 2.25, 1.2, 3.1), (9.2, 15.0, -2.1, 2.1, 3.1, 5.4), (10.2, 14.8, -1.2, 1.2, 5.3, 9.4)), 7.0, (13.6, 4.6),
             (("HOUSE", "house", 9.3, 15.0, 2.1, 1.3, 3.05), ("HOUSE", "house", 10.7, 14.4, 1.6, 3.05, 3.9), ("GLASS BAND", "frit", 10.7, 14.5, 1.6, 3.9, 4.9), ("ROOF", "house", 10.5, 14.9, 1.7, 4.9, 5.3), ("MAST", "gear", 10.7, 10.9, .35, 5.3, 8.4)), (16, 34), None,
-            (pick("monitors", "Monitor on the roof", RUN, "House"), HELM), steel=True, indoors=((12.6, 0, 5.0, 25), (12.0, 0, 2.9, 25)), limits=(75000, 30000, 3200)),
+            (pick("monitors", "Monitor on the roof", RUN, "House"), HELM), steel=True, indoors=((12.6, 0, 5.0, 25), (12.0, 0, 2.9, 25)), limits=(45900, 15400, 2000)),
 )

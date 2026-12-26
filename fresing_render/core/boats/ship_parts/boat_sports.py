@@ -76,6 +76,8 @@ def dinghy(v, b, parts, moves, lamps):
     if v.people == "yes" and not light():                                                             # on the weather side, feet under the strap
         L_, R_ = sit(b, parts, X(1.05), b.Y(.54), .325, -90, C.SAILING, 1.74, 2)
         parts.append(tube("TILLER EXTENSION", "alu", [(X(.78), .06, .44), R_ if R_[0] < L_[0] else L_], .010, 7, "rudder"))
+        q = L_ if R_[0] < L_[0] else R_
+        parts.append(tube("MAIN SHEET", "rope", F._soft([(X(1.25), .02, .10), q, q + E([-.06, .10, -.22]), (X(1.0), .16, .07)], .06), .006, 6))      # the sheet in the other hand
     C.marks(b, v, parts, tree, (3.1, .22), None, .085, mat="funnel")
     return V, T
 
@@ -138,6 +140,7 @@ def kayak(v, b, parts, moves, lamps):
     else:
         z = b.deck(2.3) + .055
         parts += oar((X(2.2), -.02, z), (X(3.0), .0, z + .0), 1.09, "body", "orange", .46, .17) + oar((X(2.2), -.02, z), (X(1.4), -.04, z), 1.09, "body", "orange", .46, .17)
+    C.marks(b, v, parts, tree, (3.05, .155), None, .05)
     return V, T
 
 
@@ -213,6 +216,8 @@ def board(v, b, parts, moves, lamps):
         moves["paddle"] = Move(tuple(R_), (0, 1, 0), "turn", -40, 40, title="Paddle")
     else:
         parts += oar((X(.55), .06, .09), (X(1.8), .02, .09), 2.0, "body", "orange", .46, .18)
+    if not light():                                                                                   # her name lies on the deck ahead of the rider, read from where they stand
+        parts += K.letters(v.name, .085, lambda u, w: (E([X(2.20) + w, -u, .072]), E([0, 0, 1.0])), "funnel", "NAME")
     return V, T
 
 
@@ -275,14 +280,15 @@ def jet_craft(v, b, parts, moves, lamps):
     if v.people == "yes" and not light():
         sit(b, parts, X(1.28), 0, .66, 0, C.ASTRIDE, 1.76, 2)
     C.marks(b, v, parts, tree, None, None, .09)
+    C.marks(b, v, parts, tree, (1.55, .22), None, .085)
     return V, T
 
 
 MODULES = (
     C.hull("dinghy_hull", "Sailing dinghy: one mast, one sail", DINGHY, dinghy, (.30, .05, .9, 5.9, .75), ((.3, 2.6, -.5, .5, .05, 1.0),), lambda v: (("SAIL", "sail", .7, 2.9, .01, 1.1, 2.9), ("SAIL", "sail", 1.7, 2.9, .01, 2.9, 5.4)) if v.sails == "set" else (("SAIL", "sail", .4, 2.9, .06, .9, 1.05), ("MAST", "alu", 3.0, 3.05, .03, .3, 5.7)),
-           ships=(3.0, 5.4), limits=(45000, 18000, 2200), fields=(pick("sails", "Sail", (("set", "Set"), ("down", "Lowered", .5))), SOMEONE)),
-    C.hull("kayak_hull", "Kayak for one", KAYAK, kayak, (.03, .03, 1.0, 1.4, .02), ((1.5, 2.4, -.25, .25, 0, 1.0),), (), ships=(2.9, 5.6), limits=(40000, 16000, 1500), fields=(SOMEONE,)),
-    C.hull("canoe_hull", "Open canoe for two", CANOE, canoe, (.06, .06, .7, 1.4, .02), ((.4, 4.5, -.4, .4, .03, 1.2),), (), ships=(4.0, 6.2), limits=(65000, 25000, 1500), fields=(SOMEONE,)),
-    C.hull("paddle_board_hull", "Paddle board to stand on", BOARD, board, (.05, .05, .7, 2.1, .25), ((.3, 2.3, -.3, .3, .06, 1.9),), (), ships=(2.7, 4.4), limits=(35000, 14000, 1200), fields=(SOMEONE,)),
-    C.hull("jet_craft_hull", "Jet craft for two", JET, jet_craft, (.25, .05, .10, 1.7, .02), ((.1, 3.0, -.4, .4, .3, 1.6),), (("SEAT", "seat", .1, 1.8, .18, .4, .72), ("HOOD", "gel_band", 1.8, 2.9, .22, .4, .82)), ships=(2.7, 4.0), limits=(40000, 16000, 2600), fields=(SOMEONE,)),
+           ships=(3.0, 5.4), limits=(11200, 4600, 800), fields=(pick("sails", "Sail", (("set", "Set"), ("down", "Lowered", .5))), SOMEONE)),
+    C.hull("kayak_hull", "Kayak for one", KAYAK, kayak, (.03, .03, 1.0, 1.4, .02), ((1.5, 2.4, -.25, .25, 0, 1.0),), (), ships=(2.9, 5.6), limits=(8800, 4600, 600), fields=(SOMEONE,)),
+    C.hull("canoe_hull", "Open canoe for two", CANOE, canoe, (.06, .06, .7, 1.4, .02), ((.4, 4.5, -.4, .4, .03, 1.2),), (), ships=(4.0, 6.2), limits=(18200, 8800, 600), fields=(SOMEONE,)),
+    C.hull("paddle_board_hull", "Paddle board to stand on", BOARD, board, (.05, .05, .7, 2.1, .25), ((.3, 2.3, -.3, .3, .06, 1.9),), (), ships=(2.7, 4.4), limits=(7600, 3200, 400), fields=(SOMEONE,)),
+    C.hull("jet_craft_hull", "Jet craft for two", JET, jet_craft, (.25, .05, .10, 1.7, .02), ((.1, 3.0, -.4, .4, .3, 1.6),), (("SEAT", "seat", .1, 1.8, .18, .4, .72), ("HOOD", "gel_band", 1.8, 2.9, .22, .4, .82)), ships=(2.7, 4.0), limits=(11100, 5400, 1100), fields=(SOMEONE,)),
 )
