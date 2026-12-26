@@ -19461,12 +19461,6 @@
    ],
    "kind": "derived"
   },
-  "fr_main": {
-   "files": [
-    "core/rail_types.py"
-   ],
-   "kind": "name"
-  },
   "fr_make_crane_": {
    "files": [
     "lifting_model/job.py"
@@ -21297,8 +21291,7 @@
   },
   "fr_side": {
    "files": [
-    "blender/showroom_looks.py",
-    "core/rail_types.py"
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
