@@ -348,6 +348,8 @@ PLACES = {
         "Task 0709: the strip's text (strip_text) asks the side panel's ground, not the node canvas. Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
+    B + "ui_joint_sets.py": row("The six pictures of More kinds… (PNG previews from data/joint_kinds, task 0857c)",
+        "icon/picture", "no", OUT_, "Rendered pictures of content on a clear background, mid-tone parts: read on light and dark."),
     B + "item_window.py": row("Item windows' picture made in memory (icon_pixels_float, task 0579b2): BACK grey round the "
         "item in the square picture", "icon/picture", "no", OUT_, "A picture of content (what a screen shows) with a dark rim."),
     B + "ui_screens_window.py": row("Screens window: the picture of a screen (OFF_GLASS = a dark screen, icon_pixels_float "

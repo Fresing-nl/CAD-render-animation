@@ -601,10 +601,18 @@ def _plan_slot(scene, clicks, movers, W_of) -> _Plan:
                            "select the part with the pin or the one with the slot first")
     W = W_of(slot.ob)
     arcs = J.arcs_of([(r.points, r.point, r.axis, r.radius, r.index) for r in _rounds(slot.ob, W)])
-    try:
-        s = J.find_slot(arcs, a.point, a.axis, a.radius, round_at(slot.ob, slot.polygon), np.array(W @ slot.loc))
-    except ValueError as exc:
-        raise RuntimeError(str(exc)) from exc
+    # often only the pin's head can be clicked, and it is wider than the slot: then the thickest face on its line that fits
+    on = sorted({round(r.radius, 6) for r in _rounds(pin.ob, W_of(pin.ob)) if _on_line(a, r) and r.radius < a.radius - 1e-5},
+                reverse=True)
+    s = why = None
+    for radius in (a.radius, *on):
+        try:
+            s = J.find_slot(arcs, a.point, a.axis, radius, round_at(slot.ob, slot.polygon), np.array(W @ slot.loc))
+            break
+        except ValueError as exc:
+            why = why or exc
+    if s is None:
+        raise RuntimeError(str(why)) from why
     way = a.axis if a.axis[int(np.argmax(np.abs(a.axis)))] > 0 else -a.axis
     k = int(np.argmax(np.abs(s.along)))
     along, lo, hi = (s.along, s.low, s.high) if s.along[k] > 0 else (-s.along, -s.high, -s.low)

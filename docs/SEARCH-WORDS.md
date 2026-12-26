@@ -198,6 +198,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
+| ball joint, ball and socket, spherical joint, tow hook, universal joint, cardan, Hooke's joint, propeller shaft, screw, spindle, lead screw, nut, thread, pitch, jack, vice, cylindrical joint, quill, planar joint, slides on a table, pin in a slot, slotted link, latch | #ready-joints |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
 | sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |

@@ -527,6 +527,7 @@
 "joints.hover",
 "joints.limits",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -877,6 +878,7 @@
 "joints.hover",
 "joints.limits",
 "joints.move",
+"joints.ready",
 "joints.rotate",
 "joints.sits_on",
 "joints.slide",
@@ -3751,6 +3753,34 @@
 ],
 "headline": false,
 "short": "Follow a curve"
+},
+{
+"id": "joints.ready",
+"title": "Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_set_add",
+"text": "More kinds…",
+"prop": "",
+"guide": "ready-joints",
+"tour": [
+"ready_joints"
+],
+"pccheck": [
+"joints.ready"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"two or three joints on one middle, their order and axes, and the uneven follow of a universal joint worked out by hand"
+],
+"headline": false,
+"short": "More kinds"
 },
 {
 "id": "joints.move",

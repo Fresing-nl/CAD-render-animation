@@ -62,12 +62,12 @@ class FRESING_PT_joint_kinds(bpy.types.Panel):
             head = col.row()
             head.scale_y = 1.25
             head.operator("fresing.joint_set_add", text=k.name, icon=k.icon).kind = k.key
-            for line in textwrap.wrap(k.line, 46):
+            for line in textwrap.wrap(k.line, 56):
                 col.label(text=line)
             first = "Select what moves, then click" if k.moves_first else "Click"
             sub = col.column(align=True)
             sub.active = False
-            for line in textwrap.wrap(f"{first} {CLICKS[k.key]}", 46):
+            for line in textwrap.wrap(f"{first} {CLICKS[k.key]}", 56):
                 sub.label(text=line)
 
 
@@ -140,11 +140,12 @@ def draw_sliders(box, context, st, j, setup: bool = True):
 def _screw(box, st) -> None:
     j = st.by["along"]
     col = split_props(box)
-    col.prop(j, "set_pitch", text="Pitch (mm a turn)")
+    col.prop(j, "set_pitch", text="Pitch (mm)")
     row = box.row(align=True)
     row.prop(j, "set_hand", expand=True)
+    box.label(text="Moves")
     row = box.row(align=True)
-    for key, text in ((J.NUT_SLIDES, "Nut slides"), (J.SPINDLE_MOVES, "Spindle travels"), (J.NUT_MOVES, "Nut travels")):
+    for key, text in ((J.NUT_SLIDES, "Both"), (J.SPINDLE_MOVES, "Spindle"), (J.NUT_MOVES, "Nut")):
         row.operator("fresing.screw_moves", text=text, depress=j.set_moves == key).moves = key
 
 
@@ -152,7 +153,7 @@ def draw_setup(layout, context, st) -> None:
     """The folds under the box: what it moves and sits on; the joints it is made of."""
     from .ui_motion import _names, value_text
     scene = context.scene
-    body = fold(layout, "fr_joint_set_setup", "Set-up: what moves, what it sits on", icon="PREFERENCES")
+    body = fold(layout, "fr_joint_set_setup", "Set-up: what moves", icon="PREFERENCES")
     if body:
         for words, j in joint_sets.holders(st):
             wrap(body, context, f"{words or 'Moves'}: {_names(joints.members(j), 3) or 'nothing'}", icon="OBJECT_DATA")

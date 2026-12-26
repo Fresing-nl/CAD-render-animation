@@ -413,7 +413,7 @@ def _draw_joints(context, layout, s):
         box = layout.box()
         row = box.row()
         st = joint_sets.of(scene, j)                 # task 0857c: a ready joint – its sliders, one of them picked
-        row.label(text=j.name if st is None else f"{st.name} ({st.kind.name.lower()})",
+        row.label(text=j.name if st is None else st.name,
                   icon=joint_icon(j) if st is None else st.kind.icon)
         hidden = joint_show.hidden_count(scene, j)
         sub = row.row()

@@ -348,6 +348,13 @@ def test_refusals_in_words(sc):
     assert "already moves" in why("SCREW", clicks(sc, "SCREW"))
 
 
+def test_a_click_on_the_pin_s_head(sc):
+    """Only its head (Ø28) can be seen, wider than the slot (Ø16): the pin under it is taken."""
+    c = [at(sc, "LEVER", tuple(PIN + (-13.9, -15, 0))), clicks(sc, "SLOT")[1]]
+    st = S.find(sc, S.make(sc, "SLOT", c, [part(sc, "LEVER.ASM")], name="Head")["name"])
+    assert st.by["along"].slide_max * 1000 == pytest.approx(80, abs=2e-3)
+
+
 def test_the_slotted_part_moves(sc):
     """The other way round: the pin stands still, the slotted part turns about it and runs over it."""
     pin, slot = clicks(sc, "SLOT")
@@ -483,3 +490,36 @@ def test_the_same_set_up_on_a_copy_that_has_none(sc):
     assert r["joints"] == 3 and len(S.every(sc)) == 2 and len({st.id for st in S.every(sc)}) == 2
     other = next(st for st in S.every(sc) if st.name != "Hook")
     assert other.name.startswith("Hook ") and other.names == [f"{other.name}: {w}" for w in ("tilt 1", "tilt 2", "turn")]
+
+
+def test_find_joints_sees_the_ball(sc):
+    """The hook's socket and the bench's ball prove a ball joint: one row, made as a ready joint, no limits."""
+    from fresing_render.blender import auto_joints as A
+    from fresing_render.core import find_joints as F
+    rest = rests(sc)
+    A.look(sc)
+    rows = {r.name: r for r in A.rows()}
+    assert [n for n, r in rows.items() if r.kind == F.BALL] == ["HOOK.ASM"]
+    assert rows["HOOK.ASM"].ticked and not rows["HOOK.ASM"].doubts and A.way(rows["HOOK.ASM"].id) is None
+    for r in A.rows():
+        r.ticked = r.name == "HOOK.ASM"
+    res = A.make(sc, record=False)
+    assert not res["failed"] and [st.kind.key for st in S.every(sc)] == ["BALL"]
+    st = S.every(sc)[0]
+    assert res["made"][0][2] in st.names
+    put(sc, st, tilt1=30, tilt2=-20)
+    assert np.linalg.norm((move(sc, "HOOK", rest) @ (*N["ball"], 1.0))[:3] - N["ball"]) < 1e-3
+    A.look(sc)
+    make(sc, "UNIVERSAL")
+    A.look(sc)                                                 # they are there now
+    assert not [r.name for r in A.rows() if "HOOK" in r.name or "SHAFT" in r.name]
+
+
+def test_a_rod_with_two_balls_is_no_ball_joint():
+    from fresing_render.blender import auto_joints as A
+    from fresing_render.core import find_joints as F
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", "test_ball_ends_a.step"), quality="draft") == {"FINISHED"}
+    A.look(bpy.context.scene)
+    print([(r.kind, r.name) for r in A.rows()])
+    assert not [r for r in A.rows() if r.kind == F.BALL and "ROD" in r.name]

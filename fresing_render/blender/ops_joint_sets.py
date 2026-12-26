@@ -85,7 +85,8 @@ class FRESING_OT_joint_set_add(bpy.types.Operator):
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
             return {"CANCELLED"}
-        if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
+        # (two quick clicks close together come as one double click: the second one counts too)
+        if event.type != "LEFTMOUSE" or event.value not in {"PRESS", "DOUBLE_CLICK"} or over_panel(context, event):
             return {"PASS_THROUGH"}
         k = J.KINDS[self.kind]
         ask = k.clicks[len(self._clicks)]
@@ -189,9 +190,9 @@ class FRESING_OT_screw_moves(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     moves: EnumProperty(name="Moves", default=J.NUT_SLIDES, items=[
-        (J.NUT_SLIDES, "Nut slides", "The spindle turns in its bearings and the nut slides along it: a machine's spindle"),
-        (J.SPINDLE_MOVES, "Spindle travels", "The nut stands still, the spindle turns through it: a jack, a clamp"),
-        (J.NUT_MOVES, "Nut travels", "The spindle stands still, the nut turns along it: a nut on a stud")])
+        (J.NUT_SLIDES, "Both", "The spindle turns in its bearings and the nut slides along it: a machine's spindle"),
+        (J.SPINDLE_MOVES, "Spindle", "The nut stands still, the spindle turns through it: a jack, a clamp"),
+        (J.NUT_MOVES, "Nut", "The spindle stands still, the nut turns along it: a nut on a stud")])
 
     @classmethod
     def description(cls, context, properties):
@@ -262,7 +263,7 @@ class FRESING_OT_ball_turn(bpy.types.Operator):
             self._end(context)
             _redraw(context)
             return {"CANCELLED"}
-        if event.type == "LEFTMOUSE" and event.value == "PRESS":
+        if event.type == "LEFTMOUSE" and event.value in {"PRESS", "DOUBLE_CLICK"}:
             self._end(context)
             return {"FINISHED"} if self._changed else {"CANCELLED"}
         if event.type in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
