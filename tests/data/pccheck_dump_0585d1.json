@@ -5530,7 +5530,7 @@
   {
    "id": "anim.film_things",
    "title": "Saved scenes, visibility sets, labels, cards and music on the time line",
-   "since": "next",
+   "since": "0.2.681",
    "modes": [
     "full"
    ],

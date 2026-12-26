@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.671", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.681", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1472,7 +1472,7 @@ stop("film_things", MOTION, HUB_SET, "A film from saved scenes",
      "animation in the left panel, then Cards and music, and click Title card – with the time line pulled taller, it stands "
      "there as a bar before 0 s, in a row under the keys. Picture cards, music and labels stand there too: drag "
      "one, or press X over it to switch it off.",
-     where="the left panel > Add to the animation: Saved scenes, Visibility sets, Labels, Cards and music", since="next",
+     where="the left panel > Add to the animation: Saved scenes, Visibility sets, Labels, Cards and music", since="0.2.681",
      animation=SCENES_ANIM, play=True, setup=_as_states, check=_check_from_scenes, auto="clip", order=438)
 
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",

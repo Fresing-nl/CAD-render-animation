@@ -1728,7 +1728,7 @@ def anim_add_list(ctx):
     return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
 
 
-@line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "next",
+@line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",
       what="Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the "
            "camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved "
            "by a drag, the title card and music; a scene that cannot go there changes nothing", order=2518)
