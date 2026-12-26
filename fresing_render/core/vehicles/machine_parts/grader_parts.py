@@ -238,7 +238,7 @@ def rear(q):
         b.add(X.slab("AXLE SEAT", "castiron", rounded([(xp - .26 * s, zc + .02), (xp + .26 * s, zc + .02), (xp + .32 * s, z0 + .06 * s), (xp - .32 * s, z0 + .06 * s)], .04 * s, pick(4, 1, 1)), SIDE, -yf - .03 * s, yf + .03 * s, 0))
         del zp
         W = min(1.55 * s, v.width * .62)
-        b.add(X.slab("BUMPER", "body" if q.old else "blackpaint", rounded([(x0, -W / 2), (x0 + .26 * s, -W / 2), (x0 + .26 * s, W / 2), (x0, W / 2)], [.10 * s, .02, .02, .10 * s], pick(14, 1, 1)), TOP, z0 + .10 * s, z1 + .02 * s, pick(.014, 0, 0), seg=2))
+        b.add(X.slab("BUMPER", "body" if q.old else "blackpaint", rounded([(x0, -W / 2), (x0 + .26 * s, -W / 2), (x0 + .26 * s, W / 2), (x0, W / 2)], [.10 * s, 0, 0, .10 * s], pick(14, 1, 1)), TOP, z0 + .10 * s, z1 + .02 * s, pick(.014, 0, 0), seg=2))
         # ---- the hood over the engine, between the wheels
         half = min(.53 * s, p["case"] - .14 * s)
         xa, xe, zb, zd = xw - .42 * s, x0 + .10 * s, z1 + .012, v.deck
@@ -264,7 +264,7 @@ def rear(q):
         xo, yo = xa - .30 * s, -.24 * s
         if near:
             b.add(*few(X.slab("EXHAUST COLLAR", "steel", K.circle(xo, yo, .085 * s, 32), TOP, zd - .004, zd + .008, .002)))
-            b.add(X.turned("SILENCER", "blackpaint", [(0, -.01), (.062 * s, -.01), (.070 * s, .02 * s), (.070 * s, .33 * s), (.044 * s, .37 * s), (0, .37 * s)], pick(44, 14, 6)).moved(aim((0, 0, 1)), (xo, yo, zd)))
+            b.add(X.turned("SILENCER", "blackpaint", [(0, -.01), (.070 * s, -.01), (.070 * s, .348 * s), (.043 * s, .37 * s), (0, .37 * s)], pick(44, 14, 6)).moved(aim((0, 0, 1)), (xo, yo, zd)))
             from ..machines import bent
             b.add(tube("EXHAUST", "worn", bent([(xo, yo, zd + .35 * s), (xo, yo, zd + .58 * s), (xo - .14 * s, yo, zd + .70 * s)], .09 * s, pick(8, 3, 1)), .040 * s, pick(20, 9, 5)))
             b.add(X.turned("AIR INTAKE", "plastic", [(0, -.01), (.045 * s, -.01), (.045 * s, .13 * s), (.098 * s, .15 * s), (.105 * s, .16 * s), (.105 * s, .265 * s), (.095 * s, .285 * s), (0, .285 * s)], pick(48, 14, 6)).moved(aim((0, 0, 1)), (xo - .06 * s, .24 * s, zd)))

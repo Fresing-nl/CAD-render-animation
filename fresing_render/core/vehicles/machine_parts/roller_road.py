@@ -114,7 +114,7 @@ def front(q):
         for y in ((.45 * half, -.45 * half) if s > .8 else (.4 * half,)) if near else ():
             b.add(*[k.moved(aim((0, 0, 1)), (xm + .22 * (x1 - xm), y, zt - .002)) for k in (X.turned("WATER CAP", "plastic", [(0, 0), (.070 * s + .01, 0), (.070 * s + .01, .020), (.058 * s + .01, .034), (0, .034)], pick(26, 10, 6)),)])
         for y in BOTH if s <= .8 else ():                             # (a small one's hood is too short for its name)
-            b.add(*letters(name(v), .16 * s, ((xm + x1) / 2 - .04 * s, y * (half + .0008), z0 + .5 * (zt - q.slope * .6 * s - z0)), (0, y, 0)))
+            b.add(*letters(name(v), .13 * s, ((xm + x1) / 2 - .04 * s, y * (half + .0008), z0 + .5 * (zt - q.slope * .6 * s - z0)), (0, y, 0)))
         # lamps in its nose
         zl = z0 + (zt - q.slope * s - z0) * .48
         for y in BOTH if near else ():
