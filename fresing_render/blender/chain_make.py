@@ -757,6 +757,8 @@ def draw(scene, item) -> None:
         ob.matrix_parent_inverse = Matrix.Identity(4)
     ob.matrix_basis = Matrix(F.tolist())
     tree = _tree(_pieces(st.a.shape[1]), boom)
+    from . import track_chain
+    track_chain.forget(scene, item)                        # (task 0922a: what a Build worked out for the chain as it was)
     mod, ins = _modifier(ob, MOD, tree), _inputs(tree)
     seq, _r = C.sequence(m.spec, m.pitch)
     for key, v in (("Table", table), ("Shapes", shapes), ("Pitch", float(m.pitch)),

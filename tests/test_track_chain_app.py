@@ -203,6 +203,10 @@ def test_it_climbs_a_stone_and_comes_down_again(two):
     for f in range(2, scene.frame_end, 25):
         scene.frame_set(f)
         assert low(scene, items) > level - 0.04, f
+    items[0].make.width = items[0].make.width * 1.1                              # drawn anew: what Build worked out for it goes
+    assert TC.table(scene, items[0]) is None and TC.table(scene, items[1]) is not None
+    animation.bake(scene, a)
+    assert TC.table(scene, items[0]) is not None and TC.on_ground(items[0])
 
 
 # ------------------------------------------------------------------------------------------------- the live ground
