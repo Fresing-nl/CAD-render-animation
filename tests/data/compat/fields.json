@@ -62,6 +62,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRAnimBlock.drive_blur": {
+   "default": false,
+   "file": "blender/vehicle_blur.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.duration": {
    "default": 2.0,
    "file": "blender/props.py",
@@ -18258,6 +18264,19 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_draw": {
+   "files": [
+    "blender/crane_chain.py",
+    "blender/props_scale.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_end": {
+   "files": [
+    "blender/crane_chain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_crane_make_": {
    "files": [
     "blender/ui_lifting_make.py"
@@ -18502,6 +18521,18 @@
    ],
    "kind": "derived"
   },
+  "fr_drive_blur": {
+   "files": [
+    "blender/vehicle_blur.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_drive_blur_was": {
+   "files": [
+    "blender/vehicle_blur.py"
+   ],
+   "kind": "derived"
+  },
   "fr_dry": {
    "files": [
     "blender/maker_scatter.py"
@@ -18545,6 +18576,7 @@
     "blender/showroom_looks.py",
     "blender/surroundings.py",
     "blender/tagged.py",
+    "blender/test_drive.py",
     "blender/tour_sets/vessel.py",
     "blender/underwater.py",
     "blender/vessel_work.py",
@@ -22866,6 +22898,24 @@
    ],
    "kind": "derived"
   },
+  "fr_test_drive": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_test_drive_at": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_test_drive_thing": {
+   "files": [
+    "blender/test_drive.py"
+   ],
+   "kind": "choice"
+  },
   "fr_test_old": {
    "files": [
     "blender/animation.py"
@@ -23513,6 +23563,7 @@
    "files": [
     "blender/boat_pieces.py",
     "blender/condition.py",
+    "blender/crane_chain.py",
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",

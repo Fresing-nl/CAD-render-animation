@@ -137,6 +137,11 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0847e
+fn(id="motion.drive_blur", order=2329.1, task_ws=('animator', 'video'), short="Motion blur",
+   title="Motion blur for a drive: rims do not seem to turn backwards", family="motion", panel="FRESING_PT_animation",
+   prop="drive_blur", text="Motion blur for this drive", guide="drive-blur", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",),
+   since="0.2.691")
 # task 0847g: a vehicle on its wheels drives as itself
 fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'video'), short="Wheels turn", headline=True,
    title="A vehicle on its wheels drives as itself: its wheels steer and roll along the path", family="motion",
@@ -159,12 +164,23 @@ fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video')
 fn(id="motion.soil_slot", order=2329.88, task_ws=('animator', 'builder', 'video'), short="Deep slot",
    title="A deep, narrow slot with standing walls, dug by a chain, a boom or a block; it falls shut behind it", family="motion",
    panel="FRESING_PT_soil", prop="slot", guide="live-ground-slot", tour=("deep_slot",), pccheck=("motion.slot",), since="next")
+# task 0916a: a vehicle on a drive ground with one click
+fn(id="motion.test_drive", order=2329.3, task_ws=('animator', 'builder', 'video'), short="Test drive", headline=True,
+   title="Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+   family="motion", panel="FRESING_PT_drive", button="fresing.test_drive", text="Test drive…", guide="test-drive",
+   tour=("test_drive",), pccheck=("motion.test_drive",), since="0.2.693")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
    family="motion", panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live",
    tour=("drive_live",), pccheck=("motion.drive_live",), since="0.2.667",
    manual_estimate=("use", 420, "draw the way, set every speed and stop, and correct them until it looks driven"))
+# task 0916b
+fn(id="motion.drive_live_wheels", order=2329.5, task_ws=('animator', 'builder', 'video'), short="Live wheels", headline=True,
+   title="Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live-wheels",
+   tour=("vehicle_drive_live",), pccheck=("motion.drive_live_wheels",), since="0.2.691",
+   manual_estimate=("use", 600, "drive a box, build, look whether the wheels fit, and drive again"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),

@@ -1786,6 +1786,22 @@
    "code": "2684d0f9a3613e2b"
   },
   {
+   "id": "motion.vehicle_tyres",
+   "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
+   "since": "0.2.691",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing behind. Judge the flats, the walls beside them and the rims",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_tyres",
+   "code": "abc24908d05ce7bf"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -2302,6 +2318,40 @@
    "limit": 0.0,
    "fn": "motion_soil",
    "code": "fda2e2aee7e0feff"
+  },
+  {
+   "id": "motion.test_drive",
+   "title": "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller",
+   "since": "0.2.693",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_test_drive",
+   "code": "65210b4f904d24b8"
+  },
+  {
+   "id": "motion.drive_live_wheels",
+   "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
+   "since": "0.2.691",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Made arrow keys drive the test car over a deck of planks that do not lie level: its wheels roll, steer and follow the planks at once. The take is built and every wheel compared with what was seen: within 5 mm and 1°. How long a picture takes is measured",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_live_wheels",
+   "code": "b0a9e76ba9169a5a"
   },
   {
    "id": "motion.soil_look",
@@ -5772,6 +5822,22 @@
    "code": "48b877cc9f62eff1"
   },
   {
+   "id": "anim.more_rows",
+   "title": "More rows on the time line: a row for everything in the film",
+   "since": "0.2.692",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with its name, at 100, 125, 150 and 200 % text size and never over half the window",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_more_rows",
+   "code": "49fe2e3fe57c062c"
+  },
+  {
    "id": "anim.add_list",
    "title": "Add to the animation: a film from plain clicks",
    "since": "0.2.671",
@@ -8136,6 +8202,7 @@
   "anim_bars",
   "anim_film_things",
   "anim_key_bars",
+  "anim_more_rows",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -8351,6 +8418,7 @@
   "motion_drive",
   "motion_drive_device",
   "motion_drive_live",
+  "motion_drive_live_wheels",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -8374,6 +8442,7 @@
   "motion_soil_look",
   "motion_spool",
   "motion_swivel",
+  "motion_test_drive",
   "motion_toolchange",
   "motion_track_drive",
   "motion_track_sets",
@@ -8381,6 +8450,7 @@
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
+  "motion_vehicle_tyres",
   "motion_vehicles",
   "motion_wading",
   "online_allow",
@@ -8661,6 +8731,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8693,7 +8764,8 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
-   "motion.soil_look",
+   "motion.test_drive",
+   "motion.drive_live_wheels",
    "motion.wading",
    "motion.slot",
    "animation.hand_keys",
@@ -8903,6 +8975,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
    "anim.add_drag",
@@ -8957,7 +9030,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.soil_look"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9016,6 +9090,9 @@
     "import.crane"
    ],
    "motion.drive_device": [
+    "import.crane"
+   ],
+   "motion.test_drive": [
     "import.crane"
    ],
    "render.gpu": [
@@ -9285,6 +9362,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -9317,7 +9395,8 @@
     "motion.drive_live",
     "motion.drive_device",
     "motion.soil",
-    "motion.soil_look",
+    "motion.test_drive",
+    "motion.drive_live_wheels",
     "motion.wading",
     "motion.slot",
     "animation.hand_keys",
@@ -9527,6 +9606,7 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.more_rows",
     "anim.add_list",
     "anim.film_things",
     "anim.add_drag",
@@ -9581,7 +9661,8 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water"
+    "scene.moving_water",
+    "motion.soil_look"
    ],
    "heavy": [
     "heavy.scene",
@@ -9761,11 +9842,13 @@
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
     "tour.crane_road",
+    "tour.vehicle_tyres",
     "tour.sea_cable",
     "tour.along",
     "tour.vehicle_drive_car",
     "tour.lay_line",
     "tour.sea_floor",
+    "tour.vehicle_drive_live",
     "tour.lay_window",
     "tour.lay_touchdown",
     "tour.vehicle_drive_truck",
@@ -9837,6 +9920,7 @@
     "tour.drive_device",
     "tour.soil_hand",
     "tour.soil_look",
+    "tour.test_drive",
     "tour.deep_slot",
     "tour.remove",
     "tour.copy",
@@ -10065,6 +10149,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -10097,7 +10182,8 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
-   "motion.soil_look",
+   "motion.test_drive",
+   "motion.drive_live_wheels",
    "motion.wading",
    "motion.slot",
    "animation.hand_keys",
@@ -10307,6 +10393,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
    "anim.add_drag",
@@ -10361,7 +10448,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.soil_look"
   ]
  }
 }

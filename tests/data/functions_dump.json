@@ -475,6 +475,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -553,11 +554,14 @@
 "machines.track_sets",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_tyres",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_blur",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -569,6 +573,7 @@
 "motion.soil_kind",
 "motion.soil_look",
 "motion.soil_slot",
+"motion.test_drive",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -833,6 +838,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.more_rows",
 "animation.motor",
 "flex.avoid",
 "flex.chain_fill",
@@ -919,6 +925,7 @@
 "machines.tracks",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
+"machines.vehicle_tyres",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
@@ -927,6 +934,7 @@
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -938,6 +946,7 @@
 "motion.soil_kind",
 "motion.soil_look",
 "motion.soil_slot",
+"motion.test_drive",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1011,6 +1020,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -1066,8 +1076,10 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_blur",
 "motion.drive_device",
 "motion.drive_live",
+"motion.drive_live_wheels",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -1076,6 +1088,7 @@
 "motion.soil_kind",
 "motion.soil_look",
 "motion.soil_slot",
+"motion.test_drive",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1324,6 +1337,7 @@
 "learn-winch",
 "learn-workspaces",
 "lifting",
+"lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
 "navigate",
@@ -4667,6 +4681,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.vehicle_tyres",
+"title": "Tyres that squash: a flat on the ground, walls that bulge, hard or soft",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_tyres",
+"text": "Tyres",
+"prop": "",
+"guide": "vehicle-tyres",
+"tour": [
+"vehicle_tyres"
+],
+"pccheck": [
+"motion.vehicle_tyres"
+],
+"lesson": "",
+"since": "0.2.691",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"shape every tyre by hand where it stands and key it while the wheel turns"
+],
+"headline": false,
+"short": "Soft tyres"
 },
 {
 "id": "machines.track_sets",
@@ -9166,7 +9208,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.689",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -9218,7 +9260,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.671",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -10418,6 +10460,30 @@
 "short": "Scenes to film"
 },
 {
+"id": "animation.more_rows",
+"title": "A higher time line with a row for everything in the film",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.more_rows",
+"text": "",
+"prop": "",
+"guide": "more-rows",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.more_rows"
+],
+"lesson": "",
+"since": "0.2.692",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "More rows"
+},
+{
 "id": "animation.motor",
 "title": "Run motor step",
 "family": "animation",
@@ -11007,6 +11073,30 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_blur",
+"title": "Motion blur for a drive: rims do not seem to turn backwards",
+"family": "motion",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "Motion blur for this drive",
+"prop": "drive_blur",
+"guide": "drive-blur",
+"tour": [
+"vehicle_tyres"
+],
+"pccheck": [
+"motion.vehicle_tyres"
+],
+"lesson": "",
+"since": "0.2.691",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Motion blur"
+},
+{
 "id": "motion.drive_wheels",
 "title": "A vehicle on its wheels drives as itself: its wheels steer and roll along the path",
 "family": "motion",
@@ -11036,6 +11126,30 @@
 "short": "Wheels turn"
 },
 {
+"id": "motion.test_drive",
+"title": "Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.test_drive",
+"text": "Test drive…",
+"prop": "",
+"guide": "test-drive",
+"tour": [
+"test_drive"
+],
+"pccheck": [
+"motion.test_drive"
+],
+"lesson": "",
+"since": "0.2.693",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Test drive"
+},
+{
 "id": "motion.drive_live",
 "title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
 "family": "motion",
@@ -11062,6 +11176,34 @@
 ],
 "headline": true,
 "short": "Drive yourself"
+},
+{
+"id": "motion.drive_live_wheels",
+"title": "Drive it yourself: the wheels of a vehicle roll, steer and ride on their springs while you drive",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live-wheels",
+"tour": [
+"vehicle_drive_live"
+],
+"pccheck": [
+"motion.drive_live_wheels"
+],
+"lesson": "",
+"since": "0.2.691",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"drive a box, build, look whether the wheels fit, and drive again"
+],
+"headline": true,
+"short": "Live wheels"
 },
 {
 "id": "motion.drive_takes",

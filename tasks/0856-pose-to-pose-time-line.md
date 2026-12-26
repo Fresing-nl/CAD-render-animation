@@ -416,7 +416,7 @@ back onto the row after the time line added a step · let go beside the time lin
 
 # 0856f – More rows (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium (the lead's change from Sonnet: it changes the window's areas, and that has stopped Blender before) · **Status:** open – **can start** (0856d is in 0.2.688) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (the lead's change from Sonnet: it changes the window's areas, and that has stopped Blender before) · **Status:** done (26 Dec 2026) · **Branch:** the session's
 **Area:** the time line's header button, `blender/anim_bars.py` and `core/anim_bars.py` (how many rows, how high), `core/add_drag.py` (two sentences), the call into `blender/areas.py`, tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, the row layout in `ui_add_list.draw_group` (0856d finds its rows by it)
 
 Read the end of report 0856d ("What 0856f needs") and study 0601's findings, table row D3, first.
@@ -429,3 +429,59 @@ Read the end of report 0856d ("What 0856f needs") and study 0601's findings, tab
 6. **Areas:** only through `blender/areas.py`, from a timer, in separate steps (CLAUDE.md section 8). Never while a drag, a Build, a render or the film runs. A second window, another workspace and the Client view stay as they are; a time line that was folded or closed opens.
 
 **Done when:** a real-app test presses it 50 times in both directions, with undo and a change of workspace in between, and drops a pose onto the fifth row afterwards · opening it takes under 2 s on the web machine · short numbered steps for the owner's try on Windows in the report · tour stop or a line in the existing one, PC-check line, guide · one green `[full run]`, `changes/0856f.md`, report, queued. No pictures for his OK.
+
+## Report 0856f (26 Dec 2026)
+
+**What there is now.** The time line's header has **More rows**, at its left beside Add. One click makes the time line high enough for a row per track, with
+labels, cards and music; the button then says **Fewer rows** and puts the old height back to the pixel. The same button stands in 6 Animation
+under "Steps on the time line": it also brings back a time line that was closed. The words of a drag without room name the button.
+
+**How high.** 280 px at 100 % text size, more when the film's rows need more, never over half the window. Where full rows fit, every track gets a row
+of its own; on the low time line the rows are as before. What still does not fit is said in words.
+
+**Remembered per user** (a small file in the settings folder, nothing in the project). A project opens as the user last chose. A height dragged by hand
+stays until the button is pressed again; other projects then open with the height they were saved with.
+
+**How.** Blender lets no script drag an area's edge. `areas.move_edge` splits off a strip and joins it to the other side, one small step at a time from
+a timer. The strip is always the smaller half, so the 3D view and the time line stay the same areas: zoom, panels and what points at them are kept.
+Notes: `tasks/layout/0856f.md`.
+
+**Measured (4-core web machine, software graphics, 1920 × 1300).** One press: 0.7–1.0 s; 1.3 s in the middle and 1.95 s at worst with other tests running
+beside it. Not measured on Windows or with a graphics card.
+
+**Tested.** 23 tests without a window (every height the edge can be asked for; four text sizes; 60 tracks). Real app `more_rows`, 37 checks: 50 presses in both
+directions with 7 undos and 5 changes of Blender's workspace in between, a pose dropped with the mouse on the fifth row, 125 / 150 / 200 % text size,
+folded, closed, dragged by hand, Blender's editors shown beside the view, a second window, film playing, full screen, Client view, two projects opened.
+PC-check line `anim.more_rows`; a line in the tour stop "Drag a pose onto the time line"; guide "More rows".
+
+**Found on the way.** At the header's right end the button was cut off at 200 % text size (seen in the picture): it moved to the left. Some heights could
+not be reached at large text sizes (found by the test of the edge): put right.
+
+**For the owner to try on Windows (2 minutes):**
+1. Open a machine with an animation, for example the test tour's crane.
+2. In the bar at the top of the time line, left, press **More rows**. The time line becomes about three times as high, each track has its own row, and the
+   button says **Fewer rows**.
+3. Press **Fewer rows**: the time line is as low as before.
+4. Drag the top edge of the time line to a height you like. Press **More rows**, then **Fewer rows**: your own height is back.
+5. Press **More rows**, close the app, start it and open a project: the time line is high.
+6. If you use a text size above 100 % in Windows: do step 2 there too. All bars must show their names.
+
+**Left as it is:**
+- When the editors over the time line are not as wide as it (a layout made by hand), the button is grey and says so: drag the edge.
+- A project window with the choice "More rows" opens with a high time line also when it has no film yet.
+- No strip can be lower than Blender's header, so a short way goes a little too far first and then back (seen as a small jump).
+
+**Checked for others:** nothing of the demo kit's `uses` was renamed. No independent tester (the brief asks for none).
+
+**Runs:** two full runs; the last one, 51979210018, is green after one piece was run again.
+- A first `[full run]` push was replaced within minutes: conflict markers had got into the generated tour list.
+- 51973836681 was red because of this task: a search question did not find its section; the button needed a window where a test draws the panel
+  without one; the recorded step boxes (`steps_0585g`) lacked the new button (written again: one line more in each of 375 boxes, nothing else
+  differs); the real-app test ran on GitHub's 1800 × 2600 screen, where every row fits from the start (now 1920 × 1300).
+- In both runs test suite 36 was stopped at GitHub's limit of 15 minutes. In the second run only that piece was run again: green in 12.3 minutes.
+
+**For the lead – test suite 36 can stop any task's run.** It holds `test_web3d_lifting.py` and `test_tour_clash_5.py`. It is planned at 7.4 minutes from
+recorded times (209 s and 168 s); the runs of 26 Dec needed 237–337 s and 369–540 s, on other tasks' branches too (784 s of processor time for the
+clash file in 51976991382, 794 s here). Not changed here: recording the times again deals out the pieces anew for everybody.
+
+---
