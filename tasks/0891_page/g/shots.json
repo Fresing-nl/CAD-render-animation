@@ -346,5 +346,720 @@
     "3.86 / 3.14 m"
    ]
   ]
+ },
+ {
+  "id": "grader",
+  "title": "Grader",
+  "text": "12, 16 and 24 t. The long blade hangs on a toothed ring under the neck: it goes up, down, turns, tips and slides. The front wheels lean, the rear half bends away, the rear pairs rock.",
+  "links": [
+   [
+    "Komatsu GD675, brochure",
+    "https://www.komatsu.com/content/dam/komatsu/websites/middle-east/en-ae/documents/brochure-pdf/GD675_5_CEN00397_05.pdf",
+    " – grader, 16 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "grader_corner",
+    "16 t with ripper",
+    "grader",
+    "16",
+    "extra=grader_ripper",
+    "turn=30",
+    "corner",
+    ""
+   ],
+   [
+    "grader_rear",
+    "From behind",
+    "grader",
+    "16",
+    "extra=grader_ripper",
+    "turn=30",
+    "rear",
+    ""
+   ],
+   [
+    "grader_bent",
+    "Bent 25°, front wheels leaning, blade slid out",
+    "grader",
+    "16",
+    "extra=grader_ripper",
+    "bend=25,lean=16,steer=-20,turn=40,side=.45",
+    "corner",
+    ""
+   ],
+   [
+    "grader_side",
+    "From the side",
+    "grader",
+    "16",
+    "extra=grader_ripper",
+    "turn=0",
+    "side",
+    ""
+   ],
+   [
+    "grader_big",
+    "24 t",
+    "grader",
+    "24",
+    "extra=grader_ripper",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "grader_small",
+    "12 t, no ripper",
+    "grader",
+    "12",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "grader_old",
+    "16 t of the eighties",
+    "grader",
+    "16",
+    "body=grader_front_old,run=grader_wheels_old,place=grader_cab_old",
+    "turn=30",
+    "corner",
+    ""
+   ],
+   [
+    "grader_blade_close",
+    "Blade, toothed ring and cylinders",
+    "grader",
+    "16",
+    "",
+    "turn=36,raise=.2",
+    "0.6,4.2,1.7 -2.3,0,.9 40 .7",
+    ""
+   ],
+   [
+    "grader_axle_close",
+    "Front axle, wheels leaning",
+    "grader",
+    "16",
+    "",
+    "lean=16,steer=20",
+    "3.6,2.4,1.6 0,0,.9 40 .7",
+    ""
+   ],
+   [
+    "grader_grey",
+    "Grey",
+    "grader",
+    "16",
+    "extra=grader_ripper",
+    "turn=30",
+    "corner",
+    "grey"
+   ],
+   [
+    "grader_near",
+    "At Normal",
+    "grader",
+    "16",
+    "extra=grader_ripper",
+    "turn=30",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "12 t",
+    "16 t",
+    "24 t"
+   ],
+   [
+    "Blade",
+    "3.66 × 0.56 m",
+    "4.32 × 0.61 m",
+    "4.88 × 0.72 m"
+   ],
+   [
+    "Front axle to the last one",
+    "6.55 m",
+    "7.24 m",
+    "7.95 m"
+   ],
+   [
+    "Width",
+    "2.45 m",
+    "2.63 m",
+    "3.05 m"
+   ],
+   [
+    "Height",
+    "3.10 m",
+    "3.20 m",
+    "3.55 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "roller_soil",
+  "title": "Roller with one drum",
+  "text": "7, 12.5 and 20 t. For soil and gravel: a smooth drum or one with pads. It bends 35° in the middle and its drum rocks 12°.",
+  "links": [
+   [
+    "Bomag BW 213, data sheet",
+    "https://l-lynch.com/uploads/Product%20Specification%20Sheets/Lynch_HeavyRoller-Bomag-BW213DH-5.pdf",
+    " – 12.5 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "soil_corner",
+    "12.5 t, today's",
+    "roller_soil",
+    "12",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "soil_rear",
+    "From behind",
+    "roller_soil",
+    "12",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "soil_pads",
+    "20 t with pads, bent",
+    "roller_soil",
+    "20",
+    "run=soil_pads",
+    "steer=30",
+    "corner",
+    ""
+   ],
+   [
+    "soil_small",
+    "7 t under a roof",
+    "roller_soil",
+    "7",
+    "place=light_roof",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "soil_old",
+    "12.5 t of the eighties",
+    "roller_soil",
+    "12",
+    "body=soil_roller_old,run=soil_old,place=dozer_canopy",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "soil_close",
+    "Drum, frame and scraper",
+    "roller_soil",
+    "12",
+    "",
+    "rock=12",
+    "2.8,2.6,1.7 .2,0,.8 40 .7",
+    ""
+   ],
+   [
+    "soil_grey",
+    "Grey",
+    "roller_soil",
+    "12",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "soil_near",
+    "At Normal",
+    "roller_soil",
+    "12",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "7 t",
+    "12.5 t",
+    "20 t"
+   ],
+   [
+    "Drum",
+    "Ø 1.20 × 1.68 m",
+    "Ø 1.50 × 2.13 m",
+    "Ø 1.60 × 2.18 m"
+   ],
+   [
+    "Axles apart",
+    "2.45 m",
+    "2.96 m",
+    "3.22 m"
+   ],
+   [
+    "Width",
+    "1.80 m",
+    "2.27 m",
+    "2.42 m"
+   ],
+   [
+    "Height",
+    "2.78 m",
+    "2.99 m",
+    "3.13 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "maker's sheet",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "roller_road",
+  "title": "Roller with two drums",
+  "text": "2.8, 4 and 10 t. For asphalt, both drums wet from the tank. It bends 30°, and the 10 t can drive its drums 17 cm side by side.",
+  "links": [
+   [
+    "Hamm HD 12, data sheet",
+    "https://www.wirtgen-group.com/binary/full/o8578v83_HD_12_VO_H262_Datasheet_ENGB.pdf",
+    " – 2.8 t: our sizes"
+   ],
+   [
+    "Hamm HD 90, data sheet",
+    "https://www.wirtgen-group.com/binary/full/o8587v83_HD_90_VO_H258_Datasheet_enGB.pdf",
+    " – 9.7 t: our sizes"
+   ]
+  ],
+  "shots": [
+   [
+    "road_corner",
+    "10 t with a cab",
+    "roller_road",
+    "10",
+    "place=road_cab",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "road_rear",
+    "From behind, bent",
+    "roller_road",
+    "10",
+    "place=road_cab",
+    "steer=30",
+    "rear",
+    ""
+   ],
+   [
+    "road_crab",
+    "Drums side by side",
+    "roller_road",
+    "10",
+    "place=road_cab",
+    "crab=.17",
+    "front",
+    ""
+   ],
+   [
+    "road_small",
+    "2.8 t with a roll bar",
+    "roller_road",
+    "3",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "road_mid",
+    "4 t under a roof",
+    "roller_road",
+    "4",
+    "place=light_roof",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "road_old",
+    "10 t of the eighties",
+    "roller_road",
+    "10",
+    "body=road_roller_old,run=road_old,place=light_roof",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "road_close",
+    "The 2.8 t close by",
+    "roller_road",
+    "3",
+    "",
+    "",
+    "2.2,2.0,1.6 -.5,0,.7 40 .7",
+    ""
+   ],
+   [
+    "road_grey",
+    "Grey",
+    "roller_road",
+    "10",
+    "place=road_cab",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "road_near",
+    "At Normal",
+    "roller_road",
+    "10",
+    "place=road_cab",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "2.8 t",
+    "4 t",
+    "10 t"
+   ],
+   [
+    "Drums",
+    "Ø 0.72 × 1.20 m",
+    "Ø 0.86 × 1.30 m",
+    "Ø 1.20 × 1.68 m"
+   ],
+   [
+    "Axles apart",
+    "1.74 m",
+    "2.05 m",
+    "3.30 m"
+   ],
+   [
+    "Width",
+    "1.31 m",
+    "1.40 m",
+    "1.80 m"
+   ],
+   [
+    "Height",
+    "2.48 m",
+    "2.66 m",
+    "3.05 m"
+   ],
+   [
+    "Sizes from",
+    "maker's sheet",
+    "estimate",
+    "maker's sheet"
+   ]
+  ]
+ },
+ {
+  "id": "roller_tyres",
+  "title": "Roller on rubber wheels",
+  "text": "16 and 27 t. Smooth tyres side by side, four in front that steer and three or four behind; skirts that keep them warm are a choice.",
+  "links": [],
+  "shots": [
+   [
+    "tyres_corner",
+    "27 t",
+    "roller_tyres",
+    "27",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "tyres_rear",
+    "From behind",
+    "roller_tyres",
+    "27",
+    "",
+    "steer=20",
+    "rear",
+    ""
+   ],
+   [
+    "tyres_skirts",
+    "With skirts round the wheels",
+    "roller_tyres",
+    "27",
+    "extra=tyre_skirts",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "tyres_small",
+    "16 t, four and three wheels, under a roof",
+    "roller_tyres",
+    "16",
+    "run=seven_tyres,place=light_roof",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "tyres_old",
+    "27 t of the eighties",
+    "roller_tyres",
+    "27",
+    "body=tyre_roller_old,run=eight_old,place=light_roof",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "tyres_close",
+    "The front wheels turned",
+    "roller_tyres",
+    "27",
+    "",
+    "steer=28",
+    "2.6,2.3,1.0 -.2,0,.7 40 .7",
+    ""
+   ],
+   [
+    "tyres_grey",
+    "Grey",
+    "roller_tyres",
+    "27",
+    "",
+    "",
+    "corner",
+    "grey"
+   ],
+   [
+    "tyres_near",
+    "At Normal",
+    "roller_tyres",
+    "27",
+    "",
+    "",
+    "corner",
+    "near"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "16 t",
+    "27 t"
+   ],
+   [
+    "Axles apart",
+    "3.05 m",
+    "3.60 m"
+   ],
+   [
+    "Width",
+    "1.76 m",
+    "2.00 m"
+   ],
+   [
+    "Height",
+    "2.88 m",
+    "3.05 m"
+   ],
+   [
+    "Wheels",
+    "4 + 3",
+    "4 + 4"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "roller_hand",
+  "title": "Roller one walks behind",
+  "text": "0.6 and 0.7 t, for paths and trenches. The handle swings up for storing.",
+  "links": [],
+  "shots": [
+   [
+    "hand_corner",
+    "0.6 t",
+    "roller_hand",
+    "600",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "hand_rear",
+    "From behind, where one walks",
+    "roller_hand",
+    "600",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "hand_cage",
+    "0.7 t, engine in a cage, handle up",
+    "roller_hand",
+    "700",
+    "body=hand_roller_open,extra=handle_grips",
+    "handle=60",
+    "corner",
+    ""
+   ],
+   [
+    "hand_grey",
+    "Grey",
+    "roller_hand",
+    "600",
+    "",
+    "",
+    "corner",
+    "grey"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "0.6 t",
+    "0.7 t"
+   ],
+   [
+    "Drums",
+    "Ø 0.40 × 0.65 m",
+    "Ø 0.44 × 0.73 m"
+   ],
+   [
+    "Width",
+    "0.72 m",
+    "0.80 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "estimate"
+   ]
+  ]
+ },
+ {
+  "id": "plate",
+  "title": "Vibrating plate",
+  "text": "100, 250 and 500 kg. The plate stands on rubber under its engine; the handle swings.",
+  "links": [],
+  "shots": [
+   [
+    "plate_corner",
+    "250 kg",
+    "plate",
+    "250",
+    "",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "plate_rear",
+    "From behind",
+    "plate",
+    "250",
+    "",
+    "",
+    "rear",
+    ""
+   ],
+   [
+    "plate_small",
+    "100 kg, open engine",
+    "plate",
+    "100",
+    "body=plate_top_open",
+    "",
+    "corner",
+    ""
+   ],
+   [
+    "plate_big",
+    "500 kg, handle up",
+    "plate",
+    "500",
+    "extra=handle_loop",
+    "handle=60",
+    "corner",
+    ""
+   ],
+   [
+    "plate_grey",
+    "Grey",
+    "plate",
+    "250",
+    "",
+    "",
+    "corner",
+    "grey"
+   ]
+  ],
+  "sizes": [
+   [
+    "",
+    "100 kg",
+    "250 kg",
+    "500 kg"
+   ],
+   [
+    "Width",
+    "0.45 m",
+    "0.55 m",
+    "0.70 m"
+   ],
+   [
+    "Plate, long",
+    "0.62 m",
+    "0.86 m",
+    "1.04 m"
+   ],
+   [
+    "Sizes from",
+    "estimate",
+    "estimate",
+    "estimate"
+   ]
+  ]
  }
 ]

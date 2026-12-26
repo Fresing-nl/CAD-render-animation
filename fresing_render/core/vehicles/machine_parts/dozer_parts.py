@@ -256,7 +256,7 @@ def inside(v, base) -> Rig:
             Put("blade_ears", {"points": tuple((round(back - .09 * s - xb, 3), q * yt, round(.17 * s, 3), round(behind(h, xe, zb + .17 * s) + .006 - xb, 3)) for q in BOTH), "r": round(.034 * s, 3)}, "blade", (xb, 0, zb), "arm"),
             Put("tilt_ear", {"high": round(.60 * s, 3), "long": round(.60 * s, 3), "r": round(.034 * s, 3), "sizes": (round(back - xb, 3),)}, "blade", (xb, 0, zb), "arm")]
     xl, yl, zl = lift_at(v)
-    rams = [Ram(f"lift_{t}", f"Lifting cylinder, {t}", (base, (xl, q * yl, zl)), ("blade_frame", (.74 * s, q * (yf - .10 * s), zh + .13 * s)), .052 * s) for q, t in ((1, "left"), (-1, "right"))]
+    rams = [Ram(f"lift_{t}", f"Lifting cylinder, {t}", (base, (xl, q * yl, zl)), ("blade_frame", (.74 * s, q * (yf - .115 * s), zh + .13 * s)), .052 * s) for q, t in ((1, "left"), (-1, "right"))]
     rams += [Ram(f"angle_{t}", f"Turning cylinder, {t}", ("blade_frame", (-.25 * s, q * (yf - .01 * s), zh + .24 * s)), ("blade", (back - .09 * s, q * yt, zb + .17 * s)), .042 * s, (0, 0, 1)) for q, t in ((1, "left"), (-1, "right"))]
     rams.append(Ram("tilt", "Tilting cylinder", ("swivel", (xb + .02 * s, -.24 * s, zb + .60 * s)), ("blade", (back - .10 * s, .60 * s, zb + .60 * s)), .048 * s, (1, 0, 0)))
     lines = [hose(f"blade_hose_{k + 1}", "Hose to the blade", base, (base, (v.nose + .01, (.10 + .07 * k) * s, zh + .42 * s)), (1, 0, .2), ("swivel", (xb - .04 * s, (.05 + .05 * k) * s, zb + .52 * s)), (-1, 0, .5), .012, 1.03) for k in range(2)]
@@ -316,11 +316,11 @@ def frame(v):
         out += X.flat([X.boss("FRAME EYE", (0, q * y, 0), .075 * s, 2.0 * r) for q in BOTH] + [X.pin("FRAME PIN", (0, q * y, 0), .085 * s, r, q, 90) for q in BOTH])
         for q in BOTH:                                                # ears for the lifting and the turning cylinders
             xl, zl = .74 * s - v.sizes[0] * 0 + 1.35 * s, .13 * s
-            out += [X.slab("CYLINDER EAR", "body", rounded([(xl - .09 * s, 0), (xl + .09 * s, 0), (xl + .05 * s, zl + .055 * s), (xl - .05 * s, zl + .055 * s)], .04 * s, pick(4, 1, 1)), SIDE, *sorted((q * (y - .10 * s + d * .052 * s - .010), q * (y - .10 * s + d * .052 * s + .010))), 0) for d in BOTH]
-            out += X.flat(X.pin("CYLINDER PIN", (xl, q * (y - .10 * s), zl), .085 * s, .028 * s, -q, 90))
+            out += [X.slab("CYLINDER EAR", "body", rounded([(xl - .09 * s, 0), (xl + .09 * s, 0), (xl + .05 * s, zl + .055 * s), (xl - .05 * s, zl + .055 * s)], .04 * s, pick(4, 1, 1)), SIDE, *sorted((q * (y - .115 * s + d * .052 * s - .010), q * (y - .115 * s + d * .052 * s + .010))), 0) for d in BOTH]
+            out += X.flat(X.pin("CYLINDER PIN", (xl, q * (y - .115 * s), zl), .085 * s, .028 * s, -q, 90))
             xa = 1.10 * s
-            out += [rbox("CYLINDER EAR", "body", (.16 * s, .09 * s, .018 * s), (xa, q * (y - .01 * s), .24 * s + d * .072 * s), 0, 0) for d in BOTH]
-            out += [rbox("CYLINDER EAR", "body", (.05 * s, .09 * s, .24 * s), (xa - .10 * s, q * (y - .01 * s), .21 * s), 0, 0), tube("CYLINDER PIN", "castiron", [(xa, q * (y - .01 * s), .15 * s), (xa, q * (y - .01 * s), .33 * s)], .028 * s, pick(14, 7, 4))]
+            out += [rbox("CYLINDER EAR", "body", (.13 * s, .09 * s, .018 * s), (xa - .015 * s, q * (y - .01 * s), .24 * s + d * .070 * s), 0, 0) for d in BOTH]
+            out += [rbox("CYLINDER EAR", "body", (.05 * s, .09 * s, .30 * s), (xa - .10 * s, q * (y - .01 * s), .18 * s), 0, 0), tube("CYLINDER PIN", "castiron", [(xa, q * (y - .01 * s), .15 * s), (xa, q * (y - .01 * s), .33 * s)], .028 * s, pick(14, 7, 4))]
         out += [X.turned("BALL", "worn", [(0, -.10 * s), (.075 * s, -.09 * s), (.105 * s, -.04 * s), (.105 * s, .04 * s), (.075 * s, .09 * s), (0, .10 * s)], pick(24, 12, 6)).moved(UP, (xb, 0, zb)), tube("BALL", "castiron", [(xb - .16 * s, 0, zb), (xb, 0, zb)], .055 * s, pick(18, 8, 5))]
     m = Model(out)
     m.boxes = [((xf, .11 * s, .2 * s), (xf / 2, q * y, 0)) for q in BOTH]
