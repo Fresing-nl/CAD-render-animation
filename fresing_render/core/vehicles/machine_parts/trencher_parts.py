@@ -49,7 +49,7 @@ def body(q):
             else:
                 q_ = [(xn - .02, v.under + .24), (xn - .32, v.under), (a - .01, v.under), (a - .01, zf - .04), (xn - .02, zf - .04)]
             b.add(X.slab("HULL", "chassis", rounded(q_, .03, pick(4, 1, 1)), SIDE, -w, w, pick(.006, 0, 0), seg=1))
-        for x in (-.50, -v.wheelbase + .62):
+        for x in (-.50, -v.wheelbase + .62) if v.run == "paver_tracks" else ():
             b.add(rbox("TRACK BEAM", "chassis", (.20, 2 * yt, .14), (x, 0, 1.0 * v.tyre_r), 0, 0))
         # ---- behind: two rails to the shaft the boom hangs on, a cross plate, the eyes of its cylinders
         for e in BOTH:

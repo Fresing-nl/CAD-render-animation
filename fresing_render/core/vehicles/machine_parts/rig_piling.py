@@ -20,6 +20,7 @@ LOW = 2.10                                                            # the cap'
 TALL = 5.30                                                           # from there to the hammer's top
 GATE = 1.62                                                           # the gate's middle
 SADDLE = 9.6
+STEEL = "bark"                                                        # the browns of rolled steel that stood outside, dull (the frame has no look "rust")
 WIDE = {"sheet": (.28, .66), "tube": (.36, .36), "concrete": (.27, .27), "none": (.36, .36)}          # half the room in the gate, fore and aft and across
 MOVES = (*LEAN, Move("hammer", "Hammer up", 0.0, 16.0, "m", .1, 8.0), Move("blow", "Drop weight up", 0.0, 1.2, "m", .1, 0.0))
 
@@ -209,13 +210,13 @@ def sheet(v):
     for e in BOTH:
         P = np.array([(e * (y + w / 2), e * z) for y, z in half])
         q = thick(P, t)
-        out.append(solid("SHEET PILE", "chain", prism(cross([(z, y) for y, z in q]), TOP, -v.long, 0), 32))
+        out.append(solid("SHEET PILE", STEEL, prism(cross([(z, y) for y, z in q]), TOP, -v.long, 0), 32))
         if X.near():
             for y in (P[0][0], P[-1][0]):
                 if abs(y) > .1:
-                    out.append(rbox("PILE LOCK", "chain", (.036, .030, v.long), (0, y, -v.long / 2), 0, 0))
+                    out.append(rbox("PILE LOCK", STEEL, (.036, .030, v.long), (0, y, -v.long / 2), 0, 0))
     if X.near():
-        out.append(rbox("PILE LOCK", "chain", (.040, .050, v.long), (0, 0, -v.long / 2), 0, 0))
+        out.append(rbox("PILE LOCK", STEEL, (.040, .050, v.long), (0, 0, -v.long / 2), 0, 0))
     return Model(out, boxes=[((.4, 1.2, v.long), (0, 0, -v.long / 2))])
 
 
@@ -231,7 +232,7 @@ def thick(P, t) -> list:
 @drawn
 def pipe(v):
     n = pick(48, 24, 10)
-    return Model([revolve("STEEL TUBE PILE", "chain", [(.242, -v.long), (.254, -v.long), (.254, 0), (.242, 0)], n, "z", closed=True) if X.near() else tube("STEEL TUBE PILE", "chain", [(0, 0, -v.long), (0, 0, 0)], .254, 10)], boxes=[((.5, .5, v.long), (0, 0, -v.long / 2))])
+    return Model([revolve("STEEL TUBE PILE", STEEL, [(.242, -v.long), (.254, -v.long), (.254, 0), (.242, 0)], n, "z", closed=True) if X.near() else tube("STEEL TUBE PILE", STEEL, [(0, 0, -v.long), (0, 0, 0)], .254, 10)], boxes=[((.5, .5, v.long), (0, 0, -v.long / 2))])
 
 
 @drawn

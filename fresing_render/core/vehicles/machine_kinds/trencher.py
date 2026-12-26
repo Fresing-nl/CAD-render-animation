@@ -18,6 +18,7 @@ def plan(g) -> Plan:
 
 
 MODULE = Machine("trencher", "Trencher", None, kind=("trencher", "Trencher"), sizes=SIZES, plan=plan, steers=("skid",),
-                 has={"body": ("trencher", "trencher_old"), "drive": ("diesel",), "run": ("paver_tracks",), "place": ("light_roof", "roll_bar", "dozer_canopy"), "arm": ("dig_boom",), "extra": ("plough", "")},
+                 has={"body": ("trencher", "trencher_old"), "drive": ("diesel",), "run": ("paver_tracks", "four_block"), "place": ("light_roof", "roll_bar", "dozer_canopy"), "arm": ("dig_boom",), "extra": ("plough", "")},
                  usual={"size": "7", "things": ("beacon",)}, colour="RAL 1007", about="Cuts a ditch for cables and pipes with the chain on its boom, pushes the earth back with the blade.",
-                 starts={"trencher_7t": ("Trencher, 7.4 t", {}), "trencher_old": ("Trencher of the eighties, 7.4 t", {"body": "trencher_old", "place": "roll_bar", "things": ()})})
+                 starts={"trencher_7t": ("Trencher, 7.4 t", {}), "trencher_wheels": ("Trencher on wheels, 7.4 t", {"run": "four_block"}),
+                         "trencher_old": ("Trencher of the eighties, 7.4 t", {"body": "trencher_old", "place": "roll_bar", "things": ()})})
