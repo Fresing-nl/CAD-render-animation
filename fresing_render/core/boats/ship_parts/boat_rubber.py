@@ -592,7 +592,7 @@ def _rib(v):
         parts += people(v, f)
         # a mooring rope over the bow and one in the cockpit
         parts += K.coil((f.X(2.35), -.42 * f.k, f.deck(0)), .19, 4, .020, seed=3)
-    return Model(K.dressed(parts) if False else parts, (V, T), [], moves, [])
+    return Model(parts, (V, T), [], moves, [])
 
 
 def people(v, f):

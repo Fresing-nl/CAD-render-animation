@@ -46,6 +46,9 @@ def _drawn(design, length, crew, own, level):
     return [p for p in got if p.name not in ("NAME", "MARKING", "LETTERS")]                             # (at the starboard side she is mirrored: a word would read backwards)
 
 
+OWN = {"tube": "orange", "hull": "orange", "house": "white", "band": "orange"}
+
+
 def held(design, length, node="boat", crew=False, **own):
     """The boat as she hangs there: (parts all in ``node``, her layout). One level plainer than the ship round her."""
     own = tuple(sorted(own.items()))
@@ -55,6 +58,7 @@ def held(design, length, node="boat", crew=False, **own):
     for p in _drawn(design, length, crew, own, level):
         q = p.moved(np.eye(3), (0, 0, 0), node=node)
         q.lamp = ""
+        q.mat = OWN.get(q.mat, q.mat)                                  # her own colours, not those of the ship she hangs on
         out.append(q)
     return out, lay
 
@@ -121,7 +125,7 @@ def small_winch(at, turn=0.0, k=1.0, mat="white"):
     if not light():
         q = np.linspace(-.24, .24, by(15, 8, 3))
         out += [tube("WINCH ROPE", "steel", np.stack([.145 * np.cos(t := np.linspace(0, 2 * math.pi, by(16, 10, 6), endpoint=False)), 0 * t + y, .27 + .145 * np.sin(t)], 1), .013, by(6, 5, 3), closed=True) for y in q]
-        out += [box("WINCH GEAR", mat, (.34, .20, .38), (0, .43, .27), .04), cyl("WINCH MOTOR", "blue", (0, .53, .30), (0, .88, .30), .11, by(20, 12, 6)), pipe("BRAKE LEVER", "red", [(.05, -.34, .40), (.05, -.40, .46), (.05, -.42, .86)], .016, soft=.04)]
+        out += [box("WINCH GEAR", mat, (.34, .20, .38), (0, .43, .27), .04), cyl("WINCH MOTOR", "crate_blue", (0, .53, .30), (0, .88, .30), .11, by(20, 12, 6)), pipe("BRAKE LEVER", "red", [(.05, -.34, .40), (.05, -.40, .46), (.05, -.42, .86)], .016, soft=.04)]
     return F.turned([p.moved(np.eye(3) * k) for p in out], z=turn, t=at)
 
 
@@ -170,7 +174,7 @@ def _rescue(v):
     yb = w / 2 - B / 2 - .10
     eye = E([hook[0], yb, lift + hook[2]])                              # where the block's eye is, on the cradle
     top = max(eye[2] + 1.05, lift + 3.45)                              # the arm's height: over the boat's frame
-    foot = E([f.stern - .52, yb - .35, 0.0])
+    foot = E([f.stern - .80, yb - .42, 0.0])
     R = float(np.hypot(*(eye - foot)[:2]))
     rest = math.degrees(math.atan2(eye[1] - foot[1], eye[0] - foot[0]))
     want = 90.0                                                        # swung out: straight over the side
@@ -186,7 +190,7 @@ def _rescue(v):
             c, s = math.cos(t), math.sin(t)
             g = slab("POST GUSSET", paint, [(.25, .02), (.47, .02), (.45, .08), (.27, .52), (.25, .52)], -.011, .011, .003, .008)
             parts.append(g.moved(E([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]), foot))
-        parts += [cyl("SLEW MOTOR", "blue", (foot[0] - .34, foot[1] - .16, h - .32), (foot[0] - .34, foot[1] - .16, h - .02), .085, by(18, 11, 6)), box("SLEW GEAR", paint, (.30, .24, .10), (foot[0] - .30, foot[1] - .14, h - .02), .02)]
+        parts += [cyl("SLEW MOTOR", "crate_blue", (foot[0] - .34, foot[1] - .16, h - .32), (foot[0] - .34, foot[1] - .16, h - .02), .085, by(18, 11, 6)), box("SLEW GEAR", paint, (.30, .24, .10), (foot[0] - .30, foot[1] - .14, h - .02), .02)]
         parts += small_winch((foot[0] - .02, foot[1] - .52, .92), 90, .62, paint) + [box("WINCH SHELF", paint, (.66, .62, .04), (foot[0], foot[1] - .50, .90), .008), across("WINCH BRACKET", paint, [(foot[1] - .78, .88), (foot[1] - .24, .88), (foot[1] - .24, .40)], foot[0] - .02, foot[0] + .02, .004, .02)]
         parts += power((foot[0] + .25, -w / 2 + .32, 0), 0, paint)
         parts += F.ladder(foot + [-.30, .0, .30], foot + [-.30, .0, h - .30], .34, "steel")
@@ -216,8 +220,6 @@ def _rescue(v):
     # her cradle
     for x in (f.X(-2.3), f.X(1.2)):
         parts += cradle(x, .55 * f.k, lift + f.under(x, .55 * f.k) - .01, paint, yb)
-    if not light():
-        parts += [tube("PAINTER", "rope", fair([(f.X(3.3), yb + .3, lift + f.top(f.X(3.3)) - down + (0 if not out else 0)), (f.X(3.8), yb + .2, max(1.4, lift + .6)), (f.X(4.1), yb - .4, .55)], 12), .013, by(6, 5, 3))] if not out else []
     moves["davit_arm"] = Move(tuple(foot), (0, 0, 1), "turn", rest - now - 5, 120 - now, title="Boat davit: turn out")
     moves["boat_turn"] = Move((head[0], head[1], z), (0, 0, 1), "turn", -180, 180, on="davit_arm", title="Rescue boat: turn on her hook")
     moves["boat"] = Move((head[0], head[1], z), (0, 0, -1), "slide", -down, drop - down, on="boat_turn", title="Rescue boat: down")
@@ -334,11 +336,11 @@ def _l_sizes(v):
     k = 1.25 if f.k < 1.3 else 1.6
     can = canopy(f, _high(hv))
     hooks = [E([x, 0, can.z(x) - .06 + .375 * k]) for x in (f.S(-3.62), f.S(3.42))]
-    return f, float(f.draught) + .55, hooks, float(f.whole)
+    return f, float(f.draught) + .55, hooks, float(f.whole), can
 
 
 def _pair(v):
-    f, lift, hooks, B = _l_sizes(v)
+    f, lift, hooks, B, can = _l_sizes(v)
     w = _l_room(v)[1]
     out, down, drop = _state(v, lift)
     yb = -w / 2 + B / 2 + .85
@@ -373,7 +375,7 @@ def _pair(v):
             d = np.gradient(mid, axis=0)
             nn = np.column_stack([-d[:, 1], d[:, 0]]) / np.linalg.norm(d, axis=1, keepdims=True)
             q = mid + nn * (-.27 if (nn[n // 2] @ (E([yb, 1.5]) - mid[n // 2])) > 0 else .27)
-            arms.append(wire(np.column_stack([np.full(n, x), q])[max(2, n // 10):], .013, "davit_arms"))
+            arms.append(wire([*np.column_stack([np.full(n, x), q])[max(2, n // 10):int(n * .86)], (x, yb - .12, top + .12)], .013, "davit_arms"))
             for i in (int(n * .42), int(n * .62), int(n * .80)):
                 arms += sheave((x, *q[i]), (1, 0, 0), .10, .10, "davit_arms") + [box("SHEAVE BRACKET", paint, (.16, .10, .10), (x, *((q[i] + mid[i]) / 2)), .01, "davit_arms")]
             arms += [box("ARM PAD", "rubber", (.26, .10, .55), (x, yi + .34, lift + .45), .02, "davit_arms")]
@@ -400,10 +402,10 @@ def _pair(v):
     zb = lift - (top - now[2]) - down
     parts += put(boat, (0, now[1], zb))
     if not light() and v.state == "home":                              # what keeps her on her place at sea
-        for h in hooks:
-            x = h[0] * .60
-            P = [(x, H[0] - .30, .22), *[(x, yb + f.side(x, z) + .03, lift + z) for z in (f.Z(.10), f.Z(.55))]]
-            parts.append(kit.bar("GRIPE", "orange", [P[0], P[-1]], [(-.03, -.004), (.03, -.004), (.03, .004), (-.03, .004)], up=(1, 0, 0)))
+        for x in (f.S(-1.68), f.S(2.75)):
+            over = [can.at(x, q, .015)[0] + [0, yb, lift] for q in np.linspace(3, 177, by(20, 12, 6))]
+            P = [(x, H[0] - .30, .20), *over, (x, yi + .52, .28)]
+            parts.append(kit.bar("GRIPE", "crate_blue", P, [(-.028, -.004), (.028, -.004), (.028, .004), (-.028, .004)], up=(1, 0, 0)))
     rest = drop - (top - now[2])
     moves["davit_arms"] = Move(tuple(pivot), (-1, 0, 0), "turn", -turn, a1 - a0 - turn, title="Lifeboat davit: arms out")
     moves["boat_level"] = Move(tuple(now), (1, 0, 0), "turn", -turn, a1 - a0 - turn, on="davit_arms", title="Lifeboat: hangs level (as far as the arms)")
@@ -442,22 +444,25 @@ def _ramp(v):
             for q in np.linspace(.10, .82, by(6, 6, 3)):               # rollers she runs on
                 p = foot - d * L * q + [0, y, 0]
                 parts.append(cyl("RAMP ROLLER", "black", p - n * .055 - [0, .075, 0], p - n * .055 + [0, .075, 0], .055, by(16, 10, 5)))
-    legs = []
-    for q in (.06, .36, .68, .98):
+    q0 = (.45 - foot[0]) / (L * math.cos(a))                           # the first legs stand on her deck, the rails reach over the edge
+    qs = [q0, q0 + (.98 - q0) / 3, q0 + (.98 - q0) * 2 / 3, .98]
+    for q in qs:
         p = foot - d * L * q - n * .26
-        x = max(p[0], .35)
+        x = p[0]
         for s in (1, -1):
             b = E([p[0], s * half, p[2]])
             g = E([x, s * (half + .10), 0])
-            legs.append(b)
             parts.append(kit.bar("RAMP LEG", paint, [g + [0, 0, .02], b], [(-.09, -.09), (.09, -.09), (.09, .09), (-.09, .09)], up=(1, 0, 0)))
             parts += bolted(g[0], g[1], .46, .46, paint)
         parts.append(kit.bar("RAMP CROSS", paint, [(p[0], -half, p[2] - .06), (p[0], half, p[2] - .06)], [(-.07, -.07), (.07, -.07), (.07, .07), (-.07, .07)], up=(0, 0, 1)))
     if not light():
-        ps = [foot - d * L * q - n * .26 for q in (.36, .68, .98)]
+        ps = [foot - d * L * q - n * .26 for q in qs]
         for s in (1, -1):
             for p, q in zip(ps, ps[1:]):
-                parts += [cyl("RAMP BRACE", paint, (max(p[0], .35), s * (half + .09), .12), (q[0], s * (half + .03), q[2] - .15), .045)]
+                parts += [cyl("RAMP BRACE", paint, (p[0], s * (half + .09), .12), (q[0], s * (half + .03), q[2] - .15), .045)]
+            t = foot - d * L * .05 - n * .26
+            parts.append(cyl("RAMP BRACE", paint, (ps[0][0], s * (half + .02), ps[0][2] * .35), (t[0], s * half, t[2]), .06))
+        parts.append(kit.bar("RAMP CROSS", paint, [foot - d * L * .05 - n * .30 + [0, y, 0] for y in (-half, half)], [(-.05, -.05), (.05, -.05), (.05, .05), (-.05, .05)], up=(0, 0, 1)))
         for p in ps[1:]:
             parts += [cyl("RAMP BRACE", paint, (p[0], -half, .15), (p[0], half, p[2] - .25), .040), cyl("RAMP BRACE", paint, (p[0], half, .15), (p[0], -half, p[2] - .25), .040)]
     # where people step in: a platform at her stern, stairs up to it
@@ -486,7 +491,7 @@ def _ramp(v):
     else:                                                              # in the air: she has turned a little further, her bow meets the water first
         b = math.radians(47)
         now = E([[-math.cos(b), 0, -math.sin(b)], [0, -1, 0], [-math.sin(b), 0, math.cos(b)]])
-        at = E([-.80 * L - .15 * v.tall, 0, max(-.45 * v.tall, -v.tall + .55 * L)])
+        at = E([-.80 * L - .15 * v.tall, 0, -v.tall + .40 * L])
         lo, hi = -6.0, 6.0
         d = E([-math.cos(b), 0, -math.sin(b)])
     parts += [p.moved(now, at) for p in boat]
@@ -497,7 +502,7 @@ def _ramp(v):
 # --------------------------------------------------------------------------------------------- the modules
 def _r_room(v):
     f, lift, hook, B = _r_sizes(v)
-    return v.long + 1.65, B + .55, max(lift + hook[2] + 1.05, lift + 3.45) + .4
+    return v.long + 2.2, B + .55, max(lift + hook[2] + 1.05, lift + 3.45) + .4
 
 
 def _d_room(v):
@@ -506,7 +511,7 @@ def _d_room(v):
 
 
 def _l_room(v):
-    f, lift, hooks, B = _l_sizes(v)
+    _f, lift, hooks, B, _c = _l_sizes(v)
     return v.long + .3, B + 1.55, lift + max(h[2] for h in hooks) + 1.0
 
 
@@ -539,8 +544,8 @@ def _thing(i, label, make, room, ships, long, likes, mass, limits, **more):
 
 
 RESCUE = _thing("rescue_davit", "Fast rescue boat in a turning davit", _rescue, _r_room, (35, 400), (6.0, 8.5, 7.2, .10), .85, lambda v: 2.4 + .42 * v.long, (40000, 12500, 1300), most=2)
-DAUGHTER = _thing("daughter_davit", "Daughter craft under two sliding beams", _daughter, _d_room, (45, 400), (9.5, 12.5, 11.0, .16), .80, lambda v: 8 + .9 * v.long, (56000, 18000, 2600), most=2)
+DAUGHTER = _thing("daughter_davit", "Daughter craft under two sliding beams", _daughter, _d_room, (45, 400), (9.5, 12.5, 11.0, .16), .80, lambda v: 8 + .9 * v.long, (62000, 19000, 2600), most=2)
 PAIR = _thing("lifeboat_davits", "Closed lifeboat between a pair of arms", _pair, _l_room, (55, 400), (5.0, 12.0, 8.6, .075), .9, lambda v: 3 + .75 * v.long, (50000, 16500, 1700), most=2)
-RAMP = _thing("lifeboat_ramp", "Free-fall lifeboat on a ramp over the stern", _ramp, _ramp_room, (70, 500), (6.5, 12.0, 9.0, .075), .5, lambda v: 4 + .9 * v.long, (32000, 8000, 1300), where="stern", sides=False, rooms=_ramp_rooms,
+RAMP = _thing("lifeboat_ramp", "Free-fall lifeboat on a ramp over the stern", _ramp, _ramp_room, (70, 500), (6.5, 12.0, 9.0, .075), .5, lambda v: 4 + .9 * v.long, (32000, 12000, 1000), where="stern", sides=False, rooms=_ramp_rooms,
               state=Field("state", "The boat", (Option("home", "On the ramp", 5), Option("slip", "Slides off", 1), Option("fall", "In the air", 1)), True, G))
 MODULES = (RESCUE, DAUGHTER, PAIR, RAMP)

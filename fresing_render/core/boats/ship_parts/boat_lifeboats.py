@@ -204,7 +204,6 @@ def _closed_form(v):
 def _body(v, f, low, high_mat, m=(64, 36, 14), a=(150, 70, 24)):
     M = f.solid((v.pick(*m), v.pick(*a)))
     V, T = H.arrays(M)
-    top = f._yz[-1]
 
     def sort(c, n):
         k = np.full(len(c), low, object)
@@ -242,9 +241,8 @@ def _loops(h, f, can, s0, s1, step, r=.011):
             y = f.side(float(np.clip(p[0], f.stern + .02, f.bow - .02)), p[2]) + .025
             p[1] = np.sign(p[1]) * max(abs(p[1]), y) if abs(p[1]) > .12 else p[1]
         way.append(P)
-        if close() or True:
-            i = m // 2
-            out.append(cyl("LINE FLOAT", "white", P[i] - [.05, 0, 0], P[i] + [.05, 0, 0], .026))
+        i = m // 2
+        out.append(cyl("LINE FLOAT", "white", P[i] - [.05, 0, 0], P[i] + [.05, 0, 0], .026))
     way.append(h.at(S[-1:], -35.0, .012)[0])
     return [tube("GRAB LINE", "orange", np.concatenate(way), r, by(6, 4, 3))] + out
 
@@ -303,7 +301,6 @@ def _tower(can, x, k, style, parts, moves, mat="tube"):
         parts.append(F.outward(revolve("DOME", "clear", [(.33 * math.cos(t), .12 + .34 * math.sin(t)) for t in a[:-1]] + [(.0, .46)], n, "z", 60)).moved(t=(x, 0, z)))
         if not light():
             parts.append(cyl("DOME DARK", "dark", (x, 0, z + .02), (x, 0, z + .112), .33))
-            parts += crew((x - .02, 0, z - 1.42), 0, "STANDING", 3, 1.70, True) if False else []
         return z + .46
     l, w, h = .62 * min(1.25, .8 + .2 * k), .50 * min(1.3, .7 + .3 * k), .62
     m = lambda f, a, b: tuple(K.mirrored([(x + f, b * .55), (x + f - .16, b), (x + a, b)]))              # noqa: E731
@@ -331,7 +328,7 @@ def _lifeboat(v):
     can = canopy(f, hi)
     parts.append(can.skin("CANOPY", "tube", by(84, 44, 16), by(45, 25, 11)))
     h = _collar(f, .062 * min(1.4, k + .1))
-    parts.append(_round(h, "COLLAR", "fender", by(14, 9, 5)) if False else tube("COLLAR", "fender", h.P, h.r[0], by(14, 9, 5)))
+    parts.append(_round(h, "COLLAR", "fender", by(14, 9, 5)))
     parts += _under(f, k)
     big = v.length > 7.4
     tx = S(-2.55)
@@ -421,7 +418,7 @@ def _free_fall(v):
     parts += _under(f, k, -2.9, -1.0)
     # the band round her widest line: hard, so that it takes the ramp's rollers
     h = _collar(f, .040 * min(1.4, k + .1))
-    parts.append(tube("COLLAR", "tube", h.P, h.r[0], by(12, 8, 5)))
+    parts.append(_round(h, "COLLAR", "tube", by(12, 8, 5)))
     # the helmsman's cupola far aft
     x = S(-2.42)
     z = can.z(x)
@@ -481,14 +478,12 @@ def _free_fall(v):
 def _stern(can, f, s, t):
     """A place on her stern: ``s`` to the right as one looks at it from aft, ``t`` up from the middle of the door."""
     z = f.top(f.stern) + .62 * can.h.max() / 1.72 + t
-    q = slice(0, can.mono.start + 1) if can.mono.start > 2 else slice(0, 12)
     # her outline aft: the least x at that height
     P = np.column_stack([can.x, can.z0 + can.h])
     i = np.arange(len(P))[: int(np.argmax(P[:, 1])) + 1]
     x = float(np.interp(z, P[i, 1], P[i, 0]))
     d = float(np.interp(z + .05, P[i, 1], P[i, 0])) - float(np.interp(z - .05, P[i, 1], P[i, 0]))
     n = E([-.1, 0, d])
-    del q
     return E([x, -s, z]), n / np.linalg.norm(n)
 
 
