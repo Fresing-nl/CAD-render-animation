@@ -14,7 +14,7 @@ E = np.array
 
 def _pole(v):
     """Seen from amidships: +y = over the side. Its hinge lies at the deck's edge; at rest the pole lies along the rail, at work it stands in the water."""
-    n, L = "sonar_pole", v.tall + v.deep
+    n, L = "sonar_pole", v.tall + v.deep + .42
     y, z = .62, .34
     down = v.rest == "work"
     out = [box("SONAR POLE BRACKET", "hull", (.46, .74, .04), (0, .30, .02), .006), box("SONAR POLE BRACKET", "hull", (.05, .70, .30), (-.17, .30, .19), .01), box("SONAR POLE BRACKET", "hull", (.05, .70, .30), (.17, .30, .19), .01),
@@ -33,7 +33,7 @@ def _pole(v):
 
 
 def _pole_rooms(v):
-    L = v.tall + v.deep
+    L = v.tall + v.deep + .42
     if v.rest == "work":
         return ((-.3, .3, -.10, .95, 0, 1.0), (-.32, .32, .42, .92, .34 - L, 0.0))
     return ((-L + .1, .95, .28, .95, 0.0, .62), (-.3, .3, -.10, .95, 0, .62))

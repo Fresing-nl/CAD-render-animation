@@ -191,7 +191,11 @@ def walls(v, p, parts, moves):
     if not light():
         dress(v, p, c, aft)
     c.corner_beads(0, (2, 5))
-    parts += c.parts()
+    for q in c.parts():                                                                          # the band ends at the aft corners: her aft wall is white from the deck to the roof
+        n = np.cross(q.V[q.T[:, 1]] - q.V[q.T[:, 0]], q.V[q.T[:, 2]] - q.V[q.T[:, 0]])
+        mid = q.V[q.T].mean(1)
+        back = (n[:, 0] < -.9 * np.linalg.norm(n, axis=1)) | ((mid[:, 0] < p.aft + .3) & (np.abs(mid[:, 1]) < .6)) if q.name == "HOUSE" and q.mat == "frame" else np.zeros(len(n), bool)
+        parts += [Part(q.name, m, *kit.auto_smooth(*H.weld(q.V, q.T[k], 1e-5), 24)) for m, k in (("frame", ~back), ("house", back)) if k.any()] if back.any() else [q]
     moves.update(c.moves)
     return c
 
