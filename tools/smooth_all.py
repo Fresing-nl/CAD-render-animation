@@ -76,7 +76,20 @@ def cases(designs="*", vary="*", offered=False):
                     sp = {**sp, "dirt": 0.0} if "dirt" in sp else sp
                     add(d.id, sp)
                     around(d, sp, d.id)
+        try:                                                            # machines: the well-known ones to begin with, and what is drawn on its own
+            frame, kit = (importlib.import_module(f"{M.__name__}.{n}") for n in ("machine_frame", "machine_kit"))
+        except ModuleNotFoundError:
+            continue
+        for i, (_label, sp) in (frame.starts() if hasattr(frame, "starts") else {}).items():
+            if want(sp["design"], designs) and want("start", vary):
+                add(f"{sp['design']} start={i}", sp)
+        out += [(kit.__name__, i, {"look": i}) for i in kit.looks() if want(i, designs)]
     return out
+
+
+def parts_of(pack, sp, level):
+    M = importlib.import_module(pack)
+    return [p for p in (M.machine(sp["look"], level) if "look" in sp else M.design_of(sp).make(sp, level)).parts if len(p.T)]
 
 
 def _code():
@@ -137,8 +150,7 @@ def _one(job):
     import smooth_check as C
     t = time.time()
     try:
-        M = importlib.import_module(pack)
-        parts = [p for p in M.design_of(sp).make(sp, level).parts if len(p.T)]
+        parts = parts_of(pack, sp, level)
     except Exception:
         return words, level, 0, [], {}, traceback.format_exc()[-600:], []
     faults, left, keys = [], {}, []
@@ -194,6 +206,29 @@ def run(tree=ROOT, designs="*", vary="*", levels=("close", "near"), folder="", o
     return sorted(rows, key=lambda r: -r["score"]), len(todo), len(shapes), failed, left
 
 
+def draw(rows, table, folder, worst=10):
+    """The worst places, one of each piece, close: under striped lights, and as a map of how the light bends (``smooth_check.pictures``)."""
+    import smooth_check as C
+    pick, by = [], {}
+    for r in rows:
+        if len(pick) < worst and r["piece"] not in [q["piece"] for q in pick]:
+            pick.append(r)
+            by.setdefault((r["on"], r["level"]), []).append(r)
+    for (on, level), rs in by.items():
+        parts = parts_of(*table[on], level)
+        faults = [C.Fault(r["kind"], r["piece"], tuple(r["at"]), r["size"], r["much"], 9, r["index"]) for r in rows if (r["on"], r["level"]) == (on, level)]
+        close = []
+        for r in rs:
+            p = parts[r["index"]]
+            j = int(np.argmin(np.linalg.norm(p.V - np.array(r["at"]), axis=1)))
+            to = p.N[np.linalg.norm(p.V - p.V[j], axis=1) < .05].sum(0)
+            to /= np.linalg.norm(to) + 1e-9
+            to = to + [.15 * np.sign(to[0] or 1), .15 * np.sign(to[1] or 1), .35]
+            close.append((f"{pick.index(r):02d}_{r['piece'].replace(' ', '_').replace('/', '_')}_{level}", np.array(r["at"]), to / np.linalg.norm(to), max(.35, 3 * r["size"])))
+        C.pictures(parts, faults, folder, views=[], close=close, width=440, samples=8)
+    return pick
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--tree", default=ROOT, help="the folder of the branch to look at")
@@ -205,6 +240,8 @@ def main(argv=None):
     p.add_argument("--keep", default="", help="a folder for what was made")
     p.add_argument("--out", default="")
     p.add_argument("--most", type=int, default=20)
+    p.add_argument("--pictures", default="", help="a folder for pictures of the worst places")
+    p.add_argument("--worst", type=int, default=10)
     a = p.parse_args(argv)
     t = time.time()
     rows, n, shapes, failed, left = run(a.tree, a.designs, a.vary, a.level.split(","), a.keep, a.offered, a.only)
@@ -216,6 +253,8 @@ def main(argv=None):
     if a.out:
         with open(a.out, "w") as f:
             json.dump(dict(rows=rows, vehicles=n, shapes=shapes, failed=failed, left=left), f)
+    if a.pictures:
+        draw(rows, {words: (pack, sp) for pack, words, sp in cases(a.designs, a.vary, a.offered)}, a.pictures, a.worst)
     return 1 if rows else 0
 
 

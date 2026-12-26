@@ -19,6 +19,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+DRAWN = 2                 # raise it when the kit draws its shapes another way: what was kept on the disk is made again (``bake.CODE``)
 LEVEL = ["near"]          # what the simple shapes are made for: "close", "near" or "light"
 
 
@@ -309,8 +310,10 @@ def part(name, mat, V, T, angle=35.0, node="body"):
 CHORD = .0005              # metres: a round corner drawn as straight pieces (task 0910)
 
 
-def rounded(pts, r, seg=6):
-    """A closed outline with round corners; ``r`` one number or one per corner. Near enough to be seen, no piece of a corner lies more than ``CHORD`` inside the round."""
+def rounded(pts, r, seg=None):
+    """A closed outline with round corners; ``r`` one number or one per corner. ``seg`` = pieces in a quarter turn; not said: 6, or as many
+    as keep each within ``CHORD`` of the round where one is near enough to see it."""
+    fine, seg = seg is None and LEVEL[0] != "light", seg or 6
     pts = [np.asarray(p[:2], float) for p in pts]
     n, out = len(pts), []
     rs = [r] * n if np.isscalar(r) else list(r)
@@ -329,14 +332,14 @@ def rounded(pts, r, seg=6):
         t0 = math.atan2(p0[1], p0[0])
         dt = (math.atan2(p1[1], p1[0]) - t0 + math.pi) % (2 * math.pi) - math.pi
         k = max(2, int(round(seg * abs(dt) / (math.pi / 2))))
-        if LEVEL[0] != "light" and rr > CHORD:
+        if fine and rr > CHORD:
             k = max(k, min(int(math.ceil(abs(dt) / (2 * math.acos(1 - CHORD / rr)) - 1e-6)), 3 * k))
         out += [c + rr * np.array([math.cos(t0 + dt * s / k), math.sin(t0 + dt * s / k)]) for s in range(k + 1)]
     return np.array(out)
 
 
-def rect(x0, z0, x1, z1, r=0.03, seg=5):
-    return rounded([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], r, seg)
+def rect(x0, z0, x1, z1, r=0.03, seg=None):
+    return rounded([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], r, seg or (5 if LEVEL[0] == "light" else None))
 
 
 def circle(x, z, r, n=48, a0=0.0, a1=360.0):
@@ -910,7 +913,7 @@ def within(parts, limit, keep=("BODY", "CAB", "LETTERS", "INNER SHELL"), skin=("
     can = [p for p in parts if len(p.T) >= (150 if limit > 9000 else 40) and p.name not in keep and not any(w in p.name for w in (PAINT if limit > 9000 else skin))]
     c = triangles(can)
     if not c:
-        return parts
+        return lit(parts)
     f = max(.25, 1 - (n - limit) * 1.04 / c)
     ids = {id(p) for p in can}
     return lit([thinned(p, f) if id(p) in ids else p for p in parts])

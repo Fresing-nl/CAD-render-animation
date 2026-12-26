@@ -32,5 +32,17 @@ What the check does not see: a wrong shape that is smooth. That is what the phot
 3. **A step in the skin** (a shoulder, a flare): `ease(x)`, not `smoothstep`. Its height may run along the machine, but as one `ease` of one coordinate. Two skins that differ all round = two outlines, eased one into the other.
 4. **Cuts that meet a skin:** `less(a, b, r)` / `meet(a, b, r)` with one `r` ≥ 12 mm where one looks; keep the cut's edge 25 mm away from a shoulder or let it run right through, never along it.
 5. `cast(…)` makes the triangles even by itself: `even=1` = painted skins and big covers, 2 = black and grey castings, 0 = rough iron. About three times the triangles of a plain cast at `even=1`: spend it on what one sees.
-6. **Pressed, turned and boxed pieces:** inside `flats_keep()` (`kit.py`; machines have it) a flat face keeps its own shine and the bevel beside it does the turning. Trucks, vans and boats do not have it yet: 0910 decides.
+6. **Pressed, turned and boxed pieces** (0910: everything now, trucks, vans and boats too; `flats_keep()` is no longer needed): a flat face keeps its own shine and the bevel beside it does the turning.
+   `rbox` knows its exact shine; do not build a rounded box from loose points through `part`. `rounded` / `rect` without `seg` take as many pieces as a round corner needs (within 0.5 mm); say `seg` only to get fewer or more.
 7. **Too many triangles?** Thin what is hidden or small (chains, nuts) at its source. `fewer` thins what is left over the limit, and thinning a curved piece brings bumps back: run the check on the finished machine, not on one piece.
+8. **Pieces cut out of a skin** (`Skin.cut`, `Skin.rest`): the last step of a shape is `kit.within` or `kit.lit(parts)`, which puts right the shine at the corners of cuts and the borders of pressings (`light_right`: a point gets
+   a second direction, no triangle more). **Who thins by himself and does not end in `kit.within` calls `kit.lit(parts)` last** (the truck cabs' `as_module`), and never works on `V` / `N` after it.
+
+## All of them at once (0910)
+
+```bash
+~/venv/bin/python tools/smooth_all.py --designs "truck_long_round" --vary body,body_* --keep <folder> --pictures <folder> --worst 10
+```
+
+Every design, every choice of every field once; a piece many vehicles share is looked at once. `--tree <folder>` looks at another branch, `--level near`, `--only WORD`. The findings of 26 Dec 2026: `tasks/0910/FOUND.md`.
+**`tests/test_smooth_kinds.py`** runs on GitHub: the first design of every kind may have only so many uneven places. A new kind has the general limit; when yours is better, give it a line of its own there.

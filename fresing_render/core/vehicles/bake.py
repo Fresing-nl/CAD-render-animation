@@ -19,6 +19,7 @@ from .far import LIMIT, far
 CODE = 2
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
+CODE = f"{CODE}.{kit.DRAWN}"                                                # what the shared kit draws like is a part of it
 
 
 def _spray(V, N, axles):
