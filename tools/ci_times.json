@@ -1162,7 +1162,7 @@
   "tests/test_site_turbine_standin_project.py": 270,
   "tests/test_lifting_make_app_cc_b_long.py": 130,
   "tests/test_site_thor_loop_11.py": 260,
-  "tests/test_ship_frame.py": 276.2,
+  "tests/test_ship_frame.py": 240.0,
   "tests/test_ship_setup.py": 32.4,
   "tests/test_workshop_gen.py": 161.4,
   "tests/test_follow_more_breaker.py": 62.8,
@@ -1174,7 +1174,11 @@
   "tests/test_drive_live.py": 17.1,
   "tests/test_ship_note.py": 3.5,
   "tests/test_ship_scene.py": 47.7,
-  "tests/test_boat_kit.py": 190.0
+  "tests/test_boat_kit.py": 190.0,
+  "tests/test_ship_frame_triangles.py": 280.0,
+  "tests/test_boats_fast.py": 71.0,
+  "tests/test_boats_rubber.py": 142.0,
+  "tests/test_boats_twin.py": 200.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -6883,7 +6887,7 @@
    52.8
   ],
   "tests/test_ship_frame.py": [
-   276.2
+   240.0
   ],
   "tests/test_ship_setup.py": [
    23.2,
@@ -6921,6 +6925,18 @@
   ],
   "tests/test_boat_kit.py": [
    190.0
+  ],
+  "tests/test_ship_frame_triangles.py": [
+   280.0
+  ],
+  "tests/test_boats_fast.py": [
+   71.0
+  ],
+  "tests/test_boats_rubber.py": [
+   142.0
+  ],
+  "tests/test_boats_twin.py": [
+   200.0
   ]
  }
 }
