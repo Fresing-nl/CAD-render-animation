@@ -579,7 +579,7 @@ def rail(P, r=.021, bend=.09, mat="blackpaint", name="HAND RAIL", feet=()) -> li
     """A handrail along corners; ``feet`` = the ends that stand on a plate: a flange with two screws."""
     from .machines import bent
     P = [tuple(p) for p in P]
-    out = [tube(name, mat, bent(P, bend, pick(10, 6, 1)) if near() and len(P) > 2 else P, r, pick(12, 8, 3))]
+    out = [tube(name, mat, bent(P, bend, pick(8, 6, 1)) if near() and len(P) > 2 else P, r, pick(12, 8, 3))]
     for i in feet if K.close() else ():
         x, y, z = P[i]
         out.append(rbox("RAIL FOOT", mat, (.10, .06, .010), (x, y, z + .005), .002, 1))
@@ -674,7 +674,7 @@ def mirror(at, s, out_=.35, drop=.30, size=(.20, .36), mat="blackpaint") -> list
     """A mirror on a bent arm: ``at`` = its foot, ``s`` = the side it stands out to; it looks back."""
     a = np.asarray(at, float)
     e = a + [.10, s * out_, .10]
-    out = [tube("MIRROR ARM", mat, K.through([a, a + [.04, s * out_ * .4, .10], e, e - [0, 0, drop + size[1] / 2]], pick(.015, .03, .4)), .013, pick(12, 8, 3))]
+    out = [tube("MIRROR ARM", mat, K.through([a, a + [.04, s * out_ * .4, .10], e, e - [0, 0, drop + size[1] / 2]], pick(.028, .04, .4)), .013, pick(12, 8, 3))]
     w = K.against(e + [-.035, 0, -drop - size[1] / 2 + .02], (-1.0, -.30 * s, -.04))
     o = [(-size[0] / 2, -size[1] / 2), (size[0] / 2, -size[1] / 2), (size[0] / 2, size[1] / 2), (-size[0] / 2, size[1] / 2)]
     out += [pressed("MIRROR", "plastic", o, .05, K.FLAT, -.065, 0, (.026, .005), pick(7, 3, 1), pick(4, 1, 1)).moved(*w), K.laid(slab("MIRROR GLASS", "chrome", rounded(K.grown(np.array(o), -.014), .04, pick(6, 2, 1)), K.FLAT, -.002, .0010, 0), w)]

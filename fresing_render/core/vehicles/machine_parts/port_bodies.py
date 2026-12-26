@@ -428,7 +428,7 @@ def truck(L):
     return make
 
 
-LIMITS = (40000, 9000, 1600)            # from afar too it is a frame of many large pieces
+LIMITS = (43000, 9000, 1600)            # from afar too it is a frame of many large pieces
 FACTS = (*SIZES, "n", "lifts", "top")
 MODULES = (Body("port_reach", "Of today, plain faces", reach(NOW), weight=5, budget=LIMITS, asks=FACTS), Body("port_reach_old", "Of the nineties, round hood", reach(OLD), weight=1, budget=LIMITS, asks=FACTS),
            Body("port_truck", "Large truck of today, plain faces", truck(NOW_T), weight=5, budget=LIMITS, asks=FACTS), Body("port_truck_old", "Large truck of the nineties, round hood", truck(OLD_T), weight=2, budget=LIMITS, asks=FACTS))

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from fresing_render.core import vehicles as V
-from fresing_render.core.vehicles import machine_frame as F, modular as M
+from fresing_render.core.vehicles import kit, machine_frame as F, modular as M
 from machine_hits import hits, loose
 
 KINDS = ("reach_stacker", "empty_handler", "container_forklift", "log_handler", "terminal_tractor", "harbour_crane")
@@ -46,6 +46,21 @@ def test_every_size_and_look_goes_together_and_is_light(kind):
         for level in ("near", "light"):
             assert triangles(lay, level) <= MOST[level], (c, level, triangles(lay, level))
     assert triangles(F.FRAME.layout(new(kind)), "close") <= MOST["close"]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_no_piece_is_thinned(kind):
+    """Past its own limit ``modular.model_of`` thins a piece: every bevel then catches the light wrongly (found with 57 triangles too many)."""
+    for c in looks_of(kind):
+        lay, seen = F.FRAME.layout(new(kind, **c)), set()
+        for pc in lay.pieces():
+            m, b = pc.module, pc.module.budget or F.BUDGET[pc.kind]
+            if m.id.startswith("port_") and (m.id, pc.v.key()) not in seen:
+                seen.add((m.id, pc.v.key()))
+                for i, level in enumerate(("close", "near")):
+                    with kit.at_level(level):
+                        n = sum(len(p.T) for p in m.make(pc.v.at(level, False)).parts)
+                    assert n <= b[i], (c, m.id, level, n, b[i])
 
 
 @pytest.mark.parametrize("kind", KINDS)

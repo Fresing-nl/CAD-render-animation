@@ -1,0 +1,27 @@
+{
+ "title": "Port machines",
+ "intro": [
+  "Six machines for a port and a container yard, each put together from pieces like the forklift you approved. Every moving part is shown low, half way and up.",
+  "<b>What I need from you:</b> tick what is good, write a remark where something is not, then press Copy and paste it in the chat."
+ ],
+ "sections": [
+  {"id": "reach", "title": "Reach stacker, 45 t", "kind": "reach_stacker",
+   "line": "Three sizes (wheelbase 6.0, 6.2 and 7.0 m), today's look and one from around 2010.",
+   "pictures": [
+    ["rs_front", "As it drives", ["--size", "45", "--cam", "11,-14,3.0 -1.2,0,2.6 45 .72"]],
+    ["rs_rear", "From behind: engine side, tower, steps", ["--size", "45", "--cam", "-15.5,11,4.2 -2.0,0,2.3 48 .72"]],
+    ["rs_box", "With a 40 foot container", ["--size", "45", "--set", "tool_load=c40", "--pose", "raise=36,extend=1.5", "--cam", "17,-19,3.2 .4,0,4.0 42 .85"]],
+    ["rs_old", "The older look", ["--size", "45", "--set", "body=port_reach_old,place=port_cab_old,run=port_twin_old,arm=port_boom_old", "--colour", "RAL 2004", "--cam", "12,-13,3.2 -1.2,0,2.6 45 .72"]],
+    ["rs_low", "Boom down", ["--size", "45", "--pose", "raise=0,extend=0", "--cam", "0,-30,5 -.2,0,7.6 45 .85"]],
+    ["rs_half", "Half way", ["--size", "45", "--pose", "raise=33,extend=3.4", "--cam", "0,-30,5 -.2,0,7.6 45 .85"]],
+    ["rs_up", "Right up, extended", ["--size", "45", "--pose", "raise=65,extend=6.9", "--cam", "0,-30,5 -.2,0,7.6 45 .85"]],
+    ["rs_turn", "The frame turned 90 degrees, at 40 feet", ["--size", "45", "--pose", "raise=30,extend=2,turn=90,long=11.98", "--cam", "16,-15,6.0 2.4,0,5.0 45 .8"]],
+    ["rs_cab", "Cab, steps and hoses", ["--size", "45", "--cam", "2.4,-7.6,3.7 -2.7,0,2.5 50 .75"]],
+    ["rs_frame", "The container frame and its locks", ["--size", "45", "--cam", "8.0,-5.2,1.2 3.4,0,2.0 48 .72"]],
+    ["rs_grey", "Without colour, to judge the shape", ["--size", "45", "--grey", "--cam", "11,-14,3.0 -1.2,0,2.6 45 .72"]]
+   ],
+   "table": [["Length over all, boom down", "12.29 m", "12.2 m"], ["Height, boom down", "4.66 m", "4.66 m"], ["Highest point, boom up", "18.9 m", "18.9 m"], ["Boom angle", "0 – 65°", "0 – 65°"], ["Frame turns", "+210 / -125°", "+210 / -125°"], ["Frame grows", "20 – 40 ft", "20 – 40 ft"], ["Wheelbase", "6.2 m", "6.2 m"]]}
+ ],
+ "left": ["Forklifts with forks over 45 t: a handful are built a year.", "Side loaders and straddle carriers: other machines altogether, not in the task.", "The handler for scrap and bulk with a cab that rises: another task (0908d) has it.", "Reach stackers for barges with a bent boom: rare."],
+ "links": []
+}
