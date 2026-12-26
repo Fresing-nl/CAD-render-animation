@@ -1,13 +1,13 @@
-"""Plain bays of the side (task 0888a): panels, luggage flaps, windows, wheel arches, the driver's window. b, c and d make them in detail."""
+"""The bays of a bus's side (task 0888a; drawn as real sheet, glass and arches by 0888b): panels, luggage flaps, windows, wheel arches, the driver's window."""
 from __future__ import annotations
 
 import numpy as np
 
 from ..bus_frame import Shape, Side, Window
-from ..kit import SIDE
-from ._kit import SKIN, Wall, bar, flat, plate, rbox
+from ..bus_kit import LOW, SKIRT, Tile, box, circle, cross, m3, rounded
+from ._kit import bar, flat, rbox
 
-JOINT = .006                            # half the dark joint between two panes
+E = .030                                # metres a window's black edge is wide at each end of its bay
 
 
 def floor(b, v):
@@ -17,18 +17,31 @@ def floor(b, v):
         b.inner("LINING", "interior", 0, -v.length, v.floor_z, v.z1)
 
 
+def skirted(v):
+    """The side of a bus with a low belt: under the line runs a skirt of its own."""
+    return v.z0 <= v.skirt + .001 and v.z1 < 1.70
+
+
+def skirt(b, v, x0, x1):
+    b.sheet("SKIRT PANEL", SKIRT, box(x0, x1, v.z0, LOW, 0, 1), low=True)
+
+
 def panel(flap):
     def make(v):
-        b, L = Wall(v), v.length
-        g = .004 if b.near else 0
-        b.wall("SIDE PANEL", "body", -g, -L + g, v.z0, v.z1)
-        if b.near:
-            b.wall("PANEL JOINT", "black", 0, -L, v.z0 + .02, v.z1, -.012, .01)
+        b, L = Tile(v), v.length
+        low = LOW if skirted(v) else v.z0
+        b.behind(0, -L, low - .02 if low > v.z0 else v.z0 + .12, v.z1 + .02)
+        if low > v.z0:
+            skirt(b, v, 0, -L)
+        b.sheet("SIDE PANEL", "body", box(0, -L, low, v.z1, 0, 1), low=low <= v.z0)
         if flap and v.close:
-            for x in (-.12, -L + .12):
-                b.wall("FLAP HANDLE", "black", x + .06, x - .06, v.z0 + .10, v.z0 + .13, .002, .01)
+            for x in (-.16, -L + .16):
+                b.sheet("FLAP HANDLE", "black", box(x + .07, x - .07, v.z0 + .16, v.z0 + .20, .018), .003, gap=0, r=.002, depth=.004)
         if L > .9:
-            b.lamp("SIDE MARKER", "side.L", "side_marker", (.11, .016, .035), (-L / 2, v.half, v.z0 + .07), (0, 1, 0), .005, "reflex_amber")
+            z = v.z0 + (.225 if low > v.z0 else .07)
+            b.lamp("SIDE MARKER", "side.L", "side_marker", (.095, .016, .032), (-L / 2, v.half + .001, z), (0, 1, 0), .005, "reflex_amber")
+            if v.close:
+                b.ring("MARKER HOLDER", "black", box(-L / 2 + .053, -L / 2 - .053, z - .021, z + .021, .006, 2), [(-.004, -.003), (.004, -.002), (.004, .002), (-.004, .003)], n=0)
         floor(b, v)
         return b.done()
     return make
@@ -36,62 +49,79 @@ def panel(flap):
 
 def window(kind):
     def make(v):
-        b, L = Wall(v), v.length
+        b, L = Tile(v), v.length
         z0, z1 = v.glass
         if v.pane == "closed":
-            b.wall("SIDE PANEL", "body", -.004, -L + .004, v.z0, v.z1)
+            b.behind(0, -L, v.z0, v.z1)
+            b.sheet("SIDE PANEL", "gloss", box(0, -L, v.z0, v.z1, 0, 1))
             b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
             return b.done()
-        e = JOINT if b.near else 0
-        if b.near:                                                     # the pane reaches over the whole band, black where it is glued on
-            b.wall("SIDE GLASS", "glass", -.05, -L + .05, z0, z1, 0, .008, 0)
-            for x0, x1, a, c in ((-e, -L + e, v.z0, z0), (-e, -L + e, z1, v.z1), (-e, -.05, z0, z1), (-L + .05, -L + e, z0, z1)):
-                b.wall("GLASS FRIT", "frit", x0, x1, a, c, 0, .008, 0)
-            for x in (0, -L):                                          # half a pillar at each end
-                b.add(rbox("PILLAR", "interior", (.045, .05, v.z1 - v.z0), (x + (-.0225 if x == 0 else .0225), v.half - .038, (v.z0 + v.z1) / 2), 0, 0))
-            b.inner("LINING", "interior", 0, -L, z1 + .02, v.z1)
-            if kind == "flap" and L > 1.1:
-                b.wall("WINDOW BAR", "black", -.06, -L + .06, z1 - .36, z1 - .33, .003, .012)
-            if kind == "slider" and L > 1.1:
-                b.wall("WINDOW BAR", "black", -.06, -L + .06, z1 - .32, z1 - .29, .003, .012)
-                b.wall("WINDOW BAR", "black", -L / 2 + .015, -L / 2 - .015, z1 - .29, z1, .003, .012)
-            if v.pane == "emergency":
-                b.wall("EMERGENCY STICKER", "lens_red", -.10, -.26, z1 - .12, z1 - .06, .001, .002, 0)
-        else:
-            b.wall("SIDE GLASS", "glass", 0, -L, z0, z1)
-            b.wall("GLASS FRIT", "frit", 0, -L, v.z0, z0), b.wall("GLASS FRIT", "frit", 0, -L, z1, v.z1)
+        clear = box(-E, -L + E, z0 + .012, z1, .035)
+        b.glazed("SIDE GLASS", box(0, -L, v.z0, v.z1, .006, 2), clear)
+        if not b.near:
+            return b.done()
+        b.behind(0, -L, v.z0 - .02, v.z1 + .02, [box(-.024, -L + .024, z0 + .006, z1 + .006, .035)])
+        for x in (0, -L):                                              # half a pillar at each end, the lining above and below
+            b.add(rbox("PILLAR", "interior", (.042, .05, v.z1 - v.z0), (x + (-.021 if x == 0 else .021), v.half - .054, (v.z0 + v.z1) / 2), 0, 0))
+        b.inner("LINING", "interior", 0, -L, z1 - .01, v.z1, .080)
+        b.add(flat("LINING", "interior", [(0, v.half - .02, z1 - .01), (-L, v.half - .02, z1 - .01), (-L, v.half - .08, z1 - .01), (0, v.half - .08, z1 - .01)]))
+        frame = [(-.014, -.013), (.0025, -.011), (.0035, -.006), (.0035, .006), (.0025, .011), (-.014, .013)]
+        if kind != "fixed" and L > 1.1:                                # a small sash along the top: it tips in, or slides
+            low = z1 - .43
+            b.ring("WINDOW FRAME", "black", box(-E - .022, -L + E + .022, low, z1 - .020, .035), frame, n=0)
+            if kind == "slider":
+                b.strip("WINDOW FRAME", "black", [(-L / 2, low + .005), (-L / 2, z1 - .025)], frame)
+            elif v.close:
+                b.add(rbox("WINDOW CATCH", "black", (.11, .022, .030), (-L / 2, v.half - .030, z1 - .055), .006, 2))
+        if v.pane == "emergency":
+            b.sheet("EMERGENCY STICKER", "lens_red", box(-.10, -.25, z1 - .10, z1 - .055, .005, 2), .0012, gap=0, lip=False)
         return b.done()
     return make
 
 
 def post(v):
     """What is left between a bay and a door or a wheel arch."""
-    b, dark = Wall(v), v.z0 > v.skirt + .001
-    b.wall("SIDE POST", "gloss" if dark else "body", 0, -v.length, v.z0, v.z1)
-    if dark:
-        b.inner("LINING", "interior", 0, -v.length, v.z0, v.z1)
-    else:
-        floor(b, v)
+    b, L = Tile(v), v.length
+    if v.z0 > v.skirt + .001:
+        b.sheet("SIDE POST", "gloss", box(0, -L, v.z0, v.z1, 0, 1), gap=min(.008, L / 4))
+        b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
+        return b.done()
+    low = LOW if skirted(v) else v.z0
+    if low > v.z0:
+        skirt(b, v, 0, -L)
+    b.behind(0, -L, max(low - .02, v.z0 + .12), v.z1 + .02)
+    b.sheet("SIDE POST PANEL", "body", box(0, -L, low, v.z1, 0, 1), low=low <= v.z0)
+    floor(b, v)
     return b.done()
 
 
 def arch(v):
-    b, L, r = Wall(v), v.length, v.arch_r - .03
-    a = np.radians(np.linspace(180, 0, v.pick(28, 14, 5)))
-    c = -L / 2
-    low = max(-.98, (v.z0 - v.axle_z) / r)
-    s = np.arcsin(np.clip(low, -1, 1))
-    ring = [(c + r * np.cos(t), v.axle_z + r * np.sin(t)) for t in np.linspace(np.pi - s, s, len(a))]
-    out = [(0, v.z0), (0, v.z1), (-L, v.z1), (-L, v.z0), *ring]
-    b.add(plate("WHEEL ARCH PANEL", "body", out[::-1], SIDE, v.half - SKIN, v.half))
-    n, r = v.pick(18, 12, 3), r + .015
-    path = [(c + r * np.cos(t), v.half - .32, v.axle_z + r * np.sin(t)) for t in np.linspace(np.pi, 0, n)]
-    up = [(np.cos(t), 0, np.sin(t)) for t in np.linspace(np.pi, 0, n)]
-    b.add(bar("WHEEL HOUSING", "black", path, [(0, -.32), (0, .28), (.012, .28), (.012, -.32)], up, angle=30))
+    """A wheel arch: a surround of its own with sloping shoulders, its edge rolled in; the housing behind it; inside a box over the wheel."""
+    b, L, r = Tile(v), v.length, min(v.arch_r - .085, v.tyre_r + .085)
+    c, zc = -L / 2, v.axle_z + .015
+    hole = np.concatenate([circle(c, zc, r, v.pick(34, 18, 6), 0, 180), [(c - r, zc - 1.0), (c + r, zc - 1.0)]])
+    top = min(v.z1 - .055, zc + r + .13)
+    if skirted(v):
+        n = v.pick(5, 3, 1)
+        a = np.array([(0, v.z0), (0, LOW + .05), (-.115, top - .13), (-.215, top), (-L + .215, top), (-L + .115, top - .13), (-L, LOW + .05), (-L, v.z0)])
+        a = rounded([tuple(q) for q in a[::-1]], [0, .12, .16, .10, .10, .16, .12, 0][::-1], n)
+        b.behind(0, -L, LOW - .02, v.z1 + .02, [hole])
+        b.sheet("WHEEL ARCH", SKIRT, a, .004, [hole], .007, .006, .034, low=False)
+        b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [cross(a).offset(.0035, m3.JoinType.Round, 2.0, 12)])
+    else:
+        b.behind(0, -L, v.z0 + .12, v.z1, [hole])
+        b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [hole], .008, .006, .034)
+    n = v.pick(22, 12, 3)
+    t = np.linspace(np.pi, 0, n)
+    q = r + (.012 if b.near else 0)
+    path = [(c + q * np.cos(k), v.half - .32, zc + q * np.sin(k)) for k in t]
+    path = [(path[0][0], path[0][1], v.z0 + .02), *path, (path[-1][0], path[-1][1], v.z0 + .02)]
+    up = [(np.cos(k), 0, np.sin(k)) for k in [np.pi, *t, 0]]
+    b.add(bar("WHEEL HOUSING", "black", path, [(0, -.32), (0, .30), (.012, .30), (.012, -.32)], up, angle=30))
     if not v.box:
         floor(b, v)
-    elif b.near:                                                       # inside, a box over the wheel
-        h, y = v.axle_z + r + .03, v.box
+    elif b.near:
+        h, y = zc + r + .045, v.box
         b.add(rbox("WHEEL BOX", "trim", (L, .03, h - v.floor_z), (c, y + .015, (h + v.floor_z) / 2), 0, 0), flat("WHEEL BOX", "trim", [(0, y, h), (0, v.half - .03, h), (-L, v.half - .03, h), (-L, y, h)]))
         for x, k in ((-.002, 1), (-L + .002, -1)):                     # … shut at both ends
             b.add(flat("WHEEL BOX", "trim", [(x, y, v.floor_z), (x, v.half - .03, v.floor_z), (x, v.half - .03, h), (x, y, h)][::k]))
@@ -100,15 +130,31 @@ def arch(v):
 
 
 def driver_side(v):
-    """Opposite the front door: a panel with the driver's window in it."""
-    b, L, z = Wall(v), v.length, max(1.15, v.driver_z + .85)
-    top = min(v.z1, max(z + .9, min(v.z1 - .2, v.driver_z + 1.9)))
-    b.wall("SIDE PANEL", "body", -.004, -L + .004, v.z0, z)
-    b.wall("DRIVER WINDOW GLASS", "glass", -.05, -L + .05, z, top, 0, .008, 0)
+    """Opposite the front door: the driver's window with its lower edge falling to the front, a sliding pane in it, a panel with a flap below."""
+    b, L, z = Tile(v), v.length, max(1.15, v.driver_z + .85) + .03
+    top = v.z1 - .24 if v.z1 - z < 1.75 else min(v.z1 - .2, v.driver_z + 1.95)
+    back = max(z + .15, min(1.32, z + .3))
+    low = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
+    e = .045
+    line = [(0, z - .012), (-.42, z - .004), (-L + .45, back - .012), (-L, back)] if b.near else [(0, z), (-L, back)]
+    b.behind(0, -L, max(low - .02, v.z0 + .12), v.z1 + .02, [[(-e, z + .10), (-e, top), (-L + e, top), (-L + e, back + .05)]])
+    if low > v.z0:
+        skirt(b, v, 0, -L)
+    b.sheet("SIDE PANEL", "body", [*line, (-L, low), (0, low)], low=low <= v.z0)
+    clear = rounded([(-L + e, back + .055), (-L + .45, back + .040), (-.42, z + .052), (-e, z + .044), (-e, top), (-L + e, top)], [.05, .3, .3, .06, .05, .05], v.pick(4, 2, 1))
+    b.glazed("DRIVER WINDOW GLASS", [*line, (-L, v.z1), (0, v.z1)], clear)
     if b.near:
-        b.wall("GLASS FRIT", "frit", 0, -.05, z, top, 0, .008, 0), b.wall("GLASS FRIT", "frit", -L + .05, -L, z, top, 0, .008, 0)
-        b.wall("WINDOW BAR", "black", -L / 2 + .015, -L / 2 - .015, z, top, .003, .012)
-    b.wall("GLASS FRIT", "frit", 0, -L, top, v.z1, 0, .008, 0)
+        s = box(-L + e + .42, -L + e + .035, back + .20, top - .10, .045)
+        b.ring("WINDOW FRAME", "black", s, [(-.016, -.014), (.003, -.012), (.005, -.006), (.005, .006), (.003, .012), (-.016, .014)], n=0)
+        b.strip("WINDOW FRAME", "black", [(-L + e + .228, back + .205), (-L + e + .228, top - .105)], [(-.010, -.010), (.002, -.008), (.002, .008), (-.010, .010)])
+        for x in (0, -L):
+            b.add(rbox("PILLAR", "interior", (.05, .05, v.z1 - back), (x + (-.025 if x == 0 else .025), v.half - .054, (back + v.z1) / 2), 0, 0))
+        b.inner("LINING", "interior", 0, -L, top - .01, v.z1, .080)
+        if low > v.z0:                                                 # a small flap with a lock: the plug and the filler caps
+            f = box(-.20, -.56, low + .09, z - .16, .03)
+            b.ring("FLAP JOINT", "dark", f, [(-.003, -.0025), (.0006, -.0025), (.0006, .0025), (-.003, .0025)], n=0)
+            if v.close:
+                b.sheet("FLAP LOCK", "black", circle(-.505, (low + z) / 2 - .03, .013, 14), .002, gap=0, r=.001, depth=.003)
     b.inner("LINING", "interior", 0, -L, v.floor_z, z)
     b.add(flat("FLOOR", "trim", [(0, .60, v.floor_z), (0, v.half - .03, v.floor_z), (-L, v.half - .03, v.floor_z), (-L, .60, v.floor_z)]))
     return b.done()
@@ -119,5 +165,5 @@ PANE = ("length", "z0", "z1", "half", "glass", "pane")
 MODULES = (
     Side("panel", "Panel", panel(False), asks=BAY), Side("flap", "Luggage flap", panel(True), asks=BAY),
     Window("fixed", "Fixed panes", window("fixed"), asks=PANE, weight=3), Window("flap", "Small windows that tip in", window("flap"), asks=PANE, not_for=("coach",), weight=2), Window("slider", "Small sliding windows", window("slider"), asks=PANE, not_for=("coach",)),
-    Shape("post", "Post", post, asks=BAY), Shape("arch", "Wheel arch", arch, asks=(*BAY, "axle_z", "arch_r", "box")), Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z")),
+    Shape("post", "Post", post, asks=BAY), Shape("arch", "Wheel arch", arch, asks=(*BAY, "axle_z", "arch_r", "tyre_r", "box")), Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z")),
 )

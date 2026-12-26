@@ -1,9 +1,11 @@
 """What stands on the roof, hangs at the rear and along the sides, and the mirrors (task 0888a, plain). Sizes: REF-buses.md, part 5."""
 from __future__ import annotations
 
+import numpy as np
+
 from ..bus_frame import Mirror, Number, Thing
 from ..parts import mirror as head
-from ._kit import Bench, rbox, tube
+from ._kit import Bench, loft, part, rbox, revolve, tube
 
 PACK = .72                              # metres of the roof one pack of batteries takes
 
@@ -110,8 +112,21 @@ def mirrors(v):
 
 
 def cameras(v):
-    b, z = Bench(v), min(v.edge - .06, v.upper_z + .03 if v.upper_z else 9.0, 3.04)
-    b.pair([rbox("MIRROR CAMERA", "black", (.26, .34, .07), (-.02, v.half + .10, z), .02 if b.near else 0, 2 if b.near else 0)])
+    """Two short arms at the upper edge of the front corners, a camera in each looking back along the side."""
+    b, z = Bench(v), min(v.edge - .13, v.upper_z + .03 if v.upper_z else 9.0, 3.04)
+    if not b.near:
+        b.pair([rbox("MIRROR CAMERA", "black", (.24, .30, .07), (.06, v.half + .12, z), 0, 0)])
+        return b.done()
+    x, y = .10, v.half
+    rows = [(.004, .150, .050, 0, 0), (.05, .125, .044, .01, .004), (.14, .105, .038, .015, .010), (.21, .130, .044, .010, .012), (.27, .165, .050, 0, .010), (.295, .150, .040, 0, .008), (.302, .10, .022, 0, .006)]
+    n = v.pick(20, 12, 6)
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    sq = lambda q: np.sign(q) * np.abs(q) ** .55                                                                              # noqa: E731
+    rings = [np.stack([x + dx - long / 2 * sq(np.cos(t)), np.full(n, y + out), z + dz + high * sq(np.sin(t))], 1) for out, long, high, dx, dz in rows]
+    last = rings[-1]
+    body = [loft("MIRROR CAMERA", "black", rings, 45), part("MIRROR CAMERA", "black", np.concatenate([last, [last.mean(0)]]), np.array([(k, (k + 1) % n, n) for k in range(n)]), 45)]
+    eye = [revolve("MIRROR CAMERA EYE", m, [(0, d), (r, d), (r, 0)], 16, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], (x - .080, y + .262, z + .010)) for m, r, d in (("bezel", .020, .006), ("gloss", .013, .010))]
+    b.pair([*body, *eye])
     return b.done()
 
 

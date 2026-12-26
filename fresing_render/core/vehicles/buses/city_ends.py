@@ -136,7 +136,7 @@ def dressed(e, s, v):
     m = (a + b) / 2 - n * .055
     M = np.stack([n, [0, 1.0, 0], up], 1)
     out.append(rbox("DESTINATION SIGN", "black", (.03, 1.70, .31), (-.017, 0, 0), .004, 0).moved(M, m))
-    text = sign("DESTINATION SIGN LAMPS", "12 Centrum", m + n * .002, n, up, .0158)
+    text = sign("DESTINATION SIGN LAMPS", "12 Centrum", m + n * .002, n, up, .0126)
     out.append(tagged(text, "sign_front", "face"))
     e.lamps.append(lamp_over("sign_front", "side_marker", [text]))
     # plate, badge, mouth

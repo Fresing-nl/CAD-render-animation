@@ -5,11 +5,14 @@ import numpy as np
 
 from ..bus_frame import Shape
 from ..chassis.base import wheel as truck_wheel_of
-from ._kit import Bench, bar, flat, rbox, revolve, tube
+from ..bus_kit import shoulder
+from ._kit import Bench, bar, flat, part, rbox, revolve, tube
 
 
 def roof(v):
     """The roof's shell from one side's upper edge to the other's, its lining and the lights in it."""
+    if v.fairing:
+        return edged(v)
     b, L, h = Bench(v), v.length, v.half
     t = np.radians(np.linspace(0, 90, v.pick(7, 4, 2)))
     rise = v.roof_z - v.edge - .015
@@ -20,6 +23,39 @@ def roof(v):
     if b.near:
         z = v.edge - .004
         b.add(flat("CEILING", "headliner", [(0, h - .06, z), (0, -h + .06, z), (-L, -h + .06, z), (-L, h - .06, z)][::-1]))
+    return b.done()
+
+
+def edged(v):
+    """A roof with a painted edge along both sides; what stands on the roof lies between them. Its line is the front's (``bus_kit.shoulder``)."""
+    b, L, h, top = Bench(v), v.length, v.half, v.roof_z + v.fairing
+    P = shoulder(h, top, n=v.pick(15, 7, 3), inner=1.05)
+    k = int(np.argmax(P[:, 1] > v.edge))
+    s = (v.edge - P[k - 1, 1]) / (P[k, 1] - P[k - 1, 1]) if k else 0
+    if k:
+        P = np.concatenate([[P[k - 1] + s * (P[k] - P[k - 1])], P[k:]])
+    P[0, 1] += .004 if b.near else 0
+    g = .003 if b.near else 0
+    rows = [("ROOF EDGE PANEL", "body", P, g)]
+    if b.near:                                                         # its edge towards the roof, dark behind the joints
+        q = P[-1]
+        rows += [("ROOF EDGE PANEL", "body", np.array([q, q + [-.006, -.004], q + [-.009, -.012], (q[0] - .012, v.roof_z)]), g), ("ROOF JOINT", "dark", P - [.012, .008], 0)]
+        rows += [("ROOF PANEL", "white_lamp", np.array([(1.045, v.roof_z), (.95, v.roof_z + .012), (0, v.roof_z + .022)]), 0)]
+    else:
+        rows += [("ROOF PANEL", "white_lamp", np.array([P[-1], (P[-1, 0], v.roof_z), (0, v.roof_z + .02)]), 0)]
+    for name, mat, Q, g in rows:
+        n = len(Q)
+        V = np.concatenate([np.stack([np.full(n, x), Q[:, 0], Q[:, 1]], 1) for x in (-g, -L + g)])
+        i = np.arange(n - 1)
+        T = np.concatenate([np.stack([i, i + 1, n + i + 1], 1), np.stack([i, n + i + 1, n + i], 1)])
+        f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+        p = part(name, mat, V, T if f[:, 2].sum() > 0 else T[:, ::-1], 50)
+        b.pair([p])
+    if b.near:
+        z = v.edge - .004
+        b.add(flat("CEILING", "headliner", [(0, h - .06, z), (0, -h + .06, z), (-L, -h + .06, z), (-L, h - .06, z)][::-1]))
+        for y in (1.02, -1.02):
+            b.add(flat("ROOF JOINT", "dark", [(0, y - .2, z), (-L, y - .2, z), (-L, y + .2, z), (0, y + .2, z)]))
     return b.done()
 
 
@@ -55,6 +91,6 @@ def wheel(v):
 
 
 MODULES = (
-    Shape("roof", "Roof", roof, asks=("length", "half", "edge", "roof_z")), Shape("floor", "Floor", floor, asks=("length", "floor_z", "skirt")), Shape("deck", "Upper deck", deck, asks=("length", "half", "upper_z")),
+    Shape("roof", "Roof", roof, asks=("length", "half", "edge", "roof_z", "fairing")), Shape("floor", "Floor", floor, asks=("length", "floor_z", "skirt")), Shape("deck", "Upper deck", deck, asks=("length", "half", "upper_z")),
     Shape("axle", "Axle", axle, asks=("axle_z", "driven", "twin", "track")), Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin")),
 )
