@@ -208,7 +208,7 @@ The generator already writes where things stand (`ws.more["things"]`: kind, plac
 0860e. One ordinary object per thing; what the user moves, turns, copies or deletes counts, also after Again; a thing that now stands
 in a wall, a column, a doorway or outside is named under the page's problems. They ride with the building and go into saved workshops.
 Hand-over: `tasks/0860/THINGS-API.md` (0860b: ask `maker_things.current` / `maker_workshop.copy`, not the stored rows).
-**Not in the app yet** (no button before 0860b): no version.
+(Round 1 was built before 0860b's button; since 0.2.671 there is one: this task now raises a version.)
 
 **Measured** (web machine, 4 cores, no graphics card): 54 things made in 0.19 s, a large warehouse's 58 with 4,677 pallets in the racks 0.29 s
 (allowed 0.5). A picture beside 11,500 parts: 0 – 2 ms more while the view or a part moves; **3 – 7 ms more while the scene's camera
@@ -220,6 +220,28 @@ graphics card was not measured.
 - Version 1 puts most sheds' shelves with their front to the wall; the shelf looks the same from both sides for it. Offices upstairs and
   mezzanines get nothing from version 1. Both for 0860e.
 - The 3D web page takes the things, not the goods on the racks (it says so).
+
+### Round 2 – Close-up forms (owner 26 Dec: "Close-up should look very realistic"), waiting for his OK
+
+**Pictures** (`tasks/0860/img/`): `close_scene_bench.jpg`, `close_scene_rack.jpg` (a generated workshop through 0918's own switch),
+`close_1m_a … d.jpg`, `close_3m_a … d.jpg` (every kind beside today's form), `close_grey.jpg` (one mid-grey, low sun).
+**Built:** all 18 kinds and the 28 pallets of goods in the racks. A bench of glued staves with cuts, burn rings and oil; a vice with
+spindle, guide bars and knurled jaws; drawers with 3 mm gaps, runners and one left open; a perforated board with real holes; tools drawn
+one by one; racking with open slots, hooks, safety pins and load signs; pallets with nail heads, split boards and our own stamps; cartons
+with flaps, tape and labels; bins with bolts in them; 20 looks from very near. The tool trolley's is 0918's.
+**Same thing at every level:** the close form is drawn from the near form's own choices (tested: size and place within 4.5 cm for every kind).
+One change to today's form: every second set of drawers has one left open, so that Close-up shows the same.
+**Triangles (thousands):** workbench 102 – 140, with its tool board 230 · skip 130 – 151 · steel rack 142 – 188 · racking (2 bays,
+2 levels) 184 · shelf 71 – 110 · welding table 91 · covered machine 87 · gas bottles 58 · desk 54 – 65 · drawers 48 – 56 · drums 35 – 57 · screen 47 ·
+cabinet 13 – 40 · pallet 24 – 47 · tank 36 · trestles 18 · pallet truck 19 · goods 23 – 154. Over the "middle" 120: bench and skip, because each is many things
+in one (vice, tools, drawers, some 800 curls of swarf); both stay in the "large" 250.
+**Time** (web machine): one form 0.2 – 1.2 s; a picture beside a bench 1.7 s, beside a full rack 14.6 s once (19 forms) before the render starts.
+**Real sizes from:** pallet 1,200 x 800 x 144, 78 nails, boards 22 mm: epal-pallets.org, Wikipedia "EUR-pallet", mecalux.com · racking, 50 mm
+slots, hooks, safety pin, foot plate: globalindustrial.com, shelving.com, webstaurantstore.com (Interlake brochure) · vice 125 – 150 mm: uk.rs-online.com,
+stanleytools.co.uk, hoffmann-group.com, sealey.co.uk · spanners: hoffmann-group.com, uk.rs-online.com · drawers and runners:
+workplace-products.co.uk, toolguyd.com, bigdug.co.uk · gas bottles: pwent.eu, au.airliquide.com. From search results, not every page opened. The other kinds (desk, screen,
+trestles, truck, tank, drums) are drawn from general knowledge of their usual sizes. No maker's mark or name anywhere.
+**Waits for:** 0918 on `main` (its branch is merged into this one, at 0d2c63a8d) before this can queue.
 
 ---
 

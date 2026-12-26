@@ -48,7 +48,7 @@ def one(job):
     if form.endswith("grey") and k == 1:
         return
     subprocess.run([sys.executable, "-W", "ignore", os.path.join(HERE, "close_sheet.py"), "--out", path, "--things", things, "--cam=" + cam, "--to=" + to,
-                    "--lens", "28", "--threads", "2", "--samples", "24", "--res", "960", *more, *(["--sun", "250"] if "--grey" in more else [])],
+                    "--lens", "28", "--threads", "2", "--samples", "14", "--res", "960", *more, *(["--sun", "250"] if "--grey" in more else [])],
                    stdout=subprocess.DEVNULL, timeout=240)
 
 

@@ -51,5 +51,15 @@ in `MATS`. A changed shape: raise `maker_things.SHAPES_VERSION`; a changed mater
 **For version 2 of the rules:** in most sheds (26 of 36 looked at) version 1 puts the shelf with its front (−y) to the wall.
 The shelf's shape is therefore the same from both sides; version 2 should turn it round.
 
+## Close up (round 2, on task 0918's switch)
+`maker_things.CLOSE_UP`: every kind has a form for a photo from 0.5 – 5 m, and so has every pallet of goods on a rack (each comes
+close by itself). It is drawn from **the near form's own choices**: `T.close_shapes(kind, look, …)` runs the near drawing with
+Close-up asked for, and every piece marked `@_detailed()` (vice, spanner, drawers, box …) comes back as a `Detail` with what it was asked
+for. `core/workshop_things_close.py` / `_b.py` say with `@draws("name")` who draws a Detail; one without a drawing gets its near
+shapes with real edges. So a new kind of `_MAKE` has a Close-up form at once, if a plain one.
+The trolley's is the library prop's (`core/close_trolley.py`).
+
 ## Pictures
+`tasks/0860/close_sheet.py` (one or more things from any place), `close_all.py` (every kind beside today's form), `close_scene.py` (a
+generated workshop through 0918's switch).
 `tasks/0860/things_sheet.py` (`--row near,far,goods`, `--kinds …`, `--join`).
