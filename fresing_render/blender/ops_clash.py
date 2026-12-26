@@ -44,6 +44,8 @@ class FRESING_OT_clash_check(bpy.types.Operator):
             scene.fresing.last_message = clash.STALE_RUN
             self.report({"WARNING"}, clash.STALE_RUN)
             return {"CANCELLED"}
+        from . import film_check
+        film_check.note_check(scene)                 # task 0852h: Render animation does not check it again
         st = clash.state(scene)
         secs = run.stats.get("seconds", 0.0)
         msg = (f"Clash check: {st['text'].lower() if st['clashes'] else st['text']} in "
