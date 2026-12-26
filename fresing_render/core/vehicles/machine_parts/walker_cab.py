@@ -45,7 +45,7 @@ def cab(v):
     skin = X.cushion(pts, rr, SIDE, yi, yo, r, n, pick(6, 3, 1))
     shell = skin - X.cushion(K._ring(K._ccw(rounded(pts, rr, n)), .045), 0, SIDE, yi + .045, yo - .045, 0)
     curve = X.Curve(pts, rr, SIDE, yi, yo, r)
-    low = lambda pts, rr: rounded(f.P(pts), rr, pick(8, 3, 1))        # noqa: E731
+    low = lambda pts, rr: rounded(f.P(pts), rr, pick(6, 3, 1))        # noqa: E731
     W1 = low([(-.548, 1.500), (-.490, 1.640), (-.708, 2.705), (-1.480, 2.705), (-1.480, 2.030), (-1.300, 1.830), (-.860, 1.500)], [.05, .30, .08, .08, .10, .25, .10])
     W2 = low([(-1.690, 2.180), (-1.690, 2.705), (-1.985, 2.705), (-2.095, 2.220)], [.05, .08, .08, .05])
     W3 = low([(-.548, 1.500), (-.490, 1.640), (-.708, 2.705), (-1.985, 2.705), (-2.095, 2.220), (-1.560, 2.080), (-.860, 1.500)], [.05, .30, .08, .08, .06, .25, .10])
@@ -54,9 +54,9 @@ def cab(v):
     wide = (yo - yi) / 2 - .068
     top_, L = leaning(fr[1], fr[2], f.c)
     low_, L0 = leaning(fr[0], fr[1], f.c)
-    F1 = rounded([(-wide, .026), (wide, .026), (wide - .010, L - .095), (-wide + .010, L - .095)], [.03, .03, .08, .08], pick(8, 4, 1))
-    F0 = rounded([(-wide + .01, .072), (wide - .01, .072), (wide, L0 - .024), (-wide, L0 - .024)], [.08, .08, .03, .03], pick(8, 4, 1))
-    B1 = rounded([(-wide + .02, z(2.29)), (wide - .02, z(2.29)), (wide - .03, z(2.695)), (-wide + .03, z(2.695))], .06, pick(8, 4, 1))
+    F1 = rounded([(-wide, .026), (wide, .026), (wide - .010, L - .095), (-wide + .010, L - .095)], [.03, .03, .08, .08], pick(6, 4, 1))
+    F0 = rounded([(-wide + .01, .072), (wide - .01, .072), (wide, L0 - .024), (-wide, L0 - .024)], [.08, .08, .03, .03], pick(6, 4, 1))
+    B1 = rounded([(-wide + .02, z(2.29)), (wide - .02, z(2.29)), (wide - .03, z(2.695)), (-wide + .03, z(2.695))], .06, pick(6, 4, 1))
     through = lambda o, where: X.prism(X.cross(o), where[0], -.12, .12).translate(tuple(where[1]))      # noqa: E731
     side = lambda o, a, b: X.prism(X.cross(o) if isinstance(o, np.ndarray) else o, SIDE, a, b)          # noqa: E731
     frame = shell - side(W3, yi - .1, yi + .1) - through(F1, top_) - through(F0, low_) - X.prism(X.cross(B1 + [f.c, 0]), FRONT, x(-2.35), x(-1.98))
@@ -109,7 +109,7 @@ def outside(f, fr, top_, wide, door) -> list:
     out.append(X.slab("CAB FRAME", "blackpaint", rounded([(f.c - wide, fr[1][1] - .016), (f.c + wide, fr[1][1] - .016), (f.c + wide, fr[1][1] + .020), (f.c - wide, fr[1][1] + .020)], .006, 2), FRONT, fr[1][0] - .032, fr[1][0] - .003, .004))
     y = yo + .055                                                     # to climb in by: on the front post and behind the door
     P = K.through([(x(-.470), yo - .004, z(1.545)), (x(-.452), y - .012, z(1.575)), (x(-.450), y, z(1.66)), (x(-.490), y, z(1.90)), (x(-.590), y, z(2.38)), (x(-.608), y - .012, z(2.45)), (x(-.628), yo - .004, z(2.48))], pick(.03, .08, .3))
-    out.append(tube("CAB RAIL", "blackpaint", P, .013, pick(10, 5, 3)))
+    out.append(tube("CAB RAIL", "blackpaint", P, .013, pick(8, 5, 3)))
     out += [p for p in rail_flat([(x(-1.640), yo, z(1.62)), (x(-1.640), y, z(1.62)), (x(-1.640), y, z(2.06)), (x(-1.640), yo, z(2.06))])]
     if K.close():
         w = K.against((x(-.700), yo, z(1.388)), (0, 1, 0))
@@ -126,17 +126,17 @@ def outside(f, fr, top_, wide, door) -> list:
         out += [p.moved(*K.against((x(-1.915), yo + .0004, z(1.955)), (0, 1, 0))) for p in K.sticker("load", .09)]
     # the mirror on the front post
     at = np.array([x(-.640), yo, z(2.58)])
-    out.append(tube("MIRROR ARM", "blackpaint", K.through([at, at + [.05, .05, .015], at + [.10, .13, .02], at + [.10, .13, -.08]], pick(.02, .06, .2)), .010, pick(10, 6, 3)))
+    out.append(tube("MIRROR ARM", "blackpaint", K.through([at, at + [.05, .05, .015], at + [.10, .13, .02], at + [.10, .13, -.08]], pick(.02, .06, .2)), .010, pick(8, 6, 3)))
     w = K.against(at + [.075, .135, -.12], (-1.0, -.42, 0))
-    o = rounded([(-.085, -.140), (.085, -.140), (.085, .140), (-.085, .140)], .040, pick(8, 4, 1))
+    o = rounded([(-.085, -.140), (.085, -.140), (.085, .140), (-.085, .140)], .040, pick(6, 4, 1))
     out += [X.slab("MIRROR", "plastic", o, K.FLAT, -.050, 0, .020).moved(*w), X.slab("MIRROR GLASS", "chrome", K.grown(o, -.012), K.FLAT, -.002, .0008, 0).moved(*w)]
     # a flashing lamp behind on the roof
     b = np.array([x(-1.93), yi + .20, float(C.crown(f, np.array([[x(-1.93), yi + .20]]))[0]) - .004])
-    out += [X.revolve("BEACON", "plastic", [(0, 0), (.056, 0), (.056, .020), (.050, .026), (0, .026)], pick(28, 12, 5), "z").moved(t=b), X.revolve("BEACON", "lens_amber", [(0, .024), (.046, .024), (.046, .078), (.038, .094), (.020, .101), (0, .102)], pick(28, 12, 5), "z", 46).moved(t=b)]
+    out += [X.revolve("BEACON", "plastic", [(0, 0), (.056, 0), (.056, .020), (.050, .026), (0, .026)], pick(22, 12, 5), "z").moved(t=b), X.revolve("BEACON", "lens_amber", [(0, .024), (.046, .024), (.046, .078), (.038, .094), (.020, .101), (0, .102)], pick(22, 12, 5), "z", 46).moved(t=b)]
     # four rubber feet between frame and cab, seen in the gap; the edge plate under it
     for a in (-.62, -2.08):
         for q in (yi + .12, yo - .10):
-            out += few(X.revolve("CAB MOUNT", "rubber", [(0, 0), (.045, 0), (.052, .010), (.052, .026), (.045, .034), (0, .034)], pick(18, 8, 5), "z", 40).moved(t=(x(a), q, z(1.262) - .032)))
+            out += few(X.revolve("CAB MOUNT", "rubber", [(0, 0), (.045, 0), (.052, .010), (.052, .026), (.045, .034), (0, .034)], pick(14, 8, 5), "z", 40).moved(t=(x(a), q, z(1.262) - .032)))
     return out
 
 

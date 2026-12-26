@@ -451,7 +451,7 @@ def slide_beam(v):
     out += X.shim((L, 0, 0), .044 * s, .076 * s, h + .040 * s, h + .046 * s) + X.shim((L, 0, 0), .044 * s, .076 * s, -h - .046 * s, -h - .040 * s)
     out += X.pin("TOOL PIN", (L, 0, 0), h + .098 * s, .042 * s, 1, 90)
     for q in BOTH:
-        out += X.seam((L - .20 * s, .112 * s), (L - .20 * s, -.098 * s), q * h, q, .007 * s)
+        out += X.seam((L - .20 * s, .112 * s), (L - .20 * s, -.098 * s), q * h, q, .007 * s, k)
     # the bracket: two plates up to the cylinder's pin, a web between them, the edge strip down its back
     p = np.array([(-.25, .145), (-.115, .47), (-.070, .655), (-.035, .690), (.035, .690), (.072, .640), (.090, .50), (.27, .145)]) * s + [xf, 0]
     o = rounded(p, [0, .25 * s, .06 * s, .05 * s, .05 * s, .07 * s, .25 * s, 0], X.pick(6, 3, 1))
@@ -471,10 +471,6 @@ def slide_beam(v):
     o = rounded(np.array([(-.17, -.15), (.13, -.13), (.052, -.32), (.022, -.350), (-.022, -.350), (-.055, -.32)]) * s + [xe, 0], [0, 0, .04 * s, .032 * s, .032 * s, .04 * s], X.pick(5, 2, 1))
     out += X.ear("CYLINDER EAR", o, .055 * s, .020 * s, r=e, mat=k)
     out += X.pin("CYLINDER PIN", (xe, 0, -.30 * s), .088 * s, .020 * s, 1, 90)
-    if K.close():                                                     # what every one carries
-        for q in BOTH:
-            wh = K.against((L - .50 * s, q * (h + .0006), .005 * s), (0, q, 0), (-1.0, 0, 0))
-            out += [g.moved(*wh) for g in K.sticker("warn", .12 * s)]
     m = Model(every(out))
     m.boxes.append(((L, w, .3 * s), (L / 2, 0, 0)))
     return m
@@ -542,7 +538,7 @@ def slide_ends(v):
         y = q * b[1]
         out += few(rbox("HOSE BLOCK", "blackpaint", (.052 * s, .040 * s, .060 * s), (b[0], q * .115 * s, b[2] - .025 * s), .004, 1))
         out += X.pipe([(b[0] + .025 * s, y, b[2] - .03 * s), (b[0] + .10 * s, y, b[2] - .03 * s), (xf + .075 * s, y, .50 * s), (xf + .085 * s, y, .585 * s)], .011 * s, .035 * s)
-        x, z = L - .80 * s, 0.0                                       # two couplings with their caps, a tap before them
+        x, z = L - .535 * s, 0.0                                       # two couplings with their caps, a tap before them
         out.append(rbox("VALVE BLOCK", "blackpaint", (.100 * s, .042 * s, .066 * s), (x, q * (h + .021 * s), z), .004 if K.close() else 0, 1 if K.close() else 0))
         for dz in (-.018, .018):
             a = np.array([x + .050 * s, q * (h + .023 * s), z + dz * s])

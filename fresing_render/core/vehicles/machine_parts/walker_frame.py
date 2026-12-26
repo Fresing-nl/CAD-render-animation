@@ -150,7 +150,7 @@ def frame(v):
         out += few(X.screw((r_ * math.cos(a), r_ * math.sin(a), low - .010 * k), (0, 0, -1), .016 * k, "zinc"))
     # the collar with its gussets, the ring with its seal and screws
     n = pick(96, 32, 12)
-    rev = lambda name, mat, prof, n_=n: X.revolve(name, mat, prof, n_, "z")      # noqa: E731
+    rev = lambda name, mat, prof, n_=n: X.revolve(name, mat, prof, n_, "z", closed=True)      # noqa: E731
     c0, c1 = R - .050 * k, R + .035 * k
     out.append(rev("RING COLLAR", PAINT, [(R - .10 * k, top - .001), (R - .012 * k, top - .001), (R - .012 * k, top + .026), (c1, top + .026), (c1 + .003, top + .029), (c1 + .003, top + .041), (c1, top + .044), (R - .10 * k, top + .044)]))
     for i in range(16):
@@ -219,6 +219,8 @@ def swivel(k, top, low) -> list:
     for q in range(4):
         a = q * math.pi / 2 + .5
         out += few(X.screw((.045 * k * math.cos(a), .045 * k * math.sin(a), low - .030 * k), (0, 0, -1), .012 * k, "zinc", washer=False))
+    for q in BOTH:                                                    # what holds its foot on the bottom plate
+        out.append(rbox("SWIVEL", "castiron", (.13 * k, .060 * k, .016 * k), (q * .118 * k, 0, low - .010 * k), .003 if K.close() else 0, 1 if K.close() else 0))
     return out
 
 
@@ -281,7 +283,7 @@ def wheel(v):
     R, w = v.tyre_r, v.tyre_w
     rim = rim_r(v)
     if not X.near():
-        return Model([revolve("TYRE", "rubber", [(rim, -w / 2), (R * .97, -w / 2), (R, -w * .3), (R, w * .3), (R * .97, w / 2), (rim, w / 2), (rim, w * .02), (0, w * .02)], 10, angle=50)])
+        return Model([revolve("TYRE", "rubber", [(rim, -w / 2), (R * .97, -w / 2), (R, -w * .3), (R, w * .3), (R * .97, w / 2), (rim, w / 2), (rim, w * .02), (0, w * .02)], 8, angle=50)])
     count, deep = 19, .068 * R
     b = w / 2
     fall = lambda q: .055 * b * (np.abs(q) / b) ** 2.4                # noqa: E731

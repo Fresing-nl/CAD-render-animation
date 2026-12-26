@@ -19,6 +19,7 @@ from .walker_frame import PAINT, edge, every, few, sign, sign_wide, upright
 
 K, m3 = X.K, X.m3
 W, REAR, ROUND, FRONT_AT, TOP_AT = 1.20, 1.45, .98, -.425, .95        # half as wide, how far its rear reaches, its rear corners' radius, where the hood begins, how high it is
+AHEAD = .30                                                           # so far the round body would go on under the cab
 SPLIT = [(-.30, .20), (-.43, .245), (-.88, .455), (-1.70, .455)]     # between counterweight and hood, seen from the side
 
 
@@ -37,8 +38,8 @@ class Bend:
     def __call__(self, P) -> np.ndarray:
         P = np.asarray(P, float)
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
-        t = smooth((z - .30) / .66)
-        r = smooth((-.42 - x) / 1.05)
+        t = np.clip((z - .30) / .66, 0, 1.1) ** 2                      # (leaning more and more: never back again)
+        r = np.clip((-.42 - x) / 1.05, 0, 1.1) ** 2.2
         return np.stack([x + .085 * t * r, y * (1 - .070 * t), z - .165 * t * r - .020 * (y / W) ** 2 * t], 1) * self.k + [self.cx, 0, self.z0]
 
     def turn(self, P, N) -> np.ndarray:
@@ -82,23 +83,25 @@ class Bend:
 
 
 def outline(n, d=0.0) -> list:
-    """Its plan, ``n`` steps round each rear corner, ``d`` further in: from the front right round the rear to the front left."""
+    """Its plan, ``n`` steps round each rear corner, ``d`` further in: from ahead of its front, where ``Shell`` cuts it straight, round the rear."""
     t = np.linspace(0, math.pi / 2, n + 1)
     arc = np.stack([-REAR + ROUND - (ROUND - d) * np.sin(t), -(W - ROUND) - (ROUND - d) * np.cos(t)], 1)
-    return [(FRONT_AT - d, -W + d), *map(tuple, arc), *map(tuple, arc[::-1] * [1, -1]), (FRONT_AT - d, W - d)]
+    P = np.concatenate([[(FRONT_AT + AHEAD, -(W - d))], arc])
+    return [*map(tuple, P), *map(tuple, P[::-1] * [1, -1])]
 
 
 class Shell:
     """The rounded body behind the cab: whole, as a skin and as thinner bodies inside it."""
     def __init__(self, z0=.02, z1=TOP_AT, rims=(.05, .115)):
         self.z, self.rims = (z0, z1), rims
-        self.n, self.seg = pick(18, 7, 3), pick(7, 3, 1)
+        self.n, self.seg = pick(24, 9, 3), pick(9, 3, 1)
         self.curve = X.Curve(outline(96), 0, TOP, z0, z1, rims) if X.near() else None
 
     def body(self, d=0.0):
         """It, ``d`` further in."""
         far = d > .03
-        return X.cushion(outline(max(4, self.n // 2) if far else self.n, d), 0, TOP, self.z[0] + d, self.z[1] - d, tuple(max(r - d, .003) for r in self.rims) if d else self.rims, 1, max(1, self.seg // 2) if far else self.seg)
+        M = X.cushion(outline(max(4, self.n // 2) if far else self.n, d), 0, TOP, self.z[0] + d, self.z[1] - d, tuple(max(r - d, .003) for r in self.rims) if d else self.rims, 1, max(1, self.seg // 2) if far else self.seg)
+        return M.trim_by_plane((-1.0, 0, 0), d - FRONT_AT)
 
     def piece(self, name, mat, M, B, true=True, long=0.0):
         """A piece cut out of it, in triangles short enough to be bent."""
@@ -119,7 +122,7 @@ def flap(B, S, holes, way=SIDE, a=-2.0, b=2.0, deep=.030, pitch=.032) -> list:
     ring = S.body(.010) - S.body(.010 + deep)
     out = [S.piece("GRILLE", "dark", (S.body(.044) - S.body(.052)) ^ X.prism(holes.offset(.02, m3.JoinType.Round), way, a, b), B, False)]
     box = np.array(room.bounding_box())
-    pitch = pitch if K.close() else 2.2 * pitch
+    pitch = pitch if K.close() else 2.8 * pitch
     if way is TOP:                                                    # slats lie across
         q = np.arange(box[0] + pitch / 2, box[3], pitch)
         cuts = [X.prism(X.cross([(c - .006, S.z[1] - .05), (c + .002, S.z[1] - .05), (c + .010, S.z[1]), (c + .002, S.z[1])]), SIDE, -2, 2) for c in q]

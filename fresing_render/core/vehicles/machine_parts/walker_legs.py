@@ -154,7 +154,7 @@ def walk_hose(v):
     """One of a leg's many hoses: as every hose from close by, a plain bend from further off."""
     if X.near() and not K.close():
         P = np.array(v.points)
-        return Model([tube("HOSE", "hose", P[np.unique(np.linspace(0, len(P) - 1, 7).astype(int))], v.r * 1.05, 3)])
+        return Model([tube("HOSE", "hose", P[np.unique(np.linspace(0, len(P) - 1, 6).astype(int))], v.r * 1.05, 3)])
     from .cylinders import hose as drawn_as
     return drawn_as(v)
 
@@ -176,7 +176,6 @@ def walk_block(v):
     if X.near():
         for q in BOTH:
             out += disc("LEG CHEEK", (foot[0], q * .074 * k, foot[1]), q, .006 * k, .046 * k)
-        out.append(X.slab("LEG CHEEK", PAINT, q_((.02, -.30), (.13, -.255), (.12, -.235), (.02, -.275)), SIDE, -.057 * k, .057 * k, 0))      # the web under the cylinder
         for q in BOTH:
             out += X.bead(q_((.045, .095), (.045, -.095)), q * .074 * k, -1, q, .006, PAINT)
     out.append(X.slab("LEG BLOCK", PAINT, q_((.040, -.145), (.067, -.145), (.067, .095), (.040, .095)), TOP, -.10 * k, .10 * k, edge(e), seg=1))
@@ -238,7 +237,9 @@ def walk_leg(v):
         tilt = -.0532 if x > .5 else .05
         z = .1165 + (x - .52) * tilt if x > .5 else .098 + (x - .20) * .058
         ww = w if x < .4 else abs(ends[0]) + .020
-        out += few(rbox("PIPE CLAMP", "plastic", (.034 * k, 2 * ww * k, h * k), (x * k, 0, (z + h / 2 - .003) * k), .004, 1), *(p for q in BOTH for p in X.screw((x * k, q * (ww - .009) * k, (z + h - .003) * k), (0, 0, 1), .011, "zinc")))
+        if K.close() or x < .4:
+            out.append(rbox("PIPE CLAMP", "plastic", (.034 * k, 2 * ww * k, h * k), (x * k, 0, (z + h / 2 - .003) * k), .004 if K.close() else 0, 1 if K.close() else 0))
+        out += few(*(p for q in BOTH for p in X.screw((x * k, q * (ww - .009) * k, (z + h - .003) * k), (0, 0, 1), .011, "zinc")))
     out += lift_hoses(k)
     # a warning on both sides, a grease block for its pins
     for q in BOTH:
@@ -281,30 +282,25 @@ def walk_head(v):
     """The leg's end, 0 = its pin: two cheeks, the turning drive of the wheel upright before them and, on a front leg, the sleeve its foot slides in."""
     k, out = v.scale, []
     q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
-    e = .004 if X.near() else 0
+    if not X.near():
+        foot = [rbox("FOOT SLEEVE", "body", (.15 * k, .15 * k, .81 * k), (FOOT[0] * k, FOOT[1] * k, .435 * k), 0, 0)] if v.foot else []
+        return Model([rbox("LEG HEAD", PAINT, (.13 * k, .28 * k, .36 * k), (.03 * k, 0, .03 * k), 0, 0), tube("KINGPIN SLEEVE", PAINT, [(PAST * k, ASIDE * k, -.16 * k), (PAST * k, ASIDE * k, .16 * k)], .058 * k, 5), *foot])
+    e = .004
     o = rounded(q_((-.055, -.06), (.10, -.17), (.10, .23), (-.045, .215), (-.055, .02)), [.05 * k, .02 * k, .01 * k, .035 * k, .1 * k], rounds(6))
     i = rounded(q_((-.055, -.05), (.10, -.17), (.10, .17), (-.055, .05)), [.05 * k, .02 * k, .02 * k, .05 * k], rounds(6))
     out += [X.slab("LEG HEAD", PAINT, o, SIDE, -.146 * k, -.126 * k, edge(e), seg=1), X.slab("LEG HEAD", PAINT, i, SIDE, .1205 * k, .1375 * k, edge(e), seg=1),
             X.slab("LEG HEAD", PAINT, q_((.0755, -.142), (.1005, -.142), (.1005, .134), (.0755, .134)), TOP, -.152 * k, .152 * k, edge(e), seg=1)]
-    if X.near():
-        for q, y in ((-1, -.146), (1, .1375)) if K.close() else ():
-            out += disc("LEG HEAD", (0, y * k, 0), q, .006 * k, .048 * k)
-            out += X.bead(q_((.0755, -.145), (.0755, .145)), (y + (.020 if q < 0 else -.017)) * k, -1, -q, .006, PAINT)
+    for q, y in ((-1, -.146), (1, .1375)) if K.close() else ():
+        out += disc("LEG HEAD", (0, y * k, 0), q, .006 * k, .048 * k)
+        out += X.bead(q_((.0755, -.145), (.0755, .145)), (y + (.020 if q < 0 else -.017)) * k, -1, -q, .006, PAINT)
     c = (PAST * k, ASIDE * k)
     # the drive that turns the wheel's fork: a round housing with flanges, its worm's housing across
-    if X.near():
-        prof = [(.030, -.166), (.068, -.166), (.068, -.140), (.060, -.132), (.060, .132), (.068, .140), (.068, .166), (.030, .166)] if K.close() else [(0, -.166), (.066, -.166), (.066, .166), (0, .166)]
-        out.append(X.revolve("KINGPIN SLEEVE", PAINT, np.array(prof) * k, X.pick(36, 12, 6), "z", 32).moved(t=(*c, 0)))
-        out += few(tube("STEER DRIVE", PAINT, [(.150 * k, -.075 * k, .06 * k), (.150 * k, .055 * k, .06 * k)], .034 * k, 20), tube("STEER DRIVE", "castiron", [(.150 * k, -.120 * k, .06 * k), (.150 * k, -.074 * k, .06 * k)], .028 * k, 16),
-                   *(p for a in range(4) for p in X.screw((.150 * k + .024 * k * math.cos(a * math.pi / 2 + .8), .055 * k, .06 * k + .024 * k * math.sin(a * math.pi / 2 + .8)), (0, 1, 0), .008, "zinc", washer=False)))
-    else:
-        out.append(tube("KINGPIN SLEEVE", PAINT, [(*c, -.16 * k), (*c, .16 * k)], .058 * k, 6))
+    prof = [(.030, -.166), (.068, -.166), (.068, -.140), (.060, -.132), (.060, .132), (.068, .140), (.068, .166), (.030, .166)] if K.close() else [(0, -.166), (.066, -.166), (.066, .166), (0, .166)]
+    out.append(X.revolve("KINGPIN SLEEVE", PAINT, np.array(prof) * k, X.pick(36, 12, 6), "z", 32).moved(t=(*c, 0)))
+    out += few(tube("STEER DRIVE", PAINT, [(.150 * k, -.075 * k, .06 * k), (.150 * k, .055 * k, .06 * k)], .034 * k, 20), tube("STEER DRIVE", "castiron", [(.150 * k, -.120 * k, .06 * k), (.150 * k, -.074 * k, .06 * k)], .028 * k, 16),
+               *(p for a in range(4) for p in X.screw((.150 * k + .024 * k * math.cos(a * math.pi / 2 + .8), .055 * k, .06 * k + .024 * k * math.sin(a * math.pi / 2 + .8)), (0, 1, 0), .008, "zinc", washer=False)))
     out += keeper_pin("LEG PIN", (0, 0), -.153 * k, .1435 * k, .030 * k, 1, 110)
     out += keeper_pin("LEG PIN", (0, BAR * k), -.190 * k, -.125 * k, .018 * k, 0, 0, (-1,))
-    if not X.near():
-        if v.foot:
-            out.append(rbox("FOOT SLEEVE", "body", (.15 * k, .15 * k, .81 * k), (FOOT[0] * k, FOOT[1] * k, .435 * k), 0, 0))
-        return Model(every(out))
     # where the hoses over the leg's pin end: a block on the cross plate, pipes on from it
     rows = PIPES[bool(v.foot)][1:-1]
     x, z = HEAD_IN
