@@ -15,6 +15,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import fresing_render
+from plain_cab_parts import plain_parts  # noqa: F401
 from fresing_render.blender import vehicle_pieces as P, vehicles as B
 from fresing_render.core import lamps as L, vehicles as V
 from fresing_render.core.vehicles import assembly, modular, slots as SL, truck_frame as TF, van_frame as VF

@@ -115,13 +115,14 @@ def xenon(v):
 
 
 def strip(v):
-    """Two LED lenses in square masks; the light strip runs in from the grille under them, steps up between them and runs out over the outer one."""
+    """Two LED lenses in square masks; the light strip runs in from the grille under them, steps up between them and runs out over the outer one. A thin line along its lower
+    edge is the position lamp: the strip's shape stays at night, when the daytime light is off."""
     d = Lamp(v)
     d.eye("main.L", "main", .25, .60, .205)
     d.eye("dipped.L", "dipped", .75, .42, .215)
     way = [(.05, .20), (.42, .20), (.49, .25), (.52, .68), (.58, .75), (.92, .75)]
     d.line("position.L", "daytime", way, .0065, -.018)
-    d.line("front.L", "front_position", [(.10, .885), (.40, .885)], .004, -.02)
+    d.line("front.L", "front_position", [(.05, .155), (.43, .155), (.512, .22), (.545, .64), (.60, .705), (.92, .705)], .004, -.018)
     d.line("indicator.L", "indicator", [(.52, .895), (.92, .895)], .007, -.020)
     if v.near:
         d.fin(.10, .56, .94)

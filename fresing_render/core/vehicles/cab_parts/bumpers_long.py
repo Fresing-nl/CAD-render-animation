@@ -6,7 +6,7 @@ import numpy as np
 
 from ..slots import Part
 from ..truck_frame import Mount
-from ._draw import FORE, Draw, added, bars, colours, inset, m3, plate_at, rect, room_for, rounded, shoulder, slab, smoothstep, soft, studs, sym, upright, cross
+from ._draw import FORE, Draw, added, bars, colours, inset, m3, plate_at, rect, rect_sd, room_for, rounded, shoulder, slab, smoothstep, soft, studs, sym, upright, cross
 
 ASKS = ("outline", "bow", "lean", "holes")
 FINISH = colours("body", "half", "grey", "black")
@@ -106,8 +106,8 @@ def closed(v):
     up, low, lip = tones(v)
     open_ = d.holes(.004)
     line, w = d.b0 + .24, .70 * d.a1
-    field = sym(rounded([(0, line + .02), (w * .86, line + .02), (w, d.b1 - .10), (w * .97, d.b1 - .035), (0, d.b1 - .035)], [0, .05, .06, .03, 0], 5))
-    dip = lambda a, b: -.020 * smoothstep((_in(field, a, b)) / .022)                                                    # noqa: E731
+    lean = lambda b: .06 * (b - line) / .35                                                                             # noqa: E731
+    dip = lambda a, b: -.020 * smoothstep(-rect_sd(np.abs(a) - lean(b), b, -w, line + .02, w, d.b1 - .035, .05) / .022)      # noqa: E731
     over = added(dip, shoulder(line - .02, .03, .018, False), lambda a, b: -.04 * smoothstep((d.b0 + .09 - b) / .12))
     d.put(soft("BUMPER", up, d.region(open_) ^ slab(line, 9), .0, SIDE, .016), over=over)
     d.put(soft("BUMPER LOWER", low, d.region(open_) ^ slab(d.b0 + .070, line - .006), .0, SIDE, .013), over=over)
@@ -119,13 +119,6 @@ def closed(v):
     b = room_for(d, .54, .13, d.b0 + .08, d.b1)
     plate_at(d, 0, b, .003, over)
     return d.done()
-
-
-def _in(outline, a, b):
-    from ..slots import _beyond
-    s = np.broadcast(a, b).shape
-    Q = np.stack(np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float)), -1).reshape(-1, 2)
-    return -_beyond(outline, Q).reshape(s)
 
 
 def mount(x, z=.11):

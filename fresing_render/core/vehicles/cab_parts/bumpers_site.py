@@ -37,7 +37,7 @@ def eyes(d, b, over=None, a=.46, mat="black"):
     """Two tow eyes: a dark pocket with the pin across it."""
     for k in (1, -1):
         o = rounded(rect(k * a - .055, b - .045, k * a + .055, b + .045, 0), .02, 4)
-        d.put(soft("TOW EYE", "steel", inset(o, .012) - inset(o, .001), .020, .03, .004), soft("TOW EYE POCKET", "dark", o, .008, .001, 0), rod("TOW EYE PIN", "steel", [(k * a, b - .05), (k * a, b + .05)], .014, .016), over=over)
+        d.put(soft("TOW EYE", "steel", inset(o, .012) - inset(o, .001), .030, .03, .004), soft("TOW EYE POCKET", "dark", o, .022, .001, 0), rod("TOW EYE PIN", "steel", [(k * a, b - .05), (k * a, b + .05)], .014, .034), over=over)
 
 
 def three(v):

@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..slots import Part
-from ._draw import Draw, added, badge_at, colours, cross, inset, rounded, slab, smoothstep, soft, sym, upright, PAINT                                   # noqa: F401
+from ._draw import Draw, added, badge_at, colours, cross, inset, rect, rect_sd, rounded, slab, smoothstep, soft, sym, upright, PAINT                                   # noqa: F401
 from ..spec import Field, Option
 
 ASKS = ("outline", "bow", "lean", "holes")
@@ -51,10 +51,9 @@ def shut(v):
     """Without an upper grille: a smooth shield from side to side with one long pressed blade, for the electric truck."""
     d = Draw(v)
     d.deepest = -.10
-    z = d.b0 + .50 * d.high
-    shield = sym(rounded([(0, d.b0 + .07), (.74 * d.a1, d.b0 + .07), (.80 * d.a1, z + .02), (.76 * d.a1, d.b1 - .10), (0, d.b1 - .10)], [0, .06, .06, .06, 0], 5))
-    from .bumpers_long import _in
-    over = lambda a, b: -.014 * smoothstep(_in(shield, a, b) / .020)                                                   # noqa: E731
+    w = .78 * d.a1
+    shield = rect(-w, d.b0 + .07, w, d.b1 - .10, .06, 5)
+    over = lambda a, b: -.014 * smoothstep(-rect_sd(a, b, -w, d.b0 + .07, w, d.b1 - .10, .06) / .020)                                                # noqa: E731
     d.put(soft("HATCH", "body", inset(d.region(), -.003), .0, .08, .010), over=over)
     d.put(soft("HATCH SHIELD", v.band if v.band != "body" else "body", inset(cross(shield), -.030), .002, .012, .005), over=over)
     b = d.b0 + .30 * d.high

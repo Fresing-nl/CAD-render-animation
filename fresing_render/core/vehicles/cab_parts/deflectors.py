@@ -99,5 +99,5 @@ AIR = dict(slot="deflectors", asks=ASKS, fields=(colours("body", "black", "grey"
 MODULES = (
     Part("side_short", "Short side panels", lambda v: short(v), **{**AIR, "fields": ()}, fits=("truck",), weight=2, gives=("side_fairings",)),
     Part("side_long", "Long side panels", lambda v: long(v), **{**AIR, "fields": ()}, fits=("truck", "long"), weight=2, gives=("side_fairings",)),
-    Part("roof_adjustable", "Adjustable, on the roof", roof, **AIR, fits=("truck",), wide=(1.0, 2.0), high=(2.5, 3.2), weight=1.5, takes=("roof_rear",), above=lambda v: float(np.asarray(v.outline)[:, 1].max()) - .08, gives=("side_fairings",)),
+    Part("roof_adjustable", "Adjustable, on the roof", roof, **AIR, fits=("truck",), wide=(.9, 2.0), high=(2.5, 3.2), weight=1.5, takes=("roof_rear",), above=lambda v: float(np.asarray(v.outline)[:, 1].max()) - .08, gives=("side_fairings",)),
 )

@@ -175,16 +175,24 @@ def main(argv=None):
     scene = C.ready(a.samples)
     cam, sun = C.stage(scene, a.dusk, .42 if a.grey else 1.0)
     C.grey(scene, a.grey)
+    scene.view_settings.exposure = 1.0 if a.dusk else 0.0
     jobs = [("_".join(re.sub(r"[^a-z0-9_]", "", w.split("=")[1]) for w in s.split()) or "standard", dict(w.split("=", 1) for w in s.split()), a.shot or (s.split("=")[0] if s else "face")) for s in a.set]
     jobs += [(f"{s}-{part}" + "".join(f"-{v}" for k, v in ch.items() if k != s), ch, a.shot or s) for s, part, ch in options(a.kind, slots, a.size) if part.startswith(a.only)]
+    jobs = [(*j, a.colour, a.size, {}) for j in jobs]
     if a.jobs:
-        jobs += [(j["name"], j["set"], j["shot"]) for j in json.load(open(a.jobs))]
+        with open(a.jobs) as fh:
+            jobs += [(j["name"], j["set"], j["shot"], j.get("colour", ""), j.get("size", ""), j.get("more", {})) for j in json.load(fh)]
     files = []
     more = dict(w.split("=", 1) for w in a.choice)
-    for name, ch, shot in jobs:
+    for name, ch, shot, colour, size, extra in jobs:
         t = time.time()
-        sp, said = text(a.kind, a.size, ch, more)
-        ob = put(scene, sp, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF")
+        sp, said = text(a.kind, size, ch, {**more, **extra})
+        ob = put(scene, sp, a.level, colour, None if a.grey else "DRIVING" if a.dusk else "OFF")
+        if a.dusk:                                                                          # the lamps look at the app's own sun for "from dusk"; this yard has none
+            for w in ("low", "high", "pos", "fogf", "cab"):
+                ob["fr_lamp_" + w] = 1.0
+            ob["fr_lamp_drl"] = 0.0
+            ob.update_tag()
         t1 = time.time()
         at, to, lens, shape = C.cam_text(a.cam) if a.cam else views(a.kind, shot) if shot in VIEW else C.SHOTS[shot]
         f = os.path.join(a.out, f"{a.kind}-{name}{'-dusk' if a.dusk else ''}{'-grey' if a.grey else ''}.jpg")
@@ -192,7 +200,7 @@ def main(argv=None):
         clear(scene, ob)
         files.append(f)
         print(f, f"{t1 - t:.1f} + {time.time() - t1:.1f} s", *said, flush=True)
-    if len(files) > 1:
+    if len(files) > 1 and not a.jobs:
         sheet(files, os.path.join(a.out, f"sheet-{a.kind}{'-' + '-'.join(slots) if slots else ''}{'-dusk' if a.dusk else ''}{'-grey' if a.grey else ''}.jpg"))
     return 0
 

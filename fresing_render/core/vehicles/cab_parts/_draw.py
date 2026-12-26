@@ -16,9 +16,9 @@ import numpy as np
 
 from ..cab_kit import _one, curve, less, span, sym                                                     # noqa: F401
 from ..coarse import once, pick
-from ..kit import FRONT, Model, Part, bar, circle, cross, m3, part, plate, prism, rbox, rect, revolve, rounded, smoothstep, triangles, tube          # noqa: F401
+from ..kit import FRONT, Model, Part, bar, circle, cross, m3, part, plate, prism, rbox, rect, rect_sd, revolve, rounded, smoothstep, triangles, tube          # noqa: F401
 from ..parts import Lamp, bowl, fr_badge, lamp_over, number_plate, round_lamp, tagged                   # noqa: F401
-from ..slots import LIMIT, _beyond, box
+from ..slots import LIMIT, box
 from ..spec import Field, Option
 
 FORE = (1.0, 0.0, 0.0)
