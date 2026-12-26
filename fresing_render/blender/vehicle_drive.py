@@ -25,6 +25,7 @@ from ..core import vehicle_rig as V
 from ..core import vehicle_roll as VL
 from . import build, drive, joints, logic
 from . import vehicle_ride as RD
+from . import vehicle_tyres
 from . import vehicle_rig as VR
 
 OF_CLASS = {"CAR": "car", "TRUCK": "truck", "CRANE": "crane", "FORKLIFT": "forklift"}      # vehicle_ride's classes -> kinds
@@ -210,7 +211,7 @@ def turn_wheels(k, b, item, ob, track, f0: int) -> None:
         j = js.get(key)
         if j is None or j.follows:
             continue
-        q = VL.rolled(G, plan, key, values, V.radius(d)) * VR.roll_sign(j) + k.jstate.get(j.name, 0.0)
+        q = VL.rolled(G, plan, key, values, vehicle_tyres.rolling(k, scene, rig, V.key(i, s), V.radius(d))) * VR.roll_sign(j) + k.jstate.get(j.name, 0.0)
         RD._travel_keys(k, j, label, start, q, last - start + 1, end - last)
     _said(k, rig, js, label, f0, last)
     STATS.update(seconds=time.perf_counter() - t0, frames=len(frames))

@@ -1706,6 +1706,22 @@
    "code": "2684d0f9a3613e2b"
   },
   {
+   "id": "motion.vehicle_tyres",
+   "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing behind. Judge the flats, the walls beside them and the rims",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_tyres",
+   "code": "eb9b7c89e8f3c004"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -8141,6 +8157,7 @@
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
+  "motion_vehicle_tyres",
   "motion_vehicles",
   "online_allow",
   "outputs_customer",
@@ -8700,7 +8717,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.vehicle_tyres"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9304,7 +9322,8 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water"
+    "scene.moving_water",
+    "motion.vehicle_tyres"
    ],
    "heavy": [
     "heavy.scene",
@@ -9479,6 +9498,7 @@
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
     "tour.crane_road",
+    "tour.vehicle_tyres",
     "tour.sea_cable",
     "tour.along",
     "tour.vehicle_drive_car",
@@ -10058,7 +10078,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.vehicle_tyres"
   ]
  }
 }

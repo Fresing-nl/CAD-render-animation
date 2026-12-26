@@ -643,6 +643,8 @@ def bake(k, b, f0, _f1) -> None:
     for fn in (*BAKE_HOOKS.get("*", ()), *BAKE_HOOKS.get(read(item).kind, ())):
         fn(k, b, item, ob, track, f0)
     _bake_leads(k, item, label, track, f0)
+    from . import vehicle_blur
+    vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=len(keys), frames=len(track))
 
 
@@ -683,6 +685,8 @@ def _as_keyed(ob, rest, delta) -> np.ndarray:
 
 def after(scene, _anim, _blocks, warnings) -> None:
     """Something that drives while what it hangs on moves too: its path was worked out for a carrier that stands still."""
+    from . import vehicle_tyres
+    vehicle_tyres.after(scene, warnings)                               # task 0847e: now the parts' own keys are written
     names = driven_names()
     for name in sorted(names):
         ob = scene.objects.get(name)
@@ -734,6 +738,9 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
 
 def cleared(scene) -> None:
     """Stop, or Build's own clear: everything that drove stands where it stood."""
+    from . import vehicle_blur, vehicle_tyres
+    vehicle_tyres.cleared(scene)
+    vehicle_blur.off(scene)
     for it in items(scene):
         m, mode = _home(it), _home_mode(it)
         if it.home and it.thing is not None:

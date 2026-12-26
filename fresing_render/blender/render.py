@@ -413,6 +413,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     shore_maps.sync_for_render(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
+    from . import vehicle_blur                       # task 0847e: a drive's motion blur, as its film has it at this frame
+    vehicle_blur.apply(scene, scene.frame_current)
     from ..core import customer as outputs
     final = output_path(scene, s, "" if quality == "final" else f"_{quality}",
                         finished=outputs.is_finished("STILL", quality))

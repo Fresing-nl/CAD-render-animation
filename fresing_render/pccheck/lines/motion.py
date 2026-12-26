@@ -3040,6 +3040,55 @@ def motion_vehicle_ride(ctx):
     return "; ".join(notes)
 
 
+@line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "next",
+      what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
+           "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "
+           "behind. Judge the flats, the walls beside them and the rims", order=718.5)
+def motion_vehicle_tyres(ctx):
+    import bpy
+
+    from ...blender import animation, build, render, vehicle_blur, vehicle_ride, vehicle_tyres
+    from ...blender.tour_sets import vehicle_ride as R
+    from ...blender.tour_sets import vehicle_tyres as T
+    scene = ctx.fresh(os.path.join(DATA, "test_truck.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    root.location = (-6.0, R.BESIDE, 0.0)
+    R.ground(scene)
+    bpy.context.view_layer.update()
+    a = T.set_up(scene, root)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    ctx.metric("tyres of the test truck: of the Build", vehicle_tyres.STATS["seconds"] * 1000.0, "ms")
+    note = T.check_tyres(scene)
+    t0 = time.perf_counter()
+    for f in range(40, 60):
+        scene.frame_set(f)
+    ctx.metric("a picture's move with 6 soft tyres", (time.perf_counter() - t0) * 50.0, "ms")
+    R.side_camera(_Scene(scene), "PC check tyres", (15.5, -13.0, 1.0), (17.5, R.BESIDE, 0.75), 32.0)
+    _small_output(s)
+    s.use_gpu = False
+    f0, ride = vehicle_ride.LAST[vehicle_ride.VR.rigs(scene)[0].uid]
+    scene.frame_set(f0 + next(i for i, m in enumerate(ride.place) if m[0, 3] > 19.0))      # it passes the camera
+    took = {}
+    for key, words in (("without", "without motion blur"), ("with", "with motion blur")):
+        kept = scene.get(vehicle_blur.BLUR)
+        if key == "without":
+            del scene[vehicle_blur.BLUR]
+        path = os.path.join(ctx.work, f"vehicle_tyres_{key}.png")
+        t0 = time.perf_counter()
+        render.render_still(scene, s, "draft", filepath=path)
+        took[key] = time.perf_counter() - t0
+        _check(scene.render.use_motion_blur == (key == "with"), f"a picture {words} has it the other way round")
+        scene[vehicle_blur.BLUR] = kept
+        ctx.metric(f"a picture {words}", took[key], "s")
+        ctx.picture(path, f"vehicle_tyres_{key}", f"The test truck on soft tyres, {words} (processor, draft)")
+    animation.clear_keys(scene)
+    _check(not vehicle_tyres.dressed(scene) and not scene.render.use_motion_blur and vehicle_blur.BLUR not in scene,
+           "Stop leaves tyres or motion blur behind")
+    return note
+
+
 class _Scene:
     """What ``tour._camera`` asks of a tour build."""
 
