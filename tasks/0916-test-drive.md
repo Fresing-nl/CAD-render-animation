@@ -13,7 +13,7 @@ One owner per file: **a** never touches `drive_live.py`, `ops_drive_live.py`; **
 
 # 0916a – The drive ground and the button
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK · **Branch:** `claude/quirky-einstein-wk8thx`
 **Area:** new `blender/test_drive.py`, `ops_test_drive.py`; one row in 4 Motion > Drive along a path and one on Fresing Settings > Controllers; tests, a real-app test, tour stop, PC check, guide (beside `088-drive-controller.md`)
 
 1. **Test drive…** opens a small window: a picture per vehicle and per ground, the blue **Start driving**. One click later one sits at the wheel: vehicle on the ground, view behind it, keys and controller live. The open project is asked about first (save / don't / cancel), as the tour does; the test drive is a new, unsaved project.
@@ -24,6 +24,48 @@ One owner per file: **a** never touches `drive_live.py`, `ops_drive_live.py`; **
 6. Works with the keys alone. No controller plugged in: one grey line says so, nothing is refused.
 
 **Done when:** each vehicle starts on each ground, stands on its wheels and drives 50 m with made-up keys and the made-up controller of 0846e, nothing sinks in or floats · a real-app test from the button to Enter · **a clip or five pictures for the owner's OK ("WAITING FOR YOU:")** · one green `[full run]`, `changes/0916a.md`, report with numbered steps for his try with a real controller, queued.
+
+## Report of 0916a (26 Dec 2026)
+
+**Built.** 4 Motion > Drive along a path > **Test drive…** (also Settings > Controllers): five vehicles and two grounds with pictures, blue
+**Start driving**. The open project is asked about; then a new project opens and one sits at the wheel. **V** = another vehicle, **H** = back
+to the start, both also as buttons in the panel. A new vehicle joins with one line (`TEST_VEHICLES`, `tasks/layout/0916a.md`).
+
+**Tested (4-core web machine, no graphics card):**
+- Every vehicle on both grounds: stands within 10 mm of the ground, 25 m with made-up keys and 25 m with the made-up controller, the lane
+  stays flat to the end, then it stands at its start again. The car also over the plank deck and along the side slope (8.5°), kept, built.
+- Real app, 21 checks: the window, Cancel, Start driving, keys, H, a controller, Enter, Add to animation, Build & play, back to the start, V,
+  the crane, Esc, the Settings page. The test of Drive it yourself (37 checks) passes unchanged.
+- PC check line, tour set "Test drive" (built and checked), guide section, function entry.
+
+**Measured there:** from the answer to the question until one can drive, in the real app: car 6.6–7.0 s, crane 9.9–10.3 s. The very first time ever
+the car's model is read, before the app has its copy, it took 17.8 s. One step of the drive takes 0.25–0.32 ms for every vehicle (4 ms with the
+view in the real app). **How smooth the picture is was not measured:** this machine draws without a graphics card, about 2 pictures a second.
+**His PC is not measured.**
+
+**Found in the real app only:** the drive never began, though every test had passed (a place in Blender's memory that is empty right after a
+new project). Repaired; notes in `tasks/layout/0916a.md`.
+
+**Known / open:**
+- The wheels stand still while one drives: 0916b.
+- The crane and the machine on tracks are drawn as the simple stand-in of 0846d while they move.
+- "Save" in the question was not pressed in the test: it is the app's own question, as for opening a project.
+- 0915's vehicles and 0884c's truck with trailer are not in the list yet: one line each in their tasks.
+
+**For the owner's OK (WAITING FOR YOU):** `tasks/img/0916a_car.jpg`, `_truck`, `_crane`, `_tracks`, `_trolley`, driven there with made-up keys
+and rendered.
+
+**Try it with a real controller (after the update):**
+1. Plug the controller in. Open Fresing Render.
+2. Open **4 Motion**, then **Drive along a path**, and press **Test drive…**. The grey line at the bottom of the window names your controller.
+3. Click **Test car** and **Drive ground**, press **Start driving**. If you are asked about your project: **Save** or **Don't save**.
+4. After some seconds the car stands before you, seen from behind. Pull the right trigger: it drives. The left stick steers, the left trigger brakes.
+5. Drive the eight, then into the bay between the cones, over the plank deck, up the gravel road.
+6. Press **H**: back at the start. Press **V** and click **AT-40 crane**: the crane stands on the same ground.
+7. Press **Enter** to keep a drive, then **Add to animation** and **Build & play**: it plays as you drove it.
+8. Tell the lead: is the picture smooth, does it steer too hard or too softly, how many seconds from Start driving to the wheel.
+
+**Model and effort:** Opus · Medium: right. **Full runs:** one, its result is added here when it is through.
 
 ---
 
