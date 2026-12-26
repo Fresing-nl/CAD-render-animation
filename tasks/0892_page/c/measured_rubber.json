@@ -8,16 +8,16 @@
  "fast_rescue_boat": [
   ["6.63 m boat: length", 6.63, 6.7],
   ["6.63 m boat: beam", 2.24, 2.7],
-  ["6.63 m boat: height (ours: keel to the top of the frame)", 2.61, 2.27],
-  ["6.63 m boat: height (ours: keel to the top of the folded bag)", 2.61, 2.47],
+  ["6.63 m boat: height (ours: keel to the top of the frame)", 2.61, 2.37],
+  ["6.63 m boat: height (ours: keel to the top of the folded bag)", 2.61, 2.57],
   ["7.1 m boat: length", 7.1, 7.17],
   ["7.1 m boat: beam", 2.7, 2.85],
-  ["7.1 m boat: height (ours: keel to the top of the frame)", 2.7, 2.32],
-  ["7.1 m boat: height (ours: keel to the top of the folded bag)", 2.7, 2.52],
+  ["7.1 m boat: height (ours: keel to the top of the frame)", 2.7, 2.42],
+  ["7.1 m boat: height (ours: keel to the top of the folded bag)", 2.7, 2.62],
   ["8.5 m boat: length", 8.5, 8.6],
   ["8.5 m boat: beam", 3.2, 3.32],
-  ["8.5 m boat: height (ours: keel to the top of the frame)", 2.7, 2.4],
-  ["8.5 m boat: height (ours: keel to the top of the folded bag)", 2.7, 2.6]
+  ["8.5 m boat: height (ours: keel to the top of the frame)", 2.7, 2.50],
+  ["8.5 m boat: height (ours: keel to the top of the folded bag)", 2.7, 2.70]
  ],
  "rib_cabin": [
   ["10.60 m boat: length over the tube", 10.6, 10.64],

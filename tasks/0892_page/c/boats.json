@@ -157,8 +157,8 @@
   "id": "rescue_boat",
   "label": "Rescue boat",
   "sizes": "14 to 22 m",
-  "says": "A thick foam collar all round that rises to the bow, front glass that leans back, a low deck aft. The word RESCUE, no service's signs.",
-  "choose": "length, collar or rubber, roof gear, mast, word on the side, people, colours",
+  "says": "A thick foam collar all round that rises to the bow, front glass that leans back, a low deck aft with a rolled-up climbing net. The word RESCUE and stripes, no service's signs.",
+  "choose": "length, collar or rubber, roof gear, mast, word and stripes, people, colours",
   "links": [
    [
     "19 m, drawings",
@@ -181,8 +181,8 @@
   "id": "patrol_boat",
   "label": "Patrol boat",
   "sizes": "14 to 28 m",
-  "says": "A house in the middle with a long low trunk before it, rails all round. No service's signs, unarmed.",
-  "choose": "length, bow, fender, mast, roof gear, word on the side or none, jets or propellers, people, colours",
+  "says": "A house in the middle with a long low trunk before it, rails all round. The word PATROL and stripes, no service's signs, unarmed.",
+  "choose": "length, bow, fender, mast, roof gear, word and stripes or none, jets or propellers, people, colours",
   "links": [
    [
     "23 m, drawings",
@@ -201,8 +201,8 @@
   "id": "patrol_vessel",
   "label": "Patrol vessel",
   "sizes": "30 to 45 m",
-  "says": "A leaning bow, a long low house with the wheelhouse on it, a tall mast. No service's signs, unarmed.",
-  "choose": "length, height of the lower house, place of the wheelhouse, mast, roof gear, people, colours",
+  "says": "A leaning bow, a long low house with the wheelhouse on it, a tall mast, a fast boat in a davit aft from 35 m. The word PATROL and stripes, no service's signs, unarmed.",
+  "choose": "length, height of the lower house, place of the wheelhouse, the boat in her davit, word and stripes, mast, roof gear, people, colours",
   "links": [
    [
     "43 m, drawings",
@@ -221,8 +221,8 @@
   "id": "survey_boat",
   "label": "Survey boat",
   "sizes": "15 to 28 m",
-  "says": "Measures the sea bed: a work room behind the wheelhouse, a clear deck aft, two satellite aerials, a sonar on a pole at her side.",
-  "choose": "length, sonar swung up or in the water, its side and depth, aerials, roof gear, word on the side, people, colours",
+  "says": "Measures the sea bed: a work room behind the wheelhouse, two satellite aerials, a crane and a clear deck aft, a sonar on a pole at her side.",
+  "choose": "length, sonar swung up or in the water, its side and depth, crane, roof gear, word on the side, people, colours",
   "links": [
    [
     "16 m, drawings",

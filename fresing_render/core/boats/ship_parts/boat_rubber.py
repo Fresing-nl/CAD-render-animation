@@ -1204,7 +1204,7 @@ def _frame(v):
     """The low frame aft that turns her upright again: it leans forward to the crew and carries a folded bag that blows up, or a small box of foam, in its middle; radar, lamp and
     aerials stand at its corners, clear of the bag."""
     parts, lamps = [], []
-    y, z, x = v.wide / 2, 1.24, .36
+    y, z, x = v.wide / 2, 1.34, .36
     for s in (1, -1):
         parts += [pipe("FRAME LEG", "tube", [(.36, s * y, 0), (.40, s * (y - .05), z - .22), (x, s * (y - .16), z)], .034, soft=.14), pipe("FRAME LEG", "tube", [(-.30, s * y, 0), (.10, s * (y - .06), z * .62), (x - .02, s * (y - .10), z - .10)], .028, soft=.14)]
         parts += [box("FRAME FOOT", "tube", (.14, .11, .014), (q, s * y, .007), .003) for q in (.36, -.30)]
