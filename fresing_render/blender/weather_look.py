@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import bpy
 
+from . import mesh_same
+
 GROUP = "FR weather"
 NODE = "FR weather"                    # the group node's name in a wrapped material
 TAG = "fr_weather_wrap"                # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
@@ -521,6 +523,7 @@ def remove_objects(scene, objects) -> int:
                         slot.link = "DATA"
                     else:
                         ob.data.materials.pop(index=i)
+                        mesh_same.forget(ob.data)       # (the faces' slots moved, task 0861f)
         n += 1
     still = {m.name for m in target_materials(scene)} if _active(scene) else set()
     for m in mats:
