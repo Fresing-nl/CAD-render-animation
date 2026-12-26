@@ -258,3 +258,16 @@ def test_a_drive_with_crab_steering_turns_every_wheel_alike():
         crabs.append(math.degrees(joints.get_value(js["crab"])))
         was = now
     assert max(crabs) - min(crabs) > 14.0 and np.degrees(max(slip)) < 1.5, (min(crabs), max(crabs), np.degrees(max(slip)))
+
+
+def test_a_crane_of_the_users_own_numbers_arrives(tmp_path):
+    from fresing_render.blender.tour_sets import crane_arrival as T
+    from fresing_render.lifting_model import make as M, params as P
+    M.make_crane({"kind": "AT", "name": "MINE", "start": "AT-40", "values": dict(P.of_class("AT-40"))}, str(tmp_path / "MINE"), picture=False)
+    scene, c = fresh()
+    lifting.remove(scene, c)
+    c = lifting.place(bpy.context, str(tmp_path / "MINE"), location=(5.0, 1.0, 0.0), heading=1.2)
+    bpy.context.view_layer.update()
+    got = CA.make(scene, c, how="Working")
+    assert got["anim"].name == f"{c.name} drives in" and animation.bake(scene, got["anim"])["warnings"] == []
+    T.check_arrival(scene, c.name)

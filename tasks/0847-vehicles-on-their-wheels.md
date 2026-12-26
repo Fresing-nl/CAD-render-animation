@@ -238,13 +238,45 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847f – Trailer, tracked machines, the crane driving onto site (V10)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847b, 0847c, 0846b · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for the owner's OK on the clip · **Branch:** `claude/wizardly-euler-syo9k8` · **Area:** `core/crane_arrival.py`, `blender/crane_arrival.py`
 
 1. **Trailer:** moved to **0884c** (25 Dec), with steering axles.
 2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
 4. The forklift when 0836f1 has one.
 5. A clip of the crane for the owner's OK.
+
+## Report 0847f (26 Dec 2026)
+
+**What changed.** 8 Lifting plan > Equipment has a button **Drives in and sets up…** for the all-terrain cranes (AT-40 to AT-500, and those from Make a crane…). It makes one
+animation: Ready for the road · Drives in · Legs out · Jacks down · Boom up · (Turns round) · Boom out with Hook down. All are steps and a drive that existed already, so each can be changed;
+nothing new is saved. The crane ends where it stands now. Points 1 and 2 had moved to 0884c and 0868a; point 4 fell away with 0836f1.
+
+- **Which way it comes:** by itself the first free side (left, right, behind): the ground is looked at every 0.2 m under everything the crane passes over. What stands in the way or under a leg
+  is named. A path the user drew is never written over; "Along the path it has" uses it. Made again, the user's own steps stay.
+- **The crane models:** before, a steered tyre went into the frame beyond 5 – 10° (0847b's open point 1). The frame has wheel wells now, the hubs, struts and mudguards leave room, and the struts slide in
+  pockets when the axle moves. All four cranes are made again; numbers, joints, charts and centres of gravity in their files are unchanged.
+- **Crab steering on a drive** (0847b's open point 4): Build keys the crab joint too, so the wheels no longer slide.
+
+**Measured on the 4-core web machine**
+
+| What | Result |
+| --- | --- |
+| Steering from lock to lock (38°), 4 cranes and 6 made ones (smallest, largest, odd) | no tyre or rim touches anything |
+| Clashes, the whole animation of the AT-40 | 0 rows (the drive at every 3rd picture, about 22 min to check in three parts; the first try had 1 row of 0.6 mm: the struts, now in pockets) |
+| Place at the end of the drive | under 1 mm from where the crane was put, AT-40 to AT-500 |
+| Crab steering | every wheel within 1.5° of the way it goes, nose held up to 11° aside |
+| Time: make / Build | AT-40 2.5 s / 2 s for 1,400 pictures; AT-500 7 s / 10 s for 1,628 |
+
+**Decided**
+- For the arrival it steers with every axle (On site); a crane that is already set to On the road keeps that.
+- Legs, jacks and boom take seconds, a real crane takes minutes; the guide says so.
+- The tour's automatic clash check looks at six stretches (`PARTLY`), as for 0847g's long drives.
+
+**Left open**
+- The driver's way is looked at from above: a low roof over the way that is higher than the crane is fine, a beam lower than it is seen as in the way; a sheet without thickness that stands on edge can be missed.
+- A crane already in a project keeps its old shape; place it again for the new one.
+- The AT-40's gear housing has 40 mm to the frame: on very rough ground it can touch.
 
 ---
 

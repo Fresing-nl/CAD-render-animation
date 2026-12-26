@@ -123,7 +123,7 @@ These are usual values of cranes of this class, not a data sheet of yours.
 **Drives in and sets up….** Makes one animation in which an all-terrain crane comes to its place and gets ready to lift: it drives in, stops, puts its
 legs out and its jacks down, and the boom goes up, round and out while the hook comes down.
 
-<img class="wide" src="img/crane_arrival.jpg" alt="The AT-40 four times: on its way in, turning with every axle steered, on its legs, and with its boom up">
+<img class="wide" src="img/crane_arrival.jpg" alt="The AT-40 four times: it turns into its place with every axle steering, it stands, its legs are out and its jacks down, its boom is up">
 
 1. Put the crane where it has to stand (**Move…**) and, if you like, in the pose it has to end in.
 2. Click **Drives in and sets up…** and choose where it **comes from** – by itself the app takes a side where nothing stands in the way –, how far it
