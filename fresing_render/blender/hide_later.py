@@ -53,9 +53,10 @@ def input_seen(kind: str = "", x: int = 0, y: int = 0) -> None:
 
 def busy() -> bool:
     """Something runs that a second's stop would disturb: a click picker, a drag, a job, a film, a render."""
+    from . import ops_add_drag
     wm = bpy.context.window_manager
     for win in (wm.windows if wm is not None else ()):
-        if len(win.modal_operators) or (win.screen is not None and win.screen.is_animation_playing):
+        if ops_add_drag.others(win) or (win.screen is not None and win.screen.is_animation_playing):
             return True
     return bpy.app.is_job_running("RENDER") or bpy.app.is_job_running("OBJECT_BAKE")
 

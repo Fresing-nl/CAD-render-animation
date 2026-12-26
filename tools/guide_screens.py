@@ -39,6 +39,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   follow_curve   4 Motion > Joints on the cams' model: a cam's curve, two leaders (task 0857b; as "panels").
 
+  ready_joints   4 Motion > Joints with the six ready joints, the ball picked (task 0857c; as "panels").
+
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
 
   clash  6 Animation > Clash check (task 0065) on the clash test model, checked and its row clicked, and the two
@@ -378,7 +380,7 @@ def show_only(spec):
             pass
         _CLONES.remove(cls)
     for n, cls in _ORIG.items():
-        if getattr(bpy.types, n, None) is cls:
+        if getattr(bpy.types, n, None) is cls and n != "FRESING_PT_joint_kinds":      # (a list a button opens, 0857c)
             bpy.utils.unregister_class(cls)
     _N[0] += 1
     suffix = f"__shot{_N[0]}"
@@ -2556,6 +2558,25 @@ elif MODE == "follow_curve":
     step(lambda: (shoot_sidebar("panel_4_follow_curve"), 0.5)[1])
     step(lambda: _cams_setup("Carrier"))
     step(lambda: (shoot_sidebar("panel_4_follow_two"), 0.5)[1])
+
+elif MODE == "ready_joints":
+    # task 0857c: 4 Motion > Joints with the six ready joints, the hook's ball picked and tilted
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_ready_joints.step")))
+    step(_wait_import)
+
+    def _ready_setup():
+        sc = bpy.context.scene
+        X = mod("blender.ready_joints_example")
+        X.set_up_test_model(sc)
+        X.put(sc, "BALL", tilt1=20, tilt2=-15, turn=40)
+        sc.fresing.joints_index = sc.fresing.joints.find("Hook: tilt 1")
+        select_only()
+        show_only([("FRESING_PT_joints", False, True)])
+        return 1.0
+
+    step(_ready_setup)
+    step(lambda: (shoot_sidebar("panel_4_ready_joints"), 0.5)[1])
 
 elif MODE == "people_panel":
     # task 0157: 6 Animation > People with the example set up on the crane, Anna selected, her third step selected

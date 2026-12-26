@@ -6362,6 +6362,58 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRJoint.set_hand": {
+   "default": "RIGHT",
+   "file": "blender/joint_sets.py",
+   "items": {
+    "LEFT": 1,
+    "RIGHT": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.set_id": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRJoint.set_kind": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_moves": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_name": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_other": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.set_pitch": {
+   "default": 4.0,
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRJoint.set_role": {
+   "default": "",
+   "file": "blender/joint_sets.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRJoint.slide_max": {
    "default": 1.0,
    "file": "blender/props.py",
@@ -16264,6 +16316,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRWeb3D.env_sail": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.env_sea": {
    "default": false,
    "file": "blender/props.py",
@@ -17220,6 +17278,7 @@
     "blender/gear_window.py",
     "blender/ground_drag.py",
     "blender/helper.py",
+    "blender/joint_sets.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -17265,6 +17324,7 @@
     "blender/finishes.py",
     "blender/gear_window.py",
     "blender/ground_drag.py",
+    "blender/joint_sets.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/loops.py",
@@ -18724,7 +18784,8 @@
   },
   "fr_float_ob": {
    "files": [
-    "blender/floaters.py"
+    "blender/floaters.py",
+    "blender/web3d_sail.py"
    ],
    "kind": "derived"
   },
@@ -19759,6 +19820,18 @@
    ],
    "kind": "derived",
    "why": "an id the kept key edits (fr_anim_edits) go by; without it they are found by the joint's name"
+  },
+  "fr_joint_set_made": {
+   "files": [
+    "blender/ui_joint_sets.py"
+   ],
+   "kind": "name"
+  },
+  "fr_joint_set_setup": {
+   "files": [
+    "blender/ui_joint_sets.py"
+   ],
+   "kind": "name"
   },
   "fr_joint_setup": {
    "files": [
@@ -22746,6 +22819,12 @@
    ],
    "kind": "derived"
   },
+  "fr_tour_web3d_sail_": {
+   "files": [
+    "blender/tour_sets/float.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tour_web3d_wake_": {
    "files": [
     "blender/tour_sets/vessel_work.py"
@@ -23314,7 +23393,8 @@
   },
   "fr_vm": {
    "files": [
-    "blender/web3d.py"
+    "blender/web3d.py",
+    "pccheck/lines/web3d.py"
    ],
    "kind": "derived"
   },

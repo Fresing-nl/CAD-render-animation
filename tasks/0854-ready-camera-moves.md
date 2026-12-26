@@ -297,3 +297,21 @@ The full run after that (51867238768) was red in three pieces:
 which reached `main` after the last merge. `main` merged, both dumps written again. This can happen again each time
 a tour set with a Camera step lands before this task does: the train's dump check does not carry the change of the
 step box over to a set this branch has not seen.
+
+---
+
+# 0854e – Fly-over, follow with lag, focus pull, shake on any move (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0854b and c are in, 0.2.687) · **Branch:** the session's
+**Area:** `core/camera_moves.py`, `blender/camera_moves.py`, `steps/camera_move.py`, the menu entries and tiles of 0854c (`ops_camera_moves.py`, `context_menu.py`, `tools/make_camera_tiles.py`), `fields.json`, tests, tour, PC check, guide. **Not:** `ui_motion.py` beyond one line, the Cameras window, the time line's files (0856f)
+
+Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first. Study 0675, "Second wave".
+
+1. **Fly-over:** over the whole model from one side to the other, high to low or level, eased at both ends; never through the model or the ground. Over a long machine or a ship it follows the long side.
+2. **Follow with lag:** the camera goes along behind or beside a moving part or machine, a little late, and catches up softly. This is what 0854c left out: on the test crane's boom, turning 35°, the ride-along camera swung 7.9 m for 2.7 m of the part and ended under the floor. The same case must now be steady and stay over the ground. Then **"Follow this"** comes into the right-click on a part. It must also hold for a vehicle that drives along a path.
+3. **Focus pull:** sharp on a near part, then on a far one; the user picks both parts and the moment. The move stands close enough for it to be seen, also on a 130 m ship; it says so when it cannot.
+4. **Shake on any camera step:** None · Hand-held · Walking · Vehicle · On deck, with a strength, from `shake_at`. None is the film of before to the last bit. A loop still closes.
+5. **The arc of "Move to" keeps the whole machine in the picture** (`cm.swing`, the fault in the note: Top to Right 1.5, Top to Front 1.8 on the test crane; 1.0 is the picture's edge). Asked: 1.0 or less for all pairs of the standard views.
+6. New kinds and options are added at the **end** of their lists (the numbers are saved). The three new moves get their tiles, readable in Light and Dark.
+
+**Done when:** the three moves and the shake in the panel, the + menu and (Follow) the right-click · tests with the numbers above on the test crane, a 3 m machine and a 130 m ship · **a clip for the owner's OK ("WAITING FOR YOU:"):** each new move about 5 s, one after the other · tour stop, PC-check line, guide · one green `[full run]`, `changes/0854e.md`, report, queued. After a merge with `main` write the step dump again (0854c was sent back twice for it).
