@@ -188,6 +188,8 @@ def country() -> tuple:
         spans += [(tid, s1 - 14, s1 + 14, dict(bridge="yes", layer=1)), (tid, s2 - 9, s2 + 9, dict(bridge="yes", layer=1))]
     lb = w.tracks[br].line
     t0 = float(lb.locate(370, 430)[0])
+    t1 = float(lb.locate(255, 118)[0])                     # Mill Road again, under the branch line
+    spans.append((br, t1 - 10, t1 + 10, dict(bridge="yes", layer=1)))
     spans.append((br, t0, t0 + 120, dict(tunnel="yes", layer=-1)))
     xs = []
     shares = {"a": {}, "b": {}}

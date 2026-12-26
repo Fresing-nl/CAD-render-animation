@@ -365,11 +365,12 @@ def edit(net, tid: str, **changes):
     return out.put(*moves)
 
 
-def fit_heights(net, ground, only=(), near: float = GROUND_NEAR):
+def fit_heights(net, ground, only=(), near: float = GROUND_NEAR, change=None):
     """The tracks (``only`` these ids, else all that are not beside another one) laid over the ground: ``ground(x, y)`` ->
     heights. As few changes of slope as keep it within ``near`` metres of the smoothed ground where its steepest slope
     and its rounding allow; a branch begins with the height and slope of the track it leaves. The rails lie above the
-    ground by their bed. The heights are choices from then on (``follow`` on)."""
+    ground by their bed. The heights are choices from then on (``follow`` on). ``change(track, metres, places, heights,
+    near)`` -> (heights, near): what else they have to do with (bridges and tunnels: ``core/real_rail_heights.py``)."""
     net = net.net if isinstance(net, N.Worked) else net
     ids = {t.id for t in net.tracks if not t.beside and (not only or t.id in only)}
 
@@ -403,6 +404,8 @@ def fit_heights(net, ground, only=(), near: float = GROUND_NEAR):
                     ok = (np.abs(o) < LEVEL_WITH) & (past <= 0.0) & (u > a) & (u < b)
                     ok &= np.interp(u, s, k) > 0.99
                     seeds += [(float(x), float(v[1])) for x, v, y in zip(u, q.track.heights, ok) if y]
+            if change is not None:
+                z, close = change(lt, s, p, z, close)
             if lt.closed and first is None:                # a ring by itself: level where it begins
                 y = _slow(np.concatenate([s[:-1] - lt.length, s, s[1:] + lt.length]),
                           np.concatenate([z[:-1], z, z[1:]]), lt.use.slope)

@@ -52,6 +52,7 @@ BESIDE_DRIFT = 1.7          # m the distance to it may vary along the way (the m
 JOIN_END, JOIN_LINE = 0.8, 1.2       # m: ends / an end and a line that were meant to meet
 SHORT = 12.0                # m: a shorter piece that ends at the square's edge is not drawn
 OFF_SAID = 3.0              # m: a track further than this from the map's line is named
+FOOT = ("footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "corridor")
 DEG = 180.0 / math.pi
 
 
@@ -84,18 +85,31 @@ class Beside:
 
 @dataclass
 class LevelCrossing:
-    """A street or path over a track at its height. ``street`` = the street's number in the map, ``foot``: only for people
+    """A street or path over a track at its height. ``road`` = the street's number in the map, ``foot``: only for people
     on foot or bicycles; ``turn`` = degrees between them; ``source`` "map" or "guess" (they cross in the map without a
     common point)."""
     track: str
     m: float
     at: tuple
-    street: str
+    road: str
     name: str
     foot: bool
     turn: float
     tags: dict
     source: str = "map"
+
+
+@dataclass
+class Pass:
+    """A place where a street crosses a track at another height: ``over`` = the track lies above it."""
+    track: str
+    m: float
+    at: tuple                   # (x, y)
+    road: str                   # the map's thing
+    name: str
+    foot: bool
+    over: bool
+    low: bool                   # the street is said to go down there (a tunnel, a cutting)
 
 
 @dataclass
@@ -106,7 +120,11 @@ class Rails:
     worked: N.Worked | None = None
     drawn: dict = field(default_factory=dict)              # track id -> Drawn
     open: list = field(default_factory=list)
-    level_crossings: list = field(default_factory=list)
+    level_crossings: list = field(default_factory=list)    # LevelCrossing: a street crosses at the track's height
+    passes: list = field(default_factory=list)             # Pass: a street crosses over or under it
+    high: list = field(default_factory=list)               # (upper track, its metre, lower track, its metre)
+    bridges: list = field(default_factory=list)            # (track, from, to, over, (height at both ends)) – with the heights
+    pins: list = field(default_factory=list)               # (street, (x, y), height it must have there) – with the heights
     beside: list = field(default_factory=list)             # Beside: signals, platforms, milestones, stops
     tunnels: list = field(default_factory=list)            # left out: (name, points, width)
     left_out: dict = field(default_factory=dict)           # words -> [count, metres]
@@ -607,7 +625,7 @@ class _Graph:
                 return [(key, "wye", None, arms[stem], [arms[left_], arms[right]], tags, thing)]
 
             def score(j):
-                s = bend[stem, j] + 4.0 * min(abs(W[j].rank - W[stem].rank), 3)
+                s = bend[stem, j] + 4.0 * min(abs(W[j].rank - W[stem].rank), 3) - 10.0 * (W[j].th.id == W[stem].th.id)
                 if side in ("left", "right"):
                     other = a if j == b else b
                     is_left = _turn(-D[stem], D[j]) > _turn(-D[stem], D[other])
@@ -1069,6 +1087,32 @@ def _eased(G: _Ideal, q, rule) -> _Ideal:
                 G = new
                 break
     return G
+
+
+def _shared(before, P_, R, T, after, low: float) -> tuple:
+    """Radii and transitions where two bends want the same piece of straight: the tight one keeps its own, the wide one gives
+    way (first its transitions). ``before`` / ``after`` = the places the line comes from and goes to (None: P_ has them)."""
+    C = [*([before] if before is not None else []), *P_, *([after] if after is not None else [])]
+    if len(C) != len(R) + 2:
+        return R, T
+    C = np.array(C, float)
+    d = np.diff(C, axis=0)
+    long = np.sqrt((d * d).sum(1))
+    if (long < 1e-6).any():
+        return R, T
+    h = np.arctan2(d[:, 1], d[:, 0])
+    tan = np.abs(np.tan(0.5 * np.remainder(np.diff(h) + math.pi, 2.0 * math.pi) - 0.5 * math.pi))
+    R, T = [r if r else low for r in R], [t if t else (0.0, 0.0) for t in T]
+
+    def need(c):
+        return R[c] * tan[c] + 0.5 * max(T[c])
+    for c in sorted(range(len(R)), key=lambda c: -R[c]):
+        room = min(long[c] - (need(c - 1) if c else 0.0), long[c + 1] - (need(c + 1) if c + 1 < len(R) else 0.0))
+        if need(c) > room - 0.01:
+            T[c] = (0.0, 0.0)
+            if need(c) > room - 0.01 and tan[c] > 1e-9:
+                R[c] = min(R[c], max((room - 0.01) / tan[c], min(R[c], 1.05 * low)))
+    return R, T
 
 
 def _room_for_turnouts(runs: list, joints: list, at):
@@ -1621,16 +1665,31 @@ class _Layer:
                 first, last = (0 if names[0] else 1), (len(P_) if names[1] else len(P_) - 1)
                 for x in P_[first:last]:
                     c = next((c for c in range(1, n) if x is G.P[c]), None)
+                    if c is None:                          # it stands in for the corner it skips: with that one's bend
+                        c = i0 if x is q0 and i0 else k1 + 1 if x is q1 and k1 + 1 < n else None
+                        c = c if c is not None and math.dist(x, G.P[c]) < 25.0 else None
                     R.append(0.0 if c is None else G.R[c - 1])
                     T.append(None if c is None else G.T[c - 1])
                 tries.append((P_, R, T))
         if names[0] and names[1] and outs[0] and outs[1]:
             tries.append(([], [], []))
         q = _along(r.p, 8.0)
+        if max(r.cut) > 0.0:                               # (without what was cut off on purpose)
+            v = _metres(q)
+            k = (v >= r.cut[0]) & (v <= v[-1] - r.cut[1])
+            q = q[k] if k.any() else q
         there = self._on_hosts(r, q)
         tight = min([U.r_min, *(0.9 * v for v in G.R)])
         best = None
+        more = []
         for P_, R, T in tries:
+            if len(R) > 1:                                 # … and with the tight bends' radii kept where two want one straight
+                a = outs[0][:2] if outs[0] else self.tables[ends[0][1]][0][:2] if names[0] else None
+                b = outs[1][:2] if outs[1] else self.tables[ends[1][1]][0][:2] if names[1] else None
+                R2, T2 = _shared(a, P_, R, T, b, U.r_min)
+                if R2 != R:
+                    more.append((P_, R2, T2))
+        for P_, R, T in tries + more:
             t = self._track(r, tid, P_, R, T, names[0], names[1])
             try:
                 got = self.build.line_of(t)
@@ -1773,6 +1832,11 @@ class _Layer:
                 continue
             low = min((b.r for b in got[0].bends if abs(b.turn) > 1e-5), default=1e9)
             cost = float(_off(got[0], ps).max()) + 12.0 * max(0.0, 1.0 - low / RT.USES[r.use].r_min)
+            o = w.line.locate(*got[0].at(np.linspace(0.0, got[0].length, 60))[0].T)[1]
+            if j.host == r.n and (o > 0.4).any() and (o < -0.4).any() and np.abs(o[np.abs(o) > 0.4]).min() < 3.0:
+                near = np.abs(o) < 15.0
+                if (o[near] > 0.4).any() and (o[near] < -0.4).any():
+                    continue                               # it would cross the very track it comes back to
             if best is None or cost < best[0]:
                 best = (cost, t, got)
         if best is None or best[0] > 25.0:
@@ -1926,7 +1990,7 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     build = layer.build
     _crossings(out, layer, graph, slips)
     _ends(out, layer, graph, points, marks)
-    out.net = build.net
+    out.net, out.high = build.net, layer.high
     _tell(out, layer, graph)
     _beside(out, layer, points, rect)
     _streets(out, layer, graph, roads)
@@ -1948,13 +2012,14 @@ def _country(out: Rails, lines, lat, lon, country):
     c, sure = TB.country_of(lat, lon) if lat is not None and lon is not None else ("", False)
     if said:
         best = max(sorted(said), key=lambda k: said[k])
-        if not sure or best == c:
-            c, sure = best, True
+        if not sure or not c or best == c:
+            c, sure = best, bool(c)                        # (a place without rows of its own: whose railway it is, a guess)
     out.country, out.country_from = c, "map" if sure and c else "guess"
     if not c:
         out.notes.append("This country has no row of its own for its railway: plain tracks and turnouts are drawn (a guess).")
     elif not sure:
-        out.notes.append(f"The place lies near a border: its tracks are drawn as in {RT.COUNTRIES[c].words} (a guess).")
+        out.notes.append(("The place lies near a border" if lat is not None and TB.country_of(lat, lon)[0] else
+                          "Its railway belongs to one of another country") + f": its tracks are drawn as in {RT.COUNTRIES[c].words} (a guess).")
     out.facts.append(("railway", "country", RT.COUNTRIES[c].words, out.country_from, "the place on the earth" if sure or not c else
                       "near a border", ""))
 
@@ -2287,8 +2352,10 @@ def _streets(out: Rails, lay: _Layer, graph: _Graph, roads):
     guess = 0
     for th, p in sorted(roads, key=lambda e: _order(e[0].id)):
         p = np.asarray(p, float)
-        if len(p) < 2 or is_tunnel(th.tags) or is_bridge(th.tags):
+        if len(p) < 2:
             continue
+        above, below = is_bridge(th.tags), is_tunnel(th.tags)
+        level = layer_of(th.tags) or (1 if above else -1 if below else 0)
         lo, hi = p.min(0), p.max(0)
         for i, w, box in tracks:
             if box[0] > hi[0] or box[2] < lo[0] or box[1] > hi[1] or box[3] < lo[1]:
@@ -2301,10 +2368,16 @@ def _streets(out: Rails, lay: _Layer, graph: _Graph, roads):
             seen = []
             for a, b, f, g in zip(ii.tolist(), jj.tolist(), t.tolist(), u.tolist()):
                 m = float(S[b] + g * (S[b + 1] - S[b]))
-                if _layer_at(lay.spans[i], m) != layer_of(th.tags) or any(abs(m - v) < 1.0 for v in seen):
+                if any(abs(m - v) < 1.0 for v in seen):
                     continue
                 seen.append(m)
                 at = p[a] + f * (p[a + 1] - p[a])
+                own = _layer_at(lay.spans[i], m)
+                if own != level or above or below:         # (the street's bridge over the track's: it is the street's)
+                    out.passes.append(Pass(i, round(m, 3), (float(at[0]), float(at[1])), th.id, th.tags.get("name", ""),
+                                           th.what in FOOT, own > level or own == level and below,
+                                           below or th.tags.get("cutting") not in (None, "no") or level < 0))
+                    continue
                 d = _unit(p[a + 1] - p[a])
                 _q, e, _k = w.line.at(m)
                 turn = abs(_turn(e, d))
@@ -2319,8 +2392,20 @@ def _streets(out: Rails, lay: _Layer, graph: _Graph, roads):
                     guess += 1
                 out.level_crossings.append(LevelCrossing(
                     i, round(m, 3), (float(at[0]), float(at[1])), th.id, th.tags.get("name", ""),
-                    th.what in ("footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "corridor"), round(turn, 1),
+                    th.what in FOOT, round(turn, 1),
                     dict(tags), "map" if common else "guess"))
+    # a crossing nobody marked, right beside a place where the same street passes under or over the railway: the street is
+    # still down (or up) there
+    kept = []
+    for c in out.level_crossings:
+        near = [q for q in out.passes if q.road == c.road and math.dist(q.at, c.at) < 90.0] if c.source == "guess" else []
+        if near:
+            q = min(near, key=lambda q: math.dist(q.at, c.at))
+            out.passes.append(replace(q, track=c.track, m=c.m, at=c.at))
+            guess -= 1
+        else:
+            kept.append(c)
+    out.level_crossings = kept
     if guess:
         out.notes.append(f"At {plural(guess, 'place')} a street crosses a track in the map without a common point: drawn as a level "
                          "crossing (a guess).")
