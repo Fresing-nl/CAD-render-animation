@@ -153,7 +153,7 @@ class Choices:
     side: float | None = None           # degrees from +X, anticlockwise from above: where the camera stands (None = own)
     lens: float | None = None           # mm (None = the kind's own)
     seconds: float | None = None        # None = the pace rule
-    motion: str = "SMOOTH"              # a step's Motion: SMOOTH · EASE_IN · EASE_OUT · LINEAR (a Loop is always even)
+    motion: str = "SMOOTH"              # a step's Motion: SMOOTH · EASE_IN · EASE_OUT · LINEAR · MACHINE (a Loop is always even)
     ramp: float = 1.5                   # s to get up to speed and to stop
     shake: str = "NONE"                 # NONE or one of SHAKES
     strength: float = 1.0
@@ -675,8 +675,8 @@ def make(choices: Choices, model: Subject, part: Subject | None = None, aspect: 
         raise ValueError(f"Camera move: '{c.kind}' is not one of {', '.join(KINDS)}")
     if not aspect > 0.0 or not math.isfinite(aspect):
         raise ValueError("a camera move needs the picture's shape")
-    if c.motion not in ("SMOOTH", "EASE_IN", "EASE_OUT", "LINEAR"):
-        raise ValueError(f"Motion: '{c.motion}' is not one of SMOOTH, EASE_IN, EASE_OUT, LINEAR")
+    if c.motion not in ("SMOOTH", "EASE_IN", "EASE_OUT", "LINEAR", "MACHINE"):
+        raise ValueError(f"Motion: '{c.motion}' is not one of SMOOTH, EASE_IN, EASE_OUT, LINEAR, MACHINE")
     kind = KINDS[c.kind]
     for key in kind.options:
         if key in OPTIONS:

@@ -1103,7 +1103,10 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
     from . import xviews
     shown = xviews.put_aside(context.scene)
     try:
-        return _update_model(context, old_root, cache_dir, copies)
+        out = _update_model(context, old_root, cache_dir, copies)
+        from . import maker_cranes
+        maker_cranes.machine_changed(context.scene)      # task 0834b: Lift and move ends over the new revision
+        return out
     finally:
         xviews.show_again(context.scene, shown)
 

@@ -57,7 +57,8 @@ def walk(scene, anim) -> list:
     k = animation.Bake(scene=scene, anim=anim, s=scene.fresing, warnings=[], jstate=st, ostate={}, jkeys={}, okeys={},
                        vkeys={}, fkeys={}, fxray={}, tree=animation._LazyTree(scene),
                        uids=animation._Lazy(lambda: states.by_uid(scene)), ident=Matrix.Identity(4), busy_until={},
-                       jwin={}, jsid={}, cur_step=[""], seq_home={}, jumps={}, merge=animation._merge, cam_blocks=[],
+                       jwin={}, jsid={}, cur_step=[""], cur_ramp=[0.0], seq_home={}, jumps={},
+                       merge=animation._merge, cam_blocks=[],
                        wx_blocks=[], vw_blocks=[], lead_pos={}, last_key=0.0, driven={}, late=0.0, lines={})
     out = []
     noted = list(clamps._PENDING)
