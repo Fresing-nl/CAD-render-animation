@@ -248,15 +248,25 @@ def flood(m, name, at, to, size=(.46, .36, .18), arm=None):
     m.lamps += got.lamps
 
 
-def sheave(name, x, y, z, r, w, mat="castiron", holes=True) -> list:
+def sheave(name, x, y, z, r, w, mat="galv", holes=True) -> list:
     """A rope wheel about y with its groove, a bright rim, and round openings one sees as dark spots."""
-    n = pick(32, 14, 6)
+    n = pick(28, 12, 6)
     g = [(r * .20, -w / 2), (r * .84, -w * .30), (r * .86, -w / 2), (r * 1.05, -w / 2), (r * .97, 0), (r * 1.05, w / 2), (r * .86, w / 2), (r * .84, w * .30), (r * .20, w / 2)] if K.close() else [(r * .20, -w / 2), (r * 1.05, -w / 2), (r * .97, 0), (r * 1.05, w / 2), (r * .20, w / 2)] if near() else [(0, -w / 2), (r, -w / 2), (r, w / 2), (0, w / 2)]
     out = [X.turned(name, mat, g, n).moved(t=(x, y, z))]
     if K.close() and holes:
         for a in np.radians(np.arange(6) * 60 + 15):
             for s in BOTH:
                 out.append(X.turned(name + " HOLE", "dark", [(0, 0), (r * .15, 0), (r * .15, .003), (0, .003)], 8).moved(t=(x + r * .53 * math.cos(a), y + s * w * .385 - (.003 if s < 0 else 0), z + r * .53 * math.sin(a))))
+    return out
+
+
+def pack(name, x, y, z, r, d, s) -> list:
+    """Rope wheels side by side on one axle: two that carry the ropes, close by a slimmer one at each side."""
+    if not near():
+        return []
+    out = [q for e in BOTH for q in sheave(name, x, y + e * d, z, r, 1.7 * d, holes=False)]
+    for e in BOTH if K.close() else ():
+        out += sheave(name, x, y + e * d * 2.75, z, r, 1.5 * d, holes=e == s)
     return out
 
 
@@ -777,7 +787,7 @@ def tower_round(m, v, c) -> list:
         R = 1.04 * c.k
         e = [(0, 0), (R - .02, 0), (R, .02), (R, .11), (R - .02, .13), (0, .13)]
         out.append(X.turned("ROUND EAR", MAST, e if s > 0 else [(a, -b) for a, b in e[::-1]], pick(56, 24, 9)).moved(t=(x, s * y, z)))
-        out += X.boss("ROUND EAR", (x, s * (y + .18), z), .06, .34 * c.k, 0, MAST)
+        out += X.boss("ROUND EAR", (x, s * (y + .155), z), .03, .34 * c.k, 0, MAST)
     if K.close():                                                     # welds round the tube, where its pieces meet
         for t in (9.4, 12.6, 15.6, 21.0, 24.2, 27.3):
             z_ = c.Z(t)
@@ -810,7 +820,7 @@ def Y1(c, y):
     return y * c.ky
 
 
-ROPE = .10                                                            # half the gap between two ropes
+ROPE = .07                                                            # half the gap between two ropes
 
 
 def head(m, v, c) -> list:
@@ -826,8 +836,7 @@ def head(m, v, c) -> list:
         for q in BOTH if near() else ():
             out.append(X.slab("TOWER HORN", MAST, K._ccw(np.asarray(o)), SIDE, *sorted((s * w + q * g, s * w + q * (g + .035))), .006 if K.close() else 0, seg=1))
         out.append(X.slab("TOWER HORN", MAST, K._ccw(np.asarray(core)), SIDE, s * w - g - .005, s * w + g + .005, 0))
-        for q in BOTH if near() else ():
-            out += sheave("ROPE WHEEL", wx, s * w + q * Y1(c, ROPE), wz, r, .11 * k ** .5, holes=q == s)
+        out += pack("ROPE WHEEL", wx, s * w, wz, r, Y1(c, ROPE), s)
         if not near():
             out += sheave("ROPE WHEEL", wx, s * w, wz, r, .11 * k ** .5 + 2 * Y1(c, ROPE))
         out.append(tube("WHEEL AXLE", "castiron", [(wx, s * w - g - .09, wz), (wx, s * w + g + .09, wz)], r * .205, pick(16, 8, 4)))
@@ -1086,8 +1095,12 @@ def box_house(m, v, c) -> list:
                 out.append(rbox("HANDLE", "zinc", (.03, .05, .20), (Xc(a) + .87 * k, y + s * .06, Z(6.35)), .008, 1))
     for z in np.arange(zl + .3, zr - .1, .42 * k):                    # the front above the platform
         out.append(rbox("HOUSE RIB", PAINT, (.02, 2 * y1 - .1, .10 * k), (Xc(2.45) + .008, 0, z), 0, 0))
-    out += [X.slab("HOUSE DOOR", PAINT, rounded([(q, Z(5.52)), (q + .80, Z(5.52)), (q + .80, Z(5.52) + 1.95), (q, Z(5.52) + 1.95)], .06, pick(4, 1, 1)), FRONT, Xc(2.45), Xc(2.45) + .035, .008 if K.close() else 0, seg=1) for q in (-Y(2.6),)]
-    out.append(rbox("HANDLE", "zinc", (.06, .03, .20), (Xc(2.45) + .06, -Y(2.6) + .68, Z(5.52) + 1.0), .008, 1))
+    out += [X.slab("HOUSE DOOR", PAINT, rounded([(q, Z(5.52)), (q + .80, Z(5.52)), (q + .80, Z(5.52) + 1.95), (q, Z(5.52) + 1.95)], .06, pick(4, 1, 1)), FRONT, Xc(2.45), Xc(2.45) + .035, .008 if K.close() else 0, seg=1) for q in (-Y(1.75),)]
+    out.append(rbox("HANDLE", "zinc", (.06, .03, .20), (Xc(2.45) + .06, -Y(1.75) + .68, Z(5.52) + 1.0), .008, 1))
+    out += [rbox("DOOR GAP", "dark", (.010, .84, 1.99), (Xc(2.45) + .002, -Y(1.75) + .40, Z(5.52) + .975), 0, 0), rbox("WINDOW", "pane", (.008, .40, .50), (Xc(2.45) + .035, -Y(1.75) + .40, Z(5.52) + 1.45), 0, 0)]
+    q = rounded([(-.55, -.32), (.55, -.32), (.55, .32), (-.55, .32)], .08, pick(4, 1, 1))
+    w = K.plane((Xc(2.45), Y(1.35), Z(6.75)), (0, 1.0, 0), (0, 0, 1.0))      # a window to the platform
+    out += [K.laid(X.slab("WINDOW FRAME", "seal", K.grown(np.asarray(q), .04), K.FLAT, -.012, .028, 0, holes=[q]), w), K.laid(X.slab("WINDOW", "pane", q, K.FLAT, .004, .010, 0), w)]
     zp, xa, xb = Z(5.45), Xc(2.47), Xc(3.62)                          # the platform in front, its stair down to the carriage
     out += grate("FRONT PLATFORM", xa, xb, -y1, y1, zp, .06, RAILS)
     out += [bar("PLATFORM ARM", STEEL, (xa - .4, y, zp - .22), (xb - .05, y, zp - .10), .08, .10) for y in np.linspace(-y1 + .3, y1 - .3, 4)]
@@ -1155,7 +1168,7 @@ def tower_box(m, v, c) -> list:
             for z in np.arange(12.2, 25, 3.1):
                 out.append(X.slab("COVER", MAST, rounded([(-.17, -.17), (.17, -.17), (.17, .17), (-.17, .17)], .06, pick(3, 1, 1)), SIDE, *sorted((y - s * .01, y + s * .014)), 0).moved(t=((back(Z(z)) + front(Z(z))) / 2 - .1, 0, Z(z))))
         for z in np.arange(Z(10.4), Z(16.3), .33):                    # rungs up its front
-            out.append(tube("LADDER RUNG", RAILS, [(front(z) - .02, -.20, z), (front(z) + .16, -.20, z), (front(z) + .16, .20, z), (front(z) - .02, .20, z)], .014, pick(5, 3, 3)) if K.close() or round(z * 3) % 2 else None)
+            out.append(tube("LADDER RUNG", RAILS, [(front(z) - .07, -.20, z), (front(z) + .15, -.20, z), (front(z) + .15, .20, z), (front(z) - .07, .20, z)], .014, pick(5, 3, 3)) if K.close() or round(z * 3) % 2 else None)
     return out + top_box(m, v, c, w)
 
 
@@ -1164,8 +1177,7 @@ def top_box(m, v, c, w) -> list:
     out, (wx, wz, r), k = [], c.wheel, c.k
     y0, g = Y1(c, c.look.rope), .24 * c.ky
     for s in BOTH:
-        for q in BOTH if near() else ():
-            out += sheave("ROPE WHEEL", wx, s * y0 + q * Y1(c, ROPE), wz, r, .11 * k ** .5, holes=q == s)
+        out += pack("ROPE WHEEL", wx, s * y0, wz, r, Y1(c, ROPE), s)
         if not near():
             out += sheave("ROPE WHEEL", wx, s * y0, wz, r, .11 * k ** .5 + 2 * Y1(c, ROPE))
         e = rounded([(wx - .34 * k, wz - 1.05 * k), (wx + .34 * k, wz - 1.05 * k), (wx + .30 * k, wz + .24 * k), (wx - .30 * k, wz + .24 * k)], [.1 * k, .1 * k, .28 * k, .28 * k], pick(5, 1, 1))
@@ -1218,10 +1230,10 @@ def leaning_weight(v, c) -> Model:
     """Plates behind the box house that lean with its rear wall, striped at their low corners."""
     Z, y, out = c.Z, c.Y(3.30), []
     zs = (5.55, 6.75, 7.75, 8.75, 9.75)
-    a = lambda z: float(np.interp(z, (5.55, 6.05, 9.75), (-5.05, -5.36, -4.86)))      # noqa: E731
+    a = lambda z: float(np.interp(z, (5.55, 6.05, 9.75), (-4.95, -5.27, -4.78)))      # noqa: E731
     b = lambda z: float(np.interp(z, (5.55, 9.75), (-6.55, -5.75)))      # noqa: E731
     for i, (p, q) in enumerate(zip(zs, zs[1:])):
-        o = [tuple(c.P(b(p), p)), *([tuple(c.P(a(p), p)), tuple(c.P(a(6.05), 6.05))] if i == 0 else [tuple(c.P(a(p), p))]), tuple(c.P(a(q), q - .025)), tuple(c.P(b(q), q - .025))]
+        o = [tuple(c.P(b(p), p)), *([tuple(c.P(a(p), p)), tuple(c.P(a(6.05), 6.05))] if i == 0 else [tuple(c.P(a(p), p))]), tuple(c.P(a(q), q - .012)), tuple(c.P(b(q), q - .012))]
         out.append(X.slab("COUNTERWEIGHT", MAST, K._ccw(np.array(o)), SIDE, -y, y, .03 if K.close() else 0, seg=2))
         if near():
             for s in BOTH:
@@ -1304,7 +1316,7 @@ def slide_rig(v, base, c) -> Rig:
             nodes += [Node("beam_" + m, f"Support beam, {SIDES[a]} {SIDES[b]}", base, (x, sy * (i + t / 2), z), "slide", come, (0, float(sy), 0)),
                       Node("foot_" + m, f"Support beam's end, {SIDES[a]} {SIDES[b]}", "beam_" + m, (x, sy * f, z), "slide", come, (0, float(sy), 0)),
                       Node("pad_" + m, f"Foot, {SIDES[a]} {SIDES[b]}", "foot_" + m, (x, sy * f, 0.0), "slide", lambda p, at: (1 - p["legs"] / 100) * UP, (0, 0, 1.0))]
-            puts += [Put("port_mhc_slide", {"long": round(W - i, 3), "wide": round(.95 * q, 3), "high": round(.89 * q, 3)}, "beam_" + m, (x, sy * (i + t / 2), z), "leg", (1, 1), R),
+            puts += [Put("port_mhc_slide", {"long": round(W - i + .07, 3), "wide": round(.95 * q, 3), "high": round(.89 * q, 3)}, "beam_" + m, (x, sy * (i + t / 2), z), "leg", (1, 1), R),
                      Put("port_mhc_sleeve", {"long": round(f - t - i - .04, 3), "wide": round(.87 * q, 3), "high": round(.81 * q, 3), "drop": round(z, 3)}, "foot_" + m, (x, sy * f, z), "leg", (1, 1), R),
                      Put("port_mhc_pad", {"long": n["padl"], "wide": n["padw"], "high": 1.45}, "pad_" + m, (x, sy * f, 0.0), "leg", (sx, sy))]
     return Rig([OUT, DOWN], nodes, puts + forks(v))
@@ -1416,12 +1428,12 @@ def boom_ladder(v):
 def boom_plate(v):
     """The box between the boom's upper tubes where the cylinder holds it. 0 = the cylinder's pin."""
     w, up, k = v.wide, v.high, v.sizes[0]
-    out = [rbox("BOOM BOX", v.part, (.95 * k, 2 * w - .10, .34 * k), (0, 0, -up - .05), .015, pick(1, 0, 0))]
+    out = [rbox("BOOM BOX", v.part, (1.7 * k, 2 * w - .10, .80 * k), (0, 0, -up + .12 * k - .40 * k), .015, pick(1, 0, 0))]
     for s in BOTH:
         out.append(X.slab("CYLINDER EAR", v.part, rounded([(-.42 * k, -up + .10 * k), (.42 * k, -up + .10 * k), (.17 * k, .17 * k), (-.17 * k, .17 * k)], [.02, .02, .17 * k, .17 * k], pick(6, 2, 1)), SIDE, *sorted((s * .34 * k, s * .41 * k)), .006 if K.close() else 0, seg=1))
     if near():
         out += X.pin("CYLINDER PIN", (0, 0, 0), .46 * k, .11 * k)
-        out += [bar("BOOM RIB", v.part, (x, -w + .1, -up + .13 * k), (x, w - .1, -up + .13 * k), .02, .05, (1.0, 0, 0)) for x in (-.38 * k, .38 * k)]
+        out += [bar("BOOM RIB", v.part, (x, -w + .1, -up + .13 * k), (x, w - .1, -up + .13 * k), .02, .05, (1.0, 0, 0)) for x in (-.78 * k, 0, .78 * k)]
     if v.sizes[1] < 0:                                                # held from below: the same turned over
         out = [p.moved(np.diag([1.0, -1.0, -1.0])) for p in X.flat(out)]
     return out
