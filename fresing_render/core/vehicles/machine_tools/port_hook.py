@@ -46,7 +46,7 @@ def hook(v):
         for q in BOTH:
             out.append(revolve("ROPE SOCKET", "steel", [(0, zp + .05 * k), (.065 * k, zp + .05 * k), (.060 * k, zp + .14 * k), (.030 * k, zp + .34 * k), (0, zp + .34 * k)], pick(14, 7, 4), "z").moved(t=(0, y + q * dy, 0)))
     z0 = zb - .46 * k                                                 # the swivel, the yoke with its pin, the double hook
-    out.append(revolve("SWIVEL", RED, [(0, z0 - .16 * k), (.15 * k, z0 - .16 * k), (.17 * k, z0 - .13 * k), (.17 * k, z0 - .05 * k), (.21 * k, z0 - .03 * k), (.21 * k, z0 + .02 * k), (0, z0 + .02 * k)], pick(28, 12, 6), "z"))
+    out.append(revolve("SWIVEL", RED, [(0, z0 - .16 * k), (.15 * k, z0 - .16 * k), (.17 * k, z0 - .13 * k), (.17 * k, z0 - .05 * k), (.21 * k, z0 - .03 * k), (.21 * k, z0 + .02 * k), (0, z0 + .02 * k)], pick(28, 12, 5), "z"))
     zy = z0 - .38 * k
     for q in BOTH:
         out.append(X.slab("HOOK YOKE", RED, rounded([(-.15 * k, zy - .13 * k), (.15 * k, zy - .13 * k), (.13 * k, z0 - .10 * k), (-.13 * k, z0 - .10 * k)], .09 * k, pick(5, 2, 1)), FRONT, *sorted((q * .10 * k, q * .145 * k)), .006 if K.close() else 0, seg=1))
@@ -57,7 +57,7 @@ def hook(v):
 
 def horns(k, zy):
     """A double hook in the plane y – z, its eye on the pin at ``zy``."""
-    n, C = pick(48, 20, 9), m3.CrossSection
+    n, C = pick(48, 20, 7), m3.CrossSection
     zc = zy - .56 * k
     disc = lambda y, z, r: C.circle(r * k, n).translate((y * k, z))          # noqa: E731
     q = disc(0, zy, .125) + cross([(-.095 * k, zy), (-.105 * k, zc + .05 * k), (.105 * k, zc + .05 * k), (.095 * k, zy)]) + disc(.20, zc, .275) + disc(-.20, zc, .275)
@@ -67,9 +67,9 @@ def horns(k, zy):
         q = q - a
     q = (q + disc(.415, zc + .055 * k, .062) + disc(-.415, zc + .055 * k, .062) + cross([(-.095 * k, zy), (-.090 * k, zc + .12 * k), (.090 * k, zc + .12 * k), (.095 * k, zy)]))
     J = m3.JoinType.Round
-    q = q.offset(.03 * k, J, 2.0, n).offset(-.05 * k, J, 2.0, n).offset(.02 * k, J, 2.0, n).simplify(.001 if K.close() else .004)
+    q = q.offset(.03 * k, J, 2.0, n).offset(-.05 * k, J, 2.0, n).offset(.02 * k, J, 2.0, n).simplify(.001 if K.close() else .004 if near() else .02)
     P = max(q.to_polygons(), key=len)
-    return X.slab("DOUBLE HOOK", RED, np.asarray(P), FRONT, -.085 * k, .085 * k, .045 * k if K.close() else .02 * k if near() else 0, seg=pick(3, 1, 1))
+    return X.slab("DOUBLE HOOK", RED, np.asarray(P), FRONT, -.085 * k, .085 * k, .022 * k if K.close() else 0, seg=pick(2, 1, 1))
 
 
 def box(v):
