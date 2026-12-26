@@ -1,0 +1,350 @@
+"""The cabs of the big forklifts and of the rough-ground one (task 0891c, group B): one round shell, its posts what is left between the openings, every
+pane, seal and door gap laid on that same shell – so nothing stands beside the curve. Numbers of one cab: ``Cab``."""
+from __future__ import annotations
+
+import functools
+import math
+from dataclasses import dataclass, replace                            # noqa: F401
+
+import numpy as np
+
+from ..kit import part, weld
+from ..parts import tagged                                            # noqa: F401
+from . import _lift as L
+from ._lift import FLAT, FRONT, SIDE, TOP, K, Sd, bent, bolt, cast, cross, ext, few, grown, less, m3, meet, rbox, rect, revolve, slab, soft, tube, turned, unit
+
+WALL = .052                                                          # how deep the posts are
+
+
+@dataclass(frozen=True)
+class Cab:
+    x0: float                                                        # its back, its front, at the floor
+    x1: float
+    z0: float                                                        # its underside, its roof
+    z1: float
+    half: float                                                      # half its width at the sill
+    lean: float = .07                                                # each side comes in by this much up to the roof
+    rake: float = .24                                                # the windscreen's top lies this much further back
+    back: float = .05                                                # the rear wall's top lies this much further forward
+    bow: float = .10                                                 # how far the front bulges
+    round_: float = .16                                              # the front corners, seen from above
+    sill: float = .42                                                # the glass begins this high above the floor (at the doors)
+    front: float = .22                                               # … and in front
+    door: tuple = (-.62, .24)                                        # the door, as shares of the length from the front … (see ``places``)
+    roof: float = .10                                                # the roof's edge
+    mat: str = "blackpaint"
+    panel: str = "blackpaint"                                        # below the glass
+    grid: bool = False                                               # bars before the windscreen's upper part and over the roof
+    split: float = .5                                                # where the door ends: share of the cab's length from its back
+    bars: int = 0
+
+
+@functools.lru_cache(256)
+def _fair(pts, off, step, bow):
+    return L.faired(pts, off, step, bow=bow)
+
+
+def fair(pts, off=.003, step=.012, bow=False):
+    """``faired``, each line worked out once: the same line is asked for by every piece it bounds."""
+    return _fair(tuple((round(float(a), 5), round(float(b), 5)) for a, b in pts), off, step, bow)
+
+
+# --------------------------------------------------------------------------------------------- things laid on a bent skin
+def hit(f: Sd, at, way, far=5.0):
+    """Where a line from ``at`` along ``way`` first meets the body -> (place, the way out there). As ``machine_kit.hit``, in a few large steps: these
+    skins are bent by more than one rule, and small steps never come to rest on them."""
+    at, w = np.asarray(at, float), unit(*way)
+    a, b = 0.0, far
+    for n in (240, 24, 24, 24):
+        s = np.linspace(a, b, n)
+        d = f(at + s[:, None] * w)
+        i = np.flatnonzero(d <= 0)
+        k = int(i[0]) if len(i) else int(np.argmin(d))
+        a, b = s[max(k - 1, 0)], s[k] if len(i) else s[min(k + 1, n - 1)]
+    p = at + (a + b) / 2 * w
+    e = 5e-4
+    g = np.array([float((f((p + q)[None]) - f((p - q)[None]))[0]) for q in np.eye(3) * e])
+    return p, unit(*g)
+
+
+def net(outline, h):
+    """A flat outline as an even net of triangles, so that it can be bent."""
+    c = outline if isinstance(outline, m3.CrossSection) else cross(outline)
+    q = np.concatenate(c.to_polygons())
+    lo, hi = q.min(0), q.max(0)
+    nx, nz = (max(1, int(np.ceil(s / h))) for s in hi - lo)
+    xs, zs = np.linspace(lo[0], hi[0], nx + 1), np.linspace(lo[1], hi[1], nz + 1)
+    Vs, Ts, n = [], [], 0
+    for a, b in zip(xs[:-1], xs[1:]):
+        col = c ^ m3.CrossSection([[(a, lo[1] - 1), (b, lo[1] - 1), (b, hi[1] + 1), (a, hi[1] + 1)]])
+        for d, e in zip(zs[:-1], zs[1:]):
+            p = (col ^ m3.CrossSection([[(a - 1, d), (b + 1, d), (b + 1, e), (a - 1, e)]])).to_polygons()
+            if p:
+                Ts.append(np.asarray(m3.triangulate(p), int) + n), Vs.append(np.concatenate(p))
+                n += len(Vs[-1])
+    V, T = weld(np.pad(np.concatenate(Vs), ((0, 0), (0, 1))), np.concatenate(Ts), 1e-6)
+    return V[:, :2], T
+
+
+def skin(name, mat, f: Sd, outline, frame, way, up=0.0, h=.05, node="body"):
+    """An outline drawn in ``frame``'s plane, thrown along ``way`` (1 or -1 of the frame's third axis) onto the body ``f``, ``up`` metres above its skin."""
+    V2, T = net(outline, h if K.close() else h * 2 if not K.light() else .3)
+    w = np.asarray(frame, float)[:, 2]
+    far = max(f.lo @ w, f.hi @ w) if way > 0 else min(f.lo @ w, f.hi @ w)
+    P = V2 @ np.asarray(frame, float)[:, :2].T + w * (far + way * .02)
+    e = 4e-4
+    G = lambda Q: np.stack([(f(Q + d) - f(Q - d)) / (2 * e) for d in np.eye(3) * e], 1)              # noqa: E731
+    for _ in range(60):
+        d = f(P) - up
+        if np.abs(d).max() < 2e-5:
+            break
+        P = P - way * np.clip(d, -.2, .2)[:, None] * w * .9
+    N = G(P)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    c = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    if (c * N[T].mean(1)).sum() < 0:
+        T = T[:, ::-1]
+    p = part(name, mat, P, T, 60, node)
+    if len(p.V) == len(P):
+        p.N = N
+    return p
+
+
+def ring_of(outline, out, in_):
+    return cross(grown(outline, out)) - cross(grown(outline, -in_))
+
+
+def pane(m, name, f, outline, frame, way, deep=.016, h=.05, glass="pane"):
+    """A pane set back in its opening, its rubber round it, the black print at its edge."""
+    o = grown(outline, .004)
+    m.add(skin(name + " GLASS", glass, f, o, frame, way, -deep, h))
+    if K.light():
+        return
+    m.add(skin(name + " SEAL", "seal", f, ring_of(outline, .004, .014), frame, way, -deep + .006, h))
+    if K.close():
+        m.add(skin(name + " PRINT", "frit", f, ring_of(outline, -.012, .030), frame, way, -deep + .0012, h))
+
+
+# --------------------------------------------------------------------------------------------- the shell
+def hull_of(o: Cab) -> Sd:
+    """The cab's outside as one body."""
+    side = soft([(o.x0, o.z0), (o.x1 - .10, o.z0), (o.x1, o.z0 + .16), (o.x1 - .01, o.z0 + .30), (o.x1 - o.rake, o.z1 - .10), (o.x1 - o.rake - .13, o.z1 - .012), (o.x0 + o.back + .42, o.z1 + .012), (o.x0 + o.back + .05, o.z1 - .02), (o.x0 + .01, o.z0 + .6)],
+                [.02, .10, .10, .5, .10, .12, .8, .10, .5])
+    H = o.half
+    R = o.round_
+    front = [(o.x1 - o.bow - R * .55 * k ** 2.2 * 1.8, y) for y, k in ((H, 1.0),)]
+    n = 21
+    ys = np.linspace(-H, H, n)
+    fx = o.x1 - o.bow * (np.abs(ys) / H) ** 2
+    plan = soft([(o.x0, -H), *[(x, y) for x, y in zip(fx, ys)], (o.x0, H)], [.07, R, *[0] * (n - 2), R, .07])
+    zt = o.z1 + .3
+    t = o.lean / (o.z1 - o.z0 - .2)
+    face = soft([(-H, o.z0 - .2), (H, o.z0 - .2), (H, o.z0 + .2), (H - t * (zt - o.z0 - .2), zt), (-H + t * (zt - o.z0 - .2), zt), (-H, o.z0 + .2)], [0, 0, 1.2, 0, 0, 1.2])
+    assert front
+    # the plan's front goes back with the windscreen: sheared along x with the height
+    P_ = ext(plan, TOP, o.z0 - 1, o.z1 + 1, 0)
+    sh = o.rake / (o.z1 - .10 - o.z0 - .30)
+
+    def back(P):
+        q = P.copy()
+        zz = np.maximum(P[:, 2] - o.z0 - .30, 0)
+        s = np.clip((P[:, 0] - (o.x0 + .3)) / max(o.x1 - o.x0 - .5, .2), 0, 1)
+        q[:, 0] = P[:, 0] + sh * zz * s
+        return q
+    S, F = ext(side, SIDE, -3, 3, 0), ext(face, FRONT, -9, 9, 0)
+    a = Sd(lambda P: P_.f(back(P)), [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02])
+    b = meet(Sd(S.f, [o.x0, -H, o.z0], [o.x1, H, o.z1 + .02]), a, o.roof)
+    return meet(b, F, o.roof * 1.0)
+
+
+def openings(o: Cab) -> dict:
+    """The openings: name -> (outline, frame, which way it looks)."""
+    zb, zt = o.z0 + o.sill, o.z1 - .115
+    p = .036                                                         # half a post
+    L_ = o.x1 - o.x0
+    xd = o.x0 + L_ * o.split                                         # the door's rear edge
+    slope = o.rake / (o.z1 - .10 - o.z0 - .30)
+    fx = lambda z: o.x1 - o.bow - .055 - slope * max(z - o.z0 - .30, 0) - .012                      # noqa: E731  (the front post's rear edge)
+    door = soft([(xd + p, zb + .02), (fx(zb) - .03, zb - .13), (fx(zt) - .03, zt), (xd + p, zt)], [.05, .06, .07, .05])
+    quarter = soft([(o.x0 + .085, zb + .06), (xd - p, zb + .02), (xd - p, zt), (o.x0 + o.back + .115, zt)], [.05, .05, .05, .08])
+    H = o.half - .062
+    ht = lambda z: H - o.lean * (z - o.z0) / (o.z1 - o.z0) - .012                                   # noqa: E731
+    zf = o.z0 + o.front
+    front = soft([(-ht(zf) + .03, zf), (ht(zf) - .03, zf), (ht(zt) - .02, zt + .012), (-ht(zt) + .02, zt + .012)], .07)
+    zr = o.z0 + max(o.sill + .10, .5)
+    rear = soft([(-ht(zr) + .03, zr), (ht(zr) - .03, zr), (ht(zt) - .03, zt), (-ht(zt) + .03, zt)], .06)
+    xr0, xr1 = o.x0 + o.back + .16, o.x1 - o.rake - .20
+    roof = soft([(xr0, -ht(zt) + .06), (xr1, -ht(zt) + .06), (xr1, ht(zt) - .06), (xr0, ht(zt) - .06)], .06)
+    return {"DOOR": (door, SIDE, 1), "QUARTER": (quarter, SIDE, 1), "WINDSCREEN": (front, FRONT, 1), "REAR": (rear, FRONT, -1), "ROOF": (roof, TOP, 1)}
+
+
+def door_edge(o: Cab):
+    """The door's outline: over the sill's whole height, to the front post."""
+    xd = o.x0 + (o.x1 - o.x0) * o.split
+    slope = o.rake / (o.z1 - .10 - o.z0 - .30)
+    fx = lambda z: o.x1 - o.bow - .055 - slope * max(z - o.z0 - .30, 0) + .012                      # noqa: E731
+    return soft([(xd, o.z0 + .035), (fx(o.z0) - .02, o.z0 + .035), (fx(o.z0 + .3), o.z0 + .30), (fx(o.z1 - .085), o.z1 - .085), (xd, o.z1 - .085)], [.05, .08, .3, .07, .05])
+
+
+def shell(m, o: Cab):
+    """The shell with its openings, panes, door gaps, handles, hinges. -> the hull, for what is laid on it."""
+    f = hull_of(o)
+    W = openings(o)
+    if K.light():
+        s = f
+        m.add(cast("CAB", o.mat, s, .03, tol=1.0))
+        for n, (q, F, w) in W.items():
+            if n == "ROOF" and not o.bars:
+                continue
+            for y in ((1, -1) if F is SIDE else (w,)):
+                m.add(skin("CAB GLASS", "glass", f, q, F, y, .004))
+        return f
+    s = less(f, f.grown(-WALL), .004)
+    for n, (q, F, w) in W.items():
+        far = {"DOOR": (.12, 2), "QUARTER": (.12, 2), "WINDSCREEN": (o.x1 - o.rake - .42, o.x1 + 1), "REAR": (o.x0 - 1, o.x0 + o.back + .30), "ROOF": (o.z1 - .20, o.z1 + 1)}[n]
+        if n == "WINDSCREEN":
+            far = (o.x0 + (o.x1 - o.x0) * .45, o.x1 + 1)
+        e = ext(q, F, *far, 0)
+        s = less(s, e.both() if F is SIDE else e, .010)
+    m.add(cast("CAB", o.mat, s, .0085 if m.close else .012, tol=1.0, even=2))
+    for n, (q, F, w) in W.items():
+        for y in ((1, -1) if F is SIDE else (w,)):
+            pane(m, n, f, q, F, y, .016 if n != "ROOF" else .012, .055)
+    # ---- the door: its gap, black all round, its handle and hinges
+    d = door_edge(o)
+    for y in (1, -1):
+        m.add(skin("DOOR GAP", "dark", f, ring_of(d, .0035, .0035), SIDE, y, .0006, .06))
+        m.add(few(skin("DOOR SEAL", "seal", f, ring_of(d, .013, -.0045), SIDE, y, .0010, .06)))
+        xd = o.x0 + (o.x1 - o.x0) * o.split
+        for z in (o.z0 + .22, o.z1 - .32):
+            p, n = hit(f, (xd - .004, y * 2, z), (0, -y, 0))
+            F, at = L.against(p, n)
+            m.add(*[L.laid(q, (F, at)) for q in (slab("HINGE", "blackpaint", rect(-.055, -.030, .055, .030, .010, 3), FLAT, -.002, .008, .002), tube("HINGE PIN", "blackpaint", [(0, -.036, .010), (0, .036, .010)], .0085, 12), *few([q for a in (-.036, .036) for q in bolt((a, 0, .008), (0, 0, 1), .009)]))])
+        xh = o.x1 - o.bow - .15
+        p, n = hit(f, (xh, y * 2, o.z0 + o.sill - .22), (0, -y, 0))
+        F, at = L.against(p, n)
+        m.add(*[L.laid(q, (F, at)) for q in handle(y)])
+    # ---- the roof's gutter: a line all round, and the wiper before the driver
+    m.add(few(rubber_foot(o)))
+    wiper(m, o, f)
+    return f
+
+
+def handle(y):
+    """A pull handle over its hollow, with a lock."""
+    return [slab("DOOR HOLLOW", "dark", rect(-.075, -.030, .075, .030, .024, 4), FLAT, -.002, .0010, 0), slab("DOOR HOLLOW", "plastic", rect(-.083, -.038, .083, .038, .028, 5), FLAT, -.002, .005, .002, holes=[rect(-.072, -.027, .072, .027, .022, 4)]),
+            slab("DOOR HANDLE", "plastic", rect(-.070, .002, .070, .024, .010, 4), FLAT, .004, .020, .006), revolve("DOOR LOCK", "chrome", [(0, .006), (.009, .006), (.011, .003), (.011, 0)], 16, "z").moved(t=(-y * .100, 0, 0))]
+
+
+def rubber_foot(o):
+    """The rubber blocks the cab stands on."""
+    return [turned("CAB MOUNT", "rubber", [(0, 0), (.052, 0), (.045, -.020), (.052, -.040), (0, -.040)], 22).moved(L.UP, (x, s * (o.half - .16), o.z0 + .002)) for x in (o.x0 + .14, o.x1 - .34) for s in (1, -1)]
+
+
+def wiper(m, o, f, node="body"):
+    """A wiper lying across the windscreen, its motor's cap at the foot."""
+    if not m.near:
+        return
+    z0 = o.z0 + o.front - .035
+    a, n = hit(f, (o.x1 + 1, .05, z0), (-1, 0, 0))
+    pts = [a + n * .020]
+    for t in (.35, .7, 1.0):
+        p, q = hit(f, (o.x1 + 1, .05 + .30 * t, z0 + .46 * t), (-1, 0, 0))
+        pts.append(p + q * .022)
+    m.add(tube("WIPER ARM", "blackpaint", np.array(pts), .0065, 8, node, spline=3), revolve("WIPER CAP", "plastic", [(0, .034), (.018, .034), (.022, .028), (.024, 0)], 20, "z").moved(L.against(a, n)[0], a, node=node))
+    c = pts[2]
+    B = []
+    for t in np.linspace(-1, 1, 7):
+        y, z = c[1] - .10 * t * .2, c[2] + .27 * t
+        p, q = hit(f, (o.x1 + 1, y, z), (-1, 0, 0))
+        B.append(p - q * .004)
+    m.add(tube("WIPER BLADE", "rubber", np.array(B) + n * .006, .008, 6, node, spline=2))
+
+
+# --------------------------------------------------------------------------------------------- inside, and on its outside
+def dash(m, o: Cab, z=None):
+    """A low dash under the windscreen, following the front."""
+    z = z or o.z0 + o.front + .02
+    f = hull_of(o).grown(-WALL - .004)
+    b = meet(f, ext(soft([(o.x1 - .46, z - .30), (o.x1 + .2, z - .30), (o.x1 + .2, z), (o.x1 - .30, z), (o.x1 - .46, z - .10)], [.02, 0, 0, .05, .05]), SIDE, -2, 2, 0), .012)
+    m.add(cast("DASH", "plastic", b, .012, tol=1.5))
+
+
+def fit_out(m, o: Cab, k=1.0):
+    """Seat, wheel, pedals, console, screen, mat, a coat hook's worth of what one sees through the glass."""
+    x = o.x0 + (o.x1 - o.x0) * .40
+    z = o.z0 + WALL
+    m.add(rbox("SEAT BOX", "plastic", (.46, .44, .17), (x, 0, z + .085), .02, 3), L.seat((x, 0, z + .165), 0, k))
+    xw = x + .46
+    m.add(L.wheel_column((xw, 0, z + .73), 0, .62 if o.x1 - x > .8 else .5))
+    m.steer = ((xw, 0.0, z + .73), tuple(unit(-.5, 0, .866).tolist()))
+    if m.light:
+        return
+    dash(m, o)
+    m.add(L.mat_of(x + .24, o.x1 - .20, -o.half + .14, o.half - .14, z), L.pedals((xw + .22, -.02, z + .012), 0), L.armrest((x, 0, z + .165), 0))
+    m.add(rbox("CONSOLE", "plastic", (.62, .17, .46), (x + .02, -o.half + .16, z + .23), .035, 4), rbox("CONSOLE", "plastic", (.50, .12, .34), (x - .04, o.half - .13, z + .17), .03, 3))
+    p = (o.x1 - .34, -.36, z + .78)
+    m.add(L.screen(p, (-1, .45, .12), .22, .15, (o.x1 - .32, -.40, z + .50)))
+    m.add(few([L.turned("CUP", "white", [(0, .10), (.036, .10), (.030, 0), (0, 0)], 20).moved(L.UP, (x + .18, -o.half + .16, z + .46))]))
+
+
+def mirror(m, at, to, node="body", w=.17, h=.28, arm=()):
+    """A mirror on its arm: a round-edged housing, the glass set in it."""
+    F = L.against(at, to)
+    ps = [slab("MIRROR", "plastic", rect(-w / 2, -h / 2, w / 2, h / 2, .035, 5), FLAT, -.045, 0, .016), slab("MIRROR GLASS", "chrome", rect(-w / 2 + .010, -h / 2 + .010, w / 2 - .010, h / 2 - .010, .028, 5), FLAT, 0, .0012, 0)]
+    m.add(*[L.laid(p, F).moved(node=node) for p in ps])
+    if len(arm):
+        m.add(tube("MIRROR ARM", "blackpaint", bent(arm, .05, 6), .010, 10 if m.close else 6, node))
+
+
+def mirrors(m, o: Cab, f, z=None, reach=.30):
+    if m.light:
+        return
+    z = z or o.z1 - .42
+    for s in (1, -1):
+        slope = o.rake / (o.z1 - .10 - o.z0 - .30)
+        x = o.x1 - o.bow - .075 - slope * (z + .20 - o.z0 - .3)
+        p, _n = hit(f, (x, s * 2, z + .20), (0, -s, 0))
+        q, _n = hit(f, (x + slope * .36, s * 2, z - .16), (0, -s, 0))
+        out = p[1] + s * reach
+        mirror(m, (x + .06, out, z + .02), (-1, -s * .30, 0), arm=[p, (x + .06, out, z + .20), (x + .075, out, z + .02)])
+        m.add(*(rbox("MIRROR FOOT", "blackpaint", (.05, .016, .05), r + [0, s * .004, 0], .004, 1) for r in (p,)))
+        assert q is not None
+
+
+def roof_bars(m, o: Cab, n=7, wide=None):
+    """A guard over the glass roof: bars along, on two cross pieces."""
+    y = (wide or o.half - o.lean) - .10
+    xa, xb = o.x0 + o.back + .13, o.x1 - o.rake - .17
+    z = o.z1 + .032
+    m.add(*(rbox("ROOF GUARD", "blackpaint", (.045, 2 * y + .04, .035), (x, 0, z), .008, 2 if m.near else 0) for x in (xa, xb)))
+    m.add(*(rbox("ROOF GUARD BAR", "blackpaint", (xb - xa, .014, .040), ((xa + xb) / 2, q, z + .004), .004, 1 if m.near else 0) for q in np.linspace(-y, y, n if m.near else 3)))
+
+
+def front_grid(m, o: Cab, f, n=9):
+    """Bars before the windscreen: what falls off a load does not come through it."""
+    zt, zb = o.z1 - .09, o.z0 + o.front + .02
+    ys = np.linspace(-1, 1, n if m.near else 4) * (o.half - .17)
+    ring = []
+    for y in ys:
+        P = []
+        for z in np.linspace(zb, zt, 5):
+            p, q = hit(f, (o.x1 + 1, y, z), (-1, 0, 0))
+            P.append(p + q * .055)
+        ring.append((P[0], P[-1]))
+        m.add(tube("SCREEN GRID", "blackpaint", np.array(P), .0085, 8 if m.close else 5, spline=2))
+    for k in (0, 1):
+        m.add(tube("SCREEN GRID", "blackpaint", np.array([r[k] for r in ring]), .013, 10 if m.close else 6, spline=2))
+    if m.near:
+        for y in (ys[0], ys[-1], 0):
+            for z in (zb, zt):
+                p, q = hit(f, (o.x1 + 1, y, z), (-1, 0, 0))
+                m.add(tube("GRID FOOT", "blackpaint", [p - q * .004, p + q * .056], .011, 8))
+
+
+def sun_wiper_lamps(m, o: Cab, f, names=("work_a", "work_b")):
+    """Two work lamps at the roof's front edge."""
+    for s, i in ((1, names[0]), (-1, names[1])):
+        x = o.x1 - o.rake - .20
+        L.work(m, i, (x + .10, s * (o.half - o.lean - .16), o.z1 + .065), (1, s * .15, -.45))
+    assert math.pi and Cab
