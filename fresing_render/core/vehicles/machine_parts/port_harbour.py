@@ -159,7 +159,7 @@ def bent(name, mat, pts, r, n=8, closed=False, **more):
             if 0 <= o < m:                                            # both runs end in the plane half way between them
                 w = unit(d[i] + d[o])
                 C = C - (C @ w)[:, None] / (d[i] @ w) * d[i]
-                if d[i] @ d[o] > .82:
+                if d[i] @ d[o] > .98:
                     S = np.array([unit(x) for x in rings[i] - (rings[i] @ w)[:, None] * w])
             V.append(P[at] + r * C), N.append(S)
         b = 2 * i * n
@@ -353,7 +353,7 @@ def carriage(v):
             for f in (.28, .52, .76):                                 # the ribs' welds and inspection covers on its sides
                 xx = A(s * (C + f * (H - C)))
                 out += [rbox("WELD", STEEL, (.016, .008, ze - zb - .1), (xx, q * (S - .028), (ze + zb) / 2 - .02), 0, 0) for q in BOTH]
-            out += [X.slab("COVER", STEEL, rounded([(-.22, -.16), (.22, -.16), (.22, .16), (-.22, .16)], .08, 2), SIDE, q * (S - .03) - .008, q * (S - .03) + .008, .003).moved(t=(A(s * (C + .64 * (H - C))), 0, (ze + zb) / 2)) for q in BOTH]
+            out += [X.slab("COVER", STEEL, rounded([(-.22, -.16), (.22, -.16), (.22, .16), (-.22, .16)], .08, 6), SIDE, q * (S - .03) - .008, q * (S - .03) + .008, 0).moved(t=(A(s * (C + .64 * (H - C))), 0, (ze + zb) / 2)) for q in BOTH]
     o = [(-C, -C + .5), (-C + .5, -C), (C - .5, -C), (C, -C + .5), (C, C - .5), (C - .5, C), (-C + .5, C), (-C, C - .5)]
     o = [(A(a), b) for a, b in o]
     out += [X.slab("CENTRE BOX", STEEL, o, TOP, zb + .42, zt - .03, .02, seg=1), X.slab("CENTRE BOX PLATE", STEEL, [(x0 + (a - x0) * 1.02, b * 1.02) for a, b in o], TOP, zt - .03, zt + .02, .006 if K.close() else 0, seg=1),
@@ -425,11 +425,11 @@ def front_end(m, v, c, S, zb, ze) -> list:
     out += railing([(xa, yp + w / 2, zp), (x1 + .12, yp + w / 2, zp)], toe=False) + railing([(xa, yp - w / 2, zp), (x1 + .12, yp - w / 2, zp)], toe=False)
     xr = c.x0 - c.half
     z, r = ze + .85, DRUM                                              # the drum of the shore cable stands on the rear end
-    n = pick(28, 14, 6)
+    n = pick(36, 20, 6)
     y0 = -.10
     for s in BOTH:
         ring = [(xr + .1 + r * math.cos(a), y0 + s * .30, z + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
-        out.append(tube("CABLE DRUM", RAILS, ring, .024, pick(8, 5, 3), closed=True))
+        out.append(bent("CABLE DRUM", RAILS, ring, .024, pick(8, 6, 3), closed=True))
         for a in np.linspace(0, 2 * math.pi, pick(20, 10, 4), endpoint=False):
             out.append(rod("CABLE DRUM", RAILS, (xr + .1 + .16 * math.cos(a), y0 + s * .12, z + .16 * math.sin(a)), (xr + .1 + r * math.cos(a), y0 + s * .30, z + r * math.sin(a)), .014, 6, 3))
     out += [X.turned("CABLE DRUM", "castiron", [(0, -.36), (.16, -.36), (.16, .36), (0, .36)], pick(20, 10, 6)).moved(t=(xr + .1, y0, z)), X.turned("SHORE CABLE", "hose", [(.50, -.17), (.86, -.23), (.86, .23), (.50, .17)], pick(40, 18, 6)).moved(t=(xr + .1, y0, z)),
@@ -459,10 +459,10 @@ def wheel_set(v):
         for y, outer in ((.95 * w, False), (2.12 * w, True)):
             out.append(X.turned("TYRE", "rubber", _tyre(r, w, outer) if outer else [(r * .58, -w * .40), (r * .84, -w * .5), (r, -w * .38), (r, w * .38), (r * .84, w * .5), (r * .58, w * .40)], n if outer else pick(12, 8, 8)).moved(t=(0, s * y, 0)))
         yo = s * 2.12 * w
-        rim = [(.0, -.03), (r * .30, -.03), (r * .36, -.005), (r * .47, -.01), (r * .52, w * .36), (r * .59, w * .40)] if K.close() else [(0, -.02), (r * .46, -.01), (r * .52, w * .36), (r * .59, w * .40)]
-        out.append(X.turned("RIM", "wheelpaint", [(a, b) for a, b in rim] if s > 0 else [(a, -b) for a, b in rim[::-1]], pick(18, 10, 6)).moved(t=(0, yo, 0)))
+        rim = [(.0, -.03), (r * .30, -.03), (r * .36, -.005), (r * .47, -.01), (r * .52, w * .36), (r * .59, w * .40)] if K.close() else [(0, -.015), (r * .46, -.015), (r * .52, w * .36), (r * .59, w * .40)]
+        out.append(X.turned("RIM", "wheelpaint", [(a, b) for a, b in rim] if s > 0 else [(a, -b) for a, b in rim[::-1]], pick(20, 14, 6)).moved(t=(0, yo, 0)))
         e = [(0, -w * .3), (r * .60, -w * .3)] if s > 0 else [(r * .60, w * .3), (0, w * .3)]                   # the inner wheel's disc, looking at the fork
-        out.append(X.turned("RIM", "wheelpaint", e, pick(14, 8, 6)).moved(t=(0, s * .95 * w, 0)))
+        out.append(X.turned("RIM", "wheelpaint", e, pick(14, 14, 6)).moved(t=(0, s * .95 * w, 0)))
         out.append(X.turned("HUB", "castiron", [(0, 0), (.062, 0), (.052, .07), (0, .08)] if s > 0 else [(0, -.08), (.052, -.07), (.062, 0), (0, 0)], pick(12, 6, 5)).moved(t=(0, yo - s * .03, 0)))
         if K.close():
             for a in np.radians(np.arange(6) * 60):
@@ -478,9 +478,9 @@ def fork(v):
         return [bar("WHEEL FORK", STEEL, (.2, 0, h - .1), (.4, 0, .1), .2, .16)]
     if not K.close():
         return [revolve("TURNTABLE", "castiron", [(0, h - .07), (.29, h - .07), (.29, h), (0, h)], 8, "z"), X.slab("SWAN NECK", STEEL, [(-.30, h - .20), (.24, h - .26), (.44, .10), (.62, .02), (.68, .20), (.46, h - .06), (-.30, h - .06)], SIDE, -t, t, 0),
-                X.slab("AXLE ARM", STEEL, [(-.09, -.09), (.10, -.10), (.60, .02), (.58, .18), (.44, .20), (.10, .10), (-.09, .10)], SIDE, -t * .9, t * .9, 0), tube("SPRING CYLINDER", "castiron", [(.06, 0, h - .22), (.05, 0, .05)], .055, 5)]
+                X.slab("AXLE ARM", STEEL, [(-.09, -.09), (.10, -.10), (.60, .02), (.58, .18), (.44, .20), (.10, .10), (-.09, .10)], SIDE, -t * .9, t * .9, 0, angle=10), tube("SPRING CYLINDER", "castiron", [(.06, 0, h - .22), (.05, 0, .05)], .055, 5)]
     neck = rounded([(-.30, h - .20), (.24, h - .28), (.44, .16), (.42, .02), (.62, .02), (.68, .20), (.50, h - .10), (.34, h - .06), (-.30, h - .06)], [.04, .10, .05, .08, .08, .06, .16, .1, .03], 2)
-    arm = rounded([(-.09, -.09), (.10, -.10), (.44, -.02), (.60, .02), (.58, .18), (.44, .20), (.16, .10), (.04, .16), (-.09, .10)], [.05, .04, .1, .08, .06, .06, .05, .04, .05], 2)
+    arm = rounded([(-.09, -.09), (.10, -.10), (.44, -.02), (.60, .02), (.58, .18), (.44, .20), (.16, .10), (.04, .16), (-.09, .10)], [.05, 0, 0, .08, .06, .06, .05, .04, .05], 2)
     out += [revolve("TURNTABLE", "castiron", [(0, h - .07), (.29, h - .07), (.29, h - .01), (.24, h), (0, h)], pick(24, 10, 6), "z"),
             X.slab("SWAN NECK", STEEL, neck, SIDE, -t, t, .02, seg=1), X.slab("AXLE ARM", STEEL, arm, SIDE, -t * .9, t * .9, .02, seg=1),
             tube("AXLE ARM PIN", "castiron", [(.53, -t - .03, .09), (.53, t + .03, .09)], .075, pick(16, 8, 4)),
@@ -685,7 +685,7 @@ def covers(m, v, c) -> list:
         def shell(name, mat, zlo, zhi, x0, x1, g=0.0, r=.02):
             q = cross(K._ccw(np.asarray(rounded(o(g), R, n)))) ^ m3.CrossSection([[(-9, zlo), (9, zlo), (9, zhi), (-9, zhi)]])
             p = max(q.to_polygons(), key=len)
-            return X.slab(name, mat, np.asarray(p), FRONT, x0, x1, r if K.close() else 0, seg=2)
+            return X.slab(name, mat, np.asarray(p), FRONT, x0, x1, r if K.close() else 0, seg=1)
         out += [shell("COVER", PAINT, zl + .05, 99, *rear), shell("COVER", "white", 0, zl - .05, *rear), shell("COVER LINE", STEEL, zl - .055, zl + .055, rear[0] + .015, rear[1] - .015, -.012)]
         out.append(shell("COVER END", "blackpaint", 0, 99, rear[1] - .005, rear[1] + .30, .012))
         ys = s * (y1 + .001)
@@ -706,8 +706,7 @@ def covers(m, v, c) -> list:
         if s > 0:                                                     # its front part, dark, with the round cover of the slewing gear's cooler
             x0, x1 = rear[1] + .30, Xc(b)
             out.append(shell("FRONT COVER", "blackpaint", 0, 99, x0, x1 - .30 * c.k, 0, .02))
-            q = np.asarray(rounded(o(0), [.25 * c.k, .25 * c.k, .34 * c.k, .42 * c.k, .1], n))
-            out.append(X.slab("FRONT COVER", "blackpaint", K._ccw(q), FRONT, x1 - .45 * c.k, x1, .22 * c.k if K.close() else .10 * c.k if near() else 0, seg=pick(5, 2, 1)))
+            out.append(X.pressed("FRONT COVER", "blackpaint", o(0), [.25 * c.k, .25 * c.k, .34 * c.k, .42 * c.k, .23 * c.k], FRONT, x1 - .45 * c.k, x1, (0, .22 * c.k), pick(8, 5, 1), pick(7, 4, 1)))
             yy, zz, rr = s * (y0 + y1) / 2, (z0 + z1) / 2 + .02, .62 * c.k
             if near():
                 out += [revolve("ROUND COVER", "blackpaint", [(0, 0), (rr, 0), (rr, .02), (rr - .03, .035), (0, .055)], pick(48, 20, 8), "x").moved(t=(x1 - .012, yy, zz)),
@@ -779,14 +778,14 @@ def pumps(c, zd) -> list:
     """What stands on the open deck beside the tower's foot: tank, valves, pipes."""
     Xc, Y = c.X, c.Y
     y, out = -Y(1.32), []
-    out.append(X.slab("OIL TANK", "grey", rounded([(Xc(-.25), zd), (Xc(1.0), zd), (Xc(1.0), zd + 1.35 * c.k), (Xc(-.25), zd + 1.35 * c.k)], .06, pick(4, 1, 1)), SIDE, y - .35, y + .45, .03 if K.close() else 0, seg=2))
+    out.append(X.slab("OIL TANK", "grey", rounded([(Xc(-.25), zd), (Xc(1.0), zd), (Xc(1.0), zd + 1.35 * c.k), (Xc(-.25), zd + 1.35 * c.k)], .06, pick(4, 1, 1)), SIDE, y - .35, y + .45, .03 if K.close() else 0, seg=1))
     out.append(rbox("VALVE BLOCK", "castiron", (.55, .28, .34), (Xc(1.45), y, zd + .62), .012, 1))
     out.append(rbox("VALVE STAND", STEEL, (.60, .34, .45), (Xc(1.45), y, zd + .225), 0, 0))
     if K.close():
         for k in range(5):
             x = Xc(1.45) - .22 + .11 * k
             out += X.pipe([(x, y - .10, zd + .78), (x, y - .10, zd + 1.05 + .04 * k), (Xc(1.02) - .2, y - .10, zd + 1.05 + .04 * k)], .017, .07, "galv" if k % 2 else "hose")
-        out += [revolve("FILTER", "white", [(0, 0), (.09, 0), (.09, .30), (.07, .36), (0, .36)], 18, "z").moved(t=(Xc(-.05) + q, y - .1, zd + 1.35 * c.k)) for q in (0, .28)]
+        out += [revolve("FILTER", "white", [(0, 0), (.09, 0), (.09, .32), (.05, .36), (0, .36)], 24, "z").moved(t=(Xc(-.05) + q, y - .1, zd + 1.35 * c.k)) for q in (0, .28)]
     return out
 
 
@@ -914,7 +913,7 @@ def instruments(m, v, c, x, zt, rod_at) -> list:
     b = np.array((x, -.35, v.top - .5))                               # three cups on their arms
     for t in np.radians((0, 120, 240)) if K.close() else ():
         e = b + (.18 * math.cos(t), .18 * math.sin(t), .10)
-        out += [rod("WIND METER", "zinc", b + (0, 0, .10), e, .008, 5, 3), rbox("WIND METER", "blackpaint", (.07, .07, .07), e, .025, 1)]
+        out += [bar("WIND METER", "zinc", b + (0, 0, .10), e, .014, .014, (0, 0, 1.0)), revolve("WIND METER", "blackpaint", [(0, -.04), (.025, -.04), (.045, .03), (0, .03)], 12, "z").moved(t=tuple(e))]
     out.append(rod("LIGHTNING ROD", "zinc", rod_at, np.add(rod_at, (0, 0, 3.4 * c.k)), .014, 6, 4))
     return out
 
@@ -999,7 +998,7 @@ def weight(v):
     x0, x1, x2, y = Xc(-6.78), Xc(-5.92), Xc(-5.32), Y(3.30)
     for i, (a, b) in enumerate(zip(zs, zs[1:])):
         h = b - a
-        out.append(rbox("COUNTERWEIGHT", "concrete", (x1 - x0, 2 * y, h - .025), ((x0 + x1) / 2, 0, (a + b) / 2), .04, pick(2, 1, 0)))
+        out.append(rbox("COUNTERWEIGHT", "concrete", (x1 - x0, 2 * y, h - .025), ((x0 + x1) / 2, 0, (a + b) / 2), .04, pick(1, 0, 0)))
         if near():
             for s in BOTH:                                            # the pockets a crane's hooks take it by, at both ends
                 q, zz = [c.k, h / 1.06], a + h * .5
@@ -1008,7 +1007,7 @@ def weight(v):
                 out += [K.laid(X.slab("WEIGHT POCKET", "dark", o if s < 0 else o, K.FLAT, -.004, .003, 0), w)]
                 if K.close():
                     out += X.written(f"{SAID[i]}", .10, ((x0 + x1) / 2 - .28 * c.k, s * y, zz + .30 * h), (0, s, 0), mat="ink")
-    out.append(rbox("WEIGHT FRAME", "blackpaint", (x2 - x1, 2 * y - .20, zs[-1] - zs[0] - .1), ((x1 + x2) / 2, 0, (zs[0] + zs[-1]) / 2), .03, pick(2, 0, 0)))
+    out.append(rbox("WEIGHT FRAME", "blackpaint", (x2 - x1, 2 * y - .20, zs[-1] - zs[0] - .1), ((x1 + x2) / 2, 0, (zs[0] + zs[-1]) / 2), .03, pick(1, 0, 0)))
     if near():
         for s in BOTH:
             out += X.ear("STAY EAR", rounded([(Xc(-5.95) - .2, zs[-1] - .12), (Xc(-5.95) + .2, zs[-1] - .12), (Xc(-5.95) + .13, zs[-1] + .32), (Xc(-5.95) - .13, zs[-1] + .32)], [0, 0, .12, .12], pick(4, 1, 1)), Y(1.62) + .08 * c.k, .03, mat=STEEL) if s > 0 else []
@@ -1026,7 +1025,7 @@ def diesel(v):
     z0, z1 = Z(8.02) - .06, Z(9.95)
     x0, x1, y0, y1 = Xc(-5.05), Xc(-3.10), -Y(2.05), Y(.55)
     H = z1 - z0
-    out.append(X.slab("COOLER HOUSE", "blackpaint", rounded([(y0 + .02, z0), (y1, z0), (y1, z1), (y0 + .02, z1)], [0, 0, .10, .16], pick(5, 2, 1)), FRONT, x0 + .06, x1, .03 if K.close() else 0, seg=2))
+    out.append(X.slab("COOLER HOUSE", "blackpaint", rounded([(y0 + .02, z0), (y1, z0), (y1, z1), (y0 + .02, z1)], [0, 0, .10, .16], pick(5, 2, 1)), FRONT, x0 + .06, x1, .03 if K.close() else 0, seg=1))
     s = -1
     out.append(X.slab("COOLER FRAME", "galv", rounded([(x0, z0 + .05), (x0 + 1.55 * k, z0 + .05), (x0 + 1.55 * k, z1 - .10), (x0, z1 - .10)], .06, pick(3, 1, 1)), SIDE, y0 - .05, y0 + .02, 0, holes=[[(x0 + .07, z0 + .12), (x0 + 1.55 * k - .07, z0 + .12), (x0 + 1.55 * k - .07, z1 - .17), (x0 + .07, z1 - .17)]] if near() else ()))
     if near():
@@ -1034,7 +1033,7 @@ def diesel(v):
         out += X.grille(x0 + .055, y0 + .15, y1 - .12, z0 + .15, z1 - .15, -1, 14)
         out += [rbox("COOLER TOP", "galv", (.62 * k, .5 * k, .30 * k), (x0 + .9 * k, y0 + .75 * k, z1 + .14 * k), .02, 1), rbox("COOLER TOP", "dark", (.52 * k, .4 * k, .01), (x0 + .9 * k, y0 + .75 * k, z1 + .295 * k), 0, 0)]
     q = Xc(-2.75)
-    out.append(rbox("CABINET", "white", (.80 * k, .60 * k, .82 * k), (Xc(-3.35), -Y(2.85), Z(8.02) + .10 + .30 * k), .02, pick(2, 0, 0)))
+    out.append(rbox("CABINET", "white", (.80 * k, .60 * k, .82 * k), (Xc(-3.35), -Y(2.85), Z(8.02) + .10 + .30 * k), .02, pick(1, 0, 0)))
     if K.close():
         out += [rbox("CABINET DOOR", "white", (.66 * k, .012, .66 * k), (Xc(-3.35), -Y(2.85) - .30 * k - .004, Z(8.02) + .10 + .30 * k), .004, 1), rbox("HANDLE", "blackpaint", (.03, .03, .14), (Xc(-3.35) + .24 * k, -Y(2.85) - .30 * k - .02, Z(8.02) + .10 + .30 * k), .008, 1)]
     for y in (.95, 1.30) if near() else (1.1,):                       # two pipes with their silencer
@@ -1044,9 +1043,9 @@ def diesel(v):
     return Model(X.flat(out))
 
 
-GLASS_CAB = port_cabs.Look(front=((.24, -.02), (.20, .06), (.0, .62), (.36, .97)), back=((.96, .90), (1.0, .60), (1.0, -.02)), round_=(.04, .3, .10, .10, .09, .8, .04), panes=((1, 2), (2, 3)),
-                           left=(("pane", .06, .30, .30), ("door", .36, .92, .03)), right=(("pane", .05, .47, .12), ("pane", .52, .95, .40)), rear=.40, posts=.062, frame="white", roof="white", over=(-.30, .02, .02), high=.05, pad=False, mirrors=0, lamps=0, seat=.62)
-WHITE_CAB = port_cabs.Look(front=((.03, -.02), (.0, .05), (.0, .60), (.07, .97)), back=((.98, .97), (1.0, .60), (1.0, -.02)), round_=(.03, .05, .9, .07, .06, .8, .03), panes=((1, 2), (2, 3)),
+GLASS_CAB = port_cabs.Look(front=((.225, -.02), (.0, .62), (.36, .97)), back=((.96, .90), (1.0, .60), (1.0, -.02)), round_=(.07, .10, .07, .07, .8, .07), panes=((0, 1), (1, 2)),
+                           left=(("pane", .06, .30, .30), ("door", .36, .92, .03)), right=(("pane", .05, .47, .12), ("pane", .52, .95, .40)), rear=.40, posts=.062, frame="white", roof="white", over=(-.30, .02, .02), high=.075, pad=False, mirrors=0, lamps=0, seat=.62)
+WHITE_CAB = port_cabs.Look(front=((.0, -.02), (.0, .60), (.07, .97)), back=((.98, .97), (1.0, .60), (1.0, -.02)), round_=(.07, .9, .07, .07, .8, .07), panes=((0, 1), (1, 2)),
                            left=(("pane", .05, .33, .34), ("door", .38, .94, .03)), right=(("pane", .05, .50, .10), ("pane", .55, .95, .34)), rear=.40, posts=.070, frame="white", roof="white", over=(.10, .05, .04), high=.08, pad=False, mirrors=0, lamps=0, seat=.60)
 CAB_HIGH = 2.45
 
@@ -1058,8 +1057,11 @@ def tall_cab(look, bars=True):
     make_ = port_cabs.cab(look)
 
     def make(w):
-        """What is inside is drawn plainer: it is looked at through glass, 24 m up."""
+        """What is inside is drawn plainer: it is looked at through glass, 24 m up; the frame's round edges run through only when drawn fine."""
         m = make_(w)
+        if w.near and not w.close:
+            fine, shell = make_(SimpleNamespace(**{**vars(w), "level": "close", "close": True})), ("CAB FRAME", "CAB DOOR")
+            m.parts = [p for p in m.parts if p.name not in shell] + [p for p in fine.parts if p.name in shell]
         if w.close:
             plain = make_(SimpleNamespace(**{**vars(w), "level": "near", "close": False}))
             inner = lambda p: p.name.startswith(INSIDE)              # noqa: E731
@@ -1086,7 +1088,7 @@ def tall_cab(look, bars=True):
                     p = A + (B - A) * t + o
                     out.append(tube("CAB BARS", "white", [(p[0], f.c - f.w + .06, p[1]), (p[0], f.c + f.w - .06, p[1])], .013, pick(6, 4, 3)))
             x = f.x1 - f.L
-            out += [rbox("CAB COOLER", "white", (.42, .80, .62), (x - .23, f.c - .2, f.z0 + 1.45), .02, pick(2, 0, 0))]
+            out += [rbox("CAB COOLER", "white", (.42, .80, .62), (x - .23, f.c - .2, f.z0 + 1.45), .02, pick(1, 0, 0))]
             out += X.grille(x - .445, f.c - .5, f.c + .1, f.z0 + 1.22, f.z0 + 1.68, -1, 8)
             out += [bar("CAB FOOT", STEEL, (x + .1, f.c + s * (f.w - .15), f.z0 - .05), (f.x1 - .5, f.c + s * (f.w - .15), f.z0 - .05), .12, .10) for s in BOTH]
         m.parts += X.flat(out)
@@ -1122,7 +1124,7 @@ def box_house(m, v, c) -> list:
     P = lambda *q: [tuple(c.P(*p)) for p in q]                        # noqa: E731
     out += X.box("MACHINE FRAME", P((-5.6, 5.40), (3.3, 5.40)), P((-5.6, 5.10), (-4.2, 4.62), (2.2, 4.62), (3.3, 5.05)), Y(3.3), mat=STEEL, plate=.03, lip=.03, t=.02)
     y1 = Y(3.10)
-    out.append(X.slab("HOUSE", PAINT, P(*WALL), SIDE, -y1, y1, .03 if K.close() else 0, seg=2))
+    out.append(X.slab("HOUSE", PAINT, P(*WALL), SIDE, -y1, y1, .03 if K.close() else 0, seg=1))
     zr, z0, zl = Z(9.15), Z(5.30), Z(7.35)
     rear = lambda z: float(np.interp(z, [Z(6.05), zr], [Xc(-5.30), Xc(-4.85)]))      # noqa: E731
     if not near():
@@ -1283,7 +1285,7 @@ def leaning_weight(v, c) -> Model:
     b = lambda z: float(np.interp(z, (5.55, 9.75), (-6.55, -5.75)))      # noqa: E731
     for i, (p, q) in enumerate(zip(zs, zs[1:])):
         o = [tuple(c.P(b(p), p)), *([tuple(c.P(a(p), p)), tuple(c.P(a(6.05), 6.05))] if i == 0 else [tuple(c.P(a(p), p))]), tuple(c.P(a(q), q - .012)), tuple(c.P(b(q), q - .012))]
-        out.append(X.slab("COUNTERWEIGHT", MAST, K._ccw(np.array(o)), SIDE, -y, y, .03 if K.close() else 0, seg=2))
+        out.append(X.slab("COUNTERWEIGHT", MAST, K._ccw(np.array(o)), SIDE, -y, y, .03 if K.close() else 0, seg=1))
         if near():
             for s in BOTH:
                 x = (a((p + q) / 2) + b((p + q) / 2)) / 2
@@ -1304,7 +1306,7 @@ def roof_things(v, c) -> list:
     Xc, Y, k, z = c.X, c.Y, c.k, c.Z(9.15) - .01
     out = []
     x0, x1, y0, y1, h = Xc(-1.9), Xc(1.4) - .6 * k, Y(1.62), Y(2.85), .72 * k
-    out.append(rbox("COOLER HOUSE", "grey", (x1 - x0, y1 - y0, h), ((x0 + x1) / 2, (y0 + y1) / 2, z + h / 2), .03, pick(2, 1, 0)))
+    out.append(rbox("COOLER HOUSE", "grey", (x1 - x0, y1 - y0, h), ((x0 + x1) / 2, (y0 + y1) / 2, z + h / 2), .03, pick(1, 0, 0)))
     if near():
         out += X.louvres("COOLER SLATS", x0 + .10, x1 - .10, z + .10, z + h - .12, pick(8, 4, 2), y1 + .012, 1, .06, mat="blackpaint")
         for f in (.27, .73):                                          # two fans that blow up
@@ -1316,7 +1318,7 @@ def roof_things(v, c) -> list:
         q, yy, z2 = Xc(x), -Y(1.95), z + 1.75 * k
         out += [tube("EXHAUST", "galv", [(q, yy, z - .02), (q, yy, z2)], .085 * k, pick(20, 9, 4)), revolve("EXHAUST", "castiron", [(0, z + .25 * k), (.15 * k, z + .29 * k), (.15 * k, z2 - .45 * k), (0, z2 - .4 * k)], pick(20, 9, 4), "z").moved(t=(q, yy, 0)),
                 revolve("EXHAUST", "dark", [(0, z2 + .001), (.07 * k, z2 + .001), (.07 * k, z2 + .004), (0, z2 + .004)], pick(16, 8, 3), "z").moved(t=(q, yy, 0))]
-    out.append(rbox("CABINET", "white", (.9 * k, .55 * k, .75 * k), (Xc(.35), -Y(2.3), z + .375 * k), .02, pick(2, 0, 0)))
+    out.append(rbox("CABINET", "white", (.9 * k, .55 * k, .75 * k), (Xc(.35), -Y(2.3), z + .375 * k), .02, pick(1, 0, 0)))
     if near():
         out += [rbox("DOOR GAP", "dark", (.010, .006, .62 * k), (Xc(.35), -Y(2.3) - .276 * k, z + .375 * k), 0, 0), rbox("HANDLE", "blackpaint", (.03, .03, .12), (Xc(.35) + .10, -Y(2.3) - .29 * k, z + .38 * k), .006, 1)]
     return out
@@ -1382,7 +1384,7 @@ def slide(v):
 def sleeve(v):
     """The end of a support beam with its foot's square sleeve, 0 = the foot's middle at the beam's height, x outwards."""
     a, z0, z1 = .31, 1.02 - v.drop, 1.72 + .43 + 1.15 - v.drop
-    out = [rbox("BEAM", STEEL, (v.long - a + .02, v.wide, v.high), (-(v.long + a) / 2, 0, 0), .012, pick(1, 0, 0)), rbox("FOOT SLEEVE", STEEL, (2 * a, 2 * a, z1 - z0), (0, 0, (z0 + z1) / 2), .02, pick(2, 1, 0))]
+    out = [rbox("BEAM", STEEL, (v.long - a + .02, v.wide, v.high), (-(v.long + a) / 2, 0, 0), .012, pick(1, 0, 0)), rbox("FOOT SLEEVE", STEEL, (2 * a, 2 * a, z1 - z0), (0, 0, (z0 + z1) / 2), .02, pick(1, 0, 0))]
     if near():
         out += [rbox("FOOT SLEEVE", STEEL, (2 * a + .07, 2 * a + .07, .05), (0, 0, z), .008, pick(1, 0, 0)) for z in (z0 + .03, z1 - .03)]
         out += [X.turned("FOOT CAP", "castiron", [(0, 0), (.17, 0), (.17, .05), (.13, .10), (0, .10)], pick(20, 8, 5)).moved(np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]]), (0, 0, z1))]

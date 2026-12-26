@@ -29,7 +29,7 @@ def hook(v):
         out.append(X.slab("HOOK BEAM", RED, rounded(o, r, pick(5, 2, 1)), FRONT, *sorted((s * .17 * k, s * .215 * k)), .006 if K.close() else 0, seg=1))
     out.append(X.slab("HOOK BEAM", RED, K.grown(np.asarray(rounded(o, r, pick(4, 1, 1))), -.03 * k), FRONT, -.18 * k, .18 * k, 0))
     h = [(-.42 * k, zb + .24 * k), (.42 * k, zb + .24 * k), (.33 * k, zb + .74 * k), (-.33 * k, zb + .74 * k)]
-    out.append(X.slab("SWIVEL DRIVE", RED, rounded(h, .03 * k, pick(4, 1, 1)), FRONT, -.23 * k, .23 * k, .03 * k if K.close() else 0, seg=2))
+    out.append(X.slab("SWIVEL DRIVE", RED, rounded(h, .03 * k, pick(4, 1, 1)), FRONT, -.23 * k, .23 * k, .03 * k if K.close() else 0, seg=1))
     if near():
         out += [rbox("SWIVEL DRIVE", "dark", (.004, .40 * k, .22 * k), (s * .231 * k, 0, zb + .50 * k), 0, 0) for s in BOTH]
         out += [rbox("SWIVEL DRIVE", RED, (.014, .42 * k, .012), (s * .236 * k, 0, zb + .42 * k + .05 * k * i), 0, 0) for s in BOTH for i in range(4)]
@@ -64,7 +64,7 @@ def horns(k, zy) -> list:
     A = np.linspace(172, 394, pick(26, 12, 6))
     h = np.interp(A, (172, 200, 265, 330, 372, 394), (.078, .090, .135, .105, .062, .022)) * k      # half as wide as it is there, and half as thick
     g = np.interp(A, (172, 200, 265, 330, 372, 394), (.080, .088, .105, .085, .055, .022)) * k
-    m = pick(14, 8, 4)
+    m = pick(14, 10, 4)
     T = np.radians(np.arange(m) * 360 / m + 180 / m)
     c, d = np.sign(np.cos(T)) * np.abs(np.cos(T)) ** .75, np.sign(np.sin(T)) * np.abs(np.sin(T)) ** .75      # a section between a circle and a square
     for s in BOTH:
