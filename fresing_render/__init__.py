@@ -211,6 +211,8 @@ def register():
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import render_pace
     render_pace.register()                   # task 0567: Settings > Graphics card while rendering (get / set only)
+    from .blender import ops_server
+    ops_server.register()                    # task 0878b: the render server's fields (get / set only)
     from .blender import finish_view
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
@@ -663,6 +665,8 @@ def unregister():
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
+    from .blender import ops_server
+    ops_server.unregister()                  # task 0878b
     from .blender import render_pace
     render_pace.unregister()                 # task 0567
     from .blender import ops_settings

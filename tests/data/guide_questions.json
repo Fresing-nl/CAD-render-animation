@@ -375,6 +375,7 @@
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["cables from the ground into the ground", ["ground-cables"]],
  ["bury a cable in a trench", ["ground-cables"]],
+ ["render on my other computer", ["render-server"]],
  ["cable passes the sheave on the wrong side", ["draw-cable", "cables"]],
  ["the wire does not reach its load", ["cables"]],
  ["how fast can the real crane move", ["real-speed"]],

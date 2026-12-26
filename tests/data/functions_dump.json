@@ -586,6 +586,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -1081,6 +1082,7 @@
 "poses.pose",
 "queue.again",
 "queue.schemes",
+"queue.server",
 "queue.start_later",
 "queue.still",
 "queue.time_first",
@@ -12059,6 +12061,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Graphics card"
+},
+{
+"id": "queue.server",
+"title": "Render on a server of your own: your other computer's graphics cards, this PC stays free",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "render_on",
+"guide": "render-server",
+"tour": [
+"renderserver"
+],
+"pccheck": [
+"queue.server"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render server"
 },
 {
 "id": "queue.schemes",

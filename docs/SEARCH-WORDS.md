@@ -68,6 +68,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | which way is plus, positive direction, plus is up, goes down instead of up, reverse direction, rides on, mounted on | #motion |
 | blender button, full blender, blender switch, switch to blender, back to fresing, pill | #blender-switch |
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
+| server, render farm, other computer, second pc, two graphics cards, several graphics cards, remote, network render, tailscale, vpn | #render-server |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
