@@ -121,7 +121,7 @@ def digging(v):
 
 def beam(s) -> np.ndarray:
     """The box beam at the upper rim, running out onto the back."""
-    return rounded(np.array([(.150, -.050), (.300, .002), (.300, .36), (.252, .36), (.205, .22), (.150, .10)]) * s, np.array([.03, 0, 0, 0, .25, .06]) * s, pick(5, 2, 1))
+    return rounded(np.array([(.150, -.050), (.300, .002), (.300, .36), (.252, .36), (.205, .22), (.150, .10)]) * s, np.array([.03, 0, 0, 0, .25, .06]) * s, pick(8, 2, 1))
 
 
 def ears(W, s, k, y0, wear) -> list:

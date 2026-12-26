@@ -398,7 +398,13 @@ def tube(name, mat, pts, r, n=10, node="body", closed=False, **more):
         return _tube(name, mat, pts, r, n, node, closed, **more)
     P = np.asarray(pts, float)
     P = P[np.concatenate([[True], np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6])]
-    t = np.roll(P, -1, 0) - np.roll(P, 1, 0) if closed else np.gradient(P, axis=0)
+    d = np.diff(np.concatenate([P[-1:], P, P[:1]]) if closed else P, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    if not closed:
+        d = np.concatenate([d[:1], d, d[-1:]])
+    if (np.einsum("ij,ij->i", d[:-1], d[1:]) < .82).any():            # a sharp corner stays one
+        return _tube(name, mat, pts, r, n, node, closed)
+    t = d[:-1] + d[1:]                                                # half way between the piece before and the one after
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     u = np.cross((0, 0, 1.0) if abs(t[0][2]) < .9 else (1.0, 0, 0), t[0])
     a, V, N, k = 2 * np.pi * np.arange(n) / n, [], [], len(P)
