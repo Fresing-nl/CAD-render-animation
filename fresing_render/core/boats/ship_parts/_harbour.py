@@ -20,8 +20,8 @@ def geo_of(cls, v):
     return cls(v.length, v.beam, v.depth, v.draught)
 
 
-def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limits=(94000, 40000, 3600), name=None, stern=None, size=.42, port=.2, marks=(), logo=None, **kw) -> Hull:
-    """``geo(L, B, D, T)`` has ``.form()``; ``draw(v, g, f, parts, moves, lamps)`` adds all that is fixed to her. ``name`` / ``stern`` = f(g) -> (x, z) / (y, z)."""
+def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limits=(94000, 40000, 3600), name=None, stern=None, size=.42, port=.2, marks=(), logo=None, high=None, **kw) -> Hull:
+    """``geo(L, B, D, T)`` has ``.form()``; ``draw(v, g, f, parts, moves, lamps)`` adds all that is fixed to her. ``high(g)`` = where her draught marks end. ``name`` / ``stern`` = f(g) -> (x, z) / (y, z)."""
     def make(v):
         g, f = geo_of(geo, v), form(v)
         M = f.solid((v.pick(80, 40, 12), v.pick(200, 90, 30)))
@@ -34,7 +34,7 @@ def hull(i, label, geo, draw, extent, fields=(), far=None, ships=(5, 100), limit
                 if p.name == "BULWARK":
                     W[1].append(p.T + sum(len(q) for q in W[0]))
                     W[0].append(p.V)
-            S.names(parts, {"name": v.name, "port": v.port}, np.concatenate(W[0]), np.concatenate(W[1]), name(g), stern(g) if stern else None, size, port, keel=-f.draught, marks=[q(g) for q in marks], top=(lambda x: f.deck(x) - .25))
+            S.names(parts, {"name": v.name, "port": v.port}, np.concatenate(W[0]), np.concatenate(W[1]), name(g), stern(g) if stern else None, size, port, keel=-f.draught, marks=[q(g) for q in marks], top=((lambda x: high(g)) if high else (lambda x: f.deck(x) - .25)))
         return Model(K.dressed(K.seen(parts + G.held(parts))), (V, T), lamps, moves, logo(g, f) if logo else [])
 
     def ext(v):
