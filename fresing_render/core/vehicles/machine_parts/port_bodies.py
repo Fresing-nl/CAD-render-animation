@@ -115,7 +115,7 @@ def skirt_boxes(b, x0, x1, y, z0, z1, s, name, mat="blackpaint"):
     if K.close():
         for z in (z0 + (z1 - z0) * .2, z0 + (z1 - z0) * .8):
             b.add(*X.hinge((x0, y + s * .008, z), (0, 0, 1), (0, s, 0), .09, .009, .035, mat))
-        b.add(X.slab("COVER LATCH", "plastic", rounded([(x1 - .10, (z0 + z1) / 2 - .05), (x1 - .05, (z0 + z1) / 2 - .05), (x1 - .05, (z0 + z1) / 2 + .05), (x1 - .10, (z0 + z1) / 2 + .05)], .010, 3), SIDE, *sorted((y + s * .008, y + s * .018)), .003))
+        b.add(X.slab("COVER LATCH", "plastic", rounded([(x1 - .10, (z0 + z1) / 2 - .05), (x1 - .05, (z0 + z1) / 2 - .05), (x1 - .05, (z0 + z1) / 2 + .05), (x1 - .10, (z0 + z1) / 2 + .05)], .010, 3), SIDE, *sorted((y + s * .008, y + s * .018)), 0))
 
 
 def skin(v, L, xs, zs, half, hood, arch):
@@ -306,14 +306,14 @@ def truck(L):
         zt = 2 * R + .09                                              # the front fenders, the walk along the hood
         zs, za, zh = .30 + .10 * (R > .7), 2 * Rr + .10, max(n["hood"], 2 * Rr + .34)
         near = X.near()
-        g, m_ = pick(11, 8 if old else 5, 1), pick(12, 10, 1)
+        g, m_ = pick(11 if old else 8, 10 if old else 5, 1), pick(12, 13, 1)
         c0, c1 = v.seat[0] - v.room[0] / 2, v.seat[0] + v.room[0] / 2  # the cab's back and front
         ch = v.room[1] / 2
         xe = -R - .10                                                 # the sides' front end, over the bottom
         # ---- the skin: over the rear wheels, then falling forwards
         cut = min(L.cut, -(x0 + wb) - .22 if old else L.cut)
         o = [(xa + .04, -half), (xa + .04, half), (x0 + cut, half), (x0, half - cut * 1.15), (x0, -half + cut * 1.15), (x0 + cut, -half)]
-        M = X.cushion(o, [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6], TOP, za, zh, (L.edge * .5, L.crown), pick(14, 7 if old else 5, 1), g)
+        M = X.cushion(o, [0, 0, L.corner * 1.6, L.corner, L.corner, L.corner * 1.6], TOP, za, zh, (L.edge * .5, L.crown), pick(14, 6 if old else 5, 1), g)
         xm = max(c1 + .15, xa + .50 if old else -99)                                                 # from here the upper edge falls
         if old:                                                       # two legs like fenders with a recess between them
             side = [(xa - .02, zs), (xa + .34, zs), (xa + .30, zt * .60), (xa + .62, zt - .02), (xe - .30, zt - .02), (xe - .16, zt * .62), (xe - .20, zs), (xe, zs), (xe + .10, zt + .015), (xm, zt + .015), (xm - .30, zh), (xa - .02, zh)]

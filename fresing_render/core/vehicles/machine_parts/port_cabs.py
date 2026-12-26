@@ -252,14 +252,16 @@ def outside(f, fronts, leaves, door) -> list:
 
 
 def lamps(m, f):
+    from .port_masts import lamp
     k, c = f.k, f.c
     (x0, x1), y = roof_line(f), f.w + k.over[2]
     z1 = f.top + f.k.high * .55 - f.k.high - .058                     # they hang under the roof's front edge
     spots = [(x1 - .045, s * (y - .09 - .17 * i), 1, f"cab_front_{'l' if s > 0 else 'r'}{i + 1}") for s in BOTH for i in range(k.lamps)]
     spots += [(x0 + .045, s * (y - .10), -1, f"cab_rear_{'l' if s > 0 else 'r'}") for s in BOTH]
     for xx, yy, way, name in spots:
-        with X.level("near" if K.close() else "light"):
-            K.work_lamp(m, name, (xx + way * .018, c + yy, z1 + (.002)), (way, 0, -.15), size=(.125, .085, .055), bow=False)
+        draw = lamp if K.close() else K.work_lamp
+        with X.level("close" if K.close() else "light"):
+            draw(m, name, (xx + way * .018, c + yy, z1 + (.002)), (way, 0, -.15), size=(.125, .085, .055), bow=False)
         m.parts += few(rbox("LAMP BRACKET", "blackpaint", (.035, .05, .028), (xx - way * .015, c + yy, z1 + .050), .003, 1))
 
 
