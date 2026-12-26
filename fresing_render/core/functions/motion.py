@@ -157,6 +157,11 @@ fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'
    title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
    family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
    pccheck=("motion.soil",), since="0.2.676")
+# task 0916a: a vehicle on a drive ground with one click
+fn(id="motion.test_drive", order=2329.3, task_ws=('animator', 'builder', 'video'), short="Test drive", headline=True,
+   title="Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+   family="motion", panel="FRESING_PT_drive", button="fresing.test_drive", text="Test drive…", guide="test-drive",
+   tour=("test_drive",), pccheck=("motion.test_drive",), since="0.2.693")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",

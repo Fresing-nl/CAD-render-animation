@@ -2336,6 +2336,24 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.test_drive",
+   "title": "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller",
+   "since": "0.2.693",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_test_drive",
+   "code": "65210b4f904d24b8"
+  },
+  {
    "id": "motion.drive_live_wheels",
    "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
    "since": "0.2.691",
@@ -8372,6 +8390,7 @@
   "motion_soil",
   "motion_spool",
   "motion_swivel",
+  "motion_test_drive",
   "motion_toolchange",
   "motion_track_drive",
   "motion_track_sets",
@@ -8694,6 +8713,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.test_drive",
    "motion.drive_live_wheels",
    "animation.hand_keys",
    "animation.together",
@@ -9017,6 +9037,9 @@
    "motion.drive_device": [
     "import.crane"
    ],
+   "motion.test_drive": [
+    "import.crane"
+   ],
    "render.gpu": [
     "import.crane"
    ],
@@ -9315,6 +9338,7 @@
     "motion.drive_live",
     "motion.drive_device",
     "motion.soil",
+    "motion.test_drive",
     "motion.drive_live_wheels",
     "animation.hand_keys",
     "animation.together",
@@ -9834,6 +9858,7 @@
     "tour.soil",
     "tour.drive_device",
     "tour.soil_hand",
+    "tour.test_drive",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -10095,6 +10120,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.test_drive",
    "motion.drive_live_wheels",
    "animation.hand_keys",
    "animation.together",

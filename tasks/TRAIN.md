@@ -9,16 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0869b · claude/focused-allen-ljg4j6 · 484c5638a2f73733c02c2fd202f1150b60253c01 · run 51990288166 · queued 26 Dec 20:17
+task 0854e · claude/awesome-darwin-53j6vm · 98a27b256eee951a0cb749d1c32bc4d3595b00cb · run 51991600898 · queued 26 Dec 20:27
+task 0858d · claude/trusting-hamilton-gwjnld · 882ee59f77dde3877c8fe0d722e616190659b18e · run 51996439818 · queued 26 Dec 20:37
 
 ## On the train
 
-train 0.2.693 · train/0.2.693 · 64fd94d35cd137cf5e4b5769a10e9e8e7a0bdec3 · tasks 0916a · started 26 Dec 19:43
-task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c9400e18 · run 51979550095 · queued 26 Dec 19:12
+main red: run 51995048644 · since 26 Dec 20:21 (no new train until main's run is green)
 
 ## Left the train
 
-- 26 Dec 06:19 task 0851e sent back: a conflict with main in fresing_render/blender/lay_window.py, fresing_render/blender/ops_drawn.py, fresing_render/blender/round_parts.py – merge main into your branch, push, queue again
-- 26 Dec 06:19 task 0807e sent back: a conflict with main in docs/guide/150-demo.md, docs/img/app_after_import.png, docs/img/condition.jpg – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0904b sent back: a conflict with main in fresing_render/blender/instructions.py, fresing_render/blender/render.py – merge main into your branch, push, queue again
 - 26 Dec 06:19 task 0906a sent back: a conflict with main in fresing_render/core/mapdata.py, fresing_render/core/place_store.py, fresing_render/core/real_place.py – merge main into your branch, push, queue again
 - 26 Dec 06:23 task 0803c waits for the next train: a conflict with task(s) 0912, 0880a, 0856e in CLAUDE.md, fresing_render/blender/joints.py, fresing_render/blender/ui_motion.py, which are not on main yet
@@ -47,3 +47,5 @@ task 0916a · claude/quirky-einstein-wk8thx · 8660455a0f568c2dfafaaf66ca20ab50c
 - 26 Dec 19:22 task 0626b sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:22 task 0857g sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:42 train 0.2.692 landed on main: tasks 0831a, 0856f, 0833d (56bcae8)
+- 26 Dec 20:10 train 0.2.693 landed on main: tasks 0916a (6202fb3)
+- 26 Dec 20:21 main red in run 51995048644 after a re-run (fresing_render/__init__.py, fresing_render/blender/registry.py, fresing_render/blender/vehicle_crane.py, fresing_render/core/vehicles/__init__.py, fresing_render/core/vehicles/forklifts.py): no new train until main is green – the fix goes in by the claim path
