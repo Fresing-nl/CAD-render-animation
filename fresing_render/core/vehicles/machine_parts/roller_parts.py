@@ -176,7 +176,7 @@ def dish(R, b, q, mat, nuts) -> list:
         P = [P[i] for i in (0, 1, 5, 6, 7, 8, 10, 12, 14)]
     out = [ring("RIM", mat, P, n, 34)]
     h = .34 * q
-    out.append(ring("HUB", "greypaint", [(0, d - .05), (h, d - .05), (h, d + .05), (h * .86, d + .066), (h * .55, d + .070), (h * .5, d + .10), (0, d + .10)] if K.close() else [(0, d - .05), (h, d - .05), (h, d + .06), (0, d + .09)], pick(36, 12, 9), 30))
+    out.append(ring("HUB", "greypaint", [(0, d - .05), (h, d - .05), (h, d + .05), (h * .86, d + .066), (h * .55, d + .070), (h * .5, d + .10), (0, d + .10)] if K.close() else [(0, d - .05), (h, d - .05), (h, d + .06), (0, d + .06)], pick(36, 12, 9), 30))
     if K.close():
         for i in range(nuts):
             a = 2 * math.pi * i / nuts

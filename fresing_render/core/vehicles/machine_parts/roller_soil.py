@@ -106,7 +106,7 @@ def rear(q):
                 b.add(rbox("REAR LAMP", "plastic", (.05, .27, .10), (x0 - .034, y, z1 - .13 * s), .012 if K.close() else 0, 1 if K.close() else 0))
                 for i, (nm, fn, mm) in enumerate((("indicator_rear", "indicator", "lens_amber"), ("stop", "stop", "lens_red"), ("tail", "tail", "lens_red"))):
                     b.lamp("REAR LAMP", f"{nm}.{'L' if e > 0 else 'R'}", fn, (.012, .070, .072), (x0 - .062, y + e * (.080 - .080 * i), z1 - .13 * s), (-1, 0, 0), .006, mm, **({"function": "left" if e > 0 else "right"} if fn == "indicator" else {}))
-                b.add(*few(X.slab("REFLECTOR", "lens_red", K.circle(e * yt * .40, z1 - .13 * s, .032, 20), K.sym and np.array([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]]), x0 - .024, x0 - .015, .002)))
+                b.add(*few(X.slab("REFLECTOR", "lens_red", K.circle(e * yt * .40, z1 - .13 * s, .032, 20), np.array([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]]), x0 - .024, x0 - .015, .002)))
             b.add(*(X.slab("TOW EYE", q.tail, rounded([(x0 + .02, .11), (x0 - .09, .055), (x0 - .09, -.055), (x0 + .02, -.11)], [.01, .045, .045, .01], pick(6, 2, 1)), TOP, z - .010, z + .010, pick(.003, 0, 0), seg=1) for z in (z0 + .12 * s, z0 + .25 * s)), tube("TOW PIN", "zinc", [(x0 - .050, 0, z0 + .08 * s), (x0 - .050, 0, z0 + .29 * s)], .016, pick(12, 6, 4)))
         # ---- fenders over the rear wheels
         Rf = R2 + .075

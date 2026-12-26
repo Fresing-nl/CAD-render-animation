@@ -59,7 +59,7 @@ def body(q):
         # ---- the ballast box: over the wheels in front and behind, down between them
         P = [(xf, zb), (xf, zf - q.fall * s - .02), (xf - .42 * s, zf), (xh - .02, zf), (xh - .02, zb), (p["x0"], zb), (p["x0"], p["low"]), (p["x1"], p["low"]), (p["x1"], zb)] if q.fall else [(xf, zb), (xf, zf), (xh - .02, zf), (xh - .02, zb), (p["x0"], zb), (p["x0"], p["low"]), (p["x1"], p["low"]), (p["x1"], zb)]
         k = 1.2 * e
-        rr = [k, max(q.nose * s, k), .10 * s, k, k, .02, .10 * s, .10 * s, .02] if q.fall else [k, k, k, k, .02, .05, .05, .02]
+        rr = [k, max(q.nose * s, k), .40 * s, k, k, .02, .10 * s, .10 * s, .02] if q.fall else [k, k, k, k, .02, .05, .05, .02]
         xs1, xs0 = p["x1"] - .22 * s, p["x1"] - .22 * s - .44         # the steps let into its side
         cuts = [m3.Manifold.cube((xs1 - xs0, .30, zf - p["low"] + .2)).translate((xs0, y - .15, p["low"] - .1)) for y in (w - .05, -w + .05)] if near else []
         hatch = rounded([(p["x0"] + .16 * s, p["low"] + .16 * s), (xs0 - .14 * s, p["low"] + .16 * s), (xs0 - .14 * s, zb - .06 * s), (p["x0"] + .16 * s, zb - .06 * s)], .05, pick(5, 1, 1))

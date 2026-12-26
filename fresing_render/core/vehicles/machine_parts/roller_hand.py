@@ -35,17 +35,17 @@ def closed(b, v, p, bow=None):
     L, h, e = x1 - x0, zt - z0, .020 * s + .004
     P = [(x1, z0), (x1 - .05 * L, zt - .16 * h), (x1 - .24 * L, zt), (x0 + .10 * L, zt), (x0, zt - .14 * h), (x0, z0)]
     o = rounded([(x0 + .09 * L, z0 + .09 * h), (x1 - .16 * L, z0 + .09 * h), (x1 - .25 * L, zt - .15 * h), (x0 + .09 * L, zt - .19 * h)], .03, pick(5, 1, 1))
-    pk = [(x0 + .14 * L, x0 + .44 * L, z0 + .17 * h, z0 + .60 * h, 6)]
+    pk = [(x0 + .14 * L, x0 + .44 * L, z0 + .17 * h, z0 + .52 * h, 6)]
     b.add(*shell("HOOD", "body", P, [1.3 * e, .10 * L, .12 * L, .08 * L, .08 * L, 1.3 * e], w, e, gaps=(o,), pockets=pk, back=(w * .62, z0 + .16 * h, z0 + .62 * h, 7)))
     for y in BOTH:
-        xa, xb = (x0 + .46 * L, x1 - .21 * L) if bow is None else (bow + .022, x1 - .19 * L)        # between the louvres (or the bow it is lifted by) and the cover's seam
-        b.add(*letters(name(v), min(.17 * h, (xb - xa) / 4.2), ((xa + xb) / 2, y * (w + .0008), z0 + .44 * h), (0, y, 0)))
+        xa, xb = x0 + .115 * L, (x1 - .25 * L if bow is None else bow - .030)        # over the louvres, inside the cover's seam (and behind the bow it is lifted by)
+        b.add(*letters(name(v), min(.14 * h, (xb - xa) / 6.0), ((xa + xb) / 2, y * (w + .0008), z0 + .655 * h), (0, y, 0)))
         if X.near():
             b.add(*latch(x1 - .23 * L, y * w, z0 + .17 * h, y))
     if X.near():
         b.add(*[q.moved(aim((0, 0, 1)), (x1 - .40 * L, .35 * w, zt - .002)) for q in (X.turned("TANK CAP", "plastic", [(0, 0), (.034, 0), (.034, .020), (.028, .026), (0, .026)], pick(24, 10, 5)),)])
         xe, ye = x0 + .24 * L, -.42 * w                               # the exhaust: a short pipe out of the cover, bent back
-        b.add(*few(X.slab("EXHAUST COLLAR", "steel", K.circle(xe, ye, .030, 24), TOP, zt - .002, zt + .004, .001)), tube("EXHAUST", "worn", bent([(xe, ye, zt - .01), (xe, ye, zt + .050), (xe - .055, ye, zt + .072)], .030, pick(7, 2, 1)), .016, pick(16, 7, 4)))
+        b.add(*few(X.slab("EXHAUST COLLAR", "steel", K.circle(xe, ye, .030, 24), TOP, zt - .002, zt + .004, .001)), tube("EXHAUST", "worn", bent([(xe, ye, zt - .01), (xe, ye, zt + .050), (xe - .055, ye, zt + .072)], .030, pick(7, 4, 1)), .016, pick(16, 7, 4)))
     b.boxes += [((L, 2 * w, h), ((x0 + x1) / 2, 0, (z0 + zt) / 2))]
 
 
@@ -214,7 +214,7 @@ def handle(loop):
         out = []
         P = lambda u, y, f=0.0: (at(u, f)[0], y, at(u, f)[1])         # noqa: E731
         for y in BOTH:
-            out.append(tube("HANDLE BAR", "body" if loop else "blackpaint", bent([P(.02, y * w), P(.62 * L, y * w), P(L, y * (w + (.05 if loop else .0)), .06), *([P(L, 0, .06)] if loop else [])], .09, pick(8, 3, 1)), r, pick(14, 7, 4)))
+            out.append(tube("HANDLE BAR", "body" if loop else "blackpaint", bent([P(.02, y * w), P(.62 * L, y * w), P(L, y * (w + (.05 if loop else .0)), .06), *([P(L, 0, .06)] if loop else [])], .09, pick(14, 6, 1)), r, pick(14, 7, 4)))
             out.append(X.slab("HANDLE EYE", "castiron", K.circle(A[0], A[1], .024 * s ** .5 + .006, pick(24, 9, 5)), SIDE, y * w - .012, y * w + .012, 0))
             if near:
                 q = (L, L - .13) if not loop else ()
@@ -237,7 +237,7 @@ def handle(loop):
                        X.turned("HOUR METER", "ink", [(0, 0), (.020, 0), (.020, .004), (0, .004)], 24).moved(aim((g[0], 0, g[1])), top(.012, -.024, .020)),
                        X.turned("KEY SWITCH", "zinc", [(0, 0), (.010, 0), (.010, .008), (0, .008)], 14).moved(aim((g[0], 0, g[1])), top(-.030, .010, .020)))
             # the lever for forwards and backwards, the throttle's lever and its cable
-            out.append(tube("TRAVEL LEVER", "zinc", bent([P(.80 * L, -.062, .03), P(.86 * L, -.062, .16), P(.90 * L, -.062, .165)], .03, pick(6, 2, 1)), .006, pick(8, 5, 3)))
+            out.append(tube("TRAVEL LEVER", "zinc", bent([P(.80 * L, -.062, .03), P(.86 * L, -.062, .16), P(.90 * L, -.062, .165)], .03, pick(6, 4, 1)), .006, pick(8, 5, 3)))
             out += few(X.turned("LEVER KNOB", "rubber", [(0, -.016), (.012, -.012), (.016, 0), (.012, .012), (0, .016)], 16).moved(aim((d[0], 0, d[1])), P(.90 * L + .008, -.062, .165)))
             out.append(tube("CABLE", "hose", K.through([P(.76 * L, .02, .03), P(.60 * L, .4 * w, -.01), P(.44 * L, .8 * w, .022), P(.10 * L, .86 * w, .020)], pick(.02, .10, .2)), .0055, pick(8, 4, 3)))
         return out

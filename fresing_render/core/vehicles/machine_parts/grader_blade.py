@@ -41,7 +41,7 @@ def drawbar(v):
     o = [(x0 - .22 * s, .050 * s), (x0 - .30 * s, .085 * s), (xf, ye + w), (cx - .62 * r, ye + w), (cx - .62 * r, ye - w), (xf - .02, ye - w), (x0 - .46 * s, 0.0)]
     poly = X.cross(rounded([*o[:-1], (x0 - .46 * s, .0), *[(x, -y) for x, y in o[:-1][::-1]]], [.03 * s, .10 * s, .30 * s, .04 * s, .04 * s, .20 * s, .04 * s, .20 * s, .04 * s, .04 * s, .30 * s, .10 * s, .03 * s], pick(6, 1, 1)))
     out.append(X.solid("DRAWBAR", "body", X.prism(poly, TOP, zt - .005, zt + .115 * s), 34))
-    o = rounded([(x0 + .03 * s, z0 - .055 * s), (x0 + .03 * s, z0 + .055 * s), (x0 - .26 * s, zt + .112 * s), (x0 - .46 * s, zt + .112 * s), (x0 - .46 * s, zt - .002), (x0 - .16 * s, z0 - .055 * s)], [.03 * s, .03 * s, .06 * s, .01, .01, .08 * s], pick(5, 1, 1))
+    o = rounded([(x0 + .03 * s, z0 - .055 * s), (x0 + .03 * s, z0 + .055 * s), (x0 - .26 * s, zt + .112 * s), (x0 - .46 * s, zt + .112 * s), (x0 - .46 * s, zt - .002), (x0 - .16 * s, z0 - .055 * s)], [.03 * s, .03 * s, .06 * s, .01, .01, .08 * s], pick(5, 3, 1))
     out.append(X.slab("DRAWBAR", "body", K._ccw(np.array(o)), SIDE, -.052 * s, .052 * s, pick(.004, 0, 0), seg=1))      # its front end comes down to the ball
     out.append(rbox("DRAWBAR", "body", (.16 * s, 2 * ye, .10 * s), (cx - .05 * s, 0, zt + .05 * s), 0, 0))
     out.append(X.turned("DRAWBAR PIN", "worn", [(.082 * s * math.sin(a), -.082 * s * math.cos(a)) for a in np.linspace(0, math.pi, pick(13, 7, 4))], pick(24, 10, 6)).moved(t=(x0, 0, z0)))
