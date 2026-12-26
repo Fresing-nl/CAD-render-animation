@@ -538,21 +538,27 @@ def _balls(r: Reading, f) -> dict:
             and 0 <= p.bodies[0] < len(f.bodies)]
     if not todo:
         return {}
-    balls = {}
+    own_balls: dict = {}                                      # (a mesh many copies share is read once)
+    where, balls = [], []
     for i, ob in enumerate(r.objs):
-        got = ball_pick.of_part(ob, Matrix(r.world[i].tolist()))
-        if got:
-            balls[i] = got
+        if ob.data.name not in own_balls:
+            own_balls[ob.data.name] = ball_pick._own(ob.data)
+        if own_balls[ob.data.name]:
+            for b in ball_pick.of_part(ob, Matrix(r.world[i].tolist()), own_balls[ob.data.name]):
+                where.append(i)
+                balls.append(b)
+    if len(balls) < 2:
+        return {}
+    where, centres = np.array(where), np.array([b.centre for b in balls], float)
     out = {}
     for p in todo:
-        own = set(f.bodies[p.bodies[0]].parts)
+        own = np.isin(where, f.bodies[p.bodies[0]].parts)
         seats = []
-        for i in own & set(balls):
-            for b in balls[i]:
-                seats += [(i, k, b, balls[k][n]) for k in balls if k not in own
-                          and (n := B.partner(np.asarray(b.centre), b.radius, balls[k])) >= 0]
-        if len(seats) == 1 and seats[0][1] in p.against and seats[0][2].sure and seats[0][3].sure:
-            i, _k, b, _o = seats[0]
+        for n in np.nonzero(own)[0]:
+            near = np.nonzero(~own & (np.linalg.norm(centres - centres[n], axis=1) < B.SAME))[0]
+            seats += [(n, m) for m in near if B.partner(centres[n], balls[n].radius, [balls[m]]) == 0]
+        if len(seats) == 1 and where[seats[0][1]] in p.against and all(balls[k].sure for k in seats[0]):
+            i, b = int(where[seats[0][0]]), balls[seats[0][0]]
             out[p.id] = (_S["names"][i], int(r.objs[i].data["fr_axis_faces"][3 * int(b.faces[0])]), b.radius)
     return out
 

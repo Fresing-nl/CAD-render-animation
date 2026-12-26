@@ -523,3 +523,27 @@ def test_a_rod_with_two_balls_is_no_ball_joint():
     A.look(bpy.context.scene)
     print([(r.kind, r.name) for r in A.rows()])
     assert not [r for r in A.rows() if r.kind == F.BALL and "ROD" in r.name]
+
+
+def test_the_panel_draws_every_ready_joint(sc):
+    """Every joint of every kind picked, all folds open: no missing setting, button or argument."""
+    from types import SimpleNamespace
+    from test_blender import FakeLayout
+    from fresing_render.blender import ui, ui_joint_sets, ui_motion
+    for kind in J.KINDS:
+        make(sc, kind, kind.title())
+    errors = []
+    was, ui._OPEN_FOLDS = ui._OPEN_FOLDS, True
+    try:
+        for cls in (ui_motion.FRESING_PT_joints, ui_joint_sets.FRESING_PT_joint_kinds):
+            for i in range(len(sc.fresing.joints)):
+                sc.fresing.joints_index = i
+                cls.draw(SimpleNamespace(layout=FakeLayout(errors)), bpy.context)
+        ul = SimpleNamespace(bitflag_filter_item=1 << 30, filter_name="")
+        flags, _order = ui_motion.FRESING_UL_joints.filter_items(ul, bpy.context, sc.fresing, "joints")
+        assert sum(1 for f in flags if f) == 6
+        for j in sc.fresing.joints:
+            ui_motion.FRESING_UL_joints.draw_item(ul, bpy.context, FakeLayout(errors), sc.fresing, j, 0, sc.fresing, "joints_index")
+    finally:
+        ui._OPEN_FOLDS = was
+    assert not [e for e in errors if '["' not in e], errors        # (a slider is a custom property)
