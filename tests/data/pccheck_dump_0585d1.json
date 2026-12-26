@@ -1719,7 +1719,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_vehicle_tyres",
-   "code": "eb9b7c89e8f3c004"
+   "code": "abc24908d05ce7bf"
   },
   {
    "id": "motion.track_drive",
@@ -8429,6 +8429,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8717,8 +8718,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water",
-   "motion.vehicle_tyres"
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9034,6 +9034,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -9322,8 +9323,7 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water",
-    "motion.vehicle_tyres"
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -9790,6 +9790,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -10078,8 +10079,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water",
-   "motion.vehicle_tyres"
+   "scene.moving_water"
   ]
  }
 }

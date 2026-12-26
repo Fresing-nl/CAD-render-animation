@@ -3043,7 +3043,7 @@ def motion_vehicle_ride(ctx):
 @line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "next",
       what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
            "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "
-           "behind. Judge the flats, the walls beside them and the rims", order=718.5)
+           "behind. Judge the flats, the walls beside them and the rims", order=719)
 def motion_vehicle_tyres(ctx):
     import bpy
 

@@ -335,3 +335,25 @@ def test_a_wheel_of_one_part():
     ev = points(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data)[:len(r_in)]
     assert np.abs(ev[k:] - r_in[k:]).max() < 1e-5                       # the rim is as drawn
     assert np.abs(ev[:k] - r_in[:k]).max() > 0.01
+
+
+def test_a_build_that_fails_leaves_nothing_for_the_next(monkeypatch):
+    scene, root, rig = fresh()
+    floor()
+    VT.put(rig, T.NORMAL)
+    a, b = drives(scene, root, [(0, 0), (20, 0)])
+    from fresing_render.blender import vehicle_drive as VD
+
+    def fails(*_a):
+        raise RuntimeError("half way")
+    with monkeypatch.context() as m:
+        m.setattr(VD, "_said", fails)
+        try:
+            animation.bake(scene, a)
+        except RuntimeError:
+            pass
+    b.enabled = False
+    other = scene.fresing.animations.add()
+    other.name = "Nothing drives"
+    animation.bake(scene, a)
+    assert not VT.dressed(scene)

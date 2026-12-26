@@ -16,6 +16,7 @@ Wheels that run inside a track of 4 Motion > Tracks and belts stay round, and so
 from __future__ import annotations
 
 import time
+import weakref
 
 import bpy
 import numpy as np
@@ -28,7 +29,7 @@ MOD = "FR tyre"                     # the modifier on a tyre …
 TREE = "FR tyre 1"                  # … and its node group (another shape = another number)
 MESH = "FR tyre for the clash check"
 KEYED = ("Reach", "Up")             # the inputs that get keys
-PENDING: dict = {}                  # in a running Build: scene name -> {rig uid: _Job}
+PENDING: dict = {}                  # scene name -> the running Build (weak: one that failed half way leaves nothing for the next)
 STATS: dict = {}                    # the last Build: tyres, seconds, the deepest (m)
 
 
@@ -257,7 +258,8 @@ def before(k, scene, rig, sp: dict, label: str) -> dict | None:
 
 def _jobs(k, scene) -> dict:
     if "tyres" not in k.__dict__:
-        k.__dict__["tyres"] = PENDING[scene.name] = {}
+        k.__dict__["tyres"] = {}
+        PENDING[scene.name] = weakref.ref(k)
     return k.__dict__["tyres"]
 
 
@@ -290,7 +292,8 @@ def rolling(k, scene, rig, key: str, r: float) -> float:
 
 def after(scene, warnings) -> None:
     """At the end of a Build (``drive.after``: the parts' own actions are settled): the modifiers and their keys."""
-    jobs = PENDING.pop(scene.name, {})
+    k = PENDING.pop(scene.name, lambda: None)()
+    jobs = k.__dict__["tyres"] if k is not None else {}
     STATS.clear()
     t0, count, deepest = time.perf_counter(), 0, 0.0
     shapes: dict = {}
