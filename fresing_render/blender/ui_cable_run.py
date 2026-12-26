@@ -17,9 +17,9 @@ SAY = "It looks at shapes. It is no calculation of forces, grip or strength"
 
 class FRESING_UL_run_sections(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
-        row = layout.split(factor=0.42, align=True)
+        row = layout.split(factor=0.38, align=True)
         row.label(text=G.NAMES[item.kind], icon="ANIM")
-        row.label(text=f"from {ut.m(item.start, 0)}")
+        row.label(text=f"at {ut.m(item.start, 0)}")
         row.label(text=f"{ut.m(item.depth)} deep" if item.depth > 0 else "tool up")
 
 
@@ -118,7 +118,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
         gap(layout)
         row = layout.row(align=True)
         row.label(text="Sections")
-        row.operator("fresing.run_sections", icon="FILE_REFRESH")
+        row.operator("fresing.run_sections", text="Read again", icon="FILE_REFRESH")
         layout.template_list("FRESING_UL_run_sections", "", s, "sections", s, "sections_index", rows=list_rows(len(s.sections), 2, 6))
         if not 0 <= s.sections_index < len(s.sections):
             return
@@ -128,7 +128,7 @@ class FRESING_PT_cable_run(_Panel, bpy.types.Panel):
         units_fields.prop(col, it, "start", "Starts at")
         units_fields.prop(col, it, "depth", "Depth")
         units_fields.prop(col, it, "speed", "Speed")
-        units_fields.prop(col, it, "gives", "Walls give way")
+        units_fields.prop(col, it, "gives", "Walls give")
         row = layout.row()
         row.active = False
         row.label(text=R.smallest_words(scene, it), icon="BLANK1")

@@ -29,6 +29,7 @@ from ..core import drive as D
 from ..core import run_film as F
 from ..core import run_ground as G
 from ..core import units_text as ut
+from ..core.words import plural
 from . import build, units_fields
 
 MARK = "run"                       # in the Drive's ``extra``: this drive belongs to the cable run
@@ -1121,13 +1122,21 @@ def _tracks(scene, top) -> list:
 
 
 def mend(scene, how: str, at: float | None = None) -> C.Mended:
-    """Every tight place (or the one at ``at`` metres) rounded, or lifted over."""
+    """Every tight place (or the one at ``at`` metres) rounded, or lifted over: through the user's own points where that can be, else they give
+    way, and it is said how many."""
     w = worked(scene)
     if w.run is None:
         raise ValueError(w.why)
-    got = C.mend(w.route, w.machine, how=how, at=at)
+    q = read(scene)
+    got = C.mend(w.route, w.machine, how=how, at=at, keep_points=True)
+    if how == "round" and got.left:
+        free = C.mend(w.route, w.machine, how=how, at=at)
+        if len(free.left) < len(got.left):
+            got = free
+            n = sum(q["own"]) - sum(bool(v) for v in got.route.own)
+            if n > 0:
+                got.done.append(f"{plural(n, 'point')} of yours gave way to it.")
     if got.done:
-        q = read(scene)
         of_route(scene, got.route, q["z"])
         apply(scene, was=q)
     return got

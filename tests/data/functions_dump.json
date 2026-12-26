@@ -555,6 +555,9 @@
 "machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
+"motion.cable_run",
+"motion.cable_run_film",
+"motion.cable_run_tight",
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
@@ -923,6 +926,9 @@
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
+"motion.cable_run",
+"motion.cable_run_film",
+"motion.cable_run_tight",
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
@@ -1063,6 +1069,9 @@
 "learn.window",
 "looks.light_look",
 "make.parts_list",
+"motion.cable_run",
+"motion.cable_run_film",
+"motion.cable_run_tight",
 "motion.drive",
 "motion.drive_device",
 "motion.drive_live",
@@ -11236,6 +11245,82 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Cut the sea open"
+},
+{
+"id": "motion.cable_run",
+"title": "A cable run inland: one line from the sea to an open pit – the machine digs, lays its cables, turns and lifts where it must",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_draw",
+"text": "",
+"prop": "",
+"guide": "cable-run",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"draw the way, work out every bend, key the tool's depth, the turns and the pit, and join the pieces by hand"
+],
+"headline": true,
+"short": "Cable run"
+},
+{
+"id": "motion.cable_run_tight",
+"title": "Where a cable run is too tight for the tool: red in the view, rounded or lifted, turned and lowered with one click",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_mend",
+"text": "Round it",
+"prop": "",
+"guide": "cable-run-tight",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Too tight"
+},
+{
+"id": "motion.cable_run_film",
+"title": "The film of a cable run in short pieces, each with its own camera; time jumps between them",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_queue",
+"text": "",
+"prop": "",
+"guide": "cable-run-film",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Run in pieces"
 },
 {
 "id": "view.measure",

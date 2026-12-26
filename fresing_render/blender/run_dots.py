@@ -84,7 +84,7 @@ def show(ln: RunLine, worked) -> None:
         if len(k) > 1:
             ln.tight.append(ln.way[k])
         z = float(np.interp(f.s, ln.s, ln.way[:, 2]))
-        ln.notes.append(((float(f.at[0]), float(f.at[1]), z), f"Too tight: {f.radius:.0f} m, needs {f.needs:.0f} m" if f.tight and math.isfinite(f.needs)
+        ln.notes.append(((float(f.at[0]), float(f.at[1]), z), f"Too tight: {ut.m(f.radius, 0)}, needs {ut.m(f.needs, 0)}" if f.tight and math.isfinite(f.needs)
                          and math.isfinite(f.radius) else "Does not fit here"))
 
 

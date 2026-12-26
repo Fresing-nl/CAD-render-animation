@@ -231,6 +231,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | landfall | #cable-run |
 | open pit | #cable-run |
 | smallest bend | #cable-run-tight |
+| the bend is too tight for my cable guide | #cable-run-tight |
 | turn on the spot | #cable-run-tight |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |

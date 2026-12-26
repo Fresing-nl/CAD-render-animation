@@ -203,8 +203,8 @@ class FRESING_OT_run_mend(_Do, bpy.types.Operator):
         if properties.how == "lift":
             return ("The tool comes up at this place, the machine turns on the spot and the tool goes down again. A piece of slot is missing "
                     "there and the cables lie open over it")
-        return ("Makes the bend at this place wider until the tool, the cables and the machine go through. Your own points stay; new ones "
-                "are put in between them")
+        return ("Makes the bend at this place wider until the tool, the cables and the machine go through. Where it can, the line "
+                "still goes through your own points; where it cannot, they give way")
 
     def do(self, context, scene):
         f = tight(scene)
@@ -212,8 +212,8 @@ class FRESING_OT_run_mend(_Do, bpy.types.Operator):
             raise ValueError("Nothing is too tight")
         got = R.mend(scene, self.how, None if self.every else f.s)
         if not got.done:
-            raise ValueError(got.left[0] if got.left else "It could not be mended")
-        return got.done[0] + (f" · {got.left[0]}" if got.left else "")
+            raise ValueError(got.left[0] if got.left else f"It could not be mended. {f.words}")
+        return got.done[0] + (f" {got.done[-1]}" if "gave way" in got.done[-1] else "") + (f" · {got.left[0]}" if got.left else "")
 
 
 class FRESING_OT_run_here(bpy.types.Operator):
@@ -353,11 +353,13 @@ class FRESING_OT_run_remove(_Do, bpy.types.Operator):
 
 
 def tight(scene):
-    """The first place that does not fit, or None (from what was worked out last)."""
+    """The first place that does not fit, or None (from what was worked out last): the tool's first, a cable that lies too tight on the
+    ground comes right with them."""
     w = R.known(scene)
     if w is None or w.run is None:
         return None
-    return next((f for f in w.run.findings if f.tight), None)
+    bad = [f for f in w.run.findings if f.tight]
+    return min(bad, key=lambda f: (f.kind != "tool", f.s0), default=None)
 
 
 CLASSES = (FRESING_OT_run_draw, FRESING_OT_run_machine, FRESING_OT_run_digs, FRESING_OT_run_sections, FRESING_OT_run_mend,

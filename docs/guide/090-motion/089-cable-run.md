@@ -20,8 +20,8 @@ You need three things first:
 <img class="panel" src="img/panel_cable_run.png" alt="Cable run: the machine and what digs, whether everything goes through, the sections, the open pit, the film">
 
 **Sections.** The app reads the ground under the line: in the water, beach, dune gap, inland. Every section has its own **Depth**
-(0 to 10 m), **Speed** and **Walls give way**. Below them stands the smallest bend at that depth. Drag a section's start along the
-line, or type it. The round arrow reads the ground again and forgets what you set yourself.
+(0 to 10 m), **Speed** and **Walls give** (how far the slot's walls let themselves be pushed aside). Below them stands the smallest bend at that depth. Drag a section's start along the
+line, or type it. **Read again** reads the ground anew and forgets what you set yourself.
 
 **Change the line in the view.** Drag a dot. Press on the line for a new one. X deletes the dot under the mouse, and a right-click shows what
 else it can do: turn on the spot here, a new section from here.
@@ -38,11 +38,11 @@ has grass. 0 takes either away.
 A long, stiff tool cannot follow every bend: it stands in a narrow slot, and deeper means wider bends. Where it does not fit, the line is
 red and the panel says how wide the bend is and how wide it has to be.
 
-- **Round it** makes the bend wide enough. Your own points stay; the app adds dots of its own between them.
+- **Round it** makes the bend wide enough. Where it can, the line still goes through your own points. Where it cannot, they give way, and it says how many.
 - **Lift, turn, lower** makes a corner: the machine lifts its tool, turns on the spot and digs on. A few metres of slot are missing there and
   the cables lie open; the panel says how many metres.
 - **Round every place** does it for the whole line at once.
-- Or make the section less deep, or let the **walls give way** a few centimetres if your soil does that.
+- Or make the section less deep, or let the walls give a few centimetres (**Walls give**) if your soil does that.
 
 **The machine cannot go that deep?** Then its joint ends first. The panel says how deep it can go; give the joint more room in Joints, or
 set less depth.

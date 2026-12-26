@@ -3450,7 +3450,7 @@ def motion_cable_run(ctx):
     # a bend too tight: found, said, rounded
     q, rows, line_ = R.read(scene), R.rows_of(scene), s.cable_run.line
     P = np.array(q["points"], float)
-    P[-2] += (-3.0, -9.0)
+    P[-2] += (-2.0, -5.0)
     R.put(scene, P, q["own"], q["marks"], q["back"], q["z"])
     R.apply(scene, was=q)
     f = ops_cable_run.tight(scene)

@@ -270,3 +270,28 @@ def test_what_five_cables_have_in_common_is_said_once():
     got = grouped(notes)
     assert len(got) == 4 and got[0].startswith("Cable 'Cable 2' bends to R 0.42") and "2 more cables bend" in got[0]
     assert got[1:] == notes[3:]                                                 # (two alone are said as they are)
+
+
+def test_round_it_goes_through_the_user_s_points_or_says_how_many_gave_way(run):
+    from fresing_render.blender import cable_run as R
+    from fresing_render.blender import ops_cable_run
+    scene, _got = run
+    for d, stays in (((-1.0, -7.0), None), ((-4.0, -22.0), None)):
+        q = R.read(scene)
+        line = R.settings(scene).line
+        P = q["points"].copy()
+        P[-2] += d
+        R.put(scene, P, q["own"], q["marks"], q["back"], q["z"])
+        R.apply(scene, was=q)
+        assert ops_cable_run.tight(scene) is not None
+        n = sum(R.read(scene)["own"])
+        got = R.mend(scene, "round")
+        now = R.read(scene)
+        left = sum(now["own"])
+        assert (left < n) == any("gave way" in w for w in got.done), (n, left, got.done)
+        if left == n:
+            for p, o in zip(P, q["own"]):
+                if o:
+                    assert np.hypot(*(now["points"] - p).T).min() < 0.01
+        R.settings(scene).line = line
+        R.apply(scene, was=now)
