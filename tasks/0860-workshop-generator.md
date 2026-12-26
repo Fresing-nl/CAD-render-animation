@@ -223,12 +223,20 @@ graphics card was not measured.
 
 ### Round 2 – Close-up forms (owner 26 Dec: "Close-up should look very realistic"), waiting for his OK
 
-**Pictures** (`tasks/0860/img/`): `close_scene_bench.jpg`, `close_scene_rack.jpg` (a generated workshop through 0918's own switch),
-`close_1m_a … d.jpg`, `close_3m_a … d.jpg` (every kind beside today's form), `close_grey.jpg` (one mid-grey, low sun).
+**Worn or new** (owner, evening of 26 Dec: "They are not always worn or dusty or rusted in real life"; the rule: `tasks/0921`):
+- Six numbers 0 – 1 (paint worn off, rust, faded, dirt, dust, grease) are read by every look of these things, close up and normal, from
+  **one place**: the node group `FR things wear` (`blender/close_mesh.wear_group`, `set_wear`; the words `WEAR` in `core/workshop_things.py`).
+  No look has wear of its own any more; its last number only says how easily it shows. At 0 brand new, to begin with "Nearly new".
+- **For 0921a / b:** put a thing's own numbers *inside* that group; no look needs a change. Not in it yet: the props' own Normal looks
+  (bottles, tank, trolley from afar: `props*.py`, 0921b). Shape stays as it is at every number (split boards, dents of a drum).
+- Tested: every look reads the group; on brand new paint, plastic, zinc, steel and bench top each layer of dirt, dust, chips and rust is 0.
+
+**Pictures** (`tasks/0860/img/`), New · Used · Worn: `wear_scene_bench.jpg`, `wear_scene_rack.jpg` (a generated workshop through 0918's own
+switch), `wear_1m_a … d.jpg`, `wear_3m_a … d.jpg` (every kind).
 **Built:** all 18 kinds and the 28 pallets of goods in the racks. A bench of glued staves with cuts, burn rings and oil; a vice with
 spindle, guide bars and knurled jaws; drawers with 3 mm gaps, runners and one left open; a perforated board with real holes; tools drawn
 one by one; racking with open slots, hooks, safety pins and load signs; pallets with nail heads, split boards and our own stamps; cartons
-with flaps, tape and labels; bins with bolts in them; 20 looks from very near. The tool trolley's is 0918's.
+with flaps, tape and labels; bins with bolts in them; 20 looks from very near. The tool trolley's shape is 0918's, in the looks of this task.
 **Same thing at every level:** the close form is drawn from the near form's own choices (tested: size and place within 4.5 cm for every kind).
 One change to today's form: every second set of drawers has one left open, so that Close-up shows the same.
 **Triangles (thousands):** workbench 102 – 140, with its tool board 230 · skip 130 – 151 · steel rack 142 – 188 · racking (2 bays,
