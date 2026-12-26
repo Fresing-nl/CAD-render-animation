@@ -9,7 +9,7 @@ their spatter, an engraved rated-load plate with rivets, chain links with their 
 * A ``Piece`` is one closed shell. Per point it says how the look has to treat it: ``wear`` = (an edge where paint chips 0 … 1,
   rubbed bare 0 … 1, dirt in a corner 0 … 1) and ``cut`` = the way through the plate where its edge was cut (else 0).
 * ``done`` joins the pieces to one ``lifting_shapes.Mesh``: ``attrs["wear"]``, ``attrs["cut"]`` per point, ``look`` per
-  triangle: ``gear_hardware``'s five and the ones here (``STEEL`` …). ``blender/gear_close.py`` has a material for each.
+  triangle: ``gear_hardware``'s five and the ones here (``STEEL`` …). ``blender/gear_close_looks.py`` has a material for each.
 
 The forms are invented, no maker's. What was looked at: ``tasks/0825/SIZES.md``."""
 

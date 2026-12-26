@@ -48,9 +48,9 @@ def make(what):
 
 
 def close_up():
-    """The spreader in its Close-up form (``core/gear_close``), until task 0918's switch shows it."""
-    from fresing_render.blender import gear_close, gear_looks
-    from fresing_render.core import gear_close as GC, lifting_shapes as SH
+    """The spreader in its Close-up form (``core/gear_close_beams``), until task 0918's switch shows it."""
+    from fresing_render.blender import gear_close_looks as gear_close, gear_looks
+    from fresing_render.core import gear_close_beams as GC, lifting_shapes as SH
     made, mesh = SH.spreader, gear_looks.mesh
 
     def spreader(bottom, wll_t=10.0, top=None, padeye_t=None, lv=1, rated=True):

@@ -21,8 +21,8 @@ import fresing_render  # noqa: E402
 bpy.ops.wm.read_factory_settings(use_empty=True)
 fresing_render.register()
 
-from fresing_render.blender import gear_close as BC, gear_looks  # noqa: E402
-from fresing_render.core import gear_close as GC, lifting_shapes as SH  # noqa: E402
+from fresing_render.blender import gear_close_looks as BC, gear_looks  # noqa: E402
+from fresing_render.core import gear_close_beams as GC, lifting_shapes as SH  # noqa: E402
 
 
 def opt(name, default=None):
@@ -60,6 +60,9 @@ def scene(grey, size, samples):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.device = samples, True, "CPU"
+    sc.cycles.use_adaptive_sampling, sc.cycles.adaptive_threshold, sc.cycles.adaptive_min_samples = True, 0.03, 6
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 4, 2, 3
+    sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
     sc.render.resolution_x, sc.render.resolution_y = size
     sc.render.threads_mode, sc.render.threads = "FIXED", int(opt("--threads", 4))
     sc.view_settings.view_transform = "AgX"
@@ -178,7 +181,7 @@ def hook_block(sc):
 
 # item: (what is put there, {view: (eye, looks at, lens)})
 ITEMS = {
-    "beam": (beam, {"1m": ((2.55, -0.85, 1.85), (1.90, 0, 1.49), 35), "3m": ((2.6, -2.7, 2.1), (0.95, 0, 1.45), 35),
+    "beam": (beam, {"1m": ((2.50, -0.80, 1.86), (1.90, 0, 1.47), 42), "3m": ((2.6, -2.7, 2.1), (0.95, 0, 1.45), 35),
                     "eye": ((1.05, -0.62, 1.95), (0.80, 0, 1.62), 40), "near": ((1.10, -0.36, 1.82), (0.82, 0, 1.655), 40), "plate": ((-0.02, -0.75, 1.60), (0.06, 0, 1.50), 40)}),
     "chain": (hung("chain_hoist", 3.0, 0.5), {"1m": ((0.55, -0.85, 1.75), (0.07, 0, 1.70), 50), "near": ((-0.30, -0.52, 1.66), (0.02, -0.03, 1.62), 45), "3m": ((1.5, -2.5, 1.8), (0.10, 0, 1.45), 60)}),
     "lever": (hung("lever_hoist", 1.5, 0.38), {"1m": ((-0.45, -0.90, 1.80), (0, -0.03, 1.70), 50), "near": ((0.30, -0.45, 1.86), (0.0, -0.05, 1.80), 45), "3m": ((-1.3, -2.6, 1.8), (0, 0, 1.55), 75)}),

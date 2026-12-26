@@ -1,5 +1,5 @@
 """The Close-up form of spreaders, clamps, hoists and the hook block in Blender (task 0825c, round 2): the mesh of a
-``core/gear_close`` shape and its materials. Shader nodes only – no pictures, no scripts, no drivers –, the same in Cycles
+``core/gear_close_beams`` shape and its materials. Shader nodes only – no pictures, no scripts, no drivers –, the same in Cycles
 and EEVEE.
 
 The paint reads what the shape says per point (``fr_wear``: edge, rubbed, dirt; ``fr_cut``: the way through a cut plate)
@@ -12,7 +12,7 @@ from __future__ import annotations
 import bpy
 import numpy as np
 
-from ..core import gear_close as core
+from ..core import gear_close_beams as core
 from .materials import _Nodes
 
 PREFIX = "FR close "
@@ -283,7 +283,7 @@ def soft(name: str, rgb, rough: float, weave: bool = False) -> bpy.types.Materia
 
 
 def mats(colour=None) -> list:
-    """A material for each look of ``core.gear_close`` (made when asked for). ``colour``: the paint's sRGB (None: RAL 1003)."""
+    """A material for each look of ``core.gear_close_beams`` (made when asked for). ``colour``: the paint's sRGB (None: RAL 1003)."""
     from ..core import ral
     rgb = tuple(colour) if colour is not None else ral.parse_colour("RAL 1003")[1]
     word = "" if colour is None else " %02x%02x%02x" % tuple(int(round(255 * x)) for x in rgb)
@@ -301,7 +301,7 @@ def mats(colour=None) -> list:
 
 
 def mesh(name: str, m, M=None, colour=None) -> bpy.types.Mesh:
-    """The Blender mesh of a ``core.gear_close`` shape moved by ``M``, with its materials."""
+    """The Blender mesh of a ``core.gear_close_beams`` shape moved by ``M``, with its materials."""
     from ..core import lifting_shapes as SH
     from . import lifting_wrap
     M = np.eye(4) if M is None else np.asarray(M, float)

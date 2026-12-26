@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from fresing_render.core import gear_beams as GB
-from fresing_render.core import gear_close as GC
+from fresing_render.core import gear_close_beams as GC
 from fresing_render.core import lifting_hoist as LH
 from test_gear_beams import BEAMS, ODD, args
 from test_gear_hardware import closed, volume
@@ -101,7 +101,7 @@ def test_the_same_twice_and_no_shared_state():
 def test_in_blender_its_looks_and_its_wear_arrive():
     import bpy
 
-    from fresing_render.blender import gear_close as BC
+    from fresing_render.blender import gear_close_looks as BC
     m = GC.hoist(0.4, 2.0)
     before = len(bpy.data.materials)
     me = BC.mesh("close hoist", m)
