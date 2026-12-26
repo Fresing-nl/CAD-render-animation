@@ -1,7 +1,7 @@
 # SLOT-APP – the deep, narrow slot in the app (task 0920)
 
 For **0879b** (a cable run inland) and the private practice film. Branch until it is on `main`: `claude/sweet-wright-eyxpwf` (it holds
-0874 and 0861c). Written first, 26 Dec 2026: names below stay, numbers may still change. The solver: `tasks/0861/SOIL-API.md`, "A deep, narrow slot".
+0874 and 0861c). The solver: `tasks/0861/SOIL-API.md`, "A deep, narrow slot".
 
 ## The user's way
 
@@ -41,3 +41,10 @@ row.slot_hold = soil.hold_for(scene, row, guide)      # m from the digging part'
 - `slot` is one choice of the part, so the same film comes out of Build, a jump, the queue and a saved project.
 
 **It looks right, it is no calculation** of depth, forces or stability.
+
+## The example
+
+`blender/slot_example.py` on `test_slot.step` (`tools/make_test_slot.py`): `set_up(scene)` = the 60 m film with 4, 10 and 2 m deep, `set_up(scene,
+**SHORT)` = 16 s down to 4 m; `result(scene, frame)` = the numbers (cables over the bottom, soil on them, width, depth). Two things a machine of
+your own needs too: its cable shoe turns so that it follows the bottom the nose cut (`shoe_at`), and in a bend it is steered so that the boom,
+not its middle, runs along the way (`way`: headings).

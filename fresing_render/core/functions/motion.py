@@ -156,6 +156,9 @@ fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video')
    title="How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
    family="motion", panel="FRESING_PT_soil", prop="dust", guide="live-ground-look", tour=("soil_look",),
    pccheck=("motion.soil_look",), since="next")
+fn(id="motion.soil_slot", order=2329.88, task_ws=('animator', 'builder', 'video'), short="Deep slot",
+   title="A deep, narrow slot with standing walls, dug by a chain, a boom or a block; it falls shut behind it", family="motion",
+   panel="FRESING_PT_soil", prop="slot", guide="live-ground-slot", tour=("deep_slot",), pccheck=("motion.slot",), since="next")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",

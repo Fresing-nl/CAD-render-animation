@@ -392,6 +392,8 @@
  ["a pin that slides in a slot", ["ready-joints"]],
  ["dust when digging in dry sand", ["live-ground-look"]],
  ["cloud of sand under water", ["live-ground-look"]],
+ ["dig a deep narrow slot with a chain", ["live-ground-slot"]],
+ ["the trench falls in and becomes a wide pit", ["live-ground-slot"]],
  ["my machine drives from the beach into the sea", ["drive-into-sea"]],
  ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]]
 ]

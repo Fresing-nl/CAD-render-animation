@@ -55,6 +55,36 @@ A bucket pushes the soil out of its hole and heaps it up in front. It does not l
 - **Falls in again**: a trench under water that fills up behind the machine. At 0 % it stays open.
 - **Detail**: finer looks better and takes longer.
 
+<a id="live-ground-slot"></a>
+**A deep, narrow slot**
+
+For a digging chain on a boom, a blade or a plain block that goes deep into the ground: its walls stand upright, the soil comes up
+in low heaps, and behind it the slot falls shut. Without this, the walls of a deep trench slide in and it becomes a wide pit.
+The panel says so when a part goes deeper than about twice its width.
+
+1. Tick the digging part with **Moves the ground**. For a chain the app made (4 Motion > Tracks and belts), click one of its wheels
+   and press **The chain on it**.
+2. Pick the part in the list and tick **Digs a narrow slot**.
+3. Lower the part with its joint, let the machine drive, and press **Build & play**. The slot is as deep as the part goes, also while
+   its boom tilts or slides out.
+
+The settings are good as they are. Change them when you want to:
+
+- **Width**: 0 = as wide as the part.
+- **Stays open behind it for**: so many metres behind the part the walls keep standing. Type at least the length of a cable guide
+  or box that follows in the slot. Do not tick that guide itself: it stands in the open slot. The app refuses it and says how
+  many metres to type.
+- **Falls shut within**: over so many metres after that, the slot fills up.
+- **As the soil does**: clay stays open, the other soils fall shut. Untick it to type **How much falls shut** yourself.
+- **Soil that comes up**: how much of it lies beside the slot. The rest falls back in.
+- **Heaps**: on both sides, left or right as the part goes, or taken away.
+
+**Presses** and **Takes soil away** do not count for such a part and are grey.
+
+<img class="wide" src="img/render_slot.jpg" alt="An invented machine on four track sets digs a deep, narrow slot in a beach with a chain on a boom: straight walls, a low heap on both sides, and three cables that run down into it">
+
+**It looks right, it is no calculation**: how deep a machine can dig and whether a wall holds is not worked out.
+
 <a id="live-ground-look"></a>
 **How it looks**
 
