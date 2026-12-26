@@ -72,7 +72,7 @@ class Supply:
         b, T, x1, k = self.b, self.T, self.x1, self.k
         s0 = lambda u: np.clip((u - .80) / .20, 0, 1)                                                # noqa: E731
         fore = lambda s: x1 - 1.8 * k * (1 - s) - 4.2 * k * max(0.0, 1 - s / .47) ** 1.15             # noqa: E731
-        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 1.6, self.x0, x1, self.keel(T), fore, full=.66, nose=2.5, low=(.65, 2.5, .990), rise=.55, bottom=.16, side=.05, up=UP, bulge=.62)
+        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 1.6, self.x0, x1, self.keel(T), fore, full=.68, nose=2.75, low=(.65, 2.5, .990), rise=.55, bottom=.16, side=.05, up=UP, bulge=.62)
 
     # ---- what is cut away
     def walls(self):
@@ -202,6 +202,7 @@ class Flared(Supply):
 
 class Handler(Supply):
     """Tows and lays out the anchors of platforms: a shorter deck, low rails of thick bars, an open round stern with its roller, the winch in a tunnel under the house."""
+    crown = .60
     base, step_m, wall, back_m, front_m, tail, bow_drop, lift, lean = 66.0, 42.4, .95, 39.3, 53.2, 0.0, 3.2, 11.2, 2.6
     niches, anchor = (), (62.6, 1.65)
     tunnel = 3.1                                                           # half the breadth of the winch's room

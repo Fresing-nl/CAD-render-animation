@@ -22,7 +22,7 @@ def _outline(g):
 
 def _bridge(v, g, parts, moves, lamps):
     z, sill, head = g.bridge, g.bridge + .66, g.bridge + 2.34
-    p, mv, r, T = G.bridge(_outline(g), z, sill, head, .78, .10, .26, "", panes=1.5, over=.22, fascia=g.fascia, slope=.34, helm=v.helm == "yes", chairs=2, desk=3.4, posts=.12)
+    p, mv, r, T = G.bridge(_outline(g), z, sill, head, getattr(g, "crown", .78), .10, .26, "", panes=1.5, over=.22, fascia=g.fascia, slope=.34, helm=v.helm == "yes", chairs=2, desk=3.4, posts=.12)
     parts += p
     moves.update(mv)
     a, c, w = g.back, g.front, g.b + g.wing
