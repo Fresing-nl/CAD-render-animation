@@ -80,7 +80,8 @@ class Layout:
 
     def v(self, role: str):
         """What a module draws from."""
-        return values(self.has[role], self.own(role), self.facts)
+        wide = self.plan.tool_wide if role == "tool" and hasattr(self, "plan") else 0
+        return values(self.has[role], self.own(role), {**self.facts, "width": round(wide / .92, 4)} if wide else self.facts)
 
     # ------------------------------------------------------------------ sizes
     def numbers(self) -> None:
@@ -221,7 +222,7 @@ class Layout:
             if tool.rig is not None:
                 rig = rig.add(tool.rig(self.v("tool"), node, at))
             else:
-                rig.puts.append(Put("tool/" + tool.id, f, node, at, "tool"))
+                rig.puts.append(Put("tool/" + tool.id, {**f, "width": round(p.tool_wide / .92, 4)} if p.tool_wide else f, node, at, "tool"))
         legs = self.has.get("legs")
         if legs is not None:
             lv = self.v("legs")
@@ -282,23 +283,23 @@ class Layout:
             if pair:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
                 puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
-            else:
+            elif run.beam:
                 inner = y - w / 2 - (w + .03 if twin else 0) - .16 * w
                 end = inner
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
                 puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3)}, on, (x, 0.0, z), "axle"))
-            for s in (1, -1):
+            for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
-                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel, {SIDES[s]}", "bogie" if pair else on, at, "z", turned(x, s * y) if steer and not pair else (lambda q, at: 0.0)))
-                puts.append(Put("wheel", look, name, at, "wheel", (1, s)))
-                if steer and not pair:
+                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", turned(x, s * y) if steer and not pair else (lambda q, at: 0.0)))
+                puts.append(Put(run.wheel, look, name, at, "wheel", (1, s)))
+                if steer and not pair and run.beam:
                     puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3)}, name, at, "axle", (1, s)))
                 if twin:
-                    puts.append(Put("tyre", look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
-            self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"}, bool(steer), bool(driven), bool(twin)))
+                    puts.append(Put(run.second, look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
+            self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"} if y else {"L": f"wheel_{mark}l"}, bool(steer), bool(driven), bool(twin)))
         if self.has["run"].tracks:
             r, w = t["tyre_r"], t["tyre_w"]
             self.axles = [Axle(x, self.width / 2 - w / 2, r, w, {}, False, True, False) for x in (0.0, -self.wheelbase)]

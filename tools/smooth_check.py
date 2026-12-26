@@ -462,7 +462,7 @@ def _hidden(parts, faults):
 
 
 def parts_of(what, level="close", pose=None):
-    """A machine's id, a vehicle design's id, or ``package.module:function``."""
+    """A machine's id, a ready machine's id (``machine_frame.starts()``), a vehicle design's id, or ``package.module:function``."""
     import bpy  # noqa: F401 - brings mathutils
     if ":" in what:
         m, f = what.split(":")
@@ -472,6 +472,9 @@ def parts_of(what, level="close", pose=None):
     if what in machine_kit.looks():
         return machine_kit.machine(what, level, **(pose or {})).parts
     from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import machine_frame
+    if what in machine_frame.starts():                          # a ready machine put together in parts (task 0891c)
+        return machine_frame.make(machine_frame.starts()[what][1], level).parts
     sp = V.new(V.design(what).kind, design=what, dirt=0.0, seed=3)
     return V.design_of(sp).make(sp, level).parts
 

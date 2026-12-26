@@ -20,12 +20,12 @@ GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Legs", "T
 ROLES = {  # what a machine is made of: role -> (name of the choice, its group), in the order of the page
     "body": ("Body", "Machine"), "weight": ("Counterweight", "Machine"), "drive": ("Drive", "Drive and wheels"), "run": ("Wheels", "Drive and wheels"),
     "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tool": ("In front", "In front"), "legs": ("Legs", "Legs")}
-TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1))
+TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1), ("poly", "Polyurethane", 5))
 STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
 
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
-BUDGET = {"body": (40000, 9000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 10000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
+BUDGET = {"body": (60000, 16000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 14000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
           "axle": (6000, 700, 50), "arm": (10000, 1500, 280), "ram": (1200, 330, 36), "line": (2600, 420, 40), "tool": (26000, 4500, 420), "leg": (7000, 900, 100), "thing": (6000, 700, 60)}
 FAR = {"body": 50, "cab": 50, "wheel": 22, "weight": 14, "drive": 0, "tyre": 0, "axle": 0, "arm": 48, "ram": 0, "line": 0, "tool": 14, "leg": 24, "thing": 0}
 
@@ -60,6 +60,7 @@ class Plan:
     exhaust: tuple = ()                 # where an exhaust comes out: (x, y, z); () = beside the hood's rear
     bottle: tuple = ()                  # where a gas bottle lies: the middle of its cradle's foot
     flap: tuple = ()                    # the engine's or battery's cover on the side: (x from, x to, y, z from, z to)
+    tool_wide: float = 0.0              # how wide what hangs in front may be, 0 = as wide as the machine
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width, z0, z1, turns with the upper part), …)
 
 
@@ -139,6 +140,9 @@ class Run(Module):
     angle: dict = field(default_factory=lambda: {"rear": 75.0, "front": 38.0, "all": 36.0, "bent": 40.0})
     most: float = 1e9                   # tonnes of the size class it is made for
     pair: bool = False                  # the last axle's two wheels turn together about their middle
+    wheel: str = "wheel"                # the shape of its wheels, of the second one beside a twin (a row with y = 0: one wheel in the middle)
+    second: str = "tyre"
+    beam: bool = True                   # False: no axle to be seen, the wheels sit in legs or under a cover that the body draws
     role = "run"
 
 

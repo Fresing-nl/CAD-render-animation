@@ -32,4 +32,7 @@ MACHINES = {
 PLAIN.update(LATER)
 PLAIN.update(LOADS)
 PLAIN.update(MACHINES)
-KEYS = (*KEYS, *LATER, "tarp", *LOADS, *MACHINES)
+# 0891c, forklifts and warehouse trucks; always behind what stands there already
+TRUCKS = {"polyurethane": ((.40, .085, .020), .46, 0, 0, .8), "poly_black": ((.020, .020, .021), .50, 0, 0, .8), "canvas": ((.32, .30, .25), .9, 0, 0, .5)}
+PLAIN.update(TRUCKS)
+KEYS = (*KEYS, *LATER, "tarp", *LOADS, *MACHINES, *TRUCKS)
