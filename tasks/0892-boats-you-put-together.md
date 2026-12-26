@@ -159,6 +159,10 @@ kept per length: `tests/test_ship_frame.py`'s laden ships 14 – 21 s → under 
 - The landing craft's ramp cylinders are two moves of their own (`ramp_ram`, `ramp_rod`): who moves only `beach_ramp` (0892g) must move them along.
 - `C.change` drops a module that finds no place without a word; `Frame.change` says it. 0892g should use the second.
 - `tools/boat_pictures.py`'s standard cameras fit boats of about 25 m; smaller and larger ones have their own in `c/shots_*.json`.
+- **0890a's cargo ships:** the name and port on the stern (100 m general cargo) come out in pieces, half under the plating, in close pictures; their test allows 5 cm. Seen while
+  the free-fall lifeboat was pictured on one; not touched here.
+- The patrol vessel has her boat in a davit from 38.5 m; below that there is no room.
+- `tests/test_ship_frame.py` (0890a) grew past 5 minutes with the new types: its triangle checks moved to `tests/test_ship_frame_triangles.py`.
 - `test_names_lie_on_the_plating` leaves rubber tubes out; `tests/test_boats_rubber.py` looks at those.
 - Decks, houses and masts of the four fast boats share one kit: a new small boat with a house needs mostly numbers (`boat_fast_hull.py`, `boat_fast_house.py`).
 
