@@ -358,7 +358,9 @@ def truck(L):
                         skirt_boxes(b, xe - 1.25, xe - .60, s * half, zs + .42, zt - .12, s, "TANK DOOR", "body")
                     b.add(X.turned("FILLER CAP", "plastic", [(0, -.01), (.05, -.01), (.05, .03), (.04, .04), (0, .04)], 28).moved(np.diag([1.0, s, s]), (xe - .30, s * half, zs + .52)))
                 if near:
-                    b.add(*X.written(f"FR {v.lifts:.0f}", .18, (xa + (.66 if wide else .52), s * (half + .008), zs + .60), (0, s, 0), mat="ink"))
+                    d1, e = xa + (1.15 if wide else .90), xe - (1.25 if wide else .50)          # between the doors, away from their locks
+                    xt, high = ((d1 + e) / 2, .18) if e - d1 > .66 else (xa + (.62 if wide else .50), .135)
+                    b.add(*X.written(f"FR {v.lifts:.0f}", high, (xt, s * (half + .008), zs + .60), (0, s, 0), mat="ink"))
         # ---- the weight behind the wheels
         xw = -wb - Rr - .06
         if xw - x0 > .10:
