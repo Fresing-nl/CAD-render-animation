@@ -752,9 +752,9 @@ class Sheet:
         self.out += [p, p.mirrored()] if look in ("pair", "side", "backs") else [p]
         return p
 
-    def girdle(self, name, mat, z, c, half, section, back=False, n=73):
+    def girdle(self, name, mat, z, c, half, section, back=False, n=73, far=9):
         """A bar round the nose (or the rear) at height ``z``: laid where rays from ``c`` = (x, y) inside meet the skin, ``half`` degrees to each side."""
-        a = np.radians(np.linspace(-half, half, n if self.near else 9)) + (math.pi if back else 0)
+        a = np.radians(np.linspace(-half, half, n if self.near else far)) + (math.pi if back else 0)
         d = np.stack([np.cos(a), np.sin(a), 0 * a], 1)
         P, N = self.S.on_many([c[0], c[1], z] + 4 * d, -d)
         N[:, 2] = 0
