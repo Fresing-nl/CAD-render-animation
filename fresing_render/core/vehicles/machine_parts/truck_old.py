@@ -14,7 +14,7 @@ from ._lift import FLAT, FRONT, SIDE, TOP, K, against, ball_box, bolt, both, cas
 from .lift_mast import Way, height, stand, tall
 from .runs import four
 from .truck_small import axles, mast_scale, mast_wide, tilt_rams
-from .truck_small_hidden import box, light_wheel, lighter, revolve
+from .truck_small_hidden import box, light_wheel, lighter, revolve, skin
 from .truck_small_lift import ASKED, MOVES, joined_up, plain_tread, rim_of
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "clear", "face", "arm_wide")
@@ -90,7 +90,7 @@ def body(m, v):
         # the holes it was lifted by, cast all the way through the edge
         for y in (.30 * k,):
             w = less(w, rod((q.x + .17, y, q.zt - .10), (q.x + .17, y, q.zt + .1), .021).both(), .005)
-        m.add(cast("COUNTERWEIGHT", "body", w, .009, tol=2.0, even=1.2 if m.close else 1))
+        m.add(skin("COUNTERWEIGHT", "body", w, .009))
         m.add(tube("TOW PIN", "worn", [(xp, 0, zp - .080), (xp, 0, zp + .085)], .0140, 16), tube("TOW PIN GRIP", "worn", K.bent([(xp, 0, zp + .080), (xp, 0, zp + .112), (xp - .052, 0, zp + .112), (xp - .058, 0, zp + .085)], .014), .0055, 8))
         h = K.meet(ext(plan, TOP, 0, 3, 0), ext(side, SIDE, -1, 1, 0), .024)
         t = "%d KG" % (round(v.lifts * 58) * 10)
@@ -114,7 +114,13 @@ def body(m, v):
     for i in range(n):
         z = q.d - .085 - .028 * i
         lou.append((rect(x0, z, x0 + .19 * k, z + .010, .004, 3), SIDE, q.yh - .012, 1, .002, .002))
-    m.add(shell("HOOD", "body", [(hood, SIDE, -1, 1), (rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3)], .018, holes=lou if m.near else (), both_=True, h=.007, tol=1.6, even=1.2 if m.close else 1))
+    if m.light:
+        m.add(shell("HOOD", "body", [(hood, SIDE, -1, 1), (rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3)], .018))
+    else:
+        hd = meet(ext(hood, SIDE, -1, 1, 0), ext(rect(-9, -q.yh, 9, q.yh, 0, 1), TOP, 0, 3, 0), .018)
+        for o, frame, a_, b_, r1, r2 in lou:
+            hd = less(hd, ext(o, frame, a_, b_, r2).both(), r1)
+        m.add(skin("HOOD", "body", hd, .007, rounds=6))
     m.two(slab("CHASSIS SIDE", "body", rounded([(q.xj + .006, q.u + .07), (q.xf, q.u + .07), (q.xf, q.f - .16), (q.xr + .03, q.f - .16), (q.xr + .03, q.zc), (q.xj + .006, q.zc)], [.008, .02, .008, .02, .008, .008], 4), SIDE, q.yh - .10, q.y, .006 if m.near else 0))
     m.add(slab("FRAME", "chassis", rounded([(q.xf - .02, q.u + .05), (q.xf - .02, q.f - .05), (q.xj, q.f - .05), (q.xj, q.u + .05)], .01, 2), SIDE, -q.yh + .05, q.yh - .05, 0))
     if m.near:
@@ -288,9 +294,9 @@ def seat(m, v, q):
     m.add([rbox("SEAT RUNNER", "zinc", (.40, .030, .022), (x, y + s * .17, z + .011), .003, 1) for s in L.BOTH], slab("SEAT PAN", "blackpaint", rounded([(x + .215, y - .225), (x + .215, y + .225), (x - .235, y + .225), (x - .235, y - .225)], .04, 5), TOP, z + .024, z + .056, .006))
     c = meet(ext(soft([(x + .225, z + .050), (x + .232, z + .120), (x + .190, z + .146), (x - .215, z + .134), (x - .235, z + .050)], [.015, .035, .04, .03, .015]), SIDE, -2, 2, 0), ext(soft([(x + .235, y - .235), (x + .235, y + .235), (x - .24, y + .235), (x - .24, y - .235)], .055), TOP, 0, 9, 0), .030)
     dent = lambda P: -.006 * np.cos(np.clip((P[:, 1] - y) / .118 * math.pi, -99, 99)) ** 8 * K.ease((.20 - np.abs(P[:, 0] - x)) / .05)       # noqa: E731 – sewn in stripes
-    m.add(cast("SEAT CUSHION", "vinyl", K.Sd(lambda P: c.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dent(P)], 1)), c.lo, c.hi), .008, even=1.5))
+    m.add(skin("SEAT CUSHION", "vinyl", K.Sd(lambda P: c.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dent(P)], 1)), c.lo, c.hi), .008, rounds=6))
     b = meet(ext(soft([(x - .190, z + .175), (x - .225, z + .455), (x - .245, z + .480), (x - .285, z + .470), (x - .262, z + .175)], [.02, .03, .02, .03, .02]), SIDE, -2, 2, 0), ext(soft([(y - .225, z + .165), (y + .225, z + .165), (y + .205, z + .485), (y - .205, z + .485)], [.05, .05, .09, .09]), FRONT, -9, 9, 0), .028)
-    m.add(cast("SEAT BACK", "vinyl", b, .008, even=1.5))
+    m.add(skin("SEAT BACK", "vinyl", b, .008, rounds=6))
     m.add([tube("SEAT FRAME", "blackpaint", K.bent([(x - .19, y + s * .15, z + .036), (x - .255, y + s * .15, z + .040), (x - .278, y + s * .15, z + .24), (x - .292, y + s * .15, z + .40)], .04), .011, 12) for s in L.BOTH])
     m.add(few([rbox("BELT BUCKLE", "blackpaint", (.045, .012, .070), (x - .13, y - .248, z + .12), .004, 1), rbox("BELT BUCKLE", "gasred", (.020, .008, .014), (x - .13, y - .255, z + .14), .002, 1), rbox("SEAT BELT", "seal", (.046, .003, .30), (x - .15, y + .240, z + .11), .001, 1).moved(np.eye(3), (0, 0, 0))]))
 

@@ -17,7 +17,7 @@ from . import _lift as L
 from ._kit import back_of
 from ._lift import (FLAT, FRONT, SIDE, TOP, K, Sd, against, ball_box, bolt, both, cast, circle, cross, drawn, ease, ext, faired, few, grown, hit, join, less, letters, many, meet, rbox, rect,  # noqa: F401
                     rod, rounded, shell, slab, soft, stuck, tube, turned, unit, wide)
-from .truck_small_hidden import box, lighter, revolve
+from .truck_small_hidden import block, box, lighter, revolve, skin
 
 ASKS = ("wheelbase", "width", "rear", "nose", "floor", "deck", "top", "under", "tyre_r", "tyre_w", "rear_r", "rear_w", "lifts", "seat", "room", "run", "drive", "clear", "face", "arm_wide")
 
@@ -238,7 +238,7 @@ def lamp_at(v, h):
 
 
 # --------------------------------------------------------------------------------------------- the body
-MOST, FLANKS = (50000, 11200, 850), (21000, 3500, 350)                  # triangles: a large smooth casting and covers
+MOST, FLANKS = (64000, 16500, 850), (32000, 6600, 350)                  # triangles: a large smooth casting and covers
 
 
 def spare(m, names, share=.6):
@@ -263,9 +263,11 @@ def body(m, v):
     weight(m, v, q, h, a)
     covers(m, v, q, h)
     front(m, v, q, h)
-    spare(m, ("REAR LAMP", "FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "STEP WELL", "FENDER", "HOOD VENT"), .5)
-    thin(m, ("STEP PLATE", "REAR LAMP", "FLOOR MAT RIB"), .65, 1)
-    lighter(m, [box(q.sb, q.xr + .02, -q.y + .02, q.y - .02, q.zs, q.d - .02)])
+    spare(m, ("REAR LAMP", "FLOOR MAT RIB", "BRAKE DRUM", "KNUCKLE", "STEERING AXLE", "STEP GRIP", "STEP PLATE", "VENT FIN", "FRONT PILLAR", "RADIATOR FIN", "HOOD VENT"), .5)
+    thin(m, ("STEP PLATE", "REAR LAMP", "FLOOR MAT RIB", "STEP GRIP", "FIN BODY", "FRONT WALL", "VENT FIN", "BRAKE DRUM", "FRAME"), .65, .6)
+    thin(m, ("BADGE", "BOLT"), .75, .6)
+    thin(m, ("REAR LAMP", "STEP WELL", "STEERING AXLE", "FRONT PILLAR", "BADGE", "STEP", "TOW PIN", "TOW PIN GRIP", "FLOOR"), 1, .6)
+    lighter(m, [block([(q.sb + .003, q.u + .08), (q.sb + .003, q.zs), (q.st + .003, q.d - .08), (q.st + .003, q.zg - .045), (q.xs - .12, q.d - .02), (q.xr + .02, q.d - .02), (q.xr + .02, q.zs), (q.xf, q.zs - .03), (q.xf, q.u + .08)], q.y - .02)])
     m.box(q.x + .02, q.xr, q.y, q.u + .05, q.zr)
     m.box(q.xr, q.xf, q.y, q.u, q.zs)
     m.box(q.xf, max(v.nose, .02), min(q.yc, q.y), q.u, q.f)
@@ -295,7 +297,7 @@ def weight(m, v, q, h, a):
         lw, lh = (.036, .098) if q.e else (.044 * q.k ** .5, .076 * q.k ** .5)
         w = less(w, ext(rect(-lw - .0045, -lh - .0045, lw + .0045, lh + .0045, .016, 5), FLAT, -.020, .2, .008).at(at, F).both(), .006)
         w, signs = tail_of(m, v, q, h, w)
-        m.add(cast("COUNTERWEIGHT", "body", w, (.0125 if q.e else .014) if m.close else .0085, tol=2.0 if m.close else 2.4, even=1.2 if m.close else 1))
+        m.add(skin("COUNTERWEIGHT", "body", w, .0125 if q.e else .009))
         signs()
         lamps(m, v, q, F, at, lw, lh)
     top_cover(m, v, q, h)
@@ -413,12 +415,13 @@ def top_cover(m, v, q, h):
         X = np.linspace(a, c, 9)
         up = lambda d: [(x, z(x) + .010 + d) for x in X]                                          # noqa: E731
         m.add(slab("VENT", "dark", [*up(-.006), *up(.0012)[::-1]], SIDE, -w, w, 0))
+        fine = (.003, 1) if m.close else (0, 0)
         for i in range(n + 1):
             F, at, _n = slope_of(up(0)[0], up(0)[-1])
             x = a + (c - a) * i / n
-            m.add(rbox("VENT FIN", "plastic", (.012, 2 * w + .014, .012), (0, 0, 0), .003, 1).moved(F, (x, 0, z(x) + .011)))
-        m.two(rbox("VENT FIN", "plastic", (_n + .012, .012, .012), (0, 0, 0), .003, 1).moved(F, ((a + c) / 2, w + .004, z((a + c) / 2) + .008)))
-    m.add(cast("TOP COVER", "plastic", lid, .0085, tol=1.4, even=1.5))
+            m.add(rbox("VENT FIN", "plastic", (.012, 2 * w + .014, .012), (0, 0, 0), *fine).moved(F, (x, 0, z(x) + .011)))
+        m.two(rbox("VENT FIN", "plastic", (_n + .012, .012, .012), (0, 0, 0), *fine).moved(F, ((a + c) / 2, w + .004, z((a + c) / 2) + .008)))
+    m.add(skin("TOP COVER", "plastic", lid, .0085, rounds=6))
 
 
 def covers(m, v, q, h):
@@ -451,7 +454,7 @@ def covers(m, v, q, h):
         m.add(slab("HOOD", "blackpaint", flat_side(H), SIDE, -q.y + .05, q.y - .05, 0))
     else:
         hd = meet(ext(H, SIDE, -1, 1, 0), Sd(lambda P: h.f(P) + .007, h.lo, h.hi), .024)
-        m.add(cast("HOOD", "plastic" if q.e else "blackpaint", hd, .010, tol=2.0, even=1.2))
+        m.add(skin("HOOD", "plastic" if q.e else "blackpaint", hd, .009, rounds=6))
     # ---- floor and mat, the wall under the seat
     xt = min(-math.sqrt(max(q.r1 ** 2 - max(q.f - .038 - q.r1 * .985, 0) ** 2, 0)) - .018, q.xa - .03)      # beside the tyres it is narrower
     bt = min(beside_tyre(q), q.y - .035)
@@ -543,7 +546,7 @@ def flanks(m, v):
         z = q.d - (.090 if q.e else .080)
         pk = (x1 - .165, x1 - .035, z - .16, z - .105)                               # the pocket one opens it by
         yp = hit(h, ((pk[0] + pk[1]) / 2, 1.5, (pk[2] + pk[3]) / 2), (0, -1, 0))[0][1]
-        side = less(side, ext(rect(pk[0], pk[2], pk[1], pk[3], .018, 5), SIDE, yp - .022, 1.2, .006), .004)
+        side = less(side, ext(rect(pk[0], pk[2], pk[1], pk[3], .018, 5), SIDE, yp - .022, 1.2, .008), .007)
         ps = []
         nv = 4
         xv0, xv1 = q.st + .070, min(q.st + .070 + .20 * q.k, pk[0] - .05)
@@ -551,15 +554,15 @@ def flanks(m, v):
             zv = q.d + (.00 if q.e else .02)
             for i in range(nv):
                 zz, dx = zv - .036 * i, .011 * i
-                side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .008), SIDE, q.y - .055, 1.2, .003), .004)
+                side = less(side, ext(soft([(xv0 + dx, zz), (xv1 + dx, zz), (xv1 + dx + .006, zz + .018), (xv0 + dx + .006, zz + .018)], .0085), SIDE, q.y - .055, 1.2, .005), .007)
             ps.append(slab("VENT", "dark", rect(xv0 - .012, zv - .036 * nv + .020, xv1 + .055, zv + .026, .01, 2), SIDE, q.y - .061, q.y - .053, 0))
-        ps.append(cast("SIDE COVER", "body", side, .0085, tol=3.0 if m.close else 2.4, even=1))
+        ps.append(skin("SIDE COVER", "body", side, .0085 if m.close else .0105, rounds=6))
         ps += [rbox("COVER LATCH", "plastic", (pk[1] - pk[0] - .02, .010, (pk[3] - pk[2]) * .5), ((pk[0] + pk[1]) / 2, yp - .012, pk[3] - .018), .004, 2 if m.close else 1)]
         ps += few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(pk[1] + .022, yp - .001, (pk[2] + pk[3]) / 2)))
         m.two(ps)
         # ---- the chassis under it: two tones, a bumper strip
-        sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .05, low + .055), (q.xr + .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .06, .06, .025, .03]), SIDE, .28, 1, .002), .016)
-        m.two(cast("SILL", "greypaint", sill, .0085, tol=1.4 if m.close else 2.4, even=1.5))
+        sill = meet(Sd(lambda P: h.f(P) + .003, h.lo, h.hi), ext(soft([(q.sb + g, q.u + (.02 if q.e else .08)), (q.sb + g - .03, low + .055), (q.xr - .05, low + .055), (q.xr + .015, low), (q.xf, low), (q.xf, q.u + (.02 if q.e else .08))], [.01, .008, .06, .06, .025, .03]), SIDE, .28, 1, .010), .016)
+        m.two(skin("SILL", "greypaint", sill, .010, rounds=6))
     lighter(m, [box(q.sb - .3, q.xf, -yi + .006, yi - .006, q.u, q.d - .01)])
     # ---- its name, two signs
     name = ("FR E%d" if q.e else "FR %dD" if v.drive == "truck_diesel" else "FR %dG") % round(v.lifts * 10)

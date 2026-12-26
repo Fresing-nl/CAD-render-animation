@@ -30,8 +30,8 @@ WHEEL = (5450, 1480, 110)                                                # trian
 
 def plain_tread(m):
     """From some way off the tread and the tyre are the cheap ones, so that rim, hub and nuts stay as they are."""
-    if not m.close:
-        m.parts[:] = [K.thinned(p, .40 if p.name == "TYRE BLOCK" else .36) if p.name in ("TYRE", "TYRE BLOCK") else p for p in m.parts]
+    k = {"TYRE BLOCK": .66, "TYRE": .80, "WHEEL NUT": .75} if m.close else {"TYRE BLOCK": .22, "TYRE": .26, "RIM": .75, "HUB": .5, "HUB CAP": .5, "DISC": .6, "WHEEL NUT": .6}
+    m.parts[:] = [K.thinned(p, k[p.name]) if p.name in k else p for p in m.parts]
 
 
 @drawn("wheel", limits=WHEEL)
@@ -175,7 +175,7 @@ def hooks(m, v):
     s, z, t = v.r, v.high, v.thick
     for y in (1, -1):
         for zz, h in ((.095 * s, .060 * s), (z - .072 * s, .050 * s)):
-            m.add(rbox("FORK BAR SLIDE", "greased", (t * .40, v.wide * .28, h), (-t * .88, y * v.wide * .36, zz), .003, 1))
+            m.add(rbox("FORK BAR SLIDE", "greased", (t * .40, v.wide * .28, h), (-t * .88, y * v.wide * .36, zz), .003 if m.close else 0, 1 if m.close else 0))
 
 
 def rig(v, base):
