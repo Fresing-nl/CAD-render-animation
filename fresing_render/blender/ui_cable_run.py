@@ -18,7 +18,7 @@ SAY = "It looks at shapes. It is no calculation of forces, grip or strength"
 class FRESING_UL_run_sections(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.split(factor=0.38, align=True)
-        row.label(text=G.NAMES[item.kind], icon="ANIM")
+        row.label(text="In water" if item.kind == G.WATER else G.NAMES[item.kind], icon="ANIM")
         row.label(text=f"at {ut.m(item.start, 0)}")
         row.label(text=f"{ut.m(item.depth)} deep" if item.depth > 0 else "tool up")
 

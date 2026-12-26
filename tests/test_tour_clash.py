@@ -34,7 +34,7 @@ SECONDS_OF = {"crane": 190}
 # each other as drawn is read there), the start and both tightest bends. The whole drives were checked by hand: 0 rows.
 PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764)),
           # task 0879b: 37 s of film: the first pictures, before and after the turn on the spot, the pit
-          "Cable run": ((1, 6), (455, 475), (548, 556), (915, 930))}
+          "Cable run": ((1, 6), (455, 475), (548, 556), (905, 920))}
 
 
 def partly(monkeypatch, scene, name: str) -> None:
