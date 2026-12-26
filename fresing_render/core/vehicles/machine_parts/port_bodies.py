@@ -331,7 +331,9 @@ def truck(L):
         ty, tr, tx = n.get("tilt_y", 0.0), n.get("tilt_r", 0.0), n.get("tilt_x", 0.0)          # a mast's long cylinders lie in channels beside the engine's hood
         if ty:
             for s in BOTH:
-                M, B = (q - BIG((abs(tx) + .30, 2 * tr + .12, 3)).translate((tx - .30, s * ty - tr - .06, zt + .014)) for q in (M, B))
+                M, B = (q - BIG((abs(tx) + .22, 2 * tr + .12, 3)).translate((tx - .22, s * ty - tr - .06, zt + .014)) for q in (M, B))
+                if tx - .22 < xa + .40:                               # its floor, where the wheel is below
+                    B = B + BIG((xa + .62 - tx, 2 * tr + .16, .05)).translate((tx - .22, s * ty - tr - .08, zt - .036))
         M = cooler(b, M + B, x0, half - cut * 1.15 - .36, za + .06, zh - L.crown * .9 - .05)
         b.add(solid("HOOD", "body", M, 34))
         if old:
@@ -343,9 +345,17 @@ def truck(L):
         else:
             for s in BOTH:
                 b.add(rbox("SILL", L.sill, (xe - xa - .20, .15, .17), ((xe + xa) / 2, s * (half - .02), zs - .075), .02 if K.close() else 0, 4))
-                b.add(*few(X.louvres("LOUVRE", xe - .42, xe - .10, zt - .40, zt - .12, 7, s * half, s)))
+                long = xe - xa
+                wide = long > 2.6                                     # a long side has a tank behind a door as well
+                b.add(*few(X.louvres("LOUVRE", xe - .46, xe - .12, zt - .44, zt - .12, 7, s * half, s)))
+                if K.close():
+                    d0 = xa + .20
+                    skirt_boxes(b, d0, d0 + (.95 if wide else .70), s * half, zs + .42, min(zt, zh) - .10, s, "BATTERY DOOR", "body")
+                    if wide:
+                        skirt_boxes(b, xe - 1.25, xe - .60, s * half, zs + .42, zt - .12, s, "TANK DOOR", "body")
+                    b.add(X.turned("FILLER CAP", "plastic", [(0, -.01), (.05, -.01), (.05, .03), (.04, .04), (0, .04)], 28).moved(np.diag([1.0, s, s]), (xe - .30, s * half, zs + .52)))
                 if near:
-                    b.add(*X.written(f"FR {v.lifts:.0f}", .20, ((xa + xe) / 2 - .1, s * half, zs + .60), (0, s, 0), mat="ink"))
+                    b.add(*X.written(f"FR {v.lifts:.0f}", .18, (xa + (.66 if wide else .52), s * (half + .008), zs + .60), (0, s, 0), mat="ink"))
         # ---- the weight behind the wheels
         xw = -wb - Rr - .06
         if xw - x0 > .10:
@@ -402,9 +412,9 @@ def truck(L):
         # ---- fenders, the walk, steps, railings, mirrors
         front_fenders(b, v, L, hb - .018, zt, R + .05)
         for s in BOTH:
-            y0, y1 = sorted((s * max(hb, .66), s * (half - .03)))
+            y0, y1 = sorted((s * max(ty + tr + .05, half - .42), s * (half - .03)))
             xw0 = min(xm + .55, xe - .45)
-            if near:
+            if near and old:
                 b.add(*X.tread("WALKWAY", xw0, xe + .02, y0, y1, zt + .012))
             b.add(*X.ladder(xe - .52, xe - .02, s * (W - .26), .34, zt, s, 3 if zt < 1.35 else 4, .28, .05))
             if near:
