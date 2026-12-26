@@ -328,6 +328,28 @@ class CardPatch(Patch):
 _OK = {}
 
 
+def start() -> tuple:
+    """(may the card be asked, why not). A Blender without a window starts the graphics first – not where that stops Blender
+    itself: a Windows PC (or a Linux one without a display) that has no graphics card (task 0862b: the PC check's Blender
+    on GitHub's Windows crashed in ``gpu.init``; a render server would in the queue)."""
+    import os
+    import sys
+
+    import bpy
+    if not bpy.app.background:
+        return True, ""
+    if not (sys.platform.startswith("linux") and os.environ.get("DISPLAY")):
+        from . import render
+        if os.environ.get("FRESING_SELFTEST_NO_GPU") == "1" or not render.cycles_devices():
+            return False, "no graphics card and no window in this run"
+    try:
+        import gpu
+        gpu.init()
+    except Exception as exc:  # noqa: BLE001 - no graphics here
+        return False, str(exc)
+    return True, ""
+
+
 def ready() -> tuple:
     """(can the card do it, why not): a small patch with a pile, worked out on both, must come out the same."""
     if "ok" not in _OK:

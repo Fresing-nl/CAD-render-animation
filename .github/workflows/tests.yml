@@ -27,6 +27,8 @@ name: Tests
 #     unattended (install, then repair), files, shortcuts, icons, toolbox checks, the self-test and the Installed-apps
 #     entry's UninstallString (task 0265). Parts p1 …: Install.bat, a piece of the PC check (Full lines but
 #     WINDOWS_SKIPS) from its Tools-folder shortcut. Parts b1 …: a piece of the PC check Heavy (scaled down)
+#   - Linux: "Trial - what could have been kept" (task 0877b, full runs only): says which tests could have kept their
+#     last green result; nothing waits for it, every test runs
 #   - Linux: the real Fresing assets pack (task 0356) – the pinned release download, tools/assets_check.py and
 #     tests/real_pack/; skipped while installer/assets_pin.json does not exist
 # On main, when the version in blender_manifest.toml has no release yet and every test passed, it publishes
@@ -162,14 +164,35 @@ jobs:
         if: ${{ matrix.group.files != '' }}
         env:
           FILES: ${{ matrix.group.files }}
+          FR_REACH: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && 'on' || '' }}   # task 0877b
+          LABEL: ${{ matrix.group.label }}
           FR_SHARDS: ${{ matrix.group.shards }}
           XDIST: ${{ matrix.group.xdist }}
           PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
           FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 0791: a piece that stops says where, 90 s before the limit
         run: |
+          # task 0877b: a full run gives every file a process of its own and records what it uses (the trial of "a test
+          # runs again only when something it uses has changed": every test still runs). Switch it off for every run:
+          # the repository variable FR_REACH = off (Settings > Secrets and variables > Actions > Variables)
+          if [ "$FR_REACH" = on ]; then
+            N=1; if [ "$XDIST" = true ]; then N=4; fi
+            python tools/test_reach.py each -n $N --junit test-results/pytest.xml --out "$RUNNER_TEMP/reach" \
+              --job "test suite $LABEL" $FILES -- -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings
+            exit
+          fi
           N=""; if [ "$XDIST" = true ]; then N="-n 4 --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
           python -m pytest $FILES $N -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings \
             -p no:cacheprovider --junitxml=test-results/pytest.xml
+
+      - name: What each test used (task 0877b)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: reach-rec-t-${{ matrix.group.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reach/
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Test suite verdict
         if: ${{ !cancelled() && matrix.group.files != '' }}
@@ -341,6 +364,8 @@ jobs:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
           TESTS: ${{ matrix.group.tests }}
           PCC: ${{ matrix.group.pcc }}
+          FR_REACH_PARTS: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' && format('{0}/reach', runner.temp) || '' }}   # task 0877b
+          FR_REACH_JOB: real app ${{ matrix.group.name }}
         run: |
           # task 0583a: whole tests (--only) and pieces of the PC check / Heavy / test tour (--pcc, tools/ci_layout.py)
           python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"   # the guide goes into the zip
@@ -349,6 +374,16 @@ jobs:
             -d "$RUNNER_TEMP/linux-wheels"
           python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
             --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --only "$TESTS" --pcc "$PCC" --timeout-min 10
+
+      - name: What each test used (task 0877b)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: reach-rec-r-${{ matrix.group.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reach/
+          if-no-files-found: ignore
+          retention-days: 3
 
       - uses: actions/upload-artifact@v7
         if: always()                 # also after a timeout: the logs show where it stuck
@@ -361,6 +396,49 @@ jobs:
         if: always()
         run: |
           awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Real app ${{ matrix.group.name }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Task 0877b, on trial: what the records of earlier runs say about this code – in this run's summary only. No other job
+  # waits for it, it never turns a run red, and every test runs whatever it says (tools/test_reach.py)
+  reach:
+    name: Trial - what could have been kept
+    needs: precheck
+    if: ${{ needs.precheck.outputs.mode == 'full' && vars.FR_REACH != 'off' }}
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Python packages from the cache (the suite's venv)
+        id: cache-venv
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' }}
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+
+      - name: Hold this code against the records
+        run: ~/venv/bin/python tools/test_reach.py plan --out "$RUNNER_TEMP/plan" || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reach-plan
+          path: ${{ runner.temp }}/plan/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 3
 
   build:
     name: Build the Windows installer zip

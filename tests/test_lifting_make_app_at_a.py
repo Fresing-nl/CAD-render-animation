@@ -2,6 +2,7 @@
 rigged in the app (Blender as a Python module), every joint from its minimum to its maximum against the maker's
 kinematics, the hook at every pose, and the clash check of the crane's own motion: clean. See
 tests/lifting_make_app.py.
+Set 4 is the long one: test_lifting_make_app_at_a_long.py (task 0877a).
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ def addon():
     fresing_render.unregister()
 
 
-@pytest.mark.parametrize("i", range(MA.SETS_PER_FILE))
+@pytest.mark.parametrize("i", [0, 1, 2, 3])
 def test_made_at_crane_in_the_app(i, tmp_path):
     values = MA.sets("AT", 0)[i]
     MA.assert_ok(MA.check_one("AT", 0 * MA.SETS_PER_FILE + i, values, tmp_path))

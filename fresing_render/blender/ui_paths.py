@@ -322,7 +322,15 @@ def _hold_rows(box, context, cb, index: int) -> None:
     row.operator("fresing.cable_hold_end", text="", icon="X").release = True
     on = ut.m(second_end.ahead(scene, cb), 1) if second_end.state(scene, cb) == "HELD" else "–"
     box.label(text=f"Vessel goes on: {on}")
-    box.prop(cb, "lower_ahead")
+    why = second_end.idle_tick(scene, cb)
+    row = box.row()
+    if why:                                     # (greyed, the reason on its own row: the panel stays still)
+        sub = row.row()
+        sub.enabled = False
+        sub.prop(cb, "lower_ahead", text="Goes on by itself")
+        row.label(text=why, icon="INFO")
+    else:
+        row.prop(cb, "lower_ahead")
 
 
 def grip_lines(scene, cb, ct) -> dict:
@@ -578,7 +586,7 @@ def _sea_fold(layout, context, cb) -> None:
             for k, line in enumerate(lines):
                 wrap(box, context, line, icon="MOD_OCEAN" if k == 0 else "BLANK1", inset=24)
             _bend_box(body, context, cb, paths_sea.bends(scene, cb, n))
-            if n.get("kind", 0) in SEA_KINDS:
+            if n.get("kind", 0) in SEA_KINDS and (n["kind"] != 3 or paths_sea.stretched(n)):
                 wrap(body, context, f"The cable {SEA_KINDS[n['kind']]}", icon="ERROR", alert=True)
         gap(body, size=0.5)
         row = body.row(align=True)

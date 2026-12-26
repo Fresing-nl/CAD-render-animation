@@ -294,6 +294,10 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    from . import vehicle_presets                    # task 0847b
+    if vehicle_presets.road_layout(c) is not None:
+        layout.operator("fresing.crane_road", icon="AUTO")
+        gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
     ops_condition.draw_crane(layout, c)
     gap(layout)
@@ -765,7 +769,7 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             header_status(self.layout, "not checked")
             return
         w = core.worst_status(r.status for r in rs)
-        header_status(self.layout, f"worst: {LP.P.COLOUR[w]}", icon=STATUS_ICON[w], alert=w == core.RED)
+        header_status(self.layout, LP.P.headline(rs, short=True), icon=STATUS_ICON[w], alert=w == core.RED)
 
     def draw(self, context):
         from . import lifting_path as LP
@@ -814,9 +818,11 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = "Changed since the check: check again."
+            state = "Check again: ship and quay count now." if LP.older(scene) else \
+                "Changed since the check: check again."
         else:
-            state = f"Checked: {r['evaluations']} moments."
+            words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
+            state = f"Checked: {r['evaluations']} moments." if words.startswith("worst: ") else f"{words[0].upper()}{words[1:]}."
         row = layout.row()
         row.alert = stale
         row.label(text=state, icon="ERROR" if stale else "INFO")
@@ -825,7 +831,7 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         gap(layout)
         live = LP.live_rows(scene)
         body = fold(layout, "fr_lifting_live", "Now (the pose shown)", icon="TIME", closed=True,
-                    state=LP.P.COLOUR[LP.P.worst_of(live)] if isinstance(live, list) else "–")
+                    state=LP.P.headline(live, short=True).removeprefix("worst: ") if isinstance(live, list) else "–")
         if body is not None:
             if isinstance(live, str):
                 wrap(body, context, live, icon="ERROR", alert=True)
@@ -856,7 +862,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         if row is None or row.status == core.NOT_CHECKED:
             header_status(self.layout, "not checked")
             return
-        header_status(self.layout, f"clearance {row.value}", icon=STATUS_ICON[row.status],
+        header_status(self.layout, row.value.replace("more than ", "> "), icon=STATUS_ICON[row.status],
                       alert=row.status == core.RED)
 
     def draw(self, context):

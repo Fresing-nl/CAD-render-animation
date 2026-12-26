@@ -2532,6 +2532,7 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         for ob in objs:                         # (task 0622a: a member made in this batch – ``batch_made`` – has no
             _attach(ob, motion, world,          # place in Blender yet: it is worked out from its parents)
                     world_of(scene, ob) if ob.name in made else None)
+            j = find(scene, name)               # (working a place out may change the joint list)
             m = j.members.add()
             m.obj = ob
     sync_base(j)
@@ -2713,7 +2714,8 @@ def remove_many(scene, names, gone=(), keep=()) -> list[str]:
         idx = next(i for i, x in enumerate(s.joints) if x == j)
         s.joints.remove(idx)
     if empties:
-        bpy.data.batch_remove(empties)             # one call (one by one: ~25 ms an object beside 25,000)
+        from . import maker_workshop
+        maker_workshop.throw_away(empties)         # one call (one by one: ~25 ms an object beside 25,000)
     for n in slow:
         j = find(scene, n)
         if j is not None:
@@ -2743,11 +2745,13 @@ def remove(scene, j, refresh: bool = True) -> list[str]:
     touched = ([j.motion, j.frame, *members(j), *(r.frame for r in riders(scene, j))]
                if j.frame is not None and j.motion is not None else None)
     with cad_pose(scene, objs=touched):
+        j = find(scene, name)                      # (the CAD pose may change the joint list)
+        pair = (j.motion, j.frame)
         _take_out(scene, j)
-        for ob in (j.motion, j.frame):
+        for ob in pair:
             if ob is not None:
                 bpy.data.objects.remove(ob, do_unlink=True)
-        idx = next(i for i, x in enumerate(s.joints) if x == j)
+        idx = next(i for i, x in enumerate(s.joints) if x.name == name)
         s.joints.remove(idx)
         for r in s.joints:                         # the joints that rode on it show their new seat
             if r.frame is not None:
@@ -3023,7 +3027,7 @@ def spec_key(ob, root=None):
 
 
 SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
-             "fr_tset", "fr_tset_old", "fr_tset_seat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
+             "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 
 def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[dict]:

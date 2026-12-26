@@ -80,7 +80,7 @@ of their own; where only the parts could tell (two views on one part, a pose wit
 
 # 0856b – The list, Add at the playhead, Add here ▸ (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (24 Dec) · **Branch:** `claude/brave-newton-wy99zo`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/brave-newton-wy99zo`
 **Area:** new `blender/ui_add_list.py`, new `blender/ops_key_states.py`; `quiet.py` (the time line's right-click menu and header), `core/places.py`, functions, tour, PC check, a crane lesson step, guide. **Not:** `anim_bars.py` and its two neighbours (0856c), `key_states.py` (0856g)
 
 Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the owner "pose to pose" with plain buttons.
@@ -93,6 +93,38 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 7. The Client view: not there.
 
 **Done when:** a crane film of four poses and two cameras is made with at most ten clicks and no typed number (a real-app test does it) · one green `[full run]`, `changes/0856b.md`, report, queued.
+
+### Report 0856b (24 Dec 2026)
+
+**What there is now.** **Add to the animation** in the left panel: saved poses (and "As in the CAD file"), cameras, exploded
+views (apart / Together), lead motions (whole, Back, every stop), the selected part's joints with the value they have now,
+the weathers. A click puts it on the time line at the playhead; no animation is needed first; the film is built at once
+(above 20,000 objects: "Build & play to see it", and the film is out of date). The same list is **Add** in the time line's
+header (beside Marker: its right end is cut off at 200 % text) and **Add here (1.5 s)** in its right-click menu.
+- **What came of a click** stands in three lines that are always there at the top of the list, with a tick or a warning sign
+  (tooltip: the whole text) at the clicked row; it goes when the playhead goes elsewhere. No window, no row moves.
+- **Room after the end:** a Build shows a quarter more than the film; a click never zooms in; a zoom of the user's stays.
+- Function entry (in Essentials too), tour stop "A film from plain clicks", PC-check line `anim.add_list`, crane lesson step
+  12 of 16 (the camera flies along), guide section with picture. Notes: `tasks/0856/LIST-API.md` (for d and g),
+  `tasks/layout/0856b.md`.
+- **Put right on the way:** a refused review card left the film's own camera where its Build had moved it
+  (`review_proposals._film_back`). Seen with the lesson's film, which has a camera now.
+
+**Tested** (4-core web machine, software screen): `ui_test_add_list.py` 16/16 in the real app – **four poses and two cameras
+with exactly ten clicks, no number typed**, each pose exact, one Ctrl+Z, a refusal with nothing written, the user's zoom, the
+right click, the search with 17 poses, 200 % text at 1920 × 1080, not in the Client view; `tests/test_add_list.py` 11 tests. No
+independent tester (the brief asks for none).
+**Runs:** two `[full run]`s. The first (51654745110) was red in 11 pieces: lists and checks that named the crane lesson's 15
+steps, the left panel's order and the lesson's film, and the review fault above; one (`locations`, folders "not ready") had
+another cause: 17/17 on the web machine, green in the second. The second (51660525029, `main` merged in) is green, 27 min. In that merge
+`steps_0585g/dump.json.gz` was settled by hand: both sides had added an animation to the crane, so its numbers moved, and
+`main`'s new camera rows stand in this task's camera steps too. Nothing was lost, so it was queued with `--as-merged`; the newest `main`
+(0.2.666) test-merged after that settles by itself.
+**Model:** Opus · Medium, right for it.
+
+**Open:** not tried on Windows or on a graphics card · in the time line's header Moves / States is still cut off at 200 %
+text (it was before; 0856c's) · the list starts folded in the left panel · in the test tour the list's first
+click on a project of over 20,000 objects was tested with the limit lowered, not on a real one that big.
 
 ---
 
@@ -182,10 +214,42 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 
 # 0856g – More kinds on the time line (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0856b's finished branch** (green, waiting for the merge train): if `main` does not have 0856b yet, merge `claude/brave-newton-wy99zo` into yours first; queue only when 0856b is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Branch:** `claude/zealous-archimedes-jpfliz`
 **Area:** `blender/key_states.py` (adds), `ui_add_list.py` (rows), `video.py` and `callouts.py` where a label, card or music needs a time, tests, guide
 
 1. **A saved scene** = its pose, camera, exploded view, weather and sea arrive together: preview all, then drop all, one undo step. What it holds that cannot be keyed (paint scheme, light look) is named. At the film's start it becomes the start scene.
 2. **A visibility set** = Show / Hide or Fade for what differs from the state before.
 3. **A label "only during this step"**, picture cards, title and end card, music: rows with a start and an end that can be dragged when 0856c is there.
 4. Nothing new saved where a setting exists.
+
+## Report 0856g (25 Dec 2026)
+
+**Built.** Four more groups in Add to the animation, all three places of the list:
+- **Saved scenes:** pose, camera, exploded view, what is shown, the weather with its wind, how the vessel
+  works – all previewed first, then all put in, or nothing. A pose of its own becomes an ordinary saved pose, once. At 0 s:
+  the film's start scene. Named as left out, a film has only one: paint scheme, light and background, **the sea state**
+  (the brief wanted the sea to come along: no step can change it), ship, date and place, props.
+- **Visibility sets** and Everything shown: the fewest Hide / Show steps; Fade beside it. Parts that went by fading come back
+  by fading (a Show would leave them see-through).
+- **Labels** (only during the step at the playhead / Always), **Cards and music** (pictures, title, end card, music).
+- On the time line (States) labels, cards and music are bars under the keys: drag, drag an end, X. They only get rows when
+  no key loses its name for it. Nothing new is saved: their own settings are written.
+
+**Also put right** (left open by 0856c): a step that lasts to the end of the film got length 0 when all else ended exactly where
+it starts (32-bit rounding). ~55,000 random films after the fix: 0 (before: one in a few hundred to a few thousand).
+
+**Tested.** `tests/test_film_things.py` (17: the built film against random sets; the fewest steps against every way there is on
+60 small trees; drags, refusals, undo of an edit meanwhile), the real app `ui_test_add_list.py` 16 → 21 checks (scene, card,
+title, music, label by mouse, a drag, X, Ctrl+Z), tour stop "A film from saved scenes" (0 clashes), PC-check line
+`anim.film_things`, guide section with two pictures.
+
+**Open.**
+- The time line needs more height for the extra rows (0856f "More rows"); it says so when something does not fit.
+- The title card stands left of 0 s: scroll to see all of it.
+- A visibility set that would need more than 30 steps is refused in words.
+- A step without a Label gets one when a label is tied to it (labels find their step by it).
+- Not tried: Windows, a real graphics card. No independent tester was used (the brief did not ask; the second AI's review follows).
+
+**Model:** Opus · Medium, right for this one. No subagents. **Runs:** three `[full run]`s: one more after merging `main` once 0856b had landed (the owner's ask); the first was red on four small things (a list item
+read after its list grew, twice; the guide file's name; the step dump not written again) – the whole of these tests was not run
+locally first.

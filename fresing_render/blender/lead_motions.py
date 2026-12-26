@@ -419,6 +419,15 @@ def _span(lm) -> dict:
     return out
 
 
+def stands(scene, lm, lib=None, js=None) -> bool:
+    """The model stands where this lead motion's slider says."""
+    lib = lib or lib_of(scene)
+    js = usable(scene, lm, lib) if js is None else js
+    want = values_at(lm, lm.position, lib)
+    span = _span(lm)
+    return all(abs(joints.get_value(j) - want.get(j.name, 0.0)) <= 1e-5 * max(1.0, span.get(j.name, 1.0)) for j in js)
+
+
 def status(scene, lm) -> str:
     """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand". A line of
     ``NOTES`` comes first (a row past its joint's limits would otherwise read "moved by hand")."""
@@ -431,14 +440,7 @@ def status(scene, lm) -> str:
             return note
     lib = lib_of(scene)
     js = usable(scene, lm, lib)
-    if not js:
-        return ""
-    want = values_at(lm, lm.position, lib)
-    span = _span(lm)
-    for j in js:
-        if abs(joints.get_value(j) - want.get(j.name, 0.0)) > 1e-5 * max(1.0, span.get(j.name, 1.0)):
-            break
-    else:
+    if not js or stands(scene, lm, lib, js):
         return ""
     s = scene.fresing
     pairs = [(n, core.joints_of(to_core(s.lead_motions[n]), lib)) for n in _last(scene) if n in s.lead_motions]
@@ -898,7 +900,7 @@ def set_by(scene, anim, b, joint: str) -> str:
     return who
 
 
-def _start_state(scene, anim) -> dict:
+def start_state(scene, anim) -> dict:
     """{joint: value} where Build starts: the pose it put back (a Build stands) or the joints now, then the start
     scene's pose."""
     from . import animation, states
@@ -923,7 +925,7 @@ def places_before(scene, anim, b) -> tuple[dict, dict]:
     The step row's note reads it, so it is there before Build."""
     from . import animation
     s = scene.fresing
-    st = _start_state(scene, anim)
+    st = start_state(scene, anim)
     pos: dict = {}
     for x in _before(anim, b):
         if x.kind == "JOINT":

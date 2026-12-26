@@ -22,7 +22,7 @@ fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable 
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.ground", order=1065, short="Into the ground", title="Cables from the ground, over a machine, into the ground",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_ground", button="fresing.ground_cable", guide="ground-cables",
-   tour=("ground_cables",), pccheck=("motion.ground_cables",), since="next",
+   tour=("ground_cables",), pccheck=("motion.ground_cables",), since="0.2.682",
    manual_estimate=("use", 5400, "draw every cable over its wheel and through the guide, keep it lying still on and in the ground "
                                  "while the machine drives under it, and turn the wheels with it"))
 fn(id="paths.cable_lift", order=1066, short="Lift cables over", title="Lift a cable over: a crane takes cables from a rack to a machine",
@@ -103,6 +103,11 @@ fn(id="offshore.float", order=1175, title="Let it float: things ride on the wave
    pccheck=("scene.float",), since="0.2.657",
    manual_estimate=("use", 3600, "key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it "
                                  "neither sinks into them nor hovers over them"))
+fn(id="offshore.float_hits", order=1177, short="Hits afloat",
+   title="Floating things bump into ships, quays and each other, and rock in a ship's waves", family="offshore",
+   panel="FRESING_PT_floaters", prop="float_bump", guide="float-hits", tour=("float_bumps",),
+   pccheck=("scene.float_hits",), since="0.2.676",
+   manual_estimate=("use", 5400, "key by hand how each floating thing is pushed off by a hull, turns and hits the next one"))
 fn(id="offshore.thrusters", order=1180, short="Thrusters", title="The vessel's thrusters", family="offshore", panel="FRESING_PT_vessel_work",
    fold="fr_vessel_thrusters", button="fresing.vessel_thrusters_find", guide="vessel-work", tour=("vessel_work",),
    since="0.2.127")

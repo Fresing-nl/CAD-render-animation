@@ -397,6 +397,12 @@ from . import ui_track_ride as _tracked  # noqa: E402
 SETUPS.update(_tracked.SETUPS)
 CHECKS.update(_tracked.CHECKS)
 KIND_ICONS.update(_tracked.KIND_ICONS)
+# task 0857e: Platform on cylinders – the base, the platform, its cylinders (ui_platforms.py)
+from . import ui_platforms as _platform  # noqa: E402
+
+SETUPS.update(_platform.SETUPS)
+CHECKS.update(_platform.CHECKS)
+KIND_ICONS.update(_platform.KIND_ICONS)
 
 
 def current(scene) -> tuple:

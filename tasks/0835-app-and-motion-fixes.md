@@ -189,6 +189,42 @@ the real app's `splitbodies` green on the web machine. One `[full run]`, green t
 3. **The owner's answer:** a joint's name gives at most a yellow "look"; a step's own name may give a red "wrong". Dutch and German way words too (omhoog, omlaag, hoch, runter …). Read as a name, not a promise: "Hold down lever", "Pick up arm", "Set up slide".
 4. 30 right films: no red. The three faults of finding 9: named.
 
+## Report 0835f (25 Dec 2026)
+
+**Findings 8, 9 and "Hold down lever" (29) are fixed.**
+
+**What changed**
+- **The film is walked as Build does** (new `blender/film_walk.py`). Each step kind has a `walk` hook: the joints' part of its
+  `bake`, run with Build's own code (`animation.Bake`), so there is one set of rules. A step starts where poses, lead
+  motions, mechanisms, cylinders, programs, Back to CAD or the start scene have brought the joint, else where it stands.
+- **A Go to pose step moves its joints for every check:** two steps on one joint at a time, limits, "elsewhere in the
+  film". A pose that is gone is said.
+- **Names:** a joint's name gives orange at most; a step's own name can still be red. Dutch and German way words count
+  (omhoog, omlaag, hoch, runter …). "Hold down lever", "Pick up arm", "Set up slide" are read as names.
+- **A clash** is red only when the film surely has the other joints there; otherwise orange, saying which joint is moving too.
+- The two guards for damaged lines in `review_motions.marks_now` are untouched. Guide: "Review motions".
+- `tests/test_undo_rule.py` now follows a step kind's `walk` hook. Without that it would have called two exceptions (Test
+  move, a press on its card) not needed while the path was only hidden from it.
+
+**Tested** (web machine, 4 cores)
+- `tests/test_review_film_0835f.py`, 46 tests: 30 right films give no red, and each step's start and end are compared with the
+  keys Build writes; the faults of finding 9 are named; the check writes nothing. The same tests on `main`'s old code (without
+  the comparison with the walk): 20 red, 26 green.
+- The walk takes 2.4 ms on the test crane and 38 ms on the linkage set; Check all there 0.25 s and 2.8 s. Not measured on a
+  big machine.
+- Full run: 51689302647, green at the first try, 178 jobs, 36.5 min (GitHub was short of machines). One run in all.
+
+**For the lead**
+- **A true fault in the tour set "cylinder"**, now named: in "Stroke 0 → 450 mm" the rod of "Follower tele" goes to 805 – 810 mm, its
+  stroke is 780 (measured in the built film). It stands as known in `tests/test_review_motions.py`; the set needs a fix of its own.
+- A "checked" mark on a Go to pose step does not fall when the pose is saved again (the marks' own file, not touched here).
+- Build itself warns of two steps on one joint when a pose holds that joint where it stands (32-bit rounding); the check
+  does not.
+- A lead motion with one row counts as a step's name: its name can still give red.
+- Not walked: keys changed by hand, wheels and thrusters moved by a drive or a vessel, a tool changer's steps inside a program.
+
+**Model:** Opus · Medium, right. No subagent: the brief asked for none, and an independent check has not been done.
+
 # 0835g – Looks from words: whole names, "not" words
 
 **Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** 10, 11, 23, "all parts blue" of 29
@@ -325,9 +361,37 @@ then waiting (0835c, 0835b, 0835a, 0803a) built in 24 s. Not through GitHub: a d
 
 # 0835k – Small ones
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged · **Status:** open – can start: **starts from 0835f's finished branch** (green, waiting for the merge train): if `main` does not have 0835f yet, merge `claude/friendly-cray-gwfpb4` into yours first; queue only when 0835f is on `main` (the others are in)
 **Area:** `tests/test_list_items_rule.py` and the places it names, `blender/cameras.py`, tests
 
 1. The list rule looks through every call level (32 places today, 5 found); mend what it names.
 2. A part of 8 or 30 mm fills 70 – 85 % of the picture like any other.
 3. "hide COVER" accepted on a card with the film built: the card says that Stop shows it again.
+
+## Report 0835k (25 Dec 2026)
+
+**What the owner sees**
+- **Cameras:** a part of 8 or 30 mm now fills the picture like a large one. On the web machine, the test crane shrunk to
+  8 mm: 13 % → 83 % of the picture; 30 mm: 48 % → 83 %. The 8 m crane as before (75 %).
+- **Review:** a proposed change that hides parts while a film is built says that **Stop** shows them again.
+
+**Under the hood**
+- **The list rule** (`tests/test_list_items_rule.py`) now follows every call level, with a planted two-level case. It
+  named 30 places that kept a list row over a call that can change the list, and 4 more once those were mended: all
+  mended by taking the row again by its name. None was seen to fail in use.
+- **The floor of the camera's distance** is 10 cm as before, and half the part's size for a part under 20 cm
+  (`cameras.fit` and the turntable's framing).
+
+**Tests:** red before, green after: the list rule (the places above), `tests/test_camera_small_parts_0835k.py` (8 and
+30 mm), and a new assert in `test_helper_bpy.py` for the card's line (not run on the old code). Web machine: 292 tests
+of the touched areas, `test_helper_bpy.py` and the list rule. One `[full run]` on GitHub, green at the first try
+(51797344820, 24 min).
+
+**Model:** Sonnet · Medium, right for it. No subagent. No new tour stop or PC-check line (fixes).
+
+**After 0835f landed (25 Dec):** `main` merged in. It had brought changes to files every part shares, so a catch-up was
+not possible: a second `[full run]` (51856468950). Its first step was stopped once at GitHub's 10 minutes before any
+test; then two jobs were red (a test piece at its 15 minutes; Blender stopping in `ui_test_soil.py` during an undo,
+26/26 on the web machine) and green on one re-run. Queued for the merge train after that.
+
+**Open:** not tried on Windows or with a graphics card.

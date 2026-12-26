@@ -207,7 +207,7 @@ def as_gear(g, lookup=None):
     ends = [e for e in g.ends() if e.get("kind") == "lift_point"]
     sling.legs = max(1, min(4, len(ends) or 1))
     sling.master_link = sum(LS.numbers(n, lookup).mass for n in g.nodes
-                            if n.get("kind") in ("master_link", "quad_set", "swivel", "hook", "hoist"))
+                            if n.get("kind") in ("master_link", "quad_set", "swivel", "hook", "hoist", "heave_unit"))
     shackle = None
     sh = [n for n in g.nodes if n.get("kind") == "shackle"]
     if sh:
