@@ -123,7 +123,7 @@ def measure(kind, size="", keep=""):
     e = 1000 * far(q[q[:, 1] > (0 if kind == "old" else .84)], o)                                               # (below it the guard strip runs on over the joint)
     add("Front door: largest distance between the two outlines", 0, e.max())
     A = np.array(R["arch"], float)
-    side = tree_of([p for p in m.parts if p.name in ("BODY", "WING", "FRONT DOOR", "FRONT BUMPER", "ARCH FLARE", "DOOR GUARD")])
+    side = tree_of([p for p in m.parts if p.name in ("BODY", "WING", "FRONT DOOR", "FRONT BUMPER", "ARCH FLARE", "DOOR GUARD", "ARCH GUARD")])
     c = np.array([0, float(A[:, 1].min())])                                                                     # out from the wheel's middle until the sheet is met
     got = []
     for d in dense(A) - c:

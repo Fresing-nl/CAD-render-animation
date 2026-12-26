@@ -1190,9 +1190,9 @@ def one_skin(V, T, gap=.006):
 def wheel(v):
     """A left wheel with its middle at 0; ``v`` = level, ``tyre_r``, ``tyre_w``, ``rim_r``, ``rim``, ``twin``. Steel: satin silver, a flat black cap on the hub."""
     r, w, rim, kind, near = v.tyre_r, v.tyre_w, v.rim_r, v.rim, v.near
-    b, steel = w / 2, v.rim in ("steel", "slots")
+    b, steel = w / 2, v.rim in ("steel", "slots", "steel_ovals", "steel_old")
     if not near:                                                       # in traffic: a round tyre, a disc in it, a dark cap on steel
-        deep, mat = b - (.10 if v.twin else .035), "rim_satin" if steel else "rim"
+        deep, mat = b - (.10 if v.twin else .035), "grey" if kind == "steel_old" else "rim_satin" if steel else "rim"
         with at_level("near"):
             return [revolve("TYRE", "rubber", [(rim, -b), (r * .97, -b), (r, -.8 * b), (r, .8 * b), (r * .97, b), (rim, b), (rim, deep)], 24, angle=50),
                     revolve("RIM", mat, [(rim, deep), (.62 * rim, deep - .025), (.55 * rim, deep + .01), (.075, deep + .02)], 20, angle=50),

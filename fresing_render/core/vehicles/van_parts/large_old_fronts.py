@@ -13,7 +13,7 @@ from ._sheet import SIDE, On
 
 FITS = ("large_old",)
 SLAT = [(-.030, -.008), (-.002, -.010), (.004, -.003), (.002, .006), (-.030, .003)]
-OUTER = [(1.3, .1), (1.3, .700), (.944, .701), (.880, .728), (.800, .748), (.430, .757), (.372, .757), (.372, .10)]          # the van's own joint round its bumper, seen from the side
+OUTER = LV.BUMPER          # the van's own joint round its bumper, seen from the side
 
 
 def nose(v, slot, pair=False):

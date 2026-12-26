@@ -11,7 +11,7 @@ from fresing_render.core.vehicles import bake, kit, looks, slots as SL, van_fram
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MADE: dict = {}
 USUAL = {"old": "", "large_old": "l3 high"}
-PARTS = {"old": {"bumper": {"old_bumper_chrome", "old_bumper_black"}, "headlamps": {"old_lamps_square"}, "grille": {"old_grille_bars", "old_grille_painted"}},
+PARTS = {"old": {"bumper": {"old_bumper_chrome", "old_bumper_grey"}, "headlamps": {"old_lamps_square"}, "grille": {"old_grille_bars", "old_grille_painted"}},
          "large_old": {"bumper": {"lold_bumper_painted", "lold_bumper_step"}, "headlamps": {"lold_lamps_first", "lold_lamps_dark"}, "grille": {"lold_grille_blades", "lold_grille_chrome"}}}
 
 

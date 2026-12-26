@@ -30,7 +30,7 @@ def spec_of(kind, size="", **more):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import van_frame as F
     where = {**{i: "roof" for i, _l in F.ROOFS}, **{i: "form" for i, _l in F.FORMS}, **{i: "drive" for i, _l in F.DRIVES}, "battery": "power"}
-    for t in size.split():
+    for t in size.replace("+", " ").split():
         k, _, v = t.rpartition("=")
         more[k or where.get(t, "length")] = v
     sp = V.new("van", design="van_" + kind, dirt=0.0, seed=3)

@@ -587,11 +587,11 @@ def underside(b: Body, near, width, tank=True):
 
 
 def rim_of(kind, rim, w, near=True):
-    """The wheel inside the tyre: ``steel`` (round holes), ``steel_old`` (small, chromed cap), ``cover`` (a full plastic trim with
+    """The wheel inside the tyre: ``steel`` (round holes), ``steel_old`` (small, a flat dark cap), ``steel_ovals`` (large oval holes, a wide dark cap), ``cover`` (a full plastic trim with
     seven openings), ``slots`` (long holes, a silver cap), ``aero`` (nearly closed, five dark wedges)."""
     b = w / 2 * .80
     n = 48 if near else 12
-    out = [revolve("RIM", "rim", [(rim + .010, b), (rim + .004, b + .003), (rim - .012, b - .012), (rim - .020, b - .034), (rim - .045, b - .055), (rim - .045, -b)], n, angle=45)]
+    out = [revolve("RIM", "grey" if kind == "steel_old" else "rim", [(rim + .010, b), (rim + .004, b + .003), (rim - .012, b - .012), (rim - .020, b - .034), (rim - .045, b - .055), (rim - .045, -b)], n, angle=45)]
 
     def disc(face, mat, holes, angle=50):
         f = revolve("RIM", mat, face, n, closed=True, angle=angle)
@@ -615,12 +615,19 @@ def rim_of(kind, rim, w, near=True):
         o = rounded([(rim - .078, -.032), (rim - .054, -.038), (rim - .054, .038), (rim - .078, .032)], .010, 3)
         out.append(disc(steel, "rim", [turned(o, k, 8) for k in range(8)]))
         out.append(cap(.085, b - .030, "alu"))
+    elif kind == "steel_ovals":                                          # sixteen large oval holes, a wide flat cap
+        dish = [(rim - .034, b - .046), (rim - .044, b - .034), (rim - .054, b - .031), (rim - .060, b - .041), (rim - .100, b - .033), (.086, b - .040), (.060, b - .042),
+                (.060, b - .049), (.086, b - .047), (rim - .100, b - .040), (rim - .062, b - .048), (rim - .050, b - .039), (rim - .040, b - .054)]
+        a = np.arange(16) * 2 * math.pi / 16
+        o = np.stack([rim - .080 + .0155 * np.cos(a), .0125 * np.sin(a)], 1)
+        out.append(disc(dish, "rim", [turned(o, k, 16) for k in range(16)]))
+        out.append(revolve("HUB CAP", "black", [(0, b - .026), (.026, b - .026), (.030, b - .029), (.062, b - .029), (.074, b - .032), (.082, b - .046)], 32 if near else 10, angle=35))
     elif kind == "steel_old":
-        dish = [(rim - .034, b - .060), (rim - .050, b - .052), (rim - .070, b - .054), (rim - .085, b - .070), (.095, b - .055), (.07, b - .055), (.07, b - .062), (.095, b - .062),
-                (rim - .086, b - .078), (rim - .070, b - .062), (rim - .050, b - .060), (rim - .040, b - .070)]
-        o = rounded([(rim - .070, -.020), (rim - .053, -.022), (rim - .053, .022), (rim - .070, .020)], .008, 3)
-        out.append(disc(dish, "rim", [turned(o, k, 8) for k in range(8)]))
-        out.append(revolve("HUB CAP", "chrome", [(0, b - .012), (.035, b - .014), (.062, b - .022), (.078, b - .036), (.084, b - .056)], 28 if near else 10))
+        dish = [(rim - .034, b - .042), (rim - .046, b - .030), (rim - .066, b - .024), (rim - .080, b - .028), (rim - .088, b - .038), (.06, b - .038), (.06, b - .045),
+                (rim - .090, b - .045), (rim - .082, b - .035), (rim - .066, b - .031), (rim - .048, b - .037), (rim - .040, b - .050)]
+        o = rounded([(rim - .066, -.016), (rim - .052, -.018), (rim - .052, .018), (rim - .066, .016)], .006, 3)
+        out.append(disc(dish, "grey", [turned(o, k, 8) for k in range(8)]))
+        out.append(revolve("HUB CAP", "black", [(0, b - .016), (.030, b - .016), (.034, b - .019), (.066, b - .019), (.078, b - .024), (.084, b - .040)], 28 if near else 10))
     elif kind == "cover":
         face = [(rim - .008, b - .004), (rim - .022, b + .004), (rim - .050, b + .001), (.07, b - .010), (.02, b - .010), (.02, b - .016), (.07, b - .016), (rim - .050, b - .006), (rim - .022, b - .004), (rim - .012, b - .012)]
         o = rounded([(.088, -.012), (rim - .034, -.046), (rim - .030, .0), (rim - .034, .046), (.088, .012)], [.008, .014, .02, .014, .008], 3)
@@ -633,8 +640,9 @@ def rim_of(kind, rim, w, near=True):
         out.append(disc(face, "alu_paint", [turned(o, k, 5) for k in range(5)]))
         out.append(revolve("WHEEL BACK", "gloss", [(0, b - .014), (rim - .02, b - .014)], n))
         out.append(cap(.034, b - .006, "gloss"))
-    if near and kind in ("steel", "slots", "steel_old"):
-        out.append(wheels.ring_of(wheels.nut(.019, .016).moved(t=(0, b - .060, 0)), 5, .087 if kind != "steel_old" else .10, name="WHEEL BOLTS"))
+    if near and kind in ("steel", "slots", "steel_old", "steel_ovals"):
+        if kind in ("steel", "slots"):                                             # (its cap covers them)
+            out.append(wheels.ring_of(wheels.nut(.019, .016).moved(t=(0, b - .060, 0)), 5, .087, name="WHEEL BOLTS"))
         out.append(revolve("BRAKE DISC", "disc", [(.06, b - .085), (rim - .062, b - .085), (rim - .060, b - .087), (rim - .060, b - .108), (rim - .062, b - .110), (.06, b - .110)], 28, closed=True))
     elif not near:
         out.append(revolve("WHEEL BACK", "dark", [(0, b - .1), (rim - .04, b - .1)], n))

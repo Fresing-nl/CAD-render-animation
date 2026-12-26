@@ -1,4 +1,4 @@
-"""Bumpers, lamps and grilles of the old working van (task 0887d). Its own: a painted steel bumper, round lamps, a black grille whose slats fall towards the middle."""
+"""Bumpers, lamps and grilles of the old working van (task 0887d). Its own: a dark painted steel bumper, round lamps, a black grille whose slats fall towards the middle."""
 from __future__ import annotations
 
 import numpy as np
@@ -12,7 +12,7 @@ from ..vans_new import old as LV
 from ._sheet import On
 
 FITS = ("van_old",)
-SIX = [(-.030, -.050), (.050, -.056), (.066, -.050), (.074, -.030), (.075, 0), (.074, .030), (.066, .050), (.050, .056), (-.030, .050)]
+SIX = [(-.030, -.064), (.050, -.070), (.066, -.062), (.074, -.036), (.0755, 0), (.074, .030), (.066, .050), (.050, .056), (-.030, .050)]
 
 
 def _number(d, out=.0755):
@@ -33,10 +33,10 @@ def chrome(v):
     return d.done()
 
 
-def black(v):
-    """Black steel with thick plastic caps round its ends."""
+def grey(v):
+    """Light grey steel with thick black plastic caps round its ends."""
     d = On("old", v, "bumper")
-    LV.bumper_front(d.s, "black", SIX)
+    LV.bumper_front(d.s, "bumper", SIX)
     for k in (1, -1):
         a = np.radians(np.linspace(34, 54, 13 if d.near else 5)) * k
         way = np.stack([np.cos(a), np.sin(a), 0 * a], 1)
@@ -125,7 +125,7 @@ KIT = dict(fits=FITS)
 STAND = lambda v: {"bumper": Mount((.085, 0.0, .005), (1.0, 0.0, 0.0), .92, .20)}                             # noqa: E731
 MODULES = (
     Part("old_bumper_chrome", "Chrome, with horns", chrome, slot="bumper", **KIT, weight=5, ahead=lambda v: .03, mounts=lambda v: {"bumper": Mount((.105, 0.0, .005), (1.0, 0.0, 0.0), .92, .20)}),
-    Part("old_bumper_black", "Black, with end caps", black, slot="bumper", **KIT, weight=6, mounts=STAND, beside=lambda v: .03),
+    Part("old_bumper_grey", "Light grey, with black caps", grey, slot="bumper", **KIT, weight=6, mounts=STAND, beside=lambda v: .03),
     Part("old_lamps_square", "Square lamps", square, slot="headlamps", forms=("van_old",), **KIT, weight=6),
     Part("old_grille_bars", "Bright bars", bars, slot="grille", forms=("van_old",), **KIT, weight=4),
     Part("old_grille_painted", "Painted, with slots", painted, slot="grille", forms=("van_old",), **KIT, weight=4),
