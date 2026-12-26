@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from . import kit
 from . import machine_frame as F
 from .kit import Axle
 from .machine_arm import Node, Put, Rig
@@ -42,6 +43,7 @@ class Layout:
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
         self.ahead = self.low = 0.0
+        self.moving = set()                                          # the nodes of the tool's own moving parts
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
         for f in fs:
@@ -219,7 +221,8 @@ class Layout:
                 at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
             self.tool_at = (node, at)
             if tool.rig is not None:
-                rig = rig.add(tool.rig(self.v("tool"), node, at))
+                own = tool.rig(self.v("tool"), node, at)
+                rig, self.moving = rig.add(own), set(own.nodes)
             else:
                 rig.puts.append(Put("tool/" + tool.id, {**f, "look": rig.look}, node, at, "tool"))
         legs = self.has.get("legs")
@@ -573,10 +576,11 @@ class Layout:
         for a in self.axles:
             z = round(a.r * .985, 4)
             P += [s.at(a.wheels.get(side, "body"), (a.x + d, q * a.y + e * a.w / 2, z + u)) for side, q in (("L", 1), ("R", -1)) for d, u in ((-a.r, 0), (a.r, 0), (0, -a.r), (0, a.r)) for e in (-1, 1)]
-        P += [s.at(n, a) for n, a in (*self.rig.marks, *self.rig.feels, *self.rig.ends)]
+        P += [s.at(n, a) for n, a in self.rig.marks]
         for c in self.rig.rams:
             P += [s.at(*q) + d for q in (c.a, c.b) for d in np.vstack([np.eye(3), -np.eye(3)]) * c.r * 1.05]
         C = self.corners()
+        P += [(q.matrix @ [*a, 1.0])[:3] for q in (self.pieces() if self.moving else ()) if q.node in self.moving and q.kind not in ("line", "ram") for a in reach(q)]      # its box is of the tool as it hangs
         P = np.concatenate([np.array(P), C])
         top = max(self.tallest, P[:, 2].max(), *([self.low] if "arm" in self.has and not self.rig.marks else []))
         return Size(round(float(P[:, 0].min()), 4), round(float(P[:, 0].max()), 4), round(float(2 * np.abs(P[:, 1]).max()), 4), round(float(top), 4), special=True)
@@ -586,6 +590,23 @@ class Layout:
 
     def waist(self) -> float:
         return round(self.plan.deck, 3)
+
+
+_REACH: dict = {}
+
+
+def reach(p: Piece) -> np.ndarray:
+    """The outermost points of a piece as drawn from afar, in its own coordinates."""
+    k = p.key
+    if k not in _REACH:
+        with kit.at_level("light"):
+            V = [q.V for q in p.module.make(p.v.at("light", False)).parts if len(q.V)]
+        V = np.concatenate(V) if V else np.zeros((0, 3))
+        ways = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z], float)
+        if len(_REACH) > 3000:
+            _REACH.clear()
+        _REACH[k] = V[np.unique((V @ ways.T).argmax(0))] if len(V) else V
+    return _REACH[k]
 
 
 def arm_has(arm, name: str) -> bool:

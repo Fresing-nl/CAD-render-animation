@@ -215,11 +215,10 @@ class State:
 class Rig:
     """The moving parts of a machine. ``moves`` = its ``Move``s; ``head`` = (node, point): where the thing in front is hung on; ``base`` = the node it all
     stands on. Rigs are put together with ``add``."""
-    def __init__(self, moves=(), nodes=(), puts=(), rams=(), lines=(), head=None, marks=(), feels=(), look="", ends=()):
+    def __init__(self, moves=(), nodes=(), puts=(), rams=(), lines=(), head=None, marks=(), feels=(), look=""):
         self.moves, self.nodes, self.puts, self.rams, self.lines, self.head = list(moves), {n.id: n for n in nodes}, list(puts), list(rams), list(lines), head
         self.marks = list(marks)                                      # (node, point): its outermost points, for the size over all
         self.feels = list(feels)                                      # (node, point): what must not get into the ``Plan.solids`` under a part that turns
-        self.ends = list(ends)                                        # (node, point): how far a tool reaches on a part of it that moves, for the size over all
         self.look = look                                              # the finished look of what holds the tool ("forklift_35"): its tool can be drawn to match
         self.key, self._got = None, None                              # ``key`` = what its measures depend on: kept for the next rig that is the same
 
@@ -229,7 +228,7 @@ class Rig:
         if twice:
             raise ValueError(f"two moving parts are called '{sorted(twice)[0]}'")
         return Rig([*self.moves, *other.moves], [*self.nodes.values(), *other.nodes.values()], [*self.puts, *other.puts], [*self.rams, *other.rams], [*self.lines, *other.lines],
-                   other.head or self.head, [*self.marks, *other.marks], [*self.feels, *other.feels], other.look or self.look, [*self.ends, *other.ends])
+                   other.head or self.head, [*self.marks, *other.marks], [*self.feels, *other.feels], other.look or self.look)
 
     def pose(self, given: dict) -> dict:
         """A whole pose: what is not said is as it drives."""
