@@ -186,7 +186,8 @@ def ask_memory(op, context, prop: str = "memory_ok"):
     (the answer runs the operator again), None when it fits."""
     if getattr(op, prop, False) or bpy.app.background or queue.is_running(context.scene):
         return None
-    note = queue.memory_words(context.scene)
+    from . import server_link
+    note = "" if server_link.is_on() else queue.memory_words(context.scene)     # task 0878b: not this PC's memory
     if not note:
         return None
     idname = op.bl_idname

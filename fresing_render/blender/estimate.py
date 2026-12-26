@@ -510,11 +510,15 @@ def _ask(context, make: Make, secs: float) -> None:
         layout = menu.layout
         layout.operator_context = "EXEC_DEFAULT"
         from . import render_pace                  # task 0567: the graphics card for this render
+        from . import server_link
+        there = server_link.is_on()                # task 0878b: this PC's times and limits are not the server's
+        if there:
+            layout.label(text="It goes to the render server – the times here are this PC's", icon="NETWORK_DRIVE")
         std = render_pace.RP.short(render_pace.for_new_job())
         mine = "" if make.what in ("PICTURE", "QUEUE") or std == "Full speed" else f" – graphics card {std}"
         layout.operator("fresing.make_estimate_start", text=f"Start{mine} ({E.short(secs)})", icon="PLAY").token = token
         for key, text, _tip in render_pace.question_rows(make.what):
-            if key == "STANDARD":
+            if key == "STANDARD" or there:
                 continue                               # = Start above
             t = paced(scene, make, raw, key) if raw is not None else None
             o = layout.operator("fresing.make_estimate_start_paced", icon="MEMORY",

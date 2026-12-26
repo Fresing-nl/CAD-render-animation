@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.689 – 26 Dec 2026 – Placing a crane with numbers beside the mouse (0852o) · Render on a server of your own (0878b)
+
+### Placing a crane with numbers beside the mouse (task 0852o)
+
+- **8 Lifting plan, Place… and Move…**: beside the mouse stand the radius to the load, the capacity there and the crane
+  use in %, green, amber or red. A crane just placed is worked out with its outriggers out, and says so.
+- **Set-down point…**: the same for the point under the mouse, and the crane's reach as a circle on the ground; outside
+  it the box says "out of reach".
+- **Place a crane…** with no crane picked now says "Pick a crane first" under the button.
+- **Lift points**: the ✕ stands beside the point's name, no longer beside its leg length.
+
+### Render on a server of your own (task 0878b)
+
+- **7 Render queue** can send its jobs to a **render server**: a computer of your own with one or more graphics cards. A film is
+  shared over all its cards, every finished frame comes back at once, and your PC stays free. You need such a server first;
+  without one nothing looks different.
+- Set it up in **Fresing > Settings > General > Render server**: address, key, **Test the connection**. It says how many graphics
+  cards the server has and whether it has your version of the app. The key is never shown again.
+- Then the queue has a row **Render on: This PC · The server**. It says how much goes there and when it is deleted there.
+- You can close the app or switch the PC off: the server goes on, and the frames come when the app is open again.
+- A job the server does not take says why, with the button **Render it on this PC**.
+
 ## 0.2.688 – 26 Dec 2026 – Vessels sail on the 3D page (0844b) · Drag a pose onto the time line (0856d) · Ready joints: ball, universal joint, screw and more (0857c) · Special truck bodies: a start (0883i)
 
 ### Vessels sail on the 3D page (task 0844b)
