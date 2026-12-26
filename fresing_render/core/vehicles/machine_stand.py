@@ -195,10 +195,13 @@ def touching(ground, xy, R, P) -> np.ndarray:
     return (heights(ground, W[..., 0] + xy[..., 0], W[..., 1] + xy[..., 1]) - W[..., 2]).max(-1)
 
 
+ROUND = np.arange(-88.0, 88.5, 1.0)                                   # so close together that no corner pokes in between two of them
+
+
 def rests(m, g, ground, xy, R, lift, side, turn=0.0) -> tuple:
     """(how high the frame's middle is when this wheel touches, where it touches): looked at closely, also on a sharp edge – every quarter degree round the tyre."""
     best = None
-    for q, step in ((True, 0), (10.0, 1.0), (1.25, .25)):
+    for q, step in ((ROUND, 0), (1.25, .25)):
         if step:
             a = math.degrees(math.asin(max(-1.0, min(1.0, best[2]))))
             q = np.arange(max(-90.0, a - q), min(90.0, a + q) + 1e-6, step)
@@ -1060,7 +1063,9 @@ def _plan(w) -> tuple:
         plan, z, last = _first(w)
         if plan is None:
             return plan, z, last
-        fails = {(k, i) for kind, a, b in plan for k in range(a, b + 1) for i in ((0, 1, 2, 3) if kind in ("roll", "lower") or k in (a, b) else REAR if kind == "pull" else FRONT) if w.contact(i, k, z[k], 5.0) is None}
+        q = {i: {k: w.contact(i, k, z[k], 5.0) for kind, a, b in plan for k in range(a, b + 1) if kind in ("roll", "lower") or k in (a, b) or i in (REAR if kind == "pull" else FRONT)} for i in range(4)}
+        fails = {(k + e, i) for i, c in q.items() for k in c if k + 1 in c and c[k] and c[k + 1] and abs(c[k][0] - c[k + 1][0]) > 9 for e in (0, 1)}      # it would roll up a wall
+        fails |= {(k, i) for kind, a, b in plan for k in range(a, b + 1) for i in ((0, 1, 2, 3) if kind in ("roll", "lower") or k in (a, b) else REAR if kind == "pull" else FRONT) if w.contact(i, k, z[k], 5.0) is None}
         if not fails:
             break
         for k, i in fails:
@@ -1190,7 +1195,7 @@ class _Walker:
         if self.rows:                                                 # no leg goes faster than 25° a second, however it stands
             was = self.rows[-1].pose
             dt = max(dt, *(abs(self.lift[i] - was["to_lift_" + g.id]) / 25 for i, g in enumerate(w.m.legs)))
-            dt = max(dt, float(np.linalg.norm(np.subtract((*w.xy[k], self.z[k]), (*self.rows[-1].middle, self.was)))) / 1.2)
+            dt = max(dt, abs(self.z[k] - self.was) / .4, float(np.linalg.norm(np.subtract((*w.xy[k], self.z[k]), (*self.rows[-1].middle, self.was)))) / 1.2)
         self.was = self.z[k]
         self.t += dt
         pose = {}
@@ -1250,6 +1255,20 @@ class _Walker:
                         if q is not None:
                             c.pose["to_lift_" + g.id], off = round(q, 3), max(off, e)
                             break
+                    else:                                             # beside a sheer edge it stands on it or below it, nothing between: lifted clear, not standing
+                        y = x
+                        while high(y) > 0 and y > max(g.updown[0], x - 12):
+                            y -= .5
+                        if high(y) <= 0 < high(x):
+                            a, b = y, min(x, y + .5)
+                            for _n in range(8):
+                                q = (a + b) / 2
+                                a, b = (q, b) if high(q) <= 0 else (a, q)
+                            y = a
+                        if y != x:
+                            c.pose["to_lift_" + g.id], off = round(y, 3), max(off, e)
+                        if high(y) < -.008:
+                            c.down = tuple(i for i in c.down if i != g.id)
             return off
 
         def settle(a, b, deep):
@@ -1262,12 +1281,16 @@ class _Walker:
         L = np.array([[r.pose["to_lift_" + g.id] for g in legs] for r in self.rows])
         for k in range(1, len(self.rows)):
             a, b = self.rows[k - 1], self.rows[k]
-            bend = max((np.abs(L[j + 1] - 2 * L[j] + L[j - 1]).max() for j in (k - 1, k) if 0 < j < len(L) - 1), default=0.0)
+            bend = max((np.abs(L[j + 1] - 2 * L[j] + L[j - 1]).max() for j in range(k - 3, k + 3) if 0 < j < len(L) - 1), default=0.0)
             if a.middle != b.middle and bend > .15:
                 exact(b)
                 new += settle(a, b, 2)
             new.append(b)
-        for a, b in zip(new, new[1:]):                                # what each wheel rolled, anew
+        late, was = 0.0, new[0].t
+        for a, b in zip(new, new[1:]):                                # what each wheel rolled, anew; and in the time its legs need
+            need = max(abs(b.pose["to_lift_" + g.id] - a.pose["to_lift_" + g.id]) for g in legs) / 40
+            late += max(0.0, need - (b.t - was))
+            was, b.t = b.t, b.t + late
             for g in legs:
                 if g.id in a.down and g.id in b.down:
                     d = np.subtract(*(r.matrix()[:3, :3] @ g.wheel(r.pose["to_lift_" + g.id], r.pose["to_side_" + g.id]) + r.place for r in (b, a)))
@@ -1309,8 +1332,7 @@ class _Walker:
         turn = abs(over["slew"] - self.hand["slew"])
         lifted = {**over, "slew": self.hand["slew"]}
         if any(abs(lifted[i] - self.hand[i]) > .5 for i in lifted):
-            self.hand = lifted
-            self.row("arm up", full, 1.2)
+            self.over(lifted, "arm up", 1.2)
         if turn > .5:
             self.hand = over
             self.row("upper part turns", full, max(.8, turn / 45))
@@ -1342,28 +1364,31 @@ class _Walker:
             self.touch(i, b)
         self.row(("front" if kind == "pull" else "rear") + " legs down", full, 1.4)
 
+    def clear(self, a, b, t=(.1, .9)) -> float:
+        """How far the tool stays above the ground while the arm goes from ``a`` to ``b``."""
+        w, k = self.w, self.k
+        P = np.array([self.arm.state(self.arm.solve(a + (b - a) * q))[0] for q in np.linspace(*t, 9)])
+        P = (P - w.m.mid) @ w.R[k].T + (*w.xy[k], self.z[k])
+        return float((P[:, 2] - heights(w.ground, P[:, 0], P[:, 1])).min())
+
     def over(self, hand, what, dt) -> None:
         """The arm to ``hand``, higher on its way there when the ground is in between."""
-        w, k, ids = self.w, self.k, self.arm.ids
+        ids, clear = self.arm.ids, self.clear
         was, now = (np.array([h[i] for i in ids]) for h in (self.hand, hand))
-
-        def clear(a, b):
-            P = np.array([self.arm.state(self.arm.solve(a + (b - a) * t))[0] for t in np.linspace(.1, .9, 9)])
-            P = (P - w.m.mid) @ w.R[k].T + (*w.xy[k], self.z[k])
-            return float((P[:, 2] - heights(w.ground, P[:, 0], P[:, 1])).min())
         j = ids.index("raise")
         if clear(was, now) < .05:
-            best = None
+            best = clear(was, now), None
             for up in range(5, 61, 5):
                 mid = (was + now) / 2
                 mid[j] = min(self.arm.hi[j], mid[j] + up)
                 c = min(clear(was, mid), clear(mid, now))
-                if best is None or c > best[0] + .01:
+                if c > best[0] + .01:
                     best = c, mid
                 if c >= .05:
                     break
-            self.hand = {i: float(v) for i, v in zip(ids, best[1])}
-            self.row(what, (0, 1, 2, 3), dt * .6)
+            if best[1] is not None:
+                self.hand = {i: float(v) for i, v in zip(ids, best[1])}
+                self.row(what, (0, 1, 2, 3), dt * .6)
         self.hand = hand
         self.row(what, (0, 1, 2, 3), dt)
 
@@ -1379,16 +1404,26 @@ class _Walker:
     def release(self) -> None:
         if self.held is not None:
             self.held = None
-            j = self.arm.ids.index("raise")
-            self.hand = {**self.hand, "raise": float(min(self.arm.hi[j], self.hand["raise"] + 9.0))}
+            ids, best = self.arm.ids, None
+            was = np.array([self.hand[i] for i in ids])
+            for up, out in ((9, 0), (9, 12), (9, -12), (15, 0), (15, 20), (15, -20), (25, 0), (25, 30), (25, -30)):      # straight up, or out of the side of a ditch
+                x = was.copy()
+                x[ids.index("raise")] += up
+                x[ids.index("stick")] += out
+                x = np.clip(x, self.arm.lo, self.arm.hi)
+                c = self.clear(was, x, (.5, 1))
+                if best is None or c > best[0] + .02:
+                    best = c, x
+                if c > .05:
+                    break
+            self.hand = {i: float(v) for i, v in zip(ids, best[1])}
             self.row("bucket out of the ground", (0, 1, 2, 3), .7)
 
     def carry(self) -> None:
         if self.held is None:
             return
         self.release()
-        self.hand = {**self.hand, **{i: float(np.clip(v, self.arm.lo[self.arm.ids.index(i)], self.arm.hi[self.arm.ids.index(i)])) for i, v in CARRY.items() if i in self.hand and i != "slew"}}
-        self.row("arm in", (0, 1, 2, 3), 1.4)
+        self.over({**self.hand, **{i: float(np.clip(v, self.arm.lo[self.arm.ids.index(i)], self.arm.hi[self.arm.ids.index(i)])) for i, v in CARRY.items() if i in self.hand and i != "slew"}}, "arm in", 1.4)
         if abs(self.hand.get("slew", 0.0)) > .5:
             self.hand = {**self.hand, "slew": 0.0}
             self.row("upper part turns", (0, 1, 2, 3), 4.0)
@@ -1419,8 +1454,13 @@ class _Walker:
                     x = {i[3:]: v for i, v in R.pose.items()}
                     got.append(x)
                 else:
+                    got = got[::-1] if front else got
+                    h = np.array([got[0][i] for i in arm.ids])
+                    h[arm.ids.index("raise")] = min(arm.hi[arm.ids.index("raise")], h[arm.ids.index("raise")] + 9.0)
+                    if self.clear(h, h) < -.05:                       # it would come to it through the side of a ditch
+                        continue
                     self.hold_at = spot
-                    return got[::-1] if front else got
+                    return got
         raise _No(f"It comes no further after {w.s[a]:.1f} m: its bucket finds no hold {'before' if front else 'behind'} it from where the arm could {'pull' if front else 'push'} it {w.s[b] - w.s[a]:.1f} m", self.rows, a)
 
     def sunk(self, q, g) -> bool:
