@@ -15,7 +15,7 @@
 
 # 0922a – The chain gives (made tracks, CAD tracks, track sets)
 
-**Who:** worker · **Model:** Opus · effort High (new solver) · **Status:** running (26 Dec) · **Branch:** `claude/funny-allen-vuv7qy`
+**Who:** worker · **Model:** Opus · effort High (new solver) · **Status:** done (26 Dec), queued for the train · **Branch:** `claude/funny-allen-vuv7qy`
 **Area:** new `core/track_chain.py`; `core/track_ride.py`, `blender/track_ride.py`, `core/chain_make.py`, `blender/chain_make.py`, `tracks.py`; tests, tour, PC check, guide. **Not:** `soil*.py` (0920), `core/vehicles/` (b)
 
 1. **The lower run lies on the ground between the rollers:** each shoe on stone, kerb, plank or edge, up to what the chain's slack allows; the length of the chain stays the same (the upper run gives it back). The links stay whole, the pins together within 1 mm.
@@ -86,7 +86,7 @@ ground (240 random ones, walls and holes: no error, links whole).
 - On stony ground the upper run hangs in its bow for the whole film; a track on even ground all the way stays as drawn in CAD.
 - Sharp edges sink 1 – 2 cm into the shoes. With stones on both sides a set can still hang at the end of its tilt; the app says so.
 - Seen by nobody on Windows or on a graphics card yet.
-- **For the lead:** the owner asked for a hydraulic tensioner (26 Dec): draft brief 0922c at the end of this file, no row in TASKS.md yet.
+- **For the lead:** the owner asked for a hydraulic tensioner (26 Dec): draft brief 0922c at the end of this file; his answer: only the tensioner, as the next task. He gave his OK on the two clips on 26 Dec.
 
 **Runs:** 51985827218 (an early version, full: one real failure, a machine partly over nothing) · 51994364618 (`[full run]`: all green but `test_chips`, red twice: its background render passed its 300 s limit) · 52000086703 (`[full run]`, main merged in: no test red, two pieces stopped at 15 minutes: one hung in the checkout, one held `test_tour_clash_7`, which the new tour set had shifted to six long sets; the times per set are recorded now) · 52003051844 (`[full run]`). `test_chips` is not slower with this task (one try each on the web machine beside a render: 184 s, old code 220 s): it shared a piece with `test_vans_new` and `test_lightbake_break`, all three recorded far too short. Their real times are recorded here.
 **Subagents:** one (the tester, on its own copy). **Model:** Opus, effort High – right: new solver, and the faults were hard ones.
@@ -119,7 +119,7 @@ refuses a track "whose wheels move against each other (a tension idler on a join
 3. **Over a stone** the shoes need more chain: the wheel gives way inward, up to its stroke, and the shoes wrap further round the stone before the frame is lifted. After the stone the cylinder pushes the wheel out again, smoothly.
 4. **What is seen moving:** the wheel, its fork and the cylinder's rod. Parts from CAD: click wheel, rod and barrel. A track the app made: the app draws a simple cylinder.
 5. The chain's length stays the same, pins together within 1 mm; worked out at Build, no Python while playing.
-**Open for the owner:** also a cylinder that lifts and lowers the whole set (ride height), or only this tensioner?
+**Decided (owner, 26 Dec):** only this tensioner, no cylinder for the ride height; a task of its own after 0922a.
 **Measure:** Build and a picture while playing, against 0922a.
 **An independent tester:** 0922a's six cases with the tensioner on, stroke 0, stroke used up, both tracks at once.
 **Done when:** a clip, close by, of one track over a stone with the wheel giving way and coming back, **for the owner's OK** · one green `[full run]`, `changes/0922c.md`, report, queued.
