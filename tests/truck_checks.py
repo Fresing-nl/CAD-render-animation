@@ -82,7 +82,7 @@ def whole(name):
 def smooth(name, most=60, painted=12):
     """``tools/smooth_check.py`` on the machine as one sees it from close by: no more uneven places than it had when it landed (the 3.5 t he approved has up to 75)."""
     import smooth_check
-    P = F.make(F.starts()[name][1], "close").parts
+    P = [p for p in F.make(F.starts()[name][1], "close").parts if p.name != "BAG"]             # (what it carries is 0891h's)
     got, _out = smooth_check.check(P)
     seen = [q for q in got if P[q.index].mat == "body"]
     assert len(got) <= most and len(seen) <= painted, "\n".join(q.text() for q in [*seen, *got][:20])
