@@ -277,11 +277,11 @@ def pipes(v):
     for q in BOTH:
         ends = ((4.98, .10, .150), (4.98, .10, .110)) if s > .8 else ((4.98, .10, .150),)
         for k, (_e, _z, y) in enumerate(ends):
-            P = line(.47, 5.02 if k == 0 else 3.42, q * y * s, lift, step)
+            P = line(.47, min(5.02, (L - .72 * s) / kx) if k == 0 else 3.42, q * y * s, lift, step)
             if k == 0:                                                # over the edge to the side, where the hose to the stick begins
                 a = np.array(P[-1])
                 side = q * (w / 2 + .036 * s)
-                P = P[:-1] + [tuple(a), (a[0] + .03 * s, q * (w / 2 + .010 * s), a[2] - .010 * s), (a[0] + .035 * s, side, a[2] - .060 * s), (a[0] + .035 * s, side, .200 * s), (5.08 * kx, side, .155 * s)]
+                P = P[:-1] + [tuple(a), (a[0] + .03 * s, q * (w / 2 + .010 * s), a[2] - .010 * s), (a[0] + .035 * s, side, a[2] - .060 * s), (a[0] + .035 * s, side, .200 * s), (L - .65 * s, side, .155 * s)]
             else:                                                     # to the stick's cylinder: beside its foot
                 a = np.array(P[-1])
                 P = P[:-1] + [tuple(a), (a[0] + .05 * s, a[1] - q * .004 * s, a[2] + .02 * s), (a[0] + .07 * s, a[1] - q * .012 * s, a[2] + .07 * s)]
@@ -289,8 +289,8 @@ def pipes(v):
             P = P[:-m_] + [tuple(p) for p in bent(P[-m_:], .045 * s, pick(5, 2, 1))]
             out.append(tube("PIPE", "blackpaint", P, r, n))
             if k == 0:                                                # the block on the boom's side both hoses begin at
-                b = np.array(P[-1])
-                out.append(X.slab("HOSE BLOCK", "blackpaint", rounded([(b[0] - .010 * s, .185 * s), (b[0] + .035 * s, .185 * s), (b[0] + .130 * s, .125 * s), (b[0] + .130 * s, .070 * s), (b[0] + .085 * s, .070 * s), (b[0] - .010 * s, .125 * s)], .012 * s, 2), SIDE, *sorted((q * (w / 2 - .016 * s), q * (w / 2 + (.095 if s > .8 else .055) * s))), .004 if K.close() else 0))
+                b, c = L - .616 * s, L - .536 * s                     # its two faces, where they begin (see ``lines`` of the arm)
+                out.append(X.slab("HOSE BLOCK", "blackpaint", rounded([(b - .060 * s, .188 * s), (b, .188 * s), (b, .126 * s), (c, .126 * s), (c, .070 * s), (b - .010 * s, .070 * s), (b - .060 * s, .125 * s)], .012 * s, 2), SIDE, *sorted((q * (w / 2 - .016 * s), q * (w / 2 + (.095 if s > .8 else .055) * s))), .004 if K.close() else 0))
             for i, j in ((0, 1), (-1, -2)):
                 e, f = np.array(P[i]), np.array(P[j])
                 t = (f - e) / np.linalg.norm(f - e)

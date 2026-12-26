@@ -239,9 +239,9 @@ def middle(f) -> list:
     yl, yr = f.mid + f.ram + .06 * k, f.mid - f.ram - .10 * k
     if not X.near():
         return []
-    side = f.P([(-2.005, 1.09), (-2.005, 1.56), (-2.10, 1.76), (-2.30, 1.90), (-2.62, 1.90), (-2.62, 1.09)])
+    side = f.P([(-2.005, 1.09), (-2.005, 1.49), (-2.20, 1.63), (-2.45, 1.90), (-2.62, 1.90), (-2.62, 1.09)])     # (its slope: the boom raised, the hoses come this far back)
     y0 = f.boom - .010 * k
-    out = [X.pressed("VALVE COVER", "blackpaint", side, [.03, .05, .10, .10, .03, .03], SIDE, f.mid - y0, f.mid + y0, .025, pick(8, 4, 1), pick(5, 3, 1))]
+    out = [X.pressed("VALVE COVER", "blackpaint", side, [.03, .05, .10, .07, .03, .03], SIDE, f.mid - y0, f.mid + y0, .025, pick(8, 4, 1), pick(5, 3, 1))]
     out += [X.slab("BULKHEAD", "blackpaint", rounded([(f.mid - f.boom - .028 * k, z(1.42)), (f.mid + f.boom + .028 * k, z(1.42)), (f.mid + f.boom + .028 * k, z(1.525)), (f.mid - f.boom - .028 * k, z(1.525))], 0, 1), FRONT, x(-2.040), x(-1.990), .003)]
     for y in (.15, .10, -.10, -.15):
         out += few(rbox("HOSE BLOCK", "blackpaint", (.036, .036, .040), (x(-1.667) - .27 * k if abs(y) < .12 else x(-1.667) - .32 * k, f.mid + y * k, z(1.70) - .185 * k), .004, 1))

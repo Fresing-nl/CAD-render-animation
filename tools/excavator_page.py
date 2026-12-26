@@ -1,0 +1,70 @@
+"""The page on which the owner looks at the excavators put together from modules (task 0908b): pictures, sizes against the data sheet, links to the real ones.
+
+    ~/venv/bin/python tools/excavator_page.py tasks/0908_page/b
+
+Reads ``img/*.jpg`` (``tools/excavator_sheet.py``) in that folder. No picture of a real machine is on it, only links."""
+from __future__ import annotations
+
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from tools import machine_page as P  # noqa: E402
+
+BROCHURES = "https://www.volvoce.com/-/media/volvoce/global/products/excavators/crawler-excavators/brochures/brochure_ec220e_t4f_en_21_20044771_f.pdf"
+KOMATSU = "https://www.komatsu.com/content/dam/komatsu/sales-and-marketing-documents/brochures/excavators/pc220/EN-PC220LC-LCi-12-BR01-1226-V3.pdf"
+LIEBHERR = "https://www-assets.liebherr.com/media/bu-media/lhbu-emt/brochures/crawler-excavator/r938-g8-stufev-de-pi-2026-02.pdf"
+# metres, from the makers' own sheet
+REAL = {"Tail: from the turning middle to the rear": 2.85, "Under the counterweight": 1.025, "Upper part, wide": 2.54, "Top of the hood": 2.60, "Top of the cab": 2.955, "Wide over the tracks": 2.99, "Tracks, long": 4.46}
+
+
+def sizes() -> list:
+    """The finished machine's own sizes beside the sheet's: [(what, real, ours, off by, unit)], millimetres."""
+    import bpy  # noqa: F401 - brings mathutils
+    import numpy as np
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import machine_frame as F
+    d = V.design("machine_excavator")
+    sp = V.new(d.kind, design=d.id)
+    parts, ring = F.make(sp, "close").parts, F.FRAME.layout(sp).plan.ring[0]
+
+    def box(*names):
+        Q = np.concatenate([p.V for p in parts if p.name.startswith(names)])
+        return Q.min(0), Q.max(0)
+    cw, hood, cab, shoe = box("COUNTERWEIGHT"), box("HOOD"), box("CAB"), box("TRACK SHOE", "TRACK LINK")
+    ours = (ring - cw[0][0], cw[0][2], cw[1][1] - cw[0][1], hood[1][2], cab[1][2], shoe[1][1] - shoe[0][1], shoe[1][0] - shoe[0][0])
+    return [(k, r * 1000, float(o) * 1000, float(o - r) * 1000, "mm") for (k, r), o in zip(REAL.items(), ours)]
+
+
+def excavator(folder):
+    pic = lambda names, cols="two": P.pictures(folder, names, cols)                                             # noqa: E731
+    out = [
+        ("sides", "From all sides", "Click a picture to see it large.", pic([("corner", "Front corner"), ("rear", "Rear corner"), ("side", "Side"), ("above", "From above")])),
+        ("links", "Bucket and links, close", "A welded bucket: doubled rims, wear plates at its heel, strips along its back, teeth on adapters, bolted side cutters. Pins with locking plates and grease points.", pic([("links", "Bucket, rocker and link"), ("joint", "Where the stick turns: hoses, pipes, couplings")])),
+        ("foot", "The boom's foot, close", "Two cylinders beside the foot, the hoses up from the block between its plates, tool box and step.", pic([("foot", "Cylinders and boom's foot"), ("engine", "Hood, walkway, exhaust")])),
+        ("tracks", "The tracks, close", "49 shoes a side with three low ribs, links, rollers, idler and sprocket; the chain hangs a little on top.", pic([("tracks", "Track frame, rollers, steps"), ("tail", "Sprocket side and counterweight")])),
+        ("cab", "The cab, close", "Panes in their rubber, a door with hinges and handle, wiper, roof hatch; inside the seat, levers, pedals and a screen.", pic([("cab", "Cab")], "one")),
+        ("poses", "Digging, reaching far, folded for the lorry", "Everything follows: cylinders, links, hoses. It is a picture, not a load chart.", pic([("side", "Digging"), ("reach", "Reaching far")]) + pic([("lorry", "Folded for transport: 9.7 m long, 3.0 m wide")], "one")),
+        ("grey", "The grey picture", "One grey, a low sun: only the shape speaks.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner")])),
+        ("stripes", "Striped light", "Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Uneven on purpose: the bucket's strips and ribs, the tracks, bolts.",
+         pic([("stripes_tail", "Counterweight and hood"), ("stripes_cab", "Cab and roof"), ("stripes_side", "Side and arm"), ("stripes_rear", "Rear corner")])),
+        ("levels", "Near and far", "Close-up has at most 200,000 triangles, Normal 60,000.", pic([("near_corner", "The same corner at Normal")], "one")),
+        ("sizes", "The sizes, against the data sheet", "Ours measured on the finished machine.", P.glass(sizes()))]
+    intro = ("<p>A 22 t excavator on tracks, drawn after real machines of today: their sizes, plates, joints and hoses. Name, badge, colours and face are ours.</p>"
+             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The walking excavator (12 t) follows after your answer.</p>")
+    links = [("Volvo EC220E, brochure and data sheet", BROCHURES, " – our sizes and side view come from here"), ("Komatsu PC220LC, brochure", KOMATSU, " – boom, stick, pipes and hoses"), ("Liebherr R 938, brochure", LIEBHERR, " – tracks and counterweight")]
+    return P.page("The 22 t excavator", intro, out, links).replace('"0891b"', '"0908b"').replace(
+        "</title>", '</title><meta name="claude:search" content="Pictures of a 22-tonne tracked excavator drawn as a 3D model: all sides, close-ups, poses, a grey picture and striped light. '
+        'The viewer ticks each part, writes remarks and copies the picks.">', 1)
+
+
+def main(argv=None):
+    folder = (argv or sys.argv[1:])[0]
+    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+        f.write(excavator(folder))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
