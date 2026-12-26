@@ -2437,6 +2437,51 @@ def overhead_crane(ctx):
             f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
 
 
+@line("scene.load_swings", "A crane's load swings when it stops", "0.2.686",
+      what="An overhead crane runs over the test mill and stops: its hook swings on (Lively up to 8°, Calm up to 3°, "
+           "None not at all), the falls of rope lean with it and stay on the block's sheaves; a picture of the "
+           "widest swing", order=2561)
+def load_swings(ctx):
+    import time
+
+    import numpy as np
+
+    from ...blender import animation, cameras, render, swing
+    from ...blender import workshop_crane as wc
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    root, _lm, pick, place = wc.set_up_example(scene)
+    hoist = wc.joint(scene, root, "hoist")
+    _check(hoist.swing == "CALM", f"a new crane's Load swings is '{hoist.swing}', not Calm")
+    a = s.animations.add()
+    a.name, a.fps = "Swing", "25"
+    from ...blender.tour_sets.workshop_crane import swing_film
+    swing_film(scene, root, pick, place, a)
+    widest, f = {}, 1
+    for style, most in (("NONE", 0.0), ("CALM", 3.2), ("LIVELY", 8.5)):
+        wc.joint(scene, root, "hoist").swing = style
+        t0 = time.perf_counter()
+        animation.bake(scene, a)
+        seconds = time.perf_counter() - t0
+        angle = np.degrees(swing.LAST[0]["angle"]) if swing.LAST else np.zeros(1)
+        widest[style], f = float(angle.max()), int(np.argmax(angle)) + 1
+        _check(widest[style] <= most, f"{style.capitalize()}: the load swings out by {widest[style]:.1f}°, more than "
+               f"{most:.1f}°")
+    _check(1.0 < widest["CALM"] < widest["LIVELY"], f"the swings do not differ: {widest}")
+    scene.frame_set(f)
+    _update()
+    low, axis = wc.rope_reach(root)
+    _check(abs(low - axis) < 0.003, f"the leaning rope ends {abs(low - axis) * 1000:.1f} mm from the block's sheaves")
+    scene.camera = cameras.add_camera(scene, "FRONT", 35.0, "PC check load swings")
+    _small_output(s, 640, 360)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "load_swings.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "load_swings", "The overhead crane over the mill, its hook and rope leaning to one side")
+    ctx.metric("load_swings.build", seconds, "s")
+    return f"None 0°, Calm {widest['CALM']:.1f}°, Lively {widest['LIVELY']:.1f}°; the rope on its sheaves"
+
+
 @line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.458",
       what="Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
            "bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed "
@@ -4207,3 +4252,33 @@ def structure_parts(ctx):
     render.render_still(scene, s, "draft", filepath=png)
     ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
     return f"5 parts; a new size in {max(times):.2f} s"
+
+
+@line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
+      what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
+           "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "
+           "(processor, draft): judge the cars between the lines, none on the pontoon's hatch, the slats of the multi-storey", order=2598)
+def scene_car_parks(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_car_park as M
+    from ..checks import DECK
+    scene = ctx.fresh(DECK)
+    _check(hasattr(bpy.ops.fresing, "car_park_draw"), "Slots here… is missing on the Outdoor tab")
+    t0 = _time.perf_counter()
+    ids = M.example(scene)
+    ctx.metric("car_parks.make", _time.perf_counter() - t0, "s")
+    note = M.check_example(scene)
+    t0 = _time.perf_counter()
+    M.change(scene, ids["yard"], fill=1.0)
+    fill = _time.perf_counter() - t0
+    ctx.metric("car_parks.fill", fill, "s")
+    n = len(M.objects(scene, ids["yard"])[(ids["yard"], "vehicles")].data.vertices)
+    _check(n == len(M.plan(M.park(scene, ids["yard"])).bays), "a full car park has a vehicle in every bay")
+    M.change(scene, ids["yard"], fill=0.5)
+    scene.camera = M.example_camera(scene, "PC check car parks")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
+    return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"

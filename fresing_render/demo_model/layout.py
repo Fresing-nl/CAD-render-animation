@@ -26,6 +26,7 @@ from . import deck as dk
 from . import geom as g
 from . import park as pk
 from . import vessel as vs
+from ..lifting_model.common import write_step
 from .geom import Asm
 from .params import ParkParams, ShipParams
 
@@ -163,7 +164,7 @@ def write(out_dir: str, p: ShipParams | None = None, log=print, only: tuple = ()
         if progress:
             progress(i, len(keys))
         t = time.time()
-        g.write_step(S.files[key], os.path.join(out_dir, fname))
+        write_step(S.files[key], os.path.join(out_dir, fname))      # the small writer: a quarter of the size (0807e)
         S.timings["write " + fname] = time.time() - t
         log(f"{fname}: {os.path.getsize(os.path.join(out_dir, fname)) / 1e6:.2f} MB, "
             f"{g.count_parts(S.files[key])} placed parts")
