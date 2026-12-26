@@ -155,13 +155,21 @@ def base(b: Closed, floor="plywood", sill="alu", rail=True):
     markers(b, np.linspace(-.5, -L + .6, max(2, int(math.ceil((L - 1.1) / 2.9)) + 1)), h + .006, .100, 4)
 
 
+def strip(name, colour, size, at, aim) -> tuple:
+    """A strip of tape: only the face one sees, no edges."""
+    p, q = lamp_box("CONTOUR TAPE", name, "tape_" + colour, size, at, aim, 0, "lens_" + colour)
+    p.T = p.T[(p.N[p.T].mean(1) @ np.asarray(aim, float)) > .5]
+    used, new = np.unique(p.T, return_inverse=True)
+    p.V, p.N, p.T = p.V[used], p.N[used], new.reshape(-1, 3)
+    return [p], [q]
+
+
 def tape(b: Closed, y=None, z=.185, rear=None, wall=None):
     """Reflecting contour tape (``contour.py``; UN R48 6.21): the line along the side with, ``wall`` = where the side's face lies under the roof rail
     (None: nothing to stick on), its two upper corners; ``rear`` = ``tape_rear``'s."""
     y = b.h - .0085 if y is None else y
     for k, (x, u, dx, dz) in enumerate(contour.side(-b.L + .15, -.15, z, b.top - .14, "line" if wall is None else "contour")):
-        p, q = lamp_box("CONTOUR TAPE", f"tape_side{k or ''}.L", "tape_white", (dx, .002, dz), (x, wall if k else y, u), (0, 1, 0), 0, "lens_white")
-        b.pair([p], [q])
+        b.pair(*strip(f"tape_side{k or ''}.L", "white", (dx, .002, dz), (x, wall if k else y, u), (0, 1, 0)))
     if rear is not None:
         tape_rear(b, *rear)
 
@@ -169,8 +177,7 @@ def tape(b: Closed, y=None, z=.185, rear=None, wall=None):
 def tape_rear(b: Closed, d, y1, z0, z1):
     """The red one round the doors: ``y1`` = half the opening, ``z0`` the lower line's middle, ``z1`` the upper one's edge."""
     for k, (w, u, dy, dz) in enumerate(contour.rear(y1 - .05, z0, z1, middle=.05)):
-        p, q = lamp_box("CONTOUR TAPE", f"tape_rear{k or ''}.L", "tape_red", (.002, dy, dz), (-d, w, u), (-1, 0, 0), 0, "lens_red")
-        b.pair([p], [q])
+        b.pair(*strip(f"tape_rear{k or ''}.L", "red", (.002, dy, dz), (-d, w, u), (-1, 0, 0)))
 
 
 def roof(b: Closed, mat="body", trim="alu", over=0.0, wall=.045):

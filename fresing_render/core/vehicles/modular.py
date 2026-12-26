@@ -106,8 +106,10 @@ def _known(n, facts) -> tuple:
         return ()
     try:
         return (plain_number(shelf.said[n].how(lay)),)
-    except AttributeError:
-        return ()
+    except AttributeError as e:
+        if e.obj is lay or e.obj is None:                             # (not worked out yet, or this vehicle has no such thing; a slip in the fact's own line is said)
+            return ()
+        raise
 
 
 def values(m: Module, own: dict, facts: dict) -> Values:

@@ -44,7 +44,7 @@ def still(scene, sp, level):
     a, names = bake._arrays(m.parts, m, {})
     ob = bpy.data.objects.new("still", B._mesh("still", a, names, bake.clear_of_nose(m)))
     scene.collection.objects.link(ob)
-    B._paint(ob, sp)
+    B._paint(ob, sp, B._library(sp, False))
     return ob
 
 

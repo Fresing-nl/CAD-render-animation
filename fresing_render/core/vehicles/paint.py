@@ -33,8 +33,9 @@ USES = {
     "rental": {"rental": 62, "white": 38},
     "old": {"old": 74, "line": 14, "one": 12},
     "new": {"primer": 50, "bare": 30, "white": 20},
-    "van": {"white": 52, "one": 32, "letters": 3, "rental": 4, "broad": 2, "fine": 1, "swoosh": 2, "diagonal": 1, "line": 1, "utility": 1, "stripes": 1}}
-NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "new": 0.0, "van": .45}      # share with a name on it
+    "van": {"white": 52, "one": 32, "letters": 3, "rental": 4, "broad": 2, "fine": 1, "swoosh": 2, "diagonal": 1, "line": 1, "utility": 1, "stripes": 1},
+    "plain": {"white": 40, "one": 26, "line": 8, "cab": 14, "stripes": 6, "contractor": 6}}            # what is no lorry: buses, machines, rolling stock (as before 0883k)
+NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "new": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
 
 # How often a colour is seen, by group. White vans: 57 % in a British count of 2012, silver 11 %
 # (https://www.fleetnews.co.uk/news/2012/11/29/white-still-most-popular-van-colour/45587, as quoted in a search result); the
@@ -116,6 +117,8 @@ def schemes(sp: dict) -> list:
 def use_of(sp: dict) -> str:
     """The row of ``USES`` that fits when nobody says what the vehicle is for."""
     k = SP.get(sp["kind"])
+    if k.group not in ("truck", "trailer", "van"):
+        return "plain"
     if "old" in str(sp.get("design", "")):
         return "old"
     if k.group == "van":
@@ -178,7 +181,7 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         out["c1"], out["c2"] = one("colour", road), one("primer", {"RAL 7035": 5, "RAL 3009": 3, "RAL 7032": 2})
     elif scheme == "bare":
         out["c1"] = one("colour", road)
-    if colours:
+    if colours or use == "plain":
         return out
     if roll("named") < (1.0 if scheme in ("letters", "rental", "old") else NAMED[use]):
         out["name"] = lettering.pick_name(seed, use, scheme)
