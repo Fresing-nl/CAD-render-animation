@@ -240,7 +240,7 @@ def house(q):
         zt = deck + 1.0 * s ** .5
         yo = W - .05 * s
         runs = [[(x1 - .06 * s, yo), (x0 + .08 * s, yo)], [(x0 + .06 * s, yo), (x0 + .06 * s, .56 * s)], [(x0 + .06 * s, -.56 * s), (x0 + .06 * s, -yo)],        # (open where the mast lies down)
-                [(x0 + .08 * s, -yo), (front - .66 * s, -yo)]]
+                [(x0 + .08 * s, -yo), (front - .84 * s, -yo)]]
         for R in runs:
             (xa, ya), (xb, yb) = R
             L = math.hypot(xb - xa, yb - ya)
