@@ -403,6 +403,7 @@ from . import ui_platforms as _platform  # noqa: E402
 SETUPS.update(_platform.SETUPS)
 CHECKS.update(_platform.CHECKS)
 KIND_ICONS.update(_platform.KIND_ICONS)
+SETUPS["CRANE_AFRAME"] = SETUPS.pop("CRANE_AFRAME")          # (task 0858b: in props.py's order, where a new kind comes last)
 
 
 def current(scene) -> tuple:
