@@ -99,11 +99,11 @@ def wheel(v):
             c = r + q * h
             m.parts.append(revolve("TYRE RING", "rubber", [(c - wide, y * b - .002), (c - .6 * wide, y * b + .0022), (c + .6 * wide, y * b + .0022), (c + wide, y * b - .002)], 72))
     elif v.near:
-        m.parts[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 40, True, truck=True, block=0)
+        m.parts[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 36, True, truck=True, block=0)
     if v.near and v.rim == "steel":
         k = next(i for i, p in enumerate(m.parts) if p.name == "RIM")
         old = truck_wheel(v.rim, v.rim_r, v.tyre_w, True, dish=v.twin)
-        m.parts[k:k + len(old)] = steel_truck(v.rim_r, v.tyre_w, True, v.twin, 72 if v.close else 36, .028, "black")
+        m.parts[k:k + len(old)] = steel_truck(v.rim_r, v.tyre_w, True, v.twin, 72 if v.close else 32, .028, "black")
     return m
 
 

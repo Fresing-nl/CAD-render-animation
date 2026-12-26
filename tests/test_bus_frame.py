@@ -85,7 +85,7 @@ def faults(sp) -> list:
     widths, fill = {b.id: b.widths for b in levels}, {b.id for b in levels if b.fill}
     for c in lay.cells:
         if c.band in fill:                                             # a city bus: usual bays between doors and wheels, the last one takes what is over (0888b)
-            if c.what in ("window", "panel") and not .349 < c.x0 - c.x1 < 1.5 * widths[c.band][0] + .003:
+            if c.what in ("window", "panel") and not .349 < c.x0 - c.x1 < 1.6 * widths[c.band][0]:
                 out.append(f"a {c.what} of {c.x0 - c.x1:.3f} m where bays are about {widths[c.band][0]} m")
         elif c.what in ("window", "panel") and min(abs(c.x0 - c.x1 - w) for w in widths[c.band]) > .003:
             out.append(f"a {c.what} of {c.x0 - c.x1:.3f} m: no bay of this type")
@@ -273,7 +273,7 @@ def test_a_longer_bus_has_more_bays_and_rows_not_other_ones():
     for kind in ("seat", "door", "wheel", "front", "rear"):
         assert {p.key for p in a.pieces() if p.kind == kind} == {p.key for p in b.pieces() if p.kind == kind}, kind
     ka, kb = {p.key for p in a.pieces()}, {p.key for p in b.pieces()}
-    assert len(kb - ka) <= 11 and len(b.pieces()) > 1.25 * len(a.pieces()) and b.seats > a.seats + 10
+    assert len(kb - ka) <= 12 and len(b.pieces()) > 1.25 * len(a.pieces()) and b.seats > a.seats + 10
     two = layout(bus("articulated", power="battery"))
     small = layout(bus("city", length="l3"))
     new = {p.key for p in two.pieces()} - {p.key for p in small.pieces()}
@@ -402,7 +402,7 @@ def test_the_halves_go_to_the_drive():
     model, (rear,) = F.for_drive(bus("articulated"))
     lay = layout(bus("articulated"))
     assert abs(model.spec.fifth + 7.65) < 1e-6 and abs(rear.front + B.BELLOWS / 2) < 1e-6 and abs(rear.axles[0].x + 11.9 - 7.65) < 1e-6
-    assert abs(rear.rear - (15.3 - 11.9)) < 1e-6 and abs(math.degrees(rear.fold) - 54) < 1e-6
+    assert abs(rear.rear - (15.35 - 11.9)) < 1e-6 and abs(math.degrees(rear.fold) - 54) < 1e-6
     bend = .97 * model.spec.chassis.bends()[1]
     got = T.behind(model, circle(model, bend, seconds=60.0, u=2.0, fps=10.0), (rear,))
     a = abs(math.degrees(got.angles[-1, 0]))

@@ -37,7 +37,7 @@ ARCH = .14                              # metres a wheel arch takes beyond the t
 GROUPS = ("Bus", "Doors", "Windows", "Drive", "On the roof", "Inside", "Outside", "Wheels", "Condition")
 
 # triangles: close, near, light. The whole bus: 300,000, 60,000, 6,000; one that bends or has two decks: 400,000 at Close-up (tasks/0888-…)
-BUDGET = {"front": (50000, 16000, 700), "rear": (25000, 7000, 700), "side": (5000, 560, 70), "door": (12000, 2400, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
+BUDGET = {"front": (50000, 11000, 700), "rear": (25000, 7000, 700), "side": (5000, 560, 70), "door": (12000, 2400, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
           "wheel": (10000, 1800, 120), "axle": (8000, 700, 24), "thing": (16000, 900, 90), "inside": (8000, 900, 60), "joint": (20000, 2200, 160), "hull": (0, 0, 0)}
 FAR = {"hull": 12, "wheel": 24, "thing": 12, "front": 0, "rear": 0, "side": 0, "door": 0, "roof": 0, "floor": 0, "seat": 0, "axle": 0, "inside": 0, "joint": 12}
 

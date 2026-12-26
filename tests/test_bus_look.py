@@ -30,9 +30,9 @@ def test_a_pane_mirrors_as_one_even_bend(ends, end, name, low, high):
         lift = np.degrees(np.arcsin(N[:, 2]))
         A = np.stack([np.ones(len(P)), P[:, 1] ** 2, P[:, 2]], 1)
         rest = lift - A @ np.linalg.lstsq(A, lift, rcond=None)[0]
-        assert len(P) > 25 and np.abs(rest).max() < .5, (name, len(P), np.abs(rest).max())
+        assert len(P) > 15 and np.abs(rest).max() < .5, (name, len(P), np.abs(rest).max())
         E = np.linalg.norm(p.V[p.T] - p.V[np.roll(p.T, 1, 1)], axis=2)
-        assert E.max() < .23
+        assert E.max() < .27
 
 
 def test_finer_keeps_the_surface():

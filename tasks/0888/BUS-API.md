@@ -152,7 +152,7 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
-| front | 50,000 | 16,000 | 700 | 0 |
+| front | 50,000 | 11,000 | 700 | 0 |
 | rear | 25,000 | 7,000 | 700 | 0 |
 | a bay | 5,000 | 560 | 70 | 0 |
 | a door | 12,000 | 2,400 | 70 | 0 |

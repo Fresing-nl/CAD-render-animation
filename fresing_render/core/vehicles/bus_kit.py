@@ -101,7 +101,7 @@ class Tile(Wall):
         p = Part(name, mat, P, T, N * look, node)
         if lip:
             add_lips(p, r, depth, 2 if self.v.close else 1)
-        if bow and near:
+        if bow and (self.v.close or near and bow >= .003):
             self.bowed(p, bow)
         self.add(p)
         return p
@@ -109,7 +109,7 @@ class Tile(Wall):
     def bowed(self, p, deep):
         """The shine of a sheet that is not flat: a bulge, a little lean and a ripple of its own for every size of bay. No point is moved."""
         v = self.v
-        p.V, p.T, p.N = finer(p.V, p.T, p.N, .16 if v.close else .45)
+        p.V, p.T, p.N = finer(p.V, p.T, p.N, .40 if v.close else .90)
         q = v.length * 7.31 + v.z0 * 3.7
         x, z = np.clip(1 + 2 * p.V[:, 0] / v.length, -1, 1), np.clip(2 * (p.V[:, 2] - v.z0) / (v.z1 - v.z0) - 1, -1, 1)
         k = deep / .003
@@ -195,7 +195,7 @@ class End(Van):
     def _calmed(self, p: Part) -> Part:
         for form, names, high, wide, a, b in self.even_ones:
             if p.name in names:
-                V, T, N = finer(p.V, p.T, p.N, .13 if self.close else .22) if self.near else (p.V, p.T, p.N.copy())
+                V, T, N = finer(p.V, p.T, p.N, .13 if self.close else .26) if self.near else (p.V, p.T, p.N.copy())
                 own = form.normals(V)
                 on = np.einsum("ij,ij->i", own, N) > .95
                 M = np.stack([np.ones(len(V)), _across(V) @ a, _up(V) @ b], 1)
@@ -231,7 +231,7 @@ def _up(P):
 
 def finer(V, T, N, longest):
     """The same surface with no edge longer than ``longest`` (points halfway; none is moved)."""
-    for _ in range(8):
+    for _ in range(14):
         E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1)
         U, inv = np.unique(E, axis=0, return_inverse=True)
         cut = np.linalg.norm(V[U[:, 0]] - V[U[:, 1]], axis=1) > longest
