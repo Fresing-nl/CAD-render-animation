@@ -69,7 +69,7 @@ With the last code about 200 random lines were mended (a script, not kept): none
 
 # 0879b – The whole run in the app
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0879a, 0870b, 0873a, 0874 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – 0879a, 0870b, 0873a are in; **starts from 0874's finished branch** `claude/dazzling-maxwell-xbndru` (his OK 26 Dec) as soon as its full run is green; queues when 0874 is on `main` · **Branch:** the session's
 **Area:** new `blender/cable_run.py`, `ops_cable_run.py`, `ui_cable_run.py`; hooks in the Drive step; `props.py` (adds), `fields.json`
 
 1. **Draw one line** from the sea inland (or the other way), with 0846c's points. Sections by themselves from the ground under it, each can be changed. A place that is too tight is red in the view with its reason on a row that is always there; one click rounds it, another puts in "lift, turn, lower".
@@ -78,6 +78,8 @@ With the last code about 200 random lines were mended (a script, not kept): none
 4. **The inland end:** a plain open pit with sloping sides where the cables come out and lie ready for the land cable. The sea end: the cables go on along the sea bed.
 5. Track speeds and steering as a small label or in the film's caption when asked.
 6. A film of the whole run in short pieces: the camera follows, and time may jump between sections, with the slot and cables already there.
+
+7. **The slot is 0920's** ("Digs a narrow slot", `tasks/0920/SLOT-APP.md` as soon as it is on `main`): do not draw one of your own. Sections from 0 to **10 m** deep, with the smallest bend for each depth said beside it (lead, 26 Dec).
 
 **An independent tester** in the real app: undo at each step, the line changed after Build, another depth, a model update, another ground.
 **Done when:** the invented machine lays five cables over 300 m from the water through a dune gap to the pit, with two bends and one turn on the spot · tour set, guide, PC-check line · **a clip for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.

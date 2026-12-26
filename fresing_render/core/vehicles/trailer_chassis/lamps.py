@@ -1,0 +1,82 @@
+"""The bar with the lamps, the plate and the triangles at the rear; what many trailers have one of (task 0884a; in detail: 0884d)."""
+from __future__ import annotations
+
+from ..trailer_frame import Lamps, Shape
+from ._kit import Bench
+
+
+def _rear(style):
+    def make(v):
+        s = Bench(v)
+        z, h = min(.62 if v.wide > 2.6 else .60, v.top - .10), .12 if style == "old" else .14 if style != "small" else .15
+        w = v.wide - (.09 if v.wide > 2.60 else .13)
+        s.rear(0.0, round(z, 3), style, round(w, 3), h, max(.30, min(.55, v.girder - .06)), arm_top=v.top)
+        return s.ready([(-.10, 0, w / 2, z - .07, z + .07)])
+    return make
+
+
+def head(v):
+    """The front of a semi-trailer: hose heads, sockets, white lamps, the bar they sit on. x = 0 its front."""
+    s = Bench(v)
+    if v.bar:
+        s.box("LAMP BAR", s.frame, (0, .06), (-v.lamp_y - .07, v.lamp_y + .07), (v.lamp_z - .040, v.lamp_z + .040), .008)
+    s.head(0.0, v.head_z)
+    if v.lamp_y:
+        s.front_lamps(0.0, v.lamp_z, v.lamp_y)
+    return s.ready()
+
+
+def nose_lamps(v):
+    s = Bench(v)
+    if v.bar:
+        s.box("LAMP BAR", s.frame, (0, .05), (-v.lamp_y - .07, v.lamp_y + .07), (v.lamp_z - .035, v.lamp_z + .035), .008)
+    s.front_lamps(0.0, v.lamp_z, v.lamp_y)
+    return s.ready()
+
+
+def marker(v):
+    """An amber side marker on both sides, on the edge of the bed or on an arm from the beams. z = 0 its middle."""
+    s = Bench(v)
+    y = v.wide / 2 + .006
+    if v.arm:
+        s.box("MARKER ARM", s.frame, (-.03, .03), (v.arm, y - .008), (-.02, .02), .005, both=True)
+    s.lamp("SIDE MARKER", "side_1.L", "side_marker", (.10, .014, .034), (0, y, 0), (0, 1, 0), .005, "reflex_amber", both=True)
+    return s.ready()
+
+
+def arms(v):
+    """The bendable outline lamps at the rear corners. z = 0 where they are fixed."""
+    s = Bench(v)
+    s.rubber_arms(0.0, 0.0, round(v.wide / 2 - .075 if v.wide > 2.6 else min(1.20, v.wide / 2 - .05), 3))
+    return s.ready()
+
+
+def board(v):
+    """Red and white boards on both sides of a wide or long load. z = 0 their middle."""
+    s = Bench(v)
+    s.marker_boards(0.0, v.wide / 2 - .16, 0.0)
+    return s.ready()
+
+
+def bracket(v):
+    """A bed made wider: a bracket pulled out on both sides, a plank on it. z = 0 the bed's top."""
+    s = Bench(v)
+    y = v.wide / 2
+    s.box("WIDENING", "body", (-.05, .05), (y - .02, y + v.long), (-.13, -.045), .006, both=True)
+    s.box("WIDENING PLANK", "wood", (-v.pitch / 2 + .004, v.pitch / 2 - .004), (y + .012, y + v.long - .005), (-.045, 0), .003, 0, both=True)
+    return s.ready()
+
+
+_REAR = ("wide", "top", "girder", "paint")
+MODULES = (
+    Lamps("strip", "One long lamp on each side", _rear("strip"), weight=3, asks=_REAR, close=False),
+    Lamps("round", "Round lamps", _rear("round"), weight=2, asks=_REAR, close=False),
+    Lamps("old", "Lamps in blocks", _rear("old"), weight=1, asks=_REAR, close=False),
+    Lamps("small", "Short lamps for low beds", _rear("small"), weight=1, asks=_REAR, close=False),
+    Shape("head", "Connections and lamps at the front", head, asks=("head_z", "lamp_z", "lamp_y", "bar", "paint"), close=False),
+    Shape("nose_lamps", "Lamps at the front", nose_lamps, asks=("lamp_z", "lamp_y", "bar", "paint"), close=False),
+    Shape("marker", "Side marker", marker, asks=("wide", "arm", "paint"), close=False),
+    Shape("arms", "Rubber arms with lamps", arms, asks=("wide",), close=False),
+    Shape("board", "Boards for a wide load", board, asks=("wide",), close=False),
+    Shape("bracket", "Bed made wider", bracket, asks=("wide", "long", "pitch"), close=False),
+)
