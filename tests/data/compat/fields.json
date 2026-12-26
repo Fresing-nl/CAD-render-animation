@@ -18210,6 +18210,19 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_draw": {
+   "files": [
+    "blender/crane_chain.py",
+    "blender/props_scale.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_end": {
+   "files": [
+    "blender/crane_chain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_crane_make_": {
    "files": [
     "blender/ui_lifting_make.py"
@@ -23469,6 +23482,7 @@
    "files": [
     "blender/boat_pieces.py",
     "blender/condition.py",
+    "blender/crane_chain.py",
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",

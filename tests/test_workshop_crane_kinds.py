@@ -16,7 +16,7 @@ import pytest
 from fresing_render.core import workshop_crane as wc
 from fresing_render.core import workshop_crane_kinds as wk
 
-KINDS = wc.KINDS[1:]
+KINDS = wk.JIBS + wk.GANTRIES
 FROZEN = os.path.join(os.path.dirname(__file__), "data", "workshop_crane_frozen.json")
 
 

@@ -475,6 +475,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -835,6 +836,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.more_rows",
 "animation.motor",
 "flex.avoid",
 "flex.chain_fill",
@@ -1014,6 +1016,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -1328,6 +1331,7 @@
 "learn-winch",
 "learn-workspaces",
 "lifting",
+"lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
 "navigate",
@@ -9198,7 +9202,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.689",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -9250,7 +9254,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.671",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -10448,6 +10452,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Scenes to film"
+},
+{
+"id": "animation.more_rows",
+"title": "A higher time line with a row for everything in the film",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.more_rows",
+"text": "",
+"prop": "",
+"guide": "more-rows",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.more_rows"
+],
+"lesson": "",
+"since": "0.2.692",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "More rows"
 },
 {
 "id": "animation.motor",

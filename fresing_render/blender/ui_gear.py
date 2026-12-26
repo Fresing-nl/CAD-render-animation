@@ -122,6 +122,9 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         if not probs and GN.STATE.get("summary"):
             text, icon, alert = GN.summary_now()
             _wrap(layout, context, text, icon=icon, alert=alert)
+            from . import lifting_sea
+            if lifting_sea.on(context.scene):               # task 0833d
+                _wrap(layout, context, lifting_sea.said(context.scene), icon="INFO")
         ids = GP.numbered(g)
         have = GW.taken(ld)
         row = layout.row()
