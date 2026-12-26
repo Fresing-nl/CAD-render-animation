@@ -1721,7 +1721,7 @@ def doorways(c: Cab, s: Shell, doors, floor, tread=None):
     p = Part("JOINT BACK", "dark", V - N * .024, T, N)
     p.even = not c.close
     c.out[:] = [q for q in c.out if q.name != "JOINT BACK"] + [p]
-    n, inner = 84 if c.close else 40, B.wide - .17
+    n, inner = 52 if c.close else 36, B.wide - .17
     at = lambda x, z: float(side_line(S, [(x, z)])[0][0][1])                                                                   # noqa: E731
     for o, nodes, arm, pocket in doors:
         s.seam("ENTRY RUBBER", _shrunk(o, .040), "side", out=-.010, w=.010, deep=.060, n=n)
@@ -1730,11 +1730,11 @@ def doorways(c: Cab, s: Shell, doors, floor, tread=None):
         if low < floor - .04:
             A = cross(q)
             under = cross(rect(-9, 0, 9, floor + .004, 0))
-            ring = (A - A.offset(-.014)) ^ under
+            ring = ((A - A.offset(-.014)) ^ under).simplify(.002)
             for w in ring.to_polygons():
                 if len(w) > 3 and abs(np.sum(w[:, 0] * np.roll(w[:, 1], -1) - np.roll(w[:, 0], -1) * w[:, 1])) > 2e-3:
                     c.pair([plate("ENTRY SILL", "black", w, SIDE, inner, at(float(w[:, 0].mean()), low + .06) - .050, 0)])
-            for w in (A ^ under).to_polygons():
+            for w in (A ^ under).simplify(.002).to_polygons():
                 c.pair([plate("ENTRY RISER", "trim", w, SIDE, inner - .012, inner, 0)])
         x0, x1 = float(q[:, 0].min()), float(q[(q[:, 1] < floor), 0].max(initial=q[:, 0].max()))
         c.pair([rbox("ENTRY EDGE", "alu", (x1 - x0 - .06, .035, .008), ((x0 + x1) / 2, inner - .010, floor + .024), .003, 1)])
@@ -1788,7 +1788,7 @@ def behind_hatch(c: Cab, s: Shell, z, half, blue=True):
     w = (z[0] + z[1]) / 2
     out.append(rbox("HEATER GRILLE", "black", (.020, half * .55, (z[1] - z[0]) * .5), on(-half * .30, w) + [.006, 0, 0], .008, 1))
     if c.close:
-        out += [rbox("HEATER BLADE", "dark", (.010, half * .50, .006), on(-half * .30, w + q) + [.018, 0, 0], .002, 1) for q in np.linspace(-.18, .18, 6) * (z[1] - z[0])]
+        out += [rbox("HEATER BLADE", "dark", (.010, half * .50, .006), on(-half * .30, w + q) + [.018, 0, 0], 0, 0) for q in np.linspace(-.18, .18, 6) * (z[1] - z[0])]
     c.out += out
 
 
