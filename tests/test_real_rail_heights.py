@@ -75,8 +75,14 @@ def test_bridges_and_tunnels_are_high_and_deep_enough(places):
     t = next(d for d in r.drawn.values() if any(s[2] == "tunnel" for s in d.spans))
     a, b, *_ = next(s for s in t.spans if s[2] == "tunnel")
     m = 0.5 * (a + b)
-    x, y = r.worked.tracks[t.track].line.at(m)[0]
-    assert pl.terrain.height(float(x), float(y)) - float(zs(r, t.track, [m])[0]) > RH.COVERED
+    x, y = r.worked.tracks[t.id].line.at(m)[0]
+    assert pl.terrain.height(float(x), float(y)) - float(zs(r, t.id, [m])[0]) > RH.COVERED
+
+
+@pytest.mark.parametrize("name", T.NAMES)
+def test_what_is_joined_lies_at_one_height(places, name):
+    """(At a turntable each stub came out at its own height: 32 mm of step.)"""
+    assert not [p.words for p in places[name].rails.worked.problems if p.kind in ("height", "end", "overlap", "crossing")]
 
 
 def test_streets_meet_the_rails_at_a_level_crossing(places):

@@ -21,6 +21,7 @@ import numpy as np
 
 from . import rail_make as MK
 from . import rail_net as N
+from . import rail_types as RT
 from . import real_tables as TB
 from .words import plural
 
@@ -133,6 +134,7 @@ def lay(rails, ground, water=None, trams: bool = False) -> None:
     for turn in range(2):
         rails.net = MK.fit_heights(rails.net, ground, () if len(only) == len(ids) else only, change=None if trams else w.change)
         rails.worked = N.work(rails.net)
+        _level_tables(rails)
         if trams or not rails.high or turn:
             break
         short = False                                      # a track over another one: again, with the lower one's own height
@@ -146,6 +148,30 @@ def lay(rails, ground, water=None, trams: bool = False) -> None:
         return
     _open(rails, w)
     _pins(rails, w)
+
+
+def _level_tables(rails) -> None:
+    """All tracks at a turntable or traverser at one height: that of the longest of them."""
+    new = []
+    for p in rails.net.points:
+        if RT.POINTS[p.row].shape not in ("table", "traverser"):
+            continue
+        ends = [(rails.worked.tracks[t.id], e) for t in rails.net.tracks for e, v in enumerate((t.start, t.end))
+                if v.partition(":")[0] == p.id]
+        if len(ends) < 2:
+            continue
+        first, e = max(ends, key=lambda v: (round(v[0].length, 2), v[0].id))
+        level = float(first.height(np.array([e * first.length]))[0][0])
+        for w, e in ends:
+            by = level - float(w.height(np.array([e * w.length]))[0][0])
+            if w.id == first.id or abs(by) < 1e-4 or not w.track.heights:
+                continue
+            free = not (w.track.start if e else w.track.end)     # a stub goes up or down whole
+            new.append(replace(w.track, heights=tuple(
+                (m, h + by * (1.0 if free else (m if e else w.length - m) / w.length)) for m, h in w.track.heights)))
+    if new:
+        rails.net = rails.net.put(*new)
+        rails.worked = N.work(rails.net)
 
 
 def _z(rails, i: str, m) -> np.ndarray:

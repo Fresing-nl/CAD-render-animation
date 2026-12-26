@@ -90,8 +90,10 @@ def sheet(n, name):
     half = T.SIZE[name] / 2
     x0, y0, x1, y1 = ZOOM[name]
     shape = (x1 - x0) / (y1 - y0)
-    fig = plt.figure(figsize=(16, 8 + 16 / shape))
-    g = fig.add_gridspec(2, 2, height_ratios=[8, 16 / shape], hspace=0.06, wspace=0.03, left=0.01, right=0.99, top=0.95, bottom=0.01)
+    high = 9.4 + 16 / shape
+    fig = plt.figure(figsize=(16, high))
+    g = fig.add_gridspec(2, 2, height_ratios=[8, 16 / shape], hspace=0.06, wspace=0.03, left=0.01, right=0.99,
+                         top=1 - 0.8 / high, bottom=0.01)
     a, b, c = fig.add_subplot(g[0, 0]), fig.add_subplot(g[0, 1]), fig.add_subplot(g[1, :])
     map_lines(a, pl, m)
     a.set_title("The map (invented): a line per track, points for switches, signals …", fontsize=11, loc="left")
@@ -118,8 +120,9 @@ def sheet(n, name):
             ax.plot(*lc.at, "D", color="#1f6fb5", ms=5, zorder=32)
     for ax in (a, b, c):
         ax.set_xticks([]), ax.set_yticks([])
-    fig.suptitle(WORDS[name] + "  (orange: bridges and tunnels, blue: level crossings)", fontsize=14, x=0.01, ha="left")
-    fig.savefig(HERE / f"{n}_{name}.png", dpi=110)
+    fig.suptitle(WORDS[name] + "  (orange: bridges and tunnels, blue: level crossings)", fontsize=14, x=0.01, y=1 - 0.2 / high,
+                 ha="left")
+    fig.savefig(HERE / f"{n}_{name}.png", dpi=90)
     plt.close(fig)
 
 

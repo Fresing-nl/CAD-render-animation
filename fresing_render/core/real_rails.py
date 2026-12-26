@@ -1440,7 +1440,7 @@ class _Layer:
             t = replace(t, radii=tuple(x for x, _y in got_), transitions=tuple(y for _x, y in got_))
         if own and U.cant:
             low = min(b.r for b in own)
-            short = [b.r for b in own if b.b - b.a < 90.0]  # (no room for its ramps: a bend without cant)
+            short = [b.r for b in own if b.b - b.a < 90.0 or b.into + b.out < 1e-6]    # (no ramps: a bend without cant)
             if t.use in ("high_speed", "main") and low < U.r_min and self.speed(r) < 100.0:
                 U = RT.USES["side"]
                 t = replace(t, use="side", type=t.type or RT.COUNTRIES[self.country].type_of(t.use), speed=self.speed(r))
