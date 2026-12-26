@@ -48,7 +48,8 @@ class Readout:
         except Exception as exc:  # noqa: BLE001 - the numbers never stop the placing: their line says why
             self.why = str(exc).rstrip(".")
         _draw_on()
-        self.timer = context.window_manager.event_timer_add(EVERY, window=context.window)
+        add = getattr(context.window_manager, "event_timer_add", None)     # (a script's stand-in has none)
+        self.timer = add(EVERY, window=context.window) if add is not None else None
 
     def _read(self, scene, crane) -> None:
         lifting.check_joints(scene, crane)
