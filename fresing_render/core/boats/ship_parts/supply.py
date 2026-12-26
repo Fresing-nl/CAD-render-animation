@@ -14,6 +14,7 @@ from ._harbour import hull, pick, slabs
 from .tug_pods import C
 
 E = np.array
+UP = (.12, .25, .40, .60, .80)                                             # rows between the corner of her bottom and the deck
 
 
 class Bay(Drawn):
@@ -35,7 +36,7 @@ class Bay(Drawn):
 
 class Supply:
     """All her numbers. ``X(m)`` = metres from the stern on the one she is drawn from (``base`` long) → x now; heights are those of real decks, whatever her length."""
-    base, step_m, wall, back_m, front_m, heavy = 80.1, 55.0, 1.30, 53.4, 67.6, 1.0
+    base, step_m, wall, back_m, front_m, heavy = 80.1, 55.9, 1.30, 53.4, 67.6, 1.0
     lift, lean, bow_drop, tail = 11.0, 2.1, 1.6, 10.8                    # bridge deck over the main deck, how far the house leans out aft, how much lower her nose is, the higher wall aft
     pod, planked = 1.15, True
 
@@ -54,6 +55,9 @@ class Supply:
     def top_of(self):
         return self.bridge
 
+    def bar_top(self):
+        return self.A
+
     def X(self, m):
         return self.x0 + m * self.k
 
@@ -67,8 +71,8 @@ class Supply:
     def shape(self):
         b, T, x1, k = self.b, self.T, self.x1, self.k
         s0 = lambda u: np.clip((u - .80) / .20, 0, 1)                                                # noqa: E731
-        fore = lambda s: x1 - 2.6 * k * (1 - s) ** 1.0 - 3.6 * k * max(0.0, 1 - s / .22) ** 2.2       # noqa: E731
-        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 1.6, self.x0, x1, self.keel(T), fore, full=.63, nose=2.5, low=(.56, 2.3, .990), rise=.55, bottom=.16, side=.05)
+        fore = lambda s: x1 - 1.8 * k * (1 - s) - 4.2 * k * max(0.0, 1 - s / .47) ** 1.15             # noqa: E731
+        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 1.6, self.x0, x1, self.keel(T), fore, full=.66, nose=2.5, low=(.65, 2.5, .990), rise=.55, bottom=.16, side=.05, up=UP, bulge=.62)
 
     # ---- what is cut away
     def walls(self):
@@ -137,14 +141,14 @@ class Back(Supply):
     def shape(self):
         b, T, x1, k = self.b, self.T, self.x1, self.k
         H0 = self.fore - self.bow_drop + T
-        w = (T + 1.6) / H0                                                                        # where she is longest, as a share of her height
+        w = (T + 2.2) / H0                                                                        # where she is longest, as a share of her height
 
         def fore(s):
             low = 5.0 * k * max(0.0, 1 - s / w) ** 2.2
             t = max(0.0, (s - w) / (1 - w))
-            return x1 - low - 10.2 * k * t ** 1.7
+            return x1 - low - 13.0 * k * t ** 1.9
         s0 = lambda u: np.clip((u - .82) / .18, 0, 1)                                                # noqa: E731
-        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 2, self.x0, x1, self.keel(T), fore, full=.66, nose=2.9, low=(.58, 2.4, .990), rise=.60, bottom=.16, side=.05)
+        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 2, self.x0, x1, self.keel(T), fore, full=.64, nose=2.9, low=(.63, 2.7, .990), rise=.45, bottom=.16, side=.05, up=(.08, .16, .25, .35, .46, .58, .72, .86), bulge=.62)
 
     def windows(self):
         X, z = self.X, self.main
@@ -153,14 +157,8 @@ class Back(Supply):
         return got + [(X(m), z + 9.75, .62, .60, .12) for m in (59.0, 62.0, 65.0)]
 
     def ports(self):
-        return [q for q in super().ports() if not (len(q) > 5 and q[5] == "dark") and abs(q[0] - self.X(75.4)) > .1] + [(self.X(73.2), self.main + 4.6, 2.6, .85, .20, "dark", .5), (self.X(75.0), self.main + 1.15, 2.3, 1.9, .42, "through", .85)]
-    anchor = (75.0, 1.15)
-
-    def cut(self, f, M):
-        z = self.main
-        got = super().cut(f, M)
-        del z
-        return got
+        return [q for q in super().ports() if not (len(q) > 5 and q[5] == "dark") and abs(q[0] - self.X(Supply.anchor[0])) > .1] + [(self.X(72.2), self.main + 5.0, 2.2, .75, .20, "dark", .5), (self.X(75.2), self.main + 1.0, 2.2, 1.8, .42, "through", .85)]
+    anchor = (75.2, 1.0)
 
 
 class Flared(Supply):
@@ -174,7 +172,7 @@ class Flared(Supply):
     def shape(self):
         b, T, x1, k = self.b, self.T, self.x1, self.k
         fore = lambda s: x1 - 1.3 - 5.6 * k * (1 - s) ** 1.25 - 2.2 * k * max(0.0, 1 - s / .3) ** 2          # noqa: E731
-        return O.lines(b, T, self.fore, self.x0, x1, self.keel(T), fore, full=.52, nose=2.7, low=(.38, 1.55, .985), rise=.42, bottom=.16, side=.08)
+        return O.lines(b, T, self.fore, self.x0, x1, self.keel(T), fore, full=.52, nose=2.7, low=(.38, 1.55, .985), rise=.42, bottom=.16, side=.08, up=UP, bulge=1.0)
 
     def rise(self, x):
         """The bulwark's top round the fore deck: low beside the house, up to the stem."""
@@ -204,7 +202,7 @@ class Flared(Supply):
 
 class Handler(Supply):
     """Tows and lays out the anchors of platforms: a shorter deck, low rails of thick bars, an open round stern with its roller, the winch in a tunnel under the house."""
-    base, step_m, wall, back_m, front_m, tail, bow_drop, lift, lean = 66.0, 41.8, .95, 39.3, 53.2, 0.0, 2.7, 11.2, 2.6
+    base, step_m, wall, back_m, front_m, tail, bow_drop, lift, lean = 66.0, 42.4, .95, 39.3, 53.2, 0.0, 3.2, 11.2, 2.6
     niches, anchor = (), (62.6, 1.65)
     tunnel = 3.1                                                           # half the breadth of the winch's room
 
@@ -213,6 +211,9 @@ class Handler(Supply):
         self.low = self.main + .95                                        # her plate side goes no higher; bars over it
         self.front_deck = self.X(35.2)
         self.shelter = self.X(35.4)                                        # from here on there is a deck over the main deck
+
+    def bar_top(self):
+        return self.low + .24
 
     def spots(self):
         r = 1.6 * min(1.15, self.B / 16.4)
@@ -223,7 +224,7 @@ class Handler(Supply):
         b, T, x1, k = self.b, self.T, self.x1, self.k
         s0 = lambda u: np.clip((u - .78) / .22, 0, 1)                                                # noqa: E731
         fore = lambda s: x1 - .9 * k * (1 - s) - 3.4 * k * max(0.0, 1 - s / .24) ** 2.2               # noqa: E731
-        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 1.5, self.x0, x1, self.keel(T), fore, full=.60, nose=2.35, low=(.52, 2.2, .990), rise=.55, corner=2.2, bottom=.16, side=.05)
+        return O.lines(b, T, lambda u: self.fore - self.bow_drop * s0(u) ** 1.5, self.x0, x1, self.keel(T), fore, full=.62, nose=2.4, low=(.60, 2.4, .990), rise=.55, corner=2.2, bottom=.16, side=.05, up=UP, bulge=.62)
 
     def walls(self):
         A, s = self.A, self.shelter
@@ -262,7 +263,7 @@ def _bars(f, g, places, lean=.62):
     for m in places:
         for d in (0, 1.75):
             x = g.X(m) + d
-            z = np.linspace(g.main - 1.25, g.A - .30, by(9, 5, 3))
+            z = np.linspace(g.main - 1.25, g.bar_top() - .30, by(9, 5, 3))
             P = E([(x + lean * (q - z[0]) / (z[-1] - z[0]), f.side(x + lean * (q - z[0]) / (z[-1] - z[0]), q) + .05, q) for q in z])
             out.append(tube("FENDER", "fender", P, .15, by(14, 9, 5)))
             if K.close():
@@ -315,7 +316,7 @@ def _aft_wall(g, moves, storeys=3, stair=True):
         out += [box("GALLERY", "hull", (x1 - x0_ + .02, 2 * y, .10), ((x0_ + x1) / 2, 0, z - .05), .01)]
         out += [box("GALLERY BRACKET", "hull", (x1 - x0_, .05, .35), ((x0_ + x1) / 2, s * y * k, z - .24), .01) for s in (1, -1) for k in (.35, .95)] if not light() else []
         gap = 1.0
-        out += K.rail([(x0_ + .05, -y + .05, z), (x0_ + .05, (y - gap - .3) if n == 0 else y - .05, z)], 1.05, step=1.3)
+        out += K.rail([(x0_ + .05, -y + .05, z), (x0_ + .05, (y - gap - .3) if n == 0 else y - .05, z)], 1.05, step=1.6)
         out += K.rail([(x1 - .1, -y + .05, z), (x0_ + .05, -y + .05, z)], 1.05, step=1.2)
         if n == 1:
             out += K.rail([(x1 - .1, y - .05, z), (x0_ + .05, y - .05, z)], 1.05, step=1.2) + F.ladder((at(z) - .22, -y + .8, z), (at(g.bridge) - .15, -y + .8, g.bridge + .9), .44)
@@ -335,9 +336,9 @@ def _deck_load(v, g, x0, x1, y, z):
         n = max(1, int((x1 - x0) / (L + 2.4)))
         for i in range(n):
             c = x0 + (x1 - x0) * (i + .5) / n
-            across = max(5, int((y - 1.0) / .36))
-            out += O.pipe_stack((c, y * .52, z), L, .17, across, 4 - i % 2, ("rusty", "gear")[i % 2], 0, 3 + i)
-            out += O.pipe_stack((c, -y * .52, z), L, .17, across, 3 + i % 2, ("rusty", "rusty", "steel")[i % 3], 0, 9 + i)
+            across = max(4, int((y - 1.0) / .50))
+            out += O.pipe_stack((c, y * .52, z), L, .24, across, 3 - i % 2, ("rusty", "gear")[i % 2], 0, 3 + i)
+            out += O.pipe_stack((c, -y * .52, z), L, .24, across, 2 + i % 2, ("rusty", "rusty", "steel")[i % 3], 0, 9 + i)
             busy.append((c - L / 2, c + L / 2, -y, y))
         return out, busy
     rnd = np.random.default_rng(12)
@@ -377,8 +378,8 @@ def _outside(v, g, f, parts, moves, lamps):
     parts += O.glazed(f, g.ports() + g.windows_seen())
     parts += _bars(f, g, [m for m in g.rub]) + _anchor(f, g, *g.anchor)
     parts += G.both(K.strip(f.rim(z - .10, .012, .60, by(40, 20, 8), 0)[0], .10, .26))
-    parts += [box("BOLLARD NICHE", "gear", (1.7, .10, .05), (X(m), s * (b - .52), z + .98), .01) for m in g.niches for s in (1, -1)] if not light() else []
-    parts += G.both([q for m in g.niches for q in K.bitts((X(m), b - .50, z + .96), 0, 1.35, "gear")])
+    parts += [box("BOLLARD NICHE", "gear", (1.7, .80, .05), (X(m), s * (b - .62), z + .965), .01) for m in g.niches for s in (1, -1)] if not light() else []
+    parts += G.both([q for m in g.niches for q in K.bitts((X(m), b - .56, z + .98), 0, 1.35, "gear")])
 
 
 def _gear(v, g, f, parts, moves, lamps):
@@ -423,7 +424,6 @@ def _gear(v, g, f, parts, moves, lamps):
         w = W()
         w.busy = [(p, q, r, s, z, z + 2.6) for p, q, r, s in busy]
         G.people(w, [(((end - 2.4, -1.4, z + .06, 170), (end - 2.6, 1.8, z + .06, 170)), "OPERATOR", 1.82, 0), (((end - 1.6, 1.5, z + .06, 200),), "STANDING", 1.77, 1), (((X(2.6), .5, z + .06, 20), (X(2.4), -2.5, z + .06, 20)), "WALKING", 1.80, 2)], parts, z)
-        parts += K.person((g.step - 9.0, b - .62, A), 185, "STANDING", "OFFSHORE", 1.79, 3)
     if v.boat != "none":
         _craft(v, g, f, parts, moves)
 
@@ -437,11 +437,12 @@ def _craft(v, g, f, parts, moves):
     y, z = g.b - 1.42, g.A
     at = (a + 1.1, g.b - 2.3, z)
     parts += O.cradle((a + 4.4, y, z), 0) if a != c else []
-    p, mv = O.davit(at, 90.0 if out else 35.0, 2.62, 2.2)
+    reach = g.b + 1.35 - at[1]
+    p, mv = O.davit(at, 90.0 if out else 16.0, 2.62, reach)
     parts += p
     moves.update(mv)
     if out:
-        parts += O.rescue_boat((at[0], g.b + 1.6, z - 1.6)) + O.davit_wire(at, 90, 2.62, 2.2, z + .95)
+        parts += O.craft_over(at, 1, 2.62, reach, z - 1.6)
     else:
         parts += O.rescue_boat((a + 4.4, y, z + .12))
     parts += O.rafts((a + 2.3, -g.b + 1.1, z), 2, 0, 1.75) + G.both(K.rail([(x, f.side(x, z - .05) - .12, z) for x in (a - .5, a + .9)], 1.05, step=.7))
@@ -470,8 +471,8 @@ def _handler(v, g, f, parts, moves, lamps):
     _outside(v, g, f, parts, moves, lamps)
     # rails of thick bars on her low side, uprights leaning in at the stern
     P, _N = f.rim(g.low, .035, (g.shelter - g.x0) / (g.x1 - g.x0), by(60, 34, 12), -.42)
-    top = P + [0, 0, 1.55]
-    top[:, 2] -= .9 * np.maximum(0, 1 - (P[:, 0] - g.x0) / (4.5 * g.k)) ** 2
+    top = P + [0, 0, 1.15]
+    top[:, 2] -= .55 * np.maximum(0, 1 - (P[:, 0] - g.x0) / (4.5 * g.k)) ** 2
     bars = [tube("CRASH RAIL", "hull", top, .17, by(18, 10, 5)), tube("CRASH RAIL", "hull", P + (top - P) * .48, .11, by(14, 8, 4))]
     Q, _d = G.along(P, 1.75, True)
     for q in Q:
@@ -491,7 +492,11 @@ def _handler(v, g, f, parts, moves, lamps):
     parts += G.planks(g.x0 + 4.6, end, -y + .12, y - .12, z, .24, holes=())
     # the big winch: three drums in two rows, in its room
     for x, w, n, r_ in ((X(37.7), 2.9, 1, .62), (X(41.2), 1.55, 2, .46)):
-        parts += G.tow_winch((x, 0, z), w, r_, n, 180, "hull", motor=0)
+        got = G.tow_winch((x, 0, z), w, r_, n, 180, "hull", motor=0)
+        for p in got:
+            if p.name == "WINCH ROPE":                                                               # (steel wire, not a fibre rope)
+                p.mat = "steel"
+        parts += got
         parts += [box("WINCH DRIVE", "crate_blue", (1.5, .55, 1.25), (x, s * (g.tunnel - .26), z + .62), .06) for s in (1, -1)] if not light() else []
     # the gallery over the opening with its rail, crane on it
     parts += K.rail([(g.shelter + .12, -b + .4, A), (g.shelter + .12, b - .4, A)], 1.05, step=1.4)
@@ -514,11 +519,12 @@ def _handler(v, g, f, parts, moves, lamps):
     yb = b - 1.55
     if v.boat != "none":
         at = (g.shelter + 1.0, b - 2.95, A)
-        p, mv = O.davit(at, 90.0 if v.boat == "out" else 20.0, 3.1, 2.4)
+        reach = b + 1.35 - at[1]
+        p, mv = O.davit(at, 90.0 if v.boat == "out" else 22.0, 3.1, reach)
         parts += p
         moves.update(mv)
         if v.boat == "out":
-            parts += O.rescue_boat((at[0], b + 1.6, A - 1.2)) + O.davit_wire(at, 90, 3.1, 2.4, A + 1.4)
+            parts += O.craft_over(at, 1, 3.1, reach, A - 1.5)
         else:
             parts += O.rescue_boat((g.shelter + 3.65, yb, A + .12), 0, .92) + O.cradle((g.shelter + 3.65, yb, A))
     x0, x1 = g.x0 + 6.0, end - 2.0
@@ -625,6 +631,14 @@ def _far(v, g):
 for _c, _r in ((Axe, (7.2, 30.4, 52.6)), (Back, (7.2, 30.4, 52.6)), (Flared, (6.6, 31.0)), (Handler, (11.0, 28.4, 40.6))):
     _c.rub = _r
 
+
+def _saved(draw):
+    def drawn(v, g, f, parts, *more):
+        draw(v, g, f, parts, *more)
+        parts[:] = O.spare(parts)
+    return drawn
+
+
 LOAD = pick("load", "On her deck", (("mixed", "Offshore boxes, baskets, tanks"), ("pipes", "Pipes", .6), ("none", "Nothing", .6)))
 CRANE = pick("crane", "Deck crane", (("rest", "Folded on its stand"), ("work", "At work", .4), ("none", "None", .3)))
 BOAT = pick("boat", "Rescue craft", (("in", "In its place"), ("out", "Hanging over the side", .2)))
@@ -632,9 +646,9 @@ PEOPLE = pick("people", "People on deck", (("crew", "At their work"), ("none", "
 KW = dict(limits=(132000, 52000, 5200), size=.72, port=.34, high=lambda g: g.main - .5)
 MARKS = (lambda g: g.x0 + 1.6, lambda g: g.x1 - 7.6 * g.k)
 MODULES = (
-    hull("supply_axe_hull", "Upright bow, long deck between side walls", Axe, _gear, _extent(lambda g: g.fore + .4), ships=(66, 98), far=_far, fields=(LOAD, CRANE, BOAT, PEOPLE), name=lambda g: (g.X(71.4), g.main + 4.35), stern=lambda g: (0, g.main - .75), marks=MARKS, **KW),
-    hull("supply_back_hull", "Bow that leans back over the house", Back, _gear, _extent(lambda g: g.fore + .4), ships=(68, 100), far=_far, fields=(LOAD, CRANE, BOAT, PEOPLE), name=lambda g: (g.X(74.6), g.main + 3.0), stern=lambda g: (0, g.main - .75), marks=MARKS[:1], **KW),
-    hull("supply_flared_hull", "Flared bow with an open fore deck", Flared, _flared, _extent(lambda g: g.A + 5.6), ships=(50, 78), far=_far, fields=(LOAD, CRANE, PEOPLE, pick("boat", "Rescue craft", (("none", "On the house"),))), name=lambda g: (g.X(50.4), g.main + 1.75), stern=lambda g: (0, g.main - .62), marks=MARKS[:1], **{**KW, "size": .60}),
-    hull("handler_hull", "Low rails, roller in the stern, winch under the house", Handler, _handler, _extent(lambda g: g.fore + .4), ships=(56, 82), far=_far, fields=(pick("load", "On her deck", (("anchors", "Anchors, chain, buoys"), ("mixed", "Offshore boxes and baskets", .4), ("none", "Nothing", .6))),
+    hull("supply_axe_hull", "Upright bow, long deck between side walls", Axe, _saved(_gear), _extent(lambda g: g.fore + .4), ships=(66, 98), far=_far, fields=(LOAD, CRANE, BOAT, PEOPLE), name=lambda g: (g.X(71.4), g.main + 4.35), stern=lambda g: (0, g.main - .75), marks=MARKS, **KW),
+    hull("supply_back_hull", "Bow that leans back over the house", Back, _saved(_gear), _extent(lambda g: g.fore + .4), ships=(68, 100), far=_far, fields=(LOAD, CRANE, BOAT, PEOPLE), name=lambda g: (g.X(70.2), g.main + 3.05), stern=lambda g: (0, g.main - .75), marks=MARKS[:1], **KW),
+    hull("supply_flared_hull", "Flared bow with an open fore deck", Flared, _saved(_flared), _extent(lambda g: g.A + 5.6), ships=(50, 78), far=_far, fields=(LOAD, CRANE, PEOPLE, pick("boat", "Rescue craft", (("none", "On the house"),))), name=lambda g: (g.X(50.4), g.main + 1.75), stern=lambda g: (0, g.main - .62), marks=MARKS[:1], **{**KW, "size": .60}),
+    hull("handler_hull", "Low rails, roller in the stern, winch under the house", Handler, _saved(_handler), _extent(lambda g: g.fore + .4), ships=(56, 82), far=_far, fields=(pick("load", "On her deck", (("anchors", "Anchors, chain, buoys"), ("mixed", "Offshore boxes and baskets", .4), ("none", "Nothing", .6))),
          pick("tow", "Towing wire", (("in", "On the drum"), ("out", "Out over the roller", .2))), CRANE, BOAT, PEOPLE), name=lambda g: (g.X(58.9), g.main + 4.3), stern=None, marks=MARKS[1:], **KW),
 )

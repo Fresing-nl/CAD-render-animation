@@ -304,7 +304,7 @@ def slim(parts, most: int) -> list:
     n = kit.triangles(parts)
     if n > most:
         f = most / n
-        parts = [p if p.lamp or len(p.T) < 16 else kit.thinned(p, max(.12, f * .96)) for p in parts]
+        parts = [p if p.lamp or p.name == "NAME" or len(p.T) < 16 else kit.thinned(p, max(.12, f * .96)) for p in parts]
     return parts
 
 

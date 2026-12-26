@@ -1,6 +1,7 @@
 """What offshore ships, coasters and jack-ups share (task 0892e): a ship's lines from a few numbers, windows and openings let into a curved side, a tall mast with platforms, a rescue craft in
 its davit, offshore cargo (boxes, baskets, tanks, pipes) with its slings, exhausts, stairs. Metres; made of ``boat_kit``'s and ``harbour_kit``'s pieces."""
 import math
+from dataclasses import dataclass
 
 import manifold3d as m3
 import numpy as np
@@ -19,15 +20,31 @@ ease = lambda t: np.clip(t, 0, 1) ** 3 * (10 - 15 * np.clip(t, 0, 1) + 6 * np.cl
 
 
 # --------------------------------------------------------------------------------------------- lines
-def lines(b, T, top, x0, x1, keel, fore, aft=None, full=.64, nose=2.5, low=(.50, 2.1, .975), rise=.45, corner=1.6, bottom=.22, side=.10, arc=5) -> Shape:
+@dataclass(frozen=True)
+class Tall(Shape):
+    """A hull whose side has rows between the corner of her bottom and the deck, so a high stem can be curved: ``up`` = their shares of that height, ``bulge`` < 1 = the side
+    reaches the deck's breadth early (upright plate), 1 = a straight line."""
+    up: tuple = ()
+    bulge: float = 1.0
+
+    def _section(self, u, arc=None):
+        R = Shape._section(self, u, arc)
+        B, D = R[-2], R[-1]
+        more = [np.stack([B[:, 0] + (D[:, 0] - B[:, 0]) * h ** self.bulge, B[:, 1] + (D[:, 1] - B[:, 1]) * h], 1) for h in (self.up[1::2] if arc == 1 else self.up)]
+        return np.concatenate([R[:-1], np.stack(more), R[-1:]]) if more else R
+
+
+def lines(b, T, top, x0, x1, keel, fore, aft=None, full=.64, nose=2.5, low=(.50, 2.1, .975), rise=.45, corner=1.6, bottom=.22, side=.10, arc=5, tail=(0, 0), up=(), bulge=1.0) -> Shape:
     """A ship's ``Shape`` from ``x0`` to ``x1``, half breadth ``b``: straight sides, round corners of ``corner`` metres at the stern, a pointed bow. ``full`` = the share of her length where the deck begins to
     draw in, ``nose`` = how blunt (2 fine … 4 full); ``low`` = the same two for the corner of her bottom and its breadth; ``rise`` = how far that corner climbs at the bow (share of the draught); ``top`` = the
-    height of her upper edge, a number or f(u); ``keel`` = f(u); ``fore`` / ``aft`` = x of stem and stern at a share of her height."""
+    height of her upper edge, a number or f(u); ``keel`` = f(u); ``fore`` / ``aft`` = x of stem and stern at a share of her height; ``tail`` = (metres, share): she
+    grows narrower towards the stern."""
     L = x1 - x0
 
     def stern(u):
         d = np.asarray(u, float) * L
-        return b - corner + np.sqrt(np.maximum(0, corner ** 2 - np.maximum(0, corner - d) ** 2)) if corner else b + 0 * d
+        w = b * (1 - tail[1] * np.maximum(0, 1 - d / tail[0]) ** 2) if tail[0] else b
+        return w - corner + np.sqrt(np.maximum(0, corner ** 2 - np.maximum(0, corner - d) ** 2)) if corner else w + 0 * d
 
     def half(u):
         t = np.clip((np.asarray(u, float) - full) / (1 - full), 0, 1)
@@ -36,7 +53,7 @@ def lines(b, T, top, x0, x1, keel, fore, aft=None, full=.64, nose=2.5, low=(.50,
     def chine(u):
         t = np.clip((np.asarray(u, float) - low[0]) / (1 - low[0]), 0, 1)
         return low[2] * stern(u) * (1 - t ** low[1]), keel(u) + .02 * T + rise * T * t ** 1.8
-    return Shape(keel, chine, lambda u: (half(u), (top(np.asarray(u, float)) if callable(top) else top) + 0 * np.asarray(u, float)), aft or (lambda s: x0), fore, bottom, side, arc)
+    return Tall(keel, chine, lambda u: (half(u), (top(np.asarray(u, float)) if callable(top) else top) + 0 * np.asarray(u, float)), aft or (lambda s: x0), fore, bottom, side, arc, tuple(up), bulge)
 
 
 # --------------------------------------------------------------------------------------------- windows in a curved side
@@ -55,7 +72,7 @@ def on_side(f, x, z, s, w, h):
 
 
 def _hole(q, r, d=.30, over=.6, grow=0.0):
-    P = ccw(rounded([(-grow, -grow), (q.w + grow, -grow), (q.w + grow, q.h + grow), (-grow, q.h + grow)], r + grow, by(6, 3, 1)))
+    P = ccw(rounded([(-grow, -grow), (q.w + grow, -grow), (q.w + grow, q.h + grow), (-grow, q.h + grow)], r + grow, by(6, 3 if 2 * r > .9 * q.w else 1, 1)))
     return m3.CrossSection([P]).extrude(d + over).transform(np.stack([q.u, q.v, q.n, q.o - q.n * d], 1))
 
 
@@ -81,7 +98,7 @@ def glazed(f, W, d=.30, frame="frame", rim=.055):
             continue
         for s in (more[2] if len(more) > 2 else (1, -1)):
             q = on_side(f, x, z, s, a, b)
-            hole = ccw(rounded([(0, 0), (a, 0), (a, b), (0, b)], r, by(6, 3, 1)))
+            hole = ccw(rounded([(0, 0), (a, 0), (a, b), (0, b)], r, by(6, 3 if 2 * r > .9 * a else 1, 1)))
             T = np.asarray(m3.triangulate([hole]), int)
             flat = lambda m, e: Part("PANE" if m == "glass" else "BEHIND", m, q.space(hole, e), T, np.repeat(q.n[None], len(hole), 0))           # noqa: B023,E731
             if light():
@@ -179,19 +196,44 @@ def davit_wire(at, turn, h, reach, low):
     return [tube("DAVIT WIRE", "gear", [(x, y, at[2] + h - .12), (x, y, low)], .012, 4), box("DAVIT HOOK", "signal", (.12, .08, .22), (x, y, low), .03)]
 
 
+def craft_over(at, side, h, reach, z, k=1.0):
+    """The craft over her side: its eye hangs straight under the end of a davit that stands at ``at`` and points out to ``side``; ``z`` = its keel."""
+    y = at[1] + side * (reach + .17)
+    return rescue_boat((at[0] + .2 * k, y, z), 0, k) + davit_wire(at, 90 * side, h, reach, z + 2.62 * k)
+
+
 # --------------------------------------------------------------------------------------------- cargo
 def sling(at, l, w, z):
     """A lifting set lying on a box: from its four corners to one ring."""
     x, y = at
     c = (x + .12 * l, y - .08 * w, z + .05)
-    return [] if light() else [tube("SLING", "gear", F._soft([(x + a * l * .47, y + b * w * .46, z + .01), (x + a * l * .30, y + b * w * .16, z + .035), c], .3), .016, by(6, 5, 3)) for a in (-1, 1) for b in (-1, 1)] + [tube("SLING RING", "steel", [(c[0] + .11 * math.cos(q), c[1] + .07 * math.sin(q), c[2]) for q in np.linspace(0, 6.283, by(16, 9, 5), endpoint=False)], .018, by(7, 5, 4), closed=True)]
+    if not K.close():
+        return []
+    legs = [[(x + a * l * .47, y + b * w * .46, z + .01), (x + a * l * .30, y + b * w * .16, z + .035), c] for a in (-1, 1) for b in (-1, 1)]
+    ring = [(c[0] + .11 * math.cos(q), c[1] + .07 * math.sin(q), c[2]) for q in np.linspace(0, 2 * math.pi, 10, endpoint=False)]
+    return [tube("SLING", "gear", F._soft(P, .3), .016, 4) for P in legs] + [tube("SLING RING", "steel", ring, .018, 4, closed=True)]
+
+
+def _simple(make, *a, **kw):
+    """A piece of cargo as it is drawn for ``Normal``, close up too: there are twenty of them on a deck."""
+    with kit.at_level("near" if K.close() else "light" if light() else "near"):
+        return make(*a, **kw)
 
 
 def cargo_box(at, l=2.99, w=2.44, h=2.59, mat="box", turn=0.0):
     x, y, z = at
-    p = K.blocky(F.container((0, 0, .03), l, w, h, mat), "CONTAINER CASTING", "CONTAINER POST", "CONTAINER RAIL", "CONTAINER BEAM", "CONTAINER DOOR", "CONTAINER ROOF", "CONTAINER FRONT")
+    p = _simple(lambda: K.blocky(F.container((0, 0, .03), l, w, h, mat), "CONTAINER CASTING", "CONTAINER POST", "CONTAINER RAIL", "CONTAINER BEAM", "CONTAINER DOOR", "CONTAINER ROOF", "CONTAINER FRONT"))
+    if not K.close():
+        p = [q for q in p if q.name != "CONTAINER BAR"]
     p += [box("CONTAINER FOOT", mat, (.18, w - .1, .06), (s * l * .28, 0, .03), 0, seg=0) for s in (-1, 1)] if not light() else []
     return F.turned(p + sling((0, 0), l, w, h + .03), z=turn, t=at)
+
+
+def _lump(at, l, w, h, mat, turn):
+    """A crate: ribs and all close up, a box with its lid from further off."""
+    if K.close():
+        return _simple(K.crate, at, l, w, h, mat, mat, turn)
+    return F.turned([box("CRATE", mat, (l, w, h), (0, 0, h / 2), 0, seg=0), box("CRATE LID", mat, (l + .03, w + .03, .06), (0, 0, h), 0, seg=0)], z=turn, t=at)
 
 
 def basket(at, l=6.0, w=1.6, h=1.15, mat="orange", turn=0.0, fill="pipes"):
@@ -205,7 +247,7 @@ def basket(at, l=6.0, w=1.6, h=1.15, mat="orange", turn=0.0, fill="pipes"):
         r = .10
         p += [cyl("PIPE", ("rusty", "gear", "steel")[k % 3], (-l * .44, -w / 2 + .22 + k * .215, .22 + r * (k % 2) * .3), (l * .43, -w / 2 + .22 + k * .215, .22 + r * (k % 2) * .3), r, by(14, 8, 5)) for k in range(int((w - .3) / .215))]
     elif fill == "boxes":
-        p += [q for k, x in enumerate(np.arange(-l / 2 + .8, l / 2 - .4, 1.35)) for q in K.crate((x, .06 * (-1) ** k, .12), 1.1, w * .66, .72, ("crate", "crate_tan", "crate_blue")[k % 3], ("crate", "crate_tan", "crate_blue")[k % 3], 3 * k)]
+        p += [q for k, x in enumerate(np.arange(-l / 2 + .8, l / 2 - .4, 1.35)) for q in _lump((x, .06 * (-1) ** k, .12), 1.1, w * .66, .72, ("crate", "crate_tan", "crate_blue")[k % 3], 3 * k)]
     return F.turned(K.boxed(p) + sling((0, 0), l, w, h), z=turn, t=at)
 
 
@@ -216,8 +258,15 @@ def tank_frame(at, l=3.0, w=2.44, h=2.59, mat="white", frame="crate_blue", turn=
     b = lambda s, c: box("TANK FRAME", frame, s, c, .012, seg=None if K.close() else 0)                    # noqa: E731
     p = [t] + [b((l, .12, .14), (0, s * (w / 2 - .06), q)) for s in (-1, 1) for q in (.09, h - .07)] + [b((.12, w, .14), (s * (l / 2 - .06), 0, q)) for s in (-1, 1) for q in (.09, h - .07)] + [b((.12, .12, h), (a * (l / 2 - .06), s * (w / 2 - .06), h / 2)) for s in (-1, 1) for a in (-1, 1)]
     if not light():
-        p += [tube("TANK FRAME", frame, [(a * (l / 2 - .06), -w / 2 + .1, .15), (a * (l / 2 - .06), w / 2 - .1, h - .15)], .04, 5) for a in (-1, 1)] + [cyl("TANK LID", "steel", (0, 0, h / 2 + r - .04), (0, 0, h / 2 + r + .10), .26, by(20, 11, 6)), box("TANK SADDLE", frame, (.16, w * .7, .5), (-l * .28, 0, .30), .01, seg=0), box("TANK SADDLE", frame, (.16, w * .7, .5), (l * .28, 0, .30), .01, seg=0)]
+        p += [tube("TANK FRAME", frame, [(a * (l / 2 - .06), -w / 2 + .1, .15), (a * (l / 2 - .06), w / 2 - .1, h - .15)], .04, 5) for a in (-1, 1)] + [cyl("TANK LID", "steel", (0, 0, h / 2 + r - .04), (0, 0, h / 2 + r + .10), .26, by(20, 11, 6)), box("TANK SADDLE", frame, (.16, w * .7, .56), (-l * .28, 0, .27), .01, seg=0), box("TANK SADDLE", frame, (.16, w * .7, .56), (l * .28, 0, .27), .01, seg=0)]
     return F.turned(K.boxed(p) + sling((0, 0), l, w, h), z=turn, t=at)
+
+
+def _disc(name, mat, at, s, r, n):
+    """A flat round that looks along +x or -x: a dark mouth for few triangles."""
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False) * s
+    V = np.stack([0 * a, r * np.cos(a), r * np.sin(a)], 1) + at
+    return Part(name, mat, V, np.array([(0, k, k + 1) for k in range(1, n - 1)]), np.repeat([[float(s), 0, 0]], n, 0))
 
 
 def pipe_stack(at, L=12.0, r=.17, across=8, high=4, mat="rusty", turn=0.0, seed=4):
@@ -225,18 +274,18 @@ def pipe_stack(at, L=12.0, r=.17, across=8, high=4, mat="rusty", turn=0.0, seed=
     rnd = np.random.default_rng(seed)
     W = across * 2.04 * r
     p = [box("BEARER", "timber", (.14, W + .3, .12), (q * L, 0, .06), 0, seg=0) for q in (-.36, 0, .36)]
-    z = .12
+    z = .10
     if light():
         return F.turned([box("PIPES", mat, (L, W, high * 2 * r), (0, 0, high * r + .12), 0, seg=0)], z=turn, t=at)
     for k in range(high):
         for j in range(across):
             y, e = (j - (across - 1) / 2) * 2.04 * r, rnd.uniform(-.09, .09)
-            n = by(18, 9, 5)
-            p.append(cyl("PIPE", mat, (-L / 2 + e, y, z + r), (L / 2 + e, y, z + r), r, n))
-            p += [cyl("PIPE MOUTH", "dark", (s * (L / 2) + e, y, z + r), (s * (L / 2 + .004) + e, y, z + r), r * .86, n) for s in (-1, 1)]
-        z += 2 * r
+            n = by(18, 7, 5)                                                                     # (few enough triangles that nothing thins them)
+            p.append(tube("PIPE", mat, [(-L / 2 + e, y, z + r), (L / 2 + e, y, z + r)], r, n, caps=K.close()))
+            p += [_disc("PIPE MOUTH", "dark", (s * (L / 2 + .004) + e, y, z + r), s, r * (.86 if K.close() else 1.0), n) for s in (-1, 1)]
+        z += 2 * r - .035                                                          # (a round pipe of a few flats rests a little into the wood)
         if k < high - 1:
-            p += [box("BATTEN", "timber", (.10, W, .04), (q * L, 0, z + .02), 0, seg=0) for q in (-.33, .0, .33)]
+            p += [box("BATTEN", "timber", (.10, W, .11), (q * L, 0, z + .02), 0, seg=0) for q in (-.33, .0, .33)]
             z += .04
     p += [box("STANCHION", "signal", (.12, .12, z + .25), (q * L, s * (W / 2 + .08), (z + .25) / 2), .01, seg=0) for q in (-.36, 0, .36) for s in (-1, 1)]
     return F.turned(K.boxed(p), z=turn, t=at)
@@ -297,3 +346,11 @@ def spread_floods(parts, places, w=.34, h=.24):
         for s in ((1, -1) if y else (1,)):
             out.append(K.flood(parts, f"flood.{'ps'[s < 0]}.{k}", (x, s * y, z), (aim[0], s * aim[1], aim[2]), w, h))
     return out
+
+
+FINE = {"STAIRS NOSE", "WALL BAR", "DOOR HANDLE", "RESCUE BOAT LINE", "GRILLE BLADE", "GALLERY BRACKET", "RAIL FOOT"}
+
+
+def spare(parts):
+    """From ten metres on without what only a close look shows: so nothing that is seen has to be thinned."""
+    return parts if K.close() else [p for p in parts if p.name not in FINE]

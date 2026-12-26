@@ -71,8 +71,9 @@ OWN = {"work_boat_2": lambda a, b, L: {
 }}
 
 
-def _offshore(tall, house, fore):
-    """Pictures of a ship of 40 to 100 m (task 0892e): ``tall`` = to her bridge roof over the water, ``house`` / ``fore`` = the middle of her house and of her fore deck as shares of her length."""
+def _offshore(tall, house, fore, craft=None):
+    """Pictures of a ship of 40 to 100 m (task 0892e): ``tall`` = to her bridge roof over the water, ``house`` / ``fore`` = the middle of her house and of her fore deck as shares of her length,
+    ``craft`` = where her rescue craft are."""
     def pictures(a, b, L):
         m, h, f, t = (a + b) / 2, a + house * L, a + fore * L, tall
         return {
@@ -84,7 +85,7 @@ def _offshore(tall, house, fore):
             "bridge": ((h + 24, 22, t + 5.0), (h - 1, 0, t - 1.0), 44, "day", {}),
             "house_aft": ((h - 34, 13, t * .85), (h - 4, 0, t * .48), 36, "day", {}),
             "deck": ((h - 2.0, -4.0, t + 8.0), (h - 26, 0, 1.5), 28, "day", {}),
-            "craft": ((h - 14, 27, t * .75), (h - 5, 5, t * .42), 40, "day", {}),
+            "craft": ((h - 14, 27, t * .75), (h - 5, 5, t * .42), 40, "day", {}) if craft is None else ((a + craft * L - 13, 17, t * 1.05), (a + craft * L - 1, 1, t * .42), 36, "day", {}),
             "aft": ((a - 13, 12, t * .62), (a + 8, 0, 2.0), 32, "day", {}),
             "foredeck": ((f + 13, 15, t + 1.0), (f, 0, t * .48), 34, "day", {}),
             "grey": ((b + L * .60, L * .82, 6.0), (m + .02 * L, 0, t * .38), 44, "grey", {}),
@@ -93,7 +94,7 @@ def _offshore(tall, house, fore):
     return pictures
 
 
-OWN.update({n: _offshore(*q) for n, q in {"supply_ship": (15.5, .77, .93), "supply_ship_back": (16.0, .74, .84), "supply_ship_flared": (13.0, .66, .88), "anchor_handler": (15.5, .70, .90), "standby_ship": (9.8, .24, .84)}.items()})
+OWN.update({n: _offshore(*q) for n, q in {"supply_ship": (15.5, .77, .93), "supply_ship_back": (16.0, .74, .84), "supply_ship_flared": (13.0, .66, .88), "anchor_handler": (15.5, .70, .90), "standby_ship": (9.8, .24, .84, .60)}.items()})
 
 
 def at_work(d, sp):

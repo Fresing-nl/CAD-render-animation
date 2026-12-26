@@ -50,7 +50,7 @@ class Standby:
         keel = C((0, .05, .12, .20, .30, .40, 1), tuple(-T * q for q in (.05, .14, .34, .62, .90, 1, 1)))
         fore = lambda s: x1 - 1.5 * k * max(0.0, 1 - (s * (T + self.top) - T) / self.top) - 2.6 * k * max(0.0, 1 - s / .30) ** 2.2          # noqa: E731
         aft = lambda s: self.x0 + .75 * max(0.0, 1 - s)                                                   # noqa: E731
-        return O.lines(b, T, self.top, self.x0, x1, keel, fore, aft, full=.60, nose=1.95, low=(.42, 1.8, .985), rise=.50, corner=.9, bottom=.18, side=.08)
+        return O.lines(b, T, self.top, self.x0, x1, keel, fore, aft, up=(.2, .42, .65, .85), full=.60, nose=1.95, low=(.42, 1.8, .985), rise=.50, corner=.9, bottom=.18, side=.08, tail=(11.0 * k, .17))
 
     def outline_top(self):
         """What is cut off above her side, seen from the side."""
@@ -94,7 +94,7 @@ def _gear(v, g, f, parts, moves, lamps):
     X, z, A = g.X, g.main, g.A
     a, c = g.waist
     parts += O.glazed(f, g.ports() + g.windows())
-    parts += G.both(K.strip(f.rim(z + .06, .012, .62, by(40, 20, 8), 0)[0], .10, .24)) + G.both(K.strip(f.rim(A - .06, .012, (a - g.x0 - 1.2) / g.L, by(20, 12, 5), 0)[0], .08, .20))
+    parts += G.both([q for u0, u1 in ((.012, (a - g.x0 + .2) / g.L), ((c - g.x0 - 1.9) / g.L, .66)) for q in K.strip(f.rim(z + .06, u0, u1, by(24, 12, 5), 0)[0], .10, .24)]) + G.both(K.strip(f.rim(A - .06, .012, (a - g.x0 - 1.2) / g.L, by(20, 12, 5), 0)[0], .08, .20))
     # the low side: stripes, words, nets rolled up, doors
     parts += _zone(f, g, a + .5, c - 2.4)
     for s in (1, -1):
@@ -133,13 +133,13 @@ def _gear(v, g, f, parts, moves, lamps):
         x = X(30.0)
         y = g.b - 1.75
         dv = (x - 3.0, s * (y - 1.15), A)
-        turn = s * (62.0 if out else 24.0)
-        p, mv = O.davit(dv, turn, 3.3, 3.55, node="davit_" + n)
+        reach = g.b + 1.35 - (y - 1.15)
+        turn = s * (90.0 if out else 16.0)
+        p, mv = O.davit(dv, turn, 3.3, reach, node="davit_" + n)
         parts += p
         moves.update(mv)
         if out:
-            tip = E(dv) + E([np.cos(np.radians(turn)), np.sin(np.radians(turn)), 0]) * 3.55
-            parts += O.rescue_boat((tip[0], tip[1] if abs(tip[1]) > g.b + 1.2 else s * (g.b + 1.35), A - 2.1), 0, 1.0) + O.davit_wire(dv, turn, 3.3, 3.55, A - .1 + .6)
+            parts += O.craft_over(dv, s, 3.3, reach, A - 2.1)
         else:
             parts += O.rescue_boat((x, s * y, A + .12)) + O.cradle((x, s * y, A))
         parts += K.rail([(x - 3.6, s * (f.edge(x - 3.6) - .16), A + .02), (x + 1.4, s * (f.edge(x + 1.4) - .16), A + .02)], 1.05, step=1.3)
@@ -242,8 +242,8 @@ def _house(v, g, parts, moves, lamps):
     if not light():
         parts += [q for s in (1, -1) for q in K.mushroom((a + 1.6, s * 1.5, z), .16, .55)] + K.life_ring(K.face((c + .02, .6, A), (0, -1, 0), (0, 0, 1), 1.2, 2.0), .6, 1.5) if hasattr(K, "life_ring") else []
         parts += F.flag((a + .1, 0, z), 2.2) if hasattr(F, "flag") else []
-    sill, head = z + .62, z + 2.22
-    p, mv, r, T = G.bridge(T0, z, sill, head, .46, .10, .24, "", panes=1.25, over=.20, fascia="funnel", slope=.30, helm=v.helm == "yes", chairs=2, desk=2.8, posts=.11)
+    sill, head = z + .42, z + 2.18
+    p, mv, r, T = G.bridge(T0, z, sill, head, .56, .10, .24, "", panes=1.25, over=.20, fascia="funnel", slope=.30, helm=v.helm == "yes", chairs=2, desk=2.8, posts=.11)
     parts += p
     moves.update(mv)
     # roof: funnel with its fin, mast, dome, lights, rail
