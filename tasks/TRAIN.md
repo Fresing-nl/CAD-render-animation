@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 02:04
 task 0858b · claude/funny-mccarthy-1nwp28 · 78208ef20eb45913c945d12433cca468b4bb32e9 · run 51871654051 · queued 26 Dec 02:11
 task 0895c · claude/funny-archimedes-z1bhcm · e3a96d48552b095d4cda094c278c339686a6f068 · run 51859147649 · queued 26 Dec 03:04
 task 0851e · claude/practical-mendel-cc45yt · d3bb12edd5f9219285f0532c4acb28c36704aca6 · run 51801038426 · queued 26 Dec 04:24
@@ -20,7 +19,8 @@ task 0912 · claude/zealous-tesla-4qt80v · 0a3687c589c62697436e1ee1cb67eccafeb5
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.684 · train/0.2.684 · 8bb96cf8e8a154b7fe2b1c0ffa15efc8688ffdb3 · tasks 0883a · started 26 Dec 04:59
+task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 02:04
 
 ## Left the train
 
