@@ -31,7 +31,7 @@ TIE, JOINT, BEARER, WEED = range(4)               # kinds of points
 CLOSE_TO, NEAR_TO = 3000.0, 40000.0               # m of track in all: rails with the finest outline, with the next one
 SKIN = 0.012                # m the bed's surface lies under the stones' tops
 PAVED = 1.6                 # m from the middle where a paved track's own paving ends
-PAVE_LOW = 0.0035           # m its top lies under the rails' (the terrain's: 5 mm)
+PAVE_LOW = 0.0035           # m its top lies under the rails' (the ground's: rail_bed.STREET_LOW)
 STONES = ("grey", "basalt", "red", "pale")
 SURFACES = ("panels", "asphalt")
 WEEDS = 6                   # shapes
@@ -368,7 +368,7 @@ def _paving(cell: Cell, way: _Way, m0: float, m1: float) -> None:
     across = [(-PAVED, -a - out), (-a + inn, a - inn), (a + out, PAVED)]
     if look.surface == "panels":
         for y0, y1 in across:                              # sand and dirt in the joints
-            _strip(cell, way, _steps(t, m0, m1, 2.0), np.array([y0 + 0.012, y1 - 0.012]), np.full(2, z - 0.016), "rubber", True)
+            _strip(cell, way, _steps(t, m0, m1, 2.0), np.array([y0 + 0.012, y1 - 0.012]), np.full(2, z - 0.009), "rubber", True)
         first, last = int(math.floor(m0 / 2.0)), int(math.ceil(m1 / 2.0))
         rng = np.random.default_rng(zlib.crc32(t.id.encode()) % 100000 + first)
         for i in range(first, last):

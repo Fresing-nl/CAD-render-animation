@@ -305,6 +305,8 @@ def _paving(b):
     end = b.math("MULTIPLY", b.math("ABSOLUTE", b.math("SUBTRACT", b.math("FRACT", b.math("DIVIDE", m, 2.0)), 0.5)), 2.0)
     grime = b.math("MAXIMUM", b.math("MULTIPLY", b.ramp(end, 0.90, 1.0), 0.85), b.hump(ay, 0.76, 0.16))
     c = b.col(b.times(grime, patch, b.math("MULTIPLY_ADD", age, 0.75, 0.10)), c, (0.055, 0.047, 0.040))
+    # and the broken edges at a joint are black with it: the joint reads as a dark line from any side
+    c = b.col(b.math("MULTIPLY", b.ramp(end, 0.984, 0.993), b.math("MULTIPLY_ADD", age, 0.45, 0.45)), c, (0.045, 0.040, 0.035))
     rust = b.times(b.hump(ay, 0.76, 0.09), patch, age)
     c = b.col(b.math("MULTIPLY", rust, 0.55), c, (0.105, 0.062, 0.038))
     spill = b.times(b.ramp(b.noise(world, 1.7, 3.0, 0.5), 0.60, 0.66), age)                # drips and spills

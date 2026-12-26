@@ -257,6 +257,21 @@ def test_paving_leaves_the_groove_open():
     assert z.max() < 0.0
 
 
+def test_old_paving_stands_above_the_ground():
+    """Sunken panels and the dirt in their joints stay higher than the terrain under them, or its grass shows there."""
+    from fresing_render.core import rail_bed as RB
+    w = straight("port_paved", 300.0)
+    m = one(w, lambda _t: T.Look("WORN", 0.3)).mesh
+    y, z = m["co"][:, 1], m["co"][:, 2]
+    for mat in ("paving", "rubber"):
+        v = np.unique(m["loops"][np.repeat(m["mat"] == S.MAT[mat], m["counts"])])
+        top = {}
+        for i in v[np.abs(y[v]) > RB.STREET_DUG]:
+            k = round(float(m["co"][i, 0]), 2)
+            top[k] = max(top.get(k, -9.0), float(z[i]))
+        assert top and min(top.values()) > -RB.STREET_LOW + 0.001
+
+
 def test_the_price_of_a_kilometre():
     """Counted, not clocked: what 1 km and 25 km put into a scene."""
     w = straight("nl_main", 1000.0)
