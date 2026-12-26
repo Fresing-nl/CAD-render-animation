@@ -392,7 +392,7 @@ def joints_follow_curve(ctx):
             f"{worst['Carrier']:.5f}°; a circle is refused")
 
 
-@line("joints.ready", "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot", "next",
+@line("joints.ready", "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot", "0.2.688",
       what="The six ready joints are made on the test model from the clicks a user makes and put in 40 positions: every part "
            "stands where its real machine would hold it; one is taken apart and one removed, nothing jumps", order=589)
 def joints_ready(ctx):

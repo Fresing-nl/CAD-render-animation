@@ -1770,7 +1770,7 @@ def anim_add_list(ctx):
     return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
 
 
-@line("anim.add_drag", "Rows of Add to the animation dragged onto the time line", "next",
+@line("anim.add_drag", "Rows of Add to the animation dragged onto the time line", "0.2.688",
       what="Task 0856d: four poses and two cameras dragged from the list to their moments make the same film as six clicks; "
            "nothing is written before the release; on a key the words say what goes; let go beside the time line nothing "
            "happens; a mouse move beside 60 keys", order=2519)

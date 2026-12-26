@@ -31,7 +31,7 @@ fn(id="web.wake", order=2007, short="Wake on 3D page", title="Web 3D model: the 
    since="0.2.682")
 fn(id="web.sail", order=2008, short="Sail on 3D page", title="Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
    family="web", panel="FRESING_PT_web3d", prop="env_sail", guide="web3d-sail", tour=("web3d_sail",), pccheck=("web3d.sail",),
-   since="next")
+   since="0.2.688")
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",

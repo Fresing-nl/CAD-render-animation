@@ -50,7 +50,7 @@ fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="
 fn(id="joints.ready", order=797, task_ws=('animator', 'builder'), short="More kinds",
    title="Ready joints: ball, universal joint, screw, shaft that turns and slides, flat face, pin in a slot", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_set_add", text="More kinds…", guide="ready-joints", tour=("ready_joints",),
-   pccheck=("joints.ready",), since="next",
+   pccheck=("joints.ready",), since="0.2.688",
    manual_estimate=("use", 900, "two or three joints on one middle, their order and axes, and the uneven follow of a universal "
                                 "joint worked out by hand"))                                                    # task 0857c
 fn(id="joints.load_swings", order=805, task_ws=('animator', 'video'), short="Load swings",

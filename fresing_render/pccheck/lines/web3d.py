@@ -1175,7 +1175,7 @@ def web3d_wake_line(ctx):
     return f"the wake adds {more:.0f} kB; unticked nothing of it; {note}"
 
 
-@line("web3d.sail", "Web 3D model: a vessel that sails and things that float on the page", "next",
+@line("web3d.sail", "Web 3D model: a vessel that sails and things that float on the page", "0.2.688",
       what="Task 0844b: a workboat (test model) sails past three floating containers: saved as a web 3D page with the tick "
            "Sailing vessels and without. On the page with it every part must stand within 1 cm of where the app has it at five "
            "moments, the page without must hold nothing of it; opened in Edge or Chrome when the PC has one, the page "

@@ -70,7 +70,7 @@ stop("float_let_go", MOTION, "float", "Let it float: a crate let go",
      check=_check_let_go, auto="clip", order=694)
 
 
-@tour_set("float_hits", "Bumped and rocked by a boat", "test_thrusters.step", added="0.2.676", order=236)
+@tour_set("float_hits", "Bumped and rocked by a boat", "test_thrusters.step", added="0.2.676", changed="0.2.688", order=236)
 def build_float_hits(b: Build):
     from .. import build, float_example as X
     sc = b.scene
@@ -146,5 +146,5 @@ stop("web3d_sail", OUT, "float_hits", "A vessel sails on the 3D page",
      "Render > Web 3D model: the boat sails through the containers and the view goes along with her. In the page's settings "
      "(the gear), under The view, pick Stays where it is: now she sails past you. Switch Sailing vessels off: she lies where she "
      "was put, on the waves. In Surroundings on the page the tick Sailing vessels decides whether it goes into the file.",
-     where="5 Scene & Render > Web 3D model > Surroundings on the page", since="next", animation="Out of the way",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.688", animation="Out of the way",
      check=_check_web3d_sail, setup=_sail_page, order=1488)

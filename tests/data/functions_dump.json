@@ -3776,7 +3776,7 @@
 "joints.ready"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.688",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -9731,7 +9731,7 @@
 "web3d.sail"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.688",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10347,7 +10347,7 @@
 "anim.add_drag"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.688",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

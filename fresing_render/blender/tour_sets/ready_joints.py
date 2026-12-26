@@ -8,7 +8,7 @@ import math
 from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("ready_joints", "Six ready joints", "test_ready_joints.step", added="next", order=118)
+@tour_set("ready_joints", "Six ready joints", "test_ready_joints.step", added="0.2.688", order=118)
 def build_ready_joints(b: Build):
     from .. import ready_joints_example
     sc = b.scene
@@ -65,4 +65,4 @@ stop("ready_joints", MOTION, "ready_joints", "Six ready joints",
      "a quill that slides and turns, a block that goes anywhere on its table, a lever whose pin runs in a slot. Each is one "
      "row in the joint list, made with one to three clicks.",
      where="4 Motion > Joints > More kinds…", animation="Six ready joints", play=True, check=_check_ready_joints, auto="clip",
-     since="next", order=497.5)
+     since="0.2.688", order=497.5)

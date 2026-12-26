@@ -1276,7 +1276,7 @@
   {
    "id": "joints.ready",
    "title": "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot",
-   "since": "next",
+   "since": "0.2.688",
    "modes": [
     "full"
    ],
@@ -3730,7 +3730,7 @@
   {
    "id": "web3d.sail",
    "title": "Web 3D model: a vessel that sails and things that float on the page",
-   "since": "next",
+   "since": "0.2.688",
    "modes": [
     "full"
    ],
@@ -5724,7 +5724,7 @@
   {
    "id": "anim.add_drag",
    "title": "Rows of Add to the animation dragged onto the time line",
-   "since": "next",
+   "since": "0.2.688",
    "modes": [
     "full"
    ],
