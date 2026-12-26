@@ -393,9 +393,9 @@ def slide_tail(v):
             prof = [(0, h - .001), (r * s, h - .001), (r * s, h + .008 * s), ((r - .008) * s, h + .014 * s), (0, h + .014 * s)]
             out.append(X.turned("STICK BOSS", "body", prof if q > 0 else [(a, -b) for a, b in prof[::-1]], X.pick(30, 12, 6)).moved(t=(c[0] * s, 0, c[1] * s)))
     out += X.pin("STICK PIN", (0, 0, 0), h + .034 * s, .055 * s, 1, 200) if K.close() else X.pin("STICK PIN", (0, 0, 0), h + .030 * s, .055 * s, 0)
-    P = np.array([(-.115, -.105), (-.30, .10), (-.385, .205)]) * s     # what closes the box behind, between the cheeks
+    P = np.array([(-.115, -.105), (-.27, .064)]) * s     # what closes the box behind, between the cheeks
     out.append(X.slab("STICK", "body", np.concatenate([P, X.shifted(P, .014 * s)[::-1]]), SIDE, -.1285 * s, .1285 * s, 0))
-    P = np.array([(-.12, .345), (.10, .240), (.215, .216)]) * s
+    P = np.array([(-.02, .297), (.10, .240), (.215, .216)]) * s
     out.append(X.slab("STICK", "body", np.concatenate([P, X.shifted(P, .014 * s)[::-1]]), SIDE, -.1285 * s, .1285 * s, 0))
     for q in BOTH:                                                    # four grease points in a row, the weld to the box
         out += [X.revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 8, "z").moved(K._turn((0, q, 0)), ((.20 + .03 * i) * s, q * h, .06 * s)) for i in range(4) if K.close() and q > 0]

@@ -71,7 +71,8 @@ def excavator(folder):
 
 STRIPED = ("Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides: 0 faults in the check at Close-up. "
            "Uneven on purpose: weld beads, the bucket's strips, grip plates, tracks, bolts and hoses; rubber seals and rims a few mm wide are drawn in few steps.")
-LINKS: list = []
+LINKS = [("Menzi Muck M5x", "https://menzimuck.com/en/product/walking-excavator/menzi-muck-m5x/", " – walking excavator"),
+         ("Kaiser S10 / S12, brochure", "https://www.kaiser.li/fileadmin/user_upload/products/gallery/S12/Kaiser_Produktfolder_S10S12_EN_250206_WEB.pdf", " – walking excavator")]
 
 
 def walker(pic) -> list:

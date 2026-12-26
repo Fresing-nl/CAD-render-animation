@@ -13,7 +13,7 @@
 6. Cab: wiper with motor, hatch on struts with blind, lit screen, levers with buttons, belt, mat, foot rests, vents.
 7. Paint: `blender/machine_wear.py` + `core/vehicles/wear.py` – six numbers with the names and values of `tasks/0921/WEAR-API.md`; at 0 nothing is left (tested). 0921b connects them to the sliders; `fr_w_…` is written only by the picture tool now, in one place.
 
-**Measured** (web machine, 4 cores): Close-up 291,840 triangles (limit 350,000), Normal 50,563 (60,000), Traffic 1,848 (6,000); no piece over its own limit. The seven main sizes as before (within 29 mm). Smooth surfaces: counterweight, hood, cab, doors, roof, tanks 0 faults at Close-up;
+**Measured** (web machine, 4 cores): Close-up 278,452 triangles after the slimming (291,840 on the pictures; limit 350,000), Normal 50,563 (60,000), Traffic 1,848 (6,000); no piece over its own limit. The seven main sizes as before (within 29 mm). Smooth surfaces: counterweight, hood, cab, doors, roof, tanks 0 faults at Close-up;
 at Normal two spots of 3 and 10 cm on the window frame (light 7.7° off). Named: the new door rubber (hidden in the gap), welds, hose guards, tracks.
 Nothing touches or hangs loose in digging, far and transport pose; the tests of 0891a and 0908a pass on these shapes (frame 111, joints 49, stand 26, tools 242, excavator 21).
 
@@ -35,7 +35,7 @@ Drawn by a helper in a worktree from `tasks/0908/WALKER-BRIEF.md`, merged, check
 - Nothing touches at both ends of every move from the standing pose.
 
 **Open, for the joints' owner (0908a)**
-- The sliding stick folded in past about -135 degrees: its cylinder runs 12 – 31 mm into boom and stick.
+- The sliding stick folded in to its end (seen at -150 of -157 degrees): its cylinder runs 13 – 32 mm into the boom's eye plates. At rest and down to -130 it is free (the closing plates between the tail's cheeks are shorter now).
 - Slewed to the back, the stick can go through its own rear tyre (117 mm in one random pose) and the app does not refuse it: the stick has no feel points.
 - Legs set to 2.2 – 2.4 m and wheels turned or legs swung in 10 degrees: tyre and leg touch by up to 31 mm.
 - No steering cylinder in the joints, so the kingpin is drawn as a turning drive.
