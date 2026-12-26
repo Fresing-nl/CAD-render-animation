@@ -9,13 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
+
+## On the train
+
+train 0.2.685 · train/0.2.685 · 911966be0a44766cd74ff1f0e577975207442e03 · tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e · started 26 Dec 13:48
 task 0883a · claude/gracious-mccarthy-qlbccp · f1296c5edaae5b9896567fcd2e91ed3a30745ffb · run 51809257946 · queued 26 Dec 13:02
 task 0904b · claude/ecstatic-turing-oohwwa · 33f34fdaae41b1f83f6bfd448b631e3961418df3 · run 51878775894 · no version · queued 26 Dec 13:04
 task 0906a · claude/happy-darwin-0kbajp · 5790a195183384065361d047b26d7c4f245e0e57 · run 51879065813 · no version · queued 26 Dec 13:05
 task 0851e · claude/practical-mendel-cc45yt · d3bb12edd5f9219285f0532c4acb28c36704aca6 · run 51801038426 · queued 26 Dec 13:05
 task 0858b · claude/funny-mccarthy-1nwp28 · d8ff9fc0c187b1ff2d6c531a22c4f542e0702c4c · run 51944369251 · queued 26 Dec 13:22
 task 0807e · claude/optimistic-pasteur-sgz4aj · c4ced2a216dca5518d32b7396186c35023baeb59 · run 51944950998 · queued 26 Dec 13:33
-task 0803c · claude/sweet-brown-1tu4xw · ce82c03ebc718f8ca8fcf8bf778cb0be5838f49f · run 51947073813 · queued 26 Dec 13:49
 
 ## Left the train
 
