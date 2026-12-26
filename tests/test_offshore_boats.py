@@ -79,7 +79,7 @@ def test_nothing_hangs_in_the_air(n, k, made):
 def test_she_floats_at_her_weight_and_her_hull_is_closed(n, made):
     import manifold3d as m3
     for v in BOATS[n][1]:
-        V, T = made(n, "light", length=v).hull
+        V, T = made(n, "near", length=v).hull                                     # (far off the wells of a jack-up's legs are not cut)
         m = m3.Manifold(m3.Mesh64(np.ascontiguousarray(V, float), np.ascontiguousarray(T, np.uint64)))
         assert m.status() == m3.Error.NoError and m.volume() > 0
         assert Hull(np.asarray(V), np.asarray(T)).at(0.0).weight == pytest.approx(C.design(n).floats(spec(n, length=v)).weight, rel=.10), v
@@ -138,5 +138,5 @@ def test_the_legs_of_a_jack_up_reach_the_ground(made):
             m = made(n, "near", hull_legs=k)
             low[k] = min(p.V[:, 2].min() for p in m.parts if p.node.startswith("leg_"))
             bottom = np.asarray(m.hull[0])[:, 2].min()
-            assert all(m.moves[f"leg_{j}"].kind == "slide" for j in range(1, 5))
+            assert all(m.moves[f"leg_{j}"].how == "slide" for j in range(1, 5))
         assert low["up"] > bottom - 1.5 and low["down"] < bottom - 8, (n, low, bottom)

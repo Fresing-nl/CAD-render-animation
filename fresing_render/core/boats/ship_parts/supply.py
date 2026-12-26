@@ -436,7 +436,7 @@ def _craft(v, g, f, parts, moves):
     a, c = g.craft()
     out = v.boat == "out"
     y, z = g.b - 1.42, g.A
-    at = (a + 1.1, g.b - 2.3, z)
+    at = (g.step - 1.62, (g.bay + g.b) / 2 - .05, z)                          # on the top of her side wall, just behind the craft
     parts += O.cradle((a + 4.4, y, z), 0) if a != c else []
     reach = g.b + 1.35 - at[1]
     p, mv = O.davit(at, 90.0 if out else 16.0, 2.62, reach)
