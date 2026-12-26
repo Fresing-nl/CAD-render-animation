@@ -118,7 +118,7 @@ def rig(v, base) -> Rig:
     else:
         px, pz = at1(RAISE)
         for q, t in ((1, "left"), (-1, "right")):
-            rams.append(Ram(f"raise_{t}", f"Boom cylinder, {t}", (base, (low[0], y + q * yb, low[1])), ("boom", (px, y + q * yb, pz)), r1, (0.0, -1.0, 0.0)))      # (its pipe on the side one sees)
+            rams.append(Ram(f"raise_{t}", f"Boom cylinder, {t}", (base, (low[0], y + q * yb, low[1])), ("boom", (px, y + q * yb, pz)), r1, (0.0, -1.0 if "boom_wide" in n else 1.0, 0.0)))      # (its pipe on the side one sees)
         across = [("boom", px, pz)]
         fx, fz = at1(STICK_RAM)
         stick_foot = ("boom", (fx, y, fz))                            # (its ears are drawn with the boom)
@@ -143,7 +143,7 @@ def rig(v, base) -> Rig:
         lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", last, (last, (x1 - (.62 if j < 2 else .54) * s, y + q * ya, z + (.155 if j < 2 else .10) * s)), (1, 0, .35 if j < 2 else -.35), ("stick", (x1 + (.44 if j < 2 else .54) * s, y + q * (ws / 2 + (.045 if j < 2 else .085) * s), z + (.26 if j < 2 else .20) * s)), (-.25, 0, 1), (.0195 if j < 2 else .014) * max(s, .5), 1.08 if j < 2 else 1.22))
     if deep:                                                          # to both cylinders of the boom, and to the bucket's
         for c in rams:
-            if c.id.startswith("raise"):
+            if c.id.startswith("raise") and not two:                  # (under a boom in two pieces they lie too flat for these)
                 m_ = 1 if c.a[1][1] > y else -1
                 puts += [Put("foot_pipes", {"r": round(r1, 4), "side": m_}, base, c.a[1], "arm")] if s > .5 else []
                 for j, (u, t, w_) in enumerate(((3.3, .30, 1.0), (2.2, -.30, 1.0))):
