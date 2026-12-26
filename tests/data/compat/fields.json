@@ -17711,6 +17711,12 @@
    ],
    "kind": "derived"
   },
+  "fr_film_check": {
+   "files": [
+    "blender/film_check.py"
+   ],
+   "kind": "derived"
+  },
   "fr_fine": {
    "files": [
     "blender/shore.py",

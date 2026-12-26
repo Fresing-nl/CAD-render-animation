@@ -11046,6 +11046,30 @@
 "short": ""
 },
 {
+"id": "animation.film_check",
+"title": "Clashes seen before the render",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.film_check_look",
+"text": "",
+"prop": "",
+"guide": "clash-before-render",
+"tour": [
+"film_check"
+],
+"pccheck": [
+"animation.film_check"
+],
+"lesson": "",
+"since": "0.2.680",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Clashes first"
+},
+{
 "id": "animation.clash_hoses",
 "title": "Clash check: every hose",
 "family": "animation",
