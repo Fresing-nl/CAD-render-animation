@@ -83,6 +83,13 @@ class _B(flex._Nodes):
         self.put(yes, flex._sock(n.inputs, "True"))
         return flex._sock(n.outputs, "Output")
 
+    def v(self, op, a, x):
+        """Two arrows; ``SCALE``: an arrow and a number."""
+        n = self.new("ShaderNodeVectorMath", operation=op)
+        self.link(a, n.inputs[0])
+        self.put(x, n.inputs["Scale"] if op == "SCALE" else n.inputs[1])
+        return n.outputs[0]
+
     def xyz(self, v):
         n = self.new("ShaderNodeSeparateXYZ")
         self.link(v, n.inputs[0])
@@ -120,9 +127,10 @@ INPUTS = (("Table", "NodeSocketObject"), ("Shapes", "NodeSocketObject"), ("Pitch
           ("Row", "NodeSocketInt"), ("Travel", "NodeSocketFloat"), ("Boom", "NodeSocketFloat"))
 
 
-def _build_chain(ng, pieces: int, boom: bool) -> None:
+def _build_chain(ng, pieces: int, boom: bool, ground: bool = False) -> None:
     """The chain now: ``core.chain_make.frames`` as nodes, one point per link and per wheel / roller, a shape on each.
-    ``boom``: the loop changes with the boom's length (else the tree leaves that sum out)."""
+    ``boom``: the loop changes with the boom's length (else the tree leaves that sum out). ``ground`` (task 0922a): every pin
+    stands where the ground under it puts it (``track_chain``)."""
     b = _B(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     G = gin.outputs
@@ -182,6 +190,10 @@ def _build_chain(ng, pieces: int, boom: bool) -> None:
     c = b.f("ADD", b.f("MULTIPLY", k, p), over)
     ax, ay = point(c)
     bx, by = point(b.f("ADD", c, p))
+    if ground:
+        from . import track_chain
+        (ex, ey, _z), (gx, gy, _z) = (b.xyz(d) for d in track_chain.offsets(b, G, index))
+        ax, ay, bx, by = b.f("ADD", ax, ex), b.f("ADD", ay, ey), b.f("ADD", bx, gx), b.f("ADD", by, gy)
     number = b.i("SUBTRACT", k, whole) if boom else index            # which shape a link has: its number in the row
     of_link = b.sample(table, b.i("FLOORED_MODULO", number, G["Row"]), "fr_seq", "INT")
     # the wheels, rollers, frame
@@ -226,10 +238,11 @@ def _build_split(ng) -> None:
     b.link(s.outputs[0], gout.inputs[0])
 
 
-def _tree(pieces: int = 0, boom: bool = False):
-    """The tree for loops of up to ``pieces`` pieces, with a ``boom`` that gets longer or not (0: the shapes' tree)."""
+def _tree(pieces: int = 0, boom: bool = False, ground: bool = False):
+    """The tree for loops of up to ``pieces`` pieces, with a ``boom`` that gets longer or not (0: the shapes' tree);
+    ``ground``: on uneven ground (task 0922a)."""
     size = next((n for n in (4, 8, C.MAX_PIECES) if n >= pieces), C.MAX_PIECES) if pieces else 0
-    name = f"{TREE} {size}{' boom' if boom else ''}" if size else SPLIT_TREE
+    name = f"{TREE} {size}{' boom' if boom else ' on ground' if ground else ''}" if size else SPLIT_TREE
     ng = bpy.data.node_groups.get(name)
     if ng is not None and ng.get("fr_track") == VERSION:
         return ng
@@ -238,14 +251,25 @@ def _tree(pieces: int = 0, boom: bool = False):
     ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
     ng["fr_track"] = VERSION
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-    for label, kind in INPUTS if size else ():
+    if ground:
+        from . import track_chain
+    for label, kind in (*INPUTS, *(track_chain.INPUTS if ground else ())) if size else ():
         ng.interface.new_socket(label, in_out="INPUT", socket_type=kind)
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     if size:
-        _build_chain(ng, size, boom)
+        _build_chain(ng, size, boom, ground)
     else:
         _build_split(ng)
     return ng
+
+
+def ground_tree(ng):
+    """The tree for uneven ground that belongs to the plain one ``ng`` (task 0922a); ``plain_tree``: the other way."""
+    return _tree(int(ng.name[len(TREE):].split()[0]), ground=True)
+
+
+def plain_tree(ng):
+    return _tree(int(ng.name[len(TREE):].split()[0]))
 
 
 def _inputs(ng) -> dict:

@@ -8,7 +8,7 @@ lower run takes, the upper run gives back: its bow gets flatter.
 **Along the chain:** ``s`` metres of the loop from the middle of the drive wheel's wrap, counted in the direction that comes to
 the lower run first.
 
-- ``of_loop`` makes a ``Chain`` from ``core.tracks.Loop``. The loop as drawn is tight; the slack is the **play in the pins**:
+- ``of_points`` makes a ``Chain`` from the loop's points (``of_loop``: from a ``core.tracks.Loop``). The loop as drawn is tight; the slack is the **play in the pins**:
   every link of the straight runs is ``play`` longer (at most ``PLAY`` = half a millimetre), enough for a bow of ``BOW`` of
   each span of the upper run.
 - ``Chain.give(x)``: how far the ground may stand up into the track at x before the frame feels it.
@@ -66,6 +66,11 @@ class Chain:
         t = (f - i)[..., None]
         return self.points[i] * (1.0 - t) + self.points[(i + 1) % m] * t
 
+    def drawn(self, travel) -> np.ndarray:
+        """(n, links, 2): where the pins stand on the loop as drawn."""
+        c = np.arange(self.links) * self.pitch + np.atleast_1d(np.asarray(travel, float))[:, None]
+        return self.at(np.mod(self.sign * c + self.start, self.length))
+
     def ends(self) -> np.ndarray:
         """x of what holds the lower run down, from back to front: its ends and the rollers."""
         a, b = self.at(self.low[0])[0], self.at(self.low[1])[0]
@@ -101,107 +106,96 @@ class Chain:
 # ---------------------------------------------------------------------------------------------------------------------
 
 def of_loop(loop: T.Loop, links: int, plane, out: float, rollers=(), carriers=(), drive: int = 0) -> Chain | None:
-    """``plane`` (2, 3): the loop's own x, y (, 1) -> x, z of the set. ``rollers`` / ``carriers``: loop x, y of the small wheels
-    that run on the lower and the upper run; no rollers known: they are taken to be there, one every two and a half links.
-    ``drive``: the drive wheel's place in ``loop.wheels``. None when the track has no lower or no upper run."""
+    """``of_points`` of a ``core.tracks.Loop``. ``plane`` (2, 3): the loop's own x, y (, 1) -> x, z of the set. ``rollers`` /
+    ``carriers``: loop x, y; the wheels the chain only touches count as both. ``drive``: its place in ``loop.wheels``."""
     G = np.asarray(plane, float)
-    L = loop.length
-    m = max(64, int(math.ceil(L / TABLE)))
-    c = np.arange(m) * (L / m)
-    P = loop.point2(c) @ G[:, :2].T + G[:, 2]
-    side = np.sign(np.linalg.det(G[:, :2])) or 1.0
-    faces = []                                              # per piece: how much it faces down (1) or up (-1)
-    for kind, data, n in zip(loop.kinds, loop.data, loop.lengths):
-        if kind != "LINE" or n < 1e-6:
-            faces.append(None)
-            continue
-        d = (np.asarray(data[1]) - np.asarray(data[0])) @ G[:, :2].T
-        d = d / max(np.linalg.norm(d), 1e-12)
-        faces.append(float(d[0] * side))                    # (anticlockwise: the outside is to the right of the way)
-    K = len(faces)
-
-    def run(want):
-        """(first, last) piece of the longest row of lines that face this way, small wheels between them left out."""
-        best = None
-        good = [f is not None and f * want > 0.7 for f in faces]
-        for i in range(K):
-            if not good[i] or _good_before(good, faces, loop, i):
-                continue
-            j, n = i, 0.0
-            last = i
-            while True:
-                if good[j % K]:
-                    last = j
-                    n += float(loop.lengths[j % K])
-                elif faces[j % K] is not None or loop.wheels[loop.data[j % K][0]].wrap > 0.6:
-                    break
-                j += 1
-                if j - i >= K:
-                    break
-            if best is None or n > best[2]:
-                best = (i, last, n)
-        return best
-    lo, up = run(1.0), run(-1.0)
-    if lo is None or up is None or lo[2] < 2.0 * loop.pitch or up[2] < 2.0 * loop.pitch:
-        return None
-    arc = next((i for i, (k, d) in enumerate(zip(loop.kinds, loop.data)) if k == "ARC" and d[0] == drive), 0)
-    mid = float(loop.starts[arc]) + 0.5 * float(loop.lengths[arc])
-    span = lambda r: (float(loop.starts[r[0] % K]), float(loop.starts[r[1] % K] + loop.lengths[r[1] % K]))  # noqa: E731
-    (a, b), (u, v) = span(lo), span(up)
-    ahead = np.mod(a - mid, L) <= np.mod(u - mid, L)
-    sign = 1.0 if ahead else -1.0
-    start = -sign * mid
-    S = lambda x: float(np.mod(sign * x + start, L))        # noqa: E731
-    low = (S(a), S(b)) if ahead else (S(b), S(a))
-    top = (S(u), S(v)) if ahead else (S(v), S(u))
-    if top[1] < 1e-9:
-        top = (top[0], L)
-    if not low[0] < low[1] <= top[0] < top[1]:
-        return None
-    pts = P if ahead else np.roll(P[::-1], 1, axis=0)
-    # the table begins at s = 0
-    f = np.mod(sign * (0.0 - start), L) if ahead else np.mod(L - np.mod(start * -sign, L), L)
-    base = np.arange(m) * (L / m) + f
-    k = np.mod(base, L) / L * m
-    i = k.astype(int) % m
-    t = (k - np.floor(k))[:, None]
-    pts = pts[i] * (1 - t) + pts[(i + 1) % m] * t
-    ch = Chain(int(links), float(loop.pitch), float(L), pts, start, sign, low, top, np.zeros(0), np.zeros(0), float(out), 0.0,
-               0.0, max(0.5 * float(np.ptp(pts[:, 1])), float(loop.pitch)))
-    inside = lambda q: np.asarray(q, float).reshape(-1, 2) @ G[:, :2].T + G[:, 2]                  # noqa: E731
-    x0, x1 = sorted((ch.at(low[0])[0], ch.at(low[1])[0]))
+    to = lambda q: np.asarray(q, float).reshape(-1, 2) @ G[:, :2].T + G[:, 2]                   # noqa: E731
+    m = max(64, int(math.ceil(loop.length / TABLE)))
     touch = [w.centre for w in loop.wheels if w.wrap <= 0.6]
-    got = inside(list(rollers) + touch) if len(rollers) or len(touch) else np.zeros((0, 2))
+    small = [to(list(q) + touch) if len(q) or touch else () for q in (rollers, carriers)]
+    return of_points(to(loop.point2(np.arange(m) * (loop.length / m))), loop.length, links, loop.pitch, out, *small,
+                     drive=to(loop.wheels[drive].centre)[0])
+
+
+def of_points(P, length: float, links: int, pitch: float, out: float, rollers=(), carriers=(), drive=None) -> Chain | None:
+    """The chain of a loop given as ``P`` (M, 2), x and z of the set at ``k * length / M`` metres of chain. ``rollers`` /
+    ``carriers``: x, z of the small wheels that run on the lower and the upper run; no rollers known: they are taken to be
+    there, one every two and a half links. ``drive``: x, z of the wheel that drives it. None when the track has no lower or no
+    upper run."""
+    P = np.asarray(P, float)
+    L, p, M = float(length), float(pitch), len(P)
+    if links < 6 or M < 32 or not np.isfinite(P).all():
+        return None
+    x, z = P[:, 0], P[:, 1]
+    side = 1.0 if float((x * np.roll(z, -1) - np.roll(x, -1) * z).sum()) > 0.0 else -1.0
+    w = max(1, int(round(0.02 / (L / M))))                          # directions over 2 cm: the table is float32
+    d = np.roll(P, -w, 0) - P
+    d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-12)
+    n = np.roll(d, -w, 0)
+    straight = np.abs(d[:, 0] * n[:, 1] - d[:, 1] * n[:, 0]) < 0.0015
+    face = d[:, 0] * side                                           # 1 = this stretch looks down, -1 = up
+    lo = _longest(straight & (face > 0.7))
+    up = _longest(face < -0.7)
+    if lo is None or up is None or min(lo[1], up[1]) * L / M < 2.0 * p:
+        return None
+    even = np.flatnonzero(straight[(up[0] + np.arange(up[1])) % M])  # (the round of the wheels at its ends is not the run)
+    if not len(even):
+        return None
+    up = ((up[0] + int(even[0])) % M, int(even[-1] - even[0]) + 1)
+    lo, up = ((a, n + 2 * w - 1) for a, n in (lo, up))              # (what a direction looks ahead belongs to it)
+    # the two stretches between them: the drive's and the other wheel's
+    ends = [((lo[0] + lo[1]) % M, (up[0] - lo[0] - lo[1]) % M), ((up[0] + up[1]) % M, (lo[0] - up[0] - up[1]) % M)]
+    mids = [(a + b // 2) % M for a, b in ends]
+    k = 1
+    if drive is not None:
+        k = int(np.argmin([np.linalg.norm(P[i] - np.asarray(drive, float)) for i in mids]))
+    mid = mids[k]
+    ahead = k == 1                                                  # from the drive on, the lower run comes first
+    sign = 1.0 if ahead else -1.0
+    pts = np.roll(P, -mid, 0) if ahead else np.roll(P[::-1], mid + 1, 0)
+    h = L / M
+    S = lambda i: float((sign * (i - mid)) % M) * h                 # noqa: E731
+    low, top = ((S(r[0]), S(r[0] + r[1])) for r in (lo, up))
+    if not ahead:
+        low, top = low[::-1], top[::-1]
+    if not 0.0 < low[0] < low[1] <= top[0] < top[1]:
+        return None
+    ch = Chain(int(links), p, L, pts, -sign * mid * h, sign, low, top, np.zeros(0), np.zeros(0), float(out), 0.0, 0.0,
+               max(0.5 * float(np.ptp(pts[:, 1])), p))
+    x0, x1 = sorted((ch.at(low[0])[0], ch.at(low[1])[0]))
     line = 0.5 * (ch.at(low[0])[1] + ch.at(low[1])[1])
     half = 0.5 * (line + 0.5 * (ch.at(top[0])[1] + ch.at(top[1])[1]))
-    xs = np.unique(np.round([q[0] for q in got if q[1] < half and x0 + 0.3 * loop.pitch < q[0] < x1 - 0.3 * loop.pitch], 4))
+    xs = np.unique(np.round([q[0] for q in rollers if q[1] < half and x0 + 0.3 * p < q[0] < x1 - 0.3 * p], 4))
     if not len(xs):
-        n = max(1, int(round((x1 - x0) / (2.5 * loop.pitch))))
-        xs = np.linspace(x0, x1, n + 1)[1:-1]
+        xs = np.linspace(x0, x1, max(1, int(round((x1 - x0) / (2.5 * p)))) + 1)[1:-1]
     ch.rollers = np.asarray(xs, float)
     sc = [top[0], top[1]]
     grid = np.linspace(top[0], top[1], 400)
     Q = ch.at(grid)[:, 0]
-    for q in inside(list(carriers) + touch) if len(carriers) or len(touch) else ():
+    for q in carriers:
         if q[1] > half:
             j = int(np.argmin(np.abs(Q - q[0])))
-            if abs(Q[j] - q[0]) < loop.pitch and 5 < j < 394:
+            if abs(Q[j] - q[0]) < p and 5 < j < 394:
                 sc.append(float(grid[j]))
     ch.carriers = np.unique(np.round(sc, 5))
     spans = np.diff(ch.carriers)
-    free = ((low[1] - low[0]) + (top[1] - top[0])) / loop.pitch
-    ch.play = float(min(PLAY, PLAY_SHARE * loop.pitch, (8.0 / 3.0 * BOW ** 2 * spans).sum() / max(free, 1.0)))
+    free = ((low[1] - low[0]) + (top[1] - top[0])) / p
+    ch.play = float(min(PLAY, PLAY_SHARE * p, (8.0 / 3.0 * BOW ** 2 * spans).sum() / max(free, 1.0)))
     ch.slack = ch.play * free
     return ch
 
 
-def _good_before(good, faces, loop, i) -> bool:
-    """Does the row of lines go on before piece ``i`` (over a wheel it hardly bends round)?"""
-    K = len(good)
-    j = (i - 1) % K
-    if faces[j] is None and loop.kinds[j] == "ARC" and loop.wheels[loop.data[j][0]].wrap <= 0.6:
-        j = (j - 1) % K
-    return good[j] and j != i
+def _longest(good) -> tuple | None:
+    """(first, how many) of the longest row of True round the loop."""
+    n = len(good)
+    if good.all() or not good.any():
+        return None
+    first = int(np.flatnonzero(~good)[0])
+    g = np.roll(good, -first).astype(int)
+    e = np.diff(np.concatenate([[0], g, [0]]))
+    a, b = np.flatnonzero(e > 0), np.flatnonzero(e < 0)
+    k = int(np.argmax(b - a))
+    return int((a[k] + first) % n), int(b[k] - a[k])
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -474,6 +468,14 @@ def _round(ch, X, Z, on, s, o, ja, lag, q, p, row0, up0, up1):
     nrm = np.stack([-d[:, 1], d[:, 0]], 1)
     nrm = np.where(nrm[:, 1:] > 0.0, -nrm, nrm)
     U = ch.at(at) + down[..., None] * nrm[i]
+    # every link its own length (one that leaves a wheel bends there), what is over spread on all of them
+    fr = np.arange(n)
+    U[:, 0], U[fr, je - jt] = P[fr, jt], ch.at(sd[fr, je])
+    step = np.diff(U, axis=1)
+    step *= np.where(j[:, 1:] <= links[:, None], q / np.maximum(np.linalg.norm(step, axis=2), 1e-9), 0.0)[..., None]
+    way = np.cumsum(step, axis=1) + U[:, :1]
+    miss = (U[fr, je - jt] - way[fr, je - jt - 1]) / links[:, None]
+    U[:, 1:] = way + miss[:, None] * j[:, 1:, None]
     # put together
     col = k - jt[:, None]
     in_top = (col > 0) & (k < je[:, None])

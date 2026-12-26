@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 from ..core import track_ride as T
 from ..core import track_sets as S
 from ..core.words import plural
-from . import build, joints, logic
+from . import build, joints, logic, track_chain
 from . import vehicle_rig as VR
 from .vehicle_rig import _name, _uid, parts_below
 
@@ -41,6 +41,7 @@ OLD = "fr_tset_old"             # on a track's run joint: what the track followe
 MOVED = "fr_tset_moved"         # on a joint's motion while an animation is built: its place is keyed
 HEAD = 0.6                      # m over the machine's own height a look at the ground starts at least
 MOST = 6000
+SMALL = 1.0                     # m: a thing on the ground less wide than this is looked at finely
 GROUNDS: list = []              # [fn(scene, rig) -> cast(xy (m, 2), z (m,)) -> heights, or None]
 RIDES: dict = {}                # drive or joint name -> (rig uid, Ride): the last Build's, for tests and the panel
 STATS: dict = {}
@@ -1088,11 +1089,13 @@ def _height(rig) -> float:
 
 
 def ground_under(scene, rig, ground) -> T.Raster:
-    """The ground as the core reads it: once per 10 cm, from a little over the machine's pivots."""
+    """The ground as the core reads it: once per 10 cm, from a little over the machine's pivots; three times finer where it is
+    bent and round every small thing on it (task 0922a)."""
+    small = _small(ground)
     for fn in GROUNDS:
         cast = fn(scene, rig)
         if cast is not None:
-            return T.Raster(cast)
+            return T.Raster(cast, small=small)
     a, b = S.footprint(spec(rig))
     head = max(HEAD, min(0.3 * math.hypot(a, b), 3.0 * _height(rig))) + 0.5       # (a storey of the raster is 1 m: ± 0.5)
 
@@ -1100,13 +1103,25 @@ def ground_under(scene, rig, ground) -> T.Raster:
         h, who = ground.under(xy, z + head)
         # nothing there: the floor counts, but not one far over the machine (it stands on ground that lies lower)
         return np.where((who == -2) & (ground.floor > z + 1.1), np.nan, h)
-    return T.Raster(cast)
+    return T.Raster(cast, small=small)
+
+
+def _small(ground) -> np.ndarray:
+    """(n, 4) x0, y0, x1, y1 of everything on the ground that is small enough to slip between two looks: stones, kerbs,
+    planks."""
+    lo, hi = (np.asarray(getattr(getattr(ground, "ground", ground), k, np.zeros((0, 3))), float).reshape(-1, 3) for k in ("lo", "hi"))
+    keep = (hi - lo)[:, :2].min(1) < SMALL
+    return np.concatenate([lo[keep, :2], hi[keep, :2]], 1)
 
 
 def ride_along(scene, rig, ground, xy, heading, z0) -> T.Ride:
     """The machine along a way (its origin's place and heading per frame) over ``ground`` (``ground_drag.Ground``)."""
     raster = ground_under(scene, rig, ground)
-    ride = T.ride(S.machine(spec(rig)), xy, heading, raster, z0)
+    sp = spec(rig)
+    drawn = track_chain.chains(scene, rig, sp)
+    m = track_chain.give_to(S.machine(sp), drawn)
+    ride = T.ride(m, xy, heading, raster, z0)
+    ride.over = (m, raster, drawn)                                # (what ``track_chain.bake`` lays the shoes on)
     STATS.update(casts=raster.casts, frames=len(xy))
     return ride
 
@@ -1157,6 +1172,7 @@ def after_drive(k, b, item, ob, track, f0) -> None:
         if DR.joint_keys(k, j, label, f0, values + now) and new and f0 > 1 and not _is_run(j):
             k.jkeys[j.name][0] = (1, float(values[0]), "CONSTANT", "AUTO")      # it stands on its ground before it goes
     _keys(k.scene, rig, got[1], put)
+    track_chain.keep(k, rig, f0, got[1])
     k.driven.setdefault(("tracks", rig.uid), []).append((f0, f0 + len(track) - 1, label))
     _say(k, rig, got[1], f0, item.name)
 
@@ -1199,8 +1215,15 @@ def _mover(scene, rig):
 
 
 def bake_joints(scene, k, frames: int) -> None:
-    """Build, after the joints' keys are written: every machine that a joint moves and no drive does goes over the ground,
-    its place keyed on that joint's own motion (its delta location and turn; the joint and its value stay)."""
+    """Build, after the joints' keys are written: the machines that slide on a joint, then every track's shoes on the ground
+    under them (task 0922a)."""
+    _bake_sliding(scene, k, frames)
+    track_chain.bake(scene, k, frames)
+
+
+def _bake_sliding(scene, k, frames: int) -> None:
+    """Every machine that a joint moves and no drive does goes over the ground, its place keyed on that joint's own motion (its
+    delta location and turn; the joint and its value stay)."""
     todo = [r for r in rigs(scene) if is_made(r) and r.top is not None and not is_stale(r)
             and ("tracks", r.uid) not in k.driven]
     if not todo:
@@ -1251,6 +1274,7 @@ def bake_joints(scene, k, frames: int) -> None:
             k.jstate[jn.name] = rows[-1][1]
             animation._write(animation._channelbag(jn.motion, "OBJECT"), f'["{joints.VALUE}"]', 0, rows)
         _keys(scene, rig, ride, put)
+        track_chain.keep(k, rig, 1, ride)
         _say(k, rig, ride, 1, rig.name)
 
 
@@ -1307,7 +1331,8 @@ def _key_motion(ob, euler, shift) -> None:
 
 
 def after_clear(scene) -> None:
-    """Stop, or the next Build: a joint that carried a machine over the ground moves straight again."""
+    """Stop, or the next Build: a joint that carried a machine over the ground moves straight again, every track is as drawn."""
+    track_chain.after_clear(scene)
     if not len(rigs(scene)):
         return
     for j in scene.fresing.joints:
