@@ -122,7 +122,7 @@ def sled(m, v):
     m.two(rbox("MAST SLED CHEEK", "blackpaint", (d + .15, .022, .17), (-d / 2 + .075, w - .046, .185), .006, 1))
     if m.near:
         for x in (-d + .035, .105):
-            m.two(turned("SLED ROLLER", "greased", [(0, -.014), (.046, -.014), (.050, -.009), (.050, .009), (.046, .014), (0, .014)], 30 if m.close else 14).moved(t=(x, w - .012, .158)))
+            m.two(turned("SLED ROLLER", "greased", [(0, -.018), (.046, -.018), (.050, -.013), (.050, .013), (.046, .018), (0, .018)], 30 if m.close else 14).moved(t=(x, w - .010, .158)))
     m.box(-d, 0, w, .08, .28)
 
 
@@ -144,7 +144,7 @@ def rig(v, base):
     x0 = r.nodes["mast"].at[0]
     out = .57 + .065 * (v.lifts - 1.4)
     r.puts.insert(0, Put("reach_sled", {"wide": round(v.arm_wide, 3), "long": .095, "r": round(o.s, 3)}, "reach", (x0, 0.0, 0.0), "arm"))
-    r.rams += [Ram(f"reach_{t}", f"Cylinder that slides the mast, {t}", (base, (x0 - .88, q * .30, .19)), ("reach", (x0 - .06, q * .30, .19)), .026) for q, t in ((1, "left"), (-1, "right"))]
+    r.rams += [Ram(f"reach_{t}", f"Cylinder that slides the mast, {t}", (base, (x0 - .88, q * .30, .19)), ("reach", (x0 - .053, q * .30, .19)), .026) for q, t in ((1, "left"), (-1, "right"))]
     r.moves = [Move("lift", "Forks at", 0.0, o.lift, "m", .01, .08), Move("reach", "Mast slid out", 0.0, round(out, 2), "m", .01), MOVES[2], MOVES[3]]
     return r
 
