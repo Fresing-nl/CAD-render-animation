@@ -479,6 +479,11 @@ STEP files are not changed by this part.
   written again. In the step dump six camera values are neither side's ("Boom up" and "A film with six clicks", x / y / z): `main`
   recorded those two films with the old crane; with the new one their camera stands where this branch has it in the other films. So
   this merge is queued with `--as-merged`. 1,004 local tests passed, then the third `[full run]` (51854342064, commit c5b7913e): green.
+- **Sent back once more on 26 Dec** (task 0847g had added its rule for the two long drives at the same lines of `test_tour_clash.py`):
+  `main` merged, both kept, the lists written again. Of 6,941 recorded values three are neither side's: the camera of `main`'s new film
+  "A film from saved scenes" (x / y / z), same reason as above, so queued with `--as-merged` again. 1,262 local tests passed; the
+  crane set's clash check takes 149 s alone (limit 190; `main` gave the set one more film). The fourth `[full run]`
+  (51884875317, commit e960b5d4) was still going when this was written; the task is queued only when it is green.
 
 **Limits in tests that I changed, and why:**
 - `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
