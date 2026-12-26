@@ -321,10 +321,8 @@ class Tracks:
     def of(live):
         from . import track_ride as TR
         rig = TR.rig_of_thing(live.scene, live.ob)
-        if rig is None or not isinstance(live.move, _real()):
-            return None
-        got = Tracks(live, rig)
-        return got if got.js else None
+        got = Tracks(live, rig) if rig is not None else None
+        return got if got is not None and got.js else None
 
     def __init__(self, live, rig):
         from ..core import track_ride as T
@@ -365,7 +363,9 @@ class Tracks:
     def stands(self) -> list:
         return []
 
-    def show(self, _move) -> None:
+    def show(self, move) -> None:
+        if move.drawn:
+            return
         for (_n, _t, j), v0, v in zip(self.js, self.was, self.run):
             j.motion[joints.VALUE] = float(v0 + v)
             joints.tag_moved(j.motion)
@@ -375,8 +375,3 @@ class Tracks:
             if j.motion is not None and joints.get_value(j) != v:
                 j.motion[joints.VALUE] = v
                 joints.tag_moved(j.motion)
-
-
-def _real():
-    from .drive_live import Real
-    return Real

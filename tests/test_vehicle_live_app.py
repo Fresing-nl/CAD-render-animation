@@ -346,3 +346,42 @@ def test_a_thing_without_wheels_and_one_that_carries_a_car_have_none():
     scene.collection.objects.link(up)
     ob.parent = up
     bpy.context.view_layer.update()
+
+
+@pytest.mark.parametrize("pressure", ["NORMAL", "SOFT"])
+def test_tyres_that_squash_ride_and_roll_the_same(pressure):
+    """Task 0847e: lower by what they give, and a wheel turns a little further on its flat."""
+    from fresing_render.blender import vehicle_tyres as VTY
+    rows, live, _res = against("truck", "planks", OVER, prepare=lambda scene, ob, rig: VTY.put(rig, pressure))
+    print(live.wheels.ride.squash, rows[:, 1:].max(0).round(2))
+    assert live.wheels.ride.squash > 0.004
+    assert rows[:, 1].max() < 5.0 and rows[:, 2:4].max() < 1.0
+
+
+@pytest.mark.parametrize("real", [True, False])
+def test_the_tracks_of_a_machine_on_track_sets_run_too(real):
+    import test_drive_live as TD
+    from fresing_render.blender import ops_track_ride as TO, track_ride as TR
+    scene, root = TD.fresh("test_tracksets")
+    rig = TO.example(scene, root)
+    js = {k: j for k, j in TR.joints_of(scene, rig).items() if k.endswith(".run")}
+    was = {k: joints.get_value(j) for k, j in js.items()}
+    live = L.Live(scene, rig.top, real=real)
+    TD.go(live, 2.0, "UP")
+    now = [{k: joints.get_value(j) for k, j in js.items()}]
+    assert (now[0] == was) == (not real)
+    TD.go(live, 3.0, "UP", "LEFT")
+    live.back()
+    TD.go(live, 0.02, "UP")
+    TD.go(live, 2.0, "UP", "LEFT")
+    TD.go(live, 3.0, "SPACE")
+    now = {k: joints.get_value(j) for k, j in js.items()}
+    item, _w = live.keep()
+    assert {k: joints.get_value(j) for k, j in js.items()} == was
+    if not real:
+        return
+    film(scene, item)
+    scene.frame_set(scene.frame_end)
+    far = {k: joints.get_value(j) for k, j in js.items()}
+    print({k: (round(now[k], 4), round(far[k], 4)) for k in js})
+    assert max(far.values()) > 0.3 and max(abs(now[k] - far[k]) for k in js) < 0.005

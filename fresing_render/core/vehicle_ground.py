@@ -368,6 +368,16 @@ class Growing(Fine):
         no = no[np.sort(k)]
         return code[no], z[no]
 
+    def need(self, x, y, z) -> None:
+        """The ground under these points is there afterwards."""
+        for _again in range(3):                                        # (laying some may forget old ones among them)
+            code, at = self.missing(x, y, z)
+            if not len(code):
+                return
+            self.lay(code, at)
+            if self.used <= self.room:
+                return
+
     def lay(self, code, z) -> None:
         """These tiles, filled."""
         if not len(code):

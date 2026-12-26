@@ -98,7 +98,7 @@ class LiveRide:
         r = self.reach
         dx, dy = np.array([-r, 0.0, r, -r, 0.0, r, -r, 0.0, r]), np.repeat([-r, 0.0, r], 3)
         cx, cy, _h, z, _u, _b = self._wheels(x, y, h, bend, raw)
-        self.ground.lay(*lay((cx[..., None] + dx).ravel(), (cy[..., None] + dy).ravel(), np.repeat(z.ravel(), 9)))
+        self.ground.need((cx[..., None] + dx).ravel(), (cy[..., None] + dy).ravel(), np.repeat(z.ravel(), 9))
         if ahead is not None:
             cx, cy, _h, z, _u, _b = self._wheels(*ahead, bend, raw)
             code, z = lay((cx.T[..., None] + dx).ravel(), (cy.T[..., None] + dy).ravel(), np.repeat(z.T.ravel(), 9))
