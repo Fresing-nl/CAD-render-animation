@@ -822,12 +822,15 @@ def make_takes(scene, w: Worked, again: bool = False) -> None:
         if one is not None:
             one.s1, one.seconds = min(b + 3.0, w.run.length), one.seconds + 3.0
             got = [t for t in got if t is one or not one.s0 <= t.s0 < one.s1]
-    if w.pit is not None and w.inland == "END":               # the last cables come out; then the open pit with the machine beyond it
+    if w.pit is not None and w.inland == "END":               # the cables' ends run over the machine and out; then the open pit with it beyond
         L, e = w.run.length, w.ends
-        got = [t for t in got if t.s0 < e - 12.0]
+        front = max(float(p[0]) for o in w.machine.outlines for p in o.points)
+        long = 2.5 * (front - w.machine.tool.mouth_at(w.pit.deep)[0])      # (up from the ground before it, over the wheels, down the guide)
+        at = min(max(e - long, 0.0, *(n + 3.0 for _a, n in ways if n + 11.0 < e)), e - 8.0)
+        got = [t for t in got if t.s0 < at - 4.0]
         for t in got:
-            t.s1 = min(t.s1, e - 8.0)
-        got += [F.Take(e - 8.0, e, 6.0, "SIDE"), F.Take(L - 0.8, L, 4.0, "PIT")]
+            t.s1 = min(t.s1, at)
+        got += [F.Take(at, e, round(min(4.0 + 0.25 * (e - at), 12.0), 1), "SIDE"), F.Take(L - 0.8, L, 4.0, "PIT")]
     s.takes.clear()
     for t in got:
         if t.s1 - t.s0 < 0.1:
