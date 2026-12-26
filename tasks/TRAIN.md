@@ -9,15 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0916b · claude/peaceful-wozniak-i4prhd · 32d8fb229e6dea560e8d6b1135e246943b10ae1c · run 51972332957 · queued 26 Dec 17:58
 
 ## On the train
 
-train 0.2.690 · train/0.2.690 · 75c88947794d0ef28d8bf3bb1e896fec89b66bd1 · tasks 0861f · started 26 Dec 16:53
-task 0861f · claude/fervent-brahmagupta-0l1bma · 9c8d4e24b78999a8f69886ac3f182a6b52e18a25 · run 51967426814 · queued 26 Dec 16:52
+train 0.2.691 · train/0.2.691 · 31070273e429f3b833fbd94d3a83a4554202c3e1 · tasks 0859i, 0847e, 0914, 0917 · started 26 Dec 17:38
+task 0859i · claude/loving-carson-lx2ah1 · f96f08c125f609a0c1a0659766dc2756e51bdde5 · run 51970535223 · queued 26 Dec 17:21
+task 0847e · claude/gracious-brahmagupta-y7rnz2 · 5629cf08223d41d016e3944b417ee3316eea5459 · run 51971015364 · queued 26 Dec 17:24
+task 0914 · claude/clever-gauss-jxqgzv · 29cf45ab2b42b5bec5dc48cb26b41fa68831b7dd · run 51972266432 · no version · queued 26 Dec 17:30
+task 0917 · claude/gallant-lovelace-1lqcy8 · 4704a7d1cbe0b338daf04f57f6d9812e68b5a8a5 · run 51971334044 · queued 26 Dec 17:33
 
 ## Left the train
 
-- 26 Dec 02:03 train 0.2.681 landed on main: tasks 0856g, 0902, 0898a, 0895a (6e9cba5)
 - 26 Dec 02:56 train 0.2.682 landed on main: tasks 0844a, 0847b, 0834b, 0870b, 0846e, 0847g (5e7651b)
 - 26 Dec 03:12 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 26 Dec 03:41 train 0.2.683 landed on main: tasks 0835k, 0909 (b9109f4)
@@ -47,3 +50,4 @@ task 0861f · claude/fervent-brahmagupta-0l1bma · 9c8d4e24b78999a8f69886ac3f182
 - 26 Dec 15:54 train 0.2.688 landed on main: tasks 0857c, 0883i, 0844b, 0856d (7f3ecc0)
 - 26 Dec 16:32 train 0.2.689 (tasks 0852o, 0878b) red in run 51964569437 (Linux - test suite 36 stopped at its 15 minutes twice in tests/test_tour_clash_5.py): no test failed – tasks 0852o, 0878b wait again in front
 - 26 Dec 16:51 train 0.2.689 landed on main: tasks 0852o, 0878b (1c220d6)
+- 26 Dec 17:34 train 0.2.690 landed on main: tasks 0861f (907231a)

@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.690 – 26 Dec 2026 – Milling plays smoother beside a big model (task 0861f)
+
+- **4 Motion > CNC machine**: with a big model in the same project, a milled block whose cut does not change from one
+  picture to the next (rapid moves, waits, the bit cutting air) is no longer drawn anew. Playing and dragging through
+  those parts of a program is quicker; a dry 5-axis test program played about a third quicker on the test machine beside
+  11,500 parts. The pictures look exactly as before. While the bit cuts, and while coolant flows, it is as quick as before.
+
 ## 0.2.689 – 26 Dec 2026 – Placing a crane with numbers beside the mouse (0852o) · Render on a server of your own (0878b)
 
 ### Placing a crane with numbers beside the mouse (task 0852o)
