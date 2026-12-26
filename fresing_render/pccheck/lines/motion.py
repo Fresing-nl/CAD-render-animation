@@ -1106,7 +1106,7 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
-@line("cables.wheel_side", "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave", "next",
+@line("cables.wheel_side", "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave", "0.2.685",
       what="The lay-line test model with its guide sheave clicked on its top, two clicks before the place where the "
            "cable then runs into a tensioner: the app names the guide sheave, and on its other side the route goes free. A "
            "click on the sheave's flat side takes the sheave, not the end of the cable (task 0851e)", order=689)

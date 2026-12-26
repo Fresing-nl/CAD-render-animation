@@ -585,7 +585,7 @@
   {
    "id": "lifting.deck_cranes",
    "title": "Lifting plan: two cranes on a ship's deck",
-   "since": "next",
+   "since": "0.2.685",
    "modes": [
     "full"
    ],
@@ -601,7 +601,7 @@
   {
    "id": "lifting.ship_own_cranes",
    "title": "Lifting plan: a vessel's own cranes set up",
-   "since": "next",
+   "since": "0.2.685",
    "modes": [
     "full"
    ],
@@ -1580,7 +1580,7 @@
   {
    "id": "cables.wheel_side",
    "title": "Draw cable route: the wheel on the wrong side is found, a sheave's side is that sheave",
-   "since": "next",
+   "since": "0.2.685",
    "modes": [
     "full"
    ],

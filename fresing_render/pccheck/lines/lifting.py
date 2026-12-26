@@ -725,7 +725,7 @@ def lifting_two_hooks(ctx):
     return f"{msg}; {two}"
 
 
-@line("lifting.deck_cranes", "Lifting plan: two cranes on a ship's deck", "next",
+@line("lifting.deck_cranes", "Lifting plan: two cranes on a ship's deck", "0.2.685",
       what="An A-frame over the stern and a knuckle-boom crane at the side of the app's own vessel: both belong to her, the "
            "A-frame's hook keeps its height while the frame tilts 60° (the winch pays out), Propose from the ship finds the "
            "A-frame as a no-go area and the slew inside it is said, a higher wave height gives a lower capacity; with vessel "
@@ -760,7 +760,7 @@ def lifting_deck_cranes(ctx):
     return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
 
 
-@line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "next",
+@line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "0.2.685",
       what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
            "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "
            "This is a crane of this vessel; both read a capacity, and removing one leaves every part of the ship", order=267)

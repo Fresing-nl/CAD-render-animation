@@ -22,7 +22,7 @@ def _view(b: Build, name: str, at, look, lens=35.0):
     return cam
 
 
-@tour_set("deck_cranes", "Cranes on a ship's deck", added="next", order=608)
+@tour_set("deck_cranes", "Cranes on a ship's deck", added="0.2.685", order=608)
 def build_deck_cranes(b: Build):
     """The two test cranes on the app's own vessel, vessel motion on; the A-frame tilts out with its hook held level, the
     knuckle-boom crane slews from over the side to over the deck."""
@@ -101,7 +101,7 @@ stop("deck_cranes", MOTION, "deck_cranes", "Cranes on a ship's deck",
      "knuckle-boom crane at the starboard side. Both move with her. The A-frame tilts out over the stern; its winch pays out "
      "meanwhile, so the hook goes out level and does not swing up (8 Lifting plan > Equipment > Hold the hook's height). Then "
      "the hook goes down. The other crane slews along the ship's side.",
-     where="8 Lifting plan > Equipment", animation=ANIM, play=True, since="next", check=_check_deck_cranes, auto="clip",
+     where="8 Lifting plan > Equipment", animation=ANIM, play=True, since="0.2.685", check=_check_deck_cranes, auto="clip",
      setup=None, models=ALL, order=815)
 
 stop("deck_crane_areas", MOTION, "deck_cranes", "A crane's no-go areas",
@@ -109,11 +109,11 @@ stop("deck_crane_areas", MOTION, "deck_cranes", "A crane's no-go areas",
      "line is red – it points into the no-go area of the A-frame. Open Slew and no-go areas: the A-frame's area came "
      "from Propose from the ship, the life raft's was typed. Tick Clearance & zones > On the ground: the free part of the "
      "slew is drawn round the crane's foot, the no-go areas red, 0° to the stern. Turn the slew: the red goes away.",
-     where="8 Lifting plan > Equipment > Slew and no-go areas", since="next", check=_check_areas, setup=None, models=ALL,
+     where="8 Lifting plan > Equipment > Slew and no-go areas", since="0.2.685", check=_check_areas, setup=None, models=ALL,
      order=816)
 
 
-@tour_set("ship_own_cranes", "A vessel's own cranes set up", "deck_cranes/test_workboat.step", added="next", order=609)
+@tour_set("ship_own_cranes", "A vessel's own cranes set up", "deck_cranes/test_workboat.step", added="0.2.685", order=609)
 def build_ship_own_cranes(b: Build):
     """The two cranes drawn in the small workboat's model, set up with the buttons and taken into the plan."""
     from .. import deck_example as DE, states
@@ -148,4 +148,4 @@ stop("ship_own_cranes", MOTION, "ship_own_cranes", "A vessel's own cranes",
      "side. Both were set up with 8 Lifting plan > Equipment > Set up a crane… (A-frame, Knuckle-boom crane; Stands on: A "
      "vessel) and taken into the plan with its last button, This is a crane of this vessel. The list shows both, 'part of "
      "its model'. Move Test A-frame · Tilt in 4 Motion > Joints: its two cylinders push it and the hook stays level.",
-     where="8 Lifting plan > Equipment > Set up a crane…", since="next", check=_check_own, order=851)
+     where="8 Lifting plan > Equipment > Set up a crane…", since="0.2.685", check=_check_own, order=851)

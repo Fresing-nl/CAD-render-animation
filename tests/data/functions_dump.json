@@ -4681,7 +4681,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "next",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4713,7 +4713,7 @@
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "next",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -8705,7 +8705,7 @@
 "lifting.ship_own_cranes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.685",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -8731,7 +8731,7 @@
 "lifting.deck_cranes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.685",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -8755,7 +8755,7 @@
 "lifting.deck_cranes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.685",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -8783,7 +8783,7 @@
 "lifting.ship_own_cranes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.685",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -12074,7 +12074,7 @@
 ],
 "lesson": "",
 "since": "0.2.68",
-"changed": "next",
+"changed": "0.2.685",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

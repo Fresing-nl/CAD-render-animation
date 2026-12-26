@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("stand", "The crane on an exhibition stand", "test_crane_a.step", added="0.2.657", order=499)
+@tour_set("stand", "The crane on an exhibition stand", "test_crane_a.step", added="0.2.657", changed="0.2.685", order=499)
 def build_stand(b: Build):
     s = b.s
     s.env_detail = "SIMPLE"
