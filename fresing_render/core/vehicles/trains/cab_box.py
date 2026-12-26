@@ -162,7 +162,7 @@ def face(s, q, c, v, mouth):
     if not v.near:
         return
     # the second, plain projector between the two, and the fins of the housing
-    P, _n = front_line(q.S, [(1.112 * k, z(1.858))])
+    P, _n = front_line(q.S, [(1.112 * k, z(1.763))])
     for p in bowl("HEAD LAMP", "", P[0] - [.050, 0, 0], .080, .064, 1, True):
         p.lamp = ""
         s.both(p)
