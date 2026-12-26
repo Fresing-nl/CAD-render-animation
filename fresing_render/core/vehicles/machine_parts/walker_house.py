@@ -23,11 +23,6 @@ AHEAD = .30                                                           # so far t
 SPLIT = [(-.30, .20), (-.43, .245), (-.88, .455), (-1.70, .455)]     # between counterweight and hood, seen from the side
 
 
-def smooth(t):
-    t = np.clip(t, 0, 1)
-    return t * t * (3 - 2 * t)
-
-
 class Bend:
     """The way from the upright body to the real one: its flanks lean in, its top falls to the rear, where it leans forward too."""
     def __init__(self, v):
@@ -153,7 +148,7 @@ def house(v):
 def tub(B, x, z) -> list:
     """The turning frame itself: a flat boat under cab, boom and tank, its lower edge round; the plate over the ring with its screws."""
     k = B.k
-    o, rr = [(FRONT_AT + .01, -W + .012), (1.085, -W + .012), (1.085, -.60), (.99, -.55), (.99, .17), (1.265, .22), (1.265, W - .012), (FRONT_AT + .01, W - .012)], [.02, .16, .05, .06, .06, .05, .16, .02]
+    o, rr = [(FRONT_AT + .01, -W + .012), (1.085, -W + .012), (1.085, -.60), (.99, -.55), (.99, .17), (1.265, .22), (1.265, W - .012), (FRONT_AT + .01, W - .012)], [.056, .16, .056, .06, .06, .056, .16, .056]
     o = [(a * k + B.cx, b * k) for a, b in o]
     r = [q * k for q in rr]
     if not X.near():
@@ -208,7 +203,7 @@ def lifted(ps, B) -> list:
 
 
 def fine(B, name, mat, corners, radii, frame, w0, w1, r):
-    """``pressed`` in triangles short enough to be bent."""
+    """``pressed`` in triangles short enough to be bent. (A corner of a smaller radius than ``r`` makes its end face fold over itself.)"""
     M = X.cushion(corners, radii, frame, w0, w1, r, pick(9, 4, 1), pick(6, 3, 1))
     q = X.solid(name, mat, M.refine_to_length(pick(.16, .34, .9)) if X.near() else M, 32)
     return B.part(X.true(q, X.Curve(corners, radii, frame, w0, w1, r)) if X.near() else q)
@@ -220,8 +215,8 @@ def tank(v, B, x, z) -> list:
     P = lambda pts: [(a, b) for a, b in pts]                          # noqa: E731
     if not X.near():
         return [X.slab("TANK", "body", [(x(a), z(b)) for a, b in ((-.40, .12), (1.06, .12), (1.04, .42), (.56, .46), (.50, .84), (-.40, .86))], SIDE, yo * k, yi * k, 0)]
-    t_o, t_r = P([(FRONT_AT + .012, .128), (.545, .128), (.520, .845), (FRONT_AT + .012, .845)]), [.02, .035, .10, .02]
-    b_o, b_r = P([(.556, .128), (1.075, .128), (1.030, .400), (.945, .455), (.552, .455)]), [.03, .045, .08, .08, .02]
+    t_o, t_r = P([(FRONT_AT + .012, .128), (.545, .128), (.520, .845), (FRONT_AT + .012, .845)]), [.062, .062, .10, .062]
+    b_o, b_r = P([(.556, .128), (1.075, .128), (1.030, .400), (.945, .455), (.552, .455)]), [.042, .045, .08, .08, .042]
     out = [fine(B, "TANK", "body", t_o, t_r, SIDE, yo, yi, .060), fine(B, "TOOL BOX", "body", b_o, b_r, SIDE, yo, yi, .040)]
     # in the box a step let in, open to the outside and to the front
     if K.close():
@@ -403,8 +398,8 @@ def weight(v):
     out += few(p.moved(*w) for p in (X.slab("CAMERA", "blackpaint", rounded([(-.036, -.028), (.036, -.028), (.036, .028), (-.036, .028)], .010, 4), K.FLAT, -.03, .038, .007, seg=2), X.slab("CAMERA", "blackpaint", [(-.040, .024), (.040, .024), (.040, .031), (-.040, .031)], K.FLAT, -.02, .060, edge(.002), seg=1), X.turned("CAMERA", "pane", [(0, 0), (.016, 0), (.014, .005), (0, .007)], 18).moved(np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 1, 0]]), (0, 0, .038))))
     high = .125 * k                                                   # (in upright pieces, so that they bend with the casting)
     let = [p.moved(t=(-sign_wide("FR 14 W", high) / 2, -high / 2, .004)) for p in sign("FR 14 W", high, "white")]
-    out += B.laid(let, 0, .285)
-    out += few(B.laid([p.moved(t=(0, 0, .0015)) for p in K.sticker("warn", .10)], q * .62, .285) for q in BOTH)
+    out += B.laid(let, -.44, .275)                                    # (beside the tow mouth, not over it)
+    out += few(*B.laid([p.moved(t=(0, 0, .0015)) for p in K.sticker("warn", .10)], .44, .275))
     m = Model(every(out))
     m.boxes = [((.6 * k, 1.9 * k, .45 * k), (B.cx - 1.15 * k, 0, B.z0 + .24 * k))]
     return m

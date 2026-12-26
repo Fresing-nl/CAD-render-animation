@@ -76,12 +76,6 @@ def sign(text, high, mat="ink") -> list:
     return [X.Part("LETTERS", mat, V, np.asarray(X.m3.triangulate(q), int), np.tile((0, 0, 1.0), (len(V), 1)), "body")]
 
 
-def written(text, high, at, to, up=(0, 0, 1), mat="ink") -> list:
-    """The name with its middle at a place on a flat side that looks ``to``."""
-    w = K.against(at, to, up)
-    return [p.moved(t=(-sign_wide(text, high) / 2, -high / 2, .0007)).moved(*w) for p in sign(text, high, mat)]
-
-
 # --------------------------------------------------------------------------------------------- plates and pins
 def eye(name, at, half, r, mat=PAINT, edge=.007) -> list:
     """A cast eye along y with round rims."""
@@ -322,20 +316,22 @@ def wheel(v):
 def _lug(R, b, deep, fall, pitch):
     """A lug as a skin of its own: its top bent round the tyre, its flanks leaning, its shoulder falling away."""
     n = pick(7, 3, 2)
-    t = np.linspace(0, 1, n)
+    t = np.append(np.linspace(0, .88, n - 1), 1.0)
     y = b * (-.085 + 1.060 * t)                                       # across: from past the middle to the shoulder
     u = pitch * (.18 - 1.18 * t ** 1.12)                              # along: it slants back
     wide = R * (.052 + .020 * t)                                      # half as wide on top, more at the foot
     top = np.where(t > .92, R - .020 * R, R) - fall(np.minimum(np.abs(y), b * .9))
     low = np.where(np.abs(y) > .84 * b, R - deep - .055 * R, R - deep - fall(y) - .004)
-    rows = []
+    rows, k0 = [], n - 2 if K.close() else n - 1
     for i in range(n):
-        d = np.array([np.gradient(u)[i], np.gradient(y)[i]])
+        d = np.array([np.gradient(u)[min(i, n - 2)], np.gradient(y)[min(i, n - 2)]])
         d /= np.linalg.norm(d)
         side = np.array([d[1], -d[0]])                                # square across the lug
         ring = []
         for q, r, g in ((-1, low[i], 1.34), (-1, top[i] - .006 * R, 1.02), (-1, top[i], .90), (1, top[i], .90), (1, top[i] - .006 * R, 1.02), (1, low[i], 1.34)) if K.close() else ((-1, low[i], 1.3), (-1, top[i], 1.0), (1, top[i], 1.0), (1, low[i], 1.3)):
             e = np.array([u[i], y[i]]) + side * q * wide[i] * g
+            if i >= k0:                                               # the shoulder is cut off straight, along the tyre
+                e += d * (y[i] + .010 * b - e[1]) / d[1]
             e[1] = np.clip(e[1], -.24 * b, b * .985)
             a = e[0] / R
             ring.append((r * math.cos(a), e[1], r * math.sin(a)))
@@ -348,13 +344,12 @@ def _lug(R, b, deep, fall, pitch):
             q = i * m + j
             T += [(q, q + 1, q + m + 1), (q, q + m + 1, q + m)]
     for i, s in ((0, 1), (k - 1, -1)):                                # both ends
-        for j in range(1, m - 1):
-            T.append((i * m, i * m + j + 1, i * m + j)[::s])
+        T += [(i * m + a, i * m + c_, i * m + b_)[::s] for a, b_, c_ in (((0, 1, 4), (0, 4, 5), (1, 2, 3), (1, 3, 4)) if m == 6 else ((0, 1, 2), (0, 2, 3)))]
     T = np.array(T)
     c = V.mean(0) * .9
     if np.einsum("ij,ij->i", V[T].mean(1) - c, np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])).sum() < 0:
         T = T[:, ::-1]
-    return K.part("TYRE LUG", "rubber", V, T, 38)
+    return K.part("TYRE LUG", "rubber", V, T, 30)
 
 
 @drawn

@@ -110,6 +110,28 @@ def test_every_corner_has_a_way_out(close):
     assert lost == {}
 
 
+def test_no_large_face_folds_over_itself(close):
+    """A corner of a smaller radius than the rim beside it makes the end face fold: black patches (found on the tank's flank)."""
+    bad = set()
+    for p in close.parts:
+        if p.name not in ("TANK", "TOOL BOX", "HOOD", "COUNTERWEIGHT", "FRAME", "STICK", "LEG", "CAB SIDE", "CAB DOOR", "CAB FRAME", "ENGINE DOOR"):
+            continue
+        A = p.V[p.T]
+        n = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+        s = np.linalg.norm(n, axis=1)
+        A, n = A[s > 2e-5], n[s > 2e-5] / s[s > 2e-5, None]
+        at = (n * A[:, 0]).sum(1)
+        for i in np.nonzero(s[s > 2e-5] > 2e-4)[0]:
+            back = np.nonzero((np.abs(n + n[i]).max(1) < 1e-3) & (np.abs(at + at[i]) < 1e-4))[0]
+            c = A[i].mean(0)
+            for t in A[back]:                                          # is the middle of one inside another that looks the other way?
+                e1, e2, w = t[1] - t[0], t[2] - t[0], c - t[0]
+                u = np.linalg.solve([[e1 @ e1, e1 @ e2], [e1 @ e2, e2 @ e2]], [w @ e1, w @ e2])
+                if u.min() > .02 and u.sum() < .98:
+                    bad.add((p.name, *c.round(2)))
+    assert bad == set()
+
+
 def test_what_a_real_one_has_is_there(close):
     names = {p.name for p in close.parts}
     want = {"TYRE", "RIM", "SLEW RING", "SWIVEL", "LEG HEAD", "FOOT CLAW", "FOOT SLEEVE", "KINGPIN", "HOSE", "PIPE", "PIPE CLAMP", "GRILLE", "HOOD", "COUNTERWEIGHT", "CAB ROOF", "WIPER", "MIRROR",
