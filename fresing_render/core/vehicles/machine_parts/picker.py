@@ -70,6 +70,8 @@ def yoke(m, v):
     """The small handle he steers with, on its post; it looks at him (+x). 0 = where the post leaves the console."""
     if m.near:
         m.add(turned("YOKE POST", "plastic", [(0, .055), (.034, .055), (.040, .045), (.055, 0), (0, 0)], 30 if m.close else 14).moved(L.UP), tube("YOKE POST", "blackpaint", [(0, 0, .03), (.012, 0, .10)], .020, 14))
+    if m.light:
+        m.add(rbox("YOKE POST", "plastic", (.05, .06, .12), (0, 0, .05), 0, 0))
     a = np.radians(32)
     Z, X = np.array([np.sin(a), 0, np.cos(a)]), np.array([-np.cos(a), 0, np.sin(a)])
     m.add([p.moved(np.stack([Z, np.cross(X, Z), X], 1), (.012, 0, .10)) for p in L.tiller_head()])
@@ -83,7 +85,7 @@ def rig(v, b):
     at = (X1 - .215, 0.0, v.deck + .010)
     r.nodes["yoke"] = Node("yoke", "Steering handle", b, at, "z", lambda p, q: .72 * p.get("steer", 0.0))
     r.puts.append(Put("picker_yoke", {"r": .05}, "yoke", at, "arm"))
-    r.marks += [("step", (X2 - .3, 0.0, STEP_Z)), (b, (X0 + .16, 0.0, 1.35))]
+    r.marks += [("step", (X2 - .3, 0.0, STEP_Z)), (b, (X0 + .16, 0.0, 1.39))]
     r.moves = list(MOVES)
     return r
 

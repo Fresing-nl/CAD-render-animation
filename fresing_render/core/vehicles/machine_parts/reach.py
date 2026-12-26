@@ -58,7 +58,7 @@ def chassis(m, v):
         n = "FR R%d" % round(v.lifts * 10)
         m.logo = []
         for s in L.BOTH:
-            m.add([p for p in _name(n, .044, ((X2 + X3) / 2, s * (y - .0025), f + .32), (0, s, 0))])
+            L.signs(m, [(n, .044, ((X2 + X3) / 2, s * (y - .0025), f + .32), (0, s, 0))])
     # ---- the wall behind the seat, on the right
     m.add(shell("SIDE PANEL", "body", [(soft([(X1 - .03, f), (X2 + .03, f), (X2 + .03, D - .02), (X2 - .08, D - .09), (X1 + .08, D - .09), (X1 - .03, D - .02)], [.01, .01, .02, .08, .08, .02]), SIDE, -y + .012, -y + .045)], .012))
     m.add(L.mat_of(X1 + .01, X2 - .01, -y + .05, y - .135, f + .012), rbox("STEP MAT", "rubber", (X2 - X1 - .06, .11, .010), ((X1 + X2) / 2, y - .072, f - .167), .003, 1))

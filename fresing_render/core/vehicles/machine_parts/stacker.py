@@ -8,7 +8,7 @@ from ..machine_frame import Arm, Body, Number
 from . import _lift as L
 from ._lift import FRONT, SIDE, TOP, arc, circle, drawn, few, rbox, rect, revolve, rounded, shell, slab, soft, tube, turned              # noqa: F401
 from .lift_mast import STAGES, Way, height, stand
-from .walkie import ASKS, SLOT, buttons, skirt, tiller_nodes
+from .walkie import ASKS, SLOT, buttons, skirt, tiller_marks, tiller_nodes
 
 DEEP, FOOT = .090, .075
 RB = .335                                                      # the round of the drive's cover
@@ -149,7 +149,7 @@ def rig(v, b):
     n, p, mv = tiller_nodes(b, x, RB + .035, skirt(v) + SLOT / 2, 1.02)
     r.nodes.update({q.id: q for q in n})
     r.puts += p
-    r.marks.append(("tiller", (x - RB - .035, 0.0, skirt(v) + SLOT / 2 + 1.03)))
+    r.marks += tiller_marks(x - RB - .035, skirt(v) + SLOT / 2, 1.02)
     r.moves = [*moves(v), mv]
     return r
 
