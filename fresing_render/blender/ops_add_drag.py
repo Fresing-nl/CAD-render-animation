@@ -36,7 +36,7 @@ from . import ops_key_states as K
 
 ROWS: dict = {}              # panel region -> the rows it drew last, in the order of their marks: (row, inset)
 BOXES: dict = {}             # panel region -> [(row, box)], read from its pixels at the last draw
-WATCH = {"region": 0, "since": 0.0}          # the panel region that is watched now (0: none)
+WATCH = {"region": 0, "since": 0.0, "held": False}           # the panel region that is watched now (0: none); a row is held
 MARKED: set = set()          # panel regions whose last layout holds marks: every draw of theirs paints them over
 READ = {"n": 0, "s": 0.0, "worst": 0.0}                      # tests: what finding the rows costs a draw of the panel
 OFF = [""]                   # why the rows cannot be found in this session ("" = they can)
@@ -252,7 +252,7 @@ class AddDrag:
 
     def _ghost(self, a, at: float):
         if self.whole:
-            return anim_bars.Ghost(self._bars, None, at, D.whole_words(*self.row, core.short(at), at * a.fps < 0.5), True,
+            return anim_bars.Ghost(self._bars, None, at, D.whole_words(*self.row, core.short(at), at * int(a.fps) < 0.5), True,
                                    self._rows)
         try:
             if self._thing is None:
@@ -293,8 +293,13 @@ def watched() -> bool:
         return False
     if any(o.bl_idname == "FRESING_OT_add_drag" for w in bpy.context.window_manager.windows for o in w.modal_operators):
         return True
-    WATCH["region"] = 0
+    WATCH.update(region=0, held=False)
     return False
+
+
+def others(window) -> list[str]:
+    """The modal operators of a window that something may disturb: all but the watch while no row is held."""
+    return [o.bl_idname for o in window.modal_operators if o.bl_idname != "FRESING_OT_add_drag" or WATCH["held"]]
 
 
 def _hands_off(windows=None) -> None:
@@ -333,6 +338,8 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         WATCH.update(region=self.key, since=time.monotonic())
         self.tick = context.window_manager.event_timer_add(REST_LOOK_S, window=context.window)
         context.window_manager.modal_handler_add(self)
+        if self.key not in MARKED:                         # (it was drawn while the film played)
+            region.tag_redraw()
         return {"RUNNING_MODAL", "PASS_THROUGH"}
 
     def modal(self, context, event):
@@ -379,6 +386,7 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         self.live, self.moved = ops_anim_bars.LIVE[0], False
         self.pressed = self.last
         self.hold = AddDrag(context.scene, self.row)
+        WATCH["held"] = True
         return {"RUNNING_MODAL"}
 
     # -- the drag
@@ -390,8 +398,10 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         kind, value = event.type, event.value
         if kind in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE", "LEFT_SHIFT", "RIGHT_SHIFT"} or \
                 kind == "TIMER" and self.timer is not None:
+            was = self.hold.at
             self._to(context, event)
-            return {"RUNNING_MODAL"}
+            # (up to the time line a move goes on: the row's button must see the mouse leave, or its tooltip comes up)
+            return {"RUNNING_MODAL", "PASS_THROUGH"} if was is None and kind != "TIMER" else {"RUNNING_MODAL"}
         if kind == "LEFTMOUSE" and value == "RELEASE":
             return self._let_go(context, event)
         if kind == "LEFTMOUSE" and value in {"PRESS", "DOUBLE_CLICK"}:      # the release was lost: another press
@@ -446,7 +456,7 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         else:
             self._no_timer(context)
             _hands_off()
-            self.hold = None
+            self.hold, WATCH["held"] = None, False
             if hold.at is not None:
                 self._say(*hold.drop())
         return self._go_on(context)
@@ -467,7 +477,7 @@ class FRESING_OT_add_drag(bpy.types.Operator):
         """The drag is over, nothing was written."""
         self._no_timer(context)
         _hands_off()
-        hold, self.hold = self.hold, None
+        hold, self.hold, WATCH["held"] = self.hold, None, False
         if hold is not None and self.live == ops_anim_bars.LIVE[0]:     # (else what is drawn now is another drag's)
             hold.leave()
 
@@ -503,7 +513,7 @@ def _no_timer(context, timer) -> None:
 @bpy.app.handlers.persistent
 def _fresh(*_args) -> None:
     """Another project: its regions are new ones."""
-    WATCH["region"] = 0
+    WATCH.update(region=0, held=False)
     for d in (ROWS, BOXES, MARKED):
         d.clear()
     _hands_off()

@@ -626,6 +626,10 @@ def ghost_new(scene, a, thing, result, want: float, rows: dict | None = None, ba
     if not result.ok:
         return Ghost(bars, -1, want, result.refused, False, rows)
     k, b = steps.get(thing.kind), key_states._New(thing)
+    b.id_data = scene                                       # (a weather's name asks where the project's place is)
+    if thing.kind == "WEATHER" and "wx_hour" not in thing.settings:
+        from . import weather
+        weather.step_from_preset(scene, b, b.wx_preset)     # what choosing the preset does to a step that is there
     label = state_name(b, k.label_of(b) if k.label_of is not None else k.label)
     new = core.Bar(index=-1, start=result.start, duration=max(0.0, result.end - result.start), label=label,
                    kind=thing.kind, instant=result.end - result.start < 1e-6, role=result.role, track=result.track)
