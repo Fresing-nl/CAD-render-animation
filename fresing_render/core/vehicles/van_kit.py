@@ -971,7 +971,7 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", "DASHBOARD", "INSTRUMENTS", "BULKHEAD", "STEERING", "STRUT", "ENGINE", "FUEL TANK", "CONTROL ARM", "COOLER", "HANDBRAKE", "SPRING", "DAMPER", "KNUCKLE",
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
 FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL", "SLIDE GUARD", "DOOR GUARD", "WING GUARD", "SIDE GUARD")
-KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP", "HEAD LAMP BEZEL", "HEAD LAMP DOME", "HEAD LAMP BARREL", "INDICATOR BEZEL", "INDICATOR DOME", "TAIL LAMP BEZEL", "TAIL LAMP DOME", "BADGE RING")                                                                # flat letters and small round things: thinned they go to pieces
+KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP")                                                                # flat letters and small round things: thinned they go to pieces
 FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "LAMP EDGE", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PARK SENSOR", "ROOF DITCH", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
@@ -1071,7 +1071,7 @@ def fewer(parts, level="near", limit=0):
 
 
 # seen from 70 m and more (tasks/0885): these go, the rest hangs together by its colour
-AWAY = ("BADGE", "GRILLE FIN", "STOP LAMP HOUSING", "FRONT MARK", "MIRROR ARM", "DOOR HANDLE", "HEAD LAMP COVER", "HEAD LAMP DOME", "PLATE BOWL", "BUMPER SLOT", "GRILLE BLADE", "COOLER", "BUMPER LIP", "MIRROR INDICATOR", "MIRROR FOOT", "SIDE MARKER", "REFLECTOR", "PLATE LAMP", "POSITION LAMP",
+AWAY = ("BADGE", "GRILLE FIN", "STOP LAMP HOUSING", "MIRROR ARM", "DOOR HANDLE", "HEAD LAMP COVER", "PLATE BOWL", "BUMPER SLOT", "GRILLE BLADE", "COOLER", "BUMPER LIP", "MIRROR INDICATOR", "MIRROR FOOT", "SIDE MARKER", "REFLECTOR", "PLATE LAMP", "POSITION LAMP",
         "NUMBER PLATE EDGE", "DOOR RAIL", "PILLAR FOOT", "COWL", "BUMPER VENT", "FOG LAMP", "DOOR LOCK")
 
 
@@ -1438,3 +1438,8 @@ class Van:
         skin = s.S if end is None else Ended(s.S, end)
         skin.warp = (lambda P: np.asarray(P, float) + [0, 0, ride]) if ride else None
         return Model(fewer(out, self.level), skin=skin, lamps=self.lamps, doors=self.doors, steer=self.steer, logo=list(logo), warp=skin.warp)
+
+
+# the classic van's round lamps and bright rings (0887i): thinned they go to pieces; from 70 m their glass goes
+KEEP += ("HEAD LAMP BEZEL", "HEAD LAMP DOME", "HEAD LAMP BARREL", "INDICATOR BEZEL", "INDICATOR DOME", "TAIL LAMP BEZEL", "TAIL LAMP DOME", "BADGE RING")
+AWAY += ("HEAD LAMP DOME",)
