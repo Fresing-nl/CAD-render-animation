@@ -651,5 +651,5 @@ MODULES = (
     hull("supply_back_hull", "Bow that leans back over the house", Back, _saved(_gear), _extent(lambda g: g.fore + .4), ships=(68, 100), far=_far, fields=(LOAD, CRANE, BOAT, PEOPLE), name=lambda g: (g.X(70.2), g.main + 3.05), stern=lambda g: (0, g.main - .75), marks=MARKS[:1], **KW),
     hull("supply_flared_hull", "Flared bow with an open fore deck", Flared, _saved(_flared), _extent(lambda g: g.A + 5.6), ships=(50, 78), far=_far, fields=(LOAD, CRANE, PEOPLE, pick("boat", "Rescue craft", (("none", "On the house"),))), name=lambda g: (g.X(50.4), g.main + 1.75), stern=lambda g: (0, g.main - .62), marks=MARKS[:1], **{**KW, "size": .60}),
     hull("handler_hull", "Low rails, roller in the stern, winch under the house", Handler, _saved(_handler), _extent(lambda g: g.fore + .4), ships=(56, 82), far=_far, fields=(pick("load", "On her deck", (("anchors", "Anchors, chain, buoys"), ("mixed", "Offshore boxes and baskets", .4), ("none", "Nothing", .6))),
-         pick("tow", "Towing wire", (("in", "On the drum"), ("out", "Out over the roller", .2))), CRANE, BOAT, PEOPLE), name=lambda g: (g.X(58.9), g.main + 4.3), stern=None, marks=MARKS[1:], **KW),
+         pick("tow", "Towing wire", (("in", "On the drum"), ("out", "Out over the roller", .2))), CRANE, BOAT, PEOPLE), name=lambda g: (g.X(60.3), g.main + 4.45), stern=None, marks=MARKS[1:], **KW),
 )
