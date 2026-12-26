@@ -316,8 +316,8 @@ def _bin(f, d):
         for y in (-b / 2 + 0.07, b / 2 - 0.07):
             f.box(m, x, y, 0.118, 0.10, 0.10, 0.085, 0.003, 2)
             castor(f, x, y, 0.050, 0.118, rng.uniform(-3, 3), brake=x > 0, w=0.036)
-    f.rod("zinc", (L / 2 - 0.055, -b * 0.30, z0 + 0.09), (L / 2 + 0.012, -b * 0.30, z0 + 0.20), 0.007, 16)      # the lever that lets it tip
-    f.ball("handle_red", (L / 2 + 0.013, -b * 0.30, z0 + 0.205), 0.016, 20)
+    f.rod("zinc", (L / 2 - 0.085, -b * 0.30, z0 + 0.09), (L / 2 - 0.018, -b * 0.30, z0 + 0.20), 0.007, 16)      # the lever that lets it tip
+    f.ball("handle_red", (L / 2 - 0.017, -b * 0.30, z0 + 0.205), 0.016, 20)
     with f.at(front(L * 0.05, -b / 2 - 0.0018, H - 0.18)):
         f.label(0.16, 0.085, ({"swarf": "STEEL SWARF", "scrap": "SCRAP STEEL", "board": "CARDBOARD", "wood_old": "WOOD"}.get(_fill(near), "WASTE"), "EMPTY WHEN FULL"), False)
     with f.at(front(-L * 0.24, -b / 2 - 0.0018, H - 0.17)):
@@ -373,8 +373,9 @@ def _bin(f, d):
                 plank(f, rng.choice(("wood", "wood_old", "wood_old", "ply")), 0, 0, 0, ln, rng.uniform(0.04, 0.10), rng.uniform(0.012, 0.024), "x", 0.07 if rng.random() < 0.3 else 0.0, [(ln * 0.38, 0.0)])
     if kind == "board":                                                  # flattened boxes and paper between them
         for _ in range(95):
-            x, y = rng.uniform(a + 0.05, e - 0.05), rng.uniform(y0 + 0.05, y1 - 0.05)
             w, h, n = rng.uniform(0.10, 0.30), rng.uniform(0.09, 0.22), 7
+            q = math.hypot(w, h) / 2 - 0.03                              # (none through the wall)
+            x, y = rng.uniform(a + q, e - q), rng.uniform(y0 + q, y1 - q)
             u, v = np.meshgrid(np.linspace(-w / 2, w / 2, n), np.linspace(-h / 2, h / 2, n))
             mat = rng.choice(("board", "board", "board_white", "paper"))
             q = (0.016 if mat == "paper" else 0.006) * np.sin(u * rng.uniform(10, 40) + v * rng.uniform(-30, 30) + rng.uniform(0, 6)) + 0.12 * np.maximum(0, u - w * 0.15) * rng.choice((0, 1, 2))
@@ -590,9 +591,9 @@ def _chair(f, d):
         a = 2 * math.pi * i / 5 + 0.3
         c, s = math.cos(a), math.sin(a)
         n = 7
-        P = np.stack([np.linspace(0.02, 0.27, n) * c, np.linspace(0.02, 0.27, n) * s, np.linspace(0.103, 0.076, n)], 1)
+        P = np.stack([np.linspace(0.02, 0.225, n) * c, np.linspace(0.02, 0.225, n) * s, np.linspace(0.103, 0.076, n)], 1)
         f.sweep(m, P, oblong(0.044, 0.034, 0.010, 4), scale=np.linspace(1.15, 0.68, n), sharp=60)
-        with f.at(move(0.27 * c, 0.27 * s, 0, rng.uniform(0, 6.3))):
+        with f.at(move(0.225 * c, 0.225 * s, 0, rng.uniform(0, 6.3))):
             f.rod("chrome", (0, 0, 0.050), (0, 0, 0.080), 0.0055, 14)
             for e in (-1, 1):
                 f.lathe("rubber", [(0, -0.008), (0.024, -0.008), (0.0285, -0.005), (0.029, 0.0), (0.0285, 0.005), (0.024, 0.008), (0, 0.008)], 28, (0.012, e * 0.016, 0.029), (0.012, 9, 0.029), 50)
@@ -614,9 +615,9 @@ def _chair(f, d):
             P = np.stack([u * w * 0.36, v * h * 0.36, t * 0.985 + 0.012 * (1 - u ** 2) * (1 - v ** 2) - 0.0015], 2)
             f.sheet("chair", P, 0, 80)
     pad(0, 0, 0, 0.48, 0.46, 0.075, move(0, 0, 0.428))
-    pad(0, 0, 0, 0.44, 0.48, 0.060, np.array(((-1, 0, 0, 0), (0, 0, 1, -0.265), (0, 1, 0, 0.84), (0, 0, 0, 1)), float) @ turn("x", 0.05))
-    shell(f, m, [(0.36, 0.030, 0.012, 0.66), (0.40, 0.034, 0.014, 0.70), (0.40, 0.034, 0.014, 0.98), (0.34, 0.028, 0.012, 1.03)], 5, bend=lambda P: P + np.array((0, -0.272, 0)))
-    f.sweep(m, curve([(0, -0.10, 0.410), (0, -0.23, 0.425), (0, -0.292, 0.52), (0, -0.288, 0.74)], 6), oblong(0.070, 0.018, 0.006, 4), (0, 1, 0), sharp=60)
+    pad(0, 0, 0, 0.44, 0.48, 0.060, np.array(((-1, 0, 0, 0), (0, 0, 1, -0.215), (0, 1, 0, 0.84), (0, 0, 0, 1)), float) @ turn("x", 0.05))
+    shell(f, m, [(0.36, 0.030, 0.012, 0.66), (0.40, 0.034, 0.014, 0.70), (0.40, 0.034, 0.014, 0.98), (0.34, 0.028, 0.012, 1.03)], 5, bend=lambda P: P + np.array((0, -0.222, 0)))
+    f.sweep(m, curve([(0, -0.10, 0.410), (0, -0.19, 0.425), (0, -0.242, 0.52), (0, -0.238, 0.74)], 6), oblong(0.070, 0.018, 0.006, 4), (0, 1, 0), sharp=60)
     for s in (-1, 1):
         f.sweep(m, curve([(s * 0.10, -0.02, 0.420), (s * 0.24, -0.02, 0.428), (s * 0.275, -0.02, 0.48), (s * 0.27, -0.02, 0.64)], 6), oblong(0.040, 0.016, 0.006, 4), (0, 1, 0), sharp=60)
         shell(f, "rubber", [(0.055, 0.24, 0.026, 0.640), (0.066, 0.25, 0.030, 0.646), (0.066, 0.25, 0.030, 0.660), (0.054, 0.236, 0.026, 0.668)], 7, sharp=60, bend=lambda P, s=s: P + np.array((s * 0.27, 0, 0)))
@@ -684,7 +685,7 @@ def _gas_rack(f, d):
             bottle(f, -0.39 + i * 0.26, 0.0, sh, words)
     n = 47                                                               # the chain, link by link
     u = np.linspace(0, 1, n)
-    P = np.stack([-w / 2 + w * u, -dp / 2 - 0.022 - 0.045 * np.sin(math.pi * u) ** 0.5, 1.0 - 0.060 * np.sin(math.pi * u)], 1)
+    P = np.stack([-w / 2 + w * u, -dp / 2 - 0.022 - 0.135 * np.sin(math.pi * u) ** 1.2, 1.0 - 0.042 * np.sin(math.pi * u)], 1)
     for k in range(n - 1):
         p, q = P[k], P[k + 1]
         with f.at(along((p + q) / 2, q) @ turn("z", (k % 2) * math.pi / 2 + rng.uniform(-0.15, 0.15)) @ turn("y", math.pi / 2)):
