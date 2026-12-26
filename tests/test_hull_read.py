@@ -157,3 +157,118 @@ def test_the_public_ship_is_taken_for_a_cable_layer(ship):
     g = K.from_model(*ship["all"], weight=16700.0)
     assert g.order[0] == "CLV" and g.kind.length == pytest.approx(120, abs=0.5) and g.kind.beam == pytest.approx(27, abs=0.5)
     assert K.problems(g.kind) == [] and 9 < g.kind.roll_period < 15
+
+
+# ---- what hangs below her (task 0866e) ------------------------------------------------------------------------------
+
+def bar(x, y, l, b, low, high):
+    """A box with its middle at (x, y), from one height to another."""
+    return moved(block_box(l, b, high - low), x=x, y=y, z=low)
+
+
+def legged(reach, top, side=4.0):
+    return joined(bar(0, 0, 134, 40, 0, 9), *[bar(x, y, side, side, -reach, top) for x in (-53, 53) for y in (-16, 16)])
+
+
+@pytest.mark.parametrize("top", [12.0, 20.0, 30.0, 40.0, 60.0])
+@pytest.mark.parametrize("side", [4.0, 9.0])
+def test_a_jack_up_with_her_legs_down(top, side):
+    """Review 0865a, finding 9: the water stood 24.8 m under her bottom, 340 t, as the height of her legs would have it."""
+    w = H.Hull(*legged(30.0, top, side)).at_draught(5.16)
+    assert w.z == pytest.approx(5.16, abs=0.01) and w.below == pytest.approx(30.0, abs=0.01) and w.others == ()
+    assert w.weight == pytest.approx(RHO * (134 * 40 * 5.16 + 4 * side ** 2 * 30), rel=0.01)
+
+
+def test_legs_with_their_feet_and_legs_of_a_lattice():
+    feet = joined(legged(30.0, 40.0), *[bar(x, y, 15, 15, -32, -30) for x in (-53, 53) for y in (-12, 12)])
+    w = H.Hull(*feet).at_draught(5.0)
+    assert w.z == pytest.approx(5.0, abs=0.01) and w.below == pytest.approx(32.0, abs=0.01)
+    # a hull of plates on legs of four posts with braces: the hull is filled up, the legs are not
+    plates = [bar(0, 0, 134, 40, 0, 0.05), bar(0, 0, 134, 40, 8.95, 9)]
+    legs = [bar(x + i, y + j, 1, 1, -40, 40) for x in (-53, 53) for y in (-12, 12) for i in (-5, 5) for j in (-5, 5)]
+    legs += [bar(x, y, 9, 9, -39.0, -38.5) for x in (-53, 53) for y in (-12, 12)]
+    w = H.Hull(*joined(*plates, *legs)).at_draught(5.0)
+    exact = RHO * (134 * 40 * 5 + 16 * 40 + 4 * 81 * 0.5)
+    assert w.hollow and w.z == pytest.approx(5.0, abs=0.01) and w.weight == pytest.approx(exact, rel=0.01)
+
+
+def test_a_semi_submersible_floats_on_her_pontoons():
+    """Two pontoons, six columns, a deck: solid, though the space between pontoon and deck is empty."""
+    semi = joined(*[bar(0, y, 100, 16, 0, 9) for y in (-28, 28)], bar(0, 0, 80, 72, 32, 38),
+                  *[bar(x, y, 12, 12, 9, 32) for x in (-33, 0, 33) for y in (-28, 28)])
+    hull = H.Hull(*semi)
+    for t in (5.0, 20.0):
+        w = hull.at_draught(t)
+        exact = RHO * 2 * 100 * 16 * min(t, 9) + RHO * 6 * 144 * max(0.0, t - 9)
+        assert w.z == pytest.approx(t, abs=0.01) and w.below == 0.0 and not w.hollow and w.others == ()
+        assert w.weight == pytest.approx(exact, rel=0.015)               # 27 rays over a pontoon's 16 m
+        assert hull.at_weight(w.weight).z == pytest.approx(t, abs=0.02)
+
+
+def test_a_moonpool_a_catamaran_and_thrusters():
+    a, b = bar(-30, 0, 40, 20, 0, 8), bar(30, 0, 40, 20, 0, 8)
+    pool = joined(a, b, bar(0, -7.5, 20, 5, 0, 8), bar(0, 7.5, 20, 5, 0, 8), bar(0, 0, 9, 9, 20, 40))
+    w = H.Hull(*pool).at_draught(5.0)
+    assert w.weight == pytest.approx(RHO * 5 * (2 * 800 + 200), rel=0.01) and w.hulls == 1 and w.below == 0.0
+    cat = joined(*[bar(0, y, 24, 2.6, 0, 3.6) for y in (-3.7, 3.7)], bar(0, 0, 24, 10, 2.4, 3.6),
+                 *[bar(-9, y, 3, 0.3, -0.8, 0) for y in (-3.7, 3.7)])
+    w = H.Hull(*cat).at_draught(1.4)
+    assert w.hulls == 2 and w.z == pytest.approx(1.4, abs=0.01) and w.below == pytest.approx(0.8, abs=0.01)
+    under = joined(bar(0, 0, 80, 20, 0, 8), *[bar(-36, y, 1, 1, -1.5, 0) for y in (-5, 5)],
+                   *[bar(-36, y, 3, 3, -4, -1.5) for y in (-5, 5)])
+    w = H.Hull(*under).at_draught(2.0)
+    assert w.z == pytest.approx(2.0, abs=0.01) and w.below == pytest.approx(4.0, abs=0.01) and w.others == ()
+
+
+def test_two_waterlines_that_could_both_be_meant_are_named():
+    """Slender pontoons – or thick legs? – far under a wide hull: 3 m deep on the one, or on the other."""
+    odd = joined(*[bar(0, y, 80, 7, 0, 8) for y in (-30, 30)], bar(0, 0, 80, 70, 14, 24),
+                 *[bar(x, y, 5, 5, 8, 14) for x in (-30, 30) for y in (-30, 30)])
+    w = H.Hull(*odd).at_draught(3.0)
+    assert w.z == pytest.approx(17.0, abs=0.01) and w.below == pytest.approx(14.0, abs=0.01) and len(w.others) == 1
+    assert w.weight == pytest.approx(RHO * (2 * 80 * 7 * 8 + 4 * 25 * 6 + 80 * 70 * 3), rel=0.01)
+    assert w.others[0] == (pytest.approx(3.0, abs=0.01), pytest.approx(RHO * 2 * 80 * 7 * 3, rel=0.01))
+
+
+def test_an_open_barge_and_faces_turned_inwards():
+    walls = [bar(0, y, 40, 0.3, 0, 5) for y in (-4.85, 4.85)] + [bar(x, 0, 0.3, 10, 0, 5) for x in (-19.85, 19.85)]
+    w = H.Hull(*joined(bar(0, 0, 40, 10, 0, 0.2), *walls)).at_draught(2.0)
+    assert w.hollow and w.weight == pytest.approx(RHO * 800, rel=0.01)
+    v, f = block_box(40, 10, 5)
+    assert H.Hull(v, f[:, ::-1]).at_draught(2.0).weight == pytest.approx(RHO * 800, rel=0.01)
+
+
+@pytest.mark.parametrize("part", range(5))
+def test_five_hundred_hulls_against_hand_sums(part):
+    """Boxes with legs, skegs and a house at random, one hull or two: water, weight, reach and fullness by hand."""
+    rng = np.random.default_rng(866 + part)
+    for _ in range(100):
+        L, B, D = rng.uniform(15, 150), rng.uniform(6, 45), rng.uniform(2, 14)
+        two = rng.random() < 0.25
+        demi = B * rng.uniform(0.2, 0.35) if two else B
+        rows = (-(B - demi) / 2, (B - demi) / 2) if two else (0.0,)
+        T = D * rng.uniform(0.1, 0.75)
+        parts = [bar(0, y, L, demi, 0, D) for y in rows]
+        if two:
+            parts.append(bar(0, 0, L, B, 0.85 * D, D))
+        if rng.random() < 0.5:                                        # a house, a crane
+            parts += [bar(-0.35 * L, 0, 0.2 * L, 0.6 * B, D, D + 12), bar(0.3 * L, 0, 1.5, 1.5, D, D + 40)]
+        hang, reach = 0.0, 0.0
+        for x in rng.permutation(np.linspace(-0.4, 0.4, 5))[:rng.integers(0, 4)] * L:        # pairs, never on each other
+            y = rows[-1] + 0.25 * demi if not two else rows[-1]
+            leg = rng.random() < 0.6
+            l, b = (rng.uniform(0.03, 0.05) * L, rng.uniform(0.2, 0.4) * demi) if leg else \
+                (rng.uniform(0.05, 0.12) * L, 0.08 * demi)
+            down = rng.uniform(5, 60) if leg else rng.uniform(0.3, 3)
+            parts += [bar(x, s * y, l, b, -down, D + rng.uniform(5, 60) if leg else 0.5 * T) for s in (-1, 1)]
+            hang, reach = hang + 2 * l * b * down, max(reach, down)
+        hull = H.Hull(*joined(*parts))
+        body = L * demi * len(rows) * T
+        cells = 2 * RHO * hang * (hull.dx / (0.03 * L) + hull.dy / (0.08 * demi)) / 2    # a leg's edge falls between rays
+        w = hull.at_draught(T)
+        case = (L, B, D, T, two, hang, reach)
+        assert w.z == pytest.approx(T, abs=0.02 * T), case
+        assert w.others == () or hang > 0.05 * body, case                  # only very thick legs are named
+        assert w.draught == pytest.approx(T, rel=0.02) and w.below == pytest.approx(reach, abs=0.02 * T), case
+        assert abs(w.weight - RHO * (body + hang)) < 0.02 * RHO * body + cells, case
+        assert w.hulls == len(rows) and w.block == pytest.approx(w.weight / RHO / (L * demi * len(rows) * T), rel=0.03), case

@@ -269,14 +269,14 @@ def _axis_sign(j) -> float:
 def pose(scene) -> int:
     """The azimuths' steer joints turned to the panel's command (the propellers' turn is only seen in a video).
     Returns how many joints moved."""
-    from . import joints
+    from . import joints, loops
     c = command_now(scene)
     moved = 0
     for r, kind, jet in zip(rows(scene), [t.kind for t in thrusters(scene)], c.jets):
         if r.kind != "AZIMUTH" or kind != "AZIMUTH":
             continue
         j = _joint(scene, r.steer)
-        if j is None or j.follows:
+        if j is None or j.follows or loops.is_worked(j):
             continue
         v = core.steer(jet) * _axis_sign(j)
         if abs(joints.get_value(j) - v) > 1e-6:
@@ -446,16 +446,17 @@ def busy_joints(scene) -> set:
     return out
 
 
-def bake(scene, anim, blocks, frame_of, ease, jkeys: dict, jstate: dict, f_end: int, fps: float) -> list[str]:
+def bake(scene, anim, blocks, frame_of, jkeys: dict, jstate: dict, f_end: int, fps: float) -> list[str]:
     """``_bake``, then the wake of the film as it was keyed (task 0838b). Returns warnings."""
     from . import wake
-    warnings = _bake(scene, anim, blocks, frame_of, ease, jkeys, jstate, f_end, fps)
+    warnings = _bake(scene, anim, blocks, frame_of, jkeys, jstate, f_end, fps)
     return warnings + wake.bake(scene, f_end, fps)
 
 
-def _bake(scene, anim, blocks, frame_of, ease, jkeys: dict, jstate: dict, f_end: int, fps: float) -> list[str]:
+def _bake(scene, anim, blocks, frame_of, jkeys: dict, jstate: dict, f_end: int, fps: float) -> list[str]:
     """Keys of what the vessel does over the animation: the channels (while a step changes them) and the propellers' and
     steer joints' values (the whole animation, whenever a propeller turns at all). Returns warnings."""
+    from . import animation
     warnings: list[str] = []
     scene[BUILT_KEY] = build_key(scene)     # (task 0375: a later change of the panel takes these keys off)
     rs = rows(scene)
@@ -471,28 +472,27 @@ def _bake(scene, anim, blocks, frame_of, ease, jkeys: dict, jstate: dict, f_end:
     steps = []
     for b in sorted(blocks, key=lambda x: x.start):
         f0, f1 = frame_of(b.start), frame_of(b.start + b.duration)
-        steps.append((b, f0, f1))
+        steps.append((b, f0, f1, animation.ease_of(b, (f1 - f0) / fps)))
     if not steps and core.effective_mode(base) == "STILL":
         return warnings
     c_base = core.command(base, ths)
 
     def at(f):
         c = c_base
-        for b, f0, f1 in steps:
+        for b, f0, f1, go in steps:
             if f1 <= f0:                     # a step of no length: the new setting from its own frame on
                 if f >= f0:
                     c = core.command(block_setting(b), ths)
                 continue
             if f <= f0:
                 continue
-            c = core.mix(c, core.command(block_setting(b), ths), ease(b.easing, (f - f0) / (f1 - f0)), kinds)
+            c = core.mix(c, core.command(block_setting(b), ths), go((f - f0) / (f1 - f0)), kinds)
         return c
 
     frames = list(range(1, max(f_end, 1) + 1))
     cmds = [at(f) for f in frames]
     # ---- channels: keyed while they change
     if steps:
-        from . import animation
         ch_rows = {n: [core.channels(c)[n] for c in cmds] for n in core.CHANNEL_NAMES}
         write_channels(scene, core.channels(c_base))
         cb = None
@@ -508,7 +508,7 @@ def _bake(scene, anim, blocks, frame_of, ease, jkeys: dict, jstate: dict, f_end:
         scene[STEP_TAG] = True
     # ---- joints
     if not rs:
-        if steps:
+        if any(core.effective_mode(block_setting(b)) != "STILL" for b, _f0, _f1, _ease in steps):  # (lying still turns none)
             warnings.append("Vessel at work: no thrusters in 5 Scene & Render > Vessel at work, so no propeller turns "
                             "(Find thrusters)")
         return warnings

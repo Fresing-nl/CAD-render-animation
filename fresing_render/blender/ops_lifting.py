@@ -61,6 +61,12 @@ def _region_ray(context, event):
 def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float = 0.0):
     """Where a ray meets the first surface that is not in ``ignore`` (object names) – a part, the floor, a deck – or
     else the level plane at ``ground_z``: (point, what) or None."""
+    got = surface_ob(context, origin, direction, ignore, ground_z)
+    return got[:2] if got is not None else None
+
+
+def surface_ob(context, origin, direction, ignore=frozenset(), ground_z: float = 0.0):
+    """``surface_hit`` with the object hit (None: the level plane) as a third (task 0858b: whose deck was clicked)."""
     scene = context.scene
     dg = context.evaluated_depsgraph_get()
     o, d = Vector(origin), Vector(direction).normalized()
@@ -72,16 +78,19 @@ def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float 
         if ob.name in ignore or ob.get("fr_cog"):
             o = loc + d * 1e-4
             continue
-        return np.array(loc), str(ob.get(build.PROP_NAME, ob.name))
+        return np.array(loc), str(ob.get(build.PROP_NAME, ob.name)), ob
     if abs(d.z) > 1e-9:
         t = (ground_z - o.z) / d.z
         if t > 0:
-            return np.array(o + d * t), "the ground"
+            return np.array(o + d * t), "the ground", None
     return None
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # first use, library
+
+PICK_FIRST = "Pick a crane first: open Equipment and click one in the list."
+
 
 class FRESING_OT_lifting_understand(bpy.types.Operator):
     """Shows the planning-aid line once: tick I understand to use the Lifting plan (asked once per user)"""
@@ -139,7 +148,10 @@ class FRESING_OT_lifting_pick(bpy.types.Operator):
         return _ok(context)
 
     def execute(self, context):
-        lifting.plan(context.scene).pick = self.path
+        L = lifting.plan(context.scene)
+        L.pick = self.path
+        if L.message == PICK_FIRST:
+            L.message = ""
         return {"FINISHED"}
 
 
@@ -151,6 +163,10 @@ class _Placer:
     mouse wheel turns it, a click puts it down, Esc cancels."""
 
     STEP = math.radians(15.0)
+    _numbers = None
+
+    def cancel(self, context):                 # Blender ends the modal (a file opened): the numbers go
+        self._end(context)
 
     def _undone(self, context, event, changed: bool):
         """Task 0681: Ctrl+Z / Ctrl+Shift+Z while the crane follows the mouse ends the placing first, then the undo
@@ -177,9 +193,20 @@ class _Placer:
                                        if o.name.startswith(("Joint " + crane.name, "Cylinder " + crane.name))}
         self._heading = lifting.heading_of(crane)
         self._ground = float(crane.root.matrix_world.translation.z)
-        self._words = (f"{crane.name}: click where its slew axis stands (ground, deck or any surface) · mouse wheel: "
+        from .lift_readout import Readout
+        self._numbers = Readout(context, crane, self._ground)            # task 0852o: beside the mouse
+        self._on = None                                  # the name of what the crane stands on now (task 0858b)
+        foot = "the middle of its hinges stands" if lifting.item_at(lifting.path_of(crane)).kind == "a_frame" else "its slew axis stands"
+        self._words = (f"{crane.name}: click where {foot} (ground, deck or any surface) · mouse wheel: "
                        "turn · Esc: cancel")
         _status(context, self._words)
+
+    def _stand_on(self, context, crane) -> str:
+        """Task 0858b: put down on a vessel's deck the crane belongs to that vessel. The sentence about it."""
+        from . import lifting_deck
+        if self._spot is None:
+            return ""
+        return lifting_deck.stand_on(context.scene, crane, bpy.data.objects.get(self._on or ""))
 
     def _crane_item(self, context):
         return lifting.plan(context.scene).cranes.get(self._crane)
@@ -189,11 +216,13 @@ class _Placer:
         crane = self._crane_item(context)
         if ray is None or crane is None:
             return
-        hit = surface_hit(context, ray[0], ray[1], self._ignore, self._ground)
+        hit = surface_ob(context, ray[0], ray[1], self._ignore, self._ground)
         if hit is None:
             return
-        self._spot = hit
-        lifting.place_at(crane, lifting.rest_point(context.scene, hit[0]), self._heading)
+        self._spot = hit[:2]
+        self._on = hit[2].name if hit[2] is not None else None
+        lifting.place_at(crane, lifting.rest_point(context.scene, hit[0], hit[2]), self._heading)
+        self._numbers.stands()
         _status(context, f"{self._words} – on {hit[1]}")
 
     def _placing_event(self, context, event):
@@ -207,8 +236,13 @@ class _Placer:
             crane = self._crane_item(context)
             if crane is not None:
                 lifting.place_at(crane, lifting.location_of(crane), self._heading)
+                self._numbers.stands()
             return "run"
+        if event.type == "TIMER":
+            self._numbers.tick(context)
+            return "pass"
         if event.type == "MOUSEMOVE":
+            self._numbers.move(context, event)
             self._follow(context, event)
             return "run"
         if event.type == "LEFTMOUSE" and event.value == "PRESS":
@@ -219,6 +253,9 @@ class _Placer:
         return "pass"
 
     def _end(self, context):
+        if self._numbers is not None:
+            self._numbers.end(context)
+            self._numbers = None
         _status(context, None)
         try:
             context.window.cursor_modal_restore()
@@ -238,6 +275,7 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
     location: FloatVectorProperty(size=3, options={"SKIP_SAVE"})
     heading: FloatProperty(options={"SKIP_SAVE"}, subtype="ANGLE")
     name: StringProperty(options={"SKIP_SAVE"})
+    on: StringProperty(options={"SKIP_SAVE", "HIDDEN"}, description="The object it is put down on (task 0858b)")
 
     _timer = None
     _job = None
@@ -249,7 +287,9 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
     def _item(self, context):
         path = self.path or lifting.plan(context.scene).pick
         if not path:
-            self.report({"WARNING"}, "Pick a crane in the list first")
+            lifting.say(context.scene, PICK_FIRST, "main", warn=True)    # task 0852o: under the button too
+            _redraw()
+            self.report({"WARNING"}, PICK_FIRST)
             return None
         item = lifting.item_at(path)
         if not item.ok:
@@ -265,7 +305,8 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
         if item is None:
             return {"CANCELLED"}
         try:
-            c = lifting.place(context, item.path, tuple(self.location), self.heading, self.name)
+            c = lifting.place(context, item.path, tuple(self.location), self.heading, self.name,
+                              on=bpy.data.objects.get(self.on) if self.on else None)
         except (RuntimeError, ValueError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
@@ -359,8 +400,11 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
         crane = self._crane_item(context)
         if crane is not None and getattr(self, "_phase", "") == "place":    # task 0490: a new crane is reeved
             lifting.finish_placing(context.scene, crane)     # task 0687: aside, then its box – one update
+            said = self._stand_on(context, self._crane_item(context))
             crane = self._crane_item(context)
-        lifting.say(context.scene, f"Placed {crane.name}." if crane else "", "equip")
+        else:
+            said = ""
+        lifting.say(context.scene, f"Placed {crane.name}. {said}".strip() if crane else "", "equip")
 
     def _stop_timer(self, context):
         if self._timer is not None:
@@ -377,18 +421,31 @@ class FRESING_OT_lifting_move(_Placer, bpy.types.Operator):
 
     location: FloatVectorProperty(size=3, options={"SKIP_SAVE"})
     heading: FloatProperty(options={"SKIP_SAVE"}, subtype="ANGLE")
+    on: StringProperty(options={"SKIP_SAVE", "HIDDEN"}, description="The object it is put down on (task 0858b)")
 
     @classmethod
     def poll(cls, context):
         return _ok(context) and lifting.active_crane(context.scene) is not None
 
+    def _part_of_ship(self, context, c) -> bool:
+        if c.in_ship:
+            self.report({"WARNING"}, f"{c.name} is part of the vessel's own model: it stands where it is drawn")
+        return bool(c.in_ship)
+
     def execute(self, context):
         c = lifting.active_crane(context.scene)
+        if self._part_of_ship(context, c):
+            return {"CANCELLED"}
         lifting.place_at(c, tuple(self.location), self.heading)
+        if self.on:
+            from . import lifting_deck
+            lifting.say(context.scene, lifting_deck.stand_on(context.scene, c, bpy.data.objects.get(self.on)), "equip")
         return {"FINISHED"}
 
     def invoke(self, context, event):
         c = lifting.active_crane(context.scene)
+        if self._part_of_ship(context, c):
+            return {"CANCELLED"}
         if context.area is None or context.area.type != "VIEW_3D":
             return self.execute(context)
         self._was = (lifting.location_of(c), lifting.heading_of(c))
@@ -419,6 +476,9 @@ class FRESING_OT_lifting_move(_Placer, bpy.types.Operator):
             return {"CANCELLED"}
         if what == "done":
             self._end(context)
+            c = self._crane_item(context)
+            if c is not None:
+                lifting.say(context.scene, self._stand_on(context, c), "equip")
             return {"FINISHED"}
         return {"RUNNING_MODAL"} if what == "run" else {"PASS_THROUGH"}
 
@@ -439,9 +499,11 @@ class FRESING_OT_lifting_remove(bpy.types.Operator):
 
     def execute(self, context):
         c = lifting.picked_crane(context.scene)
-        name = c.name
+        name, words = c.name, "Removed {}."
+        if c.in_ship:
+            words = "{} is out of the plan. Its joints and cylinders stay in 4 Motion: remove them there to set it up again."
         lifting.remove(context.scene, c)
-        lifting.say(context.scene, f"Removed {name}.", "equip")
+        lifting.say(context.scene, words.format(name), "equip")
         _redraw()
         return {"FINISHED"}
 
@@ -502,7 +564,7 @@ class FRESING_OT_lifting_pose(bpy.types.Operator):
 
 
 class FRESING_OT_lifting_setup_value(bpy.types.Operator):
-    """Sets the crane's counterweight or outrigger spread to one of its charts' values"""
+    """Sets the crane's counterweight, outrigger spread or wave height to one of its charts' values"""
     bl_idname = "fresing.lifting_setup_value"
     bl_label = "Set-up value"
     bl_options = {"REGISTER", "UNDO", "INTERNAL"}
@@ -521,6 +583,8 @@ class FRESING_OT_lifting_setup_value(bpy.types.Operator):
         elif self.key == "outriggers":
             c.spread_from_pose = False
             c.outriggers = self.value
+        elif self.key == "hs":                           # task 0858b
+            c.hs = self.value
         return {"FINISHED"}
 
 
@@ -762,7 +826,7 @@ class FRESING_OT_lifting_hook_here(bpy.types.Operator):
         if context.area is None or context.area.type != "VIEW_3D":
             return self.execute(context)
         c = lifting.active_crane(context.scene)
-        self._ignore = frozenset([c.root.name] + [o.name for o in logic.descendants(c.root)])
+        self._ignore = frozenset(lifting.own_names(context.scene, c))
         self._ground = float(c.root.matrix_world.translation.z)
         context.window.cursor_modal_set("CROSSHAIR")
         _status(context, f"{c.name}: click where the hook should be · Esc: cancel")
@@ -816,6 +880,10 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
         from . import lifting_rig
         scene = context.scene
         ld = lifting.active_load(scene)
+        from . import lifting_hook_choice as HC
+        crane = lifting.active_crane(scene)
+        was = HC.in_use(crane)
+        other = HC.follow(scene, crane, ld)      # task 0833e: the hook this load needs, then its height
         p = lifting.above_load(scene, ld, rigging=True)
         if p is None:
             lifting.say(scene, "The load has no parts.", "hook", warn=True)
@@ -825,7 +893,11 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
         extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})."
                  if ld.points or lifting_rig.has_wraps(ld)
                  else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
-        return _hook(self, context, tuple(p), "hook", extra)
+        extra += f" {other}." if other else ""
+        done = _hook(self, context, tuple(p), "hook", extra)
+        if "FINISHED" not in done:
+            HC.back(scene, crane, was)             # out of reach: the hook that hung there stays
+        return done
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -874,7 +946,7 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
             return self.execute(context)
         c = lifting.active_crane(context.scene)
         ld = lifting.active_load(context.scene)
-        names = [c.root.name] + [o.name for o in logic.descendants(c.root)]
+        names = list(lifting.own_names(context.scene, c))
         if ld is not None:
             names += [o.name for o in lifting.load_parts(ld)]
             from . import lifting_rig
@@ -884,12 +956,22 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
         context.window.cursor_modal_set("CROSSHAIR")
         _status(context, "Click where the load is set down · Esc: cancel")
         hover.watch(self)
+        from .lift_readout import Readout
+        self._numbers = Readout(context, c, self._ground, set_down=True)      # task 0852o
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
+    _numbers = None
+
     def _end(self, context):
+        if self._numbers is not None:
+            self._numbers.end(context)
+            self._numbers = None
         _status(context, None)
         context.window.cursor_modal_restore()
+
+    def cancel(self, context):
+        self._end(context)
 
     def modal(self, context, event):
         asked = hover.undo_asked(self, event)              # task 0681: Ctrl+Z ends the pick, then undoes
@@ -899,6 +981,13 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
             return {"CANCELLED"}
+        if event.type == "TIMER":
+            self._numbers.tick(context)
+        if event.type == "MOUSEMOVE":
+            self._numbers.move(context, event)
+            ray = _region_ray(context, event)
+            if ray is not None:
+                self._numbers.look(ray, self._ignore)
         if event.type == "LEFTMOUSE" and event.value == "PRESS":
             ray = _region_ray(context, event)
             if ray is None:

@@ -142,6 +142,9 @@ def _F(key, label, unit, fold, lo, hi, **kw):
     return Field(key, label, unit, fold, float(lo), float(hi), **kw)
 
 
+FALLS_TIP = ("An even number. More than 30 falls hang on two ropes from two winches side by side (a number that divides by 4). "
+             "Falls x line pull should reach the rated capacity: the hook's plate never says more than the rope lifts")
+
 AT_FIELDS = (
     _F("rated", "Rated capacity", "t", "Crane", 10, 1200, tip="The class number: t at the shortest radius"),
     _F("wind_max", "Chart wind speed", "m/s", "Crane", 5, 20, tip="The charts' wind (3 s gust at the boom head)"),
@@ -167,7 +170,7 @@ AT_FIELDS = (
     _F("cw_2", "Counterweight step 2", "t", "Counterweight", 0, 300, digits=3),
     _F("cw_3", "Counterweight step 3", "t", "Counterweight", 0, 300, digits=3, tip="The model carries the largest"),
     _F("cw_x", "Counterweight behind the slew axis", "m", "Counterweight", 1.5, 9),
-    _F("hook_falls", "Falls of rope", "", "Hoist & hook", 2, 32, integer=True, tip="An even number"),
+    _F("hook_falls", "Falls of rope", "", "Hoist & hook", 2, 64, integer=True, tip=FALLS_TIP),
     _F("line_pull", "Line pull per fall", "t", "Hoist & hook", 1, 30, digits=3),
     _F("block_h", "Hook block height", "m", "Hoist & hook", 0.4, 4),
     _F("hook_mass", "Hook block mass", "t", "Masses", 0.05, 20, digits=3),
@@ -197,7 +200,7 @@ CC_FIELDS = (
     _F("cw_1", "Counterweight step 1", "t", "Counterweight", 0, 1500, digits=3),
     _F("cw_2", "Counterweight step 2", "t", "Counterweight", 0, 1500, digits=3, tip="The model carries the largest"),
     _F("cw_x", "Counterweight behind the slew axis", "m", "Counterweight", 2, 16),
-    _F("hook_falls", "Falls of rope", "", "Hoist & hook", 2, 48, integer=True, tip="An even number"),
+    _F("hook_falls", "Falls of rope", "", "Hoist & hook", 2, 64, integer=True, tip=FALLS_TIP),
     _F("line_pull", "Line pull per fall", "t", "Hoist & hook", 1, 50, digits=3),
     _F("block_h", "Hook block height", "m", "Hoist & hook", 0.6, 6),
     _F("hook_mass", "Hook block mass", "t", "Masses", 0.1, 60, digits=3),
@@ -230,6 +233,9 @@ KB_FIELDS = (
     _F("spread_narrow", "Spread narrow", "m", "Stabilisers", 2.2, 14),
     _F("pad", "Pad size", "m", "Stabilisers", 0.2, 1.5, digits=0,
        tip="A stabiliser pad's side (a round pad: its diameter) – the ground pressure under it is worked out on it"),
+    _F("hook_falls", "Falls of rope", "", "Hoist & hook", 1, 4, integer=True,
+       tip="1, 2 or 4. The rope's hook carries falls x line pull; the largest loads hang on a second hook without rope, "
+           "fixed to the boom's end"),
     _F("line_pull", "Winch line pull", "t", "Hoist & hook", 0.2, 20, digits=3),
     _F("block_h", "Hook block height", "m", "Hoist & hook", 0.2, 2),
     _F("hook_mass", "Hook block mass", "t", "Masses", 0.01, 2, digits=3),
@@ -349,6 +355,8 @@ def with_defaults(kind: str, values: dict) -> dict:
         v["pad"] = 600.0 if float(v.get("rated", 0)) <= 100 else 800.0
     elif kind == "KB" and "pad" not in v:
         v["pad"] = 400.0
+    if kind == "KB" and "hook_falls" not in v:         # before task 0833e a loader crane's hook hung on one fall
+        v["hook_falls"] = 1
     return v
 
 
@@ -456,6 +464,33 @@ def _rising(xs, strict=True) -> bool:
     return all((b > a) if strict else (b >= a) for a, b in zip(xs, xs[1:]))
 
 
+def _rule_falls(v: dict, out: list) -> None:
+    n = v["hook_falls"]
+    if n % 2:
+        out.append(Problem("falls", f"Falls of rope: an even number (the hook block has falls / 2 sheaves), not {n}."))
+    elif n > C.ONE_ROPE and n % 4:
+        out.append(Problem("falls", f"Falls of rope: more than {C.ONE_ROPE} hang on two ropes with the same even number each: "
+                                    f"{n - 2} or {n + 2}, not {n}."))
+
+
+def rope_words(kind: str, values: dict) -> str:
+    """What the falls lift and what the hook's plate then says (task 0833e), for the Hoist & hook fold."""
+    from . import equipment as E
+    try:
+        falls, pull = int(values["hook_falls"]), float(values["line_pull"])
+        most = float(values["max_cap" if kind == "KB" else "rated"])
+        got = E.carries(pull, falls)
+    except (KeyError, TypeError, ValueError):
+        return ""
+    ropes = " on two ropes" if C.ropes_of(falls) > 1 else ""
+    s = f"{falls} fall{'s' if falls > 1 else ''}{ropes} lift {ut.t(math.floor(got * 10.0 + 1e-6) / 10.0, 1)}"
+    if got >= most:
+        return s + f": the hook's plate says {ut.t(most)}."
+    if kind == "KB":
+        return s + f": that is the rope hook's plate. Up to {ut.t(most)} hangs on the fixed hook at the boom's end."
+    return s + f", less than the crane's {ut.t(most)}: the hook's plate says only that. More falls or a stronger winch."
+
+
 def _rules_at(v: dict, out: list) -> None:
     if not v["L0"] < v["Lmax"]:
         out.append(Problem("boom_lengths", f"The boom fully out ({_m(v['Lmax'])}) must be longer than retracted "
@@ -477,9 +512,7 @@ def _rules_at(v: dict, out: list) -> None:
                                           f"carrier ({_m(v['width'])})."))
     if not _rising((v["cw_1"], v["cw_2"], v["cw_3"])):
         out.append(Problem("counterweights", "Counterweight steps must rise: step 1 < step 2 < step 3."))
-    if v["hook_falls"] % 2:
-        out.append(Problem("falls", f"Falls of rope: an even number (the hook block has falls / 2 sheaves), not "
-                                    f"{v['hook_falls']}."))
+    _rule_falls(v, out)
 
 
 def _rules_cc(v: dict, out: list) -> None:
@@ -518,8 +551,7 @@ def _rules_cc(v: dict, out: list) -> None:
                                     f"({_m(v['shoe_w'])}): the tracks would overlap."))
     if not _rising((v["cw_1"], v["cw_2"])):
         out.append(Problem("counterweights", "Counterweight steps must rise: step 1 < step 2."))
-    if v["hook_falls"] % 2:
-        out.append(Problem("falls", f"Falls of rope: an even number, not {v['hook_falls']}."))
+    _rule_falls(v, out)
 
 
 def _rules_kb(v: dict, out: list) -> None:
@@ -544,6 +576,8 @@ def _rules_kb(v: dict, out: list) -> None:
     if rs < 45.0:
         out.append(Problem("tip_sheave", f"The boom ({ut.mm(v['boom_h'] / 1000)} high) is too low for a tip sheave with "
                                          f"{v['extensions']} extensions: a higher boom or fewer extensions."))
+    if v["hook_falls"] == 3:
+        out.append(Problem("falls", "Falls of rope: 1, 2 or 4, not 3."))
     if v["boom_w"] > v["width"] - 600.0:
         out.append(Problem("boom_fits", f"The boom ({_m(v['boom_w'])} wide) does not fit on the truck "
                                         f"({_m(v['width'])} wide)."))
@@ -558,7 +592,7 @@ def _rules_kb(v: dict, out: list) -> None:
 
 
 _GEOMETRY = (
-    ("keeps only", "sections_overlap", "The telescopic sections are too short for their stroke: each must keep 15 % of "
+    ("keeps only", "sections_overlap", "The telescopic sections are too short for their stroke: each must keep 12 % of "
                                        "itself in the one below. A shorter boom fully out or more sections."),
     ("outrigger stroke", "spreads_out", "The full spread is too narrow for the outrigger beams to move out."),
     ("too close to the outrigger", "axles_fit", "The axles do not fit between the outrigger boxes: fewer axles, "
@@ -678,7 +712,7 @@ def suggest_masses(kind: str, values: dict, start: str) -> dict:
                                                      * s["boom_w"] * s["boom_h"])
         out["mass_column"] = s["mass_column"] * _ratio(v["moment"], s["moment"]) ** 0.8
         out["mass_truck"] = s["mass_truck"] * _ratio(v["axles"] * v["spread_full"], s["axles"] * s["spread_full"]) ** 0.7
-        out["hook_mass"] = s["hook_mass"] * _ratio(v["max_cap"], s["max_cap"]) ** 0.5
+        out["hook_mass"] = s["hook_mass"] * _ratio(v["hook_falls"] * v["line_pull"], s["hook_falls"] * s["line_pull"]) ** 0.5
     return {k: round(x, 3) for k, x in out.items()}
 
 
@@ -694,11 +728,11 @@ def random_values(kind: str, rng, start: str | None = None, spread: float = 0.25
         base = of_class(st)
         v = dict(base)
         for f in FIELDS[kind]:
-            if f.key in MASS_KEYS[kind]:
+            if f.key in MASS_KEYS[kind] or (kind == "KB" and f.key == "hook_falls"):
                 continue
             x = base[f.key]
             if f.integer:
-                step = 2 if f.key in ("hook_falls", "teeth") else 1
+                step = (4 if x > C.ONE_ROPE - 4 else 2) if f.key == "hook_falls" else 2 if f.key == "teeth" else 1
                 v[f.key] = int(min(f.hi, max(f.lo, x + step * rng.choice((-1, 0, 0, 1)))))
             elif f.is_list:
                 continue
@@ -710,6 +744,8 @@ def random_values(kind: str, rng, start: str | None = None, spread: float = 0.25
                              "knuckle_min", "knuckle_max", "jib_angle"):
                     y = x + rng.uniform(-4.0, 4.0)
                 v[f.key] = round(min(f.hi * f.scale, max(f.lo * f.scale, y)), f.digits)
+        if kind == "KB":                               # (not drawn from rng: a seed's other numbers stay what they were)
+            v["hook_falls"] = (1, 2, 4)[int(v["line_pull"] * 1000) % 3]
         if kind == "CC":
             k = v["boom_cad"] / 1000.0
             step = rng.choice((6.0, 6.0, 12.0))

@@ -158,6 +158,23 @@ def twin(cls, key: str, kind: str, stored: str | None = None, *, name: str | Non
     return twin_name
 
 
+class Shown:
+    """A setting with its shown twins, for a module's ``SCENE_PROPS`` … (task 0880b): ``shown_in``."""
+
+    def __init__(self, prop, kind: str, stored: str | None, keywords: dict):
+        self.prop, self.kind, self.stored, self.keywords = prop, kind, stored, keywords
+
+    def names(self, key: str) -> tuple:
+        name = self.keywords.get("as_") or key + "_u"
+        return name, name + "_i"
+
+
+def shown_in(prop, kind: str, stored: str | None = None, **keywords) -> Shown:
+    """``twin`` for a setting a module declares by name (``blender/module_props.py``): ``"reach":
+    shown_in(FloatProperty(…), "distance")``. Same arguments as ``twin`` after its class and key."""
+    return Shown(prop, kind, stored, keywords)
+
+
 def twins(cls, kind: str, stored: str | None = None, *keys: str) -> None:
     for k in keys:
         twin(cls, k, kind, stored)

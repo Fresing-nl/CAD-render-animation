@@ -932,7 +932,8 @@ def _floors(scene) -> list:
     except Exception:  # noqa: BLE001 – no workshop in this scene
         c = None
     out += [ob for ob in c.objects if ob.get("fr_ws_part")] if c is not None else []
-    return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob]
+    return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob
+            and not ob.get("fr_uw_role")]                             # (task 0841's haze and wall under water: no ground)
 
 
 def _stands(ob) -> np.ndarray:
@@ -990,6 +991,15 @@ def bed_rect(scene):
     v = v.reshape(-1, 3)
     lo, hi = v.min(0) + bed.location[:], v.max(0) + bed.location[:]
     return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
+
+
+def floor_ways(scene, Way) -> list:
+    """The bed on the ocean floor (``ocean_floor.refresh_ways``): flat there, nothing stands on it."""
+    got = bed_rect(scene)
+    if got is None:
+        return []
+    x0, y0, x1, y1 = got
+    return [Way(((x0 - 0.5, y0 - 0.5), (x1 + 0.5, y0 - 0.5), (x1 + 0.5, y1 + 0.5), (x0 - 0.5, y1 + 0.5)))]
 
 
 # ---------------------------------------------------------------------------------------------------- the solid view

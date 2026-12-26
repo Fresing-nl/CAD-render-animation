@@ -91,6 +91,8 @@ KINDS = (
          "them too)"),
     Kind("places", "Places", "Places",
          "Real places you fetched: map, heights, land cover (task 0863b; the page that uses them comes in a later update)"),
+    Kind("vehicles", "Vehicles", "Vehicles",
+         "4 Motion > Vehicles on their wheels: set-ups of vehicles you saved – wheels, steering, springs, speeds (task 0847b)"),
 )
 KIND_KEYS = tuple(k.key for k in KINDS)
 BY_KEY = {k.key: k for k in KINDS}
@@ -1011,6 +1013,8 @@ class Reach:
         except Exception:  # noqa: BLE001 - any error: cannot be reached
             ok = False
         with self._lock:
+            if self._busy.get(path, (None,))[0] is not fut:     # written down already (state() or the helper thread)
+                return
             old = self._known.get(path, (None, 0))[0]
             self._known[path] = (ok, time.monotonic())
             self._busy.pop(path, None)
@@ -1042,6 +1046,8 @@ class Reach:
                 busy[0].result(timeout=self.wait)
             except Exception:  # noqa: BLE001 - not yet (or failed): the record says
                 pass
+            if busy[0].done():          # the answer is in before the helper thread has written it down (task 0876b)
+                self._done(path, busy[0])
         with self._lock:
             k = self._known.get(path)
         return k[0] if k is not None else None

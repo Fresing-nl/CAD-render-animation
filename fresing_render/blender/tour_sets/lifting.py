@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.650", order=580)
+          changed="0.2.689", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -52,7 +52,7 @@ def build_lifting(b: Build):
     _camera(b, LIFT_VIEW, "Tour lifting hook", lens=35.0, points=_lifting_points(sc, LIFT_LOAD))
     _shot(b, "@lifting_hook")
     # task 0232: the rigging – the skid on a 4-leg chain set (its CoG off the middle: it tilts, the legs nearest the
-    # CoG carry most), the empty container on the LF-20 lifting frame; the AT-40's rope reeved in its 4 falls
+    # CoG carry most), the empty container on the LF-20 lifting frame; the AT-40's rope reeved in its 10 falls
     ct = _container_load(b)
     sc.fresing.lifting.load_index = 0
     _rig_up(sc, ld, ct)
@@ -83,6 +83,10 @@ def build_lifting(b: Build):
     _update()
     _camera(b, LIFT_VIEW, "Tour lifting gear", lens=35.0, points=_gear_points(sc))
     _shot(b, "@lifting_gear")
+    _lift_heave(sc)
+    _update()
+    _camera(b, LIFT_VIEW, "Tour lifting heave", lens=35.0, points=_heave_points(sc))
+    _shot(b, "@lifting_heave")
     _own_gear(sc)                              # task 0606: the H-frame made with Make lifting gear, kept by Use once
     _update()
     _shot(b, "@lifting_own_gear")
@@ -134,7 +138,66 @@ def _lift_rest(scene) -> None:
     for ld in _lift_loads(scene).values():
         if ld.rig_state != "NONE":
             lifting_rig.remove(scene, ld)
+    heave = _lift_loads(scene).get(HEAVE_LOAD)
+    if heave is not None:                    # task 0858g: the box on the passive heave unit goes too
+        lifting.remove_load(scene, heave)
     scene.fresing.lifting.load_index = 0
+
+
+HEAVE_LOAD = "Heave box"
+
+
+def _lift_heave(scene) -> None:
+    """Task 0858g: a 5 t box on a set with a passive heave unit under the hook (``gear_window.set_up_heave``), hung on
+    the crane's hook."""
+    from .. import gear_window, lifting, lifting_rig
+    _lift_rest(scene)
+    try:
+        ld = gear_window.set_up_heave(scene, PATH_DOWN, HEAVE_LOAD)
+    except ValueError as exc:
+        _check(False, str(exc))
+    L = lifting.plan(scene)
+    L.load_index = list(L.loads).index(ld)
+    c = L.cranes[0]
+    p = lifting.above_load(scene, ld)
+    p[2] += HEAVE_CLEAR - ld.clearance
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here above the heave box: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    _update()
+
+
+def _heave_points(scene):
+    """The box and the gear over it up to the hook."""
+    import numpy as np
+
+    from .. import lifting
+    ld = _lift_loads(scene)[HEAVE_LOAD]
+    pts = []
+    for ob in [ld.box] + [r.obj for r in ld.rig_objects if r.obj is not None]:
+        M = np.array(ob.matrix_world)
+        pts.extend((M @ np.r_[np.asarray(c, float), 1.0])[:3] for c in ob.bound_box)
+    return np.array(pts)
+
+
+def _check_lifting_heave(scene):
+    from .. import gear_nodes, lifting_rig
+    from ...core import gear_swell as SW
+    ld = _lift_loads(scene).get(HEAVE_LOAD)
+    _check(ld is not None, "the box is not a load")
+    g = gear_nodes.graph(ld)
+    nid = next((n["id"] for n in g.nodes if n["kind"] == "heave_unit"), None)
+    _check(nid is not None, "no passive heave unit in the set")
+    unit = SW.unit_of(g.node(nid), lifting_rig.lookup(scene))
+    r = lifting_rig.result(ld)
+    _check(r is not None, "the box does not hang on the hook")
+    row = next((x for x in r["checks"] if x.get("check") == "Heave unit"), None)
+    _check(row is not None and row["status"] == "not_checked", "the plan's row 'Heave unit' does not say not checked")
+    drawn = [o.obj for o in ld.rig_objects if o.obj is not None]
+    _check(any("Heave" in o.name for o in drawn), "the heave unit is not drawn")
+    mass = lifting_rig.rigging_mass(ld)
+    _check(mass >= unit.mass, f"the gear weighs {mass:.0f} kg: the unit alone is {unit.mass:.0f} kg")
+    return f"{SW.label_of(g.node(nid))} · stroke {unit.stroke:.1f} m · gear {mass:.0f} kg"
 
 
 def _hang_one(scene, name: str) -> None:
@@ -156,6 +219,8 @@ def _lift_rig(scene) -> None:
 
 
 PATH_DOWN = (-3.5, 2.5, 0.0)        # m: where the skid is set down (clear of the IBC and the crane's mats)
+
+HEAVE_CLEAR = 9.0                  # m: the hook that far above the box's top
 
 PATH_GROUND = (200.0, 1.44)         # kPa entered for the yard; the tour's crane mats (m, square)
 
@@ -476,7 +541,8 @@ stop("lifting_place", MOTION, "lifting", "Lifting: a crane placed",
      "On a quayside yard – an IBC on its pallet, a pump skid and a 20 ft container – stands the built-in AT-40 sample "
      "crane, placed from 8 Lifting plan > Equipment and set up on its four outriggers, each on a timber crane mat "
      "(pose 'Set up': beams out, pads down). Its joints carry its name ('AT-40 · Slew', 'AT-40 · Luff' …); the panel "
-     "shows the planning-aid line and the SAMPLE line.", where="8 Lifting plan > Equipment", since="0.2.156", check=_check_lifting_place,
+     "shows the planning-aid line and the SAMPLE line. Press Move… (Equipment): beside the mouse stand the radius to the "
+     "load, the chart's capacity there and the crane use; Esc puts the crane back.", where="8 Lifting plan > Equipment", since="0.2.156", check=_check_lifting_place,
      setup=_lift_rest, models=ALL, order=760)
 
 stop("lifting_cog", MOTION, "lifting", "Lifting: the load and its CoG",
@@ -489,9 +555,9 @@ stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "Above the skid: the AT-40 slewed, luffed and telescoped so its hook block hangs plumb 2 m above the skid's "
      "top, over the CoG. Hook & capacity shows the radius, the hook height, the boom, the chart row (next longer "
      "radius), the gross load (6 t + the rigging picked for it + the 0.45 t hook block), the crane use in % with "
-     "'Within entered limits' and the hoist line pull on its 4 falls. Boom length above the buttons says 'Shortest "
+     "'Within entered limits' and the hoist line pull on its 10 falls. Boom length above the buttons says 'Shortest "
      "that reaches'; its list offers the chart's boom lengths to keep for the plan.",
-     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.369", check=_check_lifting_hook,
+     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.663", check=_check_lifting_hook,
      setup=_lift_rest, models=ALL, order=780)
 
 stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
@@ -499,10 +565,10 @@ stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "padeye – found by their names). Its CoG is off the middle (pump and motor on one side), so it hangs tilted a "
      "few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – "
      "the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). "
-     "The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum. Go close to the hook: a "
+     "The hoist rope runs in its 10 falls over 5 head and 5 block sheaves to the winch drum. Go close to the hook: a "
      "master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of "
      "its shackle.",
-     where="8 Lifting plan > Rigging", since="0.2.192", changed="0.2.650", check=_check_lifting_rig, setup=_lift_rig,
+     where="8 Lifting plan > Rigging", since="0.2.192", changed="0.2.663", check=_check_lifting_rig, setup=_lift_rig,
      models=ALL, order=790)
 
 stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",
@@ -523,6 +589,14 @@ stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
      where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.419", check=_check_lifting_gear, setup=_lift_gear,
      models=ALL, order=810)
 
+stop("lifting_heave", MOTION, "lifting", "Lifting: passive heave unit",
+     "A 5 t box hangs on a set with a passive heave unit (the sample 10 t size, a gas spring with a rod) between the "
+     "crane's hook and the four chains: a cylinder with its rod and two gas bottles, drawn as far out as the load "
+     "pulls it. 8 Lifting plan > Rigging lists the unit's mass with the gear and its row 'Heave unit: not checked' – "
+     "on land it is only a heavy link; how much it softens a ship's motion is not said here.",
+     where="8 Lifting plan > Rigging", since="0.2.675", check=_check_lifting_heave, setup=_lift_heave,
+     models=ALL, order=812)
+
 stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",
      "An invented H-frame spreader was made from its STEP file with 8 Lifting plan > Equipment > Make lifting gear…: "
      "the app proposed its top padeye and its four hooks (1 top · 4 bottom), its WLL 12 t was typed and Use once kept it "
@@ -539,7 +613,8 @@ stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "(beams out, jacks down), outriggers on their 1.44 m mats against 200 kPa, sling legs and shackles; backward "
      "stability grey (the chart's counterweight). The magnifier of a row (Go there) puts the timeline on its worst "
      "moment; the lift data box beside the hook block shows the load, the radius, the crane use and the worst status so far; a use bar "
-     "sits beside the hook in the 3D view.",
+     "sits beside the hook in the 3D view. Press Set-down point…: the radius, capacity and use of the point under the "
+     "mouse stand beside it and the crane's reach is a circle on the ground; Esc leaves the path as it is.",
      where="8 Lifting plan > Lift path & checks", since="0.2.269", check=_check_lifting_path, setup=_lift_path,
      models=ALL, order=820)
 
@@ -550,7 +625,7 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan "
      "> Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m "
      "each, the OSHA voltage table under them), the Mark as buttons and how many obstacles of each kind the lift has "
-     "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera "
+     "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind – red here: the counterweight swings past the rail of the ship at the quay. The camera "
      "view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to "
      "print.",
      where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.508", check=_check_lifting_zones, setup=_lift_zones,

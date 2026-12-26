@@ -295,8 +295,11 @@ def solve(scene) -> Plan:
             if here - z < 0.02:
                 text = f"{soil.shown_name(dig)} is not under the ground" + (" anywhere in this film" if whole else " now")
                 if p.kind == "FLOOR":
-                    text += (". The floor lies at the machine's lowest point: make a terrain, or tick what the machine stands on "
-                             f"in {places.where('soil')}")
+                    text += (". The floor lies at the machine's lowest point: hide what lies in the ground, make a terrain and "
+                             f"show it again, or tick what the machine stands on in {places.where('soil')}")
+                elif p.kind == "TERRAIN":                              # (task 0834c: made at the machine's lowest point)
+                    text += (". The terrain lies at the machine's lowest point: hide what lies in the ground, press Fit the pad "
+                             "to the machine and show it again")
                 words.append(text)
         w = hull @ W[deepest][:3, :3].T + W[deepest][:3, 3]
         su = line.to_su(w[:, :2])

@@ -96,6 +96,9 @@ class FRESING_OT_ws_mezzanine(_WsTool, bpy.types.Operator):
     def poll(cls, context):
         return context.scene is not None and maker_workshop.has_workshop(context.scene)
 
+    def began(self):
+        return self._drag[1] if self._drag is not None else self._a.point if self._a is not None else None
+
     def invoke(self, context, event):
         if _ws(context.scene) is None:
             self.report({"INFO"}, "Draw the walls first")
@@ -363,6 +366,9 @@ class FRESING_OT_ws_marking(_WsTool, bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         return context.scene is not None and maker_workshop.has_workshop(context.scene)
+
+    def began(self):
+        return self._chain.points[0] if self._chain.points else None
 
     def words(self) -> str:
         what = dict((k, t.lower()) for k, t, _d in KIND_ITEMS)[self.kind]

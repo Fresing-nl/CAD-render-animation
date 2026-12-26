@@ -294,10 +294,8 @@ def pendant_parts(names, b, r, fit: dict, light: bool = False) -> tuple:
 def drum_size(c: C.Crawler, L) -> tuple:
     """The hoist drum as the app draws it (``blender/lifting_rope._drum``), full of rope: (x, z of its axle, the flanges'
     radius, half its width with the spokes), mm."""
-    from . import equipment as E
-    d = E.reeving(c)["drum"]
-    x, _y, z = d["centre"]
-    return x, z, E.full_drum(E.reeving(c)["rope_d"], d["r"], d["w"], c.hook_falls, L.joint("Hoist")["limits"][1]), 0.5 * d["w"] + 55.0
+    x, z, _r = L.pts["winch"]
+    return x, z, L.pts["winch_full"], L.pts["winch_side"] + 0.5 * L.pts["winch_w"] + 55.0
 
 
 def _rail(points, light: bool) -> Part:
@@ -609,11 +607,11 @@ def _foot(W: float, pin_r: float, outer: float, rc: float) -> dict:
 
 
 def _boom(asm: Asm, prefix: str, pv, u, n, W: float, length: float, pin_r: float, outer: float, e_head, light: bool,
-          walk: bool = False, keep=()) -> None:
+          walk: bool = False, keep=(), off: float = 0.0) -> None:
     """Base section, inserts and head section between the foot pin and the head piece, pinned at the four chords. ``walk``:
     a walkway on the inserts' upper side (not where something in ``keep`` = (from, to) along the boom stands)."""
     rc, rl = 0.045 * W, 0.020 * W
-    full = (W / 2, W / 2, W / 2)
+    full = (W / 2, W / 2 + off, W / 2 - off)              # (``off``: a jib beside its foot pin)
     base, ins, count, head = X.split(length, W)
     foot = _foot(W, pin_r, outer, rc)
     pv = np.asarray(pv, float)
@@ -640,9 +638,10 @@ def _boom(asm: Asm, prefix: str, pv, u, n, W: float, length: float, pin_r: float
 
 
 def _head(W: float, L: float, e, rc: float, yg: float, tp: float, rs: float, r_ax: float, lug, lug_gap: float, lug_t: float,
-          lug_r: float, bore: float, pend_y: float, light: bool, more=(), holes=()):
+          lug_r: float, bore: float, pend_y: float, light: bool, more=(), holes=(), drop: float = 0.0):
     """The head piece on the boom's end (local frame: x along the boom from its foot pin): a portal the chords are
-    pinned to, two cheek plates out to the sheaves' axle at x = L, the pendants' lugs on top."""
+    pinned to, two cheek plates out to the sheaves' axle at x = L, ``drop`` under the boom's own line, the pendants' lugs on
+    top."""
     a0, a1 = L - 0.83 * W, L - 0.67 * W
     top = lug[1] - 1.7 * lug_r / 1.5
     y_top = pend_y + lug_gap / 2 + lug_t
@@ -657,17 +656,21 @@ def _head(W: float, L: float, e, rc: float, yg: float, tp: float, rs: float, r_a
         s.append(X.bar((L - 0.95 * W + X.END * rc, y, z), (a0 + 20.0, y, z), rc, light))
     s += [g.box(a0, sg * e[0] - rc, zb, a1 - a0, 2 * rc, zt - zb) for sg in (-1, 1)]
     rch = max(0.5 * rs, 1.7 * r_ax)
-    side = [(L - 0.80 * W, zb), (L - 0.58 * W, zb), (L, -rch), ("arc", (L + rch, 0.0), (L, rch)), (L - 0.58 * W, zt), (L - 0.80 * W, zt)]
+    if drop:
+        side = D.convex([(L - 0.80 * W, zb), (L - 0.67 * W, zb), (L - 0.58 * W, zt), (L - 0.80 * W, zt)] + D.ring(rch, (L, -drop)))
+    else:
+        side = [(L - 0.80 * W, zb), (L - 0.58 * W, zb), (L, -rch), ("arc", (L + rch, 0.0), (L, rch)), (L - 0.58 * W, zt), (L - 0.80 * W, zt)]
     for sg in (-1, 1):
         c = D.across(side, min(sg * yg, sg * (yg + tp)), max(sg * yg, sg * (yg + tp)))
         if not light:                                     # an eye in the plate, a ring round the axle
-            c = g.cut(c, g.cyl(0.11 * W, 4 * tp, (L - 0.45 * W, sg * yg - 2 * tp, 0.5 * (zt + zb)), (0, 1, 0)))
-            c = g.fuse(c, g.cyl(1.55 * r_ax, 1.4 * tp, (L, sg * yg if sg > 0 else -yg - 1.4 * tp, 0), (0, 1, 0)))
+            hole = (L - 0.45 * W, 0.5 * (zt + zb)) if not drop else (L - 0.52 * W, 0.5 * (zt + zb) - 0.22 * (drop + 0.5 * (zt + zb)))
+            c = g.cut(c, g.cyl(0.11 * W, 4 * tp, (hole[0], sg * yg - 2 * tp, hole[1]), (0, 1, 0)))
+            c = g.fuse(c, g.cyl(1.55 * r_ax, 1.4 * tp, (L, sg * yg if sg > 0 else -yg - 1.4 * tp, -drop), (0, 1, 0)))
         s.append(c)
     for sg in (-1, 1):
         s += K.lug_pair((lug[0], sg * pend_y, lug[1]), (0, 0, -1), lug_gap, lug_t, lug_r, lug[1] - top + 5.0, bore)
     s += list(more)
-    return g.cut(K.one(*s), g.cyl(r_ax + 0.5, 8 * W, (L, -4 * W, 0), (0, 1, 0)), *holes)
+    return g.cut(K.one(*s), g.cyl(r_ax + 0.5, 8 * W, (L, -4 * W, -drop), (0, 1, 0)), *holes)
 
 
 def _sheaves(asm: Asm, name: str, axle, r: dict, n: int, yg: float, tp: float, r_ax: float, light: bool) -> None:
@@ -685,7 +688,14 @@ def _sheaves(asm: Asm, name: str, axle, r: dict, n: int, yg: float, tp: float, r
 
 def _head_gap(spec, pitch: float, d: float) -> float:
     """Half the room between a head's cheek plates: the sheaves, and the rope's fixed end beside them."""
-    return (spec.heads + 1) / 2 * pitch + 3.6 * d if spec.heads else 0.0
+    return (spec.heads - 1) / 2 * pitch + spec.dead + 3.2 * d if spec.heads else 0.0
+
+
+def _guide_beam(x: float, W: float, off: float):
+    """The beam across a lattice boom's rear chords that a rope's guide roller stands on (``x`` along the boom)."""
+    rc = 0.045 * W
+    y = W / 2 - 1.1 * rc                               # from chord to chord, a hair clear of the tubes (cut round them it was no
+    return g.box(x - 0.05 * W, -y, off + W / 2 - 0.5 * rc, 0.10 * W, 2 * y, 0.8 * rc)                # sound solid)
 
 
 def weight(name: str) -> float:
@@ -724,11 +734,12 @@ def build(c: C.Crawler, light: bool = False):
     d, pitch = rv["rope_d"], rv["head_pitch"]
     cyls = {cy["name"]: cy for cy in L.cylinders}
     jib = c.jib_cad > 0
-    th = c.luff_cad
+    th = c.luff_cad + math.degrees(p["boom_lean"])        # (it leans behind the line to its sheaves, for the falls)
     u, n = C.boom_dir(th), C.boom_up(th)
     pv = np.array([p["xp"], 0.0, p["zp"]])
     F = g.Frame(pv, u, n)
-    Lb, rs, rc = c.boom_cad, p["sheave_r"], 0.045 * W
+    Lb, rs, rc = c.boom_cad * math.cos(p["boom_lean"]), p["sheave_r"] if jib else p["head_sheave_r"], 0.045 * W
+    drop = c.boom_cad * math.sin(p["boom_lean"])
     bp = cyls["Boom pendant L"]
     q, pend_y = bp["fit"]["rod_r"], bp["barrel_pin"]["point"][1]
     lug = np.array(p["tip_lug"]) - pv
@@ -762,13 +773,28 @@ def build(c: C.Crawler, light: bool = False):
         holes.append(g.cyl(1.3 * rj + 1.0, 4 * W, (Lb - 0.60 * W, -2 * W, zs + 1.3 * rj), (0, 1, 0)))
     else:
         fixed_ok = True
+    if jib:                                               # the seat of the rope's roller, in front of the strut's foot
+        more.append(g.box(Lb - 0.47 * W, -(yg + tp), 0.26 * W, 0.10 * W, 2 * (yg + tp), 0.07 * W))
     head = _head(W, Lb, e, rc, yg, tp, rs, r_ax, lug, max(1.6 * q + 20.0, 2.0 * q + 30.0), 60.0, 1.5 * q, 0.45 * q + 1.0, pend_y,
-                 light, more, holes)
-    K.put(boom, Part("BOOM HEAD", g.xform(head, F), YELLOW))
+                 light, more, holes, drop)
+    K.put(boom, Part("BOOM HEAD", head, YELLOW), F)            # (placed, not moved: 120 m up its own numbers round)
     if not jib:
         ys_ = max(e[0] + rc, yg + tp + 10.0)
         EX.on_head(boom, F, Lb - 0.75 * W, max(pend_y + max(1.6 * q + 20.0, 2.0 * q + 30.0) / 2 + 60.0, yg + tp + 10.0), e[1], ys_, -e[2], light)
     axle = np.array(p["boom_head"])
+    world = lambda x, z: tuple((F @ np.array([x, 0.0, z, 1.0]))[[0, 2]])                                # noqa: E731
+
+    def stands(q_):
+        """Where a roller's stand is welded on, in the boom's own frame."""
+        if q_["name"] == "boom foot":                     # on the first insert's upper side: a beam across the chords
+            x = X.split(Lb - 0.95 * W, W)[0] + 0.12 * W
+            return [world(x - 0.06 * W, W / 2 + 0.1 * rc), world(x + 0.06 * W, W / 2 + 0.1 * rc)]
+        if q_["name"] == "boom head":
+            return [world(Lb - 0.46 * W, 0.30 * W), world(Lb - 0.38 * W, 0.30 * W)]
+        return [world(Lb - 0.80 * W, e[1]), world(Lb - 0.70 * W, e[1])]
+    x = X.split(Lb - 0.95 * W, W)[0] + 0.12 * W
+    K.put(boom, Part("ROPE GUIDE BEAM", _guide_beam(x, W, 0.0), YELLOW), F)
+    K.guide_rollers(boom, p, "Luff", d, stands, spec.ropes, light)
     if jib:
         g_d = 0.06 * rs
         guide = {"rope_d": g_d, "head_r": rs - 1.25 * g_d, "head_pitch": 3.0 * g_d}
@@ -783,7 +809,7 @@ def build(c: C.Crawler, light: bool = False):
         for sy in (-1, 1):
             K.put(boom, pn, g.T(*(np.array(p["tip_lug"]) + sy * pend_y * Y)))
     # ---- hook, pendants --------------------------------------------------------------------------------------------
-    hs = p["hook_sheave_r"]
+    hs = p["head_sheave_r"]
     K.hook_tree(tip, p["sheave"], hs, p["d0"], c.block_h, max(10.0, 0.03 * hs), spec, swings=swings, light=light, fixed_end=True)
     for cy in L.cylinders:
         for part in pendant_parts((cy["barrel"][0], cy["rod"][0]), cy["barrel_pin"]["point"], cy["rod_pin"]["point"], cy["fit"], light):
@@ -794,6 +820,7 @@ def build(c: C.Crawler, light: bool = False):
             if isinstance(node, Part) and id(node) not in done:
                 done.add(id(node))
                 node.shape = X.sound(node.shape)
+    K.seat(root)
     return root, L
 
 
@@ -820,14 +847,19 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
         s.append(g.box(st[0] - half, sy * jy - gap / 2 - tp, zb - hb, 2 * half, gap + 2 * tp, hb))
         s.append(X.bar((foot[0], sy * jy, foot[2]), (st[0], sy * jy, zb - 0.4 * hb), r, light))
     s.append(X.bar((st[0], -jy, zb - 0.5 * hb), (st[0], jy, zb - 0.5 * hb), 0.8 * r, light))
-    run = zb - hb - foot[2]
+    # the rope passes between the masts, close over the strut's foot: beside the middle the lowest tie starts above it
+    lead = next((g_ for g_ in p.get("rollers") or [] if g_["name"] == "boom head"), None)
+    low = foot[2]
+    if lead is not None and abs(lead["y"]) > 0.2 * jy:
+        low = max(low, min(float(loc((lead["at"][0], 0.0, lead["at"][1]))[2]) + lead["r"] + rv["rope_d"] + r + 60.0, zb - hb - 1.2 * jy))
+    run = zb - hb - low
     k_n = max(1, int(run // (2.4 * jy)))
     for k in range(k_n):                                  # cross ties and a zigzag between the two masts
-        z0, z1 = foot[2] + run * (k + 0.06) / k_n, foot[2] + run * (k + 0.94) / k_n
+        z0, z1 = low + run * (k + 0.06) / k_n, low + run * (k + 0.94) / k_n
         a, b = (jy, -jy) if k % 2 else (-jy, jy)
         s.append(X.bar((foot[0], a, z0), (foot[0], b, z1), 0.5 * r, light))
     strut = K.one(*s)
-    K.put(boom, Part("JIB STRUT", g.xform(strut if light else X.slim(strut), F), YELLOW))
+    K.put(boom, Part("JIB STRUT", strut if light else X.slim(strut), YELLOW), F)
     # ---- back stays: from the strut's head down to a beam on the boom's top chords
     xb = max(0.35 * c.boom_cad, foot[0] - 1.05 * (st[2] - foot[2]))
     zc = W / 2 + 0.045 * W + 1.0
@@ -836,7 +868,7 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
         beam = [g.box(xb - 1.6 * q, -(W / 2 + 0.05 * W), zc, 3.2 * q, 1.1 * W, 1.8 * q)]
         for sy in (-1, 1):
             beam += K.lug_pair((xb, sy * jy, zc + lz), (0, 0, -1), 1.2 * q + 6.0, 0.4 * q, 1.1 * q, lz - 1.0 * q, 0.42 * q + 1.0)
-        K.put(boom, Part("BACK STAY BEAM", g.xform(K.one(*beam), F), YELLOW))
+        K.put(boom, Part("BACK STAY BEAM", K.one(*beam), YELLOW), F)
         a = np.array([xb, 0.0, zc + lz])
         b = np.array([st[0] - half - 1.6 * q, 0.0, zb - 0.5 * hb])
         dirv = K.unit(b - a)
@@ -852,20 +884,28 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
     # ---- the jib
     jib = Asm("LUFFING JIB.ASM")
     K.put(boom, jib)
-    ja = c.luff_cad + c.jib_angle
+    ja = c.luff_cad + c.jib_angle + math.degrees(p["jib_lean"])
+    off = p["jib_offset"]
     ju, jn = C.boom_dir(ja), C.boom_up(ja)
     Fj = g.Frame(jp, ju, jn)
-    Lj, rcj, rsj = c.jib_cad, 0.045 * Wj, p["jib_sheave_r"]
+    Lj, rcj, rsj = c.jib_cad * math.cos(p["jib_lean"]), 0.045 * Wj, p["head_sheave_r"]
+    drop = c.jib_cad * math.sin(p["jib_lean"])
     d, pitch = rv["rope_d"], rv["head_pitch"]
-    e = (0.46 * Wj, 0.46 * Wj, 0.28 * Wj)
-    _boom(jib, "JIB", jp, ju, jn, Wj, Lj - 0.95 * Wj, jr, Wj / 2 + 20.0, e, light)
+    e = (0.46 * Wj, 0.46 * Wj + off, 0.28 * Wj - off)
+    _boom(jib, "JIB", jp, ju, jn, Wj, Lj - 0.95 * Wj, jr, Wj / 2 + 20.0, e, light, off=off)
     r_ax = max(1.4 * d, 0.16 * rv["head_r"])
     tpj = 30.0
     yg = max(0.15 * Wj, _head_gap(spec, pitch, d))
     lug = np.array(p["jib_lug"]) - jp
     lug = (float(lug @ ju), float(lug @ jn))
-    head = _head(Wj, Lj, e, rcj, yg, tpj, rsj, r_ax, lug, 1.6 * q + 20.0, 40.0, 1.5 * q, 0.45 * q + 1.0, jy, light)
-    K.put(jib, Part("JIB HEAD", g.xform(head, Fj), YELLOW))
+    head = _head(Wj, Lj, e, rcj, yg, tpj, rsj, r_ax, lug, 1.6 * q + 20.0, 40.0, 1.5 * q, 0.45 * q + 1.0, jy, light, drop=drop)
+    top = lambda x: tuple((Fj @ np.array([x, 0.0, e[1], 1.0]))[[0, 2]])                                 # noqa: E731
+    x = X.split(Lj - 0.95 * Wj, Wj)[0] + 0.12 * Wj
+    K.put(jib, Part("ROPE GUIDE BEAM", _guide_beam(x, Wj, off), YELLOW), Fj)
+    seat = [tuple((Fj @ np.array([v, 0.0, off + Wj / 2 + 0.1 * rcj, 1.0]))[[0, 2]]) for v in (x - 0.06 * Wj, x + 0.06 * Wj)]
+    K.guide_rollers(jib, p, "Jib", d, lambda q_: seat if q_["name"] == "jib foot" else [top(Lj - 0.80 * Wj), top(Lj - 0.70 * Wj)],
+                    spec.ropes, light)
+    K.put(jib, Part("JIB HEAD", head, YELLOW), Fj)
     EX.on_head(jib, Fj, Lj - 0.75 * Wj, max(jy + (1.6 * q + 20.0) / 2 + 40.0, yg + tpj + 10.0), e[1], max(e[0] + rcj, yg + tpj + 10.0), -e[2], light)
     _sheaves(jib, "JIB HEAD SHEAVE", np.array(p["jib_tip"]), rv, spec.heads, yg, tpj, r_ax, light)
     if not light:

@@ -31,10 +31,12 @@ def camera(scene):
     from . import animation
     if not animation.has_keys(scene):
         return None
-    from . import vessel_sail
-    if vessel_sail.sailing(scene):           # task 0839b: the vessels lie still on the page, the camera would sail alone
+    from . import vessel_sail, web3d_sail
+    if vessel_sail.sailing(scene) and not web3d_sail.ticked(scene):      # the vessels lie still on this page: the camera
+        #                                                                  would sail alone (tasks 0839b, 0844b)
         return None
-    ob = next((o for o in scene.objects if o.get("fr_anim_camera") and o.type == "CAMERA"), None)
+    from . import panel_cache
+    ob = panel_cache.film_camera(scene)
     if ob is None or not ob.get(animation.TAG):
         return None
     ad = ob.animation_data
@@ -48,19 +50,32 @@ def built_animation(scene):
     return s.animations.get(s.anim_baked) if s.anim_baked else None
 
 
+def picture_size(scene) -> tuple[int, int]:
+    """The film's picture in pixels: the render's – but a film with a ready-made camera move is framed for the video's
+    own shape (task 0854b: 9:16 …), whatever the still picture's is."""
+    from . import callouts, camera_moves
+    cam, anim = camera(scene), built_animation(scene)
+    if cam is not None and anim is not None and cam.data.get(camera_moves.SHAPED):
+        return round(1080 * camera_moves.aspect_of(anim)), 1080
+    return callouts.picture_size(scene)
+
+
 def picture_aspect(scene) -> float:
     r = scene.render
-    return (r.resolution_x * r.pixel_aspect_x) / max(1.0, r.resolution_y * r.pixel_aspect_y)
+    x, y = picture_size(scene)
+    return (x * r.pixel_aspect_x) / max(1.0, y * r.pixel_aspect_y)
 
 
 def cut_frames(scene) -> list[int]:
-    """Scene frames where the video cuts (a Cut step: the camera is the new one from that frame on)."""
-    from . import animation
+    """Scene frames where the video cuts (a Cut step, a ready-made move that does not blend in: the camera is the new
+    one from that frame on)."""
+    from . import animation, steps
     anim = built_animation(scene)
     if anim is None:
         return []
     return sorted({animation.frame_of(anim, b.start) for b in anim.blocks
-                   if b.enabled and b.kind == "CAMERA" and b.camera_mode == "CUT"})
+                   if b.enabled and (steps.camera_mode(b) == "CUT" or
+                                     steps.camera_mode(b) == "READY" and round(b.cam_blend * int(anim.fps)) < 1)})
 
 
 def _logo_url(path: str) -> str:
@@ -105,7 +120,8 @@ class Film:
         self.vfov: list = []
         self.frames: list = []
         self.labels: list = []
-        size = callouts.picture_size(scene)
+        self.carry = None                 # task 0844b: fn(camera) -> what the ship it rides on adds to its place, read at rest
+        size = picture_size(scene)
         self.size = size
         if labels and scene.fresing.callouts_on:
             node_of = {ob.name: n for ob, n in nodes}
@@ -126,6 +142,8 @@ class Film:
         dg = bpy.context.evaluated_depsgraph_get()
         ev = cam.evaluated_get(dg)
         mw = np.array(ev.matrix_world, np.float64)
+        if self.carry is not None:
+            mw = self.carry(cam) @ mw
         p = np.array(ev.calc_matrix_camera(dg, x=self.size[0], y=self.size[1], scale_x=1.0, scale_y=1.0))
         if ev.data.type == "ORTHO":       # the page has only perspective: the angle that shows the frame at the model
             from . import animation

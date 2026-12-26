@@ -4,6 +4,7 @@ steps (``animation._bake``: the camera track of all camera steps at once)."""
 from __future__ import annotations
 
 from . import PLAY, STATE, Kind, OnTimeLine
+from ._common import easing_row
 
 NEW_MODES = ("RIDE", "PATH", "AIM")       # a ride, a path or an aim follows its part (task 0087)
 
@@ -46,11 +47,17 @@ def draw(context, box, col, scene, a, b) -> None:
         row = box.row(align=True)
         for m in modes:
             row.prop_enum(b, "camera_mode", m)
+    from .camera_move import move_menu                      # task 0854b: "Ready-made ▾"
+    move_menu(box, b)
     mode = b.camera_mode
     if mode == "ORBIT":
         split_props(box).prop(b, "orbit_angle", text="Turn")
     elif mode in ("CUT", "MOVE"):
-        split_props(box).prop(b, "camera", text="To camera")
+        col = split_props(box)
+        col.prop(b, "camera", text="To camera")
+        row = col.row()
+        row.active = mode == "MOVE"                         # (always drawn: the rows under it stay still)
+        row.prop(b, "cam_arc")
     elif mode == "RIDE":
         box.label(text="Ride on:")
         _pick_row(box, context, b.target_name, "Pick the part it rides on", "fresing.block_target")
@@ -89,7 +96,7 @@ def draw_motion(col, b) -> None:
         sub.active = b.easing != "LINEAR"               # (always drawn: the rows under it stay still)
         sub.prop(b, "ramp", text="Ramp (s)")
     elif not new_cam:                                  # a ride or a turn follows its part
-        col.prop(b, "easing", text="Motion")
+        easing_row(col, b)
     if new_cam:
         col.prop(b, "cam_blend", text="Blend in (s)")
 
@@ -152,4 +159,4 @@ TIME_LINE = OnTimeLine(_role, ("camera",), check=_check, name_of=_name)
 KINDS = (Kind("CAMERA", 2, "Camera", "Cuts to a camera, flies to it, or turns around the model", "VIEW_CAMERA",
               label_of=label, instant=instant, bake=bake, draw=draw, draw_motion=draw_motion, add=add,
               time_line=TIME_LINE,
-              duplicate=duplicate),)
+              duplicate=duplicate, camera=lambda b: b.camera_mode),)

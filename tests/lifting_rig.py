@@ -348,13 +348,26 @@ def pose_tour(r: Rigged, seconds: float = 1.5, fps: int = 24) -> dict:
     return {"name": "Own motion", "fps": fps, "steps": steps}
 
 
-def clash_rows(r: Rigged, spec: dict | None = None) -> list:
+def one_hook(r: Rigged, fixed: bool = False) -> None:
+    """A loader crane's file has two hooks; one of them hangs there, as the app shows it (task 0833e,
+    ``blender/lifting_hook_choice.show``): the one on the rope, or with ``fixed`` the one on the boom's end."""
+    from fresing_render.blender import logic
+    rows = [b for b in r.data.get("hook_blocks") or [] if b.get("name") == "fixed"]
+    if rows:
+        hung = r.m.by_name.get(rows[0]["assembly"], [])
+        rope = r.m.by_name.get(r.data["rig"]["hook"]["assembly"], []) + r.m.by_name.get("WEDGE SOCKET.ASM", [])
+        logic.exclude(rope if fixed else hung)
+        logic.exclude(hung if fixed else rope, excluded=False)
+
+
+def clash_rows(r: Rigged, spec: dict | None = None, fixed: bool = False) -> list:
     """An animation (default: ``pose_tour``) built and checked by the app's clash check, the hoist rope left out (in
     the app it is a cable of 4 Motion > Cables and paths): the clash rows' texts ([] = clean)."""
     import bpy
     from fresing_render.blender import animation, clash, logic
     from fresing_render.core import clash as core
     logic.exclude(r.m.by_name.get("HOIST ROPE", []))
+    one_hook(r, fixed)
     spec = spec or pose_tour(r)
     a = r.projects.make_animation(r.scene, r.m, spec)
     animation.bake(r.scene, a)
@@ -396,6 +409,7 @@ def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75))
     cylinder's own barrel and rod and the hoist rope (a cable in the app) are left out. Returns texts ([] = clean)."""
     import bpy
     from fresing_render.blender import build, clash
+    one_hook(r)
     poses = [p["name"] for p in r.sheet["poses"]]
     vals = {p["name"]: p["values"] for p in r.sheet["poses"]}
     keys = sorted({k for v in vals.values() for k in v})
@@ -411,7 +425,8 @@ def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75))
     for cy in r.sheet["cylinders"]:
         own |= {frozenset((b, rd)) for b in cy["barrel"] for rd in cy["rod"]}
     parts = [o for o in [r.m.root] + list(r.m.root.children_recursive) if o.type == "MESH"
-             and o.get(build.PROP_KIND) == "part" and "ROPE" not in str(o.get(build.PROP_NAME, "")).upper()]
+             and o.get(build.PROP_KIND) == "part" and not o.get(build.PROP_EXCLUDED)
+             and "ROPE" not in str(o.get(build.PROP_NAME, "")).upper()]
     meshes = {o.name: clash._mesh_from(o.data) for o in parts}
     names = [o.name for o in parts]
     label = {o.name: str(o.get(build.PROP_NAME, o.name)) for o in parts}
@@ -443,7 +458,9 @@ def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75))
     out = []
     for (a, b), got in depth.items():
         rel = [np.linalg.inv(mats[nm][a]) @ mats[nm][b] for nm in order]
-        if all(np.allclose(rel[0], x, atol=1e-5) for x in rel):
+        # (Blender's places are 32-bit: 120 m up a rigid pair reads some hundredths of a mm apart from pose to pose)
+        far = max(float(np.abs(mats[nm][a][:3, 3]).max()) for nm in order)
+        if all(np.allclose(rel[0], x, atol=1e-5 + 8.0 * 2.0 ** -23 * far) for x in rel):
             continue                                     # one rigid body: the CAD's own (not the motion's)
         lo = min(got.get(nm, 0.0) for nm in order)
         worst = max(got, key=got.get)

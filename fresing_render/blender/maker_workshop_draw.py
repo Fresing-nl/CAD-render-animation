@@ -31,7 +31,8 @@ WHITE = (1.0, 1.0, 1.0, 0.9)
 
 DRAW: dict = {"chain": [], "clicks": [], "thickness": 0.3, "outline": [], "opening": None, "plan": [],
               "point": None, "show_pick": True,
-              "decks": [], "mezz": [], "stair": None, "paths": []}       # task 0624c: ops_maker_mezz's tools
+              "decks": [], "mezz": [], "stair": None, "paths": [],       # task 0624c: ops_maker_mezz's tools
+              "level": None}                        # task 0834c: the floor a drag began on (None: each shape on its own)
 _HOLD: set = set()
 _HANDLE: list = []
 _PICK_CACHE: dict = {"key": None, "shapes": ()}
@@ -61,6 +62,7 @@ def release(who: str = "", everything: bool = False) -> None:
         DRAW["plan"] = []
     if who in MEZZ_TOOLS or everything:                   # task 0624c
         DRAW.update(decks=[], mezz=[], stair=None, paths=[], point=None)
+    DRAW["level"] = None
     if not _HOLD:
         while _HANDLE:
             try:
@@ -211,6 +213,17 @@ def _under():
         return None
 
 
+def _z(scene, p) -> float:
+    """How high a shape that begins at ``p`` is drawn: ``Z`` over the floor of the building it is in (task 0834c)."""
+    if DRAW["level"] is not None:
+        return DRAW["level"] + Z
+    try:
+        from . import machine_floor as MF
+        return (MF.level_at(scene, float(p[0]), float(p[1]), MF.NEAR) or 0.0) + Z
+    except Exception:  # noqa: BLE001 – a workshop that cannot be read never stops the drawing
+        return Z
+
+
 def draw_view() -> None:
     from . import maker_window
     ctx = bpy.context
@@ -230,8 +243,9 @@ def draw_view() -> None:
             return
         pos = []
         for sh in shapes:
+            z = _z(ctx.scene, sh[0]) if sh else Z
             for a, b in zip(sh, sh[1:] + sh[:1]):
-                pos += [(a[0], a[1], Z), (b[0], b[1], Z)]
+                pos += [(a[0], a[1], z), (b[0], b[1], z)]
         line.uniform_float("viewportSize", (region.width, region.height))
         if under is not None:
             line.uniform_float("lineWidth", (width + 4.0) * scale)
@@ -244,8 +258,9 @@ def draw_view() -> None:
     def tint(shapes, col):
         tris = []
         for sh in shapes:
+            z = _z(ctx.scene, sh[0]) if sh else Z
             for k in range(1, len(sh) - 1):
-                tris += [(sh[0][0], sh[0][1], Z), (sh[k][0], sh[k][1], Z), (sh[k + 1][0], sh[k + 1][1], Z)]
+                tris += [(sh[0][0], sh[0][1], z), (sh[k][0], sh[k][1], z), (sh[k + 1][0], sh[k + 1][1], z)]
         if tris:
             fill.uniform_float("color", col)
             batch_for_shader(fill, "TRIS", {"pos": tris}).draw(fill)
@@ -263,7 +278,7 @@ def draw_view() -> None:
             rails, areas = crane_shapes(ctx.scene)
             tint(areas, AREA)
             if rails:
-                pos = [(x, y, Z) for seg in rails for (x, y) in seg]
+                pos = [(x, y, _z(ctx.scene, seg[0])) for seg in rails for (x, y) in seg]
                 line.uniform_float("viewportSize", (region.width, region.height))
                 if under is not None:
                     line.uniform_float("lineWidth", 7.0 * scale)
@@ -283,7 +298,8 @@ def draw_view() -> None:
             tint(shapes, (col[0], col[1], col[2], 0.3))
             loops(shapes, col, 2.5)
         if DRAW.get("paths"):
-            pos = [(q[0], q[1], Z) for path in DRAW["paths"] for seg in zip(path, path[1:]) for q in seg]
+            pos = [(q[0], q[1], _z(ctx.scene, path[0])) for path in DRAW["paths"]
+                   for seg in zip(path, path[1:]) for q in seg]
             if pos:
                 line.uniform_float("viewportSize", (region.width, region.height))
                 if under is not None:

@@ -1,0 +1,393 @@
+"""File > Model for 3D printing… (task 0871): the window, the making (progress, Cancel) and what came out.
+
+The choices are the project's (``scene.fresing.printing``, a joint's ``print_moves`` / ``print_style``); the window draws
+them and says before anything is made what a scale does (``blender/print_model.Reading``). Make runs
+``fresing.print_model`` in the main window as a job: the parts are read (once), the work runs in a program of its own,
+Esc or Cancel ends that program. When it is done a second window lists the pieces, the joints and what was changed."""
+
+from __future__ import annotations
+
+import os
+
+import bpy
+from bpy.props import EnumProperty
+
+from ..core import print_model as core
+from ..core.words import plural
+from . import files, form_window, longjob, print_model, ui
+
+STATE: dict = {"running": False, "share": 0.0, "text": "", "task": None, "reading": None, "result": None, "folder": ""}
+SHOWN = 5                                                       # rows of a list before "… and n more"
+
+
+def _status(context, text) -> None:
+    try:
+        context.workspace.status_text_set(text)
+    except (AttributeError, RuntimeError):
+        pass
+
+
+def _redraw(context) -> None:
+    for win in getattr(getattr(context, "window_manager", None), "windows", []) or []:
+        for area in win.screen.areas:
+            area.tag_redraw()
+
+
+def reading(context, again: bool = False):
+    """The look at the machine the window's words come from: made when the window opens, kept until Look again."""
+    key = (context.scene.session_uid, tuple(j.name for j in print_model.ticked(context.scene)))
+    if STATE["reading"] is None or again or STATE["reading"][0] != key:
+        STATE["reading"] = (key, print_model.Reading(context))
+    return STATE["reading"][1]
+
+
+def _list(col, context, title: str, rows: list, icon: str = "NONE") -> None:
+    if not rows:
+        return
+    col.label(text=title, icon=icon)
+    sub = col.column(align=True)
+    sub.enabled = False
+    for t in rows[:SHOWN]:
+        ui.wrap(sub, context, t)
+    if len(rows) > SHOWN:
+        sub.label(text=f"… and {len(rows) - SHOWN} more (all of them are on the picture sheet)")
+
+
+def size_words(scene, r) -> tuple:
+    """(the scale, the machine's size on the print as text)."""
+    s = scene.fresing.printing
+    n = print_model.ratio(s, r.longest)
+    a, b, c = (x * 1000.0 / n for x in r.size)
+    return n, f"1 : {n:.4g}  =  {a:.0f} × {b:.0f} × {c:.0f} mm"
+
+
+def before_words(scene, r) -> dict:
+    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...]}."""
+    st = core.settings(print_model.settings(scene, r.longest))
+    n = st["ratio"]
+    thick = [f"{name}: {t:.2f} mm, made {st['wall']:g} mm" for name, t in r.thin(n, st["wall"], st["small"])]
+    gone = [f"{c} × {name}" for name, c in r.gone(n, st["wall"], st["small"])]
+    eye = print_model.eye_needed(st)
+    small = []
+    for j in print_model.ticked(scene):
+        f = r.joint_factor(j, n, eye)
+        if f > 1.0:
+            small.append(f"{j.name}: too small for an eye of {eye:.1f} mm, works from about 1 : {core.round_scale(n / f)}")
+    return {"thick": thick, "gone": gone, "joints": small}
+
+
+class FRESING_OT_print_model(bpy.types.Operator):
+    """Makes a model of the machine for a 3D printer that moves like the machine: closed pieces that fit your printer,
+    joints with their pins and stops, and a picture sheet that says how it goes together. Pick the size and the printer,
+    then press Make; the files go to a folder of their own"""
+
+    bl_idname = "fresing.print_model"
+    fr_try_gate = "writes the model out to files"
+    fr_form = "window"
+    bl_label = "Model for 3D printing"
+    bl_options = {"REGISTER"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and not STATE["running"]
+
+    def invoke(self, context, event):
+        why = print_model.why_not(context)
+        if why:
+            self.report({"WARNING"}, why)
+            return {"CANCELLED"}
+        reading(context, again=True)
+        return form_window.open(self, context, width=470, height=860, title="Model for 3D printing", confirm="Make",
+                                icon="MESH_CUBE", min_width=400)
+
+    def draw(self, context):
+        draw_form(self.layout, context)
+
+    def execute(self, context):
+        why = print_model.why_not(context)
+        if why:
+            self.report({"WARNING"}, why)
+            return {"CANCELLED"}
+        try:
+            job, meshes = print_model.collect(context)
+            out = print_model.folder(context.scene)
+            self._task = print_model.Task(job, meshes, out)
+        except (ValueError, OSError) as e:
+            self.report({"ERROR"}, f"The model could not be started: {e}")
+            return {"CANCELLED"}
+        STATE.update(running=True, share=0.0, text="Starting", task=self._task, folder=out, result=None)
+        if bpy.app.background or context.window is None:
+            while not self._task.poll():
+                self._wait()
+            return self._finish(context)
+        wm = context.window_manager
+        self._timer = wm.event_timer_add(0.2, window=context.window)
+        wm.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    @staticmethod
+    def _wait():
+        import time
+        time.sleep(0.05)
+
+    _timer = None
+    _task = None
+
+    def _finish(self, context):
+        STATE.update(running=False, task=None)
+        t = self._task
+        if self._timer is not None:
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+        _status(context, None)
+        _redraw(context)
+        if t.error:
+            context.scene.fresing.last_message = f"The model for 3D printing was not made: {t.error}"
+            self.report({"ERROR"}, context.scene.fresing.last_message)
+            return {"CANCELLED"}
+        STATE["result"] = t.result
+        msg = print_model.summary(t.result)
+        context.scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
+        if not bpy.app.background:
+            bpy.app.timers.register(_show_result, first_interval=0.3)
+        return {"FINISHED"}
+
+    def modal(self, context, event):
+        if longjob.swallow_undo(self, context, event, "model for 3D printing"):
+            return {"RUNNING_MODAL"}
+        t = self._task
+        if event.type == "ESC" or t.done and t.result is None and not t.error:
+            t.cancel()
+            STATE.update(running=False, task=None)
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+            _status(context, None)
+            _redraw(context)
+            context.scene.fresing.last_message = "The model for 3D printing was cancelled"
+            self.report({"INFO"}, context.scene.fresing.last_message)
+            return {"CANCELLED"}
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        if t.poll():
+            return self._finish(context)
+        if (t.share, t.text) != (STATE["share"], STATE["text"]):
+            STATE.update(share=t.share, text=t.text)
+            _status(context, f"Model for 3D printing: {t.text} ({int(100 * t.share)} %) – Esc cancels")
+            _redraw(context)
+        return {"RUNNING_MODAL"}
+
+
+def draw_form(layout, context) -> None:
+    scene = context.scene
+    s = scene.fresing.printing
+    r = reading(context)
+    col = layout.column()
+    col.use_property_split = False
+    col.prop(s, "title", text="Name", placeholder=print_model.title(scene))
+    ui.gap(col)
+    # 1: how big
+    col.label(text="How big")
+    col.row().prop(s, "size_by", expand=True)
+    if s.size_by == "SCALE":
+        col.row().prop(s, "scale_pick", expand=True)
+        if s.scale_pick == "OWN":
+            col.prop(s, "scale_own")
+    else:
+        col.prop(s, "length")
+    row = col.row()
+    row.label(text=size_words(scene, r)[1])
+    row.operator(FRESING_OT_print_look.bl_idname, text="", icon="FILE_REFRESH")
+    ui.gap(col)
+    # 2: the printer
+    col.label(text="Printer")
+    col.prop(s, "printer", text="")
+    if s.printer == "OWN":
+        col.row().prop(s, "space", text="")
+        col.prop(s, "wall")
+    col.prop(s, "how")
+    ui.gap(col)
+    # 3: what moves
+    js = print_model.rows(scene)
+    head = col.row()
+    head.label(text="What moves")
+    if js:
+        head.label(text=f"{len(print_model.ticked(scene))} of {len(js)}")
+    box = col.column(align=True)
+    for j in js[:24]:
+        row = box.row(align=True)
+        row.prop(j, "print_moves", text=j.name)
+        sub = row.row(align=True)
+        sub.enabled = j.print_moves
+        sub.prop(j, "print_style", text="")
+    if len(js) > 24:
+        box.label(text=f"… and {len(js) - 24} more joints, as they are ticked")
+    if not js:
+        ui.hint(box, context, "No joints yet: the model is printed stiff. Add them in 4 Motion > Joints.")
+    else:
+        col.prop(s, "pin")
+        row = col.row()
+        row.prop(s, "own_gap")
+        sub = row.row()
+        sub.enabled = s.own_gap
+        sub.prop(s, "gap", text="mm")
+    col.prop(s, "strip")
+    ui.gap(col)
+    # 4: the plate
+    col.prop(s, "base")
+    if s.base:
+        col.row().prop(s, "letters", expand=True)
+        col.prop(s, "logo")
+        row = col.row()
+        row.prop(s, "ground")
+        sub = row.row()
+        sub.enabled = s.ground
+        sub.prop(s, "trench", text="mm deep")
+    ui.gap(col)
+    more = ui.fold(col, "print_more", "More", icon="PREFERENCES")
+    if more is not None:
+        more.prop(s, "small")
+        more.prop(s, "inside")
+        more.prop(s, "infill")
+        more.prop(s, "folder")
+    # 5: what this size does
+    w = before_words(scene, r)
+    ui.gap(col)
+    col.label(text="At this size")
+    info = col.column()
+    if not any(w.values()):
+        ui.hint(info, context, "Nothing gets too thin, nothing is left out.")
+    _list(info, context, "Too small to move – printed stiff", w["joints"], "ERROR")
+    _list(info, context, f"{plural(len(w['thick']), 'kind')} of part made thicker", w["thick"])
+    _list(info, context, "Left out, too small", w["gone"])
+
+
+class FRESING_OT_print_look(bpy.types.Operator):
+    """Looks at the machine again: press it after you showed, hid or moved parts while this window was open"""
+
+    bl_idname = "fresing.print_look"
+    bl_label = "Look again"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        reading(context, again=True)
+        _redraw(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_print_cancel(bpy.types.Operator):
+    """Stops making the model for 3D printing. Files that were written already stay"""
+
+    bl_idname = "fresing.print_cancel"
+    bl_label = "Cancel"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return STATE["task"] is not None
+
+    def execute(self, context):
+        STATE["task"].cancel()
+        return {"FINISHED"}
+
+
+def _show_result():
+    try:
+        with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+            bpy.ops.fresing.print_result("INVOKE_DEFAULT")
+    except (RuntimeError, IndexError):
+        pass
+    return None
+
+
+class FRESING_OT_print_result(bpy.types.Operator):
+    """What came out of the last model for 3D printing: the pieces, the joints, and what was changed or left out"""
+
+    bl_idname = "fresing.print_result"
+    fr_form = "window"
+    bl_label = "Your model for 3D printing"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return STATE["result"] is not None
+
+    def invoke(self, context, event):
+        return form_window.open(self, context, width=470, height=620, title="Your model for 3D printing", confirm=None,
+                                icon="MESH_CUBE", min_width=400)
+
+    def draw(self, context):
+        draw_result(self.layout, context, STATE["result"], STATE["folder"])
+
+    def execute(self, context):
+        return {"FINISHED"}
+
+
+def draw_result(layout, context, got: dict | None, folder: str) -> None:
+    col = layout.column()
+    if got is None:                                            # nothing made since the app started
+        ui.hint(col, context, "Nothing was made yet: File > Model for 3D printing…")
+        return
+    grams = sum(p["grams"] for p in got["pieces"])
+    col.label(text=f"{plural(len(got['pieces']), 'piece')} on {plural(got['beds'], 'bed')}, about {grams:.0f} g", icon="CHECKMARK")
+    if got["wrong"]:
+        _list(col, context, "Did not pass the check: do not print these", [f"{n}: {w}" for n, _k, w in got["wrong"]], "ERROR")
+    row = col.row(align=True)
+    row.operator(FRESING_OT_print_open.bl_idname, text="Open the picture sheet", icon="FILE_IMAGE").what = "SHEET"
+    row.operator(FRESING_OT_print_open.bl_idname, text="Show in folder", icon="FILE_FOLDER").what = "FOLDER"
+    ui.gap(col)
+    if got["joints"]:
+        col.label(text="Joints that work")
+        sub = col.column(align=True)
+        for j in got["joints"]:
+            t = f"{j['name']}: " + ("on a thread" if j["style"] == "THREAD" else f"eye {j['eye']:.1f} mm"
+                                    + (f" (the scale gives {j['was']:.1f})" if j["was"] and j["eye"] > 1.02 * j["was"] else ""))
+            sub.label(text=t, icon="DOT")
+        ui.gap(col)
+    if got["bought"]:
+        col.label(text="To buy")
+        sub = col.column(align=True)
+        for what, n in got["bought"]:
+            sub.label(text=f"{n} × {what}", icon="DOT")
+        ui.gap(col)
+    notes = got["notes"]
+    _list(col, context, "Joints", [t for k, _n, t in notes if k == "joint"], "ERROR")
+    _list(col, context, "Look at this", [t for k, _n, t in notes if k in ("loose", "held", "bump", "deep", "stand", "thin")])
+    _list(col, context, "Left out", [t for k, _n, t in notes if k in ("left", "lost", "small")])
+    _list(col, context, "Made thicker or mended", [t for k, _n, t in notes if k in ("thick", "sheet", "hole", "mend")])
+
+
+class FRESING_OT_print_open(bpy.types.Operator):
+    """Opens what was made: the picture sheet (PDF) or the folder with the files for your slicer"""
+
+    bl_idname = "fresing.print_open"
+    bl_label = "Open"
+    bl_options = {"INTERNAL"}
+
+    what: EnumProperty(name="What", items=[("SHEET", "Picture sheet", "The PDF with the pieces and how they go together"),
+                                           ("FOLDER", "Folder", "The folder with the files")],
+                       description="What to open")
+
+    def execute(self, context):
+        got = STATE["result"] or {}
+        sheet = next((f for f in got.get("files", []) if f.lower().endswith(".pdf")), "")
+        path = os.path.join(STATE["folder"], sheet or core.LIST)
+        why = files.open_path(path) if self.what == "SHEET" else files.show_in_folder(path)
+        if why:
+            self.report({"WARNING"}, why)
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+def menu_line(layout) -> None:
+    """The File menu's line, under Export mesh…"""
+    if STATE["running"]:
+        layout.operator(FRESING_OT_print_cancel.bl_idname, icon="CANCEL",
+                        text=f"Cancel the model for 3D printing ({int(100 * STATE['share'])} %)")
+        return
+    layout.operator_context = "INVOKE_DEFAULT"
+    layout.operator(FRESING_OT_print_model.bl_idname, text="Model for 3D printing…", icon="MESH_CUBE")
+
+
+CLASSES = (FRESING_OT_print_model, FRESING_OT_print_look, FRESING_OT_print_cancel, FRESING_OT_print_result,
+           FRESING_OT_print_open)

@@ -221,3 +221,112 @@ def test_a_set_up_shares_vessels(tmp_path):
     L.write_setup(pack, L.Setup(id="a1", name="Firm"), {"vessels": str(mine)})
     out = L.unpack(pack, str(tmp_path / "there"))
     assert K.load(f"{out['vessels']}/Our big one.frvessel") == (own, [])
+
+
+# ---- task 0866e: one list of limits, small boats, propellers ---------------------------------------------------------
+
+def same(a, b):
+    return replace(a, key=K.OWN, base=a.base or b.base) == b
+
+
+@ALL
+def test_smallest_and_largest_of_every_kind(k, tmp_path):
+    """Review 0865a, findings 10 and 14."""
+    low, high = K.sizes(k)
+    assert low < 0.5 * k.length and high > 2 * k.length
+    for length in np.geomspace(low, high, 25):
+        q = K.scaled(k, float(length))
+        assert K.problems(q) == [], (k.key, length)
+        back, notes = K.load(K.save(str(tmp_path), q))
+        assert same(q, back) and notes == []
+    for length in (0.98 * low, 1.02 * high):
+        q = K.scaled(k, length)
+        assert K.problems(q)
+        with pytest.raises(K.KindError, match="cannot be used|Thrusters"):
+            K.save(str(tmp_path / "none"), q)
+    assert not (tmp_path / "none").exists() or not list((tmp_path / "none").iterdir())
+
+
+def test_small_boats_turn_in_the_metres_the_water_gives():
+    """An 8 m RIB on trial lost her grip at 35 – 40° of bank (MAIB, Milly): about 0.7 g, whatever her length."""
+    for key, lengths in (("RIB", (4.5, 5.5, 6.5, 7.5, 8.5)), ("CTV", (14.0, 18.0, 20.0, 24.0))):
+        k = K.BY_KEY[key]
+        v = k.cruise * KNOT
+        for length in lengths:
+            q = K.scaled(k, length)
+            side = v * v / (q.turn_lengths * q.length / 2) / K.G
+            assert K.problems(q) == [] and side <= K.EASY * K.HARDEST_TURN.get(k.wake, 0.35) + 1e-9
+            assert q.turn_lengths >= k.turn_lengths and q.stop_lengths >= k.stop_lengths
+    said = K.problems(replace(K.BY_KEY["RIB"], turn_lengths=3.0))
+    assert len(said) == 1 and "at least 6.8 ship lengths" in said[0]
+    assert K.problems(replace(K.BY_KEY["RIB"], turn_lengths=6.8)) == []
+
+
+def test_a_number_outside_the_limits_is_refused_at_saving(tmp_path):
+    k = K.BY_KEY["PSV"]
+    for c in K.CONTROLS:
+        for v in (c.high * 1.01, c.low - 0.01, math.nan, math.inf, "7", True, None):
+            q = replace(k, **{c.key: v})
+            assert any(c.label in p or "turns over" in p for p in K.problems(q)), (c.key, v)
+            with pytest.raises(K.KindError):
+                K.save(str(tmp_path), q)
+    for change in (dict(hull="raft"), dict(dp="DP9"), dict(what="two\nlines"), dict(propulsion="x" * 201), dict(what=5),
+                   dict(thrusters=(K.Thruster("TUNNEL", 2.0, 0.0, 5.0),)), dict(thrusters=k.thrusters * 4)):
+        assert K.problems(replace(k, **change))
+        with pytest.raises(K.KindError):
+            K.save(str(tmp_path), replace(k, **change))
+    assert list(tmp_path.iterdir()) == []
+    with pytest.raises(K.KindError, match="Length: 520 m cannot be used, it must lie between 2 m and 500 m"):
+        K.save(str(tmp_path), K.scaled(K.BY_KEY["CLV"], 520.0))
+
+
+def test_whatever_is_fine_comes_back_as_it_was_saved(tmp_path):
+    """Every number at its ends and at random, numpy's numbers, texts as typed, no kind it was made from."""
+    rng = np.random.default_rng(866)
+    for n in range(300):
+        at = {c.key: rng.choice([c.low, c.high, rng.uniform(c.low, c.high)]) for c in K.CONTROLS}
+        q = replace(K.KINDS[n % 9], **at, name=f"Boat  {n}", what="", propulsion="two  spaces ", base=("", "TUG")[n % 2])
+        assert K.limits(q) == []
+        back, notes = K.load(K.save(str(tmp_path), q))
+        assert back == replace(q, key=K.OWN) or (n % 2 == 0 and back == replace(q, key=K.OWN, base=K.KINDS[n % 9].key))
+        assert notes == []
+    q = replace(K.BY_KEY["TUG"], key=K.OWN, base="", block=np.float32(0.53))
+    assert K.load(K.save(str(tmp_path), q))[0].base == ""
+
+
+@pytest.mark.parametrize("reach", [0.0, 3.0, 30.0, 100.0])
+def test_a_jack_up_from_her_model_comes_back_from_her_file(reach, tmp_path):
+    legs = [moved(block_box(4, 4, reach + 40), x=x, y=y, z=-reach) for x in (-53, 53) for y in (-16, 16)]
+    g = K.from_model(*joined(block_box(134, 40, 9), *legs), key="JACKUP")
+    assert g.z == pytest.approx(5.8 * 40 / 45, abs=0.01) and g.kind.below == pytest.approx(reach, abs=0.01)
+    assert g.kind.weight == pytest.approx(H.RHO * (134 * 40 * g.z + 64 * reach), rel=0.01) and K.problems(g.kind) == []
+    assert K.load(K.save(str(tmp_path), g.kind)) == (g.kind, []) and len(g.notes) == 1
+
+
+def test_a_flat_pontoon_on_legs_is_not_put_under_water():
+    """Her own depth counts for the usual draught, not her legs' height."""
+    legs = [moved(block_box(3, 3, 60), x=x, y=y, z=-20) for x in (-25, 25) for y in (-15, 15)]
+    g = K.from_model(*joined(block_box(60, 40, 2), *legs), key="JACKUP")
+    assert 0.0 < g.z < 2.0 and g.kind.lwl == pytest.approx(60, abs=0.5)
+
+
+def test_both_waterlines_are_named():
+    pontoons = [moved(block_box(80, 7, 8), y=y) for y in (-30, 30)]
+    legs = [moved(block_box(5, 5, 6), x=x, y=y, z=8) for x in (-30, 30) for y in (-30, 30)]
+    m = joined(*pontoons, *legs, moved(block_box(80, 70, 10), z=14))
+    said = [n for n in K.from_model(*m, key="PSV").notes if "More than one waterline" in n]
+    assert len(said) == 1 and said[0].count(" t)") == 2
+    assert not any("More than one" in n for n in K.from_model(*m, key="PSV", weight=5000.0).notes)
+
+
+@ALL
+def test_every_propeller_has_a_usual_size_the_wake_takes(k):
+    """Published pairs (KINDS-API.md): 330 kW 1.05 m and 1 800 – 2 500 kW 2.3 – 2.8 m azimuth, 200 kW 0.9 m and 500 kW 1.3 m
+    tunnel, 1 920 kW 2.7 m shaft, 149 kW 0.387 m outboard."""
+    from fresing_render.core import wake as W
+    for kind, kw, d in (("AZIMUTH", 330, 1.05), ("AZIMUTH", 2150, 2.55), ("TUNNEL", 200, 0.9), ("TUNNEL", 500, 1.3),
+                        ("SHAFT", 1920, 2.7), ("OUTBOARD", 149, 0.387)):
+        assert K.Thruster(kind, 0, 0, kw).diameter == pytest.approx(d, rel=0.08)
+    ahead = [t for t in k.thrusters if t.kind != "TUNNEL"]
+    W.Hull(k.lwl, k.bwl / 2, tuple(((1 + t.ahead) * k.lwl / 2, t.port * k.beam / 2, t.diameter) for t in ahead)).check()
+    assert all(0.0 < t.diameter < 0.8 * k.deepest for t in k.thrusters)

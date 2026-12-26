@@ -13,6 +13,7 @@ from ..core.words import plural
 from . import maker_site as MS
 from . import ops_maker_site as OS
 from . import ops_maker_water as OW
+from . import ui_maker_generate
 from . import units_fields as UF
 
 TITLE = "Buildings"
@@ -67,7 +68,7 @@ def draw_building(box, context, b) -> None:
     row.operator("fresing.site_fit", icon="TRIA_DOWN_BAR")
     row = c.row()                                        # always drawn: what the fit moved, or why the floor stays
     row.active = False
-    row.label(text="The machine stands in it: its floor stays at 0" if held
+    row.label(text=MS.held_words(scene, b) if held
               else MS.FIT_WORDS.get(b.stamp_id, "The ground under it follows its floor"))
     c = box.column(align=True)
     row = c.row(align=True)
@@ -97,6 +98,7 @@ def draw(col, context, number, more: bool) -> None:
     if more:
         row.operator("fresing.yard_draw", icon="MESH_PLANE",
                      depress=OW.running() and OW._TOOL.get("kind") == "YARD")
+    ui_maker_generate.outdoors(col, context)             # task 0860b
     _hint(col, context, "Drag a building in the view to move it; press R while you drag to turn it. The ground, its "
                         "doors' aprons and the plants follow when you let go.")
     draw_list(col, scene)

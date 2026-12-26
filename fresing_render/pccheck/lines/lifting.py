@@ -42,6 +42,33 @@ def lifting_place(ctx):
     return msg
 
 
+@line("lifting.place_numbers", "Lifting plan: radius, capacity and use beside the mouse", "0.2.689",
+      what="The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's "
+           "own (the same crane use as the panel after Above the load); a point far outside is out of reach", order=185)
+def lifting_place_numbers(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lifting, lifting_path
+    from ...core import lift_place
+    scene = ctx.fresh(CRANE_A)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (8.0, 0.0, 0.0), math.pi)
+    _check(bpy.ops.fresing.lifting_box(size=(3.0, 2.0, 1.5), mass=4.0) == {"FINISHED"}, "no box load")
+    load = lifting.active_load(scene)
+    _check(lifting.apply_pose(scene, c, "Set up"), "no Set up pose")
+    checks = lifting_path.checks(scene, c, load, clearance=False)
+    values = lifting.values(scene, c)
+    p = lifting.above_load(scene, load, rigging=True, crane=c)
+    spot = lift_place.at_point(checks, values, lifting.to_model(c, p))
+    _check(spot.use is not None, f"no use beside the load: {spot.why}")
+    _check(bpy.ops.fresing.lifting_hook_above() == {"FINISHED"}, "Above the load failed")
+    ro = lifting.readout(scene, c, load)
+    _check(abs(ro.use - spot.use) < 0.015, f"beside the mouse {spot.use:.3f}, the panel {ro.use:.3f}")
+    far = lift_place.at_point(checks, values, lifting.to_model(c, np.asarray(p) + (200.0, 0.0, 0.0)))
+    _check(far.why == lift_place.OUT, f"200 m away is not out of reach: {far.why}")
+    return " · ".join(t for t, _st in lift_place.words(spot))
+
+
 @line("lifting.setup", "Lifting plan: set up an own crane from its STEP", "0.2.161",
       what="The built-in KB-20's bare STEP rigged through Set up a crane's buttons by names (joints with roles, "
            "cylinders, hook, stabilisers, masses, chart, poses), Check, Save into a library; the saved file equals the "
@@ -232,6 +259,32 @@ def lifting_own_gear(ctx):
         _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
                                                             f"{h * scale:.0f} px: it does not fit 1920 x 1080")
     return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
+
+
+@line("lifting.heave_unit", "Lifting gear: a passive heave unit under the hook, the box hung on the crane", "0.2.675",
+      what="The AT-40 on the yard of test_loads.step; a 5 t box on a set with the sample heave unit HU-10 (the card "
+           "'4 legs'), hung on the hook: the unit drawn, its mass with the gear, the plan's row 'Heave unit' saying "
+           "not checked", order=241)
+def lifting_heave_unit(ctx):
+    import bpy
+
+    from ...blender import gear_window, lifting, lifting_rig
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0))
+    ld = gear_window.set_up_heave(scene, (6.0, -2.0, 0.0))
+    p = lifting.above_load(scene, ld)
+    p[2] += 9.0 - ld.clearance
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here above the box: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    r = lifting_rig.result(ld)
+    row = next((x for x in r["checks"] if x.get("check") == "Heave unit"), None)
+    _check(row is not None and row["status"] == "not_checked", "the plan's row 'Heave unit' does not say not checked")
+    drawn = [o.obj for o in ld.rig_objects if o.obj is not None]
+    _check(any("Heave" in o.name for o in drawn), "the heave unit is not drawn")
+    mass = lifting_rig.rigging_mass(ld)
+    _check(mass > 900.0, f"the gear weighs {mass:.0f} kg: the unit alone is 900 kg")
+    ctx.metric("gear mass", mass, "kg")
 
 
 @line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
@@ -647,9 +700,9 @@ def lifting_multi_window(ctx):
     return f"{len(ev)} events, lift-off at {ev[0][0]:.0f} %; off the ground {shares}; strip {t_lay * 1000:.2f} ms"
 
 
-@line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
-      what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
-           "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown", order=260)
+@line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 14 falls", "0.2.192",
+      what="The AT-100 placed: its hoist rope runs from the drum over 7 head and 7 block sheaves in 14 falls; the hook "
+           "1 m up winds 14 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown", order=260)
 def lifting_reeve(ctx):
     import bpy
 
@@ -670,6 +723,105 @@ def lifting_reeve(ctx):
     lp = lifting.line_pull(scene, c, ro.gross if not isinstance(ro, str) else 0.0)
     ctx.metric("hook move, AT-100 reeved", round(t_move * 1000.0, 1), "ms")
     return msg + f"; {lp.message}"
+
+
+@line("lifting.two_hooks", "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600", "0.2.663",
+      what="The KB-50 with boxes of 2 t and 5 t: the light one is given the rope's hook, the heavy one the hook fixed to the "
+           "boom's end, the rope hidden, its load following the boom; a lift path with the boom alone; then the CC-1600, whose "
+           "block hangs on two ropes in 52 falls: both drawn, 1 m of hook winds 26 m on each winch", order=265)
+def lifting_two_hooks(ctx):
+    import bpy
+
+    from ...blender import lifting, lifting_path as LP, lifting_rig, lifting_rope
+    from ...blender.tour_sets import lifting_two_hooks as TS
+    scene = ctx.fresh(LOADS)
+    c = TS.place(scene)
+    was = TS.set_up_example(scene, c)
+    _check("rope" in was[TS.LIGHT] and "Fixed" in was[TS.HEAVY], f"the hooks given: {was}")
+    msg = TS.summary(scene)
+    ld = lifting.active_load(scene)
+    lifting_rig.check_hang(scene, c, ld)
+    h = lifting.hook_world(scene, c)
+    pr = LP.propose(scene, point=(h[0] + 3.0, h[1] - 0.5, 0.0))
+    _check(pr.ok and len(pr.steps) > 3, f"the lift path with the fixed hook: {pr.reason}")
+    big = lifting.place(bpy.context, os.path.join(DATA, "lifting", "CC-1600"), (60.0, 0.0, 0.0), 0.0)
+    t0 = time.time()
+    two = lifting_rope.check(scene, big, 1.0)
+    ctx.metric("hook 1 m up and back, CC-1600 on two ropes", round((time.time() - t0) * 1000.0, 1), "ms")
+    _check(len(lifting_rope.rope_objects(big)) == 2, "the CC-1600's block does not hang on two ropes")
+    return f"{msg}; {two}"
+
+
+@line("lifting.deck_cranes", "Lifting plan: two cranes on a ship's deck", "0.2.685",
+      what="An A-frame over the stern and a knuckle-boom crane at the side of the app's own vessel: both belong to her, the "
+           "A-frame's hook keeps its height while the frame tilts 60° (the winch pays out), Propose from the ship finds the "
+           "A-frame as a no-go area and the slew inside it is said, a higher wave height gives a lower capacity; with vessel "
+           "motion on both cranes move with her", order=266)
+def lifting_deck_cranes(ctx):
+    import numpy as np
+
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, vessel_motion as VM, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    t0 = time.time()
+    a, p = DE.on_own_vessel(scene)
+    ctx.metric("two cranes placed on the vessel", round(time.time() - t0, 1), "s")
+    LDK.propose(scene, p)
+    msg = DE.summary(scene)
+    was = lifting.readout(scene, p, None).capacity
+    p.hs = 1.2
+    now = lifting.readout(scene, p, None).capacity
+    _check(now is not None and now < was, f"the capacity went from {was:g} to {now} kg for waves of 1.2 m")
+    VM.settings(scene).enabled = True
+    VM.changed(scene)
+    deck, got = bpy.data.objects[DE.FLOOR], []
+    for f in (1, 40, 80):
+        scene.frame_set(f)
+        D = np.array(deck.matrix_world)
+        got.append((D, np.linalg.inv(D) @ np.array(p.root.matrix_world), np.linalg.inv(D) @ np.array(a.root.matrix_world)))
+    _check(max(np.abs(g[0] - got[0][0]).max() for g in got) > 0.005, "the vessel does not move")
+    off = max(float(np.abs(g[k] - got[0][k]).max()) for g in got for k in (1, 2))
+    _check(off < 5e-4, f"a crane slid {off * 1000:.1f} mm over the moving deck")
+    return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
+
+
+@line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "0.2.685",
+      what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
+           "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "
+           "This is a crane of this vessel; both read a capacity, and removing one leaves every part of the ship", order=267)
+def lifting_ship_own_cranes(ctx):
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, setup_crane as SC
+    scene = ctx.fresh(DE.WORKBOAT)
+    lib = os.path.join(ctx.work, "lifting_deck_library")       # the check's own folder, never the user's library
+    shutil.rmtree(lib, ignore_errors=True)
+    os.makedirs(lib, exist_ok=True)
+    t0 = time.time()
+    for fn, at in ((DE.set_up_aframe, "A"), (DE.set_up_pedestal, "P")):
+        fn(scene, DE.IN_SHIP[at])
+        red = [q.text for q in SC.settings(scene).problems if q.severity == "red"]
+        _check(not red, "Check: " + "; ".join(red[:2]))
+        DE.adopt(scene, lib)
+    ctx.metric("both cranes set up", round(time.time() - t0, 1), "s")
+    cranes = lifting.plan(scene).cranes
+    _check(len(cranes) == 2 and all(c.in_ship for c in cranes), "the plan does not have the vessel's two cranes")
+    words = []
+    for c in cranes:
+        ro = lifting.readout(scene, c, None)
+        _check(not isinstance(ro, str) and bool(ro.capacity), f"{c.name}: no capacity at its pose")
+        words.append(f"{c.name} {ro.capacity / 1000:g} t")
+    out = LDK.propose(scene, cranes[1])
+    _check(out["areas"] >= 2, "Propose from the ship did not find the house and the A-frame")
+    n = len(list(build_parts(scene)))
+    lifting.remove(scene, cranes[0])
+    _check(len(list(build_parts(scene))) == n and len(cranes) == 1, "Remove took a part of the ship")
+    return "; ".join(words) + f"; {out['areas']} no-go areas; the ship keeps her {n} parts"
+
+
+def build_parts(scene):
+    from ...blender import build
+    return build.iter_parts(scene)
 
 
 @line("lifting.path", "Lifting plan: lift path and the checks along it", "0.2.269",
@@ -1130,6 +1282,75 @@ def lifting_in_hook(ctx):
     ctx.picture(path, "lifting_in_hook", "A steel link hangs in the AT-40's hook, round its steel; two smaller links hang in "
                 "it and carry two chains each")
     return "; ".join(said)
+
+
+@line("lifting.gear_real", "Lifting plan: shackles, hooks, links and eye bolts as they are built", "0.2.665",
+      what="Task 0825a: the smallest and the largest shackle, hook, master link, swivel, eye bolt, lift point and padeye made "
+           "close and far (closed shapes, few triangles far away); a box load on two chains: a lug welded on the box under "
+           "each shackle, the shackle's pin in its hole; a picture of one shackle from close by", order=2626)
+def lifting_gear_real(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cameras, gear_lug, lifting, render
+    from ...blender import lifting_rig as RG
+    from ...core import gear_hardware as HW
+    from ...core import lifting_gear as GR
+
+    def shackle(wll, lv):
+        n = GR.shackle_numbers(wll)
+        return HW.shackle(*(n[k] / 1000.0 for k in ("pin", "inside_width", "inside_length", "bow")), lv=lv)
+    kinds = {"shackle": (shackle, 2.0, 150.0), "hook": (lambda s, lv: HW.hook(s, lv=lv), 0.022, 0.12),
+             "master link": (lambda d, lv: HW.master_link(d, 10 * d, 5.6 * d, lv), 0.010, 0.080),
+             "swivel": (HW.swivel, 1.0, 50.0), "eye bolt": (HW.eye_bolt, 0.008, 0.064),
+             "lift point": (HW.swivel_point, 0.008, 0.064), "padeye": (lambda w, lv: HW.padeye(w, True, lv), 1.0, 100.0)}
+    most = 0
+    for name, (make, *sizes) in kinds.items():
+        for s in sizes:
+            near, far = make(s, HW.NEAR), make(s, HW.FAR)
+            for m in (near, far):
+                t = m.tris
+                e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+                key = e[:, 0] * len(m.verts) + e[:, 1]
+                _check(np.isfinite(m.verts).all() and len(np.unique(key)) == len(key)
+                       and np.isin(e[:, 1] * len(m.verts) + e[:, 0], key).all(), f"{name} {s:g}: not a closed shape")
+            _check(far.triangles < 0.4 * near.triangles, f"{name} {s:g}: {far.triangles} triangles far, {near.triangles} near")
+            most = max(most, near.triangles)
+
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-40"), (0.0, 40.0, 0.0), 0.0)
+    lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 6.0, location=(6.0, 40.0, 0.0), name="Box with lugs")
+    lifting._update()
+    for a in (-1.3, 1.3):
+        RG.add_point(scene, ld, ld.box, (6.0 + a, 40.0, 1.2))
+    ld.leg_length = 3.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, a.reason)
+    RG.hang(scene, c, ld)
+    bpy.context.view_layer.update()
+    said = RG.check_hang(scene, c, ld)
+    up = [float(np.linalg.norm(gear_lug.rise(ld, p))) for p in ld.points]
+    _check(min(up) > 0.01, "a lift point on the box has no lug under its shackle")
+    for r in ld.rig_objects:
+        if r.obj is not None and r.obj.name.startswith(RG.SHACKLE):
+            _check(RG._mat("spreader") in list(r.obj.data.materials),
+                   f"{r.obj.name}: drawn without its lug")
+    at = Vector(RG.pin_world(ld, ld.points[1]))
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check shackle")
+    pos, target = at + Vector((0.42, -0.62, 0.34)), at + Vector((0.0, 0.0, 0.05))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_gear_real.png")
+    _small_output(scene.fresing, 560, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_gear_real", "An orange forged shackle with a bright bolt, nut and split pin, its bolt through "
+                "a lug welded on the box, the chain's last link in its bow")
+    return f"{len(kinds)} kinds, at most {most:,} triangles close by; lugs {up[0] * 1000:.0f} mm high; {said}"
 
 
 @line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "0.2.656",

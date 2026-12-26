@@ -23,7 +23,7 @@ import numpy as np
 
 from . import lifting
 from . import lifting_reach as LR
-from . import units
+from . import real_speed, units
 from . import units_text as ut
 
 GREY, GREEN = "grey", "green"
@@ -325,6 +325,9 @@ class Plan:
     line_pull: object = None             # gross kg -> lifting.Result (C10), or None
     clearance: object = None             # joint values -> Row (task 0349, lifting_zones.Clearance.row), or None
     limits: lifting.Limits = field(default_factory=lambda: lifting.DEFAULT_LIMITS)
+    hs: float | None = None              # task 0858b: the wave height the chart is picked for (m), None = not given
+    hold: bool | None = None             # an A-frame's Hold the hook's height (None: as its file says)
+    tilting: bool = True                 # an A-frame: judged by its loads while tilting
 
 
 class Checks:
@@ -334,7 +337,7 @@ class Checks:
         self.data = data
         self.charts = list(charts or ())
         self.plan = plan
-        self.rig = LR.Rig(data)
+        self.rig = LR.rig_for(data, plan.hold)
         self.sup = Supports(self.rig, data)
         # the counterweight the crane carries: the plan's, else the file's own (charts and masses agree)
         self.cw = plan.counterweight_kg
@@ -349,6 +352,10 @@ class Checks:
         sp = self.plan.spread if self.plan.spread is not None else LR.outrigger_spread(self.data, values)
         if sp is not None:
             out["outriggers"] = float(sp)
+        if self.plan.hs is not None:
+            out["hs"] = float(self.plan.hs)
+        if getattr(self.rig, "frame", False):
+            out["moving"] = bool(self.plan.tilting)
         return out
 
     def hanging_kg(self) -> float:
@@ -359,10 +366,8 @@ class Checks:
         p = self.plan
         lim = p.limits
         rows = []
-        st = self.setup(values)
-        ro = LR.readout(self.rig, values, self.charts, st, load_kg=p.load_kg, contingency=p.contingency,
-                        hook_block_kg=p.hook_block_kg, rigging_kg=p.rigging_kg, limits=lim)
-        rows.append(self._c1(ro))
+        ro, c1 = self.use(values)
+        rows.append(c1)
         rows.append(self._c10(ro.gross))
         rows += self._supports(values, ro)
         if p.clearance is not None:
@@ -373,12 +378,32 @@ class Checks:
         rows += self._rigging()
         return rows
 
+    def use(self, values: dict) -> tuple:
+        """(the readout, the C1 row) at one pose: the crane use alone, also beside the mouse (task 0852o)."""
+        p = self.plan
+        ro = LR.readout(self.rig, values, self.charts, self.setup(values), load_kg=p.load_kg,
+                        contingency=p.contingency, hook_block_kg=p.hook_block_kg, rigging_kg=p.rigging_kg,
+                        limits=p.limits)
+        return ro, self._c1(ro)
+
     # -- C1, C10 ---------------------------------------------------------------------------------------------------
     def _c1(self, ro) -> Row:
         lim = self.plan.limits
         row = Row("C1", TITLES["C1"], ro.status, ro.use, amber_at=lim.crane, measure=ro.radius)
         row.value = _t(ro.gross)
-        if ro.capacity is not None:
+        if ro.tilt:                                         # task 0858b: an A-frame, rated by its tilt
+            at = ut.deg(ro.boom_angle, 1)
+            if ro.capacity is not None:
+                row.limit = f"{_t(ro.capacity)} at {ut.angle(ro.row)} tilt"
+                row.words = f"A-frame at {_pct(ro.use)} of its load at {at} tilt – {_limit_words(ro.status, lim.crane)}."
+            else:
+                row.words = f"A-frame at {at} tilt."
+                row.limit = "" if ro.status == lifting.NOT_CHECKED else "no load"
+            if ro.status == lifting.NOT_CHECKED:
+                row.words = f"A-frame's use not checked – {ro.reason}".rstrip(".") + "."
+            elif ro.reason:
+                row.words += " " + ro.reason
+        elif ro.capacity is not None:
             row.limit = f"{_t(ro.capacity)} at {ut.dist(ro.row)}"
             row.words = (f"Crane at {_pct(ro.use)} of its chart at {ut.m(ro.radius, 1)} – "
                          f"{_limit_words(ro.status, lim.crane)}.")
@@ -402,6 +427,8 @@ class Checks:
         except Exception as exc:  # noqa: BLE001 - a broken file entry: grey with the reason
             return grey("C10", str(exc).rstrip(".").lower())
         lim = self.plan.limits
+        if r.details.get("why"):                            # task 0833e: no rope in this lift, or another than the file's
+            return grey("C10", r.details["why"])
         row = Row("C10", TITLES["C10"], r.status, r.use, amber_at=lim.crane)
         row.value = _t(r.value)
         falls = int(r.inputs.get("falls", 1))
@@ -579,6 +606,25 @@ def worst_of(rows) -> str:
     return lifting.worst_status(r.status for r in rows) if rows else lifting.NOT_CHECKED
 
 
+def missing(rows) -> str:
+    """What the grey checks miss (task 0852l): "not entered: ground pressure", "not checked: clearance"; "" when none
+    is grey."""
+    grey_rows = [r for r in rows if r.status == lifting.NOT_CHECKED]
+    enter = [r for r in grey_rows if "no allowable entered" in str(r.limit) or "enter the" in str(r.words).lower()]
+    pick = enter or grey_rows
+    names = dict.fromkeys("ground pressure" if r.id in ("C5", "C6") else r.title[:1].lower() + r.title[1:] for r in pick)
+    return f"not {'entered' if enter else 'checked'}: {', '.join(names)}" if pick else ""
+
+
+def headline(rows, short: bool = False) -> str:
+    """The checks in a few words: "worst: red", or what is missing where nothing is red or amber (``short``, for a
+    panel's title: "missing")."""
+    w = worst_of(rows)
+    if w != lifting.NOT_CHECKED:
+        return f"worst: {COLOUR[w]}"
+    return "missing" if short else missing(rows) or "not checked"
+
+
 @dataclass
 class Found:
     """The search's answer: per check id its worst Row (``t`` set), every moment evaluated (sorted), the count."""
@@ -718,7 +764,7 @@ def worst_so_far(moments, t: float) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 # proposed steps
 
-SPEEDS = {"hoist": 300.0, "slew": 4.0, "luff": 2.0, "second": 2.0, "tele": 250.0, "travel": 300.0}   # mm/s, °/s
+SPEEDS = {"hoist": 300.0, "slew": 4.0, "luff": 2.0, "tilt": 2.0, "second": 2.0, "tele": 250.0, "travel": 300.0}   # mm/s, °/s
 MIN_S, MAX_S = 2.0, 20.0
 
 
@@ -744,14 +790,24 @@ SUB = 6                            # a luff / telescope move in this many pieces
 STRAIGHT_MM = 10.0                 # a set-down point this close (level) to the hook: only the hoist moves
 
 
-def _seconds(rig: LR.Rig, before: dict, after: dict) -> float:
+def _seconds(rig: LR.Rig, before: dict, after: dict, speeds: dict | None = None) -> float:
     s = MIN_S
     roles = {v: k for k, v in rig.role.items()}
     for n, v in after.items():
+        if speeds and speeds.get(n, 0.0) > 0.0:
+            continue
         role = roles.get(n, "travel")
         sp = SPEEDS.get(role, SPEEDS["hoist"])
         s = max(s, abs(float(v) - float(before.get(n, 0.0))) / sp)
-    return round(min(s, MAX_S), 1)
+    return _known(before, after, speeds, "SMOOTH", round(min(s, MAX_S), 1))
+
+
+def _known(before: dict, after: dict, speeds: dict | None, easing: str, seconds: float) -> float:
+    """``seconds``, or as long as the joints whose real speed is known need (task 0856e; never cut short, a tenth of a
+    second up): the plan's steps are then no faster than the crane."""
+    need = real_speed.needed([(n, [float(before.get(n, 0.0)), float(v)], float(speeds.get(n, 0.0)))
+                              for n, v in after.items()], easing)[0] if speeds else 0.0
+    return seconds if need <= seconds else round(math.ceil(need * 10.0 - 1e-6) / 10.0, 1)
 
 
 def _hoist_for(rig: LR.Rig, values: dict, z: float) -> float:
@@ -791,13 +847,98 @@ def _travel_for(rig: LR.Rig, data: dict, values: dict, target, radius_mm: float)
     return j, min(max(now + t, lo), hi)
 
 
+def _boom_way(rig, now: dict, B, length: float | None, kind: str, label: str, kw: dict):
+    """The hook along a straight line to ``B`` by the boom alone (its length going evenly to ``length``, m; None = kept), in
+    ``SUB`` pieces: (steps, values) or a reason."""
+    A = rig.hook(now)
+    L0 = rig.boom_length(now)
+    L1 = L0 if length is None else length
+    lo, hi = LR.boom_range(rig, now)
+    steps, q = [], dict(now)
+    for k in range(1, SUB + 1):
+        f = k / SUB
+        even, at = L0 + (L1 - L0) * f, A + (B - A) * f
+        near = np.unique(np.clip(even + np.linspace(-0.25, 0.25, 21) * (hi - lo), lo, hi))
+        for boom in [even] + sorted(near, key=lambda v: abs(v - even)):      # the joints' limits may want it a little longer
+            a = LR.hook_to(rig, at, q, boom_m=float(boom), **kw)
+            if a.ok:
+                break
+        if not a.ok:
+            return ("The boom alone cannot bring the load there on a straight way (the hook is fixed to its end). Pick "
+                    "another set-down point or place the crane elsewhere.")
+        nxt = {n: v for n, v in a.values.items() if abs(v - q.get(n, 0.0)) > 1e-3}
+        ease = "EASE_IN" if k == 1 else ("EASE_OUT" if k == SUB else "LINEAR")
+        if nxt:
+            steps.append(Step(kind, f"{label} {k}/{SUB}", nxt, round(max(_seconds(rig, q, nxt), 0.3), 2), ease))
+            q.update(nxt)
+    return steps, q
+
+
+def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m) -> Proposal:
+    """Task 0833e: the steps with the hook that is fixed to the boom's end: the boom raises the load clear, slews, brings it
+    over the set-down point at that height and lowers it."""
+    up = rig.up
+    lift = lambda p, z: p + (z - float(p @ up)) * up                                                    # noqa: E731
+    end = LR.hook_to(rig, T, cur, boom_m=boom_m, **kw)
+    if not end.ok:
+        return Proposal(False, reason=end.reason)
+    length = rig.boom_length(dict(cur, **end.values))
+    notes = ["The hook is fixed to the boom's end: the boom raises and lowers the load, no rope runs."]
+    z = max(float(pick @ up), float(T @ up)) + max(clearance, 0.0)
+    out = None
+    for share in (1.0, 0.5, 0.25, 0.1):                     # as high as the boom gets there
+        # (never less than 0.1 m: between two pieces of the way the boom's arc dips a little)
+        zs = max(z - max(clearance, 0.0) * (1.0 - share), z - max(clearance, 0.0) + 100.0)
+        steps, now, why = [], dict(cur), ""
+        for what in ("clear", "slew", "over", "down"):
+            if what == "slew":
+                slew = rig.role["slew"]
+                a = LR.hook_to(rig, lift(T, zs), now, boom_m=boom_m, **kw)
+                if not a.ok:
+                    why = a.reason
+                    break
+                if abs(a.values.get(slew, now.get(slew, 0.0)) - now.get(slew, 0.0)) > 0.05:
+                    nxt = {slew: a.values[slew]}
+                    steps.append(Step("slew", "Slew", nxt, _seconds(rig, now, nxt)))
+                    now.update(nxt)
+                over = rig.boom_length(dict(now, **a.values))
+                continue
+            B, L1, kind, label = {"clear": (lift(pick, zs), None, "hoist", "Raise clear"),
+                                  "over": (lift(T, zs), None, "luff", "Luff / fold"),
+                                  "down": (T, length, "lower", "Lower")}[what]
+            if what == "over":
+                L1 = over
+            if float(np.linalg.norm(B - rig.hook(now))) < 1.0:
+                continue
+            got = _boom_way(rig, now, B, L1, kind, label, kw)
+            if isinstance(got, str) and what == "clear":    # not at this length: the boom may get longer on the way
+                a = LR.hook_to(rig, B, now, boom_m=boom_m, **kw)
+                got = _boom_way(rig, now, B, rig.boom_length(dict(now, **a.values)), kind, label, kw) if a.ok else a.reason
+            if isinstance(got, str):
+                why = got
+                break
+            steps += got[0]
+            now = got[1]
+        if not why:
+            if share < 1.0:
+                notes.append(f"The boom raises the load {ut.m((zs - z + max(clearance, 0.0)) / 1000.0, 2)} clear, not "
+                             f"{ut.m(clearance / 1000.0, 2)}: higher is out of its reach.")
+            return Proposal(True, steps, end.reason, notes, now)
+        out = out or why
+    return Proposal(False, reason=out, notes=notes)
+
+
 def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float = 2000.0, charts=(),
             setup: dict | None = None, load_kg: float = 0.0, hook_block_kg: float = 0.0,
-            boom_m: float | None = None) -> Proposal:
+            boom_m: float | None = None, speeds: dict | None = None) -> Proposal:
     """Steps from the hook where it is (the pick) to ``target`` (model frame, mm: where the hook ends). The hook goes
     up ``clearance_mm`` above the higher of the two first (the boom helps when the hoist is at its top) and keeps that
     height while the crane slews, luffs and telescopes (in ``SUB`` pieces) and travels, then lowers. A target straight
-    below or above the hook: the hoist only."""
+    below or above the hook: the hoist only. ``speeds``: joint (file name) -> the real crane's speed (°/s, mm/s) where it
+    is known; the others go at the usual ``SPEEDS``."""
+    if getattr(rig, "frame", False):                        # task 0858b: an A-frame: up, tilt, down
+        from . import lifting_frame
+        return lifting_frame.propose(rig, values, target, clearance_mm, speeds)
     cur = {k: float(v) for k, v in values.items()}
     T = np.asarray(target, float)
     up = rig.up
@@ -810,13 +951,16 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     if -float(rig.hook_dir(cur) @ up) < 0.5:
         return Proposal(False, reason="The hoist does not lower the hook (its direction does not point down).")
     level = (T - pick) - float((T - pick) @ up) * up
+    if hi - lo < 1e-6:                                      # task 0833e: a hook fixed to the boom's end, no rope to pay out
+        return _propose_fixed(rig, cur, T, pick, float(clearance_mm), dict(
+            charts=charts, setup=setup, load_kg=load_kg, hook_block_kg=hook_block_kg), boom_m)
     if float(np.linalg.norm(level)) < STRAIGHT_MM:          # straight down (or up): the hoist only
         v = _hoist_for(rig, cur, zt)
         if not lo - 1e-6 <= v <= hi + 1e-6:
             return Proposal(False, reason="The hoist cannot reach the set-down point straight "
                                           + ("above" if v < lo else "below") + " the hook.")
         nxt = {hoist: v}
-        st = Step("lower" if zt < h0 else "hoist", "Lower" if zt < h0 else "Hoist", nxt, _seconds(rig, cur, nxt))
+        st = Step("lower" if zt < h0 else "hoist", "Lower" if zt < h0 else "Hoist", nxt, _seconds(rig, cur, nxt, speeds))
         now = dict(cur, **nxt)
         return Proposal(True, [st] if abs(v - cur.get(hoist, 0.0)) > 1.0 else [], "", notes, now)
     z_clear = max(h0, zt) + max(float(clearance_mm), 0.0)
@@ -827,7 +971,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     if v_up >= lo - 1e-6:
         if abs(v_up - now.get(hoist, 0.0)) > 1.0:
             nxt = {hoist: v_up}
-            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt)))
+            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt, speeds)))
             now.update(nxt)
     else:
         a0 = LR.hook_to(rig, pick + (z_clear - h0) * up, now, charts, setup, load_kg=load_kg,
@@ -840,7 +984,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             notes.append(f"The hook goes up only {ut.m((z_clear - h0) / 1000.0, 2)}: the hoist is at its top.")
             nxt = {hoist: lo}
         if nxt:
-            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt)))
+            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt, speeds)))
             now.update(nxt)
     # 2. where the hook goes, at the clearance height
     T_clear = T + (z_clear - zt) * up
@@ -866,7 +1010,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     vals = a.values
     if abs(vals.get(slew, now.get(slew, 0.0)) - now.get(slew, 0.0)) > 0.05:
         nxt = {slew: vals[slew]}
-        steps.append(Step("slew", "Slew", nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("slew", "Slew", nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     # 3. luff / telescope in pieces, the hoist keeping the hook at the clearance height
     boom = {}
@@ -876,7 +1020,8 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             boom[n] = vals[n]
     words = "Luff / telescope" if "tele" in role else ("Luff / fold" if "second" in role else "Luff")
     if boom:
-        total = _seconds(rig, now, dict(boom, **({hoist: vals[hoist]} if hoist in vals else {})))
+        total = _seconds(rig, now, dict(boom, **({hoist: vals[hoist]} if hoist in vals else {})),
+                         speeds)
         start = dict(now)
         for k in range(1, SUB + 1):
             f = k / SUB
@@ -885,15 +1030,15 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             hv = vals[hoist] if k == SUB and hoist in vals else _hoist_for(rig, q, z_clear)
             nxt[hoist] = min(max(hv, lo), hi)
             ease = "EASE_IN" if k == 1 else ("EASE_OUT" if k == SUB else "LINEAR")
-            steps.append(Step("luff", f"{words} {k}/{SUB}", nxt, round(max(total / SUB, 0.3), 2), ease))
+            steps.append(Step("luff", f"{words} {k}/{SUB}", nxt, _known(now, nxt, speeds, ease, round(max(total / SUB, 0.3), 2)), ease))
             now.update(nxt)
     elif hoist in vals and abs(vals[hoist] - now.get(hoist, 0.0)) > 1.0:
         nxt = {hoist: vals[hoist]}
-        steps.append(Step("luff", words, nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("luff", words, nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     if travel is not None:
         nxt = {travel[0]: travel[1]}
-        steps.append(Step("travel", "Travel", nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("travel", "Travel", nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     # 4. lower onto the set-down point
     v_down = _hoist_for(rig, now, zt)
@@ -903,7 +1048,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
                                       f"{ut.m((v_down - hi) * dz2 / 1000.0, 2)} above it.", notes=notes)
     if abs(v_down - now.get(hoist, 0.0)) > 1.0:
         nxt = {hoist: v_down}
-        steps.append(Step("lower", "Lower", nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("lower", "Lower", nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     err = float(np.linalg.norm(rig.hook(now) - T))
     if err > 50.0:

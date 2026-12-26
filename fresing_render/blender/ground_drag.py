@@ -526,6 +526,8 @@ class Ground:
         t0 = time.perf_counter()
         from . import maker_terrain
         self.scene = scene
+        skip = set(skip) | {c.part.name for c in scene.fresing.cables       # (task 0870b: a machine that lays cables drives on
+                            if c.a_kind == "GROUND" and c.part is not None}     # the ground they lie on, not over them)
         self.dg = bpy.context.evaluated_depsgraph_get()
         self.terrain = maker_terrain.current(scene)
         if self.terrain is not None and not any(o.visible_get() for o in maker_terrain.tiles(scene)):
@@ -1094,6 +1096,8 @@ class Drag:
         except Exception:
             before.put_back()                                      # never half a move
             raise
+        from . import maker_site
+        maker_site.machine_left(self.scene)                        # (the ground under a building it left or came into)
         STATS["release_s"] = time.perf_counter() - t0
         if self.times:
             STATS.update(steps=len(self.times), step_ms=1000 * float(np.median(self.times)),
@@ -1169,6 +1173,8 @@ def move(scene, objs, D: Matrix) -> None:
             o.matrix_world = D @ o.matrix_world
     bpy.context.view_layer.update()
     scene.fresing.bounds_valid = False
+    from . import floor_ways
+    floor_ways.touch(scene)                      # task 0866c: a prop put on the seabed too (a release, never a mouse move)
 
 
 # ------------------------------------------------------------------------------------- what a thing remembers

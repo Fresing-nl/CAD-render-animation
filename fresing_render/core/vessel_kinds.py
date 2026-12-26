@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import unicodedata
 from dataclasses import asdict, dataclass, fields, replace
 
 import numpy as np
@@ -42,7 +43,12 @@ CRUISE_SHARE = 0.9               # ``accel_s`` = from still to this share of her
 THRUSTERS = ("AZIMUTH", "TUNNEL", "SHAFT", "JET", "OUTBOARD")
 HULLS = {"mono": "one hull", "cat": "two hulls", "box": "a box"}
 G = 9.81
-HARDEST_TURN = {"planing": 0.7}  # of gravity, sideways, in her tightest turn at cruise speed; others 0.35
+EASY = 0.85                      # ``scaled`` keeps her turns and stops at this share of the hardest
+# kW on each m² of a propeller's disc: a GUESS of a usual size, from a few published pairs (KINDS-API.md)
+DISC_KW = {"AZIMUTH": 380.0, "TUNNEL": 330.0, "SHAFT": 335.0, "JET": 3000.0, "OUTBOARD": 1260.0}
+# of gravity, sideways, in her tightest turn at cruise speed; others 0.35. Planing: an 8 m RIB on trial banked 25 – 30° in
+# tight turns and lost her grip at 35 – 40°, and tan 35° = 0.7 (MAIB report on Milly, 2014, 1.8.4 – 1.8.5)
+HARDEST_TURN = {"planing": 0.7}
 HARDEST_STOP = {"planing": 0.5}  # the same for a crash stop; others 0.15
 
 
@@ -57,6 +63,11 @@ class Thruster:
     ahead: float
     port: float
     kw: float
+
+    @property
+    def diameter(self) -> float:
+        """m of her propeller (a jet: its impeller): a **guess**, a usual one for this power. No maker's number."""
+        return math.sqrt(4.0 * self.kw / (math.pi * DISC_KW[self.kind]))
 
 
 @dataclass(frozen=True)
@@ -73,7 +84,7 @@ class Kind:
     demi: float                  # m, one hull of two on the waterline (0: one hull)
     draught: float               # m, the hull body
     below: float                 # m that a keel, a skeg or thrusters reach further down
-    block: float                 # share of lwl x bwl x draught that the body fills
+    block: float                 # her water as a share of lwl x bwl x draught; legs and skegs count: can pass 1
     weight: float                # t, loaded as in the draught
     gm: float                    # m, roll stability (metacentre above the centre of gravity)
     roll_damping: float          # share of critical
@@ -188,11 +199,47 @@ def ship(kind: Kind) -> Ship:
                 decel=stop)
 
 
-def problems(kind: Kind) -> list:
-    """What cannot be right about these numbers, in plain sentences; none: []."""
+def limits(kind: Kind) -> list:
+    """What no file may hold, in plain sentences; none: []. The ONE list ``problems``, ``save`` and ``read`` go by: what
+    passes here is loaded as it was saved."""
     out = []
-    if not kind.gm > 0.0:
-        out.append("With this roll stability she turns over: it must be more than 0.")
+    for c in CONTROLS:
+        v = getattr(kind, c.key)
+        if c.key == "gm" and _number(v, -math.inf, 0.0) is not None:
+            out.append("With this roll stability she turns over: it must be more than 0.")
+        elif _number(v, c.low, c.high) is None:
+            what = _show(c, v) if _number(v, -math.inf, math.inf) is not None else "this"
+            out.append(f"{c.label}: {what} cannot be used, it must lie between {_show(c, c.low)} and {_show(c, c.high)}.")
+    for name, allowed in CHOICES.items():
+        if getattr(kind, name) not in allowed:
+            out.append(f"{_title(name)}: this choice is not known.")
+    for name in WORDS:
+        if _words(name, getattr(kind, name)) is None:
+            out.append(f"{_title(name)}: it must be one line of at most {LONGEST_TEXT} characters"
+                       + (", not empty." if name == "name" else "."))
+    if _thrusters([asdict(t) if isinstance(t, Thruster) else t for t in kind.thrusters]) is None:
+        out.append(f"Thrusters: at most {MOST_THRUSTERS}, each inside her length and beam and of at most "
+                   f"{ut.units.show_fixed(STRONGEST, 'power', stored='kW')}.")
+    return out
+
+
+def _hardest(kind: Kind) -> tuple:
+    """(sideways in a turn, in a crash stop) m/s²: more is a miracle for a vessel of this sort."""
+    return HARDEST_TURN.get(kind.wake, 0.35) * G, HARDEST_STOP.get(kind.wake, 0.15) * G
+
+
+def _least(kind: Kind, share: float = 1.0) -> tuple:
+    """(turning circle, stopping way) in ship lengths: the smallest at her usual speed."""
+    v2, (turn, stop) = (kind.cruise * KNOT) ** 2, _hardest(kind)
+    return 2.0 * v2 / (share * turn * kind.length), v2 / (2.0 * share * stop * kind.length)
+
+
+def problems(kind: Kind) -> list:
+    """What cannot be right about these numbers, in plain sentences; none: []. Numbers outside their ``limits`` come
+    first and alone: the rest is worked out from them."""
+    out = limits(kind)
+    if out:
+        return out
     if kind.length < kind.lwl or kind.beam < kind.bwl:
         out.append("She is longer or wider on the water than over all.")
     if 2.0 * kind.demi > kind.bwl:
@@ -204,12 +251,28 @@ def problems(kind: Kind) -> list:
         out.append(f"At this draught she pushes away {_t(kind.water)} of water, but she weighs {_t(kind.weight)}.")
     if kind.cruise > kind.top:
         out.append("Her usual speed is more than her top speed.")
-    v = kind.cruise * KNOT
-    if kind.turn_lengths and v * v / (kind.turn_lengths * kind.length / 2.0) > HARDEST_TURN.get(kind.wake, 0.35) * G:
-        out.append("Her turning circle is too small for her usual speed.")
-    if kind.stop_lengths and v * v / (2.0 * kind.stop_lengths * kind.length) > HARDEST_STOP.get(kind.wake, 0.15) * G:
-        out.append("She stops too hard for her usual speed: give her more ship lengths.")
+    turn, stop = _least(kind)
+    if 0.0 < kind.turn_lengths < turn:
+        out.append(f"Her turning circle is too small for her usual speed: give her at least {_lengths(turn)}.")
+    if 0.0 < kind.stop_lengths < stop:
+        out.append(f"She stops too hard for her usual speed: give her at least {_lengths(stop)}.")
     return out
+
+
+def _lengths(n: float) -> str:
+    return ut.units.show_fixed(math.ceil(n * 10.0) / 10.0, "ship_lengths", decimals=1)
+
+
+def _title(field: str) -> str:
+    return {c.key: c.label for c in CONTROLS}.get(field, field.replace("_", " ").capitalize())
+
+
+def _show(c, v: float) -> str:
+    if c.unit == "share":
+        return f"{v:.4g}"
+    if c.unit in ut.units.FIXED:
+        return ut.units.show_fixed(v, c.unit, stored="deg_min" if c.unit == "turn_rate" else None, trim=True)
+    return ut.units.show(v, c.unit, stored=c.stored, sig=4)
 
 
 def _t(tonnes: float) -> str:
@@ -223,13 +286,37 @@ def fit_weight(kind: Kind) -> Kind:
 
 def scaled(kind: Kind, length: float) -> Kind:
     """A bigger or smaller vessel of the same kind. Speeds and everything in ship lengths stay; power grows with the
-    square of her size, so she needs longer to get going and turns more slowly on the spot."""
+    square of her size, so she needs longer to get going and turns more slowly on the spot. A small boat at the same
+    speed cannot turn or stop in the same number of her lengths: her circle and her way then stay as many metres as the
+    water gives grip for."""
     if not (math.isfinite(length) and length > 0.0):
         raise KindError("Her length must be more than nothing.")
     s = length / kind.length
     size = {n: getattr(kind, n) * s for n in ("length", "beam", "depth", "lwl", "bwl", "demi", "draught", "below", "gm")}
-    return replace(kind, **size, weight=kind.weight * s ** 3, accel_s=kind.accel_s * s, spin=kind.spin / s,
-                   thrusters=tuple(replace(t, kw=t.kw * s * s) for t in kind.thrusters))
+    k = replace(kind, **size, weight=kind.weight * s ** 3, accel_s=kind.accel_s * s, spin=kind.spin / s,
+                thrusters=tuple(replace(t, kw=t.kw * s * s) for t in kind.thrusters))
+    turn, stop = _least(k, EASY)
+    return replace(k, turn_lengths=max(kind.turn_lengths, turn) if kind.turn_lengths else 0.0,
+                   stop_lengths=max(kind.stop_lengths, stop) if kind.stop_lengths else 0.0)
+
+
+def sizes(kind: Kind) -> tuple:
+    """(smallest, largest) length in m ``scaled`` can give her with every number inside its ``limits``."""
+    power = {"weight": 3.0, "spin": -1.0, **dict.fromkeys(
+        ("length", "beam", "depth", "lwl", "bwl", "demi", "draught", "below", "gm", "accel_s"), 1.0)}
+    low, high = 0.0, math.inf
+    for name, n in power.items():
+        v = getattr(kind, name)
+        if v > 0.0:
+            ends = sorted((q / v) ** (1.0 / n) if q > 0.0 else 0.0 if n > 0.0 else math.inf for q in RANGE[name])
+            low, high = max(low, ends[0]), min(high, ends[1])
+    for t in kind.thrusters:
+        if t.kw > 0.0:
+            high = min(high, math.sqrt(STRONGEST / t.kw))
+    for name, least in zip(("turn_lengths", "stop_lengths"), _least(kind, EASY)):
+        if getattr(kind, name):
+            low = max(low, least / RANGE[name][1])
+    return low * kind.length * (1.0 + 1e-9), high * kind.length * (1.0 - 1e-9)
 
 
 # ---- from the model ---------------------------------------------------------------------------------------------
@@ -283,6 +370,10 @@ def from_model(points, triangles, weight: float | None = None, z: float | None =
             w = _float_like(hull, again)
         notes.append("How deep she lies is not known: she floats as deep as this kind usually does. "
                      "Type her weight to have it read.")
+        if w.others:
+            both = " and ".join(f"at a height of {ut.units.show(q, 'distance', sig=3)} in the model ({_t(t)})"
+                                for q, t in ((w.z, w.weight), *w.others))
+            notes.append(f"More than one waterline fits this draught: {both}. The first is taken; her weight settles it.")
     known = weight is not None or z is not None      # else her draught, and so her weight, are only typical
     order = nearest(w.length, w.beam, w.draught if known else 0.0, w.hulls)
     base = BY_KEY[key or order[0]]
@@ -310,7 +401,7 @@ def _over_all(span: float, wet: float, usual: float) -> float:
 def _float_like(hull: Hull, k: Kind):
     """The water at the draught this kind has for her breadth."""
     wide = min(float(hull.hi[1] - hull.lo[1]), float(hull.hi[0] - hull.lo[0]) * k.beam / k.length)
-    high = float(hull.hi[2] - hull.lo[2])
+    high = hull.deck - hull.bottom                   # of the hull itself: no legs, no crane
     return hull.at_draught(min(k.draught * wide / k.beam, 0.8 * high))
 
 
@@ -353,27 +444,31 @@ CONTROLS = (
             "it"),
     Control("roll_damping", "Roll damping", "More", "share", "", 0.0, 1.0,
             "How quickly her rolling dies out: 0.05 for a round hull, 0.1 with a keel or two hulls"),
-    Control("below", "Keel or thrusters below the hull", "More", "distance", "m", 0.0, 20.0,
-            "How much further down a keel, a skeg or thrusters reach than the hull itself"),
+    Control("below", "Keel or thrusters below the hull", "More", "distance", "m", 0.0, 150.0,
+            "How much further down a keel, a skeg, thrusters or a jack-up's legs reach than the hull itself"),
     Control("depth", "Depth", "More", "distance", "m", 0.2, 60.0, "From the bottom of her hull up to the deck"),
     Control("lwl", "Length on the water", "More", "distance", "m", 1.0, 500.0, "The length of her waterline"),
     Control("bwl", "Beam on the water", "More", "distance", "m", 0.5, 100.0, "The breadth of her waterline"),
     Control("demi", "Beam of one hull", "More", "distance", "m", 0.0, 50.0,
             "A catamaran: how wide one of her two hulls is on the water. 0 = one hull"),
-    Control("block", "Fullness", "More", "share", "", 0.1, 1.0,
-            "How much of a box of her length, beam and draught her hull fills: 0.4 for a yacht, 0.9 for a barge"),
+    Control("block", "Fullness", "More", "share", "", 0.1, 3.0,
+            "How much of a box of her length, beam and draught her hull fills: 0.4 for a yacht, 0.9 for a barge. Legs, a "
+            "skeg or pontoons under the water count too: with them it can be more than 1"),
 )
 RANGE = {c.key: (c.low, c.high) for c in CONTROLS}
 CHOICES = {"hull": tuple(HULLS), "dp": ("none", "DP1", "DP2", "DP3"),
            "wake": ("displacement", "planing", "twin-hull", "tow"), "base": ("", *BY_KEY), "towed_by": ("", *BY_KEY)}
 WORDS = ("name", "what", "propulsion")
 MOST_THRUSTERS, STRONGEST = 12, 50_000.0
+LONGEST_TEXT = 200
 
 
 def text(kind: Kind) -> str:
     """An own kind as a file's text."""
     data = asdict(kind)
     del data["key"]
+    data.update({c.key: float(data[c.key]) for c in CONTROLS})           # numpy's numbers are none of JSON's
+    data["thrusters"] = [{q: v if q == "kind" else float(v) for q, v in t.items()} for t in data["thrusters"]]
     data["base"] = kind.base or (kind.key if kind.key in BY_KEY else "")
     return json.dumps({"format": FORMAT, "version": FORMAT_VERSION, "vessel": data}, indent=1, ensure_ascii=False) + "\n"
 
@@ -395,7 +490,6 @@ def read(txt: str) -> tuple:
         raise KindError("This vessel was made by a newer Fresing Render: update the app to use it.")
     key = raw.get("base")
     base = BY_KEY[key] if isinstance(key, str) and key in BY_KEY else BY_KEY["PSV"]
-    labels = {c.key: c.label for c in CONTROLS}
     got, notes = {}, []
     known = {f.name for f in fields(Kind)} - {"key"}
     notes += [f"'{str(k)[:40]}' is not known here: left out." for k in raw if k not in known]
@@ -404,19 +498,33 @@ def read(txt: str) -> tuple:
         if f == "thrusters":
             ok = _thrusters(v)
         elif f in RANGE:
-            low, high = RANGE[f]
-            ok = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and low <= v <= high else None
+            ok = _number(v, *RANGE[f])
         elif f in CHOICES:
             ok = v if isinstance(v, str) and v in CHOICES[f] else None
         else:
-            ok = " ".join(v.split())[:200] if isinstance(v, str) and v.strip() else None
+            ok = _words(f, v)
         if ok is None:
-            what = labels.get(f, f.replace("_", " ").capitalize())
-            notes.append(f"{what}: {'missing' if f not in raw else 'cannot be used'}, taken from "
+            notes.append(f"{_title(f)}: {'missing' if f not in raw else 'cannot be used'}, taken from "
                          f"“{base.name}”.")
         else:
             got[f] = ok
-    return replace(base, **{**got, "key": OWN, "base": base.key}), notes
+    return replace(base, **{"base": base.key, **got, "key": OWN}), notes
+
+
+def _number(v, low: float, high: float):
+    """``v`` as a float when it is a number from ``low`` to ``high``, else None."""
+    if isinstance(v, bool) or not isinstance(v, (int, float, np.integer, np.floating)) or not low <= v <= high:
+        return None
+    return float(v)
+
+
+def _words(field: str, v):
+    """``v`` when it is one line of text a file can hold, else None. Only the name must not be empty."""
+    if not isinstance(v, str) or len(v) > LONGEST_TEXT or (field == "name" and not v.strip()):
+        return None
+    if any(unicodedata.category(c) in ("Cc", "Cs", "Zl", "Zp") for c in v):
+        return None
+    return v
 
 
 def _thrusters(raw):
@@ -426,23 +534,25 @@ def _thrusters(raw):
     for t in raw:
         if not isinstance(t, dict) or t.get("kind") not in THRUSTERS:
             return None
-        n = [t.get(k) for k in ("ahead", "port", "kw")]
-        if any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in n):
+        n = [_number(t.get(k), *span) for k, span in (("ahead", (-1, 1)), ("port", (-1, 1)), ("kw", (0, STRONGEST)))]
+        if None in n:
             return None
-        if not (abs(n[0]) <= 1.0 and abs(n[1]) <= 1.0 and 0.0 <= n[2] <= STRONGEST):
-            return None
-        out.append(Thruster(t["kind"], *map(float, n)))
+        out.append(Thruster(t["kind"], *n))
     return tuple(out)
 
 
 def save(folder: str, kind: Kind) -> str:
-    """Writes an own kind as ``<name>.frvessel`` into ``folder``; the path."""
+    """Writes an own kind as ``<name>.frvessel`` into ``folder``; the path. A number outside its ``limits`` is refused here,
+    in words: nothing is written that would come back changed."""
     from .locations import _bad_name
     name = (kind.name or "").strip()
     bad = "Give the vessel a name" if not name else "A name cannot hold / or \\" if "/" in name or "\\" in name else \
         _bad_name(name)
     if bad:
         raise KindError(bad)
+    wrong = limits(kind)
+    if wrong:
+        raise KindError(" ".join(wrong))
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, name + EXT)
     tmp = path + ".tmp"

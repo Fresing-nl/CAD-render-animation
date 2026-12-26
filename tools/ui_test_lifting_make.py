@@ -42,7 +42,6 @@ GUIDE_SHOT = os.environ.get("UITEST_GUIDE_SHOT", "")      # where to put the gui
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_lifting_make.log"), "w")
 RESULTS = []
-WAS = []
 S = {}
 LIB_ROOT = tempfile.mkdtemp(prefix="fr make lib é ")          # a space and an accent, as on the owner's PC
 
@@ -164,7 +163,7 @@ def s_start():
     log("extension", pkg())
     press("ESC")                                      # the splash screen first (CLAUDE.md 8)
     L().set_understood(True)
-    WAS.append(copy.deepcopy(mod("blender.locations").state()["mine"]))
+    S["mine"] = copy.deepcopy(mod("blender.locations").state()["mine"])        # (put back at the end)
     mod("blender.locations").set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
     return 2.0
 
@@ -378,15 +377,15 @@ def s_cancelled():
           f"{made_items()} vs {S['before']}")
     check("the panel says it was cancelled", "cancelled" in O().STATE.get("message", ""), O().STATE.get("message", ""))
     bpy.context.preferences.system.use_region_overlap = True        # put back (CLAUDE.md 8: preferences are saved)
+    loc = mod("blender.locations")                    # the user's own folders too: the next test of the job starts with them
+    loc.set_mine_root("")
+    loc.state()["mine"].update(S["mine"])
+    loc.save_state()
     return 0.5
 
 
 @step
 def s_finish():
-    if WAS:                                           # (the next test in this settings folder: its first start's own folders)
-        loc = mod("blender.locations")
-        loc.state()["mine"] = WAS[0]
-        loc.save_state()
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()

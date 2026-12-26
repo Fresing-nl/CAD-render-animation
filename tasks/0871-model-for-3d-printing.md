@@ -1,6 +1,6 @@
 # 0871 – A scale model for the 3D printer
 
-**Who:** worker · **Model:** Opus · effort High (a bad file is only seen after hours of printing) · **Status:** running · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (a bad file is only seen after hours of printing) · **Status:** done (24 Dec) · **Branch:** the session's
 **Started by:** lead, 23 Dec 2026 · **In the app by 2 January 2027.** The rules of 0868 hold.
 **Area:** new `core/print_model.py`, `blender/print_model.py`, `ops_print_model.py`, their window; one entry in the File menu beside Export mesh (0395); reads `core/hidden_inside.py`
 
@@ -35,3 +35,65 @@ A machine of 10 – 100 m becomes a model of 200 – 300 mm that a printer can m
 **Done when:** an invented tracked machine at 1 : 100 and 1 : 150: with tilting track sets, a digging boom that goes up and down and a crane that slews, lifts and bends, closed, sliced without a warning, pictures in the report · guide "Print your machine", tour stop, PC-check line · one green `[full run]`, `changes/0871.md`, queued.
 
 **For the owner afterwards:** the gap test strip, then one track set with its pivot and the crane, then the big pieces.
+
+## Report (24 Dec 2026)
+
+File > **Model for 3D printing…** is in the app. The invented tracked machine (`test_print.step`, ten joints) comes out at 1 : 100
+and 1 : 150 with every joint working: four track sets tilt, the digging boom and the cable guide go up and down, the crane
+slews, lifts and bends, the hook hangs on a thread. Pictures: `tasks/0871/poses.jpg` (two poses of the 1 : 100 model),
+`tasks/0871/sheet.jpg` (the picture sheet that comes with the files).
+
+**How it works:** exact solids (no voxels) in a program of its own beside the app, so Blender stays usable, with progress and Cancel.
+A hinge is a tongue between two cheeks with a pin (M2 screw ★, 1.75 mm filament, 2 mm rod, or printed in place), a track set a loose
+pivot that also leans 3°, a slewing joint a turntable with a screw, a slide a tongue in a slot, a hook two eyes and a thread.
+The limits are stops. What is made thicker, left out or too small stands in the window before anything is made.
+
+| Asked | Measured (4-core web machine) |
+| --- | --- |
+| Every joint through its whole range, gap 0.2 mm | least room 0.187 – 0.200 mm in all nine pinned joints at both scales; the independent tester measured the same with its own code |
+| Eyes thicker than the scale | 1 : 100: 5.4 – 7.6 mm, the CAD's own size is enough; 1 : 150: at least 5.2 mm (the scale gives 4.0 – 5.6) |
+| Stands by itself | in every pose: 36 mm to spare at 1 : 100, 24 mm at 1 : 150 |
+| Closed, sliced without a warning | PrusaSlicer 2.7.2 (no window) and trimesh: every file at both scales, by colour group and by sub-assembly (15 + 15 + 33 + 24 pieces), base plate with trench too |
+| 2,000 parts in 5 min | 217 s for a worst case (2,000 parts strewn through each other; 1,207 s before the test), 14 s for an orderly one; 10,000 copies on a deck 48 s |
+| Memory at 300 mm | 582 MB, 35 s (1 : 108). There is no fineness in mm: solids are exact, only surfaces are thinned by at most 0.025 mm (0.06 with 1,200 parts and more). The worst case above took 1.5 GB |
+
+**Makers' numbers used.** Bambu Lab H2S 340 × 320 × 340, the strip its maker keeps free left out, layer 0.04 – 0.14 with the 0.2 nozzle: the maker's
+[own profile](https://raw.githubusercontent.com/bambulab/BambuStudio/master/resources/profiles/BBL/machine/Bambu%20Lab%20H2S%200.4%20nozzle.json),
+[product page](https://bambulab.com/en-gb/h2s), [line width](https://wiki.bambulab.com/en/software/bambu-studio/parameter/line-width) ·
+resin: Formlabs [Form 4 design guide](https://formlabs.com/asia/blog/design-guide-form4) and
+[specifications](https://formlabs.com/global/support/Design-specifications-for-3D-models-Form-4-generation/) ·
+powder: Formlabs [Fuse SLS guide](https://formlabs.com/white-papers/fuse-series-sls-design-guide/),
+[HP MJF handbook](https://www.protolabs.com/media/sq1l5it2/hp_mjf_handbook.pdf). The build spaces of the resin and powder printers
+are common round sizes, **not** a maker's number.
+
+**The independent tester** (a subagent that did not write the code) found 16 faults while my own tests were green. Mended, each main
+one with a test (`tests/test_print_pieces.py`, `test_print_joints.py`): room for a hinge could cut the boom off its own eye without a
+word · pieces that touch nothing were not named (now a small bridge, or a line "nothing holds it") · pockets left films of
+0.1 mm · two joints on one pin were made into each other · a table that turns only ±30° was refused · control characters in a
+name stopped the export · two pieces with one file name on Windows · a 2 mm band in which a piece was neither cut nor laid ·
+crumbs inside a file · corners that fall together in an STL's 32 bits · text on a plate too small for it · the CAD's pin
+missing at a joint that stays stiff · and the speed above. What held: 100,000 parts under 2 mm (5 s), open plates, a part inside
+out, a mirrored one, shared faces, a 1 mm wire at 1 : 200, letters in the base plate.
+
+**Not tried, and only you can:** Bambu Studio itself (the 3MF was built after the maker's own reader and opens in PrusaSlicer
+and trimesh with names and colours) · a real print: every gap and pin comes from numbers, not from plastic · the Windows app by
+hand (GitHub runs the PC-check line there).
+
+**Left open**
+- Films under 0.3 mm stay on 10 – 40 mm² of a few pieces (the digging chain at 1 : 150 the most); the printer may leave them open there.
+- The crane's knuckle runs against its own boom at −80°, as in the CAD: the sheet says so.
+- Hoses, cables and cylinders between two parts that move are left out: a print cannot make them follow.
+- The belts do not run (as asked), and colours come out as one filament each.
+- A model where everything runs through everything comes out in few pieces: what cannot be put in is printed in one.
+
+**For you, in this order:** 1. "Gap test - print this first": type the gap that turned well in the window. 2. One track set with its pivot, and
+the crane. 3. The big pieces.
+
+**Runs on GitHub:** four full runs. The first was red: my own – the result window drawn before anything was made,
+the guide section in a file of its own, a recorded list – and two not from this task (the workshop generator's time box, the crane
+set-up window after a fixed 3 s); the second green (174 jobs, 14.4 min). It also brings the search word "sea waves", whose guide test
+turned train 0.2.661 red. **Sent back once** by the train (24 Dec): this task's lines in section 3 of `CLAUDE.md` met other tasks'.
+`main` merged, its `CLAUDE.md` taken, the lines moved to `tasks/layout/0871.md`. Third full run 51619845343 (merged code) red: `heavy.web3d_turn`
+(Chromium did not start in 30 s; green when run again) and the real-app test `locations`, twice – a real cause, not chance: `liftingmake` leaves its
+temporary folder in the settings, and this task's new tests made the planner put it before `locations`. `tools/ci_real_app.py` now gives
+`locations` a first start of its own, as `start` has; fourth full run 51628743819 green (175 jobs; 54 min, GitHub was busy). **Subagents:** one (the tester). **Model · effort:** Opus · High, right for this one (new geometry).

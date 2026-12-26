@@ -9,7 +9,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("soil", "Live ground", "test_soil.step", added="next", order=618)
+@tour_set("soil", "Live ground", "test_soil.step", added="0.2.676", order=618)
 def build_soil(b: Build):
     """The trencher's and the excavator's joints, their digging parts ticked, wet sand, the film "Dig and trench"."""
     from mathutils import Matrix, Vector
@@ -65,9 +65,9 @@ stop("soil", MOTION, "soil", "Live ground: two machines dig",
      "the skids leave their marks. Behind it the excavator's bucket digs a hole and heaps the soil up in front of it (it does "
      "not lift soil along yet). A bar in the panel counts "
      "the pictures that are worked out; then the film jumps to any moment at once.",
-     where=places.where("FRESING_PT_soil"), animation="Dig and trench", play=True, since="next", check=_check_film, order=989)
+     where=places.where("FRESING_PT_soil"), animation="Dig and trench", play=True, since="0.2.676", check=_check_film, order=989)
 
 stop("soil_hand", MOTION, "soil", "Live ground: dig by hand",
      "Nothing is built here. Open 4 Motion > Joints, pick Trencher and drag its slider: the share digs on while you drag. "
      "Ctrl+Z puts the machine and the ground back. Smooth again takes away all you dug by hand.",
-     where=places.where("FRESING_PT_soil"), since="next", check=_check_hand, order=989.5)
+     where=places.where("FRESING_PT_soil"), since="0.2.676", check=_check_hand, order=989.5)

@@ -18,7 +18,7 @@ import numpy as np
 VERSION = 1                  # raise when a picture's shapes, colours or view change: the cache makes them again
 SIZE = 256                   # one size: the window's cells and the strip scale it down
 
-KINDS = ("environment", "prop")
+KINDS = ("environment", "prop", "part")
 
 # what one picture of a layout shows (``surroundings.build``): the roles drawn, the machine's stand-in
 ENV_ROLES = ("floor", "structure", "contents", "shell", "rim", "back", "side", "brand")      # not "lights" (emitters), not "high" (trusses over it)
@@ -26,7 +26,7 @@ MACHINE = (3.0, 2.0, 2.5)    # the machine the layout is made round (m), drawn a
 MACHINE_RGB = (0.70, 0.75, 0.82)
 DETAIL = {"WAREHOUSE": "SIMPLE"}   # its ~10,000 detailed shelf boxes took 1 s to draw; the simple racks read the same
 
-VIEW = {"environment": (-32.0, -34.0), "prop": (-30.0, -18.0)}   # a negative look down = from above (lifting_pictures._view)
+VIEW = {"environment": (-32.0, -34.0), "prop": (-30.0, -18.0), "part": (-35.0, -24.0)}   # a negative look down = from above (lifting_pictures._view)
 WINDOW = {"DECK": (-18.0, 10.0, -11.0, 11.0, -3.5), "QUAY": (-20.0, 20.0, -16.0, 14.0, -4.0)}   # x0 x1 y0 y1 z0 (the shed behind left out)
 WATER = {"DECK": (-18.0, 10.0, -14.0, 14.0, -3.0), "QUAY": (-20.0, 20.0, 8.0, 14.0, -3.0)}      # x0 x1 y0 y1 z
 
@@ -92,7 +92,36 @@ def known(mat: str) -> bool:
 
 
 def key(kind: str, code: str) -> str:
+    """A part of the library (task 0859b): with its kind's version, so a kind that draws another shape gets a new picture."""
+    if kind == "part":
+        from . import parts
+        k = parts.kinds().get(code)
+        return f"part/{code}.{k.version if k is not None else 0}"
     return f"{kind}/{code}"
+
+
+# the parts library (task 0859b): the flat colour of a look without a RAL colour, by its material
+METAL = {"galvanized": (0.68, 0.70, 0.71), "steel_machined": (0.62, 0.64, 0.66), "zinc_plated": (0.72, 0.73, 0.74),
+         "rubber_black": (0.13, 0.13, 0.14)}
+
+
+def part_look(look) -> tuple:
+    """The flat colour of a ``core.parts.Look``."""
+    from . import ral
+    got = ral.parse_colour(look.colour) if look.colour else None
+    return got[1] if got else METAL.get(look.material, GREY)
+
+
+def part_settings(kind) -> dict:
+    """The settings a kind is drawn with: its start, a long thin one shortened so it is more than a line."""
+    from .parts import shapes
+    s = kind.settle(kind.start).s
+    f = next((f for f in kind.fields if f.key == "length"), None)
+    if f is None or f.lo is None:
+        return s
+    v = np.concatenate([shapes.mesh_of(p).v for ps in kind.parts(s).values() for _look, p in ps.values()])
+    size = sorted(v.max(axis=0) - v.min(axis=0))
+    return kind.with_(s, length=4 * size[1]).s if size[2] > 5 * size[1] and size[2] > 0.9 * s["length"] else s
 
 
 def file_name(k: str) -> str:

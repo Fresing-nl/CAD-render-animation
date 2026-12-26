@@ -63,7 +63,7 @@ FAMILY_WORKSPACES = {
     "animation": _WORK + ("lifting",),
     "video": _WORK,
     "queue": _WORK + ("client", "lifting"),
-    "web": ("cnc", "offshore", "product"),
+    "web": ("cnc", "offshore", "product", "lifting"),
     "house": (),
     "lifting": ("lifting",),                 # task 0201: only its own workspace (and All functions, Full access)
     "help": _WORK + ("client", "lifting"),
@@ -126,6 +126,7 @@ READING = {
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
+    "print-window", "print-gap", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)

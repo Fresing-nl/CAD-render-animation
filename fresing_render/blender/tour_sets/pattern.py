@@ -10,7 +10,7 @@ from ..tour import ALL, Build, MOTION, _camera, _check, _ob, _shot, _studio, _up
 DIST = 12.0                         # metres between the cranes' middles
 
 
-@tour_set("pattern", "Copies in a pattern", "test_crane_a.step", added="0.2.639", order=625)
+@tour_set("pattern", "Copies in a pattern", "test_crane_a.step", added="0.2.639", changed="0.2.685", order=625)
 def build_pattern(b: Build):
     """The crane with the crane lesson's joints: a row of four – three light copies, the last made a working copy with
     its boom up 25° –, and the original's boom up 10°, which the light copies show too."""

@@ -10,6 +10,8 @@ import time
 
 import pytest
 
+import search_judge as SJ
+
 from fresing_render.core import app_search as A
 from fresing_render.core import functions as F
 from fresing_render.core import guide_search as GS
@@ -49,12 +51,25 @@ def _rank(rows, want) -> int:
     return 0
 
 
-def test_every_question_finds_its_function_or_section_in_the_top_3(idx):
+def _app_failures(index, sections, questions) -> list:
+    """A message for every question whose function or section is not in the app's top 3 (task 0880c)."""
+    out = []
+    for q, want in questions:
+        rows = index.find(q)
+        where = _rank(rows, want) or SJ.NOT_FOUND
+        if where <= SJ.TOP:
+            continue
+        front = [f"{r.kind} “{r.title[:40]}” (#{r.guide}, {r.score} points)" for r in rows[:min(where - 1, SJ.TOP)]]
+        fixed = A.Index(SJ.with_line(sections, q, want), F.FUNCTIONS.values(), index.steps)
+        out.append(SJ.report(q, want, where, front, _rank(fixed.find(q), want) or SJ.NOT_FOUND))
+    return out
+
+
+def test_every_question_finds_its_function_or_section_in_the_top_3(idx, sections):
     qs = json.load(open(QUESTIONS, encoding="utf-8"))
     assert len(qs) >= 72
-    bad = [(q, _rank(idx.find(q), want), [r.title[:30] for r in idx.find(q)[:3]]) for q, want in qs
-           if not 0 < _rank(idx.find(q), want) <= 3]
-    assert not bad, bad
+    bad = _app_failures(idx, sections, qs)
+    assert not bad, f"not in the app's top 3:{''.join(bad)}"
 
 
 def test_the_first_row_is_the_guides_own_first_answer(idx, sections):

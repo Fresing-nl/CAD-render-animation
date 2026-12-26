@@ -161,7 +161,7 @@ def page(scene, folder: str, size: int = 256) -> dict:
 
 
 @tour_set("lifting_wrap_spreader", "Lifting plan, slings round a part from a spreader", "test_wrap.step",
-          added="0.2.590", changed="0.2.625", order=606)
+          added="0.2.590", changed="0.2.663", order=606)
 def build_lifting_wrap_spreader(b: Build):
     """Task 0655d: the box beam on a quayside yard under the SB-10, its two web slings choked round it 2 m either side
     of its middle, hung on the hook of the AT-40 behind it; the camera looks at the beam, the spreader and the hook."""

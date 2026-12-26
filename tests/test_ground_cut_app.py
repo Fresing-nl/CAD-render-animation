@@ -108,8 +108,8 @@ def doubled(sc, ob, most=0.02) -> float:
 
 
 def test_on_a_terrain_with_the_film(sc):
-    maker_terrain.set_up_test(sc)
     X.add_joints(sc)
+    X.make_ground(sc, lambda: maker_terrain.set_up_test(sc))
     X.set_up(sc)
     assert film(sc) == []
     p = C._PLANS[sc.session_uid]
@@ -211,8 +211,8 @@ def test_live_ground_without_a_gap(sc):
 
 def test_the_depth_line_follows(sc):
     """The number is the depth: a cable 0.3 m higher makes it 0.3 m less."""
-    maker_terrain.set_up_test(sc)
     X.add_joints(sc)
+    X.make_ground(sc, lambda: maker_terrain.set_up_test(sc))
     X.set_up(sc)
     film(sc)
     sc.frame_set(48)
@@ -400,8 +400,8 @@ def test_round_a_bend(sc):
 
 def test_plants_on_the_opening_go(sc):
     from fresing_render.blender import maker_scatter
-    maker_scatter.set_up_test(sc)
     X.add_joints(sc)
+    X.make_ground(sc, lambda: maker_scatter.set_up_test(sc))
     X.set_up(sc)
     assert film(sc) == []
     sc.frame_set(48)
@@ -453,8 +453,8 @@ def bare_edge(sc, tol=2e-3) -> list:
 
 def test_the_whole_edge_has_a_wall(sc):
     """Found in the clip: in two of 126 pictures the back and the side wall left 3 cm open at their corner."""
-    maker_terrain.set_up_test(sc)
     X.add_joints(sc)
+    X.make_ground(sc, lambda: maker_terrain.set_up_test(sc))
     ops_soil.tick(sc, [named(sc, "TRACK L"), named(sc, "TRACK R")], press=True)
     ops_soil.tick(sc, [named(sc, "CHAIN")])
     X.set_up(sc)
@@ -470,8 +470,8 @@ def test_the_whole_edge_has_a_wall(sc):
 
 def test_a_model_update_and_a_part_taken_away(sc):
     from fresing_render.blender import build, reimport, remove
-    maker_terrain.set_up_test(sc)
     X.add_joints(sc)
+    X.make_ground(sc, lambda: maker_terrain.set_up_test(sc))
     X.set_up(sc)
     film(sc)
     sc.frame_set(48)

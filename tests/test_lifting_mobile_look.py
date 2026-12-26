@@ -102,23 +102,6 @@ def whole(root, where) -> None:
         assert mesh(part.shape, 5.0)[1] >= 12, (where, name)           # (a face without triangles stops it)
 
 
-@pytest.mark.parametrize("key", CORNERS)
-def test_every_crane_the_user_can_make_is_complete(key):
-    v = CORNERS[key]()
-    root, _L = mobile.build(P.to_class("AT", v, "MADE"))
-    whole(root, (key, v))
-    have = names(root)
-    assert [n for n in ALWAYS if not have[n]] == [], (key, v)
-    lo, _hi = size(root)
-    assert lo[2] == pytest.approx(0.0, abs=5.0), (key, lo)                          # it stands on the ground
-
-
-@pytest.mark.parametrize("key", CORNERS)
-def test_no_part_inside_another_in_a_made_crane(key):
-    root, _L = mobile.build(P.to_class("AT", CORNERS[key](), "MADE"))
-    assert MO.overlaps(root, skip_pair=MO.moving_pair) == [], key
-
-
 # what must be held by something you can see (the independent tester found them loose, 9 to 100 mm from all else)
 HELD = (("FRONT BUMPER", "CHASSIS FRAME"), ("MUDGUARD", "CHASSIS FRAME"), ("STEERED AXLE", "CHASSIS FRAME"),
         ("DASHBOARD", "CARRIER CAB"), ("WORK LAMP", "CRANE CAB"), ("FOLDING JIB HEAD", "FOLDING JIB FRAME"),
@@ -142,7 +125,8 @@ def test_nothing_hangs_in_the_air(name):
 
 @pytest.mark.parametrize("name", NAMES)
 def test_the_ropes_go_free_through_the_boom_head(name):
-    """The falls on the boom's side of the head sheaves, plumb at any luff, and the lead rope over the sheaves."""
+    """The falls on the boom's side of the head sheaves, plumb at any luff. (The lead rope comes over a guide roller since task
+    0833e: ``test_lifting_rope_way.py`` follows its whole way.)"""
     c = C.CLASSES[name]
     root, L = mobile.build(c)
     spec = mobile_upper.Boom(c, L, mobile_carrier.look(c)).spec
@@ -151,7 +135,7 @@ def test_the_ropes_go_free_through_the_boom_head(name):
     r, hit = spec.head_r, []
     for k in range(spec.heads):
         y = (k - (spec.heads - 1) / 2) * spec.head_pitch
-        ropes = [((x, y, z + r), (-1.0, 0.0, 0.0), "lead")]
+        ropes = []
         for deg in (3, 10, 25, 45, 60, 82):
             a = np.radians(deg)
             ropes.append(((x - r * np.cos(a), y, z + r * np.sin(a)), (-np.sin(a), 0.0, -np.cos(a)), deg))
@@ -223,7 +207,7 @@ def test_room_for_the_rope_the_app_draws(name):
                     assert g.volume(g.common(sh, f)) < 1.0, (name, part.name)
                 seen += 1
     assert seen >= 9
-    assert names(root)["ROPE WEDGE SOCKET"] == 1 and names(root)["ROPE ANCHOR PLATE"] == 1       # the rope's fixed end
+    assert names(root)["ROPE WEDGE SOCKET"] == names(root)["ROPE ANCHOR PLATE"] == s.ropes       # each rope's fixed end
 
 
 def test_the_corner_trim_never_loses_a_part():

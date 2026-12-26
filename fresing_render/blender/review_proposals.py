@@ -345,10 +345,11 @@ def _pre_checks(scene, recs: list) -> list:
             return [C.check("limits", C.LOOK, "Not tried on the model now: a try is open or an animation is built")]
         try:
             for f, x in lims.items():                      # one value after the other: a try holds one
+                j = joints.find(scene, first["thing"])     # (a try may change the joint list)
                 RT.open_try(scene, "joint", j, f, x, show=False)
                 try:                      # each comes merged already: one line of a kind, but both limits' own remarks
                     said = {(c["id"], c["level"], c["says"] if c["id"] == "limits" else "") for c in out}
-                    out += [c for c in RM.checks(scene, RM.find_step(scene, "joint", j.name))
+                    out += [c for c in RM.checks(scene, RM.find_step(scene, "joint", first["thing"]))
                             if (c["id"], c["level"], c["says"] if c["id"] == "limits" else "") not in said]
                 finally:
                     RT.reset_try(scene)
@@ -658,7 +659,7 @@ def _look(scene, thing: str, v: dict, notes: list) -> None:
 
 def _set(scene, rec: dict, notes: list, undo: list) -> None:
     """One value, with the app's own function for it."""
-    from . import helper, joints, logic, review_motions
+    from . import animation, helper, joints, logic, review_motions
     s = scene.fresing
     p, f, v = rec["p"], rec["p"]["field"], rec["p"]["value"]
     thing = p["thing"]
@@ -701,6 +702,11 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
         objs = helper.objects(scene, thing)
         was = {h: [o.name for o in objs if bool(o.get("fr_hidden")) == h] for h in (True, False)}
         logic.set_hidden_many(objs, bool(v))
+        if animation.has_keys(scene):              # (task 0835k: Stop puts back what Build remembered)
+            note = (f"The animation '{s.anim_baked}' is built: Stop "
+                    + ("shows the hidden parts again" if v else "puts the parts back as Build found them"))
+            if note not in notes:
+                notes.append(note)
         undo.append(lambda: [logic.set_hidden_many([scene.objects[n] for n in was[h]], h) for h in was if was[h]])
     elif f == "material":
         undo.append(_looks_back(scene, thing))
@@ -783,7 +789,8 @@ def _film(scene) -> dict:
     from . import animation
     on = animation.has_keys(scene)
     return {"name": scene.fresing.anim_baked if on else "", "stale": on and animation.is_stale(scene),
-            "frame": scene.frame_current, "range": (scene.frame_start, scene.frame_end)}
+            "frame": scene.frame_current, "range": (scene.frame_start, scene.frame_end),
+            "camera": {o.name: o.matrix_basis.copy() for o in scene.objects if o.get("fr_anim_camera")}}
 
 
 def _inventory(scene) -> tuple:
@@ -804,9 +811,15 @@ def _film_back(scene, film: dict, card: dict) -> str:
     if now["name"] == was and not built:
         return ""
     said = ""
+
+    def camera_back():                                     # the app's own film camera, moved by a Build (task 0856b)
+        for name, place in film["camera"].items():
+            if name in scene.objects:
+                scene.objects[name].matrix_basis = place
     if not was:
         if now["name"]:
             animation.clear_keys(scene)
+            camera_back()
         scene.frame_start, scene.frame_end = film["range"]
         if scene.frame_current != film["frame"]:
             scene.frame_set(film["frame"])
@@ -820,6 +833,8 @@ def _film_back(scene, film: dict, card: dict) -> str:
     try:
         if a is None:
             raise RuntimeError("it is no longer in the project")
+        animation.clear_keys(scene)
+        camera_back()                                      # (before: a film that flies it writes its own keys)
         animation.bake(scene, a)
         scene.frame_set(film["frame"])
         if film["stale"]:

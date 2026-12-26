@@ -32,8 +32,9 @@ def build(c: C.Mobile, light: bool = False):
     lk = mobile_carrier.look(c)
     mobile_carrier.build(root, c, p, lk, light)
     tip = mobile_upper.build(root, c, L, lk, light)
-    rs = p["sheave_r"]
+    rs = p["head_sheave_r"]
     K.hook_tree(tip, p["sheave"], rs, p["d0"], c.block_h, max(7.0, 0.035 * rs), H.spec_of(c), swings=1, light=light,
                 fixed_end=True)
     mobile_upper.cylinder(root, L, light)
+    K.seat(root)
     return root, L

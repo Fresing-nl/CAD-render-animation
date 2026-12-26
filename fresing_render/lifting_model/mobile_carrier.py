@@ -654,7 +654,7 @@ def boom_rest(car: Asm, c, p, light: bool) -> None:
     """The stand the boom lies on when the crane travels: between the bonnet and the cab, a rubber pad 8 mm under the
     boom, no lips (the boom slews over it)."""
     x0, x1 = p["hood"]
-    zb = p["zp"] - c.boom_h / 2 - 8.0
+    zb = p["zp"] - 8.0
     # right behind the bonnet (without one: the cab), else as far back as the deck between the outrigger boxes and the
     # upper works' swing leave room
     x = (x0 if x1 - x0 >= 450.0 else x1) - 150.0

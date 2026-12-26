@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-import math
-
 import bpy
 
 from . import animation, joints
@@ -14,6 +12,7 @@ MODEL = "test_ground_cut.step"
 ANIMATION = "Look into the trench"
 PIN = (-2.5, 1.15)                    # m, x and z the boom turns about (as in the model's maker)
 FOOT = -1.9085                        # m, the slot's bottom under the ground
+BURIED = ("BOOM", "CHAIN", "CABLE GUIDE", "CABLE 1", "CABLE 2", "CABLE 3")
 WAY = 7.0                             # m the machine drives
 
 
@@ -56,15 +55,28 @@ def camera_place() -> tuple:
     return Vector((WAY - 6.4, -11.4, 5.0)), Vector((WAY - 2.6, 0.0, -0.45))
 
 
+def make_ground(scene, make):
+    """``make()`` with everything that lies in the ground hidden: a new ground lies at the lowest point of what is shown of
+    the machine (task 0834c) – here its tracks."""
+    from . import logic
+    buried = [named(scene, n) for n in BURIED]
+    logic.set_visible_flags_many(buried, True)
+    try:
+        return make()
+    finally:
+        logic.set_visible_flags_many(buried, False)
+        bpy.context.view_layer.update()
+
+
 def set_up_test(scene, seconds: float = 6.0):
     """On a still terrain: the slot is drawn as deep as the chain goes, no live ground."""
     from . import maker_terrain
-    t = maker_terrain.make(scene, 80.0, 60.0, 0.5)
+    add_joints(scene)
+    t = make_ground(scene, lambda: maker_terrain.make(scene, 80.0, 60.0, 0.5))
     t.stamps[:] = []                                                  # (grass right up to the machine, no pad)
     t._refresh(t._all())
     maker_terrain.update(scene)
     maker_terrain.take_the_floor(scene)
-    add_joints(scene)
     set_up(scene)
     return add_animation(scene, seconds)
 

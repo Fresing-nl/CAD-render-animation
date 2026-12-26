@@ -97,6 +97,8 @@ def _stub_terrain():
                                                                          summary)
     m.fit_pad = lambda scene: m.calls.append(("fit_pad",)) or True
     m.pad_off = lambda scene: m.off
+    m.pad_step = lambda scene: m.step                        # task 0834c: how far the machine stands over its pad, m
+    m.step = 0.0
     m.pad_settings = lambda scene: {"margin": 2.0, "slope": 6.0}
     m.set_pad = lambda scene, **kw: m.calls.append(("set_pad", kw))
     m.slot_colour = lambda scene, i: tuple(c / 255 for c in list(T.KINDS.values())[i].colour)
@@ -538,6 +540,11 @@ def test_the_page_draws_with_and_without_a_terrain(mt, mode):
     mt.off = True
     text = " | ".join(_draw(sc))
     assert "The machine has moved off its pad" in text
+    mt.step = 1.25                                          # task 0834c: over its pad
+    text = " | ".join(_draw(sc))
+    assert "The machine stands 1.25 m over its pad" in text
+    mt.step = -0.04
+    assert "under its pad" in " | ".join(_draw(sc))
 
 
 def test_the_look_row_pick_app_look_and_the_kind_offer(mt):
@@ -554,7 +561,7 @@ def test_the_look_row_pick_app_look_and_the_kind_offer(mt):
     assert "Look: Gravel path 2 m" in out and "App look" in out and "op:terrain_app_look" in out
     assert "repeats every 0.3 m" in text and "Looks like gravel – make it Gravel" in out
     mt.look["problem"] = "Its material is no longer in this project"
-    assert "no longer in this project" in " | ".join(_draw(sc))
+    assert "no longer in this project" in " ".join(_draw(sc))             # (on as many lines as it needs, 0834h)
     sc.fresing.maker.mode = "SIMPLE"
     assert "Pick…" not in _draw(sc)
     assert bpy.ops.fresing.terrain_app_look(index=2) == {"FINISHED"} and ("app_look", 2) in mt.calls

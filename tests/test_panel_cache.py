@@ -169,3 +169,110 @@ def test_hidden_in_use_makes_no_whole_scene_pass():
         workspaces.hidden_in_use(sc)
     assert panel_cache.STATS["made"] == made
     assert (time.perf_counter() - t0) / 20 < 0.05
+
+
+# ---------------------------------------------------------------------------
+# task 0875a: more answers kept, one count of the objects per redraw
+# ---------------------------------------------------------------------------
+
+class _Region:                                                       # what a panel sees while Blender draws a region
+    region = object()
+
+
+def test_one_redraw_counts_the_objects_once_and_the_next_change_counts_again():
+    sc = _fresh()
+    _model(20)
+    with panel_cache.drawing(_Region):
+        panel_cache.model_roots(sc)
+        n = panel_cache.STATS["counted"]
+        for _ in range(16):                                          # the panels of one redraw
+            with panel_cache.drawing(_Region):
+                panel_cache.model_roots(sc)
+        assert panel_cache.STATS["counted"] == n
+    root2, _a, _p = _model(5, name="Second")                         # (its scene update says that objects came)
+    with panel_cache.drawing(_Region):                               # at once: well within ``COUNT_S``
+        assert len(panel_cache.model_roots(sc)) == 2
+    bpy.data.objects.remove(root2, do_unlink=True)
+    bpy.context.view_layer.update()
+    with panel_cache.drawing(_Region):
+        assert len(panel_cache.model_roots(sc)) == 1
+    n = panel_cache.STATS["counted"]
+    panel_cache.model_roots(sc)                                      # not while drawing: always counted
+    panel_cache.model_roots(sc)
+    assert panel_cache.STATS["counted"] == n + 2 and panel_cache._DRAWING[0] == 0
+
+
+def test_a_change_of_the_tree_is_seen_without_a_kept_tree_and_with_the_same_count():
+    """One out, one in: the count is the same and no part tree is kept, so only the update tells."""
+    sc = _fresh()
+    root, asms, _p = _model(10)
+    assert panel_cache.model_roots(sc) == [root]
+    assert not logic.tree_kept()
+    other = bpy.data.objects.new("Other", None)
+    other[build.PROP_ROOT] = 1
+    sc.collection.objects.link(other)
+    bpy.data.objects.remove(asms[0], do_unlink=True)
+    bpy.context.view_layer.update()
+    assert {o.name for o in panel_cache.model_roots(sc)} == {root.name, "Other"}
+
+
+def test_the_film_s_camera_is_found_once_and_never_a_stale_one():
+    sc = _fresh()
+    _model(20)
+    assert panel_cache.film_camera(sc) is None
+    cam = bpy.data.objects.new("Animation camera", bpy.data.cameras.new("c"))
+    cam["fr_anim_camera"] = True
+    sc.collection.objects.link(cam)
+    assert panel_cache.film_camera(sc) == cam
+    made = panel_cache.STATS["made"]
+    for _ in range(20):
+        assert panel_cache.film_camera(sc) == cam
+    assert panel_cache.STATS["made"] == made
+    del cam["fr_anim_camera"]                                        # no longer the film's
+    assert panel_cache.film_camera(sc) is None
+    cam["fr_anim_camera"] = True
+    panel_cache.changed()
+    assert panel_cache.film_camera(sc) == cam
+    new = bpy.data.objects.new("In its place", None)                 # freed, the count the same
+    bpy.data.objects.remove(cam, do_unlink=True)
+    sc.collection.objects.link(new)
+    assert panel_cache.film_camera(sc) is None
+
+
+def test_a_joint_s_hidden_parts_are_counted_live_from_kept_parts():
+    from fresing_render.blender import joint_show, joints
+    sc = _fresh()
+    _root, asms, parts = _model(40)
+    j = joints.create(sc, "ROTATE", [asms[0]], (0, 0, 0), (0, 0, 1), name="Boom")
+    name = j.name
+    assert joint_show.hidden_count(sc, sc.fresing.joints[name]) == 0
+    made = panel_cache.STATS["made"]
+    for _ in range(10):
+        joint_show.hidden_count(sc, sc.fresing.joints[name])
+    assert panel_cache.STATS["made"] == made
+    mine = [p for p in parts if p.parent == asms[0]]
+    mine[0].hide_set(True)                                           # by hand in the Outliner: no structure changed
+    assert joint_show.hidden_count(sc, sc.fresing.joints[name]) == 1
+    mine[1].parent = asms[1]                                         # a part taken out of the sub-assembly
+    bpy.context.view_layer.update()
+    main, riders = joint_show.joint_parts(sc, sc.fresing.joints[name])
+    assert mine[1] not in main + riders
+    assert panel_cache.joint_parts(sc, sc.fresing.joints[name]) == main + riders
+    joints.remove(sc, sc.fresing.joints[name])
+
+
+def test_the_work_lights_are_listed_from_the_kept_answer_and_never_a_stale_one():
+    from fresing_render.blender import weather_sky
+    sc = _fresh()
+    _root, _asms, parts = _model(20)
+    assert panel_cache.work_lights(sc) == []
+    bpy.context.view_layer.update()
+    a = weather_sky.add_work_light(sc, parts[0], "SPOT")
+    b = weather_sky.add_work_light(sc, parts[1], "FLOOD")
+    assert set(panel_cache.work_lights(sc)) == {a, b} == set(weather_sky.work_lights(sc))
+    made = panel_cache.STATS["made"]
+    for _ in range(20):
+        panel_cache.work_lights(sc)
+    assert panel_cache.STATS["made"] == made
+    weather_sky.remove_work_light(sc, a)
+    assert panel_cache.work_lights(sc) == [b]

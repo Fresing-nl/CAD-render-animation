@@ -168,18 +168,19 @@ def _camera_key() -> str:
 
 def _camera_blocks(scene):
     """(the built animation, its camera steps in Build's order)."""
+    from . import steps
     s = scene.fresing
     anim = s.animations.get(s.anim_baked) if s.anim_baked else None
     if anim is None:
         return None, []
-    return anim, sorted((b for b in anim.blocks if b.enabled and b.kind == "CAMERA"), key=lambda b: b.start)
+    return anim, sorted((b for b in anim.blocks if b.enabled and steps.camera_mode(b)), key=lambda b: b.start)
 
 
 def moving_cameras(scene) -> bool:
     """The built animation has camera steps that ride on a part, fly a path or keep a part in the middle."""
     from . import camera_path
     _anim, blocks = _camera_blocks(scene)
-    return any(b.camera_mode in camera_path.MODES for b in blocks) and _anim_camera() is not None
+    return any(camera_path.worked_out(b) for b in blocks) and _anim_camera() is not None
 
 
 def _anim_camera():
@@ -215,32 +216,39 @@ def camera_objects(scene) -> list:
     """The parts the built camera steps ride on or keep in the middle (task 0238): read in the re-bake's pass through
     the frames with the hoses' and cables' parts, a frame per job step. Not a part drawn by nodes (the pass hides
     those and works their place out from the parent's, without constraints): the camera reads that one itself."""
-    from . import camera_path, states
+    from . import camera_moves, camera_path, states, steps
     _anim, blocks = _camera_blocks(scene)
     uids = states.by_uid(scene)
     out = {}
     for b in blocks:
-        if b.camera_mode not in camera_path.MODES:
+        mode = steps.camera_mode(b)
+        if mode not in camera_path.MODES:
             continue
-        for uid in ((b.target_uid if b.camera_mode == "RIDE" else ""),
+        for uid in ((b.target_uid if mode == "RIDE" else ""),
                     (b.aim_uid if camera_path.looks_at_part(b) else "")):
             ob = uids.get(uid) if uid else None
-            if ob is not None and not any(m.type == "NODES" for m in getattr(ob, "modifiers", ())):
+            if ob is not None and not any(m.type == "NODES" for m in getattr(ob, "modifiers", ())) and \
+                    not (mode == "READY" and camera_moves.still(ob)):
                 out[ob.name] = ob
     return list(out.values())
 
 
-def cameras(scene, places: dict | None = None) -> list[str]:
+def cameras(scene, places: dict | None = None, old=None, always: bool = False) -> list[str]:
     """The Animation camera's keys worked out again as Build works them out (``animation._camera_track``), from its
     own state at frame 1 (the start camera, as Build had it) and the model centre of that Build: the steps that ride
-    or watch a part read where it is now. Returns Build's warnings of the camera steps."""
+    or watch a part read where it is now. Returns Build's warnings of the camera steps. Task 0854b: ``old`` = what the
+    last Build measured (an option of a camera step changed, nothing moved); ``always``: also when no step needs it any
+    more (an arc made straight again)."""
     from mathutils import Matrix, Quaternion, Vector
 
-    from . import animation, camera_path, states
+    from ..core import brand
+    from . import animation, camera_moves, camera_path, states, steps
     anim, blocks = _camera_blocks(scene)
     cam = _anim_camera()
-    if anim is None or cam is None or not any(b.camera_mode in camera_path.MODES for b in blocks):
+    if anim is None or cam is None or not (always or any(camera_path.worked_out(b) for b in blocks)):
         return []
+    # what its camera started from: as the keys have it on the first frame – but a ready-made move that starts there has
+    # put its own place on it (task 0854b): then the film's start camera as it stands
     first = int(scene.frame_start)
     loc = _fcurve_values(cam, "location", 3, first)
     rot = _fcurve_values(cam, "rotation_quaternion", 4, first)
@@ -252,30 +260,22 @@ def cameras(scene, places: dict | None = None) -> list[str]:
     start = animation.CamState(Matrix.Translation(Vector(loc)) @ Quaternion(rot).normalized().to_matrix().to_4x4(),
                                lens[0] if lens else cam.data.lens, ortho[0] if ortho else cam.data.ortho_scale,
                                focus[0] if focus else cam.data.dof.focus_distance, cam.data.type)
+    ready = [b for b in blocks if steps.camera_mode(b) == "READY"]
+    if ready:
+        if cam.data.get(camera_moves.SHAPED) == brand.FIT_CROP:
+            start.ortho_scale /= brand.CROP_ASPECT
+        own = animation.film_camera(scene, anim)[0]
+        if animation.frame_of(anim, ready[0].start) <= first and own is not None and own != cam:
+            start = animation.CamState.of(own)
     c = scene.get(camera_path.CENTRE)
     centre = Vector([float(v) for v in c]) if c is not None and len(c) == 3 else animation._model_centre(scene)
     warnings: list[str] = []
     uids = animation._Lazy(lambda: states.by_uid(scene))    # task 0551d: only a ride / a watched part needs the ids
-    ctx = camera_path.Context(scene, anim, blocks, uids, centre, warnings, places=places,
-                              first=int(scene.frame_start))
+    ctx = camera_path.Context(scene, anim, blocks, uids, centre, warnings, places=places, first=first, camera=cam.data,
+                              old=old)
     track = animation._camera_track(anim, blocks, start, centre, int(scene.frame_end), ctx, warnings)
-    cb = animation._channelbag(cam, "OBJECT")
-    rows, q_prev = [], None
-    for f, st in enumerate(track, start=1):
-        loc_, rot_, _sc = st.matrix.decompose()
-        if q_prev is not None and q_prev.dot(rot_) < 0:
-            rot_ = Quaternion((-rot_.w, -rot_.x, -rot_.y, -rot_.z))
-        q_prev = rot_
-        rows.append((f, loc_, rot_, st))
-    for i in range(3):
-        animation._write(cb, "location", i, [(f, lo[i], "LINEAR", "AUTO") for f, lo, _r, _s in rows])
-    for i in range(4):
-        animation._write(cb, "rotation_quaternion", i, [(f, ro[i], "LINEAR", "AUTO") for f, _l, ro, _s in rows])
-    dcb = animation._channelbag(cam.data, "CAMERA")
-    animation._write(dcb, "lens", 0, [(f, st.lens, "LINEAR", "AUTO") for f, _l, _r, st in rows])
-    animation._write(dcb, "ortho_scale", 0, [(f, st.ortho_scale, "LINEAR", "AUTO") for f, _l, _r, st in rows])
-    if focus is not None:
-        animation._write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
+    animation.key_camera(cam, track, blocks, ctx, focus=focus is not None)
+    camera_moves.remember(scene, ctx)
     return warnings
 
 
@@ -303,6 +303,8 @@ def steps(scene, todo: dict, notes: list | None = None):
         try:
             yield from _steps_once(scene, todo, notes)
             animation.refresh_prints(scene, skip=mine)     # task 0493: the re-bake's keys are Build's, not an edit
+            from . import floor_ways
+            floor_ways.after_build(scene)                  # task 0866c: the cable may lie elsewhere now
             return
         except flex.ReadLost as exc:
             flex.drop_read()

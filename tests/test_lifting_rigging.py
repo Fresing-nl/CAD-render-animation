@@ -253,9 +253,9 @@ def test_client_view_cannot_edit_the_rigging():
         workspaces.switch(sc, "All functions")
 
 
-@pytest.mark.parametrize("name,falls,head,block", [("AT-100", 8, 4, 4), ("CC-1600", 28, 14, 14)])
+@pytest.mark.parametrize("name,falls,head,block", [("AT-100", 14, 7, 7), ("CC-1600", 52, 26, 26)])
 def test_the_rope_runs_in_its_falls_and_a_hook_move_is_quick(name, falls, head, block):
-    """AT-100: 8 falls over 4 + 4 sheaves; hook 1 m up = 8 m of rope (the drawn rope and the drum's turn). The time of
+    """AT-100: 14 falls over 7 + 7 sheaves; hook 1 m up = 14 m of rope (the drawn rope and the drum's turn). The time of
     one hook move (set the hoist, update the scene) is printed for the report."""
     BL, _RG, RP = _mods()
     sc = _new(None)

@@ -175,7 +175,7 @@ def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
     L = G.levels(t.shares, t.tile_window(tx, ty), kinds, t.step, noise=noise)
     Z = G.bases(L, kinds).reshape(T.SLOTS, -1).T
     return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
-            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1)}
+            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1), "vary": places}
 
 
 _DRAWN = (("z0", LEVELS[0]), ("z1", LEVELS[1]), ("tt", TINT))
@@ -251,8 +251,7 @@ def _fill(me, arr: dict) -> None:
     me.polygons.add(len(f) // 4)
     me.polygons.foreach_set("loop_start", _FACES["s"])
     me.update(calc_edges=True)
-    co = np.asarray(arr["co"], float).reshape(-1, 3)
-    _write_vary(me, G.vary(co[:, 0] + arr["corner"][0], co[:, 1] + arr["corner"][1]))
+    _write_vary(me, arr["vary"])
     _write_attrs(me, arr)
     _face_slots(me, arr)
 
@@ -578,6 +577,9 @@ def problem(scene) -> str:
     return ref[1] if ref is not None else ""
 
 
+BEFORE_REMOVE: list = []         # task 0873a: hooks fn(scene, put_back) before the terrain's things go
+
+
 def _after(scene, ids) -> None:
     for fn in list(AFTER_UPDATE):
         try:
@@ -730,15 +732,53 @@ def _measure_walk(scene, roots) -> dict:
     return out
 
 
+def _pad_z(scene, now: float | None, keep=None) -> float:
+    """Task 0834c: the pad's height = the floor of the building the machine stands in, else the machine's own lowest
+    point (``now``, the pad's height, when a machine stands on it already). ``keep``: only these machines count."""
+    from . import machine_floor as MF
+    from . import maker_site as MS
+    try:
+        mine = [r for r in MF.roots(scene) if keep is None or r in keep]
+        held = {r.name: b for b in MS.buildings(scene) for r in MS.machines_in(scene, b) if r in mine}
+        mine = [r for r in mine if r.name not in held]
+        if not mine and held:
+            return float(next(iter(held.values())).level)
+        z = MF.level_for(MF.heights(scene, mine).values(), now)
+    except Exception as e:  # noqa: BLE001 – a machine that cannot be measured: the pad stays at its height
+        print(f"Fresing Render: the machine's height was not found ({e})")
+        z = now
+    return float(z) if z is not None else 0.0
+
+
+def _elsewhere(scene, now: float | None) -> list:
+    """Machines a drag stood on other ground (up a hill, on a lorry) or that stand on a building's floor at another
+    height, while another one stands on the pad: the pad is not for them."""
+    from . import ground_drag
+    from . import machine_floor as MF
+    from . import maker_site as MS
+    mine = MF.roots(scene)
+    if len(mine) < 2:
+        return []
+    zs = MF.heights(scene, mine)
+    held = {r.name for b in MS.buildings(scene) for r in MS.machines_in(scene, b)}
+    there = held | {r.name for r in mine if ground_drag.stands_there(r)}
+    to = MF.level_for([z for n, z in zs.items() if n not in there] or [z for n, z in zs.items() if n not in held]
+                      or zs.values(), now)
+    out = [r for r in mine if r.name in there and abs(zs.get(r.name, to) - to) > MF.TOL]
+    return out if len(out) < len(mine) else []
+
+
 def _boxes_now(scene, local: dict) -> list | None:
     """The models' world boxes now, from their stored local boxes and their roots' places (None: a model has no
-    stored box – a new model)."""
+    stored box – a new model). One stored without a box (task 0834c) stands on other ground: not the pad's."""
     roots = _roots(scene)
     if not roots:
         return []
     out = []
     for r in roots:
         lb = local.get(r.name)
+        if lb is None and r.name in local:
+            continue
         if lb is None:
             return None
         out.append(_move_box(r.matrix_world, lb[0], lb[1]))
@@ -759,20 +799,26 @@ def _pad_rect(scene, local: dict):
 
 # ---------------------------------------------------------------------------------------------------- make / remove
 
-def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -> T.Terrain:
+def make(scene, width: float = 0.0, depth: float = 0.0, step: float = T.STEP, centre=None,
+         made: T.Terrain | None = None) -> T.Terrain:
     """A new terrain (any old one is removed): ``width`` x ``depth`` metres in whole tiles round ``centre`` (None: the
     models' middle, else 0, 0), with the machine's pad under the models. Its tiles are made in a new collection that
-    is linked into the scene once."""
+    is linked into the scene once. ``made`` (task 0873a): a terrain worked out already (a beach) is taken as it is, without
+    a pad."""
     t0 = time.perf_counter()
     took = _took(collection(scene))
     remove(scene, put_back=False)
     local = _measure(scene)
     rect = _pad_rect(scene, local) if local else None
-    if centre is None:
+    if made is None and centre is None:
         centre = ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2) if rect else (0.0, 0.0)
-    t = T.Terrain.new(width, depth, float(step), centre=centre)
-    if rect is not None:
-        t.add_stamp(T.Pad(rect=rect, z=0.0, id=PAD))
+    t = made if made is not None else T.Terrain.new(width, depth, float(step), centre=centre)
+    if rect is not None and made is None:
+        z = _pad_z(scene, None)                          # task 0834c: the ground starts at the height the machine stands on
+        if abs(z) > 1e-6:
+            t.base += np.float32(z)
+            t.h[...] = t.base
+        t.add_stamp(T.Pad(rect=rect, z=z, id=PAD))
     t1 = time.perf_counter()
     coll = bpy.data.collections.new(COLL)
     coll[COLL_TAG] = scene.name
@@ -817,6 +863,11 @@ def remove(scene, put_back: bool = True) -> bool:
     SAID["remove"] = ""
     if coll is None:
         return False
+    for fn in list(BEFORE_REMOVE):
+        try:
+            fn(scene, put_back)
+        except Exception as e:  # noqa: BLE001 – a hook's fault never keeps the terrain
+            print(f"Fresing Render: a terrain hook failed ({e})")
     if put_back:
         SAID["remove"] = give_back_the_floor(scene)
     obs = [ob for ob in coll.objects if ob.get(TAG) is not None]
@@ -873,28 +924,53 @@ def fit_pad(scene) -> bool:
     coll = collection(scene)
     roots = _roots(scene)
     local = _measure_walk(scene, roots) if roots else {}      # (the button: measured afresh, whatever was kept)
+    st = t.stamp(PAD)
+    away = _elsewhere(scene, st.z if st is not None else None) if roots else []
+    for r in away:
+        if r.name in local:
+            local[r.name] = None
     rect = _pad_rect(scene, local) if local else None
     if rect is None:
         return False
     coll[BOXES] = json.dumps(local)
-    if t.stamp(PAD) is None:
-        t.add_stamp(T.Pad(rect=rect, z=0.0, id=PAD))
+    z = _pad_z(scene, st.z if st is not None else None, [r for r in roots if r not in away])
+    if st is None:
+        t.add_stamp(T.Pad(rect=rect, z=z, id=PAD))
     else:
-        t.move_stamp(PAD, rect=rect)
+        t.move_stamp(PAD, rect=rect, z=z)
     _put_meta(coll, t)
     update(scene)
     _buildings(scene)                                     # (the machine may stand in another building now)
     return True
 
 
+def on_pad(scene, held=()) -> list:
+    """The world rects (x0, y0, x1, y1) of the machines that stand on the pad in the open (``held``: the names of those
+    in a building): there the pad counts, whatever ground a building beside them wants (task 0834c). Nothing is measured."""
+    t = current(scene)
+    st = t.stamp(PAD) if t is not None else None
+    if st is None:
+        return []
+    local = _stored_boxes(collection(scene))
+    out = []
+    for r in _roots(scene):
+        lb = local.get(r.name)
+        if lb is None or r.name in held:
+            continue
+        lo, hi = _move_box(r.matrix_world, lb[0], lb[1])
+        if all(st.rect[i] - 0.01 <= lo[i] and hi[i] <= st.rect[i + 2] + 0.01 for i in (0, 1)):
+            out.append((float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])))
+    return out
+
+
 def pad_follows(scene) -> bool:
     """Task 0630b: the machine moved with its building – the pad (when there is one) goes where the models' boxes, as
-    measured before, now lie (nothing is measured again). False: nothing to do."""
+    measured before, now lie (nothing is measured again), at its building's floor (task 0834c). False: nothing to do."""
     t = current(scene)
     if t is None or t.stamp(PAD) is None or not pad_off(scene):
         return False
     rect = _pad_rect(scene, _stored_boxes(collection(scene)))
-    return set_pad(scene, rect=rect) if rect is not None else False
+    return set_pad(scene, rect=rect, z=_pad_z(scene, t.stamp(PAD).z)) if rect is not None else False
 
 
 def _buildings(scene) -> None:
@@ -916,7 +992,30 @@ def pad_off(scene) -> bool:
     rect = _pad_rect(scene, _stored_boxes(collection(scene)))
     if rect is None:
         return bool(_roots(scene))
-    return any(abs(a - b) > PAD_TOL for a, b in zip(rect, st.rect))
+    return any(abs(a - b) > PAD_TOL for a, b in zip(rect, st.rect)) or pad_step(scene) != 0.0
+
+
+def pad_step(scene) -> float:
+    """Task 0834c: how far the machine stands over (+) or under its pad, m; 0 = on it, or in a building (whose floor
+    counts). From what is kept – the page may ask at every redraw."""
+    t = current(scene)
+    st = t.stamp(PAD) if t is not None else None
+    if st is None:
+        return 0.0
+    from . import machine_floor as MF
+    from . import maker_site as MS
+    try:
+        local = _stored_boxes(collection(scene))
+        mine = [r for r in MF.roots(scene) if local.get(r.name) is not None]
+        held = {r.name for b in MS.buildings(scene) for r in MS.machines_in(scene, b)}
+        mine = [r for r in mine if r.name not in held]
+        if not mine:
+            return 0.0
+        zs = MF.heights(scene, mine, fresh=False)
+    except Exception:  # noqa: BLE001 – a question of the page never breaks it
+        return 0.0
+    off = min((z - st.z for z in zs.values()), key=abs, default=0.0)
+    return off if abs(off) > 5 * MF.TOL else 0.0
 
 
 # ---------------------------------------------------------------------------------------------------- the slots
@@ -986,6 +1085,8 @@ def set_photo(scene, i: int, entry) -> bool:
     if no:
         raise ValueError(no)
     MP.remember(scene, entry)
+    from . import ground_photo
+    ground_photo.refresh(scene, entry.key)
     t.set_slot(int(i), look=entry.key, name=GP.swatch_name(entry.name) or None)
     _slots_changed(scene, t)
     return True
@@ -1005,7 +1106,7 @@ def app_look(scene, i: int) -> bool:
 
 def look_info(scene, i: int) -> dict:
     """What the page's Look row says for slot ``i`` (task 0632): ``name`` (the look's), ``photo`` (a picker material),
-    ``problem`` (its copy is gone), ``note`` (its size line), ``offer`` (a kind its name suggests, Q1)."""
+    ``problem`` (its copy is gone, or what of it was left out), ``note`` (its size line), ``offer`` (a kind its name suggests, Q1)."""
     from ..core import ground_photo as GP
     t = current(scene)
     s = (t.slots if t is not None else T.default_slots())[int(i)]
@@ -1016,9 +1117,9 @@ def look_info(scene, i: int) -> dict:
     pm = scene.fresing.project_materials.get(s.look)
     title = (pm.title if pm is not None and pm.title else s.name) or "a photo"
     out.update(name=title, photo=True, problem=ground_photo.problem(scene, s.look))
-    if not out["problem"]:
-        mat = ground_photo.material_of(scene, s.look)
-        has = mat is not None and dict(mat.get("fr_texture", {}) or {}).get("size_m")
+    mat = ground_photo.material_of(scene, s.look)
+    if mat is not None:
+        has = dict(mat.get("fr_texture", {}) or {}).get("size_m")
         out["note"] = GP.size_note(ground_photo.size_of(mat) if has else None)
     out["offer"] = GP.offer_kind(title, s.kind)
     return out

@@ -24,6 +24,7 @@ SECTIONS = {
 PLACES = {
     # 2 Structure
     "FRESING_PT_place": ("FRESING_PT_structure", "Place"),
+    "FRESING_PT_parts": ("FRESING_PT_structure", "Parts library"),        # task 0859b
     "FRESING_PT_patterns": ("FRESING_PT_structure", "Patterns"),          # task 0798
     "FRESING_PT_cleanup": ("FRESING_PT_structure", "Clean-up"),
     "FRESING_PT_visibility": ("FRESING_PT_structure", "Visibility sets"),
@@ -39,7 +40,9 @@ PLACES = {
     # 4 Motion
     "FRESING_PT_joints": ("FRESING_PT_motion", "Joints"),       # task 0290: a fold of its own, first
     "FRESING_PT_cylinders": ("FRESING_PT_motion", "Cylinders"),
+    "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
+    "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
     "FRESING_PT_milling": ("FRESING_PT_motion", "Milling"),
     "FRESING_PT_milling_chips": ("FRESING_PT_milling", "Chips"),
@@ -63,6 +66,7 @@ PLACES = {
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),
     "FRESING_PT_vessel_work": ("FRESING_PT_scene", "Vessel at work"),
+    "FRESING_PT_moving_water": ("FRESING_PT_scene", "Moving water"),       # task 0862b
     "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
     "FRESING_PT_screens": ("FRESING_PT_scene", "Screens"),                # task 0579b1
@@ -99,12 +103,14 @@ OTHER = {
     "FRESING_PT_tour": "Learning hub stops",
     "FRESING_PT_lesson": "Lesson",
     "FRESING_PT_review": "Review",
+    "FRESING_PT_add_list": "Add to the animation",                # task 0856b
     "FRESING_PT_workspace": "Workspace",
     "FRESING_PT_favourites": "Favourites",
     "FRESING_PT_next": "What's next",
     "FRESING_PT_tabs": "Sections",
     "FRESING_PT_make": "Make",
     "FRESING_PT_make_header": "Make",
+    "FRESING_PT_joint_kinds": "More kinds of joints",                # task 0857c: a list that opens from Joints
     "FRESING_PT_make_anim": "Animation video",
     "FRESING_PT_make_product": "Product video",
     "FRESING_PT_setup": "Set-up",
