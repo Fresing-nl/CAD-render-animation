@@ -5,6 +5,153 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.692 – 26 Dec 2026 – Lifting at sea: the ship's motion counts, and what is left out is said (0833d) · More rows on the time line (0856f)
+
+### Lifting at sea: the ship's motion counts, and what is left out is said (task 0833d)
+
+- **8 Lifting plan > Lift path & checks**: with vessel motion on, **Check along the path** takes the ship's motion into the
+  **Clearance**: the smallest gap to a quay, a platform or another ship over the whole film, with its frame. Before, it
+  measured at the one frame you were looking at and could say amber where the film turned red.
+- A short film is not enough waves: the closest poses are also held over 2 minutes of the same waves, and the row says when
+  that comes closer.
+- The result is no longer "out of date" only because you show another frame of a ship that moves.
+- The panel, the plan sheet and the gear list say in one line that the ship's motion is **not** in the loads (crane use,
+  line pull, slings and gear) and that an offshore lift needs its own calculation by a competent person.
+- A plan checked at sea with an older version asks for the check once more.
+
+### More rows on the time line (task 0856f)
+
+- **More rows** in the time line's header: one click makes it high enough for a row per track, with labels, cards and music, at
+  most half the window. **Fewer rows** puts back the height it had. Also at 125, 150 and 200 % text size.
+- Your choice is kept for every project. A height you drag yourself stays as it is.
+- A time line that was folded opens; one that was closed comes back with **6 Animation > More rows on the time line**.
+- When a row you drag from **Add to the animation** has no room on the time line, the words name the button.
+
+## 0.2.691 – 26 Dec 2026 – The plan counts a shackle that is pulled sideways (0833b) · Tyres that squash, motion blur for a drive (0847e) · Two real truck cabs (0883b) · Two more truck cabs, and parts to change on them (0883c) · Two more truck cabs, with parts to choose (0883d) · Closed truck bodies (0883g) · Truck bodies: open and tipping (0883h) · Cranes on the truck (0883j) · Paint for trucks, bodies, trailers and vans (0883k) · Random trucks that make sense (0883l) · Trailers put together from parts: the frame (0884a) · The large van, drawn again (0887b) · The medium and the electric van, drawn again (0887c) · Buses and coaches put together from parts: the frame (0888a) · The new vehicles in one update (with 0887a, 0891a, 0891h, 0903a, 0905a, 0905e, 0908a) (0915) · Wheels move while you drive (0916b) · Learning hub: less text above Go and Next (0917)
+
+### The plan counts a shackle that is pulled sideways (task 0833b)
+
+- **8 Lifting plan**: a shackle whose leg pulls it out of its bow's plane carries less, and the plan's shackle row (C4) now
+  counts that: "Shackle A, pulled 38° sideways: carries 70 % of its WLL". Up to 5° it keeps 100 %, up to 45° 70 %, up to
+  90° 50 %, or what the shackle's own library file says. Until now only the Lifting gear window counted it.
+- Straight shackles keep their numbers. A load that hangs from lifting eyes shows "out of date" once: press **Hang on the
+  hook** again.
+- When the app picks the shackles for you, it picks them big enough for the sideways pull.
+- While a load hangs, the **Lifting gear** window counts the same sideways pull, so it is never milder than the plan.
+
+### Tyres that squash, motion blur for a drive (task 0847e)
+
+- **4 Motion > Vehicles on their wheels > Tyres**: Round, Hard, Normal or Soft. On a drive every tyre then stands on a flat and its walls bulge beside
+  the ground, by the weight on that wheel at that moment: the front tyres get flatter when the vehicle brakes. Twin tyres do not touch each other, tyres
+  made of several parts work too, and the vehicle rides harder or softer with them. Round is as before, and what every vehicle starts with.
+- Wheels that run in a track stay round. The clash check knows the tyre stands on the ground and does not hit it. The 3D page shows the tyres round.
+- **6 Animation > Drive step > Motion blur for this drive** (off): turning rims no longer seem to stand still or turn backwards in a film. The film and
+  Render image show it, only while that thing drives; the text beside the tick says from which speed it helps.
+
+### Two real truck cabs (task 0883b)
+
+- **Trucks**: two cabs drawn after real ones, in three sizes each: a long-distance cab with a round nose, and a building-site cab. Doors, hatch, grille, lamps and steps are pieces of their own, and the cab stands on its springs.
+- **Trucks**: both cabs keep their shape from far away: a better one for traffic up to about 70 m, and a very light one for further off.
+- There is no button yet: the page to put a truck together comes with a later update.
+
+### Two more truck cabs, and parts to change on them (task 0883c)
+
+- **Trucks**: a long-distance cab with a square front, as they were built 10 to 20 years ago, in three sizes, and a low cab for town and region in four sizes, one of them a crew cab with four doors that open.
+- **Trucks**: other bumpers, headlamps, grilles, mirrors and sun visors that fit both cabs: a painted bumper with a dark lip, one in two colours, one of steel in three pieces, round lamps or square blocks, upright bars, slim bars or honeycomb, and more.
+- There is no button yet: the page to put a truck together comes with a later update.
+
+### Two more truck cabs, with parts to choose (task 0883d)
+
+- **Trucks**: an electric cab with a closed face (day, sleeper, high roof, low entry), and an old one with a bonnet (day, sleeper, short or long bonnet). Drawn after real ones; doors, bonnet and front hatch open.
+- **Trucks**: on both you can change the bumper, headlamps, grille, sun visor and mirrors for another kind, and on the electric one also the lower grille and the edges of the wheel arches.
+- There is no button yet: the page to put a truck together comes with a later update.
+
+### Closed truck bodies (task 0883g)
+
+- **Trucks**: six closed bodies in their real sizes: box (smooth, posts, ribbed), refrigerated with its cooling unit over the cab or under the floor, curtain side, furniture box also over the cab, beverage body, livestock body with one to three decks.
+- Their doors, curtains, side walls, shutters and ramps open, with pallets, crates, furniture or straw inside, or empty.
+- Tail lifts: one that closes against the doors, one that folds away under the floor; put away, level with the floor or on the ground.
+- There is no button yet: the page to choose trucks comes with a later update.
+
+### Truck bodies: open and tipping (task 0883h)
+
+- Eleven open and tipping bodies for the trucks you put together: flat bed, drop sides with stakes, tipper to the rear (square, half round, insulated), three-way tipper, hook lift, skip loader, 20 ft container carrier, swap body on its legs, timber, beaver tail with ramps, steel and pipes.
+- Sides fold down, tippers tip, ramps, container doors and legs go up and down, a container or skip is set down on the road.
+- Length and height go in real steps: a longer body gets more posts, nothing is stretched. Loads to choose: sand, gravel, asphalt, rubble, pallets, cable drums, logs, pipes, steel.
+- There is no button yet: the page to choose a truck comes with a later update.
+
+### Cranes on the truck (task 0883j)
+
+- Trucks put together from parts can carry a real loader crane now: five sizes, behind the cab, in the middle or at the rear, on a flat bed, a tipper or a tractor.
+- It stands folded for the road, lies over the bed or works: say how far, how high and to which side the hook must be, and it finds its own booms, legs and cylinders. 2 to 8 extensions, a jib, remote control, levers or a high seat; hook, rope winch, grab, clamshell or pallet fork.
+- On the road the hook lies on a peg along the boom, clear of everything.
+- The size of the crane decides the room behind the cab, the weight, the height and how many axles the truck needs.
+- "Make it a working crane" puts the app's own crane truck in its place, with joints, a load chart and checks. The first crane is only for the picture. Its button comes with the vehicle page.
+
+### Paint for trucks, bodies, trailers and vans (task 0883k)
+
+- **Vehicles** (no buttons yet): 21 paint schemes that run on from the cab over the body and the trailer – stripes, swoosh, diagonal, fading, large lettering, old style, contractor, municipal, rescue, utility, heavy haulage, rental, and your own company with its logo on side, cab and rear.
+- Cab, lower cab, frame, wheels, body, its edges, tarpaulin and crane each in their own colour; gloss, metallic, pearl, matt, primer or bare metal; washed, dusty, muddy, salted or faded and rusty.
+- Invented company names, telephone and fleet numbers are placed where they fit and can be read; box bodies and closed trailers wear reflecting contour tape by the rules.
+
+### Random trucks that make sense (task 0883l)
+
+- A random truck now starts from what it is for: curtain side across Europe, parcels, builder's merchant with a crane, sand and gravel, timber, farm animals and more – 24 uses, at eight kinds of places (motorway, town, port road, building site …).
+- Cab, axles, body or trailer, lengths, colours, lamps and dirt go together. Anything can be held, the rest follows; the same number gives the same truck again, also in a later version.
+- A row of trucks has no two alike within ten, or is a fleet of one owner.
+- There is no button yet: it comes with the page to choose trucks.
+
+### Trailers put together from parts: the frame (task 0884a)
+
+- A trailer is now put together from parts, as the trucks are: coupling, front or neck, frame, axles, tyres, legs, bed or body, load, lamps, and what hangs under it, on its sides, at its front and at its rear.
+- What belongs together stays together. Length and load give the number of axles; the legs and the neck leave room for the truck's rear end in a bend; a long trailer needs axles that steer. What does not fit is refused with a sentence that says why, and what had to change along is said too.
+- The twenty semi-trailers are now starting points: same sizes as before, and every one can be made longer, lower or wider, or get another body. New beside them: trailers with a drawbar, a small one behind a car, a dolly, and a link trailer for long combinations up to 25.25 m.
+- A trailer with sixteen axles is hardly heavier for the PC than one with eight: wheels, axles and posts are one shape, repeated.
+- There is no button yet: the page to choose them, more bodies and the driving come with later updates.
+
+### The large van, drawn again (task 0887b)
+
+- The large van is a new model after a large van of today: real windscreen, side windows and pillars, folded and pressed sides, lamps you can look into, a handle you could take hold of, a lit number plate.
+- Six sizes: 5.99, 6.84 and 7.39 m long, with a low, a high or an extra-high roof.
+- Every build has it: closed, crew, half glazed, glazed, chassis, crew chassis and platform.
+- In Traffic it keeps its folds, wheel arches and round wheels.
+
+### The medium and the electric van, drawn again (task 0887c)
+
+- The medium van and the electric van are new models after vans of today: real windscreen, side windows and pillars, pressed sides, lamps you can look into, handles you could take hold of.
+- The medium van: 4.90 and 5.30 m long, with a low, a raised or a high roof, as closed van, crew van, with windows, chassis and platform.
+- The electric van: 4.71 and 4.96 m long, a closed face, the wheels far out, also in two colours.
+- Both let you change the nose: two more bumpers, two more pairs of headlamps and two more grilles each, beside mirrors, handles and steps.
+
+### Buses and coaches put together from parts: the frame (task 0888a)
+
+- A bus is now put together from parts: length, floor, front, rear, windows, doors, drive, seats, and what stands on its roof and hangs at its rear.
+- Eight types with their lengths as sold: city, regional, coach, articulated, double-deck city and coach, and two older ones. A longer bus has more windows and more rows of seats, not wider ones.
+- What does not fit is not offered, and a sentence says why: a wheel in the way of a door, too little roof, too long, too high, too heavy.
+- An articulated bus is two halves with a joint between them, ready to be driven like a truck with its trailer.
+- There is no button yet, and the shapes are still plain: the real buses and the page to choose them come with later updates.
+
+### The new vehicles in one update (with 0887a, 0891a, 0891h, 0903a, 0905a, 0905e, 0908a) (task 0915)
+
+- Truck cabs, chassis, bodies, cranes, trailers, vans, a bus, excavators, forklifts, their tools and loads, and trains are now in one version of the app and use the same looks: sand is the same sand in a tipper and in a bucket.
+- There is no button for most of them yet: the page to add vehicles comes with a later update.
+
+### Wheels move while you drive (task 0916b)
+
+- **4 Motion > Drive along a path > Drive it yourself…**: a vehicle on its wheels now moves as in the film while you drive it. Every wheel rolls and follows the
+  ground, the front wheels and the steering wheel turn, the body leans in bends and dips when you brake.
+- A crane with crab steering turns all its axles while you drive. A machine on track sets runs its tracks.
+- Steer while it stands: the wheels turn over, and the film shows it as you did it.
+- The film shows what you saw: every wheel within 5 mm and 1° on roads, slopes and decks.
+- **Drive along a path**: a long machine stays on a hill it drives up. Before, the film could leave a long climb and go on level through it.
+- A machine that drives off ground lying below the studio floor no longer flies up.
+- Esc, or 5 seconds back with Backspace: the wheels go back too.
+
+### Learning hub: less text above Go and Next (task 0917)
+
+- **Learning hub stops**: the long list "New or changed since …" is gone, so Go and Next stay in sight after a big update. The stops in the list still say "– New" or "– Changed".
+- When only some sample projects are made, one short line says how many stops' projects are missing, with **Make the whole Learning hub** under it.
+
 ## 0.2.690 – 26 Dec 2026 – Milling plays smoother beside a big model (task 0861f)
 
 - **4 Motion > CNC machine**: with a big model in the same project, a milled block whose cut does not change from one

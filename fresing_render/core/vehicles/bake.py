@@ -13,10 +13,10 @@ from dataclasses import asdict, replace
 
 import numpy as np
 
-from . import kit, looks, spec
+from . import kit, lettering, looks, spec
 from .far import LIMIT, far
 
-CODE = 2
+CODE = 4
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
@@ -58,8 +58,10 @@ def _arrays(parts, m, rest):
 def model(sp: dict, level: str, split: bool = False) -> kit.Model:
     """The design's shape at a level, within its limit of triangles."""
     with kit.at_level(level):
-        m = spec.design_of(sp).make(sp, level, split)
-        m.parts = kit.within(m.parts, NEAR) if level == "near" else kit.within(kit.light_only(m.parts), LIGHT)
+        d = spec.design_of(sp)
+        near, light = getattr(d.frame, "most", (NEAR, LIGHT))
+        m = d.make(sp, level, split)
+        m.parts = kit.within(m.parts, near) if level == "near" else kit.within(kit.light_only(m.parts), light)
     return m
 
 
@@ -72,7 +74,7 @@ def bake(sp: dict, split: bool = False) -> dict:
     out = {}
     meta = {"lamps": [asdict(p) for p in lamps], "names": {}, "size": asdict(size), "pivots": {},
             "axles": [asdict(a) for a in near.axles], "doors": {k: asdict(d) for k, d in near.doors.items()},
-            "logo": near.logo, "steer": near.steer}
+            "logo": near.logo, "steer": near.steer, "places": lettering.free(near.parts, _what(sp), near.doors["door_fl"].pivot[0] if "door_fl" in near.doors else None)}
     for name, m in (("near", near), ("light", light)):
         if not split:
             out[name], meta["names"][name] = _arrays(m.parts, m, {})
@@ -96,16 +98,25 @@ def bake(sp: dict, split: bool = False) -> dict:
     return out
 
 
+def _what(sp) -> str:
+    """What ``lettering.free`` looks at: a van, a truck with a body, or something pulled."""
+    return "body" if spec.get(sp["kind"]).group == "trailer" else "truck" if spec.trait(sp, "zones") else "van" if spec.get(sp["kind"]).group != "truck" else "cab"
+
+
 def clear_of_nose(m) -> list:
     """The lamps with how far the vehicle stands out before each: the light a pair shares must not shine inside the bodywork."""
-    V = np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts])
+    return clear_of(m.lamps, np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts]))
+
+
+def clear_of(lamps, V) -> list:
+    """The same for lamps and the points of what stands around them."""
     out = []
-    for p in m.lamps:
+    for p in lamps:
         a = p.aim[0]
         if abs(a) > .9:
             here = V[(np.abs(V[:, 2] - p.at[2]) < .22) & (np.abs(V[:, 1]) < .6)]
             if len(here):
-                p = replace(p, ahead=round(max(0.0, float((here[:, 0] * np.sign(a)).max()) - p.at[0] * np.sign(a) + .03), 3))
+                p = replace(p, ahead=round(max(p.ahead, float((here[:, 0] * np.sign(a)).max()) - p.at[0] * np.sign(a) + .03), 3))
         out.append(p)
     return out
 
@@ -141,7 +152,8 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     made = {level: model_of(p, level, split, budget) for level in levels}
     best = made[levels[0]]
     lamps = clear_of_nose(best) if best.lamps else []
-    out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {}}
+    out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {},
+                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else []}
     for name, m in made.items():
         for node in sorted({q.node for q in m.parts}) if split else ("",):
             at = pivot(best, node) if split and node != "body" else np.zeros(3)
@@ -159,8 +171,8 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
                 out[tag]["spray"] = (.45 * (N[:, 0] < -.5) * (R[:, 0] < R[:, 0].min() + .7) * np.clip(1.15 - (R[:, 2] + 1) / 3, 0, 1)).astype("f4")
             if split:
                 meta["pivots"][node] = at.tolist()
-    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind == "wheel"):
-        out["far"] = far(best, best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind == "wheel" else 0.0)
+    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):
+        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
     out["meta"] = meta
     return out
 
@@ -203,7 +215,7 @@ def file_name(sp: dict, split: bool = False) -> str:
 
 def save(path: str, got: dict) -> None:
     flat = {f"{g}/{k}": v for g, a in got.items() if g != "meta" for k, v in a.items()}
-    flat["meta"] = np.frombuffer(json.dumps(got["meta"]).encode(), np.uint8)
+    flat["meta"] = np.frombuffer(json.dumps({**got["meta"], "looks": looks.KEYS}).encode(), np.uint8)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fd, tmp = tempfile.mkstemp(suffix=".npz", dir=os.path.dirname(path))
     with os.fdopen(fd, "wb") as f:
@@ -220,6 +232,13 @@ def load(path: str) -> dict | None:
                 if k != "meta":
                     g, _, n = k.partition("/")
                     out.setdefault(g, {})[n] = z[k]
+        was = out["meta"].pop("looks")
+        if tuple(was) != looks.KEYS:                                 # another version of the app with more looks, or fewer: by their names
+            now = np.array([looks.KEYS.index(k) if k in looks.KEYS else -1 for k in was], "i2")
+            for a in (a for g, a in out.items() if g != "meta" and "mat" in a):
+                a["mat"] = now[a["mat"]]
+                if (a["mat"] < 0).any():
+                    return None
         return out
     except Exception:       # noqa: BLE001 – a half-written or foreign file: make it again
         return None

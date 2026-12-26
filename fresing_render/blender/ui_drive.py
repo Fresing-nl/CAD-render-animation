@@ -167,11 +167,15 @@ def _state(layout, context, scene, item) -> None:
 def draw_step(context, box, col, scene, a, b) -> None:
     """The Drive step's rows in 6 Animation."""
     col.prop_search(b, "drive", scene.fresing, "drives", text="Drive", icon="AUTO")
-    why = DR.problem(scene, DR.get(scene, b.drive), b.drive)
+    item = DR.get(scene, b.drive)
+    why = DR.problem(scene, item, b.drive)
     if why:
         wrap(box, context, why[0].upper() + why[1:], icon="ERROR", alert=True, inset=12)
     else:
         hint(box, context, f"Takes {b.duration:.1f} s – from its path and speeds in {where('FRESING_PT_drive')}", inset=12)
+    from . import animation, vehicle_blur                              # task 0847e
+    box.prop(b, "drive_blur")
+    hint(box, context, vehicle_blur.why(scene, item, animation.fps_of(a)), inset=12)
 
 
 CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_kind)

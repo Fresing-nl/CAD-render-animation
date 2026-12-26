@@ -73,8 +73,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.689",
-   "fp": "42c30916f8060370"
+   "changed": "0.2.692",
+   "fp": "7bc7737da71b33cb"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -563,8 +563,8 @@
   },
   "vehicle_drive": {
    "added": "0.2.682",
-   "changed": "",
-   "fp": "646afe01554372c7"
+   "changed": "0.2.691",
+   "fp": "1e7d6add84d627e2"
   },
   "vehicle_presets": {
    "added": "0.2.682",
@@ -573,8 +573,13 @@
   },
   "vehicle_ride": {
    "added": "0.2.664",
-   "changed": "0.2.682",
-   "fp": "5cd24cbe6c26cb69"
+   "changed": "0.2.691",
+   "fp": "c036ceeb4ca71181"
+  },
+  "vehicle_tyres": {
+   "added": "0.2.691",
+   "changed": "",
+   "fp": "e13f60f45523e101"
   },
   "vehicles": {
    "added": "0.2.649",

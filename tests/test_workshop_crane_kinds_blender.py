@@ -87,7 +87,7 @@ def model(c, group, name, b, t, h):
     return v @ m[:3, :3].T + m[:3, 3]
 
 
-@pytest.mark.parametrize("kind", core.KINDS[1:])
+@pytest.mark.parametrize("kind", kinds.JIBS + kinds.GANTRIES)
 def test_the_joints_reach_both_limits_and_the_parts_go_along(scene, kind):
     c = kinds.start(kind, control="RADIO")
     root = wc.make(scene, c, at=AT)
@@ -115,7 +115,7 @@ def test_the_joints_reach_both_limits_and_the_parts_go_along(scene, kind):
         assert np.hypot(*(rope[:, :2].mean(axis=0) - np.array(got[:2]))) < 1e-4       # plumb over the hook
 
 
-@pytest.mark.parametrize("kind", core.KINDS[1:])
+@pytest.mark.parametrize("kind", kinds.JIBS + kinds.GANTRIES)
 def test_lift_and_move_poses_and_a_built_animation(scene, kind):
     c = kinds.start(kind, control="RADIO")
     root = wc.make(scene, c)
@@ -211,7 +211,7 @@ def test_another_size_keeps_the_joints_another_kind_makes_them_again(scene):
 
 
 def test_a_project_keeps_the_choices(scene, tmp_path):
-    for i, kind in enumerate(core.KINDS[1:]):
+    for i, kind in enumerate(kinds.JIBS + kinds.GANTRIES):
         wc.make(scene, kinds.start(kind), at=(0.0, 30.0 * i, 0.0))
     want = {r.name: wc.crane_of(r) for r in wc.cranes(scene)}
     assert len(want) == 4 and len(scene.fresing.joints) == 12

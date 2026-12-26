@@ -97,7 +97,8 @@ def catwalk(b, v, a):
     post = min(e - .15, a + .35)
     b.add(tube("HOSE POST", "chassis", [(post, -.36, .04), (post, -.36, .52), (post, -.33, .56), (post, .25, .56), (post, .28, .52), (post, .28, .04)], .018, 10 if c else 5), *[rbox("HOSE POST FOOT", "chassis", (.09, .07, .008), (post, y, .048), .002, 1) for y in (-.36, .28)])
     x, z = v.gap - .03, .72
-    b.add(rbox("HOSE PANEL", "chassis", (.012, .66, .17), (x + .012, -.04, z), .004, 1), rbox("HOSE PANEL EDGE", "chassis", (.05, .66, .006), (x - .008, -.04, z + .086), 0, 0))
+    b.add(rbox("HOSE PANEL", "chassis", (.012, .66, .17), (x + .012, -.04, z), .004, 1), rbox("HOSE PANEL EDGE", "chassis", (.05, .66, .006), (x - .008, -.04, z + .086), 0, 0),
+          *[rbox("HOSE PANEL STAY", "chassis", (.030, .040, z - .10), (x + .032, q, (z + .10) / 2 - .008), .003, 1) for q in (-.32, .24)])      # it stands on the frame: a cab tilts away from it
     for y, mat, kind in ((-.30, "red_hose", "air"), (-.15, "yellow_hose", "air"), (.01, "black", "cable"), (.17, "black", "cable")):
         n, k = (110, 11) if c else (34, 0)
         t = np.linspace(0, 1, n)

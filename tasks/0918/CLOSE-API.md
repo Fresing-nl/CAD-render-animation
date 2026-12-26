@@ -15,7 +15,9 @@ branch into yours; queue for the train after 0918 is on `main`.**
   Normal shape and puts your mesh there as an instance. All with the same recipe and materials share one mesh. After the picture,
   before a save and before an undo everything is taken out again, also the materials your function made.
 - **By hand** (Automatic · Close-up · Normal · Light) and the project's "Nothing better than" are 0918's; nothing to do.
-- A thing with a modifier or a colour of the user's own on it stays Normal, or he would lose it.
+- A thing with a modifier or a colour of the user's own on it, with the X-ray look or a Fade step, or whose mesh was edited since
+  you marked it, stays Normal, or he would lose it. So **`mark` when the mesh is finished**: it keeps a print of the points; way B
+  compares by itself (`close_up.same_print(print_of(ob.data), …)`, see `blender/close_props.py`).
 
 ## What you give
 
@@ -67,6 +69,16 @@ CLOSE_UP = (Source("thing", make, tag="fr_thing", things=things, modifiers=("FR 
 ```
 
 `modifiers`: your own modifiers' names; they are not the user's, so the thing is exchanged all the same ("FR prop detail" is known).
+
+## Worn or new: never in the form (0921)
+
+At 0 the thing is brand new; how much is the thing's own numbers, `tasks/0921/WEAR-API.md`. They stand on the drawn thing and reach
+your form as an **Instancer** attribute (two copies of one form, one new and one worn: tried in Cycles and EEVEE). Until 0921a's
+`condition.numbers` is on `main`, `blender/close_looks.py` shows it: `t = _Tree(mat)`, `t.much("edge")`, `t.some("dirt", "grease")`.
+**Ready materials there:** `paint` (also forged), `zinc`, `steel`, `rubber`, `paper`; they read a point attribute `fr_wear`, + 1 on an
+edge, − 1 in a corner – `core/close_kit.Kit` writes it with its shapes (`rbox`, `turned`, `tube`, `sheet`, `nut`, `screw_thread`,
+letters). **A bump node works everything before it out three times: one bump per material**, or it renders ten times longer.
+`tools/close_up_pictures.py` makes the pictures of the brief (from 1 and 3 m, grey, beside today's form; `--wear 0.7`).
 
 ## Per task
 

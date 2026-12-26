@@ -3014,6 +3014,8 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     r = scene.render
     t0 = time.time()
     scene.frame_set(f)
+    from . import vehicle_blur
+    vehicle_blur.apply(scene, f)              # task 0847e: motion blur in the frames of a drive that has the tick
     target = final[:-4] + ".tmp.png"          # a frame cut off by "Stop now" never looks finished
     part = final[:-4] + ".part.png"
     r.filepath = target
