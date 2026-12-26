@@ -5724,6 +5724,22 @@
    "code": "48b877cc9f62eff1"
   },
   {
+   "id": "anim.more_rows",
+   "title": "More rows on the time line: a row for everything in the film",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with its name, at 100, 125, 150 and 200 % text size and never over half the window",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_more_rows",
+   "code": "49fe2e3fe57c062c"
+  },
+  {
    "id": "anim.add_list",
    "title": "Add to the animation: a film from plain clicks",
    "since": "0.2.671",
@@ -8070,6 +8086,7 @@
   "anim_bars",
   "anim_film_things",
   "anim_key_bars",
+  "anim_more_rows",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -8831,6 +8848,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
    "anim.add_drag",
@@ -9448,6 +9466,7 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.more_rows",
     "anim.add_list",
     "anim.film_things",
     "anim.add_drag",
@@ -10221,6 +10240,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
    "anim.add_drag",
