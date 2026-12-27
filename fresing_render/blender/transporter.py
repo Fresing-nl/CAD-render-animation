@@ -434,6 +434,14 @@ def renamed(item) -> None:
     SAID.pop(old, None)
 
 
+def _painted(scene, root, sp) -> None:
+    """Its paint, its letters and the company's logo, as on every vehicle: on the bed, where it has room for them."""
+    bed = next(o for o in lamps._family(root) if o.get(V.PART) == "body")
+    lib = {"near:body": next(o for o in bpy.data.objects if o.get(V.SHAPE) == bed.data[V.SHAPE] and o.get(V.PART + "_level") == "near:body")}
+    V._paint(root, sp, lib)
+    V._logo(scene, root, sp, lib)
+
+
 def let_drive(scene, root):
     """A transporter that stands there gets a bed that moves and wheels that steer: its entry in the list. ValueError in words."""
     if not is_transporter(root):
@@ -460,7 +468,7 @@ def let_drive(scene, root):
     new.empty_display_size = .5
     new[build.PROP_KIND], new[build.PROP_UID] = "assembly", f"vehicle {new.name}"
     _make_parts(scene, new)
-    V._paint(new, sp)
+    _painted(scene, new, sp)
     lamps.add(scene, new, sp["state"], seed=SP.draw(sp["seed"], "flash", new.name))
     V.tidy()
     it = items(scene).add()
@@ -495,7 +503,7 @@ def change(scene, root, **choices) -> dict:
                 DR.look(scene, it)
     elif sp["state"] != old["state"]:
         lamps.set_state(root, sp["state"])
-    V._paint(root, sp)
+    _painted(scene, root, sp)
     V.tidy()
     _tidy()
     it = of(scene, root)

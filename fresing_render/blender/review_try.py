@@ -310,10 +310,14 @@ def fields(scene, kind: str, ref) -> list:
         add(lo, getattr(j, lo))
         add(hi, getattr(j, hi))
         if kind == "joint":
-            if linkages.drives(scene, j) is None:
+            from . import joint_sets                              # task 0857c: a ready joint keeps its axes and its follows
+            fixed = joint_sets.why_not(scene, j) != ""
+            if linkages.drives(scene, j) is None and not fixed:
                 add("flip", False)
                 o, d = joints.axis_world(j)
                 add("axis", {"origin": list(o), "direction": list(d)})
+            if j.follows and joint_sets.is_worked(scene, j):
+                return out
             if j.follows and not joints.by_curve(j):              # (a curve has no ratio, task 0857b)
                 add("couple_ratio", j.couple_ratio)
             if j.follows:

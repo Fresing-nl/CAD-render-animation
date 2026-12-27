@@ -55,7 +55,7 @@ STATES = ("", "reading", "looking", "done", "stopped", "failed")
 
 _S: dict = {"state": "", "scene": "", "job": None, "finding": None, "rows": [], "names": [], "there": {}, "text": "",
             "chosen": 0, "size": 1.0, "anchors": {}, "dirs": {}, "handles": [], "lines": {}, "picked": "", "t0": 0.0,
-            "seconds": 0.0, "made": None, "then": None, "partly": {}, "ways": {}, "loose": []}
+            "seconds": 0.0, "made": None, "then": None, "partly": {}, "ways": {}, "loose": [], "balls": {}}
 OPTIONS = {"limits": True, "leave": False}      # the window's two ticks (kept while the app runs)
 
 
@@ -173,10 +173,18 @@ class Reading:
 
     def _there(self, scene, memo=None) -> tuple:
         """What the project has already; ``memo``: nothing stands in its CAD pose (``_cad_world``'s places)."""
-        from . import cylinders, linkages
-        js = []
+        from . import cylinders, joint_sets, linkages
+        from ..core import joint_sets as J
+        js, balls, crosses = [], set(), []
+        for st in joint_sets.every(scene):                    # task 0857c: a ball is one thing, not three turns
+            parts = self._indices([o for j in st.joints for o in joints.moved_objects(scene, j)])
+            if st.kind.key == J.BALL:
+                balls.update(st.names)
+                js.append(F.There(st.name, F.BALL, np.zeros(3), np.array((0.0, 0.0, 1.0)), parts))
+            elif st.kind.key == J.UNIVERSAL:                  # (the finder reads its four pins as a four-bar)
+                crosses.append((st.name, parts))
         for j in scene.fresing.joints:
-            if not joints.is_valid(j):
+            if not joints.is_valid(j) or j.name in balls:
                 continue
             W = logic.world(j.frame)
             if memo is not None:                     # the axis goes with what the joint moves: back to its CAD place
@@ -190,6 +198,7 @@ class Reading:
               for c in scene.fresing.cylinders if cylinders.is_valid(c)]
         ms = [(m.name, self._indices(linkages.members(m) + _drive_members(scene, m)))
               for m in scene.fresing.mechanisms]
+        ms += crosses
         return js, cs, ms
 
     def step(self, seconds: float) -> bool:
@@ -326,7 +335,7 @@ def forget() -> None:
     stop(quiet=True)
     hide()
     _S.update(state="", scene="", finding=None, rows=[], names=[], there={}, text="", chosen=0, anchors={}, dirs={},
-              lines={}, picked="", then=None, partly={}, ways={}, loose=[])
+              lines={}, picked="", then=None, partly={}, ways={}, loose=[], balls={})
 
 
 def _begin(scene, chosen) -> Reading:
@@ -502,6 +511,13 @@ def _take(scene, r: Reading, f, ways):
                   for k, w in ways.items() if k in _S["dirs"]}
     _S["loose"] = _loose_rows(f)
     _S["rows"] = F.rows_of(f, name_of, there_, partly_)
+    _S["balls"] = _balls(r, f)                                # task 0857c
+    for row in _S["rows"]:
+        if row.id in _S["balls"]:
+            _S["ways"].pop(row.id, None)                      # (that was how far it slides or turns on one line)
+            row.kind, row.doubts = F.BALL, row.doubts if row.partly else ""
+            row.why = (f"a ball Ø{_S['balls'][row.id][2] * 2000:.0f} in a socket of the same middle and size: it turns every way "
+                       "about it")
     _S["lines"] = {row.id: F.arrows(f, row.id, size[row.id], _S["dirs"][row.id]) for row in _S["rows"]}
     f.parts[:] = [AC.Part(p.key, p.name, None, p.matrix) for p in f.parts]    # the meshes read are not kept
     n = len(_S["rows"])
@@ -510,6 +526,57 @@ def _take(scene, r: Reading, f, ways):
                                            else "Nothing found that can move")
     _S.update(finding=f, state="done", chosen=len(r.chosen), seconds=secs, text=say, seen=scene.name)
     return f
+
+
+def _balls(r: Reading, f) -> dict:
+    """{proposal id: (part, triangle, radius)} – task 0857c: the slides and turns that are a ball joint for certain. The shape
+    proves it when the body that moves has exactly one ball that sits in another part's (the same middle and size, enough
+    of a ball to be sure), and that part is of the body it moves against. A rod with a ball at each end is none."""
+    from . import ball_pick
+    from ..core import ball_ends as B
+    todo = [p for p in f.proposals if p.kind in (AJ.SLIDE, AJ.TURN) and not p.part_of and p.source != "name"
+            and 0 <= p.bodies[0] < len(f.bodies)]
+    if not todo:
+        return {}
+    own_balls: dict = {}                                      # (a mesh many copies share is read once)
+    where, balls = [], []
+    for i, ob in enumerate(r.objs):
+        if ob.data.name not in own_balls:
+            own_balls[ob.data.name] = ball_pick._own(ob.data)
+        if own_balls[ob.data.name]:
+            for b in ball_pick.of_part(ob, Matrix(r.world[i].tolist()), own_balls[ob.data.name]):
+                where.append(i)
+                balls.append(b)
+    if len(balls) < 2:
+        return {}
+    where, centres = np.array(where), np.array([b.centre for b in balls], float)
+    out = {}
+    for p in todo:
+        own = np.isin(where, f.bodies[p.bodies[0]].parts)
+        seats = []
+        for n in np.nonzero(own)[0]:
+            near = np.nonzero(~own & (np.linalg.norm(centres - centres[n], axis=1) < B.SAME))[0]
+            seats += [(n, m) for m in near if B.partner(centres[n], balls[n].radius, [balls[m]]) == 0]
+        if len(seats) == 1 and where[seats[0][1]] in p.against and all(balls[k].sure for k in seats[0]):
+            i, b = int(where[seats[0][0]]), balls[seats[0][0]]
+            out[p.id] = (_S["names"][i], int(r.objs[i].data["fr_axis_faces"][3 * int(b.faces[0])]), b.radius)
+    return out
+
+
+def _ball(scene, f, p, counts, apart) -> tuple:
+    """A ready joint "Ball" for a proposal; the joint that carries the parts (what rides on it finds that one)."""
+    from . import joint_sets
+    from ..core import joint_sets as J
+    keep = [i for i in p.moving if i not in apart]
+    if not keep:
+        raise RuntimeError("a cylinder or mechanism of this list moves all its parts")
+    objs = _main_first(p, f, counts.tops(_objects(keep)))
+    name, triangle, _r = _S["balls"][p.id]
+    ob = bpy.data.objects[name]
+    poly = ob.data.polygons[triangle]
+    got = joint_sets.make(scene, J.BALL, [joint_sets.Click(ob, triangle, poly.center.copy(), poly.normal.copy())], objs,
+                          name=f"{_label([_named(p, f, counts)])} ball")
+    return "joint", next(n for n in got["joints"] if joints.members(joints.find(scene, n)))
 
 
 def _loose_rows(f) -> list:
@@ -933,7 +1000,7 @@ def make(scene, record: bool = True) -> dict:
         k = 0
         while k < len(order):
             run = []
-            while k < len(order) and order[k].kind in (AJ.SLIDE, AJ.TURN):
+            while k < len(order) and order[k].kind in (AJ.SLIDE, AJ.TURN) and order[k].id not in _S["balls"]:
                 run.append(order[k])
                 k += 1
             if run:
@@ -943,7 +1010,8 @@ def make(scene, record: bool = True) -> dict:
             if k < len(order):
                 p = order[k]
                 k += 1
-                _one(scene, f, p, did, res, lambda p=p: _other(scene, f, p, counts, res))
+                _one(scene, f, p, did, res, (lambda p=p: _ball(scene, f, p, counts, apart)) if p.id in _S["balls"] else
+                     (lambda p=p: _other(scene, f, p, counts, res)))
         _give_back(scene, f, order, did, res)
         res["limits"] = _set_limits(scene, did)
     bpy.context.view_layer.update()
@@ -1120,7 +1188,7 @@ def _records(scene, f, order, dirs, did, res) -> None:
             below = f.get(p.rides_on) if p.rides_on else None
             needs = [ids[x] for x in ((below.part_of or below.id,) if below is not None else ()) if x in ids]
             objs = _objects(p.moving)
-            body = S.record_body(run, step, f"{F.WORDS[p.kind]}: {name}", thing, "make", system="motion",
+            body = S.record_body(run, step, f"{F.WORDS[row.kind]}: {name}", thing, "make", system="motion",
                                  function=F.FUNCTION, why=row.why + (f" – but: {row.doubts}" if row.doubts else ""),
                                  parts={"n": len(objs), "uids": [str(o.get(build.PROP_UID) or "") for o in objs[:5]]},
                                  needs=needs, state="applied", how=F.how(p, dirs.get(p.id)))

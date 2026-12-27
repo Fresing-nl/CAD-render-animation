@@ -70,7 +70,7 @@ From `tasks/0616/ship_cranes.py` and its tests:
 
 # 0858b – Kinds and set-up (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (24 Dec) · **Branch:** `claude/funny-mccarthy-1nwp28`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (24 Dec) · **Branch:** `claude/funny-mccarthy-1nwp28`
 **Area:** `core/lifting_setup.py`, `core/lifting_library.py`, `blender/lifting.py` (whose crane it is), `ops_lifting_make.py`, `ui_lifting_make.py`, `props.py` (adds), `fields.json`, tests, tour, PC check, guide. **Not:** the rope and its falls (0833e), the hook riding the ship (0858d), the plan's rows (0858e), sample cranes (0858c)
 
 Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
@@ -87,6 +87,57 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
 **Done when:** an A-frame at the stern and a knuckle-boom at the side of the app's own work vessel, set up with clicks, moving with her in the waves · tour set, guide · the note `tasks/0858/SETUP-API.md` for c, d, f · `[full run]`, report, queued.
 
 **Public repository:** the app's own ship with cranes only. No cable-lay equipment on her (CLAUDE.md section 6).
+
+**Report** (0858b, 24 Dec 2026, Opus · High: right – many modules at once and a tester who found much; web machine, 4 cores)
+- **What there is:** all seven points of the brief, on the app's own work vessel and in a ship's own model. How c, d and f use it:
+  `tasks/0858/SETUP-API.md`. New modules: `tasks/layout/0858b.md`.
+- **Measured:** the A-frame's hook stays level within 0.0 mm over 60° of tilt with Hold on (0.07 mm between the frames of a film); its place
+  against a hand sum within 0.2 mm; both cranes move with the vessel within 0.00 mm; 0 clashes in the new tour sets. Dragging a
+  crane with the ground drawing on takes as long as on `main` (5.4 against 5.6 ms a step).
+- **Choices made here:**
+  - Whose crane it is is asked, never stored twice. The stern is read from the ship's shape (her narrow end is the bow), so the angles
+    turn with her; Weather & time > Bow corrects it.
+  - Areas nearer than 15° that come from one thing are one area. Another A-frame counts over its whole tilt.
+  - A tilt table's columns go by their names; an unknown name is refused.
+  - A crane of the ship's own model has no Condition of its own: she wears as a whole.
+  - A crane put down on the water beside the scene's one vessel gets Vessel motion's mark "Still".
+  - Set up a crane… can pick the crane's own winch drum (all kinds), and the rope is drawn from there.
+- **Independent tester** (a subagent that did not write the code; `tests/test_deck_cranes_independent.py`, undo in a real Blender in
+  `tests/deck_cranes_undo_child.py`): **ten faults**, all fixed, its cases stay as tests. The worst: a table with wave-height columns was
+  read as "while tilting"; Remove on the ship took one crane off the plan and left her; Hook to here and Propose put the hook
+  into the sheave and said ok; a click on the ship's own deck went through it; a ship turned by 90° kept the old angles. One of its
+  tests was changed: Condition is gone from that box, so it checks that. **The fixes were not given to it again.** It did not try
+  the PDF plan, a multi-crane lift with a ship's own crane or the 3D page: worth a look by the second AI.
+- **Rare undo crash, not explained:** a real Blender stopped inside Undo or Redo in 3 of about 75 runs of the undo test for the tester
+  (before the fixes), and in 1 of about 700 runs on the fixed code: on the way back through all steps, the machine busy, inside Blender's own
+  Undo. A look for references to removed things after each step found none. `main` with three KB-20 cranes: 0 in 80 runs – too few to say
+  whether it is new with this task or was there before. To repeat: `tests/deck_cranes_undo_child.py`, many at once.
+- **Real app:** `tools/ui_test_deck_cranes.py` (11 checks: every A-frame step drawn, a crane clicked onto the deck, Ctrl+Z).
+- **Runs:** two `[full run]`s. The first (51667437278) was red on two tests, both real: the readout failed on a record without a tilt, and in
+  the tour's no-go picture the boom stood 20 cm inside the A-frame's leg (`test_review_motions.py`; the tour clash test did not see it, it is
+  a still). The second (51670980630, with `main` merged in: a conflict in `surroundings.py` with 0866b) is green, 29 min. Both could
+  have been found here: my wide test run before the push took only the `test_lifting*` files.
+- **Sent back once** (25 Dec: conflict with 0852l and 0857e). Settled: "Platform on cylinders" comes before the A-frame in the set-ups; 0852l's
+  clearance check, which now sees the ship, takes a crane of the ship's own model by its own feet (its root is the ship's) and notices when the
+  ship's other crane moves. Git did not show two things: *Propose from the ship* used a helper 0852l had moved and stopped, and the tour's
+  no-go picture had the hook 0.7 m through the deck (found with 0852l's check). Both are fixed; the picture's own check now wants 0.5 m free.
+  Queued with `--as-merged`: that new check of the stop `deck_crane_areas` was written in the merge itself (`_check_areas`, which runs the old
+  `_summary` too), so the tool saw the old one as lost. It named nothing else.
+  The third `[full run]` (51821078147) is green at the second attempt: the one red job was `test_map_to_pieces.py`'s speed check (11.0 s on a
+  slow runner), not this task's code. **For the lead:** that check goes by the clock; it can turn other runs red too.
+- **Sent back a second time** (26 Dec: conflict with 0858g in `lifting_library.py`). Both had added a kind to the same list; both are in
+  (`heave_unit`, `a_frame`). Nothing else of this task changed. The fourth `[full run]` (51871654051) is green
+  at the second attempt: the one red job was `lessoni` ("side panel closed: Show me still does the step", 39/40), 40/40 on the web machine with
+  the same code. **For the lead:** the same check was red at random in 0824 and 0883b.
+- **Sent back a third time** (26 Dec: conflict with 0856e in `core/lifting_path.py`). 0856e's real speeds (4 Motion > Joints) now hold for an
+  A-frame's proposed path too: the tilt's, the hoist's, and the winch's for the rope it pays out while the frame tilts (Hold); a new test in
+  `test_lifting_frame.py`. The fifth `[full run]` (51944369251) is green at the second attempt: no test had
+  failed, one job ("test suite 11") hung in GitHub's code fetch for 15 minutes (as in 0884b, 0903a, 0883b, 0909).
+- **Open:**
+  - The crane's own drum part stands still; the rope drawn on it turns with the hoist, not with the payout (0858d).
+  - A pedestal drawn in one piece with a hull stays the ship's: the clearance check then calls the hull the nearest thing.
+  - Wave height shows in the project's length unit ("1000 mm"). The two test cranes are not in the app's Place list (0858c brings some).
+  - After Remove, a crane of the ship's own model keeps its joints and cylinders; they must go before it is set up again (the app says so).
 
 ---
 
@@ -133,3 +184,44 @@ hung while installing Ubuntu packages and hit the 15-minute limit; green when re
 **Left open.** No guide picture of the unit. No independent check by a second agent (the second AI's review after the
 merge). The unit was not looked at in a rendered picture; its look is for the owner to judge (tour stop *Lifting:
 passive heave unit*).
+
+---
+
+# 0858c – Invented ship cranes (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0858b is in 0.2.685) · **Branch:** the session's
+**Area:** new `lifting_model/pedestal.py`, `lifting_model/aframe.py`, their rows in `lifting_model/classes.py` and `make.py`, `data/lifting/<class>/`, the library's pictures, tests, tour, PC check, guide. **Not:** the hook riding the ship and the winch modes (0858d), the plan's rows (0858e), `core/lifting_ship.py`, the twelve cranes that are there
+
+Read `tasks/0858/SETUP-API.md` ("The crane's file", "For 0858c") and `docs/dev/lifting.md` first. Study 0616, table SC3; study 0180 section 2.
+
+1. **Five cranes in the Place list,** all invented and marked SAMPLE: boom on a pedestal 10 t, 50 t and 150 t · a knuckle-boom for work under water, about 100 t, with a big winch · an A-frame for the stern, about 25 t (the prototype's AF-25 has a leg of 10 m).
+2. **Sizes and layout from real ones:** two or three public brochures per class, read at the source and named in the report. No maker's name, badge or colour scheme; no reference picture in the repository.
+3. **As good in a close shot as the twelve cranes of 0848:** winch with rope on its drum, sheaves, cylinders with hoses, ladder, platform with railing, cab, lamps, boom rest, the pedestal's flange and bolts. Condition (New · Slightly worn · Worn out) works. Written with 0848's one STEP writer; file size and time to place each one stand in the report, beside KB-200's.
+4. **Numbers:** still-water chart, charts for two or three wave heights, limits for off-lead and side-lead, the winch's speed, acceleration, reaction time and modes: every one invented and marked as such. Ropes that can carry what the hook's plate says (0833e's rule).
+5. Every joint moves over its whole range with 0 clashes; the A-frame keeps the hook's height with Hold on. All five can be put on the app's own vessel with one click on the deck.
+
+**Pictures for the owner's OK ("WAITING FOR YOU:"),** on a page: each crane whole, one close shot each, two of them on the app's vessel.
+**Public repository:** the app's own ship with cranes only, no cable-lay equipment (CLAUDE.md section 6).
+**Done when:** the five are in the list, on the ship and on the 3D page · tests on joints, charts and closed solids · tour stop, PC-check line, guide · his OK · one green `[full run]`, `changes/0858c.md`, report, queued.
+
+---
+
+# 0858d – Riding the ship, winch modes (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0858a and b are in, 0403 and 0839b too) · **Branch:** the session's
+**Area:** new `blender/lifting_sea.py` with its panel part and buttons, additive in `blender/lifting.py` and `blender/lifting_deck.py`, new saved fields of the crane in the feature's own module (`fields.json`), tests, tour, PC check with a Heavy line, guide. **Not:** `lifting_path.py`, `lifting_plan.py` and the sheet (0833d now, 0858e later), `lifting_rig.py` (0833b), sample cranes (0858c), two cranes on one load (0858f)
+
+Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first: the sums are there and are not made a second time. 0817 already lets crane, hook and load move with the ship; 0803a – c let the load swing.
+
+1. **A row "Winch at sea" on a crane that stands on a vessel:** Off · Passive · Active · Constant tension. Only the modes its winch has can be picked; the others say why not. New and older cranes start on **Off, and Off is the film of today to the last bit**.
+2. **"Holds still against":** the seabed, or a deck the user picks (another vessel in the scene, a quay). Constant tension needs a deck.
+3. **At Build** the app writes the keys on the **Hoist** from `active` / `passive`, with the winch's own limits: what it cannot keep up with is seen in the film. The A-frame's payout stays as it is. The user's own hoist moves stay his; the winch adds to them. While posing, the view follows as it does for cables.
+4. **An unknown number of the winch:** the mode is refused in words that name the number. No invented default without a mark.
+5. **One line in the panel:** how far the hook still moves (± m) and whether the winch is at its limit, for the sea in the scene. It says nothing about safe or unsafe.
+6. **The real motion:** never `ride_trip` with the film's camera (it leaves small waves out); the lead of 600 s as the note says. For a ship that sails: her track.
+7. **The crane's own drum** turns with the rope that is paid out, also with the A-frame's payout (open since 0858b).
+8. With the load's swing on: swing and winch together, no jump at the first and last frame.
+9. **Speed:** time added to a Build of 1,500 frames, and per frame while playing, beside the Stress model; the Heavy line keeps it.
+
+**An independent tester:** the ship's bow the other way round, a ship that sails, mode changed on a built film, the deck it holds against removed, undo at every step, a copy of the project, a model update, the 3D page.
+**Done when:** the study's numbers come back in the app within 2 % (Rough: tip ±2.17 m, active about 93 % taken out, passive about 82 %) · **a clip for the owner's OK ("WAITING FOR YOU:"):** the same lift Off, Passive and Active beside each other · tour stop, guide · hand-over note `tasks/0858/RIDE-API.md` for e and f · one green `[full run]`, `changes/0858d.md`, report, queued.

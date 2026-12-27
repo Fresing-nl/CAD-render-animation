@@ -83,6 +83,8 @@ def test_a_vessel_that_sails_leaves_hers_behind(scene, monkeypatch):  # noqa: F8
     t = np.arange(1, 501) / 25.0
     monkeypatch.setattr(wake, "TRACKS", [lambda *_a: W.track(t, 4.0 * t, 0.0 * t, 0.0 * t)])
     assert web3d_wake.block(scene, sea) is None
+    out, picture = web3d_wake.block(scene, sea, sails=True)         # task 0844b: she sails on the page, her wake with her
+    assert out["sails"] is True and picture is not None
 
 
 def test_a_film_with_a_stop_plays_on_the_page(scene, tmp_path):  # noqa: F811

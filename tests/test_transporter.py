@@ -356,3 +356,20 @@ def test_a_load_on_stands_is_not_taken_along(scene):
     animation.bake(scene, animation.active(scene))
     scene.frame_set(scene.frame_end)
     assert np.allclose(place(load), home, atol=1e-6)
+
+
+def test_company_letters_and_logo_stay_when_it_drives(scene):
+    """0883k's paint for a company: on the bed of one that drives as on one that only stands there (a transporter has no room for a logo so far: none on both)."""
+    from fresing_render.core import vehicles as core
+    sp = {**core.new("spmt", seed=1, lines=6), "paint": {"scheme": "company", "kit": "Test", "name": "TEST", "number": "42", "c1": "RAL 2004", "c2": "RAL 5010"}}
+    root = V.add(scene, sp)
+    logos = lambda r: [o for o in T.lamps._family(r) if V.LOGO in o]  # noqa: E731
+    paint = lambda o: {k: tuple(o[k]) for k in o.keys() if k.startswith("fr_v_") and not isinstance(o[k], (int, float, str))}  # noqa: E731
+    before, n = paint(V._own_objects(root)[0]), len(logos(root))
+    it = T.let_drive(scene, root)
+    for o in V._own_objects(it.top):
+        got = paint(o)
+        assert set(got) == set(before) and all(np.allclose(got[k], before[k]) for k in before)
+    assert len(logos(it.top)) == n
+    T.change(scene, it.top, lines=8)
+    assert len(logos(it.top)) == n and V.spec(it.top)["paint"]["kit"] == "Test"

@@ -129,3 +129,78 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 
 **Push `tasks/0861/LOOK-API.md` early** (how to switch cloud and dust on for a tool), 0874 waits for it.
 **Done when:** a sheet of the five kinds at 3 m and 20 m, before and after · a trencher on the beach and under water, one still each and one clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+---
+
+# 0861f – The quick way to draw, for milling and coolant (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (performance) · **Status:** open – can start (0861b is on `main`) · **Branch:** the session's
+**Area:** `blender/liquid.py`, `blender/machining.py` (only how a frame's shape reaches the screen), tests, notes. **Not:** the solvers, `core/`, the looks, `soil*.py`
+
+Study 0795's finding: changing any mesh from Python costs about 65 ms a picture in a project of 11,500 objects, however small the mesh, because Blender then goes over every object. The live ground avoids it (heights in a small float picture, `soil_draw.py`); moving water uses UV layers (0862b's notes: `python3 tools/notes.py moving_water`). Milling and coolant still pay it at every frame.
+
+1. **Measure first:** the 3-axis and the 5-axis stops and a long program, alone and beside 11,500 objects; one frame split into sum, writing and Blender's own update. Say what can be gained before building.
+2. **Coolant** (a height field on fixed charts): the live ground's way.
+3. **Milling, height-map mode** (Fast 3-axis): the same if its look (tool marks, sharp edges, face normals) stays; the look decides.
+4. **Milling with solid cuts** changes its mesh at every frame. Leave it, unless the measurement shows a cheap way.
+5. Same picture as before in Cycles and EEVEE, renders in the background, undo, save and reopen, the 3D page, the clash check.
+6. **When the gain is under about a third of a frame, stop after 1 and report:** a finding is a result.
+
+**An independent tester** compares 20 frames before and after (pixels, normals) and tries undo, a save in the middle and two milling set-ups in one project.
+**Done when:** before / after table with model and machine named · one green `[full run]`, `changes/0861f.md` (or findings only, no version), report, queued.
+
+## Report 0861f (26 Dec 2026)
+
+**What changed:** a milling or coolant picture now writes only the meshes whose content changed. New
+`blender/mesh_same.py` keeps a fingerprint of what was written on the mesh (`fr_written`); used by `machining.py`,
+`liquid.py`, `coolant.py`, `chips.py`. `faces.py`, `merged.py`, `weather_look.py` drop it when they change a mesh.
+**New code that changes one of these meshes must call `mesh_same.forget`** (notes: `tasks/layout/0861f.md`).
+
+**The measurement, and what was not built**
+- Beside a big model a picture is cheaper only when **no** mesh at all is written in it.
+- Coolant, the live ground's way: the liquid sheets are never the only mesh written (jets, drops and the block are
+  too), so converting them alone gains about nothing (9 % at the very most). Not built.
+- Height-map milling: its mesh is an adaptive triangulation that changes at every cutting picture; a fixed grid would
+  change the look. Left.
+- Solid cuts: the cheap way is not writing what did not change. The block is unchanged in 61 % of the pictures of the
+  5-axis stop, 25 % of the 3-axis mill stop, none of the finishing program.
+
+**Measured** (web machine, 4 cores, no graphics card, Blender as a Python module; "beside" = 11,500 made cube objects
+under 500 empties). Mean ms a picture over the whole film, `main` → this task:
+
+| | alone | beside 11,500 objects |
+| --- | --- | --- |
+| 5-axis stop, dry | 4.1 → 3.9 | 104 → 73 (median 105 → 51); other runs 100 → 57, and 63 after |
+| 3-axis mill stop, chips on | 4.1 → 4.0 | 117 → 83; an earlier run 100 → 84, and 85 after |
+| 3-axis stop with coolant | 27.0 → 27.1 | no measurable difference (3 runs each, in turn: 130 – 152 and 126 – 147) |
+| 5-axis stop with coolant | 21.4 → 21.8 | 135 → 128; an earlier run 142 → 131 |
+| long finishing program (~18,000 triangles) | 88 → 90 | 194 → 199 (noise: the block changes at every picture) |
+
+The fingerprint itself costs at most 1.4 ms a picture.
+
+**Independent tester** (one subagent, two rounds)
+- Round 1 broke the first design, which read the mesh back to compare: reading the block's normals left Blender
+  pointing at freed memory, so renders used garbage normals. The author's tests had all passed. Replaced by the
+  fingerprint: no mesh is read.
+- Round 2: after Paint faces on the milled block the painted faces stayed while the cut did not change. Fixed, tested.
+- Same as `main`: 20 pictures (pixels, attributes, corner normals), animation renders, persistent data, a save in the
+  middle, undo, two set-ups in two scenes, `blender -b` in Cycles and EEVEE (software), random clicks in a window.
+
+**Tests:** new `tests/test_mesh_same.py` (12); one test of `test_chips.py` moved to the middle of the program (chips at
+rest are no longer written); `fr_written` in the saved-fields list as derived. Locally: the milling, coolant, liquid,
+rotary, faces, weather and project-format tests, and the real-app tests milling, mill undo, painted faces, paint undo.
+
+**Open points**
+- Coolant and cutting pictures are as slow as before beside a big model. Gaining there means taking **every** writer
+  (block, jets, drops, sheets, chips) off meshes.
+- Old, on `main` too (tester): the coolant liquid can stay drawn after coolant or milling is switched off, until the
+  next redraw. For a follow-up task.
+- A mesh edited by hand in Edit Mode is not noticed until the cut changes. F9, the EEVEE viewport and a graphics card
+  were not tried. The 3D page and the clash check were not run on milling by themselves; the new test shows that the
+  meshes they read are the same at every picture.
+- My "running" line in `TASKS.md` lacked a `|`: every run's precheck stopped on it until the lead mended it (1647b61ae).
+
+**Runs on GitHub:** one full run (51967426814). One test group hung for 15 minutes while GitHub was still downloading
+the repository; that job alone was run again, green.
+**Subagents:** one (the tester). **Model · effort:** effort High; the session ran on a smaller model than the brief
+names (which one: said in the chat). The first design's fault was found by the tester only.

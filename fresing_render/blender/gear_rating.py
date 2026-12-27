@@ -631,6 +631,10 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
             force = lg.get("planned", lg["force"])
             hung = (max(force, lg["force"]) if mode == "rigid" or not three else force) / (G * kg)
             w.pull[leg] = max(w.pull.get(leg, 0.0), hung)
+            share = lg.get("side_share")                 # task 0833b: its shackle's, as the plan's C4 row counts it
+            sh = next((x for x in LS.path_up(f, e["id"])[1:] if f.kind(x) in LS.SLINGS + ("shackle",)), None)
+            if share is not None and sh is not None and f.kind(sh) == "shackle":
+                w.derate[sh] = min(w.derate.get(sh, 1.0), float(share))
         w.reds += list(r.get("problems") or [])
     sp = _spreader(g, look)
     tops = [lg for lg in r["legs"] if lg["at_hook"]]

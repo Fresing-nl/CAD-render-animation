@@ -239,7 +239,8 @@ def modal_tools(win) -> list[str]:
     """The modal operators running in a window (a grab, a box select, an app job …): a popup now would take their
     keys."""
     try:
-        return [op.bl_idname for op in win.modal_operators]
+        from . import ops_add_drag
+        return ops_add_drag.others(win)
     except (AttributeError, ReferenceError):
         return []
 

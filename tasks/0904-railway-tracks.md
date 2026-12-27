@@ -104,11 +104,37 @@
 
 # 0904b – The look of plain track, proven on three
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; from where: its row in `TASKS.md`) · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec), pictures wait for his OK · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
 
 **Three:** a main line on concrete sleepers · an old yard track on timber, weeds and oil in the ballast · track in a port's paving with grooved rails. Rails with the true outline, worn bright on top and rusty at the sides, clips, pads, joints, welds; **ballast as real stones near the camera**, as a surface further away, with the change unseen; sleepers not all alike and not quite straight. New, used, old by 0848's words. All rows of `rail_types` work, not only the three.
 **Levels** for 1 m to 5 km; near the ground it must hold in a film at eye height beside the rail. Measured: 1 km and 25 km, view and render, beside a 25,000-part project.
 **Page for his OK** `tasks/0904_page/b/`, a clip along the rail included: stones and sleepers may not shimmer.
+
+**Report (26 Dec 2026).** Built; the pictures and the ride wait for his OK: `tasks/0904_page/b/index.html`. How the next tasks use it:
+`tasks/0904/LOOK-API.md`. Nothing to see in the app yet (0904c makes the page), so no version, guide, tour stop or PC-check line.
+
+- **Drawn:** all 28 kinds of `rail_types`, not only the three. Rails with the outline of their row (their steel weighs what the table says, within
+  8 %; the smallest within 13 %), bright on top as much as they are used, rust, welds, bolted joints with plates and a gap; sleepers in six
+  versions that lie less straight with age; fastenings; real stones laid down on the bed, none in a rail or a sleeper; paving
+  in slabs or asphalt with the groove left open; dirt, oil, weeds. No picture files: everything is numbers.
+- **Levels:** real stones to 115 m, clips to 26 m, sleepers to 130 m, then boxes and a plain surface. The same picture with all levels pushed
+  2.6 times further away differs by 1.6 % on average; by eye I saw no difference.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 objects; without track → 1 km → 25 km): the view's update when a part
+  moves 72 → 77 → 73 ms, when the camera moves 73 → 76 → 83 ms; a tiny render 2.5 → 2.7 → 3.8 s; laying the track 1.9 / 3.9 s; the stones 4 s once a
+  session; memory 1.8 → 2.3 → 2.9 GB; a changed look 0.05 / 1.2 s. Drawing the view with a software screen: no difference beyond the noise.
+- **The ride:** 5 s at 1.5 m, 800 × 450, 32 samples. Looked at frame by frame in the distance: stones and sleepers stay where they are.
+- **Saved:** the net's text and the looks that differ from the usual ones; a project with three tracks is under 1.4 MB.
+- **Undo:** two rounds of 160 random steps (put, change, remove, undo, redo, brush) in the real Blender without a fault.
+- **Changed in 0904a's files:** the ground lies 18 mm under the rails' tops beside a paved track (was 5) and is dug out under its middle, or
+  grass came up through old paving.
+- **Not there:** in a turnout only the long sleepers; both tracks' rails run through each other there (0904d). No turntable bridge. The 3D web page says
+  "the railway tracks" stay behind.
+- **Not done:** no real photo was laid beside the pictures (0904p asked for that); he judges by eye. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first planned a full run by itself (the branch adds lines to shared files); one piece hung in GitHub's
+  checkout. The second, on the finished code, had two pieces hang the same way before any test; each time only those pieces were run again.
+  Only this task's own two new test files were added to the recorded times: recording that whole run made the plan 184 jobs, over the limit.
+- **His page** is also at https://claude.ai/artifact/F9kQNtNZZRzoqu89a8939h (only he can open it).
 
 # 0904c – Tracks on the Outdoor tab
 

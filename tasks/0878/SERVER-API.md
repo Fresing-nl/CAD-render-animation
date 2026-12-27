@@ -8,6 +8,7 @@
 | `forget()` | no server any more, the key goes |
 | `set_on(True / False)` | render on the server / on this PC; the next Start uses it |
 | `is_set_up()`, `is_on()` | nothing of this runs or is written while `is_set_up()` is False |
+| `set_forget(True / False)`, `here()` | the tick "Delete it there at once"; `with here():` a start stays on this PC (0878b) |
 | `hello()` | asks the server, up to ~10 s (**call it in a thread**): `{"cards", "apps": {version: Blender}, "user", "free_gb"}` or `{"error": words}` |
 | `goes_there(qdir)` | this run went to the server |
 
@@ -19,7 +20,7 @@
 - A copy of a project made **before** a server was set up has no list of its outside files: such a waiting job is refused with
   "open the project and add the job again".
 - Not used on the server: this PC's graphics limits (`pace`). Sleep / shut down when done: the PC stays on, `ending.why` says so.
-- `"server_forget": true` in queue.json: the server also deletes the project's files when everything is back (no button yet).
+- `"server_forget": true` in queue.json: the server also deletes the project's files when everything is back (the tick in 7 Render queue; `set_forget`).
 
 ## For the set-up (c): `server/receiver.py`
 
