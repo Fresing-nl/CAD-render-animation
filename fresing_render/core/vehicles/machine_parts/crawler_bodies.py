@@ -29,7 +29,8 @@ def body(v):
     L = lambda P: rounded(g.M(P), np.asarray(P, float)[:, 2] * k, n)  # noqa: E731
     X_ = lambda x: g.S((x, 0))[0]                                     # noqa: E731
     # the nose between the arms, the hull between the tracks
-    b.add(pressed("NOSE", "body", g.M(NOSE), np.array(NOSE)[:, 2] * k, SIDE, -.330 * k, .330 * k, (.030 * k, .030 * k), n, pick(4, 1, 1)))
+    w = min(.330 * k, v.arm_wide / 2 - .090 * k)                      # clear of the cylinders, also on a machine made narrower
+    b.add(pressed("NOSE", "body", g.M(NOSE), np.array(NOSE)[:, 2] * k, SIDE, -w, w, (.030 * k, .030 * k), n, pick(4, 1, 1)))
     b.add(X.slab("HULL", "body", L(HULL), SIDE, -.590 * k, .590 * k, pick(.010, 0, 0), seg=1))
     b.add(rbox("PLATFORM", "body", (1.0 * k, 1.17 * k, .335 * k), (X_(-1.80), 0, 1.4875 * k), 0, 0))
     if X.near():

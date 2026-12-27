@@ -31,7 +31,7 @@ def plan(g) -> Plan:
     hood = Mount((x - 1.70 * k, .52 * q, 1.542 * k), (0, 0, 1), .06 * q)
     return Plan(round(rear, 4), round(x - .268 * k, 4), .235 * k, .420 * k, deck, ((x0 + x1) / 2, .204 * q), (x1 - x0, .784 * q), (x + R[0] * k, 0.0, R[1] * k), 2 * y, pin + AHEAD * k + back_of(g),
                 mounts={"back": Mount((x - 2.46 * k, 0.0, 1.10 * k), (-1, 0, 0), .10 * q), "hood": hood},
-                solids=((-g.wheelbase - r, front, W / 2, 0.0, 2 * r, False), (x0, x1 - .1 * k, .19 * q, .42 * k, g.top, False), (rear, x0, .625 * q, 0.0, 1.35 * k, False)))
+                solids=((-g.wheelbase - r, front - .02, W / 2, 0.0, 2 * r, False), (x0, x1 - .1 * k, .19 * q, .42 * k, g.top, False), (rear, x0, .625 * q, 0.0, 1.35 * k, False)))
 
 
 def kind(i, k, label, sizes, runs, first, colour, about, starts):
