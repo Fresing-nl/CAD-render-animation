@@ -345,6 +345,9 @@ task's), three pieces stopped at their 15 minutes. (4) "test suite 87" stopped a
 They were green the second time (run 51991600898).
 **Queued with `--as-merged`:** the step boxes' word rows became sliders and two tour texts were changed after the first merge of `main`;
 all 309 rows the check named were read and are this task's own.
+**Sent back once (27 Dec 22:08):** `main` had gained 0856f's button for more rows on the time line, and the step dump of this task's new
+tour animation did not have it. `main` merged in, the lists written again, (6) run 52175208690 green at once. A trial merge with 0.2.694
+settled by itself.
 **For the lead:** `tests/test_ship_frame.py` (0890a) was the test running when pieces 87 and 6 were stopped. It takes 6 min 20 s
 (89 tests, 4-core web machine), over the 5 minutes of 0877a, and has no time in `tools/ci_times.json`, so its piece gets too much. It
 needs a recorded time or a split.
