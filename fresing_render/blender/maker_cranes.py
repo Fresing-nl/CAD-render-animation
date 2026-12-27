@@ -1045,7 +1045,8 @@ def set_up_kinds(scene) -> dict:
     ws = MW.get(scene)
     ids = {}
     ids["JIB_PILLAR"] = add_stand(scene, "JIB_PILLAR", {"x": x0 + 12.1, "y": y0 + 6.0, "turn": 90.0}, ("reach", "height"),
-                                  reach=5.0, height=4.0)      # (its hook, low, swings past the machine's far side)
+                                  reach=5.0, height=4.0, capacity_t=2.0)      # (its hook, low, swings past the machine's
+    #                                                                                far side; 2 t = a rope hoist)
     ids["JIB_WALL"] = add_stand(scene, "JIB_WALL", STANDS.on_wall(ws, x0 + 4.0, y0 + 0.4, 1.0), ("reach",), reach=3.0)
     place, own = STANDS.gantry_place((x0 + 18.0, y0 + 3.0), (x0 + 34.0, y0 + 3.0), (x0 + 18.0, y0 + 10.0))
     ids["GANTRY"] = add_stand(scene, "GANTRY", place, ("span", "length"), **own)

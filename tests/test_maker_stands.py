@@ -232,3 +232,10 @@ def test_a_wall_taken_out_hides_its_jib_and_a_new_place_shows_it():
     MC.set_place(sc, cid, **S.on_wall(MW.get(sc), 0.4, 3.0, 1.0))
     assert not any(c.hide_viewport for c in root.users_collection)
     _stands(sc, cid)
+
+
+def test_a_jib_changes_its_hoist_with_its_load():
+    from fresing_render.blender import ops_maker_cranes as K
+    assert K.chain_hoist("JIB_PILLAR", {"capacity_t": 1.0}) and K.chain_hoist("JIB_WALL", {"capacity_t": 0.25})
+    assert not K.chain_hoist("JIB_PILLAR", {"capacity_t": 1.5}) and not K.chain_hoist("GANTRY", {"capacity_t": 1.0})
+    assert not K.chain_hoist("JIB_PILLAR", {})

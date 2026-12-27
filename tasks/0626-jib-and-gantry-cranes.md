@@ -97,7 +97,7 @@ sinks 13–35 mm into the end carriage – the overhead crane has the same and h
 
 ## Report – 0626b
 
-**State:** done – built and tested, full run green (25 Dec). Queued for the merge train on 26 Dec, after 0834b landed.
+**State:** done – built and tested, full run green (25 Dec). Queued on 26 Dec, sent back for a conflict, merged and tested again on 27 Dec.
 
 **What was made:** step 6 Cranes of the Workshop tab has a list beside **Add crane** with four new kinds.
 - **Put down by clicks:** a pillar jib on the floor, a wall jib on a wall (inside, outside, a wall by itself) or a column, a gantry by
@@ -130,6 +130,13 @@ lifted out, put back or removed (`core/workshop_halls.py`, with a test). 0834b h
 
 **Merged with `main` again (26 Dec, 0834b on `main` since 0.2.682):** the picked crane's rows were changed by 0803c too; its row
 "Load swings" shows for the new kinds as well.
+
+**Merged with `main` a third time (27 Dec):** the train sent it back on 26 Dec for one line (the tour's stop limit, raised by 0916b
+too). 0831a had meanwhile given the jibs up to 1 t a chain hoist whose body and pendant go along with the hook. Found by the
+tests here and settled: a jib set to more than 1 t was refused ("a jib's chain hoist lifts at most 1 t") – it takes the wire
+rope hoist by itself now; Lift and move counts the chain hoist's body under the arm (not its pendant: the driver holds it
+aside); a warning calls it "hoist"; Control is grey on such a jib; the example's pillar jib is 2 t, so that no pendant swings
+through the mill (0 clashes). Each with a test.
 
 **Not made as the brief says:** point 4, "the kinds show in its crane list": the Simple page has no crane list, only the tick
 Overhead crane. Nothing was added there; the kinds are on the More page.

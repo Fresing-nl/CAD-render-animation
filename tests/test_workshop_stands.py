@@ -207,7 +207,7 @@ def test_a_semi_gantrys_beam_goes_over_a_wall_in_two_pieces():
 
 def test_fit_takes_the_nicest_way_that_is_clear():
     ws = hall()
-    near = put(ws, "JIB_PILLAR", {"x": 12.0, "y": 3.5, "turn": 0.0})                           # 3.5 m off a wall: turned away
+    near = put(ws, "JIB_PILLAR", {"x": 12.0, "y": 3.0, "turn": 0.0})                           # 3 m off a wall: turned away
     assert not near.problems and near.crane.reach == 4.0 and near.crane.slew_to == 90.0
     assert near.matrix[1][0] == pytest.approx(1.0)
     ws.cranes.clear()
@@ -450,3 +450,33 @@ def test_a_generated_hall_keeps_its_own_cranes_when_it_is_lifted_out_and_put_bac
     assert np.allclose(got, sorted(np.round(np.array(m), 4).tolist() for m in was.values()), atol=1e-3)
     H.remove(ws, b)
     assert len(stands(ws)) == 3 and len([c for c in ws.cranes if S.is_stand(c)]) == 3
+
+
+def test_lift_and_move_counts_the_chain_hoist_under_the_arm():
+    """Up to 1 t a jib has 0831a's chain hoist: its body and chain bag hang lower than the arm and go out with the hook."""
+    from fresing_render.core import crane_lift as CL
+    c = C.fitted(C.Crane(**{"kind": "JIB_PILLAR", **K.START["JIB_PILLAR"], "capacity_t": 1.0}))
+    s = C.sizes(c)
+    assert s.hoist is not None
+    v = np.vstack([p.mesh.v for p in C.parts(c)["trolley"] if p.name not in ("Pendant", "Trolley frame")])
+    for t in (0.0, 1.0):
+        got = CL._Way(c, None).at(0.0, t)
+        pts, z0, _z1 = min(got, key=lambda q: q[1])
+        xs, ys = [a for a, _b in pts], [b for _a, b in pts]
+        assert len(got) == 2 and min(xs) <= v[:, 0].min() + t + 1e-6 and max(xs) >= v[:, 0].max() + t - 1e-6
+        assert min(ys) <= v[:, 1].min() + 1e-6 and max(ys) >= v[:, 1].max() - 1e-6 and z0 <= v[:, 2].min() + 1e-6 < s.z_low
+    way = CL._Way(c, ((s.r_max - 0.2, -0.1, 0.0), (s.r_max + 0.2, 0.1, z0 + 0.05)))       # just into the bag
+    assert way.hits(0.0, s.limits["trolley"][1], 0.0)
+    assert S._part_words("JIB_PILLAR", "trolley") == "hoist"
+
+
+@pytest.mark.parametrize("kind", ["JIB_PILLAR", "JIB_WALL"])
+def test_a_jib_takes_the_hoist_its_load_needs(kind):
+    """Up to 1 t a chain hoist, above it a wire rope hoist – by itself: the page has no choice for it (task 0831a's sizes)."""
+    ws = hall()
+    place = {"x": 12.0, "y": 8.0, "turn": 0.0} if kind == "JIB_PILLAR" else S.on_wall(ws, 12.0, 0.4, 2.0)
+    for load, hoist in ((0.25, "CHAIN"), (1.0, "CHAIN"), (1.01, "ROPE"), (2.0, "ROPE"), (5.0, "ROPE")):
+        ws.cranes[:] = [S.new_entry(ws, kind, place, capacity_t=load)]
+        p = R.plan(ws)[0]
+        assert p.made and p.crane.hoist == hoist and p.crane.capacity_t == pytest.approx(load), (load, p.crane.hoist)
+        assert "crane_choice" not in codes(p), [q.sentence() for q in p.problems]

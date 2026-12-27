@@ -83,7 +83,8 @@ the page.
 
 **Change it:** pick its row. A jib has a **Capacity** (0.25 to 5 t), a **Reach**, the **Height under** its arm and how far it
 **Turns**; a gantry its **Span**, **Track**, **Height under**, how far the hook goes **Past the rails**, and whether it runs on
-**Rails** or **Tyres**. Colours and **Control** are as for the overhead crane.
+**Rails** or **Tyres**. Colours and **Control** are as for the overhead crane. Up to 1 t a jib has a small chain hoist that always
+hangs with its own pendant (**Control** is grey then); above 1 t it has a wire rope hoist.
 
 **The line under the buttons** says what is in the way: a wall, a column, a mezzanine, the roof, the lamps, a door – shut,
 open and on the way – or the way of another crane. When two cranes can reach each other it says so on one of them; that is

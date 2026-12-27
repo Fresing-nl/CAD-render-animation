@@ -720,6 +720,7 @@ def draw_cranes(col, context, scene, ws) -> None:
     else:
         s = _stand_rows(col, s, mk, kind, got)
     row = s.row(align=True)
+    row.active = not K.chain_hoist(kind, got[2])    # (0831a's chain hoist on a small jib always has a pendant)
     row.prop(mk, "crane_control", expand=True)
     sub = row.row(align=True)
     sub.active = mk.crane_control == "RADIO"

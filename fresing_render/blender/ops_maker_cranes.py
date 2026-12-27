@@ -265,6 +265,13 @@ def kind_of(scene) -> str:
     return got[1]["kind"] if got is not None and STANDS.is_stand(got[1]) else "BRIDGE"
 
 
+def chain_hoist(kind: str, raw: dict) -> bool:
+    """Whether the crane has the small jibs' chain hoist (up to 1 t, task 0831a), whose pendant is part of it."""
+    from ..core.workshop_crane_light import JIB_CHAIN
+    t = raw.get("capacity_t")
+    return kind in ("JIB_PILLAR", "JIB_WALL") and isinstance(t, (int, float)) and t <= JIB_CHAIN + 1e-6
+
+
 def runway_value(scene, key: str, default):
     got = picked(scene)
     if got is None:

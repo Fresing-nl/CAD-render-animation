@@ -290,6 +290,8 @@ def plan_one(ws, e: dict, seen: set, site: Site) -> list:
     own = R._own_of(raw, cid, probs, own_keys(kind), words(kind, raw))
     said = words(kind, raw)
     c = C.Crane(**{"kind": kind, "name": K.NAMES[kind], **K.START[kind], **own})      # (as chosen: not brought in range yet)
+    if kind in K.JIBS and "hoist" not in own and _num(c.capacity_t) and c.capacity_t > K._light().JIB_CHAIN:
+        c = replace(c, hoist="ROPE")                     # (0831a's chain hoist lifts up to 1 t: above it a wire rope hoist)
     where = _where(site, e, kind, c, said, cid, probs)
     if where is None:
         return [R.Placed(cid, cid, 0, C.fitted(c), [], probs, e.get("room") or "")]
@@ -469,7 +471,7 @@ def _meets(a, b) -> bool:
 def _part_words(kind: str, name: str) -> str:
     if name == "foot":
         return "pillar" if kind == "JIB_PILLAR" else "bracket"
-    return {"arm": "arm", "pendant": "pendant", "runway": "beam", "girders": "girder", "remote": "remote's stand"}.get(
+    return {"arm": "arm", "pendant": "pendant", "trolley": "hoist", "runway": "beam", "girders": "girder", "remote": "remote's stand"}.get(
         name, "track")
 
 

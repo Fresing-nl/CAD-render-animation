@@ -57,7 +57,11 @@ def _stand_moving(c: C.Crane, s) -> list:
     got = {z.name: z for z in _spaces(c)}
     if c.kind.startswith("JIB"):
         z = got["arm"]
-        return [("bridge", (0.0, -s.side, z.z0), (s.arm_end + 0.02, s.side, z.z1))]
+        out = [("bridge", (0.0, -s.side, z.z0), (s.arm_end + 0.02, s.side, z.z1))]
+        q = s.hoist                                              # 0831a's chain hoist hangs under the arm: its body and
+        if q is not None:                                        # chain bag, not the pendant (whoever drives holds it aside)
+            out.append(("trolley", (s.r_min - q.u0, -q.v, s.z_rope - 0.02 - q.bag[3]), (s.r_min + q.u1, q.v, s.z_gb)))
+        return out
     out = []
     g = got["girders"]
     xs, ys = [p[0] for p in g.outline], [p[1] for p in g.outline]
@@ -112,8 +116,9 @@ class _Way:
         for what, p, q in self.boxes:
             if self.turns:
                 k = math.cos(b), math.sin(b)
+                out_ = t if what == "trolley" else 0.0
                 pts = [(self.s.axis + x * k[0] - y * k[1], x * k[1] + y * k[0])
-                       for x, y in _corners(p[0] - more, p[1] - more, q[0] + more, q[1] + more)]
+                       for x, y in _corners(p[0] + out_ - more, p[1] - more, q[0] + out_ + more, q[1] + more)]
             else:
                 dy = t if what == "trolley" else 0.0
                 pts = _corners(p[0] + b - more, p[1] + dy - more, q[0] + b + more, q[1] + dy + more)
