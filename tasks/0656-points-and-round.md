@@ -95,4 +95,4 @@ spreader: the canvas takes it, Put on the load draws it, Hang on the hook hangs 
   point, face = sling, taken hole and full set refused in words); no test of its own yet – the test beam has no hole,
   0656b's test model brings one.
 
-**Runs:** one `[full run]` (46eddf1c3), result still open when this was written. **Model:** Opus · Medium – right. **Subagents:** one (the independent check).
+**Runs:** one `[full run]` (52184305125): green at the first try, 14.8 min. **Model:** Opus · Medium – right. **Subagents:** one (the independent check).
