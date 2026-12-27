@@ -80,9 +80,11 @@ def tub(b, v, g, look, x0, x1):
     b.add(X.slab("FRONT PLATE", "body", rounded([(xn - .11, u + .004), (xn - .006, u + .112), (xn - .006, zs - .010), (xn - .020, zs), (xn - .115, zs), (xn - .115, zs - .012), (xn - .020, zs - .012), (xn - .020, u + .116), (xn - .118, u + .014)], [0, .055, .012, .010, 0, 0, 0, .05, 0], pick(5, 2, 1)), SIDE, -w, w, 0))
     # the ledge over the wheels: a bent plate, its edge turned down; the arms' bars stand on it
     xa, xe = g.S((-1.40, 0))[0], g.S((.035, 0))[0]
-    yo = g.y + .056 * k
+    yo, lip = g.y + .056 * k, .085 * k
+    if not v.run.startswith("skid_track") and zl - lip < 2 * v.tyre_r + .012:      # wheels put closer together: the ledge ends beside the tyres
+        yo = min(yo, v.width / 2 - v.tyre_w + .004)
     e = pick(5, 2, 1)
-    prof = rounded([(hb - .004, zl - .012), (yo - .012, zl - .012), (yo - .012, zl - .085 * k), (yo, zl - .085 * k), (yo, zl), (hb - .004, zl)], [0, .010, 0, 0, .022, 0], e)
+    prof = rounded([(hb - .004, zl - .012), (yo - .012, zl - .012), (yo - .012, zl - lip), (yo, zl - lip), (yo, zl), (hb - .004, zl)], [0, .010, 0, 0, .022, 0], e)
     for s in BOTH:
         L = prism(cross(prof * [s, 1]), FRONT, xa, xe)
         if X.near():                                                  # cut to the wheel's side in front

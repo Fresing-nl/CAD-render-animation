@@ -20,8 +20,13 @@ TOOLS = ("bucket", "forks", "clamp_bale", "bale_spikes", "pipe_grab", "broom", "
 MID = {q.id: q.n["width"] for q in (*WHEELS, *TRACKS)}
 
 
+LONGEST = 1.15 / (3.15 / HIGH)                                       # metres between the wheels for a body drawn at its own size
+
+
 def plan(g) -> Plan:
     r, W, k, y = g.r1, g.width, g.up / HIGH, g.mid * g.width / MID[g.id]
+    if g.run != "skid_tracks":                                        # wheels put far apart: a larger body, so that the rear ones stay in front of the cylinders' feet
+        k = max(k, g.wheelbase / LONGEST)
     front = .218 * r / .39 if g.run == "skid_tracks" else r           # how far the wheel or track reaches forward
     pin = front + .100 * k
     x = pin - PIN * k                                                 # where the drawing's zero is on this machine

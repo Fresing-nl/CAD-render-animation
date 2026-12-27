@@ -121,3 +121,22 @@ def test_a_cut_keeps_its_edge_and_a_bent_cap_has_no_break():
         assert off.max() < 26, (p.name, off.max())
         edges = np.sort(np.concatenate([np.unique(np.round(p.V, 6), axis=0, return_inverse=True)[1].ravel()[p.T][:, e] for e in ([0, 1], [1, 2], [2, 0])]), 1)
         assert (np.unique(edges, axis=0, return_counts=True)[1] == 2).all(), p.name       # closed
+
+
+@pytest.mark.parametrize("kind", [*KINDS, "skid_steer", "track_loader"])
+def test_longer_shorter_wider_and_narrower_ones_stay_clear(kind):
+    """Its own wheelbase and width, typed: the ends of what may be typed."""
+    sp = machine(kind)
+    ends = {q.id: (q.lo, q.hi) for q in F.FRAME.fields(sp) if q.id in ("wheelbase", "width")}
+    for ch in [{i: v} for i in ends for v in ends[i]] + [{"wheelbase": ends["wheelbase"][0], "width": round(sum(ends["width"]) / 2, 2)}]:
+        one = sp
+        for i, v in ch.items():
+            one = V.change(one, **{i: v})
+        for share in (0, .5):
+            lay = F.FRAME.layout(posed(one, **{"raise": share}))
+            assert not H.hits(lay), (ch, share)
+
+
+def test_a_skid_steer_s_wheels_closer_together_stay_clear_of_the_ledge():
+    sp = V.change(V.change(machine("skid_steer", "28"), wheelbase=.99), width=1.55)
+    assert not H.hits(F.FRAME.layout(sp))
