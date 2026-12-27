@@ -4348,6 +4348,30 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCraneWinch.unit_max": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_min": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_period": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.unit_stroke": {
+   "default": 0.0,
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCurvePoint.name": {
    "default": "",
    "file": "blender/props.py",
@@ -7180,6 +7204,30 @@
    "kind": "choice",
    "of": "FRObjectRef",
    "type": "COLLECTION"
+  },
+  "FRLiftCrane.sea_mode": {
+   "default": "OFF",
+   "file": "blender/winch_sea.py",
+   "items": {
+    "ACTIVE": 2,
+    "OFF": 0,
+    "PASSIVE": 1,
+    "TENSION": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRLiftCrane.sea_on": {
+   "default": "",
+   "file": "blender/winch_sea.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLiftCrane.sea_on_name": {
+   "default": "",
+   "file": "blender/winch_sea.py",
+   "kind": "name",
+   "type": "STRING"
   },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
@@ -22405,12 +22453,24 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_built": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea_more": {
    "files": [
     "blender/ui_sea.py",
     "core/functions/scene.py"
    ],
    "kind": "name"
+  },
+  "fr_sea_numbers": {
+   "files": [
+    "blender/winch_sea.py"
+   ],
+   "kind": "derived"
   },
   "fr_sea_state": {
    "files": [
@@ -22428,6 +22488,12 @@
   "fr_sea_weather": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sea_winch": {
+   "files": [
+    "blender/winch_sea.py"
    ],
    "kind": "derived"
   },
