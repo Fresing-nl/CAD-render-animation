@@ -25,6 +25,7 @@ Per side 6 rollers and one carrier roller, shoes with two bars. The ripper (not 
 
 **The outline** (22 t, side view, mm, 0 = the front idler, forward +, R): the cab's front (-1150, 2500) (-1330, 3150) (-1480, 3230), its rear (-2720, 2700) (-2580, 2450) (-2070, 2230); the hood (-2150, 2100) (-2900, 2260) (-3200, 2500) (-4250, 2290)
 (-4310, 1000) (-3250, 430); the arm's upper edge (-930, 2000) (0, 1880) (560, 1620), its front (1050, 700) (1270, 420); the rocker's upper pin (760, 2000). The side view in the brochure is a small picture: one of its points is about 25 mm wide.
+**Drawn beside the sheet** (60 places, 22 t): the cab's frame, the hood and the arm's upper edge within 21 mm, the tracks 31, the towers 36, the arm's lower edge 37; the glass is up to 90 mm larger than drawn, as the photos show it; two places lie behind other parts and were not counted.
 Tables: `crawler_bodies.py`, `crawler_cabs.py`, `crawler_arms.py`, `crawler_runs.py`.
 
 **The arms** move as the real ones do: one tipping cylinder over the middle pushes a rocker on the arms, its lower end turns the bucket by a link ("Z"). Worked out: with the arms from -6° to 82° and the bucket from -45° to 40° the cylinder needs 1.43 to 1.73 m, no dead point.
