@@ -591,9 +591,17 @@ def foot(v, k) -> tuple:
 def fits(v) -> list:
     """Between its tyres there must be room for the frame and a cylinder on each side."""
     need = 2 * (v.tyre_w + .955 * v.tyre_r)
-    short = round(.97 * dict(v.n)["wheelbase"], 2)
-    out = [] if v.width > need - 1e-6 else [(f"Between tyres of {100 * v.tyre_w:.0f} cm the frame and its two cylinders have no room: this dumper is at least {need:.2f} m wide", ("width",))]
-    return out + ([] if v.wheelbase > short - 1e-6 else [(f"On a shorter wheelbase the body would sit on its own hinge: this one has at least {short:.2f} m", ("wheelbase",))])
+    n, out = dict(v.n), []
+    short, far, wide = round(.97 * n["wheelbase"], 2), round(1.08 * n["wheelbase"], 2), round(1.04 * n["width"], 2)
+    if v.width < need - 1e-6:
+        out.append((f"Between tyres of {100 * v.tyre_w:.0f} cm the frame and its two cylinders have no room: this dumper is at least {need:.2f} m wide", ("width",)))
+    if v.width > max(wide, need) + 1e-6:
+        out.append((f"On a wider one the tipping cylinders would lean into their feet: this dumper is at most {wide:.2f} m wide", ("width",)))
+    if v.wheelbase < short - 1e-6:
+        out.append((f"On a shorter wheelbase the body would sit on its own hinge: this one has at least {short:.2f} m", ("wheelbase",)))
+    if v.wheelbase > far + 1e-6:
+        out.append((f"On a longer wheelbase the body would not reach the end of its frame: this one has at most {far:.2f} m", ("wheelbase",)))
+    return out
 
 
 MODULES = (

@@ -66,7 +66,7 @@ def site_plan(g) -> Plan:
     k = g.r1 / .53
     waist = -.44 * g.wheelbase
     floor = 2 * g.r1 + .155 * k
-    x1 = waist - {"1": .62, "1.5": .57, "3": .68, "6": .57}.get(g.id, .665) * k
+    x1 = waist - {"1": .62, "1.5": .57, "3": .70, "6": .54}.get(g.id, .665) * k
     room = max(g.room, 1.45) if g.place == "turning_cab" else g.room   # seat and wheel go round in it
     seat = (x1 - room / 2, 0.0)
     deck = floor + (.30 + .10 * k if k < 1 else .40 * k)
@@ -76,7 +76,7 @@ def site_plan(g) -> Plan:
     desk = tuple((x1 + a, x1 + c + .02, .26, floor + z0, floor + z1, False) for a, c, z0, z1 in ((-.27, -.11, .45, .88), (-.12, .04, .20, .72), (.0, .17, .0, .46), (.10, .23, .0, .24), (.20, .31, .0, .11)))
     him = (*desk, (back, x1 - .48, .45, floor, g.top, False)) if g.place == "roll_bar" else ((back, x1 + .07, g.width / 2, floor, g.top, False),)
     wide = min(g.width / 2 - .10 * k, .98 * k)                        # the platform, its front corners cut off
-    solids = (*((g.rear, waist - (.15 + a) * k, half * wide, floor - .10 * k, floor + .03, False) for a, half in ((.0, .37), (.14, .58), (.29, .80), (.43, 1.0))), *him)
+    solids = (*((g.rear, waist - (.18 + a) * k, half * wide, floor - .10 * k, floor + .03, False) for a, half in ((.0, .37), (.14, .58), (.29, .80), (.43, 1.0))), *him)
     return Plan(g.rear, g.face, .36 * k, floor, deck, seat, (room, min(g.width - .10, 1.70)), (.34 * k, 0.0, .80 * k), g.width, g.face, waist=waist, solids=solids, mounts={"hood": Mount((on, 0.0, deck - .02 * k), (0, 0, 1), .3 * k)},
                 exhaust=(back - .10 * k, -.36 * k, deck - .03))
 
