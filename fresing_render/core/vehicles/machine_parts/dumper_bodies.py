@@ -591,7 +591,7 @@ def foot(v, k) -> tuple:
 def fits(v) -> list:
     """Between its tyres there must be room for the frame and a cylinder on each side."""
     need = 2 * (v.tyre_w + .955 * v.tyre_r)
-    short = round(.94 * dict(v.n)["wheelbase"], 2)
+    short = round(.97 * dict(v.n)["wheelbase"], 2)
     out = [] if v.width > need - 1e-6 else [(f"Between tyres of {100 * v.tyre_w:.0f} cm the frame and its two cylinders have no room: this dumper is at least {need:.2f} m wide", ("width",))]
     return out + ([] if v.wheelbase > short - 1e-6 else [(f"On a shorter wheelbase the body would sit on its own hinge: this one has at least {short:.2f} m", ("wheelbase",))])
 

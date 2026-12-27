@@ -180,7 +180,7 @@ def rear(v):
     R, xw = v.rear_r, -v.wheelbase
     open_ = v.place not in ("site_cab", "round_cab", "turning_cab")
     x1, xr, zf, zu = q.x1, v.rear, v.floor, v.under + .22 * k
-    xe = v.waist - .15 * k                                                 # the platform's front edge
+    xe = v.waist - .185 * k                                                # the platform's front edge
     back = v.seat[0] - v.room[0] / 2
     xh = q.hood if open_ else back - .02
     zp = zf - .010
@@ -198,11 +198,11 @@ def rear(v):
     # ---- the plate one stands on, over the wheels to the tail, its edge turned down
     half = min(W - .10 * k, .98 * k)
     xk = min(back, xr + .46 * k)                                      # where the cast tail begins
-    P = [(xk - .02, -half), (xe - .36 * k, -half), (xe, -half * .40), (xe, half * .40), (xe - .36 * k, half), (xk - .02, half)]
-    b.add(X.slab("PLATFORM", "greypaint", rounded(P, [0, .06 * k, .08 * k, .08 * k, .06 * k, 0], pick(5, 2, 1)) if near else P, TOP, zp - .070 * k, zp, pick(.010, .006, 0), seg=pick(2, 1, 1)))
+    P = [(xk - .02, -half), (xe - .80 * k, -half), (xe - .42 * k, -half + .045), (xe, -half * .36), (xe, half * .36), (xe - .42 * k, half - .045), (xe - .80 * k, half), (xk - .02, half)]
+    b.add(X.slab("PLATFORM", "greypaint", rounded(P, [0, 0, .06 * k, .08 * k, .08 * k, .06 * k, 0, 0], pick(5, 2, 1)) if near else P, TOP, zp - .070 * k, zp, pick(.010, .006, 0), seg=pick(2, 1, 1)))
     xt = (max(q.hood, back) if open_ else x1 + .02) + .03
     if near:
-        o = rounded([(xt, -half + .06), (xe - .38 * k, -half + .06), (xe - .05 * k, -half * .38), (xe - .05 * k, half * .38), (xe - .38 * k, half - .06), (xt, half - .06)], .03, pick(3, 1, 1))
+        o = rounded([(xt, -half + .06), (xe - .45 * k, -half + .06), (xe - .05 * k, -half * .34), (xe - .05 * k, half * .34), (xe - .45 * k, half - .06), (xt, half - .06)], .03, pick(3, 1, 1))
         b.add(X.slab("STEP TREAD", "rubber", o, TOP, zp - .002, zp + .006, 0))
     # ---- between the wheels: on both sides a step let into a box
     xs0, xs1 = xw + R + .10 * k, xe - .26 * k
@@ -299,10 +299,12 @@ def bar_mounts(v):
 
 
 def fits(v) -> list:
-    """The cast tail stands right behind the rear tyres."""
+    """The cast tail stands right behind the rear tyres, the tub's posts between the front ones."""
     n = dict(v.n)
     most = round(max(n["wheelbase"], .03 - n["rear"] - .46 * v.rear_r / .53 - v.rear_r), 2)
-    return [] if v.wheelbase < most + 1e-6 else [(f"On a longer wheelbase the rear tyres would touch the tail: this one has at most {most:.2f} m", ("wheelbase",))]
+    out = [] if v.wheelbase < most + 1e-6 else [(f"On a longer wheelbase the rear tyres would touch the tail: this one has at most {most:.2f} m", ("wheelbase",))]
+    least = round(.96 * n["width"], 2)
+    return out + ([] if v.width > least - 1e-6 else [(f"A narrower one has no room for the turning tub between its front tyres: this one is at least {least:.2f} m wide", ("width",))])
 
 
 MODULES = (

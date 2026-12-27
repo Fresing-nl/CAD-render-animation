@@ -306,8 +306,9 @@ def rig(turns):
         A = Tub(Sizes(size, k))
         w = A.half[-2][0]
         edge = [(a, z) for a, z in A.along[4:9]]
-        feels = [("tub", P(a, s * float(np.interp(a, A.plan[:4, 0], A.plan[:4, 1])), z)) for s in BOTH for (a0, z0), (a1, z1) in zip(edge[:-1], edge[1:]) for u in (0, .34, .67) for a, z in [(a0 + (a1 - a0) * u, z0 + (z1 - z0) * u)]]
-        low = [(a, y, z) for a in (A.along[0, 0], (A.along[0, 0] + A.along[2, 0]) / 2, A.along[2, 0] - .1) for y, z in A.half[:3]]
+        feels = [("tub", P(a, s * float(np.interp(a, A.plan[:4, 0], A.plan[:4, 1])), z)) for s in BOTH for (a0, z0), (a1, z1) in zip(edge[:-1], edge[1:]) for u in np.arange(8) / 8 for a, z in [(a0 + (a1 - a0) * u, z0 + (z1 - z0) * u)]]
+        L = [(y0 + (y1 - y0) * u, z0 + (z1 - z0) * u) for (y0, z0), (y1, z1) in zip(A.half[:-1], A.half[1:]) for u in np.arange(8) / 8]      # its section, a point every few centimetres
+        low = [(a, y, z) for a in np.linspace(A.along[0, 0], A.along[2, 0] - .1, 17) for y, z in L]
         feels += [("tub", P(a, s * min(y, float(np.interp(a, A.plan[:4, 0], A.plan[:4, 1]))), z)) for s in BOTH for a, y, z in low if z >= np.interp(a, A.along[:4, 0], A.along[:4, 1]) - .01]
         if turns:                                                     # the nose of its posts
             feels += [("turntable", P(.05 * k, s * (half + .03 * k), z * k)) for s in BOTH for z in (.03, -.10)]
