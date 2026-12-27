@@ -55,4 +55,44 @@
 
 ## Report – 0656a (0656b adds its own section below)
 
-_Not started._
+**Done.** One gear set takes lift points on one side and slings round the part on the other, to one hook or under one
+spreader: the canvas takes it, Put on the load draws it, Hang on the hook hangs and checks it.
+
+**What changed**
+- New `core/lifting_mixed.py`: both kinds hang in one solve; each lift point's leg is rated with its shackle as it hangs. The
+  refusal "not both – for now" went in the same push as legs, drawing and rating.
+- Clicking: the selected node first, else a hole a shackle's pin fits is the next lift point, any other face the next sling.
+- Put on the load shortens a lift point's chain in whole links until the load hangs level and writes that length into Rigging.
+- Off level by more than 1°: amber words with the length that would level it, in the window, in Rigging and in the gear list
+  of the plan sheet. A length is only named after it was hung as the words say it.
+- The set's number counts every item: slings, lift point slings, shackles with their side pull, the spreader's mass. The
+  numbers of the hang go through 0833a's one place (`gear_rating.py`), so window, Rigging and plan say the same.
+- Rigging: "1 lift point + 1 sling", a C4 row for the lift points beside the one for the slings, "3 / 4 legs" from 3 supports.
+  Hang on the hook can be pressed for a set with only slings round a part (it was grey).
+- Model update: both kinds are kept, a lift point whose part is gone is said in words.
+- Guide: only the sentence "not both" was corrected; the rest is 0656b's.
+
+**Tested** (4-core web machine)
+- `tests/test_lifting_mixed.py` (11), `test_lifting_mixed_app.py` (14: hook, 3 supports, SB-10, 2 + 2 under LF-20, basket +
+  point, a strap off level and its length tried, all three "3 / 4 legs" choices against C3, update, panel words),
+  `test_lifting_mixed_check.py` (28, by the independent helper). DESIGN 7's five tests turned round. Vertical forces add up to
+  the load within 1 % in every hang tested.
+- Sets with only one kind: 484 existing lifting and gear tests green without a change to their numbers.
+- **Put on the load, one point + one sling under a beam: 0.58 – 0.92 s** (the first press; to a hook 0.40 s). Hang on the
+  hook 0.2 – 0.4 s.
+- **Independent check** (a subagent that did not write the code; its own statics, about 68 random hangs): forces within 1 %.
+  It found five faults, all fixed: with "equalised" / "dnv" Rigging's row left out C3's marked rating (green where C3 is
+  red); a lift point named like a sling took over its number; "no length levels it" where one does; lengths rounded to 10 mm
+  that left 2.3° with two close padeyes; a chain length between two links. Also since then: a lift point below a branching
+  sling is refused in words, and a lift point's sling more than 5° off the plumb under a spreader is said.
+
+**Left open**
+- `planned_by` for sets with **only** slings round a part (3 or more, "equalised" / "dnv") leaves out the same marked rating in
+  Rigging's row; the gear window has it. Not changed here ("same numbers as before") – a small fix for the lead to plan.
+- A shackle between a chain and the hook's link is not counted in the leg's length (as for slings round a part).
+- On a load with several cranes both kinds stay refused, as briefed.
+- Not looked at on Windows or with a graphics card. The clicks were tried once by hand on the pump skid's real padeyes (hole =
+  point, face = sling, taken hole and full set refused in words); no test of its own yet – the test beam has no hole,
+  0656b's test model brings one.
+
+**Runs:** one `[full run]` (46eddf1c3), result still open when this was written. **Model:** Opus · Medium – right. **Subagents:** one (the independent check).
