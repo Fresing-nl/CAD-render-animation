@@ -113,6 +113,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
+| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson, learn to lay a cable into the sea | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
@@ -236,4 +237,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
-| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson, learn to lay a cable into the sea | #learn-into-sea |
+| spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |

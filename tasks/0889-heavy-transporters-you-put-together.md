@@ -79,6 +79,55 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 
 **Independent tester (yes, a solver):** all wheels roll without sliding within 0.5° in every program; the load never tilts more than asked; random ways and ground. **Clip for his OK:** the ship section driven under, lifted, taken round a corner.
 
+## Design (0889c)
+
+- **Core, no Blender** (`core/heavy_drive.py`, `heavy_bed.py`, `heavy_ride.py`): from the way of the body's middle to every pair's steering angle (rolling by itself:
+  square to the turning point of that moment), the bed's plane from the ground under every pair, arm and cylinder. A new program = the body waits while the wheels turn over.
+- **One object for all wheels.** Root > bed > wheels; Geometry Nodes read a table (a row a pair, a block a frame), written once at Build. 160 pairs cost one object, and nothing
+  runs in Python while playing.
+- **Ordinary steps:** Drive (0846c) for the way, the new Bed step (20) for up, down, lean, take, leave. The ready ways only add these.
+- **The load** is not re-parented: it gets keys, and its own place comes back at Stop. What stands on the bed from the start rides along without a step.
+- **Said, not hidden:** out of stroke (line, metre), nothing under the bed, the load still hangs, a bend tighter than the wheels can.
+- **Left to others:** beams, stools, lashing, "carry my model" (0889d); a ship with its own ballast numbers (0890f). Note for them: `tasks/0889/DRIVE-API.md`.
+
+### Report (0889c, 26 Dec 2026, Claude Code on the web, Opus · effort High)
+
+**What changed**
+- A modular transporter drives, steers, lifts and levels: 4 Motion > **Heavy transporters** (list, loads, ship, ramp, "Goes along with"), **How it goes** per piece in Drive along a path
+  (all lines, rear straight, crab, sideways, round a point, rear held, on the spot), the step **Bed** (number 21) in 6 Animation.
+- Ready ways of ordinary steps: Drive under, lift, drive away · Corner left / right · Set down and drive out · Onto the ship. Two transporters under one long load.
+- Tour set "transporters" (3 stops), PC-check line `motion.transporters`, guide section, function entry, real-app test `ui_test_transporter.py`, `tasks/0889/DRIVE-API.md` for 0889b, d, e, 0890f.
+- Shared code: four hooks in `blender/drive.py` (`NEW`, `NOT_GROUND`, `DRIVEN`, `MADE_FROM`), nothing else of it changed for other kinds.
+
+**Tested and measured** (4-core web machine, bpy module, unless named)
+- The clip's film: 5,554 pictures, wheels at most 0.02° off rolling freely, the load level to 0.00°. The three tour films: at most 0.09°, 0 clashes, no warnings.
+- 75 tests of the task's own (22 core, 18 app, the tester's 35); real app 6 of 6 with undo and redo all the way, twice.
+- **Independent tester (subagent, did not write the code):** 35 checks with sums of its own, 21 red at first = 14 faults, all put right: wheels swinging as it drives off between two
+  Drive steps, a small kink between pieces, a barge / ramp / load at any angle, the bed jumping at an edge (45 mm in one picture, now under 8), two beds under one load, tyres on slopes,
+  advice that did not help, a 0.6 m block driven through without a word, a renamed transporter, Under pressed twice, deleted wheels, a load listed twice, Shift+D. No other subagent.
+- **Runs:** one `[full run]` (51945043870, 174 jobs), green on its second attempt: no test failed on the first, but four jobs hung before any test began (three in the checkout's
+  `git fetch`, one Windows job stood still for 25 minutes); "re-run failed jobs" turned them green. Before it four pushes while building, which ran full because shared files changed; their
+  reds: tour titles over 32 characters, the PC-check dump, the older step test's number, an array assigned with `[]`, too many jobs, `test_parts_kinds.py` packed too full.
+  Real app `liftingmulti` (17 mm off) was red once and `test_local_run` once; neither came back.
+- Clip sent 26 Dec; the owner then asked for the task to be finished and queued.
+
+**Onto `main` after 0915 (27 Dec 2026; with 0889a, `--also`)**
+- Wheel pairs that steer now use `main`'s own way of turned pieces (`Row.rot`, `lean`); the three looks stand in `core/vehicles/looks/transporters.py`; the family is found by its file.
+- The step Bed is number **21**: 0869b's Ground took 20 first. No released project has a Bed step.
+- `main`'s company letters and logos (0883k) are handed over to a transporter that drives; a new test compares it with one that stands there. So far a transporter has no room for a logo.
+- Checked here again: the task's own 76 tests, 0889a's 84 and the note's, 40 test files of the vehicles, drives and lists, the real app 6 of 6 (wheels at most 0.09° off), the three tour stops and their
+  clash check, a rendered picture of standing and driving ones side by side.
+- Runs of this round: one `[full run]` (52178127962), green on its second attempt: no test failed; one Windows job stood still in the checkout for 26 minutes and was run again.
+- Queued with `--as-merged`: the stop `transporter_long` is called "Two transporters under one tank" on purpose ("… one long tank" was 36 characters, the panel's limit is 32); it was
+  shortened in the merge of 26 Dec, so the check for lost lines names it. It names nothing else.
+
+**Open points**
+- Not tried: a graphics card; a transporter on a ship that moves with the waves; walls higher than the bed across the way (only steps up to about 1.1 m are seen and said).
+- "So tight" bends are said, not mended: the wheels near the point it turns round slide there.
+- Whether the clash check looks at things without a CAD model was not checked.
+- For the lead: `tests/test_tour_go_7.py` takes 429 s on GitHub (93 s were recorded) and `tests/test_parts_kinds.py` 356 – 648 s (45 s recorded): recorded here.
+- Model and effort: right (a solver, and the tester's faults were hard ones).
+
 # 0889d – Between bed and load
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** new `core/vehicles/heavy_supports.py`, `blender/vehicle_supports.py`; lashing shared with 0884k (whoever is first makes it, the other uses it)
