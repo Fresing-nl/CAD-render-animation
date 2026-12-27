@@ -141,7 +141,7 @@ def d_bucket(v):
         b.add(*(plate("BUCKET CHEEK", DARK, rim, SIDE, *sorted((q * (W / 2 - ty), q * W / 2)), .004 if v.close else 0) for q in BOTH))
         if v.near:
             F = np.array(front)
-            strip = np.concatenate([offset(F, .0), offset(F, .055 * e_)[::-1]])             # the thick front edge of a side plate, bare where it digs
+            strip = np.concatenate([offset(F, -.0015), offset(F, .055 * e_)[::-1]])             # the thick front edge of a side plate, bare where it digs
             low = rounded([(D * .975, .020), (D * .945, .30 * H), (.20 * D, .27 * H), (.10 * D, .20 * H), (.20 * D, .055 * H), (.40 * D, .020)], np.array([.01, .02, .12, .08, .10, .10]) * e_, v.pick(7, 3, 1))
             for q in BOTH:
                 b.add(plate("CHEEK RIM", bright(v, wear) if wear == "worn" else DARK, strip, SIDE, *sorted((q * (W / 2 - ty - .006 * e_), q * (W / 2 + .010 * e_))), .003 if v.close else 0))
@@ -188,7 +188,7 @@ def d_bucket(v):
         A, B = Q[max(i - 1, 0)], np.array(P[0])
         d = (B - A) / np.linalg.norm(B - A)
         k = np.array([-d[1], d[0]])
-        c = A + d * .30 * np.linalg.norm(B - A)
+        c = A + d * .30 * np.linalg.norm(B - A) + k * .5 * t          # (inside the shell's sheet, not in its inner face)
         z = .085 * H
         o = [c - d * z * 1.7, c - d * z * .8 + k * z, c + d * z * .8 + k * z, c + d * z * 1.7]
         b.add(plate("BUCKET BEAM", DARK, o, SIDE, -W / 2 + .004, W / 2 - .004, .008 * e_ if v.close else 0))

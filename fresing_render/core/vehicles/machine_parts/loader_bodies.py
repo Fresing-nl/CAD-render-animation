@@ -311,7 +311,7 @@ def front(look):
         xc = x1 - .30 * k                                             # open in front: the bucket's link comes down there
         # ---- the two tall plates with the arms' and the cylinders' eyes
         zc = az - .62 * (math.hypot(v.face - ax, az) / 2.45)
-        o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .28 * k), (ax + .40 * k, zw + .26 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .17 * k, az + .08 * k), (ax - .235 * k, v.floor - .02), (ax - .30 * k, min(v.floor - .20 * k, zw + .62 * k)), (x0 + .06 * k, zw + .30 * k), (x0, zw + .22 * k)]
+        o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .28 * k), (ax + .40 * k, zw + .26 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .165 * k, az + .06 * k), (ax - .195 * k, v.floor - .02), (ax - .30 * k, min(v.floor - .20 * k, zw + .62 * k)), (x0 + .06 * k, zw + .30 * k), (x0, zw + .22 * k)]
         rr = np.array([.04, .05, .05, .20, .35, .14, .17, .14, .30, .20, .10, .04]) * k
         hole = rounded([(ax - .02 * k, zw + .47 * k), (ax + .16 * k, zw + .45 * k), (ax + .02 * k, az - .24 * k), (ax - .10 * k, az - .24 * k)], .05 * k, pick(5, 2, 1))
         for q in BOTH:

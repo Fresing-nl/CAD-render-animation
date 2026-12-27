@@ -20,7 +20,7 @@ def plan(g) -> Plan:
     floor = 2 * r + .16
     waist = -wb / 2
     room = (1.50 * min(1.12, .62 * s + .42), min(1.62, W * .585))
-    seat = (waist + .42 * s - room[0] / 2, 0.0)                      # its nose stands over the hinge: that is where one sees the bucket from
+    seat = (waist + .375 * s - room[0] / 2, 0.0)                      # its nose stands over the hinge: that is where one sees the bucket from
     deck = floor + .43 * (g.top - floor) + .02
     back = seat[0] - room[0] / 2
     if g.top < 2.8:                                                   # a compact one: low between its wheels, the cab nearly as wide as the machine, a tall pipe
