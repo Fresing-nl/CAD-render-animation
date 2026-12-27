@@ -7,6 +7,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, pick, rounded, tube
 from ..kit import FRONT, SIDE, TOP, rbox
 from ._kit import Arm, Bench, Move, Node, Put, Ram, Rig, Shape
+from .site_dumper_tubs import FORMS, Sizes, Tub, badge_of, slope
 
 TIPS = {"0.7": 60.0, "1.2": 57.0, "3.7": 65.0}
 
@@ -69,37 +70,53 @@ def flap(v):
     return b.done()
 
 
+# where it all turns, as drawn: which tub, the frame's top, then for the tub and for the flat bed the hinge, the cylinder's foot and its eye (x, z), the flat bed's back,
+# its front, its floor's underside, how high its sides are, half its width; the plate the hinge stands on, from and to
+PLACES = (
+    {"form": 3, "top": .480, "half": .20, "r": .026, "tub": ((.095, .617), (-.780, .352), (-.300, .522)), "flat": ((-.020, .515), (-.780, .352), (-.400, .522)), "bed": (-.870, .330, .560, .270, .400), "post": (.030, -.100), "drop": 0.0, "thin": .62},
+    {"form": 4, "top": .800, "half": .235, "r": .034, "tub": ((.654, 1.192), (-.620, .850), (.200, .872)), "flat": ((.170, .860), (-.950, .855), (-.300, .862)), "bed": (-1.138, .637, .925, .300, .745), "post": (.240, -.700), "drop": .02, "thin": .57},
+)
+
+
 def rig(flat):
     def make(v, base) -> Rig:
         n = dict(v.n)
-        k = n["k"]
-        x, _y, z = v.arm
-        W, big = v.width / 2, k > .6
-        z0, r = .150 * k, (.040 if big else .050) * k
-        half = min((.27 if big else .34) * k, W - v.tyre_w - .07)
-        y = .13 * k if big else 0.0
-        foot, eye = (-1.12 * k, y, -.02 * k), (-.50 * k, y, .03 * k)
-        lip, back = v.face - x, n["tub0"] - x
+        k, g = n["k"], PLACES[int(n["gear"])]
+        f = FORMS[g["form"]]
+        size = float(k)
+        pin, foot, eye = g["flat" if flat else "tub"]
         R = lambda *q: tuple(round(float(a), 4) for a in q)           # noqa: E731
-        P = lambda q: tuple(np.add((x, 0.0, z), q).tolist())          # noqa: E731
-        at = (x, 0.0, z)
+        at = (pin[0] * k, 0.0, pin[1] * k)
+        rel = lambda q: ((q[0] - pin[0]) * k, (q[1] - pin[1]) * k)     # noqa: E731
+        P = lambda q, y=0.0: (at[0] + q[0], y, at[2] + q[1])           # noqa: E731
+        half, r, W = g["half"] * k, g["r"] * k, v.width / 2
+        ff, fe = rel(foot), rel(eye)
+        zp = (g["top"] - pin[1]) * k + .004
+        xa, xb = ((q - pin[0]) * k for q in g["post"])
         nodes = [Node("tub", "Bed" if flat else "Tub", base, at, "y", lambda p, at_: -p["tip"])]
-        puts = [Put("site_stand", {"sizes": R(half, *foot, r, .10 * k, 0, 0), "r": round(k, 4), "count": 0}, base, at, "arm"), Put("tub_feet", {"sizes": R(z0, half, *eye, r), "r": round(k, 4)}, "tub", at, "arm")]
-        top = n["tub"] - z
+        puts = [Put("site_stand", {"sizes": R(half, ff[0], 0.0, ff[1], r, zp, min(xa, .02 * k), xb, 0.0, 0.0, g["drop"] * k), "r": round(size * g["thin"], 4), "count": 0}, base, at, "arm")]
+        rams = [Ram("tip", "Tipping cylinder", (base, P(ff)), ("tub", P(fe)), r)]
         if flat:
-            h = n["side"]
-            front = lip - .10 * k
-            s = {"sizes": R(back, front, z0, h, W - .015), "r": round(k, 4)}
-            hung = (front + .018, 0.0, z0 + .055 * k + .012 + h)
+            back, front, low, h, w = (q * k for q in g["bed"])
+            back, front, z0, w = back - at[0], front - at[0], low - at[2], min(w, W + .010)
+            U = lambda x: ((x - pin[0]) * k, z0 + .006)                # noqa: E731
+            s = {"sizes": R(back, front, z0, h, w), "r": round(size, 4)}
+            hung = (front + .018, z0 + .055 * k + .012 + h)
             nodes.append(Node("flap", "Front flap", "tub", P(hung), "y", lambda p, at_: p["tip"]))
             puts += [Put("track_bed", s, "tub", at, "arm"), Put("bed_flap", s, "flap", P(hung), "arm")]
-            marks = [(front, W - .015, z0), (front + .03, W - .015, z0 + h + .06 * k), (back, W - .015, z0 + h + .30 * k + .10)]
+            marks = feels = [("tub", P((x, z), s_ * w)) for s_ in BOTH for x, z in ((front, z0), (front + .03, z0 + h + .06 * k), (back, z0 + h + .10 * k), (back, z0), (.5 * (back + front), z0))]
         else:
-            zl = z0 + (top - z0) * .62
-            puts.append(Put("site_tub", {"sizes": R(back, lip, z0, top, zl, W * .74, W - .03, 0.0, .010 + .010 * k), "r": round(k, 4)}, "tub", at, "arm"))
-            marks = [(lip, W - .03, zl), (back, W - .03, top)]
-        rams = [Ram(f"tip_{t}" if y else "tip", f"Tipping cylinder, {t}" if y else "Tipping cylinder", (base, P((foot[0], s * y, foot[2]))), ("tub", P((eye[0], s * y, eye[2]))), r) for s, t in ((1, "left"), (-1, "right"))[:2 if y else 1]]
-        return Rig([Move("tip", "Bed tipped" if flat else "Tub tipped", 0.0, TIPS.get(v.klass, 60.0), "°", 1.0)], nodes, puts, rams, [], None, [("tub", P((a, s * y_, b))) for s in BOTH for a, y_, b in marks] + [(base, (v.rear, s * (W - .10), z)) for s in BOTH if big])
+            U = lambda x: ((x - pin[0]) * k, (slope(f, x) - pin[1]) * k + .007)      # noqa: E731
+            wide = f["across"][-1][0] * k
+            sizes = R(g["form"], at[0], at[2], k, f["face"] * k, f["waist"] * k, f["tyre"] * k, f["rim"] * k, wide, wide)
+            puts.append(Put("site_tub", {"sizes": sizes, "r": round(size, 4), "count": badge_of(v)}, "tub", at, "arm"))
+            A = Tub(Sizes(sizes, k))
+            wa = lambda a: float(np.interp(a, A.plan[:4, 0], A.plan[:4, 1]))      # noqa: E731
+            feels = [("tub", P((a, z), s_ * wa(a))) for s_ in BOTH for a, z in A.along[3:9]] + [("tub", P((a, z), s_ * min(A.half[0][0], wa(a)))) for s_ in BOTH for a, z in A.along[:3]]
+            marks = [("tub", P(A.along[i], s_ * wa(A.along[i, 0]))) for s_ in BOTH for i in (3, 4, 7, 8)]
+        hx, ex = pin[0], eye[0]
+        puts.append(Put("tub_feet", {"sizes": R(half, fe[0], 0.0, fe[1], r, *U(hx - .10), *U(hx + .10), *U(ex - .07), *U(ex + .07)), "r": round(size, 4)}, "tub", at, "arm"))
+        return Rig([Move("tip", "Bed tipped" if flat else "Tub tipped", 0.0, TIPS.get(v.klass, 60.0), "°", 1.0)], nodes, puts, rams, [], None, marks, feels)
     return make
 
 

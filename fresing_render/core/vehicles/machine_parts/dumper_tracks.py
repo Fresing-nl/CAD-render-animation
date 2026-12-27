@@ -1,6 +1,7 @@
-"""The dumpers on rubber tracks (task 0891f): the tracks themselves, the small one that is walked behind, the one whose whole top turns.
+"""The rubber tracks of the dumpers (task 0891f, round 2): three real undercarriages, each a table of its wheels; the belt is the line drawn tight round them.
 
-The numbers belong to ``k`` = 1, as the site dumper's; each size says its own ``k``.
+``GEAR`` = what was read off the drawings (tasks/0891/REF-dumpers.md): metres, x from the front wheel, z over the ground, radii to the outside of the belt's lugs.
+A machine says which one (``gear``) and how long it is; the rest follows.
 """
 from __future__ import annotations
 
@@ -8,237 +9,228 @@ import numpy as np
 
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
-from ..kit import FRONT, SIDE, TOP, cross, plate, prism, rbox, solid
-from ..machines import bent
-from ._kit import Bench, Body, Field, Option, Place, Run, Shape
-from .bodies import SIZES
-from .earth_cabs import SITE
-from .runs import loop
-from .site_dumper_bodies import hood, posts, weight
+from ..kit import SIDE, cross, m3, plate, rbox
+from ._kit import Bench, Run
+
+GEAR = (
+    {"front": (0.0, .241, .130), "rear": (-.832, .278, .175), "low": (-.077, -.9525), "r": .126, "belt": .018, "lug": .022, "step": .058, "drive": "rear"},      # 1.2 t, low between its tracks
+    {"front": (0.0, .349, .273), "rear": (-1.923, .349, .273), "low": (-.289, -1.622), "r": .150, "belt": .024, "lug": .034, "step": .080, "drive": "front"},      # 2.5 t
+    {"front": (0.0, .660, .400), "rear": (-3.764, .605, .445), "low": (-.545, -3.215), "r": .301, "belt": .062, "lug": .058, "step": .125, "drive": "rear"},       # 10 t
+)
 
 
-# ------------------------------------------------------------------------------------------------- the tracks
-def along(L, r, grow, m):
-    """``m`` places at equal steps along a track's line: (x, z, its direction, what is outside)."""
-    P = loop(L, r, grow, 40)
+def gear(v) -> tuple:
+    """(its table, how much it is stretched)."""
+    g = GEAR[int(dict(v.n)["gear"])]
+    return g, v.wheelbase / -g["rear"][0]
+
+
+def line(g, k, inside=0.0) -> np.ndarray:
+    """The belt's line tight round its wheels, ``inside`` from the lugs' outside, turned as a ring."""
+    n = pick(56, 30, 9)
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    c = [g["front"], g["rear"], *((x, g["r"], g["r"]) for x in g["low"])]
+    P = np.concatenate([np.stack([x * k + (r * k - inside) * np.cos(a), z * k + (r * k - inside) * np.sin(a)], 1) for x, z, r in c])
+    return K._ccw(np.asarray(m3.CrossSection.hull_points(P).simplify(pick(.0004, .001, .004)).to_polygons()[0]))
+
+
+def along(P, m):
+    """``m`` places at equal steps round a ring: where, and which way is out."""
     Q = np.vstack([P, P[:1]])
     d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
     for q in (np.arange(m) + .5) * d[-1] / m:
         i = min(int(np.searchsorted(d, q)) - 1, len(P) - 1)
-        c = Q[i] + (Q[i + 1] - Q[i]) * (q - d[i]) / max(d[i + 1] - d[i], 1e-9)
-        o = c - np.array([np.clip(c[0], -L, 0), r])
-        o = o / np.linalg.norm(o)
-        yield c, np.array([[o[1], 0, o[0]], [0, 1.0, 0], [-o[0], 0, o[1]]])
+        t = (Q[i + 1] - Q[i]) / max(d[i + 1] - d[i], 1e-9)
+        o = np.array([t[1], -t[0]])                                   # the ring runs left round: out is on its right
+        yield Q[i] + t * (q - d[i]), np.array([[o[1], 0, o[0]], [0, 1.0, 0], [-o[0], 0, o[1]]])
 
 
-def wheel(name, r, w, web, hub, n):
-    """A cast wheel lying along y: a rim ``w`` wide, a thinner web, a hub."""
-    e = .10 * r
-    return X.revolve(name, "castiron", [(0, -hub), (.24 * r, -hub), (.28 * r, -web), (r - 2.2 * e, -web), (r - 1.6 * e, -w), (r - .4 * e, -w), (r, -w + e), (r, w - e), (r - .4 * e, w), (r - 1.6 * e, w), (r - 2.2 * e, web), (.28 * r, web), (.24 * r, hub), (0, hub)], n, "y", 40)
+def long(P) -> float:
+    return float(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1).sum())
+
+
+def wheel(name, r, w, web, hub, mat="castiron", n=None):
+    """A wheel lying along y: a rim ``w`` to each side, a thinner web, a hub."""
+    e = .08 * r
+    return X.revolve(name, mat, [(0, -hub), (.26 * r, -hub), (.30 * r, -web), (r - 2.4 * e, -web), (r - 1.8 * e, -w), (r - .5 * e, -w), (r, -w + e), (r, w - e), (r - .5 * e, w), (r - 1.8 * e, w), (r - 2.4 * e, web), (.30 * r, web), (.26 * r, hub), (0, hub)] if X.near() else [(0, -w), (r, -w), (r, w), (0, w)], n or pick(34, 14, 6), "y", 40)
+
+
+def belt(b, g, k, y0, w):
+    """The belt, its bars outside in two rows half a step apart, its guides inside."""
+    t, lug = g["belt"] * k, g["lug"] * k
+    out, in_ = line(g, k, lug), line(g, k, lug + t)
+    b.add(plate("RUBBER TRACK", "rubber", out if X.near() else line(g, k), SIDE, y0 - w / 2 + .004, y0 + w / 2 - .004, 0, holes=[in_[::-1]] if X.near() else ()))
+    if not X.near():
+        return
+    m = max(8, round(long(out) / (g["step"] * k * pick(1, 2, 2))))
+    h = g["step"] * k
+    if g is GEAR[2]:                                                  # the great one's bars run right across, a little arrow in the middle
+        shape = np.array([(-.16 * h, -.48 * w), (-.02 * h, 0), (-.16 * h, .48 * w), (.16 * h, .48 * w), (.30 * h, 0), (.16 * h, -.48 * w)])
+        q = X.slab("TRACK LUG", "rubber", K._ccw(shape), K.FLAT, -.004, lug, pick(.10 * h, 0, 0), seg=1)
+        b.add(*(q.moved(R, (c[0], y0, c[1])) for c, R in along(out, m)))
+        m = 0
+    shape = np.array([(-.24 * h, -.30 * w), (.20 * h, -.30 * w), (.30 * h, .27 * w), (.30 * h, .30 * w), (-.14 * h, .30 * w)])
+    for i, (c, R) in enumerate(along(out, 2 * m if K.close() else m) if m else ()):
+        s = 1 if i % 2 else -1
+        q = X.slab("TRACK LUG", "rubber", K._ccw(shape * [1, -s]), K.FLAT, -.004, lug, pick(.10 * h, 0, 0), seg=1)
+        b.add(q.moved(R, (c[0], y0 + s * .195 * w, c[1])))
+    if K.close():
+        for c, R in along(in_, m or round(long(in_) / h)):
+            b.add(rbox("TRACK GUIDE", "rubber", (.45 * h, .10 * w, .040 * k), (0, 0, -.016 * k), 0, 0).moved(R, (c[0], y0, c[1])))
+
+
+def sprocket(b, x, z, r, y0, w, teeth):
+    """The toothed ring that drives, the motor in it with its ring of screws."""
+    a = np.linspace(0, 2 * math.pi, 4 * teeth, endpoint=False)
+    rr = np.where(np.arange(4 * teeth) % 4 < 2, r, r * .88)
+    b.add(X.slab("SPROCKET", "castiron", np.stack([x + rr * np.cos(a), z + rr * np.sin(a)], 1), SIDE, y0 - .045 * w, y0 + .045 * w, 0),
+          X.revolve("TRACK MOTOR", "greypaint", [(0, -.40 * w), (r * .60, -.40 * w), (r * .60, .20 * w), (r * .74, .20 * w), (r * .74, .30 * w), (r * .66, .33 * w), (r * .60, .33 * w), (r * .57, .40 * w), (r * .50, .43 * w), (0, .43 * w)], pick(40, 16, 6), "y", 40).moved(t=(x, y0, z)))
+    b.add(*few([X.screw((x + r * .67 * math.cos(u), y0 + .315 * w, z + r * .67 * math.sin(u)), (0, 1, 0), .055 * r) for u in np.arange(12) * math.pi / 6]))
+
+
+def hull(circles, n=None) -> np.ndarray:
+    a = np.linspace(0, 2 * math.pi, n or pick(24, 12, 6), endpoint=False)
+    return K._ccw(np.asarray(m3.CrossSection.hull_points(np.concatenate([np.stack([x + r * np.cos(a), z + r * np.sin(a)], 1) for x, z, r in circles])).simplify(pick(.0004, .002, .004)).to_polygons()[0]))
+
+
+def cap(b, x, y, z, r):
+    """A wheel's hub cap with its pin."""
+    b.add(X.revolve("HUB CAP", "zinc", [(0, -.02), (r, -.02), (r, .004), (r * .7, .012), (0, .012)], pick(18, 8, 4), "y", 40).moved(t=(x, y, z)))
+
+
+def small(b, g, k, y0, w):
+    """One cast frame like a shield over the wheels, a rocker with two rollers let into its foot."""
+    S = lambda x, z: (x * k, z * k)                                   # noqa: E731
+    d = (g["belt"] + g["lug"]) * k + .002
+    ro = g["r"] * k - d
+    fx, fz, fr = (q * k for q in g["front"])
+    b.add(wheel("IDLER", fr - d, .26 * w, .08 * w, .30 * w).moved(t=(fx, y0, fz)))
+    for x in g["low"]:
+        b.add(wheel("TRACK ROLLER", ro, .28 * w, .16 * w, .36 * w).moved(t=(x * k, y0, g["r"] * k)))
+    rx, rz, rr = (q * k for q in g["rear"])
+    sprocket(b, rx, rz, rr - d, y0, w * .84, 11)
+    ya, yb = y0 + .36 * w, y0 + .44 * w
+    P = [(.050, .285), (-.60, .392), (-.80, .420), (-.92, .385), (-1.000, .150), (-.955, .075), (-.86, .100), (-.70, .200), (-.475, .225), (-.25, .200), (-.16, .085), (-.05, .070), (.040, .180)]
+    r = np.array([.04, .2, .10, .10, .06, .03, .06, .08, .2, .08, .05, .04, .10])
+    hole = [S(*q) for q in ((-.50, .262), (-.665, .262), (-.665, .328), (-.50, .300))]
+    o = np.array([S(*q) for q in P])
+    b.add(X.slab("TRACK FRAME", "greypaint", rounded(o, r * k, pick(6, 2, 1)) if X.near() else o, SIDE, ya, yb, pick(.008, .004, 0), seg=pick(2, 1, 1), holes=[rounded(hole, .014 * k, 4)] if K.close() else ()))
+    if not X.near():
+        return
+    b.add(rbox("TRACK FRAME", "greypaint", (.62 * k, .70 * w, .055 * k), (-.40 * k, y0, .285 * k), 0, 0))
+    b.add(X.revolve("MOTOR COVER", "greypaint", [(0, 0), (.098 * k, 0), (.098 * k, .008), (.088 * k, .013), (0, .013)], pick(34, 14, 6), "y", 40).moved(t=(rx, yb - .002, rz)), *few([X.screw((rx + .080 * k * math.cos(u), yb + .009, rz + .080 * k * math.sin(u)), (0, 1, 0), .009 * k) for u in np.arange(8) * math.pi / 4]))
+    cap(b, fx - .004, yb, fz - .020 * k, .017 * k)
+    for x in g["low"]:
+        cap(b, x * k + (.015 if x > -.5 else -.012) * k, yb, g["r"] * k, .020 * k)
+        b.add(tube("ROLLER PIN", "castiron", [(x * k, y0 - .37 * w, g["r"] * k), (x * k, ya + .002, g["r"] * k)], .024 * k, pick(12, 6, 4)))
+    mid, rm = (-.336, -.614), .080 * k
+    zm = d + rm
+    b.add(X.slab("ROLLER ROCKER", "greypaint", hull([(x * k, zm, .042 * k) for x in mid] + [(-.475 * k, zm + .035 * k, .05 * k)]), SIDE, ya + .018, yb + .006, pick(.005, 0, 0), seg=1))
+    for x in mid:
+        b.add(wheel("TRACK ROLLER", rm, .28 * w, .15 * w, .30 * w, n=pick(26, 12, 6)).moved(t=(x * k, y0, zm)))
+        cap(b, x * k, yb + .006, zm, .020 * k)
+        b.add(tube("ROLLER PIN", "castiron", [(x * k, y0 - .31 * w, zm), (x * k, ya + .020, zm)], .020 * k, pick(12, 6, 4)))
+    cap(b, -.475 * k, yb + .006, zm + .045 * k, .014 * k)
+
+
+def middle(b, g, k, y0, w):
+    """A rail with two straight legs at its ends, two rockers between them, the fork of the idler behind."""
+    d = (g["belt"] + g["lug"]) * k + .002
+    ro = g["r"] * k - d
+    (fx, fz, fr), (rx, rz, rr) = ([q * k for q in g[w_]] for w_ in ("front", "rear"))
+    sprocket(b, fx, fz, fr - d, y0, w * .86, 13)
+    b.add(wheel("IDLER", rr - d, .22 * w, .06 * w, .30 * w).moved(t=(rx, y0, rz)))
+    x0, x1 = g["low"][1] * k - .09 * k, g["low"][0] * k + .09 * k
+    b.add(X.pressed("TRACK FRAME", "greypaint", [(x0, .300 * k), (x1, .300 * k), (x1, .470 * k), (x0, .470 * k)], .03 * k, SIDE, y0 - .20 * w, y0 + .20 * w, .015 * k, pick(5, 2, 1), pick(3, 1, 1)))
+    b.add(rbox("TRACK FRAME", "greypaint", (x1 - x0 - .06 * k, .50 * w, .030 * k), ((x0 + x1) / 2, y0, .470 * k), 0, 0))
+    for x in g["low"]:
+        for s in BOTH if X.near() else (1,):
+            b.add(X.slab("TRACK LEG", "greypaint", rounded([(x * k - .045 * k, .110 * k), (x * k + .045 * k, .110 * k), (x * k + .045 * k, .480 * k), (x * k - .045 * k, .480 * k)], .025 * k, pick(5, 2, 1)), SIDE, *sorted((y0 + s * .30 * w, y0 + s * .36 * w)), pick(.004, 0, 0), seg=1))
+            b.add(rbox("TRACK LEG", "greypaint", (.08 * k, .20 * w, .10 * k), (x * k, y0 + s * .24 * w, .40 * k), 0, 0))
+        b.add(wheel("TRACK ROLLER", ro, .26 * w, .12 * w, .30 * w).moved(t=(x * k, y0, g["r"] * k)))
+        if X.near():
+            cap(b, x * k, y0 + .36 * w, g["r"] * k, .024 * k)
+    if not X.near():
+        return
+    # the yoke that pushes the idler back, its spring in the rail
+    for s in BOTH:
+        b.add(X.slab("IDLER FORK", "zinc", rounded([(rx - .06 * k, rz - .055 * k), (x0 + .05 * k, rz - .055 * k), (x0 + .05 * k, rz + .055 * k), (rx - .06 * k, rz + .055 * k)], .035 * k, pick(5, 2, 1)), SIDE, *sorted((y0 + s * .295 * w, y0 + s * .335 * w)), pick(.004, 0, 0), seg=1), rbox("IDLER FORK", "greypaint", (.08 * k, .16 * w, .10 * k), (x0 + .06 * k, y0 + s * .235 * w, rz), 0, 0))
+    b.add(tube("IDLER PIN", "castiron", [(rx, y0 - .34 * w, rz), (rx, y0 + .34 * w, rz)], .034 * k, pick(18, 8, 4)))
+    rm = .088 * k
+    zm = d + rm
+    for c in (-.690, -1.212):
+        b.add(X.slab("ROLLER ROCKER", "greypaint", hull([((c + q * .128) * k, zm, .038 * k) for q in BOTH] + [(c * k, zm + .135 * k, .05 * k)]), SIDE, y0 + .30 * w, y0 + .345 * w, pick(.004, 0, 0), seg=1))
+        b.add(X.slab("ROLLER ROCKER", "greypaint", hull([((c + q * .128) * k, zm, .038 * k) for q in BOTH] + [(c * k, zm + .135 * k, .05 * k)]), SIDE, y0 - .345 * w, y0 - .30 * w, 0), tube("ROCKER PIN", "greypaint", [(c * k, y0 - .35 * w, zm + .135 * k), (c * k, y0 + .35 * w, zm + .135 * k)], .036 * k, pick(18, 8, 4)))
+        for q in BOTH:
+            b.add(wheel("TRACK ROLLER", rm, .26 * w, .12 * w, .31 * w, n=pick(26, 12, 6)).moved(t=((c + q * .128) * k, y0, zm)))
+            cap(b, (c + q * .128) * k, y0 + .345 * w, zm, .020 * k)
+    top = line(g, k, d)[:, 1].max()
+    b.add(X.revolve("TRACK ROLLER", "castiron", [(0, -.18 * w), (.045 * k, -.18 * w), (.045 * k, .18 * w), (0, .18 * w)], pick(18, 9, 5), "y", 40).moved(t=(-.96 * k, y0, top - .047 * k)), rbox("ROLLER POST", "greypaint", (.05 * k, .06 * w, top - .047 * k - .47 * k + .01), (-.96 * k, y0 + .22 * w, (top + .423 * k) / 2), 0, 0), rbox("ROLLER POST", "greypaint", (.05 * k, .10 * w, .05 * k), (-.96 * k, y0 + .20 * w, top - .047 * k), 0, 0))
+
+
+def great(b, g, k, y0, w):
+    """A deep beam, four rockers of two rubber rollers hung under it, two rollers on top, a spoked idler on its sliding fork."""
+    d = (g["belt"] + g["lug"]) * k + .002
+    (fx, fz, fr), (rx, rz, rr) = ([q * k for q in g[w_]] for w_ in ("front", "rear"))
+    near = X.near()
+    r = fr - d
+    b.add(wheel("IDLER", r, .15 * w, .03 * w, .20 * w))
+    b.out[-1] = b.out[-1].moved(t=(fx, y0, fz))
+    if K.close():
+        b.add(*(X.revolve("IDLER HOLE", "dark", [(0, 0), (.15 * r, 0), (.15 * r, .003), (0, .003)], 20, "y", 40).moved(t=(fx + .60 * r * math.cos(a), y0 + .03 * w, fz + .60 * r * math.sin(a))) for a in np.arange(8) * math.pi / 4 + .39))
+    sprocket(b, rx, rz, rr - d, y0, w * .80, 17)
+    q = lambda *P: [(x * k, z * k) for x, z in P]                     # noqa: E731
+    b.add(X.slab("TRACK FRAME", "greypaint", q((-3.242, .538), (-.552, .538), (-.552, .800), (-.60, .870), (-3.20, .870), (-3.242, .800)), SIDE, y0 - .24 * w, y0 + .24 * w, pick(.012 * k, 0, 0), seg=1))
+    if near:
+        b.add(X.slab("TRACK FRAME", "greypaint", q((-3.24, .775), (-.56, .775), (-.56, .800), (-3.24, .800)), SIDE, y0 + .24 * w - .004, y0 + .27 * w, 0))
+    b.add(rbox("IDLER FORK", "greypaint", (.36 * k, .40 * w, .22 * k), (-.44 * k, y0, .655 * k), 0, 0))
+    for s in BOTH if near else (1,):
+        b.add(X.slab("IDLER FORK", "greypaint", rounded(q((-.36, .530), (.095, .580), (.095, .745), (-.36, .775)), .02 * k, pick(4, 1, 1)), SIDE, *sorted((y0 + s * .205 * w, y0 + s * .245 * w)), pick(.004, 0, 0), seg=1), rbox("IDLER FORK", "greypaint", (.12 * k, .07 * w, .16 * k), (-.33 * k, y0 + s * .19 * w, .655 * k), 0, 0))
+        if near:
+            b.add(rbox("IDLER SEAT", "blackpaint", (.15 * k, .03 * w, .14 * k), (0, y0 + s * .255 * w, .660 * k), .01 * k, 1))
+    b.add(tube("IDLER PIN", "castiron", [(fx, y0 - .28 * w, fz), (fx, y0 + .28 * w, fz)], .050 * k, pick(20, 8, 4)))
+    ro, zo = (g["r"] * k - d), g["r"] * k
+    for c in (-.727, -1.497, -2.265, -3.034):
+        for u in BOTH:
+            x = (c + u * .182) * k
+            for s in BOTH if near else (1,):
+                b.add(X.revolve("TRACK ROLLER", "rubber", [(0, 0), (ro - .012 * k, 0), (ro, .012 * k), (ro, .15 * w - .012 * k), (ro - .012 * k, .15 * w), (ro * .72, .15 * w), (ro * .68, .13 * w), (0, .13 * w)] if K.close() else [(0, 0), (ro, 0), (ro, .15 * w), (0, .15 * w)], pick(32, 10, 6), "y", 40).moved(t=(x, y0 + (.085 * w if s > 0 else -.235 * w), zo)))
+            if near:
+                b.add(tube("ROLLER PIN", "castiron", [(x, y0 - .30 * w, zo), (x, y0 + .30 * w, zo)], .036 * k, pick(16, 5, 4)))
+                b.add(*few(X.revolve("HUB CAP", "zinc", [(0, -.02), (.030 * k, -.02), (.030 * k, .004), (0, .012)], 16, "y", 40).moved(t=(x, y0 + .315 * w, zo))))
+        if near:
+            o = q((c - .27, .235), (c + .27, .235), (c + .27, .345), (c + .068, .535), (c - .068, .535), (c - .27, .345))
+            b.add(X.slab("ROLLER ROCKER", "greypaint", rounded(o, [.03 * k, .03 * k, .04 * k, .04 * k, .04 * k, .04 * k], pick(4, 1, 1)), SIDE, y0 + .25 * w, y0 + .305 * w, pick(.004, 0, 0), seg=1), X.slab("ROLLER ROCKER", "greypaint", o, SIDE, y0 - .305 * w, y0 - .25 * w, 0))
+            b.add(tube("ROCKER PIN", "greypaint", [(c * k, y0 - .32 * w, .455 * k), (c * k, y0 + .33 * w, .455 * k)], .050 * k, pick(20, 8, 4)))
+            for s in BOTH:                                            # what it hangs from
+                b.add(X.slab("ROCKER HOLDER", "greypaint", rounded(q((c - .085, .40), (c + .085, .40), (c + .095, .79), (c - .095, .79)), [.05 * k, .05 * k, 0, 0], pick(5, 2, 1)), SIDE, *sorted((y0 + s * .235 * w, y0 + s * .250 * w)), 0))
+            if K.close():
+                b.add(X.slab("BUFFER", "blackpaint", rounded(q((c - .05, .60), (c + .05, .60), (c + .05, .74), (c - .05, .74)), .02 * k, 3), SIDE, y0 + .248 * w, y0 + .268 * w, .004, seg=1), *X.flat([X.screw(((c + a) * k, y0 + .250 * w, z * k), (0, 1, 0), .014 * k) for a in (-.068, .068) for z in (.62, .72)]))
+    if near:
+        top = line(g, k, d)
+        for x in (-1.239, -2.517):
+            z = float(np.interp(x * k, *top[top[:, 1] > .7 * k][np.argsort(top[top[:, 1] > .7 * k][:, 0])].T)) - .108 * k
+            b.add(wheel("TRACK ROLLER", .104 * k, .22 * w, .20 * w, .25 * w, n=pick(26, 12, 6)).moved(t=(x * k, y0, z)))
+            cap(b, x * k, y0 + .25 * w, z, .034 * k)
+            b.add(X.slab("ROLLER POST", "greypaint", q((x - .12, .85), (x + .12, .85), (x + .05, z / k + .03), (x - .05, z / k + .03)), SIDE, y0 - .275 * w, y0 - .245 * w, 0), rbox("ROLLER POST", "greypaint", (.24 * k, .10 * w, .03 * k), (x * k, y0 - .22 * w, .872 * k), 0, 0))
 
 
 @drawn
 def rubber_tracks(v):
-    """Two rubber belts with their lugs, the toothed wheel that drives behind, the idler on its spring in front, rollers on a frame between."""
-    b, near = Bench(v), X.near()
-    L, r, w = v.wheelbase, v.tyre_r, v.tyre_w
-    y0, g = (v.width - w) / 2, r / .33
-    lug, t = .030 * g, .026 * g
-    n = pick(18, 7, 3)
-    out, in_ = loop(L, r, -lug, n), loop(L, r, -lug - t, n)
-    b.add(plate("RUBBER TRACK", "rubber", out if near else loop(L, r, 0, n), SIDE, y0 - w / 2 + .004, y0 + w / 2 - .004, 0, holes=[in_] if near else ()))
-    if near:
-        m = 2 * round((2 * L + 2 * math.pi * r) / (.105 * g * pick(1, 2, 2)) / 2)
-        shape = rounded([(-.030 * g, -.29 * w), (.022 * g, -.29 * w), (.034 * g, .25 * w), (.034 * g, .29 * w), (-.018 * g, .29 * w)], 0, 1)
-        for i, (c, R) in enumerate(along(L, r, -lug, m)):
-            for s in BOTH if K.close() else (1 if i % 2 else -1,):     # two rows, the one half a step behind the other
-                if K.close() and (i + (s > 0)) % 2:
-                    continue
-                q = X.slab("TRACK LUG", "rubber", shape * [1, -s], K.FLAT, -.004, lug, pick(.006 * g, 0, 0), seg=1)
-                b.add(q.moved(R, (c[0], y0 + s * .195 * w, c[1])))
-        if K.close():
-            for c, R in along(L, r, -lug - t, m):
-                b.add(rbox("TRACK GUIDE", "rubber", (.045 * g, .075 * w, .045 * g), (0, 0, -.018 * g), 0, 0).moved(R, (c[0], y0, c[1])))
-        q, nt = r - lug - t - .003, 14
-        a = np.linspace(0, 2 * math.pi, 4 * nt, endpoint=False)
-        rr = np.where(np.arange(4 * nt) % 4 < 2, q, q * .87)
-        b.add(X.slab("SPROCKET", "castiron", np.stack([-L + rr * np.cos(a), r + rr * np.sin(a)], 1), SIDE, y0 - .035 * w, y0 + .035 * w, 0),
-              X.revolve("TRACK MOTOR", "chassis", [(0, -.40 * w), (q * .50, -.40 * w), (q * .50, .20 * w), (q * .62, .20 * w), (q * .62, .28 * w), (q * .46, .33 * w), (q * .44, .44 * w), (q * .38, .47 * w), (0, .47 * w)], pick(36, 14, 6), "y", 40).moved(t=(-L, y0, r)))
-        b.add(*few([X.screw((-L + q * .54 * math.cos(u), y0 + .30 * w - .02 * w, r + q * .54 * math.sin(u)), (0, 1, 0), .017 * g) for u in np.arange(9) * 2 * math.pi / 9]))
-        b.add(wheel("IDLER", q, .20 * w, .06 * w, .30 * w, pick(40, 16, 6)).moved(t=(0, y0, r)))
-        # the frame: a box with a sloping top, its fork to the idler, the rollers under it
-        rw = .30 * r
-        z0, z1 = lug + t + rw * 1.35, r * 1.32
-        xa, xb = -L + q * .75, -q * 1.10
-        b.add(X.pressed("TRACK FRAME", "greypaint", [(xa, z0), (xb, z0), (xb, z1 - .30 * r), (xb - .35 * r, z1), (xa + .30 * r, z1), (xa, z1 - .22 * r)], .05 * g, SIDE, y0 - .24 * w, y0 + .24 * w, .022 * g, pick(6, 2, 1), pick(3, 1, 1)))
-        for s in BOTH:
-            b.add(X.slab("IDLER FORK", "chassis", rounded([(xb - .1 * r, r - .16 * r), (.13 * r, r - .16 * r), (.13 * r, r + .16 * r), (xb - .1 * r, r + .16 * r)], .10 * r, pick(6, 2, 1)), SIDE, *sorted((y0 + s * .29 * w, y0 + s * .34 * w)), pick(.003, 0, 0), seg=1))
-        b.add(tube("IDLER PIN", "castiron", [(0, y0 - .36 * w, r), (0, y0 + .36 * w, r)], .16 * q, pick(18, 8, 4)))
-        if K.close():
-            b.add(X.slab("GREASE COVER", "greypaint", rounded([(xb - .72 * r, z0 + .18 * r), (xb - .20 * r, z0 + .18 * r), (xb - .20 * r, z0 + .52 * r), (xb - .72 * r, z0 + .52 * r)], .03 * g, 4), SIDE, y0 + .24 * w - .002, y0 + .24 * w + .006, .002))
-            b.add(*few([X.screw((x, y0 + .24 * w + .006, z), (0, 1, 0), .010 * g) for x in (xb - .66 * r, xb - .26 * r) for z in (z0 + .24 * r, z0 + .46 * r)]))
-        count = max(3, round((L - 2 * q * .7) / (.62 * r)))
-        for x in np.linspace(-L + q * 1.12, -q * 1.12, count):
-            for s in BOTH:
-                b.add(X.revolve("TRACK ROLLER", "castiron", [(0, 0), (rw, 0), (rw, .10 * w), (rw * .82, .13 * w), (rw * .82, .19 * w), (0, .19 * w)], pick(22, 9, 5), "y", 40).moved(t=(x, y0 + (.06 * w if s > 0 else -.25 * w), lug + t + rw + .003)))
-            b.add(tube("ROLLER PIN", "castiron", [(x, y0 - .33 * w, lug + t + rw), (x, y0 + .33 * w, lug + t + rw)], rw * .34, pick(12, 6, 4)))
-            for s in BOTH if K.close() else ():
-                b.add(X.slab("ROLLER BRACKET", "chassis", rounded([(x - rw * .5, lug + t + rw * .5), (x + rw * .5, lug + t + rw * .5), (x + rw * .9, z0 + .02), (x - rw * .9, z0 + .02)], rw * .3, 3), SIDE, *sorted((y0 + s * .27 * w, y0 + s * .31 * w)), 0))
-        rc = .22 * r                                                  # the one on top that keeps the belt from hanging down
-        b.add(X.revolve("TRACK ROLLER", "castiron", [(0, -.17 * w), (rc, -.17 * w), (rc, .17 * w), (0, .17 * w)], pick(20, 9, 5), "y", 40).moved(t=(-L / 2, y0, 2 * r - lug - t - rc - .003)), rbox("ROLLER POST", "chassis", (.10 * r, .10 * w, 2 * r - lug - t - rc - z1 + .02), (-L / 2, y0 - .20 * w, (2 * r - lug - t - rc + z1) / 2), 0, 0))
-    else:                                                             # from far: the frame and the two wheels, a little proud of the belt
-        ya, yb = y0 + w / 2 - .02, y0 + w / 2 + .002
-        b.add(X.slab("TRACK FRAME", "greypaint", [(-L + .8 * r, .45 * r), (-.8 * r, .45 * r), (-.8 * r, 1.3 * r), (-L + .8 * r, 1.3 * r)], SIDE, ya, yb, 0), *(X.slab("IDLER", "castiron", K.circle(x, r, .66 * r, 7), SIDE, ya, yb, 0) for x in (0, -L)))
+    b = Bench(v)
+    g, k = gear(v)
+    w = v.tyre_w
+    y0 = (v.width - w) / 2
+    belt(b, g, k, y0, w)
+    (small, middle, great)[int(dict(v.n)["gear"])](b, g, k, y0, w)
+    if not X.near():                                                  # from far: the frame a little proud of the belt
+        for p in b.out[1:]:
+            p.V[:, 1] = np.where(p.V[:, 1] > y0, y0 + w / 2 + .002, y0 + w / 2 - .02)
+        b.out = [b.out[0], *(p for p in b.out[1:] if p.name in ("TRACK FRAME", "SPROCKET", "IDLER"))]
     b.out += [p.mirrored() for p in b.out]
-    b.boxes = [((L + 1.6 * r, w, 1.9 * r), (-L / 2, s * y0, r)) for s in BOTH]
+    P = line(g, k)
+    b.boxes = [((float(np.ptp(P[:, 0])), w, float(np.ptp(P[:, 1])) * .95), (float(P[:, 0].min() + P[:, 0].max()) / 2, s * y0, float(P[:, 1].max()) / 2)) for s in BOTH]
     return b.done()
 
 
-# ------------------------------------------------------------------------------------------------- the small one, walked behind
-def places(v) -> dict:
-    """What its parts share: the hood's front, its back, its underside, the frame's top, half the frame's width, half the hood's."""
-    n = dict(v.n)
-    k = n["k"]
-    top = v.arm[2] - .10 * k
-    return {"k": k, "xh": n["tub0"] - .05, "xr": v.rear + n["bars"], "zb": max(top, 2 * v.tyre_r) + .035, "top": top, "yf": v.width / 2 - v.tyre_w - .06, "yh": v.width / 2 - .05}
-
-
-@drawn
-def small_body(v):
-    b, near = Bench(v), X.near()
-    p = places(v)
-    k, xh, xr, zb, top, yf, yh = (p[q] for q in ("k", "xh", "xr", "zb", "top", "yf", "yh"))
-    r, L, y0 = v.tyre_r, v.wheelbase, (v.width - v.tyre_w) / 2
-    zu, x1 = v.under, v.arm[0] + .12 * k
-    # the frame between the tracks and what joins it to them
-    for s in BOTH:
-        b.add(X.slab("FRAME", "chassis", rounded([(xr + .05, top - .10), (x1 - .02, top - .10), (x1, top - .06), (x1, top), (xr + .05, top)], .012, 1), SIDE, *sorted((s * (yf - .012), s * yf)), pick(.003, 0, 0), seg=1))
-    b.add(rbox("FRAME", "chassis", (.012, 2 * yf, .10), (x1 - .010, 0, top - .05), 0, 0), X.slab("FRAME", "chassis", [(xh - .02, -yf), (x1, -yf), (x1, yf), (xh - .02, yf)], TOP, top - .008, top, 0))
-    for x in (-.24 * L, -.70 * L):
-        b.add(tube("CROSS TUBE", "chassis", [(x, -y0 + .10 * v.tyre_w, r * 1.05), (x, y0 - .10 * v.tyre_w, r * 1.05)], .035 + .02 * k, pick(18, 7, 4)))
-        if near:
-            b.add(*(rbox("CROSS BRACKET", "chassis", (.13, .010, top - r + .01), (x, s * (yf - .03), (top + r) / 2 - .01), 0, 0) for s in BOTH))
-    b.add(rbox("OIL TANK", "blackpaint", (.34 * L, 1.7 * yf, top - zu - .04), (-.47 * L, 0, (top + zu) / 2), pick(.02, 0, 0), pick(5, 1, 1)))
-    # the plate under the engine over both tracks, the hood
-    b.add(X.slab("ENGINE PLATE", "chassis", rounded([(xr + .015, -yh - .01), (xh + .01, -yh - .01), (xh + .01, yh + .01), (xr + .015, yh + .01)], .04, pick(5, 1, 1)), TOP, zb - .022, zb - .004, pick(.004, 0, 0), seg=1))
-    b.add(rbox("ENGINE FOOT", "chassis", (abs(xr - xh) * .72, 2 * yf, max(zb - top + .02, .02)), ((xh + xr) / 2, 0, (zb + top) / 2 - .02), 0, 0))
-    hood(b, k, xh, xr, v.deck, zb, yh, f"FR {round(v.lifts * 10):02d}")
-    if near:
-        # a guard before the hood against what falls out of the tub, the exhaust on the left, the cap of its tank
-        b.add(X.slab("HOOD GUARD", "blackpaint", rounded([(-yh + .02, zb), (yh - .02, zb), (yh - .02, v.deck + .02), (-yh + .02, v.deck + .02)], .05, pick(6, 2, 1)), FRONT, xh + .004, xh + .012, pick(.003, 0, 0), seg=1))
-        x, z = xh - .16, v.deck - .012
-        b.add(tube("EXHAUST", "steel", bent([(x, .55 * yh, z - .03), (x, .55 * yh, z + .11), (x - .02, .55 * yh + .09, z + .14)], .05, pick(7, 5, 1)), .019, pick(16, 8, 4)), X.revolve("EXHAUST FOOT", "blackpaint", [(0, 0), (.036, 0), (.036, .010), (.022, .016), (0, .016)], pick(20, 14, 4), "z", 40).moved(t=(x, .55 * yh, z)))
-        b.add(X.revolve("TANK CAP", "blackpaint", [(0, 0), (.034, 0), (.034, .022), (.028, .030), (0, .030)], pick(22, 9, 4), "z", 40).moved(t=(x - .04, -.55 * yh, z)))
-        b.add(*(tube("LIFTING EYE", "castiron", bent([(xr + .14, s * (yh + .004), zb - .03), (xr + .14, s * (yh + .05), zb - .03), (xr + .24, s * (yh + .05), zb - .03), (xr + .24, s * (yh + .004), zb - .03)], .03, pick(5, 2, 1)), .009, pick(10, 5, 3)) for s in BOTH))
-    b.boxes = [((xh - xr, 2 * yh, v.deck - zb), ((xh + xr) / 2, 0, (v.deck + zb) / 2)), ((x1 - xh, 2 * yf, .16), ((x1 + xh) / 2, 0, top - .08))]
-    return b.done()
-
-
-@drawn
-def walk_bars(v):
-    """What one steers it with walking behind: two bars with their grips and brake levers, the panel with the tub's lever between them; a step to stand on."""
-    b, near = Bench(v), X.near()
-    p = places(v)
-    xr, zt, y = p["xr"], v.deck, min(.29, p["yh"] - .05)
-    end, z = v.rear, max(1.00, zt + .13)
-    for s in BOTH:
-        line = [(xr + .05, s * (y - .04), zt - .17), (xr - .10, s * (y - .04), zt - .10), (xr - .22, s * y, z - .01), (end, s * y, z)]
-        b.add(tube("HANDLE BAR", "blackpaint", bent(line, .10, pick(7, 3, 1)), .016, pick(14, 6, 4)))
-        b.add(tube("GRIP", "rubber", [(end + .135, s * y, z - .001), (end - .004, s * y, z)], .021, pick(16, 7, 4)))
-        if near:
-            b.add(tube("BRAKE LEVER", "alu", bent([(end + .165, s * y, z + .012), (end + .150, s * y, z + .046), (end + .02, s * y, z + .056)], .02, pick(6, 5, 1)), .006, pick(8, 4, 3)), rbox("LEVER CLAMP", "plastic", (.035, .048, .048), (end + .172, s * y, z + .004), pick(.008, 0, 0), pick(2, 1, 1)))
-            b.add(tube("BRAKE CABLE", "rubber", [(end + .19, s * y, z + .010), (xr - .17, s * (y - .03), z - .01), (xr - .08, s * (y - .06), zt - .04), (xr + .06, s * (y - .10), zt - .03)], .0045, pick(8, 4, 3), spline=pick(8, 4, 1)))
-    b.add(tube("HANDLE BAR", "blackpaint", [(xr - .19, -y, z - .055), (xr - .19, y, z - .055)], .013, pick(12, 6, 4)))
-    # the panel, leaning to who walks behind
-    w = y - .08
-    P = [(xr + .30, zt - .05), (xr + .27, zt + .11), (xr + .02, zt + .05), (xr - .03, zt - .03), (xr + .02, zt - .12)]
-    b.add(X.pressed("PANEL", "plastic", P, [.02, .05, .04, .03, .03], SIDE, -w, w, .022, pick(7, 3, 1), pick(4, 1, 1)))
-    if near:
-        c, s_ = K.unit(-.25, 0, -.06), K.unit(-.06, 0, .25)
-        on = lambda a, yy, up=0.0: np.array([xr + .24, yy, zt + .103]) + c * a + s_ * up            # noqa: E731
-        for yy, a, h, m in ((-.07, .06, .15, "ink"), (.0, .06, .15, "ink"), (.10, .10, .11, "lens_red")):
-            b.add(*few(X.slab("LEVER GATE", "blackpaint", [(-.045, -.012), (.045, -.012), (.045, .012), (-.045, .012)], K.FLAT, -.004, .003, 0).moved(np.stack([c, [0, 1.0, 0], s_], 1), on(a, yy))))
-            tip = on(a, yy, h) + [.02, 0, 0]
-            b.add(tube("LEVER", "zinc", [on(a, yy, -.01), tip], .006, pick(8, 4, 3)), X.revolve("LEVER KNOB", "plastic" if m == "ink" else "gasred", [(0, -.022), (.013, -.020), (.019, -.004), (.017, .012), (.009, .020), (0, .021)], pick(16, 8, 4), "z", 60).moved(t=tip))
-        if K.close():
-            b.add(*(X.revolve("SWITCH", "gasred" if i == 2 else "ink", [(0, 0), (.011, 0), (.011, .010), (.008, .014), (0, .014)], 14, "z", 50).moved(np.stack([c, [0, 1.0, 0], s_], 1), on(.18, -.12 + i * .06, .002)) for i in range(4)))
-    if v.step == "step":
-        z0, x0 = v.under + .06, xr - .04
-        b.add(X.slab("STEP", "blackpaint", rounded([(x0 - .30, -.24), (x0, -.24), (x0, .24), (x0 - .30, .24)], .03, pick(4, 1, 1)), TOP, z0, z0 + .012, pick(.003, 0, 0), seg=1))
-        if near:
-            b.add(rbox("STEP TREAD", "rubber", (.26, .42, .008), (x0 - .155, 0, z0 + .015), 0, 0))
-        for s in BOTH:
-            b.add(X.slab("STEP ARM", "blackpaint", rounded([(x0 - .27, z0 - .004), (x0 + .02, z0 - .004), (xr + .10, p["zb"] - .02), (xr + .02, p["zb"] - .02), (x0 - .03, z0 + .05), (x0 - .27, z0 + .03)], .012, pick(3, 1, 1)), SIDE, *sorted((s * .24, s * .25)), 0))
-    b.boxes = [((.5, 2 * y, .10), ((xr + end) / 2, 0, z))]
-    return b.done()
-
-
-# ------------------------------------------------------------------------------------------------- the one whose top turns
-@drawn
-def under(v):
-    """Between the tracks: a box with four arms to the tracks' frames, the ring its top turns on."""
-    b, near = Bench(v), X.near()
-    k = dict(v.n)["k"]
-    x, _y, z = v.ring
-    r, L, y0, w = v.tyre_r, v.wheelbase, (v.width - v.tyre_w) / 2, v.tyre_w
-    n = pick(56, 22, 7)
-    R, zr = .46 * k, z - .075
-    b.add(X.revolve("TURNING RING", "castiron", [(.7 * R, 0), (R, 0), (R, .022), (R * .97, .026), (R * .97, z - zr - .004), (.7 * R, z - zr - .004), (.7 * R, 0)], n, "z", 40).moved(t=(x, 0, zr)))
-    if near:
-        b.add(*few([X.screw((x + R * .985 * math.cos(a), R * .985 * math.sin(a), zr + .024), (0, 0, 1), .012) for a in np.arange(18) * math.pi / 9]))
-    b.add(X.slab("UNDERCARRIAGE", "chassis", K.circle(x, 0, R * 1.06, pick(48, 20, 8)), TOP, zr - .14, zr, pick(.006, 0, 0), seg=1))
-    for s in BOTH:
-        for q in BOTH:
-            xe = x + q * .30 * L
-            o = [(x + q * .10 * k, s * R * .60), (x + q * R * .75, s * R * .30), (xe + q * .10 * k, s * (y0 - .20 * w)), (xe - q * .12 * k, s * (y0 - .20 * w))]
-            b.add(X.slab("UNDERCARRIAGE", "chassis", rounded(K._ccw(np.array(o)), .02, pick(3, 1, 1)), TOP, r * .95, r * .95 + .13, pick(.006, 0, 0), seg=1))
-    b.add(rbox("UNDERCARRIAGE", "chassis", (1.5 * R, 1.3 * R, zr - .10 - v.under), (x, 0, (zr - .10 + v.under) / 2), pick(.02, 0, 0), pick(2, 1, 1)))
-    return b.done()
-
-
-@drawn
-def upper(v):
-    """What turns: the frame with the tub's beams in front, the platform with its rail, the hood and the cast weight."""
-    b, near = Bench(v), X.near()
-    k, W = dict(v.n)["k"], v.width / 2
-    zd = v.ring[2] + .004                                             # its underside
-    L, wide = v.room
-    xp1, xp0 = v.seat[0] + L / 2, v.seat[0] - L / 2
-    zf, xr, zp, half = v.floor, v.rear, v.floor - .012, wide / 2
-    yf, x1, top = .30 * k, v.arm[0] + .12 * k, v.arm[2] - .10 * k
-    n, g = pick(10, 4, 1), pick(6, 2, 1)
-    xh, zb, yh = xp0 - .02, zf - .03 * k, W - .16
-    b.add(X.slab("UPPER FRAME", "chassis", rounded([(xr + .10, -.62 * W), (xp1, -.62 * W), (v.ring[0] + .55 * k, -yf - .02), (x1, -yf - .02), (x1, yf + .02), (v.ring[0] + .55 * k, yf + .02), (xp1, .62 * W), (xr + .10, .62 * W)], .03, pick(4, 1, 1)), TOP, zd, zd + .028, pick(.004, 0, 0), seg=1))
-    for s in BOTH:
-        b.add(X.slab("UPPER FRAME", "chassis", rounded([(xh, zd + .02), (x1, zd + .02), (x1, top), (xp1 + .12, top), (xp1, zp - .03), (xh, zp - .03)], .02, pick(3, 1, 1)), SIDE, *sorted((s * (yf - .016), s * (yf + .010))), pick(.004, 0, 0), seg=1))
-    b.add(X.slab("UPPER FRAME", "chassis", [(xp1 + .12, -yf), (x1, -yf), (x1, yf), (xp1 + .12, yf)], TOP, top - .014, top, 0), rbox("UPPER FRAME", "chassis", (.016, 2 * yf, top - zd - .02), (x1 - .012, 0, (top + zd) / 2 + .01), 0, 0))
-    hood(b, k, xh, xr, v.deck, zb, yh, f"FR {round(v.lifts * 10):02d}")
-    weight(b, k, xr, xr + .52 * k, W - .10, zd + .001, zb - .008)
-    # the platform, its skirts with a step let in, the shield and the rails with the lamps
-    o = [(xh, -half), (xp1, -half), (xp1, half), (xh, half)]
-    b.add(X.slab("PLATFORM", "chassis", rounded(o, .03, pick(4, 1, 1)) if near else o, TOP, zp - .022, zp, pick(.004, 0, 0), seg=1))
-    if near:
-        b.add(rbox("STEP TREAD", "rubber", (xp1 - xh - .10, 2 * half - .10, .006), ((xp1 + xh) / 2, 0, zp + .003), 0, 0))
-    for s in BOTH:
-        a, z0, z1 = s * (half - .02), zd + .012, zp - .02
-        x0 = xr + .52 * k + .03
-        if near:
-            hole = rounded([(xp1 - .52, z0 + .035), (xp1 - .14, z0 + .035), (xp1 - .14, z1 - .02), (xp1 - .52, z1 - .02)], .03, pick(5, 1, 1))
-            b.add(solid("SKIRT", "body", prism(cross(rounded([(x0, z0), (xp1 - .01, z0), (xp1 - .01, z1), (x0, z1)], .02, pick(4, 1, 1))) - cross(hole), SIDE, *sorted((a, a - s * .012))), 32))
-            b.add(rbox("STEP", "blackpaint", (.44, .16, .012), (xp1 - .33, a - s * .09, z0 + .030), 0, 0), rbox("STEP", "blackpaint", (.44, .012, z1 - z0), (xp1 - .33, a - s * .17, (z0 + z1) / 2), 0, 0))
-        else:
-            b.add(X.slab("SKIRT", "body", [(x0, z0), (xp1 - .01, z0), (xp1 - .01, z1), (x0, z1)], SIDE, *sorted((a, a - s * .012)), 0))
-    zs, ys = zf + .42, .46 * k + .06
-    if v.place != "site_cab":                                         # a cab has its own front
-        b.add(X.pressed("SHIELD", "body", [(-ys, zp - .01), (ys, zp - .01), (ys - .03, zs), (-ys + .03, zs)], [.02, .02, .09, .09], FRONT, xp1 - .055, xp1 - .012, .014, n, g) if near else rbox("SHIELD", "body", (.04, 2 * ys, zs - zp), (xp1 - .035, 0, (zs + zp) / 2), 0, 0))
-    posts(b, k, xp1, half - .06, max(dict(v.n)["tub"] + .14 * k, zf + .75), zp, zf)
-    b.boxes = [((xh - xr, 2 * yh, v.deck - zb - .04), ((xh + xr) / 2, 0, (v.deck + zb) / 2 - .02)), ((x1 - xr, 2 * yf, .2), ((x1 + xr) / 2, 0, zd + .1))]
-    return b.done()
-
-
-MODULES = (
-    Run("rubber_tracks", "Rubber tracks", rubber_tracks, weight=5, asks=("wheelbase", "width", "tyre_r", "tyre_w"), tracks=True, steers=("skid",)),
-    Body("track_small", "Engine behind the tub", small_body, weight=5, asks=(*SIZES, "n", "lifts")), Body("track_upper", "Hood behind the driver", upper, weight=5, asks=(*SIZES, "n", "lifts", "ring", "top", "place"), base="track_under"),
-    Shape("track_under", "Between the tracks", under, asks=(*SIZES, "n", "ring")),
-    Place("walk_bars", "Handle bars to walk behind", walk_bars, weight=4, asks=("rear", "width", "deck", "n", "arm", "tyre_r", "tyre_w", "under"), roof=False, high=lambda v: max(1.06, v.deck + .27), gives=("walk",),
-          fields=(Field("step", "Step to stand on", (Option("none", "None", 3), Option("step", "Folded out", 1))),)))
+MODULES = (Run("rubber_tracks", "Rubber tracks", rubber_tracks, weight=5, asks=("wheelbase", "width", "tyre_r", "tyre_w", "n"), tracks=True, steers=("skid",)),)

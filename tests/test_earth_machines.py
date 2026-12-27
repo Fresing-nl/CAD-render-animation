@@ -140,7 +140,7 @@ def test_it_says_what_is_in_the_way():
     assert not words("site_dumper", "3", arm="site_turntable", to_steer=30.0)
 
 
-@pytest.mark.parametrize("kind,size", [k for k in sorted(REAL) if k[0] in ("site_dumper", "track_dumper_turning")])
+@pytest.mark.parametrize("kind,size", [k for k in sorted(REAL) if k[0] == "track_dumper_turning"])      # the site dumpers have a desk instead: tests/test_earth_dumpers.py
 def test_under_a_roll_bar_the_column_stays_behind_the_shield(kind, size):
     _lay, parts = drawn_parts(machine(kind, size, place="roll_bar"))
     shield = min(p.V[:, 0].min() for p in parts if p.name == "SHIELD")
