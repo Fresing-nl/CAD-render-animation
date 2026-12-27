@@ -43,8 +43,8 @@ class Look:
 
 HAUL = Look()
 OLD = Look(front=((.0, -.02), (.0, .42), (.035, .92)), round_=(.03, .03, .05, .05, .05, .03), roof=((0, 0), (1, 0)), high=.09, chamfer=(.05, .05), rails="", lamps=1, pillar=(.62, .70), belt=.42)
-ROCK = Look(front=((.03, -.02), (.0, .30), (.0, .40), (.14, .92)), back=((1.0, .92), (1.0, .50), (1.0, -.02)), round_=(.05, .2, .2, .06, .06, .3, .05), panes=((2, 3),), left=(("door", .20, .68, .02, .40), ("pane", .73, .96, .40)), right=(("pane", .06, .52, .40), ("pane", .57, .96, .40)),
-            rear=.42, belt=.36, pillar=(), over=(.12, .03, .05), roof=((0, -.03), (.3, 0), (1, 0)), high=.12, chamfer=(.05, .05), bows=(), rails="", lamps=1)
+ROCK = Look(front=((.03, -.02), (.0, .30), (.0, .40), (.17, .92)), back=((.83, .92), (.985, .50), (1.0, -.02)), round_=(.05, .2, .2, .06, .06, .3, .05), panes=((2, 3),), left=(("door", .20, .68, .02, .40), ("pane", .73, .96, .40)), right=(("pane", .06, .52, .40), ("pane", .57, .96, .40)),
+            rear=.42, belt=.36, pillar=(), over=(.08, .02, .03), roof=((0, -.03), (.3, 0), (1, 0)), high=.12, chamfer=(.05, .05), bows=(), rails="", lamps=0)
 TRACK = Look(front=((.03, -.02), (.0, .12), (.0, .40), (.11, .92)), back=((.96, .92), (1.0, .50), (1.0, -.02)), round_=(.08, .4, .5, .10, .10, .5, .06), panes=((1, 2), (2, 3)), left=(("door", .05, .62, .02, .10), ("pane", .67, .95, .40)), right=(("pane", .05, .95, .40),),
              rear=.42, belt=.0, pillar=(), over=(.05, .05, .03), roof=((0, -.03), (.3, 0), (1, -.02)), high=.11, chamfer=(.10, .12), bows=(.30, .62, .10), rails="", lamps=2)
 SITE = Look(front=((.02, -.02), (.0, .10), (.0, .44), (.10, .92)), back=((.96, .92), (1.0, .50), (1.0, -.02)), round_=(.05, .4, .8, .07, .07, .8, .05), panes=((1, 2), (2, 3)), left=(("door", .05, .62, .02, .07), ("pane", .67, .955, .40)), right=(("pane", .05, .60, .07), ("pane", .67, .955, .40)), posts=.045, rear=.36, belt=.0, pillar=(),
@@ -340,7 +340,7 @@ def mounts(look):
 
 
 def place(i, label, look, weight=4):
-    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors"), mounts=mounts(look), gives=("roof", "door"))
+    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors"), mounts=mounts(look) if look is not ROCK else (lambda v: {i: m for i, m in mounts(look)(v).items() if i[:4] != "roof"}), gives=("roof", "door"))
 
 
 MODULES = (place("haul_cab", "Cab", HAUL), place("haul_cab_old", "Cab of the nineties", OLD, 1), place("rock_cab", "Cab beside a deck", ROCK), place("track_cab", "Cab", TRACK), place("round_cab", "Cab, round it glass", SITE))

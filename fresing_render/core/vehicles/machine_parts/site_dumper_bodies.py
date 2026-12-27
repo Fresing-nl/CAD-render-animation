@@ -219,7 +219,7 @@ def rear(v):
                     if z[1] - z[0] > .06:
                         M = M - prism(cross(rounded([(xc - w / 2, z[0]), (xc + w / 2, z[0]), (xc + w / 2, z[1]), (xc - w / 2, z[1])], .02, pick(4, 1, 1))), SIDE, *sorted((s * max(y1 - .17, y0 + .02), s * (y1 + .1))))
                         b.add(*few([rbox("STEP TREAD", "zinc", (w - .05, .012, .006), (xc, s * (y1 - .025 - .03 * i), z[0] + .002), 0, 0) for i in range(min(4, int((y1 - y0) / .035)))]))
-            b.add(X.true(solid("STEP BOX", "greypaint", M, 32), None) if False else solid("STEP BOX", "greypaint", M, 32))
+            b.add(solid("STEP BOX", "greypaint", M, 32))
     # ---- the hood, the cast tail under it
     zt, yh = v.deck, min(half - .10 * k, .66 * k)
     hood(b, k, xh, xr + .10 * k, zt, zp - .004, yh, f"FR {v.lifts:g}")

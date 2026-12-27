@@ -107,7 +107,7 @@ def rock(v):
 def two(v):
     """Two axles: tyres of one size in front, pairs of them behind."""
     n = dict(v.n)
-    return [(0.0, round((n["over1"] - v.tyre_w) / 2, 4), False, True, True, False), (-v.wheelbase, round((n["over2"] - v.rear_w) / 2, 4), True, False, False, False)]
+    return [(0.0, round((n["over1"] - v.tyre_w) / 2, 4), True, True, False, False), (-v.wheelbase, round((n["over2"] - v.rear_w) / 2, 4), False, False, True, False)]
 
 
 MODULES = (

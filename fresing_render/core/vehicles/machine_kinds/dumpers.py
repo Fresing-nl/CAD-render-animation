@@ -35,6 +35,23 @@ BENT = Machine("dumper", "Articulated dumper", None, kind=("dumper", "Articulate
                        "dumper_old": ("Articulated dumper of the nineties, 25 t", {"body": "dumper_old", "place": "haul_cab_old"})})
 
 
+# ------------------------------------------------------------------------------------------------- stiff, two axles
+ROCK = (Klass("60", "60 t", 60.0, {"wheelbase": 4.30, "width": 4.605, "top": 4.105, "rear": -7.343, "nose": 3.310, "r1": 1.084, "w1": .650, "r2": 1.084, "w2": 1.448, "over1": 4.185, "over2": 4.605}),)
+
+
+def rock_plan(g) -> Plan:
+    k = g.r1 / 1.084
+    floor, room = 2.545 * k, (2.02 * k, 1.60 * k)
+    return Plan(g.rear, g.nose, .90 * k, floor, floor + .75 * k, (1.400 * k - room[0] / 2, 1.245 * k), room, (-4.870 * k, 0.0, 2.470 * k), g.width, 0.0,
+                mounts={"hood": Mount((1.55 * k, -.35 * k, 2.910 * k), (0, 0, 1), .45 * k)}, exhaust=())
+
+
+RIGID = Machine("rigid_dumper", "Rigid dump truck", None, kind=("rigid_dumper", "Rigid dump truck"), sizes=ROCK, plan=rock_plan, steers=("front",), tyres=("air",),
+                has={"body": ("rock_truck",), "drive": ("diesel",), "run": ("four_rock",), "place": ("rock_cab",), "arm": ("rock_bed",)},
+                usual={"size": "60"}, colour="RAL 1004", about="Carries rock in a quarry on two axles, twin tyres behind; the bed reaches over the cab and tips to the back.",
+                starts={"rigid_dumper_60t": ("Rigid dump truck, 60 t", {})})
+
+
 # ------------------------------------------------------------------------------------------------- the site's small one
 def small(wheelbase, width, long, face, top, bar, tub, room, r, w):
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": face - long, "face": face, "bar": bar, "tub": tub, "room": room, "r1": r, "w1": w, "r2": r, "w2": w}
@@ -105,4 +122,4 @@ TRACKS = (
             usual={"size": "3.7", "things": ("beacon",)}, colour="RAL 2011", about="Carries earth over soft ground on rubber tracks; everything above them turns, so it tips to any side.",
             starts={"track_dumper_37t": ("Tracked dumper, 3.7 t, its top turns", {}), "track_dumper_cab": ("Tracked dumper, 3.7 t, with a cab", {"place": "site_cab"})}))
 
-MODULES = (BENT, SMALL, ROUND, *TRACKS)
+MODULES = (BENT, RIGID, SMALL, ROUND, *TRACKS)
