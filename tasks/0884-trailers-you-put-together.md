@@ -222,7 +222,8 @@ while fetching the repository and was run again.
 trailer's wheels turn and steer live too, also in the drawn stand-in of big projects (there the app's own vehicles had lost their wheel groups through this task's
 `solid`) · coupling a trailer that was not on its wheels yet made the project's lists longer under 0916b's hands (could have stopped Blender): looked up again. Four
 new tests. `tests/test_module_props.py` (undo) fails on a web machine on plain `main` too: the bare Blender has no `manifold3d`, which `core/vehicles` now imports. Checked again after the merge: the task's 31 + 27
-tests, `main`'s live-drive tests, the real app 18 / 18, PC-check line `motion.trailers`, tour clash 0. Third full run: 52178387716 (after the merge).
+tests, `main`'s live-drive tests, the real app 18 / 18, PC-check line `motion.trailers`, tour clash 0. Third full run: 52178387716 (9617dbd, after the merge), green;
+its precheck hung while fetching the repository, that job was run again.
 
 **Model:** Opus · High was right (many states in time, live and built).
 
