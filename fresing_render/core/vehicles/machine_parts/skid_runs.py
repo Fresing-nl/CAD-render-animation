@@ -7,6 +7,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, m3, math, pick, rounded, tube
 from ..kit import SIDE, Model, rbox
 from ._kit import Run, Shape
+from .earth_wheels import WASKS, wheel
 from .runs import ROWS, four
 
 LUG = .024                                                            # how far a track's bars stand out
@@ -105,6 +106,7 @@ def tracks(v):
     g = rs * .62
     ps.append(X.turned("DRIVE HUB", "blackpaint", [(0, -b), (g * .80, -b), (g * .80, 0), (g, .010), (g, h * .55), (g * .94, h * .62), (g * .60, h * .66), (g * .56, h), (0, h)], m, 30).moved(t=(xs, 0, zs)))
     ps += few([X.screw((xs + g * .80 * math.cos(c), h * .63, zs + g * .80 * math.sin(c)), (0, 1, 0), .016, "zinc", washer=False) for c in np.arange(9) * 2 * math.pi / 9], X.turned("HUB PLUG", "zinc", [(0, 0), (.012, 0), (.012, .008), (0, .008)], 6).moved(t=(xs + g * .3, h - .001, zs)))
+    ps.append(X.slab("DRIVE ARM", "greypaint", rounded([(xs - g * .5, zs - g * .7), (xs + rs + .06, zs - rs * .55), (xs + rs + .06, zs + g * .35), (xs - g * .5, zs + g * .7)], .05, pick(5, 2, 1)), SIDE, -b * .78, -.052, 0))
     # idlers: two dished discs on a hub
     for x, z, q in ((xi, zi, ri), (xj, zj, rj)):
         for e in BOTH:
@@ -160,8 +162,9 @@ def tracks(v):
 
 
 MODULES = (
+    Shape("skid_wheel_bar", "Wheel with bars, painted rim", wheel("bar", 8, "body", "body"), asks=WASKS), Shape("skid_wheel_block", "Wheel with blocks, painted rim", wheel("block", 8, "body", "body"), asks=WASKS),
     Shape("skid_stub", "Hub on the chain's case", stub, asks=("track", "r", "wide")),
-    Run("skid_bar", "Four, tyres with bars", None, weight=4, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "bar_wheel", "axle": "skid_stub"}),
-    Run("skid_block", "Four, tyres with blocks", None, weight=2, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "block_wheel", "axle": "skid_stub"}),
+    Run("skid_bar", "Four, tyres with bars", None, weight=4, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "skid_wheel_bar", "axle": "skid_stub"}),
+    Run("skid_block", "Four, tyres with blocks", None, weight=2, asks=ROWS, wheels=four, steers=("skid",), shapes={"wheel": "skid_wheel_block", "axle": "skid_stub"}),
     Run("skid_tracks", "Rubber tracks", tracks, weight=5, asks=("wheelbase", "width", "tyre_r", "tyre_w"), tracks=True, steers=("skid",)))
 

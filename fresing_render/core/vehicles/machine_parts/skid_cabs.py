@@ -97,9 +97,9 @@ def mesh(c) -> list:
     q = np.array(c.window())
     gx, gz = c.k.grid
     if not X.near():
-        gx, gz = .30, .30
+        gx, gz = .40, .40
     elif not K.close():
-        gx, gz = gx * 2, gz * 2
+        gx, gz = gx * 2.2, gz * 2.2
     win = K.cross(c.pane(.012))
     (xa, za), (xb, zb) = q.min(0), q.max(0)
     a, b = pick((.012, .011), (.020, .018), (.05, .05))
@@ -160,7 +160,8 @@ def lamps(m, c):
         with X.level("light" if K.light() else "near" if not K.close() else "close"):
             if L.modern:
                 K.work_lamp(m, f"work_front.{d}", (x + .100, s * (c.w - .098), c.zr - .040), (1, 0, -.42), size, bow=False)
-                K.work_lamp(m, f"work_rear.{d}", (c.back(c.zr) - .052, s * (c.w - .115), c.zr - .052), (-1, 0, -.25), size, bow=False)
+                with X.level("close" if K.close() else "light"):
+                    K.work_lamp(m, f"work_rear.{d}", (c.back(c.zr) - .052, s * (c.w - .115), c.zr - .052), (-1, 0, -.25), size, bow=False)
             else:
                 K.work_lamp(m, f"work_front.{d}", (x + .070, s * (c.w - .085), c.zr - .062), (1, 0, -.16), size, bow=False)
                 K.work_lamp(m, f"work_rear.{d}", (c.back(c.zr) - .066, s * (c.w - .085), c.zr - .062), (-1, 0, -.25), size, bow=False)

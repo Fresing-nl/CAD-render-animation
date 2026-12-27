@@ -136,7 +136,7 @@ def outline(P, n) -> np.ndarray:
 def eye(name, at, q, r, high, mat="body"):
     """The collar round a pin's hole on a plate that looks to ``q``."""
     e = .006 if K.close() else 0
-    return X.turned(name, mat, [(0, -.002), (r, -.002), (r, high - e), *([(r - .29 * e, high - .29 * e), (r - e, high)] if e else []), (0, high)], pick(34, 12, 6)).moved(np.diag([1.0, q, 1.0 * q]), at)
+    return X.turned(name, mat, [(0, -.002), (r, -.002), (r, high - e), *([(r - .29 * e, high - .29 * e), (r - e, high)] if e else []), (0, high)], pick(28, 8, 6)).moved(np.diag([1.0, q, 1.0 * q]), at)
 
 
 def in_line(P, x):
@@ -155,13 +155,13 @@ def arm(v):
     M = lambda q: (np.asarray(q, float) - rear) * k                   # noqa: E731
     P = np.array(STRAIGHT if straight else RADIAL)
     P[:, 1] += np.clip((.52 - P[:, 1]) / (.52 - PZ), 0, 1) * (low - PZ)      # the bucket's pin stays at its height, whatever the size
-    o = M(outline(P, pick(9, 4, 1))[:, :2])
+    o = M(outline(P, pick(7, 2, 1)))
     t, e = T * k, .010 * k
     if not X.near():
         m = Model([X.slab("LIFT ARM", "body", o, SIDE, -t, t, 0)])
         m.far = [plate("LIFT ARM", "body", M([(rear[0] - .07, rear[1]), (-1.2, 1.29), (-.05, .90), (PIN - .08, low), (PIN + .06, low), (.19, 1.06), (-1.2, 1.53)]), SIDE, -t, t, 0)]
         return m
-    slot = M(outline(SLOT[straight], pick(8, 3, 1)))
+    slot = M(outline(SLOT[straight], pick(6, 2, 1)))
     out = [X.slab("LIFT ARM", "body", o, SIDE, *sorted((q * t, q * (t - e))), pick(.0035, 0, 0), seg=1, holes=[slot]) for q in BOTH]
     c = cross(o)
     ring = c.offset(-.010 * k, X.m3.JoinType.Round, 2.0, 24) - c.offset(-.019 * k, X.m3.JoinType.Round, 2.0, 24)
@@ -181,13 +181,13 @@ def arm(v):
             x, _y, zz = p(a, b)
             out.append(eye("ARM EYE", (x, q * t, zz), q, r * k, .008 * k))
     out += X.pin("ARM PIN", p(*rear), t + (.024 if straight else .034) * k, .029 * k, s, 70, side=(s,)) + X.pin("BUCKET PIN", p(PIN, low), t + .018 * k, .026 * k, s, 150, side=(s,))
-    out += X.pin("CYLINDER PIN", p(*KNEE), t + .012 * k, .020 * k, 0, 60, side=(s,)) + X.pin("CYLINDER PIN", p(*h), t + .014 * k, .022 * k, 0, -90, side=(s,))
-    if straight:
+    out += X.pin("CYLINDER PIN", p(*KNEE), t + .012 * k, .020 * k, 0, 60, side=(s,)) + (X.pin("CYLINDER PIN", p(*h), t + .014 * k, .022 * k, 0, -90, side=(s,)) if K.close() else [])
+    if straight and K.close():
         out += X.pin("LINK PIN", p(*D), t + .013 * k, .020 * k, 0, 120, side=(s,))
     # pipes along the inner side in their clamps, up to the couplings on the left arm's knee and the tipping cylinder
     y = -s * (t + .012 * k)
     line = PIPES[straight][1]
-    for i in range(pick(2, 2, 0)):
+    for i in range(pick(2, 1, 0)):
         d = -.024 * i
         out += X.pipe([(*M(q)[:1], y, float(M(q)[1]) + d * k) for q in line], .0080 * k, .10 * k)
     for a in (-1.02, -.62, -.24):
@@ -197,7 +197,7 @@ def arm(v):
     if s > 0:                                                         # the couplings for a tool with its own motor
         x, _y, zz = p(-.060, 1.186)
         out.append(X.slab("COUPLING BLOCK", "blackpaint", rounded([(x - .055 * k, zz - .040 * k), (x + .055 * k, zz - .040 * k), (x + .055 * k, zz + .040 * k), (x - .055 * k, zz + .040 * k)], .010, 3), SIDE, -t * .95, t * .95, pick(.004, 0, 0), seg=1))
-        for i, m in enumerate(("zinc", "zinc", "brass")):
+        for i, m in enumerate(("zinc", "zinc", "brass") if K.close() else ()):
             yy = (i - 1) * .029 * k
             c_ = [(0, 0), (.0125 * k, 0), (.0125 * k, .030 * k), (.0100 * k, .034 * k), (.0100 * k, .052 * k), (0, .052 * k)]
             out.append(X.revolve("COUPLING", m, [(a, b) for a, b in c_[::-1]], pick(16, 5, 5), "z").moved(X.laying((1, 0, .35)), (x + .050 * k, yy, zz + .012 * k)))
@@ -206,10 +206,10 @@ def arm(v):
     for i in BOTH:
         q = [(.030, 1.018 - .013 * i), (.070, 1.018 - .013 * i), (.088 - .010 * i, .965 - .012 * i), (.092 - .010 * i, .935 - .014 * i)]
         L = K.through([(float(M(a)[0]), y * (1 if j < 3 else .55), float(M(a)[1])) for j, a in enumerate(q)], pick(.012, .05, 1) * k)
-        out += few(tube("HOSE", "hose", L, .0080 * k, 7), eye("HOSE GROMMET", (float(M(q[3])[0]) - .004, -s * t, float(M(q[3])[1]) + .008), -s, .015 * k, .006 * k, "rubber"))
+        out += few(tube("HOSE", "hose", L, .0080 * k, 6), eye("HOSE GROMMET", (float(M(q[3])[0]) - .004, -s * t, float(M(q[3])[1]) + .008), -s, .015 * k, .006 * k, "rubber")) if i > 0 else few(tube("HOSE", "hose", L, .0080 * k, 6))
     # a bow in front of the knee that keeps the hoses to the tool clear of the wheel
-    q = [(.196, 1.040), (.262, 1.036), (.297, 1.000), (.297, .872), (.270, .838), (.224, .838)]
-    out.append(tube("HOSE GUARD", "blackpaint", K.through([(float(M(a)[0]), 0, float(M(a)[1])) for a in q], pick(.010, .04, 1) * k), .0095 * k, pick(12, 6, 4)))
+    q = [(.182, 1.040), (.262, 1.036), (.297, 1.000), (.297, .872), (.270, .838), (.220, .838)]
+    out += few(tube("HOSE GUARD", "blackpaint", K.through([(float(M(a)[0]), s * (t - e * .5), float(M(a)[1])) for a in q], .034 * k), .0095 * k, 8))
     if v.klass:                                                        # what it is called, large on its outer side
         xw, zw = -.610, 1.166 if straight else 1.160
         x, _y, zz = p(xw, zw)
