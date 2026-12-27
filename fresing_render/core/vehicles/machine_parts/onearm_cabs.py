@@ -144,11 +144,13 @@ def roof(m, v, g):
     top = K._ccw(rounded(C, R, 24))
     up = lambda x: float(max(z for a, b in zip(top, np.roll(top, -1, 0)) for z in [np.interp(x, sorted((a[0], b[0])), [a[1], b[1]] if a[0] <= b[0] else [b[1], a[1]])] if min(a[0], b[0]) - 1e-9 <= x <= max(a[0], b[0]) + 1e-9))      # noqa: E731
     if X.near():
-        x0, x1, ya, yb = g.S((-1.02, 0))[0], g.S((-.560, 0))[0], y0 + .11 * k, y1 - .11 * k
+        x0, x1, ya, yb = g.S((-1.10, 0))[0], g.S((-.500, 0))[0], y0 + .085 * k, y1 - .085 * k
         for mat, d, a, c in (("seal", 0, -.004, .003), ("gloss", .014, .001, .0045)):
             xs = np.linspace(x0 - .05, x1 + .05, pick(14, 5, 2))
             o = [(x, up(x) + a) for x in xs] + [(x, up(x) + c) for x in xs[::-1]]
             m.parts.append(solid("ROOF WINDOW", mat, prism(cross(o), SIDE, ya, yb) ^ prism(cross(rounded([(x0 + d, ya + d), (x1 - d, ya + d + .02 * k), (x1 - d, yb - d - .02 * k), (x0 + d, yb - d)], .045 * k, pick(6, 2, 1))), TOP, 0, 4), 32))
+        x, y = g.S((-1.70, 0))[0], y0 + .07 * k
+        m.parts += few(tube("AERIAL", "blackpaint", [(x, y, up(x) - .004), (x, y, up(x) + .03), (x - .05, y, up(x) + .26)], [.011, .007, .0025], 8))
         xs = np.linspace(g.S((-1.74, 0))[0], g.S((-1.18, 0))[0], pick(10, 4, 2))      # two ribs behind it
         for y in (y0 + .20 * k, (y0 + y1) / 2, y1 - .20 * k):
             o = [(x, up(x) - .004) for x in xs] + [(x, up(x) + .009) for x in xs[::-1]]

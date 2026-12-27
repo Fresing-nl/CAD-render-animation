@@ -146,6 +146,10 @@ def engine(b, v, g):
     # the air's way in, in the left side: a sunk dark grille
     P = g.M([(-1.640, 1.120), (-1.980, 1.090), (-1.915, 1.330), (-1.640, 1.365)])
     vent(b, P, yl, 1, k)
+    name = X.badge(f"{'T' if v.run.startswith('skid_track') else 'S'}{v.klass.replace('_', '')}", *sorted((g.S((-2.24, 0))[0], g.S((-1.98, 0))[0])), .700 * k, .800 * k, yl + .0008, 1)
+    for p in name:
+        p.mat = "blackpaint"
+    b.add(*name)
     # the side to the arm: plate, slot's floor, the outer plate with its upper edge falling to the front
     o = profile(g, [(-2.395, .575, 0), (-1.640, .575, .02), (-1.560, .850, .08), (-1.700, 1.020, .12), (-1.980, 1.180, .20), (-2.140, 1.330, .16), (-2.330, 1.372, .08), (-2.385, 1.300, .02)])
     c = cross(o) - turning(v, .052)
@@ -274,4 +278,4 @@ def body(v):
     return b.done()
 
 
-MODULES = (Body("onearm", "Side door, one arm", body, weight=1, asks=(*SIZES, "lifts", "top", "run")),)
+MODULES = (Body("onearm", "Side door, one arm", body, weight=1, asks=(*SIZES, "lifts", "top", "run", "klass")),)

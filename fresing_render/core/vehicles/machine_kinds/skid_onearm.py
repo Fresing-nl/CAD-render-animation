@@ -40,7 +40,7 @@ def kind(i, k, label, sizes, runs, first, colour, about, starts):
 
 
 MODULES = (
-    kind("skid_side", ("skid_steer", "Skid steer loader"), "Skid steer loader, one arm", WHEELS, ("skid_bar", "skid_block"), "41", "RAL 1028", "One gets in from the left through a large door, never over the bucket; its one arm is on the right.",
+    kind("skid_side", ("skid_steer", "Skid steer loader"), "Skid steer loader, one arm", WHEELS, ("skid_bar", "skid_block"), "41", "RAL 5015", "One gets in from the left through a large door, never over the bucket; its one arm is on the right.",
          {"skid_side_4_1t": ("Skid steer loader with one arm, 4.1 t", {}), "skid_side_3_3t": ("Skid steer loader with one arm, 3.3 t", {"size": "33", "run": "skid_block"})}),
     kind("track_side", ("track_loader", "Compact track loader"), "Compact track loader, one arm", TRACKS, ("skid_tracks",), "43", "RAL 3020", "On rubber tracks, with one arm on the right and a large door on the left.",
          {"track_side_4_3t": ("Compact track loader with one arm, 4.3 t", {}), "track_side_5_3t": ("Compact track loader with one arm, 5.3 t", {"size": "53"})}))

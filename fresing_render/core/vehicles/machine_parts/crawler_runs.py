@@ -10,13 +10,13 @@ from ..kit import SIDE, Model, rbox
 from ._kit import Run
 from .skid_runs import along
 
-BAR, PLATE, HIGH, TREAD = .050, .014, .066, .052                      # the shoe's bars, its plate, the chain's middle over the plate's inner side, the rail inside that
+BAR, PLATE, HIGH, TREAD = .032, .022, .066, .052                      # the shoe's bars, its plate, the chain's middle over the plate's inner side, the rail inside that
 
 
 def wheels(L, q):
     """[(x, z, radius of the chain's middle line)]: idler, sprocket, the roller above, the last roller below."""
     d = BAR + PLATE + HIGH
-    return [(0, .50 * q, .50 * q - d), (-L, .555 * q, .462 * q - d), (-.535 * L, 1.095 * q - d - .06, .06), (-.875 * L, d + .06, .06), (-.10 * L, d + .06, .06)]
+    return [(0, .50 * q, .50 * q - d), (-L, .555 * q, .462 * q - d), (-.535 * L, 1.130 * q - d - .06, .06), (-.875 * L, d + .06, .06), (-.10 * L, d + .06, .06)]
 
 
 def line(L, q, grow, n=140):
@@ -46,7 +46,7 @@ def tracks(v):
     p = long / N
     # a shoe across the track: a plate with two bars, its ends cut off
     e = pick(.004, 0, 0)
-    prof = [(-.47 * p, HIGH), (.47 * p, HIGH), (.47 * p, HIGH + PLATE), (.40 * p, HIGH + PLATE), (.355 * p, d + BAR), (.285 * p, d + BAR), (.24 * p, HIGH + PLATE), (-.13 * p, HIGH + PLATE), (-.175 * p, d + BAR), (-.245 * p, d + BAR), (-.29 * p, HIGH + PLATE), (-.47 * p, HIGH + PLATE)]
+    prof = [(-.490 * p, HIGH), (.490 * p, HIGH), (.490 * p, HIGH + PLATE), (.40 * p, HIGH + PLATE), (.355 * p, d + BAR), (.255 * p, d + BAR), (.21 * p, HIGH + PLATE), (-.11 * p, HIGH + PLATE), (-.155 * p, d + BAR), (-.255 * p, d + BAR), (-.30 * p, HIGH + PLATE), (-.490 * p, HIGH + PLATE)]
     shoe = [X.slab("TRACK SHOE", "castiron", prof, SIDE, -b, b, e, seg=1)]
     if K.close():
         shoe += [X.slab("TRACK BOLT", "worn", K.circle(x * p, y, .015, 6), np.eye(3), HIGH + PLATE - .001, HIGH + PLATE + .011, 0) for x in (.03, .43) for y in (-.075, .075)][:4]

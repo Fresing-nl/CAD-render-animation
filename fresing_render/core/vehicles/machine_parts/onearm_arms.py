@@ -156,9 +156,9 @@ def beam(v):
     out += [rbox("LAMP FOOT", "blackpaint", (.05 * k, .06 * k, .06 * k), (x, -t * .3, zz + .030 * k), .006, 1 if K.close() else 0)]
     out.append(X.turned("SIDE MARKER", "lens_amber", [(0, 0), (.030 * k, 0), (.030 * k, .008), (.022 * k, .016), (0, .018)], pick(26, 9, 5)).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]).T @ np.diag([1, 1, 1.0]), (x + .025 * k, -t * .3, zz + .032 * k)))
     if v.klass:                                                       # what it is called, large and white on its outer side
-        q = X.bold(v.klass, .150 * k)
+        q = X.bold(v.klass, .135 * k)
         if q:
-            x, _y, zz = p(-.960, .965)
+            x, _y, zz = p(-.660, .905)
             w = K.against((x, -t - .0008, zz), (0, -1, 0))
             lean = -math.atan(.262)
             Q = np.array([[math.cos(lean), -math.sin(lean), 0], [math.sin(lean), math.cos(lean), 0], [0, 0, 1.0]])
