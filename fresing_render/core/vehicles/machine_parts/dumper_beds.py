@@ -35,8 +35,8 @@ def rig(v, base) -> Rig:
         rams.append(Ram(f"lift_{t}", f"Lifting cylinder, {t}", (base, (fx, q * fy, fz)), ("bed", (eye[0], q * eye[1], eye[2])), .080 * k))
         rams.append(Ram(f"steer_{t}", f"Steering cylinder, {t}", (base, (xh - .62 * k, q * (RAIL + .150) * k, zs)), ("body", (xh + .37 * k, q * (yf + .10 * k), zs)), .050 * k, (0.0, 0.0, 1.0)))
     for i in range(3):
-        y = (.10 - .10 * i) * k
-        lines.append(hose(f"waist_hose_{i + 1}", "Hose over the hinge", base, (base, (xh - .55 * k, y, 1.246 * k)), (1, 0, .4), ("body", (xh + .235 * k, y, 1.36 * k)), (-1, 0, .5), .016 * k, 1.10))
+        y = (.12 - .12 * i) * k
+        lines.append(hose(f"waist_hose_{i + 1}", "Hose over the hinge", base, (base, (xh - .55 * k, y, 1.465 * k)), (1, 0, .4), ("body", (xh + .235 * k, y, 1.455 * k)), (-1, 0, .5), .016 * k, 1.10))
     top = next((TIPS[i] for i in (v.klass,) if i in TIPS), 70.0)
     corners = [("bed", (a, s * w, b)) for s in BOTH for a, b in ((v.rear, z + .44 * k), (v.rear + .336 * k, n["bed"]), (xf, n["bed"]), (xf + .28 * k, n["guard"]))]     # its lip, its front, the guard: what is highest, tipped
     return Rig([Move("tip", "Body tipped", 0.0, top, "°", 1.0)], nodes, puts, rams, lines, None, corners)
@@ -105,7 +105,7 @@ class Bed:
         half = [(self.fl, z0), (w - .205 * k, self.zb - .055 * k), (w - .022 * k, self.zb), (w, z1 + .4)]
         r = [.12 * k, .05 * k, .05 * k, .02]
         self.across, self.ra = np.array(half + [(-y, z) for y, z in half[::-1]]), np.array(r + r[::-1])
-        self.xk = .40 * k                                             # before the hinge the floor begins to rise
+        self.xk = .55 * k                                             # before the hinge the floor begins to rise
         self.lip = z0 + .555 * k                                      # its underside at the end
         self.along = np.array([(self.xk, z0), (xf - .262 * k, z0), (xf - .264 * k, z0 + .38 * k), (xf - .128 * k, z1 - .53 * k), (xf, z1 + .010), (xr + .336 * k, z1 + .010), (xr + .012 * k, self.lip + .05 * k), (xr + .05 * k, self.lip)])
         self.rl = np.array([.9, .10, .35, .5, .0, .03, .03, .0]) * k
@@ -200,7 +200,7 @@ def ribs(v):
             y = s * yf + q * .105 * k
             rise = (f.lip - z0) / (f.xk - xr)
             at = lambda x: z0 + max(f.xk - x, 0) * rise + .02 * k      # noqa: E731
-            b.add(X.slab("TIP EAR", "body", rounded([(-.105 * k, -.09 * k), (.105 * k, -.09 * k), (.42 * k, at(.42 * k)), (-.40 * k, at(-.40 * k)), (-.36 * k, at(-.36 * k) - .06 * k)], [.095 * k, .095 * k, .0, .0, .05 * k], pick(7, 3, 1)), SIDE, y - .018 * k, y + .018 * k, pick(.004, 0, 0), seg=1))
+            b.add(X.slab("TIP EAR", "body", rounded([(-.070 * k, -.09 * k), (.105 * k, -.09 * k), (.42 * k, at(.42 * k)), (-.44 * k, at(-.44 * k)), (-.42 * k, .245 * k), (-.145 * k, .135 * k), (-.070 * k, .0)], [.065 * k, .095 * k, .0, .0, .03 * k, .04 * k, .02], pick(7, 3, 1)), SIDE, y - .018 * k, y + .018 * k, pick(.004, 0, 0), seg=1))
         # the ear of the cylinder: two plates out of the slope, a box over them against the band
         for q in BOTH:
             y = ey + q * .100 * k
@@ -211,10 +211,15 @@ def ribs(v):
         b.add(*X.flat([] if not near else [X.pin("TIP PIN", (0, s * yf, 0), .150 * k, .055 * k, s, 60, side=(s,)), X.pin("CYLINDER PIN", (ex, s * ey, ez), .128 * k, .042 * k, s, -90, side=(s,))]))
         if near:                                                      # an eye to lift it by, the lamp's plate at the tail
             b.add(X.slab("LIFTING EYE", "body", rounded([(ex - 1.35 * k - .07 * k, f.zb + .01), (ex - 1.35 * k + .07 * k, f.zb + .01), (ex - 1.35 * k + .07 * k, f.zb + .15 * k), (ex - 1.35 * k - .07 * k, f.zb + .15 * k)], .05 * k, pick(6, 2, 1)), SIDE, *sorted((s * (w - .03 * k), s * (w + .008 * k))), pick(.005, 0, 0), seg=1, holes=[K.circle(ex - 1.35 * k, f.zb + .085 * k, .034 * k, 20)] if K.close() else ()))
+    rise = (f.lip - z0) / (f.xk - xr)
+    under = lambda x: z0 + max(f.xk - x, 0) * rise + .012              # noqa: E731
+    for s in BOTH if near else ():                                    # plates under the tail behind the frame
+        o = [(-.10 * k, .100 * k), (-.150 * k, .125 * k), (-.44 * k, .245 * k), (-.62 * k, .262 * k), (-.70 * k, .235 * k), (-.77 * k, .265 * k), (-.80 * k, under(-.80 * k)), (-.10 * k, under(-.10 * k))]
+        b.add(X.slab("TAIL PLATE", "body", K._ccw(np.array(o)), SIDE, s * .60 * k - .012, s * .60 * k + .012, 0))
     if near:
         for x in np.linspace(xf - .55 * k, f.xk + .35 * k, 4):        # plates across under the floor
             b.add(X.slab("BED RIB", "body", [(-.50 * k, z0 + .01), (-.47 * k, z0 - .030 * k), (.47 * k, z0 - .030 * k), (.50 * k, z0 + .01)], FRONT, x - .012 * k, x + .012 * k, 0))
-        b.add(rbox("BED RIB", "body", (.12 * k, .90 * k, .10 * k), (xr + .30 * k, 0, f.lip - .28 * k * (f.lip - z0) / (f.xk - xr) - .035 * k), 0, 0))
+        b.add(rbox("BED RIB", "body", (.12 * k, .90 * k, .10 * k), (xr + .30 * k, 0, f.lip - .28 * k * (f.lip - z0) / (f.xk - xr) + .025 * k), 0, 0))
     return b.done()
 
 

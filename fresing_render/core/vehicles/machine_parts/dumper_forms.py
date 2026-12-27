@@ -60,7 +60,10 @@ def plan(half, xs=.10, n=None):
 def blown(half, r, low, high, to=None, xs=.10, across=6, up=1, foot=0.0, n=None, seg=None):
     """A block standing on ``low`` as high as ``high`` over the outline ``half`` (``plan``), its upper rim round with ``r``, its lower one with ``foot``; ``to`` pulls its
     points to where the drawing has them. The rear edge and the front one run across; ``across`` = in how many steps its top is drawn from side to side."""
-    P = plan(half, xs, n)
+    xs = pick(1.25, 3.4, 1) * xs
+    if not X.near():                                                  # (far away its edges are sharp)
+        r = foot = 0
+    P = plan(half, xs, n or pick(8, 3, 1))
     main, across = len(P), max(1, across) if X.near() else 1          # (point i lies opposite point main - 1 - i; the rear edge's own points come last)
     P = np.concatenate([P, *([P[-1:] + (P[:1] - P[-1:]) * c / across for c in range(1, across)])])
     m = len(P)
@@ -73,7 +76,7 @@ def blown(half, r, low, high, to=None, xs=.10, across=6, up=1, foot=0.0, n=None,
     wa, wb = np.where((lb > long) & (la <= long), 0.0, wa), np.where((la > long) & (lb <= long), 0.0, wb)
     n2 = na * wa + nb * wb
     n2 /= np.linalg.norm(n2, axis=1, keepdims=True)
-    q = np.linspace(0, math.pi / 2, (seg or pick(6, 3, 1)) + 1)
+    q = np.linspace(0, math.pi / 2, (seg or pick(4, 2, 1)) + 1)
     lines = [(foot * (1 - math.sin(t)), low + foot - foot * math.cos(t), -math.cos(t)) for t in q] if foot > 0 else [(0.0, low, 0.0)]
     z0, z1 = lines[-1][1], high - r
     lines += [(0.0, z0 + (z1 - z0) * i / up, 0.0) for i in range(1, up)]
@@ -125,7 +128,7 @@ def curved(corners, radii, frame, w0, w1, r):
 
 def piece(name, mat, M, angle=32, keep=.80, node="body") -> Part:
     """What is left of a skin after cutting. Where its surface is the skin's, its shine is the skin's; a cut has its own."""
-    q = M.to_mesh64()
+    q = M.simplify(pick(.0002, .0015, .003)).to_mesh64()
     P, T = np.asarray(q.vert_properties, float), np.asarray(q.tri_verts, int)
     f = np.cross(P[T[:, 1], :3] - P[T[:, 0], :3], P[T[:, 2], :3] - P[T[:, 0], :3])
     ok = np.linalg.norm(f, axis=1) > 2e-12
@@ -169,10 +172,10 @@ def round_lamp(b, name, lamp, kind, at, to, r, mat="lens_white", ring="greypaint
     t = K.unit(*to)
     u = K.unit(*np.cross(t, (0, 0, 1.0)))
     R = np.stack([u, t, np.cross(u, t)], 1)                           # a turned part's y looks along ``to``
-    n = pick(28, 14, 6)
-    p = tagged(X.turned(name, mat, [(0, -.004), (r, -.004), (r, .003), (r * .7, r * .09 + .003), (r * .35, r * .14 + .003), (0, r * .16 + .003)] if X.near() else [(0, -.004), (r, -.004), (r, .004), (0, .004)], n).moved(R, at), lamp, "face")
+    n = pick(22, 10, 4)
+    p = tagged(X.turned(name, mat, [(0, -.004), (r, -.004), (r, .003), (r * .7, r * .09 + .003), (r * .35, r * .14 + .003), (0, r * .16 + .003)] if K.close() else [(0, -.004), (r, -.004), (r, .004), (0, .004)], n).moved(R, at), lamp, "face")
     b.out.append(p), b.lamps.append(lamp_over(lamp, kind, [p], tuple(t), **more))
-    if ring and X.near():
+    if ring and K.close():
         b.add(X.turned("LAMP RING", ring, [(r * 1.01, -.03), (r * 1.16, -.03), (r * 1.18, .006), (r * 1.10, .014), (r * 1.01, .008)], n).moved(R, at))
 
 

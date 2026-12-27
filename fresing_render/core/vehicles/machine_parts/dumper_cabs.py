@@ -19,7 +19,7 @@ ROUND = m3.JoinType.Round
 
 @dataclass(frozen=True)
 class Look:
-    front: tuple = ((.0, -.02), (.0, .42), (.075, .92))               # its front edge from below, seen from the side
+    front: tuple = ((.0, -.02), (.008, .42), (.088, .92))               # its front edge from below, seen from the side
     back: tuple = ((.985, .92), (1.0, .50), (1.0, -.02))              # its rear edge from above
     round_: tuple = (.05, .5, .08, .08, .9, .05)                      # the corners' radii, metres
     panes: tuple = ((1, 2),)                                          # between which points of the front edge a pane stands
@@ -94,7 +94,7 @@ def cab(look):
 def close_(v, f):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
     out, doors, r, t = [], [], .040, .045
-    n, pts = pick(8, 5, 1), f.side()
+    n, pts = pick(5, 4, 1), f.side()
     line = K._ccw(rounded(pts, k.round_, n))
     shell = D.curved(pts, k.round_, SIDE, c - w, c + w, r) - X.cushion(K._ring(X.less(K._ccw(rounded(pts, [max(q, .046) for q in k.round_], n))), t), 0, SIDE, c - w + t, c + w - t, 0)
     inner = K.grown(line, -k.posts)
@@ -126,7 +126,7 @@ def close_(v, f):
         L = np.linalg.norm(u)
         where = K.plane((A[0], c, A[1]), (0, 1.0, 0), u / L)
         lo, hi = .035, L - (.035 if j < len(F) - 1 else k.posts + .02)
-        o = rounded([(-wide, lo), (wide, lo), (wide, hi), (-wide, hi)], .055, pick(10, 9, 1))
+        o = rounded([(-wide, lo), (wide, lo), (wide, hi), (-wide, hi)], .055, pick(6, 6, 1))
         frame = frame - prism(cross(X.less(o, .0004)), where[0], -.10, .10).translate(tuple(where[1]))
         glass.append((out, "FRONT", o, where))
         fronts.append((where, L, lo, hi))
@@ -135,7 +135,7 @@ def close_(v, f):
         u = np.array([B[0] - A[0], 0, B[1] - A[1]])
         L = np.linalg.norm(u)
         where = K.plane((A[0], c, A[1]), (0, -1.0, 0), u / L)
-        o = rounded([(-wide, z(k.rear) - A[1]), (wide, z(k.rear) - A[1]), (wide, L - k.posts - .05), (-wide, L - k.posts - .05)], .06, pick(10, 9, 1))
+        o = rounded([(-wide, z(k.rear) - A[1]), (wide, z(k.rear) - A[1]), (wide, L - k.posts - .05), (-wide, L - k.posts - .05)], .06, pick(6, 6, 1))
         frame = frame - prism(cross(X.less(o, .0004)), where[0], -.12, .12).translate(tuple(where[1]))
         glass.append((out, "REAR", o, where))
     # ---- what is painted as the machine: below the windows, and one post
@@ -269,7 +269,7 @@ def mirror(k, f, s) -> list:
     a = np.array([f.front_at(zt) - .03, f.c + s * (f.w - .02), zt])
     x, y, z1 = a[0] + e, a[1] + s * d, zt - h
     low = np.array([f.front_at(z1) - .02, f.c + s * (f.w - .02), z1])
-    n = pick(12, 6, 3)
+    n = pick(9, 6, 3)
     out = X.pipe([a, (x, y, zt), (x, y, z1), low], .016, .09, name="MIRROR ARM", nuts=False)
     out.append(tube("MIRROR ARM", "blackpaint", [(x + (a[0] - x) * .82, y + (a[1] - y) * .82, zt), (x + (low[0] - x) * .30, y + (low[1] - y) * .30, z1)], .011, n)) if d > .4 else None
     for z0, zq, half in ((zt - .10 - .46 * h, zt - .10, .115), (z1 + .06, z1 + .06 + .24 * h, .125)):
@@ -277,7 +277,7 @@ def mirror(k, f, s) -> list:
         w_ = K.against((x - .035, yy, m_), (-1.0, -.24 * s, 0))
         hh = (zq - z0) / 2
         o = [(-half, -hh), (half, -hh), (half, hh), (-half, hh)]
-        out += [X.pressed("MIRROR", "plastic", o, .045, K.FLAT, -.065, 0, (.026, .004), pick(7, 3, 1), pick(4, 2, 1)).moved(*w_), X.slab("MIRROR GLASS", "chrome", K.grown(rounded(o, .045, pick(7, 3, 1)), -.012), K.FLAT, -.002, .0008, 0).moved(*w_)]
+        out += [X.pressed("MIRROR", "plastic", o, .045, K.FLAT, -.065, 0, (.026, .004), pick(5, 3, 1), pick(3, 1, 1)).moved(*w_), X.slab("MIRROR GLASS", "chrome", K.grown(rounded(o, .045, pick(7, 3, 1)), -.012), K.FLAT, -.002, .0008, 0).moved(*w_)]
     yy = y - s * .17
     out.append(tube("MIRROR ARM", "blackpaint", [(x - .015, yy, zt), (x - .015, yy, z1)], .011, n))
     return out

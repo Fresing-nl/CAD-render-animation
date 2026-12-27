@@ -35,7 +35,7 @@ def tyre(R, w, q, kind) -> list:
         wall = [wall[0], wall[4], wall[-1]]
     top = [(r0 - fall(v * b), v) for v in pick((.95, .86, .74, .5, .2, 0), (.92, .70, 0), (.9, 0))]
     P = [(r, v * b) for r, v in [p for p in wall if p[0] < top[0][0] - .004] + top]
-    ps = [X.turned("TYRE", "rubber", [(r, -y) for r, y in P[:-1]] + P[::-1], pick(54, 22, 9), pick(50, 46, 45))]
+    ps = [X.turned("TYRE", "rubber", [(r, -y) for r, y in P[:-1]] + P[::-1], pick(50, 22, 9), pick(50, 46, 45))]
     n = min(22, max(12, round(2 * math.pi * R / pitch)))
     go = 2 * math.pi * R / n
     o = np.array(O)
@@ -65,7 +65,7 @@ def rim(R, w, q, mat, drum, hub, bolts=12, dish=.10) -> list:
     case = [(0, -.20 * w), (g * .96, -.20 * w), (g * .96, d + .012), (q * .62, d + .012), (q * .62, d + .026), (g * 1.04, d + .034), (g, d + .042), (g * .97, h - .026), (g * .90, h), (g * .70, h), (g * .68, h - .010), (g * .34, h - .010), (g * .32, h + .010), (0, h + .010)]
     if not K.close():
         case = [case[i] for i in (0, 3, 7, 8, 13)]
-    out.append(X.turned("HUB", drum, case, pick(44, 14, 9), 14))
+    out.append(X.turned("HUB", drum, case, pick(36, 14, 9), 14))
     if K.close():
         k = (R / .8) ** .5
         ring = lambda c, r, y, dd, m: [p for i in range(c) for p in X.screw((r * math.cos(i * 2 * math.pi / c), y, r * math.sin(i * 2 * math.pi / c)), (0, 1, 0), dd, m, washer=False)]      # noqa: E731
