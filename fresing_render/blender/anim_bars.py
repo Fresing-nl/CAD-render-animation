@@ -79,6 +79,8 @@ KIND_SIGN = {"JOINT": "↻", "MOTOR": "⟳", "CYLINDER": "⇔", "MECHANISM": "�
 GREY = (0.52, 0.52, 0.52, 0.50)
 HINT = "Drag the time line's top edge up to see all {n} steps"
 HINT_EXTRAS = "Labels, cards, music: drag the time line's top edge up"     # (task 0856g)
+HINT_MORE = "More rows shows all {n} steps"                                # (task 0856f: while the button is there)
+HINT_EXTRAS_MORE = "More rows shows labels, cards and music"
 _DRAW = [None]
 _SHADER = [None]
 
@@ -364,6 +366,8 @@ def _draw() -> None:
     area, region, scene = ctx.area, ctx.region, ctx.scene
     if not is_timeline(area) or scene is None:
         return
+    from . import more_rows
+    more_rows.drew(area)
     ghost = STATE["ghost"] if STATE["area"] == area.as_pointer() else None
     a = anim_of(scene)
     if ghost is None and (not is_on(scene) or a is None or not len(a.blocks)):
@@ -449,7 +453,9 @@ def _draw_bars(area, region, scene, a) -> None:
 def _under_and_beside(region, lay, view, bars, scene, a, s, inks, show, ghost) -> None:
     """What both ways of drawing end with: the hint that rows are left out, the ghost's line, the words at the mouse."""
     if (lay.hidden or lay.unseen) and (ghost is None or ghost.film is None):      # (a drag from the list says it itself)
-        msg = HINT.format(n=len(bars)) if lay.hidden else HINT_EXTRAS
+        from . import more_rows
+        more = more_rows.offers()
+        msg = (HINT_MORE if more else HINT).format(n=len(bars)) if lay.hidden else HINT_EXTRAS_MORE if more else HINT_EXTRAS
         _text(region.width - 340 * s, 6 * s, msg, 10 * s, colour=inks["hint"])
     if ghost is not None:
         if not lay.states:
@@ -925,6 +931,8 @@ def register() -> None:
         bpy.app.handlers.load_post.append(new_project)
         if not bpy.app.background:         # (the app's first start enables the extension inside load_post)
             bpy.app.timers.register(_after_start, first_interval=0.2)
+        from . import more_rows
+        more_rows.start()
 
 
 def unregister() -> None:
@@ -934,6 +942,8 @@ def unregister() -> None:
         bpy.types.DOPESHEET_HT_header.remove(_header)
         if new_project in bpy.app.handlers.load_post:
             bpy.app.handlers.load_post.remove(new_project)
+        from . import more_rows
+        more_rows.stop()
     _SHADER[0] = None
     name_sheet.free()
     forget()

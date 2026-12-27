@@ -372,7 +372,7 @@ def moments(scene, crane) -> tuple:
     if r is None or LP.stale(scene) or a is None or scene.fresing.anim_baked != a.name:
         vals = lifting.values(scene, crane)
         why = ("the path is not checked" if r is None else
-               LP.OLDER_WORDS if LP.older(scene) else
+               LP.older_words(scene) if LP.older(scene) else
                "the path's checks are out of date – Check along the path again" if LP.stale(scene)
                else "the path's animation is not the one built")
         return [("The pose shown", None)], (lambda _f, v=vals: v), f"The pose shown ({why})."
@@ -400,6 +400,13 @@ def moments(scene, crane) -> tuple:
 
 
 def steps(scene, crane=None, load=None) -> tuple:
+    """``_steps``, at sea as on a still sea (task 0833d): the crane stands level on the sheet, whatever frame is shown."""
+    from . import lifting_sea
+    with lifting_sea.level(scene):
+        return _steps(scene, crane, load)
+
+
+def _steps(scene, crane=None, load=None) -> tuple:
     """([LD.Step], words on where they come from) of the active crane and load."""
     from . import lifting_path as LP
     from . import lifting_zones as LZ
@@ -651,6 +658,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              ("Steps drawn", words),
              ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
+             *([("At sea", LZ.SEA.said(scene).removeprefix("At sea: "))] if LZ.SEA.on(scene) else []),
              ("Clearance needed", LZ.needed_line(scene, u)),
              ("Not checked for clearance", LZ.unseen_line(scene, crane, load)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
@@ -664,6 +672,10 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
              "The views: outlines of the parts as seen from above and from the side, one per joint; measured from the "
              "model (the crane's own kinematics at each step). " + LD.legend(u) + "."]
+    if LZ.SEA.on(scene):
+        notes.insert(1, ("At sea: the Clearance row counts the ship's motion along the path. " if fresh else
+                         "At sea: the Clearance row is for the ship as she lies at the pose shown. ")
+                     + "The drawings and the distances in them are for a still sea.")
     sample = bool(ro.sample)
     if sample:
         notes.insert(0, core.SAMPLE_MARK)
@@ -675,7 +687,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                    crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
                    lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear,
-                   hung=hung, legs=legs, legs_note=legs_note)
+                   hung=hung, legs=legs, legs_note=legs_note, at_sea=LZ.SEA.said(scene))
 
 
 def sheet_rows(scene, crane, load, out, fresh: bool) -> list:

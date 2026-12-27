@@ -119,6 +119,7 @@ READING = {
     "troubleshooting", "self-test", "updates-not-arriving", "renders-folder", "panel-gone", "import-problems",
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
+    "lifting-at-sea",     # task 0833d: what the lift's path check does with the ship's motion (reading)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
     "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
     "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's

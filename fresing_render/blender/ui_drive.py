@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import units_fields, vehicle_drive
+from . import ops_test_drive, units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -66,6 +66,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         gap(layout)
         big(layout, "fresing.drive_draw", "Draw a path…", "GREASEPENCIL")
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
+        ops_test_drive.draw_rows(layout, scene)
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
             return
