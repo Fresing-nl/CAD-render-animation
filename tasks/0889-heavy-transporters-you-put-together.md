@@ -118,6 +118,8 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 - Checked here again: the task's own 76 tests, 0889a's 84 and the note's, 40 test files of the vehicles, drives and lists, the real app 6 of 6 (wheels at most 0.09° off), the three tour stops and their
   clash check, a rendered picture of standing and driving ones side by side.
 - Runs of this round: one `[full run]` (52178127962), green on its second attempt: no test failed; one Windows job stood still in the checkout for 26 minutes and was run again.
+- Queued with `--as-merged`: the stop `transporter_long` is called "Two transporters under one tank" on purpose ("… one long tank" was 36 characters, the panel's limit is 32); it was
+  shortened in the merge of 26 Dec, so the check for lost lines names it. It names nothing else.
 
 **Open points**
 - Not tried: a graphics card; a transporter on a ship that moves with the waves; walls higher than the bed across the way (only steps up to about 1.1 m are seen and said).
