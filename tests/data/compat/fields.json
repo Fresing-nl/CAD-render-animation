@@ -15348,6 +15348,7 @@
    "default": "PLANE",
    "file": "blender/props.py",
    "items": {
+    "FIXED": 2,
     "LEVEL": 1,
     "PLANE": 0
    },
@@ -18906,6 +18907,7 @@
     "blender/tagged.py",
     "blender/test_drive.py",
     "blender/tour_sets/vessel.py",
+    "blender/track_soil.py",
     "blender/underwater.py",
     "blender/vessel_work.py",
     "blender/wake.py",
@@ -22210,6 +22212,12 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_row": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rpm": {
    "files": [
     "blender/coolant.py",
@@ -23398,6 +23406,12 @@
     "blender/joints.py",
     "blender/same_setup.py",
     "blender/tracks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_track_gives": {
+   "files": [
+    "blender/track_chain.py"
    ],
    "kind": "derived"
   },
