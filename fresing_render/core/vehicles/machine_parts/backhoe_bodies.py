@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import earth_kit as X
-from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded
+from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, cross, prism, rbox, solid
 from . import backhoe_skins
 from ._kit import Bench, Body, Run
@@ -74,11 +74,6 @@ def body(look):
                 if near:                                                  # dark behind the slits
                     b.add(*few(rbox("HOOD SLIT", "dark", (.36 * k, .002, .30 * k), (x1 + .27 * k, q * (yh - .011), zt - .36 * k), 0, 0)))
                     lamp(b, x0 - .015 * k, q * (yh - .09 * k), zf - .075 * k, q, .13 * k)
-                    if L.name:
-                        wall = K.against((x0 - .42 * k, q * (yh + .0008), zf - .20 * k), (0, q, 0))
-                        t = X.bold(f"FR {v.klass}", .11 * k)
-                        lo, hi = min(p.V[:, 0].min() for p in t), max(p.V[:, 0].max() for p in t)
-                        b.add(*[p.moved(t=(-(lo + hi) / 2, 0, 0)).moved(*wall) for p in t])
         # ---- the frame
         yf, u = min(.27 * k, yh - .02), v.under
         for q in BOTH:
@@ -117,7 +112,7 @@ def body(look):
         # ---- wings over the rear wheels, small ones in front
         zw = v.rear_r * .985
         for q in BOTH:
-            b.add(*fender("REAR FENDER", L.fender, -v.wheelbase, zw, v.rear_r + .075 * k, 24, 158, q * (yc + .004), q * (W / 2 + .004)))
+            b.add(*fender("REAR FENDER", L.fender, -v.wheelbase, zw, v.rear_r + .075 * k, 24, 158, q * (yc - .030), q * (W / 2 + .004)))
         # ---- lamps behind on the wings, reflectors
         for q in BOTH:
             nm, xl, y, z = "LR"[q < 0], -v.wheelbase - (v.rear_r + .075 * k) * .90, q * (W / 2 - .12 * k), zw + v.rear_r * .52
@@ -129,10 +124,12 @@ def body(look):
             for q in BOTH:
                 b.add(*few(*rail([(x1 + .02, q * (yh - .01), zt - .12 * k), (x1 + .02, q * (yh + .05), zt - .08 * k), (x1 + .02, q * (yh + .05), zt + .16 * k), (x1 + .22 * k, q * (yh + .05), zt + .14 * k), (x1 + .22 * k, q * (yh + .05), zt - .10 * k), (x1 + .22 * k, q * (yh - .01), zt - .14 * k)], .011, .04)))
         b.boxes = [((x0 - x1, 2 * yh, zt - zb), ((x0 + x1) / 2, 0, (zt + zb) / 2)), ((xc - v.rear, 2 * yf, .5 * k), ((xc + v.rear) / 2, 0, u + .3 * k))]
+        x, y, z = v.exhaust                                           # the pipe comes up through the hood
+        b.add(tube("EXHAUST PIPE", "blackpaint", [(x, y, v.deck - .12 * k), (x, y, z - .28)], .046 * k, pick(20, 9, 5)))
         return b.done()
     return make
 
 
-MODULES = (Body("backhoe", "Hood between the arms", body(NOW), weight=5, version=2, asks=(*SIZES, "face", "exhaust", "klass")), Body("backhoe_old", "Of the nineties", body(OLD), weight=1, asks=(*SIZES, "face", "klass")),
+MODULES = (Body("backhoe", "Hood between the arms", body(NOW), weight=5, version=2, asks=(*SIZES, "face", "exhaust", "klass")), Body("backhoe_old", "Of the nineties", body(OLD), weight=1, asks=(*SIZES, "face", "exhaust", "klass")),
            Run("four_hoe", "Four wheels, small ones in front", None, weight=5, asks=ROWS, wheels=four, steers=("front",), angle={"front": 32.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}),
            Run("four_hoe_all", "Four wheels, all steered", None, weight=2, asks=ROWS, wheels=four, steers=("all",), fits=lambda v: [("These large rear wheels have no room to steer under the cab", ("run", "size"))] if v.rear_r > .68 else [], angle={"all": 12.0}, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}))

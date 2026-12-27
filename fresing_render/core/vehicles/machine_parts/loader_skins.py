@@ -257,7 +257,7 @@ def weight(b, v, f):
         if close:                                                     # the seam where the wings are bolted on
             for s in BOTH:
                 M = M - (prism(cross([(s * 1.0 * f.W - .003, 0), (s * 1.0 * f.W + .003, 0), (s * 1.0 * f.W + .003, 3), (s * 1.0 * f.W - .003, 3)]), FRONT, f.x(-4.95), f.x(-4.60)) ^ m3.Manifold.cube((3, 6, .012)).translate((f.x(-4.95), -3, z1 - .008)))
-    b.add(X.true(solid("COUNTERWEIGHT", "body", M.as_original().simplify(.0003 if close else .0015), 32), C))
+    b.add(X.true(solid("COUNTERWEIGHT", "body", M.as_original().simplify(.0003 if close else .0045), 32), C))
     if near:
         x = float(f.x(-5.20))
         b.add(rbox("TOW POCKET", "dark", (.004, .27 * f.k, .16 * f.k), (x - .002, 0, f.z(1.145)), 0, 0), tube("TOW PIN", "steel", [(x - .055 * f.k, 0, f.z(1.05)), (x - .055 * f.k, 0, f.z(1.275))], .020 * f.k, pick(16, 7, 4)))

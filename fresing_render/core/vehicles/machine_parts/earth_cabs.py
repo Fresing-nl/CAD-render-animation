@@ -49,8 +49,8 @@ SMALL = Look(front=((.02, -.03), (.0, .20), (.165, .925)), back=((.968, .925), (
              body=((1.3, .335), (.655, .30), (.46, -.012), (.46, -.3), (1.3, -.3)))
 OLD = Look(front=((.0, -.05), (.0, .04), (.0, .42), (.075, .93)), back=((.975, .93), (1.0, .42), (1.0, -.05)), round_=(.05, .3, .3, .05, .05, .3, .05), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)),
            right=(("pane", .035, .50, .40), ("pane", .54, .955, .40)), posts=.082, frame="body", roof="body", over=(.10, .06, .07), high=.085, pad=False, lamps=1)
-BACKHOE = Look(front=((.02, -.02), (.0, .12), (.155, .905)), back=((.875, .905), (1.0, .03), (1.0, -.02)), round_=(.06, 1.6, .10, .10, 1.6, .06), panes=((1, 2),), left=(("door", .02, .50, .01), ("pane", .575, .965, .13)), right=(("door", .02, .50, .01), ("pane", .575, .965, .13)),
-               rear=.09, posts=.050, over=(.19, .16, .03), high=.165, mirrors=.20, seat=.47, dome=True)
+BACKHOE = Look(front=((.02, -.02), (.0, .12), (.112, .905)), back=((.875, .905), (1.0, .03), (1.0, -.02)), round_=(.06, 1.6, .10, .10, 1.6, .06), panes=((1, 2),), left=(("door", .02, .50, .01), ("pane", .575, .965, .13)), right=(("door", .02, .50, .01), ("pane", .575, .965, .13)),
+               rear=.09, posts=.050, over=(.215, .12, .03), high=.180, mirrors=.20, seat=.47, dome=True)
 DUMPER = Look(front=((.03, -.05), (.0, .18), (.0, .40), (.17, .93)), back=((.94, .93), (1.0, .55), (1.0, -.05)), left=(("door", .045, .60, .04), ("pane", .65, .955, .40)), right=(("pane", .045, .60, .40), ("pane", .65, .955, .40)),
               panes=((2, 3),), rear=.42, frame="blackpaint", over=(.10, .02, .04), mirrors=.34, lamps=1)
 SITE = Look(front=((.03, -.03), (.0, .06), (.0, .44), (.12, .93)), back=((.95, .93), (1.0, .50), (1.0, -.03)), left=(("door", .05, .72, .03),), right=(("pane", .05, .94, .36),), rear=.40, posts=.055, over=(.03, .02, .02), high=.075, mirrors=.12, lamps=1)
@@ -170,6 +170,8 @@ def close_(v, f):
         frame = frame.as_original().simplify(.0012)
     out.append(X.true(solid("CAB FRAME", k.frame, frame, 32), curve))
     for leaf, edge, s, yo in leaves:
+        if not K.close():
+            leaf = leaf.as_original().simplify(.002)
         if paint is not None:
             door.append(X.true(solid("CAB DOOR", "body", leaf ^ paint, 32), curve))
             leaf = leaf - paint
@@ -233,7 +235,7 @@ def roof(v, f) -> list:
     o = [(x0, c - y), (x1, c - y), (x1, c + y), (x0, c + y)]
     if k.dome:                                                        # drawn from a real one: highest a little behind the middle, both ends low
         h, L_ = k.high, x1 - x0
-        P = [(x0, z1 - h), (x1, z1 - h), (x1 - .015, z1 - h * .72), (x1 - .15 * L_, z1 - h * .20), (x0 + .52 * L_, z1 + h * .02), (x0 + .15 * L_, z1 - h * .14), (x0 + .02, z1 - h * .70)]
+        P = [(x0, z1 - h), (x1, z1 - h), (x1 - .015, z1 - h * .72), (x1 - .15 * L_, z1 - h * .20), (x0 + .52 * L_, z1 + h * .05), (x0 + .15 * L_, z1 - h * .14), (x0 + .02, z1 - h * .70)]
         rr = [.012, .012, .05, .9, 2.0, .7, .05]
         M = X.cushion(P, rr, SIDE, c - y, c + y, .070, pick(9, 4, 1), pick(7, 3, 1)) - prism(cross(rounded([(x0 + .05, z1 - h - .1), (x1 - .06, z1 - h - .1), (x1 - .10, z1 - h * .62), (x0 + .09, z1 - h * .62)], .03, 3)), SIDE, c - y + .035, c + y - .035)
         out = [X.true(solid("CAB ROOF", k.roof, M, 32), X.Curve(P, rr, SIDE, c - y, c + y, .070))]

@@ -362,7 +362,7 @@ def ear(name, outline, y, thick, holes=(), r=.005, mat="body") -> list:
 # --------------------------------------------------------------------------------------------- pins and bosses
 def boss(name, at, half, r, bore=0.0, mat="body", edge=.008, collar=0.0) -> list:
     """A cast eye along y: a turned body with round rims; ``collar`` = a thicker middle by so much."""
-    n = pick(32, 12, 8)
+    n = pick(28, 12, 8)
     e = edge if K.close() else 0
     p = [(bore, -half), (r - e, -half), (r - .29 * e, -half + .29 * e), (r, -half + e)] if e else [(bore, -half), (r, -half)]
     prof = p + ([(r, -half * .5), (r + collar, -half * .5 + collar), (r + collar, half * .5 - collar), (r, half * .5)] if collar and K.close() else []) + [(a, -b) for a, b in p[::-1]]
@@ -383,7 +383,7 @@ def pin(name, at, half, r, keeper=1, turn=90.0, side=(1, -1), mat="castiron", he
     for q in side:
         end = np.array([x, y + q * half, z])
         out.append(turned("GREASE HOLE", "dark", [(0, 0), (r * .24, 0), (r * .24, .0012), (0, .0012)], 9).moved(t=end if q > 0 else end - [0, .0012, 0]))
-        out.append(revolve("GREASE NIPPLE", "brass", [(0, .015), (.003, .014), (.0045, .009), (.0033, .006), (.0055, .004), (.0055, 0)], 6, "z").moved(K._turn((0, q, 0)), end))
+        out.append(revolve("GREASE NIPPLE", "brass", [(0, .015), (.0045, .010), (.0033, .006), (.0055, .004), (.0055, 0)], 5, "z").moved(K._turn((0, q, 0)), end))
     if keeper:
         a = math.radians(turn)
         u, w = np.array([math.cos(a), 0, math.sin(a)]), np.array([-math.sin(a), 0, math.cos(a)])
