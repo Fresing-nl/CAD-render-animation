@@ -38,7 +38,7 @@ merge 0920's finished branch `claude/sweet-wright-eyxpwf`. Known conflicts: `soi
       depth line readable. Pushed, then stop once with **"WAITING FOR YOU:"**
 - [ ] after his OK: one green `[full run]`, `changes/0925.md`, report, queue – when 0920 is on `main`
 
-**When usage runs out or the session grows long:** push after every finished point, so that another session can go on from the branch.
+**Do the work in full.** A usage limit is no reason to do less or to leave a check out (owner, 27 Dec): when it stops you, go on where you were after it resets.
 
 ## Not in this task
 
