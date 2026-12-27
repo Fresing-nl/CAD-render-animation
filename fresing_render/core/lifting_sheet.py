@@ -56,6 +56,7 @@ class Info:
     hung: bool | None = None                       # task 0691: the load hangs on this crane's hook (None: not known)
     legs: list = field(default_factory=list)       # task 0691: the hang's legs [{name, force N, angle °, length m,
                                                    # planned N, taut}] – a table of leg forces and angles
+    at_sea: str = ""                               # task 0833d: what is left out while the ship moves (under the gear list)
     legs_note: str = ""                            # task 0691: e.g. the hang is out of date
 
 
@@ -371,6 +372,8 @@ def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
                           True))
         if info.hung is False and rated:
             notes.append((GEAR_NOT_HUNG, False))
+        if info.at_sea:
+            notes.append((info.at_sea, False))
         for note, bad in notes:
             if not note:
                 continue

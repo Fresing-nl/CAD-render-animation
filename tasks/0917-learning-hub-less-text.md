@@ -1,6 +1,6 @@
 # 0917 – Learning hub: no long list of what is new
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done · **Branch:** the session's
 **Started by:** the owner, 26 Dec 2026, with a picture of his left panel: "this text of New or changed since takes up very much of the UI, I don't think it is needed" · **Area:** `blender/ui_tour.py`, its tests, `docs/guide/140-tour.md`
 
 ## Today
@@ -17,10 +17,21 @@
 
 ## Done when
 
-- [ ] With an old "since" version and all sets marked new, Go and Next stand within the first 12 rows of the section at the narrowest panel width: a test that failed before
-- [ ] Pictures before and after in the report (`tools/ui_screens.py`); the guide's picture made again if it shows the text
-- [ ] One green `[full run]`, `changes/0917.md`, report, queued. No pictures for his OK
+- [x] With an old "since" version and all sets marked new, Go and Next stand within the first 12 rows of the section at the narrowest panel width: a test that failed before
+- [x] Pictures before and after in the report (`tools/ui_screens.py`); the guide's picture made again if it shows the text
+- [x] One green `[full run]`, `changes/0917.md`, report, queued. No pictures for his OK
 
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Done.** Sonnet · Medium (right for it).
+
+- The list "New or changed since …" is gone from **Learning hub stops**. The marks "New" / "Changed" at each stop and under it stay.
+- With only some projects made, one grey line says "N stops' projects are not made yet." with **Make the whole Learning hub** under it (N counts stops, not projects).
+- Other texts in the left learning panels (the "Learning hub" section and the stops panel): none grows with the number of sets or versions.
+- Test: `tests/test_tour.py::test_go_and_next_stay_in_sight_after_a_big_update` (narrowest panel 110 px, every set new, learner and tester, all or some projects made). Before: Go about 180 rows down; after: within the first 12.
+- Pictures from the real app on the 4-core web machine (before left, after right; hub with one project made, user from 0.2.257): `tasks/img/0917_before_after.png`. Made with a throw-away script, because `tools/ui_screens.py` shows the right side panel only.
+- The guide's picture of this panel does not show the text, so it was not made again; one sentence in `docs/guide/140-tour.md` changed.
+- Locally: `test_tour`, `test_workspaces`, `test_keys_0497`, `test_start` (111 passed), `ci_precheck`.
+- Full run 51971334044: first attempt red for reasons outside the change (the Windows installer build job hung 20 min; `test_library_keep::test_mine_has_the_two_folders`, known to fail at random). Failed jobs re-run once: green. Two runs in all (the first and that re-run).

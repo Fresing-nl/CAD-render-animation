@@ -50,6 +50,9 @@ fn(id="animation.add_drag", order=2196, task_ws=('animator', 'builder', 'video')
    title="Drag a pose, a camera or a view from the list onto the time line", family="animation", panel="FRESING_PT_add_list",
    button="fresing.key_add", guide="drag-onto-the-time-line", tour=("add_drag",), pccheck=("anim.add_drag",),
    since="0.2.688")     # task 0856d
+fn(id="animation.more_rows", order=2199, task_ws=('animator', 'builder', 'video'), short="More rows",
+   title="A higher time line with a row for everything in the film", family="animation", panel="FRESING_PT_animation",
+   button="fresing.more_rows", guide="more-rows", tour=("add_drag",), pccheck=("anim.more_rows",), since="0.2.692")     # task 0856f
 fn(id="animation.add_scenes", order=2198, task_ws=('animator', 'builder', 'video'), short="Scenes to film",
    title="Saved scenes, visibility sets, labels, cards and music on the time line", family="animation",
    panel="FRESING_PT_add_list", button="fresing.key_add", guide="scenes-and-music-on-the-time-line", tour=("film_things",),

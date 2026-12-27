@@ -118,6 +118,23 @@ def side_share(angle: float, table=SIDE_TABLE) -> float:
     return 0.0
 
 
+def shackle_of_node(node: dict, lookup=None) -> Shackle:
+    """The shackle of a set's node: its library item, else its own WLL."""
+    from . import lifting_set as LS
+    data = (lookup or LS.default_lookup)(node["ref"]) if node.get("ref") else None
+    return (Shackle.of_item(data) if data else
+            Shackle.of_wll(float(node.get("wll", 4.75)), node.get("style", "bow")))
+
+
+def side_pull(axis, leg, table=SIDE_TABLE) -> tuple[float, float]:
+    """(degrees the leg pulls out of the bow's plane, the share of the WLL left) of a shackle whose pin lies along
+    ``axis`` and whose leg runs along ``leg``: the one sum for Put on the load and the plan's C4 row (task 0833b)."""
+    a, u = np.asarray(axis, float), np.asarray(leg, float)
+    s = abs(float(a @ u)) / (float(np.linalg.norm(a)) * float(np.linalg.norm(u)))
+    angle = math.degrees(math.asin(min(1.0, s)))
+    return angle, side_share(angle, table)
+
+
 @dataclass
 class Snap:
     point: str
@@ -173,10 +190,9 @@ def snap(p: LiftPoint, s: Shackle, toward) -> Snap:
     if m < 1e-9:                                # the leg runs along the hole: the worst case
         z = np.cross(a, [0.0, 0.0, 1.0] if abs(a[2]) < 0.9 else [1.0, 0.0, 0.0])
         z /= np.linalg.norm(z)
-        out_of_plane = 90.0
     else:
         z = inplane / m
-        out_of_plane = math.degrees(math.asin(min(1.0, abs(float(leg @ a)))))
+    out_of_plane = side_pull(a, leg)[0]
     if p.pin_through:
         x = a
         y = np.cross(z, x)
@@ -385,13 +401,7 @@ def place(graph, points, mass: float, cog, mode: str = "level", hook=None, swap=
         if f is None:
             shackles[p.name] = None
             continue
-        nd = g.node(f)
-        if nd.get("ref"):
-            data = (lookup or LS.default_lookup)(nd["ref"])
-            s = Shackle.of_item(data) if data else Shackle.of_wll(float(nd.get("wll", 4.75)), nd.get("style", "bow"))
-        else:
-            s = Shackle.of_wll(float(nd.get("wll", 4.75)), nd.get("style", "bow"))
-        shackles[p.name] = s
+        shackles[p.name] = shackle_of_node(g.node(f), lookup)
     hk0 = np.asarray(hook, float) if hook is not None else None
 
     def crowns_for(hk):
@@ -555,10 +565,7 @@ def place_spreader(graph, points, mass: float, cog, hook=None, height: float | N
         if f is None:
             shackles[p.name] = None
             continue
-        n = g.node(f)
-        data = (lookup or LS.default_lookup)(n["ref"]) if n.get("ref") else None
-        shackles[p.name] = (Shackle.of_item(data) if data else
-                            Shackle.of_wll(float(n.get("wll", 4.75)), n.get("style", "bow")))
+        shackles[p.name] = shackle_of_node(g.node(f), lookup)
     crowns = []
     for e in ends:
         p = where[e]

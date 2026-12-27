@@ -38,7 +38,7 @@ An empty group says how to get its first one. Above ten rows a search field shor
 - Let go: it stands there, and the film is built. **Ctrl+Z** takes it off again.
 - **Esc**, the right mouse button, or letting go anywhere else (also back on the row): nothing happens.
 - While the film plays the rows cannot be dragged: stop it first (Space).
-- *"The time line is too low to show it"*: drag the top edge of the time line up, then you see the bars too.
+- *"The time line is too low to show it"*: press [**More rows**](#more-rows) on the time line, then you see the bars too.
 
 **The same list is on the time line itself:** a right click, **Add here**, puts something at the mouse; **Add** in its
 header puts it at the playhead.
