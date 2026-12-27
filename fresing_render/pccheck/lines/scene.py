@@ -1821,7 +1821,7 @@ def camera_moves_line(ctx):
     return note + f"; {len(cm.KINDS)} moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
 
 
-@line("camera.more_moves", "Fly over, focus pull, follow and shake", "next",
+@line("camera.more_moves", "Fly over, focus pull, follow and shake", "0.2.695",
       what="The camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along with the "
            "boom, a little late and hand-held, while that goes up: never in the crane or under the floor, no swing, sharp on the "
            "right part. Two pictures show the change of sharpness", order=1567)

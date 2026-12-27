@@ -10601,7 +10601,7 @@
 ],
 "lesson": "",
 "since": "0.2.664",
-"changed": "next",
+"changed": "0.2.695",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10624,7 +10624,7 @@
 "camera.more_moves"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.695",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

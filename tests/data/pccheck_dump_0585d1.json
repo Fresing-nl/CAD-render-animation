@@ -3860,7 +3860,7 @@
   {
    "id": "camera.more_moves",
    "title": "Fly over, focus pull, follow and shake",
-   "since": "next",
+   "since": "0.2.695",
    "modes": [
     "full"
    ],

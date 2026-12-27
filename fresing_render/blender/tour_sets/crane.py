@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.692", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.695", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1685,14 +1685,14 @@ stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
      "camera goes round' and drag Height or Distance – the camera follows at once, without a new Build. Ready-made on top of "
      "the step's box shows all of them as pictures; + > Camera moves adds one at the playhead, and a right-click on a part "
      "has Fly around this, Push in to this and Follow this.", where="6 Animation (Ready-made move step)", since="0.2.664",
-     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455, changed="next")
+     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455, changed="0.2.695")
 
 stop("camera_more_moves", MOTION, HUB_SET, "Fly over, focus pull, follow",
      "The camera flies over the crane from end to end. Then the trolley is sharp first and the pedestal after it: the "
      "blur shows in a render, or with Rendered in the view. At last it goes along with the boom while that goes up, a little "
      "late, as if somebody holds it. Try it: pick 'Follow: along with the boom, hand-held' in 6 Animation and "
      "drag Lag, Strength or Shake speed: the camera follows at once. Shake is on every camera step.",
-     where="6 Animation (Ready-made move step, Shake)", since="next", animation=MORE_MOVES_ANIM, play=True,
+     where="6 Animation (Ready-made move step, Shake)", since="0.2.695", animation=MORE_MOVES_ANIM, play=True,
      check=_check_more_moves, auto="clip", order=456)
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
