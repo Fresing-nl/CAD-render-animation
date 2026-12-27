@@ -130,12 +130,23 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 
 # 0889d – Between bed and load
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** new `core/vehicles/heavy_supports.py`, `blender/vehicle_supports.py`; lashing shared with 0884k (whoever is first makes it, the other uses it)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (27 Dec), `claude/charming-einstein-aygxxj` · **Area:** new `core/vehicles/heavy_supports.py`, `blender/vehicle_supports.py`; lashing shared with 0884k (whoever is first makes it, the other uses it)
 
 - **Parts:** beams along and across (height and length from the load), stools straight and leaning, with timber or rubber on top, saddles and cradles for tubes, trestles that stay behind on the ground, stairs, jacking towers. Chains, wire and straps with tensioners from eye to eye.
 - **"Carry my model":** pick the user's machine or part: it is set over the bed, its lowest faces are found, stools of the right height stand under strong-looking flat or curved places, beams under the stools, lines and trains enough for its weight and length, lashing on. Each piece can be moved, removed, added by a click. Estimated load per line, the centre of gravity seen from above, and rule 4's sentence.
 - **Loads of our own to show it:** ship section, monopile, transition piece, jacket foot, transformer, column, bridge beam, tunnel-machine head: each plain but real, sizes as numbers.
 - **Pictures:** four different loads, one of them a test machine of the app, close at a stool and at a chain.
+
+## Design (0889d)
+
+- **Three steps, no Blender in the first two.** `core/vehicles/heavy_supports.py`: the load's underside as a height map (its lowest faces from above and below) -> `plan(...)` = which transporter,
+  where the load stands over it, every piece (beam, stool, timber, saddle, cradle, tower) with its place and sizes, tonnes per line, centre of gravity. `heavy_lashing.py`: where chains, wires and
+  straps run and their shapes. `support_shapes.py`: the shape of one piece from its sizes. `heavy_loads/<name>.py`: our own loads, one file each, found by itself.
+- **In the app** `blender/vehicle_supports.py`: `carry`, `fit` (again after a piece was moved), `add`, `stands`, `lash`, `take_off`. **Every piece is an object with its own sizes on it**: moving or
+  deleting one with Blender's own keys works, there is no list beside it that can be wrong.
+- **It rides along as 0889c's loads do:** model and supports stand in the transporter's list of loads and are held to the bed by `build.HOLD`, so moving the transporter or its bed moves them. Build
+  takes the hold into account; set down, they stay on the stands.
+- **Lashing** is 0884k's chain and ratchet, drawn between any two points; 0884k is on no `main` yet, so the shared drawing goes into a file of its own here.
 
 # 0889e – Straddling machines
 
