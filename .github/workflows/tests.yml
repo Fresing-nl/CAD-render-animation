@@ -476,7 +476,7 @@ jobs:
       - name: Documentation checks (docs-only push or catch-up; a full run does these in the test suite)
         if: ${{ needs.precheck.outputs.mode == 'docs' || needs.precheck.outputs.mode == 'catchup' }}
         run: |
-          python -m pip install "$(grep -E '^pytest==' tools/requirements-dev.txt)"
+          python -m pip install "$(grep -E '^pytest==' tools/requirements-dev.txt)" "$(grep -E '^manifold3d==' tools/requirements-dev.txt)"
           python tools/tooltip_report.py --strict
           python tools/build_guide.py
           python -m pytest tests/test_user_guide.py tests/test_updates.py tests/test_ci_tools.py tests/test_site.py \

@@ -1,4 +1,4 @@
-"""What sits at the frame's rear end (task 0883e; the tail lift is 0883g's, still plain). x = 0 the end of the frame, z = 0 its upper edge."""
+"""What sits at the frame's rear end (task 0883e; the tail lift: ``tail_lift.py``, 0883g). x = 0 the end of the frame, z = 0 its upper edge."""
 from __future__ import annotations
 
 import numpy as np
@@ -114,15 +114,6 @@ def drawbar(low):
     return make
 
 
-def lift(v):
-    """A tail lift, folded up against the doors."""
-    b, d = Bench(v), -v.frame_z
-    b.block("TAIL LIFT PLATE", "alu", (.07, 2.44, 1.65), (-.16, 0, .92), .015, 1, far=True)
-    b.pair([rbox("TAIL LIFT ARM", "chassis", (.45, .08, .12), (.05, .50, .55 + d), .015, 1), rbox("TAIL LIFT ARM", "chassis", (.08, .08, 1.0 - .4), (-.12, .50, .82 + d), .015, 1)])
-    b.block("UNDERRUN BAR", "chassis", (.10, 2.30, .12), (.02, 0, .47 + d), .015, 1)
-    return b.done()
-
-
 def boards(v):
     """The marker boards of a wide or long load: red and white, slanting."""
     b = Bench(v)
@@ -140,6 +131,5 @@ MODULES = (
     Thing("underrun", "Underrun bar", underrun, weight=5, where="rear", asks=low, slots=("low",), mass=.05, needs=(("rigid", "A tractor's rear stays free for the trailer"),)),
     Thing("drawbar", "Drawbar coupling, high", drawbar(False), weight=2, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .31, mass=.15, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"),)),
     Thing("drawbar_low", "Drawbar coupling, low", drawbar(True), weight=1, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .31, mass=.20, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"),)),
-    Thing("tail_lift", "Tail lift", lift, weight=2, where="rear", asks=low, slots=("floor", "low"), room=lambda v: .20, mass=1.0, needs=(("floor", "A tail lift needs a loading floor at the rear"),)),
     Thing("boards_rear", "Marker boards", boards, weight=0, where="rear", slots=("boards",), gives=("marks",), room=lambda v: .15),
 )

@@ -658,6 +658,10 @@ def _draw_hang(layout, context, scene, ld):
             row.alert = x["status"] == core.RED
             use = f" {x['use'] * 100:.0f} %" if x.get("use") is not None else ""
             row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[x["status"]])
+            if x.get("side"):                           # task 0833b: "pulled 42° sideways: carries 70 %"
+                row = layout.row()
+                row.alert = x["status"] == core.RED
+                row.label(text=x["side"][:1].upper() + x["side"][1:], icon="BLANK1")
     hint(layout, context, f"Limits: amber from {core.DEFAULT_LIMITS.rigging * 100:.0f} % of a WLL, red above 100 %. "
                           "Within the entered gear and limits only.")
 
@@ -827,7 +831,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = "Check again: ship and quay count now." if LP.older(scene) else \
+            state = ("Check again: the ship's motion counts now." if LP.older_words(scene) == LP.OLDER_SEA_WORDS else
+                     "Check again: ship and quay count now.") if LP.older(scene) else \
                 "Changed since the check: check again."
         else:
             words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
@@ -837,6 +842,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         row.label(text=state, icon="ERROR" if stale else "INFO")
         if r is not None:
             _draw_rows(layout, context, LP.rows(scene), go=True, stale=stale)
+        if LP.SEA.on(scene):                                # task 0833d
+            wrap(layout, context, LP.SEA.said(scene), icon="INFO")
         gap(layout)
         live = LP.live_rows(scene)
         body = fold(layout, "fr_lifting_live", "Now (the pose shown)", icon="TIME", closed=True,

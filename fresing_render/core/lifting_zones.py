@@ -403,6 +403,7 @@ class Clearance:
         self._mid = None                   # every body's box: its middle, half its size (``_where``)
         self._subs: dict = {}              # frozenset of left-out obstacle indices -> (obstacles without them, indices)
         self.need = NEED * self.required / max(limits.crane, 1e-3)
+        self.against = None                # task 0833d: a function -> 4x4 in front of every body's place (``Clearances``)
         self.kind = ""                     # task 0533: the obstacles' kind when they are of one kind ("" = any)
 
     def _mats(self, values) -> dict:
@@ -410,6 +411,9 @@ class Clearance:
         for b in self.bodies:
             if b.joint not in out:
                 out[b.joint] = np.eye(4) if b.joint is None else np.asarray(self.motion(b.joint, values), float)
+        if self.against is not None:
+            A_ = self.against()
+            out = {j: A_ @ M for j, M in out.items()}
         return out
 
     def _without(self, skip):
@@ -604,13 +608,16 @@ class Clearances:
     as ``Clearance``; a moment's row is the kind whose use (distance needed / distance) is the highest."""
 
     def __init__(self, bodies, obstacles, motion, required: dict, kinds, limits: lifting.Limits = lifting.DEFAULT_LIMITS,
-                 carried=None, stand=(), unseen=()):
+                 carried=None, stand=(), unseen=(), groups=None, against=None):
         """``carried`` / ``stand``: ``Clearance``'s, by obstacle; ``unseen``: the names of what is there and was not
-        looked at – every row says them (task 0852l: never green for something not looked at)."""
+        looked at – every row says them (task 0852l: never green for something not looked at). ``groups`` (one key per
+        obstacle) and ``against`` {key: function -> 4x4}: what moves otherwise than the crane, as a quay beside a lift on
+        a ship (task 0833d) – the matrix takes the crane's bodies into that group's own frame at the moment looked at."""
         carried = dict(carried or {})
         stand = stand if isinstance(stand, dict) else {k: -math.inf for k in stand}
         self.unseen = list(unseen)
         self.obstacles = obstacles
+        self.carried, self.stand = carried, dict(stand)
         self.bodies = list(bodies)
         self.motion = motion
         self.limits = limits
@@ -619,8 +626,11 @@ class Clearances:
             raise ValueError("one kind per obstacle")
         self.required_of = {k: max(float(required.get(k, REQUIRED_DEFAULT)), 1e-3) for k in KINDS}
         self.subs = []                    # [(kind, Clearance, original obstacle indices)]
-        for k in KINDS:
-            mine = [i for i, x in enumerate(self.kinds) if x == k]
+        groups = [None] * len(self.kinds) if groups is None else list(groups)
+        against = against or {}
+
+        for k, g in ((k, g) for k in KINDS for g in dict.fromkeys(groups)):
+            mine = [i for i, x in enumerate(self.kinds) if x == k and groups[i] == g]
             if not mine:
                 continue
             others = set(range(len(self.kinds))) - set(mine)
@@ -630,9 +640,23 @@ class Clearances:
                           {at[x]: v for x, v in carried.items() if x in at},
                           {at[x]: stand[x] for x in stand if x in at})
             c.kind = k
+            c.against = against.get(g)
             self.subs.append((k, c, back))
         self.required = max([c.required for _k, c, _b in self.subs] or [self.required_of["structure"]])
         self.need = max([c.need for _k, c, _b in self.subs] or [NEED * self.required / max(limits.crane, 1e-3)])
+
+    def moving(self, groups, against, keep=None):
+        """The same lift with obstacles that move against the crane (``groups``, ``against``: ``__init__``); ``keep``: only
+        the obstacles with these numbers."""
+        ob, idx = self.obstacles, list(range(len(self.kinds)))
+        if keep is not None:
+            idx = sorted(keep)
+            ob, _back = ob.without(set(range(len(self.kinds))) - set(idx))
+        at = {x: n for n, x in enumerate(idx)}
+        return Clearances(self.bodies, ob, self.motion, self.required_of, [self.kinds[i] for i in idx], self.limits,
+                          {at[k]: v for k, v in self.carried.items() if k in at},
+                          {at[k]: v for k, v in self.stand.items() if k in at}, self.unseen,
+                          [groups[i] for i in idx], against)
 
     def counts(self) -> dict:
         return {k: self.kinds.count(k) for k in KINDS}
@@ -680,13 +704,14 @@ class Clearances:
         near = [(k, r) for k, r in rows if not str(r.value).startswith("more than")]
         if not near:
             r = max((r for _k, r in rows), key=lambda r: r.use or 0.0)
-            reqs = {round(self.required_of[k], 6) for k, _c, _b in self.subs}
-            what = (f"{ut.dist(self.required, 2)} needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
+            here = list(dict.fromkeys(k for k, _c, _b in self.subs))
+            reqs = {round(self.required_of[k], 6) for k in here}
+            what = (f"{ut.dist(self.required, 2)} needed: " + ", ".join(KIND_PLURAL[k] for k in here)
                     if len(reqs) == 1 else "needed: " + ", ".join(
-                f"{KIND_PLURAL[k]} {ut.dist(self.required_of[k], 2)}" for k, _c, _b in self.subs))
+                f"{KIND_PLURAL[k]} {ut.dist(self.required_of[k], 2)}" for k in here))
             r.words = (f"Nothing comes within {ut.dist(self.need, 2)} of the boom, the load or the rigging ({what}) – "
                        f"{P.COLOUR[lifting.OK]}.")
-            r.limit = "; ".join(f"{ut.dist(self.required_of[k], 2)} ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
+            r.limit = "; ".join(f"{ut.dist(self.required_of[k], 2)} ({KIND_PLURAL[k]})" for k in here)
             return r
         rank = {lifting.OK: 0, lifting.AMBER: 1, lifting.RED: 2}
         _k, r = max(near, key=lambda kr: (rank.get(kr[1].status, -1), kr[1].use or 0.0))
