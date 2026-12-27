@@ -14,7 +14,7 @@ task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6
 
 ## On the train
 
-train 0.2.696 · train/0.2.696 · a1ffe58f0c43c57929c2e0b86bfbe96ab93c1da9 · tasks 0626b, 0857g, 0656a · started 28 Dec 00:32
+train 0.2.696 · train/0.2.696 · a1ffe58f0c43c57929c2e0b86bfbe96ab93c1da9 · tasks 0626b, 0857g, 0656a · started 28 Dec 00:32 · re-runs 1
 task 0626b · claude/gifted-keller-ezlbrc · da329bf53a1d6d41b60f77d01a3a2ce16a1619eb · run 52176990959 · queued 27 Dec 23:13
 task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
