@@ -194,9 +194,9 @@ def great(b, g, k, y0, w):
         for u in BOTH:
             x = (c + u * .182) * k
             for s in BOTH if near else (1,):
-                b.add(X.revolve("TRACK ROLLER", "rubber", [(0, 0), (ro - .012 * k, 0), (ro, .012 * k), (ro, .15 * w - .012 * k), (ro - .012 * k, .15 * w), (ro * .72, .15 * w), (ro * .68, .13 * w), (0, .13 * w)] if near else [(0, 0), (ro, 0), (ro, .15 * w), (0, .15 * w)], pick(32, 12, 6), "y", 40).moved(t=(x, y0 + (.085 * w if s > 0 else -.235 * w), zo)))
+                b.add(X.revolve("TRACK ROLLER", "rubber", [(0, 0), (ro - .012 * k, 0), (ro, .012 * k), (ro, .15 * w - .012 * k), (ro - .012 * k, .15 * w), (ro * .72, .15 * w), (ro * .68, .13 * w), (0, .13 * w)] if K.close() else [(0, 0), (ro, 0), (ro, .15 * w), (0, .15 * w)], pick(32, 10, 6), "y", 40).moved(t=(x, y0 + (.085 * w if s > 0 else -.235 * w), zo)))
             if near:
-                b.add(tube("ROLLER PIN", "castiron", [(x, y0 - .30 * w, zo), (x, y0 + .30 * w, zo)], .036 * k, pick(16, 7, 4)))
+                b.add(tube("ROLLER PIN", "castiron", [(x, y0 - .30 * w, zo), (x, y0 + .30 * w, zo)], .036 * k, pick(16, 5, 4)))
                 b.add(*few(X.revolve("HUB CAP", "zinc", [(0, -.02), (.030 * k, -.02), (.030 * k, .004), (0, .012)], 16, "y", 40).moved(t=(x, y0 + .315 * w, zo))))
         if near:
             o = q((c - .27, .235), (c + .27, .235), (c + .27, .345), (c + .068, .535), (c - .068, .535), (c - .27, .345))
