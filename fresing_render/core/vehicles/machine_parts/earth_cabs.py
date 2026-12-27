@@ -37,9 +37,12 @@ class Look:
     lamps: int = 2                                                    # work lamps in front, to each side
     seat: float = .56
     lever: bool = True
+    body: tuple = ()                                                  # inside this outline (shares, as the edges) frame and door have the machine's colour: the panel under the slanting window, the post behind
 
 
-LOADER = Look()
+LOADER = Look(front=((.035, -.06), (.0, .10), (.205, .925)), back=((.965, .925), (1.0, .40), (1.0, -.06)), round_=(.05, .16, .12, .12, 1.6, .05), panes=((1, 2),), left=(("door", .04, .60, .01), ("pane", .655, .94, .36)),
+              right=(("pane", .05, .55, .03), ("pane", .60, .94, .36)), posts=.058, over=(.17, .05, .05), high=.125, mirrors=.24,
+              body=((.905, 1.2), (.905, .345), (.60, .305), (.545, .27), (.36, -.012), (.36, -.3), (1.3, -.3), (1.3, 1.2)))
 OLD = Look(front=((.0, -.05), (.0, .04), (.0, .42), (.075, .93)), back=((.975, .93), (1.0, .42), (1.0, -.05)), round_=(.05, .3, .3, .05, .05, .3, .05), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)),
            right=(("pane", .035, .50, .40), ("pane", .54, .955, .40)), posts=.082, frame="body", roof="body", over=(.10, .06, .07), high=.085, pad=False, lamps=1)
 BACKHOE = Look(front=((.03, -.05), (.0, .10), (.0, .42), (.10, .93)), back=((.93, .93), (1.0, .46), (1.0, -.05)), left=(("door", .03, .56, .02), ("pane", .60, .955, .36)), right=(("pane", .03, .56, .06), ("pane", .60, .955, .36)),
@@ -75,9 +78,11 @@ class Cab:
         return float(np.interp(z, P[:, 1], P[:, 0]))
 
 
-def opening(f, inner, a, b, low, r=.055, hi=1.2):
+def opening(f, inner, a, b, low, r=.055, hi=1.2, free=False):
     """A window: the frame's inside between two shares of the length above a height, its corners round."""
     q = cross(inner) ^ m3.CrossSection([[(f.x(b), f.z(low)), (f.x(a), f.z(low)), (f.x(a), f.z(hi)), (f.x(b), f.z(hi))]])
+    if f.k.body and free:
+        q = q - cross(f.P(f.k.body)).offset(.030, m3.JoinType.Miter, 2.0, 8)
     return round_(q, r)
 
 
@@ -117,13 +122,13 @@ def close_(v, f):
         where = K.plane((0, yo, 0), (-s, 0, 0), (0, 0, 1.0))
         for what, f0, f1, low in sides:
             if what == "pane":
-                W = opening(f, inner, f0, f1, low)
+                W = opening(f, inner, f0, f1, low, free=True)
                 frame = frame - push(X.less(W, .0004), a, b)      # (the rubber lies over this edge)
                 glass.append((out, "SIDE", W * [-s, 1], where))
                 continue
             edge = opening(f, K.grown(line, -.020), f0 - .02, f1 + .015, low - .02, .06)
             gap = cross(edge)
-            leaf = (shell ^ push(gap.offset(-.004, ROUND, 2.0, 48), *sorted((yo - s * .060, yo + s * .1)))) - push(X.less(W := opening(f, K.grown(edge, -k.posts * .82), f0, f1, low + .035, .06), .0004), a, b)
+            leaf = (shell ^ push(gap.offset(-.004, ROUND, 2.0, 48), *sorted((yo - s * .060, yo + s * .1)))) - push(X.less(W := opening(f, K.grown(edge, -k.posts * .82), f0, f1, low + .035, .06, free=True), .0004), a, b)
             frame = frame - push(gap.offset(.004, ROUND, 2.0, 48), a, b)
             leaves.append((leaf, edge, s, yo))
             glass.append((door, "DOOR", W * [-s, 1], where))
@@ -148,8 +153,15 @@ def close_(v, f):
         o = rounded([(-wide, z(k.rear) - A[1]), (wide, z(k.rear) - A[1]), (wide, L - k.posts - .05), (-wide, L - k.posts - .05)], .06, pick(10, 9, 1))
         frame = frame - prism(cross(X.less(o, .0004)), where[0], -.12, .12).translate(tuple(where[1]))
         glass.append((out, "REAR", o, where))
+    paint = prism(cross(f.P(k.body)), SIDE, -9, 9) if k.body else None
+    if paint is not None:
+        out.append(X.true(solid("CAB PANEL", "body", frame ^ paint, 32), curve))
+        frame = frame - paint
     out.append(X.true(solid("CAB FRAME", k.frame, frame, 32), curve))
     for leaf, edge, s, yo in leaves:
+        if paint is not None:
+            door.append(X.true(solid("CAB DOOR", "body", leaf ^ paint, 32), curve))
+            leaf = leaf - paint
         door.append(X.true(solid("CAB DOOR", k.frame, leaf, 32), curve))
         out += X.seal("DOOR SEAL", K.grown(edge, -.012) * [-s, 1], K.plane((0, yo - s * .055, 0), (-s, 0, 0), (0, 0, 1.0)), .012, .012)
     for to, name, o, where in glass:

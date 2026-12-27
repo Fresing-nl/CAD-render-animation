@@ -12,18 +12,18 @@ from ..kit import Model, cross, prism, rbox, revolve, tube
 from ._kit import SIDE, Run, Shape
 from .runs import ROWS, four
 
-BLOCK = [(.02, .07), (.50, .05), (.56, .40), (.66, .78), (.68, 1.0), (.16, 1.0), (.14, .78), (.06, .42)]          # a loader's: round the tread 0 … 1, across 0 … 1
+BLOCK = [(-.04, .05), (.52, .03), (.60, .30), (.70, .44), (.78, .80), (.79, 1.0), (.13, 1.0), (.12, .80), (.02, .52)]          # a loader's: round the tread 0 … 1, across 0 … 1
 BAR = [(-.05, -.06), (.26, -.06), (.62, .40), (.92, .80), (.96, 1.0), (.62, 1.0), (.58, .80), (.30, .42)]         # for soft ground: bars that meet in the middle
 
 
 def rim_of(R) -> float:
-    return min(.50 * R, .335 * math.sqrt(R / .67))
+    return min(.50 * R, .335 * (R / .67) ** .75)
 
 
 def tyre(R, w, q, style="block") -> list:
     """The tyre: a carcass with round walls, its blocks laid round it."""
     H, b = R - q, w / 2
-    deep = {"block": .050, "bar": .062}[style] * (R / .67) ** .6
+    deep = {"block": .042, "bar": .062}[style] * (R / .67) ** .6
     r0 = R - deep
     fall = lambda v: .03 * b * (np.abs(v) / b) ** 2 + .34 * b * np.maximum(np.abs(v) / b - .74, 0) ** 1.7 / .26 ** .7      # noqa: E731    how the tread falls to its shoulder
     out = [(q - .004, .72), (q + .010, .83), (q + .040, .87), (q + .055, .93), (q + .30 * H, .985), (q + .48 * H, 1.0), (q + .62 * H, .992), (q + .64 * H, 1.006), (q + .67 * H, 1.006), (q + .69 * H, .985)]
@@ -35,11 +35,11 @@ def tyre(R, w, q, style="block") -> list:
     half = [(r, v) for r, v in out if r < top[0][0] - .004] + top
     P = [(r, v * b) for r, v in half]
     ps = [X.turned("TYRE", "rubber", [(r, -y) for r, y in P[:-1]] + P[::-1], pick(50, 22, 9), pick(50, 46, 45))]
-    n = min(20, max(12, round(2 * math.pi * R / ({"block": .215, "bar": .245}[style] * (R / .67) ** .65))))
+    n = min(20, max(12, round(2 * math.pi * R / ({"block": .235, "bar": .245}[style] * (R / .67) ** .65))))
     step = 2 * math.pi * R / n
     o = np.array(BLOCK if style == "block" else BAR)
     if not K.close():
-        o = o[[0, 1, 3, 4, 5, 6]] if style == "block" else o[[0, 1, 3, 4, 5, 7]]
+        o = o[[0, 1, 3, 5, 6, 8]] if style == "block" else o[[0, 1, 3, 4, 5, 7]]
     for s in BOTH:
         a = (o + [(.5 if s < 0 else 0), 0]) * [step, s * b * .985]
         p = K.slab("TYRE BLOCK", "rubber", K._ccw(a), K.FLAT, -.016, deep, pick(.006, 0, 0), seg=1, both=False, angle=35)
@@ -121,7 +121,7 @@ def six(v):
 
 
 MODULES = (
-    Shape("block_wheel", "Wheel with blocks", wheel("block", 20), asks=WASKS), Shape("bar_wheel", "Wheel with bars", wheel("bar", 10), asks=WASKS), Shape("old_wheel", "Wheel with blocks, painted rim", wheel("block", 16, "body", "body"), asks=WASKS),
+    Shape("block_wheel", "Wheel with blocks", wheel("block", 20, "body"), asks=WASKS), Shape("bar_wheel", "Wheel with bars", wheel("bar", 10), asks=WASKS), Shape("old_wheel", "Wheel with blocks, painted rim", wheel("block", 16, "body", "body"), asks=WASKS),
     Shape("earth_axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")),
     Run("four_block", "Four, tyres with blocks", None, weight=5, asks=ROWS, wheels=four, shapes={"wheel": "block_wheel", "axle": "earth_axle"}),
     Run("four_old", "Four, painted rims", None, weight=1, asks=ROWS, wheels=four, shapes={"wheel": "old_wheel", "axle": "earth_axle"}),

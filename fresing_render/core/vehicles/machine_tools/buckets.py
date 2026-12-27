@@ -79,69 +79,131 @@ def heap(b, mat, P, W, high, seed=3):
 
 
 # --------------------------------------------------------------------------------------------- for loaders
+DARK = "greypaint"                                                    # a bucket is painted dark whatever colour its machine has
+
+
 def bucket_size(v) -> tuple:
-    """(width, height, depth, sheet, scale)"""
+    """(width, height, depth, sheet, scale): of a loader that bends as the makers' sheets have them (20 t: 3.0 m wide, 1.42 high, 1.48 deep)."""
     s = tool_scale(v)
-    k = s ** .8 * {"light": 1.24, "rock": 1.02}.get(v.kind, 1.0)
-    W = v.wide if v.wide is not None else round(v.width + (.06 if v.kind != "light" else .16), 2)
-    return round(W, 2), round(.95 * k, 3), round(1.02 * k, 3), round(.012 * s, 4), s
+    kind = {"light": 1.24, "rock": 1.02}.get(v.kind, 1.0)
+    big = s > 1.1                                                     # a wheel loader's
+    H = min(.95 * s ** .8, .95 * (v.lifts / 5) ** .31) if big else 1.03 * s ** .8 * .95
+    more = (.08 if v.lifts < 8 else .26 if v.lifts < 30 else .06) if big else .06
+    W = v.wide if v.wide is not None else round(v.width + more + (.10 if v.kind == "light" else 0), 2)
+    return round(W, 2), round(H * kind, 3), round(1.045 * H * kind, 3), round(.012 * min(s, 1.7), 4), s
 
 
 def side_view(H, D, n):
-    """From the upper rim round the back to the edge."""
-    r = .40 * H
-    a = np.radians(np.linspace(180, 270, n))
-    return [(.10 * H, H), (.025, H * .86), (.018, .02 + r), *[(.018 + r + r * math.cos(q), .02 + r + r * math.sin(q)) for q in a[1:]], (D, .020)]
+    """The shell from its upper rim round the back to the edge: a plain back that leans, one large round, a flat floor (as every maker bends it)."""
+    r = .43 * H
+    c = np.array([.035 * D + r, .018 + r])
+    a = np.radians(np.linspace(158, 270, n))
+    arc = [tuple(c + r * np.array([math.cos(q), math.sin(q)])) for q in a]
+    return [(.40 * D, H), *arc, (D, .018)]
+
+
+def cheek_view(H, D, n, kind="earth"):
+    """The front edge of a side plate from the edge up to the rim: it bows forward."""
+    P = {"rock": [(.985, .11), (.90, .42), (.74, .76), (.58, 1.0)]}.get(kind, [(.985, .10), (.965, .46), (.80, .82), (.575, 1.0)])
+    u = np.linspace(0, 1, max(2, n))[:, None]
+    A, B, C, E = (np.array(p) * [D, H] for p in P)
+    return [tuple(q) for q in (1 - u) ** 3 * A + 3 * (1 - u) ** 2 * u * B + 3 * (1 - u) * u * u * C + u ** 3 * E]
 
 
 def d_bucket(v):
     b, (W, H, D, t, s, kind, teeth, wear) = Bench(v), v.sizes
-    P = side_view(H, D, v.pick(14, 7, 4))
-    back = [p for p in P[:-1] if kind != "open" or p[0] < .36 * D]    # an opening one ends early: the rest is its jaw
+    e_ = min(s, 1.7)                                                  # its edge, teeth and bolts do not grow for ever
+    P = side_view(H, D, v.pick(22, 9, 4))
+    m = v.pick(14, 6, 2)
+    front = cheek_view(H, D, m, kind)
     if kind == "open":
-        back = [(.10 * H, H), (.025, H * .86), (.018, .10 * H), (.05 * D, .020), (.34 * D, .020)]
-        shell(b, "BUCKET", "body", back, W, t, -1, False)
-        b.add(*(plate("BUCKET CHEEK", "body", [(.10 * H, H), (.025, H * .86), (.018, .02), (.20 * D, .02), (.30 * D, .55 * H), (.24 * D, H)], SIDE, *sorted((q * (W / 2 - t), q * W / 2)), 0) for q in BOTH))
-        b.add(rbox("BUCKET EDGE", bright(v, wear), (.14 * s, W, .022 * s), (.34 * D - .05 * s, 0, .011 * s), .003, 1))
+        cut = .36 * D
+        back = [p for p in P[:-1] if p[0] < cut or p[1] > .5 * H]
+        back.append((cut, .018))
+        shell(b, "BUCKET", DARK, back, W, t, -1, False)
+        rim = [*back, (.30 * D, .55 * H), (.44 * D, H)]
+        b.add(*(plate("BUCKET CHEEK", DARK, rim, SIDE, *sorted((q * (W / 2 - t), q * W / 2)), 0) for q in BOTH))
+        b.add(rbox("BUCKET EDGE", bright(v, wear), (.12 * e_, W, .022 * e_), (cut - .05 * e_, 0, .011 * e_), .003, 1))
     else:
-        shell(b, "BUCKET", "body", P, W, t, -1, False)
-        rim = [*P, (D * .93, .10 * H), (D * .70, H * .72), (D * .50, H * .96)] if kind != "rock" else [*P, (D * .97, .12 * H), (D * .80, H * .55), (D * .48, H * .92)]
-        b.add(*(plate("BUCKET CHEEK", "body", rim, SIDE, *sorted((q * (W / 2 - t * 1.2), q * W / 2)), 0) for q in BOTH))
-        if v.near:                                                    # the thick rim of a cheek, the wear plates at its heel
-            R = np.array(rim[len(P) - 1:])
+        shell(b, "BUCKET", DARK, P, W, t, -1, False)
+        rim = [*P, *front]
+        ty = 1.5 * t
+        b.add(*(plate("BUCKET CHEEK", DARK, rim, SIDE, *sorted((q * (W / 2 - ty), q * W / 2)), .004 if v.close else 0) for q in BOTH))
+        if v.near:
+            F = np.array(front)
+            strip = np.concatenate([offset(F, .0), offset(F, .055 * e_)[::-1]])             # the thick front edge of a side plate, bare where it digs
+            low = rounded([(D * .975, .020), (D * .945, .30 * H), (.20 * D, .27 * H), (.10 * D, .20 * H), (.20 * D, .055 * H), (.40 * D, .020)], np.array([.01, .02, .12, .08, .10, .10]) * e_, v.pick(7, 3, 1))
             for q in BOTH:
-                b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", np.concatenate([offset(R, -.0015), offset(R, .05 * s)[::-1]]), SIDE, *sorted((q * (W / 2 - t * 1.4), q * (W / 2 + .008 * s))), 0))
-                b.add(plate("WEAR PLATE", "castiron", rounded([(.10 * D, .02), (D * .9, .02), (D * .82, .13 * H), (.22 * D, .16 * H), (.08 * D, .10 * H)], .02, 3), SIDE, *sorted((q * W / 2, q * (W / 2 + .008 * s))), 0))
-        e = {"new": .17, "used": .16, "worn": .13}[wear] * s
-        x = D + .05 * s - (.17 * s - e)
-        o = [(D - .14 * s, .0), (x, .0), (x - .035 * s, .026 * s), (D - .14 * s, .026 * s)]
-        b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, -W / 2 - .008 * s, W / 2 + .008 * s, 0))
+                b.add(plate("CHEEK RIM", bright(v, wear) if wear == "worn" else DARK, strip, SIDE, *sorted((q * (W / 2 - ty - .006 * e_), q * (W / 2 + .010 * e_))), .003 if v.close else 0))
+                b.add(plate("WEAR PLATE", DARK, low, SIDE, *sorted((q * W / 2, q * (W / 2 + .012 * e_))), .003 if v.close else 0))
+                g = rounded([(.41 * D, H - .002), (.565 * D, H - .002), (.60 * D, H * .90), (.45 * D, H * .86)], .012 * e_, 2)
+                b.add(plate("BUCKET CORNER", DARK, g, SIDE, *sorted((q * (W / 2 - .022 * e_), q * (W / 2 + .007 * e_))), 0))
+        # the edge: a thick plate bolted under the floor, standing out in front and at both sides
+        long = {"new": .30, "used": .285, "worn": .24}[wear] * e_
+        x = D + .075 * e_ - (.30 * e_ - long)
+        h = .034 * e_
+        o = [(x - long, -.004), (x, -.004), (x - .008 * e_, .006 * e_), (x - .075 * e_, h), (x - long, h)]
+        out_ = W / 2 + .035 * e_
+        b.add(plate("BUCKET EDGE", bright(v, wear), o, SIDE, -out_, out_, 0))
         if teeth == "yes":
-            n = max(5, round(W / (.30 * s ** .7)))
-            for y in np.linspace(-W / 2 + .05 * s, W / 2 - .05 * s, n):
+            n = max(5, round(W / (.32 * e_ ** .7)))
+            for y in np.linspace(-W / 2 + .05 * e_, W / 2 - .05 * e_, n):
                 if v.near:
-                    b.add(*(p.moved(t=(x, y, .012 * s)) for p in tooth(v, s * .85, wear)))
+                    b.add(*(p.moved(t=(x - .02 * e_, y, .014 * e_)) for p in tooth(v, e_ * .95, wear)))
                 else:
-                    b.add(rbox("BUCKET TOOTH", "castiron", (.14 * s, .06 * s, .04 * s), (x + .06 * s, y, .012 * s), 0, 0))
-        elif v.near:                                                  # the bolted-on edge
-            b.add(*(nut((D - .06 * s, y, .026 * s), .014 * s, "z", bright(v, wear)) for y in np.linspace(-W / 2 + .10, W / 2 - .10, max(4, round(W / .30)))))
-    if v.near:
-        for y in np.linspace(-W / 2 + .12 * W, W / 2 - .12 * W, 4):    # wear strips under it, ribs on its back
-            b.add(rbox("WEAR STRIP", "castiron", ((.60 if kind != "open" else .18) * D, .06 * s, .014), ((.56 if kind != "open" else .20) * D, y, .005), .003, 1))
-        b.add(tube("BUCKET RIM", "body", [(.10 * H, -W / 2, H), (.10 * H, W / 2, H)], .024 * s, v.pick(20, 10, 5)))
-        if kind == "light":                                           # the guard over its back
-            b.add(*(rbox("SPILL GUARD", "body", (.02, .03, .20 * s), (.10 * H, y, H + .10 * s), .003, 1) for y in np.linspace(-W / 2 + .05, W / 2 - .05, v.pick(15, 11, 0))), tube("SPILL GUARD", "body", [(.10 * H, -W / 2 + .03, H + .20 * s), (.10 * H, W / 2 - .03, H + .20 * s)], .018 * s, 8))
-    for q in BOTH:                                                    # what it hangs by
-        hook(b, s, q * .28 * s, "body")
-    b.add(*(rbox("BUCKET BRACE", "body", (.05 * s, .07 * s, .44 * s), (.020 * s, q * .28 * s, .25 * s), .006, 1) for q in BOTH))
-    b.boxes += [((D, W, .12 * H), (D / 2, 0, .07 * H)), ((.10 * D, W, H), (.05 * D, 0, H / 2))]
+                    b.add(rbox("BUCKET TOOTH", "castiron", (.14 * e_, .06 * e_, .04 * e_), (x + .06 * e_, y, .012 * e_), 0, 0))
+        if v.near:                                                    # its bolts, in pairs
+            n = max(4, round(W / .42))
+            xb = min(D - .10 * e_, x - .105 * e_)
+            for y in np.linspace(-W / 2 + .16 * e_, W / 2 - .16 * e_, n):
+                b.add(*(nut((xb, y + a * .042 * e_, h), .016 * e_, "z", "castiron") for a in (BOTH if v.close else (0,))))
+    # the rim: a beam folded along the top of its back; the guard over it keeps stones off the machine
+    r0 = np.array(P[0])
+    b.add(rbox("BUCKET RIM", DARK, (.075 * e_, W, .075 * e_), (r0[0] - .030 * e_, 0, r0[1] - .038 * e_), .010 * e_ if v.close else 0, 2 if v.close else 0))
+    if v.near and kind != "open":
+        g = .17 * H * (1.35 if kind == "light" else 1)
+        w = .40 * W if kind != "light" else .46 * W
+        n = np.array([.10, 1.0]) * g
+        o = [(-w, 0), (w, 0), (w * .68, n[1]), (-w * .68, n[1])]
+        K_ = np.array([[0, .22, -.975], [1.0, 0, 0], [0, .975, .22]])        # it leans forward over the load
+        b.add(plate("SPILL GUARD", DARK, o, K_, -.006 * e_, .006 * e_, .002 if v.close else 0).moved(t=(r0[0] - .020 * e_, 0, r0[1] - .010)))
+        top = K_ @ np.array([0, n[1], 0]) + [r0[0] - .020 * e_, 0, r0[1] - .010]
+        b.add(rbox("SPILL GUARD", DARK, (.10 * e_, 2 * w * .69, .014 * e_), (top[0] + .042 * e_, 0, top[2]), .003, 1))
+        for y in np.linspace(-w * .60, w * .60, 4):
+            b.add(plate("GUARD RIB", DARK, [(r0[0] - .07 * e_, r0[1] - .04 * e_), (r0[0] - .02 * e_, r0[1] - .04 * e_), (top[0] - .008, top[2] - .01), (top[0] - .03 * e_, top[2] - .02)], SIDE, y - .007 * e_, y + .007 * e_, 0))
+    if v.near:                                                        # a folded beam along its back, wear strips under it and round its heel
+        Q = np.array(P[1:])
+        i = int(np.abs(Q[:, 1] - .62 * H).argmin())
+        A, B = Q[max(i - 1, 0)], np.array(P[0])
+        d = (B - A) / np.linalg.norm(B - A)
+        k = np.array([-d[1], d[0]])
+        c = A + d * .30 * np.linalg.norm(B - A)
+        z = .085 * H
+        o = [c - d * z * 1.7, c - d * z * .8 + k * z, c + d * z * .8 + k * z, c + d * z * 1.7]
+        b.add(plate("BUCKET BEAM", DARK, o, SIDE, -W / 2 + .004, W / 2 - .004, .008 * e_ if v.close else 0))
+        F_ = Q[(Q[:, 1] < .45 * H)]
+        F_ = np.concatenate([F_[:-1], [[D - .34 * e_, .018]]]) if kind != "open" else F_[F_[:, 0] < .3 * D]
+        if len(F_) > 2:
+            o = np.concatenate([offset(F_, -t), offset(F_, -t - .010 * e_)[::-1]])
+            o[:, 1] = np.maximum(o[:, 1], -.004)
+            for y in np.linspace(-W / 2 + .11 * W, W / 2 - .11 * W, max(4, round(W / .55))):
+                b.add(plate("WEAR STRIP", "castiron", o, SIDE, y - .045 * e_, y + .045 * e_, 0))
+    for q in BOTH:                                                    # what it hangs by: two brackets out of thick plate, right down its back
+        hook(b, s, q * .28 * s, DARK)
+        top = min(.66 * H, .62 * s)
+        S_ = np.array(P[1:])[np.array(P[1:])[:, 1].argsort()] if kind != "open" else np.array([(.04, 0), (.04, H)])
+        at = lambda z: float(np.interp(z, S_[:, 1], S_[:, 0])) - .5 * t if z < S_[-1, 1] else float(np.interp(z, [S_[-1, 1], H], [S_[-1, 0], P[0][0]])) - .5 * t      # noqa: E731 - the shell's back at a height
+        zs = np.linspace(.02, top + .08 * H, v.pick(12, 6, 3))
+        o = [(.004, .02), *((max(at(z), .010), z) for z in zs), (max(at(zs[-1]) - .10 * e_, .010), zs[-1]), (.004, min(top, .50 * s))]
+        b.add(plate("BUCKET BRACKET", DARK, o, SIDE, q * .28 * s - .035 * e_, q * .28 * s + .035 * e_, .004 if v.close else 0))
+    b.boxes += [((D, W, .12 * H), (D / 2, 0, .07 * H)), ((.10 * D, W, H), (.16 * D, 0, H / 2))]
     return b.done()
 
 
 def d_fill(v):
     b, (W, H, D, t, _s, what) = Bench(v), v.sizes
     P = np.array(side_view(H, D, 6))
-    P = np.concatenate([[[.12 * H, H * .93]], P[2:-1], [[D * .94, .035]]])
+    P = np.concatenate([[[.40 * D, H * .95]], P[1:-1], [[D * .94, .035]]])
     heap(b, what, P, W - 4 * t, .16 * H)
     return b.done()
 

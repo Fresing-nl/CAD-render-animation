@@ -69,8 +69,10 @@ def arms(v):
     """Both arms from the pin at 0 to the bucket's pin at (``long``, 0): thick plates with cast eyes, the tube between them with the rocker's ears."""
     L, h, w, t = v.long, v.high, v.wide / 2, v.thick / 2
     s = h / .34
-    o = rounded([(-.34 * h, -.34 * h), (.30 * L, -.44 * h), (.70 * L, -.52 * h), (L - .02, -.34 * h), (L + .34 * h, -.30 * h), (L + .30 * h, .32 * h), (.80 * L, .36 * h), (.57 * L, .84 * h), (.30 * L, .60 * h), (.40 * h, .37 * h), (-.36 * h, .34 * h)],
-                [.32 * h, 1.2 * s, 1.5 * s, .5 * s, .30 * h, .30 * h, 1.1 * s, .75 * s, 1.2 * s, .5 * s, .32 * h], pick(10, 9, 1))
+    k_ = L / 2.72                                                     # drawn from a real one, 2.72 m from pin to pin: straight below, a hump where the rocker's tube is, down to the bucket in a neck
+    e = .43 * h
+    o = rounded([(-e, -e), (.67 * k_, -.40 * h), (1.42 * k_, -.34 * h), (1.93 * k_, -.262 * k_), (2.36 * k_, -.20 * k_), (L + e * .9, -e), (L + e * .9, e), (2.36 * k_, .165 * k_), (2.02 * k_, .165 * k_), (1.52 * k_, .40 * k_), (1.24 * k_, .425 * k_), (.16 * k_, e * 1.05), (-e, e)],
+                [e, 2.0 * k_, .8 * k_, .22 * k_, .8 * k_, e, e, .5 * k_, .30 * k_, .26 * k_, .22 * k_, .6 * k_, e], pick(10, 9, 1))
     out, m, c = [], (.56 * L, .20 * s), (.52 * L, -.05 * s)
     for q in BOTH:
         out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.007, 0, 0), seg=1))
@@ -85,7 +87,7 @@ def arms(v):
         # hose clamps and pipes along the inner side
         zl = .30 * h
         out += X.few(X.pipe([(.10 * L, q * (w - t - .022), zl * .2), (.34 * L, q * (w - t - .022), zl), (.52 * L, q * (w - t - .022), zl * 1.5)], .012, .10), X.clamp((.26 * L, q * (w - t), zl * .72), (0, -q, 0), (1, 0, .3), 1, .03, .012))
-        out += X.few(X.seam((.30 * L, -.435 * h), (.30 * L, .60 * h), q * (w + t), q, .006)) if .3 < h < .5 else []
+        out += []
     r = .095 * s
     out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(36, 14, 6)).moved(t=(m[0], 0, m[1])))
     if X.near():

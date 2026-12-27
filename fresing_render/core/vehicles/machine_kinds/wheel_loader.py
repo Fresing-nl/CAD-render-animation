@@ -19,9 +19,9 @@ def plan(g) -> Plan:
     under = .45 * s + .05
     floor = 2 * r + .16
     waist = -wb / 2
-    room = (1.35 * min(1.1, s + .1), min(1.62, W * .62))
-    seat = (waist - .12 - room[0] / 2, 0.0)
-    deck = floor + .34 * (g.top - floor) + .02
+    room = (1.50 * min(1.12, .62 * s + .42), min(1.62, W * .585))
+    seat = (waist + .58 * s - room[0] / 2, 0.0)                      # its nose stands over the hinge: that is where one sees the bucket from
+    deck = floor + .43 * (g.top - floor) + .02
     back = seat[0] - room[0] / 2
     mounts = {"back": Mount((g.rear + .018, 0.0, under + .12), (-1, 0, 0), W * .20), "hood": Mount((back - .5 * s, 0.0, deck - .12 * k * (.5 * s - .035) / (back - .035 - g.rear - .45 * k) - .004), (0, 0, 1), W * .16)}
     return Plan(g.rear, r + .10 * s, under, floor, deck, seat, room, (g.ax, 0.0, g.az), min(W - 2 * g.w1 - .20, 1.15 * s), g.face, waist=waist, mounts=mounts, exhaust=(back - .30 * s, -.24 * s, deck - .04), solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (back, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
