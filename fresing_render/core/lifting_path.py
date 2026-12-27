@@ -366,10 +366,8 @@ class Checks:
         p = self.plan
         lim = p.limits
         rows = []
-        st = self.setup(values)
-        ro = LR.readout(self.rig, values, self.charts, st, load_kg=p.load_kg, contingency=p.contingency,
-                        hook_block_kg=p.hook_block_kg, rigging_kg=p.rigging_kg, limits=lim)
-        rows.append(self._c1(ro))
+        ro, c1 = self.use(values)
+        rows.append(c1)
         rows.append(self._c10(ro.gross))
         rows += self._supports(values, ro)
         if p.clearance is not None:
@@ -379,6 +377,14 @@ class Checks:
                 rows.append(grey("CLR", str(exc).rstrip(".").lower()))
         rows += self._rigging()
         return rows
+
+    def use(self, values: dict) -> tuple:
+        """(the readout, the C1 row) at one pose: the crane use alone, also beside the mouse (task 0852o)."""
+        p = self.plan
+        ro = LR.readout(self.rig, values, self.charts, self.setup(values), load_kg=p.load_kg,
+                        contingency=p.contingency, hook_block_kg=p.hook_block_kg, rigging_kg=p.rigging_kg,
+                        limits=p.limits)
+        return ro, self._c1(ro)
 
     # -- C1, C10 ---------------------------------------------------------------------------------------------------
     def _c1(self, ro) -> Row:
@@ -550,7 +556,10 @@ class Checks:
             row.limit = "WLL"
             what = worst.get("title") or chk.get("title", cid)
             why = leg_reason(worst, p.rig_legs)
-            if worst.get("use") is not None and why:
+            if worst.get("use") is not None and worst.get("side"):     # task 0833b: "Shackle A, pulled 42° sideways: …"
+                row.words = (f"{str(what).removesuffix(' WLL')}, {worst['side']} of its WLL – {_pct(worst['use'])} used, "
+                             f"{_limit_words(row.status, p.limits.rigging)}.")
+            elif worst.get("use") is not None and why:
                 row.words = f"{what}: {_pct(worst['use'])} of its WLL – {COLOUR[row.status]}: {why}."
             elif worst.get("use") is not None:
                 row.words = (f"{what}: {_pct(worst['use'])} of its WLL – "

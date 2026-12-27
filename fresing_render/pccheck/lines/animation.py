@@ -1593,6 +1593,95 @@ def queue_one_queue(ctx):
         queue.use_store("", pc=None)
 
 
+@line("queue.server", "Render on a server of your own: set up, words when it is not there, a picture there and back", "0.2.689",
+      requires=("import.crane",),
+      what="Task 0878b: a small render server is started on this PC, reachable from this PC only, in the check's own folder "
+           "(your own server and key are not touched). A wrong key is said in words; the right one says how many graphics "
+           "cards it has and that it has this version of the app; with Render on: The server a picture of the crane goes "
+           "there, is rendered by a second copy of the app and comes back, and nothing of it stays there; switched off it "
+           "is said in words; Remove deletes the key", order=1865)
+def queue_server(ctx):
+    import json
+    import subprocess
+
+    import bpy
+
+    from ...blender import ops_server, queue, server_link
+    from ...core import server_words as SW
+    if not server_link._online():
+        return "Blender may not go online on this PC, so nothing can be sent: not tried"
+    folder = os.path.join(ctx.work, "render_server")
+    root, apps = os.path.join(folder, "server"), os.path.join(folder, "apps.json")
+    os.makedirs(root, exist_ok=True)
+    python, tool = server_link._program()
+    here = os.path.dirname(tool)
+    receiver = [python, "-u", os.path.join(here, "receiver.py"), "--root", root]
+    with open(apps, "w", encoding="utf-8") as fh:
+        json.dump({ops_server.app_version(): {
+            "package": __package__.split(".pccheck")[0], "blender": bpy.app.version_string,
+            "command": [bpy.app.binary_path, "--background", "--disable-autoexec", "--python", os.path.join(here, "card.py"),
+                        "--"]}}, fh)
+    quiet = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0), "text": True, "encoding": "utf-8"}
+    key = subprocess.run([*receiver, "--new-key", "check"], capture_output=True, check=True, timeout=60, **quiet).stdout.strip()
+    before = os.environ.get("FRESING_SERVER_FILE")
+    os.environ["FRESING_SERVER_FILE"] = os.path.join(folder, "fresing_server.json")
+    queue.use_store(os.path.join(folder, "pc_queue", "queue.json"))
+    log = open(os.path.join(folder, "server.log"), "ab")
+    server = subprocess.Popen([*receiver, "--cards", "1", "--apps", apps, "--port", "0", "--keep-free", "0"],
+                              stdout=subprocess.PIPE, stderr=log, **quiet)
+
+    def says():
+        return SW.hello_lines(server_link.hello(), ops_server.app_version(), bpy.app.version_string)
+    try:
+        said = server.stdout.readline()
+        _check("port " in said, f"the server did not start: {said.strip() or 'no word'}")
+        address = f"127.0.0.1:{int(said.split('port ')[1].split(',')[0])}"
+        server_link.save(address, "a-wrong-key")
+        ok, words = says()
+        _check(not ok and "does not know this PC's key" in words[0], f"a wrong key: {words}")
+        server_link.save(address, key)
+        ok, words = says()
+        _check(ok and "1 graphics card" in words[0] and "your version" in words[1], f"the right key: {words}")
+        did = "; no picture (this Blender has no program of its own)"
+        if bpy.app.binary_path and os.path.isfile(bpy.app.binary_path):
+            scene = ctx.fresh(CRANE_A)
+            _small_output(scene.fresing)
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "Crane.blend"))
+            scene = bpy.context.scene
+            queue.on_load(scene)
+            server_link.set_on(True)
+            job = queue.add_job(scene, "STILL", quality="draft")
+            t0 = time.time()
+            queue.start(bpy.context)
+            _check(ops_server.server_runs(scene), "Start queue did not send it to the server")
+            _wait_queue(scene, 5)
+            queue.refresh(scene)
+            job = scene.fresing.queue[0]
+            _check(job.status == "DONE" and os.path.isfile(job.output), f"the picture: {job.status} – {job.message}")
+            ctx.metric("a picture there and back", time.time() - t0, "s")
+            runs = os.path.join(root, "users", "check", "runs")
+            _check(not os.path.isdir(runs) or not os.listdir(runs), "the finished render is still on the server")
+            did = "; a picture went there and came back"
+        server.kill()
+        server.wait(30)
+        ok, off = says()
+        _check(not ok and "does not answer" in off[0], f"a server that is off: {off}")
+        server_link.forget()
+        _check(not server_link.is_set_up() and not os.path.exists(server_link.state_path()), "Remove left the key there")
+        return words[0] + did
+    finally:
+        if server.poll() is None:
+            server.kill()
+            server.wait(30)
+        server.stdout.close()
+        log.close()
+        queue.use_store("", pc=None)
+        if before is None:
+            os.environ.pop("FRESING_SERVER_FILE", None)
+        else:
+            os.environ["FRESING_SERVER_FILE"] = before
+
+
 @line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.401",
       what="Task 0480d: the animation's steps as bars on the time line, packed into rows; the second step dragged "
            "later, the first made longer, both built again at once with your own key carried along; a G-code step's "
@@ -1819,6 +1908,52 @@ def anim_add_drag(ctx):
     K.forget()
     ctx.metric("a mouse move beside 60 keys", ms, "ms")
     return f"six drags = six clicks; nothing written before the release; a mouse move beside 60 keys {ms:.1f} ms"
+
+
+@line("anim.more_rows", "More rows on the time line: a row for everything in the film", "0.2.692",
+      what="Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time "
+           "line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with "
+           "its name, at 100, 125, 150 and 200 % text size and never over half the window", order=2516)
+def anim_more_rows(ctx):
+    from ...blender import anim_bars, animation, cameras, joints, ops_add_drag as D, ops_key_states as K, states
+    from ...core import add_drag, anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    scene.fresing.bars_view = "STATES"
+    j = _boom_joint(scene)
+    joints.set_value(j, 0.5)
+    states.save_pose(scene, "Up")
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    for kind, name, t in (("CAMERA", "Front", 0.0), ("POSE", "Up", 3.0), ("CAMERA", "Side", 3.0), ("TITLE", "", 0.0)):
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"'{name or kind}' at {t:g} s: {text}")
+    a = animation.active(scene)
+    for kind in ("SHOW", "JOINT", "MOTOR"):
+        b = a.blocks.add()
+        b.kind, b.joint, b.start, b.duration = kind, j.name, 3.0, 2.0
+    animation.resolve_times(a)
+    bars = anim_bars.state_bars(scene, a)
+    extras = anim_bars._extras(scene, a, bars)
+
+    def x_of(t):
+        return 40 + 175 * t
+    low = core.lay_out_states(bars, x_of, core.LOW - 27, extras=extras)
+    _check(low.hidden or low.unseen, "the low time line shows everything already")
+    said = []
+    for scale in (1.0, 1.25, 1.5, 2.0):
+        rows = core.rows_wanted(bars, extras, True, 175.0, scale)
+        high = core.more_height(rows, 27 * scale, 1440, scale)
+        lay = core.lay_out_states(bars, x_of, high - 27 * scale, scale, extras=extras)
+        _check(high <= 720 and not lay.hidden and not lay.unseen and lay.text,
+               f"at {scale * 100:.0f} %: {high} px, {lay.hidden} steps and {lay.unseen} other things left out")
+        said.append(f"{high} px at {scale * 100:.0f} %")
+    for height, want in ((30, True), (253, False)):
+        d = D.held(scene, ("POSE", "Up", ""), 8.0, D.Line(height=height))
+        _check((add_drag.NO_ROOM in d.ghost.words) == want, f"held over a time line of {height} px it says {d.ghost.words!r}")
+        d.leave()
+    K.forget()
+    return f"{rows} rows: " + ", ".join(said)
 
 
 @line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "0.2.681",

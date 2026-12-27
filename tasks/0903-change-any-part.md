@@ -37,7 +37,7 @@
 
 # 0903a – The way: slots on a cab or van
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, `[full run]` green (25 Dec 2026); queues when 0883e and 0887a are on `main`
 **Starts from:** `main`, then merge `claude/nice-davinci-nob6wi` (0883e, holds 0883a) and `claude/quirky-euler-9v0vp1` (0887a); queues when both are on `main`
 **Area:** new `core/vehicles/slots.py` (classes, rules), new folders `cab_parts/`, `van_parts/`; small hooks at the end of `truck_frame.py`, `van_frame.py`, `modular.py`; tests; `tasks/0903/PARTS-API.md`
 **Beside it:** 0885a changes the levels and triangle limits in `modular.py` and `truck_frame.py` (`LEVELS`, `BUDGET`, `pick`). Leave those lines alone; merge its pushes.
@@ -72,6 +72,42 @@
 **Measure:** 50 trucks with one cab and different parts: time, memory and shapes made, beside 50 alike.
 **Independent tester (yes, saved projects are touched):** 5,000 random sets of parts over trucks and vans: none crashes, none has two things in one place, each refusal is a sentence, older texts come back unchanged.
 **Done when:** note, tests, one green `[full run]`, report, queued. Nothing for the owner to click yet: no tour stop, no PC-check line.
+
+
+### Report 0903a (25 – 26 Dec 2026)
+
+**Made.** A cab or van has **slots**: named places with an outline, a zero and what stands behind them. A **part** is one file with a line `MODULE =`, found by itself. Two cabs (long distance round nose, building site) and two vans (large, small city) have their slots; 18 kinds of place are named in `core/vehicles/slots.py`. The parts there now are **plain ones of the right size, never met at random**: they prove the way, 0903b and c bring the real ones. The note is `tasks/0903/PARTS-API.md` (its examples run in a test), what is where `tasks/layout/0903a.md`.
+
+- **Openings belong to the bumper or hatch.** A bumper with other openings brings its own lamps; lamps made for another opening are refused in a sentence; headlamps and rear lamps can never be missing.
+- **Standard = nothing written.** Compared with the code before: 600 trucks + 600 vans, text, key, size, weight and pieces 0 different, 63 shapes to the triangle 0 different.
+- **Parts tilt with the cab, open with the door, stay on the frame.** Mounts move: the bull bar goes to the steel bumper's own plate.
+- **Never one shape per combination:** a changed vehicle is the type without its slots + a slice per slot that stayed + the parts, each shared.
+- Two checks for whoever writes a type or a part: `slots.check_type`, `slots.check_part`.
+
+**Measured** (4-core web machine, 50 in one scene, shapes kept on disk):
+
+| | working out + placing | cab and part shapes | meshes | memory |
+| --- | --- | --- | --- | --- |
+| Building-site truck, 50 alike | 8.1 + 1.1 s | 1 | 4.2 MB | +169 MB |
+| the same cab, 49 different sets | 6.5 + 4.8 s | 26 | 7.6 MB | +253 MB |
+| Large van, 50 alike | 11.0 + 0.6 s | 1 | 3.7 MB | +293 MB |
+| 50 different sets | 10.3 + 3.0 s | 27 | 6.6 MB | +296 MB |
+
+**The independent tester** (a subagent, Opus, had not written the code) made `tests/test_slots_random.py`: 5,000 random sets, no crash, every refusal a sentence, 720 older texts unchanged. He found, and this is mended:
+1. **Serious: with other headlamps the road stayed dark at night.** The one light a pair shares stood inside the nose. Now it is worked out from the vehicle as put together. Night pictures, mean brightness: large van with plain lamps 0.0003 → 0.035 (standard 0.034); site truck with the round-lamp bumper 0.008 → 0.035 (standard 0.042).
+2. A part that takes the headlamps' place and brings none is refused.
+3. A cab part and a van part of one name would have shared one shape: the key names the kind now.
+4. A side marker lamp under the wheel arch edge, a step and a tow bar in one place, a bare chassis that got shorter with another bumper, "lamps does not go". 5,000 sets once more after that: green.
+
+**Subagents:** that one. **Model:** Opus · High was right (geometry that has to fit, saved projects touched).
+**Runs:** three full runs on GitHub (two more were cancelled by a newer push while building). 51838421871 red: the note's camera example had not followed a change. 51847853572: no test failed, one piece ran into GitHub's 15 minutes, twice. The cause was not here but on `main`: `tests/test_parts_kinds.py` (parts library) takes 356 s and 44.5 was recorded. **Every full run could stop on it**; the real times are in `tools/ci_times.json` now. 51859229493 (commit 85fe837): **green**, 176 pieces, after one piece that hung while fetching the code was run again.
+
+**Taken along from merging 0883e and 0887a** (their own merge meets the same): `van_fit/plain.py` needs its own `lights`; `truck_rig.suspension` must skip axles that do not ask for `"lead"`; `looks.py` `KEYS` conflicts, both sides' rows stay.
+
+**Open, for the next ones**
+- 0885a (finer detail levels) was tried together with this one: its thinning broke the cut of a type into slices, mended here; the slots' tests pass on both. Whichever merges second needs nothing by hand.
+- 0903b, c: give a part a new `version` when its shape changes, else the shape kept on disk is shown. A random vehicle does not draw a part's own choices yet (0903d).
+- Older, not from here: changing the kind of a vehicle text with `change_said(truck, kind="van")` stops with an error (nothing in the app does that).
 
 # 0903b – The parts for the two truck cabs
 

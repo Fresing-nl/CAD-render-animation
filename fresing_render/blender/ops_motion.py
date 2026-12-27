@@ -2189,6 +2189,9 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        from . import ops_server
+        if ops_server.server_runs(context.scene):       # task 0878b
+            return ops_server.stop_tip(properties.now)
         if properties.now:
             return ("Stops the job that renders, at once; the frame being rendered is lost. The other jobs stay "
                     "waiting for Start queue. Render again on the stopped job's row goes on where a film stopped")
@@ -2200,6 +2203,13 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
             msg = queue.OWN_STOP_WORDS
         elif self.now:
             queue.kill(context.scene)
+            from . import ops_server
+            if ops_server.server_runs(context.scene):    # task 0878b: the first press; it ends when the server heard it
+                msg = "The server stops this job now. Stop now again: this PC does not wait for it"
+                context.scene.fresing.last_message = msg
+                self.report({"INFO"}, msg)
+                queue.redraw()
+                return {"FINISHED"}
             n = sum(1 for j in context.scene.fresing.queue if j.status == "WAITING")
             msg = "Stopped" + (f" – {plural(n, 'other job')} still {'waits' if n == 1 else 'wait'} for Start queue"
                                if n else "")

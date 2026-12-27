@@ -110,6 +110,10 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
   `pitch`, `roll` rad; `tail` = rows after the drive's end; `notes` = sentences for Build.
 - The text of a vehicle gets `"ride": {"class", "load", "firm", "lean", "stabiliser"}`, each only when changed; a preset may write
   `class` (CAR, TRUCK, CRANE, FORKLIFT) and `stabiliser` (0 … 1).
+- **Tyres (0847e):** `"ride": {"tyres": "HARD" | "NORMAL" | "SOFT"}` (missing = round) – `vehicle_tyres.put(rig, pressure)`. Then the vehicle stands lower by
+  `ride.squash` m (what its tyres give standing still) and `ride.contact[key]` = `(reach (n,), up (n, 3))`: hub to ground square to the ground, and
+  the ground's normal in the world. `r - reach` = how deep the tyre is pressed in. The tyre parts carry the modifier `FR tyre` while an animation is built.
+- **Motion blur (0847e):** the step's `drive_blur`; `vehicle_blur.apply(scene, f)` before a picture is rendered by anything new that renders a film.
 - **The wheels' turning (0847g):** `vehicle_drive.turn_wheels` is the last hook of every kind (`BAKE_HOOKS`). It reads the thing's keys as they are by then, and
   the `.travel` joints' – so whatever a hook before it does to height, lean or place is in the rolls; a new hook goes before it
   (`insert(0, …)`), never after. `core/vehicle_roll.rolled(place, plan, key, values, r)` = one wheel's angle per picture from the vehicle frame's places.

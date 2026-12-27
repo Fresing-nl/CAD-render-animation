@@ -91,7 +91,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 | Tab | What is there |
 | --- | --- |
-| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
+| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)); **Render server**: a computer of your own that renders for this PC ([how](#render-server)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |

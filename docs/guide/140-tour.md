@@ -91,9 +91,9 @@ without a graphics card the whole run took about 3.5 minutes (measured); on your
 and bigger pictures.
 
 **After an update** [What's new](#whats-new-start) offers **Update the Learning hub – 2 lesson models changed** (it
-names how many are new and changed). Such a hub holds only those projects: the panel says so and **Make the whole
-Learning hub** makes the rest. The stops that are new
-since the version you had say "– New" in the list, the changed ones "– Changed".
+names how many are new and changed). Such a hub holds only those projects: the panel says how many stops have no
+project yet, and **Make the whole Learning hub** makes the rest. The stops that are new since the version you had say
+"– New" in the list, the changed ones "– Changed".
 
 **More** (tester): **Run every stop by itself**, **Show the Learning hub's folder**, **Make the Learning hub
 again…**.

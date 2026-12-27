@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.688"
+__version__ = "0.2.693"
 
 _modules = []
 
@@ -179,6 +179,8 @@ def register():
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
     from .blender import vehicle_ride
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
+    from .blender import vehicle_tyres
+    vehicle_tyres.register()                 # task 0847e: its tyres squash (after a ride)
     from .blender import vehicle_drive
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
@@ -211,6 +213,8 @@ def register():
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import render_pace
     render_pace.register()                   # task 0567: Settings > Graphics card while rendering (get / set only)
+    from .blender import ops_server
+    ops_server.register()                    # task 0878b: the render server's fields (get / set only)
     from .blender import finish_view
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
@@ -636,6 +640,8 @@ def unregister():
     from .blender import vehicle_drive
     vehicle_drive.unregister()               # task 0847g
     from .blender import vehicle_ride
+    from .blender import vehicle_tyres
+    vehicle_tyres.unregister()               # task 0847e
     vehicle_ride.unregister()                # task 0847c
     drive.unregister()
     from .blender import xviews
@@ -663,6 +669,8 @@ def unregister():
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
+    from .blender import ops_server
+    ops_server.unregister()                  # task 0878b
     from .blender import render_pace
     render_pace.unregister()                 # task 0567
     from .blender import ops_settings
@@ -713,6 +721,8 @@ def unregister():
     measure.unregister()
     from .blender import item_window
     item_window.unregister()                 # task 0579b2: the item windows' picture timer and pictures
+    from .blender import test_drive
+    test_drive.unregister()                  # task 0916a: the pictures of its window
     from .blender import screens
     screens.unregister()                     # task 0579b0
     decals.unregister()

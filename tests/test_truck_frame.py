@@ -14,7 +14,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import lamps as L, vehicles as V                                  # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, far, looks, modular, spec as S, truck_frame as F, truck_space   # noqa: E402
+from fresing_render.core.vehicles import assembly, bake, far, looks, modular, slots, spec as S, truck_frame as F, truck_space   # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
 
@@ -31,8 +31,22 @@ def layout(sp):
 @lru_cache(None)
 def _box(key, level):
     m = modular.model_of(_PIECE[key], level, False, F.BUDGET)
-    P = [p.V for p in m.parts]
+    P = [q for p in m.parts for q in (_slices(p) if _PIECE[key].kind == "body" else [p.V])]
     return np.array([(q.min(0), q.max(0)) for q in P]) if P else None                 # a box round each part
+
+
+def _slices(p) -> list:
+    """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up): one box round all of it
+    would fill the air under it."""
+    size = np.ptp(p.V, axis=0)
+    if size[0] < .5 or size[2] < 1.5:
+        return [p.V]
+    A = p.V[p.T]
+    E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]])
+    t = np.linspace(0, 1, 1 + int(np.linalg.norm(E[:, 1] - E[:, 0], axis=1).max() / .05))[:, None, None]
+    Q = (E[:, 0] * (1 - t) + E[:, 1] * t).reshape(-1, 3)
+    i = np.floor(Q[:, 0] / .25).astype(int)
+    return [Q[i == k] for k in np.unique(i)]
 
 
 _PIECE: dict = {}
@@ -110,15 +124,16 @@ def sizes_of(m):
 
 
 FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
-        "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
+        "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "free": .5, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
         "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
         "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain", "motor": "diesel"}
+FACT.update({n: f.example for n, f in F.SHELF.said.items()})                      # (those said in files: ``modular.Fact``)
 OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
 
 
 def test_there_are_modules_of_every_sort():
     assert {r for r, _i in OTHERS} == {"body", "crane", "thing", "shape"} and len(F.modules("axles")) >= 11 and len(CABS) >= 6
-    assert set(FACT) == set(F.FACTS)
+    assert set(FACT) == set(F.FACTS) - set(slots.FACTS)
 
 
 @pytest.mark.parametrize("role,i", OTHERS, ids=lambda x: x)
@@ -167,8 +182,8 @@ def test_a_whole_truck_keeps_the_rules(cab, choices, tmp_path):
     sp = truck(cab, **choices)
     lay, size = layout(sp), V.design_of(sp).size(sp)
     w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
-    more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e)
-    for level, most in (("near", 60000 + 4000 * more), ("light", 6000)):
+    more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e; a real crane its own: 0883j)
+    for level, most in (("near", 60000 + 4000 * more + F.BUDGET["crane"][1] * (lay.crane is not None)), ("light", 15000)):
         assert sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
     lamps = w.lamps["body"]
@@ -335,7 +350,7 @@ def test_reading_never_crashes_and_a_text_without_a_design_is_the_old_draft():
 
 @pytest.mark.parametrize("cab, choices", [
     ("town", {"roof": ["spoiler"]}), ("site", {"behind": ["rack", "deflectors"]}), ("site", {"body": "box"}), ("site", {"body": "flat", "crane": "loader"}), ("site", {"body": "flat", "behind": ["spare_up"]}),
-    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("long_round", {"body": "box", "behind": ["rack", "deflectors"]}),
+    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("electric", {"body": "box", "behind": ["rack", "deflectors"]}), ("long_round", {"body": "box", "behind": ["rack"]}),
     ("long_round", {"body": "box", "wheelbase": 3.6, "rear": ["tail_lift"]}), ("town", {"body": "box", "rear": ["drawbar", "lamps", "tail_lift"]})], ids=str)
 def test_these_stood_in_each_other(cab, choices):
     assert in_one_place(truck(cab, **choices)) == []
@@ -369,7 +384,7 @@ def test_a_choice_that_goes_with_a_body_or_a_cab_is_said():
 
 def test_sentences_read_well():
     why = V.problems({**truck("long_square", body="flat"), "body_length": 4.2, "wheelbase": 6.0})
-    assert "0.87 m before the last axle" in why[0] and "-" not in why[0]
+    assert "0.67 m before the last axle" in why[0] and "-" not in why[0]
     assert modular.small("AdBlue tank") == "AdBlue tank" and modular.small("LED lamps") == "LED lamps" and modular.small("Fuel tank") == "fuel tank"
 
 

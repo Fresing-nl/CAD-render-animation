@@ -48,6 +48,8 @@ KEY_R = 5.0             # px: half a key's width as drawn (never more than half 
 KEY_HIT = 7.0           # px: a press this near a key's middle is on it
 KEY_HIT_NEXT = 3.0      # px: … at its right side, where the next move starts at that very moment
 START_W = 11.0          # px at a move's left end: a press there changes when the move starts
+MORE = 280.0            # px at UI scale 1: how high "More rows" makes the time line (more when its rows need more)
+LOW = 83.0              # px at UI scale 1: … and the app's own time line ("Fewer rows" when nobody knows what it was)
 EDGE_PX = 28.0          # px: a drag this near the time line's side scrolls it
 
 # what a step whose length is not its own says when its end is dragged (CLAUDE.md: refuse in words)
@@ -320,12 +322,16 @@ def _pack(bars: list[Bar], groups: list[int], near: float) -> list[int]:
 
 
 def state_rows(bars: list[Bar], room: float, px_per_s: float, scale: float = 1.0) -> list[int]:
-    """The row of every bar as States: a row per kind of track, else machine / camera / the rest, else all packed –
-    the first of them whose rows are tall enough for names; when none is, the one with the fewest rows."""
+    """The row of every bar as States: a row per track where the time line is high enough for full rows (task 0856f), else a
+    row per kind of track, else machine / camera / the rest, else all packed – the first of them whose rows are tall enough
+    for names; when none is, the one with the fewest rows."""
     if not bars:
         return []
     near = 2 * KEY_R * scale / max(px_per_s, 1e-6)
     heads = [HEADS.index(head(b)) if head(b) in HEADS else len(HEADS) for b in bars]
+    rows = _pack(bars, track_groups(bars), near)
+    if (max(rows) + 1) * (ROW_MAX + GAP) - GAP <= room / scale:
+        return rows
     best = None
     for groups in (heads, [group(b) for b in bars], [0] * len(bars)):
         rows = _pack(bars, groups, near)
@@ -335,6 +341,32 @@ def state_rows(bars: list[Bar], room: float, px_per_s: float, scale: float = 1.0
         if best is None or n < max(best) + 1:
             best = rows
     return best
+
+
+def track_groups(bars: list[Bar]) -> list[int]:
+    """A group per track, the machine first (``HEADS``), what has no track last."""
+    order = sorted({(HEADS.index(head(b)) if head(b) in HEADS else len(HEADS), b.track) for b in bars},
+                   key=lambda k: (k[0], tuple(map(str, k[1]))))
+    at = {track: i for i, (_h, track) in enumerate(order)}
+    return [at[b.track] for b in bars]
+
+
+def full_height(rows: int, scale: float = 1.0) -> float:
+    """The region's height in which ``rows`` rows stand with their names, as high as a row gets."""
+    return (TOP + BOTTOM + rows * ROW_MAX + max(0, rows - 1) * GAP) * scale
+
+
+def rows_wanted(bars: list[Bar], extras, states: bool, px_per_s: float, scale: float = 1.0) -> int:
+    """How many rows show everything: a row per track (States) or as Moves packs them, and those of what is no step."""
+    if not states:
+        return max(rows_of(bars), default=-1) + 1
+    near = 2 * KEY_R * scale / max(px_per_s, 1e-6)
+    return max(_pack(bars, track_groups(bars), near), default=-1) + 1 + max(rows_of(extras), default=-1) + 1
+
+
+def more_height(rows: int, header: float, window: float, scale: float = 1.0) -> int:
+    """How high "More rows" makes the time line's area: ``MORE``, or what its rows need, never over half the window."""
+    return int(min(max(MORE * scale, header + full_height(rows, scale)), window / 2))
 
 
 def rows_with(bars: list[Bar], extra_rows: int, room: float, px_per_s: float, scale: float = 1.0) -> tuple:
