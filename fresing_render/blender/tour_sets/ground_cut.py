@@ -9,7 +9,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("ground_cut", "Look into the ground", "test_ground_cut.step", added="next", order=619)
+@tour_set("ground_cut", "Look into the ground", "test_ground_cut.step", added="0.2.694", order=619)
 def build_ground_cut(b: Build):
     """The trencher's joints, a terrain, the ground cut open along with it, the film "Look into the trench"."""
     from mathutils import Matrix
@@ -51,5 +51,5 @@ stop("ground_cut", MOTION, "ground_cut", "The earth cut open",
      "Press Build & play. The trencher drives and the ground beside it slides open: you see the layers, the chain and the "
      "cables whole in the slot, a scale in metres and the line that says how deep the cable lies. In the panel, click "
      "another ground and another style of the marks. It shows how it works; it is no calculation.",
-     where=places.where("FRESING_PT_ground_cut"), animation="Look into the trench", play=True, since="next", check=_check_film,
+     where=places.where("FRESING_PT_ground_cut"), animation="Look into the trench", play=True, since="0.2.694", check=_check_film,
      order=989.7)

@@ -631,6 +631,22 @@
    "code": "e5ac763b5a8c8ba1"
   },
   {
+   "id": "lifting.winch_sea",
+   "title": "Lifting plan: a crane's winch at sea",
+   "since": "0.2.694",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Three small cranes on the app's own vessel in a rough sea, the same box of 2 t on each and the same lift: with the winch Off the hook goes up and down with the ship, Passive and Active hold it; a mode whose number is not known is refused by that number's name; the crane's own drum turns with the rope paid out",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_winch_sea",
+   "code": "56e5831702d10039"
+  },
+  {
    "id": "lifting.path",
    "title": "Lifting plan: lift path and the checks along it",
    "since": "0.2.269",
@@ -1738,6 +1754,22 @@
    "code": "39ac9a9319535a8a"
   },
   {
+   "id": "motion.track_stones",
+   "title": "Tracks over a stone and a plank",
+   "since": "0.2.694",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine with two tracks fast in its frame, the tracks made by the app: it is set up as a machine without pivots, drives over a stone, a plank and two small stones – the shoes give between the rollers, the machine climbs, balances and tips over without a jump – and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_stones",
+   "code": "270ef6c114e84473"
+  },
+  {
    "id": "motion.vehicle_presets",
    "title": "A vehicle preset, and a crane ready for the road",
    "since": "0.2.682",
@@ -2388,7 +2420,7 @@
   {
    "id": "motion.ground_cut",
    "title": "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film",
-   "since": "next",
+   "since": "0.2.694",
    "modes": [
     "full"
    ],
@@ -7448,6 +7480,24 @@
    "code": "cbeef854210121e2"
   },
   {
+   "id": "heavy.winch_sea",
+   "title": "Big machine: a crane's winch works against a rough sea in a 60 s film beside it",
+   "since": "0.2.694",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0858d: the app's vessel under the 3,000-part machine in a rough sea, a small test crane on her deck; a film of 1,500 pictures built and played with the crane's winch Off and then Active, and the crane posed with the winch on",
+   "expected": 60,
+   "shows": "What the winch adds to Build, to a played picture and to a posed joint in a big project (measured on the 4-core test machine: Build 0.4 s more, a played picture less than 1 ms more)",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_winch_sea",
+   "code": "51fae4f5267ad9e6"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -8334,6 +8384,7 @@
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
+  "lifting_winch_sea",
   "lifting_wrap",
   "lifting_wrap_across",
   "lifting_wrap_spreader",
@@ -8429,6 +8480,7 @@
   "motion_toolchange",
   "motion_track_drive",
   "motion_track_sets",
+  "motion_track_stones",
   "motion_tracks",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
@@ -8642,6 +8694,7 @@
    "lifting.two_hooks",
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
+   "lifting.winch_sea",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -8711,6 +8764,7 @@
    "motion.made_chains",
    "motion.track_sets",
    "motion.ground_cables",
+   "motion.track_stones",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
@@ -9056,7 +9110,8 @@
    "heavy.maker_crane",
    "heavy.bg_workshop",
    "heavy.crane_drag",
-   "heavy.soil"
+   "heavy.soil",
+   "heavy.winch_sea"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -9226,6 +9281,9 @@
    ],
    "heavy.soil": [
     "heavy.import"
+   ],
+   "heavy.winch_sea": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -9269,6 +9327,7 @@
     "lifting.two_hooks",
     "lifting.deck_cranes",
     "lifting.ship_own_cranes",
+    "lifting.winch_sea",
     "lifting.path",
     "lifting.zones",
     "lifting.plan",
@@ -9338,6 +9397,7 @@
     "motion.made_chains",
     "motion.track_sets",
     "motion.ground_cables",
+    "motion.track_stones",
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
@@ -9683,7 +9743,8 @@
     "heavy.maker_crane",
     "heavy.bg_workshop",
     "heavy.crane_drag",
-    "heavy.soil"
+    "heavy.soil",
+    "heavy.winch_sea"
    ],
    "tour": [
     "tour.build",
@@ -9816,6 +9877,7 @@
     "tour.vehicle_ride_car",
     "tour.track_sets",
     "tour.ground_cables",
+    "tour.track_stones",
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
@@ -9866,6 +9928,7 @@
     "tour.deck_cranes",
     "tour.lifting_own_gear",
     "tour.deck_crane_areas",
+    "tour.winch_sea",
     "tour.lifting_path",
     "tour.lifting_zones",
     "tour.lifting_plan",
@@ -10055,6 +10118,7 @@
    "lifting.two_hooks",
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
+   "lifting.winch_sea",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -10124,6 +10188,7 @@
    "motion.made_chains",
    "motion.track_sets",
    "motion.ground_cables",
+   "motion.track_stones",
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",

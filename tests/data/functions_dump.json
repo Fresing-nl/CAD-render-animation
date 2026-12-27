@@ -552,6 +552,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.track_stones",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -924,6 +925,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.track_stones",
 "machines.tracks",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
@@ -4763,6 +4765,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicle presets"
+},
+{
+"id": "machines.track_stones",
+"title": "Tracks that give with the ground: over stones, planks and kerbs, also without pivots",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "",
+"text": "The frame",
+"prop": "level",
+"guide": "track-stones",
+"tour": [
+"track_stones"
+],
+"pccheck": [
+"motion.track_stones"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Over stones"
 },
 {
 "id": "machines.track_drive",
@@ -8987,6 +9013,32 @@
 "short": "A-frame"
 },
 {
+"id": "lifting.winch_sea",
+"title": "A crane's winch against the ship's motion: Off, Passive, Active or Constant tension, over the seabed or another deck",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.lifting_sea_mode",
+"text": "",
+"prop": "",
+"guide": "winch-at-sea",
+"tour": [
+"winch_sea"
+],
+"pccheck": [
+"lifting.winch_sea"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",
@@ -11353,7 +11405,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -11381,7 +11433,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -11405,7 +11457,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
