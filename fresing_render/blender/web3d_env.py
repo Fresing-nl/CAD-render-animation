@@ -90,7 +90,7 @@ def fill_from_project(scene) -> None:
     """Set the panel's ticks from the project (the project itself does not change)."""
     w = scene.fresing.web3d
     for k, v in from_project(scene).items():
-        if k in ("quality", "auto", "haze_strength", "rain_strength", "haze", "rain", "sea_detail", "wake"):
+        if k in ("quality", "auto", "haze_strength", "rain_strength", "haze", "rain", "sea_detail", "wake", "sail"):
             continue
         setattr(w, "env_" + k, v)
 
@@ -448,7 +448,8 @@ def block(scene, ch: dict, model_min, model_max, floor: float) -> tuple[dict, di
             pictures[web3d_sea.DETAIL_PICTURE] = ("image/jpeg", web3d.jpeg(
                 np.repeat(np.flipud(sheet)[..., None], 3, axis=2), web3d_sea.DETAIL_QUALITY))
     from . import web3d_wake                 # task 0844a: the water behind the vessel – only with the tick and a wake
-    trail = web3d_wake.block(scene, sea) if ch.get("wake") else None
+    from . import web3d_sail
+    trail = web3d_wake.block(scene, sea, web3d_sail.goes(scene)) if ch.get("wake") else None
     if trail is not None:
         st["wake"], picture = trail
         if picture is not None:

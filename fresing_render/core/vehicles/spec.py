@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 FORMAT = 1
-GROUPS = {"van": "Vans", "truck": "Trucks", "trailer": "Trailers", "car": "Cars", "machine": "Machines on wheels"}
+GROUPS = {"van": "Vans", "truck": "Trucks", "bus": "Buses", "trailer": "Trailers", "car": "Cars", "machine": "Machines on wheels", "rail": "Trains"}
 STATES = ("AUTO", "OFF", "PARKED", "DRIVING", "BRAKING", "TURN_LEFT", "TURN_RIGHT", "HAZARD", "WORKING", "REVERSING")
 
 # Directive 96/53/EC, Annex I (weights and sizes in the EU), read on 23 Dec 2026 in the version of 31 Dec 2020:
@@ -75,10 +75,11 @@ class Number:
     unit: str = "m"
     shape: bool = True
     group: str = ""
+    fine: bool = False                  # any value between the steps too (an arm's angle); else a step of 1 or more means whole numbers (axles)
     sort = "number"
 
     def takes(self, v) -> bool:
-        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6 and (self.step < 1 or abs(v - round(v)) < 1e-6)
+        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6 and (self.fine or self.step < 1 or abs(v - round(v)) < 1e-6)
 
     def range(self) -> str:
         """From where to where it goes, in words."""
@@ -162,6 +163,7 @@ class Size:
     conditioned: bool = False           # a refrigerated body may be 2.60 m wide
     special: bool = False               # for loads that cannot be divided: on the road with a permit, wider or longer than Directive 96/53/EC allows
     long: bool = False                  # goes in a long combination, up to 25.25 m (``LONG``)
+    longer: float = 0.0                 # metres a long aerodynamic nose may be over the law's length (Directive 96/53/EC, article 9a, since 1 Sep 2020)
 
     @property
     def length(self) -> float:
@@ -210,6 +212,7 @@ class Design:
     hitch: Optional[Callable] = None
     fields: Optional[tuple] = None      # its own choices instead of its kind's
     frame: Optional[object] = None      # put together from modules: this answers what there is and what fits (truck_frame.Frame)
+    pose: Optional[Callable] = None     # as ``Kind.pose``; None = as its kind says
 
 
 _KINDS: dict = {}
@@ -390,7 +393,7 @@ def legal(sp: dict) -> list:
     def over(what, have, most):
         if have > most + 1e-4:
             out.append(f"{what}: {have:.2f} m, at most {most:.2f} m")
-    over("Too long", s.length, LEGAL["length"]) if hitch is None or hitch[0] != "fifth_wheel" else None
+    over("Too long", s.length, LEGAL["length"] + s.longer) if hitch is None or hitch[0] != "fifth_wheel" else None
     over("Too wide", s.width, LEGAL["conditioned" if s.conditioned else "width"])
     over("Too high", s.height, LEGAL["height"])
     if hitch is not None and hitch[0] == "fifth_wheel":
@@ -406,7 +409,7 @@ def legal(sp: dict) -> list:
     if len(row) > 2 and not long:
         out.append(f"Two trailers go together only in a long combination, up to {LONG['length']:.2f} m")
     over("Too long with its trailer" if len(row) == 2 else "Too long with its trailers", s.front - min(x + z.rear for (_v, x), z in zip(row, sizes)),
-         LONG["length"] if long else LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
+         LONG["length"] if long else LEGAL["articulated" if how == "fifth_wheel" else "road_train"] + s.longer)
     lays = [design_of(v).frame.layout(v) if design_of(v).frame is not None else None for v, _x in row]
     if long and all(lays):                                            # (what nobody loaded is empty)
         tonnes = sum(q.gross() for q in lays)
@@ -500,7 +503,7 @@ def _fit(sp: dict, keep: tuple = ()) -> dict:
 
 # --------------------------------------------------------------------------------------------- the text
 DEFAULTS = {"dirt": .25, "state": "AUTO", "seed": 0}
-_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made")        # what every vehicle has beside its fields
+_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made", "use")        # what every vehicle has beside its fields
 _COMMON = (*_FREE, "fmt", "kind")
 
 
@@ -514,6 +517,8 @@ def new(kind: str, **choices) -> dict:
     sp = change(sp, **{"design": _usual(kind), **choices})
     if k.plates and "plate" not in sp:
         sp["plate"] = paint.plate_text(sp["seed"])
+    if k.group == "machine" and "paint" not in choices and design_of(sp).colour:       # nobody paints a machine white (0889a)
+        sp["paint"] = {"scheme": "one", "c1": design_of(sp).colour}
     return _dated(sp)
 
 
@@ -563,10 +568,18 @@ def change_said(sp: dict, **choices) -> tuple:
     return _fit({**sp, **choices}, tuple(choices)), []
 
 
+AS_USUAL: set = set()                                                 # choices whose "standard" says nothing: it is not written (``slots.py``)
+
+
+def quiet(k: str, v) -> bool:
+    """Does this choice of a vehicle put together from modules say no more than that nobody chose?"""
+    return v is None or k in AS_USUAL and v == "standard"
+
+
 def write(sp: dict) -> str:
     """The text a project stores: short, always the same for the same vehicle."""
     auto = _framed(sp) is not None                                    # (None = automatic: not written)
-    return json.dumps({k: v for k, v in sp.items() if (k not in DEFAULTS or v != DEFAULTS[k]) and not (auto and v is None)}, sort_keys=True,
+    return json.dumps({k: v for k, v in sp.items() if (k not in DEFAULTS or v != DEFAULTS[k]) and not (auto and quiet(k, v))}, sort_keys=True,
                       separators=(",", ":"), ensure_ascii=False)
 
 
@@ -596,7 +609,7 @@ def read(text: str) -> Optional[dict]:
 def shape_key(sp: dict) -> str:
     """What the mesh depends on: equal keys share one shape. The version it was made with is part of it."""
     if _framed(sp) is not None:
-        return f"{sp['design']}.{sp.get('made', 1)} " + json.dumps({f.id: sp.get(f.id) for f in fields(sp) if f.shape and sp.get(f.id) is not None}, separators=(",", ":"), sort_keys=True)
+        return f"{sp['design']}.{sp.get('made', 1)} " + json.dumps({f.id: sp.get(f.id) for f in fields(sp) if f.shape and not quiet(f.id, sp.get(f.id))}, separators=(",", ":"), sort_keys=True)
     return f"{sp['design']}.{sp.get('made', 1)} " + " ".join(f"{f.id}={sp[f.id]}" for f in fields(sp) if f.shape)
 
 
@@ -635,9 +648,11 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     """The vehicle of this number. ``hold`` = what is held, one id or several: ``{"group": "truck"}``, ``{"kind": "van", "scheme":
     "white"}``, ``{"colours": ["RAL 5010", "RAL 3020", "RAL 9016"]}``, ``{"dirt": 0.1}``, ``{"cab": ("day", "sleeper")}``. One design, several, or how often each:
     ``{"design": "van_a"}``, ``("van_a", "van_b")``, ``{"van_a": 3, "van_b": 1}`` (kinds and fields take such numbers too). Only designs on
-    offer are drawn, unless one is held by its id."""
-    from . import paint
+    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``."""
+    from . import paint, truck_uses
     hold = dict(hold or {})
+    if {"use", "place"} & set(hold):
+        return truck_uses.random_truck(seed, hold)
 
     def held(n):
         v = hold.get(n)
@@ -660,6 +675,8 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])
     if unknown or kid is None:
         raise ValueError("No vehicle fits what is held")
+    if truck_uses.has(kid) and all(d.frame is not None for d in ks[kid]):
+        return truck_uses.random_truck(seed, hold, tuple(d.id for d in ks[kid]))
     k = get(kid)
     did = pick(seed, "design", [(d.id, weight("design", d.id, d.weight)) for d in ks[kid]]) or ks[kid][0].id
     d = design(did)

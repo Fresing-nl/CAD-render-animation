@@ -39,6 +39,7 @@ class Entry:
         self.pool = self.size = None                # ``_axis_of``: the axes it chooses from and their sizes
         self.k0 = None                              # … the one it takes with nothing clicked
         self.about = None                           # (point at the part's middle along k0, reach about it), own units
+        self.half = None                            # half the part's length along k0, own units (task 0851e)
         self.reach = None                           # how far the part reaches from each axis, own units (``reaches``)
 
     @property
@@ -65,6 +66,7 @@ class Entry:
             if len(self.verts):
                 k = self.k0
                 t = (self.verts - self.axes[k, :3]) @ self.d[k]
+                self.half = float(0.5 * (t.max() - t.min()))
                 self.about = (self.axes[k, :3] + self.d[k] * float(0.5 * (t.min() + t.max())), self._reach(k))
         self.full = full
         self.verts = self.tris = None               # (kept: the answers, not the mesh)

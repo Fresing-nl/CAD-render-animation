@@ -1,4 +1,4 @@
-"""The render server, the app's side (task 0878a; the panel is part b; hand-over note tasks/0878/SERVER-API.md).
+"""The render server, the app's side (task 0878a; the panel: ops_server.py, ui_server.py; hand-over note tasks/0878/SERVER-API.md).
 
 Nothing here reaches the network and nothing of it runs until a server is set up (``save``): then each copy of a project
 the queue makes gets a list of the files outside it beside it (``write_outside``: another project's copy cannot be asked
@@ -7,6 +7,7 @@ queue_runner.py. On the server ``put_paths`` points a copy's outside files at th
 
 from __future__ import annotations
 
+import contextlib
 import glob
 import json
 import os
@@ -20,7 +21,7 @@ import bpy
 
 from ..server import parts as P
 
-STATE = "fresing_server.json"                     # {"address", "key", "on"} in this user's settings folder
+STATE = "fresing_server.json"                     # {"address", "key", "on", "forget"} in this user's settings folder
 _SEEN = {"path": "", "online": True}              # asked while the app runs; it may be closing when they are needed
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -80,13 +81,31 @@ def set_on(on: bool) -> None:
     _write(dict(state(), on=bool(on)))
 
 
+def set_forget(on: bool) -> None:
+    """The server deletes the project's files too as soon as everything is back (task 0878b)."""
+    _write(dict(state(), forget=bool(on)))
+
+
 def is_set_up() -> bool:
     st = state()
     return bool(st.get("address") and st.get("key"))
 
 
+_HERE = [0]
+
+
+@contextlib.contextmanager
+def here():
+    """Task 0878b, "Render it on this PC": a start in here stays on this PC, the setting stays as it is."""
+    _HERE[0] += 1
+    try:
+        yield
+    finally:
+        _HERE[0] -= 1
+
+
 def is_on() -> bool:
-    return is_set_up() and bool(state().get("on"))
+    return not _HERE[0] and is_set_up() and bool(state().get("on"))
 
 
 OFFLINE = ("Blender may not go online (Edit > Preferences > System > Network > Allow Online Access), so nothing can be sent "
@@ -137,7 +156,7 @@ def queue_keys(ending: bool = False) -> dict:
             return {}
         raise RuntimeError(OFFLINE)
     return {"server": True, "app": sys.modules[__package__.rpartition(".")[0]].__version__,
-            "blender": bpy.app.version_string}
+            "blender": bpy.app.version_string, **({"server_forget": True} if state().get("forget") else {})}
 
 
 def goes_there(qdir: str) -> bool:
