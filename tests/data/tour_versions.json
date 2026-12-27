@@ -181,6 +181,11 @@
    "changed": "0.2.368",
    "fp": "1dda5aa018f21c3d"
   },
+  "ground_cut": {
+   "added": "0.2.694",
+   "changed": "",
+   "fp": "a2ea6cde79321bf8"
+  },
   "ground_drag": {
    "added": "0.2.629",
    "changed": "0.2.685",
@@ -556,6 +561,11 @@
    "changed": "",
    "fp": "b0698848376a5974"
   },
+  "trackstones": {
+   "added": "0.2.694",
+   "changed": "",
+   "fp": "20fa3127be5fb5ac"
+  },
   "under_water": {
    "added": "0.2.665",
    "changed": "",
@@ -630,6 +640,11 @@
    "added": "0.2.599",
    "changed": "0.2.604",
    "fp": "b96f92f24fb602a1"
+  },
+  "winch_sea": {
+   "added": "0.2.694",
+   "changed": "",
+   "fp": "2af6dd4e7485d9dd"
   },
   "workshop_crane": {
    "added": "0.2.465",

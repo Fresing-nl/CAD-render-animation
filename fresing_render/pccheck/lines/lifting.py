@@ -787,7 +787,7 @@ def lifting_deck_cranes(ctx):
     return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
 
 
-@line("lifting.winch_sea", "Lifting plan: a crane's winch at sea", "next",
+@line("lifting.winch_sea", "Lifting plan: a crane's winch at sea", "0.2.694",
       what="Three small cranes on the app's own vessel in a rough sea, the same box of 2 t on each and the same lift: with the "
            "winch Off the hook goes up and down with the ship, Passive and Active hold it; a mode whose number is not known is "
            "refused by that number's name; the crane's own drum turns with the rope paid out", order=268)

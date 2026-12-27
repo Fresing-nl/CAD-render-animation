@@ -4774,7 +4774,7 @@
 "motion.track_stones"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -9020,7 +9020,7 @@
 "lifting.winch_sea"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -11372,7 +11372,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -11400,7 +11400,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -11424,7 +11424,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

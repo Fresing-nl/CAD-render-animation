@@ -1650,7 +1650,7 @@ def motion_track_sets(ctx):
             f"{got['hangs'] * 1000:.0f} mm off the ground")
 
 
-@line("motion.track_stones", "Tracks over a stone and a plank", "next",
+@line("motion.track_stones", "Tracks over a stone and a plank", "0.2.694",
       what="The invented machine with two tracks fast in its frame, the tracks made by the app: it is set up as a machine without "
            "pivots, drives over a stone, a plank and two small stones – the shoes give between the rollers, the machine climbs, "
            "balances and tips over without a jump – and Stop puts it back",
@@ -3483,7 +3483,7 @@ def motion_drive_live_wheels(ctx):
     return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"
 
 
-@line("motion.ground_cut", "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film", "next", (F,),
+@line("motion.ground_cut", "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film", "0.2.694", (F,),
       what="The invented cable trencher on a terrain: the ground beside it slides open in the film, no piece of it hangs over the "
            "opening, the chain and the cables stand whole in front of the cut, the slot is as deep as the chain went; the saved "
            "project shows the same when it is opened again; rendered small (processor, draft): judge the layers, the scale "

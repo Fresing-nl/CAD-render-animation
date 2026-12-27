@@ -2369,7 +2369,7 @@ def heavy_soil(ctx):
             f"a picture {on:.0f} ms with it, {off:.0f} ms without")
 
 
-@line("heavy.winch_sea", "Big machine: a crane's winch works against a rough sea in a 60 s film beside it", "next", (H,),
+@line("heavy.winch_sea", "Big machine: a crane's winch works against a rough sea in a 60 s film beside it", "0.2.694", (H,),
       requires=("heavy.import",), expected=60,
       what="Task 0858d: the app's vessel under the 3,000-part machine in a rough sea, a small test crane on her deck; a film of "
            "1,500 pictures built and played with the crane's winch Off and then Active, and the crane posed with the winch on",

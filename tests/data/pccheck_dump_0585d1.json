@@ -633,7 +633,7 @@
   {
    "id": "lifting.winch_sea",
    "title": "Lifting plan: a crane's winch at sea",
-   "since": "next",
+   "since": "0.2.694",
    "modes": [
     "full"
    ],
@@ -1756,7 +1756,7 @@
   {
    "id": "motion.track_stones",
    "title": "Tracks over a stone and a plank",
-   "since": "next",
+   "since": "0.2.694",
    "modes": [
     "full"
    ],
@@ -2352,6 +2352,24 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.test_drive",
+   "title": "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller",
+   "since": "0.2.693",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at the start and drives 20 m, half with keys and half with a made-up controller; the seconds until one can drive",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_test_drive",
+   "code": "65210b4f904d24b8"
+  },
+  {
    "id": "motion.drive_live_wheels",
    "title": "Drive the car yourself: its wheels move while it is driven, and the film shows the same",
    "since": "0.2.691",
@@ -2370,7 +2388,7 @@
   {
    "id": "motion.ground_cut",
    "title": "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film",
-   "since": "next",
+   "since": "0.2.694",
    "modes": [
     "full"
    ],
@@ -5804,6 +5822,22 @@
    "code": "48b877cc9f62eff1"
   },
   {
+   "id": "anim.more_rows",
+   "title": "More rows on the time line: a row for everything in the film",
+   "since": "0.2.692",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856f: a film with a pose, two cameras, two joints at the same time and a title card – on the app's low time line not all of it shows and a drag names the button; at the height More rows gives, every row stands there with its name, at 100, 125, 150 and 200 % text size and never over half the window",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_more_rows",
+   "code": "49fe2e3fe57c062c"
+  },
+  {
    "id": "anim.add_list",
    "title": "Add to the animation: a film from plain clicks",
    "since": "0.2.671",
@@ -7416,7 +7450,7 @@
   {
    "id": "heavy.winch_sea",
    "title": "Big machine: a crane's winch works against a rough sea in a 60 s film beside it",
-   "since": "next",
+   "since": "0.2.694",
    "modes": [
     "heavy"
    ],
@@ -8169,6 +8203,7 @@
   "anim_bars",
   "anim_film_things",
   "anim_key_bars",
+  "anim_more_rows",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -8408,6 +8443,7 @@
   "motion_soil",
   "motion_spool",
   "motion_swivel",
+  "motion_test_drive",
   "motion_toolchange",
   "motion_track_drive",
   "motion_track_sets",
@@ -8731,6 +8767,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.test_drive",
    "motion.drive_live_wheels",
    "motion.ground_cut",
    "animation.hand_keys",
@@ -8940,6 +8977,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
    "anim.add_drag",
@@ -9053,6 +9091,9 @@
     "import.crane"
    ],
    "motion.drive_device": [
+    "import.crane"
+   ],
+   "motion.test_drive": [
     "import.crane"
    ],
    "render.gpu": [
@@ -9357,6 +9398,7 @@
     "motion.drive_live",
     "motion.drive_device",
     "motion.soil",
+    "motion.test_drive",
     "motion.drive_live_wheels",
     "motion.ground_cut",
     "animation.hand_keys",
@@ -9566,6 +9608,7 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.more_rows",
     "anim.add_list",
     "anim.film_things",
     "anim.add_drag",
@@ -9879,6 +9922,7 @@
     "tour.drive_device",
     "tour.soil_hand",
     "tour.ground_cut",
+    "tour.test_drive",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -10141,6 +10185,7 @@
    "motion.drive_live",
    "motion.drive_device",
    "motion.soil",
+   "motion.test_drive",
    "motion.drive_live_wheels",
    "motion.ground_cut",
    "animation.hand_keys",
@@ -10350,6 +10395,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.more_rows",
    "anim.add_list",
    "anim.film_things",
    "anim.add_drag",

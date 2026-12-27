@@ -70,7 +70,7 @@ fn(id="lifting.winch", order=1815, short="Winch numbers", title="A crane's winch
 fn(id="lifting.winch_sea", order=1817, short="Winch at sea", title="A crane's winch against the ship's motion: Off, Passive, "
    "Active or Constant tension, over the seabed or another deck", family="lifting", panel="FRESING_PT_lifting_equipment",
    button="fresing.lifting_sea_mode", guide="winch-at-sea", tour=("winch_sea",), pccheck=("lifting.winch_sea",),
-   since="next", workspaces=_LIFT)
+   since="0.2.694", workspaces=_LIFT)
 fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load per tilt angle, Hold the hook's height",
    family="lifting", panel="FRESING_PT_lifting_equipment", prop="hold", guide="a-frame",
    tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",

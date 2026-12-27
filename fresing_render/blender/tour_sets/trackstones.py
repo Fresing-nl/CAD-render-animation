@@ -9,7 +9,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("trackstones", "Tracks over stones", "test_chains.step", added="next", order=269)
+@tour_set("trackstones", "Tracks over stones", "test_chains.step", added="0.2.694", order=269)
 def build_trackstones(b: Build):
     from mathutils import Vector
 
@@ -47,5 +47,5 @@ stop("track_stones", MOTION, "trackstones", "Tracks over a stone and a plank",
      "Press Build & play. The shoes lie over the stone between two rollers, and the upper run gets tight. Then the stone lifts the "
      "machine: it climbs, balances and tips over slowly on the other side. The plank and the small stones only lift the shoes. "
      "This machine has no pivots: 4 Motion > Machines on track sets says No pivots.",
-     where=places.where("FRESING_PT_track_sets"), animation="Over stones", play=True, since="next", check=_check_track_stones,
+     where=places.where("FRESING_PT_track_sets"), animation="Over stones", play=True, since="0.2.694", check=_check_track_stones,
      auto="clip", order=677)

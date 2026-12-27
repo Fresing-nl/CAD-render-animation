@@ -160,16 +160,16 @@ fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'
 fn(id="motion.ground_cut", order=2329.9, task_ws=('animator', 'builder', 'video'), short="Ground cut", headline=True,
    title="Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
    family="motion", panel="FRESING_PT_ground_cut", prop="on", guide="look-into-the-ground", tour=("ground_cut",),
-   pccheck=("motion.ground_cut",), since="next",
+   pccheck=("motion.ground_cut",), since="0.2.694",
    manual_estimate=("use", 5400, "model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"))
 fn(id="motion.ground_layers", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Ground layers",
    title="Layers in the cut ground: six ready-made grounds as pictures, or up to five of your own; borders, the ground water", family="motion",
    panel="FRESING_PT_ground_cut", button="fresing.ground_ready", guide="look-into-the-ground-layers", tour=("ground_cut",),
-   pccheck=("motion.ground_cut",), since="next")
+   pccheck=("motion.ground_cut",), since="0.2.694")
 fn(id="motion.ground_marks", order=2329.94, task_ws=('animator', 'builder', 'video'), short="Ground marks",
    title="Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style", family="motion",
    panel="FRESING_PT_ground_cut", button="fresing.ground_style", guide="look-into-the-ground-marks", tour=("ground_cut",),
-   pccheck=("motion.ground_cut",), since="next")
+   pccheck=("motion.ground_cut",), since="0.2.694")
 # task 0916a: a vehicle on a drive ground with one click
 fn(id="motion.test_drive", order=2329.3, task_ws=('animator', 'builder', 'video'), short="Test drive", headline=True,
    title="Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
