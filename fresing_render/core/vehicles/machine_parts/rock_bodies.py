@@ -84,7 +84,7 @@ def truck(v):
         for s in BOTH:
             y = s * .72 * k
             c = at(k, [(3.015, 1.095), (3.056, .964), (3.148, .969), (3.310, 1.147), (3.310, 1.272), (3.136, 1.442), (3.012, 1.415)])
-            b.add(X.slab("WHEEL BLOCK", "body", soft(c, .02 * k, 3), SIDE, y - .15 * k, y + .15 * k, pick(.010, 0, 0), seg=1), S("BLOCK BRACKET", "blackpaint", at(k, [(2.96, 1.05), (3.06, 1.05), (3.06, 1.46), (2.96, 1.46)]), s * .72 - .17, s * .72 + .17, 0),
+            b.add(X.slab("WHEEL BLOCK", "body", soft(c, .02 * k, 8), SIDE, y - .15 * k, y + .15 * k, pick(.010, 0, 0), seg=1), S("BLOCK BRACKET", "blackpaint", at(k, [(2.96, 1.05), (3.06, 1.05), (3.06, 1.46), (2.96, 1.46)]), s * .72 - .17, s * .72 + .17, 0),
                   S("BLOCK STRAP", "blackpaint", at(k, [(3.0, 1.23), (3.325, 1.13), (3.325, 1.18), (3.0, 1.28)]), s * .72 - .155, s * .72 + .155, 0))
             yl = s * 1.30
             for u in (2.44, 2.83):
@@ -126,9 +126,9 @@ def truck(v):
         for s in BOTH:                                                # rubber before and behind the wheels
             b.add(rbox("MUD FLAP", "rubber", (.016, .70 * k, 1.10 * k), (-1.33 * k, s * 1.55 * k, 1.90 * k), 0, 0))
             b.add(rbox("FLAP HOLDER", "greypaint", (.62 * k, .06 * k, .06 * k), (-1.03 * k, s * 1.55 * k, 2.42 * k), 0, 0))
-    b.add(rbox("TANK", "body", (.42 * k, .46 * k, .78 * k), (1.10 * k, -1.24 * k, 2.93 * k), .03 * k if near else 0, 2))
+    b.add(rbox("TANK", "body", (.42 * k, .46 * k, .78 * k), (1.10 * k, -1.24 * k, 2.93 * k), .03 * k if near else 0, pick(5, 3, 1)))
     if near:
-        b.add(X.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .05), (0, .05)], pick(18, 8, 4)).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (1.10 * k, -1.24 * k, 3.31 * k)))
+        b.add(D.turned("TANK CAP", "blackpaint", [(0, 0), (.055, 0), (.055, .05), (0, .05)], pick(18, 8, 4)).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (1.10 * k, -1.24 * k, 3.31 * k)))
         for x_ in (-.45, .40):
             b.add(rbox("FILTER FOOT", "greypaint", (.06 * k, .84 * k, .24 * k), (x_ * k, -1.49 * k, 2.64 * k), 0, 0))
         for y in (-1.70, -1.28):                                      # the air cleaners, lying along
@@ -150,19 +150,26 @@ def truck(v):
         for s in BOTH:
             y = s * 2.10
             r((1.27, y, z0), (1.27, y, 3.52)), r((1.27, y, 3.42), (1.42, s * 2.40, 3.42), (1.42, s * 2.40, 2.96), (1.27, y, 2.96))
-            b.add(rbox("MIRROR", "blackpaint", (.09 * k, .30 * k, .44 * k), (1.45 * k, s * 2.42 * k, 3.19 * k), .03 * k, pick(3, 1, 1)), rbox("MIRROR GLASS", "mirror", (.008, .25 * k, .38 * k), (1.403 * k, s * 2.42 * k, 3.19 * k), 0, 0))
+            b.add(rbox("MIRROR", "blackpaint", (.09 * k, .30 * k, .44 * k), (1.45 * k, s * 2.42 * k, 3.19 * k), .03 * k, pick(5, 1, 1)), rbox("MIRROR GLASS", "mirror", (.008, .25 * k, .38 * k), (1.403 * k, s * 2.42 * k, 3.19 * k), 0, 0))
             r((1.66, s * 1.66, 2.93) if s > 0 else (1.66, s * 1.66, 3.3), (2.02, s * 1.72, 3.28))
-            b.add(X.turned("MIRROR", "blackpaint", [(0, -.05), (.10, -.04), (.13, 0), (0, 0)], pick(22, 10, 5)).moved(np.array([[0, -.94, .34], [1.0, 0, 0], [0, .34, .94]]), np.array([2.04, s * 1.72, 3.28]) * k))
+            b.add(D.turned("MIRROR", "blackpaint", [(0, -.05), (.10, -.04), (.13, 0), (0, 0)], pick(22, 10, 5)).moved(np.array([[0, -.94, .34], [1.0, 0, 0], [0, .34, .94]]), np.array([2.04, s * 1.72, 3.28]) * k))
         b.add(rbox("AERIAL MAST", "blackpaint", (.06 * k, .06 * k, 1.55 * k), (1.60 * k, -1.62 * k, 3.90 * k - .57 * k), 0, 0), tube("AERIAL", "blackpaint", [(1.60 * k, -1.62 * k, 4.1 * k), (1.60 * k, -1.62 * k, 4.60 * k)], .008, 5))
     # ---- between the axles: batteries on the left, fuel on the right
     for s in BOTH:
-        o = [(-2.50, .66), (-1.48, .66), (-1.42, .74), (-1.42, 1.70), (-2.50, 1.70)] if s > 0 else [(-2.50, .74), (-2.42, .66), (-1.52, .66), (-1.42, .80), (-1.42, 1.62), (-1.52, 1.70), (-2.42, 1.70), (-2.50, 1.62)]
+        o = [(-2.50, .605), (-1.48, .605), (-1.42, .69), (-1.42, 1.70), (-2.50, 1.70)] if s > 0 else [(-2.50, .70), (-2.42, .605), (-1.52, .605), (-1.42, .74), (-1.42, 1.62), (-1.52, 1.70), (-2.42, 1.70), (-2.50, 1.62)]
         b.add(S("BATTERY BOX" if s > 0 else "FUEL TANK", "greypaint", at(k, o), s * .98, s * 1.80, .015, 2), rbox("TANK BRACKET", "greypaint", (.60 * k, .40 * k, .16 * k), (-1.96 * k, s * .80 * k, 1.20 * k), 0, 0))
         if near and s > 0:
             for a, c in ((-2.44, -1.98), (-1.94, -1.48)):
                 b.add(X.slab("BOX DOOR", "blackpaint", soft(at(k, [(a, .74), (c, .74), (c, 1.62), (a, 1.62)]), .03 * k, 3), SIDE, 1.795 * k, 1.812 * k, pick(.004, 0, 0), seg=1), rbox("LATCH", "zinc", (.05, .012, .09), ((c - .07) * k, 1.815 * k, 1.18 * k), 0, 0))
         elif near:
             b.add(tube("FUEL CAP", "zinc", [(-1.70 * k, -1.60 * k, 1.68 * k), (-1.70 * k, -1.60 * k, 1.76 * k)], .06 * k, pick(18, 8, 4)), *(X.slab("TANK STRAP", "blackpaint", at(k, [(a, .64), (a + .06, .64), (a + .06, 1.72), (a, 1.72)]), SIDE, -1.806 * k, -1.79 * k, 0) for a in (-2.24, -1.74)))
+    # ---- behind them the gearbox's oil and air bottles, under the engine a plate that keeps stones off
+    b.add(S("OIL TANK", "greypaint", soft(at(k, [(-3.06, .74), (-2.98, .665), (-2.49, .665), (-2.49, 1.20), (-3.06, 1.20)]), .04 * k, 3), 1.18, 1.66, .012))
+    if near:
+        b.add(S("STONE GUARD", "greypaint", at(k, [(1.03, .665), (1.88, .665), (2.10, .84), (2.39, .935), (2.39, 1.02), (1.03, 1.02)]), -.50, .50))
+        for y in (-1.66,):
+            b.add(D.turned("AIR BOTTLE", "blackpaint", [(0, 0), (.10, .02), (.12, .06), (.12, .46), (.10, .50), (0, .52)], pick(22, 9, 5), 12).moved(np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]]), np.array([-3.04, y, .92]) * k), rbox("BOTTLE STRAP", "greypaint", (.05 * k, .27 * k, .27 * k), (-2.78 * k, y * k, .92 * k), 0, 0))
+        b.add(rbox("BOTTLE STRAP", "greypaint", (.33 * k, .20 * k, .05 * k), (-2.64 * k, -1.62 * k, 1.06 * k), 0, 0))
     # ---- the rear lamps on a bar across behind the frame
     b.add(rbox("REAR LAMP BAR", "greypaint", (.18 * k, 1.60 * k, .20 * k), (-4.99 * k, 0, 1.78 * k), 0, 0))
     if near:

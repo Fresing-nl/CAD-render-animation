@@ -205,6 +205,8 @@ def ribs(v):
         for q in BOTH:
             y = ey + q * .100 * k
             o = rounded([(ex - .085 * k, ez - .085 * k), (ex + .085 * k, ez - .085 * k), (ex + .19 * k, f.zb - .02 * k), (ex - .19 * k, f.zb - .02 * k)], [.08 * k, .08 * k, 0, 0], pick(7, 3, 1))
+            if not near and y > ey:                                   # (traffic sees one)
+                continue
             b.add(X.slab("CYLINDER EAR", "body", o, SIDE, *sorted((s * (y - .013 * k), s * (y + .013 * k))), pick(.004, 0, 0), seg=1))
         y0 = slope(f.zb - .075 * k) - .03 * k
         b.add(X.slab("CYLINDER EAR", "body", [(ex - .24 * k, f.zb - .055 * k), (ex + .24 * k, f.zb - .055 * k), (ex + .20 * k, f.zb + .004), (ex - .20 * k, f.zb + .004)], SIDE, *sorted((s * y0, s * (ey + .113 * k))), pick(.005, 0, 0), seg=1))

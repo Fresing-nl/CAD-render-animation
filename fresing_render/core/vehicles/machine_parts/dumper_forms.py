@@ -183,3 +183,45 @@ def reach(M, y, z, d=.006) -> float:
     """How far forward a skin comes at a place seen from the front."""
     q = M ^ m3.Manifold.cube((20, d, d), True).translate((0, y, z))
     return q.bounding_box()[3] if not q.is_empty() else M.bounding_box()[3]
+
+
+def turned(name, mat, prof, n=48, angle=32) -> Part:
+    """``earth_kit.turned`` with its light worked out from the profile: round all the way round, a bend of the profile sharp from ``angle`` degrees on."""
+    P = np.asarray(prof, float)
+    P = P[np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > 1e-7]
+    A, B = P, np.roll(P, -1, 0)                                       # stretch i runs from point i to the next
+    if np.sum(A[:, 0] * B[:, 1] - B[:, 0] * A[:, 1]) < 0:
+        P = P[::-1]
+        A, B = P, np.roll(P, -1, 0)
+    d = (B - A) / np.linalg.norm(B - A, axis=1)[:, None]
+    out = np.stack([d[:, 1], -d[:, 0]], 1)                            # the way each stretch faces
+    soft_ = (out * np.roll(out, 1, 0)).sum(1) > math.cos(math.radians(angle))      # at its first point it runs on from the stretch before it
+    size = np.linalg.norm(B - A, axis=1)
+
+    def at_(i, j):                                                    # the light at point i seen from stretch j
+        if not soft_[i]:
+            return out[j]
+        q = out[i] * size[i] + out[i - 1] * size[i - 1] if abs(size[i] - size[i - 1]) > 1e-9 else out[i] + out[i - 1]
+        return q / np.linalg.norm(q)
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    c, s = np.cos(a), np.sin(a)
+    V, N, T, k, i = [], [], [], 0, np.arange(n)
+    j = (i + 1) % n
+    for e in range(len(P)):
+        f = (e + 1) % len(P)
+        if A[e, 0] < 1e-9 and B[e, 0] < 1e-9:
+            continue
+        for (r, y), (nr, ny) in ((A[e], at_(e, e)), (B[e], at_(f, e))):
+            V.append(np.stack([r * c, np.full(n, y), r * s], 1))
+            N.append(np.stack([nr * c, np.full(n, ny), nr * s], 1))
+        if B[e, 0] > 1e-9:
+            T.append(np.stack([k + i, k + n + i, k + n + j], 1))
+        if A[e, 0] > 1e-9:
+            T.append(np.stack([k + i, k + n + j, k + j], 1))
+        k += 2 * n
+    V, N, T = np.concatenate(V), np.concatenate(N), np.concatenate(T)
+    w = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    if np.einsum("ij,ij->i", w, N[T[:, 0]] + N[T[:, 1]] + N[T[:, 2]]).sum() < 0:
+        T = T[:, ::-1]
+    u, back = np.unique(T.reshape(-1), return_inverse=True)
+    return Part(name, mat, V[u], back.reshape(-1, 3), N[u])
