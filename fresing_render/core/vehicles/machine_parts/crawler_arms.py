@@ -57,7 +57,7 @@ def rig(v, base) -> Rig:
             Put("crawler_towers", {"sizes": s, "wide": round(2 * y, 4)}, base, (v.arm[0] - A[0] * k, 0.0, 0.0), "arm")]
     rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, P(FOOT, q * y)), ("arms", P(HAND, q * y)), .068 * k) for q, t in ((1, "left"), (-1, "right"))]
     rams.append(Ram("tip", "Tipping cylinder", (base, P(SEAT)), ("rocker", P(TOP)), .078 * k))
-    lines = [hose(f"arm_hose_{i + 1}", "Hose to the arms", base, (base, P((-.96, 1.80), q * .20 * k)), (0, 0, 1), ("arms", P((-.62, 1.90), q * (y - (T + .030) * k))), (.9, 0, -.2), .016 * k, 1.15) for i, q in enumerate(BOTH)]
+    lines = [hose(f"arm_hose_{i + 1}", "Hose to the arms", base, (base, P((-.780, 1.725), q * .22 * k)), (.35, 0, .94), ("arms", P((-.62, 1.90), q * (y - (T + .030) * k))), (.9, 0, -.2), .016 * k, 1.15) for i, q in enumerate(BOTH)]
     a = v.height
     lo, hi = 0.0, UP
     for _i in range(40):
@@ -69,7 +69,7 @@ def rig(v, base) -> Rig:
 # --------------------------------------------------------------------------------------------- the shapes
 # one arm from the side, (x, z, how round the corner is): from the rear pin along the upper edge, over the knee, down to the bucket's pin and back below
 BEAM = [(-1.170, 2.010, .14), (-.930, 2.020, .10), (-.500, 1.945, .6), (.020, 1.880, .8), (.330, 1.790, .35), (.560, 1.660, .20), (.760, 1.720, .10), (.955, 1.660, .11), (.940, 1.420, .20), (.830, 1.060, .8), (1.060, .760, .5), (1.300, .430, .20), (1.520, .300, .12), (1.450, .140, .12),
-        (1.130, .195, .15), (.880, .560, .3), (.560, .800, .10), (.545, .985, .08), (.390, 1.000, .08), (.360, 1.190, .10), (-.030, 1.430, .5), (-.560, 1.600, .5), (-.920, 1.740, .12), (-1.170, 1.740, .13)]
+        (1.130, .195, .15), (.880, .560, .3), (.560, .800, .10), (.590, .970, .08), (.585, 1.190, .09), (.330, 1.290, .20), (-.030, 1.430, .5), (-.560, 1.600, .5), (-.920, 1.740, .12), (-1.170, 1.740, .13)]
 
 
 def M_(k, P, o=A):
@@ -87,30 +87,30 @@ def beams(v):
     (k,), y = v.sizes, v.wide / 2
     t, mat = T * k, "body"
     p = lambda q, yy=0.0: (float(M_(k, q)[0]), yy, float(M_(k, q)[1]))      # noqa: E731
-    o = line_(BEAM, k, pick(8, 3, 1))
+    o = line_(BEAM, k, pick(5, 2, 1))
+    if K.light():
+        o = M_(k, [(-1.17, 1.75), (-.03, 1.43), (.40, 1.0), (.56, .80), (1.13, .17), (1.5, .20), (1.3, .43), (.83, 1.1), (.95, 1.66), (.56, 1.66), (.02, 1.88), (-1.1, 2.0)])
     out = []
     for s in BOTH:
-        out.append(X.slab("LIFT ARM", mat, o, SIDE, s * y - t, s * y + t, pick(.007, 0, 0), seg=1))
+        out.append(X.slab("LIFT ARM", mat, o, SIDE, s * y - t, s * y + t, pick(.007, 0, 0), seg=1, angle=30))
         if not X.near():
             continue
         for q, r, e in ((A, .125, .020), (B, .110, .018), (M, .115, .012)):
-            out += X.boss("ARM EYE", p(q, s * y), t + e * k, r * k, edge=.006)
+            out += [X.turned("ARM EYE", mat, [(0, 0), (r * k, 0), (r * k, e * k - .004), (r * k - .005, e * k), (0, e * k)], pick(24, 9, 5)).moved(np.diag([1.0, w, w * 1.0]), p(q, s * y + w * t)) for w in (BOTH if K.close() or q == M else ())]
         out += X.pin("ARM PIN", p(A, s * y), t + .040 * k, .055 * k, 0, 60, side=(s,)) + X.pin("BUCKET PIN", p(B, s * y), t + .062 * k, .048 * k, s, 150, side=(s,))
         # the lifting cylinder's rod in a fork: an ear on each side of the arm
-        e = rounded(M_(k, [(.560, 1.260), (.370, 1.260), (.385, 1.015), (.555, 1.015)]), [.06 * k, .06 * k, .080 * k, .080 * k], pick(7, 3, 1))
+        e = rounded(M_(k, [(.610, 1.290), (.375, 1.290), (.385, 1.015), (.575, 1.015)]), [.06 * k, .06 * k, .080 * k, .080 * k], pick(5, 2, 1))
         out += [X.slab("CYLINDER EAR", mat, e, SIDE, *sorted((s * y + q * (t - .004), s * y + q * (t + .026 * k))), pick(.004, 0, 0), seg=1) for q in BOTH]
         out += X.pin("CYLINDER PIN", p(HAND, s * y), t + .040 * k, .040 * k, 0, 90, side=(s,))
-        out += X.pipe([(*p(q)[:1], s * (y - t - .020 * k), p(q)[2]) for q in ((-.60, 1.885), (-.02, 1.79), (.24, 1.70))], .013 * k, .15 * k)
+        out += X.pipe([(*p(q)[:1], s * (y - t - .020 * k), p(q)[2]) for q in ((-.60, 1.885), (-.02, 1.79), (.24, 1.70))], .013 * k, .15 * k) if K.close() else []
     for q, r in ((M, .082), ((.250, 1.500), .085)):
         x, _y, z = p(q)
-        out.append(X.turned("CROSS TUBE", mat, [(0, -y + t - .003), (r * k, -y + t - .003), (r * k, y - t + .003), (0, y - t + .003)], pick(38, 14, 6)).moved(t=(x, 0, z)))
+        out.append(X.turned("CROSS TUBE", mat, [(0, -y + t - .003), (r * k, -y + t - .003), (r * k, y - t + .003), (0, y - t + .003)], pick(30, 10, 5)).moved(t=(x, 0, z)))
         for s in BOTH:
             out += few(X.turned("CROSS TUBE", mat, [(.05 * k, -.002), ((r + .026) * k, -.002), ((r + .004) * k, .022 * k), (.05 * k, .022 * k)], 32).moved(np.diag([1.0, -s, -s * 1.0]), (x, s * (y - t), z)))
     if K.close():                                                     # grease lines go to the front pins
         for s in BOTH:
-            out.append(tube("PIPE", "blackpaint", K.through([(p(q)[0], s * (y - t - .008), p(q)[2]) for q in ((.25, 1.62), (.55, 1.50), (.80, 1.10), (1.05, .62), (1.27, .36))], .04), .005, 6))
-        for s in BOTH:                                                # the step on the arm's outer side
-            x, _y, z = p((.86, .74))
+            out.append(tube("PIPE", "blackpaint", K.through([(p(q)[0], s * (y - t - .008), p(q)[2]) for q in ((.25, 1.62), (.55, 1.50), (.80, 1.10), (1.05, .62), (1.27, .36))], .16), .005, 5))
     if v.klass and X.near():
         for s in BOTH:
             q = X.bold(v.klass, .150 * k)

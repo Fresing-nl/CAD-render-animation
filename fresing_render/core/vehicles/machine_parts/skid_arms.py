@@ -162,7 +162,8 @@ def arm(v):
         m.far = [plate("LIFT ARM", "body", M([(rear[0] - .07, rear[1]), (-1.2, 1.29), (-.05, .90), (PIN - .08, low), (PIN + .06, low), (.19, 1.06), (-1.2, 1.53)]), SIDE, -t, t, 0)]
         return m
     slot = M(outline(SLOT[straight], pick(6, 2, 1)))
-    out = [X.slab("LIFT ARM", "body", o, SIDE, *sorted((q * t, q * (t - e))), pick(.0035, 0, 0), seg=1, holes=[slot]) for q in BOTH]
+    a = X.slab("LIFT ARM", "body", o, SIDE, t - e, t, pick(.0035, 0, 0), seg=1, holes=[slot], both=False)
+    out = [a, a.mirrored()]
     c = cross(o)
     ring = c.offset(-.010 * k, X.m3.JoinType.Round, 2.0, 24) - c.offset(-.019 * k, X.m3.JoinType.Round, 2.0, 24)
     h0 = cross(slot)

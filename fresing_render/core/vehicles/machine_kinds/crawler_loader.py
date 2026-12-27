@@ -26,5 +26,5 @@ def plan(g) -> Plan:
 
 MODULE = Machine("crawler_loader", "Loader on steel tracks", None, kind=("crawler_loader", "Loader on steel tracks"), sizes=SIZES, plan=plan, steers=("skid",), tyres=("foam",), offered=False,
                  has={"body": ("crawler_body",), "drive": ("diesel",), "run": ("crawler_tracks",), "place": ("crawler_cab",), "arm": ("crawler_lift",), "tool": TOOLS},
-                 usual={"size": "22", "things": ("beacon",), "tool_teeth": "yes"}, colour="RAL 2011", about="Digs, pushes and loads where wheels would sink in.", often=.5,
-                 starts={"crawler_loader_22t": ("Loader on steel tracks, 22 t", {}), "crawler_loader_17t": ("Loader on steel tracks, 17 t", {"size": "17"})})
+                 usual={"size": "22", "things": ("beacon",)}, colour="RAL 2011", about="Digs, pushes and loads where wheels would sink in.", often=.5,
+                 starts={"crawler_loader_22t": ("Loader on steel tracks, 22 t", {"tool_teeth": "yes"}), "crawler_loader_17t": ("Loader on steel tracks, 17 t", {"size": "17", "tool_teeth": "yes"})})

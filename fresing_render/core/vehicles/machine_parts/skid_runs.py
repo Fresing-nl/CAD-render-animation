@@ -91,7 +91,7 @@ def tracks(v):
             for q in BOTH:
                 ps.append(rbox("TRACK TOOTH", "rubber", (.040, .020, .034), (0, q * .045, -.016), 0, 0).moved(np.array([[t[0], 0, o[0]], [0, 1.0, 0], [t[1], 0, o[1]]]), (c[0], 0, c[1])))
     (xi, zi, ri), (xs, zs, rs), (xj, zj, rj) = W
-    m = pick(44, 18, 8)
+    m = pick(42, 18, 8)
     # the sprocket: a hub with its motor, a ring of rollers between two plates
     T = 11
     if K.close():

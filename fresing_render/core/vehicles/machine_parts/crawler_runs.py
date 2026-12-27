@@ -50,26 +50,28 @@ def tracks(v):
     shoe = [X.slab("TRACK SHOE", "castiron", prof, SIDE, -b, b, e, seg=1)]
     if K.close():
         shoe += [X.slab("TRACK BOLT", "worn", K.circle(x * p, y, .015, 6), np.eye(3), HIGH + PLATE - .001, HIGH + PLATE + .011, 0) for x in (.03, .43) for y in (-.075, .075)][:4]
-        lk = rounded([(-.55 * p, -.030), (-.40 * p, -.046), (.10 * p, -.046), (.55 * p, -.036), (.55 * p, .032), (.30 * p, HIGH), (-.42 * p, HIGH), (-.55 * p, .034)], [.028, .015, .015, .030, .030, .02, .02, .028], 2)
-        shoe += [X.slab("TRACK LINK", "castiron", lk, SIDE, *sorted((s * .052, s * .080)), 0) for s in BOTH] + [tube("TRACK PIN", "worn", [(-.5 * p, -.090, 0), (-.5 * p, .090, 0)], .020, 8)]
+        lk = rounded([(-.55 * p, -.030), (-.40 * p, -.046), (.10 * p, -.046), (.55 * p, -.036), (.55 * p, .032), (.30 * p, HIGH), (-.42 * p, HIGH), (-.55 * p, .034)], [.028, 0, 0, .030, .030, 0, 0, .028], 1)
+        shoe += [X.slab("TRACK LINK", "castiron", lk, SIDE, *sorted((s * .052, s * .080)), 0) for s in BOTH] + [tube("TRACK PIN", "worn", [(-.5 * p, -.090, 0), (-.5 * p, .090, 0)], .020, 6)]
+        for a in shoe[1:5]:
+            a.T = a.T[(a.V[a.T][:, :, 2] > HIGH + PLATE).any(1)]
     else:
         shoe += [rbox("TRACK LINK", "castiron", (p * .96, .030, HIGH + .044), (0, s * .066, (HIGH - .044) / 2), 0, 0) for s in BOTH]
     for c, t, o in zip(at, ways, out_):
         Q = np.array([[t[0], 0, o[0]], [0, 1.0, 0], [t[1], 0, o[1]]])
         ps += [a.moved(Q, (c[0], 0, c[1])) for a in shoe]
     (xi, zi, ri), (xs, zs, rs), (xu, zu, ru), (xl, zl, rl), (xf, _z, _r) = W
-    n = pick(46, 18, 8)
+    n = pick(42, 18, 8)
     # the sprocket: a ring of teeth on a hub that stands out to the side with its cover and bolts
     T_ = 23
     if K.close():
-        a = np.linspace(0, 2 * math.pi, T_ * 8, endpoint=False)
+        a = np.linspace(0, 2 * math.pi, T_ * 6, endpoint=False)
         r = rs + .004 - .026 * (.5 - .5 * np.cos(T_ * a))
         o = np.stack([r * np.cos(a), r * np.sin(a)], 1)
     else:
         o = K.circle(0, 0, rs - .010, n)
-    ps.append(X.slab("SPROCKET", "worn", o, SIDE, -.034, .034, pick(.004, 0, 0), seg=1).moved(t=(xs, 0, zs)))
+    ps.append(X.slab("SPROCKET", "worn", o, SIDE, -.044, .044, pick(.004, 0, 0), seg=1).moved(t=(xs, 0, zs)))
     hub = rs - .062
-    ps.append(X.turned("DRIVE HUB", "greypaint", [(0, -b * .8), (hub * .8, -b * .8), (hub * .8, -.04), (hub, -.04), (hub, .075), (hub * .93, .085), (hub * .90, .100), (hub * .74, .110), (hub * .71, b * .62), (hub * .66, b * .66), (hub * .42, b * .67), (hub * .38, b * .74), (0, b * .74)], n, 30).moved(t=(xs, 0, zs)))
+    ps.append(X.turned("DRIVE HUB", "greypaint", [(0, -b * .8), (hub * .8, -b * .8), (hub * .8, -.05), (hub, -.05), (hub, .075), (hub * .93, .085), (hub * .90, .100), (hub * .74, .110), (hub * .71, b * .62), (hub * .66, b * .66), (hub * .42, b * .67), (hub * .38, b * .74), (0, b * .74)], n, 30).moved(t=(xs, 0, zs)))
     ps += few([X.screw((xs + hub * .84 * math.cos(c), .100, zs + hub * .84 * math.sin(c)), (0, 1, 0), .022, "zinc", washer=False) for c in np.arange(16) * 2 * math.pi / 16],
               [X.screw((xs + hub * .54 * math.cos(c), b * .67, zs + hub * .54 * math.sin(c)), (0, 1, 0), .018, "zinc", washer=False) for c in np.arange(10) * 2 * math.pi / 10])
     # the idler: a dished wheel with a raised middle between the rails
@@ -85,7 +87,7 @@ def tracks(v):
     for i, x in enumerate(xx):
         fl = rr + .020
         prof = [(0, -.115), (rr, -.115), (rr, -.050), (fl, -.044), (fl, -.030), (rr * .8, -.022), (rr * .8, .022), (fl, .030), (fl, .044), (rr, .050), (rr, .115), (0, .115)] if K.close() else [(0, -.115), (rr, -.115), (rr, .115), (0, .115)]
-        ps.append(X.turned("ROLLER", "greypaint", prof, pick(26, 10, 6), 30).moved(t=(x, 0, zr)))
+        ps.append(X.turned("ROLLER", "greypaint", prof, pick(18, 8, 6), 30).moved(t=(x, 0, zr)))
         ps.append(tube("ROLLER PIN", "castiron", [(x, -.150, zr), (x, .150, zr)], .032, pick(12, 6, 4)))
     ru_ = zu + ru - TREAD
     ps.append(X.turned("ROLLER", "greypaint", [(0, -.10), (.075, -.10), (.075, -.045), (.088, -.040), (.088, .040), (.075, .045), (.075, .10), (0, .10)], pick(28, 12, 6), 30).moved(t=(xu, 0, ru_ - .075)))
@@ -106,7 +108,7 @@ def tracks(v):
     ps.append(tube("ROLLER PIN", "castiron", [(xu, -.150, ru_ - .075), (xu, .110, ru_ - .075)], .030, pick(14, 6, 4)))
     if K.close():
         for x in xx:                                                  # the rollers' screws, the cover over the tensioner, a step
-            ps += X.screw((x - .05, .152, zt - .010), (0, 1, 0), .020, "zinc", washer=False) + X.screw((x + .05, .152, zt - .010), (0, 1, 0), .020, "zinc", washer=False)
+            ps += X.screw((x - .05, .152, zt - .010), (0, 1, 0), .020, "zinc", washer=False)
         xa, xb = xi - ri * .62 - .52 * q, xi - ri * .62 - .16 * q
         ps.append(X.pressed("TENSIONER COVER", "greypaint", [(xa, zt + .035 * q), (xb, zt + .035 * q), (xb, zt + .165 * q), (xa, zt + .165 * q)], .02, SIDE, h - .004, h + .010, (0, .006), 5, 2))
         for x in (xa + .03, xb - .03):

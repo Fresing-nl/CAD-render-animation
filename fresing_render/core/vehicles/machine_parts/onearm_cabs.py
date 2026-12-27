@@ -76,7 +76,8 @@ def frame(m, v, g):
     n = pick(9, 3, 1)
     inner = rounded(*shape(v, g, WIN), n)
     big = K.grown(inner, .022 * k)
-    m.parts.append(X.slab("CAB HOOP", "blackpaint", o, SIDE, y1 - .055 * k, y1, pick(.010, 0, 0), seg=pick(2, 1, 1), holes=[big]))
+    if X.near():
+        m.parts.append(X.slab("CAB HOOP", "blackpaint", o, SIDE, y1 - .055 * k, y1, pick(.010, 0, 0), seg=pick(2, 1, 1), holes=[big]))
     M = X.cushion(o, 0, SIDE, y0, y0 + .055 * k, (.012 * k, 0), 1, pick(4, 1, 1)) - prism(cross(inner), SIDE, -2, 2)
     m.parts.append(solid("CAB HOOP", "blackpaint", M, 32))
     m.parts += X.pane("SIDE", inner, (np.stack([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]], 1), np.array([0, y0 + .010, 0])))
@@ -131,12 +132,15 @@ def roof(m, v, g):
     k, q = g.k, g.y / Y
     y0, y1 = (Y0 - .008) * q, (Y1 - .002) * q
     C, R = shape(v, g, ROOF)
+    if K.light():
+        m.parts.append(X.slab("ROOF", "body", g.M([(-.34, 1.90), (-.56, 1.95), (-1.2, 1.999), (-1.82, 1.99), (-1.82, 1.88), (-1.48, 1.84), (-1.44, 1.95), (-.90, 1.96), (-.45, 1.75)]), SIDE, y0, y1, 0))
     e = .030 * k
     M = X.cushion(C, R, SIDE, y0, y1, e, pick(8, 3, 1), pick(6, 2, 1))
     xa, xb = C[:, 0].min(), C[:, 0].max()
     r = .085 * k
     M = M ^ prism(cross(rounded([(xa, y0), (xb, y0 + .035 * k), (xb, y1 - .035 * k), (xa, y1)], [r, r * .7, r * .7, r], pick(9, 3, 1))), TOP, 0, 4)
-    m.parts.append(X.true(solid("ROOF", "body", M, 32), X.Curve(C, R, SIDE, y0, y1, e)))
+    if not K.light():
+        m.parts.append(X.true(solid("ROOF", "body", M, 32), X.Curve(C, R, SIDE, y0, y1, e)))
     top = K._ccw(rounded(C, R, 24))
     up = lambda x: float(max(z for a, b in zip(top, np.roll(top, -1, 0)) for z in [np.interp(x, sorted((a[0], b[0])), [a[1], b[1]] if a[0] <= b[0] else [b[1], a[1]])] if min(a[0], b[0]) - 1e-9 <= x <= max(a[0], b[0]) + 1e-9))      # noqa: E731
     if X.near():
@@ -165,16 +169,16 @@ def roof(m, v, g):
 
 
 def mirror(m, v, g):
-    """One on the right front post, on its arm."""
+    """One on the left front post, clear of the door."""
     if not X.near():
         return
     k, q = g.k, g.y / Y
-    x, z = g.S((-.345, 1.300))
-    y = Y0 * q
-    m.parts += [tube("MIRROR ARM", "blackpaint", K.through([(x - .02 * k, y + .01, z), (x + .085 * k, y - .030 * k, z + .010 * k), (x + .110 * k, y - .140 * k, z + .010 * k)], pick(.02, .06, 1)), .0085 * k, pick(10, 6, 4))]
-    w = K.against((x + .110 * k, y - .150 * k, z - .02 * k), (-1, .28, 0))
+    x, z = g.S((-.372, 1.480))
+    y = Y1 * q - .085 * k
+    m.parts += [tube("MIRROR ARM", "blackpaint", K.through([(x - .02 * k, y, z), (x + .080 * k, y + .015 * k, z + .010 * k), (x + .110 * k, y + .150 * k, z + .010 * k), (x + .110 * k, y + .200 * k, z - .02 * k)], pick(.02, .06, 1)), .0085 * k, pick(10, 6, 4))]
+    w = K.against((x + .095 * k, y + .215 * k, z - .06 * k), (-1, -.30, 0))
     o = [(-.062 * k, -.115 * k), (.062 * k, -.115 * k), (.062 * k, .115 * k), (-.062 * k, .115 * k)]
-    m.parts += [K.laid(X.pressed("MIRROR", "plastic", o, .030 * k, K.FLAT, -.040 * k, 0, (.026 * k, .003), pick(7, 3, 1), pick(5, 2, 1)), w), K.laid(X.slab("MIRROR GLASS", "mirror", K.grown(rounded(o, .030 * k, pick(6, 2, 1)), -.006), K.FLAT, 0, .001, 0), w)]
+    m.parts += [K.laid(X.pressed("MIRROR", "plastic", o, .030 * k, K.FLAT, -.040 * k, 0, (.020 * k, .003), pick(7, 3, 1), pick(5, 2, 1)), w), K.laid(X.slab("MIRROR GLASS", "mirror", K.grown(rounded(o, .030 * k, pick(6, 2, 1)), -.006), K.FLAT, 0, .001, 0), w)]
 
 
 @drawn
@@ -192,7 +196,10 @@ def cab(v):
     F = lambda z: float(np.interp(z, [.66 * k, 1.8 * k], [g.S((-.290, 0))[0], g.S((-.470, 0))[0]]))      # noqa: E731
     c = SimpleNamespace(k=CLOSED, x0=x0, x1=x1, w=(Y1 - Y0) / 2 * q - .030 * k, z0=z0, zf=v.floor, zr=zr, front=F, back=lambda z: x0 + .02)
     n = Model([])
-    inside(n, c, v)
+    if K.light():
+        n.parts.append(rbox("SEAT", "vinyl", (.14, .46, .80), ((x0 + x1) / 2 - .18, 0, v.floor + .62), 0, 0))
+    else:
+        inside(n, c, v)
     m.parts += [p.moved(t=(0, y, 0)) for p in n.parts]
     for i, d in n.doors.items():
         m.doors[i] = Door((d.pivot[0], d.pivot[1] + y, d.pivot[2]), d.how, d.far)

@@ -69,7 +69,7 @@ def rig(v, base) -> Rig:
             Put("onearm_feet", {"sizes": (round(k, 4),), "wide": round(2 * y, 4)}, base, (v.arm[0] - R[0] * k, 0.0, 0.0), "arm")]
     rams = [Ram("raise_right", "Lifting cylinder", (base, P(G, -y)), ("arms", P(H, -y)), .050 * k)]
     rams += [Ram(f"tip_{t}", f"Tipping cylinder, {t}", ("arms", P(KNEE, s * y)), ("bucket", (lever[0], s * y, lever[1])), .030 * k) for s, t in ((1, "left"), (-1, "right"))]
-    lines = [hose(f"arm_hose_{i + 1}", "Hose to the arm", base, (base, P((-1.90 - .05 * i, 1.12), -y + (T + .035) * k)), (0, 0, 1), ("arms", P((-2.02 + .045 * i, 1.46 - .012 * i), -y + (T + .012) * k)), (-.6, 0, .8), .0105 * k, 1.12) for i in range(2)]
+    lines = [hose(f"arm_hose_{i + 1}", "Hose to the arm", base, (base, P((-1.930 - .06 * i, 1.502 - .014 * i), -.200 * y / Y)), (0, -.2, 1), ("arms", P((-1.800 - .06 * i, 1.462 + .024 * i), -y + T * .55 * k)), (.1, 0, 1), .0115 * k, 1.12) for i in range(2)]
     top = angle_for(v, v.height)
     moves = [Move("raise", "Arm up", 0.0, round(top, 1), "°", .5, round(angle_for(v, .26 * k), 1)), MOVES[1]]
     return Rig(moves, nodes, puts, rams, lines, ("bucket", (pin[0] + out, 0.0, 0.0)), [("arms", pin), ("arms", P((-.20, 1.11)))])
@@ -86,17 +86,18 @@ def shaped(P, k, low):
     """The outline as it is on this machine; the bucket's pin stays at its height, whatever the size."""
     P = np.array(P)
     P[:, 1] += np.clip((.52 - P[:, 1]) / (.52 - PZ), 0, 1) * (low - PZ)
-    return (outline(P, pick(8, 3, 1)) - R) * k
+    return (outline(P, pick(5, 2, 1)) - R) * k
 
 
 def cheeks(name, mat, o, y, t, e, shut, open_):
     """A box of two cheeks with a plate all round between them, ``open_`` = where there is none."""
-    out = [X.slab(name, mat, o, SIDE, *sorted((y + q * t, y + q * (t - e))), pick(.004, 0, 0), seg=1) for q in BOTH]
+    a = X.slab(name, mat, o, SIDE, t - e, t, pick(.004, 0, 0), seg=1, both=False)
+    out = [a.moved(t=(0, y, 0)), a.mirrored().moved(t=(0, y, 0))]
     c = cross(o)
     ring = c.offset(-shut, X.m3.JoinType.Round, 2.0, 24) - c.offset(-shut - e, X.m3.JoinType.Round, 2.0, 24)
     for a in open_:
         ring = ring - cross(a)
-    return out + [K.sheet(name + " WEB", mat, q, SIDE, y - t + e - .002, y + t - e + .002, 0) for q in ring.simplify(pick(.0012, .005, .01)).decompose()]
+    return out + [K.sheet(name + " WEB", mat, q, SIDE, y - t + e - .002, y + t - e + .002, 0) for q in ring.simplify(pick(.0025, .008, .02)).decompose() if q.area() > 2e-4]
 
 
 @drawn
@@ -111,19 +112,19 @@ def beam(v):
         m.far = [plate("LIFT ARM", mat, M([(-2.33, 1.5), (-1.9, 1.02), (-.3, .68), (-.18, .2), (.1, .1), (-.09, 1.05), (-.5, 1.13), (-2.13, 1.68)]), SIDE, -t, t, 0)]
         return m
     front = M([(-.150, .930), (-.150, .30), (-.05, .26), (-.05, 0), (.4, 0), (.4, .930)])
-    out = cheeks("LIFT ARM", mat, o, 0, t, e, .012 * k, [front, M([(-1.95, .7), (-1.02, .7), (-1.02, 1.0), (-1.30, 1.06), (-1.95, 1.06)]), M([(-2.6, 1.40), (-2.12, 1.40), (-2.12, 1.8), (-2.6, 1.8)])])
+    out = cheeks("LIFT ARM", mat, o, 0, t, e, .012 * k, [front, M([(-2.0, .7), (-.90, .7), (-.90, 1.03), (-1.30, 1.10), (-2.0, 1.10)]), M([(-2.6, 1.40), (-2.12, 1.40), (-2.12, 1.8), (-2.6, 1.8)])])
     out += cheeks("LIFT ARM", mat, shaped(LEFT, k, low), yl, TL * k, .010 * k, .012 * k, [front])
     for (a, b), r, h in ((R, .070, t), ((PIN, low), .050, t), (H, .052, t)):
         x, _y, z = p(a, b)
-        out += [eye("ARM EYE", (x, q * h, z), q, r * k, .010 * k, mat) for q in BOTH]
+        out += [eye("ARM EYE", (x, q * h, z), q, r * k, .010 * k, mat) for q in (BOTH if r == .070 else (-1,))]
     x, _y, z = p(PIN, low)
-    out += [eye("ARM EYE", (x, yl + q * TL * k, z), q, .050 * k, .009 * k, mat) for q in BOTH]
+    out += [eye("ARM EYE", (x, yl + TL * k, z), 1, .050 * k, .009 * k, mat)]
     out += X.pin("ARM PIN", p(*R), t + .030 * k, .034 * k, -1, 70) + X.pin("BUCKET PIN", p(PIN, low), t + .018 * k, .026 * k, -1, 150, side=(-1,)) + X.pin("BUCKET PIN", p(PIN, low, yl), TL * k + .018 * k, .026 * k, 1, 150, side=(1,))
     out += X.pin("CYLINDER PIN", p(*KNEE), t + .012 * k, .021 * k, 0, 60, side=(-1,)) + X.pin("CYLINDER PIN", p(*KNEE, yl), TL * k + .012 * k, .021 * k, 0, 60, side=(1,)) + few(*X.pin("CYLINDER PIN", p(*H), t + .014 * k, .024 * k, 0, -90, side=(-1,)))
     # between the legs: a large tube, a step on it, a smaller one above it
     for (a, b), r in (((-.112, .455), .062), ((-.160, .275), .034)):
         x, _y, z = p(a, b)
-        out.append(X.turned("CROSS TUBE", mat, [(0, t - e), (r * k, t - e), (r * k, yl - TL * k + .006), (0, yl - TL * k + .006)], pick(38, 14, 6)).moved(t=(x, 0, z)))
+        out.append(X.turned("CROSS TUBE", mat, [(0, t - e), (r * k, t - e), (r * k, yl - TL * k + .006), (0, yl - TL * k + .006)], pick(32, 12, 6)).moved(t=(x, 0, z)))
     x, _y, z = p(-.112, .455)
     for q, y in ((1, t), (-1, yl - TL * k)):
         out += few(X.turned("CROSS TUBE", mat, [(.05 * k, -.002), (.084 * k, -.002), (.066 * k, .020 * k), (.05 * k, .020 * k)], 34).moved(np.diag([1.0, q, q * 1.0]), (x, y, z)))
@@ -131,27 +132,25 @@ def beam(v):
     a, b = t + .06 * k, yl - (TL + .05) * k
     out.append(X.slab("STEP", "blackpaint", rounded([(x - .055 * k, zt - .030 * k), (x + .050 * k, zt - .030 * k), (x + .050 * k, zt + .010), (x - .055 * k, zt + .010)], .006, 2), SIDE, a, b, pick(.002, 0, 0), seg=1))
     if K.close():
-        for i in range(4):
-            for y in np.linspace(a + .03, b - .03, 13):
-                out.append(X.slab("STEP TREAD", "greypaint", K.circle(0, 0, .008, 6), np.eye(3), 0, .004, 0).moved(t=(x - .040 * k + .025 * k * i, y + (.018 if i % 2 else 0), zt + .010)))
+        out += [rbox("STEP TREAD", "greypaint", (.006, b - a - .03, .006), (x + (i - 1.5) * .024 * k, (a + b) / 2, zt + .012), 0, 0) for i in range(4)]
     # pipes along the side that looks to the cab, the couplings and hoses in front
     y = t + .013 * k
     line = [(-1.975, 1.448), (-1.60, 1.260), (-.62, .985), (-.27, .905), (-.215, .800), (-.205, .640)]
-    for i in range(pick(3, 2, 0)):
-        out += X.pipe([(float(M(q)[0]), y, float(M(q)[1]) - .026 * i * k) for q in line], .0085 * k, .10 * k)
+    for i in range(pick(2, 0, 0)):
+        out += X.pipe([(float(M(q)[0]), y, float(M(q)[1]) - .026 * i * k) for q in line], .0085 * k, .22 * k)
     if K.close():
         for a, m in ((-1.40, -.28), (-.95, -.28), (-.55, -.23)):
             x, _y, zz = p(a, float(np.interp(a, [q[0] for q in line], [q[1] for q in line])) - .026)
-            out += X.clamp((x, t, zz), (0, 1, 0), (1, 0, m), 3, .026 * k, .0085 * k)
+            out += X.clamp((x, t, zz + .013 * k), (0, 1, 0), (1, 0, m), 2, .026 * k, .0085 * k)
         for i in BOTH:                                                # over the knee to the cylinder
             q = [(-.300, 1.060 - .014 * i), (-.215, 1.055 - .014 * i), (-.180 - .010 * i, .990), (-.172 - .010 * i, .945)]
-            out.append(tube("HOSE", "hose", K.through([(float(M(a)[0]), -(t + .012 * k) if j < 3 else -t * .5, float(M(a)[1])) for j, a in enumerate(q)], .010 * k), .0085 * k, 7))
+            out.append(tube("HOSE", "hose", K.through([(float(M(a)[0]), -(t + .012 * k) if j < 3 else -t * .5, float(M(a)[1])) for j, a in enumerate(q)], .03 * k), .0085 * k, 6))
     # the block with the couplings for a tool with its own motor, on the leg's outer side
     x, _y, zz = p(-.205, .600)
     ys = -(t + .034 * k)
     out.append(X.slab("COUPLING BLOCK", "blackpaint", rounded([(x - .040 * k, zz - .075 * k), (x + .040 * k, zz - .075 * k), (x + .040 * k, zz + .075 * k), (x - .040 * k, zz + .075 * k)], .010, 3), SIDE, ys, -t + .002, pick(.004, 0, 0), seg=1))
-    for i in range(3 if K.close() else 0):
-        out.append(X.revolve("COUPLING", "zinc", [(0, .050 * k), (.0110 * k, .050 * k), (.0110 * k, .030 * k), (.0140 * k, .028 * k), (.0140 * k, 0), (0, 0)], 16, "z").moved(X.laying((1, 0, .2)), (x + .038 * k, (ys - t) / 2, zz + (i - 1) * .046 * k)))
+    for i in range(2 if K.close() else 0):
+        out.append(X.revolve("COUPLING", "zinc", [(0, .050 * k), (.0110 * k, .050 * k), (.0110 * k, .030 * k), (.0140 * k, .028 * k), (.0140 * k, 0), (0, 0)], 16, "z").moved(X.laying((1, 0, .2)), (x + .038 * k, (ys - t) / 2, zz + (i - .5) * .070 * k)))
     # the orange light on the knee, on its foot
     x, _y, zz = p(-.330, 1.128)
     out += [rbox("LAMP FOOT", "blackpaint", (.05 * k, .06 * k, .06 * k), (x, -t * .3, zz + .030 * k), .006, 1 if K.close() else 0)]
