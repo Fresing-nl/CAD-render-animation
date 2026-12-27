@@ -10,4 +10,8 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 | 52 t | [51 – 54 t](https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/l350h/brochure_l350h_t3_en_30_20061013_b.pdf) (O) | 4,300 | 9,130 | 4,100 | 4,180 | 5,340 | ± 37° |
 
 **Taken from them:** the sizes, one tilting cylinder in the middle that works a rocker the other way round, the hinge half way between the axles, the cab on the rear half, the bucket's angles.
-**Ours on purpose:** colour, badge, the face at the back, the hood's slits. **The nineties' look** has no one sheet: square hood, flat panes, painted rims.
+**Round 2 (27 Dec 2026), from the drawings themselves:** the 20 t sheet above (side view on its page 16: hood, dark deck, arches, counterweight, cab, arms' plates,
+bucket; `machine_parts/loader_skins.py`; 12 and 52 t are laid out from it with their own sizes) and the compact sheet of a
+[5 t loader](https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/compact-wheel-loader/brochures/brochure_l20f_l25f_t3_en_21_20021943_c.pdf?v=JvB-Pw) (side view:
+one-piece hood and tail, round arches, narrow cab; `loader_small.py`). Read with `tools/sheet_trace.py`.
+**Ours on purpose:** colour, badge, the face at the back, the side vents' and slits' pattern. **The nineties' look** has no one sheet: square hood, flat panes, painted rims.

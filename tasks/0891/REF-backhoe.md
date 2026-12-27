@@ -11,3 +11,7 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 **Taken from them:** the sizes, the arm that slides sideways and swings 90° to each side, the two feet, the small wheels in front on the 8 t.
 **Where ours differs and it is known:** the shovel is an ordinary bucket, not one that opens like a jaw; the feet go straight down out of tubes; the driver's seat does not turn round; the digging bucket turns
 about 115°, the real ones 187 – 201° through a longer linkage; the compact one's arm folds higher than 2,740. **The nineties' look** has no one sheet: square hood, painted wings.
+
+**Round 2 (27 Dec 2026), from the drawing itself:** the 8 t sheet above (side and front view on its page 2, read with `tools/sheet_trace.py`) gave the hood that drops to the
+nose, the domed roof, the wings, the step boxes, the exhaust and the elbow in the shovel's arms (`machine_parts/backhoe_skins.py`); hood and roof lie within 20 mm of it, the
+cab's front window within 40. The 6 t and 9 t are laid out from it with their own sizes.

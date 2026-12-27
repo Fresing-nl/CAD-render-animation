@@ -1,5 +1,5 @@
 """The skin of today's backhoe loader (task 0891f, round 2): a hood that drops to the nose over a dark grille, step boxes between the wheels, broad black wings
-that carry on under the cab. Drawn from a real 8 t machine's side and front view (``tasks/0891/REF-backhoe-loader.md``), good to 20 mm there; metres, front axle x = 0."""
+that carry on under the cab. Drawn from a real 8 t machine's side and front view (``tasks/0891/REF-backhoe.md``), good to 20 mm there; metres, front axle x = 0."""
 from __future__ import annotations
 
 import numpy as np
