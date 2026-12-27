@@ -96,10 +96,10 @@ def beams(v):
         if not X.near():
             continue
         for q, r, e in ((A, .125, .020), (B, .110, .018), (M, .115, .012)):
-            out += [X.turned("ARM EYE", mat, [(0, 0), (r * k, 0), (r * k, e * k - .004), (r * k - .005, e * k), (0, e * k)], pick(24, 9, 5)).moved(np.diag([1.0, w, w * 1.0]), p(q, s * y + w * t)) for w in (BOTH if K.close() or q == M else ())]
+            out += [X.turned("ARM EYE", mat, [(0, 0), (r * k, 0), (r * k, e * k - .004), (r * k - .005, e * k), (0, e * k)], pick(20, 9, 5)).moved(np.diag([1.0, w, w * 1.0]), p(q, s * y + w * t)) for w in (BOTH if K.close() or q == M else ())]
         out += X.pin("ARM PIN", p(A, s * y), t + .040 * k, .055 * k, 0, 60, side=(s,)) + X.pin("BUCKET PIN", p(B, s * y), t + .062 * k, .048 * k, s, 150, side=(s,))
-        # the lifting cylinder's rod in a fork: an ear on each side of the arm
-        e = rounded(M_(k, [(.610, 1.290), (.375, 1.290), (.385, 1.015), (.575, 1.015)]), [.06 * k, .06 * k, .080 * k, .080 * k], pick(5, 2, 1))
+        # the lifting cylinder's rod in a fork: a plate on each side of the arm, welded along its lower edge
+        e = rounded(M_(k, [(.610, 1.290), (.300, 1.325), (-.100, 1.480), (-.100, 1.445), (.200, 1.300), (.345, 1.200), (.385, 1.015), (.575, 1.015)]), [.06 * k, .01, .01, .01, .2 * k, .10 * k, .080 * k, .080 * k], pick(5, 2, 1))
         out += [X.slab("CYLINDER EAR", mat, e, SIDE, *sorted((s * y + q * (t - .004), s * y + q * (t + .026 * k))), pick(.004, 0, 0), seg=1) for q in BOTH]
         out += X.pin("CYLINDER PIN", p(HAND, s * y), t + .040 * k, .040 * k, 0, 90, side=(s,))
         out += X.pipe([(*p(q)[:1], s * (y - t - .020 * k), p(q)[2]) for q in ((-.60, 1.885), (-.02, 1.79), (.24, 1.70))], .013 * k, .15 * k) if K.close() else []

@@ -8,6 +8,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, rounded, tube
 from ..kit import SIDE, Model, rbox
 from ._kit import Run
+from ._skin import pressed
 from .skid_runs import along
 
 BAR, PLATE, HIGH, TREAD = .032, .022, .066, .052                      # the shoe's bars, its plate, the chain's middle over the plate's inner side, the rail inside that
@@ -16,7 +17,7 @@ BAR, PLATE, HIGH, TREAD = .032, .022, .066, .052                      # the shoe
 def wheels(L, q):
     """[(x, z, radius of the chain's middle line)]: idler, sprocket, the roller above, the last roller below."""
     d = BAR + PLATE + HIGH
-    return [(0, .50 * q, .50 * q - d), (-L, .555 * q, .462 * q - d), (-.535 * L, 1.130 * q - d - .06, .06), (-.875 * L, d + .06, .06), (-.10 * L, d + .06, .06)]
+    return [(0, .512 * q, .512 * q - d), (-L, .555 * q, .462 * q - d), (-.535 * L, 1.130 * q - d - .06, .06), (-.875 * L, d + .06, .06), (-.10 * L, d + .06, .06)]
 
 
 def line(L, q, grow, n=140):
@@ -110,7 +111,7 @@ def tracks(v):
         for x in xx:                                                  # the rollers' screws, the cover over the tensioner, a step
             ps += X.screw((x - .05, .152, zt - .010), (0, 1, 0), .020, "zinc", washer=False)
         xa, xb = xi - ri * .62 - .52 * q, xi - ri * .62 - .16 * q
-        ps.append(X.pressed("TENSIONER COVER", "greypaint", [(xa, zt + .035 * q), (xb, zt + .035 * q), (xb, zt + .165 * q), (xa, zt + .165 * q)], .02, SIDE, h - .004, h + .010, (0, .006), 5, 2))
+        ps.append(pressed("TENSIONER COVER", "greypaint", [(xa, zt + .035 * q), (xb, zt + .035 * q), (xb, zt + .165 * q), (xa, zt + .165 * q)], .02, SIDE, h - .004, h + .010, (0, .006), 5, 2))
         for x in (xa + .03, xb - .03):
             for z in (zt + .062 * q, zt + .138 * q):
                 ps += X.screw((x, h + .010, z), (0, 1, 0), .018, "zinc", washer=False)

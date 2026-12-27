@@ -7,6 +7,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, m3, math, pick, rounded, tube
 from ..kit import SIDE, Model, rbox
 from ._kit import Run, Shape
+from ._skin import pressed
 from .earth_wheels import WASKS, wheel
 from .runs import ROWS, four
 
@@ -32,7 +33,7 @@ def route(L, r):
     """The track's inner line and what it runs round: [(x, z, radius)] from the front idler over the top to the sprocket and along the ground; r = half its height.
     Read from the side view of a track loader of 3.7 t, whose track is 0.78 m high."""
     d, q = LUG + .022, r / .39                                        # the belt with its bars
-    return d, [(-.015 * q, .234 * q, .234 * q - d), (-L + .170 * q, 2 * r - .240 * q, .240 * q - d), (-L - .020 * q, .210 * q, .210 * q - d)]
+    return d, [(-.022 * q, .246 * q, .246 * q - d), (-L + .170 * q, 2 * r - .240 * q, .240 * q - d), (-L - .020 * q, .210 * q, .210 * q - d)]
 
 
 def belt_line(L, r, grow, n):
@@ -76,7 +77,7 @@ def tracks(v):
     ps.append(X.slab("TRACK", "rubber", outer, SIDE, -b + .004, b - .004, pick(.004, 0, 0), holes=[inner], seg=1, angle=30))
     # the bars: one half from each edge, the halves half a step apart, slanted
     _a, _w, _o, long = along(outer, 8)
-    N = int(round(long / (.105 if r > .36 else .098) / 2) * 2)
+    N = int(round(long / (.110 if r > .36 else .098) / 2) * 2)
     at, ways, out_, _l = along(outer, 2 * N)
     lug = np.array([(-.5, -.030), (.10, -.020), (.5, .006), (.5, .040), (.10, .022), (-.5, .014)])            # across its half of the belt 0 … 1, along it (metres)
     for q in BOTH:
@@ -91,7 +92,7 @@ def tracks(v):
             for q in BOTH:
                 ps.append(rbox("TRACK TOOTH", "rubber", (.040, .020, .034), (0, q * .045, -.016), 0, 0).moved(np.array([[t[0], 0, o[0]], [0, 1.0, 0], [t[1], 0, o[1]]]), (c[0], 0, c[1])))
     (xi, zi, ri), (xs, zs, rs), (xj, zj, rj) = W
-    m = pick(42, 18, 8)
+    m = pick(34, 15, 8)
     # the sprocket: a hub with its motor, a ring of rollers between two plates
     T = 11
     if K.close():
@@ -121,7 +122,7 @@ def tracks(v):
     k = max(3, int((x1 - x0) / (2.35 * ra)) + 1)
     for x in np.linspace(x0, x1, k):
         for e in BOTH:
-            ps.append(X.turned("ROLLER", "blackpaint", [(0, .060), (ra - .003, .060), (ra, .064), (ra, b * .74), (ra - .006, b * .78), (ra * .62, b * .78), (ra * .55, b * .74), (0, b * .74)] if K.close() else [(0, .060), (ra, .060), (ra, b * .78), (0, b * .78)], pick(30, 11, 5), 30).moved(np.diag([1.0, e, e * 1.0]), (x, 0, d + ra)))
+            ps.append(X.turned("ROLLER", "blackpaint", [(0, .060), (ra - .003, .060), (ra, .064), (ra, b * .74), (ra - .006, b * .78), (ra * .62, b * .78), (ra * .55, b * .74), (0, b * .74)] if K.close() else [(0, .060), (ra, .060), (ra, b * .78), (0, b * .78)], pick(28, 11, 5), 30).moved(np.diag([1.0, e, e * 1.0]), (x, 0, d + ra)))
         ps.append(tube("ROLLER PIN", "castiron", [(x, -.07, d + ra), (x, .07, d + ra)], ra * .30, pick(12, 6, 4)))
     zr = d + 2 * ra                                                   # over the rollers
     # the frame: a welded box over the rollers that fills the track to just below its upper run, cut round the sprocket; the front idler in its fork
@@ -137,7 +138,7 @@ def tracks(v):
         ps.append(X.slab("TRACK FRAME", "greypaint", f, SIDE, a, c, pick(.005, 0, 0), seg=pick(2, 1, 1)))
     y1 = b * .80 + .014
     ps.append(X.slab("TRACK FRAME", "greypaint", K.grown(f, -.020 * q), SIDE, -b * .80, b * .80, 0))
-    ps.append(X.pressed("FRAME COVER", "greypaint", K.grown(pocket, 0), 0, SIDE, y1 - .004, y1 + .008, .005, 1, pick(3, 1, 1)))
+    ps.append(pressed("FRAME COVER", "greypaint", K.grown(pocket, 0), 0, SIDE, y1 - .004, y1 + .008, .005, 1, pick(3, 1, 1)))
     if K.close():
         (cx0, cz0), (cx1, cz1) = pocket.min(0), pocket.max(0)
         for x, z in ((cx0 + .03 * q, cz0 + .03 * q), (cx1 - .03 * q, cz0 + .03 * q), (cx0 + .035 * q, cz1 - .045 * q)):

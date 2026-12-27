@@ -8,6 +8,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, prism, rounded, tube
 from ..kit import FRONT, SIDE, TOP, rbox, solid
 from ._kit import Bench, Body
+from ._skin import pressed, true
 from .bodies import SIZES
 from .crawler_arms import geo
 
@@ -28,14 +29,14 @@ def body(v):
     L = lambda P: rounded(g.M(P), np.asarray(P, float)[:, 2] * k, n)  # noqa: E731
     X_ = lambda x: g.S((x, 0))[0]                                     # noqa: E731
     # the nose between the arms, the hull between the tracks
-    b.add(X.pressed("NOSE", "body", g.M(NOSE), np.array(NOSE)[:, 2] * k, SIDE, -.330 * k, .330 * k, (.030 * k, .030 * k), n, pick(4, 1, 1)))
+    b.add(pressed("NOSE", "body", g.M(NOSE), np.array(NOSE)[:, 2] * k, SIDE, -.330 * k, .330 * k, (.030 * k, .030 * k), n, pick(4, 1, 1)))
     b.add(X.slab("HULL", "body", L(HULL), SIDE, -.590 * k, .590 * k, pick(.010, 0, 0), seg=1))
     b.add(rbox("PLATFORM", "body", (1.0 * k, 1.17 * k, .335 * k), (X_(-1.80), 0, 1.4875 * k), 0, 0))
     if X.near():
         for z in (.86, 1.44):                                         # covers in the nose
             xx = float(np.interp(z, [.56, 1.18], [-.150, -.110])) if z < 1.2 else -.340
             if z < 1.2:
-                b.add(X.pressed("NOSE COVER", "body", [(-.20 * k, .66 * k), (.20 * k, .66 * k), (.20 * k, 1.06 * k), (-.20 * k, 1.06 * k)], .05 * k, FRONT, X_(xx) - .02, X_(xx) + .014, (0, .006), pick(6, 2, 1), pick(2, 1, 1)))
+                b.add(pressed("NOSE COVER", "body", [(-.20 * k, .66 * k), (.20 * k, .66 * k), (.20 * k, 1.06 * k), (-.20 * k, 1.06 * k)], .05 * k, FRONT, X_(xx) - .02, X_(xx) + .014, (0, .006), pick(6, 2, 1), pick(2, 1, 1)))
         b.add(*few([X.screw((X_(-.115) + .012, y * k, z * k), (1, 0, 0), .020, "zinc", washer=False) for y in (-.17, .17) for z in (.69, 1.03)]))
     engine(b, v, g, L)
     boxes(b, v, g, L)
@@ -50,7 +51,7 @@ def engine(b, v, g, L):
     hw = .85 * k
     C, R = g.M(S), S[:, 2] * k
     e = .022 * k
-    M = X.cushion(C, R, SIDE, -hw, hw, e, pick(8, 3, 1), pick(4, 1, 1))
+    M = X.cushion(C, R, SIDE, -hw, hw, e, pick(8, 6, 1), pick(4, 3, 1))
     T = np.array(TOPS)
     M = M ^ prism(cross(rounded(T[:, :2] * k, T[:, 2] * k, pick(9, 3, 1))), FRONT, g.S((-4.6, 0))[0], g.S((-1, 0))[0])
     P = np.array(PLAN)
@@ -65,7 +66,7 @@ def engine(b, v, g, L):
             M = M - q
         x0, x1 = g.S((-4.05, 0))[0], g.S((-3.36, 0))[0]               # the hood's grille lies in an opening
         M = M - prism(cross(rounded([(x0, -.32 * k), (x1, -.32 * k), (x1, .32 * k), (x0, .32 * k)], .04 * k, pick(5, 1, 1))), TOP, 2.27 * k, 4)
-    b.add(X.true(solid("ENGINE HOOD", "body", M, 32), X.Curve(C, R, SIDE, -hw, hw, e)))
+    b.add(true(solid("ENGINE HOOD", "body", M, 32), X.Curve(C, R, SIDE, -hw, hw, e)))
     if not X.near():
         for s in BOTH:
             b.add(X.slab("SIDE VENT", "dark", L(VENT), SIDE, *sorted((s * (hw + .001), s * (hw + .004))), 0))
@@ -124,7 +125,7 @@ def boxes(b, v, g, L):
         y0, y1 = .580 * k, .985 * k
         P = np.array(LEDGE)
         a, c = sorted((s * y0, s * y1))
-        b.add(X.pressed("TOOL BOX", "body", g.M(P), P[:, 2] * k, SIDE, a, c, (0, .020 * k) if s > 0 else (.020 * k, 0), pick(5, 2, 1), pick(4, 1, 1)))
+        b.add(pressed("TOOL BOX", "body", g.M(P), P[:, 2] * k, SIDE, a, c, (0, .020 * k) if s > 0 else (.020 * k, 0), pick(5, 2, 1), pick(4, 1, 1)))
         if not X.near():
             continue
         for x0, x1 in ((-1.400, -1.745), (-1.790, -2.130), (-2.190, -3.140)):

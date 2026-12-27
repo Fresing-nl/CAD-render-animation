@@ -10,12 +10,13 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, prism, rounded, tube
 from ..kit import SIDE, TOP, Door, Model, rbox, solid
 from ._kit import Mount, Place, plate
+from ._skin import pressed, true
 from .onearm_arms import Y, geo
 from .onearm_bodies import sill
 from .skid_cabs import CLOSED, inside
 
 Y0, Y1 = -.190, .596                                                  # the cab's right and left side
-HOOP = [(-.250, .660, 0), (-.302, 1.113, 1.5), (-.462, 1.892, .215), (-.870, 1.975, 1.6), (-1.250, 1.985, 1.5), (-1.462, 1.965, .250), (-1.543, .955, .025)]      # from the side; the first two follow the sill
+HOOP = [(-.250, .660, 0), (-.302, 1.113, 1.5), (-.462, 1.892, .215), (-.870, 1.975, 1.6), (-1.250, 1.985, 1.5), (-1.462, 1.965, .250), (-1.561, .955, .025)]      # from the side; the first two follow the sill
 WIN = [(-.430, 1.065, .060), (-.583, 1.868, .165), (-.880, 1.908, 1.5), (-1.250, 1.917, 1.2), (-1.398, 1.902, .170), (-1.440, 1.330, .070), (-1.270, 1.250, .30)]
 ROOF = [(-.338, 1.906, .012), (-.560, 1.944, .8), (-.868, 1.988, 1.5), (-1.224, 1.999, 2.0), (-1.796, 1.990, .036), (-1.829, 1.950, .030), (-1.815, 1.880, .016), (-1.485, 1.836, .05), (-1.440, 1.950, .05), (-.900, 1.962, .8), (-.560, 1.912, .3), (-.452, 1.752, .02), (-.425, 1.752, .01)]
 SCREEN = ((-.285, .985), (-.449, 1.800))                              # the windscreen's lower and upper edge
@@ -49,12 +50,12 @@ def door(m, v, g):
     if X.near():
         s = np.array(sill(v, k))                                      # a pressed field in the machine's colour below the glass
         P = g.M([(-.640, float(np.interp(.640, -s[:, 0], s[:, 1])) + .055), (-1.300, s[1][1] + .040), (-1.480, s[1][1] + .040), (-1.455, 1.225), (-1.290, 1.150), (-.820, 1.020)])
-        ps.append(X.pressed("DOOR PANEL", "body", P, [.05 * k, .1 * k, .03 * k, .05 * k, .2 * k, .10 * k], SIDE, y1 - .002, y1 + .007, (0, .005), pick(6, 2, 1), pick(3, 1, 1)))
+        ps.append(pressed("DOOR PANEL", "body", P, [.05 * k, .1 * k, .03 * k, .05 * k, .2 * k, .10 * k], SIDE, y1 - .002, y1 + .007, (0, .005), pick(6, 2, 1), pick(3, 1, 1)))
         x, z = g.S((-.435, .965))
         ps.append(X.slab("DOOR HANDLE", "seal", rounded([(x - .075 * k, z - .034 * k), (x + .075 * k, z - .034 * k), (x + .075 * k, z + .034 * k), (x - .075 * k, z + .034 * k)], .033 * k, pick(9, 3, 1)), SIDE, y1 - .001, y1 + .002, 0))
-        ps.append(X.pressed("DOOR HANDLE", "blackpaint", [(x - .060 * k, z - .012 * k), (x + .060 * k, z - .012 * k), (x + .060 * k, z + .016 * k), (x - .060 * k, z + .016 * k)], .012 * k, SIDE, y1, y1 + .018, (0, .006), pick(5, 2, 1), pick(3, 1, 1)))
+        ps.append(pressed("DOOR HANDLE", "blackpaint", [(x - .060 * k, z - .012 * k), (x + .060 * k, z - .012 * k), (x + .060 * k, z + .016 * k), (x - .060 * k, z + .016 * k)], .012 * k, SIDE, y1, y1 + .018, (0, .006), pick(5, 2, 1), pick(3, 1, 1)))
         for a in (1.065, 1.700):                                      # hinges
-            x, z = g.S((-1.543 + .067 * (a - .955) / .85 * .95 - .012, a))
+            x, z = g.S((-1.561 + .085 * (a - .955) / .85 * .95 - .012, a))
             ps += [tube("HINGE", "blackpaint", [(x, y1 - .006, z - .045 * k), (x, y1 - .006, z + .045 * k)], .014 * k, pick(16, 7, 4)), X.slab("HINGE", "blackpaint", [(x, z - .034 * k), (x + .085 * k, z - .034 * k), (x + .085 * k, z + .034 * k), (x, z + .034 * k)], SIDE, y1 - .004, y1 + .007, pick(.003, 0, 0), seg=1)]
     hx = g.S((-1.556, 0))[0]
     a = math.radians(88.0 if v.doors == "open" else 0.0)
@@ -140,7 +141,7 @@ def roof(m, v, g):
     r = .085 * k
     M = M ^ prism(cross(rounded([(xa, y0), (xb, y0 + .035 * k), (xb, y1 - .035 * k), (xa, y1)], [r, r * .7, r * .7, r], pick(9, 3, 1))), TOP, 0, 4)
     if not K.light():
-        m.parts.append(X.true(solid("ROOF", "body", M, 32), X.Curve(C, R, SIDE, y0, y1, e)))
+        m.parts.append(true(solid("ROOF", "body", M, 32), X.Curve(C, R, SIDE, y0, y1, e)))
     top = K._ccw(rounded(C, R, 24))
     up = lambda x: float(max(z for a, b in zip(top, np.roll(top, -1, 0)) for z in [np.interp(x, sorted((a[0], b[0])), [a[1], b[1]] if a[0] <= b[0] else [b[1], a[1]])] if min(a[0], b[0]) - 1e-9 <= x <= max(a[0], b[0]) + 1e-9))      # noqa: E731
     if X.near():
@@ -180,7 +181,7 @@ def mirror(m, v, g):
     m.parts += [tube("MIRROR ARM", "blackpaint", K.through([(x - .02 * k, y, z), (x + .080 * k, y + .015 * k, z + .010 * k), (x + .110 * k, y + .150 * k, z + .010 * k), (x + .110 * k, y + .200 * k, z - .02 * k)], pick(.02, .06, 1)), .0085 * k, pick(10, 6, 4))]
     w = K.against((x + .095 * k, y + .215 * k, z - .06 * k), (-1, -.30, 0))
     o = [(-.062 * k, -.115 * k), (.062 * k, -.115 * k), (.062 * k, .115 * k), (-.062 * k, .115 * k)]
-    m.parts += [K.laid(X.pressed("MIRROR", "plastic", o, .030 * k, K.FLAT, -.040 * k, 0, (.020 * k, .003), pick(7, 3, 1), pick(5, 2, 1)), w), K.laid(X.slab("MIRROR GLASS", "mirror", K.grown(rounded(o, .030 * k, pick(6, 2, 1)), -.006), K.FLAT, 0, .001, 0), w)]
+    m.parts += [K.laid(pressed("MIRROR", "plastic", o, .030 * k, K.FLAT, -.040 * k, 0, (.020 * k, .003), pick(7, 3, 1), pick(5, 2, 1)), w), K.laid(X.slab("MIRROR GLASS", "mirror", K.grown(rounded(o, .030 * k, pick(6, 2, 1)), -.006), K.FLAT, 0, .001, 0), w)]
 
 
 @drawn

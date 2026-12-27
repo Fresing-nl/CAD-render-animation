@@ -124,7 +124,7 @@ def beam(v):
     # between the legs: a large tube, a step on it, a smaller one above it
     for (a, b), r in (((-.112, .455), .062), ((-.160, .275), .034)):
         x, _y, z = p(a, b)
-        out.append(X.turned("CROSS TUBE", mat, [(0, t - e), (r * k, t - e), (r * k, yl - TL * k + .006), (0, yl - TL * k + .006)], pick(32, 12, 6)).moved(t=(x, 0, z)))
+        out.append(X.turned("CROSS TUBE", mat, [(0, t - e), (r * k, t - e), (r * k, yl - TL * k + .006), (0, yl - TL * k + .006)], pick(32, 10, 6)).moved(t=(x, 0, z)))
     x, _y, z = p(-.112, .455)
     for q, y in ((1, t), (-1, yl - TL * k)):
         out += few(X.turned("CROSS TUBE", mat, [(.05 * k, -.002), (.084 * k, -.002), (.066 * k, .020 * k), (.05 * k, .020 * k)], 34).moved(np.diag([1.0, q, q * 1.0]), (x, y, z)))

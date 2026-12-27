@@ -8,6 +8,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, prism, rounded, tube
 from ..kit import FRONT, SIDE, TOP, Door, Model, rbox, solid
 from ._kit import Mount, Place, plate
+from ._skin import bent, pressed, true
 from .crawler_arms import geo
 from .earth_cabs import driver, screen
 
@@ -15,7 +16,8 @@ SHELL = [(-1.375, 1.662, .02), (-1.215, 2.080, .50), (-1.165, 2.500, 1.0), (-1.2
 DOOR = [(-1.425, 1.700, .03), (-1.285, 2.080, .50), (-1.245, 2.500, 1.0), (-1.287, 2.720, .80), (-1.425, 3.020, .20), (-1.500, 3.170, .08), (-2.030, 3.170, .04), (-2.030, 1.700, .04)]
 PANE = [(-1.485, 1.765, .06), (-1.345, 2.100, .50), (-1.302, 2.500, 1.0), (-1.337, 2.705, .70), (-1.465, 2.985, .14), (-1.540, 3.125, .07), (-1.975, 3.125, .05), (-1.975, 1.765, .05)]
 BACK = [(-2.125, 2.375, .07), (-2.565, 2.505, .08), (-2.657, 2.720, .25), (-2.620, 3.145, .06), (-2.125, 3.145, .06)]
-ROOF = [(-1.430, 3.195, .040), (-1.395, 3.285, .050), (-1.600, 3.322, .25), (-2.050, 3.330, 1.5), (-2.900, 3.312, .10), (-3.020, 3.275, .045), (-3.000, 3.020, .045), (-2.700, 2.985, .045), (-2.690, 3.195, .010)]
+OVER = [(-1.390, 3.272), (-1.600, 3.320), (-1.900, 3.330), (-2.600, 3.326), (-2.900, 3.312), (-3.020, 3.285)]
+UNDER = [(-1.390, 3.190), (-2.645, 3.195), (-2.735, 2.985), (-3.030, 3.010)]
 W = .790                                                              # half as wide
 
 
@@ -68,7 +70,7 @@ def cab(v):
     zb0, zb1 = 2.640 * k, 2.965 * k
     rear = lambda a: prism(cross(rounded([(-hw + a, zb0 + a), (hw - a, zb0 + a), (hw - a, zb1 - a), (-hw + a, zb1 - a)], .06 * k - a, pick(6, 2, 1))), FRONT, g.S((-3.0, 0))[0], g.S((-2.50, 0))[0])      # noqa: E731
     frame = frame - rear(0)
-    m.parts.append(X.true(solid("CAB FRAME", "greypaint", frame, 32), curve))
+    m.parts.append(true(solid("CAB FRAME", "greypaint", frame, 32), curve))
     wide = hw + .02
     for nm, cut in (("FRONT", see), ("REAR", rear)):
         m.parts += [band(nm + " GLASS", "pane", C, .010 * k, .016 * k, wide, cut(.002)), solid(nm + " FRIT", "frit", (prism(cross(K.grown(C, -.0098 * k)) - cross(K.grown(C, -.0115 * k)), SIDE, -wide, wide) ^ cut(.001)) - cut(.026 * k), 32)]
@@ -77,9 +79,9 @@ def cab(v):
     pl = lambda s: K.plane((0, s * (w - .004), 0), (-s, 0, 0), (0, 0, 1.0))      # noqa: E731
     m.parts += X.pane("SIDE", K._ccw(pane * [1, 1]), pl(-1)) + [p for s in BOTH for p in X.pane("SIDE", K._ccw(back * [-s, 1]), pl(s))]
     leaf = (shell ^ push(K.grown(door, -.004), 1)) - push(pane, 1)
-    ps = [X.true(solid("CAB DOOR", "blackpaint", leaf, 32), curve)] + X.pane("DOOR", K._ccw(pane * [-1, 1]), pl(1))
+    ps = [true(solid("CAB DOOR", "blackpaint", leaf, 32), curve)] + X.pane("DOOR", K._ccw(pane * [-1, 1]), pl(1))
     x, z = g.S((-1.420, 2.050))
-    ps.append(X.pressed("DOOR HANDLE", "plastic", [(x - .015, z - .09), (x + .025, z - .09), (x + .025, z + .09), (x - .015, z + .09)], .015, SIDE, w - .001, w + .026, (0, .010), pick(5, 2, 1), pick(3, 1, 1)))
+    ps.append(pressed("DOOR HANDLE", "plastic", [(x - .015, z - .09), (x + .025, z - .09), (x + .025, z + .09), (x - .015, z + .09)], .015, SIDE, w - .001, w + .026, (0, .010), pick(5, 2, 1), pick(3, 1, 1)))
     hx = g.S((-2.058, 0))[0]
     if K.close():
         for q in (1.86, 2.45, 2.98):
@@ -101,18 +103,18 @@ def cab(v):
 def roof(m, v, g):
     """A cap round at its rim, wider than the cab in front where the lamps hang, with the air conditioning's grille behind."""
     k = g.k
-    P = np.array(ROOF)
     y = (W + .020) * k
-    e = .035 * k
-    M = X.cushion(g.M(P), P[:, 2] * k, SIDE, -y, y, e, pick(8, 3, 1), pick(5, 2, 1))
-    x0, x1 = g.S((-3.03, 0))[0], g.S((-1.39, 0))[0]
-    M = M ^ prism(cross(rounded([(x0, -y + .05 * k), (g.S((-2.75, 0))[0], -y), (x1, -y), (x1, y), (g.S((-2.75, 0))[0], y), (x0, y - .05 * k)], [.05 * k, .2 * k, .10 * k, .10 * k, .2 * k, .05 * k], pick(8, 3, 1))), TOP, 0, 5)
-    m.parts.append(X.true(solid("ROOF", "body", M, 32), X.Curve(g.M(P), P[:, 2] * k, SIDE, -y, y, e)))
+    X_ = lambda x: g.S((x, 0))[0]                                     # noqa: E731
+    P, R = [(X_(-3.025), -y + .05 * k), (X_(-2.75), -y), (X_(-1.39), -y), (X_(-1.39), y), (X_(-2.75), y), (X_(-3.025), y - .05 * k)], np.array([.07, .3, .13, .13, .3, .07]) * k
+    if K.light():
+        m.parts.append(X.slab("ROOF", "body", g.M([(-1.40, 3.195), (-1.40, 3.28), (-1.62, 3.325), (-2.90, 3.315), (-3.02, 3.28), (-3.0, 3.0), (-2.72, 2.985), (-2.69, 3.195)]), SIDE, -y, y, 0))
+    else:
+        m.parts.append(bent("ROOF", "body", P, R, .100 * k, .035 * k, g.M(UNDER), g.M(OVER), pick(5, 3, 1), pick(4, 3, 1), pick(13, 9, 1)))
     for s in BOTH:
         d = "l" if s > 0 else "r"
         x, z = g.S((-1.405, 3.155))
         for i, yy in enumerate((.90, .56)):
-            with X.level("close" if K.close() else "light"):
+            with X.level("light" if not K.close() else "near" if i else "close"):
                 K.work_lamp(m, f"work_front{i + 1}.{d.upper()}", (x + .02 * k, s * yy * k, z), (1, s * .12 * (1 - i), -.22), (.150 * k, .115 * k, .055), bow=False)
         x, z = g.S((-3.015, 3.215))
         with X.level("near" if K.close() else "light"):
@@ -139,7 +141,7 @@ def outside(m, g, w, hw):
         m.parts.append(tube("MIRROR ARM", "blackpaint", K.through([a, a + [.06 * k, s * .10 * k, .02 * k], a + [.10 * k, s * .22 * k, .0], a + [.10 * k, s * .24 * k, -.36 * k]], pick(.02, .06, 1)), .012, pick(10, 5, 3)))
         o = [(-.085 * k, -.15 * k), (.085 * k, -.15 * k), (.085 * k, .15 * k), (-.085 * k, .15 * k)]
         z = K.against(a + [.045 * k, s * .255 * k, -.20 * k], (-1.0, -.32 * s, 0))
-        m.parts += [K.laid(X.pressed("MIRROR", "plastic", o, .035 * k, K.FLAT, -.05 * k, 0, (.024 * k, .004), pick(7, 3, 1), pick(4, 2, 1)), z), K.laid(X.slab("MIRROR GLASS", "mirror", K.grown(rounded(o, .035 * k, pick(6, 2, 1)), -.007), K.FLAT, 0, .001, 0), z)]
+        m.parts += [K.laid(pressed("MIRROR", "plastic", o, .035 * k, K.FLAT, -.05 * k, 0, (.024 * k, .004), pick(7, 3, 1), pick(4, 2, 1)), z), K.laid(X.slab("MIRROR GLASS", "mirror", K.grown(rounded(o, .035 * k, pick(6, 2, 1)), -.007), K.FLAT, 0, .001, 0), z)]
         a = [(-2.115, 1.76), (-2.120, 1.80), (-2.120, 2.16), (-2.115, 2.20)]
         P = [(g.S(q)[0], s * (w + (.0 if i in (0, 3) else .055)), g.S(q)[1]) for i, q in enumerate(a)]
         P = [(p[0] + .05 * k, p[1] - (s * .012 if i in (0, 3) else 0), p[2]) for i, p in enumerate(P)]
@@ -150,14 +152,14 @@ def inside(m, v, g, w):
     k = g.k
     x0, x1, z = g.S((-2.07, 0))[0], g.S((-1.42, 0))[0], v.floor
     m.parts.append(X.slab("CAB FLOOR", "rubber", rounded([(x0, -w + .06), (x1, -w + .06), (x1, w - .06), (x0, w - .06)], .03, 2), TOP, z - .012, z + .010, 0))
-    m.parts.append(X.pressed("REAR SHELF", "plastic", g.M([(-2.075, 1.74), (-2.075, 2.33), (-2.12, 2.38), (-2.52, 2.51), (-2.52, 2.47), (-2.13, 2.33)]), .01, SIDE, -w + .07, w - .07, .006, 2, 1))
+    m.parts.append(pressed("REAR SHELF", "plastic", g.M([(-2.075, 1.74), (-2.075, 2.33), (-2.12, 2.38), (-2.52, 2.51), (-2.52, 2.47), (-2.13, 2.33)]), .01, SIDE, -w + .07, w - .07, .006, 2, 1))
     x = g.S((-1.900, 0))[0]
     driver(m, x, 0.0, z + .010, lever=True, console=-1, wheel=False, foot=.30, high=.50 * k)
     for s in BOTH:                                                    # the second lever drives the tracks
         if s < 0:
             continue
         zz = z + .51 * k
-        m.parts.append(X.pressed("CONSOLE", "plastic", [(x + .34, zz + .17), (x + .33, zz + .245), (x + .20, zz + .285), (x - .20, zz + .235), (x - .28, zz + .20), (x - .26, zz - .10), (x + .02, zz - .10), (x + .16, zz + .13)], .02, SIDE, .285, .405, .012, pick(4, 1, 1), pick(3, 1, 1)))
+        m.parts.append(pressed("CONSOLE", "plastic", [(x + .34, zz + .17), (x + .33, zz + .245), (x + .20, zz + .285), (x - .20, zz + .235), (x - .28, zz + .20), (x - .26, zz - .10), (x + .02, zz - .10), (x + .16, zz + .13)], .02, SIDE, .285, .405, .012, pick(4, 1, 1), pick(3, 1, 1)))
         m.parts += few(X.revolve("LEVER BOOT", "rubber", [(0, .062), (.014, .060), (.028, .046), (.037, .030), (.047, .012), (.049, 0), (0, 0)], 16, "z", 50).moved(t=(x + .205, .345, zz + .270)), tube("LEVER", "plastic", [(x + .21, .345, zz + .27), (x + .222, .345, zz + .40), (x + .232, .345, zz + .47)], [.010, .020, .012], 12))
     xs, zs = g.S((-1.360, 2.36))
     screen(m, (xs - .04, -w + .19 * k, zs), (-1, .55, .08))

@@ -9,13 +9,14 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, cross, drawn, few, m3, math, pick, prism, rounded, tube
 from ..kit import FRONT, SIDE, TOP, rbox, solid
 from ._kit import Bench, Body
+from ._skin import pressed, true
 from .bodies import SIZES
 from .onearm_arms import Y, geo
 from .skid_bodies import tilt
 from .skid_runs import belt_line
 
-SIDE_ = [(-1.556, .300, 0), (-1.556, 1.562, .02), (-1.900, 1.512, .3), (-2.110, 1.452, .4), (-2.232, 1.402, .3), (-2.330, 1.386, .08), (-2.395, .578, 0), (-2.395, .300, 0)]      # behind the cab
-TAIL = (-2.500, -2.325, .584, 1.372)                                  # the door across the back: x behind, x in front, z below, z above
+SIDE_ = [(-1.600, .300, 0), (-1.548, 1.562, .02), (-1.900, 1.512, .3), (-2.110, 1.452, .4), (-2.232, 1.402, .3), (-2.330, 1.386, .08), (-2.395, .578, 0), (-2.395, .300, 0)]      # behind the cab
+TAIL = (-2.485, -2.315, .584, 1.372)                                  # the door across the back: x behind, x in front, z below, z above
 BUMPER = [(-2.573, .470, .03), (-2.550, .580, .02), (-1.960, .580, .01), (-2.110, .380, .06), (-2.112, .262, .03), (-2.000, .252, .01), (-2.000, .187, .02), (-2.080, .187, .05), (-2.434, .408, .10), (-2.573, .455, .03)]
 SLOT = -.232                                                          # the hood's side to the arm
 LEFT, RIGHT, WIDE = .618, -.618, .705                                 # the sides, half the bumper
@@ -23,7 +24,7 @@ LEFT, RIGHT, WIDE = .618, -.618, .705                                 # the side
 
 def sill(v, k) -> list:
     """Under the door, front to back: along the track's upper run, or over the wheels."""
-    return [(-.246, .675), (-1.317, .953), (-1.548, .953)] if v.run.startswith("skid_track") else [(-.246, .880), (-1.317, .953), (-1.548, .953)]
+    return [(-.246, .675), (-1.317, .953), (-1.565, .953)] if v.run.startswith("skid_track") else [(-.246, .880), (-1.317, .953), (-1.565, .953)]
 
 
 def turning(v, room) -> "m3.CrossSection":
@@ -65,11 +66,11 @@ def tub(b, v, g):
         b.add(K.sheet("LEDGE", "body", cross(o) - turning(v, .012), SIDE, y0, y1, 0))
     # the shelf below the arm: a closed box beside the track, the lifting cylinder comes out of its rear end
     yr = -.440 * q
-    o = rounded(g.M([(-.345, .240), (-.345, .590), (-1.230, .800), (-1.420, .800), (-1.800, .600), (-2.180, .450), (-2.180, .240)]), [.03 * k, .035 * k, .06 * k, .06 * k, .1 * k, .02, 0], pick(6, 3, 1))
-    b.add(X.pressed("SHELF", "body", o, 0, SIDE, yr, ys + .004, (.012 * k, 0), 1, pick(4, 1, 1)))
+    o = rounded(g.M([(-.345, .240), (-.345, .590), (-1.230, .800), (-1.420, .800), (-1.800, .600), (-2.180, .450), (-2.180, .240)]), [.03 * k, .035 * k, .10 * k, .10 * k, .1 * k, .02, 0], pick(6, 3, 1))
+    b.add(pressed("SHELF", "body", o, 0, SIDE, yr, ys + .004, (.012 * k, 0), 1, pick(4, 1, 1)))
     if K.close():                                                     # a cover in it with its screws, the pipes along its top
         P = g.M([(-.62, .36), (-1.02, .36), (-1.02, .62), (-.62, .56)])
-        b.add(X.pressed("SHELF COVER", "body", P, .03, SIDE, yr - .005, yr + .004, (.004, 0), 6, 2))
+        b.add(pressed("SHELF COVER", "body", P, .03, SIDE, yr - .005, yr + .004, (.004, 0), 6, 2))
         for x, z in K.grown(P, -.022)[::1][:0]:
             b.add(*X.screw((x, yr - .005, z), (0, -1, 0), .011, "blackpaint", washer=False))
         for x, z in ((-.65, .39), (-.99, .39), (-.99, .585), (-.65, .53)):
@@ -96,7 +97,7 @@ def case(b, v, g):
     if yo < yi + .01:
         return
     for s in BOTH:
-        b.add(X.pressed("CHAIN CASE", "body", [(h * 1.05, z - h), (h * 1.05, z + h), (-wb - h * 1.05, z + h), (-wb - h * 1.05, z - h)], h * .93, SIDE, *sorted((s * yi, s * yo)), .012, pick(9, 4, 1), pick(3, 1, 1)))
+        b.add(pressed("CHAIN CASE", "body", [(h * 1.05, z - h), (h * 1.05, z + h), (-wb - h * 1.05, z + h), (-wb - h * 1.05, z - h)], h * .93, SIDE, *sorted((s * yi, s * yo)), .012, pick(9, 4, 1), pick(3, 1, 1)))
         if K.close():
             b.add(X.slab("COVER", "blackpaint", K.circle(-wb / 2, z, .055, 30), SIDE, *sorted((s * (yo - .004), s * (yo + .008))), .003))
             for x in np.linspace(-.12, -wb + .12, 9):
@@ -113,14 +114,17 @@ def engine(b, v, g):
     away = prism(turning(v, .052), SIDE, .40 * q, 2) + prism(turning(v, .052), SIDE, -2, -.445 * q)
     low = m3.Manifold.cube((4, 4, 2)).translate((-3.5, -2, -2 + .52 * k))
     e = (.0, .055 * k)
-    M = X.cushion(C, R, SIDE, ys, yl, e, pick(8, 3, 1), pick(7, 3, 1))
+    M = X.cushion(C, R, SIDE, ys, yl, e, pick(8, 6, 1), pick(7, 5, 1))
     # nothing of it in front of the wheels' middle: that is the tub's
-    p = X.true(solid("ENGINE HOOD", "body", M - away - low, 32), X.Curve(C, R, SIDE, ys, yl, e))
+    p = true(solid("ENGINE HOOD", "body", M - away - low, 32), X.Curve(C, R, SIDE, ys, yl, e))
     b.add(p)
     if K.light():
         b.add(rbox("SIDE PLATE", "body", (.62 * k, .02, .60 * k), (g.S((-2.08, 0))[0], yr + .01, .98 * k), 0, 0))
         return
-    top = lambda x: float(np.interp(x, C[1:6, 0][::-1], C[1:6, 1][::-1]))      # noqa: E731
+    ring = K._ccw(rounded(C, R, 24))
+    ring = ring[(ring[:, 1] > C[1:6, 1].min() - .002) & (ring[:, 0] < C[0, 0] - 1e-4)]
+    ring = ring[np.argsort(ring[:, 0])]
+    top = lambda x: float(np.interp(x, ring[:, 0], ring[:, 1]))       # noqa: E731
     X_ = lambda x: g.S((x, 0))[0]                                     # noqa: E731
     # the lid: dark, over the hood's middle, with the cooler's grille
     xa, xb, ya, yb = X_(-2.270), X_(-1.590), ys + .030 * k, yl - .125 * k
@@ -197,7 +201,7 @@ def tail(b, v, g):
     r = .110 * k
     plan = [(x0, -hw), (x0, hw), (x1 + .10 * k, hw), (x1 + .10 * k, -hw)]
     e = (0, .040 * k)
-    M = X.cushion(plan, [r, r, 0, 0], TOP, z0, z1, e, pick(10, 4, 1), pick(7, 3, 1))
+    M = X.cushion(plan, [r, r, 0, 0], TOP, z0, z1, e, pick(10, 7, 1), pick(7, 5, 1))
     C = X.Curve(plan, [r, r, 0, 0], TOP, z0, z1, e)
     a, za, zb = .330 * q, .700 * k, 1.130 * k
     gr = rounded([(-a - .03 * k, za), (a + .03 * k, za), (a, zb), (-a, zb)], .030 * k, pick(6, 3, 1))
@@ -208,7 +212,7 @@ def tail(b, v, g):
         M = M - prism(cross(gr), FRONT, x0 - .1, x0 + .060 * k)
         for s in BOTH:
             M = M - prism(cross(rounded([(s * yl - wl, la), (s * yl + 3 * wl, la), (s * yl + 3 * wl, lb), (s * yl - wl, lb)], .022 * k, pick(5, 1, 1))), FRONT, x0 - .1, x0 + .085 * k)
-    b.add(lay(X.true(solid("REAR DOOR", "body", M, 32), C)))
+    b.add(lay(true(solid("REAR DOOR", "body", M, 32), C)))
     if not X.near():
         b.add(lay(X.slab("GRILLE", "dark", gr, FRONT, x0 - .003, x0 + .002, 0)))
     else:
@@ -229,7 +233,7 @@ def tail(b, v, g):
                 p.mat = "white"
             b.add(*[lay(p.moved(t=(-m_ / 2, 0, 0)).moved(*w)) for p in n])
         z = .640 * k
-        b.add(lay(X.pressed("LATCH", "blackpaint", [(-.085 * k, z - .030 * k), (.085 * k, z - .030 * k), (.085 * k, z + .030 * k), (-.085 * k, z + .030 * k)], .014 * k, FRONT, x0 - .007, x0 + .010, (.005, 0), pick(5, 2, 1), pick(3, 1, 1))))
+        b.add(lay(pressed("LATCH", "blackpaint", [(-.085 * k, z - .030 * k), (.085 * k, z - .030 * k), (.085 * k, z + .030 * k), (-.085 * k, z + .030 * k)], .014 * k, FRONT, x0 - .007, x0 + .010, (.005, 0), pick(5, 2, 1), pick(3, 1, 1))))
         b.add(lay(rbox("DOOR SEAL", "seal", (.018 * k, 2 * hw - .02, z1 - z0 - .06 * k), (x1 + .006 * k, 0, (z0 + z1) / 2 - .02 * k), 0, 0)))
     R, t = tilt(x0, z0, -lean)
     for s in BOTH:
@@ -250,7 +254,7 @@ def bumper(b, v, g):
     hw = WIDE * q
     x0, x1 = C[:, 0].min(), g.S((-1.90, 0))[0]
     r = .170 * k
-    M = X.cushion([(x0, -hw), (x0, hw), (x1, hw), (x1, -hw)], [r, r, 0, 0], TOP, .10 * k, .580 * k, (0, .016 * k), pick(12, 4, 1), pick(4, 1, 1)) ^ prism(cross(rounded(C, P[:, 2] * k, pick(6, 2, 1))), SIDE, -hw - .1, hw + .1)
+    M = X.cushion([(x0, -hw), (x0, hw), (x1, hw), (x1, -hw)], [r, r, 0, 0], TOP, .10 * k, .580 * k, (0, .016 * k), pick(12, 8, 1), pick(4, 3, 1)) ^ prism(cross(rounded(C, P[:, 2] * k, pick(6, 2, 1))), SIDE, -hw - .1, hw + .1)
     M = M - prism(turning(v, .050), SIDE, .40 * q, 2) - prism(turning(v, .050), SIDE, -2, -.40 * q)
     if X.near():
         for s in BOTH:                                                # the eyes to tie it down with: a deep hole with a collar
@@ -259,7 +263,7 @@ def bumper(b, v, g):
             b.add(X.turned("TIE EYE", "blackpaint", [(.026 * k, -.10 * k), (.0345 * k, -.10 * k), (.0345 * k, .004), (.026 * k, .004)], pick(28, 10, 6)).moved(np.diag([1.0, s, s * 1.0]), (x, s * hw, z)))
         M = M - prism(cross(rounded([(-.10 * k, .425 * k), (.10 * k, .425 * k), (.10 * k, .520 * k), (-.10 * k, .520 * k)], .015, pick(4, 1, 1))), FRONT, x0 - .1, x0 + .10 * k)
     C_ = X.Curve([(x0, -hw), (x0, hw), (x1, hw), (x1, -hw)], [r, r, 0, 0], TOP, .10 * k, .580 * k, (0, .016 * k))
-    b.add(X.true(solid("BUMPER", "body", M, 32), C_))
+    b.add(true(solid("BUMPER", "body", M, 32), C_))
     if X.near():
         b.add(tube("TOW PIN", "steel", [(x0 + .040 * k, 0, .415 * k), (x0 + .040 * k, 0, .560 * k)], .013 * k, pick(14, 7, 4)), rbox("TOW PIN HOLE", "dark", (.004, .198 * k, .093 * k), (x0 + .098 * k, 0, .4725 * k), 0, 0))
 
