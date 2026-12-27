@@ -105,6 +105,10 @@ fn(id="machines.transporters", order=1039, short="Transporters", task_ws=('anima
    title="A modular transporter drives under a load, lifts it and takes it round a corner, level", family="machines",
    panel="FRESING_PT_transporters", button="fresing.transporter_add", guide="heavy-transporters",
    tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="next")     # task 0889c
+fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animator', 'builder'),
+   title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
+   panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),
+   pccheck=("motion.track_stones",), since="0.2.694")     # task 0922a
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")

@@ -47,6 +47,6 @@ def _name(b) -> str:
     return {"TAKE": "Lifted", "LEAVE": "Set down"}.get(b.bed_load, f"Bed {b.bed_height:.2f} m")
 
 
-KINDS = (Kind("BED", 20, "Bed up or down", "Moves the bed of a modular transporter up or down or leans it, and lifts its load off its stands or sets it "
+KINDS = (Kind("BED", 21, "Bed up or down", "Moves the bed of a modular transporter up or down or leans it, and lifts its load off its stands or sets it "
               "down (4 Motion > Heavy transporters)", "TRIA_UP_BAR", motion=True, new_duration=12.0, label_of=label, bake=bake, draw=draw, add=add, cleared=cleared,
               time_line=OnTimeLine(STATE, _track, fills=False, check=_check, name_of=_name)),)

@@ -94,7 +94,7 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 
 **What changed**
 - A modular transporter drives, steers, lifts and levels: 4 Motion > **Heavy transporters** (list, loads, ship, ramp, "Goes along with"), **How it goes** per piece in Drive along a path
-  (all lines, rear straight, crab, sideways, round a point, rear held, on the spot), the step **Bed** (number 20) in 6 Animation.
+  (all lines, rear straight, crab, sideways, round a point, rear held, on the spot), the step **Bed** (number 21) in 6 Animation.
 - Ready ways of ordinary steps: Drive under, lift, drive away · Corner left / right · Set down and drive out · Onto the ship. Two transporters under one long load.
 - Tour set "transporters" (3 stops), PC-check line `motion.transporters`, guide section, function entry, real-app test `ui_test_transporter.py`, `tasks/0889/DRIVE-API.md` for 0889b, d, e, 0890f.
 - Shared code: four hooks in `blender/drive.py` (`NEW`, `NOT_GROUND`, `DRIVEN`, `MADE_FROM`), nothing else of it changed for other kinds.

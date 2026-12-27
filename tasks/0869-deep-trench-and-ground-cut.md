@@ -82,3 +82,74 @@ The picture that explains the machine: the earth cut open along the way it goes,
 6. Cycles and EEVEE, the queue and a saved scene give the same picture. **Works on a beach and under the sea** (owner, 23 Dec: the machine drives from the beach into the water): sea and ground cut open together along one plane, water above, layers below, no gap and no flicker where the water line crosses the cut.
 
 **Done when:** three stills and a clip of 5 s for the owner's OK (**"WAITING FOR YOU:"**), then `[full run]` · tour stop, guide.
+
+### Report 0869b (24 Dec 2026) – round 1
+
+**What it does** (4 Motion > Look into the ground; the step "Cut the ground" in 6 Animation)
+- Cuts the ground open along the machine's way (also round a bend) or along a line; the opening goes along, stays, or is the whole
+  way. It slides open and shut in a film. As a pit, or with all ground in front taken away.
+- Up to five layers, the slot's mixed soil in another shade, groundwater as a dashed line. A layer's name is its kind of soil.
+- The face stands behind the chain, the guide and every cable, unless a distance is typed.
+- A scale in metres and a depth line that lands on the cable and follows it.
+- Works on a terrain, a beach, the seabed, the bed of Live ground and a workshop floor, with or without live ground.
+
+**How** (tasks/layout/0869b.md): worked out once at Build or at a choice; the objects then follow by geometry nodes. No Python while
+it plays or renders. Nothing but choices is needed again; the drawing objects are saved along and made anew when a choice changes.
+
+**Checked on the 4-core web machine**
+- 17 tests in the app, 12 of the sums. Undo and redo through 7 steps, twice, in the real Blender: each state came back.
+- The opening's whole edge has a wall: 236 pictures, machine straight and turned 30, 45 and 189 degrees, live ground on a terrain.
+- EEVEE and Cycles cut the same shape (one picture of each, 640 px). EEVEE's picture was darker, as its light is elsewhere in the app.
+- One picture of the invented trencher on a terrain with live ground: about 100 ms, 19 ms without the cut. On a still terrain 22 ms.
+
+**Faults found on the way, mended**
+- In the first clip two of 126 pictures had a corner of the opening a few cm open: ground of two grid sizes met there. Faces are now
+  split exactly on the edge. Blender's own mesh boolean was tried and lost whole faces of the terrain.
+- A tool whose foot swings back while it is lowered turned the line the wrong way round; the slot read up to 5 cm too shallow.
+- A hall's walls were cut far above the floor.
+- Up the beach a shard of the sea, which goes on under the sand, stood in the pit's corner: the sea is split exactly too (new test).
+- A hair-thin triangle on the edge drew three walls on top of each other; in water that showed as a darker rectangle (new test).
+
+**Left open**
+- With live ground the view plays at about 10 pictures a second here; not measured on the owner's PC.
+- A plain floor lies at the machine's lowest point, so nothing is dug there: the panel says to make a terrain.
+- 0869a's deep narrow slot (`core/soil.Slot`) has no button in the app yet: a tick in Live ground would do it (0861's lane).
+- A web 3D page shows the machine without the cut ground, and Export says so.
+
+**Runs so far:** one run on GitHub was red (51639268368, run in full by itself, not the `[full run]`). Four frozen lists did not know
+the new step, stop, line and list yet: mended. Real app `locations` failed because `liftingmake`, now before it in the same job, left its
+own folders behind: `liftingmake` puts them back. Real app `liftdrawing`: 30 ms against 20 on a runner whose screen took 685 ms a step;
+the lifting plan's code is not touched here.
+
+
+### Report 0869b, round 2 (26 Dec 2026) – the owner's OK on the pictures 26 Dec
+
+`main` merged (0861b, 0880b, 0834c, 0841 and more). The owner's points (`tasks/answers/2026-12-26.md`):
+1. **Layers:** six ready-made grounds as pictures (Beach, Sand on clay, Clay coast, Peat on sand, Gravel and rock, Seabed), then changed
+   as before; a name of its own per layer; borders Straight / Slightly wavy / Uneven.
+2. **Looks of the marks:** Technical, Clean, Bold for film, My brand kit, as pictures. Then: which marks (names, thickness, scale, depth
+   line, groundwater), text size, line thickness, bold, plate / edge / nothing behind the text, the scale as a staff or a line, side, colours.
+3. **Save my style / Saved styles:** a file in the new Locations folder "Styles of marks". Done, not left for later.
+4. **Panel:** the pictures on top, "Change the layers", "Change the marks" and "More" folded.
+5. **Pictures:** `tasks/0869/img/0869b_r2_*.jpg` (four styles, three grounds, the panel). Cables laid by 0870a's sums, started by hand.
+
+**Found on the way:** since 0834c a new terrain lies at the lowest shown point of the machine: with the tool drawn in the ground nothing
+was dug. The panel and the guide say what to do; the example hides the buried parts while the terrain is made.
+**Tested** (4-core web machine): `test_ground_cut` + `test_ground_marks` (rules), `test_ground_cut_app` 17, `test_ground_cut_styles` 17
+(grounds, styles, brand kit follows, nothing overlaps on either side, a saved style in another scene, broken files refused), the lists.
+**After the OK:** the real render queue made a short film with it: shut at the start, open at the end, its last picture the app's own
+(0.1 % of the pixels differ; `tests/test_ground_cut_queue.py`, ~50 s). The guide's picture is rendered; the example's camera and scale
+moved, because in the tour and the PC check the layer names stood outside the picture.
+**Model and effort:** Opus · High; right for the cut itself, round 2 alone would have done with Medium.
+**Runs in round 2:** three. 51978484068 (before the OK, full by itself): two reds, both this task's, mended (a guide picture over 250 KB,
+the tour's limit of stops). `[full run]` 51983080152: green, after its one red job ran again (real app `hide`, "from a window without a 3D
+view"). 51990288166, full again after the merge of 0.2.691 (a list settled by hand): green, after its one red job ran again
+(`test_library_keep.py::test_mine_has_the_two_folders`).
+**Queued with `--as-merged`:** the queue named `files` of five saved keys (fr_env, fr_kind, fr_prop, fr_ws_part, fr_uw_role) in
+`fields.json` as lost in my merge of `main`. Nothing was: that note says which modules use a key, and `compat_fields.py --record` had
+written it fresh from the code in that merge. Every field and key `main` had at each merge is still there, with its kind (compared).
+**For the lead:** two checks that go red at random, not touched here. `tools/ui_test_hide.py` looks for the Settings window after a fixed 1.5 s
+(it should wait for the window; the cause is likely, not proved). `test_mine_has_the_two_folders` got an empty list, as in 0883b's run on 25 Dec.
+**Left open:** ~10 pictures a second with live ground here, not measured on the owner's PC; a web 3D page shows no cut (Export says so);
+the cables' own lay by 0870a and 0869a's deep slot have no button yet (0920).
+**Test machine:** the software graphics stopped with "Illegal instruction"; `GALLIUM_OVERRIDE_CPU_CAPS=avx` before `xvfb-run` helps.

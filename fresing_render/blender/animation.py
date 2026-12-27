@@ -1987,6 +1987,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import winch_sea
+    winch_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
     from . import transporter
@@ -2018,6 +2020,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
                 kind.cleared(scene)
         from . import soil
         soil.after_clear(scene)                    # task 0861b: the live ground follows the parts by hand again
+        from . import ground_cut
+        ground_cut.after_clear(scene)              # task 0869b: and the look into the ground
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
     if restore and was_baked and update:
@@ -2870,6 +2874,10 @@ def _bake(scene, anim) -> dict:
     from . import vessel_sail
     warnings += vessel_sail.bake(scene)
 
+    # ---- the winches of cranes at sea (task 0858d): on the ship's real motion, before the loads that swing on them ------
+    from . import winch_sea
+    warnings += winch_sea.bake(scene, f_end)
+
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
     from . import swing
     warnings += swing.bake(scene, f_end)
@@ -2911,6 +2919,7 @@ def _bake(scene, anim) -> dict:
             scene.camera = cam
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
+        winch_sea.again(scene, f_end)
         swing.again(scene, f_end)
         floaters.again(scene, f_end)
 
@@ -2976,6 +2985,8 @@ def _bake(scene, anim) -> dict:
     fit_timeline(scene)
     from . import soil
     warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
+    from . import ground_cut
+    warnings += ground_cut.after_build(scene)  # task 0869b: the look into the ground: its slot as deep as this movement digs
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
 
 
