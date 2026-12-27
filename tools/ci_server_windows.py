@@ -176,12 +176,12 @@ def real():
         t0 = time.time()
         qdir = queue.start(bpy.context)
         while queue.is_running(bpy.context.scene):
-            assert time.time() - t0 < 300, queue.log_tail(bpy.context.scene)
+            assert time.time() - t0 < 300, queue.log_tail(qdir)
             time.sleep(0.3)
             queue.sync(bpy.context.scene)
         queue.sync(bpy.context.scene)
         j = bpy.context.scene.fresing.queue[0]
-        assert j.status == "DONE", (j.message, queue.log_tail(bpy.context.scene))
+        assert j.status == "DONE", (j.message, queue.log_tail(qdir))
         folder = next(p for p in (d / out).iterdir() if p.is_dir() and p.name.endswith(jid))
         return qdir, sorted(folder.glob("frame_*.png"))
     qdir, mine = run("pc")

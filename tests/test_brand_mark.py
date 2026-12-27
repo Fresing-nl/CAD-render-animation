@@ -28,7 +28,8 @@ def test_no_py_file_holds_the_marks_numbers():
     found = [f"{f}: {m.group(0)}" for f in files if f and (ROOT / f).is_file()
              for m in pattern.finditer((ROOT / f).read_text(encoding="utf-8"))]
     assert not found, found
-    assert pattern.search('M"189.5 0 L"') and pattern.search("(316.5, 242.0)")          # the search does find them
+    w, h = d["size"]
+    assert pattern.search(d["swoosh"]) and pattern.search(f"({w}, {h}.0)")              # the search does find them
 
 
 def test_without_the_file_the_badge_is_a_plain_plate_and_nothing_fails(tmp_path, monkeypatch):
