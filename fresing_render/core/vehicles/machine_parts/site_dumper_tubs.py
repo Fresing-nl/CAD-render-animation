@@ -264,7 +264,7 @@ def common(v, base):
     ys, zs = min(.24 * k, v.width / 2 - v.tyre_w - .08 * k) + .075 * k, .62 * k      # the steering cylinder, on the left of the hinge
     rams = [Ram("steer", "Steering cylinder", ("body", (v.waist - .34 * k, ys, zs)), (base, (v.waist + .30 * k, ys, zs)), .030 * k, (0.0, 0.0, 1.0))]
     z = v.arm[2] - .10 * k
-    lines = [hose(f"waist_hose_{i + 1}", "Hose over the hinge", "body", ("body", (v.waist - .22 * k, (.04 - .08 * i) * k, z + .03 * k)), (.8, 0, .6), (base, (v.waist + .30 * k, (.04 - .08 * i) * k, z)), (-.35, 0, .94), .011 * max(k, .8), 1.08) for i in range(2)]
+    lines = [hose(f"waist_hose_{i + 1}", "Hose over the hinge", "body", ("body", (v.waist - .22 * k, (.04 - .08 * i) * k, z + .016 * k)), (.8, 0, .6), (base, (v.waist + .30 * k, (.04 - .08 * i) * k, z)), (-.35, 0, .94), .011 * max(k, .8), 1.08) for i in range(2)]
     return k, rams, lines
 
 

@@ -197,7 +197,7 @@ def old_front(look):
         # ---- under the cab: its floor plate on four rubber feet
         zp = zf - .05 * (v.top - zf)
         b.add(X.slab("PLATFORM", "chassis", rounded([(x0 + .02, -half + .02), (x1 - .04, -half + .02), (x1 - .04, half - .02), (x0 + .02, half - .02)], .04, pick(4, 1, 1)), TOP, zp - .055, zp + .012, pick(.005, 0, 0), seg=1)) if near else None
-        b.add(rbox("CAB POST", "chassis", (.12 * k, 2 * yf, max(zp - .05 - zr1, .05) + .10 * k), (xh + .30 * k, 0, (zp - .05 + zr1) / 2 + .02 * k), 0, 0), rbox("CAB BEAM", "chassis", (x0 - xh + .1 * k, 1.2 * yf, .06), ((x0 + xh) / 2 + .20 * k, 0, zp - .085), 0, 0))
+        b.add(rbox("CAB POST", "chassis", (.12 * k, 2 * yf, max(zp - .05 - zr1, .05) + .10 * k), (xh + .30 * k, 0, (zp - .05 + zr1) / 2 + .02 * k), 0, 0), rbox("CAB BEAM", "chassis", (x0 - xh - .01 * k, 1.2 * yf, .06), ((x0 + xh) / 2 + .245 * k, 0, zp - .085), 0, 0))
         for s in BOTH:                                                # brackets carry the wings
             b.add(*(rbox("WING ARM", "chassis", (.07 * k, yi - yf + .02, .07 * k), (x, s * (yi + yf) / 2, zd - .13 * k), 0, 0) for x in ((x0 + .10 * k, wx1 - .06 * k) if near else ())))
         # ---- behind the cab on the right: the air filter with its cap; the exhaust stands before it
@@ -591,7 +591,9 @@ def foot(v, k) -> tuple:
 def fits(v) -> list:
     """Between its tyres there must be room for the frame and a cylinder on each side."""
     need = 2 * (v.tyre_w + .955 * v.tyre_r)
-    return [] if v.width > need - 1e-6 else [(f"Between tyres of {100 * v.tyre_w:.0f} cm the frame and its two cylinders have no room: this dumper is at least {need:.2f} m wide", ("width",))]
+    short = round(.94 * dict(v.n)["wheelbase"], 2)
+    out = [] if v.width > need - 1e-6 else [(f"Between tyres of {100 * v.tyre_w:.0f} cm the frame and its two cylinders have no room: this dumper is at least {need:.2f} m wide", ("width",))]
+    return out + ([] if v.wheelbase > short - 1e-6 else [(f"On a shorter wheelbase the body would sit on its own hinge: this one has at least {short:.2f} m", ("wheelbase",))])
 
 
 MODULES = (

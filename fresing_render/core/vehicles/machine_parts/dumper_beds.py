@@ -36,7 +36,7 @@ def rig(v, base) -> Rig:
         rams.append(Ram(f"steer_{t}", f"Steering cylinder, {t}", (base, (xh - .62 * k, q * (RAIL + .150) * k, zs)), ("body", (xh + .37 * k, q * (yf + .10 * k), zs)), .050 * k, (0.0, 0.0, 1.0)))
     for i in range(3):
         y = (.12 - .12 * i) * k
-        lines.append(hose(f"waist_hose_{i + 1}", "Hose over the hinge", base, (base, (xh - .55 * k, y, 1.465 * k)), (1, 0, .4), ("body", (xh + .235 * k, y, 1.455 * k)), (-1, 0, .5), .016 * k, 1.10))
+        lines.append(hose(f"waist_hose_{i + 1}", "Hose over the hinge", base, (base, (xh - .44 * k, y, (1.197 + math.sqrt(.285 ** 2 - (y / k) ** 2)) * k)), (.7, 0, .7), ("body", (xh + .245 * k, y, 1.420 * k)), (-.6, 0, .8), .016 * k, 1.10))
     top = next((TIPS[i] for i in (v.klass,) if i in TIPS), 70.0)
     corners = [("bed", (a, s * w, b)) for s in BOTH for a, b in ((v.rear, z + .44 * k), (v.rear + .336 * k, n["bed"]), (xf, n["bed"]), (xf + .28 * k, n["guard"]))]     # its lip, its front, the guard: what is highest, tipped
     return Rig([Move("tip", "Body tipped", 0.0, top, "°", 1.0)], nodes, puts, rams, lines, None, corners)

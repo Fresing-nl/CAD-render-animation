@@ -118,6 +118,17 @@ def two(v):
     return [(0.0, round((n["over1"] - v.tyre_w) / 2, 4), True, True, False, False), (-v.wheelbase, round((n["over2"] - v.rear_w) / 2, 4), False, False, True, False)]
 
 
+def fits(v) -> list:
+    """Between its axles hang the tank, the air bottles and the lifting cylinders; over its cab reaches the bed."""
+    n, out = dict(v.n), []
+    short, high = round(n["wheelbase"] - .06 * v.rear_r, 2), round(n["top"] + .06 * v.rear_r, 2)
+    if v.wheelbase < short - 1e-6:
+        out.append((f"On a shorter wheelbase the rear tyres would touch the tank and the lifting cylinders: this one has at least {short:.2f} m", ("wheelbase",)))
+    if v.top > high + 1e-6:
+        out.append((f"A higher cab would touch the bed that reaches over it: this one is at most {high:.2f} m", ("top",)))
+    return out
+
+
 MODULES = (
     Shape("haul_wheel", "Wheel with slanting lugs", wheel("haul"), asks=WASKS), Shape("site_wheel", "Wheel with bars, light rim", wheel("farm", "alu_paint", "alu_paint", 8, (.30, .22), .02), asks=WASKS), Shape("rock_wheel", "Wheel for rock", rock, asks=WASKS),
-    Run("four_rock", "Two in front, twice two behind", None, weight=5, asks=(*ROWS, "n"), wheels=two, steers=("front",), angle={"front": 39.0}, shapes={"wheel": "rock_wheel", "axle": "earth_axle"}))
+    Run("four_rock", "Two in front, twice two behind", None, weight=5, fits=fits, asks=(*ROWS, "n", "top"), wheels=two, steers=("front",), angle={"front": 39.0}, shapes={"wheel": "rock_wheel", "axle": "earth_axle"}))

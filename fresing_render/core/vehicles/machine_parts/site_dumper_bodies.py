@@ -298,7 +298,14 @@ def bar_mounts(v):
     return {} if v.bar == "folded" else {"roof_front": Mount((x + lean_, v.seat[1], zt), (0, 0, 1), y - .14)}
 
 
+def fits(v) -> list:
+    """The cast tail stands right behind the rear tyres."""
+    n = dict(v.n)
+    most = round(max(n["wheelbase"], .03 - n["rear"] - .46 * v.rear_r / .53 - v.rear_r), 2)
+    return [] if v.wheelbase < most + 1e-6 else [(f"On a longer wheelbase the rear tyres would touch the tail: this one has at most {most:.2f} m", ("wheelbase",))]
+
+
 MODULES = (
     Body("site_dumper", "Hood behind the driver", rear, weight=5, asks=(*SIZES, "n", "waist", "lifts", "top", "place"), base="site_front"), Shape("site_front", "Site dumper's front half", front, asks=(*SIZES, "n", "waist")),
     Place("roll_bar", "Seat under a roll bar", open_place, weight=6, asks=("floor", "seat", "room", "n", "deck", "rear", "tyre_r"), mounts=bar_mounts, roof=False, high=lambda v: bar_at(v)[3] if v.bar == "up" else bar_at(v)[2] + .16, fields=(Field("bar", "Roll bar", (Option("up", "Up", 5), Option("folded", "Folded", 1))),)),
-    Run("four_site", "Four, tyres with bars", None, weight=5, asks=ROWS, wheels=four, steers=("bent",), angle={"bent": 30.0}, shapes={"wheel": "site_wheel", "axle": "earth_axle"}))
+    Run("four_site", "Four, tyres with bars", None, weight=5, fits=fits, asks=(*ROWS, "n"), wheels=four, steers=("bent",), angle={"bent": 30.0}, shapes={"wheel": "site_wheel", "axle": "earth_axle"}))

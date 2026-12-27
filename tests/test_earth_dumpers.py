@@ -102,3 +102,38 @@ def test_the_rigid_ones_twin_tyres_are_behind():
             wide = max(np.ptp(p.V[:, 1]) for p in m.parts if p.name == "TYRE")
             n[round(pc.at[0], 1)] = (sum(p.name == "TYRE" for p in m.parts), wide)
     assert n[max(n)][0] == 1 and n[min(n)][0] == 2, n
+
+
+@pytest.mark.parametrize("size", ("1", "1.5", "3", "6", "9"))
+def test_under_a_roll_bar_the_column_and_the_pedals_stay_behind_the_desk(size):
+    from mathutils.bvhtree import BVHTree
+    P = [p for _pc, p in parts(machine("site_dumper", size, place="roll_bar"), "close")]
+    desk = [p for p in P if p.name == "DESK"]
+    trees, top = [BVHTree.FromPolygons(p.V.tolist(), np.asarray(p.T).tolist()) for p in desk], max(p.V[:, 2].max() for p in desk)
+    seen = 0
+    for p in P:
+        for v in (p.V.tolist() if p.name in ("COLUMN", "PEDAL") else ()):
+            if v[2] < top - .02:                                     # looking ahead from it there is still desk
+                seen += 1
+                assert any(t.ray_cast(v, (1.0, 0.0, 0.0), 1.0)[0] is not None for t in trees), (p.name, np.round(v, 3).tolist())
+    assert seen > 20
+
+
+@pytest.mark.parametrize("kind,size,numbers,words", [("rigid_dumper", "60", {"wheelbase": 3.9}, "rear tyres"), ("rigid_dumper", "60", {"top": 4.55}, "higher cab"), ("site_dumper", "6", {"wheelbase": 2.96}, "tail"),
+                                                     ("dumper", "29", {"wheelbase": 5.2}, "hinge")])
+def test_a_size_that_cannot_be_built_says_why(kind, size, numbers, words):
+    sp = machine(kind, size)
+    with pytest.raises(ValueError) as e:
+        V.change(sp, **numbers)
+    assert words in str(e.value) and H.sentence(str(e.value))
+
+
+@pytest.mark.parametrize("kind", sorted(MOVES))
+def test_random_ones_stand_clear(kind):
+    """Sizes of its own too, at any pose: it is refused in words or nothing stands in anything."""
+    import random
+    d = [V.design("machine_" + kind)]
+    for i in range(12):
+        sp = H.anyone(random.Random(900 + i), d)
+        lay = F.FRAME.layout(sp)
+        assert lay.clashes or not H.hits(lay), (i, {k: v for k, v in sp.items() if isinstance(v, (int, float))}, H.hits(lay))
