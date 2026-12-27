@@ -15,7 +15,7 @@ task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4
 
 ## On the train
 
-train 0.2.695 · train/0.2.695 · 0da363d2036c627a0d7ef4f4b005bd7448be2753 · tasks 0854e · started 27 Dec 22:54
+train 0.2.695 · train/0.2.695 · 0da363d2036c627a0d7ef4f4b005bd7448be2753 · tasks 0854e · started 27 Dec 22:54 · re-runs 1
 task 0854e · claude/awesome-darwin-53j6vm · 3b824f0202cccad05fd153c4e050fbc29e2a827d · run 52175208690 · queued 27 Dec 22:53
 
 ## Left the train
