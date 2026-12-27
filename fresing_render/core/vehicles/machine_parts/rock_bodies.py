@@ -208,12 +208,12 @@ def bed(v):
     t = .035
     side = lambda P: prism(cross(K._ccw(at(k, P))), SIDE, -3 * k, 3 * k)      # noqa: E731
     F = FLOOR
-    room = under(k, t) ^ side([(-1.60, F(-1.60) + t), (-1.59, 2.14), (-.835, 3.52), (-.625, 3.95), (-.55, 4.12), (-.55, 6), (-9, 6), (-9, F(-9) + t)])
+    room = under(k, t) ^ side([(-1.72, F(-1.72) + t), (-1.69, 2.14), (-.835, 3.52), (-.625, 3.95), (-.55, 4.12), (-.55, 6), (-9, 6), (-9, F(-9) + t)])
     skin = under(k) ^ side(SIDES)
     M = skin - room
     out.append(solid("BED", "body", M, 24))
     if near:
-        inner = lambda d: under(k, t + d) ^ side([(-1.60 - d, F(-1.60) + t + d), (-1.592 - d, 2.14), (-.835 - d, 3.52), (-.625 - d, 3.95), (-.55 - d, 4.12), (-.55 - d, 6), (-9, 6), (-9, F(-9) + t + d)])      # noqa: E731
+        inner = lambda d: under(k, t + d) ^ side([(-1.72 - d, F(-1.72) + t + d), (-1.69 - d, 2.14), (-.835 - d, 3.52), (-.625 - d, 3.95), (-.55 - d, 4.12), (-.55 - d, 6), (-9, 6), (-9, F(-9) + t + d)])      # noqa: E731
         liner = (inner(-.010) - inner(.004)) ^ side([(-1.70, 1.9), (-7.30, 3.1), (-7.28, 3.30), (-6.83, 3.80), (-6.75, 3.90), (-1.1, 3.90), (-.70, 3.90)])
         out.append(solid("BED LINING", "worn", liner, 24))
     # ---- outside: the strong rim, the band that follows the floor, uprights between them

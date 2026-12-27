@@ -126,9 +126,9 @@ def curved(corners, radii, frame, w0, w1, r):
     return with_shine(V, X.Curve(corners, radii, frame, w0, w1, r).at(V)[0], T)
 
 
-def piece(name, mat, M, angle=32, keep=.80, node="body") -> Part:
+def piece(name, mat, M, angle=32, keep=.80, node="body", tol=None) -> Part:
     """What is left of a skin after cutting. Where its surface is the skin's, its shine is the skin's; a cut has its own."""
-    q = M.simplify(pick(.0002, .0015, .003)).to_mesh64()
+    q = M.simplify(tol or pick(.0002, .0015, .003)).to_mesh64()
     P, T = np.asarray(q.vert_properties, float), np.asarray(q.tri_verts, int)
     f = np.cross(P[T[:, 1], :3] - P[T[:, 0], :3], P[T[:, 2], :3] - P[T[:, 0], :3])
     ok = np.linalg.norm(f, axis=1) > 2e-12

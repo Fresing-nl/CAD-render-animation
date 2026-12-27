@@ -287,13 +287,15 @@ def open_place(v):
     if near:
         bow.append(tube("ROLL BAR", "blackpaint", [(lean_ * .70, -y + .01, up * .73), (lean_ * .70, y - .01, up * .73)], .018, pick(12, 6, 4)))
     b.add(*(p.moved(R, (x, 0, zj)) for p in bow))
-    b.boxes = [((.5, .5, .8), (v.seat[0], 0, z0 + .45))]
+    b.boxes = [((.5, .5, .8), (v.seat[0], v.seat[1], z0 + .45))]
+    if v.seat[1]:                                                     # the driver sits to one side
+        b.out = [p.moved(t=(0, v.seat[1], 0)) for p in b.out]
     return b.done()
 
 
 def bar_mounts(v):
     x, y, _zj, zt, _f, lean_ = bar_at(v)
-    return {} if v.bar == "folded" else {"roof_front": Mount((x + lean_, 0.0, zt), (0, 0, 1), y - .14)}
+    return {} if v.bar == "folded" else {"roof_front": Mount((x + lean_, v.seat[1], zt), (0, 0, 1), y - .14)}
 
 
 MODULES = (

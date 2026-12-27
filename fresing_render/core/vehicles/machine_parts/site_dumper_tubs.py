@@ -21,7 +21,13 @@ FORWARD = {"along": [(-.960, .900), (-.420, .900), (1.020, 1.640), (1.125, 1.735
            "across": [(.48, .900), (.655, .990), (.655, 1.090), (1.060, 1.400), (1.110, 1.860)], "bends": [.05, .03, .05, .06, 0], "plan": [(-1.13, .62), (-.84, 1.11), (.90, 1.11), (1.13, .98)], "skirt": .800, "tyre": 1.055, "rim": 1.812, "face": 1.125, "waist": -1.091}
 RAISED = {"along": [(-.186, .765), (-.070, .765), (.800, 1.140), (.830, 1.202), (.734, 1.332), (-.460, 1.338), (-.563, 1.378), (-.672, 1.488), (-.682, 1.440), (-.668, 1.227)], "round": [.06, .10, .01, .02, 0, 0, 0, 0, 0, .03],
           "across": [(.30, .765), (.48, .860), (.590, 1.130), (.612, 1.340)], "bends": [.04, .05, .05, 0], "plan": [(-.69, .42), (-.52, .612), (.66, .612), (.84, .52)], "skirt": .735, "tyre": .755, "rim": 1.335, "face": .830, "waist": -.750}
-FORMS = (FORWARD, TURNING, RAISED)
+# Two on tracks: a deep box one walks behind (1.2 t), a wide shallow one (2.5 t); x from the track's front wheel.
+WALKED = {"along": [(-.795, .551), (-.063, .551), (.300, .802), (.324, .822), (.166, 1.033), (-.400, 1.137), (-.700, 1.192), (-.960, 1.240), (-.987, 1.232), (-.975, 1.190)], "round": [.05, .10, .01, .01, 0, 0, 0, 0, 0, .03],
+          "across": [(.265, .551), (.302, .600), (.345, .830), (.352, 1.250)], "bends": [.03, .04, .04, 0], "plan": [(-.99, .30), (-.93, .352), (.18, .352), (.33, .325)], "skirt": .530, "tyre": .450, "rim": 1.240, "face": .324, "waist": -.987, "badge": (-.36, .93, .105)}
+TRAYED = {"along": [(-.843, .903), (-.068, .903), (.955, 1.361), (1.008, 1.395), (.887, 1.494), (-.377, 1.494), (-.478, 1.606), (-1.112, 1.606), (-1.144, 1.494), (-1.144, 1.413)], "round": [.06, .20, .02, .02, 0, 0, 0, 0, 0, .05],
+          "across": [(.42, .903), (.52, .960), (.735, 1.370), (.766, 1.500)], "bends": [.05, .06, .06, 0], "plan": [(-1.15, .48), (-.86, .766), (.55, .766), (1.02, .66)], "skirt": .872, "tyre": .660, "rim": 1.494, "face": 1.008, "waist": -1.144, "badge": (-.42, 1.20, .150)}
+FORMS = (FORWARD, TURNING, RAISED, WALKED, TRAYED)
+PLAIN = (RAISED, WALKED)                                              # without ribs down their sides
 #            the hinge, the cylinder's foot and its eye, all (x, z) as drawn
 PINS = {0: ((.340, 1.075), (-.900, .770), (-.300, .835)), 1: ((.470, 1.345), (-.900, 1.055), (-.250, 1.085))}
 RING = -.38                                                           # the turntable's middle, as drawn
@@ -152,7 +158,7 @@ def tub(v):
         P[2:4] = [np.array(f.q.at(q)) - h for q in ((.366, 1.270), (.898, 1.588), (.960, 1.678), (-.10, 1.172))]
     for s in BOTH if near else ():
         b.add(X.slab("TUB RIB", "body", K._ccw(np.array(P)), SIDE, s * ys - .009, s * ys + .009, 0))
-        if near and f.q.f is not RAISED:
+        if near and f.q.f not in PLAIN:
             for u in (.26, .60):
                 x = A[0, 0] + u * (A[2, 0] - A[0, 0])
                 z = f.half[-2][1]
@@ -163,16 +169,30 @@ def tub(v):
                 q = prism(cross(R), FRONT, x - .012 * k, x + .012 * k) ^ under
                 if not q.is_empty():
                     b.add(solid("TUB RIB", "body", q, 30))
-    if near and f.q.f is not RAISED:                                  # two eyes to lift it by, on its back
+    if near and f.q.f not in PLAIN:                                  # two eyes to lift it by, on its back
         for s in BOTH:
             y = s * (float(np.interp(A[7, 0] + .04 * k, f.plan[:4, 0], f.plan[:4, 1])) - .012 * k)
             b.add(X.slab("LIFTING EYE", "body", rounded([(A[7, 0] - .01, A[7, 1] - .05 * k), (A[7, 0] + .10 * k, A[7, 1] - .05 * k), (A[7, 0] + .10 * k, A[7, 1] + .075 * k), (A[7, 0] - .01, A[7, 1] + .075 * k)], .04 * k, pick(5, 2, 1)), SIDE, y - .009, y + .009, pick(.003, 0, 0), seg=1, holes=[K.circle(A[7, 0] + .045 * k, A[7, 1] + .034 * k, .020 * k, 16)] if K.close() else ()))
+    if near and f.q.f is WALKED:                                      # a loose sheet on its back that keeps the load off one's hands
+        h = v.sizes[1:3]
+        P = np.array([np.array(f.q.at(q)) - h for q in ((-.560, 1.140), (-1.033, 1.440), (-1.018, 1.448), (-.962, 1.200), (-.560, 1.128))])
+        w = f.q.w(.352) - .003
+        for s in BOTH:
+            b.add(X.slab("TUB GUARD", "greypaint", K._ccw(P), SIDE, *sorted((s * (w - .010), s * (w - .014))), 0))
+        b.add(X.slab("TUB GUARD", "greypaint", K._ccw(np.array([P[1], P[2], P[3], P[3] - [.012, 0]])), SIDE, -w + .012, w - .012, 0), tube("TUB GUARD", "greypaint", [(P[1][0] + .004, -w + .010, P[1][1]), (P[1][0] + .004, w - .010, P[1][1])], .007, pick(10, 5, 3)))
     if K.close() and v.count:
         z0, z1 = f.half[-2][1], f.q.z(f.q.f["rim"]) - v.sizes[2]
         y0, y1 = f.half[-2][0], f.width_at(z1)
         h, lean = min((z1 - z0) * .46, .15 * k), math.atan2(y1 - y0, z1 - z0)
         zc = z0 + (z1 - deep - z0) * .5 - h / 2
         xm = (A[1, 0] + A[5, 0]) / 2 + .05 * k
+        if "badge" in f.q.f:                                          # (its middle and its height as drawn)
+            x_, z_, h = f.q.f["badge"]
+            (xm, zc), h = f.q.at((x_, z_)), h * k
+            xm, zc = xm - v.sizes[1], zc - v.sizes[2] - h / 2
+            i = next(i for i, q in enumerate(f.half) if q[1] > zc + h / 2)
+            (y0, z0), (y1, z1) = f.half[i - 1], f.half[i]
+            lean = math.atan2(y1 - y0, z1 - z0)
         for s in BOTH:
             q = [p.moved(t=(0, 0, 0)) for p in X.badge(f"FR {v.count / 10:g}", xm - .5 * k, xm + .5 * k, 0, h, 0, s, h)]
             R = np.array([[1.0, 0, 0], [0, math.cos(lean), s * math.sin(lean)], [0, -s * math.sin(lean), math.cos(lean)]])

@@ -92,24 +92,28 @@ ROUND = Machine("site_dumper_dual", "Site dumper, the driver's place turns", Non
 
 
 # ------------------------------------------------------------------------------------------------- on rubber tracks
-def tracked(k, wheelbase, width, long, face, top, hood, tub, tub0, side, hinge, floor, room, bars, r, w):
-    return {"k": k, "wheelbase": wheelbase, "width": width, "top": top, "rear": face - long, "face": face, "hood": hood, "tub": tub, "tub0": tub0, "side": side, "hx": hinge[0], "hz": hinge[1], "floor": floor, "room": room, "bars": bars, "bar": top,
-            "r1": r, "w1": w, "r2": r, "w2": w}
+def tracked(gear, k, wheelbase, width, top, rear, face, hood, r, w):
+    """``gear`` = whose tracks (``dumper_tracks.GEAR``), ``k`` = its size against the drawing, all else drawn there times ``k``."""
+    return {"gear": gear, "k": k, "wheelbase": round(wheelbase * k, 4), "width": width, "top": top, "rear": round(rear * k, 4), "face": round(face * k, 4), "hood": round(hood * k, 4), "bar": top, "tub0": round(-.99 * k if not gear else -1.15 * k, 4),
+            "r1": round(r * k, 4), "w1": w, "r2": round(r * k, 4), "w2": w}
 
 
-WALKED = (Klass("0.7", "0.7 t", .7, tracked(.42, 1.12, .880, 2.415, .52, 1.20, .83, .88, -.62, .24, (.20, .42), 0.0, .50, .50, .185, .18), 3), Klass("1.2", "1.2 t", 1.2, tracked(.48, 1.32, 1.02, 2.75, .62, 1.25, .93, 1.00, -.74, .28, (.24, .47), 0.0, .50, .52, .205, .20), 3))
-TURNED = (Klass("3.7", "3.7 t", 3.7, tracked(.80, 2.40, 2.00, 4.66, 1.05, 2.72, 1.68, 1.72, -1.02, .40, (.36, 1.05), .98, 1.25, 0.0, .33, .45), 3),)
+WALKED = (Klass("0.7", "0.7 t", .7, tracked(0, .88, .832, .83, 1.20, -1.507, .324, .880, .2265, .180), 3), Klass("1.2", "1.2 t", 1.2, tracked(0, 1.0, .832, .86, 1.28, -1.507, .324, .880, .2265, .190), 3))
+TURNED = (Klass("3.7", "3.7 t", 3.7, tracked(1, 1.2, 1.923, 2.00, 2.72, -2.658, 1.008, 1.290, .311, .40), 3),)
 
 
 def walked_plan(g) -> Plan:
-    back = g.rear + g.bars
-    return Plan(g.rear, g.hx + .12 * g.k, .42 * g.r1 + .04, g.floor, g.hood, (g.rear - .10, 0.0), (g.room, .60), (g.hx, 0.0, g.hz), g.width, g.face, mounts={"hood": Mount(((g.tub0 + back) / 2, 0.0, g.hood - .05 * g.k), (0, 0, 1), .25)})
+    k = g.k
+    return Plan(g.rear, .131 * k, .19 * k, 0.0, g.hood, (g.rear - .10, 0.0), (.50, .60), (.095 * k, 0.0, .480 * k), g.width, g.face, mounts={"hood": Mount((-1.38 * k, .06 * k, g.hood - .008 * k), (0, 0, 1), .25)},
+                solids=((-1.505 * k, -1.03 * k, g.width / 2 - .06, .30 * k, .86 * k, False), (-1.0 * k, .10 * k, g.width / 2 - .02, 0.0, .44 * k, False)))
 
 
 def turned_plan(g) -> Plan:
-    x1 = g.tub0 - .08
-    return Plan(g.rear, g.r1, .34, g.floor, g.hood, (x1 - g.room / 2, 0.0), (g.room, 1.62), (g.hx, 0.0, g.hz), g.width, g.face, ring=(-g.wheelbase / 2, 0.0, .755), mounts={"hood": Mount(((g.rear + x1 - g.room) / 2, 0.0, g.hood - .07 * g.k), (0, 0, 1), .3 * g.k)},
-                exhaust=(x1 - g.room - .12 * g.k, -.42 * g.k, g.hood - .03))
+    k = g.k
+    room, x1, floor = (1.25, 1.10), -1.29 * k, .97
+    zr = .735 * k
+    return Plan(g.rear, g.r1, .35 * k, floor, g.hood, (x1 - room[0] / 2, g.width / 2 - .035 - room[1] / 2), room, (.654 * k, 0.0, .800 * k), g.width, g.face, ring=(-.94 * k, 0.0, zr), mounts={"hood": Mount((x1 - room[0] - .16 * k, -.30 * k, g.hood - .002), (0, 0, 1), .3 * k)},
+                exhaust=(x1 - room[0] - .14 * k, -.52 * k, g.hood - .03), solids=((g.rear, x1 - .02, g.width / 2 - .03, zr, g.hood - .03, True), (-2.19 * k, .26 * k, g.width / 2 - .02, 0.0, .66 * k, False)))
 
 
 TRACKS = (
@@ -118,8 +122,22 @@ TRACKS = (
             usual={"size": "0.7"}, colour="RAL 2011", about="A small tub on rubber tracks for narrow gates and soft ground; one walks behind it.",
             starts={"track_dumper_07t": ("Tracked dumper, 0.7 t, walked behind", {}), "track_dumper_flat": ("Tracked dumper, 0.7 t, flat bed", {"arm": "track_flat"}), "track_dumper_12t": ("Tracked dumper, 1.2 t, with a step", {"size": "1.2", "place_step": "step"})}),
     Machine("track_dumper_turning", "Tracked dumper that turns", None, kind=("track_dumper", "Tracked dumper"), sizes=TURNED, plan=turned_plan, steers=("skid",), gives=("turns",),
-            has={"body": ("track_upper",), "drive": ("diesel",), "run": ("rubber_tracks",), "place": ("roll_bar", "site_cab"), "arm": ("track_tub", "track_flat")},
+            has={"body": ("track_upper",), "drive": ("diesel",), "run": ("rubber_tracks",), "place": ("track_roof", "roll_bar", "site_cab", "round_cab"), "arm": ("track_tub", "track_flat")},
             usual={"size": "3.7", "things": ("beacon",)}, colour="RAL 2011", about="Carries earth over soft ground on rubber tracks; everything above them turns, so it tips to any side.",
             starts={"track_dumper_37t": ("Tracked dumper, 3.7 t, its top turns", {}), "track_dumper_cab": ("Tracked dumper, 3.7 t, with a cab", {"place": "site_cab"})}))
 
-MODULES = (BENT, RIGID, SMALL, ROUND, *TRACKS)
+GREAT = (Klass("10", "10 t", 10.0, tracked(2, 1.0, 3.764, 2.90, 3.036, -4.481, 1.472, 2.395, .530, .75), 3),)
+
+
+def great_plan(g) -> Plan:
+    k = g.k
+    return Plan(g.rear, 1.472 * k, .613 * k, 1.281 * k, g.hood, (.6045 * k, .61 * k), (1.735 * k, 1.61 * k), (-3.7715 * k, 0.0, 1.2355 * k), g.width, 0.0,
+                mounts={"hood": Mount((.55 * k, -.84 * k, g.hood - .004), (0, 0, 1), .3 * k)}, exhaust=())
+
+
+HAULED = Machine("track_dumper_cab_10t", "Tracked dumper with a cab", None, kind=("track_dumper", "Tracked dumper"), sizes=GREAT, plan=great_plan, steers=("skid",),
+                 has={"body": ("track_haul",), "drive": ("diesel",), "run": ("rubber_tracks",), "place": ("track_cab",), "arm": ("track_bed_back",)},
+                 usual={"size": "10", "things": ("beacon",)}, colour="RAL 1007", about="Carries ten tonnes over soft ground: a cab beside the engine in front, a bed behind that tips to the back.",
+                 starts={"track_dumper_10t": ("Tracked dumper with a cab, 10 t", {})})
+
+MODULES = (BENT, RIGID, SMALL, ROUND, *TRACKS, HAULED)
