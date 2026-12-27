@@ -111,6 +111,14 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
   Real app `liftingmulti` (17 mm off) was red once and `test_local_run` once; neither came back.
 - Clip sent 26 Dec; the owner then asked for the task to be finished and queued.
 
+**Onto `main` after 0915 (27 Dec 2026; with 0889a, `--also`)**
+- Wheel pairs that steer now use `main`'s own way of turned pieces (`Row.rot`, `lean`); the three looks stand in `core/vehicles/looks/transporters.py`; the family is found by its file.
+- The step Bed is number **21**: 0869b's Ground took 20 first. No released project has a Bed step.
+- `main`'s company letters and logos (0883k) are handed over to a transporter that drives; a new test compares it with one that stands there. So far a transporter has no room for a logo.
+- Checked here again: the task's own 76 tests, 0889a's 84 and the note's, 40 test files of the vehicles, drives and lists, the real app 6 of 6 (wheels at most 0.09° off), the three tour stops and their
+  clash check, a rendered picture of standing and driving ones side by side.
+- Runs of this round: one `[full run]` (52178127962), green on its second attempt: no test failed; one Windows job stood still in the checkout for 26 minutes and was run again.
+
 **Open points**
 - Not tried: a graphics card; a transporter on a ship that moves with the waves; walls higher than the bed across the way (only steps up to about 1.1 m are seen and said).
 - "So tight" bends are said, not mended: the wheels near the point it turns round slide there.
