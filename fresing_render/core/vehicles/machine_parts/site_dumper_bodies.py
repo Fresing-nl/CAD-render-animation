@@ -70,7 +70,7 @@ def front(v):
     if near:
         b.add(*(rbox("CYLINDER FOOT", "greypaint", (.09 * k, .11 * k, .018 * k), (v.waist + .30 * k, yf + .055 * k, .62 * k + q * .036 * k), 0, 0) for q in BOTH))
     # ---- the box across in front of the axle, between the tyres: the lamps look out of it under the tub's lip
-    yo, xa, xb, za, zb = wi - .035, .10 * k, .36 * k, v.tyre_r + .06 * k, zt - .03 * k
+    yo, xa, xb, za, zb = wi - .035, .14 * k, .40 * k, v.tyre_r - .04 * k, zt + .045 * k
     o = rounded([(xa, za + .02 * k), (xb - .05 * k, za), (xb, za + .06 * k), (xb, zb - .03 * k), (xb - .03 * k, zb), (xa, zb)], .02 * k, pick(4, 1, 1)) if near else [(xa, za), (xb, za), (xb, zb), (xa, zb)]
     b.add(X.slab("LAMP BEAM", "greypaint", o, SIDE, -yo, yo, pick(.008, 0, 0), seg=pick(2, 1, 1)))
     if near:
@@ -80,7 +80,7 @@ def front(v):
             b.add(*few(X.slab("TOW JAW", "castiron", rounded([(xb, -.07 * k), (xb + .085 * k, -.045 * k), (xb + .085 * k, .045 * k), (xb, .07 * k)], .02, 3), TOP, za + z * k, za + (z + .024) * k, .003, seg=1)))
         for s in BOTH:
             c, y = "L" if s > 0 else "R", s * yo * .72
-            zl, r = (za + zb) / 2, min(.075 * k, .24 * yo, .36 * (zb - za))
+            zl, r = (za + zb) / 2, min(.080 * k, .24 * yo, .36 * (zb - za))
             D.round_lamp(b, "HEAD LAMP", f"dipped.{c}", "dipped", (xb + .010, y, zl), (1, 0, 0), r)
             b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.022, .035, .8 * r), (xb + .008, s * (yo - .028), zl), (1, 0, 0), .006, "lens_amber", function="left" if s > 0 else "right")
     return b.done()
@@ -222,7 +222,7 @@ def rear(v):
             b.add(X.true(solid("STEP BOX", "greypaint", M, 32), None) if False else solid("STEP BOX", "greypaint", M, 32))
     # ---- the hood, the cast tail under it
     zt, yh = v.deck, min(half - .10 * k, .66 * k)
-    hood(b, k, xh, xr + .10 * k, zt, zp - .004, yh, f"FR {v.lifts:.0f}")
+    hood(b, k, xh, xr + .10 * k, zt, zp - .004, yh, f"FR {v.lifts:g}")
     weight(b, k, xr, xk, half, zu, zp + .06 * k, zp - .14 * k)
     if open_:
         desk(b, q, min(.245, half - .12))

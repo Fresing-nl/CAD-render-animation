@@ -146,10 +146,10 @@ def tub(v):
     zs = f.q.z(f.q.f["skirt"]) - f.q.z(f.q.f["along"][0][1]) + f.z0
     ys = f.half[0][0] * .92
     d = (A[2] - A[1]) / np.linalg.norm(A[2] - A[1])
-    P = [(A[0, 0], zs), (A[1, 0] + .02, zs), A[1] + d * .72 * np.linalg.norm(A[2] - A[1]), A[1] + d * .3 + [0, .02], (A[1, 0], f.z0 + .006), (A[0, 0] - .02 * k, f.z0 + .006)]
+    P = [(A[0, 0], zs), (A[1, 0] + .02, zs), A[1] + d * .72 * np.linalg.norm(A[2] - A[1]), A[1] + d * .3 + [0, .007], (A[1, 0], f.z0 + .006), (A[0, 0] - .02 * k, f.z0 + .006)]
     if f.q.f is TURNING:                                              # deep under the slope as far as the lip
         h = v.sizes[1:3]
-        P[2:5] = [np.array(f.q.at(q)) - h for q in ((.366, 1.270), (.898, 1.588), (.960, 1.678), (-.10, 1.172))]
+        P[2:4] = [np.array(f.q.at(q)) - h for q in ((.366, 1.270), (.898, 1.588), (.960, 1.678), (-.10, 1.172))]
     for s in BOTH if near else ():
         b.add(X.slab("TUB RIB", "body", K._ccw(np.array(P)), SIDE, s * ys - .009, s * ys + .009, 0))
         if near and f.q.f is not RAISED:
@@ -174,7 +174,7 @@ def tub(v):
         zc = z0 + (z1 - deep - z0) * .5 - h / 2
         xm = (A[1, 0] + A[5, 0]) / 2 + .05 * k
         for s in BOTH:
-            q = [p.moved(t=(0, 0, 0)) for p in X.badge(f"FR {v.count}", xm - .5 * k, xm + .5 * k, 0, h, 0, s, h)]
+            q = [p.moved(t=(0, 0, 0)) for p in X.badge(f"FR {v.count / 10:g}", xm - .5 * k, xm + .5 * k, 0, h, 0, s, h)]
             R = np.array([[1.0, 0, 0], [0, math.cos(lean), s * math.sin(lean)], [0, -s * math.sin(lean), math.cos(lean)]])
             for p in q:
                 p.mat = "blackpaint"
@@ -252,7 +252,8 @@ R4 = lambda *q: tuple(round(float(a), 4) for a in q)                  # noqa: E7
 
 
 def badge_of(v):
-    return int(v.klass) if str(v.klass).isdigit() else 0
+    """Ten times the tonnes: a shape asks whole numbers."""
+    return round(10 * float(v.klass)) if str(v.klass).replace(".", "").isdigit() else 0
 
 
 def rig(turns):
@@ -276,11 +277,11 @@ def rig(turns):
             zp, xa, xb = zf + .015 * k - pin[1], q.x(.20) - pin[0], q.x(-.96) - pin[0]
         nodes.append(Node("tub", "Tub", on, at, "y", lambda p, at_: -p["tip"]))
         size = R4(int(turns), pin[0], pin[1], q.k, q.face, q.waist, q.tyre, q.rim, q.wide, q.narrow)
-        U = lambda x: (q.x(x) - pin[0], q.z(slope(f, x)) - pin[1] + .012)      # noqa: E731    a place on the tub's underside
+        U = lambda x: (q.x(x) - pin[0], q.z(slope(f, x)) - pin[1] + .007)      # noqa: E731    a place on the tub's underside
         px, ex = PINS[int(turns)][0][0], PINS[int(turns)][2][0]
         fe, ff = rel(eye), rel(foot)
         puts = [Put("site_stand", {"sizes": R4(half, ff[0], 0.0, ff[1], r, zp, xa, xb, x0 - pin[0], zf - pin[1], .14 * k if turns and wi > .5 * k else 0.0), "r": round(k, 4), "count": int(turns)}, on, at, "arm"), Put("site_tub", {"sizes": size, "r": round(k, 4), "count": badge_of(v)}, "tub", at, "arm"),
-                Put("tub_feet", {"sizes": R4(half, fe[0], 0.0, fe[1], r, *U(px - .02), *U(px + .24), *U(ex - .12), *U(ex + .12)), "r": round(k, 4)}, "tub", at, "arm")]
+                Put("tub_feet", {"sizes": R4(half, fe[0], 0.0, fe[1], r, *U(px - .02), *U(px + .24), *U(ex - .13), *U(ex + .07)), "r": round(k, 4)}, "tub", at, "arm")]
         rams = [Ram("tip", "Tipping cylinder", (on, P(ff[0], 0.0, ff[1])), ("tub", P(fe[0], 0.0, fe[1])), r), *rams]
         A = Tub(Sizes(size, k))
         w = A.half[-2][0]
@@ -399,7 +400,7 @@ def high_rig(v, base) -> Rig:
     nodes = [Node("boom", "Lifting arms", base, at0, "y", lambda p, at_: p["lift"]), Node("level", "Levelling link", base, at2, "y", lambda p, at_: p["lift"]), Node("saddle", "Tub's saddle", "boom", at1, "y", lambda p, at_: -p["lift"]),
              Node("tub", "Tub", "saddle", at1, "y", lambda p, at_: -p["tip"])]
     size = R4(2, C[0], C[1], q.k, q.face, q.waist, q.tyre, q.rim, q.wide, q.narrow)
-    U = lambda x: (q.x(x) - C[0], q.z(slope(f, x)) - C[1] + .010)      # noqa: E731
+    U = lambda x: (q.x(x) - C[0], q.z(slope(f, x)) - C[1] + .006)      # noqa: E731
     foot, eye = rel(q.at((.270, .660)), C), rel(q.at((-.170, .700)), C)
     low, up = (-.610, .570), (-.420, .893)                            # the lifting cylinders, on the mast and on the arms
     L, E = rel(q.at(low), P0), rel(q.at(up), P0)
@@ -407,7 +408,7 @@ def high_rig(v, base) -> Rig:
     puts = [Put("site_mast", {"sizes": R4(half, zf - .002 - P0[1], *d, *L, zf - P0[1]), "r": round(c, 4)}, base, at0, "arm"), Put("site_arms", {"sizes": R4(half, *rel(N, P0), *rel(C, P0), *E), "r": round(c, 4)}, "boom", at0, "arm"),
             Put("site_link", {"sizes": R4(*rel((N[0], N[1] + .035 * c), at2[::2]), *rel(C, P0)), "r": round(c, 4)}, "level", at2, "arm"), Put("site_saddle", {"sizes": R4(half, *d, foot[0], 0.0, foot[1], e), "r": round(c, 4)}, "saddle", at1, "arm"),
             Put("site_tub", {"sizes": size, "r": round(c, 4), "count": badge_of(v)}, "tub", at1, "arm"),
-            Put("tub_lugs", {"sizes": R4(half, eye[0], .070 * c, eye[1], e, *U(.32), *U(.56), *U(-.20), *U(-.06)), "r": round(c, 4)}, "tub", at1, "arm")]
+            Put("tub_lugs", {"sizes": R4(half, eye[0], .070 * c, eye[1], e, *U(.32), *U(.56), *U(-.20), *U(-.09)), "r": round(c, 4)}, "tub", at1, "arm")]
     yc = half - .102 * c
     for s, t in ((1, "left"), (-1, "right")):
         rams.append(Ram(f"lift_{t}", f"Lifting cylinder, {t}", (base, (P0[0] + L[0], s * yc, P0[1] + L[1])), ("boom", (P0[0] + E[0], s * yc, P0[1] + E[1])), r))
