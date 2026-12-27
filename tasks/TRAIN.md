@@ -17,7 +17,7 @@ task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff444
 
 ## On the train
 
-train 0.2.696 · train/0.2.696 · 3dd44d8011524861c63785bca70697bc9a227d20 · tasks 0859i · started 27 Dec 23:57
+train 0.2.696 · train/0.2.696 · 3dd44d8011524861c63785bca70697bc9a227d20 · tasks 0859i · started 27 Dec 23:57 · re-runs 1
 task 0859i · claude/loving-carson-lx2ah1 · 928ae8658845f469607e78ac6994e1b86892c110 · run 52175781469 · queued 27 Dec 23:11
 
 ## Left the train
