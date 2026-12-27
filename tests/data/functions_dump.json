@@ -552,6 +552,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.track_stones",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -565,6 +566,9 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.ground_cut",
+"motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -923,6 +927,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.track_stones",
 "machines.tracks",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
@@ -939,6 +944,9 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.ground_cut",
+"motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1085,6 +1093,9 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
+"motion.ground_cut",
+"motion.ground_layers",
+"motion.ground_marks",
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
@@ -4760,6 +4771,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicle presets"
+},
+{
+"id": "machines.track_stones",
+"title": "Tracks that give with the ground: over stones, planks and kerbs, also without pivots",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "",
+"text": "The frame",
+"prop": "level",
+"guide": "track-stones",
+"tour": [
+"track_stones"
+],
+"pccheck": [
+"motion.track_stones"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Over stones"
 },
 {
 "id": "machines.track_drive",
@@ -8984,6 +9019,32 @@
 "short": "A-frame"
 },
 {
+"id": "lifting.winch_sea",
+"title": "A crane's winch against the ship's motion: Off, Passive, Active or Constant tension, over the seabed or another deck",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.lifting_sea_mode",
+"text": "",
+"prop": "",
+"guide": "winch-at-sea",
+"tour": [
+"winch_sea"
+],
+"pccheck": [
+"lifting.winch_sea"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",
@@ -11153,6 +11214,138 @@
 "short": "Test drive"
 },
 {
+"id": "motion.trailer",
+"title": "Couple a trailer with a click: it comes behind the truck, legs up, hoses on, and goes along on every path; Uncouple puts it on its legs",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_couple",
+"text": "",
+"prop": "",
+"guide": "trailers",
+"tour": [
+"trailers_corner"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"work out where the trailer goes behind the truck at every moment, and key it, its wheels, legs and hoses"
+],
+"headline": true,
+"short": "Couple a trailer"
+},
+{
+"id": "motion.trailer_fetch",
+"title": "Fetch a trailer: the truck backs under one that stands and couples it, or puts it down where a path ends",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_fetch",
+"text": "",
+"prop": "",
+"guide": "trailer-fetch",
+"tour": [
+"trailers_fetch"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Fetch a trailer"
+},
+{
+"id": "motion.trailer_steer",
+"title": "A trailer's axles steer by themselves, stand straight or are steered by hand, with points or with Q and E while driving",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_point",
+"text": "",
+"prop": "",
+"guide": "trailer-steer",
+"tour": [
+"trailers_corner"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Trailer steering"
+},
+{
+"id": "motion.trailer_back_in",
+"title": "Back a trailer to a dock: click its wall, and the app works out how the truck steers",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_back_in",
+"text": "",
+"prop": "",
+"guide": "trailer-back-in",
+"tour": [
+"trailers_dock"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"find the truck's way backwards that brings the trailer square to the dock, by trying"
+],
+"headline": true,
+"short": "Back it in"
+},
+{
+"id": "motion.trailer_room",
+"title": "Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "combo",
+"button": "fresing.combo_room",
+"text": "",
+"prop": "",
+"guide": "trailer-room",
+"tour": [
+"trailers_corner"
+],
+"pccheck": [
+"motion.trailers"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1500,
+"draw the truck and trailer at many places of the way and trace round them"
+],
+"headline": true,
+"short": "Room it needs"
+},
+{
 "id": "motion.drive_live",
 "title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
 "family": "motion",
@@ -11310,136 +11503,80 @@
 "short": "Kind of soil"
 },
 {
-"id": "motion.trailer",
-"title": "Couple a trailer with a click: it comes behind the truck, legs up, hoses on, and goes along on every path; Uncouple puts it on its legs",
+"id": "motion.ground_cut",
+"title": "Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
 "family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "combo",
-"button": "fresing.combo_couple",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "",
 "text": "",
-"prop": "",
-"guide": "trailers",
+"prop": "on",
+"guide": "look-into-the-ground",
 "tour": [
-"trailers_corner"
+"ground_cut"
 ],
 "pccheck": [
-"motion.trailers"
+"motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
 "use",
-1200,
-"work out where the trailer goes behind the truck at every moment, and key it, its wheels, legs and hoses"
+5400,
+"model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"
 ],
 "headline": true,
-"short": "Couple a trailer"
+"short": "Ground cut"
 },
 {
-"id": "motion.trailer_fetch",
-"title": "Fetch a trailer: the truck backs under one that stands and couples it, or puts it down where a path ends",
+"id": "motion.ground_layers",
+"title": "Layers in the cut ground: six ready-made grounds as pictures, or up to five of your own; borders, the ground water",
 "family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "combo",
-"button": "fresing.combo_fetch",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_ready",
 "text": "",
 "prop": "",
-"guide": "trailer-fetch",
+"guide": "look-into-the-ground-layers",
 "tour": [
-"trailers_fetch"
+"ground_cut"
 ],
 "pccheck": [
-"motion.trailers"
+"motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": "Fetch a trailer"
+"short": "Ground layers"
 },
 {
-"id": "motion.trailer_steer",
-"title": "A trailer's axles steer by themselves, stand straight or are steered by hand, with points or with Q and E while driving",
+"id": "motion.ground_marks",
+"title": "Marks in the cut ground in four styles, or your own: names, thickness, scale, depth; Save my style",
 "family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "combo",
-"button": "fresing.combo_point",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_style",
 "text": "",
 "prop": "",
-"guide": "trailer-steer",
+"guide": "look-into-the-ground-marks",
 "tour": [
-"trailers_corner"
+"ground_cut"
 ],
 "pccheck": [
-"motion.trailers"
+"motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": "Trailer steering"
-},
-{
-"id": "motion.trailer_back_in",
-"title": "Back a trailer to a dock: click its wall, and the app works out how the truck steers",
-"family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "combo",
-"button": "fresing.combo_back_in",
-"text": "",
-"prop": "",
-"guide": "trailer-back-in",
-"tour": [
-"trailers_dock"
-],
-"pccheck": [
-"motion.trailers"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [
-"use",
-1800,
-"find the truck's way backwards that brings the trailer square to the dock, by trying"
-],
-"headline": true,
-"short": "Back it in"
-},
-{
-"id": "motion.trailer_room",
-"title": "Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
-"family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "combo",
-"button": "fresing.combo_room",
-"text": "",
-"prop": "",
-"guide": "trailer-room",
-"tour": [
-"trailers_corner"
-],
-"pccheck": [
-"motion.trailers"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [
-"use",
-1500,
-"draw the truck and trailer at many places of the way and trace round them"
-],
-"headline": true,
-"short": "Room it needs"
+"short": "Ground marks"
 },
 {
 "id": "view.measure",

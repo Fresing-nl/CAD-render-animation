@@ -27,6 +27,7 @@ FINE = 0.05                         # s: … and this often round the worst mome
 POSES = 3                           # of the path's poses, those closest to what does not ride along
 CLOSE = 1e-3                        # m: a motion read here must give the place shown now this well
 UNKNOWN = "what moves on the water in its own way (it counts as it lies now)"
+WINCH = "the rope the winch pays out against the waves (the hook counts as with Winch at sea on Off)"      # task 0858d
 
 
 def on(scene) -> bool:
@@ -59,8 +60,12 @@ def rest_place(ob, known: dict | None = None, _deep: int = 0) -> tuple:
     got = known.get(ob.name)
     if got is not None:
         return got
-    from . import build
+    from . import build, winch_sea
     M, more = ob.matrix_basis.copy(), b""
+    if winch_sea.KEY in ob and winch_sea.is_on(ob):            # (task 0858d: nor with the rope its winch pays out …)
+        M.translation -= ob.delta_location
+    elif winch_sea.turned_by(ob):                              # (… and the drum it comes from: it only follows the hoist)
+        M = Matrix.Identity(4)
     up = ob.parent
     if up is not None:
         U, more = rest_place(up, known, _deep)
@@ -248,6 +253,9 @@ class Clearance:
             for c in (self.clr, self.only):
                 if c is not None and UNKNOWN not in c.unseen:
                     c.unseen = [*c.unseen, UNKNOWN]
+        if crane.sea_mode != "OFF":
+            for c in {id(c): c for c in (self.clr, self.only) if c is not None}.values():
+                c.unseen = [*c.unseen, WINCH]
         self._at: dict = {}
 
     def _between(self, g) -> np.ndarray:

@@ -208,8 +208,8 @@ Read `tasks/0858/SETUP-API.md` ("The crane's file", "For 0858c") and `docs/dev/l
 
 # 0858d – Riding the ship, winch modes (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0858a and b are in, 0403 and 0839b too) · **Branch:** the session's
-**Area:** new `blender/lifting_sea.py` with its panel part and buttons, additive in `blender/lifting.py` and `blender/lifting_deck.py`, new saved fields of the crane in the feature's own module (`fields.json`), tests, tour, PC check with a Heavy line, guide. **Not:** `lifting_path.py`, `lifting_plan.py` and the sheet (0833d now, 0858e later), `lifting_rig.py` (0833b), sample cranes (0858c), two cranes on one load (0858f)
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/trusting-hamilton-gwjnld`
+**Area:** new `blender/winch_sea.py` with its panel part and buttons, additive in `blender/lifting.py` and `blender/lifting_deck.py`, new saved fields of the crane in the feature's own module (`fields.json`), tests, tour, PC check with a Heavy line, guide. **Not:** `lifting_path.py`, `lifting_plan.py` and the sheet (0833d now, 0858e later), `lifting_rig.py` (0833b), sample cranes (0858c), two cranes on one load (0858f)
 
 Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first: the sums are there and are not made a second time. 0817 already lets crane, hook and load move with the ship; 0803a – c let the load swing.
 
@@ -225,3 +225,68 @@ Read `tasks/0858/SHIP-API.md` and `tasks/0858/SETUP-API.md` ("For 0858d") first:
 
 **An independent tester:** the ship's bow the other way round, a ship that sails, mode changed on a built film, the deck it holds against removed, undo at every step, a copy of the project, a model update, the 3D page.
 **Done when:** the study's numbers come back in the app within 2 % (Rough: tip ±2.17 m, active about 93 % taken out, passive about 82 %) · **a clip for the owner's OK ("WAITING FOR YOU:"):** the same lift Off, Passive and Active beside each other · tour stop, guide · hand-over note `tasks/0858/RIDE-API.md` for e and f · one green `[full run]`, `changes/0858d.md`, report, queued.
+
+## Design (0858d)
+
+- **Pure sums** `core/lifting_sea.py`: the ride of a point on the ship (samples in, no Blender), the winch's answer from the sums of
+  0858a (`active` / `passive` / constant tension) with 600 s of lead, the numbers of the panel's line.
+- **Drawing** `blender/winch_sea.py`: settings on the crane and its winch, the rope paid out as a driver on the Hoist motion's own
+  delta place – **not on the joint**: the user's hoist steps and values stay his, and Off writes nothing at all.
+- **Order at Build:** vessels sail → winches → swing of the loads → winches once more where a swing changed what hangs. Always the real
+  motion of the ship, never the film camera's.
+- **Everything that reads the drawing's place** (joints, lowest point of a load, 3D page) takes the winches out first with `slack`.
+- **One example for tour, PC check, picture and clip:** `blender/winch_sea_example.py`.
+- Independent tester: one subagent that did not write the code. No other split.
+
+**Report** (0858d, 26 Dec 2026, Opus · High: right – a wrong sign or a double count here looks like a good film; web machine, 4 cores)
+
+**What is there now.** 8 Lifting plan > Equipment, on a crane that stands on a vessel: **Winch at sea** (Off · Passive · Active · Tension),
+**Holds still against** (the seabed, another vessel, a selected part) and one line that says how far the hook still moves. The winch works
+in the view while posing (0.25 s after the crane stands still) and in the film at Build, always from the ship's real motion with 600 s of
+lead. The user's hoist steps stay his. Passive got its own numbers under Winch and leads (stroke, own period, load range). The crane's own
+drum turns with all rope paid out, the A-frame's too. A mode with a number missing is refused by that number's name. Off writes nothing.
+Hand-over for e and f: `tasks/0858/RIDE-API.md`; notes: `tasks/layout/0858d.md`.
+
+**The study's numbers in the app** (Rough): tip ±2.17 m, active 93 % and passive 82 % taken out, all within 2 % (`test_lifting_sea.py`). Off
+gives the film of before to the last bit. **The owner's clip** (three cranes, the same lift, made with `winch_sea_example.py`): hook
+±1.07 / ±0.19 / ±0.09 m; **his OK 26 Dec 2026**.
+
+**Speed** (processor time, web machine, no graphics card, three cranes of which two work): a Build of 1,500 pictures +0.33 s in an empty
+project, +0.11 s (of 2.6 s) with 25,000 simple parts beside it; a played picture no slower that could be measured (100 – 113 ms with, both
+ways); the panel's line 0.1 – 0.15 ms. The 25,000 parts were triangles made for the measurement, not the Stress model itself. The
+Heavy line `heavy.winch_sea` keeps the numbers; it ran here scaled down (300 parts), **not yet on the owner's PC**.
+
+**The independent tester** (one subagent, wrote no app code): 51 tests and 70 undo checks in the real Blender; ten faults and some notes.
+Mended: Passive over another deck counted that deck twice (hook ±0.48 instead of ±0.03 m); 0.04 – 0.4 m too high on the ocean sea
+types; a deck that floats taken as standing still (now refused in words); "Build & play again" for ever when a mode could not work; the
+curve left on a ship's own crane after Remove; the 3D page of a film not built; the line after opening a project; a deck point taken
+along the leaning deck instead of straight down; Build silent about a crane without its hoist. Undo was clean from the start. Found in the real
+app besides: a winch held back by its acceleration said "at its limit 14 % of the time" – acceleration counts now, and the line says
+"too slow for this sea" when the hook moves as much as with Off.
+
+**Tests.** `test_lifting_sea*.py` (79 with the tester's), real app `deckcranes` 11 → 15 checks (it also waits for the Set-up window and
+for Place to end now), tour stop `winch_sea` (0 clashes), PC-check line and Heavy line, guide "Winch at sea" with two pictures.
+
+**Left open.**
+- One mode for the whole film; no change of mode in the middle.
+- The time line made longer after Build: the rope stands still after the film's old end and nothing asks for Build. Pictures before 0 too.
+- Constant tension over another deck, hook over the deck straight below it, a winch without limits, after the mending: Rough within 1 mm,
+  Atlantic 4 mm, Storm up to 0.13 m (the deck itself goes ±8.2 m; the tester had seen 0.38 m). The rest was not looked for.
+- Off in the film of a ship that sails: the line gives the numbers of her lying still.
+- After a model update from a script the curve is back only at the next change of the scene.
+- A still 3D page keeps the swing of a load as it was at that moment (also before this task).
+
+**Beside 0833d** (clearances at sea, landed while this one waited; it had a `blender/lifting_sea.py` too, so this one is `winch_sea.py`):
+*Check along the path* counts the hook as with the winch Off and says so in its row; the result is not out of date because a winch,
+of this crane or of another on her deck, pays out rope; another mode asks for the check again (`test_lifting_sea_path.py`).
+**For 0858e:** the load held still against the seabed or a quay while the deck moves under it is not in that clearance.
+
+**GitHub.** Full runs: 51982064314 red – the tour held one stop more than its test allowed (`main` raised the number meanwhile), and
+under that a title too long; besides, one backups check (green here) and `test_tour_clash_5.py` at its 15 minutes (as long without
+this change). 51990984827 green. 51996439818 green: the third, because 0833d had landed with a
+file of the same name and the settled code had to be tested.
+Queued with `--as-merged`: the PC-check lines `lifting.winch_sea` and `heavy.winch_sea` differ from before the merge only in the new
+module name (`lifting_sea` -> `winch_sea`) in one import line each.
+
+**For the lead:** `main`'s docs-mode run is red since 0.2.691 (51995048644): `core/vehicles/kit.py` needs `manifold3d` as the app
+starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` installs only `bpy` and `markdown`. Not from this task, not touched.

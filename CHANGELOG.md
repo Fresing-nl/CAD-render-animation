@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.694 – 27 Dec 2026 – A crane's winch at sea (0858d) · Look into the ground (0869b) · Tracks that give with the ground (0922a)
+
+### A crane's winch at sea (task 0858d)
+
+- **8 Lifting plan > Equipment > Winch at sea** (a crane that stands on a vessel): **Off**, **Passive**, **Active** or **Tension**. The winch pays rope out and in against the ship's motion, so the hook holds still – in the view and in the film, with the winch's own limits.
+- **Holds still against:** the seabed, another vessel in the scene, or a part you select (a quay, a platform).
+- One line says how far the hook still moves and how often the winch is at its limit. A mode that needs a number you did not enter is grey and names it.
+- **The crane's own winch drum turns** with the rope paid out – also when an A-frame tilts.
+- **Winch and leads** has the passive unit's stroke, its own period and its load range.
+- Off is the start, also for cranes you already placed: their films stay as they are.
+
+### Look into the ground (task 0869b)
+
+- **4 Motion > Look into the ground**, new: the earth is cut open beside your machine. You see the layers, the slot, and the
+  chain, guide and cables in it, whole.
+- The opening goes along with the machine, or lies along a line you type. In a film it slides open and shut: 6 Animation > Add
+  step > **Cut the ground**.
+- Six ready-made grounds as pictures: beach, sand on clay, clay coast, peat on sand, gravel and rock, seabed. Change every layer
+  after that: name, soil, thickness, order, colour. The borders run straight, slightly wavy or uneven.
+- A scale in metres, the layers with their names, the groundwater, and a line down to the cable. Its number follows while the cable
+  goes deeper.
+- Four styles for these marks as pictures: technical drawing, clean, bold for film, my brand kit. Change text size, colours, line
+  thickness, the plate behind the text and which marks are shown. **Save my style** keeps yours for the next project.
+- It works on a terrain, on a beach and under the sea, with or without live ground. Water and ground are cut along one plane.
+- It shows how it works. It is no calculation of depth, forces or stability.
+
+### Tracks that give with the ground (task 0922a)
+
+- **4 Motion > Machines on track sets**: the shoes of a track now lie over what is under them. A stone, a plank or a kerb lifts the shoes between two rollers until the chain is tight, then it lifts the machine. The chain keeps its length: the upper run hangs in a bow and gets tight or loose with it. Nothing to switch on – Build & play does it.
+- **A machine without pivots** (two tracks fast in the frame, as on an excavator): new choice **No pivots** in the Set-up window, picked by itself when the model has no pins. It climbs a stone, balances and tips over slowly on the other side.
+- Tracks the app made itself (Make a track) work on track sets too.
+- **On the live ground** ticked tracks press in a little – how much depends on the soil – and leave their print. The machine rides on the ground as it was before anything was dug, so its own bucket never lifts it.
+- Small stones and sharp edges are seen better: the ground is read every 3 cm where something lies on it.
+- On even ground everything is as before, also the time a Build takes.
+
 ## 0.2.693 – 26 Dec 2026 – Test drive with one click (task 0916a)
 
 - **4 Motion > Drive along a path > Test drive…** (also in **Fresing > Settings…**, tab **Controllers**): click a vehicle and a ground,
