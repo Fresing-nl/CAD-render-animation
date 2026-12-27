@@ -34,7 +34,7 @@ from . import units_text as ut
 ROUNDS = 6                     # rounds of crowns / lengths and hang
 SETTLED = 0.0005               # m: the crowns stand still
 TILT_SAID = 1.0                # degrees: a load further off level is said, with the length that would level it (amber)
-LEVEL_OK = 0.3                 # degrees: a length counts as "would level it" when the load then hangs this level
+LEVEL_OK = 0.3                 # degrees: near enough to level to stop looking for a better length
 LEVEL_TRIES = 4                # hangs to find that length
 SHORTEST = 0.10                # m: no shorter sling is proposed
 HALF_UNDER = "Hang every sling of the set from the spreader, or none of them."
@@ -78,7 +78,8 @@ class Mixed:
     words: list = field(default_factory=list)       # (words, "bad" | "warn" | "ok")
     rounds: int = 0
     tilt: float = 0.0          # degrees off level
-    levels: dict = field(default_factory=dict)      # point name -> the length (m) that would level it
+    levels: dict = field(default_factory=dict)      # point name -> the length (m, as said) that would level it
+    links: bool = False        # a length would level it, but no whole number of the chain's links gives it
     ends: list = field(default_factory=list)        # the ends as hung
 
     @property
@@ -133,6 +134,10 @@ def point_legs(graph, points: dict, lookup=None, groups=None, lengths: dict | No
         s = SN.shackle_of_node(g.node(fit), lookup) if fit is not None else None
         num = LS.numbers(g.node(leg), lookup)
         own = _own_way(g, e)
+        above = up[up.index(leg) + 1:sp]
+        if any(g.kind(x) in LS.LEGS and x not in own for x in above):
+            raise LW.WrapError(f"{g.title(e)[:1].upper()}{g.title(e)[1:]} hangs from a link below another sling: beside "
+                               "slings round a part a lift point's sling goes straight to the hook's link or a spreader.")
         wlls = [float(LS.numbers(g.node(x), lookup).wll or 0.0) for x in own if g.kind(x) in LS.LEGS]
         pl = PointLeg(e, points[e], s, leg, float(num.length or 0.0), float(num.nominal or num.length or 0.0),
                       float(num.pitch or 0.0), min([w for w in wlls if w > 0], default=float(num.wll or 0.0)),
@@ -314,7 +319,7 @@ def solve(ends, pls, mass: float, cog, hook, plan: dict | None = None, level: bo
     _rate(out, float(mass), mode)
     if out.tilt > TILT_SAID and not res.problems:
         if say_level:
-            out.levels = _levels(job, out)
+            out.levels, out.links = _levels(job, out)
         out.words.append((tilt_words(out), "warn"))
         res.notes = [n for n in res.notes if not n.startswith("The load hangs tilted by")]
     return out
@@ -332,26 +337,54 @@ def _point_problems(res, pls) -> None:
 # ---------------------------------------------------------------------------------------------------------------------
 # off level (the owner's answer of 22 Dec 2026: allowed, amber, with the length that would level it)
 
-def _levels(job, mx) -> dict:
-    """{point name: the length (m) that levels the load}, only when the load then does hang level – hung to be sure;
-    {} when no length of the lift points' slings does it."""
+def _levels(job, mx) -> tuple:
+    """({point name: the length (m) that levels the load}, whether only the chain's links are in the way). The lengths are
+    as the words say them – whole centimetres, or millimetres where those do not do, a chain in whole links – and hung to
+    be sure: the load then hangs within ``TILT_SAID``. {} when no length of the lift points' slings does it."""
     pls = [copy.copy(p) for p in mx.points]
     need = _need(job, pls, mx.ends)
+    best = None                                          # (tilt, {name: length})
+
+    def tilt(lengths):
+        for p in pls:
+            p.length = lengths[p.name]
+        try:
+            res, ends, _r = _run(job, pls, False)
+        except LW.WrapError:
+            return None, None, None
+        if res.hang is None or res.problems:
+            return None, None, None
+        return float(res.hang.tilts[0]), res, ends
+
     for _ in range(LEVEL_TRIES):
         if len(need) != len(pls) or min(need.values()) < SHORTEST:
-            return {}
-        for p in pls:
-            p.length = need[p.name]
-        try:
-            res, _ends, _r = _run(job, pls, False)
-        except LW.WrapError:
-            return {}
-        if res.hang is None or res.problems:
-            return {}
-        if float(res.hang.tilts[0]) <= LEVEL_OK:
-            return {p.name: p.length for p, o in zip(pls, mx.points) if abs(p.length - o.length) > 0.005}
-        need = _levelled(res.hang, pls, _ends)
-    return {}
+            break
+        off, res, ends = tilt(need)
+        if off is None:
+            break
+        if best is None or off < best[0]:
+            best = (off, need)
+        if off <= LEVEL_OK:
+            break
+        need = _levelled(res.hang, pls, ends)
+    if best is None or best[0] > TILT_SAID:
+        return {}, False
+    now = {p.name: p.length for p in mx.points}
+    links = False
+    for digits in (2, 3):
+        said = {}
+        for p in mx.points:
+            L = best[1][p.name]
+            chain = p.pitch > 0 and L <= p.nominal + p.pitch / 2
+            links = links or chain
+            L = _links(p, L) if chain else round(L, digits)
+            said[p.name] = now[p.name] if abs(L - now[p.name]) < 0.6 * 10 ** -digits else L
+        if said == now:
+            continue
+        off = tilt(said)[0]
+        if off is not None and off <= TILT_SAID:
+            return {n: L for n, L in said.items() if L != now[n]}, False
+    return {}, links
 
 
 def _levelled(h, pls, ends) -> dict:
@@ -376,13 +409,15 @@ def _levelled(h, pls, ends) -> dict:
 def tilt_words(mx) -> str:
     """"The load hangs 6° off level – a sling of 1.85 m on point 1 would level it"."""
     head = f"The load hangs {ut.deg(mx.tilt, 0 if mx.tilt >= 2 else 1)} off level – "
+    if mx.links:
+        return head + "whole links of its chain do not bring it closer: use another sling length, or move a sling round the part"
     if not mx.levels:
         return head + "no length of the lift points' slings alone levels it: move a sling round the part, or change its length"
     by = {p.name: p for p in mx.points}
 
     def word(nm):
         return "chain" if by[nm].kind == "chain" else "sling"
-    return head + " and ".join(f"a {word(nm)} of {ut.m(L, 2)} on point {nm}" for nm, L in mx.levels.items()) \
+    return head + " and ".join(f"a {word(nm)} of {ut.m(L, 2 if abs(L - round(L, 2)) < 1e-6 else 3)} on point {nm}" for nm, L in mx.levels.items()) \
         + " would level it"
 
 
@@ -390,11 +425,12 @@ def tilt_words(mx) -> str:
 # the supports and what each is planned for
 
 def supports(mx: Mixed) -> list:
-    """[(name, [its hang legs])] – a basket's two legs are one support."""
+    """[(name, [its hang legs])] – a basket's two legs are one support; a lift point under its hang leg's name (its own,
+    unless a sling round a part has it)."""
     by = {}
     for lg in mx.wrap.hang.legs:
         by.setdefault(lg.name, lg)
-    return [(e.name, [by[n] for n in e.leg_names]) for e in mx.ends] + [(p.name, [by[p.hang]]) for p in mx.points]
+    return [(e.name, [by[n] for n in e.leg_names]) for e in mx.ends] + [(p.hang, [by[p.hang]]) for p in mx.points]
 
 
 def _up(lg) -> float:
@@ -431,21 +467,27 @@ def _rate(mx: Mixed, mass: float, mode: str = "rigid") -> None:
     up = verticals(sup, np.asarray(h.cogs[0], float), mass * G, mode)
     paths = {p.name: p for p in mx.wrap.paths}
     n = len(sup)
+    under = any(p.port is not None for p in mx.points)
+    # C3's second look (``lifting.multi_leg``, ``lifting_set.multi_factor``): the whole against its marked rating, 2.1 / 1.5
+    # x one leg – with "equalised" and "dnv" more than the equal share
+    f = None if under or n < 3 else LS.multi_factor(n, max(lg.angle for _n, lgs in sup for lg in lgs), mode)
+    least = 0.0 if f is None or mode == "rigid" else mass * G / f
     for e in mx.ends:
         p = paths[e.name]
         lgs = legs[e.name]
         own = LW.carried_by(e.hitch, lgs, e.across) * G
         cos = 1.0 if e.hitch == "basket" else max(0.1, math.cos(math.radians(max(lg.angle for lg in lgs))))
-        mx.planned[e.name] = max(own, up[e.name] / cos)
+        mx.planned[e.name] = max(own, up[e.name] / cos, least * (
+            math.cos(math.radians(max(lg.angle for lg in lgs))) if e.hitch == "basket" else 1.0))
         if n >= 3 and p.rating is not None and p.rating.wll:
             use = mx.planned[e.name] / G / p.rating.wll
             if use >= 0.8 and mx.planned[e.name] > 1.005 * own:
                 mx.words.append((f"Sling {e.name}: {use * 100:.0f} % of its rating, as planned for {n} supports",
                                  "bad" if use > 1 + 1e-9 else "warn"))
     for p in mx.points:
-        lg = legs[p.name][0]
-        F = max(lg.force, up[p.name] / max(0.1, math.cos(math.radians(lg.angle))))
-        mx.planned[p.name] = F
+        lg = legs[p.hang][0]
+        F = max(lg.force, up[p.hang] / max(0.1, math.cos(math.radians(lg.angle))), least)
+        mx.planned[p.hang] = F
         row = {"node": p.node, "name": p.name, "force": lg.force, "planned": F, "angle": lg.angle, "taut": lg.taut,
                "length": p.length, "words": [], "status": "ok", "side_angle": None, "share": 1.0, "use": None,
                "reds": []}                               # (reds: what no number of the rating says)
@@ -473,6 +515,9 @@ def _rate(mx: Mixed, mass: float, mode: str = "rigid") -> None:
         if lg.angle > lifting.MAX_LEG_ANGLE + 1e-6:
             row["words"].append((f"Point {p.name}: the leg stands {ut.deg(lg.angle, 0)} from the vertical – not rated above "
                                  f"{ut.angle(lifting.MAX_LEG_ANGLE)}", "bad"))
+        elif under and lg.angle > LW.SPREADER_PLUMB:
+            row["words"].append((f"Point {p.name}: its sling hangs {ut.deg(lg.angle, 0)} off the plumb from the spreader's "
+                                 "padeye: it pulls the padeye sideways – use the padeye over the point", "warn"))
         if not lg.taut:
             row["words"].append((f"Point {p.name}: its sling is slack – it carries nothing", "warn"))
         st = {s for _w, s in row["words"]}

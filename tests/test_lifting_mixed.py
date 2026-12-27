@@ -6,6 +6,7 @@ import time
 import numpy as np
 import pytest
 
+from fresing_render.core import lifting
 from fresing_render.core import lifting_mixed as X
 from fresing_render.core import lifting_set as LS
 from fresing_render.core import lifting_snap as SN
@@ -80,7 +81,9 @@ def test_three_supports_are_planned_as_two_carrying():
     assert near.planned["1"] * math.cos(math.radians(near.leg("1").angle)) == pytest.approx(up["1"] + up["2"], rel=0.05)
     eq = X.solve([_end("A", -1.0)], [_point("1", 1.5, 0.15), _point("2", 1.5, -0.15)], m, cog, [0, 0, 6.0],
                  mode="equalised")
-    assert eq.planned["1"] * math.cos(math.radians(eq.leg("1").angle)) == pytest.approx(m * G / 3, rel=0.01)
+    share = m * G / 3 / math.cos(math.radians(eq.leg("1").angle))     # an equal share, or C3's marked rating if harder
+    marked = m * G / lifting.assembly_factor(max(eq.leg(n).angle for n in "A12"))
+    assert eq.planned["1"] == pytest.approx(max(share, marked), rel=0.01)
 
 
 def _plan(bottom):
