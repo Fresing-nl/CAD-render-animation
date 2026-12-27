@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from .. import earth_kit as X
 from ..earth_kit import BOTH, K, cross, drawn, few, pick, rounded, tube
-from ..kit import Model
+from ..kit import FRONT, Model
 from ._kit import SIDE, Arm, Move, Node, Number, Put, Ram, Rig, Shape, angle_xz, back_of, hooks_at, hose, linked, math, np, plate, rbox
 
 A, B = (-1.030, 1.870), (1.390, .265)                                 # the arms' pin, the bucket's as it drives
@@ -16,7 +16,7 @@ M, TOP, LOW, EAR = (.844, 1.552), (.821, 2.029), (.682, .642), (1.381, .523)    
 SEAT = (-.835, 2.024)                                                 # the tipping cylinder's pin on the body
 FOOT, HAND = (-1.080, 1.260), (.470, 1.100)                           # the lifting cylinder's
 YA, T = .4735, .045                                                   # an arm's middle, half as thick
-DOWN, UP = -6.0, 82.0
+DOWN, UP = -6.0, 83.0
 MOVES = (Move("raise", "Arms up", DOWN, UP, "°", .5, 4.0), Move("tip", "Bucket tipped back", -45.0, 40.0, "°", 1.0, 36.0))
 
 
@@ -32,8 +32,13 @@ def high_at(v, a) -> float:
     return v.arm[2] + k * (math.sin(a) * (B[0] - A[0]) + math.cos(a) * (B[1] - A[1]))
 
 
+def up_to(v) -> float:
+    """The smaller machine's arms go less far up."""
+    return UP if v.arm[2] / A[1] > .975 else 76.9
+
+
 def work(v):
-    low, most = math.ceil((v.arm[2] + .3) * 20) / 20, math.floor(high_at(v, UP - .2) * 20) / 20
+    low, most = math.ceil((v.arm[2] + .3) * 20) / 20, math.floor(high_at(v, up_to(v) - .2) * 20 + .4) / 20
     if v.height is None:
         return {"height": most}, []
     bad = [] if low - .005 <= v.height <= most + .005 else [(f"These arms lift the bucket's pin to between {low:.2f} and {most:.2f} m, not {v.height:g}", ("height",))]
@@ -68,7 +73,7 @@ def rig(v, base) -> Rig:
 
 # --------------------------------------------------------------------------------------------- the shapes
 # one arm from the side, (x, z, how round the corner is): from the rear pin along the upper edge, over the knee, down to the bucket's pin and back below
-BEAM = [(-1.170, 2.010, .14), (-.930, 2.020, .10), (-.500, 1.935, .6), (.020, 1.855, .8), (.330, 1.765, .35), (.550, 1.640, .20), (.760, 1.720, .10), (.955, 1.660, .11), (.940, 1.420, .20), (.830, 1.060, .8), (1.060, .760, .5), (1.300, .430, .20), (1.520, .300, .12), (1.450, .140, .12),
+BEAM = [(-1.170, 2.010, .14), (-.930, 2.020, .10), (-.500, 1.935, .6), (.020, 1.855, .8), (.330, 1.765, .35), (.550, 1.640, .20), (.760, 1.720, .10), (.955, 1.660, .11), (.940, 1.420, .20), (.830, 1.060, .8), (1.025, .750, .5), (1.262, .415, .12), (1.492, .368, .10), (1.492, .162, .10),
         (1.130, .195, .15), (.790, .545, .3), (.560, .860, .10), (.590, .985, .06), (.585, 1.190, .09), (.330, 1.290, .20), (-.030, 1.440, .5), (-.560, 1.645, .5), (-.920, 1.765, .12), (-1.170, 1.740, .13)]
 
 
@@ -95,7 +100,7 @@ def beams(v):
         out.append(X.slab("LIFT ARM", mat, o, SIDE, s * y - t, s * y + t, pick(.007, 0, 0), seg=1, angle=30))
         if not X.near():
             continue
-        for q, r, e in ((A, .125, .020), (B, .110, .018), (M, .115, .012)):
+        for q, r, e in ((A, .125, .020), (B, .100, .018), (M, .115, .012)):
             out += [X.turned("ARM EYE", mat, [(0, 0), (r * k, 0), (r * k, e * k - .004), (r * k - .005, e * k), (0, e * k)], pick(20, 9, 5)).moved(np.diag([1.0, w, w * 1.0]), p(q, s * y + w * t)) for w in (BOTH if K.close() or q == M else ())]
         out += X.pin("ARM PIN", p(A, s * y), t + .040 * k, .055 * k, 0, 60, side=(s,)) + X.pin("BUCKET PIN", p(B, s * y), t + .062 * k, .048 * k, s, 150, side=(s,))
         # the lifting cylinder's rod in a fork: a plate on each side of the arm, welded along its lower edge
@@ -182,7 +187,11 @@ def ears(v):
         out.append(X.slab("BUCKET EAR", "greypaint", rounded(up, [r * .93, .05 * k, .01, .01, .05 * k, r * .93], n), SIDE, *sorted((s * .086 * k, s * .086 * k + s * 2 * t)), pick(.004, 0, 0), seg=1))
     out += X.pin("BUCKET PIN", (x, 0, z), .145 * k, .043 * k, 1, 90)
     a, b = -r - .02 * k, max(v.high, z + 1.35 * r)
-    out.append(rbox("EAR PLATE", "greypaint", (.030, 2 * max(y + .10 * k, v.bend), b - a), (L - .015, 0, (a + b) / 2), pick(.004, 0, 0), 1 if K.close() else 0))
+    w = max(y + .10 * k, v.bend)                                      # it leaves room for the arms' heels when the bucket hangs right down
+    o = [(-w, a)]
+    for q in (-y, y):
+        o += [(q - (T + .020) * k, a), (q - (T + .020) * k, .2 * r), (q + (T + .020) * k, .2 * r), (q + (T + .020) * k, a)]
+    out.append(X.slab("EAR PLATE", "greypaint", o + [(w, a), (w, b), (-w, b)], FRONT, L - .030, L, pick(.004, 0, 0), seg=1))
     return Model(X.flat(out))
 
 

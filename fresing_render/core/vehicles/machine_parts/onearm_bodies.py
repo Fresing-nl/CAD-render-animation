@@ -150,7 +150,7 @@ def engine(b, v, g):
     # the air's way in, in the left side: a sunk dark grille
     P = g.M([(-1.640, 1.120), (-1.980, 1.090), (-1.915, 1.330), (-1.640, 1.365)])
     vent(b, P, yl, 1, k)
-    name = X.badge(f"{'T' if v.run.startswith('skid_track') else 'S'}{v.klass.replace('_', '')}", *sorted((g.S((-2.24, 0))[0], g.S((-1.98, 0))[0])), .700 * k, .800 * k, yl + .0008, 1)
+    name = X.badge(f"{'T' if v.run.startswith('skid_track') else 'S'}{v.klass.replace('_', '')}", *sorted((g.S((-2.24, 0))[0], g.S((-1.98, 0))[0])), .770 * k, .865 * k, yl + .0008, 1)
     for p in name:
         p.mat = "blackpaint"
     b.add(*name)

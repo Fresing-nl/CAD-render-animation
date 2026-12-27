@@ -78,7 +78,9 @@ def engine(b, v, g, L):
         d = (x1 - x0) / N
         z = float(np.interp((x - g.S((0, 0))[0]) / k, [-4.13, -3.32], [2.32, 2.43])) * k - .020
         b.add(X.slab("GRILLE", "blackpaint", [(x - d * .42, z - .020), (x - d * .42 + .004, z - .024), (x + d * .30, z + .006), (x + d * .30 - .004, z + .010)], SIDE, -.32 * k, .32 * k, 0))
-    b.add(rbox("GRILLE", "blackpaint", (x1 - x0, .014, .03), ((x0 + x1) / 2, 0, 2.335 * k), 0, 0))
+    line = lambda x, down: (x, float(np.interp((x - g.S((0, 0))[0]) / k, [-4.13, -3.32], [2.32, 2.43])) * k - down)      # noqa: E731
+    for y in (-.107, .107):                                           # two bars that hold the slats
+        b.add(X.slab("GRILLE", "blackpaint", [line(x0, .034), line(x1, .034), line(x1, .006), line(x0, .006)], SIDE, y * k - .006, y * k + .006, 0))
     for s in BOTH:
         vent(b, L(VENT), s * hw, s, k)
         # the dark field with the machine's name

@@ -1,0 +1,123 @@
+"""The loaders with one arm and a door in the side, and the loader on steel tracks (task 0891f, round 2): as large as the real ones, clear of themselves, their doors and
+arms where one expects them; and the shine of a body cut from a smooth one."""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+pytest.importorskip("bpy")
+
+import machine_hits as H                                         # noqa: E402
+from fresing_render.core import vehicles as V                    # noqa: E402
+from fresing_render.core.vehicles import machine_frame as F, modular as M      # noqa: E402
+
+# kind, size -> between the wheels or idlers, width over tyres or tracks, height of the cab, the bucket's pin at the most (REF-skid-steer.md, REF-crawler-loader.md), metres
+REAL = {("track_side", "43"): (1.525, 1.65, 2.00, 3.02), ("track_side", "53"): (1.72, 1.98, 2.106, 3.18), ("skid_side", "33"): (1.07, 1.70, 1.89, 2.85), ("skid_side", "41"): (1.18, 1.86, 2.02, 3.05),
+        ("crawler_loader", "17"): (2.45, 2.30, 3.16, 3.663), ("crawler_loader", "22"): (2.58, 2.39, 3.33, 4.051)}
+KINDS = sorted({k for k, _s in REAL})
+SHARED = ("BEACON", "ram_tube")                                  # pieces of the shared shelf with a word of their own elsewhere
+
+
+def machine(kind, size=None, **choices):
+    d = V.design("machine_" + kind)
+    sp = V.new(d.kind, design=d.id, **({"size": size} if size else {}))
+    for k, v in choices.items():
+        sp = V.change(sp, **{k: v})
+    return sp
+
+
+def posed(sp, **share):
+    """The numbers named at this share of their way."""
+    for q in F.FRAME.layout(sp).rig.moves:
+        if q.id in share:
+            sp = {**sp, "to_" + q.id: q.on_step(q.lo + (q.hi - q.lo) * share[q.id])}
+    return sp
+
+
+def drawn(lay, level="near"):
+    return [(pc, p) for pc in lay.pieces() for p in M.placed(M.model_of(pc, level, False, F.BUDGET), pc).parts]
+
+
+@pytest.mark.parametrize("kind,size", sorted(REAL))
+def test_as_large_as_the_real_one(kind, size):
+    between, width, top, up = REAL[kind, size]
+    sp = machine(kind, size)
+    lay = F.FRAME.layout(sp)
+    assert not lay.clashes, [c.text for c in lay.clashes]
+    assert lay.wheelbase == pytest.approx(between, abs=.005)
+    parts = drawn(lay)
+    runs = [p.V for pc, p in parts if pc.kind == "wheel" or p.name in ("TRACK", "TRACK BAR", "TRACK SHOE")]
+    assert 2 * max(abs(q[:, 1]).max() for q in runs) == pytest.approx(width, abs=.03)
+    assert min(q[:, 2].min() for q in runs) == pytest.approx(0, abs=.02)
+    assert max(p.V[:, 2].max() for pc, p in parts if pc.kind == "cab" and "AERIAL" not in p.name) == pytest.approx(top, abs=.06)
+    high = F.FRAME.layout(posed(sp, **{"raise": 1}))
+    pin = np.concatenate([p.V for pc, p in drawn(high) if p.name == "BUCKET PIN" and pc.module.id in ("crawler_beams", "onearm_beam")])
+    assert (pin[:, 2].min() + pin[:, 2].max()) / 2 == pytest.approx(up, abs=.05)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_new_kinds_wait_for_the_owner(kind):
+    m = F.module("machine", kind)
+    assert not m.offered and m.starts and m.about
+    for i, (name, _q) in m.starts.items():
+        assert i.startswith(kind) and "FR" not in name
+
+
+@pytest.mark.parametrize("kind,size", sorted(REAL))
+def test_clear_of_itself_at_every_end(kind, size):
+    sp = machine(kind, size)
+    for share in ({}, {"raise": 1}, {"raise": 1, "tip": 0}, {"raise": 1, "tip": 1}, {"raise": .5, "tip": 1}, {"raise": .5, "tip": .3}, {"tip": 1}):
+        lay = F.FRAME.layout(posed(sp, **share))
+        assert not lay.clashes, (share, [c.text for c in lay.clashes])
+        assert not H.hits(lay), share
+        assert not [q for q in H.loose(lay) if not q[0].startswith(SHARED)], share
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_doors_open_beside_the_machine(kind):
+    """The door is in the left side, turns about its rear edge, and hits nothing on its way."""
+    sp = machine(kind)
+    shut, wide = (F.FRAME.layout(V.change(sp, doors=d)) for d in ("closed", "open"))
+    assert not wide.clashes and not H.hits(wide)
+    a, b = (np.concatenate([p.V for _pc, p in drawn(q) if p.name == "CAB DOOR" and p.V[:, 1].mean() > 0]) for q in (shut, wide))
+    assert np.ptp(a[:, 1]) < .30 and b[:, 1].max() > a[:, 1].max() + .4
+    assert b[:, 0].mean() < a[:, 0].mean()
+
+
+@pytest.mark.parametrize("kind", ["skid_side", "track_side"])
+def test_the_arm_is_on_the_right_and_the_left_stays_free(kind):
+    lay = F.FRAME.layout(machine(kind))
+    arm = np.concatenate([p.V for pc, p in drawn(lay) if pc.module.id == "onearm_beam" and p.name == "LIFT ARM"])
+    cab = np.concatenate([p.V for pc, p in drawn(lay) if pc.module.id == "onearm_cab" and p.name == "CAB DOOR"])
+    beside = arm[(arm[:, 0] < cab[:, 0].max() - .1) & (arm[:, 0] > cab[:, 0].min())]
+    assert len(beside) and beside[:, 1].max() < cab[:, 1].min()
+
+
+@pytest.mark.parametrize("kind,size", sorted(REAL))
+def test_no_piece_is_thinned(kind, size):
+    for pc in F.FRAME.layout(machine(kind, size)).pieces():
+        if pc.module.id in ("beacon", "ram_tube") or pc.kind == "tool":
+            continue
+        for i, level in enumerate(("close", "near", "light")):
+            got = sum(len(p.T) for p in M.model_of(pc, level, False, {pc.kind: (1e9, 1e9, 1e9)}).parts)
+            assert got <= F.BUDGET[pc.kind][i], (pc.module.id, level, got)
+
+
+def test_a_cut_keeps_its_edge_and_a_bent_cap_has_no_break():
+    from fresing_render.core.vehicles import earth_kit as X
+    from fresing_render.core.vehicles.kit import TOP
+    from fresing_render.core.vehicles.machine_parts._skin import bent, pressed
+    with X.level("close"):
+        a = pressed("A", "body", [(0, 0), (1, 0), (1, .6), (0, .6)], [.1, .1, 0, 0], TOP, 0, .4, (0, .04))
+        b = bent("B", "body", [(0, 0), (1.6, 0), (1.6, 1.4), (0, 1.4)], [.12] * 4, .1, .03, [(0, 0), (.4, .2), (1.6, .2)], [(0, .25), (.8, .33), (1.6, .29)], 8, 5, 20)
+    for p in (a, b):
+        f = np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]])
+        size = np.linalg.norm(f, axis=1)
+        f = f[size > 1e-7] / size[size > 1e-7][:, None]
+        off = np.degrees(np.arccos(np.clip(np.einsum("tcj,tj->tc", p.N[p.T[size > 1e-7]], f), -1, 1)))
+        assert np.allclose(np.linalg.norm(p.N, axis=1), 1, atol=1e-3)
+        assert off.max() < 26, (p.name, off.max())
+        edges = np.sort(np.concatenate([np.unique(np.round(p.V, 6), axis=0, return_inverse=True)[1].ravel()[p.T][:, e] for e in ([0, 1], [1, 2], [2, 0])]), 1)
+        assert (np.unique(edges, axis=0, return_counts=True)[1] == 2).all(), p.name       # closed
