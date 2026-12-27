@@ -15,14 +15,8 @@ task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823
 task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6ce · run 52178127962 · queued 27 Dec 23:43
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
 
-## On the train
-
-train 0.2.696 · train/0.2.696 · 3dd44d8011524861c63785bca70697bc9a227d20 · tasks 0859i · started 27 Dec 23:57 · re-runs 1
-task 0859i · claude/loving-carson-lx2ah1 · 928ae8658845f469607e78ac6994e1b86892c110 · run 52175781469 · queued 27 Dec 23:11
-
 ## Left the train
 
-- 26 Dec 14:32 train 0.2.685 landed on main: tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e (b199a76)
 - 26 Dec 14:35 task 0847e waits for the next train: a conflict with task(s) 0803c, 0895c in fresing_render/blender/web3d_drawn.py, which are not on main yet
 - 26 Dec 14:35 task 0914 waits for the next train: a conflict with task(s) 0803c, 0895c in tests/test_merge_train.py, which are not on main yet
 - 26 Dec 15:05 train 0.2.686 landed on main: tasks 0803c, 0895c (093fb96)
@@ -52,3 +46,4 @@ task 0859i · claude/loving-carson-lx2ah1 · 928ae8658845f469607e78ac6994e1b8689
 - 27 Dec 22:44 train 0.2.694 landed on main: tasks 0869b, 0858d, 0922a (7df57d3)
 - 27 Dec 23:27 train 0.2.695 landed on main: tasks 0854e (cd277f4)
 - 27 Dec 23:55 train 0.2.696 (tasks 0859i, 0626b, 0857g) red in run 52181563635 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
+- 28 Dec 00:31 task 0859i sent back: train 0.2.696 (tasks 0859i) red in run 52184754498 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views) – fix, push, wait for green, queue again
