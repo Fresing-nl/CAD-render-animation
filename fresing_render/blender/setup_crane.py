@@ -664,7 +664,8 @@ def winch_drum(scene) -> dict | None:
     ob = bpy.data.objects.get(cs.winch_part)
     j = _carrier_of(scene, ob) if ob is not None else None
     return {"centre": [round(float(v) * 1000.0, 1) for v in cs.winch_lead], "r": round(cs.winch_size[0] * 1000.0, 1),
-            "w": round(cs.winch_size[1] * 1000.0, 1), "joint": j.name if j is not None else None, "own": True}
+            "w": round(cs.winch_size[1] * 1000.0, 1), "joint": j.name if j is not None else None, "own": True,
+            **({"part": str(ob.get(build.PROP_NAME, ob.name))} if ob is not None else {})}
 
 
 def _carrier_of(scene, ob):
