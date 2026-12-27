@@ -39,11 +39,11 @@ KINDS: dict = {
     "track_loader": ("Compact track loader", "3.7 and 4.7 t: a skid steer on rubber tracks.", [
         ("corner", "4.7 t, front corner", "--size 47 --shots corner"), ("rear", "4.7 t, rear corner", "--size 47 --shots rear"),
         ("up", "Arms up", "--size 47 --pose raise=70,tip=20 --cam \"5.6,4.4,2.5 -.45,0,1.85 35 .85\""), ("small", "3.7 t with a closed driver's place and forks", "--size 37 --set arm=skid_radial,place=skid_cab,tool=forks --shots corner")]),
-    "skid_side": ("Skid steer loader with one arm", "New: 3.3 and 4.1 t. The arm is on the right, so the driver gets in on the left through a large door.", [
-        ("corner", "4.1 t, front corner, from the door's side", "--size 41 --shots corner"), ("right", "4.1 t, the arm's side", "--size 41 --cam=\"3.6,-4.6,1.9 -.9,0,1.0 40 .68\""),
-        ("up", "Arm up, bucket tipped, door open", "--size 41 --set doors=open --pose raise=60,tip=-35 --cam \"5.4,4.8,2.4 -.5,0,1.75 36 .85\"")]),
-    "track_side": ("Compact track loader with one arm", "New: 4.3 and 5.3 t, on rubber tracks.", [
-        ("corner", "4.3 t, front corner", "--size 43 --shots corner"), ("rear", "5.3 t, rear corner, the arm's side", "--size 53 --cam=\"-5.4,-3.6,2.3 -1.2,0,1.0 42 .68\"")]),
+    "skid_roomy": ("Skid steer loader with a large cab", "New: 3.3 and 4.1 t. Two arms, glass all round, the whole front is the door.", [
+        ("corner", "4.1 t, front corner", "--size 41 --shots corner"), ("rear", "4.1 t, rear corner", "--size 41 --shots rear"),
+        ("up", "Arms up, bucket tipped, door open", "--size 41 --set doors=open --pose raise=60,tip=-35 --cam \"5.4,4.8,2.4 -.5,0,1.75 36 .85\""), ("small", "3.3 t", "--size 33 --shots corner")]),
+    "track_roomy": ("Compact track loader with a large cab", "New: 4.3 and 5.3 t. The same on rubber tracks.", [
+        ("corner", "4.3 t, front corner", "--size 43 --shots corner"), ("rear", "5.3 t, rear corner", "--size 53 --shots rear"), ("up", "5.3 t: arms up, bucket tipped", "--size 53 --pose raise=60,tip=-35 --cam \"5.8,5.0,2.5 -.5,0,1.8 36 .85\"")]),
     "crawler_loader": ("Loader on steel tracks", "New: 17 and 22 t. Digs, pushes and loads where wheels would sink in.", [
         ("corner", "22 t, front corner", "--size 22 --set tool_teeth=yes --shots corner"), ("rear", "22 t, rear corner", "--size 22 --shots rear"),
         ("up", "22 t: arms up, bucket tipped", "--size 22 --pose raise=72,tip=-40 --cam \"9.0,7.0,3.0 -.7,0,2.35 38 .8\""), ("small", "17 t", "--size 17 --shots corner")]),

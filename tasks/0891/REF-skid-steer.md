@@ -20,7 +20,10 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 **Where ours differs and it is known:** there is no step on the arm; the front door opens 75°, not further, so that it stays clear of the arms.
 **The nineties' look** has no one sheet: square body, painted cage, arms on one hinge.
 
-## With one arm and a door in the side (`skid_side`, `track_side`)
+## With a large closed cab (`skid_roomy`, `track_roomy`)
+
+**The owner's change (27 Dec 2026):** the real machine has ONE arm on the right and its door in the left side. He wants two arms: ours has the same arm on both sides, the cab in the
+middle between them, the door in front. The rear half of the arm, the body, the roof and the hoops still follow the sheet; the front half of the arm is the one of the machines above.
 
 The [C series on rubber tracks](https://www.volvoce.com/-/media/volvoce/global/products/compact-track-loaders/brochures/brochure_compact_track_loader_t3_en_30_20033641_c.pdf?v=JrosPw) (S, its line drawings on the pages 19 and 21 traced, R); the wheeled ones share the body.
 
@@ -30,7 +33,7 @@ The [C series on rubber tracks](https://www.volvoce.com/-/media/volvoce/global/p
 | 5.3 t on tracks | the large one (S) | 1,720; 2,100 over them | 1,980 (belts 450) | 2,080 to 2,106 | 3,180 | – | 248 |
 | 3.3 and 4.1 t on wheels | the same body on four wheels (photos; sizes E) | 1,070 and 1,180 | 1,700 and 1,860 | 1,890 and 2,020 | 2,850 and 3,050 | – | – |
 
-Angles on the sheet: bucket back 30°, out 42°, slope behind 27°. **What makes the form:** one thick arm on the right, pinned high at the back; the whole left side of the cab is a door on hinges at its rear edge; a windscreen that does not open; the roof
-reaches back over the hood; the hood is as wide as the tracks' inner sides and falls to the back.
-**Drawn beside the sheet** (47 places on the side outline, 4.3 t): mean 9 mm, 95 % within 25 mm, worst 29 mm (the hood's front edge, behind the cab's post).
-**Where ours differs and it is known:** the door opens 88°; our tools tip out to 45°; the colours, the vents, the lamps and the panels are our own.
+Angles on the sheet: bucket back 30°, out 42°, slope behind 27°. **What makes the form:** dark arms pinned high at the back on towers, a slot for each
+between the hood and the side plate; round steel hoops with glass between them; the roof reaches back over the hood; the hood falls to the back.
+**Drawn beside the sheet** (47 places on the side outline of the one-armed first version, 4.3 t): mean 9 mm, 95 % within 25 mm, worst 29 mm; the body, hood and roof kept these outlines.
+**Where ours differs and it is known:** two arms instead of one; the front door opens 75°, with the arms up; our tools tip out to 45°; the colours, the vents, the lamps and the panels are our own.
