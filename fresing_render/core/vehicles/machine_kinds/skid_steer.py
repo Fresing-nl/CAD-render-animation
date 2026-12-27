@@ -1,34 +1,43 @@
 """The skid steer loader and the same on rubber tracks (task 0891f): it turns on the spot because its two sides run apart. Sizes: ``tasks/0891/REF-machines.md`` f;
-the smaller ones are drawn after the 3.8 t. ``lifts`` = the load that tips it, which is what its tools are made for; the label says what it weighs."""
+all are drawn after one real machine, ``skid_arms``. ``lifts`` = the load that tips it, which is what its tools are made for; the label says what it weighs."""
 from __future__ import annotations
 
 from ..machine_frame import Klass, Machine, Mount, Plan
 from ..machine_parts._kit import back_of
-from ..machine_parts.skid_arms import C, SPAN
+from ..machine_parts.skid_arms import AHEAD, HIGH, PIN, REAR, SHELF
 
 
-def s(wheelbase, width, top, r, tw, up):
-    return {"wheelbase": wheelbase, "width": width, "top": top, "r1": r, "w1": tw, "r2": r, "w2": tw, "up": up}
+def s(wheelbase, width, top, r, tw, up, arm):
+    """``up`` = how high the bucket's pin goes, which is what the rest is drawn to; ``arm`` = from the middle to an arm's."""
+    return {"wheelbase": wheelbase, "width": width, "top": top, "r1": r, "w1": tw, "r2": r, "w2": tw, "up": up, "mid": arm}
 
 
-WHEELS = (Klass("20", "2.0 t", 1.2, s(.90, 1.50, 1.96, .350, .250, 2.80), 1), Klass("28", "2.8 t", 1.5, s(1.02, 1.68, 2.00, .380, .275, 3.00), 2), Klass("38", "3.8 t", 1.85, s(1.13, 1.832, 2.065, .412, .305, 3.15), 3))
-TRACKS = (Klass("37", "3.7 t", 1.85, s(1.28, 1.72, 2.00, .345, .32, 3.10), 2), Klass("47", "4.7 t", 2.4, s(1.42, 1.981, 2.065, .370, .40, 3.35), 2))
+WHEELS = (Klass("20", "2.0 t", 1.2, s(.92, 1.42, 1.92, .350, .230, 2.80, .432), 1), Klass("28", "2.8 t", 1.5, s(1.05, 1.68, 1.98, .385, .270, 3.00, .510), 2), Klass("38", "3.8 t", 1.85, s(1.13, 1.832, 2.065, .412, .305, 3.15, .548), 3))
+TRACKS = (Klass("37", "3.7 t", 1.85, s(1.392, 1.702, 1.972, .390, .32, HIGH, .548), 2), Klass("47", "4.7 t", 2.4, s(1.52, 1.981, 2.065, .412, .40, 3.35, .605), 2))
 TOOLS = ("bucket", "forks", "clamp_bale", "bale_spikes", "pipe_grab", "broom", "plough", "hook")
 
 
+MID = {q.id: q.n["width"] for q in (*WHEELS, *TRACKS)}
+
+
+LONGEST = 1.15 / (3.15 / HIGH)                                       # metres between the wheels for a body drawn at its own size
+
+
 def plan(g) -> Plan:
-    r, W, k = g.r1, g.width, g.up / 3.15
-    half = W / 2 - g.w1 - .052                                        # the body between the wheels
-    y = half + .122 * k                                               # the arms' middles
-    x = r + .21 - SPAN * k                                            # the arms' pin
-    rear = x - .24 * k
-    under, floor, deck = .20, .45 + .1 * (r - .41), 2 * r * .985 + .10
-    long = 1.02 + .08 * k
-    x1 = r - .25
-    seat, room = (x1 - long / 2, 0.0), (long, 2 * min(half - .035, .48))
-    mounts = {"back": Mount((rear - .004, 0.0, .62 * k), (-1, 0, 0), half * .6), "hood": Mount((x1 - long - .22 * k, 0.0, 1.255 * k), (0, 0, 1), half * .5)}
-    return Plan(round(rear, 4), round(r - .02, 4), under, floor, deck, seat, room, (x, 0.0, C[1] * k), 2 * y, r + .21 + .14 * k + .070 + back_of(g), mounts=mounts,
-                solids=((-g.wheelbase - r, r, W / 2, 0.0, 2 * r, False), (x1 - long, x1, room[1] / 2, floor, g.top, False), (rear, x1 - long, half, 0.0, 1.25 * k, False)))
+    r, W, k, y = g.r1, g.width, g.up / HIGH, g.mid * g.width / MID[g.id]
+    if g.run != "skid_tracks":                                        # wheels put far apart: a larger body, so that the rear ones stay in front of the cylinders' feet
+        k = max(k, g.wheelbase / LONGEST)
+    front = .218 * r / .39 if g.run == "skid_tracks" else r           # how far the wheel or track reaches forward
+    pin = front + .100 * k
+    x = pin - PIN * k                                                 # where the drawing's zero is on this machine
+    hb = y - .080 * k                                                 # half the body
+    under, floor, deck = .188 * k, .400 * k, SHELF * k
+    x0, x1 = x - 1.190 * k, x
+    seat, room = ((x0 + x1) / 2, 0.0), (x1 - x0, 2 * hb)
+    rear = x - 2.200 * k
+    mounts = {"back": Mount((x - 2.194 * k, 0.0, 1.245 * k), (-1, 0, 0), y * .5), "hood": Mount((x - 1.33 * k, 0.0, 1.452 * k), (0, 0, 1), hb * .5)}
+    return Plan(round(rear, 4), round(x + .085 * k, 4), under, floor, deck, seat, room, (x + REAR[0] * k, 0.0, REAR[1] * k), 2 * y, pin + AHEAD * k + back_of(g), mounts=mounts,
+                solids=((-g.wheelbase - r, front, W / 2, 0.0, 2 * r, False), (x0, x1, hb, floor, g.top, False), (rear, x0, y + .1 * k, 0.0, 1.32 * k, False)))
 
 
 def kind(i, label, sizes, runs, first, colour, about, starts):
