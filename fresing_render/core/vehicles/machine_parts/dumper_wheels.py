@@ -124,6 +124,8 @@ def fits(v) -> list:
     short, high = round(n["wheelbase"] - .06 * v.rear_r, 2), round(n["top"] + .06 * v.rear_r, 2)
     if v.wheelbase < short - 1e-6:
         out.append((f"On a shorter wheelbase the rear tyres would touch the tank and the lifting cylinders: this one has at least {short:.2f} m", ("wheelbase",)))
+    if v.wheelbase > (far := round(1.05 * n["wheelbase"], 2)) + 1e-6:
+        out.append((f"On a longer wheelbase the rear tyres would stand behind the frame: this one has at most {far:.2f} m", ("wheelbase",)))
     if v.top > high + 1e-6:
         out.append((f"A higher cab would touch the bed that reaches over it: this one is at most {high:.2f} m", ("top",)))
     return out
