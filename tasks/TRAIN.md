@@ -9,16 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0626b · claude/gifted-keller-ezlbrc · da329bf53a1d6d41b60f77d01a3a2ce16a1619eb · run 52176990959 · queued 27 Dec 23:13
-task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
 task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6ce · run 52178127962 · queued 27 Dec 23:43
+
+## On the train
+
+train 0.2.696 · train/0.2.696 · a1ffe58f0c43c57929c2e0b86bfbe96ab93c1da9 · tasks 0626b, 0857g, 0656a · started 28 Dec 00:32
+task 0626b · claude/gifted-keller-ezlbrc · da329bf53a1d6d41b60f77d01a3a2ce16a1619eb · run 52176990959 · queued 27 Dec 23:13
+task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
 
 ## Left the train
 
-- 26 Dec 14:35 task 0847e waits for the next train: a conflict with task(s) 0803c, 0895c in fresing_render/blender/web3d_drawn.py, which are not on main yet
-- 26 Dec 14:35 task 0914 waits for the next train: a conflict with task(s) 0803c, 0895c in tests/test_merge_train.py, which are not on main yet
 - 26 Dec 15:05 train 0.2.686 landed on main: tasks 0803c, 0895c (093fb96)
 - 26 Dec 15:06 task 0847e sent back: a conflict with main in fresing_render/blender/web3d_drawn.py – merge main into your branch, push, queue again
 - 26 Dec 15:06 task 0914 sent back: a conflict with main in tests/test_merge_train.py – merge main into your branch, push, queue again
@@ -47,3 +49,5 @@ task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff444
 - 27 Dec 23:27 train 0.2.695 landed on main: tasks 0854e (cd277f4)
 - 27 Dec 23:55 train 0.2.696 (tasks 0859i, 0626b, 0857g) red in run 52181563635 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
 - 28 Dec 00:31 task 0859i sent back: train 0.2.696 (tasks 0859i) red in run 52184754498 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views) – fix, push, wait for green, queue again
+- 28 Dec 00:32 task 0884c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
+- 28 Dec 00:32 task 0889c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
