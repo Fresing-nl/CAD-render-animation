@@ -103,7 +103,10 @@ class StandIn:
         from . import ground_drag as GD
         t0 = time.perf_counter()
         self.scene, self.ob = live.scene, live.ob
-        shapes = [s for s in GD._shapes(live.scene, live.members.values()) if not GD._soft(s[0])]
+        whose: list = []
+        shapes = GD._shapes(live.scene, live.members.values(), whose)
+        hard = [i for i, q in enumerate(shapes) if not GD._soft(q[0])]
+        shapes, whose = [shapes[i] for i in hard], [whose[i] for i in hard]
         if not shapes:
             raise RuntimeError(f"'{DR.shown_name(live.ob)}' shows no part: show it first")
         size = [float(np.linalg.norm((np.asarray(s[3]) - s[2]) * np.linalg.norm(np.array(s[1])[:3, :3], axis=0))) for s in shapes]
@@ -137,7 +140,7 @@ class StandIn:
             light = 0.4 + 0.35 * np.abs(nn @ sun) + 0.1 * np.maximum(nn[:, 2], 0.0)
             col = np.ones((len(tri), 4), np.float32)
             col[:, :3] = np.clip(light[:, None] * _colour(ob), 0.0, 1.0)
-            who = self._mover(ob, movers)
+            who = self._mover(whose[i], movers)
             groups.setdefault(who, []).append((p.reshape(-1, 3), np.repeat(col, 3, axis=0)))
             faces += len(tri)
         self.origin = np.array(live.ob.matrix_world.translation, float)     # near numbers for the graphics card

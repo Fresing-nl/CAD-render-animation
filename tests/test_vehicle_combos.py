@@ -325,6 +325,80 @@ def test_driven_live_it_goes_where_the_film_goes(scene):
     assert np.abs(np.array(a.matrix_world) - end[0]).max() < 0.03 and np.abs(np.array(b.matrix_world) - end[1]).max() < 0.06
 
 
+def values(scene, ob) -> dict:
+    return {k: float(joints.get_value(j)) for k, j in VR.joints_of(scene, VC.rig_of(scene, ob)).items()}
+
+
+@pytest.mark.parametrize("real", (True, False))
+def test_driven_live_the_trailers_wheels_turn_as_in_the_film(scene, real):
+    """Every wheel of the trailer rolls and steers while it is driven, as Build has it; the king pin stays on the truck's springs; Esc and
+    keeping leave every joint as it was."""
+    a, b = pair(scene, "semi_heavy", design="semi_heavy_flat")
+    name = VC.couple(scene, a, b).name
+    was = values(scene, b)
+    live = L.Live(scene, a, kind="truck", real=real)
+    L.drive_with(live, ((3, {"UP"}), (2, {"UP", "LEFT", "E"}), (2, {"UP", "LEFT"}), (1.0, {"DOWN"})))
+    sh = live.towed.shown[name]
+    A = live.towed._puller()
+    pin = (A @ np.r_[VC.coupling(VC.rig_of(scene, a))["at"], 1.0])[:3]
+    world = sh.world @ np.array(VR.frame(sh.rig), float)
+    assert np.linalg.norm((world @ np.r_[VC.hitch(sh.rig)["at"], 1.0])[:3] - pin) < 1e-3
+    got = sh.rolls.now()
+    rolls = [k for k in got if k.endswith(".roll")]
+    assert rolls and all(abs(got[k] - was[k]) > 5.0 for k in rolls) and abs(got["steer"]) > math.radians(3.0)
+    if real:
+        assert values(scene, b)[rolls[0]] == pytest.approx(got[rolls[0]], abs=1e-4)
+    else:
+        assert sh.move.rolled and max(np.abs(M - np.eye(4)).max() for M in sh.move.rolled.values()) > 0.05
+    item, _words = live.keep()
+    assert values(scene, b) == pytest.approx(was, abs=1e-6)
+    anim, _b = DR.add_step(scene, item)
+    animation.bake(scene, anim)
+    scene.frame_set(scene.frame_end)
+    film = values(scene, b)
+    off = {k: abs(got[k] - film[k]) for k in got}
+    assert max(off[k] / abs(film[k] - was[k]) for k in rolls) < 0.005, off      # (0.5 % of how far each rolled)
+    assert math.degrees(off["steer"]) < 0.5 and max(v for k, v in off.items() if k.endswith(".travel")) < 0.01, off
+
+
+def test_driven_live_no_picture_works_the_steering_limit_out_again(scene, monkeypatch):
+    """0.17 s a picture for eight axles that steer when it did: counted, not timed."""
+    from fresing_render.core import vehicle_rig as RIG
+    a, b = pair(scene, "semi_heavy", design="semi_heavy_flat")
+    VC.couple(scene, a, b)
+    live = L.Live(scene, a, kind="truck")
+    asked, real = [], RIG.largest_steer
+    monkeypatch.setattr(RIG, "largest_steer", lambda *q: asked.append(1) or real(*q))
+    L.drive_with(live, ((0.5, {"UP", "LEFT", "E"}),))
+    live.close()
+    assert not asked
+
+
+def test_driven_live_it_couples_one_that_was_not_on_its_wheels(scene):
+    """Backed under a trailer the app puts on its wheels only then: the lists of vehicles and joints grow while the truck's own wheels turn out of
+    them. They go on turning, and Esc puts every joint back."""
+    a = VC.ready(scene, tractor(scene)).top
+    b = put(scene, "semi_curtain", (18.0, 0.0))
+    others = [put(scene, "semi_curtain", (0.0, 30.0 + 8.0 * i)) for i in range(2)]
+    assert VC.rig_of(scene, b) is None
+    F, h = next((F, h) for ob, F, h in VC.hitches(scene) if ob == b)
+    a.location.x += float((F @ np.r_[h["at"], 1.0])[0]) - eye(scene, a, "coupling")[0] + 4.0
+    place(a)
+    was, n = values(scene, a), len(scene.fresing.joints)
+    live = L.Live(scene, a, kind="truck", real=True)
+    L.drive_with(live, ((7, {"DOWN"}), (2, {"SPACE"})), 1 / 30)
+    assert live.towed.events and len(scene.fresing.joints) > n
+    for ob in others:                                              # (the lists grow once more: nothing of them may be held)
+        VC.ready(scene, ob)
+    live.towed._found()
+    L.drive_with(live, ((3, {"UP"}),), 1 / 30)
+    now, roll = values(scene, a), [k for k in was if k.endswith(".roll")]
+    assert all(now[k] == pytest.approx(live.wheels.now()[k], abs=1e-4) for k in roll)
+    assert all(abs(v) > 0.5 for k, v in values(scene, live.towed.shown[live.towed.names[0]].ob).items() if k.endswith(".roll"))
+    live.close()
+    assert values(scene, a) == pytest.approx(was, abs=1e-6)
+
+
 def test_driven_live_esc_puts_all_back(scene):
     a, b = pair(scene)
     VC.couple(scene, a, b)

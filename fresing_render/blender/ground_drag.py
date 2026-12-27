@@ -181,12 +181,16 @@ def _points_of(me) -> np.ndarray:
     return co.reshape(-1, 3).astype(np.float64)
 
 
-def _shapes(scene, obs) -> list:
-    """[(object, matrix, local lo, local hi, evaluated?)] of everything of the thing that has a shape and is shown."""
+def _shapes(scene, obs, whose: list | None = None) -> list:
+    """[(object, matrix, local lo, local hi, evaluated?)] of everything of the thing that has a shape and is shown.
+    ``whose`` gets the thing's own object that carries each: one shape may be shared by many (a vehicle's wheels)."""
     from . import vehicles
     dg = bpy.context.evaluated_depsgraph_get()
-    out = []
+    out, last = [], None
     for ob in obs:
+        if whose is not None:
+            whose += [last] * (len(out) - len(whose))
+        last = ob
         if ob.type == "EMPTY" and ob.instance_type == "COLLECTION" and ob.instance_collection is not None:
             if ob.visible_get():
                 off = Matrix.Translation(-ob.instance_collection.instance_offset)
@@ -211,6 +215,8 @@ def _shapes(scene, obs) -> list:
         elif len(ob.data.polygons):
             lo, hi = hover._mesh_box(ob.data)
             out.append((ob, ob.matrix_world.copy(), lo, hi, False))
+    if whose is not None:
+        whose += [last] * (len(out) - len(whose))
     return out
 
 

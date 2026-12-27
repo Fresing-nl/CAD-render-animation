@@ -32,8 +32,8 @@ front, backs under it and couples. That is a path of its own at the end of the f
 **Where this path ends, the trailer:** **Stays on**, is **Put down** (it stays there on its legs, the truck drives on alone), or the
 truck takes one: **Couple one** (the trailer it stands under).
 
-While you [drive yourself](#drive-live) it goes by itself: back up under a trailer and it is coupled. Stand still and press
-**U** to let it go.
+While you [drive yourself](#drive-live) it comes along with every wheel turning and steering as in the film. Back up under a
+trailer and it is coupled; stand still and press **U** to let it go.
 
 <a id="trailer-steer"></a>
 **How its axles steer**

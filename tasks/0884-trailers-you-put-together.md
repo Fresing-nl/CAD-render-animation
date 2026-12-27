@@ -199,15 +199,16 @@ Back it in (dock clicked or way drawn, else a sentence); the strip of room, red 
 | Backed to a dock | 9 cm in front of the wall, 0 cm beside the middle, 0.0° |
 | King pin on the coupling, every picture | within 0.01 mm |
 | Build of the three films | 0.7 – 2.7 s; the way back worked out in 0.2 – 0.4 s |
-| Driving live | 3.4 ms a step; nothing in Python while playing |
+| Driving live, truck and an eight-axle trailer with all wheels turning (27 Dec) | 6.3 ms a picture; nothing in Python while playing |
+| – its wheels live against the film, after 27 m with a bend | rolled within 0.5 %, steering within 0.01°, king pin within 1 mm |
 
 **Independent tester** (subagent, did not write the code): 18 faults, all repaired, its 27 tests are `tests/test_vehicle_combos_break.py`. The worst: coupling read
 a list row that had moved in memory (could stop Blender) · cargo and place in the project lost when a vehicle was made into moving parts · two trucks' overlapping
 paths judged by which began first · driving again from the middle lost the hand steering · hoses of a hidden or deleted vehicle stayed · broken text stopped Build.
-Tests of the task: 27 + 27, the real app 18 checks, PC-check line `motion.trailers`, tour set "trailers" (3 stops, 0 clashes).
+Tests of the task: 31 + 27, the real app 18 checks, PC-check line `motion.trailers`, tour set "trailers" (3 stops, 0 clashes).
 
 **Left open**
-- Steering by hand is points in the panel, not a curve to drag. The truck's own wheels do not turn while driving live (they do in the film).
+- Steering by hand is points in the panel, not a curve to drag.
 - Two trailers behind each other cannot be backed in (0884b's limit; said in a sentence). Pole trailers up to 16 m.
 - A drawbar's eye is not tilted to the hook: about 9 cm lower. A van has no tow ball by itself.
 - A project with only the app's own vehicles shows no section 4 Motion (an older rule: it needs an imported model).
@@ -217,7 +218,10 @@ Tests of the task: 27 + 27, the real app 18 checks, PC-check line `motion.traile
 dict the wrong way by our rule · `main`'s own `CLAUDE.md` line, mended there meanwhile. The second (51954224337, 3411774) is green; its precheck had hung once
 while fetching the repository and was run again.
 
-**Queue:** this branch holds 0884a, which lands with 0915. So 0884c queues when 0915 is on `main`: merge `main`, a green run, then `merge_train.py --queue --task 0884c`.
+**After the merge of `main` (27 Dec, 0915 and 0916b in it):** 0916b moves a truck's wheels and springs while it is driven. So: the king pin follows the sprung truck · a
+trailer's wheels turn and steer live too, also in the drawn stand-in of big projects (there the app's own vehicles had lost their wheel groups through this task's
+`solid`) · coupling a trailer that was not on its wheels yet made the project's lists longer under 0916b's hands (could have stopped Blender): looked up again. Four
+new tests. `tests/test_module_props.py` (undo) fails on a web machine on plain `main` too: the bare Blender has no `manifold3d`, which `core/vehicles` now imports.
 
 **Model:** Opus · High was right (many states in time, live and built).
 
