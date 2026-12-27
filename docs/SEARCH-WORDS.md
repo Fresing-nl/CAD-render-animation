@@ -36,6 +36,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | offshore crane, deck crane, pedestal crane, crane on a ship, crane on a vessel, crane moves with the ship, the ship's own crane | #deck-cranes |
 | no-go area, no-go sector, slew limit, slewing range, boom over the house, forbidden sector | #deck-crane-areas |
 | winch speed, rope speed, off-lead, side-lead, sidelead, wave height chart, Hs chart, sea state chart, significant wave height | #deck-crane-winch |
+| heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
@@ -235,3 +236,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
 | the wheels seem to turn backwards in my film | #drive-blur |
 | how far can a joint go before it hits something | #joint-limits |
+| cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
+| soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |

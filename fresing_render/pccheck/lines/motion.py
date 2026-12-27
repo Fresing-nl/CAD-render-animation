@@ -1650,6 +1650,48 @@ def motion_track_sets(ctx):
             f"{got['hangs'] * 1000:.0f} mm off the ground")
 
 
+@line("motion.track_stones", "Tracks over a stone and a plank", "0.2.694",
+      what="The invented machine with two tracks fast in its frame, the tracks made by the app: it is set up as a machine without "
+           "pivots, drives over a stone, a plank and two small stones – the shoes give between the rollers, the machine climbs, "
+           "balances and tips over without a jump – and Stop puts it back",
+      order=717)
+def motion_track_stones(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, render, track_chain, track_ride, track_stones
+    scene = ctx.fresh(os.path.join(DATA, track_stones.MODEL))
+    s = scene.fresing
+    rig, _item, a, _b = track_stones.set_up(scene)
+    _check(track_ride.spec(rig)["mode"] == track_ride.S.FIXED, "two tracks fast in a frame are not taken as a machine without pivots")
+    start = rig.top.matrix_world.copy()
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the drive over the stones", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = track_stones.check(scene, rig)
+    _check(got["went"] > track_stones.WAY - 0.1, f"it went {got['went']:.1f} m")
+    _check(3.0 < got["leans"] < 15.0 and got["turns"] < 1.8,
+           f"it leans {got['leans']:.1f}° and turns {got['turns']:.1f}° within three pictures")
+    _check(got["gives"] > 0.02, "the shoes do not give")
+    t0 = time.time()
+    frames = range(int(scene.frame_end * 0.4), int(scene.frame_end * 0.4) + 50)
+    for f in frames:
+        scene.frame_set(f)
+    ctx.metric("one picture while playing", (time.time() - t0) / len(frames) * 1000.0, "ms")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_track_stones.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "track_stones", "Two tracks over a stone and a plank (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (rig.top.matrix_world.translation - start.translation).length
+    _check(back < 1e-4, f"Stop leaves it {back * 1000:.2f} mm off")
+    _check(not [o for o in bpy.data.objects if track_chain.GIVES in o], "Stop leaves the tracks' tables behind")
+    return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -3312,6 +3354,7 @@ def motion_test_drive(ctx):
 
 
 SOIL = os.path.join(DATA, "test_soil.step")
+GROUND_CUT = os.path.join(DATA, "test_ground_cut.step")
 
 
 @line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "0.2.676", (F,),
@@ -3438,3 +3481,51 @@ def motion_drive_live_wheels(ctx):
     animation.clear_keys(scene)
     _check(mm < 5.0 and deg < 1.0, f"the film shows a wheel {mm:.1f} mm and {deg:.2f}° from where it was seen")
     return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"
+
+
+@line("motion.ground_cut", "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film", "0.2.694", (F,),
+      what="The invented cable trencher on a terrain: the ground beside it slides open in the film, no piece of it hangs over the "
+           "opening, the chain and the cables stand whole in front of the cut, the slot is as deep as the chain went; the saved "
+           "project shows the same when it is opened again; rendered small (processor, draft): judge the layers, the scale "
+           "and the line to the cable", order=934)
+def motion_ground_cut(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, ground_cut_example as X, render
+    from mathutils import Matrix
+    scene = ctx.fresh(GROUND_CUT, quality="draft")
+    a = X.set_up_test(scene, 3.0)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    first, last = scene.frame_start, scene.frame_end
+    scene.frame_set(first)
+    _check(X.result(scene)["open"] < 0.05, "the ground is open at the film's start")
+    t0 = time.perf_counter()
+    for f in range(last - 24, last + 1):
+        scene.frame_set(f)
+    ctx.metric("ground_cut.picture", 1000.0 * (time.perf_counter() - t0) / 25, "ms")
+    got = X.result(scene)
+    _check(abs(got["open"] - 11.0) < 0.5, f"the ground is {got['open']:.1f} m open, not 11 m")
+    _check(got["over"] == 0 and got["cut"] > 20, f"{got['over']} pieces of the ground hang over the opening")
+    _check(got["behind"] > 0.05, "the cut goes through a cable or the chain")
+    _check(abs(got["deep"] + X.FOOT) < 0.06, f"the slot is {got['deep']:.2f} m deep, not {-X.FOOT:.2f} m")
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check look into the ground")
+    eye, look = X.camera_place()
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "ground cut.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "ground_cut", "The ground cut open beside the trencher (processor, draft)", model_check=False)
+    path = os.path.join(ctx.work, "look into the ground.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    from ...blender import ground_cut
+    scene.frame_set(last)
+    ground_cut.refresh(scene)
+    again = X.result(scene)
+    _check(abs(again["open"] - got["open"]) < 0.01 and again["over"] == 0 and abs(again["deep"] - got["deep"]) < 0.01,
+           "opened again, the project shows another cut")
+    return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"

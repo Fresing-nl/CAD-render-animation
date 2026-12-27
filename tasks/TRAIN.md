@@ -10,16 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.694 · train/0.2.694 · a77054d1c136e1a73122653f0123ecd66219d19c · tasks 0869b, 0858d, 0922a · started 27 Dec 22:13
-task 0869b · claude/focused-allen-ljg4j6 · 484c5638a2f73733c02c2fd202f1150b60253c01 · run 51990288166 · queued 26 Dec 20:17
-task 0858d · claude/trusting-hamilton-gwjnld · 882ee59f77dde3877c8fe0d722e616190659b18e · run 51996439818 · queued 26 Dec 20:37
-task 0922a · claude/funny-allen-vuv7qy · 67d1de796980ad9b3c124c146ec04dfc371b80a8 · run 52003051844 · queued 26 Dec 21:46
-
 ## Left the train
 
-- 26 Dec 06:45 train 0.2.684 landed on main: tasks 0912, 0880a, 0856e (bf1a819)
 - 26 Dec 06:46 task 0803c sent back: a conflict with main in CLAUDE.md, fresing_render/blender/joints.py, fresing_render/blender/ui_motion.py – merge main into your branch (CLAUDE.md is short since task 0880a: take main's version of it – git checkout --theirs CLAUDE.md – and put your own lines into tasks/layout/<task>.md), push, queue again
 - 26 Dec 13:43 train 0.2.685 (tasks 0883a) red in run 51945130803 (tests/test_merge_train.py::test_claude_md_says_the_merge_train_m3_m4): looks like main or the test, not the tasks (tests/test_merge_train.py::test_claude_md_says_the_merge_train_m3_m4 failed on main alone too) – tasks 0883a wait again in front
 - 26 Dec 14:32 train 0.2.685 landed on main: tasks 0883a, 0904b, 0906a, 0851e, 0858b, 0807e (b199a76)
@@ -49,3 +41,4 @@ task 0922a · claude/funny-allen-vuv7qy · 67d1de796980ad9b3c124c146ec04dfc371b8
 - 27 Dec 22:08 main green again (green, run 52169850100): the train goes on
 - 27 Dec 22:08 the train (tasks 0869b, 0854e, 0858d, 0922a) could not be written: 0854e alone is the cause; the other 3 ride
 - 27 Dec 22:08 task 0854e sent back: with this task alone on main tests/data/steps_0585g/dump.json.gz could not be written «crane / Fly over, focus pull, follow / step 1 (CAMERA_MOVE): step box has a row nobody's change explains: "[\"L\", \"operator\", [\"fresing.more_rows\"], {\"icon\": \"TRIA_UP\", \"text\": \"Mor…; crane / Fly over, focus pull, follow / step 2 (CAMERA_MOVE): step box has a row nobody's change explains: "[\"L\", \"operator\", [\"fresing.more_rows\"], {\"icon\": \"TRIA_UP\", \"text\": \"Mor… (and 2 more)» – merge main into your branch, write the list again (~/venv/bin/python tools/steps_dump_0585g.py --write), push, wait for green, queue again
+- 27 Dec 22:44 train 0.2.694 landed on main: tasks 0869b, 0858d, 0922a (7df57d3)

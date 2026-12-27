@@ -450,7 +450,8 @@ def _key_now(scene, crane, load, anim) -> str:
             place, *own = lifting._key(scene, crane, load)[2:]
             return json.dumps((crane.name, _fp(anim), anim.fps, repr(own),
                                repr(_plan_key(scene, crane, load, rest=True)), vessel_motion.motion_key(scene, seabed=False),
-                               scene.render.fps / scene.render.fps_base), default=str)
+                               scene.render.fps / scene.render.fps_base,
+                               *([crane.sea_mode] if crane.sea_mode != "OFF" else [])), default=str)     # (0858d)
         k = (crane.name, _fp(anim), anim.fps, repr(lifting._key(scene, crane, load)[2:]),
              repr(_plan_key(scene, crane, load)))
     except Exception:  # noqa: BLE001
