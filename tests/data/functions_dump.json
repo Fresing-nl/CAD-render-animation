@@ -476,6 +476,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -571,6 +572,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -833,6 +835,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.more_rows",
 "animation.motor",
 "flex.avoid",
 "flex.chain_fill",
@@ -938,6 +941,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1010,6 +1014,7 @@
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
+"animation.more_rows",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -1075,6 +1080,7 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.test_drive",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1321,6 +1327,7 @@
 "learn-winch",
 "learn-workspaces",
 "lifting",
+"lifting-at-sea",
 "lifting-equipment",
 "make-a-library",
 "navigate",
@@ -9191,7 +9198,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.689",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -9243,7 +9250,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.671",
+"changed": "0.2.692",
 "workspaces": [
 "lifting"
 ],
@@ -10443,6 +10450,30 @@
 "short": "Scenes to film"
 },
 {
+"id": "animation.more_rows",
+"title": "A higher time line with a row for everything in the film",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.more_rows",
+"text": "",
+"prop": "",
+"guide": "more-rows",
+"tour": [
+"add_drag"
+],
+"pccheck": [
+"anim.more_rows"
+],
+"lesson": "",
+"since": "0.2.692",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "More rows"
+},
+{
 "id": "animation.motor",
 "title": "Run motor step",
 "family": "animation",
@@ -11109,6 +11140,30 @@
 ],
 "headline": true,
 "short": "Wheels turn"
+},
+{
+"id": "motion.test_drive",
+"title": "Test drive: pick a vehicle and a ground, press Start driving and you sit at the wheel, with the keys or a game controller",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.test_drive",
+"text": "Test drive…",
+"prop": "",
+"guide": "test-drive",
+"tour": [
+"test_drive"
+],
+"pccheck": [
+"motion.test_drive"
+],
+"lesson": "",
+"since": "0.2.693",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Test drive"
 },
 {
 "id": "motion.drive_live",

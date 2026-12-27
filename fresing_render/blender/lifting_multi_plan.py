@@ -163,6 +163,9 @@ def _data(scene, it, views: bool) -> S.Data:
     d = S.gather(lift, _info(scene, it, lift), cranes)
     from . import gear_rating                       # task 0833a: never rated for several cranes – said on the sheet
     d.words.insert(1, gear_rating.SEVERAL_PLAN)
+    from . import lifting_sea
+    if lifting_sea.on(scene):                       # task 0833d
+        d.words.insert(1, lifting_sea.said(scene))
     TIMING["gather_s"] = round(time.perf_counter() - t0, 3)
     if views:
         t1 = time.perf_counter()

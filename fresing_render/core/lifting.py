@@ -145,6 +145,9 @@ NOT_DONE = (
     "Lifting of people",
     "Certificates and inspection dates (the plan can hold the dates, not judge them)",
 )
+# Task 0833d: the one line of the plan, the sheet and the gear list while vessel motion is on (NOT_DONE's sixth line).
+AT_SEA = ("At sea: the ship's motion is not in these loads (crane use, line pull, slings and gear). An offshore lift needs its own "
+          "calculation by a competent person.")
 # The study's "Leaves out" column, printed with each check.
 LEAVES_OUT = {
     "C1": "Boom deflection (the radius must be the loaded radius), side load, wind above the chart's wind area.",
