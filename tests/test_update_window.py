@@ -243,8 +243,9 @@ def test_0662_the_fresing_look_colours_mark_and_layout():
     xs = [x for _, pts in shapes for x, _ in pts]
     ys = [y for _, pts in shapes for _, y in pts]
     assert min(ys) == 15 and max(ys) == 15 + 28 and min(xs) == 20
-    assert abs(max(xs) - (20 + 28 * 316.5 / 242)) <= 1
-    arc = W._arc_points(0.087, 49, 52, 1, 52, 0)                       # the swoosh's round corner: on its circle
+    assert abs(max(xs) - (20 + 28 * W.MARK_SIZE[0] / W.MARK_SIZE[1])) <= 1
+    (x0, y0), (_arc, r, sweep, x1, y1) = W.MARK_PATHS[0][1][:2]
+    arc = W._arc_points(x0, y0, r, sweep, x1, y1)                       # the swoosh's round corner: on its circle
     assert all(abs(((x - 52) ** 2 + (y - 52) ** 2) ** 0.5 - 52) < 0.5 for x, y in arc)
     for scale in (1.0, 1.25, 1.5, 2.0):
         lay = W.layout(scale)

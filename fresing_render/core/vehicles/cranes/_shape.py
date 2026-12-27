@@ -15,7 +15,7 @@ from . import _numbers as N
 from ..chassis._kit import Bench
 from ._tools import LINKS, TOOLS, bow, pin_out, rbox, whole
 from ..kit import LEVEL, FRONT, SIDE, bar, circle, cross, join, plate, prism, revolve, rounded, solid, tube
-from ..parts import FR_LETTERS, FR_SWOOSH, _path, fr_badge, lamp_box, seat
+from ..parts import fr_badge, lamp_box, mark_loops, seat
 
 SEAT = .52
 FREE = .024                             # a stowed hook lies at least this far from the boom (2 cm, and what round shapes differ between the levels)
@@ -63,10 +63,11 @@ def badge(side, h, close):
     """Our mark on the boom; a flat one in Normal."""
     if close:
         return fr_badge((0, 0, 0), (0, side, 0), h)
-    c = h * .62 / 242
+    tall, mark = mark_loops(2)
+    c = h * .62 / tall
     out = [rbox("BADGE", "gloss", (h * 1.22, h * .10, h), (0, side * h * .05, 0), 0, 0)]
-    for mat, d in (("mark_green", FR_SWOOSH), ("chrome", FR_LETTERS)):
-        out += [plate("BADGE", mat, (q + [-158.25, 121]) * [-c * side, c], SIDE, *sorted((side * h * .09, side * h * .13))) for q in _path(d, 2)]
+    for mat, loops in mark:
+        out += [plate("BADGE", mat, q * [-c * side, c], SIDE, *sorted((side * h * .09, side * h * .13))) for q in loops]
     return out
 
 

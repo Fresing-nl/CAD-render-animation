@@ -1,7 +1,10 @@
 """What several vehicles use: lamps in their wells, mirrors, seats, wipers, plates, handles, doors (task 0836b, no Blender)."""
 from __future__ import annotations
 
+import functools
+import json
 import math
+import os
 from dataclasses import replace
 
 import numpy as np
@@ -340,17 +343,37 @@ def _path(d, n=10):
     return loops
 
 
-FR_SWOOSH = "M0.087 49 A52 52 0 0 1 52 0 L189.5 0 L172.7 40 L54.5 40 A16 16 0 0 0 40.113 49 Z"        # site/brand/fresing-render, the mark "Fr", nothing redrawn
-FR_LETTERS = "M0 60 L38.5 60 L38.5 102 L166.5 102 L151.8 137 L38.5 137 L38.5 242 L0 242 Z M193.5 242 L193.5 123 A52 52 0 0 1 245.5 71 L316.5 71 L303.9 101 L244.5 101 A16 16 0 0 0 228.5 117 L228.5 242 Z"
+MARK_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "brand", "fr-mark.json")        # Fresing's mark: no part of the code (task 0919)
+
+
+@functools.lru_cache(maxsize=4)
+def _mark(path: str):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return (float(d["size"][0]), float(d["size"][1])), (("mark_green", d["swoosh"]), ("chrome", d["letters"]))
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return None
+
+
+def mark_loops(n=10):
+    """The mark's outlines about its middle, in its own units -> (its height, [(material, [outline, …]), …]). Without the brand file: (1, [])."""
+    m = _mark(MARK_FILE)
+    if m is None:
+        return 1.0, []
+    (w, h), paths = m
+    return h, [(mat, [q + [-w / 2, h / 2] for q in _path(d, n)]) for mat, d in paths]
 
 
 def fr_badge(P, N, h, near=True):
-    """The owner's Fr mark as the vehicle's badge: a dark tile with a bright rim, raised bright letters, the green swoosh. ``h`` = height of the tile."""
+    """The vehicle's badge: a dark tile with a bright rim and on it the owner's mark from ``brand/`` – raised bright letters, the green swoosh;
+    without that file the plain plate. ``h`` = height of the tile."""
     N = np.asarray(N, float); x = np.cross([0, 0, 1.0], N); x /= np.linalg.norm(x)
     R = np.stack([x, np.cross(N, x), N], 1)
-    w, s = h * 1.22, h * .62 / 242
+    tall, mark = mark_loops(5 if near else 2)
+    w, s = h * 1.22, h * .62 / tall
     tile, r = rect(-w / 2, -h / 2, w / 2, h / 2, h * .2, 4 if near else 2), h * .02
     out = [plate("BADGE", "chrome", tile, TOP, -.006, h * .07, h * .02), plate("BADGE", "gloss", inset_loop(tile, h * .035), TOP, h * .05, h * .085, h * .008)]
-    for mat, d in (("mark_green", FR_SWOOSH), ("chrome", FR_LETTERS)):
-        out += [plate("BADGE", mat, (q + [-158.25, 121]) * s, TOP, h * .08, h * .125, h * .006) for q in _path(d, 5 if near else 2)]
+    for mat, loops in mark:
+        out += [plate("BADGE", mat, q * s, TOP, h * .08, h * .125, h * .006) for q in loops]
     return [p.moved(R, P) for p in out]

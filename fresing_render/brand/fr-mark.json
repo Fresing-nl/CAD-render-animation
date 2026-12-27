@@ -1,0 +1,42 @@
+{
+  "about": "The Fresing Render mark 'Fr' as outlines (SVG path: M, L, A, Z; y downwards). Fresing's brand: not part of the software licence, see THIRD-PARTY-NOTICES.md. A copy that leaves this file out draws plain badge plates instead.",
+  "size": [
+    316.5,
+    242
+  ],
+  "swoosh": "M0.087 49 A52 52 0 0 1 52 0 L189.5 0 L172.7 40 L54.5 40 A16 16 0 0 0 40.113 49 Z",
+  "letters": "M0 60 L38.5 60 L38.5 102 L166.5 102 L151.8 137 L38.5 137 L38.5 242 L0 242 Z M193.5 242 L193.5 123 A52 52 0 0 1 245.5 71 L316.5 71 L303.9 101 L244.5 101 A16 16 0 0 0 228.5 117 L228.5 242 Z",
+  "pixel_boxes": {
+    "about": "the same letters as boxes x0, x1, y0, y1 for the 16 / 20 / 24 px icons (tools/make_app_icon.py); the swoosh's slanted end taken at its middle",
+    "swoosh": [
+      0.0,
+      181.0,
+      0.0,
+      49.0
+    ],
+    "f_stem": [
+      0.0,
+      38.5,
+      60.0,
+      242.0
+    ],
+    "f_mid": [
+      38.5,
+      159.0,
+      102.0,
+      137.0
+    ],
+    "r_stem": [
+      193.5,
+      228.5,
+      71.0,
+      242.0
+    ],
+    "r_top": [
+      193.5,
+      310.0,
+      71.0,
+      101.0
+    ]
+  }
+}

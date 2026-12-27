@@ -13,8 +13,12 @@ since 0.2.162 (task 0206): `licenses\` in the install folder and inside the exte
 ## The Fresing name and logo (owner to check – a lawyer may word it)
 
 The GPL covers the **software**. The **Fresing name, the Fresing and Fresing Render logos and icons**
-(`fresing_render/brand/`, `site/brand/`, `app_template/fresing_render/splash.png`) are Fresing's brand, **not** licensed
-for other products. A fork or a changed copy that you give to others must use its own name and its own logo.
+(`fresing_render/brand/`, `tools/brand/`, `site/brand/`, `app_template/fresing_render/splash.png`) are Fresing's brand,
+**not** licensed for other products. A fork or a changed copy that you give to others must use its own name and its own
+logo.
+The **Fr mark on the vehicles** (the badge on trucks, vans, forklifts, telehandlers and on the booms of truck cranes) and
+on the update window is the Fresing Render logo too. Its outlines are in `fresing_render/brand/fr-mark.json`, not in the
+program code. A copy without that file draws plain badge plates, and no mark on the update window.
 Fresing's own pictures, videos and 3D pages on the landing page (`site/media/`, other than the credited third-party
 models below) are Fresing's too: all rights reserved unless the owner says otherwise.
 

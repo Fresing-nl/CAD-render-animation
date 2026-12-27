@@ -391,6 +391,11 @@ def launch_window(progress: str, log: str):
     os.makedirs(work, exist_ok=True)
     script = os.path.join(work, "update_window.py")
     shutil.copy2(update_window.__file__, script)
+    try:                                         # task 0919: the mark it draws, beside it
+        shutil.copy2(os.path.join(os.path.dirname(update_window.__file__), "brand", update_window.MARK_NAME),
+                     os.path.join(work, update_window.MARK_NAME))
+    except OSError:
+        pass                                     # a copy without the brand file: a window without the mark
     try:                                         # task 0662: the window's icon (the app's own), beside it
         from .. import appicon
         shutil.copy2(appicon.SHIPPED_ICON, os.path.join(work, update_window.ICON_NAME))

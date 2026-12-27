@@ -21,6 +21,7 @@ Only Pillow and NumPy (tools/requirements-dev.txt).
 from __future__ import annotations
 
 import io
+import json
 import os
 import struct
 import sys
@@ -44,17 +45,16 @@ WHITE = (0xFF, 0xFF, 0xFF)
 CORNER = 112 / 512                      # the rounded square's corner radius (site/brand/fresing-app-icon.svg)
 
 # "Fr" (owner, 16 Nov 2026): the first two letters of the word mark - the F with its green swoosh, and the r - read
-# from the pack's compact reversed logo (its coordinates: x 0 .. 316.5, y 0 .. 242 for these two letters). They are
+# from the pack's compact reversed logo (its coordinates for these two letters: brand/fr-mark.json). They are
 # scaled by FR_SCALE and moved by FR_AT into the 512 px square.
 FR_WIDTH = 372.0                        # px of 512
-FR_SCALE = FR_WIDTH / 316.5
-FR_AT = ((512 - FR_WIDTH) / 2, (512 - 242 * FR_SCALE) / 2)
+with open(os.path.join(ROOT, "fresing_render", "brand", "fr-mark.json"), encoding="utf-8") as _f:        # the mark's numbers (task 0919)
+    _MARK = json.load(_f)
+FR_SIZE = _MARK["size"]                 # its width and height in logo coordinates
+FR_SCALE = FR_WIDTH / FR_SIZE[0]
+FR_AT = ((512 - FR_WIDTH) / 2, (512 - FR_SIZE[1] * FR_SCALE) / 2)
 # the same letters as rectangles for 16 / 20 / 24 px (logo coordinates: x0, x1, y0, y1)
-R_SWOOSH = (0.0, 181.0, 0.0, 49.0)      # the slanted end taken at its middle
-R_F_STEM = (0.0, 38.5, 60.0, 242.0)
-R_F_MID = (38.5, 159.0, 102.0, 137.0)
-R_R_STEM = (193.5, 228.5, 71.0, 242.0)
-R_R_TOP = (193.5, 310.0, 71.0, 101.0)
+R_SWOOSH, R_F_STEM, R_F_MID, R_R_STEM, R_R_TOP = (tuple(_MARK["pixel_boxes"][n]) for n in ("swoosh", "f_stem", "f_mid", "r_stem", "r_top"))
 
 
 def _logo_paths() -> tuple[str, str, str]:

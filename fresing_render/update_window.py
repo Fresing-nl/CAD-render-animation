@@ -58,15 +58,35 @@ COLOURS = {
     "white": "#FFFFFF",             # the mark's letters (the reversed mark) and the title
 }
 
-# The Fr mark (site/brand/fresing-render/fresing-render-mark_reversed.svg, 316.5 x 242): swoosh + F + r, as paths of
-# lines and circle arcs (x, y) / ("arc", radius, sweep, x, y) – drawn as polygons, no picture file needed.
-MARK_SIZE = (316.5, 242.0)
-MARK_PATHS = (
-    ("green", ((0.087, 49), ("arc", 52, 1, 52, 0), (189.5, 0), (172.7, 40), (54.5, 40), ("arc", 16, 0, 40.113, 49))),
-    ("white", ((0, 60), (38.5, 60), (38.5, 102), (166.5, 102), (151.8, 137), (38.5, 137), (38.5, 242), (0, 242))),
-    ("white", ((193.5, 242), (193.5, 123), ("arc", 52, 1, 245.5, 71), (316.5, 71), (303.9, 101), (244.5, 101),
-               ("arc", 16, 0, 228.5, 117), (228.5, 242))),
-)
+# The Fr mark: Fresing's brand, in a file of its own (``brand/fr-mark.json``, task 0919) – beside this program in the
+# copy the app starts (``updates.launch_window``), else in the package's ``brand`` folder. Without it: no mark.
+MARK_NAME = "fr-mark.json"
+
+
+def read_mark(path: str = "") -> tuple:
+    """((width, height), ((colour, path), …)) with a path of (x, y) and ("arc", radius, sweep, x, y); ((0, 1), ())
+    without the file."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in [path] if path else [os.path.join(here, MARK_NAME), os.path.join(here, "brand", MARK_NAME)]:
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+            paths = []
+            for colour, key in (("green", "swoosh"), ("white", "letters")):
+                for loop in d[key].split("Z"):
+                    items = []
+                    for cmd, args in re.findall(r"([MLA])([^MLA]*)", loop):
+                        v = [float(a) for a in args.split()]
+                        items.append(("arc", v[0], int(v[4]), v[5], v[6]) if cmd == "A" else (v[0], v[1]))
+                    if items:
+                        paths.append((colour, tuple(items)))
+            return (float(d["size"][0]), float(d["size"][1])), tuple(paths)
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            continue
+    return (0.0, 1.0), ()
+
+
+MARK_SIZE, MARK_PATHS = read_mark()
 
 
 def rgb(name: str) -> tuple[int, int, int]:
