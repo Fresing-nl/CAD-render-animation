@@ -12,7 +12,7 @@ from .. import earth_kit as X
 from ..earth_kit import BOTH, K, drawn, few, math, pick, rounded, tube
 from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, rbox, revolve, solid
 from ._kit import Bench, Body, Shape
-from . import loader_skins as skins
+from . import loader_skins as skins, loader_small
 from .bodies import SIZES
 
 MITER, ROUND = m3.JoinType.Miter, m3.JoinType.Round
@@ -117,6 +117,24 @@ def ears(name, mat, x0, x1, half, z, t, pin_x, r) -> list:
     return [X.slab(name, mat, K._ccw(cross(o).hull().to_polygons()[0]), TOP, z - t / 2, z + t / 2, pick(.006, 0, 0), seg=1)]
 
 
+def chassis(b, v, k, cab, xw, zw, yf):
+    """What one sees between a compact loader's wheels: two plates, the engine, the hinge with its pins."""
+    z0, z1 = v.under + .10 * k, v.floor - .10 * k
+    xf = v.waist - .30 * k
+    side = rounded([(v.rear + .55 * k, z0 + .06 * k), (xf, z0), (xf, z1), (v.rear + .55 * k, z1)], .03, pick(4, 1, 1))
+    for s in BOTH:
+        b.add(X.slab("REAR FRAME", "chassis", side, SIDE, *sorted((s * (yf - .020), s * (yf + .006))), pick(.004, 0, 0), seg=1))
+        b.add(rbox("CYLINDER FOOT", "chassis", (.12 * k, .10 * k, .035 * k), (xf - .10 * k, s * (yf + .055 * k), (z0 + z1) / 2 + .06 * k), 0, 0), rbox("CYLINDER FOOT", "chassis", (.12 * k, .10 * k, .035 * k), (xf - .10 * k, s * (yf + .055 * k), (z0 + z1) / 2 - .06 * k), 0, 0))
+    b.add(rbox("ENGINE", "dark", (xf - v.rear - .75 * k, 2 * yf - .06, z1 - z0 - .10 * k), ((xf + v.rear + .55 * k) / 2, 0, (z1 + z0) / 2), 0, 0), rbox("REAR FRAME", "chassis", (.05, 2 * yf, z1 - z0), (xf + .01, 0, (z0 + z1) / 2), 0, 0))
+    b.add(rbox("PLATFORM", "chassis", (cab[1] - cab[0] - .10, v.room[1] - .12, .05), ((cab[0] + cab[1]) / 2, 0, v.floor - .03), 0, 0))
+    rp = .058 * k
+    up, lo = min(min(zw + .24 * k, v.floor - .16 * k) - .02, v.floor - .22 * k), v.under + .18 * k
+    for z in (up + .055 * k, up - .055 * k, lo + .055 * k, lo - .055 * k):
+        b.add(*ears("HINGE PLATE", "chassis", xf, 0, yf * .72, z, .030 * k, v.waist, rp))
+    for z in (up, lo):
+        b.add(tube("HINGE PIN", "castiron", [(v.waist, 0, z - .115 * k), (v.waist, 0, z + .115 * k)], rp, pick(24, 10, 5)))
+
+
 def rear(look):
     @drawn
     def make(v):
@@ -131,6 +149,12 @@ def rear(look):
         zb, zt = v.floor - L.low * k, v.deck
         rails = x1 - x0 > 1.2 * k                                     # a short hood is reached from the ground
         if L is NOW:                                                  # today's: ``loader_skins``
+            small = v.lifts < 8                                       # a compact one: ``loader_small``
+            if small:
+                loader_small.skin(b, v, x1, cab[1])
+                yf = min(.40 * k, W / 2 - w2 - .10)
+                chassis(b, v, k, cab, xw, zw, yf)
+                return b.done()
             f_ = skins.skin(b, v, x1)
             zb, yh, gy = float(f_.z(1.225)), .585 * f_.W, 0.0
             yw, xr, zc, zu = 1.19 * f_.W, float(f_.x(-4.64)), float(f_.z(1.5)), float(f_.z(.85))
@@ -287,13 +311,13 @@ def front(look):
         xc = x1 - .30 * k                                             # open in front: the bucket's link comes down there
         # ---- the two tall plates with the arms' and the cylinders' eyes
         zc = az - .62 * (math.hypot(v.face - ax, az) / 2.45)
-        o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .28 * k), (ax + .40 * k, zw + .26 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .17 * k, az + .08 * k), (x0 + .10 * k, zw + .36 * k), (x0, zw + .22 * k)]
-        rr = np.array([.04, .05, .05, .20, .35, .14, .17, .14, .30, .04]) * k
-        hole = rounded([(ax - .02 * k, zw + .30 * k), (ax + .20 * k, zw + .27 * k), (ax + .02 * k, az - .24 * k), (ax - .10 * k, az - .24 * k)], .05 * k, pick(5, 2, 1))
+        o = [(x0, u + .06 * k), (x1 - .06 * k, u), (x1, u + .10 * k), (x1 - .02 * k, u + .28 * k), (ax + .40 * k, zw + .26 * k), (ax + .19 * k, az + .05 * k), (ax + .02 * k, az + .185 * k), (ax - .17 * k, az + .08 * k), (ax - .235 * k, v.floor - .02), (ax - .30 * k, min(v.floor - .20 * k, zw + .62 * k)), (x0 + .06 * k, zw + .30 * k), (x0, zw + .22 * k)]
+        rr = np.array([.04, .05, .05, .20, .35, .14, .17, .14, .30, .20, .10, .04]) * k
+        hole = rounded([(ax - .02 * k, zw + .47 * k), (ax + .16 * k, zw + .45 * k), (ax + .02 * k, az - .24 * k), (ax - .10 * k, az - .24 * k)], .05 * k, pick(5, 2, 1))
         for q in BOTH:
             b.add(X.slab("FRONT FRAME", "body", rounded(o, rr, pick(8, 3, 1)), SIDE, *sorted((q * (y - t), q * (y + t))), pick(.006, 0, 0), seg=1, holes=[hole] if near else ()))
             b.add(*(X.flat([X.boss("PIN EYE", (ax, q * (y + .004), az), t + .016, .115 * k), X.boss("PIN EYE", (ax + .02 * s_, q * (y - .01), zc), t + .02, .10 * k)]) if near else ()))
-        b.add(X.slab("FRONT FRAME", "body", [(x0, u + .06 * k), (xc - .06 * k, u + .01 * k), (xc, u + .02 * k), (xc, u + .05 * k), (x0, u + .10 * k)], SIDE, -y, y, pick(.004, 0, 0), seg=1), rbox("FRONT FRAME", "body", (.035, 2 * y, .18 * k), (xc - .05 * k, 0, u + .10 * k), 0, 0), rbox("FRONT FRAME", "body", (.035, 2 * y, max(az - .36 * k - zw - .1 * k, .1)), (x0 + .30 * k, 0, (az - .36 * k + zw + .1 * k) / 2), 0, 0))
+        b.add(X.slab("FRONT FRAME", "body", [(x0, u + .06 * k), (xc - .06 * k, u + .01 * k), (xc, u + .02 * k), (xc, u + .05 * k), (x0, u + .10 * k)], SIDE, -y, y, pick(.004, 0, 0), seg=1), rbox("FRONT FRAME", "body", (.035, 2 * y, .18 * k), (xc - .05 * k, 0, u + .10 * k), 0, 0), rbox("FRONT FRAME", "body", (.035, 2 * y, max((zh := min(az - .36 * k, v.floor - .13 * k)) - zw - .1 * k, .1)), (x0 + .30 * k, 0, (zh + zw + .1 * k) / 2), 0, 0))
         b.add(tube("CROSS TUBE", "body", [(ax - .02 * s_, -y, az - .14 * k), (ax - .02 * s_, y, az - .14 * k)], .055 * k, pick(20, 9, 5)))
         # the tipping cylinder's foot between them
         for q in BOTH:
@@ -339,7 +363,7 @@ def lamp(b, x, y, z, s, w=.19):
 
 
 MODULES = (
-    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=2, asks=(*SIZES, "waist", "lifts", "top"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face")),
+    Body("loader", "Loader's two halves", rear(NOW), weight=5, version=2, asks=(*SIZES, "waist", "lifts", "top", "exhaust"), base="loader_front"), Shape("loader_front", "Loader's front half", front(NOW), version=2, asks=(*SIZES, "waist", "face")),
     Body("loader_old", "Of the nineties", rear(OLD), weight=1, asks=(*SIZES, "waist", "lifts", "top"), base="loader_front_old"), Shape("loader_front_old", "Front half of the nineties", front(OLD), asks=(*SIZES, "waist", "face")))
 
 del MITER

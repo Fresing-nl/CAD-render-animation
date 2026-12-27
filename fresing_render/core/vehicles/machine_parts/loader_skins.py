@@ -256,7 +256,7 @@ def weight(b, v, f):
         if close:                                                     # the seam where the wings are bolted on
             for s in BOTH:
                 M = M - (prism(cross([(s * 1.0 * f.W - .003, 0), (s * 1.0 * f.W + .003, 0), (s * 1.0 * f.W + .003, 3), (s * 1.0 * f.W - .003, 3)]), FRONT, f.x(-4.95), f.x(-4.60)) ^ m3.Manifold.cube((3, 6, .012)).translate((f.x(-4.95), -3, z1 - .008)))
-    b.add(X.true(solid("COUNTERWEIGHT", "body", M, 32), C))
+    b.add(X.true(solid("COUNTERWEIGHT", "body", M.as_original().simplify(.0003 if close else .0015), 32), C))
     if near:
         x = float(f.x(-5.20))
         b.add(rbox("TOW POCKET", "dark", (.004, .27 * f.k, .16 * f.k), (x - .002, 0, f.z(1.145)), 0, 0), tube("TOW PIN", "steel", [(x - .055 * f.k, 0, f.z(1.05)), (x - .055 * f.k, 0, f.z(1.275))], .020 * f.k, pick(16, 7, 4)))
@@ -266,7 +266,7 @@ def weight(b, v, f):
         ya, yb = s * (yl[0] + .012), s * (yl[1] - .012)
         h = zl[1] - zl[0]
         if near:
-            b.add(X.slab("REAR LAMP", "plastic", K._ccw([(s * yl[0], zl[0]), (s * yl[1], zl[0]), (s * yl[1], zl[1]), (s * yl[0], zl[1])]), FRONT, xl - .003, xl + .003, 0))
+            b.add(X.slab("REAR LAMP", "plastic", K._ccw([(s * yl[0], zl[0]), (s * yl[1], zl[0]), (s * yl[1], zl[1]), (s * yl[0], zl[1])]), FRONT, xl - .003, xl + .012, 0))
             w = (yb - ya)
             for nm, fn, mm, a0, a1, g0, g1 in (("tail", "tail", "lens_red", .0, .48, .10, .90), ("stop", "stop", "lens_red", .52, .74, .10, .90), ("indicator_rear", "indicator", "lens_amber", .78, 1.0, .10, .90)):
                 y0, y1 = ya + w * a0, ya + w * a1
@@ -285,7 +285,8 @@ def arches(b, v, f, side):
     near = X.near()
     r = np.array([0, .10, .10, .08, .06, .06, 0]) * f.k               # (its two ends stay ends)
     n = pick(6, 3, 1)
-    a, c = rounded(f.P(LIP), r, n), rounded(f.P(LIP_IN), r, n)
+    own = lambda P: np.array([(-v.wheelbase + (x + WB) * f.k, f.z(z)) for x, z in P])      # noqa: E731 - by its wheel, wherever the cab stands
+    a, c = rounded(own(LIP), r, n), rounded(own(LIP_IN), r, n)
     xw = -v.wheelbase
     low = min(np.hypot(c[:, 0] - xw, c[:, 1] - v.rear_r * .985)) - v.rear_r
     if low < .03:                                                     # never on the tyre
@@ -355,6 +356,6 @@ def skin(b, v, x1):
     if K.close():
         for s in BOTH:
             y = side(f.x(-3.1))
-            b.add(*X.badge(f"FR {v.lifts:.0f}", float(f.x(-3.74)), float(f.x(-3.32)), float(f.z(2.03)), float(f.z(2.20)), y, s, .15 * f.k))
+            b.add(*X.badge(f"FR {v.lifts:.0f}", float(f.x(-3.74)), float(f.x(-3.32)), float(f.z(2.03)), float(f.z(2.20)), s * y, s, .15 * f.k))
     return f
 

@@ -43,6 +43,9 @@ class Look:
 LOADER = Look(front=((.035, -.06), (.0, .10), (.205, .925)), back=((.965, .925), (1.0, .40), (1.0, -.06)), round_=(.05, .16, .12, .12, 1.6, .05), panes=((1, 2),), left=(("door", .04, .60, .01), ("pane", .655, .94, .36)),
               right=(("pane", .05, .55, .03), ("pane", .60, .94, .36)), posts=.058, over=(.17, .05, .05), high=.125, mirrors=.24,
               body=((.905, 1.2), (.905, .345), (.60, .305), (.545, .27), (.36, -.012), (.36, -.3), (1.3, -.3), (1.3, 1.2)))
+SMALL = Look(front=((.02, -.03), (.0, .20), (.165, .925)), back=((.968, .925), (1.0, .36), (1.0, -.03)), round_=(.05, .6, .26, .10, .8, .05), panes=((1, 2),), left=(("door", .035, .62, .01), ("pane", .66, .945, .35)),
+             right=(("door", .035, .62, .01), ("pane", .66, .945, .35)), posts=.050, over=(.09, .04, .02), high=.080, mirrors=.10, lamps=1, seat=.52,
+             body=((1.3, .335), (.655, .30), (.46, -.012), (.46, -.3), (1.3, -.3)))
 OLD = Look(front=((.0, -.05), (.0, .04), (.0, .42), (.075, .93)), back=((.975, .93), (1.0, .42), (1.0, -.05)), round_=(.05, .3, .3, .05, .05, .3, .05), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)),
            right=(("pane", .035, .50, .40), ("pane", .54, .955, .40)), posts=.082, frame="body", roof="body", over=(.10, .06, .07), high=.085, pad=False, lamps=1)
 BACKHOE = Look(front=((.03, -.05), (.0, .10), (.0, .42), (.10, .93)), back=((.93, .93), (1.0, .46), (1.0, -.05)), left=(("door", .03, .56, .02), ("pane", .60, .955, .36)), right=(("pane", .03, .56, .06), ("pane", .60, .955, .36)),
@@ -92,10 +95,15 @@ def round_(q, r):
     return np.asarray(max(P, key=lambda p: abs(cross(p).area())))
 
 
+def look_of(v, look):
+    """A compact loader (under 8 t) has its own form of today's cab."""
+    return SMALL if look is LOADER and v.lifts < 8 else look
+
+
 def cab(look):
     @drawn
     def make(v):
-        f = Cab(v, look)
+        f = Cab(v, look_of(v, look))
         if not X.near():
             return far(v, f)
         return close_(v, f)
@@ -383,16 +391,16 @@ def inside(m, f):
 
 def mounts(look):
     def at(v):
-        f = Cab(v, look)
+        f = Cab(v, k := look_of(v, look))
         (x0, x1), w = roof_line(f), f.w
-        pad = .022 if look.pad else .0
-        return {"roof_front": Mount((x1 - .26, f.c, v.top - .001), (0, 0, 1), w - .20), "roof_rear": Mount((x0 + .22, f.c, v.top - .001), (0, 0, 1), w - .20), "post_l": Mount((f.x(.64), f.c + w - .002, f.z(.70)), (0, 1, 0), .10),
+        pad = .022 if k.pad else .0
+        return {"roof_front": Mount((x1 - .26, f.c, v.top - .001), (0, 0, 1), w - .26), "roof_rear": Mount((x0 + .22, f.c, v.top - .001), (0, 0, 1), w - .26), "post_l": Mount((f.x(.64), f.c + w - .002, f.z(.70)), (0, 1, 0), .10),
                 "post_rear": Mount((f.x(.95), f.c + w - .002, f.z(.24)), (0, 1, 0), .10)}
     return at
 
 
 def _place(i, label, look, weight=4):
-    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors"), mounts=mounts(look), gives=("roof", "door"))
+    return Place(i, label, cab(look), weight=weight, asks=("floor", "top", "seat", "room", "doors", "lifts"), mounts=mounts(look), gives=("roof", "door"))
 
 
 MODULES = (_place("loader_cab", "Cab, round it glass", LOADER, 6), _place("loader_cab_old", "Cab of the nineties", OLD, 1), _place("backhoe_cab", "Cab with two doors' width", BACKHOE), _place("dumper_cab", "Cab", DUMPER), _place("site_cab", "Small cab", SITE))
