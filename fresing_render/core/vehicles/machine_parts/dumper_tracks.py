@@ -14,7 +14,71 @@ from ._kit import Bench, Body, Field, Option, Place, Run, Shape
 from .bodies import SIZES
 from .earth_cabs import SITE
 from .runs import loop
-from .site_dumper_bodies import hood, posts, weight
+from .loader_bodies import grille, louvres
+from ..kit import Model
+from .earth_cabs import SITE
+
+
+def hood(b, k, xh, xr, zt, zb, yh, badge):
+    """The cover over the engine from ``xh`` to its back ``xr``: its grille and lamps there, louvres and the badge on its sides."""
+    e, near, n, g = .050 * k, X.near(), pick(10, 4, 1), pick(6, 2, 1)
+    P = [(xh, zb), (xh, zt), (xr + .16 * k, zt - .10 * k), (xr + .02 * k, zt - .30 * k), (xr + .03 * k, zb)]
+    far = .3 * k
+    P_ = [(xh + far, zb - far), (xh + far, zt + far * .10 / max((xh - xr) / k - .16, .1)), P[2], P[3], (P[4][0] + .02 * k, zb - far)]
+    rr = [e, e, .16 * k, .20 * k, e]
+    M = X.cushion(P_, rr, SIDE, -yh, yh, e, n, g) ^ m3.Manifold.cube((5, 4, zt - zb + 2)).translate((xh - 5, -2, zb))
+    gz0, gz1, gy, long = zb + .07 * k, zt - .38 * k, yh - .15 * k, xh - xr
+    la, lz = (xr + .22 * k, xr + min(max(.50 * k, .33), long - .10 * k)), (zb + .10 * k, zb + max(.32 * k, .17))
+    slats = near and la[1] - la[0] > .12
+    if near:
+        M = M - prism(cross(rounded([(-gy, gz0), (gy, gz0), (gy, gz1), (-gy, gz1)], .04 * k, pick(6, 2, 1))), FRONT, xr - .2, xr + .10 * k)
+    for s in BOTH if slats else ():
+        M = M - prism(cross(rounded([(la[0], lz[0]), (la[1], lz[0]), (la[1], lz[1]), (la[0], lz[1])], .015, pick(4, 1, 1))), SIDE, *sorted((s * yh - s * .024, s * yh + s * .1)))
+        b.add(*louvres("LOUVRE", *la, *lz, 5, s * yh, s))
+    if K.close():                                                     # the seam where it opens, its two hinges on top
+        x, zm = xh - .032 * k - .004, (zb + zt) / 2
+        M = M - ((M - M.translate((0, 0, -zm)).scale((1, 1 - .008 / yh, 1 - .016 / (zt - zb))).translate((0, 0, zm))) ^ m3.Manifold.cube((.005, 4, 4)).translate((x - .0025, -2, zb + .004)))
+        z = zt - .10 * k * (xh - x) / (xh - xr - .16 * k)
+        for s in BOTH:
+            b.add(X.slab("HOOD HINGE", "blackpaint", rounded([(x - .045, s * yh * .55 - .03), (x + .018, s * yh * .55 - .03), (x + .018, s * yh * .55 + .03), (x - .045, s * yh * .55 + .03)], .008, 3), TOP, z - .006, z + .005, .002), tube("HOOD HINGE", "blackpaint", [(x, s * yh * .55 - .032, z + .006), (x, s * yh * .55 + .032, z + .006)], .007, 10))
+    b.add(X.true(solid("HOOD", "body", M, 32), X.Curve(P_, rr, SIDE, -yh, yh, e)))
+    b.add(*grille(xr + .045 * k, -gy, gy, gz0, gz1, -1, 0, 7))
+    if K.close():
+        for s in BOTH:
+            b.add(*X.badge(badge, xh - min(long - .20 * k, .72 * k), xh - .06 * k, zt - .27 * k, zt - .12 * k, s * yh, s, .105 * k))
+            b.add(X.slab("COVER LATCH", "blackpaint", rounded([(xh - .09 * k, zb + .10 * k), (xh - .05 * k, zb + .10 * k), (xh - .05 * k, zb + .17 * k), (xh - .09 * k, zb + .17 * k)], .008, 3), SIDE, *sorted((s * (yh - .003), s * (yh + .006))), .003))
+    if near:
+        for s in BOTH:
+            y, h = s * (gy + (yh - gy) * .48), .052 * k
+            for i, (nm, fn, mm) in enumerate((("tail", "tail", "lens_red"), ("stop", "stop", "lens_red"), ("indicator_rear", "indicator", "lens_amber"))):
+                b.lamp("REAR LAMP", f"{nm}.{'L' if s > 0 else 'R'}", fn, (.016, .070 * k, h), (xr + .030 * k, y, gz0 + .06 * k + i * (h + .008)), (-1, 0, 0), .006, mm, **({"function": "left" if s > 0 else "right"} if fn == "indicator" else {}))
+
+
+def weight(b, k, xr, xc, yw, zu, zc):
+    """The cast weight under the hood, with its towing pin."""
+    near, n, g = X.near(), pick(10, 4, 1), pick(6, 2, 1)
+    if near:
+        b.add(X.pressed("COUNTERWEIGHT", "greypaint", [(xr, -yw), (xc, -yw), (xc, yw), (xr, yw)], .07 * k, TOP, zu, zc, .028 * k, n, g))
+        jaw = rounded([(xr + .02, -.09 * k), (xr + .02, .09 * k), (xr - .075 * k, .06 * k), (xr - .075 * k, -.06 * k)], .02, 2)
+        b.add(*(X.slab("TOW JAW", "castiron", jaw, TOP, zu + z * k, zu + (z + .025) * k, pick(.004, 0, 0), seg=1) for z in (.10, .20)), tube("TOW PIN", "steel", [(xr - .038 * k, 0, zu + .07 * k), (xr - .038 * k, 0, zu + .29 * k)], .014 * k, pick(14, 7, 4)))
+    else:
+        b.add(X.slab("COUNTERWEIGHT", "greypaint", [(xr, -yw), (xc, -yw), (xc, yw), (xr, yw)], TOP, zu, zc, 0))
+
+
+def posts(b, k, xp1, yl, zl, zp, zf):
+    """Beside the shield: the head lamps on posts that are the hand rails too."""
+    for s in BOTH if X.near() else ():
+        y, c = s * yl, "L" if s > 0 else "R"
+        b.add(tube("HAND RAIL", "blackpaint", bent([(xp1 - .05, y, zp - .02), (xp1 - .05, y, zl + .07), (xp1 - .22, y, zl + .07), (xp1 - .22, y, zf + .58), (xp1 - .05, y, zf + .52)], .06, pick(7, 6, 1)), .015, pick(10, 6, 3)))
+        m = Model([])
+        with X.level("close" if K.close() else "light"):
+            K.work_lamp(m, f"dipped.{c}", (xp1 + .055, y - s * .02, zl), (1, 0, -.03), (.15, .11, .05), "dipped", bow=False)
+        b.out += m.parts
+        b.lamps += m.lamps
+        b.add(rbox("LAMP ARM", "blackpaint", (.07, .03, .03), (xp1 - .015, y - s * .01, zl), 0, 0), rbox("TURN LAMP CASE", "plastic", (.05, .05, .09), (xp1 - .01, y + s * .035, zl - .10), 0, 0))
+        b.lamp("TURN LAMP", f"indicator_front.{c}", "indicator", (.012, .042, .08), (xp1 + .018, y + s * .035, zl - .10), (1, 0, 0), .004, "lens_amber", function="left" if s > 0 else "right")
+
+
 
 
 # ------------------------------------------------------------------------------------------------- the tracks

@@ -40,28 +40,31 @@ def small(wheelbase, width, long, face, top, bar, tub, room, r, w):
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": face - long, "face": face, "bar": bar, "tub": tub, "room": room, "r1": r, "w1": w, "r2": r, "w2": w}
 
 
-SITE = (Klass("1", "1 t", 1.0, small(1.50, .990, 3.08, .86, 2.40, 2.55, 1.34, 1.05, .36, .25), 2), Klass("3", "3 t", 3.0, small(1.95, 1.78, 3.90, 1.18, 2.70, 2.85, 1.52, 1.20, .43, .33), 3), Klass("6", "6 t", 6.0, small(2.48, 2.28, 4.752, 1.36, 3.14, 3.39, 1.80, 1.26, .53, .42), 3),
-        Klass("9", "9 t", 9.0, small(2.70, 2.493, 5.185, 1.48, 3.16, 3.353, 1.95, 1.32, .59, .50), 2))
+SITE = (Klass("1", "1 t", 1.0, small(1.50, .990, 3.10, .79, 2.40, 2.55, 1.115, .93, .36, .25), 2), Klass("3", "3 t", 3.0, small(1.95, 1.73, 3.904, .97, 2.62, 2.778, 1.350, 1.08, .43, .33), 3),
+        Klass("6", "6 t", 6.0, small(2.48, 2.28, 4.529, 1.091, 2.993, 3.39, 1.912, 1.20, .521, .42), 3), Klass("9", "9 t", 9.0, small(2.70, 2.463, 5.185, 1.193, 3.243, 3.353, 1.985, 1.24, .59, .50), 2))
 
 
 def site_plan(g) -> Plan:
     k = g.r1 / .53
     waist = -.44 * g.wheelbase
-    floor = 2 * g.r1 + .09 * k
-    x1 = waist - .27 * k
+    floor = 2 * g.r1 + .155 * k
+    x1 = waist - {"1": .62, "6": .54}.get(g.id, .57) * k
     seat = (x1 - g.room / 2, 0.0)
-    deck = floor + .74 * k ** .5
+    deck = floor + (.30 + .10 * k if k < 1 else .40 * k)
     back = x1 - g.room
-    on = (g.rear + back) / 2                                          # on the hood, which falls a little to the rear
-    solids = ((back, x1 + .11, g.width / 2, floor, g.top, False),)     # the driver's place with its lamps in front: a tub turned to the side while the machine is bent
-    return Plan(g.rear, g.face, .28 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.48 * k, 0.0, .80 * k), g.width, g.face, waist=waist, solids=solids, mounts={"hood": Mount((on, 0.0, deck - .10 * k * (back - .02 - on) / (back - .02 - g.rear - .16 * k)), (0, 0, 1), .3 * k)},
-                exhaust=(back - .12 * k, -.42 * k, deck - .03))
+    on = (g.rear + back) / 2 + .02                                    # on the hood behind the seat
+    # what a tub turned to the side while the machine is bent may not go into: the plate he stands on, and the leaning desk with him behind it, or the cab
+    desk = tuple((x1 + a, x1 + c, .24, floor + z0, floor + z1, False) for a, c, z0, z1 in ((-.27, -.11, .45, .88), (-.12, .04, .20, .72), (.0, .17, .0, .46), (.10, .32, .0, .22)))
+    him = (*desk, (back, x1 - .48, .45, floor, g.top, False)) if g.place == "roll_bar" else ((back, x1 + .07, g.width / 2, floor, g.top, False),)
+    solids = ((g.rear, waist - .11 * k, .42 * min(g.width / 2 - .10 * k, .98 * k), floor - .11 * k, floor + .02, False), *him)
+    return Plan(g.rear, g.face, .36 * k, floor, deck, seat, (g.room, min(g.width - .10, 1.70)), (.34 * k, 0.0, .80 * k), g.width, g.face, waist=waist, solids=solids, mounts={"hood": Mount((on, 0.0, deck - .02 * k), (0, 0, 1), .3 * k)},
+                exhaust=(back - .10 * k, -.36 * k, deck - .03))
 
 
 SMALL = Machine("site_dumper", "Site dumper", None, kind=("site_dumper", "Site dumper"), sizes=SITE, plan=site_plan, steers=("bent",), tyres=("air",),
-                has={"body": ("site_dumper",), "drive": ("diesel", "electric"), "run": ("four_site",), "place": ("roll_bar", "site_cab"), "arm": ("site_tub", "site_turntable")},
+                has={"body": ("site_dumper",), "drive": ("diesel", "electric"), "run": ("four_site",), "place": ("roll_bar", "site_cab", "round_cab"), "arm": ("site_tub", "site_turntable", "site_high")},
                 usual={"size": "6", "things": ("beacon",)}, colour="RAL 1003", about="Carries earth over a building site; the tub is in front of the driver and tips forward.",
-                starts={"site_dumper_6t": ("Site dumper, 6 t, the tub turns", {"arm": "site_turntable"}), "site_dumper_cab": ("Site dumper, 6 t, with a cab", {"place": "site_cab"}), "site_dumper_1t": ("Site dumper, 1 t", {"size": "1"}),
+                starts={"site_dumper_6t": ("Site dumper, 6 t, the tub turns", {"arm": "site_turntable"}), "site_dumper_cab": ("Site dumper, 6 t, with a cab", {"place": "round_cab", "arm": "site_turntable"}), "site_dumper_1t": ("Site dumper, 1 t", {"size": "1"}), "site_dumper_high": ("Site dumper, 1 t, that tips high", {"size": "1", "arm": "site_high"}),
                         "site_dumper_3t": ("Site dumper, 3 t", {"size": "3"}), "site_dumper_9t": ("Site dumper, 9 t", {"size": "9", "arm": "site_turntable"})})
 
 
