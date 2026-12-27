@@ -167,9 +167,9 @@ def truck(v):
     b.add(S("OIL TANK", "greypaint", soft(at(k, [(-3.06, .74), (-2.98, .665), (-2.49, .665), (-2.49, 1.20), (-3.06, 1.20)]), .04 * k, 3), 1.18, 1.66, .012))
     if near:
         b.add(S("STONE GUARD", "greypaint", at(k, [(1.03, .665), (1.88, .665), (2.10, .84), (2.39, .935), (2.39, 1.02), (1.03, 1.02)]), -.50, .50))
-        for y in (-1.66,):
-            b.add(D.turned("AIR BOTTLE", "blackpaint", [(0, 0), (.10, .02), (.12, .06), (.12, .46), (.10, .50), (0, .52)], pick(22, 9, 5), 12).moved(np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]]), np.array([-3.04, y, .92]) * k), rbox("BOTTLE STRAP", "greypaint", (.05 * k, .27 * k, .27 * k), (-2.78 * k, y * k, .92 * k), 0, 0))
-        b.add(rbox("BOTTLE STRAP", "greypaint", (.33 * k, .20 * k, .05 * k), (-2.64 * k, -1.62 * k, 1.06 * k), 0, 0))
+        for y in (-1.38, -1.64):
+            b.add(D.turned("AIR BOTTLE", "blackpaint", [(0, 0), (.10, .02), (.12, .06), (.12, .46), (.10, .50), (0, .52)], pick(22, 9, 5), 12).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), np.array([-3.04, y, .92]) * k), rbox("BOTTLE STRAP", "greypaint", (.05 * k, .27 * k, .27 * k), (-2.78 * k, y * k, .92 * k), 0, 0))
+        b.add(rbox("BOTTLE STRAP", "greypaint", (.33 * k, .30 * k, .05 * k), (-2.64 * k, -1.51 * k, 1.06 * k), 0, 0))
     # ---- the rear lamps on a bar across behind the frame
     b.add(rbox("REAR LAMP BAR", "greypaint", (.18 * k, 1.60 * k, .20 * k), (-4.99 * k, 0, 1.78 * k), 0, 0))
     if near:
