@@ -287,6 +287,6 @@ def rig(v, base) -> Rig:
     return Rig([TIP], [Node("bed", "Bed", base, (x, 0.0, z), "y", lambda q, _at: q["tip"])], [Put("rock_bed", {"r": round(k, 4), "count": int(v.klass) if str(v.klass).isdigit() else 0}, "bed", (x, 0.0, z), "arm")], rams, [], None, ends)
 
 
-TIP = Move("tip", "Bed tipped", 0.0, 60.0, "°", 1.0)
+TIP = Move("tip", "Bed tipped", 0.0, 48.0, "°", 1.0)
 MODULES = (Body("rock_truck", "Rigid frame, a deck over the front wheels", truck, weight=5, asks=(*SIZES, "n", "lifts", "top", "room")),
            Arm("rock_bed", "Bed with a canopy over the cab", None, asks=("arm", "klass", "tyre_r"), rig=rig, moves=(TIP,), head=""), Shape("rock_bed", "Bed with a canopy", bed, asks=("r", "count")))

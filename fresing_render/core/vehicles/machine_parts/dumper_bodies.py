@@ -561,7 +561,7 @@ def tail(v):
         yo = W / 2 - .03
         if near:
             xq = xm + R + .10 * k
-            b.add(rbox("FLAP ARM", "chassis", (.05 * k, yo - yf - .04, .05 * k), (xq, s * (yo + yf) / 2, zb - .10 * k), 0, 0), X.slab("MUD FLAP", "rubber", [(s * .50 * k, zw - .08 * k), (s * yo, zw - .08 * k), (s * yo, zb + .02 * k), (s * .50 * k, zb - .02 * k)], FRONT, xq + .025 * k, xq + .037 * k, 0))
+            b.add(rbox("FLAP ARM", "chassis", (.05 * k, yo - yf - .04, .05 * k), (xq, s * (yo + yf) / 2, zb - .10 * k), 0, 0), X.slab("MUD FLAP", "rubber", [(s * .50 * k, .50 * k), (s * yo, .50 * k), (s * yo, zb + .30 * k), (s * (yo - .10 * k), zb + .30 * k), (s * (yo - .38 * k), zb), (s * .50 * k, zb - .02 * k)], FRONT, xq + .025 * k, xq + .037 * k, 0))
         # the rear lamps on a plate beside the rail
         xl, zl, wl = xt + .07 * k, zt - .38 * k, .34 * k
         yl = s * min(yf + .26 * k, v.width / 2 - v.tyre_w - .03 - wl / 2)

@@ -27,7 +27,7 @@ WALKED = {"along": [(-.795, .551), (-.063, .551), (.300, .802), (.324, .822), (.
 TRAYED = {"along": [(-.843, .903), (-.068, .903), (.955, 1.361), (1.008, 1.395), (.887, 1.494), (-.377, 1.494), (-.478, 1.606), (-1.112, 1.606), (-1.144, 1.494), (-1.144, 1.413)], "round": [.06, .20, .02, .02, 0, 0, 0, 0, 0, .05],
           "across": [(.42, .903), (.52, .960), (.735, 1.370), (.766, 1.500)], "bends": [.05, .06, .06, 0], "plan": [(-1.15, .48), (-.86, .766), (.55, .766), (1.02, .66)], "skirt": .872, "tyre": .660, "rim": 1.494, "face": 1.008, "waist": -1.144, "badge": (-.42, 1.20, .150)}
 FORMS = (FORWARD, TURNING, RAISED, WALKED, TRAYED)
-PLAIN = (RAISED, WALKED)                                              # without ribs down their sides
+PLAIN = (RAISED, WALKED, TRAYED)                                              # without ribs down their sides
 #            the hinge, the cylinder's foot and its eye, all (x, z) as drawn
 PINS = {0: ((.340, 1.075), (-.900, .770), (-.300, .835)), 1: ((.470, 1.345), (-.900, 1.055), (-.250, 1.085))}
 RING = -.38                                                           # the turntable's middle, as drawn
