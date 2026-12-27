@@ -7,7 +7,7 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 | Our size | Real one | Wheelbase or track on the ground | Width | Cab's height | Bucket's pin up to | Runs on |
 | --- | --- | --- | --- | --- | --- | --- |
 | 3.8 t | [3.8 t](https://bobcat.com/cis/en/equipment/loaders/skid-steer-loaders/s650) (S) | 1,130 (E) | 1,832 | 2,065 (E) | 3,149 | four fixed wheels |
-| 3.7 t on tracks | [3.5 t, 3.7 with its cab](https://bobcat.com/eu/loaders/compact-tracked-loaders/models/t590/features) (S, R) | 1,386 | 1,702 | 1,972 | 3,002 | two fixed rubber tracks of 320 |
+| 3.7 t on tracks | [3.5 t, 3.7 with its cab](https://bobcat.com/cis/en/equipment/loaders/compact-track-loaders/t590) (S, R) | 1,386 | 1,702 | 1,972 | 3,002 | two fixed rubber tracks of 320 |
 | 4.7 t on tracks | the same maker's 4.7 t (S) | – | 1,981 | 2,065 (E) | 3,353 | two fixed rubber tracks |
 | 2.0 and 2.8 t | drawn after the others, smaller; the smallest one's proportions looked at on a [1.9 t](https://www.bobcat.com/eu/en/equipment/loaders/skid-steer-loaders/s100) (S): wheels 818 apart, 1,167 wide, 1,878 high, 2,262 long without its bucket, pin 2,633, tyres 27 x 8.50-15 | | | | | |
 
@@ -22,7 +22,7 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 
 ## With one arm and a door in the side (`skid_side`, `track_side`)
 
-The [C series on rubber tracks](https://www.volvoce.com/-/media/volvoce/global/products/compact-track-loaders/brochures/brochure_compact_track_loader_t3_en_30_20033641_c.pdf) (S, its line drawings on the pages 19 and 21 traced, R); the wheeled ones share the body.
+The [C series on rubber tracks](https://www.volvoce.com/-/media/volvoce/global/products/compact-track-loaders/brochures/brochure_compact_track_loader_t3_en_30_20033641_c.pdf?v=JrosPw) (S, its line drawings on the pages 19 and 21 traced, R); the wheeled ones share the body.
 
 | Our size | Real one | Track on the ground | Width | Height | Bucket's pin up to | Tipped out at | Ground clearance |
 | --- | --- | --- | --- | --- | --- | --- | --- |

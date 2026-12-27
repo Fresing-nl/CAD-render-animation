@@ -2,7 +2,7 @@
 
 Links and numbers only; no picture or drawing of a maker is in this repository. S = the maker's sheet, R = read from its drawing with a scale.
 
-Both sizes: the [17 and 22 t crawler loaders of one brochure](https://assets-cdn.liebherr.com/assets/api/e86369bc-8c65-4ddb-b454-251e93f860e9/Original) (S), [the 22 t one's page](https://www.liebherr.com/en-gb/earthmoving/products/crawler-dozers-and-loaders/crawler-loaders/lr-636-4206826).
+Both sizes: the [17 and 22 t crawler loaders of one brochure](https://assets-cdn.liebherr.com/assets/api/e86369bc-8c65-4ddb-b454-251e93f860e9/Original) (S), [the 22 t one's page](https://www.liebherr.com/en-int/products/crawler-dozers-and-loaders/crawler-loaders/lr-636-5376658).
 
 | mm | 17 t (`17`) | 22 t (`22`) |
 | --- | --- | --- |
