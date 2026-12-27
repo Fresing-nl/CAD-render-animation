@@ -30,12 +30,12 @@ class Look:
     posts: float = .055
     belt: float = .40                                                 # below this it is painted as the machine
     pillar: tuple = (.625, .695)                                      # and between these two from bottom to top; () = none
-    over: tuple = (.02, .10, .07)                                     # the roof stands over in front, behind, at the sides (metres)
+    over: tuple = (.09, .08, .07)                                     # the roof stands over in front, behind, at the sides (metres)
     roof: tuple = ((0, -.075), (.25, -.035), (.62, 0), (1, -.004))      # its top's line: share of its length from the front, metres above the highest
     high: float = .13
     chamfer: tuple = (.22, .28)                                       # the roof's front corners cut: along, across
     lamps: int = 2
-    bows: tuple = (.62, .80, .10)                                     # the mirrors' bows: how far out, how high, how far in front; () = none
+    bows: tuple = (.62, .80, .03)                                     # the mirrors' bows: how far out, how high, how far in front; () = none
     rails: str = "orange_plate"                                       # the bar round the roof's edge; "" = none
     seat: float = .50
     lever: bool = True
@@ -230,8 +230,8 @@ def roof(m, f):
     if k.rails:
         q = y + .030
         for s in BOTH:                                                # along the sides, and round the front's corners
-            P = [(x0 + .22, c + s * (y - .02), z0 + .035), (x0 + .22, c + s * q, z0 + .035), (x1 - a - .02, c + s * q, z0 + .035), (x1 + .030, c + s * (y - b), z0 + .035)]
-            m.parts += X.pipe([*P, (x1 + .030, c + s * .02, z0 + .035)], .013, .05, k.rails, "ROOF RAIL", False)
+            P = [(x0 + .22, c + s * (y - .02), z0 + .035), (x0 + .22, c + s * q, z0 + .035), (x1 - a - .02, c + s * q, z0 + .035), (x1 + .045, c + s * (y - b), z0 + .035)]
+            m.parts += X.pipe([*P, (x1 + .045, c + s * .02, z0 + .035)], .013, .05, k.rails, "ROOF RAIL", False)
     m.parts.append(tube("AERIAL", "blackpaint", [(x0 + .12, c - y + .12, float(line(x0 + .12)) - .02), (x0 + .12, c - y + .12, float(line(x0 + .12)) + .03), (x0 + .06, c - y + .12, f.top + .16)], [.014, .008, .003], pick(8, 3, 3)))
 
 

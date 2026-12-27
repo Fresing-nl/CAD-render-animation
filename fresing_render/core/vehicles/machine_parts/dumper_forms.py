@@ -10,6 +10,7 @@ import numpy as np
 from .. import earth_kit as X
 from ..earth_kit import K, math, pick, rounded
 from ..kit import Part, auto_smooth, cross, m3, prism
+from ..parts import lamp_over, tagged
 
 
 def with_shine(V, N, T) -> "m3.Manifold":
@@ -161,3 +162,21 @@ def cut(outline, frame, a, b):
 def window(corners, r):
     """A window's outline with round corners; ``r`` a number or one per corner."""
     return rounded(corners, r, pick(7, 3, 1)) if X.near() else np.asarray(corners, float)
+
+
+def round_lamp(b, name, lamp, kind, at, to, r, mat="lens_white", ring="greypaint", **more):
+    """A round lamp on the bench ``b``: its glass a little domed at ``at`` looking ``to``, a ring round it."""
+    t = K.unit(*to)
+    u = K.unit(*np.cross(t, (0, 0, 1.0)))
+    R = np.stack([u, t, np.cross(u, t)], 1)                           # a turned part's y looks along ``to``
+    n = pick(28, 14, 6)
+    p = tagged(X.turned(name, mat, [(0, -.004), (r, -.004), (r, .003), (r * .7, r * .09 + .003), (r * .35, r * .14 + .003), (0, r * .16 + .003)] if X.near() else [(0, -.004), (r, -.004), (r, .004), (0, .004)], n).moved(R, at), lamp, "face")
+    b.out.append(p), b.lamps.append(lamp_over(lamp, kind, [p], tuple(t), **more))
+    if ring and X.near():
+        b.add(X.turned("LAMP RING", ring, [(r * 1.01, -.03), (r * 1.16, -.03), (r * 1.18, .006), (r * 1.10, .014), (r * 1.01, .008)], n).moved(R, at))
+
+
+def reach(M, y, z, d=.006) -> float:
+    """How far forward a skin comes at a place seen from the front."""
+    q = M ^ m3.Manifold.cube((20, d, d), True).translate((0, y, z))
+    return q.bounding_box()[3] if not q.is_empty() else M.bounding_box()[3]

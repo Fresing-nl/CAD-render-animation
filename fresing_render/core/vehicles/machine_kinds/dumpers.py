@@ -9,11 +9,11 @@ from ..machine_frame import Klass, Machine, Mount, Plan
 
 
 # ------------------------------------------------------------------------------------------------- bent, six wheels
-def big(wheelbase, pair, width, top, rear, nose, waist, r, w):
-    return {"wheelbase": wheelbase, "pair": pair, "width": width, "top": top, "rear": -wheelbase - rear, "nose": nose, "hinge": waist, "r1": r, "w1": w, "r2": r, "w2": w}
+def big(wheelbase, pair, width, top, rear, nose, waist, bed, guard, r, w):
+    return {"bed": bed, "guard": guard, "wheelbase": wheelbase, "pair": pair, "width": width, "top": top, "rear": -wheelbase - rear, "nose": nose, "hinge": waist, "r1": r, "w1": w, "r2": r, "w2": w}
 
 
-BIG = (Klass("25", "25 t", 25.0, big(5.845, 1.67, 2.776, 3.356, 1.610, 2.762, 1.209, .81, .60), 4), Klass("29", "29 t", 29.0, big(5.845, 1.67, 2.976, 3.366, 1.688, 2.762, 1.209, .81, .70), 3), Klass("39", "39 t", 39.0, big(6.458, 1.94, 3.430, 3.599, 1.706, 3.100, 1.277, .94, .75), 2))
+BIG = (Klass("25", "25 t", 25.0, big(5.845, 1.67, 2.776, 3.356, 1.610, 2.762, 1.209, 2.817, 3.325, .81, .60), 4), Klass("29", "29 t", 29.0, big(5.845, 1.67, 2.976, 3.366, 1.688, 2.762, 1.209, 2.892, 3.352, .81, .70), 3), Klass("39", "39 t", 39.0, big(6.458, 1.94, 3.430, 3.599, 1.706, 3.100, 1.277, 3.162, 3.570, .94, .75), 2))
 
 
 def big_plan(g) -> Plan:

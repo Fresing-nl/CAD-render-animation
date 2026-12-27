@@ -208,15 +208,16 @@ def old_front(look):
 
 # ------------------------------------------------------------------------------------------------- today's front half
 # Read off the 29-tonner's drawing (tasks/0891/REF-dumpers.md), metres; x from the front axle, z from the ground. ``Lines`` pulls them to another size.
-CROWN = ((-1.2, 2.50), (1.08, 2.437), (1.19, 2.423), (1.57, 2.378), (1.81, 2.330), (2.30, 2.170), (2.50, 2.085), (2.60, 2.035), (2.66, 1.985))      # the bonnet's middle
+CROWN = ((-1.2, 2.50), (1.08, 2.437), (1.19, 2.423), (1.57, 2.378), (1.81, 2.330), (2.30, 2.170), (2.50, 2.098), (2.60, 2.060), (2.66, 2.030))      # the bonnet's middle
 SIDES = ((.70, 1.395, 0), (1.08, 1.375, .8), (1.74, 1.262, 1.2), (2.33, 1.02, .55), (2.625, .665, .16), (2.660, .40, .8))                       # its outline from above
 BLACK = ((.70, .800), (1.18, .780), (1.90, .700), (2.40, .625), (2.80, .585))                                                                 # half the width of its black middle
 SKIRT = ((.789, 1.462, 0), (.86, 1.460, .3), (1.62, 1.338, 1.2), (2.313, 1.178, .22), (2.762, .706, .10))                                       # the bumper that runs back under it
 UNDER = ((.78, .690), (1.35, .690), (1.85, .755), (2.10, .845), (2.32, .905), (2.44, .985), (2.56, 1.030), (2.70, 1.110), (2.76, 1.170))      # and its lower edge
+HEM = ((.80, .786), (2.30, .965), (2.55, 1.030), (2.70, 1.110), (2.76, 1.170))                                                                     # that edge at its sides
 WING = ((-.93, 1.52), (-.86, 1.62), (-.74, 1.735), (-.50, 1.88), (-.25, 1.975), (.0, 2.02), (.35, 2.035), (1.10, 2.035))                        # the deck over the front wheel
-STRIPE = ((.36, 1.970), (1.08, 2.022), (2.006, 1.990), (2.105, 1.955), (2.176, 1.892), (2.226, 1.690), (.70, 1.880))                              # the dark panels on its side
+STRIPE = ((1.10, 1.850), (1.14, 2.015), (2.006, 1.990), (2.105, 1.955), (2.176, 1.892), (2.226, 1.690), (1.60, 1.785))                              # the dark panels on its side
 VENT = ((2.274, 1.395), (2.255, 1.375), (1.60, 1.412), (1.44, 1.500), (1.246, 1.760), (2.236, 1.640))
-LAMPS = ((.735, 1.375), (1.10, 1.400), (1.165, 1.625), (.96, 1.575), (.765, 1.480))                                                             # the lamps' corner, seen from the front (y, z)
+LAMPS = ((.735, 1.375), (1.030, 1.395), (1.060, 1.600), (.93, 1.565), (.765, 1.480))                                                             # the lamps' corner, seen from the front (y, z)
 
 
 class Lines:
@@ -290,11 +291,11 @@ def front(v):
         b.add(rbox("GRILLE", "dark", (.012, 2 * wide + .04, rows_[0][1] - rows_[1][0] + .04), (x_(2.560), 0, (rows_[0][1] + rows_[1][0]) / 2), 0, 0))
         for a, c in rows_:                                            # lying bars
             n = pick(7, 4, 1)
-            b.add(*(rbox("GRILLE BAR", "blackpaint", (.030, 2 * wide + .02, .010), (x_(2.560) + .045 - .030 * (z - z_(1.4)) / .5, 0, z), .003 if K.close() else 0, 1) for z in np.linspace(a + .022, c - .022, n)))
-            b.add(*few([rbox("GRILLE BAR", "blackpaint", (.016, .012, c - a), (x_(2.560) + .016, y, (a + c) / 2), 0, 0) for y in np.linspace(-wide, wide, 7)[1:-1]]))
+            b.add(*(rbox("GRILLE BAR", "blackpaint", (.030, 2 * wide + .02, .010), (x_(2.560) + .019, 0, z), .003 if K.close() else 0, 1) for z in np.linspace(a + .022, c - .022, n)))
+            b.add(*few([rbox("GRILLE BAR", "blackpaint", (.016, .012, c - a), (x_(2.560) + .012, y, (a + c) / 2), 0, 0) for y in np.linspace(-wide, wide, 7)[1:-1]]))
         b.add(*badge_front(f"FR {v.lifts:.0f}", x_(2.660), 0, z_(1.650), .085 * k))
     # ---- on its sides: the dark stripe that begins on the wing, the intake below it, the lamps in the corner
-    stripe = np.array(D.window(q.xz(STRIPE), [.02, .3, .10, .12, .03, .03, .12]))
+    stripe = np.array(D.window(q.xz(STRIPE), [.06, .06, .10, .12, .03, .03, .6]))
     vent = D.window(q.xz(VENT), [.02, .02, .30, .40, .02, .02])
     lamp_ = D.window([(y_(a), z_(c)) for a, c in LAMPS], [.03, .05, .06, .15, .05])
     if near:
@@ -306,33 +307,33 @@ def front(v):
                 body = body - w
                 p = dark ^ w ^ past
                 if name == "VENT":                                    # its slats, laid as the panel runs
-                    a, c = (x_(1.18), x_(2.30))
+                    a, c = (x_(1.18), x_(2.13))
                     for zz in np.arange(z_(1.40), z_(1.77), .030 if K.close() else .06):
                         p = p - (D.cut([(a, zz), (c, zz - .02), (c, zz - .008), (a, zz + .012)], SIDE, s * .55, s * W) - floor_)
                 b.add(D.piece(name, mat, p))
             o = lamp_ if s > 0 else lamp_ * [-1, 1]
-            w = D.cut(o, FRONT, x_(2.02), v.nose + 1)
+            w = D.cut(o, FRONT, x_(2.265), v.nose + 1)
             body = body - w
             b.add(D.piece("HEAD LAMP CASE", "gloss", dark ^ w))
     b.add(D.piece("BONNET", "body", body), D.piece("BONNET MIDDLE", "blackpaint", middle))
     c_ = lambda s: "L" if s > 0 else "R"                              # noqa: E731
     for s in BOTH:                                                    # two round lamps, the turn lamp over them; they look forward and a little out
-        for i, (yy, zz, rr, nm, fn, mm) in enumerate(((.825, 1.440, .056, "dipped", "dipped", "lens_white"), (.990, 1.452, .056, "main", "main", "lens_white"), (.990, 1.560, .030, "indicator_front", "indicator", "lens_amber"))):
+        for i, (yy, zz, rr, nm, fn, mm) in enumerate(((.822, 1.437, .052, "dipped", "dipped", "lens_white"), (.962, 1.450, .052, "main", "main", "lens_white"), (.965, 1.540, .026, "indicator_front", "indicator", "lens_amber"))):
             y, z = y_(yy), z_(zz)
-            x = on_line(G, y, "x") - .030
-            to = K.unit(1.0, .55 * s, 0)
-            if near:
-                b.add(X.turned("HEAD LAMP", "greypaint", [(rr * .96, -.03), (rr * 1.16, -.03), (rr * 1.16, .010), (rr * 1.06, .016), (rr * .96, .008)], pick(26, 12, 6)).moved(np.stack([np.cross(to, (0, 0, 1.0)), to, (0, 0, 1.0)], 1), (x, s * y, z)))
-            b.lamp("HEAD LAMP" if i < 2 else "TURN LAMP", f"{nm}.{c_(s)}", fn, (.018, rr * 1.76, rr * 1.76), (x + .010 * to[0], s * (y + .010 * abs(to[1])), z), tuple(to), rr * .85 if near else .004, mm, **({"function": "left" if s > 0 else "right"} if i == 2 else {}))
+            x = D.reach(dark if near else skin, y, z) + .012
+            D.round_lamp(b, "HEAD LAMP" if i < 2 else "TURN LAMP", f"{nm}.{c_(s)}", fn, (x, s * y, z), (1.0, .42 * s, 0), rr, mm, **({"function": "left" if s > 0 else "right"} if i == 2 else {}))
     # ---- the bumper: one skin from corner to corner and back to the wheels
     S, z0, z1 = q.xy(SKIRT), z_(.690), z_(1.342)
     foot = D.rows(q.xz(UNDER))
 
+    hem = np.array(q.xz(HEM)).T
+
     def hung(V):
         x, y, z = V.T
         t = (z - z0) / (z1 - z0)
-        a = foot(np.minimum(x, v.nose)) + .02 * D.step(np.abs(y), .8, 1.3)
-        return np.stack([x - (.105 * (1 - t) ** 2 + .015 * t ** 3) * D.step(x, x_(2.0), x_(2.72)), y * (1 - .105 * (1 - t) ** 1.0 * D.step(x, x_(.85), x_(1.35))), a + (z1 - a) * t], 1)
+        a = foot(np.minimum(x, v.nose))
+        a = a + (np.interp(x, *hem) - a) * D.step(np.abs(y), .70, 1.0)
+        return np.stack([x - (.055 * (1 - t) ** 2 + .010 * t ** 3) * D.step(x, x_(2.0), x_(2.72)), y * (1 - .105 * (1 - t) ** 1.0 * D.step(x, x_(.85), x_(1.35))), a + (z1 - a) * t], 1)
     M = D.blown(S, .040 * k, z0, z1, hung, .09, pick(6, 4, 1), pick(5, 3, 1), .045 * k)
     gap = R + .062 * k
     ring = lambda rr: K.circle(0, zw, rr, pick(80, 34, 12))           # noqa: E731
@@ -344,6 +345,7 @@ def front(v):
             for s in BOTH:
                 M = M - (m3.Manifold.cube((9, .006, .9), True).translate((v.nose, s * mw, z1 - .2)) - shrunk_block(v, S, z0, z1, hung))
     b.add(D.piece("BUMPER", "body", M))
+    b.add(D.piece("BONNET SEAL", "seal", D.blown([(x_(.95), y_(1.340), 0), *[(a - .045, w - .045, e) for a, w, e in G[2:]]], 0, z1 - .02, low + .02, None, .25, 1, 1, n=pick(4, 2, 1)) if near else m3.Manifold.cube((x_(2.2) - x_(.95), 2, low - z1 + .04)).translate((x_(.95), -1, z1 - .02))))
     if near:
         b.add(rbox("BUMPER", "blackpaint", (.05, 1.10 * k, .20 * k), (v.nose - .235, 0, z_(1.09)), 0, 0))
         for s in BOTH:
@@ -363,12 +365,6 @@ def front(v):
     wing = D.blown(H[:-1] + [(seam + .3, y_(1.365), 0)], .070 * k, zl, zl + .6, laid, .07, pick(16, 8, 2), 1)
     wing = wing ^ m3.Manifold.cube((9, 2 * W, 9)).translate((seam - .004 - 9, -W, 0))
     wing = wing - prism(cross(ring(R + .165 * k)), SIDE, -W, W) - m3.Manifold.cube((9, 2 * half + .016, 9)).translate((cx + .02 - 9, -half - .008, 0))
-    if near:
-        inside = shrunk_wing(H, seam, y_, zl, laid, k)
-        for s in BOTH:
-            w = D.cut(stripe, SIDE, s * .55, s * W)
-            wing = wing - (w - inside)
-            b.add(D.piece("PANEL", "gloss", (inside ^ w ^ m3.Manifold.cube((9, 2 * W, 9)).translate((seam - .002 - 9, -W, 0))) - prism(cross(ring(R + .165 * k)), SIDE, -W, W)))
     b.add(D.piece("WING", "body", wing))
     a0, a1 = math.asin(min(.99, (zl - zw) / (R + .22 * k))), math.pi - math.asin(min(.99, (zl - zw - .02) / (R + .22 * k)))
     a = np.linspace(a0, a1, pick(44, 18, 7))
@@ -401,7 +397,7 @@ def front(v):
     for s in BOTH if near else ():                                    # the steering cylinders' feet
         b.add(*(rbox("CYLINDER FOOT", "body", (.17 * k, .13 * k, .03 * k), (xh + .33 * k, s * (yf + .07 * k), steer_z(k) + e * .055 * k), 0, 0) for e in BOTH))
     zp = v.floor - .012
-    b.add(rbox("PLATFORM", "chassis", (cx - cr - .10, 2 * half - .10, .06), ((cx + cr) / 2, 0, zp - .032), 0, 0), rbox("ENGINE", "dark", (x_(1.9) - cr, 2 * yf - .10, zp - .06 - zr0 - .02), ((x_(1.9) + cr) / 2, 0, (zp - .06 + zr0 + .02) / 2), 0, 0))
+    b.add(rbox("PLATFORM", "chassis", (cx - cr - .10, 2 * half - .10, .06), ((cx + cr) / 2, 0, zp - .024), 0, 0), rbox("ENGINE", "dark", (x_(1.9) - cr, 2 * yf - .10, zp - .06 - zr0 - .02), ((x_(1.9) + cr) / 2, 0, (zp - .06 + zr0 + .02) / 2), 0, 0))
     b.add(*(rbox("CAB POST", "chassis", (.14 * k, 2 * yf - .04, zp - .03 - zr1 + .06), (xh + .34 * k, 0, (zp - .03 + zr1 - .06) / 2), 0, 0),))
     cooler(b, v, q, cr, yf, zr1)
     way_up(b, v, q, cr)
@@ -416,10 +412,6 @@ def shrunk(q, G, r, low, hi, pulled, d):
 
 def shrunk_block(v, S, z0, z1, hung):
     return D.blown([(a - (.008 if i >= len(S) - 2 else 0), w - .008, e) for i, (a, w, e) in enumerate(S)], .03, z0, z1 - .008, hung, .20, 2, 3)
-
-
-def shrunk_wing(H, seam, y_, zl, laid, k):
-    return D.blown([(H[0][0] + .014, H[0][1] - .014, H[0][2]), *[(a, w - .014, e) for a, w, e in H[1:-1]], (seam + .3, y_(1.365) - .014, 0)], .07 * k, zl, zl + .586, laid, .12, 4, 1)
 
 
 def on_line(G, y, what):
@@ -457,13 +449,13 @@ def cooler(b, v, q, cr, yf, zr1):
             xa, xc = v.waist - .06 * k, x1 - .05
             b.add(X.slab("COOLER DOOR", "blackpaint", rounded([(xa, zb + .06), (xc, zb + .06), (xc, zt - .20), (xa, zt - .20)], .03, pick(4, 1, 1)), SIDE, *sorted((y - s * .004, y + s * .022)), pick(.006, 0, 0), seg=1))
             b.add(*few([rbox("COOLER SLAT", "dark", (xc - xa - .08, .004, .012), ((xa + xc) / 2, y + s * .023, z), 0, 0) for z in np.linspace(zb + .12, zt - .26, 11)]))
-        x, y = x1 - .02 + .055, -(.60 * k)
+        x, y = x1 + .035, -(.60 * k)
         b.add(X.revolve("AIR CLEANER", "plastic", [(0, 1.02 * k), (.09 * k, 1.01 * k), (.10 * k, .99 * k), (.10 * k, .30 * k), (.085 * k, .27 * k), (.085 * k, 0), (0, 0)], pick(28, 10, 6), "z").moved(t=(x - .16 * k, y * -.55, float(zt) - .32 * k)))
-        for i, y in enumerate((-.24, -.12, .16, .28)):                # thick hoses from its foot to the frame
+        for i, y in enumerate((-.34, -.24, .25, .35)):                # thick hoses from its foot to the frame
             P = K.through([(x0 + .16 * k, y * k, zb + .02), (x0 + .10 * k, y * k, zb - .10 * k), (v.waist + .02 * k, y * k * .9, zr1 + .20 * k), (v.waist + .30 * k, y * k * .9, zr1 + .16 * k)], pick(.03, .08, .3))
             b.add(tube("HOSE", "hose", P, (.036 if i % 2 else .022) * k, pick(12, 6, 4)))
     xm = (v.waist + .30 * k + x1) / 2
-    b.add(rbox("COOLER FOOT", "chassis", (x1 - v.waist - .20 * k, 2 * yf - .04, zb - zr1 + .08), (xm - .03 * k, 0, (zb + zr1) / 2), 0, 0))
+    b.add(*(rbox("COOLER FOOT", "chassis", (x1 - v.waist - .20 * k, .09 * k, zb - zr1 + .08), (xm - .03 * k, s * (yf - .055 * k), (zb + zr1) / 2), 0, 0) for s in BOTH))
 
 
 def way_up(b, v, q, cr):
@@ -472,7 +464,7 @@ def way_up(b, v, q, cr):
         return
     k = q.k
     x0, x1 = q.x(-.955), q.x(-1.235)
-    y0, y1 = q.y(.86), q.y(1.34)
+    y0, y1 = max(q.y(.90), .84 * k), q.y(1.34)
     bar_ = lambda P, r=.017, bend=.08: b.add(*X.pipe(P, r, bend, "orange_plate", "HAND RAIL", False, 7))      # noqa: E731
     for s in BOTH:
         for i, z in enumerate((.62, .93, 1.25)):
@@ -481,7 +473,7 @@ def way_up(b, v, q, cr):
             b.add(*few([rbox("STEP", "greypaint", (x0 - x1 - .04, .008, .006), ((x0 + x1) / 2, s * y, zz + .002), 0, 0) for y in np.linspace(y0 + .04, y1 - .04, 9)]))
         for y in (y0 + .02, y1 - .02):
             b.add(rbox("STEP", "blackpaint", (.050, .012, float(q.z(1.25)) - float(q.z(.62)) + .02), ((x0 + x1) / 2, s * y, float(q.z(.935))), 0, 0))
-        b.add(rbox("STEP ARM", "chassis", (.06 * k, y0 - .38 * k, .07 * k), ((x0 + x1) / 2 + .10 * k, s * (y0 + .38 * k) / 2, float(q.z(1.05))), 0, 0))
+        b.add(rbox("STEP ARM", "chassis", (.06 * k, y0 - .38 * k, .07 * k), ((x0 + x1) / 2 + .10 * k, s * (y0 + .38 * k) / 2, .79 * k), 0, 0))
         y = s * q.y(1.315)
         P = [(q.x(.145), y, q.z(2.02)), (q.x(.145), y, q.z(2.77)), (q.x(-.10), y, q.z(2.77)), (q.x(-.52), y, q.z(2.55)), (q.x(-.80), y, q.z(2.22)), (q.x(-.955), y, q.z(1.75)), (q.x(-.955), y, q.z(1.23))]
         bar_([tuple(float(c) for c in p) for p in P], .017, .16)
@@ -521,31 +513,31 @@ def tail(v):
     for s in BOTH:
         b.add(*(rbox("CYLINDER FOOT", "chassis", (.17 * k, .13 * k, .03 * k), (xs - .13 * k, s * (yf + .125 * k), steer_z(k) + q * .055 * k), 0, 0) for q in BOTH if near))
     # ---- two long rails, plates across
-    zb = zt + .07 * k                                                 # the rails' top: the body lies on it
+    zb = zt - .172 * k                                                # the rails' top: the body lies on it
     y0 = yf - .055 * k
-    o = rounded([(xs, zr0), (xm + .9 * k, zr0 + .02 * k), (xm + .5 * k, zw + .19 * k), (xr - .20 * k, zw + .19 * k), (xt - .10 * k, zt - .14 * k), (xt - .10 * k, zt - .02 * k), (xt + .16 * k, zb), (xs - .35 * k, zb), (xs, zr1 + .02 * k)], [.03 * k, .5 * k, .4 * k, .1 * k, .08 * k, .05 * k, .05 * k, .3 * k, .03 * k], pick(6, 2, 1))
+    o = rounded([(xs, zr0), (xm + .9 * k, zr0 - .03 * k), (xm + .5 * k, zw + .19 * k), (xr - .20 * k, zw + .19 * k), (xt - .12 * k, zt - .26 * k), (xt - .12 * k, zt - .12 * k), (xt + .20 * k, zb), (xs - .22 * k, zb), (xs, zr1 + .02 * k)], [.03 * k, .5 * k, .4 * k, .1 * k, .08 * k, .05 * k, .05 * k, .2 * k, .03 * k], pick(6, 2, 1))
     for s in BOTH:
-        b.add(X.slab("REAR FRAME", "chassis", o, SIDE, *sorted((s * y0, s * (yf + .055 * k))), pick(.008, .004, 0), seg=pick(2, 1, 1)))
-    b.add(rbox("REAR FRAME", "chassis", (.06 * k, 2 * yf, zr1 - zr0), (xs - .02 * k, 0, (zr0 + zr1) / 2), 0, 0))
+        b.add(X.slab("REAR FRAME", "body", o, SIDE, *sorted((s * y0, s * (yf + .055 * k))), pick(.008, .004, 0), seg=pick(2, 1, 1)))
+    b.add(rbox("REAR FRAME", "body", (.06 * k, 2 * yf, zr1 - zr0), (xs - .02 * k, 0, (zr0 + zr1) / 2), 0, 0))
     for x, z in ((xm + 1.05 * k, 1.0 * k), ((xm + xr) / 2, zb - .16 * k), (xt + .30 * k, zb - .16 * k)):
-        b.add(tube("CROSS TUBE", "chassis", [(x, -y0 - .01, z), (x, y0 + .01, z)], .085 * k, pick(24, 10, 5)))
+        b.add(tube("CROSS TUBE", "body", [(x, -y0 - .01, z), (x, y0 + .01, z)], .085 * k, pick(24, 10, 5)))
     b.add(tube("SHAFT", "greypaint", [(xs - .02, 0, zr0 + .16 * k), (xm + R * .35, 0, zw)], .045 * k, pick(16, 8, 4)), tube("SHAFT", "greypaint", [(xm - R * .20, 0, zw + .02 * k), (xr + R * .35, 0, zw + .02 * k)], .045 * k, pick(16, 8, 4)))
     # ---- the rubber the body lies on, the hinge's plates behind
     if near:
         for s in BOTH:
             b.add(*(rbox("BODY PAD", "rubber", (.34 * k, .09 * k, .05 * k), (x, s * yf, zb + .024 * k), .006 if K.close() else 0, 1) for x in (xs - .75 * k, xm + .5 * k, (xm + xr) / 2)))
     for s in BOTH:
-        b.add(X.slab("TIP EYE", "chassis", rounded([(xt - .13 * k, zt - .13 * k), (xt + .25 * k, zt - .20 * k), (xt + .25 * k, zt + .05 * k), (xt - .13 * k, zt + .13 * k)], [.12 * k, .02, .05, .12 * k], pick(7, 3, 1)), SIDE, *sorted((s * (yf - .075 * k), s * (yf + .075 * k))), pick(.006, 0, 0), seg=1))
+        b.add(X.slab("TIP EYE", "body", rounded([(xt + .06 * k, zt - .24 * k), (xt + .28 * k, zt - .24 * k), (xt + .20 * k, zb + .02 * k), (xt + .075 * k, zt + .070 * k), (xt - .095 * k, zt + .070 * k)], [.03, .02, .05, .06 * k, .08 * k], pick(7, 3, 1)), SIDE, *sorted((s * (yf - .075 * k), s * (yf + .075 * k))), pick(.006, 0, 0), seg=1))
     # ---- the rocking beams: one on each side, on its pin between the two axles, a rubber block on each axle
     xp = (xm + xr) / 2
     yb = yf + .118 * k
     beam = rounded([(xr - .17 * k, zw + .20 * k), (xr + .17 * k, zw + .20 * k), (xp - .20 * k, zw - .13 * k), (xp + .20 * k, zw - .13 * k), (xm - .17 * k, zw + .20 * k), (xm + .17 * k, zw + .20 * k), (xm + .17 * k, zw + .32 * k), (xp + .22 * k, zw + .17 * k), (xp - .22 * k, zw + .17 * k), (xr - .17 * k, zw + .32 * k)],
                    [.03, .12 * k, .14 * k, .14 * k, .12 * k, .03, .05, .20 * k, .20 * k, .05], pick(6, 2, 1))
     for s in BOTH:
-        b.add(X.slab("ROCKING BEAM", "castiron", beam, SIDE, *sorted((s * (yb - .052 * k), s * (yb + .052 * k))), pick(.010, .005, 0), seg=pick(2, 1, 1)))
+        b.add(X.slab("ROCKING BEAM", "body", beam, SIDE, *sorted((s * (yb - .052 * k), s * (yb + .052 * k))), pick(.010, .005, 0), seg=pick(2, 1, 1)))
         if near:
             b.add(*(rbox("RUBBER SPRING", "rubber", (.22 * k, .10 * k, .10 * k), (x, s * yb, zw + .155 * k), .012 if K.close() else 0, 1) for x in (xm, xr)))
-            b.add(*X.flat(X.pin("BEAM PIN", (xp, s * (yb - .02 * k), zw + .02 * k), .10 * k, .06 * k, s, 90, side=(s,))), rbox("REAR FRAME", "chassis", (.26 * k, .05 * k, .30 * k), (xp, s * (yf + .045 * k), zw + .12 * k), 0, 0))
+            b.add(*X.flat(X.pin("BEAM PIN", (xp, s * (yb - .02 * k), zw + .02 * k), .10 * k, .06 * k, s, 90, side=(s,))), rbox("REAR FRAME", "body", (.26 * k, .05 * k, .30 * k), (xp, s * (yf + .045 * k), zw + .12 * k), 0, 0))
         # the lifting cylinder's foot
         x, y, z = foot(v, k)
         for q in BOTH if near else ():
@@ -555,7 +547,7 @@ def tail(v):
         yo = W / 2 - .03
         if near:
             xq = xm + R + .10 * k
-            b.add(rbox("FLAP ARM", "chassis", (.05 * k, yo - yf - .04, .05 * k), (xq, s * (yo + yf) / 2, zb - .10 * k), 0, 0), X.slab("MUD FLAP", "rubber", [(s * (W / 2 - v.tyre_w), zw - .30 * k), (s * yo, zw - .30 * k), (s * yo, zb - .06 * k), (s * (W / 2 - v.tyre_w), zb - .06 * k)], FRONT, xq + .025 * k, xq + .037 * k, 0))
+            b.add(rbox("FLAP ARM", "chassis", (.05 * k, yo - yf - .04, .05 * k), (xq, s * (yo + yf) / 2, zb - .10 * k), 0, 0), X.slab("MUD FLAP", "rubber", [(s * .50 * k, zw - .28 * k), (s * yo, zw - .28 * k), (s * yo, zb + .02 * k), (s * .50 * k, zb - .02 * k)], FRONT, xq + .025 * k, xq + .037 * k, 0))
         # the rear lamps on a plate beside the rail
         xl, zl, wl = xt + .07 * k, zt - .38 * k, .34 * k
         yl = s * min(yf + .26 * k, v.width / 2 - v.tyre_w - .03 - wl / 2)
@@ -579,8 +571,7 @@ RAIL = .37                                                            # the rear
 
 def foot(v, k) -> tuple:
     """The lifting cylinder's lower pin (x, y, z) at zero."""
-    x, _y, z = v.arm
-    return x + 3.02 * k, min((RAIL + .264) * k, v.width / 2 - v.tyre_w - .154 * k), z - .33 * k
+    return v.waist - .79 * k, .66 * k, 1.15 * k
 
 
 def fits(v) -> list:
