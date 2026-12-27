@@ -43,7 +43,7 @@ def rig(v, base) -> Rig:
     nodes = [Node("arms", "Lifting arms", base, (x, 0.0, z), "y", lambda p, at: p["raise"]), Node("bucket", "Tool", "arms", tip, "y", lambda p, at: p["tip"] - p["raise"]),
              Node("rocker", "Rockers", "arms", m, "y", lambda p, at: linked(m, low, at("bucket", ear, "arms"), bar, -1)),
              Node("bar", "Links", "rocker", low, "y", lambda p, at: angle_xz(at("bucket", ear, "rocker") - np.array(low)))]
-    puts = [Put("hoe_arms", {"long": round(L, 3), "wide": round(2 * w, 3), "high": round(.24 * s, 3), "thick": round(.075 * s, 3), "part": round(.60 * L, 3), "bend": round(v.nose - x + .16, 3)}, "arms", (x, 0.0, z), "arm"),
+    puts = [Put("hoe_arms", {"long": round(L, 3), "wide": round(2 * w, 3), "high": round(.24 * s, 3), "thick": round(.075 * s, 3), "part": round(.60 * L, 3), "bend": round(min((v.nose - x + .11 * s) / math.cos(math.radians(rest)), .90 * L), 3), "klass": v.klass}, "arms", (x, 0.0, z), "arm"),
             Put("hoe_ears", {"wide": round(2 * w, 3), "track": round(yi + .031 * s, 3), "sizes": (round(ear[0] - tip[0], 4), round(ear[2] - tip[2], 4)), "r": round(.042 * s, 3), "long": round(out - back_of(v), 3), "bend": round(hooks_at(v)[0] + .06, 3), "high": round(hooks_at(v)[2] + .06 - .15, 3)}, "bucket", tip, "arm")]
     for q in BOTH:
         puts += [Put("hoe_rocker", {"sizes": (round(low[2] - m[2], 4), round(high[2] - m[2], 4), round(low[0] - m[0], 4), round(high[0] - m[0], 4)), "wide": round(.028 * s, 3), "r": round(.040 * s, 3)}, "rocker", (m[0], q * yi, m[2]), "arm", (1, q)),
@@ -64,15 +64,16 @@ def arms(v):
     """Both arms from the pin at 0 to the bucket's pin at (``long``, 0), bent down in front of the wheels; the tube between them at ``bend``."""
     L, h, w, t = v.long, v.high, v.wide / 2, v.thick / 2
     s = h / .24
-    o = rounded([(-.42 * h, -.41 * h), (.4 * h, -.41 * h), (.24 * L, .06 * h), (.60 * L, .06 * h), (L - .30 * s, -.42 * h), (L + .38 * h, -.39 * h), (L + .38 * h, .39 * h), (L - .34 * s, .56 * h), (.72 * L, 1.22 * h), (.48 * L, 1.30 * h), (.22 * L, .90 * h), (.45 * h, .41 * h), (-.42 * h, .41 * h)],
-                [.41 * h, .4 * s, .5 * s, .8 * s, .5 * s, .39 * h, .39 * h, .8 * s, .5 * s, .6 * s, .9 * s, .3 * s, .41 * h], pick(16, 8, 1))
+    k_ = L / 2.43                                                     # drawn from a real one, 2.43 m from pin to pin: an elbow a quarter along, then straight down to the bucket
+    o = rounded([(-.42 * h, -.41 * h), (.25 * k_, -.10 * k_), (.69 * k_, .150 * k_), (1.45 * k_, .085 * k_), (2.10 * k_, -.39 * h), (L + .38 * h, -.39 * h), (L + .38 * h, .39 * h), (2.06 * k_, .185 * k_), (1.25 * k_, .385 * k_), (.60 * k_, .455 * k_), (.07 * k_, .41 * h), (-.42 * h, .41 * h)],
+                [.41 * h, .4 * s, .5 * s, .8 * s, .5 * s, .39 * h, .39 * h, .8 * s, 1.2 * s, .11 * s, .4 * s, .41 * h], pick(16, 8, 1))
     out = []
     for q in BOTH:
         out.append(X.slab("LIFT ARM", "body", o, SIDE, q * w - t, q * w + t, pick(.006, 0, 0), seg=1))
         for y in (-.060 * s, .060 * s) if X.near() else ():                               # the ears the lifting cylinder pushes on
-            out.append(X.slab("CYLINDER EAR", "body", rounded([(.43 * L - .17 * s, .12 * h), (.43 * L - .06 * s, -.17 * s), (.43 * L + .06 * s, -.17 * s), (.43 * L + .17 * s, .12 * h)], [.01, .055 * s, .055 * s, .01], pick(6, 2, 1)), SIDE, q * w + y - .008 * s, q * w + y + .008 * s, pick(.003, 0, 0), seg=1))
+            out.append(X.slab("CYLINDER EAR", "body", rounded([(.43 * L - .17 * s, .90 * h), (.43 * L - .06 * s, -.17 * s), (.43 * L + .06 * s, -.17 * s), (.43 * L + .17 * s, .90 * h)], [.01, .055 * s, .055 * s, .01], pick(6, 2, 1)), SIDE, q * w + y - .008 * s, q * w + y + .008 * s, pick(.003, 0, 0), seg=1))
         if X.near():
-            out.append(rbox("CYLINDER EAR", "body", (.30 * s, .136 * s, .014 * s), (.43 * L, q * w, .08 * h), 0, 0))
+            out.append(rbox("CYLINDER EAR", "body", (.30 * s, .136 * s, .014 * s), (.43 * L, q * w, .86 * h), 0, 0))
         else:
             continue
         for x, z, r in ((0, 0, .090 * s), (L, 0, .080 * s)):
@@ -81,6 +82,11 @@ def arms(v):
         out += X.pin("ROCKER PIN", (v.part, q * (w - .03 * s), .16 * s), t + .06 * s, .034 * s, 0, side=(q,))
         zl = .45 * h
         out += X.few(X.pipe([(.20 * L, q * (w - t - .016), zl), (.36 * L, q * (w - t - .016), .62 * h), (.44 * L, q * (w - t - .016), .75 * h)], .009, .08))
+        tt = X.bold(f"FR {v.klass}", .115 * k_) if K.close() else []            # its name, level when the arms are down
+        if tt:
+            a, b_ = min(p.V[:, 0].min() for p in tt), max(p.V[:, 0].max() for p in tt)
+            wall = K.against((1.03 * k_, q * (w + t + .0008), .215 * k_), (0, q, 0), (.05, 0, 1.0))
+            out += [p.moved(t=(-(a + b_) / 2, 0, 0)).moved(*wall) for p in tt]
     x, r = v.bend, .058 * s
     out.append(X.turned("CROSS TUBE", "body", [(r * .8, -w + t - .002), (r, -w + t - .002), (r, w - t + .002), (r * .8, w - t + .002)], pick(30, 12, 6)).moved(t=(x, 0, -.10 * h)))
     M = Model(X.flat(out))
@@ -95,7 +101,7 @@ def rocker(v):
     h = v.wide / 2
     n = pick(9, 5, 1)
     o = rounded([(x0 - 1.4 * r, z0 - 1.4 * r), (x0 + 1.4 * r, z0 - 1.4 * r), (2.0 * r, 0), (x1 + 1.4 * r, z1 + 1.4 * r), (x1 - 1.4 * r, z1 + 1.4 * r), (-2.0 * r, 0)], [1.35 * r, 1.35 * r, 4 * r, 1.35 * r, 1.35 * r, 4 * r], n)
-    out = [X.slab("ROCKER", "castiron", o, SIDE, -h, h, pick(.005, .003, 0), seg=pick(2, 1, 1))]
+    out = [X.slab("ROCKER", "body", o, SIDE, -h, h, pick(.005, .003, 0), seg=pick(2, 1, 1))]
     if X.near():
         for (x, z), q in (((x0, z0), 1), ((x1, z1), 1)):
             out += X.pin("ROCKER PIN", (x, -h * 1.2, z), 2.6 * h, .62 * r, -1, 90 if z > 0 else -90, side=(-1,))
@@ -108,7 +114,7 @@ def link(v):
     L, r, h = v.long, v.r, v.wide / 2
     o = rounded([(-1.35 * r, -1.35 * r), (1.0 * r, -1.35 * r), (2.6 * r, -.85 * r), (L - 2.6 * r, -.85 * r), (L - 1.0 * r, -1.35 * r), (L + 1.35 * r, -1.35 * r), (L + 1.35 * r, 1.35 * r), (L - 1.0 * r, 1.35 * r), (L - 2.6 * r, .85 * r), (2.6 * r, .85 * r), (1.0 * r, 1.35 * r), (-1.35 * r, 1.35 * r)],
                 [1.3 * r, .8 * r, 1.5 * r, 1.5 * r, .8 * r, 1.3 * r, 1.3 * r, .8 * r, 1.5 * r, 1.5 * r, .8 * r, 1.3 * r], pick(8, 3, 1))
-    return Model([X.slab("LINK", "castiron", o, SIDE, -h, h, pick(.004, 0, 0), seg=1)])
+    return Model([X.slab("LINK", "body", o, SIDE, -h, h, pick(.004, 0, 0), seg=1)])
 
 
 @drawn
@@ -124,15 +130,15 @@ def ears(v):
             rr = [.6 * r, .01, .01, 1.3 * r, 1.3 * r] if up else [1.65 * r, .01, .01, 1.65 * r]
             out.append(X.slab("BUCKET EAR", "castiron", rounded(o, rr, n), SIDE, *sorted((q * (y - .28 * r), q * (y + .28 * r))), pick(.003, 0, 0), seg=1))
         out += X.pin("BUCKET PIN", (x, q * (v.track - 1.0 * r), z), 1.25 * r, .55 * r, -q, 120, side=(-q,)) if X.near() else []
-    lo, hi = -v.high, v.r + .05
+    lo, hi = -(v.r + .05), max(v.high, v.r + .05)
     out.append(rbox("EAR PLATE", "castiron", (.025, 2 * max(w + 2 * r, v.bend), hi - lo), (v.long - .0125, 0, (hi + lo) / 2 - .02), pick(.003, 0, 0), pick(1, 0, 0)))
-    out += [rbox("EAR PLATE", "castiron", (.025, 3 * r, z * .95 - hi + .04), (v.long - .0125, q * (v.track - .70 * r), (z * .95 + hi - .04) / 2), 0, 0) for q in BOTH]
+    out += [rbox("EAR PLATE", "castiron", (.025, 3 * r, max(z * .95 - hi, 0) + .04), (v.long - .0125, q * (v.track - .70 * r), (max(z * .95, hi) + hi - .04) / 2), 0, 0) for q in BOTH]
     return Model(X.flat(out))
 
 
 MODULES = (
-    Arm("hoe_loader", "Shovel arms beside the hood", None, asks=("arm", "arm_wide", "face", "nose", "tyre_r", "lifts"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("scoops",),
+    Arm("hoe_loader", "Shovel arms beside the hood", None, asks=("arm", "arm_wide", "face", "nose", "tyre_r", "lifts", "klass"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("scoops",),
         stands={"half": {"raise": .5}, "up": {"raise": 1.0}, "out": {"raise": .8, "tip": (-30.0,)}}, fields=(Number("height", "Bucket's pin up to", 1.5, 4.5, .05),)),
-    Shape("hoe_arms", "Shovel arms", arms, asks=("long", "wide", "high", "thick", "part", "bend")), Shape("hoe_rocker", "Rocker", rocker, asks=("sizes", "wide", "r")),
+    Shape("hoe_arms", "Shovel arms", arms, version=2, asks=("long", "wide", "high", "thick", "part", "bend", "klass")), Shape("hoe_rocker", "Rocker", rocker, asks=("sizes", "wide", "r")),
     Shape("hoe_link", "Link", link, asks=("long", "wide", "r")), Shape("hoe_ears", "Bucket ears", ears, asks=("sizes", "wide", "track", "r", "long", "bend", "high")))
-del K, tube
+del tube

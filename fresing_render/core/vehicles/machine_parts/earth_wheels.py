@@ -121,7 +121,7 @@ def six(v):
 
 
 MODULES = (
-    Shape("block_wheel", "Wheel with blocks", wheel("block", 20, "body"), asks=WASKS), Shape("bar_wheel", "Wheel with bars", wheel("bar", 10), asks=WASKS), Shape("old_wheel", "Wheel with blocks, painted rim", wheel("block", 16, "body", "body"), asks=WASKS),
+    Shape("block_wheel", "Wheel with blocks", wheel("block", 20, "body"), asks=WASKS), Shape("bar_wheel", "Wheel with bars", wheel("bar", 10, "body"), asks=WASKS), Shape("old_wheel", "Wheel with blocks, painted rim", wheel("block", 16, "body", "body"), asks=WASKS),
     Shape("earth_axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")),
     Run("four_block", "Four, tyres with blocks", None, weight=5, asks=ROWS, wheels=four, shapes={"wheel": "block_wheel", "axle": "earth_axle"}),
     Run("four_old", "Four, painted rims", None, weight=1, asks=ROWS, wheels=four, shapes={"wheel": "old_wheel", "axle": "earth_axle"}),
