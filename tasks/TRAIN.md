@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0859i · claude/loving-carson-lx2ah1 · 928ae8658845f469607e78ac6994e1b86892c110 · run 52175781469 · queued 27 Dec 23:11
 
 ## On the train
 
