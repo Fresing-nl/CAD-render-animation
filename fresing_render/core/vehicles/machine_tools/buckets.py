@@ -86,11 +86,19 @@ def bucket_size(v) -> tuple:
     """(width, height, depth, sheet, scale): of a loader that bends as the makers' sheets have them (20 t: 3.0 m wide, 1.42 high, 1.48 deep)."""
     s = tool_scale(v)
     kind = {"light": 1.24, "rock": 1.02}.get(v.kind, 1.0)
+    if v.steer == "skid" and v.lifts < 4 and v.kind != "open":        # a skid steer's: low and open, so that the driver sees its edge (2.2 t machine: 0.50 high, 0.79 deep)
+        H = .50 * (s / .75) ** .8 * kind
+        return round(v.wide if v.wide is not None else v.width + .06, 2), round(H, 3), round(.79 * (s / .75) ** .8 * (1.10 if v.kind == "light" else 1.0), 3), round(.012 * s, 4), s
     big = s > 1.1                                                     # a wheel loader's
     H = min(.95 * s ** .8, .95 * (v.lifts / 5) ** .31) if big else 1.03 * s ** .8 * .95
     more = (.08 if v.lifts < 8 else .26 if v.lifts < 30 else .06) if big else .06
     W = v.wide if v.wide is not None else round(v.width + more + (.10 if v.kind == "light" else 0), 2)
     return round(W, 2), round(H * kind, 3), round(1.045 * H * kind, 3), round(.012 * min(s, 1.7), 4), s
+
+
+def rim_x(H, D):
+    """Where the upper rim lies: a low bucket's near its back, a deep one's leans over the load."""
+    return (.14 if D > 1.25 * H else .40) * D
 
 
 def side_view(H, D, n):
@@ -99,12 +107,14 @@ def side_view(H, D, n):
     c = np.array([.035 * D + r, .018 + r])
     a = np.radians(np.linspace(158, 270, n))
     arc = [tuple(c + r * np.array([math.cos(q), math.sin(q)])) for q in a]
-    return [(.40 * D, H), *arc, (D, .018)]
+    return [(rim_x(H, D), H), *arc, (D, .018)]
 
 
 def cheek_view(H, D, n, kind="earth"):
     """The front edge of a side plate from the edge up to the rim: it bows forward."""
     P = {"rock": [(.985, .11), (.90, .42), (.74, .76), (.58, 1.0)]}.get(kind, [(.985, .10), (.965, .46), (.80, .82), (.575, 1.0)])
+    if D > 1.25 * H:
+        P = [(.985, .10), (.93, .36), (.56, .84), (.26, 1.0)]
     u = np.linspace(0, 1, max(2, n))[:, None]
     A, B, C, E = (np.array(p) * [D, H] for p in P)
     return [tuple(q) for q in (1 - u) ** 3 * A + 3 * (1 - u) ** 2 * u * B + 3 * (1 - u) * u * u * C + u ** 3 * E]
@@ -136,7 +146,8 @@ def d_bucket(v):
             for q in BOTH:
                 b.add(plate("CHEEK RIM", bright(v, wear) if wear == "worn" else DARK, strip, SIDE, *sorted((q * (W / 2 - ty - .006 * e_), q * (W / 2 + .010 * e_))), .003 if v.close else 0))
                 b.add(plate("WEAR PLATE", DARK, low, SIDE, *sorted((q * W / 2, q * (W / 2 + .012 * e_))), .003 if v.close else 0))
-                g = rounded([(.41 * D, H - .002), (.565 * D, H - .002), (.60 * D, H * .90), (.45 * D, H * .86)], .012 * e_, 2)
+                g0 = rim_x(H, D) - .40 * D
+                g = rounded([(g0 + .41 * D, H - .002), (g0 + (.50 if g0 else .565) * D, H - .002), (g0 + (.56 if g0 else .60) * D, H * .90), (g0 + .45 * D, H * .86)], .012 * e_, 2)
                 b.add(plate("BUCKET CORNER", DARK, g, SIDE, *sorted((q * (W / 2 - .022 * e_), q * (W / 2 + .007 * e_))), 0))
         # the edge: a thick plate bolted under the floor, standing out in front and at both sides
         long = {"new": .30, "used": .285, "worn": .24}[wear] * e_
@@ -160,7 +171,7 @@ def d_bucket(v):
     # the rim: a beam folded along the top of its back; the guard over it keeps stones off the machine
     r0 = np.array(P[0])
     b.add(rbox("BUCKET RIM", DARK, (.075 * e_, W, .075 * e_), (r0[0] - .030 * e_, 0, r0[1] - .038 * e_), .010 * e_ if v.close else 0, 2 if v.close else 0))
-    if v.near and kind != "open":
+    if v.near and kind != "open" and D < 1.25 * H:
         g = .17 * H * (1.35 if kind == "light" else 1)
         w = .40 * W if kind != "light" else .46 * W
         n = np.array([.10, 1.0]) * g
@@ -203,7 +214,7 @@ def d_bucket(v):
 def d_fill(v):
     b, (W, H, D, t, _s, what) = Bench(v), v.sizes
     P = np.array(side_view(H, D, 6))
-    P = np.concatenate([[[.40 * D, H * .95]], P[1:-1], [[D * .94, .035]]])
+    P = np.concatenate([[[rim_x(H, D), H * .95]], P[1:-1], [[D * .94, .035]]])
     heap(b, what, P, W - 4 * t, .16 * H)
     return b.done()
 
@@ -410,12 +421,12 @@ def dig_box(v):
     return (-.07 * s, -W / 2, -.68 * s), (1.21 * s, W / 2, .54 * s)
 
 
-BIG = ("lifts", "width")
+BIG = ("lifts", "width", "steer")
 FILL = Field("fill", "Filled with", (Option("none", "Nothing", 3), Option("earth", "Earth", 2), Option("sand", "Sand", 1), Option("gravel", "Gravel", 1)))
 KIND = Field("kind", "Made for", (Option("earth", "Earth", 4), Option("light", "Light goods", 1), Option("rock", "Rock", 1), Option("open", "It opens in front", 1)))
 MODULES = (
     pieces("buckets", "Buckets", {"bucket": d_bucket, "fill": d_fill, "jaw": d_jaw, "digging": d_digging, "digfill": d_digfill, "tilthead": d_tilthead, "ditch": d_ditch, "sorting": d_sorting}),
-    Tool("bucket", "Loading bucket", None, weight=3, version=2, asks=BIG, heads=("coupler",), box=bucket_box, rig=r_bucket, takes=(1.0, 60.0), fits=lambda v: too_wide(v, bucket_size(v)[0], round(1.35 * v.width + .2, 1), 0.0), mass=bucket_mass, least=lambda v: .45 * v.lifts, moves=(Move("jaw", "Bucket opened", 0.0, 75.0),),
+    Tool("bucket", "Loading bucket", None, weight=3, version=3, asks=BIG, heads=("coupler",), box=bucket_box, rig=r_bucket, takes=(1.0, 60.0), fits=lambda v: too_wide(v, bucket_size(v)[0], round(1.35 * v.width + .2, 1), 0.0), mass=bucket_mass, least=lambda v: .45 * v.lifts, moves=(Move("jaw", "Bucket opened", 0.0, 75.0),),
          fields=(Number("wide", "Width of the bucket", 1.0, 4.6, .05), KIND, Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))), WEAR, FILL)),
     Tool("digging", "Digging bucket", None, weight=5, version=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.1), rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05), WEAR, FILL)),
     Tool("ditch", "Ditch bucket, tilting", None, weight=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.8, .8), rig=r_ditch, digs=True, moves=(Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0),), fields=(Number("wide", "Width of the bucket", 1.0, 2.8, .05), WEAR)),
