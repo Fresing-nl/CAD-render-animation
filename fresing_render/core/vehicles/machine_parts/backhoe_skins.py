@@ -71,7 +71,7 @@ def steps(b, v, k, q, yf, xs):
     a, c = x0 + lean[0] + .045 * k, x1 - lean[1] - .045 * k
     if near and c - a > .15:                                          # hollow above the lower step
         M = M - prism(cross(rounded([(a, z0 + .055 * k), (c, z0 + .055 * k), (c + .02 * k, z1 - .16 * k), (a - .10 * k, z1 - .16 * k)], .035 * k, pick(6, 3, 1))), SIDE, *sorted((q * (yo - .15 * k), q * 9)))
-    b.add(solid("TANK" if q > 0 else "BATTERY BOX", "blackpaint", M, 32))
+    b.add(solid("TANK" if q > 0 else "BATTERY BOX", "blackpaint", M if near else prism(cross(P), SIDE, *sorted((q * (yf + .05), q * yo))), 32))
     if near and c - a > .15:
         for z, u0, u1 in ((z0 + .055 * k, a, c), (z1, x0 + .03, x1 - .05)):
             b.add(rbox("STEP", "zinc", (u1 - u0, .10 * k, .008), ((u0 + u1) / 2, q * (yo - .06 * k), z + .003), 0, 0))
@@ -88,7 +88,7 @@ def wing(b, v, k, q, y0):
     """Over the rear wheel, falling to the outside, its edge turned down."""
     s = v.rear_r / R2
     f = lambda P: np.array([(-v.wheelbase + (x + WB) * s, z * s) for x, z in P])      # noqa: E731
-    r = np.array([0, .2, .25, .3, .4, .4, .3, .12, 0]) * s
+    r = np.array([0, .2, .25, .3, .4, .4, .3, .12, 0]) * (s if X.near() else 0)
     a, c = rounded(f(WING), r, pick(5, 2, 1)), rounded(f(IN), r, pick(5, 2, 1))
     y1 = v.width / 2 + .002
     fall = .085 * k

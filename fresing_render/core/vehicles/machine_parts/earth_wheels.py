@@ -17,7 +17,7 @@ BAR = [(-.05, -.06), (.26, -.06), (.62, .40), (.92, .80), (.96, 1.0), (.62, 1.0)
 
 
 def rim_of(R) -> float:
-    return min(.50 * R, .335 * (R / .67) ** .75)
+    return min(.50 * R, .335 * (R / .67) ** (.5 if R < .9 else .75))
 
 
 def tyre(R, w, q, style="block") -> list:
@@ -66,7 +66,7 @@ def rim(R, w, q, nuts=16, mat="rim_satin", drum="greypaint", hub=.34) -> list:
     case = [(0, -.20 * w), (g * .96, -.20 * w), (g * .96, d + .012), (q * .60, d + .012), (q * .60, d + .026), (g * 1.02, d + .034), (g, d + .040), (g * .97, h - .022), (g * .90, h), (g * .66, h), (g * .64, h - .008), (g * .30, h - .008), (g * .28, h + .006), (0, h + .006)]
     if not K.close():
         case = [case[i] for i in (0, 3, 7, 8, 13)]
-    out.append(X.turned("HUB", drum, case, pick(44, 14, 9), 14))
+    out.append(X.turned("HUB", drum, case, pick(40, 14, 9), 14))
     ring = lambda k, r, y, dd, mat_="zinc": [p for i in range(k) for p in X.screw((r * math.cos(i * 2 * math.pi / k), y, r * math.sin(i * 2 * math.pi / k)), (0, 1, 0), dd, mat_, washer=False)]      # noqa: E731
     if K.close():
         out += ring(nuts, q * .535, d + .024, .022 * (R / .67) ** .5) + ring(9, g * .78, h, .014 * (R / .67) ** .5, "castiron")

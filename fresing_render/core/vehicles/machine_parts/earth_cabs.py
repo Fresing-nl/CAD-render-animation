@@ -49,7 +49,7 @@ SMALL = Look(front=((.02, -.03), (.0, .20), (.165, .925)), back=((.968, .925), (
              body=((1.3, .335), (.655, .30), (.46, -.012), (.46, -.3), (1.3, -.3)))
 OLD = Look(front=((.0, -.05), (.0, .04), (.0, .42), (.075, .93)), back=((.975, .93), (1.0, .42), (1.0, -.05)), round_=(.05, .3, .3, .05, .05, .3, .05), left=(("door", .035, .60, .02), ("pane", .665, .955, .40)),
            right=(("pane", .035, .50, .40), ("pane", .54, .955, .40)), posts=.082, frame="body", roof="body", over=(.10, .06, .07), high=.085, pad=False, lamps=1)
-BACKHOE = Look(front=((.02, -.02), (.0, .12), (.155, .905)), back=((.875, .905), (1.0, .03), (1.0, -.02)), round_=(.03, .5, .10, .10, .3, .03), panes=((1, 2),), left=(("door", .02, .50, .01), ("pane", .575, .965, .13)), right=(("door", .02, .50, .01), ("pane", .575, .965, .13)),
+BACKHOE = Look(front=((.02, -.02), (.0, .12), (.155, .905)), back=((.875, .905), (1.0, .03), (1.0, -.02)), round_=(.06, 1.6, .10, .10, 1.6, .06), panes=((1, 2),), left=(("door", .02, .50, .01), ("pane", .575, .965, .13)), right=(("door", .02, .50, .01), ("pane", .575, .965, .13)),
                rear=.09, posts=.050, over=(.19, .16, .03), high=.165, mirrors=.20, seat=.47, dome=True)
 DUMPER = Look(front=((.03, -.05), (.0, .18), (.0, .40), (.17, .93)), back=((.94, .93), (1.0, .55), (1.0, -.05)), left=(("door", .045, .60, .04), ("pane", .65, .955, .40)), right=(("pane", .045, .60, .40), ("pane", .65, .955, .40)),
               panes=((2, 3),), rear=.42, frame="blackpaint", over=(.10, .02, .04), mirrors=.34, lamps=1)
@@ -166,6 +166,8 @@ def close_(v, f):
     if paint is not None:
         out.append(X.true(solid("CAB PANEL", "body", frame ^ paint, 32), curve))
         frame = frame - paint
+    if not K.close():
+        frame = frame.as_original().simplify(.0012)
     out.append(X.true(solid("CAB FRAME", k.frame, frame, 32), curve))
     for leaf, edge, s, yo in leaves:
         if paint is not None:

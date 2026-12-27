@@ -1266,12 +1266,12 @@ def work_lamp(m, name, at, to, size=(.13, .105, .055), kind="work", function="",
         ps.append(slab("WORK LAMP", "blackpaint", grown(o, -.004), FRONT, -d, -.017, .008))
         ps += few([slab("WORK LAMP RIB", "blackpaint", rect(-w / 2 + .012, z - .002, w / 2 - .012, z + .002, 0, 1), FRONT, -d - .010, -d + .004, .001, seg=1, both=False) for z in np.linspace(-h * .36, h * .36, 5)])
         ps.append(slab("WORK LAMP", "reflector", grown(i_, .001), FRONT, -.016, -.0155, 0))
-        nx, nz = (4, 2) if w > h * 1.15 else (3, 3)
+        nx, nz = (3 if w < .128 else 4, 2) if w > h * 1.15 else (3, 3)
         for y in np.linspace(-1, 1, nx) * (w / 2 - .028):
             for z in np.linspace(-1, 1, nz) * (h / 2 - .028):
                 r = .0135
                 ps.append(revolve("WORK LAMP CUP", "chrome", [(.004, -.0148), (r * .62, -.0115), (r * .86, -.007), (r, -.002), (r + .0015, -.0025), (r + .001, -.0152)], 8 if close() else 6, "x", 60).moved(t=(0, y, z)))
-                ps.append(tagged(slab("WORK LAMP", "led", circle(y, z, .0042, 8), FRONT, -.0150, -.0135, 0), name, "source"))
+                ps.append(tagged(slab("WORK LAMP", "led", circle(y, z, .0042, 6), FRONT, -.0150, -.0135, 0), name, "source"))
         ps.append(tagged(slab("WORK LAMP GLASS", "clear", i_, FRONT, -.002, -.001, 0), name, "lens"))
         if bow:
             hw = w / 2 + .006

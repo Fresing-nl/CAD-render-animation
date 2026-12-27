@@ -43,6 +43,8 @@ class Skin:
         k, n = self.R.shape[:2]
         V = np.concatenate([np.broadcast_to(self.x[:, None, None], (k, n, 1)), self.R], 2)
         a = np.roll(V, -1, 1) - np.roll(V, 1, 1)
+        for q, w in ((0, 1), (-1, -2)):                               # the row's two ends lie at a cut: the wall there runs straight on
+            a[:, q] = (V[:, w] - V[:, q]) * (1 if q == 0 else -1)
         N = np.cross(a, np.gradient(V, self.x, axis=0))
         N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-12)
         out_ = V - V.mean(1, keepdims=True)
@@ -110,7 +112,7 @@ LIP = [(-4.257, 1.216), (-4.067, 1.752), (-3.948, 1.886), (-3.735, 2.005), (-2.8
 LIP_IN = [(-4.180, 1.216), (-3.969, 1.724), (-3.877, 1.812), (-3.712, 1.897), (-2.892, 1.897), (-2.838, 1.868), (-2.279, 1.300)]
 VENT = [(-4.744, 1.385), (-4.710, 1.360), (-4.500, 1.360), (-4.430, 1.405), (-4.345, 1.700), (-4.330, 2.125), (-4.370, 2.170), (-4.640, 2.115), (-4.715, 2.060)]
 HUMP = [(-4.09, 2.42), (-3.935, 2.692), (-3.872, 2.728), (-3.60, 2.752), (-3.127, 2.750), (-3.035, 2.690), (-2.93, 2.50), (-2.93, 2.42)]
-WEIGHT = [(-5.336, .0), (-5.322, .55), (-5.285, .86), (-5.215, 1.08), (-5.10, 1.175), (-4.98, 1.19), (-4.640, 1.19)]     # from above: x, half width
+WEIGHT = [(-5.336, .0), (-5.336, .30), (-5.265, 1.19), (-4.640, 1.19)]     # from above: x, half width
 
 
 def hood(b, v, f, low):
@@ -123,11 +125,10 @@ def hood(b, v, f, low):
     xs = f.x(xr) + np.linspace(0, 1e-4, len(xr))
     z1 = f.z(smooth(xr, TOP_))
     yl, yt = smooth(xr, [(p[0], p[1]) for p in WIDE]) * f.W, smooth(xr, [(p[0], p[2]) for p in WIDE]) * f.W
-    between = np.abs(xs + v.wheelbase) < v.rear_r + .06
-    yl = np.where(between, np.minimum(yl, room), yl)
-    if near:                                                          # no step where the tyres begin
-        g = np.array([np.interp(np.linspace(q - .25 * f.k, q + .25 * f.k, 15), xs, yl).mean() for q in xs])
-        yl = np.where(between, np.minimum(g, room), g)
+    away = np.abs(xs + v.wheelbase) - v.rear_r - .06                  # as far as it must be narrower between the tyres it is so in one long bend
+    less = min(1.0, room / max(yl[away <= 0].max(initial=.01), .01))
+    t = np.clip(away / (.95 * f.k), 0, 1)
+    yl = yl * (less + (1 - less) * t * t * (3 - 2 * t))
     yt = np.minimum(yt, yl - .10 * f.k)
     fall = (.30 - .06 * np.clip((xr + 5.0) / 2.2, 0, 1)) * f.k
     n1, n2 = pick(9, 4, 1), pick(7, 3, 1)
@@ -236,8 +237,8 @@ def weight(b, v, f):
     P = np.array([(f.x(x), y * f.W) for x, y in WEIGHT])
     o = np.concatenate([P[1:], (P[1:] * [1, -1])[::-1]])              # its tail bows: from one flank round to the other
     o = K._ccw(o)
-    r = .20 * f.k
-    c = K._ccw(rounded(o, np.array([.03 if q[0] > f.x(-4.7) else r for q in o]) * 1.0, pick(8, 3, 1)))
+    r = [.03 if q[0] > f.x(-4.7) else (.30 if abs(q[1]) > .9 * f.W else 4.0) * f.k for q in o]
+    c = K._ccw(rounded(o, r, pick(10, 4, 1)))
     z0, z1 = f.z(.70), f.z(1.503)
     e = (.10 * f.k, .040 * f.k)
     M = X.cushion(c, 0, TOP, z0, z1, e, 1, pick(6, 3, 1))
@@ -283,7 +284,7 @@ def weight(b, v, f):
 def arches(b, v, f, side):
     """Over each rear wheel a sheet folded round it: yellow inside to the hood, black where it stands out over the tyre."""
     near = X.near()
-    r = np.array([0, .10, .10, .08, .06, .06, 0]) * f.k               # (its two ends stay ends)
+    r = np.array([0, .10, .10, .08, .06, .06, 0]) * (f.k if near else 0)               # (its two ends stay ends)
     n = pick(6, 3, 1)
     own = lambda P: np.array([(-v.wheelbase + (x + WB) * f.k, f.z(z)) for x, z in P])      # noqa: E731 - by its wheel, wherever the cab stands
     a, c = rounded(own(LIP), r, n), rounded(own(LIP_IN), r, n)
@@ -298,10 +299,14 @@ def arches(b, v, f, side):
     yb = yo - max(.24 * f.k, v.rear_w * .42)
     for s in BOTH:
         yi = min(side(f.x(q)) for q in (-4.1, -3.7, -3.2, -2.8)) - .02
-        b.add(X.slab("REAR FENDER", "body", strip, SIDE, *sorted((s * yi, s * (yb + .02))), 0), X.slab("REAR FENDER", "blackpaint", strip + [0, .004], SIDE, *sorted((s * yb, s * yo)), pick(.004, 0, 0), seg=1))
+        if near:
+            b.add(X.slab("REAR FENDER", "body", strip, SIDE, *sorted((s * yi, s * (yb + .02))), 0))
+        b.add(X.slab("REAR FENDER", "blackpaint", strip + [0, .004], SIDE, *sorted((s * (yb if near else yi), s * yo)), pick(.004, 0, 0), seg=1))
         if near:
             face = np.concatenate([a + [0, .004], c[::-1]])
             b.add(X.slab("FENDER LIP", "blackpaint", face, SIDE, *sorted((s * (yo - .012), s * yo)), pick(.004, 0, 0), seg=1))
+        else:
+            continue
         # flaps of rubber hang from both its ends
         for p, way in ((a[0], -1), (a[-1], 1)):
             z1, z0 = p[1] + .06 * f.k, .47 * p[1] + .10
@@ -328,6 +333,15 @@ def steps(b, v, f, x0, x1, y, z0, zp, yf):
     t = .15 * k
     for s in BOTH:
         a, c = sorted((s * (yf - .03), s * yo))
+        if not near:                                                  # from far off: the deck, the box below it, one step
+            b.add(rbox("STEP DECK", "body", (x1 - x0 + .03 * k, c - a, t), ((x0 + x1 - .03 * k) / 2, (a + c) / 2, zd - t / 2), 0, 0))
+            a, c = sorted((s * (yf + .02), s * (yo - .24 * k)))
+            if c - a > .08:
+                b.add(rbox("TANK", "blackpaint", (x1 - x0, c - a, zd - t - .015 - z0 - .14 * k), ((x0 + x1) / 2, (a + c) / 2, (zd - t - .015 + z0 + .14 * k) / 2), 0, 0))
+            for x in (x0 + .06 * k, x1 - .05 * k):
+                b.add(rbox("STEP", "body", (.012, .11, zd - t - z0), (x, s * (yo - .05), (zd - t + z0) / 2), 0, 0))
+            b.add(rbox("STEP", "orange_plate", (x1 - x0 - .11 * k, .15, .032), ((x0 + x1) / 2, s * (yo - .05), z0 + .02), 0, 0))
+            continue
         b.add(X.pressed("STEP DECK", "body", [(x0 - .03 * k, a), (x1, a), (x1, c), (x0 - .03 * k, c)], .03 * k, TOP, zd - t, zd, .012, pick(5, 2, 1), pick(3, 1, 1)))
         if K.close():
             b.add(*(rbox("STEP TREAD", "body", (.018, (yo - yf) * .8, .008), (x, s * (yo + yf) / 2, zd + .003), 0, 0) for x in np.linspace(x0 + .04, x1 - .06, 8)))

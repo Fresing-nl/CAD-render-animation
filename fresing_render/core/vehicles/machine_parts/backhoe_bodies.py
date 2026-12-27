@@ -89,7 +89,7 @@ def body(look):
             b.add(X.slab("HOE PLATE", "chassis", rounded([(v.rear + .45 * k, u + .16 * k), (v.rear - .02, u + .16 * k), (v.rear - .02, u + .92 * k), (v.rear + .10 * k, u + .92 * k)], .02, pick(3, 1, 1)), SIDE, *sorted((q * (yf + .002), q * (yf + .022))), 0))
         # ---- the towers of the shovel's arms: a plate on both sides of each arm, a foot between them
         zl = az - .41 * s
-        o = rounded([(ax - .20 * k, zb - .16 * k), (ax + .24 * k, zb - .16 * k), (ax + .16 * s, zl + .06 * s), (ax + .115 * s, az + .02 * s), (ax + .06 * s, az + .15 * s), (ax - .09 * s, az + .15 * s), (ax - .13 * s, az), (ax - .20 * k, zl)], np.array([.03, .05, .3, .10, .06, .06, .2, .2]) * k, pick(7, 3, 1))
+        o = rounded([(ax - .20 * k, zb - .16 * k), (ax + .24 * k, zb - .16 * k), (ax + .16 * s, zl + .06 * s), (ax + .115 * s, az + .02 * s), (ax + .06 * s, az + .15 * s), (ax - .09 * s, az + .15 * s), (ax - .13 * s, az), (ax - .20 * k, zl)], np.array([.03, .05, .3, .10, .06, .06, .2, .2]) * (k if near else 0), pick(7, 3, 1))
         for q in BOTH:
             for y in (yh + .008, w + .062 * s) if near else (w + .062 * s,):
                 b.add(X.slab("ARM TOWER", "body", o, SIDE, *sorted((q * y, q * (y + .018 * k))), pick(.004, 0, 0), seg=1))
