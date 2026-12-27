@@ -28,11 +28,10 @@ def stub(v):
 
 # --------------------------------------------------------------------------------------------- rubber tracks
 def route(L, r):
-    """The track's inner line and what it runs round: [(x, z, radius)] from the front idler over the top to the sprocket and along the ground; r = half its height."""
-    d = LUG + .022                                                    # the belt with its bars
-    i = r * .74
-    p = r * .66
-    return d, [(0.0, d + i, i), (-L, 2 * r - d - p, p), (-L + .10 * r - .02, d + i * .62, i * .62)]
+    """The track's inner line and what it runs round: [(x, z, radius)] from the front idler over the top to the sprocket and along the ground; r = half its height.
+    Read from the side view of a track loader of 3.7 t, whose track is 0.78 m high."""
+    d, q = LUG + .022, r / .39                                        # the belt with its bars
+    return d, [(-.015 * q, .234 * q, .234 * q - d), (-L + .170 * q, 2 * r - .240 * q, .240 * q - d), (-L - .020 * q, .210 * q, .210 * q - d)]
 
 
 def belt_line(L, r, grow, n):
@@ -116,34 +115,45 @@ def tracks(v):
         ps += few(X.turned("HUB CAP", "castiron", [(0, 0), (q * .22, 0), (q * .20, .012), (0, .012)], 24).moved(t=(x, b * .72, z)))
     # rollers on the ground
     ra = .068 * r / .37
-    x0, x1 = xj + rj + ra * 1.25, xi - ri * .42 - ra
+    x0, x1 = xj + rj * .55 + ra, xi - ri * .55 - ra
     k = max(3, int((x1 - x0) / (2.35 * ra)) + 1)
     for x in np.linspace(x0, x1, k):
         for e in BOTH:
             ps.append(X.turned("ROLLER", "blackpaint", [(0, .060), (ra - .003, .060), (ra, .064), (ra, b * .74), (ra - .006, b * .78), (ra * .62, b * .78), (ra * .55, b * .74), (0, b * .74)] if K.close() else [(0, .060), (ra, .060), (ra, b * .78), (0, b * .78)], pick(30, 11, 5), 30).moved(np.diag([1.0, e, e * 1.0]), (x, 0, d + ra)))
         ps.append(tube("ROLLER PIN", "castiron", [(x, -.07, d + ra), (x, .07, d + ra)], ra * .30, pick(12, 6, 4)))
     zr = d + 2 * ra                                                   # over the rollers
-    # one roller holds the upper run up
-    zu = float(np.interp(-.46 * L, [xs, xi], [zs + rs, zi + ri]))
-    ps.append(X.turned("ROLLER", "blackpaint", [(0, -b * .55), (ra * .82, -b * .55), (ra * .82, b * .55), (0, b * .55)], pick(26, 10, 5), 30).moved(t=(-.46 * L, 0, zu - ra * .82)))
-    ps.append(rbox("ROLLER FOOT", "body", (.07, .05, zu - ra * .8 - zr - .05), (-.46 * L, -b * .66, (zu - ra * .8 + zr + .05) / 2), 0, 0))
-    ps.append(tube("ROLLER PIN", "castiron", [(-.46 * L, -b * .70, zu - ra * .82), (-.46 * L, -b * .50, zu - ra * .82)], ra * .4, pick(12, 6, 4)))
-    # the frame: a cast beam over the rollers with a skirt outside, an arm up to the body, a fork round the front idler
-    q = r / .37
-    f = rounded([(x0 + .01, zr - ra * .55), (xi - ri * .15, zr - ra * .55), (xi + .06, zi - .055), (xi + .06, zi + .055), (xi - ri - .02, zi + .070), (x0 + (x1 - x0) * .42, zr + .165 * q), (x0 + .01, zr + .165 * q)], [.035, .10, .05, .05, .25, .35, .05], pick(7, 3, 1))
+    # the frame: a welded box over the rollers that fills the track to just below its upper run, cut round the sprocket; the front idler in its fork
+    q = r / .39
+    top = lambda x, down: float(np.interp(x, [xs, xi], [zs + rs, zi + ri])) - down * q      # noqa: E731    below the upper run
+    xm = xs + (rs + .020 * q)
+    P = [(x0 - ra * .3, zr - ra * .75), (xi - .02 * q, zr - ra * .75), (xi + ri * .42, zi - .05 * q), (xi + ri * .42, zi + .05 * q), (xi - .02 * q, zi + .115 * q), (xi - .36 * q, top(xi - .36 * q, .085)), (xm + .05 * q, top(xm + .05 * q, .075)),
+         (xm - .01 * q, zs - .02 * q), (xs + .05 * q, zs - rs - .018 * q), (xj + rj * .3, zs - rs - .045 * q), (x0 - ra * .3, zr + .055 * q)]
+    f = rounded(P, [.03, .10, .04, .04, .10, .25, .05, .12, .10, .05, .05], pick(7, 3, 1))
+    pocket = rounded([(xi - .33 * q, zr + .035 * q), (xi - .10 * q, zr + .035 * q), (xi - .10 * q, zi + .050 * q), (xi - .33 * q, zi + .105 * q)], .035 * q, pick(6, 2, 1))
     for e in BOTH:
         a, c = sorted((e * (b * .80), e * (b * .80 + .014)))
-        if e > 0:                                                     # outside one sees rollers and idler: the skirt is cut up between
-            hole = [rounded([(x0 + (x1 - x0) * t0, zr + .025 * q), (x0 + (x1 - x0) * t1, zr + .025 * q), (x0 + (x1 - x0) * t1, zr + .110 * q), (x0 + (x1 - x0) * t0, zr + .110 * q)], .025 * q, pick(5, 2, 1)) for t0, t1 in ((.10, .34), (.44, .68))]
-        ps.append(X.slab("TRACK FRAME", "body", f, SIDE, a, c, pick(.004, 0, 0), seg=1, holes=hole if e > 0 else ()))
-    ps.append(X.slab("TRACK FRAME", "body", rounded([(x0 + .02, zr + .010), (xi - ri - .05, zr + .010), (xi - ri - .05, zr + .10 * q), (x0 + .02, zr + .10 * q)], .02, pick(4, 1, 1)), SIDE, -b * .80, b * .80, 0))
+        ps.append(X.slab("TRACK FRAME", "greypaint", f, SIDE, a, c, pick(.005, 0, 0), seg=pick(2, 1, 1)))
+    y1 = b * .80 + .014
+    ps.append(X.slab("TRACK FRAME", "greypaint", K.grown(f, -.020 * q), SIDE, -b * .80, b * .80, 0))
+    ps.append(X.pressed("FRAME COVER", "greypaint", K.grown(pocket, 0), 0, SIDE, y1 - .004, y1 + .008, .005, 1, pick(3, 1, 1)))
+    if K.close():
+        (cx0, cz0), (cx1, cz1) = pocket.min(0), pocket.max(0)
+        for x, z in ((cx0 + .03 * q, cz0 + .03 * q), (cx1 - .03 * q, cz0 + .03 * q), (cx0 + .035 * q, cz1 - .045 * q)):
+            ps += X.screw((x, y1 + .008, z), (0, 1, 0), .014, "zinc", washer=False)
+        for x in np.linspace(x0, x1, k):                              # the rollers' bolts through the frame
+            ps += X.screw((x, y1, zr - ra * .30), (0, 1, 0), .016, "zinc", washer=False)
+        ps.append(X.slab("TENSIONER", "dark", K.circle(xi - .46 * q, zr + .075 * q, .026 * q, 20), SIDE, y1 + .0005, y1 + .001, 0))
+    # one roller holds the upper run up, in front of the sprocket
+    xu = xm + .19 * q
+    zu = top(xu, 0)
+    ps.append(X.turned("ROLLER", "blackpaint", [(0, -b * .55), (ra * .62, -b * .55), (ra * .62, b * .55), (0, b * .55)], pick(26, 10, 5), 30).moved(t=(xu, 0, zu - ra * .64)))
     out = [q.moved(np.diag([1.0, s, 1.0]), (0, s * y0, 0)) if s > 0 else q.mirrored().moved(t=(0, -y0, 0)) for s in BOTH for q in ps]
     # the arms the frames hang on the body with
-    hb = v.width / 2 - w - .052
+    hb = min(v.width / 2 - w - .052, .40)
     for x in (x0 + .12, x1 - .10):
         for s in BOTH:
             ya, yb = sorted((s * (hb - .01), s * (y0 - b * .80 + .02)))
-            out.append(rbox("FRAME ARM", "chassis", (.13, yb - ya, .11), (x, (ya + yb) / 2, zr + .055), .012 if K.close() else 0, 1 if K.close() else 0))
+            out.append(rbox("FRAME ARM", "chassis", (.13, yb - ya, .11), (x, (ya + yb) / 2, zr + .085), .012 if K.close() else 0, 1 if K.close() else 0))
     m = Model(X.flat(out))
     m.boxes = [((L + 2 * r, w, 2 * r), (-L / 2, s * y0, r)) for s in BOTH]
     return m

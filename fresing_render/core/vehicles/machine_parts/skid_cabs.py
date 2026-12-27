@@ -16,18 +16,19 @@ from .earth_cabs import seat
 @dataclass(frozen=True)
 class Look:
     frame: str = "blackpaint"
-    roof: str = "body"
+    roof: str = "blackpaint"
     glass: bool = False
-    post: float = .058
-    lean: tuple = (.115, .030)                                         # how far the front and the rear post lean in at the top
-    bend: float = .060                                                # the windows' corners
-    crown: float = .032                                               # the roof's edge
-    grid: tuple = (.046, .060)                                        # the mesh: a hole's length and height
+    post: float = .092                                                # the front frame's width, seen from the side
+    lean: tuple = (.172, .078)                                        # how far the front and the rear post lean in under the roof
+    bend: float = .075                                                # the windows' corners
+    crown: float = .050                                               # the roof's edge
+    high: float = .062                                                # the roof's thickness
+    grid: tuple = (.046, .052)                                        # the mesh: a hole's length and height
     modern: bool = True
 
 
 OPEN, CLOSED = Look(), Look(glass=True)
-OLD = Look(frame="body", roof="body", post=.050, lean=(.02, .0), bend=.012, crown=.008, grid=(.066, .066), modern=False)
+OLD = Look(frame="body", roof="body", post=.060, lean=(.05, .0), bend=.012, crown=.008, high=.045, grid=(.066, .066), modern=False)
 
 
 class Cage:
@@ -35,101 +36,136 @@ class Cage:
     def __init__(self, v, look):
         self.k = look
         self.x0, self.x1 = v.seat[0] - v.room[0] / 2, v.seat[0] + v.room[0] / 2
-        self.w, self.z0, self.zf = v.room[1] / 2, v.deck, v.floor
+        self.w, self.z0, self.zf = v.room[1] / 2 - .003, v.deck, v.floor
         self.top = v.top
-        self.zr = v.top - .085                                        # under the roof
+        self.zr = v.top - look.high                                   # under the roof
         a, b = look.lean
-        self.side = [(self.x0, self.z0), (self.x1, self.z0), (self.x1 - a, self.zr), (self.x0 + b, self.zr)]
+        zk = self.z0 + .62 * (self.zr - self.z0)                      # up to here the back stands upright
+        self.rear = np.array([(self.x0, self.z0), (self.x0 + .016 * bool(b), zk), (self.x0 + b, self.zr)])
+        self.side = [(self.x0, self.z0), (self.x1, self.z0), (self.x1 - a, self.zr), (self.x0 + b, self.zr), (self.x0 + .016 * bool(b), zk)]
 
     def front(self, z):
         return self.x1 - self.k.lean[0] * (z - self.z0) / (self.zr - self.z0)
 
     def back(self, z):
-        return self.x0 + self.k.lean[1] * (z - self.z0) / (self.zr - self.z0)
+        return float(np.interp(z, self.rear[:, 1], self.rear[:, 0]))
 
     def window(self):
-        """The opening in a side."""
-        p, za, zb = self.k.post, self.z0 + (.20 if self.k.modern else .10), self.zr - .055
-        return [(self.back(za) + p, za), (self.front(za) - p * 1.05, za), (self.front(zb) - p * 1.05, zb), (self.back(zb) + p, zb)]
+        """The opening in a side: its lower edge falls to the front, as the arm before it does."""
+        p, m = self.k.post, self.k.modern
+        za, zc, zb = self.z0 + (.300 if m else .16), self.z0 + (.205 if m else .16), self.zr - (.052 if m else .05)
+        return [(self.back(za) + p * 1.15, za), (self.front(zc) - p, zc), (self.front(zb) - p, zb), (self.back(zb) + p * .85, zb), (self.back(zb - .22) + p * 1.05, zb - .22)]
+
+    def pane(self, grow=0.0):
+        n, b = pick(7, 3, 1), self.k.bend
+        o = rounded(self.window(), [b, b, b * 1.2, b, b * 2], n)
+        return K.grown(o, grow) if grow else o
+
+
+def hoop(c) -> tuple:
+    """The front frame's own plane: (frame, where it starts, how long it is)."""
+    a, b = np.array([c.front(c.z0), 0, c.z0]), np.array([c.front(c.zr), 0, c.zr])
+    u = (b - a) / np.linalg.norm(b - a)
+    return np.stack([[0, 1.0, 0], u, np.cross([0, 1.0, 0], u)], 1), a, float(np.linalg.norm(b - a))
 
 
 def frame(c) -> list:
-    """Two pressed sides, the header over the door, what holds them together behind and above."""
+    """Two pressed sides, the round frame one climbs in through, what holds them together behind."""
     L, out = c.k, []
-    n = pick(7, 3, 1)
-    o = rounded(c.side, [.012, .03, .05, .05], n)
-    win = rounded(c.window(), L.bend, n)
+    n = pick(8, 3, 1)
+    o = rounded(c.side, [.012, .012, .05, .08, .25], n)
     for s in BOTH:
-        out.append(X.slab("CAGE SIDE", L.frame, o, SIDE, *sorted((s * (c.w - .030), s * c.w)), pick(.006, 0, 0), seg=pick(2, 1, 1), holes=[win]))
-        if X.near():                                                  # the front post is a closed box: its inner half
-            za, zb = c.z0 + .01, c.zr - .01
-            p = L.post
-            out.append(X.slab("CAGE POST", L.frame, [(c.front(za) - p, za), (c.front(za) - .002, za), (c.front(zb) - .002, zb), (c.front(zb) - p, zb)], SIDE, *sorted((s * (c.w - .066), s * (c.w - .028))), pick(.006, 0, 0), seg=1))
-            out.append(X.slab("CAGE POST", L.frame, [(c.back(za) + .002, za), (c.back(za) + p * .8, za), (c.back(zb) + p * .8, zb), (c.back(zb) + .002, zb)], SIDE, *sorted((s * (c.w - .060), s * (c.w - .028))), 0))
-    xa = c.front(c.zr - .04)
-    out.append(rbox("CAGE HEADER", L.frame, (.050, 2 * c.w - .06, .085), (xa - .028, 0, c.zr - .043), .006 if K.close() else 0, 1 if K.close() else 0))
+        out.append(X.slab("CAGE SIDE", L.frame, o, SIDE, *sorted((s * (c.w - .032), s * c.w)), pick(.009, 0, 0), seg=pick(3, 1, 1), holes=[c.pane()]))
+        if X.near() and L.modern:                                     # a pressed field below the window
+            z0, zw = c.z0 + .035, c.z0 + .300
+            q = [(c.x0 + .06, z0), (c.front(z0) - .06, z0), (c.front(z0 + .1) - .07, z0 + .120), (c.x0 + .06, zw - .050)]
+            out.append(X.pressed("CAGE PANEL", L.frame, q, [.03, .03, .04, .04], SIDE, *sorted((s * (c.w - .010), s * (c.w + .005))), .005, pick(6, 2, 1), pick(3, 1, 1)))
+            out.append(X.slab("CAGE POST", L.frame, [(c.back(z0) + .004, z0), (c.back(z0) + .07, z0), (c.back(c.zr - .02) + .07, c.zr - .02), (c.back(c.zr - .02) + .004, c.zr - .02), (c.rear[1][0] + .004, c.rear[1][1])], SIDE, *sorted((s * (c.w - .062), s * (c.w - .030))), 0))
+    R, at, long = hoop(c)
+    w, r = c.w - .002, (.115 if L.modern else .02)
+    f, b = (.062 if L.modern else .045), (.075 if L.modern else .05)
+    outer = rounded([(-w, 0), (w, 0), (w, long), (-w, long)], [0, 0, r, r], pick(10, 4, 1))
+    inner = rounded([(-w + f, -.05), (w - f, -.05), (w - f, long - b), (-w + f, long - b)], [0, 0, r * .72, r * .72], pick(9, 3, 1))
+    ring = K.cross(outer) - K.cross(inner)
+    out.append(K.sheet("CAGE FRONT", L.frame, ring, K.FLAT, -.050, .004, pick(.012, 0, 0), seg=pick(3, 1, 1)).moved(R, at))
     out.append(rbox("CAGE HEADER", L.frame, (.040, 2 * c.w - .06, .075), (c.back(c.zr - .04) + .022, 0, c.zr - .038), 0, 0))
     return out
 
 
 def mesh(c) -> list:
-    """The mesh in the sides: flat bars, their holes higher than long."""
+    """The mesh in the sides: flat bars that end in the window's frame."""
     q = np.array(c.window())
-    out, (gx, gz) = [], c.k.grid
+    gx, gz = c.k.grid
     if not X.near():
         gx, gz = .30, .30
     elif not K.close():
         gx, gz = gx * 2, gz * 2
-    za, zb = q[0][1], q[2][1]
-    t = .004
-    a, b = pick((.013, .011), (.022, .018), (.05, .05))
-    x_of = lambda z: (c.back(z) + c.k.post - .012, c.front(z) - c.k.post * 1.05 + .012)      # noqa: E731
-    lo, hi = x_of(za), x_of(zb)
-    nx, nz = max(2, round((lo[1] - lo[0]) / gx)), max(2, round((zb - za) / gz))
-    for s in BOTH:
-        y = s * (c.w - .016)
-        for i in range(1, nx):                                        # upright ones follow the posts
-            f = i / nx
-            x0, x1 = lo[0] + f * (lo[1] - lo[0]), hi[0] + f * (hi[1] - hi[0])
-            out.append(plate("MESH", "blackpaint", [(x0 - a / 2, za - .012), (x0 + a / 2, za - .012), (x1 + a / 2, zb + .012), (x1 - a / 2, zb + .012)], SIDE, y - t / 2, y + t / 2, 0))
-        for i in range(1, nz):
-            z = za + (zb - za) * i / nz
-            x0, x1 = x_of(z)
-            out.append(rbox("MESH", "blackpaint", (x1 - x0, t * .8, b), ((x0 + x1) / 2, y, z), 0, 0))
+    win = K.cross(c.pane(.012))
+    (xa, za), (xb, zb) = q.min(0), q.max(0)
+    a, b = pick((.012, .011), (.020, .018), (.05, .05))
+    m = -c.k.lean[0] / (c.zr - c.z0)                                  # the upright ones lean as the front post does
+    out = []
+    lines = [([(x - a / 2, za - .02), (x + a / 2, za - .02), (x + a / 2 + m * (zb - za + .04), zb + .02), (x - a / 2 + m * (zb - za + .04), zb + .02)], 0) for x in np.arange(xb, xa - .1, -gx)]
+    lines += [([(xa - .05, z - b / 2), (xb + .05, z - b / 2), (xb + .05, z + b / 2), (xa - .05, z + b / 2)], 1) for z in np.arange(zb - gz * .6, za, -gz)]
+    for o, k in lines:
+        for p in (K.cross(o) ^ win).simplify(.004).to_polygons():
+            if abs(K.cross(p).area()) < 2e-4:
+                continue
+            for s in BOTH:
+                y = s * (c.w - .018 - .003 * k)
+                out.append(plate("MESH", "blackpaint", p, SIDE, y - .0018, y + .0018, 0))
     return [X.whole(out)] if out else []
 
 
 def roof(c) -> list:
-    """A pressed roof: round at its rim, a raised field in the middle, a lip over the door."""
+    """A pressed roof: thin, round at its rim, its front edge a bow; two ribs, a window to look up at the tool, the visor over the door."""
     L = c.k
-    a, b = c.back(c.zr) - .020, c.front(c.zr) + (.060 if L.modern else .015)
-    w = c.w + (.012 if L.modern else .004)
-    P = [(a, -w), (b, -w), (b, w), (a, w)]
-    r = [.05, .09, .09, .05] if L.modern else .012
+    a, b = c.back(c.zr) - .010, c.front(c.zr) + (.125 if L.modern else .03)
+    w = c.w + (.004 if L.modern else .012)
+    z0, z1 = c.zr - .014, c.top - (.008 if L.modern else .014)
+    if L.modern:
+        P, r = [(a, -w), (b - .070, -w), (b - .012, -w * .62), (b, 0), (b - .012, w * .62), (b - .070, w), (a, w)], [.07, .10, .35, 1.6, .35, .10, .07]
+    else:
+        P, r = [(a, -w), (b, -w), (b, w), (a, w)], .012
     e = L.crown
-    z0, z1 = c.zr - .012, c.top - .014
-    out = [X.pressed("ROOF", L.roof, P, r, TOP, z0, z1, (.006, e), pick(10, 4, 1), pick(7, 3, 1))]
-    if X.near():
-        q = [(a + .13, -w + .12), (b - .16, -w + .12), (b - .16, w - .12), (a + .13, w - .12)]
-        out.append(X.pressed("ROOF FIELD", L.roof, q, .05 if L.modern else .02, TOP, z1 - .010, c.top, (0, .012), pick(8, 3, 1), pick(4, 2, 1)))
-        out.append(X.slab("HEADLINER", "headliner", [(a + .06, -c.w + .05), (b - .10, -c.w + .05), (b - .10, c.w - .05), (a + .06, c.w - .05)], TOP, z0 - .008, z0 - .001, 0))
-        for s in BOTH:                                                # the ears it is lifted by
-            out += few(X.slab("LIFTING EYE", L.frame, rounded([(a + .055, c.zr - .03), (a + .135, c.zr - .03), (a + .135, c.top - .012), (a + .055, c.top - .012)], .02, 4), SIDE, *sorted((s * (w - .004), s * (w + .008))), .002, holes=[K.circle(a + .095, c.top - .046, .014, 14)]))
+    out = [X.pressed("ROOF", L.roof, P, r, TOP, z0, z1, (.004, e), pick(10, 4, 1), pick(7, 3, 1))]
+    if not X.near():
+        return out
+    if L.modern:
+        for s in BOTH:                                                # ribs
+            out.append(X.pressed("ROOF RIB", L.roof, [(a + .10, s * w * .74 - .022), (b - .30, s * w * .74 - .022), (b - .30, s * w * .74 + .022), (a + .10, s * w * .74 + .022)], .021, TOP, z1 - .012, c.top, (0, .007), pick(7, 3, 1), pick(3, 1, 1)))
+        xa, xb, y = b - .60, b - .28, w * .56
+        out.append(X.slab("ROOF WINDOW", "seal", rounded([(xa, -y), (xb, -y), (xb, y), (xa, y)], .05, pick(6, 2, 1)), TOP, z1 - .004, z1 + .004, pick(.003, 0, 0), seg=1))
+        out.append(X.slab("ROOF WINDOW", "gloss", rounded([(xa + .014, -y + .014), (xb - .014, -y + .014), (xb - .014, y - .014), (xa + .014, y - .014)], .038, pick(6, 2, 1)), TOP, z1 + .003, z1 + .0055, 0))
+        # the visor: under the roof's bow, slanted back to the door's frame
+        zv, x = c.zr - (.080 if L.glass else .150), c.front(c.zr)          # the glass door needs the room below
+        o = rounded([(c.front(zv) - .004, zv + .004), (c.front(zv) + .020, zv), (x + .085, zv + .070), (x + .112, c.zr + .004), (x - .02, c.zr + .004)], [0, .008, .03, .02, 0], pick(5, 2, 1))
+        for s in BOTH:                                                # at both ends, a lamp in each; between them it is a narrow strip
+            out.append(X.slab("VISOR", L.roof, o, SIDE, *sorted((s * (c.w - .012), s * (c.w - .185))), pick(.008, 0, 0), seg=pick(3, 1, 1)))
+        o = rounded([(x - .02, c.zr - .040), (x + .050, c.zr - .040), (x + .110, c.zr + .004), (x - .02, c.zr + .004)], [0, .01, .02, 0], pick(4, 1, 1))
+        out.append(X.slab("VISOR", L.roof, o, SIDE, -c.w + .18, c.w - .18, 0))
+    else:
+        out.append(X.pressed("ROOF FIELD", L.roof, [(a + .13, -w + .12), (b - .16, -w + .12), (b - .16, w - .12), (a + .13, w - .12)], .02, TOP, z1 - .010, c.top, (0, .012), pick(8, 3, 1), pick(4, 2, 1)))
+    out.append(X.slab("HEADLINER", "headliner", [(a + .06, -c.w + .05), (c.front(c.zr) - .06, -c.w + .05), (c.front(c.zr) - .06, c.w - .05), (a + .06, c.w - .05)], TOP, z0 - .008, z0 - .001, 0))
     return out
 
 
 def lamps(m, c):
-    """Two lamps under the roof's lip in front, one each side behind."""
+    """Two lamps let into the visor, one each side behind under the roof."""
     L = c.k
-    size = (.115, .080, .050) if L.modern else (.105, .105, .060)
+    size = (.112, .062, .045) if L.modern else (.105, .105, .060)
+    x = c.front(c.zr)
     for s in BOTH:
         d = "L" if s > 0 else "R"
-        z = c.zr - .055
         with X.level("light" if K.light() else "near" if not K.close() else "close"):
-            K.work_lamp(m, f"work_front.{d}", (c.front(z) + .070, s * (c.w - .085), z), (1, 0, -.16), size, bow=False)
-            K.work_lamp(m, f"work_rear.{d}", (c.back(z) - .066, s * (c.w - .085), z), (-1, 0, -.25), size, bow=False)
+            if L.modern:
+                K.work_lamp(m, f"work_front.{d}", (x + .100, s * (c.w - .098), c.zr - .040), (1, 0, -.42), size, bow=False)
+                K.work_lamp(m, f"work_rear.{d}", (c.back(c.zr) - .052, s * (c.w - .115), c.zr - .052), (-1, 0, -.25), size, bow=False)
+            else:
+                K.work_lamp(m, f"work_front.{d}", (x + .070, s * (c.w - .085), c.zr - .062), (1, 0, -.16), size, bow=False)
+                K.work_lamp(m, f"work_rear.{d}", (c.back(c.zr) - .066, s * (c.w - .085), c.zr - .062), (-1, 0, -.25), size, bow=False)
         if X.near():
-            m.parts += [rbox("LAMP FOOT", "blackpaint", (.060, .040, .020), (c.front(z) + .010, s * (c.w - .085), z), 0, 0), rbox("LAMP FOOT", "blackpaint", (.060, .040, .020), (c.back(z) - .010, s * (c.w - .085), z), 0, 0)]
+            m.parts += [rbox("LAMP FOOT", "blackpaint", (.040, .040, .020), (c.back(c.zr) - .010, s * (c.w - .115), c.zr - .052), 0, 0), *([] if L.modern else [rbox("LAMP FOOT", "blackpaint", (.060, .040, .020), (x + .010, s * (c.w - .085), c.zr - .062), 0, 0)])]
 
 
 def inside(m, c, v):
@@ -165,12 +201,12 @@ def inside(m, c, v):
             R = np.stack([K.unit(.84, 0, .54), [0, 1.0, 0], K.unit(-.54, 0, .84)], 1)
             out.append(X.slab("PEDAL", "rubber", rounded([(-.11, -.050), (.11, -.050), (.11, .050), (-.11, .050)], .012, pick(4, 1, 1)), K.FLAT, 0, .012, 0).moved(R, at))
             out += few([rbox("PEDAL RIB", "rubber", (.007, .080, .005), (d, 0, .014), 0, 0).moved(R, at) for d in np.linspace(-.09, .09, 8)], rbox("PEDAL", "blackpaint", (.03, .03, .06), at + [0, 0, -.025], 0, 0))
-        for s in BOTH:                                                # what one pulls oneself in by
-            za, zb = c.z0 + .28, c.z0 + .60
-            y = s * (c.w - .066)
-            P = [(c.front(za) - .030, y, za), (c.front(za) - .030, y - s * .045, za + .02), (c.front(zb) - .030, y - s * .045, zb - .02), (c.front(zb) - .030, y, zb)]
+        for s in BOTH if not L.glass else ():                         # the bows one pulls oneself in by, on the front frame
+            za, zb = c.z0 + .42, min(c.z0 + .98, c.zr - .10)
+            y = s * (c.w - .032)
+            P = [(c.front(za) - .010, y, za), (c.front(za) + .058, y, za + .012), (c.front(za + .27) + .062, y, za + .27), (c.front(zb) + .060, y, zb), (c.front(zb) - .010, y, zb)]
             from ..machines import bent
-            out.append(tube("GRAB RAIL", "blackpaint", bent(P, .02, pick(6, 4, 1)), .010, pick(10, 6, 3)))
+            out.append(tube("GRAB RAIL", "blackpaint", bent(P, .03, pick(6, 4, 1)), .0115, pick(12, 6, 3)))
     # the bar over the lap: on two hinges beside the seat's back, it comes down with a pad in the middle
     p = (c.x0 + .30, z + .40)
     y = c.w - .085
@@ -191,16 +227,15 @@ def panes(m, c, v):
     """The closed one: a pane before the mesh on both sides, one behind, the glass door hung on the left post."""
     out = []
     n = pick(6, 3, 1)
-    q = c.window()
     for s in BOTH:
-        o, y = rounded(np.array([(p[0], p[1]) for p in q]), c.k.bend, n), s * (c.w + .003 * s)
+        o, y = c.pane(-.003), s * (c.w - .030)
         w = (np.stack([[-s, 0, 0], [0, 0, 1.0], [0, s, 0]], 1).astype(float), np.array([0, y, 0]))
         if s > 0:                                                     # seen from the left: its own x runs back
             o = K._ccw(o * [-1, 1])
         out += X.pane("SIDE", o, w)
     m.parts += out
     # the door: a sheet bent to the opening's edge, glass over nearly all of it
-    za, zb = v.floor + .095, c.zr - .10
+    za, zb = v.floor + .095, c.zr - .088
     xa = lambda z: c.front(z) + .012 if z > c.z0 else c.x1 + .012 + (v.nose - .05 - c.x1) * (c.z0 - z) / (c.z0 - v.floor - .075)      # noqa: E731
     w = c.w - .010
     zk = c.z0 + .02
@@ -240,8 +275,8 @@ def panes(m, c, v):
 
 def rear_pane(c) -> list:
     """The pane behind the head, that one can kick out."""
-    za, zb = c.z0 + .42, c.zr - .10
-    w = c.w - .075
+    za, zb = c.z0 + .62 * (c.zr - c.z0), c.zr - .075
+    w = c.w - .080
     d = np.array([c.back(zb) - c.back(za), 0, zb - za])
     long = np.linalg.norm(d)
     u = d / long
