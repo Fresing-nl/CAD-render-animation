@@ -170,6 +170,9 @@ def ground_row(scene, load, force: bool = False):
     key = _ground_key(scene, load)
     if key is None:
         return None
+    from . import lifting_landing
+    if lifting_landing.standing(load):             # task 0852m: the film shows it on the ground now
+        return None
     if not force and _GROUND["key"] == key:
         return _GROUND["row"]
     if force:
@@ -224,8 +227,9 @@ def _live_rows(scene, crane, load, force, now):
     if _LIVE["key"] == key and _LIVE["rows"] is not None:
         return _LIVE["rows"]
     try:
+        from . import lifting_landing
         lifting.check_joints(scene, crane)
-        rows = checks(scene, crane, load, clearance=False, plan_key=key[1]).at(lifting.values(scene, crane))
+        rows = checks(scene, crane, load, clearance=False, plan_key=key[1]).at(lifting_landing.values(scene, crane))
         from . import lifting_zones                  # task 0349: once the pose stands still
         rows.append(lifting_zones.live_row(scene, crane, load, key, force=force))
         gnd = ground_row(scene, load, force=force)   # task 0490: only when red
@@ -339,9 +343,22 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     rig = lifting.rig_of(crane)
     data = lifting.item_at(lifting.path_of(crane)).data
     m = lifting.load_mass(scene, load)[0] * float(load.contingency) if load is not None else 0.0
-    pr = P.propose(rig, data, lifting.values(scene, crane), lifting.to_model(crane, world),
-                   L.path_clearance * 1000.0, lifting.charts_of(crane), lifting.setup(scene, crane), load_kg=m,
-                   hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane), speeds=speeds_of(scene, crane))
+    speeds = speeds_of(scene, crane)
+
+    def way(values, to, least=None):
+        return P.propose(rig, data, values, lifting.to_model(crane, to), L.path_clearance * 1000.0, lifting.charts_of(crane),
+                         lifting.setup(scene, crane), load_kg=m, hook_block_kg=lifting.hook_block_kg(crane),
+                         boom_m=lifting.boom_kept(crane), speeds=speeds, least_mm=least)
+    way.speeds, way.load_kg = speeds, m
+    ends = None
+    if load is not None and load.rig_state == "HUNG" and load.hung_on == crane.name and lifting.load_parts(load):
+        from . import lifting_landing                      # task 0852m: from the ground to the ground
+        with SEA.level(scene):
+            pr, ends = lifting_landing.work_out(scene, crane, load, rig, L.set_down, way)
+        pr.notes += [n for n in ends.notes if n not in pr.notes]
+    else:
+        pr = way(lifting.values(scene, crane), world)
+        pr.least = P.least_seconds(rig, pr.steps, lifting.values(scene, crane), speeds)
     if other:
         pr.notes.append(f"{other}.")
     if not pr.ok:
@@ -349,9 +366,16 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
         L.message = f"Lift path: {pr.reason}"
         return pr
     a = _write(scene, crane, load, pr)
+    if ends is not None and len(a.blocks):
+        a.blocks[0].lift_ground = ends.text(crane, load)
+    from . import lifting_film
+    if scene.fresing.lift_film_s > 0.0:
+        short = lifting_film.retime(scene)
+        if short:
+            pr.notes.append(short)
     L.path_anim = a.name
     L.path_result = ""
-    secs = sum(s.seconds for s in pr.steps)
+    secs = lifting_film.numbers(a)[2] - float(a.tail) if len(a.blocks) else 0.0
     from .lifting_plan import PIECE
     n = len({PIECE.sub("", st.label) for st in pr.steps})      # a long luff / telescope in pieces is ONE step (0483 B7 row 6)
     L.message = (f"Lift path: {n} step{'s' if n != 1 else ''} ({len(a.blocks)} joint moves), {secs:.0f} s, in the animation "
@@ -384,7 +408,7 @@ def _write(scene, crane, load, pr):
     p = lifting.prefix(crane)
     role = {n: r for r, n in lifting.rig_of(crane).role.items()}
     t = 0.0
-    for st in pr.steps:
+    for st, least in zip(pr.steps, pr.least or [0.0] * len(pr.steps)):
         found = [(name, v, joints.find(scene, p + name)) for name, v in st.values.items()]
         found = [(name, v, j) for name, v, j in found if j is not None]
         for name, v, j in found:
@@ -394,7 +418,13 @@ def _write(scene, crane, load, pr):
             b.joint = j.name
             b.start, b.duration = round(t, 2), st.seconds
             b.easing = st.easing
-            b.use_from = True
+            b.lift_base, b.lift_least = st.seconds, least
+            b.use_from = name not in st.before
+            if not b.use_from:                              # (task 0852m: lower than where the hook hangs now)
+                if j.kind == "ROTATE":
+                    b.from_angle = math.radians(st.before[name])
+                else:
+                    b.from_dist = st.before[name] / 1000.0
             if j.kind == "ROTATE":
                 b.to_angle = math.radians(v)
             else:
@@ -428,6 +458,9 @@ def use_animation(scene, name: str) -> None:
 # ---------------------------------------------------------------------------------------------------------------------
 # along the path
 
+LATER = ("machine_ramp", "lift_ground", "lift_base", "lift_least")       # steps' settings newer than the checks (0856e, 0852m)
+
+
 def _fp(anim) -> str:
     """The animation's steps as text: a change of a step makes the checks out of date."""
     rows = []
@@ -437,7 +470,7 @@ def _fp(anim) -> str:
             if p.identifier in ("rna_type", "ramp_typed") or p.type in ("POINTER", "COLLECTION"):
                 continue
             v = getattr(b, p.identifier)
-            if p.identifier == "machine_ramp" and not v:       # (task 0856e: not there when older checks were made)
+            if p.identifier in LATER and not v:                # (not there when older checks were made)
                 continue
             row.append(round(v, 6) if isinstance(v, float) else (tuple(v) if hasattr(v, "__len__") and
                                                                   not isinstance(v, str) else v))
@@ -480,8 +513,11 @@ def reader(scene, crane):
         curves[name] = (fc, f)
         keys |= {float(k.co[0]) for k in fc.keyframe_points}
 
+    from . import lifting_landing
+    free = lifting_landing.clipped(scene, crane)       # task 0852m: while the load stands, as when it comes free
+
     def at(frame: float) -> dict:
-        out = dict(still)
+        out, frame = dict(still), free(frame)
         for n, (fc, f) in curves.items():
             out[n] = float(fc.evaluate(frame)) * f
         return out

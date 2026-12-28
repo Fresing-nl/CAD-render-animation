@@ -759,6 +759,90 @@ def ordered(worst: dict) -> list:
     return sorted(worst.values(), key=lambda r: (ORDER.index(r.id) if r.id in ORDER else len(ORDER), r.id))
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0852m: off what it stands on, and down again; the film's length
+
+CREEP = 100.0                      # mm/s: the hook while the slings go tight and while the load is put down
+CREEP_S = 3.0                      # s: … at least this long, so that it is seen
+TAKE, PUT = "Take the load", "Set down"
+SHORT_S = 0.3                      # s: no step is made shorter than this
+
+
+def at_height(rig: LR.Rig, values: dict, z: float, charts=(), setup: dict | None = None, load_kg: float = 0.0,
+              hook_block_kg: float = 0.0, boom_m: float | None = None) -> dict | None:
+    """The joint values with the hook straight above or below where it is, at the height ``z`` (mm along the up axis): the
+    hoist alone, or the boom where the hook is fixed to it. None: it cannot go there."""
+    cur = {k: float(v) for k, v in values.items()}
+    hoist = rig.role["hoist"]
+    frame = getattr(rig, "frame", False)
+    lo, hi = rig.hoist_range(cur) if frame else rig.solve_range(hoist)
+    up = rig.up
+    if hi - lo < 1e-6:
+        p = rig.hook(cur)
+        a = LR.hook_to(rig, p + (z - float(p @ up)) * up, cur, charts, setup, load_kg=load_kg,
+                       hook_block_kg=hook_block_kg, boom_m=boom_m)
+        return dict(cur, **a.values) if a.ok else None
+    v = float(rig.hook(dict(cur, **{hoist: 0.0})) @ up) - z if frame else _hoist_for(rig, cur, z)
+    return dict(cur, **{hoist: v}) if lo - 1e-6 <= v <= hi + 1e-6 else None
+
+
+def _moved(a: dict, b: dict) -> dict:
+    return {n: v for n, v in b.items() if abs(v - a.get(n, 0.0)) > 1e-3}
+
+
+def _creep(rig: LR.Rig, a: dict, b: dict, speeds: dict | None) -> float:
+    way = abs(float((rig.hook(b) - rig.hook(a)) @ rig.up))
+    return _known(a, _moved(a, b), speeds, "SMOOTH", round(max(CREEP_S, way / CREEP), 1))
+
+
+def with_ground(rig: LR.Rig, pr: Proposal, before: dict, free: dict, after: dict, speeds: dict | None = None) -> Proposal:
+    """The proposal ``pr`` – from ``free``, the hook just high enough for the load to hang free, to the same above the
+    set-down point – with its two ends on the ground: from ``before`` (the load stands, its slings are slack) and to
+    ``after``."""
+    first, last = _moved(before, free), _moved(pr.end, after)
+    steps = list(pr.steps)
+    if first:
+        steps.insert(0, Step("take", TAKE, first, _creep(rig, before, free, speeds), before={n: before[n] for n in first}))
+    if last:
+        steps.append(Step("put", PUT, last, _creep(rig, pr.end, after, speeds)))
+    return Proposal(True, steps, pr.reason, pr.notes, dict(pr.end, **last))
+
+
+def least_seconds(rig: LR.Rig, steps, start: dict, speeds: dict | None = None) -> list:
+    """Per step the shortest it may last: no joint faster than its real speed where that is known, the others not faster than
+    the usual ``SPEEDS`` – nor faster than the step was proposed with."""
+    roles = {v: k for k, v in rig.role.items()}
+    now, out = dict(start), []
+    for st in steps:
+        now.update(st.before)
+        s = SHORT_S
+        for n, v in st.values.items():
+            if not (speeds and speeds.get(n, 0.0) > 0.0):
+                sp = SPEEDS.get(roles.get(n, "travel"), SPEEDS["hoist"])
+                s = max(s, abs(float(v) - float(now.get(n, 0.0))) / sp)
+        out.append(min(st.seconds, _known(now, st.values, speeds, st.easing, round(s, 2))))
+        now.update(st.values)
+    return out
+
+
+def spread(base, least, total: float) -> tuple:
+    """(the steps' seconds for a film whose steps last ``total`` s together, does that go?): every step longer or shorter by
+    the same factor, none under its ``least``. Too short a total gives the shortest that goes."""
+    base, least = [float(x) for x in base], [float(x) for x in least]
+    if not base or total <= 0.0:
+        return base, True
+    if total <= sum(least) + 1e-6:
+        return least, total > sum(least) - 0.05
+    lo, hi = 0.0, total / max(1e-9, min(base))
+    for _ in range(80):
+        k = (lo + hi) / 2.0
+        if sum(max(m, k * b) for b, m in zip(base, least)) < total:
+            lo = k
+        else:
+            hi = k
+    return [max(m, hi * b) for b, m in zip(base, least)], True
+
+
 def worst_so_far(moments, t: float) -> str:
     """The worst status of the moments up to ``t`` (the data box)."""
     s = [st for tt, st in moments if tt <= t + 1e-9]
@@ -779,6 +863,7 @@ class Step:
     values: dict                   # joint (file name) -> value at the step's end (deg / mm)
     seconds: float
     easing: str = "SMOOTH"         # the animation step's motion (SMOOTH, LINEAR, EASE_IN, EASE_OUT)
+    before: dict = field(default_factory=dict)    # the values it starts from, where they are not the ones shown now (0852m)
 
 
 @dataclass
@@ -788,6 +873,7 @@ class Proposal:
     reason: str = ""
     notes: list = field(default_factory=list)
     end: dict = field(default_factory=dict)       # the joints' values at the end
+    least: list = field(default_factory=list)     # per step the shortest it may last, s (task 0852m)
 
 
 SUB = 6                            # a luff / telescope move in this many pieces: the hook keeps its height (± a few cm)
@@ -878,7 +964,7 @@ def _boom_way(rig, now: dict, B, length: float | None, kind: str, label: str, kw
     return steps, q
 
 
-def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m) -> Proposal:
+def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m, least_mm: float | None = None) -> Proposal:
     """Task 0833e: the steps with the hook that is fixed to the boom's end: the boom raises the load clear, slews, brings it
     over the set-down point at that height and lowers it."""
     up = rig.up
@@ -888,6 +974,8 @@ def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m) 
         return Proposal(False, reason=end.reason)
     length = rig.boom_length(dict(cur, **end.values))
     notes = ["The hook is fixed to the boom's end: the boom raises and lowers the load, no rope runs."]
+    if least_mm is not None:                                # task 0852m: over at least this high
+        clearance = max(clearance, float(least_mm) - max(float(pick @ up), float(T @ up)))
     z = max(float(pick @ up), float(T @ up)) + max(clearance, 0.0)
     out = None
     for share in (1.0, 0.5, 0.25, 0.1):                     # as high as the boom gets there
@@ -934,15 +1022,15 @@ def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m) 
 
 def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float = 2000.0, charts=(),
             setup: dict | None = None, load_kg: float = 0.0, hook_block_kg: float = 0.0,
-            boom_m: float | None = None, speeds: dict | None = None) -> Proposal:
+            boom_m: float | None = None, speeds: dict | None = None, least_mm: float | None = None) -> Proposal:
     """Steps from the hook where it is (the pick) to ``target`` (model frame, mm: where the hook ends). The hook goes
     up ``clearance_mm`` above the higher of the two first (the boom helps when the hoist is at its top) and keeps that
     height while the crane slews, luffs and telescopes (in ``SUB`` pieces) and travels, then lowers. A target straight
     below or above the hook: the hoist only. ``speeds``: joint (file name) -> the real crane's speed (°/s, mm/s) where it
-    is known; the others go at the usual ``SPEEDS``."""
+    is known; the others go at the usual ``SPEEDS``. ``least_mm``: the hook goes over at least this high (task 0852m)."""
     if getattr(rig, "frame", False):                        # task 0858b: an A-frame: up, tilt, down
         from . import lifting_frame
-        return lifting_frame.propose(rig, values, target, clearance_mm, speeds)
+        return lifting_frame.propose(rig, values, target, clearance_mm, speeds, least_mm)
     cur = {k: float(v) for k, v in values.items()}
     T = np.asarray(target, float)
     up = rig.up
@@ -957,7 +1045,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     level = (T - pick) - float((T - pick) @ up) * up
     if hi - lo < 1e-6:                                      # task 0833e: a hook fixed to the boom's end, no rope to pay out
         return _propose_fixed(rig, cur, T, pick, float(clearance_mm), dict(
-            charts=charts, setup=setup, load_kg=load_kg, hook_block_kg=hook_block_kg), boom_m)
+            charts=charts, setup=setup, load_kg=load_kg, hook_block_kg=hook_block_kg), boom_m, least_mm)
     if float(np.linalg.norm(level)) < STRAIGHT_MM:          # straight down (or up): the hoist only
         v = _hoist_for(rig, cur, zt)
         if not lo - 1e-6 <= v <= hi + 1e-6:
@@ -967,7 +1055,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
         st = Step("lower" if zt < h0 else "hoist", "Lower" if zt < h0 else "Hoist", nxt, _seconds(rig, cur, nxt, speeds))
         now = dict(cur, **nxt)
         return Proposal(True, [st] if abs(v - cur.get(hoist, 0.0)) > 1.0 else [], "", notes, now)
-    z_clear = max(h0, zt) + max(float(clearance_mm), 0.0)
+    z_clear = max(max(h0, zt) + max(float(clearance_mm), 0.0), -math.inf if least_mm is None else float(least_mm))
     steps = []
     now = dict(cur)
     # 1. hoist clear (the boom raises the rest when the hoist is at its top)
