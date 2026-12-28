@@ -19,7 +19,7 @@ import time
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from ..core import lifting_multi_sea as core
 from ..core import lifting_sea as LS
@@ -31,6 +31,7 @@ BUILT = "fr_multi_sea_built"       # on the first one while built: the settings 
 TOL_M, TOL_Q = 0.0003, 2e-5        # how far the thinned keys may lie from the sums (m; a part of a quaternion)
 TAKE_UP = 4.0                      # s: over which waiting winches take up the motion once the load hangs, and let go before it stands
 SLOW = 0.2                         # s: the 3-D hang (cables of three cranes, spreaders) is worked out this often in a film
+SLOW_POSED = 0.5                   # s: … and this often while posing
 RESTS = 1e-6
 CHANNELS = tuple(("delta_location", i) for i in range(3)) + tuple(("delta_rotation_quaternion", i) for i in range(4))
 
@@ -72,7 +73,7 @@ class _Stand:
             return
         self.sh = W._ship_of_rig(scene, rig)
         self.key = _side_of(self.sh) + (":LEVEL" if self.level else "")
-        self.name = self.sh.name if self.sh is not None else "the vessel"
+        self.name = (self.sh.name if self.sh is not None else "the vessel") + (" (kept level)" if self.level else "")
 
     def ride(self, scene, t, sails: bool):
         if self.key == core.STILL:
@@ -138,16 +139,26 @@ def _of_crane(scene, crane) -> list:
 
 
 def mates(scene, crane) -> list:
-    """[(crane, hoist joint)]: the other cranes that stand on the same vessel and hold the same load."""
+    """[(crane, hoist joint)]: the other cranes that stand on the same vessel and hold the same load – and theirs in turn, when a
+    crane is in more than one lift: all of them give one rope."""
+    out, ask = {crane.name: None}, [crane]
+    while ask:
+        for c, j in _mates(scene, ask.pop()):
+            if c.name not in out:
+                out[c.name] = (c, j)
+                ask.append(c)
+    return [x for x in out.values() if x is not None]
+
+
+def _mates(scene, crane) -> list:
+    out = []
     for it in _of_crane(scene, crane):
         got = _cranes(scene, it)
         mine = next((st for c, _j, st in got if c.name == crane.name), None)
         if mine is None or mine.key == core.STILL or mine.why:
             continue
-        out = [(c, j) for c, j, st in got if c.name != crane.name and st.key == mine.key]
-        if out:
-            return out
-    return []
+        out += [(c, j) for c, j, st in got if c.name != crane.name and st.key == mine.key]
+    return out
 
 
 def why(scene, crane) -> str:
@@ -156,6 +167,11 @@ def why(scene, crane) -> str:
         got = core.agree(sides(scene, it))
         if got:
             return got
+    W = _winches()
+    for c, j in mates(scene, crane):
+        got = W.own_state(scene, c, j)
+        if got:
+            return f"{c.name} holds the same load, and its winch cannot work along ({got})"
     return ""
 
 
@@ -190,7 +206,7 @@ def _under(scene, p, stands) -> "_Stand | None":
     from . import vessel_sail as VS
     ships = [st for st in stands if st.key != core.STILL and not st.why]
     if len(VS.ships(scene)):
-        uid = VS._under([(sh, VS.hull(scene, sh)) for sh in VS.ships(scene)], p)
+        uid = VS._under([(sh, VS.hull(scene, sh)) for sh in VS.ships(scene)], Vector([float(x) for x in p[:3]]))
         return next((st for st in ships if st.sh is not None and st.sh.uid == uid), None)
     h = VM.hull(scene)
     if h is None or not ships:
@@ -245,30 +261,38 @@ def _share(scene, it, lift, frames: int | None):
 def engaged(scene, crane, frames: int | None = None):
     """How much of its rope the winch of ``crane`` gives: 1, or – while the load it holds still stands on something that moves
     otherwise than what the winch holds against – 0, taken up over ``TAKE_UP`` s once the load hangs. Of a film (``frames``): one
-    value for each of the moments 0 … ``frames`` + 1, as ``winch_sea._work`` gives them."""
+    value for each of the moments 0 … ``frames`` + 1, as ``winch_sea._work`` gives them. A crane in several lifts works as soon
+    as one of its loads hangs."""
+    got = [x for x in (_engaged(scene, it, crane, frames) for it in _of_crane(scene, crane)) if x is not None]
+    most = got[0] if got else 1.0
+    for x in got[1:]:
+        most = np.maximum(most, x)
+    return most
+
+
+def _engaged(scene, it, crane, frames: int | None):
+    """``engaged`` for the load of one lift; None: that lift does not count."""
     from . import lifting_multi as ML
-    for it in _of_crane(scene, crane):
-        got = _cranes(scene, it)
-        me = next(((c, j, st) for c, j, st in got if c.name == crane.name), None)
-        if me is None or not it.made or ML.slider_of(scene, it) is None:
-            continue
-        who = _who(scene, *me)
-        if who.mode not in core.HOLDS:
-            return 1.0
-        lift = _core(scene, it)
-        if lift is None or lift.plan is None:
-            return 1.0
-        on = _where(scene, it, lift, [st for _c, _j, st in got])
-        p, w = _share(scene, it, lift, frames)
-        early = p < 50.0
-        waits = np.where(early, (on["start"].key if on["start"] else core.STILL) != who.on,
-                         (on["end"].key if on["end"] else core.STILL) != who.on) & (w > RESTS)
-        if frames is None:
-            return 0.0 if waits[0] else 1.0
-        if not waits.any():
-            return 1.0
-        return _ramp(waits, scene.render.fps_base / max(scene.render.fps, 1))
-    return 1.0
+    got = _cranes(scene, it)
+    me = next(((c, j, st) for c, j, st in got if c.name == crane.name), None)
+    if me is None or not it.made or ML.slider_of(scene, it) is None:
+        return None
+    who = _who(scene, *me)
+    if who.mode not in core.HOLDS:
+        return 1.0
+    lift = _core(scene, it)
+    if lift is None or lift.plan is None:
+        return 1.0
+    on = _where(scene, it, lift, [st for _c, _j, st in got])
+    p, w = _share(scene, it, lift, frames)
+    early = p < 50.0
+    waits = np.where(early, (on["start"].key if on["start"] else core.STILL) != who.on,
+                     (on["end"].key if on["end"] else core.STILL) != who.on) & (w > RESTS)
+    if frames is None:
+        return 0.0 if waits[0] else 1.0
+    if not waits.any():
+        return 1.0
+    return _ramp(waits, scene.render.fps_base / max(scene.render.fps, 1))
 
 
 def _ramp(waits, dt: float) -> np.ndarray:
@@ -485,10 +509,9 @@ def _wants(got) -> str:
 
 def wanted(scene) -> bool:
     """Is there a lift whose load must follow its hooks at sea, or one that still does? (Cheap: every update asks.)"""
-    for it in _lifts(scene):
-        if it.made and (is_apart(scene, it) or any(_on(e) for e in _empties(scene, it))):
-            return True
-    return False
+    if any(KEY in e or BUILT in e for it in lifting.plan(scene).multi_lifts for e in _empties(scene, it)):
+        return True
+    return any(it.made and is_apart(scene, it) for it in _lifts(scene))
 
 
 def _hooks(scene, got, frames: int | None) -> dict:
@@ -537,7 +560,13 @@ def _work(scene, it, got, how: str, film: int | None) -> dict:
         d = np.zeros((n, 3)) if paid[c.name] is None else np.broadcast_to(a, (n, 3)) * paid[c.name][:, None]
         rows[c.name] = np.broadcast_to(h, (n, 3)), d
     if how == "SHIFT":
-        return {"frames": frames, "shift": np.mean([d for _h, d in rows.values()], axis=0), "turn": None}
+        shift = np.mean([d for _h, d in rows.values()], axis=0)
+        c = got[0][0]
+        if len(_of_crane(scene, c)) > 1:                       # (its rope may be paid out for another load: this one stands meanwhile)
+            mine, most = (np.broadcast_to(np.asarray(x, float), (n + 2,)) if np.ndim(x) else np.full(n + 2, float(x)) for x in
+                          (_engaged(scene, it, c, film), engaged(scene, c, film)))
+            shift = shift * np.divide(mine, most, out=np.zeros(n + 2), where=most > 1e-9)[1:n + 1, None]
+        return {"frames": frames, "shift": shift, "turn": None}
     lift = data["lift"]
     t = frames * (scene.render.fps_base / max(scene.render.fps, 1))
     places = {}
@@ -554,7 +583,7 @@ def _work(scene, it, got, how: str, film: int | None) -> dict:
         if side is not None and part.any():
             under[part] = _moved(places[side.key], n)[part]
     dt = float(t[1] - t[0])
-    every = 1 if lift._pf is not None else max(1, int(round(SLOW / dt)))
+    every = 1 if lift._pf is not None else max(1, int(round((SLOW if film else SLOW_POSED) / dt)))
     P = core.carried(lift, still, sea, base, w, under, every)
     R = P[..., :3, :3] @ np.swapaxes(base[..., :3, :3], -1, -2)
     return {"frames": frames, "shift": P[..., :3, 3] - base[..., :3, 3], "turn": R, "poses": P, "hooks": sea, "w": w}

@@ -86,8 +86,9 @@ def agree(who) -> str:
         return ""
     b = next((w for w in who if w.goes_with != a.goes_with), None)
     if b is not None:
-        turn = f"let {a.name} hold still against {b.side_name}" if b.mode == K.OFF and b.side != STILL and b.side != a.side else \
-            "let both hold still against the same"
+        one = a.side.split(":LEVEL")[0] == b.side.split(":LEVEL")[0]              # (one of the two is kept level on the same vessel)
+        turn = f"let {a.name} hold still against {b.side_name}" if b.mode == K.OFF and b.side != STILL and not one else \
+            f"set both to {WORD[a.mode]}, holding still against the same"
         return (f"{a.name} holds still against {a.on_name}, and {b.name}'s hook goes up and down with {b.goes_with_name}: they "
                 f"hold one load, so {turn}")
     return ""
@@ -102,7 +103,7 @@ def held(who) -> bool:
 def one_winch(winches) -> K.Winch:
     """The winch two winches make that must give the same rope at the same time: the weakest number of each, at the hook."""
     w = list(winches)
-    if len(w) == 1 or any(x.missing() for x in w):
+    if len(w) == 1 or any(x is None or x.missing() for x in w):
         return w[0]
     return K.Winch(min(x.speed / x.falls for x in w), min(x.accel / x.falls for x in w), max(x.delay for x in w), 1)
 
@@ -110,7 +111,7 @@ def one_winch(winches) -> K.Winch:
 def one_unit(units) -> K.Unit:
     """Two passive units under one load: the shorter stroke reaches its stop first, the shorter period is the stiffer gas."""
     u = list(units)
-    if len(u) == 1 or any(x.missing() for x in u):
+    if len(u) == 1 or any(x is None or x.missing() for x in u):
         return u[0]
     return K.Unit(min(x.stroke for x in u), min(x.period for x in u), damping=min(x.damping for x in u))
 
@@ -261,9 +262,11 @@ def carried(lift, still: dict, sea: dict, base, resting=None, under=None, every:
     w = np.zeros(n) if resting is None else np.clip(np.asarray(resting, float), 0.0, 1.0)
     out = base.copy()
     kept: dict = {}
-    rows = list(range(0, n, max(1, every)))
-    if rows[-1] != n - 1:
-        rows.append(n - 1)
+    rows = set(range(0, n, max(1, every))) | {n - 1}
+    if every > 1:                                          # each moment around the pick-up and the set-down: a curve would round it
+        for i in np.flatnonzero(np.diff(w)):
+            rows |= set(range(max(0, i - every), min(n, i + 2 + every)))
+    rows = sorted(rows)
     last = None
     for i in rows:
         hs, hw = {k: still[k][i] for k in keys}, {k: sea[k][i] for k in keys}

@@ -121,18 +121,18 @@ def set_mode(scene, crane, mode: str) -> None:
     from . import lifting_multi_sea as MS
     mates = MS.mates(scene, crane)
     for c, _j in mates:                                # task 0858f: cranes of one vessel that hold one load work together
-        if crane.sea_on != c.sea_on:
-            c.sea_on_name, c.sea_on = crane.sea_on_name, crane.sea_on
-        why = refusal(scene, c, mode)
+        why = refusal(scene, c, mode, crane.sea_on)
         if why:
             raise ValueError(f"{c.name} holds the same load: {why}")
     crane.sea_mode = mode
     for c, _j in mates:
+        if crane.sea_on != c.sea_on:
+            c.sea_on_name, c.sea_on = crane.sea_on_name, crane.sea_on
         c.sea_mode = mode
 
 
-def refusal(scene, crane, mode: str) -> str:
-    """'' or why the mode cannot be picked for this crane."""
+def refusal(scene, crane, mode: str, on: str | None = None) -> str:
+    """'' or why the mode cannot be picked for this crane. ``on``: what it is going to hold against (None: what it has)."""
     if mode == "OFF":
         return ""
     if FLAG[mode] not in crane.winch.modes:
@@ -140,7 +140,7 @@ def refusal(scene, crane, mode: str) -> str:
     gone = core.missing(core.MODE_KEYS[mode], *numbers_of(crane))
     if gone:
         return f"{WORD[mode]} needs {_and(gone)}: type {'it' if len(gone) == 1 else 'them'} under Winch and leads below"
-    if mode == "TENSION" and not crane.sea_on:
+    if mode == "TENSION" and not (crane.sea_on if on is None else on):
         return "Constant tension needs the deck the load stands on: pick it at Holds still against first"
     return ""
 
@@ -272,6 +272,15 @@ def against(scene, crane, j=None) -> tuple:
 
 def state(scene, crane, j=None) -> str:
     """'' or why the winch of this crane does nothing at sea although a mode is picked (a sentence without its end)."""
+    why = own_state(scene, crane, j)
+    if not why and crane.sea_mode != "OFF":
+        from . import lifting_multi_sea as MS              # task 0858f: with the other cranes of its lift
+        why = MS.why(scene, crane)
+    return why
+
+
+def own_state(scene, crane, j=None) -> str:
+    """``state`` of the crane by itself."""
     from . import lifting_hook_choice as HC
     from . import vessel_motion as VM
     if not VM.effective(scene):
@@ -296,9 +305,6 @@ def state(scene, crane, j=None) -> str:
     if gone:
         return f"{WORD[crane.sea_mode]} needs {_and(gone)}: the hook goes with the ship"
     why = against(scene, crane, j)[2]
-    if not why:
-        from . import lifting_multi_sea as MS              # task 0858f: with the other cranes of its lift
-        why = MS.why(scene, crane)
     return why
 
 
@@ -708,7 +714,7 @@ def sync(scene) -> bool:
                     _count(scene, c, j, "")
                 continue
             tip, hook, axis = _pose(scene, j)
-            if not _runs_down(axis):
+            if not _runs_down(axis) or not all(_runs_down(_pose(scene, x)[2]) for _c, x in MS.mates(scene, c)):
                 done |= _take_out(scene, j.motion)
                 _NUMBERS[_names(scene, c)] = (key, None, f"{c.name}'s hoist does not run up and down: its winch holds nothing")
                 continue
@@ -939,7 +945,8 @@ def _bake(scene, todo: list, frames: int) -> list[str]:
     for cname, jname in todo:
         c, j = lifting.crane_named(scene, cname), joints.find(scene, jname)
         tip, hook, axis = _FILM[jname]
-        if not all(_runs_down(a) for a in axis[[0, len(axis) // 2, -1]]):
+        if not all(_runs_down(a) for x in (jname, *(m.name for _c, m in MS.mates(scene, c)))
+                   for a in _FILM[x][2][[0, len(axis) // 2, -1]]):
             notes.append(f"Winch at sea: {cname}'s hoist does not run up and down: its winch holds nothing")
             j.motion[BUILT] = _settings_key(scene, c, j)
             continue

@@ -36,7 +36,7 @@ def test_only_a_winch_that_holds_against_the_other_side_counts():
 
 
 def test_the_weaker_winch_counts():
-    w = S.one_winch([K.Winch(speed=2.0, accel=1.0, delay=0.1), K.Winch(speed=1.0, accel=3.0, delay=0.4)])
+    w = S.one_winch([K.Winch(speed=2.0, accel=1.0, delay=0.1, falls=1), K.Winch(speed=1.0, accel=3.0, delay=0.4, falls=1)])
     assert (w.speed, w.accel, w.delay) == (1.0, 1.0, 0.4)
 
 
@@ -57,8 +57,9 @@ def test_the_modules_load_nothing_of_blender():
 
 def test_smooth_goes_through_its_points():
     x = np.linspace(0.0, 10.0, 21)
-    assert np.allclose(S.smooth(x, np.sin(x), x), np.sin(x))
+    v = np.sin(x)[:, None]
+    assert np.allclose(S.smooth(x, v, x), v)
 
 
 def test_no_sea_no_rows():
-    assert MM.BETWEEN in MM.ORDER and S.BETWEEN in S.TITLES and S.SEA in S.TITLES
+    assert {S.BETWEEN, S.SEA} <= set(MM.ORDER) and {S.BETWEEN, S.SEA} <= set(S.TITLES)
