@@ -142,6 +142,10 @@ class Body(Module):
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
     standing: Callable = lambda v: False            # drawn as it stands at work (tipped, ramps down): the sizes for the road do not count
     reach: Callable = lambda v: 0.0     # metres it reaches behind its own length (a tailgate hanging out, ramps, a container on the ground)
+    painted: dict = field(default_factory=dict)     # what has a colour of its own on it: {"vessel": "Drum", "second": …, "works": …} (zones 4, 5, 6: tasks/0883/PAINT-API.md)
+    ready: tuple = ()                   # ready paints: ``paint.Ready``
+    logo_at: tuple = ()                 # where ``spots`` has room for a logo: names of ``spots.NAMES``
+    letters: Callable = None            # letters(v) -> places for a name or a logo that ``lettering.free`` cannot find itself (a drum), in its form
     floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
     role = "body"
 

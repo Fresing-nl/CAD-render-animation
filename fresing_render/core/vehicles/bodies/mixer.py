@@ -6,12 +6,16 @@ whole of it 6.78 m long, of which the last 1.10 m reach behind the frame. ``shap
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 from ..truck_frame import Body, Field, Option
+from ..paint import Ready
+from ..spots import Spot
 from ._works import DOWN, Bands, Works, circle, math, np, onto, rect, rounded, turn, up_lathe
 
 SIZES = {6: 5.75, 7: 6.05, 8: 6.40, 9: 6.80, 10: 7.05, 12: 7.25}          # m3 -> the body's length
+HATCH = .35                                                                         # where round the drum, from the top
 OVER = 1.10                                                                         # what reaches behind the frame
 
 
@@ -39,21 +43,39 @@ def shape(v):
 
 
 # --------------------------------------------------------------------------------------------- the drum
+def stripes(v, g):
+    """Where the drum has its second colour, or None. As the drum stands when it is made, the middle of both sides is free of it: a name has its place there."""
+    mid = (g.s[1] + g.s[2]) / 2
+    q = .155 - .085 * mid                                                                           # so that the bands cross over the top and under the belly
+    return {"bands": lambda: Bands([(q + a, q + c) for a, c in ((.25, .39), (.42, .44), (.75, .89), (.92, .94))], .085),
+            "fields": lambda: Bands([(k / 6 - 1 / 24, k / 6 + 1 / 24) for k in range(6)]),
+            "ring": lambda: Bands(rings=[(g.s[1] - .32, g.s[1] - .02), (g.s[2] + .02, g.s[2] + .32)]),
+            "wind": lambda: Bands([(.425 - .20 * mid, .575 - .20 * mid)], .20),
+            "halves": lambda: Bands(rings=[(g.s[2] - .02, g.T + .01)])}.get(v.drum_look, lambda: None)()
+
+
+def free(v, g):
+    """The part of both sides a name has to itself: (from, to) along the drum."""
+    mid = (g.s[1] + g.s[2]) / 2
+    half = {"wind": .84, "ring": mid - g.s[1], "halves": mid - g.s[1] - .06}.get(v.drum_look, mid - g.s[1] + .28)
+    return mid - half, mid + half
+
+
 def drum(b, v, g):
-    second = {"bands": Bands([(.0, .14), (.17, .19), (.5, .64), (.67, .69)], .085), "fields": Bands([(k / 6, k / 6 + 1 / 12) for k in range(6)]),
-              "ring": Bands(rings=[(g.s[1], g.s[1] + .30), (g.s[2] - .30, g.s[2])])}.get(v.drum_look)
+    second = stripes(v, g)
+    skin = "bare_steel" if v.drum_look == "steel" else "body"
     prof = g.prof
     with b.move("drum", g.at, tuple(g.e), 360.0):
-        b.drum("MIXER DRUM", prof, g.at, tuple(g.e), "body", 48, second=second)
-        b.lathe("DRUM HEAD", "body", [(.89, .0), (.885, -.05), (.86, -.10), (.80, -.145), (.62, -.20), (.36, -.245), (.30, -.25), (0, -.25)], g.at, tuple(g.e), 40, angle=50)
+        b.drum("MIXER DRUM", prof, g.at, tuple(g.e), skin, 48, second=second)
+        b.lathe("DRUM HEAD", skin, [(.89, .0), (.885, -.05), (.86, -.10), (.80, -.145), (.62, -.20), (.36, -.245), (.30, -.25), (0, -.25)], g.at, tuple(g.e), 40, angle=50)
         # the plate courses' welds, in the paint they lie under
         n0 = len(b.out)
         mid = [(a + c) / 2 for a, c in zip(g.s, g.s[1:])]
-        b.round_seams("WELD SEAM", [(s, g.r(s)) for s in (.004, *g.s[1:3], *mid[:3])], g.at, g.e)
+        b.round_seams("WELD SEAM", [(s, g.r(s)) for s in (.004, *g.s[1:3], *mid[:3])], g.at, g.e, skin)
         lines, cuts = [], sorted([0.02, *g.s[1:4], *mid[:3], g.T - .02])
         for k, (a, c) in enumerate(zip(cuts, cuts[1:])):
             lines += [((a + .008, g.r(a + .008)), (c - .008, g.r(c - .008)), .7 + 2.2 * k + q * math.pi) for q in (0, 1)]
-        b.long_seams("WELD SEAM", lines, g.at, g.e, cuts=24 if second else 1)
+        b.long_seams("WELD SEAM", lines, g.at, g.e, skin, cuts=24 if second else 1)
         if second and b.close:
             b.in_two_colours(n0, "WELD SEAM", second, g.at, tuple(g.e))
         # the running ring, welded round the drum, turned bright where the rollers run
@@ -79,18 +101,19 @@ def drum(b, v, g):
                 b.add(_blade("MIXING BLADE", "worn_steel", [P(0, 0 * high), P(1, high), P(1, high, .010), P(0, 0 * high, .010)]))
                 if b.close:
                     b.add(_blade("BLADE EDGE", "steel", [P(1, high - .012, -.022), P(1, high + .004, -.022), P(1, high + .004, .034), P(1, high - .012, .034)]))
-        # the hatch: a lid with its bolts on a frame, where the drum is thickest
-        for a in (1.25, 1.25 + math.pi):
+        # the hatch: a lid with its bolts on a frame, where the drum is thickest; a name has its place between the two
+        for a in (HATCH, HATCH + math.pi):
             s = (g.s[1] + g.s[2]) / 2 + .02
             up = Q[:, 1] * math.sin(a) + Q[:, 2] * math.cos(a)
             F = np.column_stack([g.e, np.cross(up, g.e), up])
             n0 = len(b.out)
-            b.sheet("HATCH FRAME", "body", [(q, w) for q, w in _oval(.255, .200, 28 if b.close else 12)], "top", -.03, .005, .002)
-            b.sheet("HATCH LID", "body", [(q, w) for q, w in _oval(.215, .160, 28 if b.close else 12)], "top", .005, .014, .002)
+            b.sheet("HATCH FRAME", skin, [(q, w) for q, w in _oval(.255, .200, 28 if b.close else 12)], "top", -.03, .005, .002)
+            b.sheet("HATCH LID", skin, [(q, w) for q, w in _oval(.215, .160, 28 if b.close else 12)], "top", .005, .014, .002)
             for k in range(8 if b.close else 0):
                 q = 2 * math.pi * (k + .5) / 8
                 b.pipe("HATCH BOLT", "steel", [(.190 * math.cos(q), .135 * math.sin(q), .01), (.190 * math.cos(q), .135 * math.sin(q), .026)], .010, 6)
-            b.out[n0:] = [p.moved(F, o + g.e * s + up * (g.R - .004)) for p in b.out[n0:]]
+            tail = " STRIPE" if second and second.on(a, s) else ""
+            b.out[n0:] = [replace(p, name=p.name + tail if p.mat == "body" else p.name).moved(F, o + g.e * s + up * (g.R - .004)) for p in b.out[n0:]]
         # concrete that splashed over the neck and dried
         n = b.turned([(g.s[3] + .10, g.r(g.s[3] + .10)), (g.T - .055, g.r(g.T - .055))], g.at, g.e, 0, 2 * math.pi, 60)
         up = b.turned([(g.s[3] + .10, 9.0), (g.T - .055, 9.0)], g.at, g.e, 0, 2 * math.pi, 60) - n
@@ -161,12 +184,16 @@ def drive(b, v, g):
 
 
 # --------------------------------------------------------------------------------------------- the water
+def across(v, g):
+    """The tank that lies across: radius, half its straight part, its middle."""
+    r, half = (.375, .80) if v.tank == "large" else (.32, .74)
+    return r, half, r + .005, max(1.52, g.at[2] + .30 + r)
+
+
 def water(b, v, g):
     look = {"paint": "body", "white": "plate_white", "alu": "alu"}[v.tank_look]
-    across = v.style == "modern"
-    if across:
-        r, half = (.375, .80) if v.tank == "large" else (.32, .74)
-        d, z = r + .005, max(1.52, g.at[2] + .30 + r)
+    if v.style == "modern":
+        r, half, d, z = across(v, g)
         cap = [(r * math.sin(x), half + .13 * math.cos(x)) for x in np.linspace(.0, math.pi / 2, 7 if b.close else 4)]
         b.lathe("WATER TANK", look, [*cap, *[(q, -h) for q, h in cap[::-1]]], (d, 0, z), "y", 36, angle=50)
         for y in (.80, -.80) if b.close else ():
@@ -179,15 +206,16 @@ def water(b, v, g):
         b.lathe("FILLER CAP", "black", [(0, .075), (.075, .070), (.082, .055), (.082, .03), (.066, .025), (.066, -.02), (0, -.02)], (d, .30, z + r), "z", 16)
         b.lathe("TANK VENT", "steel", [(0, .10), (.030, .095), (.034, .07), (.016, .065), (.016, -.01), (0, -.01)], (d, -.30, z + r), "z", 10)
         y1 = half + .13
-        if b.near:                                                                                 # the gauge down its end: a clear tube in a black ladder
-            b.box("GAUGE BACK", "black", (d - .030, d + .030), (y1 + .012, y1 + .020), (z - r * .96, z + r * .96), .006)
-            b.pipe("GAUGE TUBE", "plate_white", [(d, y1 + .030, z - r * .92), (d, y1 + .030, z + r * .15)], .009, 8)
-            b.pipe("GAUGE TUBE", "clear", [(d, y1 + .030, z - r * .92), (d, y1 + .030, z + r * .92)], .012, 8)
+        if b.near:                                                                                 # the gauge down its end, beside the name: a clear tube in a black ladder
+            e = d - r * .62
+            b.box("GAUGE BACK", "black", (e - .030, e + .030), (y1 + .012, y1 + .020), (z - r * .74, z + r * .74), .006)
+            b.pipe("GAUGE TUBE", "plate_white", [(e, y1 + .030, z - r * .70), (e, y1 + .030, z + r * .15)], .009, 8)
+            b.pipe("GAUGE TUBE", "clear", [(e, y1 + .030, z - r * .70), (e, y1 + .030, z + r * .70)], .012, 8)
             for k in range(13 if b.close else 0):
-                q = z - r * .84 + k * r * .14
-                b.box("GAUGE STEP", "plate_white" if k % 3 else "red_hose", (d + .013, d + .028), (y1 + .018, y1 + .022), (q - .003, q + .003), 0)
-            for q in (z - r * .93, z + r * .93):
-                b.pipe("GAUGE ELBOW", "steel", [(d, y1 - .10, q * .97 + z * .03), (d, y1 + .030, q)], .014, 8)
+                q = z - r * .62 + k * r * .10
+                b.box("GAUGE STEP", "plate_white" if k % 3 else "red_hose", (e + .013, e + .028), (y1 + .018, y1 + .022), (q - .003, q + .003), 0)
+            for q in (z - r * .71, z + r * .71):
+                b.pipe("GAUGE ELBOW", "steel", [(e, y1 - .10, q * .97 + z * .03), (e, y1 + .030, q)], .014, 8)
         out = (d + .05, half * .72, z - r + .02)
     else:                                                                                          # upright beside the gearbox
         b.box("WATER TANK", look, (.04, .42), (.56, 1.18), (.12, 1.30), .07, 4)
@@ -386,9 +414,9 @@ def chutes(b, v, g, D, Z):
                             b.pipe("CHUTE BAND", look, [(end - .03, .209 * math.copysign(abs(math.cos(t)) ** .87, math.cos(t)), -.189 * abs(math.sin(t)) ** .87) for t in np.linspace(math.pi, 2 * math.pi, 13 if b.close else 7)], .009, 6)
                             for s in (1, -1):
                                 b.box("CHUTE HINGE", "steel", (-.05, .03), (s * .240 - .008, s * .240 + .008), (-.012, .034), .004)
-                        if work and v.loose != "none":
-                            with b.set_at((end - .05, 0, -.015)):
-                                loose(b, v, 41, much)
+                        for k in range(hung_on(v)):                                                # one hooked into the other
+                            with b.set_at((end - .05 + k * (LOOSE - .05), 0, -.015 * (k + 1)), turn("y", -4.0 * k)):
+                                loose(b, v, 41 + 7 * k, much)
         tip = turn("y", -slope) @ np.array([-.16 - .145, 0, .16 - .41])
         head = (top[0] - .16 - tip[0], 0, top[2] - .16 + tip[2])
         if v.drive == "hydraulic":
@@ -425,9 +453,14 @@ def loose(b, v, seed, much, bands=True):
         b.crust(I, N, much * (.6 if v.chute_look == "plastic" else .9), .007, seed, .05, where=lambda u, w: .10 + .90 * np.abs(2 * w - 1) ** 1.5, run=4)
 
 
+def hung_on(v):
+    """How many of the loose chutes hang on the chute at work."""
+    return min(LOOSE_ONES[v.loose], {"short": 0, "one": 1, "long": 2}[v.chute]) if v.pose == "work" else 0
+
+
 def rack(b, v, g, D):
     """The loose chutes lie above the rear wheels in a rack of bent pipe, one behind the other."""
-    n = LOOSE_ONES[v.loose] - (1 if v.pose == "work" else 0)
+    n = LOOSE_ONES[v.loose] - hung_on(v)
     much = {"new": 0, "worked": .35, "caked": .9}[v.used]
     end = D(4.70)
     for k in range(LOOSE_ONES[v.loose]):
@@ -540,10 +573,34 @@ def make(v):
     if v.style == "modern":
         b.boxes.append(((.62, 1.7, .62), (-.38, 0, 1.52)))
     m = b.done(1)
-    for p in m.parts:                                                                              # the drum's second colour is the cab's
-        if p.name.endswith(" STRIPE"):
-            p.zone = 0
+    for p in m.parts if v.drum_look != "steel" else ():                                            # each in a colour of its own, when one is chosen
+        if p.mat == "body" and p.node == "drum":
+            p.zone = 5 if p.name.endswith(" STRIPE") else 4
+    for p in m.parts:
+        if p.mat == "body" and p.name.startswith(("HOPPER", "HOOD", "DISCHARGE HOOD", "CHUTE", "LOOSE", "MOUTH DOOR")):
+            p.zone = 6
     return m
+
+
+def letters(v):
+    """The name on the drum, along its lean: the thickest course and a bit of the cones beside it (``lettering.free``'s form, the last number = how it climbs)."""
+    if v.drum_look == "steel":
+        return []
+    g = shape(v)
+    a, c = map(g.on, free(v, g))
+    return [["drum", -c[0], -a[0], (a[2] + c[2]) / 2 - .40, (a[2] + c[2]) / 2 + .40, math.tan(g.t)]]
+
+
+def spots(v):
+    """Where the user's own logo goes: twice round the drum, on the water tank's ends."""
+    g = shape(v)
+    a, c = free(v, g)
+    m, wide = g.on((a + c) / 2), min(c - a, 1.02 * (g.s[2] - g.s[1]))
+    out = [Spot("drum", (-m[0], s * g.R, m[2]), tuple(float(c) * s for c in g.e), tuple(float(c) for c in np.cross((0, s, 0), g.e * s)), wide, .56 if v.drum_look == "fields" else .82, ("round", g.R), "drum") for s in (1, -1)]
+    if v.style == "modern":
+        r, half, d, z = across(v, g)
+        out += [Spot("tank", (-d, s * (half + .13), z), (-s, 0.0, 0.0), (0.0, 0.0, 1.0), 1.06 * r, .92 * r, ("dish", r, .13)) for s in (1, -1)]
+    return out
 
 
 def high(v):
@@ -558,12 +615,35 @@ def holds(v):
             "inside": [(float(s), float(r) - .008) for s, r in g.prof], "usual": "Fresh concrete", "m3": round(cubes(v.length), 1)}
 
 
+def check(v, lay):
+    """The long chute is hung together from loose ones: they must be there."""
+    if v.chute == "long" and v.loose != "two" and v.pose == "work":
+        return (("The long chute at work needs two loose chutes", ("body_loose", "body_chute")),)
+    return ()
+
+
+def _ready(key, label, cab, body, look, second=None, **more):
+    return Ready(key, label, {"scheme": "cab", "c1": cab, "c2": body, **({"second": second} if second else {}), **more}, {"drum_look": look})
+
+
+READY = (
+    _ready("white_green", "White, a green stripe winds round", "RAL 9016", "RAL 9016", "wind", "RAL 6029", frame="RAL 7043"),
+    _ready("yellow_black", "Yellow and black", "RAL 1023", "RAL 1023", "wind", "RAL 9005", frame="RAL 9005", works="RAL 9005"),
+    _ready("blue_white", "Blue cab, drum half white, half blue", "RAL 5002", "RAL 9010", "halves", "RAL 5002", frame="RAL 5002", works="RAL 5002"),
+    _ready("red_grey", "Red cab, light grey drum with red rings", "RAL 3020", "RAL 7035", "ring", "RAL 3020", frame="RAL 3000", wheels="RAL 9006"),
+    _ready("orange_grey", "Orange with grey fields", "RAL 2004", "RAL 2004", "fields", "RAL 7037", frame="RAL 7037", works="RAL 7037"),
+    _ready("grey_lime", "Dark grey, lime bands", "RAL 7016", "RAL 7016", "bands", "RAL 6018", frame="RAL 7016", works="RAL 6018"),
+    _ready("sand_brown", "Sand and brown", "RAL 8015", "RAL 1015", "bands", "RAL 8015", frame="RAL 8019", works="RAL 8015"),
+    _ready("steel_blue", "Blue, the drum bare steel", "RAL 5010", "RAL 5010", "steel", frame="RAL 7043"),
+)
+
 O = Option
 MODULE = Body("mixer", "Concrete mixer", make, weight=0, version=2, length=(5.75, 7.25, .05, 6.8), over=OVER, clear=.15, high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun")}, gives=("closed", "mixer"), least=lambda v: 12.0,
               fields=(Field("pose", "Chute", (O("road", "Folded away", 9), O("work", "At work", 0))),
-                      Field("drum_look", "Drum's paint", (O("plain", "One colour", 5), O("bands", "Slanting bands in the cab's colour", 4), O("ring", "Two rings in the cab's colour", 2), O("fields", "Fields in the cab's colour", 1))),
-                      Field("stand", "Stands and arms", (O("body", "The drum's colour", 6), O("grey", "Grey", 2), O("chassis", "The frame's colour", 2))),
-                      Field("ladder_look", "Ladder and rails", (O("body", "The drum's colour", 5), O("galv", "Galvanised", 3), O("alu", "Aluminium", 2))),
+                      Field("drum_look", "Drum's paint", (O("plain", "One colour", 5), O("bands", "Slanting bands", 4), O("ring", "Two rings", 2), O("fields", "Fields", 1), O("wind", "A stripe that winds round", 3), O("halves", "Two colours", 2),
+                                                          O("steel", "Bare steel", 1))),
+                      Field("stand", "Stands and arms", (O("body", "The body's colour", 6), O("grey", "Grey", 2), O("chassis", "The frame's colour", 2))),
+                      Field("ladder_look", "Ladder and rails", (O("body", "The body's colour", 5), O("galv", "Galvanised", 3), O("alu", "Aluminium", 2))),
                       Field("steps", "Ladder", (O("left", "Left", 8), O("both", "Both sides", 1))),
                       Field("style", "Water tank", (O("modern", "Across, over the gearbox", 6), O("side", "Upright, at the side", 3))),
                       Field("tank", "Water", (O("large", "650 litres", 5), O("small", "450 litres", 4))),
@@ -573,9 +653,11 @@ MODULE = Body("mixer", "Concrete mixer", make, weight=0, version=2, length=(5.75
                       Field("lid", "Door on the drum's mouth", (O("no", "None", 9), O("yes", "Shut on the road, open at work", 1))),
                       Field("drive", "Chute's drive", (O("hydraulic", "Hydraulic", 6), O("crank", "Crank by hand", 3))),
                       Field("loose", "Loose chutes", (O("two", "Two", 6), O("one", "One", 3), O("none", "None", 1))),
+                      Field("chute", "Chute at work", (O("one", "With one loose piece", 5), O("short", "Without", 3), O("long", "Long, with two", 2))),
                       Field("chute_look", "Loose chutes' look", (O("plastic", "Black plastic", 5), O("steel", "Painted steel", 4))),
                       Field("rack", "Chutes lie", (O("left", "Left", 5), O("right", "Right", 4))),
                       Field("lights", "Lights", (O("both", "Beacon and work light", 5), O("beacon", "Beacon", 2), O("work", "Work light", 2), O("none", "None", 1))),
                       Field("camera", "Camera over the hopper", (O("no", "None", 5), O("yes", "Yes", 3))),
                       Field("used", "Dried concrete", (O("worked", "Some", 6), O("new", "None: new", 2), O("caked", "Much", 2)))),
-              mass=lambda v: 1.6 + .43 * v.bed, asks=("bed",))
+              check=check, mass=lambda v: 1.6 + .43 * v.bed, asks=("bed",), letters=letters, spots=spots, logo_at=("drum", "tank"), ready=READY,
+              painted={"vessel": "Drum", "second": "Drum's second colour", "works": "Hopper and chute"})
