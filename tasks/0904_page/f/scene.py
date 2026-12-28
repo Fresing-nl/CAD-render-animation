@@ -6,24 +6,44 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
-ROOT = Path(__file__).resolve().parents[3]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
 import fresing_render  # noqa: E402
 from fresing_render.blender import rail_beside as RB  # noqa: E402
 from fresing_render.blender import rails  # noqa: E402
 from fresing_render.core import rail_make as M  # noqa: E402
 from fresing_render.core import rail_net as N  # noqa: E402
+from fresing_render.core import rail_track as RT  # noqa: E402
 from fresing_render.core import rail_wire as W  # noqa: E402
 
 _ON = []
+
+
+def _no_black_turnouts():
+    """In a turnout the beds of two tracks lie at one height and render black (0904b's, 0904d draws turnouts anew): here the second
+    track's lies 4 mm lower."""
+    was = RT._strip
+
+    def strip(cell, way, m, y, z, mat, *more):
+        ids = [i for i in way.w.tracks if "/" not in i] if hasattr(way, "w") else ORDER
+        if mat in ("bed", "paving") and way.t.id in ids:
+            z = np.asarray(z) - 0.004 * ids.index(way.t.id)
+        return was(cell, way, m, y, z, mat, *more)
+    RT._strip = strip
+
+
+ORDER = [f"t{i}" for i in range(1, 40)]
 
 
 def fresh(low=-0.62, sun=(38, 215), grass=True):
     """An empty scene with a sky and a plain."""
     if not _ON:
         fresing_render.register()
+        _no_black_turnouts()
         _ON.append(1)
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene

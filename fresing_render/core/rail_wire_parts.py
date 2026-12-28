@@ -13,14 +13,14 @@ from . import rail_ballast as RB
 from . import rail_beside_shapes as BS
 from . import rail_shapes as RS
 from . import rail_wire as RW
-from . import rail_wire_types as WT
 
 KIND = {n: i for i, n in enumerate(BS.PARTS)}
 Z = np.array([0.0, 0.0, 1.0])
 DOWN = 0.75                 # m from the rails' tops to the ground beside a track when nobody knows better
-COLOURS = {"zinc": (0.42, 0.43, 0.43, 1.0), "green": (0.060, 0.115, 0.080, 0.0), "grey": (0.20, 0.215, 0.22, 0.0)}   # last: bare metal
+COLOURS = {"zinc": (0.42, 0.43, 0.43, 1.0), "green": (0.060, 0.115, 0.080, 0.0), "grey": (0.085, 0.092, 0.098, 0.0)}   # last: bare metal
 CONCRETE = (0.36, 0.35, 0.33, 0.0)
 PAIR = 0.020                # m each of two contact wires lies beside their middle
+RUN_IN = 1.85               # m before a wire's end its insulator sits
 STEP = 0.45                 # m two arms at one post stand apart along the track
 
 
@@ -238,7 +238,10 @@ class _Builder:
             a = np.array([eye[0], eye[1], z]) + (come * 0.15 if k.bearer else 0.0)
             q.put(name, a + come * 0.10, side, come)
             q.rod("steel", a, a + come * 0.11, 0.008)
-            q.rod("steel", a + come * (0.09 + long), a + come * 1.6, 0.007)
+            low_ = z == c[2]                               # on to where ``run`` begins, a pair of wires side by side
+            on, r, mat = (c if low_ else b) + come * RUN_IN, k.r_contact if low_ else k.r_bearer, "copper" if low_ else "wire"
+            for t in ((-PAIR, PAIR) if low_ and k.contact == 2 else (0.0,)):
+                self.l.add([a + come * (0.09 + long), on + side * t], r, mat)
         hang = wheel + come * 0.243
         stack = np.array([hang[0], hang[1], max(low + 2.45, hang[2] - 3.2)])
         self.l.add([hang, stack], 0.008, "steel")
@@ -300,6 +303,12 @@ class _Builder:
         """From a beam: the carrying wire on an insulator, beside it a tube down with the arm that pulls the contact wire."""
         q, k = self.q, f.kind
         up = np.array([b[0], b[1], self.under]) + d
+        out = float(np.linalg.norm(d)) > 0.05                # beside the beam, not under it: a bar from the beam out to it
+
+        def bar(p):
+            if out:
+                q.rod("finish", p - d * 1.12 - Z * 0.028, p + d * 0.12 - Z * 0.028, 0.030)
+        bar(up)
         long = self.under - b[2] - 0.09
         if long > 0.02:
             ins = min(0.20, long)
@@ -318,8 +327,9 @@ class _Builder:
             j = min(range(len(f.posts)), key=lambda t: abs(f.posts[t] - float((c - f.p) @ f.n) - 1.2 * sg * 1.0))
             root = np.array([*(f.p + f.n * f.posts[j])[:2], c[2] + 0.40]) + d * 0.2
         else:
+            bar(head)
             q.rod("finish", foot, head, 0.030)
-            q.rod("finish", foot + Z * 0.9, head + n * (0.7 if f.posts[-1] + 0.3 < float((head + n * 0.7 - f.p) @ f.n) < f.posts[0] - 0.3 else -0.7), 0.014)
+            q.rod("finish", foot + Z * 0.9, head - d + n * (0.7 if f.posts[-1] + 0.3 < float((head + n * 0.7 - f.p) @ f.n) < f.posts[0] - 0.3 else -0.7), 0.014)
             root = foot + Z * 0.26
         tip = c + d + n * 1.0 + Z * 0.27
         tip[2] = c[2] + 0.27
@@ -381,7 +391,7 @@ class _Builder:
 
     def _bracket(self, f, h, c, d):
         """A tram's arm: one tube from the post, a rope from the post's top, the wire on a short bridle."""
-        q, k = self.q, f.kind
+        q = self.q
         P = np.array([*(f.p + f.n * f.posts[h.post])[:2], 0.0])
         turn = np.array([c[0], c[1], 0.0]) - P
         L = float(np.linalg.norm(turn))
@@ -463,9 +473,9 @@ class _Builder:
             e0, e1 = r.state[j] == "end", r.state[j + 1] == "end"
             d = _level(c1 - c0)
             if e0:                                         # to the insulators before the post
-                c0, b0 = c0 + d * 1.85, b0 + d * 1.85
+                c0, b0 = c0 + d * RUN_IN, b0 + d * RUN_IN
             if e1:
-                c1, b1 = c1 - d * 1.85, b1 - d * 1.85
+                c1, b1 = c1 - d * RUN_IN, b1 - d * RUN_IN
             L = float(np.linalg.norm(c1 - c0))
             if L < 0.5:
                 continue
