@@ -273,7 +273,7 @@ stopped at its 15 minutes on a slow runner, in the middle of an ordinary import;
 
 # 0860h – Generated yards, quays and fields (brief 28 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a, b, g are on `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/cool-cray-35l3tm`
 **Read first:** `tasks/0860/AREA-API.md`, `tasks/0860/GEN-API.md`, the study's section 5 (`tasks/0635-study-workshop-generator.md`) and `tasks/0635/proto/area_gen.py` (its rules, not its code: it stands on a stand-in terrain)
 **Area:** new `core/area_gen.py`, new `blender/maker_area.py`, `ops_maker_area.py`, `ui_maker_area.py`; small hooks in the Outdoor tab; tests, tour, PC check, guide. **Not:** `workshop_presets.py`, `maker_presets.py` (0860d, f), the fittings and things themselves (0860c, d), roads' own code (0629e runs in `core/roads.py`)
 
