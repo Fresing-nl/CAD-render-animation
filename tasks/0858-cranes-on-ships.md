@@ -327,3 +327,13 @@ starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` ins
 
 **Independent tester (yes, a solver):** shares and hook places against its own statics for 20 cases, list and trim among them; the ropes' lengths in every picture; a lift without a ship gives the same numbers as before.
 **Done when:** a film of two cranes on one ship and one of ship and quay, hooks over the load within 5 mm, 0 clashes · tour stop, PC-check line, guide · one green `[full run]`, `changes/0858f.md`, report, queued.
+
+### Design (0858f)
+
+- **Side** of a crane = what moves her: a vessel (its rig) with "" / "LEVEL", or "" = stands still (quay, a crane marked Still). A lift is **on one side** (all the same) or **apart**.
+- **`core/lifting_multi_sea.py`** (new, NumPy only): `Part` (ride, what it holds against, mode, winch, unit), `one_winch` / `one_unit` (the weaker of two), `agree` (words when modes do not go together), `tracks` (every hook in the world), `Between` + `between`, `between_row` (red / amber, never green), `Sea.rows` (the load for a moment, the lean in the share), `carried` (the load's poses from the real hook places: hang at sea x inverse of the hang on a still sea x the table's pose).
+- **`core/lifting_multi.py`**: `Lift.sea` (None = nothing changes, to the last digit), `check` adds its rows; `planar(..., supports=False)`.
+- **`blender/lifting_multi_sea.py`** (new): sides, `why`, the load's own curves on the *delta* channels of the hang empties (time drivers, as the winch's), `bake` / `again` / `after_clear` / `sync` / `slack`, the numbers for the panel and the sheet.
+- **`blender/winch_sea.py`**: mates of one side share the sums (one rope top, one hook, the weaker winch) and get the same rope; `set_mode` sets them together; `state` says what does not go together. It drives the new module (same handler, same timer).
+- **`vessel_motion._layout` / `vessel_sail.layout`**: the load of a lift that is apart goes with no vessel.
+- While the load still stands on something that moves otherwise than what the winches hold against, they wait; they take up the motion over 4 s once it hangs.
