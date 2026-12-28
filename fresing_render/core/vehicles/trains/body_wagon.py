@@ -42,7 +42,8 @@ def containers(v):
     r = v.pick(.003, 0, 0)
     s.both(M.slab("LONG BEAM", C, [*low, (L, z), (-L, z)], SIDE, Y - .006, Y + .006, 0), along(low, Y, .16, .016, "BEAM FLANGE", C), along([(-L, z - .008), (L, z - .008)], Y, .16, .016, "BEAM FLANGE", C))
     under = lambda x: float(np.interp(x, *np.array(low).T))                                                          # noqa: E731
-    for x in np.linspace(-L + .55, L - .55, max(3, round(2 * L / 1.45))):       # stiffeners on the web
+    ribs = np.linspace(-L + .55, L - .55, max(3, round(2 * L / 1.45)))
+    for x in ribs:                                                 # stiffeners on the web
         s.both(M.slab("BEAM RIB", C, rect(x - .005, under(x) + .008, x + .005, z - .016, 0), SIDE, Y + .006, Y + .074, 0))
     # ---- cross beams, a long one in the middle of the ends, diagonals over the bogies
     for x in np.linspace(-L + 1.2, L - 1.2, max(3, round(2 * L / 1.9))):
@@ -64,7 +65,7 @@ def containers(v):
             s.put(M.slab("LAMP BRACKET", C, rect(sgn * 1.17 - .035, z - .20, sgn * 1.17 + .035, z + .06, .006, 1), FRONT, min(e, e + k * .008), max(e, e + k * .008), 0))
     pins(s, v, L, w, Y, z, r)
     brake(s, v, L, w, Y, z, mid, b, under)
-    lettering(s, v, L, w, Y, z, mid)
+    lettering(s, v, L, w, Y, z, mid, b, under, ribs)
     return s.ready()
 
 
@@ -100,17 +101,20 @@ def corners(room: float) -> list:
     return out
 
 
-def pins(s, v, L, w, Y, z, r):
-    """Brackets on the beams with a plate and a pin that folds away, wherever a container's feet may stand; two close together share a bracket."""
+def brackets(L) -> list:
+    """[(from, to, the pins on it)] along the beams; two pins close together share a bracket."""
     rows = []
     for x in corners(2 * L + .15):
         if rows and x - rows[-1][-1] < .33:
             rows[-1].append(x)
         else:
             rows.append([x])
-    for row in rows:
-        a, b = row[0] - .15, min(row[-1] + .15, L - .01) if row[-1] > 0 else row[-1] + .15
-        a = max(a, -L + .01)
+    return [(max(row[0] - .15, -L + .01), min(row[-1] + .15, L - .01), row) for row in rows]
+
+
+def pins(s, v, L, w, Y, z, r):
+    """Brackets on the beams with a plate and a pin that folds away, wherever a container's feet may stand."""
+    for a, b, row in brackets(L):
         s.both(M.slab("PIN BRACKET", C, rect(a, Y + .06, b, w - .01, .012, 1), TOP, z - .016, z, r, seg=1),
                *[M.slab("PIN BRACKET", C, [(Y + .07, z - .19), (Y + .10, z - .19), (w - .02, z - .05), (w - .02, z - .016), (Y + .07, z - .016)], FRONT, x - .006, x + .006, 0) for x in (a + .025, b - .025)],
                tube("PIN HINGE", "castiron", [(a + .01, w - .040, z - .050), (b - .01, w - .040, z - .050)], .013, v.pick(9, 5, 4)))
@@ -153,22 +157,51 @@ def brake(s, v, L, w, Y, z, mid, b, under):
         s.put(wheel, tube("HANDWHEEL SHAFT", "castiron", [(p, o - sgn * .08, z - .27), (p, o + sgn * .11, z - .27)], .020, n))
 
 
-def lettering(s, v, L, w, Y, z, mid):
-    """On the beams: the number, the owner's mark, what it may carry; hazard edges at the ends' steps."""
-    at = Y + .0065
-    for sgn in (1, -1):                                             # plates in front of the ribs
-        for p, q, h0, h1 in ((2.62, 4.32, .400, .115), (1.16, 1.72, .35, .05)):
-            o = sorted((sgn * (Y + .074), sgn * (Y + .080)))
-            s.put(M.slab("NUMBER PLATE", C, rect(min(mid - sgn * p, mid - sgn * q), z - h0, max(mid - sgn * p, mid - sgn * q), z - h1, .008, 1), SIDE, *o, 0))
-    s.logo += [(k, mid - k * 1.44, z - .20, .50, .26, Y + .082) for k in (1, -1)]
+def free_place(want, long, band, taken, under, L):
+    """The middle of a free stretch ``long`` on the beam nearest to ``want``, or None: ``taken`` = [(from, to)], ``band`` = its lower edge must lie on the web."""
+    for d in np.arange(0, 2 * L, .05):
+        for x in (want - d, want + d):
+            if abs(x) + long / 2 < L - .15 and max(under(x - long / 2), under(x), under(x + long / 2)) <= band - .02 and all(x + long / 2 < a or x - long / 2 > b for a, b in taken):
+                return float(x)
+    return None
+
+
+def lettering(s, v, L, w, Y, z, mid, b, under, ribs):
+    """On the beams: the number, the owner's mark, what it may carry. Each where the web is deep enough and nothing stands before it."""
+    pinned = [(p - .02, q + .02) for p, q, _row in brackets(L)]
     for sgn in (1, -1):
-        s.put(words.strip("number", .105, 1.62, (mid - sgn * 3.47, sgn * (Y + .080), z - .210), (0, sgn, 0), "auto", name="WAGON NUMBER", lift=.002))
+        way = -sgn                                                  # to the right as one looks at this side
+        levers = [(mid + sgn * .9 - .20, mid + sgn * .9 + .54), (mid + sgn * (b - .35) - .24, mid + sgn * (b - .35) + .24)] if b > .3 else []
+
+        def plate(name, want, tries):
+            for long, high, top, clear in tries:                    # below the brackets, else between them and smaller
+                x = free_place(mid + way * want, long, z - top - high, levers + (pinned if clear else []), under, L)
+                if x is not None:
+                    o = sorted((sgn * (Y + .074), sgn * (Y + .080)))
+                    s.put(M.slab(name, C, rect(x - long / 2, z - top - high, x + long / 2, z - top, .008, 1), SIDE, *o, 0))
+                    levers.append((x - long / 2 - .05, x + long / 2 + .05))
+                    return x, z - top - high / 2, long, high
+            return None
+        got = plate("NUMBER PLATE", 3.47, ((1.70, .285, .20, False), (1.70, .17, .055, True), (1.25, .17, .055, True), (.90, .15, .055, True)))
+        if got:
+            x, h, long, high = got
+            small = high < .2
+            s.put(words.strip("number", .105 if not small else .085, long - .08, (x, sgn * (Y + .080), h + (0 if small else .045)), (0, sgn, 0), "auto", name="WAGON NUMBER", lift=.002))
+        at = plate("MARK PLATE", .77, ((.56, .30, .20, False), (.40, .19, .045, True)))
+        if at:
+            s.logo.append((sgn, at[0], at[1], at[2] - .06, at[3] - .04, Y + .082))
         if not v.close:
             continue
         R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-        for x, h, text, high in ((3.08, z - .360, "SGNSS 60 FT", .045), (3.95, z - .360, f"{2 * L + 1.24:.2f} M  20.0 T", .036), (-1.70, z - .16, "A  B  C  D", .034), (-1.70, z - .22, "44 52 60 70 T", .034), (-1.70, z - .28, "S 120 KM/H", .034)):
+        lines = []
+        if got and got[3] > .2:
+            lines += [(got[0] - way * .80, got[1] - .10, "SGNSS 60 FT" if 19 < 2 * L + 1.24 < 21 else "CONTAINERS", .045, Y + .0805), (got[0] + way * .08, got[1] - .10, f"{2 * L + 1.24:.2f} M  20.0 T", .036, Y + .0805)]
+        x = free_place(mid - way * 2.0, .50, z - .42, levers + [(q - .02, q + .02) for q in ribs], under, L)
+        if x is not None:
+            lines += [(x - way * .22, z - .23 - .06 * k, t, .034, Y + .0065) for k, t in enumerate(("A  B  C  D", "44 52 60 70 T", "S 120 KM/H"))]
+        for x, h, text, high, y in lines:
             for p in M.letters(text, high, "white", weight=.15):
-                s.put(_ink(p).moved(R, (mid - sgn * (x - .4), sgn * (Y + .0805 if x > 0 else at), h)))
+                s.put(_ink(p).moved(R, (x, sgn * y, h)))
 
 
 def _ink(p):

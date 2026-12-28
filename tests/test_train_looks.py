@@ -52,6 +52,24 @@ def test_every_container_stands_on_pins(design):
     assert seen >= 3
 
 
+@pytest.mark.parametrize("design", ["container_40", "container_60", "container_80", "container_80_half", "container_90_half"])
+def test_nothing_covers_the_wagon_s_mark_and_number(design):
+    """Both stand on both sides, on the web and not behind a pin's bracket."""
+    _lay, ps = T.loco(f"rail_{design}")
+    wagon = next(p for p, _m in ps if p.module.id == "containers")
+    m = modular.model_of(wagon, "close", False, F.BUDGET)
+    assert sorted(q[0] for q in m.logo) == [-1, 1]
+    names = lambda *n: [q for q in m.parts if q.name in n]                                                        # noqa: E731
+    web, strips = np.concatenate([q.V for q in names("LONG BEAM")]), names("WAGON NUMBER")
+    assert len(strips) == 2
+    places = [(s, x - w / 2, x + w / 2, z - h / 2, z + h / 2) for s, x, z, w, h, _y in m.logo] + [(np.sign(q.V[0, 1]), *q.V[:, 0][[q.V[:, 0].argmin(), q.V[:, 0].argmax()]], q.V[:, 2].min(), q.V[:, 2].max()) for q in strips]
+    for s, x0, x1, z0, z1 in places:
+        for q in names("PIN BRACKET", "CONTAINER PIN", "HANDWHEEL", "LEVER PLATE"):
+            lo, hi = q.V.min(0), q.V.max(0)
+            assert lo[1] * s < 0 or hi[0] < x0 or lo[0] > x1 or lo[2] > z1 or hi[2] < z0, (design, q.name, lo.round(2), hi.round(2), (s, x0, x1, z0, z1))
+        assert z0 > web[:, 2].min() - .001
+
+
 def test_nothing_is_a_line_on_paint():
     """The owner's rule of depth (0885): every piece stands before or behind its neighbour."""
     wrong = [s for s in T.steps() if s[1] is None or s[1] < s[2]]
