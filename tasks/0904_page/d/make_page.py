@@ -15,11 +15,33 @@ JS = (HERE / "page.js").read_text("utf-8")
 e = html.escape
 
 
-def pic(name, words, wide=True, title=""):
+# the ways a train can take, as a sketch: grey = the tracks, blue = the ways between them (0 0 200 50)
+X = ["M0 40 L200 10", "M0 10 L200 40"]
+SKETCH = {
+    "turnout": (["M0 35 H200"], ["M60 35 C100 35 120 10 200 10"]), "fast": (["M0 35 H200"], ["M30 35 C110 35 150 20 200 14"]),
+    "wye": (["M0 25 H60"], ["M60 25 C100 25 130 8 200 8", "M60 25 C100 25 130 42 200 42"]),
+    "three_way": (["M0 25 H200"], ["M50 25 C90 25 120 6 200 6", "M50 25 C90 25 120 44 200 44"]),
+    "crossover": (["M0 10 H200", "M0 40 H200"], ["M50 40 C85 40 115 10 150 10"]),
+    "scissors": (["M0 10 H200", "M0 40 H200"], ["M50 40 C85 40 115 10 150 10", "M50 10 C85 10 115 40 150 40"]),
+    "crossing": (X, []), "single_slip": (X, ["M20 37 C80 28 120 28 180 37"]),
+    "double_slip": (X, ["M20 37 C80 28 120 28 180 37", "M20 13 C80 22 120 22 180 13"]),
+    "tram": (["M0 38 H200"], ["M60 38 C105 38 125 25 130 4"]),
+    "gauntlet": (["M0 8 H30 C60 8 60 22 80 22 H120 C140 22 140 8 170 8 H200", "M0 42 H30 C60 42 60 28 80 28 H120 C140 28 140 42 170 42 H200"], []),
+}
+
+
+def sketch(k):
+    if k not in SKETCH:
+        return ""
+    a, b = SKETCH[k]
+    return ('<svg class="s" viewBox="-4 0 208 50" aria-hidden="true">' + "".join(f'<path d="{d}"/>' for d in a) + "".join(f'<path class="w" d="{d}"/>' for d in b) + "</svg>")
+
+
+def pic(name, words, wide=True, title="", more=""):
     w, h = (1200, 750) if wide else (960, 600)
     head = f"<b>{e(title)}</b>" if title else ""
     return (f'<figure><a href="img/{name}.jpg"><img src="img/{name}.jpg" width="{w}" height="{h}" loading="lazy" alt="{e(title or words)}"></a>'
-            f"<figcaption>{head}{e(words)}</figcaption></figure>")
+            f"<figcaption>{head}{more}{e(words)}</figcaption></figure>")
 
 
 def part(n, title, text, body):
@@ -32,8 +54,8 @@ def two(*p):
 
 
 def kind(i, k):
-    moves = f" What moves: {k.moves}." if k.moves else " Nothing moves."
-    return pic(k.id, k.words + moves, False, f"4.{i} · {k.name}")
+    moves = f" What moves: {k.moves}." if k.moves else "" if "nothing moves" in k.words else " Nothing moves."
+    return pic(k.id, k.words + moves, False, f"4.{i} · {k.name}", sketch(k.id))
 
 
 kinds = "".join(kind(i, k) for i, k in enumerate(RK.KINDS.values(), 1))
@@ -52,7 +74,8 @@ parts = [
          two(pic("slip_blades", "Four blades side by side at one end"), pic("slip_middle", "The middle"), pic("slip_eye", "Along the track"),
              pic("slip_grey", "The same without colour"))),
     part(4, "Every kind there is", f"All {len(RK.KINDS)} kinds, each with its plain name and what it is for. These names and pictures will stand in the list you pick from "
-         "in the app. Is a name unclear? Write its number and a better word.",
+         "in the app. The sketch shows the ways a train can take: "
+         "grey the tracks, blue the ways between them. Is a name unclear? Write its number and a better word.",
          f'<div class="all">{kinds}{pic("crossing_square", "Crossings work at any angle.", False, "The crossing, steeper")}'
          f'{pic("turnout_concrete", "The larger ones lie on long concrete sleepers.", False, "The turnout, longer, on concrete")}</div>'),
     part(5, "What can stand beside it", "The app puts there what is usual for the kind of track; you can change it for each turnout.", f'<div class="all">{things}</div>'),

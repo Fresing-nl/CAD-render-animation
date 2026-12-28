@@ -19,3 +19,5 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;
 video{display:block;width:100%;height:auto;border-radius:4px;background:#1a2027}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 .all figure b{display:block;margin-top:8px;font-size:17px}.all figcaption{font-size:15px;line-height:1.45}
+.all svg.s{width:200px;max-width:100%;height:auto;margin:6px 0;fill:none;stroke:light-dark(#8b969f,#76828c);stroke-width:5;stroke-linecap:round}.all svg.s .w{stroke:light-dark(#1d62a8,#6db3f2)}
+.all{margin-bottom:16px}

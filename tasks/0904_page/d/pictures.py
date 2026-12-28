@@ -1,6 +1,6 @@
 """Task 0904d: the pictures and the clip of the owner's page, with Blender as a Python module, no graphics card.
 
-    ~/venv/bin/python pictures.py <out folder> <name> [<name> …] [--quick]          (names: ``SHOTS``; ``clip_a:0:50`` = frames 0 to 49 of the first clip)
+    ~/venv/bin/python pictures.py <out folder> <name> [<name> …] [--quick]          (names: ``SHOTS``; ``clip_a:0:25``, ``clip_b:0:31`` = the clips' pictures, then ``film``)
 """
 
 import math
@@ -68,7 +68,8 @@ def fast():
 
 
 def stop(which):
-    return lambda: one(points=(N.Points("e", "buffer", "a"),)), dict(e=dict(stop=which)), (35.2, -4.6, 2.2), (40.0, .1, .1), 32
+    back = 1.7 if which == "frame" else 0.0                # (the long one)
+    return lambda: one(points=(N.Points("e", "buffer", "a"),)), dict(e=dict(stop=which)), (35.2 - back, -4.6, 2.2), (40.0 - back, .1, .1), 32
 
 
 EXP = lambda: N.Net("NL", (T("a", ((-60, 0), (60, 0)), use="side", type="nl_main"),), (N.Points("e", "expansion", "a", 57.0),))  # noqa: E731
@@ -104,8 +105,7 @@ SHOTS = {
     "buffer": stop("rails"), "stop_timber": stop("timber"), "stop_frame": stop("frame"), "stop_block": stop("block"), "stop_sand": stop("sand"),
     "stop_shoes": stop("shoes"),
 }
-CLIPS = {"clip_a": ("scissors_blades", (.25, 0., .05)), "clip_b": ("slip_blades", (.25, 0., .05))}
-FRAMES = 100
+CLIPS = {"clip_a": ("scissors_blades", (31.4, .12, -.2), 46), "clip_b": ("slip_blades", (-9.4, -.45, -.2), 44)}          # closer: looks at, lens
 
 
 def scene(net, stands):
@@ -161,31 +161,41 @@ def still(out, name, quick):
     if name.endswith("grey"):
         m = bpy.data.materials.new("grey")
         m.use_nodes = True
-        m.node_tree.nodes["Principled BSDF"].inputs[0].default_value = (.5, .5, .5, 1)
+        m.node_tree.nodes["Principled BSDF"].inputs[0].default_value = (.16, .16, .16, 1)
         s.view_layers[0].material_override = m
     big = "_" in name and name.split("_")[1] in ("eye", "frogs", "blades", "grey", "middle")
     render(s, f"{out}/{name}.jpg", (640, 400) if quick else (1200, 750) if big else (960, 600), 10 if quick else 40 if big else 28)
 
 
-def ease(t):
-    t = min(max(t, 0.0), 1.0)
-    return t * t * (3 - 2 * t)
-
-
 def clip(out, name, first, last, quick):
-    shot, go = CLIPS[name]
-    net, stands, at, to, lens = SHOTS[shot]
+    """The way over, frame by frame (the camera stands still; the way back is the same, backwards: ``film``)."""
+    shot, to, lens = CLIPS[name]
+    net, stands, at, *_ = SHOTS[shot]
     s = scene(net(), stands)
-    keys = sorted(RP.objects(s))
-    for k in keys:                                         # over in 1.6 s, back in 1.6 s; the second one a little later
-        d = 12 * k[1] if name == "clip_b" else 0
-        RP.key(s, *k, [(15 + d, 0.0), (45 + d, 1.0), (62 + d, 1.0), (88 + d, 0.0)])
+    for k in sorted(RP.objects(s)):                        # over in 1 s; the second machine of a double slip a little later
+        d = 6 * k[1] if name == "clip_b" else 0
+        RP.key(s, *k, [(d, 0.0), (d + 24, 1.0)])
     s.render.use_persistent_data = True
+    aim(s, at, to, lens)
     for f in range(first, last):
         s.frame_set(f)
-        u = ease(f / (FRAMES - 1)) - 0.5
-        aim(s, tuple(a + b * u for a, b in zip(at, go)), to, lens)
-        render(s, f"{out}/{name}_{f:03d}.jpg", (480, 270) if quick else (960, 540), 8 if quick else 20)
+        render(s, f"{out}/{name}_{f:03d}.jpg", (480, 270) if quick else (960, 540), 8 if quick else 28)
+
+
+def film(out):
+    """Both clips one after the other, 25 pictures a second: ``blades.mp4`` and its first picture."""
+    import shutil
+    import subprocess
+    rows = []
+    for name, n in (("clip_a", 25), ("clip_b", 31)):
+        rows += [f"{name}_{k:03d}" for k in [0] * 15 + list(range(n)) + [n - 1] * 22 + list(range(n - 1, -1, -1)) + [0] * 8]
+    os.makedirs(f"{out}/film", exist_ok=True)
+    for k, r in enumerate(rows):
+        shutil.copyfile(f"{out}/{r}.jpg", f"{out}/film/{k:04d}.jpg")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "25", "-i", f"{out}/film/%04d.jpg", "-c:v", "libx264", "-crf", "20", "-pix_fmt",
+                    "yuv420p", "-movflags", "+faststart", f"{out}/blades.mp4"], check=True)
+    shutil.copyfile(f"{out}/clip_a_012.jpg", f"{out}/blades.jpg")
+    print(len(rows) / 25, "s")
 
 
 if __name__ == "__main__":
@@ -194,7 +204,9 @@ if __name__ == "__main__":
     for name in names:
         t = time.time()
         try:
-            if name.startswith("clip"):
+            if name == "film":
+                film(out)
+            elif name.startswith("clip"):
                 n, a, b = name.split(":")
                 clip(out, n, int(a), int(b), "--quick" in sys.argv)
             else:
