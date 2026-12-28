@@ -21641,6 +21641,12 @@
    ],
    "kind": "derived"
   },
+  "fr_main": {
+   "files": [
+    "core/rail_wire_types.py"
+   ],
+   "kind": "name"
+  },
   "fr_make_crane_": {
    "files": [
     "lifting_model/job.py"
@@ -22667,6 +22673,42 @@
    ],
    "kind": "derived"
   },
+  "fr_rail_beside": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_beside_key": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_beside_look": {
+   "files": [
+    "blender/rail_beside_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_rail_beside_of": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_beside_set": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rail_beside_shape": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rail_key": {
    "files": [
     "blender/rails.py"
@@ -22687,6 +22729,7 @@
   },
   "fr_rail_mat": {
    "files": [
+    "blender/rail_beside_looks.py",
     "blender/rail_looks.py",
     "blender/rails.py"
    ],
@@ -22713,6 +22756,60 @@
   "fr_rapid": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_colour": {
+   "files": [
+    "blender/rail_beside_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_gone": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_kind": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_mat": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_near": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_r": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_size": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_small": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_turn": {
+   "files": [
+    "blender/rail_beside.py"
    ],
    "kind": "derived"
   },
@@ -24803,7 +24900,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
@@ -24855,6 +24951,7 @@
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py",
     "blender/props_scale.py",
+    "blender/rail_beside.py",
     "blender/rails.py",
     "blender/showroom_looks.py",
     "blender/transporter.py",

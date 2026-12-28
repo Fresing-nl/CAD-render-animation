@@ -328,6 +328,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import rail_beside
+    rail_beside.register()                   # task 0904f: what stands beside and hangs above them, after the tracks
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import ground_cut
@@ -536,6 +538,8 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import rail_beside
+    rail_beside.unregister()
     from .blender import rails
     rails.unregister()
     from .blender import ocean_floor

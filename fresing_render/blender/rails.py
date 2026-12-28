@@ -53,6 +53,8 @@ REACH = 4.0                       # m a sleeper with its bay reaches
 VIEW_MANY = 4000                  # sleepers in all: from there on the 3D view shows them as boxes
 TIMES: dict = {}
 _WORKED: dict = {}                # the last net's text -> Worked
+FOLLOW: list = []                 # called with (scene, new) after the tracks were drawn: what stands beside them (task 0904f)
+READY: list = []                  # called with (scene) just before a picture
 
 
 # ---------------------------------------------------------------------------------------------------- finding things
@@ -545,7 +547,13 @@ def put(scene, net_: N.Net | None) -> N.Worked | None:
         finally:
             _PUTTING.pop()
     update(scene)
+    _follow(scene, True)
     return w
+
+
+def _follow(scene, new: bool) -> None:
+    for fn in FOLLOW:
+        fn(scene, new)
 
 
 def set_look(scene, track: str, **settings) -> RT.Look:
@@ -576,6 +584,7 @@ def remove(scene) -> None:
         MT._remove_objects(list(coll.objects))
         bpy.data.collections.remove(coll)
         _drop_shapes()
+        _follow(scene, True)
 
 
 # ---------------------------------------------------------------------------------------------------- renders, saving, undo
@@ -594,17 +603,19 @@ def ready(scene) -> bool:
         if m is not None and m.node_group is not None:
             _set(m, "Picture", wide)
             _set(m, "Stones", True)
+    for fn in READY:
+        fn(scene)
     _weather(scene)
     TIMES["ready"] = time.perf_counter() - t0
     return True
 
 
-def _weather(scene) -> None:
-    """Rain and snow on the tracks as on the ground (``weather_look``)."""
+def _weather(scene, key: str = RL.KEY) -> None:
+    """Rain and snow on the tracks as on the ground (``weather_look``); ``key``: on the materials that are meant."""
     from . import weather_look as WL
     on = WL._active(scene)
     for m in bpy.data.materials:
-        if m.get(RL.KEY) is None or m.library is not None or m.get("fr_rail_mat") == "weed":
+        if m.get(key) is None or m.library is not None or m.get("fr_rail_mat") == "weed":
             continue
         if on and not WL.is_wrapped(m):
             WL.node_group(*WL.needed(scene))
@@ -642,9 +653,11 @@ def on_tiles(scene, ids) -> None:
             bpy.data.collections.remove(c)
         if gone:
             _drop_shapes()
+            _follow(scene, True)
         return
     if ids and not _PUTTING and collection(scene) is not None:
         update(scene, new=False)
+        _follow(scene, False)
 
 
 def _all_shapes():
