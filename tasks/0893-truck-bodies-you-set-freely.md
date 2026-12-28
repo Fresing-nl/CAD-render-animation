@@ -76,7 +76,7 @@ Today a side door is "none, left, right, both", at one fixed place.
 - The bodies of the quick choices are compared with `main`'s now (`tests/data/truck_bodies_quick.json`): all 168 the same. "milk" lies in `looks/light_roof.py`.
 - Found by trying the vehicle window: after **Add… > Awning** every further change was refused, and "how far open" was lost. Mended, with a test through the page.
 
-**Runs:** `[full run]` 51845425663 on 25 Dec, green (one piece run again: its machine hung while fetching the code); `[full run]` 52382549157 on 28 Dec after the merge of `main`.
+**Runs:** `[full run]` 51845425663 on 25 Dec, green (one piece run again: its machine hung while fetching the code); on 28 Dec after the merge of `main` 52382549157, red in one piece: far off, the cloth of an awning that is out was left out as too thin (`test_truck_frame` found the empty part). Mended, with a test that opens every sort at every distance; a second `[full run]` for it.
 
 **Model and effort:** Opus · High, right: the giving way and the shapes in five walls needed it.
 

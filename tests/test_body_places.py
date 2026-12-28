@@ -393,3 +393,13 @@ def test_the_vehicle_window_sets_them():
     assert not p.choose("body_places.0.at", 14.0) and p.said and p.sp == was
     for i, own, o in PG.entries(p.sp, "body_places"):
         assert set(own) <= {f.id for f in o.fields}, i
+
+
+@pytest.mark.parametrize("level", ("close", "near", "light"))
+def test_no_part_is_empty_however_far_it_stands_open(level):
+    """(An awning's cloth was gone far off: too thin for the light shape.)"""
+    for s in P.SORTS:
+        for share in ((0, 5, 60, 100) if s.opens else (0,)):
+            sp = truck(body_length=7.2, body_rear="wall", body_places=[[s.id, {"wall": s.walls[0], **({"open": share} if s.opens else {})}]])
+            for p in modular.model_of(body_piece(sp), level, False, F.BUDGET).parts:
+                assert len(p.V) and len(p.T), (s.id, share, p.name)

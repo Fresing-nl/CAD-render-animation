@@ -568,9 +568,9 @@ def awning(b, i, z0, z1, k, node):
         return
     z = z0 + .065
     n = max(1, round(i.wide / .5)) if b.near else 1
-    edges = np.linspace(d + .03, e - .03, n + 1)
+    edges, thick = np.linspace(d + .03, e - .03, n + 1), .004 if b.near else .014       # (far off ``plate`` leaves out what is under 6 mm)
     for q, (a, c) in enumerate(zip(edges, edges[1:])):
-        b.put(plate("AWNING CLOTH", "tarp" if q % 2 == 0 else "plate_white", [(y, z), (at, z - drop), (at, z - drop + .004), (y, z + .004)], FRONT, -c, -a, 0))
+        b.put(plate("AWNING CLOTH", "tarp" if q % 2 == 0 else "plate_white", [(y, z), (at, z - drop), (at, z - drop + thick), (y, z + thick)], FRONT, -c, -a, 0))
     half = min(2.5, .9 * (i.wide - .3)) * .51
     if b.near:
         for s, q in ((1, d + .12), (-1, e - .12)):
