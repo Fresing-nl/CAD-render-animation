@@ -77,6 +77,8 @@ def prop_of(path: str) -> str:
 
 def _declare(path: str, f) -> None:
     name = prop_of(path)
+    if f.sort == "text":
+        return _declare_text(name, path, f)
     sign = (f.lo, f.hi, f.step, f.unit, f.label)
     if NUMBERS.get(name) == sign:
         return
@@ -100,14 +102,36 @@ def _declare(path: str, f) -> None:
     NUMBERS[name] = sign
 
 
+def _declare_text(name: str, path: str, f) -> None:
+    sign = ("text", f.most, f.label)
+    if NUMBERS.get(name) == sign:
+        return
+
+    def get(_self):
+        p = page()
+        try:
+            v = p.sub_value(path)[0] if "." in path else SP.value(p.sp, path)
+        except (AttributeError, IndexError, StopIteration, TypeError, ValueError):
+            v = None
+        return v if isinstance(v, str) else ""
+
+    def put(_self, v):
+        if page() is not None and f.tidy(v) != (get(None) or None):
+            page().choose(path, v)
+            ready()
+    setattr(bpy.types.WindowManager, name, StringProperty(
+        name=f.label, description=f"{f.label}: {f.range()}. It is written on the vehicle at once; an empty field leaves it as it comes", maxlen=80, get=get, set=put))
+    NUMBERS[name] = sign
+
+
 def declare_numbers(sp: dict) -> None:
     for f in core.fields(sp):
-        if f.sort == "number":
+        if f.sort in ("number", "text"):
             _declare(f.id, f)
         elif f.sort == "several":
             for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):
                 for g in o.fields if o is not None else ():
-                    if g.sort == "number":
+                    if g.sort in ("number", "text"):
                         _declare(f"{f.id}.{i}.{g.id}", g)
 
 

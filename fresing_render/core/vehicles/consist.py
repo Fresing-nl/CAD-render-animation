@@ -16,6 +16,7 @@ from typing import Optional
 
 from . import spec as SP
 from . import train_frame as F
+from . import words
 from .modular import small, values
 
 FORMAT = 1
@@ -106,6 +107,8 @@ def cars_of(item) -> list:
 
 def _numbered(cars: list, k: int) -> list:
     most = max((c["set"] for c in cars), default=0)
+    if k:                                                               # several of the same: each has the next number (0905b)
+        cars = [{**c, "v": {**c["v"], "number": words.counted(c["v"].get("number") or words.automatic(c["v"]), k)}} if SP.field_of(c["v"], "number") is not None else c for c in cars]
     return [{**c, "set": c["set"] + k * most if c["set"] else 0} for c in cars]
 
 

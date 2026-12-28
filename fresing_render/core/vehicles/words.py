@@ -32,14 +32,16 @@ def codes(text) -> tuple:
 def strip(source: str, high: float, wide: float, at, out=(0.0, 1.0, 0.0), ink: str = "auto", left: bool = False, name="NUMBER", lift=.0012, on=None, bends: int = 1):
     """An empty strip for a text, letters ``high`` metres, at most ``wide`` (a longer text is made narrower). ``at`` = its middle – ``left``: its left end –
     at half the letters' height, ``out`` = the way it looks, so that it reads right from there. On a bent face ``on(points)`` gives the points of the skin
-    nearest to flat ones and the way it looks there; the strip then has ``bends`` pieces."""
+    nearest to flat ones and the way it looks there; the strip then has ``bends`` pieces, or is bent at these metres from ``at``."""
     from .kit import Part
     N = np.asarray(out, float) / np.linalg.norm(out)
     R = np.cross([0, 0, 1.0], N)
     R = R / np.linalg.norm(R)
     U, n = np.cross(N, R), max(1, round(wide / (high * PITCH)))
     a, b = (0.0, float(n)) if left else (-n / 2, n / 2)
-    u, v = np.repeat(np.linspace(a, b, bends + 1), 2), np.tile([0.0, 1.0], bends + 1)
+    cuts = np.linspace(a, b, bends + 1) if isinstance(bends, int) else np.array([a, *sorted(c / (high * PITCH) for c in bends if a < c / (high * PITCH) < b), b])
+    bends = len(cuts) - 1
+    u, v = np.repeat(cuts, 2), np.tile([0.0, 1.0], bends + 1)
     P, Q = np.asarray(at, float) + (u * high * PITCH)[:, None] * R + ((v - .5) * high * TALL)[:, None] * U, np.tile(N, (len(u), 1))
     if on is not None:
         P, Q = on(P)
@@ -65,7 +67,7 @@ def automatic(sp: dict) -> str:
 def container(sp: dict, k: int) -> str:
     """The number of the ``k``-th thing on a wagon nobody gave one."""
     from . import spec as SP
-    return _checked(f"FRSU {905000 + 1 + int(SP.draw(k, 'container', sp.get('design', '')) * 998)} 0")
+    return _checked(f"FRSU {905000 + 1 + int(SP.draw(sp.get('seed', 0), 'container', k, sp.get('number') or '') * 998)} 0")
 
 
 def numbers(sp: dict) -> dict:
@@ -111,7 +113,7 @@ def _checked(text: str) -> str:
 
 
 # --------------------------------------------------------------------------------------------- the signs' picture
-_MORE = {"J": [[(.58, 1), (.58, .2), (.4, 0), (.18, 0), (0, .18)]], "Q": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 0), (.2, 0), (0, .2)], [(.36, .24), (.64, -.02)]],
+_MORE = {"I": [[(.3, 0), (.3, 1)], [(.12, 1), (.48, 1)], [(.12, 0), (.48, 0)]], "J": [[(.58, 1), (.58, .2), (.4, 0), (.18, 0), (0, .18)]], "Q": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 0), (.2, 0), (0, .2)], [(.36, .24), (.64, -.02)]],
          "Z": [[(0, 1), (.6, 1), (0, 0), (.6, 0)]], "&": [[(.62, 0), (.12, .72), (.16, .94), (.3, 1), (.44, .92), (.42, .72), (.06, .36), (.04, .12), (.2, 0), (.4, .04), (.62, .36)]],
          "+": [[(.06, .45), (.58, .45)], [(.32, .19), (.32, .71)]], "'": [[(.3, 1), (.3, .76)]], "(": [[(.44, 1.04), (.22, .75), (.22, .25), (.44, -.04)]], ")": [[(.2, 1.04), (.42, .75), (.42, .25), (.2, -.04)]],
          ":": [[(.3, .12), (.3, .14)], [(.3, .62), (.3, .64)]]}

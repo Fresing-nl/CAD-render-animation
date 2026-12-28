@@ -68,7 +68,8 @@ FINISHES = {"gloss": "Gloss", "metallic": "Metallic", "pearl": "Pearl", "matt": 
 BODY_ONLY = {"primer": "Primer", "bare": "Bare metal"}
 WEAR = {                    # id: (words, dirt, mud, salt, age): what one word stands for
     "washed": ("Washed", .04, 0.0, 0.0, 0.0), "dusty": ("Dusty", .50, 0.0, 0.0, 0.0), "muddy": ("Muddy from the site", .85, 1.0, 0.0, 0.0),
-    "salted": ("Salted in winter", .70, 0.0, 1.0, 0.0), "faded": ("Faded and rusty", .45, .25, 0.0, 1.0)}
+    "salted": ("Salted in winter", .70, 0.0, 1.0, 0.0), "faded": ("Faded and rusty", .45, .25, 0.0, 1.0),
+    "worn": ("Worn and chipped", .40, .15, 0.0, .30)}
 HAZARD = {1: ((.80, .80, .78), (.52, .012, .012)), 2: ((.80, .52, .02), (.52, .012, .012)), 3: ((.80, .52, .02), (.012, .012, .013))}        # red-white, red-yellow, black-yellow
 
 GLYPH = {  # strokes on a 0 … 1 (wide) x 0 … 1 (high) field
@@ -170,7 +171,7 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
     elif scheme in ("one", "letters"):
         out["c1"] = one("colour", road, whites if scheme == "one" else ())
     elif scheme == "works":
-        out["c1"], out["wear"] = one("works", {"RAL 1003": 5, "RAL 2004": 4, "RAL 1007": 2, "RAL 6011": 2, "RAL 5007": 1}), "faded"
+        out["c1"], out["wear"] = one("works", {"RAL 1003": 5, "RAL 2004": 4, "RAL 1007": 2, "RAL 6011": 2, "RAL 5007": 1}), "worn"
     elif scheme in ("line", "stripes"):
         out["c1"] = one("colour", road)
         out["c2"] = one("second", SECOND, (out["c1"],))
@@ -316,7 +317,7 @@ def numbers(sp: dict, places=()) -> dict:
         a = b = pt.get("c1") or "RAL 9016"
         out["s"], out["w"], d = (w - .10, 0.0, 0.0), (.11, 0.0, 0.0), c2
     elif s == "halves":                                                  # the rear half in the second colour, an accent beside the slanting line
-        out["s"], out["w"] = (2.35 - .5 * 1.7 * length, 1.7 * length, 0.0), (.95, 0.0, 1.0)
+        out["s"], out["w"] = (2.35 - (.5 * length - 2.6) * 1.7, 1.7 * length, 0.0), (.95, 0.0, 1.0)
     elif s == "works":
         a = b = c1
         out["h"] = (w - .66, .15, 3.0)

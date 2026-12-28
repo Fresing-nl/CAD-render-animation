@@ -1,0 +1,139 @@
+"""The frame of a container wagon (task 0905b): two welded beams that are deeper between the bogies, cross beams, pins that fold up under a container's corners, the brake's
+tanks, valve and rods, steps and handles, its lettering. x = 0 the middle, z = 0 the rail. Sizes: ``tasks/0905/REF-looks.md``."""
+from __future__ import annotations
+
+import numpy as np
+
+from .. import machine_kit as M, words
+from ..kit import FRONT, SIDE, TOP, rect, revolve, rounded, tube
+from ..train_frame import Bay, Body
+from ..trains_plain.wagons import ASKS, OVER, W
+from ._kit import sized
+from ._look import LIMITS, Look, drawn
+from .gear_goods import along
+
+C = "body"
+
+
+@drawn
+def containers(v):
+    s = Look(v, LIMITS["body"], 0, drop=("BOLT",))
+    L, z, w = v.length / 2, v.floor, v.wide / 2
+    Y, mid = w - .235, (v.front_x + v.rear_x) / 2                 # the beams stand in from the edge, the pins' brackets reach out to it
+    a, b = v.low / 2, max(0.0, v.low / 2 - 1.1)
+    deep = .50 if b > .3 else .27
+    low = [(-L, z - .27), (mid - a, z - .27), (mid - b, z - deep), (mid + b, z - deep), (mid + a, z - .27), (L, z - .27)] if b > .3 else [(-L, z - .27), (L, z - .27)]
+    s.boxes.append(((2 * L, 2 * w - .2, .3), (0, 0, z - .15)))
+    if not v.near:
+        s.both(M.slab("LONG BEAM", C, [*low, (L, z), (-L, z)], SIDE, Y - .06, Y + .06, 0))
+        n = max(2, round(2 * L / 6))
+        for x in np.linspace(-L + .06, L - .06, n + 1):
+            s.box("CROSS BEAM", C, (x - .05, x + .05), (-Y, Y), (z - .2, z - .03), 0, 0)
+        return s.ready()
+    r = v.pick(.003, 0, 0)
+    s.both(M.slab("LONG BEAM", C, [*low, (L, z), (-L, z)], SIDE, Y - .006, Y + .006, 0), along(low, Y, .16, .016, "BEAM FLANGE", C), along([(-L, z - .008), (L, z - .008)], Y, .16, .016, "BEAM FLANGE", C))
+    under = lambda x: float(np.interp(x, *np.array(low).T))                                                          # noqa: E731
+    for x in np.linspace(-L + .55, L - .55, max(3, round(2 * L / 1.45))):       # stiffeners on the web
+        s.both(M.slab("BEAM RIB", C, rect(x - .005, under(x) + .008, x + .005, z - .016, 0), SIDE, Y + .006, Y + .074, 0))
+    # ---- cross beams, a long one in the middle of the ends, diagonals over the bogies
+    for x in np.linspace(-L + 1.2, L - 1.2, max(3, round(2 * L / 1.9))):
+        s.put(M.slab("CROSS BEAM", C, rect(x - .005, z - .25, x + .005, z - .06, 0), SIDE, -Y, Y, 0), *[M.slab("CROSS BEAM", C, rect(x - .05, h - .005, x + .05, h + .005, 0), SIDE, -Y, Y, 0) for h in (z - .25, z - .06)])
+    for px, k in ((v.front_x, 1), (v.rear_x, -1)):
+        s.put(M.slab("BOLSTER", C, [(-Y, z - .26), (Y, z - .26), (Y, z - .03), (-Y, z - .03)], FRONT, px - .20, px + .20, r, seg=1), revolve("CENTRE PLATE", "greased", [(0, .905), (.18, .905), (.19, z - .24), (0, z - .24)], v.pick(28, 14, 6), "z").moved(t=(px, 0, 0)))
+        e = k * L
+        s.both(*[tube("FRAME DIAGONAL", C, [(px + k * .20, .18, z - .14), (e - k * .10, Y * .80, z - .14)], .045, v.pick(10, 6, 4))])
+        s.put(M.slab("END BEAM", C, rect(-w + .03, z - .33, w - .03, z - .002, .012, 2), FRONT, min(e, e - k * .014), max(e, e - k * .014), r, seg=1), M.slab("END BEAM", C, rect(min(e, e - k * .13), -w + .03, max(e, e - k * .13), w - .03, 0), TOP, z - .018, z - .002, r, seg=1),
+              M.slab("END BEAM", C, rect(min(e, e - k * .13), -w + .03, max(e, e - k * .13), w - .03, 0), TOP, z - .33, z - .316, r, seg=1))
+        if abs(e - px) < 1.0:                                       # (half a wagon: here it rests on the bogie it shares)
+            continue
+        # a step and two handles at the corner a shunter gets on at, on the left as one leaves the wagon; a lamp's bracket at the other corner
+        y = -k * (w - .06)
+        s.put(*steps(v, e - k * .42, y, z, C), tube("CORNER HANDLE", "tap_yellow", [(e - k * .02, -k * .92, z - .06), (e + k * .055, -k * .92, z - .07), (e + k * .055, -k * 1.18, z - .07), (e - k * .02, -k * 1.18, z - .06)], .012, v.pick(9, 5, 4)))
+        for sgn in (1, -1):
+            s.put(M.slab("LAMP BRACKET", C, rect(sgn * 1.17 - .035, z - .20, sgn * 1.17 + .035, z + .06, .006, 1), FRONT, min(e, e + k * .008), max(e, e + k * .008), 0))
+    pins(s, v, L, w, Y, z, r)
+    brake(s, v, L, w, Y, z, mid, b, under)
+    lettering(s, v, L, w, Y, z, mid)
+    return s.ready()
+
+
+def steps(v, x, y, z, mat):
+    o = y / abs(y)
+    out = [M.slab("STEP", mat, rect(x - .17, y - .11, x + .17, y + .06, .006, 1), TOP, h - .012, h, 0) for h in (.52, .80)]
+    out += [M.slab("STEP SIDE", mat, rect(x + e - .006, .50, x + e + .006, z - .25, 0), SIDE, y - .03, y + .03, 0) for e in (-.17, .17)]
+    return out + [tube("STEP HANDLE", "tap_yellow", [(x - .19, y + o * .02, z - .22), (x - .19, y + o * .075, z - .20), (x - .19, y + o * .075, z - .02), (x - .19, y - o * .01, z)], .012, v.pick(9, 5, 4))]
+
+
+def pins(s, v, L, w, Y, z, r):
+    """Brackets on the beams with a plate and a pin that folds away: where a container's corners may stand, for every way of loading it."""
+    n = max(3, 2 * round(L / 2.35) + 1)
+    for x in np.linspace(-L + .16, L - .16, n):
+        s.both(M.slab("PIN BRACKET", C, rect(x - .16, Y + .06, x + .16, w - .01, .012, 1), TOP, z - .016, z, r, seg=1),
+               *[M.slab("PIN BRACKET", C, [(Y + .07, z - .19), (Y + .10, z - .19), (w - .02, z - .05), (w - .02, z - .016), (Y + .07, z - .016)], FRONT, x + e - .006, x + e + .006, 0) for e in (-.13, .13)])
+        s.both(M.slab("CONTAINER PIN", "castiron", rounded([(x - .10, z - .112), (x + .10, z - .112), (x + .10, z - .052), (x - .10, z - .052)], .012, 2), SIDE, w - .075, w - .010, r, seg=1),
+               tube("PIN HINGE", "castiron", [(x - .145, w - .040, z - .050), (x + .145, w - .040, z - .050)], .013, v.pick(9, 5, 4)))
+
+
+def brake(s, v, L, w, Y, z, mid, b, under):
+    """What hangs between the beams: the main pipe from end to end, two tanks, the valve, the cylinder and its rods, the levers and the handwheel at the side."""
+    n = v.pick(10, 6, 4)
+    s.put(tube("MAIN PIPE", C, [(-L + .02, .30, z - .30), (-L + .5, .42, z - .22), (mid, .42, z - .22), (L - .5, .42, z - .22), (L - .02, .30, z - .30)], .020, n))
+    if b < 1.2:
+        return
+    x = mid + b * .30
+    for x0, long, y, rr in ((x, 1.15, -.42, .165), (x - 1.65, .78, -.40, .13)):
+        s.put(revolve("AIR TANK", "chassis", [(0, 0), (rr * .6, .012), (rr * .93, .05), (rr, .10), (rr, long - .10), (rr * .93, long - .05), (rr * .6, long - .012), (0, long)], v.pick(26, 14, 6), "x").moved(t=(x0, y, z - .30)))
+        for e in (.22, .78):
+            s.put(tube("TANK STRAP", C, [(x0 + long * e, y - rr - .004, z - .08), (x0 + long * e, y - rr - .004, z - .30), (x0 + long * e, y - .75 * rr, z - .30 - .72 * rr), (x0 + long * e, y, z - .304 - rr), (x0 + long * e, y + .75 * rr, z - .30 - .72 * rr), (x0 + long * e, y + rr + .004, z - .30),
+                                             (x0 + long * e, y + rr + .004, z - .08)], .011, v.pick(6, 4, 3)))
+    # the valve block with its pipes, the brake cylinder with the long rods to both bogies
+    s.put(M.slab("BRAKE VALVE", "castiron", rounded([(x - 2.35, z - .46), (x - 2.02, z - .46), (x - 2.02, z - .16), (x - 2.35, z - .16)], .03, 3), SIDE, .30, .56, v.pick(.012, 0, 0)), revolve("BRAKE VALVE", "castiron", [(0, 0), (.09, 0), (.10, .02), (.10, .10), (.07, .13), (0, .13)], v.pick(20, 10, 6), "y").moved(t=(x - 2.18, .56, z - .30)),
+          tube("VALVE PIPE", C, [(x - 2.18, .42, z - .22), (x - 2.18, .20, z - .30), (x - 1.9, -.30, z - .30), (x - 1.6, -.40, z - .30)], .012, n), tube("VALVE PIPE", C, [(x - 2.1, .30, z - .40), (x - .4, .10, z - .42), (x + .1, -.30, z - .36)], .012, n))
+    c = mid - b * .35
+    s.put(M.turned("BRAKE CYLINDER", "chassis", [(0, -.32), (.15, -.32), (.175, -.29), (.175, .24), (.195, .24), (.195, .27), (.12, .30), (.05, .34), (0, .34)], 26).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (c, .10, z - .30)))
+    for k, px in ((1, v.front_x), (-1, v.rear_x)):
+        s.put(tube("BRAKE ROD", C, [(c + k * .40, -.06, z - .40), (px - k * 1.30, -.06, z - .46), (px - k * .40, 0, .74)], .016, v.pick(8, 5, 4)))
+        s.put(M.slab("BRAKE LEVER", C, rounded([(c + k * .37, z - .50), (c + k * .45, z - .50), (c + k * .45, z - .12), (c + k * .37, z - .12)], .015, 2), SIDE, -.10, -.075, 0))
+    # at both sides: the two change-over levers on their plate, the valve's pull wire, a handwheel
+    for sgn in (1, -1):
+        o = sgn * (Y + .080)
+        h = z - .25
+        q = mid + sgn * .9
+        s.put(M.slab("LEVER PLATE", "black", rect(q - .16, h - .10, q + .16, h + .10, .008, 1), SIDE, min(o, o + sgn * .004), max(o, o + sgn * .004), 0), M.slab("LEVER PLATE", "black", rect(q + .24, h - .10, q + .50, h + .10, .008, 1), SIDE, min(o, o + sgn * .004), max(o, o + sgn * .004), 0))
+        for u, mat, tilt in ((q, "tap_yellow", .10), (q + .37, "tap_red", -.07)):
+            s.put(tube("BRAKE HANDLE", mat, [(u, o, h - .05), (u, o + sgn * .05, h - .05), (u + tilt * .3, o + sgn * .055, h - .02), (u + tilt, o + sgn * .055, h + .075)], .010, n), revolve("BRAKE HANDLE", mat, [(0, -.018), (.016, -.012), (.018, 0), (.016, .012), (0, .018)], v.pick(12, 7, 4), "y").moved(t=(u + tilt, o + sgn * .055, h + .078)))
+        s.put(tube("PULL WIRE", "galv", [(q - .72, o - sgn * .1, z - .30), (q - .72, o + sgn * .012, z - .33), (q - .72, o + sgn * .012, under(q) - .02), (q - .68, o + sgn * .012, under(q) - .055), (q - .76, o + sgn * .012, under(q) - .055), (q - .72, o + sgn * .012, under(q) - .02)], .005, v.pick(6, 4, 3)))
+        p = mid + sgn * (b - .35)
+        wheel = [tube("HANDWHEEL", "tap_red", [(p + .20 * np.cos(t), o + sgn * .10, z - .27 + .20 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, v.pick(33, 17, 9))], .013, v.pick(8, 5, 4))]
+        wheel += [tube("HANDWHEEL", "tap_red", [(p, o + sgn * .085, z - .27), (p + .195 * np.cos(t), o + sgn * .10, z - .27 + .195 * np.sin(t))], .009, v.pick(6, 4, 3)) for t in np.radians((90, 210, 330))]
+        s.put(wheel, tube("HANDWHEEL SHAFT", "castiron", [(p, o - sgn * .08, z - .27), (p, o + sgn * .11, z - .27)], .020, n))
+
+
+def lettering(s, v, L, w, Y, z, mid):
+    """On the beams: the number, the owner's mark, what it may carry; hazard edges at the ends' steps."""
+    at = Y + .0065
+    for sgn in (1, -1):                                             # plates in front of the ribs
+        for p, q, h0, h1 in ((2.62, 4.32, .305, .115), (1.16, 1.72, .35, .05)):
+            o = sorted((sgn * (Y + .074), sgn * (Y + .080)))
+            s.put(M.slab("NUMBER PLATE", C, rect(min(mid - sgn * p, mid - sgn * q), z - h0, max(mid - sgn * p, mid - sgn * q), z - h1, .008, 1), SIDE, *o, 0))
+    s.logo += [(k, mid - k * 1.44, z - .20, .50, .26, Y + .082) for k in (1, -1)]
+    for sgn in (1, -1):
+        s.put(words.strip("number", .105, 1.62, (mid - sgn * 3.47, sgn * (Y + .080), z - .210), (0, sgn, 0), "auto", name="WAGON NUMBER", lift=.002))
+        if not v.close:
+            continue
+        R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
+        for x, h, text, high in ((3.05, z - .385, "SGNSS 60 FT", .045), (3.85, z - .385, f"{2 * L + 1.24:.2f} M  20.0 T", .036), (-1.70, z - .16, "A  B  C  D", .034), (-1.70, z - .22, "44 52 60 70 T", .034), (-1.70, z - .28, "S 120 KM/H", .034)):
+            for p in M.letters(text, high, "white", weight=.15):
+                s.put(_ink(p).moved(R, (mid - sgn * (x - .4), sgn * at, h)))
+
+
+def _ink(p):
+    p.mat = "marking"
+    return p
+
+
+MODULES = (
+    Body("containers", "Container frame", containers, version=2, says=("number", "mark"), zone=0, weight=8, length=(6.0, 28.0, .01, 19.74), over=2.77, belly=lambda v: v.bed - .8,
+         bays=lambda v: (Bay(v.length / 2 + .075, -v.length / 2 - .075, v.bed, 2.5, ("container",)),), gives=("bays",), mass=lambda v: .55 * v.length,
+         usual={**W, "body_across": 2.6, "body_bed": 1.155, "body_top": 1.155}, **OVER, **{**sized(ASKS, top=(.5, 1.6), bed=(.7, 1.6)), "close": True}),
+)

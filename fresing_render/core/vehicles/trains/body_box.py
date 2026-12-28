@@ -61,13 +61,13 @@ def wall(s, v, L, w, z, roll):
     plain = v.side == "plain"
     k = 1 if plain else max(3, 2 * round(2 * L / 5.4) + 1)              # an odd number: no joint through the emblem
     cuts = np.linspace(-L, L, k + 1)
-    rows = np.linspace(z(1.355), z(3.115), v.pick(10, 5, 2))
+    rows = np.linspace(z(1.355), z(3.115), v.pick(8, 5, 2))
     line = [(w - .022, z(1.345)), (w - .010, z(1.345)), *((w, h) for h in rows), *roll[1:], (w - .09, z(3.170)), (w - .09, z(3.155))]
     Y, Z = np.array(line).T
     free = np.isin(Z, rows[1:-1]) * 1.0
     for p, q in zip(cuts[:-1], cuts[1:]):
         p, q = p + .003 * (p > -L), q - .003 * (q < L)
-        n = max(2, round((q - p) / v.pick(.155, .42, 1)))
+        n = max(2, round((q - p) / v.pick(.21, .5, 1)))
         x = np.r_[p, np.linspace(p + .002, q - .002, n + 1), q]
         X = np.repeat(x[:, None], len(Y), 1)
         ends = np.minimum(np.minimum(x - p, q - x) / .12, 1)[:, None]
@@ -88,10 +88,10 @@ def wall(s, v, L, w, z, roll):
 
 def cover(s, v, x, h, w, half):
     """A small cover with a dark joint round it, a lock and two hinges."""
-    out = lambda e: rect(x - half - e, h - .11 - e, x + half + e, h + .11 + e, .018 + e, v.pick(4, 2, 0))                                                      # noqa: E731
+    out = lambda e: rect(x - half - e, h - .11 - e, x + half + e, h + .11 + e, .018 + e, v.pick(3, 1, 0))                                                      # noqa: E731
     s.both(M.slab("SIDE COVER GAP", "dark", out(.005), SIDE, w, w + .0022, 0), M.slab("SIDE COVER", "body", out(0), SIDE, w, w + .006, v.pick(.0025, 0, 0), seg=1))
-    s.close(revolve("SIDE COVER LOCK", "zinc", [(0, .004), (.009, .004), (.013, .0015), (.014, 0)], 16, "y").moved(t=(x + half - .035, w + .006, h)), both=True)
-    s.close(*[M.slab("SIDE COVER HINGE", "body", rect(x - half - .008, h + e - .022, x - half + .014, h + e + .022, .003, 1), SIDE, w, w + .010, .002, seg=1) for e in (-.06, .06)], both=True)
+    s.close(revolve("SIDE COVER LOCK", "zinc", [(0, .004), (.009, .004), (.014, 0)], 10, "y").moved(t=(x + half - .035, w + .006, h)), both=True)
+    s.close(*[M.slab("SIDE COVER HINGE", "body", rect(x - half - .008, h + e - .022, x - half + .014, h + e + .022, 0), SIDE, w + .006, w + .010, 0) for e in (-.06, .06)], both=True)
 
 
 def grille(s, v, x, h, w, a, b):
@@ -216,7 +216,7 @@ def frame(s, v, L, w, a, z):
             R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
             s.put([p.moved(R, (sgn * x, sgn * (y + .0005), h)) for p in ps])
     s.put(*[words.strip("number", .070, 1.0, (sgn * .02 * L, sgn * y, 1.150 + a), (0, sgn, 0), "white", name="FRAME NUMBER") for sgn in (1, -1)])
-    for text, share, high in (("18,98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
+    for text, share, high in (("18.98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
         put(M.letters(text, high, "white", weight=.13), share * L, 1.115 + a if high > .05 else 1.135 + a)
     if v.close:                                               # three short lines about power, brakes and wires, as every locomotive has them
         for i, line in enumerate(("25 KV 6400 KW", "R+E 160", "G 100")):

@@ -26,6 +26,7 @@ SHOTS = {
 
 DIRT = [0.0]
 PAINT = {}
+SAYS = []
 
 
 def _lamps():
@@ -69,6 +70,7 @@ def model(design, level="close", only="", **choices):
         with open(f, "rb") as q:
             return pickle.load(q)
     modular.model_of = kept
+    SAYS[:] = [(p.says, modular.spun(kept(p, level, False, T.BUDGET), p).parts) for p in pieces if p.says]
     return sp, joined(pieces, lay.axle_list(), level, False, T.BUDGET)
 
 
@@ -78,7 +80,8 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import bake, looks
     sp, m = model(design, level, only, **choices)
-    a, names = bake._arrays(m.parts, m, {})
+    own, SAYS[:] = [(z, [q for q in ps if q.mat == "number"]) for z, ps in SAYS], []         # what stands on a container: its own number
+    a, names = bake._arrays([q for q in m.parts if not (own and q.name.startswith("BOX "))], m, {})
     me = B._mesh(f"{design} {level}", a, names, m.lamps)
     ob = bpy.data.objects.new(me.name, me)
     scene.collection.objects.link(ob)
@@ -102,6 +105,15 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
             me.materials[i] = away if key == "clear" else d if key in looks.GLASS else g
     else:
         marks(scene, ob, sp, m)
+        for i, (says, ps) in enumerate(own):
+            a, names = bake._arrays(ps, m, {})
+            q = bpy.data.objects.new(f"texts {i}", B._mesh(f"texts {i}", a, names, []))
+            scene.collection.objects.link(q)
+            for k in ob.keys():
+                if k.startswith("fr_v"):
+                    q[k] = ob[k]
+            for j, z in enumerate(says):
+                q[f"fr_v_z{j + 1}"] = z
         L.add(scene, ob, state, lights=state != "OFF")
         if state != "OFF":                                                        # it drives forward: white in front, red behind (the train sets this for its cars)
             ob["fr_lamp_" + _lamps()["rear", "red"]] = 1.0

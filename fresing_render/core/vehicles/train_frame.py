@@ -245,7 +245,7 @@ def designs() -> list:
     out = []
     for s in sorted(modules("start"), key=lambda s: s.id):
         out.append(Design("rail_" + s.id, s.label, s.kind, lambda sp: FRAME.layout(sp).size(), make, version=s.version, weight=s.weight, offered=s.offered, colour=s.colour, about=s.about,
-                          zones=lambda sp: sp["kind"] != "rail_wagon", waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
+                          zones=lambda sp: sp["kind"] != "rail_wagon" or bool(body_of(sp).gives), waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
     return out
 
 
