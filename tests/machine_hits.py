@@ -140,3 +140,46 @@ def loose(lay, gap=.0125) -> list:
     main = root(main)
     out.update({P[i][0] + " / nothing": .30 for i in range(n) if root(i) != main})
     return list(out.items())
+
+
+FITTING = ("RAIL FOOT", "RAIL", "RAILING", "LADDER", "STEP", "STEP BRACKET", "STEP HANGER", "GRAB RAIL")      # what a man stands on and holds on to
+FAST = ("SCREW", "BOLT", "NUT", "WASHER", "WELD", "BEAD", "PIN", "SEAM", "RIVET", "STICKER", "LABEL", "MIRROR ARM")      # what fastens it, or is clamped round it, is meant to be in it
+
+
+def fittings(lay, level="close", gap=.002, deep=.005) -> list:
+    """Task 0908b round 3: every rail, rail foot, step and bracket touches what holds it, and goes through nothing: [("RAIL FOOT / nothing", metres of air or of
+    depth, (x, y, z)), …]. A foot or a bracket needs something that is no fitting under it; a rail and a step may stand on theirs."""
+    out, by = [], {}
+    for pc in lay.pieces():
+        if pc.kind not in ("wheel", "tyre", "line"):
+            by.setdefault(pc.node, []).extend(p for p in M.placed(M.model_of(pc, level, False, F.BUDGET), pc).parts if p.mat not in ("clear", "glass"))
+    for ps in by.values():
+        if not any(p.name in FITTING for p in ps):
+            continue
+        S, B = {}, np.array([[*p.V.min(0), *p.V.max(0)] for p in ps])
+
+        def of(j):
+            if j not in S:
+                S[j] = solid(ps[j])
+            return S[j]
+        for i, p in enumerate(ps):
+            if p.name not in FITTING or not of(i).num_tri():
+                continue
+            foot, held, at = "FOOT" in p.name or "BRACKET" in p.name or "HANGER" in p.name, .30, tuple(((B[i, :3] + B[i, 3:]) / 2).round(2).tolist())
+            for j in np.nonzero((np.maximum(B[:, :3], B[i, :3]) - np.minimum(B[:, 3:], B[i, 3:])).max(1) < .05)[0]:
+                q = ps[j]
+                if j == i or any(w in q.name for w in FAST) or not of(j).num_tri():
+                    continue
+                if not (foot and q.name in FITTING):
+                    held = min(held, S[i].min_gap(S[j], .05))
+                if q.name in FITTING:
+                    continue
+                c = S[i] ^ S[j]
+                if c.volume() > 1e-7:
+                    b = np.array(c.bounding_box())
+                    d = min((b[3:] - b[:3]).min(), 3 * c.volume() / c.surface_area())
+                    if d > deep:
+                        out.append((f"{p.name} / {q.name}", round(float(d), 4), at))
+            if held > gap:
+                out.append((p.name + " / nothing", round(float(held), 4), at))
+    return out

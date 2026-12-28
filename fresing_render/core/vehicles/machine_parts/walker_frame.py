@@ -230,7 +230,7 @@ def side_step(k, q, pz) -> list:
     """Over a side's two swing cylinders: a tread with toothed edges on its brackets, a tool box' lid between them."""
     z, out = pz + .150 * k, []
     M = np.diag([1.0, q, 1.0])
-    o = rounded(np.array([(-.500, .500), (.500, .500), (.430, .775), (-.430, .775)]) * k, [0, 0, .045 * k, .045 * k], pick(4, 2, 1))
+    o = rounded(np.array([(-.500, .517), (.500, .517), (.430, .775), (-.430, .775)]) * k, [0, 0, .045 * k, .045 * k], pick(4, 2, 1))
     ps = [X.slab("STEP", PAINT, o, TOP, z, z + .007, .002 if K.close() else 0, seg=1)]
     if K.close():                                                     # the tread: rings with a hole, in rows
         P = [(x * k, y * k) for i, y in enumerate((.575, .640, .705)) for x in np.arange(-.36 + .03 * (i % 2), .361, .060)]
@@ -242,9 +242,9 @@ def side_step(k, q, pz) -> list:
     ps += [X.slab("STEP", PAINT, [(-.430 * k, z - .045 * k), (.430 * k, z - .045 * k), (.430 * k, z + .002), (-.430 * k, z + .002)], SIDE, .768 * k, .776 * k, .002 if K.close() else 0, seg=1)]
     ps += comb(-.41 * k, .41 * k, .776 * k, z + .010, 1, 22)
     for x in (-.40, -.09, .09, .40):                                  # what carries it, off the box' side
-        g = rounded(np.array([(.50, -.02), (.50, .004), (.765, .004), (.765, -.036), (.62, -.045)]) * k + [0, z], [0, 0, 0, .01 * k, .05 * k], 3)
+        g = rounded(np.array([(.517, -.02), (.517, .004), (.765, .004), (.765, -.036), (.62, -.045)]) * k + [0, z], [0, 0, 0, .01 * k, .05 * k], 3)
         if abs(x) < .3:
-            g = rounded(np.array([(.50, -.24), (.50, .004), (.765, .004), (.765, -.036), (.60, -.24)]) * k + [0, z], [0, 0, 0, .02 * k, .03 * k], 3)
+            g = rounded(np.array([(.517, -.24), (.517, .004), (.765, .004), (.765, -.036), (.60, -.24)]) * k + [0, z], [0, 0, 0, .02 * k, .03 * k], 3)
         ps.append(X.slab("STEP BRACKET", PAINT, g, FRONT, x * k - .006, x * k + .006, 0))
     # the lid of the box between the brackets, with its latch
     from .excavator_house import latch

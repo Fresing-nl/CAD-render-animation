@@ -254,7 +254,7 @@ def furnished(f) -> list:
 
 def plate_box(name, pts, y0, y1, r=.007, round_=.010, mat="body") -> object:
     """A tank or box welded of plate: its outline in x – z, small bent edges."""
-    return X.slab(name, mat, rounded(pts, round_, pick(4, 2, 1)), SIDE, *sorted((y0, y1)), r, seg=pick(3, 1, 1))
+    return X.slab(name, mat, rounded(pts, round_, pick(10, 2, 1)), SIDE, *sorted((y0, y1)), r, seg=pick(9, 1, 1))
 
 
 def right_front(f) -> list:
@@ -304,7 +304,7 @@ def right_front(f) -> list:
     zz = 1.115
     o = [(x(-.66), yo + .02), (x(-.66), yi - .10), (x(-.565), yi - .10), (x(-.565), yo + .02)]
     out += grip(rounded(o, [.0, .0, .03, .03], 4), z(zz))
-    out += [X.slab("STEP BRACKET", "blackpaint", f.P([(-.565 - .012, zz - .02), (-.565 - .012, zz + .002), (-.652, zz + .002), (-.652, h + .001), (-.672, h + .001), (-.672, zz - .02)]), SIDE, y - .005, y + .005, 0) for y in (yo + .034, yi - .114)]
+    out += [X.slab("STEP BRACKET", "blackpaint", f.P([(-.565 - .012, zz - .02), (-.565 - .012, zz + .002), (-.652, zz + .002), (-.652, h + .001), (-.660, h + .001), (-.660, zz - .02)]), SIDE, y - .005, y + .005, 0) for y in (yo + .034, yi - .114)]
     out.append(X.slab("STEP", "blackpaint", rounded([(x(-.573), z(zz) + .001), (x(-.566), z(zz) + .001), (x(-.562), z(zz) - .038), (x(-.569), z(zz) - .038)], 0, 1), SIDE, yo + .03, yi - .11, 0))
     for a, r in ((-2.18, .085), (-2.42, .060)):
         out.append(X.revolve("OIL TANK LID", "body", [(0, 0), (r, 0), (r, .012), (r * .86, .012), (r * .8, .018), (0, .018)], pick(36, 14, 5), "z").moved(t=(x(a), c, z(DECK) - .001)))
@@ -386,8 +386,8 @@ def rails(f) -> list:
         out += rail([(x(a), y, z(2.63)), (x(b), y, z(2.63))], r=.0130)
     # a mirror right in front
     at = np.array([x(-.690), yo, z(1.92)])
-    w = K.against(at + [.055, -.05, .06], (.30, .34, 0))
-    out.append(tube("MIRROR ARM", "blackpaint", [at, at + [.05, -.045, .02]], .010, 8))
+    w = K.against(at + [.085, -.080, .06], (.30, .34, 0))
+    out.append(tube("MIRROR ARM", "blackpaint", [at, at + [.080, -.075, .02]], .010, 8))
     out += few(X.slab("MIRROR", "plastic", rounded([(-.085, -.15), (.085, -.15), (.085, .15), (-.085, .15)], .035, 6), K.FLAT, -.045, 0, .018).moved(w[0] @ np.diag([-1, 1, -1.0]), w[1]))
     return out
 

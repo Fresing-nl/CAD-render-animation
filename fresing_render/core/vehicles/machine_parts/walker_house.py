@@ -158,8 +158,8 @@ def tub(B, x, z) -> list:
     # a towing eye and a step under the cab, their screws
     for q in BOTH:
         a = 1.265 if q > 0 else 1.085
-        out += [X.slab("STEP", PAINT, rounded([(x(a - .02), q * (W - .16) * k), (x(a + .075), q * (W - .19) * k), (x(a + .075), q * (W - .50) * k), (x(a - .02), q * (W - .53) * k)][::q], [0, .03 * k, .03 * k, 0], 4), TOP, z(.030), z(.038), edge(.002), seg=1)]
-        out += few(H.grip(rounded([(x(a - .005), q * (W - .19) * k), (x(a + .062), q * (W - .21) * k), (x(a + .062), q * (W - .48) * k), (x(a - .005), q * (W - .50) * k)][::q], .012, 2), z(.0375), PAINT, "STEP", .060))
+        out += [X.slab("STEP", PAINT, rounded([(x(a - .002), q * (W - .16) * k), (x(a + .075), q * (W - .19) * k), (x(a + .075), q * (W - .50) * k), (x(a - .002), q * (W - .53) * k)][::q], [0, .03 * k, .03 * k, 0], 4), TOP, z(.030), z(.038), edge(.002), seg=1)]
+        out += few(H.grip(rounded([(x(a + .004), q * (W - .19) * k), (x(a + .062), q * (W - .21) * k), (x(a + .062), q * (W - .48) * k), (x(a + .004), q * (W - .50) * k)][::q], .012, 2), z(.0375), PAINT, "STEP", .060))
     # signs along its edge, a battery switch under a guard
     out += few(p.moved(*K.against((x(.55), W * k - .0118, z(.075)), (0, 1, 0))) for p in K.sticker("load", .085))
     out += few(X.turned("BATTERY SWITCH", "lens_red", [(0, 0), (.026, 0), (.026, .010), (.010, .014), (.010, .030), (0, .030)], 16).moved(t=(x(-.20), (W - .012) * k, z(.070))),
@@ -222,7 +222,7 @@ def tank(v, B, x, z) -> list:
     if K.close():
         o = rounded([(.70, .165), (.955, .165), (.935, .315), (.70, .315)], .035, 5)
         out += lifted([X.slab("STEP", "dark", o, SIDE, yo - .0008, yo + .001, 0)], B)
-        out += lifted([X.slab("STEP", PAINT, K.grown(o, .016), SIDE, yo - .010, yo + .003, .004, seg=2, holes=[o]), rbox("STEP", PAINT, (.236, .040, .012), (.826, yo - .012, .176), .003, 1)], B)
+        out += lifted([X.slab("STEP", PAINT, K.grown(o, .016), SIDE, yo - .010, yo + .003, .004, seg=2, holes=[o]), rbox("STEP", PAINT, (.236, .030, .012), (.826, yo - .013, .176), .003, 1)], B)
         # its lid's gap, two rubber latches, the hinges
         side_ = rounded(b_o, b_r, 40)
         for s in BOTH:
@@ -274,7 +274,7 @@ def rails(B, x, z) -> list:
     out, k = [], B.k
     P = lambda *q: [tuple(p) for p in B(np.array(q, float))]          # noqa: E731
     yo = -W + .075
-    foot = lambda q: (B([q])[0], (0, 0, 1))                           # noqa: E731
+    foot = lambda q: (B([q])[0], (0, 0, 1), (0, 1, 0))                           # noqa: E731
     out += H.rail(P((.985, yo, .435), (.930, yo, .95), (.560, yo, 1.40), (.10, yo, 1.40), (.10, yo, .842)), r=.0145, bend=.11, mat="blackpaint", feet=[foot((.10, yo, .8445))])
     out += H.rail(P((.735, yo, 1.185), (.10, yo, 1.125)), r=.011, bend=.02, mat="blackpaint")
     # a mirror on it, its glass to the rear
