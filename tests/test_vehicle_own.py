@@ -73,8 +73,9 @@ def test_random_for_a_group_keeps_what_is_locked():
     rim = p.sp["rim"]
     p.lock("rim")
     for seed in range(15):
+        before = dict(p.sp)
         p.random(seed, "Wheels")
-        assert p.sp["rim"] == rim
+        assert p.sp["rim"] == rim and p.sp != before                     # every press shows something else
     p.lock_group("Wheels")
     was = dict(p.sp)
     p.random(3, "Wheels")

@@ -421,7 +421,10 @@ class Page:
         """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``."""
         state, new, own = self.sp.get("state"), None, False
         if heading:
-            new = another_group(self.sp, heading, seed, self.locks)
+            for k in range(8):                                           # (a press that changes nothing would look broken)
+                new = another_group(self.sp, heading, seed + 7919 * k, self.locks)
+                if new != self.sp:
+                    break
         elif self.mine == "ONLY" or self.mine == "HALF" and spec.draw(seed, "half mine") < .5:
             new = another_of(list(mine), self.sp, seed, self.locks)
             own = new is not None

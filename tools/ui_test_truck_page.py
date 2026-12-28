@@ -235,10 +235,12 @@ def s_group():
     was = dict(p.sp)
     ids = p.ids_of("Wheels")
     bpy.ops.fresing.veh_lock(name="rim")
+    steps = [dict(p.sp)]
     for _ in range(4):
         bpy.ops.fresing.veh_random(heading="Wheels")
+        steps.append(dict(p.sp))
     other = [k for k in was if k not in ids and k not in ("made", "seed") and p.sp.get(k) != was[k]]
-    check("Random for one group leaves the others and what is locked", p.sp != was and not other and p.sp["rim"] == was["rim"], str(other))
+    check("Random for one group leaves the others and what is locked", all(a != b for a, b in zip(steps, steps[1:])) and not other and p.sp["rim"] == was["rim"], str(other))
     for _ in range(4):
         bpy.ops.fresing.veh_back()
     check("Back brings it back, step by step", p.sp == was)
