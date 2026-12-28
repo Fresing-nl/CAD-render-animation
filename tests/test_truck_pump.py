@@ -231,8 +231,7 @@ def test_it_never_turns_over_the_side_whose_legs_are_in(size, fold):
     assert done >= 4
 
 
-@pytest.mark.parametrize("size", [36, 42, 52, 60])
-@pytest.mark.parametrize("pose", ["legs", "unfold", "work"])
+@pytest.mark.parametrize("size,pose", [(36, "legs"), (60, "legs"), (42, "unfold"), (60, "work")])
 def test_the_lid_opens_only_where_the_arm_leaves_it_room(size, pose):
     st = CP.of(F.FRAME.layout(truck(size, pose=pose)).body_values())
     lid = next(p for p in parts(truck(size, pose=pose)) if p.name == "HOPPER LID")

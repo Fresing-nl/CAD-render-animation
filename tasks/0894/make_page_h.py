@@ -112,18 +112,17 @@ def reach_picture() -> str:
         fold = "z" if s == 60 else "both"
         site = R.Site(s, fold, "swing", tuple(g.node for g in PS.legs(s, fold)), hose=3.0)
         a = site.arm
-        for j, (d, z, word) in enumerate(((a.reach - .3, 1.0, ""), (.55 * a.reach, 1.0, f"{s} m"))):
+        for j, (d, z, word) in enumerate(((a.reach - .3, 1.0, ""), (.55 * a.reach, 1.0, str(s)))):
             p = R.reach(site, (0.0, -d, z))
             J = a.at(np.array(p.q))
             end = R.hose_end(site, p)
             q = [*(f"{40 + 10 * u:.0f},{470 - 10 * (h + site.frame_z):.0f}" for u, h in J), f"{40 + 10 * J[-1][0]:.0f},{470 - 10 * end[2]:.0f}"]
             lines += f'<polyline points="{" ".join(q)}" fill="none" stroke="hsl({205 - 32 * i} 70% {58 - 3 * i}%)" stroke-width="{4 - 2 * (j == 0)}" stroke-linejoin="round" {"stroke-dasharray=\'7 6\'" if j == 0 else ""}/>'
             if word:
-                k = int(J[:, 1].argmax())
-                lines += f'<text x="{40 + 10 * J[k][0]:.0f}" y="{462 - 10 * (J[k][1] + site.frame_z):.0f}" text-anchor="middle" font-size="17" fill="currentColor">{word}</text>'
+                lines += f'<text x="{45 + 10 * J[-1][0]:.0f}" y="458" font-size="15" fill="currentColor">{word}</text>'
     ticks = "".join(f'<path d="M{40 + 100 * k} 470v8" stroke="currentColor"/><text x="{40 + 100 * k}" y="497" font-size="15" text-anchor="middle" fill="currentColor">{10 * k} m</text>' for k in range(7))
-    return (f'<div class="wide"><svg viewBox="0 0 680 510" width="680" role="img" aria-label="The six arms at work, side view to one scale">{lines}<path d="M20 470H660" stroke="currentColor"/>{ticks}</svg></div>'
-            "<p>To one scale: thick = the hose set down half way out, dashed = as far as it goes.</p>")
+    return (f'<div class="wide"><svg viewBox="0 215 680 290" width="680" role="img" aria-label="The six arms at work, side view to one scale">{lines}<path d="M20 470H660" stroke="currentColor"/>{ticks}</svg></div>'
+            "<p>To one scale, each with its size in metres: thick = the hose set down half way out, dashed = as far as it goes.</p>")
 
 
 def main():
