@@ -24,7 +24,7 @@ from . import joints
 from . import vehicle_rig as VR
 
 GROUP = "FR cab links"
-VERSION = 1
+VERSION = 2
 KEYS = ("cab.up", "cab.nod", "cab.lean")
 MIRRORS = ("cab.mirror.L", "cab.mirror.R")
 HATCH_S, TILT_S, LAP_S = 2.5, 10.0, .4        # seconds: the hatch opens, the pump lifts the cab, between the two
@@ -165,6 +165,12 @@ def node_group():
     r = v("SUBTRACT", v("SUBTRACT", P, A), by(d0, s))
     x, c = v("CROSS_PRODUCT", u, w), v("DOT_PRODUCT", u, w)
     q = v("ADD", v("ADD", by(r, c), v("CROSS_PRODUCT", x, r)), by(x, m("DIVIDE", v("DOT_PRODUCT", x, r), m("ADD", 1.0, c))))
+
+    def hang(d):                                                # ``cab_move.hang``: where a hose's middle line is, and which way it goes
+        deep = m("SQRT", m("MULTIPLY", m("MAXIMUM", m("SUBTRACT", m("MULTIPLY", off, off), v("DOT_PRODUCT", d, d)), 0.0), 3 / 16))
+        z = m("MULTIPLY", deep, m("MULTIPLY", -4.0, m("MULTIPLY", s, m("SUBTRACT", 1.0, s))))
+        dz = m("MULTIPLY", deep, m("MULTIPLY", -4.0, m("SUBTRACT", 1.0, m("MULTIPLY", 2.0, s))))
+        return v("ADD", v("ADD", A, by(d, s)), n("ShaderNodeCombineXYZ", {2: z}).outputs[0]), v("NORMALIZE", v("ADD", d, n("ShaderNodeCombineXYZ", {2: dz}).outputs[0]))
     barrel = v("ADD", v("ADD", A, by(w, m("MINIMUM", m("MULTIPLY", s, L0), m("SUBTRACT", L1, CM.STUFF)))), q)
     rod = v("ADD", v("ADD", A, by(d1, s)), q)
     fat = m("MINIMUM", m("MAXIMUM", m("POWER", m("DIVIDE", L0, L1), .35), .8), 1.12)
@@ -172,8 +178,10 @@ def node_group():
     bulge = m("SINE", m("MULTIPLY", along, math.pi))
     spring = v("ADD", v("ADD", A, by(d1, s)), by(r, m("ADD", 1.0, m("MULTIPLY", m("SUBTRACT", fat, 1.0), bulge))))
     rigid = v("ADD", P, by(v("SUBTRACT", go(P), P), held))
-    low = m("MULTIPLY", m("MULTIPLY", m("MAXIMUM", m("SUBTRACT", m("SUBTRACT", L1, L0), CM.SLACK), 0.0), -4 * CM.HANGS), m("MULTIPLY", along, m("SUBTRACT", 1.0, along)))
-    hose = v("ADD", v("ADD", P, by(shift, s)), n("ShaderNodeCombineXYZ", {2: low}).outputs[0])
+    (h0, t0), (h1, t1) = hang(d0), hang(v("ADD", d0, shift))
+    r, x, c = v("SUBTRACT", P, h0), v("CROSS_PRODUCT", t0, t1), v("DOT_PRODUCT", t0, t1)
+    q = v("ADD", v("ADD", by(r, c), v("CROSS_PRODUCT", x, r)), by(x, m("DIVIDE", v("DOT_PRODUCT", x, r), m("ADD", 1.0, c))))
+    hose = v("ADD", h1, q)
     out = P
     for k, to in ((CM.BARREL, barrel), (CM.ROD, rod), (CM.SPRING, spring), (CM.HEAD, rigid), (CM.HOSE, hose)):
         out = n("GeometryNodeSwitch", {0: n("ShaderNodeMath", {0: kind, 1: k, 2: .1}, operation="COMPARE").outputs[0], 1: out, 2: to}, input_type="VECTOR").outputs[0]

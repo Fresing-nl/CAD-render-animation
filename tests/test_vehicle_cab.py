@@ -123,7 +123,9 @@ def moved(request):
 def test_every_part_has_its_node_and_every_spring_its_ends(moved):
     kind, c, parts, doors, springs = moved
     nodes = {p.node for p in parts}
-    assert {"cab", "cab_links", "body", "door_fl", "door_fr"} <= nodes and len(parts) == len(c.cab) + len(c.fixed) + len(c.ties)
+    assert {"cab", "cab_links", "body", "door_fl", "door_fr"} <= nodes 
+    loom = ("LOOM CLIP", "CAB LOOM", "LOOM STAY")
+    assert sum(p.name not in loom for p in parts) == sum(p.name not in loom for p in (*c.cab, *c.fixed, *c.ties))
     assert {d.on for n, d in doors.items() if n.startswith("door")} == {"cab"} and springs["kind"] in C.KINDS
     for p in parts:
         assert (p.node == "cab_links") == hasattr(p, "tie")
@@ -169,6 +171,61 @@ def test_a_tilting_cab_goes_through_nothing_it_did_not_lie_against(moved):
         t = BVHTree.FromPolygons(W.tolist(), tri)
         assert [f[0] for f in F if t.overlap(f[2])] == [], f"{kind} at {a:.0f}°"
         assert W[:, 2].min() > .1
+
+
+def stands(springs, pivot, tilt) -> list:
+    """Every way a cab can stand: down and moved to its bump stops, and on its way over."""
+    mid, up = np.array(springs["mid"]), np.array([0, 0, 1.0])
+    out = [V.turn_about(np.array(pivot), np.array([0, 1.0, 0]), math.radians(a)) for a in np.linspace(0, tilt, 13)]
+    for h in springs["up"]:
+        for n in (-1, 1):
+            for q in (-1, 1):
+                out.append(V.shift(h * up) @ V.turn_about(mid, np.array([0, 1.0, 0]), n * math.radians(springs["nod"]))
+                           @ V.turn_about(mid, np.array([1.0, 0, 0]), q * math.radians(springs["lean"])))
+    return out
+
+
+@pytest.mark.parametrize("kind, size", [("long_round", "sleeper"), ("long_square", "sleeper"), ("electric", "sleeper"), ("electric", "low_entry"), ("site", "day"), ("town", "day")])
+def test_the_hoses_hang_in_a_loop_at_every_angle_and_touch_nothing(kind, size, monkeypatch):
+    """In the whole truck: their ends stay clearly closer together than they are long, they keep that length, and lie against no part of truck or cab."""
+    from fresing_render.core.vehicles import bake, spec as SP
+    got = []
+    split = CM.split
+    monkeypatch.setattr(CM, "split", lambda c, kind: got.append((c, *split(c, kind))) or got[-1][1:])          # the cab as the truck itself makes it
+    truck = bake.model(SP.change(SP.new("truck", design="truck_" + kind), cab=size), "near", split=True)
+    c, parts, doors, springs = got[0]
+    parts = [p.moved() if not hasattr(p, "tie") else p for p in parts]
+    lines = CM.loom(c, doors["cab"].pivot, kind)
+    ps = [p for p in parts if p.name == "CAB LOOM"]
+    assert len(lines) == len(ps) == 5 and all(hasattr(p, "tie") for p in ps)
+    dz = np.array(truck.doors["cab"].pivot) - np.array(doors["cab"].pivot)                        # the truck sets its cab on its own frame
+    loom = ("CAB LOOM", "LOOM CLIP", "LOOM STAY")
+    still = [p for p in truck.parts if p.node not in ("cab", "steer", "hatch", "cab_links", "door_fl", "door_fr", "mirror_l", "mirror_r") and p.name not in loom]
+    goes = [p for p in truck.parts if p.node in ("cab", "steer") and p.name not in loom]
+
+    def one(q):
+        n = np.cumsum([0, *(len(p.V) for p in q[:-1])])
+        return np.concatenate([p.V for p in q]).astype(float) - dz, np.concatenate([np.asarray(p.T) + k for p, k in zip(q, n)]), np.repeat([p.name for p in q], [len(p.T) for p in q])
+    (F, FT, FN), (G, GT, GN) = one(still), one(goes)
+    fixed, cab = BVHTree.FromPolygons(F.tolist(), FT.tolist()), BVHTree.FromPolygons(G.tolist(), GT.tolist())
+    share = np.linspace(.05, .95, 37)
+    for M in stands(springs, doors["cab"].pivot, c.tilt):
+        back = np.linalg.inv(M)                                                                   # the hose as the cab sees it
+        for a, b, length, r, _look in lines:
+            head = M[:3, :3] @ b + M[:3, 3]
+            assert np.linalg.norm(head - a) < .9 * length
+            fine = CM.hang(a, head, length, np.linspace(0, 1, 200))[0]
+            assert abs(np.linalg.norm(np.diff(fine, axis=0), axis=1).sum() / length - 1) < .08
+            assert (a + (head - a) * np.linspace(0, 1, 200)[:, None] - fine)[:, 2].max() > .18    # no straight stay: it hangs well below the line between its ends
+            X = CM.hang(a, head, length, share)[0]
+            for t, names, at in ((fixed, FN, X), (cab, GN, X @ back[:3, :3].T + back[:3, 3])):
+                for x in at:
+                    _at, _n, k, far = t.find_nearest(x.tolist())
+                    assert far > r + .008, f"{kind} {size}: {names[k]} {1000 * (far - r):.0f} mm"
+    for p, (a, b, length, r, _look) in zip(ps, lines):                                            # what is drawn is that line, as thick as it was
+        Q = CM.follow(p.V, p.tie, M)
+        at = CM.hang(a, M[:3, :3] @ b + M[:3, 3], length, p.tie[:, 2, 1])[0]
+        assert np.linalg.norm(Q - at, axis=1).max() < r * 1.25
 
 
 # ------------------------------------------------------------------------------------------------ the text

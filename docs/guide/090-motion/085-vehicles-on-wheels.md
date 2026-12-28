@@ -95,7 +95,7 @@ You do nothing for it: put a truck on its wheels, give it a path and press **Bui
 
 To look at it without an animation, move **Front hatch** and **Cab tilted** under Try it. A cab on rubber mounts (the old one with a bonnet) moves only
 a few millimetres and does not tilt. Trucks set to **Traffic** or **Far** keep their cab still, and so does a truck from an older project: put a new one
-down to have it. On a tilted cab the hoses are drawn out longer than real ones are.
+down to have it. The hoses to the cab cross the frame close to its hinge and hang in a loop, down as well as tilted.
 
 <a id="vehicle-tyres"></a>
 **Tyres that squash.** Pick **Hard**, **Normal** or **Soft** beside **Tyres**, under **On a drive**, then press **Build & play**. Each tyre now

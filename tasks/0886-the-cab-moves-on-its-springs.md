@@ -16,7 +16,7 @@
 
 ## Report
 
-**State:** built; the clip `tasks/0886/cab_clip.mp4` waits for the owner's OK. After it: green `[full run]`, TASKS.md row, queue.
+**State:** built; the clip (`0886/clip.mp4` in the private repository `Fresing-nl/fresing-render-clips`) waits for the owner's OK. After it: TASKS.md row, queue.
 
 **What changed**
 - The app's trucks that stand in parts have their cab as a part of its own, with doors, steering wheel, mirrors and front hatch on it. At Build it gets up, nod and lean from
@@ -34,6 +34,13 @@
 | Nodes against the sums | springs within 0.1 mm, cab within 0.01 mm |
 | Tilting, all cabs that tilt, every 10° | goes through no part of its own truck that it did not already touch when down |
 
+**Second lot, 28 Dec (`tasks/answers/2026-12-28.md`)**
+1. **Hoses:** on every cab that tilts they now cross the frame between engine and front cross tube, close to the hinge, and hang from the rail to the cab floor. Each has one length (0.8–1.4 m) and keeps
+   it: at full tilt its ends are at most 87 % of that apart. Tried in the whole truck, 5 cabs and the low entry one, at 13 angles and at all bump stops: at least 8 mm free of every part; a test checks length, loop and room.
+2. **Tilt shot:** more room above; the cab stays clear of the caption and inside the picture.
+3. **Bend:** the camera stands on the road and only turns and zooms; two red posts beside the cab stay upright.
+4. **New close shots, 4 s:** the locks let go; then the cylinder goes out beside the frame, with the hose loop in view.
+
 **Where the numbers come from:** cab bounce and pitch about 1.3–1.9 Hz (https://www.researchgate.net/publication/255263192_Analytical_and_experimental_assessment_of_heavy_truck_ride), truck bounce 1.43 and
 pitch 2.07 Hz (https://www.sciencedirect.com/science/article/abs/pii/0045794988900454), damper strokes 60–77 mm (https://www.woffordtruckparts.com/products/steering-suspension/shock-absorbers/suspension-shock-absorber/83048),
 idle 550–600 rpm (https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11371450). **Assumed, no source found:** degrees of nod and lean per g, how much the cab shakes at idle.
@@ -41,7 +48,8 @@ idle 550–600 rpm (https://image-ppubs.uspto.gov/dirsearch-public/print/downloa
 **Older projects:** a truck without the new parts gets the same text, joints and panel as before (test); in Traffic every other key of the film is the same to the bit with and without the cab (test).
 
 **Left open**
-- On a tilted cab the hoses are drawn out long and almost straight: the drawn loom sits at the back of the cab, a real one near the hinge (0883b's shape).
+- A cab that never moves (Traffic, Far, a truck from an older project) keeps the short hoses at its back, as drawn in 0883b.
+- The lean is small (0.5° in this bend); how strong it should be is the owner's choice.
 - **What a tilting cab still touches:** its hinges in their brackets; rubber seals against lamps, intake and bumper in the first 10–30°; the lower door edge through the dark strip behind
   the gap (long distance round, site; to 40°); the town cab's corner through the bumper's edge at 50°; the front spring's seat under some cabs. Shapes of 0883.
 - The front hatch brushes the bumper's edge in its first 10–25° on two cabs (long distance round, electric low entry).
