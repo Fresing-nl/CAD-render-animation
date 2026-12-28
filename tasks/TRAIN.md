@@ -9,15 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-
-## On the train
-
-train 0.2.707 · train/0.2.707 · b03dbe76fc401ab892a2649865434e9692a8c598 · tasks 0859j · started 28 Dec 22:42
-task 0859j · task/0859j-parts-guide-lesson · 6f46e88988f1c19f5bee94683461bd231ffc021c · run 52383888978 · queued 28 Dec 22:39
+task 0893a · claude/jolly-turing-j5m6m5 · f32a8377333ebbb6b8d285232de535cd3bb57861 · run 52386201259 · queued 28 Dec 23:13
 
 ## Left the train
 
-- 27 Dec 22:44 train 0.2.694 landed on main: tasks 0869b, 0858d, 0922a (7df57d3)
 - 27 Dec 23:27 train 0.2.695 landed on main: tasks 0854e (cd277f4)
 - 27 Dec 23:55 train 0.2.696 (tasks 0859i, 0626b, 0857g) red in run 52181563635 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
 - 28 Dec 00:31 task 0859i sent back: train 0.2.696 (tasks 0859i) red in run 52184754498 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views) – fix, push, wait for green, queue again
@@ -47,3 +42,4 @@ task 0859j · task/0859j-parts-guide-lesson · 6f46e88988f1c19f5bee94683461bd231
 - 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
 - 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
 - 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)
+- 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
