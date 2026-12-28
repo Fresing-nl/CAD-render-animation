@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import test_geotiff as TG
 
+from fresing_render.core import place_prorail as PR
 from fresing_render.core import place_store as P
 
 HERE = Path(__file__).parent
@@ -56,7 +57,8 @@ class Server:
         for _, path, (a, b) in P.files_of(sq, "cover"):
             self.files["/cover/" + path] = tile(a, b, 3, kinds, "u1")
         self.coast = False                            # the Dutch shore's two servers too (``shore``)
-        self.play = {"coast_land": [], "coast_bed": [], "map": [], "heights": [], "cover": [], "status": []}
+        self.rail, self.rows_most = None, 40          # ProRail's answers (``railway``), so many rows in one
+        self.play = {"rail_nl": [], "coast_land": [], "coast_bed": [], "map": [], "heights": [], "cover": [], "status": []}
         self.seen = []
         self.status = b"Connected as: 1\nRate limit: 2\nSlot available after: 2026-12-23T10:00:00Z, in 1 seconds.\n"
         self.open = threading.Event()                 # "hang" waits for it
@@ -92,7 +94,41 @@ class Server:
 
     def servers(self) -> dict:
         return {"map": self.url + "/api/", "heights": self.url + "/heights/", "cover": self.url + "/cover/",
-                **({k: f"{self.url}/{k}/" for k in P.COAST} if self.coast else {})}
+                **({k: f"{self.url}/{k}/" for k in P.COAST} if self.coast else {}),
+                **({P.RAIL_NL: f"{self.url}/{P.RAIL_NL}/"} if self.rail else {})}
+
+    def railway(self) -> P.Square:
+        """The invented Dutch railway on this server (``tools/make_test_prorail.py``), its map with it. Returns its square."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_test_prorail as R
+        self.rail = json.loads((R.FOLDER / R.FILE).read_text(encoding="utf-8"))
+        self.map = (R.FOLDER / R.MAP_FILE).read_bytes()
+        sq = P.Square.of(R.LAT, R.LON, 1000.0)
+        flat = lambda la, lo: 4.6 + 0.0 * (la + lo)                                # noqa: E731
+        for key, size, fn, kind in (("heights", 1, flat, "f4"), ("cover", 3, kinds, "u1")):
+            for _, path, (a, b) in P.files_of(sq, key):
+                self.files[f"/{key}/{path}"] = tile(a, b, size, fn, kind, at=(sq.lat, sq.lon))
+        return sq
+
+    def rows(self, path: str, ask: dict) -> bytes:
+        """What ProRail's server gives: the rows whose shape touches the box, so many at a time, only the columns asked for."""
+        layer = next((a for a in PR.LAYERS if path == f"/{P.RAIL_NL}/{a.path}/query"), None)
+        if layer is None or ask.get("f") != "json" or ask.get("inSR") != "28992" or ask.get("outSR") != "28992":
+            return json.dumps({"error": {"code": 400, "message": "Failed to execute query.", "details": []}}).encode()
+        every = self.rail[layer.key]["features"]
+        fields = ask["outFields"].split(",")
+        x0, y0, x1, y1 = map(float, ask["geometry"].split(","))
+
+        def touches(r):
+            g = r.get("geometry")
+            q = [[g["x"], g["y"]]] if g and "x" in g else [e for p in (g.get("paths") or g["rings"]) for e in p] if g else None
+            return q is None or (min(e[0] for e in q) <= x1 and max(e[0] for e in q) >= x0 and
+                                 min(e[1] for e in q) <= y1 and max(e[1] for e in q) >= y0)
+        got = [{"attributes": {k: r["attributes"][k] for k in fields},
+                **({"geometry": r["geometry"]} if ask["returnGeometry"] == "true" else {})} for r in every if touches(r)]
+        n = int(ask.get("resultOffset", 0))
+        more = len(got) > n + self.rows_most
+        return json.dumps({"features": got[n:n + self.rows_most], **({"exceededTransferLimit": True} if more else {})}).encode()
 
     def shore(self) -> P.Square:
         """The invented Dutch shore on this server: its map and its two sheets. Returns a square on it."""
@@ -184,6 +220,13 @@ class Server:
                 h.close_connection = True
                 return self.send(h, 200, data[:len(data) // 2], head, length=len(data))
             return self.send(h, 200, data, head)
+        if key == P.RAIL_NL and self.rail:
+            ask = dict(urllib.parse.parse_qsl(h.path.partition("?")[2]))
+            data = self.rows(path, ask)
+            if act == "cut":
+                h.close_connection = True
+                return self.send(h, 200, data[:len(data) // 2], {"Content-Type": "application/json"}, length=len(data))
+            return self.send(h, 200, data, {"Content-Type": "application/json;charset=utf-8"})
         data = self.files.get(path)
         if data is None:
             return self.send(h, 404, b"<Error><Code>NoSuchKey</Code></Error>", {"Content-Type": "application/xml"})

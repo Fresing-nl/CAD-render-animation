@@ -734,7 +734,7 @@ def test_old_temp_folders_go(srv, tmp_path):
 def test_a_dutch_shore_comes_in_by_itself(srv):
     sq = srv.shore()
     want = P.wants(sq, F.policy())
-    assert want == P.ALL_KEYS and [r["key"] for r in F.question(sq, want)["rows"]] == list(want)
+    assert want == P.KEYS + P.COAST and [r["key"] for r in F.question(sq, want)["rows"]] == list(want)
     j = fetch(want, sq)
     assert j.state == "done" and not j.note, j.error
     asked = {p.split("?")[0].split("/")[1] for p in srv.paths("coast")}
@@ -774,9 +774,108 @@ def test_a_dutch_server_that_is_down_does_not_stop_the_place(srv):
 
 def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
     near, inland = P.Square.of(52.10, 4.26, 800), P.Square.of(52.09, 5.12, 800)
-    assert P.wants(near) == P.ALL_KEYS and P.wants(inland) == P.KEYS and P.wants(SQ) == P.KEYS
+    assert P.wants(near) == P.KEYS + P.COAST and P.wants(inland) == P.KEYS and P.wants(SQ) == P.KEYS
     own = {k: "https://maps.example/" for k in P.KEYS}
     assert P.wants(near, P.Policy("on", own)) == P.KEYS
-    assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == P.ALL_KEYS
+    assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == P.KEYS + P.COAST
     assert P.allowed(P.coast_plan(near).land_addresses()[0], "coast_land") and P.allowed(
         P.place_nl.BED_SOURCE.address, "coast_bed")
+
+
+# ------------------------------------------------------------------------------------------------ the Dutch railways (0906c)
+
+RAILS = P.KEYS + (P.RAIL_NL,)
+
+
+def test_the_dutch_railways_come_in_when_they_are_wanted(srv):
+    sq = srv.railway()
+    assert P.wants(sq, F.policy()) == P.KEYS                                 # not without the tick
+    want = P.wants(sq, F.policy(), rails=True)
+    assert want == RAILS
+    row = F.question(sq, want)["rows"][-1]
+    assert row["key"] == "rail_nl" and "corners of the square" in row["sends"]
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note, j.error
+    asked = srv.paths("rail_nl")
+    assert {p.split("?")[0].split("/", 2)[2] for p in asked} == {a.path + "/query" for a in SV.PR.LAYERS}
+    more = [p for p in asked if "resultOffset=" in p]                        # a long list comes in several answers
+    assert more and len(srv.rail["height"]["features"]) > 80
+    assert srv.most == 1                                                     # one question at a time
+    box = SV.PR.box_of(sq.lat, sq.lon, sq.width, sq.depth)                   # what goes out: the square, nothing else
+    for p in asked:
+        d = dict(SV.urllib.parse.parse_qsl(p.partition("?")[2]))
+        assert d["geometry"] == ",".join(f"{v:.0f}" for v in box) and d["where"] == "1=1"
+    pl = j.kept.make(rails=True)
+    assert len(pl.rails.given) == 7 and any("where ProRail has them" in n for n in pl.notes) and "ProRail, CC BY 4.0" in pl.credit
+    assert any(c.startswith("Railways: ProRail, CC BY 4.0") for c in j.kept.credits())
+    assert "ProRail" in Path(j.kept.folder, P.CREDITS_TXT).read_text(encoding="utf-8-sig")
+    assert j.kept.make().rails is None                                       # (without the tick: the gravel bed only)
+    n = len(srv.seen)
+    again = P.load(j.kept.folder)                                            # from the folder, without a network
+    assert len(again.prorail.tracks) == len(j.kept.prorail.tracks) and len(srv.seen) == n
+    assert P.look(j.kept.folder, sq, RAILS) and fetch(want, sq).state == "done" and len(srv.seen) == n
+
+
+def test_a_square_without_a_railway_asks_prorail_nothing(srv):
+    sq = srv.railway()
+    d = json.loads(srv.map)
+    d["elements"] = [e for e in d["elements"] if e.get("tags", {}).get("railway") != "rail"]
+    srv.map = json.dumps(d).encode()
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and not j.note and not srv.paths("rail_nl") and j.kept.prorail is None
+    assert not any("ProRail" in c for c in j.kept.credits())
+    n = len(srv.seen)
+    assert fetch(RAILS, sq).state == "done" and len(srv.seen) == n
+
+
+@pytest.mark.parametrize("bad", [("code", 500), "html", ("raw", b'{"error":{"code":400,"message":"Invalid query"}}'), ("raw", b"[1,2"),
+                                 ("raw", b'{"features":[{"attributes":{"OTHER":1}}]}'), "drop", "cut"])
+def test_prorail_down_or_changed_leaves_the_maps_railway(srv, bad):
+    sq = srv.railway()
+    srv.play["rail_nl"] = [bad]
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and "railways" in j.note and "The railway is the map's" in j.note, (j.error, j.note)
+    pl = j.kept.make(rails=True)
+    assert j.kept.prorail is None and pl.rails.worked.tracks and not pl.rails.given and "ProRail" not in pl.credit
+    j = fetch(RAILS, sq)                                                     # the next time only that one is asked for
+    assert j.state == "done" and not j.note and j.kept.prorail.tracks
+
+
+def test_a_list_that_does_not_come_is_said_and_the_tracks_are_there(srv, monkeypatch):
+    sq = srv.railway()
+    real = SV.Server.rows
+
+    def rows(self, path, ask):
+        return b"<html>" if "Energie" in path else real(self, path, ask)
+    monkeypatch.setattr(SV.Server, "rows", rows)
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and len(j.kept.prorail.tracks) == 14
+    said = next(n for n in j.kept.notes if n.startswith("ProRail gave no list of"))
+    assert "posts" in said and "platforms" in said                           # (two in a row: the rest is not asked for)
+    assert len([p for p in srv.paths("rail_nl") if "Energie" in p]) == 2
+
+
+def test_cancel_while_prorail_answers(srv):
+    sq = srv.railway()
+    srv.play["rail_nl"] = ["hang"]
+    j = F.start(scene(), sq, RAILS)
+    SV.until(lambda: srv.paths("rail_nl"))
+    assert F.cancel() and j.wait(5) == "cancelled" and not os.path.exists(j.folder)
+
+
+def test_a_busy_prorail_server_is_asked_again(srv):
+    sq = srv.railway()
+    srv.play["rail_nl"] = [("busy", 1)]
+    j = fetch(RAILS, sq)
+    assert j.state == "done" and not j.note and j.kept.prorail.tracks
+
+
+def test_prorail_is_asked_in_the_netherlands_only_and_never_past_the_organisations_own_servers():
+    utrecht, atlantic, cologne = P.Square.of(52.09, 5.12, 800), SQ, P.Square.of(50.94, 6.96, 800)
+    assert P.wants(utrecht, rails=True) == RAILS and P.wants(utrecht) == P.KEYS
+    assert P.wants(atlantic, rails=True) == P.wants(cologne, rails=True) == P.KEYS
+    own = {k: "https://maps.example/" for k in P.KEYS}
+    assert P.wants(utrecht, P.Policy("on", own), rails=True) == P.KEYS
+    assert P.wants(utrecht, P.Policy("on", {**own, "rail_nl": "https://maps.example/r/"}), rails=True) == RAILS
+    url = P.BY_KEY["rail_nl"].base + SV.PR.question("line", SV.PR.box_of(52.09, 5.12, 800, 800))
+    assert P.allowed(url, "rail_nl") and P.in_table(url) == "rail_nl"

@@ -34,6 +34,7 @@ from . import rail_make as MK
 from . import rail_net as N
 from . import rail_points as RP
 from . import rail_types as RT
+from . import real_rails_given as GV
 from . import real_shapes as P
 from . import real_tables as TB
 from .rail_line import RailError
@@ -56,6 +57,7 @@ BESIDE_DRIFT = 1.7          # m the distance to it may vary along the way (the m
 JOIN_END, JOIN_LINE = 1.2, 1.2       # m: ends / an end and a line that were meant to meet
 SHORT = 12.0                # m: a shorter piece that ends at the square's edge is not drawn
 OFF_SAID = 3.0              # m: a track further than this from the map's line is named
+CROSSING_NEAR = 30.0        # m a known level crossing may lie from where the street of the map crosses the track
 FOOT = ("footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "corridor")
 DEG = 180.0 / math.pi
 
@@ -138,6 +140,7 @@ class Rails:
     notes: list = field(default_factory=list)
     country: str = ""
     country_from: str = "guess"
+    given: dict = field(default_factory=dict)              # tracks whose line is known exactly: for ``given_height``
 
     @property
     def metres(self) -> float:
@@ -181,6 +184,11 @@ def _power(tags: dict) -> tuple:
     kind = {"contact_line": "wire", "yes": "wire", "rail": "third rail", "4th_rail": "third rail", "third_rail": "third rail",
             "no": "none"}.get(tags.get("electrified", "").partition(";")[0].strip(), "")
     return (kind, _amount(tags, "voltage"), _amount(tags, "frequency")) if kind in ("wire", "third rail") else (kind, 0.0, 0.0)
+
+
+def given_height(rails: Rails, track: str, p, d) -> float | None:
+    """The height above the sea the owner of the railway gives for a track's rails at a place (None = not known)."""
+    return _given_at(*rails.given[track], p, d, "heights") if track in rails.given else None
 
 
 def _unit(v):
@@ -233,10 +241,11 @@ def _incline(said: str) -> float:
 class _Way:
     """One piece of the map's railway inside the square."""
     __slots__ = ("th", "p", "keys", "family", "gauge", "type", "use", "use_from", "speed", "rank", "span", "layer", "street",
-                 "gauge_from")
+                 "gauge_from", "given")
 
     def __init__(self, th, p, keys):
         self.th, self.p, self.keys = th, p, keys
+        self.given = None                                  # its own line (``real_rails_given.Given``), taken as it is
 
     def like(self, p, keys) -> "_Way":
         w = _Way(self.th, np.asarray(p, float), list(keys))
@@ -246,8 +255,9 @@ class _Way:
 
 
 class _Clean:
-    def __init__(self, out: Rails, lines, rect, port, roads):
+    def __init__(self, out: Rails, lines, rect, port, roads, given=None):
         self.out, self.rect = out, rect
+        self.pieces = given.pieces if given is not None else {}
         self.ways: list = []
         self.road_keys = {}
         road_lines = []
@@ -302,9 +312,10 @@ class _Clean:
 
     def _take(self, th, p, keys, port):
         w = _Way(th, p, keys)
+        w.given = self.pieces.get(th.id)
         tags = th.tags
         w.family, _words = TB.RAIL_FAMILY[th.what]
-        for i in range(1, len(p) - 1):                     # there and back again on one line: two pieces
+        for i in range(1, len(p) - 1) if w.given is None else ():                     # there and back again on one line: two pieces
             if abs(_turn(p[i] - p[i - 1], p[i + 1] - p[i])) > SPIKE:
                 self._take(th, p[:i + 1], keys[:i + 1], port)
                 self._take(th, p[i:], keys[i:], port)
@@ -393,7 +404,7 @@ class _Clean:
         for w in self.ways:
             for k in w.keys:
                 count[k] = count.get(k, 0) + 1
-        ends = [(w, e) for w in self.ways for e in (0, -1) if count[w.keys[e]] == 1 and
+        ends = [(w, e) for w in self.ways for e in (0, -1) if w.given is None and count[w.keys[e]] == 1 and
                 not (isinstance(w.keys[e], tuple) and w.keys[e][0] == "edge")]
         done = 0
         for w, e in ends:
@@ -554,6 +565,7 @@ class _Run:
     hosts: list = field(default_factory=list)              # the runs it leaves
     cut: list = field(default_factory=lambda: [0.0, 0.0])  # m taken off its ends on purpose
     twin: int | None = None                                # the run it was only drawn twice of
+    given: bool = False                                    # (most of) its line is given: nothing of it is fitted
 
 
 @dataclass
@@ -599,6 +611,8 @@ class _Graph:
             waiting += self._meet(key, arms)
         self.runs: list = []
         self._trace()
+        for r in self.runs:
+            r.given = any(ways[n].given is not None for n, _i, _j in r.steps)
         for key, kind, host, stem, branches, tags, thing in waiting:
             self._joint(key, kind, host, stem, branches, tags, thing)
 
@@ -908,12 +922,20 @@ def _place_of(r) -> list:
 class _Lines:
     """Every run's own line, one after the other: the important and long ones first, the others beside them."""
 
-    def __init__(self, runs: list, use_of):
+    def __init__(self, runs: list, use_of, ways=()):
         self.done: list = []                               # (run, line, box)
         self.twice: list = []
         self.kept: set = set()                             # corners that go with a neighbour's: never eased by themselves
         order = sorted(runs, key=lambda r: (r.family != "rail", -(r.rank >= 3), -round(r.length), _place_of(r)))
+        for r in [r for r in order if r.given and not r.closed and len(r.p) > 1]:
+            try:
+                r.ideal = _given_line(r, ways)
+                self.done.append((r, r.ideal.line, r.ideal.line.box(BESIDE_FAR)))
+            except RailError:
+                r.given = False
         for r in order:
+            if r.ideal is not None:
+                continue
             rule = N.rule_for(RT.USES[r.use], use_of(r))
             p, back = _same_way(_clean_points(r.p), r.closed)
             self.kept = set()
@@ -1258,13 +1280,32 @@ def _shared(before, P_, R, T, after, low: float) -> tuple:
     return R, T
 
 
+def _given_line(r: _Run, ways: list) -> _Ideal:
+    """The line of a run whose pieces are given; a piece of it that is the map's own is fitted and joined on."""
+    parts = []
+    for n, i, j in r.steps:
+        w = ways[n]
+        if w.given is None:
+            q = _clean_points(w.p[min(i, j):max(i, j) + 1])
+            ln = _fit(q[::-1] if j < i else q, r.use, 0.0).line
+            s, x = ln.s, [ln.at(float(m)) for m in ln.s]
+            h = [float(ln.heading(float(m))) for m in s]
+            parts.append(GV.Given([GV.Row(float(ln.L[k]), float(ln.k0[k]), float(ln.k1[k]), (*map(float, x[k][0]), h[k]),
+                                          (*map(float, x[k + 1][0]), h[k + 1])) for k in range(len(ln.L))]))
+            continue
+        a, b = sorted((w.given.metre(w.p[i]), w.given.metre(w.p[j])))
+        part = w.given.cut(a, b)
+        parts.append(part.turned() if j < i else part)
+    return _Ideal(*GV.corners(parts))
+
+
 def _room_for_turnouts(runs: list, joints: list, at):
     """Bends of a corner's kind keep off the places where turnouts lie (a turnout is made for a straight track): their
     radius gets smaller for it, never below what a turnout itself has. ``at(joint)`` -> where it begins, which way it goes."""
     for r in runs:
         mine = [j for j in joints if j.host == r.n and j.branches]
         G = r.ideal
-        if G is None or G.closed or not mine or not G.R or len(G.P) != len(G.R) + 2:
+        if G is None or r.given or G.closed or not mine or not G.R or len(G.P) != len(G.R) + 2:
             continue
         low, long = (25.0, 14.0) if r.family == "tram" else (190.0, 30.0)
         spots = []
@@ -1373,8 +1414,9 @@ def _branch_from(build: _Build, w: N.Laid, row, m: float, way: int, hand: str, s
 
 
 class _Layer:
-    def __init__(self, out: Rails, runs: list, joints: list, tables: list, marks, country: str, slips: dict):
+    def __init__(self, out: Rails, runs: list, joints: list, tables: list, marks, country: str, slips: dict, given=None):
         self.out, self.runs, self.joints, self.tables, self.marks = out, runs, joints, tables, marks
+        self.given = given or GV.Known()
         self.country, self.slips = country, slips
         self.build = _Build(country)
         self.laid: dict = {}                               # run number -> track id (the part that holds its turnouts)
@@ -1515,6 +1557,27 @@ class _Layer:
                 return guess
         return x
 
+    def _onto(self, w: N.Laid, j: _Joint, r: _Run, end: int, m: float) -> float:
+        """A turnout whose place is known (it begins at metre ``m``), moved the little it takes for its branch to come out on
+        the branch's own given line (on a bent track the app's turnout and the real one differ by some cm)."""
+        if not r.given:
+            return m
+        G = r.ideal if end == 0 else r.ideal.turned()
+        x = m
+        for _ in range(6):
+            e = _branch_from(self.build, w, RT.POINTS[j.row], x, j.way, j.hand)
+            u, (_p, d, _k) = L.unit(e[2]), w.line.at(x)
+            _m, o, past = G.line.locate(e[0], e[1])
+            turn = float(u[0] * d[1] - u[1] * d[0])
+            if float(past) > 0.5 or abs(turn) < 0.01:
+                return m
+            x -= max(min(float(o) / turn, 1.0), -1.0)
+            if abs(x - m) > 2.0:
+                return m
+            if abs(float(o)) < 1e-5:
+                break
+        return x
+
     def begins(self, j: _Joint, line) -> tuple:
         """(the metre of ``line`` where the map has joint ``j``, which way its branch goes: 1 / -1)."""
         b, end = j.branches[0]
@@ -1533,6 +1596,11 @@ class _Layer:
             far = G[min(len(G) - 1, 8)]
             m1, o, _past = w.line.locate(far[0], far[1])
             j.hand = "left" if float(o) * j.way > 0 else "right"
+            if j.kind == "simple" and j.thing in self.given.turnouts:
+                j.row, at, j.why = self.given.turnouts[j.thing]
+                j.row_from = "map"
+                j.m = self._onto(w, j, r, end, float(w.line.locate(at[0], at[1])[0]) - j.way * RP.sizes(RT.POINTS[j.row], w.gauge)[0])
+                continue
             j.row, j.row_from, j.why = ("three-way", "map", "two tracks leave there, one to each side") \
                 if j.kind == "three_way" else self._row_for(j, w, r, end)
             j.m = self._aim(w, j, r, end, "left" if j.kind == "three_way" else "")
@@ -1576,6 +1644,8 @@ class _Layer:
         ln, lead = got
         U = RT.USES[t.use]
         own = [b for b in ln.bends if b.a >= lead[0] - 1e-6 and b.b <= ln.length - lead[1] + 1e-6]
+        if r.given:
+            return t, got
         ends = 0 if t.closed else (not t.start) + (not t.end)
         if len(own) == len(t.points) - ends and any(b.want and b.share < 0.999 for b in own):
             got_ = [(math.floor(b.r * 1000.0) / 1000.0, (b.into, b.out)) if b.share < 0.999 else (x, y)
@@ -1604,7 +1674,7 @@ class _Layer:
         w = self.build.add(t, got)
         self.laid.setdefault(r.n, t.id)
         self._points_on(r.n, w)
-        if w.use.cant:                                     # a turnout lies flat: a bend beside one gets no cant when it can do
+        if w.use.cant and not r.given:                     # a turnout lies flat: a bend beside one gets no cant when it can do
             flat = [None] * len(t.points)                  # without
             at = [p.m for p in self.build.net.points if p.on == t.id and p.m is not None]
             for b in w.bends:
@@ -1668,7 +1738,7 @@ class _Layer:
         s = np.arange(0.0, min(G.line.length, 150.0), 1.0)
         p = G.line.at(s)[0]
         d = np.full(len(s), 99.0)
-        for i in set(self.laid.values()):
+        for i in {v for v in self.laid.values() if v}:
             w = self.build.tracks[i]
             box = w.line.box(6.0)
             if box[0] > p[:, 0].max() or box[2] < p[:, 0].min() or box[1] > p[:, 1].max() or box[3] < p[:, 1].min():
@@ -1827,12 +1897,15 @@ class _Layer:
         starts = self._meets(outs[0], G, U) if outs[0] else [self._rim(ends[0], G)] if names[0] else [(None, -1)]
         lasts = self._meets(outs[1], rev, U) if outs[1] else [self._rim(ends[1], rev)] if names[1] else [(None, -1)]
         n = len(G.P) - 1                                   # straights
+        if r.given:                                        # its own corners, from the first one past the turnout on
+            starts += [(None, k) for k in self._past(outs[0], G)] if outs[0] else []
+            lasts += [(None, k) for k in self._past(outs[1], rev)] if outs[1] else []
         tries = []
         for q0, i in starts:
             for q1, k in lasts:
                 P_, R, T = [], [], []
-                i0 = i if q0 is not None else 0
-                k1 = (n - 1 - k) if q1 is not None else n - 1
+                i0 = max(i, 0)
+                k1 = n - 1 - max(k, 0)
                 if k1 < i0:
                     continue
                 if q0 is not None:
@@ -1896,6 +1969,19 @@ class _Layer:
         if best is None or best[1] > 10.0 + 0.02 * r.length or best[2] < 0.35 * tight:
             return None
         return best[3], best[4]
+
+    @staticmethod
+    def _past(out: tuple, G: _Ideal) -> list:
+        """How many of a given line's corners a turnout has already gone round where its branch comes out (one or two answers)."""
+        a, u = np.array(out[:2]), L.unit(out[2])
+        m = float(G.line.locate(*out[:2])[0])
+        k = 0
+        for i in range(1, len(G.P) - 1):
+            b = G.line.bends[i - 1] if len(G.line.bends) == len(G.R) else None
+            if float(u @ (np.array(G.P[i]) - a)) > 0.3 and (b is None or b.b > m + 0.3):
+                break
+            k = i
+        return [v for v in (k, k + 1) if 0 < v < len(G.P) - 1]
 
     def _rim(self, e, G: _Ideal) -> tuple:
         """The first point past a turntable: straight ahead on the run's own way."""
@@ -2045,6 +2131,52 @@ def replace_run(r: _Run, part: _Ideal) -> _Run:
     return replace(r, ideal=part, p=part.line.at(np.linspace(0.0, part.line.length, 12))[0], ends=["free", "free"])
 
 
+def _given_cants(lay: _Layer, ways: list):
+    """The cant of every bend of a track whose line is given: what the rails have in its middle (none said: none)."""
+    build = lay.build
+    for n, tid in sorted(lay.laid.items()):
+        r = lay.runs[n]
+        if not tid or not r.given:
+            continue
+        for i in [tid, *lay.also.get(n, [])]:
+            w = build.tracks[i]
+            if not w.track.points:
+                continue
+            got = [0.0] * len(w.track.points)
+            for b in w.line.bends:
+                if not 0 <= b.corner < len(got):
+                    continue
+                p, d, _k = w.line.at(0.5 * (b.a + b.into + max(b.b - b.out, b.a + b.into)))
+                v = _given_at(r, ways, p, d, "cants")
+                if v is not None:
+                    got[b.corner] = round(-v if b.turn > 0 else v, 1)
+            t = replace(w.track, cants=tuple(got))
+            try:
+                build.add(t, (w.line, w.lead))
+            except RailError:
+                pass
+
+
+def _given_at(r: _Run, ways: list, p, d, what: str) -> float | None:
+    """The height ("heights") or cant ("cants": + = the left rail is the higher one) that is given for a run at a place, seen in
+    direction ``d``."""
+    best = None
+    for n, _i, _j in r.steps:
+        g = ways[n].given
+        if g is None or not len(getattr(g, what)[0]):
+            continue
+        m = g.metre(p)
+        q = g.points()[0] if not hasattr(g, "_drawn") else g._drawn[0]
+        s = g._drawn[1]
+        at = np.array([np.interp(m, s, q[:, 0]), np.interp(m, s, q[:, 1])])
+        far = float(((at - p) ** 2).sum())
+        if far < 9.0 and (best is None or far < best[0]):
+            k = min(max(int(np.searchsorted(s, m)), 1), len(s) - 1)
+            v = float(np.interp(m, *getattr(g, what)))
+            best = (far, -v if what == "cants" and float((q[k] - q[k - 1]) @ d) < 0.0 else v)
+    return None if best is None else best[1]
+
+
 def _run_speed(r: _Run) -> float:
     """km/h: the map's, else the use's usual one – less where the bends the map draws are made for less (a guess)."""
     U = RT.USES[r.use]
@@ -2144,11 +2276,12 @@ def _find_tables(out: Rails, ways: list, points: list) -> tuple:
 
 
 def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | None = None, lon: float | None = None,
-         country: str | None = None, port=None, roads=(), old=()) -> Rails:
+         country: str | None = None, port=None, roads=(), old=(), given=None) -> Rails:
     """The tracks of a map. ``lines`` = [(the map's thing, its points in metres)] of the kind "rail", ``points`` those of
     "rail_point" (areas: a list of outlines), ``old`` those of "rail_old", ``roads`` those of "road"; ``rect`` = the square
     (x0, y0, x1, y1). ``country`` None = by the place (``lat``, ``lon``) or by who runs the railway; ``port(x, y)`` ->
-    whether that is harbour land. Heights: ``real_rail_heights.lay``."""
+    whether that is harbour land. ``given`` = the lines and turnouts that are known exactly (``real_rails_given.Known``, by the
+    things' numbers): taken as they are. Heights: ``real_rail_heights.lay``."""
     out = Rails(N.Net(""))
     _country(out, lines, lat, lon, country)
     out.net = N.Net(out.country)
@@ -2160,7 +2293,7 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     for th, p in points:
         if not isinstance(p, list) and len(p) == 1 and th.nodes:
             marks[th.nodes[0]] = (th.id, th.tags)
-    clean = _Clean(out, lines, rect, port, roads)
+    clean = _Clean(out, lines, rect, port, roads, given)
     ways, tables = _find_tables(out, clean.ways, points)
     if not ways:
         out.worked = N.work(out.net)
@@ -2170,7 +2303,7 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
     for r in runs:                                         # a stump at the square's edge
         if r.length < SHORT and "edge" in r.ends:
             r.p = r.p[:1]
-    lines_ = _Lines(runs, _run_speed)
+    lines_ = _Lines(runs, _run_speed, graph.ways)
     for r in lines_.twice:
         _leave(out, "tracks drawn twice in the map, side by side", 1, r.length)
     for r in runs:
@@ -2179,17 +2312,21 @@ def make(lines, points=(), rect=(-500.0, -500.0, 500.0, 500.0), lat: float | Non
                    r.length)
     _without_the_lost(runs, graph.joints)
     slips = _slips(out, graph, runs)
-    layer = _Layer(out, runs, graph.joints, tables, marks, out.country, slips)
+    layer = _Layer(out, runs, graph.joints, tables, marks, out.country, slips, given)
     _room_for_turnouts(runs, graph.joints, layer.begins)
     layer.go()
     build = layer.build
     _stand_clear(layer)
     _crossings(out, layer, graph, slips)
     _ends(out, layer, graph, points, marks)
+    if given is not None:
+        _given_cants(layer, graph.ways)
+        out.given = {i: (layer.runs[n], graph.ways) for n, tid in layer.laid.items() if tid and layer.runs[n].given
+                     for i in [tid, *layer.also.get(n, [])]}
     out.net, out.high = build.net, layer.high
     _tell(out, layer, graph)
     _beside(out, layer, points, rect)
-    _streets(out, layer, graph, roads)
+    _streets(out, layer, graph, roads, points)
     out.worked = build
     return out
 
@@ -2531,8 +2668,9 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
     """What came out: how far from the map, what is a guess."""
     build = lay.build
     far = []
-    total = [0.0, 0.0, 0.0]
+    total, mine, short = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0
     gone, every = [], []
+    by = lay.given.by
     types: dict = {}
     for n, tid in sorted(lay.laid.items()):
         if not tid:
@@ -2540,9 +2678,12 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
         r = lay.runs[n]
         ids = [tid, *lay.also.get(n, [])]
         q = _along(r.p, 10.0)
+        if r.given:                                        # (a piece of the map's own on its end is not measured)
+            q = np.vstack([_along(graph.ways[k].p[min(i, j):max(i, j) + 1], 10.0) for k, i, j in r.steps
+                           if graph.ways[k].given is not None])
         d, h = _really_off([build.tracks[i].line for i in ids], q), lay._on_hosts(r, q)
         d = np.where(h < 55.0, np.minimum(d, h), d)
-        if r.cut and max(r.cut) > 0.0:                     # (an end that was cut back on purpose)
+        if r.cut and max(r.cut) > 0.0 and not r.given:     # (an end that was cut back on purpose)
             v = _metres(q)
             keep = (v >= r.cut[0]) & (v <= v[-1] - r.cut[1])
             d = d[keep]
@@ -2562,27 +2703,35 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
         every = every or [w.line for i, w in build.tracks.items() if "/" not in i]
         lost = d > 6.0                                     # … and no other track there either
         if lost.any():
-            lost[lost] = _really_off(every, q[: len(d)][lost] if len(d) == len(q) else q[keep][lost]) > 6.0
+            lost[lost] = _really_off(every, q[lost] if len(d) == len(q) else q[keep][lost]) > 6.0
             step = r.length / max(len(q) - 1, 1)
             edge = np.flatnonzero(np.diff(np.concatenate([[False], lost, [False]]).astype(int)))
             gone += [step * (b - a) for a, b in zip(edge[::2], edge[1::2]) if step * (b - a) >= 20.0]
-        total[0] += float(d.sum())
-        total[1] += len(d)
-        total[2] = max(total[2], float(d.max()))
+        if r.given:                                        # a stretch that is not there at all is said by its length
+            there = d < 1.0
+            short += (len(d) - int(there.sum())) * r.length / max(len(q) - 1, 1)
+            d = d[there] if there.any() else np.zeros(1)
+        sums = mine if r.given else total
+        sums[0] += float(d.sum())
+        sums[1] += len(d)
+        sums[2] = max(sums[2], float(d.max()))
         if d.max() > OFF_SAID:
             far.append((round(float(d.max()), 1), w.track.name or tid))
         words = {"map": "the map's", "guess": "the map does not say what the track is for"}[r.use_from]
         thing = r.things[0] if r.things else ""
         out.facts.append((tid, "use", RT.USES[r.use].words, r.use_from, words + (" tags" if r.use_from == "map" else ""), thing))
+        whose = f"{by}'s" if r.given else "the map's"
         slow = bool(r.slower) and r.speed_from == "map"
         out.facts.append((tid, "speed", f"{w.speed:g} km/h", "guess" if slow else r.speed_from,
                           f"the map says {r.slower[0]:g} km/h, its bends as drawn are made for less" if slow else
-                          "the map's speed" if r.speed_from == "map" else "the usual one for such a track and its bends", thing))
+                          f"{whose} speed" if r.speed_from == "map" else "the usual one for such a track and its bends", thing))
         out.facts.append((tid, "gauge", f"{w.gauge * 1000.0:,.0f} mm", "map" if said else "guess",
-                          "the map's gauge" if said else "the map gives none, or none there is a kind of track for: the usual or "
+                          f"{whose} gauge" if said else "the map gives none, or none there is a kind of track for: the usual or "
                           "nearest one", thing))
         if power[0]:
-            out.facts.append((tid, "power", power_words(power), "map", "the map's tags", thing))
+            out.facts.append((tid, "power", power_words(power), "map", f"{whose} tags" if not r.given else f"{whose} list", thing))
+        if r.given:
+            out.facts.append((tid, "line", f"{r.length:,.0f} m", "map", f"{by}'s own straights, bends, transitions and cant", thing))
         types.setdefault(w.type.words, []).append(tid)
     for words, ids in sorted(types.items()):
         out.facts.append(("railway", "kind of track", words, "guess", f"{plural(len(ids), 'track')}: rails and sleepers are not in "
@@ -2593,8 +2742,17 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
         out.facts.append((j.pid, "kind", RT.POINTS[j.row].words, j.row_from, j.why, j.thing))
     if len(gone):
         _leave(out, "stretches of the map's track that no real line follows", len(gone), sum(gone))
+    if mine[1]:
+        n = len([1 for k, t in lay.laid.items() if t and lay.runs[k].given])
+        out.notes.append(f"{plural(n, 'track')} {'lies' if n == 1 else 'lie'} where {by} has {'it' if n == 1 else 'them'}: "
+                         f"{mine[0] / mine[1]:.2f} m off on average, {mine[2]:.2f} m at most.")
+        out.facts.append(("railway", f"distance from {by}'s lines", f"{mine[0] / mine[1]:.3f} m", "map", f"{mine[2]:.2f} m at most",
+                          ""))
+    if short >= 5.0:
+        out.notes.append(f"{short:,.0f} m of {by}'s tracks are not drawn: the turnout they come from lies outside the square, or no "
+                         "turnout of the app fits there.")
     if total[1]:
-        n = len([t for t in lay.laid.values() if t])
+        n = len([1 for k, t in lay.laid.items() if t and not lay.runs[k].given])
         out.notes.append(f"{plural(n, 'track')} of railway: on average {total[0] / total[1]:.1f} m from the map's line, "
                          f"{total[2]:.1f} m at most.")
         out.facts.append(("railway", "distance from the map", f"{total[0] / total[1]:.2f} m", "map",
@@ -2633,10 +2791,13 @@ def _beside(out: Rails, lay: _Layer, points, rect):
         out.beside.append(Beside(th.what, hit[0], round(hit[1], 2), tuple(map(tuple, q.tolist())), dict(th.tags), th.id, area))
 
 
-def _streets(out: Rails, lay: _Layer, graph: _Graph, roads):
+def _streets(out: Rails, lay: _Layer, graph: _Graph, roads, points=()):
     """Where streets and paths cross the tracks at their height."""
     build = lay.build
     tracks = [(i, w, w.line.box()) for i, w in build.tracks.items() if "/" not in i]
+    # (where a track is not the map's own line, its level crossings are still known by their place)
+    spots = {th.nodes[0]: np.asarray(p, float)[0] for th, p in points if "crossing" in th.what and th.what != "railway_crossing"
+             and th.nodes and not isinstance(p, list)} if lay.given.pieces else {}
     guess = 0
     for th, p in sorted(roads, key=lambda e: _order(e[0].id)):
         p = np.asarray(p, float)
@@ -2675,7 +2836,12 @@ def _streets(out: Rails, lay: _Layer, graph: _Graph, roads):
                 r = lay.of[i]
                 near = {k for k, q in zip(r.keys, r.p) if abs(q[0] - at[0]) < 25.0 and abs(q[1] - at[1]) < 25.0}
                 common = near & set(th.nodes)
-                tags = next((lay.marks[k][1] for k in common if k in lay.marks), {})
+                common |= {k for k in th.nodes if k in spots and math.dist(spots[k], at) < 25.0}
+                tags = next((lay.marks[k][1] for k in sorted(common, key=str) if k in lay.marks), {})
+                if r.given:                                # its owner's own list of level crossings
+                    mine = min(lay.given.crossings, key=lambda c: math.dist(c[:2], at), default=None)
+                    if mine is not None and math.dist(mine[:2], at) < CROSSING_NEAR:
+                        common, tags = common or {mine[3]}, {**tags, **mine[2]}
                 if not common:
                     guess += 1
                 out.level_crossings.append(LevelCrossing(

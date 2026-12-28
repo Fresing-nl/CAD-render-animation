@@ -2,7 +2,7 @@
 ``<project>_place/`` it lies in. **No Blender, no network** – what fetches it is ``blender/place_fetch.py``, the one file
 that may. The hand-over note: ``tasks/0863/FETCH-API.md``.
 
-**One table** (``SOURCES``): the map, the heights, the land cover, the Dutch shore – what is sent, to whom, why, whose data it is. The
+**One table** (``SOURCES``): the map, the heights, the land cover, the Dutch shore, the Dutch railways – what is sent, to whom, why, whose data it is. The
 question before the first request, the page for a company's IT (``docs/COMPANY-USE.md``), the credits and the check on every
 address read this table and nothing else.
 
@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geo, geotiff, mapdata, place_nl, real_place, real_shapes
+from . import geo, geotiff, mapdata, place_nl, place_prorail, real_place, real_shapes
 
 FORMAT = "fresing-place"
 FORMAT_VERSION = 1
@@ -43,7 +43,7 @@ CREDITS_TXT = "CREDITS.txt"
 FOLDER_END = "_place"
 STAGE = ".new-"                         # the folder new files wait in, inside the place's folder
 MAP_FILE = "map.json.gz"                # (in the folder with the first 8 characters of its checksum in the name)
-OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip)")
+OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed|rail_nl)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip)")
 FILE_MOST = 400_000_000                 # bytes of one kept file
 POINTS_MOST = 16_000_000                # points read from the height file at once; a bigger square is read coarser
 
@@ -110,10 +110,18 @@ SOURCES = (
            "Rijkswaterstaat's public file store (downloads.rijkswaterstaatdata.nl)",
            "https://downloads.rijkswaterstaatdata.nl/bodemhoogte_20mtr/", "Sea bed: Rijkswaterstaat", "data.overheid.nl",
            "CC0 1.0", "", "up to 2025"),
+    # task 0906c: the Netherlands' railways (``place_prorail``). Only asked when railways are wanted, of a square in the
+    # Netherlands, and only when the map shows a railway in it
+    Source("rail_nl", "Dutch railways: tracks, turnouts, platforms, masts",
+           "the corners of the square in metres of the Dutch grid", "the railway at its true place, with its bends and heights",
+           "ProRail's map service (maps.prorail.nl)", "https://maps.prorail.nl/arcgis/rest/services/", "Railways: ProRail, CC BY 4.0", "maps.prorail.nl",
+           "Creative Commons Attribution 4.0 (CC BY 4.0)"),
 )
 COAST = ("coast_land", "coast_bed")
+RAIL_NL = "rail_nl"
+EXTRA = (*COAST, RAIL_NL)               # only some places have them, and a place can be made without
 ALL_KEYS = tuple(s.key for s in SOURCES)
-KEYS = tuple(k for k in ALL_KEYS if k not in COAST)        # what every place needs
+KEYS = tuple(k for k in ALL_KEYS if k not in EXTRA)        # what every place needs
 SHORE_KM = 40.0                         # km from the nearest tide gauge: further inland no Dutch shore is asked for
 BY_KEY = {s.key: s for s in SOURCES}
 NEVER_SENT = "Never sent: your project, your model, file or part names, your name, an account."
@@ -298,6 +306,8 @@ def expect(sq: Square, want=KEYS) -> Expect:
     if set(COAST) & set(want):
         p = coast_plan(sq)
         mb += p.land_mb + p.bed_mb
+    if RAIL_NL in want:
+        mb += place_prorail.expect_mb(sq.km2)
     seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k in want for k in want if k != "map")
     level, size = real_place.size_words(sq.width, sq.depth)
     long = "half a minute" if seconds <= 40 else "a minute" if seconds <= 80 else f"{math.ceil(seconds / 60)} minutes"
@@ -349,13 +359,29 @@ def _corner(lat: int, lon: int, digits: str = "") -> tuple:
     return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{digits}", f"{'E' if lon >= 0 else 'W'}{abs(lon):03d}{digits}"
 
 
-def wants(sq: Square, pol: Policy | None = None) -> tuple:
-    """The sources of this square: ``KEYS``, near the Dutch shore ``COAST`` too. An organisation with servers of its own is
-    asked for nothing else: without its own ones for the shore the heights every place has are used."""
+def wants(sq: Square, pol: Policy | None = None, rails: bool = False) -> tuple:
+    """The sources of this square: ``KEYS``, near the Dutch shore ``COAST`` too, and in the Netherlands ``RAIL_NL`` when real
+    tracks are wanted (``rails``). An organisation with servers of its own is asked for nothing else: without its own ones for
+    the shore the heights every place has are used, without its own one for the railways the map's."""
     pol = pol or Policy()
-    if pol.servers and not all(pol.own(k) for k in COAST):
-        return KEYS
-    return KEYS + COAST if _near_shore(sq) else KEYS
+    own = bool(pol.servers)
+    shore_ = _near_shore(sq) and (not own or all(pol.own(k) for k in COAST))
+    rail = rails and _dutch(sq) and (not own or pol.own(RAIL_NL))
+    return KEYS + (COAST if shore_ else ()) + ((RAIL_NL,) if rail else ())
+
+
+def _dutch(sq: Square) -> bool:
+    """Some of the square lies in the Netherlands (its middle, a corner or the middle of a side)."""
+    x, y = 0.5 * sq.width, 0.5 * sq.depth
+    return any(place_nl.inside(*map(float, sq.ll(a * x, b * y))) for a in (0, -1, 1) for b in (0, -1, 1))
+
+
+def railway(m: mapdata.MapData, sq: Square) -> bool:
+    """The map shows a railway inside the square (trams and metros are none)."""
+    rect = real_place.rect_of(sq.width, sq.depth)
+    loc = geo.Local(sq.lat, sq.lon)
+    return any(len(ll) > 1 and real_shapes.clip_line(np.stack(loc.xy(ll[:, 0], ll[:, 1]), axis=1), rect)
+               for th in m.of("rail") if th.what == "rail" for ll in th.arrays())
 
 
 @functools.lru_cache(64)                        # (a page asks at every redraw)
@@ -798,13 +824,17 @@ class Kept:
     sources: list = field(default_factory=list)
     folder: str = ""
     coast: tuple | None = None                  # the Dutch shore: (land, bed), either None when it was not to be had
+    prorail: object | None = None               # the Dutch railways (``place_prorail.Railway``): for ``make(rails=True)``
 
     def make(self, water="mean", **more) -> "real_place.Place":
         """The place in the Outdoor tab's own data (``real_place.make``). ``water``: on a Dutch shore where the sea stands –
         "mean" / "low" / "high" of the nearest gauge, or metres above NAP."""
         q = self.square
+        if more.get("rails") and self.prorail is not None and self.prorail.tracks:
+            more = {"prorail": self.prorail, "country": "NL", **more}
         if self.coast is not None:
             pl = place_nl.make(self.map, coast_plan(q), *self.coast, water, cover=self.cover, **more)
+            pl.notes += [n for n in self.notes if n not in pl.notes]
             return pl
         pl = real_place.make(self.map, q.lat, q.lon, q.width, q.depth, ground=self.heights, cover=self.cover,
                              **{"surface_model": self.surface, **more})
@@ -844,6 +874,14 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
                 sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(ask))
             both.append(sheets if g is not None and g.files else None)
         k.coast = tuple(both)
+    if RAIL_NL in by and by[RAIL_NL].files:
+        try:
+            k.prorail = place_prorail.read({place_prorail.key_of(n): b for n, b in by[RAIL_NL].files.items()}, sq.lat, sq.lon)
+        except place_prorail.ProRailError as ex:
+            k.notes.append(f"ProRail's railways cannot be used ({ex}): the map's are drawn.")
+        gone = by[RAIL_NL].about.get("without")
+        if isinstance(gone, list) and gone:
+            k.notes.append(f"ProRail gave no list of {', '.join(str(g)[:40] for g in gone[:20])}: Get it again tries once more.")
     coarse = None                               # the land cover at the points the heights are read at
     for key in ("cover", "heights"):
         g = by.get(key)
@@ -872,8 +910,8 @@ def credit_lines(sources) -> list:
     """The lines a picture, a film or a page made with this place carries – one per source, in the table's order."""
     out = []
     for s in sources:
-        if s.get("key") in COAST and not s.get("files"):
-            continue                            # (the square has no shore: nothing of it was used)
+        if s.get("key") in EXTRA and not s.get("files"):
+            continue                            # (the square has no shore, no railway: nothing of it was used)
         line = str(s.get("credit") or "") + (f" ({s['link']})" if s.get("link") else "")
         if line and line not in out:
             out.append(line)
