@@ -6,7 +6,7 @@ every pose – and the clash check of the crane's own motion (its poses one afte
 
 ``tests/test_lifting_make_app_<kind>_<part>.py`` each run ``SETS_PER_FILE`` sets; four files per kind give the
 brief's 20 per kind (a set takes 15–40 s for a mobile or knuckle-boom crane, 60–180 s for a crawler, mostly the clash
-check: one file stays within a few minutes). The seeds are fixed: a failure names its set and its numbers.
+check: one file stays within a few minutes; a long set has a ``…_long.py`` file of its own, task 0877a). The seeds are fixed: a failure names its set and its numbers.
 
 The clash check (most of the time) runs on every 4th set – 5 per kind – and on all of them with
 ``FRESING_ALL_CLASH=1`` (task 0204 ran all 60 on the web machine: clean). Every set gets the kinematic checks.

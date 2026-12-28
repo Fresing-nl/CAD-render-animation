@@ -263,7 +263,8 @@ def _step(scene, it, i):
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return _by_uid(scene, [it.target_uid])
     if k == "CAMERA_MOVE":                        # task 0854b: the part it goes round or towards
-        return _by_uid(scene, [it.aim_uid]) if it.aim_uid else []
+        from . import camera_moves
+        return _by_uid(scene, [u for u in (it.aim_uid, camera_moves.far_uid(it)) if u])
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(it.drive)
         return _drive(scene, dr, 0) if dr is not None else []
@@ -476,6 +477,7 @@ ROWS = (
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
+    Row("soil", "FRSoilSettings", "parts", "parts_index", "single", _part),       # task 0861b
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),
@@ -968,7 +970,7 @@ def _list_rows(scene, P: _Part):
             hit([("thrusters", i)], th, i)
     # labels, trail lines, milling bits, CNC tools, pockets, coolant nozzles
     for key, coll, attr in (("callouts", s.callouts, "part"), ("trails", s.trails, "part"),
-                            ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
+                            ("soil", s.soil.parts, "part"), ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
                             ("pockets", s.cnc.pockets, "obj"), ("nozzles", s.coolant.nozzles, "obj")):
         for i, it in each(coll):
             if P.holds(getattr(it, attr, None)):
@@ -1012,7 +1014,8 @@ def _step_holds(scene, b, P: _Part, cache: dict) -> bool:
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return bool(b.target_uid) and b.target_uid in P.uids
     if k == "CAMERA_MOVE":                        # task 0854b
-        return bool(b.aim_uid) and b.aim_uid in P.uids
+        from . import camera_moves
+        return any(u and u in P.uids for u in (b.aim_uid, camera_moves.far_uid(b)))
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(b.drive)
         return dr is not None and P.holds(dr.thing)

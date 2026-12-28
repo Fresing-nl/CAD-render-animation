@@ -251,8 +251,16 @@ class FakeLayout:
     def separator(self, *a, **k):
         pass
 
+    def popover(self, panel, *a, **k):         # task 0857c: a button that opens a panel
+        if not hasattr(bpy.types, panel):
+            self.errors.append(f"missing panel {panel}")
+
     def template_icon(self, *a, **k):          # task 0273: the material pictures
         pass
+
+    def popover(self, panel, *a, **k):         # task 0854c: the camera moves' picture tiles
+        if not hasattr(bpy.types, panel):
+            self.errors.append(f"missing panel {panel}")
 
     def prop(self, data, name, *a, **k):
         if data is None:

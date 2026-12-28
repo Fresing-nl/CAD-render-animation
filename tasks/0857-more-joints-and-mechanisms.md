@@ -295,7 +295,7 @@ task; 0873a's five lines taken over word for word) and 51627850918, green. The n
 
 # 0857c – Ready joints in one click (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – 0857a and b are in; **after 0857f and 0856e have landed** (both are finished and change the same boxes of `ui_motion.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `blender/joint_sets.py`, `ops_joint_sets.py`; the Add button and one row kind of the list in `ui_motion.py`; `props.py` (`FRJoint.set_id`, `.set_kind`), `fields.json`, tests, a test model from the study's bench, tour, PC check, guide
 
 Study 0808 sections 1, 2 and 9 (J3). Each of these is several ordinary joints that belong together:
@@ -317,3 +317,78 @@ Study 0808 sections 1, 2 and 9 (J3). Each of these is several ordinary joints th
 
 **An independent tester** compares each kind with the exact sum at 200 positions and takes a set apart in every way the panel offers.
 **Done when:** all six on the test model with clicks · numbers per kind (largest error) · `[full run]`, report, queued.
+
+## Report 0857c (26 Dec 2026)
+
+**What there is now:** 4 Motion > Joints > **More kinds…** – six ready joints with a picture and one line each: **Ball,
+Universal, Screw, Cylindrical, Flat, Pin in a slot**. One to three clicks; the picker says what to click next and why a click
+does not fit. Each is **one row** in the list with its sliders under it, "The joints it is made of" folds open, **Take apart** makes
+ordinary joints of it (nothing moves). A ball has **Turn by hand** (mouse, any way). Guide "Ready joints", tour set "Six ready
+joints" (0 clashes), PC-check line `joints.ready`, function entry, real-app test `readyjoints` (28 checks, every kind by
+simulated clicks), new invented test model `test_ready_joints.step`.
+
+**Measured** (4-core web machine, no graphics card; 200 positions per kind against the exact sum):
+
+| Kind | Clicks | Largest error (author) | Largest error (tester's own sums, at its CAD place) |
+| --- | --- | --- | --- |
+| Ball | 1 | 0.0002 mm | 0.0010 mm |
+| Universal | 3 | 0.0017° | 0.0008° at 5°, 0.0069° at 45°, 0.0064° at 58° |
+| Screw | 2 | 0.001 mm | 0.0007 mm (3 sizes, both hands, all 3 "moves") |
+| Cylindrical | 1 | 0.0004 mm | 0.0009 mm |
+| Flat | 1 | 0.0008 mm | 0.0010 mm |
+| Pin in a slot | 2 | 0.0007 mm | 0.0006 mm |
+
+With the model 100 m from the middle and turned: 0.02 – 0.06 mm, Blender's own rounding there. The joint panel draws in 1.3 ms with
+15 joints, 5 ms with 135.
+
+**What a ball cannot do:** at tilt 2 = ±90° the sliders tilt 1 and turn do the same thing (three turns always have such a place);
+**Turn by hand** goes straight through it. An animation between two far-apart poses may swing beside the shortest way.
+**Others:** a universal joint keeps the bend its shafts are drawn at, and 60° or more is refused; a curved slot is refused in words.
+
+**Known by:** copy, Use this set-up on…, model update, save and reopen, poses, steps, lead motions, Build, 3D page, clash check,
+Review and the helper's proposals. Axis, type and order of one joint inside a set are refused in words (Take apart first).
+**Not tried by itself:** templates (a set's data travels with its joints as every joint setting does).
+
+**Find joints…** proposes a **ball** when the moving body has exactly one sure ball in another part's socket (it proposed a wrong
+slide there before). It does **not** propose a screw: threads are drawn plain, so the shape proves nothing.
+
+**The independent tester** (a subagent that did not write the code; `tests/test_joint_sets_independent.py`, 81 checks). The sums
+held; taking sets apart gave these faults, all mended:
+1. Removing a ready joint with another joint under or above it lost the part or made it jump (`joints.remove_many`; ordinary
+   stacks removed together had it too).
+2. The Joints panel failed for a screw whose spindle had a joint already.
+3. "By a ratio", Real speed and Find the limits could work on a hidden joint of the set; the first wiped a universal joint's curve.
+4. A screw's "Moves" dropped what it sits on; a refused change left half a screw. Now it stays, or says what no longer rides along.
+5. The helper's proposals could flip a joint the set works out.
+6. The list's search did not find a ready joint by the name of one of its joints.
+The real-app test found two more: a quick second click counted as a double click and was ignored; a click on a pin's head, wider
+than its slot, was refused.
+
+**Open**
+- After a model update that turns a shaft, a universal joint keeps its old axis without a word – as an ordinary joint does.
+- Find joints… still reads an unmade universal joint as a four-bar mechanism.
+- Only on the owner's PC: Turn by hand with a real mouse, the pictures of More kinds… on his screen.
+
+**Model · effort:** Opus · High in this session (the brief said Medium); right, for the geometry and the tester's findings.
+**Subagents:** one (the tester). **Runs:** two full runs. The first was red by my fault in three places (a new button marked for the
+locked customer view, two list items read after the list had changed, the guide page without a section title); a fourth piece hung while
+fetching the code. The second was green after its two red pieces ran again: `test_render_server.py::test_both_cards_share_the_film…` (code
+this task does not touch; passes on the web machine) and a piece stopped at 15 minutes (planned 7, reason not looked into).
+
+---
+
+# 0857g – Swashplate (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium (every sum is there: 0857d, f) · **Status:** open – can start · **Branch:** the session's
+**Area:** new `blender/swashplate.py`, `ops_swashplate.py`, `ui_swashplate.py`; additive in the Set-up window (`ui_setup.py`, as 0857e's platform did); tests, tour, PC check, guide. **Not:** `core/loops.py`, `ui_motion.py` (0857c runs in it)
+
+Read `tasks/0857/LOOPS-APP.md` ("For 0857g"), study 0808 section 7, and `blender/platforms.py` + `ops_platforms.py` (0857e): the same way of asking and answering. The test model is there: `tests/data/test_swashplate.step`; `loops_examples.set_up_test_swashplate` does by calls what the user now gets by clicks (12 joints, 9 ties).
+
+1. **Set-up window > Swashplate, about 12 clicks:** housing · mast · tilting ring · turning ring · one blade. The app finds the ball between the rings, the cylinders under the lower ring, the pitch links, the scissor links and the other blades ("find the same ones"). Each find is a row with a tick; **not certain = no tick, with the reason**, and it can be clicked by hand.
+2. **Four sliders with plain names:** All blades (collective) · Tilt forward / back · Tilt left / right · Rotor. As lead motions or joints, whichever 0857f's report calls simpler; they work in poses, steps, the drag of a slider, Build.
+3. Two to eight blades; three cylinders under the ring, or none (then the sliders move the ring directly). What it cannot do (a flapping blade that bends, two rotors on one mast) stands in the guide in one line each.
+4. **Ends:** a slider stops at the last place every link and cylinder reaches, and one fixed row names what ran out.
+5. Remove takes all of it away and nothing else; copy, model update and Use this set-up on… keep it or say what they cannot.
+6. **The 3D page:** its sliders do not move a ring today; the film plays. Leave it so and say it in the guide.
+
+**Done when:** the test model set up with real clicks moves within 0.01 mm of `test_swash_errors`' places at 200 random slider values, rotor turning · a second invented model with another number of blades · 0 clashes in the tour's film · one green `[full run]`, `changes/0857g.md`, report, queued.

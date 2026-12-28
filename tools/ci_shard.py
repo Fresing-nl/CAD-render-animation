@@ -59,6 +59,10 @@ _arm()
 
 
 def pytest_runtest_logstart(nodeid, location):
+    at = os.environ.get("FR_EACH_AT")          # task 0877b: tools/test_reach.py names the test a stopped process was in
+    if at and "PYTEST_XDIST_WORKER" not in os.environ:
+        with open(at, "w", encoding="utf-8") as fh:
+            fh.write(nodeid)
     _arm()                 # again for every test: pytest takes the timer off after a failed one
 
 

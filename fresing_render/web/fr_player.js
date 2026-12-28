@@ -37,6 +37,8 @@
   var LEVELS = ['AUTO', 'PHONE', 'BALANCED', 'BEST'];
   var NAMES = { sea: 'Sea', vessel: 'Vessel motion', sky: 'Sky', haze: 'Haze', rain: 'Rain', shadows: 'Sun shadows',
                 under: 'Under the sea', dive: 'Camera under water' };     // task 0143: the seabed, the cut-away
+  NAMES.wake = 'Wake';                       // [wake] task 0844a: the water behind the vessel
+  NAMES.sail = page.settings.sail.title;     // [sail] task 0844b: vessels that sail, things that float
   if (page.settings.rain && page.settings.rain.spray) NAMES.rain = 'Rain and spray';
   var FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
   var BTN = 40, GAP = 6;                      // tool buttons: touch targets of 40 px, 6 px apart
@@ -654,6 +656,15 @@
         menu.appendChild(lab);
       });
     }
+    if (page.sailViews.length) {                    // the view stays, or goes with a vessel      // [sail]
+      menu.appendChild(el('h3', { text: 'The view' }));                                           // [sail]
+      var go = el('select', { id: 'fr-follow', style: 'width:100%;min-height:36px;font:inherit', 'aria-label': 'The view stays where it is or goes with a vessel' }); // [sail]
+      go.appendChild(el('option', { value: '-1', text: 'Stays where it is' }));                   // [sail]
+      page.sailViews.forEach(function (v) { go.appendChild(el('option', { value: String(v.k), text: 'Goes with ' + v.name })); }); // [sail]
+      go.value = String(page.following());                                                        // [sail]
+      go.addEventListener('change', function () { page.setFollow(+go.value); page.input(); });    // [sail]
+      menu.appendChild(go);                                                                       // [sail]
+    }                                                                                             // [sail]
     menu.appendChild(el('h3', { text: 'Quality' }));
     var seg = el('div', { 'class': 'fr-seg', role: 'group', 'aria-label': 'Quality' });
     segBtns = {};

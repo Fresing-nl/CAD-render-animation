@@ -45,14 +45,14 @@ Every module is drawn in its own coordinates; its zero:
 | Triangles | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
 | wheel | 9,000 | 2,600 | 130 | 22 |
-| axle | 6,000 | 1,300 | 40 | 0 |
+| axle | 6,000 | 1,300 | 60 | 0 |
 | frame | 40,000 | 12,000 | 1,300 | 60 |
 | front | 16,000 | 4,200 | 400 | 30 |
-| legs | 12,000 | 2,600 | 160 | 12 |
+| legs | 12,000 | 2,600 | 200 | 12 |
 | body | 90,000 | 24,000 | 2,300 | 90 |
 | load | 50,000 | 13,000 | 1,500 | 60 |
-| thing | 12,000 | 2,600 | 170 | 12 |
-| edge | 900 | 330 | 24 | 0 |
+| thing | 12,000 | 2,600 | 190 | 12 |
+| edge | 900 | 330 | 50 | 0 |
 | lamps | 14,000 | 4,200 | 520 | 12 |
 
 The whole trailer 200,000 · 60,000 · 6,000 · 300. With more than four lines the wheels and axles take a plainer limit of their own (`wheels`, `axles`; `v.many`). `BUDGET` and `FAR` in `trailer_frame.py`. **Repeat, do not enlarge:** one wheel, one axle, one stake stand many times; a trailer twice as long costs hardly more. Today every module is `close=False`: whoever draws it in detail adds the Close-up.
@@ -157,6 +157,7 @@ MODULE = Chassis("plain_beams", "Two plain beams", make, lay=lay, asks=("ahead",
                  fronts=("straight", "level"), lines=(1, 4), over=.2, girder=.6, under=lambda q: q.floor - .5, gives=("floor", "level"), usual={"body": "open"}, close=False)
 ```
 
+- `Lay(spots=…)`: where a 20 ft container alone may stand, the rearmost first. `gives=("walls",)`: beams stand along the low bed, no stakes or rings there. `gives=("second",)`: a body ends with the last bed, the fifth wheel is behind it.
 - `lay(q)` says where decks, axles and the free length for things lie. `q` has `whole` (its length), `front_d` (= −`ahead`), `floor`, `bed`, `neck`, `n` and `nf` (lines at the rear, at the front), `pitch`, `pull`, `tyre`; `q.group(rear)` = the axles with their overhang. `frames.py` shows two decks, wells and lines before the bed.
 - `numbers` = what can be sized: `length`, or `bed` when the length follows from the axles; `floor`. `pull=(first, each further one, step)` with a choice `tubes`. `widens`. `lines`, `front_lines`, `tyres`, `axle`, `fronts` = what it goes with, the first is what it gets.
 - Tags of frames: `floor` (a bed), `level` (from front to rear, for closed bodies), `locks`, `saddles` (tanks), `tips`, `beam` (two supports), `second` (a trailer behind it), `light` (behind a car), `boards`.
@@ -184,13 +185,15 @@ Say only what differs from what the frame and the body usually have. `offered=Fa
 | | Gives |
 | --- | --- |
 | `lay.size()`, `lay.places()`, `lay.pieces()`, `lay.axle_list()` | size, what hangs where, the shapes, the axles |
-| `lay.empty`, `lay.most`, `lay.weight`, `lay.on_pin` | tonnes: the trailer, what it may carry, its load, on the king pin |
+| `lay.empty`, `lay.most`, `lay.weight`, `lay.on_pin` | tonnes: the trailer, what it may carry, its load, on the king pin. An **automatic** weight is what it may carry, not what lies on it |
+| `lay.loaded`, `lay.pin_now`, `lay.axles_now`, `lay.gross()` | does it carry something (a load, or a weight that was chosen); what rests on the truck and on the axles then, else empty. These are held against the truck, the dolly and the 60 t |
+| `lay.swing()`, `lay.clear()`, `lay.bar()` | how far its front reaches round the king pin; what is free behind the king pin; from the eye to the bed |
 | `lay.hitch()`, `lay.couplings()` | what it is pulled by, what can hang behind it: `{"drawbar": (x, y, z)}` |
 | **`lay.drive()`** (c) | the numbers `core/drive_trailer.Trailer` takes: axles with their steering, hitch, fold, a second trailer's coupling. Angles in degrees |
 | **`lay.moves()`** (j) | every part that moves: `node`, `name` in plain words, `pivot`, `how`, `far`, `carries` |
 | `spec.train(sp)` | the vehicle and all trailers behind it, each with its x |
 
-**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `pull`. A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
+**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side`, `bolster_f`, `bolster_r`. (Pulling out is the choice `pull`: the shapes are made for that length, it is no hinge; tubes that slide in one another: 0884g.) A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
 
 **Steering** (`steering`, `steered`): `stiff`, `self`, `led`, `bogie`, `lines`, `hand`: the names of `core/drive_trailer.KINDS`. For 0847's rig (RIG-API, section 5): the leader of the front axle is the coupling, the second leader for the rear is the bed; `drive()["steering"]["lines"]` says which lines turn (0 = the first).
 
@@ -202,6 +205,7 @@ Say only what differs from what the frame and the body usually have. `offered=Fa
 - **Turning:** from the king pin to the middle of the stiff axles at most 8.13 m at 2.55 m wide, worked out from the 12.50 / 5.30 m ring; axles that steer do not count. So a long low flat bed gets steered axles by itself, or is refused.
 - **Larger only with `permit="yes"`** ("Wide or long load"); boards come by themselves. Not for a closed body.
 - **`long_set="yes"`** = a long combination up to 25.25 m, 60 t, three vehicles (the Netherlands). **Not read at the source:** RDW's and the Staatscourant's pages could not be opened from the sessions; the numbers come from a web search's extracts ([RDW](https://www.rdw.nl/zakelijke-partners/exceptioneel-transport/ontheffing-aanvragen-voor-exceptioneel-transport/aanvragen-jaarontheffing-lzv), [Staatscourant 2012, 26634](https://zoek.officielebekendmakingen.nl/stcrt-2012-26634.pdf)). Which axles and couplings are allowed in it is not checked.
+- Behind another trailer (`Layout.second`): the height of its fifth wheel, the second one's front against the first one's body, the first one's rear end against the second one's legs, what its axles carry with both, 0.80 m at a drawbar.
 - Behind a truck (`trailer_space.together`): the truck's rear end must clear legs and neck in a bend; the weight on the king pin must suit the truck. The trailer's front against the cab, heights and the drawbar's gap: 0883a's `truck_space`.
 
 What gives way first is `TrailerFrame.order`. A tyre, a length or a thing never changes the frame, the coupling or the body: it is refused with a sentence instead.

@@ -14,7 +14,7 @@
 | **b** (B) | In the app | Opus · High | a |
 | **c** (C) | The look: five kinds, crumbs, dust, wet, cloud | Opus · Medium | b |
 | **d** (D) | Helper program and single grains | Opus · High | b, the owner's test |
-| **e** (E) | Final level, bucket that lifts soil | Opus · High | d |
+| **e** (E) | Final level (the bucket that lifts soil went to **0898a**, 25 Dec) | Opus · High | d |
 | **f** (F) | The quick drawing trick for milling and coolant | Opus · High | b |
 
 Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.
@@ -68,7 +68,7 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 # 0861b – The live ground in the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done – the owner said OK to the clip (24 Dec 2026) · **Branch:** claude/peaceful-ptolemy-3kq2eg
 **Area:** new `blender/soil.py`, `ops_soil.py`, `ui_soil.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_terrain.py` (its ground gets a hole where the live one lies), `places.py`; tests, tour, PC check, guide. **Not:** the look beyond a plain earth material (0861c), single grains (0861d), milling and coolant (0861f), 0862b's files
 
 `tasks/0861/SOIL-API.md` first; study 0795, "Two findings for the rest of the app".
@@ -82,6 +82,34 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 **An independent tester** (a subagent that did not write it) breaks it in the real app: undo while it works, delete the tool, jump about, save halfway.
 **Done when:** an invented trencher and an excavator's bucket cut a trench in a tour set · numbers on the web machine alone and beside the stress model, a Heavy line for the owner's PC · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
+
+## Report 0861b (23 – 24 Dec 2026)
+
+**What changed:** 4 Motion > **Live ground**. Click a part, tick Moves the ground: the soil is there by itself – the terrain, the seabed or a flat bed. Five soils, Hard ground, Takes soil away, Falls in again, wheels and tracks press. A dragged part or slider digs at once; Build works the film out in the background with a bar, then it plays and jumps freely; a changed movement is worked out again from the first changed picture. Floors, terrain and the detailed seabed get an opening under a bed. Only the choices are saved. Code: `blender/soil.py`, `soil_draw.py`, `ops_soil.py`, `ui_soil.py`, `soil_example.py`; hand-over note `tasks/0861/APP-API.md`. Tour set "Live ground" (2 stops), PC-check lines `motion.soil` and `heavy.soil`, guide section, real-app test `ui_test_soil.py` (26 checks), `tests/test_soil_app.py`.
+
+**Measured** (web machine, 4 cores, no graphics card; the invented trencher + excavator, 6 parts):
+
+| | alone | beside the 11,500-part stress model |
+| --- | --- | --- |
+| a drag step, the ground's own work | 28 – 32 ms | 41 ms (longest 48), + 30 ms Blender's own scene update |
+| a film worked out | 51 pictures in 2.7 – 3.8 s of work | 101 pictures in 4.2 s |
+| playing it, a picture | 6 – 7 ms (longest 11) | 21.7 ms with the ground, 12.5 ms without |
+| the project | 0.41 MB | + nothing |
+
+The drawing is 9 ms a picture beside the big model (the brief's aim was 10). A drag step is above the 25 ms the study hoped for on this machine; `heavy.soil` gives the owner's PC.
+
+**Independent tester** (a subagent, real app, ~45 min): no crash in any run; 8 faults, all mended and proved with its own scripts again – Ctrl+Z gave the wrong ground when the parts had stood in one place twice; Smooth again and a changed setting lost what was dug; a failed save left the ground blank; all parts hidden kept the timer running and the hole in the floor; saving before the first picture; a full copy of a scene shared its pictures; a renamed scene stood still; a bed on a terrain was filled by it. Also: long moves in one go, other frames or speed after Build, hard ground at the surface.
+Also tried: a render through the queue's own Blender (24 of 26 pictures, then stopped by my time box: right), a machine driven along a path (bed and terrain).
+
+**Open points**
+- A bucket does not lift soil along (0861e); the guide and the tour say so. **The owner asked for it (24 Dec) as a task of its own**: scoop, carry as a heap, tip out, the amount of soil stays right.
+- `track_ride.GROUNDS` (0868a) does not ask the live ground yet (`soil.height_at` is there for it): 0874.
+- What is dug by hand is not in a render from the queue; the panel and the guide say so. Another Detail or Hard ground starts smooth.
+- A machine moved by a path, a ship or a mechanism: its movement is read in a pass through the frames (slower on a big model) instead of from the joints' keys. Not tried: a ship's motion.
+- Not tried on a real graphics card.
+- The web 3D page shows the machine without the ground (said under Export…).
+
+**Runs on GitHub:** nine full runs. 1: list checks of a new tour set, the real-app test's closing line. 2: Find in… did not know the list, the test bucket stood 4.5 mm in its arm. 3 (after merging `main`): one guide-search rank; `startupdate` at its 10-minute limit (known). 4 (`main` merged once more, 51469493653): `test_workshop_gen::test_quick`, a known clock check outside this task – that one piece run again, green. 5 (51619900660, after `main` brought 0868a into the same lines of `copy.py`): red in two pieces outside this task – `liftdrawing` (22.7 of 20 ms on a runner whose screen drew 605 ms a step, known) green when run again, and `Locations and Exports` twice: not chance – `liftingmake` leaves its temporary library in the shared settings and now runs just before it (train 0.2.663 was red on it too). 0873a's fix in `tools/ci_real_app.py` taken over word for word. 6 (51626978823): the full run with it, green after one re-run of `test_map_to_pieces` (10.03 of 10.0 s) and `liftdrawing`, both clock checks outside this task. Queued 24 Dec 18:46; **sent back by the train 20:56**: other tasks had landed in the same lines of `copy.py`, `test_find_in.py` and `test_part_rows.py`. 7: `main` (0.2.668) merged, both sides kept in ten files; the two Live ground entries of the function list moved behind 0846d's (one had the same number); red in one test: 0875a's new table of list addresses (`item_path.HELD`) did not know the soil list (51682892621). 8 (51688003009): every piece green but one, stopped at GitHub's 15 minutes inside `test_track_sets_break` (0868a's, 1:46 on the web machine). Meanwhile 0859b had landed in the same lines again. 9: `main` merged once more, and this task's lines in the shared files moved to places where none of the 20 waiting or riding branches writes (tried with `git merge-tree` against each): the ground is worked out before the cut-away and the terrain's pieces, its floor way sits in `soil_draw.floor_ways`. Real app on the web machine that day: not possible, Blender 5.2.3 with a window stops there with "Illegal instruction" also without the app. **Subagents:** one (the tester). **Model · effort:** Opus · High, right: undo, saving and copies in Blender were the hard part.
 
 ---
 
@@ -101,3 +129,78 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 **Push `tasks/0861/LOOK-API.md` early** (how to switch cloud and dust on for a tool), 0874 waits for it.
 **Done when:** a sheet of the five kinds at 3 m and 20 m, before and after · a trencher on the beach and under water, one still each and one clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+---
+
+# 0861f – The quick way to draw, for milling and coolant (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (performance) · **Status:** open – can start (0861b is on `main`) · **Branch:** the session's
+**Area:** `blender/liquid.py`, `blender/machining.py` (only how a frame's shape reaches the screen), tests, notes. **Not:** the solvers, `core/`, the looks, `soil*.py`
+
+Study 0795's finding: changing any mesh from Python costs about 65 ms a picture in a project of 11,500 objects, however small the mesh, because Blender then goes over every object. The live ground avoids it (heights in a small float picture, `soil_draw.py`); moving water uses UV layers (0862b's notes: `python3 tools/notes.py moving_water`). Milling and coolant still pay it at every frame.
+
+1. **Measure first:** the 3-axis and the 5-axis stops and a long program, alone and beside 11,500 objects; one frame split into sum, writing and Blender's own update. Say what can be gained before building.
+2. **Coolant** (a height field on fixed charts): the live ground's way.
+3. **Milling, height-map mode** (Fast 3-axis): the same if its look (tool marks, sharp edges, face normals) stays; the look decides.
+4. **Milling with solid cuts** changes its mesh at every frame. Leave it, unless the measurement shows a cheap way.
+5. Same picture as before in Cycles and EEVEE, renders in the background, undo, save and reopen, the 3D page, the clash check.
+6. **When the gain is under about a third of a frame, stop after 1 and report:** a finding is a result.
+
+**An independent tester** compares 20 frames before and after (pixels, normals) and tries undo, a save in the middle and two milling set-ups in one project.
+**Done when:** before / after table with model and machine named · one green `[full run]`, `changes/0861f.md` (or findings only, no version), report, queued.
+
+## Report 0861f (26 Dec 2026)
+
+**What changed:** a milling or coolant picture now writes only the meshes whose content changed. New
+`blender/mesh_same.py` keeps a fingerprint of what was written on the mesh (`fr_written`); used by `machining.py`,
+`liquid.py`, `coolant.py`, `chips.py`. `faces.py`, `merged.py`, `weather_look.py` drop it when they change a mesh.
+**New code that changes one of these meshes must call `mesh_same.forget`** (notes: `tasks/layout/0861f.md`).
+
+**The measurement, and what was not built**
+- Beside a big model a picture is cheaper only when **no** mesh at all is written in it.
+- Coolant, the live ground's way: the liquid sheets are never the only mesh written (jets, drops and the block are
+  too), so converting them alone gains about nothing (9 % at the very most). Not built.
+- Height-map milling: its mesh is an adaptive triangulation that changes at every cutting picture; a fixed grid would
+  change the look. Left.
+- Solid cuts: the cheap way is not writing what did not change. The block is unchanged in 61 % of the pictures of the
+  5-axis stop, 25 % of the 3-axis mill stop, none of the finishing program.
+
+**Measured** (web machine, 4 cores, no graphics card, Blender as a Python module; "beside" = 11,500 made cube objects
+under 500 empties). Mean ms a picture over the whole film, `main` → this task:
+
+| | alone | beside 11,500 objects |
+| --- | --- | --- |
+| 5-axis stop, dry | 4.1 → 3.9 | 104 → 73 (median 105 → 51); other runs 100 → 57, and 63 after |
+| 3-axis mill stop, chips on | 4.1 → 4.0 | 117 → 83; an earlier run 100 → 84, and 85 after |
+| 3-axis stop with coolant | 27.0 → 27.1 | no measurable difference (3 runs each, in turn: 130 – 152 and 126 – 147) |
+| 5-axis stop with coolant | 21.4 → 21.8 | 135 → 128; an earlier run 142 → 131 |
+| long finishing program (~18,000 triangles) | 88 → 90 | 194 → 199 (noise: the block changes at every picture) |
+
+The fingerprint itself costs at most 1.4 ms a picture.
+
+**Independent tester** (one subagent, two rounds)
+- Round 1 broke the first design, which read the mesh back to compare: reading the block's normals left Blender
+  pointing at freed memory, so renders used garbage normals. The author's tests had all passed. Replaced by the
+  fingerprint: no mesh is read.
+- Round 2: after Paint faces on the milled block the painted faces stayed while the cut did not change. Fixed, tested.
+- Same as `main`: 20 pictures (pixels, attributes, corner normals), animation renders, persistent data, a save in the
+  middle, undo, two set-ups in two scenes, `blender -b` in Cycles and EEVEE (software), random clicks in a window.
+
+**Tests:** new `tests/test_mesh_same.py` (12); one test of `test_chips.py` moved to the middle of the program (chips at
+rest are no longer written); `fr_written` in the saved-fields list as derived. Locally: the milling, coolant, liquid,
+rotary, faces, weather and project-format tests, and the real-app tests milling, mill undo, painted faces, paint undo.
+
+**Open points**
+- Coolant and cutting pictures are as slow as before beside a big model. Gaining there means taking **every** writer
+  (block, jets, drops, sheets, chips) off meshes.
+- Old, on `main` too (tester): the coolant liquid can stay drawn after coolant or milling is switched off, until the
+  next redraw. For a follow-up task.
+- A mesh edited by hand in Edit Mode is not noticed until the cut changes. F9, the EEVEE viewport and a graphics card
+  were not tried. The 3D page and the clash check were not run on milling by themselves; the new test shows that the
+  meshes they read are the same at every picture.
+- My "running" line in `TASKS.md` lacked a `|`: every run's precheck stopped on it until the lead mended it (1647b61ae).
+
+**Runs on GitHub:** one full run (51967426814). One test group hung for 15 minutes while GitHub was still downloading
+the repository; that job alone was run again, green.
+**Subagents:** one (the tester). **Model · effort:** effort High; the session ran on a smaller model than the brief
+names (which one: said in the chat). The first design's fault was found by the tester only.

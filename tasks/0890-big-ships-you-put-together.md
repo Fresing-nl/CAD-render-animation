@@ -1,9 +1,9 @@
 # 0890 – Big ships you put together (0890a – g, p)
 
-**Started by:** owner, 25 Dec 2026: "I also want more ships, like heavy transport vessels, semi-submersibles, car carriers and more." · **Goes on from:** `tasks/0837-ships-lights-and-paint.md` (boats and work ships up to about 100 m; its frame `tasks/0837/BOAT-API.md` holds here too)
+**Started by:** owner, 25 Dec 2026: "I also want more ships, like heavy transport vessels, semi-submersibles, car carriers and more." · **Goes on from:** `tasks/0837-ships-lights-and-paint.md` (round 1 of the boats, now `tasks/0892-boats-you-put-together.md`, up to about 100 m; its frame `tasks/0837/BOAT-API.md` holds here too)
 **Order:** **p** now · **a** when p's part 1 is on `main` · **b** when a's note `tasks/0890/SHIP-API.md` is on `main` · **c, d, e** after his OK on b · **f** after b, and 0840b, 0889c · **g** last
 **Private vessel:** no. **No cable-lay equipment on any of them, in no form** (CLAUDE.md, section 6). Nothing of the owner's employer or its clients.
-**Not:** tugs, multicats, pilot boats, supply vessels, coasters, barges and plain jack-ups (0837c2 – c4) · the ship's cranes' charts (0807, 0858)
+**Not:** tugs, multicats, pilot boats, supply vessels, coasters, barges and plain jack-ups (0892c – f) · the ship's cranes' charts (0807, 0858)
 
 **What he wants of every vehicle holds for ships:** like the real ones, detail and depth, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions.
 
@@ -11,13 +11,13 @@
 
 | | Family | Kinds | Lengths, about |
 | --- | --- | --- | --- |
-| 1 | **Heavy transport** | **semi-submersible heavy transport ship** (open deck, sinks under its load), house at the bow or on one side, with loose buoyancy towers aft · deck carrier · heavy-lift ship with two or three cranes | 120 – 275 m |
-| 2 | **Car carriers and roll-on ships** | **car carrier**, small and large, slab-sided, ramp on the stern quarter and at the side · roll-on ship with open deck · ferry | 100 – 230 m |
+| 1 | **Heavy transport** | **semi-submersible heavy transport ship** (open deck, sinks under its load), house at the bow or on one side, with loose buoyancy towers aft · deck carrier · heavy-lift ship with two or three cranes | 147 – 275 m |
+| 2 | **Car carriers and roll-on ships** | **car carrier**, small and large, slab-sided, ramp on the stern quarter and at the side · roll-on ship with open deck · ferry | 129 – 265 m, a sea ferry 195 – 240 |
 | 3 | **Semi-submersible platforms** | **crane vessel on two pontoons** with one or two large cranes · drilling platform · living quarters with gangway | 80 – 220 m |
 | 4 | **Cargo** | container ship, feeder and large · bulk carrier with and without cranes · tanker · gas carrier with domes or a flat deck · general cargo · inland barge, motor ship and pushed | 60 – 400 m |
 | 5 | **Offshore and harbour work** | wind-turbine installation ship on legs · service ship with a gangway that holds still · construction ship with one large crane · dredger: hopper with pipes, cutter, backhoe · production ship with its plant on deck | 80 – 330 m |
 
-Kinds and lengths are a start from general knowledge, **not read at a source**; p corrects them.
+Families 1 and 2 are corrected by p's part 1 (25 Dec); the others are a start from general knowledge, **not read at a source**: p corrects them.
 
 ## Rules for every part
 
@@ -30,7 +30,7 @@ Kinds and lengths are a start from general knowledge, **not read at a source**; 
 | Part | What | Model · effort | Starts when | His OK |
 | --- | --- | --- | --- | --- |
 | **p** | Which real ships there are: sizes, shapes, what moves | Opus · Medium | **now** | – |
-| **a** | The frame: a big ship from modules, and what fits | Opus · High | p's part 1 on `main` | – |
+| **a** | The frame: a boat or a big ship from modules, and what fits | Opus · High | **now** (p is done) | – |
 | **b** | The look, proven on two: heavy transport ship, car carrier | Opus · High | a's note | **pictures** |
 | **c** | Semi-submersible platforms | Opus · High | his OK on b | pictures |
 | **d** | Cargo ships and inland ships | Opus · High | his OK on b | pictures |
@@ -42,7 +42,7 @@ Kinds and lengths are a start from general knowledge, **not read at a source**; 
 
 # 0890p – Which real ships there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0890/REF-ships.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Area:** `tasks/0890/REF-ships.md` only (findings, `[skip ci]` pushes to `main`)
 
 Per kind two or three real ones of different size and age. For each number: opened at the source (link), from a search only, or an estimate. **Push family by family; part 1 = families 1 and 2, a and b wait for it.**
 
@@ -55,26 +55,68 @@ Per kind two or three real ones of different size and age. For each number: open
 
 **Not:** cable-laying ships, pictures in the repository, designs, code.
 
-# 0890a – The frame: a big ship from modules, and what fits
+**Report (25 Dec 2026).** `tasks/0890/REF-ships.md`: all five families, lights and marks, what one sees, what is weak.
+- **Opened at the source:** owners' and builders' sheets for heavy transport, car carriers, crane vessels, small and large general cargo, feeder, ships on legs, service ships, crane ships, hoppers, a small cutter; COLREG 1972 at the United Nations; the load line marks in the US text. Six drawings measured.
+- **From searches or estimates:** drilling and living platforms, most bulk, tanker and gas sizes, large cutters, backhoes, production ships; column places, braces, lashing bridges, derrick and flare heights. Inland light rules were not read.
+- **Lengths in the kinds table:** cargo starts at 87 m, inland at 110 m; small cutters are 38 m, so family 5 starts lower than 80 m.
+- **For the lead:** d and e are each too much for one session; proposed split d1 / d2 / e1 / e2 in "What one sees". Kinds missing: supply ship, flat cargo barge, rock ship.
+- **Hosts:** the owner allowed 17 more in this session; five helped little or not (one refuses, two block programs). No tests run: documents only.
+- Opus · Medium was right; the reading took most of the time.
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's part 1
-**Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`), and queue only after it
+# 0890a – The frame: a boat or a big ship from modules, and what fits
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** built (25 Dec 2026) · **Branch:** `claude/wizardly-fermi-vznbwe`
+**Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`): **its session has ended, this task lands its frame**, the seven boats `offered=False`. For fields and shared parts merge `claude/gracious-mccarthy-qlbccp` (0883a) as long as it is not on `main`, and queue after it
 **Area:** new `core/boats/ships.py`, `ship_frame.py`, folder `ship_parts/`; `core/boats/` otherwise only by new functions; tests; `tasks/0890/SHIP-API.md` (**early on `main`**)
 
 1. **The hull from numbers:** length, beam, depth, draught, fullness, length of the straight middle, bow (bulb, straight, axe, turned back, spoon), stern (transom, cruiser, with pods), sheer, deck steps. One closed hull that 0839c weighs; smooth from the side at every size: check with the grey picture, light along the hull. **And a second kind of hull:** pontoons, columns and braces.
 2. **Modules on it:** house (place, floors, width, bridge kind, wings) · funnel · deck kind (open, hatches, tanks, car box, cells) · ramps · cranes · towers · legs · helideck · mooring gear, anchors, boats, masts · propellers, pods, thrusters, rudders · load.
 3. **What fits:** draught, stability as a plain check (0839c's numbers), cranes and house do not meet, air under a bridge as a number to read; what does not fit is not offered, with its sentence. Sizes are numbers with real ranges per kind (p).
-4. Fields, "several at once", what gives way and shared parts as in 0883a's `modular.py`, used and not copied. Today's boats of 0837c1 stay as they are.
+4. Fields, "several at once", what gives way and shared parts as in 0883a's `modular.py`, used and not copied.
+5. **One frame from 5 to 400 m** (owner, 25 Dec: the boats get the same treatment; `tasks/0892-…` builds on this note): hull families one hull, two hulls, rubber tube, pontoons with columns. The seven boats of 0837c1 come out of it as **starts**, sizes within 20 mm and the same weight within 5 %, then freely changed. The note says for boats and for big ships how a house, a deck thing and a hull are written. `BOAT-API.md` gets one line at its top that sends readers there.
+6. The light level of the crew boats is over its 8,000 triangles (11,400 – 21,200): the frame's thinning brings it under.
 
 **Independent tester (yes, saved projects are touched):** 3,000 random ships: none crashes, each floats upright at the draught it says (within 5 %), nothing inside another part, each refusal a sentence. **Measure:** a 230 m ship at each level: time, project size, a frame.
 
+## Report 0890a (25 Dec 2026)
+
+**Built.** One frame puts boats and big ships from 5 to 400 m together from modules. 24 types are there as **starts**: the seven boats of 0837c1 and 17 ships. A module is one entry in a file of its own in `core/boats/ship_parts/`, found by its name; how to write one: `tasks/0890/SHIP-API.md`.
+- **Hull from numbers** (bow, stern, sheer, fullness, steps in the deck), closed; second kind on pontoons, columns and braces. Weight, draught and stability come from 0839c's sums on that very hull.
+- **Modules:** houses, funnels, decks (open, hatches, cells, tanker pipes, gas tanks, box for cars), ramps, cranes, towers, legs, helideck, mooring gear, anchors, boats, masts, propellers, pods, thrusters, jets, loads. **They look plain on purpose**: the real looks are 0890b – e and 0892b – f.
+- **What fits:** room on deck and in the hull, weight, stability, leaning to one side (ballast levels her as far as she can still carry it), view from the bridge, height over the water. What does not fit is not offered and says why; what gives way is said. Uses `modular.py` of 0883a, not a copy of it.
+- **In Blender** (`blender/boat_pieces.py`, `boats.py`): one mesh per shape, repeated things once. No button yet.
+
+**Measured** (container ship of 230 m, 4-core web machine without a graphics card, four measurements side by side):
+
+| Level | New | From disk | One more like her | Project, per ship | Move her one frame | Picture 960 x 540 | Triangles in the picture |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Close-up | 4.2 s | 0.2 s | 0.04 s | 11.3 MB | 0.7 ms | 4.0 s | 1,867,000 |
+| Normal | 8.9 s | 0.1 s | 0.05 s | 7.1 MB | 0.7 ms | 2.5 s | 495,000 |
+| Light | 5.9 s | 0.1 s | 0.05 s | 3.8 MB | 0.7 ms | 4.2 s | 9,800 |
+| Far | 0.1 s | 0.03 s | 0.03 s | 0.4 MB | 0.2 ms | 3.7 s | 400 |
+
+The last column counts every container, rail and window. Without the repeated things she stays within the limits (Normal 80,000, Light 8,000), which a test checks for Light and Far with as much on every type as she takes. The crew boats at Light: 3,900 – 7,100. The seven boats against 0837c1 at Normal: size within 20 mm, weight within 0.5 %.
+
+**Tested.** New: `test_ship_frame.py`, `test_ship_note.py` (the note's examples run), `test_ship_scene.py`. Beside them 628 random ships after the last change of the frame (and 719 just before it): no crash, no fault.
+
+**An independent tester** (a subagent that did not write the code) found 13 kinds of faults while all my tests passed. Mended, most with a test: names torn over gaps in the plating · usual things that vanished without a word · types without a house or load at lengths they allow · **a boat or machine of the user's own on her deck was damaged or deleted when she changed or was removed** · lamps left behind · too many triangles at Light and Far · bollards inside crane posts, rails through houses · things hanging in the air · no check of leaning · sentences with names from the code, or that contradicted themselves by rounding · fractions taken for whole numbers.
+**Left as it is:** the work boat's raised foredeck runs through the floor of its wheelhouse, and the house of "wheelhouse forward" stands 0.44 m in the hull (both as 0837c1 drew them; not to be seen from outside) · small lashing eyes stand 0.14 m in the feet of cargo · at a few places of the hull four triangles meet in one edge (7 of 1,500 hulls) · at Light the mast is 4 – 6 % lower or higher.
+
+**Open.**
+- Whether she lies level fore and aft is not checked. It is a picture, not a stability calculation: the page has to say so once.
+- Floating, sailing and wake with these ships: 0892g and 0890f.
+- The first ship of a type takes 4 – 9 s, later ones come from disk. The pages (0892g, 0890g) should show progress.
+- 0884a changes `modular.py` too: merging the two gave no conflict on 25 Dec.
+
+**Runs:** one `[full run]`, 51833839457, green (179 jobs, 26.5 min; the merge train ran beside it). **Subagent:** the tester, once. **Opus · High** was right: the hulls and "what fits" are new geometry.
+
 # 0890b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/boats/designs/` and `ship_parts/` own files, `tasks/0890_page/b/`, `tasks/0890/SHIP-WAY.md`
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec 2026) · **Branch:** `claude/zen-fermi-65v24t` · **Area:** `core/boats/designs/` and `ship_parts/` own files, `tasks/0890_page/b/`, `tasks/0890/SHIP-WAY.md`
 **Where it runs:** where pictures can be looked at
 
 **The semi-submersible heavy transport ship** first (all structure and open deck), then **the car carrier** (all large side, where a smooth box looks false at once). The way of 0883b points 1 and 6: a camera fitted to photos, ours beside it, ten largest differences, three rounds, the last by a subagent that did not build it.
-- Heavy transport ship: bow house with bridge above a clear deck, deck plating with marks and lashing points, loose towers aft, side tanks, boot-top; empty, and with a load of ours (a jack-up of 0837c4 if there, else a plain jacket) on cribbing with sea fastenings. Two lengths, house at the bow and on the side.
+- Heavy transport ship: bow house with bridge above a clear deck, deck plating with marks and lashing points, loose towers aft, side tanks, boot-top; empty, and with a load of ours (a jack-up of 0892e if there, else a plain jacket) on cribbing with sea fastenings. Two lengths, house at the bow and on the side.
 - Car carrier: side of plates with weld lines and slight waves, vents and fan housings in rows on top, pilot doors, the quarter ramp folded up and down with its hinges and wires, side ramp, one look into the lit car deck with 0836's cars, small windows of the bridge across the whole beam. Two sizes.
 
 **After the first ship stop once: "WAITING FOR YOU:"** page: bow quarter from the quay, side, stern quarter, from above, close at the bridge, the anchor and the deck, out of the water, the grey picture, at sea by day and at dusk, a person and a truck beside her for scale, links to the real ones, a tick, a remark, a Copy bar; tables as HTML, checked at 390 px.
@@ -104,3 +146,9 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide
 
 Uses and places as rows: open sea, shipping lane, anchorage, wind farm, container port, car terminal, yard, river. Logical random with locks, own set-ups saved as `.frvehicle` or its ship twin. **Ships in the distance** for any sea background: a number, a seed, each on its own course, lit at night, next to nothing in cost. Twelve ready ships. 3,000 random ones pass a's checks; 40 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0890b (and c – e, which use its hull):** the shine of HULL HULL jumps up to 33° (146 places on six ships; where: the list); then RADAR SCANNER (14°), PROPELLER HUB (6°), DOME (9°). Pieces over 20 m² were looked at for shine only, not cut every 20 mm.

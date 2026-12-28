@@ -181,11 +181,16 @@ def _points_of(me) -> np.ndarray:
     return co.reshape(-1, 3).astype(np.float64)
 
 
-def _shapes(scene, obs) -> list:
-    """[(object, matrix, local lo, local hi, evaluated?)] of everything of the thing that has a shape and is shown."""
+def _shapes(scene, obs, whose: list | None = None) -> list:
+    """[(object, matrix, local lo, local hi, evaluated?)] of everything of the thing that has a shape and is shown.
+    ``whose`` gets the thing's own object that carries each: one shape may be shared by many (a vehicle's wheels)."""
+    from . import vehicles
     dg = bpy.context.evaluated_depsgraph_get()
-    out = []
+    out, last = [], None
     for ob in obs:
+        if whose is not None:
+            whose += [last] * (len(out) - len(whose))
+        last = ob
         if ob.type == "EMPTY" and ob.instance_type == "COLLECTION" and ob.instance_collection is not None:
             if ob.visible_get():
                 off = Matrix.Translation(-ob.instance_collection.instance_offset)
@@ -196,7 +201,14 @@ def _shapes(scene, obs) -> list:
             continue
         if ob.type != "MESH" or ob.data is None or not ob.visible_get() or _only_drawn(ob):
             continue
-        if len(ob.modifiers) and not ("fr_vehicle" in ob or "fr_vehicle_part" in ob):      # (a vehicle: its own mesh; its modifier shows copies)
+        got = vehicles.solid(ob)                                 # one of the app's vehicles: its shapes are instances (task 0884c)
+        if got is not None:
+            for c, M in got:
+                if len(c.data.polygons):
+                    lo, hi = hover._mesh_box(c.data)
+                    out.append((c, ob.matrix_world @ Matrix(M.tolist()), lo, hi, False))
+            continue
+        if len(ob.modifiers):
             c = np.array([tuple(v) for v in ob.evaluated_get(dg).bound_box], dtype=np.float64)
             if len(c) and np.ptp(c, axis=0).max() > 0:
                 out.append((ob, ob.matrix_world.copy(), c.min(axis=0), c.max(axis=0), True))
@@ -205,6 +217,8 @@ def _shapes(scene, obs) -> list:
             if "fr_vehicle" in ob:
                 lo = np.array([lo[0], lo[1], 0.0])
             out.append((ob, ob.matrix_world.copy(), lo, hi, False))
+    if whose is not None:
+        whose += [last] * (len(out) - len(whose))
     return out
 
 
@@ -531,6 +545,8 @@ class Ground:
         t0 = time.perf_counter()
         from . import maker_terrain
         self.scene = scene
+        skip = set(skip) | {c.part.name for c in scene.fresing.cables       # (task 0870b: a machine that lays cables drives on
+                            if c.a_kind == "GROUND" and c.part is not None}     # the ground they lie on, not over them)
         self.dg = bpy.context.evaluated_depsgraph_get()
         self.terrain = maker_terrain.current(scene)
         if self.terrain is not None and not any(o.visible_get() for o in maker_terrain.tiles(scene)):
@@ -568,6 +584,15 @@ class Ground:
                 objs.append((ob, (c.data, M)))
                 lo.append(k.min(axis=0)[None])
                 hi.append(k.max(axis=0)[None])
+        if only is None:                                           # the app's own vehicles: shapes shown by instances (task 0884c)
+            from . import vehicles
+            for v in vehicles.vehicles(scene):
+                obs = [o for o in vehicles._own_objects(v) if o.name not in skip and o.visible_get()]
+                for c, W, a, b, _ev in _shapes(scene, obs) if obs else ():
+                    k = np.array([tuple(W @ Vector((x, y, z))) for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
+                    objs.append((v, (c.data, W)))
+                    lo.append(k.min(axis=0)[None])
+                    hi.append(k.max(axis=0)[None])
         self.objs = objs
         self.lo = np.concatenate(lo) if len(objs) else np.zeros((0, 3))
         self.hi = np.concatenate(hi) if len(objs) else np.zeros((0, 3))

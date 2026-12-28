@@ -547,6 +547,10 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
         if hasattr(mat, "surface_render_method"):
             mat.surface_render_method = "DITHERED"
 
+    if mat.get("fr_on_links"):                  # task 0868b: the links of a made chain take their pattern along
+        from . import chain_make
+        chain_make.ride_along(mat)
+
     # viewport (solid mode) look
     mat.diffuse_color = (*lin, 1.0)
     mat.roughness, mat.metallic = LA.viewport(float(spec.get("roughness", 0.4)), float(spec.get("metallic", 0.0)), adj)

@@ -20,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 CRANE = os.path.join(HERE, "data", "test_crane_a.step")
 
 # the tour's sets that hold the lists (task 0476b: one row of every list in the table on the tour's models)
-SETS = ("float", "welds", "cutaway", "cylinder", "mill", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
+SETS = ("float", "soil", "welds", "cutaway", "cylinder", "mill", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
         "people",
         "vessel_work", "lifting", "sequence", "vehicles", "tracksets", "platforms")
 # lists none of those sets holds a row of: the test makes one (found, visibility) or the list is checked by the table

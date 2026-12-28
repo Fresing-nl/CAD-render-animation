@@ -927,15 +927,17 @@ def _piloted(p: Piece, ctx: Ctx):
         ctx.notes.append(ctx.tag + f"bends slow it down on {100 * slow.mean():.0f} % of the way, to "
                          f"{D.speed_text(flat[slow].min(), model.speed_unit)}.")
     s = D.resume(model, ctx.state)
+    preview = getattr(model, "preview", None)
     look = model.lookahead() if hasattr(model, "lookahead") else D.Model.lookahead(model)
     length = D._of(model, "length")
     near_end = max(0.02 * length, 0.05)
+    adrift = not lim.can_hold
     still = max(D._of(model, "still"), 0.02)
     expect = float(np.sum(2.0 * np.diff(cv.ss) / np.maximum(v[1:] + v[:-1], 0.02)))
     limit = s.t + (ctx.max_seconds or 5.0 * expect + 600.0)
     log = _Log(ctx, s)
     along, slowed, i, best, best_t = 0.0, False, 0, 0.0, s.t
-    went, tries, gave_up = -math.inf, 0, False
+    went, tries, gave_up, turned_off = -math.inf, 0, False, 0.0
     ho = _heading_off(p, cv, cv.ss) if p.heading_keys is not None else None
     ss = cv.ss
     while True:
@@ -951,14 +953,19 @@ def _piloted(p: Piece, ctx: Ctx):
         n = cv.point(along)
         tgt = Target(along, (float(n[0]), float(n[1])), (float(q[0]), float(q[1])), float(cv.dir[k]),
                      float(np.interp(along, ss, v)), float(ho[k]) if ho is not None else 0.0, flow, end,
-                     math.inf if ctx.more else cv.length - along, p.reverse, wind)
+                     math.inf if ctx.more else cv.length - along, p.reverse, wind,
+                     float(np.interp(along + preview(s), ss, cv.kappa, right=0.0)) if preview else 0.0)
         if end and ctx.more:
             break
         c = model.pilot(s, tgt)
+        if tgt.heading_off:
+            turned_off = max(turned_off, abs(D.wrap(s.heading - tgt.path_heading - tgt.heading_off - (math.pi if p.reverse else 0.0))))
         log.add(s, c, along, off)
         slowed = slowed or c.stop or end
         if along > best + 0.01 * length:
             best, best_t = along, s.t
+        if end and c.stop and adrift and (any(flow) or any(wind)):
+            break                                                 # there, and nothing holds her: what carries her off comes after
         if slowed and (s.own.get("hold") or (math.hypot(s.u, s.v) <= still and abs(s.r) < math.radians(0.2))):
             # she lies still; a current can have taken her way off early: she goes on from there, as long as that brings her nearer
             if cv.length - along <= max(0.05 * length, near_end) or tries >= 8 or along < went + 0.01 * length:
@@ -977,6 +984,8 @@ def _piloted(p: Piece, ctx: Ctx):
             yield
     if not gave_up and cv.length - along > max(0.25 * length, 2.0 * D.tolerance(model)) and not ctx.more:
         ctx.notes.append(ctx.tag + f"it stops {D.length_text(cv.length - along)} before the end.")
+    if turned_off > math.radians(10.0):
+        ctx.notes.append(ctx.tag + f"it cannot keep to the angle asked everywhere: it turns up to {math.degrees(turned_off):.0f}° away from it.")
     rows = log.done(s, Controls(), along, off)
     far = np.abs(rows.a[:, R["off"]])
     ctx.notes.append(ctx.tag + f"it keeps within {D.length_text(far.max())} of the path (on average {D.length_text(far.mean())}).")

@@ -60,10 +60,13 @@ PLACES = {
     "FRESING_PT_vehicles": ("FRESING_PT_motion", "Vehicles on their wheels"),
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
+    "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b
+    "FRESING_PT_ground_cut": ("FRESING_PT_motion", "Look into the ground"),   # task 0869b
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),
     "FRESING_PT_vessel_work": ("FRESING_PT_scene", "Vessel at work"),
+    "FRESING_PT_moving_water": ("FRESING_PT_scene", "Moving water"),       # task 0862b
     "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
     "FRESING_PT_road_vehicles": ("FRESING_PT_scene", "Vehicles"),         # task 0836g
@@ -108,6 +111,7 @@ OTHER = {
     "FRESING_PT_tabs": "Sections",
     "FRESING_PT_make": "Make",
     "FRESING_PT_make_header": "Make",
+    "FRESING_PT_joint_kinds": "More kinds of joints",                # task 0857c: a list that opens from Joints
     "FRESING_PT_make_anim": "Animation video",
     "FRESING_PT_make_product": "Product video",
     "FRESING_PT_setup": "Set-up",

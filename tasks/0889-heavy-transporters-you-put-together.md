@@ -48,7 +48,7 @@ Read `tasks/0884/REF-trailers.md` first, "Modules, girder frame …": what stand
 
 # 0889a – The modular transporter: frame and look
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec), `claude/tender-hopper-s32pmf`
 **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, and queue only after it
 **Area:** new `core/vehicles/spmt.py`, `spmt_frame.py`, folder `heavy_parts/`; `modular.py` only by additions at the end (0884a, 0887a, 0888a add there too: merge their pushes); tests; `tasks/0889/SPMT-API.md`; `tasks/0889_page/a/`
 
@@ -63,7 +63,7 @@ Read `tasks/0884/REF-trailers.md` first, "Modules, girder frame …": what stand
 
 # 0889b – Other self-propelled carriers
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/heavy_kinds/<name>.py`, one file per kind, found by itself
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: from `main` when 0889c is in, else merge `claude/keen-rubin-n6u8za` first (it holds a and c); queues when 0889c is on `main` · **Area:** `core/vehicles/heavy_kinds/<name>.py`, one file per kind, found by itself
 
 With a's wheel pair and arm where the real one has them: **yard transporter** for ship sections (one long bed, cab below at one or both ends, 50 – 1,000 t) · **factory platform** (small, 5 – 100 t, on tyres; one with air cushions; one without driver, with scanners and light strips) · **steel works:** slab, coil, ladle and slag-pot carrier (its fork or yoke moves) · **port:** platform that lifts cassettes, roll trailer with its tug · **bridge-beam carrier** as a pair · **reel carrier** and **tube carrier** with saddles, for his own trade. Each in its real steps of size, two looks. What p calls too rare is left out and named. **Pictures:** every kind once empty and once loaded, one at three sizes.
 
@@ -99,3 +99,9 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, b and d · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses from p's part 5 as rows: load, kind, lines, supports, people, place (yard, port, steel works, factory, wind harbour, refinery, building site). A logical random, locks, own set-ups saved as for trucks. Twelve ready sets, among them the owner's picture. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0889a:** on longer beds the GIRDER's bend is drawn in straight pieces (5 – 7° each, all along; close by): give that corner a few more. **0889e:** clean.
