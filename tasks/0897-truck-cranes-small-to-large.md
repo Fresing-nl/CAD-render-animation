@@ -76,13 +76,17 @@ about 30 of them, and nobody asks to set them by hand. (Point 5, the user's own 
 - GitHub: RUNS
 
 **Subagents:** one, "independent crane solver tester" (did not write the code): random things and places, its own geometry checks, `tests/test_loader_crane_break.py`. It found: the hook grazing the boom's end when unfolding and at steep angles,
-memory running out for a lift to the same place, jumps at the start of a way and when folding, jerks at the way's corners, two sentences that contradicted themselves, a lively swing into a truck's side. All fixed; none of the author's tests had shown them.
+memory running out for a lift to the same place, jumps at the start of a way and when folding, jerks at the way's corners, two sentences that contradicted themselves, a lively swing into a truck's side. In its last round: Fold refused after a lift
+close to the crane, the lifting cylinder through the oil tank, a wrong distance in "Too far", the asked height not named, a thin fence without a name. All fixed but the very large crane's drawing (below); none of the author's tests had shown them.
 
 **Open points / follow-up tasks**
 - **Point 5 is not in** (a crane on the user's own truck model with joints): a task of its own.
 - **A grab and forks other than the pallet fork are not in**; the crane always works with its hook, whatever tool the truck was drawn with.
 - The clip's first scene is a small truck with the smallest crane: the van cranes are 0897a, not on `main` yet. 0897a changes `cranes/_shape.py` and `_numbers.py`: whoever lands second must see that every size it adds has a row in
   `cranes/moving.py` `CLEAR` (`tests/test_loader_crane_move.py` measures it) and still cuts into its pieces.
-- Seen, not mine: on the m, l and xl crane, folded, the knuckle's cylinder stands a little inside the column and the lifting cylinder (as drawn since 0883j).
+- **The very large crane's cylinders cross each other** (0883j's drawing; not mine): its main boom is as short as the large one's while everything on it is 1.36 times as thick, so the knuckle's cylinder starts behind the
+  lifting cylinder's head and the rod goes 87 mm through it at work. Hidden under the boom, seen from close below. A longer main boom or two side cylinders would cure it: a small task. Folded, the knuckle's cylinder of m, l and xl also stands a
+  little inside the column. The test `test_at_work_the_crane_does_not_go_through_itself[xl]` waits for it (strict xfail).
+- Changed for this task in 0883j's drawing: the **oil tank is lower** (xs to l), the lifting cylinder swept 6 to 94 mm through it over the bed.
 - With a hook on it the outer boom goes no steeper than 21 – 35 degrees above level (the hook would touch the boom's end): a crane lifts a little less high than its bare boom reaches.
 - **The guide's contents list for 4 Motion is nearly full**: 1,009 of 1,032 px with this page (chapter rows made lower for it): one more section fits, then a chapter has to be shortened.
