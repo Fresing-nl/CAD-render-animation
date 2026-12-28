@@ -97,19 +97,20 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 
 # 0894d – g – All the others
 
-**Who:** one worker each · **Status:** wait for his OK on b and p's part · **Area:** own files in `bodies/`; `_works.py` only by additions at the end
-The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where one sees both. The lead brings the lists up to date from p before their start sentences.
+**Who:** one worker each · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Area:** own files in `bodies/`; `_works.py` only by additions at the end
+The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where one sees both. **Lists brought up to date by the lead, 28 Dec,** from `REF-special.md` part 2 (sizes and what moves stand there). Read the evening part's start and section 0894b in `tasks/answers/2026-12-28.md`: everything that differs can be chosen, paint schemes and own logo by 0883k. **In the order of the list; when the
+session grows long, stop after a finished one and name the rest.** Page for his OK, then "WAITING FOR YOU:"; what moves also as a clip on the branch (`tasks/CLIP-REVIEW.md`: the second AI looks first).
 
 | Part | Kinds |
 | --- | --- |
-| **d** | fire engine with pump and roller shutters · turntable ladder · tank engine for rough ground · airport engine · rescue truck with crane · command vehicle. Shutters open on real contents; blue lights and marks by the rules; hoses, monitor on the roof |
-| **e** | fuel · milk · water · silo · vacuum and sewer · sweeper · gritter with plough · p's new ones that carry something loose or liquid |
-| **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · road works with board and cushion · tow truck for cars |
-| **g** | workshop and service · cable drums · mobile winch (both also for his own trade: rope, guides and brakes right) · p's other new ones |
+| **d** | fire engine with pump and roller shutters · turntable ladder · rescue truck with crane · tank engine for rough ground · command vehicle (small: windows, mast, awning). Shutters open on real contents; blue lights and marks by the rules; hoses, monitor on the roof. The airport engine later: a chassis of its own |
+| **e** | fuel · milk · water · silo · vacuum and sewer (high-pressure cleaning as a choice) · sweeper · gritter with plough · **new:** suction excavator (first of the new ones) · glass and bottle bank with crane · small food-waste body (7.5 t) · animal feed with chambers · gas in bulk |
+| **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · tow truck with wheel lift · road works with board and cushion · **new:** pothole mender with hot box · tar sprayer · road marking. (The concrete pump: 0894h) |
+| **g** | mobile winch · cable drums (both also for his own trade: rope, guides and brakes right) · workshop and service, with tyre and lorry service as a filling · **new:** overhead line and mast truck · drilling rig for wells |
 
 # 0894h – The concrete pump with its long arm
 
-**Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – when `tasks/0894/BODY-WAY.md` is on `main`, from the mixer's branch or `main` · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."
+**Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."
 **Area:** new `bodies/pump_*.py` (0883i's `pump` keeps its `id`), `_works.py` only by additions at the end, `tasks/0894_page/h/`
 **Read first:** `BODY-WAY.md`, `tasks/0894/REF-special.md` "Concrete pump" (sizes, folding, what moves), the section 0894b in `tasks/answers/2026-12-28.md` (what can be chosen, for every vehicle)
 
@@ -119,7 +120,7 @@ The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where on
 4. **Ready poses:** on the road · legs out · unfolding as the real one does (A up, then B, C, D) · over a wall · low under a roof · as far as it goes. The mixer backs to its hopper.
 5. To choose: reach, folding, narrow support, boom colour, paint schemes, own logo on boom and hopper, clean to crusted, own mixer drum on the small one.
 
-**Independent tester (yes, a solver):** 1,000 random points and poses for each size. **Page and a clip of 10 s for his OK:** it drives up, legs out, unfolds, reaches over a wall. Then "WAITING FOR YOU:".
+**Independent tester (yes, a solver):** 1,000 random points and poses for each size. **Page and a clip of 10 s for his OK** (on the branch, `tasks/0894h/clip.mp4`: the second AI looks first): it drives up, legs out, unfolds, reaches over a wall. Then "WAITING FOR YOU:".
 
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 
