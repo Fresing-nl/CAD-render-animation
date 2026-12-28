@@ -322,7 +322,8 @@ nothing new is saved. The crane ends where it stands now. Points 1 and 2 had mov
 | Clashes, AT-40, from the legs to the end (every 3rd picture) and a stretch of the drive | 0 |
 | Place at the end | 0 mm (AT-40, AT-500) |
 
-The clip goes to the private repository, `0847f/clip.mp4`; it is no longer on the branch. (This line said on 28 Dec that it lay there already; it was still being rendered.) Corrects the table above: its clash row was measured before the last change of the crane
+The new clip (58 s, 1,458 pictures) lies in the private repository, `0847f/clip.mp4`, pushed on 29 Dec and compared there with the file made here; it is no longer on the branch. (On 28 Dec this report
+already said so while it was still being rendered: wrong.) Corrects the table above: its clash row was measured before the last change of the crane
 models; the row here is the final one, except that the drive itself was checked whole (every 3rd picture) before the sling was there.
 
 **Left open:** the sling is not on the 3D web page. On the AT-500 the hook hangs so low while tied that its slings sag a little. The clash check does not know the sling (it is drawn, not a part): its
