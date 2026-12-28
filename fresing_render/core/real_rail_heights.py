@@ -363,7 +363,11 @@ def _open(rails, w: _Work) -> None:
                 if w.water is not None and np.isfinite(w.water(p[:, 0], p[:, 1], True)).any():
                     words.add("water")
                 if words or float((z - MK.lift(t) - g).max()) > STANDS:
-                    rails.open.append((i, float(a), float(b)))
+                    # (heights known from the owner may lie lower than the ground's coarse grid: at the bridge's ends it is dug
+                    # away like beside it, open only from where the ground lies under the track)
+                    k = np.nonzero(g < z - MK.lift(t) + 0.05)[0] if i in rails.given else np.arange(len(s))
+                    if len(k):
+                        rails.open.append((i, float(s[k[0]]), float(s[k[-1]])))
                     rails.bridges.append((i, float(a), float(b), ", ".join(sorted(words)), (float(z[0]), float(z[-1]))))
                     rails.facts.append((i, "bridge", f"{z.max():+.1f} m", "guess", "as high as the ground at its ends and what "
                                         "passes under it ask" + (f": {', '.join(sorted(words))}" if words else ""), thing))

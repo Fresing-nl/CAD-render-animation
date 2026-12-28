@@ -305,3 +305,18 @@ def test_a_platforms_openings_stay_rings_of_their_own():
                 (-500.0, -100.0, 500.0, 100.0), 52.0, 5.0, "NL")
     b = next(q for q in r.beside if q.what == "platform")
     assert b.area and [len(q) for q in b.rings] == [4, 4] and np.allclose(b.rings[0], edge) and np.allclose(b.points, edge)
+
+
+def test_no_ground_lies_over_the_rails_at_a_bridge_where_the_ground_is_drawn_too_high(place, railway, sample):
+    """The free heights are metres off here and there; ProRail's are not: a bridge's ends lay under ground (seen in a real square)."""
+    a, b = next(v[:2] for v in place.rails.drawn["t1"].spans if v[2] == "bridge")
+    x, y = place.rails.worked.tracks["t1"].line.at(0.5 * (a + b))[0]
+    p = build(railway, sample[1], lambda X, Y: np.where(np.hypot(X - x, Y - y) < 12.0, 0.0, 9.0))      # a ditch in high ground
+    r, seen = p.rails, 0
+    for i, a, b, _w, _z in r.bridges:
+        t = r.worked.tracks[i]
+        m = np.arange(a - 10.0, b + 10.0, 1.0)
+        q = t.line.at(m)[0]
+        seen += len(m)
+        assert (np.asarray(p.terrain.height(q[:, 0], q[:, 1]), float) < RH._z(r, i, m) - 0.02).all()
+    assert seen > 100 and len(r.open) == 2
