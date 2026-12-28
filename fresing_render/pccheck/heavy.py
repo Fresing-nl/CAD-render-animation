@@ -2482,7 +2482,7 @@ def heavy_slot(ctx):
         soil.prepare(scene)
         made = time.perf_counter() - t0
         play()
-        return made, play()
+        return made, min(play() for _ in range(3))   # (a busy moment of the PC only makes a round slower: the best one counts)
 
     def play():
         out = []

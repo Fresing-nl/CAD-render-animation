@@ -9,6 +9,7 @@ Places are the core's coordinates (m), z up."""
 
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -236,14 +237,18 @@ SOFT = (1, 2, 3, 5, 8, 13, 21)        # cells: the blurs there are, three boxes 
 #                                       (never less than one: a fresh puff is no dot)
 
 
-def _blur(a, axis: int, w: int):
-    """Three boxes of ``w`` cells to each side ≈ a bell."""
-    for _ in range(3 if w else 0):
-        a = np.moveaxis(a, axis, 0)
-        pad = np.zeros((w + 1, *a.shape[1:]), a.dtype)
-        s = np.cumsum(np.concatenate([pad, a, pad[:w]]), 0)
-        a = np.moveaxis((s[2 * w + 1:] - s[:-2 * w - 1]) / F(2 * w + 1), 0, axis)
-    return a
+@functools.lru_cache(maxsize=256)
+def _boxes(n: int, w: int):
+    """Three boxes of ``w`` cells to each side ≈ a bell, over ``n`` cells with nothing beside them, as one matrix (its own transpose)."""
+    i = np.arange(n)
+    one = (np.abs(i[:, None] - i[None, :]) <= w) / (2.0 * w + 1.0)
+    return (one @ one @ one).astype(F)
+
+
+def _blur(a, w: int):
+    """``a`` (nz, ny, nx) blurred along all three."""
+    a = np.matmul(np.matmul(_boxes(a.shape[1], w), a), _boxes(a.shape[2], w))
+    return (_boxes(a.shape[0], w) @ a.reshape(a.shape[0], -1)).reshape(a.shape)
 
 
 def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
@@ -280,21 +285,26 @@ def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
             on = some & (share > 0)
             if not on.any():
                 continue
-            part = np.zeros(nz * n * n, F)
             q = g[on]
             base = np.floor(q).astype(int)
             f = q - base
             m = P[on, M] * share[on] / F(cell ** 3)
+            # (task 0920: only the cells the blur can reach from these puffs; the rest of the block stays 0)
+            a = np.clip(base.min(0) - 3 * r, 0, (n, n, nz))
+            b = np.clip(base.max(0) + 2 + 3 * r, 0, (n, n, nz))
+            size = b - a
+            if (size <= 0).any():
+                continue
+            nx, ny, high = (int(v) for v in size)
+            part = np.zeros(high * ny * nx, F)
+            base -= a
             for c in range(8):
                 e = np.array([c & 1, c >> 1 & 1, c >> 2])
                 i = base + e
-                ok = ((i >= 0) & (i < (n, n, nz))).all(1)
+                ok = ((i >= 0) & (i < size)).all(1)
                 s = np.where(e, f, 1 - f).prod(1) * m
-                part += np.bincount((i[ok, 2] * n + i[ok, 1]) * n + i[ok, 0], s[ok], nz * n * n).astype(F)
-            part = part.reshape(nz, n, n)
-            for ax in range(3):
-                part = _blur(part, ax, r)
-            sumd += part
+                part += np.bincount((i[ok, 2] * ny + i[ok, 1]) * nx + i[ok, 0], s[ok], len(part)).astype(F)
+            sumd[a[2]:b[2], a[1]:b[1], a[0]:b[0]] += _blur(part.reshape(high, ny, nx), r)
         out += F(CAP * thick) * (1 - np.exp(-sumd * F(THICK[wet] / CAP)))
     if n == most:                                                                       # it runs out softly at the block's edge
         e = np.minimum(np.arange(n), np.arange(n)[::-1]) / F(6.0)

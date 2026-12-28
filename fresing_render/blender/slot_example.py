@@ -60,6 +60,7 @@ def add_boom(scene) -> object:
     bpy.context.view_layer.update()
     chain_make.make(scene, C.CHAIN, [named(scene, "HEAD WHEEL"), named(scene, "NOSE WHEEL")], name=CHAIN, settings={"width": 0.56})
     from . import tracks
+    tracks.find(scene, CHAIN).reverse = True                      # the side that digs carries the soil up; the teeth lean with it
     return tracks.find(scene, CHAIN)
 
 
@@ -225,7 +226,7 @@ def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True
     from mathutils import Matrix
 
     from ..core import coast as C
-    from . import drive, ground_drag, maker_coast, moving_water, ops_track_ride, place, surroundings, track_ride as TR
+    from . import drive, ground_drag, maker_coast, moving_water, ops_track_ride, ops_tracks, place, surroundings, track_ride as TR
     root = build.model_roots(scene)[0]
     s = scene.fresing
     s.env_detail = "DETAILED"
@@ -260,6 +261,8 @@ def set_up(scene, seconds: float = 60.0, cables: bool = True, water: bool = True
     d.speed = long_ / seconds
     a, b = drive.add_step(scene, d)
     add_animation(scene, d, float(b.duration), tip, depths)       # (it slows down in the bend: the drive says how long it takes)
+    _a, run = ops_tracks.add_motor_step(scene, item)              # the chain runs the whole film, at the speed the app gives it (1.5 m/s)
+    run.start, run.duration = 0.0, float(b.duration)
     if sea and water:
         moving_water.add(scene, [rig.top])
     if sea:
