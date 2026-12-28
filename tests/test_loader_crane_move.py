@@ -203,6 +203,9 @@ def test_what_the_independent_tester_found():
                       (L.Place(x, -c.y_mid + 1.25 + .47, GROUND, 0.0), "touch the truck itself")):
         with pytest.raises(L.No, match=words):
             L.lift(c, h, L.ready_row(c), t, to)
+    beside = L.replace(t, x=.5, y=c.y_out - c.y_mid, z=.0)
+    with pytest.raises(L.No, match="support leg on the left: 'Pump' stands"):
+        L.lift(c, h, L.ready_row(c), beside, L.Place(x, 6.0, GROUND, 0.0))
     can = float(c.capacity(math.hypot(x, y)))
     with pytest.raises(L.No) as no:
         L.lift(c, h, L.ready_row(c), L.replace(t, kg=can + 12), L.Place(x * .3, 5.0, GROUND, 1.1))
