@@ -343,7 +343,7 @@ def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = No
         vehicle_ahead.ensure([p.spec for p in planned["puts"]])
     puts, words, kept, gone = planned["puts"], list(planned["words"]), planned["kept"], planned["gone"]
     all_sets = sets(scene)
-    B.remove(scene, *[o for o in B.vehicles(scene) if sid in all_sets and by(o)[0] == sid and by(o)[1] not in kept])
+    B.remove(scene, *[o for o in B.vehicles(scene) if sid in all_sets and by(o)[0] == sid and by(o)[1] not in kept], shapes=False)      # ``tidy`` below
     ground = ground_of(scene)
     if not sid:
         sid = next(f"v{i}" for i in range(1, 10000) if f"v{i}" not in all_sets)

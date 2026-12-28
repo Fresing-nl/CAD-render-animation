@@ -747,15 +747,17 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     return sp
 
 
-def remove(scene, *roots) -> None:
-    """Take vehicles with their lamps' lights and logos out of the project; a shape goes when nobody else uses it."""
+def remove(scene, *roots, shapes: bool = True) -> None:
+    """Take vehicles with their lamps' lights and logos out of the project; a shape goes when nobody else uses it (``shapes`` False: call
+    ``tidy()`` once the next ones stand there, they may use the same)."""
     from . import tree_maps
     with tree_maps.operation(reads=True):
         gone = [o for root in roots for o in lamps._family(root)]
     if not gone:
         return
     bpy.data.batch_remove(gone)
-    tidy()
+    if shapes:
+        tidy()
 
 
 def set_state(root, state: str) -> None:
