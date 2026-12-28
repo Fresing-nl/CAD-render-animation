@@ -140,7 +140,7 @@ Type **1 (city bus)** first, then type **2 (touring coach)**: together they have
 
 # 0888c – The look: regional, articulated · 0888d – The look: double-decker, old one
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Who:** worker each · **Model:** Opus · effort High · **Status:** open – can start (his OK on b 28 Dec, `BUS-WAY.md` is on `main`): merge `claude/nifty-wright-x9ghjh` first (and its later pushes: kinds of mirrors, covers that open), queue after 0888b; section 0888b in `tasks/answers/2026-12-28.md` holds for yours too
 **Area:** one file per type; `bus_kit.py` only by additions at the end
 
 The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
