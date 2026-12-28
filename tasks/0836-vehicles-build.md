@@ -392,7 +392,9 @@ from (this page, the parts library, the Assets window …), one way of working f
 **Sent back by the train (28 Dec 19:42) and mended:** `main` had got the transporters that drive (0889c) and the lift at sea (0858f). The conflicts in `vehicles.py` and `tests/test_tour.py` were two lines at one
 place; both stay. The two tasks also met without a conflict: a transporter that drives is a vehicle for the page, so Change… made it one that does not drive, and Remove left its row in the list and its table
 behind. Now Change… keeps its bed, wheels and load, another type is refused in words, and Remove takes all of it (`test_vehicle_sets.py::test_a_transporter_that_drives_is_changed_and_removed_as_one`).
-Full run with `main` 0.2.704: 52367618554 (commit 66e868803), result to follow.
+**Full run with `main` 0.2.704: 52367618554 (commit 66e868803) is green** after one re-run of its three red jobs: a checkout that hung before any test; `test_library_keep::test_mine_has_the_two_folders`
+(red at random in 0883b and 0803b too – worth a look by the lead); real-app `lessoni` 39/40 ("nothing of the lesson or the highlight is left", a fixed 1.5 s wait), 40/40 here on this branch and on `main`,
+and opening a project takes the same time on both.
 
 Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
 
