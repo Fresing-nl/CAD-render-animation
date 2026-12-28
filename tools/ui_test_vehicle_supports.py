@@ -3,7 +3,9 @@
 An invented ship section; every button pressed as in the panel, the mouse and the keys simulated:
 1. A load of our own, Carry my model, Add a piece > Stool with a click on the bed; Esc adds nothing.
 2. A stool pulled aside + Fit again; Delete over the view takes one away, the panel counts it.
-3. Take it off; Ctrl+Z all the way back and redo all the way, twice: nothing points at something that is gone.
+3. Round 2: with a stool selected G and the mouse move it, its height follows and the tonnes stand beside it; Esc puts it back; a click ends it as one undo step; a beam takes its stools along; a
+   material and a size of its own; Automatic again.
+4. Take it off; Ctrl+Z all the way back and redo all the way, twice: nothing points at something that is gone.
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/su FRESING_NO_WELCOME=1 FRESING_WORKSPACE_START="All functions" \\
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
@@ -12,12 +14,13 @@ An invented ship section; every button pressed as in the panel, the mouse and th
 
 META = {
     "key": "vehiclesupports",
-    "checks": 7,
+    "checks": 13,
     "run": "app",
-    "about": "Real app: Carry my model – a piece added by a click, Esc, Fit again, the Delete key, Take it off, undo and redo all the way, twice (ui_test_vehicle_supports.py)",
+    "about": "Real app: Carry my model – a piece added by a click, Esc, Fit again, the Delete key, G moves a support and its height follows, sizes and materials for one, Automatic again, Take it off, undo and redo all the way, twice (ui_test_vehicle_supports.py)",
 }
 
 import importlib
+import math
 import os
 import subprocess
 import sys
@@ -172,11 +175,29 @@ def s_set_up():
 
 
 @step
-def s_start():
-    from mathutils import Vector
+def s_import():
     press("fresing.workspace_pick", name="All functions")
     for o in [o for o in scene().objects if o.type == "MESH"]:
         bpy.data.objects.remove(o)
+    data = os.path.join(os.path.dirname(mod("blender").__path__[0]), "data", "test_cams.step")
+    press("fresing.import_step", filepath=data, quality="draft")               # (the tabs 2 to 8 are there once a project has a model)
+    S["t"] = time.time()
+    return 1.0
+
+
+@step
+def s_start():
+    roots = mod("blender.build").model_roots(scene())
+    if not roots and time.time() - S["t"] < 60:
+        wiggle()
+        return "again"
+    roots[0].location.y -= 60.0
+    return 1.5
+
+
+@step
+def s_view():
+    from mathutils import Vector
     _win, area, region = view()
     r = region.data
     r.view_perspective, r.view_rotation = "ORTHO", (1.0, 0.0, 0.0, 0.0)        # from above
@@ -279,6 +300,127 @@ def s_deleted():
         return "again"
     check("the Delete key takes one away, the rest stays", count() == S["n1"] - 1, f"{S['n1']} -> {count()}")
     subprocess.run(["import", "-window", "root", os.path.join(OUT, "panel.png")], check=False)
+    return 0.5
+
+
+def stool(k=1):
+    return [(o, p) for o, p in SU().pieces_of(top()) if p.kind == "stool" and p.at[2] > 1.7][k]
+
+
+def place(name):
+    q = SU().json.loads(bpy.data.objects[name][SU().PIECE])
+    return q["at"], q["size"]["high"], q
+
+
+@step
+def s_move():
+    from mathutils import Vector
+    ob, p = stool()
+    S["one"], S["at"] = ob.name, place(ob.name)
+    pick(ob)
+    push("Select")
+    S["xy"] = on_screen(ob.matrix_world.translation)
+    S["to"] = on_screen(ob.matrix_world.translation + top().matrix_world.to_3x3() @ Vector((0.0, .8, 0.0)))
+    ev("MOUSEMOVE", "NOTHING", *S["xy"])
+    return 0.6
+
+
+@step
+def s_move_key():
+    tap("G", S["xy"])
+    return 0.6
+
+
+def glide(a, b):
+    for k in range(1, 9):
+        ev("MOUSEMOVE", "NOTHING", a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8)
+
+
+@step
+def s_moving():
+    glide(S["xy"], S["to"])
+    return 0.8
+
+
+@step
+def s_moved():
+    at, high, _q = place(S["one"])
+    was, h0, _q0 = S["at"]
+    tags = [t for t in mod("blender.support_tags").SHOWN]
+    check("G and the mouse: the stool follows, its height with it, the tonnes beside it", abs(at[1] - was[1] - .8) < .1 and abs(high - h0) > .003 and len(tags) > 3,
+          f"{at[1] - was[1]:.2f} m across, {high - h0:+.3f} m high, {[t[2] for t in tags][:4]}")
+    subprocess.run(["import", "-window", "root", os.path.join(OUT, "moving.png")], check=False)
+    tap("ESC", S["to"])
+    return 0.8
+
+
+@step
+def s_back():
+    at, high, q = place(S["one"])
+    check("Esc puts it back", math.dist(at, S["at"][0]) < 1e-4 and abs(high - S["at"][1]) < 1e-4 and q["mine"] == S["at"][2]["mine"], str(at))
+    ev("MOUSEMOVE", "NOTHING", *S["xy"])
+    tap("G", S["xy"])
+    return 0.6
+
+
+@step
+def s_again():
+    glide(S["xy"], S["to"])
+    return 0.6
+
+
+@step
+def s_drop():
+    tap("LEFTMOUSE", S["to"])
+    return 1.0
+
+
+@step
+def s_dropped():
+    at, high, q = place(S["one"])
+    S["moved"] = at
+    with override():
+        bpy.ops.ed.undo()
+    bpy.context.view_layer.update()
+    one = place(S["one"])[0]
+    with override():
+        bpy.ops.ed.redo()
+    bpy.context.view_layer.update()
+    two = place(S["one"])[0]
+    check("a click ends it: one undo step, and it is the user's own", abs(at[1] - S["at"][0][1] - .8) < .1 and q["mine"] and math.dist(one, S["at"][0]) < 1e-4 and math.dist(two, at) < 1e-4,
+          f"{at} {one} {two}")
+    return 0.6
+
+
+@step
+def s_beam():
+    beam = next(o for o, p in SU().pieces_of(top()) if p.kind == "cross")
+    sups = SU().sups_of(top())
+    on = [q.key.name for q in mod("core.vehicles.heavy_edit").riders(sups, next(q for q in sups if q.key == beam))]
+    was = {n: place(n)[0] for n in on}
+    pick(beam)
+    press("fresing.supports_move", dx=-.35)
+    check("a beam takes its stools along", on and all(abs(place(n)[0][0] - was[n][0] + .35) < 1e-3 for n in on), str(len(on)))
+    ob, _p = stool()
+    pick(ob)
+    press("fresing.supports_set", what="body", value="blocks")
+    scene().fresing.vehicle_support.now.wide = .8
+    push("Width")
+    q = place(ob.name)[2]
+    n = q["size"]
+    press("fresing.supports_fit")
+    q = place(ob.name)[2]
+    check("a material and a size of its own stay after Fit again", n["body"] == "blocks" and q["size"]["body"] == "blocks" and abs(q["size"]["d"] - .8) < 1e-4, str(q["set"]))
+    subprocess.run(["import", "-window", "root", os.path.join(OUT, "one.png")], check=False)
+    redraw()
+    return 1.0
+
+
+@step
+def s_auto():
+    subprocess.run(["import", "-window", "root", os.path.join(OUT, "one.png")], check=False)
+    press("fresing.supports_auto", every=True)
+    check("Automatic again: every support is the app's own", not any(q.mine or q.set for q in SU().sups_of(top())), str(count()))
     pick(bpy.data.objects[S["load"]])
     press("fresing.supports_off")
     load = bpy.data.objects[S["load"]]
@@ -295,7 +437,7 @@ def s_undo_redo():
     """One step per turn, the live updates in between; back to "Ready", forward to the end, twice."""
     with override():
         op = bpy.ops.ed.undo if S["way"] == "undo" else bpy.ops.ed.redo
-        ok = S["n"] < 9 and op.poll() and not (S["way"] == "undo" and S["load"] not in bpy.data.objects)
+        ok = S["n"] < 24 and op.poll() and not (S["way"] == "undo" and S["load"] not in bpy.data.objects)
         if ok:
             op()
             S["n"] += 1

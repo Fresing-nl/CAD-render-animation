@@ -32,6 +32,7 @@ def main(argv=None):
     p.add_argument("--grey", action="store_true")
     p.add_argument("--stands", action="store_true")
     p.add_argument("--stairs", action="store_true")
+    p.add_argument("--then", default="", help="a Python file run on the carried load (SU, scene, top, supports = its list): what the user changed by hand")
     p.add_argument("--men", action="store_true")
     p.add_argument("--behind", action="store_true")
     a = p.parse_args(argv)
@@ -66,6 +67,10 @@ def main(argv=None):
     it = SU.item_of(scene, top)
     lay = T.machine(it.top)[0]
     print(f"carried in {time.time() - t:.1f} s: {len(SU.pieces_of(top))} pieces, {len(SU.ties_of(top))} lines, {SU.kept(top)['line']} t a line, {SU.kept(top)['said']}", flush=True)
+    if a.then:
+        exec(compile(open(a.then).read(), a.then, "exec"), {"SU": SU, "scene": scene, "top": top, "listed": lambda: SU.listed(top), "math": math})
+    for title, _ob, q in SU.listed(top):
+        print(f"  {title}{' (yours)' if q['mine'] else ''} at {[round(v, 2) for v in q['at']]}: {q['share']} of {q['can']} t {q['said']}", flush=True)
     if a.stands:
         SU.stands(scene, top)
         it.height = T.machine(it.top)[1].t.low + .16

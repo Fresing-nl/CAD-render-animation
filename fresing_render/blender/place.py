@@ -153,6 +153,9 @@ class FRESING_OT_move_key(bpy.types.Operator):
         return {"CANCELLED"}
 
     def invoke(self, context, event):
+        from . import ops_vehicle_supports
+        if ops_vehicle_supports.by_key(context, self.mode):      # task 0889d: supports under a load find their height as they move
+            return {"FINISHED"}
         res = self._check(context)
         if res == {"CANCELLED"}:
             popup(context, self.mode)                 # task 0338: Unlock by the mouse

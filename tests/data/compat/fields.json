@@ -15264,6 +15264,60 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSupportNow.cap": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.head": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.high": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.long": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.name": {
+   "default": "",
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:choice",
+   "type": "STRING"
+  },
+  "FRSupportNow.turn": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.wide": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.x": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
+  "FRSupportNow.y": {
+   "default": 0.0,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:derived",
+   "type": "FLOAT"
+  },
   "FRToolpath.angle": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -16194,6 +16248,23 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRVehicleSupport.body": {
+   "default": "steel",
+   "file": "blender/vehicle_supports_settings.py",
+   "items": {
+    "bare": 1,
+    "blocks": 6,
+    "concrete": 7,
+    "galv": 2,
+    "hard": 3,
+    "mats": 5,
+    "rubber": 8,
+    "soft": 4,
+    "steel": 0
+   },
+   "kind": "guess:choice",
+   "type": "ENUM"
+  },
   "FRVehicleSupport.colour": {
    "default": "blue",
    "file": "blender/vehicle_supports_settings.py",
@@ -16237,6 +16308,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRVehicleSupport.now": {
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:choice",
+   "of": "FRSupportNow",
+   "type": "POINTER"
+  },
   "FRVehicleSupport.style": {
    "default": "auto",
    "file": "blender/vehicle_supports_settings.py",
@@ -16250,6 +16327,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRVehicleSupport.tags": {
+   "default": true,
+   "file": "blender/vehicle_supports_settings.py",
+   "kind": "guess:choice",
+   "type": "BOOLEAN"
+  },
   "FRVehicleSupport.tonnes": {
    "default": 0.0,
    "file": "blender/vehicle_supports_settings.py",
@@ -16260,6 +16343,9 @@
    "default": "timber",
    "file": "blender/vehicle_supports_settings.py",
    "items": {
+    "felt": 3,
+    "none": 4,
+    "plywood": 2,
     "rubber": 1,
     "timber": 0
    },
@@ -23521,11 +23607,29 @@
    ],
    "kind": "choice"
   },
+  "fr_supports_all": {
+   "files": [
+    "blender/ui_vehicle_supports.py"
+   ],
+   "kind": "guess:name"
+  },
+  "fr_supports_list": {
+   "files": [
+    "blender/ui_vehicle_supports.py"
+   ],
+   "kind": "guess:name"
+  },
   "fr_supports_load": {
    "files": [
     "blender/vehicle_supports.py"
    ],
    "kind": "choice"
+  },
+  "fr_supports_one": {
+   "files": [
+    "blender/ui_vehicle_supports.py"
+   ],
+   "kind": "guess:name"
   },
   "fr_supports_stands": {
    "files": [

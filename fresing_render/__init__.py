@@ -88,6 +88,8 @@ def register():
     welds.register()                         # task 0319: the welds' settings (before the panels that draw them)
     from .blender import measure
     measure.register()                       # task 0322: the measurements' settings, the labels' draw handlers
+    from .blender import support_tags
+    support_tags.register()                  # task 0889d: the tonnes beside the supports under a load
     from .blender import panels
     panels.register()                        # task 0062: the section tab's setting, before the panels that draw it
     for cls in _all_classes():
@@ -445,6 +447,9 @@ def unregister():
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
     from .blender import side_look
+    from .blender import support_picture, support_tags
+    support_tags.unregister()                # task 0889d
+    support_picture.unregister()
     side_look.unregister()                   # task 0481a: the overlay off, the box outline put back
     from .blender import modes as _look
     _look.unregister()                       # task 0549b: its handlers and the Follow Windows timer
