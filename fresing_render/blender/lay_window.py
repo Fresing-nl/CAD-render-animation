@@ -284,7 +284,8 @@ def click(scene, p: Plan, ob, index: int, loc, normal) -> L.Row:
             raise paths.PathError(f"That face of '{name_of(ob)}' is flat: it would end the cable there, but the list ends in "
                                   "the sea. Click a round face, or remove the last row first.")
         return _spot_into(_row(L.END, ob), ob, drawn.spot(ob, index, loc, normal))
-    hit = extra if extra is not None else loc
+    from . import route_help
+    ob, hit = route_help.meant_wheel(scene, ob, extra if extra is not None else loc)      # (task 0851e: its groove)
     return _row(_wheel_kind(ob, r), ob, hit=_local(ob, hit))
 
 

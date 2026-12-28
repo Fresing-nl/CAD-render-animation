@@ -316,7 +316,7 @@ class Works(Shop):
                 self.pipe("U-BOLT", "steel", [(d + a, y - .052, z0), (d + a, y + .052, z0)], .009, 6, both)
 
     # ------------------------------------------------------------------ what work leaves behind
-    def crust(self, G, N, amount=.35, thick=.009, seed=1, size=.12, where=None, mat="concrete", node="body", name="DRIED CONCRETE", near=False, run=1.0):
+    def crust(self, G, N, amount=.35, thick=.009, seed=1, size=.12, where=None, mat="dried", node="body", name="DRIED CONCRETE", near=False, run=1.0):
         """Dried concrete (or mud) on a surface: patches of uneven thickness that run out to nothing. ``amount`` 0 … 1 = how much of it is covered, ``size`` = metres
         of a patch, ``where(u, v)`` 0 … 1 = where it collects (u along the rows, v along the columns), ``run`` = how many times longer than wide its streaks
         are, along the rows."""

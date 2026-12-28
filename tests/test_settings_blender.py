@@ -53,8 +53,8 @@ def usage():
 
 def test_the_tabs_in_order_with_room_for_locations_exports_and_materials():
     from fresing_render.blender import ui_settings
-    assert [t[1] for t in ui_settings.TABS] == ["General", "Locations", "Exports", "Materials", "Assets", "Side panel", "Look", "Units", "Keys", "Lessons",
-                                               "Backups", "Updates", "My usage", "About"]   # 0272: Locations, Exports; 0273: Materials; 0295: Keys; 0477a: Colours; 0536b: Units
+    assert [t[1] for t in ui_settings.TABS] == ["General", "Locations", "Exports", "Materials", "Assets", "Side panel", "Look", "Units", "Keys", "Controllers", "Lessons",
+                                               "Backups", "Updates", "My usage", "About"]   # 0272: Locations, Exports; 0273: Materials; 0295: Keys; 0477a: Colours; 0536b: Units; 0846e: Controllers
     assert ui_settings.LATER == () and "materials" in ui_settings.KEYS          # task 0273 added this page
     assert not set(ui_settings.LATER) & set(ui_settings.KEYS)
     assert ui_settings.DEFAULT in ui_settings.KEYS
@@ -68,7 +68,7 @@ def test_every_tab_draws(usage):
 def test_the_tab_row_wraps_only_when_narrow():
     from fresing_render.blender import ui_settings
     n = len(ui_settings.TABS)
-    assert ui_settings.per_row(1300, 1.0) == n                                  # 14 tabs since task 0536b (1204 px)
+    assert ui_settings.per_row(1400, 1.0) == n                                  # 15 tabs since task 0846e (14 fit in 1300 px)
     assert ui_settings.per_row(300, 1.0) < n
     assert ui_settings.per_row(300, 2.0) < ui_settings.per_row(300, 1.0)
     assert ui_settings.per_row(10, 1.0) == 2

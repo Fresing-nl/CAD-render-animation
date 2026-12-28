@@ -2,6 +2,7 @@
 ``copy.read_project``), a second import of the same file beside the first, Move by…. Blender as a module (no window);
 the window in a real app: tools/ui_test_from_project.py."""
 
+import json
 import math
 import os
 
@@ -701,3 +702,136 @@ def test_the_workshops_door_model_and_the_ticks_apart():
     picks = "\n".join(["Scene\tu1", "Scene\tworkshop", fp.saved_key("/x/Hall 3.frsurr")])
     assert fp.picked(picks) == [("Scene", "u1")]
     assert fp.picked_workshops(picks) == ["Scene"] and fp.picked_saved(picks) == ["/x/Hall 3.frsurr"]
+
+
+# ---------------------------------------------------------------------------
+# task 0881d (review 0865b, finding 10): the own materials of every paint scheme come along, not only of the one shown
+# ---------------------------------------------------------------------------
+
+NIGHT_DATA = {"format": "fresing-material", "format_version": "1.1", "id": "rusty1", "name": "My rusty paint",
+              "base": "paint_gloss", "changes": {"color": "#884400", "wear": 0.8, "rust": 0.9}}
+
+
+def _two_groups(scene):
+    """The names of two groups with parts of the crane."""
+    used = [o.get(build.PROP_GROUP) for o in build.iter_parts(scene)]
+    names = sorted({g for g in used if g and scene.fresing.groups.get(g) is not None})
+    return names[0], names[1]
+
+
+def _blend_entry(scene):
+    """An own material made in the shader editor, as the picker keeps it: "FRM …" in the project, used by nothing."""
+    mat = bpy.data.materials.new("FRM Picture paint")
+    mat.use_nodes = True
+    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.new("fr test picture", 8, 8)
+    tex.image.pack()
+    mat.node_tree.links.new(tex.outputs[0], mat.node_tree.nodes["Principled BSDF"].inputs[0])
+    mat.use_fake_user = True
+    mat["fr_own_key"], mat["fr_own_stamp"] = "own:tex1", "1"
+    data = {"format": "fresing-material", "format_version": "1.1", "id": "tex1", "name": "Picture paint",
+            "base": "paint_satin", "changes": {}, "blend": {"file": "material.blend", "material": "Picture paint"}}
+    pm = scene.fresing.project_materials.add()
+    pm.name, pm.title, pm.blend_mat, pm.data = "own:tex1", "Picture paint", mat.name, json.dumps(data)
+    return pm
+
+
+@pytest.fixture(scope="module")
+def schemes_project(tmp_path_factory):
+    """Crane + cable paths model, three paint schemes: "Standard" shows, "Night" (an own rusty paint) and "Tender" (an
+    own Blender material with a picture) do not."""
+    from fresing_render.blender import material_picker as MP
+    scene = _fresh(CRANE)
+    assert bpy.ops.fresing.import_step(filepath=PATHS, quality="draft") == {"FINISHED"}
+    s = scene.fresing
+    a, b = _two_groups(scene)
+    pm = s.project_materials.add()
+    pm.name, pm.title, pm.data = "own:rusty1", "My rusty paint", json.dumps(NIGHT_DATA)
+    _blend_entry(scene)
+    logic.save_scheme(s, "Standard")
+    plain = {n: (s.groups[n].material, s.groups[n].color) for n in (a, b)}
+    for scheme, group, key in (("Night", a, "own:rusty1"), ("Tender", b, "own:tex1")):
+        MP.apply(bpy.context, s.groups[group], MP.find(scene, key))
+        logic.save_scheme(s, scheme)
+        logic.apply_scheme(scene, "Standard")
+        g = s.groups[group]
+        g.material, g.color = plain[group]
+        g.mat_key, g.wear, g.rust = "", 0.0, 0.0
+    logic.save_scheme(s, "Standard")
+    return _save(tmp_path_factory.mktemp("schemes") / "schemes.blend"), a, b
+
+
+def _frm():
+    return [m for m in bpy.data.materials if m.name.startswith("FRM ")]
+
+
+def _check_schemes(scene, p, a, b):
+    s = scene.fresing
+    assert sorted(x.name for x in s.project_materials) == ["own:rusty1", "own:tex1"], p["notes"]
+    brought = [o for o in build.iter_parts(scene) if build.model_root_of(o).name in p["roots"]]
+
+    def group_of(name):                      # (the brought parts' group may be "<name> (2)" here)
+        looks = [lk.group for sch in s.schemes for lk in sch.looks if lk.group.startswith(name)]
+        return next(g for g in looks if any(o.get(build.PROP_GROUP) == g for o in brought))
+    logic.apply_scheme(scene, "Night")
+    g = s.groups[group_of(a)]
+    assert (g.mat_key, round(g.wear, 2), round(g.rust, 2), g.color) == ("own:rusty1", 0.8, 0.9, "#884400")
+    logic.apply_scheme(scene, "Tender")
+    g = s.groups[group_of(b)]
+    assert g.mat_key == "own:tex1" and g.material == "blender_material"
+    (mat,) = _frm()                          # one copy, kept as the picker keeps it, with its picture
+    assert mat.library is None and mat.use_fake_user and s.project_materials["own:tex1"].blend_mat == mat.name
+    part = next(o for o in brought if o.get(build.PROP_GROUP) == g.name)
+    shown = part.material_slots[0].material
+    pictures = [n.image for n in shown.node_tree.nodes if n.type == "TEX_IMAGE"]
+    assert pictures and pictures[0] is not None and pictures[0].library is None, shown.name
+    assert not [x for x in p.get("looks", []) if "could not come along" in x]
+    assert len(bpy.data.libraries) == 0
+
+
+def test_add_brings_the_materials_of_every_paint_scheme(schemes_project):
+    path, a, b = schemes_project
+    scene = _fresh(os.path.join(DATA, "test_car.step"))
+    p = copy.bring(scene, path)
+    assert len(p["roots"]) == 2
+    _check_schemes(scene, p, a, b)
+    copy.bring(scene, path)                  # a second time: no second copy of a material
+    assert sorted(x.name for x in scene.fresing.project_materials) == ["own:rusty1", "own:tex1"]
+    assert len(_frm()) == 1, [m.name for m in _frm()]
+
+
+def test_paste_brings_the_materials_of_every_paint_scheme(schemes_project):
+    path, a, b = schemes_project
+    bpy.ops.wm.open_mainfile(filepath=path)
+    names = "\n".join(r.name for r in build.model_roots(bpy.context.scene))
+    assert bpy.ops.fresing.copy(names=names) == {"FINISHED"}
+    scene = _fresh(os.path.join(DATA, "test_car.step"))     # (the copy's file is written as this project goes)
+    assert bpy.ops.fresing.paste(open_place=False) == {"FINISHED"}
+    _check_schemes(scene, copy.LAST_BRING, a, b)
+
+
+def test_an_own_material_of_the_same_key_here_stays(schemes_project):
+    path, _a, _b = schemes_project
+    scene = _fresh(CRANE)
+    pm = scene.fresing.project_materials.add()
+    pm.name, pm.title, pm.data = "own:rusty1", "Mine", json.dumps(dict(NIGHT_DATA, name="Mine"))
+    copy.bring(scene, path)
+    assert [x.title for x in scene.fresing.project_materials if x.name == "own:rusty1"] == ["Mine"]
+
+
+def test_a_material_that_cannot_come_is_named(schemes_project, tmp_path):
+    """The other project lost the two materials its hidden schemes name: the note says which scheme's and no entry
+    without its Blender material is brought (the scheme could not be shown)."""
+    path, _a, _b = schemes_project
+    bpy.ops.wm.open_mainfile(filepath=path)
+    s = bpy.context.scene.fresing
+    bpy.data.materials.remove(bpy.data.materials[s.project_materials["own:tex1"].blend_mat])
+    s.project_materials.remove(s.project_materials.find("own:rusty1"))
+    broken = _save(tmp_path / "lost.blend")
+    scene = _fresh(CRANE)
+    p = copy.bring(scene, broken)
+    assert not list(scene.fresing.project_materials)
+    said = " ".join(copy.summary(p))
+    assert "The material 'Picture paint' of paint scheme 'Tender' could not come along" in said, said
+    assert "A material of your own of paint scheme 'Night' could not come along" in said, said
+    logic.apply_scheme(scene, "Tender")      # and showing it is no error

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.673"
+__version__ = "0.2.705"
 
 _modules = []
 
@@ -116,6 +116,8 @@ def register():
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
+    from .blender import hide_later
+    hide_later.register()                    # task 0875b: the slow half of a hide waits until the mouse rests
     try:                                     # task 0557: the kept text size, before the first window is drawn
         from .blender import view_start as _text_size
         _text_size.apply_kept()
@@ -177,8 +179,16 @@ def register():
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
     from .blender import vehicle_ride
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
+    from .blender import vehicle_tyres
+    vehicle_tyres.register()                 # task 0847e: its tyres squash (after a ride)
+    from .blender import vehicle_drive
+    vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
+    from .blender import vehicle_combos
+    vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import ops_vehicles
+    ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
     ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
     parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
@@ -196,6 +206,8 @@ def register():
     from .blender import ops_key_states, ui_add_list
     ops_key_states.register()                # task 0856b: the place of a right click on the time line
     ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
+    from .blender import ops_add_drag
+    ops_add_drag.register()                  # task 0856d: its rows dragged onto the time line
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -205,6 +217,8 @@ def register():
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import render_pace
     render_pace.register()                   # task 0567: Settings > Graphics card while rendering (get / set only)
+    from .blender import ops_server
+    ops_server.register()                    # task 0878b: the render server's fields (get / set only)
     from .blender import finish_view
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
@@ -232,6 +246,8 @@ def register():
     wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
+    from .blender import film_check
+    film_check.register()                    # the clash check before a render (task 0852h): undo / load hooks
     from .blender import finishes
     finishes.register()                      # task 0274: the finishes' far-away fade follows the camera
     from .blender import web3d
@@ -294,8 +310,14 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import moving_water
+    moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
+    from .blender import wading
+    wading.register()                        # task 0874: … also in the sea, and over the live ground
     from .blender import surroundings
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
+    from .blender import maker_coast
+    maker_coast.register()                   # task 0873a: the beach beyond the terrain, its save / load, its hooks
     from .blender import shore_maps
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
@@ -304,6 +326,12 @@ def register():
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
+    from .blender import rails
+    rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import soil
+    soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
+    from .blender import ground_cut
+    ground_cut.register()                    # task 0869b: the look into the ground follows new tiles and a changed terrain
     from .blender import maker_scatter_view
     maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
@@ -329,6 +357,8 @@ def register():
     vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
     from .blender import track_ride
     track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
+    from .blender import transporter
+    transporter.register()                   # task 0889c: modular transporters do too
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -416,6 +446,8 @@ def unregister():
     toolbox_inbox.unregister()
     from .blender import make_icons
     make_icons.unregister()
+    from .blender import ui_joint_sets
+    ui_joint_sets.unregister()               # task 0857c: the kinds' pictures
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
     from .blender import side_look
@@ -466,6 +498,9 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import moving_water, wading
+    wading.unregister()
+    moving_water.unregister()
     from .blender import maker_water
     maker_water.unregister()
     from .blender import shore_maps
@@ -479,6 +514,8 @@ def unregister():
     free_way.unregister()                    # task 0852j
     from .blender import track_ride
     track_ride.unregister()                  # task 0868a
+    from .blender import transporter
+    transporter.unregister()                 # task 0889c
     from .blender import place_fetch
     place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig
@@ -495,8 +532,12 @@ def unregister():
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
+    from .blender import maker_coast
+    maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import rails
+    rails.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
     from .blender import maker_scatter_view
@@ -543,6 +584,8 @@ def unregister():
     vessel_motion.unregister()
     from .blender import floaters
     floaters.unregister()
+    from .blender import film_check
+    film_check.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
@@ -569,6 +612,8 @@ def unregister():
     from .blender import app_layout, ops_backups
     app_layout.unregister()
     ops_backups.unregister()
+    from .blender import hide_later
+    hide_later.unregister()
     handlers.unregister()
     from .blender import ops_tour
     ops_tour.unregister_handlers()
@@ -593,6 +638,14 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import ops_vehicles, vehicle_ahead, vehicle_hold
+    vehicle_ahead.unregister()
+    vehicle_hold.unregister()                # task 0836g
+    ops_vehicles.unregister()
+    from .blender import soil
+    soil.unregister()                        # task 0861b
+    from .blender import ground_cut
+    ground_cut.unregister()                  # task 0869b
     from .blender import ops_parts, parts_arrows
     parts_arrows.unregister()                # task 0859b
     ops_parts.unregister()
@@ -603,7 +656,13 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import vehicle_combos
+    vehicle_combos.unregister()              # task 0884c
+    from .blender import vehicle_drive
+    vehicle_drive.unregister()               # task 0847g
     from .blender import vehicle_ride
+    from .blender import vehicle_tyres
+    vehicle_tyres.unregister()               # task 0847e
     vehicle_ride.unregister()                # task 0847c
     drive.unregister()
     from .blender import xviews
@@ -612,7 +671,8 @@ def unregister():
     xview_trails.unregister()                # task 0480h
     from .blender import xview_client
     xview_client.unregister()                # task 0480g
-    from .blender import ops_key_states, ui_add_list
+    from .blender import ops_add_drag, ops_key_states, ui_add_list
+    ops_add_drag.unregister()                # task 0856d
     ui_add_list.unregister()                 # task 0856b
     ops_key_states.unregister()
     from .blender import anim_bars, ops_anim_bars
@@ -630,6 +690,8 @@ def unregister():
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
+    from .blender import ops_server
+    ops_server.unregister()                  # task 0878b
     from .blender import render_pace
     render_pace.unregister()                 # task 0567
     from .blender import ops_settings
@@ -680,6 +742,8 @@ def unregister():
     measure.unregister()
     from .blender import item_window
     item_window.unregister()                 # task 0579b2: the item windows' picture timer and pictures
+    from .blender import test_drive
+    test_drive.unregister()                  # task 0916a: the pictures of its window
     from .blender import screens
     screens.unregister()                     # task 0579b0
     decals.unregister()

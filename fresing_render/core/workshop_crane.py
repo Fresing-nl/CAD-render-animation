@@ -6,7 +6,7 @@ rig from a few choices, plain Python + NumPy, no Blender.
 sheaves, drum and hook that fit the capacity –, ``parts`` gives the meshes grouped by what moves them (runway, bridge,
 trolley, hook block, rope, pendant), ``rig`` the three stacked SLIDE joints with their limits (bridge along the runway,
 trolley across, hoist down) and ``LOOKS`` the app's own materials each part takes. ``blender/workshop_crane.py`` makes
-the objects, the joints and the rope's driver from these; the Workshop maker (0623), the ready-made workshop (0570) and
+the objects, the joints and the rope's hook from these; the Workshop maker (0623), the ready-made workshop (0570) and
 later Lifting L8 (WLL, charts, checks) call the same two modules.
 
 **Frame** (metres): the origin lies on the floor under the start of the runway, halfway between the two rails; x runs
@@ -46,9 +46,10 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 
 #: the overhead crane (this file) and the jib and gantry cranes (``core/workshop_crane_kinds.py``, task 0626a)
-KINDS = ("BRIDGE", "JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY")
+KINDS = ("BRIDGE", "JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY", "LIGHT", "MONORAIL", "GANTRY_CASTORS")
 SPAN = (5.0, 35.0)                      # m, rail centre to rail centre
 CAPACITY = (1.0, 50.0)                  # t
+SAME = 1e-6                             # a choice this near its range is in it (Blender keeps 3.2 as 3.2000000477)
 RAIL_Z = (2.5, 30.0)                    # m, top of the runway rail above the floor
 LENGTH = 500.0                          # m, the longest runway that is made
 SUPPORTS = ("HALL", "COLUMNS", "BRACKETS")   # the hall carries it / columns of its own / brackets (task 0623a)
@@ -94,6 +95,10 @@ class Crane:
     cant_low: float = 0.0               # m, how far a gantry's hook goes past its −y / its +y legs (0 = it stays
     cant_high: float = 0.0              # between them)
     travel: str = "RAILS"               # a gantry on floor rails, or on rubber tyres ("TYRES")
+    # task 0831a: the small cranes (core/workshop_crane_light.py) and the jibs' chain hoist
+    hoist: str = "ROPE"                 # "CHAIN" / "HAND": a chain hoist, electric or by hand (small cranes; jibs to 1 t)
+    hang: float = 0.25                  # m, the rods a light crane's / a single track's track hangs on (supports "HALL")
+    aside: float = 1.0                  # m, how far a gantry on castors rolls to either side
 
     def to_data(self) -> dict:
         """The choices as plain data (JSON): what a project or a preset keeps."""
@@ -102,6 +107,10 @@ class Crane:
         if self.kind == "BRIDGE":                                # an overhead crane's data stays as it always was
             for k in KIND_FIELDS:
                 del d[k]
+        if self.kind not in KINDS[5:]:                           # (the same for the jibs and gantries of 0626a)
+            for k in LIGHT_FIELDS:
+                if k != "hoist" or self.hoist == "ROPE":
+                    del d[k]
         d["version"] = DATA_VERSION
         return d
 
@@ -132,12 +141,15 @@ class Crane:
 
 #: the choices only a jib or a gantry crane has
 KIND_FIELDS = ("height", "reach", "slew_from", "slew_to", "cant_low", "cant_high", "travel")
+#: the choices of the small cranes (task 0831a); ``hoist`` a jib's too
+LIGHT_FIELDS = ("hoist", "hang", "aside")
 
 
-def _kinds():
-    """The module of the jib and gantry cranes (it imports this one: asked for when it is needed)."""
-    from . import workshop_crane_kinds
-    return workshop_crane_kinds
+def _kinds(c):
+    """The module of this crane's kind: the jib and gantry cranes, or the small ones (they import this one: asked for
+    when they are needed)."""
+    from . import workshop_crane_kinds, workshop_crane_light
+    return workshop_crane_light if c.kind in workshop_crane_light.KINDS else workshop_crane_kinds
 
 
 def _num(v, default):
@@ -158,7 +170,7 @@ def _clamp(v: float, lo: float, hi: float) -> float:
 def problems(c: Crane) -> list[str]:
     """Plain sentences for choices outside what the module makes; [] = fine. ``fitted`` brings them in range."""
     if c.kind in KINDS[1:]:
-        return _kinds().problems(c)
+        return _kinds(c).problems(c)
     out = []
     if c.kind not in KINDS:
         out.append(f"There is no crane of the kind '{c.kind}'.")
@@ -192,7 +204,7 @@ def problems(c: Crane) -> list[str]:
 def fitted(c: Crane) -> Crane:
     """The same crane with every choice inside its range (a preset typed by hand, a slider dragged too far)."""
     if c.kind in KINDS[1:]:
-        return _kinds().fitted(c)
+        return _kinds(c).fitted(c)
     out = _cleaned(c)
     s = sizes(out)
     short = s.hook_under + 0.3 - s.hook_high                     # a big crane on a low rail: the hook needs room
@@ -232,7 +244,7 @@ def _cleaned(c: Crane) -> Crane:
     d["length"] = _num(c.length, z.length)
     d["hook_low"] = _num(c.hook_low, z.hook_low)
     if d["kind"] == "BRIDGE":                                    # (the other kinds' choices: their own ``fitted``)
-        d.update({k: getattr(z, k) for k in KIND_FIELDS})
+        d.update({k: getattr(z, k) for k in KIND_FIELDS + LIGHT_FIELDS})
     return Crane(**d)
 
 
@@ -243,8 +255,11 @@ def from_runway(rails_y, x0: float, x1: float, rail_z: float, **kw) -> Crane:
 
 
 def capacity_text(t: float) -> str:
-    """The plate's text: "10 t", "3.2 t", "12.5 t"."""
-    return f"{t:.2f}".rstrip("0").rstrip(".") + " t"
+    """The plate's text: "10 t", "3.2 t", "12.5 t" – never more than the crane's capacity (task 0834b: 4.996 t is
+    "4.99 t", not "5 t"). The 10 g let a 3.2 that Blender stored in 32 bits stay 3.2."""
+    n = 3 if float(t) < 0.25 else 2                              # (task 0831a: "0.125 t")
+    t = math.floor(float(t) * 10.0 ** n + 1e-3) / 10.0 ** n
+    return f"{t:.{n}f}".rstrip("0").rstrip(".") + " t"
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -356,7 +371,7 @@ class Sizes:
 def sizes(c: Crane) -> Sizes:
     """Every size of the crane ``c`` (see the module's text for the rules of thumb)."""
     if c.kind in KINDS[1:]:
-        return _kinds().sizes(c)
+        return _kinds(c).sizes(c)
     s = Sizes()
     q, span, single = float(c.capacity_t), float(c.span), c.girders == 1
     lg = math.log10(max(q, 1.0))
@@ -516,7 +531,7 @@ def envelope(c: Crane) -> Envelope:
     shapes of ``parts`` within 1 cm over a sweep of cranes. Keep it in step when a part of the bridge or the trolley
     changes its size. A jib or gantry crane: a ``workshop_crane_kinds.KindEnvelope``."""
     if c.kind in KINDS[1:]:
-        return _kinds().envelope(c)
+        return _kinds(c).envelope(c)
     c = fitted(c)
     s = sizes(c)
     w2 = s.ec_w / 2.0
@@ -524,6 +539,12 @@ def envelope(c: Crane) -> Envelope:
     ends = max(w2 + 0.062, w2 + 1.6 * t_cov, w2 + 0.015)         # girder end plates, covers, the girders' seats
     above = max(ends, s.beam[1] / 2.0 + 0.09)                    # +y: the collector round the runway's line
     return Envelope(ends, above, _top(c, s) - c.rail_z)
+
+
+def zones(c: Crane) -> list:
+    """The spaces a jib, a gantry or a small crane needs (``workshop_crane_kinds.Zone``: every part, at every joint value, is
+    inside one of them); [] for the overhead crane, whose room is its ``envelope``."""
+    return _kinds(c).zones(c) if c.kind in KINDS[1:] else []
 
 
 def _top(c: Crane, s: Sizes) -> float:
@@ -582,7 +603,7 @@ def rig(c: Crane) -> list[dict]:
     is the way the hook came down from its highest point. A jib's first joint turns its arm ("ROTATE", radians, the
     joint "<name> slew"), a gantry's is its travel; their key is "bridge" all the same."""
     if c.kind in KINDS[1:]:
-        return _kinds().rig(c)
+        return _kinds(c).rig(c)
     s = sizes(c)
     return [
         {"key": "bridge", "name": f"{c.name} bridge", "kind": "SLIDE", "moves": "bridge", "on": "runway",
@@ -596,20 +617,25 @@ def rig(c: Crane) -> list[dict]:
     ]
 
 
-def hook_point(c: Crane, bridge: float = 0.0, trolley: float = 0.0, hoist: float = 0.0) -> tuple:
+def hook_point(c: Crane, bridge: float = 0.0, trolley: float = 0.0, hoist: float = 0.0, side: float = 0.0) -> tuple:
     """The hook's seat (where a sling lies) in the crane's frame at these joint values (a jib's ``bridge``: the turn of
-    its arm in radians)."""
+    its arm in radians; ``side``: a gantry on castors' way across)."""
+    if c.kind == "GANTRY_CASTORS":
+        return _kinds(c).hook_point(c, bridge, trolley, hoist, side)
     if c.kind in KINDS[1:]:
-        return _kinds().hook_point(c, bridge, trolley, hoist)
+        return _kinds(c).hook_point(c, bridge, trolley, hoist)
     s = sizes(c)
     return (s.park + bridge, trolley, s.hook_high - hoist)
 
 
-def joint_values(c: Crane, point) -> tuple:
+def joint_values(c: Crane, point, side: float = 0.0) -> tuple:
     """The other way round: the values (bridge, trolley, hoist), inside their limits, that bring the hook's seat to
-    ``point`` (in the crane's frame) or as near as the crane gets."""
+    ``point`` (in the crane's frame) or as near as the crane gets (a gantry on castors: from where it was rolled to
+    the ``side``; a single track has no bridge: 0)."""
+    if c.kind == "GANTRY_CASTORS":
+        return _kinds(c).joint_values(c, point, side)
     if c.kind in KINDS[1:]:
-        return _kinds().joint_values(c, point)
+        return _kinds(c).joint_values(c, point)
     s = sizes(c)
     x, y, z = (float(v) for v in point)
     lim = s.limits
@@ -621,13 +647,13 @@ def joint_values(c: Crane, point) -> tuple:
 def hook_clear(c: Crane) -> float:
     """How high the hook's seat must be to go wherever the trolley takes it: 0 but for a gantry with a cantilever, whose
     hook passes between the legs over the sill (``workshop_crane_kinds.hook_clear``)."""
-    return _kinds().hook_clear(c) if c.kind == "GANTRY" else 0.0
+    return _kinds(c).hook_clear(c) if c.kind == "GANTRY" else 0.0
 
 
 def group_names(c: Crane) -> dict:
     """The names of the crane's sub-assemblies: {"runway": …, "bridge": …, "trolley": …, "hook": …}."""
     return {"runway": "Runway", "bridge": "Bridge", "trolley": "Trolley", "hook": "Hook block",
-            **(_kinds().GROUP_NAMES[c.kind] if c.kind in KINDS[1:] else {})}
+            **(_kinds(c).GROUP_NAMES[c.kind] if c.kind in KINDS[1:] else {})}
 
 
 def rope_length(c: Crane, hoist: float = 0.0) -> float:
@@ -1908,20 +1934,14 @@ def _block(c: Crane, s: Sizes) -> list:
     return [blk]
 
 
-ROPE_SHORT = 0.2                        # the rope's own mesh is this much shorter than at the rig's zero, and its
-ROPE_KEY = 10.0                         # shape key "Lower" takes the lower ends this far down (see ``rope_value``)
-
-
-def rope_value(hoist: float) -> float:
-    """The value of the rope's shape key "Lower" with the hook ``hoist`` m below its highest point – never a number
-    near 0 (Blender 5.2.3 writes a driver's small result as 0)."""
-    return (hoist + ROPE_SHORT) / ROPE_KEY
+ROPE_SHORT = 0.2                        # a crane made before task 0803c: its rope's own mesh is this much shorter than
+                                        # at the rig's zero (a shape key took the lower ends down)
 
 
 def _rope(c: Crane, s: Sizes) -> list:
     """The falls between the trolley and the block: straight ropes from the plane they hang from down to the
-    block's sheave axis at the rig's zero. ``moves`` marks their lower ends: the Blender side takes those down with
-    the hoist joint (a shape key), so every fall stays straight between its two ends."""
+    block's sheave axis at the rig's zero. ``moves`` marks their lower ends: the Blender side hangs those on the hoist
+    joint (a Hook modifier), so every fall stays straight between its two ends, also when the hook swings (0803c)."""
     M = _hoist_frame(s, c.girders == 1)
     rope = Piece("Hoist rope", "rope")
     r, n = s.rope_d / 2.0, 8
@@ -1979,7 +1999,7 @@ def remote_place(c: Crane) -> tuple:
     of the runway, 0.6 m inside the −y rail: behind the bridge's parking place, where the hook never comes (a jib's:
     on its pillar or on the wall under it)."""
     if c.kind in KINDS[1:]:
-        return _kinds().remote_place(c)
+        return _kinds(c).remote_place(c)
     return 0.45, -(c.span / 2.0 - 0.6), 1.0
 
 
@@ -2036,7 +2056,7 @@ def parts(c: Crane) -> dict:
     the hand-held remote on its stand; its piece has ``at`` – it is an object of its own that the user may move)."""
     c = fitted(c)
     if c.kind in KINDS[1:]:
-        return _kinds().parts(c)
+        return _kinds(c).parts(c)
     s = sizes(c)
     out = {}
     if c.runway:

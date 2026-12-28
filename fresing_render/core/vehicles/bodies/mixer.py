@@ -66,7 +66,7 @@ def drum(b, v, g):
         b.lathe("DRUM MOUTH", "worn_steel", [(.625, g.T - .05), (.634, g.T - .05), (.634, g.T + .004), (.612, g.T + .004), (.612, g.T - .05), (.625, g.T - .05)], g.at, tuple(g.e), 40, angle=30)
         deep, r1 = (g.s[2] - .5, g.R) if b.near else (g.T - .05, .63)
         if b.near:
-            b.drum("DRUM INSIDE", [(g.s[2] - .5, g.R - .008), *[(s, q - .008) for s, q in g.prof if s > g.s[2] - .49]], g.at, tuple(g.e), "concrete", 36, inside=True)
+            b.drum("DRUM INSIDE", [(g.s[2] - .5, g.R - .008), *[(s, q - .008) for s, q in g.prof if s > g.s[2] - .49]], g.at, tuple(g.e), "dried", 36, inside=True)
         b.lathe("DRUM DEPTH", "dark", [(0, deep), (r1 - .01, deep), (r1 - .01, deep - .01), (0, deep - .01)], g.at, tuple(g.e), 16)
         if b.near:
             m = 56 if b.close else 12

@@ -1,6 +1,6 @@
-# How a special body is made again (0894b; draft until the owner's OK on the mixer)
+# How a special body is made again (0894b; his OK on the mixer: 28 Dec 2026)
 
-For the workers of 0894d – g. The tools are in `core/vehicles/bodies/_works.py` (look at its docstrings, then at `mixer.py`); add new ones at its end.
+For the workers of 0894d – h. **Until 0894b is on `main`, merge `claude/nice-galileo-5cy35a` first** (it holds `_works.py`, the mixer, `Body.over` / `clear`; `main` of 28 Dec is in it). The tools are in `core/vehicles/bodies/_works.py` (look at its docstrings, then at `mixer.py`); add new ones at its end.
 
 ## The order that worked
 
@@ -13,6 +13,16 @@ For the workers of 0894d – g. The tools are in `core/vehicles/bodies/_works.py
 4. **What hangs on what.** Each piece ends on another one. A hose starts and ends in a fitting; a plate stands on a gusset; an arm ends with a lid.
 5. **Moving parts** with `move` (nested), pivots at real pins, limits, plain names. Look at both states.
 6. **Wear last**, where it runs: `crust(where=…, run=3–4)` gives streaks along the flow. Round patches read as camouflage paint. Thin (4 mm), small and few outside.
+
+## What one sees different on real ones is a choice
+
+His words on the mixer: "configurable: different drum looks, own logo, different paint scheme presets." So for every body:
+
+- **Parts and looks of the body** = `Field`s in its `MODULE` (plain label, the standard first, a weight as often as it is seen). The vehicle page draws them by itself. What does not go together is refused with a sentence.
+- **Paint** is never a field of the body: material `body` for all that is painted, and 0883k's schemes run over it (`tasks/0883/PAINT-API.md`). Give a piece `body` when a real one is sprayed in the customer's colour, a look of
+  `core/vehicles/looks/` when it is not (steel, rubber, plastic). A look you miss = a line in a file of that folder (`works.py` holds dried concrete and worn steel); names of other files are taken.
+- **Names, numbers, own logo**: `lettering.free` finds the largest flat painted rectangle by itself; keep one free. A round or turning part needs a place of its own: see the mixer's drum.
+- Lamps, bars, guards, boxes on the truck are `extras/`, not yours. A body says what it brings along with `usual`.
 
 ## Looking at it
 

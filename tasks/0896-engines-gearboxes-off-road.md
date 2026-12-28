@@ -40,8 +40,8 @@ Hub reduction and springs change what fits (height, weight, clearance): sizes fr
 
 # 0896b – Hub reduction, all-wheel drive, kinds of springs
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883e's green run
-**Starts from:** `claude/nice-davinci-nob6wi` · **Area:** `chassis/axle.py`, `axle_sets.py`, new `chassis/springs.py`, `truck_rig.py`; facts in `truck_frame.py`, `truck_space.py`; `tasks/0896/REF-axles.md`
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Starts from:** `main` (0883e is in; not from its old branch) · **Area:** `chassis/axle.py`, `axle_sets.py`, new `chassis/springs.py`, `truck_rig.py`; facts in `truck_frame.py`, `truck_space.py`; `tasks/0896/REF-axles.md`
 
 1. **Driven axles:** single reduction (large housing) · **hub reduction** (small housing, planet gears in the hub with its bulging cover) · tandem with through drive · driven steered front axle with its joints · hydraulic front wheel motors · electric axle. Locks for the differentials as choices.
 2. **Axle sets that are missing:** 4 × 4, 6 × 6, 8 × 6, 8 × 8, 10 × 8, **8 × 4 with a fifth wheel** (0883l needs it for heavy haulage). Wheelbases, own weights and loads from sheets.

@@ -263,7 +263,8 @@ def _step(scene, it, i):
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return _by_uid(scene, [it.target_uid])
     if k == "CAMERA_MOVE":                        # task 0854b: the part it goes round or towards
-        return _by_uid(scene, [it.aim_uid]) if it.aim_uid else []
+        from . import camera_moves
+        return _by_uid(scene, [u for u in (it.aim_uid, camera_moves.far_uid(it)) if u])
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(it.drive)
         return _drive(scene, dr, 0) if dr is not None else []
@@ -313,6 +314,13 @@ def _machine(scene, it, i) -> dict:
         return {"main": [], "riders": []}
     mine, obs = S.all_parts(TR.draft(it)), TR.parts_below(it.top, scene)
     return {"main": [o for o in obs if TR._uid(o) in mine], "riders": [o for o in obs if TR._uid(o) not in mine]}
+
+
+def _swashplate(scene, it, i) -> dict:
+    """The rings, blades and links it moves; its pitch links and cylinders ride along (task 0857g)."""
+    from . import cylinders, swashplate
+    return {"main": swashplate.moved_objs(scene, it),
+            "riders": [o for c in swashplate.rods_of(scene, it) for o in cylinders.members(c)]}
 
 
 def _platform(scene, it, i) -> dict:
@@ -472,10 +480,12 @@ ROWS = (
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
     Row("platforms", "FRSceneSettings", "platforms", "platforms_index", "joints", _platform),
+    Row("swashplates", "FRSceneSettings", "swashplates", "swashplates_index", "joints", _swashplate, file="swashplate.py"),
     Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
+    Row("soil", "FRSoilSettings", "parts", "parts_index", "single", _part),       # task 0861b
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),
@@ -929,6 +939,10 @@ def _list_rows(scene, P: _Part):
     for i, pf in each(s.platforms):
         if P.holds(*[o for t in platforms.moved_objs(scene, pf) for o in [t, *logic.descendants(t)]]):
             hit([("platforms", i)], pf, i)
+    from . import swashplate                                # task 0857g
+    for i, sw in each(s.swashplates):
+        if P.holds(*[o for t in swashplate.moved_objs(scene, sw) for o in [t, *logic.descendants(t)]]):
+            hit([("swashplates", i)], sw, i)
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):
@@ -968,7 +982,7 @@ def _list_rows(scene, P: _Part):
             hit([("thrusters", i)], th, i)
     # labels, trail lines, milling bits, CNC tools, pockets, coolant nozzles
     for key, coll, attr in (("callouts", s.callouts, "part"), ("trails", s.trails, "part"),
-                            ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
+                            ("soil", s.soil.parts, "part"), ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
                             ("pockets", s.cnc.pockets, "obj"), ("nozzles", s.coolant.nozzles, "obj")):
         for i, it in each(coll):
             if P.holds(getattr(it, attr, None)):
@@ -1012,7 +1026,8 @@ def _step_holds(scene, b, P: _Part, cache: dict) -> bool:
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return bool(b.target_uid) and b.target_uid in P.uids
     if k == "CAMERA_MOVE":                        # task 0854b
-        return bool(b.aim_uid) and b.aim_uid in P.uids
+        from . import camera_moves
+        return any(u and u in P.uids for u in (b.aim_uid, camera_moves.far_uid(b)))
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(b.drive)
         return dr is not None and P.holds(dr.thing)

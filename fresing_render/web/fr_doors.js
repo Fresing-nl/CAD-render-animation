@@ -1,4 +1,5 @@
-// Fresing Render web 3D page: a workshop's roller and sectional doors, an overhead crane's hoist rope (task 0736).
+// Fresing Render web 3D page: a workshop's roller and sectional doors, an overhead crane's hoist rope (task 0736) and
+// trailing cable (task 0831a).
 //
 // Only in a page that holds such a part. A node with userData.bend is bent by the page: every point carries where
 // it stands when the door is shut (_fr_door: metres across, up from the sill, its panel's lower edge); how far the door
@@ -52,7 +53,7 @@
       return [p[0] + u * p[2], p[1] + u * p[3], p[2], p[3]];
     };
   }
-  // ---- an overhead crane's hoist rope: its lower ends (low = 1) go down with the hook
+  // ---- an overhead crane's hoist rope: its lower ends (low = 1) go down with the hook (and lean with it: lean)
   function fallRows(n, lift) { return function (m, low) { return [0, m - low * (lift + n.short), 0, 1]; }; }
   DOORS.rows = function (kind, n, lift) {
     if (kind === 'fall') return fallRows(n, lift);
@@ -62,6 +63,28 @@
   // ---- the page's meshes: a mesh of the page's own beside the file's (its shape at the frame shown, not drawn)
   DOORS.setup = function (T, scene, nodes, meshes) {
     var holders = [];
+    function copyNormals(from, to) {
+      for (var i = 0; i < from.count; i++) { to[3 * i] = from.getX(i); to[3 * i + 1] = from.getY(i); to[3 * i + 2] = from.getZ(i); }
+      return to;
+    }
+    function addMesh(o, c, pos, nrm, old) {
+      var g = new T.BufferGeometry();
+      Object.keys(old.attributes).forEach(function (name) {
+        if (name !== 'position' && name !== 'normal' && name !== '_fr_door') g.setAttribute(name, old.attributes[name]);
+      });
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('normal', new T.BufferAttribute(nrm, 3));
+      if (old.index) g.setIndex(old.index);
+      var mesh = new T.Mesh(g, c.material);
+      mesh.castShadow = c.castShadow; mesh.receiveShadow = c.receiveShadow;
+      mesh.onBeforeRender = function () {};         // its points move: never in a batch (fr_merge.js)
+      mesh.userData.frDoor = true;
+      o.add(mesh);
+      old.setDrawRange(0, 0);
+      c.castShadow = false;
+      meshes.push(mesh);
+      return mesh;
+    }
     scene.traverse(function (o) { if (o.userData && o.userData.bend) holders.push(o); });
     holders.forEach(function (o) {
       var spec = o.userData.bend, src = [];
@@ -70,7 +93,7 @@
       by.userData.frPart = false;                  // the joint's node: a place, not a part
       o.traverse(function (c) { if (c.isMesh && c.geometry.getAttribute('_fr_door')) src.push(c); });
       src.forEach(function (c) {
-        var g = new T.BufferGeometry(), old = c.geometry, rest = old.getAttribute('_fr_door'), i;
+        var old = c.geometry, rest = old.getAttribute('_fr_door'), i;
         var count = rest.count, pos = new Float32Array(3 * count), nrm = new Float32Array(3 * count);
         var v = new T.Vector3(), oldP = old.getAttribute('position'), oldN = old.getAttribute('normal');
         c.updateMatrix();
@@ -84,6 +107,16 @@
           if (!(key in seen)) { seen[key] = rows.length; rows.push([m, low]); }
           row[i] = seen[key];
         }
+        if (spec.k === 'feed') {                    // task 0831a: a trailing cable, its carriers – as drawn, moved along
+          for (i = 0; i < count; i++) {
+            v.fromBufferAttribute(oldP, i).applyMatrix4(toNode);
+            pos[3 * i + 1] = v.y; pos[3 * i + 2] = v.z;
+          }
+          var far = addMesh(o, c, pos, copyNormals(oldN, nrm), old);
+          list.push({ mesh: far, spec: spec, by: by, feed: o, base: pos.slice(), t: w, rows: rows, row: row, lift: null, name: o.name,
+            v: new T.Vector3(), q: new T.Quaternion() });
+          return;
+        }
         // the shut door's own normals: read back from the frame shown (turned by the same rows)
         var at = DOORS.rows(spec.k, spec, spec.lift), nx = nrm, nu = new Float32Array(count);
         for (i = 0; i < count; i++) {
@@ -94,35 +127,67 @@
           nu[i] = v.y * f[2] + v.z * f[3];
           if (spec.k === 'roll' && Math.abs(v.x) < 0.5) { nw[i] = w[i] < 0 ? -1 : 1; nu[i] = 0; nx[3 * i] = 0; }   // smooth
         }
-        Object.keys(old.attributes).forEach(function (name) {
-          if (name !== 'position' && name !== 'normal' && name !== '_fr_door') g.setAttribute(name, old.attributes[name]);
-        });
-        g.setAttribute('position', new T.BufferAttribute(pos, 3));
-        g.setAttribute('normal', new T.BufferAttribute(nrm, 3));
-        if (old.index) g.setIndex(old.index);
-        var mesh = new T.Mesh(g, c.material);
-        mesh.castShadow = c.castShadow; mesh.receiveShadow = c.receiveShadow;
-        mesh.onBeforeRender = function () {};       // its points move: never in a batch (fr_merge.js)
-        mesh.userData.frDoor = true;
-        o.add(mesh);
-        old.setDrawRange(0, 0);
-        c.castShadow = false;
-        meshes.push(mesh);
-        list.push({ mesh: mesh, spec: spec, by: by, w: w, row: row, rows: rows, nw: nw, nu: nu, lift: null, name: o.name });
+        var mesh = addMesh(o, c, pos, nrm, old);
+        var item = { mesh: mesh, spec: spec, by: by, w: w, row: row, rows: rows, nw: nw, nu: nu, lift: null, name: o.name };
+        if (spec.q) {                               // task 0803c: a rope that leans with its hook
+          item.on = o;
+          item.x = new Float32Array(count);
+          for (i = 0; i < count; i++) item.x[i] = pos[3 * i];
+          item.rest = new T.Quaternion(-spec.q[1], -spec.q[2], -spec.q[3], spec.q[0]);      // (turned back)
+          item.Q = new T.Quaternion();
+          item.was = new T.Quaternion(0, 0, 0, 0);
+          item.v = new T.Vector3();
+        }
+        list.push(item);
       });
     });
     DOORS.update();
     return list.length;
   };
 
+  // how deep the loops of a trailing cable hang (core/web3d_doors.py sag)
+  function sag(s, lift) { var w = (s.long + lift) / s.n; return s.sag * Math.sqrt(Math.max(s.cable * s.cable - w * w, 0)); }
+  function feedUpdate(d) {
+    var s = d.spec, lift = DOORS.liftOf(d);
+    if (d.lift !== null && Math.abs(lift - d.lift) < 1e-6) return;
+    d.lift = lift;
+    var go = lift - s.lift, deep = s.n ? sag(s, lift) - sag(s, s.lift) : 0;
+    var g = d.mesh.geometry, P = g.attributes.position, p = P.array, b = d.base;
+    for (var i = 0; i < d.t.length; i++) {
+      var k = go * d.t[i];
+      p[3 * i] = b[3 * i] + k * s.way[0];
+      p[3 * i + 1] = b[3 * i + 1] + k * s.way[1];
+      p[3 * i + 2] = b[3 * i + 2] + k * s.way[2] - deep * d.rows[d.row[i]][0];
+    }
+    P.needsUpdate = true;
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+  }
   DOORS.liftOf = function (d) {
     var p = d.by.position, s = d.spec;
+    if (d.feed) {                                   // the joint's place on the crane's part the cable is on
+      d.v.copy(p).sub(d.feed.position).applyQuaternion(d.q.copy(d.feed.quaternion).invert());
+      return s.lift + (d.v.x - s.p0[0]) * s.way[0] + (d.v.y - s.p0[1]) * s.way[1] + (d.v.z - s.p0[2]) * s.way[2];
+    }
     return s.lift + (p.x - s.p0[0]) * s.ax[0] + (p.y - s.p0[1]) * s.ax[1] + (p.z - s.p0[2]) * s.ax[2];
   };
+  // the turn by which the hook leans, in the rope's own coordinates (core/web3d_doors.py lean): 1 when it changed
+  function lean(d) {
+    d.Q.copy(d.on.quaternion).invert().multiply(d.by.quaternion).multiply(d.rest);
+    var a = d.Q, b = d.was;
+    var same = Math.abs(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) - 1) < 1e-12;
+    b.copy(a);
+    return !same;
+  }
   DOORS.update = function () {
     list.forEach(function (d) {
-      var lift = DOORS.liftOf(d);
-      if (d.lift !== null && Math.abs(lift - d.lift) < 1e-6) return;
+      if (d.feed) { feedUpdate(d); return; }
+      var lift = DOORS.liftOf(d), turned = d.on ? lean(d) : false, s = d.spec;
+      if (d.on) {                                   // as long as it is, along the way it hangs
+        d.v.set(s.dn[0], s.dn[1], s.dn[2]).applyQuaternion(d.Q);
+        lift = (lift + s.top) / (d.v.x * s.dn[0] + d.v.y * s.dn[1] + d.v.z * s.dn[2]) - s.top;
+      }
+      if (!turned && d.lift !== null && Math.abs(lift - d.lift) < 1e-6) return;
       d.lift = lift;
       var at = DOORS.rows(d.spec.k, d.spec, lift);
       var fr = d.rows.map(function (r) { return at(r[0], r[1]); });
@@ -133,6 +198,10 @@
         p[3 * i + 2] = f[1] - w * f[2];
         n[3 * i + 1] = d.nu[i] * f[2] + d.nw[i] * f[3];
         n[3 * i + 2] = d.nu[i] * f[3] - d.nw[i] * f[2];
+        if (d.on && d.rows[d.row[i]][1] > 0.5) {
+          d.v.set(d.x[i] - s.piv[0], p[3 * i + 1] - s.piv[1], p[3 * i + 2] - s.piv[2]).applyQuaternion(d.Q);
+          p[3 * i] = d.v.x + s.piv[0]; p[3 * i + 1] = d.v.y + s.piv[1]; p[3 * i + 2] = d.v.z + s.piv[2];
+        }
       }
       P.needsUpdate = N.needsUpdate = true;
       g.computeBoundingBox();

@@ -85,7 +85,7 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 
 # 0894c – The car transporter
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883i's green run and p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) · **Branch:** `claude/charming-pasteur-x5pxaf`
 **Starts from:** `claude/tender-cori-ymozxx` · **Area:** `bodies/car_transporter.py`, new `core/vehicles/car_decks.py` (**the deck as a kit; 0884h builds the trailer and the semi-trailer from it**), tests, `tasks/0894_page/c/`
 
 1. **Decks as real ones:** pieces with hinges, each lifted and tilted by its posts and cylinders; perforated tracks with edges, wheel chocks and straps, pull-out tail, ramps, railings and ladder, part over the cab.
@@ -104,5 +104,25 @@ The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where on
 | --- | --- |
 | **d** | fire engine with pump and roller shutters · turntable ladder · tank engine for rough ground · airport engine · rescue truck with crane · command vehicle. Shutters open on real contents; blue lights and marks by the rules; hoses, monitor on the roof |
 | **e** | fuel · milk · water · silo · vacuum and sewer · sweeper · gritter with plough · p's new ones that carry something loose or liquid |
-| **f** | concrete pump (3 – 6 sections, 24 – 60 m) · cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · road works with board and cushion · tow truck for cars |
+| **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · road works with board and cushion · tow truck for cars |
 | **g** | workshop and service · cable drums · mobile winch (both also for his own trade: rope, guides and brakes right) · p's other new ones |
+
+# 0894h – The concrete pump with its long arm
+
+**Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – when `tasks/0894/BODY-WAY.md` is on `main`, from the mixer's branch or `main` · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."
+**Area:** new `bodies/pump_*.py` (0883i's `pump` keeps its `id`), `_works.py` only by additions at the end, `tasks/0894_page/h/`
+**Read first:** `BODY-WAY.md`, `tasks/0894/REF-special.md` "Concrete pump" (sizes, folding, what moves), the section 0894b in `tasks/answers/2026-12-28.md` (what can be chosen, for every vehicle)
+
+1. **Reach as real steps:** 24, 28, 36, 42, 52, 60 m; 3 – 6 sections; two to six axles by the table. Folding: roll, Z, both. Folded it lies over the cab, inside height and length, and touches nothing.
+2. **The boom:** welded box sections that get thinner, bent link pair and cylinder at every joint, pipe Ø 125 along it with bends and clamps, hose bundles, end hose that hangs. Turret, legs in both ways of swinging out, feet on timber, hopper with grid and paddles, pump, control stand, racks.
+3. **It works by numbers:** turret, every joint, every leg and foot with limits and plain names (0884j's way). **"Reach there":** a point is given, the joints follow, nothing passes through the truck, itself or the ground; too far or without legs = a sentence. A pure solver, tested by itself.
+4. **Ready poses:** on the road · legs out · unfolding as the real one does (A up, then B, C, D) · over a wall · low under a roof · as far as it goes. The mixer backs to its hopper.
+5. To choose: reach, folding, narrow support, boom colour, paint schemes, own logo on boom and hopper, clean to crusted, own mixer drum on the small one.
+
+**Independent tester (yes, a solver):** 1,000 random points and poses for each size. **Page and a clip of 10 s for his OK:** it drives up, legs out, unfolds, reaches over a wall. Then "WAITING FOR YOU:".
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0894c (`stand_ins.car`; the same file as 0884h):** the last line builds each piece anew and loses the kit's mark. Make it `return lit([Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy(), sheet=p.sheet) for p in got])` with `from .kit import lit`. Tried: 349 → 195 places on the cars.

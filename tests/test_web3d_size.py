@@ -200,3 +200,23 @@ def test_the_workshops_walls_and_floor_are_drawn_as_in_the_app(registered, tmp_p
     page, app = L.shown(doc, binary, wall.name, p, (0, 1, 0)), L.blender_shows(wall, m, p, (0, 1, 0))
     red, want = page.max(1) - page.min(1), app.max(1) - app.min(1)                    # mortar is grey, a brick is red
     assert alike(red, want) > 0.6, alike(red, want)
+
+
+def test_the_looks_of_0820b_are_drawn_as_in_the_app(registered, tmp_path):
+    """Task 0881c (review 0865b, finding 8): before, these repeated as a 20 cm square (likeness 0.0)."""
+    from fresing_render.blender import maker_workshop as MW
+    sc = hall()
+    MW.set_wall(sc, "wAB", material="cassette")
+    MW.set_wall(sc, "wBC", material="plaster")
+    MW.set_room(sc, "r1", floor="floor_tiles")
+    bpy.context.view_layer.update()
+    doc, binary, out = export(sc, tmp_path, size=1024)
+    for name, nrm, word, least in (("FR ws wall wAB", (0, -1, 0), "cassette", 0.75),
+                                   ("FR ws wall wBC", (1, 0, 0), "plaster", 0.9),
+                                   ("FR ws floor r1", (0, 0, 1), "floor_tiles", 0.9)):
+        ob = bpy.data.objects[name]
+        m = next(s.material for s in ob.material_slots if s.material and s.material.name.startswith("FR_ws " + word)
+                 and spots_in(ob, s.material, nrm) is not None)
+        p = spots_in(ob, m, nrm)
+        page, app = L.shown(doc, binary, name, p, nrm), L.blender_shows(ob, m, p, nrm)
+        assert alike(page.mean(1), app.mean(1)) > least, (word, alike(page.mean(1), app.mean(1)))

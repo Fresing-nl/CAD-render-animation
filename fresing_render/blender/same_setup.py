@@ -884,10 +884,12 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
         for o in m.values():
             if copy._uid(o):
                 by_uid[copy._uid(o)] = o
-        names_j = {}
+        from . import joint_sets
+        names_j = joint_sets.copied_names(scene, jspecs, rename, taken_j)           # task 0857c
         for n in one["_joints"]:
-            names_j[n] = rename(n, taken_j)
-            taken_j.add(names_j[n])
+            if n not in names_j:
+                names_j[n] = rename(n, taken_j)
+                taken_j.add(names_j[n])
         own = {sp["name"]: dict(sp) for sp in jspecs}
         flipped = set()
         for n, (sign, scale) in way[d["name"]].items():
@@ -934,6 +936,7 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             tags.pop("fr_track", None)
             sp["tags"] = tags
             all_specs.append(sp)
+        joint_sets.new_ids(list(own.values()), uids)
         made.append((d, m, top, T, uids, names_j, rename))
     notes = r["notes"]
     if all_specs:
@@ -983,6 +986,9 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
             platforms.copy_to(scene, one["_platforms"], uids, by_t, names_j)
         if lspecs:
             notes += loops.copy_to(scene, lspecs, uids, by_t, names_j, names_c)
+        if one.get("_swash"):                                       # task 0857g: its closed ring stands now
+            from . import swashplate
+            swashplate.copy_to(scene, one["_swash"], uids, by_t, names_j)
         n0 = len(s.waycovers)
         copy._covers(scene, one_t, names_j, copies, uids)
         r["way_covers"] += len(s.waycovers) - n0

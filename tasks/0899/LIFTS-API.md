@@ -64,7 +64,7 @@ driven over), `ramp`, `slope` in degrees.
 | `moto` | `moto` 450 kg · `wide` 600 · `quad` 680 | `drive` foot / motor |
 | `parking` | `2x2.0` `2x2.6` `3x2.0` `3x2.6` | the middle platform of three goes half as high |
 | `car_elevator` | `3` · `4` t | `rise` 2.4 – 6 m |
-| beside | `trolley_jack` `bottle_jack` `jack_stand` `gearbox_jack` `engine_crane` `engine_stand` `tyre_changer` `balancer` `brake_tester` `aligner` `ramps` `oil_drain` `exhaust_rail` | see `L.get(id)`. The tool trolley and the workbench are 0860d's |
+| beside | `trolley_jack` `bottle_jack` `jack_stand` `gearbox_jack` `engine_crane` `engine_stand` `tyre_changer` `balancer` `brake_tester` `aligner` `ramps` `oil_drain` `exhaust_rail` | see `L.get(id)`; the engine stand's `engine` none / block, `turned`. The tool trolley and the workbench are 0860d's |
 
 More than four mobile columns are more machines: their set may have the limits × columns / 4 (`it.share`).
 

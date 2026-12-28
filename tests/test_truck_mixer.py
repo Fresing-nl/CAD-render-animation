@@ -90,7 +90,7 @@ def test_dried_concrete_is_the_users_choice():
     assert n[0] == 0 < n[1] < n[2]
 
 
-@pytest.mark.parametrize("axles, length, over", [("6x4", 6.4, 1.10), ("8x4", 6.8, 1.095), ("8x4", 7.25, 1.10), ("10x4", 7.25, .145)])
+@pytest.mark.parametrize("axles, length, over", [("6x4", 6.4, 1.10), ("8x4", 6.8, 1.095), ("8x4", 7.25, 1.10), ("10x4", 7.25, .215)])
 def test_it_reaches_behind_the_frame_as_real_ones_do(axles, length, over):
     """``Body.over``: hopper and chute hang behind the frame's end, so the frame ends close behind the last axle; a short wheelbase only under such a body."""
     import truck_special_sheet as sheet

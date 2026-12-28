@@ -291,7 +291,7 @@ def sling_for(force_kg: float, legs: int, material: str = "chain"):
 # catalogue copied); the eye bolts' vertical WLLs follow the familiar DIN 580 steps.
 
 KINDS_1_1 = ("rigging_set", "chain_hoist", "lever_hoist", "beam_clamp", "eye_bolt", "swivel_point", "hook",
-             "master_link", "quad_set")
+             "master_link", "quad_set", "heave_unit")
 CATALOGUE_KINDS = KINDS + KINDS_1_1
 # grade 10 chain: ≈ 1.25 × grade 8 at the same size (makers: "EN 818-4 WLL + 25 %"); same kg/m (2 % heavier links)
 # task 0479: every EN 818-4 grade 8 size 7–32 mm for a leg in a set (CHAIN keeps task 0232's built-in sling sets)
@@ -374,6 +374,12 @@ def catalogue_data() -> list[dict]:
     for cls, wll, f0, f1, kg in BEAM_CLAMPS:
         out.append(_sample11("beam_clamp", cls, f"Beam clamp {cls}: {wll:g} t, flanges {f0}–{f1} mm", wll,
                              kg / 1000.0, {"flange_min": f0, "flange_max": f1}))
+    from . import gear_swell as SW                  # task 0858g: the passive heave unit's three invented sizes
+    for row in SW.SIZES:
+        cls, hi, lo, kg = row[:4]
+        d = _sample11("heave_unit", cls, f"Passive heave unit {cls}: {lo:g}–{hi:g} t", hi, kg / 1000.0, SW.rigging(row))
+        d["source"] = "invented sample – Fresing Render (task 0858g)"
+        out.append(d)
     return out
 
 

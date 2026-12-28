@@ -307,7 +307,7 @@ class Job:
             raise Stopped(WENT_BACK)
 
     def _record(self, work: str, t0: float):
-        from . import animation, callouts, queue, video
+        from . import animation, callouts, moving_water, queue, video
         scene = self.scene
         s = scene.fresing
         a = s.animations.get(self.name)
@@ -350,6 +350,7 @@ class Job:
                 a = self._anim()
                 t1 = time.perf_counter()
                 scene.frame_set(f)
+                moving_water.sync(scene)                     # task 0862b: the water at this frame, worked out to the end
                 pixels = self._draw(size, self.look)
                 drawn.append(time.perf_counter() - t1)
                 with open(os.path.join(work, f"frame_{f:04d}.png"), "wb") as fh:
