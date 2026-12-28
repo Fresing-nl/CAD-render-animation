@@ -85,4 +85,4 @@ memory running out for a lift to the same place, jumps at the start of a way and
   `cranes/moving.py` `CLEAR` (`tests/test_loader_crane_move.py` measures it) and still cuts into its pieces.
 - Seen, not mine: on the m, l and xl crane, folded, the knuckle's cylinder stands a little inside the column and the lifting cylinder (as drawn since 0883j).
 - With a hook on it the outer boom goes no steeper than 21 – 35 degrees above level (the hook would touch the boom's end): a crane lifts a little less high than its bare boom reaches.
-- **The guide's contents list for 4 Motion is full**: 1,029 of 1,032 px with this page (chapter rows made 1 px lower for it). The next section there needs a merged or shortened chapter.
+- **The guide's contents list for 4 Motion is nearly full**: 1,009 of 1,032 px with this page (chapter rows made lower for it): one more section fits, then a chapter has to be shortened.
