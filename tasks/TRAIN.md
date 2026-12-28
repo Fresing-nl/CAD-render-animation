@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.705 · train/0.2.705 · e49b54292689331708990e61a465089e5a960419 · tasks 0836g · started 28 Dec 20:53
-task 0836g · claude/charming-ramanujan-9vor3b · 66e868803836f2b6651c3d36f65bf08324c0df61 · run 52367618554 · queued 28 Dec 20:52
-
 ## Left the train
 
-- 27 Dec 22:08 the train (tasks 0869b, 0854e, 0858d, 0922a) could not be written: 0854e alone is the cause; the other 3 ride
 - 27 Dec 22:08 task 0854e sent back: with this task alone on main tests/data/steps_0585g/dump.json.gz could not be written «crane / Fly over, focus pull, follow / step 1 (CAMERA_MOVE): step box has a row nobody's change explains: "[\"L\", \"operator\", [\"fresing.more_rows\"], {\"icon\": \"TRIA_UP\", \"text\": \"Mor…; crane / Fly over, focus pull, follow / step 2 (CAMERA_MOVE): step box has a row nobody's change explains: "[\"L\", \"operator\", [\"fresing.more_rows\"], {\"icon\": \"TRIA_UP\", \"text\": \"Mor… (and 2 more)» – merge main into your branch, write the list again (~/venv/bin/python tools/steps_dump_0585g.py --write), push, wait for green, queue again
 - 27 Dec 22:44 train 0.2.694 landed on main: tasks 0869b, 0858d, 0922a (7df57d3)
 - 27 Dec 23:27 train 0.2.695 landed on main: tasks 0854e (cd277f4)
@@ -47,3 +41,4 @@ task 0836g · claude/charming-ramanujan-9vor3b · 66e868803836f2b6651c3d36f65bf0
 - 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
 - 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
+- 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
