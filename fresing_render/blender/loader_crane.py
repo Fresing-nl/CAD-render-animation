@@ -418,10 +418,10 @@ def _start(scene, anim, b) -> Run:
     return _RUN[key]
 
 
-def work_out(scene, anim, b, fps: float) -> Job:
+def work_out(scene, anim, b, fps: float, run: Run | None = None) -> Job:
     """One step from where the ones before it left things. ``L.No`` with a sentence when it cannot be."""
     from . import loader_crane_gear as G
-    run = _start(scene, anim, b)
+    run = _start(scene, anim, b) if run is None else run
     why = problem(scene, b)
     if why:
         raise L.No(why[0].upper() + why[1:])
@@ -484,6 +484,21 @@ def work_out(scene, anim, b, fps: float) -> Job:
         run.worlds[ob.name] = W @ m.load[-1] @ np.linalg.inv(W) @ was
     run.states[root.name] = job.motion.last
     return job
+
+
+def read(scene, b, before) -> None:
+    """Its length, put on the time line after the steps ``before``: the way is worked out from where they leave the crane and the things."""
+    from . import animation, vessel_motion
+    anim = animation.anim_of_block(scene, b)
+    fps = animation.fps_of(anim)
+    run, seconds = Run(), .1
+    with vessel_motion.at_rest(scene):
+        for x in [x for x in before if x.kind == b.kind and x.enabled] + [b]:
+            try:
+                seconds = max((len(work_out(scene, anim, x, fps, run).motion) - 1) / fps, .04)
+            except L.No:
+                seconds = .1                                            # (as Build does; Build says why)
+    b.duration = seconds
 
 
 def prepare(scene, anim, b, warnings) -> None:

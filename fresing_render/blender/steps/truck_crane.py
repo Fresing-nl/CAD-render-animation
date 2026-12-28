@@ -49,7 +49,12 @@ def _check(scene, b) -> str:
     return loader_crane.problem(scene, b)
 
 
-TIME_LINE = OnTimeLine(PLAY, _track, check=_check)
+def _read(scene, b, before) -> None:
+    from .. import loader_crane
+    loader_crane.read(scene, b, before)
+
+
+TIME_LINE = OnTimeLine(PLAY, _track, check=_check, read=_read)
 
 KINDS = (Kind("TRUCK_CRANE", 22, "Truck crane", "The loader crane of a truck sets itself up, lifts one thing to another place, or folds for the road. "
               "The way the hook goes gives the step its length", "MOD_SIMPLEDEFORM", motion=True, length="PROGRAM", label_of=label, prepare=prepare,

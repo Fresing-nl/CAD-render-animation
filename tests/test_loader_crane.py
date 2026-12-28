@@ -8,7 +8,7 @@ import pytest
 
 import fresing_render
 import loader_scenes as S
-from fresing_render.blender import animation as AN, loader_crane as LC, loader_crane_gear as G, ops_loader_crane as O, vehicles as B
+from fresing_render.blender import animation as AN, key_states as KS, loader_crane as LC, loader_crane_gear as G, ops_loader_crane as O, vehicles as B
 
 
 @pytest.fixture(scope="module")
@@ -126,6 +126,11 @@ def test_several_things_one_after_another_and_one_on_the_other(scene):
     assert not why, why
     assert [x.crane_job for x in a.blocks] == ["LIFT", "LIFT", "FOLD"] and "Crate 0" in run.worlds
     assert a.blocks[1].duration < a.blocks[0].duration                        # the crane stands ready already
+    # put on the time line at a moment (task 0856a), a step has the length it gets there: the ones before it count
+    for x in a.blocks:
+        same = KS.Thing("TRUCK_CRANE", {k: tuple(getattr(x, k)) if k == "crane_to" else getattr(x, k) for k in ("crane_job", "crane_truck", "crane_thing", "crane_to", "crane_turn")})
+        assert abs(KS.sized(scene, a, same, x.start - .05).seconds - x.duration) < .05, x.crane_job
+    assert len(a.blocks) == 3
     AN.bake(scene, a)
     at(scene, scene.frame_end)
     assert abs(S.middle(obs[1])[2] - S.middle(obs[0])[2] - .6) < .005
