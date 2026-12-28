@@ -44,7 +44,7 @@ def _mast(v):
     for kind, n, z in (("round_red", "ram.low", .0), ("round_white", "ram.mid", .9), ("round_red", "ram.high", 1.8)):
         lamps.append(F.nav(parts, n, kind, (-.25, 1.25, .78 * h + .3 + z), function="ram", d=.18, h=.22))
     parts.append(PL.tube("LAMP POLE", "upper", [(-.4, 1.25, .78 * h), (-.4, 1.25, .78 * h + 2.4)], .035, 5))
-    return PL.trimmed(Model(S._joined(parts), lamps=lamps, moves=moves))
+    return O.lean(Model(S._joined(parts), lamps=lamps, moves=moves))
 
 
 MODULE = Thing("work_mast", "Slim mast with radars", _mast, normal=1.8, where="top", likes=.5, ships=(40, 260), weight=0, size=lambda v: (4.0, 3.9, v.high + 1.3), mass=lambda v: 4, high=lambda v: .45 * v.high, over=True, gives=("mast",),

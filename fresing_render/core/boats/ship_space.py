@@ -617,7 +617,7 @@ class Layout:
             f0, f1, half, up = place
             for q in above:                                            # what only just reaches in makes the load a little narrower
                 inner = max(q[2] - y, y - q[3])
-                if q[0] < b and q[1] > a and .8 * half < inner < half + .1:
+                if q[0] < b and q[1] > a and .8 * half < inner < half + .1 and not (m.once and q[4] > z + up + 14):  # (a boom high over the deck: ``up`` tells the load)
                     half = inner - .1
             posts = [b for b in above if b[2] < y + half and b[3] > y - half]
             x = (a + b) / 2
@@ -694,7 +694,7 @@ class Layout:
         own = self.own("drive", m, fa)
         n = m.count(values(m, own, fa))
         spots = tuple(tuple(round(float(q), 4) for q in s) for s in self.form.spots(m.what, n))
-        if any(s[3] < .12 * self.draught and m.what in ("prop", "pod") for s in spots):
+        if any(s[3] < .12 * self.draught and m.what in ("prop", "pod", "azimuth") for s in spots):
             self.clash(f"{m.label}: under this stern there is no room for {'it' if n == 1 else f'{n} of them'}", "drive", *(f"drive_{f.id}" for f in m.fields), "hull_stern", "hull")
         self.put(m, values(m, own, self.facts(spots=spots, stern=round(float(self.form.stern), 4))), (0, 0, 0), field="drive")
 

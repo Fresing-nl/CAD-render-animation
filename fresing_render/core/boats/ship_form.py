@@ -93,7 +93,7 @@ class Form:
 
     def spots(self, what: str, n: int) -> tuple:
         """Where her propellers go: ``n`` times (x, y, z of the hub, radius, the hull's height over it), as deep as her keel and clear of the plates.
-        ``what``: "prop" (behind the hull, a rudder behind it), "pod" (hangs under it), "jet" (in the transom), "outboard"."""
+        ``what``: "prop" (behind the hull, a rudder behind it), "pod" (hangs under it), "azimuth" (the same on a short leg, where a sloping stern leaves just room), "jet" (in the transom), "outboard"."""
         T, b = self.draught, self.beam / 2
         ys = (0.0,) if n == 1 else tuple(np.linspace(-1, 1, n) * (.52 if n == 2 else .62) * b)
         if self.family == "two":
@@ -101,6 +101,17 @@ class Form:
         if what in ("jet", "outboard"):
             r = min(.28 * T, .09 * self.beam, 1.1)
             return tuple((self.stern, float(y), -.09 * T, r, self.areas()[0].z) for y in ys)
+        if what == "azimuth":
+            r = min((.30 if n < 3 else .25) * T, 2.3, .36 * self.beam / max(n, 2))
+            out = []
+            for y in ys:
+                X = np.linspace(self.stern + 1.7 * r, self.stern + 1.7 * r + .26 * (self.bow - self.stern), 60)
+                top = np.array([min(self.under(x - r, y), self.under(x + r, y)) for x in X])
+                room = np.nonzero(top + T >= 2.35 * r)[0]
+                k = int(room[-1]) if len(room) else int(np.argmax(top))
+                q = min(r, (top[k] + T) / 2.3)
+                out.append((float(X[k]), float(y), -T + 1.06 * q, float(q), float(top[k])))
+            return tuple(out)
         r = {1: .31, 2: .25, 3: .23}.get(n, .20) * T * (1.0 if what == "prop" else .85)
         back = (1.35 * r + 1.9 * r) if what == "prop" else 1.6 * r
         out = []

@@ -28,7 +28,7 @@ def _winches(v):
             y = s * 6.2 * k
             parts.append(PL.tube("LAMP POST", "upper", [(-3.4 * k, y, 0), (-3.4 * k, y, 3.0)], .06, 7))
             lamps.append(F.flood(parts, f"flood.fore.{s}", (-3.4 * k + .1, y, 3.0), (.7, -s * .4, -.7), .4, .3))
-    return PL.trimmed(Model(parts, lamps=lamps, many=many))
+    return O.lean(Model(parts, lamps=lamps, many=many))
 
 
 def _winch_rooms(v):
@@ -36,7 +36,7 @@ def _winch_rooms(v):
     return ((-4.9 * k, 5.0 * k, -8.1 * k, 8.1 * k, 0, max(1.95 * k, 1.75)), (-4.7 * k, -1.6 * k, 4.0 * k, 9.8 * k, 0, 4.9 * k), (-.1, 2.0, -6.1 * k, -5.2 * k, 0, 3.8), *((-3.5 * k - .2, -3.4 * k + .5, *sorted((s * 6.0 * k, s * 6.5 * k)), 0, 3.4) for s in (1, -1)))
 
 
-WINCHES = Thing("work_winches", "Anchor winches", _winches, normal=2.8, where="fore", ships=(50, 260), weight=0, size=lambda v: (9.4 * v.scale, 17.0 * v.scale, 3.6), mass=lambda v: 34 * v.scale ** 3, far="winch", rooms=_winch_rooms,
+WINCHES = Thing("work_winches", "Anchor winches", _winches, normal=2.8, close=1.2, where="fore", ships=(50, 260), weight=0, size=lambda v: (9.4 * v.scale, 17.0 * v.scale, 3.6), mass=lambda v: 34 * v.scale ** 3, far="winch", rooms=_winch_rooms,
                 fields=(Number("scale", "Size", .4, 1.6, .05, "", True, "Bow and stern"),), auto={"scale": lambda f: float(np.clip((f["length"] / 217) ** .8, .42, 1.1))})
 
 
@@ -81,7 +81,7 @@ def _kit(v):
     parts += [PL.tube("HOSE", "rubber", [(8.0 + .1 * math.sin(3 * t), -.9 + .5 * math.sin(t), .05 + .008 * t) for t in np.linspace(0, 12, 26)], .045, 5)]
     parts += [PL.tube("LAMP POST", "yellow", [(-.12, -1.05, 0), (-.12, -1.05, 6.0)], .07, 8), PL.slab("LAMP POST FOOT", "yellow", -.32, .08, -1.25, -.85, 0, .05, 0)]
     lamps += [F.flood(parts, "flood.kit", (-.12, -1.0, 6.0), (0, -.7, -.7), .5, .38)]
-    return PL.trimmed(Model(O.merged(parts), lamps=lamps, many=K.gather(many)))
+    return O.lean(Model(O.merged(parts), lamps=lamps, many=K.gather(many)))
 
 
 KIT = Thing("work_kit", "Containers and gear of the crew", _kit, normal=2.6, where="edge", likes=.55, most=4, ships=(50, 260), weight=0, size=lambda v: (17.2, 2.9, 6.4), rooms=lambda v: ((-6.5, 8.6, -1.5, 1.5, 0, 6.6),), mass=lambda v: 22, far="white",
@@ -95,7 +95,7 @@ def _folding(v):
     _crane(q, parts, moves)
     at = E([-q.long / 2 + 1.9, min(q.wide / 2 - 1.8 + 3.0, q.beam / 2 - .15 - 5.4), 0])
     from dataclasses import replace
-    return PL.trimmed(Model([p.moved(t=-at, node=p.node) for p in O.merged(parts)], moves={n: replace(m, at=tuple(E(m.at) - at)) for n, m in moves.items()}))
+    return O.lean(Model([p.moved(t=-at, node=p.node) for p in O.merged(parts)], moves={n: replace(m, at=tuple(E(m.at) - at)) for n, m in moves.items()}))
 
 
 FOLDING = Thing("knuckle_crane", "Folding deck crane", _folding, normal=2.2, where="crane", most=3, ships=(50, 260), weight=0, size=lambda v: (3.4, 3.4, 11.0), rooms=lambda v: ((-1.25, 1.25, -1.25, 1.25, 0, 6.3), (-2.4, 2.6, -2.1, 2.1, 6.2, 11.6), (1.5, v.reach + 1.9, -1.0, 1.0, 5.2, 11.4)), mass=lambda v: 22, high=lambda v: 7.5, far="crane", over=True,

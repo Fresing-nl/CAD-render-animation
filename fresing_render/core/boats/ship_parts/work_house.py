@@ -9,7 +9,7 @@ import numpy as np
 from .. import fit as F, outfit as O, plain as PL, ship_kit as K, steel_house as S
 from ...vehicles.kit import part
 from ..cabin import ccw
-from ..model import Model
+from ..model import Model, Move
 from ..ship_frame import Field, House, Number, Option
 from .heavy_house import BRIDGE, FLOOR, _bridge as _panes, _Like
 
@@ -74,6 +74,12 @@ def _block(v, D, parts, many):
                 if n[0] > .3 and q == 0 and L > 3:                      # by the mooring winches: doors, no cabins
                     W.door(i, L * .3, .04, .4)
                     continue
+                if n[0] > .9 and q == 1 and v.floors > 3:               # the day rooms look forward: broad panes in groups of three
+                    k = max(1, int((L - 2.2) / 6.6))
+                    for c in (np.arange(k) - (k - 1) / 2) * 6.6 + L / 2:
+                        for g in (-1.75, 0, 1.75):
+                            W.window(i, c + g, z + 1.72, 1.45, 1.15, .18)
+                    continue
                 W.row(i, z + S.SILL + S.HIGH / 2, 5 + 31 * i + 7 * q, hung, step=2.65 if n[0] > .3 else 3.2)
         aft = next(i for i in range(len(W.P)) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > 5)
         if floors[0] == 0:
@@ -81,6 +87,14 @@ def _block(v, D, parts, many):
                 W.louvre(aft, s * 2 * b, z, 2.0, 1.6)
         parts += W.parts()
         many += W.many
+        if not K.light():                                               # a ledge over every floor throws the rain off; one round the block is painted
+            Q = [tuple(q) for q in W.P]
+            for q in floors:
+                z = (q + 1) * FLOOR - .10
+                if z < W.z1 - .3 or v.band != "none" and W.z0 < 1:
+                    last = z > W.z1 - .3
+                    c = m3.CrossSection([ccw(S.offset(Q, .05 if not last else .035))]) - m3.CrossSection([ccw(S.offset(Q, -.04))])
+                    parts.append(S.extruded("HOUSE LEDGE", "upper" if not last else v.band, c, z - (0 if not last else .85), z + (.07 if not last else -.12)))
     if zf < t:
         parts += S.deck_plate([(D["x1"] + .9, -w), (l - .55 * D["cut"], -w), (l + .05, -w + D["cut"]), (l + .05, w - D["cut"]), (l - .55 * D["cut"], w), (D["x1"] + .9, w)], zf + .04, .22)
         many += K.guard([(D["x1"] + 1.1, -w + .1, zf + .04), (l - .55 * D["cut"], -w + .1, zf + .04), (l - .1, -w + D["cut"], zf + .04), (l - .1, w - D["cut"], zf + .04), (l - .55 * D["cut"], w - .1, zf + .04), (D["x1"] + 1.1, w - .1, zf + .04)])
@@ -117,10 +131,7 @@ def _boats(v, D, parts, many, moves):
         if s < 0:
             M = np.diag([1.0, -1.0, 1.0])
             got = [F.outward(p.moved(M)) if not K.light() else p.moved(M) for p in got]
-            for p in got:
-                p.N = None if p.N is None else p.N
         parts += [p.moved(t=(x, s * y, 0), node=p.node) for p in got]
-        from ..model import Move
         m = mv[n]
         moves[n] = Move((x, s * (y + m.at[1]), m.at[2]), m.axis, m.how, m.lo, m.hi, title=m.title)
         if K.light():
@@ -218,7 +229,7 @@ def _roof(v, D, parts, many):
 
 
 # ------------------------------------------------------------------------------------------------- the helicopter's deck
-def helideck(at, R, foot, parts, many, lamps, wall=None):
+def helideck(at, R, foot, parts, many, lamps):
     """Eight sides, lines and letter painted on it, a net round it, green lamps at its edge, beams under it; struts from ``foot`` = [(x, y, z)] on what it stands on."""
     x, y, z = at
     a = np.arange(8) * math.pi / 4 + math.pi / 8
@@ -253,7 +264,6 @@ def helideck(at, R, foot, parts, many, lamps, wall=None):
         for dx in (-.42, .10):
             parts += [PL.tube("HELIDECK STRUT", "upper", [f, (f[0] + (x + dx * R - f[0]) * 1.0, y + s * .42 * R, z - 1.0)], .22, 14)]
         parts.append(PL.cyl("HELIDECK FOOT", "upper", (f[0], f[1], f[2] - .05), (f[0], f[1], f[2] + .12), .5, 18))
-    del wall
 
 
 def _make(v):
@@ -271,7 +281,7 @@ def _make(v):
         helideck((D["hx"], 0, D["hz"]), D["R"], [(D["l"] - 1.2, s * .36 * D["R"], z) for s in (-1, 1)] + [(D["l"] - 5.0, s * .36 * D["R"], z) for s in (-1, 1)], parts, many, lamps)
         if not K.light():                                              # the way up to it
             parts += O.cage_ladder((D["hx"] - .72 * D["R"], .55 * D["R"], z), (D["hx"] - .72 * D["R"], .55 * D["R"], D["hz"] + .1), (-1, 0, 0))
-    return PL.trimmed(Model(S._joined(parts), (), lamps, moves, [((D["l"] + .06, 0, .60 * D["front"]), (1, 0, 0), .9 * D["w"], .30 * D["front"])], (), K.gather([q for q in many if q[2]])))
+    return O.lean(Model(S._joined(parts), (), lamps, moves, [((D["l"] + .06, 0, .60 * D["front"]), (1, 0, 0), .9 * D["w"], .30 * D["front"])], (), K.gather([q for q in many if q[2]])))
 
 
 def _rooms(v):
@@ -298,5 +308,6 @@ def _front(v):
 MODULE = House("work_house", "House with boats beside it, bridge with open wings", _make, normal=1.7, places=("fore",), ships=(80, 260), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)), front=_front,
                roof=lambda v: (plan(v)["x0"] + .3, plan(v)["x1"] - 2.3, plan(v)["hb"] - .4, top(v) + BRIDGE + .58), eye=lambda v: (plan(v)["x1"], top(v) + 1.8), high=lambda v: .45 * total(v), mass=lambda v: .095 * v.long * v.wide * top(v) + 60,
                fields=(Number("floors", "Floors with the bridge", 3, 9, 1, "", True, G), Number("wide", "Breadth", 12, 50, .1, "m", True, G), Number("long", "Length", 14, 40, .1, "m", True, G),
-                       Field("heli", "Helicopter deck over the bow", (Option("yes", "Yes"), Option("no", "No", .8)), True, G)),
+                       Field("heli", "Helicopter deck over the bow", (Option("yes", "Yes"), Option("no", "No", .8)), True, G),
+                       Field("band", "Stripe round the top of the house", (Option("crane", "In the cranes' colour"), Option("none", "None"), Option("hull", "In the hull's colour")), True, G)),
                auto={"floors": lambda f: 6, "wide": lambda f: min(f["wide"], .66 * f["beam"]), "long": lambda f: float(np.clip(f["bed"] - 3.2, 16, 34))})

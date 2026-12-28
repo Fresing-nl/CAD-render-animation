@@ -3,6 +3,7 @@ and through a camera fitted to a photo, for the comparison ``tasks/0890/SHIP-WAY
 
     ~/venv/bin/python tools/ship_pictures.py --design heavy_transport --out <folder> --shots bow,side,stern --width 1200
     … --shots all | --set '{"load": "jacket", "length": 173}' | --level near | --scheme BLUE | --samples 32 | --size 0.5 (a quick look)
+    … --pose '{"leg": -45}' --lift 9      (parts of that name, all of them, so many metres up or down; the ship so many metres higher: she stands on her legs)
     … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit     (several at once: {"<name>": {…, "look": "dusk"}, …})
 
 A shot = (place, aim, lens in mm, look, what she carries or shows): ``SHOTS`` by the ship's own sizes. Water, foam and sky are this tool's own, not the app's sea.
@@ -359,6 +360,11 @@ def render(a):
                 B.remove(scene, root)
             lit = look == "dusk"
             root = B.add(scene, {**base, "state": "UNDER_WAY" if lit else "AUTO"}, (0, 0, 0), level=a.level, lights=lit)
+            root.location.z += a.lift
+            for o in root.children_recursive:
+                for k, v_ in json.loads(a.pose).items():
+                    if str(o.get(B.PART, "")).rstrip("0123456789").rstrip("_") == k:
+                        o.location.z += v_
             m = lay.hull_put.v
             f = FR.form(m)
             G = f.solid((30, 80)).to_mesh64()
@@ -385,9 +391,9 @@ def render(a):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for n, d in (("design", "heavy_transport"), ("out", None), ("shots", "bow"), ("level", "close"), ("scheme", ""), ("boat", ""), ("set", "{}"), ("cam", ""), ("look", ""), ("name", ""), ("suffix", ""), ("shapes", "")):
+    for n, d in (("design", "heavy_transport"), ("out", None), ("shots", "bow"), ("level", "close"), ("scheme", ""), ("boat", ""), ("set", "{}"), ("cam", ""), ("look", ""), ("name", ""), ("suffix", ""), ("shapes", ""), ("pose", "{}")):
         p.add_argument("--" + n, default=d, required=d is None)
-    for n, d in (("dirt", .35), ("shape", .5625), ("size", 1.0), ("sun", -42.0), ("exposure", 0.0)):
+    for n, d in (("dirt", .35), ("shape", .5625), ("size", 1.0), ("sun", -42.0), ("exposure", 0.0), ("lift", 0.0)):
         p.add_argument("--" + n, type=float, default=d)
     for n, d in (("width", 1400), ("samples", 32), ("quality", 88)):
         p.add_argument("--" + n, type=int, default=d)

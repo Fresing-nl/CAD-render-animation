@@ -66,7 +66,7 @@ def _tube(v, parts):
     parts.append(part("LEG", "leg", V, T, 30))
     if not v.close:
         for z in zs:
-            parts += [F.cyl("LEG HOLE", "dark", (s * (r - .02), 0, z0 + z), (s * (r + .015), 0, z0 + z), .30, 6) for s in (-1, 1)] + [F.cyl("LEG HOLE", "dark", (0, s * (r - .02), z0 + z + 2), (0, s * (r + .015), z0 + z + 2), .30, 6) for s in (-1, 1)]
+            parts += [O.disc("LEG HOLE", "dark", (s * (r + .015), 0, z0 + z), (s, 0, 0), .30, 6) for s in (-1, 1)] + [O.disc("LEG HOLE", "dark", (0, s * (r + .015), z0 + z + 2), (0, s, 0), .30, 6) for s in (-1, 1)]
         return
     for m in range(10, int(v.long) - 6, 10):                            # how much of it is below her: metres from its foot
         for a in (.79, 2.36, 3.93, 5.5):
@@ -125,7 +125,7 @@ def _top(v, parts, lamps):
         if not K.light():
             a = np.linspace(0, 2 * math.pi, 13)
             parts += O.railing([((r - .15) * math.cos(q), (r - .15) * math.sin(q), z + .1) for q in a], 1.05, 1.6)
-            parts += [PL.tube("LEG DAVIT", "yellow", [(.3 * r, 0, z + .1), (.3 * r, 0, z + 1.9), (r + .7, 0, z + 2.2)], .07, 8)]
+            parts += [PL.tube("LEG DAVIT", "yellow", [(.3 * r, 0, z + .1), (.3 * r, 0, z + 1.9), (r + .2, 0, z + 2.2)], .07, 8)]
     else:
         parts += [K.plate("LEG LID", "winch", [(.8 * r * math.cos(a), .8 * r * math.sin(a)) for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)], z - .1, z)]
     parts.append(PL.tube("LAMP POLE", "white", [(-.3 * r, 0, z), (-.3 * r, 0, z + 1.6)], .05, 6))
@@ -205,7 +205,7 @@ def _leg(v):
     n = len(parts)
     _house(v, parts, many, lamps)
     z0, z1 = _ends(v)
-    return PL.trimmed(Model([*O.merged(parts[:n]), *O.merged(parts[n:])], lamps=lamps, moves={"leg": Move((0, 0, 0), (0, 0, 1), "slide", -(z1 - v.jack - 3), 0.0, title="Leg")}, many=K.gather(many)))
+    return O.lean(Model([*O.merged(parts[:n]), *O.merged(parts[n:])], lamps=lamps, moves={"leg": Move((0, 0, 0), (0, 0, 1), "slide", -(z1 - v.jack - 3), 0.0, title="Leg")}, many=K.gather(many)))
 
 
 def _spots(v, room):
@@ -232,7 +232,7 @@ def _holes(v):
     return (-r, r, -r, r, z - 2, 1.0), (-R, R, -R, R, z - 2, z + SPUD + .25)
 
 
-LEGS = Thing("work_legs", "Legs with jacking houses", _leg, normal=2.6, where="through", ships=(70, 190), weight=0, asks=("tall", "draught"), spots=_spots, size=lambda v: (2 * _half(v)[0] + .3, 2 * _half(v)[1] + .4, v.jack), far="casing", rooms=_rooms, holes=_holes, gives=("leg",),
+LEGS = Thing("work_legs", "Legs with jacking houses", _leg, normal=2.6, close=1.8, where="through", ships=(70, 190), weight=0, asks=("tall", "draught"), spots=_spots, size=lambda v: (2 * _half(v)[0] + .3, 2 * _half(v)[1] + .4, v.jack), far="casing", rooms=_rooms, holes=_holes, gives=("leg",),
              holds=lambda v: (_r(v) * 1.04 + .1, *_half(v), v.jack + .06), mass=lambda v: .034 * v.across ** 2 * v.long * (1.0 if v.kind == "round" else .55) + .16 * 4 * _half(v)[0] * _half(v)[1] * v.jack * .5, high=lambda v: .5 * (v.long / 2 - _down(v)) + .25 * v.jack,
              fields=(Field("count", "How many", (Option("4", "4 legs"), Option("6", "6 legs", .4)), True, G), Field("kind", "Legs", (Option("round", "Round tubes with holes"), Option("lattice", "Lattice with racks", .6)), True, G),
                      Field("tone", "Jacking houses", (Option("hull", "In her side's colour"), Option("white", "White", .5), Option("crane", "In the cranes' colour", .15)), True, G),

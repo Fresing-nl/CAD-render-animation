@@ -5,7 +5,7 @@ import math
 import manifold3d as m3
 import numpy as np
 
-from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
+from .. import fit as F, outfit as O, plain as PL, ship_kit as K, steel_house as S
 from ..hull import arrays
 from ..model import Model
 from ..ship_form import One, painted
@@ -132,7 +132,7 @@ def _make(v):
                 parts += _stripe(f, tree, main.z - .75 - h, main.z - .75, f.stern + .035 * f.length, x1, s, v.trim) + _stripe(f, tree, main.z - .75 - h, main.z - .75, x1 + .022 * f.length, x1 + .030 * f.length, s, v.trim) + _stripe(f, tree, main.z - .75 - h, main.z - .75, x1 + .038 * f.length, x1 + .043 * f.length, s, v.trim)
     z = .52 * main.z + .3
     logo = [((-.12 * f.length, s * f.side(-.12 * f.length, z), z), (0, s, 0), .17 * f.length, .50 * main.z) for s in (1, -1)]
-    return PL.trimmed(Model(parts, whole, lamps, {}, logo, (), K.gather(many)))
+    return O.lean(Model(parts, whole, lamps, {}, logo, (), K.gather(many)))
 
 
 def _form(v):

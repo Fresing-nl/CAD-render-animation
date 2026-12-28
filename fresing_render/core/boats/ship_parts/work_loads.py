@@ -124,7 +124,7 @@ def _turbines(v):
             parts += [p.moved(t=c) for p in nacelle(LJ)]
             if not K.light():
                 parts += [PL.rbox("NACELLE STAND", "yellow", (.55 * LJ, .5, .5), (x, y + q * .13 * LJ, .28), .03, 1) for q in (-1, 1)]
-    return PL.trimmed(Model(O.merged(parts)))
+    return O.lean(Model(O.merged(parts)))
 
 
 def _turbine_rooms(v):
@@ -179,7 +179,7 @@ def _piles(v):
     for j in range(D["m"]):
         rt, h = D["rt"], D["ht"]
         parts += transition((B - .6 - rt, (j - (D["m"] - 1) / 2) * (2 * rt + 1.8), 0), rt, h)
-    return PL.trimmed(Model(O.merged(parts)))
+    return O.lean(Model(O.merged(parts)))
 
 
 def transition(at, r, h) -> list:

@@ -367,7 +367,7 @@ def _crane(v):
     h = tuple(_spin(v, D["hinge"]))
     ax = tuple(_spin(v, (0, -1.0, 0)))
     moves = {"crane_slew": Move((0, 0, D["z1"]), (0, 0, 1), "turn", -180, 180, title="Crane: slew"), "crane_boom": Move(h, ax, "turn", -v.rise, 82 - v.rise, on="crane_slew", title="Crane: boom")}
-    return PL.trimmed(Model(O.merged([*parts, *move]), lamps=lamps, moves=moves, logo=[(tuple(_spin(v, (-.75 * D["R"], s * (1.26 * D["R"] + .12), D["z1"] + 1.6 * D["k"]))), tuple(_spin(v, (0, s, 0))), .9 * D["R"], 1.6 * D["k"]) for s in (1, -1)]))
+    return O.lean(Model(O.merged([*parts, *move]), lamps=lamps, moves=moves, logo=[(tuple(_spin(v, (-.75 * D["R"], s * (1.26 * D["R"] + .12), D["z1"] + 1.6 * D["k"]))), tuple(_spin(v, (0, s, 0))), .9 * D["R"], 1.6 * D["k"]) for s in (1, -1)]))
 
 
 def _around(v, x0, x1, y0, y1, z0, z1, e) -> list:
@@ -454,8 +454,8 @@ OWN = (Number("lift", "Lifts", 200, 6000, 50, "t", True, G), Number("reach", "Bo
        Field("hook", "On the hook", (Option("none", "Nothing"), Option("tower", "Turbine tower", 0), Option("nacelle", "Turbine head", 0)), True, G))
 AUTO = {"lift": _lift, "reach": _reach, "high": _high, "rise": _rise, "turn": _turn}
 SIDES = Field("stand", "Stands", (Option("starboard", "Starboard side"), Option("port", "Port side")), True, G)
-LEG_CRANE = Thing("leg_crane", "Big crane round a leg", _crane, normal=2.6, where="crane", most=1, rides=True, ships=(70, 190), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2 * _ring(v), 2 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
+LEG_CRANE = Thing("leg_crane", "Big crane round a leg", _crane, normal=2.6, close=1.5, where="crane", most=1, rides=True, ships=(70, 190), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2 * _ring(v), 2 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
                   needs=(("leg", "Big crane round a leg: she has no legs"),), mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(SIDES, Field("end", "Which leg", (Option("aft", "The hindmost"), Option("fore", "The foremost", 0)), True, G), *OWN), auto=AUTO)
-TUB_CRANE = Thing("tub_crane", "Big crane on its tub", _crane, normal=2.6, where="crane", most=2, ships=(70, 260), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2.3 * _ring(v), 2.3 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
+TUB_CRANE = Thing("tub_crane", "Big crane on its tub", _crane, normal=2.6, close=1.5, where="crane", most=2, ships=(70, 260), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2.3 * _ring(v), 2.3 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
                   mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(_stand("starboard"), X, *OWN), auto=AUTO)
 MODULES = (LEG_CRANE, TUB_CRANE)

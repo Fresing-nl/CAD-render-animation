@@ -10,6 +10,7 @@ import math
 import manifold3d as m3
 import numpy as np
 
+from ..vehicles import kit
 from ..vehicles.kit import Part, join, part, revolve
 from . import fit as F, plain as PL, ship_kit as K
 from .cabin import ccw
@@ -402,3 +403,34 @@ def wheelhouse(x0, x1, half, z0, z1, wing=None, back=None, people=2) -> list:
         s = 1 if y > 0 else -1
         o += [PL.rbox("WING DESK", "gear", (.6, .55, 1.0), (x1 - 1.1, y - s * .55, zf + .5), .04, 1), PL.slab("SCREEN", "screen_green", x1 - 1.35, x1 - .87, y - s * .55 - .18, y - s * .55 + .18, zf + 1.005, zf + 1.015, 0), PL.rbox("DESK LEVER", "steel", (.05, .05, .18), (x1 - 1.0, y - s * .75, zf + 1.09), .015, 1)]
     return merged(o)
+
+
+# ------------------------------------------------------------------------------------------------- at Normal
+def disc(name, mat, at, out, r, n=8, node="body"):
+    """A flat round patch at ``at`` that looks along ``out``: a hole seen from far away."""
+    at, d = E(at, float), E(out, float) / np.linalg.norm(out)
+    u = np.cross([0, 0, 1.0], d) if abs(d[2]) < .9 else E([1.0, 0, 0])
+    u /= np.linalg.norm(u)
+    w = np.cross(d, u)
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    return part(name, mat, at + r * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * w), E([(0, i, i + 1) for i in range(1, n - 1)]), 30, node)
+
+
+AWAY = ("LIFEBUOY", "CRANE BOLT", "CRANE GRILLE", "CRANE HOSE", "SLINGS", "HOSE", "ROPE BIGHT", "ROPE COIL", "LEG PIN CYLINDER", "LAMP SHELF", "AERIAL FOOT", "TOWER DOOR", "TOWER STAND FOOT", "PILE SEAM", "NACELLE BLADE ROOT", "BLADE ROOT", "SCREEN", "RAFT CRADLE", "LADDER STEP",
+        "LAMP BRACKET", "CRANE PIN", "DECK PIPE", "MOORING LINE")
+FEWER = {"LAMP": .42, "VENT": .6, "RADAR": .5, "DOME": .6, "LEG HEAD": .5, "CRANE SHEAVE": .4, "HOOK": .5, "CRANE DRUM": .5, "CHOCK": .5, "TOWER FLANGE": .4, "TOWER COVER": .5, "NACELLE HUB": .4, "MAST CROWN": .5, "MAST": .6, "LIFEBOAT": .6, "BASKET": .5, "RACK": .4, "BOTTLE": .5,
+         "CHAIN": .5, "DRAUGHT MARKS": .6, "CRANE BOOM ROPE": .5, "HOIST ROPE": .6, "CRANE STAY": .6, "LADDER": .5, "TRANSITION": .7, "BOAT LANDING": .6, "RAILING": .7}
+
+
+def lean(m):
+    """A finished model as Normal wants it (``plain.trimmed``), its small things coarser still: a work ship is full of them."""
+    if not PL.plain():
+        return m
+    out = []
+    for p in m.parts:
+        if p.name in AWAY and not p.lamp:
+            continue
+        f = next((q for n, q in FEWER.items() if p.name.startswith(n)), 1.0)
+        out.append(kit.thinned(p, f) if f < 1 and len(p.T) > 60 else p)
+    m.parts = out
+    return PL.trimmed(m)

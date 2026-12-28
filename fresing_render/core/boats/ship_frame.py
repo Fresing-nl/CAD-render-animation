@@ -54,6 +54,7 @@ class Part(Module):
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
     normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
+    close: float = 1.0                  # the same at Close-up
 
 
 @dataclass(frozen=True)
@@ -313,7 +314,7 @@ def slim(parts, most: int) -> list:
 def may(p, level: str) -> int:
     """The triangles one shape of this module may have, before its share of what the ship has to spare."""
     k = LEVELS.index(level)
-    return int(BUDGET[p.kind][k] * (getattr(p.module, "normal", 1.0) if k == 1 else 1))
+    return int(BUDGET[p.kind][k] * (getattr(p.module, "normal", 1.0) if k == 1 else getattr(p.module, "close", 1.0) if k == 0 else 1))
 
 
 def share(pieces: list, level: str, count=None) -> float:
