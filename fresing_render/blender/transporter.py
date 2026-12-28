@@ -27,7 +27,7 @@ from ..core import heavy_drive as H
 from ..core import heavy_ride as R
 from ..core import vehicles as core
 from ..core.vehicles import assembly, spec as SP, spmt, spmt_frame as F
-from . import build, drive as DR, lamps, vehicle_pieces as pieces, vehicles as V
+from . import build, drive as DR, lamps, vehicle_loads, vehicle_pieces as pieces, vehicles as V
 
 KIND = H.KIND
 WHEELS = "wheels"                   # the wheels' object: vehicles.PART
@@ -453,24 +453,26 @@ def let_drive(scene, root):
     bad = SP.problems(sp)
     if bad:
         raise ValueError(bad[0])
-    if root.type == "EMPTY":
-        bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
-        new = root
-    else:
-        new = bpy.data.objects.new("FR", None)
-        V._collection(scene).objects.link(new)
-        for k in root.keys():
-            new[k] = root[k]
-        new.matrix_world = root.matrix_world
-        name = root.name
-        bpy.data.batch_remove(lamps._family(root))
-        new.name = name
-    new.empty_display_size = .5
-    new[build.PROP_KIND], new[build.PROP_UID] = "assembly", f"vehicle {new.name}"
-    _make_parts(scene, new)
-    _painted(scene, new, sp)
-    lamps.add(scene, new, sp["state"], seed=SP.draw(sp["seed"], "flash", new.name))
-    V.tidy()
+    with vehicle_loads.aside(root) as instead:                         # task 0931: what stands on it is not of its parts
+        if root.type == "EMPTY":
+            bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
+            new = root
+        else:
+            new = bpy.data.objects.new("FR", None)
+            V._collection(scene).objects.link(new)
+            for k in root.keys():
+                new[k] = root[k]
+            new.matrix_world = root.matrix_world
+            name = root.name
+            bpy.data.batch_remove(lamps._family(root))
+            new.name = name
+            instead[name] = new
+        new.empty_display_size = .5
+        new[build.PROP_KIND], new[build.PROP_UID] = "assembly", f"vehicle {new.name}"
+        _make_parts(scene, new)
+        _painted(scene, new, sp)
+        lamps.add(scene, new, sp["state"], seed=SP.draw(sp["seed"], "flash", new.name))
+        V.tidy()
     it = items(scene).add()
     it.name, it.top = _free(scene, new.name), new
     it["height"] = machine(new)[0].height

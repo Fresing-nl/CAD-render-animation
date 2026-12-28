@@ -758,15 +758,16 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
 
 def remove(scene, *roots, shapes: bool = True) -> None:
     """Take vehicles with their lamps' lights and logos out of the project; a shape goes when nobody else uses it (``shapes`` False: call
-    ``tidy()`` once the next ones stand there, they may use the same)."""
-    from . import tree_maps
-    with tree_maps.operation(reads=True):
-        gone = [o for root in roots for o in lamps._family(root)]
+    ``tidy()`` once the next ones stand there, they may use the same). What the user put on them stays where it stands, let loose, and one line
+    names it (task 0931)."""
+    from . import vehicle_loads
+    gone, loose = vehicle_loads.let_go(scene, roots)
     if not gone:
         return
     bpy.data.batch_remove(gone)
     if shapes:
         tidy()
+    vehicle_loads.tell(loose)
 
 
 def set_state(root, state: str) -> None:
