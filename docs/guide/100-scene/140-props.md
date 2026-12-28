@@ -22,6 +22,8 @@ Ten vans, ten bolts, ten pallets: tick **Keep open** and you open the window onc
 4. **Ctrl+Z** takes the last one back and you go on placing. Each thing is one step.
 5. **Esc** (or a right-click) stops; **Esc** once more closes the window.
 
+<img class="shot" src="img/keep_open.jpg" alt="Trucks put down one after another, the page of the vehicles open beside the view">
+
 For vehicles, tick **Each next one at random** too: each next one is another one, and what you locked stays the same.
 
 In a project with more than 3,000 objects what you clicked waits a moment, so that the next one can hang on the mouse at once. It is drawn at its
