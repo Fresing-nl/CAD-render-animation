@@ -67,6 +67,10 @@ def floor(v):
     b.add(rbox("FLOOR", "grey", (L, 1.20, .035), (-L / 2, 0, z - .0175), 0, 0) if b.near else flat("FLOOR", "grey", [(0, -.6, z), (0, .6, z), (-L, .6, z), (-L, -.6, z)]))
     if z - .04 - v.skirt > .06:
         b.add(rbox("UNDERBODY", "chassis", (L, 1.10, z - .04 - v.skirt - .02), (-L / 2, 0, (z - .04 + v.skirt + .02) / 2), 0, 0))
+    if v.riser and b.near:                                                                     # where it steps up behind a door: the wall of the step on both sides of the gangway
+        for y0, y1 in ((.55, v.half - .03), (-v.half + .03, -.55)):
+            Q = [(-.002, y0, v.riser - .03), (-.002, y1, v.riser - .03), (-.002, y1, z), (-.002, y0, z)]
+            b.add(flat("FLOOR RISER", "grey", Q), flat("FLOOR RISER", "chassis", [(-.006, *q[1:]) for q in Q][::-1]))
     return b.done()
 
 
@@ -116,6 +120,6 @@ def wheel(v):
 
 
 MODULES = (
-    Shape("roof", "Roof", roof, asks=("length", "half", "edge", "roof_z", "fairing")), Shape("floor", "Floor", floor, asks=("length", "floor_z", "skirt")), Shape("deck", "Upper deck", deck, asks=("length", "half", "upper_z")),
+    Shape("roof", "Roof", roof, asks=("length", "half", "edge", "roof_z", "fairing")), Shape("floor", "Floor", floor, asks=("length", "half", "floor_z", "skirt", "riser")), Shape("deck", "Upper deck", deck, asks=("length", "half", "upper_z")),
     Shape("axle", "Axle", axle, asks=("axle_z", "driven", "twin", "track")), Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin")),
 )

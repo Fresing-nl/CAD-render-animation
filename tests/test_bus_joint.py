@@ -193,3 +193,26 @@ def test_words_stand_behind_the_glass_and_on_the_paint(floor):
         for x, y, z in P[::max(1, len(P) // 40)]:
             hit = skin[on].ray_cast((k * 30, y, z), (-k, 0, 0))[0]
             assert hit is not None and lo < k * (x - hit.x) < hi, (on, x, y, z, hit)
+
+
+def test_no_daylight_falls_through_the_floor_at_the_second_door():
+    """Where the floor steps up there is a wall as wide as the bus, and the step inside a door meets the floor on both sides (seen on a picture: a bright patch in the bus's shadow)."""
+    from mathutils.bvhtree import BVHTree
+    lay = bus("regional", length="l3")
+    V_, T_, n = [], [], 0
+    for p in lay.pieces():
+        for q in drawn(p).parts if p.kind in ("floor", "side", "door") else ():
+            if "GLASS" not in q.name:
+                P = q.V * [*p.turn, 1] + np.array(p.at)
+                V_.append(P), T_.append((q.T if p.turn[0] * p.turn[1] > 0 else q.T[:, ::-1]) + n)
+                n += len(P)
+    tree = BVHTree.FromPolygons(np.concatenate(V_).tolist(), np.concatenate(T_).tolist())
+    low, high = lay.level.floor, lay.level.floor_rear
+    for y in (-1.15, -.9, -.65, 0, .65, .9, 1.15):
+        for z in np.linspace(low + .02, high - .02, 5):
+            hit = tree.ray_cast((lay.x_step + .10, y, z), (-1, 0, 0))[0]
+            assert hit is not None and abs(hit.x - lay.x_step) < .07, (y, z, hit)
+    g = next(g for g in lay.gaps if g.slot == "middle")
+    for x in np.arange(g.x1 - .05, g.x0 + .05, .004):
+        hit = tree.ray_cast((float(x), lay.s * .9, .02), (0, 0, 1))[0]
+        assert hit is not None and hit.z < high + .01, (x, hit)

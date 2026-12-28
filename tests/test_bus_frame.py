@@ -149,7 +149,7 @@ def test_random_buses(part):
 
 
 # --------------------------------------------------------------------------------------------- the shapes
-FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "belt": .685, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
+FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "belt": .685, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "riser": .37, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
         "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True),
         "bumper": "strips", "shell": "body", "sweep": 1.25, "vent": True, "last": False, "foot": (-.21, 1.115, 2.755), "room": (-.40, .40, -.96, .96, .70, 1.32), "nth": 1, "words": "12 Hafen", "plane": ((0.0, 0.0, 2.8), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),

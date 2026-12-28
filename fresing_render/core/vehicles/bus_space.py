@@ -845,7 +845,7 @@ class Layout(TS.Layout):
             self.in_sections(b.x0, b.x1, lambda x, d: put(shape["roof"], {"length": d}, (x, 0, 0), 1, n, "roof"))
             cut = [b.x0, *(q for q in (self.x_cab, self.x_step if L.floor_rear else None) if q is not None and b.x1 < q < b.x0), b.x1]
             for a, c in zip(cut, cut[1:]):
-                self.in_sections(a, c, lambda x, d: put(shape["floor"], {"length": d, "floor_z": self.floor_at(x - d / 2)}, (x, 0, 0), 1, n, "floor"))
+                self.in_sections(a, c, lambda x, d: put(shape["floor"], {"length": d, "floor_z": self.floor_at(x - d / 2), "riser": L.floor if self.x_step is not None and abs(x - self.x_step) < .002 else 0.0}, (x, 0, 0), 1, n, "floor"))
                 self.in_sections(a, c, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": self.floor_at(x - d / 2), "ceiling": round((L.upper - .06 if L.upper else L.edge) - .004 - self.floor_at(x - d / 2), 3)}, (x, 0, 0), 1, n, "inside"))
             if L.upper:
                 self.in_sections(b.x0, b.x1, lambda x, d: put(shape["deck"], {"length": d}, (x, 0, 0), 1, n, "floor"))

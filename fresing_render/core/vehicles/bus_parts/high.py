@@ -95,6 +95,8 @@ def lower_flap(v):
         b.sheet("SIDE PANEL", "body", box(0, -L, top, v.z1, 0, 1), bow=.0012)
     markers(b, v, "flap")
     hung(b, v, top)
+    for x in (-.014, -L + .014) if b.near else ():                      # a thin post behind each joint: no daylight through it
+        b.add(rbox("HOLD POST", "chassis", (.027, .020, top - v.z0 - .03), (x, v.half - .050, (top + v.z0) / 2 + .01), 0, 0))
     inner(b, v)
     return b.done()
 
