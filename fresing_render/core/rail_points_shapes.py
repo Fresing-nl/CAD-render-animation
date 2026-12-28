@@ -16,6 +16,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from . import rail_bed as RB
 from . import rail_shapes as S
 from . import rail_types as RT
 from .rail_shapes import Shape, _box, _hex, _loft, _prism, _turned, _wire
@@ -26,6 +27,7 @@ PLATE_LONG = 1.0                                  # m a "plate" is made long (ac
 BEAMS = 4                                         # timber variants
 THINGS = ("machine", "lever", "post", "cabinet", "lid", "derailer", "stop_rails", "stop_frame", "stop_block", "stop_sand", "stop_shoes",
           "stop_timber")
+RIM = RB.Table.RIM
 STOPS = ("rails", "timber", "frame", "block", "sand", "shoes")
 REACH_LEVER = math.radians(116)                   # how far a hand lever swings
 HIGH_LAMP = 0.62                                  # m a lantern's middle stands above the rails' tops
@@ -224,13 +226,13 @@ def _lid(r: RT.Rail, level: str) -> Shape:
     """A tram turnout's machine is under the street: an iron lid beside the rails, level with the paving."""
     out = Shape()
     z = -0.0035
-    out.add(*_box(-0.46, 0.46, -0.31, 0.31, z - 0.08, z + 0.0005), "steel")
+    out.add(*_box(-0.46, 0.46, -0.31, 0.31, z - 0.08, z + 0.0005), "black")
     if level == "mid":
         return out
     for i in range(-7, 8):                                 # ribs, so nobody slips
         for j in range(-4, 5):
             if (i + j) % 2 == 0:
-                out.add(*_box(0.058 * i - 0.022, 0.058 * i + 0.022, 0.064 * j - 0.008, 0.064 * j + 0.008, z, z + 0.004), "steel")
+                out.add(*_box(0.058 * i - 0.022, 0.058 * i + 0.022, 0.064 * j - 0.008, 0.064 * j + 0.008, z, z + 0.004), "black")
     return out
 
 
@@ -550,7 +552,7 @@ def pit(kind: str, long: float, travel: float = 0.0, level: str = "close") -> Sh
     out = Shape()
     if kind == "table":
         n = 32 if level == "mid" else 96
-        r0, deep = 0.5 * long + 0.06, -1.62
+        r0, deep = 0.5 * long + RB.Table.WALL, -RB.Table.DEEP[kind]
         ring = 0.5 * long - 0.45
         rail = [(ring + 0.036, -0.99), (ring + 0.036, -0.955), (ring - 0.036, -0.955), (ring - 0.036, -0.99)]
         a = 2 * math.pi * np.arange(n) / n
@@ -561,8 +563,8 @@ def pit(kind: str, long: float, travel: float = 0.0, level: str = "close") -> Sh
             i, j = np.meshgrid(np.arange(n), np.arange(k - 1), indexing="ij")
             q = ((i * k + j).ravel(), (((i + 1) % n) * k + j).ravel(), (((i + 1) % n) * k + j + 1).ravel(), (i * k + j + 1).ravel())
             out.add(R.reshape(-1, 3), np.stack(q, 1), mat, smooth)
-        band([(r0 + 0.55, -0.30), (r0 + 0.55, -0.045)], "concrete")                              # the coping round it
-        band([(r0 + 0.55, -0.045), (r0, -0.045)], "concrete")
+        band([(r0 + RIM, deep), (r0 + RIM, -0.045)], "concrete")                              # the coping round it
+        band([(r0 + RIM, -0.045), (r0, -0.045)], "concrete")
         band([(r0, -0.045), (r0, -1.05)], "concrete")
         band([(r0, -1.05), (ring - 0.35, -1.05)], "concrete")
         band([(ring - 0.35, -1.05), (ring - 0.35, deep + 0.14)], "concrete")
@@ -571,13 +573,16 @@ def pit(kind: str, long: float, travel: float = 0.0, level: str = "close") -> Sh
         band([rail[1], rail[2]], "steel")
         band([rail[2], rail[3], (ring - 0.012, -0.99), (ring - 0.012, -1.02), (ring - 0.07, -1.035), (ring - 0.07, -1.05)], "steel")
         return out
-    e, w0, w1 = 0.5 * long + 0.08, -3.4, travel + 3.4
-    deep = -0.86
+    e, w0, w1 = 0.5 * long + RB.Table.WALL, -RB.Table.BESIDE, travel + RB.Table.BESIDE
+    deep = -RB.Table.DEEP[kind]
     out.add([(-e, w0, deep), (e, w0, deep), (e, w1, deep), (-e, w1, deep)], [[0, 1, 2, 3]], "concrete")
     for (x0, y0), (x1, y1) in (((-e, w0), (-e, w1)), ((e, w1), (e, w0)), ((-e, w1), (e, w1)), ((e, w0), (-e, w0))):
-        d = np.array([y1 - y0, -(x1 - x0)]) / math.hypot(x1 - x0, y1 - y0) * -0.35
+        d = np.array([y1 - y0, -(x1 - x0)]) / math.hypot(x1 - x0, y1 - y0) * -RIM
         out.add([(x0, y0, deep), (x1, y1, deep), (x1, y1, -0.045), (x0, y0, -0.045)], [[0, 1, 2, 3]], "concrete")
-        out.add([(x0, y0, -0.045), (x1, y1, -0.045), (x1 + d[0], y1 + d[1], -0.045), (x0 + d[0], y0 + d[1], -0.045)], [[0, 1, 2, 3]], "concrete")
+        s_ = np.array([x1 - x0, y1 - y0]) / math.hypot(x1 - x0, y1 - y0) * RIM           # round the corners too
+        a0, a1 = np.array([x0, y0]) + d - s_, np.array([x1, y1]) + d + s_
+        out.add([(x0, y0, -0.045), (x1, y1, -0.045), (*a1, -0.045), (*a0, -0.045)], [[0, 1, 2, 3]], "concrete")
+        out.add([(*a0, -0.045), (*a1, -0.045), (*a1, deep), (*a0, deep)], [[0, 1, 2, 3]], "concrete")
     n = max(2, int(round(long / 6.0)) + 1)
     for x in np.linspace(-0.5 * long + 1.0, 0.5 * long - 1.0, n):
         out.add(*_box(x - 0.036, x + 0.036, w0 + 0.05, w1 - 0.05, deep, deep + 0.035, 0.004), "steel")

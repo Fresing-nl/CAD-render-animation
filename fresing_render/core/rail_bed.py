@@ -63,6 +63,64 @@ def section(track: N.Laid) -> Section:
     return Section(crown, top, foot, down, foot + PATH)
 
 
+@dataclass(frozen=True)
+class Table:
+    """A turntable or a traverser: the bridge's middle at its first track (``z`` = its rails' tops), the way that track runs, the
+    bridge's length and where it stands for every track (radians, or metres to the left)."""
+    id: str
+    kind: str
+    x: float
+    y: float
+    z: float
+    h: float
+    long: float
+    where: tuple
+
+    WALL = 0.06             # m from the bridge's end to the pit's wall
+    RIM = 1.0               # m of coping round it
+    DEEP = {"table": 1.62, "traverser": 0.86}
+    BESIDE = 3.4            # m a traverser's pit goes on beside its outermost tracks
+    LEVEL = 2.5             # m of level ground round the rim
+
+    def out(self, X, Y):
+        """m outside the pit's wall (below 0 inside)."""
+        dx, dy = X - self.x, Y - self.y
+        if self.kind == "table":
+            return np.hypot(dx, dy) - 0.5 * self.long - self.WALL
+        c, s = math.cos(self.h), math.sin(self.h)
+        u, v = np.abs(dx * c + dy * s) - 0.5 * self.long - self.WALL, dy * c - dx * s
+        lo, hi = min(self.where) - self.BESIDE, max(self.where) + self.BESIDE
+        v = np.maximum(lo - v, v - hi)
+        return np.where((u > 0) & (v > 0), np.hypot(u, v), np.maximum(u, v))
+
+    def box(self, more: float) -> tuple:
+        if self.kind == "table":
+            q = 0.5 * self.long + more
+            return self.x - q, self.y - q, self.x + q, self.y + q
+        c, s, e = math.cos(self.h), math.sin(self.h), 0.5 * self.long + more
+        p = [(self.x + u * c - v * s, self.y + u * s + v * c) for u in (-e, e)
+             for v in (min(self.where) - self.BESIDE - more, max(self.where) + self.BESIDE + more)]
+        return min(q[0] for q in p), min(q[1] for q in p), max(q[0] for q in p), max(q[1] for q in p)
+
+
+def tables(w: N.Worked) -> list:
+    out = []
+    for i, n in w.nodes.items():
+        if n.shape not in ("table", "traverser") or not n.ports:
+            continue
+        ways = [w.tracks[f"{i}/{k}"] for k in range(len(n.ports))]
+        mids = np.array([t.at(np.array([0.5 * t.length])).mid[0] for t in ways])
+        h = float(ways[0].line.start[2])
+        if n.shape == "table":
+            x, y = n.at[:2]
+            where = tuple(float(L.wrap(t.line.start[2] - h)) for t in ways)
+        else:
+            x, y = mids[0, :2]
+            where = tuple(float((q[1] - y) * math.cos(h) - (q[0] - x) * math.sin(h)) for q in mids)
+        out.append(Table(i, "table" if n.shape == "table" else "traverser", float(x), float(y), float(mids[:, 2].mean()), h, float(n.row.long), where))
+    return out
+
+
 class _Bed:
     """One track as the stamp uses it: its section, boxes, their reach, the stretches without ground."""
 
@@ -125,9 +183,10 @@ class Rails(T.Stamp):
     id: str = "rails"
     order = 36                       # after the roads and their junctions, before bumps, yards, water and the pad
     keep_near = True
+    ROUND = 14.0                     # m round a turntable's pit that may change
 
     def __post_init__(self):
-        self._text, self._worked, self._beds, self._ground = None, None, [], None
+        self._text, self._worked, self._beds, self._tables, self._ground = None, None, [], [], None
         self._last = None
 
     # ---- worked out ----------------------------------------------------------------------------------------------------
@@ -147,6 +206,7 @@ class Rails(T.Stamp):
         for tid, a, b in _passes(w):
             gaps.setdefault(tid, []).append((a, b))
         self._beds = [_Bed(t, sorted(gaps.get(i, ()))) for i, t in w.tracks.items() if "/" not in i]
+        self._tables = tables(w)
         self._worked, self._text = w, key
         t = self._ground() if self._ground else None
         if t is not None:
@@ -229,12 +289,12 @@ class Rails(T.Stamp):
         self._ready()
         if not self._beds:
             return (0.0, 0.0, 0.0, 0.0)
-        b = np.concatenate([b.boxes() for b in self._beds])
+        b = np.concatenate([b.boxes() for b in self._beds] + [np.array([q.box(self.ROUND)]) for q in self._tables])
         return (float(b[:, 0].min()), float(b[:, 1].min()), float(b[:, 2].max()), float(b[:, 3].max()))
 
     def areas(self):
         self._ready()
-        return [tuple(map(float, r)) for b in self._beds for r in b.boxes()]
+        return [tuple(map(float, r)) for b in self._beds for r in b.boxes()] + [q.box(self.ROUND) for q in self._tables]
 
     def _near(self, X, Y, more: float = 0.0):
         """The tracks whose boxes (made ``more`` wider) hold some of the points: (bed, metre, beside, past the end, how
@@ -287,11 +347,21 @@ class Rails(T.Stamp):
                 found.append((inside, a, top, z))
                 closer = inside & (a < best)
                 best, surf, high = np.where(closer, a, best), np.where(closer, top, surf), np.where(closer, z, high)
+        dug = np.full(X.shape, np.inf)
+        for q in self._tables:                               # level ground round its rim, banks from there; the pit itself
+            d = q.out(X, Y)
+            on = d < self.ROUND - 0.5
+            fade = T.smoothstep(self.ROUND - 0.5, self.ROUND - 0.5 - FADE, d)
+            g = np.maximum(d - q.LEVEL, 0.0)
+            low, up = q.z - 0.22 - g / self.fill, q.z - 0.22 + g / self.cut
+            lo = np.where(on, np.maximum(lo, np.where(low < H, low, H + (low - H) * fade)), lo)
+            hi = np.where(on, np.minimum(hi, np.where(up > H, up, H + (up - H) * fade)), hi)
+            dug = np.where(d < 0.42 * q.RIM, np.minimum(dug, q.z - q.DEEP[q.kind] - 0.08), dug)
         if not np.isfinite(lo).any() and not np.isfinite(hi).any():
             return H
         for inside, _a, top, z in found:                              # beside it at the same height: one ballast
             surf = np.where(inside & (np.abs(z - high) <= SAME), np.maximum(surf, top), surf)
-        return np.where(np.isfinite(best), surf, np.minimum(np.maximum(H, lo), hi))
+        return np.minimum(np.where(np.isfinite(best), surf, np.minimum(np.maximum(H, lo), hi)), dug)
 
     def paint(self, X, Y, W):
         X, Y = np.asarray(X, float), np.asarray(Y, float)
@@ -380,6 +450,8 @@ def put(t: T.Terrain, net, **settings) -> Rails:
         if same and a is not None and b is not None and a.key() == b.key():
             continue
         rects += [tuple(map(float, r)) for q in (a, b) if q is not None for r in q.boxes()]
+    if set(old._tables) != set(new._tables) or not same:
+        rects += [q.box(new.ROUND) for q in {*old._tables, *new._tables}]
     t.stamps[t.stamps.index(old)] = new
     t.refresh_areas(rects)
     return new

@@ -12,6 +12,8 @@ beside the rail as for kilometres seen from the air. The numbers: ``core/rail_tr
 - **Shapes** (tag ``SHAPES``): per kind of track and age the six sleepers and six bays of ``core/rail_shapes.py`` / ``rail_ballast.py``,
   per level a collection. The 3D view shows light sleepers and no stones; the stones' meshes are filled just before a render
   (``ready``: 2 – 3 s per kind of track the first time), whoever starts one calls ``sync_for_render``.
+- **Turnouts and crossings** (task 0904d): long sleepers, plates and squares of stones are points like the others; what moves – blades,
+  levers, lanterns, bridges – are objects of their own (``rail_points.py``).
 - The page's calls (0904c): ``put``, ``set_look``, ``remove``; ``net``, ``worked``, ``look``. Each writes what changed, square by
   square. A hook, an undo, a load never make or remove a datablock (CLAUDE.md 8, task 0682): ``new=False``.
 """
@@ -28,22 +30,26 @@ from bpy.app.handlers import persistent
 
 from ..core import rail_ballast as B
 from ..core import rail_bed as RB
+from ..core import rail_inlay as RI
 from ..core import rail_net as N
+from ..core import rail_points_shapes as X
 from ..core import rail_shapes as S
 from ..core import rail_track as RT
 from . import maker_scatter as MS
 from . import maker_terrain as MT
 from . import rail_looks as RL
+from . import rail_points as RP
 
 COLL, COLL_TAG = "FR rails", "fr_rails"
 NET = "fr_rail_net"               # on the collection, only without a terrain: the net's text
 LOOKS = "fr_rail_looks"           # on the collection: {track: {what is chosen}} as JSON
+POINTS = "fr_rail_points"         # on the collection: {turnout: {what stands there}} as JSON (``rail_inlay.Chosen``)
 KEY = "fr_rail_key"               # what a mesh was written from
 TAG = "fr_rail"                   # on an object: "mesh|…" / "places|…"
 SHAPES = "fr_rail_shape"          # on a shape and its collection: "kind of track|age|what|level"
 SINK_AT = "fr_ra_sink"
 PLACES, BED = "FR rail places", "FR rail bed"
-GROUP_VERSION = 1
+GROUP_VERSION = 2
 SUNK = 0.15                       # m the terrain is lower under the tracks: the bed's own mesh lies there
 AGES = {"NEW": 0.05, "SLIGHT": 0.5, "WORN": 1.0}
 TIES = {"close": 6.0, "near": 26.0, "mid": 130.0}        # m (35 mm lens, 1,280 points wide) up to which a level is shown
@@ -135,6 +141,36 @@ def _look_of(scene):
     return look
 
 
+def _points(scene) -> dict:
+    c = collection(scene)
+    try:
+        d = json.loads(c.get(POINTS, "{}")) if c is not None else {}
+    except ValueError:
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def _chosen_of(scene, w):
+    d = _points(scene)
+    known = set(RI.Chosen.__dataclass_fields__)
+
+    def chosen(i: str) -> RI.Chosen:
+        base = RI.usual(w, i)
+        own = d.get(i, {})
+        try:
+            return RI.Chosen(**{**RI.chosen_dict(base), **{k: v for k, v in own.items() if k in known}})
+        except (ValueError, TypeError):
+            return base
+    return chosen
+
+
+def points(scene, node: str) -> RI.Chosen:
+    """What stands at a turnout, a derailer or a track's end now."""
+    w = worked(scene)
+    w.nodes[node]
+    return _chosen_of(scene, w)(node)
+
+
 def look(scene, track: str) -> RT.Look:
     """How a track looks now."""
     return _look_of(scene)(worked(scene).tracks[track])
@@ -179,6 +215,7 @@ def _fill_points(me, p: dict) -> None:
     me.vertices.foreach_set("co", p["at"].ravel())
     _attr(me, "fr_ra_turn", "QUATERNION").data.foreach_set("value", p["quat"].ravel())
     _attr(me, "fr_ra_size", "FLOAT_VECTOR").data.foreach_set("vector", p["scale"].ravel())
+    _attr(me, RL.ACROSS, "FLOAT").data.foreach_set("value", p["across"])
     _attr(me, "fr_ra_kind", "INT").data.foreach_set("value", p["kind"])
     _attr(me, "fr_ra_var", "INT").data.foreach_set("value", p["variant"])
     _attr(me, RL.TONE, "FLOAT").data.foreach_set("value", p["tone"])
@@ -203,7 +240,8 @@ def _digest(d: dict) -> str:
 
 # ---------------------------------------------------------------------------------------------------- shapes
 
-WHAT = {"tie": ("close", "near", "mid", "far"), "bay": ("close", "near", "mid"), "bearer": ("close", "mid"),
+WHAT = {"tie": ("close", "near", "mid", "far"), "bay": ("close", "near", "mid"), "bearer": ("close", "near", "mid"),
+        "patch": ("close", "near", "mid"), "seat": ("close", "near", "mid"), "thing": ("close", "mid"),
         "plate": ("close", "mid"), "weed": ("close", "mid")}
 
 
@@ -214,7 +252,13 @@ def _shape(type_id: str, age: str, what: str, level: str, v: int) -> dict:
     elif what == "bay":
         s = B.bay(type_id, v, age, level)
     elif what == "bearer":
-        s = S.bearer(type_id, level, age)
+        s = X.beam(t.rail, "timber" if v < X.BEAMS else "concrete", v, level, age)
+    elif what == "patch":
+        s = B.patch(type_id, v, age, level)
+    elif what == "seat":
+        s = X.seat(t.rail, v, level)
+    elif what == "thing":
+        s = X.thing(X.THINGS[v], t.rail, level)
     elif what == "plate":
         s = S.fishplates(t.rail, level)
     else:
@@ -223,7 +267,12 @@ def _shape(type_id: str, age: str, what: str, level: str, v: int) -> dict:
 
 
 def _count(what: str) -> int:
-    return {"tie": S.VARIANTS, "bay": S.VARIANTS, "weed": RT.WEEDS}.get(what, 1)
+    return {"tie": S.VARIANTS, "bay": S.VARIANTS, "weed": RT.WEEDS, "bearer": X.BEAMS + 1, "patch": S.VARIANTS, "seat": len(X.SEATS),
+            "thing": len(X.THINGS)}.get(what, 1)
+
+
+STONY = ("bay", "patch")          # only there while a picture is made
+TURNOUTS = ("bearer", "patch", "seat", "thing")          # only where there are turnouts
 
 
 def _shape_coll(type_id: str, age: str, what: str, level: str, new: bool = True):
@@ -238,18 +287,18 @@ def _shape_coll(type_id: str, age: str, what: str, level: str, new: bool = True)
         for v in range(_count(what)):
             me = bpy.data.meshes.new(f"FR rail {what} {v}")
             _materials(me)
-            ob = bpy.data.objects.new(f"FR rail {what} {type_id} {age} {level} {v}", me)
+            ob = bpy.data.objects.new(f"FR rail {what} {type_id} {age} {level} {v:02d}", me)
             ob[SHAPES] = tag
             c.objects.link(ob)
     return c
 
 
 def _fill_shapes(colls, stones: bool) -> int:
-    """The empty shapes of these collections filled; bays only with ``stones``."""
+    """The empty shapes of these collections filled; stones only with ``stones``."""
     n = 0
     for c in colls:
         type_id, age, what, level = str(c[SHAPES]).split("|")
-        if what == "bay" and not stones:
+        if what in STONY and not stones:
             continue
         for v, ob in enumerate(sorted(c.objects, key=lambda o: o.name)):
             if not len(ob.data.vertices):
@@ -337,10 +386,14 @@ def places_group():
             if name:
                 put(pts, here, name, join)
             lo = most
-    tie = is_kind(RT.TIE)
+    plain = is_kind(RT.TIE)
+    tie = both("OR", plain, is_kind(RT.BARE))
     levels(tie, [(TIES[k], f"Tie {k}") for k in ("close", "near", "mid")] + [(None, "Tie far")])
-    levels(both("AND", tie, G["Stones"]), [(STONES[k], f"Bay {k}") for k in ("close", "near", "mid")])
-    levels(is_kind(RT.BEARER), [(TIES["near"], "Bearer close"), (None, "Bearer mid")])
+    levels(both("AND", plain, G["Stones"]), [(STONES[k], f"Bay {k}") for k in ("close", "near", "mid")])
+    levels(both("AND", is_kind(RT.PATCH), G["Stones"]), [(STONES[k], f"Patch {k}") for k in ("close", "near", "mid")])
+    levels(is_kind(RT.BEARER), [(TIES["close"], "Bearer close"), (TIES["near"], "Bearer near"), (None, "Bearer mid")])
+    levels(is_kind(RT.SEAT), [(TIES["close"], "Seat close"), (TIES["near"], "Seat near"), (TIES["mid"], "Seat mid")])
+    levels(is_kind(RT.THING), [(40.0, "Thing close"), (None, "Thing mid")])
     levels(is_kind(RT.JOINT), [(TIES["near"], "Plate close"), (160.0, "Plate mid")])
     levels(is_kind(RT.WEED), [(20.0, "Weed close"), (180.0, "Weed mid")])
     # the 3D view: light shapes, no stones, nothing by the camera
@@ -348,6 +401,7 @@ def places_group():
     put(G["Geometry"], both("AND", tie, both("NOT", G["Light view"])), "Tie mid", simple)
     put(G["Geometry"], both("AND", tie, G["Light view"]), "Tie far", simple)
     put(G["Geometry"], is_kind(RT.BEARER), "Bearer mid", simple)
+    put(G["Geometry"], is_kind(RT.THING), "Thing mid", simple)
     put(G["Geometry"], both("AND", is_kind(RT.JOINT), both("NOT", G["Light view"])), "Plate mid", simple)
     put(G["Geometry"], both("AND", is_kind(RT.WEED), both("NOT", G["Light view"])), "Weed mid", simple)
     shown = T.n("GeometryNodeSwitch", {"Switch": both("AND", _cell_seen(T, G), both("NOT", view)), "True": join.outputs[0]},
@@ -395,11 +449,10 @@ def _tags(cell, key) -> str:
     return f"{key[0]}|{key[1]}|{cell.type}|{json.dumps(RT.look_dict(cell.look), sort_keys=True)}"
 
 
-def _dress(ob, cell) -> None:
+def _dress(ob, k: RT.Look) -> None:
     """The look's numbers on an object: its materials and those of its instances read them."""
-    k = cell.look
     a, b = RL.STONES[k.stones]
-    for name, v in ((RL.AGE, AGES[k.age]), (RL.USE, k.use), (RL.DIRT, k.dirt), (RL.STONE_A, a), (RL.STONE_B, b)):
+    for name, v in ((RL.AGE, AGES[k.age]), (RL.USE, k.use), (RL.DIRT, k.dirt), (RL.STONE_A, a), (RL.STONE_B, b), (RL.ACROSS, RI.ACROSS)):
         was = ob.get(name)
         if was is None or (list(was) != list(v) if isinstance(v, tuple) else was != v):
             ob[name] = v
@@ -425,7 +478,7 @@ def _radius(at) -> float:
 
 
 def _whole_key(scene) -> str:
-    raw = json.dumps([text(scene), _chosen(scene), RT.VERSION, B.VERSION, S.VERSION])
+    raw = json.dumps([text(scene), _chosen(scene), _points(scene), RT.VERSION, B.VERSION, S.VERSION, X.VERSION, RI.VERSION])
     return hashlib.blake2b(raw.encode(), digest_size=12).hexdigest()
 
 
@@ -435,13 +488,15 @@ def update(scene, new: bool = True, force: bool = False) -> int:
     coll = _make_coll(scene) if new and text(scene) else collection(scene)
     if coll is None:
         return 0
-    have = _objects(coll)
+    have = {k: o for k, o in _objects(coll).items() if not k.startswith(RP.MOVE)}
     key = _whole_key(scene)
-    if not force and coll.get(KEY) == key and all(len(o.data.vertices) for o in have.values()):
+    if not force and coll.get(KEY) == key and all(len(o.data.vertices) for o in _objects(coll).values()):
         return 0
     t0 = time.perf_counter()
     w = worked(scene)
-    cells = RT.build(w, _look_of(scene)) if w is not None else {}
+    moving: dict = {}
+    looks = _look_of(scene)
+    cells = RT.build(w, looks, _chosen_of(scene, w), moving) if w is not None else {}
     TIMES["build"] = time.perf_counter() - t0
     wide = MS.picture_width(scene)
     many = sum(int((c.points["kind"] == RT.TIE).sum()) for c in cells.values()) > VIEW_MANY
@@ -471,18 +526,24 @@ def update(scene, new: bool = True, force: bool = False) -> int:
             _fill_mesh(ob.data, a) if what == "mesh" else _fill_points(ob.data, a)
             ob[KEY] = d
             n += 1
-        _dress(ob, cell)
+        _dress(ob, cell.look)
         m = ob.modifiers[0]
         for name, v in (("At", tuple(float(x) for x in cell.at)), ("Picture", wide), ("Radius", _radius(at))):
             _set(m, name, v)
         if what == "places":
             _set(m, "Light view", many)
             if new:
+                rare = bool((a["kind"] >= RT.PATCH).any() or (a["kind"] == RT.BEARER).any())
                 for name, (thing, level) in _INPUTS.items():
+                    if thing in TURNOUTS and not rare:
+                        MS.set_input(m, name, None)
+                        continue
                     q = (cell.type, cell.look.age, thing, level) if thing != "weed" else ("", "", thing, level)
                     if q not in shapes:
                         shapes[q] = _shape_coll(*q)
                     MS.set_input(m, name, shapes[q])
+    n_moves, there = RP.update(scene, coll, w, moving, looks, new)
+    n, all_there = n + n_moves, all_there and there
     if new:
         gone = [ob for tag, ob in have.items() if tag not in keep]
         if gone:
@@ -564,6 +625,22 @@ def set_look(scene, track: str, **settings) -> RT.Look:
     return out
 
 
+def set_points(scene, node: str, **settings) -> RI.Chosen:
+    """Choose what stands at a turnout or at a track's end (``rail_inlay.Chosen``'s fields; None: the usual one again)."""
+    w = worked(scene)
+    w.nodes[node]
+    d = _points(scene)
+    own = {k: v for k, v in {**d.get(node, {}), **settings}.items() if v is not None}
+    out = RI.Chosen(**{**RI.chosen_dict(RI.usual(w, node)), **own})
+    if own:
+        d[node] = own
+    else:
+        d.pop(node, None)
+    collection(scene)[POINTS] = json.dumps(d, sort_keys=True)
+    update(scene)
+    return out
+
+
 def remove(scene) -> None:
     """All tracks away, the ground under them as it was."""
     t = MT.current(scene)
@@ -589,9 +666,9 @@ def ready(scene) -> bool:
     update(scene, new=False)
     _fill_shapes(_used_shapes([scene]), True)
     wide = MS.picture_width(scene)
-    for ob in _objects(coll).values():
+    for tag, ob in _objects(coll).items():
         m = ob.modifiers[0] if ob.modifiers else None
-        if m is not None and m.node_group is not None:
+        if m is not None and m.node_group is not None and not tag.startswith(RP.MOVE):
             _set(m, "Picture", wide)
             _set(m, "Stones", True)
     _weather(scene)
@@ -658,10 +735,10 @@ def save_pre(*_args) -> None:
     if not found or MT._blocked():
         return
     for c in found:
-        for ob in _objects(c).values():
+        for tag, ob in _objects(c).items():
             if len(ob.data.vertices):
                 ob.data.clear_geometry()
-            if ob.modifiers and ob.modifiers[0].node_group is not None:
+            if not tag.startswith(RP.MOVE) and ob.modifiers and ob.modifiers[0].node_group is not None:
                 _set(ob.modifiers[0], "Stones", False)
     for ob in _all_shapes():
         if len(ob.data.vertices):

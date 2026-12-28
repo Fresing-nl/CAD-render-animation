@@ -31,6 +31,7 @@ from . import rail_profiles as P
 THIN = 0.004                # m: a blade's tip
 BLUNT = 0.012               # m: a frog's point is this wide where it begins
 FULL = 0.125                # m from the running edge to the foot's edge and a little more: from there on nothing is cut off
+LEFT = 0.010                # m of web a cut rail keeps
 RAISE = 0.024               # m a blade's foot lies above the stock rail's: it slides over its foot
 CHECK_UP = 0.020            # m a check rail stands above the running rail
 KNEE_UP = 0.030             # … the one inside an obtuse frog
@@ -626,7 +627,11 @@ def section(q: Piece, level: str):
     c, s = np.cos(q.lean)[:, None], np.sin(q.lean)[:, None]
     X, Z = X * c - Z * s, X * s + Z * c
     Y = X + h
-    Yc = np.clip(Y, q.lo[:, None], q.hi[:, None])
+    # what the cut takes away; below the head a web's thickness is left, or its two sides would be one face
+    low = z < -0.040
+    lo = np.where(low & (x > 0), np.maximum(q.lo[:, None] + LEFT, -9.0), q.lo[:, None])
+    hi = np.where(low & (x < 0), q.hi[:, None] - LEFT, q.hi[:, None])
+    Yc = np.clip(Y, lo, hi)
     band = np.broadcast_to(o.band, Y.shape)
     on = np.abs(band) <= 1.0
     b = np.where(on, (Yc - h) / h, band)

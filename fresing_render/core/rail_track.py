@@ -7,7 +7,7 @@ with its bay of stones, a joint's plates, a bearer or a weed stands. ``blender/r
 
 A track is never quite straight: ``Rough`` moves rails, sleepers and stones together by the same small amounts – tenths of a
 millimetre when new, millimetres in an old yard, a dip at every bolted joint –, nothing where tracks meet in a turnout. The
-same net gives the same track.
+same net gives the same track. Where turnouts and crossings are, ``rail_inlay.py`` lays everything.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 
 from . import rail_ballast as B
+from . import rail_inlay as I
 from . import rail_net as N
 from . import rail_profiles as P
 from . import rail_shapes as S
@@ -28,6 +29,7 @@ VERSION = 1
 CELL = 512.0                # m
 PIECE = 128.0               # m of track cut off for one cell
 TIE, JOINT, BEARER, WEED = range(4)               # kinds of points
+PATCH, SEAT, THING, BARE = I.PATCH, I.SEAT, I.THING, I.BARE      # … and in turnouts; BARE: a sleeper whose stones the turnout has
 CLOSE_TO, NEAR_TO = 3000.0, 40000.0               # m of track in all: rails with the finest outline, with the next one
 SKIN = 0.012                # m the bed's surface lies under the stones' tops
 PAVED = 1.6                 # m from the middle where a paved track's own paving ends
@@ -167,11 +169,26 @@ class Cell:
         self._s.append(np.broadcast_to(np.asarray(sink, np.float32), len(V)))
         self._n += len(V)
 
-    def put(self, at, frames, scale, kind, variant, tone):
+    def shape(self, a: dict, place=(0.9, 0.0, 0.0)):
+        """A finished shape (``Shape.arrays``) as part of the mesh."""
+        at = np.concatenate([[0], np.cumsum(a["counts"])])[:-1]
+        for n in np.unique(a["counts"]):
+            on = a["counts"] == n
+            self._f.append((a["loops"][at[on][:, None] + np.arange(n)] + self._n).astype(np.int32))
+            self._mat.append(np.asarray(a["mat"], np.int32)[on])
+            self._smooth.append(np.asarray(a["smooth"])[on])
+        self._v.append((a["co"] - self.at).astype(np.float32))
+        self._p.append(np.broadcast_to(np.asarray(place, np.float32), (len(a["co"]), 3)))
+        self._s.append(np.zeros(len(a["co"]), np.float32))
+        self._n += len(a["co"])
+
+    def put(self, at, frames, scale, kind, variant, tone, across=0.0):
+        """``across`` > 0: how far from the track's middle the looks take it to lie; 0 = as its shape says."""
         n = len(at)
         self._pts.append(dict(at=(at - self.at).astype(np.float32), quat=_quats(frames).astype(np.float32),
                               scale=np.broadcast_to(np.asarray(scale, np.float32), (n, 3)), kind=np.full(n, kind, np.int32),
-                              variant=np.broadcast_to(np.asarray(variant, np.int32), n), tone=np.asarray(tone, np.float32)))
+                              variant=np.broadcast_to(np.asarray(variant, np.int32), n), tone=np.asarray(tone, np.float32),
+                              across=np.broadcast_to(np.asarray(across, np.float32), n)))
 
     @property
     def mesh(self) -> dict:
@@ -188,7 +205,7 @@ class Cell:
     def points(self) -> dict:
         if not self._pts:
             return dict(at=np.zeros((0, 3), np.float32), quat=np.zeros((0, 4), np.float32), scale=np.zeros((0, 3), np.float32),
-                        kind=np.zeros(0, np.int32), variant=np.zeros(0, np.int32), tone=np.zeros(0, np.float32))
+                        kind=np.zeros(0, np.int32), variant=np.zeros(0, np.int32), tone=np.zeros(0, np.float32), across=np.zeros(0, np.float32))
         return {k: np.concatenate([p[k] for p in self._pts]) for k in self._pts[0]}
 
 
@@ -318,8 +335,7 @@ def _strip(cell, way, m, ys, zs, mat, smooth, own=0.0, sink=None):
 
 
 def _bed(cell: Cell, way: _Way, m0: float, m1: float) -> None:
-    """The ballast's own surface, at the stones' tops; where real stones lie it sinks to ``FLOOR`` under them – not inside a
-    turnout, which has none yet."""
+    """The ballast's own surface, at the stones' tops; where real stones lie it sinks to ``FLOOR`` under them."""
     t = way.t
     c = B.section(t.type)
     h = 0.5 * (c.half + c.foot)
@@ -328,9 +344,6 @@ def _bed(cell: Cell, way: _Way, m0: float, m1: float) -> None:
     m = _steps(t, m0, m1, 2.4, 0.004)
     z = B.height(t.type, cell.look.age, ys)
     sink = np.full((len(m), len(ys)), B.FLOOR - SKIN)
-    for a, b in way.rough.still:
-        if b > 0.0 and a < t.length:
-            sink[(m >= a) & (m <= b)] = 0.0
     sink[:, [0, -1]] = 0.0
     z = z - SKIN
     z[[0, -1]] = c.down - 0.10
@@ -394,7 +407,7 @@ def _slab(cell: Cell, way: _Way, m0: float, m1: float) -> None:
         _panel(cell, way, _steps(t, a + 0.006, b - 0.006, 2.5), -1.55, 1.55, top, "paving", rng.random(), 0.02, 0.34)
 
 
-def _ties(cell: Cell, way: _Way, m, gap) -> None:
+def _ties(cell: Cell, way: _Way, m, gap, kind=TIE) -> None:
     t = way.t
     at, F = way.at(m)
     rng = np.random.default_rng(zlib.crc32(t.id.encode()) + int(m[0] * 10))
@@ -403,10 +416,10 @@ def _ties(cell: Cell, way: _Way, m, gap) -> None:
         flip[:] = False                                    # a third rail lies on one side
     F = np.where(flip[:, None, None], F * np.array([-1.0, -1.0, 1.0]), F)
     sc = np.stack([gap / t.type.spacing, np.ones(len(m)), np.ones(len(m))], 1)
-    cell.put(at, F, sc, TIE, rng.integers(0, S.VARIANTS, len(m)), rng.random(len(m)))
+    cell.put(at, F, sc, kind, rng.integers(0, S.VARIANTS, len(m)), rng.random(len(m)))
 
 
-def _weeds(cell: Cell, way: _Way, m0: float, m1: float) -> None:
+def _weeds(cell: Cell, way: _Way, m0: float, m1: float, off=()) -> None:
     """Weeds in bunches, most at the ballast's sides and between the rails, where no wheel and no foot goes."""
     t, much = way.t, cell.look.weeds
     if much <= 0 or t.type.bed != "ballast":
@@ -418,6 +431,7 @@ def _weeds(cell: Cell, way: _Way, m0: float, m1: float) -> None:
     m = rng.uniform(m0, m1, n)
     clump = 0.5 + 0.5 * np.sin(m * 0.61 + rng.random() * 6) * np.sin(m * 0.23 + rng.random() * 6) + 0.2 * np.sin(m * 1.7)
     m = m[rng.random(n) < np.maximum(clump, 0.0) ** 1.5]
+    m = m[~_inside(m, off)]
     if not len(m):
         return
     c = B.section(t.type)
@@ -455,27 +469,20 @@ def _plates(cell: Cell, way: _Way, m0: float, m1: float) -> None:
         cell.put(at + F[..., 1] * y, np.stack([F[..., 0], left, up], -1), 1.0, JOINT, 0, np.full(len(js), 0.5))
 
 
-def _bearers(cells, w: N.Worked, i: str, looks) -> None:
-    """The long sleepers of a turnout or crossing, laid level with its track. (Their fastenings and stones: task 0904d.)"""
-    g, node = w.gear(i), w.nodes[i]
-    t = w.tracks[node.track]
-    if not g.sleepers or B.section(t.type) is None:
-        return
-    q = np.array([(s.x, s.y, s.h, s.long) for s in g.sleepers])
-    m, _o, _p = t.line.locate(q[:, 0], q[:, 1])
-    h = t.at(m)
-    d = np.stack([np.cos(q[:, 2]), np.sin(q[:, 2])], 1)
-    left = np.concatenate([d, np.zeros((len(q), 1))], 1)
-    left -= (left * h.up).sum(1)[:, None] * h.up
-    left /= np.linalg.norm(left, axis=1)[:, None]
-    off = ((q[:, :2] - h.mid[:, :2]) * d).sum(1)
-    at = h.mid + left * off[:, None]
-    F = np.stack([np.cross(left, h.up), left, h.up], -1)
-    rng = np.random.default_rng(zlib.crc32(i.encode()))
-    sc = np.stack([np.ones(len(q)), q[:, 3] / S.BEARER, np.ones(len(q))], 1)
-    look = looks(t)
-    for key, on in _by_cell(at):
-        cells(key, t.type.id, look).put(at[on], F[on], sc[on], BEARER, 0, rng.random(on.sum()))
+def _inside(m, spans) -> np.ndarray:
+    out = np.zeros(len(m), bool)
+    for a, b in spans:
+        out |= (m >= a) & (m <= b)
+    return out
+
+
+def _left(m0: float, m1: float, spans, length: float, closed: bool) -> list:
+    """What is left of m0 … m1 without ``spans`` (on a ring they may run over its beginning)."""
+    out = [(m0, m1)]
+    for a, b in spans:
+        for d in (0.0, -length, length) if closed else (0.0,):
+            out = [q for x, y in out for q in ((x, min(y, a + d)), (max(x, b + d), y)) if q[1] - q[0] > 0.02]
+    return out
 
 
 def _by_cell(at):
@@ -485,12 +492,19 @@ def _by_cell(at):
 
 
 def drawn(w: N.Worked) -> list:
-    """The tracks that are drawn: the user's own and a slip's inner bends (a turntable's bridge: task 0904d)."""
-    return [i for i in w.tracks if "/" not in i or w.nodes[i.split("/")[0]].shape in ("single_slip", "double_slip")]
+    """The tracks drawn here: the user's own (a slip's inner bends, a turntable's bridge: ``rail_inlay``)."""
+    return [i for i in w.tracks if "/" not in i]
 
 
-def build(w: N.Worked, look_of=None) -> dict:
-    """{(cell x, cell y, type, look): Cell}. ``look_of(laid)`` -> ``Look`` (None: every track's usual one)."""
+def fineness(w: N.Worked) -> str:
+    """How finely turnouts are drawn: by how many there are."""
+    n = sum(1 for q in w.nodes.values() if q.row is not None and q.shape != "buffer")
+    return "close" if n <= 10 else "near" if n <= 60 else "far"
+
+
+def build(w: N.Worked, look_of=None, chosen=None, moving=None) -> dict:
+    """{(cell x, cell y, type, look): Cell}. ``look_of(laid)`` -> ``Look`` (None: every track's usual one); ``chosen(node)`` ->
+    ``rail_inlay.Chosen`` (None: the usual); ``moving``: a dict that gets what moves, (node, drive) -> ``Inlay.moving``'s."""
     look_of = look_of or usual_look
     out: dict = {}
     ids = drawn(w)
@@ -502,6 +516,10 @@ def build(w: N.Worked, look_of=None) -> dict:
         if k not in out:
             out[k] = Cell((key[0] * CELL, key[1] * CELL, 0.0), type_id, look, False)
         return out[k]
+    inlay = I.Inlay(w, look_of, chosen, fineness(w)) if w.nodes else None
+    taken, zones = (inlay.taken, inlay.zones) if inlay else ({}, {})
+    if moving is not None and inlay:
+        moving.update(inlay.moving)
     for i in ids:
         t = w.tracks[i]
         look = look_of(t)
@@ -509,11 +527,10 @@ def build(w: N.Worked, look_of=None) -> dict:
         most = {"NEW": 6.0, "SLIGHT": 2.5, "WORN": 1.6}[look.age] * (1.0 if total <= NEAR_TO else 1.6)
         n = max(1, math.ceil(t.length / PIECE))
         cuts = np.linspace(0.0, t.length, n + 1)
-        own = "/" not in i
         ties, gap = np.zeros(0), np.zeros(0)
-        if own and t.type.bed != "street":
+        if t.type.bed != "street":
             if t.sleeper.long:
-                ties = w.own_sleepers(i)
+                ties = inlay.ties[i] if inlay else w.own_sleepers(i)
             else:
                 k = max(1, round(t.length / t.type.spacing))
                 ties = (np.arange(k) + 0.5) * t.length / k
@@ -522,25 +539,29 @@ def build(w: N.Worked, look_of=None) -> dict:
             if len(d):
                 d = np.minimum(d, 1.15 * t.type.spacing)
                 gap = 0.5 * (np.concatenate([d[:1], d]) + np.concatenate([d, d[-1:]]))
+        bare = np.concatenate(inlay.bare[i]) if inlay and i in inlay.bare else np.zeros(0)
+        off, hidden = zones.get(i, ()), taken.get(i, ())
         mids = t.line.at(0.5 * (cuts[1:] + cuts[:-1]))[0]
         for a, b, p in zip(cuts, cuts[1:], mids):
             key = tuple(int(math.floor(v / CELL + 0.5)) for v in p)
             cell = cells(key, t.type.id, look)
             cell.metres += b - a
-            _rails(cell, way, a, b, level, most)
-            if not own:
-                continue
-            if t.type.bed == "street":
-                _paving(cell, way, a, b)
-            elif t.type.bed == "slab":
-                _slab(cell, way, a, b)
-            elif B.section(t.type) is not None:
-                _bed(cell, way, a, b)
-                _weeds(cell, way, a, b)
+            for a_, b_ in _left(a, b, hidden, t.length, t.closed):
+                _rails(cell, way, a_, b_, level, most)
+            for a_, b_ in _left(a, b, off, t.length, t.closed):
+                if t.type.bed == "street":
+                    _paving(cell, way, a_, b_)
+                elif t.type.bed == "slab":
+                    _slab(cell, way, a_, b_)
+                elif B.section(t.type) is not None:
+                    _bed(cell, way, a_, b_)
+            if t.type.bed == "ballast":
+                _weeds(cell, way, a, b, off)
             _plates(cell, way, a, b)
-            on = (ties >= a) & (ties < b) if b < t.length else ties >= a
-            if on.any():
-                _ties(cell, way, ties[on], gap[on])
-    for i in w.nodes:
-        _bearers(cells, w, i, look_of)
+            for m, g, kind in ((ties, gap, TIE), (bare, np.full(len(bare), t.type.spacing), BARE)):
+                on = (m >= a) & (m < b) if b < t.length else m >= a
+                if on.any():
+                    _ties(cell, way, m[on], g[on], kind)
+    if inlay:
+        inlay.put(cells, _by_cell)
     return out
