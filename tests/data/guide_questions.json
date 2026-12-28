@@ -407,6 +407,11 @@
  ["cut the earth open beside the machine", ["look-into-the-ground"]],
  ["show the layers of the ground", ["look-into-the-ground-layers"]],
  ["change the colours of the marks in the ground", ["look-into-the-ground-marks"]],
+ ["couple a trailer to a truck", ["trailers"]],
+ ["let the truck fetch a trailer", ["trailer-fetch"]],
+ ["steer the rear axles of a trailer", ["trailer-steer"]],
+ ["back a trailer to a dock", ["trailer-back-in"]],
+ ["how much room does the transport need", ["trailer-room"]],
  ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
  ["gantry crane in the yard", ["maker-jibs"]]
 ]
