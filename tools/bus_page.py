@@ -29,13 +29,18 @@ def drawing(name, real, ours):
             f'{"".join(line(q, "real", 4) for q in real)}{"".join(line(q, "ours", 2.2) for q in ours)}</svg><figcaption>{e(name)}</figcaption></figure>')
 
 
+# on a phone each row takes two lines: what it is, below it the four numbers
+PHONE = ("<style>@media(max-width:700px){table.m tr{display:grid;grid-template-columns:2.1fr 1.3fr .8fr 1fr;border-bottom:1px solid var(--line);padding:6px 0}"
+         "table.m td,table.m th{border:0;padding:2px 4px 2px 0}table.m td:first-child,table.m th:first-child{grid-column:1/-1}table.m td.n,table.m th.n{text-align:left;white-space:normal}}</style>")
+
+
 def numbers(rows):
     body = ""
     for what, lo, hi, ours, off, unit, trust in rows:
         real = V.number(lo, unit) if lo == hi else f"{lo:,.0f} – {V.number(hi, unit)}"
         asked = f"{trust:g}{'°' if unit == '°' else ' mm'}"
         body += f'<tr><td>{e(what)}</td><td class="n">{real}</td><td class="n">{V.number(ours, unit)}</td><td class="n">{"0" if not off else f"{off:+.0f}" if unit != "°" else f"{off:+.1f}"}</td><td class="n">{asked}</td></tr>'
-    return f'<table><thead><tr><th>What</th><th class="n">Real</th><th class="n">Ours</th><th class="n">Off by</th><th class="n">Allowed</th></tr></thead><tbody>{body}</tbody></table>'
+    return PHONE + f'<table class="m"><thead><tr><th>What</th><th class="n">Real</th><th class="n">Ours</th><th class="n">Off by</th><th class="n">Allowed</th></tr></thead><tbody>{body}</tbody></table>'
 
 
 def city(folder):
@@ -166,7 +171,7 @@ COACH = [("Mercedes-Benz Tourismo, front right", COMMONS + "Mercedes-Benz_Touris
 
 
 def write(folder, name, title, intro, sections, links, task="0888b"):
-    text = V.page(title, intro, sections, links).replace(json.dumps("0887b"), json.dumps(task))
+    text = V.page(title, intro, sections, links).replace("</title>", f'</title><meta name="claude:search" content="{e(title)}: rendered pictures of an app\'s own bus models from all sides and close by, with tables of measured sizes. The reader ticks what looks right, writes remarks and copies the line of picks.">', 1).replace(json.dumps("0887b"), json.dumps(task))
     with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
         f.write(text)
 

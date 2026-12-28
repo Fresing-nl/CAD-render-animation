@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from ..bus_frame import BUDGET, Front, Rear
-from ..bus_kit import (FRONT, Cut, End, Pressed, bar, both, bowl, circle, cross, cutter, dress, fr_badge, grown, grown_cut, lamp_box, lamp_over, less, m3, number_plate, part, rbox, rect, revolve, round_lamp, rounded,
+from ..bus_kit import (FRONT, Cut, End, Pressed, bar, both, bowl, circle, cross, cutter, dress, flat, fr_badge, grown, grown_cut, lamp_box, lamp_over, less, m3, number_plate, part, rbox, rect, revolve, round_lamp, rounded,
                        seen, shoulder, smoothstep, sticker, tagged, through, tube)
 from ..bus_open import Opens
 from ..kit import Door as Hinge, prism
@@ -90,6 +90,8 @@ def front(v):
     dressed(e, s, v, h)
     e.lining(s, 1.05 + up, v.skirt + .10)
     out += under_floor(v)
+    if near:                                                                                  # behind the flap one sees a dark wall, not the seats
+        out += [flat("FRONT WALL", "dark", [(.150, -1.16, .43), (.150, 1.16, .43), (.150, 1.16, .988 + up), (.150, -1.16, .988 + up)]), ledge(s, .988 + up)]
     out.append(shelf(s, 1.165 + up, "DASH", 1.10, .02))
     back(e, v, "ROOF FRONT")
     e.calm(f, ("WINDSCREEN", "SIGN GLASS", "WINDSCREEN EDGE", "FRONT FIELD"), 1.20 + up, 2.58 + up, 1.02, top=2.69 + up)
@@ -108,6 +110,13 @@ def back(e, v, name):
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
     e.out.append(part(name + " BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
     e.meet(v.half, t, name + " PANEL")
+
+
+def ledge(s, z):
+    """A dark sheet from the wall to the skin at height ``z``, seen from below."""
+    y = np.linspace(-1.12, 1.12, 9)
+    P = [(float(s.front_x(q, z)) - .030, q, z) for q in y] + [(.150, 1.16, z), (.150, -1.16, z)]
+    return part("FRONT WALL", "dark", np.array(P), np.array([(0, k + 1, k) for k in range(1, 10)]), 20)
 
 
 def eye(e, s, name, tag, kind, y, z, r, deep, mask=None):
@@ -341,7 +350,7 @@ ARM = (.1074, 1.215, 2.620)
 NUMBER = ((.4356, -.86, 1.035), (0.9754, -0.1909, 0.1099), (-0.1079, 0.0211, 0.9939))
 REAR_NUMBER = ((-.3516, -.86, 1.680), (-0.9972, -0.0584, 0.0468), (0.0467, 0.0027, 0.9989))
 MOTOR = Opens("motor", {"motor_cover": "Motor cover"}, "motor_room", lambda v: [(-.355, .220, -.96, .96, .720, 1.500 + higher(v))])
-FLAP_ROOM = Opens("front", {"front_flap": "Front flap"}, "front_room", lambda v: [(.170, .440, -.600, .600, .665, .940 + higher(v))])
+FLAP_ROOM = Opens("front", {"front_flap": "Front flap"}, "front_room", lambda v: [(.170, .420, -.680, .680, .602, .950 + higher(v))])
 MODULES = (Front("regional", "One large screen", front, asks=(*ASKS, "open_front"), fits=("regional",), not_for=("double",), deep=DEEP, weight=6, arm=arm_at, sign=sign_at, number=number_at, opens=(FLAP_ROOM,), moving=FLAP_ROOM.nodes),
            Rear("regional", "With a rear window, round lamps", rear, asks=(*ASKS, "power", "open_motor"), fits=("regional",), not_for=("double",), deep=BACK, gives=("rear_window",), weight=6, opens=(MOTOR,), moving=MOTOR.nodes,
                 sign=line_at, number=rear_number_at))

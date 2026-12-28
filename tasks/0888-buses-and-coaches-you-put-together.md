@@ -162,7 +162,9 @@ The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and wi
 
 **Rounds:** three. The last by a helper agent that had not built it: ten points (folds through the floor, skins crossing at the roof, a solid exhaust pipe, the rear bumper's corner, lamps overhanging, a roof like a tray, a sliver of panel at the front wheel …), all put right or better.
 
-**Tests:** `tests/test_bus_joint.py` (new, 20): the step, whole sides, folds that neither tear nor cross nor come through the floor over the whole range, rails that pass each other, sign and number behind the glass and on the paint. All bus tests run here with 0888b's state of 28 Dec 21:50.
+**Found on the finished pictures and put right:** daylight fell through the floor at the second door (the wall of the step was only as wide as the gangway; a door's step was 2 cm short on each side) and through the joints of the luggage flaps; past the front flap one saw the seats.
+
+**Tests:** `tests/test_bus_joint.py` (new, 21): the step, whole sides, folds that neither tear nor cross nor come through the floor over the whole range, rails that pass each other, sign and number behind the glass and on the paint. All bus tests green here on the web machine with 0888b's state of 28 Dec 21:50 (244 in the last two rounds). No `[full run]` yet: it comes after his OK.
 
 **Open**
 - **0888f moves the folds live** with a node group of its own; it takes the tipped place for the arc, so bent *and* tipped at once does not meet exactly (`tasks/layout/0888c.md` says how it does). Who lands second puts it right, and hangs `turntable_rear` on the rear body.
