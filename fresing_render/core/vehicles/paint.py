@@ -2,7 +2,7 @@
 invented plate. ``tasks/0883/PAINT-API.md`` is the note for whoever draws or places vehicles.
 
 ``numbers(sp, places)`` turns a spec's paint into the few numbers the one paint material reads from each vehicle, so vehicles of every
-colour share their meshes and the material. ``colour_at`` works the same numbers out without Blender (``blender/vehicle_paint.py`` = its twin:
+colour share their meshes and the material. ``colours_at`` works the same numbers out without Blender (``blender/vehicle_paint.py`` = its twin:
 change both). A scheme runs on from the cab over body and trailer: it counts from the front of the whole train (``on_trailer``).
 """
 from __future__ import annotations
@@ -329,57 +329,77 @@ def worn(wear: str, sp: dict) -> dict:
     return {**sp, "dirt": WEAR[wear][1], "paint": {**(sp.get("paint") or {}), "wear": wear}}
 
 
-def colour_at(n: dict, x, y, z, zone=0, cloth=False, face=(0.0, 1.0, 0.0)) -> np.ndarray:
-    """The paint's colour at a place of the vehicle, without letters, dirt and age: what the material's nodes draw."""
-    def mix(on, u, v):
-        return tuple(p + (q - p) * float(on) for p, q in zip(u, v))
+def colours_at(n: dict, P, zone=0, cloth=False, face=(0.0, 1.0, 0.0)) -> np.ndarray:
+    """The paint's colours at places of the vehicle (m x 3), without letters, dirt and age: what the material's nodes draw. ``zone``, ``cloth``: one for
+    all or one each; ``face`` = which way the surface looks."""
+    P = np.asarray(P, float).reshape(-1, 3)
+    x, y, z = P.T
+    zone, cloth = np.broadcast_to(zone, x.shape), np.broadcast_to(cloth, x.shape).astype(bool)
+    N = np.broadcast_to(np.asarray(face, float), P.shape)
+
+    def put(on, colour):
+        nonlocal col
+        col = np.where(np.broadcast_to(on, x.shape)[:, None], colour, col)
     given = lambda c: c[0] > .5                                                                      # noqa: E731
-    col = n["a"] if zone < .4 else n["b"]
-    if cloth and given(n["ct"]):
-        col = tuple(c - 1 for c in n["ct"])
+    own = lambda c: tuple(v - 1 for v in c)                                                          # noqa: E731
+    cab = zone < .4
+    col = np.where(cab[:, None], n["a"], n["b"])
+    if given(n["ct"]):
+        put(cloth, own(n["ct"]))
     t = (n["x"][0] - x) * n["x"][1]
     if n["f"][1] > 0:
-        f = min(1.0, max(0.0, (t - n["f"][0]) / (n["f"][1] - n["f"][0])))
-        col = mix(f * f * (3 - 2 * f), col, n["c"])
-    if zone < .4 and given(n["cl"]) and z < n["g"][0]:
-        col = tuple(c - 1 for c in n["cl"])
+        f = np.clip((t - n["f"][0]) / (n["f"][1] - n["f"][0]), 0, 1)
+        f = (f * f * (3 - 2 * f))[:, None]
+        col = col + (np.asarray(n["c"]) - col) * f
+    low = cab & given(n["cl"]) & (z < n["g"][0])
+    if given(n["cl"]):
+        put(low, own(n["cl"]))
     line, half, hatch = n["p"]
-    flat = abs(y) < (1.29 if zone < .4 else 1.40)
-    if z < line and not (zone < .4 and given(n["cl"]) and z < n["g"][0]):
-        col = n["c"]
-    if half > 0 and abs(z - line) < half:
-        col = n["d"]
-    wide = n["q"][2] if flat else 0.0
-    up = z - (n["q"][0] + n["q"][1] * x)
-    if wide > 0 and abs(up) < wide * .5:
-        col = n["c"]
-    if wide > 0 and abs(up - wide * .85) < wide * .15:
-        col = n["d"]
-    if n["w"][0] > 0 and flat:
+    flat = np.abs(y) < np.where(cab, 1.29, 1.40)
+    put((z < line) & ~low, n["c"])
+    if half > 0:
+        put(np.abs(z - line) < half, n["d"])
+    wide = n["q"][2]
+    if wide > 0:
+        up = z - (n["q"][0] + n["q"][1] * x)
+        put(flat & (np.abs(up) < wide * .5), n["c"])
+        put(flat & (np.abs(up - wide * .85) < wide * .15), n["d"])
+    if n["w"][0] > 0:
         up, band = z - (n["s"][0] + t * (n["s"][1] + t * n["s"][2])), n["w"][0] + n["w"][1] * t
         if n["w"][2] > .5:
-            col = n["c"] if up < 0 else n["d"] if band * .35 < up < band else col
+            put(flat & (up < 0), n["c"])
+            put(flat & (band * .35 < up) & (up < band), n["d"])
         else:
-            col = n["c"] if 0 < up < band else n["d"] if band * 1.15 < up < band * 1.42 else col
-    if n["n"][2] > 0 and flat:
-        i = round((z - n["n"][0]) / n["n"][1])
-        if 0 <= i < n["n"][2] and abs(z - n["n"][0] - i * n["n"][1]) < n["r"][2]:
-            col = n["d"]
+            put(flat & (0 < up) & (up < band), n["c"])
+            put(flat & (band * 1.15 < up) & (up < band * 1.42), n["d"])
+    if n["n"][2] > 0:
+        i = np.round((z - n["n"][0]) / n["n"][1])
+        put(flat & (0 <= i) & (i < n["n"][2]) & (np.abs(z - n["n"][0] - i * n["n"][1]) < n["r"][2]), n["d"])
     z0, size, rows = n["k"]
-    if rows > 0 and flat and z0 <= z < z0 + size * rows:
-        col = n["c"] if (np.floor((z - z0) / size) + np.floor(x / size)) % 2 < .5 else n["d"]
+    if rows > 0:
+        on = flat & (z0 <= z) & (z < z0 + size * rows)
+        odd = (np.floor((z - z0) / size) + np.floor(x / size)) % 2 < .5
+        put(on & odd, n["c"])
+        put(on & ~odd, n["d"])
     z0, high, which = n["h"]
     two = HAZARD.get(int(which) % 10, HAZARD[1])
-    side, ahead = abs(face[1]) > .7, face[0] > .7
-    if side and z0 <= z < z0 + high or ahead and which > 9.5 and zone < .4 and .48 < z < .92:
-        along = (z - x if side else z + abs(y)) / .28
-        col = two[1] if along % 1 < .5 else two[0]
-    if hatch > .5 and zone > 1.5 and z < 1.95:
+    side, ahead = np.abs(N[:, 1]) > .7, N[:, 0] > .7
+    on = side & (z0 <= z) & (z < z0 + high) | ahead & (which > 9.5) & cab & (.48 < z) & (z < .92)
+    dark = np.where(side, z - x, z + np.abs(y)) / .28 % 1 < .5
+    put(on & dark, two[1])
+    put(on & ~dark, two[0])
+    if hatch > .5:
         two = HAZARD[int(round(hatch))]
-        col = two[1] if ((abs(y) + z) / .40) % 1 < .5 else two[0]
-    if zone > 2.5:
-        col = tuple(c - 1 for c in n["cr"]) if given(n["cr"]) else n["a"]
-    return np.array(col, float)
+        on, dark = (zone > 1.5) & (z < 1.95), ((np.abs(y) + z) / .40) % 1 < .5
+        put(on & dark, two[1])
+        put(on & ~dark, two[0])
+    put(zone > 2.5, own(n["cr"]) if given(n["cr"]) else n["a"])
+    return col
+
+
+def colour_at(n: dict, x, y, z, zone=0, cloth=False, face=(0.0, 1.0, 0.0)) -> np.ndarray:
+    """``colours_at`` at one place."""
+    return colours_at(n, ((x, y, z),), zone, cloth, face)[0]
 
 
 def plate_text(seed) -> str:

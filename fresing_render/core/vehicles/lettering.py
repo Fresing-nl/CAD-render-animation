@@ -176,12 +176,14 @@ GRID = (14, 28)                                        # looks at the paint unde
 
 def _ground(n: dict, place) -> np.ndarray:
     """How light the paint is on a grid over the place."""
-    from .paint import colour_at, light
+    from .paint import colours_at
     what, a0, a1, z0, z1 = place[:5]
     Z = z0 + (np.arange(GRID[0]) + .5) / GRID[0] * (z1 - z0)
     A = a0 + (np.arange(GRID[1]) + .5) / GRID[1] * (a1 - a0)
     zone, face = {"side": 1, "curtain": 1, "cab": 0, "rear": 2}[what], (-1.0, 0.0, 0.0) if what == "rear" else (0.0, 1.0, 0.0)
-    return np.array([[light(colour_at(n, *((n["back"], a, z) if what == "rear" else (a, 1.2, z)), zone=zone, cloth=what == "curtain", face=face)) for a in A] for z in Z])
+    A, Z = (g.ravel() for g in np.meshgrid(A, Z))
+    P = np.stack([np.full(len(A), n["back"]), A, Z] if what == "rear" else [A, np.full(len(A), 1.2), Z], 1)
+    return (colours_at(n, P, zone=zone, cloth=what == "curtain", face=face) @ (.2126, .7152, .0722)).reshape(GRID)
 
 
 def _fit(n, place, wide, high, inks, most) -> tuple | None:
@@ -213,6 +215,26 @@ def _fit(n, place, wide, high, inks, most) -> tuple | None:
             return size, *best[1:]
         size *= .82
     return None
+
+
+def logo_rows(meta: dict) -> list:
+    """Where the user's own logo can stand: [("side" | "cab" | "rear", side 1 / -1 / None, middle along, middle up, width, height, x of the rear end or the
+    side's y, …)]: where the shape's maker thought of one, and where there turned out to be room."""
+    on = {"body/": "side", "cab/": "cab"}
+    rows = [(on[q[6].partition("/")[0] + "/"] if len(q) > 6 else "side", *q) for q in meta.get("logo", ())]
+    if not any(q[0] == "side" for q in rows):                         # nothing behind the cab to stick it on
+        rows = [("side", *q[1:]) for q in rows]
+    for what, a0, a1, z0, z1, x, *where in meta.get("places", ()):
+        what = "side" if what == "curtain" else what
+        if what == "rear" or not any(q[0] == what for q in rows):
+            rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else None, *where) for s in ((None,) if what == "rear" else (1, -1))]
+    return rows
+
+
+def logo_size(row, aspect: float, size: float) -> float:
+    """How wide the logo is there (metres): ``size`` 1 = as large as suits the place."""
+    _what, side, _x, _z, w, h, y = row[:7]
+    return min(w, h * aspect) * (min(size, 1.25) if side is not None and y is not None or side is None else size)
 
 
 def lay(n: dict, pt: dict, places, large: bool = False, old: bool = False, quiet: bool = False) -> None:

@@ -29,7 +29,7 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
-from ..core.vehicles import bake, looks, paint, spec as SP, truck_rig
+from ..core.vehicles import bake, lettering, looks, paint, spec as SP, truck_rig
 from . import build, lamps, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
 
@@ -801,36 +801,29 @@ def _paint(root, sp, lib) -> None:
 # ---------------------------------------------------------------------------
 
 def _logo(scene, root, sp, lib, new: bool = False) -> None:
-    """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in company colours. ``paint["logo_at"]`` = one or more
+    """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in any paint. ``paint["logo_at"]`` = one or more
     of "side", "cab", "rear" ("side"), ``paint["logo_size"]`` = 1 as large as suits the place, up to 2."""
     old = [] if new else [o for o in lamps._family(root) if LOGO in o]
     if old:
         bpy.data.batch_remove(old)
     pt = sp.get("paint") or {}
-    if pt.get("scheme") != "company" or not pt.get("kit"):
+    if not pt.get("kit"):
         return
     img = _company_picture(str(pt["kit"]), pt.get("c2") or "RAL 5010")
     if img is None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
     carrier = next(iter(o for o in _own_objects(root) if o.get(PART, "body") == "body"))
-    meta, whole = meta_of(lib), lib.get("near") or lib["near:body"]
-    on = {"body/": "side", "cab/": "cab"}
-    rows = [(on[q[6].partition("/")[0] + "/"] if len(q) > 6 else "side", *q) for q in meta["logo"]]                 # where the shape's maker thought of one
-    if not any(q[0] == "side" for q in rows):                         # nothing behind the cab to stick it on
-        rows = [("side", *q[1:]) for q in rows]
-    for what, a0, a1, z0, z1, x, *where in meta.get("places", ()):     # and where there turned out to be room
-        what = "side" if what == "curtain" else what
-        if what == "rear" or not any(q[0] == what for q in rows):
-            rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else None, *where) for s in ((None,) if what == "rear" else (1, -1))]
+    whole = lib.get("near") or lib["near:body"]
     want = pt.get("logo_at") or ("side",)
-    for what, side, x, z, w, h, y, *where in rows:
+    for row in lettering.logo_rows(meta_of(lib)):
+        what, side, x, z, _w, _h, y, *where = row
         if what not in ((want,) if isinstance(want, str) else want):
             continue
         at, shape = (0.0, 0.0, 0.0), whole
         if where:
             shape, at = pieces.of_key(where[0]), where[1]
-        fit = min(w, h * aspect) * min(size, 1.25) if side is not None and y is not None or side is None else min(w, h * aspect) * size
+        fit = lettering.logo_size(row, aspect, size)
         me = _logo_mesh(shape, img, side, x - (at[0] if side is not None else 0), z - at[2], fit, fit / aspect, y if side is not None else y - at[0])
         if me is None:
             continue
@@ -840,16 +833,29 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
         ob.parent, ob.location = carrier, at
 
 
-def _company_picture(kit_name: str, colour: str):
-    """The logo of the user's brand kit; no kit or no logo in it: the name in letters of this colour, drawn as the text decals are."""
+def logo_file(kit_name: str) -> str:
+    """The picture file of a brand kit's logo, "" = it has none."""
     from . import locations
-    path = ""
     for folder in locations.paths("brand_kits"):
         kit = brand.load_kit(folder, kit_name)
         path = brand.logo_path(folder, kit) if kit is not None else ""
-        if path:
-            break
-    if path and os.path.isfile(path):
+        if path and os.path.isfile(path):
+            return path
+    return ""
+
+
+def name_art(name: str, colour: str) -> tuple:
+    """(ink 0 … 1, rows top to bottom; its colour as seen) of a name in letters, drawn as the text decals are."""
+    from ..core import decal_art, ral
+    from .decals import glyph_source
+    ink = decal_art.text_art(glyph_source(), name, 160, 2048).masks[..., decal_art.INK].astype(np.float32)
+    return ink / 255.0 if ink.max() > 1.5 else ink, (ral.parse_colour(colour) or ral.parse_colour("RAL 5010"))[1]
+
+
+def _company_picture(kit_name: str, colour: str):
+    """The logo of the user's brand kit; no kit or no logo in it: the name in letters of this colour."""
+    path = logo_file(kit_name)
+    if path:
         img = bpy.data.images.load(path, check_existing=True)
         if not img.packed_file:
             img.pack()
@@ -857,14 +863,10 @@ def _company_picture(kit_name: str, colour: str):
     name = f"FR vehicle name {kit_name} {colour}"
     img = bpy.data.images.get(name[:63])
     if img is None:
-        from ..core import decal_art, ral
-        from .decals import glyph_source
-        ink = decal_art.text_art(glyph_source(), kit_name, 160, 2048).masks[..., decal_art.INK].astype(np.float32)
-        ink = ink / 255.0 if ink.max() > 1.5 else ink
+        ink, rgb = name_art(kit_name, colour)
         h, w = ink.shape
-        rgb = ral.parse_colour(colour) or ral.parse_colour("RAL 5010")
         img = bpy.data.images.new(name[:63], w, h, alpha=True)
-        px = np.dstack([np.broadcast_to(np.array(rgb[1], np.float32), (h, w, 3)), ink])[::-1]
+        px = np.dstack([np.broadcast_to(np.array(rgb, np.float32), (h, w, 3)), ink])[::-1]
         img.pixels.foreach_set(px.astype(np.float32).ravel())
         img.update()
         img.pack()

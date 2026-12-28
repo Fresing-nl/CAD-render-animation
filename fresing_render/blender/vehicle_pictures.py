@@ -1,7 +1,7 @@
 """The vehicles' pictures on their page (task 0836g): drawn beside the app in a thread of their own, kept as PNGs per PC.
 
 ``icon_id(sp)`` -> the picture's icon; 0 while it is being made (the page is drawn again when it is there). ``live=True``: the vehicle being
-put together now – it goes before the others and only the newest one counts. ``warm(sp)`` makes the shape itself ahead of the click that
+put together now, larger – it goes before the others and only the newest one counts. ``plain``: a picture of one choice, zoomed in on what it changes. ``warm(sp)`` makes the shape itself ahead of the click that
 puts it down. Nothing of this is in a project. The folder: ``<the app's cache folder>/vehicle_pictures/``.
 What is drawn: ``core/vehicles/picture.py``. The thread touches no ``bpy``."""
 from __future__ import annotations
@@ -13,14 +13,15 @@ import bpy
 import numpy as np
 
 from ..core import lifting_pictures as LP
-from ..core.vehicles import picture as P, spec as SP
+from ..core.vehicles import lettering, picture as P, spec as SP
 from . import vehicle_ahead
 
 FOLDER: list = [None]                      # tests: another folder, "" = kept in memory only
 _LOCK = threading.Condition()
 S: dict = {"todo": [], "mem": {}, "bad": {}, "icons": {}, "coll": None, "shapes": {}, "thread": None, "stop": False, "busy": "", "new": False,
-           "warm": None, "warmed": set()}
-SHAPES = 6                                 # shapes remembered: another colour of the same vehicle is there in 0.3 s
+           "warm": None, "warmed": set(), "large": [], "held": {}, "turn": 0, "logos": {}}
+LARGE = 12                                 # large pictures remembered
+SHAPES = 8                                 # shapes remembered: another colour of the same vehicle is there in 0.3 s
 
 
 def folder() -> str:
@@ -40,12 +41,7 @@ def _disk(k: str, base: str) -> np.ndarray | None:
         return None
 
 
-def make(sp: dict, base: str, shapes: str = "") -> np.ndarray:
-    """The picture, made now or taken from the disk (any thread). ``shapes``: the folder of the vehicles' own shapes."""
-    k = P.key(sp)
-    img = _disk(k, base) if base else None
-    if img is not None:
-        return img
+def _shape_of(sp: dict, shapes: str) -> dict:
     key = SP.shape_key(sp)
     a = S["shapes"].get(key)
     if a is None:
@@ -55,7 +51,23 @@ def make(sp: dict, base: str, shapes: str = "") -> np.ndarray:
         S["shapes"][key] = a
         while len(S["shapes"]) > SHAPES:
             S["shapes"].pop(next(iter(S["shapes"])))
-    img = P.draw(a, sp)
+    return a
+
+
+def make(sp: dict, base: str, shapes: str = "", plain: dict | None = None, live: bool = False) -> np.ndarray:
+    """The picture, made now or taken from the disk (any thread). ``shapes``: the folder of the vehicles' own shapes. ``plain``: the same vehicle
+    without the choice the picture is about – it shows, large, what is different."""
+    k = _key(sp, plain, live)
+    base = "" if live else base                                          # (the one being put together changes at every click)
+    img = _disk(k, base) if base else None
+    if img is not None:
+        return img
+    a = _shape_of(sp, shapes)
+    if plain is None:
+        img = P.draw(a, sp, P.LIVE if live else P.SIZE)
+    else:
+        view, frame = P.changed(_shape_of(plain, shapes), a, plain, sp) or (P.VIEW, None)
+        img = P.draw(a, sp, P.SIZE, view, frame)
     if base:
         tmp = os.path.join(base, f"{k}.{os.getpid()}.tmp")
         try:
@@ -66,6 +78,10 @@ def make(sp: dict, base: str, shapes: str = "") -> np.ndarray:
         except OSError:                                          # a full or read-only disk: this time from memory
             pass
     return img
+
+
+def _key(sp: dict, plain: dict | None = None, live: bool = False) -> str:
+    return P.option_key(plain, sp) if plain is not None else P.key(sp) + ("L" if live else "")
 
 
 def _warm(sp: dict, base: str) -> None:
@@ -100,8 +116,12 @@ def _run() -> None:
             if job is None:
                 _warm(*warm)
             else:
-                k, sp, base, _live, shapes = job
-                S["mem"][k] = make(sp, base, shapes)
+                k, sp, base, live, shapes, plain = job
+                S["mem"][k] = make(sp, base, shapes, plain, live)
+                if live:                                          # (large ones: the last few are enough)
+                    S["large"].append(k)
+                    while len(S["large"]) > LARGE:
+                        S["mem"].pop(S["large"].pop(0), None)
         except Exception as exc:  # noqa: BLE001 - its name stays without a picture
             print(f"Fresing Render: no picture of a vehicle: {exc}")
             if job is not None:
@@ -128,10 +148,10 @@ def _look():
     return .1 if S["todo"] or S["busy"] or S["new"] else None
 
 
-def ask(sp: dict, live: bool = False) -> str:
-    """The picture is wanted. Returns its key."""
-    k = P.key(sp)
-    if k in S["mem"] or k in S["bad"]:
+def ask(sp: dict, live: bool = False, plain: dict | None = None) -> str:
+    """The picture is wanted. Returns its key. ``plain``: see ``make``."""
+    k = _key(sp, plain, live)
+    if k in S["mem"] or k in S["bad"] or k in S["icons"]:
         return k
     base = folder()
     with _LOCK:
@@ -139,10 +159,63 @@ def ask(sp: dict, live: bool = False) -> str:
             S["todo"] = [j for j in S["todo"] if not j[3]]
         have = next((j for j in S["todo"] if j[0] == k), None)
         if have is None and S["busy"] != k:
-            S["todo"].insert(0 if live else len(S["todo"]), (k, dict(sp), base, live, vehicle_ahead.folder()))
+            S["todo"].insert(0 if live else len(S["todo"]), (k, dict(sp), base, live, vehicle_ahead.folder(), plain))
         _start()
         _LOCK.notify_all()
     return k
+
+
+def drop_waiting() -> None:
+    """The page shows other pictures now: those asked for before and not begun are not wanted any more."""
+    with _LOCK:
+        S["todo"] = [j for j in S["todo"] if j[3]]
+
+
+def letters() -> None:
+    """The picture of the letters, once (main thread, not from a draw: it takes an image for a moment)."""
+    if P.LETTERS[0] is None:
+        px = _pixels(lettering.PICTURE)
+        P.LETTERS[0] = px[..., :2].copy() if px is not None else np.zeros((lettering.HIGH, lettering.WIDE, 2), np.float32)
+
+
+def _pixels(path: str, most: int = 0) -> np.ndarray | None:
+    """A picture file as RGBA, rows bottom to top, its colours as they stand in the file. Leaves nothing in the project."""
+    try:
+        img = bpy.data.images.load(path, check_existing=False)
+    except RuntimeError:
+        return None
+    try:
+        img.colorspace_settings.name = "Non-Color"
+        img.alpha_mode = "STRAIGHT"
+        w, h = img.size
+        if not w or not h:
+            return None
+        if most and max(w, h) > most:
+            img.scale(max(1, w * most // max(w, h)), max(1, h * most // max(w, h)))
+            w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        return px.reshape(h, w, 4)
+    finally:
+        bpy.data.images.remove(img)
+
+
+def logo(kit: str, colour: str) -> None:
+    """A brand kit's logo for the pictures, or its name in letters of this colour, as ``vehicles._logo`` puts it on (main thread, not from a draw)."""
+    from . import vehicles
+    path = vehicles.logo_file(kit)
+    try:
+        stamp = path, os.path.getmtime(path) if path else 0
+    except OSError:
+        stamp = path, 0
+    if S["logos"].get((kit, colour)) == stamp:
+        return
+    S["logos"][(kit, colour)] = stamp
+    px = _pixels(path, 512) if path else None
+    if px is None:
+        ink, rgb = vehicles.name_art(kit, colour)
+        px = np.dstack([np.broadcast_to(np.array(rgb, np.float32), (*ink.shape, 3)), ink])[::-1].astype(np.float32)
+    P.LOGOS[(kit, colour)] = px
 
 
 def warm(sp: dict) -> None:
@@ -163,8 +236,8 @@ def image(sp: dict, live: bool = False) -> np.ndarray | None:
     return S["mem"].get(ask(sp, live))
 
 
-def icon_id(sp: dict, live: bool = False) -> int:
-    k = ask(sp, live)
+def icon_id(sp: dict, live: bool = False, plain: dict | None = None) -> int:
+    k = ask(sp, live, plain)
     if k in S["icons"]:
         return S["icons"][k]
     img = S["mem"].get(k)
@@ -174,7 +247,15 @@ def icon_id(sp: dict, live: bool = False) -> int:
         if S["coll"] is None:
             import bpy.utils.previews
             S["coll"] = bpy.utils.previews.new()
-        p = S["coll"].get(k) or S["coll"].new(k)
+        if live:                                                 # (a few places taken in turn: Blender keeps every picture it was ever given)
+            S["turn"] = (S["turn"] + 1) % LARGE
+            name = f"live{S['turn']}"
+            for old in [o for o, n in S["held"].items() if n == name]:
+                del S["held"][old]
+                S["icons"].pop(old, None)
+            S["held"][k] = name
+        name = S["held"].get(k, k)
+        p = S["coll"].get(name) or S["coll"].new(name)
         n = img.shape[0]
         p.image_size = (n, n)
         p.image_pixels_float.foreach_set(np.ascontiguousarray(img, np.float32).ravel())
@@ -187,8 +268,8 @@ def icon_id(sp: dict, live: bool = False) -> int:
     return S["icons"][k]
 
 
-def failed(sp: dict) -> bool:
-    return P.key(sp) in S["bad"]
+def failed(sp: dict, live: bool = False, plain: dict | None = None) -> bool:
+    return _key(sp, plain, live) in S["bad"]
 
 
 def work_all(seconds: float = 60.0) -> bool:
@@ -214,4 +295,4 @@ def unregister() -> None:
     if S["coll"] is not None:
         import bpy.utils.previews
         bpy.utils.previews.remove(S["coll"])
-    S.update(coll=None, icons={}, mem={}, bad={}, shapes={}, warmed=set())
+    S.update(coll=None, icons={}, mem={}, bad={}, shapes={}, warmed=set(), large=[], held={}, logos={})

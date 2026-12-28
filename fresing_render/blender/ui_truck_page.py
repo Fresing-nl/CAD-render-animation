@@ -1,0 +1,314 @@
+"""The page where a vehicle is put together (tasks 0836g, 0883m): the vehicle as it is now and the pictures to choose from on the left, its groups on the
+right. ``ui_vehicles.draw_page`` is this.
+
+It names no type and no choice: every heading of the vehicle's fields is a fold, every field a row by its ``sort``, every option a picture
+(``ops_truck_page.plain_and``). Who adds choices to a kind of vehicle adds nothing here (``tasks/0836/PAGE.md``). The number of rows on the left never
+changes, so nothing jumps."""
+from __future__ import annotations
+
+import textwrap
+
+from ..core.vehicles import own as OW, page as PG, paint, spec as SP, truck_uses
+from . import ops_truck_page as T, ops_vehicles as O, vehicle_pictures as VP
+from .ui import fold, wrap
+from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
+
+ACROSS = 5                                 # pictures beside each other
+LAST: dict = {"icon": 0, "of": None}       # the large picture shown before: it stays until the next one is there
+WHERE = {"side": "Sides", "cab": "Cab", "rear": "Rear"}
+
+
+def draw_page(op, context) -> None:
+    layout, p = op.layout, O.page()
+    if p is None or SP.design_of(p.sp) is None:
+        wrap(layout, context, "Close this window and press Add vehicle… again", icon="INFO")
+        return
+    O.declare_numbers(p.sp)
+    width = context.region.width / max(.5, context.preferences.system.ui_scale)
+    draw_types(layout)
+    layout.separator(factor=.4)
+    if width > 820:
+        two = layout.split(factor=.52)
+        left, right = two.column(), two.column()
+        width *= .52
+    else:
+        left = right = layout
+    draw_vehicle(op, left, p, width)
+    left.separator(factor=.4)
+    draw_pictures(left, p, width)
+    draw_groups(right, context, p)
+
+
+# --------------------------------------------------------------------------------------------- the vehicle as it is now
+def draw_vehicle(op, layout, p, width: float) -> None:
+    sp = p.sp
+    split = layout.split(factor=.64)
+    pic, col = split.column(), split.column(align=True)
+    icon = VP.icon_id(sp, live=True)
+    if icon:
+        LAST.update(icon=icon, of=sp["design"])
+    if LAST["icon"] and LAST["of"] == sp["design"]:                      # (another design's picture beside this one's name would mislead)
+        pic.template_icon(icon_value=LAST["icon"], scale=16)
+    else:
+        c = pic.column()
+        c.scale_y = 16
+        c.label(text="No picture" if VP.failed(sp, live=True) else "First time: drawing…", icon="IMAGE_DATA")
+    r = col.row(align=True)
+    r.scale_y = 1.5
+    r.operator("fresing.veh_random", icon="FILE_REFRESH").heading = ""
+    r.operator("fresing.veh_back", icon="LOOP_BACK")
+    uses = PG.has_uses(p.group)
+    r = col.row(align=True)
+    r.enabled = uses
+    use = truck_uses.use(p.use) if p.use else None
+    r.menu("FRESING_MT_veh_uses", text=use.label if use is not None else "What is it for?")
+    r = col.row(align=True)
+    r.enabled = uses
+    r.menu("FRESING_MT_veh_places", text=f"Where: {truck_uses.PLACES[p.place].lower()}" if p.place in truck_uses.PLACES else "Where?")
+    r = col.row(align=True)
+    r.enabled = bool(T.LIST["rows"])
+    r.menu("FRESING_MT_veh_mine", text=f"Random: {PG.MINE[p.mine].lower()}")
+    r = col.row(align=True)
+    for name, text in (("group", "Type"), ("design", "Design")):
+        r.operator("fresing.veh_lock", text=text, icon="LOCKED" if name in p.locks else "UNLOCKED", depress=name in p.locks).name = name
+    col.separator()
+    col.operator("fresing.veh_save", icon="FILE_TICK")
+    r = col.row(align=True)
+    r.enabled = bool(p.own)
+    r.operator("fresing.veh_over", text=f"Save over '{OW.name_of(p.own)[:18]}'" if p.own else "Save over it")
+    if len(p.change) > 1:
+        col.separator()
+        col.menu("FRESING_MT_veh_give", text={"": "Give: what I choose", PG.ALL: "Give: everything"}.get(p.give, f"Give: {p.give}"))
+        col.prop(op, "each")
+    chars = max(30, int(width / 6.8))
+    title = f"{SP.title(sp)}  ·  {PG.size_words(sp)}"
+    said = textwrap.wrap(p.said[0], chars - 4) if p.said else []
+    for i, t in enumerate((textwrap.wrap(title, chars) + [""])[:2]):
+        layout.label(text=t)
+    for i in range(2):                                                    # (its place is always there)
+        layout.label(text=said[i] if i < len(said) else "", icon="INFO" if said and i == 0 else "NONE")
+
+
+# --------------------------------------------------------------------------------------------- pictures to choose from
+def draw_pictures(layout, p, width: float) -> None:
+    s = T.shown()
+    what = s["what"]
+    row = layout.row(align=True)
+    for w, text in (("own", f"Mine {len(T.rows(p.group))}"), ("designs", "Designs"), ("ready", "Ready-made")):
+        row.operator("fresing.veh_show", text=text, depress=what == w).what = w
+    title, cells = _cells(p, s)
+    at = min(s["at"], max(0, (len(cells) - 1) // T.CELLS * T.CELLS))
+    head = layout.row(align=True)
+    head.label(text=title)
+    if what == "field":
+        f = SP.field_of(p.sp, s["arg"].split(".")[0])
+        if f.sort != "several":
+            head.operator_context = "EXEC_DEFAULT"
+            o = head.operator("fresing.veh_set", text="Automatic")
+            o.path, o.act = s["arg"], "AUTO"
+    elif what == "own":
+        head.operator("fresing.veh_own_bring", icon="IMPORT")
+    elif what == "logo":
+        head.operator("fresing.veh_logo_file", icon="IMPORT")
+    turn = head.row(align=True)
+    turn.enabled = len(cells) > T.CELLS
+    for icon, to in (("TRIA_LEFT", at - T.CELLS), ("TRIA_RIGHT", at + T.CELLS)):
+        r = turn.row(align=True)
+        r.enabled = 0 <= to < len(cells)
+        o = r.operator("fresing.veh_show", text="", icon=icon)
+        o.what, o.arg, o.act, o.at = what, s["arg"], s["act"], max(0, to)
+    grid = layout.grid_flow(row_major=True, columns=ACROSS, even_columns=True, even_rows=True, align=True)
+    chars = max(9, int(width / ACROSS / 7.4))
+    if not cells:
+        wrap_in = {"own": "None of this type saved yet: put one together, then press Save as mine…"}.get(what, "Nothing to choose here")
+        for t in textwrap.wrap(wrap_in, chars * ACROSS):
+            layout.label(text=t, icon="INFO")
+    for i in range(T.CELLS if cells else 0):
+        box = grid.column(align=True)
+        if at + i < len(cells):
+            cells[at + i](box, chars)
+        else:
+            box.label(text="")
+
+
+def _cell(box, chars, name, icon_id, bad, now, press, off=False, menu=None) -> None:
+    """One picture with its name under it, two lines."""
+    box = box.box().column(align=True)
+    if icon_id:
+        box.template_icon(icon_value=icon_id, scale=4.2)
+    else:
+        c = box.column()
+        c.scale_y = 4.2
+        c.label(text="No picture" if bad else "Drawing…", icon="ERROR" if bad else "IMAGE_DATA")
+    lines = textwrap.wrap(name, chars - (3 if menu else 0))
+    if len(lines) > 2:
+        lines = [lines[0], lines[1][:chars - 1] + "…"]
+    for i, t in enumerate((lines + ["", ""])[:2]):
+        r = box.row(align=True)
+        r.active = not off
+        press(r, t or " ", now, now or i == 0)
+        if menu and i == 0:
+            menu(r)
+
+
+def _cells(p, s) -> tuple:
+    """(what is shown, a function per picture)."""
+    sp, what = p.sp, s["what"]
+
+    def one(name, spec, now, press, off=False, menu=None, plain=None):
+        def draw(box, chars):
+            if spec is None:
+                _cell(box, chars, name, 0, True, now, press, off, menu)
+            else:
+                _cell(box, chars, name, VP.icon_id(spec, plain=plain), VP.failed(spec, plain=plain), now, press, off, menu)
+        return draw
+
+    def button(idname, **words):
+        def press(row, text, now, emboss):
+            o = row.operator(idname, text=text, depress=now, emboss=emboss)
+            for k, v in words.items():
+                setattr(o, k, v)
+        return press
+    if what == "own":
+        def menu(path):
+            def draw(row):
+                row.context_string_set("fr_vpath", path)
+                row.menu("FRESING_MT_veh_own", text="", icon="DOWNARROW_HLT")
+            return draw
+        return "Vehicles you saved", [one(r.name, r.sp, r.path == p.own, button("fresing.veh_put", path=r.path), menu=menu(r.path)) for r in T.rows(p.group)]
+    if what == "ready":
+        return "Ready vehicles to start from", [one(n, q, False, button("fresing.veh_put", ready=i)) for i, n, q in OW.ready(p.group)]
+    if what == "designs":
+        return "Designs", [one(d.title, PG.sample(d), d.id == sp["design"], button("fresing.veh_pick", design=d.id)) for d in PG.designs(p.group, sp["design"])]
+    pt = sp["paint"]
+    if what == "paint":
+        return "Paint: this vehicle in every scheme", [one(PG.scheme_label(sp, n), p.in_scheme(n), pt.get("scheme") == n, button("fresing.veh_paint", scheme=n)) for n in paint.schemes(sp)]
+    if what == "name":
+        from ..core.vehicles.lettering import COMPANIES
+        rest = {k: v for k, v in pt.items() if k not in ("name", "kit", "logo_at", "logo_size")}
+        return "Company names, all invented", [one(n or "No name", {**sp, "paint": {**rest, **({"name": n} if n else {})}}, pt.get("name", "") == n, button("fresing.veh_word", key="name", value=n))
+                                               for n in ("", *(c[0] for c in COMPANIES))]
+    if what == "logo":
+        rest = {k: v for k, v in pt.items() if k not in ("name", "kit")}
+        return "Your logo: one of your brand kits", [one(n or "No logo", {**sp, "paint": {**rest, **({"kit": n} if n else {})}}, pt.get("kit", "") == n, button("fresing.veh_word", key="logo", value=n))
+                                                     for n in ("", *(k.name for k in O.kits()))]
+    if what == "wear":
+        return "Condition", [one(paint.WEAR[n][0] if n else "As the dirt says", paint.worn(n, sp) if n else {**sp, "paint": {k: v for k, v in pt.items() if k != "wear"}}, pt.get("wear", "") == n,
+                                 button("fresing.veh_word", key="wear", value=n)) for n in ("", *paint.WEAR)]
+    path, act = s["arg"], s["act"]
+    if "." in path:
+        now, f = p.sub_value(path)
+        title = f"{SP.field_of(sp, path.split('.')[0]).label}: {f.label.lower()}"
+    else:
+        f = SP.field_of(sp, path)
+        now, title = SP.value(sp, path), f"{f.label}{': add one' if act == 'ADD' else ''}"
+    out = []
+    for o in f.options:
+        two = T.plain_and(sp, path, o.id)
+        here = act == "SET" and o.id == now or act == "ADD" and any(i == o.id for i, _own, _o in PG.entries(sp, path))
+        out.append(one(o.label, two and two[1], here, button("fresing.veh_set", path=path, value=o.id, act=act), off="." not in path and bool(SP.why_not(sp, path, o.id)), plain=two and two[0]))
+    return title, out
+
+
+# --------------------------------------------------------------------------------------------- the groups
+def draw_groups(layout, context, p) -> None:
+    sp, by = p.sp, dict(PG.groups_of(p.sp))
+    first = next(iter(by), "")
+    for heading in T.headings(sp):
+        fs = by.get(heading, ())
+        state = PG.scheme_label(sp, sp["paint"].get("scheme", "white")) if heading == PG.PAINT else f"dirt {100 * sp.get('dirt', 0):.0f} %" if heading == PG.DIRT else _short(sp, fs)
+        body = fold(layout, f"fr_vehicle_{heading}", heading, closed=heading not in ("Choices", first, PG.PAINT), state=state)
+        if body is None:
+            continue
+        row = body.row(align=True)
+        row.operator("fresing.veh_random", text=f"Random: only {heading.lower()}", icon="FILE_REFRESH").heading = heading
+        ids = p.ids_of(heading)
+        on = ids <= p.locks
+        row.operator("fresing.veh_lock_group", text="", icon="LOCKED" if on else "UNLOCKED", depress=on, emboss=on).heading = heading
+        col = body.column(align=True)
+        for f in fs:
+            field_row(col, sp, f)
+        if heading == PG.PAINT:
+            draw_paint(col, context, p)
+        elif heading == PG.DIRT:
+            draw_condition(col, context, p)
+    r = layout.row()
+    r.active = False
+    r.label(text="Set by dragging (doors, boom, steering): comes later", icon="EMPTY_ARROWS")
+
+
+def _shows(row, what: str, text: str) -> None:
+    row.operator("fresing.veh_show", text=text, icon="IMAGE_DATA", depress=T.shown()["what"] == what).what = what
+
+
+def _row(col, text: str):
+    s = col.split(factor=.34, align=True)
+    s.label(text=text)
+    return s.row(align=True)
+
+
+def _colour_row(col, wm, key: str, text: str, on: bool = True, own: bool = False) -> None:
+    r = _row(col, text)
+    r.enabled = on
+    r.prop(wm, f"fr_v_{key}", text="")
+    r.prop(wm, f"fr_v_{key}_ral", text="")
+    _menu(r, key, "", menu="FRESING_MT_veh_colours", icon="DOWNARROW_HLT")
+    if own:
+        o = r.operator("fresing.veh_word", text="", icon="X")
+        o.key, o.value = key, ""
+
+
+def draw_paint(col, context, p) -> None:
+    wm, sp = context.window_manager, p.sp
+    pt = sp["paint"]
+    s = pt.get("scheme", "white")
+    r = _row(col, "Scheme")
+    _shows(r, "paint", PG.scheme_label(sp, s))
+    lock_button(r, "paint")
+    words = PG.SCHEME_WORDS.get(s, ())
+    if p.group == "trailer":
+        words = tuple("Frame" if w == "Cab" else w for w in words)
+    for i in range(3):                                                    # (always three rows: what is under them stays where it is)
+        _colour_row(col, wm, f"c{i + 1}", words[i] if i < len(words) else "–", i < len(words))
+    r = _row(col, "Brand kit")
+    _menu(r, "", "Its two colours and logo…", menu="FRESING_MT_veh_kits")
+    r = _row(col, "Your logo")
+    _shows(r, "logo", str(pt.get("kit") or "None"))
+    r = _row(col, "Logo on")
+    r.enabled = bool(pt.get("kit"))
+    at = pt.get("logo_at") or ("side",)
+    for w, text in WHERE.items():
+        o = r.operator("fresing.veh_word", text=text, depress=bool(pt.get("kit")) and w in ((at,) if isinstance(at, str) else at))
+        o.key, o.value = "logo_at", w
+    r = _row(col, "Logo size")
+    r.enabled = bool(pt.get("kit"))
+    r.prop(wm, "fr_v_logo_size", text="", slider=True)
+    r = _row(col, "Company name")
+    _shows(r, "name", str(pt.get("name") or "None"))
+    r = _row(col, "Number")
+    r.prop(wm, "fr_v_number", text="")
+    for key, text, extra in (("finish", "Shine", {}), ("body_finish", "Shine of the body", paint.BODY_ONLY)):
+        if key == "body_finish" and not SP.trait(sp, "zones"):
+            continue
+        r = _row(col, text)
+        for i, t in {**{k: v for k, v in paint.FINISHES.items() if key == "finish" or k != "pearl"}, **extra}.items():
+            o = r.operator("fresing.veh_word", text=t, depress=pt.get(key, "gloss") == i)
+            o.key, o.value = key, i
+    body = fold(col, "fr_vehicle_parts_paint", "Parts with a colour of their own", state=", ".join(paint.PARTS[k].split()[0].lower() for k in paint.PARTS if pt.get(k)) or "as usual")
+    if body is not None:
+        c = body.column(align=True)
+        for k, text in T.OWN_COLOURS.items():
+            _colour_row(c, wm, k, text, own=True)
+
+
+def draw_condition(col, context, p) -> None:
+    pt = p.sp["paint"]
+    r = _row(col, "Looks")
+    _shows(r, "wear", paint.WEAR[pt["wear"]][0] if pt.get("wear") in paint.WEAR else "As the dirt says")
+    r = _row(col, "Dirt")
+    r.prop(context.window_manager, "fr_v_dirt", text="", slider=True)
+    lock_button(r, "dirt")
+    grid = col.grid_flow(row_major=True, columns=3, even_columns=True, align=True)
+    for s in SP.STATES:
+        o = grid.operator("fresing.veh_set", text=O.state_words(s)[0], depress=p.sp.get("state", "AUTO") == s)
+        o.path, o.value = "state", s
