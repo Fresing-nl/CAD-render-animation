@@ -239,6 +239,14 @@ def material(key: str):
             c, metal = _mix(b, on, c, tone), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(metal))
             coat = b.m("ADD", b.m("MULTIPLY", on, .6), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(coat)))
         got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, *looks.GRAIN[key]) if key in looks.GRAIN else None, under=float(key in looks.UNDER), rusts=key in looks.UNDER)
+        if key == "milk":                                        # a sheet has two faces: each lets two thirds on, half of it scattered
+            for shader, share in (("ShaderNodeBsdfTranslucent", .33), ("ShaderNodeBsdfTransparent", .50)):
+                s, mx = b.new(shader), b.new("ShaderNodeMixShader")
+                b.put(s.inputs["Color"], tuple(min(1.0, q * 1.2) for q in c))
+                b.put(mx.inputs[0], share)
+                nt.links.new(got, mx.inputs[1])
+                nt.links.new(s.outputs[0], mx.inputs[2])
+                got = mx.outputs[0]
     nt.links.new(got, out)
     return m
 
