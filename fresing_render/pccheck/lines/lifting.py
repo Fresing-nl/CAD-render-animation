@@ -935,6 +935,39 @@ def lifting_winch_sea(ctx):
     return msg
 
 
+@line("lifting.multi_sea", "Lifting plan: two cranes on one load at sea", "0.2.704",
+      what="A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a "
+           "quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move "
+           "against each other, red with the winch Off, and two winch modes that do not go together are refused", order=269)
+def lifting_multi_sea(ctx):
+    from ...blender import animation, lifting, lifting_multi as ML, lifting_multi_sea as MS, multi_sea_example as X, workspaces
+    import bpy
+    out = []
+    for ashore in (False, True):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        scene = bpy.context.scene
+        workspaces.use_all(scene)
+        it = X.set_up(scene, ashore, by="PC check")
+        t0 = time.time()
+        got = animation.bake(scene, X.film(scene, it, "Two cranes at sea"))
+        ctx.metric("Build, ship and quay" if ashore else "Build, one vessel", round(time.time() - t0, 2), "s")
+        said = [w for w in got["warnings"] if "sea" in w]
+        _check(not said, "; ".join(said))
+        out.append(X.summary(scene, it))
+        animation.clear_keys(scene)
+        names = [r.crane for r in it.cranes]
+        if not ashore:
+            lifting.crane_named(scene, names[1]).sea_mode = "OFF"
+            why = MS.why(scene, lifting.crane_named(scene, names[0]))
+            _check(names[1] in why, f"Active beside Off on one vessel: {why or 'not refused'}")
+        else:
+            from ...blender import winch_sea
+            winch_sea.set_mode(scene, lifting.crane_named(scene, names[0]), "OFF")
+            red = [p for p in ML.check(scene, it).problems if "against each other" in p]
+            _check(len(red) == 1, "a ship's crane and a quay crane without a winch at work are not red at Check")
+    return "; ".join(out)
+
+
 @line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "0.2.685",
       what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
            "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "

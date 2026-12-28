@@ -892,7 +892,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0803b and 0852m are on `main` (same files; brief 28 Dec) | tasks/0858-cranes-on-ships.md |
-| 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | **running** (28 Dec; branch claude/pensive-newton-brr1pk) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | running (28 Dec, `task/0859j-parts-guide-lesson`) | tasks/0859-parts-you-can-resize.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | built; **his answer 26 Dec: not yet → round 2 in the same session**: Close-up forms (rule: 0918) – `tasks/answers/2026-12-26.md` – `claude/gifted-brown-dk1c5w` | tasks/0860-workshop-generator.md |
@@ -927,6 +926,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0858f | **Cranes on a ship's deck: two cranes at sea on one load** – both on one ship (their winches work as one) or on a ship and a quay / two ships, with how far the two sides move against each other in the panel, at Check and on the sheet, red without a winch that holds and never green; hooks within 1 mm over the load in both films; an independent tester found eight faults, seven mended; tasks/0858-cranes-on-ships.md | 0.2.704 |
 | 0656b | **Points and slings in one set: it shows** – card "Padeye + sling round a part", test spool with a padeye, two tour stops (one hook, under a beam), PC-check line, guide section with a picture; tasks/0656-points-and-round.md | 0.2.700 |
 | 0859i | **Own parts, STEP out** – Keep this part… (own, department, company) under My own in the Parts tab; Take the new shape says what changes size; Save as STEP… beside the app; pipe lines, handrails, fences and cable trays up to 40 points; a damaged pipe line in STEP corrected | 0.2.701 |
 | 0803b | **Loads swing on the lifting plan's cranes** – row Load swings (None / Calm / Lively) in 8 Lifting plan > Equipment; a crane placed or set up now starts Calm, cranes in a project stay None; every number of the plan stays that of the load that hangs still, also on a ship and while the film shows it swinging, and the panel and the sheet say so; on two cranes or a loader's fixed hook it hangs straight; tasks/0803-loads-that-swing.md | 0.2.702 |
