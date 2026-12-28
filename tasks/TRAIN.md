@@ -12,15 +12,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6ce · run 52178127962 · queued 27 Dec 23:43
 task 0861c · claude/task-0861c-cad-render-oxwfc4 · e93f05c57b5f754c6f510b6f27e2661a9fedb7ae · run 52256710028 · queued 28 Dec 09:55
 
-## On the train
-
-train 0.2.697 · train/0.2.697 · 551e4a6ca3436b385d9b6151bd2a6e2545b317ff · tasks 0656a, 0884c · started 28 Dec 13:01 · re-runs 1
-task 0656a · claude/focused-cori-du3a6v · 54707aafc64fb99e1fabffc9044c9761b50f3e6a · run 52287659082 · queued 28 Dec 00:11
-task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
-
 ## Left the train
 
-- 26 Dec 18:30 task 0847e sent back: tests/test_tour.py::test_every_stop_is_complete fails on main with this task alone, and passes on main without it «AssertionError: assert 321 <= 320» (train 0.2.691, run 51976921173, search 51982277671) – merge main into your branch, fix, push, wait for green, queue again
 - 26 Dec 18:30 train 0.2.691: tasks 0914, 0917 wait again in front, together
 - 26 Dec 18:36 task 0874 waits for the next train: a conflict with task(s) 0914, 0917, 0916b in fresing_render/pccheck/lines/motion.py, which are not on main yet
 - 26 Dec 19:20 train 0.2.691 landed on main: tasks 0914, 0917, 0916b, 0833b, 0915 (b3c8bc1)
@@ -50,3 +43,4 @@ task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823
 - 28 Dec 13:01 a step was started by hand: the train goes on
 - 28 Dec 13:01 task 0889c waits for the next train: a conflict with task(s) 0656a, 0884c in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py, which are not on main yet
 - 28 Dec 13:01 task 0861c waits for the next train: a conflict with task(s) 0656a, 0884c in tools/guide_screens.py, which are not on main yet
+- 28 Dec 13:33 train 0.2.697 landed on main: tasks 0656a, 0884c (633d54e)
