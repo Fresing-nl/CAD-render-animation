@@ -877,8 +877,9 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
     if RAIL_NL in by and by[RAIL_NL].files:
         try:
             k.prorail = place_prorail.read({place_prorail.key_of(n): b for n, b in by[RAIL_NL].files.items()}, sq.lat, sq.lon)
-        except place_prorail.ProRailError as ex:
-            k.notes.append(f"ProRail's railways cannot be used ({ex}): the map's are drawn.")
+        except Exception as ex:                    # (words, or a fault nobody thought of: neither may cost the place)
+            why = str(ex) if isinstance(ex, place_prorail.ProRailError) else type(ex).__name__
+            k.notes.append(f"ProRail's railways cannot be used ({why}): the map's are drawn.")
         gone = by[RAIL_NL].about.get("without")
         if isinstance(gone, list) and gone:
             k.notes.append(f"ProRail gave no list of {', '.join(str(g)[:40] for g in gone[:20])}: Get it again tries once more.")

@@ -545,13 +545,18 @@ class _Maker:
 
         port = (lambda x, y: self.port[self.g.cell(x, y)]) if self.port.any() else None
         roads = self.by["road"]
-        try:
-            lines, points, known = self.by["rail"], self.by["rail_point"], None
-            if self.prorail is not None:                   # the Netherlands: ProRail's own in the map's place (task 0906c)
-                lines, points, known, notes = NL.with_map(self.prorail, lines, points, self.rect)
+        got = None
+        if self.prorail is not None:                       # the Netherlands: ProRail's own in the map's place (task 0906c)
+            try:
+                lines, points, known, notes = NL.with_map(self.prorail, self.by["rail"], self.by["rail_point"], self.rect)
+                got = RR.make(lines, points, self.rect, self.loc.lat0, self.loc.lon0, self.country, port, roads, self.by["rail_old"],
+                              known)
                 self.place.notes += notes
-            got = RR.make(lines, points, self.rect, self.loc.lat0, self.loc.lon0, self.country, port, roads,
-                          self.by["rail_old"], known)
+            except Exception as e:                         # (the map has a railway too)
+                self.place.warnings.append(f"ProRail's railway could not be drawn ({_why(e)}): the map's is.")
+        try:
+            got = got or RR.make(self.by["rail"], self.by["rail_point"], self.rect, self.loc.lat0, self.loc.lon0, self.country, port,
+                                 roads, self.by["rail_old"])
         except Exception as e:                             # (a RailError in words; any other fault must not cost the place)
             self.place.warnings.append(f"The railway could not be drawn from this map ({_why(e)}): only its gravel bed is.")
             return

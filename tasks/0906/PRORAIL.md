@@ -44,7 +44,12 @@ fail by itself: `about["without"]`.
   and `facts` says "guess".
 - **Trams, metros and works' sidings** are not ProRail's: the map's. A rest of a map's line between two of ProRail's tracks, shorter than
   120 m, joins nothing and is not drawn.
-- **At the square's edge** a branch whose turnout lies outside is not drawn; `notes` says how many metres.
+- **What the tracks say goes above the turnout list**: the side by how the two ways bend, the kind and place by where the branch's own line runs
+  (`_Together.side`, `real_rails._as_it_leaves`; a real list and its tracks agree within 3 cm).
+- **A row that contradicts itself** (its length and bends do not lead from one measured end to the other, `_agrees`) is left out and counted in
+  `notes`; the map closes the hole.
+- **Two given tracks more than 2.5 m apart in height** where they cross are no crossing (`real_rails.OVER`), also without a bridge in the map.
+- **At the square's edge** a branch whose turnout lies outside, or does not fit before the edge, is not drawn; `notes` says how many metres.
 - **Credit** "Railways: ProRail, CC BY 4.0" in `Kept.credit_lines` and `Place`'s credit only when its data was used.
 
 ## For 0906b

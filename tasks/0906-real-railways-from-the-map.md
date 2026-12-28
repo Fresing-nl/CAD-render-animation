@@ -88,7 +88,7 @@ sidings stay the map's. Nothing of it is drawn beside the track yet (0904f), and
 | Square | Map alone, off ProRail's line | With ProRail | Heights off | Asked of ProRail |
 | --- | --- | --- | --- | --- |
 | a yard in Amersfoort | 0.34 m on average, 3.2 m at most | 0.01 m, 0.1 m at most | 0.01 m on average, 0.15 m at most | 122 KB |
-| Utrecht Centraal | 0.46 m, 8.1 m at most | 0.02 m on average; 61 m not drawn (their turnout lies outside the square) | 0.01 m, 0.10 m at most | 249 KB |
+| Utrecht Centraal | 0.46 m, 8.1 m at most | 0.01 m on average; about 70 m not drawn (their turnout lies outside the square) | 0.01 m, 0.10 m at most | 249 KB |
 | a small station | – (the map server did not answer) | 0.01 m, 0.10 m at most | 0.01 m, 0.05 m at most | – |
 
 The whole fetch took 17 s and 36 s, most of it the map server.
@@ -102,7 +102,21 @@ are those of the lower rail (no text of theirs says it; it matters only where a 
 - "tracks=8" on each of eight drawn tracks made 21 km of railway out of 11 km. Judged for joined lines together now.
 - The outlines of an area (a platform with stairs) were glued into one tangle: `Beside.rings`.
 
+**The independent test** (a subagent that did not write the code: known geometry in ProRail's form, damaged lists; its 54 tests are
+`tests/test_nasty_prorail.py`, about a minute): 34 of the 54 failed. All of the author's tests had passed. Mended:
+- One bad number in any list ("NaN", 400 digits) cost the whole fetched place; one absurd row took minutes or all memory; one bad row took the whole railway
+  away. Now a row must lead from its one measured end to the other (real rows do so within 4 cm), else it is left out and counted; a fault anywhere in
+  ProRail's part falls back to the map's railway with a warning.
+- A place on the measured Dutch shore could not be made with its railway at all.
+- Works' tracks that go on from ProRail's lay up to 41 m beside the map; a hole in a bend was closed 4.6 m beside.
+- A track 7 m above another became a level crossing: now the heights tell.
+- A map 3 m beside ProRail's was drawn as a second track; a track listed twice was drawn twice; two tracks whose numbers begin alike became one.
+- A turnout listed at a wrong place, angle or side moved its branch: now the two tracks themselves decide (all 86 turnouts of the three real squares agree with their list).
+- The note on metres not drawn counted some that another track covers (Utrecht: 117 instead of 74) and missed a track that was not laid at all.
+
 **Left open:**
+- A turnout that does not fit between its blades and the square's edge is not laid (30 – 65 m of its branch): said in a note.
+- The branch of a turnout in a bend with 100 mm of cant lies up to 11 cm beside its true height for some metres.
 - A quay path under a slanted railway bridge rises into the track for some 8 m (Amersfoort). With the map alone it is the same: the streets' part of 0906a / 0863c.
 - A track whose turnout lies outside the square is not drawn; the note says how many metres.
 - For the lead: `test_one_line_does_not_take_longer_than_a_whole_place[eight]` has its limit at 5.0 and measures 4.0 – 5.1 before this task and

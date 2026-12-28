@@ -37,8 +37,13 @@ MOST_ROWS = 2000            # rows of one answer (the server's own limit)
 MOST_PAGES = 60             # … and answers of one layer: more is no square
 UNPACKED_MOST = 400_000_000 # bytes of one list, unpacked
 MARGIN = 60.0               # m asked for round the square (a turnout lies partly outside: its point too)
+LONGEST = 50_000.0          # m: no piece of track, slope or cant is longer
+TIGHTEST = 25.0             # m: … and no bend tighter
+BENT_WAYS = ("P_Q", "Q_P", "S_T", "T_S")
 MEET = 0.05                 # m: ends of tracks nearer than this are one place
-SAME = 2.5                  # m: a line of the map this near to one of ProRail's is that track
+TELLS = 20.0                # m past the blades after which the two ways of a turnout lie clearly apart
+MEET_MOST = 8               # tracks that can end in one place (a slip has four)
+SAME = 3.4                  # m: a line of the map this near to one of ProRail's is that track (no two tracks lie nearer)
 LEFT = 25.0                 # m: a shorter rest of the map's line is only its drawing's error
 BETWEEN = 120.0             # m: a shorter rest between two places on ProRail's tracks joins nothing: not drawn
 
@@ -116,6 +121,11 @@ def question(key: str, box, after: int = 0) -> str:
     return f"{a.path}/query?{_parse.urlencode(d)}"
 
 
+def _real(text: str):
+    v = float(text)
+    return v if math.isfinite(v) else None
+
+
 def page(key: str, data: bytes) -> tuple:
     """(rows, whether there are more) of one answer; ``ProRailError`` in words when it is none."""
     what = BY_KEY[key].words
@@ -128,7 +138,7 @@ def page(key: str, data: bytes) -> tuple:
         if not z.eof:
             raise ProRailError(f"the list of {what} is " + ("too long" if z.unconsumed_tail else "damaged"))
     try:
-        d = json.loads(data)
+        d = json.loads(data, parse_constant=lambda _w: None, parse_float=_real)       # (a "NaN" is no number: the cell is empty)
     except (ValueError, RecursionError):
         raise ProRailError(f"the list of {what} cannot be read") from None
     if not isinstance(d, dict):
@@ -209,14 +219,16 @@ class Railway:
         return sum(t.given.length for t in self.tracks)
 
 
-def _num(a, key):
+def _num(a, key, most: float = 1e7):
+    """A cell as a number; None = it is none, or larger than anything in these lists can be."""
     v = a.get(key)
-    if isinstance(v, str):
-        try:
-            v = float(v.replace(",", "."))
-        except ValueError:
-            return None
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+    if isinstance(v, bool) or not isinstance(v, (int, float, str)):
+        return None
+    try:
+        v = float(v.replace(",", ".") if isinstance(v, str) else v)
+    except (ValueError, OverflowError):
+        return None
+    return v if abs(v) <= most else None
 
 
 def _text(a, key) -> str:
@@ -232,11 +244,44 @@ def _xy(shape) -> list:
     for p in parts if isinstance(parts, list) else []:
         try:
             q = np.array([[float(v[0]), float(v[1])] for v in p], float).reshape(-1, 2)
-        except (TypeError, ValueError, IndexError, KeyError):
+        except (TypeError, ValueError, IndexError, KeyError, OverflowError):
             continue
-        if len(q) and np.isfinite(q).all():
+        if len(q) and (np.abs(q) <= 1e7).all():
             out.append(q)
     return out
+
+
+def _guid(a, key) -> str:
+    return re.sub(r"[^0-9A-Za-z-]", "", _text(a, key))
+
+
+def _short(names) -> dict:
+    """{a number of ProRail's: the beginning of it that no other one here has too} (8 characters are enough nearly always)."""
+    names = set(names)
+    n = 8
+    while len({v[:n] for v in names}) < len(names):
+        n += 4
+    many: dict = {}
+    for v in names:
+        many[v[:8]] = many.get(v[:8], 0) + 1
+    return {v: v[:8] if many[v[:8]] == 1 else v[:n] for v in names}
+
+
+def _agrees(long: float, k, a: tuple, b: tuple):
+    """One piece as ProRail measured it: its length and bends must lead from its one measured end to the other. A way round that is
+    said wrongly is put right by them; None = the piece contradicts itself."""
+    if math.dist(a[:2], b[:2]) > long + 0.5 or max(map(abs, k)) > 1.0 / TIGHTEST or 0.5 * long * abs(abs(k[0]) + abs(k[1])) > math.tau:
+        return None
+    best = None
+    for s, t in ((1, 1), (-1, -1), (1, -1), (-1, 1)):
+        q = (s * k[0], t * k[1])
+        ln = L.Line(*a, [(long, *q)])
+        off = math.dist(ln.at(long)[0], b[:2]) + 10.0 * abs(float(L.wrap(float(ln.heading(long)) - b[2])))
+        if best is None or off < best[0] - 0.05:
+            best = (off, q)
+        if best[0] < 0.05:
+            break
+    return GV.Row(long, *best[1], a, b) if best[0] < 0.3 + 0.002 * long else None
 
 
 class _Reader:
@@ -248,6 +293,7 @@ class _Reader:
                 self.rows[key] = page(key, data)[0]
         self.out = Railway()
         self.bad = 0
+        self.ways: dict = {}                               # {a slip: the bent ways ProRail has through it}
 
     def here(self, p) -> np.ndarray:
         p = np.asarray(p, float).reshape(-1, 2)
@@ -272,41 +318,45 @@ class _Reader:
             a, q = r["attributes"], _xy(r.get("geometry"))
             m0, long = _num(a, "M_SIGMATRAJECT_BEGIN"), _num(a, "ELEMENT_LENGTE")
             h0, h1 = _num(a, "ARGUMENT_BEGIN"), _num(a, "ARGUMENT_EIND")
-            who = _text(a, "SIGMATRAJECT_GUID")
+            who = _guid(a, "SIGMATRAJECT_GUID")
             if not who or m0 is None or h0 is None or h1 is None or not long or long <= 0.0 or not q or len(q) != 1 or len(q[0]) < 2:
                 self.bad += 1
                 continue
             if (who, round(m0, 3)) in seen:
                 continue
             seen.add((who, round(m0, 3)))
+            if long > LONGEST:
+                self.bad += 1
+                continue
             k = []
             for end in ("BEGIN", "EIND"):
                 rad, way = _num(a, f"STRAAL_{end}"), _text(a, f"ROTATIE_{end}") or _text(a, "ROTATIE_BEGIN") or _text(a, "ROTATIE_EIND")
                 k.append(0.0 if not rad or a.get("ELEMENT_TYPE") == "Rechtstand" else (1.0 if way != "CW" else -1.0) / abs(rad))
             by.setdefault(who, []).append((m0, long, k, (h0, h1), q[0][[0, -1]], a))
-        # the direction and the bends must tell the same story: a row that contradicts itself is read by its directions
         heights, cants = self.along("height"), self.along("cant")
         power = {_text(a, "PUIC"): a for a in self.attributes("branch")}
+        names = _short(by)
         for who, rows in sorted(by.items()):
             rows.sort(key=lambda e: e[0])
             ends = self.here(np.vstack([e[4] for e in rows])).reshape(-1, 2, 2)
             heads = self.turned(np.vstack([e[4] for e in rows]), np.array([e[3] for e in rows]).ravel()).reshape(-1, 2)
             chain: list = []
             for (m0, long, k, _h, _q, a), p, h in zip(rows, ends, heads):
-                if long < 0.002 or math.dist(*p) > long + 0.5:
-                    self.bad += long >= 0.002
+                if long < 0.002:
                     continue
-                turn = float(L.wrap(h[1] - h[0]))
-                if abs(turn) > 1e-3 and (k[0] + k[1]) * turn < 0.0:
-                    k = [-k[0], -k[1]]
-                row = GV.Row(long, k[0], k[1], (float(p[0][0]), float(p[0][1]), float(h[0])),
-                             (float(p[1][0]), float(p[1][1]), float(h[1])))
+                row = _agrees(long, k, (float(p[0][0]), float(p[0][1]), float(h[0])), (float(p[1][0]), float(p[1][1]), float(h[1])))
+                if row is None:
+                    self.bad += 1
+                    continue
+                if _text(a, "KANTCODE") in BENT_WAYS:      # the bent way through a slip: part of the slip itself
+                    self.ways.setdefault(_text(a, "REF_WISSEL_KRUISING_PUIC"), set()).add(_text(a, "KANTCODE"))
+                    continue
                 if chain and math.dist(chain[-1][1].b[:2], row.a[:2]) < MEET:
                     chain.append((m0, row, a))
                     continue
-                self.track(who, chain, heights, cants, power)
+                self.track(who, names[who], chain, heights, cants, power)
                 chain = [(m0, row, a)]
-            self.track(who, chain, heights, cants, power)
+            self.track(who, names[who], chain, heights, cants, power)
 
     def along(self, key) -> dict:
         """Of every track: (metres, values) of its heights or cant, close enough to be straight between."""
@@ -314,7 +364,7 @@ class _Reader:
         for a in self.attributes(key):
             m = [_num(a, c) for c in _ON[1:]]
             v = [_num(a, c) for c in (("HOOGTE_BEGIN", "HOOGTE_EIND") if key == "height" else ("VERKANTING_BEGIN", "VERKANTING_EIND"))]
-            if None in m or None in v or m[1] < m[0]:
+            if None in m or None in v or not 0.0 <= m[1] - m[0] <= LONGEST or max(map(abs, v)) > (1000.0 if key == "height" else 300.0):
                 self.bad += 1
                 continue
             M_, V = m, v
@@ -325,7 +375,7 @@ class _Reader:
                     u, n = M_ - m[0], m[1] - m[0]
                     V = v[0] + 0.001 * (g[0] * u + 0.5 * (g[1] - g[0]) * u * u / n)
                     V = V + (v[1] - V[-1]) * u / n
-            out.setdefault(_text(a, _ON[0]), []).append((M_, V))
+            out.setdefault(_guid(a, _ON[0]), []).append((M_, V))
         done = {}
         for who, e in out.items():
             e.sort(key=lambda q: q[0][0])
@@ -334,17 +384,11 @@ class _Reader:
             done[who] = (m[keep], v[keep])
         return done
 
-    def track(self, who, chain, heights, cants, power) -> None:
+    def track(self, who, name, chain, heights, cants, power) -> None:
         if not chain or sum(e[1].long for e in chain) < 0.05:
             return
         a0 = chain[0][0]
         rows = [e[1] for e in chain]
-        slip = {_text(e[2], "KANTCODE") for e in chain}
-        if slip & {"P_Q", "Q_P", "S_T", "T_S"}:            # the bent way through a slip: part of the slip itself
-            i = _text(chain[0][2], "REF_WISSEL_KRUISING_PUIC")
-            self.ways = getattr(self, "ways", {})
-            self.ways.setdefault(i, set()).add(min(slip))
-            return
         n = sum(r.long for r in rows)
 
         def part(v):
@@ -355,7 +399,7 @@ class _Reader:
             u = np.unique(np.concatenate([[0.0], np.clip(m[on] - a0, 0.0, n), [n]]))
             return u, np.interp(u + a0, m, z)
         empty = (np.zeros(0), np.zeros(0))
-        t = Track(f"prorail-{who[:8]}" + (f"-{a0:.0f}" if a0 > 0.5 else ""),
+        t = Track(f"prorail-{name}" + (f"-{a0:.0f}" if a0 > 0.5 else ""),
                   GV.Given(rows, part(heights.get(who, empty)), part(cants.get(who, empty))))
         t.legs = tuple(_text(chain[e][2], "REF_WISSEL_KRUISING_PUIC") for e in (0, -1))
         b = power.get(_text(chain[0][2], "REF_FUNCTIONELE_SPOORTAK_PUIC"))
@@ -401,7 +445,7 @@ class _Reader:
                 i, _text(a, "REF_WISSEL_KRUISING_NAAM"), {"Kruis": "crossing", "Engels": "slip"}.get(kind, "simple"),
                 round(n, 2) if 1.0 < n < 100.0 else 0.0, tuple(map(float, self.here(q[0])[0])),
                 {"Links": "left", "Rechts": "right"}.get(kind, ""))
-        for i, ways in getattr(self, "ways", {}).items():
+        for i, ways in self.ways.items():
             self.out.slips[i] = "double" if len({w[0] in "PQ" for w in ways}) > 1 else "single"
         for i, t in self.out.turnouts.items():
             if t.kind == "slip":
@@ -416,13 +460,14 @@ class _Reader:
                  ("arm", "mast_arm", _post), ("beam", "mast_beam", _post), ("stay", "mast_stay", _post),
                  ("crossing_floor", "crossing_floor", None), ("level_crossing", "level_crossing", _level_crossing))
         for key, what, tags in kinds:
+            names = _short(_text(a, "PUIC") for a in self.attributes(key))
             for n, r in enumerate(self.rows.get(key, [])):
                 a, q = r["attributes"], _xy(r.get("geometry"))
                 if not q:
                     self.bad += 1
                     continue
                 q = [self.here(v) for v in q]
-                i = f"prorail-{key}-{(_text(a, 'PUIC') or str(n))[:8]}"
+                i = f"prorail-{key}-{names[_text(a, 'PUIC')] or n}"
                 if a.get("OBJECTID") is not None and not _text(a, "PUIC"):
                     i = f"prorail-{key}-{_text(a, 'OBJECTID')}"
                 area = "rings" in (r.get("geometry") or {})
@@ -511,6 +556,37 @@ def _nearest(q, A, B) -> tuple:
     return far, who
 
 
+def _no_stars(tracks: list) -> list:
+    """Without the tracks of a place where more of them end than any turnout joins (rows filled with one place)."""
+    if len(tracks) <= MEET_MOST:
+        return tracks
+    e = np.array([p for t in tracks for p in (t.given.rows[0].a[:2], t.given.rows[-1].b[:2])])
+    n = np.array([int((((e - p) ** 2).sum(1) < MEET ** 2).sum()) for p in e]).reshape(-1, 2)
+    return [t for t, k in zip(tracks, n) if k.max() <= MEET_MOST]
+
+
+def _once(tracks: list) -> list:
+    """The same track under two numbers is one: the one whose turnouts are known."""
+    seen: dict = {}
+    for t in tracks:
+        g = t.given
+        mid = g.cut(0.5 * g.length - 0.01, 0.5 * g.length + 0.01).rows[0].a[:2]
+        ends = sorted((g.rows[0].a[:2], g.rows[-1].b[:2]))
+        near = [k for k in _cells(mid) if k in seen]
+        same = next((o for k in near for o in seen[k] if abs(o[2] - g.length) < 0.1 and math.dist(o[1], mid) < 0.1 and
+                     max(map(math.dist, o[3], ends)) < 0.1), None)
+        if same is None:
+            seen.setdefault((round(mid[0]), round(mid[1])), []).append([t, mid, g.length, ends])
+        elif sum(map(bool, t.legs)) > sum(map(bool, same[0].legs)):
+            same[0] = t
+    return sorted((o[0] for v in seen.values() for o in v), key=lambda t: t.id)
+
+
+def _cells(p) -> list:
+    x, y = round(p[0]), round(p[1])
+    return [(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+
+
 def read(files: dict, lat: float, lon: float) -> Railway:
     """``files`` {key of the layer: bytes (an answer, or what ``pack`` made)} -> the railway in metres round (``lat``,
     ``lon``)."""
@@ -521,6 +597,13 @@ def read(files: dict, lat: float, lon: float) -> Railway:
     r.things()
     out = r.out
     out.tracks.sort(key=lambda t: t.id)
+    out.tracks, n = _no_stars(out.tracks), len(out.tracks)
+    r.bad += n - len(out.tracks)
+    n = len(out.tracks)
+    out.tracks = _once(out.tracks)
+    if n > len(out.tracks):
+        out.notes.append(f"{plural(n - len(out.tracks), 'track')} of ProRail's {'stands' if n - len(out.tracks) == 1 else 'stand'} "
+                         "in its list twice: taken once.")
     if r.bad:
         out.notes.append(f"{plural(r.bad, 'row')} of ProRail's lists could not be read: left out.")
     return out
@@ -706,7 +789,7 @@ class _Together:
 
     def marks(self) -> list:
         """The turnouts, slips and buffers, as points of the map."""
-        out = []
+        out, names = [], _short(self.r.turnouts)
         for n, (at, who) in enumerate(self.places):
             key, p = ("prorail", n), np.array([at])
             ids = [i for i in (self.r.tracks[t].legs[e] for t, e in who) if i]
@@ -718,16 +801,45 @@ class _Together:
             if t is None or len(who) < 3:
                 continue
             tags = {"railway": "railway_crossing" if t.kind == "crossing" else "switch", "ref": t.name}
-            name = f"prorail-{t.kind}-{t.id[:8]}"
+            name = f"prorail-{t.kind}-{names[t.id]}"
             if t.kind == "slip":
                 tags["railway:switch"] = f"{self.r.slips.get(t.id, 'double')}_slip"
             elif t.kind == "simple":
-                if t.hand:
-                    tags["railway:turnout_side"] = t.hand
+                if side := self.side(who) or t.hand:
+                    tags["railway:turnout_side"] = side
                 row, words = row_of(t.n)
                 self.known.turnouts[name] = (row, t.at, words)
             out.append((Thing(name, "rail_point", tags["railway"], tags, p, (key,)), p))
         return out
+
+    def side(self, who) -> str:
+        """To which side the branch of a turnout leaves, by its three tracks: the other one goes on as bent as they come in ("" = they
+        do not tell)."""
+        if len(who) != 3:
+            return ""
+        D, K = [], []
+        for t, e in who:
+            g = self.r.tracks[t].given
+            r, far = g.rows[-e], min(TELLS, g.length)
+            D.append(r.b[2] + math.pi if e else r.a[2])
+            m = turn = 0.0                                 # what it has turned after some metres
+            for q in g.rows[::-1] if e else g.rows:
+                n = min(q.long, far - m)
+                if n <= 0.0:
+                    break
+                k0, k1 = (-q.k1, -q.k0) if e else (q.k0, q.k1)
+                turn += n * (k0 + 0.5 * (k1 - k0) * n / q.long)
+                m += n
+            K.append(turn * TELLS / far)
+        for i, j, k in ((0, 1, 2), (1, 0, 2), (2, 0, 1)):
+            on = [float(L.wrap(D[v] - D[i] - math.pi)) for v in (j, k)]
+            if max(map(abs, on)) < 0.05:                   # (blades begin with a little angle)
+                a, b = (abs(on[n] + K[v] + K[i]) for n, v in enumerate((j, k)))
+                if abs(a - b) < 0.01:
+                    return ""
+                out = on[0] + K[j] - on[1] - K[k]
+                return "left" if (out > 0.0) == (a > b) else "right"
+        return ""
 
     def beside(self) -> list:
         """ProRail's signals, platforms and masts; the map's own only where ProRail has none."""
