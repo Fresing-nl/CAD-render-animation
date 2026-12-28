@@ -29,6 +29,16 @@ SEVENTY = [("Length over buffers", 19490, "O", 5), ("Height, pantographs down", 
            ("Pane, width", 960, "P", 30), ("Pane, height", 670, "P", 30), ("Air filters, length", 3620, "P", 40), ("Air filters, height", 690, "P", 30), ("Side window, width", 1030, "P", 40)]
 
 
+# task 0905c1: the six-axle diesel with a low round roof
+LOW = [("Length over buffers", 21350, "O", 5), ("Height", (3900, 3910), "O", 45), ("Bogie middles apart", 13140, "O", 5), ("Axles in a bogie, first to last", 4150, "O", 2), ("Wheel", 1066, "O", 2), ("Body, width", 2640, "O", 30),
+       ("Buffer middles apart", 1750, "S", 2), ("Buffer head, width", 570, "P", 20), ("White lamps apart", 2054, "P", 20), ("Red lamps apart", 1534, "P", 20), ("Lamps above the rail", 1636, "P", 15), ("Top lamp above the rail", 3384, "P", 60),
+       ("Pane, width", 975, "P", 50), ("Pane, height", 770, "P", 40), ("Nose, upper edge", 2360, "P", 40), ("Nose, lower edge", 1335, "P", 25), ("Apron above the rail", 180, "P", 20), ("Lower edge of the side", 1660, "P", 20), ("Door, width", 640, "P", 30),
+       ("Radiator, height", 1170, "P", 40), ("Side window, height", 700, "P", 60), ("Fuel tank, length", 4400, "P", 150)]
+LOW_STEPS = [("Pane behind its rubber", "front", (.128, 2.80), "SCREEN FRAME", "WINDSCREEN", 12), ("Visor before the pane", "front", (.60, 3.53), "VISOR", "CAB FRONT", 90), ("Nose before the front", "front", (.50, 2.37), "CAB NOSE", "CAB FRONT", 0), ("Lamp plate before the nose", "front", (.66, 1.95), "LAMP PLATE", "CAB NOSE", 10),
+             ("Apron under the nose", "front", (.55, 1.0), "APRON", "CHIN", 200), ("Door behind the side", "side", (6.775, 2.6), "CAB SIDE", "CAB DOOR", 30), ("Handrail before the side", "side", (6.752, 2.5), "DOOR RAIL", "CAB SIDE", 40),
+             ("Radiator frame behind the side", "side", (-5.0, 1.90), "BODY SIDE", "RADIATOR FRAME", 4), ("Blades behind their frame", "side", (-4.93, 1.935), "RADIATOR FRAME", "RADIATOR BLADE", 5), ("Sill behind the side", "side", (0.0, 1.62), "BODY SIDE", "BODY SILL", 8)]
+
+
 def loco(design="rail_electric"):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import modular, train_frame as F
@@ -85,6 +95,23 @@ def seventy_sizes(design="rail_electric_six") -> dict:
             "Head lamps above the rail": (lamp[0][2] + lamp[1][2]) * 500, "Top lamp above the rail": (top[0][2] + top[1][2]) * 500, "Cab roof above the rail": b("CAB SIDE")[1][2] * 1000, "Lower edge of the side": b("BODY SIDE")[0][2] * 1000,
             "Lower edge of the front": nose[0][2] * 1000, "Line round it, above the rail": (b("BELT BEAD")[0][2] + b("BELT BEAD")[1][2]) * 500, "Door, width": span(door, 0), "Door, height": span(door, 2), "Pane, width": span(pane, 1), "Pane, height": span(pane, 2),
             "Air filters, length": span(blades, 0), "Air filters, height": span(blades, 2), "Side window, width": span(glass, 0)}
+
+
+def low_sizes(design="rail_diesel_six") -> dict:
+    """{what: millimetres} for ``LOW``."""
+    lay, ps = loco(design)
+    b = lambda *n, **k: box(ps, *n, **k)                                                                    # noqa: E731
+    span = lambda q, i: (q[1][i] - q[0][i]) * 1000                                                           # noqa: E731
+    ax = sorted({round(float(q.x), 3) for q in lay.axle_list()})
+    left, front, X = (.3, 3), (lay.length / 2 - 1.4, lay.length), lay.length / 2
+    wheel, head = b("WHEEL TREAD", y=(0, 2), x=(ax[-1] - .7, ax[-1] + .7)), b("BUFFER HEAD", y=left, x=front)
+    white, red, top = b("HEAD LAMP RING", y=(.9, 1.3), x=front), b("HEAD LAMP RING", y=(.6, .9), x=front), b("HEAD LAMP RING", y=(-.2, .2), x=front)
+    mid = lambda q, i: (q[0][i] + q[1][i]) * 500                                                             # noqa: E731
+    pane, nose, door = b("WINDSCREEN EDGE", y=(0, 3), x=front), b("CAB NOSE", x=(0, 11)), b("CAB DOOR", y=left, x=(4, X))
+    return {"Length over buffers": span(b(""), 0), "Height": b("ROOF SHEET")[1][2] * 1000, "Bogie middles apart": (ax[-2] - ax[1]) * 1000, "Axles in a bogie, first to last": (ax[-1] - ax[-3]) * 1000, "Wheel": tyre(ps, wheel), "Body, width": span(b("BODY SIDE"), 1),
+            "Buffer middles apart": (head[0][1] + head[1][1]) * 1000, "Buffer head, width": span(head, 1), "White lamps apart": 2 * mid(white, 1), "Red lamps apart": 2 * mid(red, 1), "Lamps above the rail": mid(white, 2), "Top lamp above the rail": mid(top, 2),
+            "Pane, width": span(pane, 1), "Pane, height": span(pane, 2), "Nose, upper edge": nose[1][2] * 1000, "Nose, lower edge": nose[0][2] * 1000, "Apron above the rail": b("APRON")[0][2] * 1000, "Lower edge of the side": b("BODY SIDE")[0][2] * 1000, "Door, width": span(door, 0),
+            "Radiator, height": span(b("RADIATOR FRAME"), 2), "Side window, height": span(b("SIDE GLASS FRAME"), 2), "Fuel tank, length": span(b("FUEL TANK", "TANK END"), 0)}
 
 
 def wagon_sizes(design="rail_container_60") -> dict:
@@ -168,7 +195,7 @@ def table(got=None, rows=None):
     return out
 
 
-SHEETS = {"electric": (sizes, LOCO, STEPS), "container_60": (wagon_sizes, WAGON, None), "electric_six": (seventy_sizes, SEVENTY, SEVENTY_STEPS)}
+SHEETS = {"electric": (sizes, LOCO, STEPS), "container_60": (wagon_sizes, WAGON, None), "electric_six": (seventy_sizes, SEVENTY, SEVENTY_STEPS), "diesel_six": (low_sizes, LOW, LOW_STEPS)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SHEETS:

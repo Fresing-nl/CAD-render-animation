@@ -31,7 +31,7 @@ MODULES = (
     loco("diesel_middle", "Diesel, cab in the middle", {**HOOD, "length": 17.0, "pivots": 8.6, "body_cab": "middle", "body_top": 4.31, "power": 1800, "pull": 291, "speed": 120}, 88.0, weight=2, bend=55),
     loco("diesel_two_cabs", "Diesel, two cabs", {**BOX, "length": 17.4, "pivots": 8.9, "gear": "diesel", "body_across": 3.08, "body_top": 4.22, "head": "loco_flat", "tail": "loco_flat", "below": ("fuel_tank",), "roof": ("cooler",), "power": 2240,
                                                  "pull": 282, "speed": 120}, 88.0, weight=2),
-    loco("diesel_six", "Diesel, six axles, two cabs", {**BOX, "length": 21.35, "pivots": 13.14, "gear": "six", "body_across": 2.64, "body_top": 3.9, "head": "loco_flat", "tail": "loco_flat", "below": ("fuel_tank",), "roof": ("cooler",),
+    loco("diesel_six", "Diesel, six axles, two cabs", {"body": "loco_low", "length": 21.35, "pivots": 13.14, "gear": "six", "body_across": 2.64, "body_top": 3.905, "head": "loco_low", "tail": "loco_low", "front": "screw_wide", "rear": "screw_wide", "below": (["battery", {"long": 1.4}], ["fuel_tank", {"long": 4.5}], ["battery", {"long": 1.3}]), "head_cooler": "box",
                                                        "power": 2420, "pull": 409, "speed": 120}, 130.0, "heavy goods; low enough for Britain", weight=5),
     loco("diesel_fast", "Diesel for passengers and goods", {**BOX, "length": 19.275, "pivots": 10.36, "gear": "diesel", "body_across": 2.87, "below": ("fuel_tank",), "roof": ("cooler", "cooler"), "power": 2000, "pull": 235, "speed": 140}, 80.0, weight=2),
     # ---- electric
