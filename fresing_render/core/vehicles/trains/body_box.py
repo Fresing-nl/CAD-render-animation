@@ -187,7 +187,7 @@ def walk(s, v, x0, x1, y, z):
     s.put(M.slab("ROOF WALK", "blackpaint", rect(x0, y - .14, x1, y + .14, .02, 2), TOP, z, z + .006, .001, seg=1))
     if v.close:
         P = [M.slab("ROOF WALK", "blackpaint", M.arc(0, 0, .009, 0, 360, 6)[:-1], TOP, 0, .005, .0, both=False)]
-        xs, ys = np.arange(x0 + .05, x1 - .03, .085), np.arange(y - .105, y + .12, .070)
+        xs, ys = np.arange(x0 + .05, x1 - .03, .105), np.arange(y - .105, y + .12, .070)
         s.put(*[P[0].moved(t=(q, h, z + .006)) for i, q in enumerate(xs) for h in ys + (.0175 if i % 2 else -.0175)])
 
 

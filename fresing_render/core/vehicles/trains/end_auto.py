@@ -25,9 +25,9 @@ def coupler(s, v, z, X):
     o = rounded(corners, .022, v.pick(4, 2, 0))
     cup = M.arc(.092, z, .074, 0, 360, v.pick(33, 17, 9))[:-1]
     s.put(M.slab("COUPLER HEAD", G, o, FRONT, -.040, -.002, v.pick(.006, 0, 0), holes=[cup]), M.slab("COUPLER HEAD", G, rounded([(a * .93, z + (b - z) * .93) for a, b in corners], .02, 2), FRONT, -.150, -.040, 0, holes=[cup]))
-    s.put(M.slab("COUPLER CUP", "dark", cup, FRONT, -.145, -.140, 0), M.turned("COUPLER CONE", "worn", [(0, -.03), (.070, -.03), (.068, .012), (.052, .078), (.034, .112), (.016, .124), (0, .126)], n).moved(_x(), (0, -.092, z)))
+    s.put(M.slab("COUPLER CUP", "dark", cup, FRONT, -.145, -.140, 0), M.turned("COUPLER CONE", "worn", [(0, -.03), (.070, -.03), (.068, .012), (.052, .072), (.034, .102), (.016, .112), (0, .114)], n).moved(_x(), (0, -.092, z)))
     # the lock: a plate that turns, its link reaches forward beside the cone
-    s.put(M.slab("COUPLER LINK", "worn", rounded([(-.03, -.030), (.095, -.024), (.112, 0), (.095, .024), (-.03, .030)], .012, 2), TOP, z - .014, z + .014, v.pick(.003, 0, 0), seg=1),
+    s.put(M.slab("COUPLER LINK", "worn", rounded([(-.03, -.030), (.090, -.024), (.106, 0), (.090, .024), (-.03, .030)], .012, 2), TOP, z - .014, z + .014, v.pick(.003, 0, 0), seg=1),
           M.slab("COUPLER LIP", "worn", rect(-.012, z - .160, .012, z + .160, .006, 1), FRONT, -.002, .003, 0))
     # behind the face the head narrows to the shaft
     ring = lambda x, a, b, k: [(x, a * np.sign(np.cos(t)) * abs(np.cos(t)) ** k, z + b * np.sign(np.sin(t)) * abs(np.sin(t)) ** k) for t in np.linspace(0, 2 * np.pi, v.pick(33, 17, 9))[:-1]]      # noqa: E731

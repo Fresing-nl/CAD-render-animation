@@ -53,6 +53,12 @@ def test_several_of_the_same_have_numbers_that_count_up():
     t = C.new((new("electric", number="905 040"), 2), (new("container_60"), 5))
     n = [c["v"].get("number") or words.automatic(c["v"]) for c in t["cars"]]
     assert n[:2] == ["905 040", "905 041"] and len(set(n)) == 7
+    text = C.write(t)
+    assert C.read(text) == t and len(text) < 900                                  # written once, with how many
+    t["cars"][4]["v"]["number"] = "905 4556 777-7"                                # one of them given a number by hand: it keeps it
+    assert C.read(C.write(t)) == t
+    t = C.new((new("container_60", number="ANNA"), 1), (new("container_60", number="ANNA"), 1))
+    assert C.read(C.write(t)) == t
 
 
 def test_a_text_that_cannot_be_is_refused_with_a_sentence():
@@ -139,3 +145,22 @@ def test_what_stands_on_the_side_in_the_scene():
     B.change(scene, root, mark="fr", paint={"scheme": "one", "c1": "RAL 9010"})
     assert all("dark" in n for n in pic())                                          # on white paint the letters are dark
     assert K.ink(new("electric", paint={"scheme": "one", "c1": "RAL 5010"}), (1, 0, 2.3, 3.9, 1.1, 1.5)) == K.WHITE
+
+
+def test_the_user_s_own_logo_stands_on_the_side(tmp_path, monkeypatch):
+    from fresing_render.blender import locations, vehicles as B
+    from fresing_render.core import brand
+    png = tmp_path / "mark.png"
+    brand.write_png(str(png), np.dstack([np.zeros((20, 60, 3)), np.ones((20, 60))]).astype(np.float32))
+    folder = tmp_path / "kits"
+    folder.mkdir()
+    kit = brand.save_kit(str(folder), brand.BrandKit(name="Mine"), str(png))
+    was = locations.paths
+    monkeypatch.setattr(locations, "paths", lambda what: [str(folder)] if what == "brand_kits" else was(what))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    import fresing_render
+    fresing_render.register() if not hasattr(bpy.types.Scene, "fresing") else None
+    for sp in (new("electric", mark="logo"), new("electric", paint={"scheme": "company", "kit": "Mine"})):            # chosen by hand; his brand as the paint
+        root = B.add(bpy.context.scene, sp)
+        got = {n.image.filepath for o in root.children_recursive if " logo" in o.name for m in o.data.materials for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
+        assert got == {brand.logo_path(str(folder), kit)}

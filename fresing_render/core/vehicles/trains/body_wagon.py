@@ -2,6 +2,8 @@
 tanks, valve and rods, steps and handles, its lettering. x = 0 the middle, z = 0 the rail. Sizes: ``tasks/0905/REF-looks.md``."""
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from .. import machine_kit as M, words
@@ -20,15 +22,22 @@ def containers(v):
     s = Look(v, LIMITS["body"], 0, drop=("BOLT",))
     L, z, w = v.length / 2, v.floor, v.wide / 2
     Y, mid = w - .235, (v.front_x + v.rear_x) / 2                 # the beams stand in from the edge, the pins' brackets reach out to it
-    a, b = v.low / 2, max(0.0, v.low / 2 - 1.1)
-    deep = .50 if b > .3 else .27
-    low = [(-L, z - .27), (mid - a, z - .27), (mid - b, z - deep), (mid + b, z - deep), (mid + a, z - .27), (L, z - .27)] if b > .3 else [(-L, z - .27), (L, z - .27)]
+    a, b = v.low / 2 + .10, max(0.0, v.low / 2 - 1.65)
+    deep = .74 if b > .3 else .27
+    low = [(-L, z - .27), (L, z - .27)]                            # the lower edge: down in one long bend behind each bogie
+    if b > .3:
+        n = v.pick(12, 5, 2)
+        bend = [(b + (a - b) * t, z - .27 - (deep - .27) * (1 + np.cos(np.pi * t)) / 2) for t in np.linspace(0, 1, n)]
+        low[1:1] = [(mid - x, h) for x, h in bend[::-1]] + [(mid + x, h) for x, h in bend]
     s.boxes.append(((2 * L, 2 * w - .2, .3), (0, 0, z - .15)))
     if not v.near:
         s.both(M.slab("LONG BEAM", C, [*low, (L, z), (-L, z)], SIDE, Y - .06, Y + .06, 0))
         n = max(2, round(2 * L / 6))
         for x in np.linspace(-L + .06, L - .06, n + 1):
             s.box("CROSS BEAM", C, (x - .05, x + .05), (-Y, Y), (z - .2, z - .03), 0, 0)
+        for px, k in ((v.front_x, 1), (v.rear_x, -1)):
+            if k * px <= L - .5:
+                s.box("CORNER POLE", "tap_yellow", tuple(sorted((k * (L - .035), k * (L - .005)))), tuple(sorted((-k * (w - .045), -k * (w - .015)))), (.50, z + .88), 0, 0)
         return s.ready()
     r = v.pick(.003, 0, 0)
     s.both(M.slab("LONG BEAM", C, [*low, (L, z), (-L, z)], SIDE, Y - .006, Y + .006, 0), along(low, Y, .16, .016, "BEAM FLANGE", C), along([(-L, z - .008), (L, z - .008)], Y, .16, .016, "BEAM FLANGE", C))
@@ -39,17 +48,19 @@ def containers(v):
     for x in np.linspace(-L + 1.2, L - 1.2, max(3, round(2 * L / 1.9))):
         s.put(M.slab("CROSS BEAM", C, rect(x - .005, z - .25, x + .005, z - .06, 0), SIDE, -Y, Y, 0), *[M.slab("CROSS BEAM", C, rect(x - .05, h - .005, x + .05, h + .005, 0), SIDE, -Y, Y, 0) for h in (z - .25, z - .06)])
     for px, k in ((v.front_x, 1), (v.rear_x, -1)):
-        s.put(M.slab("BOLSTER", C, [(-Y, z - .26), (Y, z - .26), (Y, z - .03), (-Y, z - .03)], FRONT, px - .20, px + .20, r, seg=1), revolve("CENTRE PLATE", "greased", [(0, .905), (.18, .905), (.19, z - .24), (0, z - .24)], v.pick(28, 14, 6), "z").moved(t=(px, 0, 0)))
         e = k * L
-        s.both(*[tube("FRAME DIAGONAL", C, [(px + k * .20, .18, z - .14), (e - k * .10, Y * .80, z - .14)], .045, v.pick(10, 6, 4))])
         s.put(M.slab("END BEAM", C, rect(-w + .03, z - .33, w - .03, z - .002, .012, 2), FRONT, min(e, e - k * .014), max(e, e - k * .014), r, seg=1), M.slab("END BEAM", C, rect(min(e, e - k * .13), -w + .03, max(e, e - k * .13), w - .03, 0), TOP, z - .018, z - .002, r, seg=1),
               M.slab("END BEAM", C, rect(min(e, e - k * .13), -w + .03, max(e, e - k * .13), w - .03, 0), TOP, z - .33, z - .316, r, seg=1))
-        if abs(e - px) < 1.0:                                       # (half a wagon: here it rests on the bogie it shares)
+        if k * px > L - .5:                                        # (half a wagon: here it rests on the bogie it shares)
             continue
+        s.put(M.slab("BOLSTER", C, [(-Y, z - .26), (Y, z - .26), (Y, z - .03), (-Y, z - .03)], FRONT, px - .20, px + .20, r, seg=1), revolve("CENTRE PLATE", "greased", [(0, .905), (.18, .905), (.19, z - .24), (0, z - .24)], v.pick(28, 14, 6), "z").moved(t=(px, 0, 0)))
+        s.both(*[tube("FRAME DIAGONAL", C, [(px + k * .20, .18, z - .14), (e - k * .10, Y * .80, z - .14)], .045, v.pick(10, 6, 4))])
         # a step and two handles at the corner a shunter gets on at, on the left as one leaves the wagon; a lamp's bracket at the other corner
-        y = -k * (w - .06)
-        s.put(*steps(v, e - k * .42, y, z, C), tube("CORNER HANDLE", "tap_yellow", [(e - k * .02, -k * .92, z - .06), (e + k * .055, -k * .92, z - .07), (e + k * .055, -k * 1.18, z - .07), (e - k * .02, -k * 1.18, z - .06)], .012, v.pick(9, 5, 4)))
-        for sgn in (1, -1):
+        y = -k * (w - .13)
+        s.put(*steps(v, e - k * .42, y, z, C))
+        s.put(tube("CORNER POLE", "tap_yellow", [(e - k * .02, -k * (w - .03), .50), (e - k * .02, -k * (w - .03), z + .78), (e - k * .02, -k * (w - .055), z + .86), (e - k * .02, -k * (w - .16), z + .88)], .014, v.pick(9, 5, 4), spline=2))
+        for sgn in (1, -1):                                         # the bar a shunter holds under the buffer
+            s.put(tube("BUFFER BAR", "black", [(e - k * .03, sgn * .66, z - .31), (e + k * .10, sgn * .66, z - .43), (e + k * .10, sgn * 1.12, z - .43), (e - k * .03, sgn * 1.12, z - .31)], .014, v.pick(9, 5, 4)))
             s.put(M.slab("LAMP BRACKET", C, rect(sgn * 1.17 - .035, z - .20, sgn * 1.17 + .035, z + .06, .006, 1), FRONT, min(e, e + k * .008), max(e, e + k * .008), 0))
     pins(s, v, L, w, Y, z, r)
     brake(s, v, L, w, Y, z, mid, b, under)
@@ -58,20 +69,53 @@ def containers(v):
 
 
 def steps(v, x, y, z, mat):
+    """Two treads of open grating in a bent flat bar, a handle above them."""
     o = y / abs(y)
-    out = [M.slab("STEP", mat, rect(x - .17, y - .11, x + .17, y + .06, .006, 1), TOP, h - .012, h, 0) for h in (.52, .80)]
-    out += [M.slab("STEP SIDE", mat, rect(x + e - .006, .50, x + e + .006, z - .25, 0), SIDE, y - .03, y + .03, 0) for e in (-.17, .17)]
+    out = []
+    for h in (.42, .74):
+        out += [M.slab("STEP", mat, rect(x - .19, h - .035, x + .19, h, 0), SIDE, y + e - .005, y + e + .005, 0) for e in (-.13, .13)] + [M.slab("STEP", mat, rect(x - .19, y - .125, x + .19, y + .125, .008, 1), TOP, h - .016, h - .006, 0)]
+        if v.close:
+            out += [M.slab("STEP BAR", "galv", rect(x + q - .004, y - .12, x + q + .004, y + .12, 0), TOP, h - .006, h + .003, 0) for q in np.linspace(-.165, .165, 10)]
+    out += [M.slab("STEP SIDE", mat, rect(x + e - .008, .385, x + e + .008, z - .25, 0), SIDE, y - .035, y + .035, 0) for e in (-.19, .19)]
     return out + [tube("STEP HANDLE", "tap_yellow", [(x - .19, y + o * .02, z - .22), (x - .19, y + o * .075, z - .20), (x - .19, y + o * .075, z - .02), (x - .19, y - o * .01, z)], .012, v.pick(9, 5, 4))]
 
 
+UNITS = ((6.058, .1025), (9.125, .102), (12.192, .1035), (13.716, .8655))          # a container's length, and from its end to the middle of the holes in its feet
+
+
+def corners(room: float) -> list:
+    """Where along a deck of this length (0 = its middle) containers can have their feet: every row of them that fits, together in the middle as ``train_space`` stands them."""
+    got = set()
+    for n in range(1, int(room / UNITS[0][0]) + 1):
+        for row in itertools.product(UNITS, repeat=n):
+            x = (sum(q[0] for q in row) + .076 * (n - 1)) / 2
+            if 2 * x <= room + 1e-6:
+                for long, hole in row:
+                    got |= {x - hole, x - long + hole}
+                    x -= long + .076
+    out = []
+    for x in sorted(got):
+        if not out or x - out[-1] > .02:
+            out.append(x)
+    return out
+
+
 def pins(s, v, L, w, Y, z, r):
-    """Brackets on the beams with a plate and a pin that folds away: where a container's corners may stand, for every way of loading it."""
-    n = max(3, 2 * round(L / 2.35) + 1)
-    for x in np.linspace(-L + .16, L - .16, n):
-        s.both(M.slab("PIN BRACKET", C, rect(x - .16, Y + .06, x + .16, w - .01, .012, 1), TOP, z - .016, z, r, seg=1),
-               *[M.slab("PIN BRACKET", C, [(Y + .07, z - .19), (Y + .10, z - .19), (w - .02, z - .05), (w - .02, z - .016), (Y + .07, z - .016)], FRONT, x + e - .006, x + e + .006, 0) for e in (-.13, .13)])
-        s.both(M.slab("CONTAINER PIN", "castiron", rounded([(x - .10, z - .112), (x + .10, z - .112), (x + .10, z - .052), (x - .10, z - .052)], .012, 2), SIDE, w - .075, w - .010, r, seg=1),
-               tube("PIN HINGE", "castiron", [(x - .145, w - .040, z - .050), (x + .145, w - .040, z - .050)], .013, v.pick(9, 5, 4)))
+    """Brackets on the beams with a plate and a pin that folds away, wherever a container's feet may stand; two close together share a bracket."""
+    rows = []
+    for x in corners(2 * L + .15):
+        if rows and x - rows[-1][-1] < .33:
+            rows[-1].append(x)
+        else:
+            rows.append([x])
+    for row in rows:
+        a, b = row[0] - .15, min(row[-1] + .15, L - .01) if row[-1] > 0 else row[-1] + .15
+        a = max(a, -L + .01)
+        s.both(M.slab("PIN BRACKET", C, rect(a, Y + .06, b, w - .01, .012, 1), TOP, z - .016, z, r, seg=1),
+               *[M.slab("PIN BRACKET", C, [(Y + .07, z - .19), (Y + .10, z - .19), (w - .02, z - .05), (w - .02, z - .016), (Y + .07, z - .016)], FRONT, x - .006, x + .006, 0) for x in (a + .025, b - .025)],
+               tube("PIN HINGE", "castiron", [(a + .01, w - .040, z - .050), (b - .01, w - .040, z - .050)], .013, v.pick(9, 5, 4)))
+        for x in row:
+            s.both(M.slab("CONTAINER PIN", "castiron", rounded([(x - .085, z - .112), (x + .085, z - .112), (x + .085, z - .052), (x - .085, z - .052)], .012, 2), SIDE, w - .075, w - .010, r, seg=1))
 
 
 def brake(s, v, L, w, Y, z, mid, b, under):
@@ -113,7 +157,7 @@ def lettering(s, v, L, w, Y, z, mid):
     """On the beams: the number, the owner's mark, what it may carry; hazard edges at the ends' steps."""
     at = Y + .0065
     for sgn in (1, -1):                                             # plates in front of the ribs
-        for p, q, h0, h1 in ((2.62, 4.32, .305, .115), (1.16, 1.72, .35, .05)):
+        for p, q, h0, h1 in ((2.62, 4.32, .400, .115), (1.16, 1.72, .35, .05)):
             o = sorted((sgn * (Y + .074), sgn * (Y + .080)))
             s.put(M.slab("NUMBER PLATE", C, rect(min(mid - sgn * p, mid - sgn * q), z - h0, max(mid - sgn * p, mid - sgn * q), z - h1, .008, 1), SIDE, *o, 0))
     s.logo += [(k, mid - k * 1.44, z - .20, .50, .26, Y + .082) for k in (1, -1)]
@@ -122,9 +166,9 @@ def lettering(s, v, L, w, Y, z, mid):
         if not v.close:
             continue
         R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-        for x, h, text, high in ((3.05, z - .385, "SGNSS 60 FT", .045), (3.85, z - .385, f"{2 * L + 1.24:.2f} M  20.0 T", .036), (-1.70, z - .16, "A  B  C  D", .034), (-1.70, z - .22, "44 52 60 70 T", .034), (-1.70, z - .28, "S 120 KM/H", .034)):
+        for x, h, text, high in ((3.08, z - .360, "SGNSS 60 FT", .045), (3.95, z - .360, f"{2 * L + 1.24:.2f} M  20.0 T", .036), (-1.70, z - .16, "A  B  C  D", .034), (-1.70, z - .22, "44 52 60 70 T", .034), (-1.70, z - .28, "S 120 KM/H", .034)):
             for p in M.letters(text, high, "white", weight=.15):
-                s.put(_ink(p).moved(R, (mid - sgn * (x - .4), sgn * at, h)))
+                s.put(_ink(p).moved(R, (mid - sgn * (x - .4), sgn * (Y + .0805 if x > 0 else at), h)))
 
 
 def _ink(p):
@@ -133,7 +177,7 @@ def _ink(p):
 
 
 MODULES = (
-    Body("containers", "Container frame", containers, version=2, says=("number", "mark"), zone=0, weight=8, length=(6.0, 28.0, .01, 19.74), over=2.77, belly=lambda v: v.bed - .8,
+    Body("containers", "Container frame", containers, version=3, says=("number", "mark"), zone=0, weight=8, length=(6.0, 28.0, .01, 19.74), over=2.77, belly=lambda v: v.bed - .8,
          bays=lambda v: (Bay(v.length / 2 + .075, -v.length / 2 - .075, v.bed, 2.5, ("container",)),), gives=("bays",), mass=lambda v: .55 * v.length,
          usual={**W, "body_across": 2.6, "body_bed": 1.155, "body_top": 1.155}, **OVER, **{**sized(ASKS, top=(.5, 1.6), bed=(.7, 1.6)), "close": True}),
 )

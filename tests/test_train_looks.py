@@ -12,6 +12,7 @@ from fresing_render.core.vehicles import modular, train_frame as F              
 from fresing_render.core.vehicles.trains import _look                                  # noqa: E402
 
 MADE = (("head", "loco_cab"), ("body", "loco_box"), ("gear", "electric"), ("end", "screw"), ("thing", "pantograph"), ("thing", "gear_box"), ("thing", "plough"), ("thing", "battery"))
+WAGON = (("body", "containers"), ("gear", "goods"), ("load", "c40"), ("load", "c20"))
 
 
 @pytest.fixture(scope="module")
@@ -22,6 +23,33 @@ def loco():
 def test_the_locomotive_has_the_real_one_s_sizes():
     wrong = [r[:4] for r in T.table() if not r[5]]
     assert not wrong
+
+
+def test_the_container_wagon_has_the_real_one_s_sizes():
+    wrong = [r[:4] for r in T.table(T.wagon_sizes(), T.WAGON) if not r[5]]
+    assert not wrong
+
+
+@pytest.mark.parametrize("design", ["container_40", "container_60", "container_80_half", "container_90_half"])
+def test_every_container_stands_on_pins(design):
+    """However it is loaded: under all four feet there is a pin."""
+    sp, seen = V.new(F.module("start", design).kind, design=f"rail_{design}"), 0
+    for load in ([["c40", {}]], [["c20", {}], ["c20", {}]], [["c20", {}]], [["c45", {}]], [["c30", {}]], [["c40", {}], ["c20", {}]], [["c20", {}], ["c40", {}]], [["c30", {}], ["c30", {}]], [["c20", {}]] * 3):
+        lay = F.FRAME.layout({**sp, "loads": load})
+        if lay.clashes:                                                                    # does not fit on this one
+            continue
+        seen += 1
+        ps = lay.pieces()
+        wagon = next(p for p in ps if p.module.id == "containers")
+        at = np.array([q.V[:, 0].mean() for q in modular.placed(modular.model_of(wagon, "near", False, F.BUDGET), wagon).parts if q.name == "CONTAINER PIN"])
+        boxes = [p for p in ps if p.module.role == "load"]
+        assert len(boxes) == len(load)
+        for p in boxes:
+            half = p.module.size(p.v)[0] / 2
+            for x in (p.at[0] - half, p.at[0] + half):
+                hole = {"c45": .8655, "c40": .1035, "c30": .102, "c20": .1025}[p.module.id]
+                assert np.abs(at - (x - np.sign(x - p.at[0]) * hole)).min() < .025, (design, load, p.module.id, x)
+    assert seen >= 3
 
 
 def test_nothing_is_a_line_on_paint():
@@ -39,10 +67,11 @@ def test_white_in_front_red_behind_at_both_ends(loco):
     assert all(q.at[0] > 8 for q in heads[0][1].lamps) and all(q.at[0] < -8 for q in heads[1][1].lamps)
 
 
-def test_no_broken_shape_at_any_level(loco):
-    lay, _ps = loco
+@pytest.mark.parametrize("design", ["electric", "container_60"])
+def test_no_broken_shape_at_any_level(design):
+    lay, _ps = T.loco(f"rail_{design}")
     for p in lay.pieces():
-        if (p.module.role, p.module.id) in MADE:
+        if (p.module.role, p.module.id) in MADE + WAGON:
             was = None
             for level in ("close", "near", "light"):
                 m = modular.model_of(p, level, False, F.BUDGET)

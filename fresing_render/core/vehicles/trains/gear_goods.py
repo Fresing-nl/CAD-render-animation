@@ -10,17 +10,18 @@ from ..train_frame import Gear
 from ._look import LIMITS, Look, drawn
 from .gear_loco import spring
 
-B = "body"
+B = "chassis"
 
 
 def along(line, y, wide, thick, name="BOGIE FLANGE", mat=B):
     """A flat bar bent along a side view's line, ``wide`` across: the flange of a welded beam."""
-    out = []
-    for p0, p1 in zip(line[:-1], line[1:]):
+    out, way = [], [np.arctan2(q[1] - p[1], q[0] - p[0]) for p, q in zip(line[:-1], line[1:])]
+    reach = [0.0, *(thick / 2 * np.tan(min(abs(b - a), 1.2) / 2) + .0004 for a, b in zip(way[:-1], way[1:])), 0.0]      # so far that the outer edges just meet
+    for i, (p0, p1) in enumerate(zip(line[:-1], line[1:])):
         p0, p1 = np.array([p0[0], y, p0[1]]), np.array([p1[0], y, p1[1]])
         n = np.linalg.norm(p1 - p0)
         t = (p1 - p0) / n
-        out.append(M.slab(name, mat, rect(-thick / 3, -wide / 2, n + thick / 3, wide / 2, 0), TOP, -thick / 2, thick / 2, 0).moved(np.stack([t, [0, 1.0, 0], np.cross(t, [0, 1.0, 0])], 1), p0))
+        out.append(M.slab(name, mat, rect(-reach[i], -wide / 2, n + reach[i + 1], wide / 2, 0), TOP, -thick / 2, thick / 2, 0).moved(np.stack([t, [0, 1.0, 0], np.cross(t, [0, 1.0, 0])], 1), p0))
     return out
 
 
@@ -36,8 +37,9 @@ def bogie(v):
     s, r, X, top = Look(v, LIMITS["bogie"], 0, drop=("BOLT", "HANGER PIN")), v.wheel_r, v.axles_x[0], v.gear_high
     g = (v.gauge - 1.435) / 2
     y, end = 1.0 + g, X + .70
-    low = [(0, .455), (X - .50, .455), (X - .36, .640), (X - .32, .690), (X + .33, .690), (X + .37, .600), (end, .560)]
-    high = [(end, .735), (X + .36, .800), (X - .44, .800), (X - .56, .770), (0, .770)]
+    dip = [((X - .40) * t, (1 + np.cos(np.pi * t)) / 2) for t in np.linspace(0, 1, v.pick(9, 5, 2))]      # between the axles the frame hangs in one bend, like a swan's neck
+    low = [*((x, .655 - .215 * d) for x, d in dip), (X - .32, .690), (X + .33, .690), (X + .37, .620), (end, .575)]
+    high = [(end, .735), (X + .36, .800), *((x, .800 - .095 * d) for x, d in dip[::-1])]
     both_ways = lambda line: [*((-a, b) for a, b in line[1:][::-1]), *line]                                        # noqa: E731
     web = [*both_ways(low), *high, *((-a, b) for a, b in high[:-1][::-1])]
     s.boxes += [((2 * end, .16, .34), (0, k * y, .62)) for k in (1, -1)]
@@ -48,13 +50,12 @@ def bogie(v):
         s.box("BOGIE MIDDLE", B, (-.17, .17), (-y, y), (.48, top - .09), 0, 0)
         return s.ready()
     s.both(M.slab("BOGIE SIDE", B, web, SIDE, y - .006, y + .006, 0), along(both_ways(low), y, .15, .014), along([(-a, b) for a, b in high[:-1]] + high[::-1], y, .15, .014))
-    s.close(*[M.slab("BOGIE RIB", B, rect(x - .005, .465, x + .005, .762, 0), SIDE, y - .068, y + .068, 0) for x in (-.36, -.17, .17, .36)], both=True)
+    s.close(*[M.slab("BOGIE RIB", B, rect(x - .005, .475, x + .005, .720, 0), SIDE, y - .068, y + .068, 0) for x in (-.17, .17)], both=True)
     q = []                                                       # one quarter: the axle in front, left
     for k in (1, -1):                                            # the horns the box slides in, the springs beside them
         q.append(M.slab("HORN", B, rect(X + k * .155 - .011, .40, X + k * .155 + .011, .690, 0), SIDE, y - .070, y + .070, v.pick(.003, 0, 0), seg=1))
-        q += spring("AXLE SPRING", (X + k * .268, y), .092, .0165, .405, .680, 3.6, "bogiegrey")
+        q += spring("AXLE SPRING", (X + k * .268, y), .090, .0215, .408, .678, 4.9, "bogiegrey")
         if v.close:
-            q += spring("AXLE SPRING", (X + k * .268, y), .052, .0110, .405, .640, 4.6, "bogiegrey")[:1]
             q.append(M.slab("SPRING CAP", "castiron", rounded([(X + k * .268 - .10, .655), (X + k * .268 + .10, .655), (X + k * .268 + .085, .690), (X + k * .268 - .085, .690)], .01, 2), SIDE, y - .085, y + .085, .003, seg=1))
             q.append(tube("SPRING LINK", "castiron", [(X + k * .215, y + .082, .735), (X + k * .240, y + .090, .672)], .013, 8))
     box = M.join(M.rod((X, y - .10, r), (X, y + .105, r), .150, .012), M.ext(rounded([(X - .375, .335), (X + .375, .335), (X + .375, .385), (X + .15, .430), (X + .135, .600), (X - .135, .600), (X - .15, .430), (X - .375, .385)], .018, 3), SIDE, y - .085, y + .085, .010), .025)
@@ -74,8 +75,11 @@ def bogie(v):
         s.close(tube("HANGER PIN", "zinc", [(X + k * (r + .085), c + .02, r - .02), (X + k * (r + .085), c + .075, r - .02)], .013, 8), both=True)
     for p in q:
         s.put(p, p.mirrored(), p.moved(np.diag([-1., -1, 1])), p.mirrored().moved(np.diag([-1., -1, 1])))
+    # ---- outside along the frame: the brake's pipe in its clips, the rod that pulls the blocks
+    s.both(tube("BOGIE PIPE", "castiron", [(-X - .55, y + .055, .770), (-X + .42, y + .085, .755), (-.30, y + .090, .640), (.30, y + .090, .640), (X - .42, y + .085, .755), (X + .55, y + .055, .770)], .013, v.pick(8, 5, 3), spline=v.pick(4, 1, 0)))
+    s.close(*[M.slab("PIPE CLIP", "zinc", rect(x - .016, z - .020, x + .016, z + .020, .004, 1), SIDE, y + .066, y + .106, 0) for x, z in ((-.42, .665), (.42, .665))], both=True)
     # ---- across: the middle beam with its bowl and the side bearers, the end beams, the brake's rods
-    s.put(M.slab("BOGIE MIDDLE", B, [(-y, .52), (-.55, .455), (.55, .455), (y, .52), (y, .775), (.42, .820), (-.42, .820), (-y, .775)], FRONT, -.165, .165, v.pick(.006, 0, 0), seg=1),
+    s.put(M.slab("BOGIE MIDDLE", B, [(-y, .50), (-.55, .455), (.55, .455), (y, .50), (y, .700), (.62, .790), (.42, .820), (-.42, .820), (-.62, .790), (-y, .700)], FRONT, -.165, .165, v.pick(.006, 0, 0), seg=1),
           revolve("PIVOT", "greased", [(0, .81), (.205, .81), (.205, top - .035), (.190, top - .020), (.170, top - .020), (.165, top - .035), (0, top - .035)], v.pick(28, 14, 6), "z"))
     s.both(M.slab("SIDE BEARER", B, rect(-.19, .785, .19, .860, .01, 1), SIDE, .765, .935, 0), M.slab("SIDE BEARER", "rubber", rect(-.15, .860, .15, top - .012, .01, 1), SIDE, .790, .910, 0))
     for k in (1, -1):
@@ -85,6 +89,6 @@ def bogie(v):
 
 
 MODULES = (
-    Gear("goods", "Bogie, two axles", bogie, version=2, weight=9, kinds=("rail_wagon",), axles=lambda v: (.9, -.9), wheel=lambda v: .46, half=lambda v: 1.625, high=.925, load=22.5, speed=120, mass=4.7,
+    Gear("goods", "Bogie, two axles", bogie, version=3, weight=9, kinds=("rail_wagon",), axles=lambda v: (.9, -.9), wheel=lambda v: .46, half=lambda v: 1.625, high=.925, load=22.5, speed=120, mass=4.7,
          asks=("axles_x", "wheel_r", "gauge", "gear_high")),
 )

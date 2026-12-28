@@ -14,7 +14,7 @@ from ..train_frame import BUDGET, LAMPS
 from ._kit import Bench
 
 KEEP = ("GRILLE BLADE", "GRILLE FRAME", "BADGE", "CONTACT", "PANTO FRAME", "FRONT NUMBER", "BUFFER CASE", "BUFFER BOX SIDE")                   # thinned last: one sees at once when they bend
-KEEP_CLOSE = ("DOOR GLASS RUBBER FRAME", "WIPER BEARING", "DOOR RAIL", "BUFFER", "BRAKE DISC", "AXLE COVER", "DAMPER ARM", "DAMPER FOOT", "YAW DAMPER", "LIFT DAMPER")      # these only from close by
+KEEP_CLOSE = ("HEAD LAMP LENS", "HEAD LAMP GLASS", "HEAD LAMP CARRIER", "HEAD LAMP REFLECTOR", "DOOR GLASS RUBBER FRAME", "WIPER BEARING", "DOOR RAIL", "BUFFER", "BRAKE DISC", "AXLE COVER", "DAMPER ARM", "DAMPER FOOT", "YAW DAMPER", "LIFT DAMPER")      # these only from close by
 STEPS = {"close": (.0006, .012), "near": (.0015, .03), "light": (.006, .09)}      # how far a thinned shape may be off, metres: the first try, the last
 LIMITS = BUDGET                                 # triangles of a piece at Close-up, Normal, Traffic
 

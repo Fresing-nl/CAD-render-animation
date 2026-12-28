@@ -45,7 +45,7 @@ def buffer(s, v, z, X, n):
     s.both(M.loft("BUFFER HEAD", "castiron", [*fr, *rim, *back]))
     if v.near:                                                    # the greased patch in the middle, shiny from rubbing
         t = np.linspace(0, 2 * math.pi, v.pick(60, 14, 12), endpoint=False)
-        rag = .86 + .07 * np.sin(3 * t + .8) + .05 * np.sin(7 * t + 2.1) + .035 * np.sin(13 * t) + .02 * np.sin(23 * t + 1)      # smeared: no straight edge anywhere
+        rag = .955 + .030 * np.sin(3 * t + .8) + .012 * np.sin(7 * t + 2.1)                       # nearly all of the face is dark with grease, only its rim is rubbed bare
         blot = np.stack([w * .90 * rag * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .62, h * .90 * rag * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .62], 1)
         spot = [np.array([(face(y * k, u * k) + .0010, APART + y * k, z + u * k) for y, u in blot]) for k in np.linspace(.10, 1, v.pick(6, 2, 2))]
         s.both(M.loft("BUFFER GREASE", "greased", spot))

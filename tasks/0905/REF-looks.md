@@ -33,3 +33,21 @@ The maker's own sheet with a drawing (its site is closed to our web sessions unl
 What the photos taught, in the order it changed the picture most: the box behind the buffer is **open below the buffer** (hoses and taps are seen in front of dark); taps, levers and hose heads
 are coloured **bodies**, not grey with a coloured lever; the buffer has a **flange with four ears**; the plough is bare metal in **five separate sheets**; the brake disc sits in the wheel's face with a
 row of bolts; the machine room's roof lies **300 mm lower** than the cab's.
+
+## The container wagon – 60 ft, four axles, and its containers
+
+Held beside it: [a wagon of this kind from the side](https://commons.wikimedia.org/wiki/File:Gueterwagen_Sgns-481.jpg) · [a container train from the corner](https://commons.wikimedia.org/wiki/File:Containerzug_100_7207.jpg) ·
+[a 20 ft container, doors and side](https://en.wikipedia.org/wiki/Intermodal_container) · [locks](https://en.wikipedia.org/wiki/Twistlock). Sizes of the kind: `REF-trains.md` (Tatravagónka, VTG).
+
+| What | mm | From |
+| --- | --- | --- |
+| Over buffers · bogie middles · deck above the rail · loading length | 19,740 · 14,200 · 1,155 · 18,400 | O |
+| Bogie: axles apart · wheel new | 1,800 · 920 | O |
+| Buffers | as the locomotive's | S |
+| Frame's depth over the bogies · between them · the bend from one to the other | 270 · 740 (lower edge 415 above the rail) · 1,700 long | P |
+| Container 20 ft · 40 ft, long; width; height, usual and tall | 6,058 · 12,192; 2,438; 2,591 and 2,896 | S (ISO 668) |
+| Holes in a container's feet, apart along it: 20 · 30 · 40 and 45 ft | 5,853 · 8,918 · 11,985 | S (ISO 668) |
+| Letters of a container's number | at least 100 high | S (ISO 6346) |
+
+What the photos taught: the frame is **three times as deep between the bogies**, with one long soft bend, not a slope; the bogies are nearly black, the frame has the colour; a **tall yellow pole** at the corner
+where a shunter gets on; large handwheels at the side; the pins stand **where containers' feet can be**, in pairs, not at even distances; numbers on a container follow its folds and break up when seen along the wall.

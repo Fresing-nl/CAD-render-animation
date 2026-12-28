@@ -41,8 +41,8 @@ def picture(sp: dict, place):
 
 
 def _hex(c) -> str:
-    from .materials import _srgb_hex
-    return _srgb_hex(c)
+    from ..core import brand
+    return brand.linear_to_hex(c)
 
 
 def _own_logo(kit, c):

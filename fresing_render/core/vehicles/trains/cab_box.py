@@ -172,8 +172,7 @@ def face(s, q, c, v, mouth):
         for p in bowl("HEAD LAMP", "", P[0] - [.050, 0, 0], r, .8 * r, 1, True):
             p.lamp = ""
             s.both(p)
-    if not slim:
-        s.both(revolve("HEAD LAMP RING", "bezel", [(.082, -.05), (.082, .004), (.088, .012), (.100, .008), (.106, -.006), (.110, -.05)], v.pick(28, 14, 8), "x").moved(t=P[0] - [.050, 0, 0]))
+        s.both(revolve("HEAD LAMP RING", "bezel", [(r + .002, -.05), (r + .002, .004), (r + .008, .012), (r + .016, .008), (r + .020, -.006), (r + .022, -.05)], v.pick(28, 14, 8), "x").moved(t=P[0] - [.050, 0, 0]))
     # ---- the grille: blades one can look between, a post in the middle
     blade = [(-.060, .030), (-.048, .036), (-.004, .012), (.002, .002), (-.004, -.006), (-.052, .016)]
     zs = np.linspace(z(1.475), z(2.010), v.pick(9, 7, 3))[:-1] + (z(2.010) - z(1.475)) / (2 * (v.pick(9, 7, 3) - 1)) - .010
@@ -263,7 +262,7 @@ def sides(s, q, c, v):
             s.put(words.strip(source, high, .76, P[0] * [1, sgn, 1], N[0] * [1, sgn, 1], name="CAB " + source.upper(), lift=.002))
         if v.close:
             R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-            for i, line in enumerate(("84 T  21 T/AXLE", "140 KM/H", "ELECTRIC BRAKE 240 KN")):
+            for i, line in enumerate(("84 T   140 KM/H", "BRAKE 240 KN")):
                 s.put([replace(p, mat="marking").moved(R, (1.655 + sgn * .345, sgn * (w + .001), z(1.955) - .042 * i)) for p in M.letters(line, .024, "white", weight=.15)])
     if not v.close:
         return s.both(rbox("DOOR GRIP", "stainless", (.02, .02, .16), (1.012, w + .012, z(1.895)), 0, 0), revolve("SIDE CAMERA", "greypaint", [(0, .052), (.046, .038), (.064, 0), (0, 0)], 10, "y").moved(t=(.150, w, z(2.965))))

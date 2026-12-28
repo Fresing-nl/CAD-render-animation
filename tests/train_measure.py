@@ -17,6 +17,10 @@ LOCO = [("Length over buffers", 18980, "O", 5), ("Height, pantographs down", 424
         ("Cab roof above the rail", 3860, "P", 20), ("Machine roof above the rail", 3550, "P", 20), ("Door, width", 660, "P", 30), ("Door, height", 1640, "P", 30), ("Door window, width", 430, "P", 30), ("Door window, height", 570, "P", 30),
         ("Handrails, length", 1730, "P", 30), ("Lower edge of the body above the rail", 1340, "P", 40), ("Lower edge of the frame above the rail", 950, "P", 20)]
 
+WAGON = [("Length over buffers", 19740, "O", 5), ("Bogie middles apart", 14200, "O", 2), ("Axles in a bogie apart", 1800, "O", 2), ("Wheel", 920, "O", 2), ("Wheels, back to back", 1360, "S", 2), ("Containers stand on, above the rail", 1155, "O", 2),
+         ("Frame between the buffer plates, length", (18400, 18600), "O", 0), ("Buffer middles above the rail", 1055, "S", 10), ("40 ft container, length", 12192, "S", 3), ("20 ft container, length", 6058, "S", 3), ("Container, width", 2438, "S", 2),
+         ("Container, height", 2591, "S", 2), ("Pins for a 40 ft container, apart", 11985, "S", 10), ("Number on a container, height of a letter", (100, 9999), "S", 0)]
+
 
 def loco(design="rail_electric"):
     from fresing_render.core import vehicles as V
@@ -56,6 +60,24 @@ def sizes(design="rail_electric") -> dict:
             "Head lamps apart": (lamp[0][1] + lamp[1][1]) * 1000, "Head lamps above the rail": (lamps[0][2] + lamps[1][2]) * 500, "Tail lamps above the rail": sum(q[2] for q in b("HEAD LAMP GLASS", x=(7, 11))) * 500, "Contact head, width": span(contact, 1),
             "Cab roof above the rail": b("CAB SIDE")[1][2] * 1000, "Machine roof above the rail": b("ROOF HATCH")[1][2] * 1000, "Door, width": span(door, 0), "Door, height": span(door, 2), "Door window, width": span(pane, 0), "Door window, height": span(pane, 2),
             "Handrails, length": span(rail, 2), "Lower edge of the body above the rail": b("CAB SIDE")[0][2] * 1000, "Lower edge of the frame above the rail": side[0][2] * 1000}
+
+
+
+def wagon_sizes(design="rail_container_60") -> dict:
+    """{what: millimetres} for ``WAGON``."""
+    lay, ps = loco(design)
+    ax = sorted({round(float(q.x), 3) for q in lay.axle_list()})
+    wheel = box(ps, "WHEEL TREAD", y=(0, 2), x=(ax[-1] - .7, ax[-1] + .7))
+    span = lambda q, i: (q[1][i] - q[0][i]) * 1000                                                           # noqa: E731
+    c40, c20 = ([(p, m) for p, m in ps if p.module.id == n][:1] for n in ("c40", "c20"))
+    big, small, head = box(c40, "CORNER CASTING"), box(c20, "CORNER CASTING"), box(ps, "BUFFER HEAD")
+    digits, P = box(c40, "BOX NUMBER", y=(1.2, 1.3)), sorted({round(float(q.V[:, 0].mean()), 3) for p, m in ps if p.module.id == "containers" for q in m.parts if q.name == "CONTAINER PIN"})
+    near = lambda x: min(P, key=lambda q: abs(q - x))                                                        # noqa: E731
+    pins = near(big[1][0] - .1035) - near(big[0][0] + .1035)
+    return {"Length over buffers": span(box(ps, ""), 0), "Bogie middles apart": (ax[-1] + ax[-2] - ax[0] - ax[1]) * 500, "Axles in a bogie apart": (ax[-1] - ax[-2]) * 1000, "Wheel": tyre(ps, wheel), "Wheels, back to back": wheel[0][1] * 2000,
+            "Containers stand on, above the rail": big[0][2] * 1000, "Frame between the buffer plates, length": span(box(ps, "LONG BEAM", "END BEAM"), 0), "Buffer middles above the rail": (head[0][2] + head[1][2]) * 500, "40 ft container, length": span(big, 0),
+            "20 ft container, length": span(small, 0), "Container, width": span(big, 1), "Container, height": span(big, 2), "Pins for a 40 ft container, apart": pins * 1000,
+            "Number on a container, height of a letter": span(digits, 2)}
 
 
 def tyre(ps, wheel):
@@ -105,10 +127,10 @@ def steps(design="rail_electric") -> list:
     return out
 
 
-def table(got=None):
-    got = got or sizes()
+def table(got=None, rows=None):
+    got, rows = got or sizes(), rows or LOCO
     out = []
-    for n, real, src, most in LOCO:
+    for n, real, src, most in rows:
         ours = round(float(got[n]))
         off = ours - real if not isinstance(real, tuple) else min(0, ours - real[0]) + max(0, ours - real[1])
         out.append((n, real, ours, off, src, abs(off) <= most))
@@ -117,6 +139,8 @@ def table(got=None):
 
 if __name__ == "__main__":
     for n, real, ours, off, src, good in table():
+        print(f"{n:44s} {real if isinstance(real, int) else ' - '.join(map(str, real)):>12} {ours:7,d} {off:+5d}  {src}{'' if good else '  !!'}")
+    for n, real, ours, off, src, good in table(wagon_sizes(), WAGON):
         print(f"{n:44s} {real if isinstance(real, int) else ' - '.join(map(str, real)):>12} {ours:7,d} {off:+5d}  {src}{'' if good else '  !!'}")
     for what, mm, least in steps():
         print(f"{what:48s} {mm!s:>6}  (at least {least}){'' if mm is not None and mm >= least else '  !!'}")

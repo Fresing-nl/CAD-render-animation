@@ -93,10 +93,10 @@ def doors(s, v, a, w, H, C, r):
     x = -a
     for z0, z1 in ((.010, .135), (H - .125, H - .004)):
         s.put(M.slab("DOOR SILL", C, rect(-w + .16, z0, w - .16, z1, .004, 1), FRONT, x + .004, x + .10, r, seg=1))
-    s.put(M.slab("DOOR SEAL", "rubber", rect(-w + .15, .125, w - .15, H - .115, 0), FRONT, x + .050, x + .060, 0))
-    z0, z1, out = .145, H - .135, w - .162
-    s.both(M.slab("DOOR LEAF", C, rect(.010, z0, out, z1, .012, 1), FRONT, x + .030, x + .050, 0))
-    for p in (rect(.010, z0, .075, z1, 0), rect(out - .065, z0, out, z1, 0), rect(.010, z0, out, z0 + .075, 0), rect(.010, z1 - .075, out, z1, 0)):
+    s.put(M.slab("DOOR SEAL", "rubber", rect(-w + .15, .125, w - .15, H - .115, 0), FRONT, x + .036, x + .060, 0))
+    z0, z1, out = .163, H - .153, w - .182
+    s.both(M.slab("DOOR LEAF", C, rect(.018, z0, out, z1, .012, 1), FRONT, x + .028, x + .040, 0))
+    for p in (rect(.018, z0, .075, z1, 0), rect(out - .065, z0, out, z1, 0), rect(.075, z0, out - .065, z0 + .075, 0), rect(.075, z1 - .075, out - .065, z1, 0)):
         s.both(M.slab("DOOR FRAME", C, p, FRONT, x + .014, x + .032, r, seg=1))
     b = (z1 - z0 - .15) / 5
     for i in range(5):                                            # the leaf's own waves lie flat
@@ -110,7 +110,7 @@ def doors(s, v, a, w, H, C, r):
         s.both(tube("LOCK HANDLE", "galv", [(x - .010, y, z), (x - .022, y + .15 * to, z), (x - .022, y + to, z - .012)], .0105, v.pick(8, 5, 3)),
                M.slab("HANDLE CATCH", "galv", rect(y + .8 * to - .032, z - .045, y + .8 * to + .032, z + .026, .006, 1), FRONT, x - .012, x + .014, 0))
     for z in (.30, H * .36, H * .62, H - .32):
-        s.both(revolve("DOOR HINGE", C, [(0, -.075), (.015, -.075), (.015, .075), (0, .075)], v.pick(10, 6, 4), "z").moved(t=(x + .010, w - .150, z)), M.slab("DOOR HINGE", C, rect(w - .240, z - .055, w - .145, z + .055, .008, 1), FRONT, x + .006, x + .016, 0))
+        s.both(revolve("DOOR HINGE", C, [(0, -.075), (.019, -.075), (.019, .075), (0, .075)], v.pick(10, 6, 4), "z").moved(t=(x + .000, w - .150, z)), M.slab("DOOR HINGE", C, rect(w - .255, z - .055, w - .145, z + .055, .008, 1), FRONT, x + .002, x + .016, 0))
 
 
 def marks(s, v, a, w, H, feet, ink, side, front):
@@ -123,7 +123,7 @@ def marks(s, v, a, w, H, feet, ink, side, front):
         lay("mark", .56 if feet > 20 else .40, min(4.6, 1.3 * a), 0, H * .54, sgn, "BOX MARK")
     on = lambda P: (np.column_stack([np.interp(P[:, 1], *front.T), P[:, 1], P[:, 2]]), np.tile([1.0, 0, 0], (len(P), 1)))                       # noqa: E731
     s.put(words.strip("own", .10, 1.15, (a, .35, H - .30), (1, 0, 0), ink, name="BOX NUMBER", lift=.0015, on=on, bends=tuple(front[:, 0] - .35)),
-          words.strip("own", .080, .72, (-a + .014, -.63, H - .285), (-1, 0, 0), ink, name="BOX NUMBER", lift=.0015))
+          words.strip("own", .080, .56, (-a + .014, -.535, H - .285), (-1, 0, 0), ink, name="BOX NUMBER", lift=.0015))
     if not v.close:
         return
     if H > 2.7:                                                    # a high one says so: yellow and black at its upper corners
