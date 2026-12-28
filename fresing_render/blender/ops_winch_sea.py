@@ -81,8 +81,10 @@ class FRESING_OT_lifting_sea_against(_OnCrane, bpy.types.Operator):
         i = int(self.deck or 0)
         if not i < len(_KEYS):
             return {"CANCELLED"}
-        c.sea_on_name = _KEYS[i][1]
-        c.sea_on = _KEYS[i][0]
+        from . import lifting_multi_sea as MS
+        for one in [c] + [x for x, _j in MS.mates(context.scene, c)]:       # task 0858f: cranes of one vessel on one load
+            one.sea_on_name = _KEYS[i][1]
+            one.sea_on = _KEYS[i][0]
         why = LS.against(context.scene, c)[2]
         if why:
             self.report({"WARNING"}, why)

@@ -492,7 +492,17 @@ def change(scene, root, **choices) -> dict:
     sp = SP.change(old, **choices)
     if any(f.shape for f in map(lambda n: SP.field_of(sp, n), choices) if f is not None) or not choices:
         sp["made"] = SP.version_now(sp)
+    return become(scene, root, sp, choices.get("height"))
+
+
+def become(scene, root, sp: dict, height=None) -> dict:
+    """One that drives gets this whole text of choices (``vehicles.become`` hands it over, task 0836g). Another type of vehicle: ValueError."""
+    old = V.spec(root)
+    if sp["kind"] != old["kind"]:
+        raise ValueError("it drives, with its bed and its wheels: remove it and add the other vehicle")
     V._check(sp)
+    if height is None and sp.get("height") != old.get("height"):
+        height = sp.get("height")
     root[V.TEXT] = SP.write(sp)
     if SP.shape_key(sp) != SP.shape_key(old):
         bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
@@ -509,7 +519,7 @@ def change(scene, root, **choices) -> dict:
     it = of(scene, root)
     if it is not None:
         t = machine(root)[1].t
-        it["height"] = min(max(float(choices.get("height", it.height)), t.low), t.high)
+        it["height"] = min(max(float(it.height if height is None else height), t.low), t.high)
         bpy.context.view_layer.update()
         stand(scene, it)
     return sp

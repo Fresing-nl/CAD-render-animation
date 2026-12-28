@@ -46,6 +46,12 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 
 **Who:** worker · **Model:** Opus · effort High · Rail gear as a module on 0883's trucks, 0887's vans, 0908d's excavators and 0891's platforms, and for the user's own vehicle. **Move "Get on the rails":** drives onto a level crossing, lines up, gear comes down, off it goes along the track (0905e); and off again. Work: crane lifts a rail or sleepers, platform under the overhead line. Clip for his OK.
 
+**Lead, 28 Dec – can start, with what is on `main` today:**
+- **Truck and van first** (0883, 0887). The excavator on wheels (0908d) and the platform (0891d) are not built: make their rail gear as modules that fit by numbers, and say in the note what they need.
+- Tracks cannot be drawn in the app yet (0904c waits). Build the move on a track from 0904a's and 0904b's modules with 0905e's core (`tasks/0905/DRIVE-API.md`), film the clip there; **its button in the app comes with 0905e2**, so
+  write a hand-over note `tasks/0907/ROADRAIL-API.md`.
+- Read first: `tasks/0907/REF-work.md` part 1 (one axle at a time is a safety rule), `tasks/0836/VEHICLE-API.md` section 7, `tasks/0885/SMOOTH.md`. After the clip stop with "WAITING FOR YOU:".
+
 # 0907b – Machines that look after the track
 
 **Who:** worker · **Model:** Opus · effort High · Tamper with units that dive into the ballast in step with the sleepers, regulator with plough and brush, grinder with sparks, rail crane, overhead-line train, ballast wagons that empty (0898). Each with its ready move. May be split by family.
