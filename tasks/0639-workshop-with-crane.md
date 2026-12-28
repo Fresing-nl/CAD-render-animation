@@ -88,6 +88,45 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 
 ---
 
+## Report – 0639d
+
+**Built (28 Dec 2026):** the row **Size: Crane hall · Small workshop** under the background *Workshop with overhead crane*.
+Rules: `core/bg_workshop_small.py`; notes on the code: `tasks/layout/0639d.md`.
+
+| Machine | Room (outer sizes) | Eaves | Crane | Hook at its highest |
+| --- | --- | --- | --- | --- |
+| bench machine, about 1.2 × 0.8 × 1.4 m | 5.2 × 4.7 m | 3.1 m | 0.5 t light crane, hung | 2.2 m |
+| test mill | 5.9 × 5.8 m | 4.3 m | 2 t light crane, hung | 2.9 m |
+| frame 8 × 4 × 4 m | the crane hall, line "Your machine needs the crane hall." | – | – | – |
+
+- In the room: workbench with vice and tool board, cabinet, shelf, extinguisher, tool trolley where there is room. Painted block
+  walls inside, brick outside, an open roller door, a personnel door, two windows.
+- Changing Size and back: the same objects, joints, collections and lead motions as before (test); one undo step each way
+  (real app, Ctrl+Z and Ctrl+Shift+Z).
+- A workshop changed in the maker stays; Size is kept in the project, in saved scenes and in templates.
+
+**Decided on the way, not in the brief:**
+- The wall with the open door is not cut open for a camera outside: the round opening bit into the brick beside the door.
+- The asphalt runs on along the front wall, else the personnel door's step hung in the air.
+
+**Found and fixed:** after hall → small the roller door stood shut (it took over the value of the hall's front door, which has the
+same id).
+
+**Measured (4-core web machine, no graphics card):** picking the small workshop 2.7 s, the crane hall 2.7 s.
+
+**Tested:** 20 tests of the rules (60 random machines among them), 21 in the scene, the real-app script 17 of 17, the PC-check
+line `scene.bg_workshop_small`. GitHub: `[full run]` 52368018236, still running when this was written.
+
+**Pictures:** `tasks/0639_prep/img/0639d/` – mill and bench machine, inside and through the door, a person in each.
+
+**Open:**
+- 0639b is built but not merged and changes the same two files (`core/` and `blender/bg_workshop.py`): whoever lands second
+  settles it by hand, and b's doll's house (`planes`) must leave the small room's door wall whole (`_open_wall`).
+- The panel line ends with 0831b's sentence that the app does not check whether the roof can carry the crane.
+- Not tried on Windows by hand or with a graphics card.
+
+**Model:** Opus · Medium: right.
+
 ## Report – 0639a (b, c and d add their own sections below)
 
 **Done 23 Dec 2026.** Background → *Workshop with overhead crane* (number 11) makes a workshop of the Surroundings maker
