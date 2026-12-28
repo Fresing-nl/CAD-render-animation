@@ -88,7 +88,7 @@ def wall(s, v, k, a, L, w, z, h, r, n):
     P = section(w - .02, z, h - .05, -.045)
     o = [*P, *((-y, q) for y, q in P[::-1])]
     x = k * (a - .02)
-    s.put(M.slab("END WALL", C, o, FRONT, *sorted((x, x - k * .012)), 0))
+    s.put(M.slab("END WALL", C, o, FRONT, *sorted((x, x - k * .012)), 0), M.slab("END WALL", C, rect(-w + .06, z - .03, w - .06, z + .13, 0), FRONT, *sorted((x - k * .012, x - k * .020)), 0))
     if not v.near:
         return
     e = x + k * .15
@@ -127,13 +127,14 @@ def inside(s, v, a, w, z, h, k, long, r, n):
                 for y in (-.80, -.27, .27, .80):
                     s.put(M.slab("CRADLE PAD", "rubber", [tuple(A), tuple(B), tuple(B + off), tuple(A + off)], SIDE, y - .16, y + .16, 0))
                     # (dark rubber on the slope)
+        q, wide = g.uniform(.72, .92), g.uniform(1.25, 1.62)
         if v.near:
+            s.put(M.slab("ARM RAIL", "chassis", rect(x + .80, -w + .17, x + .86, w - .17, 0), TOP, z + .338, z + .348, 0))
             for sgn in (1, -1):                                       # arms that swing against the coil's faces
-                y = sgn * (w - .22)
-                s.put(M.slab("COIL ARM", "tap_yellow", rect(x + .62, z + .34, x + .74, z + 1.05, .02, 1), SIDE, *sorted((y, y - sgn * .05)), r, seg=1), M.slab("COIL ARM", "castiron", rect(x + .56, z + .88, x + .80, z + 1.02, .02, 1), SIDE, *sorted((y - sgn * .05, y - sgn * .09)), r, seg=1))
+                y = sgn * (wide / 2 + .005 if v.coils == "yes" else w - .42)
+                s.put(M.slab("COIL ARM", "tap_yellow", [(x + .80, z + .35), (x + .90, z + .35), (x + .90, z + .62), (x + .86, z + 1.02), (x + .76, z + 1.02), (x + .76, z + .62)], SIDE, *sorted((y + sgn * .045, y + sgn * .115)), r, seg=1), M.slab("COIL PAD", "rubber", rect(x + .64, z + .72, x + .90, z + .96, .02, 1), SIDE, *sorted((y, y + sgn * .045)), r, seg=1),
+                      M.slab("ARM FOOT", "tap_yellow", rect(x + .74, z + .34, x + .92, z + .37, .01, 1), SIDE, *sorted((y + sgn * .02, y + sgn * .26)), 0), M.slab("ARM FOOT", "tap_yellow", [(y + sgn * .115, z + .37), (y + sgn * .24, z + .37), (y + sgn * .115, z + .62)][::sgn], FRONT, x + .84, x + .86, 0))
         if v.coils == "yes":
-            q = g.uniform(.72, .92)
-            wide = g.uniform(1.25, 1.62)
             # it lies between the two slopes: how deep it sinks into the V
             t = np.arctan2(.34, d)
             zc = z + q / np.cos(t) - .20 * np.tan(t) + .03

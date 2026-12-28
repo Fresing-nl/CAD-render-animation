@@ -50,7 +50,8 @@ def tub(v):
         level = side[0][1] + (h - .12 - side[0][1]) * min(1.0, .1 + .88 * v.fill)
         y = float(np.interp(level - .1, [q[1] for q in side], [q[0] for q in side]))
         x = float(np.interp(level - .1, [q[1] for q in side], [q[2] for q in side]))
-        s.put(G.heap(v, -x + .02, x - .02, y - .012, side[0][1], level, G.GOODS[v.goods][1], peaks=2, over=.20))
+        x -= .20 * (v.goods == "scrap")                                # long pieces keep off the leaning ends
+        s.put(G.heap(v, -x + .06, x - .06, y - .06, max(side[0][1], level - .50) if G.GOODS[v.goods][1] == "scrap" else side[0][1], level, G.GOODS[v.goods][1], peaks=2, over=.20, free=.34))
     else:                                                               # the saddle everything slides down on, to both sides
         y0, z0, x0 = side[0]
         s.put(M.slab("SADDLE", "scuffed", [(-y0, belt - .75 * t), (y0, belt - .75 * t), (y0, belt - .70 * t), (.04, belt + .75 * t), (-.04, belt + .75 * t), (-y0, belt - .70 * t)], FRONT, -x0, x0, 0))
@@ -62,7 +63,8 @@ def tub(v):
     for k in (-.05, .10):
         o = .055 if k < 0 else .02
         s.put(M.slab("BELT", C, rect(-L + .20 - o, belt + k, L - .20 + o, belt + k + .026, 0), SIDE, w - .16, w - .055 + o, r, seg=1), M.slab("BELT", C, rect(-L + .20 - o, belt + k, L - .20 + o, belt + k + .026, 0), SIDE, -w + .055 - o, -w + .16, r, seg=1),
-              *[M.slab("BELT", C, rect(-w + .055 - o, belt + k, w - .055 + o, belt + k + .026, 0), FRONT, *sorted((e * (L - .20 + o), e * (L - .34)))) for e in (1, -1)])
+              *[M.slab("BELT", C, rect(-w + .16, belt + k, w - .16, belt + k + .026, 0), FRONT, *sorted((e * (L - .20 + o), e * (L - .34))), 0) for e in (1, -1)])
+    s.put(*[M.slab("BELT LID", C, rect(*sorted((e * (x0 - .04), e * (L - .30)))[:1], -w + .20, sorted((e * (x0 - .04), e * (L - .30)))[1], w - .20, 0), TOP, belt + .118, belt + .128, 0) for e in (1, -1)])      # closed on top before the tub's ends
     s.both(M.slab("BELT BACK", C, rect(-L + .30, belt - .06, L - .30, belt + .14, 0), SIDE, w - .21, w - .20, 0))
     s.put(*[M.slab("BELT BACK", C, rect(-w + .20, belt - .06, w - .20, belt + .14, 0), FRONT, *sorted((e * (L - .31), e * (L - .30))), 0) for e in (1, -1)])
     for x in np.linspace(-x0 + .1, x0 - .1, 11):
@@ -217,8 +219,8 @@ def covered(v):
         if v.near:
             s.put(M.slab("SLIDE FRAME", "castiron", rect(x - .36, -.48, x + .36, .48, .02, 1), TOP, low - .05, low + .03, r, seg=1), M.slab("SLIDE", "steel", rect(x - .28, -.62, x + .28, .40, 0), TOP, low - .075, low - .055, 0))
             for sgn in (1, -1):
-                s.put(tube("SLIDE SHAFT", "castiron", [(x + .20, sgn * .45, low + .03), (x + .20, sgn * (w - .20), low + .03)], .018, n), *[tube("SLIDE WHEEL", "tap_yellow", [(x + .20 + .15 * np.cos(t), sgn * (w - .20), low + .03 + .15 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, v.pick(25, 13, 7))], .011, v.pick(7, 5, 3))],
-                      *[tube("SLIDE WHEEL", "tap_yellow", [(x + .20, sgn * (w - .20), low + .03), (x + .20 + .15 * np.cos(t), sgn * (w - .20), low + .03 + .15 * np.sin(t))], .009, v.pick(6, 4, 3)) for t in (.5, 2.6, 4.7)])
+                s.put(tube("SLIDE SHAFT", "castiron", [(x + .20, sgn * .45, low + .03), (x + .20, sgn * (w - .30), low + .03)], .018, n), M.slab("WHEEL PLATE", C, [(x + .10, z + .01), (x + .13, low - .04), (x + .27, low - .04), (x + .30, z + .01)], SIDE, *sorted((sgn * (w - .42), sgn * (w - .41))), 0), *[tube("SLIDE WHEEL", "tap_yellow", [(x + .20 + .15 * np.cos(t), sgn * (w - .30), low + .03 + .15 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, v.pick(25, 13, 7))], .011, v.pick(7, 5, 3))],
+                      *[tube("SLIDE WHEEL", "tap_yellow", [(x + .20, sgn * (w - .30), low + .03), (x + .20 + .15 * np.cos(t), sgn * (w - .30), low + .03 + .15 * np.sin(t))], .009, v.pick(6, 4, 3)) for t in (.5, 2.6, 4.7)])
                 quad(s, v, "FUNNEL RIB", (x - .02, sgn * .43, low + .02), (x + .02, sgn * .43, low + .02), (x + .02, sgn * (yw + .01), z), (x - .02, sgn * (yw + .01), z), 0, 1)
     # ---- the roof: one bow, joints, hatches, a walk on both sides of them
     k_ = v.pick(17, 9, 5)
@@ -265,6 +267,7 @@ def covered(v):
 
 def ends(s, v, L, a, w, z, h, eave, foot, r, n):
     """Under the sloping bottom: posts, struts, the platform with its ladder up to the roof."""
+    mid = (v.front_x + v.rear_x) / 2
     for k in (1, -1):
         px = v.front_x if k > 0 else v.rear_x
         for q in (1, -1):
@@ -273,7 +276,7 @@ def ends(s, v, L, a, w, z, h, eave, foot, r, n):
             s.put(M.slab("END BEAM", C, rect(-w + .05, z - .36, w - .05, z, 0), FRONT, *sorted((k * L, k * (L - .06))), 0))
             continue
         G.headstock(s, v, k, px, w - .06, z, L, r)
-        s.both(M.slab("SOLE BAR", C, [(k * q, h) for q, h in ((L, z - .26), (L, z), (abs(px) - 1.0, z), (abs(px) - 1.0, z - .06), (abs(px) - .5, z - .26))][::k], SIDE, w - .10, w - .06, r, seg=1),
+        s.both(M.slab("SOLE BAR", C, [(k * q, h) for q, h in ((L, z - .26), (L, z), (k * mid + v.low / 2 - .25, z), (k * mid + v.low / 2 - .25, z - .10), (abs(px) - .4, z - .26))][::k], SIDE, w - .10, w - .06, r, seg=1),
                tube("END STRUT", C, [(k * (a - .05), .55, foot(a)), (k * (abs(px) - .35), .55, z - .05)], .045, n))
         s.put(M.slab("END RIB", C, [(k * a, eave - .9), (k * (a + .07), eave - .9), (k * (a + .07), eave - .80), (k * a, eave - .80)], SIDE, -w + .08, w - .08, r, seg=1), M.slab("END RIB", C, [(k * a, foot(a) + .02), (k * (a + .07), foot(a) + .02), (k * (a + .07), foot(a) + .12), (k * a, foot(a) + .12)], SIDE, -w + .08, w - .08, r, seg=1))
         for y in (-.52, .52):

@@ -37,9 +37,9 @@ def quarter(v, s, X, y, r, g):
     q = []
     for k in (1, -1):                                            # the horns the box slides in, the springs beside them
         q.append(M.slab("HORN", B, rect(X + k * .155 - .011, .40, X + k * .155 + .011, .690, 0), SIDE, y - .070, y + .070, v.pick(.003, 0, 0), seg=1))
-        q += spring("AXLE SPRING", (X + k * .268, y), .090, .0215, .408, .678, 4.9, "bogiegrey")
+        q += spring("AXLE SPRING", (X + k * .268, y), .088, .0265, .408, .660, 4.0, B)
+        q.append(revolve("SPRING CUP", B, [(0, .598), (.118, .598), (.118, .672), (.095, .690), (0, .690)], v.pick(20, 8, 4), "z").moved(t=(X + k * .268, y, 0)))
         if v.close:
-            q.append(M.slab("SPRING CAP", "castiron", rounded([(X + k * .268 - .10, .655), (X + k * .268 + .10, .655), (X + k * .268 + .085, .690), (X + k * .268 - .085, .690)], .01, 2), SIDE, y - .085, y + .085, .003, seg=1))
             q.append(tube("SPRING LINK", "castiron", [(X + k * .215, y + .082, .735), (X + k * .240, y + .090, .672)], .013, 8))
     box = M.join(M.rod((X, y - .10, r), (X, y + .105, r), .150, .012), M.ext(rounded([(X - .375, .335), (X + .375, .335), (X + .375, .385), (X + .15, .430), (X + .135, .600), (X - .135, .600), (X - .15, .430), (X - .375, .385)], .018, 3), SIDE, y - .085, y + .085, .010), .025)
     q.append(M.cast("AXLE BOX", "castiron", box, .022, tol=2.0))

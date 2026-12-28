@@ -11,7 +11,7 @@ OUT = os.path.join(ROOT, "tasks/0905_page/c2/img")
 
 
 def corner(L):
-    return f"{L + 7.2},7.0,1.75 {L * .22},0,1.75 {42 if L < 9 else 38} .5"
+    return f"{L + 7.6},7.4,1.9 {L * .26},0,2.15 {38 if L < 9 else 35} .52"
 
 
 def side(L):
@@ -19,7 +19,7 @@ def side(L):
 
 
 def end(L):
-    return f"{L + 2.6},4.4,1.85 {L - 2.6},.5,1.75 30 .66"
+    return f"{L + 3.7},4.9,1.95 {L - 2.0},.3,2.0 28 .70"
 
 
 def high(L):
@@ -34,12 +34,10 @@ P = {
     "open_large": ("open_large", 7.87, "#7a4a2a", {"body_goods": "sand"}, {"high": high}),
     "hopper": ("hopper", 6.27, "#6b2a22", {}, {"corner": corner, "side": side, "end": end, "mark": "4.6,6.4,2.3 1.9,1.2,1.7 40 .66", "high": high}),
     "ballast": ("hopper_ballast", 6.34, "#b9892a", {}, {"corner": corner}),
-    "grain": ("hopper_grain", 7.4, "#c9c4b4", {}, {"corner": corner, "high": high}),
-    "us_hopper": ("us_hopper", 9.15, "#8a8d8f", {}, {"corner": corner}),
+    "grain": ("hopper_grain", 7.4, "#c9c4b4", {}, {"corner": corner, "outlet": "4.6,6.2,1.5 1.2,.6,.95 36 .5"}),
     "tank": ("tank", 8.5, "#4c5560", {}, {"corner": corner, "side": side, "end": end, "plate": "7.4,5.0,1.9 5.0,1.2,1.5 40 .66"}),
-    "gas": ("tank_gas", 9.0, "#d9dad6", {}, {"corner": corner, "high": high}),
-    "us_tank": ("us_tank", 9.0, "#23262a", {}, {"corner": corner}),
-    "silo": ("silo", 8.12, "#b8bcbd", {}, {"corner": corner}),
+    "gas": ("tank_gas", 9.0, "#d9dad6", {}, {"corner": corner, "end": end}),
+    "silo": ("silo", 8.12, "#b8bcbd", {}, {"corner": corner, "cones": "4.4,6.4,1.0 .6,.4,1.05 36 .5"}),
     "coils": ("coils", 6.02, "#5e3a30", {}, {"corner": corner, "end": end}),
     "coils_open": ("coils", 6.02, "#274a7a", {"body_hoods": "front"}, {"corner": corner, "coil": "6.4,5.6,3.2 3.0,.2,1.7 36 .66"}),
     "flat": ("flat_stakes", 11.17, "#7c2a25", {}, {"corner": corner, "beam": "7,5.5,2.2 2.5,.9,1.4 34 .6"}),

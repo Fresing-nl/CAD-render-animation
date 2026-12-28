@@ -27,6 +27,20 @@ def strap(s, x, pts, mat="strap"):
         s.put(M.slab("LASHING", mat, [tuple(a - n), tuple(b - n), tuple(b + n), tuple(a + n)], FRONT, x - .025, x + .025, 0))
 
 
+def lash(s, L, rounds):
+    """Straps over round things that lie along the wagon: the tightest line round all of them (y, z, radius), down to the floor."""
+    a = np.linspace(0, np.pi, 13)
+    P = np.unique(np.round(np.concatenate([np.stack([y + (r + .002) * np.cos(a), z + (r + .002) * np.sin(a)], 1) for y, z, r in rounds]), 4), axis=0)
+    line = []
+    for p in P:                                                         # the upper half of the hull, from left to right
+        while len(line) > 1 and np.cross([*(line[-1] - line[-2]), 0], [*(p - line[-2]), 0])[2] >= 0:
+            line.pop()
+        line.append(p)
+    line = [(line[0][0], .02), *map(tuple, line), (line[-1][0], .02)]
+    for x in np.linspace(-L / 2 + .8, L / 2 - .8, max(2, round(L / 3.0))) + .15:
+        strap(s, x, line)
+
+
 # --------------------------------------------------------------------------------------------- logs
 def pile(across, high, thick, seed):
     """Where logs of about this thickness lie between stakes: [(y, z, radius)], dropped one after the other into the lowest place."""
@@ -76,6 +90,8 @@ def logs(v):
             j = np.arange(n)
             T = np.stack([j, (j + 1) % n, np.full(n, n)], 1)
             s.put(M.part("LOG END", "log_end", P, T if k > 0 else T[:, ::-1], 30))
+    if v.near:
+        lash(s, L, rows)
     s.boxes.append(((L, 2.4, v.tall * .92), (0, 0, v.tall * .46)))
     return s.ready()
 
@@ -135,10 +151,7 @@ def pipes(v):
                 y1, dz = y + e * .55 * v.across / 2, v.across / 2 * (1 - np.sqrt(1 - .55 ** 2))
                 s.put(M.slab("WEDGE", "pallet", [(y1, .1), (y1 + e * w, .1), (y1 + e * w, .1 + dz + .05), (y1, .1 + dz)], FRONT, x - .05, x + .05, 0))
     if v.near:
-        for x in np.linspace(-L / 2 + .8, L / 2 - .8, max(2, round(L / 5))) + .25:
-            y1 = (n - k) / 2 * v.across
-            q = [(-half, .1 + v.across / 2), *[(-y1 - v.across / 2 * np.cos(a), top - v.across / 2 + v.across / 2 * np.sin(a)) for a in np.linspace(.5, np.pi / 2, 4)]]
-            strap(s, x, [(-half, .02), *q, *[(-y, z) for y, z in q[::-1]], (half, .02)])
+        lash(s, L, [((i - (n - 1 - row) / 2) * v.across, .1 + v.across / 2 + row * v.across * .866, v.across / 2) for row in range(k) for i in range(n - row)])
     s.boxes.append(((L, 2 * half, top), (0, 0, top / 2)))
     return s.ready()
 

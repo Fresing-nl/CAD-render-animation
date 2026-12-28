@@ -115,8 +115,8 @@ def _spun(name, mat, prof, ring, n):
     return M.part(name, mat, P, T, 34)
 
 
-def heap(v, x0, x1, half, floor, level, mat, peaks=2, over=.0):
-    """Goods as they fell: hills under the places they were tipped from, lumps of three sizes; ``level`` = how high they lie in the middle, ``over`` = how much higher a hill may stand."""
+def heap(v, x0, x1, half, floor, level, mat, peaks=2, over=.0, free=.11):
+    """Goods as they fell: hills under the places they were tipped from, lumps of three sizes; ``level`` = how high they lie in the middle, ``over`` = how much higher a hill may stand, ``free`` = how far a lump's middle keeps from the walls."""
     if mat == "scrap":
         return scrap(v, x0, x1, half, floor, level)
     n, m = v.pick((int((x1 - x0) / .10), 30), (int((x1 - x0) / .30), 10), (6, 4))
@@ -141,7 +141,8 @@ def heap(v, x0, x1, half, floor, level, mat, peaks=2, over=.0):
         k = 420
         q = np.array([(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]) * .5
         f = np.array([(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)])
-        at = P[g.integers(0, len(P), k)] * [1, .97, 1]
+        at = P[g.integers(0, len(P), k)]
+        at[:, 0], at[:, 1] = np.clip(at[:, 0], x0 + free, x1 - free), np.clip(at[:, 1], -half + free, half - free)
         if mat not in ("sand", "bark"):
             R, _r = np.linalg.qr(g.normal(size=(k, 3, 3)))
             R[np.linalg.det(R) < 0, :, 0] *= -1
@@ -177,7 +178,8 @@ def scrap(v, x0, x1, half, floor, level):
         else:
             q = np.linspace(-a / 2, a / 2, 6)
             p = tube("SCRAP", mat, [(x_, .16 * a * np.sin(5 * x_ + k), .08 * a * np.cos(4 * x_)) for x_ in q], .018, v.pick(6, 4, 3), spline=v.pick(2, 0, 0))
-        base.append(p.moved(R, (x, y, z)))
+        p = p.moved(R, (x, y, z))
+        base.append(p.moved(t=(0, 0, min(0.0, level + .12 - p.V[:, 2].max()))))        # what would stand up high sinks in
     return base
 
 

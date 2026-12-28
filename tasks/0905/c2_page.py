@@ -19,7 +19,7 @@ if "--measure" in sys.argv:
     import train_measure as T
     from fresing_render.core.vehicles import train_frame as F
     data = {}
-    for sort in W.SORTS:
+    for sort in (q for q in W.SORTS if not q.startswith("us_")):
         lay, ps = T.loco(f"rail_{sort}")
         st = F.module("start", sort)
         data[sort] = {"rows": W.sizes(sort) if sort in W.REAL else [], "long": round(float(lay.length) * 1000), "high": round(float(max(q.V[:, 2].max() for p, m in ps if p.module.role != "load" for q in m.parts)) * 1000), "empty": st.tare,
@@ -69,9 +69,9 @@ parts = [
     section("Open wagon", real("open wagon", "larger open wagon"), pic("open_corner", "Empty, worn from use"), grid(2, ("open_side", "From the side"), ("open_end", "The end: buffers, coupling, handles"), ("open_door", "Doors and writing"), ("new_corner", "Another colour, new and straight sheets")),
             "<h3>What lies in it</h3>", grid(3, ("open_coal_high", "Coal"), ("open_scrap_high", "Scrap"), ("open_large_high", "Sand, in the larger wagon"))),
     section("Hopper", "Your remark is fixed: the mark now leans with the flap it is on. " + real("coal hopper"), pic("hopper_corner", "Coal and ore: empties itself to both sides"), grid(2, ("hopper_mark", "The mark lies on the leaning flap"), ("hopper_side", "From the side"), ("hopper_end", "The end"), ("hopper_high", "From above")),
-            "<h3>Other hoppers</h3><p>" + NO_PHOTO + "</p>", grid(3, ("ballast_corner", "Ballast"), ("grain_corner", "Grain, with a roof"), ("us_hopper_corner", "American, with a roof"))),
-    section("Tank wagon", real("tank wagon", "gas tank wagon"), pic("tank_corner", "Oil and chemicals"), grid(2, ("tank_side", "From the side"), ("tank_end", "Ladder, platform and end"), ("tank_plate", "Orange danger plate; it follows what is inside"), ("gas_corner", "Gas: sun shield and orange line")),
-            "<h3>Other tanks</h3><p>" + NO_PHOTO + "</p>", grid(2, ("us_tank_corner", "American, ladder at the side"), ("silo_corner", "Cement silo"))),
+            "<h3>Other hoppers</h3><p>" + NO_PHOTO + "</p>", grid(3, ("ballast_corner", "Ballast"), ("grain_corner", "Grain, with a roof"), ("grain_outlet", "Its outlets"))),
+    section("Tank wagon", real("tank wagon", "gas tank wagon"), pic("tank_corner", "Oil and chemicals"), grid(2, ("tank_side", "From the side"), ("tank_end", "Ladder, platform and end"), ("tank_plate", "Orange danger plate; it follows what is inside"), ("gas_corner", "Gas: sun shield and orange line"), ("gas_end", "Its platform")),
+            "<h3>Other tanks</h3><p>" + NO_PHOTO + "</p>", grid(2, ("silo_corner", "Cement silo"), ("silo_cones", "Its three cones and the pipe under them"))),
     section("Coil wagon", real("coil wagon from the corner", "coil wagon from the side"), pic("coils_corner", "Hoods closed"), grid(3, ("coils_end", "The end"), ("coils_open_corner", "Front hood pushed back"), ("coils_open_coil", "The steel coils under it"))),
     section("Flat wagon", real("flat wagon", "timber wagon") + " Stakes up, down or none.", pic("flat_corner", "Stakes up, with pipes"), grid(2, ("flat_beam", "Stakes, floor, number on the beam"), ("timber_corner", "Timber wagon with logs"), ("six_corner", "Heavy flat wagon with a covered machine, stakes down"), ("six_bogie", "Its bogie with three axles"))),
     section("Closed wagon", real("sliding wall wagon") + " No free photo was found for the box wagon.", pic("sliding_corner", "Sliding walls, four axles"), grid(2, ("sliding_two_corner", "Sliding walls, two axles"), ("sliding_two_end", "Its end and axle"), ("box_corner", "Box wagon with one door"), ("box_end", "Its boards and end"), ("box_short_corner", "The short box wagon"))),
@@ -86,7 +86,7 @@ On top of that, what each family shows above: goods, doors, hoods, stakes, ladde
 <section class="d"><h2>Every wagon</h2><div class="t"><table><tr><th>Wagon</th><th class=n>Length, mm</th><th class=n>Height, mm</th><th class=n>Axles</th><th class=n>Empty, t</th></tr>{facts}</table></div>
 <h3>Measured beside the real ones</h3><p>All in millimetres. "Photo" means measured by us in a photo, good to about 50 mm. Every mark, number and text on all {len(got)} wagons was also measured: none stands more than 6 mm off its metal.</p>
 <div class="t"><table><tr><th>Wagon</th><th>Size</th><th class=n>Real</th><th class=n>Ours</th><th class=n>Off by</th><th>From</th></tr>{sizes}</table></div>
-<h3>Not drawn yet</h3><p>Pocket wagon for trailers, car carrier, self-tipping wagon, low bed wagons, the halves for a very heavy load, tender, field railway tub, American container well wagon. They still have the plain shape.</p></section></div></main>
+<h3>Not drawn yet</h3><p>Pocket wagon for trailers, car carrier, self-tipping wagon, low bed wagons, the halves for a very heavy load, tender, field railway tub, American wagons (their couplers and bogies come first). They still have the plain shape.</p></section></div></main>
 <div id="bar"><div class="in"><div id="out" aria-live="polite"></div><input type="text" id="note" aria-label="Anything else" placeholder="Anything else"><button id="copy">Copy my answer</button></div></div>{script}</body></html>
 """
 open(os.path.join(PAGE, "index.html"), "w", encoding="utf-8").write(page)

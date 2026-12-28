@@ -79,6 +79,8 @@ def tank(v):
         for x in (v.front_x, v.rear_x):
             s.box("TANK SADDLE", "chassis", (x - .8, x + .8), (-1.2, 1.2), (z - .05, zc - .75 * r), 0, 0)
         if v.walk != "none":
+            if v.walk == "end":
+                s.box("PLATFORM", "galv", (x1 - .4, L), (-Y, Y), (z - .02, z + .06), 0, 0)
             s.box("TOP WALK", "galv", (mid - .8, x1 - .3 if v.walk == "end" else mid + .8), (-.32, .32), (h - .20, h - .16), 0, 0)
         if gas:
             s.put(strap("SUN SHIELD", C, (a + b) / 2, b - a + .7, r, .07, zc, 7, 28, 152))
@@ -92,7 +94,8 @@ def tank(v):
         x = a + (b - a) * i / k
         if v.skin == "jacket":
             s.put(strap("JACKET BAND", C, x, .10, r, .020, zc, n + 1))
-            s.close(strap("JACKET SEAM", C, x + .30, .016, r, .006, zc, n + 1))
+            if i < k:
+                s.close(strap("JACKET SEAM", C, x + .30, .016, r, .006, zc, n + 1))
         else:
             s.put(strap("WELD SEAM", C, x, .022, r, .0035, zc, n + 1))
     if gas:
@@ -101,6 +104,8 @@ def tank(v):
         stripe(s, v, a, b, r, zc)
     if v.walk != "none":
         walk(s, v, mid, x1, r, zc, h, L, z, Y)
+    if v.walk != "end":
+        platform(s, v, L, z, Y)
     valves(s, v, mid, r, z, zc, Y, gas)
     board(s, v, r, z, zc, Y, a, b, mid)
     return s.ready()
@@ -125,7 +130,7 @@ def saddles(s, v, r, z, zc, Y, a, b):
             s.put(tube("SADDLE EDGE", "chassis", [(px - k * .75, y, up), (x1 - k * .08, y, up)], .022, v.pick(8, 5, 4)))
     # stops at the middle: two short feet
     m = (v.front_x + v.rear_x) / 2
-    for x in (m - 1.9, m + 1.9):
+    for x in (m - 1.9, m + 1.9) if v.shield != "silo" else ():        # the cement wagon has its cones there
         if min(abs(x - v.front_x), abs(x - v.rear_x)) > 2.2:
             s.both(M.slab("TANK FOOT", "chassis", [(.55, z - .03), (.95, z - .03), (.92, zc - np.sqrt(r * r - .85) + .02), (.50, zc - np.sqrt(r * r - .25) + .02)], FRONT, x - .05, x + .05, e, seg=1))
     _ = low
@@ -136,7 +141,7 @@ def shield(s, v, a, b, r, zc, n):
     ang = 30.0
     m = v.pick(33, 13, 5)
     t = np.radians(np.linspace(ang, 180 - ang, m))
-    reach = lambda q: .62 * np.sin((q - np.radians(ang)) / np.radians(180 - 2 * ang) * np.pi) ** .55                   # noqa: E731
+    reach = lambda q: .62 * np.maximum(np.sin((q - np.radians(ang)) / np.radians(180 - 2 * ang) * np.pi), 0) ** .55                 # noqa: E731
     cols = np.linspace(0, 1, 9)
     for R, side in ((r + .085, 1), (r + .080, -1)):
         P = np.stack([np.stack([(a - reach(t)) * (1 - u) + (b + reach(t)) * u, R * np.cos(t), zc + R * np.sin(t)], 1) for u in cols])
@@ -239,6 +244,20 @@ def walk(s, v, mid, x1, r, zc, h, L, z, Y):
             s.put(tube("LADDER RUNG", "galv", [(mid + 1.35, y, q), (mid + 1.75, y, q)], .010, v.pick(8, 5, 3)))
 
 
+def platform(s, v, L, z, Y):
+    """Under the round ends: a walk with rails where the shunter stands at the front, a covered frame at the rear."""
+    n = v.pick(9, 5, 4)
+    grating(s, L - .60, L - .03, -Y + .08, Y - .08, z + .06, "PLATFORM")
+    s.put(M.slab("END FLOOR", "chassis", rect(-L + .03, -Y + .08, -L + .62, Y - .08, 0), TOP, z, z + .008, 0))
+    x0, x1 = L - .52, L - .06
+    for sgn in (1, -1):
+        y = sgn * (Y - .09)
+        s.put(tube("PLATFORM RAIL", "galv", [(x1, sgn * .62, z + .04), (x1, sgn * .62, z + .98), (x1, sgn * .66, z + 1.02), (x1, y - sgn * .04, z + 1.02), (x1, y, z + .98), (x1, y, z + .04)], .017, n), tube("PLATFORM RAIL", "galv", [(x1, sgn * .62, z + .55), (x1, y, z + .55)], .013, n))
+    s.put(tube("HANDWHEEL SHAFT", "castiron", [(x1 - .12, -.40, z + .05), (x1 - .12, -.40, z + .80)], .016, n), *[tube("HANDWHEEL", "tap_yellow", P, q, v.pick(7, 5, 3)) for P, q in (([(x1 - .12 + .15 * np.cos(t), -.40 + .15 * np.sin(t), z + .80) for t in np.linspace(0, 2 * np.pi, v.pick(25, 13, 7))], .011),
+          *[([(x1 - .12, -.40, z + .80), (x1 - .12 + .15 * np.cos(t), -.40 + .15 * np.sin(t), z + .80)], .009) for t in (.2, 2.3, 4.4)])])
+    _ = x0
+
+
 def valves(s, v, mid, r, z, zc, Y, gas):
     """Under the lowest point: the bottom valve, a pipe to each side with its flap, lid, chain and lever."""
     n = v.pick(18, 9, 6)
@@ -268,7 +287,7 @@ def board(s, v, r, z, zc, Y, a, b, mid):
         G.load_table(s, k, x + k * 1.0, lo + .18, y, (41, 49, 58, 66))
         G.number(s, k, x - k * .42, lo + .36, y, high=.095, wide=1.10, ink="white")
         G.owner(s, k, x - k * .42, lo + .07, y, high=.075, wide=1.10, ink="white")
-        G.write(s, k, x - k * .0, lo + .175, y, (0, 0, {"yes": "ZAGNS"}.get(v.shield, "ZACNS"), .070), (.42, .010, f"{v.length + 1.24:.2f} M", .046), mat="white")
+        G.write(s, k, x - k * .0, lo + .175, y, (0, 0, "UACNS" if v.shield == "silo" else "ZAGNS" if v.inside == "gas" else "ZACNS", .070), (.42, .010, f"{v.length + 1.24:.2f} M", .046), mat="white")
         G.write(s, k, x + k * 1.0, lo + .05, y, (0, 0, "24.0 T   REV 05.26", .044), mat="white")
         w = [q for q in s.out if q.name == "LETTERS" and q.mat == "marking"]
         for q in w:                                                     # on the dark board everything is white
@@ -289,12 +308,17 @@ def board(s, v, r, z, zc, Y, a, b, mid):
                 s.put(M.slab("DANGER NUMBER", "black", rect(X - .20, q + .146, X + .20, q + .154, 0), SIDE, *sorted((k * y, k * (y + .001))), 0), *[M.slab("DANGER NUMBER", "black", rect(*o, 0), SIDE, *sorted((k * y, k * (y + .001))), 0) for o in ((X - .20, q, X + .20, q + .009), (X - .20, q + .291, X + .20, q + .30), (X - .20, q, X - .191, q + .30), (X + .191, q, X + .20, q + .30))])
             c = zc - r * .50
             X = x - k * 1.62
+            m = max(3, round((b - a) / 1.95))                          # beside a band, not over one
+            band = a + (b - a) * round((X - a) / (b - a) * m) / m
+            X = band + (.27 if X >= band else -.27) if abs(X - band) < .27 else X
             # the diamond lies on the round: turned to its slope
             ny, nz = np.cos(np.arcsin((c - zc) / r)) * k, (c - zc) / r
             F = np.stack([np.array([-k, 0, 0.0]), np.cross([0, ny, nz], [-k, 0, 0.0]), np.array([0, ny, nz])], 1)
             at = np.array([X, t(c), c])
-            for d, mat, l0 in ((.150, "plate_white" if sign == "tap_red" else "black", .002), (.138, sign, .0035)):
-                s.put(M.slab("DANGER SIGN", mat, [(-d, 0), (0, -d), (d, 0), (0, d)], np.eye(3), 0, l0 + .001, 0).moved(F, at))
+            for d, mat, l0 in ((.150, "plate_white" if sign == "tap_red" else "black", .008), (.138, sign, .0095)):
+                s.put(M.slab("DANGER SIGN", mat, [(-d, 0), (0, -d), (d, 0), (0, d)], np.eye(3), l0 - .006, l0 + .001, 0).moved(F, at))
+            if v.near:                                                  # a flame over a line
+                s.put(M.slab("SIGN PICTURE", "black", [(-.030, .0), (-.042, .030), (-.030, .058), (-.022, .040), (-.004, .092), (.012, .050), (.022, .064), (.036, .034), (.028, .0)][::-1], np.eye(3), .0105, .0112, 0).moved(F, at), M.slab("SIGN PICTURE", "black", rect(-.045, -.018, .045, -.010, 0), np.eye(3), .0105, .0112, 0).moved(F, at))
 
 
 @drawn
@@ -314,10 +338,10 @@ def silo(v):
     for i in range(k):                                                    # hoppers that grow out of the barrel
         x = mid + free * ((i + .5) / k - .5)
         R = min(r * .93, free / k / 2 - .03)
-        t = np.linspace(0, 2 * np.pi, v.pick(64, 28, 8), endpoint=False)
+        t = np.linspace(0, 2 * np.pi, v.pick(72, 28, 8), endpoint=False)
         ring = lambda q, zz: np.stack([x + q * np.cos(t), q * np.sin(t), np.full(len(t), zz) if np.isscalar(zz) else zz], 1)                                      # noqa: E731
         up = zc - np.sqrt(np.maximum(r * r - (R * np.sin(t)) ** 2, .0)) + .01
-        s.put(M.loft("SILO CONE", C, [ring(.13, out), ring(.15, out + .02), ring(R * .96, up.min() + .10 if False else np.minimum(up - .01, zc - r * .52)), ring(R, up)][:4], angle=34))
+        s.put(M.loft("SILO CONE", C, [ring(.15 + (R - .15) * u, out + (up - out) * u) for u in np.linspace(0, 1, v.pick(6, 3, 2))], angle=50))
         if v.near:
             s.put(revolve("CONE FLANGE", "castiron", [(0, out - .10), (.17, out - .10), (.17, out - .03), (.21, out - .03), (.21, out + .03), (0, out + .03)], v.pick(26, 12, 6), "z").moved(t=(x, 0, 0)))
             q = [np.stack([x + (R + .02) * np.cos(t), (R + .02) * np.sin(t), up - .012], 1)]
@@ -330,7 +354,7 @@ def silo(v):
             s.box("TANK SADDLE", "chassis", (x - .8, x + .8), (-1.2, 1.2), (z - .05, zc - .75 * r), 0, 0)
         s.box("TOP WALK", "galv", (a, b), (-.32, .32), (h - .10, h - .06), 0, 0)
         return s.ready()
-    saddles(s, v, r, z, zc, Y, a, b)
+    saddles(s, _Plain(v), r, z, zc, Y, a, b)
     for x in np.linspace(a, b, max(3, round((b - a) / 2.4))):
         s.put(strap("WELD SEAM", C, x, .022, r, .0035, zc, n + 1))
     # along the top: a walk on both sides of the hatches, a ladder in the middle of each side
@@ -360,6 +384,7 @@ def silo(v):
             s.put(tube("AIR PIPE", "galv", [(x + .1, -.62, z - .16), (x + .1, -.45, z - .30), (x + .05, -.18, out)], .022, v.pick(8, 5, 3)))
         for sgn in (1, -1):
             s.put(tube("OUTLET PIPE", "castiron", [(mid, .16, out - .06), (mid, sgn * .5, out - .02), (mid, sgn * 1.16, out + .10)], .055, v.pick(16, 9, 5)), M.turned("OUTLET FLANGE", "alu", [(0, 0), (.095, 0), (.095, .09), (0, .09)], 20).moved(np.eye(3) if sgn > 0 else np.diag([-1.0, -1.0, 1.0]), (mid, sgn * 1.14, out + .10)))
+    platform(s, v, L, z, Y)
     board(s, _Plain(v), r, z, zc, Y, a, b, mid)
     return s.ready()
 

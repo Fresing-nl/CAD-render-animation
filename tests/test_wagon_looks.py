@@ -102,3 +102,31 @@ def test_a_mark_on_a_coarse_round_barrel_is_not_cut_by_its_edges():
     assert (laid - skin[:, ::2]).min() > .0015 and (laid - skin[:, ::2]).max() < .016
     plain = np.stack([np.interp(z, z[::4], skin[::4, i]) for i in range(g.shape[1])], 1)
     assert (plain - skin[:, ::2]).min() < -.002                                                     # without it: the edges come through
+
+
+@pytest.mark.parametrize("sort", ["open", "open_large", "hopper", "hopper_ballast"])
+@pytest.mark.parametrize("goods", ["coal", "sand", "scrap"])
+def test_nothing_that_lies_in_it_comes_through_the_walls(sort, goods):
+    """Lumps of coal stuck out of the walls and of the hopper's sloping end (the reviewer, 28 Dec 2026)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    m = body(sort, "close", body_goods=goods, load={"open": 53.0, "open_large": 63.5, "hopper": 67.0, "hopper_ballast": 53.0}[sort])
+    inside = ("HEAP", "HEAP LUMPS", "SCRAP", "SADDLE", "WOOD FLOOR")
+    walls = named(m, "SIDE WALL", "END WALL", "TUB SIDE", "TUB END", "DOOR LEAF")
+    off = np.cumsum([0] + [len(q.V) for q in walls[:-1]])
+    tree = BVHTree.FromPolygons(np.concatenate([q.V for q in walls]).tolist(), np.concatenate([q.T + o for q, o in zip(walls, off)]).tolist())
+    P = np.concatenate([q.V for q in named(m, *inside)])
+    P = P[(np.abs(P[:, 1]) > .9) | (np.abs(P[:, 0]) > np.abs(P[:, 0]).max() - .8)]
+    P, out = P[:: max(1, len(P) // 6000)], []
+    for p in P.tolist():
+        for d in ((1, 0, 0), (0, 1, 0)):                                                            # from outside straight at it: a wall comes first, or one looks over the edge
+            i = d.index(1)
+            k = 1 if p[i] >= 0 else -1
+            if i == 0 and abs(p[0]) < 4 or i == 1 and abs(p[1]) < .9:
+                continue
+            o = list(p)
+            o[i] = 20.0 * k
+            hit = tree.ray_cast(Vector(o), Vector([-k * q for q in d]))[0]
+            if hit is not None and hit[i] * k < p[i] * k - .002:
+                out.append((np.round(p, 2).tolist(), round((p[i] * k - hit[i] * k) * 1000)))
+    assert not out, (len(out), out[:5])

@@ -37,7 +37,7 @@ def opened(v):
     G.frame(s, v, Y, z - .055, .27, cross=[x * k for x in posts for k in (1, -1)][1 if posts[0] == 0 else 0:])
     top = h - .105
     s.boxes.append(((2 * L, 2 * w, h - z), (0, 0, (h + z) / 2)))
-    s.put(M.slab("WOOD FLOOR", "wood", rect(-L + .05, -wall, L - .05, wall, 0), TOP, z - .050, z - .001, 0))
+    s.put(M.slab("WOOD FLOOR", "wood", rect(-L + .10, -wall + .02, L - .10, wall - .02, 0), TOP, z - .050, z - .001, 0))
     if not v.near:
         s.both(M.slab("SIDE WALL", C, rect(-L, z - .05, L, h, 0), SIDE, wall - .02, wall + .03, 0))
         for k in (1, -1):
@@ -134,7 +134,7 @@ def load(s, v, L, wall, z, h):
     if v.fill <= 0:
         return
     _name, mat, _t = G.GOODS[v.goods]
-    s.put(G.heap(v, -L + .09, L - .09, wall - .01, z, z + (h - .10 - z) * min(1.0, .12 + .80 * v.fill), mat, peaks=max(2, round(2 * L / 5)), over=.16))
+    s.put(G.heap(v, -L + .12, L - .12, wall - .035, z, z + (h - .10 - z) * min(1.0, .12 + .80 * v.fill), mat, peaks=max(2, round(2 * L / 5)), over=.16))
 
 
 def cells(L, posts, door):
@@ -149,9 +149,9 @@ def letter(s, v, L, w, z, wall, posts, door):
     """Number, load table and the rest on the sheets beside the doors; the owner's mark in the middle."""
     y = wall + .001
     (a, b), (c, d) = cells(L, posts, door)
-    size = min(b - a - .19, 1.7)
+    size = min(b - a - .24, 1.7)
     for k in (1, -1):                                                  # each side, as one looks at it
-        x = k * (a + b) / 2
+        x = k * ((a + b) / 2 - .02)                                    # a little away from the corner post, which hides it from the front
         left = x + k * size / 2
         G.number(s, k, x, z + 1.02, y, high=min(.105, size / 8.6), wide=size)
         G.owner(s, k, x, z + 1.20, y, high=min(.09, size / 9), wide=size)
