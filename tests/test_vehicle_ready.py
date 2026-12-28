@@ -23,7 +23,7 @@ def test_a_ready_paint_sets_colours_and_choices_together(scene):  # noqa: F811
     O.PAGE["page"] = PG.Page(truck("mixer", "8x4"))
     O.ready()
     p, wm = O.page(), bpy.context.window_manager
-    assert len(p.ready()) >= 6 and p.painted() == {"vessel": "Drum", "second": "Drum's second colour", "works": "Hopper and chute"}
+    assert len(p.ready()) >= 6 and p.painted() == {"vessel": "Drum", "second": "Drum, second", "works": "Hopper and chute"}
     assert ops.veh_paint(ready="blue_white") == {"FINISHED"}
     assert p.sp["body_drum_look"] == "halves" and p.sp["paint"]["second"] == "RAL 5002" and p.is_ready() == "Blue cab, drum half white, half blue"
     wm.fr_v_vessel_ral = "1023"

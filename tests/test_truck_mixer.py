@@ -106,3 +106,29 @@ def test_it_reaches_behind_the_frame_as_real_ones_do(axles, length, over):
         except ValueError:
             continue
         assert lb.over == 0 and lb.wb >= lb.axles.wheelbase[0] - 1e-6
+
+
+@pytest.mark.parametrize("length", [5.75, 6.8, 7.25])
+def test_a_logo_lies_round_the_drum_and_turns_with_it(length):
+    """Every point of it a few millimetres off the plate, never inside it."""
+    from fresing_render.core.vehicles.spots import fits, points
+    v, _m = draw("near", length)
+    g = M.shape(v)
+    got = [s for s in M.spots(v) if s.on == "drum"]
+    assert [s.node for s in got] == ["drum", "drum"] and got[0].at[1] == -got[1].at[1]
+    for s in got:
+        P, _u, _w = points(s, *fits(s, 3.0))
+        rel = P - np.array([-g.at[0], 0.0, g.at[2]])
+        away = np.linalg.norm(rel - np.outer(rel @ g.e, g.e), axis=1)
+        skin = np.interp(rel @ g.e if g.prof[0][0] < g.prof[-1][0] else -(rel @ g.e), *np.array(sorted(g.prof)).T)
+        assert (away - skin).min() > 0 and (away - skin).max() < .06, (length, (away - skin).min(), (away - skin).max())
+
+
+def test_the_long_chute_needs_its_two_loose_pieces():
+    v, _m = draw("light", pose="work", chute="long", loose="one")
+    assert "two loose chutes" in M.check(v, None)[0][0]
+    v, _m = draw("light", pose="work", chute="long", loose="two")
+    assert not M.check(v, None)
+    far = lambda m: max(-float(p.V[:, 0].min()) for p in m.parts)                                                      # noqa: E731
+    short, one, long = (far(draw("near", pose="work", chute=c)[1]) for c in ("short", "one", "long"))
+    assert short < one < long

@@ -146,8 +146,8 @@ refuse collector, a mobile winch, a cable-drum carrier and a workshop have more 
   **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
   A **mobile winch** and a **cable-drum carrier** have the machine in a colour of its own, when
   **The machine's colour** is **As the truck**.
-- **Logo or name** – type a name, or take the logo of a brand kit with the arrow beside it. **Stands on** says where: the sides, the doors, the rear, the
-  drum (it turns with it), the water tank, the flaps behind the wheels. Only places this vehicle has are shown.
+- **Logo or name** – type a name, or take the logo of a brand kit with the arrow beside it. **Stands on** says where: the sides, the cab, the rear, the
+  drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown.
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.

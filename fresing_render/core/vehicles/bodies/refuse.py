@@ -122,7 +122,9 @@ def container(b, v, g):
             with b.move("side_door", (a, y, (lo + hi) / 2), "z", -110.0, -100.0 if v.doors == "open" else 0.0):
                 b.leaf("SERVICE DOOR", "body", a, c, lo, hi, y, thick=.026, handle="mid", r=.05)
             if v.doors == "open":
-                b.box("SERVICE OPENING", "dark", (a + .02, c - .02), (y - .034, y - .030), (lo + .02, hi - .02), .02)
+                b.box("SERVICE OPENING", "dark", (a + .03, c - .03), (y - .030, y - .008), (lo + .03, hi - .03), 0)       # on the skin, dark; its frame stands round it
+                rim = rounded(rect(a + .01, lo + .01, c - .01, hi - .01, 0), .05, 4 if b.close else 1)
+                b.sheet("SERVICE FRAME", "body", rim, "side", y - .030, y + .004, holes=[rounded(rect(a + .045, lo + .045, c - .045, hi - .045, 0), .03, 4 if b.close else 1)])
             for z in (lo + .16, hi - .16):
                 b.pipe("DOOR HINGE", "steel", [(a - .006, y - .004, z - .05), (a - .006, y - .004, z + .05)], .011, 8)
             o = rounded([(a, lo), (c + .05, lo), (c - .10, hi), (a, hi)], .05, 4)
@@ -241,7 +243,7 @@ def head(v, g):
 def tail(b, v, g):
     L, w, s = g.L, g.w, g.seam
     o, r = cheek(v, g)
-    n = 4 if b.close else 2
+    n = 4 if b.close else 2 if b.near else 1
     b.sheet("TAIL SIDE", "body", rounded(o, r, n), "side", w - .012, w, both=True)
     wide = [.075, .07, .06, .105, *([.09, .08] if v.tail == "slant" else [.08]), .15]            # the frame: its width along each side of the outline
     if b.near:
@@ -339,6 +341,7 @@ def packer(b, v, g):
             pts = [(0.0, 0.0), (.07, .02), (.12, -.20), (.10, -.42), (.02, -.63), (-.10, -.80), (-.17, -.87)]          # its face towards the load is hollow
             back = [(-.21, -.85), (-.15, -.76), (-.05, -.60), (.02, -.41), (.03, -.20), (-.03, -.02)]
             o = [(c[0] - x, c[2] + z) for x, z in pts + back]
+            o = o if b.near else o[1:7:2] + o[7::2]
             b.sheet("PACKER BLADE", "hopper_steel", o, "side", -W + .01, W - .01, .004)
             if b.near:
                 b.lathe("BLADE TUBE", "black", [(0, -W + .01), (.078, -W + .01), (.078, W - .01), (0, W - .01)], tuple(c), "y", 18)
@@ -674,7 +677,7 @@ def comb(b, v, g, C, yb, paint, up):
                 b.sheet("BIN ARM HOOK", paint, rounded([(e - .09, zq - .038), (e + .06, zq - .030), (e + .065, zq + .075), (e + .035, zq + .078), (e + .028, zq + .040), (e - .028, zq + .040), (e - .035, zq + .060), (e - .09, zq + .036)], .010, 3 if b.close else 1), "side", y - .016, y + .016)
                 b.box("BIN ARM STOP", "rubber", (e - .30, e - .20), tuple(sorted((y - s * .017, y - s * .045))), (zq - .035, zq + .035), .010)
     if up:
-        look = {"grey": "grey", "green": "mark_green", "blue": "mark_blue", "black": "van_trim"}[v.bin_look]
+        look = {"grey": "grey", "green": "mark_green", "blue": "mark_blue", "black": "black"}[v.bin_look]
         if v.bins == "large" and v.lifter == "arms":
             bin_large(b, d + .055, z + .10, look)
         else:

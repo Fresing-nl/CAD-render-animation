@@ -660,4 +660,4 @@ MODULE = Body("mixer", "Concrete mixer", make, weight=2, version=2, length=(5.75
                       Field("camera", "Camera over the hopper", (O("no", "None", 5), O("yes", "Yes", 3))),
                       Field("used", "Dried concrete", (O("worked", "Some", 6), O("new", "None: new", 2), O("caked", "Much", 2)))),
               check=check, mass=lambda v: 1.6 + .43 * v.bed, asks=("bed",), letters=letters, spots=spots, logo_at=("drum", "tank"), ready=READY,
-              painted={"vessel": "Drum", "second": "Drum's second colour", "works": "Hopper and chute"})
+              painted={"vessel": "Drum", "second": "Drum, second", "works": "Hopper and chute"})

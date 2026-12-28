@@ -10,6 +10,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
+## On the train
+
+train 0.2.707 · train/0.2.707 · b03dbe76fc401ab892a2649865434e9692a8c598 · tasks 0859j · started 28 Dec 22:42
+task 0859j · task/0859j-parts-guide-lesson · 6f46e88988f1c19f5bee94683461bd231ffc021c · run 52383888978 · queued 28 Dec 22:39
+
 ## Left the train
 
 - 27 Dec 22:44 train 0.2.694 landed on main: tasks 0869b, 0858d, 0922a (7df57d3)
