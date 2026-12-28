@@ -531,6 +531,11 @@
    "changed": "0.2.685",
    "fp": "e06638e24fb12a71"
   },
+  "swashplate": {
+   "added": "0.2.699",
+   "changed": "",
+   "fp": "56c3b58664627646"
+  },
   "swivel": {
    "added": "0.2.138",
    "changed": "0.2.199",

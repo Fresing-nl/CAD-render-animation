@@ -290,3 +290,40 @@ module name (`lifting_sea` -> `winch_sea`) in one import line each.
 
 **For the lead:** `main`'s docs-mode run is red since 0.2.691 (51995048644): `core/vehicles/kit.py` needs `manifold3d` as the app
 starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` installs only `bpy` and `markdown`. Not from this task, not touched.
+
+---
+
+# 0858e – The lift's checks and the plan (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (a wrong green row is expensive and hard to see) · **Status:** open – after 0803b and 0852m are on `main` (same files) · **Branch:** the session's
+**Read first:** `tasks/0858/SHIP-API.md`, `RIDE-API.md` ("For 0858e"), `SETUP-API.md`; the study's section 4 and choices 9 and 10 (`tasks/0616_page/index.html`)
+**Area:** `blender/lifting_path.py`, `lifting_plan.py`, `lifting_zones.py`, `core/lifting_sheet.py`, `core/lifting_drawing.py`, a new module for the ship's rows; tests, tour, PC check, guide. **Not:** the sums (`core/lifting_ship.py`: a fault there is said, mended with a test) · several cranes (0858f) · foundation tools (h)
+
+1. **The rows C11 – C16 in 8 Lifting plan** for a crane that stands on a vessel, live at the pose of now, and at the worst moment along the path. On land nothing is added and every number stays as it is, to the last digit (test).
+2. **Which sea:** the one in the scene, 600 s that count, never the film's few seconds and never the camera's cut-down ride. The plan names sea, heading and length of time. Every pose of the path against every moment of the sea is too much: find the worst pose with few and prove against a plain search over all that it is the same one.
+3. **C13 and C14** from `K.active` / `K.passive`, not from drawn keys. *Check along the path* takes the winch in; its sentence `lifting_sea.WINCH` goes when that is true.
+4. **A missing number is "not checked", never green,** with the button or field that brings it. The wave height of a chart must be that of the sea: say it when they differ.
+5. **The plan sheet:** the six rows with their inputs, the slew range and no-go areas in the drawing from above and as DXF, the winch's mode and what the hook still moves; what is left out (`leaves_out`), the splash zone among it, in words. Never "safe".
+6. It works in a timer with progress and Cancel when it takes over 0.5 s; the panel stays still.
+
+**Independent tester (yes):** ten lifts worked out by hand from the sheet alone; tries to get a green row that should not be: chart of another wave height, ship turned, list and trim, winch numbers missing, a crane moved to another ship, a project opened again.
+**Done when:** the study's Rough example comes back within 2 % in the app and on the sheet · land lifts unchanged · the time for one full check on the test crane is in the report · one green `[full run]`, `changes/0858e.md`, report, queued.
+
+---
+
+# 0858f – Two cranes of a ship; ship and quay (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0858b, d and 0610 are on `main`) · **Branch:** the session's
+**Read first:** `tasks/0609/MULTI-LIFT-API.md`, `tasks/0858/RIDE-API.md` ("For 0858f"), `SHIP-API.md`, the study's section 4 ("Two cranes of one ship")
+**Area:** `core/lifting_multi.py` (adds), `core/lifting_multi_sheet.py`, `blender/lifting_multi*.py`, `ui_lifting_multi.py`, `blender/winch_sea.py` (one shared `rise`); tests, tour, PC check, guide. **Not:** `lifting_path.py`, `lifting_plan.py`, `lifting_rig.py`, `lifting_sheet.py`, `ui_lifting.py` (0803b, 0852m, 0858e work there); the rows C11 – C16 of a single crane (0858e)
+
+**His choice 11 (★):** a ship's crane may lift together with a crane on the quay, with a clear warning.
+
+1. **Two cranes of one ship on one load:** the lift item, the master slider and the shares stay as they are. Added for each crane: the load's extra weight for a moment and the ship's lean in its share. The load rides with the ship, both hooks over it at every picture.
+2. **Winches that work against the sea:** a shared load gets **one** motion to hold against, so two winches never pull against each other. Two modes that do not go together are refused in words (today Build only says that each works by itself).
+3. **Cranes on different things** (ship and quay, ship and ship): allowed. The motion between the two sides is shown as a number (± m up and down, ± m sideways) in the panel and on the sheet. Red without constant tension or active compensation against the other side; never green, because no rule for it was read at a source.
+4. A vessel that sails while two cranes hold one load on different things: refused in words.
+5. Test models: the app's own vessel and the cranes of `tools/make_test_deck_cranes.py`. No model of the owner's or a client's.
+
+**Independent tester (yes, a solver):** shares and hook places against its own statics for 20 cases, list and trim among them; the ropes' lengths in every picture; a lift without a ship gives the same numbers as before.
+**Done when:** a film of two cranes on one ship and one of ship and quay, hooks over the load within 5 mm, 0 clashes · tour stop, PC-check line, guide · one green `[full run]`, `changes/0858f.md`, report, queued.

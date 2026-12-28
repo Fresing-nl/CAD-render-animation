@@ -268,3 +268,22 @@ owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` wil
 **Runs:** one, a full run (51658550151; the precheck chose full by itself as a shared file changed). One piece of it, the test tour's, was
 stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
 
+
+---
+
+# 0860h – Generated yards, quays and fields (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a, b, g are on `main`) · **Branch:** the session's
+**Read first:** `tasks/0860/AREA-API.md`, `tasks/0860/GEN-API.md`, the study's section 5 (`tasks/0635-study-workshop-generator.md`) and `tasks/0635/proto/area_gen.py` (its rules, not its code: it stands on a stand-in terrain)
+**Area:** new `core/area_gen.py`, new `blender/maker_area.py`, `ops_maker_area.py`, `ui_maker_area.py`; small hooks in the Outdoor tab; tests, tour, PC check, guide. **Not:** `workshop_presets.py`, `maker_presets.py` (0860d, f), the fittings and things themselves (0860c, d), roads' own code (0629e runs in `core/roads.py`)
+
+1. **Generate… in the Outdoor tab,** as in the Workshop tab (0860b): three kinds with a picture – **industrial yard** (hall facing the gate, a store, fenced concrete, gate on the road, gravel parking, masts, containers, trees outside), **quay** (water, wall with bollards and fenders, apron, a hall facing the water, containers, a road in), **field with a road** (hills, a curved road, a shed on its pad, a track to the door, clumps of trees, sometimes a pond) – a size and a number; Again, Back, what you fixed stays.
+2. **It ends as ordinary Outdoor pieces:** 0860g's pads, surfaces, quay and fence, the app's roads, buildings, water and plants, each to be picked and changed afterwards. No drawing of its own. 0860g's pieces are not in the app's Outdoor tab yet except the pad under a car park (`maker_car_park.py`): bring surface, quay and fence in with their looks, and with a way to move, change and delete each one.
+3. **The user's machine stands where it stood:** a free place is kept for it, the ground under it does not move. A yard on a terrain that is there already asks first what may be replaced.
+4. **"Put this workshop on my terrain":** a pad under it and a road or track to its main door that meets the surface at the right height (0860g left that to you).
+5. **Same number, same yard,** on every PC and in later versions (rules' number and golden tests as in 0860a). **Never wrong:** no fence across a road, no container in a door's way or on the machine, no tree on a surface, water only where the quay is; 1,000 numbers a kind, and a count of what was left out and why.
+6. It must look real, not like a plan: use the grounds of 0800 with their worn edges and the plants there are; what is missing for that is named in the report.
+
+**Measure:** time from the click to the picture for each kind and size, triangles, the view's update beside the 11,500-part model.
+**Pictures for the owner's OK ("WAITING FOR YOU:"),** on a page: each kind with three numbers, from eye height and from above, one with a machine at work in it. A drydock (0641) and a portal crane are not in this task.
+**Done when:** the pictures have his OK · tour stop, PC-check line, function entry, guide · one green `[full run]`, `changes/0860h.md`, report, queued.
