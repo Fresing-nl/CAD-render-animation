@@ -149,6 +149,12 @@ changed, its shape cannot; Delete in the view removes it. Drag a vehicle over th
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
 
+<a id="rail-gear"></a>
+**On the rails:** a truck or a van can carry rail gear, an axle with rail wheels before its bumper and one at the rear. On the page, tick **Rail gear, front
+axle** under **At the front** and **Rail gear, rear axle** under **At the rear**; it needs both. On the road the gear is folded up. A tail lift or a
+trailer leaves no room for it. The truck body **Overhead line platform** goes up on its mast and swings out to the side: choose **Down**, **Raised** or
+**Raised and swung out**. Getting on and off the rails in an animation comes with a later version.
+
 <a id="many-vehicles"></a>
 #### Many vehicles at once
 

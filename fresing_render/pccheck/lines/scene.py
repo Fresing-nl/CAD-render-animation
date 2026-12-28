@@ -4467,6 +4467,45 @@ def scene_vehicles(ctx):
     return f"{all_} vehicles; saved and opened again all there"
 
 
+@line("scene.rail_gear", "Vehicles for road and rail: a truck with its platform and a van stand on the rails", "next",
+      what="A truck with the overhead line platform and a van, both with rail gear: raised it clears the road, down its wheels stand on the rails; a gear "
+           "made for another vehicle from its sizes; the platform goes up; rendered small (processor, draft): judge the rail wheels, their arms and rams", order=2651)
+def scene_rail_gear(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Matrix, Vector
+
+    from ...blender import cameras, road_rail as RR, vehicles as B
+    from ...core import rail_gear as G, road_rail as R, vehicles as V
+    scene = ctx.fresh(CRANE_A)
+    truck = V.change(V.new("truck", design="truck_site"), axles="4x2", cab="day", body="line_platform", front=["rail_front"], rear=["lamps", "underrun", "rail_rear"])
+    van = V.change(V.new("van"), at_front=["rail_front"], at_rear=["rail_rear"])
+    z = np.zeros(1)
+    for sp, y in ((truck, -12.0), (van, -17.0)):
+        root = B.add(scene, sp, parts=True)
+        _check(RR.why_not(root) == "", RR.why_not(root))
+        g, there = RR.gear_of(root), RR.nodes(root)
+        _update()
+        _check(min(there[t + "_axle"].matrix_world.translation.z - e.r for t, e in zip(RR.TAGS, (g.front, g.rear))) > .12, "the raised rail wheels hang too low over the road")
+        a, b = g.down()
+        st = g.stand(a, b)
+        M = np.array(Matrix.Translation((0, y, st.z)) @ Matrix.Rotation(-st.pitch, 4, "Y"))
+        for ob, q in RR.rows(root, g, R.Pose(z, M[None], z, {}, z[None], np.array([a]), np.array([b]), z, z, z)).items():
+            ob.matrix_basis = Matrix(q[0].tolist())
+        _update()
+        for t, e in zip(RR.TAGS, (g.front, g.rear)):
+            _check(abs(there[t + "_axle"].matrix_world.translation.z - e.r) < .003, "a rail axle does not stand on the rails")
+    own = G.fit((G.Tyre(0, .40, .90, .24, steered=True), G.Tyre(-3.6, .40, .90, .24)), nose=.9, tail=-4.7, clear=.30, name="An own vehicle")
+    _check(own.why_not() == "", own.why_not())
+    _small_output(scene.fresing)
+    cam = cameras.add_camera(scene, "ISO", 30.0, "Rail gear")
+    at, aim = Vector((9.0, -24.0, 2.6)), Vector((-2.0, -14.0, 1.0))
+    cam.matrix_world = Matrix.Translation(at) @ (aim - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    scene.camera = cam
+    _cpu_still(ctx, scene, "rail_gear", "A truck and a van on their rail wheels", False)
+    return "truck and van stand on their rail wheels within 3 mm; a gear fits another vehicle by its sizes"
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

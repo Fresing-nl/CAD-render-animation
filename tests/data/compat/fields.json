@@ -22667,11 +22667,23 @@
    ],
    "kind": "derived"
   },
+  "fr_rail_gear": {
+   "files": [
+    "blender/road_rail.py"
+   ],
+   "kind": "choice"
+  },
   "fr_rail_key": {
    "files": [
     "blender/rails.py"
    ],
    "kind": "stamp"
+  },
+  "fr_rail_light": {
+   "files": [
+    "blender/road_rail.py"
+   ],
+   "kind": "derived"
   },
   "fr_rail_look": {
    "files": [
@@ -24803,7 +24815,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"

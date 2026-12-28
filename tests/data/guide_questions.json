@@ -432,5 +432,6 @@
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
- ["parking bays with vans", ["many-vehicles"]]
+ ["parking bays with vans", ["many-vehicles"]],
+ ["truck that drives on rails", ["rail-gear"]]
 ]

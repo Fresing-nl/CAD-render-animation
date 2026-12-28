@@ -55,6 +55,9 @@ fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers c
 fn(id="scene.vehicles_many", order=1474, title="Many vehicles at once: on a road, in a queue, in parking bays, on the quay", short="Many vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_many", guide="many-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"))
+fn(id="scene.rail_gear", order=1476, title="Trucks and vans with rail gear, and an overhead line platform", short="Rail gear",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="rail-gear", tour=("road_vehicles",),
+   pccheck=("scene.rail_gear",), since="next", workspaces=("offshore", "product", "education", "lifting"))
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
