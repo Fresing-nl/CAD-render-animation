@@ -297,8 +297,19 @@ Groups for a trailer: Kind · Length and bed · Axles and steering · Front · T
 
 ## Report 0884j (25 Dec 2026)
 
-**State: built; waits for his OK on the clip `tasks/0884/moves_clip.mp4`, then the one `[full run]` and the train.** Branch `claude/laughing-bell-q8tga1`; it holds 0884a's and 0884c's branches
-(neither on `main` yet), so it queues after both, and after two of 0884e – h.
+**State (28 Dec): second lot mended; waits for his OK on the clip `0884j/clip.mp4` in `Fresing-nl/fresing-render-clips`, then the train.** Branch `claude/laughing-bell-q8tga1`; 0884a and
+0884c are on `main`; it still lands after two of 0884e – h.
+
+**The second lot (`tasks/answers/2026-12-28.md`), point by point:**
+1. *The trailer rolled forward with its lift down, the plate sank.* The trailer does not move any more once it is parked: lift down, up again, doors closed, lift folded, legs down, and only then the truck
+   goes (the 0.4 m creep is gone). The plate had gone 67 mm **into** the ground: a coupled trailer hangs 0.56° tail down and the old sum took it for level. Now it stops 17 mm over the real road
+   under it, by slider and in the film, also with the air springs low. A drive that would drag a tail lift, ramps, outriggers or legs is left out with one line that says what to put away
+   first – as a step and by hand.
+2. *Uncoupling moves the tractor, not the trailer.* The legs come down while the truck still stands, then the truck goes: the trailer moves 0.00 mm (only its springs settle by 2 mm in the half second after it stopped).
+3. *The empty yard.* Each scene of the clip ends 0.4 s after the vehicle has left the picture.
+
+Also since the first round: **the trucks' own tail lift** (0883g) works as a ready move, with arms that swing along; chosen "at the floor" or "on the ground" it is drawn lying and has no slider.
+Air springs set **High**: the lift stops up to 15 cm over the ground (its way is made for a level vehicle).
 
 **What he gets: 4 Motion > Ready moves.** Click one of the app's trucks, trailers or vans, press **Find its moves**: every part that moves has a slider, ▶ and a + that puts it in the
 animation; the list is read from the vehicle's own parts. **Is anything in the way?** names what a door or ramp meets, where it stands or in the built film. Ready sequences, made of ordinary
@@ -321,12 +332,12 @@ bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the w
 - **Curtain, unloading pallets, side loader with a container, boat on a slipway, blade round a corner:** the shapes come with 0884e, f, h, k, n. Their moves appear by themselves when the parts
   carry the names in `core/vehicle_moves.TABLE`; each of these sequences is then one function in `vehicle_scenes.py` – a follow-up after those tasks.
 - **The heap when tipping:** 0861b (soil in the app) is not on `main`. Until then the body tips empty.
-- **The tail lift of the trucks** (0883's `chassis/at_rear.py`) is one fixed shape without moving parts; `rams.arms` is ready for it. The van tasks (0887) name their own parts.
+- **The vans of 0887:** the large van has no moving doors any more (its doors are drawn as chosen, closed or open), so Ready moves finds nothing on it. The other new vans were not looked at one by one.
 - The neck slides along the bed, which leans 0.2°: 11 m ahead it is 4 cm higher than on the truck.
 - When a machine is wider than the bed the app says so, but goes on.
 
 **Tests:** a full run of the branch before his OK (51844166884): 172 jobs green, two red (`test_tour`, `test_idprops`), both repaired and green here since: 0884c's two faults above, and
-`tests/test_tour.py` now knows that the sets `trailers` and `vehicle_moves` are made of the app's own vehicles, without a STEP file. `tests/test_vehicle_moves.py` (33), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
+`tests/test_tour.py` now knows that the sets `trailers` and `vehicle_moves` are made of the app's own vehicles, without a STEP file. `tests/test_vehicle_moves.py` (44), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
 independent check. **Model and effort:** Opus · Medium, right.
 
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)

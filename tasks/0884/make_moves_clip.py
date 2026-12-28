@@ -63,17 +63,17 @@ def frames():
 
 
 def gone(scene, cam, step) -> int:
-    """The frame shortly after the truck has left the picture: no empty yard at the end."""
+    """The frame shortly after what drives away has left the picture: no empty yard at the end."""
     import numpy as np
     from bpy_extras.object_utils import world_to_camera_view
     from mathutils import Vector
-    from fresing_render.blender import drive, vehicles
-    lead = [i.object for i in drive.items(scene) if i.object is not None and vehicles.of(i.object) is not None and str(vehicles.spec(i.object)["kind"]).startswith("truck")]
+    from fresing_render.blender import vehicles
+    lead = [ob for ob in vehicles.vehicles(scene) if str(vehicles.spec(ob)["kind"]) == "truck" or which != "deliver"]
     for f in range(scene.frame_end, 0, -step):
         scene.frame_set(f)
-        for o in {q for ob in lead for q in [ob]}:
+        for o in lead:
             size = vehicles.meta_of(vehicles._library(vehicles.spec(o), True))["size"]
-            for x in np.linspace(-size[0] / 2 - 4, size[0] / 2, 6):
+            for x in np.linspace(size["rear"], size["front"], 6):
                 p = world_to_camera_view(scene, cam, o.matrix_world @ Vector((x, 0, 1.0)))
                 if p.z > 0 and 0 < p.x < 1:
                     return min(scene.frame_end, f + 5 * step)
@@ -87,7 +87,7 @@ def film() -> None:
                       "box=1:boxcolor=0x20262dcc:boxborderw=10:x=24:y=24")
     names = [n for n in WORDS if os.path.isdir(os.path.join(out, n))]
     src = [q for n in names for q in ("-framerate", "12.5", "-i", os.path.join(out, n, "%04d.png"))]
-    graph = ";".join(f"[{i}]{word(WORDS[n])},scale=960:540,tpad=stop_mode=clone:stop_duration=1[v{i}]" for i, n in enumerate(names))
+    graph = ";".join(f"[{i}]{word(WORDS[n])},scale=960:540,tpad=stop_mode=clone:stop_duration=0.4[v{i}]" for i, n in enumerate(names))
     graph += ";" + "".join(f"[v{i}]" for i in range(len(names))) + f"concat=n={len(names)}:v=1,format=yuv420p[v]"
     subprocess.run(["ffmpeg", "-y", "-v", "error", *src, "-filter_complex", graph, "-map", "[v]", "-r", "25", "-c:v", "libx264", "-crf", "24", "-movflags", "+faststart", sys.argv[3]], check=True)
 
