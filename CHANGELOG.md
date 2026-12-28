@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.703 – 28 Dec 2026 – Small workshop cranes for a garage or a low room (0831b) · Heavy transporters that work (with 0889a) (0889c)
+
+### Small workshop cranes for a garage or a low room (task 0831b)
+
+- **Fresing > Surroundings maker…, Workshop, 6 Cranes**: **Add crane** now also works in a small or low room. Where no overhead crane
+  fits, a **light crane** hangs under the roof: two thin tracks, a slim bridge and a small chain hoist. Without a roof it stands on its own
+  frame. **Overhead crane** on the Simple page does the same.
+- The list beside **Add crane** has five new kinds, for any room: light crane, light crane on its own frame, single track, single track on
+  posts, and a gantry on castors that you push over the floor.
+- A crane under the roof follows the room when you make it larger or smaller. **Hoist** is a motor or a hand chain.
+- A line says when the hook stays under 1.5 m and what helps. Under a hung crane it always says: "Hangs from the roof. The app does
+  not check whether the roof can carry it."
+- **Lift and move** works for every kind. Cranes you made before stay as they are.
+- **Review**: a workshop crane is only said to run into something where your film uses it, not on the unused rest of its track.
+
+### Heavy transporters that work (with 0889a) (task 0889c)
+
+- **4 Motion > Heavy transporters** (new): put a modular transporter down, tell it what to carry, and press a ready way: **Drive under, lift, drive away** · **Corner left / right** · **Set down and drive out** · **Onto the ship**. Each adds ordinary steps you can change.
+- Every wheel pair steers to its own angle and rolls without sliding. **How it goes** in Drive along a path: all lines steer, rear lines straight, crab, sideways, round a point, and turning on the spot.
+- New step **Bed** in 6 Animation: up, down, leaning, taking and leaving the load. Over a ramp or rough ground every arm finds its height and the load stays level; when a line runs out of stroke, the app says which one and where.
+- Onto a barge over a ramp: the barge goes down a little as the lines come on, or stays level. Two transporters can carry one long load round a corner.
+
 ## 0.2.702 – 28 Dec 2026 – Loads swing on the lifting plan's cranes too (task 0803b)
 
 - **8 Lifting plan > Equipment** has a row **Load swings** for every crane: None, Calm (at most 3°) or Lively (at most 8°). When the crane starts, stops or slews in a film, the hook, the slings and the load swing on a little and come to rest.

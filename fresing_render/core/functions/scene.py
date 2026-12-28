@@ -174,7 +174,7 @@ fn(id="scene.maker_jibs", order=1493.1, title="Workshop: jib cranes and gantry c
    manual_estimate=("use", 5400, "model a jib or gantry crane to the hall's size and rig it to move"))       # task 0626b
 fn(id="scene.maker_small_cranes", order=1493.15, title="Workshop: small cranes for a low room – light crane, single track, own frame, gantry on castors",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-small-cranes",
-   tour=("maker_garage",), pccheck=("maker.small_cranes",), since="next", short="Garage cranes",
+   tour=("maker_garage",), pccheck=("maker.small_cranes",), since="0.2.703", short="Garage cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model a light crane to the room's size and rig it to move"))                # task 0831b
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",

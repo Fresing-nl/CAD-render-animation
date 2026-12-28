@@ -10,7 +10,7 @@ from ..tour import ALL, Build, MOTION, _animation, _check, _shot, stop, tour_set
 GARAGE_ANIM = "Light crane at work"
 
 
-@tour_set("workshop_garage", "Garage with a light crane", "test_mill.step", added="next", order=647)
+@tour_set("workshop_garage", "Garage with a light crane", "test_mill.step", added="0.2.703", order=647)
 def build_workshop_garage(b: Build):
     from .. import lead_motions, maker_cranes
     got = maker_cranes.set_up_garage(b.scene)
@@ -34,5 +34,5 @@ stop("maker_garage", MOTION, "workshop_garage", "A light crane in a garage",
      "over the machine's table, its push-button pendant clear of the column. Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes and press Add crane: the app picks the "
      "crane by the room's size. The list beside it has a single track, both on their own frame, and a gantry on castors "
      "too. The line under the buttons says that the app does not check whether the roof can carry it.",
-     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="next", animation=GARAGE_ANIM, at=0.5,
+     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="0.2.703", animation=GARAGE_ANIM, at=0.5,
      play=True, check=_check_garage, auto="clip", models=ALL, order=1045.8)

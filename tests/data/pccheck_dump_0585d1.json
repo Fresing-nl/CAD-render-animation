@@ -1868,7 +1868,7 @@
   {
    "id": "motion.transporters",
    "title": "A modular transporter takes a section round a corner, level",
-   "since": "next",
+   "since": "0.2.703",
    "modes": [
     "full"
    ],
@@ -6288,7 +6288,7 @@
   {
    "id": "maker.small_cranes",
    "title": "Surroundings maker: a light crane in a garage, and the other small cranes",
-   "since": "next",
+   "since": "0.2.703",
    "modes": [
     "full"
    ],

@@ -12,7 +12,7 @@ FILMS = {"yard": ("transporter_corner", "Section round a corner", 0.0, (11.0, 7.
          "long": ("transporter_long", "Long tank round a corner", 90.0, (28.0, 16.0, 1.0), (82.0, -26.0, 36.0))}
 
 
-@tour_set("transporters", "Modular transporters at work", added="next", order=271)
+@tour_set("transporters", "Modular transporters at work", added="0.2.703", order=271)
 def build_transporters(b: Build):
     from mathutils import Vector
 
@@ -44,15 +44,15 @@ def check_film(scene, what: str, up: float, went: float):
 stop("transporter_corner", MOTION, "transporters", "A transporter rounds a corner",
      "Press Build & play. The transporter lowers its bed, drives under the red section on its yellow stands, lifts it 15 cm, takes it round "
      "the corner with every wheel pair steered to its own angle, sets it down on the stands there and drives out.",
-     where=places.where("FRESING_PT_transporters"), animation=FILMS["yard"][1], play=True, since="next",
+     where=places.where("FRESING_PT_transporters"), animation=FILMS["yard"][1], play=True, since="0.2.703",
      check=lambda scene: check_film(scene, "yard", .14, 25.0), auto="clip", order=685)
 stop("transporter_barge", MOTION, "transporters", "Over a ramp onto a barge",
      "Press Build & play. The transporter drives over the steel ramp onto the barge. The barge goes down 12 cm as the lines come on, the "
      "ramp follows, every arm finds its height and the load stays level.",
-     where=places.where("FRESING_PT_transporters"), animation=FILMS["quay"][1], play=True, since="next",
+     where=places.where("FRESING_PT_transporters"), animation=FILMS["quay"][1], play=True, since="0.2.703",
      check=lambda scene: check_film(scene, "quay", -.2, 40.0), auto="clip", order=686)
 stop("transporter_long", MOTION, "transporters", "Two transporters under one tank",
      "Press Build & play. The front transporter lifts and leads, the rear one keeps its distance and follows on the same way; the tank lies on "
      "both and turns with them round the corner.",
-     where=places.where("FRESING_PT_transporters"), animation=FILMS["long"][1], play=True, since="next",
+     where=places.where("FRESING_PT_transporters"), animation=FILMS["long"][1], play=True, since="0.2.703",
      check=lambda scene: check_film(scene, "long", .14, 50.0), auto="clip", order=687)

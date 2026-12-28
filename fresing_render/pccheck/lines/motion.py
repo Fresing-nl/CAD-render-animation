@@ -1732,7 +1732,7 @@ def motion_track_stones(ctx):
     return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
 
 
-@line("motion.transporters", "A modular transporter takes a section round a corner, level", "next",
+@line("motion.transporters", "A modular transporter takes a section round a corner, level", "0.2.703",
       what="A transporter of two trains of 8 lines drives under a steel section, lifts it off its stands, takes it round a corner and sets it "
            "down; every wheel pair rolls without sliding, the section stays level, a wheel stands where the sums say, and Stop puts "
            "everything back", order=719)

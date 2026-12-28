@@ -2765,7 +2765,7 @@ def maker_jibs(ctx):
     return f"{note}; made in {made:.2f} s, one moved in {moved:.2f} s; render {info['seconds']} s"
 
 
-@line("maker.small_cranes", "Surroundings maker: a light crane in a garage, and the other small cranes", "next",
+@line("maker.small_cranes", "Surroundings maker: a light crane in a garage, and the other small cranes", "0.2.703",
       what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead "
            "crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, "
            "the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; "

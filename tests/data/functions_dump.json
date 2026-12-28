@@ -4944,7 +4944,7 @@
 "motion.transporters"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.703",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -6667,7 +6667,7 @@
 "maker.small_cranes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.703",
 "changed": "",
 "workspaces": [
 "cnc",
