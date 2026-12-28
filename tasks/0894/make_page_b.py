@@ -67,6 +67,10 @@ LINKS = [("Stetter Light Line", "https://schwing-stetter.com/fileadmin/user_uplo
          ("Liebherr HTM 04", "https://assets-cdn.liebherr.com/assets/api/a3240cce-f77f-4552-a0c5-101c0ad7da88/Original")]
 
 
+META = "Pictures of a 3D model of a truck-mounted concrete mixer: before and after, close-ups, at work, lengths, grey views and all choices. One ticks what is good, writes remarks and copies the picks as one line."
+INTRO = 'The refuse collector and all the other special bodies are then built this way.</p><p>Only the mixer is for your OK here: the cab is not the final one (0883b).'
+
+
 def text(name):
     own = PICTURES[name][0]
     return f"{BASE.replace('!colour', '') if '!grey' in own else BASE} {own} as={name}"
@@ -88,6 +92,28 @@ def tables():
             + "</table></div><p>In brackets: the maker's sheet (Stetter AM 6 – AM 12).</p>")
 
 
+def write(out, name, meta, intro, blocks, cap, links, extra):
+    """The page: blocks to tick, a remark under each, the copy bar."""
+    from vehicle_sheet import SCRIPT, STYLE
+    e = html.escape
+    pic = lambda n: f'<figure><a href="img/{n}.jpg"><img src="img/{n}.jpg" width="1100" height="616" loading="lazy" alt="{e(cap[n])}"></a><figcaption>{e(cap[n])}</figcaption></figure>'  # noqa: E731
+    each = ""
+    for n, (title, about, names) in enumerate(blocks, 1):
+        each += (f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(title)}"><h2>{n} · {e(title)}</h2></label>' + (f"<p>{e(about)}</p>" if about else "")
+                 + f'<div class="six{" one" if len(names) == 1 else " two" if len(names) in (2, 4) else ""}">{"".join(map(pic, names))}</div>' + (extra[title]() if title in extra else "")
+                 + f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
+    links = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in links)
+    css = STYLE + ("table{border-collapse:collapse;margin:0 0 14px;font-size:15px}td,th{text-align:left;padding:4px 18px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}"
+                   ".wide{overflow-x:auto}.six.one{grid-template-columns:1fr}small{opacity:.7}.top a{color:#9fd0ff}@media(min-width:700px){.six.two{grid-template-columns:1fr 1fr}}")
+    (out / "index.html").write_text(
+        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(name)} (0894b)</title><meta name="claude:search" content="{e(meta)}"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<style>{css}</style></head><body><header class="band top"><div class="in"><h1>{e(name)}</h1><p>Tick what is good, write a remark where it is not, then press Copy my picks and paste the line in the chat. '
+        f'{intro}</p>'
+        f'<p>Real ones to compare with: {links}</p></div></header><main class="band"><div class="in">{each}</div></main>'
+        '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="What is missing? (optional)" aria-label="What is missing">'
+        f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0894b"))}</script></body></html>\n', encoding="utf-8")
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--pictures", action="store_true")
@@ -100,25 +126,7 @@ def main():
             if names:
                 subprocess.check_call([sys.executable, str(ROOT / "tools" / "truck_special_sheet.py"), "--out", str(OUT / "img"), "--width", wide, "--samples", "20", "--jobs", str(o.jobs), *map(text, names)])
         return 0
-    from vehicle_sheet import SCRIPT, STYLE
-    e = html.escape
-    cap = {**BEFORE, **{k: c for k, (_t, c) in PICTURES.items()}}
-    pic = lambda n: f'<figure><a href="img/{n}.jpg"><img src="img/{n}.jpg" width="1100" height="616" loading="lazy" alt="{e(cap[n])}"></a><figcaption>{e(cap[n])}</figcaption></figure>'  # noqa: E731
-    each = ""
-    for n, (title, about, names) in enumerate(BLOCKS, 1):
-        each += (f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(title)}"><h2>{n} · {e(title)}</h2></label>' + (f"<p>{e(about)}</p>" if about else "")
-                 + f'<div class="six{" one" if len(names) == 1 else " two" if len(names) in (2, 4) else ""}">{"".join(map(pic, names))}</div>' + (tables() if title == "Lengths" else "")
-                 + f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
-    links = " · ".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in LINKS)
-    css = STYLE + ("table{border-collapse:collapse;margin:0 0 14px;font-size:15px}td,th{text-align:left;padding:4px 18px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}"
-                   ".wide{overflow-x:auto}.six.one{grid-template-columns:1fr}small{opacity:.7}.top a{color:#9fd0ff}@media(min-width:700px){.six.two{grid-template-columns:1fr 1fr}}")
-    (OUT / "index.html").write_text(
-        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Concrete mixer, made again (0894b)</title><meta name="claude:search" content="Pictures of a 3D model of a truck-mounted concrete mixer: before and after, close-ups, at work, lengths, grey views and all choices. One ticks what is good, writes remarks and copies the picks as one line."><meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<style>{css}</style></head><body><header class="band top"><div class="in"><h1>Concrete mixer, made again</h1><p>Tick what is good, write a remark where it is not, then press Copy my picks and paste the line in the chat. '
-        'The refuse collector and all the other special bodies are then built this way.</p><p>Only the mixer is for your OK here: the cab is not the final one (0883b).</p>'
-        f'<p>Real ones to compare with: {links}</p></div></header><main class="band"><div class="in">{each}</div></main>'
-        '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="What is missing? (optional)" aria-label="What is missing">'
-        f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0894b"))}</script></body></html>\n', encoding="utf-8")
+    write(OUT, "Concrete mixer, made again", META, INTRO, BLOCKS, {**BEFORE, **{k: c for k, (_t, c) in PICTURES.items()}}, LINKS, {"Lengths": tables})
     gone = [n for _t, _a, names in BLOCKS for n in names if not (OUT / "img" / f"{n}.jpg").is_file()]
     print("missing pictures:", gone)
     return 1 if gone else 0

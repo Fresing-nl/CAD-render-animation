@@ -138,6 +138,7 @@ class Works(Shop):
         """The model; from further off whole kinds of small pieces go, those with the most triangles for their size first, until it is light enough;
         ``self.keep`` = the kinds that stay whatever they cost."""
         most, size = {"near": (8580, .75), "light": (850, 1.0)}.get(self.v.level, (0, 0))
+        self.out = [p for p in self.out if len(p.T)]
         kinds = {}
         for p in self.out if most else ():
             kinds.setdefault(re.sub(" (WEB|INSIDE|EDGE)$", "", p.name), []).append(p)         # what makes one thing goes or stays as one

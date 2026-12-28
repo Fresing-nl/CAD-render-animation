@@ -431,6 +431,7 @@
  ["spmt", ["heavy-transporters"]],
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
+ ["my company logo on a truck", ["vehicle-paint"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]]
 ]

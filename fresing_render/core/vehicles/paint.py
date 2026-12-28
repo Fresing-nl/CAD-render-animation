@@ -251,6 +251,12 @@ def given(c) -> bool:
     return c[0] > .5
 
 
+def body_of(sp: dict):
+    """The module of a truck's body, or None: it says what of it has a colour of its own (``painted``) and its ready paints."""
+    d = SP.design_of(sp)
+    return getattr(d.frame.layout(sp), "body", None) if d is not None and d.frame is not None and sp.get("body") else None
+
+
 def numbers(sp: dict, places=()) -> dict:
     """What the paint material reads from the vehicle, three numbers each (a word left out = 0 = as if there were none):
 
@@ -341,7 +347,7 @@ def numbers(sp: dict, places=()) -> dict:
                g=(w * .98 if part["low"] and s == "old" else w * .80 if part["low"] else 0.0, *grade), x=(front, 1 / max(length, 1.0), 1.0 if finish == "pearl" else 0.0),
                e1=tuple(wear[2:]) if wear else NONE, e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
     out.update(cv=said(part["vessel"]), ck=said(part["works"]), cs=said(part["second"]))
-    if not part["second"] and not on:                              # stripes on a drum: the cab's colour, or one that shows
+    if not part["second"] and "second" in (getattr(body_of(sp), "painted", None) or ()):                              # stripes on a drum: the cab's colour, or one that shows
         ground = linear(part["vessel"]) if part["vessel"] else out["b"]
         out["cs"] = said(next((q for q in (out["a"], out["c"], out["d"]) if apart(q, ground) > 1.6), ink(ground)))
     lettering.lay(out, pt, places, s == "letters", s == "old", s in ("rental", "municipal"))
