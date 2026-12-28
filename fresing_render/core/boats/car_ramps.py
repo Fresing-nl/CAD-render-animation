@@ -346,6 +346,10 @@ def car_deck(f, C: Corner, Q: Slot, v, opens, z, parts, many) -> Room:
     return room
 
 
+def _in_a_door(C, Q, v, x, y, r=.25) -> bool:
+    return (C is not None and abs((E([x, y, 0]) - C.mid) @ C.across) < C.wide / 2 + r and _before(C, x, y) < 8) or (v.side_ramp == "down" and abs(x - Q.x) < Q.wide / 2 + r and y < 0)
+
+
 def _in_the_way(C, Q, v, x, y, r=.45) -> bool:
     """Would something ``r`` broad stand where the cars drive in: behind a doorway, as broad as it, 14 m deep?"""
     if C is not None:
@@ -377,7 +381,7 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
     for x in xs:                                                        # beams under the ceiling, a frame down each wall
         y0, y1 = across(x)
         out.append(PL.slab("CEILING BEAM", "lining", x - .08, x + .08, y0, y1, zc - .48, zc + .02, 0))
-        out += [PL.slab("WALL FRAME", "lining", x - .06, x + .06, *sorted((y, y + s * .30)), z, zc - .4, 0) for y, s in ((y0, 1), (y1, -1))]
+        out += [PL.slab("WALL FRAME", "lining", x - .06, x + .06, *sorted((y, y + s * .30)), z, zc - .4, 0) for y, s in ((y0, 1), (y1, -1)) if not _in_a_door(C, Q, v, x, y + s * .15)]
         n = max(2, round((y1 - y0) / 4.2))
         for i in range(n):
             y = y0 + (i + .5) / n * (y1 - y0)

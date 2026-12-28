@@ -130,7 +130,7 @@ def test_the_cars_stand_apart_and_clear_of_the_pillars(length):
         assert not ((pillars > r[:2] - .05) & (pillars < r[2:] + .05)).all(1).any(), r
     assert abs(R).max(0)[1] < L.beam / 2 - .8
     C, Q = CH.corner(L.hull_put.v), CH.slot(L.hull_put.v)                    # nothing stands behind the two doorways
-    for x, y, _z in np.concatenate([p.V for p in m.parts if p.name == "PILLAR"]):
+    for x, y, _z in np.concatenate([p.V for p in m.parts if p.name in ("PILLAR", "WALL FRAME")]):
         a, d = (np.array([x, y, 0]) - C.mid) @ C.across, (np.array([x, y, 0]) - C.mid) @ -C.out
         assert not (d < 16 and abs(a) < C.wide / 2) and not (abs(x - Q.x) < Q.wide / 2 and y < Q.y + 13), (x, y)
 

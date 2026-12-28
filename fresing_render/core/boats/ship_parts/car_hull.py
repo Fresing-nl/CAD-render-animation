@@ -447,7 +447,7 @@ def _signs(f, v, whole, k) -> list:
     kk, top = f.hk - T, f.deck(f.stern)
     C = corner(v)
     for s in (1, -1):
-        out += H._name(v.name, [(h, F.on_side(tree, f.bow - q * L, kk - .55 - h, s)) for h in (1.25 * k, .95 * k, .7 * k) for q in (.205, .215, .225)])
+        out += H._name(v.name, [(h, F.on_side(tree, f.bow - q * L, kk - .55 - h, s)) for h in (1.25 * k, .95 * k, .7 * k) for q in (.205, .215, .225)], H.word)
         x_f = lambda z: float(f.front(z + T)) - (.030 * L + .30 * max(0.0, z))                                           # noqa: E731
         out += H.metres(tree, x_f, -T + 1, 3.6, s, .26 * k, T)
         for x in (-.01 * L, -.44 * L):
@@ -463,7 +463,7 @@ def _signs(f, v, whole, k) -> list:
         if v.big_name == "yes" and not K.light():
             z, room = .36 * top + .27 * (top - .36 * top), .42 * L
             for h in (.21 * top, .17 * top, .14 * top, .11 * top, .085 * top):
-                _shape, w = H.lettering(v.name, h)
+                _shape, w = H.word(v.name, h, .20)
                 if w < room:
                     out += [q for q in _big(v.name, h, .02 * L + (0 if s > 0 else .03 * L), s, f.beam / 2, z)]
                     break
@@ -471,7 +471,7 @@ def _signs(f, v, whole, k) -> list:
     y = min(y, notch(v)[0] * .5 + .5) if v.boat == "slide" else y
     z = cardeck(v) + 2.7
     for g in (1.0, .8, .6, .45):
-        a, b = H._name(v.name, [(1.0 * k * g, F.on_stern(tree, y, z))]), H._name(v.port, [(.60 * k * g, F.on_stern(tree, y, z - 1.25 * k * g))])
+        a, b = H._name(v.name, [(1.0 * k * g, F.on_stern(tree, y, z))], H.word), H._name(v.port, [(.60 * k * g, F.on_stern(tree, y, z - 1.25 * k * g))], H.word)
         if a and b:
             return out + a + b
     return out
@@ -479,9 +479,7 @@ def _signs(f, v, whole, k) -> list:
 
 def _big(text, h, x, s, y, z) -> list:
     """Her name along her flat side in the ship's own colour: one plate, not cut into cells."""
-    shape, _w = H.lettering(text, h, .19)
-    q, n = .085 * h, 10 if PL.plain() else 24                             # its corners round, as a painter's letters are
-    shape = shape.offset(-q, m3.JoinType.Miter).offset(2 * q, m3.JoinType.Round, circular_segments=n).offset(-q, m3.JoinType.Round, circular_segments=n)
+    shape, _w = H.word(text, h, .20)
     got = H.decal(lambda a, b: ((x - s * a, s * y, z + b), (0, s, 0)), shape, "topside", "BIG NAME", .012)
     return got
 

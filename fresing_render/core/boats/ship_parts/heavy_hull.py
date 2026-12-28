@@ -449,10 +449,25 @@ def lettering(text, h, bold=.165):
     return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w, -t, w, h + t), w + 2 * t
 
 
-def _name(text, ways):
+def word(text, h, bold=.165, gap=.15, r=.05):
+    """The same with every letter as far from the next (none grow together, however broad) and its corners round, as a painter lays them out."""
+    out, x, n = m3.CrossSection(), 0.0, 8 if PL.plain() else 20
+    for ch in text:
+        c, _w = lettering(ch, h, bold)
+        if c.is_empty():
+            x += .42 * h
+            continue
+        c = c.offset(-r * h, m3.JoinType.Miter).offset(2 * r * h, m3.JoinType.Round, circular_segments=n).offset(-r * h, m3.JoinType.Round, circular_segments=n)
+        a, _b, e, _d = c.bounds()
+        out, x = out + c.translate((x - a, 0)), x + e - a + gap * h
+    w = x - gap * h
+    return out.translate((-w / 2, 0)), w
+
+
+def _name(text, ways, lay=lettering):
     """Her name in block letters, the first way that has plating under all of it; cut into cells, so it follows the curved side."""
     for h, at in ways:
-        shape, w = lettering(text, h)
+        shape, w = lay(text, h)
         out, step = [], .8 if PL.plain() else .45
         for i in range(int(math.ceil(w / step))):
             for j in range(-1, int(math.ceil(h / step)) + 1):

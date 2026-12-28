@@ -116,8 +116,8 @@ def _top(v):
         parts.append(PL.tube("LAMP POST", "upper", [(x, 1.4, 0), (x, 1.4, 5.25)], .07, 8))
         lamps.append(F.flood(parts, f"flood.top.{len(lamps) + 1}", (x, 1.4, 5.2), (0, 0, -1.0), .5, .35))
         for y in (-1, 1):
-            parts += [PL.cyl("FIRE HYDRANT", "red", (x + 3, y * .55 * w, 0), (x + 3, y * .55 * w, .9), .07, 8), PL.rbox("HOSE BOX", "red", (.8, .35, .7), (x + 3.8, y * .55 * w, .55), .03, 1)]
-    q = [(-l + 1, l - 1, s * (.42 * w + 1.8) - .05, s * (.42 * w + 1.8) + .05) for s in (-1, 1)]
+            parts += [PL.cyl("FIRE HYDRANT", "red", (x + 3, y * (.42 * w + 2.9), 0), (x + 3, y * (.42 * w + 2.9), .9), .07, 8), PL.rbox("HOSE BOX", "red", (.8, .35, .7), (x + 3.8, y * (.42 * w + 2.9), .55), .03, 1)]
+    q = [(-l + 1, l - 1, s * (.42 * w + 2.2) - .05, s * (.42 * w + 2.2) + .05) for s in (-1, 1)]
     # rails along the edge where no fan stands, rafts on their cradles, a few tall ventilators and an aerial: no two stretches alike
     for s in (1, -1):
         at = sorted(x for x, y, _a, _k in rows if y * s > 0)
