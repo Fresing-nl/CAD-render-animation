@@ -39,7 +39,7 @@ def _tone(v):
 # ------------------------------------------------------------------------------------------------- the foot and the mast
 def _ring_of(D, z, h):
     """The foot's outline at a height: a square with round corners at the deck, a circle at the ring."""
-    q = min(1.0, max(0.0, (z / h - .10) / .84))
+    q = min(1.0, max(0.0, (z / h - .30) / .66))
     b = D["B"] * (1 - q) + 1.03 * D["R"] * q
     p = 9.0 * (1 - q) ** 2 + 2.0 * (1 - (1 - q) ** 2)                                        # (a power curve: 2 = a circle, 7 = nearly a square)
     a = np.linspace(0, 2 * math.pi, 16 if K.light() else 32 if PL.plain() else 64, endpoint=False) + math.pi / 64
@@ -70,23 +70,21 @@ def _foot(v, D, parts, many, lamps):
         for s in (-1, 1):
             parts += F.louvre((x, s * B, 1.2), 1.5, 1.7, 90 * s, 9, tone)
     # the way up: flights along the back wall with landings, then a ladder on
-    m = max(1, int(.42 * h / 2.9))
-    x, w = -B - .02, .62 * B
+    wall = lambda z: float(-_ring_of(D, z, h)[:, 0].min())              # noqa: E731
+    m = max(1, int(.80 * h / 2.9))
     for i in range(m):
         z0, z = .1 + 2.9 * i, 2.9 * (i + 1)
+        x, w = -wall(z0) - .02, .56 * B - .035 * B * i
         a, e = (-w, w) if i % 2 else (w, -w)
         s = 1 if e > a else -1
-        parts.append(PL.slab("CRANE LANDING", "gear", x - 1.15, x, *sorted((e - s * .5, e + s * 1.1)), z - .08, z, 0))
-        parts += [PL.slab("LANDING BRACKET", tone, x - 1.0, x, e + s * g - .04, e + s * g + .04, z - .55, z - .08, 0) for g in (-.3, .9)]
+        parts.append(PL.slab("CRANE LANDING", "gear", x - 1.15, -wall(z) + .1, *sorted((e - s * .5, e + s * 1.1)), z - .08, z, 0))
+        parts += [PL.slab("LANDING BRACKET", tone, x - 1.0, -wall(z - .3) + .1, e + s * g - .04, e + s * g + .04, z - .55, z - .08, 0) for g in (-.3, .9)]
         many += K.guard([(x - .05, e + s * 1.05, z), (x - 1.1, e + s * 1.05, z), (x - 1.1, e - s * .45, z)] if i == m - 1 else [(x - .05, e + s * 1.05, z), (x - 1.1, e + s * 1.05, z)])
         st = max(6, int((z - z0) / .24))
         parts += [PL.tube("LADDER CHEEK", tone, [(x - .15 - g, a, z0), (x - .15 - g, e - s * .5, z)], .055, 5) for g in (0, .8)] + [PL.tube("LADDER RAIL", "rail", [(x - .15 - g, a, z0 + 1), (x - .15 - g, e - s * .5, z + 1)], .022, 4) for g in (0, .8)]
         parts += [PL.slab("LADDER STEP", "gear", x - .95, x - .15, a + (e - s * .5 - a) * (j + .5) / st - .12, a + (e - s * .5 - a) * (j + .5) / st + .12, z0 + (z - z0) * (j + .5) / st, z0 + (z - z0) * (j + .5) / st + .03, 0) for j in range(st)]
-    e = (w if (m - 1) % 2 else -w) * .55
-    P = _ring_of(D, .96 * h, h)
     parts += O.cage_ladder((x - .20, 0, 2.9 * m), (-1.18 * R, 0, h + .4), (-1, 0, .15)) if h - 2.9 * m > 3 else []
-    parts.append(PL.slab("CRANE LANDING", "gear", x - 1.15, x, *sorted((e, 0)), 2.9 * m - .08, 2.9 * m, 0))
-    del P
+    parts.append(PL.slab("CRANE LANDING", "gear", x - 1.15, -wall(2.9 * m) + .1, *sorted((e, 0)), 2.9 * m - .08, 2.9 * m, 0))
     lamps += [F.flood(parts, f"flood.foot.{i}", (1.12 * R * math.cos(t), 1.12 * R * math.sin(t), h - .3), (math.cos(t), math.sin(t), -1.3), .55, .42) for i, t in enumerate((.7, -.7, 2.45, -2.45))]
 
 
@@ -422,7 +420,7 @@ def _high(f):
         L = _reach(f)
         need = f["up"] + 2.4 + .56 * (2.1 * k + .014 * L) + .5 * k - 2.75 * k - math.tan(math.radians(REST)) * max(0.0, f["ahead"] - 7.9 * k)
         return round(float(np.clip(need, 9 * k, 32)), 1)
-    return round(float(np.clip(.32 * f["beam"], 6, 18)), 1)
+    return round(float(np.clip(.46 * f["beam"], 7, 26)), 1)
 
 
 def _turn(f):
