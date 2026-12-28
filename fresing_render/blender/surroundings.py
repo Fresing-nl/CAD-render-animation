@@ -2850,6 +2850,8 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
+            if mat.get("fr_edge"):       # task 0864a: near the camera a cap is torn foam, not a smooth white oval
+                foam = _edge().caps(_NB(_ExtraNodes(t.nt)), caps, foam, co, time, dist)
     if sh is not None:                   # task 0842b: white caps out at sea, breakers on the shore
         surf = sh.foam(co, time)
         foam = surf if foam is None else sh.b.math("MAXIMUM", sh.b.math("MULTIPLY", foam, sh.open), surf)

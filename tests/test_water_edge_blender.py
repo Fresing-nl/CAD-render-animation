@@ -369,3 +369,64 @@ def test_cycles_draws_the_formula(tmp_path):
     seen = Z_[:, 0] > -1.4 * W.reach(rows)
     assert np.abs(px[..., 0].mean(1) - film.mean(1))[seen].max() < 0.35
     assert np.corrcoef(px[..., 0][seen].ravel(), film[seen].ravel())[0, 1] > 0.9
+
+
+def _pattern(tmp_path, draw, dist=0.0):
+    """A plane 24 x 24 m seen from above, ``draw(b, x, y)`` its brightness: (240, 240), x to the right."""
+    scene = _new(step=False)
+    me = bpy.data.meshes.new("p")
+    n = 97
+    q = np.linspace(-12.0, 12.0, n)
+    P = [(x, y, 0.0) for y in q for x in q]
+    me.from_pydata(P, [], [(i, i + 1, i + n + 1, i + n) for j in range(n - 1) for i in range(j * n, j * n + n - 1)])
+    at = me.attributes.new(E.ATTR, "FLOAT_COLOR", "POINT")          # a long skin at x = -12: the way from it, near, its distance
+    at.data.foreach_set("color", np.array([(p[0] + 12.0, 0.0, 1.0, p[0] + 12.0) for p in P], np.float32).ravel())
+    ob = bpy.data.objects.new("p", me)
+    scene.collection.objects.link(ob)
+    mat = bpy.data.materials.new("p")
+    mat.use_nodes = True
+    mat.node_tree.nodes.clear()
+    me.materials.append(mat)
+    b = SU._NB(mat.node_tree)
+    xyz = b.sep(b.new("ShaderNodeNewGeometry").outputs["Position"])
+    em = b.new("ShaderNodeEmission")
+    b.put(em.inputs["Color"], b.comb(*[draw(b, xyz["X"], xyz["Y"])] * 3))
+    b.put(b.new("ShaderNodeOutputMaterial").inputs["Surface"], em.outputs[0])
+    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+    scene.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale, cam.location = "ORTHO", 24.0, (0.0, 0.0, 10.0)
+    scene.camera = cam
+    r = scene.render
+    r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage, r.filter_size = "CYCLES", 240, 240, 100, 0.01
+    scene.cycles.samples, scene.cycles.use_denoising = 1, False
+    r.image_settings.file_format, r.image_settings.color_depth, r.filepath = "OPEN_EXR", "32", str(tmp_path / "p.exr")
+    bpy.ops.render.render(write_still=True)
+    img = bpy.data.images.load(r.filepath)
+    out = np.array(img.pixels[:]).reshape(240, 240, img.channels)[..., 0]
+    bpy.data.images.remove(img)
+    return out
+
+
+def test_a_white_cap_is_torn_foam(tmp_path):
+    """Its soft share goes 0 … 1 over the plane: nothing outside, mostly white with holes inside, crisp edges between; far
+    away it is drawn as before."""
+    share = lambda b, x: b.ramp(x, -10.0, 10.0, 0.0, 1.0)  # noqa: E731
+    near = _pattern(tmp_path, lambda b, x, y: E.caps(b, share(b, x), 0.5, b.comb(x, y, 0.0), 3.0, 10.0))
+    assert near[:, :20].max() < 0.02
+    inside = near[:, 215:]
+    assert 0.6 < (inside > 0.5).mean() < 0.98 and near[:, 130:170].std() > 0.15
+    assert ((near > 0.1) & (near < 0.6)).mean() < 0.15         # (the soft ramp of before: half of it)
+    far = _pattern(tmp_path, lambda b, x, y: E.caps(b, share(b, x), 0.5, b.comb(x, y, 0.0), 3.0, 900.0))
+    assert np.abs(far - 0.5).max() < 1e-3
+
+
+def test_foam_lets_go_and_drifts_off(tmp_path):
+    """From a long wall: the lace stays at it, patches go out from it and are gone after a few metres."""
+    import json
+    text = json.dumps([W.strength(5.0), 0.0, 0.0, 0.0])
+    P = [_pattern(tmp_path, lambda b, x, y, t=t: E.foam(b, text, x, y, t, None, 1.0)) for t in (10.0, 11.5, 13.0, 14.5)]
+    m = (np.arange(240) + 0.5) / 10.0                          # m from the wall
+    white = np.array([(p > 0.4).mean(0) for p in P])
+    assert white[:, m < 0.5].mean() > 0.2                      # at the wall
+    assert white[:, (m > 2.0) & (m < 4.0)].mean() > 0.02       # off it
+    assert white[:, m > 7.0].max() == 0.0                      # not out at sea

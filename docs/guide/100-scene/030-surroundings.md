@@ -403,7 +403,8 @@ sea stays round the machine as before.
 the water just was, a darker band up to the highest wave of the last minute, and runs and drips under the edges. It follows
 the waves you see and dries slowly. In front of a long wall the waves reach higher. Round everything that goes down through
 the surface lies a torn lace of white foam, more of it in rougher weather and on the side the waves come from; a thin pile or
-a thing that only touches the water gets none. A part that is lowered into the sea and lifted out again comes up dripping:
+a thing that only touches the water gets none. Patches of it let go, drift off and break up, and the white caps near the
+camera are torn foam too. A part that is lowered into the sea and lifted out again comes up dripping:
 press **Build & play** for that. A ship takes its wet edge along.
 
 It is on when you pick a sea. Untick **Wet edges and foam** for the plain edge; a project made before this keeps its picture

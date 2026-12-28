@@ -399,7 +399,8 @@ def sea_names() -> tuple:
     """The sea's settings on ``scene.fresing`` that ``WORLD_KEYS`` does not name (task 0866d), in their own order (the
     cut-away's ground after the cut-away, whose own update may switch it on)."""
     return tuple(p.identifier for p in _choices() if p.identifier.startswith(("sea_", "water_"))
-                 and p.identifier not in WORLD_KEYS and p.identifier not in LEFT_OUT)
+                 and p.identifier not in WORLD_KEYS and p.identifier not in LEFT_OUT
+                 and p.identifier != "water_edge")      # (task 0864a: ``settings_json`` keeps it, only once it was chosen)
 
 
 @functools.lru_cache(maxsize=1)

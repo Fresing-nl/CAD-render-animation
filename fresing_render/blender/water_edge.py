@@ -32,7 +32,7 @@ from ..core import water_edge as W
 
 GROUP = NODE = "FR water edge"
 TAG = "fr_water_edge_wrap"             # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-VERSION = 2                            # raise it when a node changes
+VERSION = 3                            # raise it when a node changes
 ON, ROW, LIFT, HIGH = "fr_we", "fr_we_r", "fr_we_l", "fr_we_h"
 LIFTS = (LIFT, HIGH)                   # how far each spot of a part has come up: in the last seconds, the last minute
 ATTR = "fr_edge"
@@ -44,6 +44,8 @@ ENV = ("structure", "floor", "contents")   # the surroundings' own things that c
 LIP = 0.5                              # m under an edge that the water runs down in streaks
 CELL = 0.6                             # m between the sea's points near the machine, at most
 NEAR = 10.0                            # m from a skin the sea's points know of it
+SHED_TIME, SHED_WAY = 7.0, 3.2         # s and m: foam that lets go of a skin drifts that far while it breaks up
+CAPS_FAR = (80.0, 250.0)               # m from the camera: the white caps' torn pattern goes over into the plain one
 MOVING_MOST = 40                       # parts that move by themselves and are measured at every frame
 MOVING_FACES = 60000                   # … a part with more faces than this has no foam of its own
 
@@ -483,18 +485,54 @@ def foam(b, text: str, x, y, time, height, sig: float):
     P = b.comb(m("MULTIPLY_ADD", time, -cx, x), m("MULTIPLY_ADD", time, -cy, y), 0.0)
 
     def noise(scale, detail, rate):
-        n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-        for k, q in (("Scale", scale), ("Detail", detail), ("Roughness", 0.68)):
-            n.inputs[k].default_value = q
-        b.put(n.inputs["Vector"], P)
-        b.put(n.inputs["W"], m("MULTIPLY", time, rate))
-        return n.outputs["Fac"]
+        return _noise(b, P, m("MULTIPLY", time, rate), scale, detail)
     torn = noise(1.7, 8.0, 0.16)                                                  # the lace
     gaps = b.ramp(noise(0.45, 2.0, 0.07), 0.35, 0.62, 0.35, 1.0)                  # here more of it, there hardly any
     th = m("MULTIPLY_ADD", m("MULTIPLY", near, gaps), -0.44 * (0.45 + 0.55 * st), 0.70 - 0.05 * st)
     lace = b.ramp(torn, th, m("ADD", th, 0.10), 0.0, 1.0, smooth=True)
     lace = m("MULTIPLY", lace, b.ramp(near, 0.0, 0.35, 0.0, min(1.0, 0.35 + st), smooth=True))
-    return m("MULTIPLY", lace, m("GREATER_THAN", e["Z"], 0.9))
+    # what lets go: patches that leave the lace, go outwards with the water that runs back and break up on the way. Two
+    # turns, half a turn apart: each starts at the skin with a pattern of its own and has dissolved when it starts again
+    loose, more = None, min(1.0, 0.2 + 1.1 * st)
+    when = m("MULTIPLY", _noise(b, P, 0.0, 0.07, 0.0), 6.0)                       # not everywhere at the same moment
+    for half in (0.0, 0.5):
+        turn = m("ADD", m("DIVIDE", time, SHED_TIME), m("ADD", when, half + 100.0))
+        part = m("FRACT", turn)
+        gone = m("MULTIPLY", m("SUBTRACT", 1.0, m("POWER", m("SUBTRACT", 1.0, part), 2.0)), SHED_WAY)     # fast, then slower
+        at = v("SUBTRACT", P, v("SCALE", way, scale=gone))
+        n = _noise(b, at, m("MULTIPLY_ADD", m("FLOOR", turn), 7.3, m("MULTIPLY", time, 0.10)), 1.1, 7.0)
+        # where this turn's foam is by now: a belt that goes out from the skin and widens
+        belt = m("SUBTRACT", 1.0, m("DIVIDE", m("ABSOLUTE", m("SUBTRACT", d, m("ADD", gone, 0.3))),
+                                    m("MULTIPLY_ADD", part, 1.5, 0.7)))
+        life = m("SINE", m("MULTIPLY", part, math.pi))
+        th = m("MULTIPLY_ADD", m("MULTIPLY", m("MAXIMUM", belt, 0.0), life), -0.36 * more, 0.74)
+        one = b.ramp(n, th, m("ADD", th, 0.08), 0.0, more, smooth=True)
+        loose = one if loose is None else m("MAXIMUM", loose, one)
+    return m("MULTIPLY", m("MAXIMUM", lace, loose), m("GREATER_THAN", e["Z"], 0.9))
+
+
+def _noise(b, P, w, scale: float, detail: float):
+    n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
+    for k, q in (("Scale", scale), ("Detail", detail), ("Roughness", 0.68)):
+        n.inputs[k].default_value = q
+    b.put(n.inputs["Vector"], P)
+    b.put(n.inputs["W"], w)
+    return n.outputs["Fac"]
+
+
+def caps(b, share, plain, co, time, dist):
+    """A white cap near the camera as foam: torn at its edge, holes in it, thicker here than there. ``share`` 0 … 1 = how far
+    inside the cap (a soft ramp: drawn as it is, a cap is a smooth white oval); ``plain`` = the look of before, for the
+    distance, where the pattern is smaller than a pixel."""
+    m = b.math
+    torn = _noise(b, co, m("MULTIPLY", time, 0.22), 1.5, 9.0)
+    broad = _noise(b, co, m("MULTIPLY", time, 0.12), 0.35, 3.0)
+    amount = m("MULTIPLY", share, b.ramp(broad, 0.32, 0.62, 0.82, 1.0))                # a cap is a few patches, not one
+    th = m("MULTIPLY_ADD", amount, -0.45, 0.80)
+    foam_ = m("MULTIPLY", b.ramp(torn, th, m("ADD", th, 0.09), 0.0, 1.0, smooth=True), b.ramp(share, 0.0, 0.12, 0.0, 1.0))
+    thick = b.ramp(m("SUBTRACT", torn, th), 0.05, 0.30, 0.70, 1.0)
+    far = b.ramp(dist, CAPS_FAR[0], CAPS_FAR[1], 0.0, 1.0, smooth=True)
+    return m("MULTIPLY_ADD", plain, far, m("MULTIPLY", m("MULTIPLY", foam_, thick), m("SUBTRACT", 1.0, far)))
 
 
 def _skins(scene, sea, got: dict) -> dict:

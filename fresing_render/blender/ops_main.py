@@ -638,6 +638,8 @@ def apply_template(scene, t: Template) -> None:
     level, props.QUIET_LEVEL[0] = props.QUIET_LEVEL[0], True
     if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
         s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
+    if t.background.get("background") in ("SEA", "DECK", "QUAY") and "water_edge" not in t.background:
+        s.water_edge = False                 # a template from before the wet edges (task 0864a)
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     if t.background.get("ship"):                 # task 0837b

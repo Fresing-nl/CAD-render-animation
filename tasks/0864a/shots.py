@@ -1,7 +1,7 @@
 """Task 0864a: a row of pictures of the water's edge from one start of Blender.
 
     ~/venv/bin/python tasks/0864a/shots.py <folder> <scene>/<view> <bft,bft> <edge,edge> [--size 640x360] [--samples 12]
-        [--frame 36] [--repeat 1] [--clip 1-150] [--name x]
+        [--frame 36] [--repeat 1] [--clip 1-150[:step]] [--name x]
 """
 import argparse
 import os
@@ -54,8 +54,8 @@ def main():
             t = time.time()
             world.apply(scene, s)
             took = time.time() - t
-            f0, f1 = (int(q) for q in a.clip.split("-")) if a.clip else (a.frame, a.frame)
-            for f in range(f0, f1 + 1):
+            f0, f1 = (int(q) for q in a.clip.split(":")[0].split("-")) if a.clip else (a.frame, a.frame)
+            for f in range(f0, f1 + 1, int((a.clip + ":1").split(":")[1])):
                 scene.frame_set(f)
                 name = a.name or f"{kind}_{view}_b{bft:g}_{'after' if edge else 'before'}"
                 scene.render.filepath = os.path.abspath(os.path.join(a.out, f"{name}{f'_{f:04d}' if a.clip else ''}.jpg"))
