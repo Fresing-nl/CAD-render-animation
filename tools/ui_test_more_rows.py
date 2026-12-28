@@ -823,6 +823,7 @@ def s_client():
 
 @step
 def s_finish():
+    os.path.exists(R()._path()) and os.remove(R()._path())    # the next test starts with the usual time line (task 0879b: cameradoors' tiles)
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
