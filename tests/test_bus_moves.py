@@ -67,6 +67,18 @@ def test_every_hinge_of_the_shapes_has_a_joint_and_a_move(design):
         seen.add(j.node)
 
 
+def test_the_lifts_end_flap_folds_only_on_the_road():
+    """It stood up at the end of the plate for good: a wheelchair would have to cross it (the owner's clip, 28 Dec)."""
+    sp = spec("coach", **OPS.MORE["coach"])
+    lift = next(m for m in M.moves(sp, meta_of(sp)) if m.id == "lift")
+    flap = next(w for w in lift.ways if w.node.startswith("lift_flap"))
+    arm = [w for w in lift.ways if w.node.startswith("lift_arm")]
+    assert flap.a >= max(w.b for w in arm) and flap.b == 100.0 and abs(flap.v1) > np.pi / 2
+    from fresing_render.core import vehicle_moves as CM
+    up = CM.back(lift.ways)
+    assert next(w for w in up if w.node == flap.node).b <= min(w.a for w in up if w.node.startswith("lift_arm"))
+
+
 def test_a_steep_ramp_and_a_mast_out_of_reach_are_said():
     sp = spec("city", on_roof=("arm",))
     meta = meta_of(sp)

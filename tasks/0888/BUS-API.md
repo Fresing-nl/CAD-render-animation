@@ -172,7 +172,7 @@ A shape that moves is a `Piece` with a `kit.Door(pivot, how, far, on, when)`: `h
 
 - **Doors:** `bus_parts/_ways.py` – `leaves(kind, …)` says how each leaf goes, `hang(…)` makes the hinges. Draw the leaf, ask these two. Do not work a door's way out again.
 - **Things:** `bus_parts/moving.py` – ramp, luggage flaps, lift, charging arm, roof hatches. Wipers are in `ends.py`.
-- **Node names:** `leaf_a_1`, `leaf_b_1` (door 1), `arm_…`, `hang_…`, `ramp_…`, `flap_…`, `hatch_…`, `lift_…`, `arm_low_…`, `wiper_a`, `wiper_b`, `bellows_2`. `bus_moves.joints` reads them.
+- **Node names:** `leaf_a_1`, `leaf_b_1` (door 1), `arm_…`, `hang_…`, `ramp_…`, `flap_…`, `hatch_…`, `lift_…` (`lift_flap_…` = the flap at its end, folded only on the road), `arm_low_…`, `wiper_a`, `wiper_b`, `bellows_2`. `bus_moves.joints` reads them.
 
 ## Try yours
 

@@ -1,7 +1,7 @@
 """Task 0888f: the clip for the owner's OK – a bus at its stop, how each kind of door goes, what a coach opens, an articulated bus through a bend and
 round a roundabout (the tour set "bus_moves", rendered on the processor).
 
-    ~/venv/bin/python tasks/0888/make_moves_clip.py stop|ramp|arm|doors_<kind>|coach|lift|bend|guide <out folder> [part] [of] [step]     (frames as PNG)
+    ~/venv/bin/python tasks/0888/make_moves_clip.py stop|ramp|arm|leave|doors_<kind>|wipers|coach|lift|bend|guide <out folder> [part] [of] [step]     (frames as PNG)
     ~/venv/bin/python tasks/0888/make_moves_clip.py film <out folder> <clip.mp4>                                          (puts them together)
 """
 import os
@@ -32,11 +32,12 @@ def frames():
     workspaces.switch(scene, "All functions")
     r = scene.render
     size, move = (960, 540), None
-    if which in ("stop", "ramp", "arm", "guide"):
+    if which in ("stop", "ramp", "arm", "leave", "guide"):
         _root, a = T.at_the_stop(scene)
         k = next(b.start for b in a.blocks if b.kind == "LEAD")
         eye, at, lens, t0, t1 = {"stop": ((12.5, -12.0, 4.6), (-3.0, -.3, 1.6), 27.0, k - 6.5, k + 3.0), "ramp": ((-7.4, -4.9, 1.8), (-3.7, -1.5, .85), 30.0, k, k + 14.0),
                                  "arm": ((6.5, -6.5, 5.4), (.6, -.7, 3.6), 45.0, k + 2.0, k + 9.0),
+                                 "leave": ((-6.6, -8.6, 4.7), (-1.2, -.6, 1.75), 21.0, k + 16.5, k + 36.0),                          # ramp in, arm down, up it goes, away
                                  "guide": ((-10.2, -7.6, 4.3), (-1.7, -.7, 1.9), 25.0, k + 12.0, k + 12.0)}[which]
     elif which.startswith("doors_"):
         kind = which[6:]
@@ -49,13 +50,13 @@ def frames():
         g = next(q for q in bus_frame.FRAME.layout(VM.B.spec(root)).gaps if q.slot == ("middle"))
         x = (g.x0 + g.x1) / 2
         eye, at, lens, t0, t1 = (x + 2.7, -5.2, 2.0), (x, -1.2, 1.25), 30.0, 0.0, 7.2
-    elif which in ("coach", "lift"):
+    elif which in ("coach", "lift", "wipers"):
         _root, a = T.coach_opens(scene)
         x, y = T.FAR[T.COACH]
-        eye, at, lens, t0, t1 = ((x + 3.6, y - 12.5, 3.0), (x - 4.2, y, 1.5), 27.0, 0.0, 9.0) if which == "coach" else ((x - 1.0, y - 8.0, 2.7), (x - 5.0, y - 1.4, 1.1), 32.0, 9.0, 29.0)
+        eye, at, lens, t0, t1 = ((x + 3.6, y - 12.5, 3.0), (x - 4.2, y, 1.5), 27.0, 1.9, 9.0) if which == "coach" else ((x + 6.4, y - 2.6, 2.3), (x + 2.7, y - .15, 1.62), 42.0, .3, 2.1) if which == "wipers" else ((x - .6, y - 7.6, 2.7), (x - 5.0, y - 1.4, 1.1), 32.0, 9.0, 33.0)
     else:
         root, a = T.round_about(scene)
-        eye, at, lens, t0, t1 = None, None, 34.0, 4.0, 62.0
+        eye, at, lens, t0, t1 = None, None, 30.0, 11.0, 47.0
         move = root
     animation.bake(scene, a)
     cam = bpy.data.objects.new("Clip", bpy.data.cameras.new("Clip"))
@@ -88,13 +89,13 @@ def frames():
         scene.camera = cam
         if move is not None:                                            # from above, along with the joint
             p = VM._parts(move)["bellows_2"].evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.translation
-            look((p.x + 11.0, p.y - 13.0, 14.0), (p.x, p.y, .5))
+            look((p.x + 13.0, p.y - 15.0, 21.0), (p.x, p.y, .5))
         r.filepath = path
         bpy.ops.render.render(write_still=True)
 
 
-SCENES = [("stop", "It stops at the kerb"), ("ramp", "Kneel, doors, ramp"), ("arm", "Charging arm to the mast"), ("doors", ""), ("coach", "Coach - wipers, door, luggage flaps"),
-          ("lift", "Wheelchair lift"), ("bend", "Articulated bus - bend and roundabout")]
+SCENES = [("stop", "It stops at the kerb"), ("ramp", "Kneel, doors, ramp"), ("arm", "Charging arm to the mast"), ("leave", "All of it back, and away (2x)"), ("doors", ""), ("wipers", "Coach - wipers (half speed)"), ("coach", "Coach - door, luggage flaps"),
+          ("lift", "Wheelchair lift"), ("bend", "Articulated bus - bend and roundabout (3x)")]
 
 
 def film() -> None:
@@ -115,7 +116,7 @@ def film() -> None:
         take.append(name)
         graph.append(f"[{len(take) - 1}]{word(text)},setsar=1,tpad=stop_mode=clone:stop_duration=0.6[v{name}]")
         tops.append(f"[v{name}]")
-    rate = {"coach": "12.5", "lift": "18.75", "bend": "25"}
+    rate = {"coach": "12.5", "lift": "18.75", "bend": "25", "leave": "25", "wipers": "12.5"}
     args = [q for n in take for q in ("-framerate", rate.get(n, "12.5" if not n.startswith("doors") else "8"), "-i", os.path.join(out, n, "%04d.png"))]
     graph = [g.replace("setsar=1", "fps=25,setsar=1", 1) for g in graph]
     subprocess.run(["ffmpeg", "-y", "-v", "error", *args, "-filter_complex", ";".join(graph) + f";{''.join(tops)}concat=n={len(tops)}:v=1,format=yuv420p[v]", "-map", "[v]", "-r", "25",

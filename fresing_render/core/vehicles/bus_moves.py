@@ -34,7 +34,7 @@ def _label(lay, node: str, d: dict) -> str:
         return NAMES[g.slot] + side + what
     head = node.rstrip("0123456789").rstrip("_")
     said = {"ramp": "Ramp", "flap_arm": "Luggage flap arms", "flap": "Luggage flap", "hatch": "Roof hatch", "arm_low": "Charging arm", "arm_up": "Charging arm upper half", "arm_head": "Charging arm rails",
-            "wiper_a": "Wiper left", "wiper_b": "Wiper right", "lift_slide": "Lift out", "lift_arm": "Lift up / down", "lift": "Lift plate"}
+            "wiper_a": "Wiper left", "wiper_b": "Wiper right", "lift_slide": "Lift out", "lift_arm": "Lift up / down", "lift_flap": "Lift end flap", "lift": "Lift plate"}
     return said.get(node) or said.get(head) or M.words(node)
 
 
@@ -80,6 +80,8 @@ def joints(sp: dict, meta: dict) -> list:
             j.reach = tuple(sorted((0.0, math.copysign(math.radians(200.0), j.far))))
         elif node.startswith("lift_arm"):
             j.reach = (-abs(j.far) - .02, abs(j.far) + .02)
+        elif node.startswith("lift_flap"):                              # it sits on the plate and folds only on the road: a move of its own
+            j.follows, j.ratio = "", 0.0
         out.append(j)
     by = {j.node: j for j in out}
     for j in out:                                                       # what turns back on another goes as far as that one does
@@ -179,7 +181,8 @@ def moves(sp: dict, meta: dict, place: M.Place = M.Place()) -> list:
     if slide is not None:
         arm, leaf = lead("lift_arm")[0], [j for n, j in js.items() if door_of(n) == next(g.number for g in lay.gaps if g.slot == "lift") and not j.follows]
         low = _down(arm, lay.level.floor, place.kerb)
-        out.append(M.Move("lift", "Wheelchair lift", 18.0, [*(M.way(j, 0, 18) for j in leaf), M.way(slide, 16, 42), M.way(arm, 42, 62), M.way(arm, 70, 100, arm.far, low)], "Its door opens, the plate slides out, goes up to the floor and down to the pavement", _beside(lay)))
+        out.append(M.Move("lift", "Wheelchair lift", 20.0, [*(M.way(j, 0, 18) for j in leaf), M.way(slide, 16, 42), M.way(arm, 42, 62), M.way(arm, 68, 92, arm.far, low), M.way(lead("lift_flap")[0], 93, 100)],
+                          "Its door opens, the plate slides out, goes up to the floor and down to the pavement; only there its end flap folds down", _beside(lay)))
     flaps = lead("flap_arm")
     for i, label, some in (("flaps", "Luggage flaps", [j for j in flaps if j.at[1] * lay.s > 0]), ("flaps_2", "Luggage flaps on the driver's side", [j for j in flaps if j.at[1] * lay.s < 0])):
         n = len(some)
@@ -218,5 +221,5 @@ def _beside(lay) -> list:
 def _down(arm, floor: float, kerb: float) -> float:
     """How far the lift's arms go down until the plate lies on the pavement."""
     r, z, _deg = moving.lift_sizes(floor)
-    s = (z - .068 - kerb) / r
+    s = (z - moving.LIFT_STANDS - kerb) / r
     return -math.copysign(math.asin(min(max(s, 0.0), math.sin(abs(arm.far)))), arm.far)

@@ -4884,6 +4884,54 @@
 "short": "Vehicle presets"
 },
 {
+"id": "machines.track_stones",
+"title": "Tracks that give with the ground: over stones, planks and kerbs, also without pivots",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "",
+"text": "The frame",
+"prop": "level",
+"guide": "track-stones",
+"tour": [
+"track_stones"
+],
+"pccheck": [
+"motion.track_stones"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Over stones"
+},
+{
+"id": "machines.track_drive",
+"title": "A track that follows a joint (a motor, a cable)",
+"family": "machines",
+"panel": "FRESING_PT_tracks",
+"fold": "",
+"button": "",
+"text": "Follows",
+"prop": "drive",
+"guide": "track-drive",
+"tour": [
+"track_drive"
+],
+"pccheck": [
+"motion.track_drive"
+],
+"lesson": "",
+"since": "0.2.374",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "machines.vehicle_moves",
 "title": "What moves on a bus: doors, ramp, kneeling, luggage flaps, lift, charging arm, wipers – each with a slider",
 "family": "machines",
@@ -4913,30 +4961,6 @@
 "short": "Bus moves"
 },
 {
-"id": "machines.track_stones",
-"title": "Tracks that give with the ground: over stones, planks and kerbs, also without pivots",
-"family": "machines",
-"panel": "FRESING_PT_track_sets",
-"fold": "",
-"button": "",
-"text": "The frame",
-"prop": "level",
-"guide": "track-stones",
-"tour": [
-"track_stones"
-],
-"pccheck": [
-"motion.track_stones"
-],
-"lesson": "",
-"since": "0.2.694",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [],
-"headline": false,
-"short": "Over stones"
-},
-{
 "id": "machines.vehicle_stop",
 "title": "Stop here: a bus kneels, opens its doors, lays its ramp out, waits and puts everything back, as steps you can change",
 "family": "machines",
@@ -4963,30 +4987,6 @@
 ],
 "headline": true,
 "short": "Bus stop"
-},
-{
-"id": "machines.track_drive",
-"title": "A track that follows a joint (a motor, a cable)",
-"family": "machines",
-"panel": "FRESING_PT_tracks",
-"fold": "",
-"button": "",
-"text": "Follows",
-"prop": "drive",
-"guide": "track-drive",
-"tour": [
-"track_drive"
-],
-"pccheck": [
-"motion.track_drive"
-],
-"lesson": "",
-"since": "0.2.374",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [],
-"headline": false,
-"short": ""
 },
 {
 "id": "machines.transporters",

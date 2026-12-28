@@ -102,11 +102,11 @@ fn(id="machines.vehicle_tyres", order=1036.5, task_ws=('animator', 'builder'), s
 fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), short="Vehicle presets", title="Vehicle presets: keep a set-up, use it on another model",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_preset_save", guide="vehicle-presets",
    tour=("vehicle_preset",), pccheck=("motion.vehicle_presets",), since="0.2.682")     # task 0847b
-fn(id="machines.vehicle_moves", order=1039, task_ws=('animator', 'builder', 'video'), short="Bus moves", headline=True,
+fn(id="machines.vehicle_moves", order=1040.3, task_ws=('animator', 'builder', 'video'), short="Bus moves", headline=True,
    title="What moves on a bus: doors, ramp, kneeling, luggage flaps, lift, charging arm, wipers – each with a slider", family="machines",
    panel="FRESING_PT_vehicle_moves", button="fresing.bus_add", guide="bus-moves", tour=("bus_coach", "bus_bends"), pccheck=("motion.bus_moves",),
    since="next", manual_estimate=("use", 5400, "find every hinge of the doors, the ramp and the flaps, make the joints and key them one by one"))     # task 0888f
-fn(id="machines.vehicle_stop", order=1039.5, task_ws=('animator', 'builder', 'video'), short="Bus stop", headline=True,
+fn(id="machines.vehicle_stop", order=1040.6, task_ws=('animator', 'builder', 'video'), short="Bus stop", headline=True,
    title="Stop here: a bus kneels, opens its doors, lays its ramp out, waits and puts everything back, as steps you can change", family="machines",
    panel="FRESING_PT_vehicle_moves", button="fresing.vehicle_stop_here", guide="bus-stop", tour=("bus_stop",), pccheck=("motion.bus_moves",),
    since="next", manual_estimate=("use", 1800, "key the brake, the kneeling, every door, the ramp and the lamps of one stop, and all of it back"))

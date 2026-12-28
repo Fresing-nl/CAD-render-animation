@@ -19,7 +19,7 @@ do not make a single joint yourself.
 | A door, All doors | Each kind as it really goes: swinging inwards, folding, swinging out along the side, or sliding |
 | Ramp | Folds out until its end lies on the pavement |
 | Luggage flaps | Go up and stay upright, one side at a time |
-| Wheelchair lift | Its door opens, the plate slides out, goes up to the floor and down to the road |
+| Wheelchair lift | Its door opens, the plate slides out, goes up to the floor and down to the road. There the flap at its end folds down, so that a wheelchair rolls off; it stands up again before the lift rises |
 | Charging arm | Goes straight up until it touches the rails of the mast |
 | Roof hatches, Wipers | Open; wipe once |
 

@@ -3193,7 +3193,7 @@ def motion_vehicle_drive(ctx):
 @line("motion.bus_moves", "A bus at its stop, an articulated bus in a bend, a coach that opens up", "next",
       what="An invented city bus drives to a stop, kneels, opens its doors, lays its ramp on the pavement and lifts its charging arm to the mast; an "
            "articulated bus goes round a roundabout, every rear wheel followed picture by picture; a coach moves its flaps and its lift. All read from "
-           "the parts as Blender moves them; the stop rendered small (processor, draft)", order=719.5)
+           "the parts as Blender moves them; the stop rendered small (processor, draft)", order=719)
 def motion_bus_moves(ctx):
     import bpy
 

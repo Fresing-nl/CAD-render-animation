@@ -4699,7 +4699,7 @@
    "group": "Motion",
    "set": "bus_moves",
    "title": "Everything a coach opens",
-   "see": "The wipers wipe once, the front door swings out along the side, the luggage flaps go up and stay upright. Then the wheelchair lift: its door opens, the plate slides out, goes up to the floor and down to the road. Everything goes back.",
+   "see": "The wipers wipe once, the front door swings out along the side, the luggage flaps go up and stay upright. Then the wheelchair lift: its door opens, the plate slides out, goes up to the floor and down to the road. There the flap at its end folds down onto the road, and stands up again before the lift rises. Everything goes back.",
    "where": "4 Motion > What a vehicle can do",
    "since": "next",
    "changed": "",
@@ -10341,7 +10341,7 @@
    }
   },
   "bus_moves": {
-   "fp": "2f21bc114fbf1efb",
+   "fp": "c9d3dd0c161a20d1",
    "added": "next",
    "changed": "",
    "models": [],
@@ -10350,7 +10350,10 @@
     "_band",
     "_bus",
     "_disc",
+    "_evenly",
+    "_lane",
     "_mesh",
+    "_way_of",
     "_world",
     "at_the_stop",
     "bellows_gap",
@@ -10377,7 +10380,7 @@
      "changed": ""
     },
     "bus_coach": {
-     "fp": "e20b12834318e9cc",
+     "fp": "a6fc32545ad7d215",
      "since": "next",
      "changed": ""
     }
@@ -12121,7 +12124,7 @@
    }
   },
   "ground_drag": {
-   "fp": "33bace9ee7c3338a",
+   "fp": "4f2b8340db0d5fc9",
    "added": "0.2.629",
    "changed": "0.2.685",
    "models": [
@@ -12129,8 +12132,7 @@
    ],
    "helpers": [
     "_check_ground_lean",
-    "_check_ground_upright",
-    "_lean"
+    "_check_ground_upright"
    ],
    "stops": {
     "ground_lean": {

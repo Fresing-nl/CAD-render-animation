@@ -174,9 +174,9 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 | Kneeling | door side 68 mm down, every wheel stays on the road (under 0.1 mm) |
 | Ramp on a kerb of 15 cm | its end lies on the pavement (0 mm off) |
 | Charging arm, kneeling | at the rails, 4.51 m up (under 10 mm) |
-| Articulated bus, bend + roundabout | bends up to 30°; a rear wheel's rim runs 0.15 mm a metre off, 0.2 % sideways; bellows within 3 mm of the rear half; 3.4 m beside the island |
+| Articulated bus, bend + roundabout | bends up to 30°; a rear wheel's rim runs 0.15 mm a metre off, 0.3 % sideways; bellows within 3 mm of the rear half; 3.4 m beside the island |
 | Reversing | folds past 54° after 12 m without steering against it: said by Build |
-| Coach | lift up to the floor (1.33 m), down to the road (1 mm); flaps 0.76 m up, upright |
+| Coach | lift up to the floor (1.37 m), down to the road (1 mm), end flap folded onto the road (0 mm); flaps 0.76 m up, upright |
 | Build | stop of 57 s: 1.1 s; roundabout of 54 s: 1.2 s |
 
 **Mended on the way:** the rear half sank up to 6 cm and rose 13 cm at its wheels when the front braked or sped up (it hung stiff on it): it now tips at the joint. A second vehicle in a project had its parts put at zero by any joint edit (its drawn place was never stored; also 0847a's wheels): it is stored when the vehicle is made. The app needed the shape library at its start: it is read only when a shape is made.
@@ -186,6 +186,13 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 **Not done:** the mast's own arm that comes down onto the bus; vehicles of a street (they are points, not parts); two stops with different kerbs in one film (the last one measured counts).
 
 **GitHub runs before his OK:** 4 – one cancelled by a newer push; one red (a missing guide picture, a stop's name); one stopped by the next push with 3 small faults; one with 177 pieces green, 1 red (a full run had 180 jobs, 178 is the most: `ci_layout.TARGET_MIN` 6.5 → 6.8, ~170 jobs) and 2 stopped while GitHub fetched the code.
+
+**Round 2 (28 Dec 2026, `tasks/answers/2026-12-28.md`, second lot)**
+1. **Wheelchair lift:** the plate at its outer end was one piece with the platform and could not fold. It is a flap of its own now (`lift_flap_…`): it folds 101° out, its end on the road (0 mm), only once the lift stands there, and stands up again before the lift rises. Checked in every third picture. The slot in the coach's side is 9 cm higher for it. `bake.CODE` 4 → 5, so that shapes kept on a PC are made again.
+2. **The turn:** lane lines with a mark every 2 m (also in the tour set), camera further back, slower (3x, was 8x), ends when the bus leaves the ring.
+3. **Wipers:** a picture of their own from the front and a little to the side, half speed.
+4. **The stop to its end:** ramp in, arm down, doors shut, the bus rises and drives off.
+Also: `main` of 28 Dec merged (0.2.70x).
 
 **Used:** Opus · Medium, right for it. No subagent; the independent check is the second AI's after the merge.
 

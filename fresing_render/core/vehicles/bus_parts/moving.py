@@ -14,7 +14,10 @@ from ._ways import swing_out
 
 RAMP = (.82, 1.00)                      # the ramp: wide, long
 LIFT = (.80, 1.15)                      # the lift's plate: wide, long
+LIFT_STANDS = .068                      # the plate's face over the road when it is down (its edge just touches)
 LIFT_DOOR = 1.10                        # metres along the side
+LIFT_LIP = .030                        # the hinge of the lift's outer flap lies this far under the plate's face
+LIFT_FLAP = .20                         # that flap: this long; the stop while the lift moves, the way over the edge on the road
 ARM_BACK = .25                          # the plate begins this far behind the lift's arms
 
 
@@ -88,13 +91,18 @@ def lift_sizes(floor: float) -> tuple:
     return r, z, math.degrees(math.asin((floor - z) / r))
 
 
+def flap_turn() -> float:
+    """Degrees the lift's outer flap folds out until its end lies on the road the lift stands on."""
+    return 90.0 + math.degrees(math.asin((LIFT_STANDS - LIFT_LIP) / LIFT_FLAP))
+
+
 def lift(v):
     """A door for wheelchairs over the hold, and the lift that slides out from under the floor: its plate hangs on two arms that lift it to
     the floor and let it down to the road; it stays level. Drawn stowed. A bay of the left side as wide as ``LIFT_DOOR``."""
     b, L, near = Wall(v), v.length, v.near
     r, zp, _deg = lift_sizes(v.floor_z)
     (w, d), F, top = LIFT, .05, v.clear
-    lo, hi = zp - .075, zp + .085                                      # the slot it comes out of
+    lo, hi = zp - .075, zp - LIFT_LIP + LIFT_FLAP + .006                                      # the slot it comes out of
     m, z0 = -L / 2, v.floor_z + .01
     b.wall("SIDE PANEL", "body", -.004, -L + .004, v.z0, lo), b.wall("SIDE PANEL", "body", -.004, -L + .004, hi, z0)
     for x in (0, -L + F):
@@ -130,10 +138,13 @@ def lift(v):
     else:
         b.add(flat("LIFT RAIL", "steel", [(m, y - D, zp + .03), (m, y - D, zp - .03), (m, y, zp - .03), (m, y, zp + .03)], "lift_slide"), flat("LIFT ARM", "alu", [(m, y, zp + .02), (m, y, zp - .02), (m, y + r, zp - .02), (m, y + r, zp + .02)], "lift_arm"),
               rbox("LIFT PLATE", "alu", (w - .03, d, .035), plate, 0, 0, node="lift"))
-    b.wall("LIFT FRONT", "body", m + L / 2 - F - .006, m - L / 2 + F + .006, lo + .006, hi - .006, node="lift")
+    hinge = zp - LIFT_LIP                                              # the front's lower edge stays with the plate, the rest is the flap at its end
+    b.wall("LIFT FRONT", "body", m + L / 2 - F - .006, m - L / 2 + F + .006, lo + .006, hinge - .002, node="lift")
+    b.wall("LIFT FLAP", "body", m + L / 2 - F - .006, m - L / 2 + F + .006, hinge, hinge + LIFT_FLAP, node="lift_flap")
     b.doors["lift_slide"] = Hinge((m, y, zp), "slide", (0.0, D, 0.0), "")
     b.doors["lift_arm"] = Hinge((m, y, zp), "x", _deg, "lift_slide")
     b.doors["lift"] = Hinge((m, y + r, zp), "x", -_deg, "lift_arm")
+    b.doors["lift_flap"] = Hinge((m, v.half, hinge), "x", -flap_turn(), "lift")
     if v.open:
         b.out = opened(b.out, b.doors, {"leaf_a": 1.0, "arm_a": 1.0})
     return b.done()

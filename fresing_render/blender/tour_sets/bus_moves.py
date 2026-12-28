@@ -15,6 +15,7 @@ STOPS = {STOP: "bus_stop", BEND: "bus_bends", COACH: "bus_coach"}
 FAR = {STOP: (0.0, 0.0), BEND: (0.0, 60.0), COACH: (0.0, -40.0)}
 STAND = 6.0
 ISLAND = (9.0, 44.0)                    # the roundabout's middle, from the start of the bend
+LANE = 2.5                              # metres from the middle of its lane to the line beside it
 RING = 12.0                             # metres: the way of the rear axle of the front half
 
 
@@ -100,6 +101,43 @@ def ways_round() -> list:
     return [(-34.0, 0.0), (-22.0, 0.0), (-11.0, 0.0), *bend, (12.3, 20.0), (14.0, 28.0), (17.0, 34.0), *ring, (cx - 6.0, cy + 12.0), (cx - 14.0, cy + 12.0), (cx - 26.0, cy + 12.0), (cx - 46.0, cy + 12.0)]
 
 
+def _way_of(track) -> list:
+    return [(float(p), float(q)) for p, q in zip(track.x, track.y)]
+
+
+def _evenly(way, every: float) -> list:
+    """Points of a way, ``every`` metres apart."""
+    out, left = [way[0]], every
+    for p, q in zip(way, way[1:]):
+        d = math.hypot(q[0] - p[0], q[1] - p[1])
+        while d >= left > 0:
+            p = (p[0] + (q[0] - p[0]) * left / d, p[1] + (q[1] - p[1]) * left / d)
+            out.append(p)
+            d, left = math.hypot(q[0] - p[0], q[1] - p[1]), every
+        left -= d
+    return out
+
+
+def _lane(scene, way) -> None:
+    """The lane of the bus painted on the road: a line on both sides and a mark across every 2 m, so that one sees each wheel go."""
+    def beside(off):
+        V, _F = _band(way, 2 * abs(off), .004)
+        return [v[:2] for v in V[0 if off > 0 else 1::2]]
+    V, F = [], []
+    for off in (LANE, -LANE):
+        v, f = _band(beside(off), .12, .004)
+        F += [tuple(i + len(V) for i in q) for q in f]
+        V += v
+    here, far = {q: beside(q) for q in (LANE, -LANE, LANE - .6, .6 - LANE)}, []
+    for i in range(0, len(way) - 1, 4):
+        far += [(here[LANE][i], here[LANE - .6][i]), (here[-LANE][i], here[.6 - LANE][i])]
+    for p, q in far:
+        v, f = _band([p, q], .12, .004)
+        F += [tuple(i + len(V) for i in t) for t in f]
+        V += v
+    _mesh(scene, "Test lane", V, F, (.75, .75, .72))
+
+
 def round_about(scene):
     from .. import drive, ops_vehicle_moves as OPS
     x, y = FAR[BEND]
@@ -115,6 +153,7 @@ def round_about(scene):
     item = drive.add(scene, root, way, 0.0)
     item.speed = 3.0
     drive.add_step(scene, item)
+    _lane(scene, _evenly(_way_of(drive.track_of(scene, item, 25.0)), .5))
     return root, a
 
 
@@ -304,7 +343,8 @@ def check_coach(scene) -> str:
     lift = next((b for b in a.blocks if b.lead.endswith("Wheelchair lift")), None)
     flaps = next((b for b in a.blocks if b.lead.endswith("Luggage flaps")), None)
     _check(lift is not None and flaps is not None, "the lift or the flaps have no step")
-    plate = next(n for n in parts if n.startswith("lift") and n.count("_") == 1)
+    plate, end = next(n for n in parts if n.startswith("lift") and n.count("_") == 1), next(n for n in parts if n.startswith("lift_flap"))
+    back = next(b for b in a.blocks if b.lead == lift.lead and b.start > lift.start)
     flap = next(n for n in parts if n.startswith("flap_") and "arm" not in n)
     keep, f = scene.frame_current, lambda t: animation.frame_of(a, t)
     from ...core.vehicles import bus_frame
@@ -312,26 +352,40 @@ def check_coach(scene) -> str:
     try:
         scene.frame_set(1)
         low = _world(parts[flap])
-        scene.frame_set(f(lift.start + .66 * lift.duration))
-        up = lowest(scene, parts[plate])[1]
         scene.frame_set(f(lift.start + lift.duration + .5))
-        down, high = lowest(scene, parts[plate])[0], _world(parts[flap])
+        down, high = lowest(parts[plate]), _world(parts[flap])
+        ends = lowest(parts[end])
+        lies = _lean(parts[plate], parts[end])
+        up, moving = 0.0, []                                       # how far it leans in every picture in which the plate is off the road
+        for k in range(f(lift.start), f(back.start + back.duration) + 1, 3):
+            scene.frame_set(k)
+            up = max(up, float(_world(parts[plate])[2, 3]))             # (its hinge lies in the plate's face)
+            if lowest(parts[plate]) > .02:
+                moving.append(_lean(parts[plate], parts[end]))
     finally:
         scene.frame_set(keep)
-    _check(abs(up - floor) < .06, f"the lift stops {(floor - up) * 1000:.0f} mm from the floor")
+    _check(abs(up - floor) < .005, f"the lift stops {(floor - up) * 1000:.0f} mm from the floor")
     _check(-.005 < down < .03, f"the lift stops {down * 1000:.0f} mm over the road")
+    _check(lies > 90.0 and -.004 < ends < .006, f"on the road the lift's end flap is folded {lies:.0f}° and its end lies {ends * 1000:.0f} mm over the road")
+    _check(len(moving) > 20 and max(moving) < .5, f"the lift's end flap is folded {max(moving, default=99):.0f}° while the lift is off the road")
     lean = math.degrees(math.acos(min(1.0, float(high[2, 2]))))
     _check(high[2, 3] - low[2, 3] > .5 and lean < .5, f"a flap goes up {high[2, 3] - low[2, 3]:.2f} m and leans {lean:.1f}°")
-    return f"the lift goes up to the floor ({up:.2f} m) and down to the road ({down * 1000:.0f} mm), the flaps up {high[2, 3] - low[2, 3]:.2f} m and upright"
+    return f"the lift goes up to the floor ({up:.2f} m) and down to the road ({down * 1000:.0f} mm), where its end flap folds down onto the road ({lies:.0f}°, {ends * 1000:.0f} mm), the flaps up {high[2, 3] - low[2, 3]:.2f} m and upright"
 
 
-def lowest(scene, ob) -> tuple:
-    """(lowest, the height of its plate) of a part as drawn."""
+def _lean(plate, flap) -> float:
+    """Degrees the lift's end flap is folded out from upright on its plate."""
+    import numpy as np
+    return math.degrees(math.acos(float(np.clip((_world(plate)[:3, 2] * _world(flap)[:3, 2]).sum(), -1.0, 1.0))))
+
+
+def lowest(ob) -> float:
+    """How high the lowest point of a part as drawn stands over the road."""
     import numpy as np
 
     from .. import vehicle_moves as VM
     P = np.c_[VM.drawn(ob), np.ones(len(VM.drawn(ob)))] @ _world(ob).T
-    return float(P[:, 2].min()), float(np.median(P[:, 2]))
+    return float(P[:, 2].min())
 
 
 stop("bus_stop", MOTION, "bus_moves", "A bus at the stop",
@@ -347,5 +401,5 @@ stop("bus_bends", MOTION, "bus_moves", "A long bus round a roundabout",
 
 stop("bus_coach", MOTION, "bus_moves", "Everything a coach opens",
      "The wipers wipe once, the front door swings out along the side, the luggage flaps go up and stay upright. Then the wheelchair lift: its door opens, the plate "
-     "slides out, goes up to the floor and down to the road. Everything goes back.",
+     "slides out, goes up to the floor and down to the road. There the flap at its end folds down onto the road, and stands up again before the lift rises. Everything goes back.",
      where=places.where("FRESING_PT_vehicle_moves"), animation=COACH, play=True, since="next", check=check_coach, auto="clip", order=689)
