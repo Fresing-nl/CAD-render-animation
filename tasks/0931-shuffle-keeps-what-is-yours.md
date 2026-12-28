@@ -38,7 +38,7 @@ three more places: Change… of a vehicle in parts, making a transporter ready t
    Sets saved by 0.2.705 / 0.2.706 are judged by their old, coarse mark plus their lamps, until the next Shuffle writes the new one.
 3. **Undo:** one Ctrl+Z after Remove them brings the set back with the load on it (real app).
 
-**Tested:** new `tests/test_vehicle_keeps.py` (26 tests, among them 100 random sets with five shuffles each); `tools/ui_test_vehicles_page.py` has 3 more checks, 24 of 24
+**Tested:** new `tests/test_vehicle_keeps.py` (22 tests) and `test_vehicle_keeps_chance_a.py` / `_b.py` (100 random sets with five shuffles each); `tools/ui_test_vehicles_page.py` has 3 more checks, 24 of 24
 in the real app on the web machine. The box itself: looked at in the real app.
 
 **Measured** (4-core web machine, 500 trailers in a queue, shapes made before, two rounds of two shuffles each): before 8.3, 9.7, 8.2, 13.2 s; after 8.0, 9.9,

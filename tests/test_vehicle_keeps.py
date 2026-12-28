@@ -1,7 +1,6 @@
 """Task 0931: Shuffle and its neighbours keep what is the user's – things on a vehicle, small changes by hand."""
 import json
 import math
-import random
 import zlib
 
 import bpy
@@ -282,40 +281,7 @@ def test_changed_ground_is_no_change_by_hand(scene):                    # noqa: 
     assert T.hands_on(scene, [a, b]) == {b}
 
 
-# ---- 3. undo, and by chance
-@pytest.mark.parametrize("part", range(4))
-def test_a_hundred_sets_and_five_shuffles_keep_everything(scene, part):  # noqa: F811
-    """100 sets of two or three in fives beside each other: things put on, moved, turned, switched – after five shuffles each is where it was."""
-    rnd = random.Random(931 + part)
-    how = [HANDS[k] for k in ("lamps", "one lamp", "aside", "2 degrees")]
-    for _block in range(5):
-        sids = [T.make(scene, M.ask(way="QUEUE", seed=rnd.randrange(1, 9999), number=rnd.choice((2, 3)), only=("trailer",),
-                                    line=((-100.0, 20.0 * k), (0.0, 20.0 * k))))[0] for k in range(5)]
-        mine, things = {}, {}
-        for sid in sids:
-            got = T.members(scene, sid)
-            r = rnd.choice(got)
-            if rnd.random() < .5:
-                things[cube(scene, f"Load {sid}", r, (rnd.uniform(-8, 0), rnd.uniform(-1, 1), rnd.uniform(1, 3)), rnd.uniform(-3, 3)).name] = r.name
-            else:
-                rnd.choice(how)(r)
-            mine[r.name] = r[B.TEXT]
-        update()
-        where = {n: bpy.data.objects[n].matrix_world.copy() for n in (*mine, *things)}
-        for _k in range(5):
-            for sid in sids:
-                T.shuffle(scene, sid)
-        update()
-        for n, m in where.items():
-            assert alive(n) and same(bpy.data.objects[n].matrix_world, m), n
-        assert all(bpy.data.objects[n][B.TEXT] == t for n, t in mine.items())
-        assert all(bpy.data.objects[n].parent.name == r for n, r in things.items())
-        for sid in sids:
-            T.remove_set(scene, sid)
-        assert all(alive(n) and same(place(bpy.data.objects[n]), where[n]) for n in things) and not B.vehicles(scene)
-        bpy.data.batch_remove([bpy.data.objects[n] for n in things])
-
-
+# ---- 3. the buttons (by chance: test_vehicle_keeps_chance_a / _b)
 def test_the_buttons_and_one_undo(scene):                               # noqa: F811
     O.set_up_test(scene)
     sid = next(iter(T.sets(scene)))

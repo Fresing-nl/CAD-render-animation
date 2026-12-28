@@ -1357,7 +1357,15 @@
   "tests/test_heavy_drive.py": 17.4,
   "tests/test_spmt_break.py": 34.3,
   "tests/test_spmt_frame.py": 47.9,
-  "tests/test_spmt_note.py": 1.5
+  "tests/test_spmt_note.py": 1.5,
+  "tests/test_vehicles_many.py": 13.1,
+  "tests/test_vehicle_combos.py": 135.2,
+  "tests/test_vehicle_combos_break.py": 200.3,
+  "tests/test_vehicle_ahead.py": 15.6,
+  "tests/test_vehicle_sets.py": 88.3,
+  "tests/test_vehicle_keeps.py": 159.0,
+  "tests/test_vehicle_keeps_chance_a.py": 106.0,
+  "tests/test_vehicle_keeps_chance_b.py": 106.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -7898,6 +7906,30 @@
   ],
   "tests/test_side_pull_0833b.py": [
    20.4
+  ],
+  "tests/test_vehicles_many.py": [
+   13.1
+  ],
+  "tests/test_vehicle_combos.py": [
+   135.2
+  ],
+  "tests/test_vehicle_combos_break.py": [
+   200.3
+  ],
+  "tests/test_vehicle_ahead.py": [
+   15.6
+  ],
+  "tests/test_vehicle_sets.py": [
+   88.3
+  ],
+  "tests/test_vehicle_keeps.py": [
+   159.0
+  ],
+  "tests/test_vehicle_keeps_chance_a.py": [
+   106.0
+  ],
+  "tests/test_vehicle_keeps_chance_b.py": [
+   106.0
   ]
  }
 }
