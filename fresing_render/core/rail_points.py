@@ -127,18 +127,27 @@ def _pair(row, wa, a: L.Line, wb, b: L.Line, tip: float, drive: int, first: int 
     long = min(row.blade, 0.8 * min(a.length, b.length))
     if long <= 0.0:
         return []
+    m = np.linspace(tip, b.length, 200)                       # an open blade leaves the wheels' flanges room all along: where it is a
+    q = b.at(m)[0]                                            # whole head wide it must still stand well off (``bend``)
+    wide = np.abs(a.locate(q[:, 0], q[:, 1])[1]) > (0.056 if row.street else 0.072)
+    if wide.any():
+        long = min(max(long, (float(m[wide.argmax()]) - tip) / (0.55 if row.street else 0.66)), 0.8 * min(a.length, b.length))
     p = b.at(min(tip + long, b.length))[0]
     left = 1 if float(a.locate(p[0], p[1])[1]) > 0 else -1            # b goes to this side
     return [Blade(wa, left, tip, tip + long, row.throw, drive, first),
             Blade(wb, -left, tip, tip + long, row.throw, drive, 1 - first)]
 
 
+def bend(u):
+    """How a blade bends: 1 at its tip (``u`` 0), 0 at its heel (1). Held at the heel, pushed by rods at the tip and further on."""
+    return (1.0 - np.asarray(u, float) ** 2) ** 2
+
+
 def blade_open(blade: Blade, m, at: float):
     """How far (m, towards the middle of its way) the blade stands off its closed place at the metres ``m`` of its way,
-    with its drive at ``at`` (0 … 1): it bends like a bar held at its heel."""
+    with its drive at ``at`` (0 … 1)."""
     u = np.clip((np.asarray(m, float) - blade.tip) / (blade.heel - blade.tip), 0.0, 1.0)
-    off = abs(min(max(float(at), 0.0), 1.0) - blade.closed)
-    return blade.throw * off * 0.5 * (2.0 - 3.0 * u + u * u * u)
+    return blade.throw * abs(min(max(float(at), 0.0), 1.0) - blade.closed) * bend(u)
 
 
 def blade_line(gear: Gear, blade: Blade, at: float, gauge: float = 1.435, step: float = 0.5):

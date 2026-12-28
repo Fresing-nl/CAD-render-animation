@@ -26,7 +26,8 @@ BEARER = 3.4                # m: the long sleeper of a turnout as it is drawn (e
 LEVELS = ("close", "near", "mid", "far")
 AGES = ("NEW", "SLIGHT", "WORN")                  # 0848's words
 OF_TYPE = {"new": "NEW", "used": "SLIGHT", "old": "WORN"}
-MATS = ("rail", "concrete", "timber", "steel", "pad", "stone", "fines", "paving", "rubber", "weed", "steel_sleeper", "bed", "asphalt")
+MATS = ("rail", "concrete", "timber", "steel", "pad", "stone", "fines", "paving", "rubber", "weed", "steel_sleeper", "bed", "asphalt",
+        "box", "yellow", "red", "white", "black", "lamp", "glass", "sand")               # (0904d's; new ones only at the end)
 MAT = {m: i for i, m in enumerate(MATS)}
 PAD = 0.010                 # m between rail and sleeper
 PLATE = 0.017               # m of plate on timber
@@ -67,7 +68,11 @@ class Shape:
             return self
         V = a["co"] if M is None else a["co"] @ np.asarray(M)[:3, :3].T + np.asarray(M)[:3, 3]
         self.v.append(V)
-        self.loops.append(a["loops"] + self.n)
+        loops = a["loops"]
+        if M is not None and np.linalg.det(np.asarray(M)[:3, :3]) < 0:       # mirrored: the faces go round the other way
+            end = np.cumsum(a["counts"])
+            loops = loops[np.repeat(2 * end - a["counts"] - 1, a["counts"]) - np.arange(len(loops))]
+        self.loops.append(loops + self.n)
         self.counts.append(a["counts"])
         self.mats.append(a["mat"])
         self.smooth.append(a["smooth"])
