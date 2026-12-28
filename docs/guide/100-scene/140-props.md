@@ -144,8 +144,8 @@ refuse collector have more there:
 - **Ready paints** – cab, frame and body in colours that go together, one click. Every colour can be changed after that.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
   **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
-- **Logo or name** – type a name, or take the logo of a brand kit with the arrow beside it. **Stands on** says where: the sides, the doors, the rear, the
-  drum (it turns with it), the water tank, the flaps behind the wheels. Only places this vehicle has are shown.
+- **Logo or name** – type a name, or take the logo of a brand kit with the arrow beside it. **Stands on** says where: the sides, the cab, the rear, the
+  drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown.
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.

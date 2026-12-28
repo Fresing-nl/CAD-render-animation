@@ -46,7 +46,7 @@ PICTURES = {
     "o_bare": ("stripes=no step=no eyes=none lights=none @rear", "No stripes, footboards, camera or lights"),
     "o_mirrors": ("eyes=mirrors lights=work @rear", "Mirrors on arms; work lights only"),
     "o_hoses": ("hoses=covered @cam=9.8,-4.2,2.8,5.4,-.5,1.9,40", "Hoses over the hinge under covers"),
-    "o_door": ("doors=open tools=no @cam=-1.0,4.6,1.9,1.6,.6,1.2,42", "Service door open, no broom and shovel"),
+    "o_door": ("doors=open tools=no @cam=4.6,4.8,2.0,1.4,.7,1.2,42", "Service door open, no broom and shovel"),
     "o_bins": ("pose=lift lifter=comb bin_look=black @cam=12.4,-4.2,2.2,6.6,0,1.2,40", "Black bins on the comb"),
     "o_new": ("used=new @rear", "Dirt of work: none"),
     "o_dirty": ("used=dirty @rear", "Dirt of work: much"),
@@ -70,7 +70,7 @@ PAINT |= {f"p_{k}": (f"{MIXER} ready={k}{v}", c) for k, v, c in (
     ("sand_brown", " @rear", "Sand and brown"), ("steel_blue", " @rear", "Blue, the drum bare steel"))}
 PAINT |= {
     "l_drum": (f"{MIXER} ready=red_grey drum_look=plain kit=Halmerick at=drum,tank,flaps @side", "On the drum (it turns with it), the water tank and the flaps"),
-    "l_rear": (f"{MIXER} ready=blue_white drum_look=plain kit=Halmerick at=drum,cab,flaps @rear", "The other side, and on the doors"),
+    "l_rear": (f"{MIXER} ready=blue_white drum_look=plain kit=Halmerick at=drum,cab,flaps @rear", "The same from behind, on a drum in two colours"),
 }
 CAP = {"before_rear": "Before, rear corner", "before_front": "Before, front corner", "before_lift": "Before, lifting bins"} | {k: c for k, (_t, c) in {**PICTURES, **PAINT}.items()}
 some = lambda s: [k for k in {**PICTURES, **PAINT} if k.startswith(s)]                                                 # noqa: E731
@@ -110,7 +110,7 @@ def sizes():
     from fresing_render.core.vehicles.bodies import refuse as R
     rows = ""
     for L in (5.0, 6.0, 7.0, 8.0):
-        rows += f"<tr><td>{L:.1f} m</td>" + "".join(f"<td>{R.cubes(SimpleNamespace(length=L, tall=t, broad=b)):.0f}</td>" for b in ("narrow", "wide") for t in ("low", "usual", "high")) + "</tr>"
+        rows += f"<tr><td>{L:.1f} m</td>" + "".join(f"<td>{R.cubes(SimpleNamespace(length=L, tall=t, broad=b, tail="box")):.0f}</td>" for b in ("narrow", "wide") for t in ("low", "usual", "high")) + "</tr>"
     return ('<div class="wide"><table><tr><th>Body</th><th>2.30 m wide, low</th><th>usual</th><th>high</th><th>2.50 m wide, low</th><th>usual</th><th>high</th></tr>' + rows
             + "</table></div><p>What it holds, in m³, worked out from the model. Real ones hold 7 to 30 m³; 20 to 23 m³ on three axles is usual.</p>")
 
