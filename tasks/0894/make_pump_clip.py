@@ -45,7 +45,7 @@ def at_time(t, V, F):
     """Everything that moves at ``t`` seconds: metres still to drive, legs, feet, the arm, how far the hose hangs, the mixer's metres to go."""
     u = ease(t, 3.1, 8.6)
     v = np.array([np.interp(u, F, c) for c in V.T])
-    return {"drive": -11.0 * (1 - min(1.0, t / 1.7)) ** 2, "leg": ease(t, 1.7, 2.6), "beam": ease(t, 2.0, 2.9), "foot": ease(t, 2.6, 3.08), "turn": v[0], "q": v[1:], "hose": ease(t, 7.6, 8.7), "mixer": 9.0 * (1 - ease(t, 4.2, 7.6))}
+    return {"drive": -11.0 * (1 - min(1.0, t / 1.7)) ** 2, "leg": ease(t, 1.7, 2.6), "beam": ease(t, 2.0, 2.9), "foot": ease(t, 2.6, 3.08), "turn": v[0], "q": v[1:], "hose": ease(t, 7.6, 8.7), "mixer": 16.0 * (1 - ease(t, 2.8, 8.4))}
 
 
 class Mover:
@@ -109,7 +109,7 @@ def bricks():
     t.links.new(add.outputs[0], com.inputs[0])
     t.links.new(sep.outputs["Z"], com.inputs[1])
     t.links.new(com.outputs[0], br.inputs["Vector"])
-    for k, x in (("Scale", 1.0), ("Brick Width", .25), ("Row Height", .085), ("Mortar Size", .008)):
+    for k, x in (("Scale", 1.0), ("Brick Width", .50), ("Row Height", .25), ("Mortar Size", .014)):
         br.inputs[k].default_value = x
     br.inputs["Color1"].default_value, br.inputs["Color2"].default_value, br.inputs["Mortar"].default_value = (.36, .13, .075, 1), (.46, .20, .12, 1), (.42, .40, .36, 1)
     t.links.new(br.outputs["Color"], p.inputs["Base Color"])
@@ -245,9 +245,11 @@ def frames():
             continue
         t = f / FPS
         pose(t)
-        near, wide = ease(t, 2.6, 4.9), ease(t, 4.7, 6.6)                                       # near the truck while the legs come out, further and higher for the arm
-        eye = Vector((tx + 15.0, 11.0, 5.0)).lerp(Vector((tx + 25.0, 12.0, 15.0)), near).lerp(Vector((tx + 26.0, 7.0, 18.0)), wide)
-        to = Vector((tx - 2.0, -1.0, 1.6)).lerp(Vector((tx - 2.5, -4.6, 8.8)), near).lerp(Vector((tx - 3.0, -8.4, 8.4)), wide)
+        near, wide = ease(t, 2.6, 4.9), ease(t, 4.5, 6.2)                                       # near the truck while the legs come out, further and higher for the arm
+        eye = Vector((tx + 15.0, 11.0, 5.0)).lerp(Vector((tx + 25.0, 12.0, 15.0)), near).lerp(Vector((tx + 28.5, 7.5, 19.0)), wide)
+        to = Vector((tx - 2.0, -1.0, 1.6)).lerp(Vector((tx - 2.5, -4.6, 8.8)), near).lerp(Vector((tx - 3.0, -8.6, 10.6)), wide)
+        over = ease(t, 7.3, 9.4)                                                                # and at last over the wall, where the hose comes down
+        eye, to = eye.lerp(Vector((tx + 23.0, -4.0, 24.0)), over), to.lerp(Vector((tx - 2.0, -11.5, 6.6)), over)
         cam.location, cam.data.lens = eye, 28.0 - 4.0 * wide
         cam.rotation_euler = (to - eye).to_track_quat("-Z", "Y").to_euler()
         r.filepath = path
