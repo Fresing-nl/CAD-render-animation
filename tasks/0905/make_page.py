@@ -59,7 +59,7 @@ body = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>090
 <p>Your own company's colours and logo (brand kit) are one of the twelve.</p>
 <h3>Other parts</h3>{grid(2, ("lamp", "Lamps: round – the standard"), ("au_lamp", "Lamps: slim"), ("coupling", "Buffers and screw coupling – the standard"), ("au_coupling", "Automatic coupler; both together is possible too"))}
 <p>Also to choose: number (typed, or counting up when several stand in a train), one or both pantographs up, plough, boxes on the roof and under the floor, dirt.</p>
-<h3>From all sides</h3>{grid(2, ("cab", "Cab from the corner"), ("face", "From the front"), ("rear", "The other end"), ("high", "From above"), ("low", "From a person's eye, close by"), ("roof", "Roof line"))}
+<h3>From all sides</h3>{grid(2, ("cab", "Cab from the corner"), ("face", "From the front"), ("rear", "The other end"), ("high", "From above"), ("low", "From a person's eye, close by"), ("panto_up", "One pantograph at the wire"))}
 <h3>Lamps on, and the lighter shapes</h3>{grid(2, ("d_corner_dusk", "Dusk, driving forward: three white"), ("d_rear_dusk", "Two red behind"), ("near_cab", "Normal shape, used from about 15 m"), ("light_corner", "Traffic shape, used from about 70 m"))}
 <label class="r">What should change?<input type="text" data-n="1"></label></section>
 <section class="d" id="d2"><label class="h"><input type="checkbox" value="container wagon"><h2>Container wagon with containers</h2></label>

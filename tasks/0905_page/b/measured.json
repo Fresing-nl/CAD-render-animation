@@ -121,7 +121,7 @@
     1500,
     2000
    ],
-   1966,
+   1965,
    0,
    "S",
    true
@@ -236,12 +236,12 @@
   ],
   [
    "Dark behind the grille",
-   127,
+   129,
    60
   ],
   [
    "Lamp behind its cover",
-   114,
+   116,
    40
   ],
   [
@@ -271,7 +271,7 @@
   ],
   [
    "Step in the frame",
-   185,
+   186,
    120
   ],
   [
@@ -293,6 +293,126 @@
    "Wheel behind the bogie frame",
    311,
    100
+  ]
+ ],
+ "wagon": [
+  [
+   "Length over buffers",
+   19740,
+   19742,
+   2,
+   "O",
+   true
+  ],
+  [
+   "Bogie middles apart",
+   14200,
+   14200,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Axles in a bogie apart",
+   1800,
+   1800,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Wheel",
+   920,
+   920,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Wheels, back to back",
+   1360,
+   1360,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Containers stand on, above the rail",
+   1155,
+   1155,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Frame between the buffer plates, length",
+   [
+    18400,
+    18600
+   ],
+   18500,
+   0,
+   "O",
+   true
+  ],
+  [
+   "Buffer middles above the rail",
+   1055,
+   1050,
+   -5,
+   "S",
+   true
+  ],
+  [
+   "40 ft container, length",
+   12192,
+   12192,
+   0,
+   "S",
+   true
+  ],
+  [
+   "20 ft container, length",
+   6058,
+   6058,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Container, width",
+   2438,
+   2438,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Container, height",
+   2591,
+   2591,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Pins for a 40 ft container, apart",
+   11985,
+   11985,
+   0,
+   "S",
+   true
+  ],
+  [
+   "Number on a container, height of a letter",
+   [
+    100,
+    9999
+   ],
+   131,
+   0,
+   "S",
+   true
   ]
  ]
 }

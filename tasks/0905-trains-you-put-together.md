@@ -73,7 +73,7 @@ The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by
 
 # 0905b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; from where: its row in `TASKS.md`) · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
+**Who:** worker · **Model:** Opus · effort High · **Status:** done 28 Dec 2026 · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
 
 Modern electric or diesel **goods locomotive**, then a **container wagon** with containers. Measured against drawings as 0883b's cabs (outline, windows, steps in depth), bogies with springs, dampers, brakes and pipes; couplings with their chain; roof gear with insulators. `TRAIN-WAY.md` = what c and d work by.
 
@@ -109,7 +109,7 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 - **Compared with photographs by a helper that did not build it** (ten differences on the wagon): 1 frame too shallow → 740 deep with a long bend · 2 bogie a clean box → a frame that hangs in one bend, pipe and clips · 3 too clean → a worn look to choose (dents: no) · 4 bogie in the wagon's
   red → dark · 5 springs one looks through → tight · 6 daylight below → the deeper frame hides it · 7 pins at even distances → where containers' feet are · 8 thin door seal, flat hinges → thicker, proud · 9 wire-thin step → grating, pole, bars under the buffers · 10 jagged smear on
   the buffer → an even dark face. Its drawing faults (print behind a rib, black squares at the doors, a handle in the buffer plate) are mended.
-- **Faults our own tests found:** the own logo stopped with an error; equal wagons in a train were written out one by one; pins that held nothing.
+- **Faults our own tests found:** the own logo stopped with an error; equal wagons in a train were written out one by one; pins that held nothing; number and mark half behind a bracket (now they look for a free place on every length of wagon; a test holds it).
 - **Open:** a train of equal wagons has equal containers (mixed ones: 0905c2). Letters on a container break up when seen along its folds, as on real ones. Trains are not in the vehicle window yet (drafts until 0905c, d): in the app one sees only the two new paint schemes, on trucks too.
 - **Runs:** see the end of this report. **Model · effort:** Opus · High: right; the session became very long.
 
