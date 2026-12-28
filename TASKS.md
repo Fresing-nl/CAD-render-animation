@@ -932,9 +932,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0927 | **Keep open: place many things without opening the window again** (owner 28 Dec) – one tick for every window things are placed from; clip for his OK | worker | Opus · Medium | **running** (28 Dec) – `claude/inspiring-euler-8pvms5`; clip for his OK before it queues | tasks/0927-keep-the-placing-window-open.md |
 | 0928 | **"Load above the ground" says the same with and without swing** (`tasks/0803b/REVIEW-2nd.md`: two cases where a red row goes away or appears) | worker | Opus · Medium | open – after 0852m and 0926 are on `main` (same file) | tasks/0928-the-ground-check-reads-loads-that-hang-still.md |
 | 0929 | **Heavy transporters: two under one load, also in reverse and on a ramp** (`tasks/0889c/REVIEW-2nd.md`) | worker | Opus · Medium | **running** (`claude/trusting-fermat-wrunxx`) | tasks/0929-two-transporters-one-load.md |
-| 0930 | **Mixed lifting sets: the reason is shown, old hangs are not green, the last limits** (`tasks/0926/REVIEW-2nd.md`) | worker | Opus · Medium | open – after 0852m and 0928 are on `main` (same file) | tasks/0930-mixed-sets-the-last-four.md |
+| 0930a | **Mixed lifting sets: copies of a spreader on the canvas, lengths in km** (points 3, 4 of `tasks/0926/REVIEW-2nd.md`'s rest) – the second AI's first build task | second AI | GPT-6 | **open – can start**; then the lead checks and queues | tasks/0930-mixed-sets-the-last-four.md |
+| 0930b | **Mixed lifting sets: the reason is shown, old hangs are not green, a hook in the picture** (points 1, 2, 5) | worker | Opus · Medium | open – after 0852m, 0928 and 0930a are on `main` (same files) | tasks/0930-mixed-sets-the-last-four.md |
 | 0931 | **Shuffle keeps what is yours: loads on a vehicle, small changes by hand** (`tasks/0836g/REVIEW-2nd.md`: a thing put on a trailer of a set is deleted) | worker | Opus · Medium | running (28 Dec, `claude/adoring-rubin-m9lv29`) | tasks/0931-shuffle-keeps-what-is-yours.md |
 | 0932 | **The vehicle window keeps its word: locks, several at once, changes that wait** (`tasks/0836g/REVIEW-2nd.md`) | worker | Opus · Medium | open – after 0883m and 0927 are on `main` (same files) | tasks/0932-the-vehicle-window-keeps-its-word.md |
+| 0933a | **Large review of what landed since 23 December: Digging and laying cable** (findings only) | second AI | GPT-6 | **open – can start, first** (needed by 30 Dec, evening) | tasks/0933-group-reviews.md |
+| 0933b | **Large review of what landed since 23 December: Lifting and cranes** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0933-group-reviews.md |
+| 0933c | **Large review of what landed since 23 December: Vehicles and driving** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0933-group-reviews.md |
+| 0933d | **Large review of what landed since 23 December: Film, time line, the rest** (findings only) | second AI | GPT-6 | **open – can start** | tasks/0933-group-reviews.md |
 
 ## Done
 
