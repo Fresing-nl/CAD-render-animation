@@ -35,7 +35,7 @@ def saved(addon, tmp_path_factory):
     for sid in ("crane", "linkage"):
         folder = tmp_path_factory.mktemp(sid)
         ts = tour.SETS[sid]
-        scene = tour._fresh(ts.models, str(folder))
+        scene = tour._fresh(ts.models, str(folder), ts.quality)
         ts.build(tour.Build(scene, str(folder), "0835f"))
         scene = bpy.context.scene
         animation.clear_keys(scene)

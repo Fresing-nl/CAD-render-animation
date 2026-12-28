@@ -231,7 +231,35 @@ def places(scene, t: Truck, W, skip, names_of) -> L.Heights:
     h.names = names
     h.own = shown(t.root)
     h.ground = ground
+    _thin(h, ground, t, W, reach)
     return h
+
+
+THIN = 300_000                      # edges: a denser shape is looked at by its surface alone
+
+
+def _thin(h, ground, t: Truck, W, reach) -> None:
+    """The edges of what stands round: a rail or a mirror between two looks down."""
+    inv = np.linalg.inv(np.array(W, float))
+    mid = np.array(W, float)[:2, 3]
+    if not len(ground.objs):
+        return
+    d = np.maximum(np.maximum(ground.lo[:, :2] - mid, mid - ground.hi[:, :2]), 0)
+    parts: dict = {}
+    for i in np.flatnonzero(np.hypot(d[:, 0], d[:, 1]) < reach).tolist():
+        ob, inst = ground.objs[i]
+        me, M = inst if inst is not None else (ob.data, ob.matrix_world)
+        if inst is None and (ob.type != "MESH" or len(ob.modifiers)) or not 0 < len(me.edges) <= THIN:
+            continue
+        if me.name not in parts:
+            co, E = np.empty(3 * len(me.vertices), "f4"), np.empty(2 * len(me.edges), "i4")
+            me.vertices.foreach_get("co", co)
+            me.edges.foreach_get("vertices", E)
+            parts[me.name] = co.reshape(-1, 3), E.reshape(-1, 2)
+        co, E = parts[me.name]
+        M = inv @ np.array(M, float)
+        P = co @ M[:3, :3].T + M[:3, 3]
+        h.edges(P[E[:, 0]], P[E[:, 1]], vehicles.of(ob) == t.root)
 
 
 def shown(ob) -> str:

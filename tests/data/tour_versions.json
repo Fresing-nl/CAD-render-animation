@@ -516,6 +516,11 @@
    "changed": "",
    "fp": "987230119fbfc1a3"
   },
+  "soil_look": {
+   "added": "0.2.698",
+   "changed": "",
+   "fp": "6d721b80fd68d2b8"
+  },
   "spool": {
    "added": "0.2.85",
    "changed": "0.2.652",
@@ -525,6 +530,11 @@
    "added": "0.2.657",
    "changed": "0.2.685",
    "fp": "e06638e24fb12a71"
+  },
+  "swashplate": {
+   "added": "0.2.699",
+   "changed": "",
+   "fp": "56c3b58664627646"
   },
   "swivel": {
    "added": "0.2.138",
@@ -615,6 +625,11 @@
    "added": "0.2.127",
    "changed": "0.2.682",
    "fp": "94e31f5afa701982"
+  },
+  "wading": {
+   "added": "0.2.698",
+   "changed": "",
+   "fp": "43ece4b625c20aa5"
   },
   "water": {
    "added": "0.2.619",

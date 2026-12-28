@@ -55,3 +55,33 @@ about 30 of them, and nobody asks to set them by hand. (Point 5, the user's own 
 - Gear: the slings lie on the thing for the whole film; the hook fetches the ring, the slings come tight, afterwards they stay on it. The pallet fork stands in the pallet with its eye up and is fetched the same way.
 - Loads swing with `core/swing.py`. Weight limits: the class (tonne-metres) divided by the reach, less with a long boom.
 
+
+## Report of 0897b (filled in by the chat that did the task)
+
+**Chat / date:** Claude Code on the web, 28 Dec 2026, branch `claude/bold-johnson-5qlsxu`. **Model · effort:** Opus · High, right for this (a solver, a new step kind, slings).
+
+**What changed**
+- 4 Motion > Truck crane > **Lift something…**: click the thing, click where it goes. The crane sets itself up, unfolds, fetches the slings, lifts up and over what stands in between, sets down and folds again. More clicks = more
+  things, one after another. A thing may go on the ground, a bed, another truck, a floor, on another thing.
+- One step per thing in 6 Animation (order, place, turn, height, speed, side, slings, weight, swing), one for folding; "Set up the crane" can be a step of its own.
+- Chains, straps and a pallet fork, picked by the thing's name and size or by hand. The load swings a little (Calm, Lively, off).
+- It says why something cannot be: too far, too near, too high, too heavy that far out (an estimate from the crane's class, said at the click and in the step), nothing free there, something over the thing, something in the way (by name),
+  no room for a leg, not over the cab, stands there already.
+- Works for the app's own trucks with a crane, all five sizes, behind the cab and at the rear. Test tour set, PC-check line, function entry, guide page with picture, 2 questions, search words.
+
+**Tested and measured** (web machine, 4 cores, no graphics card)
+- TESTER
+- The tour's two scenes: set down within 0 mm, always in the hook, the pallets 35 cm over the wall at the least, nothing passes through anything; PC-check line OK (23 s); Stop puts everything back.
+- Real app `tools/ui_test_truck_crane.py`: 14 of 14 (the clicks, a refusal, undo).
+- GitHub: RUNS
+
+**Subagents:** one, "independent crane solver tester" (did not write the code): random things and places, its own geometry checks, `tests/test_loader_crane_break.py`. It found: the hook grazing the boom's end when unfolding and at steep angles,
+memory running out for a lift to the same place, jumps at the start of a way and when folding, jerks at the way's corners, two sentences that contradicted themselves, a lively swing into a truck's side. All fixed; none of the author's tests had shown them.
+
+**Open points / follow-up tasks**
+- **Point 5 is not in** (a crane on the user's own truck model with joints): a task of its own.
+- **A grab and forks other than the pallet fork are not in**; the crane always works with its hook, whatever tool the truck was drawn with.
+- The clip's first scene is a small truck with the smallest crane: the van cranes are 0897a, not on `main` yet. 0897a changes `cranes/_shape.py` and `_numbers.py`: whoever lands second must see that every size it adds has a row in
+  `cranes/moving.py` `CLEAR` (`tests/test_loader_crane_move.py` measures it) and still cuts into its pieces.
+- Seen, not mine: on the m, l and xl crane, folded, the knuckle's cylinder stands a little inside the column and the lifting cylinder (as drawn since 0883j).
+- With a hook on it the outer boom goes no steeper than 21 – 35 degrees above level (the hook would touch the boom's end): a crane lifts a little less high than its bare boom reaches.

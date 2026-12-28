@@ -53,6 +53,10 @@ class Heights:
     who: np.ndarray
     names: list = field(default_factory=list)
     own: str = ""                                   # the truck's own name
+    # what is thinner than a cell (a rail, a mirror, a post): the highest edge over every cell, of the others and of its own truck. It counts for everything
+    # that goes past or over, not for where a thing is set down: that may be close beside its neighbour.
+    thin: np.ndarray | None = None
+    thin_own: np.ndarray | None = None
 
     @classmethod
     def flat(cls, z: float, reach: float, cell: float = .10) -> "Heights":
@@ -94,12 +98,27 @@ class Heights:
         up = inside & (top > z)
         z[up], who[up] = top, w
 
+    def edges(self, P, Q, own: bool) -> None:
+        """Lines (n, 3) to (n, 3) that stand there, so thin that a look down at every cell's middle may miss them."""
+        long = np.linalg.norm((Q - P)[:, :2], axis=1)
+        n = np.minimum(np.ceil(long / (.6 * self.cell)).astype(int), 4000) + 1
+        at = np.repeat(np.arange(len(P)), n)
+        k = np.arange(len(at)) - np.repeat(np.cumsum(n) - n, n)
+        A = P[at] + (Q - P)[at] * (k / np.maximum(n[at] - 1, 1))[:, None]
+        i, j, ok = self.index(A[:, 0], A[:, 1])
+        name = "thin_own" if own else "thin"
+        if getattr(self, name) is None:
+            setattr(self, name, np.full_like(self.z, -np.inf))
+        np.maximum.at(getattr(self, name), (i[ok], j[ok]), A[ok, 2])
+
     def wider(self, r: float) -> np.ndarray:
         """The heights with everything ``r`` wider on all sides."""
         return self._wide(max(0, int(math.ceil(r / self.cell - 1e-6))))
 
     def _wide(self, k: int) -> np.ndarray:
         z = self.z
+        for more in (self.thin, self.thin_own):
+            z = z if more is None else np.maximum(z, more)
         for axis in (0, 1):
             left = k
             step = 1
@@ -284,6 +303,8 @@ class Room:
             X = h.x0 + (np.arange(h.z.shape[0]) + .5) * h.cell
             own = (X > -.62 * c.S.room - more) & (X < -c.axis[0] + .25 + more)
             out.z[own[:, None] & (h.who == h.names.index(h.own))] = -c.frame_z
+            if h.thin_own is not None:
+                out.thin_own = np.where(own[:, None], -np.inf, h.thin_own)
         return replace(out, z=out.wider(wide))
 
     def need(self, xy, yaw, load: Load, near=True) -> np.ndarray:
@@ -565,6 +586,10 @@ def timed(f: Follow, way: Way, fps: float) -> np.ndarray:
         K = np.r_[0, np.linalg.norm(np.diff(P, 2, axis=0), axis=1), 0]
         K = np.maximum.reduce([K, np.r_[K[1:], 0], np.r_[0, K[:-1]]])
         v = np.minimum(v, np.sqrt(1.5 * PUSH * k * k / np.maximum(K, 1e-9)))
+        for q, top in ((f.slew, SPEED["slew"]), (f.a, SPEED["a"]), (f.b, SPEED["b"]), (f.ext, SPEED["ext"])):        # nor does a joint jerk
+            K = np.r_[0, np.abs(np.diff(q, 2)), 0]
+            K = np.maximum.reduce([K, np.r_[K[1:], 0], np.r_[0, K[:-1]]])
+            v = np.minimum(v, np.sqrt(top / .35 * k * k / np.maximum(K, 1e-9)))
     step = np.maximum(np.r_[ds, ds[-1:]], .02)
     acc = PUSH * k * k / step
     v2 = v * v
@@ -653,6 +678,16 @@ def go(c, room, row, to, load: Load, way: Way, fps, what, base=-np.inf, side="AU
 
 
 # ------------------------------------------------------------------------------------------------ unfolding
+def _leg_swing(c, heights, side: int, x: float) -> str:
+    """What stands where a leg swings along the truck, down or up again; "" = nothing."""
+    y1 = side * c.y_out - c.y_mid
+    wide = .13 * c.k + .08                                              # (half its plate, and a little)
+    X, Y = np.meshgrid(x + np.linspace(-wide, c.foot + .05, 14), y1 + np.linspace(-wide, wide, 5))     # it swings ahead
+    over = heights.at(X, Y) - (c.zc - np.sqrt(np.maximum((c.foot + .05) ** 2 - (X - x) ** 2, 0)) - .02)
+    q = np.unravel_index(int(np.argmax(over)), over.shape)
+    return heights.name(X[q], Y[q]) if over[q] > 0 else ""
+
+
 def _feet(c, room, heights) -> np.ndarray:
     """How far each foot goes down to the ground (right, left); a sentence when a leg has no room."""
     out = []
@@ -668,11 +703,9 @@ def _feet(c, room, heights) -> np.ndarray:
         if H.max() > c.zc - .22 * c.k:
             q = int(np.argmax(H))
             raise No(f"No room for the support leg on the {word}: {said(heights.name(X.ravel()[q], Y.ravel()[q]))} stands in its way")
-        d = np.arange(-c.foot, c.foot + 1e-6, .1)                       # the leg swings down along the truck
-        H = heights.at(x + d, np.full(len(d), y1))
-        if (H > c.zc - np.sqrt(np.maximum(c.foot ** 2 - d ** 2, 0)) - .02).any():
-            q = int(np.argmax(H))
-            raise No(f"No room for the support leg on the {word}: {said(heights.name(x + d[q], y1))} stands where it swings down")
+        by = _leg_swing(c, heights, side, x)
+        if by:
+            raise No(f"No room for the support leg on the {word}: {said(by)} stands where it swings down")
         X, Y = np.meshgrid(x + np.array([-.1, 0, .1]), y1 + np.array([-.1, 0, .1]))
         g = float(heights.at(X, Y).max())
         down = c.zc - g - .045 - c.foot
@@ -831,7 +864,8 @@ def _weight(c, t: Thing, to: Place, notes) -> None:
     most = c.S.main + c.longest
     if far <= most + 1 and t.kg > can:
         guess = " (a guess from its size: type its weight in the step)" if t.guessed else ""
-        raise No(f"Too heavy: '{t.name}' weighs about {_t(t.kg)}{guess}; at {far:.1f} m a crane of {c.tonne_m:g} tm lifts about {_t(can)} – {CLASS_WORDS}")
+        kg, most = (_t(t.kg), _t(can)) if _t(t.kg) != _t(can) else (f"{math.ceil(t.kg / 10) * 10:,} kg", f"{math.floor(can / 10) * 10:,} kg")
+        raise No(f"Too heavy: '{t.name}' weighs about {kg}{guess}; at {far:.1f} m a crane of {c.tonne_m:g} tm lifts about {most} – {CLASS_WORDS}")
     notes.append(f"About {_t(t.kg)} at {far:.1f} m; a crane of {c.tonne_m:g} tm lifts about {_t(can)} there: {CLASS_WORDS}")
 
 
@@ -849,6 +883,18 @@ def _free_above(room: Room, t: Thing, to: Place) -> None:
     there = np.array([[to.x, to.y]]), np.array([to.yaw])
     if room.need(*there, box, False)[0] > to.z + .06:
         raise No(f"No free place there: {said(room.highest(*there, box, False))} is in the way of '{t.name}', which comes down from above")
+    c, h = room.c, room.h.copy()
+    h.box(to.x, to.y, t.hx, t.hy, to.yaw, to.z + t.high, t.name)
+    for side, x, word in ((-1, c.front, "right"), (1, 0.0, "left")):
+        if _leg_swing(c, h, side, x) == t.name:
+            raise No(f"No free place there: '{t.name}' would stand where the support leg on the {word} folds up again")
+    if h.own in h.names:                                                # its own truck: a hand's breadth beside it, its sides are not as straight as the heights say
+        h = room.h.copy()
+        h.z[h.who != h.names.index(h.own)] = -np.inf
+        P = Load(t.hx + .08, t.hy + .08, 0, 0).points(step=.08)
+        cs, sn = math.cos(to.yaw), math.sin(to.yaw)
+        if h.at(to.x + P[:, 0] * cs - P[:, 1] * sn, to.y + P[:, 0] * sn + P[:, 1] * cs).max() > to.z + .10:
+            raise No(f"No free place there: '{t.name}' would touch the truck itself on its way down – a little farther from it")
 
 
 def _nearest(yaw: float, now: float, step: float) -> float:
@@ -954,9 +1000,13 @@ def _room_to_swing(room, st, t: Thing, S, rig, on, fps) -> np.ndarray:
     share[i] = np.minimum(1.0, np.maximum(free - .03, 0) / np.maximum(np.linalg.norm(st.lean[i], axis=1) * long, 1e-6))
     steep = np.maximum(room.c.up - st.b, 0)          # … and the hook past the boom's end
     share = np.minimum(share, steep / np.maximum(np.linalg.norm(st.lean, axis=1), 1e-6))
-    w = max(1, int(1.1 * fps))
-    least = np.min(np.lib.stride_tricks.sliding_window_view(np.pad(share, w, mode="edge"), 2 * w + 1), axis=1)
-    return np.convolve(np.pad(least, w, mode="edge"), np.ones(2 * w + 1) / (2 * w + 1), "valid")
+    return 1.0 - _early(1.0 - share, max(1, int(1.1 * fps)))
+
+
+def _early(x, w: int) -> np.ndarray:
+    """Every rise begins ``w`` frames early and every fall ends as late, both soft; never less than ``x``."""
+    most = np.max(np.lib.stride_tricks.sliding_window_view(np.pad(x, w, mode="edge"), 2 * w + 1), axis=1)
+    return np.convolve(np.pad(most, w, mode="edge"), np.ones(2 * w + 1) / (2 * w + 1), "valid")
 
 
 def _done(c, st: M.State, t: Thing, to: Place, marks, notes, ring, held, rig, far, way, fps, S, room) -> Motion:
@@ -976,6 +1026,7 @@ def _done(c, st: M.State, t: Thing, to: Place, marks, notes, ring, held, rig, fa
         hold = np.maximum(hold, np.convolve(np.r_[np.zeros(w), hands, np.zeros(w)], np.ones(w) / w, "same")[w:-w])
         lie = M.lying(st.b)
         hold = np.maximum(hold, np.clip(lie * 1.5, 0, 1))
+        hold = _early(hold, max(1, int(.4 * fps)))                      # a hand that takes hold takes its time, however fast the crane
         u = swing.shown(swing.solve(tip, long, fps, style, np.clip(hold, 0, 1)), style)
         free = 1.0 - np.clip(hold, 0, 1) ** 4                           # by hand means still
         quiet = _still_ends(n, fps) * np.clip(long / 1.2, .35, 1.0)     # a bare hook on its short links would rattle

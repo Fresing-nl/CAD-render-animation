@@ -51,7 +51,7 @@ def test_every_crane_unloads_its_bed(made, size, at):
     h = yard(c)
     x, y = bed(c)
     t = L.Thing("Pump", x, y, .35, .6, .4, 1.0, .2, 200)
-    to = L.Place(x * .3, 4.2, GROUND, 1.1)
+    to = L.Place(x * .3, 4.2 if size != "xl" else 5.0, GROUND, 1.1)          # (clear of where the leg folds up)
     m = L.lift(c, h, L.ready_row(c), t, to)
     end = m.load[-1] @ [t.x, t.y, t.z, 1.0]
     assert np.allclose(end[:3], [to.x, to.y, to.z], atol=.002)
@@ -190,3 +190,21 @@ def test_the_hook_stays_clear_of_the_boom_s_end():
             assert not H.at(st), (size, n)
         up = L.unfold(c, L.Room(c, yard(c)), L.Way(), 25.0, L.ready_row(c))
         assert not H.at(M.State(*(getattr(up, k)[::4] for k in M.FIELDS))), size
+
+
+def test_what_the_independent_tester_found():
+    """0897b: a place where the thing stands already ran out of memory, a leg folded up into the thing just set down, a thing scraped down the truck's own
+    side, "weighs 1.4 t … lifts 1.4 t"."""
+    c = M.crane_of(values("xl", "rear"))
+    h = yard(c)
+    x, y = bed(c)
+    t = L.Thing("Pump", x, y, .35, .6, .4, 1.0, .2, 200)
+    for to, words in ((L.Place(x, y, .35, .2), "Already there"), (L.Place(x * .3, 4.2, GROUND, 1.1), "support leg on the left folds up"),
+                      (L.Place(x, -c.y_mid + 1.25 + .47, GROUND, 0.0), "touch the truck itself")):
+        with pytest.raises(L.No, match=words):
+            L.lift(c, h, L.ready_row(c), t, to)
+    can = float(c.capacity(math.hypot(x, y)))
+    with pytest.raises(L.No) as no:
+        L.lift(c, h, L.ready_row(c), L.replace(t, kg=can + 12), L.Place(x * .3, 5.0, GROUND, 1.1))
+    a, b = [float(q.replace(",", "")) for q in __import__("re").findall(r"([\d.,]+) (?:kg|t)\b", str(no.value).split("; at")[0] + str(no.value).split("lifts")[1])]
+    assert a > b, str(no.value)
