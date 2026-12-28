@@ -30,7 +30,8 @@ def opened(v):
     return 1.0 if v.doors == "open" else 0.0
 
 
-INSIDE = ("LOCKER POST", "LOCKER SHELF", "SHUTTER GUIDE", "SHUTTER BOX", "SHUTTER BAR", "RACK POST", "RACK SHELF", "AIR BOTTLE", "GAS BOTTLE", "LADDER", "RACK RAIL", "RACK BAR", "RACK FOOT")
+INSIDE = ("LOCKER POST", "LOCKER SHELF", "SHUTTER GUIDE", "SHUTTER BOX", "SHUTTER BAR", "RACK POST", "RACK SHELF", "AIR BOTTLE", "GAS BOTTLE", "LADDER", "RACK RAIL", "RACK BAR", "RACK FOOT", "AWNING ARM", "AWNING JOINT", "RAIN GUTTER", "SUBFRAME", "MAST REST", "MAST FOOT",
+          "AWNING CLOTH INSIDE", "AWNING FRONT RAIL", "PIPE TUBE")
 
 
 def make(v):
@@ -142,7 +143,7 @@ def roof(b, v, g, open_):
             b.sheet("MAST FOOT", "black", rounded([(d0 - .08, z), (d0 + .08, z), (d0 + .05, h + .05), (d0 - .05, h + .05)], .02, 4), "side", q + s * .062 - .005, q + s * .062 + .005)
         long = min(2.2, L - 1.0)
         with b.move("light_mast", (d0, q, h), "y", 90.0, 90.0 * open_):
-            for k, r in enumerate((.050, .041, .033)):
+            for k, r in enumerate((.050, .041, .033) if b.near else (.050,)):
                 e = d0 + long + (.62 * long * open_ + .05 * (1 - open_)) * k
                 b.pipe("MAST TUBE", "alu", [(d0 if k == 0 else e - long * .9, q, h), (e, q, h)], r, 18)
                 b.lathe("MAST COLLAR", "black", [(0, -.03), (r + .010, -.03), (r + .010, .012), (0, .012)], (e, q, h), "x", 18)
