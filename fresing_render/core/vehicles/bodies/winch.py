@@ -78,8 +78,15 @@ def make(v):
     if v.canopy == "yes":
         cover(b, v, g, work)
     else:
-        b.beacon(.55, -.45, DECK + 1.24, "body_beacon")
-        b.work_lamp(g.hood + .03, .45, DECK + 1.10, "deck_work", both=True)
+        if v.drive == "truck":                                                                    # no hood to put the lamps on: a frame behind the cab
+            for s in (1, -1):
+                b.beam("LAMP FRAME", "chassis", (.05, s * 1.0, DECK), (.05, s * 1.0, DECK + 1.24), .06, .06, .006)
+            b.beam("LAMP FRAME", "chassis", (.05, -1.03, DECK + 1.21), (.05, 1.03, DECK + 1.21), .06, .06, .006)
+            b.beacon(.05, -.45, DECK + 1.24, "body_beacon")
+            b.work_lamp(.11, .75, DECK + 1.23, "deck_work", both=True)
+        else:
+            b.beacon(.55, -.45, DECK + 1.24, "body_beacon")
+            b.work_lamp(g.hood + .03, .45, DECK + 1.10, "deck_work", both=True)
     b.boxes = [((g.L, 2.46, .16), (-g.L / 2, 0, DECK - .06)), ((1.05, 1.6, 1.24), (-.62, 0, DECK + .62)), ((g.d1 - g.d2 + 2 * g.R, .7, 2 * g.R), (-(g.d1 + g.d2) / 2, 0, g.zc))]
     b.logo = [(s, -.62, DECK + .92, .74, .20, .805) for s in (1, -1)] if v.canopy == "no" else [(s, -g.L / 2, DECK + 1.05, .5 * g.L, .4, Y - .003) for s in (1, -1)]
     return b.done(1)
@@ -95,8 +102,8 @@ def deck(b, v, g):
     for d in (0, L - .05):
         b.box("EDGE BEAM", "body", (d, d + .05), (-y + .045, y - .045), (DECK - .120, DECK + .012), .010, 2)
     for a, e in ((.05, L - .06),):
-        b.chequer((a, e), (.90, y - .06), DECK, "deck_alu", .088, both=True)
-    b.chequer((g.d1 + g.R + .1, L - .06), (-.86, .86), DECK, "deck_alu", .088)
+        b.chequer((a, e), (.90, y - .06), DECK, "deck_alu", .105, both=True)
+    b.chequer((g.d1 + g.R + .1, L - .06), (-.86, .86), DECK, "deck_alu", .105)
     for d in np.arange(.55, L - .4, 1.1) if b.close else ():                                    # lashing rings let into the edge
         b.sheet("LASHING BOWL", "dark", rounded(rect(d - .055, DECK - .095, d + .055, DECK - .015, 0), .02, 3), "side", y - .001, y + .0012, both=True)
         b.pipe("LASHING RING", "galv", [(d - .035, y + .002, DECK - .035), (d - .030, y + .010, DECK - .080), (d + .030, y + .010, DECK - .080), (d + .035, y + .002, DECK - .035)], .007, 6, both=True)
@@ -272,7 +279,7 @@ def capstans(b, v, g, m):
                     prof += [(R + g.r * .75, c - p * .46), (R, c - g.r * .5), (R, c + g.r * .5), (R + g.r * .75, c + p * .46)] if b.close else [(R + g.r, c - p * .4), (R - g.r, c)]
             e = y + (n + (0 if k else 1)) * g.pitch
             prof += [(R + .035, e + .004), (R + .035, e + .016), (R * .80, e + .016), (R * .76, e - .05), (R * .30, e - .05), (R * .28, e + .03), (0, e + .03), (0, y - .016)]
-            b.lathe("CAPSTAN", "steel", [(r, a) for r, a in prof], (d, 0, z), "y", 18, angle=45)
+            b.lathe("CAPSTAN", "steel", [(r, a) for r, a in prof], (d, 0, z), "y", 16, angle=45)
             if b.near:                                                                           # its dish: ribs and the ring of bolts, so one sees it turn
                 for q in range(6):
                     t = math.pi * q / 3
@@ -285,7 +292,7 @@ def capstans(b, v, g, m):
     if v.guard == "yes" and b.near:
         with b.move("guard", ((g.d1 + g.d2) / 2, y1, DECK + .03), "x", -100.0, 0.0):
             inner = [tuple(c) for c in o]
-            b.full_of_holes("CAPSTAN GUARD", "yellow_hose", inner, "side", y1 - .0015, y1 + .0015, r=.025, pitch=.066, n=5)
+            b.full_of_holes("CAPSTAN GUARD", "yellow_hose", inner, "side", y1 - .0015, y1 + .0015, r=.027, pitch=.074, n=5)
             b.pipe("GUARD FRAME", "yellow_hose", [(p[0], y1, p[1]) for p in [*o, o[0]]], .011, 4)
         for d in (g.d2 - R - .05, g.d1 + R + .05):
             b.beam("GUARD STAY", "chassis", (d, yc, DECK + .10), (d, y1, DECK + .10), .035, .035, .004)
@@ -334,7 +341,7 @@ def rope(b, v, g, work):
     """One rope from the hook to the store."""
     y, d, zt = g.y0 - g.pitch / 2, g.dr, g.zr + g.Rs + g.r
     P = reeving(g, 9 if b.close else 5)
-    b.laid("ROPE", "wire_rope", P, g.r, strands=3, steps=3) if b.close else b.pipe("ROPE", "wire_rope", P[:: 1], g.r, 4) if b.near else None
+    b.laid("ROPE", "wire_rope", P, g.r, strands=3, steps=2.6) if b.close else b.pipe("ROPE", "wire_rope", P[:: 1], g.r, 4) if b.near else None
     yg, zg = slack(g)
     b.laid("SLACK ROPE", "wire_rope", [P[-1], (g.dg, yg, zg), (g.ds + .02, yg, g.zd + g.wound + g.r)], g.r)
     r, low = g.Rs + g.r, -v.frame_z + .04
@@ -444,12 +451,12 @@ def stand(b, v, g, m):
 
 def cable_roller(b, d, y, z, m):
     """A cable roller as it lies in the trench: a waisted roller between two loops of bent tube."""
-    b.lathe("CABLE ROLLER", "yellow_hose", [(0, -.085), (.062, -.085), (.062, -.078), (.030, -.03), (.028, 0), (.030, .03), (.062, .078), (.062, .085), (0, .085)], (d, y, z + .17), "y", 14, angle=50)
+    b.lathe("CABLE ROLLER", "yellow_hose", [(0, -.085), (.062, -.085), (.062, -.078), (.030, -.03), (.028, 0), (.030, .03), (.062, .078), (.062, .085), (0, .085)], (d, y, z + .17), "y", 9, angle=50)
     for s in (-1, 1):
-        b.pipe("ROLLER FRAME", "galv", [(d - .095, y + s * .10, z + .012), (d, y + s * .10, z + .17), (d + .095, y + s * .10, z + .012)], .010, 4, bend=.03)
+        b.pipe("ROLLER FRAME", "galv", [(d - .095, y + s * .10, z + .012), (d, y + s * .10, z + .17), (d + .095, y + s * .10, z + .012)], .010, -1 if b.close else 3)
     for q in (-.095, .095):
-        b.pipe("ROLLER FRAME", "galv", [(d + q, y - .10, z + .012), (d + q, y + .10, z + .012)], .010, 4)
-    b.pipe("ROLLER PIN", "steel", [(d, y - .108, z + .17), (d, y + .108, z + .17)], .008, 4)
+        b.pipe("ROLLER FRAME", "galv", [(d + q, y - .10, z + .012), (d + q, y + .10, z + .012)], .010, -1 if b.close else 3)
+    b.pipe("ROLLER PIN", "steel", [(d, y - .108, z + .17), (d, y + .108, z + .17)], .008, -1 if b.close else 3)
 
 
 # --------------------------------------------------------------------------------------------- under a cover

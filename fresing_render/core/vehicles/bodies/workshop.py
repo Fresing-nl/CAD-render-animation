@@ -381,7 +381,7 @@ def room(b, v, g, open_):
     # the door: a frame, the leaf with its own window, a handle one presses, hinges, steps that swing out
     f0, f1, zt = s0 + .045, s0 + dw + .045, FLOOR + 1.96
     b.sheet("DOOR FRAME", "alu", rect(s0, g.lo, s0 + dw + .09, zt + .02, 0), "side", y - .045, y + .006, holes=[rounded(rect(f0, g.lo + .025, f1, zt - .022, 0), .04, n)])
-    with b.move("side_door", (f0 + .004, y + .006, 1.2), "z", -170.0, -165.0 if open_ else 0.0):
+    with b.move("side_door", (f0 + .004, y + .006, 1.2), "z", -170.0, -98.0 if open_ else 0.0):
         lz = (FLOOR + 1.12, FLOOR + 1.72)
         light = rounded(rect(f0 + .16, lz[0], f1 - .16, lz[1], 0), .06, n)
         b.sheet("SIDE DOOR", "body", rounded(rect(f0 + .006, g.lo + .031, f1 - .006, zt - .028, 0), .036, n), "side", y - .036, y + .002, .004, holes=[light])
@@ -663,9 +663,9 @@ def reels(b, v, d0, d1, yb, yf, z0, z1):
         b.beam("REEL FRAME", "black", (d0, yf - .30, z), (d1, yf - .30, z), .05, .05, .004)
     for k in range(n):
         d = d0 + (k + .5) * w
-        b.hose_reel(d, yf - .24, top, .205, hose=("yellow_hose" if k == 0 else "rubber"), out=.62)
+        b.hose_reel(d, yf - .33, top, .205, hose=("yellow_hose" if k == 0 else "rubber"), out=.62)
         if k:
-            b.hose_reel(d - w / 2, yf - .24, z0 + .93, .165, hose="mark_green" if k == n - 1 else "rubber", out=.30)
+            b.hose_reel(d - w / 2, yf - .33, z0 + .93, .165, hose="mark_green" if k == n - 1 else "rubber", out=.30)
         b.gun(d, yf - .055, z0 + .50)
         b.box("NAME PLATE", "plate_white", (d - .055, d + .055), (yf - .001, yf + .002), (z0 + .075, z0 + .105), 0)
     b.sheet("REEL TRAY", "black", [(yf - .32, z0 + .06), (yf, z0 + .04), (yf, z0 + .15), (yf - .012, z0 + .15), (yf - .03, z0 + .07), (yf - .30, z0 + .09), (yf - .32, z0 + .34)], "front", d0, d1)
@@ -772,10 +772,10 @@ def cell_bins(b, v, d0, d1, yb, yf, z0, z1):
 def cell_reels(b, v, d0, d1, yb, yf, z0, z1):
     R = min(.20, (z1 - z0) * .24)
     n = min(3, max(1, int((d1 - d0) / .22)))
-    b.beam("REEL BAR", "galv", (d0 - .01, yf - .18, z1 - 2 * R - .19), (d1 + .01, yf - .18, z1 - 2 * R - .19), .04, .04, .003)
+    b.beam("REEL BAR", "galv", (d0 - .01, yf - .30, z1 - 2 * R - .19), (d1 + .01, yf - .30, z1 - 2 * R - .19), .04, .04, .003)
     for k in range(n):
         d = d0 + (d1 - d0) * (k + .5) / n
-        b.hose_reel(d, yf - .20, z1 - R - .115, R, .075, hose=("rubber", "box_blue", "yellow_hose")[k % 3], out=R * 2.0)
+        b.hose_reel(d, yf - .32, z1 - R - .115, R, .075, hose=("rubber", "box_blue", "yellow_hose")[k % 3], out=R * 2.0)
         b.gun(d, yf - .06, z0 + .28)
     b.box("DRIP TRAY", "galv", (d0, d1), (yb + .05, yf - .01), (z0, z0 + .05), .004)
 
