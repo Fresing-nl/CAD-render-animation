@@ -93,6 +93,7 @@ class Head(Module):
     """What a body ends in: a cab, a gangway, a nose. x = 0 where it meets the body, it stands out to +x; the rear one is turned."""
     kinds: tuple = ("rail_coach",)
     long: Callable = lambda v: 0.0      # metres it adds
+    over: Callable = lambda v: 0.0      # metres something on it stands above the body's roof
     says: tuple = ()                    # as ``Body.says``
     role = "head"
 

@@ -312,5 +312,5 @@ def cooler(s, c, v):
 
 COOLERS = Field("cooler", "On its roof", (Option("no", "Nothing"), Option("box", "Air conditioning")))
 MODULES = (
-    Head("loco_low", "Cab, flat, under a low round roof", head, version=1, says=("number", "name"), fields=(COOLERS,), weight=2, kinds=("rail_loco",), long=lambda v: LONG, mass=3.4, needs=(("box", "This cab needs a locomotive with one long box"),), asks=("wide", "floor", "high", "end")),
+    Head("loco_low", "Cab, flat, under a low round roof", head, version=1, says=("number", "name"), fields=(COOLERS,), weight=2, kinds=("rail_loco",), long=lambda v: LONG, over=lambda v: .32 if v.cooler == "box" else 0.0, mass=3.4, needs=(("box", "This cab needs a locomotive with one long box"),), asks=("wide", "floor", "high", "end")),
 )

@@ -612,6 +612,7 @@ class Layout:
     def outline(self, raised: bool = True) -> tuple:
         """(widest, highest) with what stands on it, metres. ``raised=False``: with its pantographs down."""
         wide, high = self.wide, max(self.high, self.floor)
+        high += max(float(self.mod[n].over(self.val(n, self.mod[n], end=e))) for n, e in (("head", "front"), ("tail", "rear")))        # a box on a cab's roof
         for p in self.puts:
             if p.field == "loads":
                 _l, w, h = p.module.size(p.v)

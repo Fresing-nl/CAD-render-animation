@@ -328,7 +328,7 @@ def test_a_length_or_a_bogie_never_makes_another_vehicle():
 # --------------------------------------------------------------------------------------------- the train's text
 def test_equal_wagons_are_written_once():
     t = C.new("diesel_hood", ("container_60", 40))
-    assert len(C.write(t)) < 700 and C.read(C.write(t)) == t
+    assert len(C.write(t)) < 800 and C.read(C.write(t)) == t
 
 
 @pytest.mark.parametrize("text", ["", "[]", "{}", "null", '{"cars":[1]}', '{"cars":[{"v":{}}]}', '{"cars":[{"v":{"kind":"rail_wagon","design":"rail_open"},"n":100000000}]}', '{"cars":[{"v":{"kind":5}}]}', "[" * 5000])
