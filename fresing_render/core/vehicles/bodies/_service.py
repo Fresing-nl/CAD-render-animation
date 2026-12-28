@@ -31,6 +31,17 @@ def evenly(P, step):
     return np.column_stack([np.interp(t, s, P[:, k]) for k in range(3)])
 
 
+WORKS = "works paint"                                                       # while a body is made: what may get a colour of its own (zone 6)
+
+
+def own_colour(m):
+    """The machine on the truck: painted as the body, or in the colour ``works`` of the paint says."""
+    for p in m.parts:
+        if p.mat == WORKS:
+            p.mat, p.zone = "body", 6
+    return m
+
+
 class Yard(Works):
     def done(self, zone=0):
         self.out = [p for p in self.out if len(p.T)]                    # a knob so small that nothing of it is left from far off
@@ -120,7 +131,7 @@ class Yard(Works):
                 self.sheet("DRUM FLANGE", "drum_wood", circle(0, 0, R, 26 if self.near else 10), "side", y + a, y + e, 0, holes=[circle(0, 0, .055, 8)])
             else:
                 m, half = 10, t / 2
-                disk = cross(circle(0, 0, R, 56)) - cross(circle(0, 0, .055, 14))
+                disk = cross(circle(0, 0, R, 84)) - cross(circle(0, 0, .055, 14))
                 for lay in (0, 1):                                                                # 0 = the inner layer, its boards upright; 1 = the outer one, lying
                     w0, w1 = sorted((s * (wide / 2 + half * lay), s * (wide / 2 + half * (lay + 1))))
                     b = 2 * R / m
@@ -134,7 +145,7 @@ class Yard(Works):
                 nails = [(r * math.cos(q), y + e if s > 0 else y + a, r * math.sin(q)) for r, k in ((R * .93, 30), (R * .72, 22), (c * 1.08, 16)) for q in 2 * math.pi * (np.arange(k) + .3) / k]
                 for p in nails:
                     self.sheet("NAIL", "rust", circle(p[0], p[2], .0085, 5), "side", p[1] - .003, p[1] + .003)
-                self.lathe("DRUM TYRE", "steel", [(R - .004, y + s * (wide / 2 + t * .30)), (R + .006, y + s * (wide / 2 + t * .30)), (R + .006, y + s * (wide / 2 + t * .72)), (R - .004, y + s * (wide / 2 + t * .72))], (0, 0, 0), "y", 26)
+                self.lathe("DRUM TYRE", "steel", [(R - .004, y + s * (wide / 2 + t * .30)), (R + .006, y + s * (wide / 2 + t * .30)), (R + .006, y + s * (wide / 2 + t * .72)), (R - .004, y + s * (wide / 2 + t * .72))], (0, 0, 0), "y", 42)
             f = s * (wide / 2 + t)
             if self.near:
                 self.sheet("DRUM HUB", "rust" if kind == "wood" else "steel", rounded(rect(-.14, -.14, .14, .14, 0), .03, 3), "side", y + min(f, f + s * .010), y + max(f, f + s * .010), holes=[circle(0, 0, .055, 14)])
@@ -309,6 +320,11 @@ class Yard(Works):
             self.lathe("HOSE STOP", "black", [(0, -.03), (.022, -.018), (.028, 0), (.022, .018), (0, .03)], (0, f + .058, -.085), "z", 6)
         Q = turn("z", 90) if turned else np.eye(3)
         self.out[n0:] = [p.moved(Q, (-d, y, z)) for p in self.out[n0:]]
+
+    def gland(self, d, y, z, axis="z", r=.017):
+        """Where a hose goes through a plate or into a block: its nut on a collar."""
+        if self.close:
+            self.lathe("HOSE FITTING", "steel", [(0, 0), (r * 1.5, 0), (r * 1.5, .008), (r, .009), (r, .030), (0, .030)], (d, y, z), axis, 5)
 
     def gun(self, d, y, z, meter=True, mat="steel"):
         """An oil gun hanging nose down: handle, trigger guard, the round meter, its bent spout."""

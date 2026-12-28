@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 from ..paint import Ready
 from ..truck_frame import Body, Field, Number, Option
-from ._service import SUB, Yard, circle, math, np, rect, rounded, turn
+from ._service import SUB, WORKS, Yard, own_colour, circle, math, np, rect, rounded, turn
 from ._special import BARE, floor
 
 DRUMS = {2.0: (1.00, .85), 2.2: (1.10, .90), 2.4: (1.20, .95), 2.6: (1.40, 1.05), 2.8: (1.60, 1.15)}      # flange: core, winding width (maker's list, rounded)
@@ -25,7 +25,7 @@ FRONT = .72                                                                # wha
 
 def swing(v, D):
     """The arms: pivot, length, the drum's place on the truck and behind it."""
-    dp, zp = v.length - .30, DECK + .26
+    dp, zp = v.length - .30, DECK + .42
     zc, low = DECK + .08 + D / 2, -(v.frame_z or .85) + D / 2
     out = v.length + .10 + D / 2 - dp                                        # behind the truck it stands clear of the rear beam
     far = math.hypot(out, low - zp)
@@ -33,6 +33,23 @@ def swing(v, D):
     dc = dp - math.sqrt(far * far - (zc - zp) ** 2)
     a0, a1 = math.atan2(zc - zp, dc - dp), math.atan2(low - zp, out)
     return SimpleNamespace(dp=dp, zp=zp, far=far, dc=dc, zc=zc, low=low, dl=dp + out, angle=math.degrees(a0 - a1))
+
+
+# The crank that swings the arms, seen from an arm's pivot (to the rear, up): a ram on a rocker, the rocker's end joined to the arm by a link, as at a digger's bucket. One ram straight
+# on the arm has no lever left when it must swing 130 degrees; this one keeps a fifth of the load's own lever everywhere (searched for over drums of 2.0 - 2.6 m, frames .83 - 1.05 m high).
+LUG, BETA, ROCKER_AT, ROCKER, LINK, RAM_AT = .35, -1.6, (-.158, .254), .60, .291, (-2.0, -.177)
+
+
+def crank(s, now):
+    """Where the arm's lug pin and the pin between rocker, link and ram stand with the arms ``now`` degrees round; (d, z) of the body."""
+    a = math.atan2(s.zc - s.zp, s.dc - s.dp) + math.radians(now)
+    o = np.array([s.dp, s.zp])
+    A, Q = o + LUG * np.array([math.cos(a + BETA), math.sin(a + BETA)]), o + ROCKER_AT
+    u = A - Q
+    n = float(np.hypot(*u))
+    p = (n * n + ROCKER ** 2 - LINK ** 2) / (2 * n)
+    u /= n
+    return A, Q + u * p - np.array([-u[1], u[0]]) * math.sqrt(max(0.0, ROCKER ** 2 - p * p)), Q, o + RAM_AT
 
 
 def turned(v, s):
@@ -61,8 +78,13 @@ def shape(v):
     return SimpleNamespace(L=L, D=D, core=core, wide=wide, zc=zc, places=at, at=stands, swing=s, half=wide / 2 + (.07 if v.flange == "wood" else .045), cable=CABLES[v.cable], n=n)
 
 
+def way(v):
+    """A drum turns so that its cable runs off to the rear."""
+    return 360.0 if v.off == "bottom" else -360.0
+
+
 def look(v):
-    return {"body": "body", "yellow": "yellow_hose", "orange": "orange_plate", "blue": "box_blue", "grey": "machine_grey"}[v.machine]
+    return {"body": WORKS, "yellow": "yellow_hose", "orange": "orange_plate", "blue": "box_blue", "grey": "machine_grey"}[v.machine]
 
 
 def make(v):
@@ -74,7 +96,7 @@ def make(v):
     if v.holds in ("rollers", "stands"):
         tail(b, v, g, m)
     b.boxes = [((g.L, 2 * Y, .16), (-g.L / 2, 0, DECK - .07)), *(((g.D * .9, g.wide, g.D * .9), (-d, 0, g.zc)) for d in g.at[:3])]
-    return b.done(1)
+    return own_colour(b.done(1))
 
 
 # --------------------------------------------------------------------------------------------- what stands on every one of them
@@ -186,19 +208,23 @@ def arms(b, v, g, m):
     for k, d in enumerate(g.places[:-1]):
         if v.carries == "full":
             block(b, v, g, k, d, m)
-    # ---- the arms' own frame: two beams on the deck, the pivots at its end, rests the drum lies on while driving
-    y0, y1 = y - .075, y + .075
-    b.box_beam("ARM FRAME", m, [(s.dp - 1.75, DECK), (s.dp + .22, DECK), (s.dp + .16, s.zp + .11), (s.dp - .14, s.zp + .11), (s.dp - .34, DECK + .15), (s.dp - 1.75, DECK + .13)], y1 + .005, y1 + .085, both=True)
+    # ---- their frame: inside each arm a bracket for its pivot, outside a beam with the ram's foot in front and a tower for the rocker
+    y0, y1, (A, T, Q, foot) = y - .145, y + .245, crank(s, now)
+    n = 4 if b.close else 1
+    b.sheet("ARM BRACKET", m, rounded([(s.dp - .46, DECK), (s.dp + .24, DECK), (s.dp + .13, s.zp + .08), (s.dp + .02, s.zp + .13), (s.dp - .34, s.zp + .22), (s.dp - .42, s.zp + .10)], .05, n), "side", y0, y0 + .070, .004, both=True)
+    o = [(foot[0] - .14, DECK), (s.dp + .22, DECK), (s.dp + .16, DECK + .20), (Q[0] + .10, Q[1] + .05), (Q[0] + .02, Q[1] + .11), (Q[0] - .09, Q[1] + .06), (Q[0] - .30, DECK + .17), (foot[0] + .20, DECK + .15), (foot[0] + .07, foot[1] + .07), (foot[0] - .07, foot[1] + .07)]
+    b.box_beam("ARM FRAME", m, rounded(o, .04, n), y1, y1 + .06, both=True)
     if b.near:
-        b.box("ARM FRAME CROSS", m, (s.dp - .06, s.dp + .10), (-y0, y0), (DECK, DECK + .10), .008)
-        for q in np.linspace(s.dp - 1.6, s.dp + .1, 5):
-            b.bolts([(q, y1 + .11, DECK + .012)], "z", .014, both=True)
-        b.box("ARM FRAME FOOT", m, (s.dp - 1.78, s.dp + .24), (y1 - .01, y1 + .13), (DECK, DECK + .012), 0, both=True)
+        b.box("ARM FRAME CROSS", m, (s.dp - .06, s.dp + .10), (-y0, y0), (DECK, DECK + .08), .008)
+        b.box("ARM FRAME FOOT", m, (foot[0] - .16, s.dp + .24), (y1 - .02, y1 + .11), (DECK, DECK + .012), 0, both=True)
+        b.bolts([(q, y1 + .088, DECK + .012) for q in np.linspace(foot[0], s.dp + .12, 6)], "z", .014, both=True)
+        for q in (foot, Q):
+            b.lathe("PIN BOSS", "steel", [(0, 0), (.055, 0), (.055, .018), (.030, .020), (.030, .030), (0, .030)], (q[0], y1 + .058, q[1]), "y", 14, both=True)
     for q in (-1, 1):                                                                                 # the rests
         w = .30 * D * q
         z = s.zc - math.sqrt((D / 2 + .012) ** 2 - w * w)
-        b.sheet("DRUM REST", "chassis", [(s.dc + w - q * .10, DECK), (s.dc + w + q * .12, DECK), (s.dc + w + q * .10, z + .075), (s.dc + w - q * .07, z - .022)], "side", g.half - .12, g.half + .04, both=True)
-        b.beam("REST RUBBER", "rubber", (s.dc + w - q * .06, g.half - .04, z - .014), (s.dc + w + q * .10, g.half - .04, z + .086), .15, .018, 0, both=True)
+        b.sheet("DRUM REST", "chassis", [(s.dc + w - q * .10, DECK), (s.dc + w + q * .12, DECK), (s.dc + w + q * .10, z + .052), (s.dc + w - q * .07, z - .045)], "side", g.half - .12, g.half + .04, both=True)
+        b.beam("REST RUBBER", "rubber", (s.dc + w - q * .06, g.half - .04, z - .036), (s.dc + w + q * .10, g.half - .04, z + .062), .15, .018, 0, both=True)
     # ---- the arms, drawn on the truck, turned to where they are now
     with b.move("arms_1", (s.dp, 0, s.zp), "y", -s.angle, now):
         u = np.array([s.dc - s.dp, s.zc - s.zp]) / s.far
@@ -206,19 +232,23 @@ def arms(b, v, g, m):
         n = n if n[1] < 0 else -n
         at = lambda a, c: tuple(np.array([s.dp, s.zp]) + u * a + n * c)                                # noqa: E731
         F = s.far
-        o = [at(-.12, -.10), at(.25, -.13), at(F - .30, -.095), at(F + .04, -.10), at(F + .13, -.055), at(F + .13, .045), at(F + .02, .13), at(F - .28, .105), at(.30, .17), at(-.06, .13)]
-        o = rounded(o, .04, 3 if b.close else 1)
-        b.box_beam("DRUM ARM", m, [tuple(p) for p in o], y - .050, y + .050, .010, .010, both=True)
-        lug = np.array([math.cos(math.atan2(u[1], u[0]) + math.radians(27)), math.sin(math.atan2(u[1], u[0]) + math.radians(27))]) * .40
-        q = (s.dp + lug[0], s.zp + lug[1])
-        b.sheet("ARM LUG", m, rounded([at(-.02, .02), (q[0] - .05, q[1] - .05), (q[0] + .03, q[1] + .06), at(.62, -.05)], .03, 3 if b.close else 1), "side", y + .052, y + .072, .002, both=True)
-        b.lathe("ARM PIVOT", "steel", [(0, -.075), (.055, -.075), (.055, .115), (.035, .118), (.035, .135), (0, .135)], (s.dp, y, s.zp), "y", 18, both=True)
-        b.lathe("SHAFT CUP", "castiron", [(.047, -.062), (.095, -.062), (.095, .062), (.047, .062), (.047, -.062)], (s.dc, y, s.zc), "y", 22, both=True)
-        c = at(F + .02, -.12)
-        b.box("SHAFT CATCH", "red_hose", (c[0] - .055, c[0] + .055), (y - .035, y + .035), (c[1] - .012, c[1] + .030), .006, both=True)
-        b.pipe("CATCH PIN", "steel", [(c[0], y - .07, c[1] + .01), (c[0], y + .07, c[1] + .01)], .010, 8, both=True) if b.near else None
+        o = [at(-.10, -.09), at(.25, -.13), at(F - .30, -.095), at(F - .06, -.09), at(F - .06, .09), at(F - .28, .105), at(.30, .17), at(-.06, .12)]
+        b.box_beam("DRUM ARM", m, rounded(o, .04, 3 if b.close else 1), y - .050, y + .050, .010, .010, both=True)
+        # its head: a casting with an open cup; the shaft lies in it when the arms come up under it, the catch goes over
+        w = .049
+        slot = [at(F + w * math.cos(k), w * math.sin(k)) for k in np.linspace(math.pi, 2 * math.pi, 9 if b.close else 5)]
+        head = [at(F + .13, -.055), at(F + .13, .045), at(F + .115, .120), at(F + w, .125), *slot[::-1], at(F - w, .125), at(F - .13, .120), at(F - .20, .085), at(F - .20, -.085), at(F + .05, -.110)]
+        b.sheet("SHAFT CUP", "castiron", head, "side", y - .066, y + .066, .004, both=True)
+        p, q = at(F - .10, .098), at(F + .10, .098)
+        b.beam("SHAFT CATCH", "red_hose", (p[0], y, p[1]), (q[0], y, q[1]), .150, .034, .005, both=True)
+        b.pipe("CATCH PIN", "steel", [(p[0], y - .085, p[1]), (p[0], y + .085, p[1])], .011, 8, both=True) if b.near else None
+        A0 = crank(s, 0.0)[0]
+        o = at(.60, .03)
+        k = np.array([A0[0] - s.dp, A0[1] - s.zp]) / LUG
+        b.sheet("ARM LUG", m, rounded([at(.02, -.07), tuple(A0 + k * .055 - u * .055), tuple(A0 + k * .055 + u * .055), at(.60, -.02), o, at(-.07, .05)], .035, 3 if b.close else 1), "side", y + .050, y + .072, .002, both=True)
+        b.lathe("ARM PIVOT", "steel", [(0, -.165), (.060, -.165), (.060, .074), (0, .074)], (s.dp, y, s.zp), "y", 18, both=True)
         if held:
-            with b.move("drum_1", (s.dc, 0, s.zc), "y", 360.0, 0.0):
+            with b.move("drum_1", (s.dc, 0, s.zc), "y", way(v), 0.0):
                 one_drum(b, v, g, 0, s.dc, s.zc)
                 shaft(b, s.dc, s.zc, g.half, y + .10, m)
                 b.lathe("BRAKE DISC", "steel", [(0, 0), (.17, 0), (.17, .012), (0, .012)], (s.dc, y + .105, s.zc), "y", 26)
@@ -228,18 +258,31 @@ def arms(b, v, g, m):
             b.pipe("DRUM SHAFT", "steel", [(s.dc, -y - .10, s.zc), (s.dc, y + .10, s.zc)], .045, 16)
         if b.close:                                                                                     # the motor's hoses along the arm, in clips
             for w in (-.02, .02):
-                b.hose([(s.dc, -y - .17, s.zc - .09), (*[at(F - .25, .03 + w)[0]], -y - .075, at(F - .25, .03 + w)[1]), (at(F * .5, .02 + w)[0], -y - .065, at(F * .5, .02 + w)[1]), (at(.10, w)[0], -y - .075, at(.10, w)[1])], .010)
-            for a in (.3, .55, .75):
+                b.hose([(s.dc + w, -y - .175, s.zc - .115), (at(F - .26, .03 + w)[0], -y - .090, at(F - .26, .03 + w)[1]), (at(F * .62, .02 + w)[0], -y - .066, at(F * .62, .02 + w)[1]), (at(F * .52, -.05 + w)[0], -y - .060, at(F * .52, -.05 + w)[1]),
+                        (at(F * .45, -.135)[0] + w, -y, at(F * .45, -.135)[1]), (at(F * .36, -.04 + w)[0], -y + .066, at(F * .36, -.04 + w)[1]), (at(.42, w)[0], -y + .064, at(.42, w)[1])], .010)
+                q = at(.38, w)
+                b.lathe("HOSE FITTING", "steel", [(0, 0), (.017, 0), (.017, .03), (0, .03)], (q[0], -y + .050, q[1]), "y", 6)
+            for a in (.62, .76):
                 p = at(F * a, .02)
                 b.box("HOSE CLIP", "galv", (p[0] - .015, p[0] + .015), (-y - .080, -y - .050), (p[1] - .045, p[1] + .045), .002)
-    # ---- a ram each, from the deck beam to the arm's lug as it stands now
-    t = math.radians(now)
-    q = (s.dp + lug[0] * math.cos(t) - lug[1] * math.sin(t), s.zp + lug[1] * math.cos(t) + lug[0] * math.sin(t))
-    foot = (s.dp - 1.62, DECK + .20)
-    long = math.hypot(q[0] - foot[0], q[1] - foot[1])
-    b.ram((foot[0], y + .012 + .11, foot[1]), (q[0], y + .012 + .11, q[1]), .055, max(.12, min(.60, (long - 1.15) / long + .10)), "black", both=True)
-    b.pipe("RAM PIN", "steel", [(q[0], y + .05, q[1]), (q[0], y + .19, q[1])], .024, 10, both=True)
-    b.sheet("RAM FOOT", m, rounded([(foot[0] - .10, DECK), (foot[0] + .12, DECK), (foot[0] + .05, foot[1] + .055), (foot[0] - .05, foot[1] + .055)], .02, 2), "side", y + .185, y + .200, both=True)
+    # ---- link, rocker and ram on both sides, as they stand now; the pin that locks the arms on the road
+    def strap(name, p, q, c0, c1, w):
+        p, q = np.array(p), np.array(q)
+        k = (q - p) / np.linalg.norm(q - p)
+        t0 = math.atan2(k[1], k[0])
+        e = 7 if b.close else 3
+        o = [tuple(q + w * np.array([math.cos(t0 + c), math.sin(t0 + c)])) for c in np.linspace(-math.pi / 2, math.pi / 2, e)] + [tuple(p + w * np.array([math.cos(t0 + c), math.sin(t0 + c)])) for c in np.linspace(math.pi / 2, 1.5 * math.pi, e)]
+        b.sheet(name, m, o, "side", c0, c1, .003, both=True)
+    strap("ARM LINK", A, T, y + .076, y + .100, .052)
+    strap("ARM ROCKER", Q, T, y + .214, y + .240, .060)
+    long = float(np.hypot(*(T - foot)))
+    b.ram((foot[0], y + .157, foot[1]), (T[0], y + .157, T[1]), .055, max(.10, min(.62, (long - 1.05) / long)), "black", both=True)
+    for q, a, e in ((A, .046, .104), (T, .072, .246), (Q, .208, .25), (foot, .10, .25)):
+        b.pipe("ARM PIN", "steel", [(q[0], y + a, q[1]), (q[0], y + e, q[1])], .026, 10, both=True)
+    if now == 0 and b.near:
+        q = np.array([s.dp, s.zp]) + np.array([s.dc - s.dp, s.zc - s.zp]) / s.far * .22
+        b.pipe("LOCKING PIN", "red_hose", [(q[0], y - .180, q[1]), (q[0], y + .02, q[1])], .016, 8, both=True)
+        b.lathe("LOCKING PIN", "red_hose", [(.020, -.005), (.034, -.005), (.034, .005), (.020, .005), (.020, -.005)], (q[0], y - .195, q[1]), "y", 14, both=True)
     if held and v.pose == "work" and v.wound == "cable":
         p = turn("y", now) @ np.array([-(s.dc - s.dp), 0, s.zc - s.zp])
         run_off(b, v, g, s.dp - p[0], s.zp + p[2], 0, None)
@@ -260,7 +303,8 @@ def run_off(b, v, g, d, z, k, over):
     touch = (d + r * math.cos(a), z + r * math.sin(a))
     pts = [(d + r * math.cos(a + q), y, z + r * math.sin(a + q)) for q in ((.5, .25) if up else (-.5, -.25))] + [(touch[0], y, touch[1])]
     # from where it is held on: one easy curve down to the ground, no tighter than such a cable may be bent
-    a, e = (np.array([aim[0], y * .5, aim[1]]), np.array([aim[0] + 3.6, 0, ground])) if over else (np.array([(touch[0] * .45 + aim[0] * .55), y * .8, touch[1] * .45 + aim[1] * .55]), np.array([aim[0] + .9, y * .4, ground]))
+    k = max(1.0, g.cable / .055)
+    a, e = (np.array([aim[0], y * .5, aim[1]]), np.array([aim[0] + 3.6 * k, 0, ground])) if over else (np.array([(touch[0] * .45 + aim[0] * .55), y * .8, touch[1] * .45 + aim[1] * .55]), np.array([aim[0] + .9 * k, y * .4, ground]))
     u = np.array([aim[0] - touch[0], 0, aim[1] - touch[1]])
     u *= 1.15 * (e[0] - a[0]) / u[0]
     w = np.array([1.25 * (e[0] - a[0]), 0, 0])
@@ -282,7 +326,7 @@ def rollers(b, v, g, m):
         full = d in g.at
         for q in (-1, 1):
             x = d + q * w
-            with b.move(f"rollers_{2 * k + (2 if q > 0 else 1)}", (x, 0, z), "y", 360.0, 0.0):
+            with b.move(f"rollers_{2 * k + (2 if q > 0 else 1)}", (x, 0, z), "y", -way(v), 0.0):
                 b.pipe("ROLLER SHAFT", "steel", [(x, -g.half - .20, z), (x, g.half + .20, z)], .030, 12)
                 b.lathe("DRUM ROLLER", "rubber", [(0, -.085), (.045, -.085), (.045, -.075), (r * .93, -.075), (r, -.062), (r, .062), (r * .93, .075), (.045, .075), (.045, .085), (0, .085)], (x, g.half - .035, z), "y", 22, both=True)
             for s in (g.half - .16, g.half + .10):
@@ -294,9 +338,11 @@ def rollers(b, v, g, m):
         b.box("ROLLER FRAME BEAM", m, (d - w - .20, d + w + .20), (g.half - .17, g.half + .11), (DECK, DECK + .030), .004, both=True)
         x = d + w
         b.lathe("DRIVE MOTOR", "black", [(0, 0), (.080, 0), (.080, .05), (.062, .06), (.062, .20), (0, .20)], (x, g.half + .115, z), "y", 18)
+        for c in (-.03, .03):
+            b.hose([(x + c, g.half + .30, z - .05), (x + c, g.half + .31, DECK + .05), (x - .2, min(Y - .12, g.half + .40) + c, DECK + .02), (d - g.D * .5, min(Y - .12, g.half + .40) + c, DECK + .015), (.62, 1.02 + c, DECK + .04)], .010)
         b.sheet("BRAKE COVER", "red_hose", circle(x, z, .085, 20 if b.close else 8), "side", -g.half - .24, -g.half - .12, .006)
         if full:
-            with b.move(f"drum_{k + 1}", (d, 0, g.zc), "y", 360.0, 0.0):
+            with b.move(f"drum_{k + 1}", (d, 0, g.zc), "y", way(v), 0.0):
                 one_drum(b, v, g, k, d, g.zc)
             if v.pose == "road":
                 lash(b, g, d)
@@ -314,7 +360,7 @@ def tail(b, v, g, m):
     b.beam("ROLLER POST", m, (d, y, DECK), (d, y, z + .46), .09, .09, .008, both=True)
     b.box("ROLLER POST FOOT", m, (d - .10, d + .10), (y - .10, y + .10), (DECK, DECK + .014), .003, both=True)
     b.beam("ROLLER BAR", m, (d, -y, z + .46), (d, y, z + .46), .07, .07, .008)
-    with b.move("tail_roller", (d, 0, z), "y", 360.0, 0.0):
+    with b.move("tail_roller", (d, 0, z), "y", -360.0, 0.0):
         b.lathe("TAIL ROLLER", "galv", [(0, -.66), (.030, -.66), (.030, -.63), (.055, -.63), (.055, .63), (.030, .63), (.030, .66), (0, .66)], (d, 0, z), "y", 20)
     for s in (1, -1) if b.near else ():
         b.box("ROLLER BEARING", "castiron", (d - .05, d + .05), (s * .70 - .035, s * .70 + .035), (z - .05, z + .05), .008)
@@ -339,7 +385,7 @@ def stands(b, v, g, m):
             b.bolts([(d + p, s * y + q, DECK + .016) for p in (-.5, -.17, .17, .5) for q in (-.065, .065)], "z", .013)
             b.box("SHAFT CATCH", "red_hose", (d - .10, d + .10), (s * y - .030, s * y + .030), (zc + .050, zc + .075), .006) if full else None
         if full:
-            with b.move(f"drum_{k + 1}", (d, 0, zc), "y", 360.0, 0.0):
+            with b.move(f"drum_{k + 1}", (d, 0, zc), "y", way(v), 0.0):
                 one_drum(b, v, g, k, d, zc)
                 shaft(b, d, zc, g.half, y + .13, m)
                 b.lathe("BRAKE DISC", "steel", [(0, 0), (.19, 0), (.19, .014), (0, .014)], (d, y + .115, zc), "y", 28)
@@ -393,6 +439,17 @@ def lash(b, g, d):
 
 
 # --------------------------------------------------------------------------------------------- what it says of itself
+def check(v, lay):
+    """An arm has no roller at its tail; a drum needs the room for itself."""
+    if v.holds == "arms" and v.off == "bottom":
+        return (("Cable from the drum's underside needs the roller at the tail: take driven rollers or stands", ("body_holds", "body_off")),)
+    D, L = v.drum or 2.2, v.length
+    need = FRONT + .42 + D - .06 if v.holds in ("rollers", "stands") else D + 1.0
+    if L < need:
+        return ((f"Drums of {D:.2f} m need a body of {need:.2f} m", ("body_drum", "body_length")),)
+    return ()
+
+
 def floors(v):
     L = v.length
     return [floor(DECK, FRONT, L - .30, 2.36, [(d, s * .43, 6.0) for d in (.30 * L, .75 * L) for s in (1, -1)], 5.0)]
@@ -426,4 +483,4 @@ MODULE = Body("cable_drums", "Cable-drum carrier", make, weight=0, version=2, le
                       Field("machine", "Colour of what holds them", (O("grey", "Light grey", 5), O("body", "As the truck", 4), O("yellow", "Yellow", 3), O("orange", "Orange", 2), O("blue", "Blue", 2))),
                       Field("used", "Mud and weather", (O("worked", "Some", 6), O("new", "None: new", 3), O("dirty", "Much", 2))),
                       Field("pose", "Now", (O("road", "On the road", 9), O("work", "Paying out", 0), O("lift", "Arms down, taking a drum", 0)))),
-              standing=lambda v: v.pose != "road", mass=lambda v: 1.1 + .28 * v.bed, asks=("bed", "frame_z"), ready=READY)
+              standing=lambda v: v.pose != "road", mass=lambda v: 1.1 + .28 * v.bed, asks=("bed", "frame_z"), check=check, painted={"works": "What holds the drums"}, ready=READY)

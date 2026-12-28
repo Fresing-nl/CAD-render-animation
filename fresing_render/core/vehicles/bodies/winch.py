@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from ..paint import Ready
 from ..truck_frame import Body, Field, Number, Option
-from ._service import SUB, Yard, circle, math, np, rect, rounded, turn
+from ._service import SUB, WORKS, Yard, own_colour, circle, math, np, rect, rounded, turn
 from ._special import floor, rails_strong
 
 DECK = SUB + .12
@@ -26,24 +26,30 @@ def shape(v):
     turns = 5 if F < 50 else 6 if F < 100 else 7
     pitch = dia + .012
     two = v.stores == "two"
-    wide, gap = (.50, .30) if two else (.86, 0)
-    ys = (-(wide + gap) / 2, (wide + gap) / 2) if two else (0.0,)
-    # layers: what the metres need on this drum
-    core, left, r = .23, float(v.rope or 500) / len(ys), .23
-    n = int((wide - .01) / (dia * 1.02))
-    while left > 0:
-        left -= n * 2 * math.pi * (r + dia / 2)
-        r += dia * .90
-    flange = max(.44, r + .06)
-    hood = 1.16
-    ds = hood + .08 + flange
-    dg = ds + flange + .15
-    d2 = dg + .16 + R
-    d1 = d2 + 2 * R + .16
+    mid = -.04 + turns * pitch / 2                                                                # the store stands where the rope leaves the front capstan, so it fans out to both sides alike
+    core, dr = .23, L - .36
+    for wide in (.34, .42, .50) if two else (.62, .70, .78, .86):                               # as narrow as the length allows: the rope then comes to its drum straighter
+        ys = (mid - (wide + .20) / 2, mid + (wide + .20) / 2) if two else (mid,)
+        left, r = float(v.rope or 500) / len(ys), core                                          # layers: what the metres need on this drum
+        n = int((wide - .01) / (dia * 1.02))
+        while left > 0:
+            left -= n * 2 * math.pi * (r + dia / 2)
+            r += dia * .90
+        flange = max(.44, r + .06)
+        hood = 1.16
+        ds = hood + .08 + flange
+        dg = ds + flange + .15
+        d2 = dg + .16 + R
+        d1 = d2 + 2 * R + .16
+        spare = dr - d1 - R - .19 - .08                                                          # what is left between the rear capstan and the sheave
+        if spare > .10:
+            break
+    far = min(.60, max(0.0, spare - .26))                                                       # the longer the bed, the longer the way from the capstans to the guide
+    d1, d2 = d1 + far, d2 + far
     zc = DECK + .20 + R
     y0 = -.04 - turns * pitch / 2
     return SimpleNamespace(F=F, L=L, dia=dia, r=dia / 2, R=R, turns=turns, pitch=pitch, wide=wide, ys=ys, core=core, wound=r, flange=flange, n=n, hood=hood, ds=ds, zd=DECK + .13 + flange, dg=dg, d1=d1, d2=d2, zc=zc, y0=y0,
-                           dr=L - .30, zr=zc + R - .19 + dia / 2, Rs=.19, top=max(DECK + 1.30, DECK + .13 + 2 * flange + .10))
+                           dr=dr, mid=mid, df=d2 - .6 * R, panel=min(d1 + .37, L - .36), zr=zc + R - .19 + dia / 2, Rs=.19, top=max(DECK + 1.30, DECK + .13 + 2 * flange + .10))
 
 
 def arc(d, z, r, a0, a1, y, n):
@@ -64,13 +70,15 @@ def reeving(g, n=9):
 
 def make(v):
     b, g = Yard(v), shape(v)
-    b.keep = ("DECK", "EDGE BEAM", "CAPSTAN", "LOAD ROPE", "SPADE", "LEG")
-    m = {"body": "body", "yellow": "yellow_hose", "orange": "orange_plate", "blue": "box_blue", "grey": "machine_grey"}[v.machine]
+    b.keep = ("DECK", "EDGE BEAM", "CAPSTAN", "LOAD ROPE", "SPADE", "LEG", "SHEAVE CHEEK", "ROPE SHEAVE", "ROPE GUIDE", "STORED ROPE")
+    m = {"body": WORKS, "yellow": "yellow_hose", "orange": "orange_plate", "blue": "box_blue", "grey": "machine_grey"}[v.machine]
     work = v.pose == "work"
     deck(b, v, g)
     power(b, v, g, m)
     store(b, v, g, m)
     capstans(b, v, g, m)
+    if b.near:
+        fairlead(b, v, g, m)
     head(b, v, g, m, work)
     rope(b, v, g, work)
     hold(b, v, g, m, work)
@@ -89,7 +97,7 @@ def make(v):
             b.work_lamp(g.hood + .03, .45, DECK + 1.10, "deck_work", both=True)
     b.boxes = [((g.L, 2.46, .16), (-g.L / 2, 0, DECK - .06)), ((1.05, 1.6, 1.24), (-.62, 0, DECK + .62)), ((g.d1 - g.d2 + 2 * g.R, .7, 2 * g.R), (-(g.d1 + g.d2) / 2, 0, g.zc))]
     b.logo = [(s, -.62, DECK + .92, .74, .20, .805) for s in (1, -1)] if v.canopy == "no" else [(s, -g.L / 2, DECK + 1.05, .5 * g.L, .4, Y - .003) for s in (1, -1)]
-    return b.done(1)
+    return own_colour(b.done(1))
 
 
 # --------------------------------------------------------------------------------------------- the deck
@@ -110,19 +118,44 @@ def deck(b, v, g):
     b.side_markers(y + .001, DECK - .054)
     b.tape(.2, L - .2, y + .001, DECK - .098, .025)
     b.tape_rear(L + .001, .50, 1.10, DECK - .054)
-    # steps up at the rear left, a rail to hold on to
+    # a rail to hold on to at the rear, and a ladder: clipped to the left one on the road, leaning on the edge at work
     if v.canopy == "no" and b.near:
-        for s in (1, -1):
+        for s in (1, -1) if g.panel < L - .92 else (1,):
             b.pipe("HAND RAIL", "galv", [(L - .10, s * (y - .10), DECK), (L - .10, s * (y - .10), DECK + 1.0), (L - .62, s * (y - .10), DECK + 1.0), (L - .62, s * (y - .10), DECK)], .019, 10, bend=.09)
             b.pipe("HAND RAIL", "galv", [(L - .10, s * (y - .10), DECK + .52), (L - .62, s * (y - .10), DECK + .52)], .014, 8)
             for d in (L - .10, L - .62):
                 b.box("RAIL FOOT", "galv", (d - .04, d + .04), (s * (y - .10) - .04, s * (y - .10) + .04), (DECK, DECK + .010), 0)
+    if b.near:
+        ladder(b, v, g)
     if v.used != "new" and b.close:
         for k in range(4 if v.used == "worked" else 9):
             b.stain(g.d2 + (L - g.d2 - .5) * ((k * .618) % 1), -.35 + .75 * ((k * .377 + .2) % 1), DECK + .0025, .10 + .05 * (k % 3), k + 3)
         for s in (1, -1):
             G = np.array([[(-d, s * (y + .0005), z) for z in np.linspace(DECK - .118, DECK + .008, 5)] for d in np.linspace(.02, L - .02, 24)])
             b.crust(G, np.tile([0, s * 1.0, 0], (*G.shape[:2], 1)), .30 if v.used == "worked" else .62, .003, 7, .10, where=lambda u, w: (1 - w) * (.35 + .65 * u), mat="mud", name="DRIED MUD")
+
+
+def ladder(b, v, g):
+    """An aluminium ladder of five rungs, long enough to stand on the ground beside the bed."""
+    d, y = g.L - .36, Y
+    if v.pose == "work":                                                                         # two hooks over the edge, its feet 35 cm out
+        p, q = np.array([0, y + .035, DECK + .06]), np.array([0, y + .38, -v.frame_z + .01])
+        for s in (-1, 1):
+            b.beam("LADDER SIDE", "alu", p + (d + s * .18, 0, 0), q + (d + s * .18, 0, 0), .025, .058, .004)
+            b.pipe("LADDER HOOK", "galv", [(d + s * .18, y + .04, DECK + .03), (d + s * .18, y - .02, DECK + .024), (d + s * .18, y - .06, DECK + .020)], .008, 6)
+            b.box("LADDER FOOT", "rubber", (d + s * .18 - .022, d + s * .18 + .022), (y + .345, y + .415), (-v.frame_z, -v.frame_z + .05), .006)
+        for k in range(5):
+            c = p + (q - p) * (.10 + .20 * k)
+            b.pipe("LADDER RUNG", "alu", [(d - .18, c[1], c[2]), (d + .18, c[1], c[2])], .015, 8)
+        return
+    d = g.L - .67 if v.canopy == "no" else g.L - .11
+    for q in (y - .13, y - .49):
+        b.box("LADDER SIDE", "alu", (d - .029, d + .029), (q - .012, q + .012), (DECK + .004, DECK + 1.34), .004)
+        b.box("LADDER FOOT", "rubber", (d - .035, d + .035), (q - .020, q + .020), (DECK, DECK + .05), .006)
+    for k in range(5):
+        b.pipe("LADDER RUNG", "alu", [(d, y - .49, DECK + .13 + .27 * k), (d, y - .13, DECK + .13 + .27 * k)], .015, 8)
+    for z in (.40, .85):
+        b.box("LADDER CLIP", "black", (d + .028, d + .062), (y - .15, y - .08), (DECK + z, DECK + z + .03), .004)
 
 
 # --------------------------------------------------------------------------------------------- what drives it
@@ -141,11 +174,10 @@ def power(b, v, g, m):
         for q in np.arange(.225, .785, .028 if b.close else .07) if b.near else ():
             b.box("COOLER FIN", "grey", (.298, .308), (q, q + .008), (DECK + .20, DECK + .82), 0)
         b.lathe("COOLER FAN", "black", [(0, 0), (.24, 0), (.24, .05), (.225, .05), (.225, .012), (0, .012)], (.36, .50, DECK + .51), "x", 30)
-        b.hose([(.72, -.05, DECK + .22), (.95, .05, DECK + .16), (g.ds, .52, DECK + .05), (g.d2 - .2, -.42, DECK + .05)], .019)
-        b.hose([(.72, -.22, DECK + .22), (1.0, -.40, DECK + .12), (g.ds, -.62, DECK + .05), (g.d2 - .1, -.62, DECK + .30)], .019)
         b.box("VALVE BLOCK", "steel", (.78, .98), (-.60, -.20), (DECK + .10, DECK + .26), .006)
         for k in range(4 if b.near else 0):
             b.box("SOLENOID", "black", (.80 + .045 * k, .83 + .045 * k), (-.62 - .06, -.60), (DECK + .15, DECK + .21), .004)
+        pipes(b, v, g, (.88, -.60))
         return
     o = rounded([(a, DECK + .08), (e, DECK + .08), (e, hz - .10), (e - .16, hz), (a + .10, hz), (a, hz - .08)], [.02, .02, .10, .12, .10, .08], n)
     b.sheet("ENGINE HOOD", m, o, "side", -w, w, .025)
@@ -169,14 +201,33 @@ def power(b, v, g, m):
             for d in (a + .055, e - .055):
                 for z in (DECK + .26, hz - .32):
                     b.hinge(d, w + .012, z, False, .008, .07)
-    b.lathe("EXHAUST", "steel", [(0, 0), (.036, 0), (.036, .26), (.030, .26), (.030, .02), (0, .02)], (.38, .50, hz - .01), "z", 16)
-    b.sheet("EXHAUST FLAP", "steel", circle(.41, .50, .040, 12), "top", hz + .252, hz + .258)
+    if v.canopy == "yes":                                                                        # under a roof the exhaust goes down beside the hood and out below the bed
+        b.pipe("EXHAUST", "steel", [(.38, .50, hz - .01), (.38, .50, hz + .09), (.38, .90, hz + .09), (.38, .90, DECK - .16)], .034, 12, bend=.08)
+    else:
+        b.lathe("EXHAUST", "steel", [(0, 0), (.036, 0), (.036, .26), (.030, .26), (.030, .02), (0, .02)], (.38, .50, hz - .01), "z", 16)
+        b.sheet("EXHAUST FLAP", "steel", circle(.41, .50, .040, 12), "top", hz + .252, hz + .258)
+    pipes(b, v, g, (1.0, -w))
     b.lathe("FUEL CAP", "black", [(0, 0), (.045, 0), (.048, .01), (.048, .035), (.040, .042), (0, .042)], (.78, -.52, hz), "z", 18)
     for q in np.arange(-.60, .61, .030 if b.close else .08):                                       # the radiator looks to the winch
         b.box("RADIATOR BAR", "black", (e - .002, e + .008), (q - .006, q + .006), (DECK + .22, hz - .22), 0)
     b.box("RADIATOR", "dark", (e - .004, e + .001), (-.63, .63), (DECK + .20, hz - .20), 0)
     for s in (1, -1):
         b.pipe("LIFTING EYE", "steel", [(.58, s * .30 - .04, hz - .005), (.58, s * .30 - .03, hz + .06), (.58, s * .30 + .03, hz + .06), (.58, s * .30 + .04, hz - .005)], .010, 8, bend=.02)
+
+
+def pipes(b, v, g, start):
+    """Pressure and return in steel pipe along the bed's right edge, from the pump to the valve block beside the capstans; hoses only where something turns."""
+    dm, x = (g.d1 + g.d2) / 2, -1.12
+    d, y = start
+    for k, z in ((0, DECK + .15), (1, DECK + .21)):
+        q = .055 * k
+        b.pipe("OIL PIPE", "galv", [(d - q, y + .01, z), (d - q, x + .045 * k, z), (d - q, x + .045 * k, DECK + .035), (dm - .13, x + .045 * k, DECK + .035)], .012, 4, bend=.05)
+        b.gland(d - q, y, z, (0, -1, 0))
+    b.box("VALVE BLOCK", "steel", (dm - .14, dm + .14), (-1.16, -1.04), (DECK + .004, DECK + .13), .006)
+    for k in range(4 if b.close else 0):
+        b.box("SOLENOID", "black", (dm - .12 + .065 * k, dm - .075 + .065 * k), (-1.13, -1.085), (DECK + .13, DECK + .20), .004)
+    for q in range(b.close * 3):
+        b.box("PIPE CLIP", "galv", (1.3 + (dm - 1.6) * q / 2, 1.33 + (dm - 1.6) * q / 2), (x - .025, x + .07), (DECK, DECK + .052), .003)
 
 
 # --------------------------------------------------------------------------------------------- the store
@@ -212,6 +263,9 @@ def store(b, v, g, m):
         b.bolts([(d + s * (R * .80 + .025), q + c, DECK + .014) for s in (-1, 1) for c in (-.04, .04)], "z", .011)
     # the slack-pull motor right, the chain to the crossed screw behind its guard left
     b.lathe("STORE MOTOR", "black", [(0, 0), (.055, 0), (.055, -.07), (.045, -.08), (.045, -.17), (0, -.17)], (d, y0 - .05, z), "y", 16)
+    for q in (-.022, .022):
+        b.hose([(d + q, y0 - .20, z - .030), (d + q, y0 - .24, z - .20), (d + q * 1.6, min(-1.0, y0 - .30), DECK + .30), (d + q * 1.6, -1.10, DECK + .05)], .010)
+        b.gland(d + q, y0 - .20, z - .055)
     dg, zg = g.dg, slack(g)[1]
     b.sheet("CHAIN GUARD", m, rounded([(d - .07, z - .07), (dg - .05, zg - .16), (dg + .06, zg - .16), (dg + .06, zg - .03), (dg - .05, zg - .02), (d - .07, z + .07)], .05, 4 if b.close else 2), "side", y1 + .055, y1 + .095, .004)
     for q in (y0, y1):
@@ -223,9 +277,8 @@ def store(b, v, g, m):
         for s in (1, -1):
             t = np.linspace(0, 1, 67)
             b.pipe("SCREW THREAD", "dark", [(dg + .0145 * math.cos(s * 2 * math.pi * 11 * c), y0 + .03 + (y1 - y0 - .06) * c, zg - .095 + .0145 * math.sin(s * 2 * math.pi * 11 * c)) for c in t], .003, 1)
-    half = (g.ys[-1] - g.ys[0] + w) / 2
     y = slack(g)[0]
-    with b.move("rope_guide", (0, 0, 0), "slide", (0, half - y - .06, 0), 0.0):
+    with b.move("rope_guide", (0, 0, 0), "slide", (0, g.ys[-1] + w / 2 - .06 - y, 0), 0.0):
         b.box("ROPE GUIDE", m, (dg - .045, dg + .045), (y - .055, y + .055), (zg - .175, zg - .015), .010, 2)
         for s in (-1, 1):
             b.pipe("GUIDE ROLLER", "steel", [(dg - .02, y + s * (g.r + .017), zg - .010), (dg - .02, y + s * (g.r + .017), zg + .085)], .016, 12)
@@ -238,7 +291,7 @@ def store(b, v, g, m):
 def slack(g):
     """Where the guide stands now and how high: on the line from the front capstan to the drum's wound rope."""
     z0, z1 = g.zc + g.R + g.r, g.zd + g.wound + g.r
-    t = (g.d2 - g.dg) / (g.d2 - g.ds)
+    t = (g.df - g.dg) / (g.df - g.ds)
     return (g.ys[0] + (.12 if len(g.ys) == 1 else .06), z0 + (z1 - z0) * t)
 
 
@@ -265,8 +318,11 @@ def capstans(b, v, g, m):
         # the hydraulic motor with its brake, on the case; its hoses
         b.lathe("CAPSTAN GEAR", "castiron", [(0, 0), (.15, 0), (.15, -.05), (.115, -.065), (.115, -.17), (.095, -.18), (0, -.18)], (d, yc - .31, z), "y", 24)
         b.lathe("CAPSTAN MOTOR", "black", [(0, 0), (.070, 0), (.070, -.05), (.058, -.055), (.058, -.17), (0, -.17)], (d, yc - .49, z), "y", 18)
-        b.hose([(d, yc - .60, z + .05), (d + .02, yc - .64, z + .20), (d - .16, yc - .52, z + .10), (g.d2 - R - .06, yc - .40, DECK + .30), (g.d2 - R - .22, yc - .25, DECK + .06)], .014)
-        b.hose([(d, yc - .60, z - .05), (d + .02, yc - .66, z - .12), (d - .16, yc - .55, z - .14), (g.d2 - R - .10, yc - .45, DECK + .14), (g.d2 - R - .28, yc - .32, DECK + .05)], .014)
+        for q in (-.03, .03):
+            e = (g.d1 + g.d2) / 2 + (.075 if d > g.d2 else -.075) + q * .8
+            b.hose([(d + q, yc - .64, z - .06), (d + q, yc - .66, z - .15), (d * .4 + e * .6, -.98, DECK + .26), (e, -1.07, DECK + .24), (e, -1.075, DECK + .15)], .012)
+            b.gland(d + q, yc - .64, z - .085)
+            b.gland(e, -1.075, DECK + .128)
         b.lathe("CAPSTAN SHAFT", "steel", [(0, 0), (.075, 0), (.075, .05), (0, .05)], (d, yc, z), "y", 18)
         off = 0 if k else -g.pitch / 2                                                           # the rear one's grooves lie half a pitch over
         with b.move(f"capstan_{k + 1}", (d, 0, z), "y", 360.0, 0.0):
@@ -290,13 +346,23 @@ def capstans(b, v, g, m):
     y1 = yb + .10
     o = rounded([(g.d2 - R - .10, DECK + .03), (g.d1 + R + .10, DECK + .03), (g.d1 + R + .10, z + R * .55), (g.d1 + R * .60, z + R + .10), (g.d2 - R * .60, z + R + .10), (g.d2 - R - .10, z + R * .55)], .07, 4 if b.close else 2)
     if v.guard == "yes" and b.near:
-        with b.move("guard", ((g.d1 + g.d2) / 2, y1, DECK + .03), "x", -100.0, 0.0):
+        with b.move("guard", ((g.d1 + g.d2) / 2, y1, DECK + .03), "x", -88.0, 0.0):
             inner = [tuple(c) for c in o]
             b.full_of_holes("CAPSTAN GUARD", "yellow_hose", inner, "side", y1 - .0015, y1 + .0015, r=.027, pitch=.074, n=5)
             b.pipe("GUARD FRAME", "yellow_hose", [(p[0], y1, p[1]) for p in [*o, o[0]]], .011, 4)
         for d in (g.d2 - R - .05, g.d1 + R + .05):
             b.beam("GUARD STAY", "chassis", (d, yc, DECK + .10), (d, y1, DECK + .10), .035, .035, .004)
         b.warning((g.d1 + g.d2) / 2, y1 + .002, z + R * .2, size=.07)
+
+
+def fairlead(b, v, g, m):
+    """Two upright rollers and one below, on an arm from the gear case: the rope leaves its groove straight, whatever way the guide stands."""
+    y, z, yc = g.mid, g.zc + g.R + g.r, g.y0 - g.pitch - .045
+    b.beam("FAIRLEAD ARM", m, (g.df, yc - .06, z - .085), (g.df, y + .075, z - .085), .070, .022, .003)
+    b.box("FAIRLEAD ARM", m, (g.df - .035, g.df + .035), (yc - .05, yc - .03), (z - .35, z - .075), .003)
+    for s in (-1, 1):
+        b.lathe("FAIRLEAD ROLLER", "steel", [(0, -.074), (.024, -.074), (.018, -.03), (.016, .02), (.024, .06), (0, .06)], (g.df, y + s * (g.r + .020), z), "z", 14)
+    b.pipe("FAIRLEAD ROLLER", "steel", [(g.df - .045, y - .06, z - g.r - .016), (g.df - .045, y + .06, z - g.r - .016)], .014, 10)
 
 
 # --------------------------------------------------------------------------------------------- where the rope leaves
@@ -334,7 +400,7 @@ def head(b, v, g, m, work):
         b.lathe("METRE WHEEL", "alu", [(0, -.016), (.062, -.016), (.058, 0), (.062, .016), (0, .016)], (c, y, zt + g.r + .058), "y", 22)
         b.pipe("COUNTER PIN", "steel", [(c, y - .07, zt + g.r + .058), (c, y + .026, zt + g.r + .058)], .010, 8)
         b.box("COUNTER", "black", (c - .045, c + .045), (y - .135, y - .075), (zt + g.r + .02, zt + g.r + .10), .006)
-        b.hose([(c, y - .13, zt + .04), (c - .05, y - .20, DECK + .25), (g.d1 + g.R + .10, y - .34, DECK + .05)], .006)
+        b.hose([(c, y - .13, zt + .04), (c, y - .20, DECK + .08), (g.panel, -.78, DECK + .05), (g.panel, -.90, DECK + .12)], .006)
 
 
 def rope(b, v, g, work):
@@ -343,7 +409,7 @@ def rope(b, v, g, work):
     P = reeving(g, 9 if b.close else 5)
     b.laid("ROPE", "wire_rope", P, g.r, strands=3, steps=2.6) if b.close else b.pipe("ROPE", "wire_rope", P[:: 1], g.r, 4) if b.near else None
     yg, zg = slack(g)
-    b.laid("SLACK ROPE", "wire_rope", [P[-1], (g.dg, yg, zg), (g.ds + .02, yg, g.zd + g.wound + g.r)], g.r)
+    b.laid("SLACK ROPE", "wire_rope", [P[-1], (g.df, g.mid, g.zc + g.R + g.r), (g.dg, yg, zg), (g.ds + .02, yg, g.zd + g.wound + g.r)], g.r)
     r, low = g.Rs + g.r, -v.frame_z + .04
     if work:                                                                                      # over the sheave, down to the cable it pulls
         end = g.L + 4.2
@@ -381,20 +447,20 @@ def rope(b, v, g, work):
 def hold(b, v, g, m, work):
     """Two legs in guides behind the rear axle; with a spade a toothed plate between them that goes into the ground, else a foot on each."""
     d, y, L = g.L - .20, .66, g.L
-    up, spade = -.36, v.hold == "spade"
+    up, spade = -.42, v.hold == "spade"
     ground = -v.frame_z
     drop = up - ground + (.20 if spade else 0) - (0 if spade else .03)
     drop = max(.25, drop)
     b.box("LEG GUIDE", "chassis", (d - .075, d + .075), (y - .075, y + .075), (up + .06, DECK + .34), .012, 2, both=True)
     b.box("LEG GUIDE CAP", "chassis", (d - .085, d + .085), (y - .085, y + .085), (DECK + .34, DECK + .352), .004, both=True)
-    b.box("LEG CROSS", "chassis", (d - .05, d + .05), (-y + .07, y - .07), (SUB - .16, SUB - .02), .010)
+    b.box("LEG CROSS", "chassis", (d - .05, d + .05), (-y + .07, y - .07), (SUB + .002, DECK - .010), .006)
     for z in (up + .07, DECK + .02):
         b.box("LEG COLLAR", "chassis", (d - .092, d + .092), (y - .092, y + .092), (z, z + .05), .006, both=True) if b.near else None
-    b.hose([(d - .05, y - .05, DECK + .36), (d - .06, y - .05, DECK + .44), (d - .20, y - .16, DECK + .20), (d - .42, y - .22, DECK + .03)], .010, both=True)
+    b.hose([(d - .05, y - .05, DECK + .36), (d - .06, y - .05, DECK + .44), (d - .16, y - .13, DECK + .22), (d - .18, y - .15, DECK + .01)], .010, both=True)
     with b.move("anchor", (0, 0, 0), "slide", (0, 0, -drop), 1.0 if work else 0.0):
         b.box("LEG", "steel", (d - .055, d + .055), (y - .055, y + .055), (up + .02, DECK + .20), .008, both=True)
         if spade:
-            z0, z1 = up - .16, up + .10
+            z0, z1 = up - .10, up + .06
             o = [(d - .045, z1), (d - .035, z1), (d + .070, z0), (d + .052, z0)]
             b.sheet("SPADE", m, o, "side", -y - .12, y + .12)
             for q in np.linspace(-y - .05, y + .05, 7) if b.near else ():
@@ -412,12 +478,12 @@ def hold(b, v, g, m, work):
 
 
 def stand(b, v, g, m):
-    """Where the man stands: the panel on its post on the right, force and metres on a screen, a printer, the stop button; rollers and pulling grips kept aboard."""
-    d, y = min(g.d1 + .05, g.L - .95), -1.0
-    b.box("PANEL POST", "chassis", (d - .05, d + .05), (y - .05, y + .05), (DECK, DECK + .92), .008)
+    """Where the man stands: on the ground beside the truck, out of the rope's line. The panel at the bed's right edge at breast height, force and metres on a screen, a printer, the stop button; rollers and pulling grips kept aboard."""
+    d, y = g.panel, -.96
+    b.box("PANEL POST", "chassis", (d - .05, d + .05), (y - .05, y + .05), (DECK, DECK + .22), .008)
     b.box("PANEL POST", "chassis", (d - .10, d + .10), (y - .10, y + .10), (DECK, DECK + .012), 0)
     if b.near:
-        with b.set_at((d, y - .02, DECK + 1.02), turn("x", 28)):
+        with b.set_at((d, y - .02, DECK + .32), turn("x", 10)):
             b.box("PANEL CASE", m, (-.27, .27), (-.10, .10), (-.14, .16), .015, 2)
             b.box("PANEL FACE", "dark", (-.25, .25), (-.104, -.098), (-.12, .14), .003)
             b.box("SCREEN", "gloss", (-.22, .02), (-.108, -.102), (-.02, .12), .003)
@@ -433,10 +499,11 @@ def stand(b, v, g, m):
             b.box("STOP PLATE", "yellow_hose", (.09, .19), (-.1065, -.102), (-.105, -.005), .004)
             b.lathe("STOP BUTTON", "red_hose", [(0, 0), (.014, 0), (.014, -.014), (.027, -.018), (.027, -.028), (0, -.034)], (.14, -.106, -.055), "y", 18)
             b.lathe("JOYSTICK", "black", [(0, 0), (.024, 0), (.012, -.018), (.008, -.022), (.008, -.075), (.016, -.082), (.016, -.105), (0, -.112)], (.045, -.103, -.055), "y", 14)
-    b.box("PANEL ROOF", m, (d - .31, d + .31), (y - .17, y + .13), (DECK + 1.235, DECK + 1.250), .006)
+    b.box("PANEL ROOF", m, (d - .31, d + .31), (y - .17, y + .13), (DECK + .535, DECK + .550), .006)
     for s in (-1, 1):
-        b.beam("PANEL ROOF STAY", "chassis", (d + s * .285, y + .09, DECK + .98), (d + s * .285, y + .09, DECK + 1.24), .025, .025, .003)
-    b.hose([(d, y + .06, DECK + .86), (d + .02, y + .10, DECK + .40), (d - .10, y + .16, DECK + .04)], .014)
+        b.beam("PANEL ROOF STAY", "chassis", (d + s * .285, y + .09, DECK + .28), (d + s * .285, y + .09, DECK + .54), .025, .025, .003)
+    b.hose([(d - .10, y + .06, DECK + .22), (d - .10, y + .11, DECK + .12), (d - .10, y + .13, DECK + .01)], .014)
+    b.gland(d - .10, y + .13, DECK)
     # cable rollers for the trench, standing in a rack on the left; grips hanging on the hood
     if v.rollers == "yes" and b.near:
         x0, yy = g.d2 - g.R - .05, .98
@@ -504,6 +571,21 @@ def cover(b, v, g, work):
         b.box("ROOM LAMP", "white_lamp", (d - .30, d + .30), (-.05, .05), (zt - .088, zt - .070), .006)
 
 
+def bend(g):
+    """How far off straight the rope comes to its guide when that stands at the end of its way, degrees."""
+    return math.degrees(math.atan2(max(g.ys[-1] - g.mid, g.mid - g.ys[0]) + g.wide / 2 - .06, g.df - g.dg))
+
+
+def check(v, lay):
+    """Much thick rope makes a large drum: then the guide stands too near the capstans on a short bed."""
+    most = 42 if v.stores == "one" else 55
+    if bend(shape(v)) > most:
+        for L in np.arange(v.length, 6.41, .05):
+            if bend(shape(SimpleNamespace(pull=v.pull, rope=v.rope, stores=v.stores, length=float(L)))) <= most:
+                return ((f"{v.rope or 500:.0f} m of rope for {v.pull or 100:.0f} kN need a body of {L:.2f} m: on a shorter one it comes to its drum too much askew", ("body_length", "body_rope", "body_pull", "body_stores")),)
+    return ()
+
+
 def roof_at(v, g):
     return max(DECK + 1.62, g.top + .28)
 
@@ -522,7 +604,7 @@ READY = (
     Ready("grid", "Grid operator: white with orange", {"scheme": "line", "c1": "RAL 9010", "c2": "RAL 2009", "frame": "RAL 7021"}, {"machine": "orange", "canopy": "yes"}),
     Ready("green", "Green, grey machine", {"scheme": "cab", "c1": "RAL 6005", "c2": "RAL 7035", "frame": "RAL 9005"}, {"machine": "grey"}),
 )
-MODULE = Body("winch", "Mobile winch", make, weight=0, version=2, length=(4.7, 6.4, .05, 5.0), high=high, width=lambda v: 2.49, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "drums"), least=lambda v: 1.0,
+MODULE = Body("winch", "Mobile winch", make, weight=0, version=2, hangs=.32, length=(4.7, 6.4, .05, 5.4), high=high, width=lambda v: 2.49, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "drums"), least=lambda v: 1.0,
               fields=(Number("pull", "Pulls", 30, 200, 10, "kN"), Number("rope", "Rope aboard", 300, 1000, 100, "m"),
                       Field("canopy", "Cover over it", (O("no", "None", 6), O("yes", "Box, its sides fold up", 4))),
                       Field("stores", "Rope drums", (O("one", "One", 7), O("two", "Two: steel rope and pilot rope", 3))),
@@ -533,4 +615,4 @@ MODULE = Body("winch", "Mobile winch", make, weight=0, version=2, length=(4.7, 6
                       Field("machine", "The machine's colour", (O("grey", "Light grey", 5), O("body", "As the truck", 4), O("yellow", "Yellow", 3), O("orange", "Orange", 2), O("blue", "Blue", 3))),
                       Field("used", "Oil and mud", (O("worked", "Some", 6), O("new", "None: new", 3), O("dirty", "Much", 2))),
                       Field("pose", "Now", (O("road", "On the road", 9), O("work", "Pulling a cable", 0)))),
-              standing=lambda v: v.pose == "work", mass=lambda v: 2.0 + .014 * (v.pull or 100) + .0011 * (v.rope or 500) + (.5 if v.canopy == "yes" else 0), asks=("bed", "frame_z"), ready=READY)
+              standing=lambda v: v.pose == "work", mass=lambda v: 2.0 + .014 * (v.pull or 100) + .0011 * (v.rope or 500) + (.5 if v.canopy == "yes" else 0), asks=("bed", "frame_z"), check=check, painted={"works": "The winch"}, ready=READY)

@@ -30,6 +30,9 @@ def opened(v):
     return 1.0 if v.doors == "open" else 0.0
 
 
+INSIDE = ("LOCKER POST", "LOCKER SHELF", "SHUTTER GUIDE", "SHUTTER BOX", "SHUTTER BAR", "RACK POST", "RACK SHELF", "AIR BOTTLE", "GAS BOTTLE", "LADDER", "RACK RAIL", "RACK BAR", "RACK FOOT")
+
+
 def make(v):
     b, g = Yard(v), shape(v)
     b.keep = ("BODY POST", "ROOF RAIL", "SILL", "SHUTTER") if v.near else ()
@@ -46,7 +49,10 @@ def make(v):
             b.crust(G, np.tile([0, s * 1.0, 0], (*G.shape[:2], 1)), .30 if v.used == "worked" else .62, .003, 7, .10, where=lambda u, w: (1 - w) * (.35 + .65 * u), mat="mud", name="DRIED MUD")
     b.boxes = [((g.L, W, g.H), (-g.L / 2, 0, FLOOR + g.H / 2))]
     b.logo = [(s, -g.L / 2, FLOOR + .72 * g.H, .5 * g.L, .4, Y - .003) for s in (1, -1)]
-    return b.done(1)
+    m = b.done(1)
+    if not v.near:                                                                               # from afar: the outside; of the inside only what is large
+        m.parts = [p for p in m.parts if not p.name.startswith(INSIDE)]
+    return m
 
 
 # --------------------------------------------------------------------------------------------- what carries it
@@ -90,7 +96,7 @@ def frame(b, v, g):
 def roof(b, v, g, open_):
     L, z, y = g.L, g.zt, Y
     if v.roof == "rack":
-        n = max(3, round(L / 1.15))
+        n = max(3, round(L / 1.15)) if b.near else 2
         for d in np.linspace(.35, L - .35, n):
             b.beam("RACK BAR", "alu", (d, -1.06, z + .135), (d, 1.06, z + .135), .045, .030, .004)
             for s in (1, -1):
@@ -102,7 +108,7 @@ def roof(b, v, g, open_):
         for q in (.36, .72):
             b.box("LADDER ON THE ROOF", "alu", (a, e), (q - .013, q + .013), (z + .152, z + .222), .005)
         for q in (.395, .685):
-            b.box("LADDER ON THE ROOF", "alu", (a + .12, e - .10), (q - .012, q + .012), (z + .226, z + .290), .005)
+            b.box("LADDER ON THE ROOF", "alu", (a + .12, e - .10), (q - .012, q + .012), (z + .226, z + .290), .005) if b.near else None
         for d in np.arange(a + .14, e - .08, .28) if b.near else ():
             b.pipe("LADDER RUNG", "alu", [(d, .36, z + .187), (d, .72, z + .187)], .013, 8)
             b.pipe("LADDER RUNG", "alu", [(d + .10, .395, z + .258), (d + .10, .685, z + .258)], .013, 8) if d + .10 < e - .1 else None
@@ -135,7 +141,7 @@ def roof(b, v, g, open_):
         for s in (1, -1):
             b.sheet("MAST FOOT", "black", rounded([(d0 - .08, z), (d0 + .08, z), (d0 + .05, h + .05), (d0 - .05, h + .05)], .02, 4), "side", q + s * .062 - .005, q + s * .062 + .005)
         long = min(2.2, L - 1.0)
-        with b.move("light_mast", (d0, q, h), "y", -90.0, -90.0 * open_):
+        with b.move("light_mast", (d0, q, h), "y", 90.0, 90.0 * open_):
             for k, r in enumerate((.050, .041, .033)):
                 e = d0 + long + (.62 * long * open_ + .05 * (1 - open_)) * k
                 b.pipe("MAST TUBE", "alu", [(d0 if k == 0 else e - long * .9, q, h), (e, q, h)], r, 18)
@@ -261,7 +267,7 @@ def stand(b, v, row, d0, d1, yb, yf, g):
 def panel_door(b, d0, d1, z0, z1, y, look="body"):
     """A locker's door: a folded pan with a raised field, its rubber, on the left."""
     r = .012
-    b.sheet("LOCKER DOOR", look, rounded(rect(d0, z0, d1, z1, 0), r, 3), "side", y - .024, y, .003)
+    b.sheet("LOCKER DOOR", look, rounded(rect(d0, z0, d1, z1, 0), r, 3) if b.near else rect(d0, z0, d1, z1, 0), "side", y - .024, y, .003 if b.near else 0)
     if b.near:
         m = .055
         b.sheet("DOOR FIELD", look, rounded(rect(d0 + m, z0 + m + .06, d1 - m, z1 - m, 0), .03, 4), "side", y - .001, y + .005, .004)
@@ -328,7 +334,7 @@ def shutter(b, d0, d1, z0, z1, y, open_, node):
     for p, q in zip(zs, zs[1:]):
         o += [(y1 - .006, p + .001), (y1 - .001, p + (q - p) * .25), (y1, p + (q - p) * .5), (y1 - .001, p + (q - p) * .75), (y1 - .006, q - .001)] if b.close else [(y1 - .006, p), (y1, p + (q - p) * .5)]
     with b.move(node, (0, 0, 0), "slide", (0, 0, top - .11 - z0), 0.0):
-        b.sheet("SHUTTER", mat, [*o, (y1 - .013, top), (y1 - .013, lo + .055)], "front", d0 + .018, d1 - .018)
+        b.sheet("SHUTTER", mat, [*(o if b.near else (o[0], o[-1])), (y1 - .013, top), (y1 - .013, lo + .055)], "front", d0 + .018, d1 - .018)
         b.box("SHUTTER BAR", mat, (d0 + .018, d1 - .018), (y1 - .016, y1 + .006), (lo, lo + .056), .006)
         if b.near:
             b.pipe("SHUTTER HANDLE", "black", [(d0 + .10, y1 + .004, lo + .030), (d0 + .10, y1 + .030, lo + .030), (d1 - .10, y1 + .030, lo + .030), (d1 - .10, y1 + .004, lo + .030)], .008, 0, bend=.02)
@@ -399,10 +405,12 @@ def room(b, v, g, open_):
         for z in (FLOOR + .25, FLOOR + 1.0, FLOOR + 1.75):
             b.hinge(f0 + .004, y + .012, z, False)
         b.pipe("GRAB RAIL", "alu", [(f1 + .10, y - .002, FLOOR + .55), (f1 + .10, y + .012 + .0, FLOOR + .57), (f1 + .10, y + .012, FLOOR + 1.53), (f1 + .10, y - .002, FLOOR + 1.55)], .010, 8, bend=.02)
-    if open_ == 1:
+    if open_ == 1:                                                                               # as many treads as it needs to the ground, the last no more than 25 cm above it
+        n = math.ceil((SUB - .17 + v.frame_z - .25) / .245) + 1
+        down = .245 * (n - 1) + .33
         for s in (f0 + .03, f1 - .03):
-            b.beam("STEP SIDE", "galv", (s, y - .05, SUB - .04), (s, y + .34, SUB - .86), .008, .10, 0)
-        for k in range(3):
+            b.beam("STEP SIDE", "galv", (s, y - .05, SUB - .04), (s, y - .05 + .39 * down / .82, SUB - .04 - down), .008, .10, 0)
+        for k in range(n):
             q, z = y - .02 + .115 * k, SUB - .17 - .245 * k
             b.grating((f0 + .035, f1 - .035), (q - .04, q + .17), z, .032)
     # the right side: a flap over a step, one or two of each
@@ -425,6 +433,7 @@ def hoist(b, v, g, open_, reach=.80, y=-(Y - .24)):
     if v.hoist == "no" or not b.near:
         return
     d, z1 = g.L - .20, g.zi - .13
+    drop = .14 + .38 * open_                                                                    # on the road the hook is wound up under the arm
     b.box("HOIST FOOT", "yellow_hose", (d - .11, d + .11), (y - .11, y + .11), (FLOOR, FLOOR + .014), .003)
     b.bolts([(d + p, y + q, FLOOR + .014) for p in (-.08, .08) for q in (-.08, .08)], "z", .012)
     b.pipe("HOIST COLUMN", "yellow_hose", [(d, y, FLOOR), (d, y, z1 - .14)], .045, 18)
@@ -434,9 +443,9 @@ def hoist(b, v, g, open_, reach=.80, y=-(Y - .24)):
         b.beam("HOIST BRACE", "yellow_hose", (d - .03, y, z1 - .13), (d - .34, y, z1 - .04), .03, .03, .004)
         b.box("HOIST WINCH", "box_red", (d - .62, d - .38), (y - .075, y + .075), (z1 - .19, z1 - .052), .02, 2)
         b.lathe("HOIST WHEEL", "steel", [(0, -.012), (.045, -.012), (.036, 0), (.045, .012), (0, .012)], (d - reach + .03, y, z1 - .055), "y", 16)
-        b.pipe("HOIST ROPE", "wire_rope", [(d - reach - .012, y, z1 - .055), (d - reach - .012, y, z1 - .52)], .004, 6)
-        b.lathe("HOOK BLOCK", "yellow_hose", [(0, .05), (.022, .04), (.026, -.04), (0, -.05)], (d - reach - .012, y, z1 - .54), "z", 14)
-        b.pipe("HOOK", "steel", [(d - reach - .012 + .032 * math.sin(t), y, z1 - .635 - .032 * math.cos(t) + .0) for t in np.linspace(-math.pi, 1.7, 14)], .0085, 8)
+        b.pipe("HOIST ROPE", "wire_rope", [(d - reach - .012, y, z1 - .055), (d - reach - .012, y, z1 - drop)], .004, 6)
+        b.lathe("HOOK BLOCK", "yellow_hose", [(0, .05), (.022, .04), (.026, -.04), (0, -.05)], (d - reach - .012, y, z1 - drop - .02), "z", 14)
+        b.pipe("HOOK", "steel", [(d - reach - .012 + .032 * math.sin(t), y, z1 - drop - .115 - .032 * math.cos(t)) for t in np.linspace(-math.pi, 1.7, 14)], .0085, 8)
 
 
 # --------------------------------------------------------------------------------------------- what stands in it: all look to +y, from d0 to d1, back at yb, front at yf
@@ -668,10 +677,11 @@ def reels(b, v, d0, d1, yb, yf, z0, z1):
         b.beam("REEL FRAME", "black", (d0, yf - .30, z), (d1, yf - .30, z), .05, .05, .004)
     for k in range(n):
         d = d0 + (k + .5) * w
-        b.hose_reel(d, yf - .33, top, .205, hose=("yellow_hose" if k == 0 else "rubber"), out=.62)
+        b.hose_reel(d, yf - .33, top, .205, hose=("yellow_hose" if k == 0 else "rubber"), out=top - z0 - .60)
         if k:
-            b.hose_reel(d - w / 2, yf - .33, z0 + .93, .165, hose="mark_green" if k == n - 1 else "rubber", out=.30)
-        b.gun(d, yf - .055, z0 + .50)
+            b.hose_reel(d - w / 2, yf - .33, z0 + .93, .165, hose="mark_green" if k == n - 1 else "rubber", out=.28)
+            b.gun(d - w / 2 - .01, yf - .33 + .165 * .98 + .08, z0 + .55)
+        b.gun(d - .01, yf - .33 + .205 * .98 + .08, z0 + .50)                                     # on the end of its hose
         b.box("NAME PLATE", "plate_white", (d - .055, d + .055), (yf - .001, yf + .002), (z0 + .075, z0 + .105), 0)
     b.sheet("REEL TRAY", "black", [(yf - .32, z0 + .06), (yf, z0 + .04), (yf, z0 + .15), (yf - .012, z0 + .15), (yf - .03, z0 + .07), (yf - .30, z0 + .09), (yf - .32, z0 + .34)], "front", d0, d1)
     b.box("PUMP CASE", "grey", (d0 + .03, d1 - .03), (y0, yf - .34), (z0, z0 + .68), .010)
@@ -780,8 +790,11 @@ def cell_reels(b, v, d0, d1, yb, yf, z0, z1):
     b.beam("REEL BAR", "galv", (d0 - .01, yf - .285, z1 - 2 * R - .19), (d1 + .01, yf - .285, z1 - 2 * R - .19), .04, .04, .003)
     for k in range(n):
         d = d0 + (d1 - d0) * (k + .5) / n
-        b.hose_reel(d, yf - .285, z1 - R - .115, R, .075, hose=("rubber", "box_blue", "yellow_hose")[k % 3], out=R * 2.0)
-        b.gun(d, yf - .06, z0 + .28)
+        z = z1 - R - .115
+        out = z - z0 - .38
+        b.hose_reel(d, yf - .285, z, R, .075, hose=("rubber", "box_blue", "yellow_hose")[k % 3], out=max(.11, out))
+        if out > .11:
+            b.gun(d - .01, yf - .285 + R * .98 + .08, z0 + .28)
     b.box("DRIP TRAY", "galv", (d0, d1), (yb + .05, yf - .01), (z0, z0 + .05), .004)
 
 

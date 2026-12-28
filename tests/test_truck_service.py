@@ -59,6 +59,26 @@ def test_the_store_drum_holds_the_metres(rope, stores):
     assert g.flange >= g.wound + .05
 
 
+@pytest.mark.parametrize("stores", ["one", "two"])
+def test_the_rope_comes_to_its_guide_without_a_sharp_bend(stores):
+    """An independent look found up to 44 degrees between the capstan and the guide at its ends."""
+    for length, pull, rope in itertools.product([4.7, 5.4, 6.4], [30, 100, 200], [300, 1000]):
+        v = got(W.MODULE, length, pull=pull, rope=rope, stores=stores)
+        g = W.shape(v)
+        assert W.bend(g) <= {4.7: 42, 5.4: 27, 6.4: 20}[length] + (15 if stores == "two" else 0) or (length == 4.7 and rope == 1000 and "need a body of" in W.check(v, None)[0][0]), (length, pull, rope)
+        assert g.dr - g.d1 >= g.R + g.Rs + .02 and g.dg - g.ds > g.flange + .1 and g.d2 - g.R > g.dg + .1       # and nothing touches its neighbour
+
+
+@pytest.mark.parametrize("hold", ["spade", "legs"])
+def test_what_holds_the_winch_stays_clear_of_the_trucks_rails(hold):
+    P = [p for p in draw(W, 5.4, "close", hold=hold)[1].parts if p.name.startswith(("LEG", "SPADE")) and p.name != "HOSE"]
+    for p in P:                                                                 # the rails: 30 cm high, their outer faces 43 cm from the middle
+        T = p.V[p.T]
+        low, high, inner = T[..., 2].min(1), T[..., 2].max(1), np.abs(T[..., 1]).min(1)
+        across = (T[..., 1].min(1) < .43) & (T[..., 1].max(1) > -.43)
+        assert not (across & (low < -.01) & (high > -.29)).any(), (p.name, inner.min())
+
+
 def test_the_spade_goes_into_the_ground_only_at_work():
     low = {pose: points(draw(W, 5.0, pose=pose)[1], node="anchor")[:, 2].min() for pose in ("road", "work")}
     assert low["work"] < -FRAME - .10
@@ -78,6 +98,37 @@ def test_the_arms_set_the_drum_on_the_ground_and_clear_the_truck(drum, length):
         dx, dz = d - min(d, length), z - min(z, C.DECK)                          # nearest point of the deck, a block that ends at the rear beam
         assert math.hypot(dx, dz) >= R + .02, (q, d, z)
     assert z - R == pytest.approx(-FRAME, abs=1e-6)                             # and at the end it stands on it
+
+
+@pytest.mark.parametrize("drum", [2.0, 2.4, 2.8])
+def test_the_arms_rams_can_lift_the_drum_everywhere(drum):
+    """A ram straight on the arm had a lever of two centimetres with the drum on the ground."""
+    v = got(C.MODULE, 6.0, drum=drum, holds="arms")
+    s = C.swing(v, drum)
+    now = np.linspace(0, -s.angle, 240)
+    pins = [C.crank(s, q) for q in now]
+    for A, T, Q, foot in pins:
+        assert np.hypot(*(T - Q)) == pytest.approx(C.ROCKER) and np.hypot(*(T - A)) == pytest.approx(C.LINK, abs=1e-6)
+        assert min(A[1], T[1]) > C.DECK + .05                                    # clear of the deck
+    long = np.array([np.hypot(*(T - foot)) for _A, T, _Q, foot in pins])
+    lever = np.gradient(long, np.radians(now))
+    assert (np.sign(lever) == np.sign(lever[0])).all() and np.abs(lever).min() > .15
+    assert long.max() / long.min() < 1.68                                       # a ram cannot get twice as long
+    a = math.atan2(s.zc - s.zp, s.dc - s.dp) + np.radians(now)
+    load = s.far * np.abs(np.cos(a)) * 40e3                                     # a drum of 8 t on two arms
+    assert (load / np.abs(lever)).max() < 330e3                                 # 33 t at most: a ram of 130 mm at 250 bar
+
+
+@pytest.mark.parametrize("off,way", [("top", -1), ("bottom", 1)])
+def test_drums_turn_so_the_cable_runs_off(off, way):
+    m = draw(C, 6.0, holds="rollers", off=off)[1]
+    assert np.sign(m.doors["drum_1"].far if hasattr(m.doors["drum_1"], "far") else m.doors["drum_1"][2]) == way
+
+
+@pytest.mark.parametrize("choice,word", [({"holds": "arms", "off": "bottom"}, "roller at the tail"), ({"holds": "rollers", "drum": 2.8}, "need a body of")])
+def test_what_does_not_go_together_is_said(choice, word):
+    v = got(C.MODULE, 3.2, **choice)
+    assert any(word in s for s, _w in C.check(v, None))
 
 
 @pytest.mark.parametrize("holds", ["arms", "rollers", "stands", "chocks"])
@@ -125,6 +176,19 @@ def test_the_tools_lie_inside_when_it_is_shut():
         for p in draw(S, 7.0, level="close", style=style, fitted=fitted)[1].parts:
             if any(w in p.name for w in ("REEL", "GUN", "METER", "HOSE", "BIN", "DRAWER", "CAN", "TOOL")) and p.V[:, 2].min() > S.FLOOR:
                 assert np.abs(p.V[:, 1]).max() <= 1.235, (style, fitted, p.name)
+
+
+def test_the_light_mast_stands_up():
+    m = draw(S, 5.0, mast="yes", doors="open")[1]
+    assert points(m, "MAST TUBE", node="light_mast")[:, 2].min() > S.FLOOR + 1.5
+
+
+def test_oil_guns_hang_on_their_hoses():
+    m = draw(S, 5.0, "close", fitted="oil", doors="open")[1]
+    H = points(m, "HOSE")
+    for p in m.parts:
+        if p.name == "OIL GUN":
+            assert np.linalg.norm(H - p.V[p.V[:, 2].argmax()], axis=1).min() < .035
 
 
 def test_rear_doors_open_outwards(monkeypatch):
