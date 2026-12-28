@@ -69,8 +69,10 @@ def made(kind, size, level, keep="", **more):
             else:
                 shapes[p.key] = modular.model_of(p, level, False, F.BUDGET)
                 if f:
-                    with open(f, "wb") as q:
+                    new = f"{f}.{os.getpid()}"                         # (two pictures made side by side share the folder)
+                    with open(new, "wb") as q:
                         pickle.dump(shapes[p.key], q)
+                    os.replace(new, f)
         m = modular.placed(shapes[p.key], p)
         new = modular.renamed([q.name for q in lamps], [q.name for q in m.lamps])
         for q in m.parts:

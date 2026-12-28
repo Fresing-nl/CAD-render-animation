@@ -35,7 +35,8 @@ def numbers(rows):
         real = V.number(lo, unit) if lo == hi else f"{lo:,.0f} – {V.number(hi, unit)}"
         asked = f"{trust:g}{'°' if unit == '°' else ' mm'}"
         body += f'<tr><td>{e(what)}</td><td class="n">{real}</td><td class="n">{V.number(ours, unit)}</td><td class="n">{"0" if not off else f"{off:+.0f}" if unit != "°" else f"{off:+.1f}"}</td><td class="n">{asked}</td></tr>'
-    return f'<table><thead><tr><th>What</th><th class="n">Real</th><th class="n">Ours</th><th class="n">Off by</th><th class="n">Allowed</th></tr></thead><tbody>{body}</tbody></table>'
+    narrow = '<style>@media(max-width:640px){table.num tr{display:grid;grid-template-columns:1.7fr 1fr .7fr .8fr}table.num tr>:first-child{grid-column:1/-1;border-bottom:0;padding-bottom:0}}</style>'
+    return narrow + f'<table class="num"><thead><tr><th>What</th><th class="n">Real</th><th class="n">Ours</th><th class="n">Off by</th><th class="n">Allowed</th></tr></thead><tbody>{body}</tbody></table>'
 
 
 def city(folder):
@@ -84,10 +85,10 @@ def coach(folder):
         ("coach_opens", "What opens on the coach", "Each one is a slider from 0 to 100 % in the app, with something to see behind it.",
          pic([("c_open", "Luggage flaps, front flap, driver's window, filler and roof cover, all open"), ("c_hold", "The luggage hold: a floor, walls and suitcases"), ("c_motor", "The motor cover and the engine")])),
         ("coach_mirrors", "Its mirrors", "Four kinds to choose from; these two are the most common.", pic([("c_mirror", "Hanging from the roof's edge: the usual ones on a coach"), ("c_mirror_arm", "On arms, as on the city bus")])),
-        ("coach_long", "A long one", "14.9 m with three axles. The windows keep their size, there are more of them.", pic([("c_long", "From the side")], "one") + pic([("c_long_corner", "The same length with the extra high floor: 18 cm higher"), ("c_near", "12.3 m, the lighter version for further away")])),
+        ("coach_long", "A long one", "14.9 m with three axles. The windows keep their size, there are more of them.", pic([("c_long", "14.9 m from the side")], "one") + pic([("c_long_corner", "The same length with the extra high floor: 18 cm higher"), ("c_near", "12.3 m, the lighter version for further away")])),
         ("coach_dusk", "At dusk", "Lamps on, the inside lit.", pic([("c_dusk", "Front"), ("c_dusk_rear", "Rear")])),
         ("coach_shape", "Only the shape", "Left in one grey; right a striped sky, where every bump would bend the stripes.",
-         pic([("c_grey", "Grey, front"), ("c_stripes", "Stripes, front"), ("c_grey_rear", "Grey, rear"), ("c_stripes_rear", "Stripes, rear")])),
+         pic([("c_grey", "Grey, front"), ("c_stripes", "Stripes, front"), ("c_grey_rear", "Grey, rear"), ("c_stripes_rear", "Stripes, rear. The one small spike above the crease is 2° off; paint does not show it")])),
         ("coach_table", "The coach, measured", "The real numbers were read from photos, so some are a range. " + e(said_of(m)) + " We asked for 30 mm and 2°; where a photo can't be read that well, more is allowed and the table says so.",
          KEY + f'<div class="two">{"".join(drawing(k, *v) for k, v in m["lines"].items())}</div>' + numbers(m["glass"]) + V.steps(m))]
 
