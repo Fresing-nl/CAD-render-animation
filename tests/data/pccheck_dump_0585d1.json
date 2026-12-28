@@ -713,7 +713,7 @@
   {
    "id": "lifting.standing",
    "title": "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length",
-   "since": "next",
+   "since": "0.2.709",
    "modes": [
     "full"
    ],
@@ -6688,7 +6688,7 @@
   {
    "id": "scene.beach_waves",
    "title": "Waves on a beach and the wet sand",
-   "since": "next",
+   "since": "0.2.709",
    "modes": [
     "full"
    ],

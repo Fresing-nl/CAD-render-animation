@@ -3263,7 +3263,7 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
-@line("scene.beach_waves", "Waves on a beach and the wet sand", "next",
+@line("scene.beach_waves", "Waves on a beach and the wet sand", "0.2.709",
       what="A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were "
            "and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works "
            "them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, "

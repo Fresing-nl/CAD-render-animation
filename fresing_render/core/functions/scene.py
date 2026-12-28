@@ -153,7 +153,7 @@ fn(id="scene.beach", order=1505.5, title="Beach…: dunes, dry and wet beach, sa
    manual_estimate=("use", 7200, "shape, paint and plant a beach by hand and lay the sea in it"))   # task 0873a
 fn(id="scene.beach_waves", order=1505.7, title="Waves on your beach: they break, run up and leave the ground wet",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="beach-waves",
-   tour=("beach_waves",), pccheck=("scene.beach_waves",), since="next", short="Waves on a beach",
+   tour=("beach_waves",), pccheck=("scene.beach_waves",), since="0.2.709", short="Waves on a beach",
    workspaces=("offshore", "product", "education"))                                               # task 0842c
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",

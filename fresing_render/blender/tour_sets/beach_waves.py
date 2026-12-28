@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("beach_waves", "Waves on a beach", "test_crane_a.step", added="next", order=498.7)
+@tour_set("beach_waves", "Waves on a beach", "test_crane_a.step", added="0.2.709", order=498.7)
 def build_beach_waves(b: Build):
     """A North Sea on a beach of sand with a strip of gravel and rocks beside it, looked at along the water's edge."""
     from .. import shore_example as X
@@ -29,4 +29,4 @@ stop("beach_waves", LOOK, "beach_waves", "A beach",
      "being worked out\", and after some seconds the waves go round the new sand. A stroke on the dry land behind the "
      "dunes says nothing.",
      where="5 Scene & Render > Background & surroundings (Sea), on Fresing > Surroundings maker… (Outdoor > 1 Ground area > Beach…)",
-     since="next", check=_check_beach_waves, models=ALL, order=296.97)
+     since="0.2.709", check=_check_beach_waves, models=ALL, order=296.97)

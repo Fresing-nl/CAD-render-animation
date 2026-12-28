@@ -7456,7 +7456,7 @@
 "scene.beach_waves"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.709",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -9679,7 +9679,7 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "next",
+"changed": "0.2.709",
 "workspaces": [
 "lifting"
 ],
@@ -9704,7 +9704,7 @@
 "lifting.standing"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.709",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -9730,7 +9730,7 @@
 "lifting.standing"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.709",
 "changed": "",
 "workspaces": [
 "lifting"

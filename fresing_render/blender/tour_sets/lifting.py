@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.689", order=580)
+          changed="0.2.709", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -662,7 +662,7 @@ stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "moment; the lift data box beside the hook block shows the load, the radius, the crane use and the worst status so far; a use bar "
      "sits beside the hook in the 3D view. Press Set-down point…: the radius, capacity and use of the point under the "
      "mouse stand beside it and the crane's reach is a circle on the ground; Esc leaves the path as it is.",
-     where="8 Lifting plan > Lift path & checks", since="0.2.269", changed="next", check=_check_lifting_path, setup=_lift_path,
+     where="8 Lifting plan > Lift path & checks", since="0.2.269", changed="0.2.709", check=_check_lifting_path, setup=_lift_path,
      models=ALL, order=820)
 
 stop("lifting_ground", MOTION, "lifting", "Lifting: from the ground",
@@ -671,7 +671,7 @@ stop("lifting_ground", MOTION, "lifting", "Lifting: from the ground",
      "so the skid hung off level: Hang it level (8 Lifting plan > Rigging, also in Lift path & checks) worked out the four "
      "leg lengths and hung it again. Film length in Lift path & checks makes the whole film 60 s; type 20 and the line "
      "under it says the shortest the crane can do.",
-     where="8 Lifting plan > Lift path & checks", since="next", check=_check_lifting_ground, setup=_lift_ground,
+     where="8 Lifting plan > Lift path & checks", since="0.2.709", check=_check_lifting_ground, setup=_lift_ground,
      models=ALL, order=825)
 
 stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",

@@ -1054,7 +1054,7 @@ def lifting_path(ctx):
             f"{out['every']['evaluations']} frames; worst {worst}")
 
 
-@line("lifting.standing", "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length", "next",
+@line("lifting.standing", "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length", "0.2.709",
       what="The pump skid hung on the AT-40 with one leg 30 cm short: Hang it level finds leg lengths with which it hangs "
            "level; the proposed lift starts and ends with the skid standing and the chains slack, never in the ground "
            "between; Film length 60 s makes the film that long, 5 s gives the shortest and says so; a picture of the "
