@@ -103,6 +103,10 @@ class Made:
     index: list                  # the wheel of the caller's list at each place of the loop order
     down: np.ndarray             # 2-D
     block: bool = False
+    tens: float = 0.0            # m one wheel slides on a hydraulic tensioner (task 0922c); 0 = none
+    idler: int = 1               # … that wheel's place in the loop order
+    way: tuple = ()              # … the way it goes in (2-D, 1 long; none: towards the drive)
+    broad: float = 0.0           # … half its width where it is a part of the model
 
 
 def _loop(centres, radii, p: float, names=None) -> T.Loop:
@@ -488,10 +492,74 @@ def shapes(m: Made) -> list:
     if m.block:
         d = 0.5 * float(np.linalg.norm(m.centres[1] - m.centres[0]))
         z = 0.46 * r1
-        beam.slab([(-d, -0.6 * z), (d, -0.6 * z), (d + 0.5 * z, 0.0), (d, 0.6 * z), (0.5 * d, z), (-0.5 * d, z),
-                   (-d, 0.6 * z), (-d - 0.5 * z, 0.0)], -0.62 * wide, 0.62 * wide, FRAME)
+        if m.tens > 0.0:                                    # it ends where the barrel sits
+            a, e = -d - 0.5 * z, d - cylinder_places(m)[2] - 0.5 * z
+            hull = [(-d, -0.6 * z), (e, -0.6 * z), (e, 0.6 * z), (min(0.5 * d, e - 0.1 * z), z), (-0.5 * d, z), (-d, 0.6 * z), (a, 0.0)]
+            side = 1.0 if m.centres[1][0] >= m.centres[0][0] else -1.0
+            beam.slab([(side * x, y) for x, y in hull], -0.62 * wide, 0.62 * wide, FRAME)
+        else:
+            beam.slab([(-d, -0.6 * z), (d, -0.6 * z), (d + 0.5 * z, 0.0), (d, 0.6 * z), (0.5 * d, z), (-0.5 * d, z),
+                       (-d, 0.6 * z), (-d - 0.5 * z, 0.0)], -0.62 * wide, 0.62 * wide, FRAME)
     out.append(beam)
+    if m.tens > 0.0:
+        out += [_fork(m, wide), _barrel(m, wide)]
     return out
+
+
+def cylinder_places(m: Made) -> tuple:
+    """Of a tensioner's cylinder, metres from the idler's middle towards the drive: (the fork's back, the barrel's mouth, its
+    end)."""
+    r, D = float(m.radii[m.idler]) - m.half, float(np.linalg.norm(m.centres[m.idler] - m.centres[0]))
+    back = r + m.half + 0.12 * r
+    mouth = back + 0.34 * r + m.tens
+    return back, mouth, min(mouth + max(1.5 * m.tens, 1.1 * r), max(0.75 * D, mouth + 0.2 * r))
+
+
+def _along(m: Made) -> np.ndarray:
+    d = np.asarray(m.way, float) if len(m.way) == 2 else m.centres[0] - m.centres[m.idler]
+    return d / np.linalg.norm(d)
+
+
+def _tube(s: Shape, d, a: float, b: float, r: float, mat: int, sides: int = 24, ends=None) -> None:
+    """A round bar along ``d`` (2-D) from ``a`` to ``b``."""
+    t = 2.0 * math.pi * np.arange(sides) / sides
+    n = np.array([-d[1], d[0]])
+    ring = lambda at: np.column_stack([d[0] * at + n[0] * r * np.cos(t), r * np.sin(t), d[1] * at + n[1] * r * np.cos(t)])
+    first = len(s.faces)
+    s.loft(ring(a), ring(b), mat)
+    if ends is not None:
+        s.mats[first] = s.mats[first + 1] = ends
+
+
+def _fork(m: Made, wide: float) -> Shape:
+    """What slides with the idler: two arms beside it, the cross piece behind it and the bright rod. Its place = the idler's."""
+    s, d = Shape("tensioner fork"), _along(m)
+    n = np.array([-d[1], d[0]])
+    r, wide = float(m.radii[m.idler]) - m.half, max(wide, m.broad)
+    back, mouth, end = cylinder_places(m)
+    at = lambda u, v: tuple(d * u + n * v)
+    y0, y1 = 1.04 * wide, 1.04 * wide + max(0.10 * r, 0.02)
+    for side in (-1.0, 1.0):
+        s.slab([at(-0.24 * r, -0.14 * r), at(-0.12 * r, -0.26 * r), at(back + 0.18 * r, -0.26 * r), at(back + 0.18 * r, 0.26 * r),
+                at(-0.12 * r, 0.26 * r), at(-0.24 * r, 0.14 * r)], side * y0, side * y1, STEEL)
+    s.slab([at(back, -0.3 * r), at(back + 0.2 * r, -0.3 * r), at(back + 0.2 * r, 0.3 * r), at(back, 0.3 * r)], -y1, y1, STEEL)
+    _tube(s, d, back + 0.15 * r, min(mouth + m.tens, end) - 0.02 * r, 0.13 * r, BRIGHT)
+    return s
+
+
+def _barrel(m: Made, wide: float) -> Shape:
+    s, d = Shape("tensioner barrel"), _along(m)
+    r = float(m.radii[m.idler]) - m.half
+    _back, mouth, end = cylinder_places(m)
+    _tube(s, d, mouth, end + 0.05 * r, 0.27 * r, FRAME)
+    _tube(s, d, mouth - 0.05 * r, mouth + 0.14 * r, 0.32 * r, STEEL)
+    return s
+
+
+def slides(m: Made) -> list:
+    """Per row of ``statics``: does it move with a tensioner's idler?"""
+    n = len(shapes_of_links(m))
+    return [m.tens > 0.0 and (k == n + 4 or (m.block and w == 1)) for k, w, *_r in statics(m)]
 
 
 def roller_radius(m: Made) -> float:
@@ -509,6 +577,9 @@ def statics(m: Made) -> list:
         out.append((n + 1, 1, 0.0, 0.0, 0.0))
         mid = m.centres.mean(axis=0)
         out.append((n + 3, -1, float(mid[0]), float(mid[1]), 0.0))
+    if m.tens > 0.0:
+        c = m.centres[m.idler]
+        out += [(n + 4, -1, float(c[0]), float(c[1]), 0.0), (n + 5, -1, float(c[0]), float(c[1]), 0.0)]
     if not m.spec.rollers:
         return out
     rr = roller_radius(m)
@@ -519,6 +590,10 @@ def statics(m: Made) -> list:
     top = min(range(len(runs)), key=lambda i: float(outward[i] @ m.down))
     for i, gap in ((low, 2.7 * rr), (top, None)):
         a, b = runs[i]
+        if m.tens > 0.0:                                    # from beside one wheel to beside the other, room for the idler to come in
+            places = _apart(m, a, b, 4.6 * rr if gap else 12.0 * rr)
+            out += [(n + 2, -1, *(float(v) for v in c - outward[i] * (m.half + rr)), 0.0) for c in places]
+            continue
         span = float(np.linalg.norm(b - a))
         room = span - 2.0 * rr
         if room <= 0.0:
@@ -531,6 +606,27 @@ def statics(m: Made) -> list:
             if (np.linalg.norm(m.centres - c, axis=1) > m.radii - m.half + 1.05 * rr).all():
                 out.append((n + 2, -1, float(c[0]), float(c[1]), 0.0))
     return out
+
+
+def _apart(m: Made, a, b, gap: float) -> list:
+    """The places of the rollers along a run a -> b of a track with a tensioner. The shoes have to get between them, so they
+    stand further apart than without one (an excavator's: 4 to 5 radii)."""
+    rr = roller_radius(m)
+    d, span, ends = T._unit(b - a), float(np.linalg.norm(b - a)), []
+    for p in (a, b):
+        k = int(np.argmin(np.abs(np.linalg.norm(m.centres - p, axis=1) - m.radii)))
+        ends.append(2.0 * math.sqrt(rr * (float(m.radii[k]) - m.half + rr)) + 0.1 * rr + (min(m.tens, 0.25 * span) + 0.2 * rr if k == m.idler else 0.0))
+    room = span - sum(ends)
+    if room < 0.0:
+        return []
+    k = min(40, int(room / gap)) + 1
+    return [a + d * (ends[0] + room * (j / (k - 1) if k > 1 else 0.5)) for j in range(k)]
+
+
+def small_wheels(m: Made) -> list:
+    """(x, y) of what stands still inside the loop: its rollers (and the frame's middle)."""
+    n = len(shapes_of_links(m))
+    return [(q[2], q[3]) for q in statics(m) if q[1] < 0 and q[0] < n + 4]
 
 
 def shapes_of_links(m: Made) -> list:

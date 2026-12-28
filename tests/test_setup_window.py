@@ -200,8 +200,8 @@ def test_the_table_of_set_ups():
 def test_every_step_draws_on_an_empty_scene(tmp_path):
     sc = new_scene(tmp_path)
     drawn = draw_every_step(sc)
-    # CNC + mechanism, the four crane kinds (task 0203; 0858b: two and one steps more), an A-frame, a vehicle (0847a), 0868a, 0857e
-    assert len(drawn) == 9 + 14 + 13 + 15 + 11 + 11 + 5 + 5 + 4
+    # CNC + mechanism, the four crane kinds (task 0203; 0858b: two and one steps more), an A-frame, a vehicle (0847a), 0868a (0922c: one more), 0857e
+    assert len(drawn) == 9 + 14 + 13 + 15 + 11 + 11 + 5 + 6 + 4
     for (kind, k), seen in drawn.items():
         assert not ui_setup.is_done(bpy.context, kind, k), (kind, k)
         assert not seen["errors"], (kind, k, seen["errors"])

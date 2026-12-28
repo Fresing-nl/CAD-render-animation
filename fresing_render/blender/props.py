@@ -9328,6 +9328,18 @@ class FRTrackSet(bpy.types.PropertyGroup):
                         options={"SKIP_SAVE"}, **_set_row("side"),
                         description="How far this set tilts to the left and to the right, each way. 0 = it only tilts "
                                     "forwards and backwards")
+    tens: BoolProperty(name="Hydraulic tensioner", options={"SKIP_SAVE"}, **_set_row("tens"),
+                       description="A cylinder holds this set's chains tight: over a stone the end wheel that does not drive gives "
+                                   "way inwards, so the shoes wrap further round the stone before the machine is lifted; after "
+                                   "the stone the cylinder pushes it out again. Off: the chain gives only what its slack lets it")
+    tens_stroke: FloatProperty(name="Tensioner stroke", unit="LENGTH", min=0.0, max=1.0, soft_max=0.4, step=1, precision=3,
+                               options={"SKIP_SAVE"}, **_set_row("tens_stroke"),
+                               description="How far the end wheel can give way inwards from where the model has it. It stops "
+                                           "before it meets the roller beside it")
+    tens_push: FloatProperty(name="Push", subtype="FACTOR", min=0.0, max=1.0, precision=2, options={"SKIP_SAVE"},
+                             **_set_row("tens_push"),
+                             description="How hard the cylinder pushes the wheel outwards. 0 = soft: the shoes wrap far round a "
+                                         "stone. 1 = firm: the chain stays tighter and the machine is lifted sooner")
 
 
 class FRTrackRide(bpy.types.PropertyGroup):

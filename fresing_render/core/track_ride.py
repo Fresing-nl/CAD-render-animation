@@ -813,7 +813,7 @@ def _shares(s, rows, h, X, Y, B, c, a, b, was, grid):
         up = h[:, e] - (c[:, None] + a[:, None] * X[:, e] + b[:, None] * Y[:, e] + B[:, e])
         up = np.clip(up.reshape(len(h), kk, nr).max(2) + give * np.sqrt(old[:, None]), 0.0, give * np.sqrt(old[:, None]))
         need = t.chain.need(x, up)
-        new = np.clip(old * 0.9 * t.chain.slack / np.maximum(need, 1e-9), 0.05, 1.0)
+        new = np.clip(old * 0.9 * t.chain.spare / np.maximum(need, 1e-9), 0.05, 1.0)
         out.append(np.clip(smooth(grid, np.minimum(new, 1.0), 0.05), 0.05, 1.0))
     return out
 

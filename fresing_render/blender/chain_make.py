@@ -36,7 +36,9 @@ SPLIT_TREE = "FR chain shapes"
 MOD = "FR track run"                # as a CAD track's run object: ``tracks`` finds the same names
 HIDE = "FR chain block"
 VERSION = 1
+GROUND_VERSION = 2              # … the one for uneven ground (2: a tensioner's idler slides, task 0922c)
 BIAS = 2.0
+SLIDES = "fr_static_slides"         # on the loop table: this wheel, fork … goes with a tensioner's idler (task 0922c)
 OWN, LINK = "fr_own", "fr_link"     # on the drawn points: the place on the link itself, and which link it is
 
 
@@ -205,8 +207,14 @@ def _build_chain(ng, pieces: int, boom: bool, ground: bool = False) -> None:
     wx, wy, ws = b.xyz(row("fr_a", b.i("MAXIMUM", b.i("MULTIPLY", wheel, 2), 0)))
     _r, wa, wg = b.xyz(row("fr_b", b.i("MAXIMUM", b.i("MULTIPLY", wheel, 2), 0)))
     turn = b.pick(fixed, b.f("ADD", wa, b.f("MULTIPLY", wg, b.f("SUBTRACT", travel, ws))), 0.0)
-    x = b.pick(link, b.pick(fixed, wx, sx), ax)
-    y = b.pick(link, b.pick(fixed, wy, sy), ay)
+    stand_x, stand_y = b.pick(fixed, wx, sx), b.pick(fixed, wy, sy)
+    if ground:                                                       # (a tensioner's idler and fork: task 0922c)
+        sl = b.sample(table, q, SLIDES, "FLOAT")
+        tx, ty, _z = b.xyz(track_chain.slide_now(b, G))
+        stand_x = b.f("ADD", stand_x, b.f("MULTIPLY", sl, tx))
+        stand_y = b.f("ADD", stand_y, b.f("MULTIPLY", sl, ty))
+    x = b.pick(link, stand_x, ax)
+    y = b.pick(link, stand_y, ay)
     dx = b.pick(link, b.f("COSINE", turn), b.f("SUBTRACT", bx, ax))
     dy = b.pick(link, b.f("SINE", turn), b.f("SUBTRACT", by, ay))
     which = b.pick(link, b.sample(table, q, "fr_static_shape", "INT"), of_link, "INT")
@@ -243,13 +251,13 @@ def _tree(pieces: int = 0, boom: bool = False, ground: bool = False):
     ``ground``: on uneven ground (task 0922a)."""
     size = next((n for n in (4, 8, C.MAX_PIECES) if n >= pieces), C.MAX_PIECES) if pieces else 0
     name = f"{TREE} {size}{' boom' if boom else ' on ground' if ground else ''}" if size else SPLIT_TREE
-    ng = bpy.data.node_groups.get(name)
-    if ng is not None and ng.get("fr_track") == VERSION:
+    ng, version = bpy.data.node_groups.get(name), GROUND_VERSION if ground and size else VERSION
+    if ng is not None and ng.get("fr_track") == version:
         return ng
     if ng is not None:
         ng.name = name + " old"
     ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
-    ng["fr_track"] = VERSION
+    ng["fr_track"] = version
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     if ground:
         from . import track_chain
@@ -369,6 +377,8 @@ def table_mesh(name: str, made, st, frame: np.ndarray):
     put("fr_seq", "INT", [place[k] for k in seq], 0, "value")
     put("fr_static", "FLOAT_VECTOR", [(x, y, w) for _k, w, x, y, _a in statics] or [(0.0, 0.0, -1.0)], 0.0, "vector")
     put("fr_static_shape", "INT", [place.get(k, 0) for k, *_r in statics] or [0], 0, "value")
+    if made.tens > 0.0:
+        put(SLIDES, "FLOAT", [float(v) for v in C.slides(made)], 0.0, "value")
     return me
 
 
@@ -555,6 +565,9 @@ def _state(item) -> dict:
 
 def _keep_state(item, st: dict) -> None:
     st = {**st, "frame": np.asarray(st["frame"], dtype=float).ravel().tolist()}
+    was = _state(item).get("tens")
+    if was and "tens" not in st:                           # (the wheels read again: its tensioner stays)
+        st["tens"] = was
     with flex._quiet(item.make):
         item.make.state = json.dumps(st)
 
@@ -616,8 +629,26 @@ def spec_of(item) -> C.Spec:
                   lean=-1 if item.reverse else 1)
 
 
+def set_tension(scene, item, tens: dict | None) -> None:
+    """A made track's hydraulic tensioner (task 0922c): {"stroke", "idler" (its place in the loop), "way" (2-D)} or None. Drawn
+    anew when that changes something."""
+    if not is_made(item) or (_state(item).get("tens") or None) == (tens or None):
+        return
+    _keep_state(item, {**_state(item), "tens": tens or {}})
+    rebuild(scene, item)
+
+
 def solved(item) -> tuple:
     """(``core.chain_make.Made``, ``Stations``) of the item as its settings are. ChainError when nothing fits."""
+    m, st = _solved(item)
+    t = _state(item).get("tens")
+    if t and len(st.total) == 1 and 0 < t["idler"] < len(m.centres):
+        m.tens, m.idler, m.way = float(t["stroke"]), int(t["idler"]), tuple(t["way"])
+        m.broad = 0.0 if m.block else 0.5 * float(_state(item).get("width") or 0.0)
+    return m, st
+
+
+def _solved(item) -> tuple:
     st = _state(item)
     spec = spec_of(item)
     if st.get("block"):

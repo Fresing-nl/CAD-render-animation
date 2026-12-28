@@ -17,6 +17,12 @@ the lower run first.
   a little further or less; the **upper run** hangs over its carrier rollers in bows that close the chain exactly.
 
 Every frame is worked out by itself: the same place gives the same chain, forwards and backwards.
+
+**A hydraulic tensioner** (task 0922c, ``Chain.stroke`` > 0): the wheel at the end that does not drive slides along the lower
+run, ``u`` metres in from where it is drawn (0 … ``stroke``), and that much chain comes free on both runs. ``tension`` = how far
+the shoes on the ground pull it in at each frame, the upper run kept in its everyday bow; ``eased`` = that without jumps along
+the way; ``solve(…, slide=u)`` = every pin with the wheel there. ``push`` (0 soft … 1 firm) is how steeply the shoes may lie
+round a stone before the frame is lifted (``Chain.give``). ``stroke`` 0: all as without one.
 """
 from __future__ import annotations
 
@@ -43,6 +49,12 @@ ROUNDS = 6              # how often the string is worked out anew
 LEVER = 0.3                 # m of lift per metre from a wheel, at most
 SHOULDER = 0.5              # how steep the ground goes down beside an edge, at most (0.5 = 27°)
 AIR = -900.0
+STEEP = (1.0, 0.5)          # with a tensioner: the steepest a shoe lies beside a stone, soft … firm (without one: 0.5)
+WRAP = 0.6                  # … and the highest it is lifted, as a share of the end wheels' round
+EASE = 0.4                  # m the wheel slides per metre of chain, at most
+CALM = 0.04                 # m of chain its way is smoothed over
+STILL = 0.0006              # m of chain the tensioner does not answer to: on even ground it stands still
+CLEAR = 0.01                # m that stay between the sliding wheel and the roller next to it
 
 
 @dataclass
@@ -61,6 +73,38 @@ class Chain:
     play: float
     slack: float                    # metres of chain the play gives in all
     wheel: float                    # the round of the wheels at its ends
+    stroke: float = 0.0             # m the wheel that does not drive can slide in; 0 = no tensioner
+    push: float = 0.5               # how hard its cylinder pushes: 0 soft … 1 firm
+
+    @property
+    def inward(self) -> np.ndarray:
+        """The way the wheel goes in: along the lower run, towards the drive."""
+        d = self.at(self.low[0]) - self.at(self.low[1])
+        return d / np.linalg.norm(d)
+
+    def shorter(self, u) -> np.ndarray:
+        """Metres the upper run gets shorter with the wheel ``u`` in (the lower run: ``u``)."""
+        a, b = self.at(self.carriers[0]), self.at(self.carriers[1])
+        u = np.asarray(u, float)
+        return np.linalg.norm(b - a) - np.linalg.norm(a + u[..., None] * self.inward - b, axis=-1)
+
+    @property
+    def spare(self) -> float:
+        """All the chain the shoes can take: the play in the pins and what the tensioner sets free."""
+        return self.slack + (self.stroke + float(self.shorter(self.stroke)) if self.stroke else 0.0)
+
+    def room(self, radius: float = 0.0) -> float:
+        """How far the wheel can slide before it meets the roller next to it on the lower or the upper run (the rollers'
+        ``radius``; the wheel's own is ``wheel`` less the links)."""
+        d = self.inward
+        end = self.at(self.low[1])
+        gaps = [float((np.array([x, end[1]]) - end) @ d) for x in self.rollers]
+        if len(self.carriers) > 2:
+            a = self.at(self.carriers[0])
+            gaps.append(float((self.at(self.carriers[1]) - a) @ d))
+        near = min([g for g in gaps if g > 0.0], default=1e9)
+        # two rounds on one line, r and R: they touch when their middles stand 2 √(r R) apart along it
+        return max(near - 2.0 * math.sqrt(max(radius, 0.0) * self.wheel) - CLEAR, 0.0)
 
     def at(self, s) -> np.ndarray:
         """The loop as drawn, (…, 2)."""
@@ -88,9 +132,15 @@ class Chain:
         a, b = e[k], e[k + 1]
         gap, dull = np.maximum(b - a, 1e-6), DULL * self.pitch          # (a link under a roller stays flat)
         room = np.maximum(gap - 2.0 * dull, 0.0)
-        most = np.minimum(np.sqrt(0.5 * self.slack * share * room), np.minimum(MOST_GIVE, 0.25 * room))
+        most = np.sqrt(0.5 * self.spare * share * room)
         u = np.clip((x - a - dull) / np.maximum(room, 1e-6), 0.0, 1.0)
-        return np.where((x > e[0]) & (x < e[-1]), 0.7 * most * (4.0 * u * (1.0 - u)) ** 2, 0.0)
+        if self.stroke:                                             # as steep as ``push`` lets it beside the rollers, too
+            steep = STEEP[0] + (STEEP[1] - STEEP[0]) * self.push
+            most = np.minimum(most, np.minimum(max(MOST_GIVE, WRAP * self.wheel), steep * room / math.pi))
+            up = 0.9 * most * np.sin(math.pi * u) ** 1.25
+        else:
+            up = 0.7 * np.minimum(most, np.minimum(MOST_GIVE, 0.25 * room)) * (4.0 * u * (1.0 - u)) ** 2
+        return np.where((x > e[0]) & (x < e[-1]), up, 0.0)
 
     def need(self, x, lifted) -> np.ndarray:
         """(n,): metres of chain that shoes lifted by ``lifted`` (n, k) at ``x`` (k,) take, one bump per gap."""
@@ -247,17 +297,18 @@ def _shoulders(ground, step: float):
     return out
 
 
-def _most_ground(ch, x0, step, G, way, line):
+def _most_ground(ch, x0, step, G, way, line, push):
     """The highest ground (n, G) that lifts a shoe beside a wheel: none under the wheel itself (the machine is up there), and from
     there on more and more, up to ``LEVER`` per metre – and nowhere higher than all of the chain's slack reaches. A link held at
     the wheel would stand up like a lever over an edge just beside it."""
     x = x0[:, None] + step * np.arange(G)
-    out = np.full(x.shape, math.sqrt(0.5 * ch.slack * abs(ch.at(ch.low[1])[0] - ch.at(ch.low[0])[0])))
-    for s, w in ((ch.low[0], way), (ch.low[1], -way)):
-        d = w * (x - ch.at(s)[0])
+    out = np.full(x.shape, math.sqrt(0.5 * ch.spare * abs(ch.at(ch.low[1])[0] - ch.at(ch.low[0])[0])))
+    lever = LEVER if not ch.stroke else max(LEVER, 0.6 * (STEEP[0] + (STEEP[1] - STEEP[0]) * ch.push))
+    for s, w, on in ((ch.low[0], way, 0.0), (ch.low[1], -way, 1.0)):
+        d = w * (x - ch.at(s)[0] - on * push[:, None])
         up = ch.wheel - np.sqrt(np.maximum(ch.wheel ** 2 - np.clip(-d, 0.0, ch.wheel) ** 2, 0.0))
         d = np.maximum(d, 0.0)
-        out = np.minimum(out, up + LEVER * d * d / (d + ch.pitch))
+        out = np.minimum(out, up + lever * d * d / (d + ch.pitch))
     return out + line(x) - ch.out
 
 
@@ -272,22 +323,63 @@ def bow(ch: Chain) -> float:
     return math.sqrt(ch.slack / max(_bows(ch)[1], 1e-12))
 
 
-def solve(ch: Chain, travel, x0: float = 0.0, step: float = FINE, ground=None, part: int = 1500):
+def solve(ch: Chain, travel, x0: float = 0.0, step: float = FINE, ground=None, part: int = 1500, slide=None):
     """(n, links, 2): pin i of the chain at every frame – the pin that stands at ``i * pitch + travel`` on the loop as drawn, x and
     z of the set. ``ground`` (n, G): how high the ground stands (z of the set, ``AIR``: none) at
-    x0 (one number, or one per frame) + k * step."""
+    x0 (one number, or one per frame) + k * step. ``slide`` (n,): how far a tensioner's wheel stands in."""
     T_ = np.atleast_1d(np.asarray(travel, float))
     n = len(T_)
     if ground is None:
         ground = np.full((n, 2), AIR)
     x0 = np.broadcast_to(np.asarray(x0, float), (n,))
     out = np.empty((n, ch.links, 2))
+    u = np.zeros(n) if slide is None or not ch.stroke else np.clip(np.broadcast_to(np.asarray(slide, float), (n,)), 0.0, ch.stroke)
     for i in range(0, n, part):
-        out[i:i + part] = _solve(ch, T_[i:i + part], x0[i:i + part], step, np.asarray(ground[i:i + part], float))
+        out[i:i + part] = _solve(ch, T_[i:i + part], x0[i:i + part], step, np.asarray(ground[i:i + part], float), u[i:i + part])
     return out
 
 
-def _solve(ch: Chain, travel, x0, step, ground):
+def tension(ch: Chain, travel, x0=0.0, step: float = FINE, ground=None, part: int = 1500) -> np.ndarray:
+    """(n,): how far the shoes on the ground pull a tensioner's wheel in at every frame, 0 … ``stroke`` (arguments: ``solve``)."""
+    T_ = np.atleast_1d(np.asarray(travel, float))
+    n = len(T_)
+    if not ch.stroke or ground is None:
+        return np.zeros(n)
+    x0 = np.broadcast_to(np.asarray(x0, float), (n,))
+    took = np.concatenate([_solve(ch, T_[i:i + part], x0[i:i + part], step, np.asarray(ground[i:i + part], float), None)
+                           for i in range(0, n, part)])
+    us = np.linspace(0.0, ch.stroke, 200)
+    free = us + ch.shorter(us)                                      # (rises with u: the chain set free)
+    # the upper run hangs as on even ground: all the lower run takes comes from the wheel
+    return np.interp(took - STILL, free, us)
+
+
+def eased(way, u, stroke: float) -> np.ndarray:
+    """``u`` (n,) without jumps along ``way`` (n,; metres of chain, never falling): the wheel is on its way in a little before the
+    stone needs it and comes out again as smoothly, never less far in than needed."""
+    way, u = np.asarray(way, float), np.asarray(u, float)
+    if len(u) < 2 or u.max() <= 0.0:
+        return u.copy()
+    w = EASE * way
+    v = np.maximum(np.maximum.accumulate(u + w) - w, np.maximum.accumulate((u - w)[::-1])[::-1] + w)
+    # smoothed over CALM metres of chain, on an even grid of the way
+    m = int(min(max(math.ceil((way[-1] - way[0]) / (0.25 * CALM)), 1), 200000)) + 1
+    if m < 3:
+        return np.minimum(v, stroke)
+    grid = np.linspace(way[0], way[-1], m)
+    order = np.concatenate([[True], np.diff(way) > 0.0])
+    g = np.interp(grid, way[order], v[order])
+    r = max(1, int(round(CALM / (grid[1] - grid[0]))))
+    pad = np.pad(g, r, mode="edge")
+    top = np.max([pad[k:k + m] for k in range(2 * r + 1)], 0)       # (the highest near by, then the mean: never below)
+    k = np.hanning(2 * r + 3)[1:-1]
+    g = np.convolve(np.pad(top, r, mode="edge"), k / k.sum(), "valid")
+    return np.clip(np.interp(way, grid, g), 0.0, stroke)
+
+
+def _solve(ch: Chain, travel, x0, step, ground, slide):
+    """``slide`` (n,): how far the tensioner's wheel stands in; None: only how much chain the lower run takes then, with the wheel as
+    drawn and as much chain as it wants."""
     n, N, L = len(travel), ch.links, ch.length
     p = L / N
     q = p + ch.play
@@ -298,6 +390,12 @@ def _solve(ch: Chain, travel, x0, step, ground):
     up0, up1 = ch.top[0], min(ch.top[1], L - 0.55 * p)
     ja = np.floor((lo0 - o) / p).astype(np.int64)                    # the last pin the drive holds before the lower run
     m = int(math.ceil((lo1 - lo0) / p)) + 1
+    ask, slides = slide is None, ch.stroke > 0.0
+    if slides:                                                      # (pins come onto the wheel later: the stone has them)
+        m = min(m + int(math.ceil(ch.spare / p)), N - 3)
+    in_ = np.zeros(n) if ask else slide
+    push = in_[:, None] * (ch.inward if slides else np.zeros(2))    # how far the wheel and all on it has moved
+    less = ch.shorter(in_) if slides else np.zeros(n)               # … and the upper run is shorter
     first = o + ja * p                                              # its s
     A = ch.at(first)
     way = 1.0 if ch.at(lo1)[0] >= ch.at(lo0)[0] else -1.0
@@ -307,17 +405,24 @@ def _solve(ch: Chain, travel, x0, step, ground):
     s = first[None, :] + np.arange(m + 1)[:, None] * p              # (m + 1, n), as drawn
     on = s >= lo1 - 1e-9                                            # past the lower run: on the wheel
     pin = ch.at(s)
+    lagged = np.full(n, -m * ch.play) - in_
+    if slides:
+        on = s - lagged >= lo1 - 1e-9
+        pin = np.where(on[..., None], ch.at(s - lagged) + push, ch.at(np.minimum(s, lo1)))
+        on[m] = True
     X, Z = pin[..., 0].copy(), pin[..., 1].copy()
-    _e, cube = _bows(ch)
+    e, cube = _bows(ch)
+    if slides:
+        cube = cube - ((e[1] - e[0]) ** 3 - (e[1] - e[0] - less) ** 3) / 24.0
     looks = max(2, int(math.ceil(p / LOOK)))
     t = (np.arange(looks) + 0.5) / looks
-    lagged = np.full(n, -m * ch.play)
-    cube = max(cube, 1e-12)
+    cube = np.maximum(cube, 1e-12)
+    slack = ch.slack + less
     # how much both runs bend, squared: what the lower run leaves of the slack is what the upper run hangs with
-    most = ch.slack / cube
-    lo_u, hi_u, lo_h, hi_h = np.zeros(n), np.full(n, most), np.full(n, ch.slack), np.full(n, -ch.slack)
-    square = np.full(n, 0.5 * most)
-    ground = np.minimum(_shoulders(ground, step), _most_ground(ch, x0, step, ground.shape[1], way, line))
+    most = np.broadcast_to((slack + in_) / cube, (n,))
+    lo_u, hi_u, lo_h, hi_h = np.zeros(n), most.copy(), slack + in_, -(slack + in_)
+    square = np.full(n, ch.slack / max(_bows(ch)[1], 1e-12)) if ask else 0.5 * most
+    ground = np.minimum(_shoulders(ground, step), _most_ground(ch, x0, step, ground.shape[1], way, line, push[:, 0]))
     for turn in range(ROUNDS):
         # the string: heights of the pins at the x they have now
         du = np.maximum(np.abs(np.diff(X, axis=0)), 0.2 * p)        # (m, n)
@@ -327,14 +432,21 @@ def _solve(ch: Chain, travel, x0, step, ground):
         hold[0] = True
         hold |= on
         hold[m] = True
-        want = np.where(hold, ch.at(s - np.where(on, lagged, 0.0))[..., 1], 0.0)
-        Z = _string(np.where(hold, want, Z), hold, du, np.sqrt(square), g, t, *_rollers(ch, X, way, line),
+        want = np.where(hold, ch.at(s - np.where(on, lagged, 0.0))[..., 1] + np.where(on, push[:, 1], 0.0), 0.0)
+        Z = _string(np.where(hold, want, Z), hold, du, np.sqrt(square), g, t, *_rollers(ch, X, way, line, push[:, 0]),
                     tol=1e-5 if turn == ROUNDS - 1 else 1e-4)
-        X, Z, lag, over = _lay(ch, X, Z, on, s, A, q, way, line, lagged)
+        X, Z, lag, over = _lay(ch, X, Z, on, s, A, q, way, line, lagged, push)
         lagged = lag
         if turn == ROUNDS - 1:
             break
-        h = ch.slack - over - cube * square                         # falls as they bend more; 0 is the answer
+        if slides:                                                  # (which pins are on the wheel now)
+            on = s - lagged >= lo1 - 1e-9
+            on[m] = True
+        if ask:                                                     # (as much chain as it wants, the bow of even ground)
+            if turn > 2:
+                return over
+            continue
+        h = slack - over - cube * square                            # falls as they bend more; 0 is the answer
         up = h > 0.0
         lo_u, lo_h = np.where(up, square, lo_u), np.where(up, h, lo_h)
         hi_u, hi_h = np.where(up, hi_u, square), np.where(up, hi_h, h)
@@ -346,18 +458,19 @@ def _solve(ch: Chain, travel, x0, step, ground):
         if turn == 1:                                               # (its shape has settled: only now it counts)
             square = np.where(up, square, 0.0)
             hi_u = np.where(up, hi_u, 0.0)
-    much = over > 0.95 * ch.slack
+    # (``over`` counts from the wheel as drawn: with it ``in_`` metres in, the lower run is that much shorter)
+    much = over + in_ > 0.95 * (slack + in_)
     if much.any():                                                  # more than the chain has: the stone wins less
         w = np.flatnonzero(much)
-        f = np.sqrt(0.95 * ch.slack / over[w])
+        f = np.sqrt(0.95 * (slack + in_)[w] / (over + in_)[w])
         flat = line(X[:, w])
         Zw = np.where(on[:, w], Z[:, w], flat + f * (Z[:, w] - flat))
         Zw[0] = Z[0, w]
-        X[:, w], Z[:, w], lag[w], over[w] = _lay(ch, X[:, w], Zw, on[:, w], s[:, w], A[w], q, way, line, lag[w])
-    return _round(ch, X, Z, on, s, o, ja, lag, q, p, row0, up0, up1)
+        X[:, w], Z[:, w], lag[w], over[w] = _lay(ch, X[:, w], Zw, on[:, w], s[:, w], A[w], q, way, line, lag[w], push[w])
+    return _round(ch, X, Z, on, s, o, ja, lag, q, p, row0, up0, up1, push, less)
 
 
-def _rollers(ch, X, way, line):
+def _rollers(ch, X, way, line, push):
     """What holds the chain down, for each frame: (the link it stands on (n, holds), how far along it, the height it leaves the
     pins). The rollers, and the wheels at both ends: a pin near where the chain comes off a wheel stays outside its round."""
     u, ur = way * X, np.sort(way * ch.rollers)
@@ -365,10 +478,10 @@ def _rollers(ch, X, way, line):
     k = np.clip((u[:, :, None] <= ur).sum(0) - 1, 0, len(u) - 2)
     a, b = u[k, fr], u[k + 1, fr]
     w = np.clip((ur - a) / np.maximum(b - a, 1e-9), 0.0, 1.0)
-    e = way * np.array([ch.at(ch.low[0])[0], ch.at(ch.low[1])[0]])
+    e = way * (np.array([ch.at(ch.low[0])[0], ch.at(ch.low[1])[0]]) + push[:, None] * [0.0, 1.0])       # (n, 2)
     near = np.abs(u[:, :, None] - e).argmin(0)
     near = np.clip(np.concatenate([near - 1, near, near + 1], 1), 1, len(u) - 2)
-    off = np.minimum(np.abs(u[near, fr] - np.tile(e, 3)), ch.wheel)
+    off = np.minimum(np.abs(u[near, fr] - np.tile(e, (1, 3))), ch.wheel)
     return (np.concatenate([k, near], 1), np.concatenate([w, np.zeros(near.shape)], 1),
             np.concatenate([np.broadcast_to(line(way * ur), k.shape),
                             line(way * u[near, fr]) + ch.wheel - np.sqrt(ch.wheel ** 2 - off ** 2)], 1))
@@ -447,13 +560,14 @@ def _string(Z, hold, du, kappa, g, t, kr, wr, top, tol=1e-6):
     return Z
 
 
-def _lay(ch, X, Z, on, s, A, q, way, line, lagged):
+def _lay(ch, X, Z, on, s, A, q, way, line, lagged, push):
     """The pins of the lower run one link apart from the drive on, the first one on the wheel at its other end where the last
     link reaches it. (X, Z, how far the chain lags behind the loop as drawn there, metres of chain more than flat.)"""
     m, n = len(X) - 1, X.shape[1]
     X, Z = X.copy(), Z.copy()
     X[0], Z[0] = A[:, 0], A[:, 1]
     lag = lagged.copy()
+    far = (m + 1) * ch.play + ch.stroke, ch.pitch + (ch.spare if ch.stroke else 0.0)
     done = np.zeros(n, bool)
     for k in range(1, m + 1):
         dz = Z[k] - Z[k - 1]
@@ -461,62 +575,75 @@ def _lay(ch, X, Z, on, s, A, q, way, line, lagged):
         X[k] = np.where(free, X[k - 1] + way * np.sqrt(np.maximum(q * q - dz * dz, 0.25 * q * q)), X[k])
         new = np.flatnonzero(on[k] & ~done)
         if len(new):
-            a = np.stack([X[k - 1, new], Z[k - 1, new]], 1)
+            a = np.stack([X[k - 1, new], Z[k - 1, new]], 1) - push[new]
             u1 = s[k, new] - lagged[new]
             f1 = np.linalg.norm(ch.at(u1) - a, axis=1) - q
             for _ in range(5):
                 u1 = u1 - f1 / 0.98
                 f1 = np.linalg.norm(ch.at(u1) - a, axis=1) - q
-            lag[new] = np.clip(s[k, new] - u1, -(m + 1) * ch.play, ch.pitch)     # (whatever the ground: it goes round)
+            lag[new] = np.clip(s[k, new] - u1, -far[0], far[1])     # (whatever the ground: it goes round)
             done[new] = True
         old = np.flatnonzero(on[k])
         if len(old):
-            P = ch.at(s[k, old] - lag[old])
+            P = ch.at(s[k, old] - lag[old]) + push[old]
             X[k, old], Z[k, old] = P[:, 0], P[:, 1]
     links = on.argmax(0)                                            # links between the drive and the first pin on the wheel
     return X, Z, lag, lag + links * ch.play
 
 
-def _round(ch, X, Z, on, s, o, ja, lag, q, p, row0, up0, up1):
-    """All pins: the drive's as drawn, the lower run, on over the other wheel, the upper run in bows; then by the pins' names."""
+def _round(ch, X, Z, on, s, o, ja, lag, q, p, row0, up0, up1, push, less):
+    """All pins: the drive's as drawn, the lower run, on over the other wheel, the upper run in bows; then by the pins' names.
+    A tensioner's wheel moved by ``push`` (n, 2) makes the first span of the upper run ``less`` (n,) shorter: along that run ``s``
+    counts back from the drive, so what is on the wheel stands ``less`` further on."""
     m, n = len(X) - 1, X.shape[1]
     N, L = ch.links, ch.length
     k = np.arange(N + 1)[None, :]                                   # pins from the drive's last one on: 0 … N = itself again
     sd = (o + ja * p)[:, None] + k * p                              # as drawn
     sl = sd - lag[:, None]
-    P = ch.at(sl)
+    P = ch.at(sl) + push[:, None]
     # the upper run
     jt = np.floor((up0 + lag - (o + ja * p)) / p + 1e-9).astype(np.int64)          # the last pin on the wheel
     je = np.ceil((up1 - (o + ja * p)) / p - 1e-9).astype(np.int64)                 # the first one the drive holds again
-    st = sl[np.arange(n), jt]
+    st = sl[np.arange(n), jt] + less
     links = (je - jt).astype(float)
     dist = (o + ja * p) + je * p - st
-    e, cube = _bows(ch)
+    e, _cube = _bows(ch)
+    E = np.repeat(e[None], n, 0)
+    E[:, 0] += less
+    wide = np.diff(E, axis=1)
     more = links * q - dist
-    bend = np.sqrt(np.maximum(more, 0.0) / max(cube, 1e-12))
+    bend = np.sqrt(np.maximum(more, 0.0) / np.maximum((wide ** 3).sum(1) / 24.0, 1e-12))
     j = np.arange(int(links.max()) + 1)[None, :]
     way = j * q + np.minimum(more, 0.0)[:, None] * np.minimum(j / links[:, None], 1.0)
-    cum = np.concatenate([[0.0], np.cumsum(np.diff(e) ** 3 / 24.0)])
+    cum = np.concatenate([np.zeros((n, 1)), np.cumsum(wide ** 3 / 24.0, axis=1)], 1)
+    rows = np.arange(n)[:, None]
+
+    def span(at):
+        """(which span of the upper run, how long it is, how far along it)."""
+        i = np.clip(np.searchsorted(e, at, side="right") - 1, 0, len(e) - 2)
+        return i, wide[rows, i], np.clip(at - E[rows, i], 0.0, wide[rows, i])
     w = way
     for _ in range(3):
-        at = st[:, None] + w
-        i = np.clip(np.searchsorted(e, at, side="right") - 1, 0, len(e) - 2)
-        a, len_ = e[i], np.diff(e)[i]
-        v = np.clip(at - a, 0.0, len_)
+        i, len_, v = span(st[:, None] + w)
         # integral of (k/2 (len - 2 v))^2 / 2
-        took = cum[i] + (len_ ** 3 - (len_ - 2.0 * v) ** 3) / 48.0
+        took = cum[rows, i] + (len_ ** 3 - (len_ - 2.0 * v) ** 3) / 48.0
         w = way - bend[:, None] ** 2 * took
     at = st[:, None] + w
-    i = np.clip(np.searchsorted(e, at, side="right") - 1, 0, len(e) - 2)
-    a, len_ = e[i], np.diff(e)[i]
-    v = np.clip(at - a, 0.0, len_)
+    i, len_, v = span(at)
     down = 0.5 * bend[:, None] * v * (len_ - v)
     ends = ch.at(e)
     d = np.diff(ends, axis=0)
     d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-12)
     nrm = np.stack([-d[:, 1], d[:, 0]], 1)
     nrm = np.where(nrm[:, 1:] > 0.0, -nrm, nrm)
-    U = ch.at(at) + down[..., None] * nrm[i]
+    flat_ = ch.at(at)
+    if ch.stroke:                                                   # its first span runs from the wheel as it stands now
+        k0 = at < e[1]
+        f = np.clip((at - E[:, :1]) / wide[:, :1], None, 1.0)[..., None]
+        a0 = ends[0] + push[:, None]
+        flat_ = np.where((k0 & (at >= E[:, :1]))[..., None], a0 * (1.0 - f) + ends[1] * f,
+                         np.where(k0[..., None], ch.at(at - less[:, None]) + push[:, None], flat_))
+    U = flat_ + down[..., None] * nrm[i]
     # every link its own length (one that leaves a wheel bends there), what is over spread on all of them
     fr = np.arange(n)
     U[:, 0], U[fr, je - jt] = P[fr, jt], ch.at(sd[fr, je])
