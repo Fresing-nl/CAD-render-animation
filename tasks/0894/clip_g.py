@@ -20,7 +20,7 @@ LOOK = "guards=metal !colour level=close"
 SHOTS = {
     "drums_fetch": (6, f"cable_drums drum=2.2 machine=grey pose=lift @cam=11.8,7.4,1.2,4.5,0,1.0,27 {LOOK}", "The arms take a drum of 2.20 m from the ground"),
     "drums_pay": (4, f"cable_drums pose=work carries=one sheath=red @cam=10.4,5.6,1.5,5.0,0,.85,32 {LOOK}", "Paying out: the drum turns"),
-    "winch_work": (6, f"winch pose=work @cam=8.4,3.4,1.5,3.3,0,.2,34 {LOOK}", "Spade down, then the capstans pull and the rope is stored"),
+    "winch_work": (6, f"winch pose=work @cam=9.3,3.9,1.3,3.6,0,-.10,36 {LOOK}", "Spade down, then the capstans pull and the rope is stored"),
     "winch_guide": (4, f"winch pose=work @cam=3.6,-2.6,1.7,2.3,0,.6,34 {LOOK}", "The guide lays the rope turn beside turn (three times as fast)"),
     "workshop_open": (5, f"workshop style=flaps doors=open @cam=11.5,8.0,.9,2.1,0,.95,34 {LOOK}", "Flaps up, steps down"),
     "workshop_lockers": (4, f"workshop style=lockers doors=open @cam=5.2,7.8,1.3,2.5,.4,1.1,32 {LOOK}", "Lockers and rear doors"),
@@ -64,7 +64,9 @@ def one(shot, k, out, width):
             pull = max(0.0, s - 2.2) if shot == "winch_work" else 3 * s
             if shot == "winch_work":
                 turned(m, "anchor", ease(s / 2.0) - 1)
-                m.parts = [p for p in m.parts if s > 1.9 or not p.name.startswith("HEAP")]
+                left = (1 - ease(s / 2.0)) * abs(m.doors["anchor"].far[2])                              # how far the spade still has to go: its teeth are 0.28 m in the ground at the end
+                grown = min(1.0, max(0.0, 1 - left / .28))
+                m.parts = [p.moved(t=(0, 0, -.16 * (1 - grown))) if p.name.startswith("HEAP") else p for p in m.parts if grown > 0 or not p.name.startswith("HEAP")]
             for n in [n for n in m.doors if n.startswith("capstan")]:
                 turned(m, n, 40 * pull)
             turned(m, "sheave_wheel", 60 * pull)

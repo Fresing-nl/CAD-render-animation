@@ -130,6 +130,8 @@ session grows long, stop after a finished one and name the rest.** Page for his 
   lever with the drum on the ground (now a rocker and link, 17 cm and more over the whole way); rope up to 44° askew at its guide (now at most 27° on the usual length; a bed too short for much thick rope is refused with a
   sentence); the winch's panel stood where nobody can; hoses through posts; legs through the truck's rails; hoist through a locker; oil guns not on their hoses.
 - **Tests:** `tests/test_truck_service.py` (new, 63) and the three bodies in `test_truck_bodies_special.py` (12), green on the 4-core web machine.
+- **Drums of 2.80 m** make the usual truck 4.17 m high: refused above 4.00 m unless "permit" is chosen; the page shows 2.60 m.
+- **Where it stands:** 0894b's finished branch is merged in; 118 tests green here, precheck green; **no `[full run]` yet** (one, after the owner's OK, with `main` merged in).
 - **Outside my files:** `_special.py`, the foot of the beacon was inside out on every special body: one word taken out.
 - **Left open:** in the app the cylinders and the rope stand as drawn when a user moves a part by its joint (as on the mixer); in the clip they go along. A shutter slides as one stiff sheet. Five makers' sites (winches, drum
   trailers) were not reachable from the web session: those sizes come from `REF-special.md` and photos.
