@@ -99,3 +99,46 @@ Lanes and bays are laid from there, round everything that stands on the surface.
 machine and they go along, also with its joints. It takes the flat piece of **one** part; a deck of several plates is several surfaces.
 After a model update they lie on the new part; when it is gone they stay where they were, and the row at the bottom says so.
 
+<a id="outdoor-workshop-down"></a>
+#### Put this workshop on my terrain
+
+In step **8 Buildings**: pick a building in the list (none picked: the biggest one) and press **Put this workshop on my terrain**.
+The ground under it is made level, and a road runs to its main door – from the nearest road, or from the edge of the ground
+when there is none. The road goes round the building when the door faces away, and meets the door at the right height. Moved the
+building? Press it again: both are laid anew.
+
+<a id="outdoor-generate"></a>
+#### Generate a yard, a quay or a field round your machine
+
+<img src="img/maker_area.jpg" alt="The Generate page of the Outdoor tab: Yard, Quay and Field with a picture each, the size, the number, Generate, Again and Back; beside it a yard round the test crane">
+
+At the top of the **Outdoor** tab: **Generate a yard, quay or field…**. It makes a whole place round your machine. The machine stays
+exactly where it stands, on level ground.
+
+1. Click **Yard**, **Quay** or **Field**.
+   - **Yard**: a hall, sometimes a store, fenced concrete, a gate on the road, containers, light masts, a gravel car park, trees outside.
+   - **Quay**: the sea, a quay wall with bollards and fenders, a concrete apron, a hall, containers and a road in.
+   - **Field**: hills, a road, a shed on its own ground with a track to it, clumps of trees and sometimes a pond.
+2. Pick **Small**, **Medium** or **Large**. A big machine gets a bigger place by itself.
+3. Press **Generate**. It takes 10 to 20 seconds.
+
+- **Again** makes another one, **Back** brings the one before. **Number**: the same kind, size and number give the same place on every PC.
+- **Hold what matters** ▸: fix what must be so – the kind of hall, a fence or not, how many containers – and leave the rest **As it comes**.
+- **Keep my workshop**: buildings you made yourself stay, and the place is laid round them.
+
+It asks first when something of yours would be replaced: ground you shaped, or a piece you changed. Everything it makes is
+an ordinary piece: change the roads, buildings, plants and car park in their own steps. What did not fit is said in the line at the bottom.
+
+<a id="outdoor-surfaces"></a>
+#### Surfaces, quays and fences
+
+Step **10 Surfaces, quays, fences**.
+
+1. **Surface…**: click its corners; the first one again, or **Enter**, closes it. The ground under it is made even.
+2. **Quay…**: click along its edge, press **Enter**, then click on the side of the water. The bed in front of it is dug.
+3. **Fence…**: click its corners; **Enter** ends it, the first corner again closes it. It follows the ground.
+
+**Backspace** takes the last corner back, **Esc** stops. Pick a piece in the list to change it: concrete, asphalt or gravel, its edge and
+height; a quay's wall, its top, the water level and the depth; a fence's kind and height. **Gate…**: click on the picked fence, and a
+gate stands there; click on a gate and it goes. **Move…**, **Turn** and **Remove** work on the picked piece; the ground follows, and
+**Remove** gives it back as you made it.

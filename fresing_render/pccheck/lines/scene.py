@@ -4369,3 +4369,52 @@ def scene_car_parks(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "car_parks", "Bays on a deck, a car park, a multi-storey (processor, draft)", model_check=False)
     return f"{note}; filled up in {fill:.2f} s; render {info['seconds']} s"
+
+
+@line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "next",
+      what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
+           "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
+           "rendered small (processor, draft): judge a fenced concrete yard with a hall, containers, masts, a gate on the road and trees outside",
+      order=2599)
+def maker_area_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import build, maker_area as M, maker_site, maker_terrain as MT, ops_maker_area as O, ops_maker_generate as OG
+    from ...core import area_gen as G
+    from ..checks import CRANE_A
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "area_generate"), "Generate is missing on the Outdoor tab")
+    root = build.model_roots(scene)[0]
+    stood = root.matrix_world.copy()
+    made = {}
+    O.forget()
+    for kind in G.KINDS:
+        O.FORM.update(kind=kind, size="S")
+        t0 = _time.perf_counter()
+        O.generate(scene, "1")
+        bpy.context.view_layer.update()
+        made[kind] = _time.perf_counter() - t0
+        _check(M.record(scene)["kind"] == kind and M.by_hand(scene) == [], f"Generate did not make a {kind}")
+        ctx.metric(f"maker_area.{kind}", made[kind], "s")
+    O.again(scene)
+    O.back(scene)
+    _check(M.record(scene)["number"] == 1, "Back did not bring the area from before")
+    O.set_up_test(scene)
+    words = O.check_test(scene)
+    _check((root.matrix_world.translation - stood.translation).length < 1e-6, "the crane moved")
+    scene.camera = O.test_camera(scene, "PC check yard")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_area", "A generated yard round the test crane (processor, draft)", model_check=False)
+    M.change(scene, G.FENCE, style="palisade")
+    _check(MT.current(scene).stamp(G.FENCE).style == "palisade" and M.by_hand(scene), "the fence did not change")
+    scene = ctx.fresh(CRANE_A)
+    MT.make(scene, 160.0, 160.0, 1.0, centre=(0.0, 70.0))
+    OG.forget()
+    scene.fresing.maker.tab = "OUTDOOR"
+    OG.FORM["size"] = "S"
+    OG.generate(scene, "2")
+    down = M.workshop_down(scene)
+    _check(bool(maker_site.buildings(scene)), "the hall is gone")
+    return f"{words}; made in {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; {down}; render {info['seconds']} s"

@@ -57,6 +57,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part | #moving-water |
 | shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
+| industrial yard, factory yard, random yard, harbour, port, wharf, meadow, countryside, random surroundings, hafen, haven, kade, bedrijfsterrein | #outdoor-generate |
+| concrete slab, paving, asphalt, quay wall, bollard, fender, fence, gate, sheet piles, hek, zaun, kaai | #outdoor-surfaces |
+| foundation, driveway to the hall, access road, level the ground under the hall | #outdoor-workshop-down |
 | parking slots, slots, bays on a deck, parking on my own model, car deck | #slots-here |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |

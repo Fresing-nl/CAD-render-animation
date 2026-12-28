@@ -273,8 +273,9 @@ def _wish_field(w):
             FORM["fixed"][w.key] = v
     first = (ANY, "As it comes", "The number decides", 0)
     if w.what == "count":
-        return IntProperty(name=w.words, min=-1, max=w.hi, description=f"{w.tip} -1: the number decides",
-                           **_over(lambda _s: int(FORM["fixed"].get(w.key, -1)), lambda s, v: hold(s, None if v < 0 else int(v))))
+        items = [first] + [(f"N{i}", str(i) if i else "None", f"{w.words}: {i}", i + 1) for i in range(w.hi + 1)]
+        return EnumProperty(name=w.words, items=items, description=f"{w.tip} As it comes: the number decides",
+                            **_over(lambda _s: int(FORM["fixed"].get(w.key, -1)) + 1, lambda s, i: hold(s, i - 1 if i else None)))
     if w.what == "tick":
         items = [first, ("YES", "Yes", f"{w.words}: always there", 1), ("NO", "No", f"{w.words}: never there", 2)]
         return EnumProperty(name=w.words, items=items, description=f"{w.tip} As it comes: the number decides",
@@ -329,6 +330,9 @@ def _run(op, context, work) -> set:
     op.report({"INFO"}, line)
     if not bpy.app.background and maker_window.window() is not None:
         maker_window.frame()
+        box = M.place(context.scene)
+        if box is not None:
+            maker_window.look_down(*box)
     maker_window.redraw()
     return {"FINISHED"}
 
@@ -727,3 +731,46 @@ class FRESING_OT_area_draw(OW._WaterTool, bpy.types.Operator):
 
 CLASSES = (FRESING_OT_area_page, FRESING_OT_area_kind, FRESING_OT_area_generate, FRESING_OT_area_again, FRESING_OT_area_back, FRESING_OT_area_workshop,
            FRESING_OT_area_pick, FRESING_OT_area_remove, FRESING_OT_area_turn, FRESING_OT_area_no_gates, FRESING_OT_area_draw)
+
+
+# =====================================================================================================================
+# the tour's and the PC check's area
+# =====================================================================================================================
+
+TEST = ("yard", "S", "2")
+
+
+def set_up_test(scene) -> str:
+    """The tour's / PC check's area: an industrial yard, small, number 2, round the model. Returns the page's line."""
+    forget()
+    scene.fresing.maker.tab = "OUTDOOR"
+    OPEN["on"] = True
+    FORM.update(kind=TEST[0], size=TEST[1])
+    return generate(scene, TEST[2])
+
+
+def check_test(scene) -> str:
+    """The test area in numbers; raises when it is not the one its number stands for."""
+    r = M.record(scene)
+    if r is None:
+        raise RuntimeError("there is no generated yard in the project")
+    if (r["kind"], str(r["number"])) != (TEST[0], TEST[2]):
+        raise RuntimeError(f"it is a {r['kind']} with number {r['number']}, not a {TEST[0]} with number {TEST[2]}")
+    hand = M.by_hand(scene)
+    if hand:
+        raise RuntimeError("the yard is not as its number makes it: " + ", ".join(hand))
+    return (f"industrial yard, number {r['number']}: {plural(len(r['buildings']), 'building')}, {plural(len(M.pieces(scene)), 'piece')} of ground, "
+            f"surface and fence, {plural(len(M._things(scene)), 'thing')}")
+
+
+def test_camera(scene, name: str = "Generated yard"):
+    """From above the corner by the road, the whole place in the picture."""
+    from mathutils import Vector
+
+    from . import cameras
+    at = Vector(M.record(scene)["at"])
+    cam = cameras.add_camera(scene, "HIGH", 30.0, name)
+    eye = at + Vector((52.0, -62.0, 38.0))
+    cam.matrix_world = (at + Vector((-2.0, 6.0, 0.0)) - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = eye
+    return cam

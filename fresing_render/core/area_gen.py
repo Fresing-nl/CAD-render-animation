@@ -1226,9 +1226,10 @@ def main_door(building: S.Building):
     return max(rows, key=lambda a: (a.half_w, a.depth), default=None)
 
 
-def way_to_door(t: T.Terrain, building: S.Building, rid: str = "") -> dict:
+def way_to_door(t: T.Terrain, building: S.Building, rid: str = "", keep_off=()) -> dict:
     """The road from the nearest road (none: the nearest edge of the terrain) to the main door, round the building when the
-    door faces away: {"kind", "points", "joins", "pins"} for ``roads.new`` – its last point on the apron's height."""
+    door faces away, and round what stands in the way (``keep_off``: outlines of car parks, other buildings, machines):
+    {"kind", "points", "joins", "pins"} for ``roads.new`` – its last point on the apron's height."""
     a = main_door(building)
     if a is None:
         raise AreaGenError(f"{building.name} has no door to the outside: give it one first.")
@@ -1242,8 +1243,18 @@ def way_to_door(t: T.Terrain, building: S.Building, rid: str = "") -> dict:
     wall = rect(bx[0] - 5.0, bx[1] - 5.0, bx[2] + 5.0, bx[3] + 5.0)
     round_ = rect(bx[0] - 16.0, bx[1] - 16.0, bx[2] + 16.0, bx[3] + 16.0)
 
+    boxes = []                                            # (each outline's box with 4 m round it, half a road and a kerb)
+    for ol in keep_off:
+        xs, ys = [p[0] for p in ol], [p[1] for p in ol]
+        b = rect(min(xs) - 4.0, min(ys) - 4.0, max(xs) + 4.0, max(ys) + 4.0)
+        if any(_seg_in(b, np.array([p, q]), 0.0)[0] for p, q in ((end, before), (before, turn))):
+            raise AreaGenError(f"There is no room for a road before the door of {building.name}: something stands there.")
+        boxes.append(b)
+
     def free(p, q):
-        return not any(_seg_in(wall, np.array([(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f) for f in np.linspace(0, 1, 60)]), 0.0))
+        f = np.linspace(0.0, 1.0, max(60, int(math.dist(p, q))))[:, None]
+        P = np.asarray(p, float)[None] * (1 - f) + np.asarray(q, float)[None] * f
+        return not any(_seg_in(w, P, 0.0)[0] for w in (wall, *boxes))
 
     starts = []
     for road in R.roads(t):
@@ -1256,7 +1267,10 @@ def way_to_door(t: T.Terrain, building: S.Building, rid: str = "") -> dict:
     if not joined:
         starts = [(x0 + 1, turn[1], None), (x1 - 1, turn[1], None), (turn[0], y0 + 1, None), (turn[0], y1 - 1, None)]
         starts = [s for s in starts if x0 < s[0] < x1 and y0 < s[1] < y1]
+    if len(starts) > 60:                                  # the nearest ones: the way starts there anyway
+        starts = sorted(starts, key=lambda s: (s[0] - turn[0]) ** 2 + (s[1] - turn[1]) ** 2)[:60]
     best = None
+    round_ = [*round_, *(c for b in boxes for c in rect(b[0][0] - 7.0, b[0][1] - 7.0, b[2][0] + 7.0, b[2][1] + 7.0))]
     corners = [c for c in round_ if x0 + 5 < c[0] < x1 - 5 and y0 + 5 < c[1] < y1 - 5]
     ways = [[]] + [[c] for c in corners] + [[c, d] for c in corners for d in corners if c != d]
     for via in ways:                                      # nearest first round no corner, then round one, then two

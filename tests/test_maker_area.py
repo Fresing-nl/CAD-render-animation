@@ -5,6 +5,7 @@ changed, moved and taken away, a workshop put on the user's own terrain.
     ~/venv/bin/python -m pytest -q tests/test_maker_area.py
 """
 
+import math
 import os
 
 import numpy as np
@@ -214,7 +215,7 @@ def test_saved_and_opened_again(tmp_path):
 def test_a_workshop_put_on_the_users_terrain():
     sc = fresh(None)
     MT.make(sc, 200.0, 200.0, 1.0)
-    maker_roads.add(sc, "road", [(-98, -60), (0, -55), (98, -60)], rid="mine")
+    maker_roads.add(sc, "road", [(-98, -92), (0, -88), (98, -92)], rid="mine")
     sc.fresing.maker.tab = "OUTDOOR"
     OG.FORM.update(kind="machine", size="S")
     OG.generate(sc, "2")
@@ -224,6 +225,14 @@ def test_a_workshop_put_on_the_users_terrain():
     assert "nearest road" in line and f"way {b.id}" in {q.id for q in R.roads(t)} and t.stamp(f"pad {b.id}") is not None
     n = len(t.stamps)
     assert bpy.ops.fresing.area_workshop() == {"FINISHED"} and len(MT.current(sc).stamps) == n, "again: laid anew, not twice"
+    way = next(q for q in R.roads(MT.current(sc)) if q.id == f"way {b.id}")
+    x, y = way.points[0][0] * 0.7 + way.points[1][0] * 0.3, way.points[0][1] * 0.7 + way.points[1][1] * 0.3
+    CP.add(sc, x=x, y=y, turn=0.3, length=16.0, width=12.0, surface="gravel", lamps=False)
+    off = MA._in_the_way(sc)
+    assert len(off) == 1 and abs(sum(p[0] for p in off[0]) / len(off[0]) - x) < 0.1 and abs(sum(p[1] for p in off[0]) / len(off[0]) - y) < 0.1
+    assert bpy.ops.fresing.area_workshop() == {"FINISHED"}
+    way = next(q for q in R.roads(MT.current(sc)) if q.id == f"way {b.id}")
+    assert min(math.dist(q[:2], (x, y)) for q in way.points) > 8.0, "round the car park"
 
 
 def test_a_gravel_car_park_and_a_light_mast():
@@ -234,3 +243,41 @@ def test_a_gravel_car_park_and_a_light_mast():
     assert "FR car park kerb" in used and not {n for n in used if "asphalt" in n or "concrete" in n}, "the ground itself is the car park"
     mast = SU.add_prop(sc, "LAMP_MAST")
     assert 11.5 < mast.dimensions.z < 12.5
+
+
+# ---- the pages
+
+def _draw(sc, more=True):
+    from fresing_render.blender import ui_maker_outdoor as UO
+    from test_blender import FakeLayout
+    errors = []
+    lay = FakeLayout(errors)
+    sc.fresing.maker.tab, sc.fresing.maker.mode = "OUTDOOR", "MORE" if more else "SIMPLE"
+    UO.draw(lay, bpy.context)
+    assert errors == []
+    return lay
+
+
+def test_the_pages_draw_in_every_state():
+    from fresing_render.blender import ui_maker_area as UA
+    sc = fresh()
+    for on in (False, True):
+        OA.OPEN["on"] = on
+        _draw(sc)
+        _draw(sc, False)
+    area(sc, "yard", 2)
+    for st in OA.rows(sc):
+        sc.fresing.maker.area_pick = st.id
+        _draw(sc)
+        _draw(sc, False)
+    OA.OPEN["on"] = False
+    mk = sc.fresing.maker
+    for w in G.WISHES:
+        assert getattr(mk, "area_w_" + w.key) == "ANY"
+    mk.area_w_store = "NO"
+    mk.area_w_containers = "N3"
+    assert OA.fixed() == {"store": False, "containers": 3} and "2 wishes" in OA.held_words()
+    mk.area_w_containers = "ANY"
+    mk.area_w_store = "ANY"
+    assert OA.fixed() == {}
+    assert all(__import__("os").path.isfile(UA.picture_file(k)) for k in G.KINDS)

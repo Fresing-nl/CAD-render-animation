@@ -129,8 +129,8 @@ def _driven(t: _Tree, base, slabs: bool):
     """A yard's concrete or asphalt after years of work, in the world's metres: slabs of their own tone, sawn joints, rain
     marks, the dark sweeps of tyres, oil, cracks, damp places."""
     big, mid, fine = t.noise(0.045, 3.0), t.noise(0.4, 5.0, 0.6), t.noise(16.0, 6.0, 0.65)
-    col = t.mix(t.rng(big, 0.35, 0.68), tuple(c * 0.92 for c in base), tuple(c * 0.66 for c in base))
-    col = t.mix(t.rng(mid, 0.48, 0.72, 0.0, 0.5), col, tuple(c * f for c, f in zip(base, (0.5, 0.48, 0.44))))
+    col = t.mix(t.rng(big, 0.35, 0.68), tuple(c * 0.74 for c in base), tuple(c * 0.44 for c in base))
+    col = t.mix(t.rng(mid, 0.46, 0.66, 0.0, 0.62), col, tuple(c * f for c, f in zip(base, (0.36, 0.34, 0.30))))
     joint = None
     if slabs:
         sep = t.n("SeparateXYZ")
@@ -143,23 +143,23 @@ def _driven(t: _Tree, base, slabs: bool):
             lines.append(t.m("MULTIPLY", t.m("PINGPONG", v, 0.5), step))
         tone = t.n("TexWhiteNoise")
         t.put(tone.inputs[0], cells.outputs[0])
-        col = t.mix(t.rng(tone.outputs[0], 0.0, 1.0, 0.0, 0.32), col, tuple(c * 0.55 for c in base))
+        col = t.mix(t.rng(tone.outputs[0], 0.0, 1.0, 0.0, 0.5), col, tuple(c * 0.36 for c in base))
         d = t.m("MINIMUM", *lines)
         joint = t.rng(d, 0.006, 0.016, 1.0, 0.0)
-        col = t.mix(t.rng(t.m("ADD", d, t.m("MULTIPLY", mid, 0.2)), 0.08, 0.34, 0.35, 0.0), col, tuple(c * 0.42 for c in base))   # dirt along them
-    for turn, k in ((0.35, 0.42), (1.75, 0.34)):                 # tyres: long soft bands, two ways across
+        col = t.mix(t.rng(t.m("ADD", d, t.m("MULTIPLY", mid, 0.2)), 0.08, 0.42, 0.6, 0.0), col, tuple(c * 0.24 for c in base))   # dirt along them
+    for turn, k in ((0.35, 0.62), (1.75, 0.5)):                 # tyres: long soft bands, two ways across
         mp, nz = t.n("Mapping"), t.n("TexNoise")
         mp.inputs["Rotation"].default_value, mp.inputs["Scale"].default_value = (0.0, 0.0, turn), (0.03, 0.9, 1.0)
         t.put(mp.inputs["Vector"], t.geo.outputs["Position"])
         t.put(nz.inputs["Vector"], mp.outputs[0])
         nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value, nz.inputs["Distortion"].default_value = 1.0, 4.0, 0.6
-        band = t.m("MULTIPLY", t.rng(nz.outputs[0], 0.54, 0.7), t.rng(mid, 0.3, 0.65, 0.35, 1.0))
-        col = t.mix(t.m("MULTIPLY", band, k), col, tuple(c * 0.3 for c in base))
+        band = t.m("MULTIPLY", t.rng(nz.outputs[0], 0.51, 0.64), t.rng(mid, 0.3, 0.65, 0.35, 1.0))
+        col = t.mix(t.m("MULTIPLY", band, k), col, tuple(c * 0.17 for c in base))
     oil = t.n("TexVoronoi")                                      # drops and pools of oil, here and there
     t.put(oil.inputs["Vector"], t.geo.outputs["Position"])
     oil.inputs["Scale"].default_value = 0.42
     spot = t.m("MULTIPLY", t.rng(t.m("ADD", oil.outputs["Distance"], t.m("MULTIPLY", fine, 0.25)), 0.16, 0.34, 1.0, 0.0), t.rng(big, 0.46, 0.56))
-    col = t.mix(t.m("MULTIPLY", spot, 0.62), col, (0.018, 0.016, 0.014))
+    col = t.mix(t.m("MULTIPLY", spot, 0.8), col, (0.018, 0.016, 0.014))
     vor = t.n("TexVoronoi", feature="DISTANCE_TO_EDGE")          # cracks
     wob = t.n("VectorMath", operation="ADD")
     nz = t.n("TexNoise")
@@ -175,7 +175,7 @@ def _driven(t: _Tree, base, slabs: bool):
         col = t.mix(joint, col, tuple(c * 0.14 for c in base))
     col = t.mix(t.rng(fine, 0.35, 0.75, 0.0, 0.3), col, tuple(c * 0.4 for c in base))
     damp = t.rng(t.noise(0.11, 5.0, 0.6), 0.62, 0.68)
-    col = t.mix(t.m("MULTIPLY", damp, 0.5), col, tuple(c * 0.25 for c in base))
+    col = t.mix(t.m("MULTIPLY", damp, 0.62), col, tuple(c * 0.2 for c in base))
     rough = t.m("SUBTRACT", 0.9, t.m("ADD", t.m("MULTIPLY", damp, 0.45), t.m("MULTIPLY", spot, 0.25)))
     return t.bsdf(col, rough, 0.0, fine, 0.0025)
 
@@ -673,6 +673,29 @@ def generate(scene, kind: str, size: str, number: int, fixed: dict | None = None
     return {"said": said, "left_out": plan.left_out, "record": rec}
 
 
+def place(scene):
+    """((x, y), (x, y)): the box of the generated place – its pads, slab, quay and buildings with some room; None: none."""
+    from . import maker_site
+    if record(scene) is None:
+        return None
+    P = [p[:2] for s in pieces(scene) for p in (getattr(s, "outline", None) or s.points)]
+    P += [p[:2] for b in maker_site.buildings(scene) for q in b.polys for p in q]
+    if not P:
+        return None
+    x, y = [p[0] for p in P], [p[1] for p in P]
+    return (min(x) - 12.0, min(y) - 12.0), (max(x) + 12.0, max(y) + 12.0)
+
+
+def _in_the_way(scene) -> list:
+    """What a new road goes round besides the buildings: the car parks, as outlines in the world."""
+    from . import maker_car_park as MCP
+    out = []
+    for s in MCP.parks(scene):
+        c, d = math.cos(s["turn"]), math.sin(s["turn"])
+        out.append([(s["x"] + c * p[0] - d * p[1], s["y"] + d * p[0] + c * p[1]) for p in MCP.plan(s).outline])
+    return out
+
+
 def workshop_down(scene, bid: str | None = None) -> str:
     """"Put this workshop on my terrain": level ground of its own under the building (None: the biggest) and a road to its
     main door, meeting the apron at its height. Done again it lays both anew. In words."""
@@ -685,7 +708,8 @@ def workshop_down(scene, bid: str | None = None) -> str:
     b = next((q for q in bs if q.id == bid), None) or max(bs, key=lambda q: q.area)
     pid, rid = f"pad {b.id}", f"way {b.id}"
     old = t.stamp(pid)
-    way = G.way_to_door(t, b, rid)                          # refused before anything is changed
+    off = [p for q in bs if q.id != b.id for p in q.polys] + _in_the_way(scene)
+    way = G.way_to_door(t, b, rid, off)                     # refused before anything is changed
     if old is not None:
         A.remove(t, pid)
     A.add(t, A.pad_under(t, b, pid=pid))

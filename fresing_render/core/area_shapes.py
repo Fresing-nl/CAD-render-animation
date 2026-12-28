@@ -214,6 +214,41 @@ def _cuts(st) -> list:
     return sorted(c for c in out if lo + 1e-6 < c < hi - 1e-6)
 
 
+def _ears(outline) -> list:
+    """An outline (counter-clockwise, never touching itself) cut into triangles. Stricter than ``workshop._triangles``, which
+    lets a triangle run over a corner that lies ON its side (its bridges to holes need that): two corners of a gate's mouth
+    on one line with a third gave a slab over the ground beside the mouth (task 0860h)."""
+    pts = [tuple(map(float, p[:2])) for p in outline]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) < 0:
+        pts.reverse()
+    out = []
+
+    def side(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    while len(pts) > 3:
+        best = None
+        for k in range(len(pts)):
+            a, b, c = pts[k - 1], pts[k], pts[(k + 1) % len(pts)]
+            v = side(a, b, c)
+            if abs(v) <= 1e-9:                           # on a straight side: nothing to cut off
+                best = (math.inf, k, None)
+                break
+            if v < 0 or any(side(a, b, p) >= -1e-9 and side(b, c, p) >= -1e-9 and side(c, a, p) >= -1e-9
+                            for p in pts if p not in (a, b, c)):
+                continue
+            long_ = max(math.dist(a, b), math.dist(b, c), math.dist(c, a))
+            if best is None or v / long_ ** 2 > best[0]:   # the fattest ear: no slivers
+                best = (v / long_ ** 2, k, (a, b, c))
+        if best is None:
+            return out + W._triangles(pts)
+        if best[2] is not None:
+            out.append(best[2])
+        del pts[best[1]]
+    if side(*pts) > 1e-9:
+        out.append(tuple(pts))
+    return out
+
+
 def _surface(st) -> Mesh:
     m = Mesh(st.id, "surface")
     slab = st.surface in P.SLABS
@@ -226,7 +261,7 @@ def _surface(st) -> Mesh:
         nx, ny = -ay, ax
         off = st.at[0] * nx + st.at[1] * ny
         limits = [-math.inf] + [c + off for c in cuts] + [math.inf]
-        for tri in W._triangles(list(st.outline)):
+        for tri in _ears(st.outline):
             q = [p[0] * nx + p[1] * ny for p in tri]
             for lo, hi in zip(limits[:-1], limits[1:]):
                 if max(q) <= lo or min(q) >= hi:

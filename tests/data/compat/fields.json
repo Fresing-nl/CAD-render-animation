@@ -8131,6 +8131,214 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.area_bollards": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_depth": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_drain": {
+   "default": "SIDE",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "CHANNEL": 1,
+    "RIDGE": 2,
+    "SIDE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_edge": {
+   "default": "NONE",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "FLUSH": 1,
+    "KERB": 2,
+    "NONE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_fenders": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_keep": {
+   "default": false,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.area_ladders": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_level": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_number": {
+   "default": "",
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.area_pick": {
+   "default": "",
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.area_size": {
+   "default": "S",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "L": 2,
+    "M": 1,
+    "S": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_style": {
+   "default": "MESH",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "MESH": 0,
+    "PALISADE": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_surface": {
+   "default": "CONCRETE",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ASPHALT": 1,
+    "CONCRETE": 0,
+    "GRAVEL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_top": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.area_w_containers": {
+   "default": 0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.area_w_fence": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_hall": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "assembly": 5,
+    "fabrication": 4,
+    "machine": 3,
+    "shed": 1,
+    "shipyard": 7,
+    "small": 2,
+    "warehouse": 6
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_parking": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_pond": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_store": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_trees": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "few": 2,
+    "many": 3,
+    "none": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_wall": {
+   "default": "CONCRETE",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "CONCRETE": 0,
+    "SHEET": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_z": {
+   "default": 0.0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.car_park_accessible": {
    "default": 0,
    "file": "blender/maker_car_park.py",
@@ -8218,7 +8426,8 @@
    "file": "blender/maker_car_park.py",
    "items": {
     "ASPHALT": 0,
-    "CONCRETE": 1
+    "CONCRETE": 1,
+    "GRAVEL": 2
    },
    "kind": "derived",
    "type": "ENUM"
@@ -18136,9 +18345,45 @@
    ],
    "kind": "derived"
   },
+  "fr_area": {
+   "files": [
+    "blender/maker_area.py"
+   ],
+   "kind": "choice"
+  },
   "fr_area_blank": {
    "files": [
     "blender/areas.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_area_key": {
+   "files": [
+    "blender/maker_area.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_area_piece": {
+   "files": [
+    "blender/maker_area.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_area_thing": {
+   "files": [
+    "blender/maker_area.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_area_version": {
+   "files": [
+    "blender/maker_area.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_area_water": {
+   "files": [
+    "blender/maker_area.py"
    ],
    "kind": "derived"
   },
@@ -20965,6 +21210,7 @@
   "fr_lamp": {
    "files": [
     "blender/lamps.py",
+    "blender/vehicle_combos.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -22249,11 +22495,18 @@
     "blender/ground_drag.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/maker_area.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
    ],
    "kind": "derived"
+  },
+  "fr_prop_look": {
+   "files": [
+    "blender/props_scale.py"
+   ],
+   "kind": "choice"
   },
   "fr_prop_mat": {
    "files": [
@@ -24419,6 +24672,7 @@
     "blender/lamps.py",
     "blender/outdoor_looks.py",
     "blender/underwater.py",
+    "blender/vehicle_paint.py",
     "blender/vehicles.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py"
@@ -24427,6 +24681,7 @@
   },
   "fr_v_": {
    "files": [
+    "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
@@ -24482,6 +24737,7 @@
   },
   "fr_vehicle": {
    "files": [
+    "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
    "kind": "choice"

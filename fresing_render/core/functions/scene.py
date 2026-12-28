@@ -233,6 +233,21 @@ fn(id="scene.slots_here", order=1518.3, title="Slots here: parking bays and lane
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Slots here",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "draw bays and lanes on the surface round everything that stands on it"))  # task 0895c
+fn(id="scene.area_generate", order=1518.4, title="Generate a yard, a quay or a field with a road round the machine from one number; Again makes another one",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.area_generate", guide="outdoor-generate",
+   tour=("maker_area",), pccheck=("maker.area",), since="next", short="Generate yard",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model the ground, a road, a paved yard or a quay with its wall, a hall, a fence and plants round the machine"))   # task 0860h
+fn(id="scene.area_pieces", order=1518.45, title="Surfaces, quays and fences outdoors: drawn with clicks, changed, moved, taken away; gates",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.area_draw", guide="outdoor-surfaces",
+   tour=("maker_area",), pccheck=("maker.area",), since="next", short="Yard surfaces",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "model a slab with its falls and drains, a quay wall or a fence that follows the ground"))   # task 0860h
+fn(id="scene.area_workshop", order=1518.47, title="Put this workshop on my terrain: level ground under it and a road to its main door",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.area_workshop", guide="outdoor-workshop-down",
+   tour=("maker_area",), pccheck=("maker.area",), since="next", short="Workshop on land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "level the ground under the hall and shape a road that meets its door"))   # task 0860h
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",

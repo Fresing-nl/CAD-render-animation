@@ -183,6 +183,25 @@ def test_a_road_to_the_door_of_a_workshop_that_is_there(turn, road):
     assert not any(inside), "the road goes round the building"
 
 
+def test_the_road_to_the_door_goes_round_a_car_park():
+    """Task 0860h, seen in the real app: the road ran straight across the user's car park."""
+    t = T.Terrain.new(260.0, 260.0, 1.0)
+    R.add(t, R.new("road", [(-125, -95), (0, -90), (125, -95)], id="main"))
+    _ws, b = _hall_on(t, 0.0)
+    a = G.main_door(b)
+    x, y = a.origin[0] + a.out[0] * (a.depth + 32.0), a.origin[1] + a.out[1] * (a.depth + 32.0)
+    park = [(x - 12, y - 9), (x + 12, y - 9), (x + 12, y + 9), (x - 12, y + 9)]
+
+    def across(way):
+        P = G._curve([q[:2] for q in way["points"]], 1.0)
+        return any(_inside(park, q[0], q[1]) for q in P)
+    assert across(G.way_to_door(t, b)), "it stands in the way"
+    assert not across(G.way_to_door(t, b, keep_off=[park]))
+    x, y = a.origin[0] + a.out[0] * (a.depth + 8.0), a.origin[1] + a.out[1] * (a.depth + 8.0)
+    with pytest.raises(G.AreaGenError, match="no room for a road before the door"):
+        G.way_to_door(t, b, keep_off=[[(x - 5, y - 5), (x + 5, y - 5), (x + 5, y + 5), (x - 5, y + 5)]])
+
+
 def test_no_door_is_said_in_words():
     t = T.Terrain.new(120.0, 120.0, 1.0)
     _ws, b = _hall_on(t)
@@ -190,3 +209,18 @@ def test_no_door_is_said_in_words():
     b.docks = []
     with pytest.raises(G.AreaGenError, match="door"):
         G.way_to_door(t, b)
+
+
+@pytest.mark.parametrize("kind", ("yard", "quay"))
+def test_the_slab_covers_its_outline_and_nothing_else(kind):
+    """The owner's pictures: a slab ran over the ground beside the gate's mouth (corners on one line)."""
+    from fresing_render.core import area_shapes as AS
+    for n in range(1, 41):
+        d = plan(kind, SIZES[n % 3], n).data
+        ol = [tuple(q) for q in next(s for s in d["pieces"] if s["id"] == G.SLAB)["outline"]]
+
+        def area(P):
+            return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) / 2
+        tris = [list(q) for q in AS._ears(ol)]
+        assert abs(sum(area(q) for q in tris) - abs(area(ol))) < 0.01, n
+        assert all(area(q) > 0 and _inside(ol, sum(p[0] for p in q) / 3, sum(p[1] for p in q) / 3) for q in tris), n
