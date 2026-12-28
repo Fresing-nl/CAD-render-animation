@@ -7,8 +7,9 @@ import math
 import numpy as np
 
 from .. import machine_kit as M
-from ..kit import SIDE, TOP, revolve, rounded, tube
-from ..train_frame import Gear
+from ..kit import SIDE, TOP, rect, revolve, rounded, tube
+from ..train_frame import Field, Gear, Number, Option
+from ..trains_plain.gear import WIDE, at_axles
 from ._look import LIMITS, Look, drawn
 from .gear_loco import axle_box, brakes, damper, side_dampers, spring
 
@@ -97,6 +98,61 @@ def clasps(q, v, r, X, y, w, lo, hi):
     q.append(tube("BRAKE PIPE", "galv", [(.45, y + .092, hi - .035), (X - .45, y + .092, hi - .035)], .0085, v.pick(8, 5, 4)))
 
 
+@drawn
+def stiff(v):
+    return _stiff(v)
+
+
+def _stiff(v):
+    """The axles of a small locomotive in the frame itself: a long plate over the boxes, two coil springs at each, blocks before and behind every wheel, a sand pipe and a guard at both ends."""
+    s, r, top, A = Look(v, LIMITS["bogie"]), v.wheel_r, v.gear_high, v.axles_x
+    g = (v.gauge - 1.435) / 2
+    X, y, w = max(A), 1.005 + g, .755 + g
+    end, hi, lo = X + min(.56, r + .10), top - .06, min(r + .185, top - .22)
+    if not v.near:
+        s.both(M.slab("BOGIE SIDE", "chassis", rect(-end, lo, end, hi, 0), SIDE, y - .06, y + .06, 0))
+        for x in A:
+            s.box("AXLE BOX", "chassis", (x - .17, x + .17), (y - .05, y + .14), (r - .17, r + .17), 0, 0, both=True)
+        for k in (1, -1):
+            s.boxes.append(((2 * end, .2, hi - .5), (0, k * y, (hi + .5) / 2)))
+        return s.ready()
+    s.both(M.slab("BOGIE SIDE", "chassis", rounded(rect(-end, lo, end, hi, 0), .05, 3), SIDE, y - .060, y + .060, .008, both=False))
+    room = min(abs(a - b) for a, b in zip(A[:-1], A[1:])) if len(A) > 1 else 9.0
+    q = []
+    axle_box(q, v, r, 0.0, y, lo, "chassis") if room > 1.5 else small_box(q, v, r, 0.0, y, lo)
+    a = np.radians(np.linspace(-15, 15, v.pick(9, 5, 3)))
+    for way in (1, -1):                                          # a block on each side of the wheel on its hanger
+        arc = lambda e: [(way * (r + e) * math.cos(t), r - .04 + (r + e) * math.sin(t)) for t in a]                               # noqa: E731,B023
+        h = way * (r + .085)
+        if 2 * (r + .12) < room or len(A) < 2:
+            q += [M.slab("BRAKE BLOCK", "castiron", (arc(.010) + arc(.060)[::-1])[::way], SIDE, w - .045, w + .045, .004), tube("BRAKE BEAM", "chassis", [(h, .0, r - .11), (h, w + .16, r - .11)], .026, v.pick(10, 6, 4)),
+                  M.slab("BRAKE HANGER", "chassis", rounded([(h - .030, r - .16), (h + .030, r - .16), (h + .026, hi - .10), (h - .026, hi - .10)], .02, 2), SIDE, w - .012, w + .012, .003)]
+    for x in A:
+        s.both([p.moved(t=(x, 0, 0)) for p in q])
+    e = []
+    f = X + r
+    e += [tube("SAND PIPE", "blackpaint", [(f + .16, y - .06, top + .05), (f + .15, w + .08, .52), (f + .06, w + .010, .30), (f - .010, w, .175)], .032, v.pick(12, 7, 4), spline=v.pick(5, 3, 0)), tube("SAND NOZZLE", "worn", [(f + .010, w, .215), (f - .060, w, .125)], .024, v.pick(12, 7, 4))]
+    for p in e:
+        s.put(p, p.mirrored(), p.moved(np.diag([-1., -1, 1])), p.mirrored().moved(np.diag([-1., -1, 1])))
+    # ---- inside: beams across, a shaft from the gearbox in the middle to a case on every axle
+    s.put(M.slab("GEARBOX", "chassis", rounded([(-.42, r - .10), (.42, r - .10), (.42, top - .06), (-.42, top - .06)], .06, 3), SIDE, -.42, .42, .015) if len(A) % 2 == 0 else M.slab("GEARBOX", "chassis", rounded([(-.60, r + .13), (.60, r + .13), (.60, top + .10), (-.60, top + .10)], .06, 3), SIDE, -.42, .42, .015))
+    for x in A:
+        s.put(M.slab("GEAR CASE", "chassis", rounded([(x - .26, r - .24), (x + .26, r - .24), (x + .30, r + .05), (x + .16, r + .26), (x - .16, r + .26), (x - .30, r + .05)], .07, v.pick(4, 2, 1)), SIDE, -.24, .24, .012))
+    for a_, b_ in zip(A[:-1], A[1:]):
+        s.put(tube("DRIVE SHAFT", "castiron", [(a_ - .28, 0, r + .06), (b_ + .28, 0, r + .06)], .052, v.pick(14, 8, 5)))
+        s.box("FRAME TIE", "chassis", ((a_ + b_) / 2 - .05, (a_ + b_) / 2 + .05), (-y + .06, y - .06), (hi - .16, hi - .04), .006, 1)
+    s.both(tube("BRAKE PIPE", "galv", [(-end + .1, y + .075, hi - .03), (end - .1, y + .075, hi - .03)], .0085, v.pick(8, 5, 4)))
+    return s.ready()
+
+
+def small_box(q, v, r, X, y, lo):
+    """An axle box between two straight guides under a leaf of springs: for axles that stand close together."""
+    q += [M.slab("AXLE BOX", "castiron", rounded([(X - .15, r - .16), (X + .15, r - .16), (X + .15, r + .12), (X - .15, r + .12)], .05, 3), SIDE, y - .08, y + .09, .012),
+          M.turned("AXLE COVER", "chassis", [(0, y + .13), (.07, y + .13), (.085, y + .12), (.115, y + .115), (.115, y + .085), (0, y + .085)], v.pick(24, 12, 6)).moved(t=(X, 0, r))]
+    for k in (-1, 1):
+        q.append(M.slab("AXLE GUIDE", "chassis", [(X + k * .19 - .03, r - .22), (X + k * .19 + .03, r - .22), (X + k * .19 + .03, lo + .04), (X + k * .19 - .03, lo + .04)], SIDE, y - .06, y + .07, .004))
+
+
 def low_of(r):
     return r - .16
 
@@ -106,4 +162,7 @@ MODULES = (
          driven=lambda v: tuple(range(9)), bend=100, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
     Gear("six", "Bogie, three axles", three(False, True), version=2, weight=3, kinds=("rail_loco",), axles=lambda v: (2.075, 0.0, -2.075), wheel=lambda v: .533, half=lambda v: 2.7, high=1.08, load=22.5, speed=160, mass=21.0,
          driven=lambda v: tuple(range(9)), bend=90, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
+    Gear("stiff", "Axles in one stiff frame", stiff, version=2, weight=1, kinds=("rail_loco",), axles=at_axles, wheel=lambda v: (v.wheel or 1.25) / 2, half=lambda v: at_axles(v)[0] + (v.wheel or 1.25) / 2 + .15, high=1.05, load=22.5,
+         speed=80, mass=lambda v: 2.6 * int(v.axles), driven=lambda v: tuple(range(9)), bend=50, gauges=tuple(sorted((1.0, 1.067, .75, *WIDE))),
+         fields=(Field("axles", "Axles", tuple(Option(str(n), str(n)) for n in (2, 3, 4, 5, 6))), Number("wheel", "Wheels across", .6, 2.1, .01), Number("base", "First to last axle", 1.4, 9.0, .01)), asks=("axles_x", "wheel_r", "gauge", "gear_high")),
 )

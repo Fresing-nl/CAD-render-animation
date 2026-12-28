@@ -145,7 +145,7 @@ def roof(s, v, c, k, L, top):
         for x in (-.44, .47):                                     # what it weighs, how fast, which brake: small lines by the frame, as every locomotive has them
             for sgn in (1, -1):
                 R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-                for i, line in enumerate(("118 T  120 KM/H", "R+E 160  P 118 T", "19.49 M")):
+                for i, line in enumerate(("118 T  120 KM/H", "P 118 T  G 114 T", "19.49 M")):
                     s.put([p.moved(R, (sgn * x * L, sgn * (c.w + .0022), c.z(1.36) - .046 * i)) for p in M.letters(line, .028, "white", weight=.14)])
 
 

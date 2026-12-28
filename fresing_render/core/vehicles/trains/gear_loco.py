@@ -227,4 +227,6 @@ MODULES = (
     Shape("wheelset", "Wheelset", wheelset, version=2, asks=("wheel_r", "gauge", "driven")),
     Gear("electric", "Bogie, two axles, large wheels", bogie, version=2, weight=6, kinds=("rail_loco",), axles=lambda v: (1.5, -1.5), wheel=lambda v: .625, half=lambda v: 2.25, high=1.12, load=22.5, speed=230, mass=16.5,
          driven=lambda v: tuple(range(9)), bend=100, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
+    Gear("diesel", "Bogie, two axles", bogie, version=2, weight=5, kinds=("rail_loco",), axles=lambda v: (1.2, -1.2), wheel=lambda v: .5, half=lambda v: 1.85, high=1.02, load=22.5, speed=140, mass=12.0,
+         driven=lambda v: tuple(range(9)), bend=60, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
 )

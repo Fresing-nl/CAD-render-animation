@@ -241,7 +241,7 @@ def sides(s, q, c, v):
         s.put(words.strip("number", .135, .72, (1.250, sgn * w, z(2.310)), (0, sgn, 0), name="CAB NUMBER", lift=.0015), words.strip("name", .110, .95, (2.200, sgn * w, z(2.130)), (0, sgn, 0), name="CAB NAME", lift=.0015))
         if v.close:
             R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
-            for i, line in enumerate(("130 T  120 KM/H", "R+E 160")):
+            for i, line in enumerate(("130 T  120 KM/H", "P 129 T  G 126 T")):
                 s.put([p.moved(R, (1.25 + sgn * .22, sgn * (w + .001), z(1.88) - .042 * i)) for p in M.letters(line, .024, "white", weight=.15)])
 
 

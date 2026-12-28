@@ -154,7 +154,7 @@ def fuel_tank(v):
 def _tank(v):
     """The fuel tank of a diesel: a wide steel drum pressed flat, its ends domed and welded on, a filler and a glass on each side; it hangs in two saddles."""
     s, L, top = Look(v, LIMITS["thing"]), v.long, v.floor - .13
-    w, z0 = 1.25, max(.36, top - .72)
+    w, z0 = 1.25, max(.36, top - v.deep)
     m, h = (top + z0) / 2, (top - z0) / 2
     ring = rounded([(-w, m - h * .45), (-w + .27, z0), (w - .27, z0), (w, m - h * .45), (w, top - .10), (w - .10, top), (-w + .10, top), (-w, top - .10)], [.16, .14, .14, .16, .08, .06, .06, .08], v.pick(6, 3, 1))
     if not v.near:
@@ -186,5 +186,5 @@ MODULES = (
     Thing("battery", "Battery box", boxes("BATTERY BOX", 1.26, .5), version=2, where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: .5, most=4, mass=1.0),
     Thing("converter", "Converter boxes", boxes("CONVERTER BOX", 1.24, .55, 1.3), where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=2.4, fields=(LONG,), high=lambda v: .55, most=4,
           mass=1.6),
-    Thing("fuel_tank", "Fuel tank", fuel_tank, version=2, where="below", asks=("floor",), weight=4, kinds=("rail_loco", "rail_coach"), room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG,), high=lambda v: .72, most=2, mass=1.2),
+    Thing("fuel_tank", "Fuel tank", fuel_tank, version=2, where="below", asks=("floor",), weight=4, kinds=("rail_loco", "rail_coach"), room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG, Number("deep", "Depth", .40, .90, .01)), usual={"deep": .55}, high=lambda v: v.deep, most=2, mass=1.2),
 )

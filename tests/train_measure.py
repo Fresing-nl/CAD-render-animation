@@ -39,6 +39,15 @@ LOW_STEPS = [("Pane behind its rubber", "front", (.128, 2.80), "SCREEN FRAME", "
              ("Radiator frame behind the side", "side", (-5.0, 1.90), "BODY SIDE", "RADIATOR FRAME", 4), ("Blades behind their frame", "side", (-4.93, 1.935), "RADIATOR FRAME", "RADIATOR BLADE", 5), ("Sill behind the side", "side", (0.0, 1.62), "BODY SIDE", "BODY SILL", 8)]
 
 
+# task 0905c1: the three-axle shunter with a cab right across and two hoods
+SHUNT = [("Length over buffers", 10350, "O", 5), ("Width", 3080, "O", 60), ("Cab roof above the rail", 4225, "O", 15), ("Wheel", 1000, "O", 2), ("Axles, first to last", 4400, "P", 100), ("Buffer middles apart", 1750, "S", 2), ("Walkway above the rail", 1430, "P", 10),
+         ("Frame, lower edge", 810, "P", 15), ("Cab, length", 2030, "P", 60), ("Side window's sill", 3160, "P", 40), ("Edge of the roof", 3830, "P", 40), ("Long hood, top", 3300, "P", 30), ("Short hood, top", 3490, "P", 40), ("Rail beside the cab", 2820, "P", 40), ("Rail further on", 2470, "P", 40),
+         ("White lamps above the rail", 1930, "P", 30), ("Lowest step", 520, "P", 40)]
+SHUNT_STEPS = [("Lamp's collar before its housing", "front", (.765, 2.02), "HEAD LAMP RING", "LAMP HOUSING", 15), ("Housing before the hood", "front", (.93, 1.72), "LAMP HOUSING", "HOOD END", 700), ("Mesh behind its frame", "front", (.45, 2.8), "RADIATOR FRAME", "RADIATOR MESH", 4), ("Guard behind the beam", "front", (1.2, .81), "BUFFER BEAM", "GUARD", 30),
+               ("Door before the hood", "side", (1.0, 2.2), "HOOD DOOR", "HOOD", 10), ("Hood behind the cab's side", "side", (.05, 2.2), "CAB SIDE", "HOOD", 500), ("Rail before the hood", "side", (2.0, 2.48), "SIDE RAIL", "HOOD DOOR", 400), ("Pane behind its rubber", "side", (-1.0, 3.30), "SIDE GLASS RUBBER", "SIDE GLASS", 8),
+               ("Wheel behind the frame", "side", (2.2, .82), "FRAME SIDE", "WHEEL TREAD", 500)]
+
+
 def loco(design="rail_electric"):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import modular, train_frame as F
@@ -112,6 +121,21 @@ def low_sizes(design="rail_diesel_six") -> dict:
             "Buffer middles apart": (head[0][1] + head[1][1]) * 1000, "Buffer head, width": span(head, 1), "White lamps apart": 2 * mid(white, 1), "Red lamps apart": 2 * mid(red, 1), "Lamps above the rail": mid(white, 2), "Top lamp above the rail": mid(top, 2),
             "Pane, width": span(pane, 1), "Pane, height": span(pane, 2), "Nose, upper edge": nose[1][2] * 1000, "Nose, lower edge": nose[0][2] * 1000, "Apron above the rail": b("APRON")[0][2] * 1000, "Lower edge of the side": b("BODY SIDE")[0][2] * 1000, "Door, width": span(door, 0),
             "Radiator, height": span(b("RADIATOR FRAME"), 2), "Side window, height": span(b("SIDE GLASS FRAME"), 2), "Fuel tank, length": span(b("FUEL TANK", "TANK END"), 0)}
+
+
+def shunter_sizes(design="rail_shunter_new") -> dict:
+    """{what: millimetres} for ``SHUNT``."""
+    lay, ps = loco(design)
+    b = lambda *n, **k: box(ps, *n, **k)                                                                    # noqa: E731
+    span = lambda q, i: (q[1][i] - q[0][i]) * 1000                                                           # noqa: E731
+    ax = sorted({round(float(q.x), 3) for q in lay.axle_list()})
+    left, front, X = (.3, 3), (lay.length / 2 - 1.4, lay.length), lay.length / 2
+    head, side = b("BUFFER HEAD", y=left, x=front), b("CAB FOOT")
+    hood = lambda x: b("HOOD", x=x)[1][2] * 1000                                                              # noqa: E731
+    return {"Length over buffers": span(b(""), 0), "Width": span(b("FRAME SIDE", "CAB FOOT"), 1), "Cab roof above the rail": b("CAB ROOF")[1][2] * 1000, "Wheel": tyre(ps, b("WHEEL TREAD", y=(0, 2), x=(ax[-1] - .7, ax[-1] + .7))), "Axles, first to last": (ax[-1] - ax[0]) * 1000,
+            "Buffer middles apart": (head[0][1] + head[1][1]) * 1000, "Walkway above the rail": b("WALKWAY PLATE")[1][2] * 1000, "Frame, lower edge": b("FRAME SIDE")[0][2] * 1000, "Cab, length": span(side, 0), "Side window's sill": b("CAB SIDE")[1][2] * 1000,
+            "Edge of the roof": b("CAB ROOF")[0][2] * 1000, "Long hood, top": hood((0, X)), "Short hood, top": hood((-X, -1.8)), "Rail beside the cab": b("SIDE RAIL")[1][2] * 1000, "Rail further on": b("SIDE RAIL", x=(1.6, X))[1][2] * 1000,
+            "White lamps above the rail": (lambda q: (q[0][2] + q[1][2]) * 500)(b("HEAD LAMP RING", y=(.5, 1.0), z=(1.76, 2.2), x=front)), "Lowest step": b("STEP")[0][2] * 1000}
 
 
 def wagon_sizes(design="rail_container_60") -> dict:
@@ -195,7 +219,7 @@ def table(got=None, rows=None):
     return out
 
 
-SHEETS = {"electric": (sizes, LOCO, STEPS), "container_60": (wagon_sizes, WAGON, None), "electric_six": (seventy_sizes, SEVENTY, SEVENTY_STEPS), "diesel_six": (low_sizes, LOW, LOW_STEPS)}
+SHEETS = {"electric": (sizes, LOCO, STEPS), "container_60": (wagon_sizes, WAGON, None), "electric_six": (seventy_sizes, SEVENTY, SEVENTY_STEPS), "diesel_six": (low_sizes, LOW, LOW_STEPS), "shunter_new": (shunter_sizes, SHUNT, SHUNT_STEPS)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SHEETS:
