@@ -228,7 +228,8 @@ def _ride(seat, steel, at, way: float, out: float, high: float, r: float, pin, l
 
 def solve(pin, front: float, hook_z: float, hook_x: float, hook, field: Field, tip: tuple, below: float, most: float = 1e9) -> Tie:
     """``pin`` = the middle of the towing eye's pin, ``front`` = the bumper's front (x); ``hook_x``, ``hook_z`` = the hook point at its highest;
-    ``hook`` = ``lifting_hook.Hook``, ``field`` = its steel; ``tip`` = ``tip_of``; ``below`` = the hook's steel under the hook point; ``most`` = how far down the hoist can go.
+    ``hook`` = ``lifting_hook.Hook``, ``field`` = its steel; ``tip`` = ``tip_of``;
+    ``below`` = the hook's steel under the hook point; ``most`` = how far down the hoist can go.
     ValueError in words when it cannot be tied."""
     pin = np.asarray(pin, float)
     seat = hook.seat if hook.kind != "double" or not hook.horns else hook.horns[1]

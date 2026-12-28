@@ -4279,7 +4279,7 @@
    "group": "Motion",
    "set": "vehicle_presets",
    "title": "A crane ready for the road",
-   "see": "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane goes slantwise without turning. Back to start puts it back.",
+   "see": "Ready for the road put the AT-40's legs in, its boom down on the rest and its hook on a sling at the bumper, and its six wheels roll. Here it is set to On site: every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane goes slantwise without turning. Back to start puts it back.",
    "where": "8 Lifting plan > Equipment",
    "since": "0.2.682",
    "changed": "next",
@@ -10511,7 +10511,7 @@
    }
   },
   "vehicle_presets": {
-   "fp": "1bb0a6cd2c10aede",
+   "fp": "5a921b63274261cc",
    "added": "0.2.682",
    "changed": "",
    "models": [
@@ -10528,7 +10528,7 @@
      "changed": ""
     },
     "crane_road": {
-     "fp": "f630a05003754bab",
+     "fp": "9b535b1f47ad2f49",
      "since": "0.2.682",
      "changed": "next"
     }

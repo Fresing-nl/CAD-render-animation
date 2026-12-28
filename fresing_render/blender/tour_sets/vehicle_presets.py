@@ -91,7 +91,7 @@ stop("vehicle_preset", MOTION, "vehicle_presets", "A truck set up by a preset",
      check=lambda scene: check_vehicle(scene, "Preset truck"), auto="clip", order=677)
 
 stop("crane_road", MOTION, "vehicle_presets", "A crane ready for the road",
-     "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: "
+     "Ready for the road put the AT-40's legs in, its boom down on the rest and its hook on a sling at the bumper, and its six wheels roll. Here it is set to On site: "
      "every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
      "goes slantwise without turning. Back to start puts it back.",
      where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", changed="next", shot="@crane_road", models=("crane",),

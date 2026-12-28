@@ -209,8 +209,8 @@ class FRESING_OT_vehicle_steering(_OnRig, bpy.types.Operator):
 
 
 class FRESING_OT_crane_road(bpy.types.Operator):
-    """Puts the all-terrain crane on the road: legs in, boom down on its rest, hook up. Its wheels roll and steer from then on: drive
-    it in 4 Motion > Vehicles on their wheels, or along a path"""
+    """Puts the all-terrain crane on the road: legs in, boom down on its rest, hook tied to its bumper. Its wheels roll and steer from then
+    on: drive it in 4 Motion > Vehicles on their wheels, or along a path"""
 
     bl_idname = "fresing.crane_road"
     bl_label = "Ready for the road"

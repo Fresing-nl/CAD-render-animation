@@ -125,4 +125,5 @@ def ready_to_lift(want: dict, legs: str = "Outriggers", jacks: str = "Jacks") ->
 
 
 # the names of its steps (a step of the arrival is known by its name when it is made again)
-STEP_WORDS = ("Legs out", "Jacks down", "Hook lowered", "Sling slack", "Hook let go", "Hook up again", "Boom up", "Turns round", "Boom down again", "Boom out", "Hook down")
+STEP_WORDS = ("Legs out", "Jacks down", "Hook lowered", "Sling slack", "Hook let go", "Hook up again",
+              "Boom up", "Turns round", "Boom down again", "Boom out", "Hook down")

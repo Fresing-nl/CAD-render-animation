@@ -120,7 +120,7 @@ because the crane in the project is still the old one.
 
 <a id="crane-road"></a>
 **Ready for the road.** At an all-terrain crane (AT-40 to AT-500, and one you made with Make a crane…) this button puts the legs in, the boom down on its
-rest and the hook up, and sets the crane on its own wheels: they roll and steer. Nothing has to be picked. Set the load down first, and
+rest, ties the hook to the front bumper, and sets the crane on its own wheels: they roll and steer. Nothing has to be picked. Set the load down first, and
 stop a built animation. Then drive it in 4 Motion > [Vehicles on their wheels](#vehicles-on-wheels), by hand or along a path. There **Steering** says how:
 
 - **On the road**: the front axles steer (2 of the AT-40's three, 4 of the AT-500's eight), up to 85 km/h.
@@ -131,9 +131,9 @@ These are usual values of cranes of this class, not a data sheet of yours.
 
 <a id="crane-arrive"></a>
 **Drives in and sets up….** Makes one animation in which an all-terrain crane comes to its place and gets ready to lift: it drives in, stops, puts its
-legs out and its jacks down, and the boom goes up, round and out while the hook comes down.
+legs out and its jacks down, its hook is let go from the bumper, and the boom goes up, round and out while the hook comes down.
 
-<img class="wide" src="img/crane_arrival.jpg" alt="The AT-40 four times: it turns into its place with every axle steering, it stands, its legs are out and its jacks down, its boom is up">
+<img class="wide" src="img/crane_arrival.jpg" alt="The AT-40 four times: it drives in with its hook tied to the bumper, its legs are out and its jacks down, its hook is let go, its boom is up">
 
 1. Put the crane where it has to stand (**Move…**) and, if you like, in the pose it has to end in.
 2. Click **Drives in and sets up…** and choose where it **comes from** – by itself the app takes a side where nothing stands in the way –, how far it
@@ -144,6 +144,11 @@ It ends exactly where the crane stands now. All of it is ordinary: in **6 Animat
 down**, **Boom up** and so on can be made longer, moved or taken out, and more steps can follow; the path is a [drive](#drive-path) with dots to drag,
 speeds and stops. Click the button again to make its own steps anew: your other steps stay, and **Along the path it has** keeps the path. When something
 stands in the way or under a leg, the message names it. A real crane takes minutes for its legs; here they take seconds.
+
+**The hook does not swing while it drives.** A short sling ties it to the towing eye in the front bumper (two slings on a double hook). Before the boom goes
+up the hook is lowered, the sling is taken off (the step **Hook let go**) and the hook goes up again; the sling stays hanging at the bumper. **Ready for the
+road** ties the hook too, so it is tied in every other drive. In a pose of the crane, or when the lifting plan moves it, it lets go by itself. By hand: the joint
+**Hook tie** of that crane in **4 Motion > Joints** (0 = let go).
 
 <a id="lifting-load"></a>
 ### Load: what is lifted, its mass

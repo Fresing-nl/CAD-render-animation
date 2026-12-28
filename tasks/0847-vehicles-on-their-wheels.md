@@ -309,6 +309,27 @@ nothing new is saved. The crane ends where it stands now. Points 1 and 2 had mov
 - A crane already in a project keeps its old shape; place it again for the new one.
 - The AT-40's gear housing has 40 mm to the frame: on very rough ground it can touch.
 
+### Round 2 (28 Dec 2026, `tasks/answers/2026-12-28.md`)
+
+1. **The hook is tied while it drives.** A short sling holds it at the towing eye of the front bumper (two slings on the double hook of the AT-250 and AT-500). Four steps between Jacks down and
+   Boom up: Hook lowered (with Sling slack), **Hook let go**, Hook up again; the sling stays hanging at the bumper. **Ready for the road** ties it too, so it is tied in every drive; a pose of the crane or
+   the lifting plan lets it go. A crane without a front bumper, with the fixed hook, or placed at another size drives as before.
+2. **The camera** stands further off while it goes round the front; it goes closer while the sling comes off. The boom's head is inside the picture at every 20th picture of the film.
+
+| Measured on the 4-core web machine | Result |
+| --- | --- |
+| The sling, all four cranes, 51 shapes each | lies on the hook's steel, never in it by more than 3 mm; ends 0.4 – 0.65 m off the hook; its length changes by up to 10 % while it is taken off |
+| Clashes, AT-40, from the legs to the end (every 3rd picture) and a stretch of the drive | 0 |
+| Place at the end | 0 mm (AT-40, AT-500) |
+
+The film is 61 s now (1,535 pictures). It lies in the private repository, `0847f/clip.mp4`, no longer on the branch. Corrects the table above: its clash row was measured before the last change of the crane
+models; the row here is the final one, except that the drive itself was checked whole (every 3rd picture) before the sling was there.
+
+**Left open:** the sling is not on the 3D web page. On the AT-500 the hook hangs so low while tied that its slings sag a little. The clash check does not know the sling (it is drawn, not a part): its
+own distance to the hook's steel was measured instead.
+
+**Subagents:** none. **Model:** Opus · High: right for the sling (a rope round a hook), more than the steps and texts needed.
+
 ---
 
 # 0847g – The wheels turn when it drives (brief 23 Dec, lead)
