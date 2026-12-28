@@ -505,7 +505,7 @@ class Board:
         if a < A - 2e-3 or e > E + 2e-3:
             if E - A < e - a:
                 return f"{me} is too wide: with its frame it takes {m2(e - a)}, the wall has {m2(E - A)}"
-            return f"{me}: there it stands over the {'front' if a < A else 'rear' if w.id in ('left', 'right', 'roof') else 'right'} end of the wall; from {m2(A + it.at - a)} to {m2(E - (e - it.at))} it can be"
+            return f"{me}: there it stands over the {('front', 'rear')[a >= A] if w.id in ('left', 'right', 'roof') else ('left', 'right')[a >= A]} end of the wall; from {m2(A + it.at - a)} to {m2(E - (e - it.at))} it can be"
         if w.id == "roof" and (z0 < Z0 - EPS or z1 > Z1 + EPS):
             return f"{me}: it stands over the edge of the roof"
         if it.top > w.high + EPS or z1 > Z1 + EPS:

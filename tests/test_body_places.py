@@ -370,6 +370,8 @@ def test_the_tape_makes_way():
     plain, high = tapes(), tapes(("lamp", {"wall": "right", "at": .20, "up": 2.0}))
     side = {s: [sum(q.at[1] * k > 0 for q in t["white"]) for k in (1, -1)] for s, t in (("plain", plain), ("lamp", high))}
     assert side == {"plain": [5, 5], "lamp": [5, 3]}
+    with pytest.raises(ValueError, match="over the left end of the wall"):
+        tapes(("door", {"wall": "rear", "at": .15}), body_rear="wall")
     wall, door = tapes(body_rear="wall"), tapes(("door", {"wall": "rear", "at": .25}), body_rear="wall")
     assert len(plain["red"]) == len(wall["red"]) == 6
     long = [sum(max(q.w, q.h) for q in t["red"]) for t in (wall, door)]

@@ -29,7 +29,7 @@
 
 # 0893a – Doors and other things set where you want them
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** built (25 Dec), waits for the owner's look at the pictures and for 0883g on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, on the merge train
 **Starts from:** `claude/wonderful-davinci-0nd340` (0883g) · **Area:** new `core/vehicles/body_places.py`; additions to `truck_frame.py`, `truck_space.py`; `bodies/_closed.py`, `box.py`, `reefer.py`, `furniture.py`; tests; `tasks/0893/PLACES-API.md` (**early on `main`, `[skip ci]`**)
 
 Today a side door is "none, left, right, both", at one fixed place.
@@ -52,7 +52,8 @@ Today a side door is "none, left, right, both", at one fixed place.
 - **Changed later** (shorter body, tail lift …): a thing in the way moves to the nearest free place, else it goes, each with a sentence.
 - **Also:** closed rear wall, number of posts, rear frame in three metals, a roof that lets light in, lashing rails and points, kick plate, lamps inside (they go on with the cab light), partition (closed, with a door), second floor (half, whole).
 - **Note:** `tasks/0893/PLACES-API.md`, on `main` since 25 Dec, with the table of all 17 bodies. Sizes: `tasks/0893/REF-places.md` (read through search extracts; door, step and inside sizes are estimates).
-- **The page for his OK:** `tasks/0893_page/a/index.html`, 11 points, 91 pictures, every option of the three bodies.
+- **The page for his OK:** `tasks/0893_page/a/index.html`, 11 points, 91 pictures, every option of the three bodies. **His OK on all options, 28 Dec**; more detail is 0893d. (The pictures were made before 0915: with the first cabs and without the tape's corners.)
+- **Buttons after all:** the vehicle window (0836g) landed first and draws `body_places` by itself: choose a truck, open Body, **Add…** beside **Doors and windows**. Each setting of a door has a row of its own.
 
 **A fault of 0883g put right:** the side doors turned **inwards** through the wall when open. They swing out now; only trucks with an open side door look different.
 
@@ -64,12 +65,18 @@ Today a side door is "none, left, right, both", at one fixed place.
 **Independent tester** (one subagent, did not write the code). 5,000 random walls held. It found 13 faults; all are fixed. The worst: two things in the way for the same reason, or "side doors open" with no door, reset the whole truck; many things at medium distance had their openings closed by the thinning; open leaves stood in one another; a quick choice took hand-set things away without a word.
 
 **Left open.**
-- No button yet: the page is 0883m.
+- Setting things with the mouse on a drawing of the wall (outline, drag, spread, the same on the other side): 0883m. In the window now: add, change, take out.
+- No tour stop and PC-check line of its own: the function list points at those of the vehicle window, which show no door. For 0883m or 0893d.
 - A truck looks different from 0883g in one more way: when a body is thinned, its wall sheets are left whole and other parts get lighter.
 - A second floor runs past a side door; a hatch can sit over a refrigerated body's evaporator. Both are allowed.
 - Changing the wheelbase can still turn a closed body into a tractor; what was set goes with it, now with a sentence.
 
-**Runs:** one `[full run]` (51845425663, 180 jobs), green on 25 Dec. One piece was run again: its machine hung while fetching the code, before any test, and was stopped at 15 minutes.
+**Landing on 28 Dec** (merge of `main` 0.2.705, after 0915, 0883k, 0836g).
+- The reflecting tape has corners on `main` now: they make way for a door or window in the side; on a closed rear wall the tape is cut round what stands there (new test).
+- The bodies of the quick choices are compared with `main`'s now (`tests/data/truck_bodies_quick.json`): all 168 the same. "milk" lies in `looks/light_roof.py`.
+- Found by trying the vehicle window: after **Add… > Awning** every further change was refused, and "how far open" was lost. Mended, with a test through the page.
+
+**Runs:** `[full run]` 51845425663 on 25 Dec, green (one piece run again: its machine hung while fetching the code); RUN2
 
 **Model and effort:** Opus · High, right: the giving way and the shapes in five walls needed it.
 
