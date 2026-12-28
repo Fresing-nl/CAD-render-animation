@@ -26,6 +26,7 @@ from fresing_render.core.vehicles.cranes import moving as M                 # no
 
 SIZES, PLACES, FPS, CELL = list(N.SIZES), ("behind_cab", "rear"), 25.0, .12
 FACES = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)])
+EDGES = np.array([(p, p | q) for q in (1, 2, 4) for p in range(8) if not p & q])
 Box = namedtuple("Box", "name x y hx hy yaw low top")
 
 
@@ -95,11 +96,13 @@ def rig(size, at):
 
 
 def yard(r, boxes=()):
-    """The map of heights as the app takes it: what lies under the middle of every cell."""
+    """The map of heights as the app takes it: what lies under the middle of every cell, and the edges of what is thinner."""
     h = L.Heights.flat(r.ground, r.c.S.main + r.c.longest + 2.5, CELL)
     h.names, h.own = ["Truck"], "Truck"
     for b in (*r.truck, *boxes):
         put_down(h, b)
+        P = corners(b)
+        h.edges(P[EDGES[:, 0]], P[EDGES[:, 1]], b.name == "Truck")
     return h
 
 
@@ -336,11 +339,9 @@ def test_yards_the_limits_are_kept(lifts):
     assert not bad, told(bad)
 
 
-@still_open("the booms jerk where the room is too small for smoothing")
 @pytest.mark.parametrize("seed", [16, 51, 66, 110])
 def test_a_boom_does_not_jerk_where_the_room_is_small(seed):
-    """Where no smoothed angle fits, ``follow`` takes the answer's steps of a whole degree as they are: for some pictures the main boom stops, goes and
-    turns back, and the extensions with it."""
+    """Where no smoothed angle fits, ``follow`` keeps the answer's steps of a whole degree: the main boom stopped, went and turned back from picture to picture."""
     bad = [q for t in tries_of(seed) if t.motion is not None for q in shaky(t.r.c, t.motion.st, t.way.speed)]
     assert not bad, bad
 
@@ -363,7 +364,7 @@ def odd(why):
         a, b = map(float, got.groups())
         return "" if (a - b) * pair[1] > 0 else "its two numbers are the same"
     if why.startswith("Too heavy"):
-        a, b = re.search(r"weighs about ([\d.]+ k?[gt])\b.*lifts about ([\d.]+ k?[gt])\b", why).groups()
+        a, b = re.search(r"weighs about ([\d.,]+ k?[gt])\b.*lifts about ([\d.,]+ k?[gt])\b", why).groups()
         return "" if a != b else "its two numbers are the same"
     return ""
 
@@ -385,7 +386,6 @@ def test_too_far_says_how_far_it_is(which):
     assert float(re.search(r"park the truck ([\d.]+) m nearer", why)[1]) > 15 and not odd(why), why
 
 
-@still_open("both weights are rounded: weighs about 5.6 t, lifts about 5.6 t")
 def test_too_heavy_by_a_little_names_two_weights():
     r = rig("m", "behind_cab")
     t = small(r, -4, 3)
@@ -451,9 +451,8 @@ def test_set_up_and_then_folded(size):
 
 
 # ------------------------------------------------------------------------------------------------ pinned hits
-@still_open("fold does not look at the legs' way up")
 def test_a_leg_does_not_swing_through_what_was_set_down_beside_it():
-    """``setup`` looks where the legs swing down; ``fold`` does not look where they swing up."""
+    """A keg put down where a leg folds up again: refused, or the leg goes past it."""
     r = rig("l", "behind_cab")
     c, h = r.c, yard(r)
     t = thing_of(Box("Keg", -3.4, 1.4 + c.y_out - c.y_mid, .18, .18, 0, r.ground, r.ground + .95), 60.0)
@@ -481,28 +480,58 @@ def test_a_load_does_not_swing_into_the_wall_beside_its_place(swing, gap, speed)
     assert deep[low].max() < .003, f"{1000 * deep[low].max():.0f} mm into the wall"
 
 
-@still_open("the map of heights looks at cell middles only")
-def test_a_fence_thinner_than_a_cell_is_seen():
-    """The map of heights looks at the middle of each cell of 12 cm: a fence of 10 cm between two rows of them is not there, and load and hook go through it."""
+def seen(r, high):
+    """A truck's place with a fence of 10 cm beside it, between two rows of cells: the heights as the app reads them."""
     from fresing_render.blender import loader_crane as LC
-    r = rig("m", "behind_cab")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     try:
-        assert "Fence" in seen(LC, r).names
+        root = bpy.data.objects.new("Truck", None)
+        fence = Box("Fence", -2.0, 3.48, 3.0, .05, 0, r.ground, r.ground + high)
+        me = bpy.data.meshes.new("Fence")
+        me.from_pydata((corners(fence) - [0, 0, r.ground]).tolist(), [], FACES.tolist())        # (the world's floor is at 0)
+        for ob in (root, bpy.data.objects.new("Fence", me)):
+            bpy.context.scene.collection.objects.link(ob)
+        bpy.context.view_layer.update()
+        W = np.eye(4)
+        W[2, 3] = -r.ground
+        return LC.places(bpy.context.scene, SimpleNamespace(crane=r.c, root=root), W, set(), LC._names), fence
     finally:
         fresing_render.unregister()
 
 
-def seen(LC, r):
-    root = bpy.data.objects.new("Truck", None)
-    bpy.context.scene.collection.objects.link(root)
-    fence = Box("Fence", -2.0, 3.48, 3.0, .05, 0, r.ground, r.ground + 2.0)
-    me = bpy.data.meshes.new("Fence")
-    me.from_pydata(corners(fence).tolist(), [], FACES.tolist())
-    bpy.context.scene.collection.objects.link(bpy.data.objects.new("Fence", me))
-    bpy.context.view_layer.update()
-    return LC.places(bpy.context.scene, SimpleNamespace(crane=r.c, root=root), np.eye(4), set(), LC._names)
+def test_a_fence_thinner_than_a_cell_is_seen():
+    """A look down at the middle of each cell of 12 cm misses a fence of 10 cm between two rows of them: load and hook went through it."""
+    r = rig("m", "behind_cab")
+    h, fence = seen(r, 2.0)
+    t = L.Thing("Pump", -1.5, 2.3, r.ground, .3, .3, .8, 0.0, 200.0)
+    m = L.lift(r.c, h, L.ready_row(r.c), t, L.Place(-1.5, 4.8, r.ground))
+    W = moved(t, m)
+    got = hits(r, m.st, range(0, len(m), 3), [fence], lambda i: W[i], crane=False)
+    assert not got, {k: v[0] for k, v in got.items()}
+
+
+@still_open("what is thinner than a cell has no name: \"the boom cannot get over the ground\"")
+def test_a_thin_wall_in_the_way_is_named():
+    """The same with a rail of the truck itself."""
+    r = rig("m", "behind_cab")
+    h, _fence = seen(r, 3.0)
+    why = refused(r, h, L.Thing("Pump", -1.5, 2.3, r.ground, .3, .3, .8, 0.0, 200.0), L.Place(-1.5, 4.8, r.ground))
+    assert "'Fence'" in why, why
+
+
+@still_open("the crane sets its legs up without a look at the thing it is going to lift")
+def test_a_leg_does_not_swing_down_through_the_thing_to_be_lifted():
+    r = rig("l", "behind_cab")
+    c = r.c
+    t = thing_of(Box("Keg", .32 + .35 * c.foot, c.y_out - c.y_mid, .18, .18, 0, r.ground, r.ground + .95), 60.0)
+    try:
+        m = L.lift(c, yard(r), L.ready_row(c), t, L.Place(-3.4, 1.4 + c.y_out - c.y_mid, r.ground))
+    except L.No:
+        return                                                               # said in words: as good
+    W = moved(t, m)
+    got = {k: v for k, v in hits(r, m.st, range(0, m.marks["there"], 2), (), lambda i: W[i], crane=False).items() if k[1] == "load"}
+    assert not got, {k: v[0] for k, v in got.items()}
 
 
 # ------------------------------------------------------------------------------------------------ the crane against itself
@@ -537,3 +566,12 @@ def test_the_lift_cylinder_goes_past_the_oil_tank(size):
     p, T = r.parts["lift_barrel"]
     got = [q[:4:3] for q, W in zip(rows, P) if tank.overlap(tree(p @ W[:3, :3].T + W[:3, 3], T))]
     assert not got, f"{len(got)} of {len(rows)} (main boom, slewed): {got[:12]}"
+
+
+@still_open("Heights.copy shares its thin arrays")
+def test_a_copy_of_the_heights_is_its_own():
+    """``Heights.copy`` hands out the same ``thin`` arrays: an edge drawn into the copy stands in the first map too."""
+    h = yard(rig("m", "behind_cab"))
+    q = h.copy()
+    q.edges(np.array([[-6.0, 5.0, 3.0]]), np.array([[-3.0, 5.0, 3.0]]), True)
+    assert h.wider(0).max() < 2.5
