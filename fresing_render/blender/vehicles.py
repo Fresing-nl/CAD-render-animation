@@ -819,7 +819,7 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
     meta, whole = meta_of(lib), lib.get("near") or lib["near:body"]
     on = {"body/": "side", "cab/": "cab"}
     rows = [(on[q[6].partition("/")[0] + "/"] if len(q) > 6 else "side", *q) for q in meta["logo"]]                 # where the shape's maker thought of one
-    if not any(q[0] == "side" for q in rows) and not any(q["on"] == "drum" for q in meta.get("spots", ())):      # nothing behind the cab to stick it on
+    if not any(q[0] in ("side", "curtain") for q in [*rows, *meta.get("places", ())]) and not any(q["on"] == "drum" for q in meta.get("spots", ())):      # nothing behind the cab to stick it on
         rows = [("side", *q[1:]) for q in rows]
     for what, a0, a1, z0, z1, x, *where in meta.get("places", ()):     # and where there turned out to be room
         what = "side" if what == "curtain" else what

@@ -39,7 +39,7 @@ def cubes(v):
 # --------------------------------------------------------------------------------------------- the container
 def side_line(v, g):
     """One side from the sill up to the roof's middle: [(y, z)]. The usual side bulges a little and leans in at the top, a ribbed one is flat."""
-    r, z0, T, h = .13, g.z0, g.T, g.h - .045
+    r, z0, T, h = .13, g.z0, g.T, g.h - .064
     n = v.pick(7, 3, 1)
     if v.style == "square":
         side = [(h, z0), (h, T - r)]
@@ -66,13 +66,17 @@ def container(b, v, g):
     frame = out(.044)
     frame[:, 1] = np.where(frame[:, 1] > g.T - .14, frame[:, 1] + .035, frame[:, 1])
     frame[0, 1] = frame[-1, 1] = g.z0 - .07
-    b.hoop("FRONT FRAME", "body", g.d0 + .075, np.concatenate([half, (half * [-1, 1])[:-1][::-1]]), .046, .15) if b.near else None
+    if b.near:
+        for s in (1, -1):
+            b.box("FRONT FRAME", "body", (g.d0, g.d0 + .125), tuple(sorted((s * (g.h - .125), s * (g.h - .002)))), (g.z0 - .07, g.T + .055), .014, 2)
+        b.box("FRONT FRAME", "body", (g.d0 + .005, g.d0 + .12), (-g.h + .12, g.h - .12), (g.T - .05, g.T + .040), .012)
+        b.box("FRONT FRAME", "body", (g.d0 + .005, g.d0 + .12), (-g.h + .12, g.h - .12), (g.z0 - .07, g.z0 + .05), .012)
     if not b.near:
         b.sheet("FRONT FRAME", "body", frame, "front", g.d0, g.d0 + .15)
     # the rear frame leans with the seam: two posts, the beam over the roof, the sill
     zt, zb = g.T + .07, g.z0 - .06
     for s in (1, -1):
-        b.beam("REAR FRAME", "body", (g.seam(zb) - .085, s * (g.h - .062), zb), (g.seam(zt) - .085, s * (g.h - .062), zt), .122, .165, .012)
+        b.beam("REAR FRAME", "body", (g.seam(zb) - .105, s * (g.h - .064), zb), (g.seam(zt) - .105, s * (g.h - .064), zt), .128, .195, .012)
         if b.near:                                                          # its folded edge towards the tail, the plate it is stiffened with
             b.beam("REAR FRAME EDGE", "body", (g.seam(zb) - .008, s * (g.h - .05), zb), (g.seam(g.T - .1) - .008, s * (g.h - .05), g.T - .1), .096, .012, .003)
             b.sheet("HINGE EYE", "body", rounded([(g.hinge[0] - .17, g.T - .06), (g.hinge[0] + .07, g.T - .06), (g.hinge[0] + .075, g.T + .11), (g.hinge[0] - .06, g.T + .13)], .05, 4), "side", s * (g.h - .30), s * (g.h - .27))
@@ -229,6 +233,11 @@ def inset(o, k):
     return [tuple(np.linalg.solve(np.array([nrm[i - 1], nrm[i]]), [c[i - 1], c[i]])) for i in range(n)]
 
 
+def head(v, g):
+    """Where the plate over the opening stands: (front, rear), (bottom, top)."""
+    return ((g.L - .80, g.L - .60), (g.T - .06, g.T + .13)) if v.tail == "slant" else ((g.L - .13, g.L + .012), (g.top - .30, g.top + .035))
+
+
 def tail(b, v, g):
     L, w, s = g.L, g.w, g.seam
     o, r = cheek(v, g)
@@ -239,8 +248,9 @@ def tail(b, v, g):
         q = inset(o, wide)
         b.sheet("TAIL FRAME", "body", rounded(o, r, n), "side", w - .002, w + .036, .006, both=True, holes=[rounded(q, [max(.02, .7 * a) for a in r], n)])
         a, c = q[-1 if v.tail == "box" else -1], q[1]
-        b.beam("TAIL BRACE", "body", (a[0] + .10, w + .012, a[1] - .08), (L - .42, w + .012, .62), .024, .10, .008, both=True)
-        b.beam("TAIL BRACE", "body", (L - .46, w + .012, .60), (L - .09, w + .012, .60), .024, .10, .008, both=True)
+        b.beam("TAIL BRACE", "body", (a[0] + .10, w + .009, a[1] - .08), (L - .42, w + .009, .62), .040, .12, .010, both=True)
+        b.beam("TAIL BRACE", "body", (L - .165, w + .012, .64), (L - .165, w + .012, g.top - .10), .036, .12, .010, both=True)
+        b.beam("TAIL BRACE", "body", (L - .46, w + .006, .60), (L - .09, w + .006, .60), .040, .12, .010, both=True)
         b.sheet("TAIL SEAM FOOT", "body", [(s(.06) + .03, .06), (s(.06) + .46, .06), (s(.02) + .46, .02), (s(.02) + .03, .02)], "side", w, w + .06, .004, both=True)
     else:
         b.box("TAIL POST", "body", (L - .10, L), (w, w + .034), (-.10, g.top), 0, both=True)
@@ -250,20 +260,19 @@ def tail(b, v, g):
         roof = [(s(g.T), g.T + .012), (L - .76, g.T + .012), (L - .76, g.T), (s(g.T), g.T)]
         for k in (1, -1):
             b.beam("TAIL EDGE", "body", (L - .76, k * (w - .04), g.T - .03), (L - .006, k * (w - .04), g.top - .035), .07, .07, .008)
-        head, high = (L - .80, L - .60), (g.T - .06, g.T + .13)
     else:
         roof = [(s(g.T), g.T + .012), (L - .06, g.T - .018), (L - .06, g.T - .030), (s(g.T), g.T)]
-        head, high = (L - .13, L + .012), (g.top - .30, g.top + .035)
+    front, high = head(v, g)
     b.sheet("TAIL ROOF", "body", roof, "side", -w, w)
-    b.box("HEADER", "galv", head, (-w + .06, w - .06), high, .018, 2, far=True)
+    b.box("HEADER", "galv", front, (-w + .06, w - .06), high, .018, 2, far=True)
     if b.near:
-        d = head[1]
+        d = front[1]
         zm = (high[0] + high[1]) / 2
-        b.box("HEADER LIP", "galv", (head[0], d + .035), (-w + .06, w - .06), (high[0] - .012, high[0] + .012), .004)
+        b.box("HEADER LIP", "galv", (front[0], d + .035), (-w + .06, w - .06), (high[0] - .012, high[0] + .012), .004)
         for k in np.linspace(-w + .16, w - .16, 9) if b.close else ():
             b.sheet("BOLT", "steel", [(k + .010 * math.cos(t), high[1] - .025 + .010 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 7)[:-1]], "front", d - .002, d + .008)
-    b.tape_rear(head[1] + .001, .36, w - .30, (high[0] + high[1]) / 2 - .01, .055)
-    lamps(b, v, g, head, high)
+    b.tape_rear(front[1] + .001, .36, w - .30, (high[0] + high[1]) / 2 - .01, .055)
+    lamps(b, v, g, front, high)
     # the trough: a plate bent through half a turn, polished inside, its back wall what one sees from behind
     P = [(L - .035, .215), (L - .045, .02), (L - .13, -.18), (L - .33, -.335), (L - .60, -.385), (L - .90, -.33), (L - 1.16, -.155), (s(g.z0) + .02, g.z0 - .02)]
     c = curve(P, v.pick(22, 10, 5))
@@ -288,14 +297,17 @@ def tail(b, v, g):
         b.crust(inner, N, much, .006, 3, .16, lambda a, c: np.clip(1.6 - abs(a - .5) * 2.6, 0, 1), "soil", name="REFUSE JUICE", near=True)
         run = np.array([[(-a - .001, y, z - .001) for y in np.linspace(-w + .06, w - .06, 14)] for a, z in curve(P, 9, .04, .55)])
         N = normals(run, (-(L - .7), 0, .4))
-        b.crust(run, N, much * 1.15, .0008, 7, .055, lambda a, c: np.clip(1.1 - .8 * a, 0, 1), "stain", name="REFUSE JUICE RUN", run=6, near=True)
-        b.crust(run, N, much * .62, .0016, 8, .030, lambda a, c: np.clip(1.1 - a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=8)
+        b.crust(run, N, much * .95, .0006, 7, .030, lambda a, c: np.clip(1.1 - .8 * a, 0, 1), "stain", name="REFUSE JUICE RUN", run=14, near=True)
+        b.crust(run, N, much * .50, .0010, 8, .016, lambda a, c: np.clip(1.1 - a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=18)
         for y in (1, -1):
             X = np.array([[(-d, y * (w + .0005), z) for d in np.linspace(L - 1.12, L - .14, 12)] for z in np.linspace(.30, -.36, 7)])
-            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * 1.0, .0008, 11 + y, .05, lambda a, c: np.clip(.15 + a, 0, 1), "stain", name="REFUSE JUICE RUN", run=6)
-            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .55, .0016, 21 + y, .030, lambda a, c: np.clip(.1 + a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=8)
+            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .9, .0006, 11 + y, .028, lambda a, c: np.clip(.15 + a, 0, 1), "stain", name="REFUSE JUICE RUN", run=12)
+            b.crust(X, np.tile([0, y, 0.0], (*X.shape[:2], 1)), much * .45, .0010, 21 + y, .015, lambda a, c: np.clip(.1 + a, 0, 1), "stain_dark", name="REFUSE JUICE RUN", run=16)
+            I = np.array([[(-d, y * (w - .0125), z) for d in np.linspace(L - 1.0, L - .13, 9)] for z in np.linspace(1.25, .05, 9)])
+            b.crust(I, np.tile([0, -y, 0.0], (*I.shape[:2], 1)), much * 1.3, .0007, 31 + y, .045, lambda a, c: np.clip(a * 1.2, 0, 1), "stain", name="REFUSE JUICE", run=6)
+            b.crust(I, np.tile([0, -y, 0.0], (*I.shape[:2], 1)), much * .9, .0010, 41 + y, .030, lambda a, c: np.clip(a * 1.3 - .2, 0, 1), "stain_dark", name="REFUSE JUICE", run=8)
     corners(b, v, g)
-    hoses(b, v, g, head, high)
+    hoses(b, v, g, front, high)
 
 
 def packer(b, v, g):
@@ -311,7 +323,7 @@ def packer(b, v, g):
     for s in (1, -1):
         b.beam("PACKER RAIL", "black", at(-long - .02, s * (w - .025)), at(.42, s * (w - .025)), .05, .15, .010)
     b.sheet("PACKER DARK", "dark", [p2(-long, -.10), p2(.0, -.10), p2(.0, -.11), p2(-long, -.11)], "side", -w, w)
-    down = 0.0 if v.pose != "lift" else .25
+    down = 0.0
     with b.move("packer_slide", (0, 0, 0), "slide", tuple(float(c) for c in (-u[0] * 1.05, 0, u[2] * 1.05)), down):
         W = w - .06
         b.sheet("PACKER SLIDE", "black", [p2(-long, -.05), p2(.02, -.05), p2(.02, .03), p2(-long, .03)], "side", -W, W, .006)
@@ -322,7 +334,7 @@ def packer(b, v, g):
             for s in (1, -1):
                 b.sheet("PACKER HORN", "black", rounded([p2(-.20, 0), p2(.10, -.02), p2(.10, .10), p2(-.05, .20), p2(-.18, .16)], .04, 3), "side", s * (W * .62) - .02, s * (W * .62) + .02)
         b.lathe("PACKER PIN", "steel", [(0, -W), (.055, -W), (.055, W), (0, W)], at(.03, 0, 0), "y", 18)
-        with b.move("packer", at(.03, 0, 0), "y", 95.0, 62.0 if v.pose == "lift" else 0.0):
+        with b.move("packer", at(.03, 0, 0), "y", 60.0, 0.0):
             c = foot + u * .03
             pts = [(0.0, 0.0), (.07, .02), (.12, -.20), (.10, -.42), (.02, -.63), (-.10, -.80), (-.17, -.87)]          # its face towards the load is hollow
             back = [(-.21, -.85), (-.15, -.76), (-.05, -.60), (.02, -.41), (.03, -.20), (-.03, -.02)]
@@ -336,14 +348,25 @@ def packer(b, v, g):
         if b.near:                                                          # the blade's cylinders ride on the slide
             for s in (1, -1):
                 b.ram(at(-long * .74, s * .40, .13), at(-.06, s * .40, .17), .048, .40, "black")
-                b.box("RAM FOOT", "black", (at(-long * .74, 0, .10)[0] - .06, at(-long * .74, 0, .10)[0] + .06), (s * .40 - .07, s * .40 + .07), (at(-long * .74, 0, .1)[2] - .05, at(-long * .74, 0, .1)[2] + .05), .012)
+                fork(b, [p2(-.17, .03), p2(.06, .03), p2(.0, .235), p2(-.11, .235)], s * .40, .046)
+                fork(b, [p2(-long * .74 - .09, .03), p2(-long * .74 + .09, .03), p2(-long * .74 + .05, .19), p2(-long * .74 - .05, .19)], s * .40, .046)
+                b.lathe("RAM PIN", "steel", [(0, -.082), (.026, -.082), (.026, .082), (0, .082)], at(-.06, s * .40, .17), "y", 12)
     if b.near:                                                              # those of the slide hang from the roof beside it
         a0 = at(-long + .02, 0, .17)
         for s in (1, -1):
             y = s * (w - .20)
             b.ram((a0[0], y, a0[2]), at(-.30 + down * 1.05, y, .13), .055, .34, "black")
-            b.pipe("PACKER HOSE", "rubber", [(a0[0] + .04, y - s * .10, a0[2] + .02), (a0[0] + .20, y - s * .13, a0[2] - .20), at(-.95, s * .52, .30), at(-.62, s * .44, .24)], .015, 8, spline=8 if b.close else 2)
+            fork(b, [p2(-.42, .03), p2(-.18, .03), p2(-.25, .20), p2(-.35, .20)], y, .052)
+            b.lathe("RAM PIN", "steel", [(0, -.09), (.028, -.09), (.028, .09), (0, .09)], at(-.30, y, .13), "y", 12)
+            b.pipe("PACKER HOSE", "rubber", [(a0[0] + .04, y - s * .10, a0[2] + .02), (a0[0] + .20, y - s * .13, a0[2] - .20), at(-.98, s * .53, .30), at(-long * .74 + .42, s * .43, .20), at(-long * .74 + .36, s * .40, .175)], .015, 8, spline=5 if b.close else 2)
         b.beam("PACKER HEAD BEAM", "black", (a0[0], -w, a0[2]), (a0[0], w, a0[2]), .10, .10, .012)
+
+
+def fork(b, outline, y, half, mat="black"):
+    """Two lugs welded on, one on each side of a ram's eye."""
+    if b.near:
+        for k in (1, -1):
+            b.sheet("RAM LUG", mat, rounded(outline, .035, 3 if b.close else 1), "side", y + k * half, y + k * (half + .024))
 
 
 def corners(b, v, g):
@@ -378,7 +401,7 @@ def column(b, v, g, s):
     L, w = g.L, g.w
     y = lambda q: s * (w + q)                                              # noqa: E731
     rings = []
-    for z, d1, k in ((-.06, .15, .030), (.24, .17, .040), (.34, .27, .085), (.86, .27, .085), (1.00, .20, .055), (g.top - .16, .17, .045), (g.top - .10, .15, .030)):
+    for z, d1, k in ((.16, .255, .050), (.22, .27, .080), (.34, .27, .085), (.86, .27, .085), (1.00, .20, .055), (g.top - .16, .17, .045), (g.top - .10, .15, .030)):
         rings.append([(-(L - .012), y(0), z), (-(L - .004), y(k * .8), z), (-(L - .03), y(k), z), (-(L - d1 + .02), y(k), z), (-(L - d1), y(k * .5), z), (-(L - d1), y(0), z)])
     b.add(loft("COLUMN", "van_trim", [np.array(q if s < 0 else q[::-1], float) for q in rings], True, 28))
     if b.near:
@@ -490,13 +513,17 @@ def hoses(b, v, g, head, high):
             continue
         for k in range(4 if b.close else 1):
             y = s * (.40 + .048 * k)
-            b.pipe("HOSE", "rubber", [held(dh - .34, y, T + .055), held(dh - .16, y, T + .07), (dh + .02, y, T + .19 + .012 * (k % 2)), (dh + .24, y, T + .15), (dh + .42, y, T + .045), (dh + .60, y, T + .035)], .016, 8, spline=8 if b.close else 2)
+            b.pipe("HOSE", "rubber", [held(dh - .34, y, T + .055), held(dh - .16, y, T + .07), (dh + .02, y, T + .19 + .012 * (k % 2)), (dh + .24, y, T + .15), (dh + .42, y, T + .045), (dh + .60, y, T + .035)], .016, 8, spline=5 if b.close else 2)
         b.box("HOSE CLAMP", "steel", (dh + .50, dh + .54), (s * .47 - .12, s * .47 + .12), (T + .005, T + .062), .004)
+        a, z = g.seam(T - .22) + .10, T - .22
+        for q in (0, 1) if b.close else ():                                 # its fittings on the frame, and on the tail's valve
+            f = held(a - .10, s * (g.w + .055), z + .05)
+            b.lathe("HOSE FITTING", "steel", [(0, -.03), (.024, -.03), (.024, .03), (0, .03)], f, "x", 10) if q == 0 else b.box("HOSE BLOCK", "steel", (a + .27, a + .37), tuple(sorted((s * g.w, s * (g.w + .03)))), (z - .67, z - .59), .006)
         # beside the seam: from the container down to the tail's own valve
         y = s * (g.w + .055)
         a, z = g.seam(T - .22) + .10, T - .22
         for k in range(2 if b.close else 1):
-            b.pipe("HOSE", "rubber", [held(a - .10, y, z + .05), held(a + .02, y, z + .07), (a + .10 + .05 * k, y, z + .02), (a + .22 + .05 * k, y, z - .20), (a + .20 + .04 * k, y - s * .01, z - .48), (a + .30 + .04 * k, y - s * .05, z - .62)], .017, 8, spline=8 if b.close else 2)
+            b.pipe("HOSE", "rubber", [held(a - .10, y, z + .05), held(a + .02, y, z + .07), (a + .10 + .05 * k, y, z + .02), (a + .22 + .05 * k, y, z - .20), (a + .20 + .04 * k, y - s * .01, z - .48), (a + .30 + .04 * k, y - s * .05, z - .62)], .017, 8, spline=5 if b.close else 2)
 
 
 # --------------------------------------------------------------------------------------------- the bin lifter
@@ -524,6 +551,16 @@ def lifter(b, v, g):
                 R = turn("y", -math.degrees(math.atan2(q[0] - p[0], q[1] - p[1])))
                 at = np.array([-p[0] - .001, 0, p[1]]) + np.array([-n[0], 0, 0]) * 0
                 b.out[n0:] = [x.moved(R, at) for x in b.out[n0:]]
+    bin_stop(b, v, g, head(v, g)[1])
+    if b.near:                                                              # 9: the cheeks beside the flap, its struts and hinges
+        for s in (1, -1):
+            y = s * (w - .075)
+            o = [(L - .06, .10), (L + .045, .13), (L + .085, .24), (L + .175, .50), (L + .185, .60), (L + .120, .69), (L + .02, .71), (L - .06, .80)]
+            b.sheet("SILL CHEEK", "body", rounded(o, [.01, .04, .05, .06, .05, .05, .04, .01], 4 if b.close else 2), "side", y - .008, y + .008, .003)
+            b.pipe("GAS STRUT", "black", [(L + .035, s * (w - .115), .13), (L + .075, s * (w - .115), .33)], .012, 8)
+            b.pipe("GAS STRUT", "chrome", [(L + .075, s * (w - .115), .33), (L + .105, s * (w - .115), .49)], .006, 6)
+        for y in np.linspace(-w + .30, w - .30, 4):
+            b.lathe("FLAP HINGE", "steel", [(0, -.045), (.016, -.045), (.016, .045), (0, .045)], (L + .018, y, .255), "y", 10)
     for s in (1, -1):
         b.lathe("ARM PIVOT", "steel", [(0, 0), (.075, 0), (.075, .055), (0, .055)], (A[0], s * (w - .002), A[2]), (0, s, 0), 18)
     turned, tip = (100.0 if up else 0.0), (36.0 if up else 0.0)
@@ -533,10 +570,16 @@ def lifter(b, v, g):
             y = s * yo
             b.beam("LIFT ARM", paint, (A[0], y, A[2]), (C[0], y, C[2]), .045, .13, .012)
             if b.near:                                                      # the plastic shield round the arm, its pressed field
-                o = [(A[0] - .13, A[2] + .15), (A[0] + .07, A[2] + .17), (C[0] + .02, C[2] + .12), (C[0] + .06, C[2] - .10), (C[0] - .13, C[2] - .10), (A[0] - .15, A[2] - .04)]
-                b.sheet("ARM SHIELD", "van_trim", rounded(o, [.12, .10, .09, .07, .07, .10], 6 if b.close else 3), "side", y + s * .024, y + s * .040, .006)
-                b.sheet("ARM SHIELD", "van_trim", rounded(inset(o, .045), .06, 5 if b.close else 2), "side", y + s * .038, y + s * .048, .005)
-                b.lathe("ARM BOLT", "steel", [(0, .016), (.024, .014), (.026, 0), (0, 0)], (A[0], y + s * .046, A[2]), (0, s, 0), 12)
+                o = np.array(tear(A, C, .165, .118, 9 if b.close else 4))
+                m = o.mean(0)
+                R = [[(-(m[0] + (p[0] - m[0]) * k), y + s * q, m[1] + (p[1] - m[1]) * k) for p in o] for q, k in ((.012, 1.0), (.038, .995), (.053, .955), (.062, .86), (.066, .60))]
+                b.add(loft("ARM SHIELD", "van_trim", [np.array(q if s > 0 else q[::-1], float) for q in R], True, 40))
+                e = (np.array(C) - np.array(A))[[0, 2]]
+                for a, wide in ((.18, .17), (.40, .15), (.62, .13), (.82, .11)) if b.close else ():          # pressed slots across it, and its bolts
+                    c = np.array([A[0], A[2]]) + e * a
+                    n = np.array([-e[1], e[0]]) / np.linalg.norm(e)
+                    b.beam("SHIELD SLOT", "black", (*(c - n * wide * .5)[:1], y + s * .0655, (c - n * wide * .5)[1]), (*(c + n * wide * .5)[:1], y + s * .0655, (c + n * wide * .5)[1]), .005, .026, .002)
+                b.lathe("ARM BOLT", "steel", [(0, .016), (.024, .014), (.026, 0), (0, 0)], (A[0], y + s * .064, A[2]), (0, s, 0), 12)
         b.lathe("COMB AXLE", paint, [(0, -yo), (.042, -yo), (.042, yo), (0, yo)], (C[0], 0, C[2]), "y", 16)
         with b.move("comb", C, "y", 140.0, tip):
             comb(b, v, g, C, yb, paint, up)
@@ -545,27 +588,64 @@ def lifter(b, v, g):
                 b.ram((A[0] + .10, s * (w - .005 + .02), A[2] - .16), (C[0] - .10, s * (w - .005 + .02), C[2] - .07), .026, .40, "black") if not up else None
     if b.near:                                                              # those that turn the arms, from the tail's side
         R = turn("y", turned)
+        for s in (1, -1):
+            b.box("LIFT RAM FOOT", "body", (L - .76, L - .64), tuple(sorted((s * (w - .002), s * (w + .030)))), (-.16, -.04), .010)
         e = R @ np.array([-.11, 0, -.20]) if not up else R @ np.array([.02, 0, .20])
         for s in (1, -1):
             b.ram((L - .70, s * (w + .062), -.10), (A[0] - e[0], s * (w + .062), A[2] + e[2]), .036, .45, "black")
-            b.pipe("HOSE", "rubber", [(L - .52, s * (w + .05), .70), (L - .44, s * (w + .085), .30), (L - .40, s * (w + .09), -.12), (L - .30, s * (w + .06), -.20), (L - .27, s * (w + .03), .05)], .016, 8, spline=8 if b.close else 2)
+            b.pipe("HOSE", "rubber", [(L - .52, s * (w + .05), .70), (L - .56, s * (w + .080), .42), (L - .68, s * (w + .075), .16), (L - .70, s * (w + .072), -.02), (L - .685, s * (w + .066), -.075)], .016, 8, spline=5 if b.close else 2)
+
+
+def bin_stop(b, v, g, high):
+    """What a tipped bin comes to lie against: under an upright tail's header two rubber rolls, over a slanting one a bar with two bent horns."""
+    if not b.near:
+        return
+    L, w = g.L, g.w
+    paint = {"grey": "frame_grey", "galv": "galv", "body": "body"}[v.lift_look]
+    if v.tail == "box":
+        z, d = high[0] - .15, L - .12
+        b.pipe("BIN STOP BAR", paint, [(d, -w + .07, z), (d, w - .07, z)], .022, 10)
+        for s in (1, -1):
+            b.lathe("BIN STOP ROLL", "rubber", [(0, -.26), (.044, -.26), (.050, -.24), (.050, .24), (.044, .26), (0, .26)], (d, s * .36, z), "y", 20)
+            b.sheet("BIN STOP PLATE", paint, rounded([(d - .06, z + .08), (d + .06, z + .08), (d + .06, z - .05), (d - .06, z - .05)], .03, 3), "side", s * (w - .072) - .006, s * (w - .072) + .006)
+        return
+    z, d = g.top + .08, L + .10
+    b.pipe("BIN STOP BAR", paint, [(d, -w + .12, z), (d, w - .12, z)], .026, 10)
+    b.lathe("BIN STOP ROLL", "rubber", [(0, -.40), (.036, -.40), (.042, -.38), (.042, .38), (.036, .40), (0, .40)], (d, 0, z), "y", 20)
+    for s in (1, -1):
+        y = s * (w - .11)
+        b.beam("BIN STOP ARM", paint, (L - .06, y, g.top - .10), (d, y, z), .030, .055, .008)
+        b.box("BIN STOP PLATE", paint, (L - .11, L - .005), tuple(sorted((s * (w - .078), s * (w - .125)))), (g.top - .17, g.top - .05), .008)
+        q = s * .60
+        b.sheet("BIN STOP HORN", paint, rounded([(d - .035, z + .03), (d + .035, z + .03), (d + .050, z - .10), (d + .120, z - .20), (d + .095, z - .215), (d + .015, z - .13), (d - .035, z - .03)], .012, 3), "side", q - .022, q + .022)
+        b.sheet("BIN STOP HORN", paint, rounded([(d - .035, z), (d + .035, z), (d + .060, z + .10), (d + .030, z + .115), (d - .030, z + .06)], .012, 3), "side", q - .022, q + .022)
+
+
+def tear(a, c, ra, rc, n):
+    """A drop's outline round two points (d, y, z), ``ra`` and ``rc`` metres round them."""
+    p, q = np.array([a[0], a[2]]), np.array([c[0], c[2]])
+    t = math.atan2(q[1] - p[1], q[0] - p[0])
+    k = math.acos((ra - rc) / np.linalg.norm(q - p))
+    return [tuple(p + ra * np.array([math.cos(x), math.sin(x)])) for x in np.linspace(t + k, t + 2 * math.pi - k, n)] + [tuple(q + rc * np.array([math.cos(x), math.sin(x)])) for x in np.linspace(t - k, t + k, n)]
 
 
 def comb(b, v, g, C, yb, paint, up):
     """A row of teeth that go under the bin's edge, the plate and the rubber rolls its belly leans on; arms that take a large bin by its pins."""
     d, z = C[0], C[2]
     b.box("COMB BEAM", paint, (d - .055, d + .055), (-yb, yb), (z - .055, z + .055), .012, 2, far=True)
-    n = 17 if b.close else 7
+    n = 15 if b.close else 7
     if b.near:
-        for y in np.linspace(-yb + .05, yb - .05, n):
-            b.sheet("COMB TOOTH", "worn_steel", rounded([(d + .030, z + .04), (d + .085, z + .04), (d + .100, z + .125), (d + .078, z + .135), (d + .055, z + .09), (d + .030, z + .085)], .006, 2 if b.close else 1), "side", y - .017, y + .017)
-        for s in (1, -1):                                                   # the flap that shuts over the bin's edge, its spring
-            b.box("COMB CLAMP", paint, (d - .05, d + .055), (s * .46 - .28, s * .46 + .28), (z + .145, z + .165), .005)
-            for q in (.24, .68):
-                b.sheet("COMB CLAMP ARM", paint, rounded([(d - .075, z - .02), (d - .03, z - .02), (d - .02, z + .17), (d - .07, z + .17)], .015, 2), "side", s * q - .010, s * q + .010)
+        for y in np.linspace(-yb + .06, yb - .06, n):
+            b.sheet("COMB TOOTH", "worn_steel", rounded([(d + .030, z + .045), (d + .070, z + .035), (d + .098, z + .075), (d + .104, z + .128), (d + .086, z + .140), (d + .070, z + .098), (d + .030, z + .100)], [.004, .012, .015, .005, .005, .015, .004], 3 if b.close else 1), "side", y - .020, y + .020)
             if b.close:
-                h = np.linspace(0, 1, 60)
-                b.pipe("SPRING", "steel", [(d - .085 + .016 * math.cos(12 * math.pi * t), s * .46 + .016 * math.sin(12 * math.pi * t), z - .07 + .20 * t) for t in h], .0035, 5)
+                b.sheet("TOOTH HINGE", paint, rounded([(d - .04, z + .05), (d + .035, z + .05), (d + .030, z + .11), (d - .01, z + .125)], .012, 2), "side", y + .024, y + .032)
+        b.pipe("TOOTH PIN", "steel", [(d + .014, -yb + .03, z + .082), (d + .014, yb - .03, z + .082)], .010, 8)
+        # the flap that shuts over the bin's edge: one piece, hinged behind the beam, its springs
+        b.sheet("COMB CLAMP", paint, rounded([(d - .080, z + .110), (d - .070, z + .150), (d + .035, z + .182), (d + .060, z + .172), (d + .062, z + .160), (d + .036, z + .168), (d - .060, z + .138), (d - .070, z + .105)], .008, 2), "side", -yb + .10, yb - .10)
+        for y in (-yb + .16, -.27, .27, yb - .16):
+            b.sheet("COMB CLAMP ARM", paint, rounded([(d - .095, z - .02), (d - .040, z - .02), (d - .030, z + .10), (d + .020, z + .166), (d - .060, z + .150), (d - .095, z + .09)], .012, 2), "side", y - .009, y + .009)
+            b.lathe("CLAMP PIN", "steel", [(0, -.022), (.013, -.022), (.013, .022), (0, .022)], (d - .066, y, z + .055), "y", 10)
+        b.pipe("CABLE LOOM", "black", [(d - .062, -yb - .10, z + .005), (d - .070, -yb + .05, z - .065), (d - .066, 0, z - .070), (d - .070, yb - .05, z - .065), (d - .062, yb + .10, z + .005)], .013, 8, spline=4 if b.close else 2)
     for s in (1, -1):
         o = rounded(rect(s * (yb + .06) / 2 - .33, z - .34, s * (yb + .06) / 2 + .33, z - .05, 0), .03, 3 if b.close else 1)
         m = s * (yb + .06) / 2
@@ -576,7 +656,7 @@ def comb(b, v, g, C, yb, paint, up):
         b.box("COMB VALVE", "steel", (d - .06, d + .03), (-.075, .075), (z - .22, z - .07), .010)
         for s in (1, -1):
             b.pipe("COMB PIPE", "steel", [(d - .02, s * .07, z - .10), (d - .03, s * .20, z - .085), (d - .03, s * (yb - .10), z - .085)], .009, 6, bend=.03)
-            b.pipe("HOSE", "rubber", [(d - .02, s * .06, z - .20), (d - .06, s * .18, z - .30), (d - .06, s * (yb - .22), z - .24), (d - .04, s * (yb + .02), z - .02)], .012, 8, spline=6 if b.close else 2)
+            b.pipe("HOSE", "rubber", [(d - .02, s * .06, z - .20), (d - .06, s * .18, z - .30), (d - .06, s * (yb - .22), z - .24), (d - .04, s * (yb + .02), z - .02)], .012, 8, spline=5 if b.close else 2)
     for s in (1, -1):
         b.beam("BIN PLATE ARM", paint, (d - .01, s * (yb - .16), z - .03), (d - .02, s * (yb - .16), z - .44), .05, .05, .008)
         if b.near:
@@ -585,17 +665,14 @@ def comb(b, v, g, C, yb, paint, up):
         big = up and v.bins == "large"
         for s in (1, -1):
             nm = f"bin_arm.{'L' if s > 0 else 'R'}"
-            y = s * (g.w - .10)
-            b.lathe("BIN ARM PIVOT", paint, [(0, -.05), (.050, -.05), (.050, .05), (0, .05)], (d - .02, y, z), "y", 14)
-            with b.move(nm, (d - .02, y, z), "y", 170.0, 86.0 if big else 168.0):
-                P = [(d - .02, z), (d + .06, z - .30), (d + .02, z - .62)]
-                b.beam("BIN ARM", paint, (P[0][0], y, P[0][1]), (P[1][0], y, P[1][1]), .045, .075, .010)
-                b.beam("BIN ARM", paint, (P[1][0], y, P[1][1]), (P[2][0], y, P[2][1]), .040, .065, .010)
-                b.box("BIN ARM FORK", paint, (P[2][0] - .02, P[2][0] + .02), tuple(sorted((y, s * .73))), (P[2][1] - .04, P[2][1] + .04), .008)
-                if b.near:
-                    b.box("BIN ARM PAD", "rubber", (P[2][0] - .035, P[2][0] + .035), (s * .70 - .03, s * .70 + .03), (P[2][1] - .06, P[2][1] + .06), .012, 2)
-                    b.sheet("BIN ARM HOOK", paint, rounded([(P[2][0] - .06, P[2][1] + .06), (P[2][0] + .03, P[2][1] + .05), (P[2][0] + .05, P[2][1] - .05), (P[2][0] + .13, P[2][1] - .06), (P[2][0] + .10, P[2][1] - .13), (P[2][0] - .02, P[2][1] - .12)], .02, 3), "side", y - .016, y + .016)
-                    b.box("BIN ARM STOP", "rubber", (P[1][0] - .045, P[1][0] + .045), (y - s * .055 - .025, y - s * .055 + .025), (P[1][1] - .06, P[1][1] + .06), .014, 2)
+            y, zq = s * .82, z - .125
+            b.box("BIN ARM FOOT", paint, (d - .135, d - .03), tuple(sorted((y - s * .045, y + s * .045))), (z - .075, z - .045), .006)
+            b.lathe("BIN ARM PIVOT", "steel", [(0, -.055), (.026, -.055), (.026, .055), (0, .055)], (d - .105, y, zq), "z", 12)
+            with b.move(nm, (d - .105, y, zq), "z", s * 90.0, 0.0 if big else s * 90.0):
+                e = d + .055 + .49
+                b.beam("BIN ARM", paint, (d - .13, y, zq), (e - .05, y, zq), .034, .070, .008)
+                b.sheet("BIN ARM HOOK", paint, rounded([(e - .09, zq - .038), (e + .06, zq - .030), (e + .065, zq + .075), (e + .035, zq + .078), (e + .028, zq + .040), (e - .028, zq + .040), (e - .035, zq + .060), (e - .09, zq + .036)], .010, 3 if b.close else 1), "side", y - .016, y + .016)
+                b.box("BIN ARM STOP", "rubber", (e - .30, e - .20), tuple(sorted((y - s * .017, y - s * .045))), (zq - .035, zq + .035), .010)
     if up:
         look = {"grey": "grey", "green": "mark_green", "blue": "mark_blue", "black": "van_trim"}[v.bin_look]
         if v.bins == "large" and v.lifter == "arms":
@@ -646,7 +723,7 @@ def bin_large(b, d, top, mat):
             for e in (.10, dp - .14):
                 b.box("CASTOR", "galv", (d + e - .03, d + e + .03), (s * .44 - .03, s * .44 + .03), (top - h - .10, top - h + .03), .006)
                 b.lathe("BIN WHEEL", "rubber", [(0, -.02), (.09, -.022), (.10, -.015), (.10, .015), (.09, .022), (0, .02)], (d + e, s * .44, top - h - .10), "y", 16)
-            b.pipe("BIN PIN", "galv", [(d + dp / 2, s * (w / 2 + .0), top - .16), (d + dp / 2, s * (w / 2 + .075), top - .16)], .020, 10)
+            b.pipe("BIN PIN", "galv", [(d + dp / 2, s * (w / 2 + .0), top - .16), (d + dp / 2, s * (w / 2 + .165), top - .16)], .020, 10)
     with b.set_at((d + dp + .03, 0, top - .01), turn("y", -100)):
         b.add(b_lid(w + .04, dp + .02, mat))
 
@@ -667,13 +744,14 @@ def make(v):
     # the cylinders that lift the tail lie outside along the seam, from the container's rear frame to a boss on the tail's side
     R = turn("y", now)
     a = np.array([g.seam(g.T - .30) + .03, 0, g.T - .30])
-    c = np.array([g.seam(g.z0 + .95) + .36, 0, g.z0 + .95])
+    c = np.array([g.seam(g.T - .30) + .70, 0, g.T - .97])
     h = np.array([-g.hinge[0], 0, g.hinge[2]])
     q = R @ (np.array([-c[0], 0, c[2]]) - h) + h
     y = g.w + .055
     for s in (1, -1):
         b.box("TAIL RAM FOOT", "body", (a[0] - .10, a[0] + .02), (s * (g.h - .10) - .024, s * (g.h - .10) + .024), (a[2] - .06, a[2] + .06), .012)
-        b.ram((a[0], s * y, a[2]), (-q[0], s * y, q[2]), .046, .42, "black")
+        b.ram((a[0], s * y, a[2]), (-q[0], s * y, q[2]), .052, .40 if tipped else .09, "black")
+        fork(b, [(a[0] - .07, a[2] - .06), (a[0] + .06, a[2] - .06), (a[0] + .06, a[2] + .07), (a[0] - .07, a[2] + .07)], s * (y - .012), .034, "body")
         b.lathe("TAIL BOSS", "stainless", [(0, 0), (.085, 0), (.085, .010), (.05, .014), (0, .014)], (-q[0], s * (g.w - .001), q[2]), (0, s, 0), 20)
         if b.near:                                                          # the lock at the seam's foot, with its own rod
             z = g.z0 + .26

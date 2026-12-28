@@ -261,7 +261,8 @@ class Page:
         own = getattr(self.body, "logo_at", ()) or ()
         side = {"drum": "Drum"} if "drum" in own else {"side": "Sides"}
         truck = spec.design_of(self.sp).frame is not None and self.group == "truck"
-        return {**side, **({"cab": "Doors"} if truck else {}), "rear": "Rear", **{k: spots.NAMES[k] for k in own if k != "drum"}, **({"flaps": spots.NAMES["flaps"]} if truck else {})}
+        open_rear = "low_tail" in (getattr(self.body, "gives", ()) or ()) or "drum" in own             # a hopper, a chute: no plate for it there
+        return {**side, **({"cab": "Doors"} if truck else {}), **({} if open_rear else {"rear": "Rear"}), **{k: spots.NAMES[k] for k in own if k != "drum"}, **({"flaps": spots.NAMES["flaps"]} if truck else {})}
 
     def logo(self, name: str) -> None:
         """The user's own logo (a brand kit's name) or a name he types; "" = none. The paint stays."""
