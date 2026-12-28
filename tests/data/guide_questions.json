@@ -406,6 +406,8 @@
  ["crane chart with wave heights", ["deck-crane-winch"]],
  ["the hook goes up and down with the ship", ["winch-at-sea"]],
  ["heave compensation", ["winch-at-sea", "lifting-heave-unit"]],
+ ["two cranes of one ship lift together", ["multi-crane-sea"]],
+ ["ship crane and quay crane on one load", ["multi-crane-sea"]],
  ["a-frame over the stern", ["a-frame"]],
  ["the load swings when the crane stops", ["load-swings"]],
  ["keep the hook hanging straight in the film", ["load-swings"]],
@@ -433,5 +435,8 @@
  ["chain hoist on a track under the roof", ["maker-small-cranes"]],
  ["move a ship section on many wheels", ["heavy-transporters"]],
  ["spmt", ["heavy-transporters"]],
- ["drive a heavy load onto a barge", ["heavy-transporters"]]
+ ["drive a heavy load onto a barge", ["heavy-transporters"]],
+ ["put a truck beside the machine", ["add-vehicles"]],
+ ["traffic on the road", ["many-vehicles"]],
+ ["parking bays with vans", ["many-vehicles"]]
 ]

@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.705 – 28 Dec 2026 – Vehicles: choose from pictures, random, many at once (task 0836g)
+
+- **5 Scene & Render > Vehicles**: **Add vehicle…** opens a page with a picture of every design. Pick one, set its length, paint and what is on it – or
+  press **Random** – and click where it goes. It stands on the ground and leans with a slope; R turns it; beside a road it turns with the lane.
+- **Change…** makes a vehicle that stands there another one: its place, its direction and its lamps stay. **Another at random** does it in one click.
+  Small locks keep what must stay, for example the paint.
+- **What there is to choose:** six trucks (two long-haul, square and round, a town truck, a building-site truck, an electric one and an old one with a
+  bonnet), three vans (large, medium, electric) with their bodies, and twenty semi-trailers.
+- **The first time a cab or a van's body is used, the app makes its shape**: 10 – 60 seconds, once per PC. It does so beside your work; the bar at the
+  bottom shows how far it is and Esc stops it. After that it is there at once.
+- **Many at once…** fills a road, a queue at a gate, parking bays or the quay. **Shuffle** gives other vehicles on the same places; what you changed or
+  moved yourself stays, and each one can be changed or deleted by itself.
+- The plain vans and flat-beds of the real quay can be changed into these vehicles with one button. The app never does it by itself.
+
+## 0.2.704 – 28 Dec 2026 – Two cranes at sea on one load (task 0858f)
+
+- **Two cranes of one ship on one load:** the lift is made as on land. With **Vessel motion** on, the load rides with her and both hooks stay over it in every picture.
+- **Their winches work as one:** pick a mode under **Winch at sea** and the other crane on the same load gets it too, so two winches never pull against each other. Two modes that do not go together are refused in plain words.
+- **A ship's crane and a crane on a quay, or cranes of two ships:** one load can hang on both. The line under the shares, Check and the plan sheet say how far the two hooks move against each other, up and down and sideways. It is red when no winch holds against the other side, and never green.
+- **Check** and the plan sheets show for each crane how the ship's lean changes its share and how much heavier it gets for a moment.
+- A vessel that sails while a crane that does not go along holds the same load is refused in plain words.
+
 ## 0.2.703 – 28 Dec 2026 – Small workshop cranes for a garage or a low room (0831b) · Heavy transporters that work (with 0889a) (0889c)
 
 ### Small workshop cranes for a garage or a low room (task 0831b)

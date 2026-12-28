@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.703"
+__version__ = "0.2.705"
 
 _modules = []
 
@@ -187,6 +187,8 @@ def register():
     vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import ops_vehicles
+    ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
     ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
     parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
@@ -636,6 +638,10 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import ops_vehicles, vehicle_ahead, vehicle_hold
+    vehicle_ahead.unregister()
+    vehicle_hold.unregister()                # task 0836g
+    ops_vehicles.unregister()
     from .blender import soil
     soil.unregister()                        # task 0861b
     from .blender import ground_cut

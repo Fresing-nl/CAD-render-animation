@@ -376,6 +376,11 @@
    "changed": "0.2.656",
    "fp": "d04b61daac1af47f"
   },
+  "multi_sea": {
+   "added": "0.2.704",
+   "changed": "",
+   "fp": "1b875d867f516506"
+  },
   "multi_window": {
    "added": "0.2.591",
    "changed": "0.2.649",
@@ -465,6 +470,11 @@
    "added": "0.2.653",
    "changed": "0.2.685",
    "fp": "2003beaec09d9524"
+  },
+  "road_vehicles": {
+   "added": "0.2.705",
+   "changed": "",
+   "fp": "8cbabb5c438ffcc3"
   },
   "rotary4": {
    "added": "0.2.52",
