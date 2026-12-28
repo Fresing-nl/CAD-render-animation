@@ -6926,6 +6926,22 @@
    "code": "fb9a9381cbac5f60"
   },
   {
+   "id": "scene.vehicles_own",
+   "title": "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down from its file; the time until the page shows another colour, another grille and another body",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_own",
+   "code": "fbb0c6c5b9b40640"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -8761,6 +8777,7 @@
   "scene_under_water",
   "scene_vehicle_lamps",
   "scene_vehicles",
+  "scene_vehicles_own",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -9266,7 +9283,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.vehicles_own"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9910,7 +9928,8 @@
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
-    "scene.vehicles"
+    "scene.vehicles",
+    "scene.vehicles_own"
    ],
    "heavy": [
     "heavy.scene",
@@ -9998,6 +10017,7 @@
     "tour.under_water_looks",
     "tour.half_in_water",
     "tour.road_vehicles",
+    "tour.vehicle_own",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -10727,7 +10747,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.vehicles_own"
   ]
  }
 }

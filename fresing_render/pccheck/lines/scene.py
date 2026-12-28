@@ -4467,6 +4467,32 @@ def scene_vehicles(ctx):
     return f"{all_} vehicles; saved and opened again all there"
 
 
+@line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "next",
+      what="A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down "
+           "from its file; the time until the page shows another colour, another grille and another body", order=2650.5)
+def scene_vehicles_own(ctx):
+    from ...blender import ops_vehicles as O, vehicles as B
+    from ...core.vehicles import own as OW, picture as P, spec as SP
+    note = O.own_test(ctx.work)
+    scene = ctx.fresh(CRANE_A)
+    base = next(sp for _i, _n, sp in OW.ready("truck") if sp["design"] == "truck_town")
+    P.draw(P.shape(base, B._folder()), base, P.LIVE)
+    body = next(i for i in ("box", "curtain", "tipper", "flat") if i != base["body"] and not SP.why_not(base, "body", i))
+    grille = next(i for i in SP.field_of(base, "grille").ids() if i != SP.value(base, "grille") and not SP.why_not(base, "grille", i))
+    for name, sp, most in (("colour", {**base, "paint": {**base["paint"], "c1": "RAL 6018"}}, 5.0), ("grille", SP.change(base, grille=grille), 10.0),
+                           ("body", SP.change(base, body=body), 20.0)):
+        t0 = time.perf_counter()
+        P.draw(P.shape(sp, B._folder()), sp, P.LIVE)
+        took = time.perf_counter() - t0
+        ctx.metric(f"vehicles.page_{name}", took, "s")
+        _check(took < most, f"another {name} took {took:.1f} s on the page")
+    path = OW.save(base, ctx.work, "Check truck", replace=True)
+    ob = B.add(scene, OW.load(path))
+    _update()
+    _check(ob is not None and B.spec(ob)["body"] == base["body"], "the vehicle from the file is another one")
+    return note
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

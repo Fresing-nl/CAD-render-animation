@@ -6486,7 +6486,7 @@
 ],
 "lesson": "",
 "since": "0.2.705",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "offshore",
 "product",
@@ -6500,6 +6500,35 @@
 ],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "scene.vehicles_own",
+"title": "Save as mine: your own vehicles, for every project, your department or your company",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_save",
+"text": "",
+"prop": "",
+"guide": "own-vehicles",
+"tour": [
+"vehicle_own"
+],
+"pccheck": [
+"scene.vehicles_own"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Own vehicles"
 },
 {
 "id": "scene.vehicles_many",

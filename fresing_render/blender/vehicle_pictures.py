@@ -21,7 +21,7 @@ _LOCK = threading.Condition()
 S: dict = {"todo": [], "mem": {}, "bad": {}, "icons": {}, "coll": None, "shapes": {}, "thread": None, "stop": False, "busy": "", "new": False,
            "warm": None, "warmed": set(), "large": [], "held": {}, "turn": 0, "logos": {}}
 LARGE = 12                                 # large pictures remembered
-SHAPES = 8                                 # shapes remembered: another colour of the same vehicle is there in 0.3 s
+SHAPES = 12                                # shapes remembered: another colour of the same vehicle is there in 0.3 s
 
 
 def folder() -> str:
@@ -41,13 +41,13 @@ def _disk(k: str, base: str) -> np.ndarray | None:
         return None
 
 
-def _shape_of(sp: dict, shapes: str) -> dict:
-    key = SP.shape_key(sp)
+def _shape_of(sp: dict, shapes: str, level: str = "light") -> dict:
+    key = SP.shape_key(sp) + level
     a = S["shapes"].get(key)
     if a is None:
         more = max(0, vehicle_ahead.clash_pool.default_helpers() - 1)     # the next pictures' shapes with it: one per helper
-        vehicle_ahead.ensure([sp, *(j[1] for j in list(S["todo"])[:more])], ("light",), shapes, stop=lambda: S["stop"])
-        a = P.shape(sp, shapes)
+        vehicle_ahead.ensure([sp, *(j[1] for j in list(S["todo"])[:more])], (level,), shapes, stop=lambda: S["stop"])
+        a = P.shape(sp, shapes, level)
         S["shapes"][key] = a
         while len(S["shapes"]) > SHAPES:
             S["shapes"].pop(next(iter(S["shapes"])))
@@ -62,12 +62,10 @@ def make(sp: dict, base: str, shapes: str = "", plain: dict | None = None, live:
     img = _disk(k, base) if base else None
     if img is not None:
         return img
-    a = _shape_of(sp, shapes)
     if plain is None:
-        img = P.draw(a, sp, P.LIVE if live else P.SIZE)
+        img = P.draw(_shape_of(sp, shapes), sp, P.LIVE if live else P.SIZE)
     else:
-        view, frame = P.changed(_shape_of(plain, shapes), a, plain, sp) or (P.VIEW, None)
-        img = P.draw(a, sp, P.SIZE, view, frame)
+        img = P.option(plain, sp, lambda q, level: _shape_of(q, shapes, level))
     if base:
         tmp = os.path.join(base, f"{k}.{os.getpid()}.tmp")
         try:
@@ -98,6 +96,14 @@ def _warm(sp: dict, base: str) -> None:
         assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base)
 
 
+def _quick(sp: dict, shapes: str) -> np.ndarray | None:
+    """The large picture with a quarter of the work, or None when the sharp one is as quick (only its colours are new)."""
+    a = _shape_of(sp, shapes)
+    if any(k[0] == 2 * P.LIVE for k in a.get("seen", ())):
+        return None
+    return P.draw(a, sp, P.LIVE // 2).repeat(2, 0).repeat(2, 1)
+
+
 def _run() -> None:
     while True:
         with _LOCK:
@@ -117,7 +123,13 @@ def _run() -> None:
                 _warm(*warm)
             else:
                 k, sp, base, live, shapes, plain = job
+                quick = _quick(sp, shapes) if live else None
+                if quick is not None:                         # a new shape: coarse at once, sharp a moment later
+                    S["mem"][k] = quick
+                    S["new"] = True
                 S["mem"][k] = make(sp, base, shapes, plain, live)
+                if quick is not None:
+                    S["icons"].pop(k, None)
                 if live:                                          # (large ones: the last few are enough)
                     S["large"].append(k)
                     while len(S["large"]) > LARGE:
@@ -263,6 +275,9 @@ def icon_id(sp: dict, live: bool = False, plain: dict | None = None) -> int:
         p.icon_size = small.shape[:2]
         p.icon_pixels_float.foreach_set(small.ravel())
         S["icons"][k] = p.icon_id
+        if S["mem"].get(k) is not img:                           # (the sharp one came while this one was put in: next time)
+            S["icons"].pop(k)
+            return p.icon_id
     except Exception:  # noqa: BLE001 - a Blender without a window
         S["icons"][k] = 0
     return S["icons"][k]

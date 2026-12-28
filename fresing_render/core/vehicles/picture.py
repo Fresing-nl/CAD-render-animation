@@ -45,12 +45,13 @@ def key(sp: dict) -> str:
     return hashlib.sha256(t.encode()).hexdigest()[:24]
 
 
-def shape(sp: dict, folder: str = "") -> dict:
-    """``folder``: where the vehicles' shapes are kept – the picture uses the ones the vehicle itself will stand there with."""
+def shape(sp: dict, folder: str = "", level: str = "light") -> dict:
+    """``folder``: where the vehicles' shapes are kept – the picture uses the ones the vehicle itself will stand there with. ``level`` "near" = with all its
+    detail: grilles, rims and treads differ only there."""
     d = spec.design_of(sp)
     if d.frame is not None:
-        return _put_together(d, sp, folder)
-    m = bake.model(sp, "light")
+        return _put_together(d, sp, folder, level)
+    m = bake.model(sp, level)
     a, _names = bake._arrays(m.parts, m, {})
     try:
         places = lettering.free(m.parts, bake._what(sp), m.doors["door_fl"].pivot[0] if "door_fl" in m.doors else None)
@@ -59,16 +60,16 @@ def shape(sp: dict, folder: str = "") -> dict:
     return {**{k: a[k] for k in ("V", "T", "mat", "zone")}, "meta": {"places": places, "logo": m.logo}}
 
 
-def _put_together(d, sp: dict, folder: str) -> dict:
+def _put_together(d, sp: dict, folder: str, level: str = "light") -> dict:
     from .assembly import _moved
     from .modular import placed_logo
     near, far = d.frame.limits
     out, n = {k: [] for k in ("V", "T", "mat", "zone")}, 0
     meta: dict = {"places": [], "logo": []}
     for p in d.frame.drawn(sp, False).pieces():
-        levels = ("light",) if p.kind == "cab" else ("near", "light")
+        levels = ("light",) if p.kind == "cab" and level == "light" else ("near", "light")
         got = bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels)
-        a = got.get("light")
+        a = got.get(level) or got.get("light")
         if a is None:
             continue
         M = np.asarray(p.matrix, float)
@@ -274,23 +275,86 @@ def draw(a: dict, sp: dict, size: int = SIZE, view=VIEW, frame=None) -> np.ndarr
 
 
 # --------------------------------------------------------------------------------------------- what one choice changes
-LEAST = 40                         # pixels of a small picture that must change, else there is nothing to see
+LEAST = 12                         # pixels of a picture of LOOK that must be another surface, else there is nothing to see
+LOOK = 224
 WHOLE = .62                        # a change this large (of the picture's width) shows the whole vehicle
+SMALL = 1.7                        # metres (half a picture): what is this small is drawn with all its detail
 
 
-def changed(base: dict, a: dict, sp0: dict, sp: dict) -> tuple | None:
-    """Where the two shapes differ, looked at from the front and from behind: (view, frame) of the better one, None = nothing to see. ``frame`` None = the whole."""
+def _marks(a: dict) -> np.ndarray:
+    """A number for each triangle: the same place, size and material = the same number."""
+    Q = np.asarray(a["V"], float)[np.asarray(a["T"])]
+    k = np.column_stack([np.round(Q.mean(1) * 500), np.round(np.ptp(Q, axis=1) * 500), np.asarray(a["mat"])]).astype(np.int64)
+    out = np.zeros(len(k), np.uint64)
+    for c in k.T:
+        out = out * np.uint64(1000003) + c.astype(np.uint64)
+    return out
+
+
+def changed(base: dict, a: dict) -> tuple | None:
+    """Where the two shapes differ, looked at from the front and from behind: (view, frame) of the better one, None = nothing to see. ``frame`` None = the whole.
+    What is there several times (wheels, side doors) is shown once, close by."""
+    m0, m1 = _marks(base), _marks(a)
+    new = (~np.isin(m0, m1), ~np.isin(m1, m0))
+    if not new[0].any() and not new[1].any():
+        return None
     best = None
     for view in (VIEW, BEHIND):
         mid, up, half = frame_of(base, view)
         half *= 1.12
-        F = (mid, up, half)
-        p, q = (draw(b, s, 112, view, F) for b, s in ((base, sp0), (a, sp)))
-        on = np.abs(p - q).max(2) > .10
+        on = np.zeros(LOOK * LOOK, bool)
+        for s, there in zip((base, a), new):
+            px = seen(s, LOOK, view, (mid, up, half))
+            on[px["at"][there[px["tri"]]]] = True
         n = int(on.sum())
-        if n >= LEAST and (best is None or n > best[0] * 1.15):
-            y, x = np.nonzero(on)
-            wide = max(np.ptp(x), np.ptp(y)) / 112
-            m = half / 56
-            best = n, view, None if wide > WHOLE else (mid + ((x.min() + x.max()) / 2 - 55.5) * m, up + ((y.min() + y.max()) / 2 - 55.5) * m, max(.45, wide * half * 1.45))
+        if n < LEAST:                                                    # too small from here: looked for from close by
+            close = _close(base, a, new, view)
+            if close is not None and best is None:
+                best = 0, view, close
+            continue
+        if best is not None and n <= best[0] * 1.15:
+            continue
+        y, x = np.divmod(np.flatnonzero(on), LOOK)
+        order = np.argsort(x, kind="stable")
+        parts = np.split(order, np.flatnonzero(np.diff(x[order]) > LOOK * .05) + 1)
+        if len(parts) > 1:                                               # (the nearest of what is there more than once: the largest)
+            x, y = (v[max(parts, key=len)] for v in (x, y))
+        wide = max(np.ptp(x), np.ptp(y)) / LOOK
+        m, c = half / (LOOK / 2), (LOOK - 1) / 2
+        frame = float(mid + ((x.min() + x.max()) / 2 - c) * m), float(up + ((y.min() + y.max()) / 2 - c) * m), float(max(.35, wide * half * 1.45))
+        best = n, view, None if wide > WHOLE else frame
     return best and best[1:]
+
+
+def _close(base: dict, a: dict, new: tuple, view) -> tuple | None:
+    """The frame round the largest group of new surfaces, when it can be seen there; else None."""
+    s, there = (a, new[1]) if new[1].sum() >= new[0].sum() else (base, new[0])
+    Q = LP._view(np.asarray(s["V"], float), view)[np.asarray(s["T"])[there]].mean(1)
+    Q = Q[np.argsort(Q[:, 0])]
+    Q = max(np.split(Q, np.flatnonzero(np.diff(Q[:, 0]) > .3) + 1), key=len)
+    lo, hi = Q.min(0), Q.max(0)
+    frame = float((lo[0] + hi[0]) / 2), float((lo[1] + hi[1]) / 2), float(max(.35, (hi - lo)[:2].max() * .72))
+    if frame[2] > SMALL:
+        return None
+    px = seen(s, LOOK, view, frame)
+    return frame if there[px["tri"]].sum() > LOOK * LOOK * .005 else None
+
+
+def _uncovered(a: dict) -> dict:
+    """The shape without the clear covers of its lamps: the picture cannot show what is behind glass. Kept with the shape."""
+    if "uncovered" not in a:
+        on = ~np.isin(a["mat"], [looks.KEYS.index(k) for k in ("clear", "smoke")])
+        a["uncovered"] = {**{k: v for k, v in a.items() if k != "seen"}, **{k: np.asarray(a[k])[on] for k in ("T", "mat", "zone")}}
+    return a["uncovered"]
+
+
+def option(plain: dict, sp: dict, shape_of) -> np.ndarray:
+    """The picture of one option: what it changes on ``plain``, close by. ``shape_of(sp, level)`` gives the shapes."""
+    a = shape_of(sp, "light")
+    got = changed(shape_of(plain, "light"), a)
+    if got is None or (got[1] is not None and got[1][2] < SMALL):        # small, or only there from close by: grilles, rims, treads
+        fine = _uncovered(shape_of(sp, "near"))
+        more = changed(_uncovered(shape_of(plain, "near")), fine)
+        if more is not None:
+            a, got = fine, more
+    return draw(a, sp, SIZE, *(got or (VIEW, None)))

@@ -432,5 +432,7 @@
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
- ["parking bays with vans", ["many-vehicles"]]
+ ["parking bays with vans", ["many-vehicles"]],
+ ["save my own truck", ["own-vehicles"]],
+ ["my logo on a truck", ["add-vehicles", "own-vehicles"]]
 ]

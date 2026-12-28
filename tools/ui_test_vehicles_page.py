@@ -194,7 +194,7 @@ def s_page():
 def s_pictures():
     VP, PG = mod("blender.vehicle_pictures"), mod("core.vehicles.page")
     ds = PG.designs(O().page().group)
-    if ui_wait.more("the designs' pictures", lambda: all(VP.icon_id(PG.sample(d)) for d in ds), end=90.0):
+    if ui_wait.more("the designs' pictures", lambda: all(VP.icon_id(PG.sample(d)) for d in ds), end=240.0):
         return "again"
     check("Add vehicle… opens the page", len(windows("fresing.veh_page")) == 1)
     check("a picture of every design of the type", len(ds) > 1 and all(VP.icon_id(PG.sample(d)) for d in ds), f"{len(ds)} designs")

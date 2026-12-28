@@ -134,6 +134,11 @@ def _plain_and(sp, d, name, rest, option):
                 base = SP.change(base, **{f.id: sp.get(f.id)})
             except ValueError:
                 pass
+    if name == "body_cargo" and SP.field_of(base, "body_open") is not None:      # (a load is seen through open doors)
+        for i in ("rear", "all"):
+            if i in SP.field_of(base, "body_open").ids() and not SP.why_not(base, "body_open", i):
+                base = SP.change(base, body_open=i)
+                break
     for b in (base, {**sp, "dirt": 0.0, "paint": base["paint"]}):
         f = SP.field_of(b, name)
         if f is None:
@@ -563,7 +568,7 @@ def item(path: str, level: str, label: str):
         big = _size(sp)
     except (OW.OwnError, OSError) as exc:
         return AP.Item(**base, icon="ERROR", description=str(exc), note=str(exc))
-    return AP.Item(**base, icon="AUTO", description=f"{SP.title(sp)}. A vehicle you saved", tags=(SP.GROUPS[SP.get(sp["kind"]).group], SP.get(sp["kind"]).label),
+    return AP.Item(**base, icon="AUTO", description=f"{SP.title(sp)}. A vehicle you saved", tags=(SP.GROUPS[SP.get(sp["kind"]).group], SP.get(sp["kind"]).title),
                    size_m=big, code="own:" + SP.write(sp))
 
 

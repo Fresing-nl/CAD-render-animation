@@ -272,3 +272,33 @@ def test_twelve_ready_trucks_two_of_each_type():
         assert not S.problems(sp) and name and not isinstance(sp.get("trailer"), dict), i
     assert len(got) == 12 and set(n.values()) == {2} and set(n) == {d.id for d in PG.designs("truck")}
     assert len({i for i, _n, _s in got}) == 12 and OW.ready("van") == []
+
+
+def test_the_assets_window_lists_them(tmp_path):
+    from fresing_render.blender import ops_truck_page as T
+    path = OW.save(truck(), str(tmp_path), "Our truck")
+    it = T.item(path, "mine", "Mine")
+    assert (it.name, it.kind, it.source, it.file) == ("Our truck", "vehicle", "mine", path) and it.size_m[0] > 5 and T.of_code(it.code)["design"] == "truck_town"
+    bad = tmp_path / "Broken.frvehicle"
+    bad.write_text("{")
+    it = T.item(str(bad), "company", "Company")                         # listed, with what is wrong
+    assert it.name == "Broken" and "damaged" in it.note and it.icon == "ERROR"
+    items = T.ready_items("GPL")
+    assert len(items) == 12 and all(T.of_code(i.code) and i.size_m[0] > 5 for i in items)
+
+
+def test_the_pictures_of_options_differ(tmp_path_factory):
+    """Grilles, lamps, rims and a load looked the same in the small picture of the whole truck: each is shown close by, with all its detail."""
+    from fresing_render.blender import ops_truck_page as T
+    folder, kept = str(tmp_path_factory.mktemp("shapes")), {}
+
+    def shape_of(sp, level):
+        k = S.shape_key(sp), level
+        if k not in kept:
+            kept[k] = P.shape(sp, folder, level)
+        return kept[k]
+    sp = PG.sample(S.design("truck_town"))
+    for name, options in (("grille", ("slim_bars", "upright_bars")), ("headlamps", ("lamp_blocks", "twin_rounds")), ("rim", ("steel", "cover")),
+                          ("body_cargo", ("none", "pallets"))):
+        a, b = (P.option(*T.plain_and(sp, name, o), shape_of) for o in options)
+        assert int((np.abs(a - b).max(2) > .03).sum()) > 150, name                            # (dark bars before a dark grille: little contrast, clear shapes)

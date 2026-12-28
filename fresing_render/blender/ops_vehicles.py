@@ -5,6 +5,7 @@ Place – then a click in the view, ``vehicle_hold.py`` – and Change alter the
 their sort and knows no type by name (``tasks/0836/PAGE.md`` for who adds to it)."""
 from __future__ import annotations
 
+import os
 import random
 import time
 
@@ -791,6 +792,30 @@ class FRESING_OT_veh_set_remove(_Set, bpy.types.Operator):
 # ---------------------------------------------------------------------------
 # for tests, the tour and the PC check
 # ---------------------------------------------------------------------------
+
+def own_test(folder: str = "") -> str:
+    """Task 0883m, the tour's and the PC check's: a vehicle of every type saved as Save as mine… does, read back the same, copied, renamed, deleted."""
+    import shutil
+    import tempfile
+
+    from ..core.vehicles import own as OW
+    from .. import __version__
+    tmp = tempfile.mkdtemp(prefix="fr_own_", dir=folder or None)
+    try:
+        app, groups = __version__, M.groups()
+        for g in groups:
+            sp = SP.random_spec(5, {"group": g})
+            path = OW.save(sp, tmp, f"Mine {g}", app)
+            if SP.write(OW.load(path, app)) != SP.write({**sp, "state": "AUTO"}):
+                raise RuntimeError(f"a saved vehicle ({g}) came back as another one")
+            again = OW.rename(OW.copy(path, app=app), f"Copy {g}")
+            OW.delete(again)
+        if len(os.listdir(tmp)) != len(groups):
+            raise RuntimeError(f"{len(os.listdir(tmp))} files instead of {len(groups)}")
+        return f"{plural(len(groups), 'type')} saved and read back; {plural(len(OW.ready()), 'ready-made vehicle')}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
 
 def set_up_test(scene) -> dict:
     """The tour's and the PC check's vehicles: a queue on a level floor, one of them made another by hand, and one put down alone."""

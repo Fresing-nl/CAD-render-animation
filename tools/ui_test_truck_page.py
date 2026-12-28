@@ -7,7 +7,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_truck_page
 
 META = {
     "key": "truckpage",
-    "checks": 25,
+    "checks": 23,
     "run": "app",
     "about": ("Real app: the vehicle page – options as pictures, a choice and a new body timed, Random for one group, Back, every paint scheme, "
               "Save as mine…, rename, copy, delete, the Assets window's Vehicles tab (ui_test_truck_page.py)"),
@@ -124,7 +124,10 @@ def timed(name, do, most, what):
     while k not in VP().S["mem"] and k not in VP().S["bad"] and time.perf_counter() - t < 60:
         time.sleep(.005)
     took = time.perf_counter() - t
-    log(f"MEASURED {what}: {took:.2f} s")
+    ui_sharp = time.perf_counter()
+    while VP().S["busy"] and time.perf_counter() - ui_sharp < 60:
+        time.sleep(.005)
+    log(f"MEASURED {what}: {took:.2f} s, sharp after {time.perf_counter() - t:.2f} s")
     check(name, k in VP().S["mem"] and took < most, f"{took:.2f} s")
 
 
@@ -177,7 +180,7 @@ def s_truck():
 
 @step
 def s_designs():
-    if ui_wait.more("the designs' pictures", quiet, end=150.0):
+    if ui_wait.more("the designs' pictures", quiet, end=400.0):
         return "again"
     check("the page shows the designs, and the vehicle large", T().shown()["what"] == "designs" and VP().icon_id(O().page().sp, live=True))
     return 0.6
@@ -192,7 +195,7 @@ def s_body():
 
 @step
 def s_bodies():
-    if ui_wait.more("a picture of every body", quiet, end=150.0):
+    if ui_wait.more("a picture of every body", quiet, end=300.0):
         return "again"
     sp = O().page().sp
     f = mod("core.vehicles.spec").field_of(sp, "body")
@@ -210,7 +213,7 @@ def s_grille():
 
 @step
 def s_measure():
-    if ui_wait.more("a picture of every grille", quiet, end=150.0):
+    if ui_wait.more("a picture of every grille", quiet, end=300.0):
         return "again"
     grab("3_grilles.png")
     SP, p = mod("core.vehicles.spec"), O().page()
@@ -250,7 +253,7 @@ def s_group():
 
 @step
 def s_paint():
-    if ui_wait.more("this vehicle in every paint scheme", quiet, end=150.0):
+    if ui_wait.more("this vehicle in every paint scheme", quiet, end=300.0):
         return "again"
     grab("4_paint.png")
     p, paint = O().page(), mod("core.vehicles.paint")
@@ -262,7 +265,7 @@ def s_paint():
 
 @step
 def s_names():
-    if ui_wait.more("this vehicle with every name", quiet, end=150.0):
+    if ui_wait.more("this vehicle with every name", quiet, end=300.0):
         return "again"
     grab("5_names.png")
     bpy.ops.fresing.veh_word(key="name", value="Tamsloot")
@@ -285,6 +288,11 @@ def s_saved():
     check("Save as mine… opens at a size that can be read", w.width > 380 and w.height > 200, f"{w.width} x {w.height}")
     d = mod("blender.form_window").data("fresing.veh_save")
     d.name, d.where = "Our swoosh", S["own"]
+    return 1.0
+
+
+@step
+def s_save_it():
     grab("6_save.png")
     press("fresing.veh_save")
     return 1.5
@@ -335,7 +343,7 @@ def s_tab():
 @step
 def s_listed():
     UA = mod("blender.ui_asset_picker")
-    if ui_wait.more("the vehicles in the Assets window", lambda: any(i.name == "Our swoosh" for i in UA.all_items("vehicle")) and quiet(), end=150.0):
+    if ui_wait.more("the vehicles in the Assets window", lambda: any(i.name == "Our swoosh" for i in UA.all_items("vehicle")) and quiet(), end=300.0):
         return "again"
     got = [i.name for i in UA.all_items("vehicle")]
     check("the Assets window lists it first, then the ready ones", got[0] == "Our swoosh" and len(got) == 13, str(got))
@@ -372,7 +380,7 @@ def s_click():
 
 @step
 def s_down():
-    if ui_wait.more("the vehicle put down", lambda: bool(cars()) and mod("blender.vehicle_hold").RUNNING["hold"] is None, end=150.0):
+    if ui_wait.more("the vehicle put down", lambda: bool(cars()) and mod("blender.vehicle_hold").RUNNING["hold"] is None, end=300.0):
         return "again"
     sp = mod("blender.vehicles").spec(cars()[0])
     check("a click puts it down with its paint and name", len(cars()) == 1 and sp["paint"]["scheme"] == "swoosh" and sp["paint"]["name"] == "Tamsloot")

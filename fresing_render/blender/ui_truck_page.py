@@ -48,10 +48,10 @@ def draw_vehicle(op, layout, p, width: float) -> None:
     if icon:
         LAST.update(icon=icon, of=sp["design"])
     if LAST["icon"] and LAST["of"] == sp["design"]:                      # (another design's picture beside this one's name would mislead)
-        pic.template_icon(icon_value=LAST["icon"], scale=16)
+        pic.template_icon(icon_value=LAST["icon"], scale=14.5)
     else:
         c = pic.column()
-        c.scale_y = 16
+        c.scale_y = 14.5
         c.label(text="No picture" if VP.failed(sp, live=True) else "First time: drawing…", icon="IMAGE_DATA")
     r = col.row(align=True)
     r.scale_y = 1.5
