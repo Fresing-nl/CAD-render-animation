@@ -35,3 +35,59 @@ A tick **Keep open** on every window that things are placed from. With it on, th
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**State:** built, branch `claude/inspiring-euler-8pvms5`, clip sent to the owner (28 Dec); **not queued: waits for his OK.** Model: Opus · Medium – right.
+
+### 1. Everything that places something
+
+| Window or panel | Keep open | Why |
+| --- | --- | --- |
+| Vehicles: Add vehicle… | yes, with "Each next one at random" | |
+| Assets window: Parts (My own too) and Props | yes | |
+| Parts library (the strip in 2 Structure) | yes | |
+| Props for scale | yes | with the tick on a prop hangs on the mouse; off = beside the machine, as before |
+| People: Add person | yes | from the panel, no window to keep |
+| Ready-made screens and signs | yes | from the panel |
+| Logos & stickers: Add decal… | yes | from the panel |
+| Vehicles: Many at once… | no | puts a whole row down by itself |
+| Lifting: the crane from its window | no | one crane per lift, made and rigged while it is placed |
+| Lifting gear (slings, shackles, spreaders) | no | chosen for a load, not clicked into the view |
+| Screen on a face, labels, lamps, welds | no | each belongs to one part and gets its own film, words or settings next |
+| Plants, rocks | no | painted: they go on by themselves |
+| Walls, doors, yards, roads, car parks, workshop cranes (Surroundings maker) | no | drawn in the maker's own window, which stays open already |
+| Heavy transporter, ship, a model from another project | no | put there without a click |
+| Environments, 360° photos, materials | no | not placed |
+| Hoses, cables, drag chains | no | drawn with several clicks |
+
+### 2. What it does
+
+As the brief says. The window can stay open beside a running placement (tried in the real app first), so the strip in the view was not needed.
+New: `blender/keep_open.py`, `prop_hold.py`, `ui_keep_open.py`; notes in `tasks/layout/0927.md`. In `ui_vehicles.py` only the two ticks were added (0883m).
+Different from the brief: with more than 3,000 objects the click only notes the thing; it is drawn at its place and written when the mouse rests
+for a second, on Esc, when the mouse leaves the view, or when more than 12 wait. Each still has its own undo step.
+
+### 3. Tested and measured (4-core web machine, software drawing; not on Windows, not on the owner's PC)
+
+- `tools/ui_test_keep_open.py`, real app, 41 of 41: ten vehicles, ten parts, ten props with one opening each, ten undo steps each; Ctrl+Z and
+  Ctrl+Shift+Z while placing; another picture; locks with Random; Esc, Esc; people, screens, stickers; the waiting way; the tick off; Client view.
+- **Beside 25,000 objects, click to the next one on the mouse** (`tools/measure_keep_open.py`, six clicks each): vehicle 0.02 – 0.03 s, part 0.03 – 0.05 s,
+  prop 0.01 – 0.22 s (goal 0.3 s). In one run a prop took 0.33 s the first time. Before the waiting way: 2.9 – 4.7 s.
+- **What it costs instead:** writing them takes about 2.3 – 3.1 s each once the mouse rests (six: 14 – 18.5 s), and the app is busy meanwhile. 1.6 – 1.9 s of
+  that is Blender's own work for every new object.
+- A bolt held over a detailed vehicle beside 25,000 objects: 0.8 – 1.1 s per new vehicle (not Keep open's: the parts library reads its faces).
+  A part on a shaft or in a hole does not wait: it goes in at once and takes 3 – 5 s there.
+- The Assets window's own test found a fault of mine (a library prop could not be used); fixed, 52 of 52 after that.
+
+### 4. Open
+
+- **Windows only:** the window moving beside the view (`keep_open._aside`, with the existing `winplace`) cannot run here; its sum has a unit test. In the
+  clip the window was put beside the view by the recording. The owner's PC has to show it.
+
+### 5. Runs
+
+- **First `[full run]`: red.** Mine, all fixed: the tour stop had no saved scene; four recorded lists (tour, PC check, functions, saved fields) were
+  not written again; my real-app test was made for a 1800 x 1300 screen and clicked beside the view on GitHub's taller one (it now has its own
+  screen in `tools/ci_real_app.py`), and being cut off it left the tick on for the parts test after it. Not from a file of mine:
+  `test_site_thor_loop_8.py` ran out of time (12.9 min on GitHub; 4.9 min here, passed).
+- **For the lead:** the real-app test `move` fails one check on the web machine ("Blender's move after Stop"), the same on `main` without this task.
+- Subagents: none.
