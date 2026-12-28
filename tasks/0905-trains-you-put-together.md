@@ -96,6 +96,23 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 - **Open:** container wagon with containers, `TRAIN-WAY.md`, full run, queue. 0905b stands on 0883b and 0905a and can only be queued once both are on `main`.
 - **Model · effort:** Opus · High: right.
 
+### Report 0905b (28 Dec 2026) – part 2: his remarks, the choices, the container wagon
+
+**His answer** (`tasks/answers/2026-12-28.md`): "Looks good. Could possibly have a little detail on the side wall … a little logo or so, a Fr decal or something else … Also some configurability, like a number change." **Made:**
+
+- **The side:** a large Fr emblem in the middle, or his own logo (brand kit), a word, nothing; joints between the sheets with a slight wave; three ready looks (covers = the standard, air grilles, plain); number, name and small print behind the cab door.
+- **To choose on the locomotive:** number (typed; counts up along a train, with the right check digit), name, twelve paint schemes with free colours (new: two halves, works), wear, dirt, round or slim lamps, screw coupling, automatic coupler or both, plough, pantographs up or
+  down, boxes on the roof and below. All of them `Field`s: the vehicle window draws them by itself. What does not fit is refused with a sentence.
+- **Typed text is new for every vehicle** (`words.py`, `spec.Text`): written by the material, not drawn in the shape, so forty numbers cost one shape.
+- **The container wagon** (60 ft; also 40, 80, 90 ft): deep frame, bogie with springs and brakes, brake gear, steps and pole, pins under every foot of every container; containers of 20, 30, 40, 45 ft, two heights, ten colours or the wagon's, each with its own number and owner's name.
+- **Measured:** 14 sizes of the wagon, all inside their limits, largest difference 5 mm; the locomotive as in part 1. Triangles close by / Normal / traffic: locomotive 298,600 / 56,300 / 3,200, wagon with two containers 118,000 / 28,000 / 1,200 (4-core web machine, no graphics card).
+- **Compared with photographs by a helper that did not build it** (ten differences on the wagon): 1 frame too shallow → 740 deep with a long bend · 2 bogie a clean box → a frame that hangs in one bend, pipe and clips · 3 too clean → a worn look to choose (dents: no) · 4 bogie in the wagon's
+  red → dark · 5 springs one looks through → tight · 6 daylight below → the deeper frame hides it · 7 pins at even distances → where containers' feet are · 8 thin door seal, flat hinges → thicker, proud · 9 wire-thin step → grating, pole, bars under the buffers · 10 jagged smear on
+  the buffer → an even dark face. Its drawing faults (print behind a rib, black squares at the doors, a handle in the buffer plate) are mended.
+- **Faults our own tests found:** the own logo stopped with an error; equal wagons in a train were written out one by one; pins that held nothing.
+- **Open:** a train of equal wagons has equal containers (mixed ones: 0905c2). Letters on a container break up when seen along its folds, as on real ones. Trains are not in the vehicle window yet (drafts until 0905c, d): in the app one sees only the two new paint schemes, on trucks too.
+- **Runs:** see the end of this report. **Model · effort:** Opus · High: right; the session became very long.
+
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b. Families 1 and 2 (c) and 3 (d) of p, by `TRAIN-WAY.md`; too much for one session: c1 locomotives, c2 wagons, d1 trains, d2 metro and tram. Inside of passenger trains with seats, light and people as far as one sees through the windows (0888e's seats when they are there).
