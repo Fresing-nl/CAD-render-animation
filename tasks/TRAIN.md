@@ -12,14 +12,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0889c · claude/keen-rubin-n6u8za · 7f0231ab3179c645d9e4ba63bf87dafdbc2bdc01 · run 52337876405 · queued 28 Dec 18:15
 task 0831b · claude/friendly-cray-2vvtgz · 9ed96634ef9ff5fc364918016701bb58d6e8a041 · run 52339745334 · queued 28 Dec 18:16
 
-## On the train
-
-train 0.2.702 · train/0.2.702 · d342a91c9a15468555671b52c203291d005dd3cb · tasks 0803b · started 28 Dec 18:12
-task 0803b · claude/zen-davinci-e07at5 · 0c6cbdea1762cea4dbc3af498ae246969516e5c3 · run 52336014221 · queued 28 Dec 18:11
-
 ## Left the train
 
-- 26 Dec 19:42 train 0.2.692 landed on main: tasks 0831a, 0856f, 0833d (56bcae8)
 - 26 Dec 20:10 train 0.2.693 landed on main: tasks 0916a (6202fb3)
 - 26 Dec 20:21 main red in run 51995048644 after a re-run (fresing_render/__init__.py, fresing_render/blender/registry.py, fresing_render/blender/vehicle_crane.py, fresing_render/core/vehicles/__init__.py, fresing_render/core/vehicles/forklifts.py): no new train until main is green – the fix goes in by the claim path
 - 27 Dec 22:08 main green again (green, run 52169850100): the train goes on
@@ -49,3 +43,4 @@ task 0803b · claude/zen-davinci-e07at5 · 0c6cbdea1762cea4dbc3af498ae246969516e
 - 28 Dec 16:37 train 0.2.699 landed on main: tasks 0857g (53c97e4)
 - 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
 - 28 Dec 18:08 train 0.2.701 landed on main: tasks 0859i (02f3b13)
+- 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
