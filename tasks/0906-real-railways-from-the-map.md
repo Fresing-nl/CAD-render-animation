@@ -72,3 +72,44 @@
 # 0906c – The Netherlands
 
 **Who:** worker · **Model:** Opus · effort High · Tracks, turnouts, crossings, platforms and masts of the overhead line from ProRail's open data in place of the map's, at their true places; the credit shown as the licence asks; a row in `place_store.SOURCES`, the question and `docs/COMPANY-USE.md`; asked only after his yes, kept beside the project. Heights as 0863f / 0873b.
+
+**Status:** built, pictures shown to the owner; waits for his OK and for 0863c on `main`. Branch `claude/funny-archimedes-0xgkwd`, begun on the files of
+0863c's branch (`place_store.py`, `place_fetch.py`, `place_server.py`). No app version: nothing is seen in the app before 0906b.
+
+## Report (0906c)
+
+**What it does.** Where railways are wanted for a square in the Netherlands and the map shows one, the app also asks ProRail's open map service (after the
+yes of Real place) and lays ProRail's tracks in place of the map's: bends, transitions, cant, heights, turnouts, slips, crossings, buffers, level
+crossings, signals; and hands on the places of platforms (with their openings), masts, beams, arms, stays and signal gantries. Trams, metros and works'
+sidings stay the map's. Nothing of it is drawn beside the track yet (0904f), and the tick in the app is 0906b.
+
+**Measured** (three real squares of 1 km², fetched from the real service on the 4-core test machine; the data is not in the repository):
+
+| Square | Map alone, off ProRail's line | With ProRail | Heights off | Asked of ProRail |
+| --- | --- | --- | --- | --- |
+| a yard in Amersfoort | 0.34 m on average, 3.2 m at most | 0.01 m, 0.1 m at most | 0.01 m on average, 0.15 m at most | 122 KB |
+| Utrecht Centraal | 0.46 m, 8.1 m at most | 0.02 m on average; 61 m not drawn (their turnout lies outside the square) | 0.01 m, 0.10 m at most | 249 KB |
+| a small station | – (the map server did not answer) | 0.01 m, 0.10 m at most | 0.01 m, 0.05 m at most | – |
+
+The whole fetch took 17 s and 36 s, most of it the map server.
+
+**What is a guess:** the rail's profile, sleepers, fastenings and ballast (ProRail's list of sleepers has no licence text, so it is not used); that ProRail's heights
+are those of the lower rail (no text of theirs says it; it matters only where a track leans); the sizes of masts, beams and platforms.
+
+**Terms** read again at the source: Creative Commons Attribution 4.0. The credit "Railways: ProRail, CC BY 4.0" stands in the place's credits when the data is used.
+
+**Mended on the way** (0906a's code, on `main`, not reachable in the app yet):
+- "tracks=8" on each of eight drawn tracks made 21 km of railway out of 11 km. Judged for joined lines together now.
+- The outlines of an area (a platform with stairs) were glued into one tangle: `Beside.rings`.
+
+**Left open:**
+- A quay path under a slanted railway bridge rises into the track for some 8 m (Amersfoort). With the map alone it is the same: the streets' part of 0906a / 0863c.
+- A track whose turnout lies outside the square is not drawn; the note says how many metres.
+- For the lead: `test_one_line_does_not_take_longer_than_a_whole_place[eight]` has its limit at 5.0 and measures 4.0 – 5.1 before this task and
+  4.0 – 4.4 after it; on a crowded machine it went to 6.5 once.
+- For the lead (0863c, seen while making the pictures): in a square of a town with many streets the street crossings (`place_crossings.build`) took more than 7 minutes, and saving
+  the project more than 3 minutes in `models_listing.write` (thousands of house parts). Pictures were made without both.
+
+**Pictures:** real squares only in the owner's chat; the invented one: `tasks/0906_page/c/invented.png`.
+
+**Model:** Opus, High: right (new geometry against real data).

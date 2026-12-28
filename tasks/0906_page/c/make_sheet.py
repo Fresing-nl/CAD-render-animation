@@ -55,7 +55,8 @@ def main():
             elif b.what == "mast_beam":
                 ax.plot(q[:, 0], q[:, 1], color=MAST, lw=1, zorder=2)
             elif b.what == "platform" and b.area:
-                ax.fill(q[:, 0], q[:, 1], color=WALK, zorder=0)
+                for j, ring in enumerate(b.rings):
+                    ax.fill(*np.array(ring).T, color="white" if j else WALK, zorder=0.01 * j)
             elif b.what == "signal":
                 ax.plot(*q[0], "^", ms=6, color=SIGNAL, zorder=5)
         for p in r.net.points:
