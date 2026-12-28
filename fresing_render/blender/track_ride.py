@@ -721,14 +721,18 @@ def tension_parts(scene, rig, what: str, objs: list) -> str:
         for n, s in enumerate(sp["sets"]):
             for t in s["tracks"]:
                 item = track_item(scene, t.get("key", ""))
-                k = track_chain.picked(item, {"wheels": keys}) if item is not None else None
-                if k is None:
+                mine = [w for w in item.wheels if w.part is not None and _uid(w.part) in keys] if item is not None else []
+                if not mine:
                     continue
-                w = item.wheels[k]
-                if track_chain.driver(scene, item) == k:
-                    raise RuntimeError(f"'{w.name}' drives '{item.name}': the wheel at the other end is the one that slides")
-                if not w.wrapped:
-                    raise RuntimeError(f"'{w.name}' is a roller: click the wheel at the end of the track")
+                k = track_chain.driver(scene, item)
+                for w in mine:
+                    if k is not None and item.wheels[k] == w:
+                        raise RuntimeError(f"'{w.name}' drives '{item.name}': the wheel at the other end is the one that slides")
+                    if not w.wrapped:
+                        raise RuntimeError(f"'{w.name}' is a roller: click the wheel at the end of the track")
+                if len(mine) > 1:
+                    raise RuntimeError(f"Both ends of '{item.name}' are clicked: click only the wheel that slides")
+                w = mine[0]
                 got.setdefault(n, []).append(_uid(w.part))
         if not got:
             raise RuntimeError("That is no wheel of a track: click the end wheel that slides")

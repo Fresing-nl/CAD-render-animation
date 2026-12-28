@@ -125,3 +125,19 @@ refuses a track "whose wheels move against each other (a tension idler on a join
 **Also (lead):** which end wheel drives is read from the track, never guessed: the sliding one is the other; both picked = one line that says why not. Projects saved
 with 0922a open and play as before (the tick is off): a test. The same clip shows wheel, fork and rod moving, large enough to judge.
 **Done when:** a clip, close by, of one track over a stone with the wheel giving way and coming back, **for the owner's OK** · one green `[full run]`, `changes/0922c.md`, report, queued.
+
+### Design 0922c
+
+- **The rule** (`core/track_chain.py`, no Blender): the wheel that does not drive can stand `u` metres in, 0 … stroke. `tension` works
+  out per frame how much chain the shoes take on the ground as it is there → raw `u`; `eased` makes it one smooth way, the same
+  forward and backward; `solve(…, slide=u)` lays the pins with the wheel there. 1 cm of the wheel = 2 cm of chain (both runs).
+  `Chain.give` (what the ride takes off the ground before the frame is lifted) grows with stroke and softness.
+- **The text**: a set's `"tens"` = {on, stroke, push, wheels, rods, barrels}; not there = off = as 0922a.
+- **Which wheel**: the other one than the one that drives, read from the track (the joint it follows, a made track's sprocket). Nothing
+  says it: the set-up asks for a click. The driving wheel or both ends clicked: one line says why not.
+- **Seen moving**: the wheel's joint, the clicked fork and rod get keys on their *delta* location at Build; no joint is made, nothing is
+  parented anew. A made track draws a fork and a barrel; its node tree moves the idler and the fork.
+- **Files**: `core/track_chain.py`, `core/track_ride.py` (one line), `core/track_sets.py`, `core/chain_make.py`,
+  `blender/chain_make.py`, `blender/track_chain.py`, `blender/track_ride.py`, `ops_track_ride.py`, `ui_track_ride.py`, `props.py`;
+  new: `blender/track_tension.py` (the example), `tools/make_test_tensioner.py`, tour set `tracktension`.
+

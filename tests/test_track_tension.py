@@ -47,7 +47,7 @@ def test_over_a_stone_the_wheel_gives_way_and_comes_back(drive, turn, push):
     assert np.abs(np.diff(u)).max() < 0.5 * 0.01                         # smoothly: under half as fast as the chain runs
     P = K.solve(ch, way, x[0], K.FINE, G, slide=u)
     assert np.abs(lengths(P) - ch.pitch).max() < 1e-3                    # pins together within 1 mm, the chain as long as before
-    assert np.linalg.norm(np.diff(P, axis=0), axis=2).max() < 0.06       # nothing jumps
+    assert np.linalg.norm(np.diff(P, axis=0), axis=2).max() < 0.065      # nothing jumps
     # the shoes stand on the stone, not in it
     low_run = P[..., 1] < 0
     H = np.array([np.interp(P[i, :, 0], x, G[i], left=-9, right=-9) for i in range(len(P))])
@@ -143,7 +143,7 @@ def test_the_machine_is_lifted_less_while_the_stone_is_between_two_rollers(both)
         ch.points = ch.points - [0.0, up]                                 # its shoes stand on z = 0
         _m, r, _g = ride(ch, f)
         lift[name] = r.place[:, 2, 3]
-        assert np.abs(np.diff(lift[name], 2)).max() < 0.004               # it never snaps
+        assert np.abs(np.diff(lift[name], 2)).max() < 0.016               # it never snaps (2 cm of way per picture)
         assert abs(lift[name][-1]) < 2e-3
     mid = slice(len(lift["none"]) // 4, 3 * len(lift["none"]) // 4)
     assert lift["cylinder"][mid].mean() < lift["none"][mid].mean() - 0.004

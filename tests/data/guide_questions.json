@@ -330,6 +330,8 @@
  ["set up a tracked machine", ["track-sets"]],
  ["a track drives over a stone", ["track-stones"]],
  ["machine without pivots climbs a kerb", ["track-stones", "track-sets"]],
+ ["hydraulic cylinder that keeps the track tight", ["track-tension"]],
+ ["idler gives way over a stone", ["track-tension", "track-stones"]],
  ["what if the disk is full", ["queue", "image-size"]],
  ["room on the disk for a long render", ["queue"]],
  ["the truck dips its nose when it brakes", ["vehicle-ride"]],

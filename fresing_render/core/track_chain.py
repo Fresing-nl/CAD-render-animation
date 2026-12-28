@@ -49,7 +49,7 @@ ROUNDS = 6              # how often the string is worked out anew
 LEVER = 0.3                 # m of lift per metre from a wheel, at most
 SHOULDER = 0.5              # how steep the ground goes down beside an edge, at most (0.5 = 27°)
 AIR = -900.0
-STEEP = (1.0, 0.5)          # with a tensioner: the steepest a shoe lies beside a stone, soft … firm (without one: 0.5)
+STEEP = (0.9, 0.5)          # with a tensioner: the steepest a shoe lies beside a stone, soft … firm (without one: 0.5)
 WRAP = 0.6                  # … and the highest it is lifted, as a share of the end wheels' round
 EASE = 0.4                  # m the wheel slides per metre of chain, at most
 CALM = 0.04                 # m of chain its way is smoothed over
@@ -138,6 +138,11 @@ class Chain:
             steep = STEEP[0] + (STEEP[1] - STEEP[0]) * self.push
             most = np.minimum(most, np.minimum(max(MOST_GIVE, WRAP * self.wheel), steep * room / math.pi))
             up = 0.9 * most * np.sin(math.pi * u) ** 1.25
+            # beside the wheels no more than the shoes can do there (``_most_ground``), the sliding one in as far as such a stone
+            # needs it: a bow A over a gap g takes (πA)²/4g of chain
+            in_ = min(self.stroke, float(((0.9 * math.pi * most) ** 2 / np.maximum(4.0 * room, 1e-6)).max(initial=0.0)))
+            for s, more in ((self.low[0], 0.0), (self.low[1], in_)):
+                up = np.minimum(up, _lever(self, np.abs(x - self.at(s)[0]) - more))
         else:
             up = 0.7 * np.minimum(most, np.minimum(MOST_GIVE, 0.25 * room)) * (4.0 * u * (1.0 - u)) ** 2
         return np.where((x > e[0]) & (x < e[-1]), up, 0.0)
@@ -297,18 +302,23 @@ def _shoulders(ground, step: float):
     return out
 
 
+def _lever(ch, d):
+    """How high the ground can lift a shoe ``d`` metres from where the chain comes off a wheel."""
+    lever = LEVER if not ch.stroke else max(LEVER, 0.6 * (STEEP[0] + (STEEP[1] - STEEP[0]) * ch.push))
+    d = np.maximum(d, 0.0)
+    return lever * d * d / (d + ch.pitch)
+
+
 def _most_ground(ch, x0, step, G, way, line, push):
     """The highest ground (n, G) that lifts a shoe beside a wheel: none under the wheel itself (the machine is up there), and from
     there on more and more, up to ``LEVER`` per metre – and nowhere higher than all of the chain's slack reaches. A link held at
     the wheel would stand up like a lever over an edge just beside it."""
     x = x0[:, None] + step * np.arange(G)
     out = np.full(x.shape, math.sqrt(0.5 * ch.spare * abs(ch.at(ch.low[1])[0] - ch.at(ch.low[0])[0])))
-    lever = LEVER if not ch.stroke else max(LEVER, 0.6 * (STEEP[0] + (STEEP[1] - STEEP[0]) * ch.push))
     for s, w, on in ((ch.low[0], way, 0.0), (ch.low[1], -way, 1.0)):
         d = w * (x - ch.at(s)[0] - on * push[:, None])
         up = ch.wheel - np.sqrt(np.maximum(ch.wheel ** 2 - np.clip(-d, 0.0, ch.wheel) ** 2, 0.0))
-        d = np.maximum(d, 0.0)
-        out = np.minimum(out, up + lever * d * d / (d + ch.pitch))
+        out = np.minimum(out, up + _lever(ch, d))
     return out + line(x) - ch.out
 
 

@@ -166,7 +166,9 @@ def of_track(scene, model, M: np.ndarray, item, tr: dict, tens: dict | None = No
     long = size * float(item.length)
     ch = K.of_points(P[:, [0, 2]], long, int(item.links), long / int(item.links), 0.0, small, small, drive)
     d = _with_out(item, ch, low, np.linalg.inv(W[:3, :3])[:, [0, 2]], float(rows[0]["c0"]), size)
-    if d is not None and tens and ends:
+    if d is not None and tens and turns is None:                        # (never guessed)
+        d.why = "nothing says which of its wheels drives: click the end wheel that slides in step 5"
+    elif d is not None and tens and ends:
         rr = max((float(w.radius) for w in item.wheels if not w.wrapped and w.rate), default=0.0) * size
         tense(scene, d, tens, np.array(ends), which, which.index(turns) if turns in which else 0, rr)
     return d

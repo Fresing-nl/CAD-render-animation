@@ -12,8 +12,8 @@ from . import build, track_stones
 MODEL = "test_tensioner.step"
 ANIMATION = "Track tensioner"
 WAY, SPEED = 6.0, 0.5                       # m, m/s
-STONE = (3.3, 0.28, 0.34, 0.22, 12.0)       # x from the machine's middle, length, width, height (m), turned (degrees)
-STROKE, PUSH = 0.15, 0.2
+STONE = (3.3, 0.24, 0.34, 0.26, 12.0)       # x from the machine's middle, length, width, height (m), turned (degrees)
+STROKE, PUSH = 0.15, 0.1
 SLIDES = ("IDLER FORK", "TENSIONER ROD")
 
 
@@ -40,7 +40,7 @@ def set_up(scene, tens: bool = True) -> tuple:
     rig = TR.pick_frame(scene, [track_stones.named(scene, "BODY")])
     rig.name = "Test carrier"
     if tens:
-        for what, names in (("rods", SLIDES), ("barrels", ("TENSIONER BARREL",))):
+        for what, names in (("wheels", ("IDLER",)), ("rods", SLIDES), ("barrels", ("TENSIONER BARREL",))):
             TR.tension_parts(scene, rig, what, [o for p in assemblies(scene) for n in names for o in p[n]])
         for row in rig.sets:
             row.tens_stroke, row.tens_push = STROKE, PUSH

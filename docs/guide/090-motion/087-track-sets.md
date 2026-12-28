@@ -21,7 +21,9 @@ pivots, and every track runs as far as the ground passes under it.
    of that set. No pin in the model: the pivot is the middle of the set.
 6. **How far they tilt:** front and rear up and down (±15° at the start), and sideways (±5°; 0 = not at all). The button under the list ("All as Front left")
    gives every set the first one's.
-7. **Check and try:** press **Set it up**. Something that does not fit is said in red, with what to do.
+7. **Track tensioners:** only for a machine with a cylinder that keeps its tracks tight. Tick its sets – see
+   [Hydraulic track tensioner](#track-tension). Otherwise go on.
+8. **Check and try:** press **Set it up**. Something that does not fit is said in red, with what to do.
 
 **What the frame does**
 
@@ -58,6 +60,29 @@ chain is tight; from then on it lifts the machine. The chain keeps its length: t
   anything was dug, so its own share or bucket never lifts it.
 
 It looks right, but it is no calculation of forces, ground pressure or stability.
+
+<a id="track-tension"></a>
+#### Hydraulic track tensioner
+
+<img class="wide" src="img/view_track_tension.jpg" alt="A test track over a stone: the front wheel has given way, its fork and rod stand further in the orange cylinder">
+
+On many machines a cylinder pushes one end wheel outward and keeps the track tight. Over a stone the shoes need more chain: the
+wheel gives way inward, the shoes wrap further round the stone, and after it the cylinder pushes the wheel out again.
+
+1. In **Set up a tracked machine…**, go to step 5, **Track tensioners**, and tick each set that has one.
+2. **Stroke:** how far the wheel can slide in. **Soft – firm:** how much the wheel gives way; soft wraps the shoes further round a stone,
+   firm lifts the machine sooner. **All as Front left** gives every set the first one's.
+3. **Its parts**, for a track from the CAD file: click the parts in the main window – Ctrl+click for more, all tracks at once – and
+   press the pipette of the line: **Wheel that slides**, **Fork and rod** (they slide with the wheel), **Barrel** (it stays).
+4. Press **Set it up** in step 6, then **Build & play**.
+
+- **Which wheel slides:** always the end wheel that does not drive. The app reads the driving one from the track (**Follows** in Tracks and
+  belts). When nothing there says it, step 6 asks you to click the wheel that slides.
+- A track the app [made](#make-track) needs no clicks: it draws a simple fork and cylinder.
+- On even ground the wheel stands still. It never slides further than its stroke, nor against the roller beside it; step 6 says how far
+  that is.
+- One centimetre of the wheel gives two centimetres of chain, so even a big stone moves it only a few centimetres.
+- It needs room to give: rollers close together leave the shoes little to wrap.
 
 **Good to know**
 
