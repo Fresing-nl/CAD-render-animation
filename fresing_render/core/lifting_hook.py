@@ -651,6 +651,7 @@ class Bar:
     R: float = 1e9             # the bow it is bent to (inside), 1e9 = straight
     seat: tuple = ()           # (Seat, angle): a hook's own steel
     n: int = 1                 # how many loops lie beside each other on it
+    thin: float = 0.0          # a plate's edge (task 0926): its thickness, where 2 r is how much steel stands over the hole
 
     def sag(self, width: float) -> float:
         """How far a flat loop ``width`` wide stands off the middle of the bow."""
@@ -995,7 +996,7 @@ def _wire_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
 
 def connector(bar: Bar, d: float) -> tuple:
     """The connecting link between a bar and a chain of bar ``d``: (bar, inside length, inside width)."""
-    wd = max(1.5 * d, 2.0 * bar.r * 1.10 + 2 * CLEAR)
+    wd = max(1.5 * d, (bar.thin or 2.0 * bar.r) * 1.10 + 2 * CLEAR)
     return 1.2 * d, max(4.2 * d, 1.25 * wd, 2.0 * bar.r + 2.4 * d), wd
 
 
@@ -1105,6 +1106,19 @@ def _beside(plan: Plan, ends, idx, at, R: float, ax, origin, room=(-1.5, 1.5)) -
     slots = _slots(want, [slot_width(plan, R, m)] * m, R,
                    lambda k, t: _probe(plan, replace(at(t), n=m), ends[idx[k]]), room)
     return {i: replace(at(th), n=m) for i, th in zip(idx, slots)}
+
+
+def in_hole(at, towards, axis, hole: float, plate: float, rim: float) -> Bar:
+    """Task 0926: what a leg hangs round that goes straight through a padeye's hole, no shackle: the steel over the hole
+    (``at``: the hole's middle, ``axis``: its way, ``hole``: Ø) on the side of ``towards``: a ``plate`` thick, ``rim``
+    m of it from the hole's edge out – a chain's link goes round both, an eye lies round the larger."""
+    at, ax = np.asarray(at, float), _unit(axis)
+    u = np.asarray(towards, float) - at
+    u = u - ax * float(u @ ax)
+    if np.linalg.norm(u) < 1e-9:                       # (the leg runs along the hole)
+        u = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0])
+    u = _unit(u)
+    return Bar(at + u * hole / 2, -u, np.cross(ax, u), r=max(plate, rim) / 2, R=max(hole / 2, 0.004), thin=plate)
 
 
 def in_shackle(plan: Plan, sh: Shackle, ends) -> list:
