@@ -3852,6 +3852,7 @@ def motion_cable_run(ctx):
     ctx.metric("cable_run.ground", 1000 * (time.time() - t0) / scene.frame_end, "ms per picture")
     _check(r["ends"] == 5, f"{r['ends']} cables end in the pit, expected 5")
     _check(r["pit"] > 1.8 and r["slot"] > 0.8, f"pit {r['pit']:.2f} m, slot {r['slot']:.2f} m deep")
+    _check(r["air"] < 0.01 and r["sunk"] < 0.06, f"the cables' ends stand {r['air'] * 100:.0f} cm over the pit's floor, {r['sunk'] * 100:.0f} cm in it")
     _check(r["turf"] > 50 and r["marks"] > 0.03, f"{r['turf']} pieces of torn grass, marks {r['marks'] * 100:.0f} cm high")
     _check(r["jump"] < 0.5, f"the machine jumps {r['jump']:.2f} m inside a piece")
 

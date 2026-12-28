@@ -3192,29 +3192,6 @@ def render_soil(look: bool = False):
     log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
 
 
-def render_slot():
-    """Task 0920: the slot digger 4 m deep in the beach, from behind and above: straight walls, heaps, cables (processor)."""
-    import addon_utils
-    addon_utils.enable(pkg(), default_set=True)
-    X = mod("blender.slot_example")
-    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
-    sc = bpy.context.scene
-    s = sc.fresing
-    got = X.set_up(sc, **X.DRY)
-    mod("blender.animation").bake(sc, got["animation"])
-    mod("blender.soil").prepare(sc)
-    cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Into the slot")
-    X.camera(sc, got, cam)
-    sc.frame_set(sc.frame_end)
-    sc.camera = cam
-    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
-    mod("blender.render").apply_output(sc, s)
-    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
-    path = os.path.join(OUT, "render_slot.jpg")
-    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "84", path], check=True)
-    log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
-
-
 def render_ground_cut():
     """Task 0869b: the ground cut open beside the invented cable trencher, live sand on a grassy terrain (processor)."""
     import addon_utils
@@ -3243,6 +3220,29 @@ def render_ground_cut():
     path = os.path.join(OUT, "render_ground_cut.jpg")
     subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "86", path], check=True)
     log("saved", "render_ground_cut", f"{os.path.getsize(path) // 1024} KB")
+
+
+def render_slot():
+    """Task 0920: the slot digger 4 m deep in the beach, from behind and above: straight walls, heaps, cables (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    X = mod("blender.slot_example")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    got = X.set_up(sc, **X.DRY)
+    mod("blender.animation").bake(sc, got["animation"])
+    mod("blender.soil").prepare(sc)
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 30.0, name="Into the slot")
+    X.camera(sc, got, cam)
+    sc.frame_set(sc.frame_end)
+    sc.camera = cam
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
+    path = os.path.join(OUT, "render_slot.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "84", path], check=True)
+    log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
 
 
 def render_operator():

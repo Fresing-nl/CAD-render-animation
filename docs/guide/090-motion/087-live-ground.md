@@ -65,7 +65,9 @@ The panel says so when a part goes deeper than about twice its width.
 1. Tick the digging part with **Moves the ground**. For a chain the app made (4 Motion > Tracks and belts), click one of its wheels
    and press **The chain on it**.
 2. Pick the part in the list and tick **Digs a narrow slot**.
-3. Lower the part with its joint, let the machine drive, and press **Build & play**. The slot is as deep as the part goes, also while
+3. Let a chain run: pick it in 4 Motion > Tracks and belts and press **Add a Run motor step**. On the side that digs it has to go
+   up; if it goes down there, tick **Runs the other way**.
+4. Lower the part with its joint, let the machine drive, and press **Build & play**. The slot is as deep as the part goes, also while
    its boom tilts or slides out.
 
 The settings are good as they are. Change them when you want to:

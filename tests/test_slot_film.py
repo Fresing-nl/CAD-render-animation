@@ -115,3 +115,93 @@ def test_a_jump_shows_what_playing_shows(film):
     ground(50)
     got = ground(sc.frame_end - 5)
     assert want.keys() == got.keys() and all(np.array_equal(want[q], got[q]) for q in want)
+
+
+def drawn(item):
+    """The chain as the view draws it now, in its own place (x, y = its loop)."""
+    from fresing_render.blender import chain_make
+    ev = item.run.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    try:
+        v = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", v)
+        m, p = np.array(ev.matrix_world), v.reshape(-1, 3).astype(float)
+    finally:
+        ev.to_mesh_clear()
+    f = chain_make.place_now(item)
+    return (p @ m[:3, :3].T + m[:3, 3] - f[:3, 3]) @ f[:3, :3]
+
+
+def test_the_chain_is_seen_running_the_right_way_round(film):
+    """Task 0920, second lot: its places over ten pictures. It stood still: no step ran it."""
+    from mathutils.kdtree import KDTree
+
+    from fresing_render.blender import chain_make, tracks
+    sc, _got, _r = film
+    item = tracks.find(sc, X.CHAIN)
+    m, _st = chain_make.solved(item)
+    a, b = (np.array(c[:2], float) for c in chain_make.item_centres(item))                 # head wheel, nose wheel
+    along = (b - a) / np.linalg.norm(b - a)
+    ahead = np.array(X.named(sc, "HIGH DECK").matrix_world.to_3x3().col[0]) @ chain_make.place_now(item)[:3, :3]
+    front = ahead[:2] - along * (ahead[:2] @ along)
+    front /= np.linalg.norm(front)
+    far = np.linalg.norm(b - a)
+
+    def runs(f):
+        """(the points of the side that digs, those of the other side) of picture f between the wheels: along the boom, off it, across"""
+        sc.frame_set(f)
+        v = drawn(item)
+        u, w = (v[:, :2] - a) @ along, (v[:, :2] - a) @ front
+        q = np.stack([u, w, v[:, 2]], 1)[(u > 1.0) & (u < far - 1.0)]
+        return q[q[:, 1] > 0.0], q[q[:, 1] < 0.0]
+
+    def went(p, q):
+        """How far along the boom p went to lie on q, as an eye sees it: the shift within 0.15 m that fits best"""
+        t = KDTree(len(q))
+        for i, x in enumerate(q):
+            t.insert(x, i)
+        t.balance()
+        p = p[(p[:, 0] > 1.3) & (p[:, 0] < far - 1.3)][::17]
+        shifts = np.arange(-30, 31) * 0.005
+        return float(shifts[np.argmin([np.mean([t.find(x + (s, 0.0, 0.0))[2] for x in p]) for s in shifts])])
+    was, steps = None, []
+    for f in range(sc.frame_end - 40, sc.frame_end - 30):
+        now = runs(f)
+        assert min(len(now[0]), len(now[1])) > 500
+        if was is not None:
+            steps.append([went(p, q) for p, q in zip(was, now)])
+        was = now
+    steps = np.array(steps)
+    assert np.allclose(steps[:, 0], -0.06, atol=1e-3), steps                              # 1.5 m/s: the side that digs carries the soil up
+    assert np.allclose(steps[:, 1], 0.06, atol=1e-3), steps                               # and the other one goes down
+    share = np.abs(steps) / m.pitch
+    assert (np.abs(share - np.round(share)) > 0.2).all()                                 # never by about whole links: it is seen to run
+
+
+def test_build_says_when_the_chain_stands_still_or_seems_to(film):
+    from fresing_render.blender import chain_make, tracks
+    sc, _got, _r = film
+    anim = sc.fresing.animations[sc.fresing.animations_index]
+    item = tracks.find(sc, X.CHAIN)
+    n = sc.frame_end
+    assert chain_make.after_build(sc, n) == []
+    run = next(b for b in anim.blocks if b.kind == "MOTOR")
+    m, _st = chain_make.solved(item)
+    from fresing_render.blender import paths
+    fc = next(f for f in paths._fcurves(sc.fresing.joints[item.joint].motion) if "fr_value" in f.data_path)
+    keep = [tuple(k.co) for k in fc.keyframe_points]
+
+    def speed(v):                                                                        # (as the step's keys would be at this speed)
+        for k, (x, y) in zip(fc.keyframe_points, keep):
+            k.co = x, y * v / 1.5
+        fc.update()
+        return chain_make.after_build(sc, n)
+    try:
+        said = speed(m.pitch * 25.0 * 1.02)
+        assert len(said) == 1 and "seems to stand still" in said[0] and "m/s it is seen running" in said[0], said
+        assert speed(0.4 * m.pitch * 25.0) == []
+        said = speed(0.0)
+        assert len(said) == 1 and "digs but stands still" in said[0] and "Add a Run motor step" in said[0], said
+    finally:
+        speed(1.5)
+    assert run.speed_mmin == pytest.approx(90.0)
