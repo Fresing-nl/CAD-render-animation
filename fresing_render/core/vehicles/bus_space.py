@@ -340,7 +340,7 @@ class Layout(TS.Layout):
                             end = x1 if x - w - x1 < 2 * POST else round(x - w, 4)
                             mid = (x + end) / 2
                             place = "front" if mid > first else "rear" if mid < last else "middle"
-                            post = w < .35 if band.fill else w is left and left > POST and len(widths) == 0 or round(w, 4) not in [round(q, 4) for q in band.widths]
+                            post = w < .35 and (k == 0 or bool(band.glass)) if band.fill else w is left and left > POST and len(widths) == 0 or round(w, 4) not in [round(q, 4) for q in band.widths]
                             what = "post" if post else "window" if band.glass else "panel"
                             more = {"place": place}
                             if what == "window":
@@ -351,7 +351,7 @@ class Layout(TS.Layout):
                                     more["pane"] = "sign"
                                 more["glass"] = (round(band.glass[0] + (e[k] - band.z0), 4), band.glass[1])
                             if what == "panel":
-                                more["what"] = band.between if band.between and place == "middle" else ""
+                                more["what"] = band.between if band.between and place == "middle" else band.behind if n == len(self.bodies) - 1 and end - b.x1 < .01 else ""
                             self.cells.append(Cell(what, side, round(x, 4), end, e[k], e[k + 1], n, band.id, more))
                             x = end
 
@@ -359,7 +359,7 @@ class Layout(TS.Layout):
     def facts(self, **more) -> dict:
         t, L = self.bus, self.level
         r, w, rim = t.tyre
-        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
+        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "belt": L.belt, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
                "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch}
         return {**got, **more}
 
@@ -769,6 +769,7 @@ class Layout(TS.Layout):
             at = (b.joint, 0, 0)
             put(shape["bellows"], {"length": BELLOWS}, at, 1, n - 1, "joint")
             put(shape["turntable"], {"length": BELLOWS}, at, 1, n - 1, "joint")
+            put(shape["turntable_rear"], {"length": BELLOWS}, at, 1, n, "joint")
         put(self.mirror, {}, (self.x_front, 0, 0), s, 0, "thing")
         for p in self.puts:
             f = {"length": round(p.length, 3), "side": p.side, "floor_z": p.at[2] if p.field == "inside" else base["floor_z"]}
@@ -784,7 +785,7 @@ class Layout(TS.Layout):
     def panel(self, what: str):
         """The panel below the windows: a luggage flap where the type has them, else its own."""
         ms = [m for m in F._choices(self.bus.id, "panel")]
-        return next((m for m in ms if m.id == what), None) or next(m for m in ms if m.id != "flap")
+        return next((m for m in ms if m.id == what), None) or next(m for m in ms if m.id not in ("flap", "louvre"))
 
     @staticmethod
     def in_sections(a: float, b: float, put) -> None:

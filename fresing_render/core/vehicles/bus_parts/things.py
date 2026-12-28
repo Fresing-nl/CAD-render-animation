@@ -108,7 +108,7 @@ def advert(v):
 
 def mirrors(v):
     b, z = Bench(v), min(v.edge, v.upper_z or 9.0, 3.1) - .22
-    arms = [tube("MIRROR ARM", "black", [(-.10, v.half - .16, z + .12), (.16, v.half + .02, z + .16), (.24, v.half + .10, z + .02)], .022, 10 if b.near else 4)]
+    arms = [tube("MIRROR ARM", "black", [(-.10, v.half - .16, z + .12), (.16, v.half + .02, z + .16), (.24, v.half + .10, z + .06), (.24, v.half + .10, z - .06)], .022, 10 if b.near else 4)]
     b.pair([*arms, *(p.moved(t=(.24, v.half - .05, z - .28)) for p in head(.52, .26, .14, near=v.close))] if b.near else [rbox("MIRROR ARM", "black", (.14, .26, .50), (.20, v.half + .08, z - .26), 0, 0)])
     return b.done()
 

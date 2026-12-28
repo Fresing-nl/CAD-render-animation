@@ -2,6 +2,8 @@
 
     ~/venv/bin/python tools/bus_sheet.py city --shots corner,front --out /tmp/look --width 640 --samples 12       (a quick look)
     ~/venv/bin/python tools/bus_sheet.py city --size "l1 open=all" --cam "6.1,-3.9,1.6 0.6,0,1.35 50 .7" --out …   (from any place: at, aim, mm, height by width)
+    … --bend 35  --tip 3       (a bus that bends: how far its joints stand turned and tipped, in degrees; two joints: "35,-20")
+    … --without "ROOF,CEILING"       (leaves out all parts whose names begin so: to look inside)
     … --grey  --stripes  --dusk  --level near  --keep /tmp/made  --colour "RAL 5015"
 
 What ``--size`` takes: a length ("l1"), or any choice of the bus by its name ("doors=three", "open=front", "mirror=cameras")."""
@@ -61,9 +63,10 @@ def made(kind, size, level, keep="", **more):
             else:
                 shapes[p.key] = modular.model_of(p, level, False, F.BUDGET)
                 if f:
-                    with open(f, "wb") as q:
+                    with open(f"{f}.{os.getpid()}", "wb") as q:                      # whole or not at all: two may draw at once
                         pickle.dump(shapes[p.key], q)
-        m = modular.placed(shapes[p.key], p)
+                    os.replace(q.name, f)
+        m = posed(modular.placed(shapes[p.key], p), p, lay)
         new = modular.renamed([q.name for q in lamps], [q.name for q in m.lamps])
         for q in m.parts:
             a, _, b = q.lamp.rpartition(":")
@@ -72,7 +75,43 @@ def made(kind, size, level, keep="", **more):
         parts += m.parts
         lamps += [replace(q, name=new[q.name]) for q in m.lamps]
         doors.update(m.doors)
+    parts = [q for q in parts if not any(q.name.startswith(w) for w in LEFT_OUT)]
     return kit.Model(parts, None, lamps, lay.axle_list(), doors=doors)
+
+
+LEFT_OUT = []
+POSE = {"bend": (), "tip": ()}                                                       # degrees for each joint
+
+
+def posed(m, p, lay):
+    """What stands behind a joint turned and tipped with its body, a bellows bent between its two (``bus_parts/bellows.bent``)."""
+    import numpy as np
+    from fresing_render.core.vehicles.bus_parts import bellows as B
+    from fresing_render.core.vehicles.bus_space import BELLOWS
+    if not any(POSE["bend"]) and not any(POSE["tip"]):
+        return m
+    nodes = [b.node for b in lay.bodies]
+    n = nodes.index(p.node if p.node in nodes else p.on if p.on in nodes else nodes[0])
+    level = lay.level.floor
+    how = [(math.radians(a), math.radians(t)) for a, t in zip((*POSE["bend"], 0, 0), (*POSE["tip"], 0, 0))]
+
+    def go(P, N=None):
+        P = np.atleast_2d(np.asarray(P, float))
+        if p.module.id == "bellows":
+            j = [b.joint for b in lay.bodies[1:]].index(p.at[0]) + 1
+            P, N = B.bent_way(P, N, *how[j - 1], level, BELLOWS, p.at[0])
+        for k in range(n, 0, -1):                                                    # its own joint first, then those before it
+            a, t = how[k - 1]
+            c = np.array([lay.bodies[k].joint, 0, level])
+            R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]) @ np.array([[1, 0, t], [0, 1, 0], [-t, 0, 1]])
+            P, N = (P - c) @ R.T + c, None if N is None else N @ R.T
+        return P, N
+    parts = []
+    for q in m.parts:
+        V, N = go(q.V, q.N)
+        parts.append(replace(q, V=V, N=N))
+    lamps = [replace(q, at=tuple(go(q.at)[0][0]), aim=tuple(go(np.array(q.at) + np.array(q.aim))[0][0] - go(q.at)[0][0])) for q in m.lamps]
+    return replace(m, parts=parts, lamps=lamps)
 
 
 def main(argv=None):
@@ -80,6 +119,15 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0].startswith("--"):
         argv.insert(0, "city")
+    if "--without" in argv:
+        i = argv.index("--without")
+        LEFT_OUT[:] = argv[i + 1].split(",")
+        del argv[i:i + 2]
+    for k in POSE:
+        if "--" + k in argv:
+            i = argv.index("--" + k)
+            POSE[k] = tuple(float(q) for q in argv[i + 1].split(","))
+            del argv[i:i + 2]
     return S.main(argv)
 
 

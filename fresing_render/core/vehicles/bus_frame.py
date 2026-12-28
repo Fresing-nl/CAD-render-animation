@@ -62,6 +62,7 @@ class Band:
     widths: tuple
     glass: tuple = ()                   # the pane in it: from, to (metres above the road); () = a panel
     between: str = ""                   # another panel between the first and the last axle ("flap" = a luggage flap)
+    behind: str = ""                    # another one as the last bay before the rear ("louvre" = the engine's air)
     fill: bool = False                  # its bays follow doors and wheels, as on a city bus: every stretch in bays of ``widths[0]``, the last one takes what is over; the lowest band's joints lie under the windows' (half to one and a half as long), no post is left
 
 
@@ -84,6 +85,8 @@ class Level:
     standing: float = 0.0               # people standing for every metre inside
     tags: tuple = ()                    # "low" | "entry" | "high", "decks"
     fairing: float = 0.0                # the painted edge along both sides stands this much above the roof: what stands on the roof lies between them
+
+    belt: float = .685                  # the line between the skirt, in the second colour, and the side; 0 = the sides reach down in one piece
 
     @property
     def skirt(self) -> float:
@@ -215,7 +218,7 @@ class Shape(Module):
 FACTS = {
     "length": "metres along the bus: a bay, a door, a section of roof or floor, a bellows; front and rear: how deep they are", "z0": "a bay's lower edge above the road", "z1": "… its upper edge",
     "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency, sign (a sign behind it says where the bus goes)", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
-    "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "fairing": "the edge along both sides stands this much above the roof", "bands": "((from, to, glass from, glass to), …) of the side it meets",
+    "half": "half the bus's width", "skirt": "the side's lower edge", "belt": "the line between the skirt and the side above it, 0 = the sides reach down in one piece", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "fairing": "the edge along both sides stands this much above the roof", "bands": "((from, to, glass from, glass to), …) of the side it meets",
     "leaves": "a door's leaves: 1 or 2", "step": "the first step above the road", "clear": "a door's upper edge", "open": "is this door open", "floor_z": "the floor under it", "box": "a wheel arch: the box over the wheel inside begins this far from the middle, 0 = the floor lies above it", "stand": "a seat: how far below its platform the floor is, -1 = the bench sits on the box over a wheel", "ceiling": "the ceiling above that floor", "under": "the lower edge of the floor's box",
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",

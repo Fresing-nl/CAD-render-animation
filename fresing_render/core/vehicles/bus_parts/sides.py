@@ -18,8 +18,8 @@ def floor(b, v):
 
 
 def skirted(v):
-    """The side of a bus with a low belt: under the line runs a skirt of its own."""
-    return v.z0 <= v.skirt + .001 and v.z1 < 1.70
+    """The side of a bus with a low belt: under the line runs a skirt of its own. (Not on a bus whose sheets reach down in one piece: ``Level.belt`` 0.)"""
+    return v.z0 <= v.skirt + .001 and v.z1 < 1.70 and v.belt > 0
 
 
 def skirt(b, v, x0, x1):
@@ -37,7 +37,9 @@ def panel(flap):
         if flap and v.close:
             for x in (-.16, -L + .16):
                 b.sheet("FLAP HANDLE", "black", box(x + .07, x - .07, v.z0 + .16, v.z0 + .20, .018), .003, gap=0, r=.002, depth=.004)
-        if L > .9:
+        if v.z0 > v.skirt + .001:                                      # a strip between the flaps and the windows
+            b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
+        elif L > .9:
             z = v.z0 + .07
             for x, nm in ((-.26 if L > 2.0 else -L / 2, "side.L"), *(((-L + .26, "side_2.L"),) if L > 2.0 else ())):
                 b.lamp("SIDE MARKER", nm, "side_marker", (.095, .016, .032), (x, v.half + .001, z), (0, 1, 0), .005, "reflex_amber")
@@ -141,8 +143,8 @@ def driver_side(v):
     """Opposite the front door: the driver's window with its lower edge falling to the front, a sliding pane in it, a panel with a flap below."""
     b, L, z = Tile(v), v.length, max(1.15, v.driver_z + .85) + .03
     top = v.z1 - .24 if v.z1 - z < 1.75 else min(v.z1 - .2, v.driver_z + 1.95)
-    back = max(z + .15, min(1.32, z + .3))
-    low = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
+    back = max(z + .15, min(1.32, z + .3)) if v.belt > 0 else z + .012
+    low = LOW if v.z1 < 3.2 and z > LOW + .3 and v.belt > 0 else v.z0
     e = .022
     line = [(0, z - .012), (-.42, z - .004), (-L + .45, back - .012), (-L, back)] if b.near else [(0, z), (-L, back)]
     b.behind(0, -L, max(low - .02, v.z0 + .12), v.z1 + .02, [[(-e, z + .10), (-e, top), (-L + e, top), (-L + e, back + .05)]])
@@ -168,7 +170,7 @@ def driver_side(v):
     return b.done()
 
 
-BAY = ("length", "z0", "z1", "half", "skirt", "floor_z")
+BAY = ("length", "z0", "z1", "half", "skirt", "floor_z", "belt")
 PANE = ("length", "z0", "z1", "half", "glass", "pane")
 MODULES = (
     Side("panel", "Panel", panel(False), asks=BAY), Side("flap", "Luggage flap", panel(True), asks=BAY),
