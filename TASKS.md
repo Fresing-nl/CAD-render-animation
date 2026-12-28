@@ -956,6 +956,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec) | second AI | GPT-6 | **running (second AI)**; then the lead checks and queues | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec) | second AI | GPT-6 | **running (second AI)** – `task/0947-guide-says-what-it-does`; then the lead checks and queues | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec) | second AI | GPT-6 | open – after 0870d is on `main` | tasks/0943-what-the-second-ai-found-29-dec.md |
+| 0949a | **Examples are plain things: Model for 3D printing** (owner 29 Dec) | worker | Opus · Medium | open – after 0935 is on `main` (same files) | tasks/0949-examples-are-plain-things.md |
+| 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | open – after 0934 and 0920 are on `main` | tasks/0949-examples-are-plain-things.md |
 
 ## Done
 
