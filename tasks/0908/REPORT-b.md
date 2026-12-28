@@ -21,7 +21,10 @@ After his OK: `main` once more, one `[full run]`, queue – only when 0891b is o
   **On other machines, not mended:** forklift (0891b): the two step hangers hang 10 mm beside what holds them; scissor lift: two ladder rungs 8 mm beside the ladder's holder, railing posts 6 mm deep in the toe board. They stand in `KNOWN` there. The other five: nothing.
 - `tests/test_walker_underneath.py`: on the flat, 20, 35 and 45°, up, down and across: no cylinder, hose or joint of a leg lower than its leg.
 
-MEASURED
+**Measured** (web machine, 4 cores)
+- Triangles: 22 t Close-up 286,716 (limit 350,000), Normal 50,047 (60,000); walking one Close-up 349,523 – 477 under the limit, so the next detail there has to be paid for.
+- Smooth surfaces, Close-up: 22 t counterweight, hood, cab, tanks, tool box, doors, deck 0, only the rubber deep in the gaps; walking one 0, one faint line on the cab's grab rail as before. Edges of 10 mm need ten steps in the round, four showed.
+- Tests: fittings 10, walker underneath 8, walker look 31, excavator 22, frame 111, joints 30, joints tester 19, stand 26, tools 242, wear 5, pieces 13, loads 7, vehicles found 6 passed. `test_machine_looks.py`: 9 pass, 1 fails by 2.4 mm at the forklift's wheel arch as in rounds 1 and 2 (older state of 0891b here).
 
 **Open:** choices still to come for excavators (0908c, d): kinds of counterweight, exhaust, lamps, cameras, tank steps, extinguisher; paint schemes and own logo by 0883k.
 
