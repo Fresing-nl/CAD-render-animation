@@ -1689,8 +1689,12 @@ def _carry_over(context, st) -> dict:
         soil.carry_over(scene, ob_old, ob_new)
         from . import drive                      # task 0846c: what drives along a path drives on in the new revision
         drive.carry_over(scene, ob_old, ob_new)
+        from . import vehicle_combos             # task 0884c: … and stays coupled
+        vehicle_combos.carry_over(scene, ob_old, ob_new)
         from . import moving_water               # task 0862b: what moves the water goes on moving it
         moving_water.carry_over(scene, ob_old, ob_new)
+        from . import ground_cut                 # task 0869b
+        ground_cut.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)

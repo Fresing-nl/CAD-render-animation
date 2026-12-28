@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.693"
+__version__ = "0.2.697"
 
 _modules = []
 
@@ -183,6 +183,8 @@ def register():
     vehicle_tyres.register()                 # task 0847e: its tyres squash (after a ride)
     from .blender import vehicle_drive
     vehicle_drive.register()                 # task 0847g: its wheels turn and steer on a drive (after the ride's hook)
+    from .blender import vehicle_combos
+    vehicle_combos.register()                # task 0884c: what hangs behind it comes along (the last hook of a drive)
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import ops_parts, parts_arrows
@@ -324,6 +326,8 @@ def register():
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
+    from .blender import ground_cut
+    ground_cut.register()                    # task 0869b: the look into the ground follows new tiles and a changed terrain
     from .blender import maker_scatter_view
     maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
@@ -627,6 +631,8 @@ def unregister():
     ops_ground_drag.unregister()             # task 0797
     from .blender import soil
     soil.unregister()                        # task 0861b
+    from .blender import ground_cut
+    ground_cut.unregister()                  # task 0869b
     from .blender import ops_parts, parts_arrows
     parts_arrows.unregister()                # task 0859b
     ops_parts.unregister()
@@ -637,6 +643,8 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import vehicle_combos
+    vehicle_combos.unregister()              # task 0884c
     from .blender import vehicle_drive
     vehicle_drive.unregister()               # task 0847g
     from .blender import vehicle_ride

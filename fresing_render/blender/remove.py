@@ -262,7 +262,7 @@ def plan(scene, objs) -> dict:
         for b, blk in enumerate(anim.blocks):
             if _step_goes(blk, j_gone, cyl, mech, uids):
                 steps.append((a, b))
-            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids):
+            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids or blk.far_uid in uids):
                 loses.append(f"Camera step '{blk.name or anim.name}' looked at or rode on it: pick its part again")
     out["_steps"], out["steps"] = steps, len(steps)
     return out
@@ -383,6 +383,8 @@ def _take_off_items(scene, p: dict) -> None:
     if p.get("_soil"):
         from . import soil
         soil.changed(scene)
+    from . import ground_cut                                 # task 0869b: its digging part or its cable may be gone
+    ground_cut.changed(scene)
     decals = [bpy.data.objects[n] for n in p.get("_decals", ()) if n in bpy.data.objects]
     if decals:
         bpy.data.batch_remove(decals)

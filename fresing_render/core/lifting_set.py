@@ -35,8 +35,8 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   chain, with its own choices ``hitch`` (choke / basket), ``wraps`` (1 / 2), ``turn`` and ``choke_at`` (degrees),
   ``pads`` (yes / no). Its keys ``part`` and ``spot`` (the part's uid and the spot, world m) live **only in a solving
   copy** (``blender/lifting_wrap.filled``): the load's own set and a set saved to the library never carry them – the
-  spot is the project's (``FRLiftWrap``). A set with both lift points and ends round a part, and an end round a part
-  below a spreader, are refused for now (``wrap_refusals``).
+  spot is the project's (``FRLiftWrap``). A set may have lift points and ends round a part together (task 0656a), to
+  one hook or below one spreader; what is not hung is refused (``wrap_refusals``).
 * **A basket across two padeyes** (task 0655e, format 1.1 – only an addition): a round sling or web sling right above an
   end round a part whose ``hitch`` is basket may hang from TWO bottom padeyes of one spreader – two links in, each with
   its end of the sling as ``in`` (0 / 1), straight from the padeyes or through a shackle of its own each. It is ONE
@@ -105,7 +105,6 @@ END_KINDS = ("lift_point", ROUND_PART)
 WRAP_SLINGS = ("round_sling", WEB_SLING, "chain")    # what goes round a part (no wire rope for now)
 HITCHES = ("choke", "basket")
 # Task 0604b (owner's answers of 11 Dec 1 and 2): what the canvas, the window and the solver refuse, in one wording.
-MIXED_ENDS = "Use lift points or slings round a part in one set, not both – for now."
 WRAP_UNDER_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
 # ^ task 0655b: no longer said – slings round a part may hang from a spreader's padeyes (W4); kept for older callers
 ROUND_PART_IS_END = "Round a part is an end: nothing hangs below it."
@@ -440,16 +439,14 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
 
 
 def wrap_refusals(graph, groups=None, lookup=None) -> list[str]:
-    """Task 0604b (the owner's answers of 11 Dec 1 and 2): a set that mixes lift points and ends round a part is
-    refused for now, in the same words on the canvas (``gear_layout.decide``), in the window and here (``problems``
-    with ``solving``). Task 0655b: ends round a part may hang from a spreader's padeyes – only what W4 does not hang is
-    refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under it and some not). Task 0655c:
+    """What a set with ends round a part cannot do yet, in the same words on the canvas (``gear_layout.decide``), in the
+    window and here (``problems`` with ``solving``). Task 0655b: ends round a part may hang from a spreader's padeyes –
+    only what W4 does not hang is refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under
+    it and some not). Task 0656a: lift points beside them are fine and count in those two rules. Task 0655c:
     ``lookup`` reads a spreader kept in the project (0607), else the library's."""
     g = flatten(graph, groups)
     kinds = {n.get("kind") for n in g.nodes}
     out = []
-    if "lift_point" in kinds and ROUND_PART in kinds:
-        out.append(MIXED_ENDS)
     if ROUND_PART in kinds and "spreader" in kinds:
         from . import lifting_wrap as LW                # imports this module: here, not at the top
         try:

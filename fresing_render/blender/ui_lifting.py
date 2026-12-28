@@ -533,7 +533,7 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             from . import lifting_rig as RG
             n = len(RG.wrap_ends(ld))                   # task 0604e: slings round a part instead of lift points
             header_status(self.layout, plural(n, "sling") if n and not ld.points else    # ('2 slings': 14 letters)
-                          plural(len(ld.points), "lift point"))
+                          plural(RG.supports(ld), "support") if n else plural(len(ld.points), "lift point"))
 
     def draw(self, context):
         from . import lifting_rig as RG
@@ -579,8 +579,12 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             n = len(GP.numbered(gset))
             nw = len(RG.wrap_ends(ld))
             what = plural(nw, "sling") + " round a part" if nw and not n else plural(n, "lift point")
+            if nw and n:                           # task 0656a: both in one set
+                what += " + " + plural(nw, "sling")
             row.label(text=f"Set of the Lifting gear window · {what}", icon="NODETREE")
             row.operator("fresing.gear_stop", text="", icon="X")
+            if nw and n and nw + n >= 3 and RG.spreader_of(ld) is None:
+                split_props(layout).prop(ld, "leg_mode", text="3 / 4 legs")
         else:
             for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
                                            ("fresing.lifting_shackle", "Shackles", ld.shackle, "picked when hung"),
@@ -648,6 +652,8 @@ def _draw_hang(layout, context, scene, ld):
             row.operator("fresing.lifting_leg_go", text="", icon="VIEWZOOM").leg = lg.get("sling", lg["name"])
     for p in r["problems"]:
         wrap(layout, context, p, icon="ERROR", alert=True)
+    if r.get("off_level"):                         # task 0656a: allowed, said with the length that would level it
+        wrap(layout, context, r["off_level"], icon=STATUS_ICON[core.AMBER])
     for n in r["notes"]:
         wrap(layout, context, n, icon="INFO")
     gap(layout)
