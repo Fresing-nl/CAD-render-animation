@@ -91,6 +91,7 @@ def turned(deg):
 def pay(b, v, z):
     """Where one pays or checks in: a small screen towards the door, a printer under it."""
     b.block("TICKET MACHINE", "shell_dark", (.20, .13, .24), (-.40, .20, z + .90), .02, v.pick(2, 0, 0))
+    b.rail("TICKET MACHINE ARM", "shell_dark", [(-.40, .24, z + .74), (-.02, .30, z + .74)], .022, v.pick(12, 4, 0))
     if v.close:
         b.block("TICKET MACHINE", "shell_dark", (.22, .10, .05), (-.40, .22, z + .75), .015, 2)
         b.block("DISPLAY", "screen_blue", (.15, .004, .10), (-.40, .133, z + .945), .001, 1), b.block("DISPLAY", "screen_white", (.13, .003, .022), (-.40, .131, z + .965), 0, 0)
@@ -107,7 +108,7 @@ def closed(b, v, z, top):
     door = [(-.62, z + .10), (-1.50, z + .10), (-1.50, z + .96), (-.70, z + .96), (-.62, z + .88)]
     b.add(plate("CAB DOOR PANEL", "panel_light", door, SIDE, y - .014, y + .014) if v.near else rbox("CAB DOOR PANEL", "panel_light", (.88, .028, .86), (-1.06, y, z + .53), 0, 0))
     glass = [(-.72, z + .98), (-1.50, z + .98), (-1.50, z + 1.62), (-1.02, z + 1.62), (-.82, z + 1.45)]
-    b.add(plate("CAB DOOR GLASS", "clear", rounded(glass, .04, v.pick(4, 1, 1)), SIDE, y - .005, y + .005))
+    b.add(plate("CAB DOOR GLASS", "pane", rounded(glass, .04, v.pick(4, 1, 1)), SIDE, y - .005, y + .005))
     b.rail("CAB POST", "rail_yellow", [(xb, y, v.floor_z), (xb, y, top)], .018, v.pick(14, 5, 0))
     if v.close:
         b.rail("CAB DOOR RAIL", "alu", [(-.70, y, z + .975), (-1.50, y, z + .975)], .012, 8)

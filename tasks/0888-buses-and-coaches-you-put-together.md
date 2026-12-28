@@ -151,6 +151,23 @@ The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and wi
 
 Seats in four kinds (city shell, regional, coach with belts and headrests, old bench) in rows by length and doors; poles, straps and buttons; places for wheelchairs and prams; driver's place with dashboard, wheel, screen and cab door; ticket reader; screens for the next stop; coach: racks, tables, toilet, kitchen, stairs, curtains; floor, ceiling and light strips, lit at dusk. **People:** the app's own persons (0155), empty, some, half, full, seated and standing, driver alone. Everything by the four levels; one seat is one mesh.
 
+## Report 0888e (28 Dec 2026)
+
+**State:** built; pictures with the owner (`tasks/0888_page/e/index.html`, written by its `make.py`). Not queued. After his OK: `[full run]`, report push, queue.
+
+**What there is now.** All eight buses have their inside: four kinds of seats, driver's place with cab, poles, rails, straps, stop buttons, card readers, next-stop screens, the wheelchair and pram place, door panes, racks, curtains,
+steps, stairs; in a coach toilet, kitchen and a table with four seats. People: nobody, driver alone, some, half, full; seated, standing and driving, out of the app's own persons. The outside is still a's plain one (b, c, d).
+
+**Triangles, full of people** (Close-up / Normal; Traffic at most 5,800): city 212,000 / 38,000, articulated 282,000 / 51,000, double-deck coach 370,000 / 59,900, double-deck city 322,000 / 57,000.
+**For d:** the two double-deckers are almost at the 60,000 of Normal before the real outside is on them: either more is allowed for two decks or the people get simpler there.
+
+**Also changed:** in `blender/vehicles.py` every vehicle glass but `clear` and `smoke` is now right when seen from its back (before: windows nearly black from inside). This touches cars, vans and trucks too.
+**For b, c, d:** `bus_inside/plain.py` is gone; in a merge take the deletion.
+
+**Tests:** new `tests/test_bus_inside.py` (31); all bus tests green on the 4-core web machine. GitHub run 52323495666 (before the ticket machine's arm and the clearer cab and door panes): everything green but two suite jobs (50, 85), stopped at
+15 minutes while fetching the code, no test failed. **Still simple:** faces and hair (the app's own persons), the lamp pattern on the ceiling strips.
+**Model:** Opus, Medium: right.
+
 # 0888f – What moves
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and 0884b on `main` · **Area:** `core/vehicles/bus_moves.py`, additions to 0884j's list of ready moves, tour, PC check, guide

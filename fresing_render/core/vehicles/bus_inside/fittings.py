@@ -83,7 +83,7 @@ def shield(v):
     if not b.near:
         return b.done()
     low, high = z + .10, z + min(1.52, v.ceiling - .35)
-    b.add(plate("DOOR SHIELD", "panel_light", rounded([(y0 + .02, low), (y1, low), (y1, z + .70), (y0 + .02, z + .70)], .02, v.pick(3, 1, 0)), FRONT, -.009, .009), plate("DOOR SHIELD GLASS", "clear", rounded([(y0 + .02, z + .715), (y1, z + .715), (y1, high), (y0 + .02, high)], .03, v.pick(4, 1, 0)), FRONT, -.004, .004))
+    b.add(plate("DOOR SHIELD", "panel_light", rounded([(y0 + .02, low), (y1, low), (y1, z + .70), (y0 + .02, z + .70)], .02, v.pick(3, 1, 0)), FRONT, -.009, .009), plate("DOOR SHIELD GLASS", "pane", rounded([(y0 + .02, z + .715), (y1, z + .715), (y1, high), (y0 + .02, high)], .03, v.pick(4, 1, 0)), FRONT, -.004, .004))
     b.rail("GRAB BAR", "rail_yellow" if v.style != "old" else "chrome", [(0, y0, z + .72), (0, y0, high - .04), (0, y0 + .05, high + .012), (0, y1, high + .012)], .014, v.pick(10, 4, 0))
     return b.done()
 
