@@ -1138,7 +1138,8 @@ def _wrap_results(scene, h, used, load) -> dict:
         wll = float(r.wll) if r is not None else 0.0
         mine = [lg for lg in h.legs if owner.get(lg.name) is path]
         plan = CW.planned_by(carried, path.hitch, mass, len(res.paths), max((lg.angle for lg in mine), default=0.0),
-                             used.get("spreader") is not None, MODES[load.leg_mode])   # task 0812: two carry
+                             used.get("spreader") is not None, MODES[load.leg_mode],   # task 0812: two carry
+                             CW.steepest_choke(h.legs, owner))
         if mx is not None:                               # (counted by supports, lift points too)
             plan = mx.planned[path.name] / core.G
         use = plan / wll if wll > 0 else None

@@ -278,10 +278,11 @@ def forget_live() -> None:
 # ---------------------------------------------------------------------------------------------------------------------
 # propose the steps
 
-def load_bottom(load) -> float | None:
-    """The lowest point of the load (world z, m), hanging still (task 0803b)."""
+def load_bottom(load, shown: bool = False) -> float | None:
+    """The lowest point of the load (world z, m), hanging still (task 0803b). ``shown``: as it is in the picture – at the
+    start and the end of a proposed lift it stands (task 0852m)."""
     from . import lifting_rig as RG
-    K = Matrix(RG.to_still(load).tolist())
+    K = Matrix() if shown else Matrix(RG.to_still(load).tolist())
     lows = []
     for ob in lifting.load_parts(load):
         M = K @ logic.world(ob)                # task 0381a: hidden parts too

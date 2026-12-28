@@ -1007,7 +1007,7 @@ def lifting_path(ctx):
             _check(r["use"] >= e["use"] - 1e-6,
                    f"{r['title']}: the search found {r['use']:.3f}, frame by frame {e['use']:.3f}")
     scene.frame_set(int(out["frames"][1]))
-    _check(abs(LP.load_bottom(ld) - pt[2]) < 0.02, "the skid does not end on the set-down point")
+    _check(abs(LP.load_bottom(ld, shown=True) - pt[2]) < 0.02, "the skid does not end on the set-down point")
     c1 = next(r for r in out["rows"] if r["id"] == "C1")
     _check(LP.go_to(scene, "C1") is not None and scene.frame_current == int(c1["t"]), "Go there did not go there")
     L.data_box = True
