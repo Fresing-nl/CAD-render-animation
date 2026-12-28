@@ -593,8 +593,8 @@ UP, OFF = "Tool up", "Drives off"                          # the stretches the r
 
 PAST = 2.2                                                 # m the guide still goes on in the slot once the cables' ends are out of it
 SEEN = 3.4                                                 # m of the way with which the film shows them come out
+RISES = 0.065                                              # m the tool comes up per metre driven before a turn on the spot
 STEEP = 0.15                                               # … and at most, where there is little room
-RISES = 0.065                                               # m the tool comes up per metre driven before a turn on the spot
 SINKS_IN = 0.065                                           # … and goes in per metre: the guide behind it stands on the slot's bottom all the way
 
 
