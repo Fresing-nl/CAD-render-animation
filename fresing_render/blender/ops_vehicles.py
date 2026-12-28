@@ -121,10 +121,26 @@ def _dirt_set(_self, v):
         ready()
 
 
+COLOURS = {"c1": "Colour 1", "c2": "Colour 2", "c3": "Colour 3", "vessel": "Its colour", "second": "Its second colour", "works": "The working part's colour"}
+
+
+def _name_get(_self):
+    return str((page().sp.get("paint") or {}).get("kit") or "") if page() is not None else ""
+
+
+def _name_set(_self, t):
+    if page() is not None:
+        page().logo(t.strip()[:40])
+        ready()
+
+
 def _colour(which: str):
     def get(_self):
         p = page()
         c = (p.sp.get("paint") or {}).get(which) if p else None
+        if p and not c and which in ("vessel", "second", "works"):           # not chosen: what it shows then
+            n = paint.numbers(p.sp)
+            return tuple(v - 1 for v in n["cs"]) if which == "second" and paint.given(n["cs"]) else n["b"]
         return paint.linear(c or "RAL 9010")
 
     def put(_self, v):
@@ -362,11 +378,20 @@ class FRESING_OT_veh_paint(_Page, bpy.types.Operator):
     which: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     colour: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     kit: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    ready: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    logo: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    where: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
         if properties.colour:
             return f"Paints it in {properties.colour}"
+        if properties.ready:
+            return "Paints cab, frame and body in these colours together. Every colour can be changed after that"
+        if properties.logo:
+            return "Takes the logo and the name off" if properties.logo == NO_LOGO else "Puts this brand kit's logo on. The paint stays as it is"
+        if properties.where:
+            return "Puts the logo or the name here too, or takes it off here"
         if properties.kit:
             return "Paints it in this brand kit's two colours, with its logo on both sides"
         return f"{paint.SCHEMES[properties.scheme][0]}. The colours are below" if properties.scheme in paint.SCHEMES else cls.__doc__
@@ -377,11 +402,20 @@ class FRESING_OT_veh_paint(_Page, bpy.types.Operator):
             k = next((k for k in kits() if k.name == self.kit), None)
             if k is not None:
                 p.paint({"scheme": "company", "c1": PG.colour_of(k.color1) or "RAL 9016", "c2": PG.colour_of(k.color2) or "RAL 5010", "kit": k.name})
+        elif self.ready:
+            p.take_ready(self.ready)
+        elif self.logo:
+            p.logo("" if self.logo == NO_LOGO else self.logo)
+        elif self.where:
+            p.logo_on(self.where)
         elif self.colour:
             p.colour(self.which or "c1", self.colour)
         elif self.scheme in paint.SCHEMES:
             p.scheme(self.scheme)
         return self.done()
+
+
+NO_LOGO = "-"
 
 
 def kits() -> list:
@@ -438,6 +472,29 @@ class FRESING_MT_veh_kits(bpy.types.Menu):
         got = kits()
         for k in got:
             self.layout.operator("fresing.veh_paint", text=k.name).kit = k.name
+        if not got:
+            self.layout.label(text="No brand kit yet: make one in 6 Animation > Product video")
+
+
+class FRESING_MT_veh_ready(bpy.types.Menu):
+    bl_label = "Ready paints"
+    bl_description = "Colours for cab, frame and body that go together"
+
+    def draw(self, context):
+        p = page()
+        for r in p.ready() if p is not None else ():
+            self.layout.operator("fresing.veh_paint", text=r.label).ready = r.id
+
+
+class FRESING_MT_veh_logos(bpy.types.Menu):
+    bl_label = "Logo"
+    bl_description = "The logo of one of your brand kits on this vehicle, in any paint"
+
+    def draw(self, context):
+        self.layout.operator("fresing.veh_paint", text="None").logo = NO_LOGO
+        got = kits()
+        for k in got:
+            self.layout.operator("fresing.veh_paint", text=k.name).logo = k.name
         if not got:
             self.layout.label(text="No brand kit yet: make one in 6 Animation > Product video")
 
@@ -838,7 +895,7 @@ def told(scene) -> str:
     return f"{plural(len(B.vehicles(scene)), 'vehicle')}, one with its hazard lamps on, one changed by hand"
 
 CLASSES = (FRESING_OT_veh_page, FRESING_OT_veh_pick, FRESING_OT_veh_set, FRESING_OT_veh_lock, FRESING_OT_veh_random,
-           FRESING_OT_veh_paint, FRESING_MT_veh_options, FRESING_MT_veh_colours, FRESING_MT_veh_kits, FRESING_MT_veh_lamps,
+           FRESING_OT_veh_paint, FRESING_MT_veh_options, FRESING_MT_veh_colours, FRESING_MT_veh_kits, FRESING_MT_veh_ready, FRESING_MT_veh_logos, FRESING_MT_veh_lamps,
            FRESING_OT_veh_another, FRESING_OT_veh_newest, FRESING_OT_veh_state, FRESING_OT_veh_remove, FRESING_OT_veh_swap_quay,
            FRESING_OT_veh_many, FRESING_OT_veh_shuffle, FRESING_OT_veh_set_select, FRESING_OT_veh_set_remove)
 
@@ -847,17 +904,18 @@ def register() -> None:
     WM = bpy.types.WindowManager
     WM.fr_v_dirt = FloatProperty(name="Dirt", min=0.0, max=100.0, precision=0, subtype="PERCENTAGE", get=_dirt_get, set=_dirt_set,
                                  description="How dirty it is: 0 = just washed, 25 = as most on the road, 100 = off a building site")
-    for i, w in enumerate(("c1", "c2", "c3")):
+    WM.fr_v_name = StringProperty(name="Name", get=_name_get, set=_name_set, description="A name or a brand kit's name: the kit's logo, or these letters, go on the vehicle")
+    for w, label in COLOURS.items():
         get, put, text, typed = _colour(w)
-        setattr(WM, f"fr_v_{w}", FloatVectorProperty(name=f"Colour {i + 1}", size=3, subtype="COLOR", min=0.0, max=1.0, get=get, set=put,
+        setattr(WM, f"fr_v_{w}", FloatVectorProperty(name=label, size=3, subtype="COLOR", min=0.0, max=1.0, get=get, set=put,
                                                      description="Any colour you like. Click it to pick one"))
-        setattr(WM, f"fr_v_{w}_ral", StringProperty(name=f"RAL {i + 1}", get=text, set=typed,
+        setattr(WM, f"fr_v_{w}_ral", StringProperty(name=f"{label}, RAL", get=text, set=typed,
                                                     description="Type a RAL number, such as 5010, or a colour as #1A2B3C"))
 
 
 def unregister() -> None:
     PAGE["page"] = None
-    for name in ("fr_v_dirt", *(f"fr_v_c{i}{e}" for i in (1, 2, 3) for e in ("", "_ral")), *NUMBERS):
+    for name in ("fr_v_dirt", "fr_v_name", *(f"fr_v_{w}{e}" for w in COLOURS for e in ("", "_ral")), *NUMBERS):
         try:
             delattr(bpy.types.WindowManager, name)
         except AttributeError:
