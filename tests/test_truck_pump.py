@@ -92,14 +92,14 @@ def test_a_wall_and_a_roof_are_kept_clear_of():
             assert u[1] + (w[1] - u[1]) * (15 - u[0]) / (w[0] - u[0]) + s.frame_z > 9.0
 
 
-@pytest.mark.parametrize("pose", ["legs", "unfold", "work", "low", "far", "point"])
-@pytest.mark.parametrize("size", list(PA.SIZES))
-def test_every_ready_pose_can_be_taken(size, pose):
-    sp = truck(size, pose=pose)
-    v = F.FRAME.layout(sp).body_values()
-    st = CP.of(v)
-    assert not st.why, st.why
-    assert len(st.down) == 4
+@pytest.mark.parametrize("size,fold", ALL)
+def test_every_ready_pose_can_be_taken(size, fold):
+    for legs in ("swing", "curve"):
+        for support in ("full", "left", "right"):
+            for pose in ("legs", "unfold", "work", "low", "far", "point"):
+                st = CP.stance(size, fold, legs, support, pose, 3.0, None, None, None, None, None, 3.05, 1.06, .12)
+                assert not st.why, (legs, support, pose, st.why)
+                assert len(st.down) == 4
 
 
 def test_narrow_support_reaches_over_its_own_side_only():

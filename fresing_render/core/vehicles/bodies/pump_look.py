@@ -101,7 +101,9 @@ class Boom:
         return min(float(self.a.wide[k]) if k < self.a.n - 1 else w, w - .036)
 
     def lane(self, k):
-        return PA.LANES[k % 2] if k < self.a.n - 1 else -.62
+        if k == self.a.n - 1:
+            return -.62
+        return PA.LANES[k % 2] - (.08 if k == self.a.n - 2 and k % 2 == 0 and self.a.fold == "both" else 0.0)                # (there it lies right under the first one's)
 
     # ------------------------------------------------------------------ plates across the arm's plane
     def slab(self, name, mat, cs, y0, y1, holes=(), both=False, angle=35):

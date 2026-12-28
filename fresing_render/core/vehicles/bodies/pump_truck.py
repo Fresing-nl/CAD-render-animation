@@ -191,6 +191,9 @@ def legs(b: Works, v, size, fold, make, share, down):
                 b.lathe("LEG PIN", "steel", [(0, .36), (.065, .36), (.065, .985), (.085, .985), (.085, 1.005), (0, 1.005)], (d, s * PS.HINGE_Y, 0), "z", 20)
 
 
+PANEL_FROM = PS.FRONT_JACK[0] + .79                                             # the field on the front leg's panel begins here
+
+
 def box_leg(b, g, hf, foot, side, out, dn, fz):
     """The front box that swings out, two beams sliding out of it, the jack at the end."""
     s, y = g.side, g.hinge[1]
@@ -206,7 +209,7 @@ def box_leg(b, g, hf, foot, side, out, dn, fz):
         b.box("LEG BOX COLLAR", "body", (d0 - .006, d0 + .10), tuple(sorted((y + q * .149, y + q * .163))), (z0 - .013, z1 + .013), .004)
     yy = y + s * .150                                                           # a deep panel along its side, pointed in front
     o = [(d0 + .04, .60), (d0 + .22, .30), (d0 + .75, .24), (hf - .16, .20), (hf - .16, 1.0), (d0 + .60, 1.0), (d0 + .04, .93)]
-    side_panel(b, o, yy, s, (d0 + .62, hf - .16), "front")
+    side_panel(b, o, yy, s, (PANEL_FROM, hf - .16), "front")
     far = g.out / 2
     with b.move("outrigger_beam_1" + side, (d0, y, .7), "slide", (far, 0, 0), out):
         b.sheet("LEG BEAM", "body", rounded(rect(y - .126, z0 + .024, y + .126, z1 - .024, 0), .016, n), "front", d0 - .025, hf - .32)
@@ -276,13 +279,13 @@ def curved(b, g, size, fold, name, foot, out, dn, fz):
         jack(b, g, dn, fz, foot, .86)
     # the guide it slides in, held on the frame
     for half, mat in ((.175, "body"),):
-        for z in ((z0 - .028, z0 - .006), (z1 + .006, z1 + .028)):
+        for z in ((z0 - .040, z0 - .015), (z1 + .015, z1 + .040)):
             b.sheet("LEG GUIDE", mat, arc(first + .055, first + .28, half), "top", *z)
         for h in (.150, -.166):
             t = np.linspace(first + .055, first + .28, max(3, n // 3))
             ring = lambda r: [(C[0] - r * math.cos(k), s * (C[1] - r * math.sin(k))) for k in t]                  # noqa: E731, B023
             o = ring(R + h) + ring(R + h + .016)[::-1]
-            b.sheet("LEG GUIDE", mat, o if s < 0 else o[::-1], "top", z0 - .008, z1 + .008)
+            b.sheet("LEG GUIDE", mat, o if s < 0 else o[::-1], "top", z0 - .016, z1 + .016)
 
 
 # --------------------------------------------------------------------------------------------- what lies between

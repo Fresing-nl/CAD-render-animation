@@ -75,7 +75,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         every += here
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
         places += [[*_moved(q, p), s.key, list(p.at)] for q in m.get("places", ())]
-        for q in p.module.spots(p.v) if p.module.spots is not None else ():
+        for q in p.module.spots(p.v.at("near", split)) if p.module.spots is not None else ():
             spots.append(asdict(replace(q.moved(p.turn, p.at), node=p.prefix + q.node + p.tag if split and q.node != "body" else p.node if split else "body")))
         if isinstance(p, Turned):                                      # a wheel pair that steers: its parts are called after its node
             doors.update({inner_name(p, k): {**d, "pivot": list(on(p, d["pivot"])), "on": inner_on(p, k, d.get("on", ""))} for k, d in m["doors"].items()})

@@ -30,7 +30,9 @@ def item(text: str) -> tuple:
     pick = {k: said.pop(k) for k in ("ready", "kit", "at", "as", "dirt") if k in said}
     wish = {"design": "truck_site", **truck, "body": words[0], **{k: v.split(",") if k in ("left", "right", "roof") else v for k, v in said.items() if k in TRUCK}}
     pt = {k: v.replace("_", " ") for k, v in said.items() if k in ("scheme", "c1", "c2", "c3", "name", "number", "finish", "wear", *paint.PARTS)}
-    wish.update({"body_" + k: float(v) if re.fullmatch(r"-?[\d.]+", v) else v for k, v in said.items() if k not in TRUCK and k not in pt})
+    from fresing_render.core.vehicles import truck_frame
+    texts = {f.id for f in truck_frame.module("body", words[0]).fields if f.sort == "one"}
+    wish.update({"body_" + k: float(v) if re.fullmatch(r"-?[\d.]+", v) and k not in texts else v for k, v in said.items() if k not in TRUCK and k not in pt})
     if "ready" in pick:
         from fresing_render.core import vehicles as V
         p = page.Page(V.change(V.new("truck", design=wish["design"]), body=words[0]))

@@ -827,7 +827,8 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
             rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else None, *where) for s in ((None,) if what == "rear" else (1, -1))]
     want = pt.get("logo_at") or ("side",)
     want = (want,) if isinstance(want, str) else tuple(want)
-    _on_spots(scene, root, img, aspect, size, [Spot(**q) for q in meta.get("spots", ())], want, meta["pivots"])
+    named = img.name.startswith("FR vehicle name ")
+    _on_spots(scene, root, lambda on: _company_picture(str(pt["kit"]), _name_colour(sp, pt, on)) if on and named else img, size, [Spot(**q) for q in meta.get("spots", ())], want, meta["pivots"])
     for what, side, x, z, w, h, y, *where in rows:
         if what not in want or what == "drum":
             continue
@@ -844,20 +845,22 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
         ob.parent, ob.location = carrier, at
 
 
-def _name_colour(sp, pt) -> str:
-    """The colour of a name that has no picture: the company's second one; in another paint one that can be read on its sides."""
+def _name_colour(sp, pt, on: str = "") -> str:
+    """The colour of a name that has no picture: the company's second one; in another paint one that can be read on its sides – or on the colour ``on`` (``Spot.ground``)."""
     if pt.get("scheme", "white") == "company":
         return pt.get("c2") or "RAL 5010"
     n = paint.numbers({**sp, "dirt": 0.0})
     ground = [c - 1 for c in n["cv"]] if paint.given(n["cv"]) else n["b"]
-    if sp.get("body_drum_look") == "steel":
+    if on:
+        ground = [c - 1 for c in n[on]] if on[0] == "c" and len(on) > 1 and paint.given(n[on]) else n["b"] if len(on) > 1 else n[on]
+    elif sp.get("body_drum_look") == "steel":
         ground = (.45, .45, .45)
     got = paint.ink(ground, n["c"], n["a"])
     return "#" + "".join(f"{round(255 * min(1, 12.92 * c if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055)):02X}" for c in got)
 
 
-def _on_spots(scene, root, img, aspect, size, rows, want, pivots) -> None:
-    """The logo where a shape names a place for it: it goes with the part it is on."""
+def _on_spots(scene, root, picture, size, rows, want, pivots) -> None:
+    """The logo where a shape names a place for it: it goes with the part it is on. ``picture(ground)`` = the logo, or the name in a colour for that ground."""
     if "side" in want:
         want = (*want, "drum")
     last = min((s.at[0] for s in rows if s.on == "flaps"), default=0.0) + .05                       # only behind the last wheels
@@ -869,7 +872,8 @@ def _on_spots(scene, root, img, aspect, size, rows, want, pivots) -> None:
         if on is None:
             on, mid = by["body"], (0.0, 0.0, 0.0)
         s = Spot(**{**asdict(s), "at": tuple(a - b for a, b in zip(s.at, mid))})
-        w, h = fits(s, aspect, size)
+        img = picture(s.ground)
+        w, h = fits(s, img.size[0] / max(1, img.size[1]), size)
         key = f"{img.name} {asdict(s)} {w:.3f}"
         me = next((m for m in bpy.data.meshes if m.get(LOGO) == key), None)
         if me is None:

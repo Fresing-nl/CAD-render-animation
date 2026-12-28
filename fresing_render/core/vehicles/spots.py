@@ -23,13 +23,14 @@ class Spot:
     h: float
     form: tuple = ("flat",)             # ("round", radius) about an axis along ``right`` · ("dish", radius, depth) a tank's end
     node: str = "body"
+    ground: str = ""                    # on which colour it stands, a name of ``paint.numbers``: a name without a picture is written so that it can be read there ("" = as on the drum or the sides)
 
     def moved(self, turn, at) -> "Spot":
         """Where the module stands on the vehicle: ``turn`` = (1 or -1, 1 or -1) along x and y. On the other side one reads the other way."""
         t = np.array([*turn, 1.0])
         flip = 1.0 if turn[0] * turn[1] > 0 else -1.0
         f = lambda q, k=1.0: tuple(round(float(c), 5) for c in np.asarray(q, float) * t * k)                       # noqa: E731
-        return Spot(self.on, tuple(round(a + float(b), 5) for a, b in zip(f(self.at), at)), f(self.right, flip), f(self.up), self.w, self.h, self.form, self.node)
+        return Spot(self.on, tuple(round(a + float(b), 5) for a, b in zip(f(self.at), at)), f(self.right, flip), f(self.up), self.w, self.h, self.form, self.node, self.ground)
 
 
 def fits(s: Spot, aspect: float, size: float = 1.0) -> tuple:

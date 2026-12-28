@@ -56,10 +56,7 @@ def spec(text):
     sizes = V.field_of(sp, "cab").ids()
     if truck.get("cab") not in sizes:
         truck["cab"] = next((s for s in ("day", "short_day", *sizes) if s in sizes))
-    sp, said = V.change_said(sp, body=body, **truck)
-    if own:
-        sp, more = V.change_said(sp, **own)
-        said = [*said, *more]
+    sp, said = V.change_said(sp, body=body, **truck, **own)
     for k, x in {"body": body, **own}.items():
         if sp.get(k) != x:
             print(f"  note: {k} wished {x}, is {sp.get(k)}: {said}")

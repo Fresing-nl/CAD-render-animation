@@ -7,7 +7,7 @@ Where what is: ``pump_arm`` the arm's numbers · ``pump_stand`` the legs' and wh
 from __future__ import annotations
 
 import functools
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..paint import Ready
 from ..spec import Field, Number, Option
@@ -61,17 +61,24 @@ def stance(size, fold, make, support, pose, hose, turn, far, high, wall_at, wall
     if pose == "legs":
         return Stance(site, zero, out, ALL)
     if pose == "unfold":
-        q = [88.0, 118.0, *(34.0 for _ in range(a.n - 2))]
-        p = R.Pose(turn, tuple(q), 0.0)
-        why = R.allowed(site, turn) or R.clear(site, p)
+        why = R.allowed(site, turn)
+        for b_, c_ in () if why else ((118, 34), (118, 60), (118, 90), (150, 60), (118, 12), (150, 12), (118, 0)):          # (a rolled one has less room inside)
+            p = R.Pose(turn, (88.0, float(b_), *(float(c_) * (.8 ** k) for k in range(a.n - 2))), 0.0)
+            why = R.clear(site, p)
+            if not why:
+                break
         return Stance(site, p if not why else zero, out, ALL, "" if not why else why if why[0].isupper() else f"The arm cannot unfold there: {why}")
     t = np.radians(turn)
     d = far if far is not None else plan["far"]
-    try:
-        p = R.reach(site, (-d * np.cos(t), -d * np.sin(t), high if high is not None else plan["high"]), own)
-    except R.CannotReach as e:
-        return Stance(site, zero, out, ALL, str(e))
-    return Stance(site, p, out, ALL)
+    why = ""
+    for more in (0.0, .5, 1.0, 1.5, 2.0, 3.0) if "roof" in plan else (0.0,):     # (each arm folds its own way: not all of them come under the lowest roof)
+        if more:
+            site = replace(site, roof=(site.roof[0], site.roof[1] + more, turn))
+        try:
+            return Stance(site, R.reach(site, (-d * np.cos(t), -d * np.sin(t), high if high is not None else plan["high"]), own), out, ALL)
+        except R.CannotReach as e:
+            why = why or str(e)
+    return Stance(site, zero, out, ALL, why)
 
 
 def fold_of(v) -> str:
@@ -154,42 +161,61 @@ def long(own) -> float:
     return PS.length(int(own.get("size") or 42), "roll" if own.get("drum") == "yes" else own.get("fold") or "both")
 
 
-def side_of_arm(v, k=0):
-    """The stretch of section k where a name has room: from, to (metres from its root), the middle line there, half its height."""
-    a = PA.arm(int(v.size), fold_of(v))
-    b, L = a.bones[k], float(a.long[k])
-    x0, x1 = float(b[2 if len(b) < 12 else 6, 0]) + .5, L - 7.2 * float(a.tip[k])
-    m = (x0 + x1) / 2
-    return x0, x1, float(np.interp(m, b[:, 0], b[:, 1])), float(np.interp(x1, b[:, 0], b[:, 2]))
-
-
-def spots(v):
-    """Where the user's own logo goes: on both sides of the first two sections, on the hopper behind."""
-    a = PA.arm(int(v.size), fold_of(v))
-    if v.pose != "road":
+def panels(v) -> list:
+    """The fields on the legs' deep panels, where a name is read best: (node, from, to, y, side), all .40 - .86 above the frame."""
+    if legs_of(v) != "swing":
         return []
-    J, X, N = a.frames(PA.folded(a))
-    out = []
-    for k in (0, 1):
-        x0, x1, n, h = side_of_arm(v, k)
-        c = J[k] + X[k] * (x0 + (x1 - x0) * .5) + N[k] * n
-        w = float(a.wide[k]) + .002
-        u = X[k] if X[k][0] > 0 else -X[k]
-        for s in (1, -1):                                                       # (on the left one reads to the rear, on the right to the front)
-            out.append(Spot("boom", (-PA.TURRET - float(c[0]), s * w, float(c[1])), (-s * float(u[0]), 0.0, s * float(u[1])), (float(u[1]), 0.0, float(u[0])), min(x1 - x0, 4.6), 1.42 * h, ("flat",), f"boom_{k + 1}"))
-    g = TR.rear(int(v.size), fold_of(v))
-    out.append(Spot("hopper", (-(g["h1"] + .03), 0.0, .355), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 1.1, .13))
+    hf, hr = PS.hinges(int(v.size), fold_of(v))
+    j, y, out = PS.length(int(v.size), fold_of(v)) - PS.REAR_JACK, PS.HINGE_Y + .173, []
+    for s, side in ((1, ".L"), (-1, ".R")):
+        out.append(("outrigger_front" + side, TR.PANEL_FROM, hf - .16, y, s))
+        if (j - hr) * .40 - .16 > .8:
+            out.append(("outrigger_rear" + side, hr + .16, hr + (j - hr) * .40, y, s))
     return out
 
 
+def spots(v):
+    """Where the user's own logo goes: the fields on the legs, both sides of the first two sections, the hopper behind. Each goes with the part it is on."""
+    a, out = PA.arm(int(v.size), fold_of(v)), []
+    if not v.split and v.pose != "road":                                        # (as one piece it stands in its pose: a place on what has moved is not worked out)
+        return [Spot("hopper", *hopper_at(v))]
+    ground = {"cab": "a", "plain": "ck", "pipe": "cs"}[v.panel]
+    out += [Spot("side", (-(d0 + d1) / 2, s * (y + .002), .63), (-float(s), 0.0, 0.0), (0.0, 0.0, 1.0), .80 * (d1 - d0), .34, ("flat",), n, ground) for n, d0, d1, y, s in panels(v)]
+    J, X, N = a.frames(PA.folded(a))
+    for k in (0, 1):
+        b, L = a.bones[k], float(a.long[k])
+        near, end = float(b[2 if len(b) < 12 else 6, 0]) + .5, L - 7.2 * float(a.tip[k])
+        w, u = float(a.wide[k]) + .004, X[k] if X[k][0] > 0 else -X[k]
+        up = N[k] if N[k][1] > 0 else -N[k]
+        for s in (1, -1):                                                       # the concrete pipe runs along the left side, from the middle of the root to the lower edge of the end: there the logo stands above it
+            x0, x1 = (near, end) if s < 0 or k else (near + .42 * (end - near), end)
+            m = (x0 + x1) / 2
+            n, h = (float(np.interp(m, b[:, 0], b[:, c])) for c in (1, 2))
+            c = J[k] + X[k] * m + N[k] * n + up * (.30 * h if s > 0 else 0.0)
+            out.append(Spot("boom", (-PA.TURRET - float(c[0]), s * w, float(c[1])), (-s * float(u[0]), 0.0, s * float(u[1])), (float(u[1]), 0.0, float(u[0])), min(x1 - x0, 4.6), (1.2 if s > 0 else 1.6) * h, ("flat",),
+                            f"boom_{k + 1}"))
+    return [*out, Spot("hopper", *hopper_at(v))]
+
+
+def hopper_at(v) -> tuple:
+    g = TR.rear(int(v.size), fold_of(v))
+    return (-(g["h1"] + .03), 0.0, .355), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 1.1, .13, ("flat",), "body", "b"
+
+
 def letters(v):
-    """A name on A, left and right."""
-    a = PA.arm(int(v.size), fold_of(v))
+    """A name on the legs' front panels, left and right, while they lie at the truck; without those on the arm."""
     if v.pose != "road":
         return []
-    x0, x1, n, h = side_of_arm(v)
+    got = panels(v)
+    if got:
+        _n, d0, d1, _y, _s = got[0]
+        return [["side", -d1 + .06, -d0 - .06, .43, .83, 0.0]]
+    a = PA.arm(int(v.size), fold_of(v))
+    b, L = a.bones[0], float(a.long[0])
+    x0, x1 = float(b[2, 0]) + .5, L - 7.2 * float(a.tip[0])
+    n, h = float(np.interp((x0 + x1) / 2, b[:, 0], b[:, 1])), float(np.interp(x1, b[:, 0], b[:, 2]))
     z = float(a.joints[0, 1]) + n
-    return [["side", -(PA.TURRET + x0), -(PA.TURRET + x1), z - .68 * h, z + .68 * h, 0.0]]
+    return [["side", -(PA.TURRET + x1), -(PA.TURRET + x0), z - .68 * h, z + .68 * h, 0.0]]
 
 
 def check(v, lay):
@@ -219,19 +245,19 @@ NAMES = {"turret": "Turret", **{f"boom_{k + 1}": f"Arm, section {'ABCDEF'[k]}" f
          **{f"outrigger_jack_{p}{s}": f"{w} {h} foot down" for p, w in (("front", "Front"), ("rear", "Rear")) for s, h in ((".L", "left"), (".R", "right"))}}
 
 
-def _ready(key, label, cab, body, boom=None, pipe=None, legs=None, **more):
-    return Ready(key, label, {"scheme": "cab", "c1": cab, "c2": body, **({"vessel": boom} if boom else {}), **({"second": pipe} if pipe else {}), **({"works": legs} if legs else {}), **more}, {})
+def _ready(key, label, cab, body, boom=None, pipe=None, legs=None, choose=None, **more):
+    return Ready(key, label, {"scheme": "cab", "c1": cab, "c2": body, **({"vessel": boom} if boom else {}), **({"second": pipe} if pipe else {}), **({"works": legs} if legs else {}), **more}, choose or {})
 
 
 READY = (
-    _ready("white_all", "White, all of it", "RAL 9016", "RAL 9016", frame="RAL 7043"),
+    _ready("white_all", "White, all of it", "RAL 9016", "RAL 9016", frame="RAL 7043", choose={"panel": "plain"}),
     _ready("grey_yellow", "White cab, dark grey arm, yellow pipe and legs", "RAL 9010", "RAL 7016", "RAL 7016", "RAL 1003", "RAL 1003", frame="RAL 7021"),
     _ready("red_white", "Red, the arm white", "RAL 3020", "RAL 3020", "RAL 9016", "RAL 3020", "RAL 9016", frame="RAL 7021"),
-    _ready("blue_white", "Blue cab, white arm, blue pipe", "RAL 5005", "RAL 9016", "RAL 9016", "RAL 5005", "RAL 5005", frame="RAL 7043"),
-    _ready("green_grey", "Green and light grey", "RAL 6029", "RAL 7035", "RAL 7035", "RAL 6029", "RAL 6029", frame="RAL 7043"),
-    _ready("orange_black", "Orange, the arm black", "RAL 2004", "RAL 2004", "RAL 9005", "RAL 2004", "RAL 2004", frame="RAL 9005"),
+    _ready("blue_white", "Blue cab, white arm, blue pipe", "RAL 5005", "RAL 9016", "RAL 9016", "RAL 5005", "RAL 9016", frame="RAL 7043"),
+    _ready("green_grey", "Green and light grey", "RAL 6029", "RAL 7035", "RAL 7035", "RAL 6029", "RAL 7035", frame="RAL 7043"),
+    _ready("orange_black", "Orange, the arm black", "RAL 2004", "RAL 2004", "RAL 9005", "RAL 2004", "RAL 9005", frame="RAL 9005"),
     _ready("yellow_grey", "Yellow, grey legs and pipe", "RAL 1021", "RAL 1021", "RAL 1021", "RAL 7037", "RAL 7037", frame="RAL 7037"),
-    _ready("lime_graphite", "Graphite with a lime pipe", "RAL 7024", "RAL 7024", "RAL 7024", "RAL 6018", "RAL 7024", frame="RAL 9005"),
+    _ready("lime_graphite", "Graphite with a lime pipe", "RAL 7024", "RAL 7024", "RAL 7024", "RAL 6018", "RAL 7024", frame="RAL 9005", choose={"panel": "pipe"}),
 )
 
 O = Option
