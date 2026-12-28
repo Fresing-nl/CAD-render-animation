@@ -82,7 +82,8 @@ wheel gives way inward, the shoes wrap further round the stone, and after it the
 - On even ground the wheel stands still. It never slides further than its stroke, nor against the roller beside it; step 6 says how far
   that is.
 - One centimetre of the wheel gives two centimetres of chain, so even a big stone moves it only a few centimetres.
-- It needs room to give: rollers close together leave the shoes little to wrap.
+- It needs room to give: between rollers that stand close together the wheel moves only a few millimetres.
+- With it the machine rides lower while a stone passes between two rollers, and is lifted when a roller rolls over it.
 
 **Good to know**
 
