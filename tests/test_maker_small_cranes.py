@@ -277,3 +277,18 @@ def test_a_dragged_crane_that_fills_its_room_says_what_to_do():
     d.to((at[0] + 2.0, at[1]), 0.05)
     assert "fills its room" in d.words and not d.put()
     assert math.isclose(SM.middle_of(_stands(sc, cid)[0])[0], at[0])
+
+
+def test_the_review_asks_a_made_crane_only_where_the_film_uses_it():
+    """Its 0 is one end of the track, not where a CAD file drew it: with the hook low, the bridge alone all the way there runs
+    through the machine – the Review list said so in red (task 0831b, found by the garage's tour set)."""
+    from fresing_render.blender import joints, review_motions
+    MW, MC, WC, K, P = _mods()
+    sc = _scene()
+    cid = _add(sc, "LIGHT")
+    j = WC.joint(sc, MC.roots(sc)[cid], "bridge")
+    assert review_motions.asked_range(sc, j)[0] == 0.0
+    joints.set_value(j, 5.0)
+    asks = [("film", 4.0, 0)]
+    assert review_motions.asked_range(sc, j, asks, drawn=False) == pytest.approx((4.0, 5.0))
+    assert review_motions.asked_range(sc, j, asks) == pytest.approx((0.0, 5.0))       # (the other checks as they were)

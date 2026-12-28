@@ -456,12 +456,25 @@ def mechanism_way(scene, m) -> str:
     return ""
 
 
-def asked_range(scene, j, asks: list | None = None) -> tuple:
+def _made_crane(scene, j) -> bool:
+    """A joint of a crane the app made (task 0831b): its 0 is one end of its track or arm, no place a CAD file drew – what
+    lies between there and where the film uses it, nobody asked for."""
+    from . import workshop_crane
+    ob = next(iter(_app()[4].moved_objects(scene, j)), None)
+    while ob is not None and not workshop_crane.is_crane(ob):
+        ob = ob.parent
+    return ob is not None
+
+
+def asked_range(scene, j, asks: list | None = None, drawn: bool = True) -> tuple:
     """(lowest, highest) value the film and the lead motions ask of joint ``j`` – with where it stands now and its CAD
-    place (0). A remark inside this range is a problem; one only beyond it is something to look at."""
+    place (0; ``drawn`` False: not a made crane's). A remark inside this range is a problem; one only beyond it is something
+    to look at."""
     joints = _app()[4]
     asks = asks if asks is not None else _asks(scene, j)
-    vals = [v for _w, v, _t in asks] + [0.0, float(joints.get_value(j))]
+    vals = [v for _w, v, _t in asks] + [float(joints.get_value(j))]
+    if drawn or not asks or not _made_crane(scene, j):
+        vals.append(0.0)
     if j.use_limits and not joints.is_motor(j):
         a, b = joints.limits(j)
         vals = [min(max(v, a), b) for v in vals]
@@ -932,7 +945,7 @@ def check_clash(scene, j, sw: dict, asks: list | None = None) -> dict:
     except Exception:  # noqa: BLE001
         depth = C.CLASH_DEPTH
     rows, tests, cut = clash_pairs_on_the_way(scene, j, sw, depth)
-    rng = asked_range(scene, j, asks)
+    rng = asked_range(scene, j, asks, drawn=False)
     span = max(sw["values"]) - min(sw["values"]) if sw["values"] else 0.0
     inner = [r for r in rows if C.inside(r[2], rng, span)]
     out = C.clash_on_the_way(j.name, j.kind, inner, len(sw["values"]), sw["geo"].labels, depth)
