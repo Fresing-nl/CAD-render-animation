@@ -1,0 +1,27 @@
+# 0930 – Mixed lifting sets: the reason is shown, old hangs are not green, the last limits
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0852m and 0928 are on `main` (same file `lifting_rig.py`) · **Branch:** the session's
+**Started by:** lead, 28 Dec 2026, from `tasks/0926/REVIEW-2nd.md` (the second AI's review of 0926: its four faults are mended for new hangs; these are what is left)
+**Area:** `core/lifting_mixed.py`, `core/lifting_path.py` (the rigging rows), `core/lifting_set.py`, `core/gear_layout.py`, `blender/lifting_rig.py` (`_key`), `blender/lifting_wrap.py`; tests, `changes/0930.md`
+
+## Goal
+
+Check and the sheet say **why** a row is amber or red, and nothing that was worked out by an older rule still reads green.
+
+## What to mend (repeat each first with the review's steps)
+
+1. **Old hangs.** `read_row` sets the row to the new rule after looking only at slack slings, so an end that does not fit the hole stays "Within entered limits". Simplest: a mixed hang from before 0926 counts as out of date ("Hang on the hook again"), as `_key` does for earlier tasks.
+2. **The reason in Check and on the sheet.** `leg_reason` answers only for red rows and steep legs, so a slack sling reads "23 % of its WLL – amber, your limit is 90 %" and an eye that does not fit "27 % – red". The row says: it carries nothing; the eye of 21 mm does not go on the hole of 18 mm.
+   The real-app test reads the finished sentence, not what goes in.
+3. **A spreader kept in the project on the canvas:** `_max_outs` calls `spreader_bottom(n)` without the lookup, so a copy with two padeyes counts as four. The lookup goes through `cap`, `decide` and `_max_outs`; built-in, project and own spreaders alike.
+4. **Distances in km without decimals:** the search for a length stops at five decimals (10 mm), one too few. It ends at a millimetre in every unit, not at a number of decimals. The 200 random sets also with inches alone and km, and with sets where no length is found.
+5. **A hook between the web sling and the point:** the pictures draw the hook, not the sling's eye through the hole.
+
+## Done when
+
+- [ ] Each of the five as a test that fails before; no force in any set changes
+- [ ] One green `[full run]`, `changes/0930.md`, report, queued
+
+---
+
+## Report (filled in by the chat that did the task)

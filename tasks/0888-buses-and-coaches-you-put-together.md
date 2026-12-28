@@ -140,14 +140,14 @@ Type **1 (city bus)** first, then type **2 (touring coach)**: together they have
 
 # 0888c – The look: regional, articulated · 0888d – The look: double-decker, old one
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Who:** worker each · **Model:** Opus · effort High · **Status:** open – can start (his OK on b 28 Dec, `BUS-WAY.md` is on `main`): merge `claude/nifty-wright-x9ghjh` first (and its later pushes: kinds of mirrors, covers that open), queue after 0888b; section 0888b in `tasks/answers/2026-12-28.md` holds for yours too
 **Area:** one file per type; `bus_kit.py` only by additions at the end
 
 The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
 
 # 0888e – Inside
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/bus_inside/`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start from `main` (a and p are in) · **Area:** `core/vehicles/bus_inside/`
 
 Seats in four kinds (city shell, regional, coach with belts and headrests, old bench) in rows by length and doors; poles, straps and buttons; places for wheelchairs and prams; driver's place with dashboard, wheel, screen and cab door; ticket reader; screens for the next stop; coach: racks, tables, toilet, kitchen, stairs, curtains; floor, ceiling and light strips, lit at dusk. **People:** the app's own persons (0155), empty, some, half, full, seated and standing, driver alone. Everything by the four levels; one seat is one mesh.
 
@@ -199,3 +199,9 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 - **Uses as rows** (from p's point 5): types and ages, lengths, doors, inside, people, paint, lamps, how often and where. Places of 0883l get theirs: town, station, port, airport, building site, wind farm road.
 - Random, locks and own set-ups come from 0883l and 0883m. Twelve ready buses.
 - **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0888a, b:** little is left: RIM (8°), MIRROR (9°), STEERING WHEEL (10°), RIM (7°). **0888b builds on the van's kit:** the two changes in `tasks/0887-…` (`Stairs.to`, `done`) count here too.

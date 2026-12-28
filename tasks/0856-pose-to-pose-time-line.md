@@ -13,7 +13,7 @@
 | **c** (K2) | Keys on the bars | Opus · High | a |
 | **d** (D2) | Drag from the list with the ghost bar | Opus · High | b, c |
 | **e** (K3) | Real speed, "Machine", "From the state before" | Opus · High | a |
-| **f** (D3) | More rows | Sonnet · Medium | d |
+| **f** (D3) | More rows | Opus · Medium | d |
 | **g** (D4) | More kinds: saved scene, visibility, labels, picture cards, music | Opus · Medium | a |
 
 Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.
@@ -197,7 +197,7 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 
 # 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/gracious-cerf-kczixn`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/gracious-cerf-kczixn`
 **Area:** `props.py` (adds: a speed on `FRJoint`; one item at the END of `EASE_ITEMS`, `start_rule` and `length_rule`), `core/step_times.py`, `animation.py`, the step's box and the joint's row in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** the coupling box (0857b), the bars' drawing (0856c)
 
 1. **A speed per joint** (°/s or m/min, in the user's units), empty = unknown. Ready values to pick from, marked as usual values: boom, slew, hoist, axis, door. Cylinders and lead motions work theirs out from their joints.
@@ -209,6 +209,88 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 7. The lift plan's speeds and the Checks (0778) read the same field where they already ask for a speed; no second place.
 
 **Done when:** crane numbers by hand (boom 0.5 rad at 20 °/s = 1.43 s plus its ramps) · an older project's keys unchanged · one green `[full run]`, `changes/0856e.md`, report, queued.
+
+### Report 0856e (23 Dec 2026)
+
+**What there is now**
+- **Real speed** per joint (4 Motion > Joints; °/s or m/min in the user's units, 0 = not known) with a small list of usual
+  values, marked as such: boom 2, slew 4, rotary axis 150, hinged door 30 °/s; hoist 18, machine axis 30, sliding door
+  12 m/min.
+- **Lasts: At real speed** – the slowest joint sets the length, the others arrive with it. Worked out for Move joint, Go to
+  pose, Back to CAD, Move cylinder, Lift height and Lead motion; a joint that follows another one counts with its own
+  speed. A new pose or speed changes the length at once (not only at the next Build) and the steps that follow move along.
+- **Faster than real** – the line under the step: "At real speed: 1.69 s (Boom)", or with an amber mark "Faster than real:
+  Boom needs 1.69 s". Also for Run motor. Never refused; no line while no speed is known.
+- **Motion: Machine** – ramp up, steady, ramp down, exact at both ends; the ramp is 15 % of the step's **time** until its
+  seconds are typed. Joints, poses, cameras (move, path), cylinders, lifts, lead motions and their rows, fades, exploded
+  views, sequences, motors, weather, vessel at work; on the 3D page too.
+- **Starts: From state before** (the brief's "From the state before" was cut off in the panel). The step begins where the
+  last related one before it ended (0856a's `related` / `covers` decide); **its length stays its own**, so its end moves
+  along. Two steps with the same start count in the list's order, as Build takes them.
+- **Lifting plan > Propose** takes the crane's real speeds where given; without any it gives the same plan as before.
+- New for b and c: `tasks/0856/KEYS-API.md`, "Real speed" (`real_speed.too_fast` for the bars).
+
+**Checked by hand** – boom 0.5 rad at 20 °/s: 1.43 s steady, 1.69 s with ramps of 15 %, 1.73 s with ramps of 0.3 s, 2.25 s
+Smooth. In the built keys the fastest moment is the real speed within 5 % for a pose, a cylinder and a scissor lift (the
+last two are no straight line of the angle), within 3 % for the boom alone.
+
+**Older projects** – every keyed curve of the 16 tour sets with every kind of step is the same as on `main` (the frozen step
+dump: only the two new, unset fields and the new tour film differ). 60,000 random lists without the new rules: the same times.
+
+**Tested** (4-core web machine): `tests/test_real_speed.py` (40), the lifting plan on every built-in crane (12), 59 test files of
+the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's last step, guide with pictures.
+**Measured** (same machine, 40 steps): the line under a step 0.4 ms a redraw, 1.1 ms when something changed, nothing without a
+speed.
+
+**After merging `main` (0857b):** a follower with a curve, two leaders or a stop at its limits counts at its fastest moment too –
+checked on that task's test model against its own formulas (carrier between two leaders, bolt at its stop, Geneva wheel).
+
+**Queued with `--as-merged`:** 0856c and this task each added a film to the crane set. In the step dump this film moved from
+`animations[6]` to `[7]`, it has 0856c's row "Drawn as", and 0856c's film shows this task's line "Faster than real". No step, stop
+or row is gone. The third merge: the same again (the Turntable film `[11]` → `[12]`, 0854b's film `[9]` → `[10]` with this task's line
+"At real speed" under its boom step). The fourth: 0856b's "A film with six clicks" stands before this film, so it and the crane films
+after it moved one number up, and 0856b's pose steps show this task's line "At real speed" / "Faster than real". Nothing is gone.
+
+**Not as in the brief / open**
+- The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
+- Run motor, a G-code program and an Assembly sequence have their own speed or length: "At real speed" keeps the motor's
+  typed time.
+- A closed ring's worked-out joints are not checked: only the user's own joints say how long a step needs.
+- A Ready-made camera move with "Machine" keeps 0854b's own ramp (1.5 s); its box has no Ramp row.
+- Parts moved by hand in a pose have no speed; they arrive with the joints.
+- Older apps do not know the three new choices (before the baseline, no upgrade step needed).
+- No independent tester (usage): the second AI's review after the merge should try "From state before" with exploded views
+  and the lifting plan with slow cranes.
+- "Start here after an update" builds nearly every tour model and has little time left under its limit: worth splitting (CI lane). It ran
+  out of its 10 minutes twice here; the last full run (51467953379) is green after that one job was run again.
+- `ui_test_key_bars.py` (0856c) fails one check on the web machine ("X over the orbit takes the step off"), on plain `main` too;
+  green on GitHub.
+- Nothing was tried on the owner's PC.
+
+**Model:** Opus · effort High – right for the rules and the curves. **Runs on GitHub:** two green full runs (the first, 51447674092, left one
+tooltip the checker could not trace: only the documentation check looks at that – run `tools/tooltip_report.py --strict` before
+the `[full run]`; I had, and read past it) after one red (51440320645: the PC check still counted 15 steps
+in the crane lesson; "Start here after an update" passed its 10-minute limit – it normally takes ~8, the tour builds were no
+slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push;
+a last one because `main` had changed the followers and two files clashed;
+then once more after the train of 24 Dec sent it back: `CLAUDE.md` is `main`'s again (the module notes are in
+`tasks/layout/0856e.md`), the joint's box has 0852j's "Find the limits" and below it Real speed, its picture made again;
+and once more the same evening (seven code files). New with what `main` brought: a joint that a closed ring works out (0857f) has no
+real speed of its own – its field is greyed out and no step waits for it –, and "Move to" in an arc (0854b) takes the step's own
+ramp with Motion "Machine", as the straight way does (two new tests, 38 now).
+Sent back a fourth time on 25 Dec (0856b landed): the crane lesson has 0856b's step 12 (one click) **and** this task's step, now the
+17th; the crane set has both films. The real-app tests "lesson" (55/55) and "lessoni" (40/40) passed on the merged code;
+full run 51825697524 green at the first try (27 min). `--as-merged` also covers the lesson's count and this step's number (16 → 17).
+Sent back a fifth time on 26 Dec (0835f and 0856g landed): every step kind now has both 0835f's `walk` (the motion check follows
+the film) and this task's `ways`; the crane set has 0856g's "A film from saved scenes" after this film, so the crane films moved one
+number up once more (`--as-merged`, nothing gone). Two things git merged without a word and the checks found: 0835f had renamed
+`lead_motions._start_state`, and a new line of `main` in `vessel_work.py` read the steps with three values where this task keeps
+four – Build stopped on a Vessel at work step. Both fixed, two new tests (40 now). For later: `walk` and `ways` say nearly the same
+thing; one of them could read the other.
+Two `[full run]`s this time: 51885352154 was red on one check only, the number of jobs (179, one over the rule; `main` alone stood
+at 178). `TARGET_MIN` 6.5 → 7.0 as the lead's note and 0908a's branch have it, the same lines: 162 jobs, the same planned length.
+The second, 51891624280, is green at the first try (44 min, GitHub was short of machines).
+(`CLAUDE.md` section 5 still says 6.5: left to the lead, that file sends tasks back.)
 
 ---
 
@@ -253,3 +335,153 @@ title, music, label by mouse, a drag, X, Ctrl+Z), tour stop "A film from saved s
 **Model:** Opus · Medium, right for this one. No subagents. **Runs:** three `[full run]`s: one more after merging `main` once 0856b had landed (the owner's ask); the first was red on four small things (a list item
 read after its list grew, twice; the guide file's name; the step dump not written again) – the whole of these tests was not run
 locally first.
+
+---
+
+# 0856d – Drag from the list with the ghost bar (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec) · **Branch:** `claude/charming-cerf-mrh3gg`
+**Area:** new `blender/ops_add_drag.py`; `ui_add_list.py` (the row takes a press), additive in `blender/anim_bars.py` / `ops_anim_bars.py`; tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, more rows (0856f), a drag out of other windows (later)
+
+Read `tasks/0856/BARS-API.md` ("The ghost bar") and `tasks/0856/LIST-API.md` first: every call is there.
+
+1. **Press a row of "Add to the animation" and drag it onto the time line.** From the first pixels of movement the ghost shows where it lands, what the neighbours become, and the words beside the mouse. Release = `K.add(…, at=t)`, one undo step. **A click without a drag stays exactly what it is today.**
+2. **Rules picked by the owner (★):** snaps to half seconds, bar ends and the playhead, Shift = free · a drop on a key replaces it and says "instead of …" · the move fills the gap · near the side the time line scrolls.
+3. **Rows without a `Thing`** (saved scene, shown parts, label, card, title, music): a line at the moment, the same release.
+4. **Moves or States (lead's choice):** the ghost is drawn in the view that is in use; a drag never switches it.
+5. **Finding the time line:** `context.area` stays the panel's: look under the mouse yourself, also in a second window. Let go anywhere else, Esc, right button, undo, another project meanwhile (`LIVE`): nothing happens, no ghost stays.
+6. **No room:** below about 1,200 px of window height the time line has no row to aim at. The drag says so in words and what to do (make the time line taller, or click the row), it does not fail in silence.
+7. **A big project:** ghost under 10 ms a mouse move beside 25,000 objects and 60 steps, measured; nothing over the whole scene while dragging.
+
+**An independent tester** breaks it: a drag that ends outside the window, two presses, a row whose pose is deleted meanwhile, a film under Build, the smallest window.
+**Done when:** ten films made only by drags hold the same steps as the same films made by `K.add` · real mouse drags in the real app (Linux; Windows is the owner's try: steps in the report) · one green `[full run]`, `changes/0856d.md`, report with what 0856f needs, queued.
+
+## Report 0856d (26 Dec 2026)
+
+**What there is now.** In the left panel's **Add to the animation** you press a row, hold the button and pull it onto the time line. The ghost shows where it
+lands and what the moves beside it become, the words beside the mouse say the time ("Low at 8 s · the move takes 2 s · instead of …"). Let go: it is there, the film is
+built, one Ctrl+Z takes it off. A click works as before. All rows can be dragged, also a second button ("Fade", "Together"); a saved scene, a
+label, a card or music shows a line at the moment. All the owner's ★ picks are in.
+
+**How.** The rows stay ordinary buttons. Blender's Python cannot ask where a button is, and a held button tells nobody anything, so each row
+carries a small mark that the panel's drawing finds and paints over before it is seen; the drag knows its rows by that. When the marks cannot be read, the rows are
+plain buttons again and only the drag is gone. Notes: `tasks/layout/0856d.md`.
+
+**Measured (this 4-core Linux machine, software graphics).**
+
+| What | Number |
+| --- | --- |
+| What a mouse move of the drag costs beside 25,027 objects and 60 steps (75 moves in each view) | 2.4 ms on average; the slowest one 8 ms in States, 10 ms in Moves |
+| Drawing the bars with the ghost there | 1.3–1.8 ms on average, worst 4.3 ms |
+| Finding the rows at a draw of the panel | 2.7 ms on average, worst 4.0 ms |
+
+The average is well under the 10 ms asked for. A single move can reach or pass it (an earlier run had one of 17 ms). Not measured on Windows or with a graphics card.
+
+**Tested.** 26 tests without a window, among them ten films made only by drags = the same films made by `K.add` (steps, times, rules). Real app `add_drag`: 37 checks with
+simulated events. With real pointer events on Linux: drops, clicks, Esc, right button, second window, text sizes 0.6–2, panels 250–720 px.
+
+**The independent tester** (a subagent that did not write it) tried it in the real app and found nine numbered faults, the last a list of small ones; all of my own tests had passed. Put right, each with a check: a click near "Fade" took the wrong
+one of the two buttons (up to 87 px off in a wide panel) · the wrong row beside a half scrolled-out one · the marks were seen at cut-off rows and at small text sizes · the row's tooltip stood over the view
+during the drag · a time line folded to its header was silent and dropped unseen at the window's bottom edge · a second window's panel was dead for up to 30 s · words in the status bar could stay ·
+back onto the row after the time line added a step · let go beside the time line, over its channel list, dropped · the ghost's name in Moves was not the bar's.
+
+**Left as it is:**
+- After 30 s without any mouse move over the panel, the drag needs one small move first (Blender does not save by itself while something watches the mouse). A click works.
+- Ctrl+Z while a row is held does nothing; Esc stops the drag.
+- While the film plays rows cannot be dragged; the panel says so.
+- A film under Build: a build runs in one go, no mouse event comes in between – not tried with a real mouse.
+
+**Also put right:** Ctrl + dragging a weather's key on the time line stopped with an error (0856c).
+
+**For the owner to try on Windows (3 minutes):**
+1. Open a machine with at least one saved pose, for example the test tour's crane. Drag the top edge of the time line up a little.
+2. Left panel: open **Add to the animation**.
+3. Press a pose, hold the mouse button and pull it down onto the time line. The row is green, the pointer is a closed hand, and over the time line you see a see-through bar and words with the time.
+4. Let go. The key stands there, the row has a tick. **Ctrl+Z** takes it off.
+5. Drag it again and press **Esc** before you let go: nothing is added.
+6. Click a row without dragging: it goes to the playhead, as before.
+7. If you use a text size other than 100 % in Windows: look at the right end of the rows. There must be **no** small red or orange marks. If there are, please send a screenshot.
+
+**What 0856f (More rows) needs:**
+- When a drag has no room it says `core/add_drag.NO_ROOM` ("the time line is too low to show it: drag its top edge up, or click the row"), and for a folded one `FOLDED`. A "More rows" button should be named in both.
+- The limit is one row: `region.height − (TOP + BOTTOM) × scale < ROW_MIN × scale` (`AddDrag.over`). A ghost whose track has no row gets a free one or the last (`anim_bars.ghost_new`).
+- A drag without a mouse for tests: `ops_add_drag.held(scene, row, seconds, Line(height=…))` → `.ghost`, `.drop()`.
+- Do not change the row's layout in `ui_add_list.draw_group` without the real-app test `add_drag`: the split 0.76 and the cell at the end are what the drag finds the rows by.
+
+**Checked for others:** nothing of the demo kit's `uses` was renamed.
+
+**Runs:** one `[full run]`: every test passed; one job hung 15 minutes while it fetched the code (before any test) and was run again alone. **Model:** Opus · High, right: the button problem needed many tries with a real pointer. One subagent (the tester); its worktree is removed.
+
+---
+
+# 0856f – More rows (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium (the lead's change from Sonnet: it changes the window's areas, and that has stopped Blender before) · **Status:** done (26 Dec 2026) · **Branch:** the session's
+**Area:** the time line's header button, `blender/anim_bars.py` and `core/anim_bars.py` (how many rows, how high), `core/add_drag.py` (two sentences), the call into `blender/areas.py`, tests, a real-app test, tour, PC check, guide. **Not:** `key_states.py`'s rules, the row layout in `ui_add_list.draw_group` (0856d finds its rows by it)
+
+Read the end of report 0856d ("What 0856f needs") and study 0601's findings, table row D3, first.
+
+1. **A button "More rows" in the time line's header.** One click makes the time line high enough for a row per track, about 98 to 280 px at 100 % text size and never more than half the window; the same button, then "Fewer rows", puts back the height it had.
+2. **Remembered per user,** not in the project. A height the user drags himself wins and is not changed again behind his back.
+3. **High enough = one row per track,** also for labels, cards and music (0856g); what still does not fit is said in words, as now.
+4. **At 125, 150 and 200 % text size too:** at 200 % there were no bars at all in the study.
+5. **The two sentences of the drag** (`NO_ROOM`, `FOLDED`) name the button.
+6. **Areas:** only through `blender/areas.py`, from a timer, in separate steps (CLAUDE.md section 8). Never while a drag, a Build, a render or the film runs. A second window, another workspace and the Client view stay as they are; a time line that was folded or closed opens.
+
+**Done when:** a real-app test presses it 50 times in both directions, with undo and a change of workspace in between, and drops a pose onto the fifth row afterwards · opening it takes under 2 s on the web machine · short numbered steps for the owner's try on Windows in the report · tour stop or a line in the existing one, PC-check line, guide · one green `[full run]`, `changes/0856f.md`, report, queued. No pictures for his OK.
+
+## Report 0856f (26 Dec 2026)
+
+**What there is now.** The time line's header has **More rows**, at its left beside Add. One click makes the time line high enough for a row per track, with
+labels, cards and music; the button then says **Fewer rows** and puts the old height back to the pixel. The same button stands in 6 Animation
+under "Steps on the time line": it also brings back a time line that was closed. The words of a drag without room name the button.
+
+**How high.** 280 px at 100 % text size, more when the film's rows need more, never over half the window. Where full rows fit, every track gets a row
+of its own; on the low time line the rows are as before. What still does not fit is said in words.
+
+**Remembered per user** (a small file in the settings folder, nothing in the project). A project opens as the user last chose. A height dragged by hand
+stays until the button is pressed again; other projects then open with the height they were saved with.
+
+**How.** Blender lets no script drag an area's edge. `areas.move_edge` splits off a strip and joins it to the other side, one small step at a time from
+a timer. The strip is always the smaller half, so the 3D view and the time line stay the same areas: zoom, panels and what points at them are kept.
+Notes: `tasks/layout/0856f.md`.
+
+**Measured (4-core web machine, software graphics, 1920 × 1300).** One press: 0.7–1.0 s; 1.3 s in the middle and 1.95 s at worst with other tests running
+beside it. Not measured on Windows or with a graphics card.
+
+**Tested.** 23 tests without a window (every height the edge can be asked for; four text sizes; 60 tracks). Real app `more_rows`, 37 checks: 50 presses in both
+directions with 7 undos and 5 changes of Blender's workspace in between, a pose dropped with the mouse on the fifth row, 125 / 150 / 200 % text size,
+folded, closed, dragged by hand, Blender's editors shown beside the view, a second window, film playing, full screen, Client view, two projects opened.
+PC-check line `anim.more_rows`; a line in the tour stop "Drag a pose onto the time line"; guide "More rows".
+
+**Found on the way.** At the header's right end the button was cut off at 200 % text size (seen in the picture): it moved to the left. Some heights could
+not be reached at large text sizes (found by the test of the edge): put right.
+
+**For the owner to try on Windows (2 minutes):**
+1. Open a machine with an animation, for example the test tour's crane.
+2. In the bar at the top of the time line, left, press **More rows**. The time line becomes about three times as high, each track has its own row, and the
+   button says **Fewer rows**.
+3. Press **Fewer rows**: the time line is as low as before.
+4. Drag the top edge of the time line to a height you like. Press **More rows**, then **Fewer rows**: your own height is back.
+5. Press **More rows**, close the app, start it and open a project: the time line is high.
+6. If you use a text size above 100 % in Windows: do step 2 there too. All bars must show their names.
+
+**Left as it is:**
+- When the editors over the time line are not as wide as it (a layout made by hand), the button is grey and says so: drag the edge.
+- A project window with the choice "More rows" opens with a high time line also when it has no film yet.
+- No strip can be lower than Blender's header, so a short way goes a little too far first and then back (seen as a small jump).
+
+**Checked for others:** nothing of the demo kit's `uses` was renamed. No independent tester (the brief asks for none).
+
+**Runs:** two full runs; the last one, 51979210018, is green after one piece was run again.
+- A first `[full run]` push was replaced within minutes: conflict markers had got into the generated tour list.
+- 51973836681 was red because of this task: a search question did not find its section; the button needed a window where a test draws the panel
+  without one; the recorded step boxes (`steps_0585g`) lacked the new button (written again: one line more in each of 375 boxes, nothing else
+  differs); the real-app test ran on GitHub's 1800 × 2600 screen, where every row fits from the start (now 1920 × 1300).
+- In both runs test suite 36 was stopped at GitHub's limit of 15 minutes. In the second run only that piece was run again: green in 12.3 minutes.
+
+**For the lead – test suite 36 can stop any task's run.** It holds `test_web3d_lifting.py` and `test_tour_clash_5.py`. It is planned at 7.4 minutes from
+recorded times (209 s and 168 s); the runs of 26 Dec needed 237–337 s and 369–540 s, on other tasks' branches too (784 s of processor time for the
+clash file in 51976991382, 794 s here). Not changed here: recording the times again deals out the pieces anew for everybody.
+
+---

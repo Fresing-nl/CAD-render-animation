@@ -41,7 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
-from . import underwater
+from . import underwater, wading, wading_look
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -233,6 +233,7 @@ def _layout_args(scene, s, kind: str, root) -> dict:
         return out
     if kind == "QUAY":
         out["things"] = s.env_things / 100.0
+        out["cars"] = bool(s.quay_cars)           # task 0836g: False once they became vehicles of the app
     x, y, z = root.location
     t = _terrain(scene)
     if t is not None:
@@ -267,6 +268,8 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
         if kind == "QUAY":                       # task 0815: how much stands on it
             key["things"] = int(s.env_things)
+            if not s.quay_cars:                  # (never in the key of a quay that has them: an older project's stands)
+                key["cars"] = 0
         if kind in SHIP_KINDS:                   # task 0837b: her shape; her colours are set in place
             shape = _ship().shape_key(s)
             if shape:
@@ -615,6 +618,9 @@ def _only_added(root, key: str, models: str, replace: bool, scene) -> bool:
 def _note_misfit(scene, root, models: str) -> None:
     """Remember the new models and whether they stick out of the area the surroundings were laid for."""
     root["fr_models"] = models
+    if _deck_of_cranes(scene, root.get("fr_kind", "")) is not None:       # task 0858b: they stand on the deck as it is
+        root["fr_misfit"] = False
+        return
     with _vessel().at_rest(scene):
         mn, mx = _model_box(scene)
     p0, p1 = np.array(root.get("fr_min", mn), float), np.array(root.get("fr_max", mx), float)
@@ -821,6 +827,32 @@ def _stands(root, kind: str, models: str) -> tuple | None:
     return np.array(root["fr_min"], float), np.array(root["fr_max"], float)
 
 
+_CRANE_COMES = [False]
+
+
+@contextlib.contextmanager
+def a_crane_comes():
+    """While a crane of the lifting plan is imported (its root is not marked as one yet): the vessel deck stays as it is."""
+    was, _CRANE_COMES[0] = _CRANE_COMES[0], True
+    try:
+        yield
+    finally:
+        _CRANE_COMES[0] = was
+
+
+def _deck_of_cranes(scene, kind: str):
+    """Task 0858b: the box the vessel deck there was made round, when nothing but cranes of the lifting plan stands in the
+    project – a crane put down on her stern does not make a new deck round itself. None in every other case."""
+    from . import build
+    root = root_object()
+    if kind != "DECK" or root is None or root.get("fr_kind") != "DECK" or "fr_min" not in root:
+        return None
+    models = build.model_roots(scene)
+    if not _CRANE_COMES[0] and not (any(r.get("fr_lifting") for r in models) and all(_is_crane(r) for r in models)):
+        return None
+    return np.array(root["fr_min"], float), np.array(root["fr_max"], float)
+
+
 def _is_crane(root) -> bool:
     """A lifting plan's crane – or (task 0639a) the workshop's own crane or doors: none is the machine."""
     return root is not None and (bool(root.get("fr_lifting")) or _of_the_workshop(root))
@@ -829,12 +861,13 @@ def _is_crane(root) -> bool:
 def _build(scene, s, kind: str, key: str, models: str, replace: bool = False) -> None:
     root = root_object()
     stood = None if replace else _stands(root, kind, models)
+    stays = _deck_of_cranes(scene, kind)            # task 0858b
     came = stood is not None and root.get("fr_models") != models          # (a model came in with this change)
     misfit_was = bool(stood is not None and root.get("fr_misfit"))
     clear(scene, kind)
     outline = None
     with _vessel().at_rest(scene):                  # task 0085: measured where it stands on a still sea
-        mn, mx = stood or _model_box(scene)
+        mn, mx = stays or stood or _model_box(scene)
         size = np.maximum(mx - mn, 0.05)
         root = _root(scene)
         root["fr_min"] = [float(v) for v in mn]
@@ -889,6 +922,7 @@ def _build(scene, s, kind: str, key: str, models: str, replace: bool = False) ->
                 q = lay.quay
                 ob[outdoor_looks.QUAY] = (float(q.qx), float(q.edge), float(q.land))
                 ob[outdoor_looks.QUAY + "_b"] = (float(q.road_x), float(q.ditch_y), float(q.drain_y))
+                root["fr_quay_cars"] = json.dumps([[round(float(v), 3) for v in r[:3]] + [r[3]] for r in lay.cars])      # task 0836g
             if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
                 ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
                 ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)
@@ -2929,6 +2963,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
     underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
+    wading_look.detach(mat)                        # task 0874: the foam round machines (put back with the next picture)
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "water"
@@ -3009,6 +3044,7 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
     try:
         still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
         still += [["float", it.uid] for it in scene.fresing.floating.items if it.uid]         # task 0840b
+        still += [["wades", n] for n in sorted(wading.names(scene))]                          # task 0874
     except Exception:
         still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
@@ -3082,7 +3118,7 @@ def _still_names(scene) -> set:
     everything under them in the CAD structure): they do not float."""
     from . import floaters, vessel_motion
     try:
-        marks = floaters.names(scene)                  # task 0840b: what floats by itself has its own ring of foam
+        marks = floaters.names(scene) | wading.names(scene)        # task 0874: what drives through the sea; task 0840b: what floats by itself has its own ring of foam
         if len(vessel_motion.settings(scene).still):
             marks |= {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
     except Exception:

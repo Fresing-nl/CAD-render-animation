@@ -13,6 +13,8 @@ cache per PC (``<the app's cache folder>/asset_pictures/v<VERSION>/``).
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 VERSION = 1                  # raise when a picture's shapes, colours or view change: the cache makes them again
@@ -95,6 +97,10 @@ def key(kind: str, code: str) -> str:
     """A part of the library (task 0859b): with its kind's version, so a kind that draws another shape gets a new picture."""
     if kind == "part":
         from . import parts
+        if code.startswith("own:"):                                      # a kept part (task 0859i): its settings and looks are its key
+            import hashlib
+            k = parts.get(json.loads(code[4:])["kind"])
+            return f"part/own-{hashlib.blake2b(code.encode(), digest_size=10).hexdigest()}.{k.version}"
         k = parts.kinds().get(code)
         return f"part/{code}.{k.version if k is not None else 0}"
     return f"{kind}/{code}"
@@ -112,10 +118,19 @@ def part_look(look) -> tuple:
     return got[1] if got else METAL.get(look.material, GREY)
 
 
-def part_settings(kind) -> dict:
-    """The settings a kind is drawn with: its start, a long thin one shortened so it is more than a line."""
+def part_of(code: str) -> tuple:
+    """(kind, settings, {part key: (material, colour)}) of a part's code: a kind's id, or a kept part's ``own:{…}``."""
+    from . import parts
+    if not code.startswith("own:"):
+        return parts.get(code), None, {}
+    d = json.loads(code[4:])
+    return parts.get(d["kind"]), d["s"], d["looks"]
+
+
+def part_settings(kind, s=None) -> dict:
+    """The settings a kind is drawn with: its start (or ``s``), a long thin one shortened so it is more than a line."""
     from .parts import shapes
-    s = kind.settle(kind.start).s
+    s = kind.settle(s or kind.start).s
     f = next((f for f in kind.fields if f.key == "length"), None)
     if f is None or f.lo is None:
         return s

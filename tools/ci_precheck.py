@@ -464,6 +464,17 @@ def check_next(landed: bool, root: str = ROOT) -> tuple[list[str], list[str]]:
     return problems, notes
 
 
+CLAUDE_KB = 90          # task 0880a: every session reads CLAUDE.md before it does anything
+
+
+def claude_note(size: int) -> list[str]:
+    """Never red (two tasks together may pass the mark): a note when ``CLAUDE.md`` has grown past its aim."""
+    if size <= CLAUDE_KB * 1000:
+        return []
+    return [f"CLAUDE.md is {size / 1000:.0f} KB, the aim is under {CLAUDE_KB}: notes on modules and lessons go into "
+            "tasks/layout/<task>.md, what only some tasks need into docs/dev/"]
+
+
 def check_tasks(text: str) -> list[str]:
     """TASKS.md: every table has rows with as many cells as its header; no task number twice in a table."""
     import ci_status
@@ -1403,6 +1414,7 @@ def main(argv=None) -> int:
             problems += p
             notes += n
             problems += check_tasks(read("TASKS.md"))
+            notes += claude_note(len(read("CLAUDE.md").encode("utf-8")))
         p, n = parts.result("check_next")
         problems += p
         notes += n

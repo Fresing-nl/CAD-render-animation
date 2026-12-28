@@ -35,7 +35,7 @@ def cutaway(scene, a=None):
     return cut
 
 
-@tour_set("cutaway", "Slice", "test_crane_a.step", added="0.2.64", changed="0.2.203", order=80)
+@tour_set("cutaway", "Slice", "test_crane_a.step", added="0.2.64", changed="0.2.685", order=80)
 def build_cutaway(b: Build):
     from mathutils import Vector
     sc = b.scene

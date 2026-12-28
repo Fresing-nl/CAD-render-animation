@@ -9,7 +9,7 @@ from ..tour import Build, LOOK, _camera, _check, _look, _shot, _surround, _updat
 
 
 @tour_set("leave_out", "Import options, simple bolts", "test_crane_a.step", added="0.2.316",
-          changed="0.2.316", order=570)
+          changed="0.2.685", order=570)
 def build_leave_out(b: Build):
     """Task 0342: the crane updated with the import settings' options – Bolts, nuts, washers: Simple, and the hydraulic
     cylinder's sub-assembly unticked – as Update to new revision… with the window would."""

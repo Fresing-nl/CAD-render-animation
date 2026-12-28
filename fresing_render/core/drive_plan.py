@@ -134,6 +134,8 @@ class Planner:
         D.check(drive, model)
         if model.follows == "towed":
             raise ValueError(f"The {model.name} is towed: it follows what pulls it.")
+        ready = getattr(model, "prepared", None)              # task 0889c: a kind that adds headings and waiting times of its own
+        drive = ready(drive) if ready is not None else drive
         fps = D.number(fps, "The frame rate is a number above 0.")
         if fps <= 0:
             raise ValueError("The frame rate is a number above 0.")
@@ -174,10 +176,11 @@ def _run(gen_or_rows):
 
 def _plan(job, drive, model, fps, surface, cruise, start, max_seconds):
     lim = model.limits(0.0)
-    ctx = Ctx(model, surface, cruise or getattr(model, "cruise", 0.0) or 0.6 * lim.u_max, [], start, first_heading=_first_heading(drive, model),
+    ctx = Ctx(model, surface, cruise or getattr(model, "cruise", 0.0) or 0.6 * lim.u_max, list(getattr(model, "said", ())), start, first_heading=_first_heading(drive, model),
               max_seconds=max_seconds, moving=start is not None)
     done, which = [], []
     n = len(drive.pieces)
+    mine = getattr(drive, "numbers", None) or range(n)            # (``prepared`` put pieces in between: they count to the one after them)
     for i, p in enumerate(drive.pieces):
         ctx.index, ctx.share = i, 0.0
         ctx.more, ctx.v_out = _onward(drive, i, model)
@@ -193,10 +196,10 @@ def _plan(job, drive, model, fps, surface, cruise, start, max_seconds):
             yield
         for rows in parts:
             done.append(rows)
-            which.append(i)
+            which.append(mine[i])
         ctx.state = parts[-1].state
         yield
-    return _frames(done, which, ctx.notes, fps, n)
+    return _frames(done, which, ctx.notes, fps, max(mine, default=-1) + 1)
 
 
 def _first_heading(drive: Drive, model) -> float:
@@ -518,6 +521,9 @@ def speeds(p: Piece, cv: Curve, model, want: np.ndarray, v0: float, v1: float, g
     own = getattr(model, "bend_speed", None)                      # a crawler: its outer track is the one at top speed
     if own is not None:
         flat = np.minimum(flat, own(kap))
+    own = getattr(model, "way_speed", None)                       # task 0889c: every line steers – no wheel pair turns faster than it can
+    if own is not None:
+        flat = np.minimum(flat, np.maximum(own(p, cv, cv.dir + _heading_off(p, cv, cv.ss)), min(0.03, floor)))
     yaw = 1.05 * _yaw_most(p, lim) if p.pull is not None else _yaw_top(lim)
     if math.isfinite(yaw) and model.follows != "piloted":
         flat = np.minimum(flat, yaw / np.maximum(kap, 1e-9))

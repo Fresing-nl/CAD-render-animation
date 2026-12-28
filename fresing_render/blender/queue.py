@@ -2922,12 +2922,14 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
-    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
-    moving_water.prepare(scene, progress)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import rails                              # task 0904b: the stones of railway tracks near the camera
+    rails.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
     shore_maps.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
+    moving_water.prepare(scene, progress)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames
@@ -3012,6 +3014,8 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     r = scene.render
     t0 = time.time()
     scene.frame_set(f)
+    from . import vehicle_blur
+    vehicle_blur.apply(scene, f)              # task 0847e: motion blur in the frames of a drive that has the tick
     target = final[:-4] + ".tmp.png"          # a frame cut off by "Stop now" never looks finished
     part = final[:-4] + ".part.png"
     r.filepath = target
@@ -3356,6 +3360,8 @@ def _scene_settings(s):
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
             yield "env_things", s.env_things
+            if not s.quay_cars:                  # task 0836g
+                yield "quay_cars", 0
         from . import ship
         if ship.shown(s) and ship.data_of(s):    # task 0837b (today's ship adds nothing)
             yield "ship", ship.text_of(s)

@@ -223,7 +223,7 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
             if no:
                 cls.poll_message_set(no)
                 return False
-        return _ok(context) and ld is not None and len(ld.points) > 0 and \
+        return _ok(context) and ld is not None and (len(ld.points) > 0 or RG.has_wraps(ld)) and \
             lifting.active_crane(context.scene) is not None
 
     def execute(self, context):

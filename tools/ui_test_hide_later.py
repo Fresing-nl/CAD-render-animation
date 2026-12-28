@@ -199,6 +199,7 @@ def s_view():
     area.spaces.active.shading.type = "SOLID"
     S["empty"] = (region.x + 60, region.y + region.height - 60)
     area.tag_redraw()
+    S["row"] = mod("blender.pick").row_id()
     mod("blender.pick").set_row("PART", create=True)
     return 1.0
 
@@ -394,6 +395,7 @@ def s_stop():
 @step
 def s_finish():
     bpy.context.preferences.system.use_region_overlap = S.get("overlap", True)
+    mod("blender.pick").set_row(S.get("row", "L1"), create=True)     # kept per user: the next test in the job picks by it
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
