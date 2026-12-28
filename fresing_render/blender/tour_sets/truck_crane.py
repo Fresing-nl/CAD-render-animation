@@ -166,7 +166,7 @@ def check(scene, name: str, step: int = 12) -> str:
 
 _WHERE = places.where("FRESING_PT_truck_crane")
 
-stop("truck_crane_small", MOTION, "truck_crane", "A small truck sets a machine down",
+stop("truck_crane_small", MOTION, "truck_crane", "Small truck sets a machine down",
      "Press Build & play. The legs come out, the crane unfolds, fetches the ring of the chains, lifts the pump set off the bed and sets it down on the slab; then it folds "
      "again. Only the pump set and its place were clicked (Lift something…).",
      where=_WHERE, animation=SMALL, play=True, since="next", check=lambda scene: check(scene, SMALL), auto="clip", order=688.3)

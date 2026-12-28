@@ -3200,7 +3200,7 @@ def motion_trailers(ctx):
       what="A small truck's crane puts its legs down, unfolds, fetches the slings of a pump set, lifts it off the bed and sets it on a slab; a large one "
            "takes three pallets over a wall. Every thing must end where it was sent, hang in the hook on the way and pass over the wall; a place too far "
            "away is refused with a sentence; Stop puts everything back; rendered small (processor, draft): judge the crane with the pallet over the wall",
-      order=719.5)
+      order=719)
 def motion_truck_crane(ctx):
     import bpy
     import numpy as np

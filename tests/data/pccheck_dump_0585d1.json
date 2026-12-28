@@ -1850,6 +1850,22 @@
    "code": "330f0fca493e41fa"
   },
   {
+   "id": "motion.truck_crane",
+   "title": "Truck cranes: a small one sets a machine down, a large one unloads pallets over a wall",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A small truck's crane puts its legs down, unfolds, fetches the slings of a pump set, lifts it off the bed and sets it on a slab; a large one takes three pallets over a wall. Every thing must end where it was sent, hang in the hook on the way and pass over the wall; a place too far away is refused with a sentence; Stop puts everything back; rendered small (processor, draft): judge the crane with the pallet over the wall",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_truck_crane",
+   "code": "a2644e6736c5fc8f"
+  },
+  {
    "id": "motion.vehicle_tyres",
    "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
    "since": "0.2.691",
@@ -8550,6 +8566,7 @@
   "motion_track_stones",
   "motion_tracks",
   "motion_trailers",
+  "motion_truck_crane",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
@@ -8838,6 +8855,7 @@
    "motion.vehicle_drive",
    "motion.vehicle_ride",
    "motion.trailers",
+   "motion.truck_crane",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
@@ -9475,6 +9493,7 @@
     "motion.vehicle_drive",
     "motion.vehicle_ride",
     "motion.trailers",
+    "motion.truck_crane",
     "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
@@ -9974,6 +9993,8 @@
     "tour.trailers_corner",
     "tour.trailers_dock",
     "tour.trailers_fetch",
+    "tour.truck_crane_small",
+    "tour.truck_crane_large",
     "tour.vessel_work",
     "tour.float_let_go",
     "tour.float_bumps",
@@ -10276,6 +10297,7 @@
    "motion.vehicle_drive",
    "motion.vehicle_ride",
    "motion.trailers",
+   "motion.truck_crane",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
