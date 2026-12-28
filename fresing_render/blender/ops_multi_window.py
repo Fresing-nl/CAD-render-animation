@@ -600,6 +600,11 @@ def draw_go(layout, context, it, n) -> None:
     row.operator("fresing.multi_window_check", icon="VIEWZOOM")
     from . import ui_lifting_multi as UM
     words, _fp, _fresh = UM.seen(context.scene, it)          # what Propose / Check / the timer kept: no work here
+    from . import lifting_multi_sea                          # task 0858f
+    text, bad = lifting_multi_sea.line(context.scene, it)
+    if text and text + "." not in words:
+        from .ui import wrap
+        wrap(layout, context, text + ".", icon="ERROR" if bad else "MOD_OCEAN", alert=bad)
     _problems(layout, context, words)
 
 

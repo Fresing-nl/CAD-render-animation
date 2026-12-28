@@ -625,6 +625,31 @@ size, and fits a 1080p screen.
 - **One lane per crane** with its phases as bars. Drag a bar or its ends to touch the lift up by hand: Check runs again
   and the lift says it was **touched by hand**. Esc while dragging puts it back; every change is one Ctrl+Z.
 
+<a id="multi-crane-sea"></a>
+#### Two cranes at sea: on one ship, or a ship and a quay
+
+<img src="img/multi_sea.jpg" alt="A beam in slings between a crane on the work vessel and one on a quay in a rough sea">
+
+Make the lift as above, on a still sea. Then switch on 5 Scene & Render > **Vessel motion** and press **Build & play**.
+
+- **Both cranes on one ship:** the load rides with her, both hooks stay over it. Pick a mode at **Winch at sea** under one crane: the
+  other crane on the same load gets the same one. Two winches on one load work as one, with the numbers of the weaker one, so
+  they never pull against each other. A mode or a **Holds still against** that differs is refused, and the app says why.
+- **A ship's crane and a crane on a quay, or cranes of two ships:** the two hooks move against each other. The line under the shares
+  and in the window says how far: ± metres up and down and ± metres sideways, in ten minutes of the sea you set. Set the ship's crane
+  to **Active** or **Tension**, holding against what the other crane stands on. Without that the line is **red**. A winch only works up
+  and down: sideways the load goes along with both.
+- A crane that stands on land while the sea moves: select it and use **Stays still** in Vessel motion.
+- **It never turns green.** The app knows no rule for a lift between two sides. Agree it with the makers of the cranes and with the
+  person who directs the lift.
+
+**Check** and the plan sheets add a line for each crane: how much the ship's lean changes its share, and how much heavier it gets
+for a moment. A load that is jerked off its place pulls more; that is not in the number. While the load still stands on something that
+moves otherwise than the hook, the winch waits, and takes up the motion over 4 seconds once the load hangs.
+
+**Not possible:** a vessel that sails along her line while a crane that does not go along holds the same load, and a crane on something
+that floats by itself. The app says so. On the web 3D page a load between two sides is shown as on a still sea.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 

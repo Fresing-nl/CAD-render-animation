@@ -89,11 +89,17 @@ def set_up(scene, ashore: bool, mode: str = "ACTIVE", by: str = "Example"):
 def film(scene, it, name: str, seconds: float = 12.0):
     """The lift's slider from 0 to 100 % in ``seconds``, a second before and two after it."""
     a = scene.fresing.animations.add()
-    a.name, a.fps, a.tail = name, "25", 2.0
+    a.name, a.fps = name, "25"
+    play(it, a, seconds)
+    return a
+
+
+def play(it, a, seconds: float = 12.0) -> None:
+    """The film's one step, in an animation that is there."""
+    a.tail = 2.0
     b = a.blocks.add()
     b.kind, b.lead, b.start, b.duration, b.easing = "LEAD", it.master, 1.0, seconds, "LINEAR"
     b.lead_use_from, b.lead_from, b.lead_to = False, 0.0, 100.0
-    return a
 
 
 def ropes(scene, it, first: int, last: int, step: int = 1) -> dict:
@@ -123,3 +129,21 @@ def ropes(scene, it, first: int, last: int, step: int = 1) -> dict:
         out["load"].append(np.array(ld.box.matrix_world.translation, float))
     return {"off": {k: np.array(v) for k, v in out["off"].items()}, "hook": {k: np.array(v) for k, v in out["hook"].items()},
             "load": np.array(out["load"])}
+
+
+def summary(scene, it) -> str:
+    """The example's film as Blender shows it, while the beam hangs: the hooks over the load, the load's ride against the ship's
+    and the panel's line. ValueError when it is not as it should be."""
+    from . import lifting_multi_sea as MS
+    first, last = 100, 240                                  # the beam hangs (the slider at 25 … 72 %)
+    r = ropes(scene, it, first, last, 5)
+    off = max(float(np.abs(v).max()) for v in r["off"].values())
+    if off > 0.005:
+        raise ValueError(f"a hook is {off * 1000:.0f} mm off its place over the load")
+    who = MS.sides(scene, it)
+    words = MS.line(scene, it)[0]
+    if len({w.side for w in who}) == 2 and "against each other" not in words:
+        raise ValueError(f"the line under the shares does not say how the two sides move: '{words}'")
+    z = r["load"][:, 2]
+    return f"{it.name}: both hooks within {off * 1000:.1f} mm over the load, the beam ± {float(np.ptp(z)) / 2:.2f} m" + (
+        f"; {words}" if words else "")

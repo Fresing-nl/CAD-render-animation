@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 
 import bpy
 import numpy as np
@@ -35,7 +36,7 @@ CHANNELS = tuple(("delta_location", i) for i in range(3)) + tuple(("delta_rotati
 
 _KEPT: dict = {}                   # {lift uid: (its table's key, [(% , share that stands on something)])}
 _DATA: dict = {}                   # {(scene, lift uid): what ``bake`` read, for ``again``}
-_LINE: dict = {}                   # {(scene, lift uid): (key, words, red?)}
+_LINE: dict = {}                   # {(scene, lift uid): (key, words, red?, short words)}
 LAST: list = []                    # what the last Build did, for tests and the PC check
 
 
@@ -690,7 +691,7 @@ def _bake(scene, frames: int) -> list[str]:
             continue
         no = refused(scene, it)
         how = "" if no else _wants(got)
-        if no:
+        if no and "sails along her line" not in no:            # (``vessel_sail.cannot`` says that one)
             notes.append(f"The lift '{it.name}': {no}")
         if how:
             try:
@@ -741,14 +742,14 @@ def _line_key(scene, it) -> str:
 
 
 def _work_line(scene, it) -> tuple:
-    """(words, red?) – ("", False) for a lift whose cranes stand on one thing."""
+    """(words, red?, short words) – ("", False, "") for a lift whose cranes stand on one thing."""
     no = refused(scene, it)
     if no:
-        return no, True
+        return no, True, "These cranes cannot lift together here"
     got = _cranes(scene, it)
     if len({st.key for _c, _j, st in got}) < 2:
         bad = core.agree(sides(scene, it)) if got else ""
-        return bad, bool(bad)
+        return bad, bool(bad), "The winches do not go together" if bad else ""
     t, at0, _k = _winches()._times(scene, 0, K.STRETCH)
     parts = _parts(scene, got, t)
     b = core.between(parts, {c.name: _winches()._pose(scene, j)[1] for c, j, _s in got}, float(t[1] - t[0]), len(t), at0)
@@ -757,16 +758,21 @@ def _work_line(scene, it) -> tuple:
     text = b.words() if b.held else row.words.rsplit(" – ", 1)[0]
     if bad:
         text += f". {bad}"
-    return text, not b.held
+    short = f"Hooks at sea: ± {b.up:.2f} m up and down, ± {b.side:.2f} m sideways" + ("" if b.held else " – no winch holds")
+    return text, not b.held or bool(bad), short
 
 
-def line(scene, it) -> tuple[str, bool]:
+def line(scene, it, short: bool = False) -> tuple[str, bool]:
     """(the panel's line of a lift at sea, is it a problem); ("", False) where there is nothing to say. Works nothing out while a
-    panel draws: a timer does."""
+    panel draws: a timer does; whether the line still fits is asked twice a second at most."""
     if it is None or not _lifts(scene) or not len(it.cranes):
         return "", False
     k = scene.name, it.uid
     got = _LINE.get(k)
+    now = time.monotonic()
+    if got is not None and not bpy.app.background and now - _LOOKED.get(k, 0.0) < 0.5:
+        return got[3] if short else got[1], got[2]
+    _LOOKED[k] = now
     if got is None or got[0] != _line_key(scene, it):
         if bpy.app.background:
             work_lines(scene)
@@ -775,10 +781,11 @@ def line(scene, it) -> tuple[str, bool]:
             _ASKED.add(k)
             if not bpy.app.timers.is_registered(_tick):
                 bpy.app.timers.register(_tick, first_interval=0.1)
-    return (got[1], got[2]) if got is not None else ("Working out how the hooks move …", False)
+    return (got[3] if short else got[1], got[2]) if got is not None else ("Working out how the hooks move …", False)
 
 
 _ASKED: set = set()
+_LOOKED: dict = {}
 
 
 def work_lines(scene) -> None:
@@ -804,6 +811,6 @@ def _tick():
 
 
 def forget() -> None:
-    for d in (_KEPT, _DATA, _LINE):
+    for d in (_KEPT, _DATA, _LINE, _LOOKED):
         d.clear()
     _ASKED.clear()
