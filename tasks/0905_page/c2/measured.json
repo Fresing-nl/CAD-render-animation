@@ -1,0 +1,471 @@
+{
+ "open": {
+  "rows": [
+   [
+    "Length over buffers",
+    14040,
+    14040,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    9000,
+    9000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Floor above the rail",
+    1235,
+    1234,
+    -1,
+    "S",
+    true
+   ]
+  ],
+  "long": 14040,
+  "high": 3250,
+  "empty": 21.6,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "open_large": {
+  "rows": [],
+  "long": 15740,
+  "high": 3350,
+  "empty": 24.0,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "hopper": {
+  "rows": [
+   [
+    "Length over buffers",
+    12540,
+    12540,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    7500,
+    7500,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Height",
+    4000,
+    4030,
+    30,
+    "S",
+    true
+   ]
+  ],
+  "long": 12540,
+  "high": 4094,
+  "empty": 24.5,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "hopper_ballast": {
+  "rows": [],
+  "long": 12680,
+  "high": 3497,
+  "empty": 21.0,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "hopper_grain": {
+  "rows": [
+   [
+    "Length over buffers",
+    14800,
+    14800,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    9800,
+    9800,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Height",
+    4295,
+    4245,
+    -50,
+    "S",
+    true
+   ]
+  ],
+  "long": 14800,
+  "high": 4303,
+  "empty": 20.0,
+  "axles": 4,
+  "bend": 75,
+  "off": 0
+ },
+ "tank": {
+  "rows": [
+   [
+    "Length over buffers",
+    17000,
+    17000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    11460,
+    11460,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Barrel across",
+    2900,
+    2900,
+    0,
+    "P",
+    true
+   ]
+  ],
+  "long": 17000,
+  "high": 4347,
+  "empty": 24.0,
+  "axles": 4,
+  "bend": 75,
+  "off": 0
+ },
+ "tank_gas": {
+  "rows": [
+   [
+    "Length over buffers",
+    18000,
+    18000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    12000,
+    12000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Barrel across",
+    3110,
+    3110,
+    0,
+    "S",
+    true
+   ]
+  ],
+  "long": 18000,
+  "high": 4599,
+  "empty": 33.0,
+  "axles": 4,
+  "bend": 75,
+  "off": 0
+ },
+ "silo": {
+  "rows": [
+   [
+    "Length over buffers",
+    16240,
+    16240,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    11200,
+    11200,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Barrel across",
+    2800,
+    2800,
+    0,
+    "P",
+    true
+   ]
+  ],
+  "long": 16240,
+  "high": 4274,
+  "empty": 17.3,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "coils": {
+  "rows": [
+   [
+    "Length over buffers",
+    12040,
+    12040,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    7000,
+    7000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Frame between the buffer plates, length",
+    10800,
+    10800,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Middle of the frame above the rail",
+    490,
+    490,
+    0,
+    "P",
+    true
+   ]
+  ],
+  "long": 12040,
+  "high": 3903,
+  "empty": 22.0,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "flat_stakes": {
+  "rows": [
+   [
+    "Length over buffers",
+    22350,
+    22350,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    17000,
+    17000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Floor above the rail",
+    1250,
+    1253,
+    3,
+    "S",
+    true
+   ],
+   [
+    "Loading length",
+    21000,
+    21042,
+    42,
+    "S",
+    true
+   ]
+  ],
+  "long": 22350,
+  "high": 2558,
+  "empty": 24.0,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "timber": {
+  "rows": [],
+  "long": 20770,
+  "high": 3578,
+  "empty": 22.0,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "flat_six": {
+  "rows": [
+   [
+    "Length over buffers",
+    16400,
+    16400,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    9150,
+    9150,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Loading length",
+    15000,
+    15092,
+    92,
+    "S",
+    true
+   ]
+  ],
+  "long": 16400,
+  "high": 1345,
+  "empty": 29.4,
+  "axles": 6,
+  "bend": 0.0,
+  "off": 0
+ },
+ "sliding_four": {
+  "rows": [
+   [
+    "Length over buffers",
+    23900,
+    23900,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    18700,
+    18700,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Width",
+    2900,
+    2876,
+    -24,
+    "S",
+    true
+   ]
+  ],
+  "long": 23900,
+  "high": 4264,
+  "empty": 28.0,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ },
+ "sliding_two": {
+  "rows": [
+   [
+    "Length over buffers",
+    15500,
+    15500,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Axles apart",
+    9000,
+    9000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Width",
+    2900,
+    2876,
+    -24,
+    "S",
+    true
+   ]
+  ],
+  "long": 15500,
+  "high": 4214,
+  "empty": 15.4,
+  "axles": 2,
+  "bend": 0.0,
+  "off": 0
+ },
+ "box_two": {
+  "rows": [
+   [
+    "Length over buffers",
+    14020,
+    14020,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Axles apart",
+    8000,
+    8000,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Door, width",
+    2500,
+    2620,
+    120,
+    "O",
+    true
+   ]
+  ],
+  "long": 14020,
+  "high": 4114,
+  "empty": 14.5,
+  "axles": 2,
+  "bend": 0.0,
+  "off": 0
+ },
+ "box_short": {
+  "rows": [],
+  "long": 10580,
+  "high": 3914,
+  "empty": 12.5,
+  "axles": 2,
+  "bend": 0.0,
+  "off": 0
+ },
+ "box_four": {
+  "rows": [],
+  "long": 16520,
+  "high": 4264,
+  "empty": 23.5,
+  "axles": 4,
+  "bend": 0.0,
+  "off": 0
+ }
+}

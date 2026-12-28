@@ -177,8 +177,8 @@ def _plate(b):
 
 
 def _ink(b):
-    """What one can read on the paint here: white, on a light one near black."""
-    return _mix(b, b.m("GREATER_THAN", b.v("DOT_PRODUCT", _painted(b)["Color"], (.2126, .7152, .0722)), .30), (.80, .80, .79), (.010, .011, .013))
+    """What one can read on the paint here: white, on a light one near black (where both stand out about as much: as ``vehicle_marks.ink`` picks the mark)."""
+    return _mix(b, b.m("GREATER_THAN", b.v("DOT_PRODUCT", _painted(b)["Color"], (.2126, .7152, .0722)), .20), (.80, .80, .79), (.010, .011, .013))
 
 
 def _number(b):

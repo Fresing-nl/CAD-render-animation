@@ -32,7 +32,7 @@ P = {
     "open_coal": ("open", 7.02, "#4a4f55", {"body_goods": "coal"}, {"high": high}),
     "open_scrap": ("open", 7.02, "#2f5b3c", {"body_goods": "scrap"}, {"high": high}),
     "open_large": ("open_large", 7.87, "#7a4a2a", {"body_goods": "sand"}, {"high": high}),
-    "hopper": ("hopper", 6.27, "#6b2a22", {}, {"corner": corner, "side": side, "end": end, "mark": "4.6,6.4,2.3 1.9,1.2,1.7 40 .66", "high": high}),
+    "hopper": ("hopper", 6.27, "#6b2a22", {}, {"corner": corner, "side": side, "end": end, "mark": "-1.2,6.6,2.6 -2.9,1.2,1.65 42 .6", "high": high}),
     "ballast": ("hopper_ballast", 6.34, "#b9892a", {}, {"corner": corner}),
     "grain": ("hopper_grain", 7.4, "#c9c4b4", {}, {"corner": corner, "outlet": "4.6,6.2,1.5 1.2,.6,.95 36 .5"}),
     "tank": ("tank", 8.5, "#4c5560", {}, {"corner": corner, "side": side, "end": end, "plate": "7.4,5.0,1.9 5.0,1.2,1.5 40 .66"}),

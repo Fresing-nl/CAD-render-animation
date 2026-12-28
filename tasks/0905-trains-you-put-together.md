@@ -121,6 +121,24 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 **Lead, 28 Dec – four tasks, c1, c2, d1, d2, all can start:** merge `claude/great-noether-tznltb` first (and its later pushes), queue after 0905b. By `TRAIN-WAY.md`; number, name, paint schemes, own logo and swappable parts on every one (`tasks/answers/2026-12-28.md`, section 0905b: no bare side wall). **c1:** heavy electric with six axles · diesel main line ·
 diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits until 0905b's container wagon is built** (same wagon frame). In the order given; when the session grows long, stop after a finished one and name the rest. Page for his OK, then "WAITING FOR YOU:".
 
+### Report 0905c2 (28 Dec 2026) – goods wagons; waits for his OK
+
+**Page: `tasks/0905_page/c2/index.html`.**
+
+- **Built, in the look of 0905b's container wagon, 17 wagons in six families:** open (two sizes) · hopper (coal, ballast, grain) · tank (oil, gas with sun shield, cement silo) · coil wagon with hoods that slide · flat (stakes up, down or none; timber wagon; six axles) · closed (sliding walls on two and
+  four axles, box wagons). Every one has number, name, mark, paint schemes, wear and swappable ends; doors, hoods, stakes, ladder, roof and goods can be chosen where the real one has them. Loads: coal, sand, scrap and more loose goods, logs, pipes, plates, coils, a machine.
+- **His remark (the mark on the hopper stood off the leaning flap):** mended. A check now measures every mark, number and text on all wagons against the metal; it found nine more on eight wagons, all mended, and stays as a test. Marks on tanks are no longer cut where the barrel's
+  shape is coarse (`blender/vehicles.py`; road vehicles use the same code).
+- **A train of equal wagons can carry different containers** (left over from 0905b): `consist.mixed(train, seed)`. No button yet, like the rest of the trains.
+- **Writing on medium light paint** (a yellow wagon) was white and hard to read: now dark, like the mark. Only trains use it.
+- **Measured beside the real ones:** the table on the page. Largest differences: box wagon's door 120 mm wider, six-axle wagon's floor 92 mm longer.
+- **Independent review** (an agent that did not build it, with photos beside our pictures): 10 larger faults, among them coal through the walls, coil holders in the air, beams that stopped short, pleated silo cones, a missing Z in the class letters. All mended except the American wagons (below). Not mended
+  from its small ones: dents in the hopper are soft, the ballast hopper's upper part is a little low, steel coils' faces are blotchy.
+- **Open:** pocket wagon, car carrier, low bed wagons, self-tipping, the halves for heavy loads, tender, field railway tub: plain shape as before. **American hopper and tank wagon** have a new body, but European couplers, bogies and handles: not on the page, they need their own coupler and bogie first.
+  Class letters are written in capitals only.
+- **Tests:** `tests/test_wagon_looks.py` (69), one new in `test_train_texts.py`; the train files all green on the 4-core web machine. **Runs:** no full run yet; it comes after his OK, together with his remarks. Lane runs on GitHub wait for a free machine (28 Dec, 23:30 UTC): see the branch.
+- **Model · effort:** Opus · High: right for the shapes; the session became very long (a split in two halves would have been cheaper).
+
 # 0905e – Trains drive on the tracks
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** the core is built, full run green (26 Dec; report below) · the part in the app = **0905e2**: 0904c and this core on `main`

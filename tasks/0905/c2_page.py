@@ -86,7 +86,7 @@ On top of that, what each family shows above: goods, doors, hoods, stakes, ladde
 <section class="d"><h2>Every wagon</h2><div class="t"><table><tr><th>Wagon</th><th class=n>Length, mm</th><th class=n>Height, mm</th><th class=n>Axles</th><th class=n>Empty, t</th></tr>{facts}</table></div>
 <h3>Measured beside the real ones</h3><p>All in millimetres. "Photo" means measured by us in a photo, good to about 50 mm. Every mark, number and text on all {len(got)} wagons was also measured: none stands more than 6 mm off its metal.</p>
 <div class="t"><table><tr><th>Wagon</th><th>Size</th><th class=n>Real</th><th class=n>Ours</th><th class=n>Off by</th><th>From</th></tr>{sizes}</table></div>
-<h3>Not drawn yet</h3><p>Pocket wagon for trailers, car carrier, self-tipping wagon, low bed wagons, the halves for a very heavy load, tender, field railway tub, American wagons (their couplers and bogies come first). They still have the plain shape.</p></section></div></main>
+<h3>Not drawn yet</h3><p>Pocket wagon for trailers, car carrier, self-tipping wagon, low bed wagons, the halves for a very heavy load, tender, field railway tub: they still have the plain shape. The American hopper and tank wagon are half done: they need an American coupler and bogie first, so they are not shown here.</p></section></div></main>
 <div id="bar"><div class="in"><div id="out" aria-live="polite"></div><input type="text" id="note" aria-label="Anything else" placeholder="Anything else"><button id="copy">Copy my answer</button></div></div>{script}</body></html>
 """
 open(os.path.join(PAGE, "index.html"), "w", encoding="utf-8").write(page)
