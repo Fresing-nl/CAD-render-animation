@@ -54,6 +54,10 @@ LINKS = {                                           # makers' own sheets (tasks/
     "air_platform": [("AeroGo, brochure", "https://www.aerogo.com/wp-content/uploads/2022/12/Air-Cushion-Vehicle-brochure-AV2022-2.pdf")],
     "roll_trailer": [("Roll trailer, encyclopedia", "https://en.wikipedia.org/wiki/Roll_trailer")]}
 
+# a new version of the page keeps the ticks and remarks that are not copied yet
+KEEP = """<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>e.type=="checkbox"?e.checked:e.value,f=()=>[...document.querySelectorAll("input[id]")];
+h?.snapshot(()=>({_:f().map(e=>[e.id,v(e)])}));h?.ready(d=>d._?.forEach(([i,b])=>{const e=$(i);if(!e||v(e)===b)return;if(b===!!b)e.click();else{e.value=b;e.dispatchEvent(new Event("input",{bubbles:true}))}}))</script>"""
+
 
 def pictures(kind, only=(), width=720):
     """Its pictures, all of one level and shade in one run of Blender."""
@@ -82,17 +86,17 @@ def page():
     for n, (kind, (title, about, shots)) in enumerate(P.items(), 1):
         firsts.append(f'<a href="#d{n}"><img src="img/{kind}_load.jpg" alt="{title}"><b>{n} · {title}</b></a>')
         links = "".join(f'<a href="{u}">{html.escape(t)}</a>' for t, u in LINKS.get(kind, ()))
-        body.append(f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{kind}"><h2>{n} · {title}</h2></label><p>{html.escape(about)}</p><div class="six">'
+        body.append(f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" id="t{n}" value="{n}" data-id="{kind}"><h2>{n} · {title}</h2></label><p>{html.escape(about)}</p><div class="six">'
                     + "".join(fig(kind, s[0], s[1]) for s in shots) + f'</div>{"<p class=real>The real ones to compare with: " + links + "</p>" if links else ""}'
-                    f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
-    text = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Heavy carriers: do they look right?</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{css}'
+                    f'<input type="text" id="r{n}" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
+    text = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Heavy carriers: do they look right?</title><meta name="claude:search" content="Pictures of twelve heavy self-propelled carriers for shipyards, factories, steel works and ports, empty and loaded, in colour and in grey. The reader ticks those that look right, writes remarks and copies one line of picks."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{css}'
             '.real a{color:inherit;margin-right:16px;display:inline-block;padding:6px 0}</style></head><body><header class="band top"><div class="in">'
             '<h1>Heavy carriers: do they look right?</h1><p>Tick every machine that is good as it is. For one that is not, leave it unticked and write what to change. Then press Copy my picks and paste the line in the chat.</p>'
             '<p>Sizes follow makers’ data where they publish it; the slab, cassette, reel, tube and beam carriers are partly estimated. Colours and badge are our own. They look right; they are no transport plan.</p></div></header>'
             f'<section class="band"><div class="in"><h2>The twelve machines</h2><div class="all">{"".join(firsts)}</div></div></section><main class="band"><div class="in">{"".join(body)}'
             '<section class="d"><h2>Left out as too rare</h2><p>Ladle carrier, tunnel supply vehicle, mining cassette carrier, platforms on wheels with rollers, anode and crucible carriers, rocket and antenna carriers. Write it below if you want one after all.</p></section></div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything missing? (optional)" aria-label="Anything missing"><button id="copy" type="button">Copy my picks</button></div></div>'
-            f'<script>{script}</script></body></html>')
+            f'<script>{script}</script>{KEEP}</body></html>')
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(text)
 
 

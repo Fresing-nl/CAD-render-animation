@@ -74,6 +74,7 @@ def head(v, d):
         ladder(b, (x1 + .85, yo + .13, .42), zf, (0, -1, 0), wide=.42, cage=False, off=.10)
         lettering(b, d.text, (F + .001, 0, r * 1.22), (1, 0, 0), .30, board=False)
         badge(b, (ex1 + .003, (ey0 + ey1) / 2, zf + d.engine * .84), (1, 0, 0), .15)
+    b.add(revolve("BEACON POST", "black", [(0, .02), (.045, .02), (.045, -.16), (0, -.16)], v.pick(20, 10, 5), "z").moved(t=(cx - .45, cy, zf + ch + .05)))
     b.lamp("BEACON", "beacon_h", "beacon", (.13, .13, .16), (cx - .45, cy, zf + ch + .12), (1, 0, 0), .05, "lens_amber")
     # the fork: two thick plates with the pin through them
     if v.near:
@@ -123,6 +124,7 @@ def tug(v, d):
     else:
         cab(b, (cx, .60, fz), (cl, cw, ch), (1, 0, 0), side=1, floor=False, roof=BED)
     engine_house(b, x1 + .10, F - .42, -1.18, -.10, fz, fz + .84, mat=BED, doors=2)
+    b.add(revolve("BEACON POST", "black", [(0, .02), (.045, .02), (.045, -.16), (0, -.16)], v.pick(20, 10, 5), "z").moved(t=(cx - .45, .60, fz + ch + .03)))
     b.lamp("BEACON", "beacon_t", "beacon", (.13, .13, .16), (cx - .45, .60, fz + ch + .10), (1, 0, 0), .05, "lens_amber")
     for s in (1, -1):
         b.lamp("HEAD LAMP", f"low_{'l' if s > 0 else 'r'}", "dipped", (.05, .24, .14), (F + .012, s * .96, z + .14), (1, 0, -.1), .02, "white_lamp")
@@ -139,6 +141,9 @@ def tug(v, d):
             b.block("TUG STEP", "galv", (.50, .24, .035), (x1 + .32, 1.12, .40 + .32 * k), .005, 1)
         b.add(tube("GRAB RAIL", "yellow_hose", [(x1 + .06, 1.17, .45), (x1 + .06, 1.17, fz + 1.05), (x1 + .06, .40, fz + 1.05), (x1 + .06, .40, fz)], .019, v.pick(10, 6, 4)))
         b.add(tube("TUG TANK", "alu", [(-1.25, -.86, z + .02), (-1.95, -.86, z + .02)], .27, n))
+        for s in (1, -1):
+            for x in (-1.36, -1.72):
+                b.block("TANK BRACKET", GREY, (.07, .26, .20), (x, s * .56, z + .05), 0, 0)
         b.block("TUG BATTERY", "black", (.62, .42, .40), (-1.50, .84, z + .02), .03 if v.close else 0, 1)
         # the fifth wheel on its lifting arm
         top = d.fifth
@@ -149,6 +154,8 @@ def tug(v, d):
             b.add(tube("LIFT CYLINDER", "castiron", [(-J + .35, s * .24, z), (-J + .18, s * .24, (z + top) / 2)], .07, v.pick(16, 8, 5)), tube("LIFT CYLINDER", "chrome", [(-J + .18, s * .24, (z + top) / 2), (-J + .08, s * .24, top - .14)], .04, v.pick(16, 8, 5)))
         if v.close:
             for k, m in enumerate(("red_hose", "yellow_hose", "black")):
+                if k == 0:
+                    b.block("HOSE POST", GREY, (.05, .24, .62), (x1 + .065, .05, fz + .30), .01 if v.close else 0, 1)
                 b.add(tube("AIR HOSE", m, [(x1 + .04, -.02 + .07 * k, fz + .55), (x1 - .35, .05 + .07 * k, fz + .15), (x1 - .8, .05 * k, fz + .02), (-J + .55, .05 * k, top - .02)], .013, 7, spline=5))
         lettering(b, d.text, (F + .001, 0, z + .10), (1, 0, 0), .22)
         badge(b, (F - .41, -.64, fz + .62), (1, 0, 0), .13)

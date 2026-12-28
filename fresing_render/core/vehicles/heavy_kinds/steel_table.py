@@ -10,7 +10,7 @@ import numpy as np
 from . import _cargo, _table                                                                   # noqa: F401 – they bring the shapes
 from ._carrier import LOOKS, TYPES, WHEELS, Carrier, Number, height_field, machine, one, shape, steer_fields
 from ._deck import CABS, deck
-from ._steel import BED, FRONT, GREY, SIDE, Bench, bolts, cab, engine_house, girder, ladder, railing, slab, tube
+from ._steel import BED, FRONT, GREY, SIDE, Bench, bolts, cab, engine_house, girder, ladder, railing, revolve, slab, tube
 from ._table import low_cab
 
 SPAN, OVER, BEAR = 1.75, 1.15, 40.0
@@ -46,7 +46,7 @@ def house(v, d):
             m = (y0 + y1) / 2
             b.add(slab("HEAT SHIELD", "galv", [(.10, 0), (.16, 0), (.16, d.shield), (.10, d.shield)], SIDE, y0 + .012, y1 - .05), slab("HEAT SHIELD", "galv", [(.085, 0), (.10, 0), (.10, d.shield), (.085, d.shield)], SIDE, m - .02, y1 - .012)) if v.close else b.block("HEAT SHIELD", "galv", (.06, y1 - y0 - .02, d.shield), (.13, m, d.shield / 2), 0, 0)
         for y in (-w + .1, 0, w - .1):
-            b.block("SHIELD POST", GREY, (.08, .08, d.shield + .10), (.21, y, d.shield / 2), 0, 0)
+            b.block("SHIELD POST", GREY, (.08, .08, d.shield + .10), (.198, y, d.shield / 2), 0, 0)
         for k in range(8):
             y0 = -w + .10 + (2 * w - .32) * k / 7
             b.add(slab("STRIPES", "yellow_hose" if k % 2 else "black", [(y0, zf - .42), (y0 + .12, zf - .42), (y0 + .24, zf - .10), (y0 + .12, zf - .10)], FRONT, L, L + .003))
@@ -60,6 +60,7 @@ def house(v, d):
             b.add(tube("HOUSE HOSE", "rubber", [(.4, 0, zf - .12), (.1, .05, zf - .30), (-.4, .05, zf - .26)], .03, 8, spline=4))
     for s in (1, -1):
         b.lamp("HEAD LAMP", f"low_{'l' if s > 0 else 'r'}", "dipped", (.05, .24, .13), (L + .012, s * (w - .24), zf - .20), (1, 0, -.12), .02, "white_lamp")
+    b.add(revolve("BEACON POST", "black", [(0, .02), (.045, .02), (.045, -.16), (0, -.16)], v.pick(20, 10, 5), "z").moved(t=(cx - .50, cy, cz + ch + .05)))
     b.lamp("BEACON", "beacon_h", "beacon", (.13, .13, .16), (cx - .50, cy, cz + ch + .12), (1, 0, 0), .05, "lens_amber")
     return b.done()
 

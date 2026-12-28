@@ -347,6 +347,7 @@ def low_cab(b, at, size, look, side):
     for s in (1, -1):
         q.append(rbox("CONSOLE", "interior", (.42, .13, .42 * z), (.02, s * .34, .04 + .21 * z), .03, 2))
         q.append(tube("JOYSTICK", "black", [(.16, s * .34, .04 + .42 * z), (.19, s * .34, .04 + .56 * z)], .016, 7))
+    q.append(rbox("SCREEN POST", "black", (.03, .04, H * .50 - .02), (L * .28 + .015, -.22, H * .25), 0, 0))
     q.append(rbox("SCREEN", "black", (.03, .24, .17), (L * .28, -.22, H * .50), .01, 1))
     if v.close:
         f, g = np.array([a[0], 0, a[1]]), np.array([top[0][0], 0, top[0][1]])
@@ -376,7 +377,7 @@ def the_cab(v, d):
             for k in range(1, max(2, round(d.step / .32)) + (0 if d.hung else 0)):
                 b.block("CAB STEP", "galv", (.44, .20, .035), (-d.long * .28 * d.way, d.side * (d.wide / 2 + .12), -d.step * k / max(2, round(d.step / .32))), .004, 1)
             for x in (-.24, .24):
-                b.add(tube("CAB LADDER", "yellow_hose", [(-d.long * .28 * d.way + x, d.side * (d.wide / 2 + .12), -d.step * .86), (-d.long * .28 * d.way + x, d.side * (d.wide / 2 + .12), .02), (-d.long * .28 * d.way + x, d.side * (d.wide / 2 + .02), .06)], .018, v.pick(8, 5, 3)))
+                b.add(tube("CAB LADDER", "yellow_hose", [(-d.long * .28 * d.way + x, d.side * (d.wide / 2 + .12), -d.step * .86), (-d.long * .28 * d.way + x, d.side * (d.wide / 2 + .12), .02), (-d.long * .28 * d.way + x, d.side * (d.wide / 2 - .02), .06)], .018, v.pick(8, 5, 3)))
     return b.done()
 
 

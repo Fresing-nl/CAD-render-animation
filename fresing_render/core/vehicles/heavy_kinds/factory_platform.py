@@ -62,7 +62,9 @@ def body(v, d):
             b.add(slab("STRIPES", "yellow_hose" if k % 2 else "black", [(y0, -e * .92), (y0 + g, -e * .92), (y0 + g, -e * .60), (y0, -e * .60)], FRONT, x, x + s * .003))
         b.block("STOP EDGE", "rubber", (.07, 2 * (w - r) + .1, .10), (x + s * .035, 0, -e - .01), .03 if v.close else 0, 3)
     for s in (1, -1):
-        lettering(b, d.text, (-L / 2 + .45, s * (w + (.001 if smooth else -.018)), -e * .24 if smooth else -e / 2), (0, s, 0), min(.13, e * (.36 if smooth else .5)))
+        if not smooth:                                              # a plate to paint the number on, between the ribs
+            b.block("NUMBER PLATE", BED, (e * 1.15, .05, e * .72), (-L / 2 + .45, s * (w - .026), -e / 2), 0, 0)
+        lettering(b, d.text, (-L / 2 + .45, s * (w + .001), -e * .24 if smooth else -e / 2), (0, s, 0), min(.13, e * (.36 if smooth else .5)))
         badge(b, (-L / 2 - .30, s * (w + (.002 if smooth else -.006)), -e * .24 if smooth else -e / 2), (0, s, 0), min(.13, e * (.36 if smooth else .5)))
         louvres(b, (-L * .82, s * (w + (.001 if smooth else -.05)), -e * .26 if smooth else -e / 2), min(.42, L * .12), e * (.36 if smooth else .6), (0, s, 0))
         for x in (-.12, -L + .12):
@@ -70,7 +72,7 @@ def body(v, d):
     for x, s in ((0, 1), (-L, -1)):
         for y in (1, -1):
             b.lamp("HEAD LAMP" if s > 0 else "TAIL LAMP", f"{'work_f' if s > 0 else 'tail_r'}{'l' if y > 0 else 'r'}", "work" if s > 0 else "tail", (.03, .14, .05), (x + s * .012, y * (w - r - .12), -e * .30), (s, 0, 0), .010, "white_lamp" if s > 0 else "lens_red")
-    b.lamp("BEACON", "beacon_l", "beacon", (.09, .09, .11), (-L + .10, w - r - .16, .06), (1, 0, 0), .04, "lens_amber")
+    b.lamp("BEACON", "beacon_l", "beacon", (.09, .09, .11), (-L + .10, w - r - .16, .046), (1, 0, 0), .04, "lens_amber")
     return b.done()
 
 

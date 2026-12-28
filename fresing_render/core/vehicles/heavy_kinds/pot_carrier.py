@@ -54,7 +54,7 @@ def pot(v, d):
         for k_ in range(3):                                           # the feet it stands on, the lug it is tipped by
             q = math.radians(90 + 120 * k_)
             b.block("POT FOOT", "pot_iron", (.30, .30, .42 + .28 * rb), (rb * .70 * math.cos(q), rb * .70 * math.sin(q), .21 + .14 * rb - zt), .03 if v.close else 0, 1)
-        b.add(slab("TIPPING LUG", "pot_iron", rounded([(r * .60, .34), (r * .86, .62), (r * .92, .92), (r * .70, .98)], .08, 3), SIDE, -.10, .10, .01 if v.close else 0).moved(t=(0, 0, -zt)))
+        b.add(slab("TIPPING LUG", "pot_iron", rounded([(r * .34, .30), (r * .74, .50), (r * .84, .92), (r * .50, 1.0)], .08, 3), SIDE, -.10, .10, .01 if v.close else 0).moved(t=(0, 0, -zt)))
     b.boxes = [((1.6 * r, 1.6 * r, h * .5), (0, 0, h * .75 - zt)), ((1.1 * r, 1.1 * r, h * .5), (0, 0, h * .25 - zt))]
     return b.done()
 
@@ -107,7 +107,8 @@ def frame(v, d):
         b.lamp("TAIL LAMP", f"tail_{'l' if s > 0 else 'r'}", "tail", (.04, .18, .12), (xr - .02, s * y, zl + h * .10), (-1, 0, 0), .015, "lens_red")
         b.lamp("WORK LAMP", f"work_r{'l' if s > 0 else 'r'}", "work", (.08, .20, .14), (xc - .50, s * (y - .2), zl + h * .75), (-1, 0, -.35), .02, "white_lamp")
         if v.near:
-            lettering(b, d.text, ((xc + .40 + xa + r + .20) / 2, s * (y + w / 2 + .012), zl), (0, s, 0), min(.42, h * .55))
+            b.add(tube("LAMP POST", GREY, [(xc - .42, s * (y - .2), zl + h * .45), (xc - .47, s * (y - .2), zl + h * .75)], .025, v.pick(10, 6, 4)))
+            lettering(b, d.text, ((xc + .40 + xa + r + .20) / 2, s * (y + w / 2 - .003), zl), (0, s, 0), min(.42, h * .55))
             badge(b, (xr + .55, s * (y + w / 2 + .006), zl + h * .08), (0, s, 0), .24)
     if v.near:                                                         # a sheet that keeps heat and slag off the head
         b.add(slab("HEAT SHIELD", "galv", [(-y * .82, zl + h * .5), (y * .82, zl + h * .5), (y * .74, d.shield), (-y * .74, d.shield)], FRONT, xc - .10, xc - .05, .006 if v.close else 0))
