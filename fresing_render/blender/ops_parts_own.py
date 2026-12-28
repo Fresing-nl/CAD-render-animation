@@ -379,9 +379,18 @@ class FRESING_OT_part_keep(_One, bpy.types.Operator):
         except (RuntimeError, parts.PartError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
+        _lesson_mark(context.scene, "parts.kept")
         text = core.say(f"Kept: '{os.path.splitext(os.path.basename(path))[0]}' stands in Add a part… under My own", lost)
         self.report({"WARNING"} if lost else {"INFO"}, text)
         return {"FINISHED"}
+
+
+def _lesson_mark(scene, key: str) -> None:
+    """Task 0859j: the lesson "Parts you can resize" counts Keep this part… and Save as STEP… by a mark (they write a file, nothing
+    the scene could be read for). Only while a lesson runs."""
+    from . import lesson
+    if lesson.running():
+        lesson.mark(scene, key)
 
 
 # ---- Save as STEP… ------------------------------------------------------------------------------------------------------------------------------
@@ -577,6 +586,7 @@ class FRESING_OT_part_step(_One, bpy.types.Operator):
         if t.error:
             self.report({"ERROR"}, f"No STEP file: {t.error}")
             return {"CANCELLED"}
+        _lesson_mark(context.scene, "parts.step")
         self.report({"INFO"}, core.say(f"STEP file written: {t.path} ({plural(t.result['bodies'], 'solid')})",
                                        f"{plural(self._left, 'other part')} left out: only parts of the library" if self._left else ""))
         return {"FINISHED"}
