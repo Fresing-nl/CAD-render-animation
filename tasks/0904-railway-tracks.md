@@ -162,13 +162,44 @@ Road over track makes one by itself: the road's height meets the rails without a
 
 # 0904f – Beside and above the track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 3 · **May be split in two by its worker's first look:** f1 overhead line · f2 the rest
+**Who:** worker · **Model:** Opus · effort High · **Status:** part 1 built (28 Dec), its pictures wait for his OK; part 2 is 0904f2 below
 
 1. **Overhead line** by itself along a track: masts at their real distances, arms for straight and bend, contact wire at its height in its zigzag, carrying wire with its sag and droppers, tension weights, over turnouts and through stations on portals; third rail. **A pantograph can touch the wire at any metre** (a number for 0905e).
 2. Signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click.
 
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** new files only; read `RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 3, and `core/rail_drive.py`'s way of asking for the wire (`tasks/0905/DRIVE-API.md`). f1 first; when the session grows long, stop after f1 and name f2 as its own task. He wants all options and
 does not know the names: a plain name, one sentence and a picture for each, for 0904c's page; the buttons come with 0904c. Hand-over note `tasks/0904/BESIDE-API.md`. Beside you runs 0904d. Pictures for his OK, then "WAITING FOR YOU:".
+
+**Report (28 Dec 2026).** Part 1 is built: overhead line and third rail. The pictures and a clip wait for his OK: `tasks/0904_page/f/index.html`
+(online: https://claude.ai/artifact/T1ajSAJpJLqbEuDc9ccjKJ). How the next tasks use it: `tasks/0904/BESIDE-API.md`. Nothing to see in the app yet (0904c makes the buttons): no version, guide, tour or PC-check line.
+
+- **Drawn:** 11 kinds of overhead line (NL three, DE, BE, FR, GB, US, two for trams, a plain one) and 2 third rails, each with a plain name and a
+  sentence for 0904c's page. The country and the track's use pick the usual one. Gates or posts with arms, closer together in bends; zigzag; a
+  carrying wire with sag and droppers; the ends with wheel and weights every 1.4 km; own wires at turnouts; over many tracks a wide gate or
+  wires across; zinc, green or grey, new to old.
+- **A train can touch the wire at any metre:** height, sideways place and slope from the core, 25,000 metres asked in 8.7 ms (0905e).
+- **By hand:** a post is moved, taken away or added, a track gets another kind or none; the rest follows. Only these choices are saved.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 parts; 1 km / 25 km): putting the line 0.66 / 1.17 s; the view's update 91 → 63 /
+  62.7 → 62.1 ms, so no slowdown (the first pair is noise, not a gain); a post moved 0.02 / 0.71 s; memory +36 / +53 MB.
+- **Tested:** 192 own tests; 1,200 nets of tracks made by chance: no crash, no post inside another. About 10 of the 1,200 keep something small: two posts
+  too near or a wire 0.55 – 0.66 m off the middle (both said in words as a problem), twice a height step of 7 – 8 cm (not said). Undo: 320 random
+  steps (put, change, move, take away, undo, redo) in the real Blender without a fault.
+- **For 0904d:** in a turnout the ballast of both tracks (0904b) lies in one plane and renders black. For these pictures only, `scene.py` lowers the second
+  bed by 4 mm; the app itself is unchanged. The new turnouts must not have two beds at one height.
+- **Changed in 0904b's `rails.py`:** it tells who follows the tracks (`FOLLOW`, `READY`), and gives its weathering per key.
+- **Not done:** no real photo was laid beside the pictures; he judges by eye. Many sizes are estimates, marked in the rows. The 3D web page says the line
+  stays behind. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right for the solver. **Runs:** RUNS.
+
+# 0904f2 – Signals, platforms, buffer stops, fences
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0904f is on `main` · **Area:** new files beside `core/rail_wire*.py` and `blender/rail_beside.py`
+
+0904f's part 2, for a session of its own. **Read:** `tasks/0904/BESIDE-API.md` (its way of standing along the tracks, `rails.FOLLOW`), `RAIL-API.md`, `LOOK-API.md`,
+`REF-track.md` part 3. Point 2 of 0904f above says what: signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with
+edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click. For every
+thing a plain name, one sentence and a picture; no makes, no logos. A platform and a post of the overhead line may not stand in each other. Measured beside
+25,000 parts. No buttons (0904c), no version. Page for his OK `tasks/0904_page/f2/`, then "WAITING FOR YOU:".
 
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 
