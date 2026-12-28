@@ -16,4 +16,18 @@ Paths below start in `docs/guide/` and `fresing_render/`. Checked main `a5448511
 
 4. **Pick the deck crane first.** `130-lifting.md:752–754` says Place, then pick. With an empty pick, `bpy.ops.fresing.lifting_place()` returned CANCELLED and “Pick a crane first”. Both click and execute check the pick immediately (`blender/ops_lifting.py:287–293,303–306,317–320`). Use the order at lines 30–38. The button below the list reads **Place [name]…** (`blender/ui_lifting.py:389`).
 
-Review in progress. Checking the other chapters and gathering fix rows.
+5. **Render again can wait until tonight.** `120-queue.md:78–81` promises an immediate retry when idle. Schedule 22:00 with another job waiting, then retry a stopped film. In Blender, with the delayed start and idle state simulated, the operator returned FINISHED, the row became WAITING, and there were zero calls to start. It said “It waits again: it starts with the others at 22:00” (`blender/ops_queue_pc.py:81–89`). **Start now** would start the other jobs too.
+
+6. **Ground alone can exceed the Web 3D maximum.** `100-scene/210-web3d.md:514–515`. At the origin, make 896 × 896 m at 0.5 m detail, tick Ground. `Terrain.new(896,896,0.5)` gave 784 tiles without a warning. I fed that grid of 65 × 65 point tiles to `Around.steps` in Blender, skipping texture baking. The output ground mesh had **401,408 triangles**, room −1,408, no omissions. `blender/web3d_around.py:199–201,334–337,355–360,422–439` reserves 512 triangles per tile and keeps all tiles even when the 400,000 allowance runs out. Describe the allowance as a target or enforce it.
+
+## Smaller points
+
+7. **The time line omits the 40th pose.** `110-animation/012-add-to-the-animation.md:24–27,43–44` promises the same list. Add Pose 1 through Pose 40. Drawing Add here → Poses gave the CAD row and poses 1–39, then “1 more: Add to the animation in the left panel”. Searching there found Pose 40. Both menus stop at 40 rows (`blender/ui_add_list.py:20,196–206`). Also, `013-scenes-and-music-on-the-time-line.md:6` sends readers to the end. In All functions, Saved scenes came second, open by default (`blender/ops_key_states.py:153–169`, `ui_add_list.py:152–154`).
+
+8. **Automatic Build counts objects.** `110-animation/012-add-to-the-animation.md:50` says 20,000 parts. At 20,000 part objects plus one camera, the count is 20,001 and the click returns “Build & play to see it”. The guard uses `len(scene.objects)` (`blender/animation.py:435–436`, `ops_key_states.py:279–287`, `ops_anim_bars.py:37,449–450`).
+
+9. **The boom example rounds differently.** `110-animation/010-steps-together.md:45–54`. For exactly 28.6° at 20°/s, `core/real_speed.py:121–127` gives 1.68235 s on Machine. With that result at 25 fps the panel helper still said “At real speed: 1.68 s (Boom)” at 1.67 s, and warned at 1.66 s. It allows half a frame (`blender/real_speed.py:193–216`). The 1.69 s in the guide works for the test’s **0.5 radians** (`tests/test_real_speed.py:31`).
+
+10. **Milling continues after the picture.** `030-learn.md:66–69` ends at step 13. In Learn → Milling a slot, the registered lesson has 14 steps. “A picture of the cut” is followed by “Take it apart” (`blender/lessons/mill.py:479–485`).
+
+Review in progress. Checking Motion and Scene cross-references and finishing the fix rows.
