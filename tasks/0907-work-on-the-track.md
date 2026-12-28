@@ -74,9 +74,10 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 - 18 tests of the numbers, the way and the shapes, 2 in the scene; the truck and van frame tests with the new things and the new body.
 - 24 moments of each work shot looked through for solids that go through each other: none (the sling lies in its own hook on purpose).
 - Rail wheels on the rail within 3 mm (PC-check line `scene.rail_gear`, 84 s beside a render). The way is worked out in 1 – 1.5 s, 5,200 moments of it read in 0.03 s.
-- Triangles, near: truck 1,624 and 1,680 an axle (at most 1,800), van 1,184 (at most 1,200). Close: truck 18,076 / 17,996 (20,000), van 11,676 (12,000).
+- Triangles, near: truck 1,716 and 1,772 an axle (at most 1,800), van 1,192 (at most 1,200). Close: truck 18,076 / 17,996 (20,000), van 11,676 (12,000).
 - `smooth_check` (not on `main`; a copy from its branch): 3 places left on a gear's axle, all at the ends of round rams and on the arm's bend; 25 small ones on the platform body (collars, the control box). Left so.
 - `tests/data/functions_dump.json` rewritten for the new entry "Rail gear", as its test says.
+- Found on the first clip: a shape over its limit is thinned by the app without a word, and a tried shape stays in the cache until its `version` goes up. The rail wheels were crumpled; now they are inside the limit as drawn.
 - One rule taken back: "a front axle needs a rear axle" made both impossible to pick one after the other. Now either can be ticked, and `why_not` says what is missing.
 
 **Model · effort:** Opus · High, right for the way and the gear's numbers. No subagents.

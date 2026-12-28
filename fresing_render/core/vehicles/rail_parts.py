@@ -40,13 +40,13 @@ def wheel(r: float, close: bool, near: bool, node: str, small: bool = False) -> 
     k = 6
     at = [(.60 * r * math.cos(q), .60 * r * math.sin(q)) for q in np.arange(k) * 2 * math.pi / k]
     if not close:                                                                   # from 5 m: one round piece, its holes drawn dark on it
-        n = 14 if small else 20
-        disc = [(.03, a + .050), (r - .034, a + .050), (r - .034, a + .004), (f, a + .004), (f, a + .026), (r, a + .036), (r - .003, a + .126), (r - .034, a + .126), (r - .034, a + .074), (.03, a + .074)]
+        n = 22 if small else 32                                                     # many corners round, few steps across: the outline is what one sees
+        disc = [(0, a + .074), (r - .034, a + .074), (r - .032, a + .126), (r - .003, a + .126), (r, a + .036), (f, a + .024), (f - .002, a + .004), (0, a + .004)]
         out = [S.kit.revolve("RAIL WHEEL", "steel", disc, n, "y", 40, node)]
-        for x, z in at:                                                             # one face each: nothing of them is seen from the back
-            h = plate("RAIL WHEEL HOLE", "dark", circle(x, z, .13 * r, 5 if small else 7), SIDE, a + .0745, a + .0755, 0, node)
+        for x, z in () if small else at:                                            # one face each: nothing of them is seen from the back
+            h = plate("RAIL WHEEL HOLE", "dark", circle(x, z, .13 * r, 9), SIDE, a + .075, a + .077, 0, node)
             out.append(replace(h, T=h.T[h.N[h.T].mean(1)[:, 1] > .9]))
-        return out + [S.kit.revolve("RAIL WHEEL HUB", "castiron", [(.36 * r, a + .070), (.30 * r, a + .120), (.24 * r, a + .140), (0, a + .140)], 8 if small else 12, "y", 40, node)]
+        return out + [S.kit.revolve("RAIL WHEEL HUB", "castiron", [(.36 * r, a + .073), (.27 * r, a + .118), (.24 * r, a + .140), (0, a + .140)], 10 if small else 14, "y", 50, node)]
     n = 30 if small else 44
     out = [S.kit.revolve("RAIL WHEEL", "steel", tread, n, "y", 32, node, closed=True)]
     out.append(plate("RAIL WHEEL WEB", "castiron", circle(0, 0, r - .030, n), SIDE, a + .052, a + .072, 0 if small else .003, node, [circle(x, z, .125 * r, 10 if small else 16) for x, z in at]))
