@@ -268,7 +268,7 @@ def table() -> list:
         f = layout(truck(axles=a, load=14.0 if e.axles.count > 2 else 6.0 if "left" in own else 9.0, **own))
         q = e.axle_facts()[k]
         mm = lambda v: f"{v * 1000:.0f}"        # noqa: E731
-        out.append((label, mm(e.frame_z), mm(f.frame_z), mm(q["clear"]), f"{mm(q['travel'][0])} / {mm(q['travel'][1])}", f"{e.more():+.2f}"))
+        out.append((label, mm(e.frame_z), mm(f.frame_z), mm(q["clear"]), f"{mm(q['travel'][0])} / {mm(q['travel'][1])}", f"{e.more():+.2f}" if own else f"whole truck {sum(e.axles.kerb):.1f}"))
     return out
 
 
@@ -302,7 +302,7 @@ def page(one=False) -> str:
 <p>Wheels, mudguards and bodies are left out where they would hide the axle.</p></div></header>
 <main class="band"><div class="in">{"".join(body)}
 <section class="d"><h2>Every choice, named as in the app</h2>{small}</section>
-<section class="d"><h2>What each one brings</h2><p>Measured on our shapes, in millimetres. The weight is against air springs with single reduction, in tonnes; for springs, locks and motors it is an estimate.</p><div class="t"><table><thead><tr><th>Choice</th><th>Frame, empty</th><th>Frame, loaded</th><th>Free under the axle</th><th>Axle down / up</th><th>Weight</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="d"><h2>What each one brings</h2><p>Measured on our shapes, in millimetres. The weight is against air springs with single reduction, in tonnes; for springs, locks and motors it is an estimate. An axle set has its own weight, without cab extras and body.</p><div class="t"><table><thead><tr><th>Choice</th><th>Frame, empty</th><th>Frame, loaded</th><th>Free under the axle</th><th>Axle down / up</th><th>Weight</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <section class="d"><h2>The real ones beside it</h2><p>Links only. Badge and name are our own.</p><ul>{real}</ul></section>
 </div></main>
 <div id="bar"><div class="in"><input type="text" id="note" aria-label="Note" placeholder="Anything else?"><button id="copy" type="button">Copy my picks</button><div id="out"></div></div></div>
