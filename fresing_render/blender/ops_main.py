@@ -131,7 +131,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
     def execute(self, context):
         sel = list(context.selected_objects)
         _take_build_off(self, context)
-        tree = logic.Tree(context.scene)
+        tree = logic.cached_tree(context.scene)          # task 0875b: a click just before has it already
         logic.set_hidden_many([ob for ob in sel if ob.get(build.PROP_KIND) in build.MODEL_KINDS], True, tree)
         context.scene.fresing.bounds_valid = False
         return {"FINISHED"}

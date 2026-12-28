@@ -15,13 +15,13 @@ motions, the animation, the clash check, 3 Looks, hide / show:
   in further slots (the capacity plate's picture, the stops' red, the beacon);
 * three **joints** made by ``joints.create``: bridge along the runway, trolley across (it rides on the bridge's),
   hoist down (it rides on the trolley's), with their limits; value 0 everywhere = the parked crane;
-* the **hoist rope**: a part under the Trolley whose lower ends go down with the hook by a shape key ("Lower") that a
-  simple-expression driver sets from the hoist joint's value – no Python, so it works with scripts off, and no
-  transform on the object (a driven scale would read as a part moved by hand). The falls stay plumb. The rope is left
-  out of the clash check (``clash.leave_out``): it touches the sheaves by design.
+* the **hoist rope**: a part under the Trolley whose lower ends hang on the hoist joint by a Hook modifier (task 0803c,
+  as the placed cranes' ropes) – no Python and no driver, so it works with scripts off, and no transform on the object.
+  The falls go down with the hook and lean with it when the load swings (``swing.py``: a new crane starts on Calm). The
+  rope is left out of the clash check (``clash.leave_out``): it touches the sheaves by design.
 
 ``remake`` writes the meshes again into the same objects (objects are added or removed only when a piece comes or goes:
-one girder ↔ two, pendant ↔ radio, a walkway, own columns), sets the limits and the rope's driver, and keeps the
+one girder ↔ two, pendant ↔ radio, a walkway, own columns), sets the limits, hangs the rope on the hoist joint again, and keeps the
 joints, their values (brought inside the new limits), lead motions and animation steps.
 
 **Jib and gantry cranes** (task 0626a, ``Crane.kind``) are made by the same functions: their "bridge" joint is a jib's
@@ -43,12 +43,18 @@ from mathutils import Matrix, Vector
 
 from . import build, joints
 from ..core import workshop_crane as core
+from ..core import workshop_crane_kinds as core_kinds
 
 TAG = "fr_wcrane"                        # on a crane's root: its choices (JSON)
 PART = "fr_wcrane_part"                  # on every object of a crane: "runway" … (sub-assembly) or "bridge/Girders" (part)
 ASSEMBLIES = {"runway": "Runway", "bridge": "Bridge", "trolley": "Trolley", "hook": "Hook block"}
-ROPE_KEY = "Lower"
+KEYS = ("side", "bridge", "trolley", "hoist")               # the joints a crane may have, each on the one before
+ROPE = "rope/Hoist rope"
+ROPE_NAMES = ("Hoist rope", "Load chain")                    # what that part is called: a rope hoist's, a chain hoist's
+ROPE_HOOK, ROPE_GROUP = "FR hook block", "block"     # the rope's Hook modifier, and the points it holds
+OLD_ROPE_KEY = "Lower"                   # the shape key of a rope made before task 0803c (hung on the hook at Build)
 LIFT_AND_MOVE = "Lift and move"
+NEW_SWING = "CALM"                       # a crane made from task 0803c on: its load swings a little (0803, the owner)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -86,8 +92,9 @@ def objects(root) -> dict:
 
 def joint(scene, root, key: str):
     """The crane's joint "bridge" (a jib's "slew", a gantry's "travel") / "trolley" / "hoist" (found by what it moves:
-    the user may rename it)."""
-    ob = objects(root).get({"bridge": "bridge", "slew": "bridge", "travel": "bridge", "trolley": "trolley", "hoist": "hook"}[key])
+    the user may rename it); "side": a gantry on castors rolling across. None: this kind has no such joint (a single
+    track: no "bridge")."""
+    ob = objects(root).get({"side": "runway", "bridge": "bridge", "slew": "bridge", "travel": "bridge", "trolley": "trolley", "hoist": "hook"}[key])
     return joints.joint_of_object(scene, ob) if ob is not None else None
 
 
@@ -95,8 +102,8 @@ def hook_point(scene, root) -> Vector:
     """The hook's seat (where a sling lies) in the world, at the joints' present values."""
     c = crane_of(root)
     v = {k: (joints.get_value(j) if j is not None else 0.0)
-         for k, j in ((k, joint(scene, root, k)) for k in ("bridge", "trolley", "hoist"))}
-    return root.matrix_world @ Vector(core.hook_point(c, v["bridge"], v["trolley"], v["hoist"]))
+         for k, j in ((k, joint(scene, root, k)) for k in KEYS)}
+    return root.matrix_world @ Vector(core.hook_point(c, v["bridge"], v["trolley"], v["hoist"], v["side"]))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -294,39 +301,97 @@ def _materials(scene, ob, piece: core.Piece, c: core.Crane, was: core.Crane | No
     materials.assign(ob, materials.group_material(g) if g is not None else want[0])
 
 
-def _rope_keys(scene, root, ob, piece: core.Piece) -> None:
-    """The rope's shape keys and the driver that takes its lower ends down with the hoist joint."""
+def _rope_ends(ob, v: np.ndarray, low: np.ndarray) -> None:
+    """The rope's points as at the rig's zero; its lower ends (``low``) in the vertex group the Hook modifier holds."""
     me = ob.data
-    if me.shape_keys is not None:
+    if me.shape_keys is not None:                                # (a crane made before task 0803c)
         ob.shape_key_clear()
-    v = piece.mesh.v.astype(np.float32)
-    low = np.asarray(piece.moves, dtype=bool)
-    base = v.copy()
-    base[low, 2] += core.ROPE_SHORT
-    me.attributes["position"].data.foreach_set("vector", base.reshape(-1))
+    me.attributes["position"].data.foreach_set("vector", np.ascontiguousarray(v, dtype=np.float32).reshape(-1))
     me.update()
-    ob.shape_key_add(name="Basis", from_mix=False)
-    key = ob.shape_key_add(name=ROPE_KEY, from_mix=False)
-    key.slider_min, key.slider_max = 0.0, 10.0
-    far = base.copy()
-    far[low, 2] -= core.ROPE_KEY
-    key.data.foreach_set("co", far.reshape(-1))
-    key.value = core.rope_value(0.0)
-    _rope_driver(scene, root, ob)
+    vg = ob.vertex_groups.get(ROPE_GROUP) or ob.vertex_groups.new(name=ROPE_GROUP)
+    vg.remove(range(len(v)))
+    vg.add([int(i) for i in np.nonzero(low)[0]], 1.0, "REPLACE")
 
 
-def _rope_driver(scene, root, ob) -> None:
-    me = ob.data
-    j = joint(scene, root, "hoist")
-    if me.shape_keys is None or j is None or j.motion is None:
+def rope_hooked(ob) -> bool:
+    """Do the rope's lower ends hang on a joint by its Hook modifier (task 0803c)?"""
+    m = ob.modifiers.get(ROPE_HOOK) if ob.type == "MESH" else None
+    return m is not None and m.type == "HOOK" and m.object is not None and ROPE_GROUP in ob.vertex_groups
+
+
+def _hang_rope(scene, ob, j, top: float | None = None) -> bool:
+    """The falls' lower ends hang on the hoist joint's motion: they go down with the hook and lean with it when it
+    swings (task 0803c). No Python and no driver runs. ``top``: how far above the joint's start the falls come off the
+    trolley (``FRJoint.swing_top``). True when something changed."""
+    if j is None or not joints.is_valid(j) or ob.data is None:
+        return False
+    changed = False
+    if ob.data.shape_keys is not None:                           # made before task 0803c: a shape key took them down
+        keys = [np.empty(len(ob.data.vertices) * 3, np.float32) for _ in range(2)]
+        for kb, co in zip(ob.data.shape_keys.key_blocks, keys):
+            kb.data.foreach_get("co", co)
+        base, far = (k.reshape(-1, 3).copy() for k in keys)
+        low = np.abs(far - base).max(axis=1) > 1e-6
+        base[low, 2] -= core.ROPE_SHORT
+        if ob.data.users > 1:                                    # (a copy of the crane shows the same mesh)
+            ob.data = ob.data.copy()
+        _rope_ends(ob, base, low)
+        changed = True
+    if ob.vertex_groups.get(ROPE_GROUP) is None:
+        return changed
+    from . import swing
+    with swing.straight(scene), swing.set_by_app():
+        inverse = joints.world_of(scene, j.frame).inverted() @ joints.world_of(scene, ob)
+        m = ob.modifiers.get(ROPE_HOOK)
+        if m is None or m.type != "HOOK":
+            m = ob.modifiers.new(ROPE_HOOK, "HOOK")
+            m.show_in_editmode = m.show_expanded = False
+        if (m.object is not j.motion or m.vertex_group != ROPE_GROUP
+                or max(abs(x - y) for a, b in zip(m.matrix_inverse, inverse) for x, y in zip(a, b)) > 1e-5):
+            m.object, m.vertex_group, m.falloff_type, m.strength = j.motion, ROPE_GROUP, "NONE", 1.0
+            m.matrix_inverse = inverse
+            changed = True
+        if top is not None and abs(j.swing_top - top) > 1e-6:
+            j.swing_top = top
+    return changed
+
+
+def hang_rope(scene, root) -> bool:
+    """The rope (the load chain) of the crane under ``root`` on its hoist joint, its trailing cable on the trolley's (the
+    bridge's): ``crane_chain``."""
+    from . import crane_chain
+    have = objects(root)
+    ob = have.get(ROPE)
+    changed = ob is not None and _hang_rope(scene, ob, joint(scene, root, "hoist"), core.sizes(crane_of(root)).block_gap)
+    for ob in have.values():
+        if crane_chain.TAG in ob:
+            changed = crane_chain.hang(scene, ob, lambda key: joint(scene, root, key)) or changed
+    return changed
+
+
+def ropes_for_build(scene) -> None:
+    """Build, for a load that swings: the crane's rope hangs on the hoist joint as it is now – a crane of an older
+    project gets the rope that can lean, one whose hoist joint was changed by hand is hung on it again."""
+    for root in cranes(scene):
+        j = joint(scene, root, "hoist")
+        if j is not None and j.swing != "NONE":
+            hang_rope(scene, root)
+
+
+def hang_copied(scene, copies) -> None:
+    """After a copy (``copy.py`` takes the app's modifiers off): a copied rope on the copied hoist joint, a trailing cable
+    on the copied trolley's (the bridge's)."""
+    from . import crane_chain
+    copies = list(copies)
+    hook = next((o for o in copies if o.get(PART) == "hook"), None)
+    if hook is None:
         return
-    path = f'key_blocks["{ROPE_KEY}"].value'
-    try:
-        me.shape_keys.driver_remove(path)
-    except TypeError:
-        pass
-    fc = me.shape_keys.driver_add(path)
-    joints._scripted(fc, j.motion, joints.expression(1.0 / core.ROPE_KEY, core.ROPE_SHORT / core.ROPE_KEY))
+    for ob in copies:
+        if ob.get(PART) == ROPE:
+            _hang_rope(scene, ob, joints.joint_of_object(scene, hook))
+        if crane_chain.TAG in ob:
+            group = {o.get(PART): o for o in copies if o.get(PART) in ("bridge", "trolley")}
+            crane_chain.hang(scene, ob, lambda key: joints.joint_of_object(scene, group[key]) if key in group else None)
 
 
 def _under(ob, owner) -> None:
@@ -346,7 +411,7 @@ def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
 def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
     """Make the crane's objects agree with ``c``: meshes written again, pieces that came made, pieces that went
     removed. Returns ``objects(root)``."""
-    from . import clash, logic, maker_workshop
+    from . import clash, crane_chain, logic, maker_workshop
     col = root.users_collection[0]
     uid = root[build.PROP_UID]
     have = objects(root)
@@ -376,23 +441,32 @@ def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> di
         owner = have.get(group if group in ASSEMBLIES else core.ON[group]) or root
         for piece in pieces:
             key = f"{group}/{piece.name}"
+            title = getattr(piece, "title", None) or piece.name  # (a load chain is the rope's part under its own name)
             keep.add(key)
             ob = have.get(key)
             if ob is None:
                 me = bpy.data.meshes.new(f"FR crane {piece.name}")
-                ob = bpy.data.objects.new(piece.name, me)
+                ob = bpy.data.objects.new(title, me)
                 col.objects.link(ob)
                 ob.parent = owner
-                _mark(ob, "part", f"{uid}/{key}", piece.name, key)
+                _mark(ob, "part", f"{uid}/{key}", title, key)
                 have[key] = ob
             elif ob.parent is not owner:                         # (its sub-assembly was deleted by hand and made again)
                 _under(ob, owner)
+            if key == ROPE and ob.get(build.PROP_NAME) != title and ob.get(build.PROP_NAME) in ROPE_NAMES:
+                ob.name = ob[build.PROP_NAME] = title            # another hoist (a name the user gave stays)
             _own_place(ob, piece)
+            if ob.data.users > 1:                                # (a copy of the crane shares its meshes)
+                ob.data = ob.data.copy()
             _write(ob.data, piece)
             _materials(scene, ob, piece, c, was)
             if piece.moves is not None:
-                _rope_keys(scene, root, ob, piece)
+                _rope_ends(ob, piece.mesh.v, np.asarray(piece.moves, dtype=bool))
                 clash.leave_out(ob)
+            if crane_chain.wanted(piece) or crane_chain.TAG in ob:
+                crane_chain.shape(ob, piece)
+                if crane_chain.TAG in ob:                        # (loops, links and the wheels in the track touch by design)
+                    clash.leave_out(ob)
     for key in [k for k in have if k not in keep]:               # a piece that went (never a joint's member)
         ob = have.pop(key)
         me = ob.data
@@ -422,9 +496,9 @@ def _own_place(ob, piece: core.Piece) -> None:
 
 def _limits(scene, root, c: core.Crane) -> None:
     lim = core.sizes(c).limits
-    for key in ("bridge", "trolley", "hoist"):
+    for key in KEYS:
         j = joint(scene, root, key)
-        if j is None:
+        if j is None or key not in lim:
             continue
         lo, hi = lim[key]
         _set_limits(j, lo, hi)
@@ -447,8 +521,8 @@ def scene_joint(scene, j):
 
 
 def _rig(scene, root, c: core.Crane, have: dict, names: dict | None = None) -> None:
-    """The three joints, in the order bridge, trolley, hoist: each rides on the one before. ``names``: the names
-    joints had that are made again ({"bridge": …})."""
+    """The crane's joints, in the order (side,) bridge, trolley, hoist: each rides on the one before. ``names``: the
+    names joints had that are made again ({"bridge": …})."""
     world = root.matrix_world.copy()
     rot = world.to_3x3()
     for spec in core.rig(c):
@@ -512,27 +586,35 @@ def make(scene, crane: core.Crane | None = None, at=None):
     have = _sync(scene, root, c)
     bpy.context.view_layer.update()                              # the new objects' places, once
     _rig(scene, root, c, have)
-    rope = have.get("rope/Hoist rope")
-    if rope is not None:
-        _rope_driver(scene, root, rope)
+    hang_rope(scene, root)
+    from . import swing
+    with swing.set_by_app():
+        joint(scene, root, "hoist").swing = NEW_SWING
     return root
 
 
 def remake(scene, root, crane: core.Crane):
     """Change the crane under ``root`` to these choices, in place: the same objects with new meshes, the same joints
     with new limits (their values brought inside them). The crane keeps its name. Another kind of crane, or a wall jib
-    whose axis moves, gets the axes of its joints moved (``_new_axes``): what the user hung on them stays there. The first
-    joint starts at 0 when it turned and now slides, or the other way round. Returns the root."""
+    whose axis moves, gets the axes of its joints moved (``_new_axes``): what the user hung on them stays there. The bridge's
+    joint starts at 0 when it turned and now slides, or the other way round; a joint the new kind does not have goes, one it
+    has and the old one had not is made (task 0831a). Returns the root."""
     c = core.fitted(crane)
     c.name = root.get(build.PROP_NAME) or c.name
     was = crane_of(root)
-    first, old = core.rig(c)[0], core.rig(was)[0]
-    other = c.kind != was.kind or (first["kind"] == "ROTATE" and abs(first["origin"][0] - old["origin"][0]) > 1e-9)
+    new, before = ({s["key"]: s for s in core.rig(x)} for x in (c, was))
+    first, old = new.get("bridge"), before.get("bridge")
+    turned = first is None or old is None or first["kind"] != old["kind"]
+    other = c.kind != was.kind or (not turned and first["kind"] == "ROTATE"
+                                   and abs(first["origin"][0] - old["origin"][0]) > 1e-9)
     kept = _unrig(scene, root) if any(g not in objects(root) for g in ASSEMBLIES) else None
-    if kept is not None and first["kind"] != old["kind"]:        # a slew is no travel: a joint of its own, at 0
-        for k in kept:
+    if kept is not None and turned:                              # a slew is no travel: a joint of its own, at 0
+        for k in kept[:2]:
             k.pop("bridge", None)
     root[TAG] = json.dumps(c.to_data())
+    from . import crane_chain
+    if kept is None:
+        _joints_gone(scene, root, [k for k in before if k not in new])
     have = _sync(scene, root, c, was)
     if kept is not None:
         bpy.context.view_layer.update()                          # the objects made again: their places, once
@@ -544,9 +626,15 @@ def remake(scene, root, crane: core.Crane):
         if j is not None:
             joints.set_value(j, v, use_limits=False)
     _limits(scene, root, c)
-    rope = have.get("rope/Hoist rope")
-    if rope is not None:                                         # (the hoist joint may be a new one)
-        _rope_driver(scene, root, rope)
+    if kept is None and any(not ob.modifiers for k, ob in have.items() if k == ROPE or crane_chain.TAG in ob):
+        bpy.context.view_layer.update()                          # a rope (a cable) made again: its place, once
+    hang_rope(scene, root)                                       # (the hoist joint may be a new one)
+    if kept is not None:
+        j = joint(scene, root, "hoist")
+        if j is not None and j.swing != kept[2]:
+            from . import swing
+            with swing.set_by_app():
+                j.swing = kept[2]
     _tidy_plates()
     return root
 
@@ -558,9 +646,10 @@ def _new_axes(scene, root, c: core.Crane, was: core.Crane, have: dict) -> None:
     from . import animation
     if animation.has_keys(scene):
         animation.clear_keys(scene)
-    for spec, old in zip(core.rig(c), core.rig(was)):
-        j = joint(scene, root, spec["key"])
-        if j is None or not joints.is_valid(j):
+    before = {s["key"]: s for s in core.rig(was)}
+    for spec in core.rig(c):
+        j, old = joint(scene, root, spec["key"]), before.get(spec["key"])
+        if j is None or old is None or not joints.is_valid(j):
             continue
         name = j.name
         if j.kind != spec["kind"]:
@@ -571,9 +660,24 @@ def _new_axes(scene, root, c: core.Crane, was: core.Crane, have: dict) -> None:
                     j.name = joints.unique_name(scene, spec["name"])
                 name = j.name
         bpy.context.view_layer.update()
-        owner = {"bridge": root, "trolley": have["bridge"], "hoist": have["trolley"]}[spec["key"]]
+        owner = {"side": root, "bridge": have["runway"], "trolley": have["bridge"], "hoist": have["trolley"]}[spec["key"]]
         at = owner.matrix_world.copy()                           # what it sits on, where the joints below hold it now
         joints.set_axis(scene, joints.find(scene, name), at @ Vector(spec["origin"]), at.to_3x3() @ Vector(spec["direction"]))
+    bpy.context.view_layer.update()
+
+
+def _joints_gone(scene, root, keys) -> None:
+    """The joints of a crane that its new kind does not have (a single track: no "bridge") come off. A built animation is
+    taken off first (as for every change to the joints)."""
+    from . import animation
+    names = [j.name for j in (joint(scene, root, k) for k in keys) if j is not None]
+    if not names:
+        return
+    if animation.has_keys(scene):
+        animation.clear_keys(scene)
+    for name in names:
+        joints.set_value(joints.find(scene, name), 0.0, use_limits=False)
+        joints.remove(scene, joints.find(scene, name))
     bpy.context.view_layer.update()
 
 
@@ -582,17 +686,18 @@ def _own_joints(scene, root) -> list:
     order they were made. A joint the user hung on the crane has its arrow there too: it moves something else."""
     mine = {ob for col in root.users_collection for ob in col.objects}
     have = objects(root)
-    own = {have.get(k) for k in ("bridge", "trolley", "hook")} - {None}
+    own = {have.get(k) for k in ASSEMBLIES} - {None}
     return [j.name for j in scene.fresing.joints if (j.motion in mine or j.frame in mine) and
             (not joints.members(j) or own.intersection(joints.members(j)))]
 
 
 def _unrig(scene, root):
     """Before a crane whose sub-assembly was deleted by hand is made again: its joints come off (the top of the
-    stack first) and every object goes back under its owner. Returns ({key: the joint's name}, {key: its value}) so
-    the joints made again keep both."""
+    stack first) and every object goes back under its owner. Returns ({key: the joint's name}, {key: its value}, how the
+    load swings) so the joints made again keep them."""
     have = objects(root)
-    keys = {"bridge": "bridge", "trolley": "trolley", "hook": "hoist"}
+    keys = {"runway": "side", "bridge": "bridge", "trolley": "trolley", "hook": "hoist"}
+    swings = next((j.swing for j in (joints.find(scene, n) for n in _own_joints(scene, root)) if j.swing != "NONE"), "NONE")
     names, values, unknown = {}, {}, []
     for name in _own_joints(scene, root):
         j = joints.find(scene, name)
@@ -602,7 +707,7 @@ def _unrig(scene, root):
         else:
             names[key] = name
             values[key] = joints.get_value(j)
-    for key, name in zip([k for k in ("bridge", "trolley", "hoist") if k not in names], unknown):
+    for key, name in zip([s["key"] for s in core.rig(crane_of(root)) if s["key"] not in names], unknown):
         names[key] = name                                        # (made in this order: the gaps are theirs)
         j = joints.find(scene, name)
         if j.motion is not None:
@@ -632,7 +737,7 @@ def _unrig(scene, root):
         _under(ob, owner or root)
         for k in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
             build.set_mat(ob, k, Matrix.Identity(4))
-    return names, values
+    return names, values, swings
 
 
 def _let_go(scene, root) -> None:
@@ -661,7 +766,7 @@ def remove(scene, root) -> None:
     have = objects(root)
     cols = list(root.users_collection)
     obs = [ob for col in cols for ob in col.objects]
-    own = [joints.joint_of_object(scene, have[k]) for k in ("hook", "trolley", "bridge") if have.get(k) is not None]
+    own = [joints.joint_of_object(scene, have[k]) for k in list(ASSEMBLIES)[::-1] if have.get(k) is not None]
     joints.remove_many(scene, [j.name for j in own if j is not None], gone=obs)
     obs = [ob for col in cols for ob in col.objects]             # (the joints' own empties are gone)
     for ob in obs:
@@ -694,26 +799,28 @@ LIFT_WORDS = "The crane lifts its hook, takes it across the hall and lowers it."
 def lift_rows(scene, root, pick, place, clear: float = 0.5) -> list:
     """The rows of ``lift_and_move`` without making a lead motion (task 0748: to compare with one that stands)."""
     from ..core import lead_motions as lm_core
+    from ..core.crane_lift import WINDOWS as win
     c = crane_of(root)
     if not (np.isfinite(np.asarray(pick, dtype=float)).all() and np.isfinite(np.asarray(place, dtype=float)).all()
             and np.isfinite(float(clear))):
         raise ValueError("Lift and move needs two points and a height that are numbers")
     inv = root.matrix_world.inverted()
     a, b = inv @ Vector(pick), inv @ Vector(place)
-    (b0, t0, h0), (b1, t1, h1) = core.joint_values(c, a), core.joint_values(c, b)
+    side = joint(scene, root, "side")                            # (a gantry on castors: where it was rolled to across)
+    side = joints.get_value(side) if side is not None else 0.0
+    (b0, t0, h0), (b1, t1, h1) = core.joint_values(c, a, side), core.joint_values(c, b, side)
     up = min(clear, h0, h1)
     s = core.sizes(c)
-    if core.rig(c)[0]["kind"] == "ROTATE":                       # the arm goes the short way round when it may
+    if c.kind in core_kinds.JIBS:                                # the arm goes the short way round when it may
         lo, hi = s.limits["bridge"]
         turns = [v for v in (b1, b1 - 2.0 * np.pi, b1 + 2.0 * np.pi) if lo - 1e-9 <= v <= hi + 1e-9]
         b1 = float(min(turns or [b1], key=lambda v: abs(v - b0)))
     elif abs(t0) < c.span / 2.0 < abs(t1) or abs(t1) < c.span / 2.0 < abs(t0) or t0 * t1 < -(c.span / 2.0) ** 2:
         up = max(0.0, min(up, s.hook_high - core.hook_clear(c)))  # between a gantry's legs: over the sill
-    names = {k: joint(scene, root, k).name for k in ("bridge", "trolley", "hoist")}
-    return [lm_core.Row(names["hoist"], h0, up, 0.0, 28.0, "SMOOTH", 1),
-            lm_core.Row(names["bridge"], b0, b1, 24.0, 76.0, "SMOOTH", 2),
-            lm_core.Row(names["trolley"], t0, t1, 30.0, 76.0, "SMOOTH", 2),
-            lm_core.Row(names["hoist"], up, h1, 72.0, 100.0, "SMOOTH", 3)]
+    names = {k: joint(scene, root, k).name for k in (spec["key"] for spec in core.rig(c)) if k != "side"}
+    return [lm_core.Row(names[key], v0, v1, *win[when], "SMOOTH", n) for key, v0, v1, when, n in
+            (("hoist", h0, up, "up", 1), ("bridge", b0, b1, "bridge", 2), ("trolley", t0, t1, "trolley", 2),
+             ("hoist", up, h1, "down", 3)) if key in names]      # (a single track has no bridge that travels)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -759,18 +866,21 @@ def set_up_example(scene, **choices):
 
 def rope_reach(root) -> tuple[float, float]:
     """(the lowest point of the rope as drawn, the height of the hook block's sheave axis) in the world: the two are
-    the same when the rope follows the hook. For checks."""
+    the same when the rope follows the hook – measured square to the block, so also while it swings. For checks."""
     have = objects(root)
     rope = have.get("rope/Hoist rope")
     c = crane_of(root)
     s = core.sizes(c)
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = rope.evaluated_get(dg)
-    me = ev.to_mesh()
-    v = np.empty(len(me.vertices) * 3, np.float32)
-    me.vertices.foreach_get("co", v)
-    ev.to_mesh_clear()
-    m = np.array(rope.matrix_world)
+    from . import crane_chain
+    with crane_chain.plain([rope]):                              # (a chain: as its tubes, whether links are drawn or not)
+        ev = rope.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        me = ev.to_mesh()
+        v = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", v)
+        ev.to_mesh_clear()
+    hook = have["hook"].matrix_world
+    m = np.array(hook.inverted() @ rope.matrix_world)
     z = (v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3])[:, 2].min()
-    axis = have["hook"].matrix_world @ Vector((s.park, 0.0, s.z_rope - s.block_gap))
-    return float(z), float(axis.z)
+    axis = s.z_rope - s.block_gap
+    at = (hook @ Vector((s.park, 0.0, axis))).z
+    return float(at + z - axis), float(at)

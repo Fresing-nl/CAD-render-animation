@@ -27,7 +27,7 @@
 
 # 0897b – It lifts something
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883j's green run and 0847g on `main` · **Area:** new `core/loader_crane_move.py`, `blender/loader_crane.py`, a step in 6 Animation by 0884j's list if it is there, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start from `main` (0883j and 0847g are in) · **Area:** new `core/loader_crane_move.py`, `blender/loader_crane.py`, a step in 6 Animation by 0884j's list if it is there, tour, PC check, guide
 
 1. **Click the truck → "Lift something…" → click the thing → click where it goes** (ground, bed, another truck, a floor of a building, a height). That is all.
 2. The rest by itself: legs out and down · boom unfolds the way real ones do · hook over the thing, slings on by the app's lifting gear (chains, straps, fork, grab as fits) · up, round, over what stands in between, down, off · folded again. Boom, cylinders, hoses and hook hang right at every picture; the load swings a little.

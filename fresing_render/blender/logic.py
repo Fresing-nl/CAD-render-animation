@@ -406,9 +406,16 @@ class Tree:
     """
 
     def __init__(self, scene=None):
-        scene = scene or bpy.context.scene
+        for _piece in self.grow(scene or bpy.context.scene):
+            pass
+
+    def grow(self, scene, every: int = 2000):
+        """The one pass; yields after every ``every`` objects so an idle timer can do it in pieces (``hover.warm``, task
+        0875b). Whoever drives it checks that nothing changed in between."""
         self.kids: dict[str, list] = {}
-        for ob in scene.objects:
+        for i, ob in enumerate(scene.objects):
+            if i and not i % every:
+                yield i
             if ob.get(build.PROP_KIND) in build.JOINT_KINDS or ob.get(build.PROP_KIND) in ("decal", "cnc", "spool", "weld", "weld_heat", "screen"):
                 continue                       # joints, decals (0024), screens (0579b1), the CNC set-up's objects (0026), spools' (0080), welds (0319)
             p = build.logical_parent(ob)
@@ -478,6 +485,11 @@ def cached_tree(scene=None, trust: bool = False) -> Tree:
     tree = Tree(scene)
     _TREE["key"], _TREE["tree"] = key, tree
     return tree
+
+
+def keep_tree(scene, tree: Tree) -> None:
+    """A Tree made in idle time for the model as it is now (``hover.warm``): the next ``cached_tree`` takes it."""
+    _TREE["key"], _TREE["tree"] = (scene.name, len(scene.objects)), tree
 
 
 def descendants(ob, tree: Tree | None = None):
@@ -792,15 +804,17 @@ def _nudge(ob) -> None:
     ob.hide_viewport = ob.hide_viewport
 
 
-def _write_switches(rows: dict) -> int:
+def _write_switches(rows: dict, view_layer=None) -> int:
     """Write ``hide_viewport`` / ``hide_render`` / ``hide_select`` of many objects in one go. ``rows``: switch -> [(object,
-    value)]; only what differs is written. Returns how many objects changed."""
+    value)]; only what differs is written. Returns how many objects changed. ``view_layer`` (task 0875b): silently –
+    everything is written, and that layer works out from it what is seen and clickable, but Blender does not put its order
+    of work together again (``hide_later`` does, when the mouse rests)."""
     import numpy as np
     rows = {k: [(o, bool(v)) for o, v in r if getattr(o, k) != bool(v)] for k, r in rows.items()}
     changed = {o.as_pointer(): o for r in rows.values() for o, _v in r}
     if not changed:
         return 0
-    if len(changed) <= FLAGS_FEW:
+    if len(changed) <= FLAGS_FEW and view_layer is None:
         for k, r in rows.items():
             for o, v in r:
                 setattr(o, k, v)
@@ -816,7 +830,15 @@ def _write_switches(rows: dict) -> int:
             objs.foreach_set(k, vals)
     for o in changed.values():
         o.pass_index = o.pass_index         # its evaluated copy is made again (drivers read it), nothing else
-    _nudge(o)
+    if view_layer is None:
+        _nudge(o)
+        return len(changed)
+    for o in changed.values():
+        try:
+            o.hide_set(o.hide_get(view_layer=view_layer), view_layer=view_layer)
+            break
+        except RuntimeError:                # not in this view layer
+            pass
     return len(changed)
 
 
@@ -893,15 +915,18 @@ def _eyes_in_one_go(vl, show: list, hide: list) -> None:
     was = {k: [(o, True) for o in hide if getattr(o, k)] for k in ("hide_viewport", "hide_select")}
     with pause_live():                                 # these updates are half-way states: no live handler acts on them
         try:
-            _write_switches({k: [(o, False) for o, _v in r] for k, r in was.items()})
+            _write_switches({k: [(o, False) for o, _v in r] for k, r in was.items()}, vl)      # (silently, task 0875b:
             with bpy.context.temp_override(**ctx):
                 if show:
                     bpy.ops.object.hide_view_clear(select=False)
                 if hide:
-                    for o in selected:
-                        o.select_set(False, view_layer=vl)
+                    want = {o.as_pointer() for o in hide}      # only what differs: Hide selected needs none, and a
+                    for o in selected:                         # changed selection costs an update of the scene (0875b)
+                        if o.as_pointer() not in want:
+                            o.select_set(False, view_layer=vl)
                     for o in hide:
-                        o.select_set(True, view_layer=vl)
+                        if not o.select_get(view_layer=vl):
+                            o.select_set(True, view_layer=vl)
                     bpy.ops.object.hide_view_set(unselected=False)
         except RuntimeError as exc:                    # Blender would not (a render, a drawing): one by one below
             print("Fresing Render: hiding in one go was refused, part by part instead:", exc)
@@ -909,9 +934,10 @@ def _eyes_in_one_go(vl, show: list, hide: list) -> None:
             for o in hide:
                 if o.select_get(view_layer=vl):
                     o.select_set(False, view_layer=vl)
-            _write_switches(was)
+            _write_switches(was, vl)                   # back as it was: Blender's order of work is still the right one)
             for o in selected:
-                o.select_set(True, view_layer=vl)      # (a hidden one stays unselected, as Blender does it)
+                if not o.select_get(view_layer=vl):
+                    o.select_set(True, view_layer=vl)  # (a hidden one stays unselected, as Blender does it)
             if vl.objects.active != active:
                 vl.objects.active = active
     if show:
@@ -946,15 +972,28 @@ def set_visible_flags_many(objs, hidden, select=None) -> None:
     ``hidden``: for all of them, or one value each. ``select`` (exclude): also makes them unclickable (True) / clickable."""
     objs = list(objs)
     each = [bool(hidden)] * len(objs) if isinstance(hidden, (bool, int)) else [bool(h) for h in hidden]
+    from . import hide_later                            # task 0875b: in a window the slow half waits for a quiet moment
+    vl = bpy.context.view_layer
     set_eyes(objs, each)
     view = [(o, h) for o, h in zip(objs, each) if o.hide_viewport != h and not _anim_keyed(o)]
     rows = {"hide_render": list(zip(objs, each)), "hide_viewport": view}
     if select is not None:
         rows["hide_select"] = [(o, select) for o in objs]
-    _write_switches(rows)
-    for o, _h in view:
-        for c in _driven_children(o):
-            c.update_tag()
+    off, on = [o for o, h in view if h], [o for o, h in view if not h]
+    stickers = [c for o, h in zip(objs, each) if o.hide_render != h or o.hide_viewport != h for c in _driven_children(o)]
+    quick = hide_later.silent(vl, off, on)
+    if quick:
+        _write_switches(rows, vl)
+        hide_later.written(vl, off, on, stickers)
+    else:
+        _write_switches(rows)
+    for c in stickers:
+        c.update_tag()
+    if quick and on:                                    # Blender takes them in now: with a joint moved in the same update it
+        vl.update()                                     # would leave out what carries them, and they stood at the old place
+    if len(view) > EYES_FEW and not bpy.app.background:
+        from . import hover
+        hover.warm()                                    # the boxes and the part tree of the next click, in idle time
 
 
 def _driven_children(ob) -> list:

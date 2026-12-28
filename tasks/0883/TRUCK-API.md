@@ -9,13 +9,14 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 - One module = one file, or a few alike in one file, with a line `MODULE = …` or `MODULES = (…)`. It is **found by its name**; no list to edit. Files that start with `_` are not looked at.
 - A module says three things: **how much room it takes, what it needs, how it is drawn**. Places, wheelbase, weights, refusals and what gives way are worked out for it (`truck_space.py`).
 - It draws itself **in its own coordinates**, from what it asked for and nothing else. Equal values = one mesh, shared by every truck.
+- A body's `hangs` = metres at its rear end where it hangs down beside the frame (a refuse body's hopper 1.45; 0883i): the last axle then stands that much further forward, and nothing hangs on the frame's sides there.
 - No module names another. When two do not go together, say so with tags (`needs`, `gives`).
 
 | Folder in `core/vehicles/` | What | Class | Whose |
 | --- | --- | --- | --- |
 | `cabs/` | a cab type (= a design of the kind "truck") | `Cab` | b, c, d |
 | `cabs_first/` | the six of 0836c1 as they were. A cab of the same id in `cabs/` takes its place; delete the old file then | `Cab` | – |
-| `chassis/` | `axle_sets.py` · `base.py` (rails, axle, wheel) · `on_frame.py` · `behind_cab.py` · `at_rear.py` | `Axles`, `Shape`, `Thing` | e |
+| `chassis/` | `axle_sets.py` · `rails.py` · `axle.py` · `wheel.py` (one shape each) · `guards.py`, `_steel.py` (what they draw with) · `on_frame.py` · `behind_cab.py` · `at_rear.py` | `Axles`, `Shape`, `Thing` | e |
 | `extras/` | roof, front, sides of the cab | `Thing` | f |
 | `bodies/` | one file per body | `Body` | g, h, i |
 | `cranes/` | loader cranes | `Crane` | j |
@@ -30,27 +31,27 @@ What is still over the limit is thinned by itself; planned thinning looks better
 
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
-| cab | 120,000 | 25,000 | 2,500 | 76 |
-| a wheel (all of a truck share one or two meshes) | 10,000 | 1,800 | 120 | 22 |
+| cab | 120,000 | 25,000 | 6,500 | 76 |
+| a wheel (all of a truck share one or two meshes) | 15,000 | 3,100 | 130 | 22 |
 | body | 80,000 | 9,000 | 900 | 44 |
 | crane | 60,000 | 6,000 | 450 | 24 |
-| a thing | 20,000 | 1,200 | 80 | 12 |
-| an axle · the rails | 12,000 · 8,000 | 1,200 · 1,000 | 60 · 70 | 0 · 12 |
-| **whole truck** | 300,000 | 60,000 | 6,000 | 300 |
+| a thing | 20,000 | 1,800 | 80 | 12 |
+| an axle · the rails | 25,000 · 30,000 | 3,300 · 2,700 | 80 · 70 | 0 · 12 |
+| **whole truck** | 300,000 | 60,000 | 15,000 | 300 |
 
-`BUDGET` in `truck_frame.py`; the whole truck counts, so a thing at its limit should be the exception. Tractor today: 41,000 – 47,000 Normal, 3,800 – 4,800 Traffic.
+`BUDGET` in `truck_frame.py`; the whole truck counts, so a thing at its limit should be the exception. With four or five axles 4,000 more Normal an axle (0883e: an 8x4 with crane has 64,000). Tractor today: 50,000 – 58,000 Normal.
 **All levels have the same size, wheels, lamps and hinges.**
 
 ## What a module draws with
 
 `make(v) -> kit.Model`. `v` holds the module's own choices and the facts it lists in `asks`; asking for anything else is an error, on purpose.
-Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`, `half`, `deep` (a cab's mount, for what stands on it) …
-**Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: one line in `FACTS` and one in `Layout.facts`, agreed with whoever has 0883a's files.
+Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`, `half`, `deep` (a cab's mount, for what stands on it); since 0883e `lead`, `first`, `partner`, `lifts`, `pusher`, `guards`, `hubs`, `motor` …
+**Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: a line `FACTS = {"name": Fact("what it is", lambda lay: …, example)}` in your own file or in `bodies/facts.py` (task 0915; `VEHICLE-API.md` section 7).
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
 
-- **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`; k uses it).
-- **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates.
+- **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`), 3 = a crane (set for you). All about paint, letters and contour tape: `PAINT-API.md`.
+- **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates. `how`: `"z"` upright hinge, `"y"` across (+ lifts what lies ahead), `"x"` along (+ lifts what lies left; 0883h), `"slide"`.
 - **Lamps:** `core/lamps.py` kinds and names; left ones end in `.L`. Two modules may use the same name: a second one gets a number.
   Behind a 2.55 m wide body the outer edge of the low beam and of the roof marker lamps stands at |y| ≥ 0.875 (R48: at most 400 mm from the vehicle's side), also on a narrow cab.
 - **`boxes`** = (size, middle) of the far shape's boxes. **`logo`** = where a sticker may go.
@@ -113,6 +114,11 @@ MODULE = Cab("long_round", "Long distance, round nose", make, seam=seam, asks=("
 - `side` = from where back the frame's sides are free. `lift` = how far it may stand below and above `Seam.frame` (−0.10 … +0.12): the cab goes up and down with the frame.
 - `tyre` = the smallest and largest tyre radius under its arches. `tonnes` = heavier than a day cab. `usual` = what a new one has; anything the user may change.
 - `offered=False` until the owner has seen it.
+- `gives` = what the cab itself brings: `"side_fairings"` (the deflectors behind it leave theirs out), `"air_intake"` (the intake behind the cab leaves its pipe out).
+- `longer` = metres its nose is longer than the old rules allowed (Directive 96/53/EC, article 9a: an aerodynamic cab): the length limits of truck, tractor with trailer and road train give way by so much.
+- `asks=("free",)` → `v.free` = metres free behind the back wall (steps of 0.1, at most 0.8); `Seam.behind` = room the cab's own springs need there: what stands behind the cab starts after it.
+- A `Model(..., made=True)` has its levels already: the frame does not thin it again (`cab_kit.as_module`).
+- The sleeper of the round nose has its own deflector on the roof and so **no `roof_rear` mount**: what wants to stand there is refused in words.
 
 ## An axle set
 
@@ -126,7 +132,10 @@ MODULE = Axles("8x4_steered_tag", "8 x 4, two steered axles", front=(0.0, -1.995
 ```
 
 `wheelbase` = first front axle to first driven rear axle; `tractor` = the same with a fifth wheel (`()` = there is none). `overhang` = behind the **last** axle: least, most as a share of the wheelbase, most. `kerb` = own tonnes on the front and rear axles. `rated` = tonnes it is built for. Numbers from a maker's sheet, named in `source`.
-Its shape is drawn by the `Shape` modules `rails`, `axle`, `wheel` in `base.py` – there is one of each; `v` tells an axle whether it is `driven`, `steered`, `twin`.
+Its shape is drawn by the `Shape` modules `rails`, `axle`, `wheel` – there is one of each; `v` tells an axle whether it is `driven`, `steered`, `twin`, `lead` (before the first driven rear axle's group),
+`first`, `pusher`, `lifts`, and `partner` = where the middle of a driven pair is. **For the vehicle rig** an axle's moving parts have nodes of their own: `beam`, `springs`, `track_rod`, `knuckle.L` / `.R`, `damper_low.L`, `damper_high.L` …; on the
+vehicle they stand behind the axle's name (`axle2.beam`; `Piece.prefix`). `truck_rig.py` turns them and `axle.points(v)` into the rig's text (a RIGID axle, `tasks/0847/RIG-API.md`).
+**The frame:** upper edge z = 0, 270 mm high, outside at y = ±0.425; whoever hangs something on it: `_steel.arms`, `strap`, `bolts`, `lipped` (a door with its joint), `latch`, `tread`. At Normal `_steel.rbox / turned / bracket` leave the round edges out by themselves.
 
 ## A thing
 
@@ -164,11 +173,12 @@ MODULE = Thing("tank_example", "Fuel tank", tank, where="side", room=room, mass=
 ```
 
 - `grow` = the `Number` that is made to fit when it is automatic, up to `likes`. The refusal reads "Fuel tank of 600 l needs 1.51 m; between the axles 0.90 m are free on the left".
-- `fills=True` = along the whole free side, over the others (skirts, side guard); `v.length` says how long. `most` = how many of it in one list. `high(v)` = how far it stands up.
+- `fills=True` = along the whole free side, over the others (skirts, side guard); `v.length` says how long. With `around=True` (side guard) only where nothing hangs that `shuts=True` the side itself (tank, battery box, tool box …). `most` = how many of it in one list. `high(v)` = how far it stands up.
 
 ## A body
 
 Own zero: its front wall x = 0 (it reaches back to −`v.length`), the frame's upper edge z = 0. Its own subframe is part of it.
+Since 0883g a `Body` may also say: `floor` (its loading floor above the frame; a tail lift comes up to it) · `bearing(v)` (that floor as data, read by `Layout.floors()`) · `check(v, layout)` = `(("why not, one sentence", ("choice that gives way", …)), …)` · `usual` as a function of its own choices · `kit.Door(…, "x", …)` = swings up about a hinge along the vehicle.
 
 ```python
 # bodies/box_smooth.py
@@ -194,6 +204,9 @@ MODULE = Body("box_smooth", "Box, smooth", make, weight=3, length=(3.6, 9.6, .05
 
 - `length` = least, most, step, usual; `None` = a fifth wheel. The user's choice is `body_length`; wheelbase and frame follow it.
 - `v.length` is always the whole length it is drawn at; `v.bed` (asked) the same for `mass` and `least`. `least(v)` = tonnes it must be able to carry to make sense: more axles are asked for when they are not left.
+- (0883h) `standing(v)` = True when it is drawn at work (tipped, ramps down): the law's sizes then do not count. `reach(v)` = metres it reaches behind its length. `floor(v)` = `Floor(z, front, rear, width, strong, each, lash)`: where a load stands – height, free area, the strongest places and the tonnes each carries, the lashing rings; on the truck `layout.floor()` gives it in the truck's coordinates (`None` = nothing to stand on).
+- (0883h) The state a body has on the road is called `rest`, `closed`, `up` or `folded`, a state at work has a name no other body uses: a choice with the same id goes along when the body is changed.
+- (0883h) One piece, or works over the rear: `needs=ONE_PIECE` / `OVER_THE_REAR` from `bodies/_open.py`. That file and `bodies/_loads.py` have the parts bodies share: bed, sides, posts, rams, rings, props, and loads (heaps, pallets, drums, logs, pipes, beams).
 - `conditioned=True`: may be 2.60 m wide. `usual`: things every truck with it has.
 
 ## A crane
@@ -221,6 +234,8 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 
 `crane_at` says where: behind the cab, in the middle (the bed is split in two), at the rear. `v.pose` changes `high` and `width` too when it does so in reality.
 **In its `room` the crane has the truck to itself, the frame's sides too** (support legs); a wheel may be there: folded legs end above z = 0.
+**There is one (0883j):** `cranes/loader.py`, every choice in it. The fact `crane_at` tells a crane which way the bed lies. For the page (g, m): `blender/vehicle_crane.py`
+has the button `fresing.vehicle_working_crane` ("Make it a working crane"), `spec(root)` = is this a truck with such a crane, `why_not(root)` and `WORDS`, the two sentences that say which crane it is.
 
 **Body and cab:** nothing of a body stands before its front wall (x = 0) lower than the cab's roof. A canopy over the cab asks for `cab_roof` and `frame_z` and is drawn only when it clears it.
 

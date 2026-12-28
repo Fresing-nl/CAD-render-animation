@@ -526,7 +526,11 @@ def remove(scene, bid: str) -> str:
         from ..core import workshop_halls
         workshop_halls.remove(ws, _find(ws, bid))     # with its cranes, a generated one's record and things (0860b)
         return None, {}
-    if len(buildings(scene)) == 1 and not yards(scene) and not (MW.get(scene).columns or MW.get(scene).markings):
+    left = MW.copy(scene)                               # task 0626b: a gantry crane that stands outside it stays
+    S.remove_building(left, _find(left, bid))
+    outside = any(isinstance(e, dict) and e.get("kind") and not e.get("room") for e in left.cranes or ())
+    if len(buildings(scene)) == 1 and not yards(scene) and not outside and \
+            not (MW.get(scene).columns or MW.get(scene).markings):
         if MW.locked(scene):
             return ""
         MW.remove(scene)

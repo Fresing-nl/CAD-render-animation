@@ -68,6 +68,7 @@ class Input:
     reds: list = field(default_factory=list)          # refusals and red checks in plain words
     not_checked: list = field(default_factory=list)
     lean: dict = field(default_factory=dict)          # {piece: kg one of 3 or more legs can have to carry}
+    off_level: str = ""           # task 0656a: how far the load hangs off level and what would level it (amber)
     ends: dict = field(default_factory=dict)          # {round-part end: "bad" | "warn"} – its dot is never green then
     pending: bool = False
     key: tuple | None = None
@@ -240,6 +241,7 @@ class Worked:
     reach: dict = field(default_factory=dict)           # {end: from its hole to its shackle's crown, m}
     ends: dict = field(default_factory=dict)            # {round-part end: its sling's worst check, "bad" | "warn"}
     reds: list = field(default_factory=list)
+    off_level: str = ""
     unlike: bool = False          # the legs' lengths in Rigging are not the set's own
     error: str = ""               # it cannot be worked out: why, in plain words
 
@@ -420,6 +422,7 @@ def _worse(a: Worked, b: Worked) -> None:
     for k, v in b.derate.items():
         a.derate[k] = min(a.derate.get(k, v), v)
     a.reds = list(dict.fromkeys(a.reds + b.reds))
+    a.off_level = a.off_level or b.off_level
 
 
 def _other_lengths(ld, g, w: Worked, kg: float) -> None:
@@ -481,6 +484,42 @@ def from_placed(ld, g, placed, kg: float) -> Worked:
     return w
 
 
+def _mixed_points(w: Worked, mx, drops: list, kg: float) -> None:
+    """Task 0656a: what a hang of slings round a part and lift points together (``core/lifting_mixed.Mixed``) gives the
+    rating of the lift points: each leg's angle and planned pull, its shackle's side share, its dot."""
+    from . import lifting_rig as RG
+    W = kg * G
+    for x, r in zip(mx.points, mx.rows):
+        w.angles[x.leg], w.pull[x.leg] = float(r["angle"]), r["planned"] / W
+        w.lengths[x.node] = float(x.length)
+        if x.fitting:
+            w.derate[x.fitting] = float(r["share"])
+        if r["status"] != "ok":
+            w.ends[x.node] = r["status"]
+        w.reds += r["reds"]
+        lg = mx.leg(x.name)
+        drops.append((x.leg, lg.bottom, lg.top, float(lg.force), False))
+    w.off_level = RG.off_level(mx)
+
+
+def _other_wrapped(ld, g, w: Worked, kg: float) -> None:
+    """Task 0656a, as ``_other_lengths``: the lift points' slings hang at the lengths of 8 Lifting plan > Rigging. Where
+    those are not what Put on the load would give now, that is worked out too and the harder numbers count; said."""
+    from . import lifting_wrap as LWB
+    if not LWB.typed_lengths(ld):
+        return
+    try:
+        own = from_wrapped(ld, g, LWB.solve(ld.id_data, ld, factor=_contingency(ld), level=True), kg)
+    except Exception:  # noqa: BLE001 – the set's own lengths do not hang: Put on the load says why
+        w.unlike = True
+        return
+    if any(abs(own.lengths[e] - L) > SAME_LENGTH for e, L in w.lengths.items()):
+        w.unlike = True
+        off = w.off_level                                # (what is said is of the lengths it hangs at)
+        _worse(w, own)
+        w.off_level = off
+
+
 def from_wrapped(ld, g, res, kg: float) -> Worked:
     """What ``core/lifting_wrap``'s result gives the rating: each sling's factor in its hitch, its leg's angle (a basket's
     factor holds its legs' angle already) and the mass it is planned for, as the plan's C4 row (``planned_by``)."""
@@ -490,6 +529,7 @@ def from_wrapped(ld, g, res, kg: float) -> Worked:
     w = Worked(hitch=dict(res.factors()), reds=[])
     leg_of = {end["id"]: leg for leg, end, _f in LS._wrapped_legs(LS.flatten(g), None)}
     plan = getattr(res, "plan", None)
+    mx = getattr(res, "mixed", None)
     owner = {}
     for p in res.paths:
         for nm in ([f"{p.name}1", f"{p.name}2"] if p.hitch == "basket" else [p.name]):
@@ -511,6 +551,8 @@ def from_wrapped(ld, g, res, kg: float) -> Worked:
         carried = CW.carried_by(p.hitch, mine, p.across)
         w.angles[leg] = 0.0 if p.hitch == "basket" else steep
         w.pull[leg] = CW.planned_by(carried, p.hitch, kg, len(res.paths), steep, plan is not None, mode) / kg
+        if mx is not None:                               # task 0656a: counted by supports, lift points too
+            w.pull[leg] = mx.planned[p.name] / (G * kg)
     sp = _spreader(g, look) if plan is not None else None
     drops = []
     for p in res.paths:
@@ -520,6 +562,8 @@ def from_wrapped(ld, g, res, kg: float) -> Worked:
             drops.append((leg, np.mean([lg.bottom for lg in mine], axis=0), np.mean([lg.top for lg in mine], axis=0),
                           sum(float(lg.force) for lg in mine), p.hitch == "basket"))
     f = LS.flatten(g)
+    if mx is not None:                                   # task 0656a: the lift points beside the slings round a part
+        _mixed_points(w, mx, drops, kg)
     w.lean = _lean_up(f, _lean(drops, kg, mode, sp is None))
     if sp is not None:
         w.lean.update(_lean_up(f, _lean_tops(res.hang, sp, kg, mode)))
@@ -529,7 +573,9 @@ def from_wrapped(ld, g, res, kg: float) -> Worked:
         eyes = [(plan["bottom"][plan["ports"][x.end]], sum(float(lg.force) for lg in res.hang.legs
                                                            if owner.get(lg.name) is x)) for x in res.paths
                 if not x.across]
-        if len(eyes) == len(res.paths):
+        if mx is not None:
+            eyes += [(plan["bottom"][x.port], float(mx.leg(x.name).force)) for x in mx.points]
+        if len(eyes) == len(res.paths) + (len(mx.points) if mx is not None else 0):
             w.reds += _own_reds(ld, res.hang, eyes, kg)
     return w
 
@@ -564,6 +610,7 @@ def work(ld, g, k=None) -> Worked:
         if GP.round_parts(g):
             from . import lifting_wrap as LWB
             w = from_wrapped(ld, g, LWB.solve(ld.id_data, ld, factor=_contingency(ld)), kg)
+            _other_wrapped(ld, g, w, kg)
         else:
             w = from_placed(ld, g, place(ld, g, kg), kg)
             _other_lengths(ld, g, w, kg)
@@ -619,6 +666,18 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
                 w.angles[leg] = _angle(w.angles.get(leg), a)
                 if x.get("use") is not None:
                     w.pull[leg] = max(w.pull.get(leg, 0.0), x["use"] * x["wll"] / kg)
+        for lg in r["legs"]:                             # task 0656a: the lift points of the same set
+            leg = next((y for y in LS.path_up(f, lg["node"])[1:] if f.kind(y) in LS.LEGS), None) if lg.get("node") and \
+                f.node(lg["node"]) is not None else None
+            if leg is None:
+                continue
+            w.angles[leg] = _angle(w.angles.get(leg), float(lg["angle"]), w.unlike)
+            w.pull[leg] = max(w.pull.get(leg, 0.0), lg["planned"] / (G * kg))
+            sh = next((y for y in LS.path_up(f, lg["node"])[1:] if f.kind(y) in LS.LEGS + ("shackle",)), None)
+            if sh is not None and f.kind(sh) == "shackle":
+                w.derate[sh] = min(w.derate.get(sh, 1.0), float(lg["side_share"]))
+        w.reds += r.get("point_reds") or []
+        w.off_level = r.get("off_level", w.off_level)
     else:
         name_of = {p.node: p.name for p in ld.points if p.node}
         for e in LS.ends_of(f):
@@ -631,6 +690,10 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
             force = lg.get("planned", lg["force"])
             hung = (max(force, lg["force"]) if mode == "rigid" or not three else force) / (G * kg)
             w.pull[leg] = max(w.pull.get(leg, 0.0), hung)
+            share = lg.get("side_share")                 # task 0833b: its shackle's, as the plan's C4 row counts it
+            sh = next((x for x in LS.path_up(f, e["id"])[1:] if f.kind(x) in LS.SLINGS + ("shackle",)), None)
+            if share is not None and sh is not None and f.kind(sh) == "shackle":
+                w.derate[sh] = min(w.derate.get(sh, 1.0), float(share))
         w.reds += list(r.get("problems") or [])
     sp = _spreader(g, look)
     tops = [lg for lg in r["legs"] if lg["at_hook"]]
@@ -684,7 +747,7 @@ def of(ld, g=None, wait: bool = False, sound: bool | None = None) -> Input:
     out.source = "hook" if _from_hook(ld, g, w, out.kg) else "rest"
     out.angles, out.derate, out.hitch, out.pull, out.tops = w.angles, w.derate, w.hitch, w.pull, w.tops
     out.reds = list(dict.fromkeys(w.reds))
-    out.ends, out.lean = w.ends, w.lean
+    out.ends, out.lean, out.off_level = w.ends, w.lean, w.off_level
     if w.unlike:
         out.not_checked.append(LENGTHS)
     return out
@@ -702,6 +765,8 @@ def beside(inp: Input, r: LS.Rating) -> list:
     carries more than the plan's rule takes because the CoG is not in the middle."""
     kg = inp.kg
     unit = unit_words(inp)                                # task 0858g: said also while the angles are only assumed
+    if inp.off_level and not inp.assumed:
+        unit = unit + [(inp.off_level, "warn")]
     if not kg or inp.assumed or not r.rating:
         return unit
     out = []

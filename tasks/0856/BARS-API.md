@@ -63,3 +63,9 @@ time line under the mouse itself: `context.area` stays the area of the press.
 
 Names are drawn from one sheet on the graphics card (`blender/name_sheet.py`): `blf.draw` costs 0.14 ms a name on a machine
 without a graphics card. Never add a `blf.draw` per step.
+
+## Labels, cards and music (task 0856g)
+
+`core.Layout.extras` = bars beside the steps, in rows of their own under them; `Bar.index` ≤ `core.EXTRA` (−10), so it is never a
+row of `anim.blocks`: test it before you use an index. `Bar.grips` = the ends that can be dragged. `hit` finds them like
+any bar; `film_extras.ExtraDrag` is their `KeyDrag`. `Ghost.extras` = the same while one is dragged.

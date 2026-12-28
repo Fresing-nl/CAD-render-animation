@@ -98,3 +98,9 @@ The way of b with `BODY-WAY.md`, each kind in its real steps, two looks where on
 | **e** | fuel · milk · water · silo · vacuum and sewer · sweeper · gritter with plough · p's new ones that carry something loose or liquid |
 | **f** | concrete pump (3 – 6 sections, 24 – 60 m) · cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · road works with board and cushion · tow truck for cars |
 | **g** | workshop and service · cable drums · mobile winch (both also for his own trade: rope, guides and brakes right) · p's other new ones |
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0894c (`stand_ins.car`; the same file as 0884h):** the last line builds each piece anew and loses the kit's mark. Make it `return lit([Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy(), sheet=p.sheet) for p in got])` with `from .kit import lit`. Tried: 349 → 195 places on the cars.

@@ -259,9 +259,29 @@ Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat 
 
 **Closed with round 1 (owner, 25 Dec 2026):** the types stay, looks, glass and depth do not → `tasks/0887-vans-you-put-together.md`, whose b starts from `claude/happy-planck-gw3q4g`.
 
-**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** running (24 Dec) · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
+**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** round 1 done (24 Dec), waits for the owner's picks · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
 
 Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
+
+## Report 0836e1 – round 1 (24 Dec 2026): six designs, waiting for the owner's picks
+
+**Choice sheet:** `tasks/0836_page/e1/index.html` (6 designs x 6 pictures, same cameras and light, grey and in a colour).
+**Made:** 1 `van_city` · 2 `van_medium` · 3 `van_large` · 4 `van_large_old` · 5 `van_electric` · 6 `van_old`, on one shared file
+`core/vehicles/van_body.py` (notes: `tasks/layout/0836e1.md`). Each has its own body lines, face, lamps, rear, mirrors and wheels.
+**Sizes:** within 1.3 % of the real class in length, 0.02 m in height; sources and what was estimated: `tasks/0836/REFERENCES-VANS.md`.
+**Mended from the drafts:** faces with depth (lamps behind clear covers that wrap round the corner, grilles with real bars), joints and
+steps, mirrors with a cap and a foot, handles in pockets, glass clearer and the cab inside lighter (changes the drafts' glass too:
+materials version 2).
+**Rules:** 60,000 / 6,000 / 300 triangles and the lamps' legal places are checked by `test_vehicles_core.py` for all six (31 passed);
+`test_vehicles.py` + `test_vehicle_sheet.py` 16 passed. The old van has no daytime lamps: it is older than that rule.
+**Not yet (round 2, picked designs only):** opening doors, other lengths and heights, windows / crew / chassis bodies, fit-out, roof
+rack, ladder; a look at the light and far shapes, at dusk and beside a person; PC check, tour, guide pictures; `changes/0836e1.md`; the `[full run]`.
+To check then: the real side views of 4, 5 and 6 (kia.com and carsized.com: allowed in the environment since 25 Dec, not yet read).
+
+**Runs:** one full run started by accident (no test named the new files) and stopped by the next push; lane run 51689011273 green. Opus · High, no
+subagents: right for the bodies.
+
+**To go on:** the owner's line "0836e1 pick: …" in this session, or "… and continue task 0836e1 from its branch" with that line.
 
 # 0836e2 – Pickups and SUVs · 0836e3 – Cars
 
@@ -276,6 +296,34 @@ e2: single and crew cab, work and leisure, bed open, covered or with a tool box;
 **Who:** worker each · **Model and waits:** the table above · **Area:** one file each: `forklifts.py`, `port.py`, `site.py`, `spmt.py`
 
 Everything that moves is a part with its hinge where it really is: mast, forks, boom, bucket, spreader, steering axle, each bogie. Working lamps and beacon. f4: 4, 6, 8 or more axle lines, coupled lengthwise and side by side, the bed goes up and down; **the user's machine can be put on it.**
+
+## Report 0836f1 – state after round 1 (24 Dec 2026): waits for the owner's picks
+
+**Page:** `tasks/0836_page/f1/index.html` (branch `claude/confident-fermi-7seozl`). Seven shapes, all new, each in grey and in a colour from the same three
+places, plus two rows at true size (driving, raised). Each design fills its own pictures, as the largest is three times as long as the smallest;
+seen from the left, where a telehandler has its cab.
+
+| No. | Design | Size with forks | Near / light triangles |
+| --- | --- | --- | --- |
+| 1 | Diesel 3.5 t, closed cab | 4.00 × 1.26 × 2.48 m | 45,364 / 5,954 |
+| 2 | Electric 2 t, three wheels, round | 3.08 × 1.15 × 2.20 | 31,302 / 4,682 |
+| 3 | Gas 3 t, old, square, bottle on the back | 3.85 × 1.24 × 2.36 | 35,140 / 5,042 |
+| 4 | Diesel 16 t, twin tyres, cab high up | 7.94 × 2.54 × 3.55 | 58,836 / 5,881 |
+| 5 | Telehandler for the site, 4 t / 17 m, two stabilisers | 7.30 × 2.38 × 2.68 | 46,326 / 5,910 |
+| 6 | Telehandler, compact, 2.5 t / 6 m | 5.11 × 1.81 × 2.06 | 35,962 / 5,812 |
+| 7 | Telehandler with a turning upper part, 5 t / 25 m, four outriggers | 9.11 × 2.48 × 3.21 | 47,484 / 5,902 |
+
+Far ≤ 300 triangles for all. Made in: `core/vehicles/machines.py` (tools every machine can use: soft bodies, posts, glass, wheels, lugged tyres,
+lamps on stalks, forks, cylinders – f2 and f3 start here), `forklifts.py`, `telehandlers.py`, `designs/forklift_*`, `designs/telehandler_*`.
+`tools/vehicle_sheet.py` got `--own`, `--left`, `--row` and two kinds on one page.
+
+**Sizes** were read as quoted in search results, not from the data sheets themselves (their sites are closed to the build machine; the owner did not
+open them): `tasks/0836/REFERENCES-f1.md`. **Tested:** `tests/test_vehicles_machines.py` (new, 22), `test_vehicle_sheet.py`, `test_vehicles_core.py`,
+`test_vehicles.py`, here on the 4-core web machine. No full run yet.
+
+**Round 2, after his picks:** take out what he does not take · hinges for mast tilt and lift, boom, sections, fork head, turning upper part, stabilisers
+and outriggers in `bake.pivot` (now it knows doors, wheels and the steering wheel; the parts are already apart) · full reach of the booms ·
+working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, `tasks/layout/0836f1.md`, full run, queue.
 
 ---
 

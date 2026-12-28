@@ -1013,6 +1013,10 @@ def move_building(ws: W.Workshop, b: Building, dx: float, dy: float, turn: float
         if isinstance(pts, list) and pts and all(isinstance(p, (list, tuple)) and len(p) == 2 and _finite(p[0])
                                                  and _finite(p[1]) for p in pts) and all(holds(*p) for p in pts):
             mk["points"] = [list(f(*p)) for p in pts]
+    from . import workshop_stands as STANDS              # task 0626b: jib and gantry cranes standing in it
+    for e in ws.cranes if isinstance(ws.cranes, list) else []:
+        if STANDS.has_place(e) and holds(*STANDS.middle(e)):
+            STANDS.move(e, f, float(turn))
 
 
 def remove_building(ws: W.Workshop, b: Building) -> None:
@@ -1036,4 +1040,8 @@ def remove_building(ws: W.Workshop, b: Building) -> None:
                        if not (isinstance(m, dict) and isinstance(m.get("points"), list) and m["points"]
                                and all(isinstance(p, (list, tuple)) and len(p) == 2 and _finite(p[0])
                                        and _finite(p[1]) and holds(*p) for p in m["points"]))]
+    if isinstance(ws.cranes, list) and ws.cranes:        # task 0626b: jib and gantry cranes in it or on its walls
+        from . import workshop_stands as STANDS
+        ws.cranes = [e for e in ws.cranes if not (STANDS.is_stand(e) and (
+            e.get("wall") in walls or (STANDS.has_place(e) and holds(*STANDS.middle(e)))))]
     ws.sync_rooms()

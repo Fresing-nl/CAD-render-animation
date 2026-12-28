@@ -72,3 +72,12 @@ Holds for trucks (0883), trailers (0884), vans, cars and machines (0836). A shee
 
 **Measure:** 1 Close-up + 20 Normal + 200 Traffic + 500 Far in one street: time to place, a frame while playing, render time, memory; the same with everything at Normal. Web machine; the owner's PC by a Heavy PC-check line.
 **Done when:** the numbers above, an older project unchanged, tests, his OK, one green `[full run]`, queued.
+
+## Smooth surfaces (rule for every vehicle, machine, boat and ship, owner 25 Dec, late evening)
+
+> "There are some bumps, not fine curves. This should be made nice. And a check for these kinds of surfaces around the machine should be made."
+
+1. **What is one even curve on the real one is one here:** no flats round a corner, no waver in an edge, no streaks or wedges in the reflection. The outline is a true curve, not a row of short straight pieces; more triangles do not cure it.
+2. **Checked all round before he sees a page,** with `tools/smooth_check.py` (made by 0891b part 2; how: `tasks/0885/SMOOTH.md`). Until it is on `main`: the grey picture and one with striped light, from all sides, looked at close by. The striped picture is on his page.
+3. What is meant to be uneven (welded plate, ribs, cast letters, wear) is named with its reason.
+4. Everything made before this rule: `tasks/0910-smooth-surfaces-everywhere.md`.

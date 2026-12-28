@@ -72,9 +72,17 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 **After the crew vessel stop once: "WAITING FOR YOU:"** page `tasks/0892_page/b/index.html`: before and after; bow quarter, side, stern quarter, above; close at the wheelhouse, the bow fender and the crane; out of the water; the grey picture; the tables; links to the real ones; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The work boat goes on the same page after his answer.
 **Hand-over for c – f:** `BOAT-WAY.md`, one page.
 
+# 0892b, part 2 – The way for the others, land the crew vessel, then the work boat (same session, branch `claude/focused-volta-1xodbn`)
+
+**Owner, 25 Dec 2026, late evening:** "And I like the crew vessel." **The look is his OK,** no remarks.
+1. **First of all, early on `main` (`[skip ci]`): `tasks/0892/BOAT-WAY.md`,** one page; which commit c – f start from. **They wait only for this.**
+2. **The crew vessel into 0890a's frame** (merge `claude/wizardly-fermi-vznbwe`; `tasks/0890/SHIP-API.md`), `[full run]` green, report, queue when 0890a is on `main`. No second OK needed.
+3. **Smooth where a real one is smooth:** when `tasks/0885/SMOOTH.md` is on `main` (0891b part 2 makes the check), run it over hull, house, fenders and crane. Small dents between the frames of a welded hull are meant and stay, named with their reason. Do not wait for it.
+4. **Then the steel work boat** on the same page; it stops for his OK.
+
 # 0892c – f – All the types
 
-**Who:** one worker each · **Status:** wait for his OK on b, 0890a's note and p's table · **Area:** own files in `core/boats/`; `boat_kit.py` only by additions at the end
+**Who:** one worker each · **Status:** his OK on b's crew vessel is there (25 Dec), 0890a's note and p's table too; start when `tasks/0892/BOAT-WAY.md` is on `main`, from b's branch · smooth check (`tasks/0885/SMOOTH.md`) before he sees a boat, when it is there · **Area:** own files in `core/boats/`; `boat_kit.py` only by additions at the end
 
 The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, empty and at work. **Bold = shown on 0837c1's page.**
 
@@ -97,3 +105,9 @@ What round 2 of 0837c1 was to do: put a boat on the sea at the clicked place, af
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0890g's page or 0883m, and two of c – f · **Area:** rows in 0890g's use table for ships, starter set, tour, PC check, guide
 
 Uses and places: wind farm, harbour, marina, river, beach, open sea. Logical random with locks, own set-ups saved. Moored boats along a quay and in a marina by number. 3,000 random ones float upright and pass the checks; 48 pictures on one sheet, looked at one by one. Sixteen ready boats.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0892b (and c – f, which use its kit):** BOW FENDER (9°), HULL HULL (7°), EXTINGUISHER (7°), FENDER (6°).

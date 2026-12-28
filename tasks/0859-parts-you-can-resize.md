@@ -245,7 +245,7 @@ ground), which uses none of these files; only that job was run again and was gre
 
 # 0859e – Pipes, bends, flanges, valves (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/trusting-ride-75jitb`
 **Area:** `core/parts/pipes.py` (yours alone; today's pipe kind stays as it is), tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. **A pipe along a line with any number of bends:** cut lengths worked out, a bend that does not fit between two corners is said with the millimetres.
@@ -254,6 +254,48 @@ ground), which uses none of these files; only that job was run again and was gre
 4. What 0859a's tester doubted for this part (`SOURCES.md`): walls and most weld-neck rows were from memory.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/e/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (24 Dec 2026)
+
+**Made:** twelve new kinds in the set "Pipes", no Blender in them: `pipe_line` (`pipes.py`); tee, reducer (even, flat on one side), cap, flange (welding neck,
+loose on a collar, blind), flanged joint, gasket, clamp (two halves, U-bolt), support (`fittings.py`); gate, ball and butterfly valve (`valves.py`). For 0859b / i / j:
+`tasks/0859/PIPES-API.md`. Pictures: `tasks/0859/e/*.jpg`, sources: `tasks/0859/e/SOURCES.md`.
+
+- **Pipe along a line:** up to 40 corners in any direction, also from clicked points. It says what to saw ("Pipe to cut: 796, 896, 596 mm") and where a bend does not
+  fit ("Between corner 1 and 2: two bends do not fit, 115 mm too short").
+- **Flanged joint:** the bolts' thread and length are worked out and said ("12 bolts M20 x 80, clamping 50 mm"); "Is there already" gives gasket, bolts and
+  the other flange for a pipe that stands there.
+- **Valves:** the gate valve's hand wheel turns; the ball valve's lever and its ball, the butterfly's lever (or gearbox with hand wheel, 40 : 1) and its disc turn together.
+- **0859a's doubts:** its tester was right on the raised faces, the heights at DN 450 – 600 and the bend of DN 15; also wrong were the thicknesses at DN 450 – 600.
+  All put right in the table, so today's `pipe` is drawn a few mm different there (its `version` is 2).
+
+**Measured (web machine, 4 cores).** `check --step` right for all 13 kinds. Triangles at the usual size 576 (gasket) … 19,872 (flanged joint); the older `pipe` kind stays at
+33,408. Every valve at every size opened and shut: no part cuts another; so do flanged joints, clamps and supports at every DN from 15 to 600. Every kind goes through
+the scene and out as STEP and in again with the same sizes.
+
+**Left open / to know**
+- **Pipe walls have one source only** (`dodo`): no second table of EN walls could be opened. DN 65 has 8 holes; 4 are in use too.
+- **Makers' sites were blocked** for this machine. Gasket, clamp, EN 558 lengths, the gate valve's height and four butterfly heights were seen in web search results,
+  not on the page itself; hand wheels and ball valve levers are an American valve's. All named in `SOURCES.md`.
+- **STEP files:** a tee's bores meet in fine steps and a flat reducer is 32 thin cones; in the app both are exact. A cut hole and a slanted cone as pieces of
+  `shapes.py` + `step.py` would cure it.
+- **A fault in `step.py` (0859a's, shared, not touched):** `_melted` does not catch OpenCascade's own error (`Standard_Failure`), so a hard shape stops the STEP export
+  instead of trying the next way. My kinds stay clear of it at every size tried; one line cures it.
+- The gate valve is drawn open only. PN 16 only. No click yet that puts a fitting on a pipe's end (0859b / i; the frame is worked out by `pipes.meet`).
+- **Seen on the merged code (25 Dec):** since 0859b the new kinds show in the tab Parts by themselves, each with its picture, and are put down with a click. **A pipe along a line
+  takes three clicks at most there** (one bend; `ops_parts` `three`), though `pipe_line` itself, and `parts_put.line`, take 40 points: a line for 0859i or j. The guide does not
+  name the pipe set yet (0859j).
+- Not tried: Windows, clicks in the real app's window. No independent tester (the brief asked for none).
+- `THIRD-PARTY-NOTICES.md` has a new entry (and its copy in the app): the flange and fitting tables are CC BY 4.0 and want their maker named.
+
+**Runs:** one full run (51654402798, 174 jobs, 37 min). One job red: the speed check of the lifting plan's drawing (`tools/ui_test_lift_drawing.py`, 27.4 and 20.2 ms against 20), which this task does
+not touch. It swings with GitHub's machine (0.04 – 16 ms in three other tasks' green runs) and is already mended on `main` (d9a3ac17d, 0860g), after this branch began. Run
+again alone twice: red, then green.
+**The train (24 – 25 Dec):** sent back at 04:32, red on `tests/test_parts_app.py` (0859b's test asked a field for a list setting such as the line's points); mended on `main` by 0882.
+`main` merged, a second full run (51803202607, 179 jobs) green after two jobs that hung in GitHub's own code fetch, before any test, were run again alone.
+
+**Work:** Opus · Medium, right for it; the OpenCascade faults took the most time. Subagents: four tried to open makers' pages and got nothing. Queued without a version, like
+the other sets (0859c, d, g, h): no What's new line names the pipe parts; the lead can add one.
 
 ---
 
@@ -404,3 +446,37 @@ permission check; nothing was fetched another way until the hosts were allowed.
 **Open:** watertight door from a table; ISO 13795 sizes; a second maker for the fenders and fittings.
 
 **Model:** Sonnet · Medium – right. **Runs:** one `[full run]`. **Subagents:** web-fetch only (they got no data).
+
+---
+
+# 0859i – Own parts, STEP out (brief 26 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/loving-carson-lx2ah1`
+**Area:** new `blender/ops_parts_own.py`; a kind `parts` in `core/locations.py` (`KINDS`); additive in `ui_parts.py`, `asset_sources.py`; tests, tour stop, PC check, guide. **Not:** `core/parts/<kind>.py`, `core/parts/__init__.py`, new kinds of parts
+
+Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.md`.
+
+1. **Keep this part…** in the part's box: a name, and Mine / Department / Company, asked the way `ops_library_keep.py` asks. Kept = a small file with kind, shape version, settings, looks and name; **no mesh**. It stands in the tab Parts under "My own" with its picture and badge, and is placed like any other part.
+2. **An improved shape never changes a kept part or an older project.** "Take the new shape" appears only when there is one, says what will be different in size, and is one undo step.
+3. **Save as STEP…:** one part or the selected ones, at the place where they stand if ticked, in mm, with names. `core/parts/step.write` needs no Blender: run it beside the app with progress and Cancel (0.1 s for a beam, about 10 s for a lorry wheel).
+4. **Read back:** the file imported again with Import STEP… gives the same size within 0.01 mm, closed solids, the same names.
+5. **Pipes with several bends:** `pipe_line` takes 40 points, the app three clicks. Let the user click on until Enter; Backspace takes the last one off.
+6. Refused in words: a folder that cannot be written, a file made by a newer app, a kind this app does not know, a name that exists (replace or keep both).
+
+**Done when:** every kind on `main` kept, placed again and written as STEP (a test that goes over all kinds by itself) · a file spoilt by hand is refused, nothing crashes · one green `[full run]`, `changes/0859i.md`, report with what 0859j needs, queued.
+
+---
+
+# 0859j – Guide, lesson, tour set (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – after 0859i is on `main` (a – h are in) · **Branch:** the session's
+**Read first:** the notes `tasks/0859/*-API.md` (what each says for 0859j), 0859i's report, `docs/dev/learning.md`, one lesson as a pattern (`blender/lessons/winch.py`)
+**Area:** new `blender/lessons/parts.py`, `blender/tour_sets/parts.py`, `docs/guide/070-structure.md` and its pictures, `core/functions/`, `tests/data/guide_questions.json`, `pccheck/lines/`. **Not:** the kinds in `core/parts/` and `blender/parts.py`: a fault found there is written in the report, a small one mended with a test
+
+1. **Go through it as a new user first,** in the real app: every group of the library once from *Add a part…* to a part that stands right. Write down where you stopped and what was unclear; those places get the guide's words first.
+2. **Lesson "Parts you can resize",** 10 to 14 steps on a public test model: a beam typed as a size · made longer with the green arrow · a size that does not exist · a bolt set in every hole of a pattern · a pipe along a line with a bend and flanges · a motor with its gearbox on a shaft, *Make it turn* · a part of your own kept in the library and placed again · out as STEP. The three ways as in the other lessons: View, Show me, Build it yourself.
+3. **Tour set "parts":** today one stop with five of the first parts. One stop for each group (fasteners, steel and stairs, pipes, drives, controls, ship and quay, own parts), each with its own check; what moves gives 0 clashes.
+4. **Guide:** the section *Parts library* gets a table of all kinds, made from the code so that a new kind is never missing, a picture for each group, and short how-to parts for the lesson's subjects. A guide question for each group; search words a user would type (HEB, DN 200, M20, handrail, bollard).
+5. **A test that goes over all kinds by itself:** each has a guide row, a search word and a tour stop.
+
+**Done when:** the lesson runs through in all three ways in the real app · every kind on `main` is in the guide's table · one green `[full run]`, `changes/0859j.md`, report with the list of point 1, queued.
