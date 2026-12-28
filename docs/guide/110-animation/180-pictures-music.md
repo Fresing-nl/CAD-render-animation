@@ -16,6 +16,9 @@ a music file under it. Both only go into MP4 videos.
   in the video it begins, **Volume** how loud, **Fade in** / **Fade out** how long it takes to come up and
   to go away. It is cut at the end of the video; a file shorter than the video just ends early.
 
+Pictures, cards and the music also stand on the time line, where you can drag them
+([Saved scenes, labels, cards and music on the time line](#scenes-and-music-on-the-time-line)).
+
 Use music you have the rights to: the app does not check. The video gets a normal sound track (AAC), so it
 plays everywhere.
 

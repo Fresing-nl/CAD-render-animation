@@ -42,6 +42,33 @@ def lifting_place(ctx):
     return msg
 
 
+@line("lifting.place_numbers", "Lifting plan: radius, capacity and use beside the mouse", "0.2.689",
+      what="The built-in AT-40 beside a box load: the numbers Place… and Set-down point… show at a point are the plan's "
+           "own (the same crane use as the panel after Above the load); a point far outside is out of reach", order=185)
+def lifting_place_numbers(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lifting, lifting_path
+    from ...core import lift_place
+    scene = ctx.fresh(CRANE_A)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (8.0, 0.0, 0.0), math.pi)
+    _check(bpy.ops.fresing.lifting_box(size=(3.0, 2.0, 1.5), mass=4.0) == {"FINISHED"}, "no box load")
+    load = lifting.active_load(scene)
+    _check(lifting.apply_pose(scene, c, "Set up"), "no Set up pose")
+    checks = lifting_path.checks(scene, c, load, clearance=False)
+    values = lifting.values(scene, c)
+    p = lifting.above_load(scene, load, rigging=True, crane=c)
+    spot = lift_place.at_point(checks, values, lifting.to_model(c, p))
+    _check(spot.use is not None, f"no use beside the load: {spot.why}")
+    _check(bpy.ops.fresing.lifting_hook_above() == {"FINISHED"}, "Above the load failed")
+    ro = lifting.readout(scene, c, load)
+    _check(abs(ro.use - spot.use) < 0.015, f"beside the mouse {spot.use:.3f}, the panel {ro.use:.3f}")
+    far = lift_place.at_point(checks, values, lifting.to_model(c, np.asarray(p) + (200.0, 0.0, 0.0)))
+    _check(far.why == lift_place.OUT, f"200 m away is not out of reach: {far.why}")
+    return " · ".join(t for t, _st in lift_place.words(spot))
+
+
 @line("lifting.setup", "Lifting plan: set up an own crane from its STEP", "0.2.161",
       what="The built-in KB-20's bare STEP rigged through Set up a crane's buttons by names (joints with roles, "
            "cylinders, hook, stabilisers, masses, chart, poses), Check, Save into a library; the saved file equals the "
@@ -137,6 +164,83 @@ def lifting_hang(ctx):
            f"Set down did not put the skid on the floor ({g})")
     ctx.metric("hang on the hook", round(t_hang * 1000.0), "ms")
     return msg
+
+
+@line("lifting.load_swings", "Lifting plan: the load swings when the crane slews, the plan's numbers do not", "0.2.702",
+      what="The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film "
+           "slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest "
+           "swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the "
+           "height above the ground are those of the still load; a picture of the widest swing", order=215)
+def lifting_load_swings(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, cameras, joints, lifting, lifting_path as LP, lifting_rig, logic, render, swing
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    _check(c.load_swing == "CALM", f"a new crane's Load swings is '{c.load_swing}', not Calm")
+    name = c.name
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True), ld)
+    _check(a.ok, f"Above the load: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    slew = joints.find(scene, lifting.prefix(c) + lifting.rig_of(c).role["slew"])
+    film = scene.fresing.animations.add()
+    film.name, film.fps = "Slew", "25"
+    b = film.blocks.add()
+    b.kind, b.joint, b.start, b.duration = "JOINT", slew.name, 0.0, 4.0
+    b.to_angle = joints.get_value(slew) - math.radians(40.0)
+    b = film.blocks.add()
+    b.kind, b.joint, b.start, b.duration = "JOINT", slew.name, 8.0, 0.2           # (it hangs on for 4 s)
+    b.to_angle = joints.get_value(slew) - math.radians(40.0)
+
+    def look(f):
+        scene.frame_set(f)
+        lifting._update()
+        lifting.forget()
+        LP.forget()
+        rows = [(r.id, r.status, r.value) for r in LP.live_rows(scene, c, ld, force=True)]
+        r = lifting.readout(scene, c, ld)
+        said = [round(x, 3) for x in (r.radius, r.height, r.boom, r.boom_angle, r.use)]     # as read, not the last digits
+        return said, rows, round(lifting_rig.ground_gap(scene, ld)["gap"], 3)
+    widest, seconds, at = {}, {}, {}
+    for style, most in (("LIVELY", 8.5), ("CALM", 3.2), ("NONE", 0.0)):
+        c = lifting.crane_named(scene, name)
+        c.load_swing = style
+        t0 = time.perf_counter()
+        animation.bake(scene, film)
+        seconds[style] = time.perf_counter() - t0
+        angle = np.degrees(swing.LAST[0]["angle"]) if swing.LAST else np.zeros(1)
+        widest[style] = float(angle.max())
+        _check(widest[style] <= most, f"{style.capitalize()}: the load swings out by {widest[style]:.1f}°, more than {most:.1f}°")
+        if style == "LIVELY":
+            f = int(np.argmax(angle)) + 1
+            scene.frame_set(1)
+            lifting._update()
+            motion = swing.crane_hoist(scene, c).motion
+            hung = [ld.hang] + [r.obj for r in ld.rig_objects if r.obj is not None]
+            first = [motion.matrix_world.inverted() @ o.matrix_world for o in hung]
+            at[style] = look(f)
+            now = [motion.matrix_world.inverted() @ o.matrix_world for o in hung]
+            off = max((p.translation - q.translation).length for p, q in zip(first, now))
+            _check(off < 0.001, f"at the widest swing the slings sit {off * 1000:.1f} mm from where they hang on the hook")
+            scene.camera = cameras.add_camera(scene, "FRONT", 35.0, "PC check load swings", points=np.vstack(
+                [lifting_rig.load_points(ld), np.array([motion.matrix_world.translation])]))
+            _small_output(scene.fresing, 640, 360)
+            scene.fresing.use_gpu = False
+            path = os.path.join(ctx.work, "lifting_load_swings.png")
+            render.render_still(scene, scene.fresing, "draft", filepath=path)
+            ctx.picture(path, "lifting_load_swings", "The pump skid on the AT-40's hook, leaning just after the slew stops")
+    at["NONE"] = look(f)
+    _check(0.5 < widest["CALM"] < widest["LIVELY"], f"the swings do not differ: {widest}")
+    _check(at["NONE"] == at["LIVELY"], f"the plan's numbers change with the swing: {at['NONE']} / {at['LIVELY']}")
+    ctx.metric("load_swings.build", round(seconds["LIVELY"], 2), "s")
+    return f"None 0°, Calm {widest['CALM']:.1f}°, Lively {widest['LIVELY']:.1f}°; every number of the plan the same"
 
 
 @line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.354",
@@ -442,6 +546,42 @@ def lifting_wrap_across(ctx):
     return msg
 
 
+@line("lifting.mixed", "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10", "0.2.700",
+      what="Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's "
+           "spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the "
+           "same under the built-in spreader beam SB-10 (the card 'Beam + 2 slings round a part' with sling B taken off "
+           "and a chain added): the spool level (< 1°), the padeye's leg and the sling in the hang, no red check; a small "
+           "picture of the first (processor, draft)", order=249)
+def lifting_mixed(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting
+    from ...blender.tour_sets import lifting_mixed as TM
+    from ..checks import _cpu_still, _small_output
+
+    def hung(beam: bool):
+        scene = ctx.fresh(os.path.join(DATA, "test_mixed.step"))
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TM.WRAP_CRANE), (*TM.WRAP_CRANE_AT, 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        lifting._update()
+        t0 = time.time()
+        _ld, put = TM.set_up_example(scene, c, beam=beam)
+        t_all = time.time() - t0
+        _check(not put.blocked, "Put on the load was stopped by a red check")
+        _check(put.rating.rating > 0, "Put on the load gave no rating")
+        return scene, TM._check_hung(scene, beam), t_all
+
+    scene, msg, t_hook = hung(False)
+    _small_output(scene.fresing)
+    scene.camera = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check mixed", points=TM._points(scene))
+    _cpu_still(ctx, scene, "lifting_mixed", "A spool on a chain at its padeye and a sling round its pipe, on the AT-40's hook (processor, draft)")
+    _scene, _msg, t_beam = hung(True)
+    ctx.metric("card to hung on one hook (2 clicks)", round(t_hook, 2), "s")
+    ctx.metric("card to hung under the beam", round(t_beam, 2), "s")
+    return msg
+
+
 @line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
       what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
            "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "
@@ -723,6 +863,146 @@ def lifting_two_hooks(ctx):
     ctx.metric("hook 1 m up and back, CC-1600 on two ropes", round((time.time() - t0) * 1000.0, 1), "ms")
     _check(len(lifting_rope.rope_objects(big)) == 2, "the CC-1600's block does not hang on two ropes")
     return f"{msg}; {two}"
+
+
+@line("lifting.deck_cranes", "Lifting plan: two cranes on a ship's deck", "0.2.685",
+      what="An A-frame over the stern and a knuckle-boom crane at the side of the app's own vessel: both belong to her, the "
+           "A-frame's hook keeps its height while the frame tilts 60° (the winch pays out), Propose from the ship finds the "
+           "A-frame as a no-go area and the slew inside it is said, a higher wave height gives a lower capacity; with vessel "
+           "motion on both cranes move with her", order=266)
+def lifting_deck_cranes(ctx):
+    import numpy as np
+
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, vessel_motion as VM, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    t0 = time.time()
+    a, p = DE.on_own_vessel(scene)
+    ctx.metric("two cranes placed on the vessel", round(time.time() - t0, 1), "s")
+    LDK.propose(scene, p)
+    msg = DE.summary(scene)
+    was = lifting.readout(scene, p, None).capacity
+    p.hs = 1.2
+    now = lifting.readout(scene, p, None).capacity
+    _check(now is not None and now < was, f"the capacity went from {was:g} to {now} kg for waves of 1.2 m")
+    VM.settings(scene).enabled = True
+    VM.changed(scene)
+    deck, got = bpy.data.objects[DE.FLOOR], []
+    for f in (1, 40, 80):
+        scene.frame_set(f)
+        D = np.array(deck.matrix_world)
+        got.append((D, np.linalg.inv(D) @ np.array(p.root.matrix_world), np.linalg.inv(D) @ np.array(a.root.matrix_world)))
+    _check(max(np.abs(g[0] - got[0][0]).max() for g in got) > 0.005, "the vessel does not move")
+    off = max(float(np.abs(g[k] - got[0][k]).max()) for g in got for k in (1, 2))
+    _check(off < 5e-4, f"a crane slid {off * 1000:.1f} mm over the moving deck")
+    return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
+
+
+@line("lifting.winch_sea", "Lifting plan: a crane's winch at sea", "0.2.694",
+      what="Three small cranes on the app's own vessel in a rough sea, the same box of 2 t on each and the same lift: with the "
+           "winch Off the hook goes up and down with the ship, Passive and Active hold it; a mode whose number is not known is "
+           "refused by that number's name; the crane's own drum turns with the rope paid out", order=268)
+def lifting_winch_sea(ctx):
+    from ...blender import animation, lifting, lifting_rope, winch_sea as LS, winch_sea_example as X, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    names = X.set_up(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Winch at sea", "25", 8.0
+    X.add_lift(scene, a, names)
+    t0 = time.time()
+    out = animation.bake(scene, a)
+    ctx.metric("Build of 14 s with two winches", round(time.time() - t0, 2), "s")
+    said = [w for w in out["warnings"] if "Winch" in w]
+    _check(not said, "; ".join(said))
+    msg = X.summary(scene, 160, scene.frame_end)
+    c = lifting.crane_named(scene, names["ACTIVE"])
+    drum = scene.fresing.joints.get(lifting.prefix(c) + lifting_rope.DRUM_JOINT)
+    turned = []
+    for f in range(200, 260, 10):
+        scene.frame_set(f)
+        turned.append(drum.motion.rotation_euler.z)
+    _check(max(turned) - min(turned) > 0.5, "the winch drum does not turn while the winch works")
+    animation.clear_keys(scene)
+    c = lifting.crane_named(scene, names["OFF"])
+    c.winch.delay_known = False
+    why = LS.refusal(scene, c, "ACTIVE")
+    _check("reaction time" in why, f"Active without a reaction time: {why or 'not refused'}")
+    return msg
+
+
+@line("lifting.multi_sea", "Lifting plan: two cranes on one load at sea", "0.2.704",
+      what="A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a "
+           "quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move "
+           "against each other, red with the winch Off, and two winch modes that do not go together are refused", order=269)
+def lifting_multi_sea(ctx):
+    from ...blender import animation, lifting, lifting_multi as ML, lifting_multi_sea as MS, multi_sea_example as X, workspaces
+    import bpy
+    out = []
+    for ashore in (False, True):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        scene = bpy.context.scene
+        workspaces.use_all(scene)
+        it = X.set_up(scene, ashore, by="PC check")
+        t0 = time.time()
+        got = animation.bake(scene, X.film(scene, it, "Two cranes at sea"))
+        ctx.metric("Build, ship and quay" if ashore else "Build, one vessel", round(time.time() - t0, 2), "s")
+        said = [w for w in got["warnings"] if "sea" in w]
+        _check(not said, "; ".join(said))
+        out.append(X.summary(scene, it))
+        animation.clear_keys(scene)
+        names = [r.crane for r in it.cranes]
+        if not ashore:
+            lifting.crane_named(scene, names[1]).sea_mode = "OFF"
+            why = MS.why(scene, lifting.crane_named(scene, names[0]))
+            _check(names[1] in why, f"Active beside Off on one vessel: {why or 'not refused'}")
+        else:
+            from ...blender import winch_sea
+            winch_sea.set_mode(scene, lifting.crane_named(scene, names[0]), "OFF")
+            red = [p for p in ML.check(scene, it).problems if "against each other" in p]
+            _check(len(red) == 1, "a ship's crane and a quay crane without a winch at work are not red at Check")
+    return "; ".join(out)
+
+
+@line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "0.2.685",
+      what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
+           "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "
+           "This is a crane of this vessel; both read a capacity, and removing one leaves every part of the ship", order=267)
+def lifting_ship_own_cranes(ctx):
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, setup_crane as SC
+    scene = ctx.fresh(DE.WORKBOAT)
+    lib = os.path.join(ctx.work, "lifting_deck_library")       # the check's own folder, never the user's library
+    shutil.rmtree(lib, ignore_errors=True)
+    os.makedirs(lib, exist_ok=True)
+    t0 = time.time()
+    for fn, at in ((DE.set_up_aframe, "A"), (DE.set_up_pedestal, "P")):
+        fn(scene, DE.IN_SHIP[at])
+        red = [q.text for q in SC.settings(scene).problems if q.severity == "red"]
+        _check(not red, "Check: " + "; ".join(red[:2]))
+        DE.adopt(scene, lib)
+    ctx.metric("both cranes set up", round(time.time() - t0, 1), "s")
+    cranes = lifting.plan(scene).cranes
+    _check(len(cranes) == 2 and all(c.in_ship for c in cranes), "the plan does not have the vessel's two cranes")
+    words = []
+    for c in cranes:
+        ro = lifting.readout(scene, c, None)
+        _check(not isinstance(ro, str) and bool(ro.capacity), f"{c.name}: no capacity at its pose")
+        words.append(f"{c.name} {ro.capacity / 1000:g} t")
+    out = LDK.propose(scene, cranes[1])
+    _check(out["areas"] >= 2, "Propose from the ship did not find the house and the A-frame")
+    n = len(list(build_parts(scene)))
+    lifting.remove(scene, cranes[0])
+    _check(len(list(build_parts(scene))) == n and len(cranes) == 1, "Remove took a part of the ship")
+    return "; ".join(words) + f"; {out['areas']} no-go areas; the ship keeps her {n} parts"
+
+
+def build_parts(scene):
+    from ...blender import build
+    return build.iter_parts(scene)
 
 
 @line("lifting.path", "Lifting plan: lift path and the checks along it", "0.2.269",

@@ -97,7 +97,7 @@ def stands(v):      return [["door", {"wall": "right", "at": .38}]]  # what the 
 
 In `make(v)`: `v.places` is `None` (draw as before) or a tuple with every number worked out. A body with `_closed.py`'s walls:
 `things = S.Things(b, v)` · `S.side_wall(b, style, things.holes("left"))` inside `b.only(1)` · `S.cut_front`, `S.cut_roof` after `front`, `roof` · `S.rear_of(...)` instead of `rear` · `things.draw()` · `things.sticker(m)` last. `box.py` is the example.
-Only some sorts: `S.P.field_(sorts=("door", "window"))` and `Wall(..., sorts=...)`. A curtain side takes nothing: `Wall(..., closed="The side is a curtain; …")`. A wall that lies elsewhere (a cabin over the cab, a side that slides out): draw it inside `S.apart(b, "left")` or give `frame_of` one more case.
+Only some sorts: `S.P.field_(sorts=("door", "window"))` and `Wall(..., sorts=...)`. One sort that cannot be there, with its reason: `Wall(..., nots=(("vent", "Vent: with it the truck is too high"),))`. A curtain side takes nothing: `Wall(..., closed="The side is a curtain; …")`. A wall that lies elsewhere (a cabin over the cab, a side that slides out): draw it inside `S.apart(b, "left")` or give `frame_of` one more case.
 **Pull out what is rare:** a `Field(..., group="More of the body")` stands under "More". Automatic numbers say what they come to in `Body.says(v)`.
 **Do not:** give a new choice another first option than what the body looked like before; reuse a field id with another meaning in another body (`body_…` choices with the same id travel from body to body).
 

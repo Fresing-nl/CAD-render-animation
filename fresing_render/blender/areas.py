@@ -21,6 +21,10 @@ may slide must never be closed. ``tasks/0821/BLENDER-REPORT.md`` has the lines.
 Blender's *Reduce Motion* is not touched: with it on a slide still lives until the next timer tick, and it is the user's
 own setting.
 
+``move_edge`` (task 0856f) makes an area higher or lower, as a drag of its top edge would (Blender's own operator for that
+refuses a script: its poll wants the mouse on the edge): a strip is split off and joined to the other side, one small step
+per timer tick.
+
 ``set_regions`` is the one way to switch a side region or a header on or off. No other file may do that, or call
 ``area_split``, ``area_close`` or ``area_join`` (``tests/test_areas.py``).
 """
@@ -260,6 +264,167 @@ def close_all(win, pieces, done=None, place=None) -> bool:
 
     bpy.app.timers.register(later, first_interval=0.05, persistent=True)
     return False
+
+
+EDGE_GAP = 8                     # px: areas this near each other touch
+STRIP = 32.0                     # px at UI scale 1: Blender makes no area lower than its header
+SHARE = 0.49                     # a strip up to this share of an area is what Blender makes new: the area itself stays
+TICK_S = 0.02                    # between two steps: a new area has no size before the window was laid out again
+
+
+def _in(win, area) -> bool:
+    return any(a == area for a in win.screen.areas)
+
+
+def _join(win, keep, gone) -> bool:
+    """``gone`` – a strip made a moment ago, a time line: nothing in it slides or has a gizmo – becomes part of ``keep``."""
+    try:
+        with _override(win, keep):
+            bpy.ops.screen.area_join(source_xy=(keep.x + keep.width // 2, keep.y + keep.height // 2),
+                                     target_xy=(gone.x + gone.width // 2, gone.y + gone.height // 2))
+    except RuntimeError:
+        return False
+    return not _in(win, gone)
+
+
+def over(win, low) -> list:
+    """The areas that stand on ``low``, from left to right; [] when they are not exactly as wide as it."""
+    top, end = low.y + low.height, low.x + low.width
+    out = sorted((a for a in win.screen.areas if a != low and abs(a.y - top) <= EDGE_GAP
+                  and a.x < end - EDGE_GAP and a.x + a.width > low.x + EDGE_GAP), key=lambda a: a.x)
+    if out and abs(out[0].x - low.x) <= EDGE_GAP and abs(out[-1].x + out[-1].width - end) <= EDGE_GAP:
+        return out
+    return []
+
+
+def next_strip(now: int, want: int, above: int, least: float) -> int:
+    """How far the edge goes in the next round (px, + = up). ``above``: the lowest area over it; ``least``: the lowest
+    strip there can be. 0 = there, or it goes no further. A way that strips cannot make goes up first, then down."""
+    d, least = want - now, int(least) + 1
+    if abs(d) <= 1:
+        return 0
+    if d > 0:
+        most = int(SHARE * above)
+        px = max(d, least) if d >= least else d + 2 * least          # (too short a way: higher, then down)
+        if px > most:                                # (what is left is a strip again)
+            px = most if px - most >= least else px - least
+        return px if least <= px <= most else 0
+    most, d = int(SHARE * now), -d
+    if least <= d <= most:
+        return -d
+    if d > most and d - least >= least:              # half of it at most, and a strip is left for the last round
+        return -min(most, d - least)
+    up = 2 * least - d                               # from here no strip fits: from 2 strips over ``want`` two do
+    up = up if up >= least else least
+    return up if up <= int(SHARE * above) else 0
+
+
+def _up(win, low, above: list, px: int):
+    """The lowest ``px`` of every area over ``low`` become ``low``'s."""
+    strips = []
+    for a in above:
+        strip = split(win, a, "HORIZONTAL", (px - 0.5) / a.height)
+        if strip is not None:
+            strip.ui_type = low.ui_type              # (at once: nothing of the view is ever drawn in it)
+            strips.append((a, strip))
+        yield
+    whole = len(strips) == len(above)
+    if whole:
+        for _a, strip in strips[1:]:
+            whole = _join(win, strips[0][1], strip) and whole
+            yield
+        whole = whole and _join(win, low, strips[0][1])
+    if not whole:                                    # Blender refused one: every strip back to where it came from
+        for a, strip in strips:
+            if _in(win, strip):
+                _join(win, a, strip)
+                yield
+    yield
+    return whole
+
+
+def _down(win, low, above: list, px: int):
+    """The highest ``px`` of ``low`` go to the areas over it."""
+    rest = split(win, low, "HORIZONTAL", 1.0 - (px - 0.5) / low.height)
+    yield
+    if rest is None:
+        return False
+    pairs = []
+    for a in above[:-1]:                             # a strip as wide as each of them
+        new = split(win, rest, "VERTICAL", (a.x + a.width - rest.x) / rest.width)
+        yield
+        if new is None:
+            break
+        left, rest = sorted((rest, new), key=lambda x: x.x)
+        pairs.append((a, left))
+    pairs.append((above[len(pairs)], rest))
+    whole = True
+    for a, strip in pairs:
+        whole = _join(win, a, strip) and whole
+        yield
+    for _a, strip in pairs:
+        if _in(win, strip):
+            _join(win, low, strip)
+            yield
+    return whole
+
+
+def move_edge(win, low, height: int, done=None) -> bool:
+    """Make ``low`` – a time line, or another area without panels – ``height`` px high, from a timer; the areas over it get
+    the rest. ``low`` and they stay the same areas. ``done(height reached)`` at its end. False: nothing was started (no areas
+    of the same width over it, or one shown full screen)."""
+    if win.screen.show_fullscreen or not over(win, low):
+        return False
+    place, job = Place(win), object()
+    least = STRIP * (bpy.context.preferences.system.ui_scale or 1.0)
+
+    def steps():
+        for _ in range(12):
+            above = over(win, low)
+            px = next_strip(low.height, height, min(a.height for a in above), least) if above else 0
+            if not px or not (yield from (_up if px > 0 else _down)(win, low, above, abs(px))):
+                return
+
+    _run(job, place, steps(), lambda: done is not None and _in(win, low) and done(low.height))
+    return True
+
+
+def open_low(win, view, height: int, ui_type: str, done=None) -> bool:
+    """A new area ``height`` px high (at most half of ``view``) under ``view``."""
+    if win.screen.show_fullscreen:
+        return False
+    new = split(win, view, "HORIZONTAL", min(SHARE, height / max(1, view.height)))
+    if new is None:
+        return False
+    new.ui_type = ui_type
+
+    def steps():
+        yield
+    _run(object(), Place(win), steps(), lambda: done is not None and _in(win, new) and done(new.height))
+    return True
+
+
+def _run(job, place, steps, end) -> None:
+    """One step of ``steps`` per timer tick while the window shows that screen; ``busy`` until it is over."""
+    _LATER[job] = place
+
+    def tick():
+        try:
+            if place.there():
+                if not place.shown():
+                    return AWAY_S
+                next(steps)
+                return TICK_S
+        except StopIteration:
+            _LATER.pop(job, None)
+            end()
+            return None
+        except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
+            print("Fresing Render: the edge between two editors was not moved:", exc)
+        _LATER.pop(job, None)
+        return None
+
+    bpy.app.timers.register(tick, first_interval=TICK_S, persistent=True)
 
 
 def hold(job, place) -> None:

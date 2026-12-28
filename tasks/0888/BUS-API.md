@@ -31,7 +31,7 @@ The shapes there now are plain ones of the right size. **Better ones: give them 
 | panel, window, door, post, arch, driver's window | the front end; reaches back to `-v.length` | the outer face at `v.half` | the road: it fills `v.z0` … `v.z1` |
 | roof, floor, aisle, deck | the front end; reaches back to `-v.length` | middle | the road |
 | seat | the front end of its row | middle of the bus, the aisle ends at 0.30 | the platform |
-| driver's place | where the sides begin; reaches 1.60 back | middle, he sits at +0.72 | the road |
+| driver's place | where the sides begin; reaches 1.60 back | middle, he sits at +0.72 | the road (`v.driver_z` = his floor; with a high floor the bus's floor is as low as his up to here) |
 | bellows, turntable | the middle of the joint | middle | the road |
 | thing on the roof | its front end | middle | the roof |
 | thing at the rear | the bus's rear end | middle | the road |
@@ -139,7 +139,10 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 
 - `Thing.where`: `roof` · `rear` · `front` · `side` · `inside`. `mount` = where it would rather be: on the roof front, middle, rear; inside `door` (opposite the second door), `front`, `rear`. `room(v)` = metres along the bus (at the rear: how far it stands out – **it counts in the legal length**), `wide(v)` on the roof, `high(v)`, `tall(v)` at the side. `each=True` = one on every body. `grow`, `likes`, `most`, `slots` as on a truck.
 - `Power.places` = where its energy can be (`roof`, `rear`, `floor`: only under a high floor), the first = usual; `brings` = the things that are then on the roof.
-- `Seat.people` = seats in one piece. Rows stand every `pitch` metres on both sides wherever no door, stair, wheelchair place or bellows is.
+- `Seat.people` = seats in one piece. Rows stand every `pitch` metres on both sides wherever no door, stair, wheelchair place or bellows is. **Ask for `stand`** = how far below the platform the floor is: the leg goes down to there. `stand` -1 = the bench
+  sits on the box over a wheel, its lower edge 0.36 above z = 0, no leg: where the floor is low, two benches stand there back to back (one of them turned round by the bus), feet on the floor before and behind the box.
+- The box over a wheel is drawn by the wheel arch (`v.box` = how far from the middle it begins: 0.40 under benches, 0.60 elsewhere, 0 = the floor lies above it). Things inside never stand on it. The front stairs of a double-decker climb over it.
+- What the drive brings onto the roof (`Power.brings`) is always there, also when the user makes the list himself; it is said when it comes back.
 - **Tags** (`needs`, `gives`): the type's id and `kin`, `low` `entry` `high` `decks` `tall`, the drive's id, `energy_roof` / `_rear` / `_floor`, `front_door` `middle_door` `second_door` `rear_door`, `articulated`, `seats`, `2_axles` …, `rails`, `arm`, `ball`, `wheelchair`, `rear_window`.
 
 ## Limits
@@ -155,13 +158,17 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 | **whole bus** | 300,000 | 60,000 | 6,000 | 300 |
 | **articulated, two decks** | 400,000 | 60,000 | 6,000 | 300 |
 
-A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there every triangle counts. Plain ones today: 63,000 – 112,000 Close-up, 24,000 – 37,000 Normal, 3,000 – 4,300 Traffic.
+A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there every triangle counts. Plain ones today: up to 118,000 Close-up, 38,000 Normal, 4,300 Traffic.
 
 ## A bus that bends
 
 It is two (three) bodies. In parts (`B.add(…, parts=True)`) the rear one is the node `body_2`, a hinge "z" at the joint with 54° to each side; its wheels and doors hang on it; the bellows and turntable belong to the body before the joint. **c** makes the bellows bend with it.
 
 `bus_frame.for_drive(sp)` → `(front, rears)`: a `drive_car.Wheeled` and a tuple of `drive_trailer.Trailer`; `drive_trailer.behind(front, track, rears)` gives every body's way and `angles` (radians, frames × joints), its reversing limits and its sentences. The front wheels turn only so far that no joint comes nearer than 4° to its end. **Not solved:** the 24.7 m one steers its last axle in reality; here it follows, so it needs a wider bend.
+
+## Try yours
+
+`tests/test_bus_frame_b.py` measures on the drawn shapes whether two things stand in one place (seats, wheels, stairs, doors, mirrors, roof, joint): run it with your parts, and with more buses: `FRESING_BUSES=0:1250 ~/venv/bin/python -m pytest -q tests/test_bus_frame_b.py` (~70 s).
 
 ## Asking a bus
 

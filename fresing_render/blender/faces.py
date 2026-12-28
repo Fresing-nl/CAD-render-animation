@@ -30,7 +30,7 @@ import numpy as np
 
 from ..core import ral
 from ..core import rules as R
-from . import build
+from . import build, mesh_same
 
 PROP_STARTS = "fr_face_starts"
 PROP_SETS = "fr_face_sets"
@@ -214,6 +214,7 @@ def same_faces(old_me, new_me) -> bool:
 
 def _write(me, sets: list[dict]) -> None:
     """Polygon material indices and the number of material slots from the face sets."""
+    mesh_same.forget(me)                     # (a milled block: written again at its next picture, task 0861f)
     sets = [st for st in sets if st.get("faces")]
     _put_sets(me, sets)
     n_poly = len(me.polygons)
