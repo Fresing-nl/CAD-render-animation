@@ -88,7 +88,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
-| sea waves, waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| waves, sea waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
@@ -113,7 +113,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
-| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson, learn to lay a cable into the sea | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
@@ -228,6 +227,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
+| drive into the water | #drive-into-sea |
+| how deep can the machine go | #drive-into-sea |
+| wet tracks | #drive-into-sea |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
@@ -243,3 +245,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
+| dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
+| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
