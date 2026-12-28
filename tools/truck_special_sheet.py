@@ -4,7 +4,7 @@
 
 One picture per text: the body, its choices (``length`` = its length, ``cab=``, ``axles=`` … = the truck's own), ``@view`` (front, rear, side, right, top, close=<x,y,z> of the body looked at from
 2.5 m; ``@cam=x,y,z,to x,y,z`` = from there to there, ``,lens``), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``, ``paint=r,g,b`` the body's colour,
-``cabpaint=`` the cab's, ``zone4=``, ``zone5=``, ``zone6=`` its working parts' (``Body.painted``), ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.
+``cabpaint=`` the cab's, ``zone4=``, ``zone5=``, ``zone6=`` its working parts' (``Body.painted``), ``as=`` the picture's name, ``+site`` = the wall or roof a concrete pump's pose goes round. ``--jobs 2`` renders in two programs side by side.
 """
 from __future__ import annotations
 
@@ -61,6 +61,36 @@ def spec(text):
         if sp.get(k) != x:
             print(f"  note: {k} wished {x}, is {sp.get(k)}: {said}")
     return sp, level
+
+
+def around(scene, lay):
+    """The wall and the roof the concrete pump's arm is asked to go round (its ``Stance``), as plain walls."""
+    import bpy
+    import numpy as np
+    from fresing_render.core.vehicles.bodies import concrete_pump as CP, pump_arm as PA, pump_reach as R
+    st = CP.of(lay.body_values()).site
+    m = bpy.data.materials.new("wall")
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.42, .24, .16, 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .9
+
+    def block(u, n, u0, u1, n0, n1, z0, z1):
+        P = [(*(u * a + n * b + (lay.body_front - PA.TURRET, 0)), z) for z in (z0, z1) for a, b in ((u0, n0), (u1, n0), (u1, n1), (u0, n1))]
+        me = bpy.data.meshes.new("wall")
+        me.from_pydata([[float(c) for c in p] for p in P], [], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        me.materials.append(m)
+        scene.collection.objects.link(bpy.data.objects.new("wall", me))
+    if st.wall:
+        at, high, way = st.wall
+        block(*map(np.array, R._way(way)), at, at + st.thick, -9, 9, 0, high)
+    if st.roof:
+        at, high, way = st.roof
+        u, n = map(np.array, R._way(way))
+        deep = 1.35 * st.arm.reach - at
+        block(u, n, at, at + deep, -6, 6, high, high + st.thick)
+        for a in (at + .3, at + deep / 2, at + deep - .3):
+            for b in (-5.7, 5.7):
+                block(u, n, a - .15, a + .15, b - .15, b + .15, 0, high)
 
 
 def picture(text, out, width=960, samples=24, elevation=None):
@@ -149,6 +179,8 @@ def picture(text, out, width=960, samples=24, elevation=None):
     fm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .9
     fl.materials.append(fm)
     scene.collection.objects.link(bpy.data.objects.new("floor", fl))
+    if "+site" in text.split():
+        around(scene, lay)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.lens, cam.data.clip_end = 50, 2000
     scene.collection.objects.link(cam)
