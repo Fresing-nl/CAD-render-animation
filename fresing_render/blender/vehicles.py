@@ -886,6 +886,12 @@ def rig(root) -> dict:
         if more:                                                      # a truck put together from modules: its axles, knuckles, dampers
             truck_rig.onto(axles[-1], more[i])
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
+    racks = [p for m in more for p in m.get("rack", [])]
+    if racks:                                                         # independent front wheels: the rack slides in its boots
+        out["rack"] = {"parts": racks}
+    plate = truck_rig.plate(sp, uid)
+    if plate:                                                         # the fifth wheel rocks on its pins
+        out["plate"] = plate
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
     for how, at in SP.trait(sp, "couplings").items():

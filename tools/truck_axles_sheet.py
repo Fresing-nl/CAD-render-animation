@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import copy
 import html
 import os
 import re
@@ -124,6 +125,71 @@ add(G, "set_8x4_tractor", "8 x 4 with a fifth wheel, two steered axles", show("s
 add(G, "set_8x4_pusher_tractor", "8 x 4 with a fifth wheel, lifting axle in front", show("set", 0, kinds=(*BARE, "body"), view="set", axles="8x4_pusher", body="tractor"))
 add(G, "drive_8x8", "8 x 8 from below: transfer box behind the second axle, one shaft on to the front", show("set", 1, kinds=BARE, view=lambda lay: ((-3.6, 2.6, -2.5), (-2.3, 0, .5), 28), axles="8x8", springs="leaves"))
 
+# --- on the rig: the app's own joints in Blender, a kerb of 160 mm under one front wheel and the rear wheel across from it
+G = "Over a kerb, axles crossed (set up with the app's own joints)"
+KERB = .16
+RIDES = {"kerb": ({"axles": "4x2", "springs": "steel"}, None, lambda x: ((4.2, 7.6, 1.55), (-1.9, 0, .85), 34), "A truck on leaf springs, one front wheel and the rear wheel across from it on a kerb of 160 mm"),
+         "kerb_front": ({"axles": "4x2", "springs": "steel"}, "bare", lambda x: ((3.2, .55, .62), (0, 0, .62), 44), "Its front axle, seen from the front: the leaves follow their side, body and tyres left out"),
+         "kerb_rear": ({"axles": "4x2", "springs": "steel"}, "bare", lambda x: ((x[1] - 3.0, .9, .70), (x[1], 0, .62), 42), "Its rear axle, from behind"),
+         "kerb_tandem": ({"axles": "6x4", "springs": "leaves", "final_drive": "hub"}, "bare", lambda x: ((x[1] - .68, 4.3, .80), (x[1] - .68, 0, .62), 44), "Two driven axles on one pack: the pack turns on its pivot, one axle up, one down"),
+         "kerb_bellows": ({"axles": "4x2"}, "bare", lambda x: ((x[1] - 3.0, .9, .70), (x[1], 0, .62), 42), "On air: one side's bellows long, the other side's short"),
+         "kerb_independent": ({"axles": "4x2", "springs_front": "independent"}, "bare", lambda x: ((3.2, .25, .62), (0, 0, .62), 44), "Independent front wheels: each moves by itself"),
+         "kerb_8x8": ({"axles": "8x8", "springs": "leaves", "body": "tipper"}, None, lambda x: ((4.8, 9.6, 1.7), (-2.9, 0, .95), 36), "8 x 8 with a tipper: four axles, each at its own angle")}
+for n, (_own, _bare, _view, text) in RIDES.items():
+    P[n] = (G, text, None, None, False)
+
+
+def ride(n, small=""):
+    """The truck set up on its wheels in Blender, its axles crossed, standing on kerbs."""
+    import fresing_render
+    own, only, view, _text = RIDES[n]
+    s = C.scene(1300, 760)
+    fresing_render.register()
+    from fresing_render.blender import joints, vehicle_rig, vehicles
+    from fresing_render.core import vehicle_rig as R
+    root = vehicles.add(s, truck(**own), parts=True)
+    text = vehicles.rig(root)
+    rig = vehicle_rig.set_up(s, root, text)
+    js, axles = vehicle_rig.joints_of(s, rig), text["axles"]
+    s.view_layers[0].update()
+    mine = {o[vehicles.PART]: o for o in vehicles._own_objects(root) if vehicles.PART in o}
+    before = {k: np.linalg.inv(np.array(o.matrix_world)) for k, o in mine.items()}
+    pair, kerbs = n == "kerb_tandem", []
+    for i, a in enumerate(axles):
+        for side in a["sides"]:
+            up = (side == "L") == (i % 2 == 0) if not pair else i == 1
+            joints.set_value(js[R.key(i, side, "travel")], 0.0 if pair and i == 0 else KERB / 2 if up else -KERB / 2)
+            w = a["sides"][side]["wheel"]["at"]
+            if up and not only:
+                kerbs.append((w[0], np.sign(w[1]) * (abs(w[1]) + .05)))
+    root.location.z += KERB / 2
+    s.view_layers[0].update()
+    move = {k: np.array(o.matrix_world) @ before[k] for k, o in mine.items()}
+    fresing_render.unregister()                                       # the joints' places, on the shapes of the Close-up level
+    s = C.scene(1300, 760)
+    ps = C.parts(truck(**own), "close", (*AXLES,)) if only else C.parts(truck(**own), "close", {q.kind for q in layout(truck(**own)).pieces()})
+    ps = [q for q in ps if not only or not any(w in q.name for w in COVERS)]
+    out = []
+    for q in ps:
+        M = move.get(q.node, move["body"])
+        q = copy.copy(q)
+        q.V, q.N = q.V @ M[:3, :3].T + M[:3, 3], q.N @ M[:3, :3].T
+        out.append(q)
+    C.show(s, out)
+    col = bpy.data.collections.new("kerbs")
+    s.collection.children.link(col)
+    for x, y in kerbs:
+        me = bpy.data.meshes.new("kerb")
+        X, Y, H = .60, .42, KERB
+        me.from_pydata([(x + a * X, y + b * Y, c * H) for c in (0, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        me.materials.append(C.material("k", True))
+        col.objects.link(bpy.data.objects.new("kerb", me))
+    at, aim, lens = view([a["sides"]["L"]["wheel"]["at"][0] for a in axles])
+    if small:
+        s.render.resolution_percentage, s.cycles.samples = 50, 12
+    C.shoot(s, os.path.join(small or OUT, n + ".jpg"), at, aim, lens, False)
+
+
 # --- grey, levels
 G = "The grey test and the levels"
 GREY = {"axles": "6x6", "springs": "leaves"}
@@ -145,6 +211,9 @@ def hubs(level="close"):
 def draw(names, small=False):
     for n in names:
         _g, _text, make, view, grey = P[n]
+        if n in RIDES:
+            ride(n, small)
+            continue
         ps, lay = make()
         h = 760
         if view == "set":

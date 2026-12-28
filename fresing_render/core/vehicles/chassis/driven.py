@@ -132,13 +132,13 @@ def motors(b, v, z):
         x, zz = s * .245, z + .030
         b.add(S.turned("AXLE MOTOR", "alu", [(0, 0), (.105, 0), (.128, .016), (.128, .30), (.118, .318), (.070, .330), (0, .330)], (x, .10, zz), (x, -1, zz), n, 30, "beam"))
         if c:
-            b.add(*[S.turned("AXLE MOTOR RIB", "alu", [(.126, 0), (.136, .002), (.136, .007), (.126, .009)], (x, float(q), zz), (x, -9, zz), n, 30, "beam") for q in np.linspace(.045, -.175, 8)],
+            b.add(*[S.turned("AXLE MOTOR RIB", "alu", [(.126, 0), (.136, .002), (.136, .007), (.126, .009)], (x, float(q), zz), (x, -9, zz), min(n, 14), 30, "beam") for q in np.linspace(.045, -.175, 6)],
                   S.bolts("AXLE MOTOR BOLT", "steel", [(x + .096 * math.cos(a), -.216, zz + .096 * math.sin(a)) for a in np.radians(np.arange(8) * 45)], (0, -1, 0), .015, .011, "beam"))
         if b.near:
             b.add(rbox("MOTOR TERMINAL", "alu", (.12, .13, .055), (x, -.03, zz + .145), .012, 1, "beam"))
         if c:
             top = [(x - s * .02, -.10 - .045 * k, zz + .150) for k in range(3)]
-            b.add(*[S.hose("HIGH-VOLTAGE CABLE", "orange_plate", [p, (p[0] + .02, p[1] - .06, p[2] + .045), (.44, -.30 - .022 * k, v.frame_z - .26), (.60, -.335 - .016 * k, v.frame_z - .20)], .012, 8, node="body") for k, p in enumerate(top)])
+            b.add(*[S.hose("HIGH-VOLTAGE CABLE", "orange_plate", [p, (p[0] + .02, p[1] - .06, p[2] + .045), (.44, -.30 - .022 * k, v.frame_z - .26), (.60, -.335 - .016 * k, v.frame_z - .20)], .012, 5, node="body") for k, p in enumerate(top)])
     if c:
         b.add(S.bolts("GEAR CASE BOLT", "steel", [(x, .302, z + .01 + q) for x in (-.165, -.055, .055, .165) for q in (-.115, .115)] + [(x, .302, z + .01) for x in (-.175, .175)], (0, 1, 0), .017, .012, "beam"),
               S.turned("OIL PLUG", "steel", [(.022, 0), (.022, .014), (0, .014)], (.05, .302, z - .08), (.05, 1, z - .08), 6, node="beam"))
@@ -170,12 +170,12 @@ def transfer_box(b, x, zf, down, at_gearbox):
         b.add(S.loft("TRANSFER BOX", "alu", [(x - .115, ring(.80)), (x - .105, ring(1.0)), (x - .030, ring(1.0)), (x - .018, ring(.84))]),
               S.turned("PROPSHAFT FLANGE", "castiron", [(0, 0), (.072, 0), (.072, .018), (0, .018)], (x - .018, y0, zf - down), (x + 1, y0, zf - down), n))
         return
-    m = (top - down) / 2
-    ring = lambda k: S.ring(.190 * k, (.360 - top + down - .34) * k * .5 + .14 * k, 3.0, n, y0 / 2, zf + m)                    # noqa: E731
+    m, h = (top - down) / 2, (down + top) / 2 + .150                  # from above the upper shaft to below the lower one
+    ring = lambda k: S.ring(.190 * k, h * k, 3.0, n, y0 / 2, zf + m)                    # noqa: E731
     b.add(S.loft("TRANSFER BOX", "alu", [(x - .290, ring(.84)), (x - .278, ring(1.0)), (x - .150, ring(1.0)), (x - .146, ring(1.05)), (x - .128, ring(1.05)), (x - .124, ring(1.0)), (x - .040, ring(1.0)), (x - .028, ring(.84))]),
           *[S.turned("PROPSHAFT FLANGE", "castiron", [(.050, -.03), (.050, 0), (.078, 0), (.078, .018), (0, .018)], (p, q, zf + h), (p + w, q, zf + h), n) for p, q, h, w in ((x - .018, y0, -down, 1), (x - .018, 0, top, 1), (x - .300, 0, top, -1))])
     if c:
-        b.add(*[rbox("TRANSFER BOX RIB", "alu", (.20, .012, .34), (x - .155, y0 / 2 + q, zf + m), .003, 1) for q in (-.186, .186)], S.bolts("TRANSFER BOX BOLT", "steel", [(x - .126, y0 / 2 + .188 * math.cos(a), zf + m + .262 * math.sin(a)) for a in np.radians(np.arange(14) * 360 / 14)], (1, 0, 0), .016, .012))
+        b.add(*[rbox("TRANSFER BOX RIB", "alu", (.20, .012, h * 1.3), (x - .155, y0 / 2 + q, zf + m), .003, 1) for q in (-.186, .186)], S.bolts("TRANSFER BOX BOLT", "steel", [(x - .126, y0 / 2 + .188 * math.cos(a), zf + m + (h - .012) * math.sin(a)) for a in np.radians(np.arange(14) * 360 / 14)], (1, 0, 0), .016, .012))
     if b.near:                                                        # it hangs from both rails
         for s in (1, -1):
             b.add(rbox("TRANSFER BOX STAY", "castiron", (.10, .30, .045), (x - .16, s * .285, zf - .24), .008, 1), S.turned("TRANSFER BOX MOUNT", "rubber", [(0, 0), (.045, 0), (.045, .05), (0, .05)], (x - .16, s * .385, zf - .235), (x - .16, s * .385, zf), 10 if c else 6))

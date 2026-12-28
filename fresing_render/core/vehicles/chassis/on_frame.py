@@ -225,7 +225,7 @@ def loose_wheel(v, near, close):
     from .wheel import wheel
 
     class W:
-        tyre_r, tyre_w, rim_r, rim, tread, twin, driven, hubs, level = v.tyre_r, v.tyre_w, v.rim_r, "steel", "road", False, False, "plain", v.level
+        tyre_r, tyre_w, rim_r, rim, tread, twin, driven, hubs, hub_drive, level = v.tyre_r, v.tyre_w, v.rim_r, "steel", "road", False, False, "plain", "", v.level
 
         @staticmethod
         def pick(*a):

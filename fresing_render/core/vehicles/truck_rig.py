@@ -5,7 +5,10 @@ that is not put together from modules. The nodes are the axle module's own ("bea
 """
 from __future__ import annotations
 
-ROLES = {"knuckle": "knuckle", "damper_low": "damper_low", "damper_high": "damper_high"}
+ROLES = {r: r for r in ("knuckle", "damper_low", "damper_high", "lower_arm", "upper_arm", "tie_rod")}
+WORDS = {"leaf_front": "leaf spring, front", "leaf_rear": "leaf spring, rear", "arm": "suspension arm", "stay": "V stay", "panhard": "Panhard rod", "pack": "leaf pack", "rod": "torque rod", "rod_up": "upper torque rods",
+         "steady": "stabiliser", "shaft": "propeller shaft"}
+SIDES = {"": "", "L": ", left", "R": ", right"}
 
 
 def suspension(sp: dict, uid: dict) -> list:
@@ -14,12 +17,27 @@ def suspension(sp: dict, uid: dict) -> list:
     d = spec.design_of(sp)
     if d.frame is None or not hasattr(d.frame, "limits"):
         return []
-    out = []
-    for p in d.frame.layout(sp).pieces():
+    out, lay = [], d.frame.layout(sp)
+    room = [a["travel"] for a in lay.axle_facts()] if hasattr(lay, "axle_facts") else []
+    for p in lay.pieces():
         if p.kind != "axle" or "lead" not in p.module.asks:             # (a van's axle has no moving parts of its own)
             continue
         part = lambda node: [uid[p.prefix + node]] if p.prefix + node in uid else []                   # noqa: B023, E731
         one = {"beam": {k: q for k, q in (("parts", part("beam")), ("springs", part("springs")), ("track_rod", part("track_rod"))) if q}}
+        n, hung = len(out), []
+        for node, h in axle.hung(p.v).items():
+            stem, _dot, side = node.partition(".")
+            for q, w in (("L", 1), ("R", -1)) if side else (("", 1),):
+                ids = part(f"{stem}.{q}" if q else node)
+                if ids:
+                    on = {"before": n - 1, "next": n + 1}.get(h["on"])
+                    hung.append({"name": WORDS[stem] + SIDES[q], "parts": ids, **{k: [round(h[k][0] + p.at[0], 5), round(w * h[k][1], 5), round(h[k][2], 5)] for k in ("at", "to")}, "bends": bool(h["bends"]), **({"on": on} if on is not None else {})})
+        if hung:
+            one["beam"]["hung"] = hung
+        if part("rack"):
+            one["rack"] = part("rack")
+        if room:
+            one["travel"] = [-room[n][0], room[n][1]]
         pts = axle.points(p.v)
         for s, w in (("L", 1), ("R", -1)):
             one[s] = {role: part(f"{node}.{s}") for role, node in ROLES.items() if part(f"{node}.{s}")}
@@ -28,10 +46,26 @@ def suspension(sp: dict, uid: dict) -> list:
     return out
 
 
+def plate(sp: dict, uid: dict) -> dict:
+    """The fifth wheel's plate and the pins it rocks on; {} without one."""
+    from . import spec
+    from .bodies.fifth_wheel import TILT
+    d = spec.design_of(sp)
+    if d.frame is None or not hasattr(d.frame, "limits"):
+        return {}
+    for p in d.frame.layout(sp).pieces():
+        if p.prefix + "plate" in uid:
+            return {"parts": [uid[p.prefix + "plate"]], "at": [round(p.at[0], 5), 0.0, round(p.at[2] + TILT, 5)]}
+    return {}
+
+
 def onto(axle: dict, more: dict) -> None:
     """The rig's text of one axle with its beam: from "up and down" to a rigid axle. Without a beam it stays as it was."""
-    if not more["beam"].get("parts"):
+    alone = all(more.get(s, {}).get("lower_arm") for s in axle["sides"])
+    if not more["beam"].get("parts") and not alone:
         return
-    axle.update(suspension="RIGID", beam=more["beam"])
+    axle.update({"suspension": "DOUBLE_WISHBONE"} if alone else {"suspension": "RIGID", "beam": more["beam"]})
+    if more.get("travel"):
+        axle["travel"] = more["travel"]
     for s, side in axle["sides"].items():
         side.update(more.get(s, {}))

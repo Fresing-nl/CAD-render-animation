@@ -437,13 +437,16 @@ class Joint:
     ys: np.ndarray | None = None
     limits: tuple | None = None
     name: str = ""
-    ratio: float = 0.0                  # follows by this ratio instead of a table (the steering wheel)
+    ratio: float = 0.0                  # follows by this ratio instead of a table (the steering wheel; rad per metre of a travel)
+    second: str = ""                    # … and also this leader, by ``ratio2``: what it gives is added
+    ratio2: float = 0.0
 
     def value(self, values: dict) -> float:
         if not self.leader:
             return float(values.get(self.key, 0.0))
         x = float(values.get(self.leader, 0.0))
-        return self.ratio * x if self.xs is None else float(np.interp(x, self.xs, self.ys))
+        more = self.ratio2 * float(values.get(self.second, 0.0)) if self.second else 0.0
+        return self.ratio * x + more if self.xs is None else float(np.interp(x, self.xs, self.ys))
 
 
 def _angles(a: np.ndarray) -> np.ndarray:
@@ -478,6 +481,13 @@ def plan(spec: dict) -> list:
             _axle(spec, i, axle, out, xs if i in st else None)
         except NoFit as exc:
             raise NoFit(f"{axle_name(spec, i)} axle, {WORDS[axle['suspension']]}: {exc}") from exc
+    for i, axle in enumerate(spec["axles"]):
+        if axle.get("suspension") == RIGID and sides_of(axle):
+            _hung(spec, i, axle, out)
+    pl = spec.get("plate") or {}
+    if pl.get("parts"):
+        most = float(pl.get("most") or math.radians(15.0))
+        out.append(Joint("plate", "ROTATE", np.asarray(pl["at"], float), Y, list(pl["parts"]), limits=(-most, most), name="Fifth wheel plate"))
     sw = spec.get("steering_wheel") or {}
     if sw.get("parts") and st:
         a = unit(sw["axis"])
@@ -648,6 +658,31 @@ def _damper_on_beam(spec, i, axle, s, out) -> None:
     a0 = math.atan2(top[2] - low[2], top[1] - low[1])
     out.append(Joint(key(i, s, "damper_high"), "ROTATE", top, X, high, "", key(i, s, "travel"), t, aim - a0,
                      name=f"{wheel_words(spec, i, s)} damper top"))
+
+
+def _lifts(axle: dict, y: float) -> tuple:
+    """What a point of a rigid axle at ``y`` goes up per metre of the left and of the right wheel's travel."""
+    l, r = float(centre(axle["sides"]["L"])[1]), float(centre(axle["sides"]["R"])[1])
+    return (y - r) / (l - r), (l - y) / (l - r)
+
+
+def _hung(spec, i, axle, out) -> None:
+    """What turns on a pin while a rigid axle moves (task 0896b): leaf halves, arms, stays, rods, the last piece of propeller shaft.
+    ``at`` = the pin, ``to`` = its point that goes with the axle; ``on`` = the number of the axle the pin itself rides on (a shaft from one
+    axle to the next), else the frame. A straight turn by both wheels' travels – at ± 100 mm that is right to a few millimetres."""
+    for n, h in enumerate((axle.get("beam") or {}).get("hung") or []):
+        a, b, on = np.asarray(h["at"], float), np.asarray(h["to"], float), h.get("on")
+        d = b - a
+        about, arm = (Y, -d[0]) if abs(d[0]) >= abs(d[1]) else (X, d[1])
+        if not h.get("parts") or abs(arm) < 1e-3:
+            continue
+        name, base = f"{axle_name(spec, i)} {h.get('name') or 'rod'}", ""
+        other = spec["axles"][on] if on is not None and 0 <= on < len(spec["axles"]) else None
+        if other is not None and other.get("suspension") == RIGID and sides_of(other):
+            w, base = _lifts(other, a[1]), key(i, "", f"hung{n + 1}.start")                          # its pin goes up: it turns back
+            out.append(Joint(base, "ROTATE", a, about, [], key(on, "", "axle"), key(on, "L", "travel"), ratio=-w[0] / arm, second=key(on, "R", "travel"), ratio2=-w[1] / arm, name=f"{name} start"))
+        w = _lifts(axle, b[1])
+        out.append(Joint(key(i, "", f"hung{n + 1}"), "ROTATE", a, about, list(h["parts"]), base, key(i, "L", "travel"), ratio=w[0] / arm, second=key(i, "R", "travel"), ratio2=w[1] / arm, name=name))
 
 
 def rack_shift(spec, i, axle, s, xs) -> np.ndarray:
@@ -919,11 +954,12 @@ def part_lists(spec: dict) -> list:
         for r in ("parts", "springs", "track_rod"):
             if (a.get("beam") or {}).get(r):
                 out.append(a["beam"][r])
+        out += [h["parts"] for h in (a.get("beam") or {}).get("hung") or [] if h.get("parts")]
         for s in sides_of(a):
             d = a["sides"][s]
             out.append(d["wheel"]["parts"])
             out += [d[r] for r in ROLE_KEYS if d.get(r)]
-    for k in ("steering_wheel", "rack", "dolly", "legs"):
+    for k in ("steering_wheel", "rack", "dolly", "legs", "plate"):
         if (spec.get(k) or {}).get("parts"):
             out.append(spec[k]["parts"])
     return out
@@ -934,6 +970,7 @@ def springs(spec: dict) -> list:
     out = []
     for a in spec["axles"]:
         out += list((a.get("beam") or {}).get("springs") or [])
+        out += [p for h in (a.get("beam") or {}).get("hung") or [] if h.get("bends") for p in h.get("parts") or []]
         for s in sides_of(a):
             out += list(a["sides"][s].get("spring") or [])
     return out
@@ -981,8 +1018,13 @@ def problems(spec) -> list:
         if "M" in a["sides"] and len(a["sides"]) > 1:
             out.append(f"axle {i}: a middle wheel stands alone")
         beam = a.get("beam")
-        if beam is not None and not (isinstance(beam, dict) and all(ids(v) for v in beam.values())):
+        if beam is not None and not (isinstance(beam, dict) and all(ids(v) for k, v in beam.items() if k != "hung")):
             out.append(f"axle {i}: beam needs lists of part ids")
+        hung = beam.get("hung") if isinstance(beam, dict) else None
+        if hung is not None and not (isinstance(hung, list) and all(
+                isinstance(h, dict) and ids(h.get("parts"), some=True) and nums(h.get("at"), 3) and nums(h.get("to"), 3)
+                and (h.get("on") is None or isinstance(h["on"], int) and not isinstance(h["on"], bool)) for h in hung)):
+            out.append(f"axle {i}: what is hung on the beam needs parts, at and to")
         for s, d in a["sides"].items():
             if s not in SIDES:
                 out.append(f"axle {i}: side '{s}' is not L, R or M")
@@ -1008,7 +1050,7 @@ def problems(spec) -> list:
     if sw and not (isinstance(sw, dict) and ids(sw.get("parts"), some=True) and nums(sw.get("at"), 3) and
                    direction(sw.get("axis"))):
         out.append("steering_wheel: parts, at and axis are needed")
-    for k, need in (("dolly", ("at",)), ("legs", ("at", "way"))):
+    for k, need in (("dolly", ("at",)), ("legs", ("at", "way")), ("plate", ("at",))):
         d = spec.get(k)
         if d and not (isinstance(d, dict) and ids(d.get("parts"), some=True) and all(nums(d.get(n), 3) for n in need)
                       and (k != "legs" or direction(d["way"]))):

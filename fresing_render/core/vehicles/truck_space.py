@@ -173,7 +173,7 @@ class Layout:
         if self.axles.front_driven:
             z = max(z, min(z + FRONT_ROOM, s.frame + c.lift[1]))
         load, k = self.num("load"), KINDS.get(self.one("springs"))
-        if k is not None and k.rise:                                  # leaves: an empty truck stands higher
+        if k is not None and k.rise and c.usual.get("springs") not in ("steel", "leaves"):      # leaves: an empty truck stands higher (a cab that was drawn on leaves stands so already)
             z = max(z, min(z + k.rise, s.frame + c.lift[1]))
         self.level_z = round(z, 4)                                    # … unladen
         if load and k is not None and k.sinks:

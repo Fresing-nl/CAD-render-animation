@@ -64,8 +64,7 @@ def heights(v) -> dict:
 
 
 def hung(v) -> dict:
-    """{node: {"at": where it is pinned, "to": its point that goes with the axle, "on": "body", or "beam" for what is pinned to the axle and
-    stays with the frame at ``to``; "bends": a spring, stiff here}} – the left ones ("….L"); the right ones are their mirror."""
+    """{node: {"at": where it is pinned, "to": its point that goes with the axle, "on": "body"; "bends": a spring, stiff here}} – the left ones ("….L"); the right ones are their mirror."""
     z, zf, h = v.axle_z, v.frame_z, heights(v)
     under, low, y = h["under"], h["low"], RAIL + .02
     if v.springs == "independent":
@@ -74,6 +73,9 @@ def hung(v) -> dict:
 
     def add(node, at, to, on="body", bends=False):
         out[node] = {"at": at, "to": to, "on": on, "bends": bends}
+
+    def turns(y, back):                                               # an end of the stabiliser
+        add("steady.L", (-back, y - .02, z - .07), (-.06, y + .05, z - .02))
     k = v.springs
     if k in ("steel", "leaves", "rubber") and v.partner:
         P, w, yy, pin = v.partner, 1 if v.partner < 0 else -1, .470 if k == "rubber" else PACK, z - (.02 if k != "rubber" else .165)
@@ -85,18 +87,18 @@ def hung(v) -> dict:
     if k in ("steel", "leaves"):
         add("leaf_front.L", (h["half"], RAIL, h["eye"]), (0.0, RAIL, h["seat"] + .06), bends=True)
         add("leaf_rear.L", (-h["half"], RAIL, h["eye"]), (0.0, RAIL, h["seat"] + .06), bends=True)
-        add("steady", (-.06, 0.0, z - .02), (-.42, 0.0, z - .07), "beam")
+        turns(RAIL + .09, .42)
         return out
     if v.lead:
         add("arm.L", (.66, RAIL, under - .06), (.03, RAIL, z - .13))
-        add("steady", (-.06, 0.0, z - .02), (-.36, 0.0, z - .07), "beam")
+        turns(.47, .36)
         return out
     add("arm.L", (MID, y, under - .10), (BAG - .17 if k == "air" else .10, y, low - .015))
     if v.driven:
         add("stay", (.72, 0.0, zf - .155), (.03, 0.0, top_of(v) + .040))
     else:
         add("panhard", (-.12, .34, under + .02), (-.12, -.40, z + .03))
-    add("steady", (-.06, 0.0, z - .02), (-(BAG + .20), 0.0, z - .07), "beam")
+    turns(RAIL + .10, BAG + .20)
     return out
 
 
@@ -151,7 +153,10 @@ def steady(b, z, way, y, c, under, back=.36):
         return
     x = way * back
     low = z - (.130 if b.v.lead else .07)                             # (in front it passes below the oil pan)
-    b.add(tube("STABILISER", "chassis", [(way * .06, -y - .05, z - .02), (x + .06 * -way, -y - .05, z - .06), (x, -y + .02, z - .07), *([(x, -y + .13, low), (x, y - .13, low)] if low < z - .08 else []), (x, y - .02, z - .07), (x + .06 * -way, y + .05, z - .06), (way * .06, y + .05, z - .02)], .021, 10 if c else 5, "steady"))
+    q = [(x, y - .02, z - .07), *([(x, y - .09, z - .07), (x, y - .15, low)] if low < z - .08 else [])]
+    b.add(tube("STABILISER", "chassis", [(px, -py, pz) for px, py, pz in q] + q[::-1], .021, 10 if c else 5))      # it twists between the frame's eyes …
+    for s, side in ((1, "L"), (-1, "R")):                             # … and each end goes with its side of the axle
+        b.add(tube("STABILISER", "chassis", [(x, s * (y - .03), z - .07), (x, s * (y - .01), z - .07), (x - .06 * way, s * (y + .05), z - .06), (way * .06, s * (y + .05), z - .02)], .021, 10 if c else 5, f"steady.{side}"))
     for s in (1, -1):                                                 # a link a side, up to an eye under the rail; it stays with the frame, the bar's arms turn
         lo, up = (x, s * .37, z - .07), (x, s * .37, under - .045)
         if c:
@@ -248,7 +253,7 @@ def air_rear(b, v, z):
         b.add(S.bracket("SPRING BEAM", "castiron", rounded(o, .025, 2 if c else 1), *sorted((s * (y - .040), s * (y + .040))), node="beam", bevel=.004 if c else 0))
         for d in (BAG, -BAG):
             seat(b, d, y, s, at, c)
-            b.add(*S.bellows(at + .006, under - .012, (d, s * y), .135, 22 if c else 10 if b.near else 6, c, "beam", "body"))
+            b.add(*S.bellows(at + .006, under - .012, (d, s * y), .135, 18 if c else 10 if b.near else 6, c, "beam", "body"))
             if c:
                 bag_plate(b, d, y, s, under)
         if b.near:
@@ -330,7 +335,7 @@ def leaves(b, v, z):
                 else:
                     x0 = way * (half - k * (.02 if v.lead else .10))
                     e = eye - (0 if k == 0 else .045 * k * (1.0 if v.lead else .8))
-                b.add(half_leaf("LEAF SPRING", x0, -way * .004, e, top, s * y, .085, thick, node, 9 if c and not (pack and k > 2) else 5 if c else 3))
+                b.add(half_leaf("LEAF SPRING", x0, -way * .004, e, top, s * y, .085, thick, node, 9 if c and not (pack and k > 1) else 4 if c else 3))
                 if c and k == 0:
                     b.add(*S.eye("LEAF SPRING EYE", "chassis", (way * half, s * y, eye), .034, .085, node=node))
             if c and pack:                                            # the clips that keep the pack together
