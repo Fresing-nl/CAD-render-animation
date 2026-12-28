@@ -137,7 +137,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     g0 = LS.as_graph(graph)
     out = Gear(name=clean(name) or set_name(g0))
     g = LS.flatten(g0)
-    probs = LS.problems(g, solving=True) if g.nodes else []
+    probs = LS.problems(g, solving=True, lookup=lookup) if g.nodes else []
     r = None
     if g.nodes and not probs:
         try:

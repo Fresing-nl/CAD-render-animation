@@ -148,6 +148,8 @@ def test_the_question_to_the_map_server():
     assert f"[bbox:{s:.6f},{w:.6f},{n:.6f},{e:.6f}]" in q and "[out:json]" in q and "timeout:" in q and "maxsize:" in q
     for key in ("highway", "building", "waterway", "natural", "landuse", "railway"):
         assert f'way["{key}"];' in q
+    points = re.search(r'node\["railway"~"\^\(([a-z_|]+)\)\$"\];', q)[1].split("|")    # task 0906a: turnouts, buffers, signals …
+    assert {"switch", "buffer_stop", "level_crossing", "signal", "turntable"} <= set(points) and points == sorted(points)
     assert "relation[" in q and all('["type"="multipolygon"]' in r for r in q.splitlines() if r.startswith("relation"))
     assert "nature_reserve" in q and "coastline" not in q and "bay" not in q.replace("leisure", "")
     assert q.count("(") == q.count(")") and q.count("[") == q.count("]") and q.count('"') % 2 == 0 and q.isascii()

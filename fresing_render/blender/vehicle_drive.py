@@ -20,11 +20,13 @@ from dataclasses import replace
 import numpy as np
 
 from ..core import drive_car, drive_models
+from ..core import vehicle_live as LV
 from ..core import vehicle_ride as R
 from ..core import vehicle_rig as V
 from ..core import vehicle_roll as VL
 from . import build, drive, joints, logic
 from . import vehicle_ride as RD
+from . import vehicle_tyres
 from . import vehicle_rig as VR
 
 OF_CLASS = {"CAR": "car", "TRUCK": "truck", "CRANE": "crane", "FORKLIFT": "forklift"}      # vehicle_ride's classes -> kinds
@@ -212,7 +214,7 @@ def turn_wheels(k, b, item, ob, track, f0: int) -> None:
         j = js.get(key)
         if j is None or j.follows:
             continue
-        q = VL.rolled(G, plan, key, values, V.radius(d)) * VR.roll_sign(j) + k.jstate.get(j.name, 0.0)
+        q = VL.rolled(G, plan, key, values, vehicle_tyres.rolling(k, scene, rig, V.key(i, s), V.radius(d))) * VR.roll_sign(j) + k.jstate.get(j.name, 0.0)
         RD._travel_keys(k, j, label, start, q, last - start + 1, end - last)
     _said(k, rig, js, label, f0, last)
     STATS.update(seconds=time.perf_counter() - t0, frames=len(frames))
@@ -225,7 +227,8 @@ def _steering(k, item, rig, sp, js, track, f0: int, fps: float, label: str) -> t
         return None, f0
     scene, ob = k.scene, drive.thing_of(k.scene, item)
     m = drive.model_of(item)
-    if not isinstance(m, drive_car.Wheeled):                           # a thing without wheels, a tracked machine: its own axles all the same
+    slips = not isinstance(m, drive_car.Wheeled)
+    if slips:                                                          # a thing without wheels, a tracked machine: its own axles all the same
         kind = kind_of(rig) or "car"
         try:
             m = _own(sp, rig.name, drive_models.make(kind, ""), drive.measured(item), _size(rig))
@@ -233,7 +236,11 @@ def _steering(k, item, rig, sp, js, track, f0: int, fps: float, label: str) -> t
             return None, f0
         k.warnings.append(f"'{label}' goes as '{drive_models.title(drive.read(item).kind)}': where that turns or slides as no wheels can, the wheels of "
                           f"'{rig.name}' slip. Pick a {drive_models.title(kind).lower()} under Drives as")
-    W = drive_car.wheels(m, track)
+    d = drive.read(item)
+    W = drive_car.wheels(m, track, d.as_driven)
+    if slips and d.as_driven:                                          # (as they were seen while it was driven, task 0916b)
+        W.bend, W.crab = LV.chased(track, m)
+    W.bend, W.crab = LV.stood(d.extra, track.t, np.hypot(track.u, track.v), W.bend, W.crab, m.kmax)      # (0916b)
     k.warnings += [f"'{label}': {t}" for t in W.notes]
     side, over = np.abs(W.crab) > SIDEWAYS, js.get("crab")             # task 0847f: all its wheels the same way
     if over is not None and over.follows:

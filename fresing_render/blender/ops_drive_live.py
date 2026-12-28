@@ -39,6 +39,8 @@ def rows() -> list:
     if dev is not None and dev.current is not None:
         row = drive_devices.caps(dev.current, dev.binding, dev.raw, live.model.axes)
         out += [row] if row else []                                # (the user may have set everything to nothing)
+    if live.towed is not None and live.towed.words():              # task 0884c: what hangs behind it
+        out.append([(cap, text, key in HUD["held"]) for cap, text, key in live.towed.words()])
     leads = live.lead_words()
     if leads:
         row = [(str(n), f"{name} {pct:.0f} %", on) for n, name, pct, on in leads]
@@ -150,10 +152,12 @@ def _top(area) -> float:
 
 def draw_view() -> None:
     live = HUD["live"]
-    if live is None or live.ended or bpy.context.area != HUD["area"] or not live.move.drawn:
+    if live is None or live.ended or bpy.context.area != HUD["area"]:
         return
     try:
-        live.move.draw()
+        for m in live.shown():
+            if m.drawn:
+                m.draw()
     except Exception as exc:  # noqa: BLE001
         V._once("the thing that is driven could not be drawn", exc)
 
@@ -428,6 +432,9 @@ class FRESING_OT_drive_live(bpy.types.Operator):
             self._picture()
         elif t in T.DIGITS:
             live.pick_lead(T.DIGITS.index(t))
+        elif t == "U" and live.towed is not None:
+            self._say(live.towed.let_go())
+            self.until = time.perf_counter() + SAID_S
         return {"RUNNING_MODAL"}
 
     def _picture(self, dt: float = 0.0) -> None:
@@ -441,6 +448,12 @@ class FRESING_OT_drive_live(bpy.types.Operator):
         pressed, self.pressed = self.pressed, []
         self.live.tick(self.held, pressed, dt)
         self._device(now)
+        if self.live.towed is not None:
+            text, bad = self.live.towed.told()
+            if text and text != HUD["note"]:
+                self._say(text, bad)
+            if text:
+                self.until = now + (0.5 if bad else SAID_S)
         self._picture(dt)
         self.count += 1
         self.busy += time.perf_counter() - now

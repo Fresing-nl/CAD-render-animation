@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.681", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.695", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -96,10 +96,12 @@ def build_crane(b: Build):
     step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
     key_bars(sc, _animation(b, KEYS_ANIM, "Tour view"))          # task 0856c
     clicked(sc, _animation(b, CLICK_ANIM, "Tour view"))          # task 0856b
+    real_speed_steps(sc, _animation(b, REAL_ANIM, "Tour view"))  # task 0856e
     from_scenes(b, _animation(b, SCENES_ANIM, "Tour view"))      # task 0856g
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     camera_moves_film(sc, _animation(b, MOVES_ANIM, "Tour view"))   # task 0854b: three ready-made moves in a row
+    camera_more_moves_film(sc, _animation(b, MORE_MOVES_ANIM, "Tour view"))                    # task 0854e
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     lead_bars_set_up(sc)                                       # task 0572c: "Set up" = Boom up, then Trolley out
     _shot(b, "@lead_bars")
@@ -480,6 +482,48 @@ def ride_whole(scene, a) -> None:
     animation.resolve_times(a)
 
 
+REAL_ANIM = "As fast as the real crane"
+REAL_BOOM, REAL_TROLLEY = 30.0, 12.0      # °/s, m/min: this small crane's joints
+
+
+def real_speed_steps(scene, a) -> None:
+    """Task 0856e: the boom goes up and the trolley runs out as fast as the crane can (Motion: Machine), then both go
+    back in half a second – faster than it can, which the step says."""
+    from .. import animation, joints
+    joints.find(scene, "Boom").real_turn = REAL_BOOM
+    joints.find(scene, "Trolley").real_slide = REAL_TROLLEY
+    up = _joint_step(a, "Boom", 0.0, 1.0, math.radians(30), label="The boom at real speed")
+    out = _joint_step(a, "Trolley", 0.0, 1.0, TROLLEY_RUN, slide=True, label="The trolley at real speed")
+    for b in (up, out):
+        b.easing, b.start_rule, b.length_rule = "MACHINE", "AFTER", "REAL"
+    down = _joint_step(a, "Boom", 0.0, 0.5, 0.0, label="The boom back, too fast")
+    down.easing, down.start_rule = "MACHINE", "STATE"
+    animation.resolve_times(a)
+    a.blocks_index = 0
+
+
+def _check_real_speed(scene):
+    """The boom needs its way / its speed + one ramp; in the built keys it is never faster than that; the step back says
+    it is faster than the crane and starts where the boom's state before it ended."""
+    from ...core import real_speed as core
+    from .. import animation, joints, real_speed
+    a = scene.fresing.animations.get(REAL_ANIM) or animation.active(scene)
+    up, out, down = a.blocks
+    need = 30.0 / REAL_BOOM / (1.0 - core.RAMP)
+    _check(abs(up.duration - need) < 0.002, f"30° at {REAL_BOOM:.0f} °/s with ramps lasts {up.duration:.3f} s, not {need:.3f}")
+    j = joints.find(scene, "Boom")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    n = int(up.duration * 200)
+    v = [math.degrees(fc.evaluate(1 + i * up.duration * 25 / n)) for i in range(n + 1)]
+    top = max(abs(q - p) for p, q in zip(v, v[1:])) * n / up.duration
+    _check(0.95 * REAL_BOOM < top < 1.03 * REAL_BOOM, f"the boom's fastest moment is {top:.1f} °/s, not {REAL_BOOM:.0f}")
+    text, fast = real_speed.note(scene, a, down)
+    _check(fast and text.startswith("Faster than real: Boom needs"), f"the step back says '{text}'")
+    _check(abs(down.start - (up.start + up.duration)) < 1e-3, f"the step back starts at {down.start:.2f} s, the boom's state "
+           f"before it ends at {up.start + up.duration:.2f} s")
+    return f"boom {up.duration:.2f} s, at most {top:.1f} °/s; trolley {out.duration:.2f} s; the step back: {text}"
+
+
 BARS_ANIM = "Drag the boom step"
 
 
@@ -583,6 +627,31 @@ def _check_clicked(scene):
     _check(not ok and "not in the project" in text and keys() == want, f"a pose that is gone: {text!r}")
     K.forget()
     return f"{len(listed['pose'])} poses and {len(listed['camera'])} cameras listed; six keys, each at its moment"
+
+
+def _check_dragged(scene):
+    """A pose held over the film, not let go: the ghost says what it does and nothing is written; on a key it says what goes;
+    off the time line nothing is left."""
+    from .. import anim_bars, animation, ops_add_drag as D
+    a = scene.fresing.animations.get(CLICK_ANIM) or animation.active(scene)
+    s = scene.fresing
+    was, s.animations_index = s.animations_index, list(s.animations).index(a)
+    try:
+        def keys():
+            return [(b.kind, b.start, b.duration) for b in a.blocks]
+        before, words = keys(), []
+        for row, t, want in ((("POSE", "Lifted", ""), 9.0, "Lifted at 9 s"),
+                             (("POSE", "Lifted", ""), 5.0, "instead of Reached out"),
+                             (("TITLE", "", ""), 2.0, "before the film starts")):
+            d = D.held(scene, row, t)
+            _check(d.ghost is not None and d.ghost.ok and want in d.ghost.words, f"held at {t:g} s it says {d.ghost.words!r}")
+            words.append(d.ghost.words)
+            d.leave()
+            _check(anim_bars.STATE["ghost"] is None and d.drop() == (False, ""), "something of the drag stayed")
+        _check(keys() == before, "the drag wrote something before it was let go")
+    finally:
+        s.animations_index = was
+    return " / ".join(words)
 
 
 SCENES_ANIM = "A film from saved scenes"
@@ -775,6 +844,91 @@ def _check_camera_moves(scene):
            "Height put back did not put the camera back without a Build")
     return f"three moves, the machine within {reach * 100:.0f} % of the picture, the camera {low:.1f} m and more above the " \
            f"floor, Height moved it by {before[2] - after[2]:.1f} m at once"
+
+
+MORE_MOVES_ANIM = "Fly over, focus pull, follow"
+
+
+def camera_more_moves_film(scene, a):
+    """Task 0854e: the camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along
+    with the boom – hand-held – while that goes up. Also used by the PC check line camera.more_moves. Returns the
+    three steps."""
+    from .. import animation, camera_moves
+    from ...core import camera_moves as cm
+    first = len(a.blocks)
+    for move, part, seconds, text in (("FLY_OVER", None, 4.0, "over the crane"),
+                                      ("FOCUS_PULL", "TROLLEY", 4.0, "from the trolley to the pedestal"),
+                                      ("FOLLOW", "BOOM", 4.0, "along with the boom, hand-held")):
+        b = a.blocks.add()
+        b.kind, b.camera_mode = "CAMERA", "CUT"
+        b.start = animation.block_end(a.blocks[-2]) if len(a.blocks) > first + 1 else 0.0
+        camera_moves.choose(scene, a, b, move, part=_ob(scene, part) if part else None)
+        b.duration_typed = seconds
+        b.name = f"{cm.KINDS[move].label}: {text}"
+    ready = [x for x in a.blocks if x.kind == camera_moves.KIND]
+    camera_moves.far_at(scene, ready[1], _ob(scene, "PEDESTAL"))
+    ready[2].cam_shake = "HANDHELD"
+    _joint_step(a, "Boom", 8.0, 4.0, math.radians(25), label="The boom goes up")
+    a.blocks_index = next(i for i, x in enumerate(a.blocks) if x == ready[2])
+    return [x for x in a.blocks if x.kind == camera_moves.KIND]
+
+
+def _check_more_moves(scene):
+    """Over the crane and never in it; sharp on the first part, then on the second; the boom in the picture and the
+    camera hardly further than it; the shake goes on and off at once."""
+    import numpy as np
+
+    from .. import animation, camera_moves, camera_path, logic
+    a = scene.fresing.animations[MORE_MOVES_ANIM]
+    moves = [b for b in a.blocks if b.kind == camera_moves.KIND]
+    _check([b.mv_kind for b in moves] == ["FLY_OVER", "FOCUS_PULL", "FOLLOW"], "the film has not its three camera moves")
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    lo, hi = logic.cached_bounds(scene)
+    boom, part, far = (_ob(scene, n) for n in ("BOOM", "TROLLEY", "PEDESTAL"))
+
+    def middle(ob):
+        c = camera_path.corners_of(ob)
+        return (c.min(axis=0) + c.max(axis=0)) / 2
+
+    def look(b, n):
+        f0, f1 = animation.frame_of(a, b.start), animation.frame_of(a, animation.block_end(b)) - 1
+        for f in np.linspace(f0, f1, n):
+            scene.frame_set(int(round(f)))
+            yield np.array(cam.matrix_world)
+    over = [m[2, 3] for m in look(moves[0], 5)]
+    _check(min(over) > hi[2], "the Fly-over goes lower than the crane's top")
+    places, mids = [], []
+    for m in look(moves[2], 9):
+        places.append(m[:3, 3])
+        mids.append(middle(boom))
+        v = np.linalg.inv(m) @ np.append(mids[-1], 1.0)
+        _check(v[2] < 0 and np.hypot(v[0], v[1]) < 0.35 * -v[2], "the boom leaves the picture of the Follow")
+    went, gone = (float(np.linalg.norm(np.diff(np.array(p), axis=0), axis=1).sum()) for p in (places, mids))
+    _check(gone > 0.3 and went < 1.2 * gone, f"the camera goes {went:.1f} m along with the boom's {gone:.1f} m")
+    _check(min(p[2] for p in places) > lo[2], "the Follow is under the floor")
+    sharp = []
+    for m in look(moves[1], 2):
+        inv, d = np.linalg.inv(m), cam.data.dof
+        _check(d.use_dof, "the Focus pull has no blur")
+        sharp.append((d.focus_distance, *(-(inv @ np.append(middle(o), 1.0))[2] for o in (part, far))))
+    (s0, n0, _f0), (s1, _n1, f1) = sharp
+    _check(abs(s0 - n0) < 0.02 * n0 and abs(s1 - f1) < 0.02 * f1, "the Focus pull is not sharp on its two parts")
+
+    def half():
+        b = moves[2]
+        scene.frame_set(int(round((animation.frame_of(a, b.start) + animation.frame_of(a, animation.block_end(b))) / 2)))
+        return np.array(cam.matrix_world)
+    kind = moves[2].cam_shake
+    shaken = half()
+    moves[2].cam_shake = "NONE"
+    calm = half()
+    moves[2].cam_shake = kind
+    back = half()
+    _check(float(np.abs(shaken - calm).max()) > 1e-4 and float(np.abs(back - shaken).max()) < 1e-5
+           and not animation.is_stale(scene), "Shake did not go off and on at once")
+    return f"over the crane at {min(over) - lo[2]:.1f} m, {went:.1f} m along with the boom's {gone:.1f} m, sharp at " \
+           f"{s0:.1f} m and then at {s1:.1f} m"
 
 
 CURVE_ANIM = "The camera flies a curve"
@@ -1132,6 +1286,21 @@ def _check_render_pace(scene):
     return f"video job: {words}; standard: {RP.short(render_pace.standard())}"
 
 
+def _check_render_server(scene):
+    """Task 0878b: the Settings section draws; without a server set up the queue has no "Render on", with one it has. The
+    user's own server and key are only looked at, never changed."""
+    import bpy
+
+    from .. import ops_server, server_link, ui_server, ui_settings
+    ui_settings.draw_general(ui_settings._Any(), bpy.context)
+    v = ops_server.fields()
+    _check(v is not None, "Settings > Render server has no fields")
+    _check(not v.key or v.key == ops_server.DOTS, "the key field gives back more than dots")
+    _check(v.render_on == ("SERVER" if server_link.is_on() else "PC"), f"Render on says {v.render_on}")
+    ui_server.draw_render_on(ui_settings._Any(), bpy.context, scene, False)
+    return "a server is set up: Render on is there" if server_link.is_set_up() else "no server set up: the queue is as before"
+
+
 def _check_schemes(scene):
     from .. import queue
     s = scene.fresing
@@ -1438,6 +1607,14 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip", order=420)
 
+stop("real_speed", MOTION, HUB_SET, "Steps as fast as the machine",
+     "The boom goes up as fast as this crane can – it speeds up evenly, keeps its speed and slows down evenly –, and the "
+     "trolley runs out at its own speed. In 6 Animation both steps say Lasts 'At real speed' and Motion 'Machine'; the "
+     "line under them names the seconds and the joint. While the trolley still runs, the boom goes back in half a second: "
+     "that step says, in amber, 'Faster than real'. The speeds are in 4 Motion > Joints: Real speed.",
+     where="6 Animation (a step's Lasts / Motion), 4 Motion > Joints (Real speed)", since="0.2.684", animation=REAL_ANIM,
+     play=True, check=_check_real_speed, auto="clip", order=425)
+
 stop("step_bars", MOTION, HUB_SET, "Steps as bars on the time line",
      "The boom goes up, then the trolley runs out. On the time line under the 3D view each step is a bar: 'The boom "
      "goes up' from 0 to 2 s (in the app colour: the selected step), 'The trolley runs out' after it, grey, in the same "
@@ -1475,6 +1652,16 @@ stop("film_things", MOTION, HUB_SET, "A film from saved scenes",
      where="the left panel > Add to the animation: Saved scenes, Visibility sets, Labels, Cards and music", since="0.2.681",
      animation=SCENES_ANIM, play=True, setup=_as_states, check=_check_from_scenes, auto="clip", order=438)
 
+stop("add_drag", MOTION, HUB_SET, "Drag a pose onto the time line",
+     "The film from plain clicks once more: a row of the list can also be dragged to its moment. Try it: open "
+     "Add to the animation in the left panel, press the pose Lifted, hold the button and pull it down onto the time line. A "
+     "see-through bar shows where it lands and how the moves beside it change, the words beside the mouse say the time. Let "
+     "go at 9 seconds: it stands there and the film is built again. It lands on half seconds (Shift: any frame); on a key "
+     "it takes that key's place. Esc, or letting go anywhere else, changes nothing; Ctrl+Z takes it off. Is the time line too "
+     "low to see it? More rows in its header makes it high enough for a row per track; Fewer rows puts its height back.",
+     where="the left panel > Add to the animation, down to the time line", since="0.2.688", animation=CLICK_ANIM,
+     play=True, setup=_as_states, check=_check_dragged, auto="clip", order=439)
+
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
      "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "
@@ -1495,9 +1682,18 @@ stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
 stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
      "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
      "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
-     "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
-     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="0.2.664",
-     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455)
+     "camera goes round' and drag Height or Distance – the camera follows at once, without a new Build. Ready-made on top of "
+     "the step's box shows all of them as pictures; + > Camera moves adds one at the playhead, and a right-click on a part "
+     "has Fly around this, Push in to this and Follow this.", where="6 Animation (Ready-made move step)", since="0.2.664",
+     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455, changed="0.2.695")
+
+stop("camera_more_moves", MOTION, HUB_SET, "Fly over, focus pull, follow",
+     "The camera flies over the crane from end to end. Then the trolley is sharp first and the pedestal after it: the "
+     "blur shows in a render, or with Rendered in the view. At last it goes along with the boom while that goes up, a little "
+     "late, as if somebody holds it. Try it: pick 'Follow: along with the boom, hand-held' in 6 Animation and "
+     "drag Lag, Strength or Shake speed: the camera follows at once. Shake is on every camera step.",
+     where="6 Animation (Ready-made move step, Shake)", since="0.2.695", animation=MORE_MOVES_ANIM, play=True,
+     check=_check_more_moves, auto="clip", order=456)
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
@@ -1589,6 +1785,15 @@ stop("render_pace", OUT, HUB_SET, "Graphics card while rendering",
      "When done: Nothing, Sleep or Shut down. A long render's question offers the same choices with their times.",
      where="Fresing > Settings > General; 7 Render queue (a job's Change, When done)", shot="Render queue: start later",
      check=_check_render_pace, setup=_queue_jobs, since="0.2.435", order=1380)
+
+stop("renderserver", OUT, HUB_SET, "Render on a server of your own",
+     "Fresing > Settings > General, near the bottom: Render server with Address, Key and Test the connection. Without a server "
+     "it says 'None: everything renders on this PC' and 7 Render queue is as before. With one set up the queue has a row "
+     "'Render on: This PC / The server'; pick The server and a line says how much goes there and when it is deleted "
+     "there. Leave it on This PC to go on with the tour.",
+     where="Fresing > Settings > General (Render server); 7 Render queue (Render on)",
+     shot="Render queue: start later", check=_check_render_server,
+     setup=_queue_jobs, since="0.2.689", order=1385)
 
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
@@ -1948,9 +2153,10 @@ stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and "
      "the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and "
      "6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds "
-     "her place, her crane slews and lowers its hook, the rotors turn, night falls. This stop only checks that the "
-     "demo is there.",
-     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="0.2.217", shot="Tour view", check=_check_demo,
+     "her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a "
+     "ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This "
+     "stop only checks that the demo is there.",
+     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="0.2.685", shot="Tour view", check=_check_demo,
      auto=lambda ctx, scene, st: "", order=1560)
 
 

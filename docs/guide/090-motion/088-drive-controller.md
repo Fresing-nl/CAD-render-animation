@@ -9,6 +9,8 @@ keys. An Xbox controller works, and any other that Windows sees as one. Nothing 
    the view, above the keys.
 3. Pull the right trigger: the drive starts.
 
+To try it at once, without a model of your own: [Test drive…](#test-drive).
+
 | Controller | It does |
 |---|---|
 | Right trigger, left trigger | Go; brake, then drive backwards |

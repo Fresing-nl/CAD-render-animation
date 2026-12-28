@@ -107,7 +107,7 @@ def world(ob):
 def page_place(page, ob, ts, t, on):
     """World -> world: from where the app has ``ob`` now to where the page has it."""
     p = page.stands_for(ob)
-    G = env.vessel_matrix(page.vessel, ts, page.extras(p).get("fr_vm", "")) if page.vessel and on else np.eye(4)
+    G = page.ship(p, ts, on)                     # (a page with vessels that sail, 0844b: her way too)
     return G @ page.place(p, t) @ np.linalg.inv(world(p))
 
 
@@ -359,7 +359,7 @@ def test_a_hose_on_a_ship_that_sails(tmp_path):
     R.frame(sc, sc.frame_end)
     assert np.linalg.norm(np.array(root.matrix_world)[:2, 3]) > 10.0
     got = settings(sc, tmp_path, lambda: [(it.part, hose_holds(it)) for it in sc.fresing.flex if not it.part.hide_render],
-                   (1, 60, 126), "sailing", whole=False)      # (she stands on the page: her way is left out)
+                   (1, 60, 126), "sailing", whole=False)      # (task 0844b: she sails there too)
     right(got)
 
 
