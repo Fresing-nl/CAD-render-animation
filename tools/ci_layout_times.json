@@ -1715,6 +1715,7 @@
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[groundcables]": 23.4,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[lifting]": 26.1,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[platforms]": 76.6,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[vehicle_road]": 63.5,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": 111.9,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[air]": 20.5,
   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[crane_setup]": 30.1,
