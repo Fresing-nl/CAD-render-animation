@@ -573,7 +573,7 @@ Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_li
 
 # 0883m – The truck page: put it together, save it as mine
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0836g and a on `main`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0836g is in since 0.2.705)
 **Area:** `blender/ui_truck_page.py`, `ops_truck_page.py`, `core/locations.py` (one new kind), tour, PC check, guide
 
 1. **Page:** large live picture on one side; on the other the groups Type · Cab · Axles and length · On the frame · Body or trailer · Crane · Things · Wheels · Paint · Condition. Choices as pictures, sizes as sliders with metres. What does not fit is grey with its sentence.
@@ -583,6 +583,9 @@ Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_li
 5. One undo per step; Client view: look only. A choice shows within 0.5 s, a new body within 2 s (measured on the web machine; what the owner sees on his PC he tells us).
 6. **Set by dragging** (owner, 25 Dec): a flat side view of the truck on the page; doors, windows, hatches, boxes and lamps are dragged along it, `+` on an empty stretch adds one, a number beside it for the exact place (`tasks/0893/PLACES-API.md`, point 3). Everything has a standard; what is rarely set stands under "More".
 7. Starter set: twelve ready trucks, two of each type, chosen from the line-up he approves.
+
+**Lead, 28 Dec – what is there now:** 0836g made the vehicle window (`tasks/0836/PAGE.md`: "Groups of trucks (0883m)", "Save as mine…"): **this task goes on in it, no second page.** 0883k's paint schemes have no button yet: they and the **own logo** come in here, for trucks, trailers and vans ("configurable" is his word in
+three of seven answers of 28 Dec, `tasks/answers/2026-12-28.md`). Point 6 (dragging doors) waits until 0893a is on `main`; leave its place and name it. Beside you 0927 works on how a placed thing hangs on the mouse and whether the window stays open: `ops_vehicles.py`'s placing is his.
 
 ## At the end
 
