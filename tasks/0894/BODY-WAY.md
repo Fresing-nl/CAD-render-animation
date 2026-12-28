@@ -21,16 +21,22 @@ His words on the mixer: "configurable: different drum looks, own logo, different
 - **Parts and looks of the body** = `Field`s in its `MODULE` (plain label, the standard first, a weight as often as it is seen). The vehicle page draws them by itself. What does not go together is refused with a sentence.
 - **Paint** is never a field of the body: material `body` for all that is painted, and 0883k's schemes run over it (`tasks/0883/PAINT-API.md`). Give a piece `body` when a real one is sprayed in the customer's colour, a look of
   `core/vehicles/looks/` when it is not (steel, rubber, plastic). A look you miss = a line in a file of that folder (`works.py` holds dried concrete and worn steel); names of other files are taken.
-- **Names, numbers, own logo**: `lettering.free` finds the largest flat painted rectangle by itself; keep one free. A round or turning part needs a place of its own: see the mixer's drum.
+- **Parts in a colour of their own** (built): a piece's `zone` 4 = `vessel` (drum, container), 5 = `second` (its second colour, frames, ribs), 6 = `works` (hopper, chute, tail). Say in the `MODULE`
+  `painted={"vessel": "Container", …}`: the page then has a colour row for each. Two colours on one skin = cut the plate (`Bands`), never lay one on the other.
+- **Ready paints** (built): `ready=(Ready(id, label, paint, {"field": value}), …)`, at least six; see `READY` in `mixer.py` and `refuse.py`.
+- **Names and own logo**: `lettering.free` finds the largest flat painted rectangle; keep one free, or say it with `letters=lambda v: [["side", x0, x1, z0, z1, 0.0]]`. What is round or turns: `spots=lambda v: [Spot(…)]`
+  and `logo_at=("drum", "tank")` (`core/vehicles/spots.py`). `gives=("low_tail",)`: the body hangs down behind the frame and has its own lamps and plate; "Rear" is then not offered as a place.
+- `over=` metres it must reach past the last wheel; `check(v, lay)` = what does not go together, with a sentence and the fields to blame.
 - Lamps, bars, guards, boxes on the truck are `extras/`, not yours. A body says what it brings along with `usual`.
 
 ## Looking at it
 
+- `tools/body_paint_sheet.py --out <scratch> --body mixer` = every ready paint in the app's own materials; `"refuse ready=orange kit=Halmerick at=side,cab @rear"` = a name on it.
 - `tools/truck_special_sheet.py --out <scratch> "mixer … @rear"`; close: `@cam=x,y,z,tx,ty,tz,lens` (body metres: x to the rear, y left, z above the frame). Three at once ~40 s.
 - Put your picture beside the photo from the same side. Ten largest differences, three rounds; the **last by an agent that did not build it**, with the photos and eight renders.
   It found in one go what I no longer saw: the hood's shape, loose hose ends, a rib sticking through the chute.
 - What gives a model away, by how often it happened: smooth where the real one is folded · a piece that ends in the air · a rib or plate through the skin it holds · two faces in
-  one plane (black lines: keep 3 mm between them) · too thick (rails, rims, seams) · one blank box where the real one has a lid, bolts and hoses · no air between things.
+  one plane (black lines or triangles, also where two braces cross: keep 3 mm between them) · a ram's rod that ends without a fork and pin · too thick (rails, rims, seams) · one blank box where the real one has a lid, bolts and hoses · no air between things.
 
 ## Triangles
 
