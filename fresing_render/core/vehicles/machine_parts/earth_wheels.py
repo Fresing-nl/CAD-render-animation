@@ -126,6 +126,8 @@ MODULES = (
     Run("four_block", "Four, tyres with blocks", None, weight=5, asks=ROWS, wheels=four, shapes={"wheel": "block_wheel", "axle": "earth_axle"}),
     Run("four_old", "Four, painted rims", None, weight=1, asks=ROWS, wheels=four, shapes={"wheel": "old_wheel", "axle": "earth_axle"}),
     Run("four_bar", "Four, tyres with bars", None, weight=4, asks=ROWS, wheels=four, shapes={"wheel": "bar_wheel", "axle": "earth_axle"}),
+    Shape("yard_wheel", "Wheel with bars, plain rim", wheel("bar", 8, "rim_satin", "rim_satin"), asks=WASKS),
+    Run("four_yard", "Four, tyres with bars, plain rims", None, weight=5, asks=ROWS, wheels=four, shapes={"wheel": "yard_wheel", "axle": "earth_axle"}),
     Run("six_bent", "Six, the last four in pairs", None, weight=5, asks=(*ROWS, "n"), wheels=six, steers=("bent",), shapes={"wheel": "block_wheel", "axle": "earth_axle"}))
 
 del cross, prism, rounded, SIDE

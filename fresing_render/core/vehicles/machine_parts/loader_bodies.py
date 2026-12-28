@@ -113,7 +113,7 @@ def rail(P, r=.016, bend=.05, mat="blackpaint") -> list:
 def ears(name, mat, x0, x1, half, z, t, pin_x, r) -> list:
     """A hinge plate lying flat, its end round about the pin."""
     s = 1 if pin_x > x0 else -1
-    o = np.concatenate([[(x0, -half), (x0, half)] if s < 0 else [(x0, half), (x0, -half)], np.stack([pin_x + s * r * 1.9 * np.cos(q := np.linspace(-math.pi / 2, math.pi / 2, pick(16, 7, 3))), r * 1.9 * np.sin(q)], 1)[:: 1 if s > 0 else 1]])
+    o = np.concatenate([[(x0, -half), (x0, half)] if s < 0 else [(x0, half), (x0, -half)], np.stack([pin_x + s * r * 1.9 * np.cos(q := np.linspace(-math.pi / 2, math.pi / 2, pick(16, 7, 3))), r * 1.9 * np.sin(q)], 1)[:: 1 if s > 0 else -1]])
     return [X.slab(name, mat, K._ccw(cross(o).hull().to_polygons()[0]), TOP, z - t / 2, z + t / 2, pick(.006, 0, 0), seg=1)]
 
 

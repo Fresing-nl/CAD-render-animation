@@ -38,6 +38,8 @@ class Look:
     seat: float = .56
     lever: bool = True
     dome: bool = False                                                # the roof is a shell that bends down over both ends
+    foot: float = .965                                                # its own floor ends here (share of the length): behind it the machine's housing comes up, the seat stands on that
+    pan: float = .44                                                  # the seat over the floor (metres)
     body: tuple = ()                                                  # inside this outline (shares, as the edges) frame and door have the machine's colour: the panel under the slanting window, the post behind
 
 
@@ -173,7 +175,8 @@ def close_(v, f):
         if not K.close():
             leaf = leaf.as_original().simplify(.002)
         if paint is not None:
-            door.append(X.true(solid("CAB DOOR", "body", leaf ^ paint, 32), curve))
+            if not (leaf ^ paint).is_empty():
+                door.append(X.true(solid("CAB DOOR", "body", leaf ^ paint, 32), curve))
             leaf = leaf - paint
         door.append(X.true(solid("CAB DOOR", k.frame, leaf, 32), curve))
         out += X.seal("DOOR SEAL", K.grown(edge, -.012) * [-s, 1], K.plane((0, yo - s * .055, 0), (-s, 0, 0), (0, 0, 1.0)), .012, .012)
@@ -389,9 +392,9 @@ def screen(m, at, look_):
 
 def inside(m, f):
     k, x, z, c, w = f.k, f.x, f.z, f.c, f.w
-    out = [X.slab("CAB FLOOR", "rubber", rounded([(x(.045), c - w + .05), (x(.965), c - w + .05), (x(.965), c + w - .05), (x(.045), c + w - .05)], .03, 2), TOP, f.z0 - .01, f.z0 + .012, 0)]
+    out = [X.slab("CAB FLOOR", "rubber", rounded([(x(.045), c - w + .05), (x(k.foot), c - w + .05), (x(k.foot), c + w - .05), (x(.045), c + w - .05)], .03, 2), TOP, f.z0 - .01, f.z0 + .012, 0)]
     xs, foot, near_ = room_for(f)
-    driver(m, xs, c, f.z0 + .012, k.lever, foot=foot, near_=near_)
+    driver(m, xs, c, f.z0 + .012, k.lever, high=k.pan, foot=foot, near_=near_)
     zt = f.z(.52)
     xf = f.front_at(zt)
     screen(m, (xf - .20, c - w + .17, zt), (-1, .55, .08))
@@ -400,7 +403,7 @@ def inside(m, f):
     for a, b in ((.24, .40), (.62, .92)):
         out.append(X.slab("ROOF LINING", "headliner", rounded([(x(a), c - w + .09), (x(b), c - w + .09), (x(b), c + w - .09), (x(a), c + w - .09)], .03, pick(3, 1, 1)), TOP, zl, zl + .02, pick(.006, 0, 0)))
     zb = f.z(min(k.rear or .34, .34))
-    if xs - .39 > x(.86):
+    if xs - .39 > x(.86) and k.foot > .9:
         out.append(X.pressed("REAR SHELF", "plastic", [(x(.86), f.z0 + .02), (x(.87), zb - .02), (x(.965), zb - .02), (x(.965), f.z0 + .02)], [.02, .05, .02, .02], SIDE, c - w + .06, c + w - .06, .018, pick(6, 2, 1), pick(3, 1, 1)))
     m.parts += out
 
