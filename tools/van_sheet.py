@@ -224,6 +224,8 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
                 me.materials[i] = g
     else:
         L.add(scene, ob, state, lights=state != "OFF")
+        for o in scene.objects:                                                                      # what an unlit lamp's glow is drawn on: its edges cross the panes behind as thin dark lines
+            o.hide_render = o.hide_render or state == "OFF" and o.name.startswith("FR lamp glow")
     return ob
 
 

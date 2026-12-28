@@ -53,8 +53,9 @@ def ahead(outline):
     return Cut(cutter(np.asarray(outline, float), FRONT, -.6, 2.0))
 
 
-def form(points, deep, lower, upper, v, stern=0.0):
-    return Form(nose(deep, v.roof_z + v.fairing, points, v.skirt), [(.70, lower), (1.30, upper)], sides(v.half, v.skirt), ((0, 0),), (v.roof_z + v.fairing - .75, .012), .03, 0.0)
+def form(points, deep, lower, upper, v, stern=0.0, high=None):
+    """``high`` = (height, how far it has gone back there): a third line above the upper one."""
+    return Form(nose(deep, v.roof_z + v.fairing, points, v.skirt), [(.70, lower), (1.30, upper), *([high] if high else [])], sides(v.half, v.skirt), ((0, 0),), (v.roof_z + v.fairing - .75, .012), .03, 0.0)
 
 
 def front(v):

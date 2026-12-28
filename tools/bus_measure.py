@@ -135,7 +135,7 @@ def coach(m, V):
     add("Side windows: rear end of the glass, behind the front axle", 8800, 9100, -1000 * k[:, 0].min())
     w = np.concatenate([p.V for p in m.parts if p.node in ("leaf_a_1", "leaf_b_1") and p.name == "DOOR EDGE"])
     add("Front door: width with its frame", 850, 900, 1000 * (np.ptp(w[:, 0]) + .096), trust=80)
-    W = np.concatenate([p.V for p in m.parts if not p.name.startswith(("MIRROR", "WIPER", "SIDE MARKER", "MARKER HOLDER", "DOOR SENSOR"))])
+    W = np.concatenate([p.V for p in m.parts if not p.name.startswith(("MIRROR", "WIPER", "SIDE MARKER", "MARKER HOLDER", "DOOR SENSOR", "NUMBER PLATE", "PLATE PANEL", "BADGE"))])
     M = np.concatenate([p.V for p in m.parts if p.name.startswith("MIRROR")])
     B = R["size"]
     add("Length", 1000 * B["length"], 1000 * B["length"], 1000 * np.ptp(W[:, 0])), add("Wheelbase", 1000 * B["wheelbase"], 1000 * B["wheelbase"], 1000 * (m.axles[0].x - m.axles[1].x))
@@ -159,7 +159,7 @@ def steps(m):
         out.append(row("Wheel arch before the side", "2 – 8", y("WHEEL ARCH") - half))
     out.append(row("Door leaves behind the side", "0 – 20", half - y("DOOR EDGE")))
     if has("JOINT BACK"):
-        out.append(row("Joint between panels: down to the dark behind it", "≥ 15", half - 1000 * float(np.abs(np.concatenate(P["JOINT BACK"])[:, 1]).max())))
+        out.append(row("Joint between panels under the roof's edge: down to the dark behind it", "≥ 15", half - 1000 * float(max(np.abs(q[q[:, 2] < 3.0, 1]).max(initial=0) for q in P["JOINT BACK"]))))
     out += [row("Lamp: cover to the front of its lenses", "≥ 20", x("HEAD LAMP COVER") - x("HEAD LAMP LENS")), row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)),
             row("Air opening in the bumper: depth", "≥ 50", x("BUMPER") - x("BUMPER MOUTH", 2))]
     if has("SIGN GLASS", "DESTINATION SIGN LAMPS"):

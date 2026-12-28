@@ -11,12 +11,13 @@ from ..kit import Door as Hinge
 from .city_ends import ahead, eyes, form, light, lying, on, shelf, skirt_mat, tail_lamps, under, under_floor, wipers, rubber
 
 DEEP, TOP = .50, 3.44                   # the painted edge of the lower roof; the higher one lifts what lies above the belt line
-NOSE = [(.25, .300, .05, .02), (.100, .308, .10, .02), (.036, .372, .13, .02), (.010, .50, .14), (0, .66, .14), (.002, .82, .14), (.012, 1.02, .14), (.032, 1.22, .14), (.062, 1.40, .14), (.205, 2.25, .15), (.338, 3.02, .17),
-        (.358, 3.13, .19), (.388, 3.255, .22, .03), (.424, 3.350, .25, .035), (.480, 3.410, .28, .04), (.56, 3.435, .30, .04), (.70, 3.44, .30, .04)]
+NOSE = [(.50, .296, .010, .02), (.30, .298, .04, .02), (.100, .308, .10, .02), (.036, .372, .13, .02), (.010, .50, .14), (0, .66, .14), (.002, .82, .14), (.012, 1.02, .14), (.032, 1.22, .14), (.062, 1.40, .14), (.205, 2.25, .13), (.338, 3.02, .09),
+        (.355, 3.13, .09), (.380, 3.245, .13, .03), (.412, 3.340, .19, .035), (.455, 3.405, .26, .04), (.51, 3.434, .30, .04), (.70, 3.44, .30, .04)]
 LOWER = [(0, 0), (.40, .014), (.80, .054), (1.0, .088), (1.15, .122), (1.275, .158)]
 UPPER = [(0, 0), (.40, .013), (.80, .052), (1.0, .084), (1.15, .116), (1.275, .148)]
-PANE = [(1.247, 1.278), (1.236, 1.60), (1.218, 2.25), (1.190, 3.130)]                     # the glass with its black edge, right half, from below
-CLEAR = [(1.180, 1.352), (1.170, 1.60), (1.150, 2.25), (1.118, 3.060)]
+HIGH = [(0, 0), (.40, .004), (.80, .018), (1.0, .030), (1.15, .042), (1.275, .055)]        # … the least where the pane meets the roof: its corner lies in line with the sides
+PANE = [(1.247, 1.278), (1.236, 1.60), (1.218, 2.25), (1.190, 3.096), (.70, 3.124), (0, 3.134)]                     # the glass with its black edge, right half, from below
+CLEAR = [(1.180, 1.352), (1.170, 1.60), (1.150, 2.25), (1.118, 3.028), (.70, 3.055), (0, 3.064)]
 SIGN = rect(-.62, 2.870, .62, 3.045, .02, 3)
 BREAST = [(0, .955), (.30, .957), (.60, .966), (.90, .984), (1.10, 1.004), (1.22, 1.020), (1.60, 1.030)]       # the upper part of the front ends here
 CHIN = [(0, .640), (.30, .642), (.60, .650), (.90, .668), (1.10, .686), (1.22, .692), (1.60, .692)]            # … the lower part, over the bumper
@@ -44,14 +45,17 @@ def minus(a: Cut, b: Cut) -> Cut:
 
 
 def loop(half, v, r):
-    """A pane from its right half."""
+    """A pane from its right half, from its lower corner past the upper one (the fourth point) to the middle."""
     q = lifted(half, v)
-    return rounded([(-y, z) for y, z in q] + q[::-1], [r[0], .4, .4, r[1], r[1], .4, .4, r[0]], 7)
+    n = [r[0], .4, .4, r[1], .8, .8][:len(q)]
+    left = [((-y, z), k) for (y, z), k in zip(q, n) if y > 0]
+    both_ = left + list(zip(q, n))[::-1]
+    return rounded([p for p, _k in both_], [k for _p, k in both_], 7)
 
 
 def front(v):
     e = End(v)
-    f = form(lifted(NOSE, v), DEEP, LOWER, UPPER, v)
+    f = form(lifted(NOSE, v), DEEP, LOWER, UPPER, v, high=(3.05 + v.roof_z + v.fairing - TOP, HIGH))
     p = Pressed()
     p.crease([(-1.235, .575), (-.9, .566), (0, .555), (.9, .566), (1.235, .575)], .010, .030, "front", ends=.17)
     p.crease([(-1.18, 1.135), (-.8, 1.108), (0, 1.092), (.8, 1.108), (1.18, 1.135)], .008, .05, "front", ends=.25)
@@ -145,11 +149,11 @@ def dressed(e, s, v):
 
 # --------------------------------------------------------------------------------------------- the rear, drawn as a front
 BACK = .40
-STERN = [(.16, .310, .05, .02), (.070, .322, .08, .02), (.018, .395, .10, .02), (.004, .52, .11), (0, .68, .11), (.006, .95, .11), (.018, 1.40, .11), (.036, 2.00, .11), (.062, 2.60, .12), (.100, 3.12, .14, .03),
-         (.128, 3.255, .17, .03), (.180, 3.355, .21, .035), (.265, 3.420, .27, .04), (.38, 3.438, .30, .04), (.50, 3.44, .30, .04)]
+STERN = [(.40, .296, .010, .02), (.20, .300, .04, .02), (.070, .322, .08, .02), (.018, .395, .10, .02), (.004, .52, .11), (0, .68, .11), (.006, .95, .11), (.018, 1.40, .11), (.036, 2.00, .11), (.062, 2.60, .12), (.100, 3.12, .11, .03),
+         (.122, 3.255, .12, .03), (.165, 3.350, .17, .035), (.245, 3.415, .25, .04), (.35, 3.438, .30, .04), (.50, 3.44, .30, .04)]
 BLUNT = [(0, 0), (.60, .012), (1.0, .040), (1.15, .058), (1.275, .080)]
-WINDOW = [(.80, 2.350), (1.055, 2.385), (1.120, 2.70), (1.085, 3.215)]                    # the dark pane: right half, from below
-VIEW = [(.76, 2.430), (.975, 2.465), (1.030, 2.72), (1.000, 3.130)]
+WINDOW = [(.80, 2.350), (1.055, 2.385), (1.120, 2.70), (1.085, 3.300)]                    # the dark pane: right half, from below
+VIEW = [(.76, 2.430), (.975, 2.465), (1.030, 2.72), (1.005, 3.200)]
 FLAP = rounded([(-.905, .716), (.905, .716), (.935, 1.30), (.700, 1.790), (-.700, 1.790), (-.935, 1.30)], [.04, .04, .20, .16, .16, .20], 5)
 VENT = rounded([(.470, .930), (.800, .930), (.822, 1.300), (.700, 1.565), (.500, 1.565), (.470, 1.480)], [.04, .06, .12, .06, .05, .03], 5)
 TAIL = rounded([(1.012, .716), (1.045, 1.380), (1.090, 1.462), (1.60, 1.480), (1.60, .716)], [.03, .08, .05, 0, 0], 5)
@@ -187,18 +191,12 @@ def rear(v):
     s.rest("ROOF REAR PANEL")
     # ---- things on it
     L, lamps = [], []
-    for nm, kind, mat, y, z, fn in (("stop_high_2.L", "stop", "lens_red", 1.060, 2.18, ""), ("turn_high.L", "indicator", "lens_amber", 1.060, 2.09, "left")):
-        P, N = s.line([(y, z)], "front")
-        r = .036
-        q = [tagged(revolve("REAR LAMP HIGH", mat, [(0, .010), (.6 * r, .009), (.92 * r, .005), (r, 0)], 24 if e.close else 12, "x").moved(lying(N[0]), P[0] + N[0] * .001), nm, "face")]
-        L += q
-        lamps.append(lamp_over(nm, kind, q, (1, 0, 0), function=fn))
-    for y, z, size, mat, nm, kind in ((1.03, .445, (.105, .034, .008), "lens_red", "reflector.L", "reflector_red"), (.94, 3.300 + up, (.085, .030, .020), "lens_red", "outline_rear.L", "outline_rear")):
+    for y, z, size, mat, nm, kind in ((1.03, .445, (.105, .034, .008), "lens_red", "reflector.L", "reflector_red"), (.94, 3.372 + up, (.085, .030, .020), "lens_red", "outline_rear.L", "outline_rear")):
         P, N = s.line([(y, z)], "front")
         q = tagged(dress(s.S, "REFLECTOR" if kind == "reflector_red" else "OUTLINE LAMP", mat, P[0] + N[0] * .010, N[0], size, .003), nm, "face")
         L.append(q), lamps.append(lamp_over(nm, kind, [q], (1, 0, 0)))
     e.pair(L, lamps)
-    P, N = s.line([(0, 3.165 + up)], "front")
+    P, N = s.line([(0, 3.252 + up)], "front")
     q = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .004, N[0], (.42, .024, .010), .003), "stop_high", "face")
     out.append(q), e.lamps.append(lamp_over("stop_high", "stop", [q], (1, 0, 0)))
     n = len(out)
@@ -227,7 +225,7 @@ def rear(v):
         out.append(shelf(s, 2.345 + up, "REAR SHELF", v.half - .10, -.06))
     e.lining(s, 2.0, v.skirt + .10)
     closed(e, v, "ROOF REAR PANEL", "ROOF REAR BACK")
-    e.calm(f, ("REAR GLASS", "REAR GLASS EDGE"), 2.42 + up, 3.02 + up, .98)
+    e.calm(f, ("REAR GLASS", "REAR GLASS EDGE"), 2.42 + up, 3.12 + up, .98)
     return e.finish(BUDGET["rear"], True, {"motor_cover": v.open_motor})
 
 

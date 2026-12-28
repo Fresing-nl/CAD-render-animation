@@ -55,25 +55,29 @@ def ear(v, b) -> list:
     x1, y1 = x + DEEP_EAR, v.half + .065                               # where the head hangs
     if not b.near:
         return [rbox("MIRROR ARM", mat, (x1 - x + .10, .06, .10), ((x + x1) / 2, (y + y1) / 2, z + .06), 0, 0), rbox("MIRROR", mat, (.15, .24, .62), (x1 + .01, y1, z - .36), 0, 0)]
-    # (x, y, z, how thick, how high): from the long flat root along the roof's edge to the slim end over the head
-    rows = [(x - .46, y + .001, z + .055, .004, .012), (x - .40, y + .012, z + .055, .016, .044), (x - .24, y + .027, z + .058, .030, .082), (x - .06, y + .037, z + .066, .040, .094), (x + .14, y + .030, z + .082, .038, .076),
-            (x + .32, y + .048, z + .092, .034, .056), (x1 - .09, y1 - .010, z + .078, .033, .046), (x1 - .02, y1, z + .026, .034, .044), (x1 + .004, y1, z - .055, .034, .042)]
-    Q, k = np.array(rows, float), v.pick(5, 2, 1)
-    R = np.concatenate([[2 * Q[0] - Q[1]], Q, [2 * Q[-1] - Q[-2]]])
-    t = np.linspace(0, 1, k, endpoint=False)[:, None]                  # a soft line through them (Catmull-Rom)
-    way = [.5 * (2 * b_ + (c - a) * t + (2 * a - 5 * b_ + 4 * c - d) * t ** 2 + (3 * b_ - a - 3 * c + d) * t ** 3) for a, b_, c, d in zip(R, R[1:], R[2:], R[3:])]
-    P = np.concatenate([*way, Q[-1:]])
-    go = np.gradient(P[:, :3], axis=0)
-    go /= np.linalg.norm(go, axis=1, keepdims=True)
+    # (x, y, z, how thick, how high): a flat wing on the roof's edge, and the arm from its front to the slim end over the head
+    root = [(x - .62, y + .001, z + .078, .003, .008), (x - .54, y + .006, z + .074, .008, .030), (x - .36, y + .015, z + .062, .017, .064), (x - .14, y + .024, z + .044, .026, .094), (x + .04, y + .030, z + .040, .031, .104),
+            (x + .12, y + .030, z + .050, .029, .090), (x + .145, y + .030, z + .060, .018, .068)]
+    rows = [(x + .06, y + .030, z + .080, .024, .050), (x + .18, y + .036, z + .086, .029, .055), (x + .34, y + .048, z + .092, .030, .056), (x1 - .09, y1 - .010, z + .078, .031, .050), (x1 - .02, y1, z + .026, .033, .046),
+            (x1 + .004, y1, z - .055, .034, .042)]
     a = np.linspace(0, 2 * np.pi, v.pick(16, 9, 5), endpoint=False)
     sq = lambda q: np.sign(q) * np.abs(q) ** .8                                                                               # noqa: E731
-    rings = []
-    for q, g in zip(P, go):
-        side = np.array([0, 1.0, 0]) - g * g[1]
-        side /= np.linalg.norm(side)
-        rings.append(q[:3] + np.outer(sq(np.cos(a)) * q[3], side) + np.outer(sq(np.sin(a)) * q[4], np.cross(g, side)))
-    split = int(len(rings) * .62)                                      # the root in the bus's colour, the arm black
-    out = [loft("MIRROR ROOT", mat, rings[:split + 1], 50), loft("MIRROR ARM", "black", rings[split:], 50)]
+
+    def drawn(name, look, rows):
+        Q, k = np.array(rows, float), v.pick(5, 2, 1)
+        R = np.concatenate([[2 * Q[0] - Q[1]], Q, [2 * Q[-1] - Q[-2]]])
+        t = np.linspace(0, 1, k, endpoint=False)[:, None]              # a soft line through them (Catmull-Rom)
+        way = [.5 * (2 * b_ + (c - a_) * t + (2 * a_ - 5 * b_ + 4 * c - d) * t ** 2 + (3 * b_ - a_ - 3 * c + d) * t ** 3) for a_, b_, c, d in zip(R, R[1:], R[2:], R[3:])]
+        P = np.concatenate([*way, Q[-1:]])
+        go = np.gradient(P[:, :3], axis=0)
+        go /= np.linalg.norm(go, axis=1, keepdims=True)
+        rings = []
+        for q, g in zip(P, go):
+            side = np.array([0, 1.0, 0]) - g * g[1]
+            side /= np.linalg.norm(side)
+            rings.append(q[:3] + np.outer(sq(np.cos(a)) * q[3], side) + np.outer(sq(np.sin(a)) * q[4], np.cross(g, side)))
+        return loft(name, look, rings, 50)
+    out = [drawn("MIRROR ROOT", mat, root), drawn("MIRROR ARM", "black", rows)]
     out = [p if np.einsum("ij,ij->", p.V[p.T[:, 0]] - p.V.mean(0), np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]])) > 0 else replace(p, T=p.T[:, ::-1], N=-p.N) for p in out]
     out.append(revolve("MIRROR JOINT", "black", [(0, .02), (.036, .018), (.040, .006), (.040, -.05)], 20, "z").moved(t=(x1 + .004, y1, z - .075)))
     out += [p.moved(t=(x1, y1 - .120, z - .400)) for p in head(.64, .24, .17, mat, near=v.close)]

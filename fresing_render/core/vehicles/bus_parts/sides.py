@@ -171,6 +171,8 @@ def arch(v):
 def lid(v) -> tuple:
     """Where the lid of the socket or the filler is in the driver's side: (x0, x1, z0, z1), () = no room."""
     z = max(1.15, v.driver_z + .85) + .03
+    if v.sweep:                                                        # a coach: under the foot of the black
+        return (-.20, -.56, v.sweep - .515, v.sweep - .245) if v.length > .75 else ()
     base = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
     a = base + .09 if base == LOW else z - .50
     return (-.20, -.56, a, min(a + .27, z - .16)) if v.length > .75 and z - .16 - a > .2 else ()

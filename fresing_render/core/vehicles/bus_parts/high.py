@@ -26,7 +26,8 @@ def sweep(v) -> list:
         return []
     L, z = v.length, v.z1
     w = min(L - .02, .80)
-    line = through([(0, v.sweep), (-.12 * w, v.sweep + .50 * (z - v.sweep)), (-.34 * w, z - .16), (-.68 * w, z - .035), (-w, z)], .03)
+    d = z - v.sweep
+    line = through([(0, v.sweep), (-.24 * w, v.sweep + .60 * d), (-.36 * w, v.sweep + .75 * d), (-.68 * w, z - .06 * d), (-w, z)], .03)
     return [*map(tuple, line), (.0, z)]
 
 
@@ -34,7 +35,7 @@ def bay(b, v, holes=(), lower=True):
     """The band under the windows and the sheet below it."""
     L, s = v.length, sweep(v)
     holes = [*holes, *([s] if s else [])]
-    b.sheet("SIDE PANEL", "body", box(0, -L, LINE, v.z1, 0, 1), holes=holes, bow=.0014)
+    b.sheet("SIDE PANEL", "body", box(0, -L, LINE + .003, v.z1 - .003, 0, 1), holes=holes, gap=0, lip=False)              # one long sheet: no joint from bay to bay
     if s:
         b.sheet("SIDE SWEEP", "gloss", s, 0)
     if lower:
@@ -191,22 +192,25 @@ def driver(b, v, lid):
     """All black from under the driver's window up to the roof's edge; the window's front half slides."""
     L, low = v.length, v.sweep
     x0, x1, z0, z1 = glass(v)
-    clear = box(x0, x1, z0, z1, .075, v.pick(6, 3, 1))
+    m = (x0 + x1) / 2
+    clear = rounded([(x1, z0 + .060), (m, z0 - .020), (x0, z0 - .020), (x0, z1), (x1, z1)], [.03, .20, .03, .03, .03], v.pick(4, 2, 1))
+    dip = [(0, low), (-.16 * L, low - .19), (-.62 * L, low - .19), (-.84 * L, low), (-L, low)]                                          # the black runs down to a foot under the window
+    if b.near:
+        dip = [tuple(q) for q in through(dip, .035 if v.close else .12)]
     f = [box(*lid, .03)] if lid else []
     b.behind(0, -L, v.z0 + .12, v.z1 + .02, [clear])
-    b.sheet("SIDE PANEL", "body", box(0, -L, v.z0, low, 0, 1), holes=f, low=True, bow=.0014)
+    b.sheet("SIDE PANEL", "body", [*dip, (-L, v.z0), (0, v.z0)], holes=f, low=True, bow=.0014)
     if lid:                                                            # the lid before the caps where it is filled
         cover(b, "filler_lid", "FILLER LID", "body", f[0], Hinge((lid[0] + .004, v.half - .006, (lid[2] + lid[3]) / 2), "z", -112.0))
         if v.close:
             b.sheet("FLAP LOCK", "black", circle(lid[1] + .055, (lid[2] + lid[3]) / 2, .013, 14), .002, gap=0, r=.001, depth=.003, node="filler_lid")
-    m = (x0 + x1) / 2
-    b.sheet("DRIVER WINDOW GLASS", "tint", clear, holes=[box(x0 + .01, m + .004, z0 - .01, z1 + .01, 0, 1)], gap=0, lip=False, bow=.003)
-    b.sheet("DRIVER WINDOW GLASS EDGE", "frit", box(0, -L, low, v.z1, 0, 1), 0, [clear], .008, .0015, .006, bow=.003)
-    b.sheet("DRIVER WINDOW GLASS", "tint", box(x0 - .004, m - .012, z0 + .006, z1 - .006, .06), -.016, gap=0, lip=False, node="drivers_window")
+    b.sheet("DRIVER WINDOW GLASS", "tint", clear, holes=[box(x0 + .01, m + .004, z0 - .05, z1 + .01, 0, 1)], gap=0, lip=False, bow=.003)
+    b.sheet("DRIVER WINDOW GLASS EDGE", "frit", [*dip, (-L, v.z1), (0, v.z1)], 0, [clear], .008, .0015, .006, bow=.003)
+    b.sheet("DRIVER WINDOW GLASS", "tint", box(x0 - .004, m - .012, z0 - .014, z1 - .006, .025), -.016, gap=0, lip=False, node="drivers_window")
     b.doors["drivers_window"] = Hinge((x0, v.half - .016, (z0 + z1) / 2), "slide", (-(x0 - m) + .03, 0.0, 0.0))
     if b.near:
-        b.ring("WINDOW FRAME", "black", clear, [(-.022, -.012), (.003, -.010), (.004, -.004), (.004, .004), (.003, .010), (-.022, .012)], n=0)
-        b.strip("WINDOW FRAME", "black", [(m, z0 + .005), (m, z1 - .005)], [(-.012, -.010), (.002, -.008), (.002, .008), (-.012, .010)])
+        b.ring("WINDOW FRAME", "black", clear, [(-.022, -.007), (.001, -.006), (.0015, .006), (-.022, .007)], n=0)
+        b.strip("WINDOW FRAME", "black", [(m, z0 - .015), (m, z1 - .005)], [(-.012, -.010), (.002, -.008), (.002, .008), (-.012, .010)])
         b.strip("WINDOW GRIP", "black", [(x0 - .022, z0 + .07), (x0 - .022, z1 - .07)], [(-.030, -.006), (-.018, -.008), (-.018, .008), (-.030, .006)], node="drivers_window")
         for x in (0, -L):
             b.add(rbox("PILLAR", "interior", (.05, .05, v.z1 - low), (x + (-.025 if x == 0 else .025), v.half - .054, (low + v.z1) / 2), 0, 0))

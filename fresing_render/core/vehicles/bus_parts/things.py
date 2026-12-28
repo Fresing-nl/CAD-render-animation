@@ -92,14 +92,15 @@ def air(v):
 
 
 def smooth(v):
-    """The air conditioning of a coach: a long housing that rises softly out of the roof at its front and falls at its rear."""
+    """The air conditioning of a coach: a long flat housing with a hump on its middle, both ends run out softly."""
     b, L, w, h = Bench(v), v.length, 1.86, .275
     if v.cover == "without":
         return air(v)
     n, m = v.pick(26, 12, 5), v.pick(22, 11, 5)
-    x = np.linspace(0, 1, n) ** 1.15
-    s = np.clip(np.minimum(x * L / 1.05, (1 - x) * L / .42), 0, 1)
-    s = np.sqrt(np.clip(1 - (1 - s) ** 2.2, 0, 1)) * .96 + .04
+    x = np.linspace(0, 1, n)
+    ease = lambda q: (lambda t: t * t * (3 - 2 * t))(np.clip(q, 0, 1))                                                       # noqa: E731
+    low = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(x * L / .75, (1 - x) * L / .75), 0, 1)) ** 2.2, 0, 1))
+    s = .04 + .56 * low + .40 * ease(np.minimum(x * L - .85, (1 - x) * L - .85) / .50)                                       # a long flat housing, a hump on its middle
     a = np.linspace(0, np.pi, m)
     y, z = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .45, np.sin(a) ** .55
     V = np.concatenate([np.stack([np.full(m, -q * L), y * w / 2 * (.80 + .20 * k), z * h * k], 1) for q, k in zip(x, s)])
@@ -114,7 +115,7 @@ def smooth(v):
     if b.near:
         b.add(replace(p, name="ROOF COOLER BACK", mat="dark", V=p.V * [1, .985, .97], T=p.T[:, ::-1], N=-p.N))
         for k in range(v.pick(9, 5, 0)):                               # slots at its rear where the warm air leaves
-            q = rbox("ROOF GRILLE", "black", (.018, 1.05, .008), (-L + .62 + .055 * k, 0, h + .0015), .002 if v.close else 0, v.pick(1, 0, 0))
+            q = rbox("ROOF GRILLE", "black", (.018, 1.05, .008), (-L + 1.42 + .055 * k, 0, h + .0015), .002 if v.close else 0, v.pick(1, 0, 0))
             q.node = "roof_cover_a"
             b.add(q)
     b.doors["roof_cover_a"] = Hinge((0.0, w / 2 - .05, .02), "x", -62.0)
@@ -130,7 +131,7 @@ def over(name, h, deep=.98):
 BARE = lambda v: v.cover == "without"                                                                                         # noqa: E731
 PACKS = Opens("roof", {f"battery_cover_{c}": "Cover of the batteries" for c in LETTERS}, "pack_room", over("pack", .195, .985), bare=BARE, nth=lambda v: whole(v.packs))
 AIR = Opens("roof", {"roof_cover_a": "Cover of the air conditioning"}, "cooler_room", over("air", .142, .91), bare=BARE)
-AIR_LONG = Opens("roof", AIR.nodes, "cooler_room", lambda v: [(-v.length + .55, -1.0, -.80, .80, .004, .19)], bare=BARE)
+AIR_LONG = Opens("roof", AIR.nodes, "cooler_room", lambda v: [(-v.length + 1.25, -1.25, -.80, .80, .004, .19)], bare=BARE)
 HYBRID = Opens("roof", {"battery_cover_a": "Cover of the battery"}, "pack_room", over("pack", .195, .81), bare=BARE, nth=lambda v: 1)
 
 
@@ -219,7 +220,7 @@ MODULES = (
     Thing("gas_bottles", "Gas bottles", bottles(.45), asks=("length", "power", "open_roof"), room=lambda v: 3.4, high=lambda v: .45, wide=lambda v: 2.0, mass=.75, most=2, each=True, fields=(COVER,), opens=(BOTTLES,), moving=BOTTLES.nodes, needs=(("gas", "Gas bottles belong to a gas bus"),)),
     Thing("hydrogen_bottles", "Hydrogen bottles", bottles(.45), asks=("length", "power", "open_roof"), room=lambda v: 3.2, high=lambda v: .45, wide=lambda v: 2.0, mass=.70, most=2, each=True, fields=(COVER,), opens=(BOTTLES,), moving=BOTTLES.nodes, needs=(("hydrogen", "Hydrogen bottles belong to a hydrogen bus"),)),
     Thing("aircon", "Air conditioning", air, asks=("length", "open_roof"), room=lambda v: 2.1, high=lambda v: .20, wide=lambda v: 1.9, mass=.22, each=True, weight=4, fields=(COVER,), opens=(AIR,), moving=AIR.nodes),
-    Thing("aircon_long", "Air conditioning, smooth housing", smooth, asks=("length", "open_roof"), room=lambda v: 3.7, high=lambda v: .28, wide=lambda v: 1.86, mass=.24, most=1, each=True, weight=4, fields=(COVER,), fits=("coach",), not_for=("old", "double"), opens=(AIR_LONG,), moving=AIR_LONG.nodes),
+    Thing("aircon_long", "Air conditioning, smooth housing", smooth, asks=("length", "open_roof"), room=lambda v: 4.8, high=lambda v: .28, wide=lambda v: 1.86, mass=.24, most=1, each=True, weight=4, fields=(COVER,), fits=("coach",), not_for=("old", "double"), opens=(AIR_LONG,), moving=AIR_LONG.nodes),
     Thing("rails", "Charging rails", rails, asks=("length",), room=lambda v: 1.4, high=lambda v: .20, wide=lambda v: 1.3, mass=.05, mount="front", gives=("rails",), needs=(("battery", "Charging rails belong to a battery bus"), ("-arm", "The bus has a charging arm of its own"))),
     Thing("arm", "Charging arm", arm, asks=("length",), room=lambda v: 1.7, high=lambda v: .28, wide=lambda v: 1.1, mass=.12, mount="front", gives=("arm",), weight=.4, needs=(("battery", "A charging arm belongs to a battery bus"), ("-rails", "The bus has charging rails, the arm is on the pole"))),
     box("hatch", "Roof hatch", "ROOF HATCH", .90, .80, .06, most=3, mass=.01, weight=2),
