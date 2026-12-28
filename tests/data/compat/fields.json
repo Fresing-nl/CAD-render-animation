@@ -21651,6 +21651,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_lesson_screws": {
+   "files": [
+    "blender/lessons/parts.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_lesson_step": {
    "files": [
     "blender/lesson.py"
@@ -22293,6 +22299,7 @@
     "blender/lessons/film.py",
     "blender/lessons/lay.py",
     "blender/lessons/lay_film.py",
+    "blender/lessons/parts.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
     "blender/review_motions.py",
@@ -25108,7 +25115,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
