@@ -12,6 +12,7 @@ sys.path.insert(0, ROOT)
 which, out = sys.argv[1], sys.argv[2]
 WORDS = {"tip": "Tip and drive on", "load": "Ramps down, a digger drives on", "deliver": "Back in, unload, drive away"}
 VIEW = {"tip": ((-21.0, -20.0, 3.6), (-3.5, 0.0, 3.4), 32.0), "load": ((-31.0, -14.0, 5.0), (-13.0, 0.8, 1.2), 27.0), "deliver": ((1.6, -14.5, 3.6), (10.0, 0.5, 1.9), 25.0)}
+LAST = {"tip": 890, "load": 1055, "deliver": 2337}        # what drives away is out of sight: no empty yard after it
 
 
 def frames():
@@ -50,7 +51,7 @@ def frames():
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 6, True, "CPU"
     r.resolution_percentage, r.use_persistent_data = scale, True
     r.image_settings.file_format = "PNG"
-    todo = list(range(first, (last or gone(scene, cam, step)) + 1, step))
+    todo = list(range(first, (last or min(LAST[which], scene.frame_end)) + 1, step))
     print(len(todo), "frames", flush=True)
     for i, f in enumerate(todo):
         path = os.path.join(folder, f"{i:04d}.png")
@@ -60,24 +61,6 @@ def frames():
         scene.camera = cam
         r.filepath = path
         bpy.ops.render.render(write_still=True)
-
-
-def gone(scene, cam, step) -> int:
-    """The frame shortly after what drives away has left the picture: no empty yard at the end."""
-    import numpy as np
-    from bpy_extras.object_utils import world_to_camera_view
-    from mathutils import Vector
-    from fresing_render.blender import vehicles
-    lead = [ob for ob in vehicles.vehicles(scene) if str(vehicles.spec(ob)["kind"]) == "truck" or which != "deliver"]
-    for f in range(scene.frame_end, 0, -step):
-        scene.frame_set(f)
-        for o in lead:
-            size = vehicles.meta_of(vehicles._library(vehicles.spec(o), True))["size"]
-            for x in np.linspace(size["rear"], size["front"], 6):
-                p = world_to_camera_view(scene, cam, o.matrix_world @ Vector((x, 0, 1.0)))
-                if p.z > 0 and 0 < p.x < 1:
-                    return min(scene.frame_end, f + 5 * step)
-    return scene.frame_end
 
 
 def film() -> None:
