@@ -4787,7 +4787,7 @@
 },
 {
 "id": "machines.track_tension",
-"title": "Hydraulic track tensioner: a cylinder that pushes an end wheel outward and gives way over a stone",
+"title": "Hydraulic track tensioner: a cylinder that pushes an end wheel outward and keeps the track tight",
 "family": "machines",
 "panel": "FRESING_PT_track_sets",
 "fold": "",
