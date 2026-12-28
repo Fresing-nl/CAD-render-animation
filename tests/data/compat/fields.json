@@ -18392,6 +18392,18 @@
    ],
    "kind": "derived"
   },
+  "fr_at_x": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_at_y": {
+   "files": [
+    "blender/shore_sand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_atc": {
    "files": [
     "blender/doublearm.py",
@@ -24823,7 +24835,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
