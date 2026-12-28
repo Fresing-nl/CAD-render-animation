@@ -362,6 +362,46 @@ def joints_closed_ring(ctx):
     return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
 
 
+@line("motion.swashplate", "A helicopter's swashplate from five clicks", "0.2.699",
+      what="Housing, mast, two rings and one blade are given: the links, cylinders, scissor and the other three blades are found "
+           "and set up. Every link keeps its length at 40 slider places while the rotor turns, a slider stops where a cylinder ends "
+           "and says which, and in a film too", order=589)
+def motion_swashplate(ctx):
+    import random
+    import time
+
+    from ...blender import animation, loops_examples, swashplate
+    from ..checks import SWASHPLATE
+    scene = ctx.fresh(SWASHPLATE)
+    t0 = time.time()
+    a = swashplate.set_up_test(scene)
+    ctx.metric("find and set up a swashplate", time.time() - t0, "s")
+    item = swashplate.active(scene)
+    n = {k: len(swashplate.used(swashplate.made(item), k)) for k in ("LINK", "LEG", "SCISSOR", "PIN")}
+    _check(n == {"LINK": 4, "LEG": 3, "SCISSOR": 1, "PIN": 1}, f"not everything was found: {n}")
+    rnd, worst = random.Random(5), 0.0
+    for _ in range(40):
+        item.height, item.tilt_x, item.tilt_y = (rnd.uniform(-0.04, 0.04), rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2))
+        item.rotor = rnd.uniform(-7.0, 7.0)
+        _update()
+        worst = max(worst, loops_examples.test_swash_errors(scene)["worst"])
+    _check(worst < 0.01, f"a link is {worst:.3f} mm off")
+    swashplate.back_to_start(scene, item)
+    item.height = 0.5                                     # further than any cylinder reaches: it stops by itself
+    said = swashplate.state_words(scene, item)[0]
+    _check(said.startswith("Stops here"), f"the slider did not stop: {said}")
+    swashplate.back_to_start(scene, item)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    film = 0.0
+    for k in range(24):
+        scene.frame_set(1 + round(k * (scene.frame_end - 1) / 23))
+        _update()
+        film = max(film, loops_examples.test_swash_errors(scene)["worst"])
+    _check(film < 0.05, f"a link is {film:.3f} mm off in the film")
+    return f"links to {worst:.4f} mm by the sliders, {film:.4f} mm in the film; {said}"
+
+
 @line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
@@ -1650,6 +1690,48 @@ def motion_track_sets(ctx):
             f"{got['hangs'] * 1000:.0f} mm off the ground")
 
 
+@line("motion.track_stones", "Tracks over a stone and a plank", "0.2.694",
+      what="The invented machine with two tracks fast in its frame, the tracks made by the app: it is set up as a machine without "
+           "pivots, drives over a stone, a plank and two small stones – the shoes give between the rollers, the machine climbs, "
+           "balances and tips over without a jump – and Stop puts it back",
+      order=717)
+def motion_track_stones(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, render, track_chain, track_ride, track_stones
+    scene = ctx.fresh(os.path.join(DATA, track_stones.MODEL))
+    s = scene.fresing
+    rig, _item, a, _b = track_stones.set_up(scene)
+    _check(track_ride.spec(rig)["mode"] == track_ride.S.FIXED, "two tracks fast in a frame are not taken as a machine without pivots")
+    start = rig.top.matrix_world.copy()
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the drive over the stones", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = track_stones.check(scene, rig)
+    _check(got["went"] > track_stones.WAY - 0.1, f"it went {got['went']:.1f} m")
+    _check(3.0 < got["leans"] < 15.0 and got["turns"] < 1.8,
+           f"it leans {got['leans']:.1f}° and turns {got['turns']:.1f}° within three pictures")
+    _check(got["gives"] > 0.02, "the shoes do not give")
+    t0 = time.time()
+    frames = range(int(scene.frame_end * 0.4), int(scene.frame_end * 0.4) + 50)
+    for f in frames:
+        scene.frame_set(f)
+    ctx.metric("one picture while playing", (time.time() - t0) / len(frames) * 1000.0, "ms")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_track_stones.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "track_stones", "Two tracks over a stone and a plank (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (rig.top.matrix_world.translation - start.translation).length
+    _check(back < 1e-4, f"Stop leaves it {back * 1000:.2f} mm off")
+    _check(not [o for o in bpy.data.objects if track_chain.GIVES in o], "Stop leaves the tracks' tables behind")
+    return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -2454,7 +2536,7 @@ def motion_exploded_views(ctx):
     import numpy as np
     from mathutils import Vector
 
-    from ...blender import cameras, render, xviews
+    from ...blender import cameras, pick, render, xviews
     scene = ctx.fresh(CRANE_A)
 
     def places():
@@ -2479,7 +2561,13 @@ def motion_exploded_views(ctx):
     bpy.ops.fresing.xv_explode()
     _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
     wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
-    xviews.clicked(scene, wheel)
+    old = pick.row_id()                      # the user's own level (the row Pick: Part · Sub · 1 …) may be another
+    try:
+        pick.set_row("L1", create=True)
+        pick.forget()
+        xviews.clicked(scene, wheel)
+    finally:
+        pick.set_row(old, create=True)
     st = xviews.state()
     _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
     at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
@@ -3064,6 +3152,50 @@ def motion_vehicle_drive(ctx):
     return note
 
 
+@line("motion.trailers", "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched", "0.2.697",
+      what="Two trucks take the same corner with the same pole trailer, one held straight, one that steers: the strip on the ground must be narrower "
+           "for the one that steers and red for the other, which meets a post. A semi-trailer is backed to a dock and must stand square before it. A "
+           "truck fetches a trailer that stands on its legs. King pins must stay on their plates, Stop puts everything back; rendered small "
+           "(processor, draft): judge the trailer before the dock and the hoses behind the cab", order=719)
+def motion_trailers(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, render, workspaces
+    from ...blender.tour_sets import trailers as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for key, make, check in (("corner", T.corner, T.check_corner), ("fetch", T.fetches, T.check_fetch), ("dock", T.dock, T.check_dock)):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        workspaces.use_all(bpy.context.scene)
+        scene = bpy.context.scene
+        s = scene.fresing
+        T.yard(scene)
+        t0 = time.time()
+        a = make(scene)
+        ctx.metric(f"trailers, {key}: set up", time.time() - t0, "s")
+        bpy.context.view_layer.update()
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects if not o.hide_viewport}
+        t0 = time.time()
+        animation.bake(scene, a)
+        ctx.metric(f"trailers, {key}: Build", time.time() - t0, "s")
+        notes.append(check(scene))
+        if key == "dock":
+            scene.frame_set(int(scene.frame_end * 0.55))
+            x, y = T.DOCK_AT
+            side_camera(_Scene(scene), "PC check dock", (x + 34.0, y - 22.0, 12.0), (x + 17.0, y + 3.0, 1.5), 28.0)
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "trailers.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "trailers", "A semi-trailer backed to a dock (processor, draft)")
+        animation.clear_keys(scene)
+        bpy.context.view_layer.update()
+        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off ({key})")
+    return "; ".join(notes)
+
+
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
@@ -3312,6 +3444,7 @@ def motion_test_drive(ctx):
 
 
 SOIL = os.path.join(DATA, "test_soil.step")
+GROUND_CUT = os.path.join(DATA, "test_ground_cut.step")
 
 
 @line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "0.2.676", (F,),
@@ -3438,3 +3571,159 @@ def motion_drive_live_wheels(ctx):
     animation.clear_keys(scene)
     _check(mm < 5.0 and deg < 1.0, f"the film shows a wheel {mm:.1f} mm and {deg:.2f}° from where it was seen")
     return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"
+
+
+@line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "0.2.698", (F,),
+      what="The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe "
+           "of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the "
+           "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=934)
+def motion_soil_look(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, render, soil, soil_example
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(SOIL, quality="draft")
+    soil_example.set_up_test(scene, 4.0, drives=3.0)
+    s = scene.fresing.soil
+    s.kind, s.water_on, s.water, s.dust = "CLAY", True, -0.35, 60.0
+    said = animation.bake(scene, scene.fresing.animations[0])["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    soil.prepare(scene)
+    run, first = soil.run_of(scene), scene.frame_start
+
+    def shown():
+        out = []
+        for im in (*(run.pool.pics[i] for _q, i in sorted(run.pool.of.items())), run.bits.im, run.dust.im):
+            p = np.empty(len(im.pixels), np.float32)
+            im.pixels.foreach_get(p)
+            out.append(p)
+        return out
+    scene.frame_set(first + 90)
+    want = shown()
+    got = soil_example.look(scene)
+    _check(got["prints"] > 300, f"only {got['prints']} spots carry a print")
+    _check(got["crumbs"] > 200, f"only {got['crumbs']} crumbs lie on the ground")
+    _check(got["wet"] > 20, "no wet soil lies on the heaps")
+    _check(got["puffs"] > 50 and got["thick"] > 0.05, "there is no dust")
+    for f in (first + 10, first + 98, first + 90):
+        scene.frame_set(f)
+    now = shown()
+    _check(len(now) == len(want) and all(np.array_equal(a, b) for a, b in zip(now, want)), "after jumping about the picture is another one")
+    look, eye = Vector((1.4, 2.4, 0.0)), Vector((-4.6, -4.4, 3.4))
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check look of the ground")
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    f = scene.fresing
+    _small_output(f)
+    f.use_gpu = False
+    took = []
+    for name, dust, words in (("soil_look", 60.0, "Clay with ground water, track prints and dust"), ("soil_no_dust", 0.0, "The same, Dust on 0 %")):
+        s.dust = dust
+        soil.refresh(scene)
+        pic = os.path.join(ctx.work, name + ".png")
+        t0 = time.perf_counter()
+        render.render_still(scene, f, "draft", filepath=pic)
+        took.append(time.perf_counter() - t0)
+        ctx.picture(pic, name, words + " (processor, draft)", model_check=False)
+    _check(soil_example.look(scene)["puffs"] == 0 or run.dust.air is None or not run.dust.air.on(), "Dust on 0 % still makes dust")
+    ctx.metric("soil.look_dust", took[0] - took[1], "s")
+    bpy.context.view_layer.update()
+    return (f"{got['prints']} spots with a print, {got['crumbs']} crumbs, {got['puffs']} puffs; a small render {took[1]:.1f} s, "
+            f"with dust {took[0]:.1f} s")
+
+
+@line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "0.2.698", (F,),
+      what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
+           "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
+           "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
+           "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=935)
+def motion_wading(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, moving_water, render, wading, wading_example, wading_machine
+    scene = ctx.fresh(os.path.join(DATA, wading_example.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = wading_example.set_up(scene, seconds=6.0, before=-0.6)
+    ctx.metric("wading.set_up", time.time() - t0, "s")
+    t0 = time.time()
+    info = animation.bake(scene, got["animation"])
+    ctx.metric("wading.build", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    t0 = time.time()
+    r = wading_example.result(scene)
+    ctx.metric("wading.water_and_ground", 1000 * (time.time() - t0) / scene.frame_end, "ms per picture")
+    _check(r["gap"] < 0.08, f"a track is {r['gap'] * 1000:.0f} mm off the ground or in it")
+    _check(r["deep"] > 0.4 and r["trench"] > 0.2, f"{r['deep']:.2f} m of water, trench {r['trench']:.2f} m deep")
+    _check(r["moved"] > 0.004 and r["wet"] > 5, f"the sea moves {r['moved'] * 100:.1f} cm, {r['wet']} parts are wet")
+
+    def water():
+        moving_water.prepare(scene)
+        scene.frame_set(scene.frame_end)
+        return np.array(next(a for a in moving_water.runtime(scene).areas if a.win.body == wading.SEA).pic["z"], float)
+    want = water()
+    scene.frame_set(scene.frame_start + 5)
+    _check(np.array_equal(want, water()), "after a jump the last picture shows another water than before")
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check into the sea")
+    wading_example.camera(scene, got, cam)
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "wading.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "wading", "The machine in the sea (processor, draft)", model_check=False)
+    wading_machine.cut_open(scene, got["machine"])
+    _check(s.sea_cutaway, "the sea was not cut open")
+    animation.clear_keys(scene)
+    _check(not any(wading_machine.FILM in o for o in scene.objects), "Stop leaves parts wet")
+    bpy.context.view_layer.update()
+    return (f"{r['deep']:.1f} m of water, trench {r['trench']:.2f} m deep, the sea moves up to {r['moved'] * 100:.0f} cm round it, "
+            f"{r['wet']} parts wet; {r['words']}")
+
+
+@line("motion.ground_cut", "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film", "0.2.694", (F,),
+      what="The invented cable trencher on a terrain: the ground beside it slides open in the film, no piece of it hangs over the "
+           "opening, the chain and the cables stand whole in front of the cut, the slot is as deep as the chain went; the saved "
+           "project shows the same when it is opened again; rendered small (processor, draft): judge the layers, the scale "
+           "and the line to the cable", order=936)
+def motion_ground_cut(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, ground_cut_example as X, render
+    from mathutils import Matrix
+    scene = ctx.fresh(GROUND_CUT, quality="draft")
+    a = X.set_up_test(scene, 3.0)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    first, last = scene.frame_start, scene.frame_end
+    scene.frame_set(first)
+    _check(X.result(scene)["open"] < 0.05, "the ground is open at the film's start")
+    t0 = time.perf_counter()
+    for f in range(last - 24, last + 1):
+        scene.frame_set(f)
+    ctx.metric("ground_cut.picture", 1000.0 * (time.perf_counter() - t0) / 25, "ms")
+    got = X.result(scene)
+    _check(abs(got["open"] - 11.0) < 0.5, f"the ground is {got['open']:.1f} m open, not 11 m")
+    _check(got["over"] == 0 and got["cut"] > 20, f"{got['over']} pieces of the ground hang over the opening")
+    _check(got["behind"] > 0.05, "the cut goes through a cable or the chain")
+    _check(abs(got["deep"] + X.FOOT) < 0.06, f"the slot is {got['deep']:.2f} m deep, not {-X.FOOT:.2f} m")
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check look into the ground")
+    eye, look = X.camera_place()
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "ground cut.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "ground_cut", "The ground cut open beside the trencher (processor, draft)", model_check=False)
+    path = os.path.join(ctx.work, "look into the ground.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    from ...blender import ground_cut
+    scene.frame_set(last)
+    ground_cut.refresh(scene)
+    again = X.result(scene)
+    _check(abs(again["open"] - got["open"]) < 0.01 and again["over"] == 0 and abs(again["deep"] - got["deep"]) < 0.01,
+           "opened again, the project shows another cut")
+    return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"

@@ -436,6 +436,9 @@ def solve(g, load=None) -> None:
             for nid, (st, _w) in wrap_states(load, g).items():
                 mine = inp.ends.get(nid, "ok")           # (task 0833a: its sling's worst check as the load is now)
                 res[nid] = (mine if _RANK[mine] > _RANK.get(st, 0) else st, None)
+            for e in g.ends():                       # task 0656a: a lift point beside slings round a part
+                if e.get("kind") != LS.ROUND_PART and e["id"] in inp.ends:
+                    res[e["id"]] = (inp.ends[e["id"]], None)
             if kg and inp.assumed:                   # task 0833a: no green dot for angles nobody has worked out
                 res = {nid: ("idle" if st == "ok" else st, x) for nid, (st, x) in res.items()}
     else:

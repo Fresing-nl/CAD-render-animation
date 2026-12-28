@@ -304,12 +304,24 @@ PLACES = {
     B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
         "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
         ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
+    B + "soil_example.py": row("Task 0861c: reads the live ground's own number pictures back for tour and PC check", "n/a", "no", OUT_,
+                               "numbers, no colour of the app's own"),
+    B + "soil_bits.py": row("Task 0861c: the places and sizes of the live ground's crumbs written into a picture", "n/a", "no", OUT_,
+                            "numbers, no colour of the app's own"),
+    B + "soil_finds.py": row("Task 0861c: how the live ground lies under pebbles and shells, written into a picture", "n/a", "no", OUT_,
+                             "numbers, no colour of the app's own"),
+    B + "soil_air.py": row("Task 0861c: the colour of dust and cloud per kind of soil; their thickness as numbers in a picture", "in the scene",
+                           "no", OUT_, "a scene material and numbers, nothing of the window"),
     B + "ops_parts.py": row("A library part on the mouse (task 0859b): its shape see-through in the app's line colour, shaded by its own light, "
         "with its edges", "on the 3D view", "no", FINE, "Takes its colour from drive_view._c (ui_colours) at every draw."),
     B + "parts_arrows.py": row("The green arrows of a library part (task 0859b): the app's line colour with a black under-line, the highlight's "
         "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
     B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
         "The theme's own red."),
+    B + "ground_cut_styles.py": row("Pictures of the ready-made grounds and styles of marks (task 0869b, bpy.utils.previews)", "icon/picture",
+                                    "no", OUT_, "Rendered pictures of content (tools/make_ground_tiles.py): read on both panels."),
+    B + "ui_ground_cut.py": row("Why nothing is cut, in 4 Motion > Look into the ground (task 0869b)", "panel", "no", FINE,
+                                "Blender's own alert red."),
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
@@ -475,9 +487,9 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_platforms ui_vehicle_rig ui_video "
+    "ui_locations ui_loops ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_platforms ui_vehicle_combos ui_vehicle_rig ui_video "
     "ui_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
-    "steps/cylinder steps/mechanism ops_screen_steps "
+    "steps/cylinder steps/mechanism ops_screen_steps ui_swashplate "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
@@ -566,6 +578,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_lead_first.py": "REAL APP: finds each + button by greying it and comparing screenshots (task 0695): theme neutral.",
     "tools/ui_test_find_joints.py": "REAL APP: counts green arrow pixels over the model (task 0754), with the dark and with the light theme.",
     "tools/ui_test_lead_plus.py": "REAL APP: finds the + button by greying it and comparing screenshots (task 0786): theme neutral.",
+    "tools/ui_test_maker_stands.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0626b): theme neutral.",
     "tools/ui_test_maker_cranes.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0623d): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",

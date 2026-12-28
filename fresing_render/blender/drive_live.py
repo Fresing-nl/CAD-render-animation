@@ -103,7 +103,10 @@ class StandIn:
         from . import ground_drag as GD
         t0 = time.perf_counter()
         self.scene, self.ob = live.scene, live.ob
-        shapes = [s for s in GD._shapes(live.scene, live.members.values()) if not GD._soft(s[0])]
+        whose: list = []
+        shapes = GD._shapes(live.scene, live.members.values(), whose)
+        hard = [i for i, q in enumerate(shapes) if not GD._soft(q[0])]
+        shapes, whose = [shapes[i] for i in hard], [whose[i] for i in hard]
         if not shapes:
             raise RuntimeError(f"'{DR.shown_name(live.ob)}' shows no part: show it first")
         size = [float(np.linalg.norm((np.asarray(s[3]) - s[2]) * np.linalg.norm(np.array(s[1])[:3, :3], axis=0))) for s in shapes]
@@ -137,7 +140,7 @@ class StandIn:
             light = 0.4 + 0.35 * np.abs(nn @ sun) + 0.1 * np.maximum(nn[:, 2], 0.0)
             col = np.ones((len(tri), 4), np.float32)
             col[:, :3] = np.clip(light[:, None] * _colour(ob), 0.0, 1.0)
-            who = self._mover(ob, movers)
+            who = self._mover(whose[i], movers)
             groups.setdefault(who, []).append((p.reshape(-1, 3), np.repeat(col, 3, axis=0)))
             faces += len(tri)
         self.origin = np.array(live.ob.matrix_world.translation, float)     # near numbers for the graphics card
@@ -339,6 +342,8 @@ class Live:
             n = scene.fresing
             real = len(self.members) <= REAL_PARTS and len(scene.objects) <= REAL_FILE and not (len(n.flex) or len(n.cables))
         self.move = Real(self) if real else StandIn(self)
+        from . import combo_live
+        self.towed = combo_live.towed(self)                       # task 0884c: what hangs behind it
         self.show()
         STATS.update(start_s=time.perf_counter() - t0, parts=len(self.members), real=real,
                      faces=getattr(self.move, "faces", 0))
@@ -413,6 +418,12 @@ class Live:
         if self.wheels is not None:
             self.wheels.show(self.move)
         self.move.show(W @ self.home, Matrix(np.linalg.inv(self.parent) @ W))
+        if self.towed is not None:
+            self.towed.show()
+
+    def shown(self) -> list:
+        """Everything that is drawn or moved: the thing and its trailers."""
+        return [self.move, *(sh.move for sh in (self.towed.shown.values() if self.towed is not None else ()))]
 
     # ---- lead motions
     def _leads(self) -> None:
@@ -492,6 +503,8 @@ class Live:
             if self.wheels is not None:
                 self.wheels.go(a, b, dt / n)
             leads = self._move_lead(held, dt / n) or leads
+            if self.towed is not None:
+                self.towed.step(held, pressed if i == 0 else (), self.device, dt / n)
             self.trail.append(self._row())
         if leads:
             self.move.posed()
@@ -510,6 +523,8 @@ class Live:
         self._stand(0.0)
         if self.wheels is not None:
             self.wheels.back()
+        if self.towed is not None:
+            self.towed.back(t)
         moved = self.rows.back(t)
         for name, v in moved.items():
             self._set_lead(name, v)
@@ -595,6 +610,8 @@ class Live:
             d.extra.pop("stands", None)
             if both:
                 d.extra["stands"] = both
+        if self.towed is not None:
+            self.towed.take(d, (self.old.extra.get("combo") or {}) if self.again is not None else {}, *((taken, shift) if self.again is not None else ()))
         D.check(d, self.model)
         return d, said
 
@@ -602,7 +619,7 @@ class Live:
         """The take goes into the project and the thing back to its place -> (its drive's item, words). ValueError in words:
         then it goes on driving."""
         d, said = self.take()
-        self.close()
+        self.close(kept=True)
         item = DR.get(self.scene, self.item_name) if self.item_name else None
         if item is None:
             item = DR.add_driven(self.scene, self.ob, d, self.own)
@@ -610,6 +627,8 @@ class Live:
         else:
             name = DR.add_take(self.scene, item, d, self.take_name)
             self.scene.fresing.drives_index = self.scene.fresing.drives.find(item.name)
+        if self.towed is not None:
+            self.towed.kept()
         return item, f"{item.name}, {name}: {DR.summary(self.scene, item)}" + (f". {said}" if said else "")
 
     def put_back(self) -> None:
@@ -623,6 +642,8 @@ class Live:
                 self.wheels.put_back()
             self.ob.matrix_basis = self.basis
             self.ob.update_tag(refresh={"OBJECT"})
+            if self.towed is not None:
+                self.towed.put_back()
             if self.move.drawn:
                 self.move.unpark()
             _update(self.scene)
@@ -634,15 +655,19 @@ class Live:
                 self._set_lead(n, v)
         if self.move.drawn:
             self.move.park()
+        if self.towed is not None:
+            self.towed.again_now()
         self.show()
 
-    def close(self) -> None:
+    def close(self, kept: bool = False) -> None:
         """Everything as it was."""
         if self.ended:
             return
         self.ended = True
         self.put_back()
         self.move.close()
+        if self.towed is not None:
+            self.towed.close(kept)
         if RUN["live"] is self:
             RUN["live"] = None
 

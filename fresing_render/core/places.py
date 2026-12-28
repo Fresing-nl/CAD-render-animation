@@ -43,6 +43,7 @@ PLACES = {
     "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
     "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
+    "FRESING_PT_swashplates": ("FRESING_PT_motion", "Swashplates"),       # task 0857g
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
     "FRESING_PT_milling": ("FRESING_PT_motion", "Milling"),
     "FRESING_PT_milling_chips": ("FRESING_PT_milling", "Chips"),
@@ -61,6 +62,7 @@ PLACES = {
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
     "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b
+    "FRESING_PT_ground_cut": ("FRESING_PT_motion", "Look into the ground"),   # task 0869b
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),

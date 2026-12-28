@@ -375,6 +375,8 @@ def _stand_brand_changed(self, context):
     """Task 0643: the exhibition stand wears the project's own kit: changed colours and logo show on its walls."""
     if self.background == "SHOWROOM" and not self.env_stand_kit:
         _world_changed(self, context)
+    from . import ground_cut_marks
+    ground_cut_marks.brand_changed(self.id_data)                       # (task 0869b: the marks in the ground wear the kit too)
 
 
 @_one_rebake
@@ -796,6 +798,8 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.kind == "DRIVE" and b.drive == old:
                         b.drive = new
+            from . import combo_room                 # task 0884c: the strip of the room it needs is its own
+            combo_room.renamed(context.scene, old, new)
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:
@@ -2031,6 +2035,24 @@ class FRSoilSettings(bpy.types.PropertyGroup):
                                 ("COARSE", "Coarse (10 cm)", "For big machines", 3),
                                 ("ROUGH", "Rough (25 cm)", "For ship-sized buckets and long ways", 4)],
                          description="How fine the ground is worked out. Finer takes longer")
+    # task 0861c: how it looks
+    crumbs: BoolProperty(name="Crumbs and lumps", default=True, update=_soil_changed,
+                         description="Lays loose crumbs and lumps on the heaps and at the foot of the slopes, near the camera. "
+                                     "A render shows all of them, the 3D view only the larger ones")
+    water_on: BoolProperty(name="Ground water", default=False, update=_soil_changed,
+                           description="Below this height the soil is wet, dark and shining, and what is dug up from there "
+                                       "lies wet on the heap. Under the app's sea it is wet anyway")
+    water: FloatProperty(name="Height of the ground water", default=-0.5, subtype="DISTANCE", unit="LENGTH", step=5, precision=3,
+                         update=_soil_changed,
+                         description="How high the water stands in the ground, as a height in the scene (0 is the floor)")
+    dust: FloatProperty(name="Dust", default=40.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
+                        update=_soil_changed,
+                        description="Dust where a part digs or drives in dry sand, dry clay or gravel. The wind of Weather & "
+                                    "time takes it along. 0 %: none. It makes a render slower")
+    sight: FloatProperty(name="Cloud sight", default=3.0, min=0.0, soft_max=10.0, max=100.0, subtype="DISTANCE",
+                         unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                         description="How far you can see in the cloud of stirred-up soil under water: less is thicker. "
+                                     "0: no cloud. It drifts with the sea's current")
 
 
 def _anim_block_timing(self, context):
@@ -2177,7 +2199,17 @@ def _mv_default(key: str) -> str:
 def _mv_choice(key: str) -> dict:
     o = _cam_moves.OPTIONS[key]
     get, set_ = _mv("mv_" + key, [i[0] for i in o.items].index(o.default))
-    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": set_}
+    own = f"mv_{key}_own"
+
+    def pick(self, value):                     # a word picked: the slider goes back to it (task 0854e)
+        if key in _cam_moves.LIMITS and self.get(own) is not None:
+            from . import camera_moves
+            with camera_moves.changing(self, pace=key == "pace"):
+                del self[own]
+                set_(self, value)
+        else:
+            set_(self, value)
+    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": pick}
 
 
 _MV_KIND = _mv("mv_kind", 0)
@@ -8792,8 +8824,8 @@ class FRMaker(bpy.types.PropertyGroup):
         description="The room the picked crane's runway runs in. Another room: the runway moves there and takes the "
                     "room's width and height")
     crane_capacity: FloatProperty(
-        name="Capacity (t)", min=1.0, max=50.0, precision=1, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
-        description="How much the picked crane lifts, in tonnes (1–50 t). It sets the size of its girders, trolley "
+        name="Capacity (t)", min=0.25, max=50.0, precision=2, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
+        description="How much the picked crane lifts, in tonnes (1–50 t; a jib crane 0.25–5 t). It sets the size of its girders, trolley "
                     "and hook block; the crane is made again in its place")
     crane_girders: EnumProperty(
         name="Girders", get=_KC["gird"][0], set=_KC["gird"][1],
@@ -9335,7 +9367,9 @@ class FRTrackRide(bpy.types.PropertyGroup):
         description="How the frame rests on its sets",
         items=[("PLANE", "Rests on its sets", "The frame lies as flat over all pivots as it can and tilts with the ground. What "
                 "is left at each pivot is said in millimetres after the Build", "", 0),
-               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1)])
+               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1),
+               ("FIXED", "No pivots", "Both tracks are fast in the frame, as on an excavator: the machine lies as its tracks lie. It "
+                "climbs over a stone, balances on it and tips over slowly", "", 2)])
     stroke: FloatProperty(name="Stroke", unit="LENGTH", min=0.0, soft_max=2.0, precision=2, options={"SKIP_SAVE"},
                           **_track_ride("stroke_get", "stroke_set"),
                           description="How far a set can go up and down against the frame, each way from where the model has it. "
@@ -10228,7 +10262,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
                                                      "tilting table: the base, the platform, its cylinders"),
                ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
-                                                     "per tilt angle")])
+                                                     "per tilt angle"),
+               ("SWASHPLATE", "Swashplate", "A helicopter's rotor head: five clicked parts, the links and other blades are "
+                                            "found, four sliders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -10270,7 +10306,7 @@ _uf.twins(FRCable, "distance", None, "a_free", "b_free")
 _uf.twins(FRJoint, "turning", "°/s", "real_turn")
 _uf.twins(FRJoint, "speed", "m/min", "real_slide")
 _uf.twins(FRDrive, "distance", "m", "radius")
-_uf.twins(FRSoilSettings, "distance", "m", "hard", "level")
+_uf.twins(FRSoilSettings, "distance", "m", "hard", "level", "water", "sight")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")

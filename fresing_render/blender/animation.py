@@ -815,7 +815,8 @@ def _built_curves(scene) -> dict:
             continue
         head = _head(idb, kind, ids)
         for fc in cb.fcurves:
-            out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
+            if not fc.data_path.startswith('["fr_wet_'):          # (worked out again when a slider moves: task 0874)
+                out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
     return out
 
 
@@ -1987,6 +1988,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import winch_sea
+    winch_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
     from . import platforms
@@ -2008,7 +2011,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     from . import vessel_sail
     vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
-    from . import moving_water
+    from . import moving_water, wading_machine
+    wading_machine.after_clear(scene)              # parts are dry again (task 0874)
     moving_water.after_clear(scene)                # the water follows the parts as they stand again (task 0862b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
@@ -2016,6 +2020,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
                 kind.cleared(scene)
         from . import soil
         soil.after_clear(scene)                    # task 0861b: the live ground follows the parts by hand again
+        from . import ground_cut
+        ground_cut.after_clear(scene)              # task 0869b: and the look into the ground
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
     if restore and was_baked and update:
@@ -2182,13 +2188,20 @@ def camera_words(scene, a, room: int = 0) -> str:
 # ---------------------------------------------------------------------------
 
 
+SHARP = 1e6                 # an f-stop that blurs nothing, at any size (task 0854e)
+
+
 class CamState:
-    def __init__(self, matrix: Matrix, lens: float, ortho_scale: float, focus: float, cam_type: str):
+    """The camera at one moment. ``fstop``: a lens opening of its own (a Focus pull); None: the film's camera's."""
+
+    def __init__(self, matrix: Matrix, lens: float, ortho_scale: float, focus: float, cam_type: str,
+                 fstop: float | None = None):
         self.matrix = matrix.copy()
         self.lens = lens
         self.ortho_scale = ortho_scale
         self.focus = focus
         self.type = cam_type
+        self.fstop = fstop
 
     @classmethod
     def of(cls, ob) -> CamState:
@@ -2206,12 +2219,21 @@ class CamState:
         lens = 18.0 / math.tan(fa + (fb - fa) * p)
         t = self.type if p < 1.0 else other.type
         return CamState(m, lens, self.ortho_scale + (other.ortho_scale - self.ortho_scale) * p,
-                        self.focus + (other.focus - self.focus) * p, t)
+                        self.focus + (other.focus - self.focus) * p, t, mix_stops(self, other, p))
 
     def orbited(self, centre: Vector, angle: float) -> CamState:
         rot = Matrix.Translation(centre) @ Matrix.Rotation(angle, 4, "Z") @ Matrix.Translation(-centre)
-        out = CamState(rot @ self.matrix, self.lens, self.ortho_scale, self.focus, self.type)
+        out = CamState(rot @ self.matrix, self.lens, self.ortho_scale, self.focus, self.type, self.fstop)
         return out
+
+
+def mix_stops(a: CamState, b: CamState, p: float) -> float | None:
+    """The lens opening ``p`` of the way from ``a`` to ``b``: by the size of the blur (1 / f-stop), so it comes and goes
+    evenly. None when neither has one of its own."""
+    if a.fstop is None and b.fstop is None:
+        return None
+    x, y = (0.0 if s.fstop is None else 1.0 / s.fstop for s in (a, b))
+    return 1.0 / max(x + (y - x) * p, 1.0 / SHARP)
 
 
 def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=None,
@@ -2219,6 +2241,7 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
     """Camera state for every frame 1..f_end. ``ctx`` (camera_path.Context) is needed by the steps that ride along,
     fly a path or keep a part in the middle (task 0087); without it they are left out."""
     plan = []                     # (f0, f1, state at a frame of the step, end state)
+    loops = set()                 # the first frame of a Loop the whole film is made of (task 0854e)
     cur = start
     if ctx is not None:
         ctx.last = f_end
@@ -2233,6 +2256,8 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
             if got is None:
                 continue
             at, end = got[:2]
+            if mode == "READY" and b.mv_kind == "LOOP" and f_end >= got[2] and camera_moves_runs(anim, b, f0):
+                loops.add(f0)
             f1 = got[2] if len(got) > 2 else f1        # (task 0854b: a film that is one Loop runs on to its last frame)
             plan.append((f0, max(f1, f0), at, end))
             cur = end
@@ -2268,7 +2293,14 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
                 continue
             st = at(f)
         out.append(st)
+    from . import camera_moves
+    camera_moves.shake_track(anim, segs, out, loops)          # task 0854e: the shake of any camera step
     return out
+
+
+def camera_moves_runs(anim, b, f0: int) -> bool:
+    from . import camera_moves
+    return camera_moves._runs_on(anim, b, f0)
 
 
 def _cameras_of(scene, anim) -> list:
@@ -2323,6 +2355,9 @@ def _anim_camera(scene, like) -> bpy.types.Object:
     d.display_size = src.display_size
     d.sensor_width, d.sensor_height, d.sensor_fit = src.sensor_width, src.sensor_height, src.sensor_fit
     d.clip_start, d.clip_end = src.clip_start, src.clip_end
+    for key in ("fr_pulled", "fr_pulled_spot"):    # (task 0854e: a Focus pull of the film before this one)
+        if key in d:
+            del d[key]
     d.dof.use_dof = src.dof.use_dof
     d.dof.aperture_fstop = src.dof.aperture_fstop
     ob.rotation_mode = "QUATERNION"
@@ -2377,7 +2412,17 @@ def key_camera(cam, track: list, cam_blocks, ctx=None, focus: bool = False) -> N
     dcb = _channelbag(cam.data, "CAMERA")
     _write(dcb, "lens", 0, [(f, st.lens, "LINEAR", "AUTO") for f, _l, _r, st in rows])
     _write(dcb, "ortho_scale", 0, [(f, st.ortho_scale * k, "LINEAR", "AUTO") for f, _l, _r, st in rows])
-    if focus:
+    from . import camera_moves
+    pulled = camera_moves.sharpen(cam, track)        # task 0854e: a Focus pull's own blur, or none any more
+    if pulled:
+        own = camera_moves.own_stop(cam.data)
+        _write(dcb, "dof.aperture_fstop", 0, [(f, own if st.fstop is None else min(own, st.fstop), "LINEAR", "AUTO")
+                                              for f, _l, _r, st in rows])
+    else:
+        fc = dcb.fcurves.find("dof.aperture_fstop")
+        if fc is not None:
+            dcb.fcurves.remove(fc)
+    if focus or pulled:
         _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
 
 
@@ -2865,6 +2910,10 @@ def _bake(scene, anim) -> dict:
     from . import vessel_sail
     warnings += vessel_sail.bake(scene)
 
+    # ---- the winches of cranes at sea (task 0858d): on the ship's real motion, before the loads that swing on them ------
+    from . import winch_sea
+    warnings += winch_sea.bake(scene, f_end)
+
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
     from . import swing
     warnings += swing.bake(scene, f_end)
@@ -2906,6 +2955,7 @@ def _bake(scene, anim) -> dict:
             scene.camera = cam
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
+        winch_sea.again(scene, f_end)
         swing.again(scene, f_end)
         floaters.again(scene, f_end)
 
@@ -2929,6 +2979,8 @@ def _bake(scene, anim) -> dict:
     warnings += people.bake(scene, anim)           # people walk and act (task 0157): keys per frame
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
+    from . import wading_machine
+    warnings += wading_machine.bake(scene)         # task 0874: how wet the parts of a machine in the sea are
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
     _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
@@ -2971,6 +3023,8 @@ def _bake(scene, anim) -> dict:
     fit_timeline(scene)
     from . import soil
     warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
+    from . import ground_cut
+    warnings += ground_cut.after_build(scene)  # task 0869b: the look into the ground: its slot as deep as this movement digs
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
 
 

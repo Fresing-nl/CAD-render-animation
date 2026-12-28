@@ -496,3 +496,19 @@ Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.m
 - A lesson or tour must not write into the user's folders: `parts_example.keep_and_write(scene, folder)` uses a temporary one.
 
 **Model:** Opus · Medium: right. **Subagents:** none. **Runs:** two `[full run]`. The first was red for a real reason (the new tour stop had no saved scene; tests `test_tour_go_4` and the tour's own lines found it) and lost three pieces to a hanging `git fetch` on GitHub; the second is green (51955077329). The train sent the task back (another task had added a PC check line at the same place in `pccheck/lines/scene.py`): `main` merged in, both lines kept, a third `[full run]` green (51970535223; one piece hung in GitHub's checkout and was re-run alone). Sent back once more on 26 Dec: with this task the tour had 321 stops and its test allowed 320; `main` allows 340 since 0916a / 0916b, so merging it in was the cure. The kind `parts` now stands before `vehicles` in `core/locations.py`, clear of 0869b's new line. Fourth `[full run]` green (52175781469; two pieces hung in GitHub's checkout and were re-run alone).
+
+---
+
+# 0859j – Guide, lesson, tour set (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – after 0859i is on `main` (a – h are in) · **Branch:** the session's
+**Read first:** the notes `tasks/0859/*-API.md` (what each says for 0859j), 0859i's report, `docs/dev/learning.md`, one lesson as a pattern (`blender/lessons/winch.py`)
+**Area:** new `blender/lessons/parts.py`, `blender/tour_sets/parts.py`, `docs/guide/070-structure.md` and its pictures, `core/functions/`, `tests/data/guide_questions.json`, `pccheck/lines/`. **Not:** the kinds in `core/parts/` and `blender/parts.py`: a fault found there is written in the report, a small one mended with a test
+
+1. **Go through it as a new user first,** in the real app: every group of the library once from *Add a part…* to a part that stands right. Write down where you stopped and what was unclear; those places get the guide's words first.
+2. **Lesson "Parts you can resize",** 10 to 14 steps on a public test model: a beam typed as a size · made longer with the green arrow · a size that does not exist · a bolt set in every hole of a pattern · a pipe along a line with a bend and flanges · a motor with its gearbox on a shaft, *Make it turn* · a part of your own kept in the library and placed again · out as STEP. The three ways as in the other lessons: View, Show me, Build it yourself.
+3. **Tour set "parts":** today one stop with five of the first parts. One stop for each group (fasteners, steel and stairs, pipes, drives, controls, ship and quay, own parts), each with its own check; what moves gives 0 clashes.
+4. **Guide:** the section *Parts library* gets a table of all kinds, made from the code so that a new kind is never missing, a picture for each group, and short how-to parts for the lesson's subjects. A guide question for each group; search words a user would type (HEB, DN 200, M20, handrail, bollard).
+5. **A test that goes over all kinds by itself:** each has a guide row, a search word and a tour stop.
+
+**Done when:** the lesson runs through in all three ways in the real app · every kind on `main` is in the guide's table · one green `[full run]`, `changes/0859j.md`, report with the list of point 1, queued.
