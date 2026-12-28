@@ -143,6 +143,17 @@ GitHub: one `[full run]` (51852816586), green; one test piece (suite 25) was sto
 no failure, and was run again alone.
 No subagent; the independent check is the second AI's review after the merge.
 
+**Continued 28 Dec on 0.2.698 (0861c and 0874 merged in):**
+- One conflict in code, `blender/soil_draw.py`: 0861c's new looks of the live ground stay, and the ground under them still gets the wet sand.
+- **The pictures changed, so they were made again:** since 0874 the sea bed goes on at the beach's own depth (4 m on the test beach), so the
+  waves come at other moments. The looks are the same. The guide's picture is new too.
+- Run here again: the shore, wet sand, live ground, machine in the sea, maker water and coast tests: 446 passed; one does not run on the web
+  machine (its Blender has no `manifold3d`, on `main` too). GitHub: one
+  `[full run]` (52333795308), green; the real-app piece r15 stopped at its 10 minutes (26 of 27 lines done) and was green when run again alone.
+- **For the lead: `tour.make_3` (Learning hub 3 of 6) is near the limit** – 434 and 381 s against 210 s recorded, by newer stops ("Into the sea"
+  66 s, a boat that bumps 63 s, cables from the ground 53 s), none of them 0842c's. Its recorded time wants renewing, or the line a further cut.
+- The times above are from 25 Dec, not measured again.
+
 **Open points**
 - A vessel, floating things and the web page still read the open sea without the shore (as 0842b). Playing a beach in the view is slow.
 - Beach… made in a project whose sea is **Custom** (the app's own test projects, older ones) has no surf until a sea type is picked; new projects
