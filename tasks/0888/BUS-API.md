@@ -1,6 +1,6 @@
 # How to write a part of a bus (task 0888a)
 
-For 0888b – g. The code is on branch `claude/admiring-feynman-jct30p` until 0888a is on `main`: **start from it** (merge it first).
+For 0888b – g. 0888a is on `main`; what 0888b adds is on `claude/nifty-wright-x9ghjh` until it lands.
 The examples below are run by `tests/test_bus_note.py`. Metres and tonnes everywhere; x forward, y left, z up. What holds for every vehicle – levels, `make(v)`, choices, `Bench`, paint, lamps, tags – is in `tasks/0883/TRUCK-API.md`; here is only what a bus has of its own.
 
 ## In one minute
@@ -42,6 +42,9 @@ The shapes there now are plain ones of the right size. **Better ones: give them 
 
 A type's `Level` says how high everything is (one choice of "Floor"). Its `bands` cut the side into strips from the skirt to where the roof begins, each filled from front to rear with bays of its own `widths`; the first width is the usual one, the others fill up what is left; a post of less than about 0.4 m takes the rest. **So no bay is ever cut.** Doors go through as many bands as they are high; a wheel arch cuts only the lowest band; opposite the front door is the driver's window. The second door moves by up to `slack` so that the posts get small.
 
+- `Band(…, fill=True)` (0888b, the city bus): no post is left; every stretch between doors and wheels takes bays of `widths[0]`, its last one takes what is over (half to one and a half as long).
+- `Level(fairing=…)` = metres the painted roof edge stands above the roof deck (`v.fairing`); the units on the roof lie between the edges. `Bus(arch=…)` = metres of the arch beyond the tyre, each way.
+- `v.pane == "sign"`: the first window behind the front door, on the doors' side: the line's number stands in it.
 - `between="flap"`: panels between the first and the last axle are the module `flap` (luggage).
 - `floor_rear` and `up`: behind the second door the floor and the band edges are higher ("low entry").
 - A bay knows its own `v.length`, `v.z0`, `v.z1`; a window also `v.glass` = (lower, upper edge of the pane) and `v.pane` = glazed · closed · emergency. A front and a rear can ask for `v.bands` = ((from, to, glass from, glass to), …) of the side it meets, so the pane line runs on.
@@ -145,20 +148,50 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 - What the drive brings onto the roof (`Power.brings`) is always there, also when the user makes the list himself; it is said when it comes back.
 - **Tags** (`needs`, `gives`): the type's id and `kin`, `low` `entry` `high` `decks` `tall`, the drive's id, `energy_roof` / `_rear` / `_floor`, `front_door` `middle_door` `second_door` `rear_door`, `articulated`, `seats`, `2_axles` …, `rails`, `arm`, `ball`, `wheelchair`, `rear_window`.
 
+## Choices and what opens (0888b, 28 Dec 2026)
+
+Everything below shows on the vehicle page by itself (each is a `Field`). What there is for every type already:
+
+| Choice | Where it is made | What your type does |
+| --- | --- | --- |
+| Mirrors: on arms, on the pillars, one of each, cameras, from the roof's edge (coach) | `bus_parts/mirrors.py` | `Front(…, arm=(x, y, z))` = where an arm is bolted on, on the left; nothing = near the upper corner. No arm may touch glass or an open door: `tests/test_bus_open.py` |
+| Destination sign (typed), its lamps' colour | `bus_letters.py` | `Front(…, sign=(((point), (out), (up)), width, pitch))` = the plane of the lamps, 20 – 60 mm behind the glass; a rear the same for the line's number |
+| Number of the bus (typed) | `bus_letters.py` | `Front / Rear(…, number=(((point), (out), (up)), height))`, on paint, not over a joint |
+| Bumpers | the front and rear | ask for `bumper` and draw `parts`, `dark`, `body`, `strips` |
+| Rims and wheel covers, kinds of doors, windows with a sliding or tipping part, roof units with or without covers, bicycle rack, advertising frame | their modules | `fits` / `not_for`; the usual one in the type's `usual` |
+| Paint, own logo | 0883k | nothing: material `body` for paint, `bumper_black`, `SKIRT` for the second colour |
+
+`sign`, `number` and `arm` may each be a function of the `Level`, for a type with two floor heights (`buses/coach_ends.py`).
+
+**What opens.** A part says it in `opens=(Opens(…),)`, `bus_open.py`:
+
+```python
+MOTOR = Opens("motor", {"motor_cover": "Motor cover"}, "motor_room", lambda v: [(-.95, -.06, -.90, .90, .52, 1.38)])
+Rear("mine", "…", rear, asks=(…, "open_motor"), opens=(MOTOR,), moving=MOTOR.nodes)
+```
+
+- The first word is one of `bus_open.WHAT`: motor, flaps, luggage, roof, filler, front, window. From it come the slider 0 – 100 %, the fact `v.open_motor` (0 … 1) and the hinge in a bus in parts.
+- `nodes` = the moving parts and their plain names. Draw a flap in an end with `End.flap`, in a side with `bus_kit.cover`; say how far it stands with `bus_kit.swing(b, {node: v.open_motor})`.
+- `motor_room` is the shape behind it (`bus_parts/rooms.py`: motor, sill, filler, front, pack, cooler, bottle, luggage), `room(v)` = the box it may fill. A room is drawn only while its flap is open, or always when the unit has no cover (`bare`).
+- Behind the flap the skin needs a hollow of that size (`End.flap` cuts it, in a side leave the outline out of what lies round it): one must not see through the bus.
+- A flap that swings out on an arm and stays upright: two hinges, the second `on` the first and turned back by the same angle (`bus_parts/high.hung`: `flap_arm`, `flap`).
+
+**Bands.** `Band(…, arches=True)` (windows of a coach): the panes also meet over the edges of the wheel arches. `v.sweep`, `v.vent`, `v.last`: the black that falls to the front, the bay beside the engine, the last pane.
+
 ## Limits
 
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
-| front | 50,000 | 8,000 | 700 | 0 |
-| rear | 25,000 | 4,000 | 550 | 0 |
-| a bay | 5,000 | 420 | 60 | 0 |
-| a door | 12,000 | 900 | 70 | 0 |
+| front | 50,000 | 11,000 | 700 | 0 |
+| rear | 25,000 | 7,000 | 700 | 0 |
+| a bay | 5,000 | 560 | 70 | 0 |
+| a door | 12,000 | 2,400 | 70 | 0 |
 | two seats | 2,600 | 420 | 36 | 0 |
 | a thing | 16,000 | 900 | 90 | 12 |
 | **whole bus** | 300,000 | 60,000 | 6,000 | 300 |
 | **articulated, two decks** | 400,000 | 60,000 | 6,000 | 300 |
 
-A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there every triangle counts. Plain ones today: up to 118,000 Close-up, 38,000 Normal, 4,300 Traffic.
+A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there every triangle counts. The city bus (0888b): 105,000 Close-up, 47,000 Normal, 3,200 Traffic; plain ones up to 118,000, 38,000 and 4,300.
 
 ## A bus that bends
 
