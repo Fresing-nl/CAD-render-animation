@@ -3533,7 +3533,7 @@ def motion_drive_live_wheels(ctx):
     return f"{words}: the film shows every wheel within {mm:.1f} mm and {deg:.2f}° of what was seen, {1000.0 * float(np.median(ticks)):.1f} ms a picture"
 
 
-@line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "next", (F,),
+@line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "0.2.698", (F,),
       what="The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe "
            "of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the "
            "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=934)
@@ -3592,7 +3592,7 @@ def motion_soil_look(ctx):
             f"with dust {took[0]:.1f} s")
 
 
-@line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "next", (F,),
+@line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "0.2.698", (F,),
       what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
            "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
            "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "

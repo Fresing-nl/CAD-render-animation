@@ -2404,7 +2404,7 @@
   {
    "id": "motion.soil_look",
    "title": "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind",
-   "since": "next",
+   "since": "0.2.698",
    "modes": [
     "full"
    ],
@@ -2420,7 +2420,7 @@
   {
    "id": "motion.wading",
    "title": "Into the sea: a machine drives from the beach into the water and digs there",
-   "since": "next",
+   "since": "0.2.698",
    "modes": [
     "full"
    ],

@@ -511,7 +511,7 @@
     "test_wading.step"
    ],
    "build": "build_wading",
-   "added": "next",
+   "added": "0.2.698",
    "changed": ""
   },
   {
@@ -1172,7 +1172,7 @@
     "test_soil.step"
    ],
    "build": "build_soil_look",
-   "added": "next",
+   "added": "0.2.698",
    "changed": ""
   },
   {
@@ -4146,7 +4146,7 @@
    "title": "From the beach into the sea",
    "see": "Press Build & play and wait until the bars are full. The machine drives from the wet sand into the sea and lowers its tool. The tracks stay on the ground under water, small waves and foam run round them, the tool leaves a trench on the sea bed. What came under water is dark and shines, the tracks carry sand. In 4 Motion > Drive along a path, In the sea: the line says how deep the water gets and how much room is left under the deck. Cut the sea open here shows the tracks and the tool under water.",
    "where": "4 Motion > Drive along a path",
-   "since": "next",
+   "since": "0.2.698",
    "changed": "",
    "shot": "",
    "animation": "Into the sea",
@@ -5922,7 +5922,7 @@
    "title": "Live ground: how it looks",
    "see": "Press Build & play and set the view to Rendered (Z). Clay breaks into lumps that lie on the heaps and at their foot. Under the excavator each shoe of its tracks leaves its print. Ground water stands 35 cm down: there the trench is dark and shining, and what comes up from it lies wet on the heap. Dust goes with the wind while the machines work. In the box How it looks, put Dust on 0 % and pick another Soil: dry sand, gravel and mud each look different.",
    "where": "4 Motion > Live ground",
-   "since": "next",
+   "since": "0.2.698",
    "changed": "",
    "shot": "",
    "animation": "Dig and trench",
@@ -10029,7 +10029,7 @@
   },
   "wading": {
    "fp": "43ece4b625c20aa5",
-   "added": "next",
+   "added": "0.2.698",
    "changed": "",
    "models": [
     "test_wading.step"
@@ -10040,7 +10040,7 @@
    "stops": {
     "into_the_sea": {
      "fp": "eac4797acdee5346",
-     "since": "next",
+     "since": "0.2.698",
      "changed": ""
     }
    }
@@ -11758,7 +11758,7 @@
   },
   "soil_look": {
    "fp": "6d721b80fd68d2b8",
-   "added": "next",
+   "added": "0.2.698",
    "changed": "",
    "models": [
     "test_soil.step"
@@ -11767,7 +11767,7 @@
    "stops": {
     "soil_look": {
      "fp": "03c058867464e037",
-     "since": "next",
+     "since": "0.2.698",
      "changed": ""
     }
    }
