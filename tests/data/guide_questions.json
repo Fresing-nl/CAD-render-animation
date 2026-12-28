@@ -312,7 +312,7 @@
  ["put a gearbox on the motor shaft", ["parts-drive", "parts-library"]],
  ["add a control cabinet", ["parts-kinds", "parts-library"]],
  ["put a bollard on the deck", ["parts-kinds", "parts-library"]],
- ["put a bolt in a hole", ["parts-library"]],
+ ["put a bolt in a hole", ["parts-library", "parts-holes"]],
  ["make a library part longer", ["parts-size", "parts-library"]],
  ["keep a part for other projects", ["parts-own"]],
  ["save a library part as step for inventor", ["parts-step"]],
