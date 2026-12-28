@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0626b · claude/gifted-keller-ezlbrc · da329bf53a1d6d41b60f77d01a3a2ce16a1619eb · run 52176990959 · queued 27 Dec 23:13
 task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
 task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
@@ -17,7 +16,8 @@ task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.696 · train/0.2.696 · 4ec0b2677cc24d12d41583467349ced949fe527c · tasks 0626b · started 28 Dec 01:05
+task 0626b · claude/gifted-keller-ezlbrc · da329bf53a1d6d41b60f77d01a3a2ce16a1619eb · run 52176990959 · queued 27 Dec 23:13
 
 ## Left the train
 
