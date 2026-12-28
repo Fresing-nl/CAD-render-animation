@@ -1308,7 +1308,7 @@
   {
    "id": "motion.swashplate",
    "title": "A helicopter's swashplate from five clicks",
-   "since": "next",
+   "since": "0.2.699",
    "modes": [
     "full"
    ],

@@ -36,7 +36,7 @@ fn(id="machines.loops", order=895, task_ws=('animator', 'builder'), short="Close
    manual_estimate=("use", 3600, "bones and inverse kinematics, or every joint keyed by hand, frame by frame"))
 fn(id="machines.swashplate", order=897, task_ws=('animator', 'builder'), short="Swashplates", family="machines",
    title="Swashplate: a helicopter's rotor head from five clicks", panel="FRESING_PT_swashplates",
-   button="fresing.swash_setup", guide="swashplate", tour=("swashplate",), pccheck=("motion.swashplate",), since="next",
+   button="fresing.swash_setup", guide="swashplate", tour=("swashplate",), pccheck=("motion.swashplate",), since="0.2.699",
    manual_estimate=("use", 7200, "twelve joints, four rods and three cylinders with ball ends, and the closed ring that holds them"))
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),

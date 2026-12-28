@@ -362,7 +362,7 @@ def joints_closed_ring(ctx):
     return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
 
 
-@line("motion.swashplate", "A helicopter's swashplate from five clicks", "next",
+@line("motion.swashplate", "A helicopter's swashplate from five clicks", "0.2.699",
       what="Housing, mast, two rings and one blade are given: the links, cylinders, scissor and the other three blades are found "
            "and set up. Every link keeps its length at 40 slider places while the rotor turns, a slider stops where a cylinder ends "
            "and says which, and in a film too", order=589)

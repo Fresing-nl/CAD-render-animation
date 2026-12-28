@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("swashplate", "A swashplate", "test_swashplate.step", added="next", order=118, quality="normal")
+@tour_set("swashplate", "A swashplate", "test_swashplate.step", added="0.2.699", order=118, quality="normal")
 def build_swashplate(b: Build):
     from mathutils import Vector
 
@@ -45,5 +45,5 @@ stop("swashplate", MOTION, "swashplate", "A swashplate from five clicks",
      "Press Build & play. The rotor turns, the two rings under it go up and tilt, and the pitch links turn every blade up and down "
      "as it goes round. Housing, mast, both rings and one blade were clicked; the links, cylinders and other blades were found. "
      "4 Motion > Swashplates has its four sliders: a slider stops where the first link or cylinder reaches no further.",
-     where=places.where("FRESING_PT_swashplates"), animation="Collective and cyclic", play=True, since="next",
+     where=places.where("FRESING_PT_swashplates"), animation="Collective and cyclic", play=True, since="0.2.699",
      check=_check_swashplate, auto="clip", order=506)
