@@ -17,6 +17,7 @@ from . import build
 TEXT = "fr_rail_gear"                            # on a vehicle that got its gear with ``fit_on``: the gear's numbers
 LIGHT = "fr_rail_light"
 TAGS = ("rail_f", "rail_r")
+BEAMS = "rail_beams"                             # what stays fixed of a gear from ``fit_on``; it carries the vehicle's frame
 DROOP = {"truck": .03, "van": .02}               # m a front wheel sinks on its springs, a keeper holds the axle (estimate)
 
 
@@ -24,7 +25,7 @@ DROOP = {"truck": .03, "van": .02}               # m a front wheel sinks on its 
 def nodes(root) -> dict:
     """{"rail_f": object, "rail_f_axle": …} of the vehicle; {} = it has no rail gear."""
     from .vehicles import PART
-    return {ob[PART]: ob for ob in root.children_recursive if str(ob.get(PART, "")).startswith(TAGS)}
+    return {ob[PART]: ob for ob in root.children_recursive if str(ob.get(PART, "")).startswith((*TAGS, BEAMS))}
 
 
 def gear_of(root) -> G.Gear | None:
@@ -68,9 +69,9 @@ def of_spec(sp: dict, name: str = "") -> G.Gear | None:
     return G.Gear(G.size(k + "_front", at["rail_front"].at[0], 1), G.size(k + "_rear", at["rail_rear"].at[0], -1), tuple(tyres), way, droop=DROOP[k], name=name or "The vehicle")
 
 
-def fit_on(scene, top, gear: G.Gear, carrier: str = "beam", level: str = "near") -> list:
-    """Rail gear for a vehicle that has none, as parts under ``top`` (its frame = ``top``'s own coordinates: x ahead, front axle x = 0, road z = 0).
-    There already: made again. Returns the objects."""
+def fit_on(scene, top, gear: G.Gear, frame=None, carrier: str = "beam", level: str = "near") -> list:
+    """Rail gear for a vehicle that has none, as parts under ``top``. ``frame`` (4x4) = the vehicle's own frame (x ahead, its front axle x = 0, the road z = 0)
+    in ``top``'s coordinates; None = they are the same. There already: made again. Returns the objects."""
     import json
     from ..core.vehicles import rail_parts as RP
     from ..core.vehicles.chassis._kit import Bench
@@ -88,7 +89,7 @@ def fit_on(scene, top, gear: G.Gear, carrier: str = "beam", level: str = "near")
         m = b.done()
     by = {}
     for p in m.parts:
-        by.setdefault(p.node if p.node != "body" else "rail_beams", []).append(p)
+        by.setdefault(p.node if p.node != "body" else BEAMS, []).append(p)
     for node, parts in by.items():
         pivot = np.array(m.doors[node].pivot if node in m.doors else (0.0, 0.0, 0.0))
         ob = bpy.data.objects.new(f"{top.name} {RP.words(node)}", _mesh(node, parts, pivot))
@@ -97,8 +98,11 @@ def fit_on(scene, top, gear: G.Gear, carrier: str = "beam", level: str = "near")
         made[node] = (ob, pivot)
     for node, (ob, pivot) in made.items():
         on = node[:-5] if node.endswith("_axle") else ""
-        ob.parent = made[on][0] if on else top
+        base = made[BEAMS][0]
+        ob.parent = made[on][0] if on else base if ob is not base else top
         ob.location = pivot - (made[on][1] if on else 0.0)
+        if ob is base:
+            ob.matrix_basis = Matrix(np.asarray(frame, float).tolist()) if frame is not None else Matrix()
     top[TEXT] = json.dumps(gear.to_data())
     return [ob for ob, _p in made.values()]
 
@@ -165,7 +169,8 @@ def gear_rows(gear: G.Gear, pose: R.Pose) -> dict:
 def rows(root, gear: G.Gear, pose: R.Pose) -> dict:
     """{object: (n, 4, 4)}: the vehicle in the world, its gear's pieces against their parents – what a step keys."""
     there = nodes(root)
-    return {root: pose.place, **{there[n]: M for n, M in gear_rows(gear, pose).items() if n in there}}
+    F = np.array(there[BEAMS].matrix_basis) if BEAMS in there else np.eye(4)
+    return {root: pose.place @ np.linalg.inv(F), **{there[n]: M for n, M in gear_rows(gear, pose).items() if n in there}}
 
 
 def joint_values(scene, root, pose: R.Pose) -> dict:

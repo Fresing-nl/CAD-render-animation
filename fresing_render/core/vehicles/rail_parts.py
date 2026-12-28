@@ -7,6 +7,7 @@ eyes); at the rear ``rail_r`` … Who moves them: ``blender/road_rail.py``.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -42,8 +43,10 @@ def wheel(r: float, close: bool, near: bool, node: str, small: bool = False) -> 
         n = 14 if small else 20
         disc = [(.03, a + .050), (r - .034, a + .050), (r - .034, a + .004), (f, a + .004), (f, a + .026), (r, a + .036), (r - .003, a + .126), (r - .034, a + .126), (r - .034, a + .074), (.03, a + .074)]
         out = [S.kit.revolve("RAIL WHEEL", "steel", disc, n, "y", 40, node)]
-        out += [plate("RAIL WHEEL HOLE", "dark", circle(x, z, .13 * r, 4 if small else 5), SIDE, a + .0745, a + .0755, 0, node) for x, z in at[::2]]
-        return out + [S.kit.revolve("RAIL WHEEL HUB", "castiron", [(.34 * r, a + .070), (.24 * r, a + .140), (0, a + .140)], 7, "y", 30, node)]
+        for x, z in at:                                                             # one face each: nothing of them is seen from the back
+            h = plate("RAIL WHEEL HOLE", "dark", circle(x, z, .13 * r, 5 if small else 7), SIDE, a + .0745, a + .0755, 0, node)
+            out.append(replace(h, T=h.T[h.N[h.T].mean(1)[:, 1] > .9]))
+        return out + [S.kit.revolve("RAIL WHEEL HUB", "castiron", [(.36 * r, a + .070), (.30 * r, a + .120), (.24 * r, a + .140), (0, a + .140)], 8 if small else 12, "y", 40, node)]
     n = 30 if small else 44
     out = [S.kit.revolve("RAIL WHEEL", "steel", tread, n, "y", 32, node, closed=True)]
     out.append(plate("RAIL WHEEL WEB", "castiron", circle(0, 0, r - .030, n), SIDE, a + .052, a + .072, 0 if small else .003, node, [circle(x, z, .125 * r, 10 if small else 16) for x, z in at]))
