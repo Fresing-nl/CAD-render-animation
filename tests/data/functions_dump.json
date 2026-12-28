@@ -9040,7 +9040,7 @@
 "lifting.load_swings"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.702",
 "changed": "",
 "workspaces": [
 "lifting"

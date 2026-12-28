@@ -57,7 +57,7 @@ fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader cran
 fn(id="lifting.load_swings", order=1811, short="Crane load swing", title="The load of a crane of the lifting plan swings when "
    "the crane starts, stops or slews: None, Calm or Lively; the plan's numbers stay those of the still load", family="lifting",
    panel="FRESING_PT_lifting_equipment", prop="load_swing", guide="lifting-load-swings", tour=("load_swings",),
-   pccheck=("lifting.load_swings",), since="next", workspaces=_LIFT)     # task 0803b (the tour shows it on an overhead crane)
+   pccheck=("lifting.load_swings",), since="0.2.702", workspaces=_LIFT)     # task 0803b (the tour shows it on an overhead crane)
 # task 0858b: cranes on a ship's deck
 fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane on a ship's deck: it stands on the vessel you "
    "click, moves with her and counts its angles from her stern; also a crane of the vessel's own model", family="lifting",

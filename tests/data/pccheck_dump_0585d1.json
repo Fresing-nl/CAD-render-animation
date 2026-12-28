@@ -393,7 +393,7 @@
   {
    "id": "lifting.load_swings",
    "title": "Lifting plan: the load swings when the crane slews, the plan's numbers do not",
-   "since": "next",
+   "since": "0.2.702",
    "modes": [
     "full"
    ],

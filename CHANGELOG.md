@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.702 – 28 Dec 2026 – Loads swing on the lifting plan's cranes too (task 0803b)
+
+- **8 Lifting plan > Equipment** has a row **Load swings** for every crane: None, Calm (at most 3°) or Lively (at most 8°). When the crane starts, stops or slews in a film, the hook, the slings and the load swing on a little and come to rest.
+- A crane you place or set up from now on starts at Calm. The cranes in your projects stay as they are (None).
+- The plan's numbers do not change: crane use, clearances and the height above the ground are always for a load that hangs still, also while the film shows it swinging. The panel and the plan sheet say so when a crane's load swings.
+- A load on two or three cranes hangs straight; the Multi-crane lift window says so. So does a load on a loader crane's fixed hook, which has no rope.
+
 ## 0.2.701 – 28 Dec 2026 – Your own parts, and parts out as STEP (task 0859i)
 
 - **2 Structure > Parts library > Keep this part…**: keep a part of the library with your size, looks and name, for yourself, your department or your company. It stands in **Add a part…** under **My own**, with its picture, in every project.

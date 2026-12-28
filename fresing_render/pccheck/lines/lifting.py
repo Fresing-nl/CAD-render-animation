@@ -166,7 +166,7 @@ def lifting_hang(ctx):
     return msg
 
 
-@line("lifting.load_swings", "Lifting plan: the load swings when the crane slews, the plan's numbers do not", "next",
+@line("lifting.load_swings", "Lifting plan: the load swings when the crane slews, the plan's numbers do not", "0.2.702",
       what="The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film "
            "slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest "
            "swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the "
