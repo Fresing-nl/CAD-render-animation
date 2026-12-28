@@ -6926,6 +6926,22 @@
    "code": "fb9a9381cbac5f60"
   },
   {
+   "id": "scene.rail_gear",
+   "title": "Vehicles for road and rail: a truck with its platform and a van stand on the rails",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A truck with the overhead line platform and a van, both with rail gear: raised it clears the road, down its wheels stand on the rails; a gear made for another vehicle from its sizes; the platform goes up; rendered small (processor, draft): judge the rail wheels, their arms and rams",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_gear",
+   "code": "bdf0f4c3e3b12a72"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -8743,6 +8759,7 @@
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
+  "scene_rail_gear",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9266,7 +9283,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.rail_gear"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9910,7 +9928,8 @@
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
-    "scene.vehicles"
+    "scene.vehicles",
+    "scene.rail_gear"
    ],
    "heavy": [
     "heavy.scene",
@@ -10727,7 +10746,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.rail_gear"
   ]
  }
 }

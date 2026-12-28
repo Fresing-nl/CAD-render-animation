@@ -6531,6 +6531,35 @@
 "short": "Many vehicles"
 },
 {
+"id": "scene.rail_gear",
+"title": "Trucks and vans with rail gear, and an overhead line platform",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "rail-gear",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.rail_gear"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Rail gear"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",

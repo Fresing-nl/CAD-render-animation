@@ -52,6 +52,35 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
   write a hand-over note `tasks/0907/ROADRAIL-API.md`.
 - Read first: `tasks/0907/REF-work.md` part 1 (one axle at a time is a safety rule), `tasks/0836/VEHICLE-API.md` section 7, `tasks/0885/SMOOTH.md`. After the clip stop with "WAITING FOR YOU:".
 
+**Design:** numbers rule, shapes follow. `core/rail_gear.py` (a gear in numbers: two axles on arms, how the vehicle stands on them) → `core/road_rail.py` (the whole way on and off, from `park_plan` on the ground and
+`rail_drive` on the track) → `core/vehicles/rail_parts.py` (the shapes) as things of the truck and van frames → `blender/road_rail.py` (its pieces in the scene). Hand-over: `tasks/0907/ROADRAIL-API.md`.
+
+## Report 0907a (28 Dec 2026)
+
+**Built**
+- **Rail gear for trucks and vans**: an axle with rail wheels before the bumper and one at the rear, arms and rams that reach, folded up on the road. On the vehicle page (0836g, landed meanwhile) both can be ticked today.
+- **"Get on the rails", worked out**: onto a level crossing, in line with the track, front axle down, a little to and fro, rear axle down, lamps change, off along the track, back, and off again in reverse order.
+- **Overhead line platform**, a new truck body: up on its mast, swings out to either side.
+- **For the user's own vehicle** the gear is made from its tyres and its length (`fit_on`). **For the excavator (0908d) and the platform on wheels (0891d)** the gear is there in numbers; the note says what those two need.
+- Clip `tasks/0907/road-rail.mp4` (45 s): on, along, the van, the platform at the wire, the crane with a bundle of sleepers, off. Made by `tools/road_rail_clip.py`.
+
+**Not there / open**
+- **No button for the move**: tracks cannot be drawn in the app yet. It comes with **0905e2**, which finds all it needs in the note.
+- The crane's and the platform's work in the clip is moved by the clip's script, not by a ready move in the app.
+- Flat ground, a straight and level track where it gets on. It looks right, it is no proof for a real railway.
+- Sizes from published numbers in `REF-work.md`; the others are estimates after photos, marked in `rail_gear.SIZES`.
+
+**Tested on the 4-core web machine**
+- 18 tests of the numbers, the way and the shapes, 2 in the scene; the truck and van frame tests with the new things and the new body.
+- 24 moments of each work shot looked through for solids that go through each other: none (the sling lies in its own hook on purpose).
+- Rail wheels on the rail within 3 mm (PC-check line `scene.rail_gear`, 84 s beside a render). The way is worked out in 1 – 1.5 s, 5,200 moments of it read in 0.03 s.
+- Triangles, near: truck 1,624 and 1,680 an axle (at most 1,800), van 1,184 (at most 1,200). Close: truck 18,076 / 17,996 (20,000), van 11,676 (12,000).
+- `smooth_check` (not on `main`; a copy from its branch): 3 places left on a gear's axle, all at the ends of round rams and on the arm's bend; 25 small ones on the platform body (collars, the control box). Left so.
+- `tests/data/functions_dump.json` rewritten for the new entry "Rail gear", as its test says.
+- One rule taken back: "a front axle needs a rear axle" made both impossible to pick one after the other. Now either can be ticked, and `why_not` says what is missing.
+
+**Model · effort:** Opus · High, right for the way and the gear's numbers. No subagents.
+
 # 0907b – Machines that look after the track
 
 **Who:** worker · **Model:** Opus · effort High · Tamper with units that dive into the ballast in step with the sleepers, regulator with plough and brush, grinder with sparks, rail crane, overhead-line train, ballast wagons that empty (0898). Each with its ready move. May be split by family.
