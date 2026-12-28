@@ -436,6 +436,9 @@ def solve(g, load=None) -> None:
             for nid, (st, _w) in wrap_states(load, g).items():
                 mine = inp.ends.get(nid, "ok")           # (task 0833a: its sling's worst check as the load is now)
                 res[nid] = (mine if _RANK[mine] > _RANK.get(st, 0) else st, None)
+            for e in g.ends():                       # task 0656a: a lift point beside slings round a part
+                if e.get("kind") != LS.ROUND_PART and e["id"] in inp.ends:
+                    res[e["id"]] = (inp.ends[e["id"]], None)
             if kg and inp.assumed:                   # task 0833a: no green dot for angles nobody has worked out
                 res = {nid: ("idle" if st == "ok" else st, x) for nid, (st, x) in res.items()}
     else:
@@ -612,6 +615,9 @@ def short_name(kind: str, d: dict) -> str:
         return f"{name} · {hitch} · picked" if name else f"{hitch.capitalize()} · picked"
     if kind == "hoist":
         return "Lever hoist" if cls.startswith("LH") else "Chain hoist"
+    if kind == LS.HEAVE_UNIT:                          # task 0858g
+        from ..core import gear_swell
+        return gear_swell.label_of(d)
     if kind == "spreader":
         b = d.get("bottom")
         return f"Spreader {len(b)} eyes" if isinstance(b, list) and b else "Spreader"
@@ -2052,6 +2058,7 @@ def _categories():
     fams = (("FRGEAR_START", "Hooks and fixed points", LS.STARTS),
             ("FRGEAR_CONN", "Links and shackles", ("master_link", "quad_set", "shackle", "hook")),
             ("FRGEAR_LEGS", "Legs and slings", LS.LEGS), ("FRGEAR_HOIST", "Hoists and swivels", ("hoist", "swivel")),
+            ("FRGEAR_HEAVE", "Heave units", (LS.HEAVE_UNIT,)),
             ("FRGEAR_OTHER", "Spreaders and ends", ("spreader", "lift_point", LS.ROUND_PART)))
     return nodeitems_utils, [Cat(i, lab, items=[NodeItem(IDNAME[k]) for k in ks]) for i, lab, ks in fams]
 

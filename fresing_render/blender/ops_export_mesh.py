@@ -75,6 +75,10 @@ def objects(context, what: str) -> list:
             p = p.parent
         if p is not None or ob.select_get():
             beads.append(ob)
+    from . import chain_make                   # task 0868b: the tracks and digging chains the app made, as they stand now
+    for ob in chain_make.shown(scene):
+        if names is None or ob.get("fr_hide_with") in under or ob.select_get():
+            beads.append(ob)
     return parts + beads
 
 

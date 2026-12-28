@@ -254,6 +254,7 @@ NOT_CHOICES = frozenset({
     "FRLiftLoad.rig_result", "FRLiftLoad.volume_mass", "FRCraneGroup.volume_mass",
     "FRWeb3D.last_path", "FRWeb3D.last_html", "FRWeb3D.last_text", "FRWeb3D.last_size",
     "FRHouse.last_bake", "FRHouse.last_seconds", "FRHouse.last_problems", "FRHouse.last_text",
+    "FRMovingWater.laid",                                                              # task 0862b: where the water lay
 })
 
 

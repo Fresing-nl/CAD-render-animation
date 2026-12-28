@@ -237,6 +237,165 @@ def test_steel_at_the_end_is_its_own_piece_beside_another_look():
     assert got == {"MAIN FRAME": "RAL 3020", "BOOM": "RAL 3020"}
 
 
+# ---- task 0881b: refusals over a list, whole names, steel, "cover", "but also" (review 0865b) ----------------------------
+
+YARD = ["BOOM", "MAIN FRAME", "PEDESTAL", "SIDE COVER", "BOOM COVER", "ENGINE HATCH", "SKID", "BASE", "CABINET", "WINDOW",
+        "DRIVE MOTOR", "GRATING 1", "HAND RAIL", "LINEAR RAIL", "SLIDING DOOR", "DOOR RAIL", "SPINDLE", "FUEL TANK", "WHEEL 1",
+        "WHEEL 2", "HOOK", "MOTOR GUARD", "HOSE 1", "CAB DOOR", "ISO 4017 M16 x 50"]
+FRAMES = {"MAIN FRAME", "SKID", "BOOM", "PEDESTAL"}      # the app knows a boom and a pedestal as welded frames
+YELLOW, RED, GREY, BLUE = "RAL 1023", "RAL 3020", "RAL 7037", "RAL 5010"
+with open(os.path.join(HERE, "data", "look_sentences_0881b.json"), encoding="utf-8") as _fh:
+    REVIEW = json.load(_fh)                             # the review's 97 sentences, with what each paints
+
+
+def everything_said(plan):
+    return plan.problems + plan.notes + [ln.says for ln in plan.lines if ln.says]
+
+
+@pytest.mark.parametrize("row", REVIEW, ids=lambda r: r["text"])
+def test_the_sentences_of_the_review(row):
+    got, plan = painted(row["text"], YARD)
+    assert got == row["paint"], everything_said(plan)
+    if row.get("more_than_the_review_meant") and row["text"] != "grey-blue boom":   # (RAL 5008 is "Grey blue")
+        assert everything_said(plan)                    # never silently
+
+
+@pytest.mark.parametrize("text, left", [
+    ("don't paint the boom, pedestal and hook red", 3), ("don't paint the boom, pedestal, and hook red", 3),
+    ("never paint the boom, the pedestal or the hook blue", 3), ("paint neither the boom nor the pedestal red", 2),
+    ("verf de giek, haak en sokkel niet groen", 3), ("verf nooit de giek, de sokkel of de haak rood", 3),
+    ("Schilder de giek, sokkel en haak niet rood", 3), ("Den Ausleger, den Sockel und den Haken nicht rot streichen", 3),
+    ("Streiche nicht den Ausleger, den Sockel und den Haken rot", 3), ("don't cover the boom in yellow", 1),
+])
+def test_a_refusal_goes_for_its_whole_list(text, left):
+    got, plan = painted(text, YARD)
+    assert got == {} and plan.problems == []
+    assert plan.notes[0].endswith("left as they are" if left > 1 else "left as it is") and f": {left} part" in plan.notes[0]
+
+
+@pytest.mark.parametrize("text, paints, words", [
+    ("don't paint the boom, pedestal and hook red, base blue", {"BASE": BLUE}, ""),
+    ("don't paint the boom, paint the pedestal and hook red", {"PEDESTAL": RED, "HOOK": RED}, ""),
+    ("don't paint the boom and pedestal, hook red", {"HOOK": RED}, ""),
+    ("verf de giek niet, sokkel en haak rood", {"PEDESTAL": RED, "HOOK": RED}, ""),
+    ("leave the boom as it is, pedestal and hook red", {"PEDESTAL": RED, "HOOK": RED}, ""),
+    ("don't paint the gratings, hook red", {"HOOK": RED}, "a wish of its own"),
+    ("don't paint the boom, the covers, hook red", {}, "not clear whether"),
+    ("leave the boom, pedestal and hook red", {}, "not clear whether"),
+])
+def test_where_a_refusal_ends(text, paints, words):
+    got, plan = painted(text, YARD)
+    assert got == paints
+    assert words in " ".join(everything_said(plan))
+
+
+@pytest.mark.parametrize("names, text, paints", [
+    (["SKID", "MAIN FRAME", "BOOM"], "skid yellow", {"SKID": YELLOW}),
+    (["SKID 1", "SKID 2", "MAIN FRAME"], "skids yellow", {"SKID 1": YELLOW, "SKID 2": YELLOW}),
+    (["MAIN FRAME", "SKID"], "skid yellow, frame grey", {"SKID": YELLOW, "MAIN FRAME": GREY}),
+    (["HATCH", "SIDE COVER"], "hatch yellow", {"HATCH": YELLOW}), (["HOOD", "SIDE COVER"], "hood yellow", {"HOOD": YELLOW}),
+    (["HOOD", "SIDE COVER"], "Haube gelb", {"HOOD": YELLOW}), (["HATCH", "SIDE COVER"], "luik geel", {"HATCH": YELLOW}),
+    (["FRAME", "MAIN FRAME"], "frame yellow", {"FRAME": YELLOW}),
+    (["FRAME", "MAIN FRAME"], "frames yellow", {"FRAME": YELLOW, "MAIN FRAME": YELLOW}),
+    (["PEDESTAL", "MAIN FRAME"], "pedestal yellow", {"PEDESTAL": YELLOW}),
+])
+def test_a_whole_name_is_taken_alone(names, text, paints):
+    assert painted(text, names)[0] == paints
+
+
+def test_a_sub_assembly_of_that_name_is_taken_alone_and_no_name_is_as_before():
+    rows = [("Part47", "SKID.ASM"), ("MAIN FRAME", "")]
+    assert said("skid yellow", rows)[0] == {"Part47": ("", YELLOW)}
+    got, plan = painted("skid yellow", ["MAIN FRAME", "BASE"])
+    assert got == {"MAIN FRAME": YELLOW} and plan.lines[0].says == "no part is called skid: taken as MAIN FRAME"
+    got, plan = painted("frame yellow", ["FRAME", "MAIN FRAME"])
+    assert plan.lines[0].says == "not taken along: MAIN FRAME – write its name to paint it too"
+    got, _plan = painted("everything grey except the skid", ["SKID", "MAIN FRAME", "BASE"])
+    assert set(got) == {"MAIN FRAME", "BASE"}
+
+
+@pytest.mark.parametrize("text, look", [
+    ("steel frame, red", RED), ("steel frame red", RED), ("paint the steel frame blue", BLUE), ("paint the steel frame", None),
+    ("the frame is steel, paint it blue", BLUE), ("verf het stalen frame", None), ("stalen frame, rood", RED),
+    ("Stahlrahmen, rot", RED), ("streiche den Stahlrahmen", None), ("frame in bare steel", "steel_machined"),
+    ("bare steel frame", "steel_machined"), ("frame blank staal", "steel_machined"),
+    ("Rahmen blanker Stahl", "steel_machined"), ("make the frame steel", "steel_machined"),
+])
+def test_steel_in_front_of_a_part_says_which_part(text, look):
+    got, plan = painted(text, ["MAIN FRAME"])
+    assert got == ({"MAIN FRAME": look} if look else {})
+    assert bool(plan.problems) == (look is None)
+
+
+@pytest.mark.parametrize("text, paints", [
+    ("cover the boom in yellow", {"BOOM": YELLOW}), ("please cover the boom with yellow paint", {"BOOM": YELLOW}),
+    ("base blue and cover the boom in yellow", {"BASE": BLUE, "BOOM": YELLOW}), ("boom cover yellow", {"BOOM COVER": YELLOW}),
+    ("cover the boom cover in yellow", {"BOOM COVER": YELLOW}), ("cover of the boom yellow", {"BOOM COVER": YELLOW}),
+    ("bedek de giek met geel", {"BOOM": YELLOW}), ("decke den Ausleger mit gelb ab", {"BOOM": YELLOW}),
+    ("den Ausleger gelb abdecken", {"BOOM": YELLOW}),
+    ("frame and window grey", dict.fromkeys(FRAMES | {"WINDOW"}, GREY)), ("the window grey", {"WINDOW": GREY}),
+    ("RAL 7040 window grey", {}), ("hook RAL 7040 window grey", {"HOOK": "RAL 7040"}), ("hook window grey", {"HOOK": "RAL 7040"}),
+    ("hook in window grey", {"HOOK": "RAL 7040"}), ("window grey hook", {"HOOK": "RAL 7040"}),
+    ("grey base coat", {}), ("hook with a grey base coat", {"HOOK": GREY}), ("giek met grijze grondlaag", {"BOOM": GREY}),
+    ("Haken gelb mit grauer Grundierung", {"HOOK": YELLOW}), ("base grey", {"BASE": GREY}),
+])
+def test_words_that_are_a_part_and_something_else(text, paints):
+    assert painted(text, YARD)[0] == paints
+
+
+def test_window_grey_stays_the_colour_without_a_window():
+    assert painted("boom and window grey", ["BOOM"])[0] == {"BOOM": "RAL 7040"}
+
+
+@pytest.mark.parametrize("text", [
+    "boom but also hook yellow", "boom yellow but also the hook", "boom yellow, but also the hook",
+    "not only the boom but also the hook yellow", "giek maar ook haak geel", "giek geel, maar ook de haak",
+    "niet alleen de giek maar ook de haak geel", "zowel de giek als de haak geel", "Ausleger aber auch Haken gelb",
+    "nicht nur der Ausleger, sondern auch der Haken gelb", "sowohl der Ausleger als auch der Haken gelb",
+    "boom yellow and the hook too",
+])
+def test_but_also_adds(text):
+    got, plan = painted(text, YARD)
+    assert got == {"BOOM": YELLOW, "HOOK": YELLOW} and plan.problems == plan.notes == []
+
+
+@pytest.mark.parametrize("text", [
+    "covers yellow but not the boom cover", "covers yellow but also not the boom cover", "covers yellow except the boom cover",
+    "afdekkappen geel maar niet de boom cover", "Abdeckungen gelb, aber auch nicht die boom cover",
+    "Abdeckungen gelb ausser boom cover",
+])
+def test_but_not_leaves_out(text):
+    got, plan = painted(text, YARD)
+    assert got == {"SIDE COVER": YELLOW, "ENGINE HATCH": YELLOW} and plan.notes == ["boom cover: 1 part left as it is"]
+
+
+@pytest.mark.parametrize("text, words", [
+    ("frame red", "taken for their kind: BOOM, PEDESTAL"), ("hood red", "no part is called hood: taken as"),
+    ("base 5010", "5010 read as RAL 5010"), ("cab white", "no part is called just cab: taken as CAB DOOR"),
+    ("steel hook, base red", "read as one list with one look"),
+])
+def test_a_guess_is_never_silent(text, words):
+    assert any(words in s for s in everything_said(painted(text, YARD)[1]))
+
+
+def test_a_number_in_a_name_is_no_colour():
+    got, plan = painted("frame 5010", ["FRAME 5010"])
+    assert got == {} and "no colour" in plan.problems[0]
+
+
+def test_each_piece_keeps_its_own_look_beside_a_ral_code():
+    got, _plan = painted("covers RAL 5010 and hook black", YARD)
+    assert got["HOOK"] == "RAL 9005" and got["SIDE COVER"] == BLUE
+
+
+def test_a_long_sentence_of_unknown_words_is_not_searched_for(monkeypatch):
+    seen = []
+    find = L._Reader.find
+    monkeypatch.setattr(L._Reader, "find", lambda self, s: seen.append(s) or find(self, s))
+    got, plan = painted("qx zy " * 50 + "red", YARD)     # (1,225 names to look for before: over 25 s)
+    assert got == {} and plan.problems and len(seen) < 5
+
+
 # ---- in the app ---------------------------------------------------------------------------------------------------------
 
 bpy = pytest.importorskip("bpy")

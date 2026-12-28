@@ -18,7 +18,7 @@ RPM = 20.0                        # about 0.75 m/s at the car's tyres
 SECONDS = 2.0                     # (short: the clash check looks at every wheel between every two frames)
 
 
-@tour_set("vehicles", "Vehicles on their wheels", "test_car.step", "test_truck.step", added="0.2.649", order=265)
+@tour_set("vehicles", "Vehicles on their wheels", "test_car.step", "test_truck.step", added="0.2.649", changed="0.2.682", order=265)
 def build_vehicles(b: Build):
     from mathutils import Vector
 

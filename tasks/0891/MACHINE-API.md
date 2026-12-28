@@ -32,9 +32,12 @@ What is the same as on a truck (four levels, `Bench`, lamps, tags, the three sor
 | weight | 20,000 | 4,500 | 350 | 14 |
 | tool | 26,000 | 4,500 | 420 | 14 |
 | drive | 12,000 | 2,200 | 150 | 0 |
-| arm (each shape of it) | 10,000 | 1,500 | 130 | 48 |
+| arm (each shape of it) | 10,000 | 1,500 | 280 | 48 |
+| cylinder (each piece) | 1,200 | 330 | 36 | 0 |
+| chain, hose, rope | 2,600 | 420 | 40 | 0 |
+| axle | 6,000 | 700 | 50 | 0 |
 | wheel | 8,000 | 1,500 | 110 | 22 |
-| leg (each shape) | 7,000 | 900 | 80 | 24 |
+| leg (each shape) | 7,000 | 900 | 100 | 24 |
 | thing | 6,000 | 700 | 60 | 0 |
 | **whole machine** | 200,000 | 60,000 | 6,000 | 300 |
 
@@ -61,7 +64,7 @@ MODULE = Thing("strobe", "Flat strobe", make, mount=("roof_front", "hood"), wide
 
 ## A tool
 
-Where its x = y = z = 0 is depends on what holds it (`HEADS`):
+Where its x = y = z = 0 is depends on what holds it (`HEADS` in `machine_frame.py`; your tool's `heads` must hold the arm's `head`):
 
 | `heads` | Zero | Hung on |
 | --- | --- | --- |
@@ -71,9 +74,9 @@ Where its x = y = z = 0 is depends on what holds it (`HEADS`):
 | `hook` | the point the hook hangs from | a rope |
 | `deck` | the middle of a platform's floor | a scissor |
 
-What holds a tool ends `back_of(v)` behind x = 0; everything of the tool lies in front of that, and hooks reach back to it. `tool_scale(v)` = its thickness for the size class (1 = 3.5 t). A digging bucket's link pin is `digger_arms.bits(s)["ear"]`.
+What holds a tool ends `back_of(v)` behind x = 0; everything of the tool lies in front of that, and hooks reach back to it: `hooks_at(v)` = (y, lower z, upper z) of the four places a carriage or coupler can be hooked on. `tool_scale(v)` = its thickness for the size class (1 = 3.5 t). A digging bucket's link pin is `digger_arms.bits(s)["ear"]`.
 `box(v)` = its outermost corners, for the ground and the machine itself. `takes` = the size classes it is made for, `mass` its weight, `ahead` how far it pushes the load out, `least` = what must be left to carry: too heavy or too far out for this machine = "it would tip forward".
-A tool with parts that move gives `rig(v, base, at)` in place of `make`, with `moves`: the same rules as an arm.
+`fits(v)` = [("why these numbers do not suit this machine, a sentence", ("wide", …)), …]; legs have the same.
 
 ```python
 # machine_tools/carpet_pole.py
@@ -97,6 +100,44 @@ MODULE = Tool("carpet_pole", "Carpet pole", make, asks=("lifts",), heads=("carri
 ```
 
 (A `Number` nobody chose arrives as `None`: decide then, in one small function that `make` and `box` both use.)
+
+A tool with **parts that move** gives `rig(v, base, at)`: `base` = the node it hangs on, `at` = its zero there. Its `make` is then not used (`None`): the still part is a `Put` too. Kind `"tool"` in every `Put`, `head` = `None`, `moves` with ids of its own (the user's `to_tip_bin`). Each shape is a `Shape` in `MODULES`; it gets only the numbers in its `Put`.
+
+```python
+# machine_tools/tipping_bin.py
+from ..machine_parts._kit import Bench, Move, Node, Put, Ram, Rig, Shape, Tool, back_of, hooks_at, rbox, tool_scale
+
+TIP = Move("tip_bin", "Bin tipped", 0.0, 50.0, "°", 1.0)
+
+
+def rig(v, base, at):
+    (x, y, z), s = at, tool_scale(v)
+    pin, k = (x + .30 * s, y, z + .10 * s), {"high": round(s, 3)}
+    return Rig([TIP], [Node("bin", "Bin", base, pin, "y", lambda p, _at: -p["tip_bin"])],
+               [Put("bin_frame", {**k, "sizes": (round(back_of(v), 3), *(round(q, 3) for q in hooks_at(v)))}, base, at, "tool"), Put("bin_box", k, "bin", pin, "tool")],
+               [Ram("bin", "Tipping cylinder", (base, (x + .07 * s, y, z + .06 * s)), ("bin", (x + .09 * s, y, z + .46 * s)), .025 * s)], [], None, [("bin", (x + 1.05 * s, y, z + .60 * s))])
+
+
+def frame(v):
+    b, s, (d, y, z0, z1) = Bench(v), v.high, v.sizes
+    b.add(*(rbox("BIN HOOK", "black", (d + .02, .06 * s, .08 * s), ((.02 - d) / 2, q * y, z), .004, 1) for q in (1, -1) for z in (z0, z1)), rbox("BIN FRAME", "black", (.03, .70 * s, .46 * s), (.015, 0, .25 * s), .004, 1))
+    b.add(*(rbox("BIN ARM", "black", (.38 * s, .03 * s, .07 * s), (.19 * s, q * .30 * s, .06 * s), .004, 1) for q in (1, -1)), rbox("CYLINDER FOOT", "black", (.08 * s, .10 * s, .02 * s), (.055 * s, 0, .035 * s), .002, 1))
+    return b.done()
+
+
+def box(v):
+    """Drawn from its pin at 0."""
+    b, s = Bench(v), v.high
+    b.add(rbox("BIN FLOOR", "body", (.85 * s, 1.0 * s, .02 * s), (.325 * s, 0, .02 * s), .002, 1), *(rbox("BIN WALL", "body", (.02 * s, 1.0 * s, .50 * s), (x * s, 0, .26 * s), .002, 1) for x in (-.09, .74)),
+          *(rbox("BIN SIDE", "body", (.85 * s, .02 * s, .50 * s), (.325 * s, q * .49 * s, .26 * s), .002, 1) for q in (1, -1)), rbox("CYLINDER EAR", "body", (.13 * s, .08 * s, .04 * s), (-.16 * s, 0, .40 * s), .002, 1))
+    b.boxes = [((.85 * s, s, .50 * s), (.325 * s, 0, .26 * s))]
+    return b.done()
+
+
+MODULES = (Tool("tipping_bin", "Tipping bin", None, asks=("lifts",), heads=("carriage", "coupler"), takes=(1.0, 6.0), mass=.15, least=lambda v: .3 * v.lifts, ahead=lambda v: .1, moves=(TIP,), rig=rig,
+                box=lambda v: ((0.0, -.5 * tool_scale(v), 0.0), (1.05 * tool_scale(v), .5 * tool_scale(v), .6 * tool_scale(v)))),
+           Shape("bin_frame", "Frame of the bin", frame, asks=("high", "sizes")), Shape("bin_box", "Bin", box, asks=("high",)))
+```
 
 ## An arm
 
@@ -134,7 +175,7 @@ def rig(v, base):
     (x, _y, z), L = v.arm, long(v)
     return Rig([Move("raise", "Arm", 0.0, HI, "°", 1.0)],
                [Node("lever", "Arm", base, (x, 0.0, z), "y", lambda p, at: p["raise"]), Node("lever_head", "Head of the arm", "lever", (x + L, 0.0, z), "y", lambda p, at: -p["raise"])],
-               [Put("tilt_beam", {"long": round(L, 3), "wide": .16}, "lever", (x, 0.0, z)), Put("tilt_beam", {"long": .25, "wide": .30}, "lever_head", (x + L, 0.0, z))],
+               [Put("tilt_beam", {"long": round(L, 3), "wide": .16}, "lever", (x, 0.0, z)), Put("tilt_beam", {"long": .14, "wide": .30}, "lever_head", (x + L + .112, 0.0, z))],
                [Ram("raise", "Lifting cylinder", (base, (x + .15, 0.0, z - .55)), ("lever", (x + .55 * L, 0.0, z - .10)), .045)],
                [hose("lever_hose", "Hose to the head", "lever", ("lever", (x + .8 * L, .12, z)), (1, 0, .3), ("lever_head", (x + L + .2, .12, z)), (-.3, 0, 1), .010, 1.15)],
                ("lever_head", (x + L + .30, 0.0, z - .20)), [("lever_head", (x + L + .25, 0.0, z + .06))])
@@ -168,8 +209,8 @@ from ..machine_frame import Klass, Machine, Mount, Plan
 
 def plan(g):
     wb, W, deck = g.wheelbase, g.width, 1.05
-    return Plan(rear=-wb - .75, nose=.12, under=.24, floor=.55, deck=deck, seat=(-.85, 0.0), room=(1.20, min(W * .8, 1.2)), arm=(.24, 0.0, .95), arm_wide=W - 2 * g.w1 - .1, face=2.55,
-                mounts={"hood": Mount((-wb - .4, 0.0, deck), (0, 0, 1), W * .3), "back": Mount((-wb - .752, 0.0, .8), (-1, 0, 0), W * .3)}, exhaust=(-wb - .3, -.3 * W, deck), flap=(-wb - .5, -wb + .1, W * .44, .45, .95),
+    return Plan(rear=-wb - .75, nose=.12, under=.24, floor=.55, deck=deck, seat=(-.85, 0.0), room=(1.20, min(W * .8, 1.2)), arm=(.24, 0.0, .82), arm_wide=W - 2 * g.w1 - .1, face=2.55,
+                mounts={"hood": Mount((-wb - .4, 0.0, deck), (0, 0, 1), W * .3), "back": Mount((-wb - .752, 0.0, .8), (-1, 0, 0), W * .3)}, exhaust=(-wb - .3, -.3 * W, deck), flap=(-wb + .50, -wb + 1.0, W * .44, .45, .95),
                 solids=((-wb - .75, .2, W / 2, .24, 1.0, False),))
 
 
@@ -179,12 +220,16 @@ MODULE = Machine("yard_hauler", "Yard hauler", None, kind=("forklift", "Forklift
                  usual={"size": "3", "things": ("beacon",)}, about="Carries things over a yard.", starts={"yard_3t": ("Yard hauler, 3 t", {"drive": "electric"})})
 ```
 
+**Works at both ends:** the frame tries your kind at the least and the most of every number it lets the user set (wheelbase, width, roof, tyres), and your arm at the ends of its own. A pin that comes too near another there gives "no cylinder goes from … to …": move the pin with the machine, or say in `work` / `fits` that it does not fit.
+
 ## Rules
 
-- A new fact for `asks`: one line in `FACTS`, one in `Layout.places`; ask 0891a's files' owner. **Ask for little**: each fact is one more reason for a mesh of its own.
+- What a module may ask for is the list `FACTS` in `machine_frame.py`, each with one line on what it is; a shape in a `Put` only its second half (`long`, `high`, `wide`, `thick`, `r`, `sizes`, …). `swing` = how far the inner steered wheel turns, `clear` = half the width free between the wheels, turned too: a chassis or weight beside steered wheels stays within it. A new fact: one line there, one in `Layout.places`; ask 0891a's files' owner. **Ask for little**: each fact is one more reason for a mesh of its own.
 - Never stretch a mesh. A size is a number with a step.
 - Black is not one black: `black`, `chassis`, `rubber`, `castiron`, `gloss` side by side; the looks are 0891b's (`tasks/0891/MACHINE-WAY.md`).
 - No make: own badge, colours, face. No sticker of a company on an upper part that turns (the logo stays with the machine, not with the part).
 - What the driver sees through (`glass`) and small things (`thing`) have no far shape.
 - `mounts(v)` of a driver's place brings `roof_front`, `roof_rear`, `post_l`, `post_rear`; a new edge gets a new name.
-- Check yours: `tests/machine_hits.py` (`anyone` = a random machine at a random pose, `hits` = what stands inside what, over 12 mm) and `tests/test_machine_frame.py`, which takes in every kind in the folder by itself.
+- Check yours with `tests/machine_hits.py`: `anyone` = a random machine at a random pose; `hits(lay)` = what stands inside what, over 12 mm (tyres and the arm's own parts too; a pin in its eye is meant to); `loose(lay)` = what hangs in the air. `tests/test_machine_frame.py` takes in every kind in the folder by itself.
+- `size()` is worked out from `marks`, cylinders, wheels and the tool's `box`: give the arm a mark at each corner that can be outermost.
+- A saved text of an unknown machine or with damaged numbers: ask `V.problems(sp)` first. `F.FRAME.layout` takes it for good.

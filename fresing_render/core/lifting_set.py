@@ -35,8 +35,8 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   chain, with its own choices ``hitch`` (choke / basket), ``wraps`` (1 / 2), ``turn`` and ``choke_at`` (degrees),
   ``pads`` (yes / no). Its keys ``part`` and ``spot`` (the part's uid and the spot, world m) live **only in a solving
   copy** (``blender/lifting_wrap.filled``): the load's own set and a set saved to the library never carry them – the
-  spot is the project's (``FRLiftWrap``). A set with both lift points and ends round a part, and an end round a part
-  below a spreader, are refused for now (``wrap_refusals``).
+  spot is the project's (``FRLiftWrap``). A set may have lift points and ends round a part together (task 0656a), to
+  one hook or below one spreader; what is not hung is refused (``wrap_refusals``).
 * **A basket across two padeyes** (task 0655e, format 1.1 – only an addition): a round sling or web sling right above an
   end round a part whose ``hitch`` is basket may hang from TWO bottom padeyes of one spreader – two links in, each with
   its end of the sling as ``in`` (0 / 1), straight from the padeyes or through a shackle of its own each. It is ONE
@@ -95,7 +95,8 @@ CONNECTORS = ("master_link", "quad_set", "shackle", "hook", "swivel")
 WEB_SLING = "web_sling"
 ROUND_PART = "round_part"
 LEGS = ("chain", "wire", "round_sling", WEB_SLING)
-OTHERS = ("spreader", "hoist", "lift_point", ROUND_PART, "group")
+HEAVE_UNIT = "heave_unit"           # task 0858g: the passive heave unit (``core/gear_swell``), in line under the hook
+OTHERS = ("spreader", "hoist", "lift_point", ROUND_PART, "group", HEAVE_UNIT)
 KINDS = STARTS + CONNECTORS + LEGS + OTHERS
 LATER: tuple = ()                   # kinds known to the format but not offered yet (none since task 0604b)
 KNOWN = KINDS + LATER               # every kind this version reads
@@ -104,7 +105,6 @@ END_KINDS = ("lift_point", ROUND_PART)
 WRAP_SLINGS = ("round_sling", WEB_SLING, "chain")    # what goes round a part (no wire rope for now)
 HITCHES = ("choke", "basket")
 # Task 0604b (owner's answers of 11 Dec 1 and 2): what the canvas, the window and the solver refuse, in one wording.
-MIXED_ENDS = "Use lift points or slings round a part in one set, not both – for now."
 WRAP_UNDER_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
 # ^ task 0655b: no longer said – slings round a part may hang from a spreader's padeyes (W4); kept for older callers
 ROUND_PART_IS_END = "Round a part is an end: nothing hangs below it."
@@ -114,12 +114,12 @@ TITLES = {
     "master_link": "Master link", "quad_set": "Quad set", "shackle": "Shackle", "hook": "Hook", "swivel": "Swivel",
     "chain": "Chain leg", "wire": "Wire rope leg", "round_sling": "Round sling", "spreader": "Spreader",
     "hoist": "Hoist", "lift_point": "Lift point", "group": "Group",
-    "web_sling": "Web sling", "round_part": "Round a part",
+    "web_sling": "Web sling", "round_part": "Round a part", "heave_unit": "Passive heave unit",
 }
 # how many outs a kind may have (None: as many as its item says – a spreader's bottom padeyes, a group's ends)
 MAX_OUTS = {"crane_hook": 4, "hoist_hook": 4, "fixed_point": 1, "master_link": 2, "quad_set": 4, "shackle": 1,
             "hook": 1, "swivel": 1, "chain": 1, "wire": 1, "round_sling": 1, "spreader": None, "hoist": 1,
-            "lift_point": 0, "group": None, "web_sling": 1, "round_part": 0}
+            "lift_point": 0, "group": None, "web_sling": 1, "round_part": 0, "heave_unit": 1}
 # how many pieces a kind may hang from (task 0545): a spreader / frame from as many legs as it has top padeyes
 MAX_INS = {"spreader": None}
 METHODS = ("uniform", "trig")
@@ -411,6 +411,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
     if starts and lost:
         out.append("No way up to the start from " + ", ".join(f"the {g.title(x)}" for x in lost)
                    + ": link it to the gear above it, or take it out.")
+    out += _unit_problems(g)
     if solving:
         try:
             out += wrap_refusals(g, groups, lookup)
@@ -420,6 +421,9 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
         for n in flatten(g, groups).nodes:
             if n.get("kind") in STARTS + END_KINDS + ("group",):
                 continue
+            if n.get("kind") == HEAVE_UNIT:
+                from . import gear_swell
+                out += [f"The passive heave unit: {p}." for p in gear_swell.unit_of(n, lookup).problems]
             nm = numbers(n, lookup)
             out += [f"The {g.title(n['id']) if g.node(n['id']) else TITLES.get(n.get('kind'), n.get('kind'))}: "
                     + (p[p.index(': ') + 2:] if ': ' in p else p) for p in nm.problems]
@@ -435,16 +439,14 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
 
 
 def wrap_refusals(graph, groups=None, lookup=None) -> list[str]:
-    """Task 0604b (the owner's answers of 11 Dec 1 and 2): a set that mixes lift points and ends round a part is
-    refused for now, in the same words on the canvas (``gear_layout.decide``), in the window and here (``problems``
-    with ``solving``). Task 0655b: ends round a part may hang from a spreader's padeyes – only what W4 does not hang is
-    refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under it and some not). Task 0655c:
+    """What a set with ends round a part cannot do yet, in the same words on the canvas (``gear_layout.decide``), in the
+    window and here (``problems`` with ``solving``). Task 0655b: ends round a part may hang from a spreader's padeyes –
+    only what W4 does not hang is refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under
+    it and some not). Task 0656a: lift points beside them are fine and count in those two rules. Task 0655c:
     ``lookup`` reads a spreader kept in the project (0607), else the library's."""
     g = flatten(graph, groups)
     kinds = {n.get("kind") for n in g.nodes}
     out = []
-    if "lift_point" in kinds and ROUND_PART in kinds:
-        out.append(MIXED_ENDS)
     if ROUND_PART in kinds and "spreader" in kinds:
         from . import lifting_wrap as LW                # imports this module: here, not at the top
         try:
@@ -453,6 +455,19 @@ def wrap_refusals(graph, groups=None, lookup=None) -> list[str]:
             out.append(str(exc))
         except Exception:  # noqa: BLE001 – a spreader the library cannot give: its own problem is said elsewhere
             pass
+    return out
+
+
+UNIT_PLACE = ("The passive heave unit hangs right under the hook: move it up, above the slings and the spreader.")
+UNIT_ONE = "One passive heave unit in a set."
+
+
+def _unit_problems(g: Graph) -> list:
+    """Task 0858g: the unit hangs between the hook and the load – only hooks, links, shackles above it, one a set."""
+    units = [n["id"] for n in g.nodes if n.get("kind") == HEAVE_UNIT]
+    out = [UNIT_ONE] if len(units) > 1 else []
+    if any(g.kind(x) in SLINGS + ("spreader",) for u in units for x in path_up(g, u)[1:]):
+        out.append(UNIT_PLACE)
     return out
 
 
@@ -1114,7 +1129,7 @@ def _planned(g: Graph, method: str, multi: str) -> dict:
     return out
 
 
-HEAVY = ("spreader", "hoist")      # task 0833a: their own mass hangs on everything above them
+HEAVY = ("spreader", "hoist", HEAVE_UNIT)      # task 0833a: their own mass hangs on everything above them
 
 
 def _above_shares(g: Graph, nid: str, method: str, multi: str) -> dict:
@@ -1138,7 +1153,7 @@ def _above_shares(g: Graph, nid: str, method: str, multi: str) -> dict:
 def _is_piece(g: Graph, nid: str) -> bool:
     """A shackle, hook, swivel, link, hoist – or a spreader with one drop – with one thing above and one below it: the
     pull goes straight through it."""
-    return (g.kind(nid) in CONNECTORS + ("hoist", "spreader") and len(g.children(nid)) == 1 and len(g.ins(nid)) <= 1)
+    return (g.kind(nid) in CONNECTORS + ("hoist", "spreader", HEAVE_UNIT) and len(g.children(nid)) == 1 and len(g.ins(nid)) <= 1)
 
 
 def _way_leg(g: Graph, nid: str) -> tuple[str | None, list]:
@@ -1666,6 +1681,8 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
     chain) – the spot is picked in the window."""
     if name == BEAM_ROUND:
         return beam_round_part_set()
+    if name == PADEYE_ROUND:
+        return padeye_round_set()
     if name in ROUND_TEMPLATES:
         return round_part_set(2 if name.startswith("2") else 1, sling, "choke",
                               wll if wll is not None else 2.0, 3.0 if length == 2.5 else length, diameter, grade)
@@ -1745,6 +1762,7 @@ TEMPLATES = ("1 leg", "2 legs", "4 legs", "spreader", "hoist")
 MORE_TEMPLATES = ("frame on 2 legs",)              # task 0545: a frame hung by two legs (the mock-up's "Spreader + 4")
 BEAM_ROUND = "beam 2 round part"                  # task 0655b (owner's answer 1 of 14 Dec): Beam + 2 slings round a part
 ROUND_TEMPLATES = ("round part", "2 round part", BEAM_ROUND)   # task 0604b: slings choked round a part (0604d's cards)
+PADEYE_ROUND = "padeye and round part"           # task 0656b: a lift point's chain and a sling round a part
 
 
 def beam_round_part_set(spreader: str = "builtin:SB-10", kind: str = WEB_SLING, wll: float = 1.0,
@@ -1761,6 +1779,28 @@ def beam_round_part_set(spreader: str = "builtin:SB-10", kind: str = WEB_SLING, 
         g.link(sp, leg, i)
         end = g.add(ROUND_PART, name=chr(ord("A") + i), hitch="choke", wraps=1, turn=0.0, pads=pads)
         g.link(leg, end)
+    return g
+
+
+def padeye_round_set(wll: float = 2.0, length: float = 5.0, chain: float = 4.0, shackle: float = 3.25) -> Graph:
+    """Task 0656b: the card "Padeye + sling round a part" – a crane hook, a master link and under it a web sling choked
+    round the part (``wll`` t x ``length`` m, with pads) and a 10 mm grade-8 chain (``chain`` m long; Put on the load
+    shortens it until the load hangs level) with a ``shackle`` t bow shackle on a lift point. The hole and the sling's
+    spot are clicked on the load in the window."""
+    g = Graph()
+    top = g.add("crane_hook")
+    ml = g.add("master_link", wll=round(1.4 * wll, 2), mass=2.0)
+    g.link(top, ml)
+    web = g.add(WEB_SLING, wll=wll, length=length)
+    g.link(ml, web, 0)
+    end = g.add(ROUND_PART, name="A", hitch="choke", wraps=1, turn=0.0, pads=True)
+    g.link(web, end)
+    leg = g.add(**_leg("chain", 10, chain, 8, None))
+    g.link(ml, leg, 1)
+    s = g.add("shackle", wll=shackle, style="bow", pin="safety")
+    g.node(s)["mass"] = _shackle_mass(shackle)
+    g.link(leg, s)
+    g.link(s, g.add("lift_point", name="1"))
     return g
 
 

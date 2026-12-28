@@ -26,7 +26,8 @@ One helper for every picker::
 Speed: the ray (task 0475) asks only the objects whose world box it goes through (``core/boxes.py``), nearest box
 first, each with Blender's own ``Object.ray_cast`` (its BVH tree is kept with the mesh), and stops at the first hit
 nearer than the next box: 115 -> ~15 ms a mouse move on a 100k-part model. The boxes are made once per model state
-(``_Index``); any change of the scene (a joint, a drag, a frame, hide / show, an import, undo) makes them stale, and
+(``_Index``). A change that only moves, hides or shows parts places those again and keeps the rest (``_Index.after``, task
+0875b); any other change of the scene (an import, a new or removed object, a changed mesh, undo) makes them stale, and
 until they are made again – at the next mouse move once the scene stands still, or when a picker starts – the ray is
 Blender's ``scene.ray_cast`` over every object, as before. So is a ray that comes near geometry the boxes cannot ask
 one by one (instances: chips, collection instances, curves). Per mesh the CAD face
@@ -74,7 +75,11 @@ _S: dict = {"op": None, "prompt": "", "hover": None, "mouse": None, "area": 0, "
 
 TIE = 1e-4                          # m: two hits this close along the ray are a tie (task 0561)
 TIE_BUILD_MAX = 5000                # objects: up to this the fallback's tie look makes the boxes at once (task 0707)
-_B: dict = {"gen": 0, "index": None, "seen": None, "boxes": 0, "fallback": 0, "builds": 0, "build_s": 0.0}
+_B: dict = {"gen": 0, "index": None, "seen": None, "boxes": 0, "fallback": 0, "builds": 0, "build_s": 0.0,
+            "base": None,           # the newest boxes while every object and mesh is still the one they were made from
+            "eyes": False,          # since then something may have been hidden or shown
+            "moved": 0,             # how often only the moved parts were placed again (tests)
+            "piece_s": 0.0}         # the longest piece made in idle time (tools/measure_interface.py)
 _MBOX: dict = {}                    # mesh session id -> (vertex count, local lo, local hi)
 _SETS: dict = {}                    # mesh session id -> (face-set text, the sets): merged objects' members
 
@@ -99,44 +104,111 @@ class _Index:
     def fill(self, scene, depsgraph, key, every: int = 2000):
         """Make the boxes; yields after every ``every`` objects so an idle timer can make them in pieces (task 0553d:
         after a load). Whoever drives it checks that the model has not changed in between (``_key``)."""
-        from ..core import boxes
         t0 = time.perf_counter()
         self.key = key
         coll = scene.objects
         n = len(coll)
-        mats = np.empty(n * 16, dtype=np.float32)
-        if n:
-            coll.foreach_get("matrix_world", mats)
-        mats = mats.reshape(n, 4, 4).transpose(0, 2, 1)      # Blender hands them column by column
-        rows, lo, hi, objs = [], [], [], []
+        self.n = n
+        self.meshes, self.rows, self.shown, self.mods = [], [], [], []
+        lo, hi, self.others = [], [], False                     # (others: something here may bring instances or curves)
         for i, ob in enumerate(coll):
             if i and not i % every:
                 yield i
-            if ob.type != "MESH" or not ob.visible_get():
+            kind = ob.type
+            if kind != "MESH":
+                self.others = self.others or kind not in _PLAIN
                 continue
-            if len(ob.modifiers):                               # the evaluated mesh (a hose's tube, a track part)
-                ev = ob.evaluated_get(depsgraph)
-                c = np.array([tuple(v) for v in ev.bound_box], dtype=np.float64)
-                if not len(c):
-                    continue
-                a, b = c.min(axis=0), c.max(axis=0)
-            else:
-                me = ob.data
-                if me is None or not len(me.polygons):
-                    continue
-                a, b = _mesh_box(me)
-            objs.append(ob)
-            rows.append(i)
-            lo.append(a)
-            hi.append(b)
-        wlo, whi = boxes.world_boxes(np.array(lo).reshape(-1, 3), np.array(hi).reshape(-1, 3), mats[rows])
+            mod, see = len(ob.modifiers) > 0, ob.visible_get()
+            box = _local(ob, mod, depsgraph) if see else None
+            self.meshes.append(ob)
+            self.rows.append(i)
+            self.mods.append(mod)
+            self.shown.append(see)
+            lo.append(_NONE if box is None else box[0])
+            hi.append(_NONE if box is None else box[1])
+        self.others = self.others or any(self.mods) or _instancers(coll, n)
+        self.rows = np.array(self.rows, dtype=np.int64)
+        self.mods = np.array(self.mods, dtype=bool)
+        self.shown = np.array(self.shown, dtype=bool)
+        self.lo, self.hi = np.array(lo, dtype=np.float64).reshape(-1, 3), np.array(hi, dtype=np.float64).reshape(-1, 3)
+        self.driven = _driven(self.meshes)
+        self.known = self.shown.copy()                          # its own box was looked at (NaN: it has none)
+        m = len(self.meshes)
+        self.at = np.full((m, 16), np.nan, dtype=np.float32)    # where each one stood when its world box was made
+        self.wlo, self.whi = np.full((m, 3), np.nan), np.full((m, 3), np.nan)
+        self._place(_places(coll, n), self.shown.copy())
+        self._choose(scene)
+        yield n
+        self._loose(depsgraph, self.others)
+        self.seconds = time.perf_counter() - t0      # (made in pieces: the time from the first piece to the last)
+
+    def after(self, scene, depsgraph, key, eyes: bool):
+        """The boxes after a change that left every object and every mesh in place (task 0875b): only the parts that moved
+        are placed again; ``eyes``: something may have been hidden or shown. The answer is what ``fill`` would give
+        (tests/test_hover_boxes_0875b.py compares them). None: not to be had this way, make them all."""
+        t0 = time.perf_counter()
+        coll = scene.objects
+        n = len(coll)
+        if n != self.n:
+            return None
+        new = _Index.__new__(_Index)
+        new.key, new.n, new.meshes, new.rows, new.mods, new.others = key, n, self.meshes, self.rows, self.mods, self.others
+        new.shown, new.known, new.lo, new.hi = self.shown, self.known, self.lo, self.hi
+        new.at, new.wlo, new.whi = self.at.copy(), self.wlo.copy(), self.whi.copy()
+        if not eyes:                                             # a driver hides without a word about the scene
+            eyes = any(self.meshes[i].visible_get() != self.shown[i] for i in self.driven)
+        new.driven = _driven(self.meshes) if eyes else self.driven
+        if eyes:
+            new.shown = np.fromiter((ob.visible_get() for ob in self.meshes), dtype=bool, count=len(self.meshes))
+        look = new.shown & (~self.known | self.mods)            # never looked at, or its shape is the modifiers' work
+        if look.any():
+            new.known, new.lo, new.hi = self.known.copy(), self.lo.copy(), self.hi.copy()
+            for i in np.flatnonzero(look).tolist():
+                box = _local(self.meshes[i], bool(self.mods[i]), depsgraph)
+                new.lo[i], new.hi[i] = (_NONE, _NONE) if box is None else box
+            new.known |= look
+        new._place(_places(coll, n), look)
+        if eyes or self.others:
+            new._choose(scene)
+        else:
+            new.objs, new.pick = self.objs, self.pick
+            new._boxes()
+            new.copies, new.copy_obs, new.copy_boxes = [], set(), None      # (a pattern's copies are ``others``)
+        if self.others:
+            new._loose(depsgraph, True)
+        else:
+            new.loose = self.loose
+        new.seconds = time.perf_counter() - t0
+        return new
+
+    def _place(self, mats, look) -> None:
+        """World boxes of the shown parts that stand somewhere else than when theirs was made (or ``look``)."""
+        from ..core import boxes
+        now = mats[self.rows]
+        do = np.flatnonzero(self.shown & (look | (now != self.at).any(axis=1)))
+        self.placed = len(do)
+        if len(do):
+            self.wlo[do], self.whi[do] = boxes.world_boxes(self.lo[do], self.hi[do],
+                                                           now[do].reshape(-1, 4, 4).transpose(0, 2, 1))
+            self.at[do] = now[do]
+
+    def _choose(self, scene) -> None:
+        """The parts a ray can meet: shown and with a box."""
+        self.pick = np.flatnonzero(self.shown & ~np.isnan(self.wlo[:, 0]))
+        self.objs = [self.meshes[i] for i in self.pick.tolist()]
+        self._boxes()
+        self._copies(scene, self.boxes.lo, self.boxes.hi)
+
+    def _boxes(self) -> None:
+        from ..core import boxes
+        wlo, whi = self.wlo[self.pick], self.whi[self.pick]
         self.boxes = boxes.Boxes(wlo, whi)
         self.size = np.linalg.norm(whi - wlo, axis=1) if len(wlo) else np.zeros(0)
-        self.objs = objs
+
+    def _loose(self, depsgraph, any_here: bool) -> None:
+        from ..core import boxes
         llo, lhi = [], []
-        self._copies(scene, wlo, whi)
-        yield n
-        for inst in depsgraph.object_instances:
+        for inst in depsgraph.object_instances if any_here else ():      # (0875b: plain parts only: nothing to go through)
             if not inst.is_instance:
                 continue
             par = inst.parent
@@ -157,7 +229,6 @@ class _Index:
             self.loose = boxes.Boxes(np.array(llo) - pad, np.array(lhi) + pad)
         else:
             self.loose = boxes.Boxes(np.zeros((0, 3)), np.zeros((0, 3)))
-        self.seconds = time.perf_counter() - t0      # (made in pieces: the time from the first piece to the last)
 
     def _copies(self, scene, wlo, whi) -> None:
         """Task 0798: a pattern's light copies – per copy its box and how it stands to the original; a ray that enters one
@@ -270,6 +341,47 @@ class _Index:
         return best
 
 
+_NONE = (float("nan"),) * 3
+_PLAIN = {"EMPTY", "CAMERA", "LIGHT", "SPEAKER", "LIGHT_PROBE", "ARMATURE", "LATTICE"}     # drawn as no surface themselves
+
+
+def _driven(obs) -> list:
+    """The rows whose own "hidden" is worked out by a driver (a sticker's; a user's own)."""
+    out = []
+    for i, ob in enumerate(obs):
+        ad = ob.animation_data
+        if ad is not None and any(d.data_path == "hide_viewport" for d in ad.drivers):
+            out.append(i)
+    return out
+
+
+def _places(coll, n: int):
+    """Every object's world matrix as Blender hands it over, (n, 16) float32, column by column."""
+    mats = np.empty(n * 16, dtype=np.float32)
+    if n:
+        coll.foreach_get("matrix_world", mats)
+    return mats.reshape(n, 16)
+
+
+def _instancers(coll, n: int) -> bool:
+    """Something here brings instances with it: a collection instance, copies on points or faces, particles."""
+    how = np.zeros(n, dtype=np.int32)
+    if n:
+        coll.foreach_get("instance_type", how)
+    return bool(how.any()) or len(bpy.data.particles) > 0
+
+
+def _local(ob, modified: bool, depsgraph):
+    """An object's box in its own coordinates (lo, hi), or None when it has no surface."""
+    if modified:                                                # the evaluated mesh (a hose's tube, a track part)
+        c = np.array([tuple(v) for v in ob.evaluated_get(depsgraph).bound_box], dtype=np.float64)
+        return (c.min(axis=0), c.max(axis=0)) if len(c) else None
+    me = ob.data
+    if me is None or not len(me.polygons):
+        return None
+    return _mesh_box(me)
+
+
 def _mesh_box(me):
     """The box of a mesh's own points (part coordinates), read once per mesh."""
     nv = len(me.vertices)
@@ -301,6 +413,9 @@ def box_index(scene, depsgraph, build_now: bool = False):
     got = _B.get("index")
     if got is not None and got.key == key:
         return got
+    got = _moved_on(scene, depsgraph, key, build_now or _B.get("seen") == key)
+    if got is not None:
+        return got
     if not build_now and _B.get("seen") != key:
         _B["seen"] = key
         return None
@@ -309,7 +424,25 @@ def box_index(scene, depsgraph, build_now: bool = False):
     except (AttributeError, ReferenceError, RuntimeError, ValueError):
         _B["index"] = None
         return None
-    _B.update(index=got, last=got, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
+    _B.update(index=got, last=got, base=got, eyes=False, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
+    return got
+
+
+def _moved_on(scene, depsgraph, key, still: bool):
+    """The boxes from before, with only the parts that moved placed again (task 0875b), or None: they are made anew. Done
+    at once, for the first ray after the change: it costs less than Blender's own ray over every object. Where something
+    brings instances (plants, chips: maybe a hundred thousand to look at) only for a scene that stands ``still``, as before."""
+    base = _B.get("base")
+    if base is None or base.key[1:] != key[1:] or (base.others and not still):
+        return None
+    try:
+        got = base.after(scene, depsgraph, key, _B["eyes"])
+    except (AttributeError, ReferenceError, RuntimeError, ValueError):
+        got = None
+    if got is None:
+        _B["base"] = None
+        return None
+    _B.update(index=got, last=got, base=got, eyes=False, seen=key, moved=_B["moved"] + 1)
     return got
 
 
@@ -343,6 +476,10 @@ def _ray(scene, depsgraph, origin, direction):
         light = pattern.copy_hit(scene, ob, m)
         if light is not None:                                # task 0798: a light copy, never the original's part
             return hit, loc, normal, -1, light, light.matrix_world.copy()
+        from . import vehicles
+        own = vehicles.met(scene, ob, m)
+        if own is not None:                                  # task 0884c: one of the app's vehicles, never its library shape
+            return hit, loc, normal, -1, own, own.matrix_world.copy()
         return _tie_after(scene, depsgraph, origin, direction, (hit, loc, normal, i, ob, m))
     return hit, loc, normal, i, ob, m
 
@@ -430,11 +567,16 @@ def stats() -> dict:
             "objects": len(idx.objs) if idx is not None else 0, "loose": len(idx.loose) if idx is not None else 0}
 
 
-def stale() -> None:
-    """The model changed: the boxes are made again before they are used."""
+def stale(moved: bool = False, eyes: bool = True) -> None:
+    """The model changed: the boxes are made again before they are used. ``moved``: every object and every mesh is still
+    there and the same, so only what stands somewhere else – and with ``eyes`` what is hidden or shown – is looked at."""
     _B["gen"] += 1
     _B["index"] = None
     _B["mine"] = None
+    if not moved:
+        _B["base"] = None
+    elif eyes:
+        _B["eyes"] = True
 
 
 MINE_S = 2.0       # how long a click's word "the next update is only my selection" holds (task 0553d)
@@ -459,24 +601,44 @@ def _keep_for_selection(depsgraph) -> bool:
         return False
 
 
-WARM_STEP_S = 0.04     # one piece of the boxes made in idle time (task 0553d)
+WARM_STEP_S = 0.025    # one piece of what is made in idle time (task 0553d; with the longest single pass under 50 ms)
+WARM_WAIT_S = 0.1      # between two pieces while the mouse moves (at rest 0.01)
 
 
 def warm(delay: float = 0.5) -> None:
-    """Make the boxes in idle time, in pieces of ~``WARM_STEP_S`` on a timer (as ``_prewarm_start``), so the first
-    click after a load or an undo does not pay for them (0.85 s on the 100k ship, task 0553a). A change of the model
-    while they are made starts them again, at most a few times; never in a background Blender."""
+    """Make the boxes and the part tree (task 0875b) in idle time, in pieces of ~``WARM_STEP_S`` on a timer (as
+    ``_prewarm_start``), so the first click after a load, an undo or a big hide does not pay for them (0.85 s on the 100k
+    ship, task 0553a). A change of the model while they are made starts them again, at most a few times; never in a
+    background Blender."""
     if bpy.app.background:
         return
     bpy.app.timers.register(warm_step(), first_interval=delay)
 
 
+def _warm_pieces(scene, dg, key):
+    """What the next click needs and does not have yet; yields between pieces."""
+    from . import logic
+    got = _B.get("index")
+    if (got is None or got.key != key) and _moved_on(scene, dg, key, True) is None:
+        yield 0
+        idx = _Index.__new__(_Index)
+        yield from idx.fill(scene, dg, key)
+        _B.update(index=idx, last=idx, base=idx, eyes=False, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds,
+                  warmed=_B.get("warmed", 0) + 1)
+        yield 0
+    if not logic.tree_kept():
+        tree = logic.Tree.__new__(logic.Tree)
+        yield from tree.grow(scene)
+        logic.keep_tree(scene, tree)
+
+
 def warm_step():
     """The idle timer's function of ``warm`` (a test drives it by hand: call it until it returns None)."""
     _B["warm"] = token = object()
-    state = {"fill": None, "key": None, "idx": None, "tries": 0}
+    state = {"work": None, "key": None, "tries": 0}
 
     def step():
+        from . import hide_later, logic
         if _B.get("warm") is not token:
             return None
         try:
@@ -487,28 +649,24 @@ def warm_step():
             return None
         if key is None:
             return None
-        got = _B.get("index")
-        if got is not None and got.key == key:
-            return None                                       # made already (a pick started meanwhile)
-        if state["key"] != key:                               # the model changed: start again
+        if state["key"] != (key, logic._TREE["gen"]):          # the model changed: start again
             state["tries"] += 1
             if state["tries"] > 5:
                 return None
-            idx = _Index.__new__(_Index)
-            state.update(key=key, idx=idx, fill=idx.fill(scene, dg, key))
+            state.update(key=(key, logic._TREE["gen"]), work=_warm_pieces(scene, dg, key))
         t0 = time.perf_counter()
         try:
             while True:                                       # at least one piece a step
-                next(state["fill"])
+                next(state["work"])
                 if time.perf_counter() - t0 >= WARM_STEP_S:
                     break
         except StopIteration:
-            idx = state["idx"]
-            _B.update(index=idx, last=idx, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds, warmed=_B.get("warmed", 0) + 1)
             return None
         except (AttributeError, ReferenceError, RuntimeError, ValueError):
             state["key"] = None                               # an object went away: start again at the next step
-        return 0.01
+        finally:
+            _B["piece_s"] = max(_B["piece_s"], time.perf_counter() - t0)
+        return 0.01 if hide_later.rested(0.2) else WARM_WAIT_S
 
     return step
 
@@ -530,6 +688,7 @@ class Hover:
     point: Vector | None = None     # point pickers: where the click lands (world)
     member: int = -1                # task 0475: a merged object (0341) – the part inside it under the mouse
     member_name: str = ""
+    at: tuple = ()                  # task 0851e: where the ray meets the part (world), for words that depend on the place
 
 
 def member_at(ob, index: int) -> tuple:
@@ -565,10 +724,10 @@ def _name_of(ob, index: int) -> tuple:
     return ob.get(build.PROP_NAME, ob.name), -1
 
 
-def cast(scene, depsgraph, origin, direction):
+def cast(scene, depsgraph, origin, direction, also=None):
     """The ray every axis picker uses: (part object, polygon, location, normal) or (hit object or None, -1, None,
     None) when no part is there. A sticker counts as the part under it (``decals.through``); a weld is looked through
-    (task 0319)."""
+    (task 0319). ``also(object)``: what this picker takes besides a machine's parts (task 0884c: the app's own vehicles)."""
     o, d = Vector(origin), Vector(direction)
     for _k in range(6):                                      # task 0319: a weld's bead and heat zone are looked through
         hit, loc, normal, index, ob, _m = ray(scene, depsgraph, o, d)
@@ -580,9 +739,9 @@ def cast(scene, depsgraph, origin, direction):
         o = Vector(loc) + d.normalized() * 1e-5
     from . import decals
     ob, index, loc, normal = decals.through(ob, index, loc, normal)
-    if ob.get(build.PROP_KIND) != "part":
+    if (ob.get(build.PROP_KIND) != "part" or index < 0) and not (also is not None and also(ob)):
         return ob, -1, None, None
-    return ob, index, loc, normal
+    return ob, max(index, 0), loc, normal                    # (an object that is drawn, not a mesh of its own, has no polygon)
 
 
 def _mesh(me):
@@ -687,7 +846,7 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
         kind = "flat"
         what = "Flat face – axis at right angles to it"
     h = Hover(part=ob.name, face=face, tris=tris, origin=o, direction=d, kind=kind, diameter=dia,
-              text=f"{name}: {what}", member=member, member_name=name if member >= 0 else "")
+              text=f"{name}: {what}", member=member, member_name=name if member >= 0 else "", at=tuple(loc))
     if refuse is not None:
         try:
             why = refuse(ob, o, d) or ""
@@ -703,12 +862,12 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
     return h
 
 
-def look_point(scene, depsgraph, origin, direction, note=None, refuse=None) -> Hover:
+def look_point(scene, depsgraph, origin, direction, note=None, refuse=None, also=None) -> Hover:
     """What a click of a point picker would hit along this ray: the part, its CAD face and the spot.
     ``note(part, name, face, location, normal)`` gives the words ("Sharp spot here"); ``refuse(part, location,
     normal)`` returns why this picker would not take the spot ('' = fine)."""
     t0 = time.perf_counter()
-    ob, index, loc, normal = cast(scene, depsgraph, origin, direction)
+    ob, index, loc, normal = cast(scene, depsgraph, origin, direction, also)
     if index < 0:
         what = "empty space" if ob is None else "the floor, the surroundings or a helper"
         h = Hover(text=f"Not a part ({what})")
@@ -772,25 +931,25 @@ def _region_ray(context, event):
         return None
 
 
-def pick(context, event):
-    """The click: (part, polygon, location, normal) or None – the same ray and part as the highlight."""
+def pick(context, event, also=None):
+    """The click: (part, polygon, location, normal) or None – the same ray and part as the highlight (``also``: as ``start``'s)."""
     ray = _region_ray(context, event)
     if ray is None:
         return None
-    ob, index, loc, normal = cast(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2])
+    ob, index, loc, normal = cast(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], also)
     if index < 0:
         return None
     return ob, index, loc, normal
 
 
-def start(context, op, prompt: str, refuse=None, point: bool = False, note=None) -> None:
+def start(context, op, prompt: str, refuse=None, point: bool = False, note=None, also=None) -> None:
     """A pick starts (in its ``invoke``). ``refuse(part, origin, direction)``: '' or why this picker will not take
     that spot (drawn in red with the reason). ``point=True``: a point picker (see ``look_point``; ``refuse`` then gets
-    ``(part, location, normal)``)."""
+    ``(part, location, normal)``). ``also(object)``: a point picker takes this too, though it is no part of a machine."""
     end(None, context)                                       # one pick at a time
     watch(op)                                                # task 0681: Ctrl+Z ends it (``undo_asked``)
     _S.update(op=op, prompt=prompt, hover=None, mouse=None, area=0, batches={}, status=None, refuse=refuse,
-              point=point, note=note)
+              point=point, note=note, also=also)
     _add_handlers()
     _status(context)
     _boxes_start(context)
@@ -879,7 +1038,7 @@ def move(context, event) -> Hover | None:
     else:
         if _S.get("point"):
             h = look_point(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], _S.get("note"),
-                           _S.get("refuse"))
+                           _S.get("refuse"), _S.get("also"))
         else:
             h = look(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], _S.get("refuse"))
         _S["area"] = context.area.as_pointer()
@@ -904,7 +1063,7 @@ def end(op, context=None) -> None:
     if op is not None and _S.get("op") is not op:
         return
     had = _S.get("op") is not None or _S.get("hover") is not None
-    _S.update(op=None, hover=None, mouse=None, area=0, batches={}, status=None, refuse=None, point=False, note=None)
+    _S.update(op=None, hover=None, mouse=None, area=0, batches={}, status=None, refuse=None, point=False, note=None, also=None)
     _remove_handlers()
     if had:
         _redraw()
@@ -1206,21 +1365,29 @@ def _on_update(_scene=None, depsgraph=None):
     """Task 0475: any change the depsgraph saw (a move, a joint, hide / show, an object added or removed, a mesh
     edited) makes the boxes stale; when a mesh changed, the meshes' own boxes are read again. Never looks at the
     single updates' IDs (a model update frees many while this runs). The app's own click's selection keeps them
-    (``own_selection``, task 0553d)."""
+    (``own_selection``, task 0553d). Task 0875b: an update without collections (nothing came, went, got another parent,
+    mesh or modifier) and without meshes only moved, hid or showed parts."""
     if depsgraph is not None and _keep_for_selection(depsgraph):
         return
-    stale()
+    _changed_by(depsgraph)
+
+
+def _changed_by(depsgraph) -> None:
     try:
         mesh = depsgraph is None or depsgraph.id_type_updated("MESH")
+        there = not mesh and not depsgraph.id_type_updated("COLLECTION")
+        eyes = not there or depsgraph.id_type_updated("SCENE")
     except (AttributeError, ReferenceError, RuntimeError, TypeError):
-        mesh = True
+        mesh, there, eyes = True, False, True
+    stale(moved=there, eyes=eyes)
     if mesh:
         _MBOX.clear()
 
 
 @persistent
-def _on_frame(_scene=None, _depsgraph=None):
-    stale()
+def _on_frame(_scene=None, depsgraph=None):
+    _changed_by(depsgraph)
+    _B["eyes"] = True                                        # a Build's keys hide and show
 
 
 _HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo), ("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load), ("load_post", _after_load),

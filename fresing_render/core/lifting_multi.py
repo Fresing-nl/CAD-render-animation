@@ -42,6 +42,7 @@ import numpy as np
 from . import lead_motions as LM
 from . import lifting
 from . import lifting_hang as LH
+from . import lifting_multi_sea as MS
 from . import lifting_path as LP
 from . import lifting_reach as LR
 from . import units_text as ut
@@ -69,8 +70,8 @@ SETTLED = 1.0e-3         # … and counts as worked out below this (a rope exact
 
 TANDEM, PLUMB, APART, LETGO = "TANDEM", "PLUMB", "APART", "LETGO"
 TITLES = dict(LP.TITLES, **{TANDEM: "Tandem limit", PLUMB: "Rope off plumb", APART: "Between the cranes",
-                            LETGO: "After the hand-over"})
-ORDER = ("C1", TANDEM, PLUMB, APART, LETGO) + tuple(c for c in LP.ORDER if c != "C1")
+                            LETGO: "After the hand-over", **MS.TITLES})
+ORDER = ("C1", TANDEM, PLUMB, APART, LETGO, MS.BETWEEN, MS.SEA) + tuple(c for c in LP.ORDER if c != "C1")
 
 # the sentences other tasks put on screen and on paper (0611, 0612) -----------------------------------------------
 SHEET_STATICS = "Shares from statics with ropes as the plan places them"
@@ -409,7 +410,7 @@ class Crane:
         self.drop = max(0.0, float(drop))
         self.data = data
         self.charts = list(charts or ())
-        self.rig = LR.Rig(data)
+        self.rig = LR.rig_for(data, plan.hold if plan is not None else None)
         self.world = np.asarray(world, float) if world is not None else placed(place, heading, self.rig.up)
         self.R = self.world[:3, :3]
         self.t = self.world[:3, 3]
@@ -901,6 +902,7 @@ class Lift:
         self.let_go: dict = {}                 # {crane: the slider % from which it should carry nothing}
         self._pf = _PlanarForm.make(self)
         self._sup = None
+        self.sea: MS.Sea | None = None         # task 0858f: the ship moves in the sea (None: no number of it here)
 
     # ---- the master slider ------------------------------------------------------------------------------------
     def set_motions(self, machines: dict, seq, start_values: dict | None = None) -> None:
@@ -1088,12 +1090,12 @@ class Lift:
                 h = h2
         return h
 
-    def planar(self, hooks: dict, guess: float | None = None, ref=None) -> tuple:
+    def planar(self, hooks: dict, guess: float | None = None, ref=None, supports: bool = True) -> tuple:
         """The fast hang for a lift that is two ropes in one plane: (``Planar``, the load's pose 4 x 4, the supports
         used). ``guess``: the tilt to look round (degrees in the plane); ``ref``: a pose near where the load is (the
         plan's) – it says which supports are near, where the load lies along them and round which tilt to look.
         With neither the tilt is looked for all the way round (the lowest hang there is); a tilt found at the edge of
-        the range looked at is looked for again all round."""
+        the range looked at is looked for again all round. ``supports`` False: nothing stands under the load."""
         f = self._pf
         if f is None:
             raise LiftError("This lift is not two ropes in one plane: use the 3-D hang.")
@@ -1119,7 +1121,7 @@ class Lift:
                 raise LiftError(f"The ropes do not reach the load: {f.a}'s and {f.b}'s hooks stand too far from "
                                 "its lift points.") from None
         near = []
-        if self.load.supports:
+        if self.load.supports and supports:
             if ref is None:
                 pl = run([])
                 ref = f.pose(d, origin, pl.theta, pl.t)
@@ -1565,11 +1567,13 @@ class Lift:
         bands = self.bands(moments=live)
         cache: dict = {(round(m.p, 6), self._pf is None): m for m in live}
         worst = self.worst(exact=exact, cache=cache)
+        self.add_sea(worst)
         problems, notes = [], []
         for k, f in worst.items():
             for r in f.worst.values():
-                if r.status == lifting.RED:
-                    problems.append(f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider).")
+                w = f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider)."
+                if r.status == lifting.RED and w not in problems:       # (between two sides: the same words for both cranes)
+                    problems.append(w)
         for m in list(cache.values()):
             for w in m.problems:
                 if w not in problems:
@@ -1578,6 +1582,12 @@ class Lift:
             notes.append(b.words)
         return Checked(events, bands, worst, {k: ordered(f.worst) for k, f in worst.items()}, problems, notes,
                        len(cache), time.perf_counter() - t0)
+
+    def add_sea(self, worst: dict) -> None:
+        """Task 0858f: the rows of the sea (``Lift.sea``) go into the worst moments; nothing on land."""
+        if self.sea is not None:
+            for k, rows in self.sea.rows(self, worst).items():
+                worst[k].worst.update({r.id: r for r in rows})
 
     # ---- the words for the plan sheet (0612 puts them on paper) --------------------------------------------------
     def sheet_words(self) -> list:

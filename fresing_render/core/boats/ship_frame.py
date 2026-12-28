@@ -10,18 +10,19 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from typing import Callable, Optional
 
 import numpy as np
 
 from ..vehicles import kit
 from ..vehicles.modular import LEVELS, Frame, Module, Piece, Shelf, first, small, values
-from ..vehicles.spec import Field, Number, Option, Several, entry
+from ..vehicles.spec import Field, Number as _Number, Option, Several, entry
 from . import spec as SP
 from .model import Model, Move
 from .spec import Design
 
+Number = partial(_Number, fine=True)     # a ship takes any value and rounds a count herself (``whole``)
 GROUPS = ("Size", "Hull", "House", "Deck", "Cranes", "On deck", "Bow and stern", "On the house", "Drive", "Load")
 
 # triangles of one shape: close, near, light; more is thinned out. The whole ship: 400,000, 80,000, 8,000, and 400 far away. A ship of few parts gives each of them more (``share``).
