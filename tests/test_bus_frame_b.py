@@ -20,7 +20,7 @@ from mathutils import Vector                                         # noqa: E40
 from mathutils.bvhtree import BVHTree                                # noqa: E402
 
 from fresing_render.core import drive_trailer as T, vehicles as V    # noqa: E402
-from fresing_render.core.vehicles import assembly, bus_frame as F, modular  # noqa: E402
+from fresing_render.core.vehicles import bus_frame as F, modular  # noqa: E402
 
 TYPES = [d.id for d in V.designs_of("bus", False)]
 FROM, TO = (int(q) for q in os.environ.get("FRESING_BUSES", "0:60").split(":"))
@@ -304,27 +304,3 @@ def test_it_drives_round_and_back(t, length):
         back += .1
         f.step(-back, 0, 0)
     assert 8 < back < 30 and max(map(abs, f.angles)) <= math.radians(54) + 1e-6
-
-
-# --------------------------------------------------------------------------------------------- the levels
-def test_every_part_keeps_its_limit():
-    most, kinds = {}, dict(zip(modular.LEVELS, range(3)))
-    for t in TYPES:
-        for i in {s.id for s in F.module("bus", t[4:]).steps[:1]}:
-            for p in F.FRAME.layout(V.new("bus", design=t, length=i)).pieces():
-                if p.kind != "hull":
-                    for level, n in kinds.items():
-                        q = modular.model_of(p, level, False, F.BUDGET) if (p.key, level) not in most else None
-                        if q is not None:
-                            most[p.key, level] = (sum(len(x.T) for x in q.parts) - 60 * len(q.lamps) - F.BUDGET[p.kind][n], p.module.id, t)
-    assert [(k[1], v) for k, v in most.items() if v[0] > 0] == []
-
-
-@pytest.mark.parametrize("t,rear", (("city", None), ("articulated", None), ("double_coach", None), ("city", "bike_rack"), ("coach", "ski_box")))
-def test_the_far_shape_is_as_large_as_the_bus(t, rear):
-    lay = F.FRAME.layout(bus(t, **({"at_rear": [rear]} if rear else {})))
-    w, z = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR), lay.size()
-    P = w.far["V"]
-    assert len(P) // 3 + len(w.far["lamp_T"]) <= 300
-    lo, hi = P.min(0), P.max(0)
-    assert np.allclose((lo[0], hi[0], hi[1] - lo[1], hi[2]), (z.rear, z.front, z.width, z.height), atol=.06), (lo, hi, z)

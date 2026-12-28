@@ -85,7 +85,7 @@ def coach(folder):
         ("coach_opens", "What opens on the coach", "Each one is a slider from 0 to 100 % in the app, with something to see behind it.",
          pic([("c_open", "Luggage flaps, front flap, driver's window, filler and roof cover, all open"), ("c_hold", "The luggage hold: a floor, walls and suitcases"), ("c_motor", "The motor cover and the engine")])),
         ("coach_mirrors", "Its mirrors", "Four kinds to choose from; these two are the most common.", pic([("c_mirror", "Hanging from the roof's edge: the usual ones on a coach"), ("c_mirror_arm", "On arms, as on the city bus")])),
-        ("coach_long", "A long one", "14.9 m with three axles. The windows keep their size, there are more of them.", pic([("c_long", "14.9 m from the side")], "one") + pic([("c_long_corner", "The same length with the extra high floor: 18 cm higher"), ("c_near", "12.3 m, the lighter version for further away")])),
+        ("coach_long", "A long one", "14.9 m with three axles. The windows keep their size, there are more of them.", pic([("c_long", "14.9 m from the side")], "one") + pic([("c_long_corner", "The same length with the extra high floor: 18 cm higher"), ("c_near", "12.3 m, the lighter version for further away"), ("c_near_rear", "The same lighter version from behind")])),
         ("coach_dusk", "At dusk", "Lamps on, the inside lit.", pic([("c_dusk", "Front"), ("c_dusk_rear", "Rear")])),
         ("coach_shape", "Only the shape", "Left in one grey; right a striped sky, where every bump would bend the stripes.",
          pic([("c_grey", "Grey, front"), ("c_stripes", "Stripes, front"), ("c_grey_rear", "Grey, rear"), ("c_stripes_rear", "Stripes, rear. The one small spike above the crease is 2° off; paint does not show it")])),

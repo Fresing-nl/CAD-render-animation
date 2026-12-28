@@ -183,7 +183,7 @@ Rear("mine", "…", rear, asks=(…, "open_motor"), opens=(MOTOR,), moving=MOTOR
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
 | front | 50,000 | 11,000 | 700 | 0 |
-| rear | 25,000 | 7,000 | 700 | 0 |
+| rear | 25,000 | 9,500 | 700 | 0 |
 | a bay | 5,000 | 560 | 86 | 0 |
 | a door | 12,000 | 2,400 | 70 | 0 |
 | two seats | 2,600 | 420 | 36 | 0 |

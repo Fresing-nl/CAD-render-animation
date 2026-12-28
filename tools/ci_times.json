@@ -9,10 +9,10 @@
   "tests/test_auto_contacts.py": 0.6,
   "tests/test_auto_joints.py": 206.2,
   "tests/test_auto_joints_score.py": 32.3,
-  "tests/test_bus_frame.py": 40.0,
-  "tests/test_bus_frame_b.py": 75.0,
+  "tests/test_bus_frame.py": 227.0,
+  "tests/test_bus_frame_b.py": 162.0,
   "tests/test_bus_note.py": 6.0,
-  "tests/test_bus_pieces.py": 32.0,
+  "tests/test_bus_pieces.py": 98.2,
   "tests/test_cabs_0883c.py": 172.0,
   "tests/test_joint_batch.py": 8.8,
   "tests/test_blender.py": 18.4,
@@ -1357,7 +1357,10 @@
   "tests/test_heavy_drive.py": 17.4,
   "tests/test_spmt_break.py": 34.3,
   "tests/test_spmt_frame.py": 47.9,
-  "tests/test_spmt_note.py": 1.5
+  "tests/test_spmt_note.py": 1.5,
+  "tests/test_bus_frame_c.py": 168.3,
+  "tests/test_bus_look.py": 22.6,
+  "tests/test_bus_open.py": 104.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -7723,8 +7726,7 @@
    199.3
   ],
   "tests/test_bus_frame_b.py": [
-   75.0,
-   37.9
+   162.0
   ],
   "tests/test_joint_sets.py": [
    21.9
@@ -7746,15 +7748,13 @@
    0.2
   ],
   "tests/test_bus_frame.py": [
-   40.0,
-   38.6
+   227.0
   ],
   "tests/test_more_rows.py": [
    0.0
   ],
   "tests/test_bus_pieces.py": [
-   32.0,
-   23.1
+   98.2
   ],
   "tests/test_vans_new.py": [
    460.0,
@@ -7898,6 +7898,15 @@
   ],
   "tests/test_side_pull_0833b.py": [
    20.4
+  ],
+  "tests/test_bus_frame_c.py": [
+   168.3
+  ],
+  "tests/test_bus_look.py": [
+   22.6
+  ],
+  "tests/test_bus_open.py": [
+   104.0
   ]
  }
 }

@@ -43,6 +43,7 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 ## Triangles (whole bus: 300,000 / 60,000 / 6,000 / 300)
 
 The city bus: about 105,000 at Close-up, 47,000 at Normal, 3,200 in Traffic. Limits per piece: `bus_frame.BUDGET`.
+**An end far over its limit gets ugly and slow:** the coach's rear had 7,000 at Normal; thinning went round 30 times (22 s), wore the window's edge down from 2,068 to 33 triangles and still kept the panels. With 9,500 it takes 8 s and keeps 600. Print the seconds of each end at each level; more than 8 s = look at its limit.
 
 ## A coach (what was new against the city bus)
 

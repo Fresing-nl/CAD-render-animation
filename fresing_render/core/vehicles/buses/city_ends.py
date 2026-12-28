@@ -326,7 +326,7 @@ def rear(v):
     out.append(part("ROOF REAR BACK", "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
     e.meet(v.half, t, "ROOF REAR PANEL")
     e.calm(f, ("REAR GLASS", "REAR GLASS EDGE"), 1.45, 2.80, 1.02)
-    return e.finish(BUDGET["rear"], True, {"motor_cover": v.open_motor})
+    return e.finish((BUDGET["rear"][0], 7000, BUDGET["rear"][2]), True, {"motor_cover": v.open_motor})      # (an articulated one is near its 60,000 at Normal; a coach has room)
 
 
 def lying(n):
