@@ -70,7 +70,9 @@ about 30 of them, and nobody asks to set them by hand. (Point 5, the user's own 
 - Works for the app's own trucks with a crane, all five sizes, behind the cab and at the rear. Test tour set, PC-check line, function entry, guide page with picture, 2 questions, search words.
 
 **Tested and measured** (web machine, 4 cores, no graphics card)
-- TESTER
+- The independent tester's 1,000 random places (all five sizes, behind the cab and at the rear, 0.4 to 4 times the speed) on the final program: **951 lifts, 698 times folding, 107 set-ups, no fault**: no part through another (measured on the
+  shapes), the hook over the load, every limit kept, set down where asked, no jump. 757 refusals, each a sentence without a contradiction. The first version had about 20 % with a fault. After 3 of the ~700 rows of lifts Fold is refused because of
+  what stands there (named).
 - The tour's two scenes: set down within 0 mm, always in the hook, the pallets 35 cm over the wall at the least, nothing passes through anything; PC-check line OK (23 s); Stop puts everything back.
 - Real app `tools/ui_test_truck_crane.py`: 14 of 14 (the clicks, a refusal, undo).
 - GitHub: RUNS
