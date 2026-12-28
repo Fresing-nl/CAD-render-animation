@@ -282,7 +282,8 @@
       "r": 350.0,
       "w": 1200.0,
       "joint": null,
-      "own": true
+      "own": true,
+      "part": "WINCH DRUM"
     },
     "k": 1.04,
     "guessed": true

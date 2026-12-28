@@ -24,6 +24,7 @@ Sides: "L", "R", or "M" for a single wheel in the middle.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -150,9 +151,12 @@ def steered(spec: dict) -> list:
 
 
 def turn_line(spec: dict) -> float:
-    """x of the line the vehicle turns about: the middle of the axles that do not steer; all steer: of all."""
+    """x of the line the vehicle turns about: the middle of the axles that do not steer; all steer: of all, or where the
+    text's ``turns_about`` says (a trailer led by its king pin, task 0884c)."""
     st = set(steered(spec))
     xs = [axle_x(a) for i, a in enumerate(spec["axles"]) if i not in st and sides_of(a)]
+    if not xs and st and spec.get("turns_about") is not None:
+        return float(spec["turns_about"])
     return float(np.mean(xs or [axle_x(a) for a in spec["axles"] if sides_of(a)] or [0.0]))
 
 
@@ -481,6 +485,26 @@ def plan(spec: dict) -> list:
                          ratio=float(sw.get("ratio") or RATIO), name="Steering wheel"))
     if st and spec.get("rack", {}).get("parts"):
         _rack(spec, st, out, xs)
+    return _trailer_parts(spec, out)
+
+
+def _trailer_parts(spec, out: list) -> list:
+    """What only a trailer has (task 0884c): the ``dolly`` that turns with the drawbar and carries the axles it names, and the
+    landing ``legs`` that go up along ``way`` (``now`` = 1: they are drawn up)."""
+    d, legs = spec.get("dolly") or {}, spec.get("legs") or {}
+    if d.get("parts"):
+        most = float(d.get("most") or math.radians(70.0))
+        mine = {i for i in d.get("axles", ()) if 0 <= i < len(spec["axles"])}
+        for j in out:
+            n = re.match(r"\d+", j.key)
+            if not j.base and n and int(n.group()) - 1 in mine:
+                j.base = "dolly"
+        out.insert(0, Joint("dolly", "ROTATE", np.asarray(d["at"], float), Z, list(d["parts"]), limits=(-most, most), name="Drawbar"))
+    if legs.get("parts"):
+        way, now = np.asarray(legs["way"], float), float(legs.get("now") or 0.0)
+        long = float(np.linalg.norm(way))
+        out.append(Joint("legs", "SLIDE", np.asarray(legs["at"], float), unit(way), list(legs["parts"]),
+                         limits=(-now * long, (1.0 - now) * long), name="Landing legs"))
     return out
 
 
@@ -899,7 +923,7 @@ def part_lists(spec: dict) -> list:
             d = a["sides"][s]
             out.append(d["wheel"]["parts"])
             out += [d[r] for r in ROLE_KEYS if d.get(r)]
-    for k in ("steering_wheel", "rack"):
+    for k in ("steering_wheel", "rack", "dolly", "legs"):
         if (spec.get(k) or {}).get("parts"):
             out.append(spec[k]["parts"])
     return out
@@ -941,7 +965,7 @@ def problems(spec) -> list:
             out.append("frame: 16 numbers are needed")
         elif abs(np.linalg.det(np.reshape(spec["frame"], (4, 4)).astype(float))) < 1e-9:
             out.append("frame: these 16 numbers are not a place")
-    for k in ("max_steer", "crab"):
+    for k in ("max_steer", "crab", "turns_about"):
         if spec.get(k) is not None and not nums([spec[k]], 1):
             out.append(f"{k}: a number is needed")
     if not isinstance(spec.get("axles"), list) or not spec["axles"]:
@@ -984,6 +1008,11 @@ def problems(spec) -> list:
     if sw and not (isinstance(sw, dict) and ids(sw.get("parts"), some=True) and nums(sw.get("at"), 3) and
                    direction(sw.get("axis"))):
         out.append("steering_wheel: parts, at and axis are needed")
+    for k, need in (("dolly", ("at",)), ("legs", ("at", "way"))):
+        d = spec.get(k)
+        if d and not (isinstance(d, dict) and ids(d.get("parts"), some=True) and all(nums(d.get(n), 3) for n in need)
+                      and (k != "legs" or direction(d["way"]))):
+            out.append(f"{k}: parts and {' and '.join(need)} are needed")
     if "rack" in spec and not (isinstance(spec["rack"], dict) and ids(spec["rack"].get("parts", []))):
         out.append("rack: parts is needed (leave rack out when there is none)")
     return out

@@ -1782,8 +1782,8 @@ def camera_path(ctx):
 
 @line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
-           "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
-           "film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead "
+           "machine in the picture, the camera above the floor. Then each of the moves is picked by name on the built "
+           "film: the camera follows at once, without a Build. The picture tiles are there, and a move added at the playhead "
            "goes in", order=1565)
 def camera_moves_line(ctx):
     from ...blender import animation, camera_moves, tour
@@ -1818,7 +1818,41 @@ def camera_moves_line(ctx):
     scene.frame_set(animation.frame_of(a, animation.length_seconds(a)))
     bpy.ops.fresing.camera_move_add(move="CRANE_DOWN", part="")
     _check(len(a.blocks) == n + 1 and a.blocks[a.blocks_index].mv_kind == "CRANE_DOWN", "the + menu's move did not go in")
-    return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+    return note + f"; {len(cm.KINDS)} moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+
+
+@line("camera.more_moves", "Fly over, focus pull, follow and shake", "0.2.695",
+      what="The camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along with the "
+           "boom, a little late and hand-held, while that goes up: never in the crane or under the floor, no swing, sharp on the "
+           "right part. Two pictures show the change of sharpness", order=1567)
+def camera_more_moves_line(ctx):
+    from ...blender import animation, render, tour
+    from .. import core, runner
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.MORE_MOVES_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    steps_ = tour.camera_more_moves_film(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_more_moves(scene)
+    b = steps_[1]
+    frames = [animation.frame_of(a, b.start) + 1, animation.frame_of(a, animation.block_end(b)) - 1]
+    _small_output(s)
+    s.use_gpu = False
+    pics = []
+    for f in frames:
+        scene.frame_set(f)
+        path = os.path.join(ctx.work, f"focus_{f:03d}.png")
+        render.render_still(scene, s, "draft", filepath=path)
+        pics.append(runner.read_pixels(path))
+        bad = core.picture_problems(pics[-1], True)
+        _check(not bad, f"frame {f} is {'; '.join(bad)}")
+    ctx.picture_pixels(core.contact_sheet(pics, cols=2), "camera_focus_pull", "Focus pull: the trolley sharp, then the pedestal",
+                       width=760, settings=f"frames {', '.join(str(f) for f in frames)} (processor, draft)")
+    return note
 
 
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
@@ -2676,6 +2710,59 @@ def maker_crane(ctx):
     ctx.picture(path, "maker_crane", "The workshop's overhead crane over the mill (processor, draft)", model_check=False)
     return (f"{note}; added in {r['added']:.2f} s, the eaves + 1 m took it along in {followed:.2f} s; render "
             f"{info['seconds']} s")
+
+
+@line("maker.jibs", "Surroundings maker: jib and gantry cranes in the workshop", "0.2.696",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a "
+           "wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, "
+           "the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof "
+           "(processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on "
+           "two floor rails, one with a leg on the back wall's side", order=2580)
+def maker_jibs(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render, workshop_crane as WC
+    from ...core import workshop_stands as S
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_crane_place"), "the Workshop tab's Add crane has no clicks for a jib or gantry")
+    t0 = time.perf_counter()
+    got = MC.set_up_kinds(scene)
+    made = time.perf_counter() - t0
+    note = MC.check_kinds(scene)
+    names = {k: [WC.joint(scene, MC.roots(scene)[c], j).name for j in ("bridge", "trolley", "hoist")]
+             for k, (c, _lm) in got.items()}
+    at = {k: MC.roots(scene)[c].matrix_world.translation.copy() for k, (c, _lm) in got.items()}
+    e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_PILLAR"][0])
+    t0 = time.perf_counter()
+    MC.set_place(scene, e["id"], y=e["y"] + 1.0)
+    moved = time.perf_counter() - t0
+    e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_WALL"][0])
+    MC.set_place(scene, e["id"], at=e["at"] + 0.5)
+    MC.set_crane(scene, got["GANTRY"][0], 0, span=6.0)
+    bpy.context.view_layer.update()
+    for kind, far in (("JIB_PILLAR", 1.0), ("JIB_WALL", 0.5), ("GANTRY", 0.0)):
+        cid = got[kind][0]
+        root = MC.roots(scene)[cid]
+        way = (root.matrix_world.translation - at[kind]).length
+        _check(abs(way - far) < 0.01, f"the {MC.KIND_NAMES[kind].lower()} went {way:.2f} m, not {far:g} m")
+        _check([WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")] == names[kind],
+               f"the {MC.KIND_NAMES[kind].lower()} lost its joints")
+    _check(abs(WC.crane_of(MC.roots(scene)[got["GANTRY"][0]]).span - 6.0) < 1e-3, "the gantry's span did not change")
+    MC.check_kinds(scene)
+    _check(all(S.is_stand(x) for x in M.get(scene).cranes), "a crane lost its kind")
+    ctx.metric("maker_jibs.make", made, "s")
+    ctx.metric("maker_jibs.move", moved, "s")
+    _small_output(s)
+    s.use_gpu = False
+    for _c, lm in got.values():
+        next(m for m in s.lead_motions if m.name == lm.name).position = 50.0
+    scene.camera = MC.kinds_camera(scene)
+    _update()
+    path = os.path.join(ctx.work, "maker_jibs.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_jibs", "Jib and gantry cranes in a hall (processor, draft)", model_check=False)
+    return f"{note}; made in {made:.2f} s, one moved in {moved:.2f} s; render {info['seconds']} s"
 
 
 @line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",

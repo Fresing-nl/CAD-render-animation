@@ -93,6 +93,8 @@ KINDS = (
          "Real places you fetched: map, heights, land cover (task 0863b; the page that uses them comes in a later update)"),
     Kind("vehicles", "Vehicles", "Vehicles",
          "4 Motion > Vehicles on their wheels: set-ups of vehicles you saved – wheels, steering, springs, speeds (task 0847b)"),
+    Kind("ground_marks", "Styles of marks", "Styles of marks",
+         "4 Motion > Look into the ground: how the names, the scale and the depth line look (task 0869b)"),
 )
 KIND_KEYS = tuple(k.key for k in KINDS)
 BY_KEY = {k.key: k for k in KINDS}

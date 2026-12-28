@@ -34,7 +34,9 @@ SECONDS_OF = {"crane": 190}
 # each other as drawn is read there), the start and both tightest bends. The whole drives were checked by hand: 0 rows.
 PARTLY = {"Car drives an eight": ((1, 6), (152, 172), (430, 450)), "Truck drives an eight": ((1, 6), (278, 302), (740, 764)),
           # task 0879b: 37 s of film: the first pictures, before and after the turn on the spot, the pit
-          "Cable run": ((1, 6), (450, 470), (543, 551), (735, 742), (997, 1012))}
+          "Cable run": ((1, 6), (450, 470), (543, 551), (735, 742), (997, 1012)),
+          # task 0857g: every part of a rotor head moves past every other in every picture: the start and both furthest tilts
+          "Collective and cyclic": ((1, 3), (74, 77), (100, 102))}
 
 
 def partly(monkeypatch, scene, name: str) -> None:

@@ -1379,6 +1379,9 @@ def _write_one(scene, j) -> bool:
     if m.is_table:                                  # (task 0080)
         _table_driver(j.motion.driver_add(COUPLING_PATH), top.motion, m, 0.0)
         _table_driver(j.motion.driver_add(path, index), top.motion, m, BIAS)
+        if j.couple_table == "lifting:rope":        # task 0858d: a crane's drum also turns with what the winch pays out
+            from . import lifting_rope
+            lifting_rope.joint_written(scene, j)
         j.motion.update_tag()
         return True
     k, c = m.k, m.c
@@ -1824,6 +1827,14 @@ def _settle(ob, world: Matrix) -> None:
 
 @contextlib.contextmanager
 def cad_pose(scene, objs=None):
+    """The model in its CAD pose for a moment (``_cad_pose``), the rope a crane's winch pays out at sea taken in (0858d)."""
+    from . import winch_sea
+    with winch_sea.slack(scene), _cad_pose(scene, objs):
+        yield
+
+
+@contextlib.contextmanager
+def _cad_pose(scene, objs=None):
     """Temporarily put the model in its CAD pose; restore joint values and free moves after.
 
     ``objs`` (task 0488): the parts an edit touches (members, base, clicked part, the joint's motion). When their
@@ -3039,7 +3050,7 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+SPEC_TAGS = ("fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
              "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 

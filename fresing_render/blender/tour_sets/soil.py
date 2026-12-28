@@ -35,7 +35,7 @@ def build_soil(b: Build):
     _update()
 
 
-@tour_set("soil_look", "Live ground - how it looks", "test_soil.step", added="next", order=618.5)
+@tour_set("soil_look", "Live ground - how it looks", "test_soil.step", added="0.2.698", order=618.5)
 def build_soil_look(b: Build):
     """Task 0861c: clay with ground water 0.35 m down; the trencher digs, the excavator drives and leaves its prints; dust."""
     from mathutils import Matrix, Vector
@@ -114,4 +114,4 @@ stop("soil_look", MOTION, "soil_look", "Live ground: how it looks",
      "excavator each shoe of its tracks leaves its print. Ground water stands 35 cm down: there the trench is dark and shining, and "
      "what comes up from it lies wet on the heap. Dust goes with the wind while the machines work. In the box How it looks, put "
      "Dust on 0 % and pick another Soil: dry sand, gravel and mud each look different.",
-     where=places.where("FRESING_PT_soil"), animation="Dig and trench", play=True, since="next", check=_check_look, order=989.7)
+     where=places.where("FRESING_PT_soil"), animation="Dig and trench", play=True, since="0.2.698", check=_check_look, order=989.7)

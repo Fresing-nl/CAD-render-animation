@@ -12,7 +12,7 @@ ANIM = "Into the sea"
 SECONDS = 6.0
 
 
-@tour_set("wading", "Into the sea", "test_wading.step", added="next", order=268)
+@tour_set("wading", "Into the sea", "test_wading.step", added="0.2.698", order=268)
 def build_wading(b: Build):
     from .. import wading_example as X
     got = X.set_up(b.scene, seconds=SECONDS, before=0.1)
@@ -46,5 +46,5 @@ stop("into_the_sea", MOTION, "wading", "From the beach into the sea",
      "bed. What came under water is dark and shines, the tracks carry sand. In 4 Motion > Drive along a path, In the sea: the "
      "line says how deep the water gets and how much room is left under the deck. Cut the sea open here shows the tracks and the "
      "tool under water.",
-     where=places.where("FRESING_PT_drive"), animation=ANIM, play=True, since="next", check=_check_wading,
+     where=places.where("FRESING_PT_drive"), animation=ANIM, play=True, since="0.2.698", check=_check_wading,
      auto="clip", order=678)
