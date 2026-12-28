@@ -97,6 +97,7 @@ class Inlay:
         self.moving: dict = {}                     # (turnout, drive) -> dict (see ``_move``)
         self.groups, self.things, self.flats = [], [], []
         self.lines = {i: t for i, t in w.tracks.items() if "/" not in i}
+        self.marks: dict = {}
         self.boxes = {i: self._box(t) for i, t in self.lines.items()}
         for ids in self._grouped():
             self._group(ids)
@@ -109,10 +110,22 @@ class Inlay:
                 self._derailer(i, n)
 
     # ---- helpers -----------------------------------------------------------------------------------------------------
-    @staticmethod
-    def _box(t):
-        p = t.line.at(np.linspace(0.0, t.length, max(2, int(t.length / 5.0) + 2)))[0]
+    def _box(self, t):
+        m = np.linspace(0.0, t.length, max(2, int(t.length / 5.0) + 2))
+        p = t.line.at(m)[0]
+        self.marks[t.id] = m, p
         return p.min(0) - 3.0, p.max(0) + 3.0
+
+    def _piece(self, tid: str, lo, hi) -> tuple:
+        """(the stretch of a track that runs through a box, the metre where it begins), or (None, 0): places near a turnout are looked up on
+        the few metres there, not on a line of kilometres."""
+        t = self.lines[tid]
+        m, p = self.marks[tid]
+        k = np.flatnonzero(((p > lo - 9.0) & (p < hi + 9.0)).all(1))
+        if not len(k):
+            return None, 0.0
+        a, b = max(float(m[k[0]]) - 9.0, 0.0), min(float(m[k[-1]]) + 9.0, t.length)
+        return (t.line, 0.0) if t.closed or b - a > 0.7 * t.length else (t.line.part(a, b), a)
 
     def _near(self, lo, hi) -> list:
         """The tracks that run through a box."""
@@ -453,14 +466,45 @@ class Inlay:
         P0 = mid + ax * u0 + ay * v0
         I, J = np.meshgrid(np.arange(nu), np.arange(nv), indexing="ij")
         G = P0 + ax * (I * GRID)[..., None] + ay * (J * GRID)[..., None]
+        # only near a sleeper anything can lie: the rest of the square (a yard's is mostly empty) is not looked at
+        r = int(math.ceil(pad / GRID)) + 2
+        some = on.copy()
+        for axis in (0, 1):
+            q = np.cumsum(np.pad(some.astype(np.int32), [(r + 1, r) if k == axis else (0, 0) for k in (0, 1)]), axis)
+            some = np.take(q, np.arange(2 * r + 1, q.shape[axis]), axis) - np.take(q, np.arange(0, q.shape[axis] - 2 * r - 1), axis) > 0
+        X, Y = G[some].T
+        # looked up at every fourth place and straight between: a bend of 150 m strays from that by 0.2 mm
+        ci, cj = (np.arange(0, n + 7, 4) for n in (nu, nv))
+        need = np.zeros((len(ci), len(cj)), bool)
+        I4, J4 = np.nonzero(some)
+        fi, fj = I4 // 4, J4 // 4
+        for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            need[fi + a, fj + b] = True
+        CX, CY = (P0 + ax * (ci[np.nonzero(need)[0]] * GRID)[:, None] + ay * (cj[np.nonzero(need)[1]] * GRID)[:, None]).T
+        wu, wv = 0.25 * (I4 % 4), 0.25 * (J4 % 4)
+
+        def locate(ln, m0):
+            full = [np.full((nu, nv), v) for v in (0.0, 99.0, 99.0)]
+            for f, v in zip(full, ln.locate(X, Y) if ln.closed else ln.locate(CX, CY)):
+                if not ln.closed:
+                    c = np.zeros(need.shape)
+                    c[need] = v
+                    v = (c[fi, fj] * (1 - wu) + c[fi + 1, fj] * wu) * (1 - wv) + (c[fi, fj + 1] * (1 - wu) + c[fi + 1, fj + 1] * wu) * wv
+                f[some] = v
+            full[0] += m0
+            return full
+        glo, ghi = np.array([X.min(), Y.min()]), np.array([X.max(), Y.max()])
         found = {}
-        for tid in self._near(G.min((0, 1)), G.max((0, 1))):
+        for tid in self._near(glo, ghi):
             tt = self.lines[tid]
-            m, o, past = (np.asarray(q).reshape(nu, nv) for q in tt.line.locate(G[..., 0].ravel(), G[..., 1].ravel()))
+            ln, m0 = self._piece(tid, glo, ghi)
+            if ln is None:
+                continue
+            m, o, past = locate(ln, m0)
             inside = np.zeros((nu, nv), bool)
             for a, b in self.zones.get(tid, []):
                 inside |= (m >= a) & (m <= b)
-            found[tid] = tt, o, past, inside
+            found[tid] = tt, o, past, inside, m
             if any(h.id == tid for h in g["hosts"]):       # as far as a track's own bed is left out it is all here
                 on |= inside & (past < 0.02) & (np.abs(o) <= 0.5 * tt.sleeper.long)
         # how far from there (m), up to the slope's foot
@@ -485,7 +529,7 @@ class Inlay:
         Z = np.where(far <= 0, c.top - B.look_of(t.type, look.age).low, Z) - (0.0 if t.type.fastening in ("plate", "spike") else B.LOW)
         live = far < c.foot - c.end + 0.12
         # plain track goes on: there its own bays lie
-        for tid, (tt, o, past, inside) in found.items():
+        for tid, (tt, o, past, inside, _m) in found.items():
             k = B.section(tt.type)
             here = (past < 0.02) & ~inside & ~on
             if k is not None:
@@ -495,10 +539,18 @@ class Inlay:
         # the plane it is measured from: the nearest track of the group
         base, near = np.zeros((nu, nv)), np.full((nu, nv), 1e9)
         for hst in g["hosts"]:
-            m, o, past = hst.line.locate(G[..., 0].ravel(), G[..., 1].ravel())
-            q, _a, left, _u = hst.frame(m)
-            z = (q[:, 2] + left[:, 2] * np.clip(o, -3.0, 3.0)).reshape(nu, nv)
-            o = np.hypot(np.abs(np.asarray(o)), np.asarray(past)).reshape(nu, nv)
+            if hst.id in found:
+                _t, o, past, _i, m = found[hst.id]
+            elif hst.id in self.lines:
+                continue
+            else:
+                m, o, past = locate(hst.line, 0.0)
+            # its height along it, from a place every half metre
+            mm = m[some]
+            at = np.arange(float(mm.min()), float(mm.max()) + 0.5, 0.5)
+            q, _a, left, _u = hst.frame(at)
+            z = np.interp(m, at, q[:, 2]) + np.interp(m, at, left[:, 2]) * np.clip(o, -3.0, 3.0)
+            o = np.hypot(np.abs(o), past)
             wt = np.exp(-(o / 0.9) ** 2) + 1e-9            # (soft from one to the next)
             base, near = base + wt * z, (near if near.min() < 1e9 else np.zeros((nu, nv))) + wt
         H = base / near + Z
@@ -555,8 +607,11 @@ class Inlay:
     def _across(self, g, xy) -> np.ndarray:
         """How far places lie from the middle of the nearest track (for dust and oil)."""
         best = np.full(len(xy), 9.0)
-        for h in g["hosts"]:
-            _m, o, past = h.line.locate(xy[:, 0], xy[:, 1])
+        for h in g["hosts"] if len(xy) else ():
+            ln = self._piece(h.id, xy.min(0), xy.max(0))[0] if h.id in self.lines else h.line
+            if ln is None:
+                continue
+            _m, o, past = ln.locate(xy[:, 0], xy[:, 1])
             best = np.minimum(best, np.hypot(np.abs(np.asarray(o)), np.asarray(past)))
         return np.maximum(best, 0.02)
 

@@ -280,7 +280,7 @@ class Line:
         x, y = X.ravel(), Y.ravel()
         P, S = self.chords()
         if far is None or not len(x):
-            s, o, past = self._refine(nearest(P, S, x, y)[0], x, y)
+            s, o, past = self._refine(nearest(P, S, x, y, only=_may_be(P, x, y))[0], x, y)
             return s.reshape(X.shape), o.reshape(X.shape), past.reshape(X.shape)
         out = [np.full(len(x), v) for v in (0.0, np.inf, np.inf)]
         lo, hi = np.minimum(P[:-1], P[1:]), np.maximum(P[:-1], P[1:])
@@ -432,6 +432,22 @@ def nearest(P, S, x, y, block: int = 2_000_000, only=None):
         out[i:i + step] = S0[j] + t[n, j] * (S1[j] - S0[j])
         off[i:i + step] = q[n, j]
     return out, off
+
+
+def _may_be(P, x, y):
+    """The chords that can be the nearest one to some of the points (None = all): a few points lie together, a line is kilometres long. The
+    middle of the points lies ``d`` off the line and they within ``r`` of it, so none of them is further than d + r from it: a chord further
+    than d + 2 r from the middle is never the nearest. The answers are the same to the last bit."""
+    if len(P) < 60 or len(x) < 2:
+        return None
+    c = np.array([0.5 * (x.min() + x.max()), 0.5 * (y.min() + y.max())])
+    r = math.sqrt(float(((x - c[0]) ** 2 + (y - c[1]) ** 2).max()))
+    D = P[1:] - P[:-1]
+    q = c - P[:-1]
+    t = np.clip((q * D).sum(1) / (D * D).sum(1), 0.0, 1.0)
+    d = np.sqrt(((q - t[:, None] * D) ** 2).sum(1))
+    j = np.flatnonzero(d <= float(d.min()) + 2.0 * r + 1e-6)
+    return j if len(j) < 0.7 * len(d) else None
 
 
 def chain(lines) -> Line:
