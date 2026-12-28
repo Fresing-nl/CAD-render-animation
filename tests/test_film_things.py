@@ -197,6 +197,21 @@ def test_what_a_film_has_only_once_is_named(crane):
     assert S.only_once(sc, film(sc), shot) == []
 
 
+@pytest.mark.parametrize("background", ["QUAY", "DECK", "SEA"])
+def test_a_scene_names_the_water_left_out(crane, background):
+    sc, s, a = crane, crane.fresing, film(crane)
+    s.live_update = False
+    s.background = background
+    s.water_level, s.sea_depth = 0, 12
+    make_scene(sc, "First", hidden=())
+    s.water_level, s.sea_depth = -3, 30
+    shot = make_scene(sc, "Second", hidden=())
+    a.start_shot = "First"
+    left = S.scene_plan(sc, a, shot, 9.0).left
+    ok, text = S.put_scene(sc, a, "Second", 9.0)
+    assert ok and "sea state" in " ".join(left) and "sea state" in text, (left, text)
+
+
 def test_the_weather_and_the_vessel_come_along(crane):
     sc = crane
     w = sc.fresing.weather
