@@ -95,6 +95,7 @@ def legs_slide(b: Works, g, node, foot, out, dn, fz, jack):
         b.box("LEG BEAM", "body", (d - .13, d + .13), tuple(sorted((-s * .98, y - s * .05))), (z0 + .012, z1 - .012), .012, 2)
         b.beam("LEG BEAM HEAD", "body", (d, y, (z0 + z1) / 2), (d, y, (z0 + z1) / 2 + .01), .2, .2)
         jack(b, g, dn, fz, foot, .86)
+        PS.rides(b, foot, node)
     for z in ((z0 - .028, z0 - .002), (z1 + .002, z1 + .028)):
         b.box("LEG GUIDE", "body", (d - .17, d + .17), tuple(sorted((s * .55, s * .96))), z, .004)
     for q in (-.17, .15):

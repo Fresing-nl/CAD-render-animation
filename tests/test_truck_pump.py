@@ -250,3 +250,45 @@ def test_sentences_at_the_limit():
         got = [float(c) for c in re.findall(r"[\d.]+(?= m)", said)]
         assert len(got) < 2 or got[0] > got[1], said
     assert R.reach(site, (0.0, -20.0, -1e-9))
+
+
+@pytest.mark.parametrize("size,own", [(42, {}), (42, {"legs": "curve"}), (24, {"drum": "yes"})])
+def test_a_leg_moved_by_its_numbers_stands_where_it_is_drawn(size, own):
+    """Every part of a leg, moved from the road by its hinges one on the other (as the app does), comes where "legs out" draws it."""
+    road, out = (F.make(truck(size, pose=p, **own), "near") for p in ("road", "legs"))
+
+    def move(node, V):
+        h = road.doors.get(node)
+        if h is None:
+            return V
+        if h.how == "slide":
+            V = V + np.array(h.far)
+        else:
+            assert h.how == "z"
+            c, s = math.cos(math.radians(h.far)), math.sin(math.radians(h.far))
+            V = (V - h.pivot) @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1.0]]) + h.pivot
+        return move(h.on, V) if h.on else V
+    nodes = sorted({p.node for p in road.parts if p.node.startswith("outrigger")})
+    assert any("jack" in n for n in nodes)
+    for n in nodes:
+        a, b = (np.concatenate([p.V for p in m.parts if p.node == n and p.name != "TIMBER"]) for m in (road, out))
+        a = move(n, a)
+        assert np.abs(a.min(0) - b.min(0)).max() < .01 and np.abs(a.max(0) - b.max(0)).max() < .01, (n, a.min(0) - b.min(0), a.max(0) - b.max(0))
+
+
+def test_the_hose_does_not_jump_over_a_wall_between_two_steps():
+    """60 m: the hose's end moves 1.5 m in a step of 3 degrees; a wall is 35 cm thick (found by the independent tester)."""
+    st = R.Site(60, "both", "swing", out=("front.L", "rear.L"), wall=(6.703976910442286, 11.938787108230619, -64.6170455221597), roof=(16.64611448863834, 4.398397347791697, -69.49582947081757), hose=2.0, frame_z=1.06)
+    a, b = R.Pose(-55.2, (94.6, 175.8, 99.8, 179.4, 66.9, 213.3), 2.0), R.Pose(-55.2, (94.7, 175.8, 97.6, 179.5, 64.0, 214.2), 2.0)
+    assert R.clear(st, a) == R.clear(st, b) == "" and not R._good(st, [a, b]) and not R._good(st, [b], a)
+    st, seen = R.Site(60, "roll", "swing", wall=(11.5, 6.4, 90.0), hose=3.0), 0
+    at = R.Pose(0.0, (0.0,) * st.arm.n, 0.0)
+    for _word, part in R.unfold(st, R.reach(st, (0.0, -27.0, 1.3))):
+        for p in part:                                                          # ten places between every two
+            u, v = np.array([at.turn, *at.q]), np.array([p.turn, *p.q])
+            for t in np.linspace(0, 1, 11)[1:-1]:
+                w = u + (v - u) * t
+                assert R.clear(st, R.Pose(float(w[0]), tuple(float(c) for c in w[1:]), p.hose)) == ""
+                seen += 1
+            at = p
+    assert seen > 1000

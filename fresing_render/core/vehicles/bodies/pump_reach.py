@@ -374,20 +374,49 @@ def _between(p: Pose, q: Pose, step=3.0) -> list:
     return [Pose(float(c[0]), tuple(float(x) for x in c[1:]), q.hose) for c in (a + (b - a) * np.arange(1, m + 1)[:, None] / m)]
 
 
-def _good(site, poses, least=0.0) -> bool:
-    """Is every one of these clear? Those at one turn together."""
-    i = 0
+def _airs(site, poses):
+    """The least air round each of these (m,), those at one turn worked out together; None when one of them touches itself or points where it may not."""
+    out, i = [], 0
     while i < len(poses):
         j = i
         while j < len(poses) and abs(poses[j].turn - poses[i].turn) < 1e-9:
             j += 1
         if allowed(site, poses[i].turn):
-            return False
+            return None
         around, own, _ = air(site, poses[i].turn, [p.q for p in poses[i:j]], poses[i].hose)
-        if around.min() < least or own.min() < CLOSE - 1e-9:
-            return False
+        if around.min() < 0.0 or own.min() < CLOSE - 1e-9:
+            return None
+        out.append(around)
         i = j
-    return True
+    return np.concatenate(out)
+
+
+def _moves(site, poses):
+    """How far the point of the arm that moves most goes from each of these to the next, at most (m - 1,)."""
+    a, J = site.arm, site.arm.frames(np.array([p.q for p in poses]))[0]
+    J = np.concatenate([J, swivel(a, J)[:, None]], 1)
+    turn = np.radians(np.abs(np.diff([p.turn for p in poses])))
+    return (np.hypot(*np.moveaxis(np.diff(J, axis=0), -1, 0)) + (np.abs(J[1:, :, 0]) + 1.0) * turn[:, None]).max(1)
+
+
+STRIDE = .30                                                                    # less than a wall is thick: nothing is stepped over
+
+
+def _good(site, poses, start=None) -> bool:
+    """Is every one of these clear, and all between them (from ``start`` on)? Where something is nearer than a step is long, it looks in between."""
+    if (got := _airs(site, poses)) is None:
+        return False
+    if start is not None:
+        poses, got = [Pose(start.turn, start.q, poses[0].hose), *poses], np.concatenate([[0.0], got])
+    if len(poses) < 2:
+        return True
+    more = []
+    for p, q, g, m in zip(poses, poses[1:], got[:-1] + got[1:], _moves(site, poses)):
+        if m > STRIDE and g < m:
+            k = math.ceil(m / STRIDE)
+            u, v = np.array([p.turn, *p.q]), np.array([q.turn, *q.q])
+            more += [Pose(float(c[0]), tuple(float(x) for x in c[1:]), q.hose) for c in u + (v - u) * np.arange(1, k)[:, None] / k]
+    return not more or _airs(site, more) is not None
 
 
 def ways(site: Site, goal: Pose):
@@ -432,7 +461,7 @@ def unfold(site: Site, goal: Pose, step=3.0) -> list:
             part = _between(at, p, step)
             if p is not goal:                                                   # the hose is tied to the last section until the arm is open
                 part = [Pose(q.turn, q.q, 0.0) for q in part]
-            if not _good(site, part):
+            if not _good(site, part, at):
                 ok = False
                 break
             out.append((word, part))

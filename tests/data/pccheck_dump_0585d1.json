@@ -6926,6 +6926,22 @@
    "code": "fb9a9381cbac5f60"
   },
   {
+   "id": "scene.pump_reach",
+   "title": "Concrete pump: its hose goes to the 3D cursor, too far is said",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A truck with the 24 m concrete pump is put down, Reach there brings its hose to the 3D cursor; a place too far away is refused in a sentence and changes nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_pump_reach",
+   "code": "218a7f4e61a7788d"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -8743,6 +8759,7 @@
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
+  "scene_pump_reach",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9266,7 +9283,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.pump_reach"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9910,7 +9928,8 @@
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
-    "scene.vehicles"
+    "scene.vehicles",
+    "scene.pump_reach"
    ],
    "heavy": [
     "heavy.scene",
@@ -10727,7 +10746,8 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
-   "scene.vehicles"
+   "scene.vehicles",
+   "scene.pump_reach"
   ]
  }
 }

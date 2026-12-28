@@ -36,10 +36,10 @@ def _box(key, level):
 
 
 def _slices(p) -> list:
-    """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up): one box round all of it
-    would fill the air under it."""
+    """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up) or bends up and down
+    (a concrete pump's pipe): one box round all of it would fill the air under it."""
     size = np.ptp(p.V, axis=0)
-    if size[0] < .5 or size[2] < 1.5:
+    if size[0] < .5 or size[2] < .9:
         return [p.V]
     A = p.V[p.T]
     E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]])

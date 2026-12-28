@@ -237,6 +237,8 @@ def box_leg(b, g, hf, foot, side, out, dn, fz):
             b.sheet("LEG BEAM HEAD", "body", [(d0 - .045, y - .11), (d0 - .045, y + .11), (g.jack[0] + .06, jy + .075), (g.jack[0] + .06, jy - .075)] if s > 0 else
                     [(d0 - .045, y + .11), (d0 - .045, y - .11), (g.jack[0] + .06, jy - .075), (g.jack[0] + .06, jy + .075)], "top", z0 + .06, z1 - .06)
             jack(b, g, dn, fz, foot)
+            PS.rides(b, foot, "outrigger_beam_2" + side)
+        PS.rides(b, "outrigger_beam_2" + side, "outrigger_beam_1" + side)
 
 
 def knuckle(h, y, s, way):

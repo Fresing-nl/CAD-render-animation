@@ -160,3 +160,8 @@ def truck(size, fold, make="swing", out=("front.L", "front.R", "rear.L", "rear.R
             a = np.array(g.hinge if g.kind == "swing" else g.jack)
             got.append(bar("leg", a, g.foot, .24, JACK))
     return got
+
+
+def rides(b, node, on):
+    """What sits in something that slides goes along with that (``Works.move`` says so by itself only for what turns)."""
+    b.doors[node] = replace(b.doors[node], on=on)
