@@ -62,7 +62,7 @@ def excavator(folder):
         'The viewer ticks each part, writes remarks and copies the picks.">', 1)
 
 
-STRIPED = ("Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides: SMOOTH "
+STRIPED = ("Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides, tank and tool box: 0 faults in the check, seen close. "
            "Uneven on purpose: weld beads, the bucket's strips, grip plates, tracks, bolts and hoses; rubber seals and rims a few mm wide are drawn in few steps.")
 LINKS = [("Kaiser SX, photo", "https://commons.wikimedia.org/wiki/File:Schreitbagger_Kaiser_SX_-_3.jpg", " – walking excavator, the legs"), ("Menzi Muck A91, photo", "https://commons.wikimedia.org/wiki/File:Schreitbagger_MM_A91.jpg", " – walking excavator, the legs"),
          ("Menzi Muck M5x", "https://menzimuck.com/en/product/walking-excavator/menzi-muck-m5x/", " – walking excavator"),
