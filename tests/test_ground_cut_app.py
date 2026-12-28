@@ -209,6 +209,50 @@ def test_live_ground_without_a_gap(sc):
             assert b[0] - a[-1] < 0.06, f
 
 
+@pytest.mark.parametrize("floor", ("terrain", "ocean floor"))
+def test_what_lies_loose_goes_with_the_ground(sc, floor):
+    """Task 0861c: the crumbs of the live ground, and the shells and stones of the detailed ocean floor, do not hang in the
+    air over the opening."""
+    if floor == "ocean floor":
+        fs = sc.fresing
+        fs.background, fs.sea_depth, fs.sea_cutaway = "SEA", 9.0, True
+        fs.sea_floor, fs.sea_floor_kind, fs.sea_floor_much = True, "GRAVEL", 0.8
+        for _ in range(2):
+            world.apply(sc, fs)
+            bpy.context.view_layer.update()
+            fs.water_level += 9.0 - surroundings.waterline(sc)
+        world.apply(sc, fs)
+    X.add_joints(sc)
+    ops_soil.tick(sc, [named(sc, "TRACK L"), named(sc, "TRACK R")], press=True)
+    ops_soil.tick(sc, [named(sc, "CHAIN")])
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(50)
+    n, line = numbers(sc), C._PLANS[sc.session_uid].line
+    loose = [ob for ob, how in C.surfaces(sc) if how == "PIECES"]
+    loose = [ob for ob in loose if len(ob.modifiers)]                 # (no ocean floor: its finds are an empty object)
+    assert loose and all(ob.modifiers[-1].name == D.MOD for ob in loose), [(ob.name, [m.name for m in ob.modifiers]) for ob in loose]
+    for g in [n for g in bpy.data.node_groups for n in g.nodes if n.bl_idname == "GeometryNodeIsViewport"]:
+        flag = g.id_data.nodes.new("FunctionNodeInputBool")           # (the floor's trees draw what a render sees)
+        flag.boolean = False
+        for to in [k.to_socket for k in g.outputs[0].links]:
+            g.id_data.links.new(flag.outputs[0], to)
+    was = [ob.hide_viewport for ob in loose]
+    for ob in loose:
+        ob.hide_viewport = False                                      # (some are shown in renders only)
+    seen, over = {}, []
+    for i in bpy.context.evaluated_depsgraph_get().object_instances:
+        if not i.is_instance or i.parent is None or i.parent.original not in loose:
+            continue
+        seen[i.parent.name] = seen.get(i.parent.name, 0) + 1
+        s, u = line.to_su(np.array(i.matrix_world.translation[:2])[None])[0]
+        if n["s0"] + 0.02 < s < n["s1"] - 0.02 and n["back"] + 0.02 < u < n["front"] - 0.02:
+            over.append((i.parent.name, round(float(s), 2), round(float(u), 2)))
+    for ob, hidden in zip(loose, was):
+        ob.hide_viewport = hidden
+    assert len(seen) == (3 if floor == "ocean floor" else 1) and min(seen.values()) > 5 and not over, (seen, len(over), over[:4])
+
+
 def test_the_depth_line_follows(sc):
     """The number is the depth: a cable 0.3 m higher makes it 0.3 m less."""
     X.add_joints(sc)
@@ -410,11 +454,20 @@ def test_plants_on_the_opening_go(sc):
     dg = bpy.context.evaluated_depsgraph_get()
     n = numbers(sc)
     line = C._PLANS[sc.session_uid].line
+    left = 0
     for i in dg.object_instances:                                             # (nothing grows in the air over the pit)
         if not i.is_instance or i.parent is None or i.parent.original not in obs:
             continue
         s, u = line.to_su(np.array(i.matrix_world.translation[:2])[None])[0]
         assert not (n["s0"] + 0.02 < s < n["s1"] - 0.02 and n["back"] + 0.02 < u < n["front"] - 0.02)
+        left += 1
+    for ob in obs:
+        if ob.modifiers.get(D.MOD):
+            ob.modifiers[D.MOD].show_viewport = False
+    bpy.context.view_layer.update()
+    n_all = sum(i.is_instance and i.parent is not None and i.parent.original in obs
+                for i in bpy.context.evaluated_depsgraph_get().object_instances)
+    assert 0.5 * n_all < left <= n_all, (left, n_all)                          # (task 0861c: and the others are still there)
 
 
 def bare_edge(sc, tol=2e-3) -> list:

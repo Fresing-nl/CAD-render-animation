@@ -576,12 +576,15 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "motion.test_drive",
 "motion.trailer",
 "motion.trailer_back_in",
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -954,12 +957,15 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "motion.test_drive",
 "motion.trailer",
 "motion.trailer_back_in",
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1101,12 +1107,15 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "motion.test_drive",
 "motion.trailer",
 "motion.trailer_back_in",
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -11514,6 +11523,30 @@
 "short": "Drive takes"
 },
 {
+"id": "motion.soil_look",
+"title": "How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "dust",
+"guide": "live-ground-look",
+"tour": [
+"soil_look"
+],
+"pccheck": [
+"motion.soil_look"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground look"
+},
+{
 "id": "motion.drive_device",
 "title": "Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > Controllers",
 "family": "motion",
@@ -11665,6 +11698,58 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Ground marks"
+},
+{
+"id": "motion.wading",
+"title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_deck",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key wet marks, foam and waves round every leg by hand, and measure the water along the way"
+],
+"headline": true,
+"short": "Into the sea"
+},
+{
+"id": "motion.wading_cut",
+"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_cut",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea-cut",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cut the sea open"
 },
 {
 "id": "view.measure",
