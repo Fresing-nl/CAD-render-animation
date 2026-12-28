@@ -2,6 +2,8 @@
 
 **Owner, 28 Dec 2026:** the second AI also looks at the video clips, next to him. **Its review is advice: only the owner gives the OK.** `AGENTS.md` holds as well (reviewer, no code); this file adds one kind of file it may write.
 
+**Order (owner, 28 Dec, 22:3x: "Can we use ChatGPT first?"):** the worker puts the clip **on its branch** (`tasks/NNNN/clip.mp4`) → this review → the lead checks its points on the pictures and writes the right ones for the worker → the worker mends → the owner looks once, at the end.
+
 ## How
 
 1. The owner names the task and the clip ("review the clip of task NNNN"). Read the task's brief: what the clip has to show, and the owner's remarks on an earlier round.
@@ -30,4 +32,4 @@
 ## What I could not judge
 ```
 
-At most ten rows, the worst first, plain words. The lead reads it and passes on to the worker only what the owner agrees with.
+At most ten rows, the worst first, plain words. The lead passes on to the worker what he finds confirmed on the pictures.
