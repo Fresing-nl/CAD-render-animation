@@ -16,6 +16,10 @@
 
 - **0878a · Numbered textures can lose their numbers.** In one sequence give `Sender.gather({})` two files named `"é"*98 + "0001.png"` and the same ending in `0002.png`. Both 204-byte names fit on disk. `fresing_render/server/sender.py:245–247` calls `parts.py:142–149` which keeps the first 196 bytes and the extension. Both destinations became the same. With a run ID set, `check_manifest` (lines 217–222) returned “a file name the server does not take”. Ten é’s passed. The job cannot start.
 
+- **0856g · The music preview promises more than will play.** In `test_film_things.media` use the 6 s film with no cards. Add the 4 s track at 1 s. Move it right by 4 s with `drag(sc, "Music", 4.0)`. The ghost shows 5–9 s. Finish and read `extras(sc)["Music"]` again. It shows 5–6 s. `blender/film_extras.py:327–336` carries over the old length while lines 115–119 cap the result at the film end.
+
+- **0856g / 0866d · A scene drop silently leaves the water behind.** In `test_film_things` set live update off. Use `make_scene(..., hidden=())` twice on QUAY, first with water level 0 m and depth 12 m, then −3 m and 30 m. Set the first as the start and drop the second at 9 s. `scene_plan(...).left` was empty and `put_scene` named only pose and camera. Same on DECK. On SEA the same drop correctly warned about sea state. One sea per film is intended. The missing warning is the fault. `blender/scene_keys.py:371–391` checks only SEA while `core/surroundings.py:76` includes all three.
+
 ## Coverage so far
 
 Linux, temporary files and the real sender and manifest check. No render needed for this refusal.
@@ -30,3 +34,5 @@ Linux, temporary files and the real sender and manifest check. No render needed 
 | Keep Follow warnings per film and step | blender/camera_moves.py, test_camera_move_step_b.py | S |
 | Recalculate real speed for a replacement in the ghost and Build | blender/key_states.py, blender/real_speed.py, test_add_drag.py | M |
 | Keep sequence numbers when shortening names | server/parts.py, server/sender.py, test_render_server.py | S |
+| Clip the music preview at the film end | blender/film_extras.py, test_film_things.py | S |
+| Warn about omitted water settings on deck and quay | blender/scene_keys.py, test_film_things.py | S |
