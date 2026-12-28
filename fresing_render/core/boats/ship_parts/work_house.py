@@ -106,8 +106,12 @@ def _block(v, D, parts, many):
         parts += S.pipes([(x, s * (w + .09), .1), (x, s * (w + .09), zf - .5)], .06, 3, .2, "upper", (-1, 0, 0)) + S.cabinet((step + 1.2, s * w, .9), (.8, .25, .9), 90 * s) + S.cabinet((l, s * .30 * w, .9), (.7, .25, 1.0), 0, "red" if s > 0 else "white")
         parts += F.lifebuoy((step + 2.6, s * w, 1.45), (0, s, 0)) + F.lifebuoy((l, s * .5 * w, 1.45), (1, 0, 0))
         parts += [PL.slab("WALL LAMP", "white", l, l + .16, s * y * w - .16, s * y * w + .16, 2.5, 2.64, 0) for y in (.2, .62)]
-    # at the back: landings with stairs from floor to floor, pipes, a trunk
-    for q in range(1, int(v.floors) - 1):
+    landings(l, b, int(v.floors), t, parts, many)
+
+
+def landings(l, b, floors, t, parts, many):
+    """On a house's back wall (x = -l, half breadth b): landings with stairs from floor to floor, pipes, a trunk."""
+    for q in range(1, floors - 1):
         z = q * FLOOR
         y0, y1 = -.30 * b, .62 * b
         parts += S.deck_plate([(-l - 1.5, y0), (-l, y0), (-l, y1), (-l - 1.5, y1)], z, .10)
