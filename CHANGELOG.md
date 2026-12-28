@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.700 – 28 Dec 2026 – Padeye and sling round a part: the card (task 0656b)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a new card **Padeye + sling round a part** – a chain with a shackle for a padeye and a web sling for the plain end, on one hook. Click the padeye's hole, then the pipe.
+- **User guide** and **test tour**: how a lift point and a sling round a part hang together, to one hook or under a spreader beam, with a picture.
+
 ## 0.2.699 – 28 Dec 2026 – A helicopter's swashplate from five clicks (task 0857g)
 
 - **4 Motion > Swashplates**, new: click the housing, the mast, both rings and one blade. The app finds the ball, the cylinders, the pitch

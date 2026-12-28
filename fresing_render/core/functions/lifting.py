@@ -112,6 +112,11 @@ fn(id="lifting.wrap_across", order=1824, short="Two padeyes", title="One sling u
    panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-across",
    tour=("lifting_wrap_across",), pccheck=("lifting.wrap_across",), since="0.2.620", workspaces=_LIFT)   # task 0655e
 
+fn(id="lifting.wrap_mixed", order=1824.5, short="Padeye + sling", title="Lift points and slings round a part in one set: a "
+   "chain with a shackle on a padeye and a sling round a pipe, to one hook or under a spreader", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-mixed",
+   tour=("lifting_mixed", "lifting_mixed_beam"), pccheck=("lifting.mixed",), since="0.2.700", workspaces=_LIFT)   # tasks 0656a, b
+
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",

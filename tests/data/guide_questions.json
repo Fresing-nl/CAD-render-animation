@@ -175,6 +175,7 @@
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],
  ["one sling under a beam with its ends on two padeyes", ["lifting-wrap-across"]],
+["a chain on a padeye and a strap round the pipe at the other end", ["lifting-wrap-mixed"]],
  ["set our company's own sling colour code", ["lifting-sling-table"]],
  ["dark mode", ["look"]],
  ["light theme", ["look"]],

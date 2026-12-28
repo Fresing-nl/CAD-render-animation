@@ -408,8 +408,7 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
 <img src="img/gear_wrap_crop.jpg" alt="A pipe hung on two green round slings, each choked once round it">
 
 After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
-is amber ("pick the spot again"), a part that left the model red. One set may also have both: lifting points on
-one side and slings round a part on the other, to one hook or under one spreader. Slings round a part may also hang from a spreader's padeyes (next section).
+is amber ("pick the spot again"), a part that left the model red. Slings round a part may also hang from a spreader's padeyes (next section).
 
 <a id="lifting-wrap-spreader"></a>
 #### Slings round a part from a spreader
@@ -430,6 +429,30 @@ A long beam hung by two slings round it from a spreader beam hangs level and is 
 4. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the beam on the crane by the spreader: the spreader, its top legs and the link ride on the hook, and Rigging adds the
    spreader's C4 row (the load and the slings under it against its WLL) and the top legs' row. **Above the load**
    leaves room for the slings and the spreader over them.
+
+<a id="lifting-wrap-mixed"></a>
+#### A padeye and a sling round a part
+
+<img src="img/gear_wrap_mixed.png" alt="The Lifting gear window with the card Padeye + sling round a part: on the canvas a crane hook, a master link, a web sling ending in 'A · choke' and a chain with a shackle ending in lift point 1; on the right a pipe spool with a padeye, the chain going to the padeye and the sling choked round the pipe">
+
+A spool or a pipe section often has a padeye on one end and nothing on the other. One set can hold both: a chain with a
+shackle on the padeye, and a sling round the plain end.
+
+1. **Start from the card** *Padeye + sling round a part*: a crane hook, a master link, a web sling (2 t, 5 m, choked, with
+   pads) ending in **Round a part**, and a 10 mm chain with a 3.25 t shackle ending in **lift point 1**. (Or add what is
+   missing on the canvas yourself.) To hang both from a spreader instead, start from *Beam + 2 slings round a part*, take
+   one sling off (select it and its end, X) and hang the chain, the shackle and a lift point under that padeye.
+2. **Click the padeye's hole** in the load's view, then **click the pipe** where the sling goes. A click on a round hole
+   takes the next lift point; a click anywhere else takes the next sling. To say which one, select its node on the canvas
+   first.
+3. **Put on the load** draws both. It shortens the chain, in whole links, until the load hangs level, and writes that
+   length into Rigging. The sling keeps its own length.
+4. **Hang on the hook** hangs it. Rigging says "1 lift point + 1 sling" and checks both: a row for the lift points and one
+   for the slings.
+
+**A load that hangs tilted is allowed.** A strap on a padeye cannot be shortened, nor can a chain that is already too
+short: more than 1° off level is amber, with the length that would level it (for example "hangs 6° off level – a sling
+of 1.85 m on point 1 would level it"), in the window, in Rigging and on the plan sheet.
 
 <a id="lifting-wrap-across"></a>
 #### One sling across two padeyes

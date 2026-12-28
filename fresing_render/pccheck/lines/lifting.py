@@ -469,6 +469,42 @@ def lifting_wrap_across(ctx):
     return msg
 
 
+@line("lifting.mixed", "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10", "0.2.700",
+      what="Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's "
+           "spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the "
+           "same under the built-in spreader beam SB-10 (the card 'Beam + 2 slings round a part' with sling B taken off "
+           "and a chain added): the spool level (< 1°), the padeye's leg and the sling in the hang, no red check; a small "
+           "picture of the first (processor, draft)", order=249)
+def lifting_mixed(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting
+    from ...blender.tour_sets import lifting_mixed as TM
+    from ..checks import _cpu_still, _small_output
+
+    def hung(beam: bool):
+        scene = ctx.fresh(os.path.join(DATA, "test_mixed.step"))
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TM.WRAP_CRANE), (*TM.WRAP_CRANE_AT, 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        lifting._update()
+        t0 = time.time()
+        _ld, put = TM.set_up_example(scene, c, beam=beam)
+        t_all = time.time() - t0
+        _check(not put.blocked, "Put on the load was stopped by a red check")
+        _check(put.rating.rating > 0, "Put on the load gave no rating")
+        return scene, TM._check_hung(scene, beam), t_all
+
+    scene, msg, t_hook = hung(False)
+    _small_output(scene.fresing)
+    scene.camera = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check mixed", points=TM._points(scene))
+    _cpu_still(ctx, scene, "lifting_mixed", "A spool on a chain at its padeye and a sling round its pipe, on the AT-40's hook (processor, draft)")
+    _scene, _msg, t_beam = hung(True)
+    ctx.metric("card to hung on one hook (2 clicks)", round(t_hook, 2), "s")
+    ctx.metric("card to hung under the beam", round(t_beam, 2), "s")
+    return msg
+
+
 @line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
       what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
            "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "
