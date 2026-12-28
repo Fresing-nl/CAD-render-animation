@@ -163,17 +163,21 @@ def strap(name, mat, sec, x, w, t=.004, axis="x") -> Part:
     return loft(name, mat, [(x - w / 2, c), (x - w / 2, o), (x + w / 2, o), (x + w / 2, c)], axis, 30, caps=False)
 
 
-def bellows(z0, z1, at, r=.14, n=22, near=True, node="body") -> list:
-    """An air spring between ``z0`` (its piston's foot) and ``z1`` (the plate under the frame)."""
+def bellows(z0, z1, at, r=.14, n=22, near=True, node="body", high="") -> list:
+    """An air spring between ``z0`` (its piston's foot) and ``z1`` (the plate under the frame). ``high`` = what its bag and plate move with
+    when that is not ``node``: the piston then reaches up into the bag, so it can go in and out of it."""
     h, x, y = z1 - z0, at[0], at[1]
     p = .36 * h
     prof = [(0, h), (r * .80, h), (r * .82, h - .008), (r * .90, h - .012), (r * .99, h - .035), (r, h * .72), (r * 1.01, h * .52), (r * .985, h * .40), (r * .92, h * .325), (r * .80, h * .30), (r * .70, h * .33), (r * .66, h * .38)]
     foot = [(r * .655, h * .42), (r * .67, p * .8), (r * .72, .02), (r * .74, .006), (r * .74, 0), (0, 0)]
+    if high:
+        foot = [(0, h * .80), (r * .60, h * .80), (r * .64, h * .76), *foot[1:]]
     if plain():
         prof, foot, n = fewer(prof, .008), fewer(foot, .010), min(n, 10)
-    out = [revolve("AIR SPRING", "rubber", prof, n, "z", 32, node), revolve("AIR SPRING FOOT", "black", foot, n, "z", 32, node)]
+    top = high or node
+    out = [revolve("AIR SPRING", "rubber", prof, n, "z", 32, top), revolve("AIR SPRING FOOT", "black", foot, n, "z", 32, node)]
     if near:
-        out.append(revolve("AIR SPRING PLATE", "chassis", [(0, h + .010), (r * .86, h + .010), (r * .88, h + .006), (r * .88, h), (0, h)], n, "z", 32, node))
+        out.append(revolve("AIR SPRING PLATE", "chassis", [(0, h + .010), (r * .86, h + .010), (r * .88, h + .006), (r * .88, h), (0, h)], n, "z", 32, top))
     return [q.moved(t=(x, y, z0)) for q in out]
 
 

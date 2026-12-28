@@ -190,6 +190,31 @@ def hub(style, k, y, dish, mat, n, close, caps) -> list:
     return out
 
 
+def planet_hub(k, y, dish, n, close) -> list:
+    """The hub of an axle with hub reduction: a drum as wide as the disc's hole, its cover bolted on, bulging over the planet gears, with the oil plugs."""
+    r, L = .1375 * k, .150 if dish else .070                          # L: to the joint between drum and cover
+    e = L + (.052 if dish else .046)                                  # … and to the end
+    drum = [(r, y - .03), (r, y + L - .016), (r + .006, y + L - .012) if dish else (r, y + L - .012), (r + .006, y + L) if dish else (r, y + L), (r - .010, y + L)]
+    lid = [(r + .004 if dish else r - .002, y + L), (r + .004 if dish else r - .002, y + L + .012), (r * .86, y + L + .014), (r * .80, y + L + .020), (r * .72, y + e - .010), (r * .60, y + e - .002), (r * .34, y + e), (r * .30, y + e + .006), (0, y + e + .006)]
+    if not close:
+        drum, lid = [drum[0], drum[-2]], [lid[1], lid[3], lid[5], lid[-1]]
+    out = [revolve("HUB REDUCTION", "castiron", [*lid[::-1], *drum[::-1]], n, angle=32)]
+    if close:
+        out += [turns(S.bolts("HUB REDUCTION BOLT", "steel", [(r * .915, y + L + .013, 0)], (0, 1, 0), .015, .010), 16),
+                turns(S.turned("HUB REDUCTION BOSS", "castiron", [(.026, 0), (.022, .009), (0, .010)], (r * .53, y + e - .006, 0), (r * .53, 9, 0), 14), 4, math.pi / 4),   # one over each planet's pin
+                S.turned("OIL PLUG", "steel", [(.013, 0), (.013, .010), (0, .010)], (r * .62, y + e - .006, .006), (r * .62, 9, .006), 6), S.turned("OIL PLUG", "steel", [(.013, 0), (.013, .010), (0, .010)], (0, y + e + .004, 0), (0, 9, 0), 6)]
+    return out
+
+
+def motor_hub(k, y, n, close) -> list:
+    """The hub over an oil motor: a flat round cover, wider than a bearing cap, bolted on."""
+    r = .1375 * k
+    out = [revolve("HUB MOTOR", "castiron", [(0, y + .062), (r * .30, y + .062), (r * .34, y + .056), (r * .70, y + .052), (r * .76, y + .044), (r * .78, y + .022), (r, y + .018), (r, y - .03)] if close else [(0, y + .058), (r * .72, y + .052), (r * .78, y + .020), (r, y + .018), (r, y - .03)], n, angle=32)]
+    if close:
+        out += [turns(S.bolts("HUB MOTOR BOLT", "steel", [(r * .89, y + .018, 0)], (0, 1, 0), .017, .011), 12), turns(S.bolts("HUB MOTOR BOLT", "steel", [(r * .55, y + .053, 0)], (0, 1, 0), .012, .007), 6)]
+    return out
+
+
 def cover(rim, b, near, close, k) -> list:
     """A smooth lid over the whole wheel, 1.5 mm, held by eight clips, with a small window for the valve."""
     n = 40 if close else 24
@@ -209,7 +234,7 @@ def wheel(v):
     near, close = v.near, v.close
     rim, w, style, dish, k = v.rim_r, v.tyre_w, v.rim, v.twin, v.rim_r / .2858
     b, mat, n = w / 2 * .82, PAINT.get(style, "rim"), v.pick(40, 20, 8)
-    lid = style == "cover" and not dish                               # (over the dish of a twin wheel no smooth lid fits)
+    lid = style == "cover" and not dish and not v.hub_drive           # (over the dish of a twin wheel no smooth lid fits, nor over gears or a motor in the hub)
     out = tyre(v, v.driven)
     if not near:
         y = b - .15 if dish else b - .01
@@ -222,7 +247,9 @@ def wheel(v):
     if lid:
         out += cover(rim, b, near, close, k)
     else:
-        out += hub(style, k, y, dish, mat, 28 if close else 10, close, caps) + nut_ring(k, y, "steel", close, caps)
+        n = 28 if close else 10
+        out += planet_hub(k, y, dish, n, close) if v.hub_drive == "planets" else motor_hub(k, y, n, close) if v.hub_drive == "motor" else hub(style, k, y, dish, mat, n, close, caps)
+        out += nut_ring(k, y, "steel", close, caps)
         if v.hubs == "pointers" and close or v.hubs == "pointers" and near:
             out += pointers(k, y + .004)
         if close:                                                     # the valve through one of the holes
@@ -241,4 +268,4 @@ def wheel(v):
     return Model(out)
 
 
-MODULE = Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin", "driven", "hubs"))
+MODULE = Shape("wheel", "Wheel", wheel, version=2, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin", "driven", "hubs", "hub_drive"))

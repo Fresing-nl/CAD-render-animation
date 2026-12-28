@@ -39,6 +39,15 @@ ALLOWED = {2: 18.0, 3: 26.0, 4: 32.0}   # tonnes by the number of axles (Directi
 FIVE = 50.0                             # tonnes of one truck in the Netherlands (RDW, page 7): the directive says nothing about five axles. It is less when
 ONE, THREE = 10.0, {True: 27.0, False: 24.0}     # its axles may not carry it: tonnes on one axle not driven; on three close ones, two driven, with twin tyres or without (pages 8, 9)
 
+FRONT_ROOM = .12                        # metres a frame stands higher over a driven front axle: its differential clears the oil pan
+BOX = (-.80, .60, .305)                 # a transfer box behind a second front axle: its front from the axle's middle, how low its way out lies under the frame's edge, how long it is
+
+
+def level(kind: str) -> bool:
+    """Springs that keep the frame at its height, whatever the load."""
+    return kind in ("air", "air_two", "independent", "hydraulic")
+
+
 @dataclass
 class Put:
     """A thing in its place."""
@@ -82,7 +91,8 @@ class Layout:
         self.axles = F.module("axles", self.one("axles")) or F.modules("axles")[0]
         self.tractor = "fifth" in self.body.gives
         self.wheels()
-        self.seam = self.cab.seam(self.cab_values())
+        seam = self.cab.seam(self.cab_values())
+        self.seam = self.cab.seam(self.cab_values()) if self.stands(seam) else seam
         self.drop = self.frame_z - self.seam.frame                   # the cab stands with the frame
         self.nose = self.seam.front                                    # the frame does not get longer with another bumper
         self.parts = SL.Fits(self, self.cab, self.cab_values(), F.SHELF)       # what stands in the cab's slots
@@ -130,9 +140,9 @@ class Layout:
         c = self.cab
         if not c.tyre[0] <= r <= c.tyre[1]:
             self.clash(f"{self.one('tyre')} tyres are too {'large' if r > c.tyre[1] else 'small'} for the wheel arches of this cab", "tyre", "cab")
-        for low, want in (("low", "air"),):
-            if self.one("height") == low and self.one("springs") != want:
-                self.clash("A low frame needs air springs", "height", "springs")
+        rear, front = self.one("springs"), self.one("springs_front")
+        if self.one("height") == "low" and not (level(rear) and (front == "auto" or level(front))):
+            self.clash("A low frame needs air springs", "height", "springs", "springs_front")
         if self.axles.front_driven and self.one("height") == "low":
             self.clash("A driven front axle does not fit under a low frame", "height", "axles")
         self.kind = {"twin": (2 * w + .03, True, w), "single": (w, False, w), "wide": (.385, False, .385)}[self.one("twins")]
@@ -141,10 +151,88 @@ class Layout:
         if self.one("twins") == "single" and self.axles.count > 1 and w < .28 and self.axles.count > 2:
             self.clash("Single tyres this small do not carry more than two axles' load", "twins", "tyre", "axles")
 
+    # ------------------------------------------------------------------ what the axles hang on, what drives them (task 0896b)
+    def spring(self, k: int) -> str:
+        """What axle ``k`` hangs on, of ``chassis/springs.KINDS``."""
+        n, rear = len(self.axles.front), self.one("springs")
+        if k < n:
+            f = self.one("springs_front")
+            return f if f not in ("", "auto") else "steel" if rear in ("steel", "leaves", "rubber") else "hydraulic" if rear == "hydraulic" else "air"
+        driven = self.axles.rear[k - n][1]
+        return rear if driven or level(rear) else "air"                # (an axle that only carries stands on air beside leaves, too: it has to be lifted)
+
+    def final(self) -> str:
+        """Where the driven rear axles have their last reduction."""
+        f = self.one("final_drive")
+        return f if f not in ("", "auto") else "hub" if self.axles.front_driven else "single"
+
+    def stands(self, s) -> bool:
+        """The frame's height after what the axles ask for: more room over a driven front axle, less with a load on leaves. True = it changed."""
+        from .chassis.springs import KINDS
+        z, c = self.frame_z, self.cab
+        if self.axles.front_driven:
+            z = max(z, min(z + FRONT_ROOM, s.frame + c.lift[1]))
+        load, k = self.num("load"), KINDS.get(self.one("springs"))
+        if k is not None and k.rise:                                  # leaves: an empty truck stands higher
+            z = max(z, min(z + k.rise, s.frame + c.lift[1]))
+        self.level_z = round(z, 4)                                    # … unladen
+        if load and k is not None and k.sinks:
+            z = min(z, max(z - k.sinks * min(1.0, load / max(1.0, self.axles.rated - sum(self.axles.kerb))), s.frame + c.lift[0]))
+        got, self.frame_z = self.frame_z, round(z, 4)
+        return got != self.frame_z
+
+    def drives(self) -> None:
+        """What of springs, drives and locks does not go together."""
+        A, rear, front, final = self.axles, self.one("springs"), self.one("springs_front"), self.one("final_drive")
+        many = sum(1 for a in A.rear if a[1])
+        oil = self.one("front_drive") == "hydraulic"
+        if rear == "rubber" and many < 2:
+            self.clash("A walking beam on rubber blocks carries two driven axles, this truck has one", "springs", "axles")
+        if front == "independent" and (A.front_driven or oil):
+            self.clash("Independent front wheels are steered only: a driven front axle needs its housing between the wheels" if A.front_driven else "Oil motors in the hubs need a front axle with a beam, not independent wheels", "springs_front", "axles", "front_drive")
+        if front == "independent" and len(A.front) > 1:
+            self.clash("Independent front wheels are made for one front axle, this truck has two", "springs_front", "axles")
+        if final == "electric":
+            if "traction" not in self.tags:
+                self.clash("Motors on the axle need traction batteries on the frame", "final_drive", "left", "right", "behind")
+            if A.front_driven:
+                self.clash("There is no electric drive for a driven front axle", "final_drive", "axles")
+            if oil:
+                self.clash("The oil pump of driven front hubs sits on the gearbox: a truck with motors on its axle has none", "front_drive", "final_drive")
+        if final == "hub" and self.tyre[2] < .28:
+            self.clash("Hub reduction needs wheels of 22.5 inch", "final_drive", "tyre")
+        if A.front_driven and self.tyre[2] < .28:
+            self.clash("A driven front axle needs wheels of 22.5 inch", "axles", "tyre")
+        if self.one("locks") == "all" and not A.front_driven:
+            self.clash("There is no driven front axle to lock", "locks", "axles")
+
+    def more(self) -> float:
+        """Tonnes that springs, drives and locks add to the sheet's own weight (``chassis/springs.py``, ``chassis/driven.py``: what is an estimate there)."""
+        from .chassis import driven as D, springs
+        n, usual = len(self.axles.front), "hub" if self.axles.front_driven else "single"
+        out = sum(springs.KINDS[self.spring(k)].mass for k in range(self.axles.count))
+        many = sum(1 for a in self.axles.rear if a[1])
+        out += many * (D.MASS[self.final()] - D.MASS[usual]) + (D.MOTOR_MASS if self.one("front_drive") == "hydraulic" else 0.0)
+        out -= D.LOCK_MASS * many if self.one("locks") == "none" else 0.0
+        return round(out + (D.LOCK_MASS * n if self.one("locks") == "all" else 0.0), 3)
+
+    def axle_facts(self) -> list:
+        """What each axle brings, front to back: {"springs", "final", "clear": metres free over the road under its lowest part, "travel": (down, up)
+        from where it stands now, "lock"}. For the page, and for 0847's rig."""
+        from .chassis import axle as X
+        out = []
+        for p in self.pieces():
+            if p.kind != "axle" or "lead" not in p.module.asks:
+                continue
+            down, up = X.travel(p.v)
+            up = max(.03, up - (self.level_z - self.frame_z))
+            out.append({"springs": p.v.springs, "final": p.v.final, "clear": round(X.lowest(p.v), 3), "travel": (down, round(up, 3)), "lock": p.v.lock, "hub": p.v.hub_drive})
+        return out
+
     def facts(self, **more) -> dict:
         r, w, rim = self.tyre
         got = {"@": (F.SHELF, self), "frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
-               "springs": self.one("springs"), "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
+               "springs": self.one("springs") or "air", "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
         for n in ("gap", "wide", "bed"):
@@ -271,7 +359,7 @@ class Layout:
         if self.tractor and crane and place != "behind_cab":
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
-        self.xs = [(x, True, A.front_driven, False, False) for x in A.front] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
+        self.xs = [(x, True, d, False, False) for x, d in zip(A.front, A.pulls)] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
         low = None if self.tractor else self.body.over_tyres
         if low is not None and max(self.wheel_z(k) for k in range(len(self.xs))) + self.tyre[0] > self.frame_z + low + .02:
             self.clash(f"The {small(self.body.label)} lies just over the tyres: no axle can be lifted under it", "lift_axle", "body")
@@ -440,8 +528,10 @@ class Layout:
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
         tags = {*self.body.gives, *self.axles.gives, *self.cab.gives, *self.parts.gives(), *(self.crane.gives if self.crane else ()), *(g for p in self.puts for g in p.thing.gives),
-                f"{self.axles.count}_axles", self.one("springs"), "crane_" + self.one("crane_at") if self.crane else "", "rigid" if not self.tractor else "tractor"}
+                f"{self.axles.count}_axles", *(("air" if level(self.one("springs")) else "steel",) if self.one("springs") else ()), "crane_" + self.one("crane_at") if self.crane else "", "rigid" if not self.tractor else "tractor"}
         self.tags = tags
+        if hasattr(self, "level_z"):
+            self.drives()
         for m, fields, e in [(self.body, ("body",), None), (self.cab, ("cab",), None), *self.parts.needs(), *([(self.crane, ("crane", "crane_at"), None)] if self.crane else ()),
                              *((p.thing, (p.field,), (p.field, p.number)) for p in self.puts)]:
             for tag, why in m.needs:
@@ -464,7 +554,7 @@ class Layout:
         if self.one("permit") == "yes":
             return A.rated
         most = ALLOWED[n] if n in ALLOWED else min(FIVE, ONE * len(A.front) + THREE[self.one("twins") == "twin"])
-        if n == 3 and not (self.one("twins") == "twin" and (self.one("springs") == "air" or sum(a[1] for a in A.rear) > 1 and not A.front_driven)):
+        if n == 3 and not (self.one("twins") == "twin" and (level(self.one("springs")) or sum(a[1] for a in A.rear) > 1 and not A.front_driven)):
             most = 25.0                                                # Annex I 2.3.2: 26 t with twin tyres and air springs, or twin tyres on each driven axle
         if n == 4:
             most = min(most, 5.0 * abs(self.xs[0][0] - self.xs[-1][0]))  # Annex I 4.3
@@ -474,7 +564,8 @@ class Layout:
         A = self.axles
         front = sum(x for x in A.front) / len(A.front)
         back = -self.wb + sum(a[0] * (.65 if not a[1] and len(A.rear) == 2 else 1) for a in A.rear) / sum((.65 if not a[1] and len(A.rear) == 2 else 1) for a in A.rear)
-        self.kerb = sum(A.kerb) + self.cab.tonnes
+        more = self.more()
+        self.kerb = sum(A.kerb) + self.cab.tonnes + more
         on = [(self.cab.tonnes, self.seam.back / 2), *self.parts.tonnes()]     # (tonnes, where)
         body_v = self.body_values()
         if not self.tractor:
@@ -483,6 +574,8 @@ class Layout:
             on.append((self.crane.tonnes(self.crane_v), self.crane_x - .3))
         for p in self.puts:
             on.append((p.thing.tonnes(values(p.thing, p.own, self.facts(side=p.side, length=p.length))), p.at[0] - p.length / 2))
+        if more:
+            on.append((more, back))
         own = self.empty = sum(A.kerb) + sum(m for m, _x in on)
         most = self.most = self.allowed()
         least = self.body.least(body_v) if not self.tractor else 8.0
@@ -662,19 +755,32 @@ class Layout:
         out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
         z = self.frame_z
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), motor="electric" if "traction" in self.tags else "diesel", axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), motor="axle" if self.final() == "electric" else "electric" if "traction" in self.tags else "diesel", axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
         for p in self.puts:
             if p.field == "rear":
                 out.append(P(p.thing, values(p.thing, p.own, self.facts()), p.at, kind="thing"))
         shafts, fronts = SHAFT, len(self.axles.front)
         drives = [k for k, a in enumerate(self.xs) if a[2] and k >= fronts]
+        pulls = [k for k, a in enumerate(self.xs) if a[2] and k < fronts]
+        boxed = pulls[-1] if pulls and pulls[-1] > 0 else None        # the second front axle is driven: the transfer box stands behind it
+        if boxed is not None:
+            start, shafts = shafts, round(self.xs[boxed][0] + BOX[0] - BOX[2], 3)
+        final = self.final()
         for k, (x, steered, driven, twin, lifts) in enumerate(self.xs):
             w, y, two = self.wheel_at(k)
             lead = k < fronts
             pair = next((j for j in (k - 1, k + 1) if j in drives), None) if k in drives else None
-            f = self.facts(steered=steered, driven=driven, twin=two, track=y, tyre_w=w, to_axle=round(shafts - x, 3) if driven and not lead else 0.0, axle_z=self.wheel_z(k), lead=lead, first=k == 0,
-                           partner=round((self.xs[pair][0] - x) / 2, 4) if pair is not None else 0.0, lifts=lifts, pusher=not lead and not driven and k < drives[0])
+            kind, fed = self.spring(k), ()
+            if driven and lead:                                       # its shaft: from the box, from the axle behind it, or from the gearbox
+                fed = (BOX[0], -.20, BOX[1], True) if k == boxed else (round(self.xs[k + 1][0] + .315 - x, 4), -.20, 0.0, False) if k + 1 in pulls else (-1.25, -.20, .42, True)
+            hub_drive = "planets" if driven and (lead or final == "hub") else "motor" if k == 0 and self.one("front_drive") == "hydraulic" else ""
+            locks = self.one("locks")
+            f = self.facts(steered=steered, driven=driven, twin=two, track=y, tyre_w=w, to_axle=round(shafts - x, 3) if driven and not lead else round(start - x, 3) if k == boxed else 0.0,
+                           axle_z=self.wheel_z(k), lead=lead, first=k == 0,
+                           partner=round((self.xs[pair][0] - x) / 2, 4) if pair is not None and kind in ("steel", "leaves", "rubber") else 0.0, lifts=lifts, pusher=not lead and not driven and k < drives[0],
+                           springs=kind, final="" if not driven else "hub" if lead else final, through=bool(driven and (k + 1 in drives and not lead or k in pulls and k - 1 in pulls)) and final != "electric",
+                           lock=driven and (locks == "all" or locks == "rear" and not lead), fed=fed, hub_drive=hub_drive)
             if driven and not lead:
                 shafts = round(x - .315, 3)
             out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle", prefix=f"axle{k + 1}."))

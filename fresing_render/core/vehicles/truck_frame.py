@@ -77,7 +77,7 @@ class Axles(Module):
     """An axle set. ``front`` = the steered axles from the first back; ``rear`` = ((x from the first driven rear axle, driven, steered,
     twin, lifts), …)."""
     front: tuple = (0.0,)
-    front_driven: bool = False
+    front_driven: object = False        # all of the front axles, or one yes or no for each: (False, True)
     rear: tuple = ((0.0, True, False, True, False),)
     wheelbase: tuple = (3.4, 6.7)       # first front axle to first driven rear axle: rigid trucks
     tractor: tuple = ()                 # the same for a truck with a fifth wheel; () = there is none
@@ -90,6 +90,12 @@ class Axles(Module):
     @property
     def count(self) -> int:
         return len(self.front) + len(self.rear)
+
+    @property
+    def pulls(self) -> tuple:
+        """Which of the front axles are driven."""
+        d = self.front_driven
+        return tuple(d) if isinstance(d, (tuple, list)) else (bool(d),) * len(self.front)
 
 
 @dataclass(frozen=True)
@@ -169,10 +175,10 @@ FACTS = {
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
     "free": "a cab: metres free behind its back wall, in steps of 0.1, at most 0.8",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
-    "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
+    "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "axle: what it hangs on, of ``chassis/springs.KINDS``", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
     "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
-    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel, electric, or axle: the motors are on the axle", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)", **SL.FACTS}
 
 
@@ -198,6 +204,15 @@ TYRES = {  # id: (label, outer radius, width, rim radius, for): r = rim / 2 + wi
     "315/70R22.5": (.5063, .315, .2858), "315/80R22.5": (.5378, .315, .2858), "295/80R22.5": (.5218, .295, .2858), "295/60R22.5": (.4628, .295, .2858),
     "385/65R22.5": (.5360, .385, .2858), "385/55R22.5": (.4975, .385, .2858), "285/70R19.5": (.4472, .285, .2477), "245/70R17.5": (.3938, .245, .2223)}
 RIMS = (("steel", "Steel, silver"), ("alloy", "Aluminium, polished"), ("painted", "Steel, in the truck's colour"), ("cover", "Smooth covers"), ("site", "Building site"), ("old", "Old, large holes"))
+
+
+# the axles (task 0896b): what is seldom seen on the road has the weight 0 – it is there to be chosen, never drawn at random
+SPRINGS = (("air", "Air, four bellows an axle", 5), ("steel", "Steel, parabolic leaves", 2), ("leaves", "Steel, leaves in a pack", 0), ("air_two", "Air, two bellows an axle", 0),
+           ("rubber", "Rubber blocks on a walking beam", 0), ("hydraulic", "Hydraulic, with levelling", 0))
+SPRINGS_FRONT = (("auto", "As usual for the rear ones", 1), ("steel", "Steel, parabolic leaves", 0), ("leaves", "Steel, leaves in a pack", 0), ("air", "Air", 0), ("independent", "Independent wheels, double arms", 0),
+                 ("hydraulic", "Hydraulic, with levelling", 0))
+FINAL = (("auto", "As usual for this truck", 1), ("single", "Single reduction, large housing", 0), ("hub", "Hub reduction, planet gears", 0), ("electric", "Electric, motors on the axle", 0))
+LOCKS = (("rear", "On the rear axles", 1), ("all", "On all driven axles", 0), ("none", "None", 0))
 
 
 @lru_cache(None)
@@ -231,7 +246,10 @@ def _fixed(cab_id: str) -> tuple:
              Number("wheelbase", "Wheelbase", 2.8, 7.0, .05, "m", True, "Axles and length"),
              Number("overhang", "Frame behind the last axle", .7, 4.0, .05, "m", True, "Axles and length"),
              one("height", "Frame height", (("normal", "Normal", 6), ("low", "Low", 2), ("high", "High", 2)), "Axles and length"),
-             one("springs", "Springs", (("air", "Air", 5), ("steel", "Steel", 2)), "Axles and length"),
+             one("springs", "Springs at the rear", SPRINGS, "Axles and length"),
+             one("springs_front", "Springs in front", SPRINGS_FRONT, "Axles and length"),
+             one("final_drive", "Driven axles", FINAL, "Axles and length"),
+             one("locks", "Differential locks", LOCKS, "Axles and length"),
              Number("load", "Load", 0.0, 30.0, .5, "t", False, "Axles and length"),
              one("permit", "Wide or long load", (("no", "No", 1), ("yes", "Yes, with a permit", 0)), "Axles and length")]
     on = [some("left", "On the left", "side", "On the frame"), some("right", "On the right", "side", "On the frame"),
@@ -269,6 +287,7 @@ def _of_crane(i: str) -> tuple:
     return (Field("crane_at", "Crane's place", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
 
 
+PULLED = Field("front_drive", "Front wheels", (Option("none", "Not driven", 1), Option("hydraulic", "Oil motors in the hubs", 0)), True, "Axles and length")
 LIFTED = Field("lift_axle", "Lifting axle", (Option("down", "Down", 5), Option("up", "Up", 1)), True, "Axles and length")
 
 
@@ -276,6 +295,7 @@ def fields(sp: dict) -> tuple:
     head, frame, on, body, crane, things, wheels, last = _fixed(sp["design"][len("truck_"):])
     c = crane_of(sp)
     A = module("axles", sp.get("axles") or next(f for f in frame if f.id == "axles").options[0].id)
+    frame = (*frame, PULLED) if A is not None and not A.front_driven else frame
     frame = (*frame, LIFTED) if A is not None and any(a[4] for a in A.rear) else frame
     return (*head, *SL.fields(SHELF, cab_of(sp), sp), *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
 
@@ -290,7 +310,7 @@ class TruckFrame(Frame):
     most = (60000, 8000)                                    # normal, traffic: ``bake.model`` (the cabs of 0883b – d draw 6,400 for traffic, a real tipper 900)
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
+    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "locks", "front_drive", "final_drive", "springs_front", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")
     lead = ("body", "crane", "cab", "axles")
@@ -310,7 +330,7 @@ class TruckFrame(Frame):
         if x is None or y is None:
             return 9.0 if name == "crane" else 0.0                    # no crane at all comes last
         if name == "axles":                                           # more axles before fewer
-            return abs(y.count - x.count) * 2 + (y.count < x.count) + (x.front_driven != y.front_driven) + 1 / (1 + y.weight)
+            return abs(y.count - x.count) * 2 + (y.count < x.count) + (sum(x.pulls) != sum(y.pulls)) + 1 / (1 + y.weight)
         return len(set(x.gives) ^ set(y.gives)) if name == "body" else 0.0
 
     def title(self, sp) -> str:
