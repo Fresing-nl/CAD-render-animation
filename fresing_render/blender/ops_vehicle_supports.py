@@ -107,7 +107,7 @@ class FRESING_OT_supports_add(_Op, bpy.types.Operator):
 
     bl_idname = "fresing.supports_add"
     bl_label = "Add a piece"
-    bl_options = {"REGISTER", "UNDO", "BLOCKING"}
+    bl_options = {"REGISTER", "UNDO"}
 
     kind: EnumProperty(name="Piece", items=PIECES, options={"SKIP_SAVE"}, description="What is added")
 

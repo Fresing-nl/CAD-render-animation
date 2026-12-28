@@ -646,6 +646,9 @@ class FRESING_OT_remove_key(bpy.types.Operator):
                 and getattr(context.scene, "fresing", None) is not None)
 
     def invoke(self, context, event):
+        from . import vehicle_supports
+        if vehicle_supports.only_pieces(context.selected_objects):          # task 0889d: a stool, a beam, a chain goes at once, Ctrl+Z brings it back
+            return bpy.ops.fresing.supports_remove()
         if not remove.chosen(context.scene, list(context.selected_objects)):
             self.report({"INFO"}, "Select a model, subassembly or part first: Delete then opens the Remove window")
             return {"CANCELLED"}

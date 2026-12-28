@@ -62,7 +62,8 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
 TARGET_MIN = 8.0
 PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the real app: each is stopped after 10 minutes, and one planned at 7.6 was (task 0915)
-WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
+WIN_TARGET_MIN = 7.8               # the Windows pieces' target (None: TARGET_MIN). Task 0889d: at 8 they were full to the brim and with one PC-check line more the plan
+                                   # was 10.1 min against the 10 allowed; 7.8 = one Windows job more (172), 9.6 min
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
 XDIST_WORKERS = 4

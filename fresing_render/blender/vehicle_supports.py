@@ -489,6 +489,12 @@ def add_piece(scene, top, kind: str, x: float, y: float) -> list:
     return out
 
 
+def only_pieces(obs) -> bool:
+    """Is what is selected nothing but supports and lines? (The Delete key asks: they have no Remove window.)"""
+    obs = list(obs)
+    return bool(obs) and all(PIECE in o or TIE in o for o in obs)
+
+
 def remove_pieces(scene, obs) -> int:
     """Take pieces and lines away (Delete does the same)."""
     todo = [o for o in obs if PIECE in o or TIE in o]
