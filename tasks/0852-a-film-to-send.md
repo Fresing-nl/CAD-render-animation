@@ -615,3 +615,22 @@ From 0830b's rows 9, 12 and the ✕ of 16 (`tasks/0830-a-customers-film.md`): tw
 ship-deck test's stand-in window has no timer). The second, on ddaadec, is green.
 
 **Model and effort:** Sonnet · Medium, right. No subagents.
+
+---
+
+# 0852m – The lift starts on the ground and ends level (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (the lift's path and its checks) · **Status:** open – after 0803b is on `main` (same files; 0813 and 0656a are in) · **Branch:** the session's
+**From:** rows 2, 5 and 6 of 0830b's table in `tasks/0830-a-customers-film.md`; his choice 6: **one field Film length** (★)
+**Read first:** 0830b's recipe `tasks/0830/b/RECIPE.md`, 0656a's report, `docs/dev/lifting.md`
+**Area:** `core/lifting_path.py`, `blender/lifting_path.py`, `lifting_rig.py`, `ops_lifting.py`, a row in `ui_lifting.py`; tests, tour, PC check, guide. **Not:** the clearance check (0852l), the plan sheet beyond one line, several cranes on one load
+
+1. **Repeat the fault first:** the proposed lift begins with the load in the air (0.49 and 1.62 m) because *Above the load* leaves 2 m and the path starts where the load hangs.
+2. **It starts on the ground:** the load stands on what it stood on, slings slack; the hook comes down, the slings go tight, the load comes off, then the hoist. **It ends standing:** set down, slings slack, hook up. The slack slings look right and go through nothing.
+3. **Level:** where legs can level the load, the lift offers the lengths 0656a works out with one click. A load that hangs off level on purpose is allowed and said; it touches the ground at its lowest corner first and settles, it never sinks in.
+4. **Film length:** one field for the whole lift. The app spreads it over the steps and never drives a crane faster than its own speed; too short a length says the shortest that goes. Empty = as today.
+5. The checks see the new start and end: at the moment the load comes off the crane carries all of it. **A lift proposed before this task keeps its film** until the user proposes it again.
+6. **With it, from 0656a's report:** `planned_by` for sets with only slings round a part (3 or more, "equalised" / "dnv") leaves the marked rating out of Rigging's row; the gear window has it. Same number in both, with a test.
+
+**Independent tester (yes):** ten lifts from and onto uneven ground, a deck and a trailer, with one to four legs; looks at every tenth picture for a load in the air, in the ground or a sling through a part.
+**Done when:** both of 0830b's lifts start and end standing with the same check colours as before or a reason for each that changed · one green `[full run]`, `changes/0852m.md`, report, queued.
