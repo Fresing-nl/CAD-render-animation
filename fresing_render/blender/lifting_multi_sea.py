@@ -547,8 +547,8 @@ def _work(scene, it, got, how: str, film: int | None) -> dict:
             raise ValueError("propose the lift again")
         from . import swing
         v = swing._values(scene, j, n) if film else None
-        data["slider"] = np.asarray(v, float) if v is not None else np.full(n, joints.get_value(j))
-        data["lift"], data["w"] = lift, _share(scene, it, lift, film)[1]
+        slider = np.full(n, joints.get_value(j)) if v is None else np.asarray(v, float)
+        data.update(slider=slider, lift=lift, w=_share(scene, it, lift, film)[1])
         data["on"] = _where(scene, it, lift, [st for _c, _j, st in got])
         data["offs"] = {c.name: _off(scene, lift, c, j) for c, j, _s in got}
         if film:

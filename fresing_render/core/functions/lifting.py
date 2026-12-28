@@ -54,6 +54,10 @@ fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope
 fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader crane's two hooks: the rope's own and the one fixed "
    "to the boom's end, picked by the load", family="lifting", panel="FRESING_PT_lifting_equipment", prop="hook_choice",
    guide="lifting-two-hooks", tour=("lifting_two_hooks",), pccheck=("lifting.two_hooks",), since="0.2.663", workspaces=_LIFT)
+fn(id="lifting.load_swings", order=1811, short="Crane load swing", title="The load of a crane of the lifting plan swings when "
+   "the crane starts, stops or slews: None, Calm or Lively; the plan's numbers stay those of the still load", family="lifting",
+   panel="FRESING_PT_lifting_equipment", prop="load_swing", guide="lifting-load-swings", tour=("load_swings",),
+   pccheck=("lifting.load_swings",), since="0.2.702", workspaces=_LIFT)     # task 0803b (the tour shows it on an overhead crane)
 # task 0858b: cranes on a ship's deck
 fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane on a ship's deck: it stands on the vessel you "
    "click, moves with her and counts its angles from her stern; also a crane of the vessel's own model", family="lifting",

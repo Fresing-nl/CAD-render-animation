@@ -107,10 +107,11 @@ print("IT WORKED", flush=True)
 
 def test_a_truck_and_trailer_beside_three_other_vehicles():
     """Three vehicles stand on their wheels already; then a new truck and a new trailer are coupled (or the trailer is fetched). Reading ``a.top``
-    after the second set-up grew the list reads freed memory: Blender hangs for ever or stops. In programs of their own, side by side."""
+    after the second set-up grew the list reads freed memory: Blender hangs for ever or stops. In programs of their own, side by side.
+    (A hang ends 6 s after the set-up, by faulthandler; the 300 s are for Blender's start and the set-up on a busy test machine: 77 s to over 120 s.)"""
     runs = [(what, subprocess.Popen([sys.executable, "-c", FREEZE.format(root=ROOT, what=what)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
             for what in ("VC.couple", "VC.fetch")]
-    said = {what: p.communicate(timeout=120)[0] for what, p in runs}
+    said = {what: p.communicate(timeout=300)[0] for what, p in runs}
     assert all("IT WORKED" in text for text in said.values()), {k: v[-900:] for k, v in said.items() if "IT WORKED" not in v}
 
 

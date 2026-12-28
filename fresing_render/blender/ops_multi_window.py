@@ -485,8 +485,11 @@ def _problems(layout, context, words) -> None:
         wrap(layout, context, w, icon="ERROR", alert=True)
 
 
+STRAIGHT = "In the film the load hangs straight: it does not swing on more than one crane."      # task 0803b
+
+
 def draw_lift(layout, context, it, n) -> None:
-    from .ui import missing
+    from .ui import hint, missing
     sc = context.scene
     _title(layout, n, "Lift", "CON_TRACKTO")
     if it is None:
@@ -498,6 +501,7 @@ def draw_lift(layout, context, it, n) -> None:
     box.label(text=f"{it.name} · {it.load}", icon="CUBE")
     for r in it.cranes:
         box.label(text=r.crane, icon="OUTLINER_OB_ARMATURE")
+    hint(box, context, STRAIGHT, inset=20)
     _problems(layout, context, [w for w in (MW.shared_words(sc, it),) if w])
 
 

@@ -408,8 +408,8 @@
   },
   "parts": {
    "added": "0.2.669",
-   "changed": "0.2.685",
-   "fp": "ed3fd4c6bd2d393c"
+   "changed": "0.2.701",
+   "fp": "ed8b515ee3445b02"
   },
   "paste_across": {
    "added": "0.2.391",
@@ -508,8 +508,8 @@
   },
   "ship_own_cranes": {
    "added": "0.2.685",
-   "changed": "",
-   "fp": "54a4b107e9f8ac1e"
+   "changed": "0.2.701",
+   "fp": "411740802765e0be"
   },
   "shots": {
    "added": "0.2.615",
