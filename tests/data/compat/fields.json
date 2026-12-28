@@ -13172,6 +13172,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.quay_cars": {
+   "default": true,
+   "file": "blender/vehicle_sets.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.queue": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -19655,6 +19661,7 @@
     "blender/tour_sets/vessel.py",
     "blender/track_soil.py",
     "blender/underwater.py",
+    "blender/vehicle_sets.py",
     "blender/vessel_work.py",
     "blender/wake.py",
     "blender/weather_fx.py",
@@ -20920,7 +20927,8 @@
   },
   "fr_how_vehicles": {
    "files": [
-    "blender/ui_vehicle_rig.py"
+    "blender/ui_vehicle_rig.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "name"
   },
@@ -21151,6 +21159,7 @@
     "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
     "blender/ui_flex.py",
+    "blender/vehicle_sets.py",
     "blender/vehicles.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
@@ -22540,6 +22549,13 @@
   "fr_quay": {
    "files": [
     "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_quay_cars": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/vehicle_sets.py"
    ],
    "kind": "derived"
   },
@@ -24667,6 +24683,7 @@
   },
   "fr_v_": {
    "files": [
+    "blender/ops_vehicles.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -24675,6 +24692,20 @@
   "fr_v_at": {
    "files": [
     "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_c": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_dirt": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
@@ -24702,6 +24733,13 @@
    ],
    "kind": "derived"
   },
+  "fr_vact": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
   "fr_value": {
    "files": [
     "blender/joints.py",
@@ -24723,16 +24761,29 @@
   },
   "fr_vehicle": {
    "files": [
+    "blender/ground_drag.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
    "kind": "choice"
+  },
+  "fr_vehicle_": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "name"
   },
   "fr_vehicle_axle_": {
    "files": [
     "blender/ui_vehicle_rig.py"
    ],
    "kind": "name"
+  },
+  "fr_vehicle_by": {
+   "files": [
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "choice"
   },
   "fr_vehicle_logo": {
    "files": [
@@ -24754,8 +24805,15 @@
    ],
    "kind": "derived"
   },
+  "fr_vehicle_paint": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "name"
+  },
   "fr_vehicle_part": {
    "files": [
+    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
@@ -24778,11 +24836,23 @@
    ],
    "kind": "derived"
   },
+  "fr_vehicle_sets": {
+   "files": [
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "choice"
+  },
   "fr_vehicle_shape": {
    "files": [
     "blender/vehicles.py"
    ],
    "kind": "derived"
+  },
+  "fr_vehicle_use": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "name"
   },
   "fr_version": {
    "files": [
@@ -24876,6 +24946,19 @@
    "files": [
     "blender/web3d.py",
     "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vn_": {
+   "files": [
+    "blender/ops_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vpath": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
