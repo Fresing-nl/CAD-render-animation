@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.702 · train/0.2.702 · d342a91c9a15468555671b52c203291d005dd3cb · tasks 0803b · started 28 Dec 18:12
 task 0803b · claude/zen-davinci-e07at5 · 0c6cbdea1762cea4dbc3af498ae246969516e5c3 · run 52336014221 · queued 28 Dec 18:11
 
 ## Left the train
