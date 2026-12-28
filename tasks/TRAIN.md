@@ -13,7 +13,7 @@ task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6
 
 ## On the train
 
-train 0.2.697 · train/0.2.697 · 6fd1da254f3ef2d8da802af09c2170ac7481f994 · tasks 0656a, 0884c · started 28 Dec 02:30
+train 0.2.697 · train/0.2.697 · 6fd1da254f3ef2d8da802af09c2170ac7481f994 · tasks 0656a, 0884c · started 28 Dec 02:30 · re-runs 1
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
 task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
 
