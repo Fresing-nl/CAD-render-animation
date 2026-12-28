@@ -40,7 +40,7 @@ LOW_STEPS = [("Pane behind its rubber", "front", (.128, 2.80), "SCREEN FRAME", "
 
 
 # task 0905c1: the three-axle shunter with a cab right across and two hoods
-SHUNT = [("Length over buffers", 10350, "O", 5), ("Width", 3080, "O", 60), ("Cab roof above the rail", 4225, "O", 15), ("Wheel", 1000, "O", 2), ("Axles, first to last", 4400, "P", 100), ("Buffer middles apart", 1750, "S", 2), ("Walkway above the rail", 1430, "P", 10),
+SHUNT = [("Length over buffers", 10350, "O", 5), ("Width", 3080, "O", 60), ("Height, with its exhaust", 4225, "O", 35), ("Wheel", 1000, "O", 2), ("Axles, first to last", 4400, "P", 100), ("Buffer middles apart", 1750, "S", 2), ("Walkway above the rail", 1430, "P", 10),
          ("Frame, lower edge", 810, "P", 15), ("Cab, length", 2030, "P", 60), ("Side window's sill", 3160, "P", 40), ("Edge of the roof", 3830, "P", 40), ("Long hood, top", 3300, "P", 30), ("Short hood, top", 3490, "P", 40), ("Rail beside the cab", 2820, "P", 40), ("Rail further on", 2470, "P", 40),
          ("White lamps above the rail", 1930, "P", 30), ("Lowest step", 520, "P", 40)]
 SHUNT_STEPS = [("Lamp's collar before its housing", "front", (.765, 2.02), "HEAD LAMP RING", "LAMP HOUSING", 15), ("Housing before the hood", "front", (.93, 1.72), "LAMP HOUSING", "HOOD END", 700), ("Mesh behind its frame", "front", (.45, 2.8), "RADIATOR FRAME", "RADIATOR MESH", 4), ("Guard behind the beam", "front", (1.2, .81), "BUFFER BEAM", "GUARD", 30),
@@ -132,7 +132,7 @@ def shunter_sizes(design="rail_shunter_new") -> dict:
     left, front, X = (.3, 3), (lay.length / 2 - 1.4, lay.length), lay.length / 2
     head, side = b("BUFFER HEAD", y=left, x=front), b("CAB FOOT")
     hood = lambda x: b("HOOD", x=x)[1][2] * 1000                                                              # noqa: E731
-    return {"Length over buffers": span(b(""), 0), "Width": span(b("FRAME SIDE", "CAB FOOT"), 1), "Cab roof above the rail": b("CAB ROOF")[1][2] * 1000, "Wheel": tyre(ps, b("WHEEL TREAD", y=(0, 2), x=(ax[-1] - .7, ax[-1] + .7))), "Axles, first to last": (ax[-1] - ax[0]) * 1000,
+    return {"Length over buffers": span(b(""), 0), "Width": span(b("FRAME SIDE", "CAB FOOT"), 1), "Height, with its exhaust": b("EXHAUST")[1][2] * 1000, "Wheel": tyre(ps, b("WHEEL TREAD", y=(0, 2), x=(ax[-1] - .7, ax[-1] + .7))), "Axles, first to last": (ax[-1] - ax[0]) * 1000,
             "Buffer middles apart": (head[0][1] + head[1][1]) * 1000, "Walkway above the rail": b("WALKWAY PLATE")[1][2] * 1000, "Frame, lower edge": b("FRAME SIDE")[0][2] * 1000, "Cab, length": span(side, 0), "Side window's sill": b("CAB SIDE")[1][2] * 1000,
             "Edge of the roof": b("CAB ROOF")[0][2] * 1000, "Long hood, top": hood((0, X)), "Short hood, top": hood((-X, -1.8)), "Rail beside the cab": b("SIDE RAIL")[1][2] * 1000, "Rail further on": b("SIDE RAIL", x=(1.6, X))[1][2] * 1000,
             "White lamps above the rail": (lambda q: (q[0][2] + q[1][2]) * 500)(b("HEAD LAMP RING", y=(.5, 1.0), z=(1.76, 2.2), x=front)), "Lowest step": b("STEP")[0][2] * 1000}

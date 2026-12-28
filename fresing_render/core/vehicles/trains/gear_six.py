@@ -9,11 +9,11 @@ import numpy as np
 from .. import machine_kit as M
 from ..kit import SIDE, TOP, rect, revolve, rounded, tube
 from ..train_frame import Field, Gear, Number, Option
-from ..trains_plain.gear import WIDE, at_axles
+from ..trains_plain.gear import WIDE
 from ._look import LIMITS, Look, drawn
 from .gear_loco import axle_box, brakes, damper, side_dampers, spring
 
-B = "bogiegrey"
+B = "chassis"
 
 
 def three(clasp, yaw):
@@ -51,16 +51,31 @@ def _three(v, clasp, yaw):
     axle_box(q, v, r, X, y, lo, B)
     brakes(q, v, r, X, y, end, hi, B, g)
     q += damper("AXLE DAMPER", (X + .415, y + .110, r - .03), (X + .415, y + .110, hi - .02), .036, .55)
-    q += spring("BODY SPRING", (X * .50 - .17, y - .01), .118, .020, hi, top + .05, 2.2) + spring("BODY SPRING", (X * .50 + .17, y - .01), .118, .020, hi, top + .05, 2.2)
+    q += spring("BODY SPRING", (X * .50 - .17, y - .01), .118, .023, hi, top + .10, 3.0) + spring("BODY SPRING", (X * .50 + .17, y - .01), .118, .023, hi, top + .10, 3.0)
     if clasp:
         clasps(q, v, r, X, y, w, lo, hi)
     axle_box(m, v, r, 0.0, y, lo, B)
     m += damper("AXLE DAMPER", (.415, y + .110, r - .03), (.415, y + .110, hi - .02), .036, .55)
+    for x, p in ((X + .415, q), (.415, m)):                      # what the damper hangs on at the frame and stands on at the axle box
+        p += [M.slab("DAMPER HOLDER", B, rounded(rect(x - .055, hi - .11, x + .055, hi - .005, 0), .015, 2), SIDE, y + .068, y + .078, 0), M.slab("DAMPER HOLDER", B, rect(x - .05, y + .07, x + .05, y + .155, .01, 2), TOP, hi + .010, hi + .022, 0),
+              M.slab("DAMPER HOLDER", B, rounded([(x - .24, r - .10), (x + .045, r - .10), (x + .045, r + .005), (x - .24, r + .06)], .015, 2), SIDE, y + .055, y + .078, 0)]
+    # dark between the wheels: the frame of the motors
+    s.both(M.slab("BOGIE INSIDE", "dark", rect(-X + .20, .36, X - .20, hi - .05, 0), SIDE, y - .425, y - .415, 0))
     for p in q:
         s.put(p, p.mirrored(), p.moved(np.diag([-1., -1, 1])), p.mirrored().moved(np.diag([-1., -1, 1])))
     s.both(m)
     if yaw:
-        s.both([p.moved(t=(X * .5 + .12, 0, 0)) for p in side_dampers(v, y, top, B)])
+        at = X * .5 + .12
+        s.both([p.moved(t=(at, 0, 0)) for p in side_dampers(v, y, top, B)])
+        o = y + .205                                             # what both dampers are held by: arms that come down from the body
+        s.both(M.slab("DAMPER ARM", "chassis", rounded([(at + .13, top - .06), (at + .34, top - .06), (at + .42, top + .47), (at + .05, top + .47)], .03, 2), SIDE, o - .012, o + .004, .003, seg=1), M.slab("DAMPER ARM", "chassis", rect(at + .16, o - .06, at + .31, o + .05, .01, 1), TOP, top + .055, top + .085, .003, seg=1),
+               M.slab("DAMPER ARM", "chassis", [(at - 1.02, top + .04), (at - .60, top + .04), (at - .55, top + .47), (at - 1.07, top + .47)], SIDE, o - .012, o + .004, .003, seg=1))
+        # on the other half: a sand box on the frame, a small air tank under it, a brake cylinder, their hoses
+        c = -X * .5
+        s.both(M.slab("SAND BOX", B, rounded([(c - .30, .66), (c + .22, .66), (c + .30, .78), (c + .30, hi + .06), (c - .30, hi + .06)], .03, 3), SIDE, y + .085, y + .235, .012), M.slab("SAND LID", B, rect(c - .10, hi + .02, c + .14, hi + .09, .02, 1), SIDE, y + .10, y + .25, 0),
+               M.turned("BRAKE CYLINDER", B, [(0, -.24), (.075, -.24), (.092, -.22), (.092, .20), (.075, .22), (0, .22)], v.pick(22, 11, 6)).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (c + .02, y + .17, .535)),
+               *[M.slab("CYLINDER FOOT", B, rect(c + d - .02, .52, c + d + .02, .68, 0), SIDE, y + .075, y + .19, 0) for d in (-.13, .17)],
+               *M.hose([(c + .24, y + .17, .54), (c + .36, y + .20, .55), (c + .42, y + .17, .72), (c + .37, y + .10, hi - .06)], .012), tube("SAND PIPE", "blackpaint", [(c - .28, y + .19, .86), (c - .42, y + .20, .82), (c - .45, y + .12, .62), (c - .50, y - .04, .42)], .018, v.pick(10, 6, 4), spline=v.pick(3, 0, 0)))
     # ---- across, inside: two beams with the pivot between them, the end tubes, three motors with their gear cases
     for x in (X * .5, -X * .5):
         s.put(M.slab("BOGIE MIDDLE", B, rounded([(x - .16, .46), (x + .16, .46), (x + .16, hi - .04), (x - .16, hi - .04)], .03, 2), SIDE, -y + .07, y - .07, .006))
@@ -88,14 +103,27 @@ def clasps(q, v, r, X, y, w, lo, hi):
     c = np.array([mid + .06, o + .02, lo - .13])
     turn = np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])
     q.append(M.turned("BRAKE CYLINDER", B, [(0, -.17), (.075, -.17), (.100, -.15), (.100, .03), (.118, .035), (.118, .060), (.100, .065), (.094, .15), (.05, .17), (0, .17)], v.pick(26, 12, 6)).moved(turn, c))
-    q.append(tube("BRAKE ROD", "worn", [c + [.15, 0, 0], c + [.27, -.02, -.01]], .018, v.pick(10, 6, 4)))
+    q.append(tube("BRAKE ROD", "castiron", [c + [.15, 0, 0], c + [.29, -.02, -.01]], .024, v.pick(10, 6, 4)))
     for k, z1 in ((.29, hi - .06), (-.27, hi - .10)):
         q.append(M.slab("BRAKE LEVER", B, rounded([(c[0] + k - .030, low_of(r)), (c[0] + k + .030, low_of(r)), (c[0] + k + .024, z1), (c[0] + k - .024, z1)], .022, 2), SIDE, o - .012, o + .012, .003))
         q.append(tube("LEVER PIN", "zinc", [(c[0] + k, y + .07, z1 - .04), (c[0] + k, o + .03, z1 - .04)], .018, v.pick(10, 6, 4)))
     q.append(M.slab("CYLINDER FOOT", B, rounded([(c[0] - .13, c[2] - .02), (c[0] + .10, c[2] - .02), (c[0] + .10, c[2] + .16), (c[0] - .13, c[2] + .16)], .02, 2), SIDE, y + .06, y + .080, .003))
+    # over it on the frame a box for sand with its lid, beside it a thick spring in its cup and the damper that goes with it
+    q += [M.slab("SAND BOX", B, rounded([(mid - .06, lo + .015), (mid + .30, lo + .015), (mid + .30, hi + .05), (mid - .06, hi + .05)], .03, 3), SIDE, y + .085, y + .255, .012), M.slab("SAND LID", B, rounded(rect(mid + .02, hi + .02, mid + .22, hi + .085, 0), .02, 2), SIDE, y + .10, y + .27, .006),
+          M.slab("SPRING CUP", B, rounded([(mid - .47, r - .19), (mid - .21, r - .19), (mid - .17, r - .12), (mid - .17, r - .08), (mid - .51, r - .08), (mid - .51, r - .12)], .015, 2), SIDE, y + .05, y + .29, .006)]
+    q += spring("SIDE SPRING", (mid - .34, y + .17), .105, .026, r - .08, hi - .06, 5.2)
+    q.append(M.slab("SPRING CUP", B, rect(mid - .48, hi - .06, mid - .20, hi - .01, .01, 1), SIDE, y + .06, y + .28, .004, seg=1))
     # its hose, from the pipe along the frame
     q += M.hose([(c[0] - .16, o + .02, c[2] + .02), (c[0] - .26, o + .055, c[2] - .03), (c[0] - .34, o + .04, c[2] + .10), (c[0] - .33, y + .10, hi - .05)], .012)
     q.append(tube("BRAKE PIPE", "galv", [(.45, y + .092, hi - .035), (X - .45, y + .092, hi - .035)], .0085, v.pick(8, 5, 4)))
+
+
+def at_axles(v):
+    """The axles of a stiff frame: evenly between the outer two, those between moved along by ``skew``."""
+    n, w = int(v.axles), v.base or 1.65 * (int(v.axles) - 1)
+    room = w / (n - 1) - (v.wheel or 1.25) - .12
+    d = max(-room, min(room, v.skew or 0.0)) if 2 < n and room > 0 else 0.0
+    return tuple(round(w / 2 - w * k / (n - 1) + (d if 0 < k < n - 1 else 0.0), 4) for k in range(n))
 
 
 @drawn
@@ -138,6 +166,12 @@ def _stiff(v):
     s.put(M.slab("GEARBOX", "chassis", rounded([(-.42, r - .10), (.42, r - .10), (.42, top - .06), (-.42, top - .06)], .06, 3), SIDE, -.42, .42, .015) if len(A) % 2 == 0 else M.slab("GEARBOX", "chassis", rounded([(-.60, r + .13), (.60, r + .13), (.60, top + .10), (-.60, top + .10)], .06, 3), SIDE, -.42, .42, .015))
     for x in A:
         s.put(M.slab("GEAR CASE", "chassis", rounded([(x - .26, r - .24), (x + .26, r - .24), (x + .30, r + .05), (x + .16, r + .26), (x - .16, r + .26), (x - .30, r + .05)], .07, v.pick(4, 2, 1)), SIDE, -.24, .24, .012))
+    s.both(M.slab("BOGIE INSIDE", "dark", rect(-X, .36, X, hi - .05, 0), SIDE, y - .425, y - .415, 0))
+    a_, b_ = max(zip(A[:-1], A[1:]), key=lambda q: q[0] - q[1])       # in the widest gap: a box in a frame of angles, an air tank under it
+    if a_ - b_ > 2 * r + .75:
+        m, h = (a_ + b_) / 2, (a_ - b_) / 2 - r - .17
+        s.both(M.slab("UNDER BOX", "chassis", rounded(rect(m - h, .47, m + h, lo + .12, 0), .02, 2), SIDE, y + .02, y + .30, .008), M.slab("UNDER BOX LID", "greypaint", rounded(rect(m - h + .05, .50, m + h - .05, lo + .02, 0), .02, 2), SIDE, y + .30, y + .310, .003, seg=1),
+               tube("AIR TANK", "chassis", [(m - h + .03, y + .16, .36), (m + h - .03, y + .16, .36)], .105, v.pick(20, 10, 6)))
     for a_, b_ in zip(A[:-1], A[1:]):
         s.put(tube("DRIVE SHAFT", "castiron", [(a_ - .28, 0, r + .06), (b_ + .28, 0, r + .06)], .052, v.pick(14, 8, 5)))
         s.box("FRAME TIE", "chassis", ((a_ + b_) / 2 - .05, (a_ + b_) / 2 + .05), (-y + .06, y - .06), (hi - .16, hi - .04), .006, 1)
@@ -164,5 +198,5 @@ MODULES = (
          driven=lambda v: tuple(range(9)), bend=90, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
     Gear("stiff", "Axles in one stiff frame", stiff, version=2, weight=1, kinds=("rail_loco",), axles=at_axles, wheel=lambda v: (v.wheel or 1.25) / 2, half=lambda v: at_axles(v)[0] + (v.wheel or 1.25) / 2 + .15, high=1.05, load=22.5,
          speed=80, mass=lambda v: 2.6 * int(v.axles), driven=lambda v: tuple(range(9)), bend=50, gauges=tuple(sorted((1.0, 1.067, .75, *WIDE))),
-         fields=(Field("axles", "Axles", tuple(Option(str(n), str(n)) for n in (2, 3, 4, 5, 6))), Number("wheel", "Wheels across", .6, 2.1, .01), Number("base", "First to last axle", 1.4, 9.0, .01)), asks=("axles_x", "wheel_r", "gauge", "gear_high")),
+         fields=(Field("axles", "Axles", tuple(Option(str(n), str(n)) for n in (2, 3, 4, 5, 6))), Number("wheel", "Wheels across", .6, 2.1, .01), Number("base", "First to last axle", 1.4, 9.0, .01), Number("skew", "Middle axles off the middle", -1.5, 1.5, .01)), asks=("axles_x", "wheel_r", "gauge", "gear_high")),
 )

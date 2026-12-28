@@ -10,12 +10,13 @@ from functools import lru_cache
 import numpy as np
 
 from .. import machine_kit as M, words
-from ..cab_kit import Body, Cab, front_line, side_line, slope
+from ..cab_kit import Body, Cab, side_line, slope
 from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded, tube
 from ..modular import Values
 from ..parts import Lamp, bar, both_sides, bowl, fr_badge, tagged
 from ..train_frame import SHELF, Head
 from ._look import LIMITS, Look, detail, train_lamp
+from .cab_box import front_line
 
 LONG, WIDE, FLOOR, HIGH = 2.505, 3.11, 1.30, 3.93
 LOW, FOLD, BELT, CHIN = .850, .990, 1.810, 1.310           # the skin's lower edge, where it turns in, the line round the locomotive, the front's lower edge
@@ -83,6 +84,7 @@ def _head(v):
     s, c = Look(v, LIMITS["head"], 0, drop=("DESK", "SEAT")), Size(v.wide, v.floor, v.high)
     cab = Cab(v.level)
     q = cab.shell(body(c), keep=v.pick(.85, .55, .9))
+    q.ahead = 9.0
     seam, frame_ = q.seam, q.frame
     q.seam = lambda *a, n=110, **k: seam(*a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
     q.frame = lambda *a, n=100, **k: frame_(*a, n=v.pick(int(n * .7), 28, 0), **k) if v.near else None
@@ -322,6 +324,9 @@ def beam(s, c, v):
                                           (X + .075, y + .055, 1.10 + a), (X - .02, y + .055, 1.10 + a)], .0145, n, spline=v.pick(3, 0, 0)))
     s.both(M.slab("CORNER STEP", "galv", rect(X - .17, y - .13, X + .05, y + .06, .01, 2), TOP, .465 + a, .473 + a, 0), M.slab("CORNER STEP EDGE", "galv", rect(y - .13, .430 + a, y + .06, .473 + a, .004, 1), FRONT, X + .045, X + .051, 0),
            M.slab("CORNER STEP ARM", "chassis", [(X - .12, .47 + a), (X - .06, .47 + a), (X - .03, .80 + a), (X - .09, .80 + a)], SIDE, y - .125, y - .115, .002, seg=1), M.slab("CORNER STEP ARM", "chassis", [(X - .12, .47 + a), (X - .06, .47 + a), (X - .03, .80 + a), (X - .09, .80 + a)], SIDE, y + .040, y + .050, .002, seg=1))
+    # the thick cable for heating the train: from its socket in the red grip down in a bow and up to its rest
+    s.both(tube("HEATING CABLE", "rubber", [(X + .045, y - .02, 1.30 + a), (X + .055, y - .02, 1.05 + a), (X + .070, y - .06, .72), (X + .085, y - .20, .47), (X + .085, y - .36, .44), (X + .075, y - .47, .60), (X + .030, y - .49, .80 + a), (X - .02, y - .49, .83 + a)], .026, v.pick(14, 8, 5), spline=v.pick(5, 3, 0)),
+           M.turned("HEATING PLUG", "castiron", [(0, -.10), (.040, -.10), (.046, -.08), (.046, .06), (.034, .09), (0, .09)], n).moved(np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]]), (X + .045, y - .02, 1.21 + a)))
     # the second air pipe's taps, two sockets
     from .end_screw import pipe
     for k in (1, -1):

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import machine_kit as M, words
-from ..kit import FRONT, SIDE, TOP, rect, rounded, tube
+from ..kit import FRONT, SIDE, TOP, rect, revolve, rounded, tube
 from ..train_frame import Body, Field, Option
 from ..trains_plain.locos import ASKS
 from ._kit import sized
@@ -139,6 +139,20 @@ def roof(s, v, c, k, L, top):
         for x in (a + .10, b - .10):
             for q in (y - .13, .13 - y):
                 s.put(tube("LIFTING EYE", "roofgrey", [(x - .035, q, top + .01), (x - .035, q, top + .065), (x, q, top + .092), (x + .035, q, top + .065), (x + .035, q, top + .01)], .009, v.pick(10, 6, 4), spline=v.pick(4, 2, 0)))
+    # over the transformer a high hood with sloping sides, grey-brown from the pantographs' dust, its edges in clamps; tall insulators in pairs beside the pantographs
+    h = .30 * c.k
+    for a, b in ((-3.35 * k, -1.10 * k), (-1.07 * k, 1.07 * k), (1.10 * k, 3.35 * k)):
+        o = rounded([(-.80, top + .03), (.80, top + .03), (.62, top + h), (-.62, top + h)], [0, 0, .10, .10], v.pick(6, 3, 1))
+        s.put(M.slab("HIGH HOOD", "bogiegrey", o, FRONT, a, b, v.pick(.02, 0, 0), seg=v.pick(3, 1, 1), angle=30), M.slab("HIGH HOOD RIM", "roofgrey", rect(a - .02, -.86, b + .02, .86, 0), TOP, top + .035, top + .062, .003, seg=1))
+        for x in np.linspace(a + .25, b - .25, 4) if v.near else ():
+            s.both(M.slab("HIGH HOOD RIB", "bogiegrey", rounded([(.80, top + .05), (.835, top + .05), (.645, top + h + .012), (.60, top + h + .012)], .004, 1), FRONT, x - .02, x + .02, 0))
+    m = v.pick(26, 12, 6)
+    for x in (3.75 * k, -3.75 * k) if v.near else ():
+        for y0 in (.42, -.42):
+            line = [(0, 0), (.075, 0), (.075, .03), (.045, .04)]
+            for i in range(5):
+                line += [(.045, .055 + .058 * i), (.105, .070 + .058 * i), (.108, .078 + .058 * i), (.048, .098 + .058 * i)]
+            s.put(revolve("BIG INSULATOR", "castiron", [*line, (.040, .36), (.055, .365), (.055, .40), (0, .40)], m, "z").moved(t=(x, y0, top + .035)))
     for sgn in (1, -1):
         s.put(words.strip("number", .085, .95, (0, sgn * c.w, c.z(1.525)), (0, sgn, 0), name="BODY NUMBER", lift=.0025))
     if v.close:

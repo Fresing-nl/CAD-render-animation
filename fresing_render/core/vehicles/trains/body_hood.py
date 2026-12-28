@@ -78,15 +78,17 @@ def frame(s, v, c):
     # the side plate: openings for the hand, a foot along its lower edge
     holes = []
     if v.skirt == "deep":
-        for x in np.arange(-L + .45, L - .3, .92):
-            for q in (0, .30):
-                if x + q + .16 < L - .1 and not table_at(c) - .62 < x + q < table_at(c) + .50:
-                    holes.append(rounded(rect(x + q, f - .33, x + q + .125, f - .19, 0), .012, v.pick(3, 1, 0)))
+        for x in np.arange(-L + .55, L - .5, 1.32):               # in pairs, low in the plate
+            for q in (0, .34):
+                if not any(at - .60 < x + q < at + .60 for at in (table_at(c), panel_at(c))):
+                    holes.append(rounded(rect(x + q, f - .545, x + q + .17, f - .425, 0), .012, v.pick(3, 1, 0)))
+        holes.append(rounded(rect(panel_at(c) - .24, f - .43, panel_at(c) + .24, f - .08, 0), .02, v.pick(3, 1, 0)))
     s.both(M.slab("FRAME SIDE", "chassis", rounded([(-L, f - deep + .06), (-L + .06, f - deep), (L - .06, f - deep), (L, f - deep + .06), (L, f - .004), (-L, f - .004)], .015, 2), SIDE, w - .022, w, v.pick(.003, 0, 0), seg=1, holes=holes),
            M.slab("FRAME LIP", "chassis", [(w - .10, f - deep - .004), (w + .004, f - deep - .004), (w + .004, f - deep + .012), (w - .10, f - deep + .012)], FRONT, -L + .06, L - .06, v.pick(.003, 0, 0), seg=1),
            M.slab("FRAME LIP", "chassis", [(w - .06, f - .012), (w + .012, f - .012), (w + .012, f), (w - .06, f)], FRONT, -L, L, v.pick(.003, 0, 0), seg=1))
     if v.skirt == "deep":
-        s.both(M.slab("FRAME BACK", "dark", rect(-L + .1, f - .42, L - .1, f - .10, 0), SIDE, w - .16, w - .15, 0))
+        s.both(M.slab("FRAME BACK", "dark", rect(-L + .1, f - .56, L - .1, f - .05, 0), SIDE, w - .16, w - .15, 0))
+        panel(s, v, c)
     for a, b in ((-L, c.a), (c.b, L)):                              # the walkway: plates with a tread, bolted down
         if b - a < .2:
             continue
@@ -137,6 +139,8 @@ def cab(s, v, c):
     # letters on the side
     for sgn in (1, -1):
         s.put(words.strip("number", .105, .80, (mid, sgn * w, z(2.080)), (0, sgn, 0), name="CAB NUMBER", lift=.0020))
+        if v.skirt == "deep" and v.close:
+            s.put(words.strip("number", .085, .85, (table_at(c) + (1.12 if table_at(c) > c.cx else -1.12), sgn * w, f - .20), (0, sgn, 0), name="FRAME NUMBER", lift=.0020))
 
 
 def top_of(c, long):
@@ -184,18 +188,18 @@ def end_wall(s, v, c, x, g, section, belt, eave, lean):
 
 def roof(s, v, c, eave):
     """A lid folded from one sheet: flat in the middle, falling to all four sides, out over the end windows as a visor. Two horns, an aerial, a lamp's hood."""
-    x0, x1, w, h = c.a - .40, c.b + .40, c.w, c.h
+    x0, x1, w, h = c.a - .40, c.b + .40, c.w - LEAN * min(1, c.k) + .165, eave + .185 * c.k          # thin and low: horns and exhaust are the highest
     if not v.near:
-        s.put(hull("CAB ROOF", "body", [(x, y, q) for x, y, q in ((x0, w - .11, eave), (x1, w - .11, eave), (x0, .11 - w, eave), (x1, .11 - w, eave), (c.a, .78, h), (c.b, .78, h), (c.a, -.78, h), (c.b, -.78, h))], 0))
+        s.put(hull("CAB ROOF", "body", [(x, y, q) for x, y, q in ((x0, w - .11, eave), (x1, w - .11, eave), (x0, .11 - w, eave), (x1, .11 - w, eave), (c.a, .88, h), (c.b, .88, h), (c.a, -.88, h), (c.b, -.88, h))], 0))
         return
     r = .022
-    low = [(x, y, q) for x in (x0 + r, x1 - r) for y in (w - .11 - r, .11 + r - w) for q in (eave - .02 + r, eave + .035)]
-    top = [(x, y, h - r) for x in (c.a + .02, c.b - .02) for y in (.78, -.78)]
+    low = [(x, y, q) for x in (x0 + r, x1 - r) for y in (w - .11 - r, .11 + r - w) for q in (eave - .02 + r, eave + .030)]
+    top = [(x, y, h - r) for x in (c.a + .02, c.b - .02) for y in (.88, -.88)]
     s.put(hull("CAB ROOF", "body", low + top, r, v.pick(16, 8, 4), 34))
     s.box("CAB CEILING", "headliner", (c.a + .04, c.b - .04), (-w + .32, w - .32), (eave - .035, eave - .022), 0, 0)
     for i, y in enumerate((.20, -.02)):                            # horns on the visor: a bell, a throat, a foot
         for g, x in ((1, c.b + .06), (-1, c.a - .06)):
-            q = eave + (h - eave) * .62
+            q = eave + (h - eave) * .62 + .05
             s.put(revolve("HORN", "alu", [(.012, -.16), (.014, -.02), (.022, .06), (.050, .115), (.056, .118), (.050, .108), (.016, .05), (.008, -.02), (0, -.16)], v.pick(20, 10, 5), "x").moved(np.diag([g, g, 1.0]), (x + g * .04, y, q + .085 - .03 * i)),
                   tube("HORN FOOT", "chassis", [(x - g * .02, y, q - .06), (x - g * .02, y, q + .08)], .011, v.pick(8, 5, 4)))
     s.put(tube("AERIAL", "blackpaint", [(c.cx - .3, -.45, h - .01), (c.cx - .3, -.45, h + .03)], .045, v.pick(20, 10, 6)))
@@ -276,7 +280,7 @@ def hood(s, v, c, g, start, end, long):
             x = A(d)
             s.put(tube("LIFTING EYE", "body", [(x - .04, t, top - .01), (x - .04, t, top + .05), (x, t, top + .078), (x + .04, t, top + .05), (x + .04, t, top - .01)], .010, v.pick(10, 6, 4), spline=v.pick(4, 2, 0)))
     if long and n > 1.5:
-        x, y, h = A(.30), -.30, c.h + .03
+        x, y, h = A(.30), -.30, c.h
         o = rounded(rect(x - .15, y - .15, x + .15, y + .15, 0), .09, v.pick(6, 3, 1))
         s.put(M.slab("EXHAUST", "galv", o, TOP, top - .05, h, .004, seg=1, holes=[M.grown(o, -.012)]), M.slab("EXHAUST MOUTH", "black", M.grown(o, -.010), TOP, h - .10, h - .08, 0), M.slab("EXHAUST RIM", "galv", M.grown(o, .010), TOP, h - .03, h - .008, .003, seg=1, holes=[M.grown(o, -.004)]))
 
@@ -341,14 +345,14 @@ def rails(s, v, c):
         for k in (0, .50):
             u, q = hi - k, lo - k
             line = [(A(.0), y, u), (A(.80), y, u), (A(1.02), y, q), (A(long), y, q)] if step else [(A(0), y, q), (A(long), y, q)]
-            if k == 0:
-                line = [(A(0), y, f), *line, (A(long), y, f)]
+            if k == 0:                                            # down again at the end, into the lower rail: the head's own rail goes on from there
+                line = [(A(0), y, f), *line, (A(long), y, q - .50)]
             s.both(tube("SIDE RAIL", RAIL, _soft(line, .07), r if k == 0 else r * .85, n))
-        for d in ([.84] if step else []) + list(np.linspace(1.02 if step else 0, long, max(2, round((long - (1.02 if step else 0)) / 1.15) + 1))[1 if not step else 0:-1]):
+        for d in ([.84] if step else []) + list(np.linspace(1.02 if step else 0, long - .22, max(2, round((long - (1.02 if step else 0)) / 1.15) + 1))[1 if not step else 0:]):
             if step and d == .84:
                 continue
             s.both(tube("SIDE RAIL POST", RAIL, [(A(d), y, f), (A(d), y, lo)], r * .9, n))
-        for d in np.linspace(0, long, 4) if v.close else ():
+        for d in np.linspace(0, long - .22, 4) if v.close else ():
             s.both(M.slab("RAIL FOOT", RAIL, rect(A(d) - .035, y - .035, A(d) + .035, y + .030, .006, 1), TOP, f, f + .010, .002, seg=1))
 
 
@@ -370,6 +374,27 @@ def table_at(c):
     return c.b + .72 if c.L - c.b >= c.a + c.L else c.a - .72
 
 
+def panel_at(c):
+    """The middle of the panel with taps and switches: in the frame under the cab."""
+    return c.cx + (.30 if table_at(c) > c.cx else -.30)
+
+
+def panel(s, v, c):
+    """Set into the frame's side: a plate with three taps, a gauge, a main switch and lines of pipe; beyond it sockets for the workshop's cable at both ends, struts behind the openings."""
+    X, f, w, n = panel_at(c), c.f, c.w, v.pick(14, 8, 5)
+    s.both(M.slab("PANEL", "greypaint", rect(X - .25, f - .44, X + .25, f - .07, 0), SIDE, w - .085, w - .080, 0))
+    for i, (q, mat) in enumerate(((-.17, "tap_red"), (-.06, "tap_yellow"), (.05, "tap_red"))):
+        s.both(M.turned("PANEL TAP", "brass", [(0, w - .080), (.022, w - .080), (.022, w - .045), (0, w - .045)], n).moved(t=(X + q, 0, f - .33)),
+               M.slab("PANEL TAP", mat, rounded(rect(X + q - .012, f - .335, X + q + .012, f - .245, 0), .008, 2), SIDE, w - .045, w - .036, .002, seg=1))
+    s.both(M.turned("GAUGE", "blackpaint", [(0, w - .08), (.050, w - .08), (.050, w - .050), (0, w - .050)], n + 6).moved(t=(X - .13, 0, f - .155)), M.turned("GAUGE FACE", "white", [(0, w - .0505), (.041, w - .0505), (.041, w - .0485), (0, w - .0485)], n + 6).moved(t=(X - .13, 0, f - .155)),
+           M.slab("MAIN SWITCH", "tap_yellow", rounded(rect(X + .10, f - .40, X + .21, f - .29, 0), .01, 2), SIDE, w - .080, w - .056, .003, seg=1), M.slab("MAIN SWITCH", "tap_red", rect(X + .145, f - .385, X + .165, f - .305, .006, 2), SIDE, w - .056, w - .030, .002, seg=1),
+           M.slab("PANEL BOX", "blackpaint", rounded(rect(X - .01, f - .215, X + .20, f - .10, 0), .01, 2), SIDE, w - .080, w - .040, .003, seg=1))
+    for x in (-c.L + .22, c.L - .22):
+        s.both(M.slab("SOCKET BOX", "greypaint", rounded(rect(x - .085, f - .235, x + .085, f - .065, 0), .015, 3), SIDE, w - .002, w + .040, .005, seg=1), M.slab("SOCKET LID", "alu_paint", rounded(rect(x - .055, f - .205, x + .055, f - .095, 0), .012, 3), SIDE, w + .040, w + .052, .003, seg=1))
+    for x in np.arange(-c.L + .9, c.L - .6, .66):
+        s.both(M.slab("FRAME STRUT", "castiron", rect(x - .02, f - .58, x + .02, f - .10, 0), SIDE, w - .15, w - .035, 0))
+
+
 def aside(s, v, c):
     """Boxes for batteries and tools on the walkway beside the cab, the big table with the locomotive's data on the frame, small signs, taps to fill it, a row of hatches."""
     f, w, L = c.f, c.w, c.L
@@ -388,13 +413,14 @@ def aside(s, v, c):
         lay = lambda ps, x, h: s.put([p.moved(R, (x, sgn * (w + .0006), h)) for p in ps])                                      # noqa: E731,B023
         X = table_at(c)
         h0 = f - .55
-        lines = [M.slab("SIGN", "white", [*rect(-.45, y, .45, y + .006, 0)], TOP, 0, .0008, 0) for y in np.linspace(.02, .47, 7)] + [M.slab("SIGN", "white", [*rect(x, .02, x + .005, .476, 0)], TOP, 0, .0008, 0) for x in (-.45, .18, .32, .445)]
+        lines = [M.slab("SIGN", "white", [*rect(-.45, y, .45, y + .006, 0)], TOP, 0, .0008, 0) for y in np.linspace(.02, .47, 7)] + [M.slab("SIGN", "white", [*rect(x, .02, x + .005, .476, 0)], TOP, 0, .0008, 0) for x in (-.45, .10, .445)]
         lay(lines, X, h0)
-        for i, t in enumerate(("67 T   80 KM/H", "R 50 M", "10.35 M", "P 60 T  G 58 T", "3000 L", "650 KW")):
-            lay([p.moved(t=(-.43, .045 + .075 * i, 0)) for p in M.letters(t, .036, "white", weight=.15)], X, h0)
-        lay(M.sticker("warn", .085), c.cx + .62, f - .42)
-        for x in (c.cx - .55, c.cx + .30):
-            s.put(revolve("FILLER", "tap_red" if x < c.cx else "castiron", [(0, .030), (.045, .030), (.052, .022), (.055, 0), (0, 0)], 24, "y").moved(np.diag([1.0, sgn, sgn]), (x, sgn * w, f - .44)))
+        for i, (t, u) in enumerate((("BEND", "R 50 M"), ("LENGTH", "10.35 M"), ("PARKED", "35 T"), ("BRAKE G", "58 T"), ("BRAKE P", "60 T"), ("WEIGHT", "67 T"))):
+            lay([p.moved(t=(-.43, .045 + .075 * i, 0)) for p in M.letters(t, .034, "white", weight=.15)] + [p.moved(t=(.13, .045 + .075 * i, 0)) for p in M.letters(u, .034, "white", weight=.15)], X, h0)
+        lay(M.sticker("warn", .085), panel_at(c) + .34, f - .20)
+        way = 1 if table_at(c) < c.cx else -1
+        for x in (panel_at(c) + way * .52, panel_at(c) + way * .74):
+            s.put(revolve("FILLER", "tap_red" if abs(x - panel_at(c)) > .6 else "castiron", [(0, .030), (.045, .030), (.052, .022), (.055, 0), (0, 0)], 24, "y").moved(np.diag([1.0, sgn, sgn]), (x, sgn * w, f - .44)))
 
 
 SKIRTS = Field("skirt", "Frame", (Option("flat", "Shallow, bogies below it"), Option("deep", "Deep, the wheels behind it")))

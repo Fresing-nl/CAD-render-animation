@@ -61,6 +61,32 @@ def _plough(v):
     return s.ready()
 
 
+@drawn
+def blades(v):
+    return _blades(v)
+
+
+def _blades(v):
+    """Two dark sheets, one before each wheel, hollow like a shovel, on an arm and a strut from the headstock; nothing between them."""
+    s = Look(v, LIMITS["thing"])
+    n = v.pick(12, 7, 3)
+    z = np.linspace(.115, .560, n)
+    x = -.10 + .15 * ((.560 - z) / .445) ** 2.2
+    for a, b, d in ((.47, .76, .0), (.76, 1.06, -.045)):          # from the inside out, the outer half led back a little
+        q = [(a_, h) for a_, h in zip(x, z)]
+        p = M.slab("RAIL BLADE", "castiron", [*q, *[(a_ - .010, h) for a_, h in q[::-1]]], SIDE, a, b, 0, angle=40)
+        p.V[:, 0] += np.where(p.V[:, 1] > (a + b) / 2, d, 0.0)
+        s.both(p)
+    s.both(M.slab("BLADE FOOT", "rubber", rect(.49, .075, 1.04, .150, .02, 2), FRONT, .012, .026, 0))
+    if v.near:
+        for y in (.60, .92):
+            s.both(M.slab("BLADE ARM", "chassis", rounded([(-.34, .62), (-.09, .62), (-.075, .30), (-.02, .20), (-.10, .20), (-.20, .46), (-.34, .54)], .02, 2), SIDE, y - .010, y + .010, .003, seg=1))
+            s.close(M.bolt((-.10, y, .50), (1, 0, 0), .018), M.bolt((-.085, y, .36), (1, 0, 0), .018), both=True)
+        s.both(tube("BLADE STRUT", "chassis", [(-.30, .78, .60), (-.08, .78, .26)], .022, v.pick(12, 7, 4)))
+        s.box("BLADE BEAM", "chassis", (-.36, -.28), (-1.05, 1.05), (.56, .64), .006, 1)
+    return s.ready()
+
+
 def boxes(name, wide=1.26, deep=.55, kinds=1.0, mat="greypaint"):
     @drawn
     def make(v):
@@ -182,6 +208,7 @@ def _tank(v):
 
 LONG = Number("long", "Length", .4, 8.0, .1)
 MODULES = (
+    Thing("rail_blades", "Blades before the wheels", blades, version=1, where="end", weight=1, kinds=("rail_loco", "rail_coach"), mass=.12),
     Thing("plough", "Snow plough", plough, version=2, where="end", weight=1, kinds=("rail_loco", "rail_coach"), mass=.2),
     Thing("battery", "Battery box", boxes("BATTERY BOX", 1.26, .5), version=2, where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: .5, most=4, mass=1.0),
     Thing("converter", "Converter boxes", boxes("CONVERTER BOX", 1.24, .55, 1.3), where="below", asks=("floor",), weight=3, kinds=("rail_loco", *SEATED), room=lambda v: v.long, grow="long", likes=2.4, fields=(LONG,), high=lambda v: .55, most=4,

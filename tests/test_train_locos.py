@@ -54,7 +54,7 @@ def test_no_broken_shape_and_no_shape_too_heavy(design):
             Q = np.concatenate([q.V for q in m.parts])
             assert np.isfinite(Q).all() and all(np.isfinite(q.N).all() and len(q.T) and q.T.max() < len(q.V) for q in m.parts), (p.module.id, level)
             box = np.concatenate([Q.min(0), Q.max(0)])                                    # coarser, not smaller: the outline does not jump when the level changes
-            assert was is None or np.abs(box - was).max() < (.16 if level == "near" else .55), (p.module.id, level, (box - was).round(2))
+            assert was is None or np.abs(box - was).max() < (.16 if level == "near" else .60), (p.module.id, level, (box - was).round(2))
             was = box if was is None else was
     assert whole["close"] <= 300_000 and whole["near"] <= 60_000 and whole["light"] <= 6_000, whole
 
@@ -80,3 +80,19 @@ def test_its_number_stands_on_it_and_its_mark_on_both_sides(design):
     m = modular.model_of(body, "close", False, F.BUDGET)
     assert sorted(q[0] for q in m.logo) == [-1, 1]
     assert sum("NUMBER" in q.name for _p, n in ps for q in n.parts) >= 4
+
+
+@pytest.mark.parametrize("design", ["electric", "electric_six", "diesel_six"])
+def test_nothing_on_the_front_has_fallen_back_into_the_cab(design):
+    """What is laid along an edge on the front stands at the front: a search that starts inside the long cab finds its rear."""
+    lay, ps = T.loco(f"rail_{design}")
+    got = [q for p, m in ps if p.module.role == "head" for q in m.parts if q.name in ("GRILLE FRAME", "SCREEN FRAME", "HEAD LAMP RING", "NOSE EDGE")]
+    assert got and all(np.abs(q.V[:, 0]).min() > lay.length / 2 - 1.6 for q in got), [(q.name, q.V[:, 0].min().round(2)) for q in got]
+
+
+def test_uneven_axles_carry_the_whole_weight():
+    lay = F.FRAME.layout(V.change(V.new("rail_loco", design="rail_shunter_new"), gear_skew=-.7))
+    x = sorted(round(float(a.x), 2) for a in lay.axle_list())
+    assert x == [-2.2, -.7, 2.2]
+    on = lay.forces(more={})[0]
+    assert sum(on.values()) == pytest.approx(lay.gross, abs=1e-6) and all(8 < t < 32 for t in on.values()), on

@@ -10,12 +10,13 @@ from functools import lru_cache
 import numpy as np
 
 from .. import machine_kit as M, words
-from ..cab_kit import Body, Cab, front_line, side_line
+from ..cab_kit import Body, Cab, side_line
 from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded, tube
 from ..modular import Values
 from ..parts import bar, fr_badge
 from ..train_frame import SHELF, Field, Head, Option
 from ._look import LIMITS, Look, detail, train_lamp
+from .cab_box import front_line
 from .cab_seventy import Size as _Size, lamp, rail
 
 LONG, WIDE, HIGH = 3.315, 2.64, 3.905
@@ -71,6 +72,7 @@ def _head(v):
     s, c = Look(v, LIMITS["head"], 0, drop=("DESK", "SEAT")), Size(v.wide, v.floor, v.high)
     cab = Cab(v.level)
     q = cab.shell(body(c), keep=v.pick(.85, .55, .9))
+    q.ahead = 9.0
     seam, frame_ = q.seam, q.frame
     q.seam = lambda *a, n=110, **k: seam(*a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
     q.frame = lambda *a, n=100, **k: frame_(*a, n=v.pick(int(n * .7), 28, 0), **k) if v.near else None

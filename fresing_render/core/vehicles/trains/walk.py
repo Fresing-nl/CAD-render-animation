@@ -46,13 +46,17 @@ def _walkway(v):
     hi = f + 1.05
     if v.near:
         steps(s, v, w, f)
-        for a, b in (((X - .040, y, .62), (X - .040, y - .05, hi + .05)),):          # the outer rail: up from the lowest step, over to the lamps' housing, down to it
-            s.both(tube("STEP RAIL", RAIL, _soft([a, (X - .040, y, f + .62), (X - .040, y - .20, hi + .03), (X - .040, .98, hi + .03), (X - .040, .98, f + .60)], .08), r, n))
-        s.both(tube("STEP RAIL", RAIL, _soft([(-.04, y, hi), (.030, y, hi), (.030, y, .92), (.030, y - .06, .86)], .07), r, n), tube("STEP RAIL", RAIL, [(.030, y, f + .02), (.030, y - .05, f + .02)], r * .9, n))
+        # the outer rail: up from the beam's end, over to the lamps' housing, down to it
+        s.both(tube("STEP RAIL", RAIL, _soft([(X - .040, y, .84), (X - .040, y, f + .62), (X - .040, y - .20, hi + .03), (X - .040, .98, hi + .03), (X - .040, .98, f + .60)], .08), r, n))
+        s.both(tube("STEP RAIL", RAIL, _soft([(-.045, y, f + .55), (.030, y, f + .55), (.030, y, .58)], .07), r, n), *[M.slab("RAIL CLAMP", RAIL, rect(-.004, z, .034, z + .035, 0), SIDE, w - .055, w - .020, .003, seg=1) for z in (.60, 1.02)],
+               M.slab("RAIL FOOT", RAIL, rect(X - .075, y - .035, X - .005, y + .030, .006, 1), TOP, .83, .842, .002, seg=1))
         # along the front: two rails between the housings, a gate's gap in the middle closed by two chains
         for h in (hi, f + .55):
             s.both(tube("END RAIL", RAIL, _soft([(X - .040, .98, h), (X - .040, .34, h), (X - .040, .34, f)] if h == hi else [(X - .040, .62, h), (X - .040, .34, h)], .07), r if h == hi else r * .85, n))
-            s.put(tube("GATE CHAIN", "chain", [(X - .040, q, h - .02 - .10 * (1 - (q / .32) ** 2)) for q in np.linspace(-.32, .32, v.pick(11, 7, 3))], .0075, v.pick(6, 4, 3)))
+            if h != hi:
+                s.put(tube("GATE CHAIN", "chain", [(X - .040, q, h - .02 - .10 * (1 - (q / .32) ** 2)) for q in np.linspace(-.32, .32, v.pick(11, 7, 3))], .0075, v.pick(6, 4, 3)))
+        s.put(M.slab("LAMP TRAY", "body", rounded([(X - .30, hi + .055), (X - .30, hi + .043), (X - .04, hi + .012), (X + .045, hi - .055), (X + .050, hi - .045), (X - .035, hi + .030)][::-1], .004, 1), SIDE, -.40, .40, 0))        # between the two rails, for the lamp in the middle
+        s.both(M.slab("LAMP TRAY END", "body", [(X - .30, hi + .05), (X - .30, hi - .02), (X - .02, hi - .06), (X + .045, hi - .05), (X - .035, hi + .03)], SIDE, .385, .397, 0))
         lamps(s, v, f, X)
         beam(s, v, w, f, X)
     else:
@@ -88,11 +92,11 @@ def lamps(s, v, f, X):
         s.both(M.slab("LAMP HOUSING", "body", prof, FRONT, X - .27, x, .012, seg=v.pick(3, 1, 1), holes=[ring(.765, f + .49), ring(.765, f + .20)]), M.slab("LAMP HOUSING BACK", "body", rect(.60, f - .05, .93, f + .64, 0), FRONT, X - .262, X - .256, 0))
         for y in (.60, .93):
             s.close(M.bolt((x, y, f - .06), (1, 0, 0), .010, washer=False), both=True)
-        s.put(M.slab("TOP LAMP HOUSING", "body", rounded([(-.15, f + 1.02), (.15, f + 1.02), (.15, f + 1.28), (.09, f + 1.36), (-.09, f + 1.36), (-.15, f + 1.28)], .03, 3), FRONT, X - .16, x - .030, .010, seg=v.pick(3, 1, 1), holes=[ring(0, f + 1.19)]), revolve("TOP LAMP BACK", "body", [(0, 0), (.11, 0), (.11, .006), (0, .006)], v.pick(24, 12, 6), "x").moved(t=(X - .155, 0, f + 1.19)),
-              tube("LAMP POST", "body", [(X - .10, 0, f), (X - .10, 0, f + 1.04)], .024, v.pick(12, 7, 5)))
+        s.put(M.slab("TOP LAMP HOUSING", "body", rounded([(-.15, f + 1.09), (.15, f + 1.09), (.15, f + 1.33), (.09, f + 1.40), (-.09, f + 1.40), (-.15, f + 1.33)], .03, 3), FRONT, X - .16, x - .030, .010, seg=v.pick(3, 1, 1), holes=[ring(0, f + 1.24)]), revolve("TOP LAMP BACK", "body", [(0, 0), (.11, 0), (.11, .006), (0, .006)], v.pick(24, 12, 6), "x").moved(t=(X - .155, 0, f + 1.24)),
+              M.slab("LAMP FOOT", "body", rect(X - .15, -.10, X - .045, .10, 0), TOP, f + 1.06, f + 1.10, 0))
     else:
         s.box("LAMP HOUSING", "body", (X - .27, x), (.545, .985), (f - .11, f + .69), 0, 0, both=True)
-    for name, colour, y, z, r in (("head", "white", .765, f + .49, .092), ("tail", "red", .765, f + .20, .092), ("top", "white", 0.0, f + 1.19, .088)):
+    for name, colour, y, z, r in (("head", "white", .765, f + .49, .092), ("tail", "red", .765, f + .20, .092), ("top", "white", 0.0, f + 1.24, .088)):
         two = y > 0
         at = np.array([x + .004 - (0 if two else .030), y, z])
         side = ".L" if two else ""

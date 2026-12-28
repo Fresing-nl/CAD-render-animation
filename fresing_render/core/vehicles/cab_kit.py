@@ -454,6 +454,8 @@ def pressing(fields=(), lines=(), bumps=()):
 
 class Shell:
     """One body as a skin. For traffic it is cut without joints, whole, and thinned at the end (``far_off``)."""
+    ahead = 3.0                         # where the search for the front face starts, metres before x = 0: a train's cab is longer than a lorry's
+
     def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005):
         near = not cab.away
         V, F = body.cage(step, 7 if body.block else 5)
@@ -599,7 +601,7 @@ class Shell:
         """An outline as points on the skin and their normals (the left side when there are two)."""
         o = resample(outline, n if self.near else 28)
         if look in ("front", "pair"):
-            return front_line(self.S, o)
+            return front_line(self.S, o, self.ahead)
         if look == "back":
             return on_line(self.S, [(-9.0, y, z) for y, z in o], (1, 0, 0), 0)
         if look == "roof":
@@ -617,7 +619,7 @@ class Shell:
 
     # -- things laid on the skin
     def on_front(self, yz):
-        return front_line(self.S, yz)
+        return front_line(self.S, yz, self.ahead)
 
     def on_side(self, xz):
         return side_line(self.S, xz)
@@ -625,7 +627,8 @@ class Shell:
     def strip(self, name, mat, line, section, look="front", lift=0.0, two=False, angle=30):
         """A moulding along a line on the front (y, z) or the side (x, z); ``section`` = (out, across)."""
         line = [tuple(p) for p in line]
-        P, N = (front_line if look == "front" else side_line)(self.S, line if self.near else line[::max(1, len(line) // 4)])
+        line = line if self.near else line[::max(1, len(line) // 4)]
+        P, N = front_line(self.S, line, self.ahead) if look == "front" else side_line(self.S, line)
         p = bar(name, mat, P + N * lift, section, N, angle=angle)
         self.out += [p, p.mirrored()] if two or look == "side" else [p]
         return p
