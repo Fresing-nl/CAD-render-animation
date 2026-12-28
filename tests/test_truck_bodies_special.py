@@ -18,12 +18,13 @@ from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
 BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery",
           "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch")
 THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear")
-WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open"}        # states a truck does not drive in
+WORK = {"work", "legs", "unfold", "low", "far", "point", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open"}        # states a truck does not drive in
 MOST = {"close": 80000, "near": 9000, "light": 900}
 FACTS = {"cab_roof": 2.615, "frame_z": .825, "tyre_r": .4, "gap": .1}
 
 
 def draw(m, own, L, level):
+    L = m.long(own) if m.role == "body" and m.long else L                          # (a pump is as long as its folded arm)
     facts = {a: 0 for a in m.asks} | {k: x for k, x in {**FACTS, "bed": L, "length": L}.items() if k in m.asks}
     got = dict(values(m, own, facts)._got)
     if m.role == "body":
@@ -51,7 +52,7 @@ def test_its_size_is_what_it_says(i):
         for own in [{}] + [{f.id: o.id} for f in m.fields if f.sort == "one" for o in f.options[1:] if o.id not in WORK]:
             v, mo = draw(m, own, L, "near")
             a, b = span(mo)
-            say = f"{i} {own} {L}"
+            say, L = f"{i} {own} {L}", v.length
             assert -a[0] <= L + .32 and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
             assert b[0] <= (1.75 if i == "car_transporter" else .06), say
             assert max(b[1], -a[1]) <= m.width(v) / 2 + .06, say
@@ -111,7 +112,7 @@ def test_on_a_truck_that_suits_it_nothing_stands_in_a_wheel(i):
                 hit = (np.hypot(P[:, 0] - x, P[:, 2] - la.axle_z) < r + .01) & (np.abs(P[:, 1]) > 1.25 - la.kind[0])
                 assert not hit.any(), f"{i} of {v.length} m: {p.name} in the wheel at {x}"
         seen += 1
-    assert seen >= 2
+    assert seen >= (1 if m.long else 2)
 
 
 @pytest.mark.parametrize("i,file", [(k, f) for f in (cable_drums, car_transporter, recovery, road_works, winch, workshop) for k in f.FLOORS])

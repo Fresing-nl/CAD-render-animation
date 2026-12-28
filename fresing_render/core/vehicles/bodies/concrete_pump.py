@@ -87,6 +87,10 @@ def of(v) -> Stance:
 
 
 # --------------------------------------------------------------------------------------------- drawn
+FAINT = ("BOOM CHEEK", "HOPPER SIDE INSIDE", "HOPPER INSIDE", "HOPPER RIM", "HOPPER LIP", "LIP FLAT", "DECK WALL", "LID EDGE", "WALKWAY EDGE", "FRONT DECK EDGE", "HAND RAIL", "REAR BEAM ARM", "CONTOUR TAPE",
+         "DELIVERY CYLINDER", "DRIVE CYLINDER", "AGITATOR", "LEG POST", "RAM ROD", "LEG BOX")
+
+
 def make(v):
     size, fold, st = int(v.size), fold_of(v), of(v)
     a, q, b, legs = PA.arm(size, fold), st.pose.q, Works(v), legs_of(v)
@@ -128,6 +132,9 @@ def make(v):
                 c = p + (r - p) * (i + .5) / m
                 b.boxes.append(((1.0, .6, float(w) + .5) if abs(r[0] - p[0]) > abs(r[1] - p[1]) else (float(w) + .4, .6, 1.2), (-PA.TURRET - c[0] * np.cos(t), -c[0] * np.sin(t), float(c[1]))))
     m = b.done(1)
+    if v.level == "light":                                                      # (inside something, or thinner than a hand)
+        m.parts = [p for p in m.parts if p.lamp or not p.name.startswith(FAINT) and not (p.name == "LEG BEAM" and "front" + p.node[-2:] not in st.out or
+                                                                                          p.name == "JACK LEG" and p.node.split("_")[-1] not in st.down)]
     for p in m.parts:
         if p.mat != "body":
             continue

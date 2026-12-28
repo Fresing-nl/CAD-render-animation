@@ -39,9 +39,9 @@ def turret(b: Works, a: PA.Arm, q, pipe):
     w, P = float(a.wide[0]) + .010, PA.PIVOT
     b.lathe("TURRET RING", "body", [(0, 0), (.50, 0), (.50, .030), (.30, .034), (.265, .07), (.265, .36), (0, .36)], (T, 0, 1.06), "z", 40)
     if b.close:
-        for k in range(26):
-            t = 2 * math.pi * k / 26
-            b.pipe("RING BOLT", "steel", [(T + .48 * math.cos(t), .48 * math.sin(t), 1.086), (T + .48 * math.cos(t), .48 * math.sin(t), 1.108)], .013, 6)
+        for k in range(20):
+            t = 2 * math.pi * k / 20
+            b.pipe("RING BOLT", "steel", [(T + .48 * math.cos(t), .48 * math.sin(t), 1.086), (T + .48 * math.cos(t), .48 * math.sin(t), 1.108)], .013, 5)
     n = 7 if b.close else 2
     o = rounded([(T - .46, 1.12), (T + .50, 1.12), (T + .52, 1.42), (T + .30, 1.78), (T + .19, 2.42), (T + .20, P + .15), (T - .19, P + .15), (T - .34, 2.30), (T - .46, 1.60)], .10, n)
     hole = rounded([(T - .22, 1.62), (T + .12, 1.62), (T + .06, 2.20), (T - .14, 2.20)], .07, n)
@@ -152,8 +152,8 @@ def timber(b: Works, d, y, frame_z, seed=0):
     with b.set_at((d, y, z), turn_):
         for k in range(3 if b.near else 1):
             w = 2 * r / (3 if b.near else 1)
-            b.box("TIMBER", "wood", (-r, r), (-r + k * w + .004, -r + (k + 1) * w - .004), (.001, h - .001), .006)
-            b.box("TIMBER", "wood", (-r + k * w + .004, -r + (k + 1) * w - .004), (-r, r), (h, 2 * h), .006)
+            b.box("TIMBER", "wood", (-r, r), (-r + k * w + .004, -r + (k + 1) * w - .004), (.001, h - .001), 0)
+            b.box("TIMBER", "wood", (-r + k * w + .004, -r + (k + 1) * w - .004), (-r, r), (h, 2 * h), 0)
 
 
 def legs(b: Works, v, size, fold, make, share, down):
@@ -220,8 +220,7 @@ def box_leg(b, g, hf, foot, side, out, dn, fz):
 
 def side_panel(b, o, y, s, field, place):
     """The sheet along a leg's side: folded edges, a lighter field that runs from one leg into the other, a bright line under it."""
-    n = 5 if b.close else 2
-    r = rounded(o, .045, n)
+    r = rounded(o, .045, 5 if b.close else 2) if b.near else o
     b.sheet("LEG PANEL", "body", r, "side", y, y + s * .022, .004)
     if not b.near:
         return
@@ -310,9 +309,9 @@ def deck(b: Works, v, size, fold, make, pipe):
         b.box("DECK WALL", "body", (1.42, 1.45), (-.44, .44), (.10, .78), 0)
     b.lathe("SLEW RING", "steel", [(0, 0), (.56, 0), (.56, .045), (.50, .05), (.50, .115), (0, .115)], (T, 0, .955), "z", 48)
     if b.close:
-        for k in range(30):
-            t = 2 * math.pi * k / 30
-            b.pipe("RING BOLT", "steel", [(T + .53 * math.cos(t), .53 * math.sin(t), .99), (T + .53 * math.cos(t), .53 * math.sin(t), 1.022)], .012, 6)
+        for k in range(22):
+            t = 2 * math.pi * k / 22
+            b.pipe("RING BOLT", "steel", [(T + .53 * math.cos(t), .53 * math.sin(t), .99), (T + .53 * math.cos(t), .53 * math.sin(t), 1.022)], .012, 5)
     for s in (1, -1):                                                           # the slewing gear's motors
         b.lathe("SLEW MOTOR", "body", [(0, 0), (.095, 0), (.095, .10), (.07, .12), (.07, .26), (.05, .28), (0, .28)], (T + .02, s * .68, .965), "z", 18)
         if b.near:
@@ -363,7 +362,7 @@ def deck(b: Works, v, size, fold, make, pipe):
         w0 = wb0 - .05
     for d0_, d1_ in ((w0, h0 - .06),) if make != "slide" else ():
         b.box("WALKWAY", "alu", (d0_, d1_), (-y, y), (CURB - .014, CURB - .002), 0)
-        b.chequer((d0_ + .02, d1_ - .02), (-y + .02, y - .02), CURB - .002, "alu", .05)
+        b.chequer((d0_ + .02, d1_ - .02), (-y + .02, y - .02), CURB - .002, "alu", .058)
         for s in (1, -1):
             b.box("WALKWAY EDGE", "alu", (d0_, d1_), tuple(sorted((s * (y - .022), s * y))), (CURB - .05, CURB + .002), .004)
         for d in np.arange(d0_ + .15, d1_, .85):

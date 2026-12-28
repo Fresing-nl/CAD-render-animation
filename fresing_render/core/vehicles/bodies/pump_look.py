@@ -70,15 +70,15 @@ def clamp(b, mat, at, way, r=PIPE_R):
         return
     at, way = np.asarray(at, float), np.asarray(way, float)
     way = way / np.linalg.norm(way)
-    n = 16
+    n = 14
     b.pipe("PIPE CLAMP", mat, [at - way * .034, at + way * .034], r + .021, n)
     if b.close:
-        b.pipe("PIPE CLAMP", mat, [at - way * .014, at + way * .014], r + .030, n)
+        b.pipe("PIPE CLAMP", mat, [at - way * .014, at + way * .014], r + .030, 9)
         s = np.cross(way, [0, 0, 1.0])
         s = s / np.linalg.norm(s) if np.linalg.norm(s) > .1 else np.array([0, 1.0, 0])
         o = np.cross(s, way)
-        for f in (1, -1):
-            b.pipe("CLAMP BOLT", "steel", [at + s * (r + .034) * f - o * .024, at + s * (r + .034) * f + o * .024], .013, 6)
+        for f in (1,):
+            b.pipe("CLAMP BOLT", "steel", [at + s * (r + .034) * f - o * .024, at + s * (r + .034) * f + o * .024], .013, 4)
 
 
 class Boom:
@@ -208,8 +208,8 @@ class Boom:
         far = w + .020
         self.pin("BOOM PIN", c, -far, far, .040 + .10 * u, cap=.022 if k < a.n - 1 else .014)
         if b.near:
-            self.pin("LINK PIN", g["G"], -w - .016, w + .016, .024 + .05 * u, cap=.014, n=12)
-            self.pin("LINK PIN", g["M"], -w * .55, w * .55, .022 + .05 * u, n=12)
+            self.pin("LINK PIN", g["G"], -w - .016, w + .016, .024 + .05 * u, cap=.014, n=10)
+            self.pin("LINK PIN", g["M"], -w * .55, w * .55, .022 + .05 * u, n=10)
             ear = hulls(np.array([(*g["M"], .30 * u), spot(PA.RAM_AT[0] - .1, -.66, .30 * u)]))
             for s in (1, -1):
                 self.slab("RAM BRACKET", "body", ear, s * w * .38, s * (w * .38 + .018))
@@ -249,12 +249,12 @@ class Boom:
             shape = hulls(np.array([(*G, .19 * u), (*((G + R) / 2 + (G - R)[::-1] * [-.06, .06]), .16 * u), (*R, .185 * u)]))
             for s in (1, -1):
                 self.slab("BOOM ROCKER", "body", shape, s * (inner + .0055), s * (inner + .0055 + t))
-            self.pin("LINK PIN", R, -inner - .026, inner + .026, .024 + .05 * u, cap=.012 if b.near else 0, n=12)
+            self.pin("LINK PIN", R, -inner - .026, inner + .026, .024 + .05 * u, cap=.012 if b.near else 0, n=10)
             with b.move(f"link_{k}", n(R), UP, sign(L.link), val(L.link)):
                 shape = hulls(np.array([(*R, .175 * u), (*((R + Q) / 2), .13 * u), (*Q, .175 * u)]))
                 for s in (1, -1):
                     self.slab("BOOM LINK", "body", shape, s * (inner + .0155), s * (inner + .0155 + t))
-                self.pin("LINK PIN", Q, -inner - .026, inner + .026, .022 + .05 * u, cap=.012 if b.near else 0, n=12)
+                self.pin("LINK PIN", Q, -inner - .026, inner + .026, .022 + .05 * u, cap=.012 if b.near else 0, n=10)
 
     def ear(self, k):
         """On section k: where the links pull. The last one, that lies beside, has a tube through the joint with an arm on it."""
@@ -334,8 +334,8 @@ class Boom:
                 mid2, h2 = self._mid(k, x2)
                 if mid2 is not None:
                     b.pipe("PIPE BRACKET", "body", [(mid2[0], side, min(max(z, mid2[1] - h2 + .05), mid2[1] + h2 - .05)), (c[0] + v[0] * .03, c[1] - s * (PIPE_R + .03), c[2])], .016, 8)
-            b.box("PIPE BRACKET FOOT", "body", (c[0] - .05, c[0] + .05), tuple(sorted((side - s * .002, side + s * .008))), (z - .035, z + .035), .004)
-            b.pipe("PIPE STRAP", "steel", [c - v * .018, c + v * .018], PIPE_R + .010, 16)
+            b.box("PIPE BRACKET FOOT", "body", (c[0] - .05, c[0] + .05), tuple(sorted((side - s * .002, side + s * .008))), (z - .035, z + .035), 0)
+            b.pipe("PIPE STRAP", "steel", [c - v * .018, c + v * .018], PIPE_R + .010, 12)
 
     # ------------------------------------------------------------------ hydraulic hoses along the arm
     def bundle(self, k):
@@ -363,7 +363,7 @@ class Boom:
             p = c - self.N[k] * (.18 * a.tip[k] * a.side[k + 1])
             self.slab("PIPE BLOCK", "black", quad(p, self.X[k], self.N[k], -.015, .015, off[0] - .013, off[-1] + .013), side - .012, side + .006)
 
-    def loop(self, k, amount=4):
+    def loop(self, k, amount=3):
         """The hoses from section k - 1 to section k round the hinge: drawn at the opening it stands at, on the arm (they bend, so they belong to the section before)."""
         b, a = self.b, self.a
         if not b.close:
@@ -386,7 +386,7 @@ class Boom:
                 y = o * (w + .020 * (i % 3))
                 s = .022 * (i // 3) + .012 * i + .05 * far_side
                 b.hose([(p0[0], o * (float(a.wide[k - 1]) - .02), p0[1] + s), (m0[0], y, m0[1] + s), (way[0], y + o * .02, way[1] - s), (q1[0], y, q1[1] - s),
-                        (q0[0], o * ((float(a.wide[k]) if k < a.n - 1 else w - .06) - .02), q0[1] - s)], .0125, "rubber", 6)
+                        (q0[0], o * ((float(a.wide[k]) if k < a.n - 1 else w - .06) - .02), q0[1] - s)], .0125, "rubber", 4, k=4)
 
     # ------------------------------------------------------------------ the end hose
     def hang(self, q, hose=True):

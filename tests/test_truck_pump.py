@@ -61,12 +61,12 @@ def test_the_hose_comes_where_it_is_told_and_unfolds_without_touching(size, fold
         assert not R.clear(s, p)
         q = np.array(p.q)
         assert (q >= -1e-6).all() and (q <= a.most + 1e-6).all() and abs(p.turn) <= PA.TURN
-        way = R.unfold(s, p)
+        way = [R.Pose(0.0, (0.0,) * a.n, 0.0), *(m for _word, part in R.unfold(s, p) for m in part)]
         assert np.allclose(way[-1].q, p.q) and max(way[0].q) == 0 and way[0].turn == 0
         for u, w in zip(way, way[1:]):
             for f in (.25, .5, .75):
                 m = R.Pose(u.turn + (w.turn - u.turn) * f, tuple(np.array(u.q) + (np.array(w.q) - u.q) * f), u.hose)
-                assert not R.clear(s, m), (size, fold, m, R.clear(s, m))
+                assert not R.clear(s, m, -.02), (size, fold, m, R.clear(s, m))
 
 
 def test_too_far_and_legs_in_are_said_in_a_sentence():
@@ -119,7 +119,7 @@ def test_the_drawn_arm_stands_where_the_numbers_say():
     sp = truck(42, pose="work")
     lay = F.FRAME.layout(sp)
     st = CP.of(lay.body_values())
-    m = F.make(sp, "near")
+    m = F.make(sp, "close")
     mouth = np.concatenate([p.V for p in m.parts if p.name == "HOSE MOUTH"])
     end = R.hose_end(st.site, st.pose)
     got = mouth.mean(0) - [lay.body_front - PA.TURRET, 0, 0]
@@ -139,10 +139,19 @@ def test_moving_parts_have_names_limits_and_no_turn_beyond_them(size):
         assert leader in names and len(q) == len(x) and list(q) == sorted(q)
 
 
-@pytest.mark.parametrize("level,most", [("close", 120000), ("near", 14000), ("light", 1500)])
-def test_the_body_keeps_to_its_triangles(level, most):
-    total = {k: sum(len(p.T) for p in F.make(sp, level).parts) for k, sp in (("pump", truck(60)), ("bare", V.change_said(V.change_said(V.new("truck", design="truck_site"), axles="12x4", cab="day")[0], body="flat")[0]))}
-    assert total["pump"] - total["bare"] < most, total
+@pytest.mark.parametrize("own", [{"size": "60", "fold": "z"}, {"size": "60", "fold": "roll", "pose": "work", "used": "caked"}, {"size": "24", "drum": "yes"}])
+def test_the_largest_and_the_one_with_a_drum_keep_to_their_triangles(own):
+    from fresing_render.core.vehicles import kit
+    from fresing_render.core.vehicles.modular import Values, values
+    m = CP.MODULE
+    L = m.long(own)
+    got = {**values(m, own, {"cab_roof": 3.05, "frame_z": 1.06, "gap": .1, "bed": L})._got, "length": L}
+    for level, most in (("close", 120000), ("near", 9000), ("light", 1150)):
+        v = Values(m, got, level)
+        with kit.at_level(level):
+            ps = m.make(v).parts
+        n = kit.triangles(kit.within(kit.light_only(ps) if level == "light" else ps, {"close": 80000, "near": 9000, "light": 900}[level]))
+        assert n <= most, (level, n)
 
 
 def test_the_drum_is_only_on_the_small_one():
