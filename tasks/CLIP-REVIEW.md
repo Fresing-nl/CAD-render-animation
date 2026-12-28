@@ -2,7 +2,7 @@
 
 **Owner, 28 Dec 2026:** the second AI also looks at the video clips, next to him. **Its review is advice: only the owner gives the OK.** `AGENTS.md` holds as well (reviewer, no code); this file adds one kind of file it may write.
 
-**Order (owner, 28 Dec, 22:3x: "Can we use ChatGPT first?"):** the worker puts the clip **on its branch** (`tasks/NNNN/clip.mp4`) → this review → the lead checks its points on the pictures and writes the right ones for the worker → the worker mends → the owner looks once, at the end.
+**Order (owner, 28 Dec, 21:3x: "Can we use ChatGPT first?"):** the worker puts the clip **on its branch** (`tasks/NNNN/clip.mp4`) → this review → the lead checks its points on the pictures and writes the right ones for the worker → the worker mends → the owner looks once, at the end.
 
 ## How
 
