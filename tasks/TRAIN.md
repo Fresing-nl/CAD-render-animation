@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.708 · train/0.2.708 · 45aa07ba23a3198e74738944f3374d05fa9ef4e0 · tasks 0893a · started 28 Dec 23:22
 task 0893a · claude/jolly-turing-j5m6m5 · f32a8377333ebbb6b8d285232de535cd3bb57861 · run 52386201259 · queued 28 Dec 23:13
 
 ## Left the train
