@@ -481,15 +481,18 @@ def hopper(b: Works, v, size, fold, work, lid=True, up=False):
                 for y in (-.5, 0, .5):
                     b.pipe("LID HINGE", "steel", [(d0 - .01, y - .06, zz), (d0 - .01, y + .06, zz)], .013, 8)
     if v.used != "new":
-        much = .55 if v.used == "caked" else .30
+        much = .64 if v.used == "caked" else .32
         S = np.stack([G[0] + (G[1] - G[0]) * t for t in np.linspace(0, 1, 5)])
         M = np.stack([N[0]] * 5)
         b.crust(S + M * .011, M, much * 2.4, .010, 3, .07, lambda p, q: .35 + .65 * np.abs(q - .5) * 2, near=v.used == "caked", run=2)
-    if v.used == "caked":
-        lip = np.array([[(-(d1 + .013 + .05 * t), y, z1 + .033 - .185 * t) for t in np.linspace(0, 1, 4)] for y in np.linspace(-w + .05, w - .05, 8)])
-        b.crust(lip, np.broadcast_to(np.array([-.96, 0, .27]), lip.shape), much * 1.2, .006, 8, .045, run=2)
-        back = np.array([[(-(d1 - .03 + .03 * (z - .30) / .16) - .002, y, z) for z in np.linspace(.44, .16, 5)] for y in np.linspace(-w + .02, w - .02, 9)])
-        b.crust(back, np.broadcast_to(np.array([-.98, 0, -.2]), back.shape), much * .75, .004, 5, .035, lambda p, q: .05 + .95 * (1 - q) ** 2)
+        # what the mixers spilled: on the rubber lip, down the plate under it, along the rim
+        lip = np.array([[(-(d1 + .0125 + .048 * t) - .001, y, z1 + .033 - .185 * t) for y in np.linspace(-w + .05, w - .05, 9)] for t in np.linspace(0, 1, 5)])
+        b.crust(lip, np.broadcast_to(np.array([-.968, 0, .251]), lip.shape), much * 1.05, .006, 8, .05, lambda p, q: (1 - .55 * p) * (.35 + .65 * np.sin(np.pi * q)), near=v.used == "caked", run=3)
+        back = np.array([[(-(d1 - .03 + .03 * (z - .30) / .16) - .002, y, z) for y in np.linspace(-w + .02, w - .02, 9)] for z in np.linspace(.44, .16, 5)])
+        b.crust(back, np.broadcast_to(np.array([-.98, 0, -.2]), back.shape), much * .8, .005, 5, .05, lambda p, q: 1 - .8 * p, near=v.used == "caked", run=4)
+        for s in (1, -1):
+            side = np.array([[(-d, s * (w + .013), z) for d in np.linspace(d0 + .30, d1 - .06, 7)] for z in np.linspace(.44, .20, 5)])
+            b.crust(side, np.broadcast_to(np.array([0, s, 0.0]), side.shape), much * .7, .005, 11 + s, .05, lambda p, q: (1 - .8 * p) * (.3 + .7 * q), run=4)
 
 
 def lid_board(b, d0, d1, y0, y1, z0, z1, lean):

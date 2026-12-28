@@ -3,7 +3,7 @@
     ~/venv/bin/python tools/body_paint_sheet.py --out /tmp/p --body mixer                      (every ready paint)
     ~/venv/bin/python tools/body_paint_sheet.py --out /tmp/p "mixer ready=blue_white kit=Halmerick at=drum,tank,flaps @rear as=logo pose=work"
 
-A text = the body, ``ready=`` a ready paint, ``kit=`` a name or a brand kit (``_`` = a space), ``at=`` where, ``name=``, ``c1= … vessel=`` paint words, ``dirt=``, ``@front|side|rear|close``, ``as=``; anything
+A text = the body, ``ready=`` a ready paint, ``kit=`` a name or a brand kit (``_`` = a space), ``at=`` where, ``name=``, ``c1= … vessel=`` paint words, ``dirt=``, ``@front|side|rear|close|tail``, ``as=``; anything
 else is a choice of the body's (``pose=work``) or the truck's own (``cab= axles= guards=``). ``--jobs`` programs side by side.
 """
 from __future__ import annotations

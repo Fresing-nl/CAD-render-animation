@@ -201,6 +201,8 @@ def test_a_logo_lies_on_what_carries_it(pose):
         t = f * (e2 * q).sum(1)
         hit = t[ok & (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (t > 0)]
         assert len(hit) and abs(np.abs(hit - .5).min()) < .03, (pose, r.on, r.node, r.at, sorted(hit)[:3])
+        if r.on != "boom":                                                      # nothing in front of it (the pipe runs past the arm's)
+            assert hit.min() > .499, (pose, r.on, r.node, float(hit.min()))
 
 
 def test_near_its_own_drum_it_says_why():

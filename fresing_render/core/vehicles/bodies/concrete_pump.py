@@ -7,6 +7,7 @@ Where what is: ``pump_arm`` the arm's numbers · ``pump_stand`` the legs' and wh
 from __future__ import annotations
 
 import functools
+import math
 from dataclasses import dataclass, replace
 
 from ..paint import Ready
@@ -209,7 +210,8 @@ def turned(p, deg):
 
 def hopper_at(v) -> tuple:
     g = TR.rear(int(v.size), fold_of(v))
-    return (-(g["h1"] + .03), 0.0, .355), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 1.1, .13, ("flat",), "body", "b"
+    up = np.array([.048, 0.0, .185]) / math.hypot(.048, .185)                    # the rubber lip leans out to the rear
+    return (-(g["h1"] + .036 + .003), 0.0, .46 - .0575), (0.0, -1.0, 0.0), tuple(float(c) for c in up), 1.1, .13, ("flat",), "body", "b"
 
 
 def letters(v):

@@ -57,6 +57,7 @@ PICTURES = {
     "o_caked": ("size=42 axles=8x4 used=caked pose=work @cam=12.4,-2.6,3.0,9.3,0,.4,45", "Dried concrete: much"),
     "logo_side": ("paint:ready=blue_white kit=Halmerick at=side,boom,hopper @side", "Your logo (here a made-up name) on legs, arm and hopper"),
     "logo_rear": ("paint:ready=red_white kit=Halmerick at=side,boom,hopper @rear", "The same from behind"),
+    "logo_hopper": ("paint:ready=red_white kit=Halmerick at=side,boom,hopper @tail", "On the hopper’s rubber lip"),
     **{f"r_{k}": (f"paint:ready={k} @front", w) for k, w in (("white_all", "White, all of it"), ("grey_yellow", "White cab, dark grey arm, yellow pipe and legs"), ("red_white", "Red, the arm white"),
                                                              ("blue_white", "Blue cab, white arm, blue pipe"), ("green_grey", "Green and light grey"), ("orange_black", "Orange, the arm black"),
                                                              ("yellow_grey", "Yellow, grey legs and pipe"), ("lime_graphite", "Graphite with a lime pipe"))},

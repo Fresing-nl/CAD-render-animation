@@ -101,9 +101,11 @@ def pictures(todo, folder, width, samples, say) -> None:
             B.set_level(ob, "NEAR")
         shape = .42 if view == "side" else .625
         r.resolution_x, r.resolution_y = width, round(width * shape)
-        turn = {"front": 48, "side": 66, "rear": 140, "close": 40}[view]
+        turn = {"front": 48, "side": 66, "rear": 140, "close": 40, "tail": 152}[view]
         if view == "close":
             rear = max(rear, front - 3.2)
+        elif view == "tail":                                                    # what stands at its end
+            front, high = min(front, rear + 2.6), 2.6
         long, a = front - rear, math.radians(turn)
         half = sheet.SENSOR / sheet.LENS / 2
         across = long * math.sin(a) + 2.55 * abs(math.cos(a))
