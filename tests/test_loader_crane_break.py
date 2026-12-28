@@ -450,6 +450,25 @@ def test_set_up_and_then_folded(size):
     assert not shaky(r.c, m.st, 1) and not shaky(r.c, back.st, 1)
 
 
+@still_open("set down as near as the crane gets, the empty hook has no way up again: Fold is refused, with nothing the user can do about it")
+@pytest.mark.parametrize("size, near", [("xs", 1.6), ("s", 2.0), ("m", 2.0), ("l", 2.0), ("xl", 2.8)])
+def test_after_a_lift_the_crane_can_fold(size, near):
+    """A box put on the bed close behind the crane: the lift is done, so the crane has to come back from there, or the lift is what is refused."""
+    r = rig(size, "behind_cab")
+    h, deck = yard(r), r.truck[0]
+    t = thing_of(Box("Box", -4.2, 3.2, .3, .3, 0, r.ground, r.ground + .5))
+    to = L.Place(-near, deck.y, deck.top)
+    try:
+        m = L.lift(r.c, h, L.ready_row(r.c), t, to)
+    except L.No:
+        return
+    put_down(h, Box("Box", to.x, to.y, .3, .3, 0, to.z, to.z + .5))
+    try:
+        assert L.is_folded(r.c, L.fold(r.c, h, m.last).last)
+    except L.No as e:
+        raise AssertionError(f"lifted, but: {e}") from None
+
+
 # ------------------------------------------------------------------------------------------------ pinned hits
 def test_a_leg_does_not_swing_through_what_was_set_down_beside_it():
     """A keg put down where a leg folds up again: refused, or the leg goes past it."""
@@ -520,7 +539,6 @@ def test_a_thin_wall_in_the_way_is_named():
     assert "'Fence'" in why, why
 
 
-@still_open("the crane sets its legs up without a look at the thing it is going to lift")
 def test_a_leg_does_not_swing_down_through_the_thing_to_be_lifted():
     r = rig("l", "behind_cab")
     c = r.c
