@@ -525,7 +525,15 @@ class Inlay:
             far = best
         far = np.sqrt(far)
         Z = B.height(t.type, look.age, c.end + far)
-        Z = np.where(far <= 0, c.top - B.look_of(t.type, look.age).low, Z) - (0.0 if t.type.fastening in ("plate", "spike") else B.LOW)
+        Z = np.where(far <= 0, c.top - B.look_of(t.type, look.age).low, Z)
+        if t.type.fastening not in ("plate", "spike"):     # its sleepers lie lower than those on clips; from one to the other the stones slope
+            down = np.ones((nu, nv))
+            for tid, (tt, o, past, inside, m) in found.items():
+                for a, b in self.zones.get(tid, []) if any(h.id == tid for h in g["hosts"]) else ():
+                    here = inside & (m >= a) & (m <= b) & (np.abs(o) < 2.6) & (past < 0.02)
+                    ends = np.minimum(m - a if a > 0.01 else 99.0, b - m if b < tt.length - 0.01 else 99.0)
+                    down = np.where(here, np.minimum(down, np.clip(ends / 1.5, 0.0, 1.0)), down)
+            Z = Z - B.LOW * down
         live = far < c.foot - c.end + 0.12
         # plain track goes on: there its own bays lie
         for tid, (tt, o, past, inside, _m) in found.items():
