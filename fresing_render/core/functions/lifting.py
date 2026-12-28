@@ -131,7 +131,13 @@ fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane 
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
-   since="0.2.269", changed="0.2.692", workspaces=_LIFT)
+   since="0.2.269", changed="next", workspaces=_LIFT)
+fn(id="lifting.level", order=1832, short="Hang it level", title="Hang it level: the leg lengths with which the load hangs level, "
+   "worked out and set with one click", family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_level",
+   guide="lifting-level", tour=("lifting_ground",), pccheck=("lifting.standing",), since="next", workspaces=_LIFT)   # task 0852m
+fn(id="lifting.film_length", order=1834, short="Film length", title="Film length of a lift: one number, spread over the steps, never "
+   "faster than the crane can", family="lifting", panel="FRESING_PT_lifting_path", prop="lift_film_s",
+   guide="lifting-film-length", tour=("lifting_ground",), pccheck=("lifting.standing",), since="next", workspaces=_LIFT)
 fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
    "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
    tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)

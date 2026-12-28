@@ -213,7 +213,7 @@ def _apart(Q, others) -> int:
     return sum(int((np.linalg.norm(inner[:, None] - R[None, 3:-5], axis=2).min(axis=1) < 0.04).sum()) for R in others)
 
 
-def _hang_through(solid, legs, D, room: float) -> tuple:
+def _hang_through(solid, legs, D) -> tuple:
     """({leg: its way (rest coordinates, a unit vector)}, pieces that go through something) for slack slings: the load at
     ``D`` (from where it would hang under this hook)."""
     ways, curves, bad = {}, [], 0
@@ -246,7 +246,7 @@ def _slack(load, legs, ride, E, z_free_shift: float, room: float) -> tuple:
     for share in (1.0, 0.5, 0.25):
         H = E.copy()
         H[2, 3] += z_free_shift + ride.drop[0] - share * most
-        ways, bad = _hang_through(solid, legs, np.linalg.inv(H) @ ride.poses[0], room)
+        ways, bad = _hang_through(solid, legs, np.linalg.inv(H) @ ride.poses[0])
         if best is None or bad < best[2]:
             best = (share * most, ways, bad)
         if bad == 0:
@@ -661,11 +661,11 @@ def _slings(scene, load, D, own) -> list:
             p, q = b + lo * (t - b), b + hi * (t - b)        # the free part of the leg: load's end, hook's end
             # seen from the hook the load's end moves; seen from the load the hook's end does
             if wrap:
-                ends = LD_apply(np.linalg.inv(D), q)
+                ends = _moved_by(np.linalg.inv(D), q)
                 gap, share = ends - q, w
                 chord = np.linalg.norm(ends - p, axis=1)
             else:
-                ends = LD_apply(D, p)
+                ends = _moved_by(D, p)
                 gap, share = ends - p, np.where(on, 1.0 - w, 0.0)
                 chord = np.linalg.norm(q - ends, axis=1)
             sag = LD.bow(chord, piece)
@@ -699,7 +699,7 @@ def _slings(scene, load, D, own) -> list:
     return out
 
 
-def LD_apply(D, p) -> np.ndarray:
+def _moved_by(D, p) -> np.ndarray:
     """(n, 3): the point ``p`` moved by each of ``D`` (n, 4, 4)."""
     return np.einsum("nij,j->ni", D[:, :3, :3], np.asarray(p, float)) + D[:, :3, 3]
 

@@ -106,3 +106,15 @@ def test_shares_of_a_basket():
     leg, w = LD.shares(V, legs)
     assert leg[:2].tolist() == [0, 1] and w[0] == pytest.approx(0.5, abs=0.01) and w[1] == pytest.approx(0.25, abs=0.01)
     assert w[2] == 0.0 and w[3] == 1.0
+
+
+def test_the_film_s_seconds_are_spread_over_the_steps():
+    from fresing_render.core import lifting_path as P
+    base, least = [4.0, 20.0, 6.0], [2.0, 15.0, 6.0]
+    got, ok = P.spread(base, least, 60.0)
+    assert ok and sum(got) == pytest.approx(60.0) and got[1] == pytest.approx(40.0)       # all by the same factor
+    got, ok = P.spread(base, least, 25.0)
+    assert ok and sum(got) == pytest.approx(25.0) and all(g >= m for g, m in zip(got, least)) and got[2] == 6.0
+    got, ok = P.spread(base, least, 10.0)
+    assert not ok and got == least                                                        # the shortest that goes
+    assert P.spread(base, least, 0.0) == (base, True)

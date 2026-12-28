@@ -369,14 +369,15 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     a = _write(scene, crane, load, pr)
     if ends is not None and len(a.blocks):
         a.blocks[0].lift_ground = ends.text(crane, load)
-    from . import lifting_film
+    L.path_anim = a.name
+    L.path_result = ""
+    secs = sum(s.seconds for s in pr.steps)
     if scene.fresing.lift_film_s > 0.0:
+        from . import lifting_film
         short = lifting_film.retime(scene)
         if short:
             pr.notes.append(short)
-    L.path_anim = a.name
-    L.path_result = ""
-    secs = lifting_film.numbers(a)[2] - float(a.tail) if len(a.blocks) else 0.0
+        secs = max((b.start + b.duration for b in a.blocks), default=0.0)
     from .lifting_plan import PIECE
     n = len({PIECE.sub("", st.label) for st in pr.steps})      # a long luff / telescope in pieces is ONE step (0483 B7 row 6)
     L.message = (f"Lift path: {n} step{'s' if n != 1 else ''} ({len(a.blocks)} joint moves), {secs:.0f} s, in the animation "

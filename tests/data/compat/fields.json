@@ -459,6 +459,24 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRAnimBlock.lift_base": {
+   "default": 0.0,
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.lift_ground": {
+   "default": "",
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRAnimBlock.lift_least": {
+   "default": 0.0,
+   "file": "blender/lifting_landing.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.machine_ramp": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -12759,6 +12777,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.lift_film_s": {
+   "default": 0.0,
+   "file": "blender/lifting_film.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.lifting": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -21275,6 +21299,12 @@
    ],
    "kind": "derived"
   },
+  "fr_landing": {
+   "files": [
+    "blender/lifting_landing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_layer_key": {
    "files": [
     "blender/spool.py"
@@ -21425,6 +21455,12 @@
     "blender/lifting_path.py"
    ],
    "kind": "choice"
+  },
+  "fr_lift_ground": {
+   "files": [
+    "blender/lifting_landing.py"
+   ],
+   "kind": "derived"
   },
   "fr_lift_groups": {
    "files": [

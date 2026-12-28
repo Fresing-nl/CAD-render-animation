@@ -27,7 +27,7 @@ def _set(n, hitch):
     return g
 
 
-SPOTS = ((-1.0, -0.8), (-1.0, 0.8), (1.0, 0.0))
+SPOTS = ((-5.0, -0.8), (-5.0, 0.8), (-3.0, 0.0))             # (clear of the test model)
 
 
 def _frame(mode, hitch):

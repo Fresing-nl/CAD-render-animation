@@ -7,7 +7,7 @@ hung to be sure. Slings round a part with lift points: task 0656a's lengths (``c
 
 from __future__ import annotations
 
-import math
+import itertools
 
 import bpy
 import numpy as np
@@ -84,10 +84,19 @@ def lengths(scene, crane, load) -> dict:
                 best = (float(h.tilts[0]), want.copy())
             if h.tilts[0] < 0.1:
                 break
-        if best is not None:
-            tries = ([made - np.round((made - best[1]) / chain) * chain] if chain else []) + \
-                [np.round(best[1], 2), np.round(best[1], 3)]
-            for said in tries:
+        if best is not None and chain:                       # a chain is shortened by whole links: the best of the nearest
+            got = None
+            for ups in itertools.product((0.0, 1.0), repeat=len(made)):
+                said = made - np.maximum(0.0, np.floor((made - best[1]) / chain + 1e-6) + ups) * chain
+                h, _u = _with(scene, crane, load, said)
+                if h is not None and (got is None or h.tilts[0] < got[0] - 1e-6):
+                    got = (float(h.tilts[0]), said)
+            if got is not None and (got[0] <= SAID or got[0] < 0.6 * start):
+                return {i: float(x) for i, x in enumerate(got[1])}
+            if got is not None:
+                raise ValueError(f"Whole links of the chain do not bring {load.name} closer to level: use other legs or lift points.")
+        elif best is not None:
+            for said in (np.round(best[1], 2), np.round(best[1], 3)):
                 h, _u = _with(scene, crane, load, said)
                 if h is not None and h.tilts[0] <= SAID and h.tilts[0] < start:
                     return {i: float(x) for i, x in enumerate(said)}
