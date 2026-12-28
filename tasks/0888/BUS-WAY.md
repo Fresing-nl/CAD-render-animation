@@ -30,6 +30,9 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 
 ## Traps
 
+- **Names and logos** (0883k) find their place by themselves: each piece of a side says where its paint is free (`lettering.on_piece`), `along_side` joins them over the bays. Leave some flat paint at least 0.3 m high between two doors.
+- **The ends are closed from below** (`city_ends.under_floor`), else the sun shines through the front onto the road.
+
 - A tile is drawn on the left; on the right it is mirrored. Text must be named "… SIGN LAMPS" (`modular.readable` keeps it readable).
 - `resample` closes a line unless told `False`.
 - Road lamps have places (R48: `lamps.places`): position lamps within 0.40 m of the side, indicators below 1.50 m – the second pair high up is allowed on a bus and left out of the test by its name (`turn_high`, `stop_high`). A lit sign is the kind `sign`.
@@ -51,6 +54,8 @@ Worked example: `buses/coach_ends.py` (ends), `bus_parts/high.py` (sides of a hi
 - **One tall pane** leaning 10°, bent 0.33 m; the lower front in two parts. Screen and side glass dark (`tint_dark`).
 - The second door is a panel with a handle, flush; the front door has the bus's colour at its foot.
 - The 3.68 m of a data sheet are over the cooler on the roof, not over the roof (3.44).
+- **What the independent look found** (all the author's numbers were right by then): the roof's edge rose 12 cm at the corners, because `End.meet` pulls the form up to the roof tiles' line where it had not got there yet. The form itself must reach the roof's line and the side's face at x = 0: less gone back at the top (`HIGH`), a small corner radius beside the pane, the last two points of the outline under and over it. Print the pane's upper edge as z over y.
+- **One sheet where the real one is one sheet**: the band over the flaps has no joint per window (`gap=0, lip=False`, no `bow`), only the flaps have.
 
 ## What the owner wants on every type (28 Dec 2026)
 
