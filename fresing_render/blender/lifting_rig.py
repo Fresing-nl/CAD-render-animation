@@ -1488,6 +1488,9 @@ def ground_problem(scene, load) -> str:
     """A sentence when the load as it stands is in the ground (or in a surface), or set down in the air; else ''."""
     if load is None or load.rig_state == "NONE":
         return ""
+    from . import lifting_landing
+    if lifting_landing.standing(load):                 # task 0852m: the film shows it on the ground
+        return ""
     g = ground_gap(scene, load)
     if g is None:
         return ""
@@ -1629,10 +1632,12 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
     hook cannot go there. ``place`` False: where it is (its crane is being removed)."""
     if load.rig_state != "HUNG" or load.hang is None:
         raise ValueError("The load is not on the hook.")
+    from . import lifting_landing
+    at = lifting_landing.stands_at(scene, load) if place else None      # task 0852m: the film shows it standing: there it stays
     _off_the_ground(scene, load)
     crane = crane or next((c for c in lifting.plan(scene).cranes if c.name == load.hung_on), None)
     words = ""
-    g = ground_gap(scene, load) if place else None
+    g = ground_gap(scene, load) if place and at is None else None
     if g is not None and abs(g["gap"]) > GROUND_TOL and crane is not None and crane.root is not None:
         hook = lifting.hook_world(scene, crane)
         msg = lifting.plan(scene).message
@@ -1653,7 +1658,7 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
         raise ValueError(f"{load.name} is {ut.m(abs(g['gap']), 2)} {'above' if g['gap'] > 0 else 'into'} "
                          f"{where_words(g)} and its crane is gone: it cannot be set down there.")
     emp = load.hang
-    W = emp.matrix_world.copy()
+    W = emp.matrix_world.copy() if at is None else Matrix(at.tolist())
     emp.parent = None
     emp.matrix_world = W
     for r in load.rig_objects:

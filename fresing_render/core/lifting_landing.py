@@ -18,7 +18,6 @@ A pose maps the load where it rests in the project onto where it is ("rest -> no
 
 from __future__ import annotations
 
-import itertools
 import math
 from dataclasses import dataclass, field
 
@@ -28,7 +27,6 @@ STEPS = 24                   # how many places of the way between standing and h
 TIP = 15.0                   # degrees: a load that would lie steeper than this on the ground is not put down like that
 CELLS = 120                  # points of the load looked under, about
 EPS = 1e-9
-FULL = 10                    # points of ``seat``'s working set
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -99,6 +97,40 @@ def under(P, band: float = 0.3) -> np.ndarray:
     return near[np.unique(order[np.r_[first, far]])]
 
 
+_SLOPES = np.concatenate([[(0.0, 0.0)]] + [math.tan(math.radians(d)) * np.column_stack([np.cos(_a), np.sin(_a)])
+                          for d in (0.4, 1.0, 2.0, 3.5, 5.0, 7.0, 9.5, 12.0, 15.0)
+                          for _a in [np.linspace(0.0, 2.0 * math.pi, 24, endpoint=False) + 0.01]])
+
+
+def touching(xy, q) -> np.ndarray:
+    """The numbers of the points that can be the ones a load touches with, turned any way up to ``TIP``: ``q`` = how much higher the
+    ground is than the load at ``xy``. (A load of a thousand points under its faces touches with a few dozen.)"""
+    X, q = np.asarray(xy, float), np.asarray(q, float)
+    if not len(q):
+        return np.zeros(0, int)
+    return np.unique(np.argmax(q[None] - _SLOPES @ (X - X.mean(axis=0)).T, axis=1))
+
+
+def along(A, B, lo, hi, step: float) -> np.ndarray:
+    """Points on the edges ``A`` -> ``B`` (n x 3 each) inside the plan rectangle ``lo`` .. ``hi``: where they enter and leave it and every
+    ``step`` between."""
+    A, d = np.asarray(A, float).reshape(-1, 3), np.asarray(B, float).reshape(-1, 3) - np.asarray(A, float).reshape(-1, 3)
+    t0, t1 = np.zeros(len(A)), np.ones(len(A))
+    for k in (0, 1):
+        flat = np.abs(d[:, k]) < 1e-12
+        with np.errstate(divide="ignore", invalid="ignore"):
+            a, b = (lo[k] - A[:, k]) / d[:, k], (hi[k] - A[:, k]) / d[:, k]
+        out = (A[:, k] < lo[k]) | (A[:, k] > hi[k])
+        t0 = np.where(flat, np.where(out, 2.0, t0), np.maximum(t0, np.minimum(a, b)))
+        t1 = np.where(flat, t1, np.minimum(t1, np.maximum(a, b)))
+    ok = t0 <= t1
+    A, d, t0, t1 = A[ok], d[ok], t0[ok], t1[ok]
+    n = np.clip(np.ceil((t1 - t0) * np.linalg.norm(d[:, :2], axis=1) / step), 1, 400).astype(int)
+    out = [A[n == k][:, None] + (t0[n == k][:, None] + np.linspace(0.0, 1.0, k + 1) * (t1 - t0)[n == k][:, None])[..., None]
+           * d[n == k][:, None] for k in np.unique(n)]
+    return np.concatenate([o.reshape(-1, 3) for o in out]) if out else np.zeros((0, 3))
+
+
 def seat(xy, q, c):
     """The lowest plane z = a·x + b·y + d over all the heights ``q`` at ``xy`` where it counts, at ``c``: ((a, b, d), the
     numbers of the three points it lies on). None: ``c`` is not between the points – the load would tip over."""
@@ -106,34 +138,61 @@ def seat(xy, q, c):
     q = np.asarray(q, float)
     if len(X) < 3:
         return None
-    a = np.linspace(0.0, 2.0 * math.pi, 8, endpoint=False)
-    work = list(dict.fromkeys(int(i) for i in np.argmax(np.column_stack([np.cos(a), np.sin(a)]) @ X.T, axis=1)))
-    size = float(np.abs(X).max()) + EPS
+    a = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
+    work = np.unique(np.r_[touching(X, q), np.argmax(np.column_stack([np.cos(a), np.sin(a)]) @ X.T, axis=1)])
     best = None
-    for _ in range(200):
-        best = None
-        for tri in itertools.combinations(work, 3):
-            A = np.column_stack([X[list(tri)], np.ones(3)])
-            if abs(np.linalg.det(A)) < 1e-9 * size * size:
-                continue
-            w = np.linalg.solve(A.T, [0.0, 0.0, 1.0])            # the shares each of the three carries
-            if w.min() < -1e-7:
-                continue
-            h = float(w @ q[list(tri)])
-            if best is None or h > best[0] + 1e-12:
-                best = (h, tri, np.linalg.solve(A, q[list(tri)]))
-        if best is None:
+    for _ in range(12):
+        got = _over(X[work], q[work])
+        if got is None:
             return None
-        over = q - (X @ best[2][:2] + best[2][2])
+        tri = work[list(got)]
+        best = tri, np.linalg.solve(np.column_stack([X[tri], np.ones(3)]), q[tri])
+        over = q - (X @ best[1][:2] + best[1][2])
         k = int(np.argmax(over))
-        if over[k] < 1e-7 or k in work:
+        if over[k] < 1e-6 or k in work:
             break
-        if len(work) >= FULL:                                     # (never one of the three)
-            slack = [(over[i], i) for i in work if i not in best[1]]
-            work.remove(min(slack)[1])
-        work.append(k)
-    p, r, d = best[2]
-    return (float(p), float(r), float(d - p * np.asarray(c, float)[0] - r * np.asarray(c, float)[1])), best[1]
+        work = np.r_[work, k]
+    p, r, d = best[1]
+    return (float(p), float(r), float(d - p * np.asarray(c, float)[0] - r * np.asarray(c, float)[1])), tuple(int(i) for i in best[0])
+
+
+def _over(X, q):
+    """The three points of ``X`` (n x 2, round the origin) whose plane through ``q`` is highest at the origin, the origin between
+    them; of equally high ones a plane no point is above, then the widest three (the origin may lie right on the line of two
+    points: their third says nothing). None: the origin is not between any three."""
+    n, rows, top = len(X), [], -math.inf
+    cross = X[:, None, 0] * X[None, :, 1] - X[:, None, 1] * X[None, :, 0]
+    size = float(np.abs(X).max()) ** 2 + EPS
+    for i in range(n - 2):                                        # the other two of each three at once
+        j, k = np.triu_indices(n - i - 1, 1)
+        j, k = j + i + 1, k + i + 1
+        wi, wj, wk = cross[j, k], cross[k, i], cross[i, j]
+        area = wi + wj + wk
+        ok = np.abs(area) > 1e-6 * size
+        ok &= (np.minimum(np.minimum(wi, wj), wk) >= -1e-9 * size) | (np.maximum(np.maximum(wi, wj), wk) <= 1e-9 * size)
+        if not ok.any():
+            continue
+        h = (wi[ok] * q[i] + wj[ok] * q[j[ok]] + wk[ok] * q[k[ok]]) / area[ok]
+        top = max(top, float(h.max()))
+        m = h >= top - 1e-7
+        rows.append(np.column_stack([h[m], np.abs(area[ok][m]), np.full(m.sum(), i), j[ok][m], k[ok][m]]))
+    if not rows:
+        return None
+    R = np.concatenate(rows)
+    R = R[R[:, 0] >= top - 1e-7]
+    R = R[np.argsort(-R[:, 1], kind="stable")]
+    best = None
+    for a in range(0, len(R), 500):
+        T = R[a:a + 500, 2:].astype(int)
+        planes = np.linalg.solve(np.concatenate([X[T], np.ones((len(T), 3, 1))], axis=2), q[T][..., None])[..., 0]
+        over = (q[None] - planes[:, :2] @ X.T - planes[:, 2:]).max(axis=1)
+        good = np.flatnonzero(over < 1e-6)
+        m = int(good[0]) if len(good) else int(np.argmin(over))
+        if best is None or over[m] < best[0]:
+            best = float(over[m]), tuple(int(x) for x in T[m])
+        if len(good):
+            break
+    return best[1]
 
 
 @dataclass
@@ -142,6 +201,7 @@ class Stand:
     tilt: float = 0.0            # degrees off level
     tips: bool = False           # its centre of gravity is not over what it stands on, or it would lie too steep: it is
     #                              shown level, on the highest point under it
+    ground: float = 0.0          # degrees off level of what it stands on
 
 
 def settle(P, cog, surface, start) -> Stand:
@@ -159,13 +219,14 @@ def settle(P, cog, surface, start) -> Stand:
         return pose(R, cog, (at[0], at[1], dz))
 
     R = start[:3, :3]
-    flat = down(R)
+    flat, ground = down(R), 0.0
     for _ in range(3):
         Q = (P - cog) @ R.T + (at[0], at[1], 0.0)
         got = seat(Q[:, :2], surface(Q[:, :2]) - Q[:, 2], at)
         if got is None:
             return Stand(flat, off_level(flat), True)
         a, b, _d = got[0]
+        ground = _slope(Q[list(got[1]), :2], surface(Q[list(got[1]), :2]))
         n = np.array([-a, -b, 1.0]) / math.sqrt(a * a + b * b + 1.0)
         ax = np.cross((0.0, 0.0, 1.0), n)
         s = float(np.linalg.norm(ax))
@@ -175,7 +236,16 @@ def settle(P, cog, surface, start) -> Stand:
         if off_level(R) > TIP:
             return Stand(flat, off_level(flat), True)
     M = down(R)
-    return Stand(M, off_level(M))
+    return Stand(M, off_level(M), False, off_level(M) if ground is None else ground)
+
+
+def _slope(xy, z):
+    """Degrees off level of the plane through three points; None: they lie about on a line."""
+    u, v = np.c_[xy, z][1:] - np.r_[xy[0], z[0]]
+    n = np.cross(u, v)
+    if abs(n[2]) < 0.02 * max(1e-12, float(np.linalg.norm(u[:2]) * np.linalg.norm(v[:2]))):
+        return None
+    return math.degrees(math.atan2(math.hypot(n[0], n[1]), abs(n[2])))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -303,8 +373,30 @@ def curve(top, bottom, length: float, way, w=None) -> np.ndarray:
     return bottom + w[:, None] * (top - bottom) + (4.0 * w * (1.0 - w) * s)[:, None] * np.asarray(way, float)
 
 
-def shares(V, legs) -> tuple:
-    """Per vertex of a drawn sling (n x 3): (its leg's number, its share along it: 0 at the load, 1 at the hook)."""
+def drawn(V, top, bottom) -> tuple:
+    """(top, bottom) of the straight part of a leg as it is drawn (points ``V``): a chain that runs through its choke hook leaves
+    it a hand's width beside the point the leg is worked out to."""
+    V, t, b = (np.asarray(x, float) for x in (V, top, bottom))
+    d = t - b
+    x = (V - b) @ d / max(1e-12, float(d @ d))
+    off = np.linalg.norm(V - (b + np.clip(x, 0.0, 1.0)[:, None] * d), axis=1)
+    k = (x > 0.4) & (x < 0.9) & (off < 0.25 * float(np.linalg.norm(d)))
+    if k.sum() < 24 or np.ptp(x[k]) < 0.2:
+        return t, b
+    fit = np.linalg.lstsq(np.column_stack([np.ones(int(k.sum())), x[k]]), V[k], rcond=None)[0]
+    off = np.linalg.norm(V - (fit[0] + x[:, None] * fit[1]), axis=1)
+    x0 = 0.4
+    for a in np.arange(0.4, 0.0, -0.02):                 # down as long as it goes on straight
+        if not ((np.abs(x - a) < 0.03) & (off < 1.1 * float(off[k].max()) + 0.002)).any():
+            break
+        x0 = float(a)
+    return fit[0] + fit[1], fit[0] + (0.0 if x0 < 0.03 else x0) * fit[1]
+
+
+def shares(V, legs, line=None) -> tuple:
+    """Per vertex of a drawn sling (n x 3): (its leg's number, its share along it: 0 at the load, 1 at the hook). ``line``: the
+    middle line of the part of the sling that lies round the load (m x 3): what is nearer to that than to the legs has share 0,
+    and what is thicker than a leg goes with the leg's end."""
     V = np.asarray(V, float)
     best, leg, out = np.full(len(V), np.inf), np.zeros(len(V), int), np.zeros(len(V))
     for i, (t, b) in enumerate(legs):
@@ -313,4 +405,16 @@ def shares(V, legs) -> tuple:
         off = np.linalg.norm(V - (np.asarray(b, float) + x[:, None] * d), axis=1)
         near = off < best
         best[near], leg[near], out[near] = off[near], i, x[near]
+    for i in range(len(legs) if line is not None else 0):    # what is thicker than the leg is a hook, a loose end: rigid
+        mine = leg == i
+        middle = mine & (out > 0.4) & (out < 0.6)
+        if middle.any():
+            thick = mine & (best > 1.3 * float(best[middle].max()) + 0.02)
+            out[thick] = np.round(out[thick])
+    if line is not None:
+        L = np.asarray(line, float)
+        for a, b in zip(L[:-1], L[1:]):
+            d = b - a
+            x = np.clip((V - a) @ d / max(1e-12, float(d @ d)), 0.0, 1.0)
+            out[np.linalg.norm(V - (a + x[:, None] * d), axis=1) < best] = 0.0
     return leg, out

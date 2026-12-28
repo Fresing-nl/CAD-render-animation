@@ -843,6 +843,13 @@ def spread(base, least, total: float) -> tuple:
     return [max(m, hi * b) for b, m in zip(base, least)], True
 
 
+def whole(t: float, seconds: float, fps: float) -> float:
+    """``seconds`` (in hundredths) or 0.01 s more: a step from ``t`` never ends right between two frames, where rounding would
+    put its end one frame after the next step's start."""
+    s = round(seconds, 2)
+    return round(s + 0.01, 2) if abs((round(t + s, 2) * fps) % 1.0 - 0.5) < 0.05 else s
+
+
 def worst_so_far(moments, t: float) -> str:
     """The worst status of the moments up to ``t`` (the data box)."""
     s = [st for tt, st in moments if tt <= t + 1e-9]

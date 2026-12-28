@@ -15,7 +15,11 @@ OLD = "The lift was proposed before Film length was there: Propose again first."
 
 
 def _changed(self, context) -> None:
+    from . import lifting
     retime(self.id_data)
+    L = lifting.plan(self.id_data)
+    if L.message.startswith(("Lift path: ", "Film length: ")):         # its seconds are the old ones
+        L.message = f"Film length: {state(self.id_data)[0]}"
 
 
 SCENE_PROPS = {
@@ -60,9 +64,10 @@ def retime(scene) -> str:
     base = [max(b.lift_base for b in bs) for bs in st]
     least = [max(b.lift_least for b in bs) for bs in st]
     secs, _ok = P.spread(base, least, max(want - float(a.tail), 1e-3) if want > 0.0 else 0.0)
-    t = 0.0
+    from . import animation
+    t, fps = 0.0, animation.fps_of(a)
     for bs, s in zip(st, secs):
-        s = math.ceil(s * 100.0 - 1e-6) / 100.0
+        s = P.whole(t, math.ceil(s * 100.0 - 1e-6) / 100.0, fps)
         for b in bs:
             if abs(b.start - t) > 1e-4:
                 b.start = t

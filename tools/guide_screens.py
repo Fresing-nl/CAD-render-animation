@@ -2748,8 +2748,7 @@ elif MODE in ("lifting_panel", "lifting_camera"):
             p[2] = hi[2]
             RG.add_point(sc, ld, part, p)
         ld.leg_length = max(2.5, 0.75 * float((hi - lo)[ax]))      # task 0348: the test crane is 5 x bigger (0259)
-        p = L.above_load(sc, ld)
-        p[2] += ld.leg_length - ld.clearance
+        p = L.above_load(sc, ld, rigging=True, crane=L.active_crane(sc))      # task 0852m: clear of what it stands on
         L.hook_to(sc, L.active_crane(sc), p, ld)
         with override():
             RG.hang(sc, L.active_crane(sc), ld)

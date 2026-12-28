@@ -692,7 +692,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_path",
-   "code": "7449873edff27960"
+   "code": "a96fe326e804db8d"
+  },
+  {
+   "id": "lifting.standing",
+   "title": "Lifting plan: the lift starts and ends on the ground, Hang it level, Film length",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid hung on the AT-40 with one leg 30 cm short: Hang it level finds leg lengths with which it hangs level; the proposed lift starts and ends with the skid standing and the chains slack, never in the ground between; Film length 60 s makes the film that long, 5 s gives the shortest and says so; a picture of the skid standing with slack chains",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_standing",
+   "code": "63720d31a9183729"
   },
   {
    "id": "lifting.zones",
@@ -8528,6 +8544,7 @@
   "lifting_setup",
   "lifting_ship_own_cranes",
   "lifting_sling_table",
+  "lifting_standing",
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
@@ -8851,6 +8868,7 @@
    "lifting.ship_own_cranes",
    "lifting.winch_sea",
    "lifting.path",
+   "lifting.standing",
    "lifting.zones",
    "lifting.plan",
    "lifting.user_tests",
@@ -9493,6 +9511,7 @@
     "lifting.ship_own_cranes",
     "lifting.winch_sea",
     "lifting.path",
+    "lifting.standing",
     "lifting.zones",
     "lifting.plan",
     "lifting.user_tests",
@@ -10111,6 +10130,7 @@
     "tour.deck_crane_areas",
     "tour.winch_sea",
     "tour.lifting_path",
+    "tour.lifting_ground",
     "tour.lifting_zones",
     "tour.lifting_plan",
     "tour.crane_setup",
@@ -10306,6 +10326,7 @@
    "lifting.ship_own_cranes",
    "lifting.winch_sea",
    "lifting.path",
+   "lifting.standing",
    "lifting.zones",
    "lifting.plan",
    "lifting.user_tests",

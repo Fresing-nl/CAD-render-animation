@@ -399,9 +399,9 @@ def block_word(role: str | None, joint: str) -> str:
 def _write(scene, crane, load, pr):
     """The steps as "Move joint" steps of the path's animation (made, or its own steps replaced)."""
     s = scene.fresing
+    from . import animation
     a = path_anim(scene)
     if not is_proposed(a):
-        from . import animation
         a = s.animations.add()
         a.name = animation.unique_name(scene, f"Lift {load.name}" if load is not None else f"Lift {crane.name}")
         a.tail = 1.0
@@ -409,8 +409,9 @@ def _write(scene, crane, load, pr):
     a.blocks.clear()
     p = lifting.prefix(crane)
     role = {n: r for r, n in lifting.rig_of(crane).role.items()}
-    t = 0.0
+    t, fps = 0.0, animation.fps_of(a)
     for st, least in zip(pr.steps, pr.least or [0.0] * len(pr.steps)):
+        st.seconds = P.whole(t, st.seconds, fps)
         found = [(name, v, joints.find(scene, p + name)) for name, v in st.values.items()]
         found = [(name, v, j) for name, v, j in found if j is not None]
         for name, v, j in found:
@@ -538,12 +539,13 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
         raise ValueError("No lift path yet: Propose the steps, or pick one of your animations.")
     lifting.check_joints(scene, crane)
     gnd = ground_row(scene, load, force=True)       # task 0490: the load at the pick, before the path is built
-    t_build = 0.0
+    t_build, wrong = 0.0, []
     if build or scene.fresing.anim_baked != a.name:
         t0 = time.perf_counter()
         s = scene.fresing
         s.animations_index = list(s.animations).index(a)
-        animation.bake(scene, a)
+        built = animation.bake(scene, a)
+        wrong = [w for w in built.get("warnings", []) if w.endswith("Propose again")]     # task 0852m
         t_build = time.perf_counter() - t0
     at_vals, keys, (f0, f1) = reader(scene, crane)
     from . import lifting_zones
@@ -593,7 +595,7 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     worst = P.worst_of(drawn)
     words = "" if worst == core.NOT_CHECKED else f" ({core.STATUS_WORDS[worst].lower()})"
     L.message = (f"Checked along '{a.name}': {P.headline(drawn)}{words}, "
-                 f"{found.evaluations} moments worked out in {t_search * 1000:.0f} ms.")
+                 f"{found.evaluations} moments worked out in {t_search * 1000:.0f} ms." + "".join(f" {w}." for w in wrong))
     return out
 
 
