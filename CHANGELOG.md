@@ -5,6 +5,27 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.707 – 28 Dec 2026 – Parts library: lesson, guide and test tour (task 0859j)
+
+- New lesson **Parts you can resize** (**Fresing > Learn…**, under Sample projects; 13 steps): a beam by its size, made longer, a bolt in every hole, a pipe with a bend, a motor with a gearbox, gears that turn, a part of your own, STEP out.
+- **A bolt in every hole:** pick **Bolts for a hole pattern** and click inside one hole of a flange or foot – every hole that belongs to it now gets a bolt of the right thread and length.
+- The user guide has a table of **all the library's parts** with a picture of each group, and short how-tos.
+- The test tour set **Parts** has a stop for each group of parts.
+
+## 0.2.706 – 28 Dec 2026 – Lift points and slings in one set say the truth (task 0926)
+
+- **8 Lifting plan > Rigging, a set with lift points and slings round a part**: a sling that hangs slack is amber ("slack – it
+  carries nothing") in Rigging and at Check, as the Lifting gear window already said. Both showed it green. A project saved
+  before says it right when you open it.
+- **"… would level it"**: the length it names now levels the load when you type it as it reads, in every unit. It says
+  more decimals when your own are too coarse for that.
+- **A sling put straight on a lift point, without a shackle**: Hang on the hook no longer draws a shackle that is not in the
+  set. Put on the load and Hang on the hook draw the same: the sling's end through the hole. An end too thick for the hole
+  is said in red.
+- **A spreader kept in the project** (Make lifting gear > Use once) works for slings round a part: Put on the load refused it
+  with "The spreader has no bottom padeye 1".
+- **Clash check**: a load made with **Box…** is checked too.
+
 ## 0.2.705 – 28 Dec 2026 – Vehicles: choose from pictures, random, many at once (task 0836g)
 
 - **5 Scene & Render > Vehicles**: **Add vehicle…** opens a page with a picture of every design. Pick one, set its length, paint and what is on it – or

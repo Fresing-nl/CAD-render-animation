@@ -1,6 +1,6 @@
 # From photographs and sizes to a train (task 0905b; for 0905c, d, 0907b, c)
 
-The look the owner said yes to on 28 Dec 2026 ("Looks good"): the goods locomotive, page `tasks/0905_page/b/`. **Start from `claude/great-noether-tznltb`** until 0905b is on `main` (merge its later pushes).
+The look the owner said yes to on 28 Dec 2026 ("Looks good"): the goods locomotive, page `tasks/0905_page/b/`. **Start from `claude/great-noether-tznltb`** until 0905b is on `main` (merge its later pushes). The second one, the container wagon, is on it too.
 Read `TRAIN-API.md` first (places, limits, how a module is written), then `trains/body_box.py` and `trains/cab_box.py`. Sizes of the first two: `REF-looks.md`.
 
 ## The order that works
@@ -55,8 +55,9 @@ What one sees different on real ones is a `Field` with a plain name and a standa
 
 | | How |
 | --- | --- |
-| **Paint schemes, own logo** | 0883k's `paint` (`tasks/0883/PAINT-API.md`): `body` and the right zone, nothing else. Where a logo goes: `s.logo += [(side, x, z, width, height, y)]`, the largest calm place of the side |
-| **Typed text** (number, name, owner's mark) | a `Text` choice (`core/vehicles/spec.py`; sort `text`), and in the shape a strip it is written on: `s.write("number", cells, high, where)`. The text is the vehicle's, not the shape's: forty numbers cost one shape. **Being built, on the branch by 29 Dec; until then leave the place free** |
+| **Paint schemes** | 0883k's `paint` (`tasks/0883/PAINT-API.md`): `body` and the right zone, nothing else. What suits a train: `paint.RAIL` (twelve) |
+| **Typed text** (number, name, owner's mark) | the vehicle's: `says=("number", "name", "mark")` on your `Body` or `Head`, and the choices are there. In the shape an empty strip, `s.put(words.strip("number", .105, 1.62, (x, y, z), (0, 1, 0)))` = letters 0.105 m high, at most 1.62 wide, looking to the left (`on=` for a bent face, as in `cab_box.py`). A thing's own (a container's number): a `Text("number", …)` field of the module and a strip with the source `"own"` or `"mark"`. The text stands on the vehicle, not in the shape: forty numbers cost one shape |
+| **Mark on the side** (Fr, own logo, a word, nothing) | `s.logo += [(side, x, z, width, height, y)]` and `"mark"` in `says` |
 | **Parts** (lamps, buffers or automatic coupling, plough, pantographs) | another module for the same role, or a field of the module; both exist in `TRAIN-API.md` |
 | **Sides, covers, grilles** | a field of the body with ready looks (`body_side`), not one switch per cover |
 | **Dirt, lamps on** | there for every vehicle; nothing to do |
@@ -70,6 +71,16 @@ A list of at least six fields a user would look for on your vehicle goes on your
 - **A reviewer who did not build it**, with the photographs and your pictures: "the ten largest differences, largest first; what is drawn wrongly; would you take it for real at 5 m, at 20 m?" That list on the locomotive found what 30 of our own pictures had not (report 0905b).
 - No picture, drawing or badge of a maker in the repository: links only.
 
+## The second one: what the wagon taught (28 Dec)
+
+- **One photograph from the side is worth ten sizes.** Our frame had all published sizes right and looked like a flat car: the real one is three times as deep between the bogies, with one long soft bend. No table says so.
+- **Things that hold something stand where it is held.** Our pins stood at even distances; `body_wagon.corners` works out every row of containers that fits and puts a pin under every foot. A test loads the wagon in nine ways.
+- **Bogies are nearly black**, also under a coloured wagon; springs tight, nearly a solid drum; the frame between the axles hangs in one bend (`gear_goods.py`: use it for every goods wagon with two bogies).
+- **Two surfaces in one plane** where two bars of a door frame crossed gave black squares: end one bar at the other.
+- **A new wagon looks like a toy.** Pictures with `--dirt .35 --paint '{"scheme": "one", "c1": "#5A2A22", "wear": "worn"}'`.
+- Lamps, the grille and number strips are never thinned (`_look.KEEP`, `KEEP_CLOSE`): a lamp with eight corners shows at 5 m.
+- Ready for you: `end_auto` (`auto`, `both`), `gear_goods`, `body_wagon.pins / brake / steps`, `containers.py` (20, 30, 40, 45 ft).
+
 ## What it cost
 
-Locomotive: 296,800 triangles close by, 56,200 at Normal, 3,200 in traffic. A shape is made once, afterwards read from the disk.
+Locomotive: 296,800 triangles close by, 56,200 at Normal, 3,200 in traffic. A shape is made once, afterwards read from the disk. Container wagon with a 40 ft and a 20 ft container: 118,000 · 28,000 · 1,200.
