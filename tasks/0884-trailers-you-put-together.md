@@ -306,7 +306,7 @@ Groups for a trailer: Kind · Length and bed · Axles and steering · Front · T
    under it, by slider and in the film, also with the air springs low. A drive that would drag a tail lift, ramps, outriggers or legs is left out with one line that says what to put away
    first – as a step and by hand.
 2. *Uncoupling moves the tractor, not the trailer.* The legs come down while the truck still stands, then the truck goes: the trailer moves 0.00 mm (only its springs settle by 2 mm in the half second after it stopped).
-3. *The empty yard.* Each scene of the clip ends 0.4 s after the vehicle has left the picture.
+3. *The empty yard.* Tipping and loading end while the vehicle is still in the picture, unloading as the tractor leaves it.
 
 Also since the first round: **the trucks' own tail lift** (0883g) works as a ready move, with arms that swing along; chosen "at the floor" or "on the ground" it is drawn lying and has no slider.
 Air springs set **High**: the lift stops up to 15 cm over the ground (its way is made for a level vehicle).
@@ -335,6 +335,10 @@ bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the w
 - **The vans of 0887:** the large van has no moving doors any more (its doors are drawn as chosen, closed or open), so Ready moves finds nothing on it. The other new vans were not looked at one by one.
 - The neck slides along the bed, which leans 0.2°: 11 m ahead it is 4 cm higher than on the truck.
 - When a machine is wider than the bed the app says so, but goes on.
+
+**Second round (28 Dec):** clip made again and stepped through: `0884j/clip.mp4` in the clips repository (70 s). `test_vehicle_moves` 44, neighbours (drive, trailers, combinations, lead motions, truck
+bodies) 295 + 350 green here. Full run: 52402080690, still running (28 Dec)
+**When it queues after his OK:** if `--queue` names the tour stop `moves_deliver`, add `--as-merged`: its "see" text was changed on purpose.
 
 **Tests:** a full run of the branch before his OK (51844166884): 172 jobs green, two red (`test_tour`, `test_idprops`), both repaired and green here since: 0884c's two faults above, and
 `tests/test_tour.py` now knows that the sets `trailers` and `vehicle_moves` are made of the app's own vehicles, without a STEP file. `tests/test_vehicle_moves.py` (44), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
