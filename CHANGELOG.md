@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.707 – 28 Dec 2026 – Parts library: lesson, guide and test tour (task 0859j)
+
+- New lesson **Parts you can resize** (**Fresing > Learn…**, under Sample projects; 13 steps): a beam by its size, made longer, a bolt in every hole, a pipe with a bend, a motor with a gearbox, gears that turn, a part of your own, STEP out.
+- **A bolt in every hole:** pick **Bolts for a hole pattern** and click inside one hole of a flange or foot – every hole that belongs to it now gets a bolt of the right thread and length.
+- The user guide has a table of **all the library's parts** with a picture of each group, and short how-tos.
+- The test tour set **Parts** has a stop for each group of parts.
+
 ## 0.2.706 – 28 Dec 2026 – Lift points and slings in one set say the truth (task 0926)
 
 - **8 Lifting plan > Rigging, a set with lift points and slings round a part**: a sling that hangs slack is amber ("slack – it
