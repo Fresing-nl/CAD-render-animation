@@ -21553,6 +21553,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -24674,6 +24675,7 @@
   "fr_v_": {
    "files": [
     "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py",
     "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
@@ -24687,12 +24689,18 @@
   },
   "fr_v_c": {
    "files": [
-    "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
   "fr_v_dirt": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
    "files": [
     "blender/ops_vehicles.py",
     "blender/ui_vehicles.py"
@@ -24803,7 +24811,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
