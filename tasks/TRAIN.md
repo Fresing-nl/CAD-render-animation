@@ -9,13 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6ce · run 52178127962 · queued 27 Dec 23:43
+
+## On the train
+
+train 0.2.697 · train/0.2.697 · 6fd1da254f3ef2d8da802af09c2170ac7481f994 · tasks 0656a, 0884c · started 28 Dec 02:30
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
 task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
-task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6ce · run 52178127962 · queued 27 Dec 23:43
 
 ## Left the train
 
-- 26 Dec 15:54 train 0.2.688 landed on main: tasks 0857c, 0883i, 0844b, 0856d (7f3ecc0)
 - 26 Dec 16:32 train 0.2.689 (tasks 0852o, 0878b) red in run 51964569437 (Linux - test suite 36 stopped at its 15 minutes twice in tests/test_tour_clash_5.py): no test failed – tasks 0852o, 0878b wait again in front
 - 26 Dec 16:51 train 0.2.689 landed on main: tasks 0852o, 0878b (1c220d6)
 - 26 Dec 17:34 train 0.2.690 landed on main: tasks 0861f (907231a)
@@ -45,3 +48,4 @@ task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6
 - 28 Dec 01:24 task 0889c waits for the next train: a conflict with task(s) 0857g, 0656a in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 01:55 train 0.2.697 (tasks 0857g, 0656a) red in run 52194956487 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
 - 28 Dec 02:28 task 0857g sent back: train 0.2.697 (tasks 0857g) red in run 52198791143 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target) – fix, push, wait for green, queue again
+- 28 Dec 02:30 task 0889c waits for the next train: a conflict with task(s) 0656a, 0884c in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py, which are not on main yet
