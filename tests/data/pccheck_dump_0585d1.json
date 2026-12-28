@@ -6853,13 +6853,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end",
+   "what": "Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened again all still there; one click in a hole of the foot puts a bolt in all four; rendered small (processor, draft): judge the five parts, the wheel on the pin's end",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "structure_parts",
-   "code": "40b0e9bedac12b22"
+   "code": "51c5f5a5c8361da4"
   },
   {
    "id": "structure.parts_own",
@@ -10137,6 +10137,12 @@
     "tour.drive",
     "tour.drive_dots",
     "tour.parts_library",
+    "tour.parts_fasteners",
+    "tour.parts_steel",
+    "tour.parts_pipes",
+    "tour.parts_drives",
+    "tour.parts_controls",
+    "tour.parts_ship",
     "tour.parts_own",
     "tour.drive_live",
     "tour.soil",
