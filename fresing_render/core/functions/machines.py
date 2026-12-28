@@ -108,7 +108,8 @@ fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator'
 fn(id="machines.transporters", order=1041, short="Transporters", task_ws=('animator', 'builder'),
    title="A modular transporter drives under a load, lifts it and takes it round a corner, level", family="machines",
    panel="FRESING_PT_transporters", button="fresing.transporter_add", guide="heavy-transporters",
-   tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="0.2.703")     # task 0889c
+   tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="0.2.703",
+   changed="next")     # task 0889c
 fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animator', 'builder'),
    title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
    panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),

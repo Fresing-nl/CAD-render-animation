@@ -430,6 +430,7 @@
  ["move a ship section on many wheels", ["heavy-transporters"]],
  ["spmt", ["heavy-transporters"]],
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
+ ["two transporters under one load in reverse", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]]
