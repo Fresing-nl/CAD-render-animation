@@ -7,7 +7,9 @@
   track (**wing rail**), behind it the two rails grow out of one point (each has the half on its own side);
 - in the middle of a flat crossing (an **obtuse** frog) one rail bends through and the other two end in a point, a raised
   check rail lies inside;
-- **check rails** beside the outer rails keep the wheels off the points.
+- **check rails** beside the outer rails keep the wheels off the points;
+- in a fast turnout the frog's point is a long tongue that moves with the blades (**nose**) and lies against either wing: no gap;
+- in an **expansion joint** a rail's end lies as a tongue against the other one, which bends away beside it (**stock**).
 
 Nothing here is a table of shapes: every width is measured between the running edges of the lines themselves, so it is right on
 a bent track, for every angle, and where several turnouts lie through each other (a scissors crossover). A ``Piece`` is a line of
@@ -28,6 +30,7 @@ from . import rail_net as N
 from . import rail_points as RP
 from . import rail_profiles as P
 
+NOSE = -2                   # ``Piece.pair`` of a frog's moving point: no rods between its two halves
 THIN = 0.004                # m: a blade's tip
 BLUNT = 0.012               # m: a frog's point is this wide where it begins
 FULL = 0.125                # m from the running edge to the foot's edge and a little more: from there on nothing is cut off
@@ -38,6 +41,7 @@ KNEE_UP = 0.030             # … the one inside an obtuse frog
 STEEP = math.radians(26)    # crossings steeper than this have no points: the rails are only cut through
 FLARE = 0.045               # m the end of a wing or check rail bends away
 LIP = 0.022                 # m wide: the inner edge of a groove in the street
+JOINT_AT, JOINT_SLOPE = 0.38, 1.0 / 28.0          # an expansion joint: where along it its tongues begin, how fast they widen
 STREET = 3.3                # m: two tracks nearer than this share their paving
 
 
@@ -80,8 +84,8 @@ class Host:
 
 @dataclass
 class Piece:
-    """One stretch of steel. All arrays have a row per place along it. ``kind``: rail, blade, wing, check, knee, lip (a grooved
-    rail's inner edge)."""
+    """One stretch of steel. All arrays have a row per place along it. ``kind``: rail, blade, wing, check, knee, nose (half a moving frog's point), stock (the
+    outer rail of an expansion joint), lip (a grooved rail's inner edge)."""
     kind: str
     rail: str                   # the row of ``rail_types.RAILS``
     track: str                  # whose look it has
@@ -177,16 +181,20 @@ class _Maker:
         self.gone: dict = {}        # (host, side) -> [(from, to)] where that rail is not there
         self.cut: dict = {}         # (host, side) -> [(from, to, function of places -> widest)]
         self.blades: dict = {}      # (host, side) -> [blade]
+        self.split: dict = {}       # (host, side) -> [metre]: another piece begins there
         self.kink: dict = {}        # (host, side) -> [(metre, shear for the piece that ends there)]
         self.more: list = []        # wings, checks … still to be trimmed
         for i, n in w.nodes.items():
-            if n.shape in ("simple", "wye", "three_way", "diamond", "single_slip", "double_slip") and (only is None or i in only):
+            if n.shape in ("simple", "wye", "three_way", "diamond", "single_slip", "double_slip", "gauntlet", "expansion") and (only is None or i in only):
                 g = w.gear(i)
                 if g.ways:
                     self.nodes.append((n, g))
         for n, g in self.nodes:
             self._ways(n, g)
         for n, g in self.nodes:
+            if n.shape == "expansion":
+                self._expansion(n)
+                continue
             self._blades(n, g)
             for f in g.frogs:
                 self._frog(n, g, f)
@@ -308,7 +316,9 @@ class _Maker:
             # which way along it does its edge come to lie in the other rail's head?
             q = h2.off(k2[1], h.edge(key[1], [m - 0.05, m + 0.05])[0])[0]
             into = 1.0 if q[1] > q[0] else -1.0
-            if not f.obtuse:
+            if n.row.nose and not f.obtuse:
+                self._swing(n, g, f.a if key == ka else f.b, key, h, m, into, k2, h2, sn, groove)
+            elif not f.obtuse:
                 self._point(n, key, h, m, into, k2, h2, sn, groove)
             else:
                 self._nose(n, key, h, m, into, k2, h2, f.angle, groove)
@@ -328,7 +338,41 @@ class _Maker:
         far = m + into * (2.0 * FULL / sn + 0.5)
         self.cut.setdefault(key, []).append((*sorted((blunt - into * 0.01, far)), half, "point"))
         self.kink.setdefault(key, []).append((throat, None, False))
-        # the wing: beside the other rail, past the point
+        self._wing(n, key, h, throat, into, k2, h2, sn, groove)
+
+    def _swing(self, n, g, way, key, h, m, into, k2, h2, sn, groove):
+        """A frog whose point moves: a long tongue as wide as the way between the two wings, its tip against the one its way needs. Each
+        of the two rails is half of it."""
+        throat = self._seek(h, key[1], h2, k2[1], m - into * groove / sn, -groove, into * sn)
+        long = (groove + 0.18) / sn
+        heel = throat + into * long
+        b = next(q for q in g.blades if q.way == way)
+        tongue = RP.Blade(way, key[1], throat, heel, groove, b.drive, b.closed)
+        self.blades.setdefault(key, []).append((min(throat, heel), max(throat, heel), throat, heel, tongue, n.id, k2, NOSE))
+
+        def half(p):
+            q, _m, _p = h2.off(k2[1], p)
+            u = (h.off(key[1], p)[1] - throat) * into / long
+            return 0.5 * np.maximum(q + groove * RP.bend(np.clip(u, 0.0, 1.0)), THIN)
+        self.cut.setdefault(key, []).append((*sorted((throat - into * 0.01, m + into * (2.0 * FULL / sn + 0.5))), half, "nose"))
+        self._wing(n, key, h, throat, into, k2, h2, sn, groove)
+
+    def _expansion(self, n):
+        """Both rails: one's end a tongue against the other, which bends away outside it."""
+        (h, m0, d, long), = self._w[n.id].values()
+        for side in (1, -1):
+            key, c = (h.id, side), m0 + d * JOINT_AT * long
+            self.split.setdefault(key, []).append(c)
+
+            def wide(p, h=h, side=side, c=c):
+                return np.maximum((h.off(side, p)[1] - c) * d * JOINT_SLOPE, THIN)
+            self.cut.setdefault(key, []).append((*sorted((c, c + d * 0.13 / JOINT_SLOPE)), wide, "point"))
+            s = np.linspace(0.0, (P.RT.RAILS[self._rail(h).id].head + 0.03) / JOINT_SLOPE, 14)
+            p, o, u = h.edge(side, c + d * s, np.maximum(s * JOINT_SLOPE, THIN))
+            self._add(n, "stock", h, c + d * s, p, o, u, refs=(key,), shine=1.0 - _ease((s * JOINT_SLOPE - 0.03) / 0.02), caps=(False, True), lo=-0.002, begin=0)
+
+    def _wing(self, n, key, h, throat, into, k2, h2, sn, groove):
+        """Beside the other rail, past the point."""
         p0 = h.edge(key[1], throat)[0]
         a = float(h2.off(k2[1], p0)[1][0])
         dirn = 1.0 if float((h2.frame(a)[1][0] * h.frame(throat)[1][0]).sum()) * into > 0 else -1.0
@@ -446,7 +490,7 @@ class _Maker:
                     holes = [(a + q * h.laid.length, b + q * h.laid.length) for a, b in holes for q in (-1, 0, 1)]
                 # a rail that begins under another one (before a blade's tip) or ends in a frog
                 for a, b in _minus(spans, holes):
-                    marks = sorted({a, b, *(m for q in self.blades.get(key, []) for m in (q[2], q[3]) if a + 1e-6 < m < b - 1e-6)})
+                    marks = sorted({a, b, *(m for m in self.split.get(key, []) if a + 1e-6 < m < b - 1e-6), *(m for q in self.blades.get(key, []) for m in (q[2], q[3]) if a + 1e-6 < m < b - 1e-6)})
                     for u, v in zip(marks, marks[1:]):
                         self._one(h, side, u, v, spans)
 
@@ -459,7 +503,7 @@ class _Maker:
         m = np.linspace(a, b, max(2, int(math.ceil((b - a) / step)) + 1))
         fine = []
         for u, v, _f, what in near:
-            if what == "point":                            # short, and seen from close by
+            if what != "blade":                            # short, and seen from close by
                 fine.append(np.arange(max(u, a), min(v, b), 0.12))
         ends = [e for e in (a, b) if any(abs(e - s) < 1e-6 for q in spans for s in q)]
         for e in ends:                                     # where the plain rail goes on it still leans
@@ -523,7 +567,7 @@ class _Maker:
                 w_ = np.where((m >= u) & (m <= v), hi, 9.0)
                 out_piece.drop = np.maximum(out_piece.drop, 0.007 * (1.0 - _ease((w_ - 0.5 * BLUNT) / 0.03)))
         if blade is not None:
-            out_piece.kind, out_piece.node, out_piece.drive = "blade", blade[5], blade[4].drive
+            out_piece.kind, out_piece.node, out_piece.drive = "nose" if blade[7] == NOSE else "blade", blade[5], blade[4].drive
             out_piece.stock, out_piece.closed, out_piece.pair = blade[6], blade[4].closed, blade[7]
             self.r.moving.setdefault((blade[5], blade[4].drive), []).append(out_piece)
         else:
@@ -568,14 +612,14 @@ class _Maker:
                     here &= np.asarray(past) < 0.02
                     for side in (1, -1):
                         e = side * np.asarray(o) - 0.5 * h.gauge
-                        if q.kind == "wing" and (hid, side) == refs[0]:
+                        if q.kind in ("wing", "stock") and (hid, side) == refs[0]:
                             continue                       # it lies where its own rail would have gone on
                         ok &= ~(here & (e > -groove) & (e < P.RT.RAILS[q.rail].head + 0.002))
             if all_parts:
                 runs = self._runs(ok)
             else:
                 i = begin if begin is not None else middle if middle is not None else q.n // 2
-                if q.kind == "wing":
+                if q.kind in ("wing", "stock"):
                     ok[:2] = True
                 runs = [r for r in self._runs(ok) if r[0] <= i < r[1]]
             for a, b in runs:

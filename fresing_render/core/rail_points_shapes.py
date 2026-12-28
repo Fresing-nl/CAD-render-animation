@@ -406,7 +406,10 @@ def _stop_sand(r: RT.Rail, level: str) -> Shape:
     rng = np.random.default_rng(47)
     Z = 1.05 * np.clip((X - 0.25) / 1.15, 0, 1) ** 0.8 * np.clip((3.6 - X) / 1.6, 0, 1) ** 0.8 * np.clip((1.75 - np.abs(Y)) / 0.95, 0, 1) ** 0.8
     Z = Z + 0.05 * sum(rng.normal() * np.sin(rng.uniform(1, 7) * X + rng.uniform(1, 7) * Y + 6 * rng.random()) for _ in range(5)) * (Z > 0.05)
-    Z = Z - r.height - 0.06
+    edge = (X < 0.26) | (X > 3.59) | (np.abs(Y) > 1.74)
+    Z = np.where(edge, -0.30, Z) - r.height - 0.06          # its foot goes into the stones
+    foot = 1.0 + 0.05 * np.sin(5.1 * X + 1.0) * np.sin(3.7 * X)             # … and is no straight line
+    Y = Y * foot
     i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing="ij")
     a = (i * n + j).ravel()
     out.add(np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([a, a + n, a + n + 1, a + 1], 1), "sand", True)
@@ -423,10 +426,6 @@ def _stop_shoes(r: RT.Rail, level: str) -> Shape:
     a = 0.5 * (1.435 + r.head)
     for sg in (1, -1):
         y = sg * a
-        n = 5 if level == "mid" else 14
-        q = np.linspace(math.radians(188), math.radians(256), n)       # the face a wheel of 0.92 m rests in
-        face = [(0.02 + 0.46 * (1 + math.cos(k)), 0.46 + 0.46 * math.sin(k)) for k in q]
-        side = [(0.62, 0.003), (0.62, 0.05), (0.16, 0.46), (0.06, 0.46)] + [(x + 0.03, z) for x, z in face if z > 0.004][::1]
         side = [(0.60, 0.003), (0.60, 0.06), (0.24, 0.45), (0.03, 0.45), (0.045, 0.30), (0.09, 0.17), (0.17, 0.07), (0.26, 0.003)]
         V, F = _loft([[(x, y + d, z) for x, z in side[::-1]] for d in (-0.045, 0.045)])
         out.add(V, F, "yellow")

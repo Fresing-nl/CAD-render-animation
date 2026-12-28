@@ -239,10 +239,9 @@ def check(net: Net) -> None:
             raise RailError(f"'{p.id}' lies on track '{p.on}', which is not there")
         if p.m is not None:
             _num(p.m, f"The metre of '{p.id}'")
-        elif row.shape in ("simple", "diamond", "single_slip", "double_slip", "derailer"):
-            if row.shape == "simple" or row.shape == "derailer":
-                raise RailError(f"'{p.id}' needs the metre where it lies on its track")
-        if row.shape in ("diamond", "single_slip", "double_slip") and (p.other not in tracks or p.other == p.on):
+        elif row.shape in ("simple", "derailer", "expansion"):
+            raise RailError(f"'{p.id}' needs the metre where it lies on its track")
+        if row.shape in ("diamond", "single_slip", "double_slip", "gauntlet") and (p.other not in tracks or p.other == p.on):
             raise RailError(f"'{p.id}' needs a second track to cross")
         if row.shape == "wye" and p.m is not None:
             raise RailError(f"'{p.id}' has two bent ways: it lies at a track's end, not on one")
@@ -716,8 +715,34 @@ class Worked:
                 w, m, way = self._toe(p)
                 self.nodes[p.id] = Node(p.id, row, row.shape, p.on, m, m, way, time=row.time,
                                         drives=int(row.shape == "derailer"))
+            elif row.shape == "expansion":
+                w, m, way = self._toe(p)
+                self.nodes[p.id] = Node(p.id, row, row.shape, p.on, m, m + way * row.long, way, drives=0)
+            elif row.shape == "gauntlet":
+                self._gauntlet(p, row)
             elif row.shape in ("diamond", "single_slip", "double_slip"):
                 self._crossing(p, row)
+
+    def _gauntlet(self, p: Points, row):
+        """Two tracks that lie in each other for a stretch: from where their sleepers touch to where they part again."""
+        a, b = self.tracks[p.on], self.tracks[p.other]
+        s = np.linspace(0.0, b.length, max(int(b.length / 0.25), 8) + 1)
+        q = b.line.at(s)[0]
+        m, o, past = (np.asarray(v) for v in a.line.locate(q[:, 0], q[:, 1]))
+        near = (np.abs(o) < max(a.sleeper.long, b.sleeper.long, 2.6) + 0.1) & (past < 0.01)
+        e = np.flatnonzero(np.diff(np.concatenate([[0], near.astype(int), [0]])))
+        runs = [(i, j - 1) for i, j in zip(e[::2], e[1::2]) if j - i > 2 and np.abs(o[i:j]).min() < 0.8 * a.gauge and (o[i:j].min() > 0) == (o[i:j].max() > 0)]
+        if not runs:
+            self.nodes.lost[p.id] = f"'{self.name(p.id)}' has no place: its two tracks do not lie in each other there"
+            self._say("cross", p.on, p.m or 0.0, 0.0, 0.0, f"'{self.name(p.on)}' and '{self.name(p.other)}' do not lie in each other "
+                      f"where '{self.name(p.id)}' should lie")
+            return
+        i, j = min(runs, key=lambda r: abs(0.5 * float(m[r[0]] + m[r[1]]) - p.m) if p.m is not None else 0.0)
+        ma, mb = 0.5 * float(m[i] + m[j]), 0.5 * float(s[i] + s[j])
+        half = 0.5 * max(abs(float(m[j] - m[i])), float(s[j] - s[i]))
+        half = min(half, ma, a.length - ma, mb, b.length - mb) if not (a.closed or b.closed) else half
+        turn = float(L.wrap(b.line.heading(mb) - a.line.heading(ma)))
+        self.nodes[p.id] = Node(p.id, row, row.shape, p.on, ma - half, ma + half, 1, p.other, (ma, mb, turn), drives=0)
 
     def _crossing(self, p: Points, row):
         a, b = self.tracks[p.on], self.tracks[p.other]
@@ -1376,6 +1401,9 @@ class Worked:
                 self._gear[pid] = self._leaving(n)
             elif n.mid:
                 self._gear[pid] = self._cross_gear(n)
+            elif n.shape == "expansion":
+                w = self.tracks[n.track]
+                self._gear[pid] = RP.joint(n.row, (n.track, n.m, n.way, w.line.part(n.m, n.m2)), w.sleeper.long, w.type.spacing)
             else:
                 self._gear[pid] = RP.Gear({})
         return self._gear[pid]
@@ -1421,7 +1449,7 @@ class Worked:
         if row.start and row.end and tid != n.track and "." not in row.start + row.end:
             far = min(far, 0.5 * t.length)
         for q in self.nodes.values():
-            if q.id == n.id or q.shape not in ("simple", "three_way", "diamond", "single_slip", "double_slip"):
+            if q.id == n.id or q.shape not in ("simple", "three_way", "diamond", "single_slip", "double_slip", "gauntlet"):
                 continue
             if q.track == tid:
                 near, back = sorted((d * (q.m - m0), d * (q.m2 - m0)))
@@ -1472,7 +1500,28 @@ class Worked:
             w = self.tracks.get(f"{n.id}/{side}")
             if w is not None:
                 ways[side] = (w.id, 0.0, 1, w.line, half - w.slip[6], half - w.slip[6])
-        return RP.crossing(n.row, ways, a.gauge, a.sleeper.long, a.type.spacing)
+        on = None
+        if a.sleeper.long > 0.0 and n.shape != "gauntlet":     # its sleepers go on until the two tracks have room for their own
+            s, _c = L.sc(abs(turn if same > 0 else L.wrap(turn - math.pi)))
+            far = (a.sleeper.long + 0.3) / max(s, 0.02) + 1.0
+            on = []
+            for tid, m0, d in ((n.track, ma, 1), (n.other, mb, same)):
+                on.append([max(self._beside(n, tid, m0, e * d, half, far), half) for e in (-1, 1)])
+            back, ahead = (min(on[0][k], on[1][k]) for k in (0, 1))
+            on = [a.line.part(ma - back, ma + ahead), b.line.part(mb - same * back, mb + same * ahead)], back, ahead
+        return RP.crossing(n.row, ways, a.gauge, a.sleeper.long, a.type.spacing, on)
+
+    def _beside(self, n: Node, tid: str, m0: float, d: int, least: float, most: float) -> float:
+        """How far from ``m0`` along ``d`` a crossing may lay its sleepers on track ``tid``: to the next turnout, or its end."""
+        t = self.tracks[tid]
+        far = most if t.closed else min(most, t.length - m0 if d > 0 else m0)
+        for q in self.nodes.values():
+            for on, u, v in ((q.track, q.m, q.m2), (q.other, *(q.mid[1] + e * 0.5 * abs(q.m2 - q.m) for e in (-1, 1))) if q.mid else ("", 0, 0)):
+                if q.id != n.id and on == tid and q.row is not None and q.shape not in ("buffer", "derailer"):
+                    near, end = sorted((d * (u - m0), d * (v - m0)))
+                    if end > 0.0:
+                        far = min(far, max(near, least))
+        return far
 
     # ---- what does not fit -------------------------------------------------------------------------------------------
     def _check(self):

@@ -89,7 +89,7 @@ def angle(row: RT.Points) -> float:
 
 def sizes(row: RT.Points, gauge: float = 1.435) -> tuple:
     """(where the two ways' middle lines meet, the whole length along the track, straight of the branch after its bend)."""
-    if row.shape in ("table", "traverser", "derailer", "buffer"):
+    if row.shape in ("table", "traverser", "derailer", "buffer", "expansion"):
         return 0.0, row.long, 0.0
     a = angle(row)
     if row.shape in ("diamond", "single_slip", "double_slip"):
@@ -279,20 +279,30 @@ def leaving(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: f
                 _machine(main, row.front, side) if row.blade else (), row.sleepers)
 
 
-def crossing(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: float) -> Gear:
+def joint(row: RT.Points, way: tuple, sleeper: float, spacing: float) -> Gear:
+    """The gear of an expansion joint: one way, sleepers of its own."""
+    ln = way[3]
+    n = max(int(round(ln.length / spacing)), 1)
+    p, t, _k = ln.at(ln.length * (np.arange(n) + 0.5) / n)
+    ties = [Sleeper(float(p[i, 0]), float(p[i, 1]), float(L.direction(-t[i, 1], t[i, 0])), sleeper) for i in range(n)] if sleeper > 0.0 else []
+    return Gear({"main": way}, sleepers=tuple(ties), lie=row.sleepers)
+
+
+def crossing(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: float, on=None) -> Gear:
     """The gear of a crossing: ways "a" and "b" (lines through it, both running the same way), and with a slip "1"
     (a to b) and / or "2" (b to a), whose lines begin ``ways[w][4]`` metres on along the way they leave and end
-    ``ways[w][5]`` metres before the end of the one they join."""
+    ``ways[w][5]`` metres before the end of the one they join. ``on``: (the two lines as far as its sleepers may lie, metres before the middle,
+    metres behind it)."""
     a, b = ways["a"][3], ways["b"][3]
     frogs = _frogs("a", a, "b", b, gauge, False, True)
     blades = []
     for w, x, y in (("1", "a", "b"), ("2", "b", "a")):
         if w not in ways:
             continue
-        s, on, end = ways[w][3], ways[w][4], ways[w][5]
+        s, off, end = ways[w][3], ways[w][4], ways[w][5]
         A, B = ways[x][3], ways[y][3]
-        for bl in _pair(row, x, A.part(on, A.length), w, s, 0.0, 0):
-            d = on if bl.way == x else 0.0
+        for bl in _pair(row, x, A.part(off, A.length), w, s, 0.0, 0):
+            d = off if bl.way == x else 0.0
             blades.append(Blade(bl.way, bl.side, bl.tip + d, bl.heel + d, bl.throw, 0, bl.closed))
         B2, s2 = B.part(0.0, B.length - end).turned(), s.turned()
         for bl in _pair(row, y, B2, w, s2, 0.0, 1):       # seen from the other end: turned back
@@ -303,9 +313,9 @@ def crossing(row: RT.Points, ways: dict, gauge: float, sleeper: float, spacing: 
     if abs(turn) < SHARP and not row.street:
         p, _t, _k = a.at(0.5 * a.length)
         h = float(a.heading(0.5 * a.length)) + 0.5 * turn
-        half = 0.5 * min(a.length, b.length)
+        lines, back, ahead = on or ([a, b], 0.5 * min(a.length, b.length), 0.5 * min(a.length, b.length))
         d = L.unit(h)
-        axis = L.Line(p[0] - half * d[0], p[1] - half * d[1], h, [(2.0 * half, 0.0, 0.0)])
-        ties = _sleepers(axis, [a, b], sleeper, spacing, 0.0, axis.length)
+        axis = L.Line(p[0] - back * d[0], p[1] - back * d[1], h, [(back + ahead, 0.0, 0.0)])
+        ties = _sleepers(a if row.shape == "gauntlet" else axis, lines, sleeper, spacing, 0.0, a.length if row.shape == "gauntlet" else axis.length)
     return Gear(ways, tuple(blades), tuple(frogs), tuple(_checks(row, [f for f in frogs if not f.obtuse], ways)),
                 tuple(ties), _machine(a, blades[0].tip, blades[0].side) if blades else (), row.sleepers)

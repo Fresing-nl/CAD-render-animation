@@ -344,7 +344,7 @@ class Rails(T.Stamp):
                 c = z + np.clip(o, -s.crown, s.crown) * fall - s.top - self.sink * ((s.down > s.top) | (a <= STREET_DUG))
                 side = c - (a - s.crown) * ((s.down - s.top) / max(s.foot - s.crown, 1e-9))
                 top = np.where(a <= s.crown, c, np.maximum(side, f))
-                found.append((inside, a, top, z))
+                found.append((inside, a, top, z, s.down <= s.top))
                 closer = inside & (a < best)
                 best, surf, high = np.where(closer, a, best), np.where(closer, top, surf), np.where(closer, z, high)
         dug = np.full(X.shape, np.inf)
@@ -359,8 +359,11 @@ class Rails(T.Stamp):
             dug = np.where(d < 0.42 * q.RIM, np.minimum(dug, q.z - q.DEEP[q.kind] - 0.08), dug)
         if not np.isfinite(lo).any() and not np.isfinite(hi).any():
             return H
-        for inside, _a, top, z in found:                              # beside it at the same height: one ballast
+        for inside, _a, top, z, _p in found:                          # beside it at the same height: one ballast
             surf = np.where(inside & (np.abs(z - high) <= SAME), np.maximum(surf, top), surf)
+        for inside, a, top, z, paved in found:                        # … but under any paved track it stays dug: its grooves
+            if paved:
+                surf = np.where(inside & (a <= STREET_DUG) & (np.abs(z - high) <= SAME), np.minimum(surf, top), surf)
         return np.minimum(np.where(np.isfinite(best), surf, np.minimum(np.maximum(H, lo), hi)), dug)
 
     def paint(self, X, Y, W):

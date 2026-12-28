@@ -402,7 +402,7 @@ class Inlay:
                             lead = way if np.cross(up, way) @ dz * sg > 0 else -way
                             add(at - 0.5 * P_head(rail.id) * dz * sg, lead, up, 2)
                             wide[e] = 0.22
-                    elif kind == "blade":                  # bare plate for it to slide on
+                    elif kind in ("blade", "nose"):                  # bare plate for it to slide on
                         wide[e] = 0.10 + max(go * sg, 0.0)
                     else:
                         lead = way if np.cross(up, way) @ dz * sg > 0 else -way
@@ -578,6 +578,7 @@ class Inlay:
         base = self.rails.hosts[self.rails.ways[i][next(iter(gear.ways))][0]]
         for k in sorted({b.drive for b in gear.blades}):
             pieces = self.rails.moving.get((i, k), [])
+            noses, pieces = [q for q in pieces if q.kind == "nose"], [q for q in pieces if q.kind == "blade"]
             if not pieces:
                 continue
             tips = [self._tip(q) for q in pieces]
@@ -624,7 +625,34 @@ class Inlay:
                 if s is not None:
                     g["pits"].append((here[:2], FF[:2, 1] / np.linalg.norm(FF[:2, 1]), reach[0] - 0.15, reach[1] + 0.15))
             self._stand(i, k, g, s, base, first, hand, way, c, rail, parts, m0, m1)
+            if noses:
+                self._nose(noses, g, s, base, c, rail, parts)
             self.moving[i, k] = dict(at=mid, track=pieces[0].track, **parts.arrays())
+
+    def _nose(self, noses, g, s, base, c, rail, parts) -> None:
+        """A moving frog's point, its rod and a machine of its own, on the side away from the branch."""
+        for q in noses:
+            parts.sweep(ST.sweep(q, self.level))
+        tip, way = self._tip(noses[0])
+        m = self._crib(base, float(base.line.locate(tip[None, 0], tip[None, 1])[0][0]) + way * 0.9, s)
+        at, F = (q[0] for q in self._frame(base, m))
+        got = [v for v in (self._cross(q, at, F) for q in noses) if v is not None]
+        if len(got) < 2:
+            return
+        y, go = [v[0] for v in got], np.mean([v[1] for v in got], 0)
+        side = -1 if np.mean(y) > 0 else 1
+        if self._room(base.line.side(m, side * 1.8), (base.id,)) < 1.75:
+            side = -side
+        parts.rod(at, F, min(y) - 0.02, max(y) + 0.02, rail, go, 0.0, False)
+        if c.drive == "none":
+            return
+        far = side * 1.36
+        parts.bar(at, F, 0.0, min(y) if side < 0 else max(y), far, rail, go, 1.0)
+        self._longer(s, base, m, side, 2.42)
+        self._put("machine", g["track"], at, F, side)
+        if s is not None:
+            lo, hi = min(*y, far), max(*y, far)
+            g["pits"].append((at[:2], F[:2, 1] / np.linalg.norm(F[:2, 1]), lo - 0.25, hi + 0.25))
 
     def _tip(self, q: ST.Piece):
         """(place, which end is the tip: 1 the first, -1 the last) of a blade."""
@@ -647,8 +675,9 @@ class Inlay:
         side = 1
         if gear.machine:
             side = 1 if float(base.line.locate(np.array([gear.machine[0]]), np.array([gear.machine[1]]))[1][0]) > 0 else -1
-        room = [self._room(base.line.side(m, sg * 1.8), (base.id,)) for sg in (side, -side)]
-        return side if room[0] > 1.75 or room[0] >= room[1] else -side
+        own = {v[0] for v in gear.ways.values()} | {base.id}    # (its own branch is still one with it here)
+        room = [self._room(base.line.side(m, sg * 1.8), own) for sg in (side, -side)]
+        return side if room[0] > 2.15 or room[0] >= room[1] else -side
 
     def _cross(self, q: ST.Piece, at, F):
         """(metres to the left of ``at``, how it moves there) where a blade crosses the line square to the track."""
@@ -710,7 +739,7 @@ class Inlay:
             top = at2 + FF @ np.array([0.0, X.POST_AT, X.HIGH_LAMP])
             parts.turned(a["co"] @ FF.T + top, a, top, FF[:, 2] * 0.5 * math.pi)
         if c.heater:
-            for q in self.rails.moving[i, k]:              # a flat strip on the foot of each stock rail
+            for q in [q for q in self.rails.moving[i, k] if q.kind == "blade"]:      # a flat strip on the foot of each stock rail
                 h, sd = self.rails.hosts[q.stock[0]], q.stock[1]
                 p = q.p[:: 1 if self._tip(q)[1] > 0 else -1]
                 p = p[:max(2, int(0.72 * len(p)))]

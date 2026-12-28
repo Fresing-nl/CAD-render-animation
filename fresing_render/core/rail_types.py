@@ -253,6 +253,7 @@ class Points:
     - "simple": one track leaves another; laid along a bent track it is the curved one (either way);
     - "wye": both leave, each half as sharp; "three_way": one to either side, the second ``shift`` m further;
     - "diamond": two tracks cross; "single_slip" / "double_slip": and a train can change over in it;
+    - "gauntlet": two tracks slid into each other, no blades; "expansion": a joint where a long rail can grow and shrink;
     - "table" (turntable) and "traverser"; "derailer"; "buffer".
 
     ``n``: the angle 1 : n where the tracks part (at the frog, and after it). ``r``: the branch's radius. ``long``: from
@@ -274,6 +275,7 @@ class Points:
     shift: float = 0.0
     sleepers: str = "timber"
     street: bool = False        # lies in paving: no long sleepers, no lantern
+    nose: bool = False          # its frog's point moves with the blades and closes the gap (fast lines): no check rails
     source: str = ESTIMATE
 
 
@@ -290,7 +292,7 @@ POINTS = {p.id: p for p in (
     Points("NL 1:18.5", "Turnout 1 : 18.5, radius 760 m (Netherlands)", n=18.5, r=760.0, long=53.0, blade=17.0, check=6.0,
            sleepers="concrete", source=OPENED),
     Points("NL 1:34.7", "Turnout 1 : 34.7, radius 2,300 m (Netherlands, fast)", n=34.7, r=2300.0, long=90.0, blade=30.0,
-           check=7.0, time=6.0, sleepers="concrete", source=OPENED),
+           check=0.0, groove=0.07, time=6.0, sleepers="concrete", nose=True, source=OPENED),
     # Germany; Belgium and France alike (a guess)
     Points("1:4.5", "Turnout 1 : 4.5, radius 50 m (narrow yards)", n=4.5, r=50.0, blade=4.0, check=2.4),
     Points("1:7", "Turnout 1 : 7, radius 140 m", n=7.0, r=140.0, blade=7.0, check=3.0),
@@ -301,8 +303,8 @@ POINTS = {p.id: p for p in (
            sleepers="concrete", source=SEARCH),
     Points("1:18.5", "Turnout 1 : 18.5, radius 1,200 m", n=18.5, r=1200.0, long=64.818, blade=22.0, check=6.0, time=6.0,
            sleepers="concrete", source=SEARCH),
-    Points("1:26.5", "Turnout 1 : 26.5, radius 2,500 m", n=26.5, r=2500.0, long=94.306, blade=32.0, check=7.0, time=6.0,
-           sleepers="concrete"),
+    Points("1:26.5", "Turnout 1 : 26.5, radius 2,500 m", n=26.5, r=2500.0, long=94.306, blade=32.0, check=0.0,
+           groove=0.07, time=6.0, sleepers="concrete", nose=True),
     # United Kingdom (works and sidings)
     Points("UK 1:7", "Turnout A, 1 : 7, radius 141 m (United Kingdom)", n=7.0, r=141.0, long=23.0, blade=7.32, throw=0.11,
            check=3.0, source=OPENED),
@@ -336,13 +338,12 @@ POINTS = {p.id: p for p in (
     Points("double slip 1:9", "Double slip 1 : 9", "double_slip", n=9.0, r=204.0, long=33.23, blade=7.0, source=OPENED),
     Points("turntable", "Turntable, 20 m", "table", n=0.0, r=0.0, long=20.0, blade=0.0, time=60.0, source=OPENED),
     Points("traverser", "Traverser, 20 m", "traverser", n=0.0, r=0.0, long=20.0, blade=0.0, time=60.0),
+    Points("gauntlet", "Two tracks slid into each other (gauntlet track)", "gauntlet", n=0.0, r=0.0, blade=0.0),
+    Points("expansion", "Expansion joint", "expansion", n=0.0, r=0.0, long=7.2, blade=0.0, check=0.0),
     Points("derailer", "Derailer", "derailer", n=0.0, r=0.0, long=0.0, blade=0.0, time=1.0),
     Points("buffer", "Buffer stop", "buffer", n=0.0, r=0.0, long=0.0, blade=0.0, source=OPENED),
 )}
-LATER = {"gauntlet": "two tracks slid into each other (gauntlet track)",
-         "two gauges turnout": "a turnout where two gauges part",
-         "expansion": "an expansion joint",
-         "moving frog": "a frog that moves (fast lines)"}
+LATER = {"two gauges turnout": "a turnout where two gauges part"}
 
 
 def usual_points(use: str, country: str = "") -> str:
