@@ -63,7 +63,7 @@ Read `tasks/0884/REF-trailers.md` first, "Modules, girder frame …": what stand
 
 # 0889b – Other self-propelled carriers
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/heavy_kinds/<name>.py`, one file per kind, found by itself
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: from `main` when 0889c is in, else merge `claude/keen-rubin-n6u8za` first (it holds a and c); queues when 0889c is on `main` · **Area:** `core/vehicles/heavy_kinds/<name>.py`, one file per kind, found by itself
 
 With a's wheel pair and arm where the real one has them: **yard transporter** for ship sections (one long bed, cab below at one or both ends, 50 – 1,000 t) · **factory platform** (small, 5 – 100 t, on tyres; one with air cushions; one without driver, with scanners and light strips) · **steel works:** slab, coil, ladle and slag-pot carrier (its fork or yoke moves) · **port:** platform that lifts cassettes, roll trailer with its tug · **bridge-beam carrier** as a pair · **reel carrier** and **tube carrier** with saddles, for his own trade. Each in its real steps of size, two looks. What p calls too rare is left out and named. **Pictures:** every kind once empty and once loaded, one at three sizes.
 

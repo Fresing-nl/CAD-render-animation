@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.698 – 28 Dec 2026 – The live ground looks real (0861c) · Into the sea (0874)
+
+### The live ground looks real (task 0861c)
+
+- Dry sand, wet sand, clay, gravel and mud in **4 Motion > Live ground** now each have their own colour, grain and broken edge.
+  Dug soil runs on into your terrain or seabed without a line.
+- Crumbs and lumps lie on the heaps near the camera. Tracks and tyres leave their print.
+- **Ground water**: below its height the soil is wet and dark, and wet soil lies on the heap.
+- **Dust** blows away with the wind behind a digging part. Under water it is a cloud that drifts with the current; you say how far
+  one can see in it. Both can be put on 0.
+- On the **Detailed ocean floor** its patches, ripples, pebbles, shells and stones run on over the live ground. What is dug away is gone,
+  and other shells and pebbles come up with the soil and lie on the heaps.
+- Crumbs, ground water, dust and cloud are in the new box **How it looks**.
+
+### Into the sea (task 0874)
+
+- A machine can drive from the beach into the sea and work there: its tracks follow the ground under water, and the sea – with its waves – moves and foams round legs and tracks (**Moves the water** now works in the sea on a beach too).
+- **Live ground** goes on through the water line: the water stands in the trench a tool digs on the sea bed.
+- What came under water gets dark and shines and dries slowly afterwards; the tracks can carry sand.
+- 4 Motion > **Drive along a path** > **In the sea**, new: how deep the water gets, how much room is left under the deck, and where a wave first touches it. From the shapes only: no stability or strength calculation.
+- **Cut the sea open here** takes the water away round the machine, so tracks, tool and trench show.
+- Picking another ocean type keeps the beach's own sea bed (it dropped to the open sea's depth before).
+
 ## 0.2.697 – 28 Dec 2026 – Lift points and slings round a part in one set (0656a) · Trailers: couple, drive, steer, back in (0884c)
 
 ### Lift points and slings round a part in one set (task 0656a)

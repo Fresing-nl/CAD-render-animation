@@ -414,5 +414,9 @@
  ["back a trailer to a dock", ["trailer-back-in"]],
  ["how much room does the transport need", ["trailer-room"]],
  ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
- ["gantry crane in the yard", ["maker-jibs"]]
+ ["gantry crane in the yard", ["maker-jibs"]],
+ ["my machine drives from the beach into the sea", ["drive-into-sea"]],
+ ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]],
+ ["dust when digging in dry sand", ["live-ground-look"]],
+ ["cloud of sand under water", ["live-ground-look"]]
 ]

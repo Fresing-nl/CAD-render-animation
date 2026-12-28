@@ -28,7 +28,7 @@ from . import live_made
 COLL = "FR ground cut"
 TAG = "fr_ground_cut"              # on the collection: its scene's name; on objects: what they are
 MOD = "FR ground cut"              # the modifier on what is cut
-VERSION = 2
+VERSION = 3
 NUMS = ("s0", "s1", "back", "front", "bench", "stations", "step", "first", "columns", "u0", "du", "tool", "reach")
 ROWS = 260                         # pieces along the bench and the floor
 OVER = 0.4                         # m: so far over the ground the cut goes
@@ -536,13 +536,17 @@ def _points(b: B, gi):
     me = b.info(b.new("GeometryNodeSelfObject").outputs[0]).outputs["Transform"]
     s, u, _n = r.su(b.moved(b.new("GeometryNodeInputPosition").outputs[0], me))
     inside = b.more(_least(b, _inside(b, r, s, u, 0.0)), -0.15)
-    for domain in ("POINT", "INSTANCE"):
+    # what lies there apart: taken off "by point", the shape inside every instance is asked too, where it lies in ITSELF – with
+    # the opening over the object's origin all crumbs were gone
+    parts, join = b.new("GeometryNodeSeparateComponents"), b.new("GeometryNodeJoinGeometry")
+    b.links.new(geo, parts.inputs[0])
+    for kind, domain in (("Mesh", "POINT"), ("Point Cloud", "POINT"), ("Instances", "INSTANCE")):
         n = b.new("GeometryNodeDeleteGeometry")
         n.domain = domain
-        b.links.new(geo, n.inputs["Geometry"])
+        b.links.new(parts.outputs[kind], n.inputs["Geometry"])
         b.put(n.inputs["Selection"], b.math("MULTIPLY", inside, b.more(b.math("SUBTRACT", r.num("s1"), r.num("s0")), 0.31)))
-        geo = n.outputs[0]
-    return geo
+        b.links.new(n.outputs[0], join.inputs[0])
+    return join.outputs[0]
 
 
 def points_group():
