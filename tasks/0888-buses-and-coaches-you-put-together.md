@@ -145,6 +145,32 @@ Type **1 (city bus)** first, then type **2 (touring coach)**: together they have
 
 The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
 
+## Report 0888c (28 Dec 2026)
+
+**State: pictures ready for his OK** (`tasks/0888_page/c/index.html`); after it: the last merge of 0888b, the queue. Both types stay `offered=False`.
+
+**Built**
+- **Regional bus** (`buses/regional.py`, `regional_ends.py`, `bus_parts/louvre.py`): front, rear and sides of its own, worked out from a photo of a 13 m low-entry bus read as a camera (known points within 2.4 pixels).
+  Floor and windows step up behind the second door; the sides reach down in one piece; slats for the engine's air; the lower edge rises behind the rear wheel. The **high floor** is the same drawing with face, screen and roof higher, luggage flaps below, a painted strip above them. Five lengths.
+- **The joint of the articulated bus** (`bus_parts/bellows.py`): 17 folds inside and out with ribs and a middle ring, that bend (to 54°) and tip; a round turning plate with a lap on each body, handrails, the bearing and dampers below. Front, rear, doors and glass are the city bus's.
+- **0888b's choices on both:** kinds of mirrors, sign and number typed, bumpers, engine flap, front flap, luggage flaps, filler flap, driver's window, roof covers. Nothing of it made twice; the regional bus says where they sit.
+- `Level.belt`, `Band.behind`, joints of the panels follow the first band with glass, `tools/bus_pictures.py` (all pictures of a page in one go), measures and page for c.
+
+**Measured** (`tools/bus_measure.py`; the web machine)
+- Regional bus against the photo: **24 of 24** numbers within what is allowed (30 mm and 2°; 50 mm where the photo is unsure). The joint: **11 of 11**, against data sheets and photos.
+- Triangles, whole bus: regional 13.1 m 160,000 Close-up, 46,900 Normal, 3,400 Traffic; articulated 18.75 m 226,000, 59,900, 4,300. **Normal of the articulated bus has only 100 left** of its 60,000: what 0888b and e still add there has to be paid for. With two joints (24.7 m, own route only) Normal is about 72,000.
+
+**Rounds:** three. The last by a helper agent that had not built it: ten points (folds through the floor, skins crossing at the roof, a solid exhaust pipe, the rear bumper's corner, lamps overhanging, a roof like a tray, a sliver of panel at the front wheel …), all put right or better.
+
+**Tests:** `tests/test_bus_joint.py` (new, 20): the step, whole sides, folds that neither tear nor cross nor come through the floor over the whole range, rails that pass each other, sign and number behind the glass and on the paint. All bus tests run here with 0888b's state of 28 Dec 21:50.
+
+**Open**
+- **0888f moves the folds live** with a node group of its own; it takes the tipped place for the arc, so bent *and* tipped at once does not meet exactly (`tasks/layout/0888c.md` says how it does). Who lands second puts it right, and hangs `turntable_rear` on the rear body.
+- Small and left: at the furthest tip (3°) a hidden arm below reaches into the bearing; the poles beside the plate touch the folds at the full 54°.
+- Seats, driver's place and poles are 0888e's.
+
+**Model · effort:** Opus · High, right for the folds and the front; the merges with 0888b, growing at the same time, cost about a quarter of the work.
+
 # 0888e – Inside
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start from `main` (a and p are in) · **Area:** `core/vehicles/bus_inside/`

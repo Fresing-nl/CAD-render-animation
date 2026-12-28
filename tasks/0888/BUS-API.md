@@ -45,7 +45,7 @@ A type's `Level` says how high everything is (one choice of "Floor"). Its `bands
 - `Band(…, fill=True)` (0888b, the city bus): no post is left; every stretch between doors and wheels takes bays of `widths[0]`, its last one takes what is over (half to one and a half as long).
 - `Level(fairing=…)` = metres the painted roof edge stands above the roof deck (`v.fairing`); the units on the roof lie between the edges. `Bus(arch=…)` = metres of the arch beyond the tyre, each way.
 - `v.pane == "sign"`: the first window behind the front door, on the doors' side: the line's number stands in it.
-- `Front(leans=…)` (0888c) = metres a leaning front's corner lies further back at the mirrors' height; mirrors and cameras go back with it.
+- The front of the regional bus leans: its mirrors' arm, sign and number are functions of the `Level` (`regional_ends.arm_at`, `sign_at`, `number_at`), so one drawing serves both floors.
 - `behind="louvre"` (0888c): the last bay before the rear is the module `louvre` – slats for the engine's air, its lower edge rising by `louvre.RISE` (0.10 m). A rear that goes with it is drawn with its lower edge that much higher (`regional_ends.Raised`).
 - `Level(belt=…)` (0888c) = the line between the skirt in the second colour and the side (0.685 m, `v.belt`); `belt=0`: the sheets reach down in one piece, no skirt, plain wheel arches, the driver's sill level.
 - A band without glass above the lowest one (0888c, `HIGH` of the regional bus: "side") is a painted strip between flaps and windows; with `fill` its short pieces are panels, never posts.

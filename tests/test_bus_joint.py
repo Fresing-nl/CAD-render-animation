@@ -173,3 +173,23 @@ def test_the_turntables_halves_move_with_their_bodies(joint):
     three = bus("articulated", length="l3")
     at = [(p.module.id, p.node, p.at[0]) for p in three.pieces() if p.kind == "joint"]
     assert len(at) == 6 and {n for i, n, _x in at if i == "turntable_rear"} == {"body_2", "body_3"}
+
+
+@pytest.mark.parametrize("floor", ("entry", "high"))
+def test_words_stand_behind_the_glass_and_on_the_paint(floor):
+    from mathutils.bvhtree import BVHTree
+    lay = bus("regional", length="l2", floor=floor, sign="12 Centrum", number="4711")
+    skin, words = {}, []
+    for p in lay.pieces():
+        for q in drawn(p).parts if p.kind in ("front", "rear", "sign") else ():
+            P = q.V * [1, p.turn[1], 1] + np.array(p.at)
+            if p.kind == "sign":
+                words.append((q.name, P))
+            elif q.name in ("SIGN GLASS", "REAR GLASS EDGE", "FRONT FIELD"):
+                skin[q.name] = BVHTree.FromPolygons(P.tolist(), q.T.tolist())
+    lamps, paint = ([P for n, P in words if n == w] for w in ("SIGN LAMPS", "BUS NUMBER"))
+    ends = lambda some: (max(some, key=lambda P: P[:, 0].mean()), min(some, key=lambda P: P[:, 0].mean()))         # noqa: E731
+    for P, on, k, lo, hi in ((ends(lamps)[0], "SIGN GLASS", 1, -.09, -.02), (ends(paint)[0], "FRONT FIELD", 1, .0003, .010), (ends(lamps)[1], "REAR GLASS EDGE", -1, .0003, .010), (ends(paint)[1], "REAR GLASS EDGE", -1, .0003, .010)):
+        for x, y, z in P[::max(1, len(P) // 40)]:
+            hit = skin[on].ray_cast((k * 30, y, z), (-k, 0, 0))[0]
+            assert hit is not None and lo < k * (x - hit.x) < hi, (on, x, y, z, hit)
