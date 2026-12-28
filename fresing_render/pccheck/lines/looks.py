@@ -274,6 +274,7 @@ def looks_plain_steel(ctx):
     bare = s.groups.get("S355J2")              # BRACKET BARE's bare copy (its other copy is painted in the assembly)
     _check(bare is not None and bare.material == "steel_plate",
            f"bare S355J2 shows '{bare.material if bare else 'nothing'}', not {materials_lib.get('steel_plate')['label']}")
+    plain = str(bare.name)                     # (read now: the next ctx.fresh closes this project, ``bare`` is dead after it)
     machined = s.groups.get("Machined steel parts")
     _check(machined is not None and machined.material == "steel_machined",
            "the bare bore of BRACKET MACHINED has no 'Machined steel parts' look")
@@ -284,7 +285,7 @@ def looks_plain_steel(ctx):
     scene = ctx.fresh(CRANE_B)                 # revision B: the boom's lamp has no CAD colour
     lamp = groups_of(scene).get("BOOM.LAMP", "")
     _check(not lamp.startswith("Welded frames"), f"the lamp without a CAD colour is in '{lamp}'")
-    return f"bare steel: {bare.name}; weldment: {steel.pop()}; lamp: {lamp}"
+    return f"bare steel: {plain}; weldment: {steel.pop()}; lamp: {lamp}"
 
 
 @line("looks.picker", "Material picker: pictures, this project's list, an own material", "0.2.241",
