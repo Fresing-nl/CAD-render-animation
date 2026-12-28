@@ -33,6 +33,43 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 3. Look round: two models with the same name in one folder; another scale into the same folder says so before it starts.
 **Done when** also: a machine with four track sets that tilt, a boom, a guide and five cables goes through at 1 : 100 without a hand in between.
 
+## Report 0935 (28 Dec 2026)
+
+*(Here and not at the end of the file: parts that all write at the end conflict, and the train keeps one side only.)*
+
+**Repeated first, on `main` 0.2.707:** both happen. Point 1: 1 : 100, then 1 : 200 stopped at 97 %: the list said 100 × 50 × 20 mm, the piece
+measured 50 × 25 × 10. Point 2: five cables through a guide that slides were all printed with the chassis, the model 61 m long instead
+of 10.3 m.
+
+**What changed**
+1. New files are written into a folder of their own beside the last set, read back (now also the gap test and the sheet) and
+   flushed to the disk; then the two folders change places by two renames (`core/print_set.py`). The app does that itself after the
+   program has ended, so Esc never falls in between. A power cut between the two renames is mended at the next Make.
+   - Folder or file open in another program (Windows): the last set stays, the new one goes into "… (2)", one line says so.
+     The same when a file of the new set failed its check.
+   - The user's own files in the folder (a slicer project) move over; a name the new set needs becomes "… (yours)".
+2. A cable counts what its two ends go with as well as its wheels: left out and named, with what rides on it. One with all its ends on
+   one moving part is now printed with that part (it was printed with the chassis); hoses too.
+3. The window has two lines above "At this size": the folder, and what is replaced there ("Another scale: replaces the 1 : 100 of …").
+   Another project with that name, or a folder with other files, is left alone: "… (2)". A set made before this version has no mark
+   of its project and counts as this project's.
+
+**Tested (4-core web machine):** cut before and after every single rename and delete of the change: always one whole set and the user's
+own file; the real program killed 12 times; full disk; folder that cannot be moved; two projects; real app 22/22. The
+invented machine (four track sets, digging boom, crane, guide) plus five cables through a second, sliding guide at 1 : 100 with one press:
+46 pieces in 41 s, ten joints work, five cables named, every file passes. New: `tests/test_print_set.py`, `tests/test_print_cables.py`;
+the PC check's print line changes the set once with a file held open, so GitHub's Windows run and the owner's PC try the real refusal.
+**GitHub:** one full run, 52407597774 (still going when this was written).
+
+**Open**
+- Only the owner can try it with his slicer open on the files.
+- In that machine the *sliding* guide is printed stiff and named ("there is no face where the two sides lie against each other"): the
+  invented model has none there. Its guide on a pivot works.
+- Cables that lie on the ground stay in the print when nothing of their guide is ticked, with their whole loose length (as before).
+- A project renamed or moved outside the app counts as another one: its next model gets "… (2)"; the window says so before.
+
+Model: Opus, as the table says; right for this.
+
 # 0936 – Two cranes, sea and slewing: the numbers agree
 
 **Files:** `core/lifting_multi_sheet.py`, `core/lifting_multi_sea.py`, `blender/lifting_multi_plan.py`, `lifting_multi_table.py`, `lifting_multi_sea.py`, `winch_sea.py`, `lifting_deck.py`, `steps/joint.py`, `core/lift_place.py`. **Not:** `lifting_rig.py`, `lifting_path.py` (0852m, 0928, 0930b).
