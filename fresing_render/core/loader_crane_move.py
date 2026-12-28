@@ -849,7 +849,9 @@ def lift(c: M.Crane, heights: Heights, start: M.State, thing: Thing, to: Place, 
     row = start.row(-1)
     _weight(c, thing, to, notes)
     if is_folded(c, row):
-        got = setup(c, heights, way, fps)
+        with_it = heights.copy()                                        # (it still stands there while the legs come out)
+        with_it.box(thing.x, thing.y, thing.hx, thing.hy, thing.yaw, thing.top, thing.name)
+        got = setup(c, with_it, way, fps)
         parts.append(got.st)
         marks["ready"] = len(got)
         row = got.last
