@@ -6686,6 +6686,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "scene.beach_waves",
+   "title": "Waves on a beach and the wet sand",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, no hard line in the sand or in the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_beach_waves",
+   "code": "4370e8e50d7764fb"
+  },
+  {
    "id": "scene.car_parks",
    "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
    "since": "0.2.686",
@@ -8745,6 +8761,7 @@
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_beach_waves",
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
@@ -9269,6 +9286,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -9914,6 +9932,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "scene.beach_waves",
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
@@ -10031,6 +10050,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -10739,6 +10759,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",

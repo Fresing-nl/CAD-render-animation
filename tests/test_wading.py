@@ -229,3 +229,13 @@ def test_the_open_sea_without_a_coast():
     assert np.hypot(u, v).max() < 2.5 and math.isfinite(float(u.sum()))
     still = A.Waves(waves.sea, 2.0, moving=False)
     assert np.array_equal(still.at(x, x, 0.0, -8 + 0 * x)[0], still.at(x, x, 9.0, -8 + 0 * x)[0])
+
+
+def test_the_sea_counts_from_its_own_place():
+    """The sea is drawn from the machine's middle: at a place in the world the machine meets the wave that is drawn there."""
+    d = S.drawn(S.Spec(hs=1.0, tp=6.0, gamma=3.3, wind_bft=4.0))
+    x, y, bed = np.linspace(-20, 20, 50), np.linspace(5, 30, 50), np.full(50, -8.0)
+    here, there = A.Waves(d, 0.0), A.Waves(d, 0.0, place=(4.0, 1.5))
+    for a, b in zip(there.at(x + 4.0, y + 1.5, 3.0, bed), here.at(x, y, 3.0, bed)):
+        assert np.allclose(a, b)
+    assert here.key() != there.key()
