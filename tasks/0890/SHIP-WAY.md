@@ -1,5 +1,9 @@
 # From photos to a big ship (for 0890c, d and e)
 
+**Where the pieces are:** until 0890b is on `main`, `plain.py`, `steel_house.py`, `ship_parts/heavy_*.py`, `ship_looks.py` and `tools/ship_pictures.py` stand on the branch `claude/zen-fermi-65v24t` (`main` of 28 Dec is merged in). Merge that branch into yours first, and queue after it.
+**The owner's OK (28 Dec 2026)** is on this look. What he still missed, so look at it before you show yours: ropes through the middle of their openings, never through the plate; a lifeboat and a crane with all their small parts; a bridge with things and people in it; large walls that are not bare.
+**Configurable:** what differs between real ones is a `Field` with a plain name and a standard (the vehicles' page draws it by itself: `tasks/0836/PAGE.md`); paint and logo by `tasks/0883/PAINT-API.md`, parts that can be swapped by `tasks/0903/PARTS-API.md`; a choice that does not fit is refused with a sentence.
+
 Read `SHIP-API.md` first, then `ship_parts/heavy_hull.py` and `heavy_house.py`. The frame does sizes, places and thinning; this note is about looks.
 
 **The order that works**
