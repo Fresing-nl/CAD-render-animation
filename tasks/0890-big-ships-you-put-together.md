@@ -150,6 +150,10 @@ The way of b with `SHIP-WAY.md`, the kinds of families 3, 4 and 5 (the lead spli
 - **d:** containers in cells and on deck with lashing bridges, stacked by a logical random, not a paint box; hatches; pipes and manifolds of a tanker; gas domes; an inland ship with its car and lowered wheelhouse.
 - **e:** legs with their racks and jacking houses, blades and towers on deck (0884n's loads), gangway tower, hopper with pipes and draghead, cutter with ladder and spuds, plant of a production ship made of repeated blocks.
 
+**Lead, 28 Dec – e is two tasks:** **e1** offshore work: wind installation ship on legs · service ship with a gangway · construction ship with a large crane · **e2** dredgers (hopper, cutter, backhoe on a pontoon) and the production ship. **All of c, d, e1, e2 can start:** merge `claude/zen-fermi-65v24t` first, `SHIP-WAY.md`'s first lines, queue after 0890b.
+Everything that differs can be chosen (`tasks/answers/2026-12-28.md`, start of the evening part, and section 0890b: what he missed on the first ship, right here at once). In the order given; when the session grows long, stop after a finished ship and name the rest. **Public repository:** invented ships only, no owner's or employer's ship, and **no
+cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, then "WAITING FOR YOU:".
+
 # 0890f – What they do
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for b, and 0840b, 0889c on `main` · **Area:** new `core/ship_moves.py`, `blender/ship_moves.py`, steps in 6 Animation, tour, PC check, guide
