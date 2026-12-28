@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.704 – 28 Dec 2026 – Two cranes at sea on one load (task 0858f)
+
+- **Two cranes of one ship on one load:** the lift is made as on land. With **Vessel motion** on, the load rides with her and both hooks stay over it in every picture.
+- **Their winches work as one:** pick a mode under **Winch at sea** and the other crane on the same load gets it too, so two winches never pull against each other. Two modes that do not go together are refused in plain words.
+- **A ship's crane and a crane on a quay, or cranes of two ships:** one load can hang on both. The line under the shares, Check and the plan sheet say how far the two hooks move against each other, up and down and sideways. It is red when no winch holds against the other side, and never green.
+- **Check** and the plan sheets show for each crane how the ship's lean changes its share and how much heavier it gets for a moment.
+- A vessel that sails while a crane that does not go along holds the same load is refused in plain words.
+
 ## 0.2.703 – 28 Dec 2026 – Small workshop cranes for a garage or a low room (0831b) · Heavy transporters that work (with 0889a) (0889c)
 
 ### Small workshop cranes for a garage or a low room (task 0831b)

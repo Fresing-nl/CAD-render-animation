@@ -376,6 +376,11 @@
    "changed": "0.2.656",
    "fp": "d04b61daac1af47f"
   },
+  "multi_sea": {
+   "added": "0.2.704",
+   "changed": "",
+   "fp": "1b875d867f516506"
+  },
   "multi_window": {
    "added": "0.2.591",
    "changed": "0.2.649",

@@ -8,7 +8,7 @@ from ..tour import ALL, MOTION, Build, _animation, _camera, _check, _look, _shot
 ANIM = "Tour: ship and quay"
 
 
-@tour_set("multi_sea", "Ship's and quay crane, one load", added="next", order=612)
+@tour_set("multi_sea", "Ship's and quay crane, one load", added="0.2.704", order=612)
 def build_multi_sea(b: Build):
     from mathutils import Matrix, Vector
 
@@ -40,5 +40,5 @@ stop("multi_sea", MOTION, "multi_sea", "Ship's and quay crane, one load",
      "holds its hook against her motion, so the beam stays nearly level; sideways both hooks still move against each other and "
      "the beam goes along. Open the lift's slider in the 3D view's Lead motions: the line under the shares says how far the two "
      "hooks move against each other. Set the vessel's crane to Off (8 Lifting plan > Equipment > Winch at sea) and it turns red.",
-     where="8 Lifting plan > Rigging > Multi-crane lift…", animation=ANIM, play=True, since="next", check=_check_multi_sea,
+     where="8 Lifting plan > Rigging > Multi-crane lift…", animation=ANIM, play=True, since="0.2.704", check=_check_multi_sea,
      auto="clip", setup=None, models=ALL, order=818)

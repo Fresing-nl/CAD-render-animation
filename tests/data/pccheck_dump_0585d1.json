@@ -681,7 +681,7 @@
   {
    "id": "lifting.multi_sea",
    "title": "Lifting plan: two cranes on one load at sea",
-   "since": "next",
+   "since": "0.2.704",
    "modes": [
     "full"
    ],

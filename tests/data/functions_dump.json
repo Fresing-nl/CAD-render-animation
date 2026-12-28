@@ -9286,7 +9286,7 @@
 "lifting.multi_sea"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.704",
 "changed": "",
 "workspaces": [
 "lifting"

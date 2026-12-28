@@ -935,7 +935,7 @@ def lifting_winch_sea(ctx):
     return msg
 
 
-@line("lifting.multi_sea", "Lifting plan: two cranes on one load at sea", "next",
+@line("lifting.multi_sea", "Lifting plan: two cranes on one load at sea", "0.2.704",
       what="A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a "
            "quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move "
            "against each other, red with the winch Off, and two winch modes that do not go together are refused", order=269)

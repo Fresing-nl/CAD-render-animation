@@ -1150,7 +1150,7 @@
    "title": "Ship's and quay crane, one load",
    "models": [],
    "build": "build_multi_sea",
-   "added": "next",
+   "added": "0.2.704",
    "changed": ""
   },
   {
@@ -5422,7 +5422,7 @@
    "title": "Ship's and quay crane, one load",
    "see": "A small crane on the app's own work vessel and one on a quay lift one beam in a rough sea. The vessel's winch is on Active: it holds its hook against her motion, so the beam stays nearly level; sideways both hooks still move against each other and the beam goes along. Open the lift's slider in the 3D view's Lead motions: the line under the shares says how far the two hooks move against each other. Set the vessel's crane to Off (8 Lifting plan > Equipment > Winch at sea) and it turns red.",
    "where": "8 Lifting plan > Rigging > Multi-crane lift…",
-   "since": "next",
+   "since": "0.2.704",
    "changed": "",
    "shot": "",
    "animation": "Tour: ship and quay",
@@ -11947,7 +11947,7 @@
   },
   "multi_sea": {
    "fp": "1b875d867f516506",
-   "added": "next",
+   "added": "0.2.704",
    "changed": "",
    "models": [],
    "helpers": [
@@ -11956,7 +11956,7 @@
    "stops": {
     "multi_sea": {
      "fp": "e282bce4253edb86",
-     "since": "next",
+     "since": "0.2.704",
      "changed": ""
     }
    }
