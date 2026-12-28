@@ -54,7 +54,7 @@ fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers c
    manual_estimate=("use", 5400, "model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"))
 fn(id="scene.truck_doors", order=1473, title="Doors, windows and hatches where you want them in a truck's body", short="Truck doors",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="truck-doors", tour=("road_vehicles",),
-   pccheck=("scene.vehicles",), since="next", workspaces=("offshore", "product", "education", "lifting"))
+   pccheck=("scene.vehicles",), since="0.2.708", workspaces=("offshore", "product", "education", "lifting"))
 fn(id="scene.vehicles_many", order=1474, title="Many vehicles at once: on a road, in a queue, in parking bays, on the quay", short="Many vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_many", guide="many-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"))
