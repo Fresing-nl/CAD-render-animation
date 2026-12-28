@@ -406,5 +406,7 @@
  ["show how deep the cable lies in the ground", ["look-into-the-ground"]],
  ["cut the earth open beside the machine", ["look-into-the-ground"]],
  ["show the layers of the ground", ["look-into-the-ground-layers"]],
- ["change the colours of the marks in the ground", ["look-into-the-ground-marks"]]
+ ["change the colours of the marks in the ground", ["look-into-the-ground-marks"]],
+ ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
+ ["gantry crane in the yard", ["maker-jibs"]]
 ]

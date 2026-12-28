@@ -39,7 +39,7 @@ _PICK_CACHE: dict = {"key": None, "shapes": ()}
 DRAWN = [0]                                # how often the handler drew (tests)
 STEP_FOLD = "maker_ws_step_cranes"         # 0623b's step 6 Cranes (``ui_maker_workshop.FOLD`` + its key)
 RAIL = (1.0, 0.8, 0.15, 1.0)               # the runway's rails (amber)
-MEZZ_TOOLS = ("mezz", "stair", "marking")  # task 0624c: the WHO of ops_maker_mezz's tools
+MEZZ_TOOLS = ("mezz", "stair", "marking", "crane_place")  # task 0624c: the WHO of ops_maker_mezz's tools
 AREA = (1.0, 0.8, 0.15, 0.08)              # the floor area a bridge sweeps
 
 
@@ -107,6 +107,8 @@ def crane_shapes(scene) -> tuple:
         seen.add(q.runway)
         rails += [tuple(r) for r in q.rails]
         areas.append(list(q.area))
+        from ..core import workshop_stands
+        areas += [o for n, o, *_z in workshop_stands.spaces_of(q) if n == "foot"]      # task 0626b: a jib's pillar
     return rails, areas
 
 

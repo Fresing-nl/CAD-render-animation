@@ -650,6 +650,11 @@
    "added": "0.2.465",
    "changed": "0.2.686",
    "fp": "59b9a2172480b744"
+  },
+  "workshop_jibs": {
+   "added": "0.2.696",
+   "changed": "",
+   "fp": "d91e380e3c4ba4a7"
   }
  }
 }

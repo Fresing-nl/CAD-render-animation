@@ -6158,6 +6158,22 @@
    "code": "052c595b7e5981a5"
   },
   {
+   "id": "maker.jibs",
+   "title": "Surroundings maker: jib and gantry cranes in the workshop",
+   "since": "0.2.696",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof (processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on two floor rails, one with a leg on the back wall's side",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_jibs",
+   "code": "6a8c4c24369a304f"
+  },
+  {
    "id": "maker.terrain",
    "title": "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
    "since": "0.2.474",
@@ -8403,6 +8419,7 @@
   "maker_doors",
   "maker_generate",
   "maker_ground_edges",
+  "maker_jibs",
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
@@ -9015,6 +9032,7 @@
    "maker.kept",
    "maker.crane",
    "lifting.own_gear_use",
+   "maker.jibs",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
@@ -9647,6 +9665,7 @@
     "maker.kept",
     "maker.crane",
     "lifting.own_gear_use",
+    "maker.jibs",
     "maker.terrain",
     "maker.presets",
     "maker.buildings",
@@ -9956,6 +9975,7 @@
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_crane",
+    "tour.maker_jibs",
     "tour.maker_doors",
     "tour.load_swings",
     "tour.doors_page",
@@ -10436,6 +10456,7 @@
    "maker.kept",
    "maker.crane",
    "lifting.own_gear_use",
+   "maker.jibs",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
