@@ -111,7 +111,7 @@ def is_current(scene, name: str) -> bool:
 # (``animation.is_stale`` knows only times and motion), so the settings themselves are compared
 READ_BY_BUILD = ("joints", "cylinders", "mechanisms", "loops", "lead_motions", "drives", "exploded_views", "waycovers",
                  "milling", "cnc", "vessel", "vessel_work", "flex", "cables", "spools", "tracks", "vehicle_rigs",
-                 "track_rides", "floating")
+                 "track_rides", "transporters", "floating")
 NAMED_IN_STEPS = ("poses", "visibility_sets", "shots")     # big ones: only those a step or the film names
 _NOT = {"rna_type", "position", "seq_preview", "value",        # shown or worked out while playing or building
         "along_info", "last", "FRCylinder.stroke", "FRDrive.home"}
