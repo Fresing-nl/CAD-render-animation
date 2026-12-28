@@ -48,6 +48,13 @@ KINDS = {
     "independent": Kind("Independent, double arms on air", (.10, .09), mass=.04, air=True)}
 
 
+
+def arm_drop(v) -> float:
+    """How far under the rail an arm is pinned: deep, and deeper under a raised frame, so that it lies nearly level and an axle that goes up does not pull at it."""
+    under = v.frame_z - HIGH
+    return round(max(.12, under - v.axle_z - .13) if v.lead else max(.22, under - v.axle_z - .03), 4)
+
+
 def pin_y(v) -> float:
     return round(v.track - PIN - (.02 if not v.lead else 0), 4)
 
@@ -90,10 +97,10 @@ def hung(v) -> dict:
         turns(RAIL + .09, .42)
         return out
     if v.lead:
-        add("arm.L", (.66, RAIL, under - .06), (.03, RAIL, z - .13))
+        add("arm.L", (.66, RAIL, under - arm_drop(v)), (.03, RAIL, z - .13))
         turns(.47, .36)
         return out
-    add("arm.L", (MID, y, under - .10), (BAG - .17 if k == "air" else .10, y, low - .015))
+    add("arm.L", (MID, y, under - arm_drop(v)), (BAG - .17 if k == "air" else .10, y, low - .015))
     if v.driven:
         add("stay", (.72, 0.0, zf - .155), (.03, 0.0, top_of(v) + .040))
     else:
@@ -238,8 +245,8 @@ def air_front(b, v, z):
 
 def front_arm(b, v, z, s, side):
     c, under = b.v.close, heights(v)["under"]
-    b.add(*S.rod("SUSPENSION ARM", "castiron", (.66, s * RAIL, under - .06), (.03, s * RAIL, z - .13), .028, "arm" + side, 12 if c else 6, .042, close=c))
-    hanger(b, .66, s, under, .10, .13)
+    b.add(*S.rod("SUSPENSION ARM", "castiron", (.66, s * RAIL, under - arm_drop(v)), (.03, s * RAIL, z - .13), .028, "arm" + side, 12 if c else 6, .042, close=c))
+    hanger(b, .66, s, under, arm_drop(v), .13)
 
 
 def air_rear(b, v, z):
@@ -258,8 +265,8 @@ def air_rear(b, v, z):
                 bag_plate(b, d, y, s, under)
         if b.near:
             b.add(*S.u_bolts(0, s * y, low - .085, z + .11 if v.driven else z + .085, .105, .17, .011, "beam", c))
-        b.add(*S.rod("RADIUS ROD", "castiron", (MID, s * y, under - .10), (BAG - .17, s * y, low - .015), .030, "arm" + side, 12 if c else 6, .044, close=c))
-        hanger(b, MID, s, under, .10, .15)
+        b.add(*S.rod("RADIUS ROD", "castiron", (MID, s * y, under - arm_drop(v)), (BAG - .17, s * y, low - .015), .030, "arm" + side, 12 if c else 6, .044, close=c))
+        hanger(b, MID, s, under, arm_drop(v), .15)
     hold(b, v, z, BAG + .20)
 
 
@@ -287,21 +294,21 @@ def air_two(b, v, z):
         th = .046 - .014 * t
         b.add(plate("SPRING ARM", "chassis", np.r_[np.c_[x, q + th / 2], np.c_[x, q - th / 2][::-1]], SIDE, *sorted((s * (y - .050), s * (y + .050))), .003 if c else 0, "beam"))
         x = np.array([MID, MID - .10, .30, .10])                      # … and its front half turns on the pin
-        q = np.array([under - .10, under - .112, low + .010, low - .015])
+        q = np.array([under - arm_drop(v), under - arm_drop(v) - .012, low + .010, low - .015])
         if c:
             k = np.linspace(0, 1, 9)
-            x, q = MID + (.10 - MID) * k, under - .10 + (low - .015 - under + .10) * (3 * k ** 2 - 2 * k ** 3)
+            x, q = MID + (.10 - MID) * k, under - arm_drop(v) + (low - .015 - under + arm_drop(v)) * (3 * k ** 2 - 2 * k ** 3)
         th = np.linspace(.026, .046, len(x))
         b.add(plate("SPRING ARM", "chassis", np.r_[np.c_[x, q + th / 2], np.c_[x, q - th / 2][::-1]], SIDE, *sorted((s * (y - .050), s * (y + .050))), .003 if c else 0, "arm" + side))
         if c:
-            b.add(*S.eye("SPRING ARM EYE", "chassis", (MID, s * y, under - .10), .040, .10, node="arm" + side))
+            b.add(*S.eye("SPRING ARM EYE", "chassis", (MID, s * y, under - arm_drop(v)), .040, .10, node="arm" + side))
         seat(b, -BAG, y, s, at, c)
         b.add(*S.bellows(at + .006, under - .012, (-BAG, s * y), .150, 22 if c else 10 if b.near else 6, c, "beam", "body"))
         if c:
             bag_plate(b, -BAG, y, s, under)
         if b.near:
             b.add(rbox("SPRING CLAMP", "castiron", (.24, .13, .040), (0, s * y, low - .060), .010, 1, "beam"), *S.u_bolts(0, s * y, low - .090, z + .11 if v.driven else z + .085, .125, .17, .012, "beam", c))
-        hanger(b, MID, s, under, .10, .17)
+        hanger(b, MID, s, under, arm_drop(v), .17)
     hold(b, v, z, BAG + .20)
 
 
@@ -481,8 +488,8 @@ def hydraulic(b, v, z):
             front_arm(b, v, z, s, side)
         else:
             b.add(S.bracket("SPRING BEAM", "castiron", rounded([(-.13, low - .065), (.17, low - .065), (.17, low + .035), (-.13, low + .035)], .025, 2 if c else 1), *sorted((s * (y - .040), s * (y + .040))), node="beam", bevel=.004 if c else 0),
-                  *S.rod("RADIUS ROD", "castiron", (MID, s * y, under - .10), (.10, s * y, low - .015), .032, "arm" + side, 12 if c else 6, .046, close=c))
-            hanger(b, MID, s, under, .10, .15)
+                  *S.rod("RADIUS ROD", "castiron", (MID, s * y, under - arm_drop(v)), (.10, s * y, low - .015), .032, "arm" + side, 12 if c else 6, .046, close=c))
+            hanger(b, MID, s, under, arm_drop(v), .15)
             if b.near:
                 b.add(*S.u_bolts(0, s * y, low - .085, z + .11 if v.driven else z + .085, .105, .17, .011, "beam", c))
         if b.near:

@@ -54,8 +54,8 @@ def plate(sp: dict, uid: dict) -> dict:
     if d.frame is None or not hasattr(d.frame, "limits"):
         return {}
     for p in d.frame.layout(sp).pieces():
-        if p.prefix + "plate" in uid:
-            return {"parts": [uid[p.prefix + "plate"]], "at": [round(p.at[0], 5), 0.0, round(p.at[2] + TILT, 5)]}
+        if p.kind == "body" and p.prefix + "plate" in uid:
+            return {"parts": [uid[p.prefix + "plate"]], "at": [round(p.at[0], 5), 0.0, round(p.at[2] + TILT, 5)], "most": .122}                       # (further down its ramp meets the mounting plate)
     return {}
 
 

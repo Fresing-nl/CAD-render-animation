@@ -987,6 +987,7 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
             k.combos_ride[c.name] = (int(frames[-1]), r.state)
             _keys(k, c, rig, r.place, frames, label)
             _joints(k, c, q, rig, sp, js, B.units[body], r, turn, first, n, more, label)
+            _plate(k, pull, pull_rig, frames, r.place, first, n, label)
             m_ = len(T.units(q))
             kept[c.name] = [C.wrap(v) for v in B.angles[-1][ang:ang + m_].tolist()]
             ang += sum(1 for o in B.of if o == i)
@@ -996,6 +997,16 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
             LAST[c.trailer.name] = (first, r)
             pull, pull_rig = c.trailer, rig
     k.last_key = max(k.last_key, f0 + e)
+
+
+def _plate(k, pull, pull_rig, frames, place, first: int, n: int, label: str) -> None:
+    """The fifth wheel's plate lies against the trailer: it rocks with it where the road bends up or down (task 0896b)."""
+    j = VR.joint(k.scene, pull_rig, "plate")
+    if j is None or j.follows:
+        return
+    up = np.einsum("nji,nj->ni", np.asarray(VD._places(k, pull, pull_rig, frames), float)[:, :3, :3], np.asarray(place, float)[:, :3, 2])      # the trailer's up, seen from the truck
+    most = float((VR.spec(pull_rig).get("plate") or {}).get("most") or .26)
+    drive.joint_keys(k, j, label, first, np.clip(np.arctan2(up[:, 0], up[:, 2]), -most, most)[:n])
 
 
 def _ways(ws, at, pin, h) -> list:
