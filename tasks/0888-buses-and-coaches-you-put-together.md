@@ -147,7 +147,7 @@ The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and wi
 
 ## Report 0888c (28 Dec 2026)
 
-**State: pictures ready for his OK** (`tasks/0888_page/c/index.html`); after it: the last merge of 0888b, the queue. Both types stay `offered=False`.
+**State: pictures ready for his OK** (https://claude.ai/artifact/NdhiXhtZDQYQ5J55TUpaZb = `tasks/0888_page/c/index.html`); after it: the last merge of 0888b, the queue. Both types stay `offered=False`.
 
 **Built**
 - **Regional bus** (`buses/regional.py`, `regional_ends.py`, `bus_parts/louvre.py`): front, rear and sides of its own, worked out from a photo of a 13 m low-entry bus read as a camera (known points within 2.4 pixels).
