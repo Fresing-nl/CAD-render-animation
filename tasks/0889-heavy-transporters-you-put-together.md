@@ -121,6 +121,13 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 - Queued with `--as-merged`: the stop `transporter_long` is called "Two transporters under one tank" on purpose ("… one long tank" was 36 characters, the panel's limit is 32); it was
   shortened in the merge of 26 Dec, so the check for lost lines names it. It names nothing else.
 
+**Sent back 28 Dec, merged again with 0.2.697 (trailers 0884c, camera moves 0854e, chain hoists 0626b)**
+- The reason was only `main` moving on: conflicts in `drive.py`, `test_tour.py`, `colour_inventory.py`; no test was red. Both kinds of hooks for "is no ground" stay (`NOT_GROUND`, `MOVES`).
+- Two faults the merge would have hidden, each with a test that fails without the fix: a trailer looking for what is in its way stopped with an error at a transporter that stands with
+  turned wheels; one that drives had an empty box, so a truck went through it and a load dragged onto its bed fell to the floor.
+- Checked here again: LOCAL4
+- Runs: RUN4
+
 **Open points**
 - Not tried: a graphics card; a transporter on a ship that moves with the waves; walls higher than the bed across the way (only steps up to about 1.1 m are seen and said).
 - "So tight" bends are said, not mended: the wheels near the point it turns round slide there.
