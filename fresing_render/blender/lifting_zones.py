@@ -33,7 +33,7 @@ from ..core import lifting as core
 from ..core import lifting_around as A
 from ..core import lifting_path as P
 from ..core import lifting_zones as Z
-from . import build, joints, lifting, logic
+from . import build, joints, lifting, logic, swing
 from . import lifting_around as AR
 from . import lifting_sea as SEA
 
@@ -115,8 +115,7 @@ def _arrays(ob):
     return clash._mesh_arrays(ob.data)
 
 
-def _world(ob, v):
-    M = np.array(ob.matrix_world)
+def _world(M, v):
     return v.astype(np.float64) @ M[:3, :3].T + M[:3, 3]
 
 
@@ -597,6 +596,7 @@ class _Read:
         self.motion = motion = motion_of(crane, rig)
         moving = moving_objects(scene, crane, load)
         self.bodies = bodies = []
+        upright = swing.Still(scene)
         for ob, kind, jn in moving:
             v, t = _arrays(ob)
             if not len(t):
@@ -605,7 +605,7 @@ class _Read:
             loc, sp = _points(("mesh", ob.data.name, len(v), len(t)), v, t)   # in the mesh's own space, once per mesh
             if not len(loc):
                 continue
-            pw = _world(ob, loc)                                # on the surface, world, as it stands now
+            pw = _world(upright(ob), loc)                       # on the surface, world, as it stands now (0803b: hanging still)
             z = (pw - G[:3, 3]) @ G[:3, :3]                     # into the joint's frame at zero (G is rigid)
             bodies.append(Z.Body(str(ob.get(build.PROP_NAME, ob.name)), kind, jn, z, z.min(axis=0), z.max(axis=0),
                                  spacing=sp))
@@ -791,7 +791,8 @@ def load_radius(load) -> float:
         return 0.0
     pts = []
     for ob in lifting.load_parts(load):
-        pts += [np.array(logic.world(ob) @ Vector(c)) for c in ob.bound_box]     # task 0381a: hidden too
+        M = swing.still(ob)                                    # task 0381a: hidden too; 0803b: as it hangs still
+        pts += [M[:3, :3] @ np.array(c) + M[:3, 3] for c in ob.bound_box]
     if not pts:
         return 0.0
     p = np.array(pts)

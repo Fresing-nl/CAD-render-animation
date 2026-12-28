@@ -166,6 +166,83 @@ def lifting_hang(ctx):
     return msg
 
 
+@line("lifting.load_swings", "Lifting plan: the load swings when the crane slews, the plan's numbers do not", "0.2.702",
+      what="The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film "
+           "slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest "
+           "swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the "
+           "height above the ground are those of the still load; a picture of the widest swing", order=215)
+def lifting_load_swings(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, cameras, joints, lifting, lifting_path as LP, lifting_rig, logic, render, swing
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    _check(c.load_swing == "CALM", f"a new crane's Load swings is '{c.load_swing}', not Calm")
+    name = c.name
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True), ld)
+    _check(a.ok, f"Above the load: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    slew = joints.find(scene, lifting.prefix(c) + lifting.rig_of(c).role["slew"])
+    film = scene.fresing.animations.add()
+    film.name, film.fps = "Slew", "25"
+    b = film.blocks.add()
+    b.kind, b.joint, b.start, b.duration = "JOINT", slew.name, 0.0, 4.0
+    b.to_angle = joints.get_value(slew) - math.radians(40.0)
+    b = film.blocks.add()
+    b.kind, b.joint, b.start, b.duration = "JOINT", slew.name, 8.0, 0.2           # (it hangs on for 4 s)
+    b.to_angle = joints.get_value(slew) - math.radians(40.0)
+
+    def look(f):
+        scene.frame_set(f)
+        lifting._update()
+        lifting.forget()
+        LP.forget()
+        rows = [(r.id, r.status, r.value) for r in LP.live_rows(scene, c, ld, force=True)]
+        r = lifting.readout(scene, c, ld)
+        said = [round(x, 3) for x in (r.radius, r.height, r.boom, r.boom_angle, r.use)]     # as read, not the last digits
+        return said, rows, round(lifting_rig.ground_gap(scene, ld)["gap"], 3)
+    widest, seconds, at = {}, {}, {}
+    for style, most in (("LIVELY", 8.5), ("CALM", 3.2), ("NONE", 0.0)):
+        c = lifting.crane_named(scene, name)
+        c.load_swing = style
+        t0 = time.perf_counter()
+        animation.bake(scene, film)
+        seconds[style] = time.perf_counter() - t0
+        angle = np.degrees(swing.LAST[0]["angle"]) if swing.LAST else np.zeros(1)
+        widest[style] = float(angle.max())
+        _check(widest[style] <= most, f"{style.capitalize()}: the load swings out by {widest[style]:.1f}°, more than {most:.1f}°")
+        if style == "LIVELY":
+            f = int(np.argmax(angle)) + 1
+            scene.frame_set(1)
+            lifting._update()
+            motion = swing.crane_hoist(scene, c).motion
+            hung = [ld.hang] + [r.obj for r in ld.rig_objects if r.obj is not None]
+            first = [motion.matrix_world.inverted() @ o.matrix_world for o in hung]
+            at[style] = look(f)
+            now = [motion.matrix_world.inverted() @ o.matrix_world for o in hung]
+            off = max((p.translation - q.translation).length for p, q in zip(first, now))
+            _check(off < 0.001, f"at the widest swing the slings sit {off * 1000:.1f} mm from where they hang on the hook")
+            scene.camera = cameras.add_camera(scene, "FRONT", 35.0, "PC check load swings", points=np.vstack(
+                [lifting_rig.load_points(ld), np.array([motion.matrix_world.translation])]))
+            _small_output(scene.fresing, 640, 360)
+            scene.fresing.use_gpu = False
+            path = os.path.join(ctx.work, "lifting_load_swings.png")
+            render.render_still(scene, scene.fresing, "draft", filepath=path)
+            ctx.picture(path, "lifting_load_swings", "The pump skid on the AT-40's hook, leaning just after the slew stops")
+    at["NONE"] = look(f)
+    _check(0.5 < widest["CALM"] < widest["LIVELY"], f"the swings do not differ: {widest}")
+    _check(at["NONE"] == at["LIVELY"], f"the plan's numbers change with the swing: {at['NONE']} / {at['LIVELY']}")
+    ctx.metric("load_swings.build", round(seconds["LIVELY"], 2), "s")
+    return f"None 0°, Calm {widest['CALM']:.1f}°, Lively {widest['LIVELY']:.1f}°; every number of the plan the same"
+
+
 @line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.354",
       what="The pump skid of test_loads.step on the AT-40 with 4 m legs (task 0490, 0483 B7 row 1): Above the load "
            "puts the hook high enough for the slings, Hang on the hook leaves the skid the clearance above the floor "
@@ -466,6 +543,42 @@ def lifting_wrap_across(ctx):
     _cpu_still(ctx, scene, "lifting_wrap_across",
                "A box beam in one sling across the SB-10's two padeyes, on the AT-40's hook (processor, draft)")
     ctx.metric("card to hung on the hook (1 click, across)", round(t_all, 2), "s")
+    return msg
+
+
+@line("lifting.mixed", "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10", "0.2.700",
+      what="Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's "
+           "spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the "
+           "same under the built-in spreader beam SB-10 (the card 'Beam + 2 slings round a part' with sling B taken off "
+           "and a chain added): the spool level (< 1°), the padeye's leg and the sling in the hang, no red check; a small "
+           "picture of the first (processor, draft)", order=249)
+def lifting_mixed(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting
+    from ...blender.tour_sets import lifting_mixed as TM
+    from ..checks import _cpu_still, _small_output
+
+    def hung(beam: bool):
+        scene = ctx.fresh(os.path.join(DATA, "test_mixed.step"))
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TM.WRAP_CRANE), (*TM.WRAP_CRANE_AT, 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        lifting._update()
+        t0 = time.time()
+        _ld, put = TM.set_up_example(scene, c, beam=beam)
+        t_all = time.time() - t0
+        _check(not put.blocked, "Put on the load was stopped by a red check")
+        _check(put.rating.rating > 0, "Put on the load gave no rating")
+        return scene, TM._check_hung(scene, beam), t_all
+
+    scene, msg, t_hook = hung(False)
+    _small_output(scene.fresing)
+    scene.camera = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check mixed", points=TM._points(scene))
+    _cpu_still(ctx, scene, "lifting_mixed", "A spool on a chain at its padeye and a sling round its pipe, on the AT-40's hook (processor, draft)")
+    _scene, _msg, t_beam = hung(True)
+    ctx.metric("card to hung on one hook (2 clicks)", round(t_hook, 2), "s")
+    ctx.metric("card to hung under the beam", round(t_beam, 2), "s")
     return msg
 
 

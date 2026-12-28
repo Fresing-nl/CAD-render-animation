@@ -7487,6 +7487,17 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLiftCrane.load_swing": {
+   "default": "NONE",
+   "file": "blender/swing.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRLiftCrane.name": {
    "default": "",
    "file": "blender/props.py",

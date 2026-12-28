@@ -1002,7 +1002,9 @@
 "structure.ground_drag",
 "structure.move",
 "structure.parts",
+"structure.parts_own",
 "structure.parts_size",
+"structure.parts_step",
 "structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
@@ -2893,6 +2895,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Resize a part"
+},
+{
+"id": "structure.parts_own",
+"title": "Keep this part… – a part of the library with your size, looks and name, kept for every project; it stands in Add a part… under My own",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_keep",
+"text": "",
+"prop": "",
+"guide": "parts-own",
+"tour": [
+"parts_own"
+],
+"pccheck": [
+"structure.parts_own"
+],
+"lesson": "",
+"since": "0.2.701",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Keep this part"
+},
+{
+"id": "structure.parts_step",
+"title": "Save as STEP… – library parts as true solids in mm for Inventor or Fusion, at the zero point or where they stand",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_step",
+"text": "",
+"prop": "",
+"guide": "parts-step",
+"tour": [
+"parts_own"
+],
+"pccheck": [
+"structure.parts_own"
+],
+"lesson": "",
+"since": "0.2.701",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts as STEP"
 },
 {
 "id": "structure.parts_turn",
@@ -8965,6 +9027,32 @@
 "short": "Reeve the rope"
 },
 {
+"id": "lifting.load_swings",
+"title": "The load of a crane of the lifting plan swings when the crane starts, stops or slews: None, Calm or Lively; the plan's numbers stay those of the still load",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "load_swing",
+"guide": "lifting-load-swings",
+"tour": [
+"load_swings"
+],
+"pccheck": [
+"lifting.load_swings"
+],
+"lesson": "",
+"since": "0.2.702",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane load swing"
+},
+{
 "id": "lifting.hook_choice",
 "title": "A loader crane's two hooks: the rope's own and the one fixed to the boom's end, picked by the load",
 "family": "lifting",
@@ -9252,6 +9340,33 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Two padeyes"
+},
+{
+"id": "lifting.wrap_mixed",
+"title": "Lift points and slings round a part in one set: a chain with a shackle on a padeye and a sling round a pipe, to one hook or under a spreader",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-mixed",
+"tour": [
+"lifting_mixed",
+"lifting_mixed_beam"
+],
+"pccheck": [
+"lifting.mixed"
+],
+"lesson": "",
+"since": "0.2.700",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Padeye + sling"
 },
 {
 "id": "lifting.own_gear",

@@ -5,6 +5,26 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.702 – 28 Dec 2026 – Loads swing on the lifting plan's cranes too (task 0803b)
+
+- **8 Lifting plan > Equipment** has a row **Load swings** for every crane: None, Calm (at most 3°) or Lively (at most 8°). When the crane starts, stops or slews in a film, the hook, the slings and the load swing on a little and come to rest.
+- A crane you place or set up from now on starts at Calm. The cranes in your projects stay as they are (None).
+- The plan's numbers do not change: crane use, clearances and the height above the ground are always for a load that hangs still, also while the film shows it swinging. The panel and the plan sheet say so when a crane's load swings.
+- A load on two or three cranes hangs straight; the Multi-crane lift window says so. So does a load on a loader crane's fixed hook, which has no rope.
+
+## 0.2.701 – 28 Dec 2026 – Your own parts, and parts out as STEP (task 0859i)
+
+- **2 Structure > Parts library > Keep this part…**: keep a part of the library with your size, looks and name, for yourself, your department or your company. It stands in **Add a part…** under **My own**, with its picture, in every project.
+- A kept part and the parts in your projects never change by themselves. When the app draws a kind better, **Take the new shape** now says first what gets another size.
+- **Save as STEP…**: one part or all selected library parts as true solids in mm, with names and colours, for Inventor or Fusion. At the zero point, or where they stand. It is written beside the app; Esc stops it.
+- **Pipe lines, handrails, fences and cable trays** take up to 40 points: click on, Enter ends it, Backspace takes the last point back.
+- A pipe line with several bends came out damaged in a STEP file: corrected. Names with accents (ä, ø) come out right.
+
+## 0.2.700 – 28 Dec 2026 – Padeye and sling round a part: the card (task 0656b)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a new card **Padeye + sling round a part** – a chain with a shackle for a padeye and a web sling for the plain end, on one hook. Click the padeye's hole, then the pipe.
+- **User guide** and **test tour**: how a lift point and a sling round a part hang together, to one hook or under a spreader beam, with a picture.
+
 ## 0.2.699 – 28 Dec 2026 – A helicopter's swashplate from five clicks (task 0857g)
 
 - **4 Motion > Swashplates**, new: click the housing, the mast, both rings and one blade. The app finds the ball, the cylinders, the pitch

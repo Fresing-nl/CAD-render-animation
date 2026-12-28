@@ -544,6 +544,8 @@ def _rig(scene, root, item, name: str, rope: bool):
     keep_file_marks(c, item)
     c.pose = data["rig"].get("start_pose", "")
     L.crane_index = len(L.cranes) - 1
+    from . import swing
+    swing.start(swing.crane_hoist(scene, c))           # task 0803b: a new crane's load swings a little
     from . import lifting_hook_choice as HC            # task 0833e: a loader crane's fixed hook lies on its truck
     HC.show(scene, c)
     _update()
