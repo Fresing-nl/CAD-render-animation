@@ -103,6 +103,8 @@ class Thing(Part):
     likes: float = .5                   # where along the free deck, 0 = aft
     spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, edge(x0, x1) = half the deck's breadth there)
     over: bool = False                  # may stand out over the side
+    near: str = ""                      # a crane at the side: "aft" / "fore" = its place is at that end of the deck, not shared out along it
+    ways: Callable = lambda side: ((-1, -1), (1, 1))    # a crane's turns to try, the first that is free; side = 1 to port, -1 to starboard, 0 in the middle
     grow: str = ""
     role = "thing"
 
@@ -145,6 +147,8 @@ class Type:
     usual: dict = field(default_factory=dict)
     often: dict = field(default_factory=dict)
     sets: dict = field(default_factory=dict)
+    sunk: tuple = ()                    # ((length, draught), …): how deep she lies when she fills her tanks to work; she then has the choice "How deep she lies"
+    limits: dict = field(default_factory=dict)  # {"beam" / "depth" / "draught": (least, most)} where a type goes beyond what a ship has
     slim: tuple = (4.0, 9.5)            # length : beam, least and most
     flat: tuple = (1.6, 6.5)            # beam : draught
     free: float = .08                   # freeboard as a share of her depth, at least
@@ -210,11 +214,15 @@ def _fixed(design: str) -> dict:
     lo, hi, _ = t.length
     B, D, T = np.array(t.numbers(lo)), np.array(t.numbers(hi)), 0
     least, most = np.floor(np.minimum(B, D) * 6) / 10, np.minimum(np.ceil(np.maximum(B, D) * 16) / 10, (100, 90, 30))
-    del T, n
+    for k, n in enumerate(("beam", "depth", "draught")):
+        if n in t.limits:
+            least[k], most[k] = t.limits[n]
+    del T, n, k
     step = .05 if hi < 60 else .1
     none = Option("none", "None", 1.0)
     out = {"size": (Number("length", "Length", lo, hi, step, "m", True, "Size"), Number("beam", "Beam", float(least[0]), float(most[0]), step, "m", True, "Size"),
                     Number("depth", "Depth to the main deck", float(least[1]), float(most[1]), step, "m", True, "Size"), Number("draught", "Draught", float(least[2]), float(most[2]), step, "m", True, "Size")),
+           "afloat": (Field("afloat", "How deep she lies", (Option("sails", "High, as she travels", 2.0), Option("works", "Sunk deep, to work", 1.0)), True, "Size"),) if t.sunk else (),
            "hull": one("hull", "Hull", _options("hull"), "Hull"), "house": one("house", "House", (none, *_options("house")), "House"),
            "funnel": one("funnel", "Funnel", (none, *_options("funnel")), "House"), "deck": one("deck", "Main deck", (none, *_options("deck")), "Deck"),
            "drive": one("drive", "Propulsion", (none, *_options("drive")), "Drive"), "load": one("load", "Load", (none, *_options("load")), "Load"),
@@ -264,7 +272,7 @@ def fields(sp: dict) -> tuple:
     h = chosen(sp, "house")
     house = (*of("house"), *((dict(k["house_at"])[h.places], HOUSE_X) if h else ()))
     L = k["lists"]
-    return (*k["size"], *of("hull"), *house, *of("funnel"), *((k["funnel_at"],) if chosen(sp, "funnel") else ()), *of("deck"), L["cranes"], L["stands"], L["ends"], L["top"], *of("drive"), *of("load"))
+    return (*k["size"], *k["afloat"], *of("hull"), *house, *of("funnel"), *((k["funnel_at"],) if chosen(sp, "funnel") else ()), *of("deck"), L["cranes"], L["stands"], L["ends"], L["top"], *of("drive"), *of("load"))
 
 
 HOUSE_X = Number("house_x", "From the middle of the ship", -200, 200, .1, "m", True, "House")
@@ -522,6 +530,8 @@ class ShipFrame(Frame):
 
     def change(self, sp, choices) -> tuple:
         """``Frame.change``, and what of her usual things found no place any more. What a field does not take is refused with what it takes."""
+        if choices.get("afloat") is not None and choices["afloat"] != sp.get("afloat") and "draught" not in choices and sp.get("draught") is not None:
+            sp = {**sp, "draught": None}                               # (sunk or not is a draught: one chosen before goes)
         t = self.settle({**sp, **choices}, sp) if choices.get("design", sp.get("design")) == sp.get("design") else {**sp, **choices}
         for n, v in list(choices.items()):
             f = self.field(t, n)

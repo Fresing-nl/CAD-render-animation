@@ -185,6 +185,8 @@ class Layout:
         L = self.length = float(self.num("length") or t.length[2])
         got = dict(zip(("beam", "depth", "draught"), t.numbers(L)))
         got["beam"] *= self.wider
+        if t.sunk and self.one("afloat") == "works":
+            got["draught"] = float(np.interp(L, *np.array(sorted(t.sunk), float).T))
         if self.num("depth") is None:                                  # her side grows with her draught
             low = self.num("draught") or got["draught"] + self.deeper
             got["depth"] = max(got["depth"], math.ceil(low / (1 - t.free) * 100 + .1) / 100)
@@ -196,6 +198,8 @@ class Layout:
                     v = min(v, self.depth * got["draught"] / got["depth"])
                 v = round(min(self.f[n].hi, max(self.f[n].lo, v)), 3)
             setattr(self, n, v)
+        if t.sunk:
+            self.said["afloat"] = self.one("afloat")
         self.said.update(length=L, beam=self.beam, depth=self.depth, draught=self.draught)
         lo, hi = t.slim
         if not lo - 1e-6 <= L / self.beam <= hi + 1e-6:
@@ -537,13 +541,13 @@ class Layout:
                     x = posts[j][0]
                 m, v = self.thing(i, mine, gap=round(gap, 2), tall=round(self.level(x - .1, x + .1), 3))
                 l, w, _h = m.size(v)
-                trial = [[(m, v, (round(x, 3), 0.0, self.level(x - .5, x + .5)), t)] for t in ((-1, -1), (1, 1))]
+                trial = [[(m, v, (round(x, 3), 0.0, self.level(x - .5, x + .5)), t)] for t in m.ways(0)]
             else:
                 side = 1 if stand == "port" else -1
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
                 m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
                 l, w, _h = m.size(v)
-                want = x if x is not None else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
+                want = x if x is not None else {"aft": x0 + l / 2 + .05, "fore": x1 - l / 2 - .05}.get(m.near, x0 + (x1 - x0) * (same.index(n) + .5) / len(same))
                 trial = []
                 for q in [0] if x is not None else [s * j * self.length / 60 for j in range(60) for s in ((1, -1) if j else (1,))]:
                     at = want + q
@@ -552,7 +556,7 @@ class Layout:
                     e = self.edge(at - l / 2, at + l / 2)
                     if w > 2 * e:
                         continue
-                    trial += [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in ((-1, -1), (1, 1))]
+                    trial += [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in m.ways(side)]
             done = next((t for t in trial if self.free_for(t)), None)
             if done is None:
                 if own:
