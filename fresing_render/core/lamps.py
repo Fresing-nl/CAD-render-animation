@@ -250,6 +250,7 @@ _K = (
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
+    Kind("sign", "Destination sign", "pos", AMBER, "app: letters of light on a bus (0888b)", glow=0.1, bright=1.6, lens=(0.80, 0.30, 0.02), facing=0.5),
     # -- sea: COLREG
     Kind("masthead", "Masthead light", "mast", WHITE, "COLREG 21(a), 23(a)", "sea", (-112.5, 112.5), glow=1.4,
          bright=3.5),

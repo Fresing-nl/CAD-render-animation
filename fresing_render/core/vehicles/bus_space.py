@@ -27,6 +27,7 @@ BELLOWS = 1.45                          # metres between two bodies (an estimate
 SECTION = 1.5                           # metres of a section of roof and floor, about
 BESIDE = .06                            # metres between two things on the roof
 POST = .002                             # what is shorter than this is no gap
+POST_FILL = .35                         # … in a band that is filled
 CAB = 1.60                              # metres the driver's place takes from where the sides begin
 STAIR = 1.9                             # metres of a staircase between two decks
 FEET = .30                              # metres of floor before a bench that stands on the box over a wheel
@@ -63,6 +64,30 @@ def bays(room: float, widths: tuple) -> tuple:
             if best is None or cost < best[0]:
                 best = cost, [widths[0]] * n + [w for k, w in zip(more, widths[1:]) for _ in range(k)], max(0.0, left)
     return (best[1], best[2]) if best else ([], max(0.0, room))
+
+
+def tiles(room: float, band) -> tuple:
+    """The bays of one stretch of a band and what is left over."""
+    if not band.fill:
+        return bays(room, band.widths)
+    w = band.widths[0]
+    n = max(1, round(room / w))
+    return [w] * (n - 1) + [round(room - (n - 1) * w, 4)], 0.0
+
+
+def under(x0: float, x1: float, joints, want: float) -> list:
+    """The panels of one stretch below the glass: their joints lie under joints of the windows, as near to ``want`` metres long as that allows."""
+    can = sorted((j for j in joints if x1 + POST_FILL < j < x0 - POST_FILL), reverse=True)
+    best = None
+    for k in range(2 ** min(len(can), 10)):
+        cut = [x0, *(j for i, j in enumerate(can) if k >> i & 1), x1]
+        long = [a - b for a, b in zip(cut, cut[1:])]
+        if min(long) < POST_FILL and len(long) > 1:
+            continue
+        cost = sum((q - want) ** 2 for q in long)
+        if best is None or cost < best[0] - 1e-9:
+            best = cost, long
+    return [round(q, 4) for q in best[1]]
 
 
 def without(free: list, a: float, b: float) -> list:
@@ -170,7 +195,7 @@ class Layout(TS.Layout):
         t, s = self.bus, self.step
         self.x_front, self.x_rear = t.ahead, round(t.ahead - s.length, 4)
         r = t.tyre[0]
-        self.arch, self.axle_z = round(r + F.ARCH, 4), round(r * .978, 4)
+        self.arch, self.axle_z = round(r + t.arch, 4), round(r * .978, 4)
         self.box_z = round(self.axle_z + self.arch + .015, 4)           # the top of the box over a wheel (``bus_parts/sides.py``)
         n = len(s.axles)
         both = self.one("driven") == "both"
@@ -254,7 +279,7 @@ class Layout(TS.Layout):
             left = 0.0
             for b in bands:                                           # (the panels lie between the arches, the glass runs over them)
                 a, c = (hi, lo) if b is self.level.bands[0] else (hi + self.arch, lo - self.arch)
-                left += bays(a - x0, b.widths)[1] + bays(x0 - w - c, b.widths)[1]
+                left += tiles(a - x0, b)[1] + tiles(x0 - w - c, b)[1]
             cost = (round(left, 2), abs(k), k)
             if best is None or cost < best[0]:
                 best = cost, x0
@@ -284,6 +309,17 @@ class Layout(TS.Layout):
                     what = "door" if side == self.s else "driver_side"
                     tall.append((g.x0, g.x1, many))
                     self.cells.append(Cell(what, side, g.x0, g.x1, e[0], e[many], n, more={"gap": g, "band": many}))
+                joints = []
+                if len(L.bands) > 1 and L.bands[0].fill and L.bands[1].fill:                      # where the windows meet, seen first: the panels follow
+                    free = [(b.x0, b.x1)]
+                    for x0, x1, many in tall:
+                        free = without(free, x0, x1) if many > 1 else free
+                    if self.x_step is not None:
+                        free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
+                    for x0, x1 in free:
+                        for w in tiles(x0 - x1, L.bands[1])[0][:-1]:
+                            x0 = round(x0 - w, 4)
+                            joints.append(x0)
                 for k, band in enumerate(L.bands):
                     free = [(b.x0, b.x1)]
                     for x0, x1, many in tall:
@@ -298,19 +334,21 @@ class Layout(TS.Layout):
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
                     number = 0
                     for x0, x1 in sorted(free, reverse=True):
-                        widths, left = bays(x0 - x1, band.widths)
+                        widths, left = (under(x0, x1, joints, band.widths[0]), 0.0) if k == 0 and joints else tiles(x0 - x1, band)
                         e, x = self.edges((x0 + x1) / 2), x0
                         for w in (*widths, *((left,) if left > POST else ())):
-                            end = x1 if x - w - x1 < POST else round(x - w, 4)
+                            end = x1 if x - w - x1 < 2 * POST else round(x - w, 4)
                             mid = (x + end) / 2
                             place = "front" if mid > first else "rear" if mid < last else "middle"
-                            post = w is left and left > POST and len(widths) == 0 or round(w, 4) not in [round(q, 4) for q in band.widths]
+                            post = w < .35 if band.fill else w is left and left > POST and len(widths) == 0 or round(w, 4) not in [round(q, 4) for q in band.widths]
                             what = "post" if post else "window" if band.glass else "panel"
                             more = {"place": place}
                             if what == "window":
                                 number += w > 1.1
                                 closed = self.one("panes") == "closed" or self.one("panes") == "rear_closed" and place == "rear"
                                 more["pane"] = "closed" if closed else "emergency" if self.one("way_out") == "usual" and w > 1.1 and number % 3 == 2 else "glazed"
+                                if n == 0 and side == self.s and number == 1 and more["pane"] == "glazed" and "service" in self.bus.kin and w > 1.1 and mid > last:
+                                    more["pane"] = "sign"
                                 more["glass"] = (round(band.glass[0] + (e[k] - band.z0), 4), band.glass[1])
                             if what == "panel":
                                 more["what"] = band.between if band.between and place == "middle" else ""
@@ -321,7 +359,7 @@ class Layout(TS.Layout):
     def facts(self, **more) -> dict:
         t, L = self.bus, self.level
         r, w, rim = t.tyre
-        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
+        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
                "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch}
         return {**got, **more}
 
@@ -349,7 +387,7 @@ class Layout(TS.Layout):
         return pack([r for _t, r in items], self.roof_room(), BESIDE)
 
     def roof_things(self) -> None:
-        self.top = self.level.roof
+        self.top = self.level.roof + self.level.fairing
         got, chosen = self.many("on_roof") if "on_roof" in self.f else ([], False)
         facts, items, count = self.facts(), [], {}
         for k, (i, own) in enumerate(got):
