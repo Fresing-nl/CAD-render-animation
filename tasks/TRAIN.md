@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.699 · train/0.2.699 · 5b6610c78ea08f2f1f0a1c9cbf48b2997903a8a0 · tasks 0857g · started 28 Dec 16:09
+train 0.2.699 · train/0.2.699 · 5b6610c78ea08f2f1f0a1c9cbf48b2997903a8a0 · tasks 0857g · started 28 Dec 16:09 · re-runs 1
 task 0857g · claude/inspiring-meitner-i1z19w · 06d6ac09f6ccfb7e282a120a86eeebdc226a2b55 · run 52316745719 · queued 28 Dec 16:08
 
 ## Left the train
