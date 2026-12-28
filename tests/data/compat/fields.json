@@ -12169,6 +12169,7 @@
    "file": "blender/cable_run.py",
    "items": {
     "BACK": 1,
+    "ENDS": 7,
     "FAR": 5,
     "FRONT": 2,
     "PIT": 6,
@@ -21820,6 +21821,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",

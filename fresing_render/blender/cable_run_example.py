@@ -18,7 +18,7 @@ KIND = ("LAND", "LAND", "DATA", "LAND", "LAND")
 SHAFT, SEAT = (3.4, 4.9), 2.0
 TOP, FOOT = (-2.05, 6.5), (-5.2, 0.41)
 WIDE = 0.8
-DEPTH = {"WATER": 2.0, "BEACH": 2.4, "GAP": 2.4, "INLAND": 2.2}     # (2.5 m is as deep as its tool goes before the yoke meets the frame)
+DEPTH = {"WATER": 2.4, "BEACH": 2.4, "GAP": 2.4, "INLAND": 2.2}     # (2.5 m is as deep as its tool goes before the yoke meets the frame)
 COAST = {"along": 200.0, "sea": 110.0, "bars": 0, "slope": 25.0, "width": 70.0, "tide": "HIGH", "land": 140.0, "gap": True, "entrance": False}
 
 
@@ -67,14 +67,14 @@ def machine(scene) -> dict:
 
 def line(scene, short: bool = False) -> tuple:
     """(points, marks): out of the sea in a bend, up the beach, through the gap, a turn on the spot, a bend inland: about 300 m.
-    ``short``: only the last of it, about 120 m, from the gap to the pit."""
+    ``short``: only the last of it, about 127 m, from the beach to the pit."""
     from . import maker_coast
     c = maker_coast.current(scene)
     x, water = c.place("WATER_LINE")
     foot = float(c.at[1]) - c.stand
     back = foot - c.belt
     if short:
-        P = [(x, back + 52.0), (x, back + 19.0), (x, back - 14.0)]              # (its tool has room to go in as it drives)
+        P = [(x, back + 60.0), (x, back + 23.0), (x, back - 14.0)]              # (its tool has room to go in as it drives)
         return [*P, (x + 11.0, back - 27.0), (x + 26.0, back - 41.0), (x + 43.0, back - 52.0)], (2,)
     P = [(x - 20.0, water + 60.0), (x - 13.0, water + 40.0), (x - 6.0, water + 18.0), (x - 1.0, water - 5.0), (x, water - 30.0), (x, foot - 10.0), (x, back + 20.0), (x, back - 24.0)]
     P += [(x + 20.0, back - 48.0), (x + 43.0, back - 67.0), (x + 71.0, back - 80.0), (x + 94.0, back - 86.0)]

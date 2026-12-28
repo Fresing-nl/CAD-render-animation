@@ -593,7 +593,8 @@ UP, OFF = "Tool up", "Drives off"                          # the stretches the r
 
 PAST = 2.2                                                 # m the guide still goes on in the slot once the cables' ends are out of it
 SEEN = 3.4                                                 # m of the way with which the film shows them come out
-RISES = 0.10                                               # m the tool comes up per metre driven before a turn on the spot
+STEEP = 0.15                                               # … and at most, where there is little room
+RISES = 0.065                                               # m the tool comes up per metre driven before a turn on the spot
 SINKS_IN = 0.065                                           # … and goes in per metre: the guide behind it stands on the slot's bottom all the way
 
 
@@ -618,8 +619,8 @@ def _after_turns(P, marks, secs, m: C.Machine) -> list:
             free = at
             continue
         lies = LL.bow_room(turn, max(-m.tool.mouth_at(0.0)[0], 0.0), LL.WIDER * bend) + LL.FLAT * bend + 0.5
-        rise = here.depth / RISES
         room = 0.9 * (at - max(free, here.start if here.eases is None else 0.0))
+        rise = min(here.depth / RISES, max(room - lies, here.depth / STEEP))        # (the open bow first, then how gently it comes up)
         less = min(room / (lies + rise), 1.0)                # (a short line: as far as it goes; Build says it when the bow gets too tight)
         up, down = at - less * (lies + rise), at + 0.5
         then = [q for q in out if q.start <= down][-1]
@@ -692,7 +693,7 @@ def work_out(scene, q: dict, rows: list) -> Worked:
         else:
             w.notes.append("No open pit: the tool is up at the inland end. Give that section a depth, then the cables come out there.")
     w.run = run = C.work_out(w.route, m)
-    if s.pit and float(s.pit_deep) > first.depth + 0.05 and w.opens is not None:
+    if w.opens is not None and float(s.pit_deep) > first.depth + 0.05:
         w.notes.append(f"The pit is {ut.m(float(s.pit_deep) - first.depth)} deeper than the slot: the cables' ends stand out over its floor. "
                        "Depth 0 puts the floor right under them.")
     if w.opens is not None:
@@ -1275,7 +1276,7 @@ def smallest_words(scene, r) -> str:
     return _TURNS[key]
 
 
-_AT_THE_TURN = re.compile(r"Cable '.*' (bends to R .* behind the machine|lies .* beside the way of its first wheel) at frame "
+_AT_THE_TURN = re.compile(r"Cable '.*' (bends to R .* (behind the machine|just behind the guide)|lies .* beside the way of its first wheel) at frame "
                           r"|The guide's (mouth stands .* beside the cables' line|foot stands .* above where the cables lie) at frame ")
 
 

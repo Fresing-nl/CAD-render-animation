@@ -34,6 +34,7 @@ def _check_run(scene):
         scene.frame_set(keep)
     _check(got["pit"] > 1.8, f"the pit is only {got['pit']:.2f} m deep")
     _check(got["ends"] == 5, f"{got['ends']} cables end in the pit, expected 5")
+    _check(got["air"] < 0.01, f"the cables' ends stand {got['air'] * 100:.0f} cm over the pit's floor")
     _check(got["slot"] > 0.8, f"the slot behind the tool is only {got['slot']:.2f} m deep")
     _check(got["turf"] > 50, f"only {got['turf']} pieces of torn grass")
     _check(got["marks"] > 0.03, "the turn on the spot left no marks")
@@ -44,7 +45,8 @@ def _check_run(scene):
 stop("cable_run", MOTION, "cable_run", "Five cables from beach to pit",
      "Press Build & play and wait until the bars are full (about a minute). The machine digs a slot and lays five cables in it, over the "
      "beach and into the grass. It lifts its tool, turns on the spot and goes on; the tracks leave churned ground there and the grass "
-     "lies torn beside the slot. Build says how tightly the cables bend at that turn: that is meant. At the end it "
-     "drives on, and the cables lie ready in an open pit. In 4 Motion > Cable run, Everything goes through stands beside a tick. Drag a dot of the line sideways until it turns red, then press Round it.",
+     "lies torn beside the slot. The cables lie in an open bow there. At the end they come out of the guide one after the other, and then "
+     "they lie ready in an open pit. In 4 Motion > Cable run, Everything goes through stands beside a tick. Drag a dot of the line "
+     "sideways until it turns red, then press Round it.",
      where=places.where("FRESING_PT_cable_run"), animation=ANIM, play=True, since="next", check=_check_run,
      auto="clip", order=679)

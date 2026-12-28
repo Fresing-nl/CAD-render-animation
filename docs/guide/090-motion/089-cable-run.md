@@ -28,7 +28,7 @@ and a speed stay with their kind of ground.
 else it can do: turn on the spot here, a new section from here.
 
 **At the inland end** the slot opens into a pit with sloping sides. The cables come out there and lie ready for the land cable. The machine
-lifts its tool and drives clear of it. Untick **Open pit inland** for a line that just ends. A line with both
+lifts its tool and drives clear of it. The pit is as deep as the slot, so the cables lie on its floor; type **Its depth** for a deeper one. Untick **Open pit inland** for a line that just ends. A line with both
 ends in the water has no pit.
 
 **Turning marks** are the ridges and the churned ground that tracks leave when they turn. **Torn grass** lies beside the slot where the ground
@@ -41,8 +41,8 @@ A long, stiff tool cannot follow every bend: it stands in a narrow slot, and a d
 red and the panel says how wide the bend is and how wide it has to be.
 
 - **Round it** makes the bend wide enough. Where it can, the line still goes through your own points. Where it cannot, they give way, and it says how many.
-- **Lift, turn, lower** makes a corner: the machine lifts its tool, turns on the spot and digs on. A few metres of slot are missing there and
-  the cables lie open; the panel says how many metres.
+- **Lift, turn, lower** makes a corner: the machine lifts its tool, turns on the spot and digs on. A few metres of slot are missing there.
+  The cables lie in an open bow and are covered with soil afterwards; the panel says how many metres.
 - **Round every place** does it for the whole line at once.
 - Or make the section less deep, or let the walls give a few centimetres (**Walls give**) if your soil does that.
 
@@ -53,7 +53,7 @@ set less depth.
 #### The film in pieces
 
 A run of 300 m takes the real machine more than an hour. The film shows it in short pieces, each with its own camera: beside it, before it, from
-above at a turn, into the pit at the end. Between two pieces time jumps, and the slot and the cables of that way are there.
+above at a turn, into the slot where the cables' ends come out, into the pit at the end. Between two pieces time jumps, and the slot and the cables of that way are there.
 
 Open **Pieces of the film** to change them: from where to where, how many seconds, which camera. **+** adds one, the round arrow makes
 them all again. **Its own camera** off gives the film back to your own camera. **Track speeds in the caption** writes in the video
