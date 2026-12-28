@@ -637,7 +637,7 @@ class Layout:
         if f is not None and f.sort == "number" and name.startswith("body_") and self.num(name) is None:
             return self.body.says(self.body_values()).get(name[5:])
         if f is not None and name == "body_places":
-            return [[i.sort, {n: x for n, x in i.data().items() if n in ("wall", "at", "up", "wide", "high", "hinge") and x != ""}] for i in self.board.items] if self.board else []
+            return self.board.said_now() if self.board else []
         if f is not None and f.sort == "several":
             seen, out = set(), []
             for p in self.puts:

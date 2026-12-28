@@ -46,7 +46,7 @@ class Sort:
 
     def fields(self) -> tuple:
         names = dict(WALLS)
-        out = [Field("wall", "Wall", tuple(Option(w, names[w]) for w in self.walls)), Number("at", "Place from the front", 0.0, 14.0, SNAP)]
+        out = [Field("wall", "Wall", tuple(Option(w, names[w]) for w in self.walls)), Number("at", "From the front", 0.0, 14.0, SNAP)]
         for n, label in (("wide", "Width"), ("high", "Height"), ("up", "Above the floor")):
             if n not in self.fixed:
                 lo, hi, _u = getattr(self, n)
@@ -56,7 +56,7 @@ class Sort:
         if self.opens:
             out.append(Number("open", self.opens, 0, 100, 5, "%"))
         if self.id in ("door", "double", "sliding"):
-            out.append(Field("step", "Step", (Option("auto", "Where there is room"), Option("none", "None"))))
+            out.append(Field("step", "Step", (Option("auto", "Where it fits"), Option("none", "None"))))
         return tuple(out)
 
 
@@ -85,7 +85,7 @@ MOST = 16
 TOO_MANY = f"At most {MOST} things can be set in the walls of a body"
 
 
-def field_(label="Doors, windows and hatches", sorts=None, i="places", most=MOST) -> Several:
+def field_(label="Doors and windows", sorts=None, i="places", most=MOST) -> Several:
     """The choice a body has for it (``body_places`` on a truck). What is said together stays together."""
     return Several(i, label, tuple(Option(s.id, s.label, 1.0, s.fields()) for s in SORTS if sorts is None or s.id in sorts), most=most, whole=True)
 
@@ -572,6 +572,15 @@ class Board:
     # ------------------------------------------------------------------ doing: each gives the new list
     def listed(self) -> list:
         return [[i, dict(own)] if own else i for i, own in self.got]
+
+    def said_now(self) -> list:
+        """The list with every place and size worked out, each thing with the choices it has: said again it is the same."""
+        out = []
+        for i in self.items:
+            has, own = {f.id for f in _BY[i.sort].fields()}, self.got[i.number][1]
+            now = {n: x for n, x in i.data().items() if n in ("wall", "at", "up", "wide", "high", "hinge") and n in has and x != ""}
+            out.append([i.sort, {**now, **{n: own[n] for n in ("open", "step") if own.get(n) is not None}}])
+        return out
 
     def _with(self, k: int, it: Item, **more) -> list:
         """The list with this one where ``it`` stands."""

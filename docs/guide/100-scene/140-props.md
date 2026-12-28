@@ -142,6 +142,13 @@ a few minutes. The app does this beside your work: the bar at the bottom shows h
 
 <img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every design, the choices">
 
+<a id="truck-doors"></a>
+**Doors and windows in a truck's body.** On a box, a refrigerated or a furniture body open **Body** and press **Add…** beside **Doors and windows**: a
+hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set
+its **Wall**, how far **From the front** it stands, its size and how far it is **Open**; the X takes it out. Up to 16 in one body. What cannot stand there is refused, and the line
+under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
+rails, lamps inside, a partition, a second floor and a roof that lets light in.
+
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps. **Another at random** changes it at once.
 With several selected, only what you choose on the page changes on each of them; tick **Each its own, at random** to make them all different.
 **Lamps** sets the lamps of everything selected. A truck with its trailer hung on stands on its axles, with joints: its paint, dirt and lamps can be

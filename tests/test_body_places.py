@@ -257,7 +257,7 @@ MANY = [["door", {"wall": "right", "at": .4}], ["sliding", {"wall": "right", "at
 @pytest.mark.parametrize("look", ("smooth", "posts", "ribbed"))
 def test_a_body_full_of_things_within_its_limits(look):
     got = [e for e in MANY if e[0] != "awning"]
-    sp = truck(body_length=6.2, body_look=look, body_rear="wall", body_places=got, body_partition="door", body_deck="half", body_rails="two", body_rings=12, body_lights="strip", body_kick=.4)
+    sp = truck(body_length=6.2, body_height=2.8, body_look=look, body_rear="wall", body_places=got, body_partition="door", body_deck="half", body_rails="two", body_rings=12, body_lights="strip", body_kick=.4)
     assert not V.problems(sp)
     for level, most in zip(("close", "near", "light"), F.BUDGET["body"]):
         m = modular.model_of(body_piece(sp), level, False, F.BUDGET)
@@ -360,3 +360,34 @@ def test_a_wheelbase_never_takes_the_things_without_a_word():
         except ValueError:
             continue
         assert V.board(got) is not None and V.board(got).items or any("hinged door" in t.lower() for t in said), (w, said)
+
+
+def test_the_tape_makes_way():
+    """Its corner goes on the side where something stands; on a closed rear wall it is cut. Without a thing it is as before."""
+    def tapes(*things, **own):
+        m = modular.model_of(body_piece(truck(body_length=6.2, body_places=[list(t) for t in things], **own)), "near", False, F.BUDGET)
+        return {k: [q for q in m.lamps if q.kind == "tape_" + k] for k in ("white", "red")}
+    plain, high = tapes(), tapes(("lamp", {"wall": "right", "at": .20, "up": 2.0}))
+    side = {s: [sum(q.at[1] * k > 0 for q in t["white"]) for k in (1, -1)] for s, t in (("plain", plain), ("lamp", high))}
+    assert side == {"plain": [5, 5], "lamp": [5, 3]}
+    wall, door = tapes(body_rear="wall"), tapes(("door", {"wall": "rear", "at": .25}), body_rear="wall")
+    assert len(plain["red"]) == len(wall["red"]) == 6
+    long = [sum(max(q.w, q.h) for q in t["red"]) for t in (wall, door)]
+    assert long[1] < long[0] - .7 and len({q.name for q in door["red"]}) == len(door["red"])
+
+
+def test_the_vehicle_window_sets_them():
+    """Through the page of ``page.py``: every sort can be added, changed and taken out again; what another click says does not undo it."""
+    from fresing_render.core.vehicles import page as PG
+    p = PG.Page(truck(body_length=7.2))
+    for s in ("door", "window", "sliding", "lamp", "ladder", "vent", "awning", "hatch", "step"):
+        assert p.add("body_places", s) and not p.said, (s, p.said)
+    assert p.choose("body_places.0.open", 60) and p.choose("body_places.0.step", "none") and p.choose("body_places.1.hinge", "fixed")
+    got = PG.entries(p.sp, "body_places")
+    assert (got[0][1]["open"], got[0][1]["step"], got[1][1]["hinge"]) == (60, "none", "fixed")
+    assert p.take("body_places", 6) and [i for i, _o, _x in PG.entries(p.sp, "body_places")] == ["door", "window", "sliding", "lamp", "ladder", "vent", "hatch", "step"]
+    assert PG.entries(p.sp, "body_places")[0] == got[0]
+    was = p.sp
+    assert not p.choose("body_places.0.at", 14.0) and p.said and p.sp == was
+    for i, own, o in PG.entries(p.sp, "body_places"):
+        assert set(own) <= {f.id for f in o.fields}, i

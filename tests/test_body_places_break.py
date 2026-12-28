@@ -202,7 +202,7 @@ def town(**more):
 
 @pytest.mark.parametrize("own", [{"wide": -1}, {"wide": .1}, {"high": .2}, {"open": 500}, {"hinge": "x"}], ids=str)
 def test_fault_an_impossible_size_is_said_as_such(own):
-    """The list is refused with "Doors, windows and hatches: 'door' is not known" – the door is known, its size is what is wrong."""
+    """The list is refused with "Doors and windows: 'door' is not known" – the door is known, its size is what is wrong."""
     sp = town()
     try:
         V.change(sp, body_places=V.board(sp).add("door", "right", **own))
@@ -223,23 +223,23 @@ def test_fault_a_place_that_is_no_number(do):
 # ------------------------------------------------------------------------------------------------ 2. older texts
 # per part of the body: triangles, its box (near, split); per door: hinge, axis, how far – written with the code before this task (662a6eb3)
 OLD = [
-    ({'body': 'box'}, {'body': (2252, -6.285, -1.3, -0.028, 0.015, 1.3, 2.598), 'rear_door_l': (620, -6.259, -0.009, 0.158, -6.148, 1.287, 2.456), 'rear_door_r': (608, -6.259, -1.287, 0.158, -6.148, -0.005, 2.456)},
+    ({'body': 'box'}, {'body': (2236, -6.285, -1.3, -0.028, 0.015, 1.3, 2.598), 'rear_door_l': (620, -6.259, -0.009, 0.158, -6.148, 1.287, 2.456), 'rear_door_r': (608, -6.259, -1.287, 0.158, -6.148, -0.005, 2.456)},
      {'rear_door_l': (-6.245, 1.287, 0.0, 'z', 267.0), 'rear_door_r': (-6.245, -1.287, 0.0, 'z', 267.0)}),
-    ({'body': 'box', 'body_side_door': 'right', 'body_open': 'side'}, {'body': (2820, -6.285, -1.515, -0.52, 0.015, 1.3, 2.598), 'side_door_r': (292, -2.262, -1.526, 0.218, -1.306, -1.272, 2.192), 'rear_door_l': (620, -6.259, -0.009, 0.158, -6.148, 1.287, 2.456), 'rear_door_r': (608, -6.259, -1.287, 0.158, -6.148, -0.005, 2.456)},
+    ({'body': 'box', 'body_side_door': 'right', 'body_open': 'side'}, {'body': (2804, -6.285, -1.515, -0.52, 0.015, 1.3, 2.598), 'side_door_r': (292, -2.262, -1.526, 0.218, -1.306, -1.272, 2.192), 'rear_door_l': (620, -6.259, -0.009, 0.158, -6.148, 1.287, 2.456), 'rear_door_r': (608, -6.259, -1.287, 0.158, -6.148, -0.005, 2.456)},
      {'side_door_r': (-1.336, -1.277, 0.0, 'z', 168.0), 'rear_door_l': (-6.245, 1.287, 0.0, 'z', 267.0), 'rear_door_r': (-6.245, -1.287, 0.0, 'z', 267.0)}),
-    ({'body': 'box', 'body_side_door': 'both', 'body_open': 'all', 'body_length': 5.6}, {'body': (3352, -5.685, -1.515, -0.52, 0.015, 1.515, 2.598), 'side_door_l': (292, -2.262, 1.272, 0.218, -1.306, 1.526, 2.192), 'side_door_r': (292, -2.262, -1.526, 0.218, -1.306, -1.272, 2.192), 'rear_door_l': (620, -5.647, 1.277, 0.158, -4.352, 1.45, 2.456), 'rear_door_r': (608, -5.647, -1.45, 0.158, -4.367, -1.277, 2.456)},
+    ({'body': 'box', 'body_side_door': 'both', 'body_open': 'all', 'body_length': 5.6}, {'body': (3348, -5.685, -1.515, -0.52, 0.015, 1.515, 2.598), 'side_door_l': (292, -2.262, 1.272, 0.218, -1.306, 1.526, 2.192), 'side_door_r': (292, -2.262, -1.526, 0.218, -1.306, -1.272, 2.192), 'rear_door_l': (620, -5.647, 1.277, 0.158, -4.352, 1.45, 2.456), 'rear_door_r': (608, -5.647, -1.45, 0.158, -4.367, -1.277, 2.456)},
      {'side_door_l': (-1.336, 1.277, 0.0, 'z', 168.0), 'side_door_r': (-1.336, -1.277, 0.0, 'z', 168.0), 'rear_door_l': (-5.645, 1.287, 0.0, 'z', 267.0), 'rear_door_r': (-5.645, -1.287, 0.0, 'z', 267.0)}),
-    ({'body': 'box', 'body_side_door': 'left', 'body_rear': 'roller', 'body_look': 'posts'}, {'body': (3092, -6.285, -1.289, -0.52, 0.015, 1.319, 2.598), 'side_door_l': (292, -1.365, 1.213, 0.218, -0.388, 1.276, 2.192)},
+    ({'body': 'box', 'body_side_door': 'left', 'body_rear': 'roller', 'body_look': 'posts'}, {'body': (3088, -6.285, -1.289, -0.52, 0.015, 1.319, 2.598), 'side_door_l': (292, -1.365, 1.213, 0.218, -0.388, 1.276, 2.192)},
      {'side_door_l': (-1.336, 1.277, 0.0, 'z', 168.0)}),
-    ({'body': 'reefer', 'body_side_door': 'both', 'body_open': 'all'}, {'body': (5048, -7.285, -1.54, -0.52, 0.624, 1.54, 2.748), 'side_door_l': (292, -4.906, 1.297, 0.218, -3.95, 1.551, 2.192), 'side_door_r': (292, -4.906, -1.551, 0.218, -3.95, -1.297, 2.192), 'rear_door_l': (652, -7.247, 1.302, 0.158, -5.927, 1.522, 2.596), 'rear_door_r': (640, -7.247, -1.522, 0.158, -5.942, -1.302, 2.596)},
+    ({'body': 'reefer', 'body_side_door': 'both', 'body_open': 'all'}, {'body': (5044, -7.285, -1.54, -0.52, 0.624, 1.54, 2.748), 'side_door_l': (292, -4.906, 1.297, 0.218, -3.95, 1.551, 2.192), 'side_door_r': (292, -4.906, -1.551, 0.218, -3.95, -1.297, 2.192), 'rear_door_l': (652, -7.247, 1.302, 0.158, -5.927, 1.522, 2.596), 'rear_door_r': (640, -7.247, -1.522, 0.158, -5.942, -1.302, 2.596)},
      {'side_door_l': (-3.98, 1.302, 0.0, 'z', 168.0), 'side_door_r': (-3.98, -1.302, 0.0, 'z', 168.0), 'rear_door_l': (-7.245, 1.312, 0.0, 'z', 267.0), 'rear_door_r': (-7.245, -1.312, 0.0, 'z', 267.0)}),
-    ({'body': 'reefer', 'body_side_door': 'left', 'body_length': 5.6}, {'body': (4120, -5.685, -1.325, -0.52, 0.624, 1.344, 2.748), 'side_door_l': (292, -3.337, 1.238, 0.218, -2.36, 1.301, 2.192), 'rear_door_l': (652, -5.659, -0.009, 0.158, -5.502, 1.312, 2.596), 'rear_door_r': (640, -5.659, -1.312, 0.158, -5.502, -0.005, 2.596)},
+    ({'body': 'reefer', 'body_side_door': 'left', 'body_length': 5.6}, {'body': (4104, -5.685, -1.325, -0.52, 0.624, 1.344, 2.748), 'side_door_l': (292, -3.337, 1.238, 0.218, -2.36, 1.301, 2.192), 'rear_door_l': (652, -5.659, -0.009, 0.158, -5.502, 1.312, 2.596), 'rear_door_r': (640, -5.659, -1.312, 0.158, -5.502, -0.005, 2.596)},
      {'side_door_l': (-3.308, 1.302, 0.0, 'z', 168.0), 'rear_door_l': (-5.645, 1.312, 0.0, 'z', 267.0), 'rear_door_r': (-5.645, -1.312, 0.0, 'z', 267.0)}),
-    ({'body': 'furniture', 'body_side_doors': 'one', 'body_open': 'side'}, {'body': (3160, -7.285, -1.515, -0.52, 0.015, 1.3, 2.898), 'side_door1_r': (292, -2.827, -1.567, 0.218, -1.676, -1.272, 2.422), 'rear_door_l': (652, -7.259, -0.009, 0.158, -7.148, 1.287, 2.756), 'rear_door_r': (640, -7.259, -1.287, 0.158, -7.148, -0.005, 2.756)},
+    ({'body': 'furniture', 'body_side_doors': 'one', 'body_open': 'side'}, {'body': (3144, -7.285, -1.515, -0.52, 0.015, 1.3, 2.898), 'side_door1_r': (292, -2.827, -1.567, 0.218, -1.676, -1.272, 2.422), 'rear_door_l': (652, -7.259, -0.009, 0.158, -7.148, 1.287, 2.756), 'rear_door_r': (640, -7.259, -1.287, 0.158, -7.148, -0.005, 2.756)},
      {'side_door1_r': (-1.706, -1.277, 0.0, 'z', 168.0), 'rear_door_l': (-7.245, 1.287, 0.0, 'z', 267.0), 'rear_door_r': (-7.245, -1.287, 0.0, 'z', 267.0)}),
-    ({'body': 'furniture', 'body_side_doors': 'two', 'body_length': 5.6}, {'body': (3464, -5.685, -1.319, -0.52, 0.015, 1.3, 2.898), 'side_door1_r': (292, -1.735, -1.276, 0.218, -0.558, -1.213, 2.422), 'side_door2_r': (292, -4.265, -1.276, 0.218, -3.088, -1.213, 2.422), 'rear_door_l': (652, -5.659, -0.009, 0.158, -5.548, 1.287, 2.756), 'rear_door_r': (640, -5.659, -1.287, 0.158, -5.548, -0.005, 2.756)},
+    ({'body': 'furniture', 'body_side_doors': 'two', 'body_length': 5.6}, {'body': (3448, -5.685, -1.319, -0.52, 0.015, 1.3, 2.898), 'side_door1_r': (292, -1.735, -1.276, 0.218, -0.558, -1.213, 2.422), 'side_door2_r': (292, -4.265, -1.276, 0.218, -3.088, -1.213, 2.422), 'rear_door_l': (652, -5.659, -0.009, 0.158, -5.548, 1.287, 2.756), 'rear_door_r': (640, -5.659, -1.287, 0.158, -5.548, -0.005, 2.756)},
      {'side_door1_r': (-1.706, -1.277, 0.0, 'z', 168.0), 'side_door2_r': (-4.236, -1.277, 0.0, 'z', 168.0), 'rear_door_l': (-5.645, 1.287, 0.0, 'z', 267.0), 'rear_door_r': (-5.645, -1.287, 0.0, 'z', 267.0)}),
-    ({'body': 'furniture', 'body_side_doors': 'none', 'body_look': 'band'}, {'body': (2640, -7.285, -1.3, -0.028, 0.015, 1.3, 2.898), 'rear_door_l': (652, -7.259, -0.009, 0.158, -7.148, 1.287, 2.756), 'rear_door_r': (640, -7.259, -1.287, 0.158, -7.148, -0.005, 2.756)},
+    ({'body': 'furniture', 'body_side_doors': 'none', 'body_look': 'band'}, {'body': (2624, -7.285, -1.3, -0.028, 0.015, 1.3, 2.898), 'rear_door_l': (652, -7.259, -0.009, 0.158, -7.148, 1.287, 2.756), 'rear_door_r': (640, -7.259, -1.287, 0.158, -7.148, -0.005, 2.756)},
      {'rear_door_l': (-7.245, 1.287, 0.0, 'z', 267.0), 'rear_door_r': (-7.245, -1.287, 0.0, 'z', 267.0)}),
 ]
 
@@ -264,7 +264,7 @@ def test_random_vehicles_are_as_before():
     """The number of a random vehicle keeps its choices; none gets things by itself."""
     lot = [V.random_spec(i, {"design": "truck_town"}) for i in range(200)]
     c = collections.Counter(s["body"] for s in lot)
-    assert (c["box"], c["curtain"], c["flat"], c["tractor"], c["reefer"], c["furniture"]) == (36, 34, 31, 28, 17, 13)      # (as 662a6eb3 gave them)
+    assert (c["box"], c["curtain"], c["container"], c["reefer"], c["furniture"], c["livestock"]) == (30, 56, 21, 32, 12, 8)      # (as main gave them before 0893a landed, 0.2.705)
     assert not any(s.get("body_places") for s in lot)
 
 

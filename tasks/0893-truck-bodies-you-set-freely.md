@@ -58,7 +58,7 @@ Today a side door is "none, left, right, both", at one fixed place.
 
 **Tested and measured** (4-core web machine).
 - `tests/test_body_places.py` (42) and the independent `tests/test_body_places_break.py` (116).
-- 168 bodies of the old quick choices, as numbers from 0883g's code: all the same (`tests/data/truck_bodies_0883g.json`).
+- 168 bodies of the old quick choices, as numbers from 0883g's code: all the same (`tests/data/truck_bodies_quick.json`).
 - Triangles with 16 things: within 80,000 / 9,000 / 900. Working out a wall takes about 0.2 ms, one mouse step 0.14 ms, a change of the truck 1.6 ms.
 
 **Independent tester** (one subagent, did not write the code). 5,000 random walls held. It found 13 faults; all are fixed. The worst: two things in the way for the same reason, or "side doors open" with no door, reset the whole truck; many things at medium distance had their openings closed by the thinning; open leaves stood in one another; a quick choice took hand-set things away without a word.
@@ -117,4 +117,4 @@ The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-
 
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): merge it in when it is on `main`.
 
-- **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_0883g.json`. Better: add up `p.V[p.T]`, which no such change moves.
+- **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_quick.json`. Better: add up `p.V[p.T]`, which no such change moves.
