@@ -6910,6 +6910,22 @@
    "code": "21853e589e7a9873"
   },
   {
+   "id": "scene.vehicles",
+   "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
+   "since": "0.2.705",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A queue of vehicles is made with one button, one of them is changed in place, Shuffle makes the others anew and leaves that one alone; 60 vehicles more with their time; saved and opened again all still there; a small picture (processor, draft): judge that every vehicle stands on the ground and looks real",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles",
+   "code": "fb9a9381cbac5f60"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -8744,6 +8760,7 @@
   "scene_turntable",
   "scene_under_water",
   "scene_vehicle_lamps",
+  "scene_vehicles",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -9248,7 +9265,8 @@
    "lifting.truck_cranes",
    "structure.parts",
    "structure.parts_own",
-   "scene.moving_water"
+   "scene.moving_water",
+   "scene.vehicles"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9891,7 +9909,8 @@
     "lifting.truck_cranes",
     "structure.parts",
     "structure.parts_own",
-    "scene.moving_water"
+    "scene.moving_water",
+    "scene.vehicles"
    ],
    "heavy": [
     "heavy.scene",
@@ -9978,6 +9997,7 @@
     "tour.under_water",
     "tour.under_water_looks",
     "tour.half_in_water",
+    "tour.road_vehicles",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -10706,7 +10726,8 @@
    "lifting.truck_cranes",
    "structure.parts",
    "structure.parts_own",
-   "scene.moving_water"
+   "scene.moving_water",
+   "scene.vehicles"
   ]
  }
 }

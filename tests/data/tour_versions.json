@@ -471,6 +471,11 @@
    "changed": "0.2.685",
    "fp": "2003beaec09d9524"
   },
+  "road_vehicles": {
+   "added": "0.2.705",
+   "changed": "",
+   "fp": "8cbabb5c438ffcc3"
+  },
   "rotary4": {
    "added": "0.2.52",
    "changed": "0.2.361",

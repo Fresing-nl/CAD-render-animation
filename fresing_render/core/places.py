@@ -71,6 +71,7 @@ PLACES = {
     "FRESING_PT_moving_water": ("FRESING_PT_scene", "Moving water"),       # task 0862b
     "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
+    "FRESING_PT_road_vehicles": ("FRESING_PT_scene", "Vehicles"),         # task 0836g
     "FRESING_PT_screens": ("FRESING_PT_scene", "Screens"),                # task 0579b1
     "FRESING_PT_house": ("FRESING_PT_scene", "House from House Planner"),
     "FRESING_PT_camera": ("FRESING_PT_scene", "Camera"),
