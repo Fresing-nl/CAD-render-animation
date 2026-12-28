@@ -322,7 +322,7 @@ nothing new is saved. The crane ends where it stands now. Points 1 and 2 had mov
 | Clashes, AT-40, from the legs to the end (every 3rd picture) and a stretch of the drive | 0 |
 | Place at the end | 0 mm (AT-40, AT-500) |
 
-The film is 61 s now (1,535 pictures). It lies in the private repository, `0847f/clip.mp4`, no longer on the branch. Corrects the table above: its clash row was measured before the last change of the crane
+The clip goes to the private repository, `0847f/clip.mp4`; it is no longer on the branch. (This line said on 28 Dec that it lay there already; it was still being rendered.) Corrects the table above: its clash row was measured before the last change of the crane
 models; the row here is the final one, except that the drive itself was checked whole (every 3rd picture) before the sling was there.
 
 **Left open:** the sling is not on the 3D web page. On the AT-500 the hook hangs so low while tied that its slings sag a little. The clash check does not know the sling (it is drawn, not a part): its
@@ -330,6 +330,9 @@ own distance to the hook's steel was measured instead.
 
 **Found on the way:** Build said "Two steps move '…' at the same time" when a step ended and the next began exactly half way between two pictures (the end was rounded up, the start down). Any two
 steps on one joint could get it. Mended in `animation.frame_of`, with a test that failed before; the PC check's own line had shown it.
+
+**And the Review check** took the jump into "Ready for the road" at the very start for a move of the film and said the boom's hook goes into the cab. A pose the film starts in is no move now
+(`film_walk.walk`), with a test.
 
 **Subagents:** none. **Model:** Opus · High: right for the sling (a rope round a hook), more than the steps and texts needed.
 

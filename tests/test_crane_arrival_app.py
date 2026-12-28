@@ -295,3 +295,12 @@ def test_a_step_never_ends_after_the_next_one_begins():
         off += animation.frame_of(a, start + long) > animation.frame_of(a, single(start + long))
         off += animation.frame_of(a, start + long) > animation.frame_of(a, single(i / 100.0 + 2.0))
     assert off == 0
+
+
+def test_the_pose_it_starts_in_is_no_way_its_joints_go():
+    """Review said the boom goes past the cab: it took the jump into "Ready for the road" for a move of the film."""
+    from fresing_render.blender import film_walk
+    scene, c = fresh()
+    a = CA.make(scene, c)["anim"]
+    first = [m for m in film_walk.walk(scene, a) if m.index == 0]
+    assert first and all(m.kind == "POSE" and m.low == m.high == m.to and m.before[m.joint] == pytest.approx(m.to) for m in first)
