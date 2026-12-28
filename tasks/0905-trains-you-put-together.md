@@ -81,6 +81,9 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b. Families 1 and 2 (c) and 3 (d) of p, by `TRAIN-WAY.md`; too much for one session: c1 locomotives, c2 wagons, d1 trains, d2 metro and tram. Inside of passenger trains with seats, light and people as far as one sees through the windows (0888e's seats when they are there).
 
+**Lead, 28 Dec – four tasks, c1, c2, d1, d2, all can start:** merge `claude/great-noether-tznltb` first (and its later pushes), queue after 0905b. By `TRAIN-WAY.md`; number, name, paint schemes, own logo and swappable parts on every one (`tasks/answers/2026-12-28.md`, section 0905b: no bare side wall). **c1:** heavy electric with six axles · diesel main line ·
+diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits until 0905b's container wagon is built** (same wagon frame). In the order given; when the session grows long, stop after a finished one and name the rest. Page for his OK, then "WAITING FOR YOU:".
+
 # 0905e – Trains drive on the tracks
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** the core is built, full run green (26 Dec; report below) · the part in the app = **0905e2**: 0904c and this core on `main`
