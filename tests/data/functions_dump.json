@@ -9120,6 +9120,32 @@
 "short": "Winch at sea"
 },
 {
+"id": "lifting.multi_sea",
+"title": "A load on two cranes at sea: both on one vessel, or on a vessel and a quay, with how far the two sides move against each other",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.multi_window",
+"text": "",
+"prop": "",
+"guide": "multi-crane-sea",
+"tour": [
+"multi_sea"
+],
+"pccheck": [
+"lifting.multi_sea"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Cranes at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",

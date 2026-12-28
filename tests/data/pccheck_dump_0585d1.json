@@ -647,6 +647,22 @@
    "code": "56e5831702d10039"
   },
   {
+   "id": "lifting.multi_sea",
+   "title": "Lifting plan: two cranes on one load at sea",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move against each other, red with the winch Off, and two winch modes that do not go together are refused",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_multi_sea",
+   "code": "06c8f247c87df1b8"
+  },
+  {
    "id": "lifting.path",
    "title": "Lifting plan: lift path and the checks along it",
    "since": "0.2.269",
@@ -8433,6 +8449,7 @@
   "lifting_in_hook",
   "lifting_make",
   "lifting_mobile_look",
+  "lifting_multi_sea",
   "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_multi_window",
@@ -8763,6 +8780,7 @@
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
    "lifting.winch_sea",
+   "lifting.multi_sea",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -9400,6 +9418,7 @@
     "lifting.deck_cranes",
     "lifting.ship_own_cranes",
     "lifting.winch_sea",
+    "lifting.multi_sea",
     "lifting.path",
     "lifting.zones",
     "lifting.plan",
@@ -10010,6 +10029,7 @@
     "tour.lifting_own_gear",
     "tour.deck_crane_areas",
     "tour.winch_sea",
+    "tour.multi_sea",
     "tour.lifting_path",
     "tour.lifting_zones",
     "tour.lifting_plan",
@@ -10201,6 +10221,7 @@
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
    "lifting.winch_sea",
+   "lifting.multi_sea",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
