@@ -954,7 +954,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0943 | **Uninstall, repair and a new assets pack never take the user's files** (large reviews of 28 Dec) | worker | Opus · High | **running** (branch `claude/nice-planck-jz55q7`, 28 Dec) | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0944 | **An update ends with the right version or the old one, and asks the network only when it may** (large reviews of 28 Dec) | worker | Opus · High | **running** (28 Dec) – `claude/dreamy-keller-1xb3co` | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0945 | **The render server loses no picture and sends no other** (large reviews of 28 Dec) | worker | Opus · Medium | open – after 0937 is on `main` (same files) | tasks/0943-what-the-second-ai-found-29-dec.md |
-| 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec) | second AI | GPT-6 | **open – can start**; then the lead checks and queues | tasks/0943-what-the-second-ai-found-29-dec.md |
+| 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec) | second AI | GPT-6 | **running (second AI)**; then the lead checks and queues | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec) | second AI | GPT-6 | **open – can start**; then the lead checks and queues | tasks/0943-what-the-second-ai-found-29-dec.md |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec) | second AI | GPT-6 | open – after 0870d is on `main` | tasks/0943-what-the-second-ai-found-29-dec.md |
 
