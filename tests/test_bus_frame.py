@@ -140,9 +140,10 @@ def test_random_buses(part):
 # --------------------------------------------------------------------------------------------- the shapes
 FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
-        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
+        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True),
+        "pitch": .75, "style": "city", "rise": .28, "what": "button", "who": 1}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "pole": "inside", "shield": "inside", "screens": "inside", "rack": "inside", "curtain": "inside", "podium": "inside", "step": "inside", "person": "person", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 
@@ -221,7 +222,7 @@ def test_a_part_stays_in_the_place_it_was_given():
     for t in TYPES:
         lay = layout(bus(t))
         for p in lay.pieces():
-            if p.kind not in ("side", "door", "seat", "roof", "floor", "thing", "inside") or p.module.role == "mirror" or p.module.id == "driver" or p.module.role == "thing" and p.module.where == "rear":
+            if p.kind not in ("side", "door", "seat", "roof", "floor", "thing", "inside") or p.module.role == "mirror" or p.module.id in ("driver", "pole", "shield") or p.module.role == "thing" and p.module.where == "rear":
                 continue
             a, b = span(p)
             long = getattr(p.v, "length", None) or (lay.said["pitch"] if p.kind == "seat" else 9)

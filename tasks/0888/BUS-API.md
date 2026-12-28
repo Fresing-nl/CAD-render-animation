@@ -141,6 +141,10 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 - `Power.places` = where its energy can be (`roof`, `rear`, `floor`: only under a high floor), the first = usual; `brings` = the things that are then on the roof.
 - `Seat.people` = seats in one piece. Rows stand every `pitch` metres on both sides wherever no door, stair, wheelchair place or bellows is. **Ask for `stand`** = how far below the platform the floor is: the leg goes down to there. `stand` -1 = the bench
   sits on the box over a wheel, its lower edge 0.36 above z = 0, no leg: where the floor is low, two benches stand there back to back (one of them turned round by the bus), feet on the floor before and behind the box.
+- **Every seat fits the same people** (`bus_inside/people.py`): the middle of each at y = 0.532 and 0.978, the cushion 0.45 above the platform, the hollow of the back at x = -0.56. Also ask for `pitch`: a seat draws the platform its row stands on (`_make.platform`: hollow, a wheel may stand under it).
+- **What is fixed inside** (`bus_inside/fittings.py`: ceiling, poles, panes, screens, racks, curtains, steps, stairs) is put in its place by `bus_inside/_fill.py`, by `style` = city, regional, coach or old (from the type's `kin`). A pole and a pane beside a door have their middle at x = 0.
+- **Things inside with `seats`** (the table corner): so many rows of the bus's own seats, looking at one another, stand in its room.
+- **People:** the choice `people` = none, driver, some, half, full; a person is a piece of the kind `person`, `who` 0 – 7 seated, 10 – 15 standing, 20 the driver. The same bus always has the same people.
 - The box over a wheel is drawn by the wheel arch (`v.box` = how far from the middle it begins: 0.40 under benches, 0.60 elsewhere, 0 = the floor lies above it). Things inside never stand on it. The front stairs of a double-decker climb over it.
 - What the drive brings onto the roof (`Power.brings`) is always there, also when the user makes the list himself; it is said when it comes back.
 - **Tags** (`needs`, `gives`): the type's id and `kin`, `low` `entry` `high` `decks` `tall`, the drive's id, `energy_roof` / `_rear` / `_floor`, `front_door` `middle_door` `second_door` `rear_door`, `articulated`, `seats`, `2_axles` …, `rails`, `arm`, `ball`, `wheelchair`, `rear_window`.
@@ -154,6 +158,8 @@ MODULES = (Seat("shell", "Shell seats", shell, fits=("service",)),
 | a bay | 5,000 | 420 | 60 | 0 |
 | a door | 12,000 | 900 | 70 | 0 |
 | two seats | 2,600 | 420 | 36 | 0 |
+| what is fixed inside | 8,000 | 900 | 60 | 0 |
+| a person | 2,500 | 280 | 36 | 0 |
 | a thing | 16,000 | 900 | 90 | 12 |
 | **whole bus** | 300,000 | 60,000 | 6,000 | 300 |
 | **articulated, two decks** | 400,000 | 60,000 | 6,000 | 300 |
