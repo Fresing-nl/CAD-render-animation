@@ -11,7 +11,7 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import (animation, crane_arrival as CA, drive as DR, joints, lifting, vehicle_presets as VP,  # noqa: E402
+from fresing_render.blender import (animation, crane_arrival as CA, drive as DR, hook_tie, joints, lifting, vehicle_presets as VP,  # noqa: E402
                                     vehicle_rig as VR, workspaces)
 from fresing_render.core import crane_arrival as A, vehicle_rig as V  # noqa: E402
 
@@ -57,15 +57,20 @@ def frame(scene, t, a):
     scene.frame_set(animation.frame_of(a, t))
 
 
+OFF = ["Hook lowered", "Sling slack", "Hook let go", "Hook up again"]            # its hook comes off the bumper
+
+
 def shown(scene, crane):
-    return {k: v for k, v in lifting.values(scene, crane).items() if abs(v) > 0.05}
+    """What stands otherwise than on the road (there its hook is tied to its bumper)."""
+    tied = hook_tie.values(scene, crane)
+    return {k: v for k, v in lifting.values(scene, crane).items() if abs(v - tied.get(k, 0.0)) > 0.05}
 
 
 def test_it_drives_in_and_sets_itself_up():
     scene, c = fresh()
     root, W = c.root, world(c.root)
     assert lifting.apply_pose(scene, c, "Working")
-    want = lifting.values(scene, c)
+    want = {**lifting.values(scene, c), hook_tie.JOINT: 0.0}
     got = CA.make(scene, c)
     c, a = lifting.crane_named(scene, c.name), got["anim"]
     assert got["side"] == A.LEFT and got["notes"] == []
@@ -82,6 +87,11 @@ def test_it_drives_in_and_sets_itself_up():
     assert shown(scene, c) == {} and np.allclose(world(root), W, atol=3e-3)
     frame(scene, a.blocks[2].start + a.blocks[2].duration, a)
     assert set(shown(scene, c)) == {"Outriggers"} and np.allclose(world(root), W, atol=3e-3)
+    let, up = next(b for b in a.blocks if b.name == "Hook let go"), next(b for b in a.blocks if b.name == "Boom up")
+    frame(scene, let.start, a)
+    assert 50.0 < lifting.values(scene, c)[hook_tie.JOINT] < 99.0                         # still on the hook, slack
+    frame(scene, up.start, a)
+    assert set(shown(scene, c)) == {"Outriggers", "Jacks", "Hoist", hook_tie.JOINT} and lifting.values(scene, c)["Hoist"] == pytest.approx(0.0, abs=0.1)
     scene.frame_set(scene.frame_end)
     assert lifting.values(scene, c) == pytest.approx(want, abs=1e-1)
     # its wheels rolled as far as the way is long
@@ -141,14 +151,15 @@ def test_made_again_it_keeps_the_other_steps_and_the_users_path():
     scene, c = fresh()
     got = CA.make(scene, c, how=CA.LEGS)
     a = got["anim"]
-    assert [b.name for b in a.blocks] == [CA.POSE, CA.DRIVE, "Legs out", "Jacks down"]
+    assert [b.name for b in a.blocks] == [CA.POSE, CA.DRIVE, "Legs out", "Jacks down", *OFF]
     b = a.blocks.add()
     b.kind, b.name = "JOINT", "Mine"
     n = len(scene.fresing.drives)
     got = CA.make(scene, lifting.crane_named(scene, c.name), how="Long reach")
     a = got["anim"]
     assert len(scene.fresing.animations) == 1 and len(scene.fresing.drives) == n
-    assert [x.name for x in a.blocks] == [CA.POSE, CA.DRIVE, "Legs out", "Jacks down", "Boom up", "Turns round", "Boom out", "Hook down", "Mine"]
+    assert [x.name for x in a.blocks] == [CA.POSE, CA.DRIVE, "Legs out", "Jacks down", *OFF, "Boom up", "Turns round", "Boom out", "Hook down",
+                                          "Mine"]
     item = DR.get(scene, got["drive"].name)
     data = item.data
     got = CA.make(scene, lifting.crane_named(scene, c.name), side=CA.OWN)

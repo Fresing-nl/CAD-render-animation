@@ -49,23 +49,50 @@ r.image_settings.file_format = "PNG"
 r.use_persistent_data = True
 
 
+ROUND = Vector((0.0, -6.0, 0.6))                 # further off while it comes round
+HEAD = [ob for ob in root.children_recursive if ob.type == "MESH" and any(w in ob.name.upper() for w in ("BOOM HEAD", "HOOK BLOCK", "HEAD SHEAVE"))]
+
+
 def ease(x):
     x = min(max(x, 0.0), 1.0)
     return x * x * (3.0 - 2.0 * x)
 
 
 def look(f):
-    """Close beside its wheels while it comes and steers, then back until the whole boom fits."""
+    """Close beside its wheels while it comes and steers, further off round the front (the boom's head stays in the picture), close to the
+    hook while its sling is taken off, then back until the whole boom fits."""
+    round_ = ease((f - 0.40 * steps["Drives in"][1]) / (0.14 * steps["Drives in"][1])) * (1.0 - ease((f - 0.70 * steps["Drives in"][1]) / (0.22 * steps["Drives in"][1])))
+    hook = ease((f - steps["Jacks down"][1] + 45) / 65)
     near = ease((f - 0.55 * steps["Drives in"][1]) / (0.35 * steps["Drives in"][1]))
     up = ease((f - steps["Boom up"][0]) / (steps["Boom out"][0] - steps["Boom up"][0]))
     legs = ease((f - steps["Legs out"][0] + 40) / 70)
     at = root.matrix_world @ Vector((3.0, 0.0, 1.5))
-    eye = Vector((-6.0, -6.0, 2.2)).lerp(Vector((13.0, -11.5, 2.8)), near).lerp(Vector((13.0, -9.5, 2.6)), legs).lerp(Vector((25.0, -34.0, 6.5)), up)
-    aim = at.lerp(Vector((2.5, 0.0, 1.1)), legs).lerp(Vector((2.0, 0.0, 9.5)), up)
+    eye = Vector((-6.0, -6.0, 2.2)).lerp(Vector((13.0, -11.5, 2.8)), near).lerp(Vector((13.0, -9.5, 2.6)), legs)
+    eye = (eye + ROUND * round_).lerp(Vector((15.8, -7.2, 1.9)), hook).lerp(Vector((25.0, -34.0, 6.5)), up)
+    aim = (at + Vector((0.0, 0.0, 0.5 * round_))).lerp(Vector((2.5, 0.0, 1.1)), legs).lerp(Vector((9.0, 0.0, 1.55)), hook).lerp(Vector((2.0, 0.0, 10.4)), up)
     cam.matrix_world = Matrix.LocRotScale(eye, (aim - eye).to_track_quat("-Z", "Y"), None)
     cam.data.lens = 40.0 - 14.0 * near
 
 
+def framed(f) -> tuple:
+    """(left, right, bottom, top) of the boom's head and the hook block in the picture, 0 .. 1."""
+    from bpy_extras.object_utils import world_to_camera_view
+    pts = [world_to_camera_view(scene, cam, ob.matrix_world @ Vector(c)) for ob in HEAD for c in ob.bound_box]
+    if min(p.z for p in pts) <= 0.0:
+        return -9.0, 9.0, -9.0, 9.0
+    return min(p.x for p in pts), max(p.x for p in pts), min(p.y for p in pts), max(p.y for p in pts)
+
+
+if sys.argv[2] == "0":                           # only look where the boom's head is in the picture, no render
+    print([ob.name for ob in HEAD])
+    for f in range(1, scene.frame_end + 1, step):
+        scene.frame_set(f)
+        look(f)
+        bpy.context.view_layer.update()
+        q = framed(f)
+        print(f, "OUT" if q[0] < 0.02 or q[1] > 0.98 or q[2] < 0.02 or q[3] > 0.97 else "", " ".join(f"{v:.2f}" for v in q),
+              " eye", [round(v, 1) for v in cam.matrix_world.translation])
+    sys.exit()
 last = min(int(sys.argv[4]) if len(sys.argv) > 4 else scene.frame_end, scene.frame_end)
 for f in range(start, last + 1, step):
     path = os.path.join(out, f"{f:04d}.png")

@@ -42,6 +42,18 @@ def test_the_order_of_the_set_up():
     assert all(A.LEAST <= s.seconds <= A.MOST for s in got) and {s.word for s in got} <= set(A.STEP_WORDS)
 
 
+def test_a_tied_hook_is_let_go_before_the_boom_moves():
+    tie = A.Tie("Hook tie", 100.0, 80.0, 1320.0)
+    got = A.set_up(WORK, ROLE, start={"Hoist": 640.0, "Hook tie": 100.0}, tie=tie)
+    assert [s.word for s in got] == ["Legs out", "Jacks down", "Hook lowered", "Sling slack", "Hook let go", "Hook up again", "Boom up",
+                                     "Boom out", "Hook down"]
+    assert [(s.joint, s.value) for s in got[2:6]] == [("Hoist", 1320.0), ("Hook tie", 80.0), ("Hook tie", 0.0), ("Hoist", 0.0)]
+    assert got[3].beside and got[3].seconds == got[2].seconds and not got[4].beside
+    assert {s.word for s in got} <= set(A.STEP_WORDS)
+    low = A.set_up(WORK, ROLE, start={"Hoist": 0.0, "Hook tie": 100.0}, tie=A.Tie("Hook tie", 100.0, 80.0, 0.0))    # it hangs low already
+    assert [s.word for s in low[2:4]] == ["Hook let go", "Boom up"] and {s.joint: s.value for s in low} == {**WORK, "Hook tie": 0.0}
+
+
 def test_a_low_boom_goes_up_before_it_turns():
     got = A.set_up(dict(WORK, Luff=10.0, Slew=90.0), ROLE)
     assert [(s.word, s.value) for s in got[2:5]] == [("Boom up", A.CLEAR), ("Turns round", 90.0), ("Boom down again", 10.0)]

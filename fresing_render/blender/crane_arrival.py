@@ -1,5 +1,5 @@
 """An all-terrain crane drives onto site and sets itself up, as one animation of ordinary steps (task 0847f): it goes to its travel
-pose, drives in along a path that ends exactly where it stands now, puts its legs out, its jacks down, its boom up and its hook down.
+pose, drives in along a path that ends exactly where it stands now, puts its legs out, its jacks down, lets its hook go from the bumper (``hook_tie.py``), its boom up and its hook down.
 
 ``make`` writes a drive (``drive.py``: its path has dots, speeds and stops like any other) and the steps Go to pose, Drive and Move
 joint (``core/crane_arrival.py`` = the way in, the order, the times). Nothing new is saved and nothing runs while it plays: the
@@ -19,11 +19,12 @@ import numpy as np
 from ..core import crane_arrival as A
 from ..core import drive as D
 from ..core import drive_edit as E
-from . import drive, joints, lifting, logic, vehicle_presets as VP
+from . import drive, hook_tie, joints, lifting, logic, states, vehicle_presets as VP
 
 AUTO, OWN = "AUTO", "OWN"
 NOW, LEGS = "@now", "@legs"         # stands at the end: as it stands now; only on its legs
 POSE, DRIVE = "Ready for the road", "Drives in"
+ROAD_POSE = "On the road"           # the project's pose it drives in: the travel pose with its hook tied
 CELL = 0.2                          # m between two looks at the ground it passes over
 HIGH = 0.35                         # m above the ground it drives on: something in the way
 DEEP = 0.5                          # m below: no ground to drive on
@@ -238,7 +239,8 @@ def make(scene, crane, side: str = AUTO, far: float = 25.0, speed: float = 10.0 
     except (ValueError, RuntimeError) as exc:
         lifting.set_values(scene, crane, before)
         raise RuntimeError(str(exc)) from exc
-    a = _steps(scene, crane, old, item.name, A.set_up(want, role, start=_pose(crane, "Travel")))
+    road = {**_pose(crane, "Travel"), **hook_tie.values(scene, crane)}
+    a = _steps(scene, crane, old, item.name, A.set_up(want, role, start=road, tie=hook_tie.steps(scene, crane)), _road_pose(scene, crane))
     lifting.set_values(scene, crane, {**{k: 0.0 for k in before}, **want})
     joints._update(scene)
     return {"anim": a, "drive": drive.get(scene, item.name), "side": side, "notes": notes}
@@ -283,7 +285,21 @@ def _way_in(scene, crane, item, side: str, far: float, speed: float) -> tuple:
     return item, one, f"{text}: drag the dots of its path round it" if text else ""
 
 
-def _steps(scene, crane, a, path: str, steps: list):
+def _road_pose(scene, crane) -> str:
+    """The pose it drives in, as the crane stands now: a pose of the project (its hook tied: no pose of the crane's file has that)."""
+    name = lifting.prefix(crane) + ROAD_POSE
+    own = {j.name for j in lifting.own_joints(scene, crane)}
+    states.save_pose(scene, name, joints=sorted(own), places=False)
+    pose = scene.fresing.poses[name]
+    for i in reversed(range(len(pose.joints))):
+        if pose.joints[i].joint not in own:
+            pose.joints.remove(i)
+    pose.places.clear()
+    pose.joints_only = True
+    return name
+
+
+def _steps(scene, crane, a, path: str, steps: list, pose: str):
     """The steps of the arrival in its animation, first in the list; other steps of it stay."""
     from . import animation
     s = scene.fresing
@@ -306,7 +322,7 @@ def _steps(scene, crane, a, path: str, steps: list):
         return a.blocks[n[0] - 1]
     n = [0]
     b = add("POSE", POSE, "AT")
-    b.pose, b.start, b.duration = p + "Travel", 0.0, 0.0
+    b.pose, b.start, b.duration = pose, 0.0, 0.0
     b = add("DRIVE", DRIVE, "AFTER")
     b.drive = path
     drive.retime(scene, a, b)

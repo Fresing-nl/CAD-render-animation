@@ -64,12 +64,13 @@ def check_crane(scene) -> str:
     """The crane lies ready for the road, and all its wheels point the same way, by the crab angle."""
     import numpy as np
 
-    from .. import joints, lifting, vehicle_presets as VP, vehicle_rig as VR
+    from .. import hook_tie, joints, lifting, vehicle_presets as VP, vehicle_rig as VR
     rig = next((r for r in VR.rigs(scene) if VP.crane_of(scene, r.top) is not None), None)
     _check(rig is not None and VR.is_made(rig), "the crane is not on its wheels")
     crane = VP.crane_of(scene, rig.top)
-    away = max(abs(v) for v in lifting.values(scene, crane).values())
-    _check(away < 1e-6, "the crane is not in its travel pose: legs in, boom down")
+    vals, tied = lifting.values(scene, crane), hook_tie.values(scene, crane)
+    away = max(abs(v - tied.get(k, 0.0)) for k, v in vals.items())
+    _check(away < 1e-3 and hook_tie.is_tied(scene, crane), "the crane is not in its travel pose: legs in, boom down, hook tied")
     F = np.array(rig.top.matrix_world, float)[:3, :3] @ np.array(VR.frame(rig), float)[:3, :3]
     js = VR.joints_of(scene, rig)
     v, off = joints.get_value(js["crab"]), 0.0

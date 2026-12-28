@@ -65,13 +65,25 @@ class Step:
     beside: bool = False            # together with the step before
 
 
+@dataclass
+class Tie:
+    """How the hook is tied while it drives (``blender/hook_tie.py``): the sling's joint and its values, how low the hook goes."""
+    joint: str
+    tied: float
+    loose: float                    # the sling with the hook lowered; 0 = off the hook
+    slack: float                    # the hoist then, mm
+    seconds: float = 4.0            # taking it off
+
+
 def seconds(kind: str, by: float) -> float:
     return round(min(max(abs(by) / SPEEDS[kind], LEAST), MOST), 1)
 
 
-def set_up(want: dict, role: dict, legs: str = "Outriggers", jacks: str = "Jacks", start: dict | None = None) -> list:
+def set_up(want: dict, role: dict, legs: str = "Outriggers", jacks: str = "Jacks", start: dict | None = None,
+           tie: Tie | None = None) -> list:
     """From the travel pose (``start``; a joint not in it: 0) to ``want`` in the order a crane does it. ``role`` = {"luff": joint
-    name …} as the crane's file says (``lifting_reach.Rig.role``). Joints that stay where they are get no step."""
+    name …} as the crane's file says (``lifting_reach.Rig.role``). Joints that stay where they are get no step. ``tie``: its hook is tied
+    to the bumper: let go on its legs, before the boom moves."""
     out: list = []
     now = {k: float(v) for k, v in (start or {}).items()}
 
@@ -86,6 +98,14 @@ def set_up(want: dict, role: dict, legs: str = "Outriggers", jacks: str = "Jacks
     luff, slew, tele, hoist = (role.get(k) for k in ("luff", "slew", "tele", "hoist"))
     to("Legs out", "legs", legs, of(legs))
     to("Jacks down", "jacks", jacks, of(jacks))
+    if tie is not None:
+        to("Hook lowered", "hoist", hoist, tie.slack)
+        now[tie.joint] = tie.tied
+        if len(out) and out[-1].word == "Hook lowered":                  # (the sling follows the hook, in the same time)
+            out.append(Step("Sling slack", tie.joint, tie.loose, out[-1].seconds, True))
+            now[tie.joint] = tie.loose
+        out.append(Step("Hook let go", tie.joint, 0.0, tie.seconds))
+        to("Hook up again", "hoist", hoist, 0.0)
     up = max(of(luff), CLEAR) if abs(of(slew) - now.get(slew, 0.0)) > 1e-3 else of(luff)
     to("Boom up", "luff", luff, up)
     to("Turns round", "slew", slew, of(slew))
@@ -105,4 +125,4 @@ def ready_to_lift(want: dict, legs: str = "Outriggers", jacks: str = "Jacks") ->
 
 
 # the names of its steps (a step of the arrival is known by its name when it is made again)
-STEP_WORDS = ("Legs out", "Jacks down", "Boom up", "Turns round", "Boom down again", "Boom out", "Hook down")
+STEP_WORDS = ("Legs out", "Jacks down", "Hook lowered", "Sling slack", "Hook let go", "Hook up again", "Boom up", "Turns round", "Boom down again", "Boom out", "Hook down")

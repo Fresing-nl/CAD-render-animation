@@ -993,9 +993,16 @@ def apply_pose(scene, crane, name: str) -> bool:
     ok = sheet.apply_own_pose(scene, prefix(crane) + name)
     if ok:
         crane.pose = name
+        _let_go(scene, crane)
         _after_move(scene)
         keep_for_build(scene, crane)
     return ok
+
+
+def _let_go(scene, crane) -> None:
+    """A crane that is put in a pose or moved by the plan has its hook free (task 0847f: it is tied to the bumper while it drives)."""
+    from . import hook_tie
+    hook_tie.let_go(scene, crane)
 
 
 def values(scene, crane) -> dict:
@@ -1020,6 +1027,8 @@ def set_values(scene, crane, vals: dict) -> None:
         if j is None or j.follows:
             continue
         joints.set_value(j, math.radians(v) if j.kind == "ROTATE" else v / 1000.0, use_limits=False)
+    if "Hook tie" not in vals:
+        _let_go(scene, crane)
     _after_move(scene)
     keep_for_build(scene, crane)
 

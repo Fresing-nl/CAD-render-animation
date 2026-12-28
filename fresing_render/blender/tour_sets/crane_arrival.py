@@ -36,18 +36,22 @@ def build_crane_arrival(b: Build):
 
 
 def check_arrival(scene, name: str = CRANE) -> str:
-    """The built animation: it comes on its wheels with its legs in, ends where it stood, and then its legs, jacks and boom come in
-    turn; no wheel stands off the ground while it drives."""
+    """The built animation: it comes on its wheels with its legs in, its hook tied, ends where it stood, and then its legs, jacks, hook and boom
+    come in turn; no wheel stands off the ground while it drives."""
     import numpy as np
 
-    from .. import animation, crane_arrival, drive, lifting, vehicle_rig as VR
+    from .. import animation, crane_arrival, drive, hook_tie, lifting, vehicle_rig as VR
     crane = lifting.crane_named(scene, name)
     a = crane_arrival.find(scene, crane)
     _check(a is not None and animation.has_keys(scene), "the arrival is not built")
     by = {b.name: b for b in a.blocks}
     item = drive.get(scene, by["Drives in"].drive)
     home = drive.home_place(scene, item, crane.root)
-    keep, away, seen = scene.frame_current, [], []
+    keep, away, seen, tie = scene.frame_current, [], [], hook_tie.JOINT
+    held = ("Hoist", tie)
+
+    def still(now):
+        return max(v for k, v in now.items() if k not in held)
 
     def at(seconds):
         scene.frame_set(animation.frame_of(a, seconds))
@@ -56,16 +60,21 @@ def check_arrival(scene, name: str = CRANE) -> str:
         return {k: abs(v) for k, v in lifting.values(scene, crane).items()}
     try:
         first = at(0.0)
-        _check(max(first.values()) < 1e-3, "it does not start with its legs in and its boom down")
-        for word, joint in (("Drives in", ""), ("Legs out", "Outriggers"), ("Jacks down", "Jacks"), ("Boom up", "Luff"), ("Hook down", "Hoist")):
+        _check(still(first) < 1e-3, "it does not start with its legs in and its boom down")
+        _check(first.get(tie, 0.0) > 99.9, "its hook is not tied to the bumper while it drives")
+        for word, joint in (("Drives in", ""), ("Legs out", "Outriggers"), ("Jacks down", "Jacks"), ("Hook let go", ""),
+                            ("Boom up", "Luff"), ("Hook down", "Hoist")):
             b = by.get(word)
             _check(b is not None, f"the step '{word}' is missing")
             now = at(b.start + b.duration)
             if joint:
                 _check(now[joint] > 1.0, f"'{word}' moves nothing")
                 seen.append(word.lower())
+            elif word == "Hook let go":
+                _check(now[tie] < 1e-3 and now["Luff"] < 1e-3, "the boom goes up before its hook is let go")
+                seen.append("its hook let go")
             else:
-                _check(max(now.values()) < 1e-3, "a leg or the boom moves while it drives")
+                _check(still(now) < 1e-3 and all(abs(now[k] - first[k]) < 1e-2 for k in held), "a leg, the boom or the hook moves while it drives")
                 steer = VR.joints_of(scene, VR.of_top(scene, crane.root))["steer"]
     finally:
         scene.frame_set(keep)
@@ -84,7 +93,7 @@ def _curves(joint):
 
 stop("crane_arrival", MOTION, "crane_arrival", "A crane drives in and sets up",
      "Press Build & play. The AT-40 comes from its left, turns into its place – every axle steers – and stops where it stood. Then its "
-     "legs come out, its jacks go down, the boom goes up and out and the hook comes down. One button made it: Drives in and sets "
+     "legs come out, its jacks go down, its hook is let go from the bumper, the boom goes up and out and the hook comes down. One button made it: Drives in and sets "
      "up…. All of it is ordinary steps: make one longer in 6 Animation, or drag a dot of its path.",
      where=places.where("FRESING_PT_lifting_equipment"), animation="AT-40 drives in", play=True, since="next", models=("crane",),
      check=check_arrival, auto="clip", order=679.5)

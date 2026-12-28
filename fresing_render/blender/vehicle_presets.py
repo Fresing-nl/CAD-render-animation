@@ -333,7 +333,7 @@ def why_not_ready(scene, crane) -> str:
 
 
 def ready(scene, crane, mode: str = ROAD):
-    """Legs in, boom down on its rest, hook up, on its wheels and steering as on the road (``mode`` "": as it steers now; on
+    """Legs in, boom down on its rest, hook tied to its bumper, on its wheels and steering as on the road (``mode`` "": as it steers now; on
     its wheels for the first time: as on site). Returns the rig."""
     from . import lifting
     lay = road_layout(crane)
@@ -352,6 +352,8 @@ def ready(scene, crane, mode: str = ROAD):
     crane = lifting.crane_named(scene, name)
     if not lifting.apply_pose(scene, crane, "Travel"):
         lifting.set_values(scene, crane, {j: 0.0 for j in lifting.values(scene, crane)})
+    from . import hook_tie                       # task 0847f: its hook never swings loose in front of the cab
+    hook_tie.tie(scene, lifting.crane_named(scene, name))
     rig = VR.by_uid(scene, uid)
     for key, j in VR.joints_of(scene, rig).items():
         if not j.follows and not key.endswith(".roll"):
