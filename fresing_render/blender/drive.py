@@ -57,6 +57,10 @@ DRIVEN: list = []                   # fn() -> names of more things a built anima
 NEW: dict = {}                      # kind -> fn(scene, thing, drive): a new path before it is kept (task 0889c)
 NOT_GROUND: list = []               # [fn(scene) -> objects that never are ground] (task 0889c: a transporter and its load)
 
+MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+BAKED: list = []                    # [fn(k)]: every drive of the film has its keys (task 0884c: the trailers, as time goes)
+CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
 _READY: dict = {}                   # step name in the running Build -> (item, Track)
@@ -385,7 +389,7 @@ def moving(scene) -> set:
     """The names of everything that drives, with what hangs on it: none of it is ground."""
     from . import ground_drag as GD
     obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None] + [ob for fn in NOT_GROUND for ob in fn(scene)]
-    return set(GD.members(scene, obs)) if obs else set()
+    return (set(GD.members(scene, obs)) if obs else set()).union(*(fn(scene) for fn in MOVES))
 
 
 def _ground(scene, item=None):
@@ -671,6 +675,9 @@ def bake(k, b, f0, _f1) -> None:
     from . import vehicle_blur
     vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=len(keys), frames=len(track))
+    if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
+        for fn in BAKED:
+            fn(k)
 
 
 def _bake_leads(k, item, label: str, track, f0: int) -> None:
@@ -775,6 +782,8 @@ def cleared(scene) -> None:
             it.thing.matrix_basis = m
         if it.home:
             it.home = ""
+    for fn in CLEARED:
+        fn(scene)
 
 
 def shown_name(ob) -> str:
@@ -968,6 +977,8 @@ def remove(scene, item) -> None:
     s = scene.fresing
     i = s.drives.find(item.name)
     _PLANS.pop(item.name, None)
+    for fn in GONE:
+        fn(scene, item)
     s.drives.remove(i)
     s.drives_index = max(0, min(s.drives_index, len(s.drives) - 1))
     PICK.update(drive="", id=None)

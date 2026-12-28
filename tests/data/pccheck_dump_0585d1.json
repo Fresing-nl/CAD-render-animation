@@ -1834,6 +1834,22 @@
    "code": "c69b4ce20098f71e"
   },
   {
+   "id": "motion.trailers",
+   "title": "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched",
+   "since": "0.2.697",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two trucks take the same corner with the same pole trailer, one held straight, one that steers: the strip on the ground must be narrower for the one that steers and red for the other, which meets a post. A semi-trailer is backed to a dock and must stand square before it. A truck fetches a trailer that stands on its legs. King pins must stay on their plates, Stop puts everything back; rendered small (processor, draft): judge the trailer before the dock and the hoses behind the cab",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_trailers",
+   "code": "330f0fca493e41fa"
+  },
+  {
    "id": "motion.vehicle_tyres",
    "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
    "since": "0.2.691",
@@ -2511,7 +2527,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_exploded_views",
-   "code": "1f691f15eafd5365"
+   "code": "088092b9b1de0b2f"
   },
   {
    "id": "anim.xview",
@@ -3833,13 +3849,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead goes in",
+   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the moves is picked by name on the built film: the camera follows at once, without a Build. The picture tiles are there, and a move added at the playhead goes in",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_moves_line",
-   "code": "3d2fcf6b4111bad3"
+   "code": "e717359b7a15084d"
   },
   {
    "id": "web3d.wake",
@@ -3872,6 +3888,22 @@
    "limit": 0.0,
    "fn": "web3d_sail_line",
    "code": "9fa8051626d7219d"
+  },
+  {
+   "id": "camera.more_moves",
+   "title": "Fly over, focus pull, follow and shake",
+   "since": "0.2.695",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The camera flies over the crane, changes the sharpness from the trolley to the pedestal, and goes along with the boom, a little late and hand-held, while that goes up: never in the crane or under the floor, no swing, sharp on the right part. Two pictures show the change of sharpness",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "camera_more_moves_line",
+   "code": "270a26eff86349d0"
   },
   {
    "id": "camera.curve",
@@ -6158,6 +6190,22 @@
    "code": "052c595b7e5981a5"
   },
   {
+   "id": "maker.jibs",
+   "title": "Surroundings maker: jib and gantry cranes in the workshop",
+   "since": "0.2.696",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof (processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on two floor rails, one with a leg on the back wall's side",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_jibs",
+   "code": "6a8c4c24369a304f"
+  },
+  {
    "id": "maker.terrain",
    "title": "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
    "since": "0.2.474",
@@ -8287,6 +8335,7 @@
   "cables_wheels_at_sea",
   "cables_whole_winch",
   "camera_curve",
+  "camera_more_moves_line",
   "camera_moves_line",
   "camera_path",
   "couplings_motor",
@@ -8402,6 +8451,7 @@
   "maker_doors",
   "maker_generate",
   "maker_ground_edges",
+  "maker_jibs",
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
@@ -8465,6 +8515,7 @@
   "motion_track_sets",
   "motion_track_stones",
   "motion_tracks",
+  "motion_trailers",
   "motion_transporters",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
@@ -8752,6 +8803,7 @@
    "motion.vehicle_drive",
    "motion.vehicle_ride",
    "motion.transporters",
+   "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
@@ -8879,6 +8931,7 @@
    "camera.moves",
    "web3d.wake",
    "web3d.sail",
+   "camera.more_moves",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -9015,6 +9068,7 @@
    "maker.kept",
    "maker.crane",
    "lifting.own_gear_use",
+   "maker.jibs",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
@@ -9384,6 +9438,7 @@
     "motion.vehicle_drive",
     "motion.vehicle_ride",
     "motion.transporters",
+    "motion.trailers",
     "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
@@ -9511,6 +9566,7 @@
     "camera.moves",
     "web3d.wake",
     "web3d.sail",
+    "camera.more_moves",
     "camera.curve",
     "video.finishing",
     "video.cards",
@@ -9647,6 +9703,7 @@
     "maker.kept",
     "maker.crane",
     "lifting.own_gear_use",
+    "maker.jibs",
     "maker.terrain",
     "maker.presets",
     "maker.buildings",
@@ -9820,6 +9877,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
+    "tour.camera_more_moves",
     "tour.lead_motions",
     "tour.review",
     "tour.proposals",
@@ -9874,8 +9932,11 @@
     "tour.vehicle_drive_truck",
     "tour.transporter_corner",
     "tour.lay_whole",
+    "tour.trailers_corner",
     "tour.transporter_barge",
+    "tour.trailers_dock",
     "tour.transporter_long",
+    "tour.trailers_fetch",
     "tour.vessel_work",
     "tour.float_let_go",
     "tour.float_bumps",
@@ -9958,6 +10019,7 @@
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_crane",
+    "tour.maker_jibs",
     "tour.maker_doors",
     "tour.load_swings",
     "tour.doors_page",
@@ -10175,6 +10237,7 @@
    "motion.vehicle_drive",
    "motion.vehicle_ride",
    "motion.transporters",
+   "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
@@ -10302,6 +10365,7 @@
    "camera.moves",
    "web3d.wake",
    "web3d.sail",
+   "camera.more_moves",
    "camera.curve",
    "video.finishing",
    "video.cards",
@@ -10438,6 +10502,7 @@
    "maker.kept",
    "maker.crane",
    "lifting.own_gear_use",
+   "maker.jibs",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",

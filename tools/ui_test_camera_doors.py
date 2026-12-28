@@ -1,5 +1,5 @@
 """Real-app test, the three doors to the ready-made camera moves (task 0854c): the right-click on a part in the 3D view
-(Fly around this), the + menu's "Camera moves" and the picture tiles of the Camera step's box. Each door is used with
+(Fly around this, Follow this), the + menu's "Camera moves" and the picture tiles of the Camera step's box. Each door is used with
 real mouse and key events in the menu or popover itself; each makes one undo step.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
@@ -12,9 +12,9 @@ Screenshots and ui_test_camera_doors.log go to $UITEST_OUT (default ~/fresing_ui
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "cameradoors",
-    "checks": 9,
+    "checks": 11,
     "run": "app",
-    "about": ("Real app: the three doors to the ready-made camera moves – right-click a part ▸ Fly around this, the + "
+    "about": ("Real app: the three doors to the ready-made camera moves – right-click a part ▸ Fly around this or Follow this, the + "
               "menu ▸ Camera moves ▸ Push in, the box's picture tiles; one undo step each (ui_test_camera_doors.py)"),
 }
 
@@ -264,6 +264,54 @@ def s_tiles_undone():
         return "again"
     got = steps_now()
     check("one Ctrl+Z gives the Orbit back", len(got) == 1 and got[0][1] == "ORBIT", got)
+    return 0.3
+
+
+@step
+def s_follow_press():                                           # task 0854e: Follow this
+    undo()                                                      # (the step the tiles worked on)
+    ev("MOUSEMOVE", "NOTHING", STATE["xy"])
+    return 1.0
+
+
+@step
+def s_follow_click():
+    STATE["n"] = len(steps_now())
+    mod("blender.context_menu").HIT["target"] = ""
+    key("RIGHTMOUSE", STATE["xy"])
+    return 1.0
+
+
+@step
+def s_follow_menu():
+    if ui_wait.more("the menu on the trolley again", lambda: mod("blender.context_menu").HIT["target"]):
+        return "again"
+    ev("MOUSEMOVE", "NOTHING", (STATE["xy"][0] - 60, STATE["xy"][1]))
+    # the menu opens on the entry used last (Fly around this): back to its top first, then down to Follow this
+    key("HOME", STATE["xy"])
+    for _ in range(7):
+        key("DOWN_ARROW", STATE["xy"])
+    shot("right_click_follow")
+    key("RET", STATE["xy"])
+    return 1.5
+
+
+@step
+def s_follow_done():
+    if ui_wait.more("the Follow step", lambda: len(steps_now()) > STATE["n"]):
+        return "again"
+    got = steps_now()
+    check("Follow this: a Follow of the trolley, one step more", len(got) == STATE["n"] + 1
+          and any(g[1] == "FOLLOW" and g[2].startswith("TROLLEY") for g in got), got)
+    undo()
+    return 1.0
+
+
+@step
+def s_follow_undone():
+    if ui_wait.more("the Follow taken off", lambda: len(steps_now()) == STATE["n"]):
+        return "again"
+    check("one Ctrl+Z takes it off again", len(steps_now()) == STATE["n"], steps_now())
     return 0.3
 
 

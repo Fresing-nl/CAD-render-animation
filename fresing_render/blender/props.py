@@ -798,6 +798,8 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.kind == "DRIVE" and b.drive == old:
                         b.drive = new
+            from . import combo_room                 # task 0884c: the strip of the room it needs is its own
+            combo_room.renamed(context.scene, old, new)
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:
@@ -2179,7 +2181,17 @@ def _mv_default(key: str) -> str:
 def _mv_choice(key: str) -> dict:
     o = _cam_moves.OPTIONS[key]
     get, set_ = _mv("mv_" + key, [i[0] for i in o.items].index(o.default))
-    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": set_}
+    own = f"mv_{key}_own"
+
+    def pick(self, value):                     # a word picked: the slider goes back to it (task 0854e)
+        if key in _cam_moves.LIMITS and self.get(own) is not None:
+            from . import camera_moves
+            with camera_moves.changing(self, pace=key == "pace"):
+                del self[own]
+                set_(self, value)
+        else:
+            set_(self, value)
+    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": pick}
 
 
 _MV_KIND = _mv("mv_kind", 0)
@@ -8794,8 +8806,8 @@ class FRMaker(bpy.types.PropertyGroup):
         description="The room the picked crane's runway runs in. Another room: the runway moves there and takes the "
                     "room's width and height")
     crane_capacity: FloatProperty(
-        name="Capacity (t)", min=1.0, max=50.0, precision=1, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
-        description="How much the picked crane lifts, in tonnes (1–50 t). It sets the size of its girders, trolley "
+        name="Capacity (t)", min=0.25, max=50.0, precision=2, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
+        description="How much the picked crane lifts, in tonnes (1–50 t; a jib crane 0.25–5 t). It sets the size of its girders, trolley "
                     "and hook block; the crane is made again in its place")
     crane_girders: EnumProperty(
         name="Girders", get=_KC["gird"][0], set=_KC["gird"][1],

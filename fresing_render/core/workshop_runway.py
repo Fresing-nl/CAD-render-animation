@@ -43,6 +43,9 @@ changed, columns switched on. Keys this version does not know stay in the dict a
 * two runways in one place (``crane_twice``) and two cranes that leave each other no room on one runway
   (``crane_two_short``) are said; ``place_for`` finds where one more crane in a room goes.
 
+**Jib and gantry cranes (task 0626b):** an entry with a ``"kind"`` has a place of its own – ``core/workshop_stands.py``
+works it out, ``plan`` gives them all.
+
 ``check(ws)`` gives the sentences as ``core.workshop.Problem`` (numbers in the user's units through
 ``Problem.sentence``); ``core.workshop.check`` ends with them.
 """
@@ -55,6 +58,7 @@ from dataclasses import dataclass, field, replace
 
 from . import workshop as W
 from . import workshop_doors as D
+from . import workshop_stands as STANDS
 from . import workshop_steel as ST
 from . import workshop_crane as C
 
@@ -73,12 +77,16 @@ MOVE_LEAST = 0.3       # m: two cranes on one runway keep at least this much tra
 BRACKET_CLEAR = 0.16   # m: half a bracket's end plate and a little: how near to a door or window one may stand
 RAISE_STEP, RAISE_MOST = 0.25, 6.0      # m: ``fit_new`` makes a new hall higher in these steps, by this much at most
 DOOR_CODES = ("crane_door_column", "crane_door", "crane_door_open", "crane_bracket")
-_NUMBERS = ("capacity_t", "girders", "hook_low", "pendant_at")
-_TEXTS = ("control", "walkway", "colour", "colour_trolley", "colour_hook", "colour_runway", "name")
+_NUMBERS = ("capacity_t", "girders", "hook_low", "pendant_at", "height", "reach", "slew_from", "slew_to", "cant_low", "cant_high", "span",
+            "length")
+_TEXTS = ("travel", "control", "walkway", "colour", "colour_trolley", "colour_hook", "colour_runway", "name")
 _WORDS = {"capacity_t": "its capacity", "girders": "its girders", "hook_low": "the hook's lowest point",
           "pendant_at": "the pendant's place", "control": "its control", "walkway": "its walkway",
           "colour": "its colour", "colour_trolley": "the trolley's colour", "colour_hook": "the hook block's colour",
-          "colour_runway": "the runway's colour", "remote": "its remote", "name": "its name"}
+          "colour_runway": "the runway's colour", "remote": "its remote", "name": "its name",
+          "height": "its height", "reach": "its arm's reach", "slew_from": "how far it turns", "slew_to": "how far it turns",
+          "cant_low": "how far its girder reaches past a rail", "cant_high": "how far its girder reaches past a rail",
+          "span": "its span", "length": "its track's length", "travel": "what it runs on"}
 
 
 @dataclass
@@ -98,6 +106,7 @@ class Placed:
     lamp_drop: float | None = None   # the room's lamp drop that keeps its lamps above the crane (None: no lamps)
     carried: str = ""                # "columns" / "walls": what carries the runway as built
     rail_fit: float | None = None    # the rail's height "as high as fits" (whatever ``rail_z`` the user typed)
+    skip: dict = field(default_factory=dict, repr=False)      # task 0626b: what carries a jib or semi-gantry
 
     @property
     def made(self) -> bool:
@@ -148,11 +157,11 @@ def _spread_out(us: list, least: float) -> list:
 
 # ------------------------------------------------------------------------------------- reading an entry in words
 
-def _own_of(raw: dict, cid: str, out: list) -> dict:
+def _own_of(raw: dict, cid: str, out: list, keys: tuple = OWN, words: str = "") -> dict:
     """The user's choices of one crane, every value of the right kind (a wrong one is left out – the crane takes its
     start value – and said)."""
     own = {}
-    for k in OWN:
+    for k in keys:
         if k not in raw:
             continue
         v = raw[k]
@@ -165,7 +174,7 @@ def _own_of(raw: dict, cid: str, out: list) -> dict:
         if ok:
             own[k] = v
         else:
-            out.append(W.Problem("crane_setting", f"{_crane_words(raw, cid)}: {_WORDS[k]} is not "
+            out.append(W.Problem("crane_setting", f"{words or _crane_words(raw, cid)}: {_WORDS[k]} is not "
                                                   f"{'a number' if k in _NUMBERS else 'text' if k in _TEXTS else 'yes or no'}"
                                                   f" – the start value is used.", ("crane", cid), stops=False))
     return own
@@ -317,9 +326,16 @@ def plan(ws: W.Workshop, frames: dict | None = None) -> list:
     out = []
     seen = set()
     doors = _Doors(ws)
+    site = None
     for e in entries:
-        out += _plan_runway(ws, frames, e, seen, doors)
-    _two_runways(out, frames)
+        if STANDS.is_stand(e):                              # task 0626b: a jib or gantry crane, on a place of its own
+            site = site or STANDS.Site(ws, frames, doors)
+            out += STANDS.plan_one(ws, e, seen, site)
+        else:
+            out += _plan_runway(ws, frames, e, seen, doors)
+    _two_runways([p for p in out if p.crane.kind == "BRIDGE"], frames)
+    if site is not None:
+        STANDS.each_other(out)
     return out
 
 
@@ -348,8 +364,8 @@ def _plan_runway(ws, frames, e, seen: set, doors) -> list:
             ("crane", rid))], room if isinstance(room, str) else "")
     if rf.roof == "open":
         return _nothing(rid, raws, probs + [W.Problem(
-            "crane_roof", f"{_room_words(rf)} has no roof: an overhead crane needs a hall round it (a gantry crane "
-                          f"for a yard comes later).", ("room", rf.id))], rf.id)
+            "crane_roof", f"{_room_words(rf)} has no roof: an overhead crane needs a hall round it. In a yard, "
+                          f"add a gantry crane.", ("room", rf.id))], rf.id)
     if len(raws) > MOST:
         probs.append(W.Problem("crane_many", f"The runway {_q(rid)} has {len(raws)} cranes: two share a runway at "
                                              f"most – the others are left out.", ("crane", rid)))
@@ -855,6 +871,7 @@ def _bays(ws, rf) -> int:
 
 def _runways_in(ws, room: str) -> list:
     return [e for e in ws.cranes if isinstance(e, dict) and e.get("room") == room and isinstance(e.get("id"), str)
+            and not STANDS.is_stand(e)
             and isinstance(e.get("cranes"), list) and e["cranes"]] if isinstance(ws.cranes, list) else []
 
 

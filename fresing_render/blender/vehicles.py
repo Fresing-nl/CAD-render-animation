@@ -336,12 +336,21 @@ def _far_mesh(name, a, names, all_lamps):
     return me
 
 
+ON_WHEELS = " on wheels"           # ends the shape key of a transporter that drives (transporter.py)
+
+
+def _made(sp, split=False) -> dict:
+    """``_library`` as far as it is there: only looks (a mouse move, a drag)."""
+    key = SP.shape_key(sp) + (" parts" if split else "")
+    return {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+
+
 def _library(sp, split=False) -> dict:
     """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}."""
-    key = SP.shape_key(sp) + (" parts" if split else "")
-    got = {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+    got = _made(sp, split)
     if got:
         return got
+    key = SP.shape_key(sp) + (" parts" if split else "")
     if SP.design_of(sp).frame is not None:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
@@ -524,6 +533,49 @@ def _own_objects(root) -> list:
     if root.type == "MESH":
         return [root]
     return [o for o in lamps._family(root) if PART in o and o.type == "MESH"]
+
+
+def solid(ob, levels=("light", "near")) -> list | None:
+    """[(library object, 4 x 4 in ``ob``'s own coordinates)] of the shapes this vehicle or part of one shows, its light level: what stands, drives and is
+    in the way (an instance has no mesh of its own to ask). None = ``ob`` is no such object. ``levels``: the first there is of these."""
+    if ob.type != "MESH" or ob.data is None or not ob.data.get(SHAPE) or ob.modifiers.get(GROUP) is None:
+        return None
+    if ON_WHEELS in ob.data[SHAPE]:                                        # a transporter that drives: the plain slabs and drums it carries itself
+        return [(ob, np.eye(4))]
+    sp = spec(of(ob))
+    lib, part = _made(sp, PART in ob), ob.get(PART, "")
+    c = next((lib[k] for k in (f"{n}:{part}" if part else n for n in levels) if k in lib), None)
+    if c is None:
+        return []
+    if pieces.ROWS not in c:
+        return [(c, np.eye(4))]
+    have = {o[pieces.PIECE]: o for o in bpy.data.objects if o.get(pieces.PIECE) and o.library is None and o.get(PART + "_level") == c[PART + "_level"].partition(":")[0]}
+    return [(have[key], P) for key, P in pieces.places(c) if key in have]
+
+
+def met(scene, ob, matrix):
+    """The vehicle, or part of one, that a ray met when Blender answers with the library shape ``ob`` drawn at ``matrix`` (task 0884c); None = ``ob`` is
+    no such shape."""
+    if ob is None or not (PART + "_level" in ob or ob.get(pieces.PIECE)):
+        return None
+    M, best = np.array(matrix), None
+    for top in vehicles(scene):
+        for o in [top, *top.children_recursive]:
+            if o.type != "MESH" or o.data is None or not o.data.get(SHAPE):
+                continue
+            W = np.array(o.matrix_world)
+            for level in ("near", "light"):
+                for shape, P in solid(o, (level,)) or []:
+                    if shape == ob:
+                        off = float(np.abs(W @ P - M).max())
+                        if best is None or off < best[0]:
+                            best = (off, o)
+    if best is not None and best[0] < 1e-3:
+        return best[1]
+    if pieces.PIECE not in ob:
+        return None
+    top = of_hit(scene, ob, matrix)                                        # a transporter that drives: its wheels stand where its table says
+    return next((o for o in _own_objects(top) if o.get(PART) == "body"), None) if top is not None else None
 
 
 def _collection(scene):
@@ -820,6 +872,9 @@ def _logo_material(img):
 # ready to drive
 # ---------------------------------------------------------------------------
 
+HANGS = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}         # a design's word -> the rig text's
+
+
 def rig(root) -> dict:
     """The text of ``core/vehicle_rig.py`` (``tasks/0847/RIG-API.md``) for a vehicle in parts: ``vehicle_rig.set_up(scene, root, rig(root))``."""
     if root.type == "MESH":
@@ -841,13 +896,35 @@ def rig(root) -> dict:
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
-    kinds = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}
     for how, at in SP.trait(sp, "couplings").items():
-        out["coupling"] = {"kind": kinds[how], "at": list(at), "part": uid["body"]}
+        out["coupling"] = {"kind": HANGS[how], "at": list(at), "part": uid["body"]}
     hitch = SP.trait(sp, "hitch")
     if hitch is not None:
-        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"]}
+        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": HANGS[hitch[0]]}
+        _trailer_rig(out, sp, meta, uid)
     return out
+
+
+def _trailer_rig(out, sp, meta, uid) -> None:
+    """What a trailer has more (task 0884c): the line it turns about, its drawbar's turning front, its landing legs."""
+    from ..core import vehicle_combos
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp) if d is not None and d.frame is not None and hasattr(d.frame.layout(sp), "drive") else None
+    if lay is None:
+        return
+    q = vehicle_combos.trailer(lay.drive())
+    base = out["hitch"]["at"][0] - (q.bar if q.kind == "drawbar" else 0.0)      # x of the drive's zero
+    if q.steering is not None:
+        out["max_steer"] = max(a.steer for a in q.axles)
+        out["turns_about"] = round(base + vehicle_combos.line_of(q), 5)
+    pivots, doors, now = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
+    if "dolly" in uid:
+        n = len(meta["axles"]) - len(q.axles)
+        out["dolly"] = {"parts": [uid["dolly"]], "at": [round(base, 5), 0.0, 0.0], "axles": list(range(n)), "most": q.fold}
+        for a in out["axles"][:n]:
+            a["steered"] = False
+    if "legs" in uid and doors.get("legs", {}).get("how") == "slide":
+        out["legs"] = {"parts": [uid["legs"]], "at": list(pivots["legs"]), "way": list(doors["legs"]["far"]), "now": float(now.get("legs", 0.0))}
 
 
 # ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ def draw(context, box, col, scene, a, b) -> None:
         row = box.row(align=True)
         for m in modes:
             row.prop_enum(b, "camera_mode", m)
-    from .camera_move import move_menu                      # task 0854b: "Ready-made ▾"
+    from .camera_move import move_menu, shake_rows          # task 0854b: "Ready-made ▾"; 0854e: Shake
     move_menu(box, b)
     mode = b.camera_mode
     if mode == "ORBIT":
@@ -84,6 +84,7 @@ def draw(context, box, col, scene, a, b) -> None:
     if mode == "AIM" or (mode == "RIDE" and b.ride_look == "PART") or (mode == "PATH" and b.path_look == "PART"):
         box.label(text="Keep in the middle:")
         _pick_row(box, context, b.aim_name, "Pick the part to keep in the middle", "fresing.aim_target")
+    shake_rows(split_props(box), b)
 
 
 def draw_motion(col, b) -> None:

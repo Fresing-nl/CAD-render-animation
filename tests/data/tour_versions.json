@@ -73,8 +73,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.692",
-   "fp": "7bc7737da71b33cb"
+   "changed": "0.2.695",
+   "fp": "683d710701ed7d09"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -566,6 +566,11 @@
    "changed": "",
    "fp": "20fa3127be5fb5ac"
   },
+  "trailers": {
+   "added": "0.2.697",
+   "changed": "",
+   "fp": "79990233b3c1631c"
+  },
   "under_water": {
    "added": "0.2.665",
    "changed": "",
@@ -578,8 +583,8 @@
   },
   "vehicle_drive": {
    "added": "0.2.682",
-   "changed": "0.2.691",
-   "fp": "1e7d6add84d627e2"
+   "changed": "0.2.697",
+   "fp": "dd4383e0f302c6eb"
   },
   "vehicle_presets": {
    "added": "0.2.682",
@@ -650,6 +655,11 @@
    "added": "0.2.465",
    "changed": "0.2.686",
    "fp": "59b9a2172480b744"
+  },
+  "workshop_jibs": {
+   "added": "0.2.696",
+   "changed": "",
+   "fp": "d91e380e3c4ba4a7"
   }
  }
 }

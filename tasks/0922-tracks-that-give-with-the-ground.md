@@ -104,11 +104,11 @@ ground (240 random ones, walls and holes: no error, links whole).
 
 # 0922c – Hydraulic track tensioner: a cylinder pushes an end wheel outward
 
-**DRAFT by the 0922a worker – lead review.** **Started by:** owner, 26 Dec 2026, on 0922a's clips:
+**Brief reviewed by the lead, 27 Dec 2026.** **Started by:** owner, 26 Dec 2026, on 0922a's clips:
 
 > "Could we also have Hydraulic suspension, a cylinder that pushes one of the main sheaves outward."
 
-**Who:** worker · **Model:** Opus · effort High (the chain solver again) · **Status:** draft – after 0922a on `main`
+**Who:** worker · **Model:** Opus · effort High (the chain solver again) · **Status:** open – can start (0922a is on `main`, 0.2.694) · **Branch:** the session's
 **Area:** `core/track_chain.py`, `core/track_ride.py`, `blender/track_chain.py`, `track_ride.py`, `ui_track_ride.py`, `tracks.py`, `core/chain_make.py`, `blender/chain_make.py`; tests, tour, PC check, guide. **Not:** `core/vehicles/` (0922b takes it over later)
 
 **Today:** the wheels stand still in the track frame; the only spare chain is the play in the pins (at most 0.5 mm a link). `tracks.py`
@@ -122,4 +122,6 @@ refuses a track "whose wheels move against each other (a tension idler on a join
 **Decided (owner, 26 Dec):** only this tensioner, no cylinder for the ride height; a task of its own after 0922a.
 **Measure:** Build and a picture while playing, against 0922a.
 **An independent tester:** 0922a's six cases with the tensioner on, stroke 0, stroke used up, both tracks at once.
+**Also (lead):** which end wheel drives is read from the track, never guessed: the sliding one is the other; both picked = one line that says why not. Projects saved
+with 0922a open and play as before (the tick is off): a test. The same clip shows wheel, fork and rod moving, large enough to judge.
 **Done when:** a clip, close by, of one track over a stone with the wheel giving way and coming back, **for the owner's OK** · one green `[full run]`, `changes/0922c.md`, report, queued.

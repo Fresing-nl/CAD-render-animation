@@ -189,7 +189,7 @@ def _plain(name, lay, part):
             ring([(x, y + s, z) for x in (x0, x1) for s, z in ((-w, z0), (w, z0), (w, z1), (-w, z1))], 4)
     else:
         for q in lay.lines:
-            a = np.arange(10) * math.pi / 5
+            a = np.arange(10) * math.pi / 5 + math.pi / 2          # (a corner at the very bottom: it stands on the ground)
             ring([(q.x + t.r * math.cos(u), q.y + s * t.over / 2, t.r + t.r * math.sin(u)) for s in (1, -1) for u in a], 10)
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
@@ -201,7 +201,7 @@ def _make_parts(scene, root) -> tuple:
     sp = V.spec(root)
     lay, _m = machine(root)
     w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *SP.design_of(sp).frame.limits, V._folder(), True)
-    key, col = SP.shape_key(sp) + " on wheels", V._collection(scene)
+    key, col = SP.shape_key(sp) + V.ON_WHEELS, V._collection(scene)
     have = {(o[pieces.PIECE], o[V.PART + "_level"]): o for o in bpy.data.objects if pieces.PIECE in o and o.library is None}
     meta, uid = json.dumps(w.meta), f"{root.name} {root.session_uid}"
     pair = {q.node: i for i, q in enumerate(lay.lines)}
@@ -572,8 +572,7 @@ def not_ground(scene) -> list:
 
 def _ground(scene):
     from . import ground_drag as GD
-    objs = not_ground(scene) + [ob for ob in (DR.thing_of(scene, it) for it in DR.items(scene)) if ob is not None]
-    return GD.Ground(scene, set(GD.members(scene, objs)))
+    return GD.Ground(scene, DR.moving(scene))          # (with NOT_GROUND: this module's own; MOVES: trailers behind a truck)
 
 
 def caster(scene, ground):

@@ -373,3 +373,42 @@ def test_company_letters_and_logo_stay_when_it_drives(scene):
     assert len(logos(it.top)) == n
     T.change(scene, it.top, lines=8)
     assert len(logos(it.top)) == n and V.spec(it.top)["paint"]["kit"] == "Test"
+
+
+def drawn(ob):
+    """[(library shape, 4 x 4)] of what Blender draws of ``ob`` now."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    return [(i.object.original, np.array(i.matrix_world)) for i in dg.object_instances if i.is_instance and P.PIECE in i.object.original
+            and i.parent is not None and i.parent.original == ob]
+
+
+def test_a_standing_one_with_turned_wheels_is_solid_where_it_is_drawn(scene):
+    """0884c's trucks and trailers ask ``vehicles.solid`` what is in the way: a turned pair is a row with its turn."""
+    from fresing_render.core import vehicles as core
+    root = V.add(scene, core.new("spmt", seed=1, lines=4, wheels="left"), at=(3, 2, 0))
+    W = place(root)
+    lib = {o[P.PIECE]: o for o in bpy.data.objects if P.PIECE in o}
+    assert any(len(row) == 5 for o in bpy.data.objects if P.ROWS in o for row in json.loads(o[P.ROWS])), "no turned row: the test looks at nothing"
+    want, got = drawn(root), V.solid(root, ("near",)) + V.solid(root, ("light",))
+    assert want and lib
+    for shape, M in want:
+        assert any(s == shape and np.allclose(W @ m, M, atol=1e-3) for s, m in got), shape.name
+        assert V.met(scene, shape, M) == root
+
+
+def test_one_that_drives_is_in_the_way_and_can_be_picked(scene):
+    from mathutils import Vector
+    from fresing_render.blender import ground_drag as GD, vehicle_combos as VC
+    it = small(scene)
+    place(it.top)
+    bed, wheels = T.part_of(it.top, "body"), T.part_of(it.top, T.WHEELS)
+    high = T.machine(it.top)[0].height
+    assert [o for o, _M in V.solid(bed) + V.solid(wheels)] == [bed, wheels]
+    tops = np.vstack([(M @ np.c_[np.array([v.co for v in me.vertices]), np.ones(len(me.vertices))].T).T for me, M in VC.meshes(it.top)])
+    assert abs(tops[:, 2].min()) < .001 and tops[:, 2].max() >= high - .01
+    x, y = tops[:, :2].mean(axis=0)
+    down = GD.Ground(scene, set()).ray(Vector((x, y + .6, 9.0)), Vector((0, 0, -1)))
+    assert down is not None and abs(down - high) < .05             # a load stands on its bed, not on the floor under it
+    for ob in (bed, wheels):
+        for shape, M in drawn(ob):
+            assert V.met(scene, shape, M) == bed, (ob.name, shape.name)
