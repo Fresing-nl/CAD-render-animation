@@ -10,6 +10,8 @@
 2. **Several at once: only what was chosen changes.** One colour set on two trailers copied the whole paint record: the second lost its stripes, name and other colours; lamps set to Off stayed on parking light while "2 vehicles changed" was said. Each colour, name, logo and the lamps on their own; the count is what really changed. The same in Change set.
 3. **A change that waits for shapes** finds its vehicle again by name: renamed meanwhile, another one is changed. Hold on to the vehicle itself in a way that lives through undo (CLAUDE.md section 8), and ask the Client-view lock again just before the change. Gone or locked: one line, nothing changed.
 
+4. **From `tasks/0933/c/REVIEW-2nd.md`, smaller points:** a copy of a vehicle of a set (Shift+D) is a thing of its own for Shuffle, not a second one at the same place; a vehicle that was only scaled counts as changed by hand (0931 may have done this: look first).
+
 ## Done when
 
 - [ ] Each case as a test that fails before; every `Field` of every kind: lock it, 50 times Random, it is the same or it says why not

@@ -100,6 +100,7 @@ class Several:
     shape: bool = True
     group: str = ""
     most: int = 12
+    whole: bool = False                 # what is said together stays together: none of it gives way to another one of it (``body_places.py``)
     sort = "several"
 
     def ids(self) -> tuple:
@@ -392,6 +393,7 @@ def legal(sp: dict) -> list:
 
     def over(what, have, most):
         if have > most + 1e-4:
+            have = max(have, most + .01) if f"{have:.2f}" == f"{most:.2f}" else have
             out.append(f"{what}: {have:.2f} m, at most {most:.2f} m")
     over("Too long", s.length, LEGAL["length"] + s.longer) if hitch is None or hitch[0] != "fifth_wheel" else None
     over("Too wide", s.width, LEGAL["conditioned" if s.conditioned else "width"])
