@@ -25,10 +25,15 @@ def shape(v):
     return SimpleNamespace(L=L, H=H, n=n, at=at, bays=[(a + POST / 2, e - POST / 2) for a, e in zip(at, at[1:])], lo=FLOOR + .012, hi=zi - .05, zi=zi, zt=zi + .055, mid=FLOOR + .47 * H)
 
 
+def opened(v):
+    """How far everything stands open, 0 - 1."""
+    return 1.0 if v.doors == "open" else 0.0
+
+
 def make(v):
     b, g = Yard(v), shape(v)
     b.keep = ("BODY POST", "ROOF RAIL", "SILL", "SHUTTER") if v.near else ()
-    open_ = v.doors == "open"
+    open_ = opened(v)
     frame(b, v, g)
     {"flaps": flaps, "room": room, "lockers": lockers, "shutters": lockers}[v.style](b, v, g, open_)
     roof(b, v, g, open_)
@@ -114,7 +119,7 @@ def roof(b, v, g, open_):
     if v.awning == "yes":
         b.box("AWNING CASE", "alu", (.25, L - .25), (y - .115, y - .005), (z - .006, z + .095), .030, 3)
         if open_:
-            out, a, e = 2.2, .30, L - .30
+            out, a, e = 2.2 * open_, .30, L - .30
             G = np.array([[(-(a + (e - a) * u), y - .03 + out * w, z + .045 - .30 * w - .05 * math.sin(math.pi * w)) for u in np.linspace(0, 1, 5)] for w in np.linspace(0, 1, 9)])
             b.bent_plate("AWNING CLOTH", G, .002, "tarp", away=(0, 0, -50))
             b.box("AWNING FRONT RAIL", "alu", (a - .02, e + .02), (y - .05 + out, y - .01 + out), (z - .33, z - .24), .010, 2)
@@ -130,12 +135,12 @@ def roof(b, v, g, open_):
         for s in (1, -1):
             b.sheet("MAST FOOT", "black", rounded([(d0 - .08, z), (d0 + .08, z), (d0 + .05, h + .05), (d0 - .05, h + .05)], .02, 4), "side", q + s * .062 - .005, q + s * .062 + .005)
         long = min(2.2, L - 1.0)
-        with b.move("light_mast", (d0, q, h), "y", -90.0, -90.0 if open_ else 0.0):
+        with b.move("light_mast", (d0, q, h), "y", -90.0, -90.0 * open_):
             for k, r in enumerate((.050, .041, .033)):
-                e = d0 + long + (.62 * k * long if open_ else .05 * k)
+                e = d0 + long + (.62 * long * open_ + .05 * (1 - open_)) * k
                 b.pipe("MAST TUBE", "alu", [(d0 if k == 0 else e - long * .9, q, h), (e, q, h)], r, 18)
                 b.lathe("MAST COLLAR", "black", [(0, -.03), (r + .010, -.03), (r + .010, .012), (0, .012)], (e, q, h), "x", 18)
-            top = d0 + long + (1.24 * long if open_ else .10)
+            top = d0 + long + 1.24 * long * open_ + .10 * (1 - open_)
             b.box("MAST HEAD", "black", (top, top + .06), (q - .26, q + .26), (h - .02, h + .02), .006)
             for s in (-1, 1):
                 b.box("FLOOD LIGHT", "black", (top - .02, top + .10), (q + s * .16 - .10, q + s * .16 + .10), (h + .022, h + .072), .010, 2)
@@ -162,14 +167,14 @@ def pair_of(b, v, d0, d1, g, k, tail, open_, ladder=False):
     a, e, y, top, low = d0 + .006, d1 - .006, Y - .010, g.hi, g.lo
     plank, m = (.20 if v.panels == "planks" else 0), "body"
     rim = "alu"
-    with b.move(f"flap_{k}{tail}", ((a + e) / 2, y + .004, top), "x", 95.0, 87.0 if open_ else 0.0):
+    with b.move(f"flap_{k}{tail}", ((a + e) / 2, y + .004, top), "x", 95.0, 87.0 * open_):
         b.planks("FLAP", m, a, e, g.mid + .004, top - .006, y, plank=plank, rim_mat=rim, inside="plate_white")
         for t in (a + .28, e - .28):
             b.latch(t, y + .001, g.mid + .115)
         if b.close:
             b.box("FLAP SEAL", "rubber", (a + .01, e - .01), (y - .040, y - .031), (g.mid + .006, g.mid + .016), 0)
             b.strap([((a + e) / 2, y - .034, g.mid + .05), ((a + e) / 2, y - .034, g.mid + .42)], .03, "black", "PULL STRAP")
-    with b.move(f"step_{k}{tail}", ((a + e) / 2, y + .004, low), "x", -95.0, -90.0 if open_ else 0.0):
+    with b.move(f"step_{k}{tail}", ((a + e) / 2, y + .004, low), "x", -95.0, -90.0 * open_):
         b.planks("STEP", m, a, e, low + .006, g.mid - .004, y, plank=plank, rim_mat=rim, inside="alu")
         for t in (a + .28, e - .28):
             b.latch(t, y + .001, g.mid - .115)
@@ -180,11 +185,11 @@ def pair_of(b, v, d0, d1, g, k, tail, open_, ladder=False):
         b.hinge(t, y + .010, low)
     if open_:
         out = g.mid - low
-        c87, s87 = math.cos(math.radians(87)), math.sin(math.radians(87))
+        c87, s87, cs, ss = math.cos(math.radians(87 * open_)), math.sin(math.radians(87 * open_)), math.cos(math.radians(90 * open_)), math.sin(math.radians(90 * open_))
         for t in (a + .035, e - .035):
-            b.gas_spring((t, y - .06, top - .52), (t, y + .46 * s87 - .035, top - .46 * c87 - .035))
-            b.chain("STEP CHAIN", "galv", (t, y - .05, g.mid + .10), (t, y + out - .06, low + .040), .062, .0058, .03)
-        if ladder:                                                                              # hung over the step's edge
+            b.gas_spring((t, y - .06, top - .52), (t, y + .46 * s87 - .035, top - .46 * c87 - .035 * s87))
+            b.chain("STEP CHAIN", "galv", (t, y - .05, g.mid + .10), (t, y - .040 * cs + (out - .06) * ss, low + .040 * ss + (out - .06) * cs), .084, .0068, .03)
+        if ladder and open_ == 1:                                                                              # hung over the step's edge
             q, w = min(e - .35, a + .55), .40
             foot = -v.frame_z + .02
             for s in (-w / 2, w / 2):
@@ -206,7 +211,7 @@ def flaps(b, v, g, open_):
     w = Y - POST - .006
     for node, z0, z1, piv, far, now in ((f"flap_{q}", g.mid + .004, top - .006, top, 95.0, 87.0), (f"step_{q}", low + .006, g.mid - .004, low, -95.0, -90.0)):
         up = node[0] == "f"
-        with b.move(node, (L - y + .004, 0, piv), "y", far, now if open_ else 0.0):
+        with b.move(node, (L - y + .004, 0, piv), "y", far, now * open_):
             with b.set_at((L - y, 0, 0), turn("z", 90)):
                 b.planks("FLAP" if up else "STEP", "body", -w, w, z0, z1, 0, plank=.20 if v.panels == "planks" else 0, rim_mat="alu", inside="plate_white" if up else "alu")
                 for t in (-w + .28, w - .28):
@@ -218,8 +223,8 @@ def flaps(b, v, g, open_):
     if open_:
         out = g.mid - low
         for s in (1, -1):
-            b.gas_spring((L - .07, s * (w - .03), top - .52), (L + .40, s * (w - .03), top - .062))
-            b.chain("STEP CHAIN", "galv", (L - .06, s * (w - .03), g.mid + .10), (L + out - .07, s * (w - .03), low + .040), .062, .0058, .03)
+            b.gas_spring((L - .07, s * (w - .03), top - .52), (L - .035 + .435 * math.sin(math.radians(87 * open_)), s * (w - .03), top - .035 * open_ - .52 * math.cos(math.radians(87 * open_))))
+            b.chain("STEP CHAIN", "galv", (L - .06, s * (w - .03), g.mid + .10), (L - .05 + (out - .02) * math.sin(math.radians(90 * open_)), s * (w - .03), low + .040 * open_ + (out - .07) * math.cos(math.radians(90 * open_))), .084, .0068, .03)
     # what stands inside: along both sides with its back to the middle, and across the rear
     tail = .74
     rear = {"oil": reels, "machines": shelves, "tyres": shelves}[v.fitted]
@@ -297,16 +302,16 @@ def lockers(b, v, g, open_):
                         shutter(b, p, q, z0, z1, y, open_, f"shutter_{k + 1}{tail}")
                         continue
                     num = k + 1 + j * n
-                    with b.move(f"locker_{num}{tail}", ((p + q) / 2, y + .004, z1), "x", 100.0, 92.0 if open_ else 0.0):
+                    with b.move(f"locker_{num}{tail}", ((p + q) / 2, y + .004, z1), "x", 100.0, 92.0 * open_):
                         panel_door(b, p, q, z0, z1, y)
-                    b.pipe("DOOR HINGE", "steel", [(p + .02, y + .003, z1 + .002), (q - .02, y + .003, z1 + .002)], .006, 8) if b.near else None
+                    b.pipe("DOOR HINGE", "steel", [(p + .02, y + .003, z1 + .002), (q - .02, y + .003, z1 + .002)], .006, 2 if b.close else 5) if b.near else None
                     if open_:
                         for t in (p + .02, q - .02):
-                            b.gas_spring((t, y - .06, z1 - .30), (t, y + .24, z1 - .032), .009)
+                            b.gas_spring((t, y - .06, z1 - .30), (t, y - .03 + .27 * math.sin(math.radians(92 * open_)), z1 - .032 - .24 * math.cos(math.radians(92 * open_))), .009)
     ends(b, v, g, open_, 100.0)
     if b.near:
         b.box("ALLEY FLOOR", "alu", (.06, L - .06), (-.62, .62), (FLOOR, FLOOR + .003), 0)
-    hoist(b, v, g, open_, .40)
+    hoist(b, v, g, open_, .55, -.50)
 
 
 def shutter(b, d0, d1, z0, z1, y, open_, node):
@@ -316,7 +321,7 @@ def shutter(b, d0, d1, z0, z1, y, open_, node):
     for a in ((d0, d0 + .024), (d1 - .024, d1)):
         b.box("SHUTTER GUIDE", mat, a, (y - .040, y - .002), (z0, top), .003)
         b.box("GUIDE BRUSH", "black", (a[0] + .004, a[1] - .004), (y - .030, y - .012), (z0, top), 0) if b.close else None
-    lo = top - .11 if open_ else z0
+    lo = z0 + (top - .11 - z0) * open_
     y1, step = y - .012, .042 if b.close else .085
     zs = np.linspace(lo + .055, top, max(2, round((top - lo - .055) / step)) + 1)
     o = []
@@ -326,14 +331,14 @@ def shutter(b, d0, d1, z0, z1, y, open_, node):
         b.sheet("SHUTTER", mat, [*o, (y1 - .013, top), (y1 - .013, lo + .055)], "front", d0 + .018, d1 - .018)
         b.box("SHUTTER BAR", mat, (d0 + .018, d1 - .018), (y1 - .016, y1 + .006), (lo, lo + .056), .006)
         if b.near:
-            b.pipe("SHUTTER HANDLE", "black", [(d0 + .10, y1 + .004, lo + .030), (d0 + .10, y1 + .030, lo + .030), (d1 - .10, y1 + .030, lo + .030), (d1 - .10, y1 + .004, lo + .030)], .008, 8, bend=.02)
+            b.pipe("SHUTTER HANDLE", "black", [(d0 + .10, y1 + .004, lo + .030), (d0 + .10, y1 + .030, lo + .030), (d1 - .10, y1 + .030, lo + .030), (d1 - .10, y1 + .004, lo + .030)], .008, 0, bend=.02)
 
 
 def ends(b, v, g, open_, far=165.0):
     """Two rear doors: panels in their own frame, rubber between them, lock bars with cams, hinges; what holds them open."""
     L, z0, z1, w = g.L, g.lo + .004, g.hi - .004, Y - POST - .004
     for s, tail in ((1, ".L"), (-1, ".R")):
-        with b.move("rear_door" + tail, (L - .004, s * (w + .004), 1.2), "z", s * 250.0, s * (far if open_ else 0.0)):
+        with b.move("rear_door" + tail, (L - .004, s * (w + .004), 1.2), "z", -s * 250.0, -s * far * open_):
             y0, y1 = sorted((s * .006, s * w))
             b.sheet("REAR DOOR", "body", rounded(rect(y0, z0, y1, z1, 0), .014, 3), "front", L - .046, L - .010, .003)
             if b.near:
@@ -381,7 +386,7 @@ def room(b, v, g, open_):
     # the door: a frame, the leaf with its own window, a handle one presses, hinges, steps that swing out
     f0, f1, zt = s0 + .045, s0 + dw + .045, FLOOR + 1.96
     b.sheet("DOOR FRAME", "alu", rect(s0, g.lo, s0 + dw + .09, zt + .02, 0), "side", y - .045, y + .006, holes=[rounded(rect(f0, g.lo + .025, f1, zt - .022, 0), .04, n)])
-    with b.move("side_door", (f0 + .004, y + .006, 1.2), "z", -170.0, -98.0 if open_ else 0.0):
+    with b.move("side_door", (f0 + .004, y + .006, 1.2), "z", -170.0, -98.0 * open_):
         lz = (FLOOR + 1.12, FLOOR + 1.72)
         light = rounded(rect(f0 + .16, lz[0], f1 - .16, lz[1], 0), .06, n)
         b.sheet("SIDE DOOR", "body", rounded(rect(f0 + .006, g.lo + .031, f1 - .006, zt - .028, 0), .036, n), "side", y - .036, y + .002, .004, holes=[light])
@@ -394,7 +399,7 @@ def room(b, v, g, open_):
         for z in (FLOOR + .25, FLOOR + 1.0, FLOOR + 1.75):
             b.hinge(f0 + .004, y + .012, z, False)
         b.pipe("GRAB RAIL", "alu", [(f1 + .10, y - .002, FLOOR + .55), (f1 + .10, y + .012 + .0, FLOOR + .57), (f1 + .10, y + .012, FLOOR + 1.53), (f1 + .10, y - .002, FLOOR + 1.55)], .010, 8, bend=.02)
-    if open_:
+    if open_ == 1:
         for s in (f0 + .03, f1 - .03):
             b.beam("STEP SIDE", "galv", (s, y - .05, SUB - .04), (s, y + .34, SUB - .86), .008, .10, 0)
         for k in range(3):
@@ -415,15 +420,15 @@ def room(b, v, g, open_):
     hoist(b, v, g, open_)
 
 
-def hoist(b, v, g, open_, reach=.80):
+def hoist(b, v, g, open_, reach=.80, y=-(Y - .24)):
     """A small swinging crane at the rear, right: 500 kg on an electric winch."""
     if v.hoist == "no" or not b.near:
         return
-    d, y, z1 = g.L - .20, -(Y - .24), g.zi - .13
+    d, z1 = g.L - .20, g.zi - .13
     b.box("HOIST FOOT", "yellow_hose", (d - .11, d + .11), (y - .11, y + .11), (FLOOR, FLOOR + .014), .003)
     b.bolts([(d + p, y + q, FLOOR + .014) for p in (-.08, .08) for q in (-.08, .08)], "z", .012)
     b.pipe("HOIST COLUMN", "yellow_hose", [(d, y, FLOOR), (d, y, z1 - .14)], .045, 18)
-    with b.move("hoist", (d, y, z1), "z", 190.0, 90.0 if open_ else 0.0):
+    with b.move("hoist", (d, y, z1), "z", 190.0, 160.0 * open_):
         b.pipe("HOIST HEAD", "yellow_hose", [(d, y, z1 - .15), (d, y, z1 + .03)], .054, 18)
         b.beam("HOIST ARM", "yellow_hose", (d, y, z1 - .01), (d - reach, y, z1 - .01), .06, .08, .006)
         b.beam("HOIST BRACE", "yellow_hose", (d - .03, y, z1 - .13), (d - .34, y, z1 - .04), .03, .03, .004)
@@ -459,10 +464,10 @@ def bench(b, v, d0, d1, yb, yf, z0, z1):
         d = t0 + .10 + .058 * k
         if k < 11:
             h = .13 + .014 * k
-            b.beam("SPANNER", "chrome", (d, y0 + .022, zb - .10), (d, y0 + .022, zb - .10 - h), .007, .014, .002)
+            b.beam("SPANNER", "chrome", (d, y0 + .022, zb - .10), (d, y0 + .022, zb - .10 - h), .007, .014, 0)
             if b.close:
                 for q in (0, h):
-                    b.lathe("SPANNER", "chrome", [(.006, -.004), (.014, -.004), (.014, .004), (.006, .004), (.006, -.004)], (d, y0 + .022, zb - .10 - q), "y", 10)
+                    b.lathe("SPANNER", "chrome", [(.006, -.004), (.014, -.004), (.014, .004), (.006, .004), (.006, -.004)], (d, y0 + .022, zb - .10 - q), "y", 6)
         elif k % 2:
             b.pipe("SCREWDRIVER", ("box_red", "box_blue", "yellow_hose")[k % 3], [(d, y0 + .03, zb - .10), (d, y0 + .03, zb - .19)], .013, 8)
             b.pipe("SCREWDRIVER BLADE", "chrome", [(d, y0 + .03, zb - .19), (d, y0 + .03, zb - .33)], .0045, 6)
@@ -473,7 +478,7 @@ def bench(b, v, d0, d1, yb, yf, z0, z1):
         b.lathe("GRINDING DISC", "black", [(0, 0), (.0625, 0), (.0625, .004), (0, .004)], (q, y0 + .128, top + .485), "y", 22)
     b.lathe("OIL CAN", "alu", [(0, 0), (.05, 0), (.05, .10), (.02, .14), (.006, .30), (0, .30)], (d1 - .22, yf - .35, top), "z", 14)
     for k in range(3):
-        b.lathe("SPRAY CAN", ("box_blue", "yellow_hose", "plate_white")[k], [(0, 0), (.032, 0), (.032, .17), (.024, .185), (.018, .19), (.018, .21), (0, .21)], (d1 - .48 - .075 * k, y0 + .10, top), "z", 14)
+        b.lathe("SPRAY CAN", ("box_blue", "yellow_hose", "plate_white")[k], [(0, 0), (.032, 0), (.032, .17), (.024, .185), (.018, .19), (.018, .21), (0, .21)], (d1 - .48 - .075 * k, y0 + .10, top), "z", 8)
 
 
 def vice(b, d, y, z):
@@ -571,8 +576,8 @@ def generator(b, v, d0, d1, yb, yf, z0, z1):
 def jerry(b, d, y, z, mat="mark_green"):
     b.sheet("JERRY CAN", mat, rounded([(y - .17, z), (y + .17, z), (y + .17, z + .36), (y + .08, z + .44), (y - .17, z + .44)], .03, 2), "front", d - .075, d + .075, .015)
     for q in (-.045, 0, .045):
-        b.pipe("JERRY CAN GRIP", mat, [(d + q, y - .12, z + .435), (d + q, y - .10, z + .47), (d + q, y + .02, z + .47), (d + q, y + .04, z + .435)], .008, 4)
-    b.lathe("JERRY CAN CAP", "black", [(0, 0), (.028, 0), (.028, .03), (0, .03)], (d, y + .125, z + .40), (0, .7, .7), 12)
+        b.pipe("JERRY CAN GRIP", mat, [(d + q, y - .12, z + .435), (d + q, y - .10, z + .47), (d + q, y + .02, z + .47), (d + q, y + .04, z + .435)], .008, -2 if b.close else 3)
+    b.lathe("JERRY CAN CAP", "black", [(0, 0), (.028, 0), (.028, .03), (0, .03)], (d, y + .125, z + .40), (0, .7, .7), 7)
 
 
 def bottles(b, v, d0, d1, yb, yf, z0, z1):
@@ -784,14 +789,14 @@ def cell_tools(b, v, d0, d1, yb, yf, z0, z1):
     b.box("TOOL BOARD", "grey", (d0, d1), (yb, yb + .012), (z0 + .25, z1 - .02), 0)
     for k in range(int((d1 - d0 - .10) / .065)):
         d, h = d0 + .07 + .065 * k, .14 + .016 * k
-        b.beam("SPANNER", "chrome", (d, yb + .024, z1 - .09), (d, yb + .024, z1 - .09 - h), .008, .016, .002)
+        b.beam("SPANNER", "chrome", (d, yb + .024, z1 - .09), (d, yb + .024, z1 - .09 - h), .008, .016, 0)
     for k in range(int((d1 - d0) / .30)):
         q = d0 + .15 + .30 * k
         if k % 2:
             b.box("CHAIN HOIST", "yellow_hose", (q - .08, q + .08), (yf - .30, yf - .12), (z0, z0 + .18), .03, 2)
         else:
-            b.box("TOOL CASE", ("box_red", "box_blue")[k % 4 // 2], (q - .13, q + .13), (yb + .06, yf - .04), (z0, z0 + .13), .015, 2)
-            b.box("TOOL CASE", "black", (q - .13, q + .13), (yb + .06, yf - .04), (z0 + .135, z0 + .24), .015, 2)
+            b.box("TOOL CASE", ("box_red", "box_blue")[k % 4 // 2], (q - .13, q + .13), (yb + .06, yf - .04), (z0, z0 + .13), .010, 1)
+            b.box("TOOL CASE", "black", (q - .13, q + .13), (yb + .06, yf - .04), (z0 + .135, z0 + .24), .010, 1)
 
 
 def cell_cans(b, v, d0, d1, yb, yf, z0, z1):
@@ -802,7 +807,7 @@ def cell_cans(b, v, d0, d1, yb, yf, z0, z1):
     if z1 - z > .25:
         b.box("LOCKER SHELF", "alu", (d0 - .01, d1 + .01), (yb, yf), (z - .003, z), 0)
         for k in range(int((d1 - d0) / .11)):
-            b.lathe("SPRAY CAN", ("box_blue", "yellow_hose", "plate_white", "box_red")[k % 4], [(0, 0), (.036, 0), (.036, .19), (.024, .21), (.018, .215), (.018, .235), (0, .235)], (d0 + .06 + .11 * k, yf - .08 - .06 * (k % 2), z), "z", 10)
+            b.lathe("SPRAY CAN", ("box_blue", "yellow_hose", "plate_white", "box_red")[k % 4], [(0, 0), (.036, 0), (.036, .19), (.024, .21), (.018, .215), (.018, .235), (0, .235)], (d0 + .06 + .11 * k, yf - .08 - .06 * (k % 2), z), "z", 6)
 
 
 CELLS = (cell_drawers, cell_reels, cell_bins, cell_tools, cell_cans)

@@ -94,10 +94,10 @@ class Yard(Works):
         """A gas spring between two ball ends."""
         a, e = np.asarray(p, float), np.asarray(q, float)
         m = a + (e - a) * share
-        self.pipe("GAS SPRING", "black", [a, m], r, 8)
-        self.pipe("GAS SPRING ROD", "chrome", [m, e], r * .45, 6)
+        self.pipe("GAS SPRING", "black", [a, m], r, 4 if self.close else 6)
+        self.pipe("GAS SPRING ROD", "chrome", [m, e], r * .45, 0 if self.close else 4)
         for c in (a, e) if self.close else ():
-            self.lathe("GAS SPRING END", "steel", [(0, -.013), (.012, 0), (0, .013)], c, "y", 8)
+            self.lathe("GAS SPRING END", "steel", [(0, -.013), (.012, 0), (0, .013)], c, "y", 5)
 
     # ------------------------------------------------------------------ cable drums, their shaft across the truck
     def cable_drum(self, d, y, z, D, core, wide, cable=.055, sheath="sheath_black", kind="wood", wound="cable", full=.84, tilt=0.0, seed=1, old=.5):
@@ -289,15 +289,15 @@ class Yard(Works):
         w = wide / 2
         for s in (-1, 1):
             prof = [(0, 0), (R * .30, 0), (R * .42, .012), (R * .93, .012), (R, .003), (R * .92, .008), (R * .3, -.004)]
-            self.lathe("REEL CHEEK", mat, [(a, s * (w + q)) for a, q in prof], (0, 0, 0), "x", 22 if self.close else 14)
+            self.lathe("REEL CHEEK", mat, [(a, s * (w + q)) for a, q in prof], (0, 0, 0), "x", 15 if self.close else 14)
         m = 3 if self.close else 1
         e = (wide - .004) / m
         o = [(R * .30, -w)]
         for k in range(m):
             o += [(R * .80 + e / 2 * math.sin(t), -w + .002 + (k + .5) * e - e / 2 * math.cos(t)) for t in np.linspace(0, math.pi, 4 if self.close else 2)]
         o += [(R * .30, w)]
-        self.lathe("REEL HOSE", hose, [(a, q) for a, q in o], (0, 0, 0), "x", 20 if self.close else 14)
-        self.lathe("REEL HUB", "black", [(0, -w - .05), (.032, -w - .05), (.036, w + .045), (0, w + .05)], (0, 0, 0), "x", 14)
+        self.lathe("REEL HOSE", hose, [(a, q) for a, q in o], (0, 0, 0), "x", 11 if self.close else 14)
+        self.lathe("REEL HUB", "black", [(0, -w - .05), (.032, -w - .05), (.036, w + .045), (0, w + .05)], (0, 0, 0), "x", 9)
         # its arm: a folded plate behind and over the reel, the guide mouth in front
         self.box("REEL ARM", mat, (-w - .040, -w - .034), (-R * .95, R * .75), (-.045, .045), 0)
         self.box("REEL FOOT", mat, (-w - .040, w + .05), (-R - .055, -R - .045), (-R * .55, R * .55), 0)
@@ -306,7 +306,7 @@ class Yard(Works):
         if nozzle:
             f = R * .98 + .06
             self.hose([(0, R * .70, .03), (0, f, 0), (0, f + .05, -.06), (.01, f + .02, -out)], .0095, hose, 6, k=3)
-            self.lathe("HOSE STOP", "black", [(0, -.03), (.022, -.018), (.028, 0), (.022, .018), (0, .03)], (0, f + .058, -.085), "z", 8)
+            self.lathe("HOSE STOP", "black", [(0, -.03), (.022, -.018), (.028, 0), (.022, .018), (0, .03)], (0, f + .058, -.085), "z", 6)
         Q = turn("z", 90) if turned else np.eye(3)
         self.out[n0:] = [p.moved(Q, (-d, y, z)) for p in self.out[n0:]]
 
@@ -314,13 +314,13 @@ class Yard(Works):
         """An oil gun hanging nose down: handle, trigger guard, the round meter, its bent spout."""
         if not self.near:
             return
-        self.pipe("OIL GUN", mat, [(d, y, z + .10), (d, y, z), (d, y + .02, z - .05)], .014, 8, bend=.03)
-        self.pipe("OIL GUN SPOUT", "chrome", [(d, y + .02, z - .05), (d, y + .02, z - .16), (d, y + .05, z - .22)], .008, 6, bend=.03)
+        self.pipe("OIL GUN", mat, [(d, y, z + .10), (d, y, z), (d, y + .02, z - .05)], .014, 2 if self.close else 5, bend=.03)
+        self.pipe("OIL GUN SPOUT", "chrome", [(d, y + .02, z - .05), (d, y + .02, z - .16), (d, y + .05, z - .22)], .008, 1 if self.close else 4, bend=.03)
         if self.close:
-            self.pipe("TRIGGER GUARD", "black", [(d, y + .012, z + .09), (d, y + .055, z + .07), (d, y + .050, z), (d, y + .018, z - .015)], .005, 5)
+            self.pipe("TRIGGER GUARD", "black", [(d, y + .012, z + .09), (d, y + .055, z + .07), (d, y + .050, z), (d, y + .018, z - .015)], .005, -1)
         if meter:
-            self.lathe("OIL METER", "box_red", [(0, 0), (.038, 0), (.042, .008), (.042, .026), (.036, .032), (0, .032)], (d, y + .014, z - .02), "y", 20)
-            self.lathe("METER GLASS", "gloss", [(0, .0335), (.026, .0335), (.028, .031), (0, .031)], (d, y + .014, z - .02), "y", 16)
+            self.lathe("OIL METER", "box_red", [(0, 0), (.038, 0), (.042, .008), (.042, .026), (.036, .032), (0, .032)], (d, y + .014, z - .02), "y", 10)
+            self.lathe("METER GLASS", "gloss", [(0, .0335), (.026, .0335), (.028, .031), (0, .031)], (d, y + .014, z - .02), "y", 9)
 
     def drawers(self, d0, d1, y0, y1, z0, z1, heights=(1, 1, 1.5, 1.5, 2), mat="grey", front="box_red", node="", now=0.0, frame="black"):
         """A drawer cabinet: its case with real gaps, a grip the full width of each front. ``node``: each drawer slides (0.8 of its depth)."""
@@ -345,7 +345,7 @@ class Yard(Works):
                     for q in (d0 + t + .010, d1 - t - .016):
                         self.box("DRAWER TRAY", "galv", (q, q + .006), (y0 + .06, y1 - .02), (lo + .004, hi - .035), 0)
                     for j, q in enumerate(np.linspace(d0 + .07, d1 - .07, 9)):
-                        self.pipe("SPANNER", "chrome", [(q, y1 - .10, lo + .018), (q, y1 - .22 - .02 * j, lo + .018)], .007, 5)
+                        self.pipe("SPANNER", "chrome", [(q, y1 - .10, lo + .018), (q, y1 - .22 - .02 * j, lo + .018)], .007, -2)
             del n0
         return None
 
@@ -361,7 +361,7 @@ class Yard(Works):
                 self.box("BIN", m, (a, e), (y0, y1 - o), (z, z + high), 0)
                 continue
             f = [(y0, z), (y1 - o - .02, z), (y1 - o, z + high * .55), (y1 - o - .05, z + high * .62), (y1 - o - .05, z + high), (y0, z + high)]
-            self.sheet("BIN", m, f, "front", a, e, .003)
+            self.sheet("BIN", m, f, "front", a, e, 0)
             self.box("BIN LABEL", "plate_white", ((a + e) / 2 - .045, (a + e) / 2 + .045), (y1 - o - .012, y1 - o - .002), (z + high * .20, z + high * .40), 0)
 
     def tyre(self, d, y, z, R=.50, wide=.30, axis="y", rim=.286, mat="rubber"):

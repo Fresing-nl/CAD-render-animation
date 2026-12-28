@@ -238,7 +238,7 @@ class Shop(Bench):
         from ...lamps import Lamp
         n = 24 if self.close else 12 if self.near else 4
         nm = name + (".L" if both else "")
-        parts = [revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z"),
+        parts = [revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)], n, "z"),
                  tagged(revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], n, "z"), nm, "lens" if self.near else "face")]
         if self.near:
             parts.append(tagged(revolve("BEACON", "white_lamp", [(0, .11), (.022, .11), (.022, .04)], 10, "z"), nm, "source"))

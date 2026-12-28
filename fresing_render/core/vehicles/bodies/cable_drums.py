@@ -35,6 +35,11 @@ def swing(v, D):
     return SimpleNamespace(dp=dp, zp=zp, far=far, dc=dc, zc=zc, low=low, dl=dp + out, angle=math.degrees(a0 - a1))
 
 
+def turned(v, s):
+    """How far the arms are swung to the rear now, degrees."""
+    return {"road": 0.0, "work": -10.0, "lift": -s.angle}[v.pose]
+
+
 def shape(v):
     D = v.drum or 2.2
     core, wide = DRUMS[min(DRUMS, key=lambda q: abs(q - D))]
@@ -175,7 +180,7 @@ def motor(b, d, y, z, m, s=1):
 def arms(b, v, g, m):
     s, D = g.swing, g.D
     y = g.half + .20
-    now = {"road": 0.0, "work": -10.0, "lift": -s.angle}[v.pose]
+    now = turned(v, s)
     held = bool(g.at)
     # ---- the drums in front of it only stand in chocks
     for k, d in enumerate(g.places[:-1]):
