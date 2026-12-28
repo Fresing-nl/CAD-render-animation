@@ -329,7 +329,7 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, not queued: merges after 0887b or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built with the new cabs and vans, not queued: waits for the owner's look at the pictures · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
 1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
@@ -339,7 +339,7 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 6. Every step one undo. Client view: look only.
 7. **For 0883m (25 Dec):** the page draws every field by its sort (choice, number, several at once), knows no type by name, and leaves room for groups; 0883m adds the truck groups and "Save as mine…" for every type.
 
-**Report** (done 25 Dec 2026; waits: **not queued** – lands only after 0887b or 0883c, and after the owner looked at the pictures in `tasks/0836/g/`)
+**Report** (28 Dec 2026; **not queued** – waits for the owner's look at the pictures in `tasks/0836/g/`)
 
 **What there is now** – 5 Scene & Render > Vehicles:
 - **Add vehicle…** opens a window: the type, a picture of every design of that type, its choices, paint, dirt and lamps, a live picture,
@@ -349,28 +349,38 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 - The quay's simple vehicles of 0815 become new ones only by a button. Every step one undo. Client view: look only.
 - For 0883m and later types: `tasks/0836/PAGE.md` (the page draws every field by its sort and knows no type by name).
 
-**What can be chosen today: the twenty semi-trailers only.** Vans, trucks, cars and machines appear in the window by themselves as soon as their designs land.
+**What can be chosen today:** six trucks (0883c …), three vans (0887b: large, medium, electric) and the twenty semi-trailers. The three vans of the first round (city, large old, old) stay off
+until the owner's OK (0887b2 / 0887d); cars and machines appear by themselves when their designs land.
 
-**Measured** (4-core web machine, no graphics card, semi-trailers – the heaviest type so far):
+**New since the first report (25 Dec):**
+- **The first time a truck's cab or a van's body is used, its shape is worked out**: 10 – 60 s, once per PC. At first the app stood still for 30 – 40 s; now helper programs do it beside the app, the bar at
+  the bottom shows how far it is, Esc stops it (`core/vehicles/ahead.py`, `blender/vehicle_ahead.py`).
+- **Among many, vehicles share shapes**: a van one of four bodies per design, trucks and trailers one of 120 per wish; paint, dirt and plate are each vehicle's own.
+- **With 0884c:** a truck with its trailer hung on is a machine on its axles. A path saw it twice ("Select one machine") – mended, with a test that failed before. Its paint, dirt and lamps can be
+  changed, its shape not (said in words); Delete in the view removes it.
+
+**Measured** (4-core web machine, no graphics card; trucks, vans and semi-trailers mixed, their shapes already made on that PC):
 
 | | in an empty scene | beside 25,000 objects |
 | --- | --- | --- |
-| 500 placed | 9.9 s | 40 s |
-| 500 shuffled | 13.6 s | **81 s** |
-| one put down | 0.5 s | 2.9 s |
-| one of the 500 changed | 0.6 s | 3.1 s |
-| project saved / opened | 1.0 / 2.2 s | 1.3 / 5.6 s |
+| 500 placed | 20 s | 44 – 49 s |
+| 500 shuffled | 14 – 16 s | **57 – 72 s** |
+| one put down | 0.8 s | 2.6 s |
+| one of the 500 changed | 0.9 s | 2.9 s |
+| project saved / opened | 0.8 / 2.3 s | 1.0 / 5.5 s |
 
-The project with 500: 57 MB. On the owner's PC: not measured. The panel draws in 4 ms (8 ms beside 25,000).
+Before the shared shapes: 500 placed 64 s, shuffled 120 s (empty scene). The project with 500: 45 MB. The panel draws in 4 ms (8 ms beside 25,000). All 12 van bodies made for the first time: 266 s with three
+helpers on a busy machine. On the owner's PC: not measured.
 
-**Tested:** `test_vehicles_many.py`, `test_vehicle_sets.py` (28 together, two on a real road and the real quay), real app `vehiclespage` (19 checks, with mouse and keys), tour stop
-"road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures. Two full runs: the first (51812267141) had two real failures (the tour stop's title too long, the guide text in a file of its own) and one job where git hung before its tests; both mended, `main` 0.2.671 merged; **the second (51816489509, commit 1b5f8dc74) is green**, 16.4 min.
+**Tested:** `test_vehicles_many.py`, `test_vehicle_sets.py`, new `test_vehicle_ahead.py`, `test_vehicle_combos.py`, real app `vehiclespage` (21 checks, with mouse and keys) and `trailers` (18), tour stop
+"road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures.
+Full runs: 52327616822 (28 Dec) had one real failure (the coupled truck, mended) and one browser timeout on Windows (`heavy.web3d_turn`, seen before); 52333245864 was replaced by a newer push; **52334032234 (commit 0a0e1a96a) is running, result to follow.**
 
 **Changed outside its own files:** a vehicle lamp's light is drawn tiny in the view (no cones over 500 vehicles; the light in a render is the same: at most 5e-6 apart in Cycles, 1.6e-3 in EEVEE);
-the ground drag and X know vehicles.
+the ground drag and X know vehicles; `clash_pool.Pool(master_helps=False)`; a cab's near and light shape are kept in two files.
 
-**Left open:** Shuffle beside 25,000 objects is slow; no entry in the picker (Assets window) – the button is in the side panel;
-the bays on the quay are 10 m deep, so there only short vehicles stand (20 ft chassis, tippers); a long trailer goes there by hand; no lesson (0836h); 0883a's code is in this branch (finished, not on `main` yet).
+**Left open:** Shuffle of 500 beside 25,000 objects takes about a minute; Random on a van needs 10 s and more for each body this PC has not made yet; no entry in the picker (Assets window) – the button is in the side
+panel; the bays on the quay are 10 m deep, so there only short vehicles stand; no lesson (0836h).
 
 Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
 
