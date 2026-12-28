@@ -933,6 +933,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0928 | **"Load above the ground" says the same with and without swing** (`tasks/0803b/REVIEW-2nd.md`: two cases where a red row goes away or appears) | worker | Opus · Medium | open – after 0852m and 0926 are on `main` (same file) | tasks/0928-the-ground-check-reads-loads-that-hang-still.md |
 | 0929 | **Heavy transporters: two under one load, also in reverse and on a ramp** (`tasks/0889c/REVIEW-2nd.md`) | worker | Opus · Medium | **open – can start** | tasks/0929-two-transporters-one-load.md |
 | 0930 | **Mixed lifting sets: the reason is shown, old hangs are not green, the last limits** (`tasks/0926/REVIEW-2nd.md`) | worker | Opus · Medium | open – after 0852m and 0928 are on `main` (same file) | tasks/0930-mixed-sets-the-last-four.md |
+| 0931 | **Shuffle keeps what is yours: loads on a vehicle, small changes by hand** (`tasks/0836g/REVIEW-2nd.md`: a thing put on a trailer of a set is deleted) | worker | Opus · Medium | **open – can start** | tasks/0931-shuffle-keeps-what-is-yours.md |
+| 0932 | **The vehicle window keeps its word: locks, several at once, changes that wait** (`tasks/0836g/REVIEW-2nd.md`) | worker | Opus · Medium | open – after 0883m and 0927 are on `main` (same files) | tasks/0932-the-vehicle-window-keeps-its-word.md |
 
 ## Done
 
