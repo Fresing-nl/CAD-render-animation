@@ -53,10 +53,13 @@ LINKS = (("The one she is measured by, 217 m: the owner's sheet with drawings an
          ("The largest, 275 m, with its house at the side: 40 photos", "https://commons.wikimedia.org/wiki/Category:Dockwise_Vanguard_(ship,_2012)"),
          ("A tower from close by", "https://commons.wikimedia.org/wiki/File:Dockwise_Vanguard_buoyancy_casings.jpg"),
          ("Loaded ships: 30 photos", "https://commons.wikimedia.org/wiki/Category:Blue_Marlin_(ship,_2000)"))
+CAR_LINKS = (("Car carriers by night and day: photos", "https://commons.wikimedia.org/wiki/Category:Car_carriers"),)
 REVIEW = """<p>It compared them with a photo and listed what gave her away. This was done before the last changes; the pictures above are from after them.</p>
 <ul><li><b>Changed since:</b> the anchor stands out on a thick rim with rust, instead of lying in a neat hole; galleries, stairs and pipes on the bare house behind the wing; rope on the drums and more gear on the foredeck; rust on deck in hard-edged squares where loads stood; matt side instead of a shiny one; smaller figures, signs and windows; fittings on the low side; lashings and stronger supports under the load; mooring lines to the quay; calmer sea with less foam, clearer light.</li>
 <li><b>Found by us afterwards:</b> at Normal the bow was crumpled and the cabin windows were closed. Normal is now drawn on its own; the pictures show it.</li>
 <li><b>Still less than real:</b> the lifeboat and the towers are smoother and cleaner than real ones, and a real foredeck and house side carry still more small gear.</li></ul>"""
+WIDE = 10.0
+CAR_REVIEW = """<p></p>"""
 LIMITS = (400000, 80000, 8000, 400)
 
 
@@ -66,8 +69,8 @@ def main():
     tri = table([(k, *(f"{q:,}" for q in v[:4])) for k, v in n["triangles"].items()] + [("Limit", *(f"{q:,}" for q in LIMITS))], ("Ship", "Close-up", "Normal", "Light", "Far"))
     extra = max(v[4] for v in n["triangles"].values())
     links = "".join(f'<li><a href="{u}">{e(t)}</a></li>' for t, u in LINKS)
-    body = f"""<section class="d" id="d1"><label class="h"><input type="checkbox" value="1" data-id="heavy transport ship"><h2>1 · Heavy transport ship, 217 m</h2></label>
-<p>Tick the box if she is good enough to be the example for all other big ships. Otherwise say below what still gives her away.</p>
+    body = f"""<section class="d" id="d1"><label class="h"><input type="checkbox" value="1" data-id="heavy transport ship"><h2>3 · Heavy transport ship, 217 m: all pictures</h2></label>
+<p>You approved her on 28 December, with the points above. These pictures are new. Tick the box if nothing is left to do.</p>
 <input type="text" data-n="1" placeholder="A remark on the heavy transport ship (optional)" aria-label="A remark on the heavy transport ship">
 <h3>At sea by day</h3>
 {pair(("bow.jpg", "Bow quarter", True), ("stern.jpg", "Stern quarter", True))}{pair(("side.jpg", "Side"), ("above.jpg", "From above"))}
@@ -95,8 +98,36 @@ def main():
 <h3>Someone who did not build her looked at the pictures</h3>{REVIEW}
 <h3>Triangles</h3>{tri}<p>Rails, doors, bollards and the like are drawn once and repeated up to {extra:,} times; they are not in this table.</p>
 <h3>The real ones</h3><ul>{links}</ul></section>"""
-    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Big ships: the look, proven on two</title><meta name="claude:search" content="Pictures of an invented heavy transport ship for approval: at sea, on the quay, with a load, at dusk, out of the water and in grey, with her measured sizes beside a real one. Tick the box if she is good enough or write a remark, then copy the answer line."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
-            '<header class="band top"><div class="in"><h1>Big ships: the look, proven on two</h1><p>First the heavy transport ship. The car carrier comes on this page after your answer. All pictures are made with the web machine’s processor; sea, sky and quay are only for these pictures. Click a picture to see it large.</p></div></header>'
+    c = table([(k, f"{r:.2f} m", f"{o:.2f} m", f"{(o - r) / r * 100:+.1f} %") for k, r, o in json.load(open(os.path.join(B, "measured_car.json")))], ("Size", "Real", "Ours", "Difference"))
+    body = f"""<section class="d" id="d2"><label class="h"><input type="checkbox" value="2" data-id="car carrier"><h2>1 · Car carrier, 200 m and 148 m</h2></label>
+<p>New. Tick the box if she is good, or write what gives her away. She goes into the app without waiting for your answer; what you write is mended afterwards.</p>
+<input type="text" data-n="2" placeholder="A remark on the car carrier (optional)" aria-label="A remark on the car carrier">
+<h3>At sea by day</h3>
+{pair(("car_bow.jpg", "Bow quarter", True), ("car_quarter.jpg", "Stern quarter, both ramps folded up", True))}{pair(("car_side.jpg", "Side"), ("car_above.jpg", "From above"))}
+<h3>At the quay, both ramps down</h3>
+<div class="one">{img("car_ramp_down.jpg", "The big ramp over her quarter lies on the quay, on its wires")}</div>
+{pair(("car_side_ramp.jpg", "The small ramp in her side"), ("car_scale.jpg", "The person is 1.75 m tall, the truck an ordinary tractor unit"))}{pair(("car_ropes.jpg", "Ropes at the bow, through their openings"), ("car_ropes_stern.jpg", "Stern from the water side"))}
+<h3>A look inside</h3>
+{pair(("car_car_deck.jpg", "Through the open door onto the car deck"), ("car_car_deck_in.jpg", "Between the cars"))}
+<h3>Close by</h3>
+{pair(("car_bridge.jpg", "Bridge over her whole beam"), ("car_bridge_dusk.jpg", "The bridge at dusk"))}{pair(("car_fans.jpg", "Top deck with the housings of the fans"), ("car_lifeboat.jpg", "Lifeboat on its slide"))}
+<h3>At dusk, and all in grey</h3>
+{pair(("car_dusk.jpg", "Ramps folded, at dusk"), ("car_grey.jpg", "Only the shape"))}
+<h3>Out of the water, and the small one</h3>
+{pair(("car_dry_bow.jpg", "Bow with its bulb"), ("car_small.jpg", "148 m"))}
+<p>Any length from 100 to 270 m. You choose: ramps up, down or none; full of cars, half full or empty; lifeboat; the line between her two paints; the large name. The cars inside are those of the car park for now; they become the new ones when those are ready.</p>
+<h3>How close she is to the real ones</h3>{c}<p>The width of the stern ramp is read from photos, not from a drawing: ours is {WIDE} m between its side beams.</p>
+<h3>Someone who did not build her looked at the pictures</h3>{CAR_REVIEW}</section>
+<section class="d"><h2>2 · What you asked for on the heavy transport ship</h2><ul>
+<li><b>Ropes:</b> every rope runs through the middle of its opening. A test measures it on both sides at eleven lengths.</li>
+<li><b>Deck crane:</b> new, and it can move now: its boom no longer lies under the wing of the bridge. A test lifts it and turns it all the way round.</li>
+<li><b>Lifeboat:</b> new, with hatches, windows, seats' fenders, propeller and davits.</li>
+<li><b>Bridge:</b> desks, screens, chairs and people behind the glass, lit from dusk.</li>
+<li><b>Towers and house:</b> no bare walls: pipes, ladders, lamps, stairs, louvres. The black strips under the bridge are gone.</li></ul>
+{pair(("deck_crane.jpg", "Deck crane, its boom free of the wing"), ("lifeboat.jpg", "Lifeboat"))}{pair(("ropes.jpg", "Ropes through their openings"), ("ropes_on.jpg", "The same from on board"))}{pair(("wheelhouse.jpg", "Inside of the bridge, day"), ("wheelhouse_dusk.jpg", "The same at dusk"))}{pair(("house_side.jpg", "House side"), ("tower.jpg", "Tower at the stern"))}
+</section>""" + body
+    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Big ships: the look, proven on two</title><meta name="claude:search" content="Pictures of an invented car carrier and heavy transport ship for approval: at sea, on the quay, with a load, at dusk, out of the water and in grey, with her measured sizes beside a real one. Tick the box if she is good enough or write a remark, then copy the answer line."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
+            '<header class="band top"><div class="in"><h1>Big ships: the look, proven on two</h1><p>The car carrier is new; below her what you asked for on the heavy transport ship. All pictures are made with the web machine’s processor; sea, sky and quay are only for these pictures. Click a picture to see it large.</p></div></header>'
             f'<main class="band"><div class="in">{body}</div></main><div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
             f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0890b"))}</script></body></html>\n')
     open(os.path.join(B, "index.html"), "w").write(page)

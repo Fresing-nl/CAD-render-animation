@@ -1,5 +1,5 @@
-"""What stands on a car carrier's top deck (task 0890b): the housings of the fans that blow the exhaust gas out of her car decks, in rows along both edges, the ways down, her funnel, a small
-crane; and the cars and louvres that are repeated inside and on her side."""
+"""What stands on a car carrier's top deck (task 0890b): the housings of the fans that blow the exhaust gas out of her car decks, in rows along both edges, the ways down, her funnel;
+and the cars and louvres that are repeated inside and on her side."""
 import numpy as np
 
 from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
@@ -113,11 +113,24 @@ def _top(v):
     parts.append(PL.slab("CABLE TRAY", "steel", -l + .4, l - .6, .25, .65, .30, .36, 0))
     many += [("deck_cover", {}, [(x, y, 0, 0.0) for x in np.arange(-l + 4, l - 3, 11.0) for y in (-.62 * w, .62 * w)])]
     for x in np.arange(-l + 8, l - 5, 24.0):
-        parts.append(PL.tube("LAMP POST", "upper", [(x, 1.4, 0), (x, 1.4, 5.0)], .07, 8))
+        parts.append(PL.tube("LAMP POST", "upper", [(x, 1.4, 0), (x, 1.4, 5.25)], .07, 8))
         lamps.append(F.flood(parts, f"flood.top.{len(lamps) + 1}", (x, 1.4, 5.2), (0, 0, -1.0), .5, .35))
         for y in (-1, 1):
             parts += [PL.cyl("FIRE HYDRANT", "red", (x + 3, y * .55 * w, 0), (x + 3, y * .55 * w, .9), .07, 8), PL.rbox("HOSE BOX", "red", (.8, .35, .7), (x + 3.8, y * .55 * w, .55), .03, 1)]
-    q = [(-l + 1, l - 1, s * (.52 * w) - .05, s * (.52 * w) + .05) for s in (-1, 1)]
+    q = [(-l + 1, l - 1, s * (.42 * w + 1.8) - .05, s * (.42 * w + 1.8) + .05) for s in (-1, 1)]
+    # rails along the edge where no fan stands, rafts on their cradles, a few tall ventilators and an aerial: no two stretches alike
+    for s in (1, -1):
+        at = sorted(x for x, y, _a, _k in rows if y * s > 0)
+        for a, b in zip([-l - v.fan / 2, *at], [*at, l + v.fan / 2]):
+            if b - a > v.fan + 1.2:
+                many += K.guard([(a + v.fan / 2 + .1, s * (w - .22), 0), (b - v.fan / 2 - .1, s * (w - .22), 0)])
+        for x in (-.55 * l, .30 * l):
+            for d in (-.9, .9):
+                parts += F.raft((x + s * 3 + d, s * .26 * w, .45), 90)
+                parts.append(PL.slab("RAFT CRADLE", "gear", x + s * 3 + d - .3, x + s * 3 + d + .3, s * .26 * w - .5, s * .26 * w + .5, 0, .16, 0))
+        for x, h in ((-.78 * l, 1.5), (-.12 * l, 1.85), (.62 * l, 1.25)):
+            parts += F.vent((x, s * .66 * w, 0), h, .34, 0, "upper")
+    parts += [PL.cyl("WHIP AERIAL", "upper", (.44 * l, 2.6, 0), (.44 * l, 2.6, 9.0), .06, 8, r2=.02), PL.slab("AERIAL FOOT", "gear", .44 * l - .3, .44 * l + .3, 2.3, 2.9, 0, .3, .02)]
     parts += [PL.slab("WALK LINE", "mark", a, b, c, d, .004, .008, 0) for a, b, c, d in q]
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather(many)))
 
@@ -160,18 +173,12 @@ def _casing(v):
     return PL.trimmed(Model(S._joined(parts), logo=[((x0, s * (fw + .02), foot + .34 * (h - foot)), (0, s, 0), 1.3 * fl, .34 * (h - foot)) for s in (1, -1)], many=K.gather([q for q in many if q[2]])))
 
 
-def _stores_crane(v):
-    from ..ship_crane import folding
-    parts, moves = folding((0, 0, 0), 2.4, v.reach, jib=1.8, r=.45)
-    return PL.trimmed(Model(parts, moves=moves))
-
-
 FANS = Field("fans", "Fan housings", (Option("both", "Along both edges"), Option("one", "Along one edge"), Option("none", "None")), True, G)
 MODULES = (
-    Deck("car_top", "Fan housings and ways down", _top, asks=("bed", "wide"), weight=0, least=14, centred=True, whole=True, ships=(100, 280), size=lambda v: (v.bed, v.wide, .5), rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, 0, max(v.fan_high + .3, 2.7)), (-v.bed / 2, v.bed / 2, 1.0, 1.8, 0, 5.4)),
+    Deck("car_top", "Fan housings and ways down", _top, asks=("bed", "wide"), weight=0, least=14, centred=True, whole=True, ships=(100, 280), size=lambda v: (v.bed, v.wide, .5), rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, 0, max(v.fan_high + .3, 2.7)), (-v.bed / 2, v.bed / 2, 1.0, 1.8, 0, 5.4), (.22 * v.bed - .3, .22 * v.bed + .3, 2.3, 2.9, 0, 9.1)),
          floor=lambda v: None, posts=lambda v: (), mass=lambda v: .05 * v.bed * v.wide, fields=(FANS, Number("fan", "Breadth of a housing", 1.4, 4, .1, "m", True, G), Number("fan_high", "Height of a housing", 1.2, 4, .1, "m", True, G)),
          auto={"fan": lambda f: float(np.clip(.013 * f["length"], 1.8, 3.2)), "fan_high": lambda f: float(np.clip(.0125 * f["length"], 1.7, 2.9))}),
-    Thing("car_casing", "Funnel at the edge of the top deck", _casing, where="edge", most=2, likes=.06, ships=(90, 290), weight=0, size=lambda v: (v.long, v.wide, v.high), rooms=lambda v: ((-v.long / 2 - .1, v.long / 2 + .4, -v.wide / 2, v.wide / 2, 0, v.high + 1.7),),
+    Thing("car_casing", "Funnel at the edge of the top deck", _casing, normal=1.1, where="edge", most=2, likes=.06, ships=(90, 290), weight=0, size=lambda v: (v.long, v.wide, v.high), rooms=lambda v: ((-v.long / 2 - .1, v.long / 2 + .4, -v.wide / 2, v.wide / 2, 0, v.high + 1.7),),
           mass=lambda v: .10 * v.long * v.wide * v.high, far="funnel", fields=(SIDE, X, Number("long", "Length", 5, 16, .1, "m", True, G), Number("wide", "Breadth", 3, 9, .1, "m", True, G), Number("high", "Height", 4, 16, .1, "m", True, G)),
           auto={"long": lambda f: float(np.clip(.050 * f["length"], 6, 12)), "wide": lambda f: float(np.clip(.15 * f["beam"], 3.6, 6)), "high": lambda f: float(np.clip(.042 * f["length"], 5.5, 10))}),
     Unit("fan_box", "Fan housing", _fan_box, fields=(Number("wide", "Breadth", 1, 5, .05), Number("high", "Height", 1, 5, .05), Field("kind", "Kind", (Option("louvre", "Louvres"), Option("drum", "Drum")))), size=lambda v: (2.6, v.wide, v.high)),

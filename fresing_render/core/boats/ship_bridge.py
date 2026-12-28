@@ -89,7 +89,8 @@ def room(x0, x1, hf, hb, z, h, many, sill=.92, lean=.6) -> list:
     y = wide / 2 + gap
     while y + 1.5 < hf - .3:
         e = min(hf - .3, y + 3.2)
-        blocks += [(y, e), (-e, -y)]
+        if hf < 9 or y < 5 or e > hf - 3.6:                             # (a bridge as broad as a big ship: in the middle and at both ends)
+            blocks += [(y, e), (-e, -y)]
         y = e + gap
     for a, b in blocks:
         out += console(xf, a, b, z)

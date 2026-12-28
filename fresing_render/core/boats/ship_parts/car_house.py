@@ -13,7 +13,7 @@ STEP, DEEP = 1.15, 8.4                                                   # how h
 
 def _bridge_at(v) -> tuple:
     """(back, front, half its breadth, half the breadth of its flat front, its floor)"""
-    l, b = v.long / 2, v.beam / 2 + .95
+    l, b = v.long / 2, v.beam / 2 + 1.7
     return l - 1.9 - DEEP, l - 1.9, b, b - 1.7, STEP + .06
 
 
@@ -25,6 +25,8 @@ def _cabins(v, parts, many):
     """The low row of cabins: windows and doors, what hangs on its walls, its roof with rails and the housings of the air plant."""
     x0, x1, _b, _hf, _t = _bridge_at(v)
     l, w, h = v.long / 2, v.wide / 2, int(v.floors) * H.FLOOR + .1
+    if x0 + l < 2.4:                                                    # (a short ship's crew lives under the bridge)
+        return
     W = S.Walls([(-l, -w), (x0, -w), (x0, w), (-l, w)], 0, h - .08)
     size = (.85, .80) if v.panes == "large" else ()
     for i in range(4):
@@ -73,7 +75,7 @@ def _make(v):
         parts.append(PL.slab("LAMP ARM", "upper", at_[0] - .3, at_[0] + .3, *sorted((s * (b - .05), s * (b + .40))), at_[2] - .22, at_[2] - .16, 0))
         if not K.light():
             for x in np.linspace(x0 + .8, x1 - .85 * cut - .6, 4):      # a drip edge, a lamp that shines down her side, steps to the wing door
-                parts.append(PL.slab("WING BEAM", "upper", x - .04, x + .04, *sorted((s * (b - 1.0), s * (b + .06))), t - .40, t - .14, 0))
+                parts.append(PL.slab("WING BEAM", "upper", x - .04, x + .04, *sorted((s * (v.beam / 2 - .3), s * (b + .06))), t - .40, t - .14, 0))
             parts += [PL.slab("DOOR STEP", "gear", x0 - .02 - .30 * (3 - i), x0 + .3 - .30 * (3 - i), *sorted((s * (v.wide / 2 + 1.0), s * (v.wide / 2 + 2.0))), .24 * i, .24 * i + .06, 0) for i in range(1, 3)]
     # her front, seen from the bow: a deck to wash the panes from, with its rail
     parts += S.deck_plate([(x1 - .2, -hf), (x1 + 1.35, -hf * .97), (x1 + 1.35, hf * .97), (x1 - .2, hf)], t - .10, .10)
@@ -88,7 +90,7 @@ def _rooms(v):
     x0, x1, b, hf, t = _bridge_at(v)
     l, w, h = v.long / 2, v.wide / 2, int(v.floors) * H.FLOOR
     top = _high(v)
-    return ((-l - .5, x0, -w - .35, w + .35, 0, h + 2.2), (x0 - .75, x1 + 1.5, -v.beam / 2, v.beam / 2, 0, top), (x0 - 1.0, x1 + 2.15, -b - 1.8, b + 1.8, 1.02, top + .02), (x1 - 1.45, x1 + 1.0, -b, b, 1.02, top + 1.8), (x0 - 1.0, x0, w, v.beam / 2, 0, 1.0))
+    return ((-l - .5, x0, -w - .35, w + .35, 0, h + 2.2), (x0 - .75, x1 + 1.5, -v.beam / 2, v.beam / 2, 0, top), (x0 - 1.3, x1 + 2.15, -b - 1.8, b + 1.8, 1.02, top + .02), (x1 - 1.45, x1 + 1.0, -b, b, 1.02, top + 1.8), (x0 - 1.0, x0, w, v.beam / 2, 0, 1.0))
 
 
 MODULE = House("car_bridge", "Bridge across her whole beam, cabins behind", _make, normal=1.7, places=("fore",), ships=(100, 270), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, _high(v)),

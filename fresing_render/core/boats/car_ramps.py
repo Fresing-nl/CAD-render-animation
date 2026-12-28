@@ -18,6 +18,7 @@ from .model import Move
 
 E = np.array
 LEAN = 84.0                                                             # how steep the big ramp stands when it is folded: it leans out a little, between its two arms
+NICHE = 2.2                                                             # how deep the place is that the big ramp folds up into
 KERB = .34                                                              # how far a leaf's side beams stand over what one drives on
 
 
@@ -60,9 +61,10 @@ class Corner:
     def angles(self):
         """(first leaf, the bend to the second) in degrees when it is down: the first nearly level, the others go down to the quay at 7 degrees at most where that can be."""
         l1, l2, l3 = self.leaves()
-        z = min(max(self.z - .02 * l1, self.quay + .09 * (l2 + l3)), self.quay + .125 * (l2 + l3))
+        low = self.quay + max(.09 * (l2 + l3), .052 * l1 + .48)             # (the hinge between them hangs under the plates: it stays off the quay)
+        z = min(max(self.z - .02 * l1, low), max(low, self.quay + .125 * (l2 + l3)))
         a = math.asin(np.clip((z - self.z) / l1, -.4, .4))
-        b = -math.asin(np.clip((z - self.quay - .10) / (l2 + l3), 0, .4))
+        b = -math.asin(np.clip((z - self.quay - .24) / (l2 + l3), 0, .4))
         return math.degrees(a), math.degrees(b - a)
 
     def reach(self):
@@ -81,7 +83,7 @@ class Slot:
     quay: float
 
     def angle(self):
-        return -math.degrees(math.asin(np.clip((self.z - self.quay - .08) / self.long, -.35, .35)))
+        return -math.degrees(math.asin(np.clip((self.z - self.quay - .22) / self.long, -.35, .35)))
 
 
 # ------------------------------------------------------------------------------------------------- a leaf
@@ -98,7 +100,7 @@ def _girder(name, mat, l, z0, z1, a, b, y, t, node):
     return part(name, mat, V, T, 25, node=node)
 
 
-def leaf(l, w, d0, d1, node, mat="casing", foot=False) -> list:
+def leaf(l, w, d0, d1, node, mat="casing", foot=False, flaps=0.0) -> list:
     """One leaf: the plate one drives on with its grips, two high side beams, beams under it both ways."""
     out = [PL.slab("RAMP PLATE", "grit", .02, l - .02, -w / 2 + .1, w / 2 - .1, -.07, 0, 0, node)]
     kerb = KERB if not foot else .12
@@ -116,18 +118,18 @@ def leaf(l, w, d0, d1, node, mat="casing", foot=False) -> list:
             q = s * (w / 2 - .12)
             V = E([(0, q - .26, -d0), (l, q - .26, -d1), (l, q + .26, -d1), (0, q + .26, -d0)])
             out.append(part("RAMP FLANGE", mat, *arrays(m3.Manifold.hull_points([tuple(p) for p in np.concatenate([V, V - [0, 0, .05]])])), 25, node=node))
-    else:                                                               # flaps that lie on whatever the quay is like
-        n = 5
+    if foot or flaps:                                                   # flaps that lie on whatever the quay is like
+        n = 5 if foot else 3
         for i in range(n):
             y = (i + .5) / n * (w - .5) - (w - .5) / 2
-            out.append(PL.slab("RAMP FLAP", "winch", l - .1, l + 1.0, y - (w - .5) / n / 2 + .04, y + (w - .5) / n / 2 - .04, -.09, -.03, .01, node))
+            out.append(PL.slab("RAMP FLAP", "winch", l - .1, l + (flaps or 1.0), y - (w - .5) / n / 2 + .04, y + (w - .5) / n / 2 - .04, -.09, -.03, .01, node))
     if not PL.plain():                                                  # grips across the two lanes, worn plates between
         P = []
         for x in np.arange(.35, l - .2, .42):
             for s in (-1, 1):
                 P.append(m3.Manifold.cube([.06, w / 2 - .55, .022]).translate([x, .22 if s > 0 else -w / 2 + .33, -.002]))
         V, T = arrays(m3.Manifold.batch_boolean(P, m3.OpType.Add))
-        out.append(part("RAMP GRIP", "winch", V, T, 20, node=node))
+        out.append(part("RAMP GRIP", "grit", V, T, 20, node=node))
     # stripes at both ends of its side beams
     h = .5
     for s in (-1, 1):
@@ -163,6 +165,8 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
     R, O = C.frame, C.mid
     poly = [O + C.across * s * (C.face / 2 + (.0 if s < 0 else .0)) + C.out * d for s, d in ((-1, 0), (1, 0), (1, 30), (-1, 30))]
     M = M - m3.CrossSection([ccw([tuple(p[:2]) for p in poly])]).extrude(C.top - C.low + 20).translate([0, 0, C.low])
+    half = C.wide / 2 + 1.9                                             # the niche it folds up into, open to the sky
+    M = M - m3.CrossSection([ccw([tuple((O + C.across * y + C.out * d)[:2]) for y, d in ((-half, -NICHE), (half, -NICHE), (half, 1), (-half, 1))])]).extrude(C.top - C.z + 9).translate([0, 0, C.z + .22])
     l1, l2, l3 = C.leaves()
     w, d = C.wide, .052 * l1 + .10
     down = v.ramp == "down"
@@ -214,10 +218,19 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
                 out.append(_wire((-4.3 + .1, s * g - .1, wz + 1.25), (.12, s * g - .1, zt + .20)))
         out += [PL.slab("RAMP HEAD", "casing", -1.4, -.7, -g, g, C.top, C.top + .55, .04)]
         out += [PL.slab("DOOR HEAD", "casing", -.10, .42, -g + .3, g - .3, C.z + 5.3, C.z + 5.75, .03), PL.slab("SILL", "casing", -.10, .50, -w / 2 - .3, w / 2 + .3, C.z - .75, C.z - .20, .03)]
+        zs = np.arange(C.z + 6.6, C.top - .8, 2.4)                       # the niche's walls: frames both ways, a ladder with its landing on each side
+        out += [PL.slab("NICHE FRAME", "topside", -NICHE - .02, -NICHE + .34, -half + .02, half - .02, z - .05, z + .05, 0) for z in zs]
+        out += [PL.slab("NICHE FRAME", "topside", -NICHE - .02, -NICHE + .22, y - .04, y + .04, C.z + 5.8, C.top - .1, 0) for y in np.linspace(-half + .7, half - .7, 5 if PL.plain() else 9)]
+        out.append(PL.slab("NICHE HEAD", "casing", -NICHE - .02, -NICHE + .45, -half + .02, half - .02, C.z + 5.45, C.z + 5.8, .02))
+        for s in (-1, 1):
+            out += [PL.slab("NICHE FRAME", "topside", -NICHE, -.12, *sorted((s * (half + .02), s * (half - .26))), z - .05, z + .05, 0) for z in zs]
+            y, zl = s * (half - .34), float(zs[len(zs) // 2]) if len(zs) else C.top - 3
+            out += F.ladder((-1.05, y, C.z + .3), (-1.05, y, C.top + 1.0)) + [PL.slab("NICHE LANDING", "steel", -NICHE + .34, -.95, *sorted((s * (half - .02), s * (half - .95))), zl + .06, zl + .10, 0)]
+            many += K.guard([tuple(R @ E([x, q, C.top]) + O) for x, q in ((-NICHE - .2, s * (g - 1.9)), (-NICHE - .2, s * .4))]) if g > 3.2 else []
         for y in np.linspace(-w / 2 + .5, w / 2 - .5, 6):
             out.append(PL.slab("SILL BRACKET", "casing", -.05, .62, y - .03, y + .03, C.z - 1.35, C.z - .22, 0))
         if not down:                                                    # the door behind it, seen past the ramp's edges
-            out += [PL.slab("RAMP DOOR", "casing", -.02, .10, -w / 2 + .1, w / 2 - .1, C.z, C.z + 5.3, 0)] + [PL.slab("RAMP DOOR RIB", "casing", .08, .28, y - .04, y + .04, C.z + .1, C.z + 5.25, 0) for y in np.linspace(-w / 2 + .5, w / 2 - .5, 5 if PL.plain() else 9)]
+            out += [PL.slab("RAMP DOOR", "casing", -NICHE - .02, -NICHE + .10, -w / 2 + .1, w / 2 - .1, C.z, C.z + 5.3, 0)] + [PL.slab("RAMP DOOR RIB", "casing", -NICHE + .08, -NICHE + .28, y - .04, y + .04, C.z + .1, C.z + 5.25, 0) for y in np.linspace(-w / 2 + .5, w / 2 - .5, 5 if PL.plain() else 9)]
         for s in (-1, 1):
             at = tuple(R @ E([.2, s * (g - .1), zt - .9]) + O)
             aim = R @ E([.75, -s * .1, -.65])
@@ -256,8 +269,9 @@ def side(Q: Slot, v, M, parts, many, moves, lamps):
     w, d, down = Q.wide - .75, .62, v.side_ramp == "down"
     q = Q.angle() if down else 90.5
     H, R1 = E([-.98, 0, Q.z]), _turn(q)
-    out = _set(leaf(Q.long, w, d, .45 * d, "side_ramp", "white") + _hinge(w, "side_ramp", 4, .13), R1, H)
+    out = _set(leaf(Q.long, w, d, .10, "side_ramp", "upper", flaps=.55) + _hinge(w, "side_ramp", 4, .13), R1, H)
     if not K.light():
+        out.append(PL.slab("SILL PLATE", "winch", -deep, -.98 + .16, -w / 2 + .1, w / 2 - .1, Q.z + .03, Q.z + .07, 0))              # (over the hinge)
         n = max(3, round((Q.top - Q.low) / 2.2))
         for s in (-1, 1):                                               # its guides, brackets, a ladder in the corner
             out += [PL.slab("SLOT GUIDE", "gear", -.42, -.06, s * (Q.wide / 2 - .14) - .10, s * (Q.wide / 2 - .14) + .10, Q.low, Q.top, .02)]
@@ -312,13 +326,13 @@ def car_deck(f, C: Corner, Q: Slot, v, opens, z, parts, many) -> Room:
     if "ramp" in opens:
         x0, x1 = C.x + 1.0, C.x + min(.27 * f.length, 52.0)
         b = min(f.side(x, z + 1) for x in np.linspace(x0, x1, 9)) - .9
-        # the corner's cut, .8 m further in: walls keep a thickness
-        a, e = C.mid - C.out * .8 - C.across * 60, C.mid - C.out * .8 + C.across * 60
+        # the corner's cut and the niche, .7 m further in: walls keep a thickness
+        a, e = C.mid - C.out * (NICHE + .7) - C.across * 60, C.mid - C.out * (NICHE + .7) + C.across * 60
         c = m3.CrossSection([[(x0, -b), (x1, -b), (x1, b), (x0, b)]])
         cut = m3.CrossSection([ccw([tuple(p[:2]) for p in (a, e, e + C.out * 90, a + C.out * 90)])])
         zones.append(((c - cut).to_polygons()[0], x0, x1, b))
         O = C.mid
-        room.add([(O + C.across * s * (C.wide / 2 - .05) + C.out * d)[:2] for s, d in ((-1, -1.2), (1, -1.2), (1, 1.0), (-1, 1.0))], z - .03, z + 4.8)
+        room.add([(O + C.across * s * (C.wide / 2 - .05) + C.out * d)[:2] for s, d in ((-1, -NICHE - 1.1), (1, -NICHE - 1.1), (1, 1.0), (-1, 1.0))], z - .03, z + 4.8)
     if "side" in opens and not (zones and Q.x + 3 < zones[0][2]):
         x0, x1 = Q.x - 13, Q.x + 13
         b = min(f.side(x, z + 1) for x in (x0, x1)) - .9
@@ -332,7 +346,17 @@ def car_deck(f, C: Corner, Q: Slot, v, opens, z, parts, many) -> Room:
     return room
 
 
+def _in_the_way(C, Q, v, x, y, r=.45) -> bool:
+    """Would something ``r`` broad stand where the cars drive in: behind a doorway, as broad as it, 14 m deep?"""
+    if C is not None:
+        a, d = (E([x, y, 0]) - C.mid) @ C.across, _before(C, x, y)
+        if d < NICHE + 3.5 or d < 17.0 and abs(a) < C.wide / 2 + r:
+            return True
+    return v.side_ramp == "down" and abs(x - Q.x) < Q.wide / 2 + r and y < Q.y + 14.0
+
+
 def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
+    from .ship_parts import heavy_hull as H
     zc, P = z + HIGH, ccw(E(poly))
 
     def free(x, y, gap):
@@ -365,13 +389,13 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
     rows = [(s * .34 * b) for s in (-1, 1)]
     for y in rows:                                                      # pillars, striped at their feet, numbered
         for i, x in enumerate(np.arange(x1 - 4.0, x0 + 2, -9.6)):
-            if not free(x, y, 1.2) or (C is not None and _before(C, x, y) < 7.5):
+            if not free(x, y, 1.2) or _in_the_way(C, Q, v, x, y):
                 continue
             out.append(PL.slab("PILLAR", "lining", x - .20, x + .20, y - .20, y + .20, z, zc - .4, .03))
             out += [PL.slab("RAMP STRIPE", ("yellow", "black")[k % 2], x - .215, x + .215, y - .215, y + .215, z + .1 + .28 * k, z + .1 + .28 * (k + 1), 0) for k in range(5)]
             if not PL.plain():
-                out += F.letters(f"{i + 3}", .34, lambda a, h, x=x, y=y: ((x - .212, y - a, z + 2.0 + h), (-1, 0, 0)), name="PILLAR NUMBER")
-    pitch, lane, taken, dashes, tris = 4.95, 2.08, [], [], []
+                out += H.decal(lambda a, h, x=x, y=y: ((x - .20, y - a, z + 2.0 + h), (-1, 0, 0)), H.lettering(f"{i + 3}", .34)[0], name="PILLAR NUMBER")
+    pitch, lane, taken, dashes, tris = 5.10, 2.30, [], [], []
     n = int((2 * b - 1.6) / lane)
     for j in range(n):
         y = (j - (n - 1) / 2) * lane
@@ -385,9 +409,9 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
         for i, x in enumerate(np.arange(x1 - 3.0, x0 + 2, -pitch)):
             if v.cars == "none" or (v.cars == "half" and (y < 0 or i > 5)) or not free(x, y, 1.0) or not free(x - 2.4, y, .95) or not free(x + 2.3, y, .95):
                 continue
-            if C is not None and _before(C, x, y) < 13.0 and y < .45 * b:                                              # the way in stays open
+            if C is not None and _before(C, x, y) < 14.5 and y < .45 * b:                                              # the way in stays open
                 continue
-            if v.side_ramp == "down" and abs(x - Q.x) < Q.wide / 2 + 2.0:
+            if v.side_ramp == "down" and abs(x - Q.x) < Q.wide / 2 + 2.6:
                 continue
             taken.append((x, y))
     if dashes:

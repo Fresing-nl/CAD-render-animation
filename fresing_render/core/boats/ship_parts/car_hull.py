@@ -126,8 +126,8 @@ def corner(v) -> CR.Corner:
 def slot(v) -> CR.Slot:
     """The upright slot of the side ramp, starboard, 62 % of her length from the bow."""
     top = v.depth - v.draught
-    x = v.length / 2 - .62 * v.length
-    return CR.Slot(x, -v.beam / 2, 5.4, cardeck(v) - .15, 1.6, top - 2.2, min(.72 * (top - cardeck(v)), 18.0), v.quay)
+    x, long = v.length / 2 - .62 * v.length, min(.72 * (top - cardeck(v)), 18.0)
+    return CR.Slot(x, -v.beam / 2, 5.4, cardeck(v) - .15, 1.6, min(top - 1.4, cardeck(v) + long + 2.2), long, v.quay)
 
 
 def notch(v) -> tuple:
@@ -143,7 +143,7 @@ def _bow_places(f) -> list:
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
     out, n = [], max(4, round(s[-1] / 5.2))
     for i in range(n):
-        t = (i + .5) / n * s[-1]
+        t = (i + .5 + (.20, 0, -.20)[i % 3] * (n > 4)) / n * s[-1]              # (in threes, as the winches behind them stand)
         p, q = E([np.interp(t + d, s, L[:, 0]) for d in (-.4, .4)]), E([np.interp(t + d, s, L[:, 1]) for d in (-.4, .4)])
         d = E([p[1] - p[0], q[1] - q[0], 0.0])
         d /= np.linalg.norm(d)
@@ -212,12 +212,14 @@ def _place(f, M, parts, c, d, n, wide, high, both, inner=.72):
     if s < 0:
         R[:, 0] = -R[:, 0]
     hole = E(rounded([(-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)], .22, 1 if PL.plain() else 4))
+    back = _under(f, c - E([0, 0, high / 2 + .4]), n) + .25                    # (through to the room: her plates slope away under the opening)
     A = np.concatenate([R, (c - n * .30)[:, None]], 1)
     zs, xs = (-high / 2 - .38, high / 2 + inner - .38), (-(wide + 1.1) / 2, 0.0, (wide + 1.1) / 2)
     deep = max(DEEP, _under(f, c - E([0, 0, .8]), n) + 1.35)
     P = [c + R[:, 0] * x + R[:, 1] * z for x in xs for z in zs]
     room = m3.Manifold.hull_points([tuple(p - n * d) for p in P for d in (deep, max(.22, _under(f, p, n) + .20))])
-    cut = m3.CrossSection([ccw(hole)]).extrude(1.6).transform(A) + room
+    A[:, 3] -= n * back
+    cut = m3.CrossSection([ccw(hole)]).extrude(1.6 + back).transform(A) + room
     got = [PL.tube("CHOCK", "topside", c + hole[:, :1] * R[:, 0] + hole[:, 1:] * R[:, 1] + n * .02, .075, 5 if PL.plain() else 8, closed=True)]
     x, y, z, h, r = _post(f, c, n, d, 0.0)
     got.append(PL.cyl("MOORING POST", "gear", (x, y, z - .05), (x, y, z + h), r, 14, bevel=.03))
@@ -321,7 +323,7 @@ def _side_vents(f, v, many, line):
 # ------------------------------------------------------------------------------------------------- the whole
 def _paint_line(f, v):
     """Where the dark paint ends: under the knuckle at the bow, sweeping down to a line along her side, up again at the stern [(x, z)]."""
-    top, k, L = f.deck(f.stern), f.hk - f.draught, f.length
+    top, k, L = f.deck(f.stern), f.hk - f.draught + .050 * f.beam, f.length                # (the dark paint reaches a little over the knuckle)
     if v.line == "straight":
         return [(f.stern - 9, k), (f.bow + 9, k)]
     low = .36 * top
@@ -334,13 +336,13 @@ def _paint_line(f, v):
 def _make(v):
     f, k = form(v), H.growth(v)
     M = f.solid((v.pick(76, 30, 12), v.pick(170, 64, 30)))
-    M, parts = _tunnels(f, v, M)
+    M, parts = _tunnels(f, v, M, float(f.front(f.draught)) - .082 * f.length)
     whole = arrays(M)
     many, moves, lamps = [], {}, []
     for b in v.holes:
         M = M - m3.Manifold.cube([b[1] - b[0], b[3] - b[2], b[5] - b[4]]).translate([b[0], b[2], b[4]])
     kk = f.hk - f.draught
-    M, got = H._anchors(f, v, M, .92 * k, at=(float(f.front(f.draught + .52 * kk)) - .040 * f.length, .52 * kk))
+    M, got = H._anchors(f, v, M, 1.25 * k, at=(float(f.front(f.draught + .52 * kk)) - .040 * f.length, .52 * kk))
     parts += got
     M = _low_doors(f, v, M, parts, many)
     if v.boat == "slide":
@@ -469,7 +471,7 @@ def _signs(f, v, whole, k) -> list:
     y = min(y, notch(v)[0] * .5 + .5) if v.boat == "slide" else y
     z = cardeck(v) + 2.7
     for g in (1.0, .8, .6, .45):
-        a, b = F.letters(v.name, 1.0 * k * g, F.on_stern(tree, y, z), name="NAME"), F.letters(v.port, .55 * k * g, F.on_stern(tree, y, z - 1.25 * k * g), name="NAME")
+        a, b = H._name(v.name, [(1.0 * k * g, F.on_stern(tree, y, z))]), H._name(v.port, [(.60 * k * g, F.on_stern(tree, y, z - 1.25 * k * g))])
         if a and b:
             return out + a + b
     return out
@@ -478,6 +480,8 @@ def _signs(f, v, whole, k) -> list:
 def _big(text, h, x, s, y, z) -> list:
     """Her name along her flat side in the ship's own colour: one plate, not cut into cells."""
     shape, _w = H.lettering(text, h, .19)
+    q, n = .085 * h, 10 if PL.plain() else 24                             # its corners round, as a painter's letters are
+    shape = shape.offset(-q, m3.JoinType.Miter).offset(2 * q, m3.JoinType.Round, circular_segments=n).offset(-q, m3.JoinType.Round, circular_segments=n)
     got = H.decal(lambda a, b: ((x - s * a, s * y, z + b), (0, s, 0)), shape, "topside", "BIG NAME", .012)
     return got
 
@@ -519,6 +523,6 @@ def _extent(v):
     return x0 - .3, v.length / 2, y + .5, top + 5.5, v.draught
 
 
-MODULE = Hull("carrier", "Car carrier's hull", _make, fine=1.75, normal=1.9, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=lambda v: Carrier(_numbers(v)), fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
+MODULE = Hull("carrier", "Car carrier's hull", _make, fine=1.75, normal=2.4, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=lambda v: Carrier(_numbers(v)), fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
               auto={**ONE.auto, "full": lambda f: .60, "middle": lambda f: .20, "tunnels": lambda f: 1, "fore": lambda f: .305 * f["length"], "fore_high": lambda f: .018 * f["length"], "sheer": lambda f: 0,
                     "aft": lambda f: 0, "aft_high": lambda f: 0, "cars_at": lambda f: round(f["draught"] + .025 * f["length"], 2), "quay": lambda f: round(max(1.6, .025 * f["length"] - 1.9), 1)})

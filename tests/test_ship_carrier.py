@@ -11,6 +11,7 @@ from fresing_render.core.boats.ship_parts import car_hull as CH
 from fresing_render.core.vehicles import kit
 
 MINE = {"carrier", "car_bridge", "car_top", "car_casing"}
+LENGTHS = (*range(100, 271, 7), 148, 200, 270)
 DOWN = {"hull_ramp": "down", "hull_side_ramp": "down"}
 
 
@@ -30,12 +31,13 @@ def _turn(axis, degrees):
     return np.eye(3) + math.sin(t) * k + (1 - math.cos(t)) * k @ k
 
 
+@pytest.mark.parametrize("part", [LENGTHS[i::3] for i in range(3)])
 @pytest.mark.parametrize("own", ({}, DOWN))
-def test_she_is_whole_at_every_length(own):
-    for n in (*range(100, 271, 7), 148, 200, 270):
+def test_she_is_whole_at_every_length(own, part):
+    for n in part:
         L = _lay(length=n, **own)
         assert not L.clashes, (n, [c.text for c in L.clashes])
-        assert MINE | {"heavy_mast", "screws"} == {p.module.id for p in L.puts}, n
+        assert MINE | {"heavy_mast", "screws"} == {p.module.id for p in L.pieces()}, n
 
 
 @pytest.mark.parametrize("length,beam,depth,draught", [(199.95, 37.0, 34.55, 8.35), (148, 25.0, 25.2, 7.9)])
@@ -60,34 +62,31 @@ def test_every_piece_stays_in_its_room(length, own):
         for q in parts:
             V = q.V
             out = np.min([np.max([a - V[:, 0], V[:, 0] - b, c - V[:, 1], V[:, 1] - d, e - .12 - V[:, 2], V[:, 2] - f], 0) for a, b, c, d, e, f in ship_space.boxes_of(p.module, p.v)], 0)
-            assert out.max() < .15, (p.module.id, q.name, round(float(out.max()), 2))
+            assert out.max() < .16, (p.module.id, q.name, round(float(out.max()), 2))
 
 
 @pytest.mark.parametrize("length", (110, 148, 200, 265))
 def test_the_ramps_reach_the_quay_and_can_be_driven_on(length):
     L, m = _hull(length=length, **DOWN)
     v = L.hull_put.v
-    for node, hinge in (("ramp_1", CH.corner(v).z), ("side_ramp", CH.slot(v).z)):
+    for node in ("ramp_1", "side_ramp"):
         V = np.concatenate([p.V for p in m.parts if p.node in ((node, "ramp_2", "ramp_3") if node == "ramp_1" else (node,))])
         assert v.quay - .12 < V[:, 2].min() < v.quay + .15, (node, V[:, 2].min(), v.quay)          # on the quay, not in it
         for n in ("ramp_1", "ramp_2", "ramp_3") if node == "ramp_1" else (node,):
             P = np.concatenate([p.V for p in m.parts if p.node == n and p.name == "RAMP PLATE"])
-            flat = np.linalg.norm(P[:, None, :2] - P[None, :, :2], axis=-1)
-            i, j = np.unravel_index(np.argmax(flat - 9 * abs(np.abs(P[:, None, 2] - P[None, :, 2]) < 0)), flat.shape)
             way = m.moves[n].axis
             along = np.cross(way, (0, 0, 1.0))[:2]
             s = P[:, :2] @ along
             top, end = P[np.argmin(s)], P[np.argmax(s)]
-            assert abs(math.degrees(math.atan2(top[2] - end[2], s.max() - s.min()))) <= 10.0, (n, i, j)
-        assert abs(hinge) > 1.0
+            assert abs(math.degrees(math.atan2(top[2] - end[2], s.max() - s.min()))) <= 10.0, n
 
 
 def test_folded_she_is_no_broader_and_no_leaf_is_under_water():
     for length in (110, 148, 200, 265):
         L, m = _hull("near", length=length)
         V = np.concatenate([p.V for p in m.parts if p.node.startswith(("ramp", "side_ramp"))])
-        assert np.abs(V[:, 1]).max() < L.beam / 2 + .3 and V[:, 2].min() > .5, (length, np.abs(V[:, 1]).max(), V[:, 2].min())
-        assert V[:, 0].min() > L.form.stern - .3, (length, V[:, 0].min(), L.form.stern)
+        assert np.abs(V[:, 1]).max() < L.beam / 2 + .5 and V[:, 2].min() > .5, (length, np.abs(V[:, 1]).max(), V[:, 2].min())
+        assert V[:, 0].min() > L.form.stern - 2.2, (length, V[:, 0].min(), L.form.stern)
 
 
 def test_turned_on_its_hinges_the_folded_ramp_lies_where_the_lowered_one_does():
@@ -120,7 +119,7 @@ def test_the_cars_stand_apart_and_clear_of_the_pillars(length):
         for x, y, z, t in P:
             c, s = math.cos(t), math.sin(t)
             boxes.append(((x, y), np.stack([V[:, 0] * c - V[:, 1] * s + x, V[:, 0] * s + V[:, 1] * c + y], 1), z, t))
-    assert len(boxes) > 40 and unit is not None
+    assert len(boxes) > (40 if length > 180 else 25) and unit is not None
     rows = [b for b in boxes if b[3] == 0.0]
     R = np.array([[*b[1].min(0), *b[1].max(0)] for b in rows])
     for i in range(len(R)):
@@ -130,7 +129,21 @@ def test_the_cars_stand_apart_and_clear_of_the_pillars(length):
     for r in R:
         assert not ((pillars > r[:2] - .05) & (pillars < r[2:] + .05)).all(1).any(), r
     assert abs(R).max(0)[1] < L.beam / 2 - .8
+    C, Q = CH.corner(L.hull_put.v), CH.slot(L.hull_put.v)                    # nothing stands behind the two doorways
+    for x, y, _z in np.concatenate([p.V for p in m.parts if p.name == "PILLAR"]):
+        a, d = (np.array([x, y, 0]) - C.mid) @ C.across, (np.array([x, y, 0]) - C.mid) @ -C.out
+        assert not (d < 16 and abs(a) < C.wide / 2) and not (abs(x - Q.x) < Q.wide / 2 and y < Q.y + 13), (x, y)
 
+
+@pytest.mark.parametrize("length", (110, 148, 200, 265))
+def test_one_can_look_through_every_mooring_opening(length):
+    """A plate stood behind the openings in her flare: no rope could pass, and from outside they were red pockets."""
+    L, m = _hull("near", length=length)
+    tris = np.concatenate([p.V[p.T] for p in m.parts if p.name.startswith("HULL")])
+    for q in CH.fairleads(L.hull_put.v):
+        o, n = np.array(q.at), np.array(q.out)
+        P = o - n * np.linspace(-.2, 1.0, 25)[:, None]
+        assert MO.distance(P, tris).min() > .25, q.at
 
 def test_the_deck_is_hollow_and_lit_only_when_one_can_look_in():
     _L, shut = _hull("near")

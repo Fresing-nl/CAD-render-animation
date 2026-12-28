@@ -135,7 +135,7 @@ def fill(b, key: str, out) -> None:
     h = b.m("ADD", b.m("MULTIPLY", b.m("MULTIPLY", sag, deep), -1.0), b.m("ADD", b.m("MULTIPLY", seams, .007), b.m("MULTIPLY", _noise(b, rest, .42, 2.0), .040)))
     normal = _bump(b, h, 1.0, 1.0)
     rough = {"shell": .52, "casing": .50}.get(key, .40)
-    col = _mix(b, .5, col, b.v("SCALE", col, scale=b.m("ADD", .80, b.m("MULTIPLY", each, .40))))                      # no two plates dried alike
+    col = _mix(b, .5, col, b.v("SCALE", col, scale=b.m("ADD", .90, b.m("MULTIPLY", each, .20)) if hull and not waterline else b.m("ADD", .80, b.m("MULTIPLY", each, .40))))                      # no two plates dried alike
     streak = _noise(b, b.v("MULTIPLY", rest, (1.9, 1.9, .085)), 1.0, 5.0, .66)
     if key == "shell":
         edge = b.m("ADD", z, b.m("MULTIPLY", b.m("SUBTRACT", fine, .5), .02))
@@ -162,7 +162,7 @@ def fill(b, key: str, out) -> None:
     spots = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", fine, .5), b.m("ADD", b.m("MULTIPLY", mid, .5), b.m("MULTIPLY", seams, .06))), .625, .660), b.m("MULTIPLY", wear, 1.4, clamp=True))
     rust = b.m("MAXIMUM", b.m("MULTIPLY", from_seam, .62), spots)
     col = _mix(b, b.m("MULTIPLY", rust, .85), col, _mix(b, fine, *RUST))
-    col = _mix(b, b.m("MULTIPLY", seams, .50), col, b.v("SCALE", col, scale=.45))
+    col = _mix(b, b.m("MULTIPLY", seams, .26 if hull and not waterline else .50), col, b.v("SCALE", col, scale=.45))
     link(_surface(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)), 0.0, .10 if key == "shell" else .22, normal), out)
 
 
