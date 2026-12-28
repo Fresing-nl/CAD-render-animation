@@ -35,6 +35,9 @@ row.slot_hold = soil.hold_for(scene, row, guide)      # m from the digging part'
 
 - **The cable guide is not ticked.** Ticked as an ordinary digging part it stands in the slot and would shovel it out: it is refused, with the
   reason and the metres for "Stays open".
+- **The chain runs only when a step runs it:** `ops_tracks.add_motor_step(scene, item)`, then its `start` and `duration`. The side that digs has to
+  carry the soil up: `item.reverse = True` when it goes down there (the teeth lean with it; before `tick_chain`). Build warns when a digging chain
+  stands still, or runs so nearly whole links a picture that it seems to (`chain_make.after_build`).
 - A boom that slides out: nothing to do, the slot follows its length.
 - Other code reads the ground as before: `soil.height_at`, `soil.dug`; what lies under it, also where the slot is shut again:
   `soil.run_of(scene).sim.f.profile(x + h, y + h)` with `h` = half a cell (`run.shift()`), heights less `f.z0`.
