@@ -73,7 +73,10 @@ def test_the_whole_line_goes_through_and_ends_in_a_pit(run):
     assert w.inland == "END" and w.pit is not None and w.pit.deep == pytest.approx(2.2, abs=0.1)
     names = [q.name for q in w.route.sections]
     assert R.UP in names and names[-1] == R.OFF
-    assert w.run.gaps[0].cable < 8.0                       # the tool stays up until the guide stands over the corner: no loop of cable
+    assert 8.0 < w.run.gaps[0].cable < 10.0                # so much lies open that the bow at the turn is as wide as they take, no more
+    up = next(q for q in w.route.sections if q.name == R.UP)
+    assert up.eases and up.start < 189.4 - 15.0            # the tool comes up as it drives, before the corner
+    assert not [f for f in w.run.findings if f.kind == "undug" and f.s > 100.0]        # … and in again: the guide has its slot
 
 
 def test_a_bend_that_is_too_tight_is_said_and_rounded_or_lifted(run):

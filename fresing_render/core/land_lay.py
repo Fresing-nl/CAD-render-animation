@@ -55,7 +55,7 @@ SETTLE = 24                     # … from a mouth beside its line to where the 
 BOW = 40                        # … along the bow of a machine that turned on the spot
 SAG = 14                        # points between the last wheel and the guide, where a loose end hangs down …
 STIFF = 1200.0                  # … as a beam of its own weight: its stiffness by its weight a metre is this x its thickness² (m³)
-WIDER = 1.2                     # … that bow is this much wider than the tightest they take
+WIDER = 1.3                     # … that bow is this much wider than the tightest they take
 FLAT = 0.6                      # … and begins so many bend radii past where the slot ends: until there a stiff cable still comes up
 OPEN = 0.06                     # m: a mouth no deeper than this lays the cables on the open ground
 EASE = 6                        # … where a straight eases into a groove (``paths.solve``)
@@ -498,6 +498,14 @@ def _swings(way: _Way, depth, h, bend: float) -> list:
         lies = float(way.u[a - 1] - (way.u[deep[-1]] if len(deep) else 0.0))
         out.append((a, int(b) - 1, max(lies - FLAT * bend, 0.0)))
     return out
+
+
+def _bridged(z, m, r: float):
+    """Heights ``z`` (k, n) at the metres ``m`` of lines that lie on them: carried over the creases of the ground with bends of ``r`` and wider,
+    never lower than they were. (Wheel ruts in the open bow bent a cable to 1.5 m.)"""
+    arch = (m[:, :, None] - m[:, None, :]) ** 2 / (2.0 * r)
+    up = (((z[:, None] - arch).max(axis=2))[:, None] - arch).max(axis=2)            # round over what stands out, then …
+    return (up[:, None] + arch).min(axis=2)                                         # … through what lies low
 
 
 def _bows(base, s, t, s0: float, room: float, to, heads, r: float):
@@ -1131,6 +1139,7 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
                 m = np.concatenate([np.zeros((len(f), 1)), np.cumsum(np.linalg.norm(np.diff(p, axis=1), axis=2), axis=1)], axis=1)
                 z += (_base_at(base, float(np.interp(s1, s_, n_)))[2] - z[:, :1]) * (1.0 - _smooth(m / (0.5 * m[:, -1:])))     # (it may still come
                 #                                                                                                       up out of the slot there)
+                z += (_bridged(z, m, 3.0 * bend) - z) * _smooth(m / 0.6)
                 for i, j in enumerate(f):
                     bow[int(j)] = np.concatenate([p[i], z[i][:, None]], axis=1)[::-1], head[i][::-1]
                 node[f], pull[f], settle[f] = np.interp(s1, s_, n_), 0.0, 0.0
@@ -1174,7 +1183,7 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         Q = down.Q
         pull = pull + down.lift[:, None] * nQ
         size = np.linalg.norm(pull, axis=1)
-        settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, 1.6 * bend)), settle)     # (the slot bends there itself)
+        settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, 2.5 * bend)), settle)     # (the slot bends there itself)
         if out_at < F:                                      # empty from there on: it lets them down
             gone = _smooth((way.u[out_at:] - way.u[out_at]) / 0.8)
             pull[out_at:], settle[out_at:] = pull[out_at] * (1.0 - gone)[:, None], settle[out_at]
@@ -1508,7 +1517,8 @@ def _dangles(pts, ms, end, bend: float, read, r: float) -> None:
     size, was = np.hypot(flat, v[..., 2]), np.unwrap(np.arctan2(v[..., 2], flat), axis=1)
     e = v[..., :2] / np.maximum(flat, 1e-9)[..., None]
     turns = np.minimum(-1.5 - was, 0.0) * _smooth(x / (2.0 * bend))
-    seen = ms[g, :top + 1][:, ::-1] <= end[g][:, None]      # (points past its end)
+    past = ms[g, :top + 1][:, ::-1] <= end[g][:, None]      # points past its end; the first of them still draws its last bit
+    past[:, 1:] &= past[:, :-1].copy()
 
     def shape(share):
         a = was + turns * share[:, None]
@@ -1518,7 +1528,7 @@ def _dangles(pts, ms, end, bend: float, read, r: float) -> None:
     most = hi
     for _ in range(14):
         p = shape(hi)
-        ok = np.where(seen, np.inf, p[..., 2] - read(p[..., 0], p[..., 1]) - r).min(axis=1) > 0.0
+        ok = np.where(past, np.inf, p[..., 2] - read(p[..., 0], p[..., 1]) - r).min(axis=1) > 0.0
         lo = np.where(ok, hi, lo)
         most = np.where(ok, most, hi)
         hi = np.where(lo >= most - 1e-9, lo, 0.5 * (lo + most))

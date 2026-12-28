@@ -214,6 +214,76 @@ def test_the_pit_shows_what_lies_in_a_shut_slot():
     assert not p.open[0]
 
 
+def digging(n, step=0.3):
+    from fresing_render.core.soil import Slot, Tool
+    b = np.array([(x, y, z) for x in (-0.4, 0.4) for y in (-0.5, 0.5) for z in (-2.0, 1.0)], float)
+    t = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+    sim = S.Sim(S.Field("Dry sand", cell=0.05), [Tool(b, t, cell=0.05, slot=Slot(within=2.0))])
+    path = []
+    for k in range(n):
+        m = np.eye(4)
+        m[0, 3] = step * k
+        path.append([m])
+    return S.Film(sim, path)
+
+
+def test_the_slot_is_dug_open_where_the_cables_come_out():
+    """From its picture on the slot stands open to its bottom behind the tool, while that goes on; elsewhere it stays as it fell shut."""
+    f = digging(80)
+    f.after = RG.After(None, [], RG.Trench(21.0, 0.0, 0.0, 6.0, 1.6, 60, 90))
+    f.work(59)
+    x = np.arange(15.5, 17.0, 0.25)
+    assert f.sim.f.at(x[:3], 0 * x[:3]).min() > -0.8        # shut by itself
+    f.work(60)
+    assert np.abs(f.sim.f.at(x, 0 * x) + 2.0).max() < 0.02
+    for k in (66, 72, 79):
+        f.work(k)
+        y = np.arange(15.5, min(0.3 * k - 1.0, 20.5), 0.25)
+        assert np.abs(f.sim.f.at(y, 0 * y) + 2.0).max() < 0.03, k
+    assert f.sim.f.at(np.array([10.0]), np.array([0.0]))[0] > -0.6
+    assert f.sim.f.at(np.array([18.0]), np.array([1.0]))[0] > -0.02                    # its walls stand
+    g = digging(80)
+    g.after = RG.After(None, [], RG.Trench(21.0, 0.0, 0.0, 6.0, 1.6, 60, 90))
+    g.work(79)
+    assert np.array_equal(f.sim.f.at(x, 0 * x), g.sim.f.at(x, 0 * x)) and f.after.key == g.after.key
+
+
+def test_the_pit_leaves_no_edge_of_a_slot_that_stood_open():
+    f = digging(80)
+    f.after = RG.After(None, [RG.Pit(8.0, 0.0, 0.0, long=5.0, wide=3.0, deep=2.0, k=70)], RG.Trench(12.0, 0.0, 0.0, 8.0, 1.6, 40, 70))
+    f.work(79)
+    y = np.linspace(-0.8, 0.8, 33)
+    for x in (6.0, 8.0, 10.0):
+        assert not f.sim.f.profile(0 * y + x, y).open.any()
+        assert np.ptp(f.sim.f.at(0 * y + x, y)) < 0.05
+
+
+def test_the_floor_stands_right_under_the_cables_where_the_slot_went_deeper():
+    f = digging(80)
+    f.after = RG.After(None, [RG.Pit(8.0, 0.0, 0.0, long=5.0, wide=3.0, deep=1.94, k=79)], RG.Trench(12.0, 0.0, 0.0, 8.0, 1.6, 40, 79, 1.94))
+    x = np.arange(6.0, 10.0, 0.05)
+    f.work(60)
+    assert np.abs(f.sim.f.at(x, 0 * x) + 1.94).max() < 0.004
+    f.work(79)
+    z = f.sim.f.at(x, 0 * x)
+    assert -1.945 < z.min() and z.max() < -1.94 + RG.UNEVEN + 0.005
+
+
+def test_the_open_bow_is_covered_by_a_low_bank():
+    a = np.linspace(0, math.radians(120), 40)
+    line = np.stack([3.0 * np.sin(a), 3.0 - 3.0 * np.cos(a)], 1)
+    still = np.array([(0.0, 0.0, 0.0, 0.0)] * 40)
+    f = film_of(still)
+    f.after = RG.After(None, [], None, [RG.Bank(line, 0.85, 0.34, 10)])
+    f.work(9)
+    assert not f.sim.f.tiles
+    f.work(39)
+    assert f.sim.f.at(line[:, 0], line[:, 1]).min() > 0.18   # over the thickest cable there
+    out = line * 1.0 + np.stack([np.sin(a), -np.cos(a)], 1) * 1.3
+    assert np.abs(f.sim.f.at(out[:, 0], out[:, 1])).max() < 0.03
+    assert abs(f.sim.amount()) < 0.05 * abs(f.sim.taken)
+
+
 def test_torn_grass_lies_beside_the_slot_only_where_grass_was():
     s = np.linspace(0, 60, 241)
     left, right = np.stack([s, 0 * s + 0.5], 1), np.stack([s, 0 * s - 0.5], 1)

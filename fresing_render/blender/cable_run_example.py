@@ -67,14 +67,14 @@ def machine(scene) -> dict:
 
 def line(scene, short: bool = False) -> tuple:
     """(points, marks): out of the sea in a bend, up the beach, through the gap, a turn on the spot, a bend inland: about 300 m.
-    ``short``: only the last of it, about 85 m, from the gap to the pit."""
+    ``short``: only the last of it, about 120 m, from the gap to the pit."""
     from . import maker_coast
     c = maker_coast.current(scene)
     x, water = c.place("WATER_LINE")
     foot = float(c.at[1]) - c.stand
     back = foot - c.belt
     if short:
-        P = [(x, back + 22.0), (x, back + 4.0), (x, back - 14.0)]
+        P = [(x, back + 52.0), (x, back + 19.0), (x, back - 14.0)]              # (its tool has room to go in as it drives)
         return [*P, (x + 11.0, back - 27.0), (x + 26.0, back - 41.0), (x + 43.0, back - 52.0)], (2,)
     P = [(x - 20.0, water + 60.0), (x - 13.0, water + 40.0), (x - 6.0, water + 18.0), (x - 1.0, water - 5.0), (x, water - 30.0), (x, foot - 10.0), (x, back + 20.0), (x, back - 24.0)]
     P += [(x + 20.0, back - 48.0), (x + 43.0, back - 67.0), (x + 71.0, back - 80.0), (x + 94.0, back - 86.0)]
@@ -125,9 +125,9 @@ def cables_of(scene) -> list:
 
 
 def result(scene) -> dict:
-    """What the built film gives (tour, PC check, tests): ``slot`` m deep halfway, ``lie`` = m the cables lie over the slot's bottom there at
+    """What the built film gives (tour, PC check, tests): ``slot`` m deep where it digs last, ``lie`` = m the cables lie over the slot's bottom there at
     most, ``pit`` = its depth at the last picture, ``ends`` = how many cable ends lie in it, ``marks`` = the highest ridge the tracks left
-    where it turned, ``turf`` = pieces of torn grass, ``jump`` = the longest way between two pictures of one piece."""
+    where it turned, ``air`` / ``sunk`` = m the cables' ends stand over the pit's floor / lie in it at most, ``turf`` = pieces of torn grass, ``jump`` = the longest way between two pictures of one piece."""
     from . import cable_run as R
     from . import maker_terrain, paths_ground, run_turf, soil
     q, rows = R.kept(scene)
@@ -147,8 +147,8 @@ def result(scene) -> dict:
         out["marks"] = float(np.max(soil.dug(scene, ring[:, 0], ring[:, 1], last)))
     ob = run_turf.find(scene)
     out["turf"] = 0 if ob is None else int(ob.get(run_turf.COUNT, 0))
-    # halfway: the slot behind the machine and the cables in it
-    a, b = q["pieces"][len(q["pieces"]) // 2 - 1]
+    # where the last piece in which it digs ends: the slot behind the machine and the cables in it
+    a, b = q["pieces"][[r.view for r in R.takes(scene)].index("ENDS") - 1]
     f = q["f0"] - 1 + b
     scene.frame_set(f)
     soil.sync_for_render(scene)
@@ -162,12 +162,18 @@ def result(scene) -> dict:
         k = np.argmin(np.hypot(p[:, 0] - m[0], p[:, 1] - m[1]) + 0.2 * np.abs(p[:, 2] + depth[1] - float(t.height(*m))))
         over = max(over, float(p[k, 2]) - float(t.height(*m)) + float(row[5]))
     scene.frame_set(last)
+    air = []
     for it in cables_of(scene):
         p = np.asarray(paths_ground.shape_now(scene, it)[0], float)
+        u = (p[:, 0] - x) * math.cos(along) + (p[:, 1] - y) * math.sin(along)
+        floor = p[np.abs(u) < 0.5 * long - 0.2]                 # what lies over the pit's floor: how high is its underside there?
+        if len(floor):
+            air.append(floor[:, 2] - 0.5 * float(it.diameter) - np.asarray(t.height(floor[:, 0], floor[:, 1])) - soil.dug(scene, floor[:, 0], floor[:, 1], last))
         for e in (p[0], p[-1]):
             d = (e[0] - x) * math.cos(along) + (e[1] - y) * math.sin(along)
             ends += abs(d) < 0.5 * long and abs(-(e[0] - x) * math.sin(along) + (e[1] - y) * math.cos(along)) < 0.5 * wide
     out["ends"], out["lie"] = int(ends), over
+    out["air"], out["sunk"] = (float(max(a.max() for a in air)), -float(min(a.min() for a in air))) if air else (math.inf, 0.0)
     return out
 
 

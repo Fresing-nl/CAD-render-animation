@@ -33,7 +33,7 @@ DOWN = 1.6                        # … and how many metres the tool goes down o
 EASE = 0.5                        # s: it starts and stops this softly
 SHORT, LONG = 3.0, 10.0           # s: a piece by itself is no shorter and no longer
 VIEWS = {"SIDE": "Beside it", "BACK": "Behind it", "FRONT": "Before it", "TOP": "From above", "SLOT": "Along the slot",
-         "FAR": "From far away", "PIT": "Into the pit"}
+         "FAR": "From far away", "PIT": "Into the pit", "ENDS": "Where the cables end"}
 # from the machine, in its sizes (length ahead, width to the left, height) and what it looks at (the same way)
 _EYE = {"SIDE": ((-0.15, 2.1, 1.1), (-0.15, 0.0, 0.25)), "BACK": ((-2.3, 0.9, 1.3), (0.1, 0.0, 0.25)),
         "FRONT": ((2.1, -1.0, 0.8), (-0.1, 0.0, 0.35)), "TOP": ((-0.7, 0.6, 4.2), (-0.35, 0.0, 0.0)),
@@ -71,8 +71,11 @@ def takes_of(run, before: float = 4.0, most: float = 14.0) -> list:
     """The pieces by themselves, in order and never over each other. ``before`` = m a section's piece starts before it."""
     L = run.length
     got = []                                        # (s0, s1, view, how much it matters)
-    starts = [q.start for q in run.route.sections if q.start < L - 1.0]
+    secs = [q for q in run.route.sections if q.start < L - 1.0]
+    starts = [q.start for q in secs]
     for i, a in enumerate(starts):
+        if i and secs[i].eases is not None:         # (put in by a turn on the spot: that has a piece of its own)
+            continue
         b = starts[i + 1] if i + 1 < len(starts) else L
         if b - a < 2.0:
             continue
@@ -332,10 +335,20 @@ def over_pit(pit, way: int = 1, q=0.0) -> tuple:
             np.array([pit[0] + 0.2 * pit[4] * c, pit[1] + 0.2 * pit[4] * s, pit[2]]))
 
 
-def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float = 25.0, pit=None) -> tuple:
+def at_ends(mouth, q=0.0) -> tuple:
+    """(eye (n, 3), what it looks at) over the slot where the cables end: ``mouth`` = (x, y, z of the ground, heading, depth) of the guide's way out as
+    the machine stops there. It looks down along the slot at the guide's foot."""
+    q = np.atleast_1d(np.asarray(q, float))
+    c, s = math.cos(mouth[3]), math.sin(mouth[3])
+    back, side = 6.4 + 0.5 * q, 1.1
+    return (np.stack([mouth[0] - back * c - side * s, mouth[1] - back * s + side * c, np.full(len(q), mouth[2] + 1.35 * mouth[4])], axis=1),
+            np.array([mouth[0] - 2.6 * c, mouth[1] - 2.6 * s, mouth[2] - 0.75 * mouth[4]]))
+
+
+def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float = 25.0, pit=None, ends=None) -> tuple:
     """(eye, look) (n, 3) per picture: every take has a camera that goes along with the machine and drifts a little, always on the side from
     which it started. ``size`` = (length, width, height); ``ground(x, y)`` keeps it 1 m and more over the ground. ``pit`` = (x, y, z of
-    the ground, heading, length): what "Into the pit" looks at. Between the takes it goes along
+    the ground, heading, length): what "Into the pit" looks at; ``ends`` as ``at_ends`` takes it. Between the takes it goes along
     as the next one starts."""
     P, h = np.asarray(places, float), np.asarray(heading, float)
     n = len(sched)
@@ -353,6 +366,9 @@ def eyes(sched: Schedule, places, heading, takes, size, ground=None, fps: float 
         if take.view == "PIT" and pit is not None:      # it stands over the pit's near end; the machine is beyond it
             away = float(np.mean((P[k][:, 0] - pit[0]) * math.cos(pit[3]) + (P[k][:, 1] - pit[1]) * math.sin(pit[3])))
             eye[k], look[k] = over_pit(pit, 1 if away >= 0 else -1, q)
+            continue
+        if take.view == "ENDS" and ends is not None:
+            eye[k], look[k] = at_ends(ends, q)
             continue
         out, to = (np.array(v) * around for v in _EYE.get(take.view, _EYE["BACK"]))
         out[:2] *= near

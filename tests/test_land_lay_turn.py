@@ -59,6 +59,19 @@ def test_nothing_goes_into_the_ground_where_the_tool_is_up():
             assert p[:, 2].min() > 0.4 * c.thickness
 
 
+def test_the_bow_goes_over_the_ruts_of_a_road():
+    """Two wheel ruts, 6 cm deep, across the open bow: it followed their edges, a bend to 1.5 m (task 0879b)."""
+    def ruts(x, y):
+        d = np.minimum(np.abs(np.asarray(x) - 28.0), np.abs(np.asarray(x) - 29.8))
+        return 0.0 * np.asarray(y) - 0.06 * np.clip(3.0 - d / 0.12, 0.0, 1.0)
+    M, depth, f0, f1 = film(38)
+    lay = L.lay(M, cables(bend=BEND), guide(), ruts, depth, behind=5.0)
+    for c in lay.cables:
+        p = np.stack([c.middle[f, -L.BOW - 1:] for f in range(f0, f1 + 1)])
+        assert L.radii(p).min() > 0.98 * BEND, (c.name, L.radii(p).min())
+        assert (p[..., 2] - ruts(p[..., 0], p[..., 1])).min() > 0.4 * c.thickness
+
+
 def test_with_too_little_open_cable_the_bow_is_as_wide_as_it_can_be():
     M, depth, f0, f1 = film(60, open_before=1.5)
     lay = L.lay(M, cables(bend=BEND), guide(), 0.0, depth, behind=5.0)

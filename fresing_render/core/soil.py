@@ -585,9 +585,11 @@ def _along(p, row, more):
     return p[0] * F(row[0]) + p[1] * F(row[1]) + p[2] * F(row[2]) + F(more)
 
 
-def between(A, B, t):
+def between(A, B, t, swings=True):
     """The place a share ``t`` of the way from A to B: along a line, or – when it turns – round the axis that takes it
-    there in one turn (an arm swings along its circle)."""
+    there in one turn (an arm swings along its circle). ``swings`` False: it goes along the line and turns as it goes, as what presses the
+    ground does: a wheel that rolls a little over half a turn from one picture to the next looks as if it rolled back, and
+    round *that* axis it went half a metre down into the ground on its way."""
     R = B[:3, :3] @ A[:3, :3].T
     ang = math.acos(min(max((np.trace(R) - 1) / 2, -1.0), 1.0))
     M = np.eye(4)
@@ -603,6 +605,9 @@ def between(A, B, t):
             return B
         K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
         turn = np.eye(3) + math.sin(ang * t) * K + (1 - math.cos(ang * t)) * K @ K
+        if not swings:
+            M[:3, :3] = turn @ A[:3, :3]
+            return M
         up = (d @ k) * k
         c = (d - up) / 2 + np.cross(k, d - up) / (2 * math.tan(ang / 2))        # from A to the axis
         M[:3, :3] = turn @ A[:3, :3]
@@ -753,8 +758,8 @@ class Sim:
                     continue
                 if A is not None and np.array_equal(A, M) and k:
                     continue
-                P0 = None if A is None else (A if k == 0 else between(A, M, k / n))
-                P1 = M if A is None or k == n - 1 else between(A, M, (k + 1) / n)
+                P0 = None if A is None else (A if k == 0 else between(A, M, k / n, not tool.press))
+                P1 = M if A is None or k == n - 1 else between(A, M, (k + 1) / n, not tool.press)
                 self._cut(tool, P0, P1)
             while done < (slides * (k + 1)) // n:
                 self._slide()
@@ -907,7 +912,7 @@ class Sim:
             far = max(float(np.linalg.norm((P1 - P0)[:3, 3])),
                       float(np.linalg.norm((P1 - P0)[:3, :3])) * tool.radius) / c
             k = min(max(1, math.ceil(far)), 40)
-            way = [between(P0, P1, (q + 1) / k) for q in range(k - 1)] + [P1]
+            way = [between(P0, P1, (q + 1) / k, not tool.press) for q in range(k - 1)] + [P1]
         level = self._level(tool, *way)
         pts = None if tool._key == P1.tobytes() and level <= tool._seen else self._near(tool, level, way)
         now = self._place(tool, P1, pts, level)
@@ -1065,7 +1070,7 @@ class Sim:
         if P0 is not None and not np.array_equal(P0, P1):
             far = max(float(np.linalg.norm((P1 - P0)[:3, 3])), float(np.linalg.norm((P1 - P0)[:3, :3])) * tool.radius) / c
             k = min(max(1, math.ceil(far)), 40)
-            way = [between(P0, P1, (q + 1) / k) for q in range(k - 1)] + [P1]
+            way = [between(P0, P1, (q + 1) / k, not tool.press) for q in range(k - 1)] + [P1]
         tool._at = P1
         level = self._level(tool, *way)
         shapes = [(P, sh) for P, sh in ((P, self._shape(tool, P, level)) for P in way) if sh is not None]
