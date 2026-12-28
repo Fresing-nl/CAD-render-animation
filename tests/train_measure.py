@@ -22,6 +22,13 @@ WAGON = [("Length over buffers", 19740, "O", 5), ("Bogie middles apart", 14200, 
          ("Container, height", 2591, "S", 2), ("Pins for a 40 ft container, apart", 11985, "S", 10), ("Number on a container, height of a letter", (100, 9999), "S", 0)]
 
 
+# task 0905c1: the heavy electric locomotive of the 1970s
+SEVENTY = [("Length over buffers", 19490, "O", 5), ("Height, pantographs down", 4478, "O", 70), ("Axles, first to last", 13660, "O", 5), ("Axles in a bogie, first to last", 4450, "O", 2), ("Bogie middles apart", 9210, "P", 5), ("Wheel", 1250, "O", 2),
+           ("Body, width", 3110, "O", 10), ("Buffer middles apart", 1750, "S", 2), ("Buffer head, width", 565, "P", 15), ("Head lamps apart", (1300, 1400), "P", 0), ("Head lamps above the rail", 1494, "P", 15), ("Top lamp above the rail", 2700, "P", 20),
+           ("Cab roof above the rail", 3930, "P", 20), ("Lower edge of the side", 850, "P", 15), ("Lower edge of the front", 1310, "P", 25), ("Line round it, above the rail", 1810, "P", 10), ("Door, width", 870, "P", 30), ("Door, height", 1645, "P", 30),
+           ("Pane, width", 960, "P", 30), ("Pane, height", 670, "P", 30), ("Air filters, length", 3620, "P", 40), ("Air filters, height", 690, "P", 30), ("Side window, width", 1030, "P", 40)]
+
+
 def loco(design="rail_electric"):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import modular, train_frame as F
@@ -63,6 +70,23 @@ def sizes(design="rail_electric") -> dict:
 
 
 
+def seventy_sizes(design="rail_electric_six") -> dict:
+    """{what: millimetres} for ``SEVENTY``."""
+    lay, ps = loco(design)
+    b = lambda *n, **k: box(ps, *n, **k)                                                                    # noqa: E731
+    span = lambda q, i: (q[1][i] - q[0][i]) * 1000                                                           # noqa: E731
+    ax = sorted({round(float(q.x), 3) for q in lay.axle_list()})
+    all_, left, front = b(""), (.3, 3), (lay.length / 2 - 1.4, lay.length)
+    wheel, lamp, head = b("WHEEL TREAD", y=(0, 2), x=(ax[-1] - .7, ax[-1] + .7)), b("HEAD LAMP RING", y=(.3, .79), x=front), b("BUFFER HEAD", y=left, x=front)
+    door, pane, blades, glass, top = b("CAB DOOR", y=left, x=(4, 9)), b("WINDSCREEN EDGE", y=(0, 3), x=front), b("FILTER FRAME", y=left, x=(2, 7)), b("SIDE WINDOW RUBBER", y=left, x=(0, 1.25)), b("HEAD LAMP RING", y=(-.2, .2), x=front)
+    nose = b("CAB NOSE", y=(-.4, .4), x=front)
+    return {"Length over buffers": span(all_, 0), "Height, pantographs down": all_[1][2] * 1000, "Axles, first to last": (ax[-1] - ax[0]) * 1000, "Axles in a bogie, first to last": (ax[-1] - ax[-3]) * 1000, "Bogie middles apart": (ax[-2] - ax[1]) * 1000,
+            "Wheel": tyre(ps, wheel), "Body, width": span(b("BODY SIDE"), 1), "Buffer middles apart": (head[0][1] + head[1][1]) * 1000, "Buffer head, width": span(head, 1), "Head lamps apart": (lamp[0][1] + lamp[1][1]) * 1000,
+            "Head lamps above the rail": (lamp[0][2] + lamp[1][2]) * 500, "Top lamp above the rail": (top[0][2] + top[1][2]) * 500, "Cab roof above the rail": b("CAB SIDE")[1][2] * 1000, "Lower edge of the side": b("BODY SIDE")[0][2] * 1000,
+            "Lower edge of the front": nose[0][2] * 1000, "Line round it, above the rail": (b("BELT BEAD")[0][2] + b("BELT BEAD")[1][2]) * 500, "Door, width": span(door, 0), "Door, height": span(door, 2), "Pane, width": span(pane, 1), "Pane, height": span(pane, 2),
+            "Air filters, length": span(blades, 0), "Air filters, height": span(blades, 2), "Side window, width": span(glass, 0)}
+
+
 def wagon_sizes(design="rail_container_60") -> dict:
     """{what: millimetres} for ``WAGON``."""
     lay, ps = loco(design)
@@ -98,13 +122,20 @@ STEPS = [("Windscreen behind its black frame", "front", (.62, 2.545), "SCREEN MA
          ("Step in the frame", "side", (6.74, 1.24), "FRAME SIDE", "POCKET", 120), ("Frame behind the side", "side", (3.0, 1.15), "BODY SIDE", "FRAME SIDE", 8),         ("Roof louvres in their frame", "side", (5.30, 3.35), "LOUVRE POST", "LOUVRE BLADE", 15), ("Bogie frame behind the side", "side", (4.75, .96), "FRAME SIDE", "BOGIE SIDE", 200), ("Wheel behind the bogie frame", "side", (5.70, .62), "BOGIE SIDE", "WHEEL", 100)]
 
 
-def steps(design="rail_electric") -> list:
+SEVENTY_STEPS = [("Pane behind its bright frame", "front", (.62, 2.80), "SCREEN FRAME", "WINDSCREEN", 12), ("Lamp's ring before the front", "front", (.672, 1.40), "HEAD LAMP RING", "CAB NOSE", 20), ("Lamp plate before the front", "front", (.82, 1.40), "LAMP PLATE", "CAB NOSE", 12),
+                 ("Beam before the dark under the front", "front", (.60, 1.28), "BUFFER STEP EDGE", "CHIN", 200), ("Buffer head before the beam", "front", (.875, 1.05), "BUFFER HEAD", "END BEAM", 500), ("Door behind the side", "side", (7.17, 2.6), "CAB SIDE", "CAB DOOR", 15),
+                 ("Door glass behind the door", "side", (7.35, 2.80), "CAB DOOR", "DOOR GLASS", 10), ("Steps cut into the side", "side", (7.25, 1.60), "CAB SIDE", "STEP POCKET", 140), ("Handrail before the side", "side", (7.06, 2.4), "DOOR RAIL", "CAB SIDE", 50),
+                 ("Filter frame behind the side", "side", (2.86, 3.0), "BODY SIDE", "FILTER FRAME", 10), ("Filter blades behind their frame", "side", (2.92, 3.0), "FILTER FRAME", "FILTER BLADE", 8), ("Window behind its rubber", "side", (1.16, 3.0), "SIDE WINDOW RUBBER", "SIDE WINDOW GLASS", 15),
+                 ("Ribs before the side", "side", (4.5, 2.17), "BODY RIB", "BODY SIDE", 6), ("Bogie frame behind the side", "side", (5.7, .87), "BODY SIDE", "BOGIE SIDE", 200), ("Wheel behind the bogie frame", "side", (4.90, .62), "AXLE BOX", "WHEEL", 100)]
+
+
+def steps(design="rail_electric", rows=None) -> list:
     """[(what, how far apart in mm, at least)]: rays from in front or from the left, the first hit on each of the two pieces nearest the point."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     _lay, ps = loco(design)
     out = []
-    for what, way, at, first, second, least in STEPS:
+    for what, way, at, first, second, least in rows or STEPS:
         d, got = (0, 1) if way == "front" else (1, 0), []
         for name in (first, second):
             best = None
@@ -137,10 +168,13 @@ def table(got=None, rows=None):
     return out
 
 
+SHEETS = {"electric": (sizes, LOCO, STEPS), "container_60": (wagon_sizes, WAGON, None), "electric_six": (seventy_sizes, SEVENTY, SEVENTY_STEPS)}
+
 if __name__ == "__main__":
-    for n, real, ours, off, src, good in table():
-        print(f"{n:44s} {real if isinstance(real, int) else ' - '.join(map(str, real)):>12} {ours:7,d} {off:+5d}  {src}{'' if good else '  !!'}")
-    for n, real, ours, off, src, good in table(wagon_sizes(), WAGON):
-        print(f"{n:44s} {real if isinstance(real, int) else ' - '.join(map(str, real)):>12} {ours:7,d} {off:+5d}  {src}{'' if good else '  !!'}")
-    for what, mm, least in steps():
-        print(f"{what:48s} {mm!s:>6}  (at least {least}){'' if mm is not None and mm >= least else '  !!'}")
+    for name in sys.argv[1:] or SHEETS:
+        measure, rows, deep = SHEETS[name]
+        print(name)
+        for n, real, ours, off, src, good in table(measure(f"rail_{name}"), rows):
+            print(f"{n:44s} {real if isinstance(real, int) else ' - '.join(map(str, real)):>12} {ours:7,d} {off:+5d}  {src}{'' if good else '  !!'}")
+        for what, mm, least in steps(f"rail_{name}", deep) if deep else ():
+            print(f"{what:48s} {mm!s:>6}  (at least {least}){'' if mm is not None and mm >= least else '  !!'}")

@@ -38,7 +38,9 @@ MODULES = (
     loco("electric", "Electric, four axles", {**WIRE, "length": 18.98, "pivots": 9.5, "body_across": 2.90, "body_top": 3.86, "roof": (["pantograph", {"size": "large"}], ["gear_box", {"long": 7.2}], ["pantograph", {"size": "large"}]), "below": (["battery", {"long": 1.6}], ["converter", {"long": 2.4}]), "power": 6400, "pull": 300, "speed": 200}, 88.0, "goods and passengers, the most common new one", weight=9, bend=150),
     loco("electric_second", "Electric, four axles, flat cab", {**WIRE, "length": 18.9, "pivots": 10.4, "head": "loco_flat", "tail": "loco_flat", "body_across": 2.98, "body_top": 3.86, "roof": ("pantograph", "pantograph", "gear_box", "pantograph", "pantograph"),
                                                                "power": 5600, "pull": 300, "speed": 160}, 85.0, "four pantographs, one for each country's wire", weight=7),
-    loco("electric_six", "Electric, six axles, 1970s", {**WIRE, "length": 19.49, "pivots": 11.2, "gear": "six", "body_top": 3.9, "power": 6290, "pull": 395, "speed": 120}, 118.0, "heavy goods", weight=1),
+    loco("electric_six", "Electric, six axles, 1970s", {"body": "loco_seventy", "front_on": ("plough",), "rear_on": ("plough",), "front": "screw_wide", "rear": "screw_wide", "length": 19.49, "pivots": 9.21, "gear": "six_large", "head": "loco_seventy", "tail": "loco_seventy",
+                                                        "body_across": 3.11, "body_top": 3.93, "roof": (["pantograph", {"size": "large"}], ["gear_box", {"long": 7.6}], ["pantograph", {"size": "large"}]), "power": 6290, "pull": 395, "speed": 120}, 118.0,
+         "heavy goods", weight=1, bend=140),
     loco("electric_nose", "Electric, sloping nose, 1980s", {**WIRE, "length": 17.6, "pivots": 9.0, "body_top": 3.8, "power": 4600, "pull": 294, "speed": 160}, 83.0, weight=1),
     # ---- two sources
     loco("dual_six", "Electric and diesel, six axles", {**WIRE, "length": 23.0, "pivots": 14.4, "gear": "six", "body_top": 3.9, "below": ("fuel_tank",), "power": 7000, "pull": 500, "speed": 120}, 126.0, "also where there is no wire", weight=2),
