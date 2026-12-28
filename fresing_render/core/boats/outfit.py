@@ -41,8 +41,18 @@ def lofted(name, mat, rings, angle=40, node="body", closed=True) -> Part:
 
 
 def beam(name, mat, a, b, w0, h0, w1=None, h1=None, node="body"):
-    """A box beam from a to b, broad and high at both ends."""
-    return F._box_beam(name, mat, a, b, w0, h0, w1 or w0, h1 or h0, node)
+    """A box beam from a to b, any way it runs: ``w`` = its breadth, level; ``h`` = its depth across that; its long edges cut off a little."""
+    a, b = E(a, float), E(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    s = np.cross([0, 0, 1.0], d) if abs(d[2]) < .96 else np.cross(d, [1.0, 0, 0])
+    s /= np.linalg.norm(s)
+    v = np.cross(d, s)
+
+    def sec(w, h):
+        c = 0 if K.light() else .12 * min(w, h)
+        P = [(-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c), (w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c), (-w / 2, -h / 2 + c)]
+        return P if c else [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    return lofted(name, mat, [[p + s * x + v * z for x, z in sec(w, h)] for p, w, h in ((a, w0, h0), (b, w1 or w0, h1 or h0))], 25, node)
 
 
 def rope(name, a, b, r=.03, sag=0.0, node="body", mat="rope", n=12) -> Part:

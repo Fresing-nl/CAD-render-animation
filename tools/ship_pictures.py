@@ -3,7 +3,7 @@ and through a camera fitted to a photo, for the comparison ``tasks/0890/SHIP-WAY
 
     ~/venv/bin/python tools/ship_pictures.py --design heavy_transport --out <folder> --shots bow,side,stern --width 1200
     … --shots all | --set '{"load": "jacket", "length": 173}' | --level near | --scheme BLUE | --samples 32 | --size 0.5 (a quick look)
-    … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit
+    … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit     (several at once: {"<name>": {…, "look": "dusk"}, …})
 
 A shot = (place, aim, lens in mm, look, what she carries or shows): ``SHOTS`` by the ship's own sizes. Water, foam and sky are this tool's own, not the app's sea.
 """
@@ -343,15 +343,16 @@ def render(a):
     todo = shots(s, lay)
     if a.cam:
         q = json.loads(a.cam)
-        todo["fit"] = (q["at"], q["aim"], q["lens"], a.look or "day", q.get("roll", 0))
-    names = ["fit"] if a.cam else list(todo) if a.shots == "all" else a.shots.split(",")
+        q = {a.name or "fit": q} if "at" in q else q                   # one camera, or several by name: {"left": {"at": …, "aim": …, "lens": …, "look": "dusk"}, …}
+        todo.update({n: (c["at"], c["aim"], c["lens"], c.get("look") or a.look or "day", c.get("roll", 0)) for n, c in q.items()})
+    names = list(q) if a.cam else list(todo) if a.shots == "all" else a.shots.split(",")
     names.sort(key=lambda n: todo[n][3])
     water = floor = kade = root = None
     lit = None
     for n in names:
         t = time.time()
         at, aim, lens, look, *roll = todo[n]
-        look = a.look or look
+        look = a.look if a.look and not a.cam else look
         scene["fr_wx_sun_el"] = -4.0 if look == "dusk" else 40.0                      # (what the lamps go by)
         if root is None or lit != (look == "dusk"):
             if root:
@@ -377,7 +378,7 @@ def render(a):
         sky(scene, look, turn + (math.radians(a.sun) if look != "dusk" else math.radians(150)))
         scene.view_settings.exposure = {"dusk": 1.0, "grey": -1.25}.get(look, -.55) + a.exposure
         look_at(cam, at, aim, lens, *roll)
-        r.filepath = os.path.join(a.out, f"{a.name or n}.jpg" if len(names) == 1 and a.name else f"{n}{a.suffix}.jpg")
+        r.filepath = os.path.join(a.out, f"{n}{a.suffix}.jpg")
         bpy.ops.render.render(write_still=True)
         print(f"{n}: {time.time() - t:.0f} s", flush=True)
 

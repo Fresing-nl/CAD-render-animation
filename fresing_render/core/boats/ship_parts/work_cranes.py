@@ -24,7 +24,7 @@ def _k(v) -> float:
 
 def _ring(v) -> float:
     """The radius of the ring it turns on."""
-    return max(5.3 * _k(v), v.leg + 2.3)
+    return max(5.8 * _k(v), v.leg + 2.8)
 
 
 def _plan(v) -> dict:
@@ -35,7 +35,12 @@ def _plan(v) -> dict:
     a = math.radians(v.rise)
     d, q = E([math.cos(a), 0, math.sin(a)]), E([-math.sin(a), 0, math.cos(a)])
     H = z1 + max(.27 * v.reach, 3.4 * k + 6)
-    return dict(k=k, R=R, z1=z1, hinge=hinge, d=d, q=q, H=H, top=E([-.62 * R, 0, H]), wide=.60 * R, deep=2.0 * k + .008 * v.reach)
+    return dict(k=k, R=R, z1=z1, hinge=hinge, d=d, q=q, H=H, top=E([-max(.62 * R, v.leg + 2.9 * k), 0, H]), yt=max(.42 * R, v.leg + 1.1 * k), wide=.62 * R, deep=2.5 * k + .012 * v.reach)
+
+
+def _foot(v, D) -> float:
+    """The tub's radius where it stands: inside the rail of the house under it."""
+    return min(v.seat - .62, D["R"]) if v.leg else D["R"] * 1.01
 
 
 def _spin(v, P):
@@ -50,8 +55,7 @@ def _tub(v, D, parts, lamps):
     k, R, h = D["k"], D["R"], v.high
     n = v.pick(56, 24, 12)
     tone = "upper" if v.tub == "white" else "crane" if v.tub == "crane" else "casing"
-    b = min(v.seat, R) if v.leg else R * 1.02
-    r0 = b * .99
+    r0 = _foot(v, D)
     zc = max(.45 * h, h - 2.6 * k)                                        # up to here it is straight, over it it widens to the ring
     prof = [(0, 0), (r0, 0), (r0, zc), (R * 1.03, h - .35 * k), (R * 1.03, h), (0, h)]
     parts.append(F.outward(F.revolve("CRANE TUB", tone, prof, n, "z", 24)))
@@ -72,7 +76,7 @@ def _tub(v, D, parts, lamps):
     # a walk round it half way up, a door, the way up to it
     zw = zc - .6 * k
     w = 1.05
-    if zw > 2.6:
+    if zw > (4.4 if v.leg else 2.6):
         ring = [((r0 + w) * math.cos(t), (r0 + w) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)]
         c = m3.CrossSection([ccw(ring[:-1])]) - m3.CrossSection.circle(r0 - .05, 32)
         V, T = K.arrays(c.extrude(.10).translate([0, 0, zw - .10]))
@@ -181,8 +185,8 @@ def _frame(v, D, up, lamps):
     k, R, z1, H = D["k"], D["R"], D["z1"], D["H"]
     n, tone = "crane_slew", "crane"
     top = D["top"]
-    w = 1.05 * k
-    yt = .42 * R
+    w = 1.5 * k
+    yt = D["yt"]
     for s in (-1, 1):
         a, t = E([.86 * R, s * .92 * R, z1 - .1]), top + E([0, s * yt, 0])
         b = E([-1.52 * R, s * .92 * R, z1 - .1])
@@ -193,13 +197,16 @@ def _frame(v, D, up, lamps):
         up += [PL.cyl("CRANE PIN", "steel", p - E([0, .8 * w, -.35 * w]), p + E([0, .8 * w, .35 * w]), .22 * w, 14, n) for p in (a, b)]
         for q in (.36, .68):                                            # plates where the cross beams meet it
             p = a + (t - a) * q
-            up.append(PL.rbox("CRANE GUSSET", tone, (1.1 * w, .16 * w, 1.6 * w), p - E([0, s * .5 * w, 0]), .02, 1, n))
+            g = (t - a) / np.linalg.norm(t - a)
+            c = np.cross([0, 1.0, 0], g)
+            c /= np.linalg.norm(c)
+            up.append(PL.rbox("CRANE GUSSET", tone, (1.5 * w, .92 * w, 1.6 * w), (0, 0, 0), .02, 1).moved(np.stack([c, np.cross(g, c), g], 1), p, n))
     cross = lambda q, back=False: [((E([-1.52 * R if back else .86 * R, s * .92 * R, z1]) * (1 - q) + (top + E([0, s * yt, 0])) * q)) for s in (-1, 1)]           # noqa: E731
     lo = .74 if v.leg else .40                                           # (the leg stands between the front legs up to where they are behind it)
-    q0 = (.86 * R + v.leg + .6) / (1.48 * R) if v.leg else .4
+    q0 = (.86 * R + v.leg + .6) / (.86 * R - top[0]) if v.leg else .4
     up += [O.beam("CRANE FRAME", tone, *cross(min(.9, max(lo, q0))), .55 * w, .8 * w, node=n), O.beam("CRANE FRAME", tone, *cross(.45, True), .45 * w, .6 * w, node=n), O.beam("CRANE FRAME", tone, *cross(1.0), .9 * w, 1.2 * w, node=n)]
     if not K.light():
-        a, b = cross(.45, True), cross(.95, True)
+        a, b = cross(.47, True), cross(.95, True)
         up += [K.tube("CRANE BRACE", tone, [a[i], b[1 - i]], .16 * k, 8, n) for i in (0, 1)]
         g = cross(1.0)                                                  # its head: sheaves for the boom's ropes, a platform, a ladder up the back leg
         m = 4
@@ -227,7 +234,7 @@ def _boom(v, D, lamps):
     tone = ("red", "white") if v.boom == "red_white" else "crane"
     head = "red" if v.boom == "red_white" else "crane"
     s1, s2, s3 = .13 * L, .72 * L, .94 * L
-    r = .150 * k + .02
+    r = .185 * k + .02
     bays = lambda a, b: max(3, round((b - a) / (1.12 * h)))              # noqa: E731
     # two legs from the pins, lattice each, that meet in the boom
     for s in (-1, 1):
@@ -280,7 +287,7 @@ def _hooks(v, D, P, m0, tip, hh, out, lamps):
     """Ropes: from the drums over the frame's head to the boom and along it, down to both blocks; what hangs on the hook."""
     k, R, L, q = D["k"], D["R"], v.reach, D["q"]
     n = "crane_boom"
-    f = D["top"] + E([.75 * 1.05 * k, 0, .35 * 1.05 * k])
+    f = D["top"] + E([.75 * 1.5 * k, 0, .35 * 1.5 * k])
     far = P(.88 * L, .5 * D["deep"] * .8 + .55 * k)                       # where the boom hangs in its ropes
     d = far - f
     l = float(np.linalg.norm(d))
@@ -368,23 +375,25 @@ def _around(v, x0, x1, y0, y1, z0, z1, e) -> list:
     Q = _spin(v, [(x, y, 0) for x in (x0, x1) for y in (y0, y1)])
     a0, b0 = Q[:, :2].min(0)
     a1, b1 = Q[:, :2].max(0)
-    if not v.leg or a0 > -e or a1 < e or b0 > -e or b1 < e:
+    if not v.leg or not e or a0 > e or a1 < -e or b0 > e or b1 < -e:
         return [(a0, a1, b0, b1, z0, z1)]
-    return [(a0, -e, b0, b1, z0, z1), (e, a1, b0, b1, z0, z1), (-e, e, b0, -e, z0, z1), (-e, e, e, b1, z0, z1)]
+    m0, m1 = max(a0, -e), min(a1, e)
+    out = [(a0, -e, b0, b1, z0, z1), (e, a1, b0, b1, z0, z1), (m0, m1, b0, -e, z0, z1), (m0, m1, e, b1, z0, z1)]
+    return [q for q in out if q[1] - q[0] > .01 and q[3] - q[2] > .01]
 
 
 def _rooms(v):
     D = _plan(v)
     k, R, z1, L = D["k"], D["R"], D["z1"], v.reach
     e = v.leg + .02
-    b = max(min(v.seat, R) if v.leg else R * 1.02, 0) + 1.15
-    out = _around(v, -b, b, -b, b, 0, v.high * .9, e) + _around(v, -1.38 * R - .2, 1.38 * R + .2, -1.38 * R - .2, 1.38 * R + .2, v.high * .4, v.high + .7 * k, e)
+    a, b = _foot(v, D) + .1, _foot(v, D) + 1.9
+    out = _around(v, -a, a, -a, a, 0, min(4.0, .9 * v.high), e) + (_around(v, -b, b, -b, b, 4.0, v.high * .9, e) if v.high > 4.5 else []) + _around(v, -1.38 * R - .2, 1.38 * R + .2, -1.38 * R - .2, 1.38 * R + .2, v.high * .4, v.high + .7 * k, e)
     out += _around(v, -2.05 * R, 1.35 * R, -1.34 * R - 2.35, 1.40 * R, v.high - .2 * k, z1 + 3.1 * min(k, 1.25) + 2.1, e)
     n = 5
     for i in range(n):                                                  # the frame, narrower towards its head
         q = i / n
-        f0, f1 = .98 * R * (1 - q) + (-.62 * R + 1.7 * k) * q + 1.2 * k, -1.62 * R * (1 - q) + (-.62 * R - 2.6 * k) * q - .8 * k
-        y = (.92 * (1 - q) + .42 * q) * R + 1.2 * k
+        f0, f1 = .98 * R * (1 - q) + (D["top"][0] + 1.7 * k) * q + 1.0 * k, -1.62 * R * (1 - q) + (D["top"][0] - 2.6 * k) * q - .8 * k
+        y = .92 * R * (1 - q) + D["yt"] * q + 1.2 * k
         out += _around(v, f1, f0, -y, y, z1 + (D["H"] - z1) * q, z1 + (D["H"] - z1) * (q + 1 / n) + (4.6 * k if i == n - 1 else 0), e)
     m = max(8, int(L / 9))
     h = D["deep"]
@@ -415,7 +424,7 @@ def _high(f):
     k = float(np.clip((_lift(f) / 1600) ** .36, .52, 1.75))
     if f["ahead"] <= 5 or f["up"] <= 0:
         return float(np.clip(.16 * f["beam"], 4, 12))
-    need = f["up"] + 2.6 + .62 * (2.0 * k + .008 * _reach(f)) + .5 * k - 2.6 * k - math.tan(math.radians(3.0)) * f["ahead"]
+    need = f["up"] + 2.6 + .62 * (2.5 * k + .012 * _reach(f)) + .5 * k - 2.6 * k - math.tan(math.radians(3.0)) * f["ahead"]
     return float(np.clip(need, 3.2, 26))
 
 

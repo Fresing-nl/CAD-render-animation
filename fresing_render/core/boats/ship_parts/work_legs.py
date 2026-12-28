@@ -22,7 +22,7 @@ def _r(v) -> float:
 
 def _half(v) -> tuple:
     """Half the jacking house: along her, across her."""
-    return _r(v) + 3.1, _r(v) + 1.9
+    return _r(v) + 3.5, _r(v) + 2.5
 
 
 def _foot(v) -> float:
@@ -174,10 +174,10 @@ def _house(v, parts, many, lamps):
         for k in range(4):
             t = k * math.pi / 2
             d = E([math.cos(t), math.sin(t), 0])
-            parts += [PL.cyl("LEG PIN CYLINDER", "gear", d * (r + .5) + [0, 0, z + 1.25], d * min(r + 1.7, a - .3 if k % 2 == 0 else b - .2) + [0, 0, z + 1.25], .30, 16), PL.slab("LEG PIN BED", "crane", *sorted((d[0] * (r + .4) - .4 * abs(d[1]), d[0] * (r + 1.2) + .4 * abs(d[1]))), *sorted((d[1] * (r + .4) - .4 * abs(d[0]), d[1] * (r + 1.2) + .4 * abs(d[0]))), z + .9, z + 1.05, .02)]
+            parts += [PL.cyl("LEG PIN CYLINDER", "gear", d * (r + .5) + [0, 0, z + 1.25], d * (r + 1.25) + [0, 0, z + 1.25], .30, 16), PL.slab("LEG PIN BED", "crane", *sorted((d[0] * (r + .4) - .4 * abs(d[1]), d[0] * (r + 1.2) + .4 * abs(d[1]))), *sorted((d[1] * (r + .4) - .4 * abs(d[0]), d[1] * (r + 1.2) + .4 * abs(d[0]))), z + .9, z + 1.05, .02)]
         for sx in (-1, 1):
             for sy in (-1, 1):
-                p = E([sx * (r + .55), sy * (r + .10), z])
+                p = E([sx * .7 * (r + .95), sy * .7 * (r + .95), z])
                 parts += [PL.cyl("LEG JACK", "gear", p, p + [0, 0, 1.6], .26, 16), PL.cyl("LEG JACK ROD", "chrome", p + [0, 0, 1.6], p + [0, 0, 2.3], .15, 14)]
     else:
         for t in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6):

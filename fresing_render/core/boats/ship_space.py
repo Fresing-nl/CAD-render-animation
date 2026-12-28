@@ -336,7 +336,7 @@ class Layout:
                         x = round((lim[0] + lim[1]) / 2 + .02 * self.length, 1)
                     if x is None:
                         need = .40 * self.beam if aside else w / 2 if m.share == 0 or self.sp.get("house_wide") is not None else m.share * self.beam * .36
-                        hi = max(b[1] for b in boxes_of(m, v)) if place == "fore" else l / 2        # (a bridge may stand out forward: over what stands there)
+                        hi = (m.front(v) if m.front is not None else max(b[1] for b in boxes_of(m, v))) if place == "fore" else l / 2        # (a bridge may stand out forward: over what stands there)
                         x = self.seat((-l / 2, max(l / 2, hi)), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], "fore" if aside else place)
                     if x is None or not m.share or aside:
                         return v, x
@@ -480,8 +480,15 @@ class Layout:
         self.lists["stands"] = out
         self.cranes("side")
 
+    @staticmethod
+    def beside(m, at, p) -> tuple:
+        """The rooms of ``p`` that something at ``at`` must keep clear of: a crane round a leg stands over what is on that leg's house."""
+        if not getattr(m, "rides", False) or p.at[:2] != tuple(at[:2]):
+            return p.boxes
+        return tuple(b for b in p.boxes if not (at[2] - .2 < b[4] and b[5] < at[2] + 4.2))
+
     def free_for(self, trial) -> bool:
-        there = [b for p in self.puts for b in p.boxes] + self.blocks + self.gear
+        there = [b for p in self.puts for b in self.beside(trial[0][0], trial[0][2], p)] + self.blocks + self.gear
         return not any(meet(a, b) for m, v, at, t in trial for a in moved(boxes_of(m, v), at, t) for b in there)
 
     # ------------------------------------------------------------------ deck, cranes, load
@@ -575,7 +582,7 @@ class Layout:
         """What a crane with its foot at x, height z, has before it: the way to the house's back, the house's height over its foot."""
         if self.home is None:
             return {}
-        return {"ahead": round(min(b[0] for b in self.home.boxes) - x, 1), "up": round(self.home.at[2] + self.home.module.size(self.home.v)[2] - z, 1)}
+        return {"ahead": round(min(b[0] for b in self.home.boxes) - x, 1), "up": round(max(b[5] for b in self.home.boxes) - z, 1)}
 
     def round_a_leg(self, i, mine, stand):
         """Where a crane that stands round a leg goes: on the house of the hindmost (or foremost) one on its side; None = there is none."""
@@ -723,7 +730,7 @@ class Layout:
         P = self.puts
         for i, p in enumerate(P):
             for q in P[i + 1:]:
-                deep = max((min(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) for k in (0, 2, 4)) for a in p.boxes for b in q.boxes if meet(a, b)), default=0)
+                deep = max((min(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) for k in (0, 2, 4)) for a in self.beside(q.module, q.at, p) for b in self.beside(p.module, p.at, q) if meet(a, b)), default=0)
                 if p.entry is not None and p.entry == q.entry or not deep:
                     continue
                 late = q if q.entry else p

@@ -72,6 +72,7 @@ class House(Part):
     share: float = .8                   # how much of the deck's breadth it usually takes
     roof: Callable = lambda v: (-1.0, 1.0, 1.0, 3.0)    # its free roof: from, to, half its breadth, height
     eye: Callable = lambda v: (1.0, 5.0)        # x and height of the bridge windows
+    front: Optional[Callable] = None    # how far forward of its middle it must have deck under it; None = as far as anything of it reaches (task 0890e1: a helicopter deck stands out over the bow)
     role = "house"
 
 
