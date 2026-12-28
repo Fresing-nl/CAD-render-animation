@@ -193,6 +193,10 @@ def far(v, f):
             out.append(X.slab("CAB FRAME", mat, [(a[0] - .04, a[1]), (a[0] + .04, a[1]), (b[0] + .04, b[1]), (b[0] - .04, b[1])], SIDE, y - .022, y + .022, 0))
     x0, x1, y = roof_line(f)
     out += [X.slab("CAB ROOF", "body", roof_side(f), SIDE, c - y, c + y, 0), rbox("SEAT", "vinyl", (.14, .50, .80), (f.x(k.seat) - .25, c, f.z(.36)), 0, 0)]
+    for s in BOTH if k.bows else ():
+        d, h, e = k.bows
+        zt = f.top - k.high - .03
+        out.append(rbox("MIRROR", "plastic", (.05, .23, .46 * h), (f.front_at(zt) - .06 + e, c + s * (w - .19 + d), zt - .10 - .23 * h), 0, 0))
     m = Model(out)
     m.boxes = [((f.L, 2 * w, v.top - v.floor), (f.x(.5), c, (v.top + v.floor) / 2))]
     return m

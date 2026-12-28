@@ -11,7 +11,7 @@ from ..kit import FRONT, SIDE, TOP, rbox, solid
 from ._kit import Bench, Body
 from ._skin import pressed, true
 from .bodies import SIZES
-from .roomy_arms import Y, geo
+from .roomy_arms import G, H, Y, geo
 from .skid_bodies import tilt
 from .skid_runs import belt_line
 
@@ -34,6 +34,14 @@ def turning(v, room) -> "m3.CrossSection":
         return cross(belt_line(v.wheelbase, r, .046 + room, pick(110, 50, 16)))
     z = r * .985
     return cross(K.circle(0, z, r + room, pick(110, 50, 16))) + cross(K.circle(-v.wheelbase, z, r + room, pick(110, 50, 16)))
+
+
+def along(a, b, r) -> np.ndarray:
+    """The room a cylinder between two pins takes up from the side, ``r`` round it."""
+    a, b = np.array(a), np.array(b)
+    d = (b - a) / np.linalg.norm(b - a)
+    n = np.array([-d[1], d[0]])
+    return np.array([a - d * r - n * r, b + d * r - n * r, b + d * r + n * r, a - d * r + n * r])
 
 
 def profile(g, P, n=None):
@@ -140,7 +148,7 @@ def engine(b, v, g):
     c = cross(o) - turning(v, .052)
     t = .012 * k
     ring = c.offset(-.003, m3.JoinType.Round, 2.0, 24) - c.offset(-.014 * k, m3.JoinType.Round, 2.0, 24)
-    T = (turning(v, .052) - turning(v, .040)) ^ cross(g.M([(-2.40, .575), (-1.45, .575), (-1.45, 1.2), (-2.40, 1.2)]))      # the bent sheet over the wheel, from the tub to that plate
+    T = (turning(v, .052) - turning(v, .040)) ^ cross(g.M([(-2.40, .575), (-1.45, .575), (-1.45, 1.2), (-2.40, 1.2)])) - cross(g.M(along(G, H, .062)))      # the bent sheet over the wheel, from the tub to that plate
     x0, x1 = X_(-2.36), X_(-2.05)
     for e_ in BOTH:
         Y_ = lambda *w: sorted(e_ * a for a in w)                     # noqa: E731

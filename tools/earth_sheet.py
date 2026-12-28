@@ -21,6 +21,22 @@ SHOTS = {
     "front": ((3.2, 0, .5), (0, 0, .5), 110, 1.0), "back": ((-3.2, 0, .5), (0, 0, .5), 110, 1.0), "above": ((.70, .62, 1.7), (-.05, 0, .42), 34, .72), "low": ((.95, .72, .16), (.05, 0, .42), 34, .66)}
 
 
+def whole(at, to, lens, shape, B):
+    """The camera as far back on its line as it must be to have all of the machine (the points ``B``) in the picture, with a little room round it."""
+    import numpy as np
+    at, to = np.array(at, float), np.array(to, float)
+    f = (to - at) / np.linalg.norm(to - at)
+    r = np.cross(f, (0, 0, 1.0))
+    r /= np.linalg.norm(r)
+    u, t = np.cross(r, f), 18 / lens * .96
+    for k in np.arange(1.0, 2.5, .02):
+        c = to + (at - to) * k
+        d = (B - c) @ f
+        if d.min() > 0 and (np.abs((B - c) @ r) < d * t).all() and (np.abs((B - c) @ u) < d * t * shape).all():
+            return tuple(c)
+    return tuple(at)
+
+
 def layout(kind, size="", pose=None, **choices):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import machine_frame as F
@@ -105,7 +121,7 @@ def main(argv=None):
     mid, L, H = (lo + hi) / 2, max(hi[0] - lo[0], hi[1] - lo[1]), hi[2] - lo[2]
     print("size", [round(float(x), 2) for x in hi - lo], "x", round(float(lo[0]), 2), round(float(hi[0]), 2))
     place = lambda q: (mid[0] + q[0] * L, mid[1] + q[1] * L, q[2] * H)                                       # noqa: E731
-    shots = [(n, place(SHOTS[n][0]), place(SHOTS[n][1]), *SHOTS[n][2:]) for n in a.shots.split(",") if n] + [(f"cam{i}", *S.cam_text(c)) for i, c in enumerate(a.cam)]
+    shots = [(n, whole(place(SHOTS[n][0]), place(SHOTS[n][1]), *SHOTS[n][2:], B), place(SHOTS[n][1]), *SHOTS[n][2:]) for n in a.shots.split(",") if n] + [(f"cam{i}", *S.cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in shots:
         t = time.time()
         f = os.path.join(a.out, "_".join(x for x in (a.tag or a.kind + a.size, "" if a.level == "close" else a.level, "grey" if a.grey else "", n) if x) + ".jpg")

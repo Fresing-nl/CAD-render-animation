@@ -584,6 +584,8 @@ class Layout:
             z = round(a.r * .985, 4)
             P += [s.at(a.wheels.get(side, "body"), (a.x + d, q * a.y + e * a.w / 2, z + u)) for side, q in (("L", 1), ("R", -1)) for d, u in ((-a.r, 0), (a.r, 0), (0, -a.r), (0, a.r)) for e in (-1, 1)]
         P += [s.at(n, a) for n, a in self.rig.marks]
+        if self.has.get("place"):
+            P += [s.at(self.upper, a) for a in self.has["place"].marks(self.v("place"))]
         for c in self.rig.rams:
             P += [s.at(*q) + d for q in (c.a, c.b) for d in np.vstack([np.eye(3), -np.eye(3)]) * c.r * 1.05]
         C = self.corners()

@@ -115,7 +115,7 @@ def haul(v):
                 b.add(*X.badge(f"FR {v.lifts:g}", .62 * k, 1.18 * k, 1.60 * k, 1.90 * k, y * k, s, .20 * k))
         b.add(rbox("HOOD LINE", "blackpaint", (.006, .004, (zt - zb - .12) * k), (-.02 * k, ya * k - .0005, (zt + zb) / 2 * k), 0, 0), rbox("HOOD LINE", "blackpaint", (.006, .004, (zt - zb - .3) * k), (.58 * k, ya * k - .0005, (zt + zb - .1) / 2 * k), 0, 0))
     else:
-        b.add(D.piece("HOOD", "body", skin), D.piece("HOOD", "body", back))
+        b.add(D.piece("HOOD", "body", skin), D.piece("HOOD", "body", back), rbox("MIRROR", "blackpaint", (.07 * k, .21 * k, .38 * k), (1.15 * k, -1.60 * k, 2.60 * k), 0, 0))
     # ---- what the cab stands on, a dark joint all round; the lamps under both faces
     b.add(rbox("CAB SEAT", "blackpaint", (1.66 * k, 1.58 * k, .07 * k), (.60 * k, .61 * k, 1.250 * k), 0, 0))
     lamps(b, k, 1.461 * k, -1.08 * k, 1.115 * k, -1, "R"), lamps(b, k, 1.461 * k, 1.08 * k, 1.115 * k, 1, "L")

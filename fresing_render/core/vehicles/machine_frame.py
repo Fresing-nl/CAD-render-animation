@@ -150,6 +150,7 @@ class Place(Module):
     mounts: Callable = lambda v: {}
     roof: bool = True
     high: Callable = lambda v: v.deck
+    marks: Callable = lambda v: ()      # places it reaches out to further than the machine, as ``Rig.marks`` but on what carries it (0891f)
     role = "place"
 
 
@@ -369,9 +370,15 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     return out
 
 
+def _whole(sp: dict) -> dict:
+    """Without the numbers of a movement this machine does not have (the usual arm had it, the chosen one does not)."""
+    ids = {f.id for f in fields(sp)}
+    return {k: v for k, v in sp.items() if not (k.startswith("to_") and k not in ids)}
+
+
 def starts(machine_id: str = "") -> dict:
     """{id: (name, the whole text)}: the machines to begin with."""
-    return {i: (label, SP.new(m.kind[0], design="machine_" + m.id, **c)) for m in modules("machine") if machine_id in ("", m.id) for i, (label, c) in m.starts.items()}
+    return {i: (label, _whole(SP.new(m.kind[0], design="machine_" + m.id, **c))) for m in modules("machine") if machine_id in ("", m.id) for i, (label, c) in m.starts.items()}
 
 
 class MachineFrame(Frame):

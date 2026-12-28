@@ -154,6 +154,9 @@ def truck(v):
             r((1.66, s * 1.66, 2.93) if s > 0 else (1.66, s * 1.66, 3.3), (2.02, s * 1.72, 3.28))
             b.add(D.turned("MIRROR", "blackpaint", [(0, -.05), (.10, -.04), (.13, 0), (0, 0)], pick(22, 10, 5)).moved(np.array([[0, -.94, .34], [1.0, 0, 0], [0, .34, .94]]), np.array([2.04, s * 1.72, 3.28]) * k))
         b.add(rbox("AERIAL MAST", "blackpaint", (.06 * k, .06 * k, 1.55 * k), (1.60 * k, -1.62 * k, 3.90 * k - .57 * k), 0, 0), tube("AERIAL", "blackpaint", [(1.60 * k, -1.62 * k, 4.1 * k), (1.60 * k, -1.62 * k, 4.60 * k)], .008, 5))
+    else:                                                             # what stands out furthest, for its size from afar
+        for s in BOTH:
+            b.add(rbox("MIRROR", "blackpaint", (.09 * k, .30 * k, .44 * k), (1.45 * k, s * 2.42 * k, 3.19 * k), 0, 0), rbox("WHEEL BLOCK", "body", (.32 * k, .30 * k, .30 * k), (3.15 * k, s * .72 * k, 1.20 * k), 0, 0))
     # ---- between the axles: batteries on the left, fuel on the right
     for s in BOTH:
         o = [(-2.50, .605), (-1.48, .605), (-1.42, .69), (-1.42, 1.70), (-2.50, 1.70)] if s > 0 else [(-2.50, .70), (-2.42, .605), (-1.52, .605), (-1.42, .74), (-1.42, 1.62), (-1.52, 1.70), (-2.42, 1.70), (-2.50, 1.62)]

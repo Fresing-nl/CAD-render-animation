@@ -286,4 +286,5 @@ MODULES = (
     Shape("track_under", "Between the tracks", under, asks=(*SIZES, "n", "ring")),
     Place("track_roof", "Seat under a roof on two posts", roofed, weight=6, asks=("floor", "seat", "room", "n", "deck", "rear"), mounts=roof_mounts, roof=False, high=lambda v: dict(v.n)["bar"] + .012),
     Place("walk_bars", "Handle bars to walk behind", walk_bars, weight=4, asks=("rear", "width", "deck", "n", "arm", "tyre_r", "tyre_w", "under"), roof=False, high=lambda v: max(grip(v) + .04, 1.24 * dict(v.n)["k"]), gives=("walk",),
+          marks=lambda v: [(-1.525 * dict(v.n)["k"] - .375, 0.0, .262 * dict(v.n)["k"])] if v.step == "step" else (),
           fields=(Field("step", "Step to stand on", (Option("none", "None", 3), Option("step", "Folded out", 1))),)))

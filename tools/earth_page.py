@@ -53,7 +53,7 @@ KINDS: dict = {
         ("old", "The nineties: angular bonnet", "--size 25 --set body=dumper_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 25 --grey --shots corner")]),
     "rigid_dumper": ("Stiff dump truck", "60 t, for quarries. It does not bend: the front wheels steer.", [
         ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
-        ("up", "Bed up", "--pose tip=48 --cam \"9.5,-10.5,4.6 -2.4,0,3.0 40 .8\""), ("grey", "Grey: only the shape speaks", "--grey --shots corner")]),
+        ("up", "Bed up", "--pose tip=48 --cam \"12.5,-13.5,5.0 -2.4,0,3.6 40 .8\""), ("grey", "Grey: only the shape speaks", "--grey --shots corner")]),
     "site_dumper": ("Site dumper", "1, 1.5, 3, 6 and 9 t. The tub is in front of the driver; on some it also turns to the side.", [
         ("corner", "6 t with a roll bar", "--size 6 --shots corner"), ("rear", "9 t with a cab, rear corner", "--size 9 --set place=site_cab --shots rear"),
         ("up", "6 t: tub tipped to the front", "--size 6 --pose tip=60 --shots corner"), ("side", "6 t, tub on a turntable: tipped to the side", "--size 6 --set arm=site_turntable --pose turn=80,tip=55 --shots corner"),

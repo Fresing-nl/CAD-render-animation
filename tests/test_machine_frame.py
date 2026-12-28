@@ -76,7 +76,7 @@ def test_every_choice_fits_or_says_why(design):
 
 def test_random_machines_in_random_poses():
     rng, seen = random.Random(891), set()
-    for _k in range(70):
+    for _k in range(110):
         sp = H.anyone(rng)
         q = lay(sp)
         assert all(H.sentence(c.text) for c in q.clashes), q.clashes
