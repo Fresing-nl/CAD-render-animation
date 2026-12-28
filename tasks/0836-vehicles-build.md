@@ -374,7 +374,10 @@ helpers on a busy machine. On the owner's PC: not measured.
 
 **Tested:** `test_vehicles_many.py`, `test_vehicle_sets.py`, new `test_vehicle_ahead.py`, `test_vehicle_combos.py`, real app `vehiclespage` (21 checks, with mouse and keys) and `trailers` (18), tour stop
 "road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures.
-Full runs: 52327616822 (28 Dec) had one real failure (the coupled truck, mended) and one browser timeout on Windows (`heavy.web3d_turn`, seen before); 52333245864 was replaced by a newer push; **52334032234 (commit 0a0e1a96a) is running, result to follow.**
+**Full run 52353385593 (commit ce7f613b7, with `main` 0.2.702) is green: 176 jobs, 16 min, first attempt.** Four before it on 28 Dec: 52327616822 – one real failure (a path saw the coupled truck twice, mended) and
+a browser timeout on Windows (`heavy.web3d_turn`, seen before); 52333245864 replaced by a newer push; 52334032234 – a coupling test ran out of time, as the default van is now the new large one (the test names
+its van now); 52342739509 – a slow runner and a hung checkout (green on the re-run), and real-app `cameradoors` red in every attempt. That one fails on `main` 0.2.700 too when it runs after more_rows, lesson,
+lessonlay, laywindow and leadstrip: the picture window opens with a tile already chosen. The test now starts at the first tile (Home).
 
 **Changed outside its own files:** a vehicle lamp's light is drawn tiny in the view (no cones over 500 vehicles; the light in a render is the same: at most 5e-6 apart in Cycles, 1.6e-3 in EEVEE);
 the ground drag and X know vehicles; `clash_pool.Pool(master_helps=False)`; a cab's near and light shape are kept in two files.
