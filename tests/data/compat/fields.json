@@ -8382,8 +8382,13 @@
    "items": {
     "BRIDGE": 0,
     "GANTRY": 3,
+    "GANTRY_CASTORS": 9,
     "JIB_PILLAR": 1,
     "JIB_WALL": 2,
+    "LIGHT": 5,
+    "LIGHT_FRAME": 6,
+    "MONORAIL": 7,
+    "MONORAIL_POSTS": 8,
     "SEMI_GANTRY": 4
    },
    "kind": "derived",
@@ -8405,6 +8410,12 @@
    },
    "kind": "derived",
    "type": "ENUM"
+  },
+  "FRMaker.crane_aside": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
   },
   "FRMaker.crane_at": {
    "default": 0.0,
@@ -8436,6 +8447,16 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.crane_chain": {
+   "default": "CHAIN",
+   "file": "blender/ops_maker_crane_place.py",
+   "items": {
+    "CHAIN": 0,
+    "HAND": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.crane_control": {
    "default": "PENDANT",
    "file": "blender/props.py",
@@ -8445,6 +8466,12 @@
    },
    "kind": "derived",
    "type": "ENUM"
+  },
+  "FRMaker.crane_fills": {
+   "default": false,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRMaker.crane_girders": {
    "default": "ONE",
@@ -8528,11 +8555,39 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.crane_small_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_small_span": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_small_track": {
+   "default": 0.0,
+   "file": "blender/ops_maker_crane_place.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.crane_span": {
    "default": 0.0,
    "file": "blender/ops_maker_crane_place.py",
    "kind": "derived",
    "type": "FLOAT"
+  },
+  "FRMaker.crane_supports": {
+   "default": "ROOF",
+   "file": "blender/ops_maker_crane_place.py",
+   "items": {
+    "FRAME": 1,
+    "ROOF": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRMaker.crane_swing": {
    "default": "NONE",

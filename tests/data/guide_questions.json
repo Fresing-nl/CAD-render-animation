@@ -423,6 +423,8 @@
  ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]],
  ["dust when digging in dry sand", ["live-ground-look"]],
  ["cloud of sand under water", ["live-ground-look"]],
+ ["a crane for my garage", ["maker-small-cranes"]],
+ ["chain hoist on a track under the roof", ["maker-small-cranes"]],
  ["move a ship section on many wheels", ["heavy-transporters"]],
  ["spmt", ["heavy-transporters"]],
  ["drive a heavy load onto a barge", ["heavy-transporters"]]
