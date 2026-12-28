@@ -389,6 +389,11 @@ panel; the bays on the quay are 10 m deep, so there only short vehicles stand; n
 reopen the menu constantly, this is also for other menus that a user use to place items from." Suggested as a task of its own, as it touches several windows: a tick "Keep open" on every window things are placed
 from (this page, the parts library, the Assets window …), one way of working for all; the choice is remembered; Esc ends the placing, each thing placed is one undo step.
 
+**Sent back by the train (28 Dec 19:42) and mended:** `main` had got the transporters that drive (0889c) and the lift at sea (0858f). The conflicts in `vehicles.py` and `tests/test_tour.py` were two lines at one
+place; both stay. The two tasks also met without a conflict: a transporter that drives is a vehicle for the page, so Change… made it one that does not drive, and Remove left its row in the list and its table
+behind. Now Change… keeps its bed, wheels and load, another type is refused in words, and Remove takes all of it (`test_vehicle_sets.py::test_a_transporter_that_drives_is_changed_and_removed_as_one`).
+Full run with `main` 0.2.704: 52367618554 (commit 66e868803), result to follow.
+
 Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
 
 # 0836h – Line-up, guide, lessons
