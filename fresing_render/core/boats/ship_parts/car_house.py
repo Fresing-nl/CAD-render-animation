@@ -8,12 +8,12 @@ from . import heavy_house as H
 
 E = np.array
 G = "House"
-STEP, DEEP = .85, 8.4                                                   # how high the bridge's floor lies over the deck; the bridge from back to front
+STEP, DEEP = 1.15, 8.4                                                   # how high the bridge's floor lies over the deck; the bridge from back to front
 
 
 def _bridge_at(v) -> tuple:
     """(back, front, half its breadth, half the breadth of its flat front, its floor)"""
-    l, b = v.long / 2, v.beam / 2 - .06
+    l, b = v.long / 2, v.beam / 2 + .95
     return l - 1.9 - DEEP, l - 1.9, b, b - 1.7, STEP + .06
 
 
@@ -25,7 +25,7 @@ def _cabins(v, parts, many):
     """The low row of cabins: windows and doors, what hangs on its walls, its roof with rails and the housings of the air plant."""
     x0, x1, _b, _hf, _t = _bridge_at(v)
     l, w, h = v.long / 2, v.wide / 2, int(v.floors) * H.FLOOR + .1
-    W = S.Walls([(-l, -w), (x0, -w), (x0, w), (-l, w)], 0, h)
+    W = S.Walls([(-l, -w), (x0, -w), (x0, w), (-l, w)], 0, h - .08)
     size = (.85, .80) if v.panes == "large" else ()
     for i in range(4):
         _o, _u, n, L = W.edge(i)
@@ -45,7 +45,7 @@ def _cabins(v, parts, many):
         parts += S.dress(W, int(v.floors), H.FLOOR, 31, thin=True)
     parts += S.deck_plate([(-l, -w), (x0, -w), (x0, w), (-l, w)], h, .16)
     many += K.guard([(x0 - .1, -w + .1, h), (-l + .1, -w + .1, h), (-l + .1, w - .1, h), (x0 - .1, w - .1, h)])
-    if not K.light():
+    if not K.light() and x0 + l > 5:
         for x, y in ((-.55, .45), (-.55, -.10), (-.15, .5)):            # the air plant, its ducts
             cx, cy = x * l, y * w
             parts += [PL.rbox("AIR PLANT", "upper", (2.6, 1.7, 1.25), (cx, cy, h + .75), .05, 2), PL.slab("AIR PLANT FOOT", "gear", cx - 1.2, cx + 1.2, cy - .8, cy + .8, h, h + .14, 0)]
@@ -65,7 +65,7 @@ def _make(v):
     P = [(x0, -b), (x1 - .85 * cut, -b), (x1, -hf), (x1, hf), (x1 - .85 * cut, b), (x0, b)]
     H._bridge(v, parts, many, lamps, moves, at=at)
     # what it stands on: a step of plate, brackets under the ends that hang over her side
-    parts.append(S.extruded("BRIDGE STEP", "upper", S.offset(E(P), -.12), 0, t - .02))
+    parts.append(S.extruded("BRIDGE STEP", "upper", E([(x0 + .12, -v.beam / 2 + .3), (x1 - .85 * cut, -v.beam / 2 + .3), (x1 - .12, -hf + .3), (x1 - .12, hf - .3), (x1 - .85 * cut, v.beam / 2 - .3), (x0 + .12, v.beam / 2 - .3)]), 0, t - .02))
     parts.append(S.extruded("BRIDGE DECK EDGE", "upper", S.offset(E(P), .10), t - .16, t + .02))
     for s in (-1, 1):
         at_ = (x1 - .85 * cut - .9, s * (b + .06), t + .55)
@@ -88,10 +88,10 @@ def _rooms(v):
     x0, x1, b, hf, t = _bridge_at(v)
     l, w, h = v.long / 2, v.wide / 2, int(v.floors) * H.FLOOR
     top = _high(v)
-    return ((-l - .5, x0, -w - .35, w + .35, 0, h + 2.2), (x0 - .75, x1 + 1.5, -b, b, 0, top), (x0 - 1.0, x1 + 2.15, -b - 1.8, b + 1.8, 1.02, top + .02), (x1 - 1.45, x1 + 1.0, -b, b, 0, top + 1.8), (x0 - 1.0, x0, w, b, 0, 1.0))
+    return ((-l - .5, x0, -w - .35, w + .35, 0, h + 2.2), (x0 - .75, x1 + 1.5, -v.beam / 2, v.beam / 2, 0, top), (x0 - 1.0, x1 + 2.15, -b - 1.8, b + 1.8, 1.02, top + .02), (x1 - 1.45, x1 + 1.0, -b, b, 1.02, top + 1.8), (x0 - 1.0, x0, w, v.beam / 2, 0, 1.0))
 
 
 MODULE = House("car_bridge", "Bridge across her whole beam, cabins behind", _make, normal=1.7, places=("fore",), ships=(100, 270), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, _high(v)),
-               roof=lambda v: (_bridge_at(v)[0] + .2, _bridge_at(v)[1] - 1.6, _bridge_at(v)[2] - .8, _high(v)), eye=lambda v: (_bridge_at(v)[1], STEP + 1.8), high=lambda v: 1.8, mass=lambda v: .12 * v.long * v.wide * 3 + 60,
-               fields=(Number("floors", "Floors of cabins", 1, 3, 1, "", True, G), Number("wide", "Breadth of the cabins", 8, 34, .1, "m", True, G), Number("long", "Length", 14, 34, .1, "m", True, G), H.PANES),
-               auto={"floors": lambda f: 1, "wide": lambda f: min(f["wide"], .62 * f["beam"]), "long": lambda f: float(np.clip(.105 * f["length"], 15, 26))})
+               roof=lambda v: (_bridge_at(v)[0] + .2, _bridge_at(v)[1] - 1.6, v.beam / 2 - .8, _high(v)), eye=lambda v: (_bridge_at(v)[1], STEP + 1.8), high=lambda v: 1.8, mass=lambda v: .12 * v.long * v.wide * 3 + 60,
+               fields=(Number("floors", "Floors of cabins", 1, 3, 1, "", True, G), Number("wide", "Breadth of the cabins", 8, 34, .1, "m", True, G), Number("long", "Length", 11, 34, .1, "m", True, G), H.PANES),
+               auto={"floors": lambda f: 1, "wide": lambda f: min(f["wide"], .62 * f["beam"]), "long": lambda f: float(np.clip(.105 * f["length"], 11.2, 26))})

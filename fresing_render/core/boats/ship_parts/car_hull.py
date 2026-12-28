@@ -19,7 +19,7 @@ from . import heavy_hull as H
 from .hulls import G, ONE, _free, _numbers, _strip, _tunnels
 
 E = np.array
-SLOPE = 10.0                                                            # how long the top deck takes to rise to its fore part
+SLOPE = .045                                                            # how long the top deck takes to rise to its fore part, of her length
 
 
 # ------------------------------------------------------------------------------------------------- her lines
@@ -47,7 +47,7 @@ class Carrier(One):
         e = .22 * u + .78 * u ** 2.6                                    # hollow below, all at once full at the knuckle: that is where the light twists
         top = .40 * self.beam
         le = (1 - e) * (le + xf - xf0) + e * top
-        af, bf = (1 - e) * af + e * (2 / 3 + 1e-6), (1 - e) * bf + e * 2.0
+        af, bf = (1 - e) * af + e * .75, (1 - e) * bf + e * 2.9                    # (nearly flat in front, its corners round)
         # the stern: broad at once over the water, a flat wall
         k = ease((h - T) / max(.30 * (self.hk - T), .1))
         xa0 = super().back(h)
@@ -67,7 +67,7 @@ class Carrier(One):
 
     def _rise(self, x):
         f = self.bow - self.n.fore
-        return float(ease((x - f) / SLOPE)) if self.n.fore and self.n.fore_high else 0.0
+        return float(ease((x - f) / (SLOPE * self.length))) if self.n.fore and self.n.fore_high else 0.0
 
     def deck(self, x) -> float:
         z = self.n.depth - self.n.draught + self.n.fore_high * self._rise(x)
@@ -82,12 +82,12 @@ class Carrier(One):
             return Area(i, x0, x1, self.deck((x0 + x1) / 2), float(min(self.half(xs, np.full(9, self.hk + .1)))))
         out = [area("main", self.stern, f)]
         if self.n.fore and self.n.fore_high:
-            out.append(area("fore", f + SLOPE, self.bow - .40 * self.beam))    # (further forward she is round: nothing as broad as she is stands there)
+            out.append(area("fore", f + SLOPE * self.length, self.bow - .40 * self.beam))    # (further forward she is round: nothing as broad as she is stands there)
         return tuple(out)
 
     def _profile(self, nc):
         f, far = self.bow - self.n.fore, 5.0
-        xs = {self.stern - far, *np.linspace(f, f + SLOPE, 6 if nc < 40 else 14 if nc < 100 else 30), *(self.bow - self.lip + self.lip * np.sin(np.linspace(0, math.pi / 2, 4 if nc < 40 else 6 if nc < 100 else 14)))}
+        xs = {self.stern - far, *np.linspace(f, f + SLOPE * self.length, 6 if nc < 40 else 14 if nc < 100 else 30), *(self.bow - self.lip + self.lip * np.sin(np.linspace(0, math.pi / 2, 4 if nc < 40 else 6 if nc < 100 else 14)))}
         pts = [(x, self.deck(min(max(x, self.stern), self.bow))) for x in sorted(xs)] + [(self.bow + far, self.deck(self.bow))]
         return [(self.stern - far, -self.draught - far), (self.bow + far, -self.draught - far), *reversed(pts)]
 
@@ -119,8 +119,8 @@ def cardeck(v) -> float:
 def corner(v) -> CR.Corner:
     """The stern's cut corner, starboard."""
     top = v.depth - v.draught
-    wide = float(np.clip(.0375 * v.length, 5.5, 7.6))
-    return CR.Corner(-v.length / 2, -v.beam / 2, math.radians(35), wide + 4.4, wide, cardeck(v) - .25, -1.2, top, .1625 * v.length, v.quay)
+    wide = float(np.clip(min(.050 * v.length, .27 * v.beam), 4.5, 10.0))
+    return CR.Corner(-v.length / 2, -v.beam / 2, math.radians(35), wide + 4.6, wide, cardeck(v) - .25, -1.2, top, .1625 * v.length, v.quay)
 
 
 def slot(v) -> CR.Slot:
@@ -153,7 +153,7 @@ def _bow_places(f) -> list:
 
 def _stern_places(f, v) -> list:
     """The same at her stern: two rows to port of her name, two in her side."""
-    z, b, out = cardeck(v) + 4.6, f.beam / 2, []
+    z, b, out = cardeck(v) + CR.HIGH + 1.35, f.beam / 2, []
     y1 = b - corner(v).face * math.cos(corner(v).turn) - .8               # (to starboard the corner is cut off)
     for y in np.linspace(-y1 + 1.6, b - 2.6, max(4, round((b + y1) / 5.0))):
         out.append((E([f.stern, y, z]), E([0, -1.0, 0]), E([-1.0, 0, 0]), 1.7, .8))
@@ -425,7 +425,7 @@ def _rails(f, v) -> list:
     many, out = [], []
     b = f.beam / 2
     a = f.bow - f.n.fore + 1.0
-    xs = np.r_[np.linspace(a, a + SLOPE - 1, 5), np.linspace(a + SLOPE, f.bow - f.lip - .2, 14)]
+    xs = np.r_[np.linspace(a, a + SLOPE * f.length - 1, 5), np.linspace(a + SLOPE * f.length, f.bow - f.lip - .2, 14)]
     for s in (1, -1):
         out.append([(x, s * (min(f.edge(x), b) - .25), f.deck(x)) for x in xs])
         out.append([(x, s * (f.edge(x) - .25), f.deck(x)) for x in np.linspace(max(f.stern + .3, f.stern + corner(v).face * math.sin(corner(v).turn) + .5 if s < 0 and v.ramp != "none" else notch(v)[2] + .3 if s > 0 and v.boat == "slide" else -999), a - .3, 14)])
@@ -460,7 +460,7 @@ def _signs(f, v, whole, k) -> list:
                 out += H.decal(F.on_side(tree, x, 3.0, s), H._box2(-.05, -.7, .05, .7) + H._box2(-.45, .62, .45, .74), name="SIGN") + F.letters("TUG", .34, F.on_side(tree, x, 1.75, s), name="SIGN")
         if v.big_name == "yes" and not K.light():
             z, room = .36 * top + .27 * (top - .36 * top), .42 * L
-            for h in (.17 * top, .14 * top, .11 * top, .085 * top):
+            for h in (.21 * top, .17 * top, .14 * top, .11 * top, .085 * top):
                 _shape, w = H.lettering(v.name, h)
                 if w < room:
                     out += [q for q in _big(v.name, h, .02 * L + (0 if s > 0 else .03 * L), s, f.beam / 2, z)]
@@ -520,5 +520,5 @@ def _extent(v):
 
 
 MODULE = Hull("carrier", "Car carrier's hull", _make, fine=1.75, normal=1.9, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=lambda v: Carrier(_numbers(v)), fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
-              auto={**ONE.auto, "full": lambda f: .60, "middle": lambda f: .20, "tunnels": lambda f: 1, "fore": lambda f: .27 * f["length"], "fore_high": lambda f: .018 * f["length"], "sheer": lambda f: 0,
+              auto={**ONE.auto, "full": lambda f: .60, "middle": lambda f: .20, "tunnels": lambda f: 1, "fore": lambda f: .305 * f["length"], "fore_high": lambda f: .018 * f["length"], "sheer": lambda f: 0,
                     "aft": lambda f: 0, "aft_high": lambda f: 0, "cars_at": lambda f: round(f["draught"] + .025 * f["length"], 2), "quay": lambda f: round(max(1.6, .025 * f["length"] - 1.9), 1)})

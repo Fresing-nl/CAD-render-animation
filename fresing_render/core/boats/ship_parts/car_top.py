@@ -90,7 +90,7 @@ def _rows(v) -> list:
 
 def _top(v):
     l, w = v.bed / 2, v.wide / 2
-    parts, many = [], []
+    parts, many, lamps = [], [], []
     rows = _rows(v) if v.fans != "none" else []
     if v.fans == "one":
         rows = [q for q in rows if q[1] > 0]
@@ -113,12 +113,13 @@ def _top(v):
     parts.append(PL.slab("CABLE TRAY", "steel", -l + .4, l - .6, .25, .65, .30, .36, 0))
     many += [("deck_cover", {}, [(x, y, 0, 0.0) for x in np.arange(-l + 4, l - 3, 11.0) for y in (-.62 * w, .62 * w)])]
     for x in np.arange(-l + 8, l - 5, 24.0):
-        parts += [PL.tube("LAMP POST", "upper", [(x, 1.4, 0), (x, 1.4, 5.2)], .07, 8), PL.slab("DECK LAMP", "white", x - .3, x + .3, 1.15, 1.65, 5.2, 5.32, .02)]
+        parts.append(PL.tube("LAMP POST", "upper", [(x, 1.4, 0), (x, 1.4, 5.0)], .07, 8))
+        lamps.append(F.flood(parts, f"flood.top.{len(lamps) + 1}", (x, 1.4, 5.2), (0, 0, -1.0), .5, .35))
         for y in (-1, 1):
             parts += [PL.cyl("FIRE HYDRANT", "red", (x + 3, y * .55 * w, 0), (x + 3, y * .55 * w, .9), .07, 8), PL.rbox("HOSE BOX", "red", (.8, .35, .7), (x + 3.8, y * .55 * w, .55), .03, 1)]
     q = [(-l + 1, l - 1, s * (.52 * w) - .05, s * (.52 * w) + .05) for s in (-1, 1)]
     parts += [PL.slab("WALK LINE", "mark", a, b, c, d, .004, .008, 0) for a, b, c, d in q]
-    return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
+    return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather(many)))
 
 
 # ------------------------------------------------------------------------------------------------- the funnel
@@ -126,7 +127,7 @@ def _casing(v):
     """The engine's casing at one edge: a broad foot with louvres and doors, the funnel on it with a band and pipes, ladders, rails."""
     l, w, h, foot = v.long / 2, v.wide / 2, v.high, .36 * v.high
     parts, many = [], []
-    W = S.Walls([(-l, -w), (l, -w), (l, w), (-l, w)], 0, foot, r=.25)
+    W = S.Walls([(-l, -w), (l, -w), (l, w), (-l, w)], 0, foot - .08, r=.25)
     if not K.light():
         W.door(3, .5 * v.wide, .04)
         for x in (.28, .62):
