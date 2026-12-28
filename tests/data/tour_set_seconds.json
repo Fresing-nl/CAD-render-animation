@@ -86,6 +86,8 @@
  "second_end": 8.0,
  "lay_film": 28.0,
  "lifting_wrap_across": 3.4,
+ "lifting_mixed": 6.0,
+ "lifting_mixed_beam": 4.0,
  "water": 4.0,
  "findjoints": 1.5,
  "free_way": 3.0,
