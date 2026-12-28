@@ -171,7 +171,7 @@ def plan(v) -> Plan:
     back = 0.0 if v.crane_at == "rear" else math.pi                    # over the bed: a crane at the rear lies forward
     legs = v.legs if v.legs != "auto" else "down" if v.pose == "work" else "up"
     shut = (0.0,) * n
-    if v.pose == "folded":
+    if v.pose in ("folded", "moving"):
         p1, p2, a, b = folded(S)
         tip = along(p2, b, S.outer)
         turn = -math.pi / 2

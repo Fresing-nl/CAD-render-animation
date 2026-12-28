@@ -60,6 +60,7 @@ PLACES = {
     "FRESING_PT_vehicles": ("FRESING_PT_motion", "Vehicles on their wheels"),
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
+    "FRESING_PT_truck_crane": ("FRESING_PT_motion", "Truck crane"),       # task 0897b
     "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b
     "FRESING_PT_ground_cut": ("FRESING_PT_motion", "Look into the ground"),   # task 0869b
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
