@@ -211,3 +211,20 @@ def test_what_the_independent_tester_found():
         L.lift(c, h, L.ready_row(c), L.replace(t, kg=can + 12), L.Place(x * .3, 5.0, GROUND, 1.1))
     a, b = [float(q.replace(",", "")) for q in __import__("re").findall(r"([\d.,]+) (?:kg|t)\b", str(no.value).split("; at")[0] + str(no.value).split("lifts")[1])]
     assert a > b, str(no.value)
+
+
+@pytest.mark.parametrize("size", ["xs", "m"])
+def test_close_by_the_hook_comes_to_the_thing_or_it_is_refused(size):
+    """(0897b: the way that leads the empty hook out from under a steep boom ended 1.4 m beside the thing it was to fetch.)"""
+    c = M.crane_of(values(size, "behind_cab"))
+    h, lifted, near = L.Heights.flat(GROUND, 9.0), 0, 0
+    for r in np.arange(1.1, 3.2, .15):
+        t = L.Thing("Pump", -r * .7, r * .7, GROUND + 2.6, .2, .2, .4, 0.0, 100)
+        try:
+            m = L.lift(c, h, L.ready_row(c), t, L.Place(-2.6, -2.6, GROUND, 0.0))
+        except L.No as no:
+            near += "Too near" in str(no)
+            continue
+        lifted += 1
+        assert math.dist(M.seats(c, m.st)[m.marks["there"]][:2], (t.x, t.y)) < .01, r
+    assert lifted > 2 and near > 1

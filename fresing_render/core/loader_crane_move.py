@@ -700,11 +700,14 @@ def _outward(c, room, line: Line, load: Load) -> Line | None:
     near = np.array([far_at(c, float(v))[0] for v in z])
     if (near <= 0).any():
         return None
-    r = np.maximum(line.r, np.interp(tip, z, near) + .07 * np.minimum(1, np.arange(len(tip)) / 5))        # (it starts where it hangs)
+    i = np.arange(len(tip))
+    r = np.maximum(line.r, np.interp(tip, z, near) + .07 * np.minimum(1, np.minimum(i, i[::-1]) / 5))       # (it starts where it hangs)
     if (r <= line.r + .005).all():
         return None
     new = spaced(line.phi, _soft(r, .12 / .04), line.z, line.yaw)
-    new.r[0] = line.r[0]
+    if abs(new.r[-1] - line.r[-1]) > .01:                               # it still ends where it was asked to
+        return None
+    new.r[0], new.r[-1] = line.r[0], line.r[-1]
     low = room.need(new.xy(), new.yaw, load, False) + load.low
     return new if (new.z[3:] >= low[3:] + .02).all() else None
 
