@@ -13,12 +13,12 @@ from ..paint import Ready
 from ..spec import Field, Number, Option
 from ..spots import Spot
 from ..truck_frame import Body
-from . import pump_arm as PA, pump_look as LK, pump_reach as R, pump_stand as PS, pump_truck as TR
+from . import pump_arm as PA, pump_drum as DR, pump_look as LK, pump_reach as R, pump_stand as PS, pump_truck as TR
 from ._works import Works, np
 
 NODES = tuple(g + s for g in ("front", "rear") for s in (".L", ".R"))
 ALL = ("front.L", "front.R", "rear.L", "rear.R")
-MASS = {24: 10.6, 28: 13.4, 36: 16.6, 42: 20.8, 52: 29.5, 60: 37.5}              # tonnes, all that stands on the frame
+MASS = {24: 9.8, 28: 13.4, 36: 16.6, 42: 20.8, 52: 29.5, 60: 37.5}              # tonnes, all that stands on the frame
 
 
 # --------------------------------------------------------------------------------------------- how it stands
@@ -74,36 +74,46 @@ def stance(size, fold, make, support, pose, hose, turn, far, high, wall_at, wall
     return Stance(site, p, out, ALL)
 
 
+def fold_of(v) -> str:
+    return "roll" if v.drum == "yes" else v.fold
+
+
+def legs_of(v) -> str:
+    return "slide" if v.drum == "yes" else v.legs
+
+
 def of(v) -> Stance:
-    return stance(int(v.size), v.fold, v.legs, v.support, v.pose, float(v.hose), v.turn, v.reach, v.lift, v.wall_at, v.wall_high, round(v.cab_roof, 3), round(v.frame_z, 3), round(max(.05, v.gap), 3))
+    return stance(int(v.size), fold_of(v), legs_of(v), v.support, v.pose, float(v.hose), v.turn, v.reach, v.lift, v.wall_at, v.wall_high, round(v.cab_roof, 3), round(v.frame_z, 3), round(max(.05, v.gap), 3))
 
 
 # --------------------------------------------------------------------------------------------- drawn
 def make(v):
-    size, fold, st = int(v.size), v.fold, of(v)
-    a, q, b = PA.arm(size, fold), st.pose.q, Works(v)
+    size, fold, st = int(v.size), fold_of(v), of(v)
+    a, q, b, legs = PA.arm(size, fold), st.pose.q, Works(v), legs_of(v)
     b.keep = ("BOOM", "BOOM FLANGE", "BOOM CHEEK", "BOOM LINK", "BOOM ROCKER", "BOOM ROOT", "CONCRETE PIPE", "RAM ROD", "RAM BARREL", "JACK TUBE", "JACK LEG", "JACK FOOT", "TIMBER", "TURRET CHEEK", "HAND RAIL", "HOPPER RIM", "END HOSE")
     pipe = {"paint": "body", "steel": "worn_steel", "galv": "galv"}[v.pipe]
     work = v.pose not in ("road",)
-    TR.deck(b, v, size, fold, v.legs, pipe)
-    TR.legs(b, v, size, fold, v.legs, {n: float(n in st.out) for n in NODES}, {n: float(n in st.down) for n in NODES})
-    TR.hopper(b, v, size, fold, work)
-    TR.rear_end(b, v, size, fold, work)
+    TR.deck(b, v, size, fold, legs, pipe)
+    TR.legs(b, v, size, fold, legs, {n: float(n in st.out) for n in NODES}, {n: float(n in st.down) for n in NODES})
+    TR.hopper(b, v, size, fold, work, v.drum != "yes")
+    TR.rear_end(b, v, size, fold, work, v.drum == "yes")
+    if v.drum == "yes":
+        DR.draw(b, v, size, fold)
     with b.move("turret", (PA.TURRET, 0, 0), "z", PA.TURN, st.pose.turn):
         TR.turret(b, a, q, pipe)
         LK.Boom(b, a, q, st.pose.hose, pipe).draw(lambda: TR.ram_ear(b, a))
     L = PS.length(size, fold)
     if v.lights == "yes":
         g = TR.rear(size, fold)
-        b.beacon(g["h0"] - .30, -.62, 1.37, "body_beacon")
-        b.pipe("BEACON POST", "galv", [(g["h0"] - .30, -.62, .60), (g["h0"] - .30, -.62, 1.37)], .014, 8)
-        b.work_lamp(g["h0"] - .30, .62, 1.30, "hopper_work", (-1, 0, -.75))
-        b.pipe("LAMP STAY", "galv", [(g["h0"] - .30, .62, .60), (g["h0"] - .30, .62, 1.22)], .014, 8)
+        b.beacon(g["h0"] + .16, .93, 1.135, "body_beacon")                      # (on the control stand's roof: the arm lies low over the walkway of the long ones)
+        if v.drum != "yes":
+            b.work_lamp(g["h0"] - .20, .80, 1.24, "hopper_work", (-1, 0, -.75))
+            b.pipe("LAMP STAY", "galv", [(g["h0"] - .20, TR.RAIL_Y, 1.16), (g["h0"] - .20, .80, 1.16)], .012, 8)
     hf, hr = PS.hinges(size, fold)
-    y = PS.HINGE_Y + .152 if v.legs == "swing" else 1.0
-    if v.legs == "swing" and not st.out:
+    y = PS.HINGE_Y + .152 if legs == "swing" else 1.0
+    if legs == "swing" and not st.out:
         b.tape(1.35, hf - .25, y + .024, .27, .035)
-    b.side_markers(1.05, .30, .9, L - 1.9)
+    b.side_markers(1.05, .13, 1.35, L - 2.3)
     folded = v.pose in ("road", "legs") or bool(st.why)
     low = min((s[:, 1] - s[:, 2]).min() for s in a.skeleton(PA.folded(a)))
     b.boxes = [((L - .3, 2.2, .72), (-L / 2, 0, .50)), ((.9, .75, 1.6), (-PA.TURRET, 0, 1.75)), ((1.0, 1.5, .5), (-(L - .75), 0, .20))]
@@ -133,13 +143,13 @@ def make(v):
 
 
 # --------------------------------------------------------------------------------------------- what the truck asks
-def long(v) -> float:
-    return PS.length(int(v["size"] if isinstance(v, dict) else v.size), v["fold"] if isinstance(v, dict) else v.fold)
+def long(own) -> float:
+    return PS.length(int(own.get("size") or 42), "roll" if own.get("drum") == "yes" else own.get("fold") or "both")
 
 
 def side_of_arm(v, k=0):
     """The stretch of section k where a name has room: from, to (metres from its root), the middle line there, half its height."""
-    a = PA.arm(int(v.size), v.fold)
+    a = PA.arm(int(v.size), fold_of(v))
     b, L = a.bones[k], float(a.long[k])
     x0, x1 = float(b[2 if len(b) < 12 else 6, 0]) + .5, L - 7.2 * float(a.tip[k])
     m = (x0 + x1) / 2
@@ -148,7 +158,7 @@ def side_of_arm(v, k=0):
 
 def spots(v):
     """Where the user's own logo goes: on both sides of the first two sections, on the hopper behind."""
-    a = PA.arm(int(v.size), v.fold)
+    a = PA.arm(int(v.size), fold_of(v))
     if v.pose != "road":
         return []
     J, X, N = a.frames(PA.folded(a))
@@ -160,14 +170,14 @@ def spots(v):
         u = X[k] if X[k][0] > 0 else -X[k]
         for s in (1, -1):                                                       # (on the left one reads to the rear, on the right to the front)
             out.append(Spot("boom", (-PA.TURRET - float(c[0]), s * w, float(c[1])), (-s * float(u[0]), 0.0, s * float(u[1])), (float(u[1]), 0.0, float(u[0])), min(x1 - x0, 4.6), 1.42 * h, ("flat",), f"boom_{k + 1}"))
-    g = TR.rear(int(v.size), v.fold)
+    g = TR.rear(int(v.size), fold_of(v))
     out.append(Spot("hopper", (-(g["h1"] + .03), 0.0, .355), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 1.1, .13))
     return out
 
 
 def letters(v):
     """A name on A, left and right."""
-    a = PA.arm(int(v.size), v.fold)
+    a = PA.arm(int(v.size), fold_of(v))
     if v.pose != "road":
         return []
     x0, x1, n, h = side_of_arm(v)
@@ -176,21 +186,27 @@ def letters(v):
 
 
 def check(v, lay):
-    st = of(v)
+    st, L = of(v), PS.length(int(v.size), fold_of(v))
+    for d, text, fields in ((PS.FRONT_JACK[0], "The pump's front legs hang where a wheel turns: a shorter cab fits", ("cab", "axles", "behind", "body")),
+                            (L - PS.REAR_JACK, "The pump's rear legs hang where a wheel turns: other axles fit", ("axles", "wheelbase", "body"))):
+        if any(abs(x - lay.body_front + d) < lay.tyre[0] + .17 for x, *_ in lay.xs):
+            return ((text, fields),)
+    if v.drum == "yes" and int(v.size) != 24:
+        return (("Only the 24 m pump has room for its own mixer drum under the arm", ("body_size", "body_drum", "body")),)
     return ((st.why, ("body_pose", "body_turn", "body_reach", "body_lift", "body_support", "body_wall_at", "body_wall_high")),) if st.why else ()
 
 
 def far(v) -> float:
     """At work it reaches further than the truck is long; the sizes for the road do not count then."""
-    return PA.arm(int(v.size), v.fold).reach if v.pose not in ("road", "legs") else 0.0
+    return PA.arm(int(v.size), fold_of(v)).reach if v.pose not in ("road", "legs") else 0.0
 
 
 def follows(v) -> dict:
     """Which moving parts go along with a joint by a table: ``pump_look.followers``."""
-    return LK.followers(PA.arm(int(v.size), v.fold))
+    return LK.followers(PA.arm(int(v.size), fold_of(v)))
 
 
-NAMES = {"turret": "Turret", **{f"boom_{k + 1}": f"Arm, section {'ABCDEF'[k]}" for k in range(6)}, "end_hose": "End hose", "hopper_lid": "Hopper lid", "agitator": "Agitator",
+NAMES = {"turret": "Turret", **{f"boom_{k + 1}": f"Arm, section {'ABCDEF'[k]}" for k in range(6)}, "end_hose": "End hose", "hopper_lid": "Hopper lid", "agitator": "Agitator", "drum": "Mixer drum",
          **{f"outrigger_{p}{s}": f"{w} {h} leg out" for p, w in (("front", "Front"), ("rear", "Rear")) for s, h in ((".L", "left"), (".R", "right"))},
          **{f"outrigger_beam_{k}{s}": f"Front {h} leg, beam {k}" for k in (1, 2) for s, h in ((".L", "left"), (".R", "right"))},
          **{f"outrigger_jack_{p}{s}": f"{w} {h} foot down" for p, w in (("front", "Front"), ("rear", "Rear")) for s, h in ((".L", "left"), (".R", "right"))}}
@@ -212,13 +228,14 @@ READY = (
 )
 
 O = Option
-MODULE = Body("concrete_pump", "Concrete pump", make, weight=0, version=2, hangs=.90, over=1.05, lamps_out=True, length=(6.9, 12.3, .05, 9.4), long=long, clear=.02, beside=lambda v: ((PS.FRONT_JACK[0] - .22, PS.FRONT_JACK[0] + .22),), high=lambda v: PA.TOP + .015, width=lambda v: 2.50,
-              usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "pump"), least=lambda v: .3, standing=lambda v: v.pose != "road", reach=far,
+MODULE = Body("concrete_pump", "Concrete pump", make, weight=0, version=2, hangs=.90, over=1.05, lamps_out=True, length=(6.9, 12.3, .05, 9.4), long=long, special=lambda own: int(own.get("size") or 42) > 42, clear=.02, beside=lambda v: ((PS.FRONT_JACK[0] - .22, PS.FRONT_JACK[0] + .22),), high=lambda v: PA.TOP + .015, width=lambda v: 2.50,
+              usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "pump"), least=lambda v: 2.4 * DR.CUBES if v.drum == "yes" else .3, standing=lambda v: v.pose != "road", reach=far,
               fields=(Field("size", "Reach upwards", tuple(O(str(s), f"{s} m", w) for s, w in ((42, 6), (24, 3), (28, 3), (36, 6), (52, 2), (60, 1)))),
                       Field("fold", "The arm folds", (O("both", "Rolled in, then zigzag", 6), O("roll", "Rolled in", 4), O("z", "Zigzag", 3))),
                       Field("pose", "Stands", (O("road", "Folded for the road", 9), O("legs", "On its legs, the arm folded", 0), O("unfold", "Unfolding", 0), O("work", "Over a wall", 0), O("low", "Low under a roof", 0),
                                                O("far", "As far as it goes", 0), O("point", "Hose at a place (the numbers below)", 0))),
                       Field("legs", "Front legs", (O("swing", "Swing out, then slide", 6), O("curve", "Slide out in a bow", 5))),
+                      Field("drum", "Own mixer drum", (O("no", "None", 9), O("yes", f"{DR.CUBES} m³, on the 24 m pump", 0))),
                       Field("support", "Legs at work", (O("full", "Both sides out", 9), O("left", "Only the left side out: narrow", 0), O("right", "Only the right side out: narrow", 0))),
                       Number("turn", "At work: arm turned from the rear, + to the right", -180, 180, 5, "°"),
                       Number("reach", "At work: hose from the turret", 3, 56, .5),
@@ -230,5 +247,5 @@ MODULE = Body("concrete_pump", "Concrete pump", make, weight=0, version=2, hangs
                       Field("pipe", "Concrete pipe", (O("paint", "Painted", 7), O("steel", "Bare steel", 2), O("galv", "Galvanised", 1))),
                       Field("lights", "Beacon and work light", (O("yes", "Yes", 6), O("no", "None", 1))),
                       Field("used", "Dried concrete", (O("worked", "Some", 6), O("new", "None: new", 2), O("caked", "Much", 2)))),
-              check=check, mass=lambda v: MASS[int(v.size)], asks=("bed", "frame_z", "cab_roof", "gap"), letters=letters, spots=spots, logo_at=("boom", "hopper"), ready=READY,
+              check=check, mass=lambda v: MASS[int(v.size)] + (1.8 if v.drum == "yes" else 0), asks=("bed", "frame_z", "cab_roof", "gap"), letters=letters, spots=spots, logo_at=("boom", "hopper"), ready=READY,
               painted={"vessel": "Arm", "second": "Concrete pipe", "works": "Legs"})

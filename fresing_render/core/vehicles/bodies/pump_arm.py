@@ -25,15 +25,16 @@ TOP = 2.875                                                    # nothing of the 
 NEST = .78                                                     # the room a bent root takes: the sections that lie within it end that much earlier
 PAST = -.16                                                    # the last section lies beside the others; its end with the hose's swivel comes as far back as they do
 GAP = .034                                                     # air between two that lie on each other
+HINGE = .09                                                    # the room for the last section's hinge between two of the others
 BESIDE = -.43                                                  # y of the last section
 LANES = (.37, .60)                                             # y of the concrete pipe, by turns
 PIPE = .0665
-ALONG = {24: 19.5, 28: 23.7, 36: 31.2, 42: 37.2, 52: 47.4, 60: 56.3, (36, "roll"): 30.6}           # metres from the turret's axis to the end of the arm
+ALONG = {24: 19.5, 28: 23.7, 36: 31.2, 42: 37.2, 52: 47.4, 60: 56.3, (36, "roll"): 30.6, (42, "roll"): 36.5}           # metres from the turret's axis to the end of the arm
 TURN = 185.0                                                   # the turret, each way (makers: 365 - 370 degrees in all)
 LIFT = 95.0
 
 # how thick a section is at its root and at its end, and half its width: by how many come after it
-THICK = ((.215, .150, .090), (.275, .205, .120), (.330, .250, .152), (.375, .300, .186), (.430, .345, .222), (.470, .385, .258))
+THICK = ((.215, .150, .090), (.275, .205, .112), (.330, .250, .149), (.375, .300, .186), (.430, .345, .223), (.470, .385, .260))
 STOUT = {24: .92, 28: .96, 36: 1.0, 42: 1.0, 52: 1.05, 60: .93}
 
 
@@ -142,6 +143,7 @@ def arm(size=42, fold="both") -> Arm:
             h = (root if (k % 2 == 0) == (where == 0) else tip)[k]
             if k == n - 1:
                 mid[k, where] = z - h / 2 - .02
+                z -= HINGE if (k % 2 == 0) == (where == 0) else 0.0             # its hinge stands up out of the section it hangs on: the next ones lie lower there
                 continue
             mid[k, where] = z - h / 2
             z -= h + GAP

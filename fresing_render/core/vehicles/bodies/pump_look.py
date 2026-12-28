@@ -95,6 +95,11 @@ class Boom:
         """A point of section k's own frame, folded: (d, z)."""
         return self.J[k] + p[0] * self.X[k] + p[1] * self.N[k]
 
+    def inside(self, k):
+        """Half the room between the cheeks that the plates of joint k's rocker and links lie outside of."""
+        w = float(self.a.wide[k - 1])
+        return min(float(self.a.wide[k]) if k < self.a.n - 1 else w, w - .036)
+
     def lane(self, k):
         return PA.LANES[k % 2] if k < self.a.n - 1 else -.62
 
@@ -130,7 +135,7 @@ class Boom:
             L = self.links(k + 1)
             c, e, f, u = L["P"], L["e"], L["f"], L["unit"]
             # where the ram lies the box is lower, and it ends before the joint
-            cut = m3.CrossSection([[tuple(c + e * p * u + f * q * u) for p, q in ((-6.75, .5), (-6.35, -.47), (-1.15, -.47), (-.62, -.9), (-.45, -1.6), (3, -1.6), (3, .5))]], m3.FillRule.NonZero)
+            cut = m3.CrossSection([[tuple(c + e * p * u + f * q * u) for p, q in ((-6.75, .5), (-6.35, -.47), (-1.75, -.47), (-1.30, -1.2), (-.9, -1.6), (3, -1.6), (3, .5))]], m3.FillRule.NonZero)
             cs = cs - cut
         parts = max(cs.decompose(), key=lambda q: q.area()) if cs.num_contour() > 1 else cs
         self.slab(name, "body", parts, y - w + .012, y + w - .012)
@@ -173,7 +178,7 @@ class Boom:
                 c0, h = self._mid(k, t)
                 if c0 is not None:
                     up = 1 if k == 0 else -1
-                    self.slab("LIFTING EYE", "body", quad(c0, self.X[k], self.N[k], -.05, .05, up * (h - .02), up * (h + .030)), y + w - .06, y + w - .045)
+                    self.slab("LIFTING EYE", "body", quad(c0, self.X[k], self.N[k], -.05, .05, up * (h - .02), up * (h + .030)), y + w - .06, y + w - .036)
 
     def _mid(self, k, t):
         """The middle line of section k at ``t`` metres from its root joint: (d, z), half thickness."""
@@ -195,15 +200,15 @@ class Boom:
         b, a, g = self.b, self.a, self.links(k)
         u, w = g["unit"], float(a.wide[k - 1])
         c, e, f = g["P"], g["e"], g["f"]
-        r = .105 + .18 * u
+        r = .105 + .18 * u if k < a.n - 1 else .098
         spot = lambda p, q, h: (*(c + e * p * u + f * q * u), h)               # noqa: E731
         plate = m3.CrossSection.batch_boolean([hulls(np.array([(*c, r), spot(-.95, -.62, .40 * u), spot(-1.9, -.76, .27 * u)])), hulls(np.array([(*c, r), (*g["G"], .20 * u + .03), spot(-1.2, -.62, .38 * u)]))], m3.OpType.Add)
         holes = [(*(c + e * -1.02 * u + f * -.60 * u), .15 * u)]
-        self.slab("BOOM CHEEK", "body", plate, w - .012, w + .012, holes, both=True)
-        far = w + .030
-        self.pin("BOOM PIN", c, -far, far, .040 + .10 * u, cap=.022)
+        self.slab("BOOM CHEEK", "body", plate, w - .008, w + .009, holes, both=True)
+        far = w + .020
+        self.pin("BOOM PIN", c, -far, far, .040 + .10 * u, cap=.022 if k < a.n - 1 else .014)
         if b.near:
-            self.pin("LINK PIN", g["G"], -w - .022, w + .022, .024 + .05 * u, cap=.014, n=12)
+            self.pin("LINK PIN", g["G"], -w - .016, w + .016, .024 + .05 * u, cap=.014, n=12)
             self.pin("LINK PIN", g["M"], -w * .55, w * .55, .022 + .05 * u, n=12)
             ear = hulls(np.array([(*g["M"], .30 * u), spot(PA.RAM_AT[0] - .1, -.66, .30 * u)]))
             for s in (1, -1):
@@ -213,10 +218,10 @@ class Boom:
         """The ram, its rod, the rocker and the link pair of joint k (nodes on section k - 1)."""
         b, a, g = self.b, self.a, self.links(k)
         L, u, w, q = g["L"], g["unit"], float(a.wide[k - 1]), float(self.q[k])
-        inner = min(float(a.wide[k]) if k < a.n - 1 else w - .036, w - .034)
+        inner = self.inside(k)
         val = lambda xs: float(np.interp(q, L.q, xs))                          # noqa: E731
         M, R, G, Q = g["M"], g["R"], g["G"], g["Q"]
-        r = .200 * u
+        r = .165 * u
         v = (R - M) / np.hypot(*(R - M))
         n = lambda p: (float(p[0]), 0.0, float(p[1]))                          # noqa: E731
         home = float(np.hypot(*(R - M)))
@@ -239,17 +244,17 @@ class Boom:
                 b.pipe("RAM ROD", "chrome", [n(M + v * .55 * u), n(R)], r * .56, 14)
                 if b.near:
                     self.pin("RAM ROD EYE", R, -r * .7, r * .7, r * .92, "steel", n=14)
-        t = .013
+        t = .009
         with b.move(f"rocker_{k}", n(G), UP, sign(L.rocker), val(L.rocker)):
             shape = hulls(np.array([(*G, .19 * u), (*((G + R) / 2 + (G - R)[::-1] * [-.06, .06]), .16 * u), (*R, .185 * u)]))
             for s in (1, -1):
-                self.slab("BOOM ROCKER", "body", shape, s * (inner + .003), s * (inner + .003 + t))
-            self.pin("LINK PIN", R, -inner - .036, inner + .036, .024 + .05 * u, cap=.012 if b.near else 0, n=12)
+                self.slab("BOOM ROCKER", "body", shape, s * (inner + .0055), s * (inner + .0055 + t))
+            self.pin("LINK PIN", R, -inner - .026, inner + .026, .024 + .05 * u, cap=.012 if b.near else 0, n=12)
             with b.move(f"link_{k}", n(R), UP, sign(L.link), val(L.link)):
                 shape = hulls(np.array([(*R, .175 * u), (*((R + Q) / 2), .13 * u), (*Q, .175 * u)]))
                 for s in (1, -1):
-                    self.slab("BOOM LINK", "body", shape, s * (inner + .018), s * (inner + .018 + t))
-                self.pin("LINK PIN", Q, -inner - .034, inner + .034, .022 + .05 * u, cap=.012 if b.near else 0, n=12)
+                    self.slab("BOOM LINK", "body", shape, s * (inner + .0155), s * (inner + .0155 + t))
+                self.pin("LINK PIN", Q, -inner - .026, inner + .026, .022 + .05 * u, cap=.012 if b.near else 0, n=12)
 
     def ear(self, k):
         """On section k: where the links pull. The last one, that lies beside, has a tube through the joint with an arm on it."""
@@ -258,11 +263,11 @@ class Boom:
         c, Q = g["P"], g["Q"]
         shape = hulls(np.array([(*c, .085 + .12 * u), (*Q, .19 * u)]))
         if k < a.n - 1:
-            wi = float(a.wide[k])
+            wi = self.inside(k)
             for s in (1, -1):
                 self.slab("BOOM EAR", "body", shape, s * (wi - .024), s * (wi - .002))
         else:
-            inner = w - .036
+            inner = self.inside(k)
             for s in (1, -1):
                 self.slab("BOOM EAR", "body", shape, s * (inner - .022), s * (inner - .002))
             self.b.pipe("BOOM TUBE", "body", [(c[0], inner - .002, c[1]), (c[0], float(a.y[k]) - float(a.wide[k]) - .012, c[1])], .062 + .11 * u, 18)

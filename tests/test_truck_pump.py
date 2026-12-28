@@ -1,0 +1,160 @@
+"""The concrete pump (task 0894h): the arm's numbers, "bring the hose there", the way of unfolding, and what is drawn."""
+import math
+
+import numpy as np
+import pytest
+
+pytest.importorskip("bpy")
+from fresing_render.core import vehicles as V                                                    # noqa: E402
+from fresing_render.core.vehicles import truck_frame as F                                        # noqa: E402
+from fresing_render.core.vehicles.bodies import concrete_pump as CP, pump_arm as PA, pump_look as LK, pump_reach as R, pump_stand as PS      # noqa: E402
+
+ALL = [(s, f) for s in PA.SIZES for f in PA.FOLDS]
+AXLES = {24: "6x4", 28: "6x4", 36: "8x4", 42: "8x4", 52: "10x4", 60: "12x4"}
+
+
+def truck(size=42, **own):
+    sp, _ = V.change_said(V.new("truck", design="truck_site"), axles=AXLES[size], cab="day")
+    sp, _ = V.change_said(sp, body="concrete_pump", body_size=str(size))
+    return V.change_said(sp, **{"body_" + k: v for k, v in own.items()})[0]
+
+
+def site(size=42, fold="both", **more):
+    legs = more.pop("legs", "swing")
+    return R.Site(size, fold, legs, tuple(g.node for g in PS.legs(size, fold, legs)), hose=3.0, **more)
+
+
+@pytest.mark.parametrize("size,fold", ALL)
+def test_the_arm_is_as_long_as_the_makers_say_and_lies_folded_within_the_truck(size, fold):
+    a = PA.arm(size, fold)
+    assert abs(a.reach - PA.ALONG.get((size, fold), PA.ALONG[size])) < .1
+    assert 3 <= a.n <= 6
+    J = a.at(PA.folded(a))
+    assert np.allclose(J, a.joints, atol=1e-9)
+    S = a.skeleton(PA.folded(a))
+    assert max((s[:, 1] + s[:, 2]).max() for s in S) <= PA.TOP + 1e-6
+    assert max((s[:, 0] + s[:, 2]).max() for s in S) + PA.TURRET <= PS.length(size, fold) + .05
+    # straight out: every joint opens to one line within its limit
+    q = a.straight()
+    assert (q <= a.most + 1e-6).all() and (q >= -1e-6).all()
+    P = a.at(q)
+    assert abs(np.hypot(*(P[-1] - P[0])) - a.reach) < 1e-6
+
+
+@pytest.mark.parametrize("size,fold", ALL)
+def test_each_ram_only_grows_while_its_joint_opens(size, fold):
+    a = PA.arm(size, fold)
+    for k in range(1, a.n):
+        L = PA.linkage(a, k)
+        assert (np.diff(L.rod) > 0).all(), (size, fold, k)
+        assert L.q[0] == 0 and L.q[-1] >= a.most[k] - 1e-6
+
+
+@pytest.mark.parametrize("size,fold", [(s, PA.FOLDS[i % 3]) for i, s in enumerate(PA.SIZES)] + [(42, "both"), (60, "z")])
+def test_the_hose_comes_where_it_is_told_and_unfolds_without_touching(size, fold):
+    s, a, rng = site(size, fold), PA.arm(size, fold), np.random.default_rng(size)
+    for _ in range(4):
+        d, t = rng.uniform(.35, .85) * a.reach, math.radians(rng.choice([-1, 1]) * rng.uniform(60, 120))
+        want = (-d * math.cos(t), -d * math.sin(t), rng.uniform(.5, .4 * a.reach))
+        p = R.reach(s, want)
+        assert np.allclose(R.hose_end(s, p), want, atol=2e-3)
+        assert not R.clear(s, p)
+        q = np.array(p.q)
+        assert (q >= -1e-6).all() and (q <= a.most + 1e-6).all() and abs(p.turn) <= PA.TURN
+        way = R.unfold(s, p)
+        assert np.allclose(way[-1].q, p.q) and max(way[0].q) == 0 and way[0].turn == 0
+        for u, w in zip(way, way[1:]):
+            for f in (.25, .5, .75):
+                m = R.Pose(u.turn + (w.turn - u.turn) * f, tuple(np.array(u.q) + (np.array(w.q) - u.q) * f), u.hose)
+                assert not R.clear(s, m), (size, fold, m, R.clear(s, m))
+
+
+def test_too_far_and_legs_in_are_said_in_a_sentence():
+    s = site()
+    with pytest.raises(R.CannotReach, match="Too far"):
+        R.reach(s, (0, 60, 2))
+    with pytest.raises(R.CannotReach) as e:
+        R.reach(R.Site(42, "both", "swing", (), hose=3.0), (0, 20, 2))
+    assert "leg" in str(e.value)
+    narrow = R.Site(42, "both", "swing", ("front.R", "rear.R"), hose=3.0)
+    with pytest.raises(R.CannotReach) as e:
+        R.reach(narrow, (0, 20, 2))
+    assert str(e.value)[0].isupper()
+    R.reach(narrow, (0, -20, 2))
+
+
+def test_a_wall_and_a_roof_are_kept_clear_of():
+    s = site(wall=(15.0, 9.0, 90.0))
+    p = R.reach(s, (0, -24.0, 1.5))
+    J = s.arm.at(np.array(p.q))
+    for u, w in zip(J, J[1:]):
+        if (u[0] - 15) * (w[0] - 15) < 0:
+            assert u[1] + (w[1] - u[1]) * (15 - u[0]) / (w[0] - u[0]) + s.frame_z > 9.0
+
+
+@pytest.mark.parametrize("pose", ["legs", "unfold", "work", "low", "far", "point"])
+@pytest.mark.parametrize("size", list(PA.SIZES))
+def test_every_ready_pose_can_be_taken(size, pose):
+    sp = truck(size, pose=pose)
+    v = F.FRAME.layout(sp).body_values()
+    st = CP.of(v)
+    assert not st.why, st.why
+    assert len(st.down) == 4
+
+
+def test_narrow_support_reaches_over_its_own_side_only():
+    v = F.FRAME.layout(truck(42, pose="work", support="left")).body_values()
+    st = CP.of(v)
+    assert abs(st.pose.turn + 90) < 4 and set(st.out) == {"front.L", "rear.L"} and not st.why
+    with pytest.raises(ValueError):
+        truck(42, pose="work", support="left", turn=90.0)
+
+
+def parts(sp, level="near"):
+    return F.make(sp, level).parts
+
+
+def test_the_drawn_arm_stands_where_the_numbers_say():
+    """The tip, the pins and the hose's end: drawn places against worked-out ones."""
+    sp = truck(42, pose="work")
+    lay = F.FRAME.layout(sp)
+    st = CP.of(lay.body_values())
+    m = F.make(sp, "near")
+    mouth = np.concatenate([p.V for p in m.parts if p.name == "HOSE MOUTH"])
+    end = R.hose_end(st.site, st.pose)
+    got = mouth.mean(0) - [lay.body_front - PA.TURRET, 0, 0]
+    assert np.allclose(got, end, atol=.03), (got, end)
+
+
+@pytest.mark.parametrize("size", list(PA.SIZES))
+def test_moving_parts_have_names_limits_and_no_turn_beyond_them(size):
+    m = F.make(truck(size), "light")
+    names = {p.node for p in m.parts}
+    n = PA.arm(size, "both").n
+    assert {"turret", "end_hose", *(f"boom_{k + 1}" for k in range(n))} <= names
+    assert f"boom_{n + 1}" not in names
+    follow = LK.followers(PA.arm(size, "both"))
+    assert set(follow) <= {*(d for d in m.doors), *names}
+    for node, (leader, q, x) in follow.items():
+        assert leader in names and len(q) == len(x) and list(q) == sorted(q)
+
+
+@pytest.mark.parametrize("level,most", [("close", 120000), ("near", 14000), ("light", 1500)])
+def test_the_body_keeps_to_its_triangles(level, most):
+    total = {k: sum(len(p.T) for p in F.make(sp, level).parts) for k, sp in (("pump", truck(60)), ("bare", V.change_said(V.change_said(V.new("truck", design="truck_site"), axles="12x4", cab="day")[0], body="flat")[0]))}
+    assert total["pump"] - total["bare"] < most, total
+
+
+def test_the_drum_is_only_on_the_small_one():
+    sp = truck(24, drum="yes")
+    assert sp["body_drum"] == "yes" and any(p.name == "MIXER DRUM" for p in parts(sp))
+    with pytest.raises(ValueError, match="24 m"):
+        V.change_said(sp, body_size="52", body_drum="yes")
+
+
+def test_old_trucks_keep_their_pump():
+    """Saved before task 0894h: only ``pose`` was there, and a length of its own."""
+    sp = truck(42)
+    old = {k: v for k, v in sp.items() if not k.startswith("body_")} | {"body_pose": "work", "body_length": 9.4}
+    t = V.read(V.write(old))
+    assert t["body"] == "concrete_pump" and t["body_pose"] == "work"

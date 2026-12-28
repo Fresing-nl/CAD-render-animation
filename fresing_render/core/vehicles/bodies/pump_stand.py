@@ -44,6 +44,8 @@ class Leg:
     def at(self, share=1.0, beams=None):
         """The foot's place (d, y) when it has gone ``share`` of its way (first it swings, then the beams slide)."""
         b = share if beams is None else beams
+        if self.kind == "slide":
+            return self.jack[0], self.jack[1] + self.side * self.out * b
         t = math.radians(self.turn * share)
         x, y = self.hinge[0] - self.jack[0] + self.out * b, self.jack[1] - self.hinge[1]
         return self.hinge[0] - (x * math.cos(t) - y * math.sin(t)), self.hinge[1] + x * math.sin(t) + y * math.cos(t)
@@ -65,7 +67,9 @@ def legs(size, fold, make="swing") -> tuple:
     hf, hr = hinges(size, fold)
     j = length(size, fold) - REAR_JACK
     d, y = FRONT_JACK
-    if make == "curve":                                                    # along a circle: it comes out pointing FIRST degrees to the front, further on less
+    if make == "slide":                                                    # straight out from under the turret, the rear ones only down
+        front = ("slide", (d, y), (d, y), 0.0, round(wf / 2 - y, 3))
+    elif make == "curve":                                                    # along a circle: it comes out pointing FIRST degrees to the front, further on less
         g = math.radians(FIRST)
         mid = (d + BOW * math.cos(g), y + BOW * math.sin(g))
         front = ("curve", (d, y), mid, FIRST - math.degrees(math.asin((mid[1] - wf / 2) / BOW)), 0.0)
@@ -73,7 +77,7 @@ def legs(size, fold, make="swing") -> tuple:
         t = math.radians(OPEN)
         far = (wf / 2 - HINGE_Y - (y - HINGE_Y) * math.cos(t)) / math.sin(t)              # along the box, from its hinge
         front = ("swing", (d, y), (hf, HINGE_Y), OPEN, round(far - (hf - d), 3))
-    if j - hr < .1:
+    if j - hr < .1 or make == "slide":
         rear = ("down", (j, wr / 2), (j - .4, wr / 2), 0.0, 0.0)
     else:
         q = math.atan2(REAR_Y - HINGE_Y, j - hr)
@@ -120,6 +124,8 @@ def truck(size, fold, make="swing", out=("front.L", "front.R", "rear.L", "rear.R
     L = length(size, fold)
     got = [box("cab", -cab_gap - 2.45, -cab_gap, -1.30, 1.30, cab_roof - frame_z), box("deck", 0.0, L - 3.2, -1.25, 1.25, DECK), box("deck", L - 3.2, L, -1.25, 1.25, LOW),
            box("control stand", L - 2.9, L - 1.2, STAND_Y, 1.25, RAIL)]
+    if make == "slide":                                                    # (this one carries a mixer drum)
+        got.append(box("drum", 2.2, L - 1.5, -.96, .96, 2.10))
     for g in legs(size, fold, make):
         if g.node in out and g.kind != "down":
             a = np.array(g.hinge if g.kind == "swing" else g.jack)

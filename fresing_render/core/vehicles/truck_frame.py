@@ -147,6 +147,7 @@ class Body(Module):
     logo_at: tuple = ()                 # where ``spots`` has room for a logo: names of ``spots.NAMES``
     letters: Callable = None            # letters(v) -> places for a name or a logo that ``lettering.free`` cannot find itself (a drum), in its form
     long: Callable = None               # long(its own choices) -> its length, for one whose length follows from them (a pump's arm): nobody chooses it then
+    special: Callable = lambda own: False    # longer or heavier than the law allows with nothing on it, by its own choices: it drives with a permit of its own (a 60 m pump)
     lamps_out: bool = False             # what is at the rear (lamps, underrun) hangs at the end of the body that reaches ``over`` the frame, not at the frame's end
     beside: Callable = lambda v: ()     # ((from, to) metres behind its front, …) where it hangs down beside the frame (a pump's front legs): nothing else goes there
     floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
@@ -300,9 +301,9 @@ class TruckFrame(Frame):
     most = (60000, 8000)                                    # normal, traffic: ``bake.model`` (the cabs of 0883b – d draw 6,400 for traffic, a real tipper 900)
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
+    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "body_size", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
-    size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")
+    size_fields = ("body_length", "body_size", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")
     lead = ("body", "crane", "cab", "axles")
     prefixes = ("body", "crane", *SL.SLOTS)
 

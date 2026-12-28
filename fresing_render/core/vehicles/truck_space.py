@@ -166,6 +166,11 @@ class Layout:
         return round(min(.8, max(0.0, math.floor(room * 10 + 1e-6) / 10)), 1)
 
     # ------------------------------------------------------------------ along the truck
+    @property
+    def special(self) -> bool:
+        """On the road with a permit: said, or the body is beyond the law by itself."""
+        return self.one("permit") == "yes" or not self.tractor and self.body.special(self.own("body", self.body))
+
     def lengthwise(self) -> None:
         A, s = self.axles, self.seam
         if s.frame + self.cab.lift[0] - 1e-6 > self.frame_z or self.frame_z > s.frame + self.cab.lift[1] + 1e-6:
@@ -237,7 +242,7 @@ class Layout:
             top = min(most, share * hi)
             if L is None and wb is None:
                 L = min(max(usual, l0, ends(lo, least)), l1, ends(hi, min(top, share * hi)))
-                if self.sp.get("permit") != "yes":
+                if not self.special:
                     L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - max(over, self.rear_room()))
                 n = max(0, math.floor((L - l0) / step + 1e-6), math.ceil((min(l1, ends(lo, least)) - l0) / step - 1e-6))
                 L = l0 + n * step
@@ -473,7 +478,7 @@ class Layout:
     def allowed(self) -> float:
         """Tonnes on the road, or with a permit what it is built for."""
         A, n = self.axles, self.axles.count
-        if self.one("permit") == "yes":
+        if self.special:
             return A.rated
         most = ALLOWED[n] if n in ALLOWED else min(FIVE, ONE * len(A.front) + THREE[self.one("twins") == "twin"])
         if n == 3 and not (self.one("twins") == "twin" and (self.one("springs") == "air" or sum(a[1] for a in A.rear) > 1 and not A.front_driven)):
@@ -505,7 +510,7 @@ class Layout:
             load = min(load, 30.0)
             if room < least - 1e-6:
                 self.clash(f"Empty it weighs {own:.1f} t and may weigh {most:.0f} t on {A.count} axles: {max(0, room):.1f} t are left, a {small(self.body.label)} needs {least:.1f} t",
-                           "axles", "crane", "crane_size", "body", "body_length", "springs", "twins")
+                           "axles", "crane", "crane_size", "body", "body_length", "body_size", "springs", "twins")
         elif load > room + .05:
             self.clash(f"With {load:g} t on it the truck weighs {own + load:.1f} t; on {A.count} axles it may weigh {most:.0f} t", "load", "axles", "crane", "crane_size", "body", "springs", "twins")
         self.load = load
@@ -583,7 +588,7 @@ class Layout:
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes" or self.at_work)
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.special or self.at_work)
 
     @property
     def at_work(self) -> bool:
