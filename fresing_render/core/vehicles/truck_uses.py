@@ -459,6 +459,11 @@ def _things(s, t: dict, frame, w: Way, H: Hold) -> dict:
     return t
 
 
+def dress_again(seed: int, sp: dict, hold: Optional[dict] = None) -> dict:
+    """The same truck, painted, dirty and with plates as number ``seed`` of its use has them (task 0836g: one shape among many trucks)."""
+    return _dress(seed, sp, use(sp["use"]), hold if isinstance(hold, Hold) else Hold(hold))
+
+
 def _dress(seed, t: dict, u: Use, H: Hold) -> dict:
     """Paint, dirt, lamps and plates; the trailer's too."""
     from . import paint

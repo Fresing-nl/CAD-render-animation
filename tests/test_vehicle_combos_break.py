@@ -95,7 +95,7 @@ fresing_render.register()
 addon_utils.enable("cycles", default_set=True)
 from test_vehicle_combos import VC, pair, put, tractor
 sc = bpy.context.scene
-for ob in (tractor(sc, (0, 0)), put(sc, "semi_curtain", (-25, 0)), put(sc, "van", (0, -20))):
+for ob in (tractor(sc, (0, 0)), put(sc, "semi_curtain", (-25, 0)), put(sc, "van", (0, -20), design="van_city")):
     VC.ready(sc, ob)
 t, s = tractor(sc, (0, 30)), put(sc, "semi_flat", (-25, 30))
 faulthandler.enable()
@@ -107,10 +107,11 @@ print("IT WORKED", flush=True)
 
 def test_a_truck_and_trailer_beside_three_other_vehicles():
     """Three vehicles stand on their wheels already; then a new truck and a new trailer are coupled (or the trailer is fetched). Reading ``a.top``
-    after the second set-up grew the list reads freed memory: Blender hangs for ever or stops. In programs of their own, side by side."""
+    after the second set-up grew the list reads freed memory: Blender hangs for ever or stops. In programs of their own, side by side.
+    (A hang ends 6 s after the set-up, by faulthandler; the 300 s are for Blender's start and the set-up on a busy test machine: 77 s to over 120 s.)"""
     runs = [(what, subprocess.Popen([sys.executable, "-c", FREEZE.format(root=ROOT, what=what)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
             for what in ("VC.couple", "VC.fetch")]
-    said = {what: p.communicate(timeout=120)[0] for what, p in runs}
+    said = {what: p.communicate(timeout=300)[0] for what, p in runs}
     assert all("IT WORKED" in text for text in said.values()), {k: v[-900:] for k, v in said.items() if "IT WORKED" not in v}
 
 
@@ -153,7 +154,7 @@ def test_what_the_user_put_on_a_trailer_is_still_there(scene):
 
 def test_a_refused_coupling_changes_nothing(scene):
     """A van without a tow bar: "nothing was changed" is what ``couple`` promises, and Ctrl+Z has no step for it."""
-    a, b = one_mesh(scene, "van"), one_mesh(scene, "semi_curtain", (-20, 0))
+    a, b = one_mesh(scene, "van", design="van_city"), one_mesh(scene, "semi_curtain", (-20, 0))
     was = len(scene.objects), len(scene.fresing.joints), len(scene.fresing.vehicle_rigs)
     with pytest.raises(RuntimeError):
         VC.couple(scene, a, b)

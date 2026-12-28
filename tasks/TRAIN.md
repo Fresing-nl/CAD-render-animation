@@ -12,17 +12,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.703 · train/0.2.703 · 9fdfdc5c76814447129eb5924f89d1e80551283e · tasks 0889c, 0831b · started 28 Dec 18:33
-task 0889c · claude/keen-rubin-n6u8za · 7f0231ab3179c645d9e4ba63bf87dafdbc2bdc01 · run 52337876405 · queued 28 Dec 18:15
-task 0831b · claude/friendly-cray-2vvtgz · 9ed96634ef9ff5fc364918016701bb58d6e8a041 · run 52339745334 · queued 28 Dec 18:16
+train 0.2.707 · train/0.2.707 · b03dbe76fc401ab892a2649865434e9692a8c598 · tasks 0859j · started 28 Dec 22:42
+task 0859j · task/0859j-parts-guide-lesson · 6f46e88988f1c19f5bee94683461bd231ffc021c · run 52383888978 · queued 28 Dec 22:39
 
 ## Left the train
 
-- 26 Dec 20:10 train 0.2.693 landed on main: tasks 0916a (6202fb3)
-- 26 Dec 20:21 main red in run 51995048644 after a re-run (fresing_render/__init__.py, fresing_render/blender/registry.py, fresing_render/blender/vehicle_crane.py, fresing_render/core/vehicles/__init__.py, fresing_render/core/vehicles/forklifts.py): no new train until main is green – the fix goes in by the claim path
-- 27 Dec 22:08 main green again (green, run 52169850100): the train goes on
-- 27 Dec 22:08 the train (tasks 0869b, 0854e, 0858d, 0922a) could not be written: 0854e alone is the cause; the other 3 ride
-- 27 Dec 22:08 task 0854e sent back: with this task alone on main tests/data/steps_0585g/dump.json.gz could not be written «crane / Fly over, focus pull, follow / step 1 (CAMERA_MOVE): step box has a row nobody's change explains: "[\"L\", \"operator\", [\"fresing.more_rows\"], {\"icon\": \"TRIA_UP\", \"text\": \"Mor…; crane / Fly over, focus pull, follow / step 2 (CAMERA_MOVE): step box has a row nobody's change explains: "[\"L\", \"operator\", [\"fresing.more_rows\"], {\"icon\": \"TRIA_UP\", \"text\": \"Mor… (and 2 more)» – merge main into your branch, write the list again (~/venv/bin/python tools/steps_dump_0585g.py --write), push, wait for green, queue again
 - 27 Dec 22:44 train 0.2.694 landed on main: tasks 0869b, 0858d, 0922a (7df57d3)
 - 27 Dec 23:27 train 0.2.695 landed on main: tasks 0854e (cd277f4)
 - 27 Dec 23:55 train 0.2.696 (tasks 0859i, 0626b, 0857g) red in run 52181563635 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
@@ -48,3 +42,8 @@ task 0831b · claude/friendly-cray-2vvtgz · 9ed96634ef9ff5fc364918016701bb58d6e
 - 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
 - 28 Dec 18:08 train 0.2.701 landed on main: tasks 0859i (02f3b13)
 - 28 Dec 18:32 train 0.2.702 landed on main: tasks 0803b (cc9587f)
+- 28 Dec 18:53 train 0.2.703 landed on main: tasks 0889c, 0831b (673547d)
+- 28 Dec 19:42 task 0836g sent back: a conflict with main in fresing_render/blender/vehicles.py, tests/test_tour.py – merge main into your branch, push, queue again
+- 28 Dec 20:12 train 0.2.704 landed on main: tasks 0858f (2a8b7cb)
+- 28 Dec 21:07 train 0.2.705 landed on main: tasks 0836g (67f3691)
+- 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)

@@ -75,6 +75,10 @@ fn(id="lifting.winch_sea", order=1817, short="Winch at sea", title="A crane's wi
    "Active or Constant tension, over the seabed or another deck", family="lifting", panel="FRESING_PT_lifting_equipment",
    button="fresing.lifting_sea_mode", guide="winch-at-sea", tour=("winch_sea",), pccheck=("lifting.winch_sea",),
    since="0.2.694", workspaces=_LIFT)
+fn(id="lifting.multi_sea", order=1818, short="Cranes at sea", title="A load on two cranes at sea: both on one vessel, or "
+   "on a vessel and a quay, with how far the two sides move against each other", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.multi_window", guide="multi-crane-sea", tour=("multi_sea",),
+   pccheck=("lifting.multi_sea",), since="0.2.704", workspaces=_LIFT)
 fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load per tilt angle, Hold the hook's height",
    family="lifting", panel="FRESING_PT_lifting_equipment", prop="hold", guide="a-frame",
    tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="0.2.685",

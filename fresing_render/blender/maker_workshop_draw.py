@@ -108,7 +108,7 @@ def crane_shapes(scene) -> tuple:
         rails += [tuple(r) for r in q.rails]
         areas.append(list(q.area))
         from ..core import workshop_stands
-        areas += [o for n, o, *_z in workshop_stands.spaces_of(q) if n == "foot"]      # task 0626b: a jib's pillar
+        areas += [o for n, o, *_z in workshop_stands.spaces_of(q) if n in ("foot", "posts −y", "posts +y")]      # 0626b: a pillar
     return rails, areas
 
 

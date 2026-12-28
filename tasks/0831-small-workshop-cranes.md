@@ -56,7 +56,7 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 
 # 0831b – In the Workshop tab, by the room's size
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0831a, 0626b and 0834a, 0834b merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (28 Dec) · **Branch:** the session's
 **Area:** `core/workshop_runway.py`, `blender/maker_cranes.py`, `ops_maker_cranes.py`, step 6's rows, `maker_simple.py` (the crane's words), tour, PC check, guide
 
 1. **Add crane by size** gets smaller answers. Where the overhead crane fits: as today (5 t / 10 t). Where it does not: a light crane that spans the room; hung when the room has a roof, else on its own frame. The Simple page's *Overhead crane* tick does the same, so it no longer ends in "No crane" in a small hall.
@@ -124,3 +124,55 @@ records that time, so the file is cut over two pieces.
 
 **Model:** Opus · High was right (new geometry, Blender nodes, the page).
 
+## Report – 0831b
+
+**What changed**
+- **Add crane** (6 Cranes) and the Simple page's **Overhead crane** tick pick a crane for every room: the overhead crane where it fits, as
+  before; else a light crane under the roof; in a yard without a roof one on its own frame.
+- Five kinds in the list, for any room: light crane, light crane on its own frame, single track, single track on posts, gantry on castors.
+  The hung ones go into the room chosen below, the others are put down by a click on the floor. All can be dragged with Pick, changed on
+  the page and lifted with *Lift and move*. A hung crane follows its room until a size is typed.
+- The fit checks the roof and its steel, walls, columns, lamps, doors and other cranes. Hook under 1.5 m: the line says what helps and the
+  help is worked out, not guessed. Under a hung crane always: "Hangs from the roof. The app does not check whether the roof can carry it."
+- Tour set `workshop_garage`, PC check `maker.small_cranes`, function entry, search words, guide section with two pictures, two questions.
+- New: `core/workshop_small.py`; notes: `tasks/layout/0831b.md`. New fields only show what the workshop text holds (`derived`).
+
+**Measured** (this chat's 4-core Linux machine, no graphics card)
+
+| Room (m) | Flat roof, no roof steel | Pitched roof with rafters, as the page makes it |
+| --- | --- | --- |
+| 6 × 3.5 × 2.6 | light crane 0.5 t, span 2.1 m, hook 1.68 m | light crane 0.125 t by hand, span 1.7 m, hook 1.51 m |
+| 7 × 6 × 3 | 0.5 t, span 5.5 m, hook 2.05 m | 0.5 t, span 4.6 m, hook 1.62 m |
+| 10 × 6 × 4 | 1 t, span 4.7 m, hook 2.89 m | 1 t, span 4.7 m, hook 2.50 m |
+| 12 × 8 × 4.5 and larger | 5 t overhead crane, as before | see below |
+
+- In the scene one is added in 0.7 – 0.8 s.
+- **12 × 8 × 4.5 m on the Simple page**: with its rafters no overhead crane fitted there before either ("cannot stand in this hall"); it now
+  gets a 1 t light crane. Without roof steel it keeps the 5 t crane.
+
+**Tested:** 42 tests of the rules, 26 in the scene (each kind added, changed, dragged, saved, opened again, taken back; room larger and
+smaller; Lift and move), the real app with mouse clicks (9 of 9), the tour set with 0 clashes, the pictures looked at.
+
+**Found on the way**
+- A pitched roof's rafters hang 0.45 m under the eaves at the walls: in the 2.6 m garage a crane as wide as the room had no place. It now
+  takes tracks further in.
+- The tour's clash check found the push-button pendant hanging through the mill's column.
+- The Review list called a crane's bridge a problem in red: it took the whole way back to 0 as asked for. For a crane the app made, 0 is only
+  one end of the track; it now looks at where the film uses the joint (`blender/review_motions.check_clash`, overhead cranes too).
+
+**Left open**
+- *Lift and move* leaves the pendant and the hand chain out, as with 0831a's small jibs: over a tall machine the cable can hang through it.
+  The clash check reports it; the user moves the hook a little. The tour does that too. A follow-up could move the end by itself, but the
+  app knows only the machine's box.
+- No independent tester (the brief asks for none). Not tried on Windows or a graphics card.
+
+**Model:** Opus · Medium was right. No subagents. GitHub: 3 full runs.
+1. Red in one test: the Review list's false alarm on the new tour set (real, fixed).
+2. Red in the real-app test `cameradoors`, twice: not from this task – *More rows* runs before it in the same job and left the time line
+   high (on `main` too, the same red on 0889c's branch). 0889c's fix taken over word for word (`tools/ui_test_more_rows.py`).
+3. Green after a re-run of two jobs: `test_library_keep.py::test_mine_has_the_two_folders` and PC check piece 1.
+
+**For the lead (tests, not the cranes)**
+- `test_library_keep.py::test_mine_has_the_two_folders` was red in runs 2 and 3 and passed each time it ran again. It asks for the folders
+  before the helper thread has said whether they can be reached: it should wait first (`locations.wait_reach`).
+- PC check "Learning hub (3 of 6)" took 399 s of its job's 600 s on a slow runner: a smaller share would keep it inside.
