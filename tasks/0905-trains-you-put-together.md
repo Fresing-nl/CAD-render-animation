@@ -111,7 +111,8 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
   the buffer → an even dark face. Its drawing faults (print behind a rib, black squares at the doors, a handle in the buffer plate) are mended.
 - **Faults our own tests found:** the own logo stopped with an error; equal wagons in a train were written out one by one; pins that held nothing; number and mark half behind a bracket (now they look for a free place on every length of wagon; a test holds it).
 - **Open:** a train of equal wagons has equal containers (mixed ones: 0905c2). Letters on a container break up when seen along its folds, as on real ones. Trains are not in the vehicle window yet (drafts until 0905c, d): in the app one sees only the two new paint schemes, on trucks too.
-- **Runs:** see the end of this report. **Model · effort:** Opus · High: right; the session became very long.
+- **Runs:** the first full run (52390754225) was red in three tests, all from this task: two lists without the new texts, and a truck's wheel arch 4.5 mm into the turned wheel – a shared search for the front face had been changed for the long train and moved truck parts a little. Mended;
+  all 61 road vehicles compared with `main`: the same shapes to a thousandth of a millimetre. The second full run: 52398676474. **Model · effort:** Opus · High: right; the session became very long.
 
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams
 

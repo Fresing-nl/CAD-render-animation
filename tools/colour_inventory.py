@@ -320,6 +320,8 @@ PLACES = {
         "The theme's own red."),
     B + "vehicle_hold.py": row("The vehicle on the mouse (task 0836g): its own paint, its box, the bays' outlines and its words", "on the 3D view", "no", FINE,
         "Lines and words from drive_view (ui_colours) at every draw; the vehicle in its own paint."),
+    B + "vehicle_marks.py": row("The words on a vehicle written into a picture in memory (white shape, task 0905b); the own logo in the brand kit's "
+        "colours", "none", "no", OUT_, "Content on the vehicle in the 3D scene, in its own paint's colours."),
     B + "vehicle_pictures.py": row("Pictures of vehicles made in memory (task 0836g), see-through round the vehicle", "icon/picture", "no", OUT_,
         "Content colours: the vehicle's own paint."),
     "fresing_render/core/vehicles/page.py": row("The words for a colour that is not known name one as an example (#1A2B3C, task 0836g)", "none", "no", OUT_,
