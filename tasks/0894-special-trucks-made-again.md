@@ -117,7 +117,7 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 
 ### Report 0894g (28 Dec: winch, cable-drum truck, workshop; waits for the owner's answer)
 
-**Page:** https://claude.ai/artifact/9QkzfiLMZRduHRsXk3ZJzj = `tasks/0894_page/g/index.html` (91 pictures; three truck lengths of each, every choice, grey, before and after). **Clip:** `tasks/0894g/clip.mp4` (29 s, 800 px, for the second AI first).
+**Page:** https://claude.ai/artifact/9QkzfiLMZRduHRsXk3ZJzj = `tasks/0894_page/g/index.html` (91 pictures; three truck lengths of each, every choice, grey, before and after). **Clip:** `0894g/clip.mp4` in the private repository of clips (round 1, 29 Dec; 29 s, 800 px, for the second AI first).
 
 - **Mobile winch** (`bodies/winch.py`, version 2): 30 – 200 kN, 300 – 1,000 m aboard. The rope is one line from the hook over the sheave and the metre wheel, seven times round two grooved capstans, through a fixed
   roller to the guide and onto the drum; how full the drum is follows from the metres. Spade or legs, hood or truck's engine, cover that folds up, one or two drums. The operator stands on the ground at the right side.

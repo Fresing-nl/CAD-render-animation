@@ -1,4 +1,4 @@
-"""The clip of what moves on the three trucks of task 0894g: tasks/0894g/clip.mp4.
+"""The clip of what moves on the three trucks of task 0894g: <out>/clip.mp4. It goes to the private repository of clips, never into this one (tasks/CLIP-REVIEW.md).
 
     ~/venv/bin/python tasks/0894/clip_g.py --out <scratch> [--jobs 4] [--every 1] [--only drums]      # the pictures, then the clip
     ~/venv/bin/python tasks/0894/clip_g.py --out <scratch> --join
@@ -113,8 +113,7 @@ def main():
             return 1
         if o.every > 1:
             return 0
-    clip = ROOT / "tasks" / "0894g" / "clip.mp4"
-    clip.parent.mkdir(exist_ok=True)
+    clip = out / "clip.mp4"
     parts = []
     for s, (_sec, _t, said) in SHOTS.items():
         q = out / f"{s}.mp4"
