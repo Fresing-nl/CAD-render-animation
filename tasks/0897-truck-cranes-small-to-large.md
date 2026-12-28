@@ -36,3 +36,22 @@
 5. The same for a crane on the user's own truck model once its joints are set: named as a later part if it does not fit here.
 
 **Independent tester (yes, a solver):** 1,000 random things and places: no part through another, the hook always over the load, limits kept, each refusal a sentence. **Clip for his OK:** a small van's crane sets a machine down; a large one unloads pallets over a wall.
+
+## Design of 0897b (28 Dec)
+
+**The crane is cut into its real pieces, a solver without Blender says where each is at every frame, Build writes the keys.** No joints in the project's list for it: a truck crane would bring
+about 30 of them, and nobody asks to set them by hand. (Point 5, the user's own truck model with joints, is a part of its own.)
+
+- `core/vehicles/cranes/moving.py` (+ `moving_legs.py`) – the drawn crane of 0883j, sorted into bodies (legs, column, main boom, cylinders and rods, links, outer boom, every extension, shackle, hook), each in
+  its own axes, and its hoses as lines held by them; `poses(crane, State)` = where each stands. Nothing is drawn a second time. The truck's choice "Stands" gets **"Folded, ready to lift something"** = only what does
+  not move is drawn with the truck. It always works with its hook, whatever tool the truck was drawn with.
+- `core/loader_crane_move.py` – the solver. Axes `C`: x ahead, y left, z up from the frame's top, 0 on the slewing axis. In: `Heights` (what stands round, seen from above; `own` = the truck's own name), `Thing` (its box,
+  how it is turned, its weight), `Place`, `Way` (speed, least height, side, swing), the crane's `State` now. Out: `Motion` (state, the thing's move, the ring, at every frame; `marks`) or `No`, a sentence.
+  `setup`, `lift` (a folded crane sets itself up first), `fold`. The hook's way is laid first (up, round, over, down) over the heights; the booms follow it exactly (the main boom's angle is chosen along the whole
+  way, the other angle and the length follow from it); then the speeds.
+- `core/loader_crane_gear.py` – chains, straps, pallet fork, drawn at nine heights of the ring (shape keys in between).
+- `blender/loader_crane.py` – the crane's objects, the map of heights, the steps' state from one to the next, keys; `blender/loader_crane_gear.py` – the slings in the film; `blender/steps/truck_crane.py` – the step
+  kind, number 21, with three jobs: **Set up the crane**, **Lift …** (one per thing), **Fold the crane**; `blender/ops_loader_crane.py` – "Lift something…"; `blender/ui_loader_crane.py`.
+- Gear: the slings lie on the thing for the whole film; the hook fetches the ring, the slings come tight, afterwards they stay on it. The pallet fork stands in the pallet with its eye up and is fetched the same way.
+- Loads swing with `core/swing.py`. Weight limits: the class (tonne-metres) divided by the reach, less with a long boom.
+

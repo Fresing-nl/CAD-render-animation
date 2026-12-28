@@ -12,6 +12,9 @@ from ..truck_frame import BUDGET, Crane, Field, Number, Option
 
 
 def make(v):
+    if v.pose == "moving":                                              # task 0897b: its arm and its legs are objects of their own
+        from . import moving
+        return moving.still(v)
     m = _shape.Work(v).make()
     for lean in (1, 2) if v.close else ():
         if kit.triangles(m.parts) <= BUDGET["crane"][0]:
@@ -47,7 +50,7 @@ FIELDS = (
     Field("jib", "Jib", (Option("none", "None", 8), Option("jib", "A jib at the end", 1))),
     Field("tool", "On the boom", (Option("hook", "Hook", 8), Option("grab", "Grab with five claws", 1), Option("fork", "Pallet fork", 2), Option("clamshell", "Clamshell", 2), Option("winch", "Rope winch", 1))),
     Field("control", "Worked from", (Option("remote", "Remote control", 6), Option("levers", "Levers beside it", 3), Option("seat", "High seat", 2))),
-    Field("pose", "Stands", (Option("folded", "Folded for the road", 9), Option("bed", "Lying over the bed", 2), Option("work", "At work", 0))),
+    Field("pose", "Stands", (Option("folded", "Folded for the road", 9), Option("bed", "Lying over the bed", 2), Option("work", "At work", 0), Option("moving", "Folded, ready to lift something", 0))),
     Field("legs", "Support legs", (Option("auto", "As it stands", 9), Option("up", "In, swung up", 0), Option("out", "Out, above the road", 0), Option("down", "Down on plates", 0))),
     Number("turn", "At work: turned from the rear, + to the right (behind the cab up to 105°)", -180, 180, 5, "°"),
     Number("reach", "At work: reach", 2, 24, .5),

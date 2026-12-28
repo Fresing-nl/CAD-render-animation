@@ -29,7 +29,7 @@ from mathutils.bvhtree import BVHTree
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
 from ..core.vehicles import bake, looks, paint, spec as SP, truck_rig
-from . import build, lamps, vehicle_paint, vehicle_pieces as pieces
+from . import build, lamps, loader_crane, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -606,6 +606,7 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
     lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights)
     _logo(scene, root, sp, lib)
     root[TEXT] = SP.write(sp)
+    loader_crane.follow(scene, root)
     return root
 
 
@@ -687,6 +688,7 @@ def change(scene, root, **choices) -> dict:
     if not same or sp["paint"] != old["paint"]:
         _logo(scene, root, sp, _library(sp, root.type != "MESH"))
     root[TEXT] = SP.write(sp)
+    loader_crane.follow(scene, root)
     tidy()
     return sp
 
