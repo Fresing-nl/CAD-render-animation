@@ -12,7 +12,7 @@ import addon_utils  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import animation, build, joints, vehicle_cab as VC, vehicle_rig as VR, vehicles as B  # noqa: E402
+from fresing_render.blender import animation, joints, tour, vehicle_cab as VC, vehicle_rig as VR, vehicles as B  # noqa: E402, F401  (the tour before its sets)
 from fresing_render.blender.tour_sets import vehicle_cab as T  # noqa: E402
 from fresing_render.core import vehicle_rig as V  # noqa: E402
 from fresing_render.core.vehicles import cab_move as CM  # noqa: E402
@@ -198,4 +198,4 @@ def test_one_mesh_is_as_it_was(scene):
     """A truck as one mesh (what stands in a yard) has nothing of all this."""
     root = B.add(scene, B.SP.new("truck", design="truck_long_round"))
     meta = json.loads(B._library(B.spec(root))["near"]["fr_vehicle_meta"])
-    assert root.type == "MESH" and "springs" not in meta and "cab_links" not in json.dumps(meta) and build.PROP_KIND
+    assert root.type == "MESH" and "springs" not in meta and "cab_links" not in json.dumps(meta)

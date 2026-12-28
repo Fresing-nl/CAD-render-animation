@@ -14,7 +14,7 @@ from .vehicle_ride import side_camera
 
 ANIM, TRUCK = "Truck: cab on its springs", "Test tractor"
 BUMP = (22.0, 4.6, 0.07)                # m: where the speed bump begins, how long, how high
-RUN, BEND, EASE, STRAIGHT = 40.0, 24.0, 14.0, 26.0      # straight on, then a bend to the left with this radius, then straight on
+RUN, BEND, EASE, STRAIGHT = 40.0, 40.0, 14.0, 26.0      # straight on, then a bend to the left with this radius, then straight on
 WAIT = 2.0                              # s it stands before the cab tilts
 
 

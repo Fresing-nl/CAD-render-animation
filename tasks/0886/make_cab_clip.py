@@ -33,18 +33,18 @@ end = scene.frame_end
 SHOTS = (
     (112, 192, 1, (3.6, 9.0, 1.9), (-.4, 0, 1.75), 45, "Over a speed bump"),
     (112, 192, 1, (-3.0, 2.5, 2.3), (.05, 0, 1.02), 38, "The same with the cab left out: its springs, dampers and hoses"),
-    (192, 372, 2, (10.5, -1.6, 2.1), (0, 0, 1.75), 50, "Through a bend (twice as fast)"),
+    (195, 345, 2, (10.5, -1.6, 2.1), (0, 0, 1.75), 50, "Through a bend (twice as fast)"),
     (drive_ends - 85, drive_ends + 50, 1, (2.8, 9.5, 1.9), (-.4, 0, 1.75), 45, "It brakes hard, then its engine idles"),
     (drive_ends + 52, end - 12, 3, (4.4, 9.4, 3.0), (.7, 0, 1.75), 32, "The cab tilts forward (three times as fast)"),
 )
 r = scene.render
 r.engine = "CYCLES"
-scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 6, True, "CPU"
-r.resolution_x, r.resolution_y, r.resolution_percentage = 960, 540, 100
+scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 4, True, "CPU"
+r.resolution_x, r.resolution_y, r.resolution_percentage = 800, 450, 100
 r.image_settings.file_format, r.use_persistent_data, r.threads_mode, r.threads = "PNG", True, "FIXED", 4 // of
 cam = bpy.data.objects.new("Clip", bpy.data.cameras.new("Clip"))
 scene.collection.objects.link(cam)
-r.use_stamp, r.use_stamp_note, r.stamp_font_size, r.stamp_background = True, True, 20, (.02, .02, .02, .85)
+r.use_stamp, r.use_stamp_note, r.stamp_font_size, r.stamp_background = True, True, 17, (.02, .02, .02, .85)
 for n in ("date", "time", "render_time", "frame", "camera", "scene", "filename", "lens", "marker", "memory", "hostname", "frame_range", "sequencer_strip"):
     if hasattr(r, "use_stamp_" + n):
         setattr(r, "use_stamp_" + n, False)

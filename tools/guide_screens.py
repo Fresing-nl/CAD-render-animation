@@ -116,6 +116,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   trailer_panel   its fold Trailer with a coupled trailer, steered by hand (panel_trailer; as "panels", task 0884c).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
+  vehicle_cab  a tractor with its cab tilted (view_vehicle_cab.jpg; as "decals", task 0886);  vehicle_cab_panel  its panel
+      (panel_vehicle_cab; as "panels").
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c;
       vehicle_presets_panel: with an all-terrain crane on site (panel_vehicle_presets, task 0847b)).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
@@ -1552,7 +1554,7 @@ elif MODE == "update":
 
 elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel", "ground_cut_panel"):
+              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "float_panel", "parts_panel", "soil_panel", "ground_cut_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1574,6 +1576,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
+                "vehicle_cab_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
@@ -1968,6 +1971,17 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 2.0
         step(_vehicle_setup)
         _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
+
+    elif MODE == "vehicle_cab_panel":
+
+        def _cab_setup():
+            sc = bpy.context.scene
+            truck = mod("blender.tour_sets.trailers")._vehicle(sc, "truck", (30.0, 0.0), design="truck_long_round")
+            mod("blender.vehicle_combos").ready(sc, truck)
+            sc.fresing.vehicle_rigs_index = len(sc.fresing.vehicle_rigs) - 1
+            return 2.0
+        step(_cab_setup)
+        _grab("panel_vehicle_cab", [("FRESING_PT_vehicles", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site
@@ -3650,6 +3664,31 @@ def render_vehicle_tyres():
     log("saved view_vehicle_tyres", f"{os.path.getsize(out) // 1024} KB")
 
 
+def render_vehicle_cab():
+    """Task 0886: the app's tractor of the test tour with its cab tilted (view_vehicle_cab.jpg)."""
+    import addon_utils
+    from mathutils import Matrix, Vector
+    addon_utils.enable(pkg(), default_set=True)
+    sc = bpy.context.scene
+    s = sc.fresing
+    a, rig = mod("blender.tour_sets.vehicle_cab").set_up(sc)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    mod("blender.animation").bake(sc, a)
+    sc.frame_set(sc.frame_end)
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1240, 700, False, SCRATCH
+    cam = bpy.data.objects.new("Guide cab", bpy.data.cameras.new("Guide cab"))
+    sc.collection.objects.link(cam)
+    cam.data.lens, sc.camera = 34.0, cam
+    M = rig.top.matrix_world
+    eye, to = M @ Vector((2.8, 10.5, 2.5)), M @ Vector((0.5, 0.0, 1.95))
+    cam.matrix_world = Matrix.LocRotScale(eye, (to - eye).to_track_quat("-Z", "Y"), None)
+    bpy.context.view_layer.update()
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    out = os.path.join(OUT, "view_vehicle_cab.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", out], check=True)
+    log("saved view_vehicle_cab", f"{os.path.getsize(out) // 1024} KB")
+
+
 def render_tracks():
     """Task 0079: the tensioner of the tracks test model after 0.42 m of cable, the top track lifted 0.08 m."""
     import addon_utils
@@ -3744,6 +3783,8 @@ if MODE in ("sea", "ocean_floor"):
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
+elif MODE == "vehicle_cab":
+    render_vehicle_cab()
 elif MODE == "vehicle_tyres":
     render_vehicle_tyres()
 elif MODE == "vehicle":

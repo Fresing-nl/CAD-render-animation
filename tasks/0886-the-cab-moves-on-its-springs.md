@@ -13,3 +13,41 @@
 
 **Measure:** Build time for one truck over 1 km with and without it.
 **Done when:** a clip for his OK (braking, a speed bump, a bend, tilting) · an older project unchanged · tests, tour stop · one green `[full run]`, queued.
+
+## Report
+
+**State:** built; the clip `tasks/0886/cab_clip.mp4` waits for the owner's OK. After it: green `[full run]`, TASKS.md row, queue.
+
+**What changed**
+- The app's trucks that stand in parts have their cab as a part of its own, with doors, steering wheel, mirrors and front hatch on it. At Build it gets up, nod and lean from
+  where the frame goes (`core/vehicle_cab.py`); springs, dampers, tilt cylinder, locks and hoses between cab and frame follow by nodes, without a joint or Python while playing.
+- **4 Motion > Vehicles on their wheels**: **Cab: Soft – Firm**, **Engine idles** (0 at the start), **Tilt the cab** / **Put it back** (two steps in the animation; an open door, a roof or a crane in the way is
+  named and nothing is added), and Front hatch / Cab tilted under Try it.
+- Tour set and stop, PC check line, function entry, guide section with two pictures, tests.
+
+**Measured (4-core test machine, no graphics card)**
+
+| What | Result |
+| --- | --- |
+| Build, one truck over 1 km (2,011 pictures), 3 times each | 5.4–6.3 s with the cab, 5.4–5.7 s without; the cab itself 0.02–0.03 s |
+| Tour drive: 7 cm bump at 29 km/h, bend of 40 m, braking at 5 m/s² | bobs 70 mm, nods 2.0°, leans 0.6° in all (from end to end) |
+| Nodes against the sums | springs within 0.1 mm, cab within 0.01 mm |
+| Tilting, all cabs that tilt, every 10° | goes through no part of its own truck that it did not already touch when down |
+
+**Where the numbers come from:** cab bounce and pitch about 1.3–1.9 Hz (https://www.researchgate.net/publication/255263192_Analytical_and_experimental_assessment_of_heavy_truck_ride), truck bounce 1.43 and
+pitch 2.07 Hz (https://www.sciencedirect.com/science/article/abs/pii/0045794988900454), damper strokes 60–77 mm (https://www.woffordtruckparts.com/products/steering-suspension/shock-absorbers/suspension-shock-absorber/83048),
+idle 550–600 rpm (https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11371450). **Assumed, no source found:** degrees of nod and lean per g, how much the cab shakes at idle.
+
+**Older projects:** a truck without the new parts gets the same text, joints and panel as before (test); in Traffic every other key of the film is the same to the bit with and without the cab (test).
+
+**Left open**
+- On a tilted cab the hoses are drawn out long and almost straight: the drawn loom sits at the back of the cab, a real one near the hinge (0883b's shape).
+- **What a tilting cab still touches:** its hinges in their brackets; rubber seals against lamps, intake and bumper in the first 10–30°; the lower door edge through the dark strip behind
+  the gap (long distance round, site; to 40°); the town cab's corner through the bumper's edge at 50°; the front spring's seat under some cabs. Shapes of 0883.
+- The front hatch brushes the bumper's edge in its first 10–25° on two cabs (long distance round, electric low entry).
+- A cab at its lowest, fully nodded and fully leaned at once touches steps and wheel arches; the tour's drive does not come near all three.
+- 0884j's list of moves reads every door of a truck: cab, hatch and mirrors would show up there. Whoever lands second settles it; `vehicle_cab.tilt_moves` / `in_the_way` are made for it.
+- An older project that holds a truck's shape already gives a second truck of the same choices the old, fixed cab.
+
+**Tests changed:** `test_truck_pieces.py` looks for a truck's parts below the cab too (doors and steering wheel hang on it now). Lists written again: function, PC check and tour dumps.
+**Subagents:** none. **Model:** Opus, effort as set by the owner.

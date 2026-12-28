@@ -86,6 +86,8 @@ You do nothing for it: put a truck on its wheels, give it a path and press **Bui
 
 <img class="wide" src="img/view_vehicle_cab.jpg" alt="The app's tractor with its front hatch open and its cab tilted forward: the cylinder pushed out, the engine and the frame free">
 
+<img class="panel" src="img/panel_vehicle_cab.png" alt="Vehicles on their wheels with a truck of the app: Cab: Soft – Firm and Engine idles under On a drive, Tilt the cab and Put it back">
+
 - **Cab: Soft – Firm**: the springs under the cab. Soft nods and leans more, firm less. The truck itself drives the same.
 - **Engine idles**: cab and mirrors shake a little while it stands, less the faster it drives. It is off at the start.
 - **Tilt the cab** adds two steps to the animation, after its last one: the front hatch opens, then the locks let go and the cylinder pushes the cab

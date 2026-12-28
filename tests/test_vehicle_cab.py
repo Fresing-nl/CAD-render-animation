@@ -145,7 +145,12 @@ def test_nothing_moves_nothing_and_a_nod_moves_the_heads_only(moved):
     assert ends[top & held].max() < .004 and np.linalg.norm(Q - P, axis=1)[foot].max() < .004
 
 
-def test_a_tilting_cab_goes_through_nothing(moved):
+# What the cab lies against, or hangs in, when it is down: hinge, locks, rubber seals and the dark strips behind the gaps. Those touch on the way too.
+TOUCHES = {"HEAD LAMP", "HEAD LAMP MASK", "INTAKE", "INTAKE ROD", "INTAKE FRAME", "BUMPER", "BUMPER LAMP PANEL", "JOINT BACK", "CORNER RETURN", "ENGINE SHIELD", "AIR BELLOWS",
+           "CAB FRONT BRACKET", "CAB LOCK HOUSING"}
+
+
+def test_a_tilting_cab_goes_through_nothing_it_did_not_lie_against(moved):
     """(A spring's foot under the site cab's door sill, which nobody sees, may be brushed.)"""
     kind, c, parts, doors, springs = moved
     if not c.tilt:
@@ -156,6 +161,7 @@ def test_a_tilting_cab_goes_through_nothing(moved):
     n = np.cumsum([0, *(len(p.V) for p in cab[:-1])])
     X, tri = np.concatenate([p.V for p in cab]), np.concatenate([p.T + k for p, k in zip(cab, n)]).tolist()
     at_rest = BVHTree.FromPolygons(X.tolist(), tri)
+    assert {f[0] for f in F if at_rest.overlap(f[2])} <= TOUCHES
     F = [f for f in F if not at_rest.overlap(f[2]) and f[0] != "CAB FRONT SPRING SEAT"]
     for a in np.linspace(0, c.tilt, 7)[1:]:
         M = V.turn_about(np.array(doors["cab"].pivot), np.array([0, 1.0, 0]), math.radians(a))
