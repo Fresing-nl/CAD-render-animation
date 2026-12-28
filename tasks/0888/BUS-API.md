@@ -45,6 +45,10 @@ A type's `Level` says how high everything is (one choice of "Floor"). Its `bands
 - `Band(…, fill=True)` (0888b, the city bus): no post is left; every stretch between doors and wheels takes bays of `widths[0]`, its last one takes what is over (half to one and a half as long).
 - `Level(fairing=…)` = metres the painted roof edge stands above the roof deck (`v.fairing`); the units on the roof lie between the edges. `Bus(arch=…)` = metres of the arch beyond the tyre, each way.
 - `v.pane == "sign"`: the first window behind the front door, on the doors' side: the line's number stands in it.
+- `Front(leans=…)` (0888c) = metres a leaning front's corner lies further back at the mirrors' height; mirrors and cameras go back with it.
+- `behind="louvre"` (0888c): the last bay before the rear is the module `louvre` – slats for the engine's air, its lower edge rising by `louvre.RISE` (0.10 m). A rear that goes with it is drawn with its lower edge that much higher (`regional_ends.Raised`).
+- `Level(belt=…)` (0888c) = the line between the skirt in the second colour and the side (0.685 m, `v.belt`); `belt=0`: the sheets reach down in one piece, no skirt, plain wheel arches, the driver's sill level.
+- A band without glass above the lowest one (0888c, `HIGH` of the regional bus: "side") is a painted strip between flaps and windows; with `fill` its short pieces are panels, never posts.
 - `between="flap"`: panels between the first and the last axle are the module `flap` (luggage).
 - `floor_rear` and `up`: behind the second door the floor and the band edges are higher ("low entry").
 - A bay knows its own `v.length`, `v.z0`, `v.z1`; a window also `v.glass` = (lower, upper edge of the pane) and `v.pane` = glazed · closed · emergency. A front and a rear can ask for `v.bands` = ((from, to, glass from, glass to), …) of the side it meets, so the pane line runs on.
@@ -165,7 +169,7 @@ A bay stands 30 to 50 times on one bus and a row of seats 20 to 50 times: there 
 
 ## A bus that bends
 
-It is two (three) bodies. In parts (`B.add(…, parts=True)`) the rear one is the node `body_2`, a hinge "z" at the joint with 54° to each side; its wheels and doors hang on it; the bellows and turntable belong to the body before the joint. **c** makes the bellows bend with it.
+It is two (three) bodies. In parts (`B.add(…, parts=True)`) the rear one is the node `body_2`, a hinge "z" at the joint with 54° to each side; its wheels and doors hang on it; the bellows and turntable belong to the body before the joint. The joint (0888c) is three shapes, all with x = 0 at its middle: `bellows` (folds, ribs, frames; drawn straight), `turntable` (fixed to the body before), `turntable_rear` (on the node of the body behind). How the bellows bends: `bellows.bent(P, bend, tip, level, length, middle)` – an arc square to both bodies; `bent_way` turns the normals too. It holds to 54° level, to 10° of tip on a straight bus, to 3° of tip at 54°. A picture of it: `tools/bus_sheet.py articulated --bend 45 --tip 3` (two joints: `--bend 35,-20`), `--without "ROOF,CEILING"` looks inside.
 
 `bus_frame.for_drive(sp)` → `(front, rears)`: a `drive_car.Wheeled` and a tuple of `drive_trailer.Trailer`; `drive_trailer.behind(front, track, rears)` gives every body's way and `angles` (radians, frames × joints), its reversing limits and its sentences. The front wheels turn only so far that no joint comes nearer than 4° to its end. **Not solved:** the 24.7 m one steers its last axle in reality; here it follows, so it needs a wider bend.
 

@@ -144,6 +144,7 @@ class _Part(Module):
 class Front(_Part):
     """Screen, front panel, lamps, corners. x = 0 where the sides begin, z = 0 the road; it reaches ``deep`` forward."""
     deep: float = .45
+    leans: float = 0.0                 # metres its corner lies further back at the mirrors' height than on an upright front: the mirrors go with it (0888c)
     role = "front"
 
 

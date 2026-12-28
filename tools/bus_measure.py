@@ -22,7 +22,11 @@ REAL = {"city": {
     # the windscreen and the black field with the sign from the front (half; the corners as read), the driver's window and the panes from the side
     "screen": [(0, 1.215), (1.175, 1.215), (1.175, 1.90), (1.140, 2.580), (0, 2.580)], "field": [(0, .965), (.60, 1.000), (.95, 1.060), (1.20, 1.125)],
     "sign": [(.7925, 2.670), (.7925, 2.940)], "driver": [(.99, 1.340), (1.50, 1.330), (1.95, 1.200), (2.40, 1.190), (2.40, 2.600), (.99, 2.600)],
-    "size": {"length": 12.2, "wheelbase": 6.35, "width": 2.55, "height": 3.215}}}
+    "size": {"length": 12.2, "wheelbase": 6.35, "width": 2.55, "height": 3.215}},
+    # task 0888c: a low-entry regional bus of 13 m, one photo worked out as a camera (every known point within 2.4 pixels); heights a few cm uncertain
+    "regional": {"field": [(1.24, 1.30), (1.17, 2.46), (1.20, 2.79)], "size": {"length": 13.0, "wheelbase": 6.95, "width": 2.55, "height": 3.0}},
+    # the bus with a joint: its front, doors and glass are the city bus's; what is new is what lies between the halves
+    "articulated": {"size": {"length": 18.1, "width": 2.55}}}
 
 
 def city(m, V):
@@ -100,6 +104,67 @@ def city(m, V):
     return rows, lines
 
 
+def regional(m, V):
+    of = lambda *n: [p for p in m.parts if p.name in n]                                                       # noqa: E731
+    left = lambda *n: [p for p in of(*n) if p.V[:, 1].min() > .5]                                              # noqa: E731
+    rows, lines, B = [], {}, REAL["regional"]["size"]
+    add = lambda what, lo, hi, ours, unit="mm", trust=30: rows.append([what, round(lo, 1), round(hi, 1), round(ours, 1), round(ours - min(max(ours, lo), hi), 1), unit, trust])   # noqa: E731
+    o, k, sign = outline(of("WINDSCREEN EDGE"), [1, 2]), outline(of("FRONT FIELD"), [1, 2]), outline(of("SIGN GLASS"), [1, 2])
+    glass = outline(of("WINDSCREEN"), [1, 2])
+    half = [(0, 2.80), (1.02, 2.79), (1.17, 2.62), (1.17, 2.46), (1.24, 1.30), (1.13, 1.035), (.90, 1.00), (0, .97)]
+    lines["All the black on the front, the screen and the sign in it, from the front"] = ([half + [(-y, z) for y, z in half[::-1]], [(-.95, 2.45), (.95, 2.45), (.95, 2.68), (-.95, 2.68)]], [o.tolist(), k.tolist(), glass.tolist(), sign.tolist()])
+    add("Black field: upper edge in the middle", 2780, 2800, 1000 * cross_at(o, .01, 0).max()), add("Black field: lower edge in the middle", 970, 970, 1000 * cross_at(k, .01, 0).min())
+    add("Black field: lower edge 0.90 – 1.10 m out", 1000, 1035, 1000 * cross_at(k, 1.0, 0).min())
+    add("Black field: width at the sign", 2340, 2340, 2000 * np.abs(cross_at(o, 2.46)).max(), trust=50), add("Black field: width low in the screen", 2400, 2480, 2000 * np.abs(cross_at(o, 1.30)).max(), trust=50)
+    add("Sign: the lit pane's width", 1900, 1900, 2000 * np.abs(sign[:, 0]).max()), add("Sign: lower edge above the road", 2450, 2450, 1000 * sign[:, 1].min()), add("Sign: upper edge above the road", 2680, 2680, 1000 * sign[:, 1].max())
+    x = lambda y, z: float(V.ray_cast((6, y, z), (-1, 0, 0))[0].x)                                             # noqa: E731
+    add("Front: lean of screen and face", 6.9, 6.9, math.degrees(math.atan2(x(.3, 1.2) - x(.3, 2.35), 1.15)), "°", 2)
+    add("Bend seen from above: middle ahead of 1.10 m out", 110, 132, 1000 * (x(0, 1.9) - x(1.10, 1.9)))
+    add("Nose ahead of the front axle", 2550, 2600, 1000 * x(0, .60), trust=50)
+    d = outline(left("DRIVER WINDOW GLASS EDGE", "DRIVER WINDOW GLASS"), [0, 2])
+    q = [outline([p], [0, 2]) for p in left("SIDE GLASS EDGE")]
+    step = max(p[:, 0].max() for p in q if p[:, 1].min() > 1.35)
+    real = [[(2.29, 1.48), (.76, 1.48), (.76, 2.75), (2.29, 2.75)], [(.76, 1.18), (-4.76, 1.18), (-4.76, 2.75), (.76, 2.75)], [(-4.76, 1.51), (-10.05, 1.51), (-10.05, 2.75), (-4.76, 2.75)]]
+    lines["The glass from the side: it steps up behind the second door (the front is on the right)"] = (real, [d.tolist(), *(p.tolist() for p in q)])
+    add("Driver's window: lower edge", 1470, 1490, 1000 * d[:, 1].min()), add("Glass between the axles: lower edge", 1160, 1210, 1000 * min(p[:, 1].min() for p in q))
+    add("Glass behind the step: lower edge", 1480, 1540, 1000 * np.median([p[:, 1].min() for p in q if p[:, 0].max() < step + .01]))
+    add("Glass: upper edge", 2740, 2760, 1000 * max(p[:, 1].max() for p in q)), add("The step: behind the front axle (it follows the second door)", 4760, 4760, -1000 * step, trust=400)
+    a = np.concatenate([p.V for p in left("WHEEL ARCH PANEL")])
+    a = a[(np.abs(a[:, 0]) < .60) & (a[:, 2] < 1.15)]
+    add("Front wheel arch: top above the road", 1030, 1030, 1000 * a[np.abs(a[:, 0]) < .08][:, 2].min())
+    s = np.concatenate([p.V for p in left("SIDE PANEL")])
+    add("Side: lower edge between the axles", 270, 330, 1000 * s[(s[:, 0] < -1) & (s[:, 0] > -4)][:, 2].min()), add("Side: lower edge at the rear end", 390, 510, 1000 * s[s[:, 0] < s[:, 0].min() + .02][:, 2].min())
+    r = outline(of("REAR GLASS"), [1, 2])
+    add("Rear window: lies in a dark panel, lower edge", 1750, 1900, 1000 * r[:, 1].min(), trust=50)
+    W = np.concatenate([p.V for p in m.parts if not p.name.startswith(("MIRROR", "WIPER", "SIDE MARKER", "ROOF COOLER", "ROOF GRILLE", "ROOF HATCH", "DOOR SENSOR"))])
+    add("Length", 13000, 13100, 1000 * np.ptp(W[:, 0]), trust=50), add("Wheelbase", 6950, 7000, 1000 * (m.axles[0].x - m.axles[1].x)), add("Width without mirrors", 2550, 2550, 2000 * np.abs(W[:, 1]).max())
+    add("Height of the roof without its units", 2950, 3070, 1000 * W[:, 2].max())
+    return rows, lines
+
+
+def articulated(m, V):
+    """The joint: how it closes the bus, and what it does at its furthest (``bus_parts/bellows.bent``)."""
+    from fresing_render.core.vehicles import bus_frame as F
+    from fresing_render.core.vehicles.bus_parts import bellows as B
+    from fresing_render.core.vehicles.bus_space import BELLOWS
+    rows, c = [], m.layout.bodies[1].joint
+    add = lambda what, lo, hi, ours, unit="mm", trust=30: rows.append([what, round(lo, 1), round(hi, 1), round(ours, 1), round(ours - min(max(ours, lo), hi), 1), unit, trust])   # noqa: E731
+    cat = lambda *n: np.concatenate([p.V for p in m.parts if p.name in n])                                      # noqa: E731
+    out, rib, edge = cat("BELLOWS"), cat("BELLOWS RIB"), cat("ROOF EDGE PANEL")
+    near = edge[np.abs(edge[:, 0] - c) < 1.2]
+    add("Folds lie this much inside the bus's side", 5, 25, 1000 * (1.275 - np.abs(rib[:, 1]).max()), trust=10), add("Top of the folds below the painted roof edge", 0, 40, 1000 * (near[np.abs(near[:, 1]) < 1.10][:, 2].max() - rib[np.abs(np.abs(rib[:, 1]) - 1.05) < .06][:, 2].max()), trust=10)
+    add("Lower edge of the folds above the road", 300, 380, 1000 * rib[:, 2].min()), add("Length between the halves", 1300, 1600, 1000 * BELLOWS)
+    add("Depth of a fold", 50, 90, 1000 * float(np.ptp(np.abs(np.concatenate([rib, out])[:, 1][np.abs(np.concatenate([rib, out])[:, 2] - .6) < .20]))))
+    xs = np.unique(np.round(rib[rib[:, 1] > 1.2][:, 0], 3))
+    add("Folds from end to end", 16, 22, 2.0 + int((np.diff(xs) > .03).sum()), "", 0)
+    a = math.radians(F.BEND)
+    P = B.bent([(BELLOWS / 2 - BELLOWS * k / 40, -1.265, 1.5) for k in range(41)], a, 0.0, m.layout.level.floor, BELLOWS)
+    add("Bent to its end (54°): the inner side is still this long", 60, 400, 1000 * float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum()), trust=10)
+    W = np.concatenate([p.V for p in m.parts if not p.name.startswith(("MIRROR", "WIPER", "SIDE MARKER", "MARKER HOLDER", "DOOR SENSOR"))])
+    add("Length", 18000, 18200, 1000 * np.ptp(W[:, 0])), add("Width without mirrors", 2550, 2550, 2000 * np.abs(W[:, 1]).max()), add("Wheels: first to second axle", 5900, 5900, 1000 * (m.axles[0].x - m.axles[1].x)), add("Wheels: second to third axle", 5990, 6000, 1000 * (m.axles[1].x - m.axles[2].x))
+    return rows, {}
+
+
 def steps(m):
     """How deep things really are: rows [what, wanted, ours in mm]."""
     P = {}
@@ -111,6 +176,11 @@ def steps(m):
     row = lambda what, want, v: [what, want, round(v, 1)]                                                      # noqa: E731
     half = 1275.0
     jb = np.concatenate(P["JOINT BACK"])
+    if "GRILLE SLOT" in P:                                                                                          # the regional bus
+        return [row("Wheel housing: from the side inwards", "≥ 500", half - 1000 * float(np.abs(np.concatenate(P["WHEEL HOUSING"])[:, 1]).min())), row("Door leaves behind the side", "10 – 20", half - y("DOOR EDGE")),
+                row("Joint between panels: down to the dark behind it", "≥ 15", half - 1000 * float(np.abs(jb[:, 1]).max())), row("Lamp: cover to the front of its lenses", "≥ 20", x("HEAD LAMP COVER") - x("HEAD LAMP LENS")),
+                row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)), row("Dark line between the lamps: depth", "≥ 40", x("BUMPER") - x("GRILLE SLOT", 2)), row("Destination sign behind its glass", "20 – 90", x("SIGN GLASS", 50) - x("DESTINATION SIGN LAMPS", 50)),
+                row("Slats at the side: to the dark behind them", "≥ 50", half - 1000 * float(np.abs(np.concatenate(P["SIDE GRILLE"])[:, 1]).min())), row("Cooling opening at the rear: depth", "≥ 50", last("REAR GRILLE", 98) - last("ENGINE COVER PANEL"))]
     return [row("Wheel housing: from the side inwards", "≥ 500", half - 1000 * float(np.abs(np.concatenate(P["WHEEL HOUSING"])[:, 1]).min())), row("Wheel arch before the side", "2 – 8", y("WHEEL ARCH") - half),
             row("Door leaves behind the side", "10 – 20", half - y("DOOR EDGE")), row("Joint between panels: down to the dark behind it", "≥ 15", half - 1000 * float(np.abs(jb[:, 1]).max())),
             row("Lamp: cover to the front of its lenses", "≥ 20", x("HEAD LAMP COVER") - x("HEAD LAMP LENS")), row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)),

@@ -80,7 +80,7 @@ def front(v):
     low = ahead(under(BREAST))
     mid = ahead([(-.705, -1), (.705, -1), (.705, .66), (-.705, .66)])
     s.cut("BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.004)
-    flap = ahead(h(rounded([(-.98, -1), (.98, -1), (1.02, .990), (-1.02, .990)], [0, 0, 0, 0], 2)))
+    flap = ahead(h(rounded([(-.98, .52), (.98, .52), (1.02, .990), (-1.02, .990)], [0, 0, 0, 0], 2)))
     s.cut("FRONT PANEL", both(flap, seen([(-1, -1), (9, -1), (9, 1.06 + up), (-1, 1.06 + up)])), "body", gap=.005, r=.004, depth=.022, lift=.0015)   # the flap over the washer's tank and the wipers' motor
     s.rest("ROOF FRONT PANEL")
     dressed(e, s, v, h)
@@ -149,7 +149,7 @@ def dressed(e, s, v, h):
     take(eye(e, s, "HEAD LAMP", "dipped.L", "dipped", .978, .543, .040, .056, rect(.914, .494, 1.040, .592, .016, 3)))
     # our own light, as on the vans and the city bus: a line under the upper edge that drops at its outer end, three short strokes
     take(ribbon(e, s, "drl.L", "daytime", through([(.762, .600), (.85, .612), (1.0, .632), (1.090, .645), (1.118, .634), (1.124, .600), (1.118, .500)], .02), .010, .008, "white_lamp"))
-    for k, y in enumerate((.790, .885, .980)):
+    for k, y in enumerate((.822, .905, .988)):
         take(ribbon(e, s, f"position_{k}.L", "front_position", [(y, .475), (y + .032, .474), (y + .064, .474)], .008, .010, "white_lamp", tag="POSITION LAMP"))
     if near:
         side = s.S.on_many(np.array([(.300 - .022 * k, 3.0, .505 + .0195 * k) for k in range(8)]), np.tile([0, -1.0, 0], (8, 1)))
@@ -160,7 +160,7 @@ def dressed(e, s, v, h):
     c = s.line([(1.020, .368)], "front")[0][0] - [.028, 0, 0]
     L += bowl("FOG LAMP", "fog.L", c, .038, .030, 1, True)
     lamps.append(round_lamp("fog.L", "front_fog", c, .038))
-    P, N = s.line(h([(.80, 2.845)]), "front")
+    P, N = s.line(h([(.845, 2.842)]), "front")
     p = tagged(dress(s.S, "OUTLINE LAMP", "white_lamp", P[0] + N[0] * .010, N[0], (.085, .030, .020), .008), "outline_front.L", "face")
     L.append(p), lamps.append(lamp_over("outline_front.L", "outline_front", [p], (1, 0, 0)))
     e.pair(L, lamps)
@@ -299,5 +299,5 @@ def rear(v):
 
 
 ASKS = ("length", "half", "skirt", "roof_z", "fairing")
-MODULES = (Front("regional", "One large screen", front, asks=ASKS, fits=("regional",), not_for=("double",), deep=DEEP, weight=6),
+MODULES = (Front("regional", "One large screen", front, asks=ASKS, fits=("regional",), not_for=("double",), deep=DEEP, leans=.27, weight=6),
            Rear("regional", "With a rear window, round lamps", rear, asks=(*ASKS, "power"), fits=("regional",), not_for=("double",), deep=BACK, gives=("rear_window",), weight=6))

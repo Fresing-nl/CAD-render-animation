@@ -17,7 +17,7 @@ from ._kit import TOP, Bench, bar, part, plate, rbox, revolve, tube
 FOLD = .072                                                                          # metres a fold goes in
 RIM = .034                                                                           # metres the frame at each end is wide
 INNER = .985                                                                         # metres from the middle to the cloth inside
-DISC, NEAR_BODY = .655, .720                                                         # the turning plate's radius; nothing fixed to one body reaches nearer to the other than this
+DISC, END = .655, .720                                                               # the turning plate's radius; where the plates of a body begin
 SECTOR = 62.0                                                                        # degrees to each side that a body's own plate takes
 
 
@@ -60,7 +60,7 @@ def looks(q):
 
 def outline(v, off=0.0, n=None):
     top = v.roof_z + v.fairing
-    q = hoop(v.half, v.skirt + .035, shoulder(v.half, top, n=n or v.pick(9, 5, 3), inner=0.0), .10, v.pick(5, 3, 2))
+    q = hoop(v.half, v.skirt + .035, shoulder(v.half, top, n=n or v.pick(9, 4, 3), inner=0.0), .10, v.pick(5, 3, 2))
     return q - looks(q) * off
 
 
@@ -128,14 +128,13 @@ def collar(b, name, mat, x0, x1, outer, inner):
 def bellows(v):
     """Folds of cloth from body to body, a light rib on every fold, a stronger ring in the middle; a frame at both ends closes the bodies; inside the same."""
     b, L = Bench(v), v.length
-    folds = v.pick(9, 6, 2)
+    folds = v.pick(9, 5, 2)
     rows, e = rows_of(L, folds, v.close)
     line = lambda off: outline(v, .014 + off)                                                                                  # noqa: E731
     folded(b, "BELLOWS", ("rubber", "trim"), line, rows, e)
     if b.near:
         wall = lambda off: inside(v, -.80 * off)                                                                               # noqa: E731
-        thin = [r for r in rows] if v.close else rows
-        folded(b, "BELLOWS INSIDE", ("grey", "alu"), wall, thin, e, True)
+        folded(b, "BELLOWS INSIDE", ("grey", "alu"), wall, rows if v.close else rows_of(L, 3, False)[0], e, True)
         collar(b, "BELLOWS RING", "alu", e, -e, outline(v, .006), outline(v, .10))
         collar(b, "BELLOWS RING INSIDE", "alu", e, -e, inside(v, -.085), inside(v, .012))
         for s in (1, -1):
@@ -154,38 +153,26 @@ def bellows(v):
 
 
 # --------------------------------------------------------------------------------------------- the turntable
-def under_plate(n, bend):
-    """What the front body holds out under the turning plate: as wide as it can be without touching the rear body at any bend -> [(x, y)]."""
-    out = []
-    for a in np.linspace(-180, 180, n, endpoint=False):
-        q = abs(a)
-        r = NEAR_BODY if q >= 180 - bend else min(1.02, NEAR_BODY / max(math.cos(math.radians(180 - bend - q)), .05))
-        r = min(r, NEAR_BODY / max(math.cos(math.radians(q)), .05))                  # … and not into its own body
-        r = min(r, .965 / max(abs(math.sin(math.radians(a))), .05))
-        out.append((r * math.cos(math.radians(a)), r * math.sin(math.radians(a))))
-    return out
-
-
 def lap(sign, n):
-    """A body's own plate round the turning one: the ring's sector filled up to the body's floor -> [(x, y)]; ``sign`` 1 the front body's."""
+    """A body's own plate round the turning one: the ring's sector filled up to the body's floor -> [(x, y)]; ``sign`` 1 the front body's. What the two
+    leave open is closed by the folds, which go round below the floor too."""
     t = np.radians(np.linspace(-SECTOR, SECTOR, n))
     r = DISC + .012
     ring = [(r * math.cos(a), r * math.sin(a)) for a in t]
     y = .955
-    far = [(NEAR_BODY, y), (y / math.tan(math.radians(SECTOR)), y)]
-    q = [*ring, *far[::-1], (NEAR_BODY, -y), (far[1][0], -y)]
+    far = [(END, y), (y / math.tan(math.radians(SECTOR)), y)]
+    q = [*ring, *far[::-1], (END, -y), (far[1][0], -y)]
     return [(sign * x, sign * y_) for x, y_ in q]
 
 
 def turntable(v):
     """Fixed to the front body: the turning plate's floor, the plate round it, the bearing below in its frame, a rail to hold on to."""
-    from ..bus_frame import BEND
     b, z = Bench(v), v.floor_z
-    k = v.pick(56, 24, 8)
+    k = v.pick(56, 20, 8)
     b.add(revolve("TURNTABLE FLOOR", "alu", [(0, .0045), (DISC - .012, .0045), (DISC, .001), (DISC, -.014)], k, "z").moved(t=(0, 0, z)))
     if not b.near:
         return b.done()
-    b.add(plate("TURNTABLE UNDER PLATE", "dark", under_plate(72 if v.close else 36, BEND), TOP, z - .034, z - .022), plate("TURNTABLE PLATE", "grey", lap(1, v.pick(24, 10, 4)), TOP, z - .016, z))
+    b.add(plate("TURNTABLE PLATE", "grey", lap(1, v.pick(24, 10, 4)), TOP, z - .016, z))
     if v.close:
         for r in (.31, DISC - .055):                                                 # grooves turned into it, a row of screws
             b.add(revolve("TURNTABLE GROOVE", "dark", [(r - .003, .0049), (r + .003, .0049)], k, "z").moved(t=(0, 0, z)))
@@ -194,10 +181,11 @@ def turntable(v):
             b.add(rbox("TURNTABLE RIB", "alu", (2 * w, .010, .003), (0, y, z + .0055), 0, 0))
         for a in np.radians(np.arange(0, 360, 30)):
             b.add(revolve("TURNTABLE SCREW", "castiron", [(0, .0075), (.008, .007), (.010, .0045)], 10, "z").moved(t=((DISC - .032) * math.cos(a), (DISC - .032) * math.sin(a), z)))
-    b.add(revolve("TURNTABLE BEARING", "castiron", [(.30, -.045), (.47, -.045), (.49, -.055), (.49, -.105), (.30, -.105), (.30, -.045)], k, "z").moved(t=(0, 0, z)))
+    b.add(revolve("TURNTABLE BEARING", "castiron", [(.30, -.045), (.47, -.045), (.49, -.055), (.49, -.105), (.30, -.105), (.30, -.045)] if v.close else [(.48, -.045), (.48, -.105), (.30, -.105)], k if v.close else 12, "z").moved(t=(0, 0, z)))
     for y in (.44, -.44):                                                            # the frame's two arms to the bearing, a damper beside each
         b.add(rbox("JOINT FRAME", "chassis", (.62, .11, .13), (.56, y, z - .115), .008 if v.close else 0, 1 if v.close else 0))
-        b.add(tube("JOINT DAMPER", "castiron", [(.86, y * 1.62, z - .12), (.40, y * 1.50, z - .12)], .034, 14 if v.close else 7), tube("JOINT DAMPER ROD", "chrome", [(.41, y * 1.50, z - .12), (.12, y * 1.22, z - .12)], .016, 10 if v.close else 6))
+        if v.close:
+            b.add(tube("JOINT DAMPER", "castiron", [(.86, y * 1.62, z - .12), (.40, y * 1.50, z - .12)], .034, 14), tube("JOINT DAMPER ROD", "chrome", [(.41, y * 1.50, z - .12), (.12, y * 1.22, z - .12)], .016, 10))
     b.add(rbox("JOINT FRAME", "chassis", (.10, 1.30, .13), (.84, 0, z - .115), .008 if v.close else 0, 1 if v.close else 0))
     rails(b, v, 1)
     return b.done()
@@ -215,11 +203,12 @@ def turntable_rear(v):
 
 
 def rails(b, v, s):
-    """Yellow rails beside the folds, held by the body's own end: a post from floor to ceiling and a bar at the hip."""
-    z, n = v.floor_z, v.pick(12, 6, 4)
+    """Yellow rails beside the folds, held by the body's own end: a post from floor to ceiling and a bar at the hip,
+    short enough that the two of one side pass each other at the furthest bend."""
+    z, n = v.floor_z, v.pick(12, 5, 4)
     for y in (.86, -.86):
         b.add(tube("GRAB POLE", "yellow_hose", [(s * .655, y, z), (s * .655, y, z + v.ceiling - .13)], .0165, n))
-        b.add(bar("GRAB BAR", "yellow_hose", [(s * .655, y, z + .92), (s * .42, y, z + .92), (s * .38, y, z + .88), (s * .38, y, z + .66), (s * .42, y, z + .62), (s * .655, y, z + .62)],
+        b.add(bar("GRAB BAR", "yellow_hose", [(s * .655, y, z + .92), (s * .54, y, z + .92), (s * .50, y, z + .88), (s * .50, y, z + .66), (s * .54, y, z + .62), (s * .655, y, z + .62)] if v.close else [(s * x, y, z + h) for x, h in ((.655, .92), (.50, .92), (.50, .62), (.655, .62))],
                   [(.0145 * math.cos(a), .0145 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 8 if v.close else 5, endpoint=False)], [0, 1.0, 0]))
 
 

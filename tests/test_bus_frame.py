@@ -147,11 +147,11 @@ def test_random_buses(part):
 
 
 # --------------------------------------------------------------------------------------------- the shapes
-FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
+FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "belt": .685, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
         "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "turntable_rear": "joint", "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 
@@ -208,7 +208,7 @@ def test_a_whole_bus_keeps_the_rules(t, kept):
     lay, size = layout(sp), V.design_of(sp).size(sp)
     large = lay.articulated or lay.level.upper
     ps = lay.pieces()
-    assert sum(kit.triangles(modular.model_of(p, "close", False, F.BUDGET).parts) for p in {p.key: p for p in ps}.values()) < 120000
+    assert sum(kit.triangles(modular.model_of(p, "close", False, F.BUDGET).parts) for p in {p.key: p for p in ps}.values()) < (140000 if lay.articulated else 120000)      # (the joint's folds: 0888c)
     w = assembly.put_together(ps, lay.axle_list(), lay.size(), F.BUDGET, F.FAR, kept)
     for level, most in (("near", 60000), ("light", 6000)):
         assert 0 < sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
@@ -264,7 +264,7 @@ def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(kept):
         assert abs(k - n) < .06 * n
     # straight, every piece of the rear half stands where the whole bus has it
     P = np.concatenate([w.shapes[r.shape].data["near:body" if "near:body" in w.shapes[r.shape].data else "near"]["V"] * [*r.turn, 1] + r.at for r in w.rows["body_2"] if "near:body" in w.shapes[r.shape].data]) + doors["body_2"]["pivot"]
-    assert abs(P[:, 0].min() - lay.x_rear) < .08 and P[:, 0].max() <= lay.bodies[1].x0 + .01
+    assert abs(P[:, 0].min() - lay.x_rear) < .08 and P[:, 0].max() <= lay.bodies[1].x0 + B.BELLOWS / 2 + .01                 # (its half of the turntable reaches into the joint)
 
 
 # --------------------------------------------------------------------------------------------- shared shapes
@@ -277,7 +277,7 @@ def test_a_longer_bus_has_more_bays_and_rows_not_other_ones():
     two = layout(bus("articulated", power="battery"))
     small = layout(bus("city", length="l3"))
     new = {p.key for p in two.pieces()} - {p.key for p in small.pieces()}
-    assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 25
+    assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 26
     assert len({p.key for p in two.pieces() if p.kind == "seat"}) == 2 and 1 == len({p.key for p in two.pieces() if p.kind == "door"})
     assert len([p for p in two.pieces() if p.kind == "seat"]) == (two.seats - 1 - two.bus.back_row) // 2
 

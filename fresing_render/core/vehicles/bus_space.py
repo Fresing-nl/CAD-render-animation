@@ -310,14 +310,15 @@ class Layout(TS.Layout):
                     tall.append((g.x0, g.x1, many))
                     self.cells.append(Cell(what, side, g.x0, g.x1, e[0], e[many], n, more={"gap": g, "band": many}))
                 joints = []
-                if len(L.bands) > 1 and L.bands[0].fill and L.bands[1].fill:                      # where the windows meet, seen first: the panels follow
+                pane = next((k for k, q in enumerate(L.bands) if q.glass), 0)                       # (the first band with glass)
+                if pane and all(q.fill for q in L.bands[:pane + 1]):                      # where the windows meet, seen first: the panels follow
                     free = [(b.x0, b.x1)]
                     for x0, x1, many in tall:
-                        free = without(free, x0, x1) if many > 1 else free
+                        free = without(free, x0, x1) if many > pane else free
                     if self.x_step is not None:
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
                     for x0, x1 in free:
-                        for w in tiles(x0 - x1, L.bands[1])[0][:-1]:
+                        for w in tiles(x0 - x1, L.bands[pane])[0][:-1]:
                             x0 = round(x0 - w, 4)
                             joints.append(x0)
                 for k, band in enumerate(L.bands):
@@ -334,7 +335,7 @@ class Layout(TS.Layout):
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
                     number = 0
                     for x0, x1 in sorted(free, reverse=True):
-                        widths, left = (under(x0, x1, joints, band.widths[0]), 0.0) if k == 0 and joints else tiles(x0 - x1, band)
+                        widths, left = (under(x0, x1, joints, band.widths[0]), 0.0) if k < pane and joints else tiles(x0 - x1, band)
                         e, x = self.edges((x0 + x1) / 2), x0
                         for w in (*widths, *((left,) if left > POST else ())):
                             end = x1 if x - w - x1 < 2 * POST else round(x - w, 4)
@@ -770,7 +771,7 @@ class Layout(TS.Layout):
             put(shape["bellows"], {"length": BELLOWS}, at, 1, n - 1, "joint")
             put(shape["turntable"], {"length": BELLOWS}, at, 1, n - 1, "joint")
             put(shape["turntable_rear"], {"length": BELLOWS}, at, 1, n, "joint")
-        put(self.mirror, {}, (self.x_front, 0, 0), s, 0, "thing")
+        put(self.mirror, {}, (round(self.x_front - self.front.leans, 4), 0, 0), s, 0, "thing")
         for p in self.puts:
             f = {"length": round(p.length, 3), "side": p.side, "floor_z": p.at[2] if p.field == "inside" else base["floor_z"]}
             put(p.thing, f, p.at if p.field != "inside" else (p.at[0], 0, 0), p.side if p.field in ("inside", "at_side") else s, p.body, "inside" if p.field == "inside" else "thing", p.own)

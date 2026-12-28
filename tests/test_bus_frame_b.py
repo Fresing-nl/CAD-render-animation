@@ -249,9 +249,9 @@ BENDS = (("articulated", "l1"), ("articulated", "l2"), ("articulated", "l3"), ("
 def test_the_halves_do_not_touch_when_it_bends(t, length):
     sp = bus(t, length=length, doors="four", open="all")
     lay = F.FRAME.layout(sp)
-    P = [q for q in drawn(lay, True) if q.id not in ("bellows", "turntable")]
+    P = [q for q in drawn(lay, True) if q.id != "bellows"]                                        # (only the folds bend)
     for k, b in enumerate(lay.bodies[1:], 1):
-        mine, before = ([q for q in P if lay.body_at(q.piece.at[0]) == n] for n in (k, k - 1))
+        mine, before = ([q for q in P if lay.body_at(q.piece.at[0] - .01 * (q.id == "turntable_rear")) == n] for n in (k, k - 1))
         for bend in (54, -54):
             a = math.radians(bend)
             turn = np.array(((math.cos(a), math.sin(a), 0), (-math.sin(a), math.cos(a), 0), (0, 0, 1)))
