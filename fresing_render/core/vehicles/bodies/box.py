@@ -29,7 +29,7 @@ def make(v):
                 S.side_wall(b, look, hole, int(v.posts or 0))
     roof(b, "milk" if v.skin == "light" else "body")
     S.cut_roof(b, things)
-    fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, **({"hinges": 5 if b.top > 2.8 else 4} if v.rear != "wall" else {}))
+    fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, face={"posts": .0015, "ribbed": -.0045}.get(v.look, -.0105), **({"hinges": 5 if b.top > 2.8 else 4} if v.rear != "wall" else {}))
     if S.shows(v):
         I.inside(b, v, .056 if look == "ribbed" else .047, .051, holes, fr[0], fr[2])
         I.load(b, v, .15, b.L - .2)
@@ -64,5 +64,5 @@ def says(v):
     return {**I.says(v, high(v)), **({"posts": max(2, round((v.bed - .16) / .61)) - 1} if v.look == "posts" else {})}
 
 
-MODULE = Body("box", "Box", make, version=2, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor=FLOOR, bearing=bearing,
+MODULE = Body("box", "Box", make, version=2, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed + I.heavier(v), asks=("bed",), usual=REAR, check=check, walls=walls, stands=stands, short=("side_door",), says=says)

@@ -13,11 +13,11 @@ from dataclasses import replace
 import numpy as np
 
 from .. import body_places as P
-from .. import kit
+from .. import contour, kit
 from ..kit import FRONT, Door, plate, rbox, rect
 from ..spec import LEGAL
 from ..truck_frame import Option
-from ._closed import FLOOR, SUB, pressed, rear, rear_frame, tape
+from ._closed import FLOOR, SUB, pressed, rear, rear_frame, strip, tape
 
 BASE = FLOOR + P.SILL                     # where "0 above the floor" is
 INSET = .18                               # metres from the roof's edge to where its places are counted from
@@ -239,18 +239,53 @@ def rear_wall(b, things, frame_mat, mat="body", **kw) -> tuple:
     return fr
 
 
-def rear_of(b, v, things, behind, frame_mat, tape_y=None, **kw) -> tuple:
-    """The rear as it was chosen: doors, a roller door, or a closed wall with things in it."""
+def rear_of(b, v, things, behind, frame_mat, tape_y=None, face=-.0105, **kw) -> tuple:
+    """The rear as it was chosen: doors, a roller door, or a closed wall with things in it; and the body's reflecting tape. ``face`` = where the sides' face
+    lies against the body's own width."""
     if v.rear == "wall":
         fr = rear_wall(b, things, frame_mat, **{k: kw[k] for k in ("post", "head", "sill") if k in kw})
-        red = not any(i.up < .20 for i in things.on("rear")) and (b.L - .010, fr[0], FLOOR + .10)
     else:
         if v.rear == "double" and things.last() > b.L - 1.35:                # (else its leaves lie along the sides: something stands there)
             kw["far"] = -100
         fr = rear(b, v.rear, behind, frame_mat, **kw)
-        red = v.rear == "double" and not behind and (b.L + .010, fr[0], FLOOR + .10)
-    tape(b, b.h - .009 if tape_y is None else tape_y[0], .188 if tape_y is None else tape_y[1], red or None)
+    y, z = (b.h - .009, .188) if tape_y is None else tape_y
+    red = (fr[0], FLOOR + .10, fr[2] - .07)
+    n = len(b.out), len(b.lamps)
+    tape(b, y, z, (b.L + .010, *red) if v.rear == "double" and not behind else None, b.h + face)
+    _corners_give_way(b, things, *n)
+    if v.rear == "wall":
+        tape_wall(b, things, *red)
     return fr
+
+
+def _corners_give_way(b, things, n, k) -> None:
+    """The tape's upper corners (their strips come after the line's, left and right by turns) go where something stands in the wall."""
+    gone = set()
+    for m, (x, u, dx, dz) in enumerate(contour.side(-b.L + .15, -.15, 0, b.top - .14)):
+        for r, name in enumerate(("left", "right")):
+            if m and any(i.at - .04 < -x + dx / 2 and -x - dx / 2 < i.end + .04 and BASE + i.up - .04 < u + dz / 2 and u - dz / 2 < BASE + i.top + .04 for i in things.on(name)):
+                gone |= {2 * q + r for q in ((1, 2) if m < 3 else (3, 4))}       # both strips of that corner
+    b.out[n:] = [p for j, p in enumerate(b.out[n:]) if j not in gone]
+    b.lamps[k:] = [q for j, q in enumerate(b.lamps[k:]) if j not in gone]
+
+
+def tape_wall(b, things, y1, z0, z1) -> None:
+    """The red tape on a closed rear wall, round its edge; what is left of it beside the things that stand there."""
+    for k, (w, u, dy, dz) in enumerate(contour.rear(y1 - .05, z0, z1, middle=0.0)):
+        for s, side in ((1, "L"), (-1, "R")):
+            flat = dy > dz
+            a, e = (s * w - dy / 2, s * w + dy / 2) if flat else (u - dz / 2, u + dz / 2)
+            stand = []
+            for i in things.on("rear"):
+                ys, zs = (b.h - i.end, b.h - i.at), (BASE + i.up, BASE + i.top)
+                stand.append((*ys, *zs) if flat else (*zs, *ys))
+            c, half = (u, dz / 2) if flat else (s * w, dy / 2)
+            for j, (p, q) in enumerate(spans(a, e, stand, c - half, c + half, .03)):
+                if q - p > .10:
+                    size, at = ((.002, q - p, dz), (-b.L + .010, (p + q) / 2, u)) if flat else ((.002, dy, q - p), (-b.L + .010, s * w, (p + q) / 2))
+                    parts, lamps = strip(f"tape_rear{k or ''}{'abcdefgh'[j - 1] if j else ''}.{side}", "red", size, at, (-1, 0, 0))
+                    b.out += parts
+                    b.lamps += lamps
 
 
 def cut_front(b, things) -> None:

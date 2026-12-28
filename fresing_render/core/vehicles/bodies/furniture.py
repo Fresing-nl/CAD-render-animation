@@ -123,6 +123,6 @@ FIELDS = (Field("over", "Over the cab", (Option("no", "No", 2), Option("yes", "Y
           Field("rear", "Rear", (Option("double", "Two doors", 1), Option("roller", "Roller door", 0), S.CLOSED)),
           height(2.4, 3.05), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)),
           Field("cargo", "Inside", (Option("none", "Empty", 1), Option("household", "Furniture and cartons", 1))), S.PLACES, *I.fields())
-MODULE = Body("furniture", "Furniture box", make, weight=2, fields=FIELDS, length=(4.8, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor=FLOOR, bearing=bearing,
+MODULE = Body("furniture", "Furniture box", make, weight=2, fields=FIELDS, length=(4.8, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .7 + .22 * v.bed + I.heavier(v), asks=("bed", "cab_roof", "frame_z"), usual=REAR, check=check,
               walls=walls, stands=stands, short=("side_doors",), says=lambda v: I.says(v, high(v)))

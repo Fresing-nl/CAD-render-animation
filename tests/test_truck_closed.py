@@ -120,7 +120,7 @@ def test_on_a_truck(i):
         assert V.problems(sp) == []
     lay = F.FRAME.layout(sp)
     floor, = lay.floors()
-    assert floor["z"] == pytest.approx(lay.frame_z + m.floor) and floor["x"][0] > floor["x"][1] and len(floor["strong"]) >= 6
+    assert floor["z"] == pytest.approx(lay.frame_z + m.floor_at) and floor["x"][0] > floor["x"][1] and len(floor["strong"]) >= 6
     assert all(floor["x"][0] + .1 >= x >= floor["x"][1] - .1 for x, _y in floor["strong"])
 
 

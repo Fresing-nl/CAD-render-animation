@@ -112,6 +112,6 @@ FIELDS = (Field("unit", "Cooling unit", (Option("front", "Over the cab", 5), Opt
           Field("side_door", "Door in the side", (Option("none", "None", 4), Option("right", "On the right", 2), Option("left", "On the left", .3), Option("both", "On both sides", .2))),
           height(2.2, 3.0), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO, S.PLACES,
           *(f for f in I.fields() if f.id != "skin"))
-MODULE = Body("reefer", "Refrigerated body", make, weight=4, fields=FIELDS, length=(4.2, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: WIDE, floor=FLOOR, bearing=bearing, conditioned=True,
+MODULE = Body("reefer", "Refrigerated body", make, weight=4, fields=FIELDS, length=(4.2, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: WIDE, floor_at=FLOOR, bearing=bearing, conditioned=True,
               gives=("floor", "closed", "cold"), mass=lambda v: 1.1 + .27 * v.bed + I.heavier(v), asks=("bed",), usual=usual, check=check,
               walls=walls, stands=stands, short=("side_door",), says=lambda v: I.says(v, high(v)))

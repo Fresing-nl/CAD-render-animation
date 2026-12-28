@@ -89,6 +89,7 @@ def records(objs) -> list[dict]:
             "name": ob.get(build.PROP_NAME, ob.name),       # as it was (a kept object takes the new name later)
             "pos": pos,
             "centre": centre,
+            "turn": cad_matrix(ob).to_3x3(),
         })
     return out
 
@@ -113,13 +114,22 @@ def _shape(ob):
     return (len(ob.data.polygons),) + tuple(round((b - a) * 10000) for a, b in zip(lo, hi))
 
 
+def _beside(o: dict, n: dict) -> float:
+    """How far apart two records are that have the same origin: their middles and how they are turned (task 0857g: blades or links
+    drawn as one part turned round the mast all have the origin on it, and were paired by the last bit of a number)."""
+    a, b = o.get("turn"), n.get("turn")
+    turned = 0.0 if a is None or b is None else sum((u - v).length_squared for u, v in zip(a, b)) ** 0.5
+    return (o.get("centre", o["pos"]) - n.get("centre", n["pos"])).length + turned
+
+
 def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos") -> list[tuple[float, int, int]]:
     """(distance, old index, new index) pairs, nearest first. Big groups (1,000 identical bolts)
     use a k-d tree and only the k nearest neighbours instead of every pair. ``at``: which place is compared."""
     def p(r):
         return r.get(at, r["pos"])
     if len(olds) * len(news) <= 40000:
-        return sorted(((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news))
+        got = [((p(o) - p(n)).length, i, j) for i, o in enumerate(olds) for j, n in enumerate(news)]
+        return sorted(got, key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     from mathutils.kdtree import KDTree
     tree = KDTree(len(news))
     for j, n in enumerate(news):
@@ -129,7 +139,7 @@ def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos")
     for i, o in enumerate(olds):
         for _co, j, dist in tree.find_n(p(o), min(k, len(news))):
             cand.append((dist, i, j))
-    cand.sort()
+    cand.sort(key=lambda c: (round(c[0], 5), _beside(olds[c[1]], news[c[2]]), *c))
     return cand
 
 
@@ -1103,7 +1113,10 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
     from . import xviews
     shown = xviews.put_aside(context.scene)
     try:
-        return _update_model(context, old_root, cache_dir, copies)
+        out = _update_model(context, old_root, cache_dir, copies)
+        from . import maker_cranes
+        maker_cranes.machine_changed(context.scene)      # task 0834b: Lift and move ends over the new revision
+        return out
     finally:
         xviews.show_again(context.scene, shown)
 
@@ -1306,6 +1319,10 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
     from . import platforms
     notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import swashplate
+    notes += swashplate.after_model_update(scene, by_uid, mapping)           # swashplates (task 0857g)
+    from . import maker_car_park
+    notes += maker_car_park.after_model_update(scene, by_uid, mapping)       # bays on a part (task 0895c)
     return notes
 
 
@@ -1347,6 +1364,8 @@ def _roll_back(scene, st) -> None:
         screens.sync([ob for ob in old if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part"])
     if st.welds_undo is not None:
         st.welds_undo()
+    from . import maker_car_park
+    maker_car_park.put_back(scene)                   # task 0895c
     logic.rebuild_tree(scene)
 
 
@@ -1666,10 +1685,16 @@ def _carry_over(context, st) -> dict:
             ob_new["fr_tree_open"] = ob_old["fr_tree_open"]
         from . import ground_drag                # task 0797: how it stands on the ground goes along
         ground_drag.carry_over(ob_old, ob_new)
+        from . import soil                       # task 0861b: what moves the ground still does
+        soil.carry_over(scene, ob_old, ob_new)
         from . import drive                      # task 0846c: what drives along a path drives on in the new revision
         drive.carry_over(scene, ob_old, ob_new)
+        from . import vehicle_combos             # task 0884c: … and stays coupled
+        vehicle_combos.carry_over(scene, ob_old, ob_new)
         from . import moving_water               # task 0862b: what moves the water goes on moving it
         moving_water.carry_over(scene, ob_old, ob_new)
+        from . import ground_cut                 # task 0869b
+        ground_cut.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)

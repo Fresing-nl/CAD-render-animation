@@ -132,13 +132,15 @@ class Context:
                 wanted.append((b.target_uid, b.target_name, "the part to ride on"))
             if looks_at_part(b):
                 wanted.append((b.aim_uid, b.aim_name, "the part to keep in the middle"))
+            if camera_moves.far_uid(b):              # task 0854e: a Focus pull's second part
+                wanted.append((b.far_uid, b.far_name, "the far part"))
             for uid, name, what in wanted:
                 ob = old.objects.get(uid) if old is not None and uid else None
                 if ob is None:
                     ob = uids.get(uid) if uid else None
                 if ob is None:
                     said = f"'{name}' not found" if uid else f"pick {what}"
-                    if mode == "READY":
+                    if mode == "READY" and not camera_moves.pulls(b):
                         said += ": the camera looks at the whole model"
                     warnings.append(f"'{animation.block_label(b)}': {said}")
                     continue
@@ -460,7 +462,8 @@ def glide(cur, first, st, k: float):
     fa, ff, fs = (math.atan(18.0 / x.lens) for x in (cur, first, st))
     lens = 18.0 / math.tan(fs + (fa - ff) * k)
     return animation.CamState(m, lens, st.ortho_scale + (cur.ortho_scale - first.ortho_scale) * k,
-                              max(0.001, st.focus + (cur.focus - first.focus) * k), cur.type if k >= 1.0 else st.type)
+                              max(0.001, st.focus + (cur.focus - first.focus) * k), cur.type if k >= 1.0 else st.type,
+                              animation.mix_stops(st, cur, k))
 
 
 # ---------------------------------------------------------------------------
@@ -621,6 +624,10 @@ def _show_frame(scene) -> None:
     lens = rebake._fcurve_values(cam.data, "lens", 1, f)
     if lens:
         cam.data.lens = lens[0]
+    for path in ("focus_distance", "aperture_fstop"):          # task 0854e: a Focus pull keys both
+        v = rebake._fcurve_values(cam.data, "dof." + path, 1, f)
+        if v:
+            setattr(cam.data.dof, path, v[0])
 
 
 def changed(scene, b) -> None:
@@ -691,6 +698,12 @@ def keyed_views(scene, anim, b) -> tuple[np.ndarray, list, list]:
         return np.zeros((0, 3)), [], []
     f0, f1 = animation.frame_of(anim, b.start), animation.frame_of(anim, b.start + b.duration)
     out, lens, rolls = [], [], []
+    from . import camera_moves
+    blocks = rebake._camera_blocks(scene)[1]
+    still = {}                                        # task 0854e: the shake is no roll of the way: taken off again
+    for x, a0, a1, loop in camera_moves.shake_spans(anim, blocks, int(scene.frame_end)):
+        if x == b:
+            still = dict(zip(range(a0, a1 + 1), camera_moves.shake_angles(anim, x, a0, a1, loop)))
     for f in range(f0, max(f1, f0) + 1):
         v = rebake._fcurve_values(cam, "location", 3, f)
         if v is None:
@@ -699,8 +712,17 @@ def keyed_views(scene, anim, b) -> tuple[np.ndarray, list, list]:
         ln = rebake._fcurve_values(cam.data, "lens", 1, f)
         out.append(v)
         lens.append(float(ln[0]) if ln else float(cam.data.lens))
+        if q is not None and f in still and still[f].any():
+            q = _unshaken(q, still[f])
         rolls.append(roll_of(Quaternion(q).normalized().to_matrix().to_4x4()) if q is not None else 0.0)
     return np.asarray(out, dtype=float), lens, rolls
+
+
+def _unshaken(q, a):
+    """The rotation (w, x, y, z) of a camera before the small shake ``a`` was laid on it (task 0854e)."""
+    from ..core import camera_moves as cm
+    turn = Matrix(cm.shaken(np.eye(4)[None], np.asarray(a)[None])[0].tolist())       # (in the camera's own frame)
+    return (Quaternion(q).normalized().to_matrix().to_4x4() @ turn.inverted()).to_quaternion()
 
 
 CURVE_LOOK = {"MOVE": "MODEL", "ORBIT": "MODEL", "RIDE": "AHEAD", "PATH": None}

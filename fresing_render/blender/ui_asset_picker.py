@@ -82,7 +82,7 @@ def picture_icon(item) -> int:
             return pc[key].icon_id
         except Exception:  # noqa: BLE001 - a picture Blender cannot read: the icon instead
             pass
-    if item.builtin and item.code and item.kind in ("environment", "prop", "part"):
+    if item.code and (item.builtin and item.kind in ("environment", "prop", "part") or item.code.startswith("own:")):
         from . import asset_pictures             # Fresing's own: a small drawing of the app's model, cached per PC
         icon = asset_pictures.icon_id(item.kind, item.code)
         if icon:
@@ -100,7 +100,11 @@ def source_items(context) -> list:
         for it in items:
             if it.source == "department" and it.source_label not in depts:
                 depts.append(it.source_label)
-        rows = AP.source_rows(items, libraries.picker_sources(), libs, depts)
+        shown = libraries.picker_sources()
+        if kind == "part":                             # task 0859i: the library and what was kept from it; no online source has parts
+            words = {"mine": "My own"}
+            shown, libs = [(k, words.get(k, w)) for k, w in shown if k == "pack" or k in AP.LEVEL_SOURCES], []
+        rows = AP.source_rows(items, shown, libs, depts)
     except Exception as exc:  # noqa: BLE001 - never break the window
         print("Fresing Render: the asset sources were not listed:", exc)
         rows = [(AP.ALL, "All", 0)]

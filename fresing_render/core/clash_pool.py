@@ -205,9 +205,10 @@ class Pool:
     once; ``run`` is a generator that works the jobs (helpers and master) and returns their answers in order."""
 
     def __init__(self, n: int | None = None, blender: str | None = None, command: list | None = None,
-                 master_waits: bool = False):
+                 master_waits: bool = False, master_helps: bool = True):
         self.n = default_helpers() if n is None else max(0, min(int(n), MAX_HELPERS))
         self.master_waits = master_waits   # the master takes no job while a helper is still coming up (PC check)
+        self.master_helps = master_helps   # False: the master takes a job only when no helper is left (long jobs that cannot be cut up)
         self.command = command or helper_command(blender)
         self.helpers: list = []
         self.shared: list = []             # (name, pickled message) in order: a helper that comes up gets them all
@@ -414,7 +415,7 @@ class Pool:
                     h.out.put(data)
                     h.job = (i, time.monotonic())
             starting = self.master_waits and any(not h.ready for h in self.helpers)
-            if mine is None and (only_mine or todo and not starting
+            if mine is None and (only_mine or todo and not starting and (self.master_helps or not self.helpers)
                                  and not any(h.ready and h.job is None for h in self.helpers)):
                 # the helpers take jobs from the front (the biggest first), the master from the back: it also keeps
                 # the window going, and a big job of its own would be the last to end

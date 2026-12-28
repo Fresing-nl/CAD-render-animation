@@ -178,7 +178,7 @@ def test_the_example_in_the_note():
 
 
 def test_trucks_saved_before_look_the_same():
-    was = json.load(open(os.path.join(HERE, "data", "truck_bodies_0883g.json"), encoding="utf-8"))
+    was = json.load(open(os.path.join(HERE, "data", "truck_bodies_quick.json"), encoding="utf-8"))
     now = truck_body_prints.prints()
     assert set(was) == set(now)
     for k, (n, t, x, y, z) in was.items():

@@ -241,8 +241,8 @@ def test_the_simple_pages_crane_tick():
     assert len(MW.get(sc).cranes) == 1 and set(MC.roots(sc)) == {"k1"}
     line = maker_simple.make(sc, 14.0, 10.0, 6.0)                  # no tick: no crane
     assert "crane" not in line and MW.get(sc).cranes == [] and MC.roots(sc) == {}
-    line = maker_simple.make(sc, 8.0, 6.0, 2.5, crane=True)        # a shed: the crane cannot stand, and says why
-    assert "The crane cannot stand in this hall" in line, line
+    line = maker_simple.make(sc, 8.0, 6.0, 2.5, crane=True)        # a shed: a light crane under its roof (task 0831b)
+    assert "t light crane" in line and "Hangs from the roof." in line, line
 
 
 def test_tooltips_of_the_crane_fields_and_buttons():

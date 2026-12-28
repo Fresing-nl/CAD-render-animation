@@ -92,5 +92,5 @@ def make(v):
 FIELDS = (Field("look", "Sides", (Option("swing", "Wall that swings up", 3), Option("shutters", "Roller shutters, painted", 2), Option("alu", "Roller shutters, aluminium", 1))),
           height(2.2, 2.8), Field("open", "Stands", (Option("closed", "Closed", 12), Option("side", "Sides open", 0), Option("rear", "Open at the rear", 0), Option("all", "Everything open", 0))),
           Field("cargo", "Inside", (Option("crates", "Crates on pallets", 3), Option("none", "Empty", 1))))
-MODULE = Body("beverage", "Beverage body", make, weight=1.5, fields=FIELDS, length=(4.8, 9.6, .05, 7.3), high=lambda v: SUB + high(v), width=lambda v: W, floor=FLOOR, bearing=bearing,
+MODULE = Body("beverage", "Beverage body", make, weight=1.5, fields=FIELDS, length=(4.8, 9.6, .05, 7.3), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .6 + .26 * v.bed, asks=("bed",), usual=REAR)

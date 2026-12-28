@@ -1,6 +1,6 @@
-"""Fingerprints of closed bodies made from the old quick choices (task 0893a): what a truck of 0883g looked like must stay so. Not a test itself.
+"""Fingerprints of closed bodies made from the old quick choices (task 0893a): what such a truck looked like before must stay so. Not a test itself.
 
-``tests/data/truck_bodies_0883g.json`` was written with 0883g's code (commit 7b91e98b; its side doors, which turned inwards through the wall, put right
+``tests/data/truck_bodies_quick.json`` was written with the code of ``main`` before this task landed (0.2.705; its side doors, which turned inwards through the wall, put right
 first): ``PYTHONPATH=<that tree> python tests/truck_body_prints.py <file>``."""
 from __future__ import annotations
 
