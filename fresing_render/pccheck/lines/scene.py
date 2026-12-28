@@ -4426,6 +4426,47 @@ def structure_parts_own(ctx):
     return note
 
 
+@line("scene.vehicles", "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened", "0.2.705",
+      what="A queue of vehicles is made with one button, one of them is changed in place, Shuffle makes the others anew and leaves that one alone; 60 "
+           "vehicles more with their time; saved and opened again all still there; a small picture (processor, draft): judge that every vehicle "
+           "stands on the ground and looks real", order=2650)
+def scene_vehicles(ctx):
+    import bpy
+
+    from ...blender import ops_vehicles as O, vehicle_sets as S, vehicles as B
+    from ...core.vehicles import many as M
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.perf_counter()
+    got = O.set_up_test(scene)
+    ctx.metric("vehicles.first", time.perf_counter() - t0, "s")
+    _update()
+    _check(not O.faults(scene), "; ".join(O.faults(scene)))
+    before = {o.name: o[B.TEXT] for o in S.members(scene, got["set"])}
+    hand = scene.objects[got["changed"]]
+    text, at = hand[B.TEXT], tuple(hand.matrix_world.translation)
+    t0 = time.perf_counter()
+    S.shuffle(scene, got["set"])
+    ctx.metric("vehicles.shuffle", time.perf_counter() - t0, "s")
+    _update()
+    _check(hand[B.TEXT] == text and tuple(hand.matrix_world.translation) == at, "Shuffle changed the vehicle that was changed by hand")
+    _check({o[B.TEXT] for o in S.members(scene, got["set"])} != set(before.values()), "Shuffle made the same vehicles again")
+    _small_output(scene.fresing)
+    _update()
+    O.test_camera(scene, "Vehicles")                                    # after the size: a new shape of the picture moves a camera
+    _cpu_still(ctx, scene, "vehicles", "Vehicles of the app (processor, draft)", False)
+    design = S.wishes(scene, got["set"])["design"]
+    t0 = time.perf_counter()
+    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=3, number=60, design=design, line=((-1200.0, 60.0), (0.0, 60.0))))
+    ctx.metric("vehicles.60_more", time.perf_counter() - t0, "s")
+    _check(n == 60, f"{n} of 60 vehicles were put there")
+    all_ = len(B.vehicles(scene))
+    blend = os.path.join(ctx.work, "vehicles.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(len(B.vehicles(bpy.context.scene)) == all_, "vehicles were lost on saving")
+    return f"{all_} vehicles; saved and opened again all there"
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

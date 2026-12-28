@@ -142,11 +142,17 @@
 
 Draw a track with clicks as a road (0629c): kind, one or more tracks side by side, points dragged, added, deleted with no button first; the bend's radius shown and typed. A track ended on another one makes a **turnout** that fits (the nearest usual angle), drawn across it a **crossing**; "Yard…" lays a ladder of n tracks. Also on a hall's floor, a quay and the user's own model. Problems of a's point 5 as words at the place. Terrain, plants, roads and buildings give way as they do for a road.
 
+**Owner, 28 Dec, on 0904b:** "I'm not that knowledgeable in this area. But I want all the different options." → All 28 kinds are offered, **by what they are for first** (main line, branch line, yard, port, tram in a street, crane rail, workshop, narrow gauge …), a picture and one plain sentence each; the technical name and
+each single part under More.
+
 # 0904d – Turnouts and crossings, all kinds, that move
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 2 · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
 
 Every kind of p's part 2 in b's look: tapered blades that lie against the rail, frog, check rails, long sleepers, rods, machine with its cover, hand lever with its weight, lantern, heaters. **They move:** one joint a turnout (0 – 100 %), a step on the time line, set by itself for a train's way (0905e). Turntable and traverser turn and slide with what stands on them. **Pictures and a clip for his OK:** a scissors crossover and a double slip from close by, blades going over.
+
+**Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** read `tasks/0904/RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 2. He wants **all** kinds, and does not know the names: every kind gets a plain name, one sentence "what it is for" and a picture, for 0904c's page. Tracks cannot be drawn in the app yet (0904c): make shapes, joints and
+the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over note `tasks/0904/POINTS-API.md`. Beside you runs 0904f (masts over turnouts are his).
 
 # 0904e – Level crossings
 
@@ -160,6 +166,9 @@ Road over track makes one by itself: the road's height meets the rails without a
 
 1. **Overhead line** by itself along a track: masts at their real distances, arms for straight and bend, contact wire at its height in its zigzag, carrying wire with its sag and droppers, tension weights, over turnouts and through stations on portals; third rail. **A pantograph can touch the wire at any metre** (a number for 0905e).
 2. Signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click.
+
+**Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** new files only; read `RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 3, and `core/rail_drive.py`'s way of asking for the wire (`tasks/0905/DRIVE-API.md`). f1 first; when the session grows long, stop after f1 and name f2 as its own task. He wants all options and
+does not know the names: a plain name, one sentence and a picture for each, for 0904c's page; the buttons come with 0904c. Hand-over note `tasks/0904/BESIDE-API.md`. Beside you runs 0904d. Pictures for his OK, then "WAITING FOR YOU:".
 
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 

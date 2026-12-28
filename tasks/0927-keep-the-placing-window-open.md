@@ -1,6 +1,6 @@
 # 0927 – Keep open: place many things without opening the window again
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0836g is on `main` (its window is the first one) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0836g is in since 0.2.705). Beside you 0883m fills the vehicle window (`ui_vehicles.py`): the placing and the window's staying are yours · **Branch:** the session's
 **Started by:** owner, 28 Dec 2026: "when placing from the menu a user should be able to select to keep the menu open that way a user can quickly place multiple vehicle without needing to reopen the menu constantly, this is also
 for other menus that a user use to place items from."
 **Area:** `blender/ops_vehicles.py`, `ops_parts.py`, `ops_asset_picker.py` and the other windows things are placed from; one small shared module; tests, tour, PC check, guide

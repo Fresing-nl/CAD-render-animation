@@ -20,6 +20,7 @@ import json
 import math
 import os
 import zlib
+from contextlib import contextmanager
 
 import bpy
 import numpy as np
@@ -336,6 +337,7 @@ def _far_mesh(name, a, names, all_lamps):
     return me
 
 
+KNOWN: dict = {}                     # shape key -> {level: object name}: where to look first (25,000 objects: 0.05 s less for each vehicle)
 ON_WHEELS = " on wheels"           # ends the shape key of a transporter that drives (transporter.py)
 
 
@@ -347,10 +349,14 @@ def _made(sp, split=False) -> dict:
 
 def _library(sp, split=False) -> dict:
     """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}."""
+    key = SP.shape_key(sp) + (" parts" if split else "")
+    got = {level: bpy.data.objects.get(n) for level, n in KNOWN.get(key, {}).items()}
+    if got and all(o is not None and o.get(SHAPE) == key and o.get(PART + "_level") == level for level, o in got.items()):
+        return got
     got = _made(sp, split)
     if got:
+        KNOWN[key] = {level: o.name for level, o in got.items()}
         return got
-    key = SP.shape_key(sp) + (" parts" if split else "")
     if SP.design_of(sp).frame is not None:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
@@ -384,18 +390,27 @@ def shapes() -> list:
 
 def tidy() -> int:
     """Take shapes no vehicle uses out of the project. Returns how many."""
+    for name in (COLLECTION, lamps.COLLECTION):                        # the emptied ones of ``apart``
+        top = bpy.data.collections.get(name)
+        for c in list(top.children) if top is not None and top.library is None else ():
+            if not c.objects and not c.children:
+                bpy.data.collections.remove(c)
     used = {o.data.get(SHAPE) for o in bpy.data.objects if o.type == "MESH" and SHAPE not in o and o.data.get(SHAPE)}
     gone = [o for o in bpy.data.objects if SHAPE in o and o[SHAPE] not in used and o.library is None]
-    n = len({o[SHAPE] for o in gone})
+    n, images = len({o[SHAPE] for o in gone}), set()
     meshes = {o.data for o in gone}
     glows = {bpy.data.meshes.get(str(me.get(lamps.GLOW, ""))) for me in meshes} - {None}
     mats = {m for me in meshes for m in me.materials if m is not None and " far" in m.name}
     if gone:
         bpy.data.batch_remove(gone)
-        bpy.data.batch_remove([d for d in meshes | glows if d.users == 0])
-        images = {nd.image for m in mats if m.users == 0 for nd in m.node_tree.nodes if nd.bl_idname == "ShaderNodeTexImage"}
-        bpy.data.batch_remove([m for m in mats if m.users == 0])
-        bpy.data.batch_remove([i for i in images if i is not None and i.users == 0])
+        for what in (lambda: [d for d in meshes | glows if d.users == 0], lambda: [m for m in mats if m.users == 0]):
+            went = what()
+            if went:
+                images |= {nd.image for m in went if m in mats for nd in m.node_tree.nodes if nd.bl_idname == "ShaderNodeTexImage"}
+                bpy.data.batch_remove(went)
+        went = [i for i in images if i is not None and i.users == 0]
+        if went:
+            bpy.data.batch_remove(went)
         pieces.tidy()
     return n
 
@@ -535,6 +550,29 @@ def _own_objects(root) -> list:
     return [o for o in lamps._family(root) if PART in o and o.type == "MESH"]
 
 
+LOOSE: dict = {}                     # "col": where new vehicles go while many are made
+
+
+@contextmanager
+def apart(scene, name: str = ""):
+    """While many vehicles are made: they and their lamps go into collections of their own that no scene shows yet, and come into the scene
+    in one go at the end. (Each object put into a shown collection makes Blender look at the whole scene: 2.5 ms in a model of 25,000 parts,
+    and a vehicle is eight objects.)"""
+    a, b = (bpy.data.collections.new(f"{c} {name}".strip()) for c in (COLLECTION, lamps.COLLECTION))
+    top, under = _collection(scene), lamps._collection(scene)
+    LOOSE["col"], lamps.LOOSE["col"] = a, b
+    try:
+        yield
+    finally:
+        LOOSE.clear()
+        lamps.LOOSE.clear()
+        for col, to in ((a, top), (b, under)):
+            if col.objects:
+                to.children.link(col)
+            else:
+                bpy.data.collections.remove(col)
+
+
 def solid(ob, levels=("light", "near")) -> list | None:
     """[(library object, 4 x 4 in ``ob``'s own coordinates)] of the shapes this vehicle or part of one shows, its light level: what stands, drives and is
     in the way (an instance has no mesh of its own to ask). None = ``ob`` is no such object. ``levels``: the first there is of these."""
@@ -579,6 +617,8 @@ def met(scene, ob, matrix):
 
 
 def _collection(scene):
+    if LOOSE:
+        return LOOSE["col"]
     col = bpy.data.collections.get(COLLECTION)
     if col is None or col.library is not None:
         col = bpy.data.collections.new(COLLECTION)
@@ -608,8 +648,9 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
         _show(root, lib["near"], lib["light"], lib["far"])
     root.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(heading, 4, "Z")
     _paint(root, sp, lib)
-    lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights)
-    _logo(scene, root, sp, lib)
+    lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights,
+              family=None if parts else [root])
+    _logo(scene, root, sp, lib, new=True)
     root[TEXT] = SP.write(sp)
     return root
 
@@ -668,6 +709,16 @@ def change(scene, root, **choices) -> dict:
     sp = SP.change(old, **choices)
     if "design" in choices or any(f.shape for f in map(lambda n: SP.field_of(sp, n), choices) if f is not None) or not choices:
         sp["made"] = SP.version_now(sp)
+    return become(scene, root, sp)
+
+
+def become(scene, root, sp: dict, last: bool = True) -> dict:
+    """The vehicle turned into another one, of whatever kind: its place and its top object stay (task 0836g). ``last`` False: call
+    ``lamps.refresh(scene, <all their carriers>)`` and ``tidy()`` after the last of many. Returns its whole text of choices."""
+    old = spec(root)
+    if any(o.get(PART) == "wheels" for o in lamps._family(root)):
+        from . import transporter                                              # (it drives, as in ``change``)
+        return transporter.become(scene, root, sp)
     _check(sp)
     same = SP.shape_key(sp) == SP.shape_key(old)
     if not same and root.type == "MESH":
@@ -688,21 +739,34 @@ def change(scene, root, **choices) -> dict:
         bpy.data.objects.remove(got)
     _paint(root, sp, _library(sp, root.type != "MESH"))
     if not same:
-        bpy.data.batch_remove([o for o in lamps._family(root) if lamps.GLOW in o or lamps.LIGHT in o or lamps.BEAM in o])
-        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
+        family, gone = lamps._family(root), []
+        for i in range(len(family) - 1, -1, -1):
+            if any(k in family[i] for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM)):
+                gone.append(family.pop(i))
+        if gone:
+            bpy.data.batch_remove(gone)
+        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name), lights=last, family=family)
     elif sp["state"] != old["state"]:
         lamps.set_state(root, sp["state"])
-    if not same or sp["paint"] != old["paint"]:
+    if not same or sp["paint"] != old.get("paint"):
         _logo(scene, root, sp, _library(sp, root.type != "MESH"))
     root[TEXT] = SP.write(sp)
-    tidy()
+    if last:
+        tidy()
     return sp
 
 
-def remove(scene, root) -> None:
-    """Take the vehicle with its lamps' lights and its logo out of the project; its shape goes when nobody else uses it."""
-    bpy.data.batch_remove(lamps._family(root))
-    tidy()
+def remove(scene, *roots, shapes: bool = True) -> None:
+    """Take vehicles with their lamps' lights and logos out of the project; a shape goes when nobody else uses it (``shapes`` False: call
+    ``tidy()`` once the next ones stand there, they may use the same)."""
+    from . import tree_maps
+    with tree_maps.operation(reads=True):
+        gone = [o for root in roots for o in lamps._family(root)]
+    if not gone:
+        return
+    bpy.data.batch_remove(gone)
+    if shapes:
+        tidy()
 
 
 def set_state(root, state: str) -> None:
@@ -736,10 +800,12 @@ def _paint(root, sp, lib) -> None:
 # the company's logo
 # ---------------------------------------------------------------------------
 
-def _logo(scene, root, sp, lib) -> None:
+def _logo(scene, root, sp, lib, new: bool = False) -> None:
     """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in company colours. ``paint["logo_at"]`` = one or more
     of "side", "cab", "rear" ("side"), ``paint["logo_size"]`` = 1 as large as suits the place, up to 2."""
-    bpy.data.batch_remove([o for o in lamps._family(root) if LOGO in o])
+    old = [] if new else [o for o in lamps._family(root) if LOGO in o]
+    if old:
+        bpy.data.batch_remove(old)
     pt = sp.get("paint") or {}
     if pt.get("scheme") != "company" or not pt.get("kit"):
         return
