@@ -436,11 +436,11 @@ def rope(b, v, g, work):
     a = 1.45
     over = [(d + r * math.sin(t), y, g.zr + r * math.cos(t)) for t in np.linspace(0, a, 8)]
     q = over[-1]
-    ring = (q[0] + .03, y, DECK + .10)
+    ring = (q[0] + .03, y, DECK + .042)
     b.laid("LOAD ROPE", "wire_rope", [P[0], *over, (ring[0], y, ring[2] + .20)], g.r)
     b.lathe("ROPE SOCKET", "steel", [(0, 0), (g.r * 2.2, 0), (g.r * 2.2, .05), (g.r * 1.4, .11), (0, .11)], (ring[0], y, ring[2] + .14), "z", 14)
     b.pipe("HOOK", "steel", [(ring[0], y, ring[2] + .15), (ring[0], y, ring[2] + .10)] + [(ring[0] + .032 * math.cos(t) - .0, y, ring[2] + .045 + .036 * math.sin(t)) for t in np.linspace(math.pi / 2, -math.pi * .85, 9)], .010, 8)
-    b.pipe("DECK RING", "steel", [(ring[0] - .03, y - .045 * math.cos(t), DECK + .075 * math.sin(t)) for t in np.linspace(0, math.pi, 9)], .010, 8)
+    b.pipe("DECK RING", "steel", [(ring[0], y - .045 * math.cos(t), DECK + .075 * math.sin(t)) for t in np.linspace(0, math.pi, 9)], .010, 8)
 
 
 # --------------------------------------------------------------------------------------------- what holds the truck against the pull

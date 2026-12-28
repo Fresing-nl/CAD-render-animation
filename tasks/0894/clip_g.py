@@ -21,7 +21,7 @@ SHOTS = {
     "drums_fetch": (6, f"cable_drums drum=2.2 machine=grey pose=lift @cam=11.8,7.4,1.2,4.5,0,1.0,27 {LOOK}", "The arms take a drum of 2.20 m from the ground"),
     "drums_pay": (4, f"cable_drums pose=work carries=one sheath=red @cam=10.4,5.6,1.5,5.0,0,.85,32 {LOOK}", "Paying out: the drum turns"),
     "winch_work": (6, f"winch pose=work @cam=8.4,3.4,1.5,3.3,0,.2,34 {LOOK}", "Spade down, then the capstans pull and the rope is stored"),
-    "winch_guide": (4, f"winch pose=work @cam=3.6,-2.6,1.7,2.3,0,.6,34 {LOOK}", "The guide lays the rope turn beside turn"),
+    "winch_guide": (4, f"winch pose=work @cam=3.6,-2.6,1.7,2.3,0,.6,34 {LOOK}", "The guide lays the rope turn beside turn (three times as fast)"),
     "workshop_open": (5, f"workshop style=flaps doors=open @cam=11.5,8.0,.9,2.1,0,.95,34 {LOOK}", "Flaps up, steps down"),
     "workshop_lockers": (4, f"workshop style=lockers doors=open @cam=5.2,7.8,1.3,2.5,.4,1.1,32 {LOOK}", "Lockers and rear doors"),
 }
@@ -50,7 +50,7 @@ def one(shot, k, out, width):
     import bpy  # noqa: F401
     import truck_special_sheet as sheet
     from fresing_render.core.vehicles import truck_frame as F
-    from fresing_render.core.vehicles.bodies import cable_drums as C, workshop as S
+    from fresing_render.core.vehicles.bodies import cable_drums as C, winch as W, workshop as S
     seconds, text, _said = SHOTS[shot]
     t = k / (seconds * FPS - 1)
     first = F.make
@@ -61,7 +61,7 @@ def one(shot, k, out, width):
         if shot == "drums_pay":
             turned(m, "drum_1", -28 * s)
         elif shot.startswith("winch"):
-            pull = max(0.0, s - 2.2) if shot == "winch_work" else s
+            pull = max(0.0, s - 2.2) if shot == "winch_work" else 3 * s
             if shot == "winch_work":
                 turned(m, "anchor", ease(s / 2.0) - 1)
                 m.parts = [p for p in m.parts if s > 1.9 or not p.name.startswith("HEAP")]
@@ -69,9 +69,11 @@ def one(shot, k, out, width):
                 turned(m, n, 40 * pull)
             turned(m, "sheave_wheel", 60 * pull)
             turned(m, "rope_drum", 30 * pull)
-            turned(m, "rope_guide", .10 * pull)
         return m
     F.make = make
+    if shot.startswith("winch"):                                                                  # guide and rope go along: one rope's width for each turn of the drum
+        stood = W.slack
+        W.slack = lambda g: (stood(g)[0] - (3 if shot == "winch_guide" else 1) * t * seconds * 30 / 360 * g.dia, stood(g)[1])
     if shot == "drums_fetch":
         C.turned = lambda v, g: -g.angle * (1 - ease((t * seconds - .5) / (seconds - 1.2)))
     if shot.startswith("workshop"):
@@ -98,10 +100,10 @@ def main():
             if not (out / f"{s}_{k:03d}.jpg").is_file():
                 import bpy  # noqa: F401  (brings mathutils)
                 import fresing_render.core.vehicles.truck_frame as F
-                from fresing_render.core.vehicles.bodies import cable_drums as C, workshop as S
-                kept = (F.make, C.turned, S.opened)
+                from fresing_render.core.vehicles.bodies import cable_drums as C, winch as W, workshop as S
+                kept = (F.make, C.turned, S.opened, W.slack)
                 one(s, k, out, o.width)
-                F.make, C.turned, S.opened = kept
+                F.make, C.turned, S.opened, W.slack = kept
         return 0
     if not o.join:
         ps = [subprocess.Popen([sys.executable, __file__, "--out", str(out), "--width", str(o.width), "--every", str(o.every), "--only", o.only, "--part", f"{i}/{o.jobs}"], stdout=subprocess.DEVNULL) for i in range(o.jobs)]

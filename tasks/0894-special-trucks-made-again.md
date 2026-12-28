@@ -108,6 +108,27 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 | **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · tow truck with wheel lift · road works with board and cushion · **new:** pothole mender with hot box · tar sprayer · road marking. (The concrete pump: 0894h) |
 | **g** | mobile winch · cable drums (both also for his own trade: rope, guides and brakes right) · workshop and service, with tyre and lorry service as a filling · **new:** overhead line and mast truck · drilling rig for wells |
 
+### Report 0894g (28 Dec: winch, cable-drum truck, workshop; waits for the owner's answer)
+
+**Page:** `tasks/0894_page/g/index.html` (91 pictures; three truck lengths of each, every choice, grey, before and after). **Clip:** `tasks/0894g/clip.mp4` (29 s, 800 px, for the second AI first).
+
+- **Mobile winch** (`bodies/winch.py`, version 2): 30 – 200 kN, 300 – 1,000 m aboard. The rope is one line from the hook over the sheave and the metre wheel, seven times round two grooved capstans, through a fixed
+  roller to the guide and onto the drum; how full the drum is follows from the metres. Spade or legs, hood or truck's engine, cover that folds up, one or two drums. The operator stands on the ground at the right side.
+- **Cable-drum truck** (`bodies/cable_drums.py`, version 2): drums 2.0 – 2.8 m of crossed boards or steel, 32 / 55 / 95 mm cable turn beside turn; held by two arms, driven rollers, stands with brake, or wedges and chains.
+  The arms take a drum from the ground; reach and angle are worked out from drum and frame height.
+- **Workshop** (`bodies/workshop.py`, version 2): lockers, shutters, flaps with steps, or a room; fitted for repairs, oil and grease, or **tyres and lorry service**; light mast, awning, hoist.
+- **Five ready paints each**; the machine on the winch and the drum truck has a colour of its own in the paint (`works`). All `id`s as before.
+- **Triangles** (limits 80,000 / 9,000 / 900): every pair of choices at the longest body tried near and far (752 drawings), 0 over the limit; close: at most 79,800.
+- **Three rounds.** The last by a subagent that did not build them: ten real faults, all mended since, **not judged by it again**: rear doors and light mast swung through the body; the arms' cylinders had 2 cm of
+  lever with the drum on the ground (now a rocker and link, 17 cm and more over the whole way); rope up to 44° askew at its guide (now at most 27° on the usual length; a bed too short for much thick rope is refused with a
+  sentence); the winch's panel stood where nobody can; hoses through posts; legs through the truck's rails; hoist through a locker; oil guns not on their hoses.
+- **Tests:** `tests/test_truck_service.py` (new, 63) and the three bodies in `test_truck_bodies_special.py` (12), green on the 4-core web machine.
+- **Outside my files:** `_special.py`, the foot of the beacon was inside out on every special body: one word taken out.
+- **Left open:** in the app the cylinders and the rope stand as drawn when a user moves a part by its joint (as on the mixer); in the clip they go along. A shutter slides as one stiff sheet. Five makers' sites (winches, drum
+  trailers) were not reachable from the web session: those sizes come from `REF-special.md` and photos.
+- **Rest of g, not begun:** overhead line and mast truck · drilling rig for wells. Best in a fresh session from this branch.
+- **Model · effort:** Opus · High; right for the arms and the rope, more than the workshop needed.
+
 # 0894h – The concrete pump with its long arm
 
 **Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."

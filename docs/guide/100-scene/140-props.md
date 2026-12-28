@@ -138,12 +138,14 @@ number plates that exist nowhere.
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
 <a id="vehicle-paint"></a>
-**Paint, ready paints, your own logo.** Under **Paint** you pick how it is painted and the colours: from the list, or type a RAL number. A concrete mixer and a
-refuse collector have more there:
+**Paint, ready paints, your own logo.** Under **Paint** you pick how it is painted and the colours: from the list, or type a RAL number. A concrete mixer, a
+refuse collector, a mobile winch, a cable-drum carrier and a workshop have more there:
 
 - **Ready paints** – cab, frame and body in colours that go together, one click. Every colour can be changed after that.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
   **Drum's paint** chooses the look: one colour, two colours, bands, rings, fields, a stripe that winds round, bare steel.
+  A **mobile winch** and a **cable-drum carrier** have the machine in a colour of its own, when
+  **The machine's colour** is **As the truck**.
 - **Logo or name** – type a name, or take the logo of a brand kit with the arrow beside it. **Stands on** says where: the sides, the doors, the rear, the
   drum (it turns with it), the water tank, the flaps behind the wheels. Only places this vehicle has are shown.
 
