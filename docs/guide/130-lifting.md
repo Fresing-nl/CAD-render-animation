@@ -1224,7 +1224,8 @@ crane's own masses where its solids put them (a cab counts as mostly air) at eve
 rear ones **Front to rear pads** behind them; a knuckle-boom truck's front stabilisers stand ahead of its cab.
 
 <a id="lifting-make-chart"></a>
-**Enter the chart of your real crane.** Click **Enter your chart…** (or the button in the small window) and pick a
+**Enter the chart of your real crane.** For an [A-frame](#a-frame), use **Set up a crane…** > **Load per tilt**.
+For a chart by radius, click **Enter your chart…** (or the button in the small window) and pick a
 CSV table: a line per configuration (`boom 30.4 m`, `counterweight 40 t`, `outriggers 7.6 m`), then `radius,capacity`
 rows. The app reads it with the rules of the [equipment file](#lifting-equipment) and names a row it cannot read. Once
 the charts are your own (they differ from the sample's), the SAMPLE mark comes off; a built-in class always stays a

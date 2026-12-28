@@ -242,6 +242,13 @@ def chart_start_folder() -> str:
     return os.path.join(locations.documents(), "")
 
 
+def _needs_tilt(operator, item):
+    if item is None or item.kind != "a_frame":
+        return False
+    operator.report({"WARNING"}, LL.FRAME_CHART)
+    return True
+
+
 class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
     """Reads the chart of your real crane from a CSV table (radius, capacity; a line per configuration: boom,
     counterweight, outriggers) into this crane of your library. The SAMPLE mark comes off once its charts are your own"""
@@ -262,6 +269,8 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
 
     def invoke(self, context, event):
         it = lifting.item_at(self._path(context)) if self._path(context) else None
+        if _needs_tilt(self, it):
+            return {"CANCELLED"}
         if it is None or it.builtin:
             self.report({"WARNING"}, "Pick a crane of your own library first (a built-in always stays a sample)")
             return {"CANCELLED"}
@@ -275,6 +284,8 @@ class FRESING_OT_lifting_chart_csv(bpy.types.Operator):
     def execute(self, context):
         path = self._path(context)
         try:
+            if path and _needs_tilt(self, lifting.item_at(path)):
+                return {"CANCELLED"}
             msg = enter_chart(path, self.filepath)
         except (LL.LibraryError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
@@ -324,6 +335,8 @@ class FRESING_OT_lifting_chart_template(bpy.types.Operator):
 
     def invoke(self, context, event):
         it = self._item(context)
+        if _needs_tilt(self, it):
+            return {"CANCELLED"}
         name = (it.name if it is not None else "My crane") + " chart.csv"
         self.filepath = os.path.join(chart_start_folder(), "".join("_" if ch in '<>:"/\\|?*' else ch for ch in name))
         context.window_manager.fileselect_add(self)
@@ -334,6 +347,8 @@ class FRESING_OT_lifting_chart_template(bpy.types.Operator):
 
     def execute(self, context):
         it = self._item(context)
+        if _needs_tilt(self, it):
+            return {"CANCELLED"}
         path = self.filepath
         if not path.lower().endswith(".csv"):
             path += ".csv"

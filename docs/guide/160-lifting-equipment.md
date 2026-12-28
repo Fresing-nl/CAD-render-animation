@@ -10,7 +10,8 @@ forklifts, hoists and rigging gear are written by hand. **One item = one folder*
 
 To share an item, copy its folder. The cranes that come with the app are **samples**: invented values to show how
 the app works, marked "SAMPLE DATA – NOT FOR REAL LIFTS". A copy of a sample stays a sample until you have entered
-the chart of your real equipment.
+the chart of your real equipment. For an [A-frame](#a-frame) the SAMPLE mark stays until you change the loads
+in **Load per tilt**.
 
 The `.json` file holds these fields (masses and lengths in the file's `units`):
 
