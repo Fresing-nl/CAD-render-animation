@@ -51,7 +51,7 @@ PICTURES = {
     "o_narrow": ("size=42 axles=8x4 support=right pose=legs @cam=-9,-9,5,3.6,0,1.0,34", "Narrow: only one side out, the arm then stays on that side"),
     "o_plain": ("size=42 axles=8x4 panel=plain pipe=steel @side", "Legs without a field, bare steel pipe"),
     "o_pipe": ("size=42 axles=8x4 panel=pipe pipe=galv hose=4 pose=work @cam=30,-40,12,3,-13,9,32", "Galvanised pipe, end hose of 4 m"),
-    "o_lights": ("size=42 axles=8x4 lights=none @rear", "No beacon and no work light"),
+    "o_lights": ("size=42 axles=8x4 lights=no @rear", "No beacon and no work light"),
     "o_new": ("size=42 axles=8x4 used=new pose=work @cam=12.4,-2.6,3.0,9.3,0,.4,45", "Dried concrete: none, a new one"),
     "o_worked": ("size=42 axles=8x4 used=worked pose=work @cam=12.4,-2.6,3.0,9.3,0,.4,45", "Dried concrete: some, the usual"),
     "o_caked": ("size=42 axles=8x4 used=caked pose=work @cam=12.4,-2.6,3.0,9.3,0,.4,45", "Dried concrete: much"),

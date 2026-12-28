@@ -122,6 +122,35 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 
 **Independent tester (yes, a solver):** 1,000 random points and poses for each size. **Page and a clip of 10 s for his OK** (on the branch, `tasks/0894h/clip.mp4`: the second AI looks first): it drives up, legs out, unfolds, reaches over a wall. Then "WAITING FOR YOU:".
 
+### Report 0894h (28 Dec 2026 – pictures and clip wait for the owner's answer)
+
+**To look at:** `tasks/0894_page/h/index.html` (tick, remark, Copy my picks) and `tasks/0894h/clip.mp4` (10 s, 1280 x 720, 25 pictures a second). The second AI looks at the clip first
+(`tasks/CLIP-REVIEW.md`).
+
+**What there is.** Six sizes (24, 28, 36, 42, 52, 60 m) with 3 to 6 sections, three ways of folding, two kinds of front legs, the 24 m one also with its own mixer drum; two to six axles by a
+table. Turret, every joint, every leg and foot go by numbers with limits; rams, rockers and links follow. Poses: on the road, legs out, unfolding, over a wall, low under a roof, as far as
+it goes, to a place. New button **Reach there** (the hose goes to the 3D cursor, or a sentence says why not). Eight ready paints, own logo on legs, arm and hopper, three states of dried concrete.
+The files and how they hang together: `tasks/layout/0894h.md`.
+
+**Checked**
+- Independent tester (a subagent that did not write the solver; 1,200 points a size, 130 ways of unfolding a size, its own collision check). No pose went through anything, but it found nine
+  things. Mended: a crash beside the mixer drum; the turret swung over a side whose legs were in; the folded arm lay in the open hopper lid; rail, rear jacks and mirrors were unknown to the solver; the
+  pipe and the tied hose were not in the check; sentences like "37.4 m long, it is 37.4 m"; places close to the turret were refused. Its runs were repeated on the mended state: numbers below.
+- Drawn parts against each other: 18 size and folding pairs x 5 poses, nothing touches.
+- `tests/test_truck_pump.py` 97 passed, `tests/test_vehicle_pump.py` 4 passed.
+- Three rounds beside photos of real ones; the third by a subagent that did not build it.
+
+@@RERUN@@
+
+**Left open**
+- The brief says "folded it lies over the cab". The real 24 to 60 m ones beside it lie **behind** the cab, so ours does too; it stays under 4.00 m.
+- The far-away model has about 1,100 triangles, not 900: the arm with its pipe needs them. Close-up and near are within the limits.
+- "Low under a roof": the pose is right, but the way of unfolding to it is often not found (a driver goes in under the roof piece by piece). The app shows the pose; only an animation would need the way.
+- From the third look not done: struts of the pipe clamps, a ladder as on the photo, rounder hopper corners.
+- `tests/test_truck_mixer.py::test_the_second_colour_is_cut_into_the_drum` (3) failed on 0894b's branch before this work began.
+
+**Model:** Opus, High: right for the solver; the look alone would have done with Medium. Subagents: two (the independent tester, the third look).
+
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
