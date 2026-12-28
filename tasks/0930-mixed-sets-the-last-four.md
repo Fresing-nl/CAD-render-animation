@@ -1,8 +1,10 @@
 # 0930 – Mixed lifting sets: the reason is shown, old hangs are not green, the last limits
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0852m and 0928 are on `main` (same file `lifting_rig.py`) · **Branch:** the session's
+**Two tasks (lead, 28 Dec, 23:1x), so that part of it starts now:**
+- **0930a = points 3 and 4** · **Who:** second AI builds (`tasks/SECOND-AI.md`), the lead checks · **Status:** open – can start · **Branch:** `task/0930a-spreader-copies-and-km` · **Area:** only `core/gear_layout.py`, `core/lifting_set.py`, `core/lifting_mixed.py`, tests, `changes/0930a.md`
+- **0930b = points 1, 2 and 5** · **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0852m, 0928 and 0930a are on `main` (same files) · **Branch:** the session's
 **Started by:** lead, 28 Dec 2026, from `tasks/0926/REVIEW-2nd.md` (the second AI's review of 0926: its four faults are mended for new hangs; these are what is left)
-**Area:** `core/lifting_mixed.py`, `core/lifting_path.py` (the rigging rows), `core/lifting_set.py`, `core/gear_layout.py`, `blender/lifting_rig.py` (`_key`), `blender/lifting_wrap.py`; tests, `changes/0930.md`
+**Area:** `core/lifting_mixed.py`, `core/lifting_path.py` (the rigging rows), `core/lifting_set.py`, `core/gear_layout.py`, `blender/lifting_rig.py` (`_key`), `blender/lifting_wrap.py`; tests
 
 ## Goal
 
@@ -19,8 +21,8 @@ Check and the sheet say **why** a row is amber or red, and nothing that was work
 
 ## Done when
 
-- [ ] Each of the five as a test that fails before; no force in any set changes
-- [ ] One green `[full run]`, `changes/0930.md`, report, queued
+- [ ] Each point as a test that fails before; no force in any set changes
+- [ ] One green `[full run]`, `changes/0930a.md` / `changes/0930b.md`, report; a: "READY FOR THE LEAD:", b: queued
 
 ---
 

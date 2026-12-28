@@ -107,7 +107,8 @@ def keep_and_write(scene, folder: str = "") -> str:
     if OWN.load(path).settings() != parts.settings(got["beam"]):
         raise RuntimeError("the kept beam has another size than the beam")
     step = os.path.join(folder, "Beam and wheel.step")
-    t = OWN.StepTask(OWN.job_of([got["beam"], got["wheel"]], True, "Beam and wheel"), step)
+    other = got.get("wheel") or got["pipe"]                             # (the tour's set has a pipe, no wheel: task 0859j)
+    t = OWN.StepTask(OWN.job_of([got["beam"], other], True, "Beam and wheel"), step)
     while not t.poll():
         time.sleep(0.05)
     if t.error or not os.path.isfile(step):
