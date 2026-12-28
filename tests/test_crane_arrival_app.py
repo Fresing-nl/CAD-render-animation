@@ -282,3 +282,16 @@ def test_a_crane_of_the_users_own_numbers_arrives(tmp_path):
     got = CA.make(scene, c, how="Working")
     assert got["anim"].name == f"{c.name} drives in" and animation.bake(scene, got["anim"])["warnings"] == []
     T.check_arrival(scene, c.name)
+
+
+def test_a_step_never_ends_after_the_next_one_begins():
+    """33.42 s at 25 pictures a second is half way between two pictures: the end went up, the next start down."""
+    import numpy as np
+    a = bpy.context.scene.fresing.animations.add()
+    single = lambda x: float(np.float32(x))         # noqa: E731  (as Blender stores a time)
+    off = 0
+    for i in range(1, 6000):
+        start, long = single(i / 100.0), single(2.0)
+        off += animation.frame_of(a, start + long) > animation.frame_of(a, single(start + long))
+        off += animation.frame_of(a, start + long) > animation.frame_of(a, single(i / 100.0 + 2.0))
+    assert off == 0

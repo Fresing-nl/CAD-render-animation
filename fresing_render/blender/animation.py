@@ -134,7 +134,9 @@ def fps_of(anim) -> int:
 
 
 def frame_of(anim, seconds: float) -> int:
-    return 1 + int(round(max(0.0, seconds) * fps_of(anim)))
+    # (task 0847f: 33.42 s is half way between two pictures, and stored times are only good to a few millionths: without the inner
+    #  round one step ended a picture after the next one began)
+    return 1 + int(round(round(max(0.0, seconds) * fps_of(anim), 2)))
 
 
 def is_instant(b) -> bool:

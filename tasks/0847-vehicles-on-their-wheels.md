@@ -328,6 +328,9 @@ models; the row here is the final one, except that the drive itself was checked 
 **Left open:** the sling is not on the 3D web page. On the AT-500 the hook hangs so low while tied that its slings sag a little. The clash check does not know the sling (it is drawn, not a part): its
 own distance to the hook's steel was measured instead.
 
+**Found on the way:** Build said "Two steps move '…' at the same time" when a step ended and the next began exactly half way between two pictures (the end was rounded up, the start down). Any two
+steps on one joint could get it. Mended in `animation.frame_of`, with a test that failed before; the PC check's own line had shown it.
+
 **Subagents:** none. **Model:** Opus · High: right for the sling (a rope round a hook), more than the steps and texts needed.
 
 ---
