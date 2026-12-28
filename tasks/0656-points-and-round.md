@@ -99,4 +99,6 @@ spreader: the canvas takes it, Put on the load draws it, Hang on the hook hangs 
 merge train stopped on two tests that failed whatever tasks rode, both mended here: `ui_test_hide_later.py` (and
 `ui_test_ball_ends.py`) left the app's pick level on Part for the next test in the job, and the PC check's exploded views now
 sets its own level (on a PC with the row on Part it would have failed too); the Windows pieces' target is 7.6 min, so the
-planned run is 9.6 min and no longer exactly the allowed 10. **Model:** Opus · Medium – right. **Subagents:** one (the independent check).
+planned run is 9.6 min and no longer exactly the allowed 10. That second run (52284101441) was red: the PC check's
+stored list was not written again after its line changed (my miss), and `lessoni` ("Show me still does the step", seen at
+random before; 40/40 here); a third run followed. **Model:** Opus · Medium – right. **Subagents:** one (the independent check).
