@@ -1796,7 +1796,8 @@ def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14, **ha
             raise WrapError(f"Sling {who} cannot level the load {'+' if s >= 0 else ''}{ut.m(s, 2)} along the part: {why}")
         return pitch_of(res.hang.poses[0], a)
 
-    s0 = float((cog - spot0) @ a) if len(ends) == 1 else 0.0
+    alone = len(ends) == 1 and not any(lg.bottom[0] == 0 for lg in hang.get("legs", ()))    # (0656a: no lift point beside it)
+    s0 = float((cog - spot0) @ a) if alone else 0.0
     f0 = pitch(s0)
     if abs(f0) < LEVEL:
         return s0, abs(f0)
@@ -1854,10 +1855,13 @@ class SpreaderHang:
     checks: dict                      # end node id -> [(status, text)]
 
 
-def _rest_targets(ends, ports, ports2, sp_bottom) -> tuple:
+def _rest_targets(ends, ports, ports2, sp_bottom, more=()) -> tuple:
     """(spots, bottoms) for ``spreader_rest``: an end's spot under its padeye; a basket across two padeyes (task 0655e)
-    asks for one padeye on either side of the part – of the ways round, the one that fits best, then turns least."""
-    S, B, pairs = [], [], []
+    asks for one padeye on either side of the part – of the ways round, the one that fits best, then turns least.
+    ``more`` (task 0656a): (rest spot, padeye) of the set's lift points that hang from the spreader too."""
+    S = [np.asarray(q, float) for q, _k in more]
+    B = [np.asarray(sp_bottom[k], float) for _q, k in more]
+    pairs = []
     for e, k, k2 in zip(ends, ports, ports2):
         b = np.asarray(sp_bottom[k], float)
         if k2 is None:
@@ -1892,12 +1896,13 @@ def _rest_targets(ends, ports, ports2, sp_bottom) -> tuple:
 
 def spreader_hang(ends, ports, sp_mass: float, sp_cog, sp_top, sp_bottom, top_lengths, top_names=None,
                   gap: float | None = None, extras=None, between=None, ports2=None, extras2=None,
-                  between2=None) -> tuple:
+                  between2=None, more=()) -> tuple:
     """The spreader as body 1 of the wrap hang: put at rest (``spreader_rest`` – its bottom ``gap``, default half the
     shortest sling, over the highest point of the parts the slings go round), each end ``ends[i]`` given its padeye
     ``ports[i]`` as ``top_on`` (and ``extras[i]`` m between: a shackle's inside length; ``between[i]`` the kinds there
     – "shackle" names the sling's top), the top legs from the hook. ``ports2`` / ``extras2`` / ``between2`` (task
-    0655e): the same for the second padeye of a basket across two (None for the other ends). Returns (rest 4 x 4, {"legs", "bodies"} for
+    0655e): the same for the second padeye of a basket across two (None for the other ends). ``more`` (task 0656a): the
+    set's lift points hung from it too, (rest spot, padeye). Returns (rest 4 x 4, {"legs", "bodies"} for
     ``solve`` / ``balance``, the top legs' names). Changes the ends."""
     ends = list(ends)
     if len(ports) != len(ends):
@@ -1912,10 +1917,10 @@ def spreader_hang(ends, ports, sp_mass: float, sp_cog, sp_top, sp_bottom, top_le
     between = [[] for _ in ends] if between is None else [list(b or []) for b in between]
     extras2 = [float(x or 0.0) for x in (extras2 or [0.0] * len(ends))]
     between2 = [list(b or []) for b in (between2 or [[] for _ in ends])]
-    spots, Bown = _rest_targets(ends, ports, ports2, sp_bottom)
+    spots, Bown = _rest_targets(ends, ports, ports2, sp_bottom, more)
     if gap is None:
         gap = 0.5 * min(e.sling.length for e in ends)
-    zb = max(float(np.max(e.V[:, 2])) for e in ends) + gap + max(extras + extras2)
+    zb = max([float(np.max(e.V[:, 2])) for e in ends] + [float(q[2]) for q, _k in more]) + gap + max(extras + extras2)
     M = spreader_rest(spots, Bown, sp_cog, zb)
     w = lambda q: (M @ np.r_[np.asarray(q, float), 1.0])[:3]          # noqa: E731
     for e, k, x, bt in zip(ends, ports, extras, between):
@@ -1984,18 +1989,23 @@ def spreader_plan(graph, lookup=None, groups=None) -> dict | None:
     padeye}, "between" {end id: [kinds between the padeye and the sling]}, "extra" {end id: m – the shackles' inside
     lengths there}} and, for a basket across two padeyes only (task 0655e), "ports2" / "between2" / "extra2" the same for
     its second end, "top2" {end id: the node that end hangs on}. Raises
-    ``WrapError`` in words for what W4 does not hang (two spreaders, some ends under it and some not)."""
+    ``WrapError`` in words for what W4 does not hang (two spreaders, some ends under it and some not). Task 0656a: the
+    set's lift points count in both rules – every end hangs from the one spreader, or none does."""
     g = LS.flatten(graph, groups)
     ends = [n["id"] for n in g.nodes if n.get("kind") == LS.ROUND_PART]
     ups = {e: LS.path_up(g, e) for e in ends}
-    sps = {x for up in ups.values() for x in up if g.kind(x) == "spreader"}
+    points = [LS.path_up(g, n["id"]) for n in g.nodes if n.get("kind") == "lift_point"] if ends else []
+    sps = {x for up in [*ups.values(), *points] for x in up if g.kind(x) == "spreader"}
     if not sps:
         return None
     if len(sps) > 1:
         raise WrapError("Slings round a part from two spreaders in one set are not worked out – use one spreader.")
     sid = next(iter(sps))
     if any(sid not in up for up in ups.values()):
-        raise WrapError("Hang every sling round a part from the spreader, or none of them.")
+        raise WrapError("Hang every sling round a part from the spreader, or none of them." if not points else
+                        "Hang every sling of the set from the spreader, or none of them.")
+    if any(sid not in up for up in points):
+        raise WrapError("Hang every sling of the set from the spreader, or none of them.")
     sp = g.node(sid)
     nd = dict(sp)
     if sp.get("ref"):

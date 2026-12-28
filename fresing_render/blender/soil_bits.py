@@ -145,6 +145,7 @@ class Bits:
         im = D.own(getattr(m.properties.inputs, D._ids(g)["Picture"]).value) if m.node_group == g else None
         self.im = im if im is not None else D.picture(".FR live ground crumbs", WIDE, 1)
         D.give(m, g, {"Picture": self.im, **{f"Lump {i + 1}": _lump(i, kind) for i in range(SHAPES)}})
+        D._dressed(scene, [self.ob])
         self.clear()
 
     def alive(self) -> bool:

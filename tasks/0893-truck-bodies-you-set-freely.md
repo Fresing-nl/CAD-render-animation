@@ -68,6 +68,21 @@ Today a side door is "none, left, right, both", at one fixed place.
 
 **Page for his OK** with rule 3; the timber with six piles beside each other.
 
+# 0893d – The closed bodies in more detail
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0893a is on `main` · **Started by:** owner, 28 Dec 2026, on 0893a's page: "I want all the options and want them to be made more detailed."
+**Area:** `bodies/_closed.py`, `box.py`, `reefer.py`, `furniture.py`, the shapes of `body_places.py`'s things. **Not:** what can be set and its rules (0893a's, all of it stays), new kinds (0893b, c)
+
+The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-WAY.md` when it is there: real ones first, a camera fitted to photos, ours beside it, ten largest differences, three rounds, the last by a subagent that did not build it.
+1. **Every thing in a wall, close by:** door leaf with frame, rubber, hinges with pins, locking bars with cams and keepers, handle that folds, lock · sliding door with rail and rollers · roller shutter of real slats with its drum and strap · hatch and flap with gas springs · window with rubber
+   and sliding part · vent with slats · lamp with its cable · step that folds, ladder with treads · awning with arms and cloth. Open and shut.
+2. **The body:** panels with joints and rivets, corner posts and castings, rear frame with its lamps, buffers and drain, roof edge with gutter, underside with cross beams, mudguards, body mounts on the frame; cooling unit with grille, fans and pipes; tail lift with arms, cylinders and platform edge.
+3. **Inside,** as an open door shows it: plywood with scuffs, lashing rails with holes, kick plate, floor with its grain, lamps, evaporator with fans.
+4. Dirt and wear by 0921's numbers, new at 0. Close-up ≤ 80,000 triangles, Normal ≤ 9,000, Traffic ≤ 900; what is small goes first.
+5. Saved trucks keep every choice; only the look changes.
+
+**Page for his OK:** each of the twelve sorts of things shut and open from 1.5 m, the three bodies from both corners and the rear, before and after; a tick, a remark, a Copy bar; checked at 390 px. Then "WAITING FOR YOU:".
+
 ## Smooth surfaces: what 0910 found here (26 Dec 2026)
 
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): merge it in when it is on `main`.

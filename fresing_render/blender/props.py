@@ -375,6 +375,8 @@ def _stand_brand_changed(self, context):
     """Task 0643: the exhibition stand wears the project's own kit: changed colours and logo show on its walls."""
     if self.background == "SHOWROOM" and not self.env_stand_kit:
         _world_changed(self, context)
+    from . import ground_cut_marks
+    ground_cut_marks.brand_changed(self.id_data)                       # (task 0869b: the marks in the ground wear the kit too)
 
 
 @_one_rebake
@@ -796,6 +798,8 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.kind == "DRIVE" and b.drive == old:
                         b.drive = new
+            from . import combo_room                 # task 0884c: the strip of the room it needs is its own
+            combo_room.renamed(context.scene, old, new)
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:
@@ -2227,7 +2231,17 @@ def _mv_default(key: str) -> str:
 def _mv_choice(key: str) -> dict:
     o = _cam_moves.OPTIONS[key]
     get, set_ = _mv("mv_" + key, [i[0] for i in o.items].index(o.default))
-    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": set_}
+    own = f"mv_{key}_own"
+
+    def pick(self, value):                     # a word picked: the slider goes back to it (task 0854e)
+        if key in _cam_moves.LIMITS and self.get(own) is not None:
+            from . import camera_moves
+            with camera_moves.changing(self, pace=key == "pace"):
+                del self[own]
+                set_(self, value)
+        else:
+            set_(self, value)
+    return {"name": o.label, "items": _mv_items(key), "default": o.default, "get": get, "set": pick}
 
 
 _MV_KIND = _mv("mv_kind", 0)
@@ -6681,8 +6695,9 @@ class FRLiftPoint(bpy.types.PropertyGroup):
     co: FloatVectorProperty(size=3, description="The lift point in the part's own coordinates (m)")
     length: FloatProperty(
         name="Leg", default=0.0, min=0.0, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
-        description="This leg's length, m (from what it hangs in on the hook to the shackle's pin). 0 = the sling set's "
-                    "leg length. Hang on the hook again after a change")
+        description="This leg's length. Lift points only: from what it hangs in on the hook to the shackle's pin. In a set "
+                    "that also has slings round a part: the sling itself, eye to eye, without its shackle. 0 = the "
+                    "sling set's leg length. Hang on the hook again after a change")
     named: BoolProperty(default=False, description="Found by its part's name (a padeye, a corner casting)")
     # task 0546: a point picked in the Lifting gear window – the hole it was picked in and the set's node it belongs to
     node: StringProperty(default="", description="The lift point of the Lifting gear set this point belongs to (its "
@@ -8842,8 +8857,8 @@ class FRMaker(bpy.types.PropertyGroup):
         description="The room the picked crane's runway runs in. Another room: the runway moves there and takes the "
                     "room's width and height")
     crane_capacity: FloatProperty(
-        name="Capacity (t)", min=1.0, max=50.0, precision=1, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
-        description="How much the picked crane lifts, in tonnes (1–50 t). It sets the size of its girders, trolley "
+        name="Capacity (t)", min=0.08, max=50.0, precision=2, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
+        description="How much the picked crane lifts, in tonnes (1–50 t; a jib crane 0.25–5 t, a light crane or single track 0.08–3.2 t, a gantry on castors 0.25–2 t). It sets the size of its girders, trolley "
                     "and hook block; the crane is made again in its place")
     crane_girders: EnumProperty(
         name="Girders", get=_KC["gird"][0], set=_KC["gird"][1],
@@ -9385,7 +9400,9 @@ class FRTrackRide(bpy.types.PropertyGroup):
         description="How the frame rests on its sets",
         items=[("PLANE", "Rests on its sets", "The frame lies as flat over all pivots as it can and tilts with the ground. What "
                 "is left at each pivot is said in millimetres after the Build", "", 0),
-               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1)])
+               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1),
+               ("FIXED", "No pivots", "Both tracks are fast in the frame, as on an excavator: the machine lies as its tracks lie. It "
+                "climbs over a stone, balances on it and tips over slowly", "", 2)])
     stroke: FloatProperty(name="Stroke", unit="LENGTH", min=0.0, soft_max=2.0, precision=2, options={"SKIP_SAVE"},
                           **_track_ride("stroke_get", "stroke_set"),
                           description="How far a set can go up and down against the frame, each way from where the model has it. "
@@ -10278,7 +10295,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
                                                      "tilting table: the base, the platform, its cylinders"),
                ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
-                                                     "per tilt angle")])
+                                                     "per tilt angle"),
+               ("SWASHPLATE", "Swashplate", "A helicopter's rotor head: five clicked parts, the links and other blades are "
+                                            "found, four sliders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "

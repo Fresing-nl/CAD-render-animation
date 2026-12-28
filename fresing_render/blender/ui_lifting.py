@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 
 import bpy
+import numpy as np
 
 from . import units_fields as UF
 from ..core import lifting as core
@@ -299,6 +300,8 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    _draw_swing(layout, context, scene, c)
+    gap(layout)
     from . import vehicle_presets                    # task 0847b
     if vehicle_presets.road_layout(c) is not None:
         layout.operator("fresing.crane_road", icon="AUTO")
@@ -313,6 +316,36 @@ def _draw_crane(layout, context, scene, c):
     sub.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
     row.operator("fresing.lifting_remove", text="Remove", icon="TRASH")
     said(layout, context, "equip", lines=2)
+
+
+# task 0803b: what stands under the row Load swings
+HANGS = "The film shows the load hanging straight. Calm or Lively lets it swing when the crane starts, stops or slews."
+PINNED = "In the film this load hangs straight, whatever is picked here: it hangs on the fixed hook, without a rope."
+TOGETHER = "In the film this load hangs straight, whatever is picked here: more than one crane holds it."
+
+
+def _draw_swing(layout, context, scene, c):
+    """Load swings: None, Calm, Lively. The words under it take the same number of lines for every choice, so that the rows
+    below stay where they are."""
+    import textwrap
+
+    from . import swing
+    from ..core import lifting_sheet
+    from .ui import _chars_per_line
+    j = swing.crane_hoist(scene, c)
+    shared = swing.shared(scene, c)
+    layout.label(text="Load swings")
+    row = layout.row(align=True)
+    pinned = swing.fixed(c)
+    row.active = j is not None and not shared and not pinned
+    row.prop(c, "load_swing", expand=True)
+    n = _chars_per_line(context, 0)
+    texts = [textwrap.wrap(x, n) for x in (HANGS, TOGETHER, PINNED, lifting_sheet.SWINGS)]
+    now = texts[1 if shared else 2 if pinned else 3 if swing.swings(scene, c) else 0]
+    col = layout.column(align=True)
+    col.active = False
+    for i in range(max(len(x) for x in texts)):
+        col.label(text=now[i] if i < len(now) else "")
 
 
 def _draw_library(layout, context, L):
@@ -427,6 +460,8 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         by_hand = lifting.cog_by_hand(ld)
         if cog is not None:
             col = layout.column(align=True)
+            from . import lifting_rig as RG
+            cog = (RG.to_still(ld) @ np.append(cog, 1.0))[:3]           # task 0803b: of the load as it hangs still
             col.label(text="CoG " + ("set by hand" if by_hand else "computed"), icon="PIVOT_MEDIAN")
             col.label(text=cog_line(cog), icon="BLANK1")
         row = layout.row(align=True)
@@ -533,7 +568,7 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             from . import lifting_rig as RG
             n = len(RG.wrap_ends(ld))                   # task 0604e: slings round a part instead of lift points
             header_status(self.layout, plural(n, "sling") if n and not ld.points else    # ('2 slings': 14 letters)
-                          plural(len(ld.points), "lift point"))
+                          plural(RG.supports(ld), "support") if n else plural(len(ld.points), "lift point"))
 
     def draw(self, context):
         from . import lifting_rig as RG
@@ -579,8 +614,12 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             n = len(GP.numbered(gset))
             nw = len(RG.wrap_ends(ld))
             what = plural(nw, "sling") + " round a part" if nw and not n else plural(n, "lift point")
+            if nw and n:                           # task 0656a: both in one set
+                what += " + " + plural(nw, "sling")
             row.label(text=f"Set of the Lifting gear window · {what}", icon="NODETREE")
             row.operator("fresing.gear_stop", text="", icon="X")
+            if nw and n and nw + n >= 3 and RG.spreader_of(ld) is None:
+                split_props(layout).prop(ld, "leg_mode", text="3 / 4 legs")
         else:
             for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
                                            ("fresing.lifting_shackle", "Shackles", ld.shackle, "picked when hung"),
@@ -648,6 +687,8 @@ def _draw_hang(layout, context, scene, ld):
             row.operator("fresing.lifting_leg_go", text="", icon="VIEWZOOM").leg = lg.get("sling", lg["name"])
     for p in r["problems"]:
         wrap(layout, context, p, icon="ERROR", alert=True)
+    if r.get("off_level"):                         # task 0656a: allowed, said with the length that would level it
+        wrap(layout, context, r["off_level"], icon=STATUS_ICON[core.AMBER])
     for n in r["notes"]:
         wrap(layout, context, n, icon="INFO")
     gap(layout)

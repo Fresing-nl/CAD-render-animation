@@ -55,7 +55,7 @@ def lies(field, i0: int, j0: int, nx: int, ny: int, step: int, prints: dict | No
 class Finds:
     def __init__(self, scene):
         from . import soil_draw as D
-        self.last = None
+        self.last, self.scene = None, scene
         c = D.home(scene)
         self.ob = next((o for o in c.objects if o.get(D.TAG) == ROLE), None)
         if self.ob is None:
@@ -105,6 +105,7 @@ class Finds:
         keep = {n for _k, n in OF._FLOOR_INS} | set(SMALL)
         D.give(m, g, {"Picture": self.im, **{k: v for k, v in has.items() if k in keep}})
         self.ob.location = D.at_rest(seabed)
+        D._dressed(self.scene, [self.ob])
         self.last = None
 
     def draw(self, scene, run, whole: bool) -> None:

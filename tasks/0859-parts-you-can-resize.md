@@ -451,7 +451,7 @@ permission check; nothing was fetched another way until the hosts were allowed.
 
 # 0859i – Own parts, STEP out (brief 26 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/loving-carson-lx2ah1`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/loving-carson-lx2ah1`
 **Area:** new `blender/ops_parts_own.py`; a kind `parts` in `core/locations.py` (`KINDS`); additive in `ui_parts.py`, `asset_sources.py`; tests, tour stop, PC check, guide. **Not:** `core/parts/<kind>.py`, `core/parts/__init__.py`, new kinds of parts
 
 Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.md`.
@@ -464,3 +464,51 @@ Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.m
 6. Refused in words: a folder that cannot be written, a file made by a newer app, a kind this app does not know, a name that exists (replace or keep both).
 
 **Done when:** every kind on `main` kept, placed again and written as STEP (a test that goes over all kinds by itself) · a file spoilt by hand is refused, nothing crashes · one green `[full run]`, `changes/0859i.md`, report with what 0859j needs, queued.
+
+## Report 0859i (26 Dec 2026)
+
+**What is there now**
+- **Keep this part…** (box of 2 Structure > Parts library): a window with name, folder (own / department / company, only those you may write to) and Keep both / Replace. The file (`.frpart`, 223 bytes for a beam) holds kind, shape version, settings, name and the looks that are not the kind's own; no mesh. It stands in Add a part… under **My own** with a picture drawn from its settings and colours, and among the last used.
+- **Placed again** like any part, with one click; a kept pipe line keeps its bends (L draws a new route). A look goes into the group that looks the same in this project, else into "<name> (2)". Not kept, and said: Blender materials, painted faces, stickers. Joints are not kept.
+- **Take the new shape** says before the click what gets another size. Parts in a project and kept files never change by themselves.
+- **Save as STEP…**: one part or all selected library parts, by a program beside the app, percent on the button, Esc or X stops it. Tick "Where it stands": place and turned joints as in the project; without it at the zero point, several side by side (100 mm apart).
+- **Lines:** pipe line, handrail, fence and cable tray take up to 40 points; Enter ends, Backspace takes the last one off, a typed length counts as the last piece. A pipe keeps its three clicks, the others two (more points change nothing in them).
+
+**Found and corrected on the way**
+- A pipe line with two bends came out of the STEP writer as a **damaged solid** (0.3 % too heavy, so the old check let it pass). `core/parts/step.py` now also asks OpenCascade's own check and tries more orders. Tried: 3 sizes on 2 routes of 3 and 4 pieces, each one closed solid.
+- Names with accents were garbled in every STEP file the app writes (`demo_model/geom.write_step`).
+
+**Tested** (test machine; nothing on the owner's PC)
+- All 80 kinds by themselves: kept, placed again with the same mesh, written as STEP and read back with OpenCascade: closed solids, same names, same box within 0.01 mm. The walkway and the stairs are tested short (0.7 m): a grating has thousands of faces. The 3 m walkway passed once by hand in 84 s with all its checks.
+- Through Import STEP… in the app: a beam, a beam with a flat bar at their places, turned gears. The gears are held to 0.2 mm only (the mesh of the teeth has facets). The other kinds through Import STEP… are 0859b's test in `tests/test_parts.py`.
+- 20 kinds of spoilt file and 1,500 randomly damaged ones: refused in words or made to fit, no crash.
+- Real app (40 checks): five clicks, Backspace, Enter; the Keep window; the kept part on the mouse; Save as STEP… beside the app.
+- Writing: beam and wheel 1.0 s; a 3 m walkway with grating about 40 s.
+
+**To know**
+- No mesh is stored, so a kept part of an older shape version is placed with **today's** shape, at its kept sizes; the text by the mouse says what differs first. Its file stays as it was.
+- A part that still has an older shape has to take the new one before it can be saved as STEP (said in words).
+- Dialog, pictures and STEP were not tried on Windows by hand; the full run's Windows PC check runs the line `structure.parts_own`.
+
+**What 0859j needs**
+- Guide sections `parts-own` and `parts-step` (docs/guide/070-structure.md) and the longer line table are written; picture `panel_parts.png` is new. Still without a picture: the Keep window and "My own" in the Assets window.
+- Tour stop `parts_own` stands in the set "parts" (`tour_sets/parts.py`); functions `structure.parts_own` and `structure.parts_step`; PC check `structure.parts_own`. No lesson step yet: a good path is beam > Keep this part… > Add a part… > My own > Save as STEP….
+- A lesson or tour must not write into the user's folders: `parts_example.keep_and_write(scene, folder)` uses a temporary one.
+
+**Model:** Opus · Medium: right. **Subagents:** none. **Runs:** two `[full run]`. The first was red for a real reason (the new tour stop had no saved scene; tests `test_tour_go_4` and the tour's own lines found it) and lost three pieces to a hanging `git fetch` on GitHub; the second is green (51955077329). The train sent the task back (another task had added a PC check line at the same place in `pccheck/lines/scene.py`): `main` merged in, both lines kept, a third `[full run]` green (51970535223; one piece hung in GitHub's checkout and was re-run alone). Sent back once more on 26 Dec: with this task the tour had 321 stops and its test allowed 320; `main` allows 340 since 0916a / 0916b, so merging it in was the cure. The kind `parts` now stands before `vehicles` in `core/locations.py`, clear of 0869b's new line. Fourth `[full run]` green (52175781469; two pieces hung in GitHub's checkout and were re-run alone). Sent back a third time on 28 Dec by the PC check's exploded views, not this task's fault (mended by 0656a): `main` merged in, fifth `[full run]` green (52331498767; `test_vehicle_combos_break.py::test_a_truck_and_trailer_beside_three_other_vehicles` ran over its 120 s once on GitHub, 11 s here on the branch and on `main` alike; that piece was re-run alone).
+
+---
+
+# 0859j – Guide, lesson, tour set (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (a – i are on `main`) · **Branch:** the session's
+**Read first:** the notes `tasks/0859/*-API.md` (what each says for 0859j), 0859i's report, `docs/dev/learning.md`, one lesson as a pattern (`blender/lessons/winch.py`)
+**Area:** new `blender/lessons/parts.py`, `blender/tour_sets/parts.py`, `docs/guide/070-structure.md` and its pictures, `core/functions/`, `tests/data/guide_questions.json`, `pccheck/lines/`. **Not:** the kinds in `core/parts/` and `blender/parts.py`: a fault found there is written in the report, a small one mended with a test
+
+1. **Go through it as a new user first,** in the real app: every group of the library once from *Add a part…* to a part that stands right. Write down where you stopped and what was unclear; those places get the guide's words first.
+2. **Lesson "Parts you can resize",** 10 to 14 steps on a public test model: a beam typed as a size · made longer with the green arrow · a size that does not exist · a bolt set in every hole of a pattern · a pipe along a line with a bend and flanges · a motor with its gearbox on a shaft, *Make it turn* · a part of your own kept in the library and placed again · out as STEP. The three ways as in the other lessons: View, Show me, Build it yourself.
+3. **Tour set "parts":** today one stop with five of the first parts. One stop for each group (fasteners, steel and stairs, pipes, drives, controls, ship and quay, own parts), each with its own check; what moves gives 0 clashes.
+4. **Guide:** the section *Parts library* gets a table of all kinds, made from the code so that a new kind is never missing, a picture for each group, and short how-to parts for the lesson's subjects. A guide question for each group; search words a user would type (HEB, DN 200, M20, handrail, bollard).
+5. **A test that goes over all kinds by itself:** each has a guide row, a search word and a tour stop.
+
+**Done when:** the lesson runs through in all three ways in the real app · every kind on `main` is in the guide's table · one green `[full run]`, `changes/0859j.md`, report with the list of point 1, queued.

@@ -23,7 +23,7 @@ import time
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from ..core import lifting as core
 from ..core import lifting_path as P
@@ -159,7 +159,7 @@ def _ground_key(scene, load):
     if load is None or load.rig_state == "NONE":
         return None
     from . import lifting_rig as RG
-    E = tuple(round(float(x), 4) for x in RG.rest_matrix(load).ravel())
+    E = tuple(round(float(x), 4) for x in RG.still_matrix(load).ravel())
     return (load.name, load.rig_state, E)
 
 
@@ -275,10 +275,12 @@ def forget_live() -> None:
 # propose the steps
 
 def load_bottom(load) -> float | None:
-    """The lowest point of the load (world z, m)."""
+    """The lowest point of the load (world z, m), hanging still (task 0803b)."""
+    from . import lifting_rig as RG
+    K = Matrix(RG.to_still(load).tolist())
     lows = []
     for ob in lifting.load_parts(load):
-        M = logic.world(ob)                    # task 0381a: hidden parts too
+        M = K @ logic.world(ob)                # task 0381a: hidden parts too
         lows += [(M @ Vector(c)).z for c in ob.bound_box]
     return min(lows) if lows else None
 
@@ -450,7 +452,8 @@ def _key_now(scene, crane, load, anim) -> str:
             place, *own = lifting._key(scene, crane, load)[2:]
             return json.dumps((crane.name, _fp(anim), anim.fps, repr(own),
                                repr(_plan_key(scene, crane, load, rest=True)), vessel_motion.motion_key(scene, seabed=False),
-                               scene.render.fps / scene.render.fps_base), default=str)
+                               scene.render.fps / scene.render.fps_base,
+                               *([crane.sea_mode] if crane.sea_mode != "OFF" else [])), default=str)     # (0858d)
         k = (crane.name, _fp(anim), anim.fps, repr(lifting._key(scene, crane, load)[2:]),
              repr(_plan_key(scene, crane, load)))
     except Exception:  # noqa: BLE001

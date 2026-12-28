@@ -670,6 +670,7 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     def fitting(k):
         return [d for d in designs_of(k.id, offered=not held("design")) if d.id in allowed("design", [d.id])
                 and all(set(held(f.id)) & set(_ids(d, f)) for f in (d.fields or k.fields) if held(f.id) is not None and d.frame is None)]
+
     unknown = set(held("design") or ()) - set(_DESIGNS)
     ks = {k.id: fitting(k) for k in kinds() if (k.group != "trailer" or any(held(n) for n in ("group", "kind", "design"))) and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])

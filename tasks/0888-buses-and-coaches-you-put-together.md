@@ -140,14 +140,14 @@ Type **1 (city bus)** first, then type **2 (touring coach)**: together they have
 
 # 0888c – The look: regional, articulated · 0888d – The look: double-decker, old one
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Who:** worker each · **Model:** Opus · effort High · **Status:** open – can start (his OK on b 28 Dec, `BUS-WAY.md` is on `main`): merge `claude/nifty-wright-x9ghjh` first (and its later pushes: kinds of mirrors, covers that open), queue after 0888b; section 0888b in `tasks/answers/2026-12-28.md` holds for yours too
 **Area:** one file per type; `bus_kit.py` only by additions at the end
 
 The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
 
 # 0888e – Inside
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/bus_inside/`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start from `main` (a and p are in) · **Area:** `core/vehicles/bus_inside/`
 
 Seats in four kinds (city shell, regional, coach with belts and headrests, old bench) in rows by length and doors; poles, straps and buttons; places for wheelchairs and prams; driver's place with dashboard, wheel, screen and cab door; ticket reader; screens for the next stop; coach: racks, tables, toilet, kitchen, stairs, curtains; floor, ceiling and light strips, lit at dusk. **People:** the app's own persons (0155), empty, some, half, full, seated and standing, driver alone. Everything by the four levels; one seat is one mesh.
 

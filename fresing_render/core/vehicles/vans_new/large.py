@@ -686,4 +686,4 @@ MODULE = VanType("large", "Large van", make, seam=seam, waist=lambda v: 1.15,
                  drives=("front", "rear", "twin", "four"), powers=("engine", "battery"), tyre=(.356, .235, .2032), twin=(.357, .205, .2032), track=(.870, .870), rims=("steel", "cover"),
                  gross={"front": 3.5, "rear": 3.5, "twin": 5.0, "four": 3.5, "battery": 4.25}, floors={"rear": .10, "twin": .12, "four": .05},
                  rules=(Rule({"power": "battery"}, {"drive": ("rear", "twin", "four")}, "With a battery it has front-wheel drive"), Rule({"form": "platform"}, {"drive": ("rear", "twin", "four")}, "A platform cab has front-wheel drive: its floor is low")),
-                 usual={"length": "l3", "roof": "high", "rear_doors": "glass"}, colour="RAL 9006", often=3, about="A large van of today, three lengths and three roofs", slots=SLOTS)
+                 usual={"length": "l3", "roof": "high", "rear_doors": "glass"}, colour="RAL 9006", often=3, offered=True, about="A large van of today, three lengths and three roofs", slots=SLOTS)

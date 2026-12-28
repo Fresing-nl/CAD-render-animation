@@ -44,6 +44,7 @@ FLOATS = 1.0                        # m: a thing this far over the ground hangs 
 KERB = 0.25                         # m: a step higher than this is said
 SPEED = 1.5                         # m/s: a new drive
 
+MADE_FROM: list = []                # fn(item) -> what else its plan hangs on (task 0889c: how the drives before it left the wheels)
 MODELS: dict = {}                   # kind -> fn(item, drive): a model with the item's own numbers (default: the core's)
 SURFACES: dict = {}                 # kind -> fn(scene, item): what it moves over (default: ``Underfoot``)
 BAKE_HOOKS: dict = {}               # kind -> [fn(k, b, item, ob, track, f0)]: called after the thing's own keys
@@ -52,7 +53,14 @@ SPEEDS: dict = {}                   # kind -> m/s of a new drive
 PLACES: list = []                   # [fn(item, track, surface, z) -> (places, notes) or None]: a thing that stands on the
                                     # ground in its own way (task 0868a: a machine on track sets)
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
+DRIVEN: list = []                   # fn() -> names of more things a built animation carries along (a load, a ship; task 0889c)
+NEW: dict = {}                      # kind -> fn(scene, thing, drive): a new path before it is kept (task 0889c)
+NOT_GROUND: list = []               # [fn(scene) -> objects that never are ground] (task 0889c: a transporter and its load)
 
+MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+BAKED: list = []                    # [fn(k)]: every drive of the film has its keys (task 0884c: the trailers, as time goes)
+CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
 _READY: dict = {}                   # step name in the running Build -> (item, Track)
@@ -339,7 +347,11 @@ def _home_mode(it) -> str:
 
 
 def driven_names() -> set:
-    """The things a built animation moves along their paths now (their place is kept in ``home``)."""
+    """The things a built animation moves along their paths now (their place is kept in ``home``), and what they carry (``DRIVEN``)."""
+    return _drives_names().union(*(fn() for fn in DRIVEN))
+
+
+def _drives_names() -> set:
     return {it.thing.name for sc in bpy.data.scenes for it in getattr(getattr(sc, "fresing", None), "drives", ())
             if it.home and it.thing is not None}
 
@@ -376,8 +388,8 @@ def home_place(scene, item, ob) -> tuple:
 def moving(scene) -> set:
     """The names of everything that drives, with what hangs on it: none of it is ground."""
     from . import ground_drag as GD
-    obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None]
-    return set(GD.members(scene, obs)) if obs else set()
+    obs = [ob for ob in (thing_of(scene, it) for it in items(scene)) if ob is not None] + [ob for fn in NOT_GROUND for ob in fn(scene)]
+    return (set(GD.members(scene, obs)) if obs else set()).union(*(fn(scene) for fn in MOVES))
 
 
 def _ground(scene, item=None):
@@ -496,7 +508,7 @@ def planner(scene, item, fps: float, drive=None, ground=None) -> drive_plan.Plan
 
 
 def _made_from(item, fps) -> tuple:
-    return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps))
+    return (item.data, round(float(item.speed), 6), round(float(item.radius), 6), item.measured, float(fps), *(fn(item) for fn in MADE_FROM))
 
 
 def track_of(scene, item, fps: float = 25.0):
@@ -663,6 +675,9 @@ def bake(k, b, f0, _f1) -> None:
     from . import vehicle_blur
     vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=len(keys), frames=len(track))
+    if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
+        for fn in BAKED:
+            fn(k)
 
 
 def _bake_leads(k, item, label: str, track, f0: int) -> None:
@@ -704,7 +719,7 @@ def after(scene, _anim, _blocks, warnings) -> None:
     """Something that drives while what it hangs on moves too: its path was worked out for a carrier that stands still."""
     from . import vehicle_tyres
     vehicle_tyres.after(scene, warnings)                               # task 0847e: now the parts' own keys are written
-    names = driven_names()
+    names = _drives_names()
     for name in sorted(names):
         ob = scene.objects.get(name)
         up = ob.parent if ob is not None else None
@@ -767,6 +782,8 @@ def cleared(scene) -> None:
             it.thing.matrix_basis = m
         if it.home:
             it.home = ""
+    for fn in CLEARED:
+        fn(scene)
 
 
 def shown_name(ob) -> str:
@@ -811,6 +828,8 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     if kind == "glide" and not preset:
         kind = says_kind(scene, ob) or kind
     drive = D.drawn(kind, points, preset, closed=closed)
+    if kind in NEW:
+        NEW[kind](scene, ob, drive)
     if z is not None:
         drive.extra["z"] = round(float(z), 4)
     if _keeper(scene, ob) is not None:
@@ -958,6 +977,8 @@ def remove(scene, item) -> None:
     s = scene.fresing
     i = s.drives.find(item.name)
     _PLANS.pop(item.name, None)
+    for fn in GONE:
+        fn(scene, item)
     s.drives.remove(i)
     s.drives_index = max(0, min(s.drives_index, len(s.drives) - 1))
     PICK.update(drive="", id=None)

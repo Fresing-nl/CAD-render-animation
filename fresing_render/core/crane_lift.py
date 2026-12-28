@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from . import workshop_crane as C
 from .lead_motions import ease
+from .workshop_crane_light import KINDS as SMALL
 
 GAP = 0.05                          # m kept free between the hook's underside and the machine's top
 SIDE = 0.1                          # m kept free beside the hook block and the bridge
@@ -35,9 +36,10 @@ class Ends:
 
 
 def _moving(c: C.Crane, s) -> list:
-    """The boxes that travel, at the rig's zero: [(goes with "bridge" or "trolley", low corner, high corner)]."""
+    """The boxes that travel, at the rig's zero: [(goes with "bridge" or "trolley", low corner, high corner)]. Task
+    0626b: a gantry's girders and legs too; a jib's arm along +x from its axis (``_Way`` turns it)."""
     if c.kind != "BRIDGE":
-        return []                                                # (only the hook of a jib or gantry is looked at)
+        return _stand_moving(c, s)
     from .workshop_runway import crane_room
     travel, reach = s.limits["bridge"][1], s.limits["trolley"][1]
     out = []
@@ -49,14 +51,110 @@ def _moving(c: C.Crane, s) -> list:
     return out
 
 
+def _stand_moving(c: C.Crane, s) -> list:
+    """``_moving`` of a jib or gantry crane, from the spaces it needs (``workshop_stands._spaces``)."""
+    from .workshop_stands import _spaces
+    travel = s.limits["bridge"][1]
+    got = {z.name: z for z in _spaces(c)}
+    if c.kind.startswith("JIB"):
+        z = got["arm"]
+        out = [("bridge", (0.0, -s.side, z.z0), (s.arm_end + 0.02, s.side, z.z1))]
+        q = s.hoist                                              # 0831a's chain hoist hangs under the arm: its body and
+        if q is not None:                                        # chain bag, not the pendant (whoever drives holds it aside)
+            out.append(("trolley", (s.r_min - q.u0, -q.v, s.z_rope - 0.02 - q.bag[3]), (s.r_min + q.u1, q.v, s.z_gb)))
+        return out
+    if c.kind in SMALL:
+        return _small_moving(c, s)
+    out = []
+    g = got["girders"]
+    xs, ys = [p[0] for p in g.outline], [p[1] for p in g.outline]
+    x0, x1 = min(xs), max(xs) - travel
+    out.append(("bridge", (x0, min(ys), g.z0), (x1, max(ys), g.z1)))
+    for name in ("track −y", "track +y"):
+        z = got.get(name)
+        if z is not None:
+            ys = [p[1] for p in z.outline]
+            out.append(("bridge", (x0, min(ys), z.z0), (x1, max(ys), z.z1)))
+    return out
+
+
+def _small_moving(c: C.Crane, s) -> list:
+    """``_moving`` of a small crane (task 0831b); a gantry on castors where it stands across (``side`` = 0). Its pendant or
+    hand chain does not count: whoever drives holds it aside."""
+    from .workshop_stands import _spaces
+    (_b0, b1), (t0, t1) = s.limits["bridge"], s.limits["trolley"]
+    shift = float(c.aside) if c.kind == "GANTRY_CASTORS" else 0.0
+    out = []
+    for z in _spaces(c):
+        if not z.moving:
+            continue
+        (x0, y0), (x1, y1) = (min(p[i] for p in z.outline) for i in (0, 1)), (max(p[i] for p in z.outline) for i in (0, 1))
+        if z.name == "trolley" and c.kind == "MONORAIL":         # (it runs along x)
+            out.append(("trolley", (x0 - t0, y0, z.z0), (x1 - t1, y1, z.z1)))
+        elif z.name == "trolley":
+            out.append(("trolley", (x0, y0 - t0 + shift, z.z0), (x1 - b1, y1 - t1 - shift, z.z1)))
+        elif z.name.startswith("frame"):                         # (``zones``: rolled to either side)
+            out.append(("bridge", (x0, y0 + shift, z.z0), (x1 - b1, y1 - shift, z.z1)))
+        else:
+            out.append(("bridge", (x0, y0 + shift, z.z0), (x1 - b1, y1 - shift, z.z1)))
+    return out
+
+
+def posed(c: C.Crane, b: float, t: float, h: float) -> list:
+    """What of a crane stands where with its joints at (b, t, h), in its own frame: [(four corners, z0, z1)] – its bridge
+    or arm, trolley, legs and hook block, and what stands still (the pillar, the runway's beams)."""
+    from . import workshop_runway as R
+    from .workshop_stands import _spaces
+    c = C.fitted(c)
+    s = C.sizes(c)
+    way = _Way(c, None)
+    out = way.at(b, t)
+    x, y, z = C.hook_point(c, b, t, h)
+    r = way.r - SIDE
+    out.append((_corners(x - r, y - r, x + r, y + r), z - s.hook_under, s.z_rope))
+    if c.kind == "BRIDGE":
+        out += [(_corners(p[0], p[1], q[0], q[1]), p[2], q[2]) for w, p, q in R.crane_room(c) if w in ("beam", "bracket")]
+    else:
+        out += [(list(k.outline), k.z0, k.z1) for k in _spaces(c) if k.name in ("foot", "runway") or (c.kind in SMALL and not k.moving)]
+    return out
+
+
+def _corners(x0, y0, x1, y1) -> list:
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
 class _Way:
     """Does the crane come into the machine's box?"""
 
     def __init__(self, c: C.Crane, box):
         self.c, self.s = c, C.sizes(c)
+        box = ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)) if box is None else box
         self.lo, self.hi = [float(v) for v in box[0]], [float(v) for v in box[1]]
+        self.turns = c.kind.startswith("JIB")
         self.boxes = _moving(c, self.s)
         self.r = max(self.s.block_w / 2.0, self.s.block_r) + 0.03 + SIDE
+
+    def shift(self, what: str, b: float, t: float) -> tuple:
+        """How far a box has gone (x, y) with the joints at (b, t): a single track's trolley runs along x."""
+        if self.c.kind == "MONORAIL":
+            return (t if what == "trolley" else 0.0), 0.0
+        return b, (t if what == "trolley" else 0.0)
+
+    def at(self, b: float, t: float, more: float = 0.0) -> list:
+        """The boxes that travel, with the bridge (or the arm's turn) at ``b`` and the trolley at ``t``, ``more`` bigger
+        all round: [(four corners, z0, z1)]."""
+        out = []
+        for what, p, q in self.boxes:
+            if self.turns:
+                k = math.cos(b), math.sin(b)
+                out_ = t if what == "trolley" else 0.0
+                pts = [(self.s.axis + x * k[0] - y * k[1], x * k[1] + y * k[0])
+                       for x, y in _corners(p[0] + out_ - more, p[1] - more, q[0] + out_ + more, q[1] + more)]
+            else:
+                b_, dy = self.shift(what, b, t)
+                pts = _corners(p[0] + b_ - more, p[1] + dy - more, q[0] + b_ + more, q[1] + dy + more)
+            out.append((pts, p[2], q[2]))
+        return out
 
     def hits(self, b: float, t: float, h: float) -> bool:
         lo, hi, r = self.lo, self.hi, self.r
@@ -64,9 +162,13 @@ class _Way:
         if x + r > lo[0] and x - r < hi[0] and y + r > lo[1] and y - r < hi[1] \
                 and z - self.s.hook_under - GAP < hi[2] and self.s.z_rope > lo[2]:
             return True
+        if self.turns:
+            from .workshop_runway import _apart
+            me = _corners(lo[0], lo[1], hi[0], hi[1])
+            return any(z0 - GAP < hi[2] and z1 > lo[2] and not _apart(pts, me, 0.0) for pts, z0, z1 in self.at(b, t, SIDE))
         for what, p, q in self.boxes:
-            dy = t if what == "trolley" else 0.0
-            if p[0] + b - SIDE < hi[0] and q[0] + b + SIDE > lo[0] and p[1] + dy - SIDE < hi[1] \
+            b_, dy = self.shift(what, b, t)
+            if p[0] + b_ - SIDE < hi[0] and q[0] + b_ + SIDE > lo[0] and p[1] + dy - SIDE < hi[1] \
                     and q[1] + dy + SIDE > lo[1] and p[2] - GAP < hi[2] and q[2] > lo[2]:
                 return True
         return False
@@ -106,6 +208,10 @@ def ends(c: C.Crane, pick, place, box=None) -> Ends | None:
     """``Ends`` for a hook that should go from ``pick`` to ``place`` (over the middle of ``box``). None: the machine is
     too high to pass over and leaves the hook no place beside it."""
     a, e = C.joint_values(c, pick), C.joint_values(c, place)
+    if c.kind.startswith("JIB"):                                 # (the arm goes the short way round, as the rows do)
+        b0, b1 = C.sizes(c).limits["bridge"]
+        turns = [v for v in (e[0], e[0] - 2 * math.pi, e[0] + 2 * math.pi) if b0 - 1e-9 <= v <= b1 + 1e-9] or [e[0]]
+        e = (min(turns, key=lambda v: abs(v - a[0])), e[1], e[2])
     if box is None:
         return Ends(a, e, "")
     way = _Way(c, box)
