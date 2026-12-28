@@ -927,6 +927,29 @@ def drop(scene, load) -> None:
             bpy.data.actions.remove(act)
 
 
+def web_begin(scene) -> list:
+    """For a web 3D export: a sling goes into the page as one stiff thing, so it goes there straight, not as slack as it is at the
+    frame shown. The shape keys it stilled; ``web_end`` gives them back."""
+    out = []
+    for ld in lifting.plan(scene).loads:
+        for r in ld.rig_objects:
+            keys = getattr(r.obj.data, "shape_keys", None) if r.obj is not None and r.obj.type == "MESH" else None
+            for kb in keys.key_blocks if keys is not None else ():
+                if kb.name.startswith(KEY) and not kb.mute:
+                    kb.mute = True
+                    out.append((keys, kb.name))
+    if out:
+        lifting._update()
+    return out
+
+
+def web_end(stilled: list) -> None:
+    for keys, name in stilled:
+        kb = keys.key_blocks.get(name)
+        if kb is not None:
+            kb.mute = False
+
+
 def again(scene, anim, frames: int, swing_again) -> list[str]:
     """Both once more in the same Build: the ship moves otherwise now (task 0839b)."""
     for ld in lifting.plan(scene).loads:

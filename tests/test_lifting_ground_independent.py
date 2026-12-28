@@ -681,3 +681,23 @@ def test_a_collection_instance_carries_the_load_too():
     lift.propose((-6, 1, 1.1))
     lift.sc.frame_set(lift.end)
     assert abs(lift.gap()[0]) < TOL and lift.lies() < 0.5
+
+
+def test_the_web_page_gets_straight_slings():
+    """A sling goes into the 3D page as one stiff thing: straight, not as slack as at the frame shown."""
+    _a, _BL, _LF, LG, _LP, _RG = _m()
+    lift = _small()
+    ob = lift.slings()[0]
+
+    def drawn():
+        me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        return np.array([v.co[:] for v in me.vertices])
+    base = drawn()
+    lift.propose((-6, 1, 1.0))
+    lift.sc.frame_set(1)
+    slack = np.abs(drawn() - base).max()
+    st = LG.web_begin(lift.sc)
+    assert slack > 0.05 and st and np.abs(drawn() - base).max() < 1e-5
+    LG.web_end(st)
+    T._update()
+    assert np.abs(drawn() - base).max() == pytest.approx(slack, abs=1e-5)

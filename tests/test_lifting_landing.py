@@ -118,3 +118,20 @@ def test_the_film_s_seconds_are_spread_over_the_steps():
     got, ok = P.spread(base, least, 10.0)
     assert not ok and got == least                                                        # the shortest that goes
     assert P.spread(base, least, 0.0) == (base, True)
+
+
+def test_a_pipe_with_flat_sides_does_not_roll_onto_one_and_a_box_does_lean():
+    a = 2.0 * np.pi * np.arange(24) / 24
+    P = np.array([(x, 0.25 * np.cos(t), 0.25 + 0.25 * np.sin(t)) for x in (-2.5, 2.5) for t in a])
+    st = LD.settle(P, np.array([0.0, 0.0, 0.25]), lambda xy: np.zeros(len(xy)), np.eye(4))
+    assert np.abs(st.pose - np.eye(4)).max() < 1e-6 and st.ground == 0.0
+    B = np.array([(x, y, z) for x in (-2.0, 2.0) for y in (-1.0, 1.0) for z in (0.0, 1.0)])
+    st = LD.settle(B, np.array([0.0, 0.0, 0.5]), lambda xy: 0.1 * xy[:, 0], np.eye(4))
+    assert abs(st.tilt - np.degrees(np.arctan(0.1))) < 0.05 and abs(st.ground - st.tilt) < 0.05
+
+
+def test_a_load_whose_centre_is_right_on_a_diagonal_stands_flat_on_a_narrow_bed():
+    """The centre of gravity on the line of two corners: a third point off the bed says nothing about the plane."""
+    B = np.array([(-2, -1, 0), (2, -1, 0), (2, 1, 0), (-2, 1, 0), (-0.8, -1, 0), (0.8, -1, 0), (0.8, 1, 0), (-0.8, 1, 0)], float)
+    st = LD.settle(B, np.array([0.0, 0.0, 0.4]), lambda xy: np.where(np.abs(xy[:, 0]) < 0.81, 0.45, 0.0), np.eye(4))
+    assert st.tilt < 1e-6 and not st.tips

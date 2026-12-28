@@ -850,7 +850,7 @@ angle**, standing still and while tilting.
    the crane's pose or the load; when the path was already checked it asks first, as the check is then thrown away.
    **The film starts and ends with the load standing.** At the first frame the load stands on what is under it – the ground, a
    deck, a truck bed – and its slings hang slack. The hook goes up, the slings go tight, the load comes off, and only then the
-   crane hoists. At the end it is set down and the slings hang slack again (they stay on the load). The first and last bit
+   crane hoists. At the end it is set down and the slings hang slack again (they stay on the load; on the 3D web page they are drawn straight all along). The first and last bit
    goes slowly, at 0.1 m/s. A load that hangs off level turns onto its lowest corner first and never goes into the ground.
    The checks count from the moment the load is off the ground, when the crane carries all of it. On the plan sheet these two moments are the Pick and the end of Lower. A lift you proposed with an
    older version keeps its film until you press **Propose again**.

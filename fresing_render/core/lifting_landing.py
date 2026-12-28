@@ -25,6 +25,7 @@ import numpy as np
 
 STEPS = 24                   # how many places of the way between standing and hanging are worked out
 TIP = 15.0                   # degrees: a load that would lie steeper than this on the ground is not put down like that
+FACET = 8.5                  # degrees: a round part's flat sides (22 and more) turn it by less
 CELLS = 120                  # points of the load looked under, about
 EPS = 1e-9
 
@@ -236,15 +237,18 @@ def settle(P, cog, surface, start) -> Stand:
         if off_level(R) > TIP:
             return Stand(flat, off_level(flat), True)
     M = down(R)
-    return Stand(M, off_level(M), False, off_level(M) if ground is None else ground)
+    a = off_level(R @ start[:3, :3].T)
+    if a < FACET and on(flat, cog)[2] - on(M, cog)[2] < 0.1 * math.radians(a) * float(np.ptp(P[:, :2], axis=0).min()) / 2.0:
+        return Stand(flat, off_level(flat))              # a pipe drawn with flat sides does not roll onto one
+    return Stand(M, off_level(M), False, ground)
 
 
 def _slope(xy, z):
-    """Degrees off level of the plane through three points; None: they lie about on a line."""
+    """Degrees off level of the plane through three points; 0: they lie about on a line, which says nothing."""
     u, v = np.c_[xy, z][1:] - np.r_[xy[0], z[0]]
     n = np.cross(u, v)
     if abs(n[2]) < 0.02 * max(1e-12, float(np.linalg.norm(u[:2]) * np.linalg.norm(v[:2]))):
-        return None
+        return 0.0
     return math.degrees(math.atan2(math.hypot(n[0], n[1]), abs(n[2])))
 
 
