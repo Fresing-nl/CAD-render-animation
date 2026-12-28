@@ -34,7 +34,7 @@ def make(v):
     for d0, d1 in ((MAST + .55, MAST + 1.75), (MAST + 1.85, min(L - .75, MAST + 3.05))):
         if d1 - d0 < .6:
             continue
-        b.box("LOCKER", "body", (d0, d1), (y - .46, y - .01), (DECK, DECK + .52), .012, both=True)
+        b.box("LOCKER", "body", (d0, d1), (y - .46, y - .01), (DECK, DECK + .52), .012, 3, both=True)
         b.box("LOCKER DOOR", "body", (d0 + .03, d1 - .03), (y - .012, y - .002), (DECK + .03, DECK + .49), .006, both=True)
         for d in (d0 + .25, d1 - .25):
             b.box("LOCKER LATCH", "black", (d - .05, d + .05), (y - .004, y + .006), (DECK + .38, DECK + .43), .003, both=True)

@@ -93,7 +93,7 @@ def draw(b, e: G.End, tag: str, at=(0.0, 0.0), carrier: str = "beam", motor: boo
         cross = 0.0 if ez > .10 else max(ex - .02, .10)                              # the tube the rams press on
         arm.append(S.turned("RAIL GEAR TUBE", paint, [(0, -ARM), (.048, -ARM), (.048, ARM), (0, ARM)], (cross, 0, 0), (cross, 1, 0), n))
         arm.append(S.turned("RAIL AXLE TUBE", "chassis", [(0, -HALF + .03), (.046, -HALF + .03), (.046, HALF - .03), (0, HALF - .03)], (L, 0, 0), (L, 1, 0), n))
-        arm += both([S.rbox("RAIL BRAKE", "chassis", (.085, .075, .10), (L - .62 * e.r, HALF - .070, .0), .010, 1)])
+        arm += both([S.rbox("RAIL BRAKE", "chassis", (.085, .075, .10), (L - .62 * e.r, HALF - .070, .0), .010, 3)])
         if close:
             arm += both([S.bolts("RAIL GEAR BOLT", "steel", [(q, ARM + .032, 0) for q in (.24 * L, .60 * L)], (0, 1, 0), .022, .014),
                          S.hose("BRAKE HOSE", "rubber", [(.02, ARM + .05, .05), (.35 * L, ARM + .055, .075), (.8 * L, ARM + .05, .070), (L - .62 * e.r, HALF - .070, .055)], .007),
@@ -124,14 +124,14 @@ def draw(b, e: G.End, tag: str, at=(0.0, 0.0), carrier: str = "beam", motor: boo
         rod += both([tube("RAIL RAM ROD", "chrome", [here_eye + y - (D - .045) * d, here_eye + y], .017, 5)])
     elif near:
         y = np.array([0, RAMS, 0])
-        ram += both([S.turned("RAIL RAM", "black", [(0, -.030), (.030, -.030), (.036, .0), (.036, .03), (.034, .035), (.034, out - .03), (.039, out - .028), (.039, out), (.018, out + .004), (0, out + .004)], foot + y, foot + y + d, n)])
+        ram += both([S.turned("RAIL RAM", "black", [(0, -.030), (.030, -.030), (.036, .0), (.036, .03), (.034, .035), (.034, out - .03), (.039, out - .028), (.039, out), (.018, out + .004), (0, out + .004)], foot + y, foot + y + d, 30)])
         rod += both([S.turned("RAIL RAM ROD", "chrome", [(0, .045 - D), (.017, .045 - D), (.017, -.030), (0, -.030)], here_eye + y, here_eye + y + d, 14 if close else 6),
                      S.turned("RAIL RAM ROD EYE", "steel", [(0, -.024), (.031, -.024), (.031, .024), (0, .024)], here_eye + y, here_eye + y + [0, 1, 0], 16 if close else 7)])
     # ---- what holds it
     if carrier == "beam":
         z1 = foot[2]
         if near:
-            fixed.append(S.rbox("RAIL GEAR BEAM", "chassis", (.085, 1.22, .12), (-.065, 0, .075), .010, 1))
+            fixed.append(S.rbox("RAIL GEAR BEAM", "chassis", (.085, 1.22, .12), (-.065, 0, .075), .010, 3 if close else 1))
         if near:
             o = rounded([(-.105, .0), (-.03, -.070), (.055, -.055), (.062, .035), (-.02, .15), (-.105, .15)], .02, 3 if close else 1)
             fixed += both([S.bracket("HINGE PLATE", "chassis", o, q - .010, q + .010) for q in (ARM - .060, ARM + .060)])

@@ -164,3 +164,10 @@ def test_on_the_track_its_wheels_stand_on_the_rails(trip):
     for e, q in ((mv.gear.front, p.front), (mv.gear.rear, p.rear)):
         w = np.array([M @ (*np.insert(e.low(k), 1, 0.0), 1.0) for M, k in zip(p.place, q)])
         assert np.abs(w[:, 1]).max() < .002 and np.abs(w[:, 2]).max() < .002
+
+
+def test_back_to_where_it_got_on(trip):
+    mv, d = trip
+    assert R.back_at(mv).m == pytest.approx(64.0 - 8.6)
+    a, b = d.part("ride")
+    assert np.abs(d.at([a]).place[0, :3, 3] - d.at([b]).place[0, :3, 3]).max() < .01

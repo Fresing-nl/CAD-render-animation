@@ -64,6 +64,11 @@ class Move:
         return json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def back_at(m: Move, wait: float = 0.0) -> RD.Goal:
+    """The goal that brings it back to where it got on. (Going back, ``rail_drive`` stops the **rear** end at a goal.)"""
+    return RD.Goal(m.on.track, m.on.m - m.on.way * (m.nose - m.tail), wait=wait)
+
+
 # --------------------------------------------------------------------------------------------- saved
 def to_text(m: Move) -> str:
     d = {f.name: getattr(m, f.name) for f in _fields(m)}
