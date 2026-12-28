@@ -25,27 +25,27 @@ def views(L, top, high, side=1):
 CRANE = {"load": "foundations", "cranes": [["great_crane", {"stand": "starboard", "rise": 58, "turn": -75, "hook": "piece"}], ["knuckle_crane", {"stand": "port"}]]}
 GANGWAY = {"load": "none", "stands": [["work_gangway", {"side": "port", "turn": 90, "rise": 4, "out": 60, "crutch": "no"}], ["work_boat", {"side": "starboard"}], ["work_kit", {"side": "starboard", "mix": "1"}],
                                       ["boat_landing", {}]]}
-LEGS = {"load": "turbines", "cranes": [["leg_crane", {"stand": "starboard", "rise": 72, "turn": 90, "hook": "tower"}], ["knuckle_crane", {"stand": "port"}]]}
+LEGS = {"load": "turbines", "cranes": [["leg_crane", {"stand": "starboard", "rise": 70, "turn": -68, "hook": "tower"}], ["knuckle_crane", {"stand": "port"}]]}
 DOWN = ["--pose", '{"leg": -46}', "--lift", "13"]
 
 # ship -> (design, the runs: (choices, level, extra arguments, named shots of the tool, own cameras))
 SHIPS = {
     "c": ("crane_ship", [
-        ({}, "close", [], "bridge,anchor,deck_low,dry_bow,dry_stern,scale", views(180, 80, 28)),
+        ({}, "close", [], "anchor,deck_low,dry_bow,dry_stern,scale", {**views(180, 80, 28), "bridge": cam([94, -21, 32], [66, -2, 30.5], 36)}),
         ({}, "close", [], "", {"foot": cam([-128, -62, 26], [-72, -12, 20], 32), "rest": cam([-20, 52, 24], [12, 0, 24], 32), "house": cam([28, 44, 24], [62, 4, 20], 30)}),
         (CRANE, "close", [], "", {"work": cam([95, -235, 34], [-22, -14, 42], 34), "hook": cam([-10, -92, 30], [-52, -40, 26], 30)}),
         ({}, "near", [], "", {"grey_near": views(180, 80, 28)["grey"], "bow_near": views(180, 80, 28)["bow"]}),
         ({"length": 125}, "close", [], "", {"small": views(125, 62, 20)["bow"]}), ({"length": 225}, "close", [], "", {"large": views(225, 98, 34)["bow"]})]),
     "s": ("service_ship", [
-        ({}, "close", [], "bridge,anchor,deck_low,dry_bow,dry_stern,scale", views(85, 36, 10)),
+        ({}, "close", [], "bridge,dry_bow,dry_stern,scale", {**views(85, 36, 10), "anchor": cam([54, 24, 6], [36, 6, 4], 40), "deck_low": cam([-39.5, 3, 4.8], [-5, -1, 7.5], 25)}),
         ({}, "close", [], "", {"tower": cam([-34, 30, 20], [-7, 5, 11], 32), "boat": cam([10, -29, 9], [-1, -7, 6], 35), "stern_deck": cam([-52, -12, 11], [-10, 1, 8], 30)}),
         (GANGWAY, "close", [], "", {"work": cam([-75, 70, 24], [2, 8, 10], 36), "hook": cam([18, 46, 15], [-8, 18, 15], 30)}),
         ({}, "near", [], "", {"grey_near": views(85, 36, 10)["grey"], "bow_near": views(85, 36, 10)["bow"]}),
         ({"length": 58}, "close", [], "", {"small": views(58, 26, 7)["bow"]}), ({"length": 120, "house_heli": "yes"}, "close", [], "", {"large": views(120, 44, 13)["bow"]})]),
     "w": ("wind_installer", [
-        ({}, "close", [], "bridge,anchor,deck_low,dry_bow,dry_stern,scale", views(140, 84, 27)),
+        ({}, "close", [], "dry_bow,dry_stern,scale", {**views(140, 84, 27), "bridge": cam([78, -20, 29], [50, -3, 27], 36), "anchor": cam([80, 38, 8], [56, 18, 5], 40), "deck_low": cam([-67, 4, 6.4], [0, -2, 12], 25)}),
         ({}, "close", [], "", {"leg": cam([-78, -58, 24], [-38, -16, 17], 32), "house": cam([2, 52, 26], [42, 4, 20], 30), "boom": cam([112, -46, 40], [52, -6, 30], 32)}),
-        (LEGS, "close", DOWN, "", {"work": cam([165, -190, 24], [-6, -8, 58], 30), "hook": cam([-120, 95, 40], [-14, 0, 30], 32)}),
+        (LEGS, "close", DOWN, "", {"work": cam([150, -180, 22], [-8, -20, 64], 29), "hook": cam([-120, 95, 40], [-14, 0, 30], 32)}),
         ({}, "near", [], "", {"grey_near": views(140, 84, 27)["grey"], "bow_near": views(140, 84, 27)["bow"]}),
         ({"length": 95}, "close", [], "", {"small": views(95, 60, 20)["bow"]}), ({"length": 172}, "close", [], "", {"large": views(172, 120, 38)["bow"]})]),
 }
