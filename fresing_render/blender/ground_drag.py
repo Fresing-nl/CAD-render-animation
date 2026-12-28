@@ -59,7 +59,8 @@ def name_of(ob) -> str:
 
 
 def is_prop(ob) -> bool:
-    return bool(ob.get("fr_prop") or ob.get("fr_vehicle"))          # (task 0836g: a vehicle of the app goes as a prop goes)
+    # task 0836g: a vehicle of the app goes as a prop goes – not one on its own axles (0847b, a truck with its trailer): that is a machine
+    return bool(ob.get("fr_prop") or (ob.get("fr_vehicle") and ob.get(build.PROP_KIND) not in build.MODEL_KINDS))
 
 
 def _top_prop(ob):

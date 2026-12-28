@@ -541,12 +541,18 @@ class FRESING_OT_veh_remove(_Selected, bpy.types.Operator):
     bl_label = "Remove"
 
     def execute(self, context):
-        self.report({"INFO"}, f"{plural(remove_selected(context), 'vehicle')} removed")
+        stays = [r.name for r in selected(context) if S.on_axles(r)]
+        n = remove_selected(context)
+        said = f"'{stays[0]}' is on its axles, with its joints: press Delete in the view to remove it" if stays else ""
+        if not n:
+            self.report({"WARNING"}, said or "Nothing removed")
+            return {"CANCELLED"}
+        self.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} removed" + (f". {said}" if said else ""))
         return {"FINISHED"}
 
 
 def remove_selected(context) -> int:
-    roots = selected(context)
+    roots = [r for r in selected(context) if not S.on_axles(r)]           # (those go by the app's Remove window, joints and all)
     B.remove(context.scene, *roots)
     return len(roots)
 

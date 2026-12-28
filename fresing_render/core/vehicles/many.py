@@ -9,13 +9,14 @@ bays beside a line. A quay is a set of ready bays (``quay_rows``). Heavy vehicle
 """
 from __future__ import annotations
 
+import functools
 import json
 import math
 from dataclasses import dataclass
 
 import numpy as np
 
-from . import paint, spec
+from . import paint, spec, truck_uses
 
 WAYS = {"ROAD": "Along a road", "QUEUE": "Queue at a gate", "BAYS": "In parking bays", "QUAY": "On the quay"}
 MOST = 500
@@ -23,6 +24,7 @@ HEAVY = ("truck", "trailer", "machine")
 ROOM = .25                         # m between two vehicles beside each other at the least
 TRIES = 24
 FEW = 4                            # bodies of one type of van among many: each takes up to half a minute, once per PC; colours, plates and dirt differ
+LOOKS = 120                        # different vehicles one wish draws from: 500 each of its own shape take a minute to place and two to shuffle
 # metres; ``only``: the groups of vehicles, () = all there are but loose trailers
 DEFAULTS = {"way": "ROAD", "seed": 1, "number": 10, "gap": 40.0, "filled": .8, "bay": 3.5, "angle": 90.0, "other_side": False,
             "only": (), "design": "", "scheme": "", "colour": "", "kit": "", "dirt": None, "line": (), "z": 0.0, "deep": 18.0, "road": ""}
@@ -90,19 +92,42 @@ def _hold(a: dict, only=None) -> dict:
     return h
 
 
+def _held(hold: dict | None, n: str):
+    v = (hold or {}).get(n)
+    return None if v is None else tuple(v) if isinstance(v, (list, tuple, set)) else (v,)
+
+
 def few(sp: dict, seed: int, hold: dict | None = None) -> dict:
     """The same van with one of the few bodies its type has among many (each body has a shape of its own that takes long; a truck's cab has not)."""
     d = spec.design_of(sp)
     if d.frame is None or spec.get(sp["kind"]).group != "van":
         return sp
-
-    def held(n):
-        v = (hold or {}).get(n)
-        return None if v is None else tuple(v) if isinstance(v, (list, tuple, set)) else (v,)
     out = spec.random_spec(1000 + int(spec.draw(seed, "body") * FEW), {"design": d.id})
     out.update({k: sp[k] for k in ("seed", "plate", "dirt", "state") if k in sp})
-    out["paint"] = paint.random_paint(seed, out, held("scheme"), held("colours"), held("kit"))
-    return out
+    return _painted(out, seed, hold)
+
+
+def _painted(sp: dict, seed: int, hold) -> dict:
+    sp["paint"] = paint.random_paint(seed, sp, _held(hold, "scheme"), _held(hold, "colours"), _held(hold, "kit"))
+    return sp
+
+
+@functools.lru_cache(maxsize=8 * LOOKS)
+def _look(n: int, hold: str) -> str:
+    return json.dumps(spec.random_spec(2000 + n, json.loads(hold)))
+
+
+def one_of(seed: int, hold: dict) -> dict:
+    """One of the ``LOOKS`` vehicles these wishes have, in the paint, dirt and plate of its own number. Shuffled, a set takes from the same ones."""
+    sp = json.loads(_look(int(spec.draw(seed, "look") * LOOKS), json.dumps(hold)))
+    if sp.get("use"):
+        return truck_uses.dress_again(seed, sp, hold)
+    sp["seed"] = seed
+    if "plate" in sp:
+        sp["plate"] = paint.plate_text(seed)
+    if "dirt" not in hold:
+        sp["dirt"] = round(.05 + .75 * spec.draw(seed, "dirt") ** 1.8, 2)
+    return few(_painted(sp, seed, hold), seed, hold)
 
 
 def draw(a: dict, i: int, state: str, fits=None, only=None):
@@ -110,7 +135,7 @@ def draw(a: dict, i: int, state: str, fits=None, only=None):
     hold = _hold(a, only)
     for t in range(TRIES):
         seed = int(spec.draw(a["seed"], "place", i, t) * 2 ** 31)
-        sp = few(spec.random_spec(seed, hold), seed, hold)             # (ValueError: nothing is held that there is)
+        sp = one_of(seed, hold)                                        # (ValueError: nothing is held that there is)
         if fits is None or fits(spec.design_of(sp).size(sp)):
             sp["state"] = state
             return sp

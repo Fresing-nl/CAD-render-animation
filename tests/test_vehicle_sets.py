@@ -260,3 +260,27 @@ def test_on_the_real_quay_parked_with_lamps_off(scene):
     xs = sorted(r.matrix_world.translation.x for r in rows)
     assert min(b - a for a, b in zip(xs, xs[1:], strict=False)) > 2.55          # nobody stands in another
     assert all(abs(abs(math.degrees(T.heading_of(r))) - 90) < 5 for r in rows)
+
+
+def test_a_truck_with_its_trailer_is_one_thing(scene):
+    """0884c + 0836g: hung together they are machines on their axles – a path takes the truck, once, not as a vehicle too."""
+    from fresing_render.blender import ground_drag, ops_drive, vehicle_combos
+    truck = B.add(scene, S.new("truck", body="tractor"), (0, 0, 0), 0.0, "Truck", parts=True)
+    trailer = B.add(scene, S.new("semi_curtain"), (-25, 0, 0), 0.0, "Trailer", parts=True)
+    bpy.context.view_layer.update()
+    vehicle_combos.couple(scene, truck, trailer)
+    bpy.context.view_layer.update()
+    truck = bpy.data.objects["Truck"]
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    truck.select_set(True)
+    assert ground_drag.what_moves(bpy.context)[0] == [truck]
+    assert ops_drive.thing_from_selection(bpy.context)[0] == truck
+    # its joints belong to its shape: another shape and Remove say so, its paint can be changed
+    joints, key = len(scene.fresing.joints), S.shape_key(B.spec(truck))
+    n, words = T.change_all(scene, [(truck, PG.another(B.spec(truck), 6, {"group"}))])
+    assert n == 0 and "on its axles" in words[0] and S.shape_key(B.spec(truck)) == key and len(scene.fresing.joints) == joints
+    at = truck.matrix_world.translation.copy()
+    n, words = T.change_all(scene, [(truck, {**B.spec(truck), "paint": {"scheme": "one", "c1": "RAL 3020"}})])
+    assert n == 1 and not words and B.spec(truck)["paint"]["c1"] == "RAL 3020" and (truck.matrix_world.translation - at).length < 1e-4
+    assert ops.veh_remove() == {"CANCELLED"} and bpy.data.objects.get("Truck") is truck

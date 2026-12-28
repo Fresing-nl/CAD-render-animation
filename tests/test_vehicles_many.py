@@ -1,4 +1,5 @@
 """Task 0836g without Blender: many vehicles at once, the page's logic, the pictures."""
+import json
 import math
 
 import bpy  # noqa: F401 - brings mathutils
@@ -65,6 +66,19 @@ def test_only_the_asked_colours():
     ask = dict(way="QUEUE", seed=3, number=8, only=SEMI, line=((-400, 0), (0, 0)))
     assert {p.spec["paint"]["scheme"] for p in M.plan(M.ask(**ask, scheme="white"), ways)[0]} == {"white"}
     assert {p.spec["paint"]["c1"] for p in M.plan(M.ask(**ask, colour="RAL 3020"), ways)[0]} == {"RAL 3020"}
+
+
+def test_many_share_their_shapes_and_a_shuffle_brings_no_new_ones():
+    """500 vehicles, each of its own shape, took a minute to place and two to shuffle."""
+    def drawn(seed, only):
+        return [M.draw(M.ask(seed=seed, only=only), i, M.PARKED) for i in range(300)]
+    for only in (("truck",), SEMI):
+        one, two = drawn(1, only), drawn(2, only)
+        shapes, more = ({S.shape_key(sp) for sp in x} for x in (one, two))
+        assert 60 < len(shapes) <= M.LOOKS and len(shapes | more) <= M.LOOKS
+        assert not any(V.problems(sp) for sp in one)
+        assert len({sp["plate"] for sp in one}) > 280 and len({sp["dirt"] for sp in one}) > 20
+        assert len({(S.shape_key(sp), json.dumps(sp["paint"])) for sp in one}) > 1.3 * len(shapes)      # the same shape, another paint
 
 
 # ---- the page

@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 from ..core import vehicles as core
 from ..core.vehicles import many as M, spec as SP
 from ..core.vehicles.page import another                                    # noqa: F401 - used through here
-from . import lamps, vehicle_ahead, vehicles as B
+from . import build, lamps, vehicle_ahead, vehicles as B
 
 SETS = "fr_vehicle_sets"            # on the scene: {id: {"ask": text, "gone": [places], "said": words}}
 BY = "fr_vehicle_by"                # on a vehicle of a set: [set, place, how it was put there]
@@ -153,9 +153,19 @@ def _lights(scene, roots) -> None:
         lamps.refresh(scene, got)
 
 
+def on_axles(root) -> bool:
+    """Is it a machine on its own axles by now (a truck with its trailer, one that is driven, 0847b / 0884c)? Its joints belong to its shape."""
+    return root.get(build.PROP_KIND) in build.MODEL_KINDS and any(o.get(build.PROP_KIND) in build.JOINT_KINDS for o in lamps._family(root))
+
+
 def change_all(scene, jobs: list) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
     ground, n, words = ground_of(scene), 0, []
+    fixed = [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
+    if fixed:
+        words.append(f"'{fixed[0].name}' is on its axles, with its joints: only its paint, dirt and lamps can be changed. For another "
+                     "vehicle, remove it and add a new one")
+        jobs = [(r, sp) for r, sp in jobs if r not in fixed]
     vehicle_ahead.ensure([sp for _r, sp in jobs])
     for root, sp in jobs:
         try:

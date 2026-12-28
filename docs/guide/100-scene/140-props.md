@@ -144,7 +144,8 @@ a few minutes. The app does this beside your work: the bar at the bottom shows h
 
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps. **Another at random** changes it at once.
 With several selected, only what you choose on the page changes on each of them; tick **Each its own, at random** to make them all different.
-**Lamps** sets the lamps of everything selected. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
+**Lamps** sets the lamps of everything selected. A truck with its trailer hung on stands on its axles, with joints: its paint, dirt and lamps can be
+changed, its shape cannot; Delete in the view removes it. Drag a vehicle over the ground as you drag a machine; **X** deletes it.
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
 
