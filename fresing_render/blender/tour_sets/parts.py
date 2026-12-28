@@ -23,7 +23,7 @@ GROUPS = {"parts_fasteners": ("bolt_set",), "parts_steel": ("beam", "stairs", "h
           "parts_ship": ("bollard", "hatch_cover")}
 
 
-@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.701", order=616)
+@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.707", order=616)
 def build_parts(b: Build):
     """Task 0859j: the lesson's project (``lessons/parts.py``) and one part of each group more beside it."""
     from .. import lesson
@@ -131,30 +131,30 @@ stop("parts_library", MOTION, "parts", "Parts you can resize",
      "The crane with parts of the library on and round it: a beam on the base, bolts in the foot's four holes, a pipe, a motor "
      "with its gearbox, gears, stairs, controls and ship fittings. Try it: click a part and type another size in its box, or pull "
      "its green arrow; Add a part… puts another one on your mouse.",
-     where=ADD, since="0.2.669", changed="next", models=ALL, check=_check_parts, order=988)
+     where=ADD, since="0.2.669", changed="0.2.707", models=ALL, check=_check_parts, order=988)
 stop("parts_fasteners", MOTION, "parts", "Parts: a bolt in every hole",
      "Bolts for a hole pattern on the yellow foot: one click in one hole put a bolt of the right thread and length into all four. "
      "Try it: click the bolts and open All sizes – Studs, Nuts and washers.",
-     where=ADD, since="next", models=ALL, check=_group("parts_fasteners"), order=988.1)
+     where=ADD, since="0.2.707", models=ALL, check=_group("parts_fasteners"), order=988.1)
 stop("parts_steel", MOTION, "parts", "Parts: steel and stairs",
      "Two beams HEB 210 (a size that does not exist, made anyway), stairs and a handrail on the floor. Try it: click a beam and "
      "pull the green arrow at its top.",
-     where=ADD, since="next", models=ALL, check=_group("parts_steel"), order=988.2)
+     where=ADD, since="0.2.707", models=ALL, check=_group("parts_steel"), order=988.2)
 stop("parts_pipes", MOTION, "parts", "Parts: pipes and valves",
      "A DN 100 pipe with a bend and flanges through three clicked points, and a gate valve whose hand wheel turns.",
-     where=ADD, since="next", models=ALL, check=_group("parts_pipes"), order=988.3)
+     where=ADD, since="0.2.707", models=ALL, check=_group("parts_pipes"), order=988.3)
 stop("parts_drives", MOTION, "parts", "Parts: motor, gearbox, gears",
      "A motor with a gearbox on its shaft, and a gear pair. Try it: 4 Motion > Joints, drag the motor's joint: the gearbox's "
      "output turns slower.",
-     where=ADD, since="next", models=ALL, check=_group("parts_drives"), order=988.35)
+     where=ADD, since="0.2.707", models=ALL, check=_group("parts_drives"), order=988.35)
 stop("parts_controls", MOTION, "parts", "Parts: controls",
      "A control cabinet with its door and a signal lamp. Try it: type red amber green in the lamp's box.",
-     where=ADD, since="next", models=ALL, check=_group("parts_controls"), order=988.4)
+     where=ADD, since="0.2.707", models=ALL, check=_group("parts_controls"), order=988.4)
 stop("parts_ship", MOTION, "parts", "Parts: ship and quay",
      "A bollard and a hatch cover. Try it: click the hatch and press Make it turn: it opens.",
-     where=ADD, since="next", models=ALL, check=_group("parts_ship"), order=988.45)
+     where=ADD, since="0.2.707", models=ALL, check=_group("parts_ship"), order=988.45)
 stop("parts_own", MOTION, "parts", "Keep a part, save it as STEP",
      "The same project. Try it: click a beam, press Keep this part… and give it a name: it then stands in Add a part… under My own, "
      "in every project. Save as STEP… writes it as a solid for Inventor or Fusion; Esc stops the writing.",
-     where=places.where("FRESING_PT_parts") + " > Keep this part…", since="0.2.701", changed="next", models=ALL, check=_check_own,
+     where=places.where("FRESING_PT_parts") + " > Keep this part…", since="0.2.701", changed="0.2.707", models=ALL, check=_check_own,
      order=988.5)

@@ -1179,7 +1179,7 @@
    ],
    "build": "build_parts",
    "added": "0.2.669",
-   "changed": "0.2.701"
+   "changed": "0.2.707"
   },
   {
    "id": "drive",
@@ -6029,7 +6029,7 @@
    "see": "The crane with parts of the library on and round it: a beam on the base, bolts in the foot's four holes, a pipe, a motor with its gearbox, gears, stairs, controls and ship fittings. Try it: click a part and type another size in its box, or pull its green arrow; Add a part… puts another one on your mouse.",
    "where": "2 Structure > Parts library > Add a part…",
    "since": "0.2.669",
-   "changed": "next",
+   "changed": "0.2.707",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -6049,7 +6049,7 @@
    "title": "Parts: a bolt in every hole",
    "see": "Bolts for a hole pattern on the yellow foot: one click in one hole put a bolt of the right thread and length into all four. Try it: click the bolts and open All sizes – Studs, Nuts and washers.",
    "where": "2 Structure > Parts library > Add a part…",
-   "since": "next",
+   "since": "0.2.707",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6070,7 +6070,7 @@
    "title": "Parts: steel and stairs",
    "see": "Two beams HEB 210 (a size that does not exist, made anyway), stairs and a handrail on the floor. Try it: click a beam and pull the green arrow at its top.",
    "where": "2 Structure > Parts library > Add a part…",
-   "since": "next",
+   "since": "0.2.707",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6091,7 +6091,7 @@
    "title": "Parts: pipes and valves",
    "see": "A DN 100 pipe with a bend and flanges through three clicked points, and a gate valve whose hand wheel turns.",
    "where": "2 Structure > Parts library > Add a part…",
-   "since": "next",
+   "since": "0.2.707",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6112,7 +6112,7 @@
    "title": "Parts: motor, gearbox, gears",
    "see": "A motor with a gearbox on its shaft, and a gear pair. Try it: 4 Motion > Joints, drag the motor's joint: the gearbox's output turns slower.",
    "where": "2 Structure > Parts library > Add a part…",
-   "since": "next",
+   "since": "0.2.707",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6133,7 +6133,7 @@
    "title": "Parts: controls",
    "see": "A control cabinet with its door and a signal lamp. Try it: type red amber green in the lamp's box.",
    "where": "2 Structure > Parts library > Add a part…",
-   "since": "next",
+   "since": "0.2.707",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6154,7 +6154,7 @@
    "title": "Parts: ship and quay",
    "see": "A bollard and a hatch cover. Try it: click the hatch and press Make it turn: it opens.",
    "where": "2 Structure > Parts library > Add a part…",
-   "since": "next",
+   "since": "0.2.707",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6176,7 +6176,7 @@
    "see": "The same project. Try it: click a beam, press Keep this part… and give it a name: it then stands in Add a part… under My own, in every project. Save as STEP… writes it as a solid for Inventor or Fusion; Esc stops the writing.",
    "where": "2 Structure > Parts library > Keep this part…",
    "since": "0.2.701",
-   "changed": "next",
+   "changed": "0.2.707",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -12160,7 +12160,7 @@
   "parts": {
    "fp": "fd7f62e76829cf3a",
    "added": "0.2.669",
-   "changed": "0.2.701",
+   "changed": "0.2.707",
    "models": [
     "test_crane_a.step"
    ],
@@ -12174,42 +12174,42 @@
     "parts_library": {
      "fp": "b280bac8995f5002",
      "since": "0.2.669",
-     "changed": "next"
+     "changed": "0.2.707"
     },
     "parts_fasteners": {
      "fp": "2ce5aeef2a2689de",
-     "since": "next",
+     "since": "0.2.707",
      "changed": ""
     },
     "parts_steel": {
      "fp": "fd703b2717606024",
-     "since": "next",
+     "since": "0.2.707",
      "changed": ""
     },
     "parts_pipes": {
      "fp": "5fae83f44b3f94c4",
-     "since": "next",
+     "since": "0.2.707",
      "changed": ""
     },
     "parts_drives": {
      "fp": "f278e45300ddcd29",
-     "since": "next",
+     "since": "0.2.707",
      "changed": ""
     },
     "parts_controls": {
      "fp": "b620661a29e75c67",
-     "since": "next",
+     "since": "0.2.707",
      "changed": ""
     },
     "parts_ship": {
      "fp": "a4c8c1b475a9e83f",
-     "since": "next",
+     "since": "0.2.707",
      "changed": ""
     },
     "parts_own": {
      "fp": "85e526df16f65e6c",
      "since": "0.2.701",
-     "changed": "next"
+     "changed": "0.2.707"
     }
    }
   },
