@@ -234,8 +234,7 @@ class Page:
     @property
     def body(self):
         """The body's module, or None."""
-        d = spec.design_of(self.sp)
-        return getattr(d.frame.layout(self.sp), "body", None) if d is not None and d.frame is not None else None
+        return paint.body_of(self.sp)
 
     def painted(self) -> dict:
         """{word: label} of what has a colour of its own on this body: {"vessel": "Drum"}."""

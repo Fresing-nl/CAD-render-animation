@@ -44,14 +44,14 @@ def test_what_material_asks_of_the_drum_lies_on_its_axis():
     assert h["inside"][0][0] == 0 and all(r > .5 for _s, r in h["inside"])
 
 
-@pytest.mark.parametrize("look", ["bands", "ring", "fields"])
+@pytest.mark.parametrize("look", ["bands", "ring", "fields", "wind", "halves"])
 def test_the_second_colour_is_cut_into_the_drum(look):
-    """Both colours together are the plain drum: nothing lies on it, nothing is missing; the second one is the cab's (zone 0)."""
+    """Both colours together are the plain drum: nothing lies on it, nothing is missing; the second one has a colour of its own (zone 5)."""
     area = lambda parts: sum(float(np.linalg.norm(np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]]), axis=1).sum()) / 2 for p in parts)      # noqa: E731
     one = area([p for p in draw(drum_look="plain")[1].parts if p.name == "MIXER DRUM"])
     m = draw(drum_look=look)[1]
     two = [p for p in m.parts if p.name == "MIXER DRUM STRIPE"]
-    assert two and {p.zone for p in two} == {0} and {p.node for p in two} == {"drum"}
+    assert two and {p.zone for p in two} == {5} and {p.node for p in two} == {"drum"}
     assert area(two) > .1 * one
     assert area([p for p in m.parts if p.name.startswith("MIXER DRUM")]) == pytest.approx(one, rel=1e-3)
 
