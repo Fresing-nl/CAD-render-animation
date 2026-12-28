@@ -513,6 +513,8 @@ def _rooms(v):
 def _extent(v):
     c, q = corner(v), slot(v)
     x0, y, top = -v.length / 2, v.beam / 2, v.depth - v.draught + (v.fore_high if v.fore else 0)
+    if v.ramp == "up":                                                  # (folded, its elbow leans out over the corner)
+        x0, y = x0 - .013 * v.length, y + .0035 * v.length
     if v.ramp == "down":
         far = c.reach()
         x0, y = min(x0, far[0]), max(y, -far[1])

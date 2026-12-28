@@ -81,12 +81,12 @@ def test_the_ramps_reach_the_quay_and_can_be_driven_on(length):
             assert abs(math.degrees(math.atan2(top[2] - end[2], s.max() - s.min()))) <= 10.0, n
 
 
-def test_folded_she_is_no_broader_and_no_leaf_is_under_water():
+def test_folded_the_ramps_stand_close_to_her_and_no_leaf_is_under_water():
     for length in (110, 148, 200, 265):
         L, m = _hull("near", length=length)
         V = np.concatenate([p.V for p in m.parts if p.node.startswith(("ramp", "side_ramp"))])
-        assert np.abs(V[:, 1]).max() < L.beam / 2 + .5 and V[:, 2].min() > .5, (length, np.abs(V[:, 1]).max(), V[:, 2].min())
-        assert V[:, 0].min() > L.form.stern - 2.2, (length, V[:, 0].min(), L.form.stern)
+        assert np.abs(V[:, 1]).max() < L.beam / 2 + .0035 * length + .1 and V[:, 2].min() > .5, (length, np.abs(V[:, 1]).max(), V[:, 2].min())
+        assert V[:, 0].min() > L.form.stern - .013 * length - .1, (length, V[:, 0].min(), L.form.stern)
 
 
 def test_turned_on_its_hinges_the_folded_ramp_lies_where_the_lowered_one_does():

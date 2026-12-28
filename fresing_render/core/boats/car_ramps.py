@@ -17,7 +17,7 @@ from .cabin import ccw
 from .model import Move
 
 E = np.array
-LEAN = 84.0                                                             # how steep the big ramp stands when it is folded: it leans out a little, between its two arms
+LEAN = 87.0                                                             # how steep the big ramp stands when it is folded: it leans out a little, between its two arms
 NICHE = 2.2                                                             # how deep the place is that the big ramp folds up into
 KERB = .34                                                              # how far a leaf's side beams stand over what one drives on
 

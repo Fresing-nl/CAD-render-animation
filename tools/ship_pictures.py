@@ -74,7 +74,7 @@ def car_shots(s, lay):
     k = L / 200
     return {
         "bow": ((b + .50 * L, .52 * L, 4.5), (.17 * L, 0, .40 * top), 45, "day"), "side": ((-.01 * L, 1.85 * L, 8.0), (-.01 * L, 0, .42 * top), 58, "day"),
-        "stern": ((a - .36 * L, .44 * L, 7), (-.16 * L, 0, .42 * top), 38, "day"), "above": ((b + .25 * L, -.60 * L, .62 * L), (.03 * L, 0, 0), 42, "day"),
+        "stern": ((a - .36 * L, .44 * L, 7), (-.16 * L, 0, .42 * top), 38, "day"), "above": ((b + .25 * L, -.66 * L, .66 * L), (-.03 * L, 0, 0), 39, "day"),
         "quarter": ((a - .33 * L, -.31 * L, q + 7), (a + .08 * L, -.25 * w, .44 * top), 36, "day"),
         "ramp_down": ((a - 40 * k, -(w + 47 * k), q + 9), (a + 5 * k, -w - 3, q + 6), 32, "quay"), "ramp_man": (tuple(C.mid + C.out * (C.long + 9) + C.across * 7 + [0, 0, q + 1.75]), tuple(C.mid + C.across * -1 + [0, 0, C.z + 3.4]), 26, "quay"),
         "car_deck": (tuple(C.mid + C.out * 1.5 + C.across * -1.5 + [0, 0, C.z + 2.7]), tuple(C.mid - C.out * 24 + [0, 6 * k, C.z + 1.2]), 20, "quay"), "car_deck_in": ((a + 14 * k, -.30 * w, C.z + 2.3), (a + 45 * k, .25 * w, C.z + 1.3), 20, "quay"),

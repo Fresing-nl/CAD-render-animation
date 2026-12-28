@@ -59,7 +59,9 @@ REVIEW = """<p>It compared them with a photo and listed what gave her away. This
 <li><b>Found by us afterwards:</b> at Normal the bow was crumpled and the cabin windows were closed. Normal is now drawn on its own; the pictures show it.</li>
 <li><b>Still less than real:</b> the lifeboat and the towers are smoother and cleaner than real ones, and a real foredeck and house side carry still more small gear.</li></ul>"""
 WIDE = 10.0
-CAR_REVIEW = """<p></p>"""
+CAR_REVIEW = """<p>It compared her with three photos. The pictures above are from after the changes.</p>
+<ul><li><b>Mended:</b> bow openings with a plate behind them, so that no rope could pass; posts in both doorways; the bow thruster in the bulb; the ramp on a flat wall instead of in a niche; plates too different from each other; letters that touched; a small anchor; wings that did not stand out over her side; a bare top deck.</li>
+<li><b>Still less than real:</b> the top edge along her side is sharp, real ones are rounded near the bow; the cars are simple from close by; no winches behind the mooring openings.</li></ul>"""
 LIMITS = (400000, 80000, 8000, 400)
 
 
@@ -119,11 +121,11 @@ def main():
 <h3>How close she is to the real ones</h3>{c}<p>The width of the stern ramp is read from photos, not from a drawing: ours is {WIDE} m between its side beams.</p>
 <h3>Someone who did not build her looked at the pictures</h3>{CAR_REVIEW}</section>
 <section class="d"><h2>2 · What you asked for on the heavy transport ship</h2><ul>
-<li><b>Ropes:</b> every rope runs through the middle of its opening. A test measures it on both sides at eleven lengths.</li>
+<li><b>Ropes:</b> every rope runs through the middle of its opening. A test measures it on twelve ships from 142 to 299 m, on both sides.</li>
 <li><b>Deck crane:</b> new, and it can move now: its boom no longer lies under the wing of the bridge. A test lifts it and turns it all the way round.</li>
-<li><b>Lifeboat:</b> new, with hatches, windows, seats' fenders, propeller and davits.</li>
+<li><b>Lifeboat:</b> new, with its hatches, windows, propeller and davits.</li>
 <li><b>Bridge:</b> desks, screens, chairs and people behind the glass, lit from dusk.</li>
-<li><b>Towers and house:</b> no bare walls: pipes, ladders, lamps, stairs, louvres. The black strips under the bridge are gone.</li></ul>
+<li><b>My own look round:</b> no bare walls on house and towers any more (rain pipes, ribs, lamps, landings, valves), anchors as they are stowed, lamps along the deck, and the thin black strips under the bridge are gone.</li></ul>
 {pair(("deck_crane.jpg", "Deck crane, its boom free of the wing"), ("lifeboat.jpg", "Lifeboat"))}{pair(("ropes.jpg", "Ropes through their openings"), ("ropes_on.jpg", "The same from on board"))}{pair(("wheelhouse.jpg", "Inside of the bridge, day"), ("wheelhouse_dusk.jpg", "The same at dusk"))}{pair(("house_side.jpg", "House side"), ("tower.jpg", "Tower at the stern"))}
 </section>""" + body
     page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Big ships: the look, proven on two</title><meta name="claude:search" content="Pictures of an invented car carrier and heavy transport ship for approval: at sea, on the quay, with a load, at dusk, out of the water and in grey, with her measured sizes beside a real one. Tick the box if she is good enough or write a remark, then copy the answer line."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
