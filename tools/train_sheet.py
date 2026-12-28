@@ -25,6 +25,7 @@ SHOTS = {
 
 
 DIRT = [0.0]
+PAINT = {}
 
 
 def _lamps():
@@ -81,7 +82,7 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
     me = B._mesh(f"{design} {level}", a, names, m.lamps)
     ob = bpy.data.objects.new(me.name, me)
     scene.collection.objects.link(ob)
-    sp["paint"] = {**(sp.get("paint") or {}), "scheme": "one", "c1": colour or V.design_of(sp).colour}
+    sp["paint"] = {**(sp.get("paint") or {}), "scheme": "one", "c1": colour or V.design_of(sp).colour, **PAINT}
     for k, v in B.numbers(sp).items():
         ob[k] = v
     ob["fr_far"] = 0
@@ -100,10 +101,24 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
             key = s.name.removeprefix("FR vehicle ") if s else ""
             me.materials[i] = away if key == "clear" else d if key in looks.GLASS else g
     else:
+        marks(scene, ob, sp, m)
         L.add(scene, ob, state, lights=state != "OFF")
         if state != "OFF":                                                        # it drives forward: white in front, red behind (the train sets this for its cars)
             ob["fr_lamp_" + _lamps()["rear", "red"]] = 1.0
     return ob
+
+
+def marks(scene, ob, sp, m):
+    """What stands large on the side."""
+    import bpy
+    from fresing_render.blender import vehicle_marks as K, vehicles as B
+    ob[B.SHAPE] = ob.name
+    for side, x, z, w, h, y in m.logo:
+        img = K.picture(sp, (side, x, z, w, h, y)) if K.choice(sp) else None
+        if img is not None:
+            fit = min(w, h * img.size[0] / img.size[1])
+            q = bpy.data.objects.new("mark", B._logo_mesh(ob, img, side, x, z, fit, fit * img.size[1] / img.size[0], y))
+            scene.collection.objects.link(q)
 
 
 def track(scene, half=60.0):
@@ -169,6 +184,7 @@ def main(argv=None):
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--grey", action="store_true")
     p.add_argument("--colour", default="")
+    p.add_argument("--paint", default="", help="paint as JSON: {\"scheme\": \"halves\", \"c1\": …}")
     p.add_argument("--tag", default="")
     p.add_argument("--set", default="", help="choices as JSON")
     p.add_argument("--turn", type=float, default=42.0)
@@ -177,6 +193,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     DIRT[0] = a.dirt
     import json
+    PAINT.update(json.loads(a.paint) if a.paint else {})
     import machine_sheet as S
     os.makedirs(a.out, exist_ok=True)
     t = time.time()

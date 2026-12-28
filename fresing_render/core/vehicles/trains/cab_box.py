@@ -10,12 +10,12 @@ from functools import lru_cache
 
 import numpy as np
 
-from .. import machine_kit as M
+from .. import machine_kit as M, words
 from ..cab_kit import Body, Cab, front_line, side_line, sym
 from ..kit import FRONT, SIDE, TOP, cutter, part, plate, rbox, rect, revolve, rounded, tube
 from ..parts import Lamp, bar, bowl, fr_badge, tagged
 from ..modular import Values
-from ..train_frame import SHELF, Head
+from ..train_frame import SHELF, Field, Head, Option
 from ._look import LIMITS, Look, detail, train_lamp
 from .end_screw import pipe
 
@@ -64,16 +64,16 @@ def _low(*a, **k):
 
 
 @lru_cache(8)
-def _made(wide, floor, high, level):
+def _made(wide, floor, high, lamps, level):
     """The shape once for both ends of a locomotive: which end it is only its lamps say."""
     m = SHELF.get("head", "loco_cab")
-    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front"}, level)
+    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "lamps": lamps}, level)
     with detail(v):
         return _head(v)
 
 
 def head(v):
-    m = _made(v.wide, v.floor, v.high, v.level)
+    m = _made(v.wide, v.floor, v.high, v.lamps, v.level)
     other = {train_lamp("front", c): train_lamp(v.end, c) for c in ("white", "red")}
     return replace(m, parts=[replace(p) for p in m.parts], lamps=[replace(q, function=other[q.function]) for q in m.lamps], boxes=list(m.boxes))
 
@@ -156,17 +156,24 @@ def lamp(s, q, v, name, colour, y, z, r, behind, lens=True, two=True):
 
 def face(s, q, c, v, mouth):
     z, k = c.z, c.k
-    lamp(s, q, v, "head", "white", 1.128 * k, z(1.965), .080, .055)
-    lamp(s, q, v, "tail", "red", 1.092 * k, z(1.565), .062, .050, lens=False)
+    slim = v.lamps == "slim"
+    if slim:
+        slim_lamp(s, q, v, "head", "white", (1.200 * k, z(1.545)), (1.218 * k, z(2.045)))
+        slim_lamp(s, q, v, "tail", "red", (1.085 * k, z(1.500)), (1.150 * k, z(1.500)))
+    else:
+        lamp(s, q, v, "head", "white", 1.128 * k, z(1.965), .080, .055)
+        lamp(s, q, v, "tail", "red", 1.092 * k, z(1.565), .062, .050, lens=False)
     lamp(s, q, v, "top", "white", 0.0, z(3.578), .055, .045, two=False)
     if not v.near:
         return
     # the second, plain projector between the two, and the fins of the housing
-    P, _n = front_line(q.S, [(1.112 * k, z(1.763))])
-    for p in bowl("HEAD LAMP", "", P[0] - [.050, 0, 0], .080, .064, 1, True):
-        p.lamp = ""
-        s.both(p)
-    s.both(revolve("HEAD LAMP RING", "bezel", [(.082, -.05), (.082, .004), (.088, .012), (.100, .008), (.106, -.006), (.110, -.05)], v.pick(28, 14, 8), "x").moved(t=P[0] - [.050, 0, 0]))
+    for zz, r in ((1.95, .058), (1.79, .058), (1.63, .045)) if slim else ((1.763, .080),):
+        P, _n = front_line(q.S, [((1.085 if slim else 1.112) * k, z(zz))])
+        for p in bowl("HEAD LAMP", "", P[0] - [.050, 0, 0], r, .8 * r, 1, True):
+            p.lamp = ""
+            s.both(p)
+    if not slim:
+        s.both(revolve("HEAD LAMP RING", "bezel", [(.082, -.05), (.082, .004), (.088, .012), (.100, .008), (.106, -.006), (.110, -.05)], v.pick(28, 14, 8), "x").moved(t=P[0] - [.050, 0, 0]))
     # ---- the grille: blades one can look between, a post in the middle
     blade = [(-.060, .030), (-.048, .036), (-.004, .012), (.002, .002), (-.004, -.006), (-.052, .016)]
     zs = np.linspace(z(1.475), z(2.010), v.pick(9, 7, 3))[:-1] + (z(2.010) - z(1.475)) / (2 * (v.pick(9, 7, 3) - 1)) - .010
@@ -174,7 +181,8 @@ def face(s, q, c, v, mouth):
     q.frame("GRILLE FRAME", "black", mouth, [(-.030, -.004), (.012, -.006), (.018, .002), (.014, .016), (-.030, .020)], n=v.pick(140, 60, 20))
     P, N = front_line(q.S, [(0, z(2.165))])
     s.put(fr_badge(P[0], N[0], .175, v.close))
-    s.put(on_front(q, M.letters("905 001", .088, "white", weight=.15, name="FRONT NUMBER"), .330, z(2.125)))                        # the locomotive's number beside the badge
+    skin = lambda P: front_line(q.S, [(y, h) for _x, y, h in P])                                                                       # noqa: E731
+    s.put(words.strip("number", .088, .74, (P[0][0], .300, z(2.169)), (1, 0, 0), left=True, name="FRONT NUMBER", lift=.0125, on=skin, bends=v.pick(10, 5, 1)))     # the locomotive's number beside the badge
     if v.close:                                                   # the sign that warns of the wire, on the roof's edge
         for x, h in ((.30, 3.40), (1.92, 3.40)):
             P, N = side_line(q.S, [(x, z(h))])
@@ -198,13 +206,24 @@ def face(s, q, c, v, mouth):
             s.both(revolve("RAIL FOOT", "blackpaint", [(0, 0), (.024, 0), (.024, .006), (.014, .012), (0, .012)], v.pick(12, 8, 6), "z").moved(np.stack([np.cross([0, 0, 1.], N[i]), np.cross(N[i], np.cross([0, 0, 1.], N[i])), N[i]], 1), P[i]))
 
 
-def on_front(q, ps, y0, z0):
-    """Flat pieces (u, v, how far they stand out) laid on the bent front, their corner at (y0, z0); the letters run to the reader's right."""
-    out = []
-    for p in ps:
-        P, N = front_line(q.S, [(y0 + u, z0 + w) for u, w, _h in p.V])
-        out.append(replace(p, V=P + N * (.0105 + p.V[:, 2:3]), N=N * np.sign(p.N[:, 2:3] + 1e-9)))
-    return out
+def slim_lamp(s, q, v, name, colour, a, b):
+    """A bar of light between two points (y, z) of the front, in a dark carrier: the lamps of the newest ones."""
+    from ..parts import both_sides
+    t = np.linspace(0, 1, v.pick(6, 3, 2))
+    P, _n = front_line(q.S, [(a[0] + (b[0] - a[0]) * i, a[1] + (b[1] - a[1]) * i) for i in t])
+    P = P - [.035, 0, 0]
+    r, long = .013, float(np.linalg.norm(P[-1] - P[0]))
+    lens, mat = "lens_white" if colour == "white" else "lens_red", ""
+    n = v.pick(12, 8, 4)
+    out = [tagged(tube("HEAD LAMP GLASS", lens, P, r, n), name + ".L", "face")]
+    if v.near:
+        out.append(tube("HEAD LAMP CARRIER", "bezel", P - [.012, 0, 0], r + .008, n))
+    up = abs(P[-1][2] - P[0][2]) > abs(P[-1][1] - P[0][1])
+    ls = [Lamp(name + ".L", "front_position" if colour == "white" else "tail", tuple(float(c) for c in (P[0] + P[-1]) / 2), (1.0, 0.0, 0.0), 2 * r if up else long, long if up else 2 * r, round=False,
+               function=train_lamp(v.end, colour))]
+    out, ls = both_sides(out, ls)
+    s.out += out
+    s.lamps += ls
 
 
 def wiper(s, q, c, v, sgn):
@@ -237,6 +256,15 @@ def sides(s, q, c, v):
             s.both(tube("RAIL STAY", "stainless", [(x, w - .01, m), (x, y, m)], .009, 8))
     if not v.near:
         return
+    # ---- behind the door, below the crease: the name, the number, what it weighs and how fast it may go
+    for sgn in (1, -1):
+        for source, high, h in (("name", .078, 2.335), ("number", .150, 2.120)):
+            P, N = side_line(q.S, [(1.655, z(h))])
+            s.put(words.strip(source, high, .76, P[0] * [1, sgn, 1], N[0] * [1, sgn, 1], name="CAB " + source.upper(), lift=.002))
+        if v.close:
+            R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
+            for i, line in enumerate(("84 T  21 T/AXLE", "140 KM/H", "ELECTRIC BRAKE 240 KN")):
+                s.put([replace(p, mat="marking").moved(R, (1.655 + sgn * .345, sgn * (w + .001), z(1.955) - .042 * i)) for p in M.letters(line, .024, "white", weight=.15)])
     if not v.close:
         return s.both(rbox("DOOR GRIP", "stainless", (.02, .02, .16), (1.012, w + .012, z(1.895)), 0, 0), revolve("SIDE CAMERA", "greypaint", [(0, .052), (.046, .038), (.064, 0), (0, 0)], 10, "y").moved(t=(.150, w, z(2.965))))
     # the grip on the door, its lock
@@ -404,6 +432,7 @@ def low_tap(s, v, y, z, x, colour):
           tube("LOW HOSE END", colour, [(x + .020, y + .080, z - .10), (x + .018, y + .081, z - .045)], .024, n))
 
 
+LAMP_SORTS = Field("lamps", "Lamps", (Option("round", "Round, one above the other"), Option("slim", "A slim bar of light")))
 MODULES = (
-    Head("loco_cab", "Cab, upright", head, version=2, weight=5, kinds=("rail_loco",), long=lambda v: LONG, mass=2.6, needs=(("box", "This cab needs a locomotive with one long box"),), asks=("wide", "floor", "high", "end")),
+    Head("loco_cab", "Cab, upright", head, version=3, says=("number", "name"), fields=(LAMP_SORTS,), weight=5, kinds=("rail_loco",), long=lambda v: LONG, mass=2.6, needs=(("box", "This cab needs a locomotive with one long box"),), asks=("wide", "floor", "high", "end")),
 )

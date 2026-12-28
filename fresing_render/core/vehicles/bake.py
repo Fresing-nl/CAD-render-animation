@@ -172,7 +172,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
             if split:
                 meta["pivots"][node] = at.tolist()
     if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):
-        out["far"] = far(best, best.seen or best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
+        out["far"] = far(best, [q for q in best.seen or best.parts if q.mat != "number"], LIMIT - far_limit, p.v.tyre_r if p.kind.startswith("wheel") else 0.0)
     out["meta"] = meta
     return out
 

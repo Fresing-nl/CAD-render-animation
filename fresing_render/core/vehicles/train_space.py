@@ -14,6 +14,7 @@ from typing import Optional
 
 from . import spec as SP
 from . import train_frame as F
+from . import words
 from .kit import Axle
 from .modular import Clash, Piece, entry, pack, small, strange, values
 from .spec import Size
@@ -79,7 +80,7 @@ class Layout:
         for f in self.f.values():
             v = sp.get(f.id)
             if v is not None and not f.takes(v):
-                text = f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else \
+                text = f"{f.label}: {f.range()}" if f.sort in ("number", "text") else \
                     next((w for w in map(f.wrong, v if isinstance(v, (list, tuple)) else [v]) if w), "Too much on it") if f.sort == "carried" else f"{f.label}: '{strange(f, v)}' is not known"
                 self.clash(text, f.id)
         if sp.get("trailer") is not None:
@@ -549,6 +550,9 @@ class Layout:
             return self.sp.get(name)
         if f.sort == "one":
             return self.one(name)
+        if f.sort == "text":
+            v = self.sp.get(name)
+            return v if v and f.takes(v) else words.automatic(self.sp) if name == "number" else None
         if f.sort == "number":
             v = self.num(name)
             u = self.usual(name)
@@ -660,7 +664,8 @@ class Layout:
                 out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r), node=n, kind="set" + many))
         for p in self.puts:
             s = -1 if p.field == "rear_on" else 1
-            out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing"))
+            out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing",
+                             says=words.piece({**p.v.says, "number": p.v.says.get("number") or words.container(self.sp, p.k)}) if p.v.says else ()))
         for x, z in self.pins:
             m = F.module("shape", "stand")
             out.append(Piece(m, values(m, {}, self.facts), (x, 0.0, z), kind="stand"))

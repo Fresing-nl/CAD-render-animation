@@ -6,10 +6,10 @@ import math
 
 import numpy as np
 
-from .. import machine_kit as M
-from ..kit import FRONT, SIDE, TOP, rect, revolve, rounded, tube
+from .. import machine_kit as M, words
+from ..kit import FRONT, SIDE, TOP, Part, rect, revolve, rounded, tube
 from ..trains_plain.locos import ASKS
-from ..train_frame import Body
+from ..train_frame import Body, Field, Option
 from ._kit import sized
 from ._look import LIMITS, Look, drawn
 
@@ -35,7 +35,10 @@ def _body(v):
     r = .055
     roll = [(w - r + r * math.cos(t), z(3.115) + r * math.sin(t)) for t in np.linspace(0, math.pi / 2, n)]
     out = [(w - .010, z(1.345)), (w, z(1.355)), *roll, (w - .09, z(3.170)), (w - .09, z(3.155)), (w - .030, z(3.10)), (w - .022, z(1.345))]
-    s.both(M.slab("BODY SIDE", "body", out, FRONT, -L, L, 0))
+    if v.near:
+        wall(s, v, L, w, z, roll)
+    else:
+        s.both(M.slab("BODY SIDE", "body", out, FRONT, -L, L, 0))
     s.skin = None
     s.box("BODY CORE", "dark", (-L + .02, L - .02), (-w + .030, w - .030), (z(1.30), z(3.14)), 0, 0)
     s.boxes += [((2 * L, v.wide, z(3.2) - z(.95)), (0, 0, (z(3.2) + z(.95)) / 2)), ((2 * L, v.wide - .66, z(3.55) - z(3.2)), (0, 0, (z(3.55) + z(3.2)) / 2))]
@@ -45,8 +48,61 @@ def _body(v):
     if v.near:                                     # a rain gutter's end, the lashing eyes at the top corners
         for x in (-L + .26, L - .26):
             s.both(M.slab("LIFT MARK", "white", [(x - .06, z(1.40)), (x + .06, z(1.40)), (x, z(1.49))], SIDE, w, w + .0012, 0))
-    s.logo += [(k, 0.0, z(2.35), min(3.6, L), .80, w + .001) for k in (1, -1)]
+    s.logo += [(k, 0.0, z(2.30), min(3.9, L), 1.08, w + .0025) for k in (1, -1)]
     return s.ready()
+
+
+COVERS = (-.80, -.655, -.51, .44, .655, .80)       # where the small covers sit along the side, as a share of its half length
+GRILLES = (-.60, .60)
+
+
+def wall(s, v, L, w, z, roll):
+    """The painted side: sheets on ribs, each a millimetre in or out between them, a joint every two metres and a half; small covers, or air grilles."""
+    plain = v.side == "plain"
+    k = 1 if plain else max(3, 2 * round(2 * L / 5.4) + 1)              # an odd number: no joint through the emblem
+    cuts = np.linspace(-L, L, k + 1)
+    rows = np.linspace(z(1.355), z(3.115), v.pick(10, 5, 2))
+    line = [(w - .022, z(1.345)), (w - .010, z(1.345)), *((w, h) for h in rows), *roll[1:], (w - .09, z(3.170)), (w - .09, z(3.155))]
+    Y, Z = np.array(line).T
+    free = np.isin(Z, rows[1:-1]) * 1.0
+    for p, q in zip(cuts[:-1], cuts[1:]):
+        p, q = p + .003 * (p > -L), q - .003 * (q < L)
+        n = max(2, round((q - p) / v.pick(.155, .42, 1)))
+        x = np.r_[p, np.linspace(p + .002, q - .002, n + 1), q]
+        X = np.repeat(x[:, None], len(Y), 1)
+        ends = np.minimum(np.minimum(x - p, q - x) / .12, 1)[:, None]
+        bow = (.0009 * np.cos(2 * np.pi * X / .62) * np.cos(2 * np.pi * (Z - z(1.35)) / .88) + .0007 * np.sin(1.9 * X + 2.3 * Z) + .0006 * np.sin(5.3 * X - 1.7 * Z)) * free * ends
+        P = np.stack([X, Y + bow - .010 * ((np.arange(len(x)) == 0) | (np.arange(len(x)) == len(x) - 1))[:, None], np.repeat(Z[None], len(x), 0)], -1).reshape(-1, 3)
+        m = len(Y)
+        i = (np.arange(len(x) - 1)[:, None] * m + np.arange(m - 1)[None]).ravel()
+        s.both(M.part("BODY SIDE", "body", P, np.concatenate([np.stack([i, i + m + 1, i + m], 1), np.stack([i, i + 1, i + m + 1], 1)]), 35))
+    s.close(M.slab("BODY SIDE BACK", "dark", [(w - .024, z(1.36)), (w - .023, z(1.36)), (w - .023, z(3.10)), (w - .024, z(3.10))], FRONT, -L, L, 0), both=True)
+    if plain:
+        return
+    for t in COVERS:
+        cover(s, v, t * L, z(1.60), w, .17 if abs(t) > .6 else .13)
+    if v.side == "grilles":
+        for t in GRILLES:
+            grille(s, v, t * L, z(2.62), w, min(.80, .17 * L), .27)
+
+
+def cover(s, v, x, h, w, half):
+    """A small cover with a dark joint round it, a lock and two hinges."""
+    out = lambda e: rect(x - half - e, h - .11 - e, x + half + e, h + .11 + e, .018 + e, v.pick(4, 2, 0))                                                      # noqa: E731
+    s.both(M.slab("SIDE COVER GAP", "dark", out(.005), SIDE, w, w + .0022, 0), M.slab("SIDE COVER", "body", out(0), SIDE, w, w + .006, v.pick(.0025, 0, 0), seg=1))
+    s.close(revolve("SIDE COVER LOCK", "zinc", [(0, .004), (.009, .004), (.013, .0015), (.014, 0)], 16, "y").moved(t=(x + half - .035, w + .006, h)), both=True)
+    s.close(*[M.slab("SIDE COVER HINGE", "body", rect(x - half - .008, h + e - .022, x - half + .014, h + e + .022, .003, 1), SIDE, w, w + .010, .002, seg=1) for e in (-.06, .06)], both=True)
+
+
+def grille(s, v, x, h, w, a, b):
+    """An air inlet in the side: a frame, blades that point down and out, a dark net behind."""
+    s.both(M.slab("SIDE GRILLE NET", "dark", rect(x - a, h - b, x + a, h + b, .02, 2), SIDE, w, w + .0025, 0),
+           M.slab("SIDE GRILLE FRAME", "body", rect(x - a - .03, h - b - .03, x + a + .03, h + b + .03, .035, v.pick(4, 2, 0)), SIDE, w, w + .016, v.pick(.003, 0, 0), seg=1, holes=[rect(x - a, h - b, x + a, h + b, .012, v.pick(3, 1, 0))]))
+    n = v.pick(15, 9, 3)
+    for t in np.linspace(h - b, h + b, n + 2)[1:-1]:
+        s.both(M.slab("SIDE GRILLE BLADE", "greypaint", [(w + .003, t + .014), (w + .013, t - .010), (w + .0145, t - .008), (w + .0045, t + .016)], FRONT, x - a, x + a, 0))
+    for u in (-a / 3, a / 3):
+        s.both(M.slab("SIDE GRILLE POST", "body", rect(x + u - .012, h - b, x + u + .012, h + b, 0), SIDE, w + .002, w + .015, 0))
 
 
 def roof(s, v, L, w, z):
@@ -159,7 +215,8 @@ def frame(s, v, L, w, a, z):
         for sgn in (1, -1):
             R = np.stack([np.array([-sgn, 0, 0.]), np.array([0, 0, 1.]), np.array([0, sgn, 0.])], 1)
             s.put([p.moved(R, (sgn * x, sgn * (y + .0005), h)) for p in ps])
-    for text, share, high in (("91 84 0905 001-4 NL-FR", .12, .070), ("18,98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
+    s.put(*[words.strip("number", .070, 1.0, (sgn * .02 * L, sgn * y, 1.150 + a), (0, sgn, 0), "white", name="FRAME NUMBER") for sgn in (1, -1)])
+    for text, share, high in (("18,98 M", -.50, .034), ("9,50 M", -.60, .034), ("88 T", -.70, .034), ("P 88 T", .66, .034)):
         put(M.letters(text, high, "white", weight=.13), share * L, 1.115 + a if high > .05 else 1.135 + a)
     if v.close:                                               # three short lines about power, brakes and wires, as every locomotive has them
         for i, line in enumerate(("25 KV 6400 KW", "R+E 160", "G 100")):
@@ -204,8 +261,9 @@ def under(s, v, a):
         s.both(M.slab("PIPE CLIP", "zinc", [(1.20, 1.10 + a), (1.34, 1.10 + a), (1.34, 1.115 + a), (1.20, 1.115 + a)], FRONT, x - .015, x + .015, .001, seg=1))
 
 
+SIDES = Field("side", "Its sides", (Option("covers", "Sheets with small covers"), Option("grilles", "Sheets, covers and air grilles"), Option("plain", "One smooth sheet")))
 MODULES = (
-    Body("loco_box", "One long box", body, version=2, weight=6, kinds=("rail_loco",), length=(10.0, 25.0, .01, 18.98), over=4.6, clear=lambda v: v.bed - .1, belly=lambda v: v.bed - .75, waist=lambda v: v.bed + .75, gives=("box",),
+    Body("loco_box", "One long box", body, version=3, says=("number", "mark"), weight=6, kinds=("rail_loco",), length=(10.0, 25.0, .01, 18.98), over=4.6, clear=lambda v: v.bed - .1, belly=lambda v: v.bed - .75, waist=lambda v: v.bed + .75, gives=("box",),
          roof=lambda v: ((v.length / 2 - .1, -v.length / 2 + .1),), stand=lambda v: v.top - DROP, mass=lambda v: 2.4 * v.length,
-         usual={"body_across": 2.9, "body_bed": 1.3, "body_top": 3.86, "gear": "electric", "head": "loco_cab", "tail": "loco_cab"}, **{**sized(ASKS), "close": True}),
+         usual={"body_across": 2.9, "body_bed": 1.3, "body_top": 3.86, "gear": "electric", "head": "loco_cab", "tail": "loco_cab"}, **{**sized(ASKS, fields=(SIDES,)), "close": True}),
 )
