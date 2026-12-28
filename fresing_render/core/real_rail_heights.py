@@ -34,6 +34,7 @@ STANDS = 2.5                # m over the ground: a bridge is open under it even 
 LAKE = 150.0                # m of water under a track the map names no bridge for: up to here a bridge, longer a dam
 CROSS_LEVEL = 0.10          # the steepest ground on which two tracks cross at one height
 DEEP = 20.0                 # m over or under the ground: said
+GIVEN_SLOPE = 0.06          # … and the steepest slope that is believed
 GIVEN_NEAR = 0.03           # m a track may lie from the heights its owner gives
 NONE = -1e6
 
@@ -75,6 +76,10 @@ class _Work:
             k = np.array([x is not None for x in v])
             z[k] = np.array([x for x in v if x is not None], float) - self.sea
             close[k] = GIVEN_NEAR
+            both = k[1:] & k[:-1]
+            if both.any():                                 # (a real yard may be steeper than the usual one)
+                real = float((np.abs(np.diff(z)) / np.maximum(np.diff(s), 1e-6))[both].max())
+                return z, close, min(max(t.use.slope, 1.1 * real), GIVEN_SLOPE)
         return z, close
 
     def _change(self, t: N.Laid, s, p, z, close):

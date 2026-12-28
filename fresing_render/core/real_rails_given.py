@@ -20,6 +20,7 @@ from .rail_line import RailError
 SAME_BEND = 1e-6            # 1/m: two pieces go on in each other
 STILL = 5e-4                # radians: a turn between two pieces that is only their rounding
 FLAT = 0.004                # m: a bend that lies nearer to its own straight is none
+STEP_OFF = 0.03             # m a transition from bend to bend may lie beside its true line
 SOFT = 190.0                # m: the radius a real kink gets where there is room for it
 
 
@@ -140,7 +141,7 @@ class Given:
 
 
 def _whole(rows) -> list:
-    """Pieces that were only cut in two are one again; a transition from one bend to another is half of each; one that goes
+    """Pieces that were only cut in two are one again; a transition from one bend to another is steps of one bend each; one that goes
     through straight is two."""
     out: list = []
     for r in rows:
@@ -160,8 +161,12 @@ def _whole(rows) -> list:
             a, b = r.cut(0.0, m), r.cut(m, r.long)
             done += [Row(a.long, a.k0, 0.0, a.a, a.b), Row(b.long, 0.0, b.k1, b.a, b.b)]
         elif abs(r.k0) > SAME_BEND and abs(r.k1) > SAME_BEND:
-            a, b = r.cut(0.0, 0.5 * r.long), r.cut(0.5 * r.long, r.long)
-            done += [Row(a.long, r.k0, r.k0, a.a, a.b), Row(b.long, r.k1, r.k1, b.a, b.b)]
+            # n steps of one bend each (its first and last half as long): the nearer, the more of them
+            n = min(max(1, math.ceil(r.long * math.sqrt(abs(r.k1 - r.k0) / (24.0 * STEP_OFF)))), 6)
+            m = np.concatenate([[0.0], (np.arange(n) + 0.5) / n, [1.0]]) * r.long
+            for i, (a, b) in enumerate(zip(m, m[1:])):
+                c, k = r.cut(float(a), float(b)), r.k0 + (r.k1 - r.k0) * i / n
+                done.append(Row(c.long, k, k, c.a, c.b))
         else:
             done.append(r)
     return done

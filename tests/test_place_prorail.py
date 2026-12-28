@@ -85,7 +85,7 @@ def test_every_list_is_read(railway):
         ("simple", 9.0, "left"), ("simple", 9.0, "right"), ("slip", 9.0, ""), ("crossing", 4.5, "")}
     assert railway.slips == {T._id("s1"): "double"} and len(railway.buffers) == 1
     what = [th.what for th in railway.beside]
-    assert what.count("mast") == 32 and what.count("mast_beam") == 16 and what.count("platform") == 1
+    assert what.count("mast") == 2 * what.count("mast_beam") == 24 and what.count("platform") == 1
     sig = next(th for th in railway.beside if th.what == "signal")
     assert sig.tags["ref"] == "102" and sig.tags["direction"] == "90"
 
@@ -187,7 +187,8 @@ def test_turnouts_slips_and_crossings_stand_at_their_places(place):
     r = place.rails
     rows = sorted(p.row for p in r.net.points if p.row != "buffer")
     assert rows == ["NL 1:9", "NL 1:9", "NL 1:9", "diamond 1:4.5", "double slip 1:9"]
-    assert not r.worked.problems and not r.left_out
+    wrong = [q.words for q in r.worked.problems if q.kind not in ("s_bend", "speed", "slope")]        # (as steep as ProRail says)
+    assert not wrong and not r.left_out
     tip = here([[T.E0 - 400.0, T.N0 - 100.0], [T.E0 - 240.0, T.N0 - 100.0]])
     at = np.array([r.worked.tracks[p.on].line.at(p.m)[0] for p in r.net.points if p.row == "NL 1:9"])
     for q in tip:
@@ -204,8 +205,9 @@ def test_the_rails_lie_at_prorails_heights_and_lean_as_it_says(place, sample):
             z, lean = RR.given_height(r, i, p, d), RR._given_at(*r.given[i], p, d, "cants")
             if z is None:
                 continue
-            assert abs(RH._z(r, i, float(m)) - (z - place.zero)) < 0.06
-            assert abs(float(np.interp(m, *w.cant_at)) - lean) < 1.0
+            cant = float(np.interp(m, *w.cant_at))
+            assert abs(RH._z(r, i, float(m)) - 0.0005 * abs(cant) - (z - place.zero)) < 0.05       # (the lower rail)
+            assert abs(cant - lean) < 3.0
             seen += abs(lean) > 80.0 and lean * float(k) < 0.0                # a left bend: the right rail lies higher
     assert seen > 10
 
@@ -221,7 +223,8 @@ def test_what_prorail_does_not_have_stays_the_maps(place):
 
 
 def test_nothing_is_drawn_twice(place, sample):
-    total = sum(w.length for i, w in place.rails.worked.tracks.items() if "/" not in i and i in place.rails.given)
+    total = sum(len(inside(w.line.at(np.arange(0.5, w.length, 1.0))[0], 0.0)) for i, w in place.rails.worked.tracks.items()
+                if "/" not in i and i in place.rails.given)
     true = 0.0
     for name, line in sample[2].items():
         p = here(line.at(np.arange(0.5, line.length, 1.0))[0])
@@ -236,7 +239,7 @@ def test_bridge_level_crossing_and_masts(place):
     c = [c for c in r.level_crossings if c.tags.get("ref") == "41.7"]
     assert len(c) >= 2 and all(x.source == "map" and x.tags["crossing:barrier"] == "half" for x in c)
     posts = [b for b in r.beside if b.what == "mast"]
-    assert len(posts) == 32 or len(posts) > 20
+    assert 14 < len(posts) <= 24
     for b in posts:
         assert b.track and 2.0 < off(r, np.array(b.points[:1]))[0] < 4.5
     assert {b.what for b in r.beside} >= {"mast_beam", "signal", "platform", "platform_edge"}

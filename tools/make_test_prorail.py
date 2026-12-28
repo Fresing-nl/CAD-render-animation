@@ -135,7 +135,10 @@ def _split(pieces, at):
 def made() -> tuple:
     """(answers {layer: an answer}, the map, TRUTH)."""
     r = _Rail()
-    r.height = lambda x: 5.0 + 0.006 * min(max(x - 100.0, 0.0), 250.0)
+    def height(x):                                         # 6 per mille up from x = 100, rounded over 160 m
+        u = min(max(x - 20.0, 0.0), 160.0)
+        return 5.0 + 0.006 * (u * u / 320.0 + max(x - 180.0, 0.0))
+    r.height = height
     # the two main tracks, 4 m apart, bent 25 degrees to the left at x = +150
     turn, long = math.radians(25.0), 700.0
     over = 4.0 / math.tan(A9)                              # m along the track between the two places where the ways meet
@@ -143,7 +146,7 @@ def made() -> tuple:
     ends = {"A": ["", "t1", "t3", ""], "B": ["", "t2", ""]}
     hand = {"t1": "R", "t2": "R", "t3": "L"}               # the side of the straight way
     for name, shift in (("A", 0.0), ("B", 4.0)):
-        at, pieces = _bend((E0 - 700.0, N0 - 100.0), 0.0, long + 150.0, shift, 900.0, 80.0, turn, 650.0)
+        at, pieces = _bend((E0 - 700.0, N0 - 100.0), 0.0, long + 150.0, shift, 1400.0, 80.0, turn, 650.0)
         parts, m = _split(pieces, cuts[name]), 0.0
         whole = L.Line(*at, pieces)
         for i, part in enumerate(parts):
@@ -194,9 +197,9 @@ def made() -> tuple:
         return p + side * np.column_stack([-np.sin(h), np.cos(h)])
     for name, v in (("A", 130.0), ("B", 130.0), ("siding", 40.0), ("Y1", 40.0)):
         r.row("speed", {"paths": [path(r.truth[name]).round(3).tolist()]}, MAXIMALE_SNELHEID=v)
-    # masts every 60 m, a post on each side with a beam between; signals, a platform, a level crossing
+    # masts every 60 m, a post on each side with a beam between, but not where the siding lies; signals, a platform, a level crossing
     A, B = r.truth["A"], r.truth["B"]
-    for n, m in enumerate(np.arange(210.0, 1150.0, 60.0)):
+    for n, m in enumerate(v for v in np.arange(210.0, 1150.0, 60.0) if not 460.0 < v < 740.0):
         f = _id("frame", n)
         p, q = path(A.part(m, m + 1.0), side=-3.0)[0], path(B.part(m, m + 1.0), side=3.0)[0]
         for side, e in (("a", p), ("b", q)):
@@ -244,7 +247,7 @@ def _map(r: _Rail) -> dict:
     end = r.truth["siding"].at(r.truth["siding"].length)[0]
     p = here(np.array([end + [0.4, 0.3], end + [40.0, 0.0], end + [80.0, -4.0], end + [130.0, -14.0]]))
     m.way([tuple(e) for e in p.round(3).tolist()], railway="rail", gauge="1435", service="spur", usage="industrial")
-    p = here([[E0 - 480.0, N0 + 60.0], [E0 + 480.0, N0 + 60.0]])
+    p = here([[E0 - 480.0, N0 + 230.0], [E0 + 480.0, N0 + 230.0]])
     m.way([tuple(e) for e in p.round(3).tolist()], railway="tram", gauge="1435")
     p = here([[E0 + 30.0, N0 - 300.0], [E0 + 30.0, N0 + 20.0]])
     m.way([tuple(e) for e in p.round(3).tolist()], highway="residential", name="Lock Lane")

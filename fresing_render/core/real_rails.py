@@ -57,6 +57,8 @@ BESIDE_DRIFT = 1.7          # m the distance to it may vary along the way (the m
 JOIN_END, JOIN_LINE = 1.2, 1.2       # m: ends / an end and a line that were meant to meet
 SHORT = 12.0                # m: a shorter piece that ends at the square's edge is not drawn
 OFF_SAID = 3.0              # m: a track further than this from the map's line is named
+GIVEN_ON = 10.0             # m past the end of what is given that its heights and cant still count (the app's turnouts are not to
+                            # the metre as long as the real ones)
 CROSSING_NEAR = 30.0        # m a known level crossing may lie from where the street of the map crosses the track
 FOOT = ("footway", "path", "cycleway", "steps", "pedestrian", "bridleway", "corridor")
 DEG = 180.0 / math.pi
@@ -1287,7 +1289,13 @@ def _given_line(r: _Run, ways: list) -> _Ideal:
         w = ways[n]
         if w.given is None:
             q = _clean_points(w.p[min(i, j):max(i, j) + 1])
-            ln = _fit(q[::-1] if j < i else q, r.use, 0.0).line
+            G = _fit(q[::-1] if j < i else q, r.use, 0.0)
+            for e in (0, -1) if G.R else ():
+                nb = r.steps.index((n, i, j)) + (-1 if e == 0 else 1)
+                if 0 <= nb < len(r.steps) and ways[r.steps[nb][0]].given is not None:
+                    G.R[e] *= 0.5                          # room for the little turn where the two meet
+                    G.T[e] = (0.5 * G.T[e][0], 0.5 * G.T[e][1])
+            ln = _Ideal(G.P, G.R, G.T).line
             s, x = ln.s, [ln.at(float(m)) for m in ln.s]
             h = [float(ln.heading(float(m))) for m in s]
             parts.append(GV.Given([GV.Row(float(ln.L[k]), float(ln.k0[k]), float(ln.k1[k]), (*map(float, x[k][0]), h[k]),
@@ -2170,7 +2178,7 @@ def _given_at(r: _Run, ways: list, p, d, what: str) -> float | None:
         s = g._drawn[1]
         at = np.array([np.interp(m, s, q[:, 0]), np.interp(m, s, q[:, 1])])
         far = float(((at - p) ** 2).sum())
-        if far < 9.0 and (best is None or far < best[0]):
+        if far < GIVEN_ON ** 2 and (best is None or far < best[0]):
             k = min(max(int(np.searchsorted(s, m)), 1), len(s) - 1)
             v = float(np.interp(m, *getattr(g, what)))
             best = (far, -v if what == "cants" and float((q[k] - q[k - 1]) @ d) < 0.0 else v)

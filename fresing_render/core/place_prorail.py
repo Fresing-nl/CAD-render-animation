@@ -382,8 +382,8 @@ class _Reader:
             if not on.any():
                 continue
             d, i = _nearest(q, A[on], B[on])
-            v = V[on][i[d < 0.6]]
-            if len(v) >= 0.5 * len(q):
+            v = V[on][i[d < 0.3]]
+            if len(v) >= 0.6 * len(q):
                 said, n = np.unique(v, return_counts=True)
                 t.speed = float(said[n.argmax()])
 
