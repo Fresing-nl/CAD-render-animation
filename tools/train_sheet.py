@@ -106,6 +106,8 @@ def put(scene, design, level="close", colour="", state="OFF", grey=False, only="
     else:
         marks(scene, ob, sp, m)
         for i, (says, ps) in enumerate(own):
+            if not ps:                                             # (no letters far away)
+                continue
             a, names = bake._arrays(ps, m, {})
             q = bpy.data.objects.new(f"texts {i}", B._mesh(f"texts {i}", a, names, []))
             scene.collection.objects.link(q)
