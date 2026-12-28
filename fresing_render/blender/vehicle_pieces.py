@@ -17,6 +17,7 @@ import numpy as np
 from mathutils import Matrix
 
 from ..core.vehicles import assembly, spec as SP
+from ..core.vehicles.modular import split_of
 from . import lamps
 
 PIECE = "fr_vehicle_piece"          # on a shared shape: its letters
@@ -27,7 +28,7 @@ VERSION = 2
 
 def letters(key: str, split: bool, part: str) -> str:
     """A name of letters only for a shape: Blender sorts the objects of a collection by name, and digits in a way of its own."""
-    h = hashlib.sha256(f"{int(split)}|{part}|{key}".encode()).digest()[:8]
+    h = hashlib.sha256(f"{split_of(key, split)}|{part}|{key}".encode()).digest()[:8]
     return "".join(chr(97 + (b >> 4)) + chr(97 + (b & 15)) for b in h)
 
 
@@ -106,7 +107,7 @@ def _piece(have, s, part, level, tag, split):
         me = B._mesh(name, s.data[tag], s.data["meta"]["names"][tag], assembly.lamps_in(s, part), s.data["meta"]["pivots"].get(part) if part not in ("", "body") else None)
         ob = have[key] = bpy.data.objects.new(name, me)
         ob[PIECE], ob[B.PART + "_level"] = key[0], level
-        if part in ("", "body"):
+        if part == ("cab" if s.data["meta"].get("springs") else "body") or not part:
             ob["fr_vehicle_of"] = s.key
     return ob
 

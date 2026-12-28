@@ -2785,6 +2785,9 @@ def _bake(scene, anim) -> dict:
         if kind is not None and kind.bake is not None:
             kind.bake(k, b, f0, f1)
     last_key = k.last_key
+    if len(s.vehicle_rigs):                 # task 0886: a truck's cab on its own springs, after all that moves the truck
+        from . import vehicle_cab
+        vehicle_cab.bake(k)
     for name, keys in jkeys.items():        # (what reads the joints' keys from here on knows Blender's own curves)
         jkeys[name] = with_ramps(keys)
 

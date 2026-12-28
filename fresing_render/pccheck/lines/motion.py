@@ -3210,6 +3210,46 @@ def motion_vehicle_ride(ctx):
     return "; ".join(notes)
 
 
+@line("motion.vehicle_cab", "A truck's cab on its own springs: a bump, a bend, hard braking, the engine idling, the cab tilted", "next",
+      what="One of the app's tractors drives over a speed bump, round a bend and brakes hard: its cab must bob, lean and nod, then its front hatch "
+           "opens and the cab tilts forward with nothing in its way. Stop puts everything back; the cab's share of Build is timed; rendered small "
+           "(processor, draft): judge the tilted cab, its cylinder and hoses", order=720)
+def motion_vehicle_cab(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, render, vehicle_cab, workspaces
+    from ...blender.tour_sets import vehicle_cab as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    a, rig = T.set_up(scene)
+    bpy.context.view_layer.update()
+    way = vehicle_cab.in_the_way(scene, rig)
+    _check(not way, f"the cab would go through: {', '.join(way[:3])}")
+    home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+    t0 = time.time()
+    animation.bake(scene, a)
+    ctx.metric("cab on its springs: Build", time.time() - t0, "s")
+    ctx.metric("cab on its springs: of which the cab", vehicle_cab.STATS["seconds"] * 1000.0, "ms")
+    note = T.check_cab(scene)
+    scene.frame_set(scene.frame_end)
+    at = rig.top.matrix_world.translation
+    side_camera(_Scene(scene), "PC check cab", (at.x + 9.0, at.y - 1.5, 3.0), (at.x, at.y + 0.8, 1.7), 35.0)
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "vehicle_cab.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "vehicle_cab", "The tractor with its cab tilted (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+    _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
+    return note
+
+
 @line("motion.vehicle_tyres", "A truck on soft tyres: a flat under each tyre, motion blur while it drives", "0.2.691",
       what="The test truck drives past on soft tyres and brakes. Every tyre is read back from Blender: it must stand flat on the road and "
            "not in it. One picture is made without and one with the motion blur (processor, draft) and timed; Stop must leave nothing "

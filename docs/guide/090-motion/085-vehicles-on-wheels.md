@@ -79,6 +79,22 @@ without its springs.
 - **Top km/h**, **Back km/h**, **Speeds up** and **Brakes** belong to this vehicle: they start as a usual vehicle of its kind, and are saved in
   its preset.
 
+<a id="vehicle-cab"></a>
+**A truck's cab on its own springs.** The cab of the app's trucks stands on springs and dampers of its own. On a drive it nods when the truck
+brakes or pulls away, leans out of a bend a little later than the frame, bobs over a bump and comes to rest. Its springs, dampers and hoses go along.
+You do nothing for it: put a truck on its wheels, give it a path and press **Build & play**. Three things are yours, under **On a drive**:
+
+<img class="wide" src="img/view_vehicle_cab.jpg" alt="The app's tractor with its front hatch open and its cab tilted forward: the cylinder pushed out, the engine and the frame free">
+
+- **Cab: Soft – Firm**: the springs under the cab. Soft nods and leans more, firm less. The truck itself drives the same.
+- **Engine idles**: cab and mirrors shake a little while it stands, less the faster it drives. It is off at the start.
+- **Tilt the cab** adds two steps to the animation, after its last one: the front hatch opens, then the locks let go and the cylinder pushes the cab
+  over. **Put it back** adds the way back. Is a door open, or does a roof or a crane stand in the way? Then it says which, and adds nothing.
+
+To look at it without an animation, move **Front hatch** and **Cab tilted** under Try it. A cab on rubber mounts (the old one with a bonnet) moves only
+a few millimetres and does not tilt. Trucks set to **Traffic** or **Far** keep their cab still, and so does a truck from an older project: put a new one
+down to have it. On a tilted cab the hoses are drawn out longer than real ones are.
+
 <a id="vehicle-tyres"></a>
 **Tyres that squash.** Pick **Hard**, **Normal** or **Soft** beside **Tyres**, under **On a drive**, then press **Build & play**. Each tyre now
 stands on a flat and its walls bulge beside the ground. The more weight on a wheel, the flatter its tyre: the front ones when it brakes, the outer
@@ -120,7 +136,8 @@ to drive by hand.
   model is named, and an axle whose arms are gone goes simply up and down.
 - A wheel you turned with a joint of your own keeps that joint. **Remove** (the minus beside the list) gives it back. Has that joint
   limits? Then its wheel stops there: take them off to drive further.
-- Springs ride along with the arm or the axle; they do not get shorter yet, and the clash check leaves them out.
+- Springs ride along with the arm or the axle; they do not get shorter yet, and the clash check leaves them out. Only those under a truck's
+  [cab](#vehicle-cab) do.
 - Left and right wheels need slightly different turns, so a tie rod's inner end can stand a few millimetres off the steering
   rack at full lock.
 - The tyres of the lifting library's all-terrain cranes turn about 6° before they reach into the chassis frame of the model, which has no wheel

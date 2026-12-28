@@ -224,6 +224,6 @@ def seam(v):
     return Seam(back=B.rear, roof=B.top + .05, front=1.56, width=2.51, frame=1.064, side=-.93, behind=.32 if v.cab_size == "short_day" else .22, mounts=mounts)
 
 
-MODULE = Module("site", "Building site", lambda v: cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
+MODULE = Module("site", "Building site", lambda v: cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False), version=2, moves=("HATCH", "GRILLE", "HATCH BAR"), asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
                 tyre=(.49, .56), gives=("air_intake",), tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, about="Building-site truck, high on its wheels", offered=True,
                 usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack",), "roof": ("beacons",)})

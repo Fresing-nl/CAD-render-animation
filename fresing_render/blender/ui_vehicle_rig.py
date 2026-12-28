@@ -304,6 +304,9 @@ def draw_try(layout, context, rig) -> None:
         _value(col, top, "Steer")
     if js.get("crab") is not None:
         _value(col, js["crab"], "Crab")
+    for k, words in (("cab.hatch", "Front hatch"), ("cab.tilt", "Cab tilted")):
+        if k in js:
+            _value(col, js[k], words)
     ups = [(V.key(i, s, "travel"), V.wheel_words(sp, i, s)) for i, s, _d in V.stations(sp)]
     ups = [(k, w) for k, w in ups if k in js]
     if ups:
@@ -467,6 +470,7 @@ def draw_ride(layout, context, rig) -> None:
     col.prop(rig, "ride_load", slider=True)
     col.prop(rig, "ride_firm", slider=True)
     col.prop(rig, "ride_lean", slider=True)
+    draw_cab(layout, rig, made)
     draw_tyres(layout, rig, made)
     col = layout.column(align=True)
     col.enabled = made
@@ -478,6 +482,21 @@ def draw_ride(layout, context, rig) -> None:
     row.prop(rig, "speed_dec", text="Brakes")
     ui.hint(layout, context, f"Give it a path in {where('drive')}: at Build & play its wheels follow the ground and its body "
                              "swings on its springs.")
+
+
+def draw_cab(layout, rig, made: bool) -> None:
+    """Task 0886: only a truck whose cab stands on springs of its own has these rows."""
+    from . import vehicle_cab
+    if not vehicle_cab.has(rig):
+        return
+    col = layout.column(align=True)
+    col.enabled = made
+    col.prop(rig, "ride_cab_firm", slider=True)
+    col.prop(rig, "ride_idle", slider=True)
+    if VR.spec(rig)["cab"].get("tilt"):
+        row = col.row(align=True)
+        row.operator("fresing.vehicle_cab_tilt", text="Tilt the cab", icon="ADD").up = True
+        row.operator("fresing.vehicle_cab_tilt", text="Put it back", icon="ADD").up = False
 
 
 def draw_tyres(layout, rig, made: bool) -> None:

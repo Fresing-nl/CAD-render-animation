@@ -18,7 +18,7 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from . import kit
+from . import cab_move, kit
 from .kit import Door
 from .modular import Module, Piece, Values, first, model_of, placed, plain_number, small, values
 from .spec import AS_USUAL, Field, Option
@@ -466,7 +466,7 @@ class Fits:
             at = (x, y, round(z + whole.at[2], 4))
             node, chain = hinges(self.t, self.tv, place.on or s.on, side)
             if node == "body":
-                out.append(Piece(f.part, f.v, at, (1, side), kind="part", prefix=f"{s.id}{k or ''}.", shelf=self.of))
+                out.append(Piece(f.part, f.v, at, (1, side), kind="part", node=cab_move.of_slot(self.t, place.on or s.on, s.drawn), prefix=f"{s.id}{k or ''}.", shelf=self.of))
                 continue
             share = stands(self.t, self.tv)
             doors = tuple((n, tuple(round(a - b, 5) for a, b in zip(d.pivot, (x, y, z))), d.how, plain_number(d.far), d.on, float(share.get(n, 0.0))) for n, d in chain)

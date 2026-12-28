@@ -58,6 +58,7 @@ POINT_WORDS = {
     "strut_top": "the strut's top", "arm_pivot": "the arm's round hole on the body"}
 
 ROWS = 37                       # keys of a suspension table (the study's)
+CAB_MIRROR = math.radians(3.0)     # how far a mirror may shake
 STEER_ROWS = 41                 # keys of a steering table
 SKEW_ARMS = 10.0                # degrees: two wishbones' pivots may point this far apart (the mechanism is flat)
 SKEW_ALONG = 25.0               # … and a wishbone's pivot off the vehicle's length
@@ -438,6 +439,7 @@ class Joint:
     limits: tuple | None = None
     name: str = ""
     ratio: float = 0.0                  # follows by this ratio instead of a table (the steering wheel)
+    on: str = ""                        # a part that carries it (a door: its mirror) – that part goes with ``base`` or by hand
 
     def value(self, values: dict) -> float:
         if not self.leader:
@@ -485,7 +487,32 @@ def plan(spec: dict) -> list:
                          ratio=float(sw.get("ratio") or RATIO), name="Steering wheel"))
     if st and spec.get("rack", {}).get("parts"):
         _rack(spec, st, out, xs)
-    return _trailer_parts(spec, out)
+    return _cab_parts(spec, _trailer_parts(spec, out))
+
+
+def _cab_parts(spec, out: list) -> list:
+    """A truck's cab on its springs (task 0886): up, nod, lean and tilt, one on the other, all moved by themselves; its hatch and mirrors on it.
+    + = up, nose down, left side up; tilt and hatch from 0 (closed)."""
+    c = spec.get("cab") or {}
+    if not c.get("parts"):
+        return out
+    mid, ahead = np.asarray(c["at"], float), np.asarray(c["pivot"], float)
+    lo, hi = c["up"]
+    out += [Joint("cab.up", "SLIDE", mid, Z, limits=(float(lo), float(hi)), name="Cab up"),
+            Joint("cab.nod", "ROTATE", mid, Y, base="cab.up", limits=(-float(c["nod"]), float(c["nod"])), name="Cab nod"),
+            Joint("cab.lean", "ROTATE", mid, X, base="cab.nod", limits=(-float(c["lean"]), float(c["lean"])), name="Cab lean"),
+            Joint("cab.tilt", "ROTATE", ahead, Y, list(c["parts"]), "cab.lean", limits=(0.0, float(c["tilt"])), name="Cab tilt")]
+    h = c.get("hatch") or {}
+    if h.get("parts"):
+        out.append(Joint("cab.hatch", "ROTATE", np.asarray(h["at"], float), -Y, list(h["parts"]), "cab.tilt", limits=(0.0, float(h["far"])), name="Cab front hatch"))
+    for s, m in sorted((c.get("mirrors") or {}).items()):
+        out.append(Joint(f"cab.mirror.{s}", "ROTATE", np.asarray(m["at"], float), Y, list(m["parts"]), "cab.tilt", limits=(-CAB_MIRROR, CAB_MIRROR),
+                         name=f"Mirror {s}", on=str(m.get("on") or "")))
+    for j in out:
+        if j.key == "steering_wheel":
+            j.base = "cab.tilt"
+    out.sort(key=lambda j: j.key == "steering_wheel")                  # (a base before what rides on it)
+    return out
 
 
 def _trailer_parts(spec, out: list) -> list:
@@ -923,9 +950,13 @@ def part_lists(spec: dict) -> list:
             d = a["sides"][s]
             out.append(d["wheel"]["parts"])
             out += [d[r] for r in ROLE_KEYS if d.get(r)]
-    for k in ("steering_wheel", "rack", "dolly", "legs"):
+    for k in ("steering_wheel", "rack", "dolly", "legs", "cab"):
         if (spec.get(k) or {}).get("parts"):
             out.append(spec[k]["parts"])
+    cab = spec.get("cab") or {}
+    out += [d["parts"] for d in ((cab.get("hatch") or {}), *(cab.get("mirrors") or {}).values()) if d.get("parts")]
+    if cab.get("links"):
+        out.append(cab["links"])
     return out
 
 
@@ -936,7 +967,7 @@ def springs(spec: dict) -> list:
         out += list((a.get("beam") or {}).get("springs") or [])
         for s in sides_of(a):
             out += list(a["sides"][s].get("spring") or [])
-    return out
+    return out + list((spec.get("cab") or {}).get("links") or [])      # (they do follow the cab, but the clash check knows them as they were made)
 
 
 def all_parts(spec: dict) -> set:
@@ -1013,6 +1044,16 @@ def problems(spec) -> list:
         if d and not (isinstance(d, dict) and ids(d.get("parts"), some=True) and all(nums(d.get(n), 3) for n in need)
                       and (k != "legs" or direction(d["way"]))):
             out.append(f"{k}: parts and {' and '.join(need)} are needed")
+    cab = spec.get("cab")
+    if cab:
+        ok = isinstance(cab, dict) and ids(cab.get("parts"), some=True) and ids(cab.get("links", [])) and nums(cab.get("up"), 2) and all(nums(cab.get(n), 3) for n in ("at", "pivot"))
+        ok = ok and nums([cab.get(n) for n in ("nod", "lean", "tilt")], 3) and cab["up"][0] <= 0 <= cab["up"][1] and min(cab["nod"], cab["lean"], cab["tilt"]) >= 0
+        more = [cab["hatch"]] if ok and cab.get("hatch") else []
+        if ok and cab.get("mirrors"):
+            ok = isinstance(cab["mirrors"], dict)
+            more += list(cab["mirrors"].values()) if ok else []
+        if not ok or not all(isinstance(d, dict) and ids(d.get("parts"), some=True) and nums(d.get("at"), 3) for d in more) or cab.get("hatch") and not nums([cab["hatch"].get("far")], 1):
+            out.append("cab: parts, at, pivot, up (down, up), nod, lean and tilt are needed; its hatch and mirrors need parts and at")
     if "rack" in spec and not (isinstance(spec["rack"], dict) and ids(spec["rack"].get("parts", []))):
         out.append("rack: parts is needed (leave rack out when there is none)")
     return out

@@ -69,6 +69,7 @@ class Cab(Module):
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
     hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "cab": …}: what parts can hang on; a right door follows from the left one
     stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
+    moves: tuple = ()                   # it stands on springs (task 0886): the names of its hatch's parts; () = it stays on the frame
     role = "cab"
 
 

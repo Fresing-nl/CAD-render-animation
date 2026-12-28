@@ -386,6 +386,6 @@ SLOTS = (
     Slot("steps", (-.995, 1.150, .725), ((-.305, -.343), (.305, -.343), (.305, .02), (.330, .175), (.460, .367), (-.305, .367)), look="side", drawn=("STEP",), pair=True, on="frame", room=(.35, .05), tags=_T),
     Slot("markers", (-1.570, 1.046, 1.215), corners(-.068, -.022, .068, .022), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=_short("markers", (-1.570, 1.046, 1.215))),
 )
-MODULE = Module("old_bonnet", "Old, with a bonnet", lambda v: cab_kit.as_module("old_bonnet", v, length=v.bonnet or "long"), version=2, asks=("doors", "bonnet"), seam=seam, sizes=("day", "sleeper"),
+MODULE = Module("old_bonnet", "Old, with a bonnet", lambda v: cab_kit.as_module("old_bonnet", v, length=v.bonnet or "long"), version=2, moves=("BONNET LID", "BONNET LINE", "BADGE"), asks=("doors", "bonnet"), seam=seam, sizes=("day", "sleeper"),
                 bonnets=("long", "short"), tyre=(.50, .555), tonnes=-.20, colour="RAL 5024", often=.4, waist=lambda v: 1.30, about="A truck of the sixties and seventies: bonnet, round wings, a narrow cab", offered=True,
                 usual={"axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)}, slots=SLOTS, hinges={"door_fl": Door((-.515, 1.015, 0), "z", -70)})

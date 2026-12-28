@@ -57,6 +57,7 @@ def _lamps_of(data) -> list:
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
+    sprung: dict = {}
     for p in pieces:
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
@@ -67,6 +68,8 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
             steer = _posed(p, s, own, split, rows, lamps, seen, pivots, doors) or steer
             continue
         m = s.data["meta"]
+        if m.get("springs"):
+            sprung = {**m["springs"], "mid": list(on(p, m["springs"]["mid"]))}
         here = placed_lamps(own, p)
         new = renamed(seen, [q.name for q in here])
         seen |= set(new.values())
@@ -100,7 +103,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
     if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
         far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
         lamps = {n: [replace(q, ahead=far_out[q.name]) for q in some] for n, some in lamps.items()}
-    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, **({"on": along} if along else {})})
+    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, **({"on": along} if along else {}), **({"springs": sprung} if sprung else {})})
     if not split:
         out.far = _far(placed, axles, lamps["body"])
     return out

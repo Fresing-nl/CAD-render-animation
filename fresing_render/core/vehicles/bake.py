@@ -105,7 +105,7 @@ def _what(sp) -> str:
 
 def clear_of_nose(m) -> list:
     """The lamps with how far the vehicle stands out before each: the light a pair shares must not shine inside the bodywork."""
-    return clear_of(m.lamps, np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts]))
+    return clear_of(m.lamps, np.concatenate([p.V for p in m.parts if p.node in ("body", "cab", "hatch")] or [p.V for p in m.parts]))
 
 
 def clear_of(lamps, V) -> list:
@@ -124,7 +124,7 @@ def clear_of(lamps, V) -> list:
 def clearance(m, p) -> float:
     """How far the bodywork right around a lamp stands before its middle: the far shape's lamp lies on it."""
     a, r = np.asarray(p.aim, float), .5 * max(p.w, p.h) + .06
-    V = np.concatenate([q.V for q in m.parts if q.node == "body"]) - p.at
+    V = np.concatenate([q.V for q in m.parts if q.node in ("body", "cab", "hatch")]) - p.at
     d = V @ a
     here = d[(np.linalg.norm(V - d[:, None] * a, axis=1) < r) & (np.abs(d) < .3)]
     return float(max(0.0, here.max())) + .04 if len(here) else .04
@@ -153,7 +153,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     best = made[levels[0]]
     lamps = clear_of_nose(best) if best.lamps else []
     out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {},
-                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else []}
+                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else [], **({"springs": best.springs} if best.springs else {})}
     for name, m in made.items():
         for node in sorted({q.node for q in m.parts}) if split else ("",):
             at = pivot(best, node) if split and node != "body" else np.zeros(3)
@@ -169,6 +169,8 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
             if p.kind == "body":                                      # the body's back lies in the vehicle's wake (its floor is about 1 m up)
                 R, N = out[tag]["rest"], out[tag]["N"]
                 out[tag]["spray"] = (.45 * (N[:, 0] < -.5) * (R[:, 0] < R[:, 0].min() + .7) * np.clip(1.15 - (R[:, 2] + 1) / 3, 0, 1)).astype("f4")
+            if all(hasattr(q, "tie") for q in m.parts if q.node == node) and split:      # what stands between cab and frame (``cab_move``)
+                out[tag]["tie"] = np.concatenate([q.tie for q in m.parts if q.node == node]).astype("f4")
             if split:
                 meta["pivots"][node] = at.tolist()
     if far_limit and (best.skin is not None or best.boxes or best.far or p.kind.startswith("wheel")):

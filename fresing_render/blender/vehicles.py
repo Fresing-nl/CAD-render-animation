@@ -304,6 +304,8 @@ def _mesh(name, a, names, all_lamps, at=None):
     _attribute(me, "rest", "FLOAT_VECTOR", "POINT", a["rest"])
     _attribute(me, "spray", "FLOAT", "POINT", a["spray"])
     _attribute(me, "zone", "FLOAT", "FACE", a["zone"])
+    for i in range(3) if "tie" in a else ():                     # a cab's springs and hoses: how each point follows it (``vehicle_cab.py``)
+        _attribute(me, f"tie{i}", "FLOAT_VECTOR", "POINT", a["tie"][:, i])
     if (a["mat"] == looks.KEYS.index("plate")).any():
         me.uv_layers.new(name="plate").data.foreach_set("uv", a["uv"][a["T"].ravel()].ravel())
     _dress(me, [names[i - 1] if i else "" for i in a["lamp"].tolist()], all_lamps, at)
@@ -635,7 +637,8 @@ def _add_parts(scene, sp, lib, col, name):
         col.objects.link(ob)
         ob.parent = root
         ob.location, obs[node] = pivots[node], ob
-        _show(ob, near, light or near, light or near)
+        shown = None if node == "cab_links" else light or near         # (in traffic nobody looks under a cab)
+        _show(ob, near, shown, shown)
         if at.get(node) and node in doors:                                             # legs up, body tipped: turned or moved, the shape is at rest
             how, far = doors[node]["how"], doors[node]["far"]
             if how == "slide":
@@ -647,6 +650,9 @@ def _add_parts(scene, sp, lib, col, name):
             obs[node].parent = obs[on]
             d = doors.get(node, {})
             obs[node].location = Vector(pivots[node]) - Vector(pivots[on]) + (Vector(d["far"]) * at.get(node, 0) if d.get("how") == "slide" else Vector())
+    if "cab_links" in obs and "cab" in obs:                            # its springs, dampers and hoses follow the cab (task 0886)
+        from . import vehicle_cab
+        vehicle_cab.tie(obs["cab_links"], obs["cab"], [a - b for a, b in zip(pivots["cab"], pivots["cab_links"])])
     return root
 
 
@@ -740,6 +746,7 @@ def _logo(scene, root, sp, lib) -> None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
     carrier = next(iter(o for o in _own_objects(root) if o.get(PART, "body") == "body"))
+    rider = next((o for o in _own_objects(root) if o.get(PART) == "cab"), None)      # letters on a cab that moves go along
     meta, whole = meta_of(lib), lib.get("near") or lib["near:body"]
     on = {"body/": "side", "cab/": "cab"}
     rows = [(on[q[6].partition("/")[0] + "/"] if len(q) > 6 else "side", *q) for q in meta["logo"]]                 # where the shape's maker thought of one
@@ -764,6 +771,8 @@ def _logo(scene, root, sp, lib) -> None:
         ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
         _collection(scene).objects.link(ob)
         ob.parent, ob.location = carrier, at
+        if rider is not None and where and str(where[0]).startswith("cab"):
+            ob.parent, ob.location = rider, Vector(at) - Vector(meta["pivots"]["cab"])
 
 
 def _company_picture(kit_name: str, colour: str):
@@ -888,6 +897,8 @@ def rig(root) -> dict:
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
+    if meta.get("springs") and {"cab", "cab_links"} <= set(uid):       # (a truck from before task 0886 has its cab on the frame, and keeps it)
+        out["cab"] = _cab_rig(meta, uid)
     for how, at in SP.trait(sp, "couplings").items():
         out["coupling"] = {"kind": HANGS[how], "at": list(at), "part": uid["body"]}
     hitch = SP.trait(sp, "hitch")
@@ -895,6 +906,17 @@ def rig(root) -> dict:
         out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": HANGS[hitch[0]]}
         _trailer_rig(out, sp, meta, uid)
     return out
+
+
+def _cab_rig(meta, uid) -> dict:
+    """The cab on its springs, in the rig's text (task 0886): metres and radians."""
+    q, at, doors = meta["springs"], meta["pivots"], meta["doors"]
+    out = {"parts": [uid["cab"]], "links": [uid["cab_links"]], "kind": q["kind"], "at": q["mid"], "pivot": at["cab"], "up": q["up"],
+           **{k: round(math.radians(q[k]), 6) for k in ("nod", "lean", "tilt")}}
+    if "hatch" in uid:
+        out["hatch"] = {"parts": [uid["hatch"]], "at": at["hatch"], "far": round(math.radians(doors["hatch"]["far"]), 6)}
+    mirrors = {s: {"parts": [uid[n]], "at": at[n], "on": uid[doors[n]["on"]]} for s, n in (("L", "mirror_l"), ("R", "mirror_r")) if n in uid}
+    return {**out, **({"mirrors": mirrors} if mirrors else {})}
 
 
 def _trailer_rig(out, sp, meta, uid) -> None:

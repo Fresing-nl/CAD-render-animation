@@ -554,6 +554,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
+"machines.vehicle_cab",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -930,6 +931,7 @@
 "machines.track_sets",
 "machines.track_stones",
 "machines.tracks",
+"machines.vehicle_cab",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -4725,6 +4727,34 @@
 ],
 "headline": false,
 "short": "Soft tyres"
+},
+{
+"id": "machines.vehicle_cab",
+"title": "A truck's cab nods, leans and bobs on its own springs, shakes while the engine idles, and tilts forward",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_cab_tilt",
+"text": "Tilt the cab",
+"prop": "",
+"guide": "vehicle-cab",
+"tour": [
+"vehicle_cab"
+],
+"pccheck": [
+"motion.vehicle_cab"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"key the cab, its springs, dampers and hoses by hand for every bend, bump and stop"
+],
+"headline": false,
+"short": "Cab on springs"
 },
 {
 "id": "machines.track_sets",

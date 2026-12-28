@@ -95,6 +95,12 @@ fn(id="machines.vehicle_tyres", order=1036.5, task_ws=('animator', 'builder'), s
    title="Tyres that squash: a flat on the ground, walls that bulge, hard or soft", family="machines", panel="FRESING_PT_vehicles",
    button="fresing.vehicle_tyres", text="Tyres", guide="vehicle-tyres", tour=("vehicle_tyres",), pccheck=("motion.vehicle_tyres",), since="0.2.691",
    manual_estimate=("use", 1200, "shape every tyre by hand where it stands and key it while the wheel turns"))
+# task 0886
+fn(id="machines.vehicle_cab", order=1036.7, task_ws=('animator', 'builder'), short="Cab on springs",
+   title="A truck's cab nods, leans and bobs on its own springs, shakes while the engine idles, and tilts forward", family="machines",
+   panel="FRESING_PT_vehicles", button="fresing.vehicle_cab_tilt", text="Tilt the cab", guide="vehicle-cab", tour=("vehicle_cab",),
+   pccheck=("motion.vehicle_cab",), since="next",
+   manual_estimate=("use", 1800, "key the cab, its springs, dampers and hoses by hand for every bend, bump and stop"))
 fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), short="Vehicle presets", title="Vehicle presets: keep a set-up, use it on another model",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_preset_save", guide="vehicle-presets",
    tour=("vehicle_preset",), pccheck=("motion.vehicle_presets",), since="0.2.682")     # task 0847b

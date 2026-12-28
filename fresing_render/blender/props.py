@@ -9270,6 +9270,14 @@ class FRVehicleRig(bpy.types.PropertyGroup):
                              options={"SKIP_SAVE"}, **_vehicle("get_lean", "set_lean", "vehicle_ride"),
                              description="How far the body leans out in bends and dips its nose when it brakes. 1 = as a real "
                                          "one, 0 = not at all, 2 = twice as much for a video")
+    ride_cab_firm: FloatProperty(name="Cab: Soft – Firm", min=0.0, max=1.0, subtype="FACTOR", default=0.5, options={"SKIP_SAVE"},
+                                 **_vehicle("get_firm", "set_firm", "vehicle_cab"),
+                                 description="The springs under the cab: soft nods and leans more and swings slower, firm less. The "
+                                             "middle is a usual truck. Press Build & play to see it on a drive")
+    ride_idle: FloatProperty(name="Engine idles", min=0.0, max=1.0, subtype="FACTOR", default=0.0, options={"SKIP_SAVE"},
+                             **_vehicle("get_idle", "set_idle", "vehicle_cab"),
+                             description="The cab and its mirrors shake a little while the engine idles, less the faster it "
+                                         "drives. 0 = off. Press Build & play to see it")
     speed_top: FloatProperty(name="Top speed", min=0.4, max=360.0, soft_max=200.0, step=500, precision=0, default=85.0,
                              options={"SKIP_SAVE"}, **_vehicle("get_top", "set_top", "vehicle_presets"),
                              description="The fastest it drives, in km/h, however fast its path asks for")

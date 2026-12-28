@@ -766,7 +766,7 @@ def _make(scene, rig_i: int, top, sp: dict, plan: list, parts: dict, own: dict, 
         T = joints.world_of(scene, top) @ f
         R = T.to_3x3()
         for p in plan:
-            base = made[p.base][1] if p.base else top
+            base = parts[p.on] if p.on else made[p.base][1] if p.base else top
             if p.key in own:
                 jname, sign, rest = own[p.key]
                 j = joints.find(scene, jname)

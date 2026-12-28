@@ -311,8 +311,13 @@ def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> 
     return out
 
 
+def split_of(key: str, split: bool) -> int:
+    """Whether a shape is in parts, as its names have it: 2 = a cab that moves on its springs (task 0886), so that one kept from before is not taken for it."""
+    return 2 if split and key.startswith("cab") else int(split)
+
+
 def piece_file(p: Piece, level: str, split: bool, code: int, what: str) -> str:
-    h = hashlib.sha256(f"{code}|{level}|{int(split)}|{p.key}".encode()).hexdigest()[:16]
+    h = hashlib.sha256(f"{code}|{level}|{split_of(p.key, split)}|{p.key}".encode()).hexdigest()[:16]
     return f"{what}_{p.kind}_{p.module.id}_{h}.npz"
 
 

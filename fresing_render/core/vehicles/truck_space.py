@@ -18,7 +18,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from . import slots as SL, spec as SP, truck_frame as F
+from . import cab_move, slots as SL, spec as SP, truck_frame as F
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
@@ -688,7 +688,7 @@ class Layout:
                 continue
             M = self.seam.mounts.get(p.thing.mount)
             v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **({"half": M.half, "deep": M.deep} if M else {})))
-            out.append(P(p.thing, v, p.at, (1, p.side), kind="thing"))
+            out.append(P(p.thing, v, p.at, (1, p.side), kind="thing", node=cab_move.of_thing(self.cab, p.thing.mount)))
         if self.crane:
             out.append(P(self.crane, self.crane_v, (round(self.crane_x, 4), 0.0, z), kind="crane"))
         if self.tractor:

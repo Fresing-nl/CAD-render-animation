@@ -335,6 +335,8 @@
  ["the truck dips its nose when it brakes", ["vehicle-ride"]],
  ["make the wheels turn when the car drives", ["vehicle-drive"]],
  ["drive over a bumpy ground with springs", ["vehicle-ride"]],
+ ["tilt the cab of a truck forward", ["vehicle-cab"]],
+ ["the cab shakes when the engine idles", ["vehicle-cab"]],
  ["let a truck drive along a path", ["drive-path"]],
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
