@@ -21553,6 +21553,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -24723,6 +24724,12 @@
    ],
    "kind": "derived"
   },
+  "fr_v_z": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_vact": {
    "files": [
     "blender/ops_vehicles.py",
@@ -24803,7 +24810,6 @@
   },
   "fr_vehicle_part": {
    "files": [
-    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"

@@ -11,7 +11,8 @@ from functools import lru_cache
 import numpy as np
 
 from .. import machine_kit as M, words
-from ..cab_kit import Body, Cab, front_line, side_line, sym
+from ..cab_kit import Body, Cab, side_line, sym
+from ..parts import front_line as _front_line
 from ..kit import FRONT, SIDE, TOP, cutter, part, plate, rbox, rect, revolve, rounded, tube
 from ..parts import Lamp, bar, bowl, fr_badge, tagged
 from ..modular import Values
@@ -46,6 +47,11 @@ class Cabin:
 
     def xz(self, pts):
         return [(x, self.z(z)) for x, z in pts]
+
+
+def front_line(skin, yz):
+    """Seen from farther ahead than a lorry's cab needs: a train's body is long."""
+    return _front_line(skin, yz, 9.0)
 
 
 def body(c: Cabin) -> Body:
