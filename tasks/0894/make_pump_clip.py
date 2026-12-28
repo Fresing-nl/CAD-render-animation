@@ -206,7 +206,7 @@ def frames():
         pump.turn("end_hose", hang(a, g["q"]) * g["hose"] + 9.0 * math.sin(max(0.0, t - 7.9) * 5.0) * math.exp(-1.6 * max(0.0, t - 7.9)) * (t > 7.9))
         if "agitator" in pump.obs:
             pump.turn("agitator", 60.0 * max(0.0, t - 7.0))
-        pump.turn("hopper_lid", math.copysign(86.0, pump.far("hopper_lid")) * ease(t, 2.8, 3.6))
+        pump.turn("hopper_lid", math.copysign(86.0, pump.far("hopper_lid")) * ease(t, 4.6, 5.4))
         mixer.location = (-(hopper + rear_m - .62) - g["mixer"], 0, 0)
         mixer.rotation_euler.z = math.pi
         for n in wheels[1]:

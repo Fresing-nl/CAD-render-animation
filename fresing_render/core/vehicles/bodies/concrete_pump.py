@@ -74,10 +74,11 @@ def stance(size, fold, make, support, pose, hose, turn, far, high, wall_at, wall
     for more in (0.0, .5, 1.0, 1.5, 2.0, 3.0) if "roof" in plan else (0.0,):     # (each arm folds its own way: not all of them come under the lowest roof)
         if more:
             site = replace(site, roof=(site.roof[0], site.roof[1] + more, turn))
-        try:
-            return Stance(site, R.reach(site, (-d * np.cos(t), -d * np.sin(t), high if high is not None else plan["high"]), own), out, ALL)
-        except R.CannotReach as e:
-            why = why or str(e)
+        for lid in (make != "slide", False):                                    # (rather so that the hopper can be filled meanwhile)
+            try:
+                return Stance(site, R.reach(replace(site, lid=lid), (-d * np.cos(t), -d * np.sin(t), high if high is not None else plan["high"]), own), out, ALL)
+            except R.CannotReach as e:
+                why = why or str(e)
     return Stance(site, zero, out, ALL, why)
 
 
@@ -106,7 +107,7 @@ def make(v):
     work = v.pose not in ("road",)
     TR.deck(b, v, size, fold, legs, pipe)
     TR.legs(b, v, size, fold, legs, {n: float(n in st.out) for n in NODES}, {n: float(n in st.down) for n in NODES})
-    TR.hopper(b, v, size, fold, work, v.drum != "yes", work and float(q[0]) > 25)              # (its lid opens under a raised arm only)
+    TR.hopper(b, v, size, fold, work, v.drum != "yes", work and not R.clear(replace(st.site, lid=True), st.pose))              # (its lid opens only where the arm leaves it room)
     TR.rear_end(b, v, size, fold, work, v.drum == "yes")
     if v.drum == "yes":
         DR.draw(b, v, size, fold)

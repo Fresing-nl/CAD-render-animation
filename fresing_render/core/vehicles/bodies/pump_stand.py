@@ -78,7 +78,8 @@ def legs(size, fold, make="swing") -> tuple:
         far = (wf / 2 - HINGE_Y - (y - HINGE_Y) * math.cos(t)) / math.sin(t)              # along the box, from its hinge
         front = ("swing", (d, y), (hf, HINGE_Y), OPEN, round(far - (hf - d), 3))
     if j - hr < .1 or make == "slide":
-        rear = ("down", (j, wr / 2), (j - .4, wr / 2), 0.0, 0.0)
+        y = min(wr / 2, 1.15)
+        rear = ("down", (j, y), (j - .4, y), 0.0, 0.0)
     else:
         q = math.atan2(REAR_Y - HINGE_Y, j - hr)
         rear = ("swing", (j, REAR_Y), (hr, HINGE_Y), -math.degrees(math.asin((wr / 2 - HINGE_Y) / math.hypot(j - hr, REAR_Y - HINGE_Y)) - q), 0.0)
@@ -139,17 +140,22 @@ STAND_Y = .72                                  # they stand further out than thi
 JACK = 1.12                                    # a jack's head
 
 
-def truck(size, fold, make="swing", out=("front.L", "front.R", "rear.L", "rear.R"), cab_roof=3.05, frame_z=1.06, cab_gap=.12) -> list:
+def truck(size, fold, make="swing", out=("front.L", "front.R", "rear.L", "rear.R"), cab_roof=3.05, frame_z=1.06, cab_gap=.12, lid=False) -> list:
     """What the truck puts in the arm's way, with the legs named in ``out`` standing out."""
     L = length(size, fold)
-    got = [box("cab", -cab_gap - 2.45, -cab_gap, -1.30, 1.30, cab_roof - frame_z), box("deck", 0.0, L - 3.2, -1.25, 1.25, DECK), box("deck", L - 3.2, L, -1.25, 1.25, LOW),
-           box("control stand", L - 2.9, L - .76, STAND_Y, 1.25, RAIL)]
+    got = [box("cab", -cab_gap - 2.45, -cab_gap, -1.50, 1.50, cab_roof - frame_z), box("deck", 0.0, L - 3.2, -1.25, 1.25, DECK), box("deck", L - 3.2, L, -1.25, 1.25, LOW),
+           box("control stand", L - 2.95, L - .76, STAND_Y, 1.25, RAIL),
+           box("rail", L - 2.95, L - 1.18, -STAND_Y - .03, -STAND_Y + .02, RAIL)]
     if make != "slide":
         d, z = rest(size, fold)
         got.append(box("arm rest", d - .08, d + .08, -.40, .40, z))
     else:                                                                  # (this one carries a mixer drum)
         got.append(box("drum", 2.2, L - 1.5, -.96, .96, 2.10))
+    if lid:
+        got.append(box("lid", L - 1.18, L - .98, -.76, .76, 1.64))
     for g in legs(size, fold, make):
+        if g.kind == "down":
+            got.append(box("leg", g.jack[0] - .12, g.jack[0] + .12, g.jack[1] - .12, g.jack[1] + .12, JACK))
         if g.node in out and g.kind != "down":
             a = np.array(g.hinge if g.kind == "swing" else g.jack)
             got.append(bar("leg", a, g.foot, .24, JACK))

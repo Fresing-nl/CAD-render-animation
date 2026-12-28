@@ -20,6 +20,7 @@ from . import pump_arm as PA, pump_stand as PS
 HOSE_Y = -.844                                                 # the hose hangs beside the arm, on a swivel at the pipe's end
 PAST = .10                                                     # the swivel is this far behind the last joint line's end
 AIR = .10                                                      # kept free of everything, metres
+ALONG = (.07, .11)                                             # how far the concrete pipe, and the hose tied to the last section, stand out of the sections
 CLOSE = .02                                                    # between two sections: they are made to lie that close
 STRIP = (-.93, .70)                                            # from the hose to the outer lane of the pipe, across
 SMALL_SIDE = math.sin(math.radians(6))                         # to a side with its legs in the arm may point no further than this
@@ -47,6 +48,7 @@ class Site:
     cab_roof: float = 3.05
     frame_z: float = 1.06
     cab_gap: float = .12
+    lid: bool = False                                          # the hopper's lid stands open
     thick: float = .35                                         # the wall's and the roof's
 
     @property
@@ -64,7 +66,7 @@ def _way(turn):
 def _posts(site: Site):
     """What stands in the way as outlines round the turret's axis (x forward, y left): [(what, (k, 2), from z, to z)], z above the frame."""
     out = [(p.what, np.array([(PA.TURRET - d, y) for d, y in p.outline]), -99.0, p.top)
-           for p in PS.truck(site.size, site.fold, site.legs, site.out, site.cab_roof, site.frame_z, site.cab_gap)]
+           for p in PS.truck(site.size, site.fold, site.legs, site.out, site.cab_roof, site.frame_z, site.cab_gap, site.lid)]
     for what, w in (("wall", site.wall), ("roof", site.roof)):
         if w:
             at, high, way = w
@@ -107,7 +109,7 @@ def obstacles(site: Site, turn: float, strip=STRIP) -> list:
 
 # --------------------------------------------------------------------------------------------- is it clear
 @functools.lru_cache(64)
-def _marks(size, fold, step=.4):
+def _marks(size, fold, step=.25):
     """Points along every section in its own frame, (section, x, n, half thickness), and the pairs that could touch."""
     a = PA.arm(size, fold)
     rows = []
@@ -154,15 +156,19 @@ def air(site: Site, turn: float, Q, hose=None, legs_only=False):
         end, s = swivel(a, J), np.linspace(0, hang, 9)
         pts = np.concatenate([pts, np.stack([np.repeat(end[:, None, 0], 9, 1), end[:, None, 1] - s], -1)], 1)
         r = np.concatenate([r, np.full(9, .08)])
+    own = np.concatenate([np.full(len(w), k) for k, w in enumerate(rows)] + ([np.full(9, a.n)] if hang else []))
     hung = np.zeros(len(r), bool)
     hung[len(r) - 9 if hang else len(r):] = True
+    more = np.where(own == a.n, 0.0, np.where((own == a.n - 1) & (not hang), ALONG[1], ALONG[0]))
     best, name = np.full(len(Q), 9.0), np.zeros(len(Q), int)
+    folded = (Q[:, 1:] < 1e-9).all(1)                                          # it lies on its rest, close to the legs' tops, and comes straight up from there
     obs = obstacles(site, turn)
-    own = np.concatenate([np.full(len(w), k) for k, w in enumerate(rows)] + ([np.full(9, a.n)] if hang else []))
     for i, (what, u0, u1, z0, z1) in enumerate(obs):
         dx = np.maximum(np.maximum(u0 - pts[..., 0], pts[..., 0] - u1), 0)
         dz = np.maximum(np.maximum(z0 - pts[..., 1], pts[..., 1] - z1), 0)
-        g = np.sqrt(dx * dx + dz * dz) - r
+        g = np.sqrt(dx * dx + dz * dz) - r - np.where(folded[:, None] & (what in ("arm rest", "leg", "deck")), 0.0, more)
+        if what == "rail":                                                     # folded it lies between the two
+            g = np.where(folded[:, None], 9.0, g)
         if what == "ground":                                                   # the hose may come down to it
             g = np.where(hung, 1.0 + np.minimum(0, pts[..., 1] - z1 + .001) * 1e3, g)
         g = g.min(1)
@@ -207,7 +213,7 @@ def hose_end(site: Site, pose: Pose):
 def heading(point):
     """The turret's turn that brings the hose over a point, and how far out the arm's end is then; None = too close to the turret's axis."""
     far = math.hypot(*point[:2])
-    if far < abs(HOSE_Y) + .3:
+    if far < abs(HOSE_Y) + .06:
         return None
     u = math.sqrt(far * far - HOSE_Y ** 2)
     turn = math.degrees(math.atan2(point[1], point[0]) - math.atan2(HOSE_Y, -u))
@@ -292,6 +298,14 @@ class CannotReach(ValueError):
     """Why the arm does not go there, as a sentence."""
 
 
+def over(site: Site, turn: float):
+    """The same direction so that the turret, turning there from the rear, never points to a side whose legs are in; None = it cannot."""
+    for t in (turn, turn - math.copysign(360.0, turn)):
+        if abs(t) <= PA.TURN and not any(allowed(site, float(w)) for w in np.linspace(0, t, 1 + math.ceil(abs(t) / 3))):
+            return t
+    return None
+
+
 def reach(site: Site, point, hose=None, near=None) -> Pose:
     """The pose that brings the hose's end to a point (x, y, z). Raises ``CannotReach`` with a sentence. ``near`` = a pose it should rather stay close to."""
     a, hose = site.arm, site.hose if hose is None else hose
@@ -307,12 +321,18 @@ def reach(site: Site, point, hose=None, near=None) -> Pose:
     no = allowed(site, turn)
     if no:
         raise CannotReach(no)
-    if z < 0:
+    turn = over(site, turn)
+    if turn is None:
+        raise CannotReach("The arm would have to turn over the side whose legs are not out")
+    if z < -1e-6:
         raise CannotReach("That is under the ground")
+    z = max(z, 0.0)
     goal = np.array([u, z + hose - site.frame_z])
     d = float(np.hypot(*(goal - a.joints[0])))
     if d > a.reach + PAST - .01:
-        raise CannotReach(f"Too far: from the turret to there the arm would have to be {d:.1f} m long, it is {a.reach + PAST:.1f} m")
+        if d > 500:
+            raise CannotReach(f"Far too far: the arm is {a.reach + PAST:.1f} m long")
+        raise CannotReach(f"Too far: from the turret to there the arm would have to be {math.ceil(d * 10 + .1) / 10:.1f} m long, it is {math.floor((a.reach + PAST) * 10) / 10:.1f} m")
     best = None
     for tries, (start, ease) in enumerate(((_starts(site.size, site.fold), .10), (_starts(site.size, site.fold), 0.0), (_starts(site.size, site.fold, 1500, 11), 0.0))):
         Q, left = follow(a, start if near is None or tries else np.concatenate([start, [near.q]]), goal, 60 if ease else 34, ease)
@@ -343,7 +363,7 @@ def _why(site, turn, Q, hose):
     if not bad:
         return "itself"
     most = max(set(bad), key=bad.count)
-    return {"ground": "the ground", "cab": "the cab", "deck": "the truck", "leg": "the legs", "control stand": "the truck", "turret": "the turret", "wall": "the wall", "roof": "the roof"}[most]
+    return {"ground": "the ground", "cab": "the cab", "leg": "the legs", "drum": "the mixer drum", "lid": "the hopper's lid", "turret": "the turret", "wall": "the wall", "roof": "the roof"}.get(most, "the truck")
 
 
 # --------------------------------------------------------------------------------------------- the way there
@@ -361,6 +381,8 @@ def _good(site, poses, least=0.0) -> bool:
         j = i
         while j < len(poses) and abs(poses[j].turn - poses[i].turn) < 1e-9:
             j += 1
+        if allowed(site, poses[i].turn):
+            return False
         around, own, _ = air(site, poses[i].turn, [p.q for p in poses[i:j]], poses[i].hose)
         if around.min() < least or own.min() < CLOSE - 1e-9:
             return False

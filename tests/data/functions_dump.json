@@ -6502,6 +6502,33 @@
 "short": "Vehicles"
 },
 {
+"id": "scene.pump_reach",
+"title": "Concrete pump: its arm brings the hose to the 3D cursor",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_pump_reach",
+"text": "",
+"prop": "",
+"guide": "pump-reach",
+"tour": [],
+"pccheck": [
+"scene.pump_reach"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Reach there"
+},
+{
 "id": "scene.vehicles_many",
 "title": "Many vehicles at once: on a road, in a queue, in parking bays, on the quay",
 "family": "scene",

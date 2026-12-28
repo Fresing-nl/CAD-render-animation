@@ -1,5 +1,7 @@
 """The concrete pump (task 0894h): the arm's numbers, "bring the hose there", the way of unfolding, and what is drawn."""
 import math
+import re
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -199,3 +201,51 @@ def test_a_logo_lies_on_what_carries_it(pose):
         t = f * (e2 * q).sum(1)
         hit = t[ok & (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (t > 0)]
         assert len(hit) and abs(np.abs(hit - .5).min()) < .03, (pose, r.on, r.node, r.at, sorted(hit)[:3])
+
+
+def test_near_its_own_drum_it_says_why():
+    """(found by the independent tester: a crash)"""
+    with pytest.raises(R.CannotReach, match="drum|legs|truck"):
+        R.reach(R.Site(24, "roll", "slide"), (-5.82, -1.69, 2.17))
+
+
+@pytest.mark.parametrize("size,fold", [(24, "roll"), (42, "both"), (60, "z")])
+def test_it_never_turns_over_the_side_whose_legs_are_in(size, fold):
+    site, a = R.Site(size, fold, out=("front.L", "rear.L")), PA.arm(size, fold)
+    done = 0
+    for turn in (-179, 179, 177, 174, -174, -90, 3):
+        t = math.radians(turn)
+        far = .7 * a.reach
+        point = (-far * math.cos(t) - R.HOSE_Y * math.sin(t) * -1, -far * math.sin(t) + R.HOSE_Y * math.cos(t), 2.0)
+        try:
+            p = R.reach(site, point)
+        except R.CannotReach as e:
+            assert "side" in str(e), e
+            continue
+        assert math.dist(R.hose_end(site, p), point) < .005
+        poses = [q for _w, part in R.unfold(site, p) for q in part]
+        assert all(-math.sin(math.radians(q.turn)) >= -R.SMALL_SIDE - 1e-6 for q in poses), turn             # never to the right
+        done += 1
+    assert done >= 4
+
+
+@pytest.mark.parametrize("size", [36, 42, 52, 60])
+@pytest.mark.parametrize("pose", ["legs", "unfold", "work"])
+def test_the_lid_opens_only_where_the_arm_leaves_it_room(size, pose):
+    st = CP.of(F.FRAME.layout(truck(size, pose=pose)).body_values())
+    lid = next(p for p in parts(truck(size, pose=pose)) if p.name == "HOPPER LID")
+    up = np.ptp(lid.V[:, 2]) > .6
+    assert up == (pose != "legs" and not R.clear(replace(st.site, lid=True), st.pose))
+    assert pose != "work" or up
+
+
+def test_sentences_at_the_limit():
+    site = R.Site(42, "both")
+    for z, y in ((1.0, -37.6), (1.0, -1e30), (-1.0, -20.0)):
+        with pytest.raises(R.CannotReach) as e:
+            R.reach(site, (0.0, y, z))
+        said = str(e.value)
+        assert len(said) < 140 and "inf" not in said
+        got = [float(c) for c in re.findall(r"[\d.]+(?= m)", said)]
+        assert len(got) < 2 or got[0] > got[1], said
+    assert R.reach(site, (0.0, -20.0, -1e-9))
