@@ -616,7 +616,7 @@ choice of its shape, about 13 s once per PC (paint, wheels: at once); three help
 **Found by looking at my own screenshots:** the first pictures of grilles, lamps, rims and treads all looked alike (drawn small, and with the light shape). Now with a test.
 
 **Tests:** `tests/test_vehicle_own.py` (21), `tools/ui_test_truck_page.py` (23 checks), the page's older real-app test 21 of 21, PC-check line `scene.vehicles_own`, tour stop `vehicle_own`. No subagent. For the second AI: `core/vehicles/own.py`
-(what a file may hold) and `picture.changed`. **GitHub:** RUNS. **Model and effort:** Opus, Medium: right.
+(what a file may hold) and `picture.changed`. **GitHub:** two `[full run]`s. The first (52389227031) was red: the guide's search did not find "save my own truck" (fixed with a row in `docs/SEARCH-WORDS.md`), and PC check piece 1 went over its 10 minutes on a slow machine – Learning hub 3 of 6 took 463 s against 314 s in another run, every project about 1.5× slower, none of them this task's; left as it is, so it can come back. The second (52396142643) is green: 57 min, 185 jobs. **Model and effort:** Opus, Medium: right.
 
 ## At the end
 
