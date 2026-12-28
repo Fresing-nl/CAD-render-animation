@@ -9,14 +9,14 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 task 0656a · claude/focused-cori-du3a6v · 46eddf1c34d1ba22010004632a7af2fff44444c1 · run 52184305125 · queued 28 Dec 00:11
 task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
 task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6ce · run 52178127962 · queued 27 Dec 23:43
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.697 · train/0.2.697 · 00d4cabb84151dcdb7fc0c39d45778a750d867cd · tasks 0857g · started 28 Dec 01:56
+task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 
 ## Left the train
 
