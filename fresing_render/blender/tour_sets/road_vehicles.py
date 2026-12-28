@@ -24,6 +24,6 @@ def _check_vehicles(scene):
 
 stop("road_vehicles", LOOK, "road_vehicles", "Vehicles: pick, change, many",
      "A queue of vehicles and one that stands alone with its hazard lamps on. Try it: click the one that stands alone and press Change…: a page "
-     "with a picture of every design opens; pick another one, or press Random, then Change. It keeps its place and its lamps. Shuffle makes other "
+     "with a picture of every design opens; pick another one, or press Random, then Change. It keeps its place and its lamps (a design that is new on this PC takes up to a minute first: the bar at the bottom shows it). Shuffle makes other "
      "vehicles of the whole queue.",
      where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle…", since="next", check=_check_vehicles, order=291)

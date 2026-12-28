@@ -137,6 +137,9 @@ number plates that exist nowhere.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
+**The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
+a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
+
 <img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every design, the choices">
 
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps. **Another at random** changes it at once.
@@ -156,7 +159,8 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 - **In parking bays** – click both ends of a line; the bays lie beside it, square or slanting. Lamps off. What is wider than a bay stays out.
 - **On the quay** – along the back of the real quay (Background & surroundings > The real quay).
 
-Choose which types are among them and how they are painted: as on the road, all white, one colour, or your company's brand kit.
+Choose which types are among them and how they are painted: as on the road, all white, one colour, or your company's brand kit. Vans in such a row have
+four different bodies per design, so you wait for them only once; colours, number plates and dirt differ on each. For another body, change that van.
 
 Each set has its own box in the panel. **Shuffle** makes other vehicles on the same places, each time you press it; what you changed or moved yourself
 stays, and what you deleted stays away. **Settings…** changes the set.

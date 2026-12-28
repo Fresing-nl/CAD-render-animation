@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Vector
 
 from ..core.vehicles import many as M, picture as P, spec as SP
-from . import drive_view as V, hover, ops_vehicles as O, vehicle_pictures as VP, vehicle_sets as S
+from . import drive_view as V, hover, ops_vehicles as O, vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S
 from .ops_parts import _Base, wait_cursor
 
 RUNNING: dict = {"hold": None}
@@ -93,14 +93,18 @@ class Hold:
         self.turned = True
         self.turn = (self.turn + math.radians(degrees)) % (2 * math.pi)
 
-    def put(self, scene):
-        """The click. The caller pushes the undo step."""
+    def what(self) -> tuple:
+        """The click: what ``vehicle_sets.put`` is asked for."""
         O.PAGE["turn"] = self.heading
         sp = {**self.sp, "seed": O._new_seed()}                          # another number plate, another flash
         if SP.get(sp["kind"]).plates:
             from ..core.vehicles import paint
             sp["plate"] = paint.plate_text(sp["seed"])
-        return S.put(scene, sp, *self.place, self.heading, self.at[2], self.ground)
+        return sp, *self.place, self.heading, self.at[2]
+
+    def put(self, scene):
+        """The click where nobody waits (tests)."""
+        return S.put(scene, *self.what())
 
 
 class LineHold(Hold):
@@ -255,14 +259,21 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
         h = self.hold
         if h.frame is None:
             return {"RUNNING_MODAL"}
-        with wait_cursor(context):
-            root = h.put(context.scene)
-            for o in list(context.selected_objects):
-                o.select_set(False)
-            root.select_set(True)
-            context.view_layer.objects.active = root
-        self.report({"INFO"}, f"{root.name} stands there. Change… in {_where()} alters it")
-        return self.end(context, {"FINISHED"})
+        what = h.what()
+
+        def put(op, ctx) -> set:
+            with wait_cursor(ctx):
+                root = S.put(ctx.scene, *what)
+                for o in list(ctx.selected_objects):
+                    o.select_set(False)
+                root.select_set(True)
+                ctx.view_layer.objects.active = root
+            if op is not self:                                           # its shape had to be made first: this operator is over
+                from .ops_panels import undo_step
+                undo_step("Place the vehicle")
+            op.report({"INFO"}, f"{root.name} stands there. Change… in {_where()} alters it")
+            return {"FINISHED"}
+        return self.end(context, vehicle_ahead.when_ready(self, context, [what[0]], put))
 
 
 class FRESING_OT_veh_line(_Modal, bpy.types.Operator):

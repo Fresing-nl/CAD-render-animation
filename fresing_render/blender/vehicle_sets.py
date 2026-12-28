@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 from ..core import vehicles as core
 from ..core.vehicles import many as M, spec as SP
 from ..core.vehicles.page import another                                    # noqa: F401 - used through here
-from . import lamps, vehicles as B
+from . import lamps, vehicle_ahead, vehicles as B
 
 SETS = "fr_vehicle_sets"            # on the scene: {id: {"ask": text, "gone": [places], "said": words}}
 BY = "fr_vehicle_by"                # on a vehicle of a set: [set, place, how it was put there]
@@ -93,6 +93,8 @@ def _meta(root) -> dict:
 def put(scene, sp: dict, x: float, y: float, heading: float = 0.0, z: float | None = None, ground=None, lights: bool = True):
     """A vehicle on the ground at (x, y) – its front axle's middle –, ``z`` = about how high that is. Returns its top object."""
     ground = ground or ground_of(scene)
+    if lights:                                                            # (of many, ``make`` has seen to it)
+        vehicle_ahead.ensure([sp])
     root = B.add(scene, sp, (x, y, 0.0), heading, lights=lights)
     root.matrix_world = stand(ground, feet(sp, _meta(root)), x, y, heading, start_at(ground, x, y, z))
     return root
@@ -154,6 +156,7 @@ def _lights(scene, roots) -> None:
 def change_all(scene, jobs: list) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
     ground, n, words = ground_of(scene), 0, []
+    vehicle_ahead.ensure([sp for _r, sp in jobs])
     for root, sp in jobs:
         try:
             turn_into(scene, root, sp, ground, last=False)
@@ -303,25 +306,35 @@ def _free(ground, p, z: float) -> bool:
     return bool((high - low).max() < .3)
 
 
-def make(scene, a: dict, sid: str = "", progress=None) -> tuple:
-    """Put a set of vehicles in the scene, or (``sid``) make that set anew from other wishes: what was changed by hand stays as it is, what
-    was deleted stays away as long as the wishes are only shuffled. Returns (set, how many it has, words). ``progress(0 … 1)``."""
+def plan(scene, a: dict, sid: str = "") -> dict:
+    """Which vehicles a set gets and where, before anything changes: for ``make``, and to know whose shapes are still to be made."""
     bpy.context.view_layer.update()
     why = why_not(scene, a["way"]) or M.nothing(a)
     if why:
         raise ValueError(why)
-    every, all_sets = B.vehicles(scene), sets(scene)
-    old = all_sets.get(sid)
-    mine = [o for o in every if old is not None and by(o)[0] == sid]
-    kept = {by(o)[1]: o for o in mine if by_hand(o)}
+    old = sets(scene).get(sid)
+    mine = {o: by(o)[1] for o in B.vehicles(scene) if old is not None and by(o)[0] == sid}
+    kept = {i for o, i in mine.items() if by_hand(o)}
     was = M.read(old["ask"]) if old else None
     gone = set()
     if was is not None and {**was, "seed": 0} == {**a, "seed": 0}:
-        gone = (set(old.get("gone", ())) | set(old.get("put", ()))) - {by(o)[1] for o in mine} | set(old.get("gone", ()))
-    B.remove(scene, *[o for o in mine if by(o)[1] not in kept])
-    ground = ground_of(scene)
-    busy = [q for q in (_outline(o) for o in B.vehicles(scene)) if q is not None]
+        gone = (set(old.get("gone", ())) | set(old.get("put", ()))) - set(mine.values()) | set(old.get("gone", ()))
+    busy = [q for q in (_outline(o) for o in B.vehicles(scene) if o not in mine or mine[o] in kept) if q is not None]
     puts, words = M.plan(a, _ways(scene, a), busy, {*kept, *gone})
+    return {"a": a, "sid": sid, "puts": puts, "words": words, "kept": kept, "gone": gone}
+
+
+def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = None) -> tuple:
+    """Put a set of vehicles in the scene, or (``sid``) make that set anew from other wishes: what was changed by hand stays as it is, what
+    was deleted stays away as long as the wishes are only shuffled. Returns (set, how many it has, words). ``progress(0 … 1)``; ``planned``: what
+    ``plan`` said just now."""
+    if planned is None:
+        planned = plan(scene, a, sid)
+        vehicle_ahead.ensure([p.spec for p in planned["puts"]])
+    puts, words, kept, gone = planned["puts"], list(planned["words"]), planned["kept"], planned["gone"]
+    all_sets = sets(scene)
+    B.remove(scene, *[o for o in B.vehicles(scene) if sid in all_sets and by(o)[0] == sid and by(o)[1] not in kept])
+    ground = ground_of(scene)
     if not sid:
         sid = next(f"v{i}" for i in range(1, 10000) if f"v{i}" not in all_sets)
     done, new, blocked = [], [], 0
@@ -354,10 +367,15 @@ def make(scene, a: dict, sid: str = "", progress=None) -> tuple:
     return sid, n, words
 
 
+def next_draw(scene, sid: str) -> dict:
+    """The wishes of a set with the next number."""
+    a = M.read(sets(scene)[sid]["ask"])
+    return {**a, "seed": a["seed"] + 1}
+
+
 def shuffle(scene, sid: str, progress=None) -> tuple:
     """Other vehicles, standing a little differently: the next number."""
-    a = M.read(sets(scene)[sid]["ask"])
-    return make(scene, {**a, "seed": a["seed"] + 1}, sid, progress)
+    return make(scene, next_draw(scene, sid), sid, progress)
 
 
 def wishes(scene, sid: str) -> dict | None:
@@ -422,6 +440,16 @@ def quay_has_cars(scene) -> bool:
     return root is not None and scene.fresing.quay_cars and scene.fresing.env_things > 0 and _spots(root) != []
 
 
+def quay_draws(scene, seed: int = 1) -> list:
+    """[(place, the vehicle for it or None)] of the quay's plain vehicles."""
+    have, out = M.groups(), []
+    for i, (x, y, turn, what) in enumerate(_spots(_quay_root(scene)) or []):
+        first = {"flatbed": ("truck",), "forklift": ("machine", "van"), "pickup": ("van", "car")}.get(what, ("van", "truck"))
+        only = [g for g in first if g in have] or [g for g in have if g != "trailer"]
+        out.append(((x, y, turn), M.draw(M.ask(seed=seed, only=tuple(only)), i, M.PARKED, lambda z: z.length <= 9.0)))
+    return out
+
+
 def swap_quay(scene, seed: int = 1) -> tuple:
     """The quay's plain vehicles become vehicles of this app, on their places. Returns (how many, words)."""
     from . import world
@@ -432,14 +460,11 @@ def swap_quay(scene, seed: int = 1) -> tuple:
         raise ValueError(M.nothing(a))
     scene.fresing.quay_cars = False                                    # (its update makes the quay again, with live updates off this does)
     world.apply(scene, scene.fresing)
-    spots = _spots(_quay_root(scene)) or []
+    spots = quay_draws(scene, seed)
+    vehicle_ahead.ensure([sp for _p, sp in spots if sp is not None])
     ground, n, new = ground_of(scene), 0, []
     busy = [q for q in (_outline(o) for o in B.vehicles(scene)) if q is not None]
-    have = M.groups()
-    for i, (x, y, turn, what) in enumerate(spots):
-        first = {"flatbed": ("truck",), "forklift": ("machine", "van"), "pickup": ("van", "car")}.get(what, ("van", "truck"))
-        only = [g for g in first if g in have] or [g for g in have if g != "trailer"]
-        sp = M.draw(M.ask(seed=seed, only=tuple(only)), i, M.PARKED, lambda z: z.length <= 9.0)
+    for i, ((x, y, turn), sp) in enumerate(spots):
         if sp is None:
             continue
         size = SP.design_of(sp).size(sp)

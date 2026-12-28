@@ -7,7 +7,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_vehicles).
 
 META = {
     "key": "vehiclespage",
-    "checks": 19,
+    "checks": 21,
     "run": "app",
     "about": ("Real app: vehicles – the page with a picture of every design, Random, placed with a click, turned with R, changed in place, "
               "deleted, a queue by two clicks, Shuffle, one Ctrl+Z each, the Client view (ui_test_vehicles_page.py)"),
@@ -205,11 +205,12 @@ def s_pictures():
 def s_random():
     grab("1_page.png")
     p = O().page()
-    was = dict(p.sp)
+    was, group = dict(p.sp), p.group
     for _ in range(3):
         bpy.ops.fresing.veh_random()
-    check("Random makes another one of the same type", p.sp != was and p.group == "trailer", p.sp["design"])
+    check("Random makes another one of the same type", p.sp != was and p.group == group, p.sp["design"])
     check("nothing is in the project yet", not cars())
+    bpy.ops.fresing.veh_pick(design="truck_town")                          # (a cab takes a while the first time: only two of them here)
     return 3.0
 
 
@@ -249,7 +250,7 @@ def s_click():
 
 @step
 def s_down():
-    if ui_wait.more("the vehicle put down", lambda: H() is None and cars(), end=60.0):
+    if ui_wait.more("the vehicle put down", lambda: H() is None and cars(), end=150.0):
         return "again"
     c = cars()
     check("the click puts it there, selected", len(c) == 1 and O().selected(bpy.context) == c and mod("blender.vehicles").spec(c[0])["design"] == S["design"])
@@ -293,7 +294,8 @@ def s_changed():
         return "again"
     p = O().page()
     check("Change… opens the page with this vehicle's choices", p.change == [cars()[0].name] and p.sp["design"] == S["design"], str(p.change))
-    other = next(d.id for d in PG.designs(p.group) if d.id != S["design"])
+    other = "truck_site"
+    assert other in [d.id for d in PG.designs(p.group)]
     bpy.ops.fresing.veh_pick(design=other)
     press("fresing.veh_page")
     S["other"] = other
@@ -303,7 +305,7 @@ def s_changed():
 @step
 def s_changed_there():
     B = mod("blender.vehicles")
-    if ui_wait.more("the vehicle changed", lambda: B.spec(cars()[0])["design"] == S["other"], end=60.0):
+    if ui_wait.more("the vehicle changed", lambda: B.spec(cars()[0])["design"] == S["other"], end=150.0):
         return "again"
     at = cars()[0].matrix_world.translation
     check("Change… makes it another design on the same place", len(cars()) == 1 and math.dist(at, S["place"]) < 0.05, f"{tuple(at)} {S['place']}")
@@ -317,6 +319,42 @@ def s_change_undone():
     if ui_wait.more("the change undone", lambda: cars() and B.spec(cars()[0])["design"] == S["design"]):
         return "again"
     check("one Ctrl+Z brings the old one back", len(cars()) == 1)
+    c = cars()[0]
+    c.select_set(True)
+    bpy.context.view_layer.objects.active = c
+    with override():
+        bpy.ops.fresing.veh_page("INVOKE_DEFAULT", change=True)
+    return 1.0
+
+
+@step
+def s_stop_page():
+    if ui_wait.more("the page once more", lambda: bool(windows("fresing.veh_page"))):
+        return "again"
+    bpy.ops.fresing.veh_pick(design="truck_electric")
+    press("fresing.veh_page")
+    return 1.0
+
+
+def making():
+    return any(o.bl_idname == "FRESING_OT_veh_shapes" for w in bpy.context.window_manager.windows for o in w.modal_operators)
+
+
+@step
+def s_making():
+    if ui_wait.more("the shapes being made", making):
+        return "again"
+    check("a shape that is new on this PC is made beside the app", mod("blender.vehicle_ahead").S["job"] is not None)
+    key("ESC")
+    return 0.8
+
+
+@step
+def s_stopped():
+    B = mod("blender.vehicles")
+    if ui_wait.more("the making stopped", lambda: not making()):
+        return "again"
+    check("Esc stops it and nothing has changed", mod("blender.vehicle_ahead").S["job"] is None and B.spec(cars()[0])["design"] == S["design"])
     cars()[0].select_set(True)
     move(px((2, 9, 0)))
     key("X", "x")
@@ -329,7 +367,7 @@ def s_deleted():
         return "again"
     check("X removes a selected vehicle", not cars())
     with override():
-        bpy.ops.fresing.veh_many("INVOKE_DEFAULT")
+        bpy.ops.fresing.veh_many("INVOKE_DEFAULT", only={"trailer"})
     return 2.0
 
 

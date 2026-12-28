@@ -14,6 +14,7 @@ import numpy as np
 
 from ..core import lifting_pictures as LP
 from ..core.vehicles import picture as P, spec as SP
+from . import vehicle_ahead
 
 FOLDER: list = [None]                      # tests: another folder, "" = kept in memory only
 _LOCK = threading.Condition()
@@ -39,8 +40,8 @@ def _disk(k: str, base: str) -> np.ndarray | None:
         return None
 
 
-def make(sp: dict, base: str) -> np.ndarray:
-    """The picture, made now or taken from the disk (any thread)."""
+def make(sp: dict, base: str, shapes: str = "") -> np.ndarray:
+    """The picture, made now or taken from the disk (any thread). ``shapes``: the folder of the vehicles' own shapes."""
     k = P.key(sp)
     img = _disk(k, base) if base else None
     if img is not None:
@@ -48,7 +49,8 @@ def make(sp: dict, base: str) -> np.ndarray:
     key = SP.shape_key(sp)
     a = S["shapes"].get(key)
     if a is None:
-        a = P.shape(sp)
+        vehicle_ahead.ensure([sp], ("light",), shapes, stop=lambda: S["stop"])
+        a = P.shape(sp, shapes)
         S["shapes"][key] = a
         while len(S["shapes"]) > SHAPES:
             S["shapes"].pop(next(iter(S["shapes"])))
@@ -66,6 +68,10 @@ def make(sp: dict, base: str) -> np.ndarray:
 
 
 def _warm(sp: dict, base: str) -> None:
+    vehicle_ahead.ensure([sp], base=base, stop=lambda: S["stop"] or bool(S["todo"]))      # (a picture that is asked for goes before)
+    if S["stop"] or S["todo"]:
+        S["warmed"].discard(SP.shape_key(sp))
+        return
     from ..core.vehicles import assembly, bake
     d = SP.design_of(sp)
     if d.frame is None:
@@ -93,8 +99,8 @@ def _run() -> None:
             if job is None:
                 _warm(*warm)
             else:
-                k, sp, base, _live = job
-                S["mem"][k] = make(sp, base)
+                k, sp, base, _live, shapes = job
+                S["mem"][k] = make(sp, base, shapes)
         except Exception as exc:  # noqa: BLE001 - its name stays without a picture
             print(f"Fresing Render: no picture of a vehicle: {exc}")
             if job is not None:
@@ -132,7 +138,7 @@ def ask(sp: dict, live: bool = False) -> str:
             S["todo"] = [j for j in S["todo"] if not j[3]]
         have = next((j for j in S["todo"] if j[0] == k), None)
         if have is None and S["busy"] != k:
-            S["todo"].insert(0 if live else len(S["todo"]), (k, dict(sp), base, live))
+            S["todo"].insert(0 if live else len(S["todo"]), (k, dict(sp), base, live, vehicle_ahead.folder()))
         _start()
         _LOCK.notify_all()
     return k

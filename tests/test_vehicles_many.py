@@ -74,7 +74,7 @@ def test_the_page_draws_every_field_of_every_kind():
         names = [f.id for _h, fs in PG.groups_of(sp) for f in fs]
         assert len(names) == len(set(names)) == len(V.fields(sp))
         for f in V.fields(sp):
-            assert isinstance(PG.said_of(sp, f.id), str) and f.sort in ("one", "number", "several")
+            assert isinstance(PG.said_of(sp, f.id), str) and f.sort in ("one", "number", "several", "carried")
 
 
 def test_locks_hold_and_random_fits():

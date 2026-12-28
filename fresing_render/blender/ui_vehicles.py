@@ -80,7 +80,7 @@ def field_row(layout, sp: dict, f) -> None:
     elif f.sort == "one":
         _one(row, f.id, f, SP.value(sp, f.id), lambda o: SP.why_not(sp, f.id, o))
     else:
-        row.label(text="This version cannot show this")
+        row.label(text=PG.said_of(sp, f.id))
     lock_button(row, f.id)
 
 

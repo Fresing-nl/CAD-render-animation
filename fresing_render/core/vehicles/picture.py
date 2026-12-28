@@ -1,6 +1,6 @@
 """A small picture of a vehicle for the page where one chooses (task 0836g; no Blender): its light shape with its paint, drawn with NumPy.
 
-``shape(sp)`` makes the arrays (0.1 – 3 s; the same for every colour), ``draw(arrays, sp, size)`` the picture (0.2 – 0.5 s) as float RGBA, rows
+``shape(sp)`` makes the arrays (0.1 – 3 s, a new cab or van body 10 – 15 s once; the same for every colour), ``draw(arrays, sp, size)`` the picture (0.2 – 0.5 s) as float RGBA, rows
 bottom to top. ``key(sp)`` = what the picture depends on: a design's better shape, other choices or another colour are another picture.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ import numpy as np
 from .. import lifting_pictures as LP
 from . import bake, looks, paint, spec
 
-VERSION = 1                        # raise it when the drawing itself changes: the kept pictures are made again
+VERSION = 2                        # raise it when the drawing itself changes: the kept pictures are made again
 SIZE = 224
 VIEW = (38.0, -14.0)               # a three-quarter view of the front, from a little above
 GLASS, DARK = (.16, .20, .22), (.10, .10, .11)
@@ -26,10 +26,31 @@ def key(sp: dict) -> str:
     return hashlib.sha256(t.encode()).hexdigest()[:24]
 
 
-def shape(sp: dict) -> dict:
+def shape(sp: dict, folder: str = "") -> dict:
+    """``folder``: where the vehicles' shapes are kept – the picture uses the ones the vehicle itself will stand there with."""
+    d = spec.design_of(sp)
+    if d.frame is not None:
+        return _put_together(d, sp, folder)
     m = bake.model(sp, "light")
     a, _names = bake._arrays(m.parts, m, {})
     return {k: a[k] for k in ("V", "T", "mat", "zone")}
+
+
+def _put_together(d, sp: dict, folder: str) -> dict:
+    near, far = d.frame.limits
+    out, n = {k: [] for k in ("V", "T", "mat", "zone")}, 0
+    for p in d.frame.drawn(sp, False).pieces():
+        levels = ("light",) if p.kind == "cab" else ("near", "light")
+        a = bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels).get("light")
+        if a is None:
+            continue
+        M = np.asarray(p.matrix, float)
+        out["V"].append(a["V"] @ M[:3, :3].T + M[:3, 3])
+        out["T"].append((a["T"][:, ::-1] if np.linalg.det(M[:3, :3]) < 0 else a["T"]) + n)
+        out["mat"].append(a["mat"])
+        out["zone"].append(a["zone"])
+        n += len(a["V"])
+    return {k: np.concatenate(v) for k, v in out.items()}
 
 
 def _srgb(c) -> tuple:

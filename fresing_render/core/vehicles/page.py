@@ -49,6 +49,8 @@ def said_of(sp: dict, name: str) -> str:
         return label(f, v)
     if f.sort == "number":
         return "" if v is None else number(f, v)
+    if f.sort != "several":                                       # (what stands on a wagon, 0911: only said here)
+        return ", ".join(str(e.get("model") or "a vehicle") for e in v or ()) or "nothing"
     got = [o.label for _i, _own, o in entries(sp, name) if o is not None]
     return ", ".join(got) if got else "nothing"
 

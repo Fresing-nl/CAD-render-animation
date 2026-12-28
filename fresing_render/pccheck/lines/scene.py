@@ -4369,9 +4369,9 @@ def scene_vehicles(ctx):
     _update()
     O.test_camera(scene, "Vehicles")                                    # after the size: a new shape of the picture moves a camera
     _cpu_still(ctx, scene, "vehicles", "Vehicles of the app (processor, draft)", False)
-    groups = S.wishes(scene, got["set"])["only"]
+    design = S.wishes(scene, got["set"])["design"]
     t0 = time.perf_counter()
-    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=3, number=60, only=groups, line=((-1200.0, 60.0), (0.0, 60.0))))
+    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=3, number=60, design=design, line=((-1200.0, 60.0), (0.0, 60.0))))
     ctx.metric("vehicles.60_more", time.perf_counter() - t0, "s")
     _check(n == 60, f"{n} of 60 vehicles were put there")
     all_ = len(B.vehicles(scene))

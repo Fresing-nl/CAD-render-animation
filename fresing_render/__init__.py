@@ -631,7 +631,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
-    from .blender import ops_vehicles, vehicle_hold
+    from .blender import ops_vehicles, vehicle_ahead, vehicle_hold
+    vehicle_ahead.unregister()
     vehicle_hold.unregister()                # task 0836g
     ops_vehicles.unregister()
     from .blender import soil

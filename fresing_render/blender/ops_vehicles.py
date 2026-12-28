@@ -15,7 +15,7 @@ from ..core import ral
 from ..core import vehicles as core
 from ..core.vehicles import many as M, page as PG, paint, spec as SP
 from ..core.words import plural
-from . import vehicle_pictures as VP, vehicle_sets as S, vehicles as B
+from . import vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S, vehicles as B
 from .ops_parts import _quiet_scene, wait_cursor
 
 PAGE: dict = {"page": None, "many": ""}
@@ -245,16 +245,23 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         jobs, words = [], []
         for i, r in enumerate(roots):
             try:
-                jobs.append((r, PG.another(p.sp, _new_seed(), p.locks) if self.each and len(roots) > 1 else p.for_vehicle(B.spec(r))))
+                jobs.append((r, _another(p.sp, p.locks, True) if self.each and len(roots) > 1 else p.for_vehicle(B.spec(r))))
             except ValueError as exc:
                 words.append(f"{r.name}: {exc}")
         return _changed(self, context, jobs, words)
 
 
 def _changed(op, context, jobs, words) -> set:
+    names = [(r.name, sp) for r, sp in jobs]
+    return vehicle_ahead.when_ready(op, context, [sp for _n, sp in names], lambda o, c: _change_now(o, c, names, words), plural(len(names), "vehicle"))
+
+
+def _change_now(op, context, names, words) -> set:
+    """``names`` = [(a vehicle's name, its new spec)]: time may have gone by since the button."""
+    jobs = [(r, sp) for r, sp in ((context.scene.objects.get(n), sp) for n, sp in names) if r is not None and B.is_vehicle(r)]
     with wait_cursor(context):
         n, more = S.change_all(context.scene, jobs)
-    words += more
+    words = words + more
     if not n:
         op.report({"ERROR"}, words[0] if words else "Nothing changed")
         return {"CANCELLED"}
@@ -465,6 +472,13 @@ class _Selected(_Base):
         return not why
 
 
+def _another(sp: dict, locks, several: bool) -> dict:
+    """One at random in its place; of several, vans take the few bodies that ``many`` has (each new one takes a while)."""
+    seed = _new_seed()
+    new = PG.another(sp, seed, locks)
+    return M.few(new, seed) if several and set(locks) <= {"group", "design"} else new
+
+
 class FRESING_OT_veh_another(_Selected, bpy.types.Operator):
     """Another vehicle of the same type at random in the place of each selected one. What is locked on the page (Change…) stays; place,
     direction and lamps too"""
@@ -475,12 +489,13 @@ class FRESING_OT_veh_another(_Selected, bpy.types.Operator):
     def execute(self, context):
         locks = page().locks if page() is not None else {"group"}
         jobs, words = [], []
-        for r in selected(context):
+        rows = selected(context)
+        for r in rows:
             sp = B.spec(r)
             if SP.design_of(sp) is None:
                 words.append(f"{r.name}: {SP.problems(sp)[0]}")
                 continue
-            jobs.append((r, PG.another(sp, _new_seed(), locks)))
+            jobs.append((r, _another(sp, locks, len(rows) > 1)))
         return _changed(self, context, jobs, words)
 
 
@@ -542,16 +557,24 @@ class FRESING_OT_veh_swap_quay(_Base, bpy.types.Operator):
     you can click, change and remove each one"""
     bl_idname = "fresing.veh_swap_quay"
     bl_label = "Change the quay's plain vehicles"
-    bl_options = {"UNDO"}
+    bl_options = set()                                                   # its undo step comes when they stand there
 
     def execute(self, context):
+        seed = _new_seed()
+        specs = [sp for _p, sp in S.quay_draws(context.scene, seed) if sp is not None] if S.quay_has_cars(context.scene) else []
+        return vehicle_ahead.when_ready(self, context, specs, lambda o, c: self.swap(o, c, seed), plural(len(specs), "vehicle"))
+
+    @staticmethod
+    def swap(op, context, seed: int) -> set:
         try:
             with wait_cursor(context):
-                n, words = S.swap_quay(context.scene, _new_seed())
+                n, words = S.swap_quay(context.scene, seed)
         except ValueError as exc:
-            self.report({"WARNING"}, str(exc))
+            op.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
-        self.report({"INFO"}, f"{plural(n, 'vehicle')} on the quay changed" + (f". {words[0]}" if words else ""))
+        from .ops_panels import undo_step
+        undo_step("Change the quay's vehicles")
+        op.report({"INFO"}, f"{plural(n, 'vehicle')} on the quay changed" + (f". {words[0]}" if words else ""))
         return {"FINISHED"}
 
 
@@ -674,13 +697,28 @@ class FRESING_OT_veh_many(_Base, bpy.types.Operator):
 
 
 def put_many(op, context, a: dict, sid: str = "", shuffle: bool = False) -> set:
-    """Make or make anew a set with the waiting cursor and one undo step."""
+    """Make or make anew a set with the waiting cursor and one undo step; shapes that are new on this PC are made first."""
+    try:
+        with wait_cursor(context):
+            a = S.next_draw(context.scene, sid) if shuffle else a
+            planned = S.plan(context.scene, a, sid)
+    except ValueError as exc:
+        op.report({"ERROR"}, str(exc))
+        return {"CANCELLED"}
+    specs = [p.spec for p in planned["puts"]]
+    now = not vehicle_ahead.ahead.missing(specs, vehicle_ahead.folder())
+    return vehicle_ahead.when_ready(op, context, specs, lambda o, c: _put_now(o, c, a, sid, shuffle, planned if now else None), plural(len(specs), "vehicle"))
+
+
+def _put_now(op, context, a: dict, sid: str, shuffle: bool, planned) -> set:
+    if sid and S.wishes(context.scene, sid) is None:                       # (undone or removed while its shapes were made)
+        return {"CANCELLED"}
     wm = context.window_manager
     t0 = time.perf_counter()
     wm.progress_begin(0, 100)
     try:
         go = lambda u: wm.progress_update(int(100 * u))                              # noqa: E731
-        sid, n, words = S.shuffle(context.scene, sid, go) if shuffle else S.make(context.scene, a, sid, go)
+        sid, n, words = S.make(context.scene, a, sid, go, planned)
     except ValueError as exc:
         op.report({"ERROR"}, str(exc))
         return {"CANCELLED"}
@@ -744,11 +782,10 @@ class FRESING_OT_veh_set_remove(_Set, bpy.types.Operator):
 
 def set_up_test(scene) -> dict:
     """The tour's and the PC check's vehicles: a queue on a level floor, one of them made another by hand, and one put down alone."""
-    groups = tuple(g for g in M.groups() if g != "trailer") or ("trailer",)
-    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=7, number=4, only=groups, line=((-60.0, -14.0), (6.0, -14.0))))
+    d = SP.design("truck_town")                                          # (one cab for all of them: it is there after about 15 s, once per PC)
+    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=7, number=4, design=d.id, line=((-60.0, -14.0), (6.0, -14.0))))
     one = S.members(scene, sid)[0]
-    S.change_all(scene, [(one, PG.another(B.spec(one), 11, {"group"}))])
-    d = PG.designs(groups[0])[0]
+    S.change_all(scene, [(one, PG.another(B.spec(one), 11, {"design"}))])
     alone = S.put(scene, {**PG.sample(d), "state": "HAZARD"}, 4.0, 14.0, 0.4)
     return {"set": sid, "n": n, "changed": one.name, "alone": alone.name}
 

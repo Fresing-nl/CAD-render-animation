@@ -545,4 +545,4 @@ SLOTS = (
 # sizes: tasks/0887/REF-vans.md, type 5; empty weights are estimates
 MODULE = VanType("electric", "Electric van", make, seam=seam, waist=lambda v: 1.17, steps=(Step("l1", 2.989, 4.712), Step("l2", 3.238, 4.962)), roofs={"low": Roof(1.940, .10)}, forms={"closed": 7, "crew": 1, "glazed": 4},
                  rears=("gate", "doors", "glass"), drives=("rear", "four"), powers=("battery",), tyre=(.343, .215, .2163), track=(.80, .80), rims=("aero",), gross={"rear": 3.0, "four": 3.0}, kerb=1.80, battery=.35, usual={"length": "l1"},
-                 colour="RAL 6027", often=1.5, about="An electric van, two lengths", slots=SLOTS)
+                 colour="RAL 6027", often=1.5, offered=True, about="An electric van, two lengths", slots=SLOTS)

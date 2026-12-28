@@ -15,13 +15,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import spec
+from . import paint, spec
 
 WAYS = {"ROAD": "Along a road", "QUEUE": "Queue at a gate", "BAYS": "In parking bays", "QUAY": "On the quay"}
 MOST = 500
 HEAVY = ("truck", "trailer", "machine")
 ROOM = .25                         # m between two vehicles beside each other at the least
 TRIES = 24
+FEW = 4                            # bodies of one type of van among many: each takes up to half a minute, once per PC; colours, plates and dirt differ
 # metres; ``only``: the groups of vehicles, () = all there are but loose trailers
 DEFAULTS = {"way": "ROAD", "seed": 1, "number": 10, "gap": 40.0, "filled": .8, "bay": 3.5, "angle": 90.0, "other_side": False,
             "only": (), "design": "", "scheme": "", "colour": "", "kit": "", "dirt": None, "line": (), "z": 0.0, "deep": 18.0, "road": ""}
@@ -89,12 +90,27 @@ def _hold(a: dict, only=None) -> dict:
     return h
 
 
+def few(sp: dict, seed: int, hold: dict | None = None) -> dict:
+    """The same van with one of the few bodies its type has among many (each body has a shape of its own that takes long; a truck's cab has not)."""
+    d = spec.design_of(sp)
+    if d.frame is None or spec.get(sp["kind"]).group != "van":
+        return sp
+
+    def held(n):
+        v = (hold or {}).get(n)
+        return None if v is None else tuple(v) if isinstance(v, (list, tuple, set)) else (v,)
+    out = spec.random_spec(1000 + int(spec.draw(seed, "body") * FEW), {"design": d.id})
+    out.update({k: sp[k] for k in ("seed", "plate", "dirt", "state") if k in sp})
+    out["paint"] = paint.random_paint(seed, out, held("scheme"), held("colours"), held("kit"))
+    return out
+
+
 def draw(a: dict, i: int, state: str, fits=None, only=None):
     """The vehicle of place ``i``; ``fits(size)`` says whether it may stand there: the next number is tried when not. None = none does."""
     hold = _hold(a, only)
     for t in range(TRIES):
         seed = int(spec.draw(a["seed"], "place", i, t) * 2 ** 31)
-        sp = spec.random_spec(seed, hold)                              # (ValueError: nothing is held that there is)
+        sp = few(spec.random_spec(seed, hold), seed, hold)             # (ValueError: nothing is held that there is)
         if fits is None or fits(spec.design_of(sp).size(sp)):
             sp["state"] = state
             return sp
