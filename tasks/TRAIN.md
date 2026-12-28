@@ -14,7 +14,7 @@ task 0861c · claude/task-0861c-cad-render-oxwfc4 · e93f05c57b5f754c6f510b6f27e
 
 ## On the train
 
-train 0.2.697 · train/0.2.697 · 551e4a6ca3436b385d9b6151bd2a6e2545b317ff · tasks 0656a, 0884c · started 28 Dec 13:01
+train 0.2.697 · train/0.2.697 · 551e4a6ca3436b385d9b6151bd2a6e2545b317ff · tasks 0656a, 0884c · started 28 Dec 13:01 · re-runs 1
 task 0656a · claude/focused-cori-du3a6v · 54707aafc64fb99e1fabffc9044c9761b50f3e6a · run 52287659082 · queued 28 Dec 00:11
 task 0884c · claude/peaceful-planck-8spftk · 9617dbd1df5d4f7c453fc6f41b35ab823990019d · run 52178387716 · queued 27 Dec 23:32
 
