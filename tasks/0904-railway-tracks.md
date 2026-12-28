@@ -154,6 +154,28 @@ Every kind of p's part 2 in b's look: tapered blades that lie against the rail, 
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** read `tasks/0904/RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 2. He wants **all** kinds, and does not know the names: every kind gets a plain name, one sentence "what it is for" and a picture, for 0904c's page. Tracks cannot be drawn in the app yet (0904c): make shapes, joints and
 the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over note `tasks/0904/POINTS-API.md`. Beside you runs 0904f (masts over turnouts are his).
 
+**Report (28 Dec 2026).** Built; the pictures and the clip wait for his OK: `tasks/0904_page/d/index.html`. How the next tasks use it:
+`tasks/0904/POINTS-API.md`. Nothing to see in the app yet (0904c makes the page), so no version, guide, tour stop or PC-check line.
+
+- **Kinds:** 16, each with a plain name, a sentence what it is for and a picture (`core/rail_kinds.py`): turnout, fast turnout (its point moves too), wye, three-way,
+  crossover, scissors crossover, crossing, single and double slip, tram turnout, two tracks slid into each other, turntable, traverser, derailer, expansion joint,
+  buffer stop (six sorts). They stand for all rows of `rail_types.POINTS`. **Left out:** a turnout where two gauges part (very rare; `RT.LATER`).
+- **Drawn:** blades that lie against the rail, frogs, check rails, plates, long sleepers, rods in a hollow of the stones, machine, hand lever with its weight, lantern, heating;
+  stones between it all; the street's paving with its grooves; the pit of a turntable, also dug in the terrain.
+- **They move:** a value from 0 to 1 per drive (a turntable an angle, a traverser metres), keyed on the time line, or one of the app's own joints (0 – 100 %), or
+  set by itself for a train's trip (`ride_keys`, from 0905's drive). No Python while it plays or renders. What stands on a bridge moves with it.
+- **Tested:** a calculated wheel rolls over every kind, straight and bent, both ways: no flange touches, no gap is too wide; a blade set wrong is noticed. No sleeper in
+  another, every thing a closed body, the choices, the joint, keys, undo and loading. Eight rounds, 1,000 random steps with undo, in the real Blender: no fault, no crash. (One earlier round, on the unfinished code, stopped once in `set_points` with "no tracks" while things still stood there; it never came back and its cause was not found.)
+- **Measured** (4-core web machine, no graphics card, beside 25,000 objects): one turnout 0.2 s, a scissors crossover 1 s, a net with 68 turnouts and crossings on 18 km
+  27 s, once (11 s of it the drawing; it was over 100 s before `Line.locate` was made quicker). A frame when one ordinary part moves 71 – 84 ms, one turnout going over 92 ms, 60 of them 94 ms.
+- **Changed in others' files:** 0904a's `rail_types`, `rail_points`, `rail_net` (moving frog, expansion joint, gauntlet track), `rail_bed` (pit, ground under paving), `rail_line` (`locate`
+  quicker, the same numbers); 0904b's `rail_track`, `rails.py`.
+- **Not there:** a big net is laid again as a whole after every change of one turnout (11 s for 68; 0904c will notice it while drawing). Small dents in the stones where a turnout begins.
+- **Not done:** no photo of a real turnout was laid beside the pictures; he judges by eye. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first had one red test, `test_rail_shapes`: it counted the sleepers that lie in a turnout's stones as missing; the test was wrong, not the drawing. The second (8fa0bb32a, with that test corrected): waiting for free machines when this was written.
+- **His page** is also at https://claude.ai/artifact/64jv8W2VHtHT8oSLphNrWN (only he can open it).
+
 # 0904e – Level crossings
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for c, d, and 0629e on `main`
