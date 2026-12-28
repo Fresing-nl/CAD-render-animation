@@ -131,7 +131,15 @@ a section deleted while its start was dragged; a pit at the wrong end or in the 
 **Also changed in others' files:** `core/land_lay.py` (that fault; Build faster for cables side by side), `core/surf.py` (the water under dry land lies at sea level: it
 showed as pale patches on the beach), `blender/soil.py` (`AFTER`, `CHANGED`).
 
+**On main 0.2.699** (28 Dec, with 0861c and 0874): main merged in, eight files with conflicts, all of them lists or two additions side by side; the
+three places in the function list moved behind main's new entries. The 300 m film builds as before (1,599 pictures, 64 s, 85 s Build with the
+tests running beside it). Seven moments of the clip rendered again: the same pictures, only single points along edges differ, so the clip stands.
+The guide's panel picture made again: identical.
+
+**Runs and model:** one `[full run]` started 28 Dec on `cce04e986`, its result is still open. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
+
 **Left open:**
+- 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
 - At a turn on the spot the cables bend to about half a metre, mostly under the ground; Build says it. The run does not make a loop there.
 - Small dark ovals stay in the track prints at the farm road.
 - Not tried: a hilly terrain, a pit where the line starts with the whole film built, Windows, the graphics card.
