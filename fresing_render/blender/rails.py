@@ -650,6 +650,7 @@ def remove(scene) -> None:
         MT.update(scene)
     coll = collection(scene)
     if coll is not None:
+        RP.let_go(scene)
         MT._remove_objects(list(coll.objects))
         bpy.data.collections.remove(coll)
         _drop_shapes()

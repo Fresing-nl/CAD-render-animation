@@ -24,6 +24,7 @@ SET = "fr_rail_set"               # … and as the net said last: only a change 
 GROUP = "FR rail moves"
 GROUP_VERSION = 1
 GO, PIN, TURN = "fr_ra_go", "fr_ra_pin", "fr_ra_about"
+ROUND = 6.4                       # rad a turntable may turn on past its first and last track
 FULL = 0.1                        # m of a turnout's joint from one side to the other: 100 mm = 100 %
 
 
@@ -91,7 +92,7 @@ def _path(m) -> str:
 def _drive(owner, path: str, index: int, ob, prop: str, scale: float = 1.0, more: float = 0.0) -> None:
     """``path`` of ``owner`` = ``prop`` of ``ob`` * ``scale`` + ``more``. No Python, no expression: works with scripts off."""
     ad = owner.animation_data
-    fc = (ad.drivers.find(path, index=max(index, 0)) or ad.drivers.find(path)) if ad is not None else None
+    fc = (ad.drivers.find(path, index=index) if index >= 0 else ad.drivers.find(path)) if ad is not None else None
     if fc is None:
         fc = owner.driver_add(path, index) if index >= 0 else owner.driver_add(path)
     d = fc.driver
@@ -162,7 +163,7 @@ def update(scene, coll, w, moving: dict, looks, new: bool) -> tuple:
             ob[rails.KEY] = d
             n += 1
         rails._dress(ob, looks(w.tracks[q["track"]]))
-        _bridge(scene, ob, node, q, w, new) if q.get("bridge") else _blades(ob, node, drive, q, w, new)
+        _bridge(scene, ob, node, q, w, new) if q.get("bridge") else _blades(scene, ob, node, drive, q, w, new)
     if new:
         gone = [ob for t, ob in have.items() if t not in keep]
         if gone:
@@ -182,7 +183,7 @@ def _as_the_net(ob, value: float) -> None:
         _write(ob, value)
 
 
-def _blades(ob, node, drive, q, w, new) -> None:
+def _blades(scene, ob, node, drive, q, w, new) -> None:
     at = tuple(float(v) for v in q["at"])
     if tuple(ob.location) != tuple(np.float32(at)):
         ob.location = at
@@ -193,7 +194,7 @@ def _blades(ob, node, drive, q, w, new) -> None:
             m = ob.modifiers.new(GROUP, "NODES")
             m.node_group = group()
             _slide(ob, 0.0, 1.0)
-            _drive(ob, _path(m), -1, ob, AT)
+            _lead(scene, ob)
 
 
 def _bridge(scene, ob, node, q, w, new) -> None:
@@ -201,32 +202,33 @@ def _bridge(scene, ob, node, q, w, new) -> None:
     ob["fr_rail_bridge"] = q["bridge"]
     if list(ob.get("fr_rail_where", ())) != where:
         ob["fr_rail_where"] = where
-        _slide(ob, min(where) - (3.2 if q["bridge"] == "table" else 0.0), max(where) + (3.2 if q["bridge"] == "table" else 0.0))
-    M = _bridge_matrix(q)
-    j = joint_of(scene, ob)
-    if j is not None:
-        if j.frame.parent is None and not _same(j.frame.matrix_basis, _axis(ob, M)):
-            j.frame.matrix_basis = _axis(ob, M)
-    elif new and ("fr_rail_base" not in ob or not np.allclose(ob["fr_rail_base"], [v for r in M for v in r], atol=1e-5)):
-        ob["fr_rail_base"] = [v for r in M for v in r]
-        ob.matrix_basis = M
-        turn = q["bridge"] == "table"
-        if turn:
-            _drive(ob, "rotation_euler", 2, ob, AT, 1.0, float(M.to_euler().z))
-        else:
-            for i in (0, 1):
-                _drive(ob, "location", i, ob, AT, float(M.col[1][i]), float(M.translation[i]))
+        _slide(ob, min(where) - (ROUND if q["bridge"] == "table" else 0.0), max(where) + (ROUND if q["bridge"] == "table" else 0.0))
+    M = [v for r in _bridge_matrix(q) for v in r]
+    if new and ("fr_rail_base" not in ob or not np.allclose(ob["fr_rail_base"], M, atol=1e-5)):
+        ob["fr_rail_base"] = M
+        ob.matrix_basis = _base(ob)
+        _lead(scene, ob)
     _as_the_net(ob, where[min(int(q["stand"]), len(where) - 1)])
 
 
-def _same(a, b) -> bool:
-    return np.allclose(np.array(a), np.array(b), atol=1e-4)
+def _base(ob) -> Matrix:
+    """A bridge's place at its first track."""
+    return Matrix([list(ob["fr_rail_base"])[i:i + 4] for i in range(0, 16, 4)])
 
 
-def _axis(ob, M: Matrix) -> Matrix:
-    """The joint's axis at a bridge: up for a turntable, along its travel for a traverser."""
+def _lead(scene, ob) -> None:
+    """What moves it: its own property, or its joint's value when it has one."""
     from . import joints as J
-    return J.axis_matrix(M.translation, M.col[2].to_3d() if ob["fr_rail_bridge"] == "table" else M.col[1].to_3d())
+    j = joint_of(scene, ob)
+    who, prop, k = (ob, AT, 1.0) if j is None else (j.motion, J.VALUE, 1.0 / _full(ob))
+    if not is_bridge(ob):
+        _drive(ob, _path(ob.modifiers[GROUP]), -1, who, prop, k)
+    elif ob["fr_rail_bridge"] == "table":
+        _drive(ob, "rotation_euler", 2, who, prop, k, float(_base(ob).to_euler().z))
+    else:
+        M = _base(ob)
+        for i in (0, 1):
+            _drive(ob, "location", i, who, prop, k * float(M.col[1][i]), float(M.translation[i]))
 
 
 def _forget(scene, obs) -> None:
@@ -237,6 +239,15 @@ def _forget(scene, obs) -> None:
         if j is not None:
             J.remove(scene, j)
     MT._remove_objects(obs)
+
+
+def let_go(scene) -> None:
+    """All tracks are taken away: the joints of their turnouts go first."""
+    from . import joints as J
+    for ob in objects(scene).values():
+        j = joint_of(scene, ob)
+        if j is not None:
+            J.remove(scene, j)
 
 
 # ---------------------------------------------------------------------------------------------------- how it stands
@@ -362,34 +373,24 @@ def joint(scene, node: str, drive: int = 0):
     j = joint_of(scene, ob)
     if j is not None:
         return j
-    now = float(ob[AT])
-    if is_bridge(ob):
-        M = Matrix([list(ob["fr_rail_base"])[i:i + 4] for i in range(0, 16, 4)])
-        for path, i in (("rotation_euler", 2), ("location", 0), ("location", 1)):
-            if ob.animation_data is not None and ob.animation_data.drivers.find(path, index=i):
-                ob.driver_remove(path, i)
-        ob.matrix_basis = M                                # its first track: the joint's zero
-        bpy.context.view_layer.update()
-        turn = ob["fr_rail_bridge"] == "table"
-        j = J.create(scene, "ROTATE" if turn else "SLIDE", [ob], M.translation, M.col[2 if turn else 1].to_3d(),
-                     f"{'Turntable' if turn else 'Traverser'} {node}", stack=False, frame_world=_axis(ob, M))
-        lo, hi = min(places(ob)), max(places(ob))
-        if turn:
-            lo, hi = lo - 3.2, hi + 3.2
-    else:
-        bpy.context.view_layer.update()
-        j = J.create(scene, "SLIDE", [], ob.matrix_world.translation, ob.matrix_world.to_3x3().col[0], f"Turnout {node}" + (f" {drive + 1}" if drive else ""),
-                     base=ob, stack=False, allow_empty=True)
-        lo, hi = 0.0, FULL
-        m = ob.modifiers[GROUP]
-        _drive(ob, _path(m), -1, j.motion, J.VALUE, 1.0 / FULL)
+    now, turn = float(ob[AT]), ob.get("fr_rail_bridge") == "table"
+    M = _base(ob) if is_bridge(ob) else ob.matrix_basis.copy()
+    word = {"table": "Turntable", "traverser": "Traverser"}.get(ob.get("fr_rail_bridge"), "Turnout")
+    bpy.context.view_layer.update()
+    # it moves no part of the model: it sits on the thing, whose own driver reads its value
+    j = J.create(scene, "ROTATE" if turn else "SLIDE", [], M.translation, M.col[2 if turn else 1].to_3d(), f"{word} {node}" + (f" {drive + 1}" if drive else ""),
+                 base=ob, stack=False, allow_empty=True)
+    ob["fr_rail_joint"] = j.name
+    _lead(scene, ob)
+    lo, hi = (min(places(ob)), max(places(ob))) if is_bridge(ob) else (0.0, FULL)
+    if turn:
+        lo, hi = lo - ROUND, hi + ROUND
     j.use_limits = True
     if j.kind == "ROTATE":
         j.rot_min, j.rot_max = lo, hi
     else:
         j.slide_min, j.slide_max = lo, hi
     J.apply_limits(j)
-    ob["fr_rail_joint"] = j.name
     J.set_value(j, now * _full(ob))
     bpy.context.view_layer.update()
     return j
