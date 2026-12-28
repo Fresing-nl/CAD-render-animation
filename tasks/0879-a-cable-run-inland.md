@@ -133,8 +133,24 @@ showed as pale patches on the beach), `blender/soil.py` (`AFTER`, `CHANGED`).
 
 **On main** (28 Dec, first 0.2.699 with 0861c and 0874, then 0.2.702): main merged in, eight files with conflicts, all of them lists or two additions side by side; the
 three places in the function list moved behind main's new entries. The 300 m film builds as before (1,599 pictures, 64 s, 85 s Build with the
-tests running beside it). Seven moments of the clip rendered again: the same pictures, only single points along edges differ, so the clip stands.
+tests running beside it). Seven moments of the clip rendered again: the same pictures, only single points along edges differ, so the clip stood.
 The guide's panel picture made again: identical.
+
+**The second lot (28 – 29 Dec, `tasks/answers/2026-12-28.md`)**, all six points. The new clip: `Fresing-nl/fresing-render-clips`, `0879b/clip.mp4`; none lies here any more.
+
+| Point | What the app does now | Measured (the 300 m film, no graphics card) |
+| --- | --- | --- |
+| 1 the cables vanish at the turn | they stay lying in an open bow, in view until the piece ends | seen on the pictures of the turn |
+| 2 their bend there | the tool comes up gently, the bow is wider and goes over the ruts of the farm road; a low bank of soil covers it between two pieces | was about 0.5 m; now 1.71 and 1.75 m for the two cables that may take 1.80 m, the other three within what they take. Build says so |
+| 3 the ends stand in the air in the pit | the pit is as deep as the cables lie, its floor right under them | short film: 0 cm over the floor, at most 2 cm in it |
+| 4 the last ends slide through like rods | loose ends hang and bend over the wheels | seen on the pictures |
+| 5 dark ovals at the farm road | they were holes up to 28 cm deep, pressed by the tracks' wheels when the film races (`core/soil.between`); gone | test at five speeds |
+| 6 the ends come out, the guide in view | a piece of its own, 3 s, "Where the cables end" | it looks into **the slot**, dug open behind the guide: the machine still stands where the pit opens |
+
+The film is 1,541 pictures in 8 pieces now, Build 64 s. Also found and mended: a line with both ends in the sea and a pit depth typed in stopped with an error. The short line of the
+tour and the PC check is 132 m (was 90), so the tool has room to go in as it drives. 0920's chain does not run in this film: the invented cable layer digs with a plain boom.
+Tests of the area green on the web machine, mouse test 26/26, PC-check line 100 s, tour stop, 0 clashes in the stretches looked at (start, tool up, turn, ends, pit; short film).
+No second independent tester this time: the second AI looks at the clip.
 
 **Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
@@ -148,7 +164,8 @@ code this task does not touch. The third (52350298366), with main 0.2.702: **gre
 
 **Left open:**
 - 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
-- At a turn on the spot the cables bend to about half a metre, mostly under the ground; Build says it. The run does not make a loop there.
-- Small dark ovals stay in the track prints at the farm road.
+- At the turn two of the five cables bend to 1.71 and 1.75 m where 1.80 m is allowed; Build says it.
+- 0842c changes `soil_draw.py` like 0920 does (`VERSION` 5): when both are on `main`, `main` is merged in once more and needs one more `[full run]` before queueing.
+- `docs/img/render_slot.jpg` (0920's guide picture, inside this branch) shows an invented machine that digs; `tasks/CLIP-REVIEW.md` keeps such pictures private. The lead decides.
 - Not tried: a hilly terrain, a pit where the line starts with the whole film built, Windows, the graphics card.
 - It looks at shapes. It is no calculation of forces, grip or strength.
