@@ -56,4 +56,4 @@ KEYS = (*SPECIAL, *PLAIN)                                              # (a kept
 
 def row(key: str) -> tuple:
     """Everything that makes this look, to tell whether it has changed."""
-    return PLAIN.get(key) or GLASS.get(key), GRAIN.get(key), OWN.get(key), key in UNDER, key in COLOURED, EMIT.get(key)
+    return PLAIN.get(key) or GLASS.get(key), GRAIN.get(key), OWN.get(key), key in UNDER, *((key in COLOURED, EMIT.get(key)) if key in EMIT or key in COLOURED[1:] else ())

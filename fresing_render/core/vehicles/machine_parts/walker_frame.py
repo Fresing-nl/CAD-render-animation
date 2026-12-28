@@ -179,18 +179,26 @@ def frame(v):
             web = [(.17 * k, pz - .115 * k), (.485 * k, pz - .115 * k), (.485 * k, pz + .115 * k), (.17 * k, pz + .115 * k)]
             out += put(X.slab("FRAME EAR", PAINT, web, FRONT, px - .255 * k, px - .232 * k, 0))
             rows = PIPES[sx > 0]                                      # where the leg's hoses begin: a plate on the ear, pipes to it out of the box
-            w, (hx, hz) = rows[-1] + .022, FROM
-            g = rounded([(-w * k, .140 * k), (w * k, .140 * k), (w * k, (hz + .020) * k), (-w * k, (hz + .020) * k)], [0, 0, .012 * k, .012 * k], 3)
+            (hx, hz), w = FROM, max(y for y, _h in rows) + .022
+            u, tall = -w, hz + .055
+            g = rounded([(u * k, .140 * k), (w * k, .140 * k), (w * k, tall * k), (u * k, tall * k)], [0, 0, .012 * k, .012 * k], 3)
             out += put(X.slab("HOSE PLATE", PAINT, [(py + a, pz + b) for a, b in g], FRONT, px + (hx - .022) * k, px + (hx - .012) * k, edge(.002), seg=1))
-            for y in rows if K.close() else rows[::2]:
-                q = np.array([(px + hx * k, py + y * k, pz + hz * k), (px + (hx - .06) * k, py + y * k, pz + (hz - .015) * k), (px - .40 * k, .43 * k + y * k * .5, pz + .185 * k)])
+            for y, h in rows if K.close() else rows[::2]:
+                q = np.array([(px + hx * k, py + y * k, pz + (hz + h) * k), (px + (hx - .06) * k, py + y * k, pz + (hz + h - .015) * k), (px - .40 * k, .43 * k + y * k * .5, pz + (.185 + h) * k)])
                 out += put([tube("PIPE", "blackpaint", q, .0085 * k, pick(7, 3, 3)), *few(tube("HOSE NUT", "zinc", [q[0] - [.030 * k, 0, .005 * k], q[0] + [.004 * k, 0, 0]], .0135 * k, 6))])
+            out += put(X.revolve("SWIVEL", "castiron", [(0, pz + .2625 * k), (.044 * k, pz + .2625 * k), (.044 * k, pz + .306 * k), (.040 * k, pz + .311 * k), (0, pz + .311 * k)], pick(28, 10, 6), "z", 35).moved(t=(px, py, 0)))
+            for a in range(4):
+                out += put(few(X.screw((px + .031 * k * math.cos(a * math.pi / 2 + .5), py + .031 * k * math.sin(a * math.pi / 2 + .5), pz + .311 * k), (0, 0, 1), .009, "zinc", washer=False)))
             # the swing cylinder's eyes stand out from the box' side
             mx, my = px - .65 * k, py + .16 * k
             o = rounded([(mx - .075 * k, .50 * k), (mx + .075 * k, .50 * k), (mx + .046 * k, my + .030 * k), (mx + .020 * k, my + .046 * k), (mx - .020 * k, my + .046 * k), (mx - .046 * k, my + .030 * k)], [0, 0, .04 * k, .03 * k, .03 * k, .04 * k], pick(4, 2, 1))
             for w in BOTH:
                 out += put(X.slab("CYLINDER EAR", PAINT, o, TOP, *sorted((pz + w * .047 * k, pz + w * .065 * k)), edge(.003), seg=1))
             out += put(upright(X.pin("CYLINDER PIN", (0, 0, 0), .074 * k, .021 * k, 1, 200, mat="zinc"), (mx, my, pz)))
+            # under the swing cylinder: a guard screwed to the box and the lower ear, so that no stone comes at it from below
+            g = outline([(mx - .10 * k, .50 * k), (mx - .04 * k, my + .075 * k), (px - .20 * k, my + .095 * k), (px - .20 * k, .50 * k)], [0, .05 * k, .03 * k, 0])
+            out += put(X.slab("CYLINDER GUARD", PAINT, g, TOP, pz - .162 * k, pz - .152 * k, edge(.003), seg=1))
+            out += put(few(X.screw((x, .555 * k, pz - .162 * k), (0, 0, -1), .012 * k, "zinc") for x in (mx, px - .24 * k)))
     out += [p for q in BOTH for p in side_step(k, q, pz)]
     out += [p for q in BOTH for p in fittings(k, q, e * k, pz)]
     # its number plate and what every one carries

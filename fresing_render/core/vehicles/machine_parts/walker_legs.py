@@ -22,7 +22,8 @@ FOOT = (.02, -.40, .42, .85)            # the front foot: past the leg's end, be
 UP = .36                                # … and up from there, clear of the ground on the side of a slope
 WHO = (("fl", 1, 1, "front left"), ("fr", 1, -1, "front right"), ("rl", -1, 1, "rear left"), ("rr", -1, -1, "rear right"))
 SIDEWAYS, UPDOWN, MOST_IN = (-10.0, 50.0), (-28.0, 61.0), 10.0        # a wheel's rear comes against its own leg when it is turned that far the wrong way
-LOW, BAR = (-.289, -.345), .17          # the lift cylinder's foot from the level pin; how high over it the bar's pin is
+EAR, INTO, LIFT_R = (.09, .27), (.80, -.02), .055   # the lift cylinder: its foot on the block's upper ear, its rod's end in the leg's back between the cheeks (both from the level pin), its size
+BAR = .17                               # how high over the level pin the bar's pin is
 MOVES = tuple(q for i, _x, _y, t in WHO for q in (Move("lift_" + i, f"Leg {t}, down", *UPDOWN, "°", .5, REST), Move("side_" + i, f"Leg {t}, out to its side", *SIDEWAYS, "°", .5), Move("turn_" + i, f"Wheel {t}, turned", -85.0, 85.0, "°", .5))) + tuple(
     Move("foot_" + i, f"Foot {t}, slid out", -UP, FOOT[3], "m", .01, 0.0) for i, _x, _y, t in WHO[:2])
 
@@ -64,7 +65,7 @@ def rig(v, base) -> Rig:
         at = (P(HANG + LONG + PAST)[0], sy * (v.width - v.tyre_w) / 2, z)
         puts += [Put("walk_wheel", {"tyre_r": v.tyre_r, "tyre_w": v.tyre_w}, f"wheel_{i}", at, "wheel", (1, sy)), Put("walk_rim", {"tyre_r": v.tyre_r, "tyre_w": v.tyre_w}, f"wheel_{i}", at, "leg", (1, sy)),
                  Put("walk_hub", {**look, "long": round(g.wheel_out, 3), "wide": round(.4 * v.tyre_w - (.05 if v.tyre_r < .5 else .10) - .03, 3)}, f"wheel_{i}", at, "leg", t)]
-        rams += [Ram(f"lift_{i}", f"Lift cylinder, {g.name}", (f"side_{i}", P(HANG + LOW[0], 0, LOW[1])), (f"leg_{i}", P(HANG + .80)), .052 * k), Ram(f"side_{i}", f"Swing cylinder, {g.name}", (base, P(-min(.65, abs(x + v.wheelbase / 2) / k - .08), .16)), (f"side_{i}", P(.02, .22)), .042 * k, (0.0, 0.0, 1.0))]
+        rams += [Ram(f"lift_{i}", f"Lift cylinder, {g.name}", (f"side_{i}", P(HANG + EAR[0], 0, EAR[1])), (f"leg_{i}", P(HANG + INTO[0], 0, INTO[1])), LIFT_R * k), Ram(f"side_{i}", f"Swing cylinder, {g.name}", (base, P(-min(.65, abs(x + v.wheelbase / 2) / k - .08), .16)), (f"side_{i}", P(.02, .22)), .042 * k, (0.0, 0.0, 1.0))]
         lines += hoses(k, g, base, P, rams[-2], rams[-1])
         marks += [(f"wheel_{i}", (at[0] + a, at[1] + sy * v.tyre_w / 2, at[2] + b)) for a, b in ((v.tyre_r, 0), (-v.tyre_r, 0), (0, v.tyre_r), (0, -v.tyre_r))]
         if g.foot:
@@ -97,10 +98,13 @@ def axles(v) -> list:
 
 # --------------------------------------------------------------------------------------------- its shapes, all of the front left leg
 PAINT = "greypaint"
-PIPES = {True: (-.0775, -.0465, -.0155, .0155, .0465, .0775), False: (-.0465, -.0155, .0155, .0465)}      # the oil's ways along a leg, beside its middle: with a foot, without
-FROM, ONTO = (-.170, .205), (.250, .150)                             # (x, z) where the hoses leave the frame's ear, from the upright pin; … where they reach the leg, from the level pin
+PIPES = {True: tuple((y, h) for h in (0.0, .024) for y in (-.028, 0.0, .028)), False: tuple((y, h) for h in (0.0, .024) for y in (-.015, .015))}      # the frame's pipes into the turning joint on the upright pin: (beside its middle, over FROM); two for the lift cylinder, the rest for the head (with a foot: four)
+FROM, SWIVEL = (-.044, .272), (.041, .160, .262)                     # (x, z) where those pipes end; the joint's turning half, on the block: its radius, from and to which height
+ROWS, HOSE_R = {True: (-.0465, -.0265, .0265, .0465), False: (-.0265, .0265)}, .0095      # the hoses from it to the leg: beside its middle; the lift cylinder's two run between them
+HEADS = {True: (-.0465, -.0155, .0155, .0465), False: (-.0155, .0155)}      # … and where those lie on the leg's back and reach its head
+ONTO = (.044, .059)                                                  # where they reach the leg, from the level pin (x, z): inside its box, under the lift cylinder
 OFF, HEAD_IN = (LONG - .235, .128), (.052, .205)                      # … where they leave it again, and where they reach the head, from the head's pin
-LIFT_AT, SIDE_AT = ((.335, .012), (.255, .012)), ((-.43, .105), (-.58, .105))
+LIFT_ON, SIDE_AT = .079, ((-.43, .105), (-.58, .105))         # along the lift cylinder's barrel, on its underside
 
 
 def on_ram(line, c):
@@ -127,14 +131,12 @@ def hoses(k, g, base, P, lift, side) -> list:
     """Every hose of a leg: over the upright and the level pin, on over the head's pin, to the lift and the swing cylinder."""
     i, sx, sy = g.id, g.sx, g.sy
     way = lambda a, b=0.0, c=0.0: (sx * a, sy * b, c)                 # noqa: E731
-    rows, r, out = PIPES[bool(g.foot)], .0105 * k, []
-    mine = rows[1:-1]
-    for n, y in enumerate(rows):
-        out.append(hose(f"leg_hose_{i}_{n + 1}", "Hose to the leg", f"side_{i}", (base, P(FROM[0], y, FROM[1])), way(1, 0, .45), (f"leg_{i}", P(HANG + ONTO[0], y, ONTO[1])), way(-1, 0, .45), r, 1.0, "walk_hose"))
-    for n, y in enumerate(mine):
-        out.append(hose(f"head_hose_{i}_{n + 1}", "Hose to the leg's head", f"leg_{i}", (f"leg_{i}", P(HANG + OFF[0], y, OFF[1])), way(1, 0, .9), (f"head_{i}", P(HANG + LONG + HEAD_IN[0], y, HEAD_IN[1])), way(-.9, 0, 1), r, 1.0, "walk_hose"))
-    for n, ((x, z), u) in enumerate(zip(LIFT_AT, (.52, .10))):
-        out.append(on_ram(hose(f"lift_hose_{i}_{n + 1}", "Hose to the lift cylinder", f"side_{i}", (f"leg_{i}", P(HANG + x, .034 * (1 - 2 * n), z)), way(-.3, 0, -1), ("barrel", (u * k, .022 * k * (1 - 2 * n), sx * .056 * k)), way(-.2, 0, 1), .009 * k, 1.05, "walk_hose"), lift))
+    out = []
+    for n, (y, b) in enumerate(zip(ROWS[bool(g.foot)], HEADS[bool(g.foot)])):      # over the level pin, between the block's ears
+        out.append(hose(f"leg_hose_{i}_{n + 1}", "Hose to the leg", f"side_{i}", (f"side_{i}", P(.042, y, .200)), way(1, 0, .267), (f"leg_{i}", P(HANG + ONTO[0], y, ONTO[1])), way(-1, 0, .284), HOSE_R * k, 1.0, "walk_hose"))
+        out.append(hose(f"head_hose_{i}_{n + 1}", "Hose to the leg's head", f"leg_{i}", (f"leg_{i}", P(HANG + OFF[0], b, OFF[1])), way(1, 0, .9), (f"head_{i}", P(HANG + LONG + HEAD_IN[0], b - .022, HEAD_IN[1])), way(-.9, 0, 1), .0105 * k, 1.0, "walk_hose"))
+    for q in BOTH:                                                    # under the cylinder's eye to its barrel's underside
+        out.append(on_ram(hose(f"lift_hose_{i}_{1 if q > 0 else 2}", "Hose to the lift cylinder", f"side_{i}", (f"side_{i}", P(.044, q * .0090, .246)), way(1, 0, -.5), ("barrel", (LIFT_ON * k, sx * q * .0095 * k, -sx * (LIFT_R + .002) * k)), (-.35, 0, -.886 * sx), .008 * k, 1.0, "walk_hose"), lift))
     for n, ((x, z), u) in enumerate(zip(SIDE_AT, (.42, .10))):
         out.append(on_ram(hose(f"swing_hose_{i}_{n + 1}", "Hose to the swing cylinder", base, (base, P(x, .040, z)), way(0, 1, -.1), ("barrel", (u * k, .046 * k, 0)), way(0, -.3, 1), .009 * k, 1.05, "walk_hose"), side))
     return out
@@ -165,28 +167,30 @@ def walk_block(v):
     k, out = v.scale, []
     q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
     if not X.near():
-        return Model([X.slab("LEG BLOCK", PAINT, q_((.16, .07), (.18, -.20), (-.13, -.40), (-.19, -.36), (.0, -.16), (-.05, .11)), SIDE, -.07 * k, .07 * k, 0), rbox("SWING LEVER", PAINT, (.10 * k, .24 * k, .12 * k), (0, .13 * k, 0), 0, 0)])
+        return Model([X.slab("LEG BLOCK", PAINT, q_((.21, -.05), (.0, -.12), (-.05, .11), (.12, .12), (.18, .32), (.29, .31)), SIDE, -.07 * k, .07 * k, 0), rbox("SWING LEVER", PAINT, (.10 * k, .24 * k, .12 * k), (0, .13 * k, 0), 0, 0)])
     e = .004 if X.near() else 0
     if X.near():
         out += upright(X.pin("LEG PIN", (0, 0, 0), .163 * k, .040 * k, 1, 215, mat="zinc"), (0, 0, 0))
     out += upright(X.boss("LEG BLOCK", (0, 0, 0), .110 * k, .064 * k, mat=PAINT, collar=.006 * k), (0, 0, 0))
-    lobe = rounded(q_((.045, .10), (.17, .055), (.20, -.02), (.16, -.26), (-.12, -.405), (-.205, -.36), (-.15, -.285), (.115, -.20), (.045, -.10)), [.01 * k, .05 * k, .03 * k, .10 * k, .05 * k, .045 * k, .05 * k, .05 * k, .01 * k], rounds(6))
-    foot = ((HANG + LOW[0]) * k, LOW[1] * k)
-    out += X.ear("LEG CHEEK", lobe, .056 * k, .018 * k, r=e, mat=PAINT)
+    lobe = rounded(q_((.045, -.10), (.150, -.080), (.212, -.020), (.205, .10), (.290, .245), (.266, .327), (.184, .322), (.145, .185), (.045, .125)), [.01 * k, .06 * k, .06 * k, .16 * k, .055 * k, .05 * k, .05 * k, .15 * k, .01 * k], rounds(6))
+    foot = ((HANG + EAR[0]) * k, EAR[1] * k)                          # the ears stand up from the level pin's: the lift cylinder's foot hangs between them, over the leg
+    out += X.ear("LEG CHEEK", lobe, .060 * k, .018 * k, r=e, mat=PAINT)
     if X.near():
         for q in BOTH:
-            out += disc("LEG CHEEK", (foot[0], q * .074 * k, foot[1]), q, .006 * k, .046 * k)
+            out += disc("LEG CHEEK", (foot[0], q * .078 * k, foot[1]), q, .006 * k, .042 * k)
         for q in BOTH:
-            out += X.bead(q_((.045, .095), (.045, -.095)), q * .074 * k, -1, q, .006, PAINT)
+            out += X.bead(q_((.045, .095), (.045, -.095)), q * .078 * k, -1, q, .006, PAINT)
     out.append(X.slab("LEG BLOCK", PAINT, q_((.040, -.145), (.067, -.145), (.067, .095), (.040, .095)), TOP, -.10 * k, .10 * k, edge(e), seg=1))
     up = rounded(q_((.04, -.09), (.18, -.06), (.185, .19), (.11, .21), (.04, .10)), [0, .05 * k, .04 * k, .04 * k, .06 * k], rounds(5))
     out.append(X.slab("LEG CHEEK", PAINT, up, SIDE, -.146 * k, -.126 * k, edge(e), seg=1))
     out += keeper_pin("LEG PIN", (HANG * k, 0), -.152 * k, .121 * k, .034 * k, 1, 140)
     out += keeper_pin("LEG PIN", (HANG * k, BAR * k), -.190 * k, -.125 * k, .018 * k, 0, 0, (-1,))
-    out += keeper_pin("CYLINDER PIN", foot, -.084 * k, .084 * k, .024 * k, 1, 60)
+    out += keeper_pin("CYLINDER PIN", foot, -.090 * k, .090 * k, .026 * k, 1, 60)
     if X.near():
         for q in BOTH:
-            out += X.shim((HANG * k, 0, 0), .036 * k, .056 * k, *sorted((q * .0745 * k, q * .0825 * k)))
+            out += X.shim((HANG * k, 0, 0), .036 * k, .056 * k, *sorted((q * .0785 * k, q * .0825 * k)))
+    r, a, b = (q * k for q in SWIVEL)                                 # the turning joint on the upright pin, its half that turns with the leg
+    out.append(X.revolve("SWIVEL", "castiron", [(0, a), (r, a), (r, .220 * k), (r - .004, .223 * k), (r, .226 * k), (r, b), (0, b)] if K.close() else [(0, a), (r, a), (r, b), (0, b)], X.pick(28, 10, 6), "z", 35))
     lever = rounded(q_((-.055, .03), (.055, .03), (.060, .20), (.045, .255), (-.010, .255), (-.030, .20)), [0, 0, .04 * k, .032 * k, .032 * k, .04 * k], rounds(5))
     for q in BOTH:
         out.append(X.slab("SWING LEVER", PAINT, lever, TOP, *sorted((q * .046 * k, q * .062 * k)), .003 if X.near() else 0, seg=1))
@@ -196,11 +200,12 @@ def walk_block(v):
 
 @X.drawn
 def walk_leg(v):
-    """The leg from its level pin at 0 to the head's at ``LONG``: a welded box, open below where the lift cylinder works, with a pocket in both sides, the oil's pipes on its back."""
+    """The leg from its level pin at 0 to the head's at ``LONG``: a welded box, smooth and closed below with a wear plate on it;
+    its cheeks stand up on both sides of the lift cylinder, which works down into its open back; the oil's pipes high on its outside, then on its back."""
     k, L, out = v.scale, LONG, []
     q_ = lambda *p: np.array(p, float) * k                            # noqa: E731
-    o = q_((-.040, -.062), (.30, -.112), (.86, -.125), (L - .10, -.072), (L + .046, -.040), (L + .046, .040), (L - .12, .070), (.52, .120), (.12, .092), (-.050, .045))
-    rr = [.05 * k, .3 * k, .4 * k, .2 * k, .036 * k, .036 * k, .2 * k, .5 * k, .2 * k, .045 * k]
+    o = q_((-.045, -.050), (.09, -.100), (.62, -.130), (L - .10, -.078), (L + .046, -.040), (L + .046, .040), (L - .12, .070), (.86, .110), (.42, .146), (.17, .134), (-.050, .045))
+    rr = [.05 * k, .15 * k, .5 * k, .2 * k, .036 * k, .036 * k, .2 * k, .3 * k, .3 * k, .10 * k, .045 * k]
     if not X.near():
         return Model([X.slab("LEG", "body", o[::2], SIDE, -.108 * k, .108 * k, 0)])
     o = rounded(o, rr, rounds(7) if K.close() else 2)
@@ -211,46 +216,36 @@ def walk_leg(v):
         out.append(X.slab("LEG", "body", o, SIDE, *sorted((q * .083 * k, q * .108 * k)), edge(.004), seg=1, holes=[hole] if pocket else ()))
         if pocket:
             out.append(X.slab("LEG", "body", q_((a - .02, -.075), (b + .02, -.055), (b + .02, .055), (a - .02, .075)), SIDE, *sorted((q * .080 * k, q * .086 * k)), 0))
-        out += [p for x, z, r in ((0, 0, .066), (.80, 0, .058), (L, 0, .052))[:3 if K.close() else 1] for p in disc("LEG", (x * k, q * .1078 * k, z * k), q, .009 * k, r * k, "body")]
-        out += X.seam((.62 * k, -.115 * k), (.62 * k, .110 * k), q * .108 * k, q, .006)
-    top = q_((.20, .098), (.52, .1165), (L - .12, .0665), (L - .12, .0505), (.52, .1005), (.20, .082))
-    low = q_((.955, -.116), (L - .13, -.072), (L - .13, -.056), (.955, -.100))
+        out += [p for x, z, r in ((0, 0, .066), (*INTO, .056), (L, 0, .052))[:3 if K.close() else 1] for p in disc("LEG", (x * k, q * .1078 * k, z * k), q, .009 * k, r * k, "body")]
+        out += X.seam((.935 * k, -.106 * k), (.935 * k, .100 * k), q * .108 * k, q, .006)
+    top = q_((.66, .1235), (.86, .1080), (L - .12, .0670), (L - .12, .0510), (.86, .0920), (.66, .1075))
+    under = np.array([p for p in K._ccw(np.array(o)) if p[1] < 0 and .085 * k < p[0] < (L - .13) * k])
+    under = under[np.argsort(under[:, 0])]
+    line = lambda a, b, up: np.array([(x, np.interp(x, under[:, 0], under[:, 1]) + up * k) for x in np.linspace(a * k, b * k, rounds(9) + 2)])      # noqa: E731  along its underside
+    low = np.concatenate([line(.10, L - .13, .002), line(.10, L - .13, .018)[::-1]])
     out += [X.slab("LEG", "body", top, SIDE, -.0835 * k, .0835 * k, 0), X.slab("LEG", "body", low, SIDE, -.0835 * k, .0835 * k, 0)]
+    out.append(X.slab("WEAR PLATE", "ironwear", np.concatenate([line(.24, 1.16, -.012), line(.24, 1.16, .0005)[::-1]]), SIDE, -.098 * k, .098 * k, edge(.003), seg=1))
     for q in BOTH:
-        out += X.bead(q_((.22, .0985), (.52, .1155), (L - .13, .0665)), q * .083 * k, 1, -q, .006, "body")
-    out += [X.slab("LEG RIB", "body", q_((.945, -.120), (.961, -.120), (.961, .083), (.945, .083)), SIDE, -.0835 * k, .0835 * k, 0),
+        out += X.bead(q_((.67, .1235), (.86, .1090), (L - .13, .0705)), q * .083 * k, 1, -q, .006, "body")
+    out += [X.slab("LEG RIB", "body", q_((.945, -.108), (.961, -.107), (.961, .087), (.945, .088)), SIDE, -.0835 * k, .0835 * k, 0),
             X.slab("LEG RIB", "body", q_((L - .14, -.068), (L - .125, -.066), (L - .125, .062), (L - .14, .064)), SIDE, -.0835 * k, .0835 * k, 0)]
-    out += keeper_pin("CYLINDER PIN", (.80 * k, 0), -.121 * k, .121 * k, .026 * k, 1, 55)
-    rows = PIPES[bool(v.foot)]
-    # the pipes on its back, from the hoses at its root to those at its end
-    ends, r = rows[1:-1], .0085 * k
-    for n, y in enumerate(rows):
-        if y in ends:
-            out.append(tube("PIPE", "blackpaint", np.array([(ONTO[0], y, ONTO[1]), (.300, y, .142), (.52, y, .1425), (L - .33, y, .1005), (L - .28, y, .104), (OFF[0], y, OFF[1])]) * k, r, X.pick(8, 3, 3)))
-        else:                                                         # to the lift cylinder: down between the plates
-            out.append(tube("PIPE", "blackpaint", np.array([(ONTO[0], y, ONTO[1]), (.300, y, .142), (.36, y, .142), (.385, y, .125), (.385, y, .09)]) * k, r, X.pick(8, 3, 3)))
-        out += few(tube("PIPE NUT", "zinc", np.array([(ONTO[0] - .002, y, ONTO[1] + .001), (ONTO[0] + .022, y, ONTO[1] - .003)]) * k, r * 1.65, 6))
-        if y in ends:
-            out += few(tube("PIPE NUT", "zinc", np.array([(OFF[0] - .022, y, OFF[1] - .012), (OFF[0] + .002, y, OFF[1] + .001)]) * k, r * 1.65, 6))
-    w = abs(rows[0]) + .020
-    for x, z, h in ((.325, .1055, .050), (.72, .101, .046), (L - .36, .073, .040)):
-        tilt = -.0532 if x > .5 else .05
-        z = .1165 + (x - .52) * tilt if x > .5 else .098 + (x - .20) * .058
-        ww = w if x < .4 else abs(ends[0]) + .020
-        if K.close() or x < .4:
-            out.append(rbox("PIPE CLAMP", "plastic", (.034 * k, 2 * ww * k, h * k), (x * k, 0, (z + h / 2 - .003) * k), .004 if K.close() else 0, 1 if K.close() else 0))
-        out += few(*(p for q in BOTH for p in X.screw((x * k, q * (ww - .009) * k, (z + h - .003) * k), (0, 0, 1), .011, "zinc")))
-    out += lift_hoses(k)
+    out += keeper_pin("CYLINDER PIN", (INTO[0] * k, INTO[1] * k), -.121 * k, .1185 * k, .026 * k, 1, 235, (-1,))
+    # the pipes: from the hoses at its root down on its floor, under the cylinder, and behind that up through its back
+    ends, r = HEADS[bool(v.foot)], .0085 * k
+    x0, z0 = ONTO
+    for y0, y in zip(ROWS[bool(v.foot)], ends):
+        P = np.array([(x0, y0, z0), (x0 + .04, y0, z0 - .012), (.20, y0, -.030), (.36, y0, -.094), (.72, y0, -.103)]) * k
+        out += few(tube("PIPE", "blackpaint", K.through(P, .03 * k), r, 8), tube("PIPE NUT", "zinc", np.array([(x0 - .002, y0, z0 + .001), (x0 + .020, y0, z0 - .005)]) * k, r * 1.35, 6))
+        out.append(tube("PIPE", "blackpaint", np.array([(1.015, y, .075), (1.030, y, .108), (L - .33, y, .1005), (L - .28, y, .104), (OFF[0], y, OFF[1])]) * k, r, X.pick(8, 3, 3)))
+        out += few(tube("PIPE NUT", "zinc", np.array([(OFF[0] - .022, y, OFF[1] - .012), (OFF[0] + .002, y, OFF[1] + .001)]) * k, r * 1.65, 6),
+                   X.revolve("PIPE SEAL", "rubber", np.array([(0, -.004), (.017, -.004), (.017, .003), (.012, .006), (0, .006)]) * k, 14, "z").moved(t=np.array([1.022, y, .0965]) * k))
+    ww = abs(ends[0]) + .020
+    out += few(rbox("PIPE CLAMP", "plastic", (.034 * k, 2 * ww * k, .040 * k), ((L - .36) * k, 0, .1015 * k), .004, 1), *(p for q in BOTH for p in X.screw(((L - .36) * k, q * (ww - .009) * k, .121 * k), (0, 0, 1), .011, "zinc")))
     # a warning on both sides, a grease block for its pins
     for q in BOTH:
-        out += few(p.moved(*K.against((.47 * k, q * .1085 * k, .015 * k), (0, q, 0))) for p in K.sticker("warn", .085 * k))
-        out += few(p.moved(*K.against((.885 * k, q * .1085 * k, .0), (0, q, 0))) for p in stripes(.10 * k, .15 * k))
+        out += few(p.moved(*K.against((.42 * k, q * .1085 * k, -.040 * k), (0, q, 0))) for p in K.sticker("warn", .075 * k))
+        out += few(p.moved(*K.against((.60 * k, q * .1085 * k, -.050 * k), (0, q, 0))) for p in stripes(.16 * k, .095 * k))
     return Model(every(out))
-
-
-def lift_hoses(k) -> list:
-    """The plate under the leg's back where the lift cylinder's hoses begin."""
-    return few(rbox("HOSE PLATE", PAINT, (.16 * k, .166 * k, .010 * k), (.295 * k, 0, .028 * k), .002, 1), *(tube("HOSE NUT", "zinc", [(x * k, q * .034 * k, .034 * k), (x * k, q * .034 * k, .010 * k)], .015 * k, 6) for (x, _z), q in zip(LIFT_AT, BOTH)))
 
 
 def stripes(w, h) -> list:
@@ -302,10 +297,10 @@ def walk_head(v):
     out += keeper_pin("LEG PIN", (0, 0), -.153 * k, .1435 * k, .030 * k, 1, 110)
     out += keeper_pin("LEG PIN", (0, BAR * k), -.190 * k, -.125 * k, .018 * k, 0, 0, (-1,))
     # where the hoses over the leg's pin end: a block on the cross plate, pipes on from it
-    rows = PIPES[bool(v.foot)][1:-1]
+    rows = [y - .022 for y in HEADS[bool(v.foot)]]                    # (away from the fork that turns beside them)
     x, z = HEAD_IN
-    out.append(X.slab("HOSE PLATE", PAINT, rounded(q_((.0755, .145), (.0875, .145), (.0875, .212), (.0755, .212)), 0, 1), SIDE, -.126 * k, .075 * k, 0))
-    out.append(rbox("OIL BLOCK", "zinc", (.044 * k, 2 * (rows[-1] + .018) * k, .034 * k), (.056 * k, 0, .189 * k), .003 if K.close() else 0, 1 if K.close() else 0))
+    out.append(X.slab("HOSE PLATE", PAINT, rounded(q_((.0755, .145), (.0875, .145), (.0875, .212), (.0755, .212)), 0, 1), SIDE, -.126 * k, .040 * k, 0))
+    out.append(rbox("OIL BLOCK", "zinc", (.044 * k, (rows[-1] - rows[0] + .034) * k, .034 * k), (.056 * k, -.022 * k, .189 * k), .003 if K.close() else 0, 1 if K.close() else 0))
     for n_, y in enumerate(rows):
         out += few(tube("HOSE NUT", "zinc", np.array([(x, y, z), (x - .009, y, z + .012)]) * k, .0145 * k, 6))
     r = .0085 * k
@@ -397,5 +392,5 @@ def walk_foot(v):
 MODULES = (
     Legs("walker", "Four walking legs", None, asks=("legs", "leg_z", "width", "wheelbase", "tyre_r", "tyre_w", "tyre", "n"), room=lambda v: .30, pairs=2, rig=rig, moves=MOVES, feet=legs_of, axles=axles, poses=poses, gives=("walks",)),
     Run("legs", "Wheels on legs", None, asks=("wheelbase",), wheels=lambda v: (), steers=("each",)),
-    Shape("walk_hose", "Hose of a leg", walk_hose, asks=("points", "r")), Shape("walk_block", "Leg's block", walk_block, version=2, asks=("scale",)), Shape("walk_leg", "Leg", walk_leg, version=2, asks=("scale", "foot")), Shape("walk_bar", "Leg's bar", walk_bar, version=2, asks=("scale",)), Shape("walk_head", "Leg's head", walk_head, version=2, asks=("scale", "foot")),
+    Shape("walk_hose", "Hose of a leg", walk_hose, asks=("points", "r")), Shape("walk_block", "Leg's block", walk_block, version=3, asks=("scale",)), Shape("walk_leg", "Leg", walk_leg, version=3, asks=("scale", "foot")), Shape("walk_bar", "Leg's bar", walk_bar, version=2, asks=("scale",)), Shape("walk_head", "Leg's head", walk_head, version=2, asks=("scale", "foot")),
     Shape("walk_hub", "Wheel's fork", walk_hub, version=2, asks=("scale", "long", "wide")), Shape("walk_foot", "Foot with claws", walk_foot, version=2, asks=("scale",)))

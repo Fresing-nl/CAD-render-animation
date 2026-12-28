@@ -15,6 +15,8 @@ from ..kit import FRONT, SIDE, TOP, Model, part, rbox, rounded, solid
 from ._kit import Body, Drive, Weight
 
 K = X.K
+GAP = .0035                                                         # half the gap between two doors or covers: they lie in one skin
+LOW, HIGH, DECK, UP = 1.242, 2.148, 2.205, 2.156                   # one line below and one on top, all round: the doors, then the deck's sheet over them
 FACE = np.array([[0, 0, -1.0], [-1, 0, 0], [0, 1.0, 0]])            # a plane that looks to the rear: u = to the right of who stands behind it, v = up
 
 
@@ -40,7 +42,7 @@ class Frame:
 
 
 # --------------------------------------------------------------------------------------------- sheet metal
-def door(name, o, y, out_, mat="body", thick=.028, r=.010, grille=(), hinge=(), handle=None) -> list:
+def door(name, o, y, out_, mat="body", thick=.028, r=.007, grille=(), hinge=(), handle=None) -> list:
     """A door or cover on a side: its outline ``o`` in x – z, its outside at ``y`` looking ``out_`` (+1 / -1). ``grille`` = openings (x0, z0, x1, z1) with
     louvres in them; ``hinge`` = places (x, z) of its hinges; ``handle`` = where its latch is."""
     w = sorted((y - out_ * thick, y))
@@ -95,8 +97,8 @@ def rail(pts, r=.0168, bend=.09, mat="body", feet=()) -> list:
         return [tube("RAIL", mat, [tuple(p) for p in pts], r * 1.2, 3)]
     P = np.asarray(bent([tuple(p) for p in pts], bend, pick(6, 2, 1)), float)
     out = [tube("RAIL", mat, P, r, pick(12, 6, 3))]
-    for at, to in feet:
-        where = K.against(at, to, (0, 0, 1) if abs(to[2]) < .9 else (1, 0, 0))
+    for at, to, *up in feet:
+        where = K.against(at, to, up[0] if up else (0, 0, 1) if abs(to[2]) < .9 else (1, 0, 0))
         out += few(X.slab("RAIL FOOT", mat, rounded([(-.050, -.026), (.050, -.026), (.050, .026), (-.050, .026)], .012, 2), K.FLAT, 0, .008, 0).moved(*where),
                    *(p.moved(*where) for s in BOTH for p in X.screw((s * .035, 0, .008), (0, 0, 1), .010, "zinc")))
     return out
@@ -197,15 +199,9 @@ def chassis(f) -> list:
 
 
 def furnished(f) -> list:
-    """What makes it a used tool and not a box: the fire extinguisher, the raised edge of the walkway, caps, cameras, the battery switch, plates and signs, the covers below."""
+    """What makes it a used tool and not a box: the fire extinguisher, caps, cameras, the battery switch, plates and signs, the covers below."""
     x, z, W, k, out = f.x, f.z, f.half, f.k, []
-    yi, yo = f.mid - f.ram - .125 * k, -W + .004
-    # the walkway's raised edge along both sides, held by angles
-    for q, a in ((1, -2.40), (-1, -2.72)):
-        y = q * (W - .012)
-        out.append(rbox("WALKWAY EDGE", "blackpaint", (x(a) - x(-4.02), .006, .052), ((x(a) + x(-4.02)) / 2, y, z(2.205) + .025), .002, 1))
-        for u in np.linspace(a - .05, -3.95, 6):
-            out += [X.slab("WALKWAY EDGE", "blackpaint", [(y - q * .002, z(2.205)), (y - q * .034, z(2.205)), (y - q * .034, z(2.205) + .005), (y - q * .008, z(2.205) + .034), (y - q * .002, z(2.205) + .034)], FRONT, x(u) - .003, x(u) + .003, 0), *X.screw((x(u) + .012, y - q * .022, z(2.2045)), (0, 0, 1), .008)]
+    yi, yo = f.mid - f.ram - .125 * k, -W
     # the fire extinguisher in its holder on the deck
     c = np.array([x(-2.70), -.40, z(2.206)])
     out += [X.revolve("FIRE EXTINGUISHER", "gasred", [(0, .012), (.045, .012), (.056, .020), (.058, .030), (.058, .315), (.055, .335), (.044, .352), (.026, .362), (.020, .368), (0, .368)], 24, "z", 40).moved(t=c),
@@ -216,18 +212,17 @@ def furnished(f) -> list:
         out += [X.revolve("EXTINGUISHER HOLDER", "zinc", [(.0578, h - .009), (.0600, h - .009), (.0600, h + .009), (.0578, h + .009)], 20, "z", 60).moved(t=c), rbox("EXTINGUISHER HOLDER", "zinc", (.012, .022, .014), c + [.064, 0, h], .002, 1)]
     out += X.put([X.slab("STICKER", "white", rounded([(-.030, -.045), (.030, -.045), (.030, .045), (-.030, .045)], .004, 2), K.FLAT, 0, .0006, 0), *[p.moved(t=(-.024, .012, .0006)) for p in K.letters("FIRE", .015, "lens_red", out=.0004)], *[X.slab("STICKER", "ink", [(-.022, y_), (.022, y_), (.022, y_ + .003), (-.022, y_ + .003)], K.FLAT, .0006, .0009, 0) for y_ in (-.004, -.014, -.024)]],
                  c + [.0585, 0, .185], (1, 0, 0))
-    # the tank's cap with its lock, the neck welded in, DIESEL beside it; the oil tank's breather; two handles
-    p = np.array([x(-1.46), yo + .13, z(2.105)])
-    out += [X.revolve("FILLER CAP", "blackpaint", [(0, 0), (.082, 0), (.082, .005), (.066, .012), (.064, .016), (0, .016)], 24, "z").moved(t=p), *(rbox("FILLER CAP", "blackpaint", (.012, .012, .024), p + [.064 * math.cos(t), .064 * math.sin(t), .024], .003, 1) for t in np.arange(8) * math.pi / 4),
-            rbox("FILLER CAP", "blackpaint", (.090, .022, .014), p + [0, 0, .046], .005, 1), X.revolve("FILLER CAP", "zinc", [(0, 0), (.008, 0), (.008, .004), (0, .004)], 10, "z").moved(t=p + [0, 0, .053])]
-    out += X.put(K.letters("DIESEL", .036, "ink", out=.0008), (x(-1.66), yo - .0004, z(1.985)), (0, -1, 0))
-    b = np.array([x(-2.31), yi - .12, z(2.163)])
+    # the tank's cap with its lock on a welded neck, DIESEL beside it; the oil tank's breather; the drain behind its plate
+    p = np.array([x(-1.85), yi - .13, z(DECK) - .001])
+    out += [X.revolve("FILLER NECK", "body", [(0, 0), (.092, 0), (.080, .010), (.076, .018), (.076, .030), (0, .030)], 28, "z", 35).moved(t=p), X.revolve("FILLER CAP", "blackpaint", [(0, 0), (.082, 0), (.084, .004), (.084, .030), (.078, .040), (0, .042)], 28, "z", 35).moved(t=p + [0, 0, .028]),
+            *(rbox("FILLER CAP", "blackpaint", (.012, .012, .026), p + [.083 * math.cos(t), .083 * math.sin(t), .046], .003, 1) for t in np.arange(10) * math.pi / 5),
+            rbox("FILLER CAP", "blackpaint", (.110, .024, .016), p + [0, 0, .076], .005, 1), X.revolve("FILLER CAP", "zinc", [(0, 0), (.008, 0), (.008, .004), (0, .004)], 10, "z").moved(t=p + [0, 0, .084])]
+    out += X.put(X.cover_plate(.20, .11, .005, .02, "body", (2, 2), .012), (x(-1.62), yo, z(1.33)), (0, -1, 0))
+    out += X.put(K.letters("DIESEL", .036, "ink", out=.0008), (x(-1.95), yo - .0004, z(2.06)), (0, -1, 0))
+    b = np.array([x(-2.31), yi - .12, z(DECK)])
     out.append(X.revolve("BREATHER", "blackpaint", [(0, 0), (.012, 0), (.012, .020), (.028, .024), (.030, .030), (.030, .052), (.024, .060), (0, .062)], 16, "z", 40).moved(t=b))
-    for a in (-1.42, -2.20):
-        out.append(tube("TANK HANDLE", "blackpaint", K.through(np.array([(x(a), yo + .002, z(1.45)), (x(a), yo - .040, z(1.452)), (x(a - .13), yo - .040, z(1.452)), (x(a - .13), yo + .002, z(1.45))]), .025), .0075, 7))
-    out += X.fillet([(x(-2.010), yo + .008, h) for h in np.linspace(z(1.27), z(2.07), 5)], (1, 0, 0), (0, -1, 0), .010) if False else []
     # cameras: one looks right over the tank's edge (the other sits in the counterweight)
-    c = np.array([x(-1.83), yo + .040, z(2.103)])
+    c = np.array([x(-1.945), yo + .040, z(DECK) - .001])
     out += [rbox("CAMERA", "blackpaint", (.056, .010, .040), c + [0, .012, .018], .002, 1), rbox("CAMERA", "blackpaint", (.044, .044, .040), c + [0, -.014, .040], .008, 2), X.turned("CAMERA", "pane", [(0, -.004), (.013, 0), (.013, .002), (0, .002)], 14).moved(t=c + [0, -.038, .040]),
             tube("CAMERA CABLE", "rubber", K.through(np.array([c + [0, .008, .040], c + [0, .05, .036], c + [-.03, .09, .004], c + [-.06, .16, .004]]), .03), .003, 5)]
     # left, low in the front door: the battery switch with its red key in a dish, the plate of the machine; signs
@@ -257,51 +252,66 @@ def furnished(f) -> list:
     return out
 
 
-def cover(name, lo, hi, r=.05, mat="body") -> list:
-    """A box of sheet metal with large round edges."""
-    if not X.near():
-        a, b = np.array(lo), np.array(hi)
-        return [rbox(name, mat, tuple(b - a), tuple((a + b) / 2), 0, 0)]
-    return [X.pressed(name, mat, [(lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])], r + .001, TOP, lo[2], hi[2], r, n=pick(7, 3, 1), seg=pick(5, 2, 1))]
+def plate_box(name, pts, y0, y1, r=.007, round_=.010, mat="body") -> object:
+    """A tank or box welded of plate: its outline in x – z, small bent edges."""
+    return X.slab(name, mat, rounded(pts, round_, pick(4, 2, 1)), SIDE, *sorted((y0, y1)), r, seg=pick(3, 1, 1))
 
 
 def right_front(f) -> list:
-    """Tool box with the steps, then the fuel tank, then the oil tank."""
+    """Before the engine's doors, in one skin with them: the oil tank, the fuel tank whose side falls to the front beside its steps, the tool box, and in front
+    of it a step that is open to the side."""
     x, z, W = f.x, f.z, f.half
-    yi, yo = f.mid - f.ram - .125 * f.k, -W + .004
+    yi, yo = f.mid - f.ram - .125 * f.k, -W
     if not X.near():
-        return [X.slab("TOOL BOX", "body", f.P([(-.66, 1.24), (-2.62, 1.24), (-2.62, 2.16), (-1.30, 2.10), (-1.25, 1.62), (-.72, 1.62)]), SIDE, yo, yi, 0)]
-    out = []
-    pts, rr = f.P([(-.665, 1.245), (-.70, 1.52), (-.80, 1.615), (-1.262, 1.615), (-1.262, 1.245)]), [.036, .12, .10, .036, .036]
-    side = rounded(pts, rr, 40)
-    out.append(X.pressed("TOOL BOX", "body", pts, rr, SIDE, yo, yi, .035))
-    out += grip(rounded([(x(-.815), yo + .05), (x(-1.245), yo + .05), (x(-1.245), yi - .05), (x(-.815), yi - .05)], .03, 4), z(1.613))
-    c = (yo + yi) / 2
-    for q in BOTH:                                                    # its two rubber latches in front
-        P, n = K.hit(K.ext(side, SIDE, yo, yi, .035), (x(-.3), c + q * .20, z(1.42)), (-1, 0, 0))
+        return [X.slab("TOOL BOX", "body", f.P([(-.885, 1.24), (-2.62, 1.24), (-2.62, DECK), (-1.66, DECK), (-1.2675, 1.68), (-.90, 1.665)]), SIDE, yo, yi, 0), X.slab("STEP", "blackpaint", f.P([(-.645, 1.24), (-.885, 1.24), (-.885, 1.306), (-.645, 1.306)]), SIDE, yo, yi, 0)]
+    e, t, c = GAP / f.k, .012, (yo + yi) / 2
+    a0, a1, a2, a3 = -2.607, -2.000, -1.264, -.885                    # where one ends and the next begins
+    out = [plate_box("OIL TANK", f.P([(a0 + e, LOW), (a1 - e, LOW), (a1 - e, HIGH), (a0 + e, HIGH)]), yo, yi),
+           plate_box("OIL TANK COVER", f.P([(a0 + e, UP), (a1 - e, UP), (a1 - e, DECK), (a0 + e, DECK)]), yo, yi, round_=[.004, .004, .008, .008]),
+           plate_box("TANK", f.P([(a1 + e, LOW), (a2 - e, LOW), (a2 - e, 1.69), (-1.66, DECK), (a1 + e, DECK)]), yo, yo + t, .004, [.010, .010, .03, .05, .008]),
+           plate_box("TANK", f.P([(a1 + e, LOW), (a2 - e, LOW), (a2 - e, 1.665), (-1.475, 1.665), (-1.475, 1.935), (-1.70, 1.935), (-1.70, DECK), (a1 + e, DECK)]), yo + t, yi, round_=[.010, .010, .012, .010, .02, .010, .02, .008]),
+           plate_box("TOOL BOX", f.P([(a2 + e, LOW), (a3, LOW), (a3 - .015, 1.665), (a2 + e, 1.665)]), yo, yi, round_=[.010, .012, .045, .008])]
+    if X.K.close():                                                   # rubber deep in the gaps: no light falls through
+        for a, top in ((a0, HIGH), (a1, DECK - .01), (a2, 1.65)):
+            out.append(X.slab("DOOR SEAL", "rubber", f.P([(a - e, LOW + .01), (a + e, LOW + .01), (a + e, top), (a - e, top)]), SIDE, yo + .016, yo + .050, 0))
+        out.append(X.slab("DOOR SEAL", "rubber", f.P([(a0 + .02, HIGH), (a1 - .02, HIGH), (a1 - .02, UP), (a0 + .02, UP)]), SIDE, yo + .016, yi - .016, 0))
+        out += X.fillet([(x(a), yo + t, z(b)) for a, b in ((-1.70, 2.17), (-1.70, 2.05), (-1.70, 1.94))], (1, 0, 0), (0, 1, 0), .008) + X.fillet([(x(a), yo + t, z(b)) for a, b in ((-1.475, 1.90), (-1.475, 1.78), (-1.475, 1.67))], (1, 0, 0), (0, 1, 0), .008)
+    # where one treads: the tool box's top and the two steps of the tank
+    for a, b, h, y0, y1 in ((-.935, -1.455, 1.665, .03, .03), (-1.492, -1.683, 1.935, .03, .03), (-1.718, -1.985, DECK, .110, .25)):
+        out += grip(rounded([(x(a), yo + y0), (x(b), yo + y0), (x(b), yi - y1), (x(a), yi - y1)], .02, 4), z(h) - .002)
+    # the tool box opens to the front: its lid's gap, two rubber latches
+    side = rounded(f.P([(a2 + e, LOW), (a3, LOW), (a3 - .015, 1.665), (a2 + e, 1.665)]), [.010, .012, .045, .008], 12)
+    M = K.ext(side, SIDE, yo, yi, .007)
+    for q in BOTH:
+        P, n = K.hit(M, (x(-.3), c + q * .20, z(1.53)), (-1, 0, 0))
         w = K.against(P, n)
         out += few(X.slab("LATCH", "plastic", rounded([(-.020, -.055), (.020, -.055), (.020, .055), (-.020, .055)], .008, 3), K.FLAT, -.004, .008, .003).moved(*w), tube("LATCH", "zinc", [(-.016, -.030, .013), (-.016, .035, .017), (.016, .035, .017), (.016, -.030, .013)], .0035, 6).moved(*w),
                    X.slab("LATCH", "blackpaint", rounded([(-.026, .052), (.026, .052), (.026, .078), (-.026, .078)], .005, 3), K.FLAT, -.004, .016, .003).moved(*w))
-    if X.K.close():                                                   # its lid's gap: a dark line round it
-        P = np.array([K.hit(K.ext(side, SIDE, yo, yi, .035), (x(-.3), y, z(1.50)), (-1, 0, 0))[0] for y in np.linspace(yo + .04, yi - .04, 12)])
-        out.append(tube("LID GAP", "dark", P + [-.0012, 0, 0], .0035, 5))
-    # the step hung under the box
-    for zz in (1.115,):
-        o = [(x(-.66), yo + .02), (x(-.66), yi - .10), (x(-.565), yi - .10), (x(-.565), yo + .02)]
-        out += grip(rounded(o, [.0, .0, .03, .03], 4), z(zz))
-        out += [rbox("STEP", "blackpaint", (.10, .010, .05), (x(-.61), y, z(zz) - .010), .002, 1) for y in (yo + .022, yi - .102)]
-        out.append(X.slab("STEP", "blackpaint", rounded([(x(-.573), z(zz) + .001), (x(-.566), z(zz) + .001), (x(-.562), z(zz) - .038), (x(-.569), z(zz) - .038)], 0, 1), SIDE, yo + .03, yi - .11, 0))
-    # tanks: two tall boxes with a gap between them
-    out += cover("TANK", (x(-2.005), yo, z(1.245)), (x(-1.275), yi, z(2.105)), .045)
-    out += cover("OIL TANK", (x(-2.60), yo, z(1.245)), (x(-2.015), yi, z(2.165)), .045)
-    out += grip(rounded([(x(-1.33), yo + .06), (x(-1.95), yo + .06), (x(-1.95), yi - .06), (x(-1.33), yi - .06)], .03, 4), z(2.103))
-    out.append(X.turned("FILLER CAP", "blackpaint", [(0, 0), (.062, 0), (.062, .030), (.055, .040), (0, .040)], pick(28, 12, 5)).moved(K._turn((0, 0, 1)) @ np.array([[1, 0, 0], [0, 0, -1.0], [0, 1, 0]]), (x(-1.46), yo + .13, z(2.105))))
+    if X.K.close():
+        lid = [(yo + .035, 1.345), (yi - .035, 1.345), (yi - .035, 1.605), (yo + .035, 1.605)]
+        P = [K.hit(M, (x(-.3), y, z(h)), (-1, 0, 0))[0] + [.0008, 0, 0] for y, h in rounded(lid, .02, 4)]
+        out.append(tube("LID GAP", "dark", P, .0030, 5, closed=True))
+    # the open step: a grip plate on three brackets, its edges bent down, nothing beside it
+    h, d = 1.300, -.645
+    o = [(x(a3) - .004, yo), (x(d), yo), (x(d), yi - .02), (x(a3) - .004, yi - .02)]
+    o = rounded(o, [0, .03, .03, 0], 4)
+    out.append(X.slab("STEP", "blackpaint", o, TOP, z(h), z(h) + .006, .0015))
+    out += grip(rounded([(x(a3) + .012, yo + .03), (x(-.738), yo + .03), (x(-.738), yo + .125), (x(d) - .012, yo + .125), (x(d) - .012, yi - .035), (x(a3) + .012, yi - .035)], .010, 3), z(h) + .0045)
+    out += [X.slab("STEP", "blackpaint", [(x(d) - .006, z(h) - .030), (x(d), z(h) - .030), (x(d), z(h) + .002), (x(d) - .006, z(h) + .002)], SIDE, yo + .03, yi - .05, 0)]
+    for y in (yo + .020, c, yi - .040):                               # (the outermost stands on the skirt)
+        out.append(X.slab("STEP BRACKET", "blackpaint", rounded(f.P([(a3 - .004, 1.236), (-.80, 1.236), (d - .012, h - .028), (d - .012, h + .001), (a3 - .004, h + .001)]), 0, 1), SIDE, y - .004, y + .004, 0))
+    # the lower step hung under it, before the skirt
+    zz = 1.115
+    o = [(x(-.66), yo + .02), (x(-.66), yi - .10), (x(-.565), yi - .10), (x(-.565), yo + .02)]
+    out += grip(rounded(o, [.0, .0, .03, .03], 4), z(zz))
+    out += [X.slab("STEP BRACKET", "blackpaint", f.P([(-.565 - .012, zz - .02), (-.565 - .012, zz + .002), (-.652, zz + .002), (-.652, h + .001), (-.672, h + .001), (-.672, zz - .02)]), SIDE, y - .005, y + .005, 0) for y in (yo + .034, yi - .114)]
+    out.append(X.slab("STEP", "blackpaint", rounded([(x(-.573), z(zz) + .001), (x(-.566), z(zz) + .001), (x(-.562), z(zz) - .038), (x(-.569), z(zz) - .038)], 0, 1), SIDE, yo + .03, yi - .11, 0))
     for a, r in ((-2.18, .085), (-2.42, .060)):
-        out.append(X.revolve("OIL TANK LID", "body", [(0, 0), (r, 0), (r, .012), (r * .86, .012), (r * .8, .018), (0, .018)], pick(36, 14, 5), "z").moved(t=(x(a), c, z(2.163))))
+        out.append(X.revolve("OIL TANK LID", "body", [(0, 0), (r, 0), (r, .012), (r * .86, .012), (r * .8, .018), (0, .018)], pick(36, 14, 5), "z").moved(t=(x(a), c, z(DECK) - .001)))
         for t in range(6):
-            out += few(X.screw((x(a) + r * .92 * math.cos(t * math.pi / 3), c + r * .92 * math.sin(t * math.pi / 3), z(2.175)), (0, 0, 1), .009, "zinc", washer=False))
-    # the oil's level glass, its drain door
-    out += few(X.slab("LEVEL GLASS", "blackpaint", rounded([(x(-2.13), z(1.66)), (x(-2.085), z(1.66)), (x(-2.085), z(1.83)), (x(-2.13), z(1.83))], .012, 4), SIDE, yo - .008, yo + .002, .002), X.slab("LEVEL GLASS", "pane", rounded([(x(-2.121), z(1.68)), (x(-2.094), z(1.68)), (x(-2.094), z(1.81)), (x(-2.121), z(1.81))], .008, 4), SIDE, yo - .0095, yo - .0075, 0))
+            out += few(X.screw((x(a) + r * .92 * math.cos(t * math.pi / 3), c + r * .92 * math.sin(t * math.pi / 3), z(DECK) + .011), (0, 0, 1), .009, "zinc", washer=False))
+    # the oil's level glass
+    out += few(X.slab("LEVEL GLASS", "blackpaint", rounded([(x(-2.13), z(1.66)), (x(-2.085), z(1.66)), (x(-2.085), z(1.83)), (x(-2.13), z(1.83))], .012, 4), SIDE, yo - .005, yo + .002, .002), X.slab("LEVEL GLASS", "pane", rounded([(x(-2.121), z(1.68)), (x(-2.094), z(1.68)), (x(-2.094), z(1.81)), (x(-2.121), z(1.81))], .008, 4), SIDE, yo - .006, yo, 0))
     return out
 
 
@@ -335,46 +345,47 @@ def engine_room(f) -> list:
     if not X.near():
         return [X.slab("ENGINE ROOM", "body", f.P([(-2.27, 1.24), (-4.1, 1.24), (-4.1, 2.2), (-2.27, 2.2)]), SIDE, .30, W, 0), X.slab("ENGINE ROOM", "body", f.P([(-2.62, 1.24), (-4.1, 1.24), (-4.1, 2.2), (-2.62, 2.2)]), SIDE, -W, .30, 0),
                 *door("DOOR", f.P([(-3.29, 1.26), (-4.08, 1.26), (-4.08, 2.17), (-3.29, 2.17)]), W + .001, 1, thick=.01, grille=[(x(-3.97), z(1.36), x(-3.38), z(2.07))])]
-    g, out = .006, []
+    out = []
     # the frame behind the gaps
     inner = [(x(-2.275), .32), (x(-2.275), W - .030), (x(-4.095), W - .030), (x(-4.095), -W + .030), (x(-2.625), -W + .030), (x(-2.625), .32)]
     out.append(X.slab("ENGINE ROOM", "dark", inner, TOP, z(1.24), z(2.17), 0))
     # left: the cooler's door with its grille, before it a door over the filters; the split between them leans like the cab's rear pillar
     c = lambda P, r: rounded(f.P(P), r, pick(5, 2, 1))                 # noqa: E731
-    lo, hi = 1.246, 2.158
-    out += door("DOOR", c([(-2.285, lo), (-3.075, lo), (-3.255, hi), (-2.285, hi)], .014), W, 1, handle=(x(-2.98), z(1.75)), hinge=[(x(-2.291), z(1.42)), (x(-2.291), z(1.98))])
-    out += door("DOOR", c([(-3.087, lo), (-4.088, lo), (-4.088, hi), (-3.267, hi)], .014), W, 1, "blackpaint", handle=(x(-3.24), z(1.62)), hinge=[(x(-4.094), z(1.42)), (x(-4.094), z(1.98))],
+    lo, hi, e = LOW, HIGH, GAP / f.k
+    out += door("DOOR", c([(-2.285, lo), (-3.081 + e, lo), (-3.261 + e, hi), (-2.285, hi)], .008), W, 1, handle=(x(-2.98), z(1.75)), hinge=[(x(-2.291), z(1.42)), (x(-2.291), z(1.98))])
+    out += door("DOOR", c([(-3.081 - e, lo), (-4.100, lo), (-4.100, hi), (-3.261 - e, hi)], .008), W, 1, handle=(x(-3.24), z(1.62)), hinge=[(x(-4.104), z(1.42)), (x(-4.104), z(1.98))],
                 grille=[(x(-3.97), z(1.36), x(-3.36), z(1.78)), (x(-3.97), z(1.86), x(-3.36), z(2.08))])
     # right: the pump's door and the engine's
-    out += door("DOOR", c([(-2.615, lo), (-3.335, lo), (-3.335, hi), (-2.615, hi)], .014), -W, -1, handle=(x(-3.24), z(1.75)), hinge=[(x(-2.621), z(1.42)), (x(-2.621), z(1.98))])
-    out += door("DOOR", c([(-3.347, lo), (-4.088, lo), (-4.088, hi), (-3.347, hi)], .014), -W, -1, "blackpaint", handle=(x(-3.44), z(1.62)), hinge=[(x(-4.094), z(1.42)), (x(-4.094), z(1.98))],
+    out += door("DOOR", c([(-2.607 - e, lo), (-3.340 + e, lo), (-3.340 + e, hi), (-2.607 - e, hi)], .008), -W, -1, handle=(x(-3.24), z(1.75)), hinge=[(x(-2.607), z(1.42)), (x(-2.607), z(1.98))])
+    out += door("DOOR", c([(-3.340 - e, lo), (-4.100, lo), (-4.100, hi), (-3.340 - e, hi)], .008), -W, -1, handle=(x(-3.44), z(1.62)), hinge=[(x(-4.104), z(1.42)), (x(-4.104), z(1.98))],
                 grille=[(x(-3.97), z(1.36), x(-3.56), z(1.78)), (x(-3.97), z(1.86), x(-3.56), z(2.08))])
     # the deck: a sheet with its edges bent down all round
-    o = [(x(-2.272), .315), (x(-2.272), W + .004), (x(-4.098), W + .004), (x(-4.098), -W - .004), (x(-2.612), -W - .004), (x(-2.612), .315)]
-    out.append(X.pressed("DECK", "body", o, [.03, .06, .024, .024, .06, .02], TOP, z(2.150) + g, z(2.205), (.004, .022)))
+    o = [(x(-2.272), .315), (x(-2.272), W), (x(-4.102), W), (x(-4.102), -W), (x(-2.607) - GAP, -W), (x(-2.607) - GAP, .315)]
+    out.append(X.pressed("DECK", "body", o, [.03, .06, .012, .012, .012, .02], TOP, z(UP), z(DECK), (.004, .012)))
     # front wall over the valve cover
     out.append(X.slab("ENGINE ROOM", "body", [(-.46 + f.mid + .10, z(1.09)), (.312, z(1.09)), (.312, z(2.16)), (-.46 + f.mid + .10, z(2.16))], FRONT, x(-2.625), x(-2.612), .002))
     out.append(X.slab("ENGINE ROOM", "body", [(x(-2.272), z(1.24)), (x(-2.625), z(1.24)), (x(-2.625), z(2.16)), (x(-2.272), z(2.16))], SIDE, .305, .318, .002))
     # where one walks: beside the hood
-    out += grip(rounded([(x(-2.36), W - .60), (x(-2.36), W - .10), (x(-3.02), W - .10), (x(-3.02), W - .60)], .03, 4), z(2.203))
-    out += grip(rounded([(x(-2.70), -W + .10), (x(-2.70), -W + .60), (x(-3.02), -W + .60), (x(-3.02), -W + .10)], .03, 4), z(2.203))
+    out += grip(rounded([(x(-2.36), W - .60), (x(-2.36), W - .115), (x(-3.02), W - .115), (x(-3.02), W - .60)], .03, 4), z(2.203))
+    out += grip(rounded([(x(-2.70), -W + .115), (x(-2.70), -W + .60), (x(-3.02), -W + .60), (x(-3.02), -W + .115)], .03, 4), z(2.203))
     return out
 
 
 def rails(f) -> list:
-    x, z, W = f.x, f.z, f.half
-    yo = -W + .035
-    out = []
-    # right in front, from the tool box up beside the tank
-    out += rail([(x(-.69), yo, z(1.30)), (x(-.62), yo, z(1.45)), (x(-.62), yo, z(2.02)), (x(-1.18), yo, z(2.90)), (x(-1.42), yo, z(2.90)), (x(-1.42), yo, z(2.105))], bend=.12, feet=[((x(-1.42), yo, z(2.105)), (0, 0, 1))])
-    out += rail([(x(-1.05), yo, z(2.70)), (x(-1.42), yo, z(2.52))][:0] or [(x(-.955), yo, z(2.50)), (x(-1.42), yo, z(2.50))], r=.0130)
+    """Every rail stands on a flat place, on a plate with two bolts."""
+    x, z, W, h = f.x, f.z, f.half, 1.306
+    out, yo = [], -W + .055
+    foot = lambda a, y, b: ((x(a), y, z(b)), (0, 0, 1), (0, 1, 0))    # noqa: E731  (long to the front and the rear: the edge is beside it)
+    # right in front, from the open step up beside the tank's falling side to its top
+    out += rail([(x(-.690), yo, z(h)), (x(-.690), yo, z(2.06)), (x(-1.33), yo, z(2.90)), (x(-1.80), yo, z(2.90)), (x(-1.80), yo, z(DECK))], bend=.12, feet=[foot(-.690, yo, h), foot(-1.80, yo, DECK)])
+    out += rail([(x(-1.063), yo, z(2.55)), (x(-1.80), yo, z(2.55))], r=.0130)
     # on the deck, both sides
-    for q, a, b in ((1, -2.33, -3.00), (-1, -2.67, -3.00)):
-        y = q * (W - .055)
-        out += rail([(x(a), y, z(2.205)), (x(a), y, z(3.045)), (x(b), y, z(3.045)), (x(b), y, z(2.205))], bend=.11, feet=[((x(a), y, z(2.205)), (0, 0, 1)), ((x(b), y, z(2.205)), (0, 0, 1))])
+    for q, a, b in ((1, -2.34, -2.96), (-1, -2.10, -2.96)):
+        y = q * (W - .080)
+        out += rail([(x(a), y, z(DECK)), (x(a), y, z(3.045)), (x(b), y, z(3.045)), (x(b), y, z(DECK))], bend=.11, feet=[foot(a, y, DECK), foot(b, y, DECK)])
         out += rail([(x(a), y, z(2.63)), (x(b), y, z(2.63))], r=.0130)
     # a mirror right in front
-    at = np.array([x(-.62), yo, z(1.92)])
+    at = np.array([x(-.690), yo, z(1.92)])
     w = K.against(at + [.055, -.05, .06], (.30, .34, 0))
     out.append(tube("MIRROR ARM", "blackpaint", [at, at + [.05, -.045, .02]], .010, 8))
     out += few(X.slab("MIRROR", "plastic", rounded([(-.085, -.15), (.085, -.15), (.085, .15), (-.085, .15)], .035, 6), K.FLAT, -.045, 0, .018).moved(w[0] @ np.diag([-1, 1, -1.0]), w[1]))
@@ -459,7 +470,7 @@ class Casting:
     """The counterweight's shape: its rear turned about the ring's middle (so it swings through an even gap), its flanks flat, the corners and rims round."""
     def __init__(self, f):
         self.f, self.R, self.W, self.lo, self.hi = f, 2.85 * f.k, f.half + .001, f.z(1.022), f.z(2.212)
-        self.corner, self.rims = .17 * f.k, (.115 * f.k, .105 * f.k)
+        self.corner, self.rims = .17 * f.k, (.075 * f.k, .060 * f.k)
 
     def rear(self, z):
         """How far the rear stands from the ring's middle at a height: a hand's breadth fuller below the middle than above."""
