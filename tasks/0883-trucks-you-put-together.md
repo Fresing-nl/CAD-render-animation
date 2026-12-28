@@ -610,7 +610,7 @@ Branch `claude/charming-faraday-z0h9m0`. The vehicle window of 0836g is the page
 (kept on the disk, the placed vehicle uses the same one). The small pictures of options take 0.3 – 1.8 s each, once per PC. **Vans are slower:** a van's body is made whole for each
 choice of its shape, about 13 s once per PC (paint, wheels: at once); three helper programs work on the pictures beside it. Trucks are put together from pieces, vans not yet (0887).
 
-**Not in it, on purpose:** Set by dragging (0893a) has a greyed line where it goes. Lamps on / off and shine are buttons without a picture; springs look the same in theirs (hidden behind the wheels). "Many at once" does not take own vehicles yet.
+**Not in it, on purpose:** **Set by dragging** has a greyed line where it goes. 0893a is merged in: its doors and windows are set on the page with buttons and numbers (Body > Doors and windows > Add…). The flat drawing on which the mouse drags them (point 6 of the brief; `tasks/0893/PLACES-API.md`, "For the page") is not built and no task has it yet: **a follow-up for the lead**. Lamps on / off and shine are buttons without a picture; springs look the same in theirs (hidden behind the wheels). "Many at once" does not take own vehicles yet.
 "Send" is Show its file: the app mails nothing. The line "Blendkit Get…" stands in the Vehicles tab too, as it does in Parts; it brings no vehicles.
 
 **Found by looking at my own screenshots:** the first pictures of grilles, lamps, rims and treads all looked alike (drawn small, and with the light shape). Now with a test.
