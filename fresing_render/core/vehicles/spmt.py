@@ -38,6 +38,7 @@ class Type:
     half: bool = False                  # there is a half module: one and a half wide
     ahead: float = .60                  # the arm's hinge before the turntable's middle
     lean: float = 10.0                  # degrees an axle can lean on its arm before a tyre meets the cylinder
+    solid: bool = False                 # tyres of solid rubber: smooth, no blocks (steel works, factories: 0889b)
 
     @property
     def low(self):

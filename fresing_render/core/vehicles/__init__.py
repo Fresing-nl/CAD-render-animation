@@ -10,6 +10,7 @@
   machines, trains) is a file ``<family>_frame.py``: what its modules say, its ``SHELF`` = the folders they stand in; ``<family>_space.py`` = where they go.
   Its first lines name its folders and its note (``tasks/…/…-API.md``)
 - ``looks/``    the plain materials, one file per task that brought some
+- ``heavy_kinds/``  heavy machines of their own build, a file each: kinds and designs (``tasks/0889/CARRIER-API.md``, ``STRADDLE-API.md``)
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
@@ -54,4 +55,10 @@ for _name in found("SHELF"):                        # the families put together 
     _frame = importlib.import_module(f"{__name__}.{_name}")
     _frame.SHELF.load()
     for _d in getattr(_frame, "designs", tuple)():  # a cab, a van type, a bus type … is a design of its kind
+        spec.register_design(_d)
+for _name in found("KINDS", os.path.join(_HERE, "heavy_kinds")):          # heavy machines of their own build (0889b, 0889e): kinds and designs in one file
+    _m = importlib.import_module(f"{__name__}.heavy_kinds.{_name}")
+    for _k in _m.KINDS:
+        spec.register(_k)
+    for _d in _m.DESIGNS:
         spec.register_design(_d)
