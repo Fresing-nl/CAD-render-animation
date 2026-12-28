@@ -898,7 +898,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | **running** (26 Dec; branch claude/gallant-albattani-d7305v); pictures for his OK | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0803b and 0852m are on `main` (same files; brief 28 Dec) | tasks/0858-cranes-on-ships.md |
-| 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – **can start** (brief 28 Dec) | tasks/0858-cranes-on-ships.md |
+| 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | **running** (28 Dec; branch claude/pensive-newton-brr1pk) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | built, `[full run]` green (27 Dec); **sent back 28 Dec 00:31 by a fault that was not its own** (exploded views, mended by 0656a in 0.2.697): merge `main` in, one green run, queue again – `claude/loving-carson-lx2ah1` | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – after 0859i is on `main` (brief 28 Dec) | tasks/0859-parts-you-can-resize.md |
