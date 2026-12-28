@@ -10262,7 +10262,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
                                                      "tilting table: the base, the platform, its cylinders"),
                ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
-                                                     "per tilt angle")])
+                                                     "per tilt angle"),
+               ("SWASHPLATE", "Swashplate", "A helicopter's rotor head: five clicked parts, the links and other blades are "
+                                            "found, four sliders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "

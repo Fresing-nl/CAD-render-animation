@@ -1306,6 +1306,22 @@
    "code": "a1f0341f9ed20d2d"
   },
   {
+   "id": "motion.swashplate",
+   "title": "A helicopter's swashplate from five clicks",
+   "since": "0.2.699",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Housing, mast, two rings and one blade are given: the links, cylinders, scissor and the other three blades are found and set up. Every link keeps its length at 40 slider places while the rotor turns, a slider stops where a cylinder ends and says which, and in a film too",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_swashplate",
+   "code": "669f5158e3d8069f"
+  },
+  {
    "id": "joints.ready",
    "title": "Ready joints: ball, universal, screw, shaft, flat face, pin in a slot",
    "since": "0.2.688",
@@ -8542,6 +8558,7 @@
   "motion_soil",
   "motion_soil_look",
   "motion_spool",
+  "motion_swashplate",
   "motion_swivel",
   "motion_test_drive",
   "motion_toolchange",
@@ -8804,6 +8821,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "motion.swashplate",
    "joints.ready",
    "joints.mechanism",
    "motion.flex",
@@ -9441,6 +9459,7 @@
     "motion.platform",
     "joints.follow_curve",
     "joints.closed_ring",
+    "motion.swashplate",
     "joints.ready",
     "joints.mechanism",
     "motion.flex",
@@ -9931,6 +9950,7 @@
     "tour.digging_chain_make",
     "tour.mechanism",
     "tour.ring_lift",
+    "tour.swashplate",
     "tour.waycover",
     "tour.waycover2",
     "tour.hoses",
@@ -10242,6 +10262,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "motion.swashplate",
    "joints.ready",
    "joints.mechanism",
    "motion.flex",
