@@ -408,8 +408,8 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
 <img src="img/gear_wrap_crop.jpg" alt="A pipe hung on two green round slings, each choked once round it">
 
 After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
-is amber ("pick the spot again"), a part that left the model red. For now a set has either lifting points or slings
-round a part (not both). Slings round a part may also hang from a spreader's padeyes (next section).
+is amber ("pick the spot again"), a part that left the model red. One set may also have both: lifting points on
+one side and slings round a part on the other, to one hook or under one spreader. Slings round a part may also hang from a spreader's padeyes (next section).
 
 <a id="lifting-wrap-spreader"></a>
 #### Slings round a part from a spreader

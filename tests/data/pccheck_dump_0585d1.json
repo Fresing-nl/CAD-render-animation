@@ -1818,6 +1818,22 @@
    "code": "2684d0f9a3613e2b"
   },
   {
+   "id": "motion.trailers",
+   "title": "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched",
+   "since": "0.2.697",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two trucks take the same corner with the same pole trailer, one held straight, one that steers: the strip on the ground must be narrower for the one that steers and red for the other, which meets a post. A semi-trailer is backed to a dock and must stand square before it. A truck fetches a trailer that stands on its legs. King pins must stay on their plates, Stop puts everything back; rendered small (processor, draft): judge the trailer before the dock and the hoses behind the cab",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_trailers",
+   "code": "330f0fca493e41fa"
+  },
+  {
    "id": "motion.vehicle_tyres",
    "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
    "since": "0.2.691",
@@ -2527,7 +2543,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_exploded_views",
-   "code": "1f691f15eafd5365"
+   "code": "088092b9b1de0b2f"
   },
   {
    "id": "anim.xview",
@@ -8516,6 +8532,7 @@
   "motion_track_sets",
   "motion_track_stones",
   "motion_tracks",
+  "motion_trailers",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
@@ -8802,6 +8819,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
@@ -9437,6 +9455,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.trailers",
     "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
@@ -9932,6 +9951,9 @@
     "tour.lay_touchdown",
     "tour.vehicle_drive_truck",
     "tour.lay_whole",
+    "tour.trailers_corner",
+    "tour.trailers_dock",
+    "tour.trailers_fetch",
     "tour.vessel_work",
     "tour.float_let_go",
     "tour.float_bumps",
@@ -10232,6 +10254,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",

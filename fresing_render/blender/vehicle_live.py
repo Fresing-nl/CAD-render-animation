@@ -293,6 +293,13 @@ class Wheels:
                 j[joints.VALUE] = v
                 joints.tag_moved(j)
 
+    def again(self, scene, ob) -> None:
+        """Its vehicle and joints looked up once more: something made the project's lists longer (a trailer coupled on the way, task 0884c)."""
+        rig = VD.vehicle_of(scene, ob)
+        if rig is not None:
+            js = VR.joints_of(scene, rig)
+            self.rig, self.js = rig, {k: js[k] for k in self.js if k in js}
+
     def _groups(self, move) -> dict:
         """A stand-in's groups: how each stands against where it was read, in the world of then."""
         if self.over is None:
@@ -353,6 +360,9 @@ class Tracks:
             self.run = self._runs(np.concatenate([live.old_places[:n], live.G[None]]))
         self.G = live.G.copy()
         self.marks = [(0.0, self.G, self.run)]
+
+    def again(self, scene, ob) -> None:
+        """(as ``Wheels.again``: no trailer hangs behind a machine on tracks)"""
 
     def _runs(self, G) -> np.ndarray:
         P, no = np.asarray(G, float) @ self.live.N @ self.C, np.zeros((len(G), len(self.m.sets)))

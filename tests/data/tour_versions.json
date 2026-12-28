@@ -566,6 +566,11 @@
    "changed": "",
    "fp": "20fa3127be5fb5ac"
   },
+  "trailers": {
+   "added": "0.2.697",
+   "changed": "",
+   "fp": "79990233b3c1631c"
+  },
   "under_water": {
    "added": "0.2.665",
    "changed": "",
@@ -578,8 +583,8 @@
   },
   "vehicle_drive": {
    "added": "0.2.682",
-   "changed": "0.2.691",
-   "fp": "1e7d6add84d627e2"
+   "changed": "0.2.697",
+   "fp": "dd4383e0f302c6eb"
   },
   "vehicle_presets": {
    "added": "0.2.682",
