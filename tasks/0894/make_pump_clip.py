@@ -246,11 +246,11 @@ def frames():
         t = f / FPS
         pose(t)
         near, wide = ease(t, 2.6, 4.9), ease(t, 4.5, 6.2)                                       # near the truck while the legs come out, further and higher for the arm
-        eye = Vector((tx + 15.0, 11.0, 5.0)).lerp(Vector((tx + 25.0, 12.0, 15.0)), near).lerp(Vector((tx + 28.5, 7.5, 19.0)), wide)
-        to = Vector((tx - 2.0, -1.0, 1.6)).lerp(Vector((tx - 2.5, -4.6, 8.8)), near).lerp(Vector((tx - 3.0, -8.6, 10.6)), wide)
+        eye = Vector((tx + 12.8, 9.4, 4.4)).lerp(Vector((tx + 25.0, 12.0, 15.0)), near).lerp(Vector((tx + 28.5, 7.5, 19.0)), wide)
+        to = Vector((tx - 2.0, -1.0, 1.6)).lerp(Vector((tx - 2.5, -4.6, 8.8)), near).lerp(Vector((tx - 3.0, -8.6, 11.4)), wide)
         over = ease(t, 7.3, 9.4)                                                                # and at last over the wall, where the hose comes down
         eye, to = eye.lerp(Vector((tx + 23.0, -4.0, 24.0)), over), to.lerp(Vector((tx - 2.0, -11.5, 6.6)), over)
-        cam.location, cam.data.lens = eye, 28.0 - 4.0 * wide
+        cam.location, cam.data.lens = eye, 28.0 - 5.0 * wide
         cam.rotation_euler = (to - eye).to_track_quat("-Z", "Y").to_euler()
         r.filepath = path
         bpy.ops.render.render(write_still=True)
@@ -273,7 +273,7 @@ def check():
 
 def film():
     import subprocess
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", os.path.join(out, "%04d.png"), "-c:v", "libx264", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", sys.argv[3]], check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", os.path.join(out, "%04d.png"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", sys.argv[3]], check=True)
 
 
 {"frames": frames, "film": film, "check": check}[what]()
