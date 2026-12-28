@@ -1370,6 +1370,7 @@
 "learn-into-sea",
 "learn-lay",
 "learn-lay-film",
+"learn-parts",
 "learn-samples",
 "learn-second-end",
 "learn-ship-at-sea",
@@ -1383,6 +1384,9 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"parts-drive",
+"parts-holes",
+"parts-kinds",
 "print-base",
 "print-gap",
 "print-joints",
@@ -2816,7 +2820,7 @@
 },
 {
 "id": "structure.parts",
-"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole (bolts in every hole) or along a line; change it later by typing, or by pulling a green arrow",
 "family": "import",
 "panel": "FRESING_PT_parts",
 "fold": "",
@@ -2825,12 +2829,18 @@
 "prop": "",
 "guide": "parts-library",
 "tour": [
-"parts_library"
+"parts_library",
+"parts_fasteners",
+"parts_steel",
+"parts_pipes",
+"parts_drives",
+"parts_controls",
+"parts_ship"
 ],
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:2",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -2890,7 +2900,7 @@
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:3",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -2920,7 +2930,7 @@
 "pccheck": [
 "structure.parts_own"
 ],
-"lesson": "",
+"lesson": "parts:11",
 "since": "0.2.701",
 "changed": "",
 "workspaces": [
@@ -2950,7 +2960,7 @@
 "pccheck": [
 "structure.parts_own"
 ],
-"lesson": "",
+"lesson": "parts:13",
 "since": "0.2.701",
 "changed": "",
 "workspaces": [
@@ -2980,7 +2990,7 @@
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:10",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -11978,34 +11988,6 @@
 "short": "Ground marks"
 },
 {
-"id": "motion.vehicle_moves",
-"title": "Ready moves of a truck, trailer or van: doors, ramps, tail lift, tipping body, legs, air springs, lifting axle – each a slider, with one press",
-"family": "motion",
-"panel": "FRESING_PT_vehicle_moves",
-"fold": "",
-"button": "fresing.moves_find",
-"text": "",
-"prop": "",
-"guide": "vehicle-moves",
-"tour": [
-"moves_tip"
-],
-"pccheck": [
-"motion.vehicle_moves"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [
-"use",
-1500,
-"find each door, ramp and ram, give it a joint with its axis and limits, and couple the ones that move together"
-],
-"headline": true,
-"short": "Ready moves"
-},
-{
 "id": "motion.wading",
 "title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
 "family": "motion",
@@ -12032,6 +12014,58 @@
 ],
 "headline": true,
 "short": "Into the sea"
+},
+{
+"id": "motion.wading_cut",
+"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_cut",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea-cut",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cut the sea open"
+},
+{
+"id": "motion.vehicle_moves",
+"title": "Ready moves of a truck, trailer or van: doors, ramps, tail lift, tipping body, legs, air springs, lifting axle – each a slider, with one press",
+"family": "motion",
+"panel": "FRESING_PT_vehicle_moves",
+"fold": "",
+"button": "fresing.moves_find",
+"text": "",
+"prop": "",
+"guide": "vehicle-moves",
+"tour": [
+"moves_tip"
+],
+"pccheck": [
+"motion.vehicle_moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1500,
+"find each door, ramp and ram, give it a joint with its axis and limits, and couple the ones that move together"
+],
+"headline": true,
+"short": "Ready moves"
 },
 {
 "id": "motion.vehicle_scenes",
@@ -12085,30 +12119,6 @@
 "manual_estimate": [],
 "headline": false,
 "short": "In the way?"
-},
-{
-"id": "motion.wading_cut",
-"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
-"family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "",
-"button": "fresing.wading_cut",
-"text": "",
-"prop": "",
-"guide": "drive-into-sea-cut",
-"tour": [
-"into_the_sea"
-],
-"pccheck": [
-"motion.wading"
-],
-"lesson": "",
-"since": "0.2.698",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [],
-"headline": false,
-"short": "Cut the sea open"
 },
 {
 "id": "view.measure",

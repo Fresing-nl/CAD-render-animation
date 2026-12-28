@@ -1,5 +1,5 @@
 <a id="vehicle-moves"></a>
-### Ready moves of trucks and trailers
+#### Ready moves of trucks and trailers
 
 The app's own trucks, trailers and vans can open their doors, let their ramps down, tip, lift an axle. One press gives each of these a slider. The
 buttons are in 4 Motion > **Ready moves**.

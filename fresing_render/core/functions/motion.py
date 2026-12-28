@@ -169,15 +169,15 @@ fn(id="motion.trailer_room", order=2329.35, task_ws=('animator', 'builder', 'vid
    family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_room", guide="trailer-room", tour=("trailers_corner",),
    pccheck=("motion.trailers",), since="0.2.697", manual_estimate=("use", 1500, "draw the truck and trailer at many places of the way and trace round them"))
 # task 0884j: what a truck or trailer can do, and ready sequences
-fn(id="motion.vehicle_moves", order=2329.96, task_ws=('animator', 'builder', 'video'), short="Ready moves", headline=True,
+fn(id="motion.vehicle_moves", order=2329.991, task_ws=('animator', 'builder', 'video'), short="Ready moves", headline=True,
    title="Ready moves of a truck, trailer or van: doors, ramps, tail lift, tipping body, legs, air springs, lifting axle – each a slider, with one press",
    family="motion", panel="FRESING_PT_vehicle_moves", button="fresing.moves_find", guide="vehicle-moves", tour=("moves_tip",), pccheck=("motion.vehicle_moves",),
    since="next", manual_estimate=("use", 1500, "find each door, ramp and ram, give it a joint with its axis and limits, and couple the ones that move together"))
-fn(id="motion.vehicle_scenes", order=2329.97, task_ws=('animator', 'builder', 'video'), short="Ready sequences", headline=True,
+fn(id="motion.vehicle_scenes", order=2329.992, task_ws=('animator', 'builder', 'video'), short="Ready sequences", headline=True,
    title="Ready sequences: tip and drive on; ramps down and a machine drives on; back in, unload, drive away – as ordinary steps you can change", family="motion",
    panel="FRESING_PT_vehicle_moves", button="fresing.moves_scene", guide="vehicle-scenes", tour=("moves_load", "moves_deliver"), pccheck=("motion.vehicle_moves",),
    since="next", manual_estimate=("use", 2400, "draw every path, time every door and ramp to it, and key what stands on the trailer"))
-fn(id="motion.vehicle_way", order=2329.98, task_ws=('animator', 'builder', 'video'), short="In the way?",
+fn(id="motion.vehicle_way", order=2329.993, task_ws=('animator', 'builder', 'video'), short="In the way?",
    title="Is anything in the way of a vehicle's moves: a door into a wall, a ramp into the ground", family="motion", panel="FRESING_PT_vehicle_moves",
    button="fresing.moves_check", guide="vehicle-way", tour=("moves_deliver",), pccheck=("motion.vehicle_moves",), since="next")
 fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
