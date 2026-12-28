@@ -78,6 +78,8 @@ def draw_step(context, box, col, scene, a, b) -> None:
         wrap(box, context, why[0].upper() + why[1:], icon="ERROR", alert=True, inset=12)
     else:
         hint(box, context, f"Takes {b.duration:.1f} s – worked out from the way at Build & play", inset=12)
+        if b.crane_job == "LIFT" and LC.estimate(b):
+            hint(box, context, LC.estimate(b), inset=12)
 
 
 PANELS = (FRESING_PT_truck_crane,)

@@ -78,13 +78,13 @@ def test_one_lift_ends_where_it_was_told_and_stop_puts_all_back(scene):
     a, b, why = O.lift(scene, root, ob, to, math.radians(30))
     assert why == "" and [x.crane_job for x in a.blocks] == ["LIFT", "FOLD"] and 30 < b.duration < 80
     info = AN.bake(scene, a)
-    assert len(info["warnings"]) == 1 and "no lifting plan" in info["warnings"][0]
+    assert info["warnings"] == [] and "no lifting plan" in LC.estimate(b)      # (said at the click and in the step, not at every Build)
     f = [AN.frame_of(a, x.start) for x in a.blocks]
     have = LC.pieces_of(root)
     ring = next(o for o in scene.objects if G.MARK in o and o.name.endswith("ring"))
     slings = next(o for o in scene.objects if G.MARK in o and o.name.endswith("slings"))
     held = 0
-    for q in range(f[0], f[1], 25):
+    for q in range(f[0], f[1], 12):
         at(scene, q)
         P, C = S.middle(ob), seat(root)
         if P[2] > .02 and abs(P[2] - to[2]) > .02:                           # in the air
