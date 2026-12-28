@@ -175,26 +175,35 @@ def panels(v) -> list:
 
 
 def spots(v):
-    """Where the user's own logo goes: the fields on the legs, both sides of the first two sections, the hopper behind. Each goes with the part it is on."""
-    a, out = PA.arm(int(v.size), fold_of(v)), []
-    if not v.split and v.pose != "road":                                        # (as one piece it stands in its pose: a place on what has moved is not worked out)
-        return [Spot("hopper", *hopper_at(v))]
+    """Where the user's own logo goes: the fields on the legs, both sides of the first two sections, the hopper behind – as it stands now, each on the part it goes with."""
+    a, st, out = PA.arm(int(v.size), fold_of(v)), of(v), []
     ground = {"cab": "a", "plain": "ck", "pipe": "cs"}[v.panel]
-    out += [Spot("side", (-(d0 + d1) / 2, s * (y + .002), .63), (-float(s), 0.0, 0.0), (0.0, 0.0, 1.0), .80 * (d1 - d0), .34, ("flat",), n, ground) for n, d0, d1, y, s in panels(v)]
-    J, X, N = a.frames(PA.folded(a))
+    around = lambda s, deg, mid: replace(s, at=tuple(turned(np.subtract(s.at, mid), deg) + mid), right=tuple(turned(s.right, deg)), up=tuple(turned(s.up, deg)))        # noqa: E731
+    legs = {"outrigger_" + g.node: g for g in PS.legs(int(v.size), fold_of(v), legs_of(v))}
+    for n, d0, d1, y, s in panels(v):
+        g = legs[n]
+        out.append(around(Spot("side", (-(d0 + d1) / 2, s * (y + .002), .63), (-float(s), 0.0, 0.0), (0.0, 0.0, 1.0), .80 * (d1 - d0), .34, ("flat",), n, ground),
+                          g.turn if g.node in st.out else 0.0, (-g.hinge[0], g.hinge[1], 0.0)))
+    fold = a.frames(PA.folded(a))[1]
+    J, X, N = a.frames(np.asarray(st.pose.q, float))
     for k in (0, 1):
         b, L = a.bones[k], float(a.long[k])
         near, end = float(b[2 if len(b) < 12 else 6, 0]) + .5, L - 7.2 * float(a.tip[k])
-        w, u = float(a.wide[k]) + .004, X[k] if X[k][0] > 0 else -X[k]
-        up = N[k] if N[k][1] > 0 else -N[k]
+        w, way = float(a.wide[k]) + .004, 1.0 if fold[k][0] > 0 else -1.0                 # (folded, one reads to the rear on the left; the letters stay on the section as it opens)
+        u, up = X[k] * way, N[k] * way
         for s in (1, -1):                                                       # the concrete pipe runs along the left side, from the middle of the root to the lower edge of the end: there the logo stands above it
             x0, x1 = (near, end) if s < 0 or k else (near + .42 * (end - near), end)
             m = (x0 + x1) / 2
             n, h = (float(np.interp(m, b[:, 0], b[:, c])) for c in (1, 2))
             c = J[k] + X[k] * m + N[k] * n + up * (.30 * h if s > 0 else 0.0)
-            out.append(Spot("boom", (-PA.TURRET - float(c[0]), s * w, float(c[1])), (-s * float(u[0]), 0.0, s * float(u[1])), (float(u[1]), 0.0, float(u[0])), min(x1 - x0, 4.6), (1.2 if s > 0 else 1.6) * h, ("flat",),
-                            f"boom_{k + 1}"))
+            out.append(around(Spot("boom", (-PA.TURRET - float(c[0]), s * w, float(c[1])), (-s * float(u[0]), 0.0, s * float(u[1])), (-float(up[0]), 0.0, float(up[1])), min(x1 - x0, 4.6), (1.2 if s > 0 else 1.6) * h,
+                                   ("flat",), f"boom_{k + 1}"), st.pose.turn, (-PA.TURRET, 0.0, 0.0)))
     return [*out, Spot("hopper", *hopper_at(v))]
+
+
+def turned(p, deg):
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    return np.array([p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]], float)
 
 
 def hopper_at(v) -> tuple:
@@ -270,9 +279,9 @@ MODULE = Body("concrete_pump", "Concrete pump", make, weight=0, version=2, hangs
                       Field("legs", "Front legs", (O("swing", "Swing out, then slide", 6), O("curve", "Slide out in a bow", 5))),
                       Field("drum", "Own mixer drum", (O("no", "None", 9), O("yes", f"{DR.CUBES} m³, on the 24 m pump", 0))),
                       Field("support", "Legs at work", (O("full", "Both sides out", 9), O("left", "Only the left side out: narrow", 0), O("right", "Only the right side out: narrow", 0))),
-                      Number("turn", "At work: arm turned from the rear, + to the right", -180, 180, 5, "°"),
-                      Number("reach", "At work: hose from the turret", 3, 56, .5),
-                      Number("lift", "At work: hose above the ground", 0, 56, .5),
+                      Number("turn", "At work: arm turned from the rear, + to the right", -180, 180, 5, "°", fine=True),
+                      Number("reach", "At work: hose from the turret", 3, 57, .5, fine=True),
+                      Number("lift", "At work: hose above the ground", 0, 60, .5, fine=True),
                       Number("wall_at", "At work: a wall stands this far from the turret", 3, 50, .5),
                       Number("wall_high", "At work: the wall's height", 1, 30, .5),
                       Field("panel", "Field on the legs' panels", (O("cab", "In the cab's colour", 6), O("plain", "None", 3), O("pipe", "In the pipe's colour", 1))),

@@ -7,6 +7,7 @@ import pytest
 pytest.importorskip("bpy")
 from fresing_render.core import vehicles as V                                                    # noqa: E402
 from fresing_render.core.vehicles import truck_frame as F                                        # noqa: E402
+from fresing_render.core.vehicles.modular import Values                                          # noqa: E402
 from fresing_render.core.vehicles.bodies import concrete_pump as CP, pump_arm as PA, pump_look as LK, pump_reach as R, pump_stand as PS      # noqa: E402
 
 ALL = [(s, f) for s in PA.SIZES for f in PA.FOLDS]
@@ -142,7 +143,7 @@ def test_moving_parts_have_names_limits_and_no_turn_beyond_them(size):
 @pytest.mark.parametrize("own", [{"size": "60", "fold": "z"}, {"size": "60", "fold": "roll", "pose": "work", "used": "caked"}, {"size": "24", "drum": "yes"}])
 def test_the_largest_and_the_one_with_a_drum_keep_to_their_triangles(own):
     from fresing_render.core.vehicles import kit
-    from fresing_render.core.vehicles.modular import Values, values
+    from fresing_render.core.vehicles.modular import values
     m = CP.MODULE
     L = m.long(own)
     got = {**values(m, own, {"cab_roof": 3.05, "frame_z": 1.06, "gap": .1, "bed": L})._got, "length": L}
@@ -167,3 +168,34 @@ def test_old_trucks_keep_their_pump():
     old = {k: v for k, v in sp.items() if not k.startswith("body_")} | {"body_pose": "work", "body_length": 9.4}
     t = V.read(V.write(old))
     assert t["body"] == "concrete_pump" and t["body_pose"] == "work"
+
+
+@pytest.mark.parametrize("pose", ["road", "work", "far"])
+def test_a_logo_lies_on_what_carries_it(pose):
+    """In every pose each place for the logo lies on the skin of its own part."""
+    sp = truck(42, pose=pose)
+    lay = F.FRAME.layout(sp)
+    v = lay.body_values()
+    rows = CP.spots(v)
+    assert {r.on for r in rows} == {"side", "boom", "hopper"}
+    skins = {}
+    for p in CP.make(Values(CP.MODULE, dict(v._got), "near")).parts:
+        skins.setdefault(p.node, []).append(p.V[p.T].reshape(-1, 3, 3))
+    for r in rows:
+        T = np.concatenate(skins[r.node])
+        at, out = np.array(r.at), np.cross(r.right, r.up)
+        assert abs(np.dot(r.right, r.up)) < 1e-6 and abs(np.linalg.norm(out) - 1) < 1e-6
+        # a ray from half a metre outside hits the part within 3 cm of the place
+        o, d = at + out * .5, -out
+        e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+        h = np.cross(d, e2)
+        det = (e1 * h).sum(1)
+        ok = abs(det) > 1e-12
+        f = 1 / np.where(ok, det, 1)
+        s_ = o - T[:, 0]
+        u = f * (s_ * h).sum(1)
+        q = np.cross(s_, e1)
+        w = f * (d * q).sum(1)
+        t = f * (e2 * q).sum(1)
+        hit = t[ok & (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (t > 0)]
+        assert len(hit) and abs(np.abs(hit - .5).min()) < .03, (pose, r.on, r.node, r.at, sorted(hit)[:3])

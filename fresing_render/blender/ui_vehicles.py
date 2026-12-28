@@ -306,6 +306,8 @@ class FRESING_PT_road_vehicles(_Panel, bpy.types.Panel):
         row = col.row(align=True)
         row.menu("FRESING_MT_veh_lamps", icon="LIGHT")
         row.operator("fresing.veh_remove", icon="TRASH")
+        if len(got) == 1 and (B.spec(got[0]) or {}).get("body") == "concrete_pump":
+            col.operator("fresing.veh_pump_reach", icon="PIVOT_CURSOR")
         if any(O.is_old(sp) for sp in (B.spec(r) for r in got[:50]) if sp):
             col.operator("fresing.veh_newest", icon="MODIFIER")
         there = S.sets(scene)
