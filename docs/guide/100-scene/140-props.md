@@ -140,7 +140,7 @@ number plates that exist nowhere.
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
-a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
+a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
 
 <img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every body on this truck, the choices">
 

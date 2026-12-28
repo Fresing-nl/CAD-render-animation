@@ -573,7 +573,7 @@ Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_li
 
 # 0883m – The truck page: put it together, save it as mine
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (0836g is in since 0.2.705)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (28 Dec 2026)
 **Area:** `blender/ui_truck_page.py`, `ops_truck_page.py`, `core/locations.py` (one new kind), tour, PC check, guide
 
 1. **Page:** large live picture on one side; on the other the groups Type · Cab · Axles and length · On the frame · Body or trailer · Crane · Things · Wheels · Paint · Condition. Choices as pictures, sizes as sliders with metres. What does not fit is grey with its sentence.
@@ -586,6 +586,37 @@ Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_li
 
 **Lead, 28 Dec – what is there now:** 0836g made the vehicle window (`tasks/0836/PAGE.md`: "Groups of trucks (0883m)", "Save as mine…"): **this task goes on in it, no second page.** 0883k's paint schemes have no button yet: they and the **own logo** come in here, for trucks, trailers and vans ("configurable" is his word in
 three of seven answers of 28 Dec, `tasks/answers/2026-12-28.md`). Point 6 (dragging doors) waits until 0893a is on `main`; leave its place and name it. Beside you 0927 works on how a placed thing hangs on the mouse and whether the window stays open: `ops_vehicles.py`'s placing is his.
+
+## Report 0883m (28 Dec 2026)
+
+Branch `claude/charming-faraday-z0h9m0`. The vehicle window of 0836g is the page (no second one); `tasks/0836/PAGE.md` and `tasks/layout/0883m.md` say how it is built.
+
+![The page: every body on this truck](img/0883m_bodies.jpg)
+![Paint: this truck in every scheme](img/0883m_paint.jpg)
+![Grilles close up](img/0883m_grilles.jpg)
+![Mine](img/0883m_mine.jpg)
+![Assets window, tab Vehicles](img/0883m_assets.jpg)
+
+- **Page.** Large picture left, the groups of choices right, for vans, trucks and trailers. The button of a choice shows **every option as a picture** below the vehicle: a grille, a lamp, a rim close by,
+  a body or an axle on the whole truck. What does not fit is grey with its sentence.
+- **Random** for everything or one group, a lock per row and per group, Back through ten steps, What is it for?, Where?.
+- **Paint** (0883k's 21 schemes), RAL colours, invented company names, the **own logo** (a brand kit's, or a picture file) on sides, cab or rear with its size, a colour per part, shine, condition.
+- **Save as mine…** into Mine / Department / Company; own ones first on the page (**Mine**) and in the Assets window's new tab **Vehicles**; place, change, save over, copy, rename, delete, show the file, bring one in, "only mine" and
+  "half mine" for Random. Damaged files, files of another sort and files of a newer app each say so. Every type of vehicle.
+- **Change…** on a placed one opens its choices; with several selected **Give** gives them one group or everything.
+- **Twelve ready trucks**, two per type, from the line-up he approved (without their trailers: 0884m; "Builder's" lost its beacons, its cab has no place for them now).
+
+**Measured** (web machine, 4 cores, in the real app, while other tests ran): a choice shows after 0.2 – 0.4 s (coarse), sharp after 0.7 – 0.8 s; another colour 0.15 s; a new body 0.3 – 1.0 s, sharp after 0.7 – 1.5 s. **Not within that:** a cab no vehicle on this PC had yet takes about 9 s once
+(kept on the disk, the placed vehicle uses the same one). The small pictures of options take 0.3 – 1.8 s each, once per PC. **Vans are slower:** a van's body is made whole for each
+choice of its shape, about 13 s once per PC (paint, wheels: at once); three helper programs work on the pictures beside it. Trucks are put together from pieces, vans not yet (0887).
+
+**Not in it, on purpose:** Set by dragging (0893a) has a greyed line where it goes. Lamps on / off and shine are buttons without a picture; springs look the same in theirs (hidden behind the wheels). "Many at once" does not take own vehicles yet.
+"Send" is Show its file: the app mails nothing. The line "Blendkit Get…" stands in the Vehicles tab too, as it does in Parts; it brings no vehicles.
+
+**Found by looking at my own screenshots:** the first pictures of grilles, lamps, rims and treads all looked alike (drawn small, and with the light shape). Now with a test.
+
+**Tests:** `tests/test_vehicle_own.py` (21), `tools/ui_test_truck_page.py` (23 checks), the page's older real-app test 21 of 21, PC-check line `scene.vehicles_own`, tour stop `vehicle_own`. No subagent. For the second AI: `core/vehicles/own.py`
+(what a file may hold) and `picture.changed`. **GitHub:** RUNS. **Model and effort:** Opus, Medium: right.
 
 ## At the end
 

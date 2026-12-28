@@ -352,7 +352,9 @@ def option(plain: dict, sp: dict, shape_of) -> np.ndarray:
     """The picture of one option: what it changes on ``plain``, close by. ``shape_of(sp, level)`` gives the shapes."""
     a = shape_of(sp, "light")
     got = changed(shape_of(plain, "light"), a)
-    if got is None or (got[1] is not None and got[1][2] < SMALL):        # small, or only there from close by: grilles, rims, treads
+    if got is None or (got[1] is not None and got[1][2] < SMALL and spec.get(sp["kind"]).group != "van"):
+        # small, or only there from close by: grilles, rims, treads (a van is
+        # made whole for each option, 25 s with all its detail: only when nothing else shows it)
         fine = _uncovered(shape_of(sp, "near"))
         more = changed(_uncovered(shape_of(plain, "near")), fine)
         if more is not None:
