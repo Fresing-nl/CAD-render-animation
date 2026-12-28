@@ -575,6 +575,9 @@ def _keys(scene, p: Plan, window) -> None:
 
 # ---------------------------------------------------------------------------------------------------- what is cut
 
+LOOSE = ("crumbs", "finds")            # ``soil_draw.TAG`` of what lies loose on the live ground (task 0861c)
+
+
 def surfaces(scene) -> list:
     """(object, how) of everything that is ground or water here: FINE, COARSE (a few big faces), WATER, FLAT (no cut face of
     its own: a road on the ground), POINTS (plants)."""
@@ -595,12 +598,16 @@ def surfaces(scene) -> list:
             out.append((ob, "FINE"))
         elif ob.get(soil_draw.TAG) == "bed":
             out.append((ob, "COARSE"))
+        elif ob.get(soil_draw.TAG) in LOOSE:
+            out.append((ob, "PIECES"))
     for ob in soil_draw._floors(scene):
         out.append((ob, "FINE" if len(ob.data.polygons) > 5000 else "COARSE"))
     c = bpy.data.collections.get(surroundings.COLLECTION)
     for ob in c.objects if c is not None and scene.collection.children.get(c.name) is not None else ():
         if ob.get(surroundings.TAG) in ("sea", "hull_foam", "sea_cut"):
             out.append((ob, "WATER" if ob.get(surroundings.TAG) == "sea" else "FLAT"))
+        elif ob.get(surroundings.TAG) == "stones":                    # (the ocean floor's shells, pebbles and stones)
+            out.append((ob, "PIECES"))
     return [(ob, how) for ob, how in out if ob is not None and ob.type == "MESH"]
 
 
@@ -668,6 +675,8 @@ def new_tiles(scene, obs) -> None:
     for ob, how in surfaces(scene):
         if ob.name in names and how in ("FINE", "COARSE"):
             _open_mod(ob, how, line, face)
+        elif ob.name in names and how == "PIECES":
+            _mod(ob, D.points_group(), {"Line": line})
 
 
 def _open_mod(ob, how: str, line, face) -> None:

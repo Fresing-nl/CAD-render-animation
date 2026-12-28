@@ -87,6 +87,7 @@
  ["platform on cylinders", ["platforms"]],
  ["gangway kept still at sea", ["platform-still", "platforms"]],
  ["cylinder with ball ends", ["ball-ends"]],
+ ["helicopter swashplate", ["swashplate"]],
  ["weater", ["weather"]],
  ["hydrualic", ["cylinders", "how-hydraulic-cylinder"]],
  ["materail picker", ["material-picker"]],
@@ -370,7 +371,7 @@
  ["make a scale model that moves", ["print-model", "print-joints"]],
  ["parts that hold each other in a ring", ["closed-rings"]],
  ["let the app work out the other joints", ["closed-rings"]],
- ["set up a swashplate", ["closed-rings"]],
+ ["set up a swashplate", ["swashplate"]],
  ["put the camera under water", ["under-water"]],
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
@@ -414,5 +415,9 @@
  ["back a trailer to a dock", ["trailer-back-in"]],
  ["how much room does the transport need", ["trailer-room"]],
  ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
- ["gantry crane in the yard", ["maker-jibs"]]
+ ["gantry crane in the yard", ["maker-jibs"]],
+ ["my machine drives from the beach into the sea", ["drive-into-sea"]],
+ ["show the tracks under water in a cut-away", ["drive-into-sea-cut"]],
+ ["dust when digging in dry sand", ["live-ground-look"]],
+ ["cloud of sand under water", ["live-ground-look"]]
 ]

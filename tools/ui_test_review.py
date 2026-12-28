@@ -199,7 +199,7 @@ def s_build():
     ts = tour.SETS["crane"]
     folder = os.path.join(OUT, "crane")
     os.makedirs(folder, exist_ok=True)
-    scene = tour._fresh(ts.models, folder)
+    scene = tour._fresh(ts.models, folder, ts.quality)
     ts.build(tour.Build(scene, folder, "0779"))
     mod("blender.animation").clear_keys(scene)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "crane_review.blend"))

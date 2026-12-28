@@ -852,7 +852,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "looks_plain_steel",
-   "code": "8491e9f8cc8aff07"
+   "code": "dad79abdedf07e84"
   },
   {
    "id": "looks.picker",
@@ -1320,6 +1320,22 @@
    "limit": 0.0,
    "fn": "joints_closed_ring",
    "code": "a1f0341f9ed20d2d"
+  },
+  {
+   "id": "motion.swashplate",
+   "title": "A helicopter's swashplate from five clicks",
+   "since": "0.2.699",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Housing, mast, two rings and one blade are given: the links, cylinders, scissor and the other three blades are found and set up. Every link keeps its length at 40 slider places while the rotor turns, a slider stops where a cylinder ends and says which, and in a film too",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_swashplate",
+   "code": "669f5158e3d8069f"
   },
   {
    "id": "joints.ready",
@@ -2416,6 +2432,38 @@
    "limit": 0.0,
    "fn": "motion_drive_live_wheels",
    "code": "b0a9e76ba9169a5a"
+  },
+  {
+   "id": "motion.soil_look",
+   "title": "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind",
+   "since": "0.2.698",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_soil_look",
+   "code": "2ec120ad082e13bb"
+  },
+  {
+   "id": "motion.wading",
+   "title": "Into the sea: a machine drives from the beach into the water and digs there",
+   "since": "0.2.698",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round the machine; rendered small (processor, draft): judge that the water shows no edge round the machine",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_wading",
+   "code": "0e333be1b5d13d81"
   },
   {
    "id": "motion.ground_cut",
@@ -8508,7 +8556,9 @@
   "motion_sea_cable",
   "motion_sea_cable_current",
   "motion_soil",
+  "motion_soil_look",
   "motion_spool",
+  "motion_swashplate",
   "motion_swivel",
   "motion_test_drive",
   "motion_toolchange",
@@ -8522,6 +8572,7 @@
   "motion_vehicle_ride",
   "motion_vehicle_tyres",
   "motion_vehicles",
+  "motion_wading",
   "online_allow",
   "outputs_customer",
   "overhead_crane",
@@ -8771,6 +8822,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "motion.swashplate",
    "joints.ready",
    "joints.mechanism",
    "motion.flex",
@@ -8839,6 +8891,8 @@
    "motion.soil",
    "motion.test_drive",
    "motion.drive_live_wheels",
+   "motion.soil_look",
+   "motion.wading",
    "motion.ground_cut",
    "animation.hand_keys",
    "animation.together",
@@ -9406,6 +9460,7 @@
     "motion.platform",
     "joints.follow_curve",
     "joints.closed_ring",
+    "motion.swashplate",
     "joints.ready",
     "joints.mechanism",
     "motion.flex",
@@ -9474,6 +9529,8 @@
     "motion.soil",
     "motion.test_drive",
     "motion.drive_live_wheels",
+    "motion.soil_look",
+    "motion.wading",
     "motion.ground_cut",
     "animation.hand_keys",
     "animation.together",
@@ -9893,6 +9950,7 @@
     "tour.digging_chain_make",
     "tour.mechanism",
     "tour.ring_lift",
+    "tour.swashplate",
     "tour.waycover",
     "tour.waycover2",
     "tour.hoses",
@@ -9919,6 +9977,7 @@
     "tour.track_stones",
     "tour.vehicle_preset",
     "tour.vehicle_ride_truck",
+    "tour.into_the_sea",
     "tour.crane_road",
     "tour.vehicle_tyres",
     "tour.sea_cable",
@@ -10004,6 +10063,7 @@
     "tour.drive_device",
     "tour.soil_hand",
     "tour.ground_cut",
+    "tour.soil_look",
     "tour.test_drive",
     "tour.remove",
     "tour.copy",
@@ -10204,6 +10264,7 @@
    "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
+   "motion.swashplate",
    "joints.ready",
    "joints.mechanism",
    "motion.flex",
@@ -10272,6 +10333,8 @@
    "motion.soil",
    "motion.test_drive",
    "motion.drive_live_wheels",
+   "motion.soil_look",
+   "motion.wading",
    "motion.ground_cut",
    "animation.hand_keys",
    "animation.together",
