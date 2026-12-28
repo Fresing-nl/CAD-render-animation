@@ -85,7 +85,7 @@ def room(v):
     return (1.34 if v.kind == "under" else DEEP + .02) + OFF if lying else (.05 if v.kind == "under" else .20)
 
 
-MODULE = Thing("tail_lift", "Tail lift", lift, version=2, weight=2, where="rear", asks=("frame_z", "floor", "rear_open"), slots=("floor", "low"), room=room, mass=lambda v: .75 if v.kind == "under" else 1.0,
+MODULE = Thing("tail_lift", "Tail lift", lift, version=2, weight=2, where="rear", asks=("frame_z", "floor", "rear_open"), slots=("floor", "low"), gives=("tail_lift",), room=room, mass=lambda v: .75 if v.kind == "under" else 1.0,
                fields=(Field("kind", "Kind", (Option("doors", "Closes against the doors", 4), Option("under", "Folds away under the floor", 2))),
                        Field("pose", "Platform", (Option("auto", "Put away", 12), Option("level", "At the floor", 0), Option("ground", "On the ground", 0)))),
                needs=(("floor", "A tail lift needs a loading floor at the rear"),))

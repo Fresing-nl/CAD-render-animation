@@ -103,6 +103,7 @@ class Thing(Module):
     around: bool = False                # with fills: only where nothing that shuts the side hangs already (side guard)
     shuts: bool = False                 # reaches out so far that no side guard belongs in front of it (a tank, a battery box)
     slots: tuple = ()                   # at the rear: what it takes – "low" (under the frame), "middle", "floor" (the body's edge), "lamps"
+    inside: float = 0.0                 # at the rear: metres before the frame's end that it needs on both sides, under the body (rail gear)
     mount: str = ""                     # on the cab: which mount
     area: Callable = lambda v: ((-.3, .3, -.15, .15),)      # … and which part of it: across from, to, along from, to (metres from the middle)
     high: Callable = lambda v: 0.0      # how far it stands above the frame (behind), above its mount (roof)

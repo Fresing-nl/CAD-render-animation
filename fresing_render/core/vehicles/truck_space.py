@@ -205,6 +205,8 @@ class Layout:
         least, share, most = A.overhang
         if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end
             least = max(least, round(self.body.hangs + tail + self.tyre[0] + ROUND, 3))
+        if self.inside:                                               # … and of what stands under the frame there (rail gear)
+            least = max(least, round(self.inside + tail + self.tyre[0] + ROUND, 3))
         wb, ov, L = self.num("wheelbase"), self.num("overhang"), self.num("body_length")
         if self.tractor:
             if not A.tractor:
@@ -277,6 +279,11 @@ class Layout:
             self.clash(f"The {small(self.body.label)} lies just over the tyres: no axle can be lifted under it", "lift_axle", "body")
         self.said.update(wheelbase=round(wb, 2), overhang=round(ov, 2), body_length=self.bed)
 
+    @property
+    def inside(self) -> float:
+        """How far before the frame's end the things at the rear take both its sides."""
+        return max([0.0] + [t.inside for i, _own in self.many("rear")[0] if (t := F.module("thing", i)) is not None])
+
     def rear_room(self) -> float:
         """How far things stand out behind the frame."""
         got, _ = self.many("rear")
@@ -295,7 +302,7 @@ class Layout:
         """The free pieces of the frame's side: [(from, to)] front to back."""
         r = self.tyre[0] + ROUND
         cuts = sorted(((x + r, x - r) for x, *_ in self.xs), reverse=True)
-        out, at, rear = [], self.seam.side, self.end + max(TAIL, 0.0 if self.tractor else self.body.hangs)
+        out, at, rear = [], self.seam.side, self.end + max(TAIL, self.inside, 0.0 if self.tractor else self.body.hangs)
         for a, b in cuts:
             if at - a > .15:
                 out.append((at, a))
@@ -433,6 +440,9 @@ class Layout:
             if bad:
                 if chosen:
                     self.clash(already(t, taken[bad]), "rear", *(("crane_at", "crane") if taken[bad] is self.crane else ()), entry=("rear", k))
+                continue
+            if t.inside and self.body.hangs and not self.tractor:
+                self.clash(f"The {small(self.body.label)} hangs down where this has to stand: {small(t.label)}", "rear", "body", entry=("rear", k))
                 continue
             taken.update({s: t for s in t.slots})
             self.puts.append(Put(t, "rear", k, own, (self.end, 0.0, self.frame_z)))
