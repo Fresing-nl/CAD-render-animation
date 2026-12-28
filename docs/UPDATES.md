@@ -73,7 +73,12 @@ The release page also shows the commit, so `CHANGELOG.md` needs no "Commit" line
 
 The app template (`app_template/fresing_render/`) ships inside the extension. Besides the helper, the
 extension also copies it into place at every start when it differs, so an update made another way
-brings the right template too.
+brings the right template too. The files are copied all or none.
+
+**How an update ends (task 0944):** with the expected version or with the old one. The helper copies the installed
+extension and the app template aside first; without that copy (disk full) it changes nothing. Only the installer's OK
+**and** the expected version count as done; anything else puts both back. `tests/test_update_end_0944.py` lets every step
+of the helper fail once and looks at what is left.
 
 ## Other update addresses
 
@@ -82,7 +87,8 @@ brings the right template too.
 example a network folder with the files of a release (`index.json`, `changelog.json`, the extension
 zip): `\\SERVER\share\fresing\index.json` (a `file://SERVER/…` address works too). Later runs of
 Install.bat keep it; `-UpdateUrl default` goes back to GitHub. An install that used the old Blender
-update repository keeps that address. For tests the environment variable `FRESING_UPDATE_URL` does
+update repository keeps that address. An address that is set but cannot be read (the file damaged, empty, no permission)
+stops the check with one line (`core/updates.ADDRESS_UNREADABLE`); the app never asks GitHub instead (task 0944). For tests the environment variable `FRESING_UPDATE_URL` does
 the same.
 
 **Which zip the app takes** (`core/updates.package_url`): the one **beside the list** for a folder, a share and a web server

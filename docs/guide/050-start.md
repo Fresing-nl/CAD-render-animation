@@ -108,14 +108,18 @@ a newer version. When there is one, **Update available** appears at the top of t
     second window, a queued render, the PC check): close it first.
 - **When an update fails** the app opens again with the old version and says **The update did not
   work**, with the reason. It works as before; press **Update now** again later. Even when Windows held
-  a file so the new version could not be put in place, the app puts the old version back first, so the
-  Fresing tab is always there. If the PC was switched off during an update, the next start finds that
+  a file so the new version could not be put in place, or another version than the offered one came out, the app
+  puts the old version back first, so the Fresing tab is always there. For that it keeps a safety copy during the
+  update: when there is no room for it on the disk, nothing is changed and the message says so – make room, then
+  press **Update now** again. If the PC was switched off during an update, the next start finds that
   out by itself and offers **Update now** again.
 - Your projects, renders, templates and settings stay as they are.
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
-- If **Check now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
+- **Updated to … – not all of it**: the new version works, but its layout files could not be written. The app
+  tries again at every start; if the message comes back, run Install.bat of that version.
+- If **Check now** or **Update now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
   ([Allow online access](#allow-online)).
 - After an update's restart the questions come one at a time: first the one about work that was never saved
   (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.

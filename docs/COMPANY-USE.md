@@ -33,8 +33,9 @@ It is free software under **GPL-3.0-or-later** (see "The licence in plain words"
 What it writes while it works: the user's **projects** (`.blend`) where the user saves them; **renders** in a "Renders"
 folder next to the saved project (or `Pictures\Fresing Render`; or an export place of Fresing > Settings… > Exports); a **cache** of read STEP files in the extension's user
 folder (`…\cache\`, so the same file opens fast the next time); the **self-test and PC-check reports** on the Desktop;
-the **logs** named above. `Uninstall.bat` (or Uninstall in Installed apps, or the shortcut "Uninstall Fresing Render" in the install folder) removes the install folder; projects and renders are not touched. The installer writes **one registry key, per user** (no admin
-rights): `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\FresingRender`, so the app is listed in Settings > Apps > Installed apps with its version, size and an Uninstall button (task 0265; the app updates its version at **Update now** and checks it at start; the uninstaller removes the key last). It starts no service (searched in `Install-FresingRender.ps1`).
+the **logs** named above. `Uninstall.bat` (or Uninstall in Installed apps, or the shortcut "Uninstall Fresing Render" in the install folder) removes the install folder; projects and renders are not touched. The installer writes to **two places in the registry, per user** (no admin
+rights; nothing for the whole PC). **1.** The key `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\FresingRender`, so the app is listed in Settings > Apps > Installed apps with its version, size and an Uninstall button (task 0265; the app updates its version at **Update now** and checks it at start; the uninstaller removes the key last). **2.** Up to two values in Windows' own key
+`HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, one each for the app's `blender.exe` and `Fresing Render.exe` (what Settings > System > Display > Graphics writes): "High performance", so Windows runs the app on the graphics card. A choice made there by the user is kept; the app at its start and **Update now** set the values again when they are missing; the uninstaller removes them. It starts no service (searched in `Install-FresingRender.ps1`).
 
 ## The user's settings (one file)
 
@@ -134,9 +135,9 @@ Locations). A company or department hands out its folders, export places and set
 
 | # | What | When | Where to | In the code |
 | --- | --- | --- | --- | --- |
-| 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for Fresing Render updates | `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` lines 304–311 (`urlopen`), 314 (`fetch_json`), 415 (`check`), 465 (`index_url_from`); `blender/updates.py` 135 (`check_now`), 152 (`check_in_background`), 187 (`_startup_check`); `blender/prefs.py` 38 |
-| 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now**; when it fails, the list (row 1) is read once more to say why | the zip that lies beside the list the app read (row 1): with a network folder or your own web server that folder or server, **not GitHub**; else GitHub's file of that version | `core/updates.py` 123 (`package_url`), 375 (`download`); `blender/updates.py` 477 (`_download_worker`), 500 (`start_download`) |
-| 3 | **The same check, once**, inside the self-test and the PC-check line "Update check" | when the user runs them | as 1 | `selftest.py` 238–258; `pccheck/lines/app.py` 2091 |
+| 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for Fresing Render updates | `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` 327 (`_open`), 339 (`fetch_json`), 475 (`check`), 528 (`index_url_from`); `blender/updates.py` 142 (`check_now`), 159 (`check_in_background`), 196 (`_startup_check`); `blender/prefs.py` 38 |
+| 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now** and Blender's online access is on – asked at the click, before the first byte and all through the download (switched off meanwhile, it stops); when it fails, the list (row 1) is read once more to say why | the zip that lies beside the list the app read (row 1): with a network folder or your own web server that folder or server, **not GitHub**; else GitHub's file of that version | `core/updates.py` 132 (`package_url`), 431 (`download`); `blender/updates.py` 136 (`may_ask`), 488 (`_download_worker`), 512 (`start_download`) |
+| 3 | **The same check, once**, inside the self-test and the PC-check line "Update check" | when the user runs them, with Blender's online access on (also when "Check for updates at start-up" is off) | as 1 | `selftest.py` 290 (`_updates`); `pccheck/lines/app.py` 2443 (`updates_check`) |
 | 4 | **Links that open the web browser** | only when the user clicks one: "What's new" release page, "How to get free 360° photos" | `github.com/Fresing-nl/CAD-render-animation` pages | `blender/updates.py` 886; `blender/welcome.py` 556; `blender/ui.py` 38 and 1125 |
 | 5 | **The installer downloads Blender** | at install time, unless `blender-5.2.3-windows-x64.zip` is put next to `Install.bat` | `https://download.blender.org/release/Blender5.2/` (an old PowerShell may use BITS) | `installer/Install-FresingRender.ps1` 56 (address), 132 and 137 (transfer) |
 | 6 | **Folders on your own file shares** (task 0272): the folders of Locations, a linked set-up file, the set-up file in the approved version's folder – read like any file on the share, never the internet | at the start and in the background while the app runs (each folder at most every 30 s), when a list is shown, when the user clicks Look again | the paths in the set-up files and the user's own folders | `core/locations.py` 748 (`Reach._look`), 189 (`read_setup`), 370 (`unpack`); `blender/locations.py` 174 (`install`), 239 (`refresh`), 274 (`approved_folder`), 299 (`pick_up`), 452 (`items`) |
@@ -239,8 +240,14 @@ or go at once too with the tick **Delete it there at once when it is done**.
 can listen to its traffic can read it. The server renders a project with Blender's "Auto Run Python Scripts" off.
 
 **Switching the update check off:** untick **Check for updates at start-up** (Fresing > Settings… > Updates; the same setting as before in Edit >
-Preferences > Add-ons > Fresing Render), or switch Blender's online access off (Edit > Preferences > System > Network): then the app contacts no
-server at all. New versions then come by running the new installer.
+Preferences > Add-ons > Fresing Render), or switch Blender's online access off (Edit > Preferences > System > Network). They are not the same:
+
+- **"Check for updates at start-up" off** stops only what the app asks by itself at its start (rows 1 and 8). Still asked, each only
+  when the user does it: **Check now** and Help > Check for Fresing Render updates, **Look for a pack update**, **Update now** and
+  **Download** of an offer found that way, the self-test and the PC check (row 3), and the button **Update now** a project from a newer version shows.
+- **Blender's online access off** stops all of these: the app contacts no server at all, also not for an offer it found
+  before – **Update now** then says that online access is off, and a download of the app that is under way stops.
+  New versions then come by running the new installer.
 
 ## Holding one approved version
 
@@ -257,6 +264,9 @@ IT can keep all PCs on one tested version and update them by its own schedule:
    in that folder, never on GitHub, and takes the update from it – the PC needs no internet access for this. A file
    address `file://SERVER/share/…` works too, and so do the same files on your own web server
    (`https://server.company/fresing/index.json`).
+   When that address is set but cannot be read (`fresing_update.json` damaged, empty or not readable for the user), the app
+   asks nobody: Fresing > Settings… > Updates and the self-test say so in one line. It never goes to GitHub instead.
+   Running `Install.bat -UpdateUrl …` again puts it right.
 3. For the next approved version, put its files in the folder, **the zip first and `index.json` last** (the tool does it
    in that order): a PC that looks meanwhile then never reads about a zip that is not there yet. The PCs offer it at
    their next start. A zip that is missing, incomplete or not the one the list names is refused with a sentence that says

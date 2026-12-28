@@ -215,8 +215,9 @@ def test_update_address_order(tmp_path):
     assert url == "file://SRV/share/index.json" and src.endswith(U.URL_FILE)
     url, src = U.index_url_from(str(tmp_path), env={U.URL_ENV: "https://x/index.json"})
     assert url == "https://x/index.json" and U.URL_ENV in src
+    # task 0944: set, but it cannot be read now – never GitHub instead (more: test_update_end_0944.py)
     (tmp_path / U.URL_FILE).write_text("{broken", encoding="utf-8")
-    assert U.index_url_from(str(tmp_path), env={})[0] == U.DEFAULT_INDEX_URL
+    assert U.index_url_from(str(tmp_path), env={}) == ("", str(tmp_path / U.URL_FILE))
 
 
 # ---- update helper ------------------------------------------------------------------------

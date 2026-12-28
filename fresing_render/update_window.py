@@ -328,7 +328,7 @@ def view(p: dict | None, now: float, shown_at: float) -> dict:
         out["sub"] = "Fresing Render opens again by itself. Please do not start it meanwhile."
     elif stage == "starting":
         out["line"], out["fraction"] = f"Starting Fresing Render {to} again …", 1.0
-        out["sub"] = "The window closes once the app is open."
+        out["sub"] = p.get("note") or "The window closes once the app is open."      # note: task 0944
     elif stage == "up":
         out["line"], out["fraction"] = f"Fresing Render {p.get('running') or to} is open again.", 1.0
         out["sub"], out["close_in"] = "", max(0.0, UP_CLOSE_SECONDS - age)
@@ -344,6 +344,8 @@ def view(p: dict | None, now: float, shown_at: float) -> dict:
         elif "installed" in p and not p.get("installed"):            # the install failed and nothing was put back
             out["sub"] = ("Start Fresing Render from the Desktop: it says what happened. If it does not open, run "
                           "Install.bat of the new version.")
+        elif p.get("installed") and p.get("from") and p["installed"] != p["from"]:   # task 0944: not put back
+            out["sub"] = f"This is Fresing Render {p['installed']} now. Run Install.bat to put it right."
         else:
             out["sub"] = f"The old version {old} still works" + (
                 " – it is open again." if p.get("open_again") else " – it opens again by itself.")
