@@ -556,6 +556,9 @@ def s_hall():
     OG.FORM["size"] = "S"
     OG.generate(scene(), "2")
     scene().fresing.maker.site_pick = ""
+    CP = mod("blender.maker_car_park")
+    for p in list(CP.parks(scene())):                     # (the last yard's car park stands before the door: no way there)
+        CP.remove(scene(), p["id"])
     with ov():
         S["r"] = bpy.ops.fresing.area_workshop("EXEC_DEFAULT", True)
     solid()
