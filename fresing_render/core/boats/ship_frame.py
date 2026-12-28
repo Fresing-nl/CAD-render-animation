@@ -37,7 +37,7 @@ FACTS = {
     "holes": "hull: openings cut out of it, ((x0, x1, y0, y1, z0, z1), …)", "rails": "hull: stretches of the main deck's edge with a rail, ((x0, x1, side), …)", "busy": "hull: the rooms of what stands on its decks: no rail, no bollard there",
     "house_from": "hull: where the house begins …", "house_to": "… and ends, seen from the stern", "bed": "metres along the ship it may take", "wide": "metres across it may take",
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
-    "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
+    "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet", "heads": "crane at a side: 1 = it lies towards the bow, -1 = turned round, towards the stern (its outboard side is the other one then)",
     "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is"}
 
 

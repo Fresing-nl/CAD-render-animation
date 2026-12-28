@@ -12,7 +12,8 @@ from fresing_render.core import boats as B  # noqa: E402
 from fresing_render.core.boats import ship_frame as F  # noqa: E402
 from fresing_render.core.vehicles import kit  # noqa: E402
 
-SHIPS = (("heavy_transport", {}), ("heavy_transport", {"length": 190}), ("heavy_transport", {"length": 288}), ("heavy_transport_open", {}), ("crane_platform", {}), ("crane_platform", {"length": 137}), ("crane_platform", {"length": 220}))
+SHIPS = (("heavy_transport", {}), ("heavy_transport", {"length": 190}), ("heavy_transport", {"length": 288}), ("heavy_transport_open", {}), ("crane_platform", {}), ("crane_platform", {"length": 137}), ("crane_platform", {"length": 220}),
+         ("drill_platform", {}), ("drill_platform", {"length": 92}), ("drill_platform", {"length": 135}), ("living_platform", {}), ("living_platform", {"length": 92}), ("living_platform", {"length": 125}))
 
 
 def about(axis, degrees):

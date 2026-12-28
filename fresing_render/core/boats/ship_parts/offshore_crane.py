@@ -365,6 +365,14 @@ def _boom(p) -> list:
     for i in (-1, 1):                                                  # its heels: plates that close on the pins
         y = i * p.wide(0) / 2
         out += [_beam("CRANE BOOM HEEL", p.at(-.006, y), p.at(.085, i * p.wide(.085) / 2), (1.1 * k, .9 * k), (1.6 * k, p.deep(.085) + .6 * k), BOOM), PL.cyl("CRANE PIN", "steel", p.pin + [0, y - 1.1 * k, 0], p.pin + [0, y + 1.1 * k, 0], .55 * k, 16, BOOM)]
+        if not light and not PL.plain():                               # ribs across the plate, a lip along its edges
+            deep = lambda u: 1.6 * k + (p.deep(.085) - 1.0 * k) * (u + .006) / .091                                   # noqa: E731
+            mid = lambda u: y + (i * p.wide(.085) / 2 - y) * (u + .006) / .091                                        # noqa: E731
+            half = lambda u: .55 * k - .10 * k * (u + .006) / .091                                                   # noqa: E731
+            for e in (-1, 1):
+                out += [_beam("CRANE BOOM RIB", p.at(u, mid(u) + e * (half(u) + .05), -.46 * deep(u)), p.at(u, mid(u) + e * (half(u) + .05), .46 * deep(u)), .16, .10, BOOM) for u in np.linspace(.016, .078, 6)]
+                out += [_beam("CRANE BOOM RIB", p.at(.004, mid(.004) + e * (half(.004) + .05), g * .47 * deep(.004)), p.at(.084, mid(.084) + e * (half(.084) + .05), g * .47 * deep(.084)), .20, .12, BOOM) for g in (-1, 1)]
+                out.append(PL.cyl("CRANE PIN PLATE", C, p.pin + [0, mid(0) + e * half(0), 0], p.pin + [0, mid(0) + e * (half(0) + .14), 0], .85 * k, 24, BOOM))
         for e in (-.82, .82):                                          # the ears that hold the pin
             out.append(PL.slab("CRANE EAR", C, p.pin[0] - 1.1 * k, p.pin[0] + .9 * k, y + e * k - .18 * k, y + e * k + .18 * k, p.floor - .05, p.pin[2] + .9 * k, .03, SLEW))
     # its head: closed with plates, red at the end

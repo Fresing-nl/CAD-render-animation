@@ -81,6 +81,26 @@ def _derrick(p, v, parts, lamps):
         parts.append(O._beam("DERRICK WALL", (p.x, s * (a0 + .20), z0 + .1), (p.x, s * (a0 - (a0 - a1) * h / H + .20), z0 + h), (2 * a0 + .2, 2 * (a0 - (a0 - a1) * h / H) + .2), .06, "body", mat, up=(1.0, 0, 0)))
         if not light:
             parts += [O._beam("DERRICK WALL RIB", (p.x + d, s * (a0 + .25), z0 + .1), (p.x + d * (1 - (a0 - a1) * h / H / a0), s * (a0 - (a0 - a1) * h / H + .25), z0 + h), .08, .12, "body", mat, up=(1.0, 0, 0)) for d in np.linspace(-a0 + .4, a0 - .4, 9)]
+    if not light:                                                      # on the walls: a walk half way up with its rail and ladder, doors, intakes, lamps over the deck, a hose
+        lean = lambda z: a0 - (a0 - a1) * z / H + .23                  # noqa: E731
+        zw = .52 * h
+        q = lean(zw)
+        e = 1.0
+        parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x + q + .2, *sorted((s * (q - .05), s * (q + e))), z0 + zw - .1, z0 + zw, 0) for s in (-1, 1)] + [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x - q + .05, -q, q, z0 + zw - .1, z0 + zw, 0)]
+        out = q + e - .06
+        parts += O.rails([(p.x + q + .15, -q - .02, z0 + zw), (p.x + q + .15, -out, z0 + zw), (p.x - out, -out, z0 + zw), (p.x - out, out, z0 + zw), (p.x + q + .15, out, z0 + zw), (p.x + q + .15, q + .02, z0 + zw)], node="body")
+        parts += [O._beam("DERRICK WALK STAY", (p.x + d, s * (q + e - .1), z0 + zw - .1), (p.x + d, s * lean(zw - 1.1), z0 + zw - 1.1), .08, .08, "body", mat, up=(1.0, 0, 0)) for s in (-1, 1) for d in np.linspace(-q + .3, q - .3, 4)]
+        parts += [O._beam("DERRICK WALL RIB", (p.x - lean(2.4) - .03, d, z0 + 2.4), (p.x - lean(h) - .03, d * lean(h) / a0, z0 + h), .08, .12, "body", mat) for d in np.linspace(-a0 + .4, a0 - .4, 9)]
+        for s in (-1, 1):
+            y = s * lean(1.2)
+            parts += [PL.slab("DOOR RIM", "yellow", p.x + 2.0, p.x + 3.3, *sorted((y - s * .1, y + s * .16)), z0 + .12, z0 + 2.45, 0), PL.slab("DERRICK DOOR", "gear", p.x + 2.1, p.x + 3.2, *sorted((y - s * .1, y + s * .20)), z0 + .2, z0 + 2.35, .02), PL.slab("DERRICK DOOR SIGN", "white", p.x + 2.4, p.x + 2.9, *sorted((y, y + s * .215)), z0 + 1.4, z0 + 1.75, 0)]
+            parts += S.cabinet((p.x + 4.4, s * (lean(1.4) + .08), z0 + 1.0), (.7, .26, .9), 90 * s, "red") + F.lifebuoy((p.x + 1.1, s * (lean(1.5) + .12), z0 + 1.5), (0, s, 0))
+            for d in (-.45, .0, .45):                                  # intakes high in the wall
+                zz = z0 + .78 * h
+                parts += [m.moved(t=(0, 0, 0)) for m in F.louvre((p.x + d * a0, s * (lean(.78 * h) + .02), zz), 1.7, 1.3, 90 * s, 7, "upper")]
+            for d in (-.7, .7):
+                lamps.append(F.flood(parts, f"derrick.wall.{s}.{d}", (p.x + d * lean(h), s * (lean(h) + .55), z0 + h - .3), (0, s * .55, -.83), .5, .35))
+        parts += [PL.tube("DERRICK HOSE", "black", [(p.x - lean(2.4) - .25, y, z0 + 2.6), (p.x - lean(h) - .22, y * .9, z0 + h + .5), (p.x - lean(h) + .8, y * .9, z0 + h + 1.2)], r, 9) for y, r in ((1.2, .12), (1.6, .08), (1.85, .08), (-2.2, .10))]
     parts.append(O._beam("DERRICK WALL", (p.x - a0 - .20, 0, z0 + 2.4), (p.x - a0 + (a0 - a1) * h / H - .20, 0, z0 + h), (2 * a0 + .2, 2 * (a0 - (a0 - a1) * h / H) + .2), .06, "body", mat))
     # the head: a platform, sheaves, a beam to lift them, an aerial with lamps
     zt = z0 + H
@@ -339,7 +359,7 @@ def _holes(v):
     return ((x0, x1, y0, y1, -14.0, .2),)
 
 
-MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.0, normal=3.2, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
+MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.0, normal=3.7, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
               mass=lambda v: 34.0 * v.derrick + .75 * v.bed * min(v.wide, 64.0) + 900, high=lambda v: 9.0,
               fields=(Number("floor", "Height of the drill floor", 6, 14, .5, "m", True, G), Number("derrick", "Height of the tower on it", 32, 70, 1, "m", True, G), Field("paint", "Colour of the tower", (Option("white", "White, red at the top"), Option("crane", "As the cranes")), True, G), Field("pipes", "Pipes on board", (Option("full", "Racks full"), Option("half", "Half of them"), Option("empty", "None")), True, G),
                       Field("riser", "Great pipes for the way to the sea bed behind the tower", (Option("yes", "Yes"), Option("no", "No, more casing")), True, G), Field("down", "Pipe down to the sea bed", (Option("auto", "When she is sunk to work"), Option("yes", "In place"), Option("no", "Not in place")), True, G)),

@@ -147,7 +147,7 @@ class Layout:
 
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "afloat": self.said.get("afloat", "sails"), "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
-                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, **more}
+                "eye": (), "heads": 1, "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""
@@ -545,7 +545,8 @@ class Layout:
             else:
                 side = 1 if stand == "port" else -1
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
-                m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
+                m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, heads=1, tall=round(self.areas["main"].z, 3))
+                back = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, heads=-1, tall=round(self.areas["main"].z, 3))[1] if "heads" in m.asks else v
                 l, w, _h = m.size(v)
                 want = x if x is not None else x0 + l / 2 + .05 + (x1 - x0 - l - .1) * {"aft": 0, "fore": 1}.get(m.near, m.near) if m.near != "" else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
                 trial = []
@@ -556,7 +557,7 @@ class Layout:
                     e = self.edge(at - l / 2, at + l / 2)
                     if w > 2 * e:
                         continue
-                    trial += [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in m.ways(side)]
+                    trial += [[(m, v if t[0] > 0 else back, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in m.ways(side)]
             done = next((t for t in trial if self.free_for(t)), None)
             if done is None:
                 if own:

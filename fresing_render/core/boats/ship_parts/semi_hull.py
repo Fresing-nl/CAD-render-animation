@@ -255,7 +255,7 @@ def _box_side(f, parts, many):
             if abs(y) > .2 * w or e > 0:
                 parts += F.louvre((x + e * .02, y, z + .4), 2.4, 1.7, 0 if e > 0 else 180, 9, "topside")
         many.append(("hoop", {}, [(x, s * .52 * w, g + 3 * i, 0.0 if e > 0 else math.pi) for s in (-1, 1) for i in range(int((top - g) / 3))]))
-        for y in (-.62 * w, .60 * w, .1 * w):
+        for y in (-.62 * w, .60 * w, *((.1 * w,) if e > 0 else ())):     # (her name stands in the middle of the stern)
             parts.append(PL.tube("DOWN PIPE", "topside", [(x - e * .02, y, top - .4), (x + e * .10, y, top - .6), (x + e * .10, y, g - .6)], .07, 7))
 
 
@@ -384,7 +384,7 @@ def _names(f, v, tree, parts):
         parts += _name(text, [(q * k, F.on_stern(tree, 0, top - up * min(1.25, n.thick / 9) - .4)) for k in (1, .8, .6)], word)
     for x in (f.xs[0], f.xs[-1]):                                      # thrusters under here: the sign over the paint line
         for s in (-1, 1):
-            parts += decal(F.on_side(tree, x + (.5 if x > 0 else -.2) * n.run * .5, n.wet - T + 7.0 if n.wet + 9 < f.low else n.wet - T - 2.0, s), thruster_sign(.9), "black" if n.wet + 9 < f.low else "mark", "SIGN")
+            parts += decal(F.on_side(tree, x + (.5 if x > 0 else .3) * n.run * .5, n.wet - T + 7.0 if n.wet + 9 < f.low else n.wet - T - 2.0, s), thruster_sign(.9), "black" if n.wet + 9 < f.low else "mark", "SIGN")
     del g, z
 
 

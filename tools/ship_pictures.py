@@ -88,6 +88,51 @@ def car_shots(s, lay):
     }
 
 
+def platform_shots(s, lay):
+    """The same for a platform on pontoons: what she carries decides which close pictures there are."""
+    L, a, b, w, f = s.length, lay.form.stern, lay.form.bow, lay.beam / 2, lay.form
+    z, top, k = lay.areas["main"].z, s.height, s.length / 200
+    h = lay.home
+    hx, hf, hz = h.at[0], h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]
+    under = f.low - f.draught                                          # the box's underside
+    R, mid = max(L, 1.45 * top), .43 * top                             # (as far away as she is long or high)
+    out = {
+        "bow": ((b + .62 * R, .66 * R, .16 * R), (.02 * L, 0, mid), 34, "day"), "side": ((0, 1.75 * R, .10 * R), (0, 0, mid), 44, "day"),
+        "stern": ((a - .60 * R, .66 * R, .14 * R), (-.04 * L, 0, mid), 32, "day"), "above": ((a - .30 * L, -.55 * L, .62 * L), (.02 * L, 0, z), 34, "day"),
+        "boat": ((b + .40 * L, .52 * L, 3.2), (0, 0, z + 4), 30, "day"), "bridge": ((hf + 26, w * .55, hz + 5), (hf - 7, 0, hz - 6), 34, "day"), "wheelhouse": ((hf + 5.5, 6.5, hz - 1.0), (hf - 7, -1.5, hz - 4.2), 30, "day"),
+        "helideck": ((b + 26, -.80 * w, z + 34), (b - 2, 0, z + 14), 32, "day"), "lifeboat": ((hx + 4, w + 24, z + 9), (hx + 2, w - 4, z + 3.6), 30, "day"),
+        "column": ((a - 14, w + 22, 5.5), (a + 12, .8 * w, .5 * under + 4), 26, "day"), "gallery": ((a + .30 * L, w + 22, under + 6), (a + .16 * L, w - 6, under + 6.5), 34, "day"),
+        "under": ((a - 16, -.30 * w, 4.0), (.10 * L, .10 * w, under - 1), 24, "day"), "anchors": ((a - 26, w + 8, 6), (a, .72 * w, 7), 34, "day"),
+        "deck_low": ((a + .10 * L, -.30 * w, z + 1.7), (hx, .10 * w, z + 9), 22, "day"),
+        "dry_bow": ((b + .52 * L, .56 * L, 2.4 - s.deep), (.02 * L, 0, .30 * z), 32, "dry"), "dry_stern": ((a - .40 * L, .36 * L, 2.0 - s.deep), (a + .16 * L, 0, 2), 28, "dry"),
+        "grey": ((a - .60 * R, .66 * R, .14 * R), (-.04 * L, 0, mid), 32, "grey"), "grey_house": ((hf + 34, w + 20, hz - 2), (hf - 10, 0, hz - 12), 32, "grey"),
+        "dusk": ((a - .60 * R, -.64 * R, .08 * R), (-.02 * L, 0, mid), 32, "dusk"), "dusk_bow": ((b + .58 * R, .60 * R, .08 * R), (.04 * L, 0, mid), 32, "dusk"),
+        "scale": ((b + 30, w + 40, QUAY + 1.7), (b - 30, w - 6, 16), 24, "quay"),
+    }
+    for p in lay.puts:
+        x, y, q = p.at
+        if p.module.id == "offshore_crane" and y > 0:
+            from fresing_render.core.boats.ship_parts import offshore_crane as OC
+            c = OC.plan(p.v)
+            H = q + c.top[2]
+            out |= {"crane": ((x - 62 * k, y + 74 * k, q + 34 * k), (x + 6 * k, y - 2, q + 30 * k), 30, "day"), "crane_house": ((x - 24 * k, y + 40 * k, q + c.roof + 4), (x + 2, y, q + c.floor + 2), 32, "day"), "grey_crane": ((x - 62 * k, y + 74 * k, q + 34 * k), (x + 6 * k, y - 2, q + 30 * k), 30, "grey"),
+                    "crane_cabin": ((x + 26 * k, y + 27 * k, q + c.floor + 7), (x + 8 * k, y + 4 * k, q + c.floor + 2), 34, "day"), "works": ((a - .95 * L, .80 * L, .22 * L), (-.10 * L, 0, .5 * H + 14), 32, "day"), "hook": ((a - .42 * L, 26, z + 16), (a - .20 * L, 0, z + 22), 30, "day")}
+        if p.module.id == "post_crane" and y > 0:
+            out["post_crane"] = ((x - 16, y + 30, q + 20), (x + 2, y - 2, q + 10), 30, "day")
+        if p.module.id == "drill":
+            out |= {"derrick": ((x - 46, 40, q + 34), (x, 0, q + 20), 28, "day"), "drill_floor": ((x - 19, 17, q + 17), (x + 1, 0, q + 12), 24, "day"), "pipes": ((a - 6, -.30 * w, q + 16), (x - 8, .05 * w, q + 4), 26, "day"), "moonpool": ((x + 26, -21, 3.2), (x - 2, 0, under + 1), 26, "day"),
+                    "grey_deck": ((x - 46, 40, q + 34), (x, 0, q + 20), 28, "grey")}
+        if p.module.id == "burner" and y > 0:
+            out["burner"] = ((x - 20, y + 34, q + 14), (x + 2, y + 10, q + 5), 32, "day")
+        if p.module.id == "platform_gangway":
+            out |= {"gangway": ((x - 26, y + 34, q + 13), (x + 1, y + 9, q + 6), 30, "day"), "gangway_in": ((x - .4, y + 28, q + 8.2), (x, y, q + 7.2), 24, "day")}
+        if p.module.id == "supplies":
+            out["stores"] = ((a + 2, -.35 * w, q + 12), (x + 4, .05 * w, q + 1), 26, "day")
+        if p.module.id == "rigging":
+            out["rigging"] = ((x - 20, y + (16 if y < 0 else -16), q + 8), (x, y, q + 2), 28, "day")
+    return out
+
+
 # --------------------------------------------------------------------------------------------- the sea
 def _material(name):
     import bpy
@@ -386,7 +431,7 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else shots)(s, lay)
+    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else platform_shots if lay.hull_put.module.id == "semi" else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
         todo["fit"] = (q["at"], q["aim"], q["lens"], a.look or "day", q.get("roll", 0))

@@ -18,7 +18,7 @@ SLEW, BOOM = "crane_slew", "crane_boom"
 
 
 def post(v):
-    p = SimpleNamespace(k=(v.lift / 70) ** .4, side=1 if v.stand == "port" else -1, H=v.high, L=v.reach)
+    p = SimpleNamespace(k=(v.lift / 70) ** .4, side=(1 if v.stand == "port" else -1) * v.heads, H=v.high, L=v.reach)
     p.r = 1.45 * p.k
     p.floor = p.H + .75 * p.k
     p.pin = E([1.9 * p.k, 0, p.floor + .9 * p.k])
@@ -134,7 +134,7 @@ def _post_rooms(v):
     return tuple(tuple(float(e) for e in q) for q in out)
 
 
-POST = Thing("post_crane", "Lattice deck crane on a post", _post_crane, where="crane", most=3, near="fore", ships=(60, 260), over=True, weight=0, fine=1.0, normal=2.0, far="crane", size=lambda v: (4.0 * post(v).r, 4.0 * post(v).r, post(v).top[2] + 1.9 * post(v).k), rooms=_post_rooms, mass=lambda v: .9 * v.lift + 1.1 * v.reach + 4 * v.high,
+POST = Thing("post_crane", "Lattice deck crane on a post", _post_crane, where="crane", asks=("heads",), most=3, near="fore", ships=(60, 260), over=True, weight=0, fine=1.0, normal=2.0, far="crane", size=lambda v: (4.0 * post(v).r, 4.0 * post(v).r, post(v).top[2] + 1.9 * post(v).k), rooms=_post_rooms, mass=lambda v: .9 * v.lift + 1.1 * v.reach + 4 * v.high,
              high=lambda v: .9 * v.high, fields=(Field("stand", "Stands", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, G), Number("x", "From the middle of the ship", -200, 200, .1, "m", True, G), Number("lift", "Lifts", 20, 200, 5, "t", True, G), Number("reach", "Boom", 20, 70, 1, "m", True, G),
                                                  Number("high", "Height of the post", 4, 20, .5, "m", True, G), Number("lifted", "Boom lifted, 0 = in its rest", 0, 80, 1, "°", True, G), Number("turned", "Turned out over the side, when lifted", 0, 180, 5, "°", True, G), Field("tower", "Post the boom rests on", (Option("yes", "Stays on deck"), Option("no", "Only while the boom lies on it")), True, G)),
              auto={"lift": lambda f: 70.0 if f["length"] > 150 else 50.0, "reach": lambda f: float(np.clip(round(.22 * f["length"]), 24, 46)), "high": lambda f: float(np.clip(.055 * f["length"], 10, 11.5)), "lifted": lambda f: 0.0, "turned": lambda f: 0.0})
@@ -238,9 +238,12 @@ def _gangway(v):
         m = max(3, round((x1 - x0) / 2.1))
         X = np.linspace(x0, x1, m + 1)
         out = [PL.tube("GANGWAY CHORD", mat, [P(x0, i, j), P(x1, i, j)], r, 5 if light else 9, node) for i in (-1, 1) for j in (0, 1)]
-        out.append(O._beam("GANGWAY WALK", P(x0, 0, 0) + q * .05, P(x1, 0, 0) + q * .05, w - .1, .06, node, "gear"))
+        out.append(O._beam("GANGWAY WALK", P(x0, 0, 0) + q * .05, P(x1, 0, 0) + q * .05, w - .1, .06, node, "deck"))
         if light:
             return out
+        out += [O._beam("GANGWAY KERB", P(x0, i * .93, 0) + q * .13, P(x1, i * .93, 0) + q * .13, .02, .16, node, "yellow") for i in (-1, 1)]
+        if not PL.plain():                                             # bars across it, so that nobody slips when it leans
+            out += [O._beam("GANGWAY TREAD", P(x, -.86, 0) + q * .095, P(x, .86, 0) + q * .095, .05, .03, node, "gear", (math.cos(p.up), 0, math.sin(p.up))) for x in np.arange(x0 + .4, x1, .8)]
         out += [PL.tube("GANGWAY HAND RAIL", "steel", [P(x0, i * .90, 0) + q * 1.05, P(x1, i * .90, 0) + q * 1.05], .03, 6, node) for i in (-1, 1)]
         for k, (a, b) in enumerate(zip(X, X[1:])):
             for i in (-1, 1):
