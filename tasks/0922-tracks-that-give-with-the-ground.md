@@ -178,6 +178,8 @@ stone's edges, as in 0922a. Not tried: the live ground with a tensioner, Windows
 **GitHub runs.** 1: red (guide picture missing, a guide question answered by the new section – both mine). 2 (52292276281): red for three
 reasons outside this task: the exploded-views check (mended on `main` by 0656a), the PC check `looks.plain_steel` (below), and Windows p3,
 which hung 27 minutes in the checkout's `git fetch` before any test.
+3, the `[full run]` (52319557038): green on the second attempt; at the first, two of its pieces (real app r1, test suite 57) hung in the same
+`git fetch`, no test failed, only those were run again.
 **Mended on the way:** `looks.plain_steel` read a group of a project it had closed and stopped Blender at random (known since 26 Dec, 0861c).
 A new test (`tests/test_pccheck_dead_items.py`) reads every PC-check line for the same fault; it was the only one.
 **For the lead:** the hang in the checkout is an old one (0884b, 0903a, 0909 …) and nothing limits it yet: a time limit and a second try on that step
