@@ -289,7 +289,7 @@ def s_drawn():
     P = own() if R().there(scene()) else []
     check("Enter: one line through the clicks", len(P) == len(S["way"]) and all(math.dist(a, b) < 0.6 for a, b in zip(P, S["way"])), str(P))
     check("the tool has ended", V().STATE["tool"] is None)
-    check("the ground says the sections", [r[0] for r in rows()] == ["BEACH", "INLAND"], str(rows()))
+    check("the ground says the sections", [r[0] for r in rows()] == ["GAP", "INLAND"], str(rows()))
     check("the machine stands on the line", R().machine_of(scene()) is not None and R().machine_of(scene()).name == S["got"]["machine"])
     # the corner is a turn on the spot
     ln = the_line()
@@ -425,12 +425,22 @@ def s_depth_undone():
     return 0.6
 
 
+def along(P, s):
+    """The place ``s`` m along the points P (straight from point to point)."""
+    for a, b in zip(P, P[1:]):
+        d = math.dist(a[:2], b[:2])
+        if s <= d:
+            break
+        s -= d
+    return [p + (q - p) * min(s / d, 1.0) for p, q in zip(a[:2], b[:2])]
+
+
 @step
 def s_section_2():
     if later("the section's start is seen again", lambda: hover() == ("section", 1)):
         return "again"
     ev("LEFTMOUSE", "PRESS", S["xy"])
-    S["todo"] = path(S["xy"], px(ground(S["P"][1][0], S["P"][1][1] - 8.0)))
+    S["todo"] = path(S["xy"], px(ground(*along(S["P"], S["rows"][1][1] + 8.0))))
     return 0.15
 
 

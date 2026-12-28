@@ -67,7 +67,7 @@ def machine(scene) -> dict:
 
 def line(scene, short: bool = False) -> tuple:
     """(points, marks): out of the sea in a bend, up the beach, through the gap, a turn on the spot, a bend inland: about 300 m.
-    ``short``: only the last of it, about 127 m, from the beach to the pit."""
+    ``short``: only the last of it, about 132 m, from the gap in the dunes to the pit."""
     from . import maker_coast
     c = maker_coast.current(scene)
     x, water = c.place("WATER_LINE")
