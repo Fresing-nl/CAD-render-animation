@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.708 – 28 Dec 2026 – Truck bodies: doors, windows and hatches where you want them (task 0893a)
+
+- The box, refrigerated and furniture bodies now take up to 16 things in their walls and roof, each with its own place and size: hinged, double and sliding doors, roller shutters, hatches, flaps, windows, vents, lamps, ladders, awnings and steps.
+- A thing finds a free place by itself, can be moved, spread evenly or set on the other side too. What cannot be is refused with a sentence. A step under a door comes by itself where no wheel is in the way.
+- Closed bodies also have a closed rear wall, a roof that lets light in, lashing rails and points, a kick plate, lamps inside, a partition wall and a second floor.
+- An open side door of a box now swings outwards. It turned into the body before.
+- You set it in the vehicle window: choose a truck, open Body, press Add… beside Doors and windows.
+
 ## 0.2.707 – 28 Dec 2026 – Parts library: lesson, guide and test tour (task 0859j)
 
 - New lesson **Parts you can resize** (**Fresing > Learn…**, under Sample projects; 13 steps): a beam by its size, made longer, a bolt in every hole, a pipe with a bend, a motor with a gearbox, gears that turn, a part of your own, STEP out.
