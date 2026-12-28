@@ -1,0 +1,386 @@
+"""The deck of a drilling platform (task 0890c): in the middle the drill floor on its legs over an opening through the ship, on it the tower with everything that hangs in it; before and behind it the racks with pipes,
+beside it the mud plant and the blow-out preventer on its trolley. And the arms at the corners that burn off oil and gas in a test.
+
+``Bed(v)`` = every place it is drawn from; the rooms use the same. Along x, the deck at z = 0, the tower at (Bed.x, 0).
+"""
+import math
+from types import SimpleNamespace
+
+import numpy as np
+
+from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
+from ..model import Model
+from ..ship_frame import Deck, Field, Number, Option, Thing
+from . import offshore_crane as O
+
+E = np.array
+G = "Deck"
+
+
+def on(choice, v) -> bool:
+    """What is only there at work: chosen, or as she lies."""
+    return choice == "yes" or choice == "auto" and v.afloat == "works"
+
+
+def Bed(v):  # noqa: N802 - the bed's plan
+    p = SimpleNamespace(b=v.bed, w=min(v.wide, 64.0), H=v.floor, D=v.derrick)
+    p.f = 8.4 if v.bed > 58 else 7.4                                    # half the drill floor
+    p.x = 0.0
+    p.z = p.H
+    p.pool = (p.x - 9.5, p.x + 9.5, -3.8, 3.8)
+    p.legs = 6.0 if v.bed > 58 else 5.4
+    p.fore = (p.x + p.f + 5.2, p.b / 2 - 1.2)                           # where the pipes lie, before and behind
+    p.aft = (-p.b / 2 + 1.2, p.x - p.f - 5.2)
+    p.rack = min(13.5, .24 * p.w)                                      # half the breadth of the racks
+    return p
+
+
+def _walk(P, z, mat="gear", rail=(1, 1, 1, 1)) -> tuple:
+    """A platform with toe plates and rails on the sides asked for (y0, x1, y1, x0): (parts, units)."""
+    x0, x1, y0, y1 = P
+    c = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    parts = S.deck_plate(c, z, .12, mat, "yellow", .03)
+    many = []
+    i_ = .08
+    q = [(x0 + i_, y0 + i_, z), (x1 - i_, y0 + i_, z), (x1 - i_, y1 - i_, z), (x0 + i_, y1 - i_, z)]
+    for i, on in enumerate(rail):
+        if on:
+            many += K.guard([q[i], q[(i + 1) % 4]])
+    return parts, many
+
+
+def _derrick(p, v, parts, lamps):
+    """Four legs that lean together, cross braces on every side, an opening for the pipes in front, landings, the sheaves on top; the block, the drive and the pipes that stand in it."""
+    z0, H = p.z, p.D
+    a0, a1 = p.legs, 2.1
+    half = lambda t: a0 + (a1 - a0) * min(1.0, t / .93)                                       # noqa: E731
+    at = lambda t, i, j: E([p.x + i * half(t), j * half(t), z0 + t * H])                       # noqa: E731
+    mat = "crane" if v.paint == "crane" else "upper"
+    top = "red" if v.paint != "crane" else mat
+    light = K.light()
+    n = 5 if light else 9
+    T = np.linspace(0, 1, n + 1) ** .93
+    for i in (-1, 1):
+        for j in (-1, 1):
+            parts += [O._beam("DERRICK LEG", at(a, i, j), at(b, i, j), .42 - .16 * a, .42 - .16 * a, "body", top if a > .80 else mat) for a, b in zip(T, T[1:])]
+    faces = (((1, -1), (1, 1)), ((-1, -1), (-1, 1)), ((-1, 1), (1, 1)), ((-1, -1), (1, -1)))
+    for k, (a, b) in enumerate(zip(T, T[1:])):
+        m = top if a > .80 else mat
+        for f, (p0, p1) in enumerate(faces):
+            if f == 0 and b < .34:                                     # the gate for the pipes
+                continue
+            parts.append(O._beam("DERRICK BEAM", at(b, *p0), at(b, *p1), .24, .24, "body", m, up=(0, 0, 1.0)))
+            for c, d in ((p0, p1), (p1, p0)) if not light else ((p0, p1),):
+                parts.append(PL.tube("DERRICK BRACE", m, [at(a, *c), at(b, *d)], .085, 5 if light else 7))
+            if not light and not PL.plain():
+                q = (a + b) / 2
+                parts.append(PL.tube("DERRICK BRACE", m, [at(q, *p0), at(q, *p1)], .05, 6))
+    # walls against the wind round its foot
+    h = T[2] * H * .92
+    for s in (-1, 1):
+        parts.append(O._beam("DERRICK WALL", (p.x, s * (a0 + .20), z0 + .1), (p.x, s * (a0 - (a0 - a1) * h / H + .20), z0 + h), (2 * a0 + .2, 2 * (a0 - (a0 - a1) * h / H) + .2), .06, "body", mat, up=(1.0, 0, 0)))
+        if not light:
+            parts += [O._beam("DERRICK WALL RIB", (p.x + d, s * (a0 + .25), z0 + .1), (p.x + d * (1 - (a0 - a1) * h / H / a0), s * (a0 - (a0 - a1) * h / H + .25), z0 + h), .08, .12, "body", mat, up=(1.0, 0, 0)) for d in np.linspace(-a0 + .4, a0 - .4, 9)]
+    parts.append(O._beam("DERRICK WALL", (p.x - a0 - .20, 0, z0 + 2.4), (p.x - a0 + (a0 - a1) * h / H - .20, 0, z0 + h), (2 * a0 + .2, 2 * (a0 - (a0 - a1) * h / H) + .2), .06, "body", mat))
+    # the head: a platform, sheaves, a beam to lift them, an aerial with lamps
+    zt = z0 + H
+    c = a1 + .9
+    parts += S.deck_plate([(p.x - c, -c), (p.x + c, -c), (p.x + c, c), (p.x - c, c)], zt + .15, .16, "gear", "yellow", .03)
+    if not light:
+        ring = [(p.x - c + .1, -c + .1, zt + .15), (p.x + c - .1, -c + .1, zt + .15), (p.x + c - .1, c - .1, zt + .15), (p.x - c + .1, c - .1, zt + .15)]
+        parts += O.rails([*ring, ring[0]], node="body")
+        parts += [PL.cyl("CROWN SHEAVE", "gear", (p.x + d - .06, 0, zt + .95), (p.x + d + .06, 0, zt + .95), .80, 22) for d in np.linspace(-1.1, 1.1, 7)] + [PL.slab("CROWN BLOCK", top, p.x - 1.5, p.x + 1.5, y - .12, y + .12, zt + .15, zt + 1.0, .02) for y in (-.35, .35)]
+        parts += [O._beam("DERRICK GIN POLE", (p.x, s * 1.6, zt + .15), (p.x, s * .25, zt + 4.4), .20, .20, "body", top, up=(1.0, 0, 0)) for s in (-1, 1)] + [O._beam("DERRICK GIN POLE", (p.x - 1.9, 0, zt + 4.4), (p.x + 1.9, 0, zt + 4.4), .25, .30, "body", top)]
+        parts.append(PL.tube("AERIAL", "white", [(p.x - c + .2, c - .2, zt + .15), (p.x - c + .2, c - .2, zt + 5.6)], .035, 6))
+    lamps.append(F.nav(parts, "derrick.top", "round_red", (p.x, 0, zt + 4.75), d=.3, h=.4))
+    if light:
+        return
+    for j in (-1, 1):
+        lamps.append(F.nav(parts, f"derrick.{j}", "round_red", (*(at(.55, 1, j)[:2] + [.35, .35 * j]), z0 + .55 * H + .25), d=.22, h=.3))
+    # landings: where the derrick man leans the pipes; one higher up; ladders between them
+    fz = z0 + 27.0 if H > 44 else z0 + .55 * H
+    tf = (fz - z0) / H
+    r = half(tf)
+    for tz, e in ((tf, 1.5), (min(.86, tf + .26), 1.1)):
+        q, zz = half(tz) + .1, z0 + tz * H
+        for s in (-1, 1):                                              # a walk outside it on two sides
+            parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x + q + e, *sorted((s * q, s * (q + e))), zz - .1, zz, 0)]
+            parts += O.rails([(p.x - q - e, s * (q + e - .05), zz), (p.x + q + e, s * (q + e - .05), zz)], node="body")
+        parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x - q, -q - e, q + e, zz - .1, zz, 0)] + O.rails([(p.x - q - e + .05, -q - e, zz), (p.x - q - e + .05, q + e, zz)], node="body")
+    for a, b, y in ((0.0, tf, 1), (tf, min(.86, tf + .26), -1), (min(.86, tf + .26), 1.0, 1)):
+        P0, P1 = at(a, -1, y * .55), at(b, -1, y * .55)
+        parts += O._ladder(P0 - [.35, 0, 0], P1 + [-.35, 0, 1.0], "body")
+    # stands of pipe that lean in the racks at both sides of the well, as many as the choice says
+    if v.pipes != "empty":
+        rng = np.random.default_rng(3)
+        for s in (-1, 1):
+            for i in range(4 if PL.plain() else 9):
+                for j in range(3 if PL.plain() else 7):
+                    x, y = p.x - .55 * a0 + i * (1.0 if PL.plain() else .42), s * (1.7 + j * (.9 if PL.plain() else .36))
+                    parts.append(PL.tube("PIPE STAND", "steel" if rng.random() < .8 else "rusty", [(x, y, z0 + .05), (x * 1.0 - (x - p.x) * .10, y * (.78 if abs(y) > r - .6 else .86), z0 + 28.2 if H > 44 else z0 + .58 * H)], .075, 5))
+        parts += [PL.slab("FINGER BOARD", "yellow", p.x - .62 * a0 + i * .84, p.x - .62 * a0 + i * .84 + .12, *sorted((s * 1.0, s * r)), fz - .2, fz - .05, 0) for i in range(6) for s in (-1, 1)]
+    # what hangs in it: the block on its lines, the drive on its rails, the pipe that goes down into the floor
+    zb = z0 + (.62 if v.pipes != "empty" else .30) * H
+    parts += [PL.tube("DRILL LINE", "steel", [(p.x + d, e * .75, zt + .95), (p.x + d, e * .55, zb + 1.4)], .022, 4) for d in np.linspace(-1.1, 1.1, 6) for e in (-1, 1)]
+    parts += [PL.rbox("TRAVELLING BLOCK", "yellow", (2.6, .9, 1.9), (p.x, 0, zb + 1.2), .10, 1), *[PL.cyl("TRAVELLING BLOCK", "gear", (p.x + d - .05, 0, zb + 1.7), (p.x + d + .05, 0, zb + 1.7), .62, 18) for d in np.linspace(-1.0, 1.0, 5)], PL.rbox("TOP DRIVE", "hull", (1.5, 1.5, 3.4), (p.x, 0, zb - 1.8), .08, 1), PL.rbox("TOP DRIVE", "yellow", (1.1, 2.3, .8), (p.x - .1, 0, zb - 1.1), .05, 1), PL.cyl("TOP DRIVE", "steel", (p.x, 0, zb - 4.2), (p.x, 0, zb - 3.4), .24, 14)]
+    parts += [PL.tube("DRIVE RAIL", mat, [(p.x - 1.5, y, z0), (p.x - 1.5, y, zt - .5)], .14, 7) for y in (-.9, .9)] + [PL.slab("DRIVE CARRIAGE", mat, p.x - 1.6, p.x - .6, y - .2, y + .2, zb - 2.6, zb - .4, .02) for y in (-.9, .9)]
+    parts.append(PL.cyl("DRILL PIPE", "steel", (p.x, 0, z0 + .2), (p.x, 0, zb - 4.1), .085, 10))
+    parts += [PL.tube("MUD HOSE", "rubber", [(p.x - a0 * .7, a0 * .55, z0 + 14), (p.x - 1.4, 2.0, z0 + 8.5 if zb > z0 + 15 else z0 + 6), (p.x - .7, .8, zb - 1.6)], .11, 8, spline=6), PL.tube("STAND PIPE", "red", [(p.x - a0 * .7, a0 * .55, z0), (p.x - a0 * .7, a0 * .55, z0 + 14.1)], .11, 10)]
+    for i, (x, y) in enumerate(((1, -1), (1, 1), (-1, -1), (-1, 1))):
+        lamps.append(F.flood(parts, f"flood.derrick.{i}", tuple(at(.30, x, y) * [1, 1, 1] + [x * .35, y * .35, 0]), (x * .7, y * .5, -.75), .55, .4))
+
+
+def _floor(p, v, parts, many):
+    """The drill floor on its legs, machines on it, the driller's cabin, stairs; under it the opening, the valves on their trolley, the pipe that goes down to the sea bed."""
+    f, z, light = p.f, p.z, K.light()
+    parts += [PL.slab("DRILL FLOOR", "laydeck", p.x - f, p.x + f, -f, f, z - .35, z, 0), PL.slab("DRILL FLOOR EDGE", "yellow", p.x - f - .05, p.x + f + .05, -f - .05, f + .05, z - .30, z - .05, 0)]
+    for y in (-f + .8, -.33 * f, .33 * f, f - .8) if not light else (-f + .8, f - .8):
+        parts.append(PL.slab("DRILL FLOOR BEAM", "upper", p.x - f + .1, p.x + f - .1, y - .25, y + .25, z - 1.7, z - .3, 0))
+    for x in (-f + 1.0, f - 1.0):
+        parts.append(PL.slab("DRILL FLOOR BEAM", "upper", p.x + x - .3, p.x + x + .3, -f + .1, f - .1, z - 1.9, z - .3, 0))
+    X, Y = (-f + 1.0, 0.0, f - 1.0), f - .9
+    for x in X:
+        for s in (-1, 1):
+            parts += [PL.slab("DRILL FLOOR LEG", "upper", p.x + x - .55, p.x + x + .55, s * Y - .55, s * Y + .55, 0, z - 1.6, .03), PL.slab("DRILL FLOOR FOOT", "upper", p.x + x - .95, p.x + x + .95, s * Y - .95, s * Y + .95, 0, .14, .01)]
+    if light:
+        return
+    for s in (-1, 1):
+        for a, b in zip(X, X[1:]):
+            parts.append(PL.tube("DRILL FLOOR BRACE", "upper", [(p.x + a, s * Y, .6), (p.x + b, s * Y, z - 2.0)] if a < -1 else [(p.x + b, s * Y, .6), (p.x + a, s * Y, z - 2.0)], .22, 12))
+    # rails round the opening in the deck, the frame in it, the great pipe and its wires
+    x0, x1, y0, y1 = p.pool
+    line = [(x0 - .3, y0 - .3, 0), (x1 + .3, y0 - .3, 0), (x1 + .3, y1 + .3, 0), (x0 - .3, y1 + .3, 0), (x0 - .3, y0 - .3, 0)]
+    many += K.guard(line)
+    parts += [PL.slab("OPENING EDGE", "yellow", *q, 0, .16, 0) for q in ((x0 - .16, x0, y0 - .16, y1 + .16), (x1, x1 + .16, y0 - .16, y1 + .16), (x0, x1, y0 - .16, y0), (x0, x1, y1, y1 + .16))]
+    if on(v.down, v):
+        low = -v.tall - 14.0
+        parts += [PL.cyl("RISER", "steel", (p.x, 0, low), (p.x, 0, z - .4), .27, 16)]
+        for a in np.arange(-15.0 - v.tall % 1, low + 1, -14.0):         # its joints, wrapped to float
+            parts.append(PL.cyl("RISER FLOAT", "orange", (p.x, 0, max(low, a - 12.6)), (p.x, 0, a), .60, 20))
+        parts += [PL.cyl("RISER JOINT", "gear", (p.x, 0, 1.5), (p.x, 0, 4.6), .55, 20), PL.cyl("RISER JOINT", "yellow", (p.x, 0, 4.0), (p.x, 0, 4.5), .85, 24), PL.cyl("DIVERTER", "gear", (p.x, 0, z - 2.4), (p.x, 0, z - .4), .8, 24)]
+        for a in np.arange(6) * math.pi / 3 + .3:                       # the wires that hold it, from their rams under the floor
+            c, s = math.cos(a), math.sin(a)
+            parts += [PL.tube("RISER WIRE", "steel", [(p.x + .82 * c, .82 * s, 4.3), (p.x + 3.3 * c, 3.3 * s, z - 1.0)], .035, 5), PL.cyl("TENSIONER", "hull", (p.x + 3.3 * c, 3.3 * s, z - 3.4), (p.x + 3.3 * c, 3.3 * s, z - .4), .24, 14)]
+        parts += [PL.tube("CHOKE LINE", "red", [(p.x + .42, s * .30, low), (p.x + .42, s * .30, 1.2), (p.x + 1.6, s * 1.2, 4.6), (p.x + 4.2, s * 2.6, z - 1.0)], .07, 8, spline=4) for s in (-1, 1)]
+    # the blow-out preventer on its trolley beside the opening
+    xb, yb = p.x - 7.0 if p.pool[0] < -7 else p.x - 6.0, y1 + 4.2
+    parts += [PL.slab("TROLLEY RAIL", "gear", xb + d - .1, xb + d + .1, y1 + .4, yb + 2.4, 0, .16, 0) for d in (-1.6, 1.6)]
+    parts += [PL.slab("BOP TROLLEY", "yellow", xb - 2.3, xb + 2.3, yb - 1.8, yb + 1.8, .15, .75, .05)]
+    for i, (h, r, mat) in enumerate(((.9, .75, "red"), (.5, 1.05, "gear"), (.9, .8, "yellow"), (.5, 1.05, "gear"), (.9, .8, "yellow"), (1.0, .95, "red"))):
+        z0 = .75 + (0, .9, 1.4, 2.3, 2.8, 3.7)[i]
+        parts.append(PL.cyl("BOP", mat, (xb, yb, z0), (xb, yb, z0 + h), r, 22))
+        if i in (2, 4):
+            parts.append(PL.rbox("BOP RAM", mat, (3.6, .9, .7), (xb, yb, z0 + .45), .06, 1))
+    parts += [PL.tube("BOP FRAME", "white", [(xb + i * 1.9, yb + j * 1.5, .7), (xb + i * 1.9, yb + j * 1.5, 5.4)], .11, 8) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("BOP FRAME", "white", [(xb + i * 1.9, yb + j * 1.5, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .09, 7, closed=True) for q in (2.6, 5.4)] + [PL.cyl("BOP BOTTLE", "steel", (xb + d, yb - 1.45, 1.1), (xb + d, yb - 1.45, 2.4), .15, 12) for d in np.arange(-1.5, 1.6, .42)]
+    # on the floor: rails, the table, the iron man, the driller's cabin, the winch behind
+    many += K.guard([(p.x + f - .1, -f + .1, z), (p.x - f + .1, -f + .1, z), (p.x - f + .1, f - .1, z), (p.x + f - .1, f - .1, z), (p.x + f - .1, 2.4, z)]) + K.guard([(p.x + f - .1, -2.4, z), (p.x + f - .1, -f + .1, z)])
+    parts += [PL.cyl("TURN TABLE", "gear", (p.x, 0, z), (p.x, 0, z + .12), 1.1, 28), PL.cyl("TURN TABLE", "steel", (p.x, 0, z + .12), (p.x, 0, z + .22), .5, 20), PL.rbox("IRON MAN", "yellow", (1.2, 1.1, 2.2), (p.x + 2.3, 1.7, z + 1.15), .06, 1), PL.slab("IRON MAN", "yellow", p.x + .5, p.x + 2.0, 1.2, 1.6, z + 1.2, z + 1.6, .03)]
+    c0, c1 = p.x + p.legs - 4.2, p.x + p.legs - .5
+    parts += [PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -2.2, z + .1, z + .95, .03), PL.slab("DRILLER CABIN", "upper", c0 - .1, c1 + .1, -4.8, -2.0, z + 2.7, z + 2.9, .03), PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -4.6, z + .9, z + 2.7, 0), PL.slab("CABIN GLASS", "glass", c0 + .05, c1 - .05, -4.6, -2.25, z + .95, z + 2.7, 0)]
+    xw = p.x - p.legs + 1.6
+    parts += [PL.cyl("DRAW WORKS", "rope", (xw, -1.4 + 4.0, z + 1.1), (xw, 1.4 + 2.6, z + 1.1), .65, 22), *[PL.cyl("DRAW WORKS", "winch", (xw, y - .06, z + 1.1), (xw, y + .06, z + 1.1), 1.0, 24) for y in (2.55, 4.05)], PL.rbox("DRAW WORKS", "winch", (1.7, 1.0, 1.5), (xw, 4.7 if p.legs > 5.6 else 4.55, z + .75), .06, 1)]
+    many += [("person", {"pose": "STANDING", "look": 0}, [(p.x + 1.5, -1.3, z, 2.4)]), ("person", {"pose": "WALKING", "look": 1}, [(p.x + f - 1.4, 3.9, z, 1.0)])]
+    # stairs down on both sides
+    n = max(2, round(z / 3.2))
+    h = z / n
+    for s in (-1, 1):
+        ys = s * (f + .75)
+        for i in range(n):
+            w = 1 if i % 2 else -1
+            parts += K.stair((p.x - w * 2.1, ys + s * .0, i * h), (p.x + w * 2.1, ys + s * .0, (i + 1) * h), .9)
+            a = p.x + w * 2.1
+            P, g = _walk((*sorted((a, a + w * 1.2)), *sorted((s * f, s * (f + 1.4)))), (i + 1) * h, rail=(s < 0, w > 0, s > 0, w < 0))
+            parts += P
+            many += g
+        parts += [PL.tube("STAIR POST", "upper", [(p.x + e * 3.2, s * (f + 1.3), 0), (p.x + e * 3.2, s * (f + 1.3), z if (e > 0) == (n % 2 == 0) else z - h)], .07, 8) for e in (-1, 1)]
+
+
+def _racks(p, v, parts, many):
+    """Pipes on their racks between posts: drill pipe and casing before the tower, the great pipe's joints with their floats behind it, the walk with the pipe slide in the middle."""
+    r, light = p.rack, K.light()
+    for k, (x0, x1) in enumerate((p.fore, p.aft)):
+        if x1 - x0 < 8:
+            continue
+        l = min(x1 - x0, 27.0)
+        xa = x0 if k == 0 else x1 - l
+        cx = xa + l / 2
+        for s in (-1, 1):
+            ya, yb = 1.9, r
+            beams = np.linspace(xa + 1.2, xa + l - 1.2, 2 if light else max(3, round(l / 4.5)))
+            for x in beams:
+                parts.append(PL.slab("PIPE RACK", "gear", x - .18, x + .18, *sorted((s * ya, s * yb)), 0, 1.0, .02))
+                if not light:
+                    parts += [PL.slab("PIPE RACK POST", "yellow", x - .12, x + .12, s * y - .10, s * y + .10, .9, 3.4, .02) for y in np.linspace(ya + .1, yb - .1, 4)]
+            if v.pipes == "empty":
+                continue
+            Y = np.linspace(ya + .1, yb - .1, 4)
+            for b, (y0, y1) in enumerate(zip(Y, Y[1:])):               # a bundle of its own size between each two posts
+                if v.pipes == "half" and (b + k + (s > 0)) % 2:
+                    continue
+                big = k == 1 and v.riser == "yes"
+                q = .60 if big else (.17, .25, .12)[(b + (s > 0)) % 3]
+                q = q if not PL.plain() else max(q, .30)
+                mat = ("orange", "white")[(b + (s > 0)) % 2] if big else ("steel", "rusty", "steel")[(b + k) % 3]
+                room = y1 - y0 - .26
+                m = max(1, int(room / (2 * q)))
+                rows = 2 if big else max(1, int(1.7 / (1.75 * q)))
+                ll = min(l - .6, 22.0 if big else 12.4 if q < .2 and l < 20 else l - 1.4)
+                for j in range(rows):
+                    for i in range(m - j % 2):
+                        y = s * (y0 + .13 + (room - 2 * q * m) / 2 + q * (2 * i + 1 + j % 2))
+                        z = 1.0 + q + 1.74 * q * j
+                        if light and (i or j):
+                            continue
+                        d = .18 * ((i * 7 + j * 3) % 5) / 4
+                        parts.append(PL.tube("PIPES", mat, [(cx - ll / 2 + d, y, z), (cx + ll / 2 - .2 + d, y, z)], q * .97, 5 if q < .15 else 7 if PL.plain() else 9 if q < .3 else 18))
+                        if big and not light:
+                            parts += [PL.cyl("RISER PIPE", "steel", (cx - ll / 2 + d - .7, y, z), (cx + ll / 2 - .2 + d + .7, y, z), .24, 12), *[PL.cyl("RISER FLANGE", "gear", (cx + e * (ll / 2 + .55) + d - .1, y, z), (cx + e * (ll / 2 + .55) + d, y, z), .46, 14) for e in (-1, 1)]]
+        # the walk in the middle: up the slide onto the drill floor
+        s = 1 if k == 0 else -1
+        xe = p.x + s * (p.f + .1)
+        xs = xa if k == 0 else xa + l
+        parts += [PL.slab("CATWALK", "gear", xa + .3, xa + l - .3, -1.4, 1.4, 0, 1.15, .03), PL.slab("CATWALK EDGE", "yellow", xa + .28, xa + l - .28, -1.43, 1.43, 1.0, 1.10, 0)]
+        if k == 0:
+            parts.append(O._beam("PIPE SLIDE", (xs + .6, 0, .9), (xe, 0, p.z + .05), 2.0, .35, "body", "yellow"))
+            if not light:
+                parts += [O._beam("PIPE SLIDE EDGE", (xs + .6, y, 1.2), (xe, y, p.z + .35), .14, .5, "body", "yellow") for y in (-.98, .98)] + [PL.tube("PIPES", "steel", [(xa + 1.5, .1, 1.35), (xa + 12.6, .1, 1.35)], .14, 9)]
+    if light:
+        return
+    many += [("person", {"pose": "WALKING", "look": 2}, [(p.fore[0] + 6, -.7, 1.15, math.pi)])] if p.fore[1] - p.fore[0] > 10 else []
+
+
+def _plant(p, v, parts, many):
+    """Beside the racks: the mud plant to port, stores and winches to starboard, pipes from one to the other."""
+    r0, r1, light = p.rack + 1.6, p.w / 2 - .4, K.light()
+    if r1 - r0 < 4:
+        return
+    b0, b1 = -p.b / 2 + 1.0, p.b / 2 - 1.0
+    spots = [q for q in ((b0, p.x - p.f - 4.6), (p.x - p.f - 3.0, p.x + p.f + 3.0), (p.x + p.f + 4.6, b1)) if q[1] - q[0] > 6]
+    for s in (1, -1):
+        for i, (x0, x1) in enumerate(spots):
+            ya, yb = (max(r0, p.f + 6.2 + (3.0 if s > 0 else 0)) if i == 1 else r0), r1
+            if yb - ya < 3.2:
+                continue
+            y0, y1 = sorted((s * ya, s * yb))
+            kind = (i + (s < 0) * 2) % 4
+            h = (2.9, 7.0, 4.4, 6.0)[kind]                              # (the deck cranes turn over all of it: 9.9 m free)
+            if kind in (0, 1, 3):                                      # a module of plate with real windows, doors and louvres
+                W = S.Walls([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 0, h)
+                if not light:
+                    for e in range(4):
+                        _o, _u, _n, L = W.edge(e)
+                        W.door(e, L * .5, .04, .4)
+                        for t in np.arange(1.9, L - 1.8, 3.4):
+                            if abs(t - L * .5) > 1.9:
+                                W.louvre(e, t, .8 if (e + kind) % 2 or h < 4 else h - 2.6, 1.7, 1.5)
+                parts += W.parts()
+                many += W.many
+                parts += S.deck_plate(S.offset([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .22), h + .02, .22, "deck", "upper")
+                if light:
+                    continue
+                many += K.guard([(*q, h + .02) for q in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))])
+                xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+                if kind == 0:                                          # tanks upright on the roof: cement and clay
+                    n = max(1, int((x1 - x0 - 1.6) / 3.6))
+                    for t in range(n):
+                        x = xm + (t - (n - 1) / 2) * 3.6
+                        parts += [PL.cyl("SILO", "white", (x, ym, h + 1.6), (x, ym, h + 5.4), 1.45, 28), F.cone("SILO", "white", (x, ym, h + .7), (x, ym, h + 1.6), .4, 1.45, 28) if hasattr(F, "cone") else PL.cyl("SILO", "white", (x, ym, h + .7), (x, ym, h + 1.6), .4, 28, r2=1.45), PL.cyl("SILO", "white", (x, ym, h + 5.4), (x, ym, h + 5.9), 1.45, 28, r2=.6)]
+                        parts += [PL.tube("SILO LEG", "gear", [(x + 1.2 * math.cos(a), ym + 1.2 * math.sin(a), h), (x + 1.2 * math.cos(a), ym + 1.2 * math.sin(a), h + 2.0)], .09, 7) for a in (.8, 2.35, 3.95, 5.5)]
+                    parts += [PL.tube("PLANT PIPE", "orange", [(xm - (n - 1) * 1.8, ym, h + 5.9), (xm - (n - 1) * 1.8, ym, h + 6.4), (xm + (n - 1) * 1.8, ym, h + 6.4), (xm + (n - 1) * 1.8, ym, h + 5.9)], .12, 10)] if n > 1 else []
+                else:
+                    many += [("fan", {"wide": 1.4, "high": 1.6}, [(xm + e * 2.6, ym, h + .02, 0.0) for e in (-1, 1)])]
+                    parts += [PL.tube("PLANT PIPE", "steel", [(xm + 4.0, ym + e, h), (xm + 4.0, ym + e, h + 1.9), (xm + 4.5, ym + e, h + 2.4)], .24, 12) for e in (-.6, .3)] if x1 - x0 > 11 else []
+                many.append(("hoop", {}, [(x0 - .06, (y0 + y1) / 2 + 1.7, z, math.pi) for z in np.arange(0, h - 1.5, 3.0)]))
+            else:                                                      # lying tanks, a winch, boxes on an open deck
+                n = max(1, int((yb - ya) / 3.2))
+                for t in range(n):
+                    y = s * (ya + 1.6 + t * 3.2)
+                    parts += [PL.cyl("PLANT TANK", "upper" if t % 2 else "white", (x0 + 1.4, y, 1.9), (x1 - 1.4, y, 1.9), 1.35, 12 if light else 28)]
+                    if not light:
+                        parts += [PL.cyl("PLANT TANK", "upper" if t % 2 else "white", (x + e * .0, y, 1.9), (x + e * .45, y, 1.9), 1.35, 28, r2=.75) for x, e in ((x0 + 1.4, -1), (x1 - 1.4, 1))] + [PL.slab("SADDLE", "gear", x - .2, x + .2, y - 1.2, y + 1.2, 0, 1.4, .02) for x in np.linspace(x0 + 2.6, x1 - 2.6, 3)]
+                        parts += [PL.tube("PLANT PIPE", "red", [(x0 + 2.0, y, 3.2), (x0 + 2.0, y, 3.9), (x1 - 2.0, y, 3.9), (x1 - 2.0, y, 3.2)], .09, 8)]
+        if not light:                                                  # pipes along the foot of it all
+            for d, (mat, q) in enumerate((("orange", .14), ("red", .11), ("upper", .17), ("steel", .10))):
+                y = s * (r0 - 1.35 + .30 * d)
+                parts.append(PL.tube("PLANT PIPE", mat, [(b0 + .5, y, .38), (p.x - p.f - 4.0, y, .38)] if d % 2 else [(p.x + p.f + 5.0, y, .38), (b1 - .5, y, .38)], q, 9))
+
+
+def _make(v):
+    parts, many, lamps = [], [], []
+    p = Bed(v)
+    _floor(p, v, parts, many)
+    _derrick(p, v, parts, lamps)
+    _racks(p, v, parts, many)
+    _plant(p, v, parts, many)
+    return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather([q for q in many if q[2]])))
+
+
+def _rooms(v):
+    p = Bed(v)
+    c = p.legs + 1.9
+    return ((-p.b / 2, p.b / 2, -p.w / 2, p.w / 2, 0, 9.8), (p.x - p.f - 1, p.x + p.f + 1, -p.f - 1.6, p.f + 1.6, 0, p.z + 1.3), (p.x - c, p.x + c, -c, c, p.z, p.z + p.D * .66), (p.x - 4.6, p.x + 4.6, -4.6, 4.6, p.z, p.z + p.D + 6.0))
+
+
+def _holes(v):
+    x0, x1, y0, y1 = Bed(v).pool
+    return ((x0, x1, y0, y1, -14.0, .2),)
+
+
+MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.0, normal=3.2, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
+              mass=lambda v: 34.0 * v.derrick + .75 * v.bed * min(v.wide, 64.0) + 900, high=lambda v: 9.0,
+              fields=(Number("floor", "Height of the drill floor", 6, 14, .5, "m", True, G), Number("derrick", "Height of the tower on it", 32, 70, 1, "m", True, G), Field("paint", "Colour of the tower", (Option("white", "White, red at the top"), Option("crane", "As the cranes")), True, G), Field("pipes", "Pipes on board", (Option("full", "Racks full"), Option("half", "Half of them"), Option("empty", "None")), True, G),
+                      Field("riser", "Great pipes for the way to the sea bed behind the tower", (Option("yes", "Yes"), Option("no", "No, more casing")), True, G), Field("down", "Pipe down to the sea bed", (Option("auto", "When she is sunk to work"), Option("yes", "In place"), Option("no", "Not in place")), True, G)),
+              auto={"floor": lambda f: 9.5 if f["bed"] > 58 else 8.0, "derrick": lambda f: float(np.clip(round(.80 * f["bed"]), 40, 54))})
+
+
+# ------------------------------------------------------------------------------------------------- the arm that burns
+def _burner(v):
+    """A lattice arm at the deck's edge: swung out over the water or lying along the side; the burner heads with their water screens at its end. Drawn for the port side, +y outwards."""
+    L, k = v.long, 1.0
+    out = on(v.out, v)
+    parts, light = [], K.light()
+    s = 1 if v.side == "port" else -1
+    hinge = E([0, .9, 1.6])
+    d = E([0, 1.0, .06]) if out else E([1.0, 0, 0])
+    d = d / np.linalg.norm(d)
+    n = E([1.0, 0, 0]) if out else E([0, 1.0, 0])
+    at = lambda u, i, h: hinge + d * u * L + n * i * (.95 - .25 * u) * k + E([0, 0, h])                           # noqa: E731
+    top = lambda u: 1.7 - .5 * u                                         # noqa: E731
+    parts += [PL.tube("BURNER ARM", "crane", [at(0, i, h * top(0)), at(1, i, h * top(1))], .09, 5 if light else 9) for i in (-1, 1) for h in (0, 1)]
+    m = 5 if light else max(6, round(L / 2.1))
+    U = np.linspace(0, 1, m + 1)
+    for a, (u0, u1) in enumerate(zip(U, U[1:])):
+        f = a % 2
+        for i in (-1, 1):
+            parts.append(PL.tube("BURNER BRACE", "crane", [at(u0, i, f * top(u0)), at(u1, i, (1 - f) * top(u1))], .045, 4 if light else 6))
+            if not light:
+                parts.append(PL.tube("BURNER BRACE", "crane", [at(u1, i, 0), at(u1, i, top(u1))], .04, 6))
+        parts.append(PL.tube("BURNER BRACE", "crane", [at(u0, -1 if f else 1, 0), at(u1, 1 if f else -1, 0)], .045, 4 if light else 6))
+    parts += [PL.slab("BURNER FOOT", "crane", -1.5, 1.5, -.6, .85, 0, 1.6, .04), PL.cyl("BURNER HINGE", "steel", (0, .9, 1.2), (0, .9, 4.0), .22, 14)] + [O._beam("BURNER POST", (i * 1.2, -.1, 1.5), (0, -.1, 8.0), .3, .3, "body", "crane", (1.0, 0, 0)) for i in (-1, 1)]
+    parts += [PL.tube("BURNER STAY", "steel", [(0, -.1, 7.9), at(u, i, top(u))], .035, 5) for u in (.55, .96) for i in (-1, 1)]
+    e = at(1, 0, .3)
+    if not light:
+        parts += [PL.tube("BURNER PIPE", mat, [at(0, i, .28), at(.97, i, .28)], r, 9) for i, r, mat in ((-.45, .11, "steel"), (-.1, .08, "orange"), (.2, .08, "red"), (.5, .06, "upper"))]
+        q = [at(u, 0, .12) for u in U]
+        parts += [O._beam("BURNER WALK", q[0], q[-1], .7, .05, "body", "gear", tuple(n))]
+    for i in (-1, 0, 1):
+        a = e + n * i * .85
+        parts += [PL.cyl("BURNER HEAD", "steel", a, a + d * 1.1, .20, 8 if light else 16), PL.cyl("BURNER HEAD", "black", a + d * 1.1, a + d * 1.55, .20, 8 if light else 16, r2=.34)]
+    parts += [PL.tube("BURNER HEAD", "steel", [e + n * 1.5 * math.cos(t) + E([0, 0, 1.3 * math.sin(t) + .4]) for t in np.linspace(0, 2 * math.pi, 9 if light else 21)[:-1]], .05, 6, closed=True)]
+    if s < 0:
+        parts = [q.moved(np.diag([1.0, -1.0, 1.0]), node=q.node) for q in parts]
+        for q in parts:
+            F.outward(q)
+        parts = [q.moved(np.diag([1.0, -1.0, 1.0]), node=q.node) for q in parts]                                  # the frame mirrors what stands to starboard
+    return PL.trimmed(Model(S._joined(parts)))
+
+
+def _burner_rooms(v):
+    arm = (-2.0, 2.0, .3, v.long + 3.0, 1.4, 6.0) if on(v.out, v) else (-1.6, v.long + 2.8, -.4, 2.5, 1.0, 3.6)
+    return ((-1.6, 1.6, -.7, .95, 0, 8.2), arm)
+
+
+BURNER = Thing("burner", "Arm that burns off oil and gas", _burner, where="edge", likes=.02, most=2, over=True, ships=(60, 260), weight=0, fine=1.0, normal=1.5, far="crane", size=lambda v: (3.4, 1.9, 8.2), rooms=_burner_rooms, mass=lambda v: 18.0, high=lambda v: 3.0,
+               fields=(Field("side", "Side", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, "On deck"), Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck"), Number("long", "Length of the arm", 14, 36, .5, "m", True, "On deck"), Field("out", "The arm", (Option("auto", "Out when she is sunk to work"), Option("yes", "Swung out over the water"), Option("no", "Lies along the side")), True, "On deck")),
+               asks=("afloat",), auto={"long": lambda f: 26.0})
+MODULES = (MODULE, BURNER)

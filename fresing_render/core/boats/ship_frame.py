@@ -33,7 +33,7 @@ FAR_HULL = 230
 
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
-    "length": "her length over all", "beam": "her breadth", "depth": "from her bottom to the main deck", "draught": "how deep she lies", "name": "her name", "port": "her home port",
+    "length": "her length over all", "beam": "her breadth", "depth": "from her bottom to the main deck", "draught": "how deep she lies", "afloat": "sails = high, as she travels; works = sunk deep, to work", "name": "her name", "port": "her home port",
     "holes": "hull: openings cut out of it, ((x0, x1, y0, y1, z0, z1), …)", "rails": "hull: stretches of the main deck's edge with a rail, ((x0, x1, side), …)", "busy": "hull: the rooms of what stands on its decks: no rail, no bollard there",
     "house_from": "hull: where the house begins …", "house_to": "… and ends, seen from the stern", "bed": "metres along the ship it may take", "wide": "metres across it may take",
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",

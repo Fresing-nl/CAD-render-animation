@@ -50,6 +50,7 @@ class Semi(Pontoons):
         self.xs = tuple(lo + sum(self.runs[:i]) + i * gap + self.runs[i] / 2 for i in range(k))
         self.air, self.yc = gap, n.beam / 2 - INSET - n.across / 2
         self.y0 = n.beam / 2 - INSET - n.wide / 2
+        self.hangs_by = n.high                                         # what the thrusters' size is judged by
         self.why = (*(q for q in self.why if "columns" not in q[1]), *self._more())
 
     def _more(self):
@@ -97,8 +98,6 @@ class Semi(Pontoons):
             G_[..., 0] = np.where(q > 0, n.length / 2 - 2.0 * e + 2.0 * e * q, X)
             G_[..., 0] -= .55 * e * q * (1 - np.clip(H_ / n.high, 0, 1)) ** 1.6
             c = G_[..., 0] > n.length / 2 - 2.0 * e
-            back = (G_[..., 0] <= n.length / 2 - 2.0 * e + 1e-6) & (X > 0)
-            del c, back
         return G_
 
     def columns(self, seg):
@@ -123,6 +122,8 @@ class Semi(Pontoons):
                     s = (a + more * u ** 2) / a
                     layers.append(np.column_stack([P[:, 0] * s, P[:, 1], np.full(len(P), self.low - t + (t + .6 * (i == m)) * u)]))
                 C = m3.Manifold.batch_boolean([C, *[m3.Manifold.hull_points(np.concatenate(q).tolist()) for q in zip(layers, layers[1:])]], m3.OpType.Add)
+            end = n.box / 2 - .05                                       # what flares out past the box's end is cut off flush with it
+            C = C ^ m3.Manifold.cube([2 * end, 4 * b, 2 * n.depth]).translate([-end - x, -2 * b, 0])
             out += [(x, s, C) for s in (-1, 1)]
         return out
 
@@ -147,11 +148,10 @@ class Semi(Pontoons):
             a, b = E(a, float), E(b, float)
             L = float(np.linalg.norm(b - a))
             M.append(m3.Manifold.cylinder(L, r, r, max(8, fine[0] // 2)).rotate([-math.degrees(math.acos((b - a)[2] / L)), 0, 0] if b[1] > a[1] else [math.degrees(math.acos((b - a)[2] / L)), 0, 0]).translate(a.tolist()))
-        b, w, k = n.box / 2, n.beam / 2, .9
+        b, w = n.box / 2, n.beam / 2
         plan = [(-b, -w), (b, -w), (b, w), (-b, w)]
         under = m3.CrossSection([ccw(rounded(plan, 1.2, 3))])
         M.append(under.extrude(n.thick).translate([0, 0, self.low]))
-        del k
         return m3.Manifold.batch_boolean(M, m3.OpType.Add).translate([0, 0, -T])
 
     def _water(self, draught=None):
@@ -259,15 +259,38 @@ def _box_side(f, parts, many):
             parts.append(PL.tube("DOWN PIPE", "topside", [(x - e * .02, y, top - .4), (x + e * .10, y, top - .6), (x + e * .10, y, g - .6)], .07, 7))
 
 
-def _under(f, parts):
-    """The underside of the box: girders along and across, pipes, a rail for the trolley, lamps."""
+def _clear(x0, x1, y0, y1, holes) -> list:
+    """The rectangle without the openings: what is left of it, in rectangles."""
+    out = [(x0, x1, y0, y1)]
+    for a, b, c, d in holes:
+        rest = []
+        for x0, x1, y0, y1 in out:
+            if a >= x1 or b <= x0 or c >= y1 or d <= y0:
+                rest.append((x0, x1, y0, y1))
+                continue
+            u, w = max(x0, a), min(x1, b)
+            rest += [q for q in ((x0, u, y0, y1), (w, x1, y0, y1), (u, w, y0, max(y0, c)), (u, w, min(y1, d), y1)) if q[1] - q[0] > 1e-6 and q[3] - q[2] > 1e-6]
+        out = rest
+    return out
+
+
+def _under(f, parts, holes=()):
+    """The underside of the box: light paint, girders along and across, pipes, a rail for the trolley, lamps; nothing before an opening in it."""
     if K.light():
         return
     n, z = f.n, f.low - f.draught
     b, w = n.box / 2, n.beam / 2
-    parts.append(PL.slab("BOX BOTTOM", "upper", -b + .35, b - .35, -w + .35, w - .35, z - .03, z + .05, 0))        # light paint underneath: one sees what hangs there
-    parts += [PL.slab("BOX GIRDER", "upper", -b + .6, b - .6, y - .12, y + .12, z - .75, z + .05, 0) for y in np.linspace(-w + 3, w - 3, max(5, round(n.beam / 8)))]
-    parts += [PL.slab("BOX RIB", "upper", x - .06, x + .06, -w + .8, w - .8, z - .40, z + .05, 0) for x in np.linspace(-b + 2, b - 2, max(9, round(n.box / (6.4 if PL.plain() else 3.2))))]
+    cut = [(q[0] - .02, q[1] + .02, q[2] - .02, q[3] + .02) for q in holes if q[4] < z < q[5]]
+
+    def bar(name, mat, x0, x1, y0, y1, z0, z1):
+        return [PL.slab(name, mat, *q, z0, z1, 0) for q in _clear(x0, x1, y0, y1, cut)]
+    parts += bar("BOX BOTTOM", "upper", -b + .35, b - .35, -w + .35, w - .35, z - .03, z + .05)
+    for y in np.linspace(-w + 3, w - 3, max(5, round(n.beam / 8))):
+        parts += bar("BOX GIRDER", "upper", -b + .6, b - .6, y - .12, y + .12, z - .75, z + .05)
+    for x in np.linspace(-b + 2, b - 2, max(9, round(n.box / (6.4 if PL.plain() else 3.2)))):
+        parts += bar("BOX RIB", "upper", x - .06, x + .06, -w + .8, w - .8, z - .40, z + .05)
+    for q in cut:
+        parts += [PL.slab("OPENING EDGE", "yellow", *r, z - .80, z + .05, 0) for r in ((q[0] - .15, q[0], q[2] - .15, q[3] + .15), (q[1], q[1] + .15, q[2] - .15, q[3] + .15), (q[0], q[1], q[2] - .15, q[2]), (q[0], q[1], q[3], q[3] + .15))]
     y = f.yc - n.across / 2 - 2.2
     for s in (-1, 1):
         parts += [PL.tube("UNDER PIPE", mat, [(-b + 4, s * (y - d), z - 1.05), (b - 4, s * (y - d), z - 1.05)], r, 10) for mat, r, d in (("red", .15, 0), ("upper", .24, .8), ("gear", .12, 1.4), ("upper", .16, 1.9))]
@@ -412,7 +435,7 @@ def _make(v):
         many += [q for run in _free([(x, -main.half + .3, main.z), (x, main.half - .3, main.z)], v.busy) for q in K.guard(run)]
     tree = F.tree_of(*whole)
     _box_side(f, parts, many)
-    _under(f, parts)
+    _under(f, parts, v.holes)
     _columns(f, v, tree, parts, many)
     _names(f, v, tree, parts)
     if not K.light():

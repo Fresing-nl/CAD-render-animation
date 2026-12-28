@@ -5,7 +5,7 @@ TWO = [["offshore_crane", {"stand": "starboard"}], ["offshore_crane", {"stand": 
 ONE = [TWO[0], TWO[2]]
 BOATS = [["boat_row", {"side": "port"}], ["boat_row", {"side": "starboard"}], ["rigging", {"side": "starboard"}]]
 DESIGN = start(Type(
-    "crane_platform", "Crane vessel on pontoons", "platform", (120, 225, 201.6), ((137, 81, 42, 11.5), (165, 86, 45, 11.8), (201.6, 88.4, 49.5, 12.2), (220, 102, 49.5, 12.4)),
+    "crane_platform", "Crane vessel on pontoons", "platform", (130, 225, 201.6), ((137, 81, 42, 11.5), (165, 86, 45, 11.8), (201.6, 88.4, 49.5, 12.2), (220, 102, 49.5, 12.4)),
     usual={"hull": "semi", "hull_columns": "8", "house": "semi_house", "house_at": "fore", "funnel": "none", "deck": "laydown", "load": "none", "drive": "thrusters", "drive_count": lambda L: 8 if L > 190 else 6,
            "cranes": TWO, "ends": ["bow_helideck"], "top": ["heavy_mast"], "stands": BOATS},
     often={"hull": {"semi": 1}, "house": {"semi_house": 1}, "house_at": {"fore": 1}, "deck": {"laydown": 1}, "load": {"none": 3, "jacket": 1}, "drive": {"thrusters": 1}, "funnel": {"none": 1}},

@@ -146,7 +146,7 @@ class Layout:
         return v if v is not None else self.said.get(name)
 
     def facts(self, **more) -> dict:
-        return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
+        return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "afloat": self.said.get("afloat", "sails"), "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
                 "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
@@ -663,7 +663,8 @@ class Layout:
         own = self.own("drive", m, fa)
         n = m.count(values(m, own, fa))
         spots = tuple(tuple(round(float(q), 4) for q in s) for s in self.form.spots(m.what, n))
-        if any(s[3] < .12 * self.draught and m.what in ("prop", "pod") for s in spots):
+        deep = min(self.draught, getattr(self.form, "hangs_by", self.draught))          # (sunk to work or not: her pontoons are as high as they are)
+        if any(s[3] < .12 * deep and m.what in ("prop", "pod") for s in spots):
             self.clash(f"{m.label}: under this stern there is no room for {'it' if n == 1 else f'{n} of them'}", "drive", *(f"drive_{f.id}" for f in m.fields), "hull_stern", "hull")
         self.put(m, values(m, own, self.facts(spots=spots, stern=round(float(self.form.stern), 4))), (0, 0, 0), field="drive")
 

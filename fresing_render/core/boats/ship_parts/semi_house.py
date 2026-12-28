@@ -27,7 +27,7 @@ def shape(v):
     l, w, n = v.long / 2, v.wide / 2, int(v.floors)
     up = 2 if n >= 7 else 1
     t0 = (n - 1 - up) * FLOOR
-    back, half = -l + .32 * v.long, w - max(WALK, .14 * v.wide)
+    back, half = -l + (.32 if v.long > 22 else .24) * v.long, w - max(WALK, .14 * v.wide)
     t1 = t0 + up * FLOOR
     front = l - WALK
     return l, w, t0, (back, front, half), t1, (max(back + .6, front - 11.6), front - .6, half - 1.9, .62 * (half - 1.9))
