@@ -142,7 +142,7 @@ def fetches(scene):
     return a
 
 
-@tour_set("trailers", "Trailers", added="next", order=268)
+@tour_set("trailers", "Trailers", added="0.2.697", order=268)
 def build_trailers(b: Build):
     sc = b.scene
     _look("PRODUCT")
@@ -242,14 +242,14 @@ stop("trailers_corner", MOTION, "trailers", "Long trailer, tight corner",
      "Press Build & play. Two trucks pull the same pole trailer round the same corner. On the left its axles are held straight: the rear cuts the corner, and the strip on "
      "the ground is red where it runs into a post. On the right the axles steer by themselves and it gets round. Blue is where the wheels go, orange what "
      "hangs over them. In the fold Trailer, Its axles says which is which.",
-     where=_WHERE, animation=CORNER, play=True, since="next", check=check_corner, auto="clip", order=686)
+     where=_WHERE, animation=CORNER, play=True, since="0.2.697", check=check_corner, auto="clip", order=686)
 
 stop("trailers_dock", MOTION, "trailers", "A semi-trailer backed to a dock",
      "Press Build & play. The truck backs its trailer to the middle door. Only the door was clicked (Back it in…): the app worked out how the truck has to steer. The hoses "
      "behind the cab bend along.",
-     where=_WHERE, animation=DOCK, play=True, since="next", check=check_dock, auto="clip", order=687)
+     where=_WHERE, animation=DOCK, play=True, since="0.2.697", check=check_dock, auto="clip", order=687)
 
 stop("trailers_fetch", MOTION, "trailers", "A truck fetches its trailer",
      "Press Build & play. The trailer stands on its legs. The truck drives past, backs under it and couples: the legs go up, the hoses are on, and it drives off with it "
      "(Fetch a trailer…).",
-     where=_WHERE, animation=FETCH, play=True, since="next", check=check_fetch, auto="clip", order=688)
+     where=_WHERE, animation=FETCH, play=True, since="0.2.697", check=check_fetch, auto="clip", order=688)

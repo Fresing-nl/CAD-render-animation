@@ -3112,7 +3112,7 @@ def motion_vehicle_drive(ctx):
     return note
 
 
-@line("motion.trailers", "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched", "next",
+@line("motion.trailers", "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched", "0.2.697",
       what="Two trucks take the same corner with the same pole trailer, one held straight, one that steers: the strip on the ground must be narrower "
            "for the one that steers and red for the other, which meets a post. A semi-trailer is backed to a dock and must stand square before it. A "
            "truck fetches a trailer that stands on its legs. King pins must stay on their plates, Stop puts everything back; rendered small "

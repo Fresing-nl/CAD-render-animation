@@ -1820,7 +1820,7 @@
   {
    "id": "motion.trailers",
    "title": "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched",
-   "since": "next",
+   "since": "0.2.697",
    "modes": [
     "full"
    ],

@@ -70,7 +70,7 @@ def set_up(scene, car, truck) -> dict:
     return out
 
 
-@tour_set("vehicle_drive", "Wheels that turn on a drive", "test_car.step", "test_truck.step", added="0.2.682", changed="0.2.691", order=267)
+@tour_set("vehicle_drive", "Wheels that turn on a drive", "test_car.step", "test_truck.step", added="0.2.682", changed="0.2.697", order=267)
 def build_vehicle_drive(b: Build):
     from .. import build, logic
     sc = b.scene
