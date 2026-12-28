@@ -375,9 +375,13 @@ def point_legs(scene, ld, hook, typed: bool = False) -> list:
         if typed:
             lengths[nid] = float(p.length)
     try:
-        return MX.point_legs(g, pts, lookup=RG.lookup(scene), lengths=lengths)
+        pls = MX.point_legs(g, pts, lookup=RG.lookup(scene), lengths=lengths)
     except LW.WrapError as exc:
         raise ValueError(str(exc)) from exc
+    for pl in pls:                                       # task 0926: no shackle on a box: the sling through its lug
+        if pl.shackle is None and gear_lug.normal(ld, ld.points[have[pl.node]]) is not None:
+            pl.point.hole, pl.point.plate = gear_lug.bore(ld)
+    return pls
 
 
 def typed_lengths(ld) -> bool:
@@ -591,9 +595,50 @@ def point_look(ld, leg) -> tuple:
         own if SS.is_colour(own) else SS.en_colour(round((num.wll or 1000.0) / 1000.0, 3)))
 
 
+def _rim(ld, q, p, top) -> float:
+    """Task 0926: how much steel lies over the hole of the lift point ``p`` towards ``top`` (rest frame, m), measured on
+    the part's mesh from the hole's edge out; where that finds none, or the hole lies deep in a part: 0.6 x the hole."""
+    hole = float(p.point.hole)
+    a = np.asarray(p.point.axis, float)
+    u = np.asarray(top, float) - np.asarray(p.point.centre, float)
+    u = u - a * float(u @ a)
+    n = float(np.linalg.norm(u))
+    if n < 1e-9 or q is None or q.obj is None:
+        return 0.6 * hole
+    u = u / n
+    V, T = mesh_world(q.obj, rest_world(ld, q.obj))
+    A, B, C = (V[T[:, k]] for k in range(3))
+    o = np.asarray(p.point.centre, float) + u * 0.25 * hole
+    e1, e2, s = B - A, C - A, o - A                       # (every triangle the line out of the hole goes through)
+    h = np.cross(u, e2)
+    det = np.einsum("ij,ij->i", e1, h)
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        f = 1.0 / det
+        x = f * np.einsum("ij,ij->i", s, h)
+        k = np.cross(s, e1)
+        y = f * (k @ u)
+        t = f * np.einsum("ij,ij->i", e2, k)
+        ok = (np.abs(det) > 1e-14) & (x >= -1e-6) & (y >= -1e-6) & (x + y <= 1 + 1e-6) & (t > 0)
+    hits = np.sort(t[ok]) - 0.25 * hole                   # from the hole's edge: in there, out again at the rim
+    out = hits[hits > 1e-3]
+    if not (np.abs(hits) < 1e-3).any() or not len(out) or out[0] > max(0.15, 3.0 * hole):
+        return 0.6 * hole
+    return float(out[0])
+
+
+def _in_hole(ld, p, rest, pin, axis, top):
+    """The ``lifting_hook.Bar`` a sling put straight on the lift point ``p`` hangs round (no shackle; task 0926), in the
+    frame of ``pin``, ``axis`` and ``top`` (``rest``: where its leg goes to with the load at rest)."""
+    from ..core import lifting_hook as LH
+    from . import gear_window as GW
+    q = GW.point_of(ld, p.node)
+    plate = float(p.point.plate) or 0.5 * float(p.point.hole)
+    return LH.in_hole(pin, top, axis, float(p.point.hole), plate, _rim(ld, q, p, rest))
+
+
 def _pins(ld, res) -> list:
     """Per lift point of ``res.mixed``: (its ``PointLeg``, the pin as hung (world), the hole's axis, the way out of the
-    face its lug is welded on or None, its shackle's sizes)."""
+    face its lug is welded on or None, its shackle's sizes – without one, those its box's lug is made for)."""
     from . import gear_lug, gear_window as GW
     from . import lifting_inhook as HK
     from . import lifting_rig as RG
@@ -611,26 +656,57 @@ def _pins(ld, res) -> list:
     return out
 
 
+def _weld_on(scene, ld, p, pin, axis, lug, size, F, coll, emp) -> None:
+    """A box's lug under a sling that has no shackle (task 0926); ``pin`` and the directions in the frame ``F``."""
+    from . import gear_lug
+    from . import lifting_inhook as HK
+    from . import lifting_rig as RG
+    if lug is not None:
+        parts = gear_lug.parts(size, gear_lug.place(pin, lug, axis, size))
+        HK.piece(scene, f"{RG.SHACKLE}{ld.name} {p.hang} lug", parts, HK.shackle_mats(), F, coll, emp, ld)
+
+
 def draw_points(scene, ld, res, coll, hook_ob, emp, held=None, bars=(), sp=None, S=None, lugs=()) -> None:
     """Task 0656a: Hang on the hook's drawing of the lift points beside slings round a part: a sling from its bar in the
     hook (``held``, ``bars``: ``in_hook``'s) or from its shackle in the spreader's padeye (``sp``, ``S``: its frame as
-    hung, ``lugs``), and the shackle at the point. Named as the lift points' rigging."""
+    hung, ``lugs``), and the shackle at the point – none where the set has none (task 0926): the sling's end then goes
+    through the hole itself. Named as the lift points' rigging."""
     from ..core import lifting_hook as LH
     from . import gear_lug
     from . import lifting_inhook as HK
     from . import lifting_rig as RG
     sm = HK.shackle_mats()
+    back = np.linalg.inv(np.asarray(res.hang.poses[0], float))
+
+    def rest(p):
+        return (back @ np.r_[np.asarray(res.mixed.leg(p.name).top, float), 1.0])[:3]
     for i, (p, pin, axis, lug, size) in enumerate(_pins(ld, res)):
         mat, own, colour = point_look(ld, p.leg)
         name = f"{RG.SLING}{ld.name} {p.hang}"
         if sp is not None:
             top = (S @ np.r_[np.asarray(sp.bottom[p.port], float), 1.0])[:3]
+            if p.shackle is None:
+                F, low = _shift(top), np.asarray(pin, float) - top
+                up = LH.shackle_at(np.zeros(3), low, lugs[p.port], S[:3, 1])
+                hole = _in_hole(ld, p, rest(p), low, axis, up.crown().top)
+                HK.piece(scene, name, HK.leg_parts(mat, up.crown(), hole, own),
+                         HK.leg_mats(mat, colour), F, coll, hook_ob, ld)
+                HK.piece(scene, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", HK.both(up.mesh), sm, F, coll, hook_ob, ld)
+                _weld_on(scene, ld, p, low, axis, lug, size, F, coll, emp)
+                continue
             HK.draw_between(scene, ld, top, pin, lugs[p.port], size, S[:3, 1], axis, own, mat, colour, coll, hook_ob, emp,
                             name, f"{RG.LUG_SHACKLE}{ld.name} {p.hang}", f"{RG.SHACKLE}{ld.name} {p.hang}", lug)
             continue
         if i >= len(bars):
             continue
         R = held.F[:3, :3]
+        if p.shackle is None:
+            low = held.low(pin)
+            hole = _in_hole(ld, p, rest(p), low, R.T @ axis, bars[i].top)
+            HK.piece(scene, name, HK.leg_parts(mat, bars[i], hole, own),
+                     HK.leg_mats(mat, colour), held.G, coll, hook_ob, ld)
+            _weld_on(scene, ld, p, low, R.T @ axis, None if lug is None else R.T @ lug, size, held.G, coll, emp)
+            continue
         sh = LH.shackle_at(held.low(pin), bars[i].top, size, R.T @ axis)
         HK.piece(scene, name, HK.leg_parts(mat, bars[i], sh.crown(), own), HK.leg_mats(mat, colour), held.G, coll,
                  hook_ob, ld)
@@ -926,6 +1002,7 @@ def point_pieces(scene, ld, res) -> list:
     mx = getattr(res, "mixed", None)
     if mx is None or res.hang is None:
         return []
+    from ..core import lifting_hook as LH
     from . import lifting_rig as RG
     from . import gear_lug
     g, look, out = LS.flatten(_graph(ld)), RG.lookup(scene), []
@@ -943,6 +1020,15 @@ def point_pieces(scene, ld, res) -> list:
         k = g.kind(p.leg)
         a = np.asarray(p.crown, float)
         b = (R0 @ np.r_[np.asarray(mx.leg(p.name).top, float), 1.0])[:3]
+        if p.shackle is None:                             # task 0926: its end through the hole, as Hang on the hook
+            mat, own, _colour = point_look(ld, p.leg)
+            low = _in_hole(ld, p, b, a, p.point.axis, b)
+            u = LH._unit(b - low.top)
+            up = LH.Bar(b, u, LH._unit(np.cross(u, low.ax if abs(float(u @ low.ax)) < 0.9 else p.point.axis)),
+                        r=0.8 * d, R=3.6 * d)
+            out.append((f"Leg {p.name}", SH.join(*[m for _s, m in LH.leg(mat, up, low, own, LH.NEAR)]),
+                        "chain" if k == "chain" else "wire" if k == "wire" else "round"))
+            continue
         m = SH.chain_tube(float(np.linalg.norm(b - a)), d).moved(_z_frame(a, b)) if k == "chain" else \
             SH.cyl(a, b, d / 2 if k == "wire" else 0.45 * d, n=12)
         out.append((f"Leg {p.name}", m, "chain" if k == "chain" else "wire" if k == "wire" else "round"))

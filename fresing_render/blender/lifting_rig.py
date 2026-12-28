@@ -1190,17 +1190,24 @@ def off_level(mx) -> str:
 
 def _point_row(mx) -> dict:
     """Task 0656a: the C4 row of the lift points beside slings round a part: each one's sling and shackle against what it
-    is planned for (its shackle at the share of its WLL a side pull leaves)."""
+    is planned for (its shackle at the share of its WLL a side pull leaves). ``rule``: how it is judged
+    (``lifting_mixed.read_row`` reads an older one)."""
+    from ..core import lifting_mixed as MX
     parts = []
     for p, r in zip(mx.points, mx.rows):
         said = {s: w for w, s in reversed(r["words"])}
         steep = r["angle"] > core.MAX_LEG_ANGLE + 1e-6
-        slack = "slack – it carries nothing"
+        own = r["reds"] if p.shackle is None else []      # (task 0926: its own end does not go through the hole)
         use = r["planned"] / core.G / p.wll if p.wll > 0 else None
-        parts.append({"title": f"sling on point {p.name}", "use": use,
-                      "status": core.RED if steep else core.NOT_CHECKED if use is None else _use_status(use),
-                      "message": said.get("bad", "") if steep else
-                      f"{ut.t(core.tonnes(r['planned'] / core.G), 2)} at {ut.deg(r['angle'], 0)}" if r["taut"] else slack})
+        status = core.RED if steep or own else core.NOT_CHECKED if use is None else _use_status(use)
+        message = said.get("bad", "") if steep or own else \
+            f"{ut.t(core.tonnes(r['planned'] / core.G), 2)} at {ut.deg(r['angle'], 0)}"
+        if not r["taut"]:                                 # task 0926: amber, as the solver's own row says it
+            if status != core.RED:
+                status, message = core.AMBER, MX.SLACK
+            else:
+                message += f"; now {MX.SLACK}"
+        parts.append({"title": f"sling on point {p.name}", "use": use, "status": status, "message": message})
         if p.shackle is None:
             continue
         share = float(r["share"])
@@ -1216,7 +1223,7 @@ def _point_row(mx) -> dict:
     return {"check": "C4", "title": "Lift points", "status": worst,
             "use": max((x["use"] for x in parts if x["use"] is not None), default=None),
             "message": "; ".join(f"{x['title']}: {x['message']}" for x in parts) + ".",
-            "words": core.STATUS_WORDS[worst], "parts": parts}
+            "words": core.STATUS_WORDS[worst], "parts": parts, "rule": MX.RULE}
 
 
 def _use_status(use: float) -> str:
@@ -1292,8 +1299,9 @@ def wrap_rows(scene, load) -> list:
 
 
 def result(load) -> dict | None:
+    from ..core import lifting_mixed as MX
     try:
-        return json.loads(load.rig_result) if load.rig_result else None
+        return MX.read_row(json.loads(load.rig_result) if load.rig_result else None)
     except ValueError:
         return None
 
