@@ -397,6 +397,20 @@ def pieces(scene) -> list:
     return A.pieces(t) if t is not None else []
 
 
+_PROBS: dict = {"key": None, "rows": []}
+
+
+def problems(scene, pid: str) -> list:
+    """What is wrong with a piece where it lies, in words (kept until the ground changes: the page asks at every redraw)."""
+    t = MT.current(scene)
+    if t is None or t.stamp(pid) is None:
+        return []
+    key = (id(t), t.version, pid)
+    if _PROBS["key"] != key:
+        _PROBS.update(key=key, rows=[str(p) for p in A.problems(t, pid)])
+    return _PROBS["rows"]
+
+
 def _changed(scene, t) -> None:
     """After a change of the pieces: saved, the ground written, the things on it drawn."""
     from . import maker_roads
@@ -500,7 +514,7 @@ def own_buildings(scene) -> list:
     return [b for b in maker_site.buildings(scene) if b.id not in ours]
 
 
-def would_lose(scene) -> tuple:
+def would_lose(scene, keep_workshop: bool = False) -> tuple:
     """(title, sentence) of the question before an area takes the place of what is there; ("", "") = nothing is lost."""
     from . import maker_workshop as MW
     r, t = record(scene), MT.current(scene)
@@ -511,11 +525,12 @@ def would_lose(scene) -> tuple:
         rows += by_hand(scene)
     if rows and r is not None:
         return "Replace your changes?", f"You changed {_and(rows)}. The new area would not have that."
-    if own_buildings(scene) or MW.has_workshop(scene) and MW.get(scene) is None:
+    if own_buildings(scene) and not keep_workshop or MW.has_workshop(scene) and MW.get(scene) is None:
         names = [b.name for b in own_buildings(scene)] or ["the workshop"]
         rows.append(" and ".join(names[:3]) + (" and more" if len(names) > 3 else ""))
     if rows:
-        return "Replace what is there?", f"The new area takes the place of {_and(rows)}."
+        stay = " Your buildings stay." if keep_workshop else ""
+        return "Replace what is there?", f"The new area takes the place of {_and(rows)}.{stay}"
     return "", ""
 
 
@@ -641,6 +656,33 @@ def generate(scene, kind: str, size: str, number: int, fixed: dict | None = None
     return {"said": said, "left_out": plan.left_out, "record": rec}
 
 
+def workshop_down(scene, bid: str | None = None) -> str:
+    """"Put this workshop on my terrain": level ground of its own under the building (None: the biggest) and a road to its
+    main door, meeting the apron at its height. Done again it lays both anew. In words."""
+    from ..core import roads as R
+    from . import maker_roads, maker_site
+    t = terrain(scene)
+    bs = maker_site.buildings(scene)
+    if not bs:
+        raise G.AreaGenError("There is no workshop yet: make one on the Workshop tab, or with Add building.")
+    b = next((q for q in bs if q.id == bid), None) or max(bs, key=lambda q: q.area)
+    pid, rid = f"pad {b.id}", f"way {b.id}"
+    old = t.stamp(pid)
+    way = G.way_to_door(t, b, rid)                          # refused before anything is changed
+    if old is not None:
+        A.remove(t, pid)
+    A.add(t, A.pad_under(t, b, pid=pid))
+    if any(r.id == rid for r in R.roads(t)):
+        R.remove(t, rid)
+
+    def lay(terr):
+        return R.add(terr, R.new(way["kind"], way["points"], id=rid, joins=way["joins"], pins=way["pins"], follow=False))
+    maker_roads._change(scene, lay, (rid,))
+    refresh(scene, new=True)
+    to = "the nearest road" if way["joins"][0] else "the edge of the ground"
+    return f"{b.name} stands on level ground of its own, with a road from {to} to its main door"
+
+
 class _NoLayers:
     """(a new terrain has no plant layers yet)"""
 
@@ -714,9 +756,16 @@ def forget(*_args) -> None:
     _CACHE.clear()
 
 
+@bpy.app.handlers.persistent
+def _on_load(*_args) -> None:
+    from . import ops_maker_area
+    forget()
+    ops_maker_area.forget()
+
+
 def _hooks():
     from . import ops_maker_terrain
-    return ((MT.AFTER_UPDATE, on_tiles), (ops_maker_terrain.STROKE_END, stroke_end))
+    return ((MT.AFTER_UPDATE, on_tiles), (ops_maker_terrain.STROKE_END, stroke_end), (bpy.app.handlers.load_post, _on_load))
 
 
 def register():

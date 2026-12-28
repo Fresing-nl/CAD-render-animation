@@ -681,8 +681,11 @@ def _quay(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, l
     d = r.stepped(26, 40, 2)
     ry = north + d
     road = _country_road(r, half, ry, 10.0, r.between(-0.06, 0.06))
-    jx = r3(gx + r.between(-0.2, 0.2) * d)
+    jx = r3(gx + r.between(-0.12, 0.12) * d)
     at = _on(road, jx)
+    short = max(north + 13.0 + 16.0 - at, 0.0)             # room for the way in to leave the road square and bend
+    road = [[x, r3(y + short)] for x, y in road]
+    ry, at = ry + short, at + short
     site = [[jx, r3(at)], [r3(jx + (gx - jx) * 0.5), r3(at + (north + 13 - at) * 0.5)], [gx, r3(north + 13)], [gx, r3(north + 2.6)]]
     p["roads"] = [{"id": ROAD, "kind": "road", "points": road}, {"id": SITE, "kind": "yard", "points": site, "joins": [ROAD, ""],
                                                                 "width": 6.5, "pins": [[2, TOP - 0.03], [3, TOP]]}]
@@ -752,8 +755,8 @@ def _field(p: dict, r: G.Rng, size: str, number: int, spot: tuple, fixed: dict, 
     _clutter(r, room, shed, r.pick((1, 2, 3)), None, p)
     room.road("the track", track, 2.0)
     _stores(G.Rng(number, "field stores"), room, G0, {"S": 1, "M": 2, "L": 3}[size], 0.6, p)
-    p["hills"] = {"amp": r3(r.between(9.0, 15.0)), "scale": r3(r.between(75, 115)), "seed": number}
-    p["flat"] = r3(max(math.sqrt(x * x + y * y) for x, y in G0) * 0.9)
+    p["hills"] = {"amp": r3(r.between(9.0, 15.0)), "scale": r3(r.between(75, 115)), "seed": int(r.between(1, 999999))}
+    p["flat"] = r3(max(max(math.sqrt(x * x + y * y) for x, y in G0) * 0.9, 0.75 * math.sqrt(jx * jx + at * at)))   # (the track stays gentle)
     clear = [(*grown(G0, 6.0),)]
     if fixed.get("pond", r.chance(0.65)):
         got = _pond_place(p, r, half, clear, road, track)
@@ -945,6 +948,15 @@ def faults(p: dict) -> list:
         for a, q in boxes:
             if any(_seg_in(q, P, w + 0.5)):
                 out.append(f"{rid} runs through {a}")
+    for r in p["roads"]:                                    # bends a lorry can take, a track one can drive up
+        ln = R.new(r["kind"], r["points"]).line()
+        if ln.tightest() < R.KINDS[r["kind"]].r_min:
+            out.append(f"a bend in {r['id']} is too tight")
+        if r["id"] == TRACK and p["hills"]:
+            x, y = r["points"][0]
+            z = float(_hills_at(p, x, y)) * float(T.smoothstep(p["flat"], p["flat"] + 30.0, math.sqrt(x * x + y * y)))
+            if abs(z) > 0.07 * (math.dist(r["points"][0], r["points"][2]) - 3.5):
+                out.append("the track is too steep")
     fence = next((s for s in p["pieces"] if s["kind"] == "fence"), None)
     if fence is not None:
         F = [tuple(q) for q in fence["points"]]
@@ -1186,7 +1198,7 @@ def build(p: dict, at=(0.0, 0.0, 0.0), workshop: bool = True) -> Built:
                 continue
             d = np.sqrt((X[win] - x - ax) ** 2 + (Y[win] - y - ay) ** 2)
             a[win] = np.maximum(a[win], much * T.smoothstep(rad, 0.6 * rad, d))
-        plants[what] = a
+        plants[what] = (a * keep).astype(np.float32)          # nothing grows on a slab, a road, in a wall
     grass = np.ones(t.shape, np.float32)
     if shore is not None:
         grass *= T.smoothstep(0.3, 1.2, t.h - shore.world()).astype(np.float32)
@@ -1202,3 +1214,62 @@ def build(p: dict, at=(0.0, 0.0, 0.0), workshop: bool = True) -> Built:
         c = p["parking"]
         park = {**c, "x": c["x"] + ax, "y": c["y"] + ay, "way_in": list(go(c["way_in"]))}
     return Built(t, ws, plants, things, park, shore, said)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# a road to a workshop that is there already ("Put this workshop on my terrain")
+# ----------------------------------------------------------------------------------------------------------------------
+
+def main_door(building: S.Building):
+    """The apron of the widest door to the outside (``workshop_site.Apron``), or None: no door."""
+    rows = [a for a in S.aprons(building) if not a.back]
+    return max(rows, key=lambda a: (a.half_w, a.depth), default=None)
+
+
+def way_to_door(t: T.Terrain, building: S.Building, rid: str = "") -> dict:
+    """The road from the nearest road (none: the nearest edge of the terrain) to the main door, round the building when the
+    door faces away: {"kind", "points", "joins", "pins"} for ``roads.new`` – its last point on the apron's height."""
+    a = main_door(building)
+    if a is None:
+        raise AreaGenError(f"{building.name} has no door to the outside: give it one first.")
+    (ox, oy), (ux, uy) = a.origin, a.out
+    end = (ox + ux * (a.depth - 0.3), oy + uy * (a.depth - 0.3))
+    before = (ox + ux * (a.depth + 9.0), oy + uy * (a.depth + 9.0))
+    turn = (ox + ux * (a.depth + 18.0), oy + uy * (a.depth + 18.0))
+    x0, y0, x1, y1 = t.rect
+    pts = [p for poly in building.polys for p in poly]
+    bx = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+    wall = rect(bx[0] - 5.0, bx[1] - 5.0, bx[2] + 5.0, bx[3] + 5.0)
+    round_ = rect(bx[0] - 16.0, bx[1] - 16.0, bx[2] + 16.0, bx[3] + 16.0)
+
+    def free(p, q):
+        return not any(_seg_in(wall, np.array([(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f) for f in np.linspace(0, 1, 60)]), 0.0))
+
+    starts = []
+    for road in R.roads(t):
+        if road.id == rid:
+            continue
+        P = _curve([q[:2] for q in road.points], 2.0)
+        for q in P[::4]:
+            starts.append((q[0], q[1], road))
+    joined = bool(starts)
+    if not joined:
+        starts = [(x0 + 1, turn[1], None), (x1 - 1, turn[1], None), (turn[0], y0 + 1, None), (turn[0], y1 - 1, None)]
+        starts = [s for s in starts if x0 < s[0] < x1 and y0 < s[1] < y1]
+    best = None
+    corners = [c for c in round_ if x0 + 5 < c[0] < x1 - 5 and y0 + 5 < c[1] < y1 - 5]
+    ways = [[]] + [[c] for c in corners] + [[c, d] for c in corners for d in corners if c != d]
+    for via in ways:                                      # nearest first round no corner, then round one, then two
+        for sx, sy, road in starts:
+            line = [(sx, sy), *via, turn]
+            L = sum(math.dist(p, q) for p, q in zip(line[:-1], line[1:]))
+            if (best is None or L < best[0]) and L > 6.0 and all(free(p, q) for p, q in zip(line[:-1], line[1:])):
+                best = (L, line, road)
+    if best is None:
+        raise AreaGenError(f"There is no way for a road to the door of {building.name}: something is in front of it.")
+    _L, line, road = best
+    kind = "yard" if road is None or road.kind in ("road", "yard") else "track"
+    line = [(r3(p[0]), r3(p[1])) for p in [*line, before, end]]
+    n = len(line)
+    z = float(a.z1)
+    return {"kind": kind, "points": line, "joins": (road.id if road is not None else "", ""), "pins": ((n - 2, z - 0.02), (n - 1, z))}

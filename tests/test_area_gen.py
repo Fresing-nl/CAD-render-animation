@@ -1,0 +1,192 @@
+"""Task 0860h: yards, quays and fields worked out from a number (core/area_gen.py, no Blender) – the same number gives the same
+area for ever, a thousand numbers a kind are never wrong, the machine's place stays free and level, a road to a workshop
+that is there.
+
+    ~/venv/bin/python -m pytest -q tests/test_area_gen.py
+"""
+
+import hashlib
+import json
+import math
+
+import numpy as np
+import pytest
+
+from fresing_render.core import area_gen as G
+from fresing_render.core import area_pieces as A
+from fresing_render.core import roads as R
+from fresing_render.core import terrain as T
+from fresing_render.core import workshop as W
+from fresing_render.core import workshop_site as S
+
+SIZES = ("S", "M", "L")
+
+
+def plan(kind, size, n, **fixed):
+    return G.make(kind, size, n, fixed=fixed)
+
+
+def crc(p) -> str:
+    return hashlib.sha256(json.dumps(p.data, sort_keys=True).encode()).hexdigest()[:12]
+
+
+GOLDEN = {
+    "yard": {"S 1": "03f4c67db084", "S 2": "12f1365306c9", "S 77": "fc9a3f1c1b08", "S 4711": "2730a539d46b",
+              "M 1": "ba5c730dd042", "M 2": "cbe9a83dab2a", "M 77": "a4bc4123b667", "M 4711": "9995593c98c6",
+              "L 1": "0fd9b312c7d3", "L 2": "85764fd045dd", "L 77": "f4f4f0881f31", "L 4711": "0cefdcd7676b"},
+    "quay": {"S 1": "8ed86a6957f2", "S 2": "16b826cb8cd8", "S 77": "09c2d442f61a", "S 4711": "8a51d5491800",
+              "M 1": "4cb0e525a7f1", "M 2": "1cf4d6a2da4f", "M 77": "5ceaf8d811c3", "M 4711": "fed347050f96",
+              "L 1": "f76117aa485b", "L 2": "3898ae3b0993", "L 77": "a0c468c54364", "L 4711": "0e25f2d80078"},
+    "field": {"S 1": "6b1bf8fc70d2", "S 2": "d7e729dc6043", "S 77": "bb85287ca91d", "S 4711": "067fead54d49",
+              "M 1": "32e494daaeaf", "M 2": "1d863fd407cd", "M 77": "49bee1e727bd", "M 4711": "359e29d8f142",
+              "L 1": "1182da27c893", "L 2": "bbc748b60455", "L 77": "c9a44856aea9", "L 4711": "3d03fb498e8c"},
+}
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_golden_the_same_number_is_the_same_area_for_ever(kind):
+    """A changed hash = every project's number gives another area: a new ``RULES`` number, never a new hash."""
+    assert {f"{s} {n}": crc(plan(kind, s, n)) for s in SIZES for n in (1, 2, 77, 4711)} == GOLDEN[kind]
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+@pytest.mark.parametrize("part", range(3))
+def test_a_thousand_numbers_are_never_wrong(kind, part):
+    lost = 0
+    for n in range(1 + part, 1001, 3):
+        size = SIZES[(n // 3) % 3]
+        p = plan(kind, size, n)
+        assert G.faults(p.data) == [], (kind, size, n)
+        lost += bool(p.left_out)
+        assert all(q.sentence() for q in p.left_out)
+    assert lost < 60, f"{lost} of 333 areas lack something"
+
+
+def _sq(t):
+    L, B = {"CONTAINER": G.BOX[:2], "LAMP_MAST": (0.62, 0.62), "PALLET": (1.2, 0.8), "IBC": (1.2, 1.0), "GAS_RACK": (1.1, 0.5)}[t["kind"]]
+    a = math.radians(t["turn"])
+    c, s = math.cos(a), math.sin(a)
+    return [(t["x"] + c * u * L / 2 - s * v * B / 2, t["y"] + s * u * L / 2 + c * v * B / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def _inside(poly, x, y):
+    hit = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            hit = not hit
+    return hit
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+def test_looked_at_another_way_nothing_stands_where_it_must_not(kind):
+    """Independent of ``faults``: points of every thing against the machine's place, the doors' ways, the halls, the water."""
+    for n in range(2001, 2121):
+        d = plan(kind, SIZES[n % 3], n).data
+        lx, ly = d["spot"]
+        for t in d["things"]:
+            for x, y in _sq(t):
+                assert not (abs(x) < lx / 2 and abs(y) < ly / 2), (n, t)
+                assert not any(_inside([tuple(q) for q in w], x, y) for h in d["halls"] for w in h["ways"]), (n, t)
+                assert not any(_inside([tuple(q) for q in h["box"]], x, y) for h in d["halls"]), (n, t)
+                if d["shore"]:
+                    assert (y - d["shore"]["y"]) * (1 if d["shore"]["y"] < 0 else -1) > 0, (n, t)
+
+
+def test_what_is_held_comes_whatever_the_number():
+    for n in range(1, 40):
+        d = plan("yard", "M", n, hall="warehouse", store=False, fence=False, parking=False, containers=0, trees="none").data
+        assert d["halls"][0]["kind"] == "warehouse" and len(d["halls"]) == 1 and d["parking"] is None
+        assert not any(s["kind"] == "fence" for s in d["pieces"]) and not any(t["kind"] == "CONTAINER" for t in d["things"])
+        assert not d["plants"].get("trees")
+        assert plan("field", "S", n, pond=False).data["pond"] is None
+    with pytest.raises(G.AreaGenError):
+        plan("yard", "M", 1, containers=99)
+    with pytest.raises(G.AreaGenError):
+        G.make("yard", "M", 1, rules=G.RULES + 1)
+    with pytest.raises(G.AreaGenError):
+        G.spot_for("M", (500.0, 10.0))
+
+
+def test_a_big_machine_gets_a_big_place():
+    assert G.spot_for("S", (40.0, 25.0)) == (46.0, 31.0)
+    for kind in G.KINDS:
+        for n in range(1, 25):
+            p = G.make(kind, "M", n, G.spot_for("M", (60.0, 30.0)))
+            assert G.faults(p.data) == []
+
+
+@pytest.mark.parametrize("kind", G.KINDS)
+@pytest.mark.parametrize("size,n", (("S", 3), ("M", 8)))
+def test_built_on_its_ground(kind, size, n):
+    p = plan(kind, size, n).data
+    at = (12.5, -7.25, 3.4)
+    b = G.build(p, at)
+    t = b.t
+    lx, ly = p["spot"]
+    X, Y = np.meshgrid(at[0] + np.linspace(-lx / 2, lx / 2, 21), at[1] + np.linspace(-ly / 2, ly / 2, 21))
+    z = t.height(X, Y) - at[2]
+    assert z.max() <= 1e-4 and z.min() > -0.03, "the machine's place is level, at its feet"
+    assert not b.said, b.said
+    trees = sum(b.plants.get(k, 0) for k in ("trees", "conifers", "bushes", "rocks"))
+    keep = t.keep(*t.grid(t.whole()))
+    assert np.asarray(trees)[keep < 0.05].max(initial=0.0) < 0.25, "nothing grows on a slab or a road"
+    for rd in R.roads(t):
+        assert not R.problems(t, rd), rd.id
+    for s in A.pieces(t):
+        assert not [q for q in A.problems(t, s.id) if "outside" in str(q)], s.id
+    assert len(S.buildings(b.ws)) == len(p["halls"]) and not [q for q in W.check(b.ws) if q.stops]
+    for q in b.things:
+        if q["kind"] == "CONTAINER" and not q["up"]:
+            assert abs(q["z"] - float(t.height(q["x"], q["y"]))) < 0.05
+
+
+def test_the_quay_stands_in_the_water_and_the_coast_goes_on():
+    p = plan("quay", "M", 5).data
+    b = G.build(p, (0.0, 0.0, 0.0))
+    t, y = b.t, p["shore"]["y"]
+    x = np.linspace(-20, 20, 9)
+    assert (t.height(x, np.full(9, y + 5.0)) < b.shore.world() - 2.0).all(), "deep in front of the wall"
+    assert (t.height(x, np.full(9, y - 5.0)) > b.shore.world() + 1.0).all(), "dry behind it"
+    far = np.array([t.rect[0] + 0.5, t.rect[2] - 0.5])
+    assert np.allclose(t.height(far, np.full(2, y + 40.0)), b.shore.height(far, np.full(2, y + 40.0)), atol=0.3)
+
+
+# ---- "Put this workshop on my terrain"
+
+def _hall_on(t, turn=0.0, at=(0.0, 0.0)):
+    ws = G.G.make("machine", "S", 3).ws
+    ws = G.G._moved(ws, G.G.P.main_room_middle(ws) if hasattr(G.G, "P") else (0.0, 0.0), turn, at)
+    b = S.buildings(ws)[0]
+    S.set_level(ws, b, S.fit_level(t, b).level)
+    return ws, S.buildings(ws)[0]
+
+
+@pytest.mark.parametrize("turn", (0.0, 90.0, 180.0, 230.0))
+@pytest.mark.parametrize("road", (True, False))
+def test_a_road_to_the_door_of_a_workshop_that_is_there(turn, road):
+    t = T.Terrain.new(260.0, 260.0, 1.0)
+    X, Y = t.grid(t.whole())
+    t.base[...] = 4.0 * T.fbm(X, Y, 80.0, 3, 5)
+    t.refresh_all()
+    if road:
+        R.add(t, R.new("road", [(-125, -95), (0, -90), (125, -95)], id="main"))
+    _ws, b = _hall_on(t, turn)
+    way = G.way_to_door(t, b)
+    A.add(t, A.pad_under(t, b, pid="pad"))
+    got = R.add(t, R.new(way["kind"], way["points"], id="way", joins=way["joins"], pins=way["pins"], follow=False))
+    a = G.main_door(b)
+    end = way["points"][-1]
+    assert way["joins"][0] == ("main" if road else "")
+    assert abs(float(t.height(*end)) - a.z1) < 0.06, "it meets the apron at its height"
+    P = np.array([q[:2] for q in G._curve([q[:2] for q in got.points], 1.0)])
+    inside = [any(_inside([tuple(q) for q in poly], x, y) for poly in b.polys) for x, y in P]
+    assert not any(inside), "the road goes round the building"
+
+
+def test_no_door_is_said_in_words():
+    t = T.Terrain.new(120.0, 120.0, 1.0)
+    _ws, b = _hall_on(t)
+    b.doors = []
+    b.docks = []
+    with pytest.raises(G.AreaGenError, match="door"):
+        G.way_to_door(t, b)
