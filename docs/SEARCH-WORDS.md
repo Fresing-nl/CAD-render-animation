@@ -191,6 +191,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
 | beam, HEB, IPE, bolt, screw, nut, flange, bearing, sprocket, pulley, standard part, content center, toolbox, profile, H-beam, coupling, electric motor, gearbox | #parts-library |
 | make it longer, other size, resize a part, wrong size | #parts-size |
+| all parts, kinds of parts, HEA, UPN, DN 100, DN 200, M16, M20, handrail, stairs, ladder, walkway, grating, safety fence, gate valve, ball valve, control cabinet, signal lamp, castor, bollard, fender, mooring cleat, hatch cover | #parts-kinds |
+| bolt pattern, bolts in every hole, bolts on a flange, fill the holes | #parts-holes |
+| pipe with bend, pipe with flanges, pipe line, gearbox on motor, motor and gearbox | #parts-drive |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
