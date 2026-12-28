@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.699 · train/0.2.699 · 5b6610c78ea08f2f1f0a1c9cbf48b2997903a8a0 · tasks 0857g · started 28 Dec 16:09 · re-runs 1
-task 0857g · claude/inspiring-meitner-i1z19w · 06d6ac09f6ccfb7e282a120a86eeebdc226a2b55 · run 52316745719 · queued 28 Dec 16:08
-
 ## Left the train
 
-- 26 Dec 19:22 task 0874 sent back: a conflict with main in fresing_render/pccheck/lines/motion.py – merge main into your branch, push, queue again
 - 26 Dec 19:22 task 0626b sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:22 task 0857g sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:42 train 0.2.692 landed on main: tasks 0831a, 0856f, 0833d (56bcae8)
@@ -47,3 +41,4 @@ task 0857g · claude/inspiring-meitner-i1z19w · 06d6ac09f6ccfb7e282a120a86eeebd
 - 28 Dec 13:35 task 0889c sent back: a conflict with main in fresing_render/blender/drive.py, tests/test_tour.py, tools/colour_inventory.py – merge main into your branch, push, queue again
 - 28 Dec 13:35 task 0861c sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 28 Dec 16:01 train 0.2.698 landed on main: tasks 0861c (1d06fa7)
+- 28 Dec 16:37 train 0.2.699 landed on main: tasks 0857g (53c97e4)
