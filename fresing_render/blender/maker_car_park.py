@@ -241,7 +241,7 @@ def _material(kind: str):
 def _surface(choice: str):
     from ..core import workshop_looks as WL
     from . import maker_looks
-    return maker_looks.material(WL.outside("yard", choice), "used")
+    return maker_looks.material(WL.outside("yard", "concrete" if choice == "gravel" else choice), "used")
 
 
 def _materials(choice: str) -> list:
@@ -735,7 +735,8 @@ _USE = [("CAR", "Cars", "Bays of 2.5 x 5 m"), ("VAN", "Vans", "Bays of 3 x 7 m")
         ("BUS", "Buses", "Bays of 4 x 15.8 m")]
 _ANGLE = [("90", "90°", "Square to the lane: the most bays, lanes for both ways"), ("60", "60°", "Slanted: easier to turn into, lanes one way"),
           ("45", "45°", "Slanted more: the narrowest lanes, one way"), ("0", "Along", "Along the lane, as at a kerb")]
-_GROUND = [("ASPHALT", "Asphalt", "Dark asphalt"), ("CONCRETE", "Concrete", "Concrete slabs")]
+_GROUND = [("ASPHALT", "Asphalt", "Dark asphalt"), ("CONCRETE", "Concrete", "Concrete slabs"),
+           ("GRAVEL", "Gravel", "Gravel with a low edging, no painted bays: the cars stand as in marked ones")]
 _RAMP = [("STRAIGHT", "Straight", "Straight ramps beside the bays, up and down next to each other"),
          ("ROUND", "Round", "Round ramps outside the building: up at one end, down at the other. It needs two lanes side by side")]
 _LEN = {"unit": "LENGTH", "subtype": "DISTANCE", "precision": 2}

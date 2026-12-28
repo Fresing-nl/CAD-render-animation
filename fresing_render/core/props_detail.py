@@ -834,6 +834,30 @@ def tool_trolley_light() -> list:
     return s
 
 
+def lamp_mast(n: int = 16, detailed: bool = True, h: float = 12.0) -> list:
+    """A yard's light mast (task 0860h): a galvanised pole in three steps on a concrete foot, a cross arm and two flood
+    lights that look down to its front (-y)."""
+    s: list = [Box("concrete", 0.0, 0.0, 0.0, 0.62, 0.62, 0.4)]
+    z = 0.4
+    for top, r in ((0.32 * h, 0.105), (0.66 * h, 0.085), (h, 0.062)):
+        s.append(Tube("galvanized", (0.0, 0.0, z), (0.0, 0.0, top), r, n))
+        z = top
+    s.append(Box("galvanized", 0.0, 0.0, h - 0.12, 1.7, 0.09, 0.09))
+    if detailed:
+        s.append(Box("galvanized", 0.0, 0.0, 0.4, 0.4, 0.4, 0.02))
+        s += [Tube("galvanized", (x, y, 0.4), (x, y, 0.47), 0.016, 6) for x in (-0.16, 0.16) for y in (-0.16, 0.16)]
+        s.append(Box("galvanized", 0.0, -0.105, 0.95, 0.12, 0.03, 0.38))
+    a = math.radians(28.0)
+    c, k = math.cos(a), math.sin(a)
+    for x in (-0.55, 0.55):                          # a flat housing tilted down, its glass on the lower face
+        for mat, w, d, lo, hi in (("trolley_grey", 0.52, 0.42, 0.0, 0.11), ("aluminium", 0.44, 0.34, -0.012, 0.0)):
+            rings = [[_t((x + sx * w / 2, -0.24 + sy * d / 2 * c + z1 * k, h - 0.16 + sy * d / 2 * k + z1 * c - 0.02))
+                      for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z1 in (lo, hi)]
+            s.append(_loft(mat, rings, smooth=False))
+        s.append(Box("galvanized", x, -0.08, h - 0.2, 0.05, 0.05, 0.14))
+    return s
+
+
 # ---------------------------------------------------------------------------
 # one entry point
 # ---------------------------------------------------------------------------
@@ -861,4 +885,6 @@ def model(kind: str, lod: str = DETAILED, **person_settings) -> list:
         return gas_rack_detailed() if detailed else gas_rack_light()
     if kind == "TOOL_TROLLEY":
         return tool_trolley_detailed() if detailed else tool_trolley_light()
+    if kind == "LAMP_MAST":
+        return lamp_mast(16 if detailed else 6, detailed)
     raise KeyError(kind)

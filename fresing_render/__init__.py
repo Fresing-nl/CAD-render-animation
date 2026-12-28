@@ -316,6 +316,8 @@ def register():
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
     from .blender import maker_coast
     maker_coast.register()                   # task 0873a: the beach beyond the terrain, its save / load, its hooks
+    from .blender import maker_area
+    maker_area.register()                    # task 0860h: surfaces, quays and fences follow the terrain
     from .blender import shore_maps
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
@@ -526,7 +528,8 @@ def unregister():
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
-    from .blender import maker_coast
+    from .blender import maker_area, maker_coast
+    maker_area.unregister()
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()

@@ -265,6 +265,13 @@ def _things(m: Mesh, plan) -> None:
 def yard(plan) -> Mesh:
     m = Mesh()
     own = plan.spec["kind"] == "own"
+    if plan.spec["surface"] == "gravel" and not own:            # task 0860h: the ground itself, a low edging of
+        for a, b in C.kerb_line(plan):                          # sleepers round it, its lamps and signs
+            m.prism(C.band(a, b, 0.11), -0.05, C.KERB, "kerb", "kerb")
+        for x, y, z, h, ways in plan.posts:
+            _lamp(m, x, y, z, h, ways)
+        _things(m, plan)
+        return m
     if not own:
         m.prism(plan.outline, -SKIRT, 0.0, "kerb", "surface")
         for a, b in C.kerb_line(plan):
