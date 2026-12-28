@@ -25,6 +25,10 @@ the user chooses, and said.
 it, made stiffer there until it bends no tighter than the cable may, and never below the bottom. Sideways it can give way
 only as far as the guide leaves room; a bend that stays too tight is said, with where and when.
 
+**It may turn on the spot** with its tool up: the way out swings aside, and the cables that lie open behind it follow in a bow
+(``_bow``) of two bends no tighter than they take. The bow needs some metres of cable that lie open: ``bow_room``. Where it
+drives on they stay as they lie.
+
 **The machine may go back:** the cable that was laid is taken up again, from the same place. Going on along the same way
 lays it in the same place; along another way a new line starts there (``Laid.versions``), what lies behind keeps still."""
 
@@ -48,6 +52,10 @@ CORNER = 9                      # … round the corner at the top of the guide
 DOWN = 24                       # … down the guide
 FLARE = 0.2                     # the cables' places are this much further apart at the top of the guide than at its foot
 SETTLE = 24                     # … from a mouth beside its line to where the cable lies
+BOW = 40                        # … along the bow of a machine that turned on the spot
+WIDER = 1.2                     # … that bow is this much wider than the tightest they take
+FLAT = 0.6                      # … and begins so many bend radii past where the slot ends: until there a stiff cable still comes up
+OPEN = 0.06                     # m: a mouth no deeper than this lays the cables on the open ground
 EASE = 6                        # … where a straight eases into a groove (``paths.solve``)
 MOST = 8                        # cables in one guide
 _UP = np.array([0.0, 0.0, 1.0])
@@ -365,13 +373,13 @@ class _Way:
         self.cum = [0.0, back]
         self.own, self.lists, self.cums, self.cut = 0, [], [], [0.0]
         self.head, self.heads = first, []                   # the way the machine looked at its last point
-        self.u, self.version = np.empty(F), np.zeros(F, int)
+        self.u, self.version, self.off = np.empty(F), np.zeros(F, int), np.zeros(F, bool)
         u, was, self.beside = back, q[0], False
         for f in range(F):
             d = q[f] - was
             if f and float(d @ d) > 0.0:
                 u = self._step(q[f], d, h[f], u)
-            self.u[f], self.version[f] = u, len(self.lists)
+            self.u[f], self.version[f], self.off[f] = u, len(self.lists), self.beside
             was = q[f]
         self._close()
 
@@ -442,6 +450,83 @@ class _Way:
         self.pts.append(np.array(q))
         self.cum.append(self.cum[-1] + size)
         return self.cum[-1]
+
+
+# ---------------------------------------------------------------------------------------------------------
+# a bow on the open ground
+# ---------------------------------------------------------------------------------------------------------
+
+def _bow(p0, h0, p1, h1, r: float, side, n: int):
+    """(points (F, n, 2), heading (F, n), where it can be (F,)) from the place p0 (2,), heading h0, to p1 (F, 2), heading h1 (F,): an arc
+    away from the turn (``side`` 1 = the machine turned left), a straight and an arc back, both of radius r."""
+    def left(a):
+        return np.stack([-np.sin(a), np.cos(a)], axis=-1)
+    h1 = np.asarray(h1, float)
+    c1, c2 = p0 - side * r * left(np.asarray(h0)), p1 + side * r * left(h1)
+    c = c2 - c1
+    d = np.linalg.norm(c, axis=-1)
+    ok = d >= 2.0 * r - 1e-9
+    s = np.sqrt(np.maximum(d * d - 4.0 * r * r, 0.0))
+    way = np.arctan2(c[:, 1], c[:, 0]) - side * np.arctan2(2.0 * r, s)
+    a = side * (h0 - way)                                   # how far each arc turns
+    a = (a + math.pi) % (2.0 * math.pi) - math.pi
+    b = side * (h1 - h0) + a
+    ok &= (a > -1e-6) & (b > -1e-6)
+    a, b = np.maximum(a, 0.0), np.maximum(b, 0.0)
+    way = h0 - side * a
+    m = np.linspace(0.0, 1.0, n)[None, :] * (r * (a + b) + s)[:, None]
+    u, v = np.minimum(m, r * a[:, None]) / r, np.maximum(m - r * a[:, None] - s[:, None], 0.0) / r
+    head = h0 - side * u + side * v
+    x = np.clip(m - r * a[:, None], 0.0, s[:, None])
+    go = np.stack([np.cos(way), np.sin(way)], axis=-1)
+    p = (c1 + side * r * left(h0 - side * u)) + x[..., None] * go[:, None] + side * r * (left(way)[:, None] - left(way[:, None] + side * v))
+    return p, head, ok
+
+
+def _swings(way: _Way, depth, h, bend: float) -> list:
+    """[(first, last picture, metres of cable that lie open behind the mouth then)] of every turn on the spot with the tool up."""
+    off = way.off & (depth < OPEN)
+    cut = np.flatnonzero(np.diff(np.r_[False, off, False].astype(int)))
+    out = []
+    for a, b in zip(cut[::2], cut[1::2]):
+        a = max(int(a), 1)
+        if b - a < 2 or float(np.arccos(np.clip((h[a:b] @ h[a - 1]), -1.0, 1.0)).max()) < math.radians(3.0):
+            continue
+        deep = np.flatnonzero((depth[:a] >= OPEN) & (way.version[:a] <= way.version[a]))
+        lies = float(way.u[a - 1] - (way.u[deep[-1]] if len(deep) else 0.0))
+        out.append((a, int(b) - 1, max(lies - FLAT * bend, 0.0)))
+    return out
+
+
+def _bows(base, s, t, s0: float, room: float, to, heads, r: float):
+    """The bows from the line ``base`` (metres ``s``, directions ``t``), which was laid as far as s0 and lies open over the last ``room`` metres, to
+    the mouth's places ``to`` (k, 2) and headings: (the metres where they leave it, points (k, BOW + 1, 2), headings). As wide as r when there is room for
+    that, else as wide as there is; None: no room at all."""
+    def tried(r, far):
+        s1 = s0 - far
+        i = np.array([np.interp(s1, s, base[:, k]) for k in (0, 1)])
+        d = np.array([np.interp(s1, s, t[:, k]) for k in (0, 1)])
+        h0 = math.atan2(d[1], d[0])
+        h0 = heads[0] + (h0 - heads[0] + math.pi) % (2.0 * math.pi) - math.pi
+        p, head, ok = _bow(i, h0, to, heads, r, 1.0 if heads[-1] >= h0 else -1.0, BOW + 1)
+        return (s1, p, head) if ok.all() else None
+    for k in range(40):
+        for far in np.arange(0.5, min(room, 12.0 * r) + 1e-9, 0.25):
+            got = tried(r, far)
+            if got is not None:
+                return got
+        r *= 0.93
+        if r < 0.3:
+            break
+    return None
+
+
+def bow_room(turn: float, back: float, r: float) -> float:
+    """The metres of cable that must lie open behind a mouth ``back`` m behind the point the machine turns about, before it turns by ``turn``
+    rad on the spot: then they follow in a bow no tighter than r, at every angle until there."""
+    h = np.linspace(0.0, abs(float(turn)), 181)
+    x, y = back * (1.0 - np.cos(h)) - r * np.sin(h), r * (1.0 + np.cos(h)) - back * np.sin(h)
+    return max(float((np.sqrt(np.maximum(4.0 * r * r - y * y, 0.0)) - x).max()), 0.0)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -886,14 +971,15 @@ def _turned(M, p):
 
 
 def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0.0, 0.0), behind: float = 20.0,
-        draw_from: str = "ahead") -> Lay:
+        draw_from: str = "ahead", runs_out: int | None = None) -> Lay:
     """The film: ``poses`` (F, 4, 4) = where the machine stands at every picture (its coordinates → the world).
 
     ``ground``: heights as they were before the machine came, ``f(x, y)`` for arrays, a number, or None (0).
     ``depth``: metres from that ground down to the slot's bottom at the mouth, one or per picture; None: the guide's mouth
     itself lies on the bottom. ``forward``: the way the machine drives, in its own coordinates. ``behind``: metres of cable
     that lie behind the mouth already at the first picture (0: its end is just there). ``draw_from``: "ahead" or "behind" – which
-    end moves when the middle needs more or less cable.
+    end moves when the middle needs more or less cable. ``runs_out``: from this picture on no cable is in the guide any more: whatever it does
+    then, what lies behind it keeps lying.
 
     Raises ``LayError`` with a sentence when it cannot be; what goes but is worth knowing is in ``Lay.notes``."""
     try:
@@ -939,7 +1025,9 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     mouth_m = _numbers(guide.mouth, (F, 3), "The guide's mouth")
     mouth = _turned(M, mouth_m) + M[:, :3, 3]
     level = read(mouth[:, 0], mouth[:, 1])
-    depth = level - mouth[:, 2] if depth is None else _numbers(depth, (F,), "The depth")
+    depth = np.array(level - mouth[:, 2]) if depth is None else _numbers(depth, (F,), "The depth")
+    out_at = F if runs_out is None else min(max(int(runs_out), 0), F - 1)
+    depth[out_at:] = depth[min(out_at, F - 1)]
     mouth = np.concatenate([mouth[:, :2], (level - depth)[:, None]], axis=1)
 
     # ---- the laid lines: the way of the mouth, its bottom, a stiff line on it, and each cable's own beside it
@@ -947,6 +1035,8 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     step = np.diff(mouth[:, :2], axis=0)
     backs = float(np.linalg.norm(step, axis=1)[(step * h[1:]).sum(axis=1) < 0.0].sum()) if F > 1 else 0.0
     way = _Way(np.concatenate([mouth[:, :2], depth[:, None]], axis=1), h, behind + backs + 5.0)
+    bows, wants = _swings(way, depth, h, bend), max(b + abs(y) for b, y in zip(bends, place[:, 0])) * WIDER
+    bow = {}                                                                    # picture -> (points (BOW, 3) from the mouth back, headings)
     node = np.empty(F)                                                          # the mouth's place, in points of its line
     pull, settle = np.zeros((F, 3)), np.zeros(F)
     Q, tQ, bQ, nQ = (np.empty((F, 3)) for _ in range(4))
@@ -971,6 +1061,12 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
             x = _smooth(1.0 - (here - s_) / settle[f]) if settle[f] > 0.0 else np.zeros(k)
             keep = base[:k] + x[:, None] * pull[f]
             stays = max(int(np.argmax(x > 0.0)) if (x > 0.0).any() else k, 1) - 1
+            if f in bow:                                    # it turned on the spot: the bow stays where it lies
+                more, _head = bow[f]
+                more = Line(more[::-1])
+                keep = np.concatenate([keep, more.at(np.arange((k - start) * ds, more.s[-1] + 1e-9, ds))])
+                start += more.s[-1] / ds
+                k = len(keep)
         flat, at = _dense(ctrl, ds, (k - start) * ds)
         fresh = np.stack([np.append(cum, cum[-1] + bend), start + at / ds])
         marks = fresh if marks is None else np.concatenate([marks[:, marks[0] < cum[0]], fresh], axis=1)
@@ -978,7 +1074,7 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         raw = np.concatenate([flat[:, :2], (read(flat[:, 0], flat[:, 1]) - flat[:, 2])[:, None]], axis=1)
         if keep is not None:                                # from where the cable is in the guide onto its bottom
             q0 = np.array([*pts[0, :2], float(read(pts[:1, 0], pts[:1, 1])[0]) - pts[0, 2]])
-            gap = _base_at(base, start) + pull[f] - q0
+            gap = _base_at(base, start) + pull[f] - q0 if f not in bow else np.zeros(3)
             size = float(np.linalg.norm(gap))
             if size > 1e-4:
                 raw += gap * (1.0 - _smooth((np.arange(len(raw)) + k - start) * ds / _reach(size, bend)))[:, None]
@@ -1017,6 +1113,31 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
             nQ[g] = P._unit(nn[i0] * (1 - w) + nn[i0 + 1] * w)
             Q[g] = base[i0] * (1 - w) + base[i0 + 1] * w + x
             settle[g] = np.where(size > 1e-4, _reach(size, bend), 0.0)
+            for f0, f1, open_ in bows:
+                if way.version[f0] != v:
+                    continue
+                f = np.arange(f0, f1 + 1)
+                a = np.arctan2(h[f0 - 1:f1 + 1, 1], h[f0 - 1:f1 + 1, 0])
+                a = np.unwrap(a)
+                s_ = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(base, axis=0), axis=1))])
+                s0 = float(np.interp(node[f0 - 1], n_, s_))
+                got = _bows(base, s_, t, s0, open_, mouth[f, :2], a[1:], wants)
+                if got is None:
+                    continue
+                s1, p, head = got
+                z = read(p[..., 0], p[..., 1])
+                m = np.concatenate([np.zeros((len(f), 1)), np.cumsum(np.linalg.norm(np.diff(p, axis=1), axis=2), axis=1)], axis=1)
+                z += (_base_at(base, float(np.interp(s1, s_, n_)))[2] - z[:, :1]) * (1.0 - _smooth(m / (0.5 * m[:, -1:])))     # (it may still come
+                #                                                                                                       up out of the slot there)
+                for i, j in enumerate(f):
+                    bow[int(j)] = np.concatenate([p[i], z[i][:, None]], axis=1)[::-1], head[i][::-1]
+                node[f], pull[f], settle[f] = np.interp(s1, s_, n_), 0.0, 0.0
+                Q[f] = np.concatenate([p[:, -1], z[:, -1:]], axis=1)
+                go = np.concatenate([np.stack([np.cos(a[1:]), np.sin(a[1:])], axis=1), np.zeros((len(f), 1))], axis=1)
+                run = np.maximum(np.linalg.norm(p[:, -1] - p[:, -4], axis=1), 1e-6)
+                tQ[f] = P._unit(go + _UP * ((z[:, -1] - z[:, -4]) / run)[:, None])
+                bQ[f] = np.stack([-go[:, 1], go[:, 0], go[:, 2]], axis=1)
+                nQ[f] = P._unit(P._cross(tQ[f], bQ[f]))
             hi = int(math.ceil(node[g].max())) + 1
             lift = (base[k:, 2] - raw[:, 2])[:max(hi - k, 0)]
             if len(lift) and lift.max() > off_bottom[0]:
@@ -1052,7 +1173,10 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         pull = pull + down.lift[:, None] * nQ
         size = np.linalg.norm(pull, axis=1)
         settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, 1.6 * bend)), settle)     # (the slot bends there itself)
-        f = int(np.argmax(np.abs(down.lift)))
+        if out_at < F:                                      # empty from there on: it lets them down
+            gone = _smooth((way.u[out_at:] - way.u[out_at]) / 0.8)
+            pull[out_at:], settle[out_at:] = pull[out_at] * (1.0 - gone)[:, None], settle[out_at]
+        f = int(np.argmax(np.abs(down.lift[:out_at + 1])))
         if abs(down.lift[f]) > 0.3:
             word = "above" if down.lift[f] > 0.0 else "below"
             notes.append(f"The guide's foot stands {ut.m(abs(float(down.lift[f])), 2)} {word} where the cables lie in picture {f + 1}: "
@@ -1071,7 +1195,7 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     out = []
     for i, c in enumerate(cables):
         out.append(_one(cables, i, M, h, bm, read, float(bends[i]), place[i], lines[i], way.version, node,
-                        down, corner, pull, settle, behind, draw_from, notes))
+                        down, corner, pull, settle, bow, behind, draw_from, notes))
     laid = Lay(out, mouth, depth, layers, notes)
     for gap, i, j, f, _ in laid.gaps(max(F // 10, 1)) if len(cables) > 1 else ():
         if gap < -1e-3:
@@ -1107,7 +1231,7 @@ def _arrives(cables, i, M, entry, go):
     return np.where((p["ok"] & (np.abs(d).sum(axis=1) > 0.5))[:, None], d, go)
 
 
-def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, corner, pull, settle, behind, draw_from,
+def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, corner, pull, settle, bow, behind, draw_from,
          notes) -> Laid:
     """One cable through the film (see ``lay``)."""
     c, name, F = cables[i], _name(cables, i), len(M)
@@ -1136,7 +1260,7 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     step = np.diff(q, axis=0)
     back = float(np.linalg.norm(step, axis=1)[(step * h[1:]).sum(axis=1) < 0.0].sum()) if F > 1 else 0.0
     if c.line is None:
-        pts = _under(q, h, bend)
+        pts = _under(q, h, bend, bow)
     else:
         try:
             pts = np.asarray(c.line, float)[:, :2]
@@ -1169,9 +1293,9 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     # ---- the mouth, the way down to it, and what lies between the mouth and where the cable lies again
     s_mouth, end = np.empty(F), np.empty((F, 3))
     tail = np.zeros((F, 0, 3))
-    if settle.any():
-        back = 1.0 - np.linspace(0.0, 1.0, SETTLE + 1)[1:]
-        tail = np.empty((F, SETTLE, 3))
+    if settle.any() or bow:
+        back = 1.0 - np.linspace(0.0, 1.0, (BOW if bow else SETTLE) + 1)[1:]
+        tail = np.empty((F, len(back), 3))
     for v, line in enumerate(lines):
         g = np.flatnonzero(version == v)
         k = np.minimum(node[g].astype(int), len(line.s) - 2)
@@ -1180,6 +1304,13 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
         if tail.shape[1] and len(g):
             tail[g] = line.at(s_mouth[g, None] - settle[g, None] * (1.0 - back)) + pull[g, None] * _smooth(back)[:, None]
     s_lies = s_mouth - settle
+    for f, (p, head) in bow.items():                        # it turns on the spot: they lie in a bow behind the mouth
+        m = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        p = p + left * np.stack([-np.sin(head), np.cos(head), 0.0 * head], axis=1) + [0.0, 0.0, up]
+        if settle[f] > 0.0:
+            p = p + pull[f] * _smooth(1.0 - m / min(settle[f], m[-1]))[:, None]
+        end[f], tail[f] = p[0], p[1:]
+        s_lies[f] = s_mouth[f]
     sharp, bent, outer, widest, top = corner
     shift = -up * outer * bent                              # its corner lies where its two straights meet
     full = down.length(up)
@@ -1334,11 +1465,12 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     return got
 
 
-def _under(q, h, bend: float):
+def _under(q, h, bend: float, still=()):
     """The line on the ground under the way ``q`` (F, 2) a first wheel goes. Where the machine goes back and on along another
-    way, the line is the later one: the wheel goes beside it the first time."""
+    way, the line is the later one: the wheel goes beside it the first time. ``still`` = the pictures in which it turns on the spot: the wheel swings
+    over the ground then and lays nothing."""
     pts, cum = [q[0]], [0.0]
-    u = 0.0                                                 # how far along it the wheel is
+    u, turned = 0.0, False                                  # how far along it the wheel is
     for f in range(1, len(q)):
         d = q[f] - q[f - 1]
         size = math.hypot(d[0], d[1])
@@ -1355,9 +1487,26 @@ def _under(q, h, bend: float):
             k = int(np.argmin(far))
             off, at = float(far[k]), cum[lo + k] + float(w[k]) * (cum[lo + k + 1] - cum[lo + k])
         u = at
-        if d @ h[f] < 0.3 * size:
+        if d @ h[f] < 0.3 * size or f in still:
             continue
-        if at < cum[-1] - 1e-9:
+        if f - 1 in still or turned:                        # it turned on the spot: round the corner where the two ways cross
+            turned = size < 1e-3
+            got = None if turned else _crossing(pts, q[f], d / size)
+            if got is not None:
+                k, x = got
+                a = P._unit(pts[k] - pts[k - 1])
+                turn = math.acos(min(max(float(a @ d) / size, -1.0), 1.0))
+                far = min(WIDER * bend * math.tan(0.5 * min(turn, 2.8)), 0.9 * math.dist(x, q[f]), 0.9 * (cum[k - 1] + math.dist(pts[k - 1], x)))
+                k = max(int(np.searchsorted(cum, cum[k - 1] + math.dist(pts[k - 1], x) - far)), 1)
+                del pts[k:], cum[k:]
+                for w in np.linspace(0.0, 1.0, 13):         # (an arc, as near as a curve of three points comes to it)
+                    o = 1.0 / (1.0 + 2.0 * math.cos(0.5 * turn) * w * (1.0 - w) / ((1.0 - w) ** 2 + w * w))
+                    p = x + o * (w * w * d / size - (1.0 - w) ** 2 * a) * far / ((1.0 - w) ** 2 + w * w)
+                    if math.dist(p, pts[-1]) > FINE:
+                        cum.append(cum[-1] + math.dist(p, pts[-1]))
+                        pts.append(p)
+                u = cum[-1]
+        elif at < cum[-1] - 1e-9:
             if off < 0.1:
                 continue
             k = max(int(np.searchsorted(cum, at - _reach(off, bend))), 1)        # it leaves its line a little before
@@ -1369,6 +1518,19 @@ def _under(q, h, bend: float):
             cum.append(cum[-1] + size)
             u = cum[-1]
     return np.array(pts)
+
+
+def _crossing(pts, q, d):
+    """(number of the first point past it, the place) where the way back from q against d crosses the line ``pts``, or None."""
+    a = np.array(pts)
+    if len(a) < 2:
+        return None
+    e, c = np.diff(a, axis=0), q - a[:-1]
+    det = e[:, 0] * d[1] - e[:, 1] * d[0]
+    ok = np.abs(det) > 1e-9
+    w = np.where(ok, (c[:, 0] * d[1] - c[:, 1] * d[0]) / np.where(ok, det, 1.0), -1.0)      # along the piece
+    k = [i for i in np.flatnonzero((w >= 0.0) & (w <= 1.0)) if (q - (a[i] + w[i] * e[i])) @ d > 0.0]
+    return None if not k else (int(k[-1]) + 1, a[k[-1]] + w[k[-1]] * e[k[-1]])
 
 
 def _over(axis, side, h):
