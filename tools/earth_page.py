@@ -59,7 +59,7 @@ KINDS: dict = {
         ("up", "6 t: tub tipped to the front", "--size 6 --pose tip=60 --shots corner"), ("side", "6 t, tub on a turntable: tipped to the side", "--size 6 --set arm=site_turntable --pose turn=80,tip=55 --shots corner"),
         ("small", "1 t, the roll bar folded", "--size 1 --set place_bar=folded --shots corner"), ("high", "1.5 t that lifts its tub before it tips", "--size 1.5 --set arm=site_high --pose lift=60,tip=45 --shots corner"), ("grey", "Grey: only the shape speaks", "--size 6 --grey --shots corner")]),
     "site_dumper_dual": ("Site dumper, the driver's place turns", "6 and 9 t. It drives with its engine first, like a small truck; to tip, the driver turns round with seat and wheel.", [
-        ("corner", "9 t, driving: the engine is in front", "--size 9 --cam=\"-7.4,4.4,2.4 -1.35,0,1.4 40 .75\""), ("rear", "6 t, from the tub's side", "--size 6 --pose look=180 --cam \"5.6,-5.2,2.5 -1.3,0,1.35 40 .75\""),
+        ("corner", "9 t, driving: the engine is in front", "--size 9 --cam=\"-7.4,4.4,2.4 -1.35,0,1.4 40 .75\""), ("rear", "6 t, from the tub's side", "--size 6 --cam \"5.6,-5.2,2.5 -1.3,0,1.35 40 .75\""),
         ("up", "9 t with panes: he looks at the tub as he tips", "--size 9 --set place=dual_cab --pose look=180,tip=60 --cam \"6.4,-6.6,2.7 -1.2,0,1.4 40 .8\""),
         ("side", "9 t, tub on a turntable: tipped to the side", "--size 9 --set arm=site_tub_dual --pose turn=80,tip=55,look=180 --cam \"6.2,5.6,2.9 -.9,.3,1.4 38 .8\"")]),
     "track_dumper": ("Tracked dumper, walked behind", "0.7 and 1.2 t on rubber tracks, with a tub or a flat bed.", [

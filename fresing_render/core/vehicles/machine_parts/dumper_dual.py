@@ -10,13 +10,13 @@ from ._kit import Arm, Bench, Move, Node, Put, Rig, Shape
 from .earth_cabs import driver
 from .site_dumper_tubs import ASKS, MODULES as TUBS
 
-LOOK = Move("look", "Driver's place turned round", 0.0, 180.0, "°", 5.0)
+LOOK = Move("look", "Driver's place turned to the tub", 0.0, 180.0, "°", 5.0)
 AHEAD = .10                                                           # the ring lies this far before the seat's middle: seat, wheel and pedals pass the panes with the same room
 
 
 @drawn
 def turning_seat(v):
-    """Seen from its ring's middle on the floor: the plate that turns, on it the seat, the leaning column with the wheel, the box with the lever."""
+    """Seen from its ring's middle on the floor, looking to +x (as the machine drives it is put on turned round, to the engine): the plate that turns, on it the seat, the leaning column with the wheel, the box with the lever."""
     b, m = Bench(v), Model([])
     n = pick(48, 20, 8)
     b.add(X.revolve("TURNING RING", "castiron", [(0, 0), (.33, 0), (.33, .016), (0, .016)], n, "z", 40), X.revolve("TURNING PLATE", "blackpaint", [(0, .012), (.52, .012), (.54, .020), (.54, .032), (.53, .040), (0, .040)], n, "z", 40))
@@ -35,7 +35,7 @@ def turned(i):
     def rig(v, base) -> Rig:
         r = tub.rig(v, base)
         at = (v.seat[0] + AHEAD, v.seat[1], v.floor + .012)
-        return Rig([*r.moves, LOOK], [*r.nodes.values(), Node("driver", "Driver's place", "body", at, "z", lambda p, _at: p["look"])], [*r.puts, Put("turning_seat", {}, "driver", at, "cab")], r.rams, r.lines, r.head, r.marks, r.feels)
+        return Rig([*r.moves, LOOK], [*r.nodes.values(), Node("driver", "Driver's place", "body", at, "z", lambda p, _at: 180.0 + p["look"])], [*r.puts, Put("turning_seat", {}, "driver", at, "cab")], r.rams, r.lines, r.head, r.marks, r.feels)
     return replace(tub, id=i + "_dual", label=tub.label + ", the driver's place turns", weight=2, asks=(*ASKS, "seat", "floor"), rig=rig, moves=(*tub.moves, LOOK))
 
 

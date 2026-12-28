@@ -79,6 +79,13 @@ def test_as_large_as_the_real_one(kind, size):
         assert real is None or ours == pytest.approx(real, abs=.06)
 
 
+@pytest.mark.parametrize("look,way", [(0.0, -1), (180.0, 1)])
+def test_he_looks_over_the_engine_as_he_drives_and_at_the_tub_as_he_tips(look, way):
+    P = parts({**machine("site_dumper_dual", "9"), "to_look": look})
+    mid = lambda *w: np.mean([p.V[:, 0].mean() for pc, p in P if pc.kind == "cab" and any(q in p.name for q in w)])      # noqa: E731
+    assert way * (mid("STEERING WHEEL") - mid("SEAT")) > .2          # the tub is at the front, the engine behind
+
+
 def test_the_high_one_lifts_before_it_tips():
     lay = F.FRAME.layout(machine("site_dumper", "1.5", arm="site_high"))
     assert len(lay.rig.moves) >= 2 and not lay.clashes
