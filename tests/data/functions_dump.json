@@ -1361,6 +1361,7 @@
 "learn-into-sea",
 "learn-lay",
 "learn-lay-film",
+"learn-parts",
 "learn-samples",
 "learn-second-end",
 "learn-ship-at-sea",
@@ -1374,6 +1375,9 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"parts-drive",
+"parts-holes",
+"parts-kinds",
 "print-base",
 "print-gap",
 "print-joints",
@@ -2807,7 +2811,7 @@
 },
 {
 "id": "structure.parts",
-"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole (bolts in every hole) or along a line; change it later by typing, or by pulling a green arrow",
 "family": "import",
 "panel": "FRESING_PT_parts",
 "fold": "",
@@ -2816,12 +2820,18 @@
 "prop": "",
 "guide": "parts-library",
 "tour": [
-"parts_library"
+"parts_library",
+"parts_fasteners",
+"parts_steel",
+"parts_pipes",
+"parts_drives",
+"parts_controls",
+"parts_ship"
 ],
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:2",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -2881,7 +2891,7 @@
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:3",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -2911,7 +2921,7 @@
 "pccheck": [
 "structure.parts_own"
 ],
-"lesson": "",
+"lesson": "parts:11",
 "since": "0.2.701",
 "changed": "",
 "workspaces": [
@@ -2941,7 +2951,7 @@
 "pccheck": [
 "structure.parts_own"
 ],
-"lesson": "",
+"lesson": "parts:13",
 "since": "0.2.701",
 "changed": "",
 "workspaces": [
@@ -2971,7 +2981,7 @@
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:10",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
