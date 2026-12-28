@@ -366,6 +366,20 @@ def test_the_last_picture_is_no_jump_when_the_path_is_shorter():
     assert far < 0.002, f"{1000 * far:.1f} mm more than 1.5 x the hook at picture {k}"
 
 
+@pytest.mark.parametrize("more", [18, 23, 27])
+def test_the_last_picture_is_no_jump_whatever_the_last_digit(more):
+    """28 Dec 2026: the film above, the cable some millionths of a millimetre longer. One in seven stopped up to 18 mm short of
+    its place and was put there in one picture (so the test below went red on another processor)."""
+    s = Scene(r=0.06, length=22.0 + 1e-9 * more, bend=1.0)
+    f = s.film(pictures=60, min_radius=0.5)
+    early = f.points(54).copy()                                   # asked for before the end: the same picture later on
+    far, k = too_far(f)
+    assert far < 0.001, f"{1000 * far:.1f} mm more than 1.5 x the hook at picture {k}"
+    assert np.array_equal(early, f.points(54)) and stretched(f) < 0.001
+    assert deep(f, Groove(paths.Wheel(np.array([0.0, 0.0, 1.0]), Y, 2.0, 1), 0.06))[0] < 0.006
+    assert not any("In the last picture" in w for w in f.words())
+
+
 def test_the_last_picture_is_no_jump_when_the_path_fits():
     """A 120 mm cable onto a path of its own length, 60 pictures."""
     s = Scene(r=0.06, length=22.0, bend=1.0)
