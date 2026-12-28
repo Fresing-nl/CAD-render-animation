@@ -69,9 +69,10 @@ def of_spec(sp: dict, name: str = "") -> G.Gear | None:
     return G.Gear(G.size(k + "_front", at["rail_front"].at[0], 1), G.size(k + "_rear", at["rail_rear"].at[0], -1), tuple(tyres), way, droop=DROOP[k], name=name or "The vehicle")
 
 
-def fit_on(scene, top, gear: G.Gear, frame=None, carrier: str = "beam", level: str = "near") -> list:
+def fit_on(scene, top, gear: G.Gear, frame=None, carrier: str = "beam", level: str = "near", colour: str = "yellow", holes: bool = True) -> list:
     """Rail gear for a vehicle that has none, as parts under ``top``. ``frame`` (4x4) = the vehicle's own frame (x ahead, its front axle x = 0, the road z = 0)
-    in ``top``'s coordinates; None = they are the same. There already: made again. Returns the objects."""
+    in ``top``'s coordinates; None = they are the same. There already: made again. ``colour`` = one of
+    ``rail_parts.COLOURS``, ``holes`` = in the rail wheels. Returns the objects."""
     import json
     from ..core.vehicles import rail_parts as RP
     from ..core.vehicles.chassis._kit import Bench
@@ -85,7 +86,7 @@ def fit_on(scene, top, gear: G.Gear, frame=None, carrier: str = "beam", level: s
     with kit.at_level(level):
         b = Bench(V)
         for tag, e in zip(TAGS, (gear.front, gear.rear)):
-            RP.draw(b, e, tag, carrier=carrier, motor=gear.way == "own")
+            RP.draw(b, e, tag, carrier=carrier, motor=gear.way == "own", paint=RP.COLOURS[colour], holes=holes)
         m = b.done()
     by = {}
     for p in m.parts:

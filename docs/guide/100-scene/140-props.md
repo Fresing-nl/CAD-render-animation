@@ -155,7 +155,9 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 A truck or a van that also drives on rails carries **rail gear**: an axle with rail wheels before its bumper and one at the rear. On the page, tick **Rail gear, front
 axle** under **At the front** and **Rail gear, rear axle** under **At the rear**; it needs both. On the road the gear is folded up. A tail lift or a
 trailer leaves no room for it. The truck body **Overhead line platform** goes up on its mast and swings out to the side: choose **Down**, **Raised** or
-**Raised and swung out**. Getting on and off the rails in an animation comes with a later version.
+**Raised and swung out**, how wide it is, the
+colour of its railing, and lockers or an open floor under it. For the gear: the **colour of the arms**, **rail wheels** with holes or closed and, on a truck, whether its
+tyres or motors on the rail wheels drive it. Paint, lettering and your logo work as on every truck. Getting on and off the rails in an animation comes with a later version.
 
 <a id="many-vehicles"></a>
 #### Many vehicles at once

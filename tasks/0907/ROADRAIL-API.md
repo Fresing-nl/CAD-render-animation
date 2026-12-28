@@ -7,10 +7,11 @@ the scene. Shapes: `core/vehicles/rail_parts.py`. Metres, radians; x ahead, **ze
 ## A vehicle has the gear
 
 - **Truck** (0883): things `rail_front` (list "front") and `rail_rear` (list "rear"), field `rail_rear_drive`: `tyres` | `own`. **Van** (0887): `at_front`, `at_rear`, the same ids. One can be
-  chosen at a time; `blender.road_rail.why_not(root)` says in words what is missing. Not on a tractor, not with a tail lift or a crane at the rear.
-- Body `line_platform` (truck): the platform for the overhead line. Its moving pieces: `mast_1` (up 1 m), `mast_2` (up 2 m), `platform` (up 2 m, turns about z). Rail on top at 5.4 m: a wire at 5.5 m is free.
+  chosen at a time (with its own choices as `["rail_front", {"colour": "black", "web": "solid"}]`); `blender.road_rail.why_not(root)` says in words what is missing. Not on a tractor, not with a tail lift or a crane at the rear.
+- Body `line_platform` (truck): the platform for the overhead line. Its moving pieces: `mast_1` (up 1 m), `mast_2` (up 2 m), `platform` (up 2 m, turns about z). Rail on top at 5.4 m: a wire at 5.5 m is free. Choices: `pose`, `wide`, `rail`, `under`.
+- **Choices of the gear** (`rail_parts.looks()`, the same for 0908d and 0891d): `colour` of the arms (yellow, black, galvanised, as the vehicle), `web` of the rail wheels (holes, closed). Paint schemes, logo and numbers: 0883k's, nothing of its own.
 - **Any other vehicle, the user's own too:** `g = rail_gear.fit(tyres, nose, tail, clear)` – `tyres` = `Tyre(x, r, y, w, inner, steered)` front to rear – then
-  `road_rail.fit_on(scene, top, g, frame=F)`; `F` = the vehicle's frame in `top`'s coordinates (a model that looks along -x: turned half round). `take_off(top)` removes it. The gear's numbers are kept
+  `road_rail.fit_on(scene, top, g, frame=F)`; `F` = the vehicle's frame in `top`'s coordinates (a model that looks along -x: turned half round). `colour=`, `holes=` as on a truck. `take_off(top)` removes it. The gear's numbers are kept
   as JSON on `top["fr_rail_gear"]`. Both axles hang outside the vehicle, on its bumpers. The numbers can come from its set-up on wheels (0847: `vehicle_find.spec_of`).
 - `gear_of(root)` → `Gear` or None, for all of them.
 

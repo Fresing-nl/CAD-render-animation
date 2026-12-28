@@ -257,3 +257,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
+| truck that drives on rails, road-rail vehicle, rail gear, rail wheels, van on rails, get on the track, overhead line, catenary, platform under the wire | #rail-gear |

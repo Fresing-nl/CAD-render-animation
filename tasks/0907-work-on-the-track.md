@@ -62,6 +62,9 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 - **"Get on the rails", worked out**: onto a level crossing, in line with the track, front axle down, a little to and fro, rear axle down, lamps change, off along the track, back, and off again in reverse order.
 - **Overhead line platform**, a new truck body: up on its mast, swings out to either side.
 - **For the user's own vehicle** the gear is made from its tyres and its length (`fit_on`). **For the excavator (0908d) and the platform on wheels (0891d)** the gear is there in numbers; the note says what those two need.
+- **To choose** (his rule of 28 Dec: what differs on real ones is a choice; the vehicle page draws them by itself): the colour of the arms, rail wheels with holes or closed, tyres or motors that drive (truck); the
+  platform's width, railing, lockers or an open floor. Paint, lettering and logo by 0883k as on every truck. No swappable parts (0903a): its slots are places on a cab or a van's body, the gear is a thing of the frame.
+- **His answers of 28 Dec, section 0907a:** the search finds "truck that drives on rails" (a heading of its own in the guide and its words in `docs/SEARCH-WORDS.md`); the clip is on the branch.
 - Clip `tasks/0907/road-rail.mp4` (45 s): on, along, the van, the platform at the wire, the crane with a bundle of sleepers, off. Made by `tools/road_rail_clip.py`.
 
 **Not there / open**
@@ -71,7 +74,7 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 - Sizes from published numbers in `REF-work.md`; the others are estimates after photos, marked in `rail_gear.SIZES`.
 
 **Tested on the 4-core web machine**
-- 18 tests of the numbers, the way and the shapes, 2 in the scene; the truck and van frame tests with the new things and the new body.
+- 21 tests of the numbers, the way and the shapes, 2 in the scene; the truck and van frame tests with the new things and the new body.
 - 24 moments of each work shot looked through for solids that go through each other: none (the sling lies in its own hook on purpose).
 - Rail wheels on the rail within 3 mm (PC-check line `scene.rail_gear`, 84 s beside a render). The way is worked out in 1 – 1.5 s, 5,200 moments of it read in 0.03 s.
 - Triangles, near: truck 1,716 and 1,772 an axle (at most 1,800), van 1,192 (at most 1,200). Close: truck 18,076 / 17,996 (20,000), van 11,676 (12,000).

@@ -18,6 +18,7 @@ from .kit import SIDE, Door, circle, plate, rounded, tube
 HALF = 1.360 / 2                                # from the middle to a wheel's inner face (EN 13715: 1360 mm between the wheels)
 ARM = .505                                      # the middle of an arm, beside the frame's rail
 RAMS = .25                                      # the rams stand between the rails
+COLOURS = {"yellow": "yellow_hose", "black": "black", "grey": "galv", "vehicle": "body"}        # the arms' colour; "vehicle" follows the paint of the cab
 NAMES = {"": "Rail gear", "_axle": "Rail wheels", "_ram": "Rail gear's rams", "_rod": "Rail gear's rods"}
 
 
@@ -31,20 +32,28 @@ def words(node: str) -> str:
     return {**moving("rail_f"), **moving("rail_r")}.get(node, "Rail gear's beams")
 
 
-def wheel(r: float, close: bool, near: bool, node: str, small: bool = False) -> list:
-    """The left rail wheel, its middle at (0, 0, 0): tread, flange on the inner side, a web with holes, the hub."""
+def looks(holes: bool = True) -> tuple:
+    """What differs from one real rail gear to the next, as choices of a truck's or a van's thing; ``holes`` = the standard of the wheels."""
+    from .spec import Field, Option
+    webs = (Option("holes", "With holes", 1), Option("solid", "Closed", 1))
+    return (Field("colour", "Colour of the arms", (Option("yellow", "Yellow", 6), Option("black", "Black", 2), Option("grey", "Galvanised", 1), Option("vehicle", "As the vehicle", 2))),
+            Field("web", "Rail wheels", webs if holes else webs[::-1]))
+
+
+def wheel(r: float, close: bool, near: bool, node: str, small: bool = False, holes: bool = True) -> list:
+    """The left rail wheel, its middle at (0, 0, 0): tread, flange on the inner side, a web with or without holes, the hub."""
     f, a = r + G.FLANGE, HALF
     tread = [(r - .034, a + .004), (f - .010, a), (f, a + .008), (f - .002, a + .018), (f - .013, a + .027), (r + .003, a + .038), (r + .001, a + .072), (r - .002, a + .118), (r - .009, a + .126), (r - .034, a + .126)]
     if not near:
         return [S.kit.revolve("RAIL WHEEL", "steel", [(r, a), (r, a + .126), (0, a + .126)], 8, "y", 40, node)]
-    k = 6
-    at = [(.60 * r * math.cos(q), .60 * r * math.sin(q)) for q in np.arange(k) * 2 * math.pi / k]
+    k = 6 if holes else 0
+    at = [(.60 * r * math.cos(q), .60 * r * math.sin(q)) for q in np.arange(k) * 2 * math.pi / 6]
     if not close:                                                                   # from 5 m: one round piece, its holes drawn dark on it
-        n = 22 if small else 32                                                     # many corners round, few steps across: the outline is what one sees
+        n = (20 if holes else 22) if small else 32                                                     # many corners round, few steps across: the outline is what one sees
         disc = [(0, a + .074), (r - .034, a + .074), (r - .032, a + .126), (r - .003, a + .126), (r, a + .036), (f, a + .024), (f - .002, a + .004), (0, a + .004)]
         out = [S.kit.revolve("RAIL WHEEL", "steel", disc, n, "y", 40, node)]
-        for x, z in () if small else at:                                            # one face each: nothing of them is seen from the back
-            h = plate("RAIL WHEEL HOLE", "dark", circle(x, z, .13 * r, 9), SIDE, a + .075, a + .077, 0, node)
+        for x, z in at:                                            # one face each: nothing of them is seen from the back
+            h = plate("RAIL WHEEL HOLE", "dark", circle(x, z, .13 * r, 5 if small else 9), SIDE, a + .075, a + .077, 0, node)
             out.append(replace(h, T=h.T[h.N[h.T].mean(1)[:, 1] > .9]))
         return out + [S.kit.revolve("RAIL WHEEL HUB", "castiron", [(.36 * r, a + .073), (.27 * r, a + .118), (.24 * r, a + .140), (0, a + .140)], 10 if small else 14, "y", 50, node)]
     n = 30 if small else 44
@@ -55,7 +64,7 @@ def wheel(r: float, close: bool, near: bool, node: str, small: bool = False) -> 
     return out + [S.bolts("RAIL WHEEL BOLT", "steel", c, (0, 1, 0), .018, .012, node)]
 
 
-def draw(b, e: G.End, tag: str, at=(0.0, 0.0), carrier: str = "beam", motor: bool = False, paint: str = "yellow_hose", small: bool = False) -> None:
+def draw(b, e: G.End, tag: str, at=(0.0, 0.0), carrier: str = "beam", motor: bool = False, paint: str = "yellow_hose", small: bool = False, holes: bool = True) -> None:
     """``at`` = (x, z) of the bench's zero in the vehicle's frame. ``carrier``: "beam" = a cross beam on the bumper's face (it stands wholly outside), "frame" =
     plates down from the frame's rails (under a truck's body). ``motor`` = with a hydraulic motor on each wheel. ``small`` = a van's: fewer
     triangles (its things have a lower limit)."""
@@ -101,7 +110,7 @@ def draw(b, e: G.End, tag: str, at=(0.0, 0.0), carrier: str = "beam", motor: boo
     else:
         arm += both([S.kit.rbox("RAIL GEAR ARM", paint, (L + .12, .064, .13), (L / 2, ARM, 0), 0, 0)])
     # ---- the wheels, their brake discs, motors
-    left = wheel(e.r, close, near, "body", small)
+    left = wheel(e.r, close, near, "body", small, holes)
     if lean and small:
         pass
     elif lean:

@@ -171,3 +171,35 @@ def test_back_to_where_it_got_on(trip):
     assert R.back_at(mv).m == pytest.approx(64.0 - 8.6)
     a, b = d.part("ride")
     assert np.abs(d.at([a]).place[0, :3, 3] - d.at([b]).place[0, :3, 3]).max() < .01
+
+
+@pytest.mark.parametrize("kind", ["truck", "van"])
+def test_what_differs_on_real_ones_is_a_choice(kind):
+    """The arms' colour and the rail wheels, and on the platform its width, railing and lockers: each changes that and nothing about how it moves."""
+    from fresing_render.core.vehicles import kit, modular as M, rail_parts as RP, truck_frame as TF, van_frame as VF
+    F, facts = (TF, dict(bumper_z=.78, frame_z=1.02, drive="tyres")) if kind == "truck" else (VF, dict(bumper_z=.5))
+    for i in ("rail_front", "rail_rear"):
+        m, got = F.module("thing", i), {}
+        for colour in RP.COLOURS:
+            for web in ("holes", "solid"):
+                with kit.at_level("near"):
+                    q = m.make(M.Values(m, {**facts, "colour": colour, "web": web}, "near"))
+                assert kit.triangles(q.parts) <= F.BUDGET["thing"][1]
+                assert {p.mat for p in q.parts if p.name == "RAIL GEAR ARM"} == {RP.COLOURS[colour]}
+                assert any(p.name == "RAIL WHEEL HOLE" for p in q.parts) == (web == "holes")
+                got[colour, web] = {k: d.pivot for k, d in q.doors.items()}
+        assert len({str(g) for g in got.values()}) == 1
+
+
+def test_the_platform_has_its_choices_too():
+    from fresing_render.core.vehicles import kit, modular as M, truck_frame as TF
+    m = TF.module("body", "line_platform")
+    for wide, y in (("narrow", .65), ("normal", .80), ("wide", 1.0)):
+        for under in ("lockers", "open"):
+            with kit.at_level("near"):
+                q = m.make(M.Values(m, dict(length=5.4, bed=5.4, frame_z=1.02, wide=wide, under=under, rail="grey", pose="road"), "near"))
+            floor = np.concatenate([p.V for p in q.parts if p.name == "PLATFORM FLOOR"])
+            assert np.abs(floor[:, 1]).max() == pytest.approx(y, abs=.002)
+            assert any(p.name == "LOCKER" for p in q.parts) == (under == "lockers")
+            assert {p.mat for p in q.parts if p.name == "PLATFORM RAIL"} == {"galv"}
+            assert kit.triangles(q.parts) <= TF.BUDGET["body"][1]

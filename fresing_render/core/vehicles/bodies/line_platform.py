@@ -9,7 +9,8 @@ from ._special import SUB, Shop, math, np, rounded
 DECK = SUB + .16                                         # its floor above the frame
 STROKE = 1.0                                             # m each of the two tubes comes out
 FLOOR = DECK + .98                                       # the platform's floor above the frame, on the road
-W = 1.60                                                 # the platform's width
+WIDE = {"narrow": 1.30, "normal": 1.60, "wide": 2.00}    # the platform's width
+RAIL = {"yellow": "yellow_hose", "grey": "galv", "vehicle": "body"}      # its railing
 MAST = .62                                               # the mast's middle behind the body's front wall
 POSES = {"road": (0.0, 0.0), "up": (1.0, 0.0), "side": (1.0, 78.0)}      # how far out, how far round
 
@@ -31,7 +32,7 @@ def make(v):
         for s in (1, -1):
             b.box("TREAD BAR", "alu", (d - .004, d + .004), (s * .95 - .22, s * .95 + .22), (DECK, DECK + .003), 0)
     # ---- lockers along both sides of the deck, under the platform
-    for d0, d1 in ((MAST + .55, MAST + 1.75), (MAST + 1.85, min(L - .75, MAST + 3.05))):
+    for d0, d1 in ((MAST + .55, MAST + 1.75), (MAST + 1.85, min(L - .75, MAST + 3.05))) if v.under == "lockers" else ():
         if d1 - d0 < .6:
             continue
         b.box("LOCKER", "body", (d0, d1), (y - .46, y - .01), (DECK, DECK + .52), .012, 3, both=True)
@@ -55,7 +56,7 @@ def make(v):
             tube_("MAST", "plate_white", .145, m0 + .10, FLOOR - .13)
             b.lathe("SLEW RING", "steel", [(0, 0), (.30, 0), (.30, .035), (.26, .04), (.26, .055), (0, .055)], (MAST, 0, FLOOR - .135), "z", 32)
             with b.move("platform", (MAST, 0, FLOOR), "z", 180.0, turned):
-                platform(b, L, n)
+                platform(b, L, WIDE[v.wide] / 2, RAIL[v.rail])
     # ---- on the road the platform's far end lies on a rest; a ladder up to the deck; lamps
     e = MAST + reach(L)[1] - .35
     for s in (1, -1):
@@ -77,10 +78,10 @@ def make(v):
     return b.done(1)
 
 
-def platform(b, L, n):
-    """The floor of plate on its beams, a rail all round with knee rail and toe boards, its control box, a work light on two corners."""
+def platform(b, L, h, rail):
+    """The floor of plate on its beams, a rail all round with knee rail and toe boards, its control box. ``h`` = half its width."""
     e0, e1 = reach(L)
-    a, e, h = MAST + e0, MAST + e1, W / 2
+    a, e = MAST + e0, MAST + e1
     for s in (1, -1):
         b.beam("PLATFORM BEAM", "body", (a, s * .27, FLOOR - .075), (e, s * .27, FLOOR - .075), .06, .12, .006)
     for d in np.linspace(a + .03, e - .03, 7):
@@ -94,11 +95,11 @@ def platform(b, L, n):
     c = [(a + .02, h - .02), (e - .02, h - .02), (e - .02, -h + .02), (a + .02, -h + .02)]
     for z, r in ((1.10, .021), (.62, .016)):
         for p, q in zip(c, c[1:] + c[:1]):
-            b.pipe("PLATFORM RAIL", "yellow_hose", [(*p, FLOOR + z), (*q, FLOOR + z)], r, 8)
+            b.pipe("PLATFORM RAIL", rail, [(*p, FLOOR + z), (*q, FLOOR + z)], r, 8)
     k = max(2, math.ceil((e - a) / 1.1))
     posts = [(d, s * (h - .02)) for d in np.linspace(a + .02, e - .02, k + 1) for s in (1, -1)]
     for p in posts:
-        b.pipe("PLATFORM POST", "yellow_hose", [(*p, FLOOR), (*p, FLOOR + 1.10)], .019, 8)
+        b.pipe("PLATFORM POST", rail, [(*p, FLOOR), (*p, FLOOR + 1.10)], .019, 8)
     b.box("PLATFORM CONTROL", "black", (a + .05, a + .24), (-.26, .26), (FLOOR + .84, FLOOR + 1.06), .02, 1)
     if b.near:
         for q in range(4):
@@ -108,5 +109,8 @@ def platform(b, L, n):
 
 GUARDED = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
 MODULE = Body("line_platform", "Overhead line platform", make, weight=0, length=(4.6, 6.6, .05, 5.4), high=lambda v: FLOOR + 1.16, width=lambda v: 2.48, usual=GUARDED, gives=("closed", "lifts_people"), least=lambda v: 2.0,
-              fields=(Field("pose", "Platform", (Option("road", "Down, on the road", 9), Option("up", "Raised", 0), Option("side", "Raised and swung out", 0))),),
+              fields=(Field("pose", "Platform", (Option("road", "Down, on the road", 9), Option("up", "Raised", 0), Option("side", "Raised and swung out", 0))),
+                      Field("wide", "Width of the platform", (Option("normal", "1.6 m", 4), Option("narrow", "1.3 m", 1), Option("wide", "2.0 m", 1))),
+                      Field("rail", "Railing", (Option("yellow", "Yellow", 6), Option("grey", "Galvanised", 2), Option("vehicle", "As the vehicle", 1))),
+                      Field("under", "Under the platform", (Option("lockers", "Lockers", 4), Option("open", "Open floor", 1)))),
               mass=lambda v: 2.4 + .45 * v.bed, asks=("bed", "frame_z"))
