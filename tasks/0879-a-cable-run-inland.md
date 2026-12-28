@@ -136,11 +136,15 @@ three places in the function list moved behind main's new entries. The 300 m fil
 tests running beside it). Seven moments of the clip rendered again: the same pictures, only single points along edges differ, so the clip stands.
 The guide's panel picture made again: identical.
 
-**Runs and model:** two `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
+**Runs and model:** three `[full run]`s on 28 Dec. The first (52332172552) was red: a tour stop's title of 41 letters (32 fit), a red not in the colour list, "metre" in a
 tooltip, 4 Motion's contents in the guide 17 px taller than a screen, and 0920's speed check of the slot on a slow test PC (120 ms a picture against 78 ms without
 the slot, 40 ms more were allowed; now also twice the furrow's time). All five would have shown in a full local run of the changed areas. Not from this
 change: r29 hung in the checkout's git fetch; `test_vehicle_combos_break.py` over its 120 s (12 – 47 s on the web machine); real-app `cameradoors` 10/11 (11/11 here).
-The second (52341077264): still going. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
+The second (52341077264) was red in three pieces: the PC check's
+`tour.make_3` with three heavy new projects side by side ran past ten minutes on a slow runner (the projects are now dealt out in turn over the six parts:
+104 – 155 s of making each in place of 38 – 304 s, none made twice); real-app `cameradoors` fails whenever it runs after `more_rows`, which left its high time
+line behind (seen again here, mended in `more_rows`; the new tests' times had only changed the order); `gearnodes` 158.7 ms against 150 ms for a drop at 190 nodes,
+code this task does not touch. The third (52350298366), with main 0.2.702: still going. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
 
 **Left open:**
 - 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
