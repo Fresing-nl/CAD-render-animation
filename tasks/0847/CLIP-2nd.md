@@ -1,3 +1,26 @@
+# Clip of task 0847f – The crane drives in and sets up (second AI, GPT-6, 28 Dec 2026)
+
+**File:** `tasks/0847/crane_clip.mp4`, `claude/wizardly-euler-syo9k8` at `ba02a15a9`. 50.32 s at 25 fps. Full sequence, then every picture numbered from 1, with close-ups of the approach, jacks, boom and hook.
+
+**In one line:** Small points. The crane completes the requested moves in order. The clearest issue is the framing on approach.
+
+| Time | Pictures | What is wrong | How sure |
+|---|---|---|---|
+| 11.52–13.68 s | 289–343 | The top edge cuts through the boom head as the camera passes the front. At 316 the hook is visible but the ropes run out of the picture. Leave more space above the cab through the turn. | High |
+| 12.24–16.08 s | 307–403 | The hook hangs in front of the windscreen and stays very still as the carrier turns. I cannot see a tie holding it for travel. The side view at 490 shows the gap ahead of the cab. | The overlap is clear. Restraint and actual clearance during the turn are uncertain. |
+
+## What the brief asks for and I did not see
+
+No requested crane move is missing. The film alone cannot show whether each step can be edited separately.
+
+## What looks good
+
+The carrier stops before the legs extend. The near pads travel out above the gravel, then the gap to their shadows closes (615–680). The boom rises after the pads settle. The hook is well above the cab by the time the upper body turns. The final wide view keeps the boom tip and hook in sight as the sections extend and the rope pays out.
+
+## What I could not judge
+
+The carrier hides the far pads. I could not check all four ground contacts, how much weight comes off the tyres or the exact wheel rotation from this angle.
+
 # Clip of task 0847d – On the terrain and along a road (second AI, GPT-6, 28 Dec 2026)
 
 **File:** `tasks/0847/road_clip.mp4`, `claude/loving-turing-21cwm4` at `ee6804ce5` (clip commit `13a1e2b7e`). 46.88 s at 12.5 fps. Full sequence, then every picture numbered from 1, with close-ups at the hump, crossing, exit and ford.
