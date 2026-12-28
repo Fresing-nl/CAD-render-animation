@@ -216,6 +216,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
     from . import platforms                 # task 0857e: a platform on cylinders, its base, its cylinders all in the copy
     out["_platforms"] = platforms.for_copy(scene, names, j_in, left)
+    from . import swashplate                # task 0857g
+    out["_swash"] = swashplate.for_copy(scene, names, j_in, left)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -552,10 +554,12 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
     objects, task 0551c)."""
     s = scene.fresing
     taken = {j.name for j in s.joints} if taken is None else taken
-    names_j = {}
+    from . import joint_sets
+    names_j = joint_sets.copied_names(scene, one["_jspecs"], lambda base, t: _free_name(one, base, t), taken)   # 0857c
     for n in one["_joints"]:
-        names_j[n] = _free_name(one, n, taken)
-        taken.add(names_j[n])
+        if n not in names_j:
+            names_j[n] = _free_name(one, n, taken)
+            taken.add(names_j[n])
     out = []
     for sp in one["_jspecs"]:
         sp = dict(sp)
@@ -583,6 +587,7 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
         tags.pop("fr_track", None)
         sp["tags"] = tags
         out.append(sp)
+    joint_sets.new_ids(out, uids)
     return out, names_j
 
 
@@ -651,7 +656,7 @@ def _snapshot(scene, p) -> dict:
             "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts), "soil": len(s.soil.parts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
-            "machines": len(s.track_rides), "platforms": len(s.platforms),
+            "machines": len(s.track_rides), "platforms": len(s.platforms), "swash": len(s.swashplates),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -680,7 +685,8 @@ def _roll_back(scene, before: dict, local=None) -> None:
     for coll, n in ((s.callouts, before["callouts"]), (s.soil.parts, before.get("soil", len(s.soil.parts))), (s.waycovers, before["waycovers"]),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
                     (s.track_rides, before.get("machines", len(s.track_rides))),
-                    (s.platforms, before.get("platforms", len(s.platforms)))):
+                    (s.platforms, before.get("platforms", len(s.platforms))),
+                    (s.swashplates, before.get("swash", len(s.swashplates)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -888,6 +894,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             notes += linkages.rebuild_from_specs(scene, mspecs, by_uid)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
             for one in lot:
+                from . import workshop_crane        # task 0803c: a copied overhead crane's rope on its own hoist
+                workshop_crane.hang_copied(scene, one["_copies"].values())
                 if one.get("_lspecs"):      # task 0857f
                     notes += loops.copy_to(scene, one["_lspecs"], one["_uids"], one["_by_uid"], one["names_j"], one.get("names_c", {}))
                 hoses = hoses or bool(one["_flex"])
@@ -900,6 +908,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_platforms"):   # task 0857e
                     from . import platforms
                     platforms.copy_to(scene, one["_platforms"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_swash"):       # task 0857g
+                    from . import swashplate
+                    swashplate.copy_to(scene, one["_swash"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:

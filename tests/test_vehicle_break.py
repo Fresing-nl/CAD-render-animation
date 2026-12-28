@@ -193,6 +193,9 @@ class Layout:
     def separator(self, **_k):
         pass
 
+    def menu(self, idname, **_k):
+        assert hasattr(bpy.types, idname), idname
+
     def label(self, text="", **_k):
         self.texts.append(str(text))
 

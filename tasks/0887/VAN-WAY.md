@@ -40,6 +40,18 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **A light smudge beside a pressed edge** means there is no row of points on the flat beside it: the step's slope then colours a triangle a metre long. `field` puts one on each side of its edge; a pressing of your own needs the same. `smear` in `decimate` keeps the thinning from doing it again.
 - Look at grey AND at the striped sky, all round, from 1.5 m, every size: each shows faults the other hides.
 
+## Learned while making the medium and the electric van (0887c)
+
+- **Say the nose's parts in one place** (`bumper_in`, `lamps_in`, `grille_in`, called by `front` and `face` with a `style`): the parts for the slots are then the same drawing with another style (`van_parts/_nose.shape`),
+  so their joints fit by themselves on every size.
+- **Compare a picture and the van at the same height**: a windscreen's corner measured 40 mm lower is 25 mm further out. Read the four corners of a pane from an enlarged piece of the drawing, not from the whole sheet.
+  What stands out from the body (handles, mirrors, aerial) is no body width.
+- **A part has 1,800 triangles at Normal.** Paint keeps its folds, so all thinning falls on the slats and tears them. Draw bars lean from the start there (seven points, four corners), let the paint give way early, and look
+  at every part at Normal too: Close-up shows nothing of it.
+- **What pokes out below**: boxes of the underside and the arches' liners must end 14 mm and more behind the sheet. Look from 0.3 m above the ground at all four corners.
+- **A closed wheel** is made of two discs: from far away it is drawn once (`distant_wheels`).
+- A van without an engine has no box under its nose; its belly is flat and black, its sill cover runs from arch to arch.
+
 ## Limits
 
 | | the van itself | whole van | a wheel |

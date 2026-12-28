@@ -147,7 +147,7 @@ The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and wi
 
 # 0888e – Inside
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/bus_inside/`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start from `main` (a and p are in) · **Area:** `core/vehicles/bus_inside/`
 
 Seats in four kinds (city shell, regional, coach with belts and headrests, old bench) in rows by length and doors; poles, straps and buttons; places for wheelchairs and prams; driver's place with dashboard, wheel, screen and cab door; ticket reader; screens for the next stop; coach: racks, tables, toilet, kitchen, stairs, curtains; floor, ceiling and light strips, lit at dusk. **People:** the app's own persons (0155), empty, some, half, full, seated and standing, driver alone. Everything by the four levels; one seat is one mesh.
 
@@ -167,3 +167,9 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 - **Uses as rows** (from p's point 5): types and ages, lengths, doors, inside, people, paint, lamps, how often and where. Places of 0883l get theirs: town, station, port, airport, building site, wind farm road.
 - Random, locks and own set-ups come from 0883l and 0883m. Twelve ready buses.
 - **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0888a, b:** little is left: RIM (8°), MIRROR (9°), STEERING WHEEL (10°), RIM (7°). **0888b builds on the van's kit:** the two changes in `tasks/0887-…` (`Stairs.to`, `done`) count here too.

@@ -4,6 +4,7 @@ steps (``animation._bake``: the camera track of all camera steps at once)."""
 from __future__ import annotations
 
 from . import PLAY, STATE, Kind, OnTimeLine
+from ._common import easing_row
 
 NEW_MODES = ("RIDE", "PATH", "AIM")       # a ride, a path or an aim follows its part (task 0087)
 
@@ -46,7 +47,7 @@ def draw(context, box, col, scene, a, b) -> None:
         row = box.row(align=True)
         for m in modes:
             row.prop_enum(b, "camera_mode", m)
-    from .camera_move import move_menu                      # task 0854b: "Ready-made ▾"
+    from .camera_move import move_menu, shake_rows          # task 0854b: "Ready-made ▾"; 0854e: Shake
     move_menu(box, b)
     mode = b.camera_mode
     if mode == "ORBIT":
@@ -83,6 +84,7 @@ def draw(context, box, col, scene, a, b) -> None:
     if mode == "AIM" or (mode == "RIDE" and b.ride_look == "PART") or (mode == "PATH" and b.path_look == "PART"):
         box.label(text="Keep in the middle:")
         _pick_row(box, context, b.aim_name, "Pick the part to keep in the middle", "fresing.aim_target")
+    shake_rows(split_props(box), b)
 
 
 def draw_motion(col, b) -> None:
@@ -95,7 +97,7 @@ def draw_motion(col, b) -> None:
         sub.active = b.easing != "LINEAR"               # (always drawn: the rows under it stay still)
         sub.prop(b, "ramp", text="Ramp (s)")
     elif not new_cam:                                  # a ride or a turn follows its part
-        col.prop(b, "easing", text="Motion")
+        easing_row(col, b)
     if new_cam:
         col.prop(b, "cam_blend", text="Blend in (s)")
 

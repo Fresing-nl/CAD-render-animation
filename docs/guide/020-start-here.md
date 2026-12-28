@@ -91,11 +91,12 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 | Tab | What is there |
 | --- | --- |
-| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
+| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)); **Render server**: a computer of your own that renders for this PC ([how](#render-server)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
+| **Controllers** | The [game controller](#drive-controller) you drive with: which stick, trigger or button does what, with bars that move with it |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
 | **Look** | Dark, Fresing Light or Follow Windows; the app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Look**) |

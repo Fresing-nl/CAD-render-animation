@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import threading
 from dataclasses import dataclass, field
 
 import manifold3d as m3
@@ -19,7 +20,19 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-LEVEL = ["near"]          # what the simple shapes are made for: "close", "near" or "light"
+
+class _Level(threading.local):
+    """``LEVEL[0]``, for each thread its own: the page of 0836g draws its pictures beside the app's own work."""
+    level = "near"
+
+    def __getitem__(self, _i):
+        return self.level
+
+    def __setitem__(self, _i, level):
+        self.level = level
+
+
+LEVEL = _Level()          # what the simple shapes are made for: "close", "near" or "light"
 
 
 @contextlib.contextmanager
@@ -158,7 +171,7 @@ class Part:
     N: np.ndarray
     node: str = "body"                       # what it moves with: body, wheel_fl, door_fl, steer …
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
-    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching)
+    zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
@@ -177,7 +190,7 @@ class Part:
 
 @dataclass
 class Door:
-    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"slide"``) and how far
+    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"x"`` = swings up about one along the vehicle, ``"slide"``) and how far
     (degrees, or metres along x, y, z). ``on`` = the part it sits on and goes along with (a tailgate on the body that tips)."""
     pivot: tuple
     how: str
@@ -196,6 +209,7 @@ class Axle:
     steered: bool = False
     driven: bool = False
     twin: bool = False
+    up: float = 0.0                                        # its middle above the road when that is more than ``r``: an axle that is lifted
 
 
 @dataclass
@@ -211,6 +225,8 @@ class Model:
     logo: list = field(default_factory=list)                # (side +1 / -1, x, z, width, height, y or None = on the skin)
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
+    made: bool = False                                      # drawn for its level already: nothing is left out or thinned any more
+    seen: list = None                                       # parts the far shape takes its colours from instead of ``parts``: the whole cab's, when some of them are drawn elsewhere
     look: list = field(default_factory=list)                # what the far shape's picture is taken of, when that is not its parts
 
 

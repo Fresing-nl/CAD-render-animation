@@ -4,9 +4,9 @@ from __future__ import annotations
 import numpy as np
 
 from ..bus_frame import Shape
-from ..chassis.base import wheel as truck_wheel_of
 from ..bus_kit import shoulder
-from ..chassis.base import truck_wheel
+from ..kit import Model
+from ..truck_kit import truck_wheel
 from ..wheels import steel_truck, tyre
 from ._kit import Bench, bar, flat, part, rbox, revolve, tube
 
@@ -89,22 +89,30 @@ def axle(v):
 
 
 def wheel(v):
-    """A truck's wheel; close by its tyre is rounder: a bus is looked at from the kerb."""
-    m = truck_wheel_of(v)
+    """A bus is looked at from the kerb: a round tyre with the rings on its side wall, a disc with large holes."""
+    if not v.near:                                                     # in traffic: a tyre and a disc in it
+        r, w, q = v.tyre_r, v.tyre_w / 2, v.rim_r
+        deep = w - (.12 if v.twin else .03)
+        return Model([revolve("TYRE", "rubber", [(q, -w), (r * .97, -w), (r, 0), (r * .97, w), (q, w), (q, deep)], 12, angle=50), revolve("RIM", "alu" if v.rim in ("alloy", "cover") else "rim", [(q, deep), (0, deep + .03)], 12, angle=50)])
+    k = 32
+    out = [tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, k, True, truck=True, block=.022 if v.tread == "site" else .010)] + truck_wheel(v.rim, v.rim_r, v.tyre_w, True, dish=v.twin)
+    if v.twin:
+        turn = np.diag([-1., -1., 1.])
+        out += [tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 24, False).moved(turn, (0, -v.tyre_w - .03, 0)), out[1].moved(turn, (0, -v.tyre_w - .03, 0))]
     if v.close:
         R, w, r = v.tyre_r, v.tyre_w, v.rim_r + .016
-        m.parts[0] = tyre(R, w, r, 96, True, truck=True, block=0)
+        out[0] = tyre(R, w, r, 96, True, truck=True, block=0)
         h, b = R - r, w / 2
         for q, y, wide in ((.30, .974, .0022), (.36, .985, .0022), (.70, .977, .0035)):                   # the rings pressed on its side wall
             c = r + q * h
-            m.parts.append(revolve("TYRE RING", "rubber", [(c - wide, y * b - .002), (c - .6 * wide, y * b + .0022), (c + .6 * wide, y * b + .0022), (c + wide, y * b - .002)], 72))
+            out.append(revolve("TYRE RING", "rubber", [(c - wide, y * b - .002), (c - .6 * wide, y * b + .0022), (c + .6 * wide, y * b + .0022), (c + wide, y * b - .002)], 72))
     elif v.near:
-        m.parts[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 36, True, truck=True, block=0)
+        out[0] = tyre(v.tyre_r, v.tyre_w, v.rim_r + .016, 36, True, truck=True, block=0)
     if v.near and v.rim == "steel":
-        k = next(i for i, p in enumerate(m.parts) if p.name == "RIM")
+        k = next(i for i, p in enumerate(out) if p.name == "RIM")
         old = truck_wheel(v.rim, v.rim_r, v.tyre_w, True, dish=v.twin)
-        m.parts[k:k + len(old)] = steel_truck(v.rim_r, v.tyre_w, True, v.twin, 72 if v.close else 32, .028, "black")
-    return m
+        out[k:k + len(old)] = steel_truck(v.rim_r, v.tyre_w, True, v.twin, 72 if v.close else 32, .028, "black")
+    return Model(out)
 
 
 MODULES = (

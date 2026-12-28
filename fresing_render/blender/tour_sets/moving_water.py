@@ -7,7 +7,7 @@ from ...core import places
 from ..tour import ALL, Build, LOOK, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("moving_water", "Water that moves round parts", "test_crane_a.step", added="0.2.674", order=661)
+@tour_set("moving_water", "Water that moves round parts", "test_crane_a.step", added="0.2.674", changed="0.2.685", order=661)
 def build_moving_water(b: Build):
     """The test terrain's river with a pile and a rock standing in it and a wheel that drives through."""
     from .. import moving_water_bench as MB

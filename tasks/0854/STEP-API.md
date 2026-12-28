@@ -9,8 +9,8 @@ scene's side of `core/camera_moves.py`), `blender/ops_camera_moves.py` (buttons 
   pace rule, the side it starts on (stored), and a built film's camera follows. "Fly around this" = `ORBIT` + the part.
 - At a moment on the time line: `key_states.drop(scene, anim, key_states.camera_move(scene, anim, "ORBIT", part=ob,
   height="HIGH"), t)`.
-- The menu's button is `fresing.camera_ready_made(move=…)`: it changes the picked camera step. The **+** menu has one row
-  "Ready-made move" (an Orbit) today. Picture tiles go where `camera_move.move_menu` draws the menu.
+- The box's tiles (popover `FRESING_PT_camera_tiles`) call `fresing.camera_ready_made(move=…)`: it changes the picked camera
+  step. The + menu (`camera_move.add_menu`) and the right-click call `fresing.camera_move_add(move=…, part=…)` (0854c).
 - `camera_moves.aim_at(scene, b, ob | None)`, `side_from(scene, b, place)`.
 - Every option is a property `mv_<option>` with a getter and a setter: setting it is enough, the camera follows. Several
   in one go: `with camera_moves.quiet():`, then `camera_moves.rekey(scene, b)`.
@@ -34,10 +34,21 @@ Ask `steps.camera_mode(b)` ("CUT", "MOVE", "ORBIT", "RIDE", "PATH", "AIM", "READ
   number is saved) and the box. A new option needs its `mv_…` property (`props._mv_choice`) and a line in `fields.json`.
 - `camera_moves.choices(b)` is the one place that turns a step into `cm.Choices`: shake, its strength and seed go there.
 - `camera_moves.swing` does the arc of "Move to".
-- **A fault to look at in `cm.swing`:** between a camera straight above and one at the end of a long machine the machine
-  grows out of the picture half way. Measured on the test crane (8 x 3 m; 1.0 = the picture's edge): Top to Right 1.5
-  (straight line 4.4), Top to Front 1.8 (11.4). Between cameras on two sides it stays in (0.94 – 0.99, straight 1.2 – 9.7).
-  It keeps the size of the middle, not of the corners; the arc could widen as it does where it would cut the model.
+- **Done in 0854e:** the arc widens so all of the machine stays in the picture (reach 0.97 between all standard views).
+
+## Sliders (0854e)
+
+- An option in `cm.LIMITS` may be a number. `camera_moves.own_of(b, key)` = the number or the word: **never read `b.mv_height` for the
+  value**. `mv_<key>_own` is saved (-1: the word counts), `mv_<key>_by` is the slider in the panel's units, `SLIDERS` lists them;
+  setting a word drops the number. A new option gets a slider with one line in both `LIMITS` and `SLIDERS`.
+
+## Two parts, shake, blur (0854e)
+
+- `far_uid(b)` beside `part_uid(b)`: a Focus pull's second part (`far_at(scene, b, ob)`, saved as `far_uid` / `far_name`). Whoever asks a
+  step for its part asks for both.
+- `cam_shake`, `cam_shake_strength` stand on **every** camera step; `shake_track` lays them on the finished track, so a step's own plan
+  never shakes. None leaves the keys as they were, to the last bit.
+- `CamState.fstop` (None = the film's own): set by a Focus pull; `sharpen(cam, track)` switches the blur on and gives it back.
 
 ## For 0854d
 

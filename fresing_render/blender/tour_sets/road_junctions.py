@@ -9,7 +9,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("road_junctions", "A crossing and a roundabout", "test_crane_a.step", added="0.2.653", order=497.5)
+@tour_set("road_junctions", "A crossing and a roundabout", "test_crane_a.step", added="0.2.653", changed="0.2.685", order=497.5)
 def build_road_junctions(b: Build):
     """Task 0629d: a street with a crossing and a roundabout south of the test crane, seen from above."""
     from .. import cameras, maker_roads, maker_terrain
