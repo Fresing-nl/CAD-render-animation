@@ -112,7 +112,7 @@ taken back: it had been looked at in other frames than the faulty ones (the scen
 
 # 0842c – Wet sand, and a coast that changes
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, clip mended after the second AI's review, waits for the owner's OK · **Branch:** `claude/bold-davinci-h6goqs`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, clip OK by the owner 29 Dec, queued for the merge train · **Branch:** `claude/bold-davinci-h6goqs`
 **Area:** `blender/shore.py`, the ground's material, tour, PC check, functions, guide
 
 Sand darkens and shines where the last waves reached and dries again; gravel and rock each in their own way. A brush stroke in or before the band says "waves are being worked out again" and does it; one on dry land does not. Tour stop "A beach", guide section, times on the web machine. Pictures for his OK.
@@ -120,7 +120,7 @@ Sand darkens and shines where the last waves reached and dries again; gravel and
 ## Report (0842c)
 
 **Chat / date:** Claude Code on the web, 25 Dec 2026, Opus · effort Medium – right for this one.
-**Pictures:** `tasks/0842/0842c-beach.jpg` (sand, gravel, rocks), `-sand.jpg` (close over the wet sand), `-clip.mp4` (8 s, 12 fps, real speed).
+**Pictures:** `tasks/0842/0842c-beach.jpg` (sand, gravel, rocks), `-sand.jpg` (close over the wet sand), the clip (8 s, 12 fps, real speed): `0842c/clip.mp4` in the private `fresing-render-clips`.
 
 **What changed** (modules: `tasks/layout/0842c.md`)
 - **Wet sand:** new `core/wet_sand.py` works out for any place and moment how long ago the water left it; `blender/shore_sand.py` puts
