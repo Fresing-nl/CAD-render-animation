@@ -29,7 +29,7 @@ from bpy.props import BoolProperty, EnumProperty, StringProperty
 from ..core import start as core
 
 SPLASH_WIDTH = 50             # characters per line in the splash's box (Blender's splash is ~400 px wide; task 0377)
-MEASURED_MINUTES = 3          # the whole tour on the 4-core test machine (task 0199): 141 s + ~1 min start of its Blender
+MEASURED_MINUTES = 12         # the whole tour on the 4-core test machine (task 0852f: 743 s for 110 projects)
 _RUN = {"done": False, "shows": "", "splash": 0.0, "quick_setup": False, "waits": 0, "since": "", "now": ""}
 
 

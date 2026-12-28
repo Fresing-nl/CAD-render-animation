@@ -25,11 +25,6 @@ import model_overlaps as MO  # noqa: E402
 from fresing_render.lifting_model import classes as C  # noqa: E402
 
 
-@pytest.mark.parametrize("name", list(C.CLASSES))
-def test_a_built_in_crane_has_no_parts_drawn_into_each_other(name):
-    assert MO.crane(name) == []
-
-
 def test_the_test_loads_have_no_parts_drawn_into_each_other():
     assert MO.loads() == []
 

@@ -245,11 +245,12 @@ def test_the_clicks_own_update_keeps_the_boxes(tree):
     assert hover.box_index(sc, dg) is idx
     tree["SKIN"].select_set(True)                      # a selection the app did not make (it may come with the eye)
     bpy.context.view_layer.update()
-    assert hover.box_index(sc, dg) is None, "anything else that updates the scene makes them stale, as before"
+    assert hover.box_index(sc, dg) is not idx, "anything else that updates the scene makes them stale, as before"
     idx = hover.box_index(sc, dg, build_now=True)
     tree["PLATE"].location.z += 1.0
     bpy.context.view_layer.update()
-    assert hover.box_index(sc, dg) is None, "a move: stale"
+    new = hover.box_index(sc, dg)                      # task 0875b: at once, with only the moved part placed again
+    assert new is not idx and new.placed == 1, "a move: stale"
 
 
 def test_the_clicks_word_holds_for_one_update_only(tree):
@@ -264,7 +265,7 @@ def test_the_clicks_word_holds_for_one_update_only(tree):
     hover._B["mine"] = (hover._B["gen"], time.monotonic() - hover.MINE_S - 1)   # too long ago
     tree["SKIN"].select_set(True)
     bpy.context.view_layer.update()
-    assert hover.box_index(sc, dg) is None
+    assert hover.box_index(sc, dg) is not idx
     assert idx is not None
 
 
@@ -307,6 +308,38 @@ def test_boxes_made_meanwhile_start_again_on_a_change(tree):
     dg = bpy.context.evaluated_depsgraph_get()
     got = hover.box_index(sc, dg)
     assert got is not None and got.key == hover._key(sc, dg), "made for the model as it is now"
+
+
+def test_the_part_tree_is_made_in_idle_time_too(tree):
+    """Task 0875b: the first click after a project was opened needs both."""
+    for k in range(30):
+        _ob(f"EXTRA {k}", "part", tree["COVER"])
+    bpy.context.view_layer.update()
+    sc = bpy.context.scene
+    want = logic.Tree(sc)
+    pieces = list(logic.Tree.__new__(logic.Tree).grow(sc, every=8))
+    assert len(pieces) >= 4, "it yields between pieces"
+    hover.stale()
+    logic.drop_tree_cache()
+    step = hover.warm_step()
+    while step() is not None:
+        pass
+    assert logic.tree_kept() and logic._TREE["tree"].kids == want.kids
+    kept = logic._TREE["tree"]
+    assert logic.cached_tree(sc) is kept
+    # something new while it is made: made again, never an old one kept
+    logic.drop_tree_cache()
+    step = hover.warm_step()
+    hover.WARM_STEP_S, old = 0.0, hover.WARM_STEP_S
+    try:
+        step()
+        _ob("LATE", "part", tree["COVER"])
+        bpy.context.view_layer.update()
+        while step() is not None:
+            pass
+    finally:
+        hover.WARM_STEP_S = old
+    assert logic.cached_tree(sc).kids == logic.Tree(sc).kids
 
 
 def test_no_idle_boxes_in_a_background_blender(tree, monkeypatch):

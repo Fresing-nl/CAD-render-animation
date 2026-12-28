@@ -68,6 +68,10 @@ def label(kind: str, node: dict) -> str:
     if kind == "hoist":
         ref = str(node.get("ref") or "")
         return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"
+    if kind == "heave_unit":                                  # task 0858g
+        from . import gear_swell
+        u = gear_swell.unit_of(node)
+        return f"Passive heave unit, {UT.t(u.load_max / 1000)}" if u.load_max else "Passive heave unit"
     if kind == "spreader":
         b = node.get("bottom")
         return f"Spreader, {len(b)} eyes" if isinstance(b, list) and b else "Spreader"
@@ -133,7 +137,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     g0 = LS.as_graph(graph)
     out = Gear(name=clean(name) or set_name(g0))
     g = LS.flatten(g0)
-    probs = LS.problems(g, solving=True) if g.nodes else []
+    probs = LS.problems(g, solving=True, lookup=lookup) if g.nodes else []
     r = None
     if g.nodes and not probs:
         try:

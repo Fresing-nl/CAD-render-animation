@@ -1,5 +1,5 @@
 """Vehicles on the terrain and along its roads (task 0847d, study 0598 V6): the fine ground in the scene. The sums:
-``core/ground_marks.py`` (potholes, ruts, unevenness) and ``core/road_way.py`` (a way along the roads).
+``core/terrain_marks.py`` (potholes, ruts, unevenness) and ``core/road_way.py`` (a way along the roads).
 
 What a wheel feels (``feel`` – ``vehicle_ride.fine`` asks it)
     The terrain, its marks and its kinds' own unevenness every 10 cm (5 cm where a mark is), and nothing where a road's ribbon
@@ -25,7 +25,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
-from ..core import ground_marks as G
+from ..core import terrain_marks as G
 from ..core import roads as R
 from ..core import terrain as T
 from ..core import vehicle_rig as V

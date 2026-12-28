@@ -137,7 +137,7 @@ def queue_note(scene, anim_name: str) -> str:
 
 def label(ob) -> str:
     """The part's name as the tree shows it ("BOLT M8x20", or Inventor's "BOLT M8x20:3" when there are more)."""
-    name = ob.get(build.PROP_NAME, ob.name)
+    name = ob.get(build.PROP_NAME) or ob.get("fr_load_box") or ob.name      # (a load made with Box…: its name there)
     inst = ob.get(build.PROP_INSTANCE, "") or ""
     return inst if inst.startswith(name + ":") else name
 
@@ -181,9 +181,17 @@ def left_out(ob, scene=None) -> bool:
     return False
 
 
+def load_boxes(scene) -> list:
+    """The loads made with Box… in the lifting plan (task 0926): no parts of a model, yet they swing past them."""
+    f = getattr(scene, "fresing", None)
+    plan = getattr(f, "lifting", None)
+    return [ld.box for ld in (plan.loads if plan is not None else ())
+            if ld.kind == "BOX" and ld.box is not None and ld.box.type == "MESH" and ld.box.name in scene.objects]
+
+
 def objects(scene) -> list:
-    """The meshes the check compares: the parts (not the excluded ones, not those left out by the tag ``NO_CLASH``)
-    and the tool copies of a G-code build."""
+    """The meshes the check compares: the parts (not the excluded ones, not those left out by the tag ``NO_CLASH``),
+    the lifting plan's box loads and the tool copies of a G-code build."""
     from . import gcode
     out = [ob for ob in build.iter_parts(scene) if not ob.get(build.PROP_EXCLUDED) and not left_out(ob, scene)]
     names = {ob.name for ob in out}
@@ -192,6 +200,10 @@ def objects(scene) -> list:
             out.append(ob)
             names.add(ob.name)
     leave = set()
+    for ob in load_boxes(scene):
+        if ob.name not in names and not left_out(ob, scene):
+            out.append(ob)
+            names.add(ob.name)
     for fn in HOOKS:
         add, left = fn(scene)
         for ob in add or ():

@@ -42,6 +42,7 @@ RED = LS.RED_TEXT
 BAND_RGB = (1.0, 0.91, 0.70)                     # the hand-over band (pick 7): light amber
 AMBER_TEXT = (0.62, 0.40, 0.0)
 GRID = (0.86, 0.86, 0.86)
+NOT_LOOKED_AT = "Not checked here: the clearance to a ship, the quay or buildings."      # task 0852l: what is not looked at stands on the sheet
 NOT_ENTERED = "not entered"
 CANNOT_SIGN = "This sheet cannot be signed: no tandem limit is entered for {crane}."
 
@@ -114,11 +115,13 @@ def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | No
     bands = lift.bands(moments=live)
     cache: dict = {(round(m.p, 6), not planar): m for m in live}
     worst = lift.worst(exact=True, cache=cache)
+    lift.add_sea(worst)                                    # task 0858f
     problems, notes = [], []
     for _k, f in worst.items():
         for r in f.worst.values():
-            if r.status == lifting.RED:
-                problems.append(f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider).")
+            w = f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider)."
+            if r.status == lifting.RED and w not in problems:
+                problems.append(w)
     for m in list(cache.values()):
         for w in m.problems:
             if w not in problems:
@@ -661,6 +664,7 @@ def _combined_pdf(d: Data, paper: str) -> pdf.Document:
     y -= 3.0
     # the sentences, then what is wrong
     said = list(d.words) or [MM.SHEET_STATICS + ".", MM.SHEET_DIRECTED, MM.SHEET_DIRECTOR_LINE]
+    said[0] = f"{said[0]} {NOT_LOOKED_AT}"
     for s in said + [f"Problem: {w}" for w in d.problems[:8]]:
         big = s == MM.SHEET_DIRECTOR_LINE
         sz = fs + 3.0 if big else fs - 0.5

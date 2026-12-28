@@ -23,12 +23,13 @@ import time
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from ..core import lifting as core
 from ..core import lifting_path as P
 from ..core import units_text as ut
 from . import joints, lifting, logic
+from . import lifting_sea as SEA
 
 PREFIX = "Lift · "                   # the steps Propose writes (their names)
 LIVE_EVERY = 0.2                     # s: the pose looked at (and the rows worked out) at most this often
@@ -62,7 +63,8 @@ def numbers(scene, crane, load, clearance: bool = True) -> P.Plan:
                   hung=hung, rig_checks=(r or {}).get("checks", []), rig_legs=(r or {}).get("legs", []),
                   rig_stale=bool(hung and RG.stale(scene, load)),
                   allowable_pa=L.allowable_kpa * 1000.0 if L.allowable_kpa > 0 else None, mat=mat,
-                  line_pull=_line_pull(crane.name),
+                  line_pull=_line_pull(crane.name), hs=round(float(crane.hs), 4) or None, hold=bool(crane.hold),
+                  tilting=bool(crane.tilting),
                   clearance=_clearance(scene, crane, load) if clearance else None)
 
 
@@ -88,17 +90,26 @@ def _clearance(scene, crane, load):
         return lambda values: P.grey("CLR", msg)
 
 
-def _plan_key(scene, crane, load) -> tuple:
+def _plan_key(scene, crane, load, rest: bool = False) -> tuple:
     L = lifting.plan(scene)
     rk = None
     if load is not None:
         rk = (load.rig_state, load.hung_on, load.rig_result)
     from . import lifting_zones
     return (round(L.allowable_kpa, 6), tuple(round(x, 6) for x in L.mat_size), rk,
-            lifting_zones.fingerprint(scene, crane, load))
+            lifting_zones.fingerprint(scene, crane, load, rest))
 
 
 _CHECKS: dict = {}
+
+
+def _which_clearance(scene, crane, load) -> int:
+    """The clearance in use: a new one when the path was built or the load stands on something else (task 0852l)."""
+    from . import lifting_zones
+    try:
+        return id(lifting_zones.clearance_for(scene, crane, load))
+    except Exception:  # noqa: BLE001 - its row says why
+        return 0
 
 
 def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = None) -> P.Checks:
@@ -106,7 +117,8 @@ def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = 
     live rows add it themselves when the pose stands still). ``plan_key``: ``_plan_key`` when the caller just made it."""
     key = (crane.name, lifting.path_of(crane), lifting._mtime(lifting.item_at(lifting.path_of(crane)).path or ""),
            lifting._key(scene, crane, load)[3:],
-           plan_key if plan_key is not None else _plan_key(scene, crane, load), clearance)
+           plan_key if plan_key is not None else _plan_key(scene, crane, load),
+           _which_clearance(scene, crane, load) if clearance else 0)
     got = _CHECKS.get((crane.name, clearance))
     if got is not None and got[0] == key:
         return got[1]
@@ -147,7 +159,7 @@ def _ground_key(scene, load):
     if load is None or load.rig_state == "NONE":
         return None
     from . import lifting_rig as RG
-    E = tuple(round(float(x), 4) for x in RG.rest_matrix(load).ravel())
+    E = tuple(round(float(x), 4) for x in RG.still_matrix(load).ravel())
     return (load.name, load.rig_state, E)
 
 
@@ -263,10 +275,12 @@ def forget_live() -> None:
 # propose the steps
 
 def load_bottom(load) -> float | None:
-    """The lowest point of the load (world z, m)."""
+    """The lowest point of the load (world z, m), hanging still (task 0803b)."""
+    from . import lifting_rig as RG
+    K = Matrix(RG.to_still(load).tolist())
     lows = []
     for ob in lifting.load_parts(load):
-        M = logic.world(ob)                    # task 0381a: hidden parts too
+        M = K @ logic.world(ob)                # task 0381a: hidden parts too
         lows += [(M @ Vector(c)).z for c in ob.bound_box]
     return min(lows) if lows else None
 
@@ -327,7 +341,7 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     m = lifting.load_mass(scene, load)[0] * float(load.contingency) if load is not None else 0.0
     pr = P.propose(rig, data, lifting.values(scene, crane), lifting.to_model(crane, world),
                    L.path_clearance * 1000.0, lifting.charts_of(crane), lifting.setup(scene, crane), load_kg=m,
-                   hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane))
+                   hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane), speeds=speeds_of(scene, crane))
     if other:
         pr.notes.append(f"{other}.")
     if not pr.ok:
@@ -391,6 +405,18 @@ def _write(scene, crane, load, pr):
     return a
 
 
+def speeds_of(scene, crane) -> dict:
+    """{joint (file name): °/s or mm/s} of the crane's joints whose Real speed is known (4 Motion > Joints; task 0856e)."""
+    from . import real_speed
+    p = lifting.prefix(crane)
+    out = {}
+    for j in scene.fresing.joints:
+        v = real_speed.speed_of(j) if j.name.startswith(p) else 0.0
+        if v > 0.0:
+            out[j.name[len(p):]] = math.degrees(v) if j.kind == "ROTATE" else v * 1000.0
+    return out
+
+
 def use_animation(scene, name: str) -> None:
     """Check along one of the project's own animations (poses, steps) instead of a proposed path."""
     L = lifting.plan(scene)
@@ -408,9 +434,11 @@ def _fp(anim) -> str:
     for b in anim.blocks:
         row = []
         for p in b.bl_rna.properties:
-            if p.identifier in ("rna_type",) or p.type in ("POINTER", "COLLECTION"):
+            if p.identifier in ("rna_type", "ramp_typed") or p.type in ("POINTER", "COLLECTION"):
                 continue
             v = getattr(b, p.identifier)
+            if p.identifier == "machine_ramp" and not v:       # (task 0856e: not there when older checks were made)
+                continue
             row.append(round(v, 6) if isinstance(v, float) else (tuple(v) if hasattr(v, "__len__") and
                                                                   not isinstance(v, str) else v))
         rows.append(row)
@@ -419,6 +447,13 @@ def _fp(anim) -> str:
 
 def _key_now(scene, crane, load, anim) -> str:
     try:
+        if SEA.on(scene):                    # task 0833d: another frame moves the ship, not the plan
+            from . import vessel_motion
+            place, *own = lifting._key(scene, crane, load)[2:]
+            return json.dumps((crane.name, _fp(anim), anim.fps, repr(own),
+                               repr(_plan_key(scene, crane, load, rest=True)), vessel_motion.motion_key(scene, seabed=False),
+                               scene.render.fps / scene.render.fps_base,
+                               *([crane.sea_mode] if crane.sea_mode != "OFF" else [])), default=str)     # (0858d)
         k = (crane.name, _fp(anim), anim.fps, repr(lifting._key(scene, crane, load)[2:]),
              repr(_plan_key(scene, crane, load)))
     except Exception:  # noqa: BLE001
@@ -474,35 +509,52 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
         t_build = time.perf_counter() - t0
     at_vals, keys, (f0, f1) = reader(scene, crane)
     from . import lifting_zones
-    ck = checks(scene, crane, load)
-    try:                                    # what the load stands on at the pick and the set-down (task 0349)
-        lifting_zones.clearance_for(scene, crane, load).leave_out_touching([at_vals(f0), at_vals(f1)])
-    except Exception:  # noqa: BLE001 - the row says why it is grey
-        pass
+    sea = None
+    if SEA.on(scene):                               # task 0833d: the ship moves under the lift
+        try:
+            sea = SEA.Clearance(scene, crane, load, (f0, f1))
+            blind = None
+        except Exception as exc:  # noqa: BLE001 - a part without a mesh: grey with the reason, as on land
+            blind = P.grey("CLR", str(exc).rstrip(".").lower())
+        ck = checks(scene, crane, load, clearance=False)
+
+        def rows_at(t):
+            v = at_vals(t)
+            return P.ordered({r.id: r for r in ck.at(v) + [blind or sea.row(v, t)]})
+    else:
+        ck = checks(scene, crane, load)
+
+        def rows_at(t):
+            return ck.at(at_vals(t))
     t0 = time.perf_counter()
-    found = P.search(lambda t: ck.at(at_vals(t)), f0, f1, keys=keys, step=0.01, inner=1,
+    found = P.search(rows_at, f0, f1, keys=keys, step=0.01, inner=1,
                      spacing=max(float(a.fps) / 5.0, 1.0))          # the grid at least every 0.2 s
+    if sea is not None and "CLR" in found.worst:
+        SEA.after_film(found.worst["CLR"], sea.stretch(at_vals, found))
     t_search = time.perf_counter() - t0
     out = {"key": _key_now(scene, crane, load, a), "keys": keys_print(scene, crane), "anim": a.name,
-           "crane": crane.name,
+           "crane": crane.name, "sees": SEES,
            "load": load.name if load is not None else "", "frames": [f0, f1],
            "rows": [r.to_dict() for r in P.ordered(found.worst)] + ([gnd.to_dict()] if gnd is not None else []),
            "moments": [[round(t, 3), st] for t, st in found.moments],
            "evaluations": found.evaluations, "seconds": round(t_search, 4), "build_seconds": round(t_build, 3)}
     try:
-        out["view"] = lifting_zones.path_view(scene, crane, load, at_vals, f0, f1, found)
+        with SEA.level(scene):                       # (at sea: as the lift is on a still sea, whatever frame is shown)
+            out["view"] = lifting_zones.path_view(scene, crane, load, at_vals, f0, f1, found)
     except Exception as exc:  # noqa: BLE001 - the plan sheet then draws the pose shown
         out["view_error"] = str(exc)
     if reference:
         t0 = time.perf_counter()
-        ref = P.every(lambda t: ck.at(at_vals(t)), np.arange(f0, f1 + 0.5))
+        ref = P.every(rows_at, np.arange(f0, f1 + 0.5))
         out["every"] = {"evaluations": ref.evaluations, "seconds": round(time.perf_counter() - t0, 4),
                         "rows": [r.to_dict() for r in P.ordered(ref.worst)]}
     from ..core import units as U
     out["units"] = U.current().as_units()         # task 0536k: the rows' words are in these (the plan sheet rewrites them)
     L.path_result = json.dumps(out, default=float)
-    worst = core.worst_status(r["status"] for r in out["rows"]) if out["rows"] else core.NOT_CHECKED
-    L.message = (f"Checked along '{a.name}': worst {P.COLOUR[worst]} ({core.STATUS_WORDS[worst].lower()}), "
+    drawn = [P.Row.from_dict(r) for r in out["rows"]]
+    worst = P.worst_of(drawn)
+    words = "" if worst == core.NOT_CHECKED else f" ({core.STATUS_WORDS[worst].lower()})"
+    L.message = (f"Checked along '{a.name}': {P.headline(drawn)}{words}, "
                  f"{found.evaluations} moments worked out in {t_search * 1000:.0f} ms.")
     return out
 
@@ -538,12 +590,32 @@ def keys_print(scene, crane) -> str:
     return json.dumps(rows, default=str)
 
 
+SEES = 2                               # what the clearance looks at: 1 = the ship, the quay, halls, trees too (task 0852l),
+                                       # 2 = at sea the ship's motion between them (task 0833d)
+OLDER_WORDS = ("checked before the clearance counted the quay, the ship and her deck cargo, halls, fences and trees – "
+               "Check along the path again")
+OLDER_SEA_WORDS = "checked before the clearance followed the ship's motion – Check along the path again"
+
+
+def older(scene) -> bool:
+    """The path was checked by a version whose clearance did not look at the surroundings, or at sea not at the ship's
+    motion: once "check again"."""
+    r = result(scene)
+    return r is not None and int(r.get("sees", 0)) < (SEES if SEA.on(scene) else 1)
+
+
+def older_words(scene) -> str:
+    return OLDER_SEA_WORDS if int((result(scene) or {}).get("sees", 0)) == 1 else OLDER_WORDS
+
+
 def stale(scene) -> bool:
     """The checks along the path no longer fit the path, the crane, the load or the plan – or, while the path's
     animation is the one built, its keys were changed by hand."""
     r = result(scene)
     if r is None:
         return False
+    if older(scene):
+        return True
     crane = next((c for c in lifting.plan(scene).cranes if c.name == r.get("crane")), None)
     load = next((ld for ld in lifting.plan(scene).loads if ld.name == r.get("load")), None)
     a = _anim_named(scene, r.get("anim", ""))

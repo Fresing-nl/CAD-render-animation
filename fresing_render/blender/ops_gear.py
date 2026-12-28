@@ -23,14 +23,18 @@ CARDS = (("1 leg", "1 leg", "group", {"legs": 1}), ("2 legs", "2 legs", "group",
          ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None),
          ("round part", "Sling round a part", LS.ROUND_PART, None),            # task 0604d: slings round a part
          ("2 round part", "2 slings round a part", LS.ROUND_PART, None),
-         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None))   # task 0655b: from a spreader's padeyes
+         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None),   # task 0655b: from a spreader's padeyes
+         (LS.PADEYE_ROUND, "Padeye + sling round a part", LS.ROUND_PART, None))   # task 0656b: both kinds in one set
 ROUND_CARDS = {"round part": 1, "2 round part": 2, LS.BEAM_ROUND: 2}   # card -> how many slings round a part
+# (the card with a lift point too, LS.PADEYE_ROUND, is not in ROUND_CARDS: its words ask for the hole and the part)
 
 
 def card_graph(card: str):
     """The set a card starts from: a template of ``lifting_set`` – the round-part cards are ``round_part_set`` (1 or 2
     round slings choked round the part; the part and spot are clicked on the load)."""
-    if card == LS.BEAM_ROUND:                             # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
+    if card == LS.PADEYE_ROUND:                           # task 0656b
+        g = LS.padeye_round_set()
+    elif card == LS.BEAM_ROUND:                           # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
         g = LS.beam_round_part_set()
     elif card in ROUND_CARDS:
         g = LS.round_part_set(ROUND_CARDS[card])
@@ -200,7 +204,9 @@ class FRESING_OT_gear_card(bpy.types.Operator):
             return {"CANCELLED"}
         title = next((t for n, t, _k, _p in CARDS if n == self.card), self.card)
         n = len(GP.numbered(g))
-        if self.card in ROUND_CARDS:
+        if self.card == LS.PADEYE_ROUND:
+            words = f"'{title}': now click the padeye's hole on the load, then the part the sling goes round"
+        elif self.card in ROUND_CARDS:
             words = (f"'{title}': now click the part on the load, on the right – one click for each sling "
                      "(select the sling's end first)")
         else:
@@ -728,6 +734,84 @@ class FRESING_OT_gear_leg_length(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_gear_unit_numbers(bpy.types.Operator):
+    """Type this passive heave unit's own numbers: its loads, lengths, mass and its own period (or the gas it is
+    worked out from). Ctrl+Z takes it back"""
+    bl_idname = "fresing.gear_unit_numbers"
+    fr_form = "popup"                 # task 0858g: a few numbers of the selected unit, like the sling's length
+    bl_label = "Heave unit numbers"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    load_min: FloatProperty(name="Smallest load (t)", min=0.0, max=10000.0, default=10.0,
+                            description="The lightest load the unit is made for (t; 0 = not said)")
+    wll: FloatProperty(name="Largest load (t)", min=0.1, max=10000.0, default=30.0,
+                       description="The heaviest load the unit is made for (t) – its working load limit")
+    mass: FloatProperty(name="Own mass (kg)", min=0.0, max=1.0e6, default=2600.0, precision=0,
+                        description="What the unit itself weighs (kg)")
+    length_in: FloatProperty(name="Length, rod in (m)", min=0.2, max=100.0, default=3.8,
+                             description="From eye to eye with the rod all the way in (m)")
+    length_out: FloatProperty(name="Length, rod out (m)", min=0.3, max=100.0, default=5.8,
+                              description="From eye to eye with the rod all the way out (m); the difference is the stroke")
+    period: FloatProperty(name="Own period (s)", min=0.0, max=1000.0, default=0.0,
+                          description="The unit's own period, with its gas charged for the load (s; 0 = work it out from the gas)")
+    gas_volume: FloatProperty(name="Gas volume (litres)", min=0.0, max=1.0e6, default=700.0, precision=0,
+                              description="The gas the piston squeezes (litres; 0 = not known)")
+    piston: FloatProperty(name="Piston Ø (mm)", min=0.0, max=5000.0, default=220.0, precision=0,
+                          description="The piston's diameter (mm; 0 = not known)")
+    charged: FloatProperty(name="Gas charged for (t)", min=0.0, max=10000.0, default=0.0,
+                           description="The load the gas is charged for (t; 0 = for the load it carries)")
+
+    KEYS = ("load_min", "wll", "mass", "length_in", "length_out", "period", "gas_volume", "piston", "charged")
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def _node(self, context):
+        g = GN.graph(_ld(context))
+        n = g.node(self.node or (GN.selected() or ""))
+        return (g, n) if n is not None and n.get("kind") == LS.HEAVE_UNIT else (g, None)
+
+    def invoke(self, context, event):
+        _g, n = self._node(context)
+        if n is None:
+            self.report({"WARNING"}, "Select a passive heave unit on the canvas first.")
+            return {"CANCELLED"}
+        from . import lifting_rig
+        look = lifting_rig.lookup(context.scene)
+        data = (look(n["ref"]) if n.get("ref") else None) or {}
+        have = {**(LS._item_numbers(data) if data else {}), **n}
+        for k in self.KEYS:
+            setattr(self, k, float(have.get(k) or 0.0))
+        self.node = n["id"]
+        return context.window_manager.invoke_props_dialog(self, width=300)
+
+    def execute(self, context):
+        from ..core import gear_swell as SW
+        g, n = self._node(context)
+        if n is None:
+            self.report({"WARNING"}, "Select a passive heave unit on the canvas first.")
+            return {"CANCELLED"}
+        new = {"id": n["id"], "kind": n["kind"],
+               **{k: round(float(getattr(self, k)), 4) for k in self.KEYS if getattr(self, k) > 0}}
+        for k in ("pos", "name", "group"):
+            if k in n:
+                new[k] = n[k]
+        probs = SW.unit_of(new).problems
+        if probs:
+            words = f"Not changed: {probs[0]}."
+            self.report({"WARNING"}, words)
+            _sling_say(context, words, True)
+            return {"CANCELLED"}
+        n.clear()
+        n.update(new)
+        g.touch()
+        GN.set_graph(_ld(context), g, "unit")
+        _sling_say(context, "Heave unit: your own numbers")
+        return {"FINISHED"}
+
+
 class FRESING_OT_gear_slings_use_newer(bpy.types.Operator):
     """Gives every sling of this set that came from this sling table the newest version's colour and size (each keeps
     its working load limit and length). Ctrl+Z takes it back"""
@@ -806,7 +890,7 @@ class FRESING_MT_gear_sling_length(bpy.types.Menu):
         self.layout.operator("fresing.gear_leg_length", text="Type a length…").node = nid
 
 
-CLASSES = (FRESING_OT_gear_window, FRESING_OT_gear_window_close, FRESING_OT_gear_card, FRESING_OT_gear_load_set,
+CLASSES = (FRESING_OT_gear_unit_numbers, FRESING_OT_gear_window, FRESING_OT_gear_window_close, FRESING_OT_gear_card, FRESING_OT_gear_load_set,
            FRESING_OT_gear_save, FRESING_OT_gear_use_once, FRESING_OT_gear_put_on, FRESING_OT_gear_take_off,
            FRESING_OT_gear_point_remove, FRESING_OT_gear_stop, FRESING_OT_gear_end_set,
            FRESING_OT_gear_end_balance, FRESING_OT_gear_end_repick, FRESING_OT_gear_leg_set,

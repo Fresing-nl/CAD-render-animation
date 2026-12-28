@@ -19,7 +19,7 @@ from fresing_render.core import lifting_pictures as LP
 
 def test_every_built_in_picture_has_its_own_key():
     keys = [LP.key_of(k, n) for k, n in LP.all_nodes()]
-    assert len(keys) == len(set(keys)) == 48          # task 0604b: + 8 web sling colours + 2 "Round a part" hitches
+    assert len(keys) == len(set(keys)) == 49          # task 0604b: + 8 web sling colours + 2 "Round a part" hitches; 0858g: + heave unit
     from fresing_render.core import lifting_set as LS
     assert {k for k, _ in LP.all_nodes()} == set(LS.KINDS)            # every kind has a picture
 

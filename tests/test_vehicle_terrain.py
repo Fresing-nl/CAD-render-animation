@@ -10,13 +10,13 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import (animation, build, drive as DR, drive_road as RW, ground_marks as GM,  # noqa: E402
+from fresing_render.blender import (animation, build, drive as DR, drive_road as RW, terrain_marks as GM,  # noqa: E402
                                     maker_roads as MR, maker_terrain as MT, ops_drive_road as OR, ops_maker_roads as OMR,
                                     surroundings, vehicle_terrain as VT, workspaces)
 from fresing_render.blender import tour  # noqa: E402, F401 - before a file of its sets
 from fresing_render.blender.tour_sets import vehicle_road as T  # noqa: E402
 from fresing_render.core import drive as D  # noqa: E402
-from fresing_render.core import ground_marks as G  # noqa: E402
+from fresing_render.core import terrain_marks as G  # noqa: E402
 from fresing_render.core import terrain as TT  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(__file__), "data")

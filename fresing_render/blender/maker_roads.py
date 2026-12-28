@@ -45,7 +45,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
-from ..core import ground_marks as GM
+from ..core import terrain_marks as GM
 from ..core import road_junctions as J
 from ..core import road_look as RL
 from ..core import roads as R

@@ -98,6 +98,75 @@ yet); that job run again: green on the third go · **Model · effort:** Opus · 
 **An independent tester** (a subagent that did not write it) breaks it in the real app.
 **Done when:** a pile, a rock and a wheel in the test river as a tour set · 0.0 mm at the edge in the built film · numbers alone and beside the stress model · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
 
+## Design 0862b (23 Dec 2026)
+
+`tasks/0862/APP-API.md` is the design as built. In short: the choices are object pointers + three settings; `core/moving_water_plan.py`
+lays one window round a part's whole way (three widths free, more downstream, cut to where the water is, coarser and then shorter when
+too big, in words); one `Film` a window, worked out by a timer (shown picture first), played by the frame handler; by hand while a part is
+moved without a key; the drawn mesh lies over a hole that `maker_water` cuts each time it writes the river. Undo: only the tick's button
+makes objects in an undo step.
+
+## Report 0862b (24 Dec 2026)
+
+**Done.** 5 Scene & Render > **Moving water** with the tick **Moves the water**: live while a part is dragged; in a film worked out once
+by a timer, then played and jumped freely; the render queue, Render image, Quick look and the instructions show the same water.
+Hand-over note for 0862c – f and 0861: **`tasks/0862/APP-API.md`**. Tour set and stop `moving_water` (pile, rock, wheel), PC-check line
+`scene.moving_water`, guide section, search words, 2 questions, a picture mode `moving_water_panel`.
+
+**Measured (web machine, 4 cores, no graphics card; 23,000 cells of 10 cm)**
+
+| What | Alone | Beside 11,500 objects |
+| --- | --- | --- |
+| Water of one picture | 44 ms | 44 – 65 ms |
+| A finished picture shown (the same frame change without the water) | 13 ms (0.1) | 37 – 47 ms (17 – 24) |
+| Reading the movement | 0.2 ms a frame | 19 ms a frame |
+| Looking whether anything was edited (after an edit, at most a tenth of the time) | – | 16 ms; 85 ms with 300 parts ticked |
+
+- Edge against the river in the built film: **at most 0.009 mm** (the tester: 0.011 mm at the worst place).
+- About 70 pictures take 96 MB; the limit is 400 MB, then the oldest go.
+- Beside a big model a finished picture first took 95 ms: writing a mesh *attribute* makes Blender go over all objects. The numbers now
+  travel on a UV layer (CLAUDE.md 8).
+- The graphics card's twin gives the processor's water to 0.0 mm **on a software card only; not tried on a real one**. The PC check's
+  line does that on the owner's PC and gives both times.
+
+**Item 9** – `test_real_undo_redo_and_open_in_a_real_blender`: the app was right, the test counted refreshes as they were before a later
+task. The test is put right.
+
+**Five full runs.** The third and fourth were red for reasons outside the water: `test_workshop_gen.py::test_quick` (0860a) scaled its limit the
+wrong way round, so a slow runner made it stricter (now the time is scaled; the limit stays 0.2 s), and
+`ui_test_lifting_make.py` left its own folders in the settings for `ui_test_locations.py`, which my new test had packed into the same
+job (it now puts them back). The second was red for a stored list (the PC check's) not written again after the tour stop moved; `main` was
+merged in before the third (a conflict in `props.py`). The first was red for four reasons: Blender crashed in the new PC-check line on GitHub's Windows, which has no graphics
+card (starting the graphics without a window does that; the render queue on such a PC would have crashed too: now guarded, with a
+test), the tour stop's title and place, and a list changed while it was read.
+
+**Later full runs**, for the foam (new code after the owner's answers), on top of `main` of 24 Dec (0.2.662): the sixth was stopped by
+the push of the foam he then picked from, the seventh is that foam's (run 51627256154). **The owner's OK to the clip: 24 Dec** ("Release the water"). **Sent back by the train** (24 Dec 20:56, `tools/guide_screens.py`): `main` merged in
+(0.2.668), the settings moved out of `props.py` into `moving_water_settings.py` (0880b's rule; saved projects read the same), this task's
+lines in the files other waiting tasks add to moved away from theirs, so that they do not stop each other; an eighth full run.
+
+**The foam (owner, 24 Dec, on the first clip: "Improve the foam first").** Item 1 of 0862c's brief is done here: no plain white any
+more but froth: walls round holes of three sizes, made of small bubbles, dense where the water breaks and torn where there is less,
+with lighter water under it. The owner picked it from a sheet of four (B, "torn froth"; its numbers: `moving_water_look.FROTH`). Two patterns in turn are carried by the water's own drift (`c1`, `c2`, `mix`: three UV layers more), so the foam never
+slides over the water. Tests: `tests/test_moving_water_foam.py` (drawn from above: none = the river, lace, dense, goes with the water,
+no pulsing). Cycles in a close view (640 x 360, 4 cores): 3.7 – 4.0 s a picture, 3.3 – 3.5 s with the plain white; EEVEE shows the same.
+
+**The independent tester** (a helper that did not write it, 43 minutes) found 14 faults after the author's 27 tests and 21 real-app checks had
+passed: no crash of Blender, no wrong edge. Most were one kind: an edit the app did not notice (the film's range, a turn beside the
+keys, a constraint, a modifier, a part resized or deleted) while the panel said "Ready". The app now compares what the water was made
+from after every edit. All 14 are put right and stay as a real-app test of 19 cases (`tools/ui_test_moving_water_faults.py`).
+
+**Not tried:** a real graphics card and Windows; a part on a mechanism or a crane hook; the job through the render queue's own program
+(tried: another Blender that opens the saved file, the same water bit for bit).
+
+**Model:** Opus · High, right for this one (undo, live updates, speed beside big models).
+
+**Left open**
+- After a change at the film's start the water first flows in for 3 s of film: some 3 – 6 s "Working: 0 of …" on the processor, the old
+  picture stays meanwhile.
+- A part that changes its shape in the film moves the water with its largest shape (said in the panel and the guide).
+- Of the look 0862c has left: ripples, stirred-up mud, better spray, the wet band, foam at a waterfall's edge.
+
 ---
 
 # 0862c – The look: foam, ripples, spray (brief 24 Dec, lead)
@@ -107,7 +176,7 @@ yet); that job run again: green on the third go · **Model · effort:** Opus · 
 
 `tasks/0862/APP-API.md` section 3 names the layers and the call that makes Blender slow. Today foam is a plain white and the water between is the river's.
 
-1. **Foam as in a river:** a dense white edge where water breaks at a pile or wheel, tearing into lace, then lanes that drift off with the current and die out in seconds. It moves with the water, never slides over it, never ends at the patch's border.
+1. *(Built in 0862b at the owner's wish, 24 Dec: see its report; left here: foam at a waterfall's edge.)* **Foam as in a river:** a dense white edge where water breaks at a pile or wheel, tearing into lace, then lanes that drift off with the current and die out in seconds. It moves with the water, never slides over it, never ends at the patch's border.
 2. **Ripples** ride on the moving water: stretched where it runs fast, crossing behind a thing, gone in its lee.
 3. **Stirred-up water:** brown over sand and mud when a wheel or leg stirs the bed, clearing downstream.
 4. **Spray:** drops of many sizes with a short life, denser at a wheel than at a pile; motion blur right; no string of equal balls.

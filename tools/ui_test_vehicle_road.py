@@ -207,7 +207,7 @@ def scene():
 
 def marks():
     t = MT().current(scene())
-    G = mod("core.ground_marks")
+    G = mod("core.terrain_marks")
     return sum(len(s.holes) for s in G.of(t) if isinstance(s, G.Potholes)), sum(isinstance(s, G.Ruts) for s in G.of(t))
 
 
@@ -304,7 +304,7 @@ def s_brush():
     look(MW().area_of(mwin()), (0.0, 10.0), 70.0)
     with ov("WINDOW"):
         bpy.ops.ed.undo_push(message="Ready")
-        r = bpy.ops.fresing.ground_marks_brush("INVOKE_DEFAULT", tool="HOLES")
+        r = bpy.ops.fresing.terrain_marks_brush("INVOKE_DEFAULT", tool="HOLES")
     check("Potholes starts the brush in the window's view", "RUNNING_MODAL" in r, str(r))
     return 0.8
 
@@ -321,7 +321,7 @@ def s_holes2():
     check("a drag makes potholes, drawn in the ground", S["holes"][0] > 1 and S["holes"][1] == 0 and len(S["fine1"]) > 0,
           f"{S['holes']} {len(S['fine1'])}")
     with ov("WINDOW"):
-        bpy.ops.fresing.ground_marks_brush("INVOKE_DEFAULT", tool="RUTS")
+        bpy.ops.fresing.terrain_marks_brush("INVOKE_DEFAULT", tool="RUTS")
     drag([(-15.0, 18.0), (-8.0, 19.0), (0.0, 18.0), (6.0, 20.0)])
     return 1.2
 
@@ -353,7 +353,7 @@ def s_undo2():
 def s_redo():
     check("Ctrl+Shift+Z brings the potholes back", marks() == S["holes"] and fine() == S["fine1"], f"{marks()}")
     with ov("WINDOW"):
-        bpy.ops.fresing.ground_marks_brush("INVOKE_DEFAULT", tool="FILL")
+        bpy.ops.fresing.terrain_marks_brush("INVOKE_DEFAULT", tool="FILL")
     scene().fresing.maker.marks_reach = 4.0
     drag([(-17.0, 8.0), (-10.0, 9.0), (-5.0, 10.0), (3.0, 10.0)])
     return 1.2

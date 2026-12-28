@@ -374,6 +374,105 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
   mesh exports, and they are not copied to another project. Those places say so: use working copies there.
 - **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 
+<a id="parts-library"></a>
+### Parts library: parts you can resize
+
+<img src="img/panel_parts.png" alt="2 Structure > Parts library with a beam selected: its size as text, all its sizes, what it stands on">
+
+Beams, bolts, pipes, wheels, gears, bearings, motors, belts and more, made by the app in any size that exists. A part of
+the library is an ordinary part: looks, groups, joints, the clash check and the web 3D model treat it like one of your CAD.
+
+**Controls and handling** are among them: control cabinet, button box, signal lamp, hand wheel, handle, knob, clamping
+lever, castor, pressure gauge, sensor and light fitting. A button box and a signal lamp take their colours as words
+(*stop green red*), in the box or in the field **Colours** under **All sizes**.
+
+**Put one on your machine**
+
+1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
+   English, Dutch and German ("bout", "Schraube", "bolt").
+2. Double-click a picture. The window closes and the part hangs on your mouse. (The pictures under the button are the ones you
+   used last: one click takes them.)
+3. Move over the machine and **click where it goes**:
+   - on a **face** it stands on that face;
+   - in a **hole** a bolt or a bearing takes the hole's size, and a bolt the length the hole wants;
+   - on a **shaft** (its round side or its flat end) a wheel, a gear or a coupling takes the shaft's size, and it turns with the shaft when the shaft has a joint;
+   - next to a **part of the library** with a shaft – a motor, a gearbox – it goes on that shaft.
+
+While it hangs on the mouse:
+
+| Key | What it does |
+| --- | --- |
+| type a size: `HEB 200`, `M16 x 60`, `DN 100` | the part takes it after a short pause, or at once with **Enter** |
+| **R** | turns it 15° |
+| **L** | beams, pipes, shafts and cylinders: from point to point. Click where it starts and where it ends; a pipe takes a third point and gets its bend. A **pipe line**, a **handrail**, a **fence** and a **cable tray** go on for up to 40 points: click on, **Enter** ends it. The line catches the X, Y and Z directions (hold **Ctrl** for a free one); type `2400` for an exact length |
+| **Enter** | ends a line of several points where you clicked last; a length you typed counts as the last piece |
+| **Backspace** | takes back a letter, or the last point |
+| **Esc** or the right button | stops, nothing is left behind |
+
+It is one step back with **Ctrl+Z**. On a big machine (25,000 parts) putting one in takes some 3 to 6 seconds; the text by
+the mouse says how long before it starts.
+
+<a id="parts-size"></a>
+#### Change its size
+
+<img src="img/view_parts.png" alt="A beam on the test crane with its green arrows; the text by the mouse names the size">
+
+Click the part. Then either
+
+- **type its size** in the box: `HEB 220 x 900` and Enter. Only what you type changes; or
+- **pull a green arrow** in the 3D view. The size jumps to the next one that exists, the new shape shows as an outline, and
+  letting go makes it. Esc leaves it as it was; or
+- open **All sizes** and change one number.
+
+When a size does not exist, the app takes the nearest one and says so (*"HEB 210 does not exist: HEB 200 is the nearest"*).
+**Make it … anyway** under it makes exactly what you typed. The i beside the text shows all of it.
+
+**Take the new shape** shows when a newer version of the app draws this kind better: your part keeps its old shape until you
+click it. The text above it says first what gets another size (*"New shape: height 200 mm instead of 192 mm"*).
+
+<a id="parts-own"></a>
+#### Keep a part as your own
+
+A beam your workshop always uses, a motor in your colour: keep it once, use it in every project.
+
+1. Click the part, then **Keep this part…** in its box.
+2. Give it a **Name**, and pick where it goes under **Keep in**: your own folder, your department's or your company's (the
+   folders of [Fresing Settings > Locations](#locations) you may write to).
+3. When the name exists, choose **Keep both** or **Replace**. Press **Keep**.
+
+It stands in **Add a part…** under **My own**, with its picture, and goes on your mouse like any other part. Its size and its
+looks come along, its joints do not: press **Make it turn** again. A Blender material, painted faces and stickers stay behind;
+the app says so.
+
+Only the settings are kept, a small file. A kept part never changes by itself, and neither do the parts you placed from it. When
+the app draws that kind better later on, the text by the mouse says what is different before you click.
+
+A file the app cannot use stays in the list with the reason: it is damaged, it was made with a newer version of the app, or
+this version does not have that kind of part.
+
+<a id="parts-step"></a>
+#### Save it as STEP
+
+For Inventor, Fusion or a supplier: true solids in mm, with names and colours.
+
+1. Select one part of the library, or several (**Shift**-click). Parts of your CAD models in the selection are left out.
+2. **Save as STEP…**, pick a folder and a name. Tick **Where it stands** to keep every part at its place in the project, turned
+   as it is now. Without the tick one part lies at the zero point of the file, several stand side by side.
+3. The file is written beside the app: the button shows how far it is and you can go on working. **Esc** or the **X** stops it;
+   nothing is left behind then.
+
+<a id="parts-turn"></a>
+#### Make it turn, let it go
+
+- **Make it turn** gives a wheel, gears, a belt or a chain its joints. Gears and belts turn together at the right ratio. You find
+  the joints in [4 Motion > Joints](#move-joints). The same button takes them away again.
+- **Let go** frees a part from what it stands on; it stays where it is. **Fix it to…** and a click on a part make it go along again.
+- **Let it push…** (hydraulic cylinder): first draw the cylinder from pin to pin – a click on each pin. Then press the button, click the
+  part its foot sits on and the part its rod pushes: it grows and shrinks as the machine moves.
+- The bin removes the part with its joints.
+
+The parts library is not there in the Client view.
+
 <a id="paste-across"></a>
 ### Paste in another project
 
@@ -425,8 +524,8 @@ the deck machine, the hull – in projects of their own and put them together he
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
   other project is not changed and need not stay where it is.
 - **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
-  a group of their own ("Yellow paint (2)") – the window says so. Own materials and the paint schemes that name its
-  groups come along.
+  a group of their own ("Yellow paint (2)") – the window says so. The paint schemes that name its groups come along,
+  with your own materials of every scheme, not only of the one on screen.
 - **Model updates:** a brought whole model follows **its own STEP file** with **Update to new revision…**, as an
   imported one. A brought subassembly is a model of its own with its own parts and does not follow updates.
 - **Left out**, as for a copy: what reaches outside what you brought, drawn cables, cables into the sea, tracks,

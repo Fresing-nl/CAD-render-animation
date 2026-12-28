@@ -36,6 +36,7 @@ the keys puts the model back the way it was.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 
@@ -55,7 +56,50 @@ EASING = {
     "LINEAR": ("LINEAR", "AUTO"),
     "EASE_IN": ("SINE", "EASE_IN"),
     "EASE_OUT": ("SINE", "EASE_OUT"),
+    "MACHINE": ("MACHINE", 0.0),        # task 0856e: ramp up, steady, ramp down – no way of Blender's own: ``with_ramps``
+    #                                     draws it as curves (0.0 = one ramp in frames, 0 = 15 %: ``keys_of_easing``)
 }
+
+
+def keys_of_easing(b, fps: float) -> tuple:
+    """(interpolation, easing) of step ``b``'s keys (``EASING``; "Machine" with the step's own ramp, in frames)."""
+    if b.easing == "MACHINE":
+        return "MACHINE", machine_ramp(b) * fps
+    return EASING.get(b.easing, EASING["SMOOTH"])
+
+
+def machine_ramp(b) -> float:
+    """The ramp typed for a step that moves like a machine, in seconds (0 = 15 % of the move)."""
+    return max(0.0, float(getattr(b, "machine_ramp", 0.0)))
+
+
+def with_ramps(keys: list) -> list:
+    """The keys with every "MACHINE" one drawn as a ramp up, a line and a ramp down to the key after it (exact:
+    ``core.real_speed.bezier``). Keys without one come back as they are."""
+    if not any(k[2] == "MACHINE" for k in keys):
+        return keys
+    from ..core import real_speed
+    out, left = [], None                                     # (left handle that the next key needs)
+    for n, k in enumerate(keys):
+        f, v = float(k[0]), float(k[1])
+        if k[2] != "MACHINE" or n + 1 == len(keys) or float(keys[n + 1][0]) <= f:
+            if left is None:
+                out.append(k if k[2] != "MACHINE" else (k[0], k[1], "CONSTANT", "AUTO"))
+            else:
+                right = k[4][1] if len(k) > 4 and k[4] else (f, v)
+                out.append((k[0], k[1], "CONSTANT" if k[2] == "MACHINE" else k[2], "AUTO" if k[2] == "MACHINE" else k[3],
+                            (left, right)))
+            left = None
+            continue
+        z = keys[n + 1]
+        span = float(z[0]) - f
+        points = real_speed.bezier(f, v, float(z[0]), float(z[1]), real_speed.ramp_share(k[3], span))
+        for i, (x, y, hl, hr, straight) in enumerate(points[:-1]):
+            if i == 0 and left is not None:
+                hl = left
+            out.append((x, y, "LINEAR" if straight else "BEZIER", "AUTO", (hl, hr)))
+        left = points[-1][2]
+    return out
 
 
 XVIEW_TURN_KEYS = 400       # task 0480j: keys at most for one screw's turn out in an Explode to view step
@@ -69,7 +113,20 @@ def ease(kind: str, p: float) -> float:
         return 1.0 - math.cos(p * math.pi / 2)
     if kind == "EASE_OUT":
         return math.sin(p * math.pi / 2)
+    if kind == "MACHINE":
+        from ..core import real_speed
+        return real_speed.machine(p)
     return 0.5 - 0.5 * math.cos(math.pi * p)
+
+
+def ease_of(b, seconds: float | None = None):
+    """The step's own motion as a function: share of the time -> share of the way. ``seconds``: how long the move
+    lasts (the step's length when not given) – what a typed ramp of "Machine" is a part of (task 0856e)."""
+    if b.easing != "MACHINE":
+        return lambda p: ease(b.easing, p)
+    from ..core import real_speed
+    r = real_speed.ramp_share(machine_ramp(b), float(b.duration) if seconds is None else seconds)
+    return lambda p: real_speed.machine(p, r)
 
 
 def fps_of(anim) -> int:
@@ -185,6 +242,7 @@ class _Reversed:
         self.kind, self.seq_mode, self.seq_trails = "SEQUENCE", "TOGETHER", False
         self.start, self.duration = float(start), float(duration)
         self.seq_part_time = float(apart.seq_part_time) * k
+        self.id_data = apart.id_data
 
 
 REVERSE_SHARE = 0.7          # of a Back to CAD step that also moves joints: the Take apart backwards first, then those
@@ -197,8 +255,8 @@ REVERSE_SHARE = 0.7          # of a Back to CAD step that also moves joints: the
 def motor_ramps(b) -> tuple[float, float]:
     """(ramp up, ramp down) in seconds for a Run motor step; together never longer than the step."""
     r = max(0.0, float(b.ramp))
-    up = r if b.easing in ("SMOOTH", "EASE_IN") else 0.0
-    down = r if b.easing in ("SMOOTH", "EASE_OUT") else 0.0
+    up = r if b.easing in ("SMOOTH", "EASE_IN", "MACHINE") else 0.0
+    down = r if b.easing in ("SMOOTH", "EASE_OUT", "MACHINE") else 0.0
     total = max(0.0, float(b.duration))
     if up + down > total > 0.0:                 # ramps longer than the step: shrink both in proportion
         k = total / (up + down)
@@ -757,7 +815,8 @@ def _built_curves(scene) -> dict:
             continue
         head = _head(idb, kind, ids)
         for fc in cb.fcurves:
-            out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
+            if not fc.data_path.startswith('["fr_wet_'):          # (worked out again when a slider moves: task 0874)
+                out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
     return out
 
 
@@ -1639,6 +1698,7 @@ _AUTO_CLAMPED = bpy.types.Keyframe.bl_rna.properties["handle_left_type"].enum_it
 
 def _write(cb, path: str, index: int, keys) -> None:
     """keys: list of (frame, value, interpolation, easing)."""
+    keys = with_ramps(keys)
     fc = cb.fcurves.find(path, index=index)
     if fc is not None:
         cb.fcurves.remove(fc)
@@ -1719,10 +1779,35 @@ def _step_of(b):
                            enabled=b.enabled, instant=is_instant(b), own_length=_own_length(b))
 
 
+def rules_of(anim, fresh: bool = False) -> list:
+    """Every step as ``core.step_times`` reads it, in the list's order (task 0856e). ``fresh``: the seconds of the steps
+    at real speed are worked out now, else they are the ones they have (as the last change left them)."""
+    out = [_step_of(b) for b in anim.blocks]
+    scene = anim.id_data
+    if any(st.start_rule == "STATE" for st in out):
+        from . import key_states
+        for i, (b, st) in enumerate(zip(anim.blocks, out)):
+            st.span = key_states._span(scene, i, b)
+    if any(st.length_rule == "REAL" for st in out):
+        from ..core import step_times
+        from . import real_speed
+        now = real_speed.needs(scene, anim) if fresh else {}
+        for i, (b, st) in enumerate(zip(anim.blocks, out)):
+            if st.length_rule != "REAL":
+                continue
+            if b.kind in steps.ids(own_speed=True):
+                st.why = step_times.OWN_SPEED
+            elif not fresh:
+                st.real = st.duration
+            elif i in now:
+                st.real = now[i].seconds or None
+    return out
+
+
 def step_times_of(anim) -> list:
     """Task 0480b: every step's worked-out start and length (``core.step_times.Times``), in the list's order."""
     from ..core import step_times
-    return step_times.work_out([_step_of(b) for b in anim.blocks])
+    return step_times.work_out(rules_of(anim, True), fps_of(anim))
 
 
 def follows_rules(b) -> tuple[bool, bool]:
@@ -1740,14 +1825,21 @@ def resolve_times(anim) -> bool:
     changed = False
     _RESOLVING[0] += 1
     try:
-        for b, t in zip(list(anim.blocks), step_times_of(anim)):
-            by_start, by_length = follows_rules(b)
-            if by_start and abs(b.start - t.start) > 1e-6:
-                b.start = t.start
-                changed = True
-            if by_length and abs(b.duration - t.duration) > 1e-6:
-                b.duration = t.duration
-                changed = True
+        # (task 0856e: a step at real speed starts where the ones before it leave the joints, and what is before it
+        # goes by the starts: once more until nothing changes)
+        for _ in range(4 if any(b.length_rule == "REAL" for b in anim.blocks) else 1):
+            moved = False
+            for b, t in zip(list(anim.blocks), step_times_of(anim)):
+                by_start, by_length = follows_rules(b)
+                if by_start and abs(b.start - t.start) > 1e-6:
+                    b.start = t.start
+                    moved = True
+                if by_length and abs(b.duration - t.duration) > 1e-6:
+                    b.duration = t.duration
+                    moved = True
+            changed = changed or moved
+            if not moved:
+                break
     finally:
         _RESOLVING[0] -= 1
     return changed
@@ -1896,8 +1988,14 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import winch_sea
+    winch_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import transporter
+    transporter.after_clear(scene)                 # a modular transporter, its bed and its load stand where they stood (0889c)
+    from . import platforms
+    platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
     floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
@@ -1915,10 +2013,17 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     from . import vessel_sail
     vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
+    from . import moving_water, wading_machine
+    wading_machine.after_clear(scene)              # parts are dry again (task 0874)
+    moving_water.after_clear(scene)                # the water follows the parts as they stand again (task 0862b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
             if kind.cleared is not None:
                 kind.cleared(scene)
+        from . import soil
+        soil.after_clear(scene)                    # task 0861b: the live ground follows the parts by hand again
+        from . import ground_cut
+        ground_cut.after_clear(scene)              # task 0869b: and the look into the ground
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
     if restore and was_baked and update:
@@ -1926,6 +2031,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
             bpy.context.view_layer.update()
         except Exception:
             pass
+        from . import floor_ways
+        floor_ways.touch(scene)                    # the ocean floor: the parts as they stand again (task 0866c)
 
 
 def _put_back(scene, rec: dict) -> None:
@@ -2083,13 +2190,20 @@ def camera_words(scene, a, room: int = 0) -> str:
 # ---------------------------------------------------------------------------
 
 
+SHARP = 1e6                 # an f-stop that blurs nothing, at any size (task 0854e)
+
+
 class CamState:
-    def __init__(self, matrix: Matrix, lens: float, ortho_scale: float, focus: float, cam_type: str):
+    """The camera at one moment. ``fstop``: a lens opening of its own (a Focus pull); None: the film's camera's."""
+
+    def __init__(self, matrix: Matrix, lens: float, ortho_scale: float, focus: float, cam_type: str,
+                 fstop: float | None = None):
         self.matrix = matrix.copy()
         self.lens = lens
         self.ortho_scale = ortho_scale
         self.focus = focus
         self.type = cam_type
+        self.fstop = fstop
 
     @classmethod
     def of(cls, ob) -> CamState:
@@ -2107,12 +2221,21 @@ class CamState:
         lens = 18.0 / math.tan(fa + (fb - fa) * p)
         t = self.type if p < 1.0 else other.type
         return CamState(m, lens, self.ortho_scale + (other.ortho_scale - self.ortho_scale) * p,
-                        self.focus + (other.focus - self.focus) * p, t)
+                        self.focus + (other.focus - self.focus) * p, t, mix_stops(self, other, p))
 
     def orbited(self, centre: Vector, angle: float) -> CamState:
         rot = Matrix.Translation(centre) @ Matrix.Rotation(angle, 4, "Z") @ Matrix.Translation(-centre)
-        out = CamState(rot @ self.matrix, self.lens, self.ortho_scale, self.focus, self.type)
+        out = CamState(rot @ self.matrix, self.lens, self.ortho_scale, self.focus, self.type, self.fstop)
         return out
+
+
+def mix_stops(a: CamState, b: CamState, p: float) -> float | None:
+    """The lens opening ``p`` of the way from ``a`` to ``b``: by the size of the blur (1 / f-stop), so it comes and goes
+    evenly. None when neither has one of its own."""
+    if a.fstop is None and b.fstop is None:
+        return None
+    x, y = (0.0 if s.fstop is None else 1.0 / s.fstop for s in (a, b))
+    return 1.0 / max(x + (y - x) * p, 1.0 / SHARP)
 
 
 def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=None,
@@ -2120,6 +2243,7 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
     """Camera state for every frame 1..f_end. ``ctx`` (camera_path.Context) is needed by the steps that ride along,
     fly a path or keep a part in the middle (task 0087); without it they are left out."""
     plan = []                     # (f0, f1, state at a frame of the step, end state)
+    loops = set()                 # the first frame of a Loop the whole film is made of (task 0854e)
     cur = start
     if ctx is not None:
         ctx.last = f_end
@@ -2134,6 +2258,8 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
             if got is None:
                 continue
             at, end = got[:2]
+            if mode == "READY" and b.mv_kind == "LOOP" and f_end >= got[2] and camera_moves_runs(anim, b, f0):
+                loops.add(f0)
             f1 = got[2] if len(got) > 2 else f1        # (task 0854b: a film that is one Loop runs on to its last frame)
             plan.append((f0, max(f1, f0), at, end))
             cur = end
@@ -2153,8 +2279,8 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
             cur = end
             continue
 
-        def at(f, a=cur, b_end=end, f0=f0, f1=f1, mode=mode, angle=b.orbit_angle, easing=b.easing):
-            p = ease(easing, (f - f0) / max(1, f1 - f0))
+        def at(f, a=cur, b_end=end, f0=f0, f1=f1, mode=mode, angle=b.orbit_angle, go=ease_of(b)):
+            p = go((f - f0) / max(1, f1 - f0))
             return a.orbited(centre, angle * p) if mode == "ORBIT" else a.blend(b_end, p)
         plan.append((f0, f1, at, end))
         cur = end
@@ -2169,7 +2295,14 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
                 continue
             st = at(f)
         out.append(st)
+    from . import camera_moves
+    camera_moves.shake_track(anim, segs, out, loops)          # task 0854e: the shake of any camera step
     return out
+
+
+def camera_moves_runs(anim, b, f0: int) -> bool:
+    from . import camera_moves
+    return camera_moves._runs_on(anim, b, f0)
 
 
 def _cameras_of(scene, anim) -> list:
@@ -2224,6 +2357,9 @@ def _anim_camera(scene, like) -> bpy.types.Object:
     d.display_size = src.display_size
     d.sensor_width, d.sensor_height, d.sensor_fit = src.sensor_width, src.sensor_height, src.sensor_fit
     d.clip_start, d.clip_end = src.clip_start, src.clip_end
+    for key in ("fr_pulled", "fr_pulled_spot"):    # (task 0854e: a Focus pull of the film before this one)
+        if key in d:
+            del d[key]
     d.dof.use_dof = src.dof.use_dof
     d.dof.aperture_fstop = src.dof.aperture_fstop
     ob.rotation_mode = "QUATERNION"
@@ -2278,7 +2414,17 @@ def key_camera(cam, track: list, cam_blocks, ctx=None, focus: bool = False) -> N
     dcb = _channelbag(cam.data, "CAMERA")
     _write(dcb, "lens", 0, [(f, st.lens, "LINEAR", "AUTO") for f, _l, _r, st in rows])
     _write(dcb, "ortho_scale", 0, [(f, st.ortho_scale * k, "LINEAR", "AUTO") for f, _l, _r, st in rows])
-    if focus:
+    from . import camera_moves
+    pulled = camera_moves.sharpen(cam, track)        # task 0854e: a Focus pull's own blur, or none any more
+    if pulled:
+        own = camera_moves.own_stop(cam.data)
+        _write(dcb, "dof.aperture_fstop", 0, [(f, own if st.fstop is None else min(own, st.fstop), "LINEAR", "AUTO")
+                                              for f, _l, _r, st in rows])
+    else:
+        fc = dcb.fcurves.find("dof.aperture_fstop")
+        if fc is not None:
+            dcb.fcurves.remove(fc)
+    if focus or pulled:
         _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
 
 
@@ -2321,14 +2467,20 @@ def bake(scene, anim) -> dict:
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
     _NOTED.append({"obs": set(), "cams": set()})
-    from . import clamps
+    from . import chain_make, clamps
     try:
+        moved = chain_make.refresh(scene)        # task 0868b: made chains whose wheels ride on other joints now
         info = _bake(scene, anim)
+        info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
+        from . import moving_water
+        info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
         from . import cylinders
-        info["warnings"] += cylinders.after_build(scene, anim, info["frames"])     # task 0857a: ball ends out of reach
+        from . import platforms
+        info["warnings"] += platforms.after_build(scene, info["frames"])           # task 0857e: strokes, every frame
+        info["warnings"] += platforms.less_twice(scene, cylinders.after_build(scene, anim, info["frames"]))  # task 0857a: ball ends out of reach
         return info
     finally:
         clamps.drop_pending()
@@ -2453,14 +2605,47 @@ class Bake:
     """What one Build & play hands to each step kind's ``bake(k, b, f0, f1)`` (task 0585g, ``blender/steps/``): the
     scene and animation, the state the steps leave for the next (``jstate`` joint values, ``ostate`` parts' moves,
     ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
-    ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``), the lists
+    ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``, ``cur_ramp``), the lists
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
     longer), ``notes`` (task 0847d: what Build tells that is no warning), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
     the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
-    ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
+    ``place_now``, ``differs``, ``merge`` (= ``_merge``). Task 0835f: the joints' part of a step also runs without a Build
+    (``film_walk``: the motion check reads where the film takes each joint), so ``joint_move`` and ``free_joint`` stand here."""
 
     def __init__(self, **kw):
         self.__dict__.update(kw)
+
+    def joint_move(self, j, v_from, v_to, f0, f1, easing):
+        if self.busy_until.get(j.name, 0) > f0:
+            self.warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
+        self.busy_until[j.name] = max(f1, f0 + 1)
+        self.jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
+        self.jsid.setdefault(j.name, []).append(self.cur_step[0])
+        keys = self.jkeys.setdefault(j.name, [(1, self.jstate[j.name], "CONSTANT", "AUTO")])
+        interp, ez = ("MACHINE", self.cur_ramp[0]) if easing == "MACHINE" else EASING.get(easing, EASING["SMOOTH"])
+        _merge(keys, f0, v_from, interp, ez)
+        _merge(keys, max(f1, f0 + 1), v_to, "CONSTANT")
+        self.jstate[j.name] = v_to
+
+    def free_joint(self, b):
+        """The joint a JOINT or MOTOR step moves, or None (with a warning) when it cannot."""
+        from . import loops
+        scene, warnings = self.scene, self.warnings
+        j = self.s.joints.get(b.joint)
+        if j is None:
+            warnings.append(f"'{block_label(b)}': joint '{b.joint}' not found" if b.joint else
+                            f"'{block_label(b)}': pick a joint")
+            return None
+        if j.follows:
+            top = joints.driver_of(scene, j)
+            who = f"'{top.name}'" if top is not None else "the joint it follows"
+            warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint and moves with it: "
+                            f"move {who} instead")
+            return None
+        if loops.is_worked(j):                               # task 0857f
+            warnings.append(f"'{block_label(b)}': {loops.why_not(scene, j)}")
+            return None
+        return j
 
 
 def _bake(scene, anim) -> dict:
@@ -2521,6 +2706,8 @@ def _bake(scene, anim) -> dict:
     _fresh_blur(scene, anim)
 
     from . import gcode
+    from . import real_speed
+    real_speed.again()                                   # task 0856e: what the machine needs, from the model as it is now
     resolve_times(anim)                                  # task 0480b: the steps' times from their rules …
     atc_blocks = gcode.prepare(scene, anim, warnings)    # G-code steps: their length from the program
     sequence.prepare(scene, anim)                        # Assembly sequence steps: their length from the parts
@@ -2555,45 +2742,16 @@ def _bake(scene, anim) -> dict:
     jwin: dict[str, list] = {}           # task 0422: joint -> [(first, last frame)] of the steps that move it
     jsid: dict[str, list] = {}           # task 0527: joint -> the step id of each of those windows
     cur_step = [""]                      # (the step the loop below is at)
+    cur_ramp = [0.0]                     # (its ramp when it moves like a machine, in frames; task 0856e)
     seq_home: dict = {}                  # Assembly sequence: per part a stack of its places before Take apart steps
     jumps: dict = {}                     # frame -> parts a step puts elsewhere at once (task 0132): JUMPS, clash check
 
-    def joint_move(j, v_from, v_to, f0, f1, easing):
-        if busy_until.get(j.name, 0) > f0:
-            warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
-        busy_until[j.name] = max(f1, f0 + 1)
-        jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
-        jsid.setdefault(j.name, []).append(cur_step[0])
-        keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
-        interp, ez = EASING.get(easing, EASING["SMOOTH"])
-        _merge(keys, f0, v_from, interp, ez)
-        _merge(keys, max(f1, f0 + 1), v_to, "CONSTANT")
-        jstate[j.name] = v_to
-
     def object_move(name, d_from, d_to, f0, f1, easing):
         keys = okeys.setdefault(name, [(1, ostate.get(name, ident), "CONSTANT", "AUTO")])
-        interp, ez = EASING.get(easing, EASING["SMOOTH"])
+        interp, ez = ("MACHINE", cur_ramp[0]) if easing == "MACHINE" else EASING.get(easing, EASING["SMOOTH"])
         _merge(keys, f0, d_from, interp, ez)
         _merge(keys, max(f1, f0 + 1), d_to, "CONSTANT")
         ostate[name] = d_to
-
-    def free_joint(b):
-        """The joint a JOINT or MOTOR step moves, or None (with a warning) when it cannot."""
-        j = s.joints.get(b.joint)
-        if j is None:
-            warnings.append(f"'{block_label(b)}': joint '{b.joint}' not found" if b.joint else
-                            f"'{block_label(b)}': pick a joint")
-            return None
-        if j.follows:
-            top = joints.driver_of(scene, j)
-            who = f"'{top.name}'" if top is not None else "the joint it follows"
-            warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint and moves with it: "
-                            f"move {who} instead")
-            return None
-        if loops.is_worked(j):                               # task 0857f
-            warnings.append(f"'{block_label(b)}': {loops.why_not(scene, j)}")
-            return None
-        return j
 
     def place_now(ob):
         """Where ``ob`` stands (its delta) when the step starts, without reading the whole model's free moves
@@ -2620,24 +2778,27 @@ def _bake(scene, anim) -> dict:
     _step_ids(anim)                          # task 0527: each step its own id (hand keys move along with it)
     k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, notes=notes, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
              vkeys=vkeys, fkeys=fkeys, fxray=fxray, tree=tree, uids=uids, ident=ident, busy_until=busy_until,
-             jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
-             joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
+             jwin=jwin, jsid=jsid, cur_step=cur_step, cur_ramp=cur_ramp, seq_home=seq_home, jumps=jumps, merge=_merge,
+             object_move=object_move, place_now=place_now,
              differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
              last_key=last_key, driven={})
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
         cur_step[0] = _step_id(b)
+        cur_ramp[0] = machine_ramp(b) * fps
         kind = steps.get(b.kind)            # task 0585g: each kind bakes itself (blender/steps/<kind>.py)
         if kind is not None and kind.bake is not None:
             kind.bake(k, b, f0, f1)
     last_key = k.last_key
+    for name, keys in jkeys.items():        # (what reads the joints' keys from here on knows Blender's own curves)
+        jkeys[name] = with_ramps(keys)
 
     if wx_blocks or s.weather.enabled:      # (task 0299: lightning flashes also without a Weather & time step)
         from . import weather
-        warnings += weather.bake(scene, anim, wx_blocks, lambda t: frame_of(anim, t), ease, f_end)
+        warnings += weather.bake(scene, anim, wx_blocks, lambda t: frame_of(anim, t), f_end)
     if vw_blocks or len(s.vessel_work.thrusters):
         from . import vessel_work            # task 0154: the propellers turn, the channels follow the steps
-        warnings += vessel_work.bake(scene, anim, vw_blocks, lambda t: frame_of(anim, t), ease, jkeys, jstate,
+        warnings += vessel_work.bake(scene, anim, vw_blocks, lambda t: frame_of(anim, t), jkeys, jstate,
                                      f_end, fps)
 
     if last_key > f_end + 1e-6:             # a program step ran a little longer than worked out first
@@ -2667,6 +2828,9 @@ def _bake(scene, anim) -> dict:
                         f"to frame {f_end}")
         scene.frame_end = f_end
         seconds = (f_end - 1) / fps
+
+    from . import transporter                  # task 0889c: beds, arms, wheels and loads, from where the steps drive them
+    transporter.bake(k, f_end)
 
     # ---- write keys ----------------------------------------------------------
     want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)
@@ -2752,6 +2916,10 @@ def _bake(scene, anim) -> dict:
     from . import vessel_sail
     warnings += vessel_sail.bake(scene)
 
+    # ---- the winches of cranes at sea (task 0858d): on the ship's real motion, before the loads that swing on them ------
+    from . import winch_sea
+    warnings += winch_sea.bake(scene, f_end)
+
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
     from . import swing
     warnings += swing.bake(scene, f_end)
@@ -2793,6 +2961,7 @@ def _bake(scene, anim) -> dict:
             scene.camera = cam
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
+        winch_sea.again(scene, f_end)
         swing.again(scene, f_end)
         floaters.again(scene, f_end)
 
@@ -2816,6 +2985,8 @@ def _bake(scene, anim) -> dict:
     warnings += people.bake(scene, anim)           # people walk and act (task 0157): keys per frame
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
+    from . import wading_machine
+    warnings += wading_machine.bake(scene)         # task 0874: how wet the parts of a machine in the sea are
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
     _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
@@ -2851,9 +3022,15 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
     #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
+    from . import floor_ways
+    floor_ways.after_build(scene)         # task 0866c: the ocean floor is free where parts and cables go in this film
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
+    from . import soil
+    warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
+    from . import ground_cut
+    warnings += ground_cut.after_build(scene)  # task 0869b: the look into the ground: its slot as deep as this movement digs
     return {"frames": f_end, "seconds": seconds, "warnings": warnings, "notes": notes}
 
 
@@ -2867,14 +3044,62 @@ def _last_key(scene) -> float:
     return last
 
 
+ROOM = 0.25                        # task 0856b: this much more than the film shows after it: a place "after the last step"
+_GROWING = [False]                 # a click that adds a step: its Build never zooms the time line in
+_FITTED: dict = {}                 # time line (area) -> what the app last showed there: (scene, animation, width, x0, x1)
+
+
+@contextlib.contextmanager
+def growing():
+    """Builds in here may only zoom the time line out (the place for the next step must not go away under the mouse)."""
+    was, _GROWING[0] = _GROWING[0], True
+    try:
+        yield
+    finally:
+        _GROWING[0] = was
+
+
+def view_wanted(shown: tuple, first: int, last: int, grow: bool, fps: int) -> tuple | None:
+    """The frames (from, to) a time line that shows the frames ``shown`` should show for a film ``first`` … ``last``, or
+    None: leave it. ``grow``: only when the film with some room after it does not fit."""
+    end = last + max((last - first) * ROOM, fps)               # (at least a second: a short film too)
+    if grow and shown[0] <= first and shown[1] >= last + 0.5 * (end - last):
+        return None
+    return first, int(math.ceil(end))
+
+
+def _shown(region) -> tuple:
+    v = region.view2d
+    return v.region_to_view(0, 0)[0], v.region_to_view(region.width, 0)[0]
+
+
+def _by_user(area, region, scene) -> bool:
+    """Did the user zoom or scroll this time line since the app last fitted it to this animation?"""
+    was = _FITTED.get(area.as_pointer())
+    if was is None or was[:3] != (scene.name, scene.fresing.anim_baked, region.width):
+        return False                                           # (another film, or the window got another size)
+    now, px = _shown(region), (was[4] - was[3]) / max(1, region.width)
+    return abs(now[0] - was[3]) > 2 * px or abs(now[1] - was[4]) > 2 * px
+
+
+@bpy.app.handlers.persistent
+def _fitted_gone(*_args) -> None:
+    _FITTED.clear()                                            # (another project: an address may be another area's now)
+
+
 def fit_timeline(scene) -> None:
-    """Show the whole new animation in every timeline (bug hunt 0328 row 35: 526 frames, the timeline kept 0-250).
+    """Show the whole new animation in every timeline (bug hunt 0328 row 35: 526 frames, the timeline kept 0-250), with
+    about a quarter more after its end (task 0856b); a zoom the user chose after a Build of this animation stays, and a
+    Build again of the same film only zooms out (in when the film became much shorter).
     From a timer: the operator that built may still hold the window."""
     if bpy.app.background:
         return
+    grow = _GROWING[0]
 
     def run():
         try:
+            if _fitted_gone not in bpy.app.handlers.load_post:
+                bpy.app.handlers.load_post.append(_fitted_gone)
             wm = bpy.context.window_manager
             for win in wm.windows:
                 if win.scene != scene:
@@ -2883,15 +3108,32 @@ def fit_timeline(scene) -> None:
                     if area.type != "DOPESHEET_EDITOR" or getattr(area, "ui_type", "") != "TIMELINE":
                         continue
                     region = next((r for r in area.regions if r.type == "WINDOW"), None)
-                    if region is None:
+                    if region is None or _by_user(area, region, scene):
                         continue
-                    with bpy.context.temp_override(window=win, area=area, region=region):
-                        bpy.ops.action.view_all()
+                    shown, n = _shown(region), scene.frame_end - scene.frame_start
+                    again = area.as_pointer() in _FITTED and _FITTED[area.as_pointer()][:2] == (
+                        scene.name, scene.fresing.anim_baked) and n >= 0.25 * (shown[1] - shown[0])
+                    want = view_wanted(shown, scene.frame_start, scene.frame_end, grow or again, scene.render.fps)
+                    if want is not None:
+                        _show_frames(win, area, region, scene, want[1])
+                    _FITTED[area.as_pointer()] = (scene.name, scene.fresing.anim_baked, region.width, *_shown(region))
         except Exception as exc:  # noqa: BLE001 - a view, never worth an error
             print("Fresing Render: fit timeline:", exc)
         return None
 
     bpy.app.timers.register(run, first_interval=0.05)
+
+
+def _show_frames(win, area, region, scene, last: int) -> None:
+    """The time line from the film's start to frame ``last``. Blender only fits the view to the scene's own frames, so its
+    end stands there for that one call."""
+    end = scene.frame_end
+    try:
+        scene.frame_end = last
+        with bpy.context.temp_override(window=win, area=area, region=region):
+            bpy.ops.action.view_all()
+    finally:
+        scene.frame_end = end
 
 
 def _past_limits(scene, jkeys: dict, f_end: int) -> list[str]:

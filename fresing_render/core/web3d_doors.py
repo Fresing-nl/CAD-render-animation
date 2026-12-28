@@ -19,8 +19,11 @@ import numpy as np
 from . import workshop_doors as D
 
 ATTRIBUTE = "_FR_DOOR"               # per point: (w across, m up from the sill when shut, the panel's lower edge s0)
-# "fall": an overhead crane's hoist rope – its lower ends (s0 = 1) go down with the hoist joint (a shape key in the app)
-KEYS = {"fall": ("short",), "roll": ("guide", "core", "layer", "axle_y", "axle_z"), "panels": ("rise", "radius", "pitch")}
+# "fall": an overhead crane's hoist rope – its lower ends (s0 = 1) go down with the hoist joint, and lean with it when the
+# load swings (task 0803c: ``lean``)
+# "feed": a crane's trailing cable and its carriers (task 0831a) – every point as drawn at the frame shown, moved ``t`` (the
+# attribute's first number) of the joint's way along; the second: how far down its loop it hangs (0 at a carrier, 1 lowest)
+KEYS = {"feed": ("n", "long", "cable", "sag"), "fall": ("short",), "roll": ("guide", "core", "layer", "axle_y", "axle_z"), "panels": ("rise", "radius", "pitch")}
 
 
 def rest_points(kind: str, co: np.ndarray, s0: np.ndarray | None) -> np.ndarray:
@@ -57,9 +60,30 @@ def places(kind: str, rest: np.ndarray, lift: float, n: dict) -> np.ndarray:
     return out
 
 
+def sag(spec: dict, lift: float) -> float:
+    """How deep the loops of a trailing cable hang (``workshop_crane_light.feed_points``) with its joint at ``lift``."""
+    w = (spec["long"] + lift) / spec["n"]
+    return spec["sag"] * math.sqrt(max(spec["cable"] ** 2 - w * w, 0.0))
+
+
 def lift_of(spec: dict, at) -> float:
     """How far the door is open with its ``lift`` node at ``at`` (the file's coordinates)."""
     return spec["lift"] + float(np.dot(np.subtract(at, spec["p0"]), spec["ax"]))
+
+
+def _turn(q) -> np.ndarray:
+    """The 3 x 3 matrix of a quaternion (w, x, y, z)."""
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+                     [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                     [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+
+
+def lean(spec: dict, rope, joint) -> np.ndarray:
+    """The turn (3 x 3, in the rope's own coordinates) by which the hook leans: what the joint's node has turned on the
+    rope's since it hung straight. ``rope`` / ``joint``: their 4 x 4 places now."""
+    a, b = (np.asarray(m, np.float64)[:3, :3] for m in (rope, joint))
+    return (a / np.linalg.norm(a, axis=0)).T @ (b / np.linalg.norm(b, axis=0)) @ _turn(spec["q"]).T
 
 
 def page_points(doc: dict, binary: bytes, node: int, matrices: dict, k: int = 0) -> np.ndarray:
@@ -75,6 +99,21 @@ def page_points(doc: dict, binary: bytes, node: int, matrices: dict, k: int = 0)
     a = doc["meshes"][holder["mesh"]]["primitives"][k]["attributes"]
     pos = w3.accessor_array(doc, binary, a["POSITION"]).astype(np.float64) * scale + off
     rest = w3.accessor_array(doc, binary, a[ATTRIBUTE])
-    pos[:, 1:] = places(spec["k"], rest, lift_of(spec, np.asarray(matrices[spec["node"]])[:3, 3]), spec)
     M = np.asarray(matrices[node], np.float64)
+    if spec["k"] == "feed":
+        way = np.asarray(spec["way"])
+        at = (np.linalg.inv(M) @ np.asarray(matrices[spec["node"]])[:, 3])[:3]
+        lift = spec["lift"] + float((at - spec["p0"]) @ way)
+        pos = pos + way * (lift - spec["lift"]) * rest[:, :1]
+        if spec["n"]:
+            pos[:, 2] -= (sag(spec, lift) - sag(spec, spec["lift"])) * rest[:, 1]
+        return pos @ M[:3, :3].T + M[:3, 3]
+    lift = lift_of(spec, np.asarray(matrices[spec["node"]])[:3, 3])
+    if "q" in spec:                       # a rope that leans with its hook: as long as it is, about its top
+        Q, dn, piv = lean(spec, M, matrices[spec["node"]]), np.asarray(spec["dn"]), np.asarray(spec["piv"])
+        lift = (lift + spec["top"]) / float(Q @ dn @ dn) - spec["top"]
+    pos[:, 1:] = places(spec["k"], rest, lift, spec)
+    if "q" in spec:
+        low = rest[:, 2] > 0.5
+        pos[low] = (pos[low] - piv) @ Q.T + piv
     return pos @ M[:3, :3].T + M[:3, 3]

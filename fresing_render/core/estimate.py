@@ -240,9 +240,28 @@ def test_line(message: str, frames: int, cards: int = 0) -> str:
     return text
 
 
-def test_progress(progress: float, left: float | None) -> str:
-    """"frame 1 of 2 – 3 min left" while the Time test renders (its two frames: the first at 5 %, the next at 50 %)."""
+_ROUGH = re.compile(r"Rough: (.+?) for (\d+) frames?")
+
+
+def rough_words(seconds: float, frames: int) -> str:
+    """Task 0852g: the first guess of a Time test, from a tiny picture: "Rough: about 17 min for 126 frames"."""
+    return f"Rough: about {duration_words(seconds)} for {frames} frames"
+
+
+def rough_of_test(message: str) -> str:
+    """"about 17 min" of a Time test that still renders ('' when it says no rough time)."""
+    m = _ROUGH.search(message or "")
+    return m.group(1) if m else ""
+
+
+def test_progress(progress: float, left: float | None, message: str = "") -> str:
+    """"frame 1 of 2 – 3 min left" while the Time test renders (its two frames: the first at 5 %, the next at 50 %).
+    Task 0852g: with the rough time in front once the tiny picture gave one: "rough: about 17 min for the video. Exact
+    time: frame 1 of 2 – 3 min left"."""
     text = f"frame {1 if progress < 50 else 2} of 2"
+    rough = rough_of_test(message)
+    if rough:
+        text = f"rough: {rough} for the video. Exact time: {text}"
     s = short(left) if left is not None else ""
     return f"{text} – {s} left" if s else text
 

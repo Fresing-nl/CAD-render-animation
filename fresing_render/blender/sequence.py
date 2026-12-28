@@ -433,7 +433,7 @@ def _bake_step(scene, b, f_start: int, k: Keys) -> None:
         moves = plan_now(b, sub, m.parts, rays, obstacles, m.carried(), scene)
         worlds = {o.name: o.matrix_world.copy() for o in m.parts}
         k.warnings.extend(blocked(b, m.parts, moves, rays, obstacles))
-    interp, ez = animation.EASING.get(b.easing, animation.EASING["SMOOTH"])
+    interp, ez = animation.keys_of_easing(b, animation.fps_of(k.anim))
     merge = k.merge
     by_name = {o.name: o for o in m.parts}
     frames = {}
@@ -500,7 +500,8 @@ def _value_at(keys: list, frame: int):
 def _share(b, mv, t: float) -> float:
     """How far out ``mv`` is at ``t`` s from the step's start: 0 = in place, 1 = out (eased as the step)."""
     from . import animation
-    p = animation.ease(b.easing, (t - mv.t0) / max(1e-9, mv.t1 - mv.t0))
+    span = max(1e-9, mv.t1 - mv.t0)
+    p = animation.ease_of(b, span)((t - mv.t0) / span)
     return 1.0 - p if b.seq_mode == "TOGETHER" else p
 
 
@@ -522,6 +523,7 @@ def _rider_keys(b, mv, moves: list, carriers: list, frames: dict, world: Matrix,
     ``d_start`` (put together, out already): where it is when the step starts. It starts there and blends to its
     line while it comes in, as the other parts do (task 0162), instead of jumping to the line's start."""
     from . import animation
+    fps = b.id_data.render.fps       # (Build sets it before the steps)
     by_name = {x.name: x for x in moves}
     carriers = carriers[:1]          # the nearest carrier's world motion is its own flight (it is kept so itself)
     want = set()
@@ -531,7 +533,7 @@ def _rider_keys(b, mv, moves: list, carriers: list, frames: dict, world: Matrix,
     def share_at(x, f):
         # measured between the part's own key frames, exactly as Blender eases a carrier between its two keys
         f0, f1 = frames[x.name]
-        p = animation.ease(b.easing, (f - f0) / max(1, f1 - f0))
+        p = animation.ease_of(b, (f1 - f0) / fps)((f - f0) / max(1, f1 - f0))
         return 1.0 - p if b.seq_mode == "TOGETHER" else p
 
     def offset_at(f):
@@ -553,7 +555,7 @@ def _rider_keys(b, mv, moves: list, carriers: list, frames: dict, world: Matrix,
         if fix.length == 0.0:
             return offset_at(f)
         p = min(max((f - g0) / max(1, g1 - g0), 0.0), 1.0)
-        return offset_at(f) + fix * (1.0 - animation.ease(b.easing, p))
+        return offset_at(f) + fix * (1.0 - animation.ease_of(b, (g1 - g0) / fps)(p))
     if b.seq_mode == "TOGETHER":
         merge(keys, f_start, _offset_delta(d_home, world, blended(f_start)), "CONSTANT")
     for f in sorted(want):

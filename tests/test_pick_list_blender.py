@@ -204,7 +204,7 @@ def test_the_ray_index_is_kept_over_a_pick_from_the_list(crane):
     """0553d's ``hover.own_selection``: the list's own pick leaves the boxes as they are; a move drops them."""
     o, d = a_deep_part_with_parts_behind(crane)
     hover.box_index(crane, dg(), build_now=True)
-    b0 = hover.stats()["builds"]
+    b0, m0 = hover.stats()["builds"], hover._B["moved"]
     for _k in range(6):
         assert pick_list.open_at(bpy.context, None, (300, 300), o, d)
         rows = pick_list._S["rows"]
@@ -215,14 +215,14 @@ def test_the_ray_index_is_kept_over_a_pick_from_the_list(crane):
         bpy.context.view_layer.update()                           # Blender's update after the selection change
     assert pick_list.open_at(bpy.context, None, (300, 300), o, d)
     pick_list.close()
-    assert hover.stats()["builds"] == b0, "no new boxes after the list's own picks"
+    assert (hover.stats()["builds"], hover._B["moved"]) == (b0, m0), "no new boxes after the list's own picks"
     assert pick_list.TIMES[-1]["index_built"] == 0
     part = by_name(pick_list._S["part"])
     part.location.x += 0.01
     bpy.context.view_layer.update()
     pick_list.open_at(bpy.context, None, (300, 300), o, d)
     pick_list.close()
-    assert hover.stats()["builds"] == b0 + 1, "a move makes the boxes again"
+    assert (hover.stats()["builds"], hover._B["moved"]) == (b0, m0 + 1), "a move places the moved part's box again (0875b)"
 
 
 def test_hovering_a_row_shows_its_parts_and_the_top_row_nothing(crane):
