@@ -29,7 +29,7 @@
 
 # 0893a – Doors and other things set where you want them
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883g's green run
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, on the merge train
 **Starts from:** `claude/wonderful-davinci-0nd340` (0883g) · **Area:** new `core/vehicles/body_places.py`; additions to `truck_frame.py`, `truck_space.py`; `bodies/_closed.py`, `box.py`, `reefer.py`, `furniture.py`; tests; `tasks/0893/PLACES-API.md` (**early on `main`, `[skip ci]`**)
 
 Today a side door is "none, left, right, both", at one fixed place.
@@ -42,6 +42,47 @@ Today a side door is "none, left, right, both", at one fixed place.
 
 **Independent tester (yes, saved projects are touched):** 5,000 random walls: nothing in one another or outside the wall, each refusal a sentence, older texts give the same body.
 **Pictures for his OK:** one box with one, two and four side doors at different places; a sliding door; windows and a hatch; the same truck left and right; "All options".
+
+## Report 0893a (25 Dec 2026)
+
+**There now.** A box, refrigerated and furniture body takes up to 16 things in its walls and roof: 12 sorts, each with its own wall, place, width, height, height above the floor, hinge side and 0 – 100 % open.
+`spec.Several` with choices per thing carries it (`body_places`); no new sort of choice. What is not said is worked out. The quick choices of before (`body_side_door` …) still work and give the same truck.
+- **Ask and do** (`body_places.Board`, `V.board(sp)`): free stretches, add, move, resize, take out, spread evenly, the same on the other side, one whole side as the other. For the page: outline, marks, "+" places, hit, drag on 5 cm.
+- **Makes way:** posts, ribs, rails, rivets, scuff plates, tape, the sticker. **Kept free:** corner posts, cab, cooling unit, a tail lift that stands against the rear, wheels. Steps come by themselves: two treads, one above a tank or side guard, none above a wheel.
+- **Changed later** (shorter body, tail lift …): a thing in the way moves to the nearest free place, else it goes, each with a sentence.
+- **Also:** closed rear wall, number of posts, rear frame in three metals, a roof that lets light in, lashing rails and points, kick plate, lamps inside (they go on with the cab light), partition (closed, with a door), second floor (half, whole).
+- **Note:** `tasks/0893/PLACES-API.md`, on `main` since 25 Dec, with the table of all 17 bodies. Sizes: `tasks/0893/REF-places.md` (read through search extracts; door, step and inside sizes are estimates).
+- **The page for his OK:** `tasks/0893_page/a/index.html`, 11 points, 91 pictures, every option of the three bodies. **His OK on all options, 28 Dec**; more detail is 0893d. (The pictures were made before 0915: with the first cabs and without the tape's corners.)
+- **Buttons after all:** the vehicle window (0836g) landed first and draws `body_places` by itself: choose a truck, open Body, **Add…** beside **Doors and windows**. Each setting of a door has a row of its own.
+
+**A fault of 0883g put right:** the side doors turned **inwards** through the wall when open. They swing out now; only trucks with an open side door look different.
+
+**Tested and measured** (4-core web machine).
+- `tests/test_body_places.py` (42) and the independent `tests/test_body_places_break.py` (116).
+- 168 bodies of the old quick choices, as numbers from 0883g's code: all the same (`tests/data/truck_bodies_quick.json`).
+- Triangles with 16 things: within 80,000 / 9,000 / 900. Working out a wall takes about 0.2 ms, one mouse step 0.14 ms, a change of the truck 1.6 ms.
+
+**Independent tester** (one subagent, did not write the code). 5,000 random walls held. It found 13 faults; all are fixed. The worst: two things in the way for the same reason, or "side doors open" with no door, reset the whole truck; many things at medium distance had their openings closed by the thinning; open leaves stood in one another; a quick choice took hand-set things away without a word.
+
+**Left open.**
+- Setting things with the mouse on a drawing of the wall (outline, drag, spread, the same on the other side): 0883m. In the window now: add, change, take out.
+- No tour stop and PC-check line of its own: the function list points at those of the vehicle window, which show no door. For 0883m or 0893d.
+- A truck looks different from 0883g in one more way: when a body is thinned, its wall sheets are left whole and other parts get lighter.
+- A second floor runs past a side door; a hatch can sit over a refrigerated body's evaporator. Both are allowed.
+- Changing the wheelbase can still turn a closed body into a tractor; what was set goes with it, now with a sentence.
+
+**Landing on 28 Dec** (merge of `main` 0.2.705, after 0915, 0883k, 0836g).
+- The reflecting tape has corners on `main` now: they make way for a door or window in the side; on a closed rear wall the tape is cut round what stands there (new test).
+- The bodies of the quick choices are compared with `main`'s now (`tests/data/truck_bodies_quick.json`): all 168 the same. "milk" lies in `looks/light_roof.py`.
+- Found by trying the vehicle window: after **Add… > Awning** every further change was refused, and "how far open" was lost. Mended, with a test through the page.
+
+**Runs:** `[full run]` 51845425663 on 25 Dec, green (one piece run again: its machine hung while fetching the code); on 28 Dec after the merge of `main` 52382549157, red in one piece: far off, the cloth of an awning that is out was left out as too thin (`test_truck_frame` found the empty part). Mended, with a test that opens every sort at every distance; a second `[full run]` 52386201259, green (one piece run again: its machine hung while fetching the code).
+
+**Queued with `--as-merged`:** `--queue` said that the merge of `main` (a66007f93) lost the file lists of 18 saved keys in `tests/data/compat/fields.json`. Nothing is lost: git's merge of
+that file hung for over 4 minutes (two merge bases), so `main`'s file was taken whole. Checked: it is `main`'s file to the letter, and the branch had no key, setting or file name there that
+`main` lacks. This task stores no new field. (Seen beside it, on `main` too: `fr_vehicle_part` still names `ground_drag.py`, which no longer uses it; the next `--record` takes it out.)
+
+**Model and effort:** Opus · High, right: the giving way and the shapes in five walls needed it.
 
 # 0893b – Closed bodies: the roof that opens, the car box, the race team, more kinds
 
@@ -87,4 +128,4 @@ The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-
 
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): merge it in when it is on `main`.
 
-- **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_0883g.json`. Better: add up `p.V[p.T]`, which no such change moves.
+- **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_quick.json`. Better: add up `p.V[p.T]`, which no such change moves.
