@@ -329,7 +329,7 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** built with the new cabs and vans, not queued: waits for the owner's look at the pictures · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, pictures approved by the owner (28 Dec), queued for the merge train · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
 1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
@@ -339,7 +339,7 @@ working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, 
 6. Every step one undo. Client view: look only.
 7. **For 0883m (25 Dec):** the page draws every field by its sort (choice, number, several at once), knows no type by name, and leaves room for groups; 0883m adds the truck groups and "Save as mine…" for every type.
 
-**Report** (28 Dec 2026; **not queued** – waits for the owner's look at the pictures in `tasks/0836/g/`)
+**Report** (28 Dec 2026; pictures in `tasks/0836/g/`, the owner's OK 28 Dec: "Looks good")
 
 **What there is now** – 5 Scene & Render > Vehicles:
 - **Add vehicle…** opens a window: the type, a picture of every design of that type, its choices, paint, dirt and lamps, a live picture,
@@ -384,6 +384,10 @@ the ground drag and X know vehicles; `clash_pool.Pool(master_helps=False)`; a ca
 
 **Left open:** the first time a new van or truck is **driven or coupled** (0884c), the app stands still while its moving parts are made: 40 – 80 s here, once per PC – the helper programs should do that too; Shuffle of 500 beside 25,000 objects takes about a minute; Random on a van needs 10 s and more for each body this PC has not made yet; no entry in the picker (Assets window) – the button is in the side
 panel; the bays on the quay are 10 m deep, so there only short vehicles stand; no lesson (0836h).
+
+**For the lead – the owner's wish, 28 Dec, not built:** "when placing from the menu a user should be able to select to keep the menu open that way a user can quickly place multiple vehicle without needing to
+reopen the menu constantly, this is also for other menus that a user use to place items from." Suggested as a task of its own, as it touches several windows: a tick "Keep open" on every window things are placed
+from (this page, the parts library, the Assets window …), one way of working for all; the choice is remembered; Esc ends the placing, each thing placed is one undo step.
 
 Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
 
