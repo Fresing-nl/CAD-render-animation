@@ -26,7 +26,6 @@ def quay(scene):
     me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
     m = bpy.data.materials.new("Quay concrete")
     m.diffuse_color = (0.42, 0.42, 0.40, 1.0)
-    m.use_nodes = True
     n = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
     n.inputs["Base Color"].default_value, n.inputs["Roughness"].default_value = (0.32, 0.32, 0.30, 1.0), 0.85
     me.materials.append(m)
