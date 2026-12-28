@@ -66,7 +66,7 @@ the new tests: they fail there and pass now. All numbers below: the 4-core web m
 typed as it reads: 39° off -> 0.08°; without shackles): 16 of 16, 46 s. The older tests of sets with only lift points or only slings round
 a part pass unchanged.
 
-**Runs:** one `[full run]` (52377141322 on `ee51c5749`), still running when this was pushed.
+**Runs:** one `[full run]` (52377141322 on `ee51c5749`): green at the first try, 15.5 min. No lane runs, no re-runs.
 
 **For the lead**
 - `lifting_rig.py`: besides `_point_row` one line in `result()` (it reads the older rows). For 0852m: `Mixed.levels` is the exact length to put
