@@ -85,7 +85,7 @@ def test_no_sleeper_lies_in_another():
             P.append(s.xy)
             H.append(s.h)
             E.append(s.half)
-        for tid, m in q.ties.items():
+        for tid, m in [*q.ties.items(), *((k, v) for k, vs in q.bare.items() for v in vs)]:
             t = w.tracks[tid]
             p, tan, _k = t.line.at(m)
             P.append(p)

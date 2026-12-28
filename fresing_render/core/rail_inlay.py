@@ -344,8 +344,7 @@ class Inlay:
                     if steep and tid != g["track"].id and h.id == g["track"].id:      # a square crossing: the second track's sleepers give way
                         gone[idx] |= (np.abs(o) < 0.5 * h.laid.sleeper.long + 0.16) & (np.asarray(past) < 0.01)
             bare &= ~gone
-            keep = m[~gone]
-            self.ties[tid] = keep
+            self.ties[tid] = m[~gone & ~bare]             # (the bare ones are laid by themselves: never both)
             if bare.any():
                 self.bare.setdefault(tid, []).append(m[bare])
             if bare.any() or len(on_m) or gone.any():
@@ -565,7 +564,8 @@ class Inlay:
         U, V = U.ravel(), V.ravel()
         fi, fj = U / GRID, V / GRID
         i, j = np.minimum(fi.astype(int), nu - 2), np.minimum(fj.astype(int), nv - 2)
-        good = live[i, j] & live[i + 1, j + 1] & live[i, j + 1] & live[i + 1, j]
+        # (its middle counts: whole squares only would leave a crack where plain track goes on)
+        good = live[np.minimum(np.round(fi).astype(int), nu - 1), np.minimum(np.round(fj).astype(int), nv - 1)]
         U, V = U[good], V[good]
 
         def ground(du_, dv_):
@@ -595,7 +595,7 @@ class Inlay:
         co = np.concatenate([G[np.ix_(iu, iv)], (H - 0.012)[np.ix_(iu, iv)][..., None]], -1)
         lv = live | (far <= 0)
         q = lv[np.ix_(iu, iv)]
-        f = q[:-1, :-1] & q[1:, :-1] & q[1:, 1:] & q[:-1, 1:]
+        f = q[:-1, :-1] | q[1:, :-1] | q[1:, 1:] | q[:-1, 1:]         # (reaches a little under the plain track's own)
         x, y = np.nonzero(f)
         n = len(iv)
         F = np.stack([x * n + y, (x + 1) * n + y, (x + 1) * n + y + 1, x * n + y + 1], 1)

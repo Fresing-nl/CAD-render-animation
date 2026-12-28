@@ -400,19 +400,23 @@ def _stop_block(r: RT.Rail, level: str) -> Shape:
 def _stop_sand(r: RT.Rail, level: str) -> Shape:
     """A heap of sand held by sleepers on end: old sidings and quays."""
     out = Shape()
-    n = 9 if level == "mid" else 31
-    x, y = np.linspace(0.25, 3.6, n), np.linspace(-1.75, 1.75, n)
-    X, Y = np.meshgrid(x, y, indexing="ij")
+    round_, up = (16, 5) if level == "mid" else (64, 20)
     rng = np.random.default_rng(47)
-    Z = 1.05 * np.clip((X - 0.25) / 1.15, 0, 1) ** 0.8 * np.clip((3.6 - X) / 1.6, 0, 1) ** 0.8 * np.clip((1.75 - np.abs(Y)) / 0.95, 0, 1) ** 0.8
-    Z = Z + 0.05 * sum(rng.normal() * np.sin(rng.uniform(1, 7) * X + rng.uniform(1, 7) * Y + 6 * rng.random()) for _ in range(5)) * (Z > 0.05)
-    edge = (X < 0.26) | (X > 3.59) | (np.abs(Y) > 1.74)
-    Z = np.where(edge, -0.30, Z) - r.height - 0.06          # its foot goes into the stones
-    foot = 1.0 + 0.05 * np.sin(5.1 * X + 1.0) * np.sin(3.7 * X)             # … and is no straight line
-    Y = Y * foot
-    i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing="ij")
-    a = (i * n + j).ravel()
-    out.add(np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([a, a + n, a + n + 1, a + 1], 1), "sand", True)
+    q = np.linspace(0.0, 2.0 * math.pi, round_, endpoint=False)
+    foot = 1.0 + sum(0.035 / k * np.sin(k * q + 6 * rng.random()) for k in (2, 3, 5, 8, 11))       # no two heaps, no circle
+    u = np.linspace(0.0, 1.0, up + 1)[1:, None]            # from the top to the foot, which goes into the stones
+    cx, cy = np.cos(q), np.sin(q)
+    X = 1.85 + u * foot * np.sign(cx) * np.abs(cx) ** 0.85 * np.where(cx < 0, 1.62, 1.95)
+    Y = u * foot * np.sign(cy) * np.abs(cy) ** 0.85 * 1.75
+    X = np.maximum(X, 0.30)                                # the sleepers hold it in front
+    Z = 1.16 * (1.0 - (u ** 1.6 + 0.02) ** 0.72) + 0.03 * u * (1 - u) * 4 * sum(np.sin(k * q + 6 * rng.random() + 3 * u) for k in (3, 7, 12))
+    Z = np.where(u > 0.999, -0.42, Z) - r.height - 0.05
+    V = np.concatenate([[[1.85, 0.0, 1.13 - r.height - 0.05]], np.stack([X, Y, Z], -1).reshape(-1, 3)])
+    k = np.arange(round_)
+    n = (k + 1) % round_
+    ring = (np.arange(up - 1)[:, None] * round_ + 1)
+    out.add(V, [[0, 1 + a, 1 + b] for a, b in zip(k.tolist(), n.tolist())] +
+            np.stack([ring + k, ring + round_ + k, ring + round_ + n, ring + n], -1).reshape(-1, 4).tolist(), "sand", True)
     for k in range(3):                                     # sleepers lie in front of it
         out.add(*_box(0.10, 0.34, -1.30, 1.30, -r.height + 0.155 * k - 0.05, -r.height + 0.155 * k + 0.10, 0.01), "timber")
     for sg in (1, -1):

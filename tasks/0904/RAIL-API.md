@@ -111,7 +111,7 @@ painted, plants kept off; again after a change – only the changed tracks' boxe
 near the camera is 0904b's. `rail_make.lift(laid)` = from the ground to the rails' top. `rail_bed.take_out(terrain)`. Settings:
 `sink` how much lower the ballast is made (room for its own mesh), `fill` / `cut` the slopes, `open` = ((track, from, to), …)
 metres that touch no ground (a bridge, a tunnel; where a track runs 5.5 m or more over another it opens by itself). The stamp
-comes after roads and rivers (order 36): **a level crossing needs a stamp of its own above it** (0904f). A turntable's pit is not made.
+comes after roads and rivers (order 36): **a level crossing needs a stamp of its own above it** (0904f). A turntable's pit is dug since 0904d (`rail_bed.tables`).
 
 ## Changed late (26 Dec 2026) – for a branch that started from 0904a's before that
 
@@ -122,6 +122,6 @@ get a wider bend than before, so that nobody is pushed aside at the track's spee
 
 ## Not there yet
 
-Gauntlet track, two gauges parting, expansion joints, moving frogs (`RT.LATER`); the gauge widened in tight bends; the long
+Two gauges parting (`RT.LATER`; gauntlet track, expansion joints and moving frogs came with 0904d: `POINTS-API.md`); the gauge widened in tight bends; the long
 sleepers of a crossover and a scissors crossing are each turnout's own, so in the middle some lie over each other: draw one of
 two nearer than 0.3 m. Two tracks do not move apart in tight bends (0.1 – 0.3 m really).
