@@ -15,7 +15,7 @@ from fresing_render.core.vehicles import machine_frame as F, modular as M      #
 # machine, size -> the front end, the rear end (x from the front axle or track wheel), the highest place, half the width over tyres or tracks (tasks/0891/REF-dumpers.md), metres
 DRAWN = {("dumper", "29"): (2.756, -7.502, None, 1.488), ("rigid_dumper", "60"): (3.316, -7.386, 4.44, None), ("track_dumper_cab_10t", "10"): (1.472, -4.481, 3.036, 1.45), ("track_dumper", "1.2"): (.33, -1.505, None, .43)}
 # for the owner's page: wheelbase, width over the tyres, height of the driver's place, metres
-REAL = {("site_dumper_dual", "6"): (2.485, 2.23, 2.945), ("site_dumper_dual", "9"): (2.70, 2.42, 2.945), ("track_dumper_cab_10t", "10"): (None, 2.90, 3.036)}
+REAL = {("rigid_dumper", "60"): (4.30, None, None), ("site_dumper_dual", "6"): (2.485, 2.23, 2.945), ("site_dumper_dual", "9"): (2.70, 2.42, 2.945), ("track_dumper_cab_10t", "10"): (None, 2.90, 3.036)}
 MOVES = {"dumper": {"tip"}, "rigid_dumper": {"tip"}, "site_dumper": {"tip"}, "site_dumper_dual": {"tip", "look"}, "track_dumper": {"tip"}, "track_dumper_turning": {"tip", "slew"}, "track_dumper_cab_10t": {"tip"}}
 TIPS = {"dumper": 74.0, "rigid_dumper": 48.0, "track_dumper_cab_10t": 62.0, "track_dumper_turning": 65.0, "track_dumper": 60.0, "site_dumper": 60.0, "site_dumper_dual": 60.0}
 SHARED = ("beacon", "ram_tube")                                  # on the shelf all machines share

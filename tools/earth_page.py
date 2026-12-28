@@ -131,7 +131,7 @@ def main(argv=None):
         if text.startswith("# 0891f"):
             what = re.search(r"The real (.+?) we looked at", text)[1]
             links += [(f"{what}: {t}", u, "") for t, u in re.findall(r"\[([^\]]+)\]\((https?://\S+?)\)", text)]
-    intro = (f"<p>The machines that dig, load and carry, each after a real one of its size. Colour, badge, name and face are ours. They are not in the app's list until you say yes.</p>"
+    intro = (f"<p>The machines that dig, load and carry, each after a real one of its size. Every body is new since you last looked, drawn after makers' drawings, tables and photographs; nine types are new. Colour, badge, name and face are ours. They are not in the app's list until you say yes.</p>"
              "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
     text = P.page("Digging and loading", intro, sections, links).replace('"0891b"', '"0891f"')
     with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as g:

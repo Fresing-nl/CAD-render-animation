@@ -69,6 +69,8 @@ def d_guard(v):
     b, (wide, h, high, *low) = Bench(v), v.sizes
     x, W = -.022, wide * .96
     b.add(post("LOAD GUARD", "black", [(x, -W / 2, h - .05), (x, -W / 2, high), (x, W / 2, high), (x, W / 2, h - .05)], .022, .05, (1, 0, 0), .004, .05))
+    if not low:                                                       # the rail that sits on the forks' shanks
+        b.add(rbox("LOAD GUARD", "black", (.018, W, .04), (x, 0, h - .03), .003, 1 if v.near else 0))
     for low in low:                                                   # down to the frame it stands on
         b.add(*(rbox("LOAD GUARD", "black", (.022, .05, h - .04 - low), (x, q * W / 2, (h - .04 + low) / 2), .003, 1) for q in BOTH), rbox("LOAD GUARD", "black", (.018, W, .04), (x, 0, h - .03), .003, 1))
     n = v.pick(7, 7, 3)

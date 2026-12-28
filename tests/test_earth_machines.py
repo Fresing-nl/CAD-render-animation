@@ -39,7 +39,7 @@ def posed(sp, share):
 
 def sizes(lay, parts) -> tuple:
     """Wheelbase, width over the tyres, height of the cab's roof, as drawn."""
-    tyres = [p.V for pc, m in parts for p in m.parts if pc.kind == "wheel" or p.name in ("TRACK", "TRACK LUG")]
+    tyres = [p.V for pc, m in parts for p in m.parts if pc.kind == "wheel" or p.name in ("TRACK", "TRACK LUG", "TRACK BAR", "TRACK SHOE")]
     return lay.wheelbase, 2 * max(abs(q[:, 1]).max() for q in tyres), max(p.V[:, 2].max() for pc, m in parts if pc.kind == "cab" for p in m.parts if "AERIAL" not in p.name)
 
 

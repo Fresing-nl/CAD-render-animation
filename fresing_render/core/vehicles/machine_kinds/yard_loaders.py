@@ -9,7 +9,7 @@ def y(wheelbase, width, top, rear, face, r, tw, ax, az, out):
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "face": face, "r1": r, "w1": tw, "r2": r, "w2": tw, "ax": ax, "az": az, "out": out}
 
 
-YARD = (Klass("1", "1.9 t", 1.9, y(1.20, 1.181, 2.10, -2.02, .62, .295, .22, -.33, 1.26, .45), 1), Klass("2", "2.3 t", 2.3, y(1.468, 1.044, 2.26, -2.55, .68, .35, .25, -.45, 1.42, .50), 4), Klass("3", "2.7 t", 2.7, y(1.453, 1.331, 2.38, -2.46, .80, .40, .31, -.44, 1.56, .55), 2))
+YARD = (Klass("1", "1.9 t", 1.9, y(1.20, 1.181, 2.10, -2.02, .70, .295, .22, -.33, 1.26, .45), 1), Klass("2", "2.3 t", 2.3, y(1.468, 1.044, 2.26, -2.55, .72, .35, .25, -.45, 1.42, .50), 4), Klass("3", "2.7 t", 2.7, y(1.453, 1.331, 2.38, -2.46, .88, .40, .31, -.40, 1.54, .55), 2))
 TELE = (Klass("5", "5 t", 5.0, y(2.189, 1.75, 2.45, -3.72, 1.40, .50, .38, -.60, 1.66, .75), 2), Klass("7", "7 t", 7.0, y(2.50, 2.29, 2.70, -4.25, 1.55, .60, .48, -.70, 1.90, .85), 3))
 TOOLS = ("bucket", "forks", "forks_move", "forks_turn", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "broom", "plough")
 
@@ -19,13 +19,13 @@ def plan(big):
         wb, W, r = g.wheelbase, g.width, g.r1
         k = r / .36
         under = .20 * k if not big else .22 * k
-        floor = max(2 * r - .06, .68) if not big else 2 * r - .20
+        floor = max(2 * r - .03, .68) if not big else 2 * r - .165
         waist = -wb / 2
         room = (1.22 * (wb / 1.468) ** .5, min(W - .06, 1.02)) if not big else (1.40, min(.62 * W, 1.20))
-        seat = (waist + (-.03 - max(0, .36 - r) if not big else -.06) - room[0] / 2, 0.0)
+        seat = (waist + (-.055 - max(0, .36 - r) if not big else -.06) - room[0] / 2, 0.0)
         back = seat[0] - room[0] / 2
         deck = floor + .50 if not big else floor + .50 * (g.top - floor)
-        mounts = {"back": Mount((g.rear + (.004 if not big else .02), 0.0, under + .30 * k), (-1, 0, 0), W * .16), "hood": Mount(((back + g.rear) / 2 + .04, 0.0, deck + .008), (0, 0, 1), W * .20)}
+        mounts = {"back": Mount((g.rear + (.004 if not big else .02), 0.0, under + .30 * k), (-1, 0, 0), W * .16), "hood": Mount(((back + g.rear) / 2 + .04, 0.0, deck + .002), (0, 0, 1), W * .20)}
         return Plan(g.rear, r + .04, under, floor, deck, seat, room, (g.ax, 0.0, g.az), .26 * k ** .5 if not big else .22 * k, g.face, waist=waist, mounts=mounts, exhaust=(back - .16, -.26 * W, deck + (.30 if big else .10)),
                     solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (back, seat[0] + room[0] / 2, room[1] / 2, floor, g.top, False)))
     return do

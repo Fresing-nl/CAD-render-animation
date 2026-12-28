@@ -16,14 +16,14 @@ ER, EA, BAR = .105, 61.0, .434                                        # the ear 
 C = (-.045, .125)                                                     # the cylinder's pin on the front frame
 FOOT = (-.085, -.250)                                                 # the lifting cylinder's pin there
 PUSH, DROP = {False: .62, True: .50}, {False: .045, True: .088}       # where along the arm it pushes and how far under the line of the pins (True: the arm that slides out)
-LOW, HIGH, DUMP, BACK = -56.0, {False: 54.0, True: 48.0}, -38.0, 30.0
+LOW, HIGH, DUMP, BACK = -56.0, {False: 54.0, True: 48.0}, -38.0, 28.0
 SPLIT = .665                                                          # the box ends here, the inner one's nose comes out
 
 
 def pin(v) -> tuple:
     """(x, z) of the bucket's pin as it drives, metres from there to the tool's x = 0."""
-    k = max(.5, min(1.0, v.tyre_r / .75))
-    out = .30 * k + back_of(v)
+    k = max(.57, min(1.0, v.tyre_r / .75))
+    out = .37 * k + back_of(v)
     return v.face - out, .30 * k + .05, out
 
 
@@ -32,7 +32,7 @@ def reach(v) -> tuple:
     x, _y, z = v.arm
     px, pz, _o = pin(v)
     L = math.hypot(px - x, z - pz)
-    return L, -min(-LOW, math.degrees(math.asin(min(.99, (z - max(.16, .33 * v.tyre_r)) / L)))), -math.degrees(math.asin((z - pz) / L))
+    return L, -min(-LOW, math.degrees(math.asin(min(.99, (z - max(.16, .33 * v.tyre_r)) / L)))), max(LOW, -math.degrees(math.asin((z - pz) / L)))
 
 
 def slides(v) -> float:

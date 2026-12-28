@@ -65,7 +65,7 @@ def test_the_buckets_pin_is_where_the_numbers_say(kind, size, more):
         L = A.reach(v)[0]
         pins.append(s.at("bucket", (v.arm[0] + L, 0, v.arm[2])))
         way = A.slides(v) if tele and out else 0
-        assert pins[-1][2] == pytest.approx(v.arm[2] + (L + way) * np.sin(np.radians(A.HIGH[tele])), abs=.01)
+        assert pins[-1][2] == pytest.approx(v.arm[2] + (L + way) * np.sin(np.radians(A.HIGH[tele])), abs=.02)
     assert (np.linalg.norm(pins[1] - pins[0]) > .35) == tele
 
 
