@@ -249,7 +249,7 @@ felt and drawn ground at tile borders; fine ground left behind empty after Fill 
 `ui_test_vehicle_road.py` (12 checks), tour set "On the terrain and along a road" (3 stops, 0 clashes), PC check `motion.vehicle_road`.
 No independent-check subagent ran (the brief names none).
 
-**Clip:** `tasks/0847/road_clip.mp4`, made by `make_road_clip.py`; the wheels are turned by the app itself (0847g).
+**Clip:** `0847d/clip.mp4` in the private repository `Fresing-nl/fresing-render-clips`, made by `make_road_clip.py`; the wheels are turned by the app itself (0847g).
 
 **Left open**
 - `test_terrain_save_breakers::test_real_undo_and_redo…` and `test_maker_water::test_real_undo_redo…` fail on this web machine, on `main` as well (same lines); see Runs for GitHub.
@@ -272,7 +272,8 @@ project too early (the safety copy of a newer project was not made). 2 (51695266
    vehicle sets (0836g) get it too. The speed bumps still reach over the strips.
    Tests: one strip on the left, one on the right, two, none; driving on the right and on the left; four road widths; and whole ways through a crossing. The app's roads
    have two strips or none; one strip is tested in the rule itself only. A drive along a road made before gets the new lane when its road changes or it is made again.
-2. **The car's rear was cut off in the yard:** the camera stands further back and aims at the middle of the car.
+2. **The car's rear was cut off in the yard:** the camera stands further back and aims at the middle of the car. The truck on the
+   muddy track touched the picture's edge the same way: mended too.
 
 Merging `main` (0869b had taken the name `ground_marks` for something else): the potholes and ruts are `terrain_marks` now, and the page's step is **10**, after Car parks.
 

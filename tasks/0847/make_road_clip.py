@@ -54,9 +54,9 @@ r.resolution_x, r.resolution_y, r.resolution_percentage = 640, 360, 100
 r.image_settings.file_format = "PNG"
 r.use_persistent_data = True
 a, z, step = (int(q) for q in (sys.argv[3:6] + [1, scene.frame_end, 1][len(sys.argv[3:6]):]))
-OFF = {"street": (1.0, -8.5, 1.9), "yard": (0.4, -8.8, 1.8), "track": (6.0, -12.0, 3.0)}[name]
+OFF = {"street": (1.0, -8.5, 1.9), "yard": (0.4, -8.8, 1.8), "track": (4.5, -13.0, 3.0)}[name]
 mid = Vector((0.0, 0.0, 0.0))
-if name == "yard":                                               # (the whole car in the picture: aimed at its middle, not at its origin)
+if name != "street":                                             # (the whole car in the picture: aimed at its middle, not at its origin)
     boxes = [root.matrix_world.inverted() @ (q.matrix_world @ Vector(c)) for q in root.children_recursive if q.type == "MESH" for c in q.bound_box]
     mid.x = 0.5 * (min(v.x for v in boxes) + max(v.x for v in boxes))
 for f in range(a, min(z, scene.frame_end) + 1, step):
