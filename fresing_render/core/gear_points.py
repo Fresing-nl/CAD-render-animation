@@ -114,11 +114,12 @@ def hitch_words(g, nid: str) -> str:
     return str((g.node(nid) or {}).get("hitch") or "choke") + (" across two padeyes" if LS.across(g, nid) else "")
 
 
-def refusal(g) -> str:
+def refusal(g, lookup=None) -> str:
     """Why a set with round-part ends cannot be put on ('' when it can): what W4 does not hang – two spreaders, some
-    ends under it and some not (``lifting_set.wrap_refusals``). Lift points beside them are fine since task 0656a."""
+    ends under it and some not (``lifting_set.wrap_refusals``). Lift points beside them are fine since task 0656a.
+    ``lookup``: the project's (``lifting_rig.lookup``) – without it a spreader kept in the project has no padeyes."""
     g = LS.as_graph(g)
-    return next(iter(LS.wrap_refusals(g)), "") if round_parts(g) else ""
+    return next(iter(LS.wrap_refusals(g, lookup=lookup)), "") if round_parts(g) else ""
 
 
 def numbered(g) -> list:
