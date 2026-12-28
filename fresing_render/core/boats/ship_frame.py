@@ -106,6 +106,7 @@ class Thing(Part):
     grow: str = ""
     holds: Optional[Callable] = None    # a crane may stand round it, on its house (task 0890e1): holds(v) -> (half the breadth of what goes up through the crane, half that house along and across, its height)
     rides: bool = False                 # a crane that stands only so: round what ``holds``; its choice ``end`` says which of them (aft, fore)
+    onward: bool = False                # a crane whose boom lies towards the bow; ``likes`` says how far along the deck it wants to stand
     role = "thing"
 
 

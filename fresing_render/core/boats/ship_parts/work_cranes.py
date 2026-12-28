@@ -326,6 +326,8 @@ def _hang(v, D) -> tuple:
     z = float((D["hinge"] + D["d"] * v.reach)[2]) + v.tall
     if v.hook == "tower":
         L, r = float(np.clip(.42 * v.reach, 14, 42)), float(np.clip(.022 * v.reach, 1.6, 3.6))
+    elif v.hook == "piece":
+        L, r = float(np.clip(.22 * v.reach, 12, 26)), float(np.clip(.036 * v.reach, 2.4, 4.4))
     else:
         L, r = 9.5 * min(1.3, .7 + .3 * D["k"]), 2.6
     return max(3.0, min(.40 * z, z - 25 - L)) if z > 40 else 3.0, L, r
@@ -341,6 +343,11 @@ def _hung(v, D, at, out, n):
         if not K.light():
             out += [PL.cyl("HUNG FLANGE", "steel", top - E([0, 0, L * t + .06]), top - E([0, 0, L * t - .06]), r * (.82 + .18 * t) + .06, m, n) for t in (.33, .66, 1.0)]
         eyes = [top + E([.85 * r * math.cos(t), .85 * r * math.sin(t), .5]) for t in (.785, 2.356, 3.927, 5.498)]
+    elif v.hook == "piece":
+        from .work_loads import transition
+        c = at - E([0, 0, 2.2 * r + L + 1])
+        out += [p.moved(t=c, node=n) for p in transition((0, 0, 0), r, L) if p.name not in ("TRANSITION STAND", "TRANSITION COVER")]
+        eyes = [c + E([.9 * r * math.cos(t), .9 * r * math.sin(t), L]) for t in (.785, 2.356, 3.927, 5.498)]
     else:
         from .work_loads import nacelle
         c = at - E([0, 0, 2.1 * r + 4])
@@ -451,11 +458,11 @@ def _mass(v):
 OWN = (Number("lift", "Lifts", 200, 6000, 50, "t", True, G), Number("reach", "Boom", 30, 180, 1, "m", True, G), Number("high", "Height of the tub", 2, 30, .5, "m", True, G), Number("rise", "Boom up", 0, 80, 1, "°", True, G),
        Number("turn", "Boom to port (to starboard: below 0)", -180, 180, 1, "°", True, G), Field("boom", "Boom", (Option("red_white", "Red and white"), Option("one", "In the crane's colour", .6)), True, G),
        Field("tub", "Tub", (Option("white", "White"), Option("crane", "In the crane's colour", .5), Option("hull", "In her side's colour", .4)), True, G),
-       Field("hook", "On the hook", (Option("none", "Nothing"), Option("tower", "Turbine tower", 0), Option("nacelle", "Turbine head", 0)), True, G))
+       Field("hook", "On the hook", (Option("none", "Nothing"), Option("tower", "Turbine tower", 0), Option("nacelle", "Turbine head", 0), Option("piece", "Yellow foundation piece", 0)), True, G))
 AUTO = {"lift": _lift, "reach": _reach, "high": _high, "rise": _rise, "turn": _turn}
 SIDES = Field("stand", "Stands", (Option("starboard", "Starboard side"), Option("port", "Port side")), True, G)
 LEG_CRANE = Thing("leg_crane", "Big crane round a leg", _crane, normal=2.6, close=1.5, where="crane", most=1, rides=True, ships=(70, 190), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2 * _ring(v), 2 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
                   needs=(("leg", "Big crane round a leg: she has no legs"),), mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(SIDES, Field("end", "Which leg", (Option("aft", "The hindmost"), Option("fore", "The foremost", 0)), True, G), *OWN), auto=AUTO)
-TUB_CRANE = Thing("tub_crane", "Big crane on its tub", _crane, normal=2.6, close=1.5, where="crane", most=2, ships=(70, 260), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2.3 * _ring(v), 2.3 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
+TUB_CRANE = Thing("tub_crane", "Big crane on its tub", _crane, normal=2.6, close=1.5, where="crane", onward=True, likes=.2, most=2, ships=(70, 260), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2.3 * _ring(v), 2.3 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
                   mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(_stand("starboard"), X, *OWN), auto=AUTO)
 MODULES = (LEG_CRANE, TUB_CRANE)

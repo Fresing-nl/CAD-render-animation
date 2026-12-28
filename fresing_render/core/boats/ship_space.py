@@ -559,7 +559,7 @@ class Layout:
                 m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3), inboard=round(.35 * self.beam, 2),
                                   **self.before(mine.get("x") or x0 + (x1 - x0) * .5 / len(same), self.areas["main"].z))
                 l, w, _h = m.size(v)
-                want = x if x is not None else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
+                want = x if x is not None else x0 + (x1 - x0) * ((same.index(n) + .5) / len(same) if not m.onward else m.likes)
                 trial = []
                 for q in [0] if x is not None else [s * j * self.length / 60 for j in range(60) for s in ((1, -1) if j else (1,))]:
                     at = want + q
@@ -567,6 +567,12 @@ class Layout:
                         continue
                     e = self.edge(at - l / 2, at + l / 2)
                     if w > 2 * e:
+                        continue
+                    if m.onward:                                       # how it lies goes by what it has before it from there
+                        m, v = self.thing(i, mine, gap=round(self.length, 2), side=side, tall=round(self.areas["main"].z, 3), inboard=round(e - w / 2, 2), **self.before(at, self.areas["main"].z))
+                        trial = [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), (1, 1))]]
+                        if self.free_for(trial[0]):
+                            break
                         continue
                     trial += [[(m, v, (round(at, 3), side * (e - w / 2 - .05), self.level(at - l / 2, at + l / 2)), t)] for t in ((-1, -1), (1, 1))]
             done = next((t for t in trial if self.free_for(t)), None)
