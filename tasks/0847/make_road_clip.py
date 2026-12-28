@@ -19,10 +19,9 @@ fresing_render.register()
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-from fresing_render.blender import animation, build, drive, drive_road, vehicle_ride, vehicle_rig, workspaces  # noqa: E402
+from fresing_render.blender import animation, build, drive_road, workspaces  # noqa: E402
 from fresing_render.blender.tour_sets import vehicle_road as T  # noqa: E402
 from fresing_render.blender.tour_sets.vehicle_ride import side_camera  # noqa: E402
-from fresing_render.core import vehicle_rig as V  # noqa: E402
 
 name, out = sys.argv[1], sys.argv[2]
 key = "truck" if name == "track" else "car"
@@ -38,16 +37,6 @@ bpy.context.view_layer.update()
 anim = T.set_up(scene, *((root, None) if key == "car" else (None, root)))[name]
 
 
-def rolls(k, sc, rig, ride, f0):
-    """The wheels turn as far as they go (task 0847g does it in the app)."""
-    js, n = vehicle_rig.joints_of(sc, rig), len(ride.pitch) - ride.tail
-    for i, s, d in V.stations(vehicle_rig.spec(rig)):
-        j = js[V.key(i, s, "roll")]
-        if j.name not in k.jkeys:
-            drive.joint_keys(k, j, "clip", f0, ride.rolled[V.key(i, s)][:n] / V.radius(d) * vehicle_rig.roll_sign(j))
-
-
-vehicle_ride.AFTER.append(rolls)
 print(animation.bake(scene, anim)["warnings"], T.check(scene, f"Test {key}", 0.03))
 
 
@@ -65,13 +54,18 @@ r.resolution_x, r.resolution_y, r.resolution_percentage = 640, 360, 100
 r.image_settings.file_format = "PNG"
 r.use_persistent_data = True
 a, z, step = (int(q) for q in (sys.argv[3:6] + [1, scene.frame_end, 1][len(sys.argv[3:6]):]))
-OFF = {"street": (1.0, -8.5, 1.9), "yard": (1.5, -7.5, 1.7), "track": (6.0, -12.0, 3.0)}[name]
+OFF = {"street": (1.0, -8.5, 1.9), "yard": (0.4, -8.8, 1.8), "track": (6.0, -12.0, 3.0)}[name]
+mid = Vector((0.0, 0.0, 0.0))
+if name == "yard":                                               # (the whole car in the picture: aimed at its middle, not at its origin)
+    boxes = [root.matrix_world.inverted() @ (q.matrix_world @ Vector(c)) for q in root.children_recursive if q.type == "MESH" for c in q.bound_box]
+    mid.x = 0.5 * (min(v.x for v in boxes) + max(v.x for v in boxes))
 for f in range(a, min(z, scene.frame_end) + 1, step):
     path = os.path.join(out, f"{f:04d}.png")
     if os.path.exists(path):
         continue
     scene.frame_set(f)
-    p = root.matrix_world.translation.copy()
+    p = root.matrix_world @ mid
+    p.z = root.matrix_world.translation.z
     eye = Vector((p.x + OFF[0], p.y + OFF[1], float(t.height(np.array([p.x + OFF[0]]), np.array([p.y + OFF[1]]))[0]) + OFF[2]))
     m = (Vector((p.x, p.y, p.z + 0.7)) - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     m.translation = eye

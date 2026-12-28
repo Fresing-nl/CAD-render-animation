@@ -56,13 +56,14 @@ class Tool:
         if self.t is None:
             raise ValueError("There is no terrain with roads in this project")
         self.name = DR.shown_name(ob)
+        self.wide = RD.wide_of(scene, ob)
         self.route = self.way = self.line = None
         if at is not None:
             self.begin(at)
 
     # -- what the clicks do (no mouse in them: tests, tour and the view call the same)
     def begin(self, at) -> None:
-        self.set(W.start_at(self.t, float(at[0]), float(at[1])))
+        self.set(dict(W.start_at(self.t, float(at[0]), float(at[1])), wide=self.wide))
 
     def set(self, route: dict) -> None:
         way = W.walk(self.t, route)

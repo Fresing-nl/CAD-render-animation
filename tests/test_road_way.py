@@ -120,3 +120,54 @@ def test_a_turn_keeps_clear_of_a_crossings_islands_and_kerbs():
     for e in W.walk(t, r).exits:
         xy = W.walk(t, dict(r, turns=[[e.road, e.dir]])).xy
         assert min(W._off(P, xy) for P, _h, _m in decks) > 0.5, e.words
+
+
+# ------------------------------------------------------------------ cycle lanes (the owner's clip, 28 Dec 2026: it drove on the red)
+
+@pytest.mark.parametrize("drive", ["right", "left"])
+@pytest.mark.parametrize("strips", [(0.0, 0.0), (1.75, 0.0), (0.0, 1.75), (1.75, 1.75)])
+@pytest.mark.parametrize("width", [6.0, 6.5, 7.5, 9.0])
+def test_the_lane_lies_between_the_cycle_strips(drive, strips, width):
+    lo, hi = -0.5 * width + strips[1], 0.5 * width - strips[0]                       # the grey part
+    a, b = (R.lane_middle(width, 2, lane, drive, strips, wide=1.9) for lane in (1, -1))
+    for o in (a, b):
+        assert lo - 1e-9 <= o - 0.95 and o + 0.95 <= hi + 1e-9
+    assert (a < b) == (drive == "right") and a + b == pytest.approx(lo + hi)
+    if strips == (0.0, 0.0):
+        assert abs(a) == pytest.approx(width / 4)
+
+
+@pytest.mark.parametrize("side", ["right", "left"])
+@pytest.mark.parametrize("cycle", [True, False])
+def test_the_whole_way_keeps_off_the_red(side, cycle):
+    t = T.Terrain.new(192, 192)
+    for rid, pts in (("A", ((-90., -31.), (-36., -33.), (90., -33.))), ("B", ((-39., -90.), (-36., -33.), (-39., -4.), (-43., 80.)))):
+        R.add(t, R.new("street", pts, id=rid, drive=side, cycle=cycle), cross=True)
+    roads = {r: t.stamp(r) for r in "AB"}
+    for d in (1, -1):
+        r0 = dict(W.start_at(t, -80.0 if d > 0 else 80.0, -33.0), wide=1.8)
+        r0["dir"] = d
+        for e in W.walk(t, r0).exits:
+            P, d0, d1 = W.points(W.walk(t, dict(r0, turns=[[e.road, e.dir]])))
+            cv = D.curve_of(D.drawn("car", P, start_dir=d0, end_dir=d1).pieces[0])
+            xy = cv.point(np.arange(0.0, cv.length, 0.25))
+            for rid, at in (("A", np.abs(xy[:, 0] + 37.0) > 16.0), ("B", np.abs(xy[:, 1] + 33.0) > 16.0)):      # beside the crossing
+                q, r = xy[at], roads[rid]
+                _s, o, _a, near = r.locate(q[:, 0], q[:, 1])
+                o = o[near & (np.abs(o) < r.half)]
+                if len(o):
+                    red = R.cycle_strips(r)[0]
+                    assert np.abs(o).max() + 0.9 <= r.half - red + W.TOL + 0.01, (rid, e.words)
+                    assert np.abs(o).min() > 0.3                                     # … and in its own half
+
+
+def test_a_wide_truck_beside_cycle_lanes_drives_near_the_middle():
+    r = R.new("street", ((-40., 0.), (40., 0.)), id="a", cycle=True)
+    assert 0.0 < abs(R.lane_offset(r, 1, 2.5)) < abs(R.lane_offset(r, 1, 1.8))
+    assert R.lane_offset(r, 1, 4.0) == 0.0 and W.start_at(_one(r), 0.0, -1.0)["dir"] == 1
+
+
+def _one(r):
+    t = T.Terrain.new(96, 96)
+    R.add(t, r)
+    return t

@@ -249,7 +249,7 @@ felt and drawn ground at tile borders; fine ground left behind empty after Fill 
 `ui_test_vehicle_road.py` (12 checks), tour set "On the terrain and along a road" (3 stops, 0 clashes), PC check `motion.vehicle_road`.
 No independent-check subagent ran (the brief names none).
 
-**Clip:** `tasks/0847/road_clip.mp4`, made by `make_road_clip.py`. Its wheels are turned by that script: in the app that is **0847g**.
+**Clip:** `tasks/0847/road_clip.mp4`, made by `make_road_clip.py`; the wheels are turned by the app itself (0847g).
 
 **Left open**
 - `test_terrain_save_breakers::test_real_undo_and_redo…` and `test_maker_water::test_real_undo_redo…` fail on this web machine, on `main` as well (same lines); see Runs for GitHub.
@@ -262,6 +262,20 @@ of Build: `info["notes"]`, `k.notes`), a tour title too long, a guide file witho
 project too early (the safety copy of a newer project was not made). 2 (51695266814): with the fixes: green, every job.
 
 **Model and effort:** Opus · Medium – right.
+
+### Second lot (28 Dec 2026, after the second AI's look at the clip)
+
+1. **The car drove on the red cycle strip.** Cause: a road's lane was half of its whole width, with no thought for the cycle lanes on it. Now the lanes share the part
+   between the strips, and the drive knows how wide its vehicle is (`route["wide"]`): it moves towards the middle as far as it must to keep off the red. A street of
+   6.5 m with two strips has 3.0 m of grey: the test car fits, its left side then stands a little over the middle, as cars drive on such streets. A truck
+   too wide for the grey drives near the middle and still touches the red. One rule for everything that asks for a lane (`roads.lane_middle`), so the
+   vehicle sets (0836g) get it too. The speed bumps still reach over the strips.
+   Tests: one strip on the left, one on the right, two, none; driving on the right and on the left; four road widths; and whole ways through a crossing. The app's roads
+   have two strips or none; one strip is tested in the rule itself only. A drive along a road made before gets the new lane when its road changes or it is made again.
+2. **The car's rear was cut off in the yard:** the camera stands further back and aims at the middle of the car.
+
+Merging `main` (0869b had taken the name `ground_marks` for something else): the potholes and ruts are `terrain_marks` now, and the page's step is **10**, after Car parks.
+
 
 ---
 

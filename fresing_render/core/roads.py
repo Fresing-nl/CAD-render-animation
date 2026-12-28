@@ -1858,23 +1858,44 @@ def hidden_faces(t: T.Terrain, rds, tx: int, ty: int) -> np.ndarray:
     return inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
 
 
-def lane_offset(road: Road, lane: int = 1) -> float:
+KEEP = 2.0                       # m: how wide a car with its mirrors is, for a lane beside a cycle lane
+
+
+def cycle_strips(road: Road) -> tuple:
+    """(left, right) of the drawn direction: how much of the carriageway is a red cycle lane there, m."""
+    from .road_look import CYCLE_W
+    w = CYCLE_W if road.cycle else 0.0
+    return w, w
+
+
+def lane_middle(width: float, lanes: int, lane: int, drive: str, strips=(0.0, 0.0), wide: float = KEEP) -> float:
+    """A lane's middle as an offset from the centre line (m, + = left of the drawn direction). Beside a cycle lane (``strips`` =
+    how wide it is on the left and on the right) the lanes share what is left of the road, and a vehicle ``wide`` metres wide keeps
+    off the red: it moves towards the middle, never beyond it."""
+    a, b = -0.5 * width + strips[1], 0.5 * width - strips[0]        # the grey part, from the right edge to the left one
+    mid = 0.5 * (a + b)
+    if lanes == 1:
+        return mid
+    side = (-1.0 if drive == "right" else 1.0) * (1.0 if lane > 0 else -1.0)          # the driven side of this lane
+    off = (abs(lane) - 0.5) * (b - a) / lanes
+    if any(strips):
+        off = min(off, max(0.5 * (b - a - wide), 0.0))
+    return mid + side * off
+
+
+def lane_offset(road: Road, lane: int = 1, wide: float = KEEP) -> float:
     """A lane's middle as an offset from the centre line (m, + = left of the drawn direction). Lane 1 is the first
     lane driven in the drawn direction, -1 the first the other way; the side comes from the road's ``drive``. A
-    one-lane road is driven down its middle both ways."""
+    one-lane road is driven down its middle both ways. A road's cycle lanes are no part of its lanes (``lane_middle``)."""
     if isinstance(lane, bool) or not isinstance(lane, int) or lane == 0:
         raise T.TerrainError("A lane is 1, 2 … in the drawn direction, or -1, -2 … the other way")
     if road.lanes == 1:
         if abs(lane) != 1:
             raise T.TerrainError("This road has one lane")
-        return 0.0
     per_side = max(road.lanes // 2, 1)
     if abs(lane) > per_side:
         raise T.TerrainError(f"This road has {per_side} lane{'s' if per_side > 1 else ''} each way")
-    lw = road.width / road.lanes
-    off = (abs(lane) - 0.5) * lw                                    # from the centre, towards the driven side
-    right = -1.0 if road.drive == "right" else 1.0                  # the driven side of the drawn direction
-    return off * right * (1.0 if lane > 0 else -1.0)
+    return lane_middle(road.width, road.lanes, lane, road.drive, cycle_strips(road), wide)
 
 
 def lane_line(road: Road, lane: int = 1) -> np.ndarray:

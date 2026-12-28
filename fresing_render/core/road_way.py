@@ -78,7 +78,7 @@ def start_at(t, x: float, y: float) -> dict:
     if got is None:
         raise ValueError("There is no road there: click on a road")
     r, s, o = got
-    d = 1 if o * R.lane_offset(r, 1) >= 0.0 else -1
+    d = 1 if r.lanes == 1 or (o <= 0.0) == (r.drive != "left") else -1
     P = r.place(np.array([s]), 0.0)[0]
     return {"road": r.id, "dir": d, "from": [round(float(P[0]), 3), round(float(P[1]), 3)], "turns": [], "to": None}
 
@@ -177,14 +177,14 @@ def _enter(t, ev: _Event, road, d: int, q, e: int) -> float:
 
 # ------------------------------------------------------------------------------------------------ the line
 
-def _lane(road, d: int, s0: float, s1: float) -> np.ndarray:
+def _lane(road, d: int, s0: float, s1: float, wide: float = R.KEEP) -> np.ndarray:
     n = max(int(math.ceil(abs(s1 - s0) / STEP)), 1)
-    return road.place(np.linspace(s0, s1, n + 1), R.lane_offset(road, d))
+    return road.place(np.linspace(s0, s1, n + 1), R.lane_offset(road, d, wide))
 
 
-def _pose(road, d: int, s: float) -> tuple:
+def _pose(road, d: int, s: float, wide: float = R.KEEP) -> tuple:
     """(place, unit direction) in the lane at a station."""
-    P = road.place(np.array([s]), R.lane_offset(road, d))[0]
+    P = road.place(np.array([s]), R.lane_offset(road, d, wide))[0]
     _xy, tg, _k = road.line().at(np.array([min(max(s, 0.0), road.line().length)]))
     return P, tg[0] / math.hypot(*tg[0]) * d
 
@@ -310,7 +310,8 @@ def _exits(t, ev: _Event, road, d: int) -> list:
 
 
 def walk(t, route: dict) -> Way:
-    """The route on the roads as they are now."""
+    """The route on the roads as they are now. ``route["wide"]`` = how wide the vehicle is (m): beside a cycle lane it keeps to the grey."""
+    wide = float(route.get("wide") or R.KEEP)
     road, d = _road(t, route["road"]), 1 if int(route["dir"]) >= 0 else -1
     s = _station(road, route["from"])
     parts = []
@@ -320,8 +321,8 @@ def walk(t, route: dict) -> Way:
         if ev is None:
             raise ValueError(f"From '{road.id}' there is no way into '{q.id}' any more")
         s1 = _enter(t, ev, road, d, q, e)
-        parts.append(_lane(road, d, s, ev.s))
-        (p0, h0), (p1, h1) = _pose(road, d, ev.s), _pose(q, e, s1)
+        parts.append(_lane(road, d, s, ev.s, wide))
+        (p0, h0), (p1, h1) = _pose(road, d, ev.s, wide), _pose(q, e, s1, wide)
         if ev.kind == "junction" and ev.what[0].kind == "roundabout":
             parts.append(_round(ev.what[0], p0, h0, p1, h1, road.drive != "left"))
         elif ev.kind == "junction":
@@ -343,9 +344,9 @@ def walk(t, route: dict) -> Way:
         if d * (sq - s) > 1.0 and d * (stop - sq) > -1.0:
             stop = sq
     if d * (stop - s) > 1e-6:
-        parts.append(_lane(road, d, s, stop))
+        parts.append(_lane(road, d, s, stop, wide))
     if not parts:
-        parts = [_lane(road, d, s, s)]
+        parts = [_lane(road, d, s, s, wide)]
     xy = np.concatenate(parts)
     keep = np.r_[True, np.sqrt((np.diff(xy, axis=0) ** 2).sum(1)) > 1e-4]
     xy = xy[keep]

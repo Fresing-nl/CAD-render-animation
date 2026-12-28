@@ -188,6 +188,27 @@ def test_a_speed_bump_lies_square_on_every_lane():
         RW.put_bumps(scene, (0.0, 40.0))
 
 
+def tyres_off_the_red(scene):
+    """Both straights of the street drive (28 Dec 2026: the car drove on the cycle strip): no tyre on the red, picture by picture."""
+    from fresing_render.blender import vehicle_ride as RD, vehicle_rig as VR
+    from fresing_render.core import roads as R, vehicle_rig as V
+    rig = VR.rigs(scene)[0]
+    ride, sp = RD.LAST[rig.uid][1], VR.spec(rig)
+    n, seen = len(ride.pitch) - ride.tail, set()
+    for _i, _s, d in V.stations(sp):
+        c = V.centre(d)
+        xy = (ride.place[:n] @ np.array([c[0], c[1], 0.0, 1.0]))[:, :2]
+        for r in MR.roads(scene):
+            s, o, _a, near = r.locate(xy[:, 0], xy[:, 1])
+            assert R.cycle_strips(r) == (1.75, 1.75)
+            far = np.min([np.abs(s - R._pin_s(r, int(k[0]))) for k in r.nodes], axis=0) > 16.0             # beside the crossing
+            o = np.abs(o[near & far & (np.abs(o) < r.half)])
+            if len(o):
+                seen.add(r.id)
+                assert o.max() + 0.12 <= r.half - 1.75, (r.id, float(o.max()))                            # (half a tyre: 0.1 m)
+    assert len(seen) == 2
+
+
 @pytest.mark.parametrize("key", ["car", "truck"])
 def test_the_site_every_wheel_stands_on_the_ground_as_it_is_drawn(key):
     scene, root = with_model("test_" + key)
@@ -199,6 +220,8 @@ def test_the_site_every_wheel_stands_on_the_ground_as_it_is_drawn(key):
         info = animation.bake(scene, a)
         assert not [w for w in info["warnings"] if "bends slow it" not in w]
         assert "wheels" in T.check(scene, "Test " + key, 0.02)
+        if name == "street":
+            tyres_off_the_red(scene)
         if name == "track":
             assert any("goes through water up to" in w for w in info["notes"]) and "mm of water" in T.check_ford(scene)
         n = len(bpy.data.objects)

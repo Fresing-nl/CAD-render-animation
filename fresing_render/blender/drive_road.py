@@ -86,12 +86,31 @@ def kind_of(scene, ob) -> tuple:
     return "truck", {2: "Truck, two axles", 3: "Truck, three axles"}.get(n, "Truck, four axles")
 
 
+def wide_of(scene, ob) -> float:
+    """How wide it is where it stands on the road, m: over its tyres and a little; a machine without wheels by its parts."""
+    from ..core import vehicle_rig as V
+    from . import logic
+    from . import vehicle_rig
+    rig = next((r for r in vehicle_rig.rigs(scene) if r.top == ob and vehicle_rig.is_made(r)), None)
+    if rig is not None:
+        at = [V.centre(d)[1] for _i, _s, d in V.stations(vehicle_rig.spec(rig))]
+        return round(float(np.ptp(at)) + 0.45, 2)                # (the tyres' own width, and mirrors)
+    M = np.linalg.inv(np.array(logic.world(ob), float))
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for q in [ob, *logic.descendants(ob)]:
+        if q.type == "MESH":
+            P = np.c_[np.array([tuple(c) for c in q.bound_box], float), np.ones(8)] @ (M @ np.array(logic.world(q), float)).T
+            lo, hi = np.minimum(lo, P[:, :3].min(0)), np.maximum(hi, P[:, :3].max(0))
+    return round(float(min((hi - lo)[:2])), 2) if np.isfinite(lo).all() else 0.0
+
+
 def add(scene, ob, route: dict):
     """A new drive for ``ob`` along the route. ValueError / RuntimeError in words when it cannot be."""
     from . import drive as DR
     t = terrain(scene)
     if t is None:
         raise ValueError("There is no terrain with roads in this project")
+    route = dict(route, wide=route.get("wide") or wide_of(scene, ob))
     P, _d0, _d1 = W.points(W.walk(t, route))
     z = float(t.height(P[:1, 0], P[:1, 1])[0])
     kind, preset = kind_of(scene, ob)
@@ -151,7 +170,7 @@ def put_bumps(scene, at) -> list:
     if got is None:
         raise ValueError("There is no road there: right click on a road")
     r, s, _o = got
-    lanes = [0.0] if r.lanes < 2 else [R.lane_offset(r, 1), -R.lane_offset(r, 1)]
+    lanes = [0.0] if r.lanes < 2 else [-0.5 * r.width / r.lanes, 0.5 * r.width / r.lanes]           # (over the cycle lanes too)
     _xy, tg, _k = r.line().at(np.array([s]))
     ahead = np.array([*tg[0], 0.0]) / np.hypot(*tg[0])
     left = np.array([-ahead[1], ahead[0], 0.0])

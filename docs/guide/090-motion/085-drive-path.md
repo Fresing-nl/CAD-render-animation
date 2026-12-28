@@ -59,7 +59,7 @@ A machine or a vehicle can follow a [road](#outdoor-roads) by itself, in its own
 
 1. Select the vehicle. Is it the only one on its wheels? Then nothing has to be selected.
 2. Right click on the road where it starts and pick **Drive along this road…**. Or press **Along a road…** in the panel and click the
-   road. Click in the lane it should drive in: that also says which way it goes. It keeps to the side that road's country drives on.
+   road. Click in the lane it should drive in: that also says which way it goes. It keeps to the side that road's country drives on, and off red cycle strips.
 3. The path runs ahead to the first crossing or roundabout. Every way out has a dot with its words, for example "left – Street 2".
    Click one, and the path goes on that way.
 4. Click on the path to make it stop there. **R** turns it round, **Backspace** takes the last choice back.
