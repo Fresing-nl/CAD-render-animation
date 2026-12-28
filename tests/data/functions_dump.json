@@ -6522,6 +6522,40 @@
 "short": "Jibs, gantries"
 },
 {
+"id": "scene.maker_small_cranes",
+"title": "Workshop: small cranes for a low room – light crane, single track, own frame, gantry on castors",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-small-cranes",
+"tour": [
+"maker_garage"
+],
+"pccheck": [
+"maker.small_cranes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a light crane to the room's size and rig it to move"
+],
+"headline": false,
+"short": "Garage cranes"
+},
+{
 "id": "scene.maker_presets",
 "title": "Workshop: ready-made halls round the machine, and your own saved workshops",
 "family": "scene",

@@ -149,6 +149,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall, crane in the way of a door | #maker-cranes |
 | swinging load, load swings, pendulum, sway, hook sways, swaying hook, rope leans, swing out | #load-swings |
 | jib crane, pillar crane, column crane, slewing crane, wall crane, swing arm crane, gantry crane, portal crane, goliath crane, semi-gantry, semi-portal crane, crane on rails on the floor, crane in the yard, move a crane by dragging | #maker-jibs |
+| garage crane, light crane, workstation crane, monorail, chain hoist, crane in a garage, small workshop crane, low ceiling, crane under the roof, portable gantry, mobile gantry, crane on castors, crane on wheels | #maker-small-cranes |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
 | random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |

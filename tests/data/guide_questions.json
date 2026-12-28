@@ -413,5 +413,7 @@
  ["back a trailer to a dock", ["trailer-back-in"]],
  ["how much room does the transport need", ["trailer-room"]],
  ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
- ["gantry crane in the yard", ["maker-jibs"]]
+ ["gantry crane in the yard", ["maker-jibs"]],
+ ["a crane for my garage", ["maker-small-cranes"]],
+ ["chain hoist on a track under the roof", ["maker-small-cranes"]]
 ]
