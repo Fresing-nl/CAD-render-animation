@@ -249,10 +249,36 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
+def _print_set_changes(folder: str) -> None:
+    """Task 0935: the made set once more, put in the place of itself – first with a file of it open, as a slicer holds it."""
+    import shutil
+
+    from ...core import print_set as S
+
+    def again():
+        new = S.fresh(folder)
+        shutil.copytree(folder, new, dirs_exist_ok=True)
+        return S.put(new, folder)
+
+    def whole(f):
+        got = S.read(f)
+        return got is not None and all(os.path.isfile(os.path.join(f, n)) for n in got["files"])
+    with open(os.path.join(folder, S.read(folder)["files"][0]), "rb"):
+        to, words = again()
+    _check(whole(folder) and whole(to), f"a set is not whole while a file is open: {words}")
+    if os.name == "nt":
+        _check(to != folder and "stays as it was" in words, f"a set with an open file was replaced: {words}")
+    to, words = again()
+    _check(to == folder and whole(to) and "in place of the last one" in words, f"the last set was not replaced: {words}")
+    left = [n for n in os.listdir(os.path.dirname(folder)) if n.startswith("~")]
+    _check(not left, f"left behind: {left}")
+
+
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
       what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
            "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
-           "thread, 3MF, STL and the picture sheet written", order=915)
+           "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
+           "file of it is open", order=915)
 def view_print_model(ctx):
     import bpy
 
@@ -284,6 +310,7 @@ def view_print_model(ctx):
     missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
     _check(not missing, f"not written: {missing}")
     _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
+    _print_set_changes(folder)
     return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
 
 

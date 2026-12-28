@@ -35,10 +35,11 @@ if __package__ in (None, ""):                                  # started as a pr
 from . import print_files as files                              # noqa: E402
 from . import print_joints as pj                                # noqa: E402
 from . import print_pieces as pp                                # noqa: E402
+from . import print_set                                         # noqa: E402
 from .print_solid import Rules, _mf, as_mesh, box_of, shape, union  # noqa: E402
 
 SCALES = (50, 100, 150, 200)
-JOB, MESHES, LIST = "job.json", "meshes.npz", "print.json"
+JOB, MESHES, LIST = "job.json", "meshes.npz", print_set.LIST
 
 
 # ---- printers ------------------------------------------------------------------------------------------------------
@@ -746,7 +747,8 @@ def work(job: dict, meshes: list, say=None) -> dict:
     notes = list(dict.fromkeys(notes))
     return {"settings": st, "pieces": pieces, "made": made, "joints": table, "notes": notes, "bought": bought,
             "beds": beds, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
-            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0}
+            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0,
+            "project": str(job.get("project") or "")}
 
 
 def _shared(m, add) -> float:
@@ -816,17 +818,24 @@ def _stand_words(stand, deep, st, notes, plate: bool, made=()) -> None:
 # ---- 6: the files --------------------------------------------------------------------------------------------------
 
 def write(res: dict, folder: str, say=None) -> dict:
-    """The files of ``work``'s result in ``folder``; each read back and checked. Returns the list for the app."""
+    """The files of ``work``'s result in ``folder``, in place of the set that is there – once the new one is whole
+    (``print_set``); stopped before that, the old one is untouched. Returns the list for the app, ``folder`` = where it is."""
+    new = print_set.fresh(folder)
+    try:
+        got = write_set(res, new, say)
+        to, words = print_set.put(new, folder, sound=not got["wrong"])
+    except BaseException:
+        print_set.drop(new)
+        raise
+    return {**got, "folder": to, "where": words}
+
+
+def write_set(res: dict, folder: str, say=None) -> dict:
+    """The files of ``work``'s result in the empty ``folder``; each read back and checked. The list comes last."""
     from . import print_plate, print_sheet
     say = say or (lambda share, text="": None)
     st = res["settings"]
     os.makedirs(os.path.join(folder, "STL"), exist_ok=True)
-    before = []
-    try:
-        with open(os.path.join(folder, LIST), encoding="utf-8") as fh:
-            before = [str(f) for f in json.load(fh).get("files", [])]
-    except (OSError, ValueError, AttributeError):
-        pass
     name = files.plain_name(st["name"])
     out, wrong, table = [], [], []
     by_bed: dict = {}
@@ -873,25 +882,24 @@ def write(res: dict, folder: str, say=None) -> dict:
         got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
         files.write_3mf(os.path.join(folder, "Gap test - print this first.3mf"), got, "Gap test")
         out.append("Gap test - print this first.3mf")
+        if len(files.read_3mf(os.path.join(folder, out[-1]))) != len(got):
+            wrong.append((out[-1], "3MF", "pieces are missing"))
     say(0.97, "Drawing the picture sheet")
     path = f"{name} - how to build it.pdf"
     print_sheet.write(os.path.join(folder, path), res, table)
     out.append(path)
+    with open(os.path.join(folder, path), "rb") as fh:
+        data = fh.read()
+    if not data.startswith(b"%PDF") or b"%%EOF" not in data[-64:]:
+        wrong.append((path, "PDF", "it is not whole"))
     listing = {"files": [f.replace(os.sep, "/") for f in out], "name": st["name"], "ratio": st["ratio"], "pieces": table,
                "joints": [{k: v for k, v in j.items() if k != "bought"} for j in res["joints"]],
                "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
                "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
-               "seconds": round(res["seconds"], 1)}
+               "seconds": round(res["seconds"], 1), "project": res.get("project", "")}
     with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
         json.dump(listing, fh, indent=1, default=float)
-    new = {f.lower() for f in listing["files"]}                  # (Windows: a name in other capitals is the same file)
-    for f in before:                                            # a piece of the last time that is no more
-        full = os.path.normpath(os.path.join(folder, f))
-        if f.lower() not in new and full.startswith(os.path.normpath(folder) + os.sep) and full.lower().endswith((".stl", ".3mf", ".pdf")):
-            try:
-                os.remove(full)
-            except OSError:
-                pass
+    print_set.settle(folder)
     return listing
 
 
@@ -925,7 +933,7 @@ def main(argv: list) -> int:
         job, meshes = load_job(argv[0])
         say = (lambda share, text="": tell({"share": round(float(share), 4), "text": text}))
         res = work(job, meshes, say)
-        got = write(res, argv[1], say)
+        got = write_set(res, argv[1], say)                       # an empty folder: the app puts it in its place
         tell({"done": got})
         return 0
     except ValueError as e:
@@ -933,6 +941,10 @@ def main(argv: list) -> int:
         return 2
     except MemoryError:
         tell({"error": "the computer's memory is full: choose a bigger scale number or fewer parts"})
+        return 2
+    except OSError as e:
+        from .picture_file import words
+        tell({"error": f"its files could not be written ({words(e)})"})
         return 2
     except Exception as e:                                      # noqa: BLE001 – told to the user in words, the rest to the log
         import traceback
