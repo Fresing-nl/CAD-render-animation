@@ -75,7 +75,8 @@ about 30 of them, and nobody asks to set them by hand. (Point 5, the user's own 
   what stands there (named).
 - The tour's two scenes: set down within 0 mm, always in the hook, the pallets 35 cm over the wall at the least, nothing passes through anything; PC-check line OK (23 s); Stop puts everything back.
 - Real app `tools/ui_test_truck_crane.py`: 14 of 14 (the clicks, a refusal, undo).
-- GitHub: RUNS
+- GitHub: two lane runs while building (a tour title one letter too long, a list to be written again, the guide's contents list) and two full runs. The first full run was red: 0856a had just landed and wants every step to say how long it gets on the
+  time line (put right, with a test); two real-app jobs hung on GitHub's side. The second, 52357146132, is **green**; one Windows piece was run again alone (Edge gave no answer in 45 s in `web3d.sail`, nothing of this task).
 
 **Subagents:** one, "independent crane solver tester" (did not write the code): random things and places, its own geometry checks, `tests/test_loader_crane_break.py`. It found: the hook grazing the boom's end when unfolding and at steep angles,
 memory running out for a lift to the same place, jumps at the start of a way and when folding, jerks at the way's corners, two sentences that contradicted themselves, a lively swing into a truck's side. In its last round: Fold refused after a lift
