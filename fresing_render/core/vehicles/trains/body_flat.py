@@ -55,10 +55,13 @@ def flat(v):
         s.put(M.slab("PLANK", "wood" if g.random() < .78 else "plywood", [(-w + .10, z - .02), (w - .10, z - .02), (w - .10, z + b), (-w + .10, z + a)], FRONT, x + .004, x + e - .004, 0))
         if v.close and i % 2:
             s.put([M.slab("PLANK NAIL", "castiron", rect(x + e * .5 - .010, y - .010, x + e * .5 + .010, y + .010, 0), TOP, z, z + .0045, 0) for y in (-.62, .62)])
-    for x in np.linspace(-L + .7, L - .7, max(4, round(2 * L / 1.35))):      # stiffeners on the beam, brackets out to the floor's edge
-        s.both(M.slab("SOLE BAR RIB", C, [(Y, under(x) + .012), (Y + .042, under(x) + .012), (Y + .042, top - .22), (w - .05, top - .10), (w - .05, top - .014), (Y, top - .014)], FRONT, x - .005, x + .005, 0))
+    got = plates(v, L, w, z, top, mid, free, under)
+    for x in np.linspace(-L + .7, L - .7, max(4, round(2 * L / 1.35))):      # stiffeners on the beam, brackets out to the floor's edge; none where a plate is
+        for k in (1, -1):
+            if not any(side == k and abs(x - c) < long / 2 + .02 for (side, _n), (c, long, _a, _b) in got.items()):
+                s.put(M.slab("SOLE BAR RIB", C, [(k * Y, under(x) + .012), (k * (Y + .042), under(x) + .012), (k * (Y + .042), top - .22), (k * (w - .05), top - .10), (k * (w - .05), top - .014), (k * Y, top - .014)], FRONT, x - .005, x + .005, 0))
     up(s, v, L, z, w, r, n)
-    letter(s, v, L, w, Y, z, top, mid, free, under)
+    letter(s, v, Y, got)
     return s.ready()
 
 
@@ -98,33 +101,37 @@ def up(s, v, L, z, w, r, n):
             s.both(tube("LASH RING", "tap_yellow", [(x + .30 + .045 * np.cos(t), w + .012, z - .20 + .045 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, v.pick(17, 9, 7))], .009, v.pick(6, 4, 3)))
 
 
-def letter(s, v, L, w, Y, z, top, mid, free, under):
-    """On the beam's web, between the stiffeners: number, name, tables; each on a plate that stands out as far as they do."""
-    y = Y + .048
-    levers = lambda k: [(mid + k * .9 - .22, mid + k * .9 + .56), (mid + k * (max(1.25, v.low / 2 - .85) - .35) - .26, mid + k * (max(1.25, v.low / 2 - .85) - .35) + .26)]                 # noqa: E731
-    pockets = [(x - .11, x + .11) for x in places(L)]
+def plates(v, L, w, z, top, mid, free, under):
+    """Where the plates with writing go on each side's beam: {(side, name): (middle, length, lower edge, upper edge)}. On a shallow beam between the stake pockets, under stakes that lie down."""
+    e = max(1.25, v.low / 2 - .85) - .35
+    pockets, got = [(x - .13, x + .13) for x in places(L)], {}
     for k in (1, -1):
-        way, taken = -k, levers(k)
-        fits = lambda want, long, high, down, clear=False: free_place(mid + way * want, long, top - down - high, taken + (pockets if clear else []), under, L)       # noqa: E731
-        for name, want, sizes in (("NUMBER PLATE", -.42 * free - .6, ((1.70, .30, .30), (1.50, .20, .26))), ("MARK PLATE", 1.7, ((1.10, .34, .28), (.80, .22, .26))), ("TABLE PLATE", .35, ((.92, .30, .30), (.92, .27, .26)))):
-            for long, high, down in sizes:
-                x = fits(want, long, high, down)
+        taken = [(mid + k * .9 - .22, mid + k * .9 + .56), (mid + k * e - .26, mid + k * e + .26)]
+        for name, want, sizes in (("NUMBER PLATE", -.42 * free - .6, ((1.70, .30, .30, 0), (1.50, .20, .26, 0), (1.25, .125, .160, 1), (.95, .125, .160, 1))), ("MARK PLATE", 1.7, ((1.10, .34, .28, 0), (.80, .22, .26, 0), (.60, .125, .160, 1))),
+                                  ("TABLE PLATE", .35, ((.92, .30, .30, 0), (.92, .28, .25, 0)))):
+            for long, high, down, shallow in sizes:
+                x = free_place(mid - k * want, long, top - down - high + .035 * shallow, taken + pockets * shallow, under, L)
                 if x is not None:
+                    taken.append((x - long / 2 - .06, x + long / 2 + .06))
+                    got[k, name] = (x, long, top - down - high, top - down)
                     break
-            else:
-                continue
-            taken.append((x - long / 2 - .06, x + long / 2 + .06))
-            z0 = top - down - high
-            s.put(M.slab(name, C, rect(x - long / 2, z0, x + long / 2, top - down, .01, 1), SIDE, *sorted((k * (Y + .03), k * y)), 0))
-            left = x + k * (long / 2 - .06)
-            if name == "MARK PLATE":
-                s.logo.append((k, x, z0 + high / 2, long - .1, high - .05, y + .002))
-            elif name == "TABLE PLATE":
-                G.load_table(s, k, left, z0 + .015, y, (39, 48, 57, 64))
-            else:
-                G.number(s, k, x, top - down - .09, y, high=min(.105, (long - .12) / 8.6), wide=long - .12)
-                if high > .25:
-                    G.write(s, k, left, z0 + .045, y, (0, 0, "RS" if v.stakes != "none" else "RNS", .065), (.42, .008, f"{v.length + 1.24:.2f} M", .046), (.96, .008, "24.0 T", .046))
+    return got
+
+
+def letter(s, v, Y, got):
+    """Number, name, tables on their plates."""
+    y = Y + .048
+    for (k, name), (x, long, z0, z1) in got.items():
+        s.put(M.slab(name, C, rect(x - long / 2, z0, x + long / 2, z1, .01, 1), SIDE, *sorted((k * (Y + .03), k * y)), 0))
+        left, high = x + k * (long / 2 - .06), z1 - z0
+        if name == "MARK PLATE":
+            s.logo.append((k, x, z0 + high / 2, long - .1, high - .03, y + .002))
+        elif name == "TABLE PLATE":
+            G.load_table(s, k, left, z0 + .010, y, (39, 48, 57, 64))
+        else:
+            G.number(s, k, x, z1 - (.09 if high > .15 else high / 2), y, high=min(.105 if high > .15 else .085, (long - .12) / 8.6), wide=long - .12)
+            if high > .25:
+                G.write(s, k, left, z0 + .045, y, (0, 0, "RS" if v.stakes != "none" else "RNS", .065), (.42, .008, f"{v.length + 1.24:.2f} M", .046), (.96, .008, "24.0 T", .046))
 
 
 MODULES = (

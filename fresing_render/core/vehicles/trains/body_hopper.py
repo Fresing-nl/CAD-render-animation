@@ -63,6 +63,8 @@ def tub(v):
         o = .055 if k < 0 else .02
         s.put(M.slab("BELT", C, rect(-L + .20 - o, belt + k, L - .20 + o, belt + k + .026, 0), SIDE, w - .16, w - .055 + o, r, seg=1), M.slab("BELT", C, rect(-L + .20 - o, belt + k, L - .20 + o, belt + k + .026, 0), SIDE, -w + .055 - o, -w + .16, r, seg=1),
               *[M.slab("BELT", C, rect(-w + .055 - o, belt + k, w - .055 + o, belt + k + .026, 0), FRONT, *sorted((e * (L - .20 + o), e * (L - .34)))) for e in (1, -1)])
+    s.both(M.slab("BELT BACK", C, rect(-L + .30, belt - .06, L - .30, belt + .14, 0), SIDE, w - .21, w - .20, 0))
+    s.put(*[M.slab("BELT BACK", C, rect(-w + .20, belt - .06, w - .20, belt + .14, 0), FRONT, *sorted((e * (L - .31), e * (L - .30))), 0) for e in (1, -1)])
     for x in np.linspace(-x0 + .1, x0 - .1, 11):
         s.both(M.slab("BELT RIB", C, [(w - .17, belt - .02), (w - .06, belt - .02), (w - .06, belt + .11), (w - .165, belt + .24)], FRONT, x - .005, x + .005, 0))
     # the joint of the two halves, a lid one looks in through beside it
@@ -158,7 +160,7 @@ def letter(s, v, L, w, z, t, belt):
         was = len(s.out)
         left = k * (L - .50)
         c = fold + .45 * (top - fold)
-        G.load_table(s, k, left, c + .22, 0, (37, 46, 54, 64))
+        G.load_table(s, k, left, min(c + .22, top - .30), 0, (37, 46, 54, 64))
         G.number(s, k, left - k * 1.62, c + .27, 0, high=.105, wide=1.35)
         G.write(s, k, left - k * .95, c + .06, 0, (0, 0, "FALNS" if belt > 2.2 else "FACCNS", .070), (.55, .01, f"{v.length + 1.24:.2f} M", .046))
         G.write(s, k, left, c - .02, 0, (0, .07, "24.5 T", .050), (.36, .07, "EMPTIES ITSELF", .040), (.36, 0, "BOTH SIDES", .040))
@@ -169,8 +171,8 @@ def letter(s, v, L, w, z, t, belt):
         R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
         ref = np.array([0, 0, c])
         for q in own:
-            s.out.append(q.moved(np.eye(3), -ref).moved(R, ref + [0, k * (at(c) + .004), 0]))
-        s.logo.append((k, -k * L * .47, c + .10, 1.25, .62, at(c) + .012))
+            s.out.append(q.moved(np.eye(3), -ref).moved(R, ref + [0, k * (at(c) + .001), 0]))
+        s.logo.append((k, -k * L * .47, c + .10, 1.25, .62, None))          # it lies on the leaning flap
 
 
 # --------------------------------------------------------------------------------------------- covered, for grain
@@ -183,7 +185,7 @@ def covered(v):
     mid, free = (v.front_x + v.rear_x) / 2, max(1.4, v.low - .3)
     bay = 2 * a / max(6, round(2 * a / 1.15))
     m = round(2 * a / bay)
-    dent = v.pick(.007, .007, 0) if v.used == "dents" else 0
+    dent = .007 if v.used == "dents" else 0
     s.boxes.append(((2 * a, 2 * w, h - knee), (0, 0, (h + knee) / 2)))
     # ---- walls between posts; at both ends the bottom slopes up over the bogies
     foot = lambda x: float(np.interp(abs(x), [0, free / 2, a], [z + .02, z + .02, z + .95]))                              # noqa: E731
@@ -193,7 +195,7 @@ def covered(v):
             if q - p < .02:
                 continue
             c, d = (q, p) if sgn > 0 else (p, q)
-            quad(s, v, "HOPPER WALL", (c, sgn * yw, foot(c)), (d, sgn * yw, foot(d)), (d, sgn * yw, eave), (c, sgn * yw, eave), dent if abs(p + q) > .3 * L else 0, 300 + i + 40 * sgn)
+            quad(s, v, "HOPPER WALL", (c, sgn * yw, foot(c)), (d, sgn * yw, foot(d)), (d, sgn * yw, eave), (c, sgn * yw, eave), 0, 300 + i + 40 * sgn)
         if v.near:
             for x in -a + bay * np.arange(m + 1):
                 s.put(M.slab("WALL POST", C, [(x - .055, sgn * yw), (x - .035, sgn * w), (x + .035, sgn * w), (x + .055, sgn * yw)], TOP, foot(x) - .02, eave, r, seg=1, both=False))
@@ -246,8 +248,8 @@ def covered(v):
     # ---- its lettering
     for k in (1, -1):
         i = 1 if L < 6 else 2
-        left = k * (a - bay * i) - k * .08
-        size = min(1.6, bay * 1 - .18)
+        left = k * (a - bay * i) - k * .14
+        size = min(1.6, bay - .28)
         y = yw + .002
         G.number(s, k, left - k * size / 2, z + 1.55, y, high=min(.105, size / 8.6), wide=size)
         G.write(s, k, left, z + 1.33, y, (0, .045, "TAGNPPS", .065), (0, -.045, f"{v.length + 1.24:.2f} M", .046), (.42, -.045, "20.0 T", .046))
@@ -284,8 +286,6 @@ def ends(s, v, L, a, w, z, h, eave, foot, r, n):
         for q in (foot(a) + .3, eave - .2):
             s.put(*[tube("LADDER STAY", "galv", [(k * a, y, q), (k * (a + .24), y, q)], .012, n) for y in (y0 - .2, y0 + .2)])
         s.put(tube("PLATFORM RAIL", "galv", [(k * (L - .05), k * .55, z), (k * (L - .05), k * .55, z + 1.0), (k * (L - .05), k * (w - .15), z + 1.0), (k * (L - .05), k * (w - .15), z)], .017, n), tube("PLATFORM RAIL", "galv", [(k * (L - .05), k * .55, z + .52), (k * (L - .05), k * (w - .15), z + .52)], .013, n))
-        for q in (1, -1):
-            s.put(*G.rope_hook(v, k * (L - .55), q, w - .06, z))
 
 
 MODULES = (

@@ -52,9 +52,13 @@ def pile(across, high, thick, seed):
 def logs(v):
     s = bench(v, "LOG KNOT")
     L, seed = v.long, round(v.long * 10)
-    rows = pile(2.40, v.tall, v.across, seed) if v.near else pile(2.40, v.tall, max(.5, v.across), seed)
+    thick = v.across if v.near else max(.45, v.across)
+    rows = pile(2.40, v.tall, thick, seed)
+    while len(rows) > v.pick(110, 80, 20):                               # a high pile of thin ones: thicker ones, as many as one can afford
+        thick *= 1.12
+        rows = pile(2.40, v.tall, thick, seed)
     g = np.random.default_rng([4, seed])
-    n = v.pick(14, 8, 5)
+    n = v.pick(14, 8, 4)
     t = np.linspace(0, 2 * np.pi, n, endpoint=False)
     for i, (y, z, r) in enumerate(rows):
         a, b = -L / 2 + g.uniform(0, .10), L / 2 - g.uniform(0, .10)
@@ -224,12 +228,14 @@ def machine(v):
     for cx, cy, a, b, top in lumps:
         d = np.minimum((a - np.abs(X - cx)) * L, (b - np.abs(Y - cy)) * w)
         Z = np.maximum(Z, top * soft(np.clip(d / .045 + 1.5, -30, 30)))
-    folds = .012 * np.sin(23 * X * L / 1.3 + 3 * Y + 4 * np.sin(2.1 * Y * w)) + .010 * np.sin(17 * Y * w / 1.2 + 5 * X)
+    wave = lambda q, seed: sum(a * np.sin(f * q + p) for a, f, p in zip((1, .8, .6, .5), np.random.default_rng([14, seed]).uniform((2.1, 4.3, 7.0, 11.0), (3.1, 5.9, 9.5, 15.0)), g.uniform(0, 6.3, 4))) / 2.2        # noqa: E731
+    fx, fy = wave(X * L, 1), wave(Y * w, 2)
+    folds = .020 * wave(X * L + .8 * Y * w, 3) + .012 * wave(Y * w - .5 * X * L, 4)
     lo = skid + .06
     Z = lo + (h - .03 - lo) * Z + (folds if v.near else 0) * (Z > .05)
     edge = np.minimum((1 - np.abs(X)) * L, (1 - np.abs(Y)) * w)
-    Z = np.where(edge < 1e-6, lo + .02 * np.sin(9 * X * L + 7 * Y * w), Z)
-    P = np.stack([X * L * (.985 + .015 * np.sin(14 * Y * w)), Y * w * (.985 + .015 * np.sin(15 * X * L)), np.clip(Z, lo - .02, h)], 2)
+    Z = np.where(edge < 1e-6, lo + .014 * wave(X * L + Y * w, 5), Z)
+    P = np.stack([X * (L - .028 + .026 * fy * np.abs(X) ** 6), Y * (w - .028 + .026 * fx * np.abs(Y) ** 6), np.clip(Z, lo - .02, h)], 2)
     i = (np.arange(n - 1)[:, None] * m + np.arange(m - 1)[None]).ravel()
     T = np.concatenate([np.stack([i, i + m, i + m + 1], 1), np.stack([i, i + m + 1, i + 1], 1)])
     s.put(M.part("SHEET", "tarp_grey", P.reshape(-1, 3), T, 50), M.slab("SHEET DARK", "black", rect(-L * .93, -w * .9, L * .93, w * .9, 0), TOP, skid, skid + .02, 0))
@@ -238,7 +244,6 @@ def machine(v):
             j = int(round((q + 1) / 2 * (n - 1)))
             line = [tuple(p) for p in P[j] + [0, 0, .012]]
             s.put(tube("LASHING", "strap", [(q * L, -w * 1.0, .05), *line, (q * L, w * 1.0, .05)], .012, v.pick(6, 4, 3), spline=0))
-        _ = g
     s.boxes.append(((2 * L * .9, 2 * w * .9, h * .8), (0, 0, h * .42)))
     return s.ready()
 
@@ -253,6 +258,6 @@ MODULES = (
          size=lambda v: (v.long, 2.6, pipe_high(v)), on="flat", full=20.0, most=90.0, gap=.4),
     Load("plates", "Steel plates", plates, version=2, weight=2, usual={"long": 8.0, "sheets": 6}, fields=(long(3.0, 18.0), Number("sheets", "How many", 1, 20, 1, "")), size=lambda v: (v.long, 2.55, plate_high(v) + .05), on="flat", full=30.0, most=90.0, gap=.3),
     Load("coil", "Steel coil", coil, version=2, weight=2, usual={"across": 1.6}, fields=(Number("across", "Coil across", .9, 2.1, .05),), size=lambda v: (v.across + .06, 1.35, .13 + v.across), on="coil", full=20.0, most=45.0, gap=.5),
-    Load("machine", "Heavy piece", machine, version=2, weight=1, usual={"long": 6.0, "across": 2.8, "tall": 2.6}, fields=(long(1.0, 16.0), Number("across", "Width", .5, 4.5, .05), Number("tall", "Height", .5, 4.2, .05)), size=lambda v: (v.long, v.across, v.tall), on="flat",
+    Load("machine", "Heavy piece", machine, version=2, weight=1, usual={"long": 6.0, "across": 2.6, "tall": 2.6}, fields=(long(1.0, 16.0), Number("across", "Width", .5, 4.5, .05), Number("tall", "Height", .5, 4.2, .05)), size=lambda v: (v.long, v.across, v.tall), on="flat",
          full=40.0, most=400.0, gap=.4),
 )

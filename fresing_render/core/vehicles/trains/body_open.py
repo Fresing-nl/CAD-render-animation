@@ -158,7 +158,7 @@ def letter(s, v, L, w, z, wall, posts, door):
         if size > .74:
             G.load_table(s, k, left, z + .42, y, (44, 52, 60, 68))
         s.logo.append((k, -k * (c + d) / 2, z + 1.24, min(.95, d - c - .22), .62, y + .002))
-        G.inspection(s, k, k * (c + d) / 2 + k * .18, z + .20, wall + .024)
+        G.inspection(s, k, -k * (c + d) / 2 + k * .18, z + .20, y)
         # the frame a paper is put in, behind wire mesh
         q = -k * (a + b) / 2
         f = lambda t0, t1: sorted((k * (wall + t0), k * (wall + t1)))                                                 # noqa: E731

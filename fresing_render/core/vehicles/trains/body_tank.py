@@ -216,7 +216,7 @@ def walk(s, v, mid, x1, r, zc, h, L, z, Y):
         s.put(tube("WALK RAIL", "galv", [(x, 1.0, top - .10), (x, 1.0, top + .18)], .015, n))
     if at_end:
         x = x1 + .10
-        P = lambda y, d=.0: [(x + .02, y, z + .05), (x + d, y, zc + r * .55), (x - .10 + d, y, top + .02), (x - .22 + d, y, top + .30), (x - .52, y, top + .38), (x - .72, y, top + .16)]                       # noqa: E731
+        P = lambda y, d=.0: [(x + .02, y, z + .05), (x + d, y, zc + r * .55), (x - .10 + d, y, top + .02), (x - .22 + d, y, top + .22), (x - .52, y, top + .30), (x - .72, y, top + .16)]                       # noqa: E731
         for y in (.23, -.23):
             s.put(tube("END LADDER", "galv", P(y), .017, n, spline=v.pick(4, 1, 0)))
         for q in np.arange(z + .32, top - .05, .28):
@@ -233,9 +233,9 @@ def walk(s, v, mid, x1, r, zc, h, L, z, Y):
               *[tube("HANDWHEEL", "tap_yellow", [(p1 - .16, -.86, z + 1.10), (p1 - .16 + .15 * np.cos(t), -.86 + .15 * np.sin(t), z + 1.10)], .009, v.pick(6, 4, 3)) for t in (0.2, 2.3, 4.4)])
     else:
         for x in (mid + 1.35, mid + 1.75):
-            s.put(tube("SIDE LADDER", "galv", [(x, r + .16, z - .30), (x, r + .16, zc), *[(x, (r + .16) * np.cos(t), zc + (r + .16) * np.sin(t)) for t in np.radians((22, 40, 56, 68))]], .016, n))
+            s.put(tube("SIDE LADDER", "galv", [(x, r + .09, z - .30), (x, r + .09, zc), *[(x, (r + .09) * np.cos(t), zc + (r + .09) * np.sin(t)) for t in np.radians((22, 40, 56, 68))]], .016, n))
         for q in np.arange(z - .15, zc + r * .55, .28):
-            y = (r + .16) * np.cos(np.arcsin(np.clip((q - zc) / (r + .16), 0, 1)))
+            y = (r + .09) * np.cos(np.arcsin(np.clip((q - zc) / (r + .09), 0, 1)))
             s.put(tube("LADDER RUNG", "galv", [(mid + 1.35, y, q), (mid + 1.75, y, q)], .010, v.pick(8, 5, 3)))
 
 
