@@ -1,6 +1,7 @@
 # The way a bus is drawn (task 0888b) – for 0888c and d
 
 Worked example: the city bus. `buses/city_ends.py` = front and rear, `bus_parts/sides.py` = windows, panels, arches, `bus_parts/doors.py`, `bus_parts/base.py` = roof edge, `buses/_floors.py` = heights and bays. Tools: `core/vehicles/bus_kit.py`.
+**The code stands on `claude/nifty-wright-x9ghjh` until it lands: merge that branch into yours first** (it holds `main` of 28 Dec, 0.2.705). The owner gave his OK on the city bus on 28 Dec; what he wants besides stands in the last part.
 Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (how a type is handed to the frame).
 
 ## The order that worked
@@ -14,10 +15,15 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 
 ## What makes it real, by how much it helped
 
-- **One black band of glass** from the screen round the corner to the rear: panes glued over the pillars, 12 mm joints, the lower edge falling at the driver.
+- **One black band of glass** from the screen round the corner to the rear: panes glued over the pillars, 10 mm joints of glass, 5 mm in paint, the lower edge falling at the driver.
 - **One looks through**: tinted glass (not black), seats, yellow poles, daylight on the other side; at dusk the inside brighter than the street (`Lamp("inside", …, power=150)` per tile).
 - **A calm screen.** Look at it in the striped light: a pane with few points tears the mirrored picture.
 - **The painted roof edge** (`fairing`), round, 0.25 m above the deck, with the units between. A flat roof with boxes on it says "model".
+- **Panes are not flat mirrors**: `Tile.sheet(…, bow=.003)` bends only the shine by 3 mm in the middle, with a lean of its own per size of bay; paint .0014.
+- **A broad black print** (80 mm, corners of 75 mm) and dark glass (`tint`): frame and glass read as one.
+- **Long lower panels whose joints lie under window joints** (`bus_space.under`), the roof edge without joints. Many short panels look like a garden shed.
+- **A round tyre** (96 pieces close by, no blocks at the shoulder) with rings on its side wall, large hand holes, dark nuts.
+- **Creases end before a joint** (`ends=.16`), bumpers raised and dark in the middle, a dark floor and dash behind the screen.
 - **Two colours**: skirt, arches and bumpers in the second one (`SKIRT`), a line at 0.69 m.
 - **Doors as frames**: black frame round each leaf, seal between, bar inside, a dark pillar with arms behind.
 - Wheels flush (3 mm before the side), arch with 0.6 m of depth. Letters of lamps behind the glass, not on it.
@@ -34,3 +40,7 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 ## Triangles (whole bus: 300,000 / 60,000 / 6,000 / 300)
 
 The city bus: about 105,000 at Close-up, 47,000 at Normal, 3,200 in Traffic. Limits per piece: `bus_frame.BUDGET`.
+
+## What the owner wants on every type (28 Dec 2026)
+
+Everything that differs on real ones is a choice with a plain name; flaps and covers open, with something behind them. 0888b makes these for the city bus first, in files of their own so that c and d only say which fit their type: kinds of mirrors, the sign's text and colour, covers on the roof and the wheels, side windows, bike rack, advertising, bus number; and what opens: motor cover, flaps along the sill, roof covers, the charging socket's lid, the front flap, the driver's window. **c and d: draw your front, rear and sides; leave room for these, do not make them a second time.** Names and how to say "fits my type" come into `BUS-API.md` on that branch when they work.
