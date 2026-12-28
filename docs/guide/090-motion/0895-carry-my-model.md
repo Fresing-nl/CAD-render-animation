@@ -4,12 +4,12 @@
 Puts your machine on a [heavy transporter](#heavy-transporters) with everything between them: steel beams across the bed, stools with timber
 or rubber on top, saddles under a tube, chains with tensioners. 4 Motion > **Carry my model**.
 
-<img class="panel" src="img/panel_vehicle_supports.png" alt="4 Motion > Carry my model: weight, supports, the small picture from above with the centre of gravity, the buttons for one piece">
+<img class="panel" src="img/panel_vehicle_supports.png" alt="4 Motion > Carry my model: weight, the small picture from above with the centre of gravity, the box of the selected stool with its sizes, the list with tonnes">
 
 <img class="wide" src="img/view_carry_my_model.jpg" alt="A made-up ship section on a heavy transporter: beams across, stools with timber under the hull, chains to the bed">
 
 1. Select your model: a machine, a part, any thing in the view. No model at hand? **A load of our own** makes a ship section, a monopile, a
-   transition piece, a jacket foot, a transformer, a refinery column, a bridge beam or a tunnel machine head at the 3D cursor. Change its sizes in
+   transition piece, a jacket foot, a transformer, a refinery column, a bridge beam, a tunnel machine head or a separator at the 3D cursor. Change its sizes in
    the box at the lower left.
 2. Type its **Weight (t)**. At 0 the app works it out from the shapes; a machine drawn solid then comes out much too heavy.
 3. Press **Carry my model**. The app looks for the lowest strong faces, takes lines and trains enough for the weight and the length, and makes
@@ -27,11 +27,10 @@ black and white mark. The front is on the left. Under it stands about how many t
 
 | You want | Do this |
 | --- | --- |
-| A support somewhere else | Select it, press G and move it, then press **Fit again**: it gets the height it needs there. |
-| One more piece | **Add a piece**, choose it, click on the bed where it goes. |
-| One away | Select it, press **Remove** or Delete. |
+| Another support, somewhere else, of something else | [Supports by hand](#supports-by-hand). |
+| Your model changed, or moved a little | **Fit again**: every support and chain reaches it again. |
 | Other chains | **Tie it down**: chains, steel wire, straps over a tube, or nothing. |
-| More lines, another kind of support | Change the settings above and press **Carry my model** again. |
+| More lines, another kind of support | Change the settings above and press **Carry my model** again. The supports you changed stay. |
 | All of it away | **Take it off**: your model goes back to where it stood. |
 
 **Leave it on stands**

@@ -1962,7 +1962,8 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
         def _supports_setup():
             sc = bpy.context.scene
             top = mod("blender.vehicle_supports_example").section(sc, 60.0)
-            root = mod("blender.vehicle_supports").load_of(sc, top)
+            SU = mod("blender.vehicle_supports")
+            root = next(o for _t, o, q in SU.listed(top) if q["kind"] == "stool")         # one support picked: its box shows
             for o in bpy.context.selected_objects:
                 o.select_set(False)
             root.select_set(True)

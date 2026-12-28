@@ -411,5 +411,7 @@
  ["spmt", ["heavy-transporters"]],
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["put my machine on a transporter with stools and chains", ["carry-my-model"]],
- ["how many tonnes on each line of the transporter under my machine", ["carry-my-model"]]
+ ["how many tonnes on each line of the transporter under my machine", ["carry-my-model"]],
+ ["change the material of a stool under the load", ["supports-by-hand"]],
+ ["move a support and its height follows", ["supports-by-hand"]]
 ]

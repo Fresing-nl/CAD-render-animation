@@ -176,3 +176,21 @@ def test_the_words_beside_the_supports(carried):
     rows = support_tags.words(top)
     assert len(rows) == len(SU.listed(top)) and all(w.endswith(" t") for _p, w, _s, _sel in rows)
     assert support_tags._top(kinds(top, "stool")[0]) == top == support_tags._top(ob) and support_tags._top(None) is None
+
+
+def test_the_chains_keep_clear_of_a_changed_support(carried):
+    from fresing_render.core.vehicles import heavy_lashing as LA
+    scene, _ob, top = carried
+    n = len(SU.ties_of(top))
+
+    def struck():
+        _got, plan, _item = SU._now(scene, top)
+        return [ob.name for ob, t in SU.ties_of(top) if LA.in_the_way(plan, t)]
+    assert n >= 4 and struck() == []
+    SU.set_one(scene, top, kinds(top, "saddle"), kind="cradle")
+    assert struck() == [] and len(SU.ties_of(top)) == n
+    pull = SU.Pull(scene, top, kinds(top, "cradle"))
+    for dx in (.3, .7, 1.1):
+        pull.to(dx, 0.0)
+    pull.done()
+    assert struck() == [] and len(SU.ties_of(top)) == n

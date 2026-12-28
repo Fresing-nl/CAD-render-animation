@@ -552,6 +552,7 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.supports_by_hand",
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
@@ -924,6 +925,7 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.supports_by_hand",
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
@@ -4865,6 +4867,30 @@
 ],
 "headline": false,
 "short": "Carry my model"
+},
+{
+"id": "machines.supports_by_hand",
+"title": "Supports under a load by hand: moved with their height, sizes, materials, tonnes on each",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_supports",
+"fold": "",
+"button": "fresing.supports_move",
+"text": "",
+"prop": "",
+"guide": "supports-by-hand",
+"tour": [
+"carry_by_hand"
+],
+"pccheck": [
+"motion.carry_model"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Supports by hand"
 },
 {
 "id": "offshore.cables",

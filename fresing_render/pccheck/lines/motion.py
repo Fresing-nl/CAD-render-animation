@@ -1732,7 +1732,7 @@ def motion_transporters(ctx):
 
 @line("motion.carry_model", "Your model on a heavy transporter, on stools and tied down", "next",
       what="The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains "
-           "hold it, the tonnes on a line are said; it rides 20 m along with its supports, and Take it off puts it back to the millimetre", order=721)
+           "hold it, the tonnes on a line are said; one stool is moved by hand and made of blocks and keeps both; it rides 20 m along with its supports, and Take it off puts it back to the millimetre", order=721)
 def motion_carry_model(ctx):
     import bpy
 
@@ -1751,6 +1751,19 @@ def motion_carry_model(ctx):
     got = vehicle_supports_example.measure(scene, top)
     _check(got["gap"] < .012, f"a stool ends {got['gap'] * 1000:.0f} mm under the model")
     _check(got["lines"] >= 4 and not got["said"], f"{got['lines']} chains; {got['said']}")
+    one = next(o for o, p in vehicle_supports.pieces_of(top) if p.kind == "stool")        # one moved by hand and made of blocks: it stays, and reaches the model there
+    pull = vehicle_supports.Pull(scene, top, [one])
+    t0 = time.time()
+    for k in range(1, 11):
+        pull.to(.01 * k, 0.0)
+    ctx.metric("one step of moving a support", (time.time() - t0) / 10, "s")
+    pull.done()
+    vehicle_supports.set_one(scene, top, [one], body="blocks")
+    vehicle_supports.fit(scene, top)
+    mine = [q for _t, _o, q in vehicle_supports.listed(top) if q["mine"]]
+    _check(len(mine) == 1 and mine[0]["size"]["body"] == "blocks", f"{len(mine)} supports are the user's own, not 1")
+    moved = vehicle_supports_example.measure(scene, top)["gap"]
+    _check(moved < .012, f"after moving one by hand a stool ends {moved * 1000:.0f} mm under the model")
     a = vehicle_supports_example.away(scene, top, 20.0)
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))

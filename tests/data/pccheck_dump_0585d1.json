@@ -1873,13 +1873,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains hold it, the tonnes on a line are said; it rides 20 m along with its supports, and Take it off puts it back to the millimetre",
+   "what": "The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains hold it, the tonnes on a line are said; one stool is moved by hand and made of blocks and keeps both; it rides 20 m along with its supports, and Take it off puts it back to the millimetre",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_carry_model",
-   "code": "c8e503548ad03ed5"
+   "code": "2395295107f969da"
   },
   {
    "id": "motion.hose_clash",
@@ -9916,6 +9916,7 @@
     "tour.transporter_barge",
     "tour.transporter_long",
     "tour.carry_ship_section",
+    "tour.carry_by_hand",
     "tour.carry_and_leave",
     "tour.vessel_work",
     "tour.float_let_go",

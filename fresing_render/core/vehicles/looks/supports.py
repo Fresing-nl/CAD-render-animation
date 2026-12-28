@@ -4,10 +4,10 @@ LOOKS = {
     "support_blue": ((.018, .085, .30), .46, 0, .12, .8), "support_yellow": ((.66, .39, .015), .46, 0, .12, .8), "support_grey": ((.20, .215, .23), .5, 0, .1, .8),
     "support_red": ((.36, .035, .02), .46, 0, .12, .8),
     "timber": ((.40, .265, .135), .82, 0, 0, .3), "timber_dark": ((.27, .175, .09), .86, 0, 0, .3), "timber_pale": ((.50, .36, .20), .8, 0, 0, .3),
-    "timber_new": ((.62, .45, .26), .78, 0, 0, .3), "timber_new_pale": ((.68, .51, .31), .76, 0, 0, .3), "bongossi": ((.205, .085, .048), .74, 0, 0, .3), "bongossi_dark": ((.15, .062, .036), .78, 0, 0, .3),
-    # as the app's own materials say it (core/materials_lib: galvanized, concrete, felt, wood; steel without paint darker than a machined one)
-    "support_galv": ((.60, .61, .62), .38, 1, 0, .4), "support_bare": ((.30, .275, .255), .52, .75, 0, .5), "support_concrete": ((.60, .585, .55), .86, 0, 0, .4), "pad_felt": ((.35, .35, .36), 1.0, 0, 0, .2),
-    "pad_ply": ((.62, .46, .30), .7, 0, 0, .2), "pad_ply_dark": ((.40, .27, .16), .75, 0, 0, .2),
+    "timber_new": ((.62, .45, .26), .78, 0, 0, .3), "timber_new_pale": ((.68, .51, .31), .76, 0, 0, .3), "bongossi": ((.125, .058, .034), .74, 0, 0, .3), "bongossi_dark": ((.085, .041, .026), .78, 0, 0, .3),
+    # as the app's own materials say it (core/materials_lib: galvanized, concrete, felt, wood, here in linear light; steel without paint darker than a machined one)
+    "support_galv": ((.60, .61, .62), .38, 1, 0, .4), "support_bare": ((.30, .275, .255), .52, .75, 0, .5), "support_concrete": ((.34, .33, .305), .86, 0, 0, .4), "pad_felt": ((.16, .16, .17), 1.0, 0, 0, .2),
+    "pad_ply": ((.46, .31, .17), .7, 0, 0, .2), "pad_ply_dark": ((.27, .165, .085), .75, 0, 0, .2),
     "pad_rubber": ((.018, .018, .019), .78, 0, 0, .2), "tensioner_red": ((.42, .03, .02), .42, 0, .15, .3), "tread": ((.36, .37, .38), .5, .65, 0, .5),
     "load_red": ((.27, .045, .03), .52, 0, .05, .6), "load_grey": ((.33, .36, .38), .48, 0, .08, .6), "load_yellow": ((.68, .43, .02), .42, 0, .15, .5), "load_white": ((.70, .71, .70), .38, 0, .2, .5),
     "load_steel": ((.21, .185, .165), .58, .45, 0, .4), "load_green": ((.10, .19, .16), .45, 0, .12, .5), "load_inside": ((.24, .20, .15), .65, 0, 0, .3), "load_copper": ((.45, .25, .12), .35, .7, 0, .2),

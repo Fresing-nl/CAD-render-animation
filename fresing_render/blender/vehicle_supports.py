@@ -502,9 +502,11 @@ def _done(scene, top, got, plan, sups, lines=False, keep=()) -> list:
     bpy.context.view_layer.update()
     plan.pieces = [p for _o, p in pieces_of(top)]
     said = []
-    if lines:
+    if lines or not keep:                                             # (not at every step while one is pulled)
         loose = []
         for ob, t in ties_of(top):
+            if not lines and not LA.in_the_way(plan, t):
+                continue
             new = LA.again(shape, plan, t)
             if new is None:
                 loose.append(ob)

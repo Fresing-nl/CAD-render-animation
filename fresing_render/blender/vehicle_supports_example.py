@@ -13,6 +13,20 @@ def section(scene, y: float = 0.0):
     return SU.carry(scene, SU.add_load(scene, "ship_section", (0.0, y, 0.0)), higher=.7, tonnes=0.0)
 
 
+def by_hand(scene, y: float = 0.0):
+    """A made-up separator the user has changed: a beam moved with its stools, one made longer, a stack of timber added, the saddle a steel cradle. Returns the supports' empty."""
+    top = SU.carry(scene, SU.add_load(scene, "separator", (0.0, y, 0.0)), tonnes=0.0)
+    of = lambda kind: [o for _t, o, q in SU.listed(top) if q["kind"] == kind]      # noqa: E731
+    pull = SU.Pull(scene, top, of("cross")[:1])
+    pull.to(-1.4, 0.0)
+    pull.done()
+    SU.set_one(scene, top, of("cross")[-1:], long=5.6)
+    for ob in of("saddle"):
+        SU.set_one(scene, top, [ob], kind="cradle", colour="yellow")
+    SU.set_one(scene, top, SU.add_piece(scene, top, "stool", SU.kept(top)["cog"][0] - 1.0, 0.0), body="blocks", wide=1.1, long=1.1)
+    return top
+
+
 def left_behind(scene, y: float = 0.0):
     """A transformer is taken 25 m ahead and left on stands. Returns (the animation, the supports' empty)."""
     top = SU.carry(scene, SU.add_load(scene, "transformer", (0.0, y, 0.0)), style="beams", tonnes=0.0)

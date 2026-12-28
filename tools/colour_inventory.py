@@ -363,6 +363,7 @@ PLACES = {
         "node canvas + own dark boxes", "partly", ASKS,
         "Task 0709: the strip's text (strip_text) asks the side panel's ground, not the node canvas. Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "support_picture.py": row("Carry my model: the small picture from above in the panel (bed, wheel pairs, load, centre of gravity)", "a picture of its own, clear ground", "yes", "fine"),
+    B + "support_tags.py": row("Carry my model: the tonnes beside each support in the view (white on a dark plate, blue = selected, red = too much)", "plates of its own over the view", "yes", "fine"),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
     B + "ui_joint_sets.py": row("The six pictures of More kinds… (PNG previews from data/joint_kinds, task 0857c)",

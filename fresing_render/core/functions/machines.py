@@ -110,6 +110,10 @@ fn(id="machines.carry_model", order=1042, short="Carry my model", task_ws=('anim
    panel="FRESING_PT_vehicle_supports", button="fresing.supports_carry", guide="carry-my-model",
    tour=("carry_ship_section", "carry_and_leave"), pccheck=("motion.carry_model",), since="next",     # task 0889d
    manual_estimate=("use", 5400, "model the beams and stools to the load's underside, draw the chains, hang all of it on the transporter"))
+fn(id="machines.supports_by_hand", order=1043, short="Supports by hand", task_ws=('animator', 'builder'),
+   title="Supports under a load by hand: moved with their height, sizes, materials, tonnes on each", family="machines",
+   panel="FRESING_PT_vehicle_supports", button="fresing.supports_move", guide="supports-by-hand",
+   tour=("carry_by_hand",), pccheck=("motion.carry_model",), since="next")     # task 0889d, round 2
 fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animator', 'builder'),
    title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
    panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),

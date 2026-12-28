@@ -89,9 +89,41 @@ def _best(shape, at, side, A, way, top, plan):
     Q, score = Q[fine], score[fine]
     order = np.argsort(score)[:600]
     free = order[~_blocked(shape, at, side, A, Q[order], plan)]
-    if not len(free) or score[free[0]] > 3.2:
-        return None
-    return tuple(float(v) for v in Q[free[0]])
+    for n in free[:: max(1, len(free) // 60)] if len(free) else ():   # the best one that also passes the supports
+        if score[n] > 3.2:
+            break
+        if _clear_of_pieces(plan, A, Q[n]):
+            return tuple(float(v) for v in Q[n])
+    return None
+
+
+_BOXES: dict = {}                                                     # {kind and sizes: boxes}
+
+
+def _boxes(p) -> list:
+    """A saddle, cradle or trestle as boxes [half the length, half the width, from, to] round it: its foot and what stands on it."""
+    s = p.size
+    key = (p.kind, *(f"{k}{v}" for k, v in sorted(s.items())))
+    if key not in _BOXES:
+        if len(_BOXES) > 200:
+            _BOXES.clear()
+        _BOXES[key] = _boxes_of(p, s)
+    return _BOXES[key]
+
+
+def _boxes_of(p, s) -> list:
+    if p.kind == "trestle":
+        return [(s["long"] / 2, s["wide"] / 2, 0.0, s["high"])]
+    foot = s.get("wood", .03) + s.get("base", .38)
+    if p.kind == "cradle":                                            # (its arms: support_shapes._cradle)
+        a, q = math.radians(48), s.get("pad") or min(.55, .55 * s["r"] + .08)
+        y, z = (s["r"] + .082) * math.sin(a) + q * math.cos(a), s["up"] - (s["r"] + .082) * math.cos(a) + q * math.sin(a)
+    else:
+        from . import support_shapes
+        V = np.concatenate([part.V for part in support_shapes.draw(p, "far")])
+        V = V[V[:, 2] > foot + .05]
+        y, z = (float(np.abs(V[:, 1]).max()), float(V[:, 2].max())) if len(V) else (0.0, foot)
+    return [(s["long"] / 2, s["wide"] / 2 - .08, 0.0, foot), (s["long"] / 2, y, foot, z)]
 
 
 def _clear_of_pieces(plan, a, b) -> bool:
@@ -107,6 +139,13 @@ def _clear_of_pieces(plan, a, b) -> bool:
             hit = (np.abs(P[:, 0] - p.at[0]) < .7) & (np.abs(P[:, 1] - p.at[1]) < .7) & (P[:, 2] > p.at[2]) & (P[:, 2] < p.at[2] + s["high"])
         elif p.kind == "cross":
             hit = (np.abs(P[:, 0] - p.at[0]) < s["wide"] / 2) & (np.abs(P[:, 1]) < s["long"] / 2 - .08) & (P[:, 2] > p.at[2]) & (P[:, 2] < p.at[2] + s["high"] + s["wood"] - .01)
+        elif p.kind in ("saddle", "cradle", "trestle"):
+            c, n = math.cos(p.turn), math.sin(p.turn)
+            X, Y, Z = P[:, 0] - p.at[0], P[:, 1] - p.at[1], P[:, 2] - p.at[2]
+            X, Y = np.abs(c * X + n * Y), np.abs(c * Y - n * X)
+            hit = np.zeros(len(P), bool)
+            for l_, w, lo, hi in _boxes(p):
+                hit |= (X < l_ + .03) & (Y < w + .03) & (Z > lo) & (Z < hi)
         else:
             continue
         if hit.any():
@@ -163,6 +202,11 @@ def ties(shape, plan, how: str = "auto") -> list:
     return out
 
 
+def in_the_way(plan, tie) -> bool:
+    """Does a support stand in a line's way (after it was moved or changed)?"""
+    return tie.what != "strap" and not _clear_of_pieces(plan, np.array(tie.points[0], float), np.array(tie.points[-1], float))
+
+
 def again(shape, plan, tie):
     """A line drawn anew from the same eye after the load or a support was moved; None = nothing to hold there any more."""
     if tie.what == "strap":
@@ -172,7 +216,10 @@ def again(shape, plan, tie):
     A, Z = tie.points[0], tie.points[-1]
     side = 1 if A[1] > 0 else -1
     Q = _best(shape, plan.at, side, np.array(A, float), float(np.sign(Z[0] - A[0])), WIRE_UP if tie.what == "wire" else CHAIN_UP, plan)
-    return Tie(tie.what, (A, Q)) if Q is not None else None
+    if Q is None:                                                     # from another eye near it
+        got = _line(shape, plan, side, A[0], float(np.sign(Z[0] - A[0])), WIRE_UP if tie.what == "wire" else CHAIN_UP, [], *anchors(plan, side))
+        return Tie(tie.what, got) if got else None
+    return Tie(tie.what, (A, Q))
 
 
 def one_more(shape, plan, x, y, what="chain", used=()):
