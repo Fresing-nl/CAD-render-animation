@@ -144,6 +144,11 @@ def _values(scene, joint: str, frames) -> list:
     return out
 
 
+def joints_value(scene, joint: str) -> float:
+    from .. import joints
+    return joints.get_value(joints.find(scene, joint))
+
+
 def check_tip(scene) -> str:
     """The body goes up, the ram stays in its pins, the truck creeps ahead with it, and it is down again before it drives on."""
     import numpy as np
@@ -208,18 +213,30 @@ def check_load(scene) -> str:
 
 
 def check_deliver(scene) -> str:
-    """The lift comes to the ground, the doors open behind it, and the trailer stays on its legs when the truck goes."""
+    """The lift comes to the ground and never below it, everything is put away before anything moves, and the trailer stays exactly where it is when the truck goes."""
     import numpy as np
 
     from .. import vehicle_combos as VC, vehicle_moves as VM
     rig, lm = _of(scene, "tail_lift")
     down = max(_values(scene, lm.rows[1].joint, range(1, scene.frame_end + 1, 15)))
-    want = max(r.v1 for r in lm.rows if r.joint == lm.rows[1].joint)
-    _check(abs(down - want) < 1e-3, f"the lift goes {down:.2f} m down, {want:.2f} m is the ground")
     c = next(c for c in VC.living(scene) if c.trailer == rig.top)
-    keep = scene.frame_current
+    keep, low_, still = scene.frame_current, 9.0, []
+    a = next(a for a in scene.fresing.animations if a.name == DELIVER)
+    go = 1 + round(max(b.start for b in a.blocks if b.kind == "DRIVE") * 25.0)
+    used = 1 + round(min(b.start for b in a.blocks if b.kind == "LEAD") * 25.0)
+    plate = [(o, P) for o, P, _T in VM._shapes([_own(rig, "tail_lift")])]
     try:
-        scene.frame_set(scene.frame_end)
+        for f in (*range(used, go, 10), *range(go, scene.frame_end + 1, 10), scene.frame_end):
+            scene.frame_set(f)
+            for o, P in plate:
+                W = np.array(o.matrix_world, float)
+                low_ = min(low_, float((P @ W[2, :3] + W[2, 3]).min()))
+            still.append(np.array(rig.top.matrix_world, float))
+            if f >= go:
+                for q in ("tail_lift", "rear_doors"):
+                    m = VM.move(scene, rig, q)
+                    away = max(abs(joints_value(scene, r.joint)) for r in m.rows)
+                    _check(away < 1e-3, f"'{m.name}' is not put away when the truck goes")
         gap = float(np.linalg.norm(np.array(c.puller.matrix_world.translation) - np.array(c.trailer.matrix_world.translation)))
         legs = VM.joints_of(scene, rig)["legs"].motion["fr_value"]
     finally:
@@ -227,7 +244,11 @@ def check_deliver(scene) -> str:
     low = VM.move(scene, rig, "legs").rows[0].v0
     _check(abs(legs - low) < 1e-3, "the trailer's legs are not down at the end")
     _check(gap > 20.0, f"the truck stands {gap:.0f} m away only")
-    return f"the lift comes {want:.2f} m down to the ground, the trailer stands on its legs and the truck is {gap:.0f} m away"
+    _check(low_ > 0.0, f"the lift's plate goes {-low_ * 1000:.0f} mm below the ground")
+    _check(low_ < 0.05, f"the lift stops {low_ * 1000:.0f} mm over the ground")
+    rolls = max(float(np.abs(m - still[3]).max()) for m in still[3:])          # (its springs settle first: 2 mm in half a second)
+    _check(rolls < 1e-3, f"the trailer moves {rolls * 1000:.0f} mm while it is unloaded and left")
+    return f"the lift comes {down:.2f} m down and stops {low_ * 1000:.0f} mm over the ground, the trailer stands on its legs and the truck is {gap:.0f} m away"
 
 
 _WHERE = places.where("FRESING_PT_vehicle_moves")
@@ -244,5 +265,5 @@ stop("moves_load", MOTION, "vehicle_moves", "A digger drives up the ramps",
 
 stop("moves_deliver", MOTION, "vehicle_moves", "Back in, unload, drive away",
      "Press Build & play. The trailer is backed to the hall and stops where its tail lift has room. The lift folds out, the doors open round to the sides, the lift goes down to "
-     "the ground; then the trailer is put on its legs and the truck drives away.",
+     "the ground. It comes up, the doors close and it folds up; then the trailer is let down on its legs and the truck drives away.",
      where=_WHERE, animation=DELIVER, play=True, since="next", check=check_deliver, auto="clip", order=692)

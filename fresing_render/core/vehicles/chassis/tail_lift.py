@@ -15,7 +15,7 @@ from ._kit import Bench
 DEEP, THICK, AXIS, OFF = 1.75, .075, .50, .105            # the platform; how far the arms' upper pins lie under the frame's edge; clear of the doors' handles
 
 
-def platform(b, node, z, deep, wide, x):
+def platform(b, node, z, deep, wide, x, moves=False):
     """Lying: hollow aluminium planks in a frame, thin at its far edge, a grip pattern, two flaps that stop a trolley."""
     s = [(x, z - THICK), (x, z), (x - deep, z - .010), (x - deep, z - .024), (x - deep * .72, z - THICK)]
     b.add(plate("LIFT PLATFORM", "alu", s, SIDE, -wide / 2, wide / 2, 0, node))
@@ -30,7 +30,8 @@ def platform(b, node, z, deep, wide, x):
         b.add(rbox("LIFT JOINT", "dark", (.010, wide - .10, .006), (float(q), 0, z - THICK - .001), 0, 0, node))
     for y in (-.55, .55):                                 # the flaps lie flush
         b.add(rbox("LIFT FLAP", "galv", (.10, .82, .010), (x - deep + .30, y, z - .002), .003, 1 if b.v.close else 0, node))
-    b.pair([rbox("LIFT FLAG", "lens_red", (.004, .20, .16), (x - deep - .006, wide / 2 - .12, max(z - .085, -b.v.frame_z + .09)), 0, 0, node)])
+    tall, at = (.05, z - .035) if moves else (.16, max(z - .085, -b.v.frame_z + .09))      # (one that comes down to the road has its flags no lower than its plate)
+    b.pair([rbox("LIFT FLAG", "lens_red", (.004, .20, tall), (x - deep - .006, wide / 2 - .12, at), 0, 0, node)])
 
 
 def lift(v):
@@ -58,18 +59,24 @@ def lift(v):
         b.boxes = [((.66, wide, .16), (.40, 0, zf - .04))]
     else:
         tip = (x + .05, z - THICK / 2 - .02)
+        shut = pose == "stowed"                           # then it can go down (task 0884j): its arms swing along, its foot goes with it
+        arm, foot = ("tail_arm", "tail_foot") if shut else ("body", "body")
         for r in (.055, .036) if v.near else (.055,):
             up = .0 if r > .05 else max(-.16, -v.frame_z + .06 - tip[1])
-            b.pair([tube("LIFT ARM", "chassis" if r > .05 else "steel", [(root[0], y if r > .05 else y - .14, root[1] + up * .4), (tip[0], y if r > .05 else y - .14, tip[1] + up)], r, v.pick(12, 8, 4), flat=.62 if r > .05 else 1)])
-        low = max(z - .28, -v.frame_z + .02)
+            b.pair([tube("LIFT ARM", "chassis" if r > .05 else "steel", [(root[0], y if r > .05 else y - .14, root[1] + up * .4), (tip[0], y if r > .05 else y - .14, tip[1] + up)], r, v.pick(12, 8, 4), arm, flat=.62 if r > .05 else 1)])
+        low = max(z - (THICK if shut else .28), -v.frame_z + .02)              # (one that goes down reaches no lower than its plate)
         if v.near:
-            b.pair([rbox("LIFT FOOT", "chassis", (.12, .30, z - .02 - low), (x + .055, y - .07, (z - .02 + low) / 2), .012, 1 if v.close else 0)])
+            b.pair([rbox("LIFT FOOT", "chassis", (.12, .30, z - .02 - low), (x + .055, y - .07, (z - .02 + low) / 2), .012, 1 if v.close else 0, foot)])
+        if shut:
+            pin = (tip[0], 0.0, tip[1])
+            b.doors[arm] = Door(pin, "arm", {"tube": [root[0] - pin[0], 0.0, root[1] - pin[2]], "by": "tail_lift"})
+            if v.near:
+                b.doors[foot] = Door(pin, "arm", {"tube": None, "by": "tail_lift"})
         node = "tail_lift"
-        platform(b, node, z, deep, wide, x)
+        platform(b, node, z, deep, wide, x, shut)
         if pose == "level" and v.near:                                # the lip that reaches the floor
             b.block("LIFT LIP", "galv", (OFF + .02, wide - .10, .010), (-OFF / 2, 0, z + .006), .003, 1)
         b.doors[node] = Door((x + .02, 0.0, z - THICK), "y", -88.5)
-        shut = pose == "stowed"
         b.out = opened(b.out, b.doors, {node: 1.0 if shut else 0.0})
         b.boxes = [((THICK, wide, deep), (x - .06, 0, z + deep / 2 - .06))] if shut else [((deep, wide, THICK), (x - deep / 2, 0, z - THICK / 2))]
         if v.near:

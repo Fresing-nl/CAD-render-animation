@@ -2601,6 +2601,9 @@ def _capture_joints(scene, pose) -> None:
         v.value = joints.get_value(j)
 
 
+SETTLE: list = []           # [fn(k)]: every step has its keys, nothing is written yet (task 0884j: a tail lift stops on the ground)
+
+
 class Bake:
     """What one Build & play hands to each step kind's ``bake(k, b, f0, f1)`` (task 0585g, ``blender/steps/``): the
     scene and animation, the state the steps leave for the next (``jstate`` joint values, ``ostate`` parts' moves,
@@ -2788,6 +2791,8 @@ def _bake(scene, anim) -> dict:
         kind = steps.get(b.kind)            # task 0585g: each kind bakes itself (blender/steps/<kind>.py)
         if kind is not None and kind.bake is not None:
             kind.bake(k, b, f0, f1)
+    for fn in SETTLE:
+        fn(k)
     last_key = k.last_key
     for name, keys in jkeys.items():        # (what reads the joints' keys from here on knows Blender's own curves)
         jkeys[name] = with_ramps(keys)

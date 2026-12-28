@@ -18,12 +18,15 @@ import math
 import re
 from dataclasses import dataclass, field
 
+import numpy as np
+
 ROTATE, SLIDE = "ROTATE", "SLIDE"
 TURNS = 10                               # a drum, a reel: this many times round over its slider
 AIR_UP, AIR_DOWN = 0.10, 0.07            # m at the rear axles: how far air springs lift and lower a trailer or a truck
 AXLE_UP = 0.05                           # m: a lifted axle's wheels over the road (its mudguards stand 6 cm over the tyre)
 LIFT_UNDER = 0.26                        # m: a tail lift's hinge under the bed while it is folded up
-FLOOR = 0.02                             # m: a tail lift lies this far over the road when it is down
+FLOOR = 0.01                             # m: a tail lift's underside stops this far over the road
+PLATE = (0.05, 1.7)                      # m: a tail lift's plate lying flat: how far its underside is below the hinge, how far it reaches
 NECK_FAR = 40.0                          # m: a neck that is off goes where the truck takes it; the slider shows the first metres
 
 
@@ -118,6 +121,9 @@ TABLE = (
     Known("beams", r"^bolster", "Turning beams", 6.0, "They turn with the load in a corner", ends=("Straight", "Across")),
 )
 FIRST = {("rear_doors", "tail_lift"): 35.0}      # (a move, another of the same vehicle): the other stands at least so far (%) before it goes
+DRAGS = {"tail_lift": (0.6, "folds its tail lift up", "its tail lift is on the ground"), "ramps": (0.5, "puts its ramps up", "its ramps are on the ground"),
+         "legs": (0.5, "cranks its legs up", "its landing legs are down"), "outriggers": (0.3, "takes its outriggers in", "its outriggers are set")}
+"""What would be dragged over the road when the vehicle drives: from which share of its way it stands on the ground, what to do first, how it is said."""
 NOT_MOVES = ("body", "steer", "dolly")   # what drives and steers is the wheels' own (task 0847a, 0884c)
 
 
@@ -161,6 +167,35 @@ class Vehicle:
     now: dict = field(default_factory=dict)
     springs: tuple | None = None
     lifts: tuple = ()
+    plates: dict = field(default_factory=dict)      # {a tail lift's node: (its underside below the hinge, how far it reaches), lying flat, m}
+
+
+def on_ground(ident: str, rows, at: dict) -> bool:
+    """Does a move of ``DRAGS`` stand on the ground where its joints have the values ``at`` {axis or joint: value}? ``rows`` = [(name, v0, v1)]."""
+    share = [(at[n] - a) / (b - a) for n, a, b in rows if n in at and abs(b - a) > 1e-9]
+    if ident not in DRAGS or not share:
+        return False
+    if ident == "legs":                                                    # (0 = down, 1 = up)
+        return min(share) < DRAGS[ident][0]
+    return (share[-1] if ident == "tail_lift" else max(share)) > DRAGS[ident][0]      # (a lift: how far down, its last row)
+
+
+def plate_most(v: Vehicle, node: str, frame=None, lean: float = 0.0, road=None) -> float:
+    """How far a tail lift can go down before its plate, lying flat, meets the road. ``frame`` = the vehicle's 4 x 4 in the world (None: level, on its
+    wheels), ``lean`` = its air springs' angle, ``road(x, y, z)`` = the height of what lies under a point."""
+    under, reach = v.plates.get(node, PLATE)
+    px, py, pz = v.doors[node]["pivot"]
+    x, z, _rear = v.springs or (0.0, 0.0, 0.0)
+    F = np.eye(4) if frame is None else np.asarray(frame, float)
+    c, s = math.cos(lean), math.sin(lean)
+    R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])                       # (+ = the rear comes up)
+    down = F[2, :3] @ R @ (0.0, 0.0, -1.0)
+    out = []
+    for far in (0.0, reach):
+        for y in (-1.0, 1.0):
+            p = F[:3, :3] @ (R @ (px - far - x, py + y, pz - under - z) + (x, 0.0, z)) + F[:3, 3]
+            out.append((p[2] - FLOOR - (0.0 if road is None else road(*p))) / max(-down, 0.5))
+    return min(out)
 
 
 def axes(v: Vehicle) -> list:
@@ -180,14 +215,16 @@ def axes(v: Vehicle) -> list:
         ready = [n for n, d in left.items() if (d.get("on") or "") not in left] or list(left)[:1]     # (a ring of names: taken as it comes)
         for n in ready:
             d = left.pop(n)
-            kind, way, far = direction(d["how"], d["far"])
+            up = known(n) is not None and known(n).id == "tail_lift" and d["how"] == "y" and float(d["far"]) < 0      # (its hinge is told from flat, its shape
+            kind, way, far = direction(d["how"], -float(d["far"]) if up else d["far"])                                  # drawn folded up at the floor's height)
             if far < 1e-9:
                 continue
             on = d.get("on") if d.get("on") in v.doors and d.get("on") not in NOT_MOVES else air
             name = v.names.get(n) or plain(n)
             k = known(n)
             if k is not None and k.id == "tail_lift":
-                out.append(Axis(f"{n}.down", SLIDE, (), tuple(d["pivot"]), (0.0, 0.0, -1.0), -LIFT_UNDER, max(float(d["pivot"][2]) - FLOOR, 0.0), on, f"{name} down"))
+                along = tuple(m for m, e in v.doors.items() if e["how"] == "arm" and e["far"]["by"] == n and not e["far"].get("tube"))      # (its foot)
+                out.append(Axis(f"{n}.down", SLIDE, along, tuple(d["pivot"]), (0.0, 0.0, -1.0), 0.0 if up else -LIFT_UNDER, max(plate_most(v, n), 0.0), on, f"{name} down"))
                 on = f"{n}.down"
             hi = far * TURNS if kind == ROTATE and far >= math.radians(359.5) else NECK_FAR if k is not None and k.id == "neck" and kind == SLIDE else far
             out.append(Axis(n, kind, (n,), tuple(d["pivot"]), way, 0.0, hi, on, name))
@@ -198,7 +235,7 @@ def _arms(v: Vehicle, have: list) -> list:
     """The arms under a tail lift: they go down with its plate and keep pointing at their tube."""
     out = []
     for n, d in v.doors.items():
-        down = next((a for a in have if d["how"] == "arm" and a.key == f"{d['far']['by']}.down"), None)
+        down = next((a for a in have if d["how"] == "arm" and d["far"].get("tube") and a.key == f"{d['far']['by']}.down"), None)
         if down is None:
             continue
         x, _y, z = d["far"]["tube"]
@@ -277,7 +314,7 @@ def _move(k: Known, group: list, js: dict, v: Vehicle, single: bool = False) -> 
     if k.id == "tail_lift":
         n = group[0]
         a, d = js[n], js[f"{n}.down"]
-        rows = [Row(n, 0.0, a.hi, 0.0, 35.0), Row(d.key, 0.0, d.lo, 35.0, 50.0), Row(d.key, d.lo, d.hi, 55.0, 100.0)]
+        rows = [Row(n, 0.0, a.hi, 0.0, 35.0), *([Row(d.key, 0.0, d.lo, 35.0, 50.0)] if d.lo < 0 else []), Row(d.key, d.lo, d.hi, 55.0, 100.0)]
         stops = [Stop("Folded up", 0.0), Stop("At the bed", 52.0), Stop("On the ground", 100.0)]
     else:
         full = {n: js[n].hi for n in group}
@@ -318,7 +355,7 @@ class Sequence:
 
 SEQUENCES = (
     Sequence("couple", "Couple and drive off", "The truck backs under the trailer you click, couples it, its legs go up, and drives off with it", (), "trailer", "truck"),
-    Sequence("deliver", "Back in, unload, drive away", "Backs to the wall you click, opens its doors or lets its tail lift down, puts the trailer on its legs and drives away without it",
+    Sequence("deliver", "Back in, unload, drive away", "Backs to the wall you click, opens its doors or uses its tail lift, puts that away again, lets the trailer's legs down and drives away without it",
              ("legs",), "wall", "trailer"),
     Sequence("tip", "Tip and drive on", "Opens the tailgate, tips, creeps ahead while the load runs out, lets the body down and drives on", ("tip",)),
     Sequence("load_low", "Ramps down, a machine drives on", "Lets the ramps down, the machine you click drives up on the bed, the ramps go up and it drives off with it", ("ramps",), "machine"),

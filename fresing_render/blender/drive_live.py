@@ -287,6 +287,9 @@ class Live:
         why = DR.check_thing(scene, ob)
         if why:
             raise RuntimeError(why)
+        why = DR.refused(scene, ob)
+        if why:
+            raise RuntimeError(f"'{DR.shown_name(ob)}' cannot drive: {why}")
         self.scene, self.ob = scene, ob
         self.item_name = item.name if item is not None else ""
         self.again, self.take_name = again, name

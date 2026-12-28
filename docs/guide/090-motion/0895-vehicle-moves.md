@@ -14,6 +14,10 @@ buttons are in 4 Motion > **Ready moves**.
 Some moves have stops, as small buttons under the slider: rear doors **Open 90°** and **Open 180°**, a tail lift **At the bed**. The sliders also stand under
 **Lead motions ▾** at the top of the window, so they work in the Client view and on a 3D web page.
 
+A tail lift stops on the ground, also where the yard slopes a little or the air springs are low. A vehicle does not drive with something on the ground: while a
+tail lift, a ramp, an outrigger or a trailer's legs are down, its drive step is left out, and a line after the build says what to put away first: *the tail lift is on the
+ground. First comes a step that folds its tail lift up*. The same line comes when you drive it by hand.
+
 After you changed the vehicle in the vehicle generator, press **Make them again**. **Remove** takes the sliders away.
 
 <a id="vehicle-scenes"></a>
@@ -25,7 +29,7 @@ only see the ones this vehicle can do.
 | Button | What happens |
 | --- | --- |
 | **Couple and drive off…** | Click a trailer: the truck backs under it, its legs go up, and they drive off |
-| **Back in, unload, drive away…** | Click a wall: the trailer is backed to it and its doors open. With a tail lift it stops 3 m before the wall and lets the lift down. Then it is put on its legs and the truck drives away |
+| **Back in, unload, drive away…** | Click a wall: the trailer is backed to it and its doors open. With a tail lift it stops 3 m before the wall and lets the lift down; afterwards the lift comes up, the doors close and it folds away. Then the legs come down and the truck drives away; the trailer stays where it is |
 | **Tip and drive on** | The tailgate opens, the body tips, the truck creeps ahead, the body comes down and it drives on |
 | **Ramps down, a machine drives on…** | Click a machine: it drives up the ramps and stops on the bed. The ramps go up and the truck drives off with it |
 | **Neck off, a machine drives on, neck on…** | For a low loader whose neck comes off: the truck takes the neck ahead, the machine drives on from the front, the truck brings the neck back |

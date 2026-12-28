@@ -36,6 +36,7 @@ from ..core import units
 LAST_KEEP = 20                       # how many "moved last" lead motions are remembered (for "moved by …")
 _QUIET = [0]                         # >0: rows are being made: a row change does not move the model
 TIMING = {"last_ms": 0.0, "count": 0}    # the last slider change's time (tests, the PC check, the report)
+APPLIED: list = []                   # task 0884j: [fn(scene, lm)] – a slider has set its joints (a tail lift stops on the ground)
 NOTES: list = []                     # task 0622c: [fn(scene, lm) -> ""] – a line for ``status`` (a door's row past
                                      # its limits); the first that says something is shown
 
@@ -256,6 +257,8 @@ def apply(scene, lm, pct: float | None = None, refresh: bool | None = None) -> i
         joints.set_value(j, vals[j.name])
         n += 1
     _children_follow(scene, c, pct, lib)
+    for fn in APPLIED:
+        fn(scene, lm)
     _moved(scene, lm)
     if refresh is None:
         refresh = bpy.app.background

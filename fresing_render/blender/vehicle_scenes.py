@@ -20,7 +20,8 @@ from ..core import vehicle_moves as M
 from . import build as _build, drive, joints, lead_motions as LM, vehicle_combos as VC, vehicle_drive as VD, vehicle_moves as VM, vehicle_rig as VR
 
 KEY = "moves"
-CREEP, YARD = 0.7, 3.0                   # m/s: with the body up; in a yard
+CREEP = 0.7                              # m/s: with the body up
+LEGS = VC.C.LEGS_S + 0.4                 # s a truck stands while a trailer's legs go up or down
 _BUSY = [False]
 
 
@@ -180,6 +181,7 @@ def _carry(k, load, top, f0: int, label: str) -> None:
 
 
 def register() -> None:
+    VM.register()
     for kind in VD.KINDS:
         fns = drive.BAKE_HOOKS.setdefault(kind, [])
         if _hook not in fns:
@@ -190,6 +192,7 @@ def register() -> None:
 
 
 def unregister() -> None:
+    VM.unregister()
     for fn, where in ((_loads, drive.BAKED), (_ground, drive.GROUNDS), *((_hook, drive.BAKE_HOOKS.get(kind, [])) for kind in VD.KINDS)):
         if fn in where:
             where.remove(fn)
@@ -250,17 +253,29 @@ class _Film:
             animation.resolve_times(a)
         return b
 
-    def path(self, ob, points, speed: float, z: float | None = None, wait: float = 0.0):
+    def path(self, ob, points, speed: float, z: float | None = None):
         item = drive.add(self.scene, ob, points, z)
         item.speed = speed
         _a, b = drive.add_step(self.scene, item)
         return item, b
 
-    def on(self, long: float, speed: float, bend: float = 0.0):
-        """The truck goes on from where it then stands: straight, or out in a slight bend. It starts the way it points: what hangs behind it does not jump."""
+    def on(self, long: float, speed: float, bend: float = 0.0, wait: float = 0.0):
+        """The truck goes on from where it then stands: straight, or out in a slight bend. It starts the way it points: what hangs behind it does not jump.
+        ``wait`` = seconds it stands first (a trailer's legs move)."""
         p, e, s = self._stands()
         pts = [p, p + e * long] if not bend else [p, p + e * long * .45, p + e * long + s * bend]
-        return self._goes(pts, speed, e, False)
+        return self._goes(pts, speed, e, False, wait)
+
+    def leave(self, long: float, speed: float, bend: float = 0.0):
+        """The trailer is let down on its legs where it stands, then the truck drives away from under it: the trailer itself does not move."""
+        from . import combo_hoses
+        cs = VC.chain(self.scene, self.lead, VC.end_on(self.scene))
+        item = self.on(long, speed, bend, wait=LEGS)
+        if cs:
+            if combo_hoses.of(self.scene, cs[-1]) is None:
+                combo_hoses.make(self.scene, cs[-1])
+            VC.set_extra(self.scene, item, {**VC.extra(item), "events": [[0.0, VC.C.PUT, cs[-1].name]]})
+        return item
 
     def back(self, long: float, speed: float):
         """The truck goes back the way it came, straight."""
@@ -271,13 +286,13 @@ class _Film:
         x, y, h = VC.stands_at(self.scene, self.lead)[:3]
         return np.array([x, y]), np.array([math.cos(h), math.sin(h)]), np.array([-math.sin(h), math.cos(h)])
 
-    def _goes(self, pts, speed, way, reverse: bool):
+    def _goes(self, pts, speed, way, reverse: bool, wait: float = 0.0):
         from ..core import drive as D
         from . import animation
         item, b = self.path(self.lead, [tuple(q) for q in pts], speed)
         d = drive.read(item)
         q = D.drawn(d.kind, [tuple(q) for q in pts], d.preset, start_dir=tuple(way), end_dir=tuple(way) if reverse else None).pieces[0]
-        drive.write(self.scene, item, replace(d, pieces=[replace(q, reverse=reverse)]))
+        drive.write(self.scene, item, replace(d, pieces=[replace(q, reverse=reverse, wait=wait)]))
         drive.retime(self.scene, animation.active(self.scene), b)
         return item
 
@@ -315,7 +330,7 @@ def _couple(f, trailer, _dock) -> None:
     if top is None:
         raise RuntimeError("Click one of the app's trailers")
     VC.fetch(f.scene, f.lead, top)
-    f.on(34.0, 5.0, 6.0)
+    f.on(34.0, 5.0, 6.0, wait=LEGS)
 
 
 def _deliver(f, _other, dock) -> None:
@@ -333,12 +348,10 @@ def _deliver(f, _other, dock) -> None:
         f.to(rig, "tail_lift", 52.0)
         f.to(rig, "rear_doors", 100.0)
         f.to(rig, "tail_lift", 100.0)
-    last = drive.items(f.scene)[len(drive.items(f.scene)) - 1]
-    if lift:                                                               # the trailer is put down where the next path ends: a hand's breadth on
-        f.said.append("The trailer stays on the truck while its lift is used; it is put down after that")
-        last = f.on(0.4, 0.5)
-    VC.at_end(f.scene, last, "PUT")
-    f.on(30.0, 4.5, 5.0)
+        f.to(rig, "tail_lift", 52.0)                                       # … and all of it put away before anything moves
+        f.to(rig, "rear_doors", 0.0)
+        f.to(rig, "tail_lift", 0.0)
+    f.leave(30.0, 4.5, 5.0)
 
 
 def _tip(f, _other, _dock) -> None:

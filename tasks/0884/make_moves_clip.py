@@ -50,7 +50,7 @@ def frames():
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 6, True, "CPU"
     r.resolution_percentage, r.use_persistent_data = scale, True
     r.image_settings.file_format = "PNG"
-    todo = list(range(first, (last or scene.frame_end) + 1, step))
+    todo = list(range(first, (last or gone(scene, cam, step)) + 1, step))
     print(len(todo), "frames", flush=True)
     for i, f in enumerate(todo):
         path = os.path.join(folder, f"{i:04d}.png")
@@ -60,6 +60,24 @@ def frames():
         scene.camera = cam
         r.filepath = path
         bpy.ops.render.render(write_still=True)
+
+
+def gone(scene, cam, step) -> int:
+    """The frame shortly after the truck has left the picture: no empty yard at the end."""
+    import numpy as np
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    from fresing_render.blender import drive, vehicles
+    lead = [i.object for i in drive.items(scene) if i.object is not None and vehicles.of(i.object) is not None and str(vehicles.spec(i.object)["kind"]).startswith("truck")]
+    for f in range(scene.frame_end, 0, -step):
+        scene.frame_set(f)
+        for o in {q for ob in lead for q in [ob]}:
+            size = vehicles.meta_of(vehicles._library(vehicles.spec(o), True))["size"]
+            for x in np.linspace(-size[0] / 2 - 4, size[0] / 2, 6):
+                p = world_to_camera_view(scene, cam, o.matrix_world @ Vector((x, 0, 1.0)))
+                if p.z > 0 and 0 < p.x < 1:
+                    return min(scene.frame_end, f + 5 * step)
+    return scene.frame_end
 
 
 def film() -> None:

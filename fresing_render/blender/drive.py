@@ -60,6 +60,8 @@ NOT_GROUND: list = []               # [fn(scene) -> objects that never are groun
 MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
 GROUNDS: list = []                  # [fn(scene, item) -> ground_drag.Ground or None]: another ground for one path (task 0884j: up the ramps of a trailer)
 GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+REFUSES: list = []                  # [fn(scene, ob, item, k, b, f0, f1) -> ""]: why a thing cannot drive then, in words (task 0884j: its tail lift is on the ground); by
+                                    # hand: item, k and b are None
 BAKED: list = []                    # [fn(k)]: every drive of the film has its keys (task 0884c: the trailers, as time goes)
 CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
@@ -637,8 +639,13 @@ def bake(k, b, f0, _f1) -> None:
     item = get(k.scene, name)
     ob = thing_of(k.scene, item)
     label = animation.block_label(b)
-    mine = k.driven.setdefault(ob.name, [])
     last = f0 + len(track) - 1
+    why = refused(k.scene, ob, item, k, b, f0, last)
+    if why:
+        k.warnings.append(f"'{label}': '{shown_name(ob)}' stays where it is: {why}")
+        _all_done(k)
+        return
+    mine = k.driven.setdefault(ob.name, [])
     if ob.name in k.okeys and not mine:
         k.warnings.append(f"'{label}': another step moves '{shown_name(ob)}' too; the drive takes over")
         k.okeys.pop(ob.name)
@@ -679,9 +686,18 @@ def bake(k, b, f0, _f1) -> None:
     from . import vehicle_blur
     vehicle_blur.note(k, b, f0, last)                                  # task 0847e: motion blur while it drives
     STATS.update(keys=len(keys), frames=len(track))
+    _all_done(k)
+
+
+def _all_done(k) -> None:
     if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
         for fn in BAKED:
             fn(k)
+
+
+def refused(scene, ob, item=None, k=None, b=None, f0: int = 0, f1: int = 0) -> str:
+    """Why ``ob`` cannot drive then, in words, or "" (``REFUSES``)."""
+    return next((w for fn in REFUSES for w in [fn(scene, ob, item, k, b, f0, f1)] if w), "")
 
 
 def _bake_leads(k, item, label: str, track, f0: int) -> None:

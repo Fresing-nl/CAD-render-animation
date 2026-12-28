@@ -114,7 +114,34 @@ def look(top) -> M.Vehicle:
             springs = (float(front["x"]), float(front["r"]), float(rear))
         if hitch is not None and semi and lay is not None and hasattr(lay, "lifted") and not lay.lifted and lay.A.id == "beam" and 2 <= len(axles) <= 3 and not lay.C.turns:
             lifts = (1,)
-    return M.Vehicle(meta["doors"], nodes, names, dict(vehicles.SP.get(sp["kind"]).pose(sp)), springs, lifts)
+    doors, plates = dict(meta["doors"]), {}
+    for n in [n for n in doors if (M.known(n) or _NONE).id == "tail_lift" and f"near:{n}" in lib]:
+        got = _plate(lib[f"near:{n}"], doors[n])
+        if got is None:                                                    # (chosen "at the floor" or "on the ground": it is drawn lying and stays there)
+            del doors[n]
+        else:
+            plates[n] = got
+    return M.Vehicle(doors, nodes, names, dict(vehicles.SP.get(sp["kind"]).pose(sp)), springs, lifts, plates)
+
+
+_NONE = M.Known("", "", "")
+
+
+def _plate(shape, door) -> tuple | None:
+    """(how far a tail lift's plate reaches below its hinge, how far to the rear) when it lies flat; its shape is drawn standing up. None = it is drawn lying."""
+    from . import vehicle_pieces as pieces, vehicles
+    parts = [(shape, np.eye(4))]
+    if pieces.ROWS in shape:                                               # put together from shared shapes
+        level = shape[vehicles.PART + "_level"].partition(":")[0]
+        have = {o[pieces.PIECE]: o for o in bpy.data.objects if o.get(pieces.PIECE) and o.library is None and o.get(vehicles.PART + "_level") == level}
+        parts = [(have[key], A) for key, A in pieces.places(shape) if key in have]
+    P = np.concatenate([_tree(o.data)[0] @ A[:3, :3].T + A[:3, 3] for o, A in parts])
+    size = np.ptp(P, axis=0)
+    if size[0] > size[2]:
+        return None
+    a = np.radians(abs(float(door["far"])))                                # it folds out to the rear: what stood up points back, its rear face down
+    x, z = P[:, 0] * np.cos(a) - P[:, 2] * np.sin(a), P[:, 0] * np.sin(a) + P[:, 2] * np.cos(a)
+    return max(float(-z.min()), 0.0), max(float(-x.min()), 0.0)
 
 
 def make(scene, ob):
@@ -439,6 +466,189 @@ def _hits(g, P, T, D, W, trees: dict) -> list:
         if tree.overlap(BVHTree.FromPolygons(S.tolist(), T.tolist())):
             out.append((i, f"'{g.name(i)}'" if ob.type != "EMPTY" else g.name(i)))
     return out
+
+
+# ------------------------------------------------------------------------------------------- on the ground: stops there, is not dragged
+
+def _lift(scene, rig):
+    """(the joint a tail lift goes down with, the joint of the air springs or None, the vehicle as ``look`` has it, the lift's part), or None."""
+    if move(scene, rig, "tail_lift") is None:
+        return None
+    js, v = joints_of(scene, rig), look(rig.top)
+    n = next((n for n in v.doors if f"{n}.down" in js), None)
+    return (js[f"{n}.down"], js.get("air"), v, n) if n is not None else None
+
+
+def _road(scene, own: set):
+    """fn(x, y, z) -> the height of the road under a point: the first ground below it that is no part of the vehicles ``own``."""
+    from . import ground_drag, maker_terrain, place, vehicles
+    from mathutils import Vector
+    dg, got, floor = bpy.context.evaluated_depsgraph_get(), {}, float(place.floor_z(scene))
+
+    def at(x, y, z):
+        key = (round(x, 2), round(y, 2))
+        if key not in got:
+            got[key], o = floor, Vector((x, y, z + 0.6))                   # (from above: a point may already be under it)
+            for _i in range(40):
+                hit, loc, _n, _f, ob, W = scene.ray_cast(dg, o, Vector((0.0, 0.0, -1.0)), distance=50.0)
+                if not hit:
+                    break
+                whose = vehicles.met(scene, ob, W) or ob
+                if vehicles.of(whose) is None and whose.name not in own and (ground_drag._is_ground(ob.original) or maker_terrain.is_tile(ob.original)):
+                    got[key] = float(loc.z)
+                    break
+                o = loc - Vector((0.0, 0.0, 1e-3))
+        return got[key]
+    return at
+
+
+def _most(scene, rig, got, frame=None, lean=None, road=None) -> float:
+    """How far the lift ``got`` (``_lift``) can go down where the vehicle stands."""
+    down, air, v, n = got
+    return M.plate_most(v, n, np.array(logic.world(rig.top), float) @ np.array(VR.frame(rig), float) if frame is None else frame,
+                        (joints.get_value(air) if air is not None else 0.0) if lean is None else lean, road or _road(scene, _with(scene, rig.top)))
+
+
+def _applied(scene, lm) -> None:
+    """For ``lead_motions.APPLIED``: the plate stops on the road, also when the air springs go down under it."""
+    ident = lm.made_by.split(":")[-1] if lm.made_by.startswith(BY) else ""
+    rig = VR.by_uid(scene, lm.made_by.split(":")[1]) if ident in ("tail_lift", "air") else None
+    got = _lift(scene, rig) if rig is not None and rig.top is not None else None
+    if got is None:
+        return
+    down, air, v, n = got
+    now, most = joints.get_value(down), _most(scene, rig, got)
+    other = move(scene, rig, "tail_lift")
+    want = next((x for q, x in LM.values_at(other, float(other.position)).items() if q == down.name), now)
+    to = min(want, most) if ident == "air" and want > now else min(now, most)       # (they come up again: the plate goes along to where its slider has it)
+    if abs(to - now) > 1e-6:
+        joints.set_value(down, to)
+
+
+def _note(scene, lm) -> str:
+    """For ``lead_motions.NOTES``: the slider says "on the ground", the plate got there earlier."""
+    if not lm.made_by.startswith(BY) or not lm.made_by.endswith(":tail_lift"):
+        return ""
+    rig = VR.by_uid(scene, lm.made_by.split(":")[1])
+    got = _lift(scene, rig) if rig is not None and rig.top is not None else None
+    if got is None:
+        return ""
+    down, air, v, n = got
+    now, most = joints.get_value(down), _most(scene, rig, got)
+    want = LM.values_at(lm, float(lm.position)).get(down.name, now)
+    return "Rests on the ground" if want > most + 1e-5 and abs(now - most) < 1e-4 else ""
+
+
+def key_values(keys, frames) -> np.ndarray:
+    """What a joint's keys [(frame, value, interpolation …)] give at ``frames``, straight between two."""
+    f, v = np.array([q[0] for q in keys], float), np.array([q[1] for q in keys], float)
+    i = np.clip(np.searchsorted(f, frames, side="right") - 1, 0, len(f) - 1)
+    held = np.array([q[2] == "CONSTANT" for q in keys])[i] | (i == len(f) - 1) | (np.asarray(frames) < f[0])
+    return np.where(held, v[i], np.interp(frames, f, v))
+
+
+def _frames(k, rig, frames) -> np.ndarray:
+    """(n, 4, 4) where the vehicle is at ``frames`` in the film that is built."""
+    from . import vehicle_drive
+    if k.okeys.get(rig.top.name):
+        return vehicle_drive._places(k, rig.top, rig, frames)
+    return np.repeat((np.array(logic.world(rig.top), float) @ np.array(VR.frame(rig), float))[None], len(frames), 0)
+
+
+def settle(k) -> None:
+    """For ``animation.SETTLE``: no plate goes below the road in the film."""
+    for rig in listed(k.scene):
+        got = _lift(k.scene, rig)
+        if got is None or got[0].name not in k.jkeys and (got[1] is None or got[1].name not in k.jkeys):
+            continue
+        down, air, v, n = got
+        rows = [k.jkeys.get(j.name) or [(1, float(k.jstate.get(j.name, joints.get_value(j))), "CONSTANT", "AUTO")] for j in (down, air) if j is not None]
+        last = int(max(q[0] for r in rows for q in r))
+        frames = np.arange(1, last + 1)
+        want = key_values(rows[0], frames)
+        lean = key_values(rows[1], frames) if air is not None else np.zeros(len(frames))
+        F = _frames(k, rig, frames)
+        road, most, before = _road(k.scene, _with(k.scene, rig.top)), np.full(len(frames), np.inf), None
+        for i in np.nonzero(want > 0.3)[0].tolist():                       # (far above the road nothing is asked)
+            now = (np.round(F[i], 4).tobytes(), round(float(lean[i]), 6))
+            most[i] = most[i - 1] if now == before else M.plate_most(v, n, F[i], float(lean[i]), road)
+            before = now
+        low = want > most + 1e-6
+        if not low.any():
+            continue
+        keys = {q[0]: q for q in rows[0]}
+        for i in np.nonzero(low)[0].tolist():
+            keys[int(frames[i])] = (int(frames[i]), float(most[i]), "LINEAR", "AUTO")
+        for i in np.nonzero(~low[1:] & low[:-1])[0].tolist():              # where it lets go of the ground its own way goes on
+            keys.setdefault(int(frames[i + 1]), (int(frames[i + 1]), float(want[i + 1]), "LINEAR", "AUTO"))
+        out = [keys[f] for f in sorted(keys)]
+        out[-1] = (*out[-1][:2], "CONSTANT", "AUTO")
+        k.jkeys[down.name] = out
+        k.jstate[down.name] = out[-1][1]
+
+
+def _goes_along(scene, ob, item) -> list:
+    """The vehicles that move when ``ob`` drives (along ``item``): itself and what hangs behind it, less what it lets go right at the start: [(top, its pair)]."""
+    out = [(ob, None)]
+    let = {name for t, what, name in (VC.events(item) if item is not None else ()) if what == "PUT" and t != "END" and float(t) < 0.02}
+    for c in VC.chain(scene, ob, VC.coupled_at(scene, item) if item is not None else None):
+        if c.name in let:
+            break
+        out.append((c.trailer, c))
+    return out
+
+
+def _last_set(scene, k, b, names):
+    """When the last step before ``b`` that moves one of these joints began (s), or None."""
+    return next((x.start for x in reversed(LM._before(k.anim, b)) if LM._moves(scene, x) & names), None)
+
+
+def dragged(scene, ob, item=None, k=None, b=None, f0: int = 0, f1: int = 0) -> str:
+    """For ``drive.REFUSES``: what of a vehicle, or of what it pulls, would be dragged over the road, in words."""
+    from . import animation
+    for top, c in _goes_along(scene, ob, item):
+        rig = rig_of(scene, top)
+        for i, lm in moves_of(scene, rig):
+            if i not in M.DRAGS:
+                continue
+            rows = [(r.joint, float(r.v0), float(r.v1)) for r in lm.rows if r.kind != "LEAD"]
+            names = {r[0] for r in rows}
+            if i == "legs":
+                if c is None:
+                    continue                                               # (only what is pulled has them up)
+                if k is not None:                                          # coupling cranks them up by itself: what counts is a step after that
+                    since = max((t for t, on, _n, name in VC._film(scene) if name == c.name and on and t <= b.start + 1e-6), default=None)
+                    at = _last_set(scene, k, b, names)
+                    if since is not None and (at is None or at < since) or not c.on and at is None:
+                        continue
+            now = {n: joints.get_value(joints.find(scene, n)) for n in names if joints.find(scene, n) is not None}
+            stands = [now]
+            if k is not None:
+                fs = np.unique(np.linspace(f0, f1, 24).astype(int))
+                v = {n: key_values(k.jkeys[n], fs) if n in k.jkeys else np.full(len(fs), float(k.jstate.get(n, x))) for n, x in now.items()}
+                stands = [{n: float(q[t]) for n, q in v.items()} for t in range(len(fs))]
+                for x in k.anim.blocks:                                    # a step that is worked out later but goes on while it drives
+                    if x.enabled and x.kind == "LEAD" and x.lead == lm.name and f0 <= animation.frame_of(k.anim, x.start) < f1:
+                        stands.append({**now, **LM.values_at(lm, LM.step_to(scene, x, lm)[0])})
+            if any(M.on_ground(i, rows, q) for q in stands):
+                _share, first, says = M.DRAGS[i]
+                who = "" if top == ob else f" ('{drive.shown_name(top)}')"
+                return f"{says}{who}. First comes a step that {first}"
+    return ""
+
+
+def register() -> None:
+    from . import animation
+    for fn, where in ((_applied, LM.APPLIED), (_note, LM.NOTES), (settle, animation.SETTLE), (dragged, drive.REFUSES)):
+        if fn not in where:
+            where.append(fn)
+
+
+def unregister() -> None:
+    from . import animation
+    for fn, where in ((_applied, LM.APPLIED), (_note, LM.NOTES), (settle, animation.SETTLE), (dragged, drive.REFUSES)):
+        if fn in where:
+            where.remove(fn)
 
 
 # ------------------------------------------------------------------------------------------------------------- the time line
