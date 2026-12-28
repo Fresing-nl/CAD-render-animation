@@ -96,7 +96,8 @@ How to use them: `tasks/0889/CARRIER-API.md`. Not offered in the app yet (page, 
 **Shared with 0889e** (whichever lands second keeps one copy): `heavy_kinds/__init__`, `_straddle`, `_steel`, `_wheels`, the loader in `vehicles/__init__.py` and `far.py` are 0889e's, unchanged. Added here:
 `spmt.Type.solid`, the smooth tyre in `heavy_parts/pairs.py`. 0889e calls `assembly.put_together` with its own `nodes`; here it is 0889c's version with hinges on the pieces, so 0889e has to settle that when it merges.
 
-**Runs:** one `[full run]` (52325398078, 179 jobs, 17 min), green at the first attempt. After it small fixes to shapes (lane run). A last full run follows after his OK, with 0889c on `main` merged in.
+**Runs:** one `[full run]` (52325398078, 179 jobs, 17 min), green at the first attempt. Then small fixes to shapes: that push ran in full by itself (`far.py` and the loader are shared files; 52328629656),
+green on its second attempt: no test failed, one job stood still in the checkout for 15 minutes and was run again. `main` is merged in after his OK, when 0889c is there.
 **Model and effort:** Opus · Medium was right for the machines; no subagent.
 
 **Open:** the owner's OK · 0889c on `main` · steering and rolling on a path for these machines (0889c's drive kind knows only the modular transporter) · cylinders do not stretch in parts · when a joint raises the pot's
