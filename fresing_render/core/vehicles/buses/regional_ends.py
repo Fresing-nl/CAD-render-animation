@@ -14,7 +14,7 @@ from ..bus_open import Opens
 from ..kit import Door as Hinge, prism
 from ..van_kit import solid
 from ..bus_parts.louvre import RISE
-from .city_ends import ahead, form, frame, lying, on, rubber, shelf, skirt_mat, under
+from .city_ends import ahead, form, frame, lying, on, rubber, shelf, skirt_mat, under, under_floor
 
 TOP0 = 3.00                                                                               # roof + fairing of the low floor (``regional.py``)
 FOLD = (.70, .92)                                                                         # between these heights the painted face is made higher
@@ -89,6 +89,7 @@ def front(v):
     s.rest("ROOF FRONT PANEL")
     dressed(e, s, v, h)
     e.lining(s, 1.05 + up, v.skirt + .10)
+    out += under_floor(v)
     out.append(shelf(s, 1.165 + up, "DASH", 1.10, .02))
     back(e, v, "ROOF FRONT")
     e.calm(f, ("WINDSCREEN", "SIGN GLASS", "WINDSCREEN EDGE", "FRONT FIELD"), 1.20 + up, 2.58 + up, 1.02, top=2.69 + up)

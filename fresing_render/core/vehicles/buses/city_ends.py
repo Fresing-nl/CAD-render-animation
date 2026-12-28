@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from ..bus_frame import BUDGET, Front, Rear
-from ..bus_kit import (FRONT, SIDE, SKIRT, Cut, End, Form, Pressed, bar, both, bowl, circle, cross, cutter, dress, fr_badge, grown, grown_cut, halves, lamp_box, lamp_over, less, m3, nose, number_plate, part, plate, rbox,
+from ..bus_kit import (FRONT, SIDE, SKIRT, Cut, End, Form, Pressed, bar, both, bowl, circle, cross, cutter, dress, flat, fr_badge, grown, grown_cut, halves, lamp_box, lamp_over, less, m3, nose, number_plate, part, plate, rbox,
                        rect, revolve, round_lamp, rounded, seen, shoulder, sides, sticker, sym, tagged, through, tube)
 from ..bus_open import Opens
 from ..kit import Door as Hinge
@@ -100,6 +100,7 @@ def front(v):
     dressed(e, s, v)
     e.lining(s, 1.10, v.skirt + .10)
     out.append(shelf(s, 1.205, "DASH", 1.17, .02))
+    out += under_floor(v)
     # ---- the step down behind it to the roof between the painted edges
     t, r = v.roof_z + v.fairing, 1.050
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
@@ -197,6 +198,12 @@ def on(node, parts):
     for p in parts:
         p.node = node
     return parts
+
+
+def under_floor(v):
+    """The front is closed from below: no daylight falls through it onto the road."""
+    z, m, L = v.skirt + .14, v.length * .45, v.length - .17
+    return [flat("FRONT FLOOR", "dark", [(-.02, w, z), (-.02, -w, z), (m, -w, z), (m, w, z)] if k == 0 else [(m, w, z), (m, -w, z), (L, -.80, z), (L, .80, z)]) for k, w in ((0, 1.21), (1, 1.21))]
 
 
 def shelf(s, z, name, wide, x0):

@@ -68,6 +68,9 @@ def test_the_rear_shows_the_line_only():
 @pytest.mark.parametrize("t", ("city", "coach", "regional", "double_city"))
 @pytest.mark.parametrize("kind", [m.id for m in F.modules("mirror") if m.id != "cameras"])
 def test_no_mirror_reaches_into_the_glass_or_an_open_door(t, kind):
+    if kind not in next(f for f in F.fields(bus(t)) if f.id == "mirror").ids():
+        assert (t, kind) != ("coach", "ears")
+        return
     for way in next(f for f in F.fields(bus(t)) if f.id == "door").ids():
         lay = LAY(bus(t, mirror=kind, door=way, open="all"))
         ps = lay.pieces()
@@ -75,7 +78,7 @@ def test_no_mirror_reaches_into_the_glass_or_an_open_door(t, kind):
         q = points(m)
         for d in ps:
             if d.kind == "door":
-                w = points(d, keep=lambda q: q.name.startswith(("DOOR GLASS", "DOOR EDGE", "GRAB")))
+                w = points(d, keep=lambda q: q.name.startswith(("DOOR GLASS", "DOOR EDGE", "DOOR LEAF", "GRAB")))
                 lo, hi = w.min(0) - .005, w.max(0) + .005
                 assert not ((q > lo) & (q < hi)).all(1).any(), (t, kind, way)
         front = next(p for p in ps if p.kind == "front")
@@ -168,3 +171,28 @@ def test_the_trait_opens_a_bus_in_parts():
     lay = F.FRAME.drawn(sp, True)
     rear = next(p for p in lay.pieces() if p.kind == "rear")
     assert rear.v.open_motor == 0 and any(p.module.id == "motor_room" for p in lay.pieces())
+
+
+# ---- letters and a logo (0883k) find paint on a bus
+@pytest.mark.parametrize("t", ("city", "coach", "regional", "double_city"))
+def test_a_name_and_a_logo_have_a_place_on_both_sides_and_the_rear(t, tmp_path):
+    from fresing_render.core.vehicles import assembly, paint
+    sp = bus(t)
+    lay = LAY(sp)
+    w = assembly.put_together([p for p in lay.pieces() if p.kind in ("side", "rear", "door", "hull")], lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
+    by = {q[0]: q for q in w.meta["places"]}
+    assert set(by) == {"side", "rear"}, by
+    _w, x0, x1, z0, z1, out, key, _at = by["side"]
+    assert x1 - x0 > 1.5 and z1 - z0 >= .3 and abs(out - lay.bus.width / 2) < .02 and key in w.shapes
+    for c in lay.cells:                                                 # never over glass, a door or a wheel
+        if c.what in ("window", "door", "driver_side"):
+            assert min(c.x0, x1) - max(c.x1, x0) < .03 or min(c.z1, z1) - max(c.z0, z0) < .06, (c.what, c.x0, c.x1)
+    n = paint.numbers({**sp, "paint": {"scheme": "swoosh", "c1": "RAL 9016", "c2": "RAL 6029", "name": "Ostrivel"}}, w.meta["places"])
+    assert n["l0"][2] > 0 and x0 < n["l0"][0] < x1 and n["l3"][2] > 0
+
+
+def test_a_place_along_the_side_is_the_stretch_both_sides_have():
+    from fresing_render.core.vehicles.lettering import along_side
+    left, right = [(-4, -2, .7, 1.4, 1.27, "a", 0), (-1.95, 0, .8, 1.4, 1.27, "b", 0)], [(-3, 0, .7, 1.3, 1.27, "c", 0)]
+    assert along_side({1: left, -1: right})[0][:5] == ["side", -3, 0, .8, 1.3]
+    assert along_side({1: left, -1: []}) == [] and along_side({1: [(0, .4, 0, 1, 1.27, "a", 0)], -1: right}) == []

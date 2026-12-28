@@ -41,6 +41,17 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 
 The city bus: about 105,000 at Close-up, 47,000 at Normal, 3,200 in Traffic. Limits per piece: `bus_frame.BUDGET`.
 
+## A coach (what was new against the city bus)
+
+Worked example: `buses/coach_ends.py` (ends), `bus_parts/high.py` (sides of a high floor, flaps on arms), `mirrors.ear`, the housing `aircon_long` in `things.py`.
+
+- **Where the joints lie is what one sees first.** Windows, luggage flaps and wheel arches end at the same x: `Band(…, fill=True, arches=True)`. The first pane runs over the front wheel arch in one piece. Before that (bays of one width from the front door back) every joint was 0.65 m off and it looked like a toy.
+- **The line at 1.45 m** runs along the whole side, the flap hangs under it; above it a second panel up to the glass at 2.08.
+- **The black falls in a curve** to the driver's window and the front door (`v.sweep`), the last pane ends in a slant (`v.last`).
+- **One tall pane** leaning 10°, bent 0.33 m; the lower front in two parts. Screen and side glass dark (`tint_dark`).
+- The second door is a panel with a handle, flush; the front door has the bus's colour at its foot.
+- The 3.68 m of a data sheet are over the cooler on the roof, not over the roof (3.44).
+
 ## What the owner wants on every type (28 Dec 2026)
 
-Everything that differs on real ones is a choice with a plain name; flaps and covers open, with something behind them. 0888b makes these for the city bus first, in files of their own so that c and d only say which fit their type: kinds of mirrors, the sign's text and colour, covers on the roof and the wheels, side windows, bike rack, advertising, bus number; and what opens: motor cover, flaps along the sill, roof covers, the charging socket's lid, the front flap, the driver's window. **c and d: draw your front, rear and sides; leave room for these, do not make them a second time.** Names and how to say "fits my type" come into `BUS-API.md` on that branch when they work.
+Everything that differs on real ones is a choice with a plain name; flaps and covers open, with something behind them. **It is built and works on every type; c and d only do the lines under "Choices and what opens" in `BUS-API.md`.** Draw your front, rear and sides; do not make these a second time.

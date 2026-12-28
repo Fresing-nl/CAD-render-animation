@@ -142,6 +142,18 @@ def post(v):
     return b.done()
 
 
+def last_pane(b, v, clear) -> tuple:
+    """The last window of a side: its black ends in a slant that comes forward again at the top, the body's own corner behind it. -> (black, clear)"""
+    L, n = v.length, v.pick(7, 3, 1)
+    z = v.z0 + .30
+    way = [(-L + .27, v.z0), (-L + .015, z), (-L + .10, v.z1)]
+    black = rounded([(0, v.z0), (0, v.z1), way[2], way[1], way[0]][::-1], [.05, .10, .09, 0, 0], n)
+    b.sheet("SIDE PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), holes=[black], low=False)
+    z0, z1 = clear[:, 1].min(), clear[:, 1].max()
+    pane = rounded([(-.030, z0), (-.030, z1), (way[2][0] + .055, z1), (way[1][0] + .055, z), (way[0][0] + .035, z0)][::-1], [.05, .10, .09, .03, .03], n)
+    return black, pane
+
+
 def tail(v):
     """Behind the last pane: the body's own corner, the glass ends in a slant."""
     b, L = Tile(v), v.length

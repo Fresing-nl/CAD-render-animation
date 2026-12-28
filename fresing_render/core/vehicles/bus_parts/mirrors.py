@@ -20,7 +20,7 @@ def hanging(v, b) -> list:
     """An arm bolted to the front's upper corner, bent forward and down; the head hangs from it ahead of the screen."""
     x, y, z = v.foot
     mat = "body" if v.shell == "body" else "black"
-    x1, y1, z1 = max(x + .45, .19), max(v.half + .055, y + .10), z - .10                        # where the head hangs
+    x1, y1, z1 = max(x + .44, .19), max(v.half + .055, y + .10), z - .10                        # where the head hangs
     if not b.near:
         return [rbox("MIRROR ARM", "black", (x1 - x - .06, .05, .05), ((x + x1) / 2, (y + y1) / 2, z + .05), 0, 0), rbox("MIRROR", mat, (.14, .27, .56), (x1, y1, z1 - .30), 0, 0)]
     way = [(x - .03, y, z), (x + .10, y + .015, z + .035), (x + .60 * (x1 - x), y + .55 * (y1 - y), z + .055), (x1 - .06, y1 - .02, z + .035), (x1, y1, z - .035), (x1, y1, z1 - .06)]
@@ -56,7 +56,7 @@ def ear(v, b) -> list:
     if not b.near:
         return [rbox("MIRROR ARM", mat, (x1 - x + .10, .06, .10), ((x + x1) / 2, (y + y1) / 2, z + .06), 0, 0), rbox("MIRROR", mat, (.15, .24, .62), (x1 + .01, y1, z - .36), 0, 0)]
     # (x, y, z, how thick, how high): from the long flat root along the roof's edge to the slim end over the head
-    rows = [(x - .46, y - .012, z + .055, .004, .012), (x - .40, y - .002, z + .055, .016, .044), (x - .24, y + .010, z + .058, .030, .082), (x - .06, y + .018, z + .066, .040, .094), (x + .14, y + .030, z + .082, .038, .076),
+    rows = [(x - .46, y + .001, z + .055, .004, .012), (x - .40, y + .012, z + .055, .016, .044), (x - .24, y + .027, z + .058, .030, .082), (x - .06, y + .037, z + .066, .040, .094), (x + .14, y + .030, z + .082, .038, .076),
             (x + .32, y + .048, z + .092, .034, .056), (x1 - .09, y1 - .010, z + .078, .033, .046), (x1 - .02, y1, z + .026, .034, .044), (x1 + .004, y1, z - .055, .034, .042)]
     Q, k = np.array(rows, float), v.pick(5, 2, 1)
     R = np.concatenate([[2 * Q[0] - Q[1]], Q, [2 * Q[-1] - Q[-2]]])

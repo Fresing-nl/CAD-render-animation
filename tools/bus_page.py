@@ -64,6 +64,46 @@ def city(folder):
         ("steps", "Depth, measured", "How far one piece stands before or behind its neighbour. Too little depth is what makes a model look printed.", V.steps(m))]
 
 
+def said_of(m, names=()):
+    off = [r for r in m["glass"] if abs(r[4]) > r[6]]
+    return f"{len(m['glass']) - len(off)} of {len(m['glass'])} numbers lie within what is allowed" + (": outside is " + ", ".join(f"“{r[0]}” ({r[4]:+.0f} mm)" for r in off) if off else "") + "."
+
+
+def coach(folder):
+    with open(os.path.join(folder, "coach_measures.json"), encoding="utf-8") as f:
+        m = json.load(f)
+    pic = lambda names, cols="two": V.pictures(folder, names, cols)                                             # noqa: E731
+    return [
+        ("coach", "The touring coach from all sides", "12.3 m long. You see: one tall leaning screen, glass high above the road as one black strip, luggage flaps right under the windows, mirrors hanging from the roof's edge.",
+         pic([("c_corner", "Front, driver's side"), ("c_rear", "Rear, driver's side"), ("c_front", "Straight from the front"), ("c_back", "Straight from behind")])
+         + pic([("c_side", "Driver's side. The black falls in a curve to the driver's window; every flap ends where a window ends")], "one")),
+        ("coach_doors", "Its doors", "On the right, where the pavement is. They swing out and stand beside the bus.",
+         pic([("c_right", "Door side, shut. The second door is in the bus's colour, flush with the flaps"), ("c_right_open", "Doors and luggage flaps open")], "one") + pic([("c_doors", "Seen from the pavement"), ("c_door", "The front door close by")])),
+        ("coach_close", "The coach close by", "Is there anything that looks drawn instead of built?",
+         pic([("c_screen", "The screen bends round the corner; wipers, sun blind and the driver's place behind it"), ("c_lamp", "Head lamp and the lower front in two parts"), ("c_tail", "Rear lamp, bumper, the grille beside the engine"), ("c_above", "The roof with the long housing of the air conditioning")])),
+        ("coach_opens", "What opens on the coach", "Each one is a slider from 0 to 100 % in the app, with something to see behind it.",
+         pic([("c_open", "Luggage flaps, front flap, driver's window, filler and roof cover, all open"), ("c_hold", "The luggage hold: a floor, walls and suitcases"), ("c_motor", "The motor cover and the engine")])),
+        ("coach_mirrors", "Its mirrors", "Four kinds to choose from; these two are the most common.", pic([("c_mirror", "Hanging from the roof's edge: the usual ones on a coach"), ("c_mirror_arm", "On arms, as on the city bus")])),
+        ("coach_long", "A long one", "14.9 m with three axles. The windows keep their size, there are more of them.", pic([("c_long", "From the side")], "one") + pic([("c_long_corner", "The same length with the extra high floor: 18 cm higher"), ("c_near", "12.3 m, the lighter version for further away")])),
+        ("coach_dusk", "At dusk", "Lamps on, the inside lit.", pic([("c_dusk", "Front"), ("c_dusk_rear", "Rear")])),
+        ("coach_shape", "Only the shape", "Left in one grey; right a striped sky, where every bump would bend the stripes.",
+         pic([("c_grey", "Grey, front"), ("c_stripes", "Stripes, front"), ("c_grey_rear", "Grey, rear"), ("c_stripes_rear", "Stripes, rear")])),
+        ("coach_table", "The coach, measured", "The real numbers were read from photos, so some are a range. " + e(said_of(m)) + " We asked for 30 mm and 2°; where a photo can't be read that well, more is allowed and the table says so.",
+         KEY + f'<div class="two">{"".join(drawing(k, *v) for k, v in m["lines"].items())}</div>' + numbers(m["glass"]) + V.steps(m))]
+
+
+def city_more(folder):
+    """What the owner asked for on the city bus after his OK (28 Dec 2026)."""
+    pic = lambda names, cols="two": V.pictures(folder, names, cols)                                             # noqa: E731
+    return [
+        ("mirrors", "City bus: four kinds of mirrors", "You asked for normal mirrors besides the cameras. Each kind also with housings in black or in the bus's colour.",
+         pic([("m_cameras", "Cameras, as you saw them"), ("m_arm", "Large mirrors on arms that hang forward"), ("m_pillar", "Mirrors on the side pillars"), ("m_each", "One on an arm, one on the pillar")])),
+        ("opens", "City bus: what opens", "Rear motor cover, flaps along the sill, covers of batteries and air conditioning, the charging socket's lid, front flap and driver's window: each from 0 to 100 %.",
+         pic([("o_left", "Flaps along the sill, front flap, driver's window, charging lid and roof covers open"), ("o_motor", "The motor cover: electric drive, cables, cooling"), ("o_roof", "Batteries and air conditioning with their covers up"), ("o_nose", "The front flap: washer bottle, heater, fuses")])),
+        ("more", "City bus: what else you choose", "Destination sign and bus number are typed by you; the sign's lamps in amber, white or green. Also: roof units with or without covers, four kinds of doors, bumpers, wheel covers, side windows with a small sliding pane, a bicycle rack, an advertising frame on the side, and every paint scheme of the trucks, your own logo too.",
+         pic([("w_sign", "White sign, number 318, wheel covers, sliding panes, dark bumper"), ("w_rear", "Bicycle rack at the rear, an advertising frame on the side"), ("w_paint", "A paint scheme with an invented company's name"), ("w_logo", "Your own colours and name (your logo, once your brand kit has one)")]))]
+
+
 CITY = [("VDL Citea, front corner", COMMONS + "VDL,_Busworld_Europe_2023,_Brussels_(P1140263).jpg", " – our proportions come from this bus"), ("VDL Citea in service, door side", COMMONS + "De_Lijn_VDL_Citea_LF-122_2914_04-03-2025.jpg", ""),
         ("VDL Citea in service, another colour", COMMONS + "EBS_4226_te_Purmerend.jpg", ""), ("VDL Citea, rear", COMMONS + "VDL,_Busworld_Europe_2023,_Brussels_(P1140260-RR).jpg", ""),
         ("Mercedes-Benz eCitaro", COMMONS + "StadsbusHTMeCitaro.jpg", " – how another maker does it")]
@@ -76,6 +116,7 @@ def within(m):
 
 
 def regional_and_articulated(folder):
+    """The page of task 0888c."""
     m = {}
     for t in ("regional", "articulated"):
         with open(os.path.join(folder, t + "_measures.json"), encoding="utf-8") as f:
@@ -93,6 +134,9 @@ def regional_and_articulated(folder):
               ("r_step", "Behind the second door: the windows begin higher"), ("r_slats", "Slats at the side: here the engine gets its air"), ("r_tail", "Rear lamps and bumper"), ("r_above", "From above: the roof with its painted edge")])),
         ("r_high", "Regional bus with a high floor", "The other kind of regional bus, for longer trips: 12.2 m, a few steps up at the door, luggage under the floor. One choice in the list changes it.",
          pic([("h_corner", "Front: the same face, the screen and the roof higher"), ("h_rear", "Rear")]) + pic([("h_right", "Door side: all windows at one height, luggage flaps below")], "one") + pic([("h_flaps", "The luggage flaps between the wheels, close by")], "one")),
+        ("r_choices", "Regional bus: what opens and what you choose", "What you asked for on every bus. Covers open from 0 to 100 %; destination and bus number are typed by you.",
+         pic([("r_motor", "The large flap at the rear: diesel engine, fan, filters"), ("r_nose", "The flap under the screen: washer bottle, horns, fuses"), ("h_open", "The high-floor bus: luggage flaps open, engine flap half way"),
+              ("r_choices", "White sign, bus number, dark bumper, wheel covers"), ("r_cameras", "Cameras in place of mirrors"), ("r_each", "One mirror on an arm, one on the pillar, in the bus's colour")])),
         ("r_more", "Regional bus: evening, and a short one", "The short one is 10.75 m: fewer windows, not narrower ones.",
          pic([("r_dusk", "At dusk, the inside lit"), ("r_dusk_doors", "At dusk, door side"), ("r_l1_corner", "10.75 m long"), ("r_l1_side", "10.75 m long, from the side")])),
         ("r_grey", "Regional bus: only the shape", "Left in one grey, where only the shape speaks; right a striped sky, where every bump would bend the stripes.",
@@ -116,6 +160,15 @@ REGIONAL = [("Iveco Crossway LE, 13 m, front corner", COMMONS + "Qbuzz_R-Net_Ive
             ("Iveco Crossway LE, 12 m", COMMONS + "Hansabuss_Iveco_Crossway_LE_(12mtr)_069_GJJ_21-09-2022.jpg", ""), ("Volvo 8900", COMMONS + "Volvo_8900_Euro6_Värmlandstrafik.jpg", " – how another maker does it"),
             ("Mercedes-Benz Intouro, high floor", COMMONS + "Rail_substitute_buses_at_Høje_Taastrup_Station_2025_03.jpg", ""), ("VDL Citea articulated", COMMONS + "GVB_VDL_Citea_LF-181_2406_24-02-2026.jpg", " – the whole bus with its joint"),
             ("A joint close by, from outside", COMMONS + "MTA_XD60_Artic_Joint_Connection_12-12-2026.jpg", ""), ("A joint from inside", COMMONS + "De_Lijn_4153_-_Van_Hool_AG500_-_bellows.jpg", "")]
+COACH = [("Mercedes-Benz Tourismo, front right", COMMONS + "Mercedes-Benz_Tourismo_Ollex.jpg", " – our proportions come from this coach"), ("The same, side", COMMONS + "Mercedes-Benz_E_15_RHD.jpg", ""),
+         ("The same, from the front", COMMONS + "Honfleur_-_14600_-_2022.10.31_-_Grefis_-_Mercedes-Benz_Tourismo_(vue_avant)_©_Anthony_Levrot.jpg", ""),
+         ("The same, from behind", COMMONS + "Honfleur_-_14600_-_2022.10.31_-_Grefis_-_Mercedes-Benz_Tourismo_(vue_arrière)_©_Anthony_Levrot.jpg", "")]
+
+
+def write(folder, name, title, intro, sections, links, task="0888b"):
+    text = V.page(title, intro, sections, links).replace(json.dumps("0887b"), json.dumps(task))
+    with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 def main(argv=None):
@@ -123,17 +176,14 @@ def main(argv=None):
     if os.path.basename(os.path.normpath(folder)) == "c":
         intro = ("<p>Two new buses: the <b>regional bus</b> with a front and rear of its own, and the <b>articulated bus</b> with a joint of real folds. Badge, colours and the lamps' light are ours.</p>"
                  "<p>The only question: <b>do they look like real buses?</b> Tick what is good, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. Click a picture to see it large. "
-                 "What you asked for on every bus (kinds of mirrors, sign text, covers and flaps that open, bike rack, posters …) is being built for the city bus and comes on these too. Seats and driver's place are simple for now.</p>")
-        text = V.page("Regional bus and articulated bus", intro, regional_and_articulated(folder), REGIONAL).replace(json.dumps("0887b"), json.dumps("0888c"))
-        with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-            f.write(text)
+                 "What you asked for on every bus (kinds of mirrors, sign text, covers and flaps that open) works on these too. Seats and driver's place are simple for now.</p>")
+        write(folder, "index.html", "Regional bus and articulated bus", intro, regional_and_articulated(folder), REGIONAL, "0888c")
         return 0
-    intro = ("<p>The electric city bus, drawn after the VDL Citea: its proportions, glass, doors and build. Badge, colours and the lamps' light are ours.</p>"
-             "<p>The only question: <b>does it look like a real bus?</b> Tick what is good, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The touring coach comes on this page after your answer. "
-             "Seats and driver's place are simple for now; they get their own round later.</p>")
-    text = V.page("The city bus", intro, city(folder), CITY).replace(json.dumps("0887b"), json.dumps("0888b"))
-    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-        f.write(text)
+    write(folder, "index.html", "The touring coach, and more to choose on the city bus",
+          "<p>New: the touring coach, drawn after the Mercedes-Benz Tourismo: its proportions, glass and build. Badge, front pattern and the lamps' light are ours. Below it: the mirrors, the things that open and the other choices you asked for on the city bus.</p>"
+          "<p>Tick what is good, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. Seats and driver's place are simple for now; they get their own round later.</p>",
+          [*coach(folder), *city_more(folder)], COACH + CITY[:1])
+    write(folder, "city.html", "The city bus", "<p>The electric city bus as you said OK to it on 28 December, drawn after the VDL Citea.</p>", city(folder), CITY)
     return 0
 
 
