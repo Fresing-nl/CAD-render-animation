@@ -51,6 +51,12 @@ def shots(s, lay):
         "grey_deck": ((hx - 14, -.55 * w, deck + 9), (a + .30 * L, .10 * w, deck), 26, "grey"),
         "dusk": ((b + .46 * L, -.52 * L, 14), (m + .10 * L, 0, .26 * top), 38, "dusk"),
         "loaded": ((b + .40 * L, -.60 * L, .20 * L), (m + .02 * L, 0, .20 * top), 38, "day"),
+        "ropes": ((b + 1, w + 15, fore + 3), (b - 11, .62 * w, fore + .2), 40, "quay"),
+        "ropes_on": ((b - 15, .05 * w, fore + 3.6), (b - 9, .8 * w, fore + .3), 22, "quay"),
+        "lifeboat": ((hx + 6, w + 13, fore + 7.5), (hx - 1, .70 * w, fore + 3.6), 34, "day"),
+        "deck_crane": ((hx - 20, w + 12, fore + 12), (hx - 9, .72 * w, fore + 8.5), 32, "day"),
+        "wheelhouse": ((hf + 7.0, hy + 5.0, hz - .2), (hf - 7, hy - .5, hz - 2.6), 32, "day"),
+        "wheelhouse_dusk": ((hf + 12, hy - 9, hz + 1.0), (hf - 7, hy, hz - 2.8), 34, "dusk"),
         "scale": ((b + 26, w + 34, QUAY + 1.7), (b - 30, w - 6, 12), 28, "quay"),
     }
 
@@ -267,7 +273,25 @@ def slab(scene, name, box, colour, rough=.85):
     return ob
 
 
-def quay(scene, s, lay_edge, high):
+def drawn(scene, parts, name, colour, rough=.9):
+    """Parts of ``core/vehicles/kit`` as one object."""
+    import bpy
+    from fresing_render.core.vehicles import kit
+    q = kit.join(parts, name)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(q.V.tolist(), [], q.T.tolist())
+    me.shade_smooth_by_angle(angle=math.radians(40)) if hasattr(me, "shade_smooth_by_angle") else me.shade_smooth()
+    m, b = _material(name)
+    pr = b.new("ShaderNodeBsdfPrincipled")
+    pr.inputs["Base Color"].default_value, pr.inputs["Roughness"].default_value = (*colour, 1), rough
+    b.nt.links.new(pr.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    me.materials.append(m)
+    ob = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(ob)
+    return ob
+
+
+def quay(scene, s, lay):
     """A quay at her port side with a lorry and a person on it, her lines made fast to it."""
     import bpy
     from fresing_render.blender import props_scale, vehicles
@@ -277,30 +301,20 @@ def quay(scene, s, lay_edge, high):
     slab(scene, "kerb", (s.stern - 200, s.bow + 300, y, y + .4, QUAY, QUAY + .3), (.62, .42, .05))
     for x in range(int(s.stern), int(s.bow + 60), 15):
         slab(scene, "fender", (x, x + .8, y - 2.2, y, -2.5, QUAY - .2), (.012, .012, .013))
+    posts = []
     for k, x in enumerate(range(int(s.stern - 30), int(s.bow + 90), 12)):        # joints between the slabs, bollards
         slab(scene, "joint", (x, x + .05, y + .4, y + 200, QUAY, QUAY + .004), (.05, .05, .05))
         if k % 2:
-            slab(scene, "bollard", (x + 6 - .25, x + 6 + .25, y + .9, y + 1.4, QUAY, QUAY + .55), (.02, .02, .02))
-            slab(scene, "bollard", (x + 6 - .38, x + 6 + .38, y + .8, y + 1.5, QUAY + .55, QUAY + .8), (.02, .02, .02))
+            posts.append(x + 6)
     for q in (6.4, 12.8, 30.0):
         slab(scene, "joint", (s.stern - 200, s.bow + 300, y + q, y + q + .05, QUAY, QUAY + .004), (.05, .05, .05))
-    near = lambda x: int(s.stern - 30) + 24 * round((x - 18 - int(s.stern - 30)) / 24) + 18          # noqa: E731  (the bollard nearest to x)
-    for k, (x0, x1) in enumerate(((s.bow - 9, s.bow + 27), (s.bow - 9.4, s.bow + 27.2), (s.bow - 14, s.bow + 3), (s.bow - 14.4, s.bow + 3.2))):
-        cu = bpy.data.curves.new("line", "CURVE")
-        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", .05, 2
-        sp = cu.splines.new("POLY")
-        sp.points.add(24)
-        w0, z0 = lay_edge(x0), high + .5
-        for i, p in enumerate(sp.points):
-            t, to = i / 24, near(x1)
-            p.co = (x0 + (to - x0) * t, w0 + (y + 1.15 - w0) * t, z0 + (QUAY + .5 - z0) * t - 4 * (1.6 if k < 2 else .9) * t * (1 - t), 1)
-        ln = bpy.data.objects.new("line", cu)
-        m, b = _material("line")
-        pr = b.new("ShaderNodeBsdfPrincipled")
-        pr.inputs["Base Color"].default_value, pr.inputs["Roughness"].default_value = (.42, .40, .33, 1), .9
-        b.nt.links.new(pr.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
-        cu.materials.append(m)
-        scene.collection.objects.link(ln)
+    from fresing_render.core.boats import mooring, ship_frame as FR
+    from fresing_render.core.vehicles import kit
+    drawn(scene, [kit.revolve("BOLLARD", "black", [(0, 0), (.42, 0), (.42, .06), (.25, .10), (.21, .42), (.30, .60), (.33, .72), (.24, .82), (0, .86)], 24, "z", 40).moved(t=(x, y + 1.15, QUAY)) for x in posts], "bollard", (.02, .02, .02), .6)
+    with kit.at_level("near"):
+        ship = FR.joined(lay, "near")
+    lines = mooring.ropes(lay.form, lay.hull_put.module.fairleads(lay.hull_put.v), ship, (y + 1.15, QUAY + .40), posts)
+    drawn(scene, mooring.parts(lines), "rope", (.42, .40, .33))
     from fresing_render.core import props_detail, vehicles as VC
     vehicles.add(scene, VC.new("truck"), (s.bow - 26, y + 7, QUAY), 0.0)
     me = props_scale.make_mesh("PERSON", "person", dict(props_detail.PERSON_DEFAULTS), scene=scene)
@@ -368,8 +382,7 @@ def render(a):
         if look in ("dry", "grey") and floor is None:
             floor = slab(scene, "floor", (-3000, 3000, -3000, 3000, -s.deep - 1, -s.deep - .02), (.36, .36, .35))
         if look == "quay" and kade is None:
-            A = {q.id: q for q in lay.areas.values()}
-            kade = quay(scene, s, lambda x: f.edge(x), A.get("fore", A["main"]).z)
+            kade = quay(scene, s, lay)
         for o, on in ((water, look in ("day", "dusk", "quay")), (floor, look in ("dry", "grey")), *((o, look == "quay") for o in kade or ())):
             if o is not None:
                 o.hide_render = not on

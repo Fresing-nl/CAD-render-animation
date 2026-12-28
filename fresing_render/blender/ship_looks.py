@@ -62,6 +62,31 @@ def fill(b, key: str, out) -> None:
         b.put(p.inputs["Emission Strength"], b.m("MULTIPLY", b.m("MULTIPLY", lit(b), b.m("GREATER_THAN", r, .42)), b.m("ADD", .35, b.m("MULTIPLY", r, 1.1))))
         link(p.outputs[0], out)
         return
+    if key in looks.FLAT:
+        link(_surface(b, *looks.FLAT[key]), out)
+        return
+    if key == "ceiling_lamp":                                           # a white cover, lit from dusk with the rooms behind the windows
+        p = b.new("ShaderNodeBsdfPrincipled")
+        b.put(p.inputs["Base Color"], (.80, .80, .78, 1))
+        b.put(p.inputs["Emission Color"], (1.0, .86, .68, 1))
+        b.put(p.inputs["Emission Strength"], b.m("ADD", .35, b.m("MULTIPLY", lit(b), 7.0)))
+        link(p.outputs[0], out)
+        return
+    if key == "display":                                                # charts, radars, tables of numbers: each screen its own, always on
+        side = b.m("ADD", y, b.m("MULTIPLY", x, .37))
+        which = _cell(b, side, z, .62, 9.0)
+        ground = _mix(b, which, (.010, .045, .085), (.012, .070, .050))
+        land = b.step(_noise(b, rest, 6.5, 3.0), .54, .56)
+        rows = b.m("MULTIPLY", b.m("GREATER_THAN", b.m("PINGPONG", z, .018), .010), b.m("GREATER_THAN", _noise(b, b.v("MULTIPLY", rest, (40.0, 40.0, 28.0)), 1.0, 0.0), .52))
+        col = _mix(b, b.m("MULTIPLY", land, b.m("GREATER_THAN", which, .45)), ground, (.34, .27, .10))
+        col = _mix(b, b.m("MULTIPLY", rows, b.m("LESS_THAN", which, .45)), col, (.30, .75, .62))
+        p = b.new("ShaderNodeBsdfPrincipled")
+        b.put(p.inputs["Base Color"], (.006, .008, .010, 1))
+        p.inputs["Roughness"].default_value = .22
+        b.put(p.inputs["Emission Color"], col)
+        p.inputs["Emission Strength"].default_value = 2.6
+        link(p.outputs[0], out)
+        return
     if key == "winch":                                                  # grey machinery that gets grease and rust
         mid = _noise(b, rest, 2.3, 6.0, .66)
         col = _mix(b, b.step(mid, .57, .66), _mix(b, _noise(b, rest, .7, 2.0), (.20, .21, .215), (.29, .30, .30)), _mix(b, mid, *RUST))

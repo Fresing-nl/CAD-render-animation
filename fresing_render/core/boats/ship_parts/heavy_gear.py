@@ -28,6 +28,12 @@ def _casing(v):
     if not K.light():
         W.door(2, 2 * l * .74, foot + .25, .55)
         W.louvre(0, 2 * l * .3, foot + 9.0, 1.3, .9)
+        W.louvre(0, 2 * l * .30, foot + 2.0, 1.5, 1.1)
+        W.louvre(2, 2 * l * .22, foot + 6.0, 1.2, .9)
+        for i, s in ((0, .30), (2, .74), (1, .72)):                     # small panes up its stairs
+            for z in np.arange(foot + 5.2, head - 2.6, 5.1):
+                if i != 0 or abs(z - foot - 9.4) > 1.8:
+                    W.window(i, s * W.edge(i)[3], z + 1.0, .42, .62)
         H.louvre(1, w, head + .7, 1.5, .9)
     for q in (B, W, H):
         parts += q.parts()
@@ -59,6 +65,7 @@ def _casing(v):
             a = np.linspace(-math.pi / 2, math.pi / 2, 7)
             parts.append(PL.tube("LADDER CAGE", "rail", [(s * (l + .12 + .62 * math.cos(t)), y + .36 * math.sin(t), z) for t in a], .02, 4))
         parts += [PL.tube("LADDER CAGE", "rail", [(s * (l + .12 + .62 * math.cos(t)), y + .36 * math.sin(t), z) for z in (3.6, h - .5)], .014, 4) for t in (-.9, 0, .9)]
+    parts += _climbing(l, w, h, foot, head, many)
     parts += S.pipes([(-l - .12, -w + .7, .1), (-l - .12, -w + .7, h - .4)], .09, 2, .30, "casing") + S.pipes([(-l + 1.0, -w - .12, .1), (-l + 1.0, -w - .12, h - .4)], .07, 2, .26, "casing", (1, 0, 0))
     # figures: a number every metre, painted from the deck up
     for s in (-1, 1):
@@ -68,7 +75,10 @@ def _casing(v):
                 break
             put = lambda q, t, z=z, s=s: ((-s * q + l * .45, s * (w + .004), z + t), (0, s, 0))                  # noqa: E731
             parts += F.letters(str(int(round(v.depth)) + m), .42, put, name="DRAUGHT MARKS")
-            parts.append(PL.slab("DRAUGHT MARKS", "mark", l * .45 - s * .62 - .16, l * .45 - s * .62 + .16, *sorted((s * w, s * (w + .006))), z - .04, z + .04, 0))
+            xm = l * .45 - s * .62
+            parts.append(part("DRAUGHT MARKS", "mark", np.array([(xm - s * q, s * (w + .005), z + t) for q, t in ((-.16, -.04), (.16, -.04), (.16, .04), (-.16, .04))]), np.array([(0, 1, 2), (0, 2, 3)]), 30))
+    for s in (-1, 1):
+        parts += F.letters({"none": "", "number": str(int(v.number))}.get(v.sign, ""), 1.15, lambda q, t, s=s: ((-s * q - l * .35, s * (w + .004), head + .55 + t), (0, s, 0)), "black", "TOWER NUMBER") if v.sign != "none" else []
     # the top
     parts += [PL.slab("TOWER TOP", "deck", -l + .06, l - .06, -w + .06, w - .06, h - .02, h + .02, 0)]
     many += K.guard([(-l + .1, -w + .1, h), (l - .1, -w + .1, h), (l - .1, w - .1, h), (-l + .1, w - .1, h), (-l + .1, -w + .1, h)])
@@ -82,10 +92,41 @@ def _casing(v):
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather(many)))
 
 
+def _climbing(l, w, h, foot, head, many) -> list:
+    """What one climbs up a tower by and works at: a landing where the long ladder breaks, a step and a lamp at the door, valves at the pipes' feet, ribs, lamps, a fire point."""
+    out = []
+    z = foot + 5.1 * round((.52 * (head - foot)) / 5.1) + .1            # half way: a landing round the ladder on the end that looks at the cargo
+    if head - foot > 9:
+        y0, y1 = -.55 * w - .95, -.55 * w + 1.35
+        out += S.deck_plate([(l, y0), (l + .72, y0), (l + .72, y1), (l, y1)], z, .10)
+        many += K.guard([(l + .05, y0 + .05, z), (l + .67, y0 + .05, z), (l + .67, y1 - .05, z), (l + .05, y1 - .05, z)])
+        for y in (y0 + .1, y1 - .1):
+            V, T = K.arrays(m3.CrossSection([ccw([(l, z - .10), (l + .66, z - .10), (l + .66, z - .18), (l, z - .95)])]).extrude(.05).rotate([90, 0, 0]).translate([0, y + .025, 0]))
+            out.append(part("LANDING BRACKET", "casing", V, T, 20))
+    # stiffeners from the deck to the head, between the seams; not where something else is
+    from ..steel_house import pick
+    for x in np.arange(-l + .85, l - .5, .85):
+        for s in (-1, 1):
+            if pick(int(x * 10), s, 4) < .42 and abs(x - l * .45) > 1.0 and not (s > 0 and (abs(x - l * .48) < 1.2 or abs(x + l * .56) < 1.0)) and not (s < 0 and (abs(x + l * .4) < 1.1 or abs(x - l * .32) < 1.1 or abs(x + l - 1.0) < .5)):
+                out.append(PL.slab("TOWER RIB", "casing", x - .025, x + .025, *sorted((s * (w - .01), s * (w + .075))), foot + .1, foot + 2.5 + 2.55 * int(3 * pick(int(x * 10), s, 6)), 0))
+    # the door's step, lamp and rail, a fire point beside it, a sign
+    xd = -l + 2 * l * .26
+    out += [PL.slab("DOOR STEP", "gear", xd - .8, xd + .8, w, w + .72, foot + .08, foot + .16, .01), PL.slab("DOOR STEP", "gear", xd + .82, xd + 1.2, w + .1, w + .70, .40, .47, .01), PL.slab("DOOR LAMP", "white", xd - .22, xd + .22, w - .01, w + .16, foot + 2.75, foot + 2.90, .02), PL.slab("DOOR HOOD", "casing", xd - .95, xd + .95, w - .01, w + .55, foot + 3.05, foot + 3.11, .01)]
+    out += [PL.tube("DOOR RAIL", "rail", [(xd + q, w + .68, foot + .16), (xd + q, w + .68, foot + 1.2), (xd + q, w + .02, foot + 1.2)], .02, 6) for q in (-.76, .76)]
+    out += S.cabinet((xd + 1.55, w, foot + 1.0), (.62, .24, .78), 90) + F.lifebuoy((xd - 1.55, w, foot + 1.25), (0, 1, 0))
+    for y in (-w + .7, -w + 1.0):                                       # valves with their wheels at the feet of the pipes
+        out += [PL.cyl("VALVE", "gear", (-l - .12, y, .95), (-l - .12, y, 1.30), .15, 12), PL.cyl("VALVE", "red", (-l - .42, y, 1.12), (-l - .39, y, 1.12), .15, 14), PL.cyl("VALVE", "steel", (-l - .40, y, 1.12), (-l - .12, y, 1.12), .022, 6)]
+    for s in (-1, 1):                                                  # flood lamps on arms, high up, down along the deck
+        for x in (-.5 * l, .62 * l):
+            out += [PL.tube("LAMP ARM", "upper", [(x, s * (w - .02), h - .9), (x, s * (w + .62), h - .62)], .035, 6), PL.rbox("DECK LAMP", "gear", (.42, .20, .30), (x, s * (w + .66), h - .74), .03, 1), PL.slab("DECK LAMP", "white", x - .17, x + .17, *sorted((s * (w + .755), s * (w + .77))), h - .86, h - .62, 0)]
+    out += [PL.slab("STAGE EYE", "upper", x - .02, x + .02, *sorted((s * w, s * (w + .12))), head + .15, head + .30, 0) for s in (-1, 1) for x in np.arange(-l + .9, l - .6, 1.6)]
+    return out
+
+
 def _casing_kind(i, label, likes, scale):
-    return Thing(i, label, _casing, normal=2.6, where="edge", pair=True, asks=("depth",), most=2, likes=likes, ships=(130, 300), weight=0, size=lambda v: (v.long + 1.3, v.wide + 1.5, v.high + 3.9), mass=lambda v: .12 * v.long * v.wide * v.high, high=lambda v: .45 * v.high, far="casing",
-                 fields=(X, Number("long", "Length", 5, 16, .1, "m", True, G), Number("wide", "Breadth", 4, 9, .1, "m", True, G), Number("high", "Height", 8, 32, .1, "m", True, G)),
-                 auto={"long": lambda f: float(np.clip(.0442 * f["length"], 6.5, 14)) * scale, "wide": lambda f: float(np.clip(.0281 * f["length"], 5.6, 7)), "high": lambda f: float(np.clip(4.5 + .0617 * f["length"], 12, 27))})
+    return Thing(i, label, _casing, normal=2.95, where="edge", pair=True, asks=("depth",), most=2, likes=likes, ships=(130, 300), weight=0, size=lambda v: (v.long + 1.3, v.wide + 1.5, v.high + 3.9), mass=lambda v: .12 * v.long * v.wide * v.high, high=lambda v: .45 * v.high, far="casing",
+                 fields=(X, Number("long", "Length", 5, 16, .1, "m", True, G), Number("wide", "Breadth", 4, 9, .1, "m", True, G), Number("high", "Height", 8, 32, .1, "m", True, G), Field("sign", "Number on its head", (Option("none", "None"), Option("number", "Its number")), True, G), Number("number", "Its number", 1, 9, 1, "", True, G)),
+                 auto={"long": lambda f: float(np.clip(.0442 * f["length"], 6.5, 14)) * scale, "wide": lambda f: float(np.clip(.0281 * f["length"], 5.6, 7)), "high": lambda f: float(np.clip(4.5 + .0617 * f["length"], 12, 27)), "number": lambda f: 1 if scale == 1.0 and i == "casing" else 2})
 
 
 TOWER = _casing_kind("casing", "Side towers", .02, 1.0)
@@ -142,6 +183,13 @@ def chain(a, b, k=1.0, sag=0.0) -> list:
     return [join(out)]
 
 
+def _laid(parts, k, deg=66.0):
+    """An anchor as it is stowed: its flukes folded over along the shank."""
+    a, o = math.radians(deg), np.array([0, .55 * k, -1.02 * k])
+    R = np.array([[1.0, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+    return [p.moved(R, o - R @ o) if "FLUKE" in p.name else p for p in parts]
+
+
 def _foredeck(v):
     """Both anchor winches, their chains, stoppers and pipes, mooring winches, bollards, the store's hatch and the foremast."""
     k, h = v.scale, v.high
@@ -164,7 +212,7 @@ def _foredeck(v):
             parts += S.cabinet((.9 * k, s * 6.2 * k, 0), (.9, .35, 1.1), 180, "white") + [PL.slab("ROPE BOX", "band", (.2 + g) * k, (1.2 + g) * k, *sorted((s * 7.0 * k, s * 8.0 * k)), 0, .7 * k, .04) for g in (-1.6, 0)]
         # the spare anchor on its feet, a small davit, a stowed fender, stores in crates
         from .heavy_hull import anchor
-        parts += [q.moved(t=(-3.1 * k, 7.6 * k, 1.72 * k), node="body") for q in _black(anchor(.95 * k))] + [PL.rbox("ANCHOR CRADLE", "winch", (.3, 3.2 * k, .5 * k), (-2.6 * k + g, 8.0 * k, .25 * k), .03, 1) for g in (-.7, .4)]
+        parts += [q.moved(t=(-3.1 * k, 7.6 * k, 1.72 * k), node="body") for q in _black(_laid(anchor(.95 * k), .95 * k))] + [PL.rbox("ANCHOR CRADLE", "winch", (.3, 3.2 * k, .5 * k), (-2.6 * k + g, 8.0 * k, .25 * k), .03, 1) for g in (-.7, .4)]
         for g in (-.35, .35):                                          # two posts and a clamp hold its shank up
             parts.append(PL.tube("ANCHOR STAND", "crane", [((-3.1 + 1.7 * g) * k, 6.1 * k, 0), ((-3.1 + .5 * g) * k, 6.1 * k, 1.95 * k)], .07 * k, 8))
         parts += [PL.rbox("ANCHOR CLAMP", "crane", (.62 * k, .30 * k, .12 * k), (-3.1 * k, 6.1 * k, z * k), .02, 1) for z in (1.55, 2.02)]

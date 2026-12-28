@@ -50,8 +50,8 @@ def tube(name, mat, pts, r, n=10, node="body", closed=False, spline=0, flat=1.0,
 # what nobody sees from where Normal is used, and what may be coarse there: small things only. Plates, walls and decks are never touched.
 GONE = ("RAFT STRAP", "LIFEBUOY BAND", "DOOR RIM", "DOOR HANDLE", "DOOR HINGE", "CABINET LATCH", "ANCHOR PIPE LIP", "CHOCK ROLLER", "SIDE PLATFORM HINGE", "SCUPPER", "SCUPPER INSIDE", "GUTTER BAR", "BUFFER STAY",
         "WIPER", "LIFEBOAT LINE", "LADDER CAGE", "WINCH FOOT", "LIFEBOAT PATCH", "VALVE LEVER", "PIPE CLAMP", "HOSE REEL FOOT", "SENSOR POST", "LIFEBOAT HOOK", "EXHAUST RIM", "MAST RAIL", "BELL", "TREAD", "TURNBUCKLE", "LASHING EYE", "PILLAR FOOT",
-        "SIDE ROLLER", "LADDER RAIL", "GRILLE SLAT", "COMPASS")
-COARSE = {"VENT": .35, "LAMP": .30, "RAFT": .35, "LIFEBUOY": .30, "LIFEBOAT": .55, "ANCHOR": .6, "HORN": .3, "ROPE COIL": .5, "CHAIN": .6, "RADAR": .5, "ANTENNA": .5, "DISH": .4, "DOME": .4, "WINCH MOTOR": .5, "PROPELLER BLADE": .5, "SHAFT FIN": .5, "AERIAL FOOT": .5}
+        "STAGE EYE", "FALL RING", "FALL SHEAVE", "LIFEBOAT LEDGE", "LIFEBOAT HOOK", "RAFT CRADLE", "CURTAIN", "WALL LAMP", "RAIL CLIP", "SIDE ROLLER", "LADDER RAIL", "GRILLE SLAT", "COMPASS")
+COARSE = {"VENT": .35, "LAMP": .30, "RAFT": .35, "LIFEBUOY": .30, "LIFEBOAT": .55, "ANCHOR": .6, "HORN": .3, "ROPE COIL": .5, "CHAIN": .6, "RADAR": .5, "ANTENNA": .5, "DISH": .4, "DOME": .4, "WINCH": .5, "PROPELLER BLADE": .5, "SHAFT FIN": .5, "AERIAL FOOT": .5}
 
 
 def trimmed(m):

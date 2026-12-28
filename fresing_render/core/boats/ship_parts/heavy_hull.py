@@ -13,6 +13,7 @@ from ...vehicles.kit import Part, rounded
 from ..cabin import ccw
 from ..hull import arrays, side_prism
 from ..model import Model
+from ..mooring import Lead
 from ..ship_form import One, painted
 from ..ship_frame import Hull, form
 from .hulls import ONE, _bitts, _free, _numbers, _strip, _tunnels
@@ -94,6 +95,35 @@ def _plan(f, a, x0):
     return ccw(np.concatenate([np.stack([xs, ys], 1), np.stack([xs[::-1], -ys[::-1]], 1)]))
 
 
+def _openings(f, a, k) -> list:
+    """The openings in the closed rail round the bow, port side, from aft to the stem: [(middle on the plate, along it towards the stem, out of it, breadth, height)]."""
+    x0 = a.x0 + .40 * a.length
+    L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
+    n = max(4, int(s[-1] / 4.6))
+    out = []
+    for i in range(n):
+        t = (i + .5) / n * s[-1]
+        p, q = E([np.interp(t + d, s, L[:, 0]) for d in (-.3, .3)]), E([np.interp(t + d, s, L[:, 1]) for d in (-.3, .3)])
+        d = E([p[1] - p[0], q[1] - q[0]])
+        d /= np.linalg.norm(d)
+        out.append((E([p.mean(), q.mean(), a.z + .56]), E([d[0], d[1], 0]), E([-d[1], d[0], 0]), *((2.5, .46) if i % 3 == 1 else (1.05, .62))))
+    return out
+
+
+def fairleads(v) -> list:
+    """Where a rope may leave her: ``mooring.Lead``s, port side. The rail's openings round the bow, the places let into the edge of the cargo deck."""
+    f, k = form(v), growth(v)
+    out = []
+    for a in f.areas()[1:]:
+        if a.id == "fore":
+            out += [Lead(tuple(o + d * (.31 if wide > 2 else 0)), tuple(d), tuple(n), .36 if wide > 2 else wide, high) for o, d, n, wide, high in _openings(f, a, k)]
+    m = f.areas()[0]
+    for x, e in _places(f, v, k):
+        out.append(Lead((x, e - .22 * k, m.z - .72 * k), (1.0, 0, 0), (0, 1.0, 0), .4 * k - .26 * k, .5 * k, tuple((x + g * k, e - .52 * 1.15 * k, m.z - 1.05 * k, .75 * k, .20 * k) for g in (-.75, .75)), 1.6 * k))
+    return out
+
+
 def _bulwark(f, a, k):
     """The closed rail round the bow, with the openings the lines go through."""
     x0, z, h = a.x0 + .40 * a.length, a.z, 1.25
@@ -107,28 +137,23 @@ def _bulwark(f, a, k):
     if not K.light():
         L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
-        n = max(4, int(s[-1] / 4.6))
-        for i in range(n):
-            t = (i + .5) / n * s[-1]
-            p, q = E([np.interp(t + d, s, L[:, 0]) for d in (-.3, .3)]), E([np.interp(t + d, s, L[:, 1]) for d in (-.3, .3)])
-            d = E([p[1] - p[0], q[1] - q[0]])
-            d /= np.linalg.norm(d)
-            c = E([p.mean(), q.mean()])
-            wide, high = ((2.5, .46) if i % 3 == 1 else (1.05, .62))
-            out = E(rounded([(-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)], .49 * high, 2 if PL.plain() else 5))
+        holes = _openings(f, a, k)
+        for c, d, _n, wide, high in holes:
+            out = E(rounded([(-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)], .49 * high, 1 if PL.plain() else 5))
             for sd in (1, -1):
-                D, O = E([d[0], sd * d[1], 0]), E([c[0], sd * c[1], z + .56])
-                nrm = np.cross([0, 0, 1.0], D) * -sd * -1
+                D, O = E([d[0], sd * d[1], 0]), E([c[0], sd * c[1], c[2]])
                 nrm = E([-d[1], sd * d[0], 0])
                 A = np.stack([D, [0, 0, 1.0], np.cross(D, [0, 0, 1.0]), O - np.cross(D, [0, 0, 1.0]) * .6], 1)
                 M = M - m3.CrossSection([ccw(out)]).extrude(1.2).transform(A)
-                parts.append(PL.tube("CHOCK", "brow", O + out[:, :1] * D + out[:, 1:] * E([0, 0, 1.0]) + nrm * .02, .065, 8, closed=True))
+                parts.append(PL.tube("CHOCK", "brow", O + out[:, :1] * D + out[:, 1:] * E([0, 0, 1.0]) + nrm * .02, .065, 5 if PL.plain() else 8, closed=True))
                 if wide > 2:                                           # rollers in the long ones
                     parts += [PL.cyl("CHOCK ROLLER", "steel", O + D * g - nrm * .28 - E([0, 0, .32]), O + D * g - nrm * .28 + E([0, 0, .34]), .13, 10) for g in (-.62, 0, .62)]
         st = np.arange(1.2, s[-1] - .4, 1.25)                          # its stays
         for t in st:
             x, y = float(np.interp(t, s, L[:, 0])), float(np.interp(t, s, L[:, 1]))
             x2, y2 = float(np.interp(t + .2, s, L[:, 0])), float(np.interp(t + .2, s, L[:, 1]))
+            if any(math.hypot(x - c[0], y - c[1]) < wide / 2 + .12 for c, _d, _n, wide, _h in holes):              # none across an opening
+                continue
             turn = math.atan2(x2 - x, -(y2 - y))
             many += [("rib", {"high": 1.2, "tone": "band"}, [(x - math.cos(g) * -.1, sd * y - .1 * sd, z, g) for sd, g in ((1, turn - math.pi), (-1, -(turn - math.pi)))])]
     V, T = arrays(M)
@@ -210,12 +235,11 @@ def _skegs(f, v, M):
 
 
 # ------------------------------------------------------------------------------------------------- the deck's edge
-def _notches(f, v, M, k, many):
-    """Mooring places let into the edge of the cargo deck: whatever slides over it meets nothing. More of them on a longer ship."""
+def _places(f, v, k) -> list:
+    """The mooring places along the cargo deck's edge: [(x, half her breadth there)]."""
     a = f.areas()[0]
     n = max(2, round(a.length / 30))
-    l, d, h = 5.6 * k, 1.15 * k, 1.05 * k
-    parts = []
+    l, d, got = 5.6 * k, 1.15 * k, []
     for i in range(n):
         x = a.x0 + (i + .5) / n * a.length + (.12 * a.length / n if i % 2 else 0)
         if not f.n.fore and abs(x - NAME_AT * f.length) < l / 2 + .04 * f.length:                    # her name is there
@@ -223,6 +247,16 @@ def _notches(f, v, M, k, many):
         e = min(f.edge(x - l / 2), f.edge(x + l / 2))
         if max(f.edge(x - l / 2), f.edge(x + l / 2)) - e > .4 or any(b[0] - .3 < x + l / 2 and b[1] + .3 > x - l / 2 and max(abs(b[2]), abs(b[3])) > e - d - .2 and b[4] < a.z + 1 for b in v.busy):
             continue
+        got.append((x, e))
+    return got
+
+
+def _notches(f, v, M, k, many):
+    """Mooring places let into the edge of the cargo deck: whatever slides over it meets nothing. More of them on a longer ship."""
+    a = f.areas()[0]
+    l, d, h = 5.6 * k, 1.15 * k, 1.05 * k
+    parts = []
+    for x, e in _places(f, v, k):
         out = [(x - l / 2, a.z - .0), (x - l / 2 + .7 * k, a.z - h), (x + l / 2 - .7 * k, a.z - h), (x + l / 2, a.z), (x + l / 2, a.z + 2), (x - l / 2, a.z + 2)]
         for s in (1, -1):
             M = M - side_prism(out, *sorted((s * (e - d), s * (e + 3))))
@@ -471,6 +505,6 @@ def _signs(f, v, whole, k, main, fore, cut):
     return out
 
 
-MODULE = Hull("heavy", "Heavy transport hull", _make, normal=1.3, weight=.0, fields=ONE.fields, form=lambda v: Heavy(_numbers(v)), ships=(130, 300), size=lambda v: (v.length, v.beam, v.depth),
+MODULE = Hull("heavy", "Heavy transport hull", _make, normal=1.3, weight=.0, fields=ONE.fields, form=lambda v: Heavy(_numbers(v)), fairleads=fairleads, ships=(130, 300), size=lambda v: (v.length, v.beam, v.depth),
               auto={**ONE.auto, "full": lambda f: .74, "middle": lambda f: .45})
 

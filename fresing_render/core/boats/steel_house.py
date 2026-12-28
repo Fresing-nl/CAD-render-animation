@@ -61,7 +61,7 @@ class Walls:
     def __init__(self, outline, z0, z1, r=.45, mat="upper", thick=.16, back=1.1, roof=True):
         self.P, self.z0, self.z1, self.mat, self.thick, self.back, self.roof = ccw(outline), z0, z1, mat, thick, back, roof
         self.r = 0.0 if K.light() else r
-        self.holes, self.bits, self.many = [], [], []
+        self.holes, self.bits, self.many, self.spots = [], [], [], {}
 
     def edge(self, i):
         """(its left end seen from outside, the way it runs, outwards, its length)"""
@@ -92,10 +92,11 @@ class Walls:
         """A pane set back in the wall, a rim round it, sometimes a curtain."""
         if K.light():
             return
+        self.spots.setdefault(i, []).append((s, w / 2, z - self.z0, h / 2))
         A, seg = self.frame(i, s, z), 4 if F.LEVEL[0] == "close" else 1
         out = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, seg)
-        if PL.plain():                                                  # its corners cut, not round: a hundred windows cost what thirty did
-            out = E([(sx * (w / 2 - e * r * .4), sy * (h / 2 - (1 - e) * r * .4)) for sx, sy, first in ((-1, -1, 0), (1, -1, 1), (1, 1, 0), (-1, 1, 1)) for e in ((first, 1 - first))])
+        if PL.plain():                                                  # four corners, under the rim: a hundred windows cost what thirty did
+            out = E([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]) * .97
         self._cut(A, out, self.thick + .1)
         self.many.append(("sight", {"wide": round(w, 2), "high": round(h, 2), "tone": self.mat}, [(*A[:, 3], math.atan2(A[1, 2], A[0, 2]))]))
         c = ccw(out)
@@ -106,15 +107,16 @@ class Walls:
             e = w * (.25 + q)
             self._flat("CURTAIN", "white" if q < .2 else "canvas", A, [(-w / 2, -h / 2), (-w / 2 + e, -h / 2), (-w / 2 + e, h / 2), (-w / 2, h / 2)], -.24, -.22)
 
-    def row(self, i, z, seed, shut=(), **kw):
+    def row(self, i, z, seed, shut=(), size=(), **kw):
         """One floor's windows along a wall; none within a metre of ``shut`` = [(x, y)], where something hangs on it."""
         o, u, _n, L = self.edge(i)
         for s in rows(L, seed, **kw):
             if all(np.hypot(*(o + u * s)[:2] - q) > 1.0 for q in shut):
-                self.window(i, s, z)
+                self.window(i, s, z, *size)
 
     def door(self, i, s, z, deep=0.0):
         """A steel door on its sill, in a nook when ``deep``."""
+        self.spots.setdefault(i, []).append((s, .8, z - self.z0 + 1.2, 1.3))
         A = self.frame(i, s, z)
         n, o = A[:, 2], A[:, 3]
         if deep and not K.light():
@@ -129,6 +131,7 @@ class Walls:
         """An air intake: a frame, slats that lean out, dark behind them."""
         if K.light():
             return
+        self.spots.setdefault(i, []).append((s, w / 2 + .1, z - self.z0 + h / 2, h / 2 + .1))
         A = self.frame(i, s, z)
         out = [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)]
         self._cut(A, out, self.thick + .35)
@@ -201,13 +204,18 @@ def deck_plate(P, z, t=.16, mat="deck", edge="upper", lip=.07) -> list:
 def parapet(path, z, h=1.12, t=.09, mat="upper", cap=.16) -> list:
     """A closed breastwork along a path: plate, a hand rail on it."""
     P = E(path, float)
+
+    def strip(w):                                                       # one piece round the corners: two that overlap there show black
+        Q = []
+        for a, b in zip(P, P[1:]):
+            u = (b - a) / np.linalg.norm(b - a)
+            n = E([-u[1], u[0]]) * w / 2
+            Q.append(m3.CrossSection([ccw([tuple(q) for q in (a - n - u * w / 2, b - n + u * w / 2, b + n + u * w / 2, a + n - u * w / 2)])]))
+        return m3.CrossSection.batch_boolean(Q, m3.OpType.Add)
     out = []
-    for a, b in zip(P, P[1:]):
-        u = (b - a) / np.linalg.norm(b - a)
-        n = E([-u[1], u[0]])
-        out.append(extruded("PARAPET", mat, [a - n * t / 2 - u * t / 2, b - n * t / 2 + u * t / 2, b + n * t / 2 + u * t / 2, a + n * t / 2 - u * t / 2], z, z + h))
-        if not K.light():
-            out.append(extruded("PARAPET CAP", mat, [a - n * cap / 2 - u * cap / 2, b - n * cap / 2 + u * cap / 2, b + n * cap / 2 + u * cap / 2, a + n * cap / 2 - u * cap / 2], z + h, z + h + .05))
+    for name, w, z0, z1 in (("PARAPET", t, z, z + h), ("PARAPET CAP", cap, z + h, z + h + .05))[:1 if K.light() else 2]:
+        V, T = arrays(strip(w).extrude(z1 - z0).translate([0, 0, z0]))
+        out.append(part(name, mat, V, T, 30))
     return out
 
 
@@ -222,6 +230,58 @@ def stairs(x, y, z, h, way=1, run=None, w=.75, node="body") -> list:
     """A flight along x from (x, y, z) up ``h``."""
     run = run or h * .80
     return K.stair((x, y, z), (x + way * run, y, z + h), w)
+
+
+def dress(W, floors, high, seed, shut=(), first=0, least=4.0, thin=False) -> list:
+    """What makes a wall of plates a ship's: a rain strip at every deck, lamps, down pipes, eyes for the painter's stage, small vents and boxes. Nothing within 0.9 m of ``shut``
+    or over a window (``Walls.spots``). ``floors`` of ``high`` m from the wall's foot. ``thin``: nothing but
+    lamps and pipes on the wall that looks aft."""
+    out, E3 = [], lambda q: E(q, float)                                      # noqa: E731
+    if K.light():
+        return out
+    for i in range(len(W.P)):
+        o, u, n, L = W.edge(i)
+        if L < least:
+            continue
+        o, u, n = E3([*o[:2], 0]), E3([*u[:2], 0]), E3([*n[:2], 0])
+        turn = math.degrees(math.atan2(n[1], n[0]))
+        free = lambda s, z, d=.62: all(abs(s - a) > d + b or abs(z - c) > d + e for a, b, c, e in W.spots.get(i, ())) and all(np.hypot(*((o + u * s)[:2] - q)) > .9 for q in shut)      # noqa: E731
+        at = lambda s, z, d=0.0: o + u * s + n * d + [0, 0, W.z0 + z]          # noqa: E731
+        for q in range(max(1, first), floors):                         # the rain strip over a floor's windows
+            a, b = at(.06, q * high, .03), at(L - .06, q * high, .03)
+            out.append(PL.tube("RAIN STRIP", W.mat, [a, b], .034, 4))
+        if PL.plain():
+            continue
+        k = 0
+        for s in np.arange(1.0 + 2.2 * pick(seed, i, 3), L - .5, 7.4):    # a pipe down for the rain, its clamps
+            if all(free(s, z, .22) for z in np.arange(.5, floors * high - .3, .5)):
+                top = floors * high - .35
+                out += [PL.tube("DOWN PIPE", W.mat, [at(s, top, .0), at(s, top - .12, .085), at(s, .35, .085), at(s, .18, .10)], .045, 7)] + [PL.tube("PIPE CLAMP", W.mat, [at(s - .09, z, .02), at(s - .05, z, .13), at(s + .05, z, .13), at(s + .09, z, .02)], .013, 4) for z in np.arange(1.2, top - .4, high)]
+        for q in range(floors):
+            for s in np.arange(1.7 + 2.0 * pick(seed, i, q, 5), L - .8, 5.2):
+                z = q * high + 2.42
+                k += 1
+                if free(s, z, .20):                                    # a lamp in its guard over the walls below
+                    out += [PL.slab("WALL LAMP", "white", -.02, .10, -.13, .13, -.05, .05, 0).moved(_turn(turn), at(s, z)), PL.slab("WALL LAMP", W.mat, -.02, .13, -.16, .16, .05, .075, 0).moved(_turn(turn), at(s, z))]
+                z = q * high + .55 + 1.1 * pick(seed, k, 9)
+                s2 = s + 1.6 * (pick(seed, k, 8) - .3)
+                r = pick(seed, k, 7)
+                if not (.5 < s2 < L - .5) or not free(s2, z, .45) or thin and n[0] < -.9:
+                    continue
+                if r < .34:                                            # a vent's cowl
+                    out += [PL.cyl("WALL VENT", W.mat, at(s2, z, -.02), at(s2, z, .16), .14, 16), PL.cyl("WALL VENT", W.mat, at(s2, z, .16), at(s2, z, .22), .20, 16)]
+                elif r < .66:                                          # a box with its cable
+                    out += cabinet(tuple(at(s2, z - .2)), (.34, .16, .42), turn, "gear" if r < .5 else W.mat) + [PL.tube("CABLE", W.mat, [at(s2, z + .2, .03), at(s2, (q + 1) * high - .06, .03)], .014, 4)]
+        for s in np.arange(1.2, L - .4, 2.4):                              # eyes under the top for the painter's stage
+            z = floors * high - .28
+            if free(s, z, .1):
+                out.append(PL.tube("STAGE EYE", W.mat, [at(s - .05, z, .0), at(s - .05, z, .07), at(s + .05, z, .07), at(s + .05, z, .0)], .012, 4))
+    return out
+
+
+def _turn(deg):
+    a = math.radians(deg)
+    return E([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
 
 
 def cabinet(at, size, turn=0.0, mat="red") -> list:

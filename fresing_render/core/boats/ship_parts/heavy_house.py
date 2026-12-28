@@ -7,17 +7,17 @@ from dataclasses import replace
 import manifold3d as m3
 import numpy as np
 
-from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
+from .. import fit as F, plain as PL, ship_bridge as SB, ship_crane as SC, ship_kit as K, ship_lifeboat as LB, steel_house as S
 from ...vehicles.kit import Part, part, revolve
 from ..cabin import Cabin, Ring, ccw
 from ..model import Model, Move
-from ..ship_frame import House, Number
-from .deck_things import _boat
+from ..ship_frame import Field, House, Number, Option
 
 E = np.array
 G = "House"
 FLOOR, BRIDGE = 2.9, 3.0
 BOAT = 8.2
+PANES = Field("panes", "Windows", (Option("small", "Small"), Option("large", "Large")), True, G)
 
 
 def top(v) -> float:
@@ -66,15 +66,17 @@ def _windows(W, v, k0):
             if nn[0] < .5 and L > 3 and (q < 3 or not aft):
                 shut.append(tuple((o + u * at)[:2]))
                 W.door(i, at, q * FLOOR + .04)
-            W.row(i, z, k0 + 31 * i + 7 * q, shut, step=3.1 if not aft else 3.8)
+            big = getattr(v, "panes", "small") == "large"
+            W.row(i, z, k0 + 31 * i + 7 * q, shut, (.95, .82) if big else (), step=(2.7 if big else 2.5) if not aft else 3.4)
+    return hung
 
 
 def _block(v, parts, many):
     b, w, step, _r = main(v)
     l, t = v.long / 2, top(v)
     P = [(-l, -b), (step, -b), (step, -w), (l, -w), (l, w), (step, w), (step, b), (-l, b)]
-    W = S.Walls(P, 0, t - .02)
-    _windows(W, v, 3)
+    W = S.Walls(P, 0, t - .27)                                          # its top ends under the bridge's deck: two faces in one plane come out black
+    hung = _windows(W, v, 3)
     aft = next(i for i in range(8) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > 5)
     for s, z in ((.16, 1.0), (.84, 1.0), (.62, FLOOR + .7), (.74, 2 * FLOOR + .7)):
         W.louvre(aft, s * 2 * b, z, 2.2, 1.7)
@@ -90,6 +92,10 @@ def _block(v, parts, many):
         parts += S.pipes([(l + .08, .42 * w, .1), (l + .08, .42 * w, t - .8)], .05, 2, .2, "upper") + S.cabinet((l, -.30 * w, .9), (.8, .25, .9), 0) + S.cabinet((l, .66 * w, .9), (.7, .25, 1.1), 0, "white")
         parts += F.lifebuoy((l, -.62 * w, 1.45), (1, 0, 0))
         parts.append(PL.slab("WALL FOOT", "upper", l - .02, l + .05, -w, w, 0, .22, .01))
+    if not K.light():
+        busy = [*hung, (l, .42 * w), *((x, s * y) for s in (-1, 1) for x, y in ((step - 1.3, b), (l - 6.2, w)))]
+        gone = [(step - 1.4, b), (step - 1.4, -b)]
+        parts += S.dress(W, int(v.floors) - 1, FLOOR, 4, busy + gone, thin=True)
     return W
 
 
@@ -164,34 +170,9 @@ def _side_work(v, parts, many):
 def _lifeboat(v, s, at, parts, moves, many):
     """A closed lifeboat on its davits, high enough that people walk under it."""
     n = "lifeboat_p" if s > 0 else "lifeboat_s"
-    x, y, z = at
-    zb = 3.4
-    parts += F.turned(_boat(BOAT, node=n), t=(x, y, zb + .5))
-    if K.light():
-        parts += [PL.tube("DAVIT", "crane", [(x + a, y - s * 1.7, 0), (x + a, y - s * 1.7, 5.2), (x + a, y, 5.6)], .16, 4) for a in (-2.6, 2.6)]
-    else:
-        for a in (-2.7, 2.7):
-            arm = [(-1.95, .1), (-1.35, .1), (-1.10, 3.6), (-.55, 5.0), (.35, 5.45), (.35, 5.8), (-.85, 5.45), (-1.60, 3.8)]
-            V, T = K.arrays(m3.CrossSection([ccw([(s * p, q) for p, q in arm])]).extrude(.34).rotate([90, 0, 90]).translate([x + a - .17, y, 0]))
-            parts.append(part("DAVIT", "crane", V, T, 30))
-            parts += [PL.slab("DAVIT FOOT", "crane", x + a - .45, x + a + .45, *sorted((y - s * 2.15, y - s * 1.1)), 0, .12, .01), PL.tube("DAVIT LEG", "crane", [(x + a, y - s * .95, .05), (x + a, y - s * 1.15, 2.9)], .10, 10),
-                      PL.cyl("DAVIT RAM", "gear", (x + a + .28, y - s * 1.6, .6), (x + a + .28, y - s * 1.35, 2.1), .11, 12), PL.cyl("DAVIT ROD", "chrome", (x + a + .28, y - s * 1.35, 2.1), (x + a + .28, y - s * 1.12, 3.5), .06, 10),
-                      PL.cyl("DAVIT SHEAVE", "gear", (x + a - .12, y + s * .15, 5.55), (x + a + .12, y + s * .15, 5.55), .24, 18), PL.slab("BOAT CRADLE", "crane", x + a - .12, x + a + .12, *sorted((y - s * 1.2, y + s * .2)), 1.75, 1.95, .02)]
-            parts += [PL.tube("DAVIT WIRE", "steel", [(x + a, y + q, 5.5), (x + a * .96, y + q, zb + 1.35)], .022, 5) for q in (-.12, .12)]
-        parts += [PL.tube("BOAT STAGE", "crane", [(x - 2.7, y - s * 1.75, 2.55), (x + 2.7, y - s * 1.75, 2.55)], .07, 8), PL.rbox("DAVIT WINCH", "gear", (1.3, .8, .8), (x, y - s * 1.8, .45), .05, 1), PL.cyl("DAVIT DRUM", "steel", (x - .45, y - s * 1.8, .95), (x + .45, y - s * 1.8, .95), .28, 18)]
-        parts += _boat_more(BOAT, (x, y, zb + .5), n, s)
-    moves[n] = Move((x, y, zb + .5), (0, 0, -1), "slide", 0, 34, title="Lifeboat to port" if s > 0 else "Lifeboat to starboard")
-
-
-def _boat_more(l, at, node, s):
-    """What a closed boat has on it: a keel, a rail to hold on to, hatches, hooks, its number, a propeller."""
-    w, h = .32 * l, .36 * l
-    out = [PL.slab("LIFEBOAT KEEL", "orange", -.40 * l, .36 * l, -.06, .06, -h * .60, -h * .40, .02), PL.tube("LIFEBOAT LINE", "white", [(x * l, q * .505 * w * (1 - (abs(x) * 2) ** 3.4), -.12 * h - .10 * (k % 2)) for q in (1,) for k, x in enumerate(np.linspace(-.40, .40, 17))], .022, 5)]
-    out += [PL.tube("LIFEBOAT LINE", "white", [(x * l, -.505 * w * (1 - (abs(x) * 2) ** 3.4), -.12 * h - .10 * (k % 2)) for k, x in enumerate(np.linspace(-.40, .40, 17))], .022, 5)]
-    out += [PL.slab("LIFEBOAT HATCH", "orange", (x - .055) * l, (x + .055) * l, *sorted((q * .34 * w, q * .43 * w)), .20 * h, .44 * h, .05) for x in (-.06, .20) for q in (-1, 1)]
-    out += [PL.slab("LIFEBOAT HOOK", "steel", x * l - .08, x * l + .08, -.05, .05, .34 * h, .62 * h, .01) for x in (-.33, .33)] + [PL.slab("LIFEBOAT PATCH", "reflex_w" if False else "white", (x - .03) * l, (x + .03) * l, *sorted((q * .455 * w, q * .47 * w)), .02 * h, .07 * h, 0) for x in (-.2, .1, .3) for q in (-1, 1)]
-    del s
-    return [p.moved(t=at, node=node) for p in out]
+    got, mid = LB.on_davits(BOAT, at[0], at[1], s, 3.4, n, 2 if s > 0 else 1)
+    parts += got
+    moves[n] = Move(tuple(mid), (0, 0, -1), "slide", 0, 34, title="Lifeboat to port" if s > 0 else "Lifeboat to starboard")
 
 
 def _wings(v, parts, many, lamps):
@@ -214,8 +195,7 @@ def _wings(v, parts, many, lamps):
         parts += S.awning(x0 + 1.2, x1 - .8, *sorted((s * (r - 4.2), s * (r - .5))), t + .06, 2.35)
         if not K.light():
             parts += [PL.slab("WING BEAM", "upper", x0 + .2, x1 - .2, s * y - .05, s * y + .05, t - .62, t - .28, .01) for y in np.arange(w + 1.2, r - .4, 1.5)]
-            parts += [PL.rbox("WING DESK", "upper", (.55, .8, 1.0), (x1 - 1.4, s * (r - 1.1), t + .56), .05, 1), PL.slab("WING DESK TOP", "black", x1 - 1.72, x1 - 1.10, s * (r - 1.1) - .42, s * (r - 1.1) + .42, t + 1.06, t + 1.12, .02)]
-            parts += [PL.cyl("COMPASS", "white", (x1 - 2.6, s * (r - 1.0), t), (x1 - 2.6, s * (r - 1.0), t + 1.2), .10, 12), PL.cyl("COMPASS", "white", (x1 - 2.6, s * (r - 1.0), t + 1.2), (x1 - 2.6, s * (r - 1.0), t + 1.35), .16, 14)]
+            parts += SB.wing_desk(x1 - 1.35, s * (r - 1.35), s, t + .06)
             lamps.append(F.flood(parts, f"flood.wing.{s}", (x1 + .12, s * (r - .7), t + .9), (.6, s * .3, -.7), .45, .35))
         many += K.guard([(-l + .1, s * (b - .1), t + .06), (step - .1, s * (b - .1), t + .06)]) + K.guard([(step + .1, s * (w - .1), t + .06), (x0 - .1, s * (w - .1), t + .06)])
         at = (x1 - .25, s * (r + .02), t + .66)
@@ -244,14 +224,14 @@ def _bridge(v, parts, many, lamps, moves):
     C = Cabin([ring(t, 0), ring(t + sill, 0), ring(t + head, lean), ring(z1, lean)], .06, mat="upper", roof="upper", open_to=t + .8)
     for i, L in ((1, math.hypot(.85 * cut, cut)), (2, 2 * hf), (3, math.hypot(.85 * cut, cut))):
         n = max(2, round(L / 1.75))
-        C.row(1, i, n if not K.light() else min(n, 4), .03, .97, .10 / L, .13 / L, r=.05, frit=.015)
+        C.row(1, i, n if not K.light() else min(n, 4), .03, .97, .10 / L, .13 / L, r=.05, frit=.015, glass="clear")
     for i in (0, 4):
         L = x1 - .85 * cut - x0
         n = max(1, int((L - 2.2) / 1.6))
         s0 = 0.0 if i == 0 else 2.0 / L
         for q in range(n if not K.light() else min(n, 2)):
             a, w = s0 + (.35 + q * (L - 2.35) / n) / L, ((L - 2.35) / n - .28) / L
-            C.window(1, i, a, .06, a + w, .94, r=.08, frit=.02)
+            C.window(1, i, a, .06, a + w, .94, r=.08, frit=.02, glass="clear")
         C.door(0, i, 1 - 1.0 / L if i == 0 else 1.0 / L, .85, 1.95, .05, node=f"door_{'s' if i == 0 else 'p'}", title="Bridge door")
     parts += C.parts()
     moves.update(C.moves)
@@ -269,13 +249,8 @@ def _bridge(v, parts, many, lamps, moves):
     parts.append(part("EYEBROW", "funnel", V, T, 25))
     parts += [S.extruded("EYEBROW UNDER", "upper", a, z1 - .17, z1 - .12), S.extruded("BRIDGE ROOF", "deck", S.offset(b, -.10), z1 + .42, z1 + .52)]
     many += K.guard([(*q, z1 + .52) for q in (*S.offset(b, -.35), S.offset(b, -.35)[0])])
-    # what one sees through the panes
-    if not K.light():
-        zf = t + .10
-        parts += [PL.slab("BRIDGE FLOOR", "interior", x0 + .3, x1 - .3, -hf, hf, t - .02, zf, 0), PL.slab("BRIDGE WALL", "cabin", x0 + 3.2, x0 + 3.3, -hb + .4, hb - .4, zf, z1 - .4, 0), PL.slab("BRIDGE CEILING", "interior", x0 + .3, x1 + .2, -hf, hf, z1 - .42, z1 - .38, 0)]
-        parts += [PL.slab("BRIDGE DESK", "dark", x1 - 2.0, x1 - 1.2, y0, y1, zf, zf + .95, .05) for y0, y1 in ((-4.2, -.9), (.9, 4.2))] + [PL.slab("SCREEN", "screen", x1 - 1.72, x1 - 1.66, y - .30, y + .30, zf + 1.0, zf + 1.42, .01) for y in (-3.6, -2.8, -2.0, -1.2, 1.2, 2.0, 2.8, 3.6)]
-        for y in (-1.6, 1.6):
-            parts += [PL.rbox("CHAIR", "seat", (.55, .55, .14), (x1 - 2.8, y, zf + .72), .05, 2), PL.rbox("CHAIR BACK", "seat", (.14, .55, .80), (x1 - 3.1, y, zf + 1.12), .05, 2), PL.cyl("CHAIR FOOT", "steel", (x1 - 2.8, y, zf), (x1 - 2.8, y, zf + .66), .06, 10)]
+    if not K.light():                                                  # what one sees through the panes
+        parts += SB.room(x0 + 2.6, x1, hf, hb, t + .10, BRIDGE - .50, many, sill, lean)
         parts += [PL.tube("WIPER", "black", [(x1 + .30 * lean + .06, y, t + sill + .35), (x1 + .72 * lean + .07, y + .45, t + sill + 1.3)], .015, 4) for y in np.linspace(-hf * .8, hf * .8, max(2, round(hf / .9)))]
     zr = z1 + .52
     lp, mv = F.search(parts, "search.p", (x1 - 1.0, .55 * hb, zr), .20, "search_p")
@@ -328,43 +303,11 @@ def _funnel(v, parts, many):
 
 def _crane(v, parts, moves):
     """A folding crane to port on its pedestal, laid down forward along the house."""
-    b, w, step, r = main(v)
+    b, _w, step, r = main(v)
     l = v.long / 2
-    at = E([-l + 1.9, min(b + 3.0, r - 5.4), 0.0])
-    n, h = 8 if K.light() else 26, FLOOR + 3.4
-    c = "crane"
-    parts += [PL.cyl("CRANE PEDESTAL", "upper", at, at + [0, 0, h], .85, n), PL.cyl("CRANE RING", "gear", at + [0, 0, h], at + [0, 0, h + .22], 1.05, n)]
-    if not K.light():
-        parts += [PL.cyl("CRANE FLANGE", "upper", at + [0, 0, h - .10], at + [0, 0, h], 1.12, n)] + [PL.cyl("CRANE BOLT", "steel", at + [.98 * math.cos(a), .98 * math.sin(a), h - .16], at + [.98 * math.cos(a), .98 * math.sin(a), h + .02], .05, 6) for a in np.arange(16) * math.pi / 8]
-    slew, boom, jib = [], [], []
-    z0 = h + .22
-    pin, L1, L2 = E([.15, 0, 3.3]), .62 * v.long + 1.0, 2.6
-    slew += [F._box_beam("CRANE COLUMN", c, (0, 0, .0), (0, 0, 3.4), 1.25, 1.5, .95, 1.15), PL.slab("CRANE CAB", c, -.45, .75, .60, 1.62, .20, .95, .06), PL.slab("CRANE CAB GLASS", "glass", -.42, .72, .63, 1.59, .93, 1.92, .03), PL.slab("CRANE CAB ROOF", c, -.50, .86, .56, 1.66, 1.90, 2.04, .05), *[PL.slab("CRANE CAB POST", c, x - .04, x + .04, y - .04, y + .04, .9, 1.95, .01) for x in (-.42, .72) for y in (.64, 1.58)], PL.slab("CRANE CAB ARM", c, -.4, .4, .4, .7, .3, .7, .02), PL.slab("CRANE POWER PACK", c, -2.1, -.75, -1.0, 1.0, .3, 1.7, .08)]
-    d1 = E([math.cos(.02), 0, math.sin(.02)])
-    tip = pin + d1 * L1
-    boom += [F._box_beam("CRANE BOOM", c, pin - d1 * .8, tip, .75, 1.15, .52, .62), PL.cyl("CRANE PIN", "steel", pin + [0, -.75, 0], pin + [0, .75, 0], .16, 14)]
-    d2 = E([math.sin(.22), 0, -math.cos(.22)])
-    jib += [F._box_beam("CRANE JIB", c, tip - d2 * .3, tip + d2 * L2, .46, .55, .36, .40), PL.cyl("CRANE PIN", "steel", tip + [0, -.42, 0], tip + [0, .42, 0], .12, 12), PL.cyl("CRANE SHEAVE", "gear", tip + d2 * L2 + [0, -.1, 0], tip + d2 * L2 + [0, .1, 0], .30, n)]
-    hang = tip + d2 * L2 + [.3, 0, 0]
-    jib += [PL.tube("CRANE ROPE", "steel", [hang + [0, q, 0], hang + [0, q, -1.3]], .02, 5) for q in (-.07, .07)] + [PL.rbox("CRANE BLOCK", "yellow", (.42, .26, .62), hang - [0, 0, 1.6], .06, 2)]
-    if not K.light():
-        jib += [PL.tube("CRANE HOOK", "gear", [hang + E([.16 * math.cos(q), 0, -2.14 + .16 * math.sin(q)]) for q in np.linspace(math.pi / 2, -math.pi, 9)], .05, 8)]
-        f0, f1 = E([.75, 0, .9]), pin + d1 * .36 * L1 - [0, 0, .42]
-        for y in (-.34, .34):
-            o = E([0, y, 0])
-            slew += [PL.cyl("CRANE RAM", c, f0 + o, f0 + o + (f1 - f0) * .56, .17, 16), PL.cyl("CRANE ROD", "chrome", f0 + o + (f1 - f0) * .54, f1 + o, .10, 14)]
-        g0, g1 = pin + d1 * .66 * L1 + [0, 0, .40], tip + d2 * 1.0 + [.25, 0, .1]
-        boom += [PL.cyl("CRANE RAM", c, g0, g0 + (g1 - g0) * .6, .13, 14), PL.cyl("CRANE ROD", "chrome", g0 + (g1 - g0) * .58, g1, .075, 12)]
-        boom += [PL.tube("CRANE HOSE", "rubber", [pin + d1 * L1 * q + [0, y, -.45 + .18 * abs(2 * q - 1)] for q in (.04, .3, .6, .92)], .03, 6) for y in (.42, .48, .54)]
-        slew += [PL.slab("CRANE STEP", "crane", -.7, .9, -1.9, -.7, .1, .16, 0), PL.tube("CRANE RAIL", "crane", [(-.7, -1.85, .1), (-.7, -1.85, 1.2), (.9, -1.85, 1.2), (.9, -1.85, .1)], .03, 6), PL.cyl("CRANE WINCH", "gear", pin + [-.9, -.35, .95], pin + [-.9, .35, .95], .42, 22), PL.cyl("CRANE LINE", "rope", pin + [-.9, -.28, .95], pin + [-.9, .28, .95], .34, 22)]
-        boom += [PL.tube("CRANE LINE", "steel", [pin + [-.8, 0, 1.28], pin + d1 * .5 * L1 + [0, 0, .72], tip + [0, 0, .55]], .02, 5)]
-        boom += [PL.cyl("CRANE ROLLER", "gear", tip + [-.1, -.2, .5], tip + [-.1, .2, .5], .2, 16)]
-    base = at + [0, 0, z0]
-    q1, q2, q3 = "crane_slew", "crane_boom", "crane_jib"
-    parts += [p.moved(t=base, node=nn) for ps, nn in ((slew, q1), (boom, q2), (jib, q3)) for p in ps]
-    moves[q1] = Move(tuple(base), (0, 0, 1), "turn", -90, 180, title="Crane: slew")
-    moves[q2] = Move(tuple(base + pin), (0, -1, 0), "turn", 0, 70, on=q1, title="Crane: boom")
-    moves[q3] = Move(tuple(base + tip), (0, -1, 0), "turn", 0, 85, on=q2, title="Crane: jib")
+    got, m = SC.folding((-l + 1.9, min(b + 3.0, r - 5.4), 0.0), FLOOR + 3.4, .62 * v.long + 1.0, rest=FLOOR if .70 * (.62 * v.long + 1.0) + 2.4 < l + step else 0.0)
+    parts += got
+    moves.update(m)
 
 
 def _make(v):
@@ -377,7 +320,7 @@ def _make(v):
     _wings(v, parts, many, lamps)
     _bridge(v, parts, many, lamps, moves)
     _funnel(v, parts, many)
-    if main(v)[3] - main(v)[0] > 6:
+    if main(v)[3] - main(v)[0] > 6 and getattr(v, "lift", "crane") == "crane":
         _crane(v, parts, moves)
     _b, w, _s, _r = main(v)
     return PL.trimmed(Model(S._joined(parts), (), lamps, moves, [((v.long / 2 + .06, 0, .60 * top(v)), (1, 0, 0), .9 * w, .36 * top(v))], (), K.gather([q for q in many if q[2]])))
@@ -406,7 +349,7 @@ FOOT = 3.4                                                              # how hi
 def _high(v):
     """(the block's own numbers, how far its middle lies outboard of its foot's)"""
     wide = v.foot + v.over
-    return _Like(long=v.long, wide=wide, beam=wide + 7.0, floors=v.floors), -v.over / 2
+    return _Like(long=v.long, wide=wide, beam=wide + 7.0, floors=v.floors, panes=v.panes), -v.over / 2
 
 
 def _side(v):
@@ -478,10 +421,10 @@ def _side_rooms(v):
 SIDE_HOUSE = House("side_house", "Tall house on the edge of the deck", _side, normal=1.25, places=("side",), ships=(170, 300), weight=0, rooms=_side_rooms, size=lambda v: (v.long, v.foot, FOOT + total(_high(v)[0])), share=0,
                    roof=lambda v: (bridge(_high(v)[0])[0] + .3, bridge(_high(v)[0])[1] - 2.4, bridge(_high(v)[0])[2] - .3 + _high(v)[1], FOOT + total(_high(v)[0]) - .17), eye=lambda v: (bridge(_high(v)[0])[1], FOOT + top(_high(v)[0]) + 1.8), high=lambda v: .5 * (FOOT + total(_high(v)[0])),
                    mass=lambda v: .10 * v.long * (v.foot + v.over) * total(_high(v)[0]) + 40,
-                   fields=(Number("floors", "Floors with the bridge", 4, 10, 1, "", True, G), Number("foot", "Breadth of its foot", 6, 14, .1, "m", True, G), Number("over", "Out over the water", 2, 10, .1, "m", True, G), Number("long", "Length", 14, 30, .1, "m", True, G)),
+                   fields=(Number("floors", "Floors with the bridge", 4, 10, 1, "", True, G), Number("foot", "Breadth of its foot", 6, 14, .1, "m", True, G), Number("over", "Out over the water", 2, 10, .1, "m", True, G), Number("long", "Length", 14, 30, .1, "m", True, G), PANES),
                    auto={"floors": lambda f: 8, "foot": lambda f: 10.5, "over": lambda f: 6.0, "long": lambda f: 20.0})
 BOW_HOUSE = House("bow_house", "House with open wings, boats and a crane", _make, normal=1.6, places=("fore",), ships=(130, 300), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
                roof=lambda v: (bridge(v)[0] + .3, bridge(v)[1] - 2.4, bridge(v)[2] - .4, total(v) - .17), eye=lambda v: (bridge(v)[1], top(v) + 1.8), high=lambda v: .45 * total(v), mass=lambda v: .10 * v.long * v.wide * total(v) + 60,
-               fields=(Number("floors", "Floors with the bridge", 3, 8, 1, "", True, G), Number("wide", "Breadth", 14, 50, .1, "m", True, G), Number("long", "Length", 14, 34, .1, "m", True, G)),
+               fields=(Number("floors", "Floors with the bridge", 3, 8, 1, "", True, G), Number("wide", "Breadth", 14, 50, .1, "m", True, G), Number("long", "Length", 14, 34, .1, "m", True, G), PANES, Field("lift", "Crane beside it", (Option("crane", "Folding crane"), Option("none", "None")), True, G)),
                auto={"floors": lambda f: 5, "wide": lambda f: min(f["wide"], .70 * f["beam"]), "long": lambda f: float(np.clip(f["bed"] - 2.2, 16, .55 * f["beam"]))})
 MODULES = (BOW_HOUSE, SIDE_HOUSE)
