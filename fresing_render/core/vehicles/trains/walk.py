@@ -63,6 +63,10 @@ def _walkway(v):
         for k in (1, -1):
             s.box("STEP", "chassis", (x0, x1), sorted((k * (w - .05), k * (w - .33))), (.52, .56), 0, 0)
             s.box("END RAIL", RAIL, (X - .06, X - .03), sorted((k * .34, k * y)), (hi - .02, hi + .02), 0, 0)
+            for q in (.34, y):                                    # its posts, or it hangs in the air
+                s.box("END RAIL POST", RAIL, (X - .06, X - .03), sorted((k * q, k * (q - .03))), (f, hi - .02), 0, 0)
+        s.box("LAMP TRAY", "body", (X - .30, X + .03), (-.40, .40), (hi - .02, hi + .03), 0, 0)
+        s.box("TOP LAMP HOUSING", "body", (X - .16, X - .030), (-.15, .15), (hi + .03, f + 1.38), 0, 0)
         lamps(s, v, f, X)
     return s.ready()
 

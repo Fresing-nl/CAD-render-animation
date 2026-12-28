@@ -84,6 +84,8 @@ def _blades(v):
             s.close(M.bolt((-.10, y, .50), (1, 0, 0), .018), M.bolt((-.085, y, .36), (1, 0, 0), .018), both=True)
         s.both(tube("BLADE STRUT", "chassis", [(-.30, .78, .60), (-.08, .78, .26)], .022, v.pick(12, 7, 4)))
         s.box("BLADE BEAM", "chassis", (-.36, -.28), (-1.05, 1.05), (.56, .64), .006, 1)
+    else:
+        s.box("BLADE ARM", "chassis", (-.34, -.07), (.66, .86), (.40, .66), 0, 0, both=True)
     return s.ready()
 
 
