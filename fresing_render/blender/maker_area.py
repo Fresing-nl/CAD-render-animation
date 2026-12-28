@@ -523,11 +523,13 @@ def would_lose(scene, keep_workshop: bool = False) -> tuple:
         rows.append("the ground that is there, with its roads, water and plants")
     elif r is not None:
         rows += by_hand(scene)
-    if rows and r is not None:
-        return "Replace your changes?", f"You changed {_and(rows)}. The new area would not have that."
+    changed, rows = (rows, []) if r is not None else ([], rows)
     if own_buildings(scene) and not keep_workshop or MW.has_workshop(scene) and MW.get(scene) is None:
         names = [b.name for b in own_buildings(scene)] or ["the workshop"]
         rows.append(" and ".join(names[:3]) + (" and more" if len(names) > 3 else ""))
+    if changed:
+        also = f" It takes the place of {_and(rows)} too." if rows else ""
+        return "Replace your changes?", f"You changed {_and(changed)}. The new area would not have that.{also}"
     if rows:
         stay = " Your buildings stay." if keep_workshop else ""
         return "Replace what is there?", f"The new area takes the place of {_and(rows)}.{stay}"
@@ -538,10 +540,25 @@ def _and(rows) -> str:
     return rows[0] if len(rows) == 1 else ", ".join(rows[:-1]) + " and " + rows[-1]
 
 
+def _clear_plants(scene) -> None:
+    """Every layer of plants and rocks with its object: a terrain made again would keep them (its own Make does, so that they
+    can be painted anew) and they pile up to the most a terrain holds."""
+    from . import maker_scatter as MS
+    coll = MS.collection(scene)
+    if coll is None:
+        return
+    for ob in list(coll.objects):
+        _drop(ob)
+    bpy.data.collections.remove(coll)
+    MS.forget()
+    MS._drop_unused()
+
+
 def _clear(scene, keep_workshop: bool) -> None:
     """What the last area put down and the terrain does not take along: its things, its car park, its workshop."""
     from . import maker_car_park, maker_workshop as MW
     r = record(scene) or {}
+    _clear_plants(scene)
     for ob in _things(scene):
         _drop(ob)
     for pid in r.get("parks", []):
