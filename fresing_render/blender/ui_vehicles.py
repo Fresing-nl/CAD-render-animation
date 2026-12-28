@@ -65,7 +65,9 @@ def field_row(layout, sp: dict, f) -> None:
                 r.label(text="")
             for g in o.fields if o is not None else ():
                 path = f"{f.id}.{i}.{g.id}"
-                if g.sort == "number":
+                if g.sort == "text":
+                    r.prop(bpy.context.window_manager, O.prop_of(path), text="", placeholder=g.label)
+                elif g.sort == "number":
                     _number(r, path, g.id not in own, g)
                 else:
                     _one(r, path, g, own.get(g.id, g.ids()[0]))
@@ -77,6 +79,8 @@ def field_row(layout, sp: dict, f) -> None:
     row = split.row(align=True)
     if f.sort == "number":
         _number(row, f.id, sp.get(f.id) is None, f)
+    elif f.sort == "text":
+        row.prop(bpy.context.window_manager, O.prop_of(f.id), text="", placeholder="As it comes")
     elif f.sort == "one":
         _one(row, f.id, f, SP.value(sp, f.id), lambda o: SP.why_not(sp, f.id, o))
     else:

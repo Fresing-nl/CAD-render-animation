@@ -92,6 +92,34 @@ class Number:
 
 
 @dataclass(frozen=True)
+class Text:
+    """Something the user types: a number, a name. None = automatic (a number: ``words.automatic``) or nothing. It never changes the shape: ``words.py``."""
+    id: str
+    label: str
+    most: int = 20
+    group: str = ""
+    signs: str = ""                     # the signs it may have, small letters too; "" = any
+    shape: bool = False
+    options: tuple = ()
+    sort = "text"
+
+    def ids(self) -> tuple:
+        return ()
+
+    def takes(self, v) -> bool:
+        return v is None or isinstance(v, str) and len(v) <= self.most and v.isprintable() and (not self.signs or not set(v.upper()) - set(self.signs) - {" "})
+
+    def range(self) -> str:
+        """What it may be, in words."""
+        return f"at most {self.most} " + ("letters and digits, and - . / & + ' ( ) :" if self.signs else "letters")
+
+    @staticmethod
+    def tidy(v):
+        """As it is kept: no spaces round it; nothing typed = automatic."""
+        return " ".join(str(v).split()) or None if v is not None else None
+
+
+@dataclass(frozen=True)
 class Several:
     """Any of a list, also more than once: ``["toolbox", ["tank", {"litres": 600}]]``, in the order they were chosen. None = the usual ones."""
     id: str

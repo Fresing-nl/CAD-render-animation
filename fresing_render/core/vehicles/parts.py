@@ -21,7 +21,7 @@ def on_line(skin, pts, direction, start):
     return np.array(P), np.array(N)
 
 
-def front_line(skin, yz, x=3.0):
+def front_line(skin, yz, x=9.0):
     return on_line(skin, [(x, y, z) for y, z in yz], (-1, 0, 0), x)
 
 

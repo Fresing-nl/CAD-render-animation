@@ -39,6 +39,7 @@ class Row:
     turn: tuple
     rest_at: tuple
     first: int = 0
+    says: tuple = ()                                    # its own texts (``words.piece``)
     rot: tuple = ()                                     # a turn, row by row, before it is moved to ``at`` (a boom's section: ``modular.Posed``, a wheel pair that steers: ``Turned``)
 
 
@@ -98,7 +99,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
                 names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
                 mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) if node != "body" else q for q, o in zip(here, own) if o.name in names]
             row = rows.setdefault(node, [])
-            row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, [])), () if split else getattr(p, "rot", ())))
+            row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, [])), rot=() if split else getattr(p, "rot", ()), says=p.says))
             lamps[node] += mine
     if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
         far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
@@ -140,7 +141,7 @@ def _posed(p, s, own, split, rows, lamps, seen, pivots, doors):
         if split:
             names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
             mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) for q, o in zip(here, own) if o.name in names]
-        rows.setdefault(node, []).append(Row(s.key, part, at, tuple(p.turn), tuple(p.rest_at), len(lamps.setdefault(node, [])), tuple(p.rot)))
+        rows.setdefault(node, []).append(Row(s.key, part, at, tuple(p.turn), tuple(p.rest_at), len(lamps.setdefault(node, [])), rot=tuple(p.rot), says=p.says))
         lamps[node] += mine
     return [list(p.point(m["steer"][0])), list(p.point(m["steer"][1], False))] if m["steer"] else ()
 
