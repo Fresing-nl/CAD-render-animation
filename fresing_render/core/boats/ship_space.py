@@ -147,7 +147,8 @@ class Layout:
 
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
-                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, **more}
+                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0,
+                "leg": 0.0, "seat": 0.0, "inboard": 0.0, "ahead": 0.0, **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""
@@ -527,7 +528,14 @@ class Layout:
             if not self.suits(m, "cranes", k, own):
                 continue
             x = mine.get("x")
-            if where == "middle":
+            if m.rides:
+                trial = self.round_a_leg(i, mine, stand)
+                if trial is None:
+                    if own:
+                        self.clash(f"{m.label}: there is no leg {'in the middle' if stand == 'middle' else 'to ' + stand} to stand round", "cranes", "stands", entry=("cranes", k))
+                    continue
+                m = trial[0][0][0]
+            elif where == "middle":
                 if x is None:
                     j = free.index(n)
                     if j >= len(posts):
@@ -535,13 +543,14 @@ class Layout:
                             self.clash(f"{m.label}: there is no place for it in the middle of this deck", "cranes", "deck", entry=("cranes", k))
                         continue
                     x = posts[j][0]
-                m, v = self.thing(i, mine, gap=round(gap, 2), tall=round(self.level(x - .1, x + .1), 3))
+                m, v = self.thing(i, mine, gap=round(gap, 2), tall=round(self.level(x - .1, x + .1), 3), **self.before(x, self.level(x - .1, x + .1)))
                 l, w, _h = m.size(v)
                 trial = [[(m, v, (round(x, 3), 0.0, self.level(x - .5, x + .5)), t)] for t in ((-1, -1), (1, 1))]
             else:
                 side = 1 if stand == "port" else -1
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
-                m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
+                m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3), inboard=round(.35 * self.beam, 2),
+                                  **self.before(mine.get("x") or x0 + (x1 - x0) * .5 / len(same), self.areas["main"].z))
                 l, w, _h = m.size(v)
                 want = x if x is not None else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
                 trial = []
@@ -561,6 +570,25 @@ class Layout:
                 continue
             self.put(*done[0], field="cranes", entry=("cranes", k), kind="crane")
             self.lists["cranes"].append((i, mine))
+
+    def before(self, x, z) -> dict:
+        """What a crane with its foot at x, height z, has before it: the way to the house's back, the house's height over its foot."""
+        if self.home is None:
+            return {}
+        return {"ahead": round(min(b[0] for b in self.home.boxes) - x, 1), "up": round(self.home.at[2] + self.home.module.size(self.home.v)[2] - z, 1)}
+
+    def round_a_leg(self, i, mine, stand):
+        """Where a crane that stands round a leg goes: on the house of the hindmost (or foremost) one on its side; None = there is none."""
+        side = 1 if stand == "port" else -1
+        legs = sorted((p for p in self.puts if getattr(p.module, "holds", None) is not None and p.at[1] * side > 0), key=lambda p: p.at[0])
+        if stand == "middle" or not legs:
+            return None
+        p = legs[-1 if mine.get("end") == "fore" else 0]
+        r, _a, b, h = p.module.holds(p.v)
+        ahead = [q.at[0] - p.at[0] for q in legs if q.at[0] > p.at[0] + 1]
+        z = p.at[2] + h
+        m, v = self.thing(i, mine, gap=round(min(ahead or [self.length]), 2), side=side, tall=round(z, 3), leg=round(r, 3), seat=round(b, 3), inboard=round(abs(p.at[1]), 2), **self.before(p.at[0], z))
+        return [[(m, v, (p.at[0], p.at[1], z), t)] for t in ((1, 1), (-1, -1))]
 
     def load(self) -> None:
         m = F.chosen(self.sp, "load") if self.one("load") != "none" else None

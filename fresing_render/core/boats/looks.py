@@ -13,5 +13,7 @@ PLAIN = {
 GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
 # task 0890b, big ships: the same paints on plates of real size (``blender/ship_looks.py``): the side with its underwater paint and boot-top, white steel, a casing's
 # side, the cargo deck; and rooms behind windows, timber, bare steel. The second word: which of her colours ("" = its own).
-SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", "casing": "hull", "laydeck": "deck", "cabin": "", "timber": "", "rusty": "", "winch": "", "brow": "house"}
+SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", "casing": "hull", "laydeck": "deck", "cabin": "", "timber": "", "rusty": "", "winch": "", "brow": "house",
+        # task 0890e1, work ships: a leg's dark steel with what the water leaves on it; behind the bridge's panes: screens, lamps under the ceiling; people's hands and faces
+        "leg": "", "screen_blue": "", "screen_green": "", "lamp_warm": "", "skin": ""}
 KEYS = (*PAINT, *GLASS, *PLAIN, *SHIP)

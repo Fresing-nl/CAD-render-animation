@@ -62,6 +62,38 @@ def fill(b, key: str, out) -> None:
         b.put(p.inputs["Emission Strength"], b.m("MULTIPLY", b.m("MULTIPLY", lit(b), b.m("GREATER_THAN", r, .42)), b.m("ADD", .35, b.m("MULTIPLY", r, 1.1))))
         link(p.outputs[0], out)
         return
+    if key in ("skin", "lamp_warm", "screen_blue", "screen_green"):     # (task 0890e1: what one sees through a bridge's panes)
+        p = b.new("ShaderNodeBsdfPrincipled")
+        p.inputs["Roughness"].default_value = .55 if key == "skin" else .3
+        if key == "skin":
+            b.put(p.inputs["Base Color"], (.42, .23, .155))
+        elif key == "lamp_warm":
+            b.put(p.inputs["Base Color"], (.7, .7, .66))
+            b.put(p.inputs["Emission Color"], (1.0, .78, .52))
+            b.put(p.inputs["Emission Strength"], b.m("MULTIPLY", lit(b), 14.0))
+        else:                                                           # rings of a radar, lines of a chart
+            u, v = b.m("ADD", y, 40.0), b.m("ADD", b.m("ADD", z, x), 40.0)
+            grid = b.m("MAXIMUM", _seam(b, u, .072, .006), _seam(b, v, .055, .006))
+            w = b.new("ShaderNodeTexNoise")
+            b.put(w.inputs["Vector"], rest)
+            w.inputs["Scale"].default_value = 9.0
+            tone = ((.01, .05, .10), (.10, .42, .75)) if key == "screen_blue" else ((.01, .06, .035), (.12, .60, .26))
+            col = _mix(b, b.m("MAXIMUM", b.m("MULTIPLY", grid, .5), b.step(w.outputs[0], .52, .60)), *tone)
+            b.put(p.inputs["Base Color"], (.01, .012, .014))
+            b.put(p.inputs["Emission Color"], col)
+            p.inputs["Emission Strength"].default_value = 1.6
+        link(p.outputs[0], out)
+        return
+    if key == "leg":                                                    # tar-black steel, grey where it slid through its guides, brown and pale where the sea stood
+        mid, long = _noise(b, rest, 1.3, 6.0, .66), _noise(b, b.v("MULTIPLY", rest, (2.4, 2.4, .05)), 1.0, 5.0, .62)
+        wear = b.attr("INSTANCER", WEAR)
+        ring = _seam(b, b.m("ADD", z, 400.0), 3.0, .035)
+        col = _mix(b, _cell(b, b.m("ADD", x, y), b.m("ADD", z, 400.0), 9.0, 3.0), (.020, .021, .024), (.033, .034, .037))
+        col = _mix(b, b.m("MULTIPLY", b.step(long, .50, .72), b.m("ADD", .25, wear)), col, (.085, .083, .080))
+        col = _mix(b, b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", mid, .7), b.m("MULTIPLY", long, .3)), .58, .68), b.m("MULTIPLY", wear, 1.2, clamp=True)), col, _mix(b, mid, *RUST))
+        col = _mix(b, b.m("MULTIPLY", ring, .6), col, (.010, .010, .011))
+        link(_surface(b, col, .56, normal=_bump(b, b.m("ADD", b.m("MULTIPLY", ring, .006), b.m("MULTIPLY", _noise(b, rest, 22.0, 3.0), .0015)), 1.0, 1.0)), out)
+        return
     if key == "winch":                                                  # grey machinery that gets grease and rust
         mid = _noise(b, rest, 2.3, 6.0, .66)
         col = _mix(b, b.step(mid, .57, .66), _mix(b, _noise(b, rest, .7, 2.0), (.20, .21, .215), (.29, .30, .30)), _mix(b, mid, *RUST))

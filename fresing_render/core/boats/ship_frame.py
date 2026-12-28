@@ -38,7 +38,8 @@ FACTS = {
     "house_from": "hull: where the house begins …", "house_to": "… and ends, seen from the stern", "bed": "metres along the ship it may take", "wide": "metres across it may take",
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
     "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
-    "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is"}
+    "leg": "crane: half the breadth of the leg it stands round, 0 = none", "seat": "crane round a leg: half the breadth of the house it stands on", "inboard": "crane: metres from her middle line", "ahead": "crane: metres to the house's back, ahead of it (behind: below 0)",
+    "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is; crane: over the crane's foot"}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -101,6 +102,8 @@ class Thing(Part):
     spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, edge(x0, x1) = half the deck's breadth there)
     over: bool = False                  # may stand out over the side
     grow: str = ""
+    holds: Optional[Callable] = None    # a crane may stand round it, on its house (task 0890e1): holds(v) -> (half the breadth of what goes up through the crane, half that house along and across, its height)
+    rides: bool = False                 # a crane that stands only so: round what ``holds``; its choice ``end`` says which of them (aft, fore)
     role = "thing"
 
 
