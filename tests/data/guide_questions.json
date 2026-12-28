@@ -432,5 +432,7 @@
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
- ["parking bays with vans", ["many-vehicles"]]
+ ["parking bays with vans", ["many-vehicles"]],
+ ["place several things without opening the window again", ["keep-open"]],
+ ["put down ten bolts one after another", ["keep-open"]]
 ]

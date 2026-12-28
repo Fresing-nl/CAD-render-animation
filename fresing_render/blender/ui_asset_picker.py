@@ -324,6 +324,9 @@ def _facts(col, context, it) -> None:
 def _details(col, context, st, kind: str) -> None:
     from . import ops_asset_picker
     from .ui_material_picker import _dwrap
+    if kind in ("part", "prop"):                         # task 0927: what is placed one after another – first, so it never moves
+        from . import keep_open
+        keep_open.tick(col)
     it = ops_asset_picker.SEEN.get(st.asset_picked) if st.asset_picked else None
     if it is None or it.kind != kind:
         _dwrap(col, context, "Click a name to see it here; click it twice to use it").active = False

@@ -180,6 +180,12 @@ def draw_page(op, context) -> None:
         row.operator("fresing.veh_lock", text=text, icon="LOCKED" if name in p.locks else "UNLOCKED", depress=name in p.locks).name = name
     if len(p.change) > 1:
         left.prop(op, "each")
+    if not p.change:
+        from . import keep_open
+        keep_open.tick(left)
+        r = left.row()
+        r.active = keep_open.on()
+        r.prop(context.window_manager, "fr_v_next_random")
     for heading, fs in PG.groups_of(sp):
         body = fold(right, f"fr_vehicle_{heading}", heading, closed=heading not in ("Choices", PG.groups_of(sp)[0][0]),
                     state=_short(sp, fs))

@@ -4467,6 +4467,19 @@ def scene_vehicles(ctx):
     return f"{all_} vehicles; saved and opened again all there"
 
 
+@line("scene.keep_open", "Keep open: ten props one after another", "next",
+      what="Ten pallets are put down one after another, each at the place given for it, none beside it; every tool that Keep open starts again is "
+           "there; the time of one. The mouse and the window that stays are tried by hand (Test tour > Keep open)", order=2655)
+def scene_keep_open(ctx):
+    from ...blender import keep_open
+    scene = ctx.fresh(CRANE_A)
+    _update()
+    t0 = time.perf_counter()
+    said = keep_open.test_check(scene)
+    ctx.metric("keep_open.each", (time.perf_counter() - t0) / 10, "s")
+    return said
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

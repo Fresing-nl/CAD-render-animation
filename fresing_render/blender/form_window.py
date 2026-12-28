@@ -491,6 +491,10 @@ def press_ok(idname: str, context) -> set:
     if "CANCELLED" in res:
         ops_setup.redraw_all()
         return {"CANCELLED"}
+    stays = getattr(op_class(idname), "fr_stays", None)                  # task 0927: Keep open – the window stays for the next one
+    if stays is not None and stays():
+        ops_setup.redraw_all()
+        return {"FINISHED"}
     close(idname, context, done=True)
     return {"FINISHED"}
 

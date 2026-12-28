@@ -23,7 +23,7 @@ from mathutils import Vector
 
 from ..core import part_hand as H
 from ..core import parts as core
-from . import build, drive_view as V, hover, ops_parts_own as OWN, parts, parts_drives as D, parts_put as PP
+from . import build, drive_view as V, hover, keep_open as K, ops_parts_own as OWN, parts, parts_drives as D, parts_put as PP
 
 PAUSE = 0.35                              # s after the last change of a field, 0.8 after the last typed letter
 TYPED = 0.8
@@ -31,7 +31,7 @@ DONE = 2.5
 RUNNING: dict = {"hold": None}
 S: dict = {"note": {}, "anyway": {}, "ask": None, "start": None}         # note / anyway: root name -> (its text, …)
 _DRAW: list = []
-HINT = "Click puts it there · type a size · R turns 15° · {line}Esc stops"
+HINT = "Click puts it there · type a size · R turns 15°{line}"
 
 
 def _quiet_scene(context) -> str:
@@ -159,6 +159,8 @@ def start_key(key: str) -> str:
 def start_from_window(kind_id: str, file: str = "") -> None:
     """Picked in the Assets window: the window closes (it lies over the view), then the part hangs on the mouse in the main view.
     ``file``: an own part's."""
+    if K.start("fresing.part_add", kind=kind_id, file=file):             # task 0927: Keep open – the window stays
+        return
     S["start"] = kind_id, file
     if bpy.app.background:
         return
@@ -241,6 +243,15 @@ class Hold:
         self.mouse = (0, 0)
         self.busy = 0                                                    # > 0: it is being put down at this many timer ticks
         self.area = None
+
+    # -- Keep open (task 0927)
+    def carry(self) -> dict:
+        """What the next one takes over: the size as typed, the turn, one click or a line."""
+        return {"base": dict(self.base), "turn": self.turn, "line": self.line, "note": self.note, "anyway": self.anyway}
+
+    def like(self, c: dict) -> None:
+        for k, v in c.items():
+            setattr(self, k, v)
 
     # -- the mouse
     def aim(self, scene, dg, o, d, exact: bool = False) -> None:
@@ -421,6 +432,8 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         h = self.hold = Hold(context.scene, self.kind, own=own)
         h.area = context.area
         RUNNING["hold"] = h
+        K.begin(self, context, kind=self.kind, file=self.file)
+        h.like(K.carry())
         hover.watch(self)
         _draw_on()
         self.timer = context.window_manager.event_timer_add(0.05, window=context.window)
@@ -436,9 +449,9 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
 
     def _status(self, context) -> None:
         h = self.hold
-        text = HINT.format(line="" if not h.lines else "L puts it on a face · " if h.line else "L draws it from point to point · ")
+        text = HINT.format(line="" if not h.lines else " · L puts it on a face" if h.line else " · L draws it from point to point")
         try:
-            context.workspace.status_text_set(f"{h.name}: {text}")
+            context.workspace.status_text_set(K.words(f"{h.name}: {text}"))
         except (AttributeError, ReferenceError):
             pass
 
@@ -446,6 +459,7 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         h = self.hold
         ray = hover._region_ray(context, event)
         if ray is None:                                                  # over a panel: nothing hangs there
+            K.flush()
             if h.spot is not None:
                 h.spot = None
                 V.redraw()
@@ -454,7 +468,7 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         h.aim(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2], event.ctrl)
         V.redraw()
 
-    def _end(self, context, how: set) -> set:
+    def _end(self, context, how: set, stopped: bool = False) -> set:
         timer, self.timer = getattr(self, "timer", None), None
         if timer is not None:
             context.window_manager.event_timer_remove(timer)
@@ -465,17 +479,31 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
             context.workspace.status_text_set(None)
         except (AttributeError, ReferenceError):
             pass
+        if stopped:
+            K.stopped(self, context)
+        elif how == {"FINISHED"}:
+            K.put(self, context, self.hold.carry())
+        else:
+            K.ended(self, context)
         V.redraw()
         return how
 
-    def cancel(self, _context):
+    def cancel(self, context):
+        K.ended(self, context)
         if RUNNING["hold"] is self.hold:
             RUNNING["hold"] = None
         _draw_off()
 
     def modal(self, context, event):
         h = self.hold
+        if K.over(self):                                                 # another picture was picked in the window that stayed open
+            return self._end(context, {"CANCELLED"})
         asked = hover.undo_asked(self, event)
+        if asked == "key" and not event.shift and not h.busy and K.take_back():     # it was only noted: nothing of the project changes
+            V.redraw()
+            return {"RUNNING_MODAL"}
+        if asked:
+            K.undone(self, context, event, asked)
         if asked == "done" or RUNNING["hold"] is not h or context.scene is None or context.scene.name != h.scene:
             return self._end(context, {"CANCELLED"})
         if asked == "key":                                               # Ctrl+Z: it goes, and the step before it is undone
@@ -506,6 +534,7 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
             return {"PASS_THROUGH"}
         if t in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
             if t == "MOUSEMOVE":
+                K.moved(event)
                 self._aim(context, event)
             return {"PASS_THROUGH"} if hover._region_ray(context, event) is None else {"RUNNING_MODAL"}
         if t in {"MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "TRACKPADPAN", "TRACKPADZOOM"} or t.startswith("NDOF"):
@@ -513,12 +542,15 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
         if event.value != "PRESS":
             return {"RUNNING_MODAL"}
         if t in {"ESC", "RIGHTMOUSE"}:
-            return self._end(context, {"CANCELLED"})
+            return self._end(context, {"CANCELLED"}, stopped=True)
         if t == "LEFTMOUSE":
             if hover._region_ray(context, event) is None:                # a button of the panel: not ours
                 return {"PASS_THROUGH"}
             h.take()
             self._aim(context, event)
+            if h.spot is not None and K.near(h.spot.frame.translation):  # onto one that only waits: that one first
+                K.flush()
+                self._aim(context, event)
             if h.click():
                 self._go(context)
             V.redraw()
@@ -547,6 +579,16 @@ class FRESING_OT_part_add(_Base, bpy.types.Operator):
     def _go(self, context) -> None:
         """Put it down: said first (a big project takes a moment), done two ticks later, when that is on the screen."""
         h = self.hold
+        if K.slow() and not h.line and h.spot.shaft is None and not h.spot.on_port:       # (what turns with a shaft goes in at once)
+            pos = H.drawing(h.kind, h.spot.s)[0]
+            K.later(context, f"Add {h.name}", lambda ctx: put_down(ctx, h), lambda: draw_part(h.kind, h.spot.s, h.spot.frame),
+                    h.spot.frame.translation, float(np.linalg.norm(pos, axis=1).max()) + .01)
+            n = self.hold = RUNNING["hold"] = Hold(context.scene, self.kind, own=h.own)
+            n.like(h.carry())
+            n.area, n.mouse = h.area, h.mouse
+            V.redraw()
+            return
+        K.flush()                                                        # what waits goes before it
         h.busy = 1 if not H.takes(len(bpy.data.objects)) else 3
         if h.busy > 1:
             context.window.cursor_set("WAIT")

@@ -47,3 +47,15 @@ stop("props", LOOK, "props", "Props for scale and people",
      "up; nothing floats or sinks into the floor.",
      where="5 Scene & Render > Props for scale (click a person for its pose and clothes)", since="0.2.124",
      check=_check_props, changed="0.2.370", order=290)
+
+
+def _check_keep_open(scene):
+    from .. import keep_open
+    return keep_open.test_check(scene)
+
+
+stop("keep_open", LOOK, "props", "Keep open: one after another",
+     "The same row of props. Try it: tick Keep open above the props and click Euro pallet. It hangs on your mouse; click a few places on "
+     "the floor: each click puts one there and the next one follows. Ctrl+Z takes the last one back, Esc stops. The same tick stands in "
+     "the Assets window, on the page of the vehicles, and at people, ready-made screens and stickers: there the window stays open too.",
+     where="5 Scene & Render > Props for scale > Keep open", since="next", check=_check_keep_open, order=290.5)

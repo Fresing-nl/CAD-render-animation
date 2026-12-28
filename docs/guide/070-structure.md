@@ -390,7 +390,7 @@ lever, castor, pressure gauge, sensor and light fitting. A button box and a sign
 
 1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
    English, Dutch and German ("bout", "Schraube", "bolt").
-2. Double-click a picture. The window closes and the part hangs on your mouse. (The pictures under the button are the ones you
+2. Double-click a picture. The window closes (with [Keep open](#keep-open) ticked it stays, for one part after another) and the part hangs on your mouse. (The pictures under the button are the ones you
    used last: one click takes them.)
 3. Move over the machine and **click where it goes**:
    - on a **face** it stands on that face;

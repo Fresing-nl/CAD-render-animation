@@ -9,7 +9,7 @@ import os
 import bpy
 
 from ..core.words import plural
-from . import build, screens
+from . import build, keep_open, screens
 from .ops_screens import picked, set_picked
 from .ui import MEDIUM, _Panel, big, fold, gap, header_status, hint, missing, split_props, steps, wrap
 
@@ -201,6 +201,7 @@ class FRESING_PT_screens(_Panel, bpy.types.Panel):
         if _has_op("FRESING_OT_screens_window"):
             row.operator("fresing.screens_window", text="Screens…", icon="WINDOW")
         layout.menu("FRESING_MT_screen_ready", text="Add ready-made screen", icon="DESKTOP")      # task 0579e
+        keep_open.tick(layout)
         if not all_rows:
             return
 

@@ -192,6 +192,8 @@ def register():
     from .blender import ops_parts, parts_arrows
     ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
     parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
+    from .blender import keep_open
+    keep_open.register()                     # task 0927: the second Esc that closes the window things are placed from
     from .blender import place_sun
     place_sun.register()                     # task 0863e: the north arrow is one of them
     from .blender import drive_live
@@ -640,6 +642,8 @@ def unregister():
     ops_ground_drag.unregister()             # task 0797
     from .blender import ops_vehicles, vehicle_ahead, vehicle_hold
     vehicle_ahead.unregister()
+    from .blender import keep_open
+    keep_open.unregister()                   # task 0927
     vehicle_hold.unregister()                # task 0836g
     ops_vehicles.unregister()
     from .blender import soil

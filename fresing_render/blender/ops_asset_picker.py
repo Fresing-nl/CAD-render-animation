@@ -51,6 +51,9 @@ def _redraw():
 
 def run_use(context, op, item) -> set:
     """Use ``item`` now, or download it first and use it when it is in (a progress line shows in the window)."""
+    from . import prop_hold
+    if item.on_pc and prop_hold.picked(item):            # task 0927: Keep open – it hangs on the mouse; nothing is changed yet
+        return {"CANCELLED"}
     if item.on_pc:
         try:
             text = asset_use.use(context, item)
@@ -74,6 +77,9 @@ def run_use(context, op, item) -> set:
         SEEN.pop(key, None)
         got = find_item(key)
         if got is None or not got.on_pc:
+            _redraw()
+            return
+        if prop_hold.picked(got):
             _redraw()
             return
         try:

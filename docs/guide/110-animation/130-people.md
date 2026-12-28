@@ -6,7 +6,7 @@
 People who walk along a path and do things: carry a toolbox in, put it down, shake hands, talk, point at the
 machine, work at a panel. **Build** turns it into keys like the rest of the animation.
 
-1. **Add person** and click on the floor (or the deck) where the person stands (when the person would be cut off in the
+1. **Add person** ([Keep open](#keep-open) ticked: one after another) and click on the floor (or the deck) where the person stands (when the person would be cut off in the
    camera's picture, the camera moves back – the person keeps its real size). Its **name**, height, clothes,
    helmet, gloves and look are in the box below the list. **Example: two people meet** sets up a ready example
    beside the machine (Anna with a toolbox and Ben) – a quick way to see how it works.

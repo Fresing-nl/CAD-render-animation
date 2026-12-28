@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Vector
 
 from ..core.vehicles import many as M, picture as P, spec as SP
-from . import drive_view as V, hover, ops_vehicles as O, vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S
+from . import drive_view as V, hover, keep_open as K, ops_vehicles as O, vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S
 from .ops_parts import _Base, wait_cursor
 
 RUNNING: dict = {"hold": None}
@@ -50,7 +50,21 @@ class Hold:
         self.turn, self.turned = O.PAGE.get("turn", 0.0), False
         self.at, self.frame, self.words, self.mouse, self.area = None, None, "", (0, 0), None
         self.shape = None
+        self.shape_of(sp)
         self.lanes = [(n, M.Line(xy)) for r in S.roads(scene) for n, xy, _o in S.lanes(r)]
+
+    def shape_of(self, sp: dict) -> None:
+        """What is drawn of it: its picture's shape once that is made, till then only its box."""
+        self.sp, a = sp, VP.S["shapes"].get(SP.shape_key(sp))
+        self.shape = shaded(a, sp) if a is not None else None
+
+    def change(self, sp: dict) -> None:
+        """Another vehicle on the mouse, at the same place (the page, while it stays open)."""
+        self.shape_of(sp)
+        self.pts = S.feet(sp)
+
+    def box(self) -> np.ndarray:
+        return box_lines(self.sp)
 
     def hit(self, origin, direction) -> bool:
         z = self.ground.ray(origin, direction)
@@ -69,6 +83,8 @@ class Hold:
         return True
 
     def aim(self, origin, direction) -> None:
+        if self.shape is None:
+            self.shape_of(self.sp)
         if not self.hit(origin, direction):
             return
         x, y, z = self.at
@@ -150,18 +166,24 @@ class LineHold(Hold):
 class _Modal(_Base):
     """What both share. Undo while it hangs on the mouse ends it (``hover``)."""
 
-    def begin(self, context, event, h) -> set:
+    thing = "vehicle"
+
+    def begin(self, context, event, h, **kw) -> set:
         h.area = context.area
         self.hold = RUNNING["hold"] = h
+        K.begin(self, context, **kw)
         hover.watch(self)
         _draw_on()
         context.window_manager.modal_handler_add(self)
         self._aim(context, event)
         try:
-            context.workspace.status_text_set(self.bl_label + ": click in the 3D view · Esc stops")
+            context.workspace.status_text_set(self.status())
         except (AttributeError, ReferenceError):
             pass
         return {"RUNNING_MODAL"}
+
+    def status(self) -> str:
+        return self.bl_label + ": click in the 3D view · Esc stops"
 
     def refused(self, context) -> str:
         if RUNNING["hold"] is not None or V._busy() or V.STATE["hold"] is not None:
@@ -175,28 +197,39 @@ class _Modal(_Base):
         h = self.hold
         if ray is None:
             h.at = h.frame = None
+            K.flush()                                                    # (a button may be pressed there: the project is whole)
         else:
             h.mouse = (event.mouse_x - ray[0].x, event.mouse_y - ray[0].y)
             h.aim(ray[1], ray[2])
         V.redraw()
 
-    def end(self, context, how: set) -> set:
-        self.cancel(context)
+    def end(self, context, how: set, stopped: bool = False) -> set:
         try:
             context.workspace.status_text_set(None)
         except (AttributeError, ReferenceError):
             pass
+        if stopped:
+            K.stopped(self, context)
+        self.cancel(context)
         V.redraw()
         return how
 
-    def cancel(self, _context):
+    def cancel(self, context):
+        K.ended(self, context)
         if RUNNING["hold"] is self.hold:
             RUNNING["hold"] = None
             _draw_off()
 
     def modal(self, context, event):
         h = self.hold
+        if K.over(self):
+            return self.end(context, {"CANCELLED"})
         asked = hover.undo_asked(self, event)
+        if asked == "key" and not event.shift and K.take_back():             # it was only noted: nothing of the project changes
+            V.redraw()
+            return {"RUNNING_MODAL"}
+        if asked:
+            K.undone(self, context, event, asked)
         if asked == "done" or RUNNING["hold"] is not h or context.scene is None or context.scene.name != h.scene:
             return self.end(context, {"CANCELLED"})
         if asked == "key":
@@ -206,13 +239,15 @@ class _Modal(_Base):
         except Exception as exc:  # noqa: BLE001 - never a vehicle stuck on the mouse
             import traceback
             traceback.print_exc()
-            self.report({"WARNING"}, f"The vehicle was not put down: {exc}")
+            self.report({"WARNING"}, f"The {self.thing} was not put down: {exc}")
         return self.end(context, {"CANCELLED"})
 
     def on(self, context, event):
         h, t = self.hold, event.type
+        self.last = event
         if t in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
             if t == "MOUSEMOVE":
+                K.moved(event)
                 self._aim(context, event)
             return {"PASS_THROUGH"} if hover._region_ray(context, event) is None else {"RUNNING_MODAL"}
         if t in {"MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "TRACKPADPAN", "TRACKPADZOOM", "TIMER"} or t.startswith(("NDOF", "TIMER")):
@@ -220,7 +255,7 @@ class _Modal(_Base):
         if event.value != "PRESS":
             return {"RUNNING_MODAL"}
         if t in {"ESC", "RIGHTMOUSE"}:
-            return self.end(context, {"CANCELLED"})
+            return self.end(context, {"CANCELLED"}, stopped=True)
         if t == "R" and hasattr(h, "turned"):
             h.rotate(-15.0 if event.shift else 15.0)
             self._aim(context, event)
@@ -246,10 +281,12 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
             self.report({"INFO"}, why or "Choose a vehicle first: Add vehicle…")
             return {"CANCELLED"}
         h = Hold(context.scene, dict(p.sp))
-        a = VP.S["shapes"].get(SP.shape_key(p.sp))
-        if a is not None:
-            h.shape = shaded(a, p.sp)
+        if K.on():
+            h.turned = bool(K.S["carry"] and K.S["carry"].get("turned"))
         return self.begin(context, event, h)
+
+    def status(self) -> str:
+        return K.words("Place the vehicle: click in the 3D view · R turns it 15°")
 
     def execute(self, context):
         self.report({"INFO"}, "A vehicle is put down with the mouse in the 3D view")
@@ -259,19 +296,30 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
         h = self.hold
         if h.frame is None:
             return {"RUNNING_MODAL"}
-        what = h.what()
+        what, turned = h.what(), h.turned
+        if K.slow() and not vehicle_ahead.ahead.missing([what[0]], vehicle_ahead.folder()):
+            frame, shape, lines, size = h.frame.copy(), h.shape, h.box(), SP.design_of(what[0]).size(what[0])
+
+            def write(ctx) -> None:
+                now = RUNNING["hold"]                                    # (its ground leaves the vehicles out: still true)
+                _chosen(ctx, S.put(ctx.scene, *what, ground=now.ground if type(now) is Hold else None))
+            K.later(context, "Place the vehicle", write, lambda: draw_thing(frame, shape, lines), h.at, size.front - size.rear)
+            O.next_one()
+            self._aim(context, self.last)
+            return {"RUNNING_MODAL"}
+        K.waits(self, context)
 
         def put(op, ctx) -> set:
             with wait_cursor(ctx):
                 root = S.put(ctx.scene, *what)
-                for o in list(ctx.selected_objects):
-                    o.select_set(False)
-                root.select_set(True)
-                ctx.view_layer.objects.active = root
+                _chosen(ctx, root)
             if op is not self:                                           # its shape had to be made first: this operator is over
                 from .ops_panels import undo_step
                 undo_step("Place the vehicle")
             op.report({"INFO"}, f"{root.name} stands there. Change… in {_where()} alters it")
+            if K.on():
+                O.next_one()
+                K.placed(ctx, "fresing.veh_place", {"turned": turned})
             return {"FINISHED"}
         return self.end(context, vehicle_ahead.when_ready(self, context, [what[0]], put))
 
@@ -300,6 +348,22 @@ class FRESING_OT_veh_line(_Modal, bpy.types.Operator):
         a, sid = h.wishes(context.scene), O.PAGE.get("ask_sid", "")
         self.end(context, set())
         return O.put_many(self, context, a, sid)
+
+
+def _chosen(ctx, root) -> None:
+    for o in list(ctx.selected_objects):
+        o.select_set(False)
+    root.select_set(True)
+    ctx.view_layer.objects.active = root
+
+
+def follow_page(p) -> None:
+    """Another choice on the page while its vehicle hangs on the mouse (its window stayed open): that one hangs there now."""
+    h = RUNNING["hold"]
+    if h is None or not hasattr(h, "sp") or p.change or not K.on():       # (a prop or a queue's line has no vehicle to change)
+        return
+    h.change(dict(p.sp))
+    V.redraw()
 
 
 def _where() -> str:
@@ -350,6 +414,31 @@ def box_lines(sp: dict) -> np.ndarray:
     return np.array([c[i] for q in e for i in q] + tip, np.float32)
 
 
+def draw_thing(frame, shape, lines) -> None:
+    """A thing that is not in the project (yet): its shape and the room it takes."""
+    import gpu
+    from gpu_extras.batch import batch_for_shader
+    gpu.state.blend_set("ALPHA")
+    gpu.matrix.push()
+    gpu.matrix.multiply_matrix(frame)
+    try:
+        if shape is not None:
+            gpu.state.depth_test_set("LESS_EQUAL")
+            gpu.state.depth_mask_set(True)
+            sh = gpu.shader.from_builtin("SMOOTH_COLOR")
+            batch_for_shader(sh, "TRIS", {"pos": shape[0], "color": shape[1]}).draw(sh)
+        sh = gpu.shader.from_builtin("UNIFORM_COLOR")
+        gpu.state.depth_mask_set(False)
+        gpu.state.depth_test_set("NONE")
+        sh.uniform_float("color", (*V._c()["line"][:3], .9))
+        batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
+    finally:
+        gpu.state.depth_mask_set(False)
+        gpu.state.depth_test_set("NONE")
+        gpu.state.blend_set("NONE")
+        gpu.matrix.pop()
+
+
 def _draw_view() -> None:
     ctx = bpy.context
     try:
@@ -357,25 +446,10 @@ def _draw_view() -> None:
         if h is None:
             return
         import gpu
-        from gpu_extras.batch import batch_for_shader
         col = V._c()
         gpu.state.blend_set("ALPHA")
         if h.frame is not None:
-            gpu.matrix.push()
-            gpu.matrix.multiply_matrix(h.frame)
-            try:
-                if h.shape is not None:
-                    gpu.state.depth_test_set("LESS_EQUAL")
-                    gpu.state.depth_mask_set(True)
-                    sh = gpu.shader.from_builtin("SMOOTH_COLOR")
-                    batch_for_shader(sh, "TRIS", {"pos": h.shape[0], "color": h.shape[1]}).draw(sh)
-                    gpu.state.depth_mask_set(False)
-                    gpu.state.depth_test_set("NONE")
-                sh = gpu.shader.from_builtin("UNIFORM_COLOR")
-                sh.uniform_float("color", (*col["line"][:3], .9))
-                batch_for_shader(sh, "LINES", {"pos": box_lines(h.sp)}).draw(sh)
-            finally:
-                gpu.matrix.pop()
+            draw_thing(h.frame, h.shape, h.box())
         if isinstance(h, LineHold):
             sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
             sh.uniform_float("viewportSize", (ctx.region.width, ctx.region.height))

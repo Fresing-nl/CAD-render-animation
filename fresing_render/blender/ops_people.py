@@ -8,7 +8,7 @@ from bpy.props import EnumProperty, FloatVectorProperty, IntProperty, StringProp
 from mathutils import Vector
 
 from ..core import people as core
-from . import hover, people
+from . import hover, keep_open as K, people
 
 
 def _active_person(context):
@@ -72,7 +72,9 @@ class _ClickTool:
             return {"CANCELLED"}
         self._changes = 0
         context.window.cursor_modal_set("CROSSHAIR")
-        context.workspace.status_text_set(self.prompt)
+        if K.name_of(self) in K.TOOLS:                # task 0927: Keep open – the next one follows
+            K.begin(self, context)
+        context.workspace.status_text_set(self._prompt())
         hover.watch(self)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
@@ -80,15 +82,27 @@ class _ClickTool:
     def _start(self, context) -> bool:
         return True
 
+    def _prompt(self) -> str:
+        return K.words(self.prompt.split(".  Esc")[0]) if K.name_of(self) in K.TOOLS and K.on() else self.prompt
+
+    def cancel(self, context):
+        K.ended(self, context)
+
     def _end(self, context):
+        K.ended(self, context)
         context.window.cursor_modal_restore()
         context.workspace.status_text_set(None)
         _redraw(context)
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        if hasattr(self, "_keep") and K.over(self):
+            self._end(context)
+            return {"CANCELLED"}
         asked = hover.undo_asked(self, event)       # task 0681: Ctrl+Z ends the clicks (their one step), then undoes
         if asked:
+            if hasattr(self, "_keep"):
+                K.undone(self, context, event, asked)
             self._end(context)
             return hover.passed(asked, changed=self._changes > 0)
         if event.type in {"MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE"} or event.type.startswith("NDOF"):
@@ -112,12 +126,14 @@ class _ClickTool:
             return {"PASS_THROUGH"}
         loc = _floor_hit(context, event)
         if loc is None:
-            context.workspace.status_text_set("Missed: click on the floor or the deck. " + self.prompt)
+            context.workspace.status_text_set("Missed: click on the floor or the deck. " + self._prompt())
             return {"RUNNING_MODAL"}
         self._clicked(context, Vector(loc))
         self._changes += 1
         _redraw(context)
         if not self.many:
+            if hasattr(self, "_keep"):
+                K.put(self, context)
             self._end(context)
             return {"FINISHED"}
         return {"RUNNING_MODAL"}

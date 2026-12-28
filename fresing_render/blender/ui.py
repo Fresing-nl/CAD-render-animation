@@ -1493,6 +1493,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
                  "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS"}
         for kind, (label, _desc) in env.PROPS.items():
             grid.operator("fresing.prop_add", text=label, icon=icons.get(kind, "ADD")).kind = kind
+        from . import keep_open                             # task 0927: one after another, each where you click
+        keep_open.tick(layout)
         if surroundings.props(context.scene):
             gap(layout)
             hint(layout, context, "Move a prop: click it in the view and drag the arrows (or press G).")

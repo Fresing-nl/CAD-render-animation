@@ -7,7 +7,7 @@ import textwrap
 
 import bpy
 
-from . import build, lock, ops_parts as O, ops_parts_own as OWN, parts, parts_drives as D
+from . import build, keep_open, lock, ops_parts as O, ops_parts_own as OWN, parts, parts_drives as D
 from ..core import part_hand as H, parts as core
 from .ui import _Panel, _chars_per_line, big, fold, gap, header_status, hint, missing, steps, wrap
 
@@ -111,6 +111,7 @@ class FRESING_PT_parts(_Panel, bpy.types.Panel):
               key="fr_how_parts", used=root is not None)
         big(layout, "fresing.materials", "Add a part…", "ADD").tab = "PARTS"
         strip(layout, context)
+        keep_open.tick(layout)
         gap(layout)
         if root is None:
             hint(layout, context, "Click a part of the library in the 3D view to change its size here")

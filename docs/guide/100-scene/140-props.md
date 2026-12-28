@@ -8,6 +8,30 @@ container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxe
 (1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
 brand names or logos anywhere.
 
+<a id="keep-open"></a>
+#### Keep open: one after another
+
+Ten vans, ten bolts, ten pallets: tick **Keep open** and you open the window once.
+
+1. Tick **Keep open** where you choose the thing: on the page of the [vehicles](#add-vehicles), on the tabs **Props** and **Parts** of the
+   [Assets window](#assets-window), and above the buttons of Props for scale, the Parts library, People, ready-made screens and stickers. It
+   is one tick for all of them, and it stays as you left it.
+2. Choose, then click in the 3D view. The same thing hangs on the mouse again: click the next place, and so on. **R** still turns a prop, a
+   part or a vehicle, and a size you typed for a part stays for the next ones.
+3. The window stays open beside the view. Pick another picture and that one hangs on the mouse.
+4. **Ctrl+Z** takes the last one back and you go on placing. Each thing is one step.
+5. **Esc** (or a right-click) stops; **Esc** once more closes the window.
+
+For vehicles, tick **Each next one at random** too: each next one is another one, and what you locked stays the same.
+
+In a project with more than 3,000 objects what you clicked waits a moment, so that the next one can hang on the mouse at once. It is drawn at its
+place and goes into the project when the mouse rests for a second, or when you stop. The app is busy for a few seconds then: longer in a
+very big project.
+
+With the tick off the window closes at the first click, as before.
+
+**Placing a prop**
+
 1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
    When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
    person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
@@ -136,6 +160,7 @@ number plates that exist nowhere.
 3. Or press **Random**, as often as you like. The small locks keep what must stay: lock the paint and Random only changes the rest.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
+   With **Keep open** ticked the next one follows: [one after another](#keep-open).
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.

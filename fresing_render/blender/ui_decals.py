@@ -5,7 +5,7 @@ from __future__ import annotations
 import bpy
 
 from ..core.words import plural
-from . import build, decals
+from . import build, decals, keep_open
 from .ui import MEDIUM, _Panel, big, fold, gap, header_status, hint, split_props, steps, wrap
 
 
@@ -137,6 +137,7 @@ class FRESING_PT_decals(_Panel, bpy.types.Panel):
             layout.prop(d, "only_copy")
             gap(layout)
             big(layout, "fresing.decal_add", "Add decal…", "IMAGE_DATA")
+            keep_open.tick(layout)
 
         part = _clicked_part(context)
         if part is not None:

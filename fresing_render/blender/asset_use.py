@@ -63,13 +63,13 @@ def note_used(item) -> None:
         print("Fresing Render: the last used list was not written:", exc)
 
 
-def use(context, item) -> str:
+def use(context, item, at=None) -> str:
     """Use ``item`` in the scene of ``context``. Returns a one-line report; ValueError / OSError with a plain
-    sentence when it cannot be used."""
+    sentence when it cannot be used. ``at`` (props, task 0927): the place it was clicked to, a matrix."""
     if not item.on_pc:
         raise ValueError(f"\"{item.name}\" is not on this PC yet – it downloads first.")
     fn = {"hdri": use_photo, "environment": use_environment, "prop": use_prop, "material": use_material}[item.kind]
-    text = fn(context, item)
+    text = fn(context, item) if at is None else use_prop(context, item, at)
     note_used(item)
     return text
 
@@ -326,14 +326,15 @@ def prop_collection(item):
     return coll
 
 
-def use_prop(context, item):
+def use_prop(context, item, at=None):
+    """``at`` = where it stands (task 0927); None: beside the machine, the camera makes room."""
     scene = context.scene
     from . import props_place, surroundings
     if not scene.fresing.props_visible:
         scene.fresing.props_visible = True
     if item.builtin:
-        ob = surroundings.add_prop(scene, item.code)
-        moved = props_place.place(scene, ob)
+        ob = surroundings.add_prop(scene, item.code, at)
+        moved = _put(scene, ob, at)
         LAST["scale"] = None
         _select(context, ob)
         return f"Added {item.name}" + (": the camera moved back so it is in the picture" if moved else "")
@@ -347,8 +348,8 @@ def use_prop(context, item):
     ob[surroundings.PROP_TAG] = LIB_PROP
     ob[props_place.BOX] = [-size[0] / 2, -size[1] / 2, 0.0, size[0] / 2, size[1] / 2, size[2]]
     _stamp([ob], item)
-    ob.location = (0.0, 0.0, _floor(scene))
-    moved = props_place.place(scene, ob)
+    ob.location = (0.0, 0.0, _floor(scene) if at is None else 0.0)
+    moved = _put(scene, ob, at)
     show = scene.fresing.props_visible
     ob.hide_render = ob.hide_viewport = not show
     _select(context, ob)
@@ -361,6 +362,15 @@ def use_prop(context, item):
     elif moved:
         out += ": the camera moved back so it is in the picture"
     return out
+
+
+def _put(scene, ob, at) -> bool:
+    """Its place. True = the camera moved for it (never for a place the user clicked)."""
+    from . import props_place
+    if at is None:
+        return props_place.place(scene, ob)
+    ob.matrix_world = at
+    return False
 
 
 def _select(context, ob) -> None:

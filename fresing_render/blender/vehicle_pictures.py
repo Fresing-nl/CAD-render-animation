@@ -80,6 +80,11 @@ def _warm(sp: dict, base: str) -> None:
     else:
         lay = d.frame.layout(sp)
         assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base)
+    key = SP.shape_key(sp)                                       # task 0927: what is drawn on the mouse, also when its picture came from the disk
+    if key not in S["shapes"]:
+        S["shapes"][key] = P.shape(sp, base)
+        while len(S["shapes"]) > SHAPES:
+            S["shapes"].pop(next(iter(S["shapes"])))
 
 
 def _run() -> None:

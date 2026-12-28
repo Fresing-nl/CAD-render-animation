@@ -7,7 +7,7 @@ import bpy
 
 from ..core import people as core
 from ..core.words import plural
-from . import people
+from . import keep_open, people
 from .ui import _Panel, big, gap, header_status, list_rows, split_props, steps, wrap
 
 _ICONS = {"WALK": "TRACKING", "STOP": "PAUSE", "TURN": "LOOP_BACK", "PICK_UP": "TRIA_UP", "PUT_DOWN": "TRIA_DOWN",
@@ -71,6 +71,7 @@ class FRESING_PT_people(_Panel, bpy.types.Panel):
               key="fr_how_people", used=bool(everyone))
         gap(layout)
         big(layout, "fresing.person_add", "Add person", "ADD")
+        keep_open.tick(layout)
         layout.operator("fresing.people_example", icon="COMMUNITY")
         if not everyone:
             return
