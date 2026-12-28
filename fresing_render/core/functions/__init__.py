@@ -134,6 +134,8 @@ READING = {
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
     "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
     "learn-winch", "learn-film",   # task 0766: the Winch and A short film lessons (reading, as learn-lay)
+    "learn-parts",           # task 0859j: the Parts you can resize lesson (reading, as learn-lay)
+    "parts-kinds", "parts-holes", "parts-drive",   # task 0859j: all kinds, bolts in holes, a motor (structure.parts)
     "learn-drums", "learn-tensioner", "learn-into-sea", "learn-ship-at-sea",   # task 0771: the Cable lay lessons
     "learn-second-end", "learn-lay-film",                                        # task 0772
     # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)
