@@ -70,7 +70,7 @@ def test_the_regional_ends_meet_roof_and_sides(floor):
 def test_the_regional_panes_mirror_calmly(floor, up):
     """As on the city bus (``test_bus_look``): the shine of neighbours differs only as an even bend does."""
     P = {p.kind: drawn(p) for p in bus("regional", floor=floor).pieces() if p.kind in ("front", "rear")}
-    for end, name, low, high in (("front", "WINDSCREEN", 1.30, 2.30), ("front", "SIGN GLASS", 2.45, 2.66), ("rear", "REAR GLASS", 1.85, 2.35)):
+    for end, name, low, high in (("front", "WINDSCREEN", 1.30, 2.30), ("front", "SIGN GLASS", 2.45, 2.688), ("rear", "REAR GLASS", 1.85, 2.35)):
         p = next(q for q in P[end].parts if q.name == name)
         on = (np.abs(p.V[:, 1]) < .90) & (p.V[:, 2] > low + up) & (p.V[:, 2] < high + up)
         N, V_ = p.N[on], p.V[on]

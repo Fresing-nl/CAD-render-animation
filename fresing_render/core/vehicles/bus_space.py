@@ -27,6 +27,7 @@ BELLOWS = 1.45                          # metres between two bodies (an estimate
 SECTION = 1.5                           # metres of a section of roof and floor, about
 BESIDE = .06                            # metres between two things on the roof
 POST = .002                             # what is shorter than this is no gap
+WIDEST = 2.25                           # metres of the widest pane a filled band makes of one stretch: a wider one becomes two
 POST_FILL = .35                         # … in a band that is filled
 CAB = 1.60                              # metres the driver's place takes from where the sides begin
 STAIR = 1.9                             # metres of a staircase between two decks
@@ -72,6 +73,8 @@ def tiles(room: float, band) -> tuple:
         return bays(room, band.widths)
     w = band.widths[0]
     n = max(1, round(room / w))
+    if n == 1 and w < 2 and room > WIDEST:
+        return [round(room / 2, 4), round(room - round(room / 2, 4), 4)], 0.0
     return [w] * (n - 1) + [round(room - (n - 1) * w, 4)], 0.0
 
 
