@@ -1,6 +1,7 @@
 """What somebody writes on a train and how it is painted (task 0905b): numbers, names, the mark on its side, a container's own number."""
 from __future__ import annotations
 
+import json
 import numpy as np
 import pytest
 
@@ -67,7 +68,7 @@ def test_a_text_that_cannot_be_is_refused_with_a_sentence():
         with pytest.raises(ValueError, match="Number: "):
             SP.change(sp, number=bad)
     assert SP.change(sp, number="  905   007 ")["number"] == "905 007" and SP.change(SP.change(sp, number="905 007"), number="")["number"] is None
-    assert SP.field_of(new("open"), "name") is None                               # only what has a place for it
+    assert SP.field_of(new("pocket"), "name") is None                               # only what has a place for it
 
 
 # --------------------------------------------------------------------------------------------- on the vehicle
@@ -164,3 +165,19 @@ def test_the_user_s_own_logo_stands_on_the_side(tmp_path, monkeypatch):
         root = B.add(bpy.context.scene, sp)
         got = {n.image.filepath for o in root.children_recursive if " logo" in o.name for m in o.data.materials for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
         assert got == {brand.logo_path(str(folder), kit)}
+
+
+def test_the_containers_of_a_train_are_mixed():
+    """Task 0905c2: forty equal wagons do not carry forty equal pairs of containers; what somebody chose stays, and so do length and weight."""
+    own = new("container_60", loads=[["c40", {"colour": "sand", "mark": "ANNA"}], "c20"])
+    t = C.new("electric", ("container_60", 20), own, "open")
+    m = C.mixed(t, 3)
+    assert m == C.mixed(t, 3) != C.mixed(t, 4) and t == C.new("electric", ("container_60", 20), own, "open")
+    looks = {json.dumps(c["v"]["loads"]) for c in m["cars"][1:21]}
+    assert len(looks) >= 18 and {c["v"]["loads"][0][0] for c in m["cars"][1:21]} == {"c40", "c20"}
+    kept = dict(m["cars"][21]["v"]["loads"])["c40"]
+    assert (kept["colour"], kept["mark"]) == ("sand", "ANNA")
+    assert m["cars"][0] == t["cars"][0] and m["cars"][22] == t["cars"][22]
+    a, b = C.Row(t), C.Row(m)
+    assert abs(a.length - b.length) < 1e-6 and not b.faults() and C.read(C.write(m)) == m
+    assert [c["v"].get("number") for c in m["cars"]] == [c["v"].get("number") for c in t["cars"]]

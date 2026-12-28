@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import json
+import random
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -24,6 +25,9 @@ MOST = 400                              # cars in one train
 OVERLAP = .05                           # metres two buffers' heads must still cover each other in a bend; less = they can lock behind one another
 STANDING = 5.0                          # kg a tonne that a standing train takes to get going on the level [estimate]
 UP, DOWN = .23, .16                      # metres a door's floor may stand above and below the platform's edge (REF-trains.md, gap to the step)
+MIXED = ("c20", "c30", "c40", "c45")     # what ``mixed`` changes, how often each colour comes, and whose they are (all invented; "" = no name)
+COLOURS = {"rust": 5, "blue": 3, "grey": 3, "brown": 2, "white": 2, "green": 2, "orange": 1.5, "navy": 1.5, "sand": 1}
+OWNERS = ("", "", "NOORDERLICHT", "HALMERICK", "DORVENBEEK", "VELTARA", "OSTREMAR", "KESTRAL LINE")
 OTHER = {"front": "rear", "rear": "front"}
 
 
@@ -175,6 +179,28 @@ def replaced(t: dict, k: int, sp: dict) -> dict:
     """The train with another text for car ``k`` (its own choices changed with ``spec.change``)."""
     together(t, k)
     return {**t, "cars": [{**c, "v": vehicle(sp)} if i == k else c for i, c in enumerate(t["cars"])]}
+
+
+def mixed(t: dict, seed: int = 0) -> dict:
+    """The train with different containers on its wagons, as a real one has them: colour, height, whose they are, which goes first (task 0905c2). What somebody chose himself on a container
+    stays. The same seed gives the same train; the length and the weights stay as they are."""
+    out = []
+    for k, c in enumerate(t["cars"]):
+        f = SP.field_of(c["v"], "loads")
+        boxes = {o.id: o for o in f.options} if f is not None else {}
+        have = [SP.entry(q) for q in SP.value(c["v"], "loads") or ()] if boxes else []
+        if not have or not all(i in MIXED for i, _own in have):
+            out.append(c)
+            continue
+        rnd = random.Random(f"{seed}/{k}")
+        loads = []
+        for i, own in have:
+            tall = next(f for f in boxes[i].fields if f.id == "tall")
+            loads.append([i, {"tall": rnd.choice(tall.options).id, "colour": rnd.choices(list(COLOURS), list(COLOURS.values()))[0], "mark": rnd.choice(OWNERS), **own}])
+        if rnd.random() < .5:
+            loads.reverse()
+        out.append({**c, "v": SP.read(SP.write({**c["v"], "loads": loads}))})
+    return {**t, "cars": out}
 
 
 def split(t: dict, at: int) -> tuple:
