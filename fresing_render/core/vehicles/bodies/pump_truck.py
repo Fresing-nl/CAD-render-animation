@@ -6,6 +6,7 @@ beam), ``outrigger_beam_1.L`` / ``_2.L`` (what slides out of it), ``outrigger_ja
 from __future__ import annotations
 
 from . import pump_arm as PA, pump_stand as PS
+from ..kit import part
 from .pump_drum import legs_slide
 from ._works import Works, math, np, rect, rounded, turn
 from .pump_look import BEND, PIPE_R, bow, clamp
@@ -13,6 +14,7 @@ from .pump_look import BEND, PIPE_R, bow, clamp
 T = PA.TURRET
 UP = (0, 1.0, 0)
 CURB = .60                                      # the walkway over the pump
+RING = 1.36                                     # the slewing ring on its column
 FOOT0 = -.60                                    # a foot's lower face on the road
 RAIL_Y = .724
 
@@ -20,7 +22,7 @@ RAIL_Y = .724
 def rear(size, fold):
     """Places at the rear end: L the body's end, j the jacks, h0 .. h1 the hopper, w0 the walkway's front."""
     L = PS.length(size, fold)
-    return dict(L=L, j=L - PS.REAR_JACK, h0=L - 1.30, h1=L - .20, w0=L - 3.15)
+    return dict(L=L, j=L - PS.REAR_JACK, h0=L - 1.12, h1=L - .02, w0=L - 3.15)
 
 
 def pump_room(size, fold, make):
@@ -37,20 +39,27 @@ def pump_room(size, fold, make):
 def turret(b: Works, a: PA.Arm, q, pipe):
     """The slewing column with the two cheeks A hinges between, its ram, the concrete pipe going up. Call inside ``move("turret")``."""
     w, P = float(a.wide[0]) + .010, PA.PIVOT
-    b.lathe("TURRET RING", "body", [(0, 0), (.50, 0), (.50, .030), (.30, .034), (.265, .07), (.265, .36), (0, .36)], (T, 0, 1.06), "z", 40)
+    b.lathe("TURRET RING", "body", [(0, 0), (.435, 0), (.435, .055), (0, .055)], (T, 0, RING + .085), "z", 40)
+    b.sheet("TURRET BASE", "body", rounded([(T - .50, -.34), (T - .50, .34), (T - .22, .62), (T + .10, .62), (T + .36, w + .03), (T + .36, -w - .03), (T + .10, -.62), (T - .22, -.62)], .08, 5 if b.close else 2), "top", RING + .14, RING + .165)
+    for s in (1, -1):                                                           # the slewing gear hangs beside the ring, its pinion in the ring's teeth
+        c = (T - .20, s * .50)
+        b.lathe("SLEW GEAR", "body", [(0, -.32), (.055, -.32), (.055, -.20), (.10, -.18), (.105, .14), (0, .14)], (*c, RING), "z", 20)
+        if b.near:
+            b.lathe("SLEW MOTOR", "black", [(0, 0), (.062, 0), (.062, .15), (.045, .165), (0, .165)], (*c, RING + .165), "z", 16)
     if b.close:
         for k in range(20):
             t = 2 * math.pi * k / 20
-            b.pipe("RING BOLT", "steel", [(T + .48 * math.cos(t), .48 * math.sin(t), 1.086), (T + .48 * math.cos(t), .48 * math.sin(t), 1.108)], .013, 5)
+            b.pipe("RING BOLT", "steel", [(T + .40 * math.cos(t), .40 * math.sin(t), RING + .160), (T + .40 * math.cos(t), .40 * math.sin(t), RING + .182)], .013, 5)
     n = 7 if b.close else 2
-    o = rounded([(T - .46, 1.12), (T + .50, 1.12), (T + .52, 1.42), (T + .30, 1.78), (T + .19, 2.42), (T + .20, P + .15), (T - .19, P + .15), (T - .34, 2.30), (T - .46, 1.60)], .10, n)
-    hole = rounded([(T - .22, 1.62), (T + .12, 1.62), (T + .06, 2.20), (T - .14, 2.20)], .07, n)
+    z0 = RING + .165                                                            # behind the ring the cheeks go down and carry the ram's foot
+    o = rounded([(T - .44, z0), (T + .50, z0), (T + .50, 1.03), (T + .80, 1.03), (T + .81, 1.40), (T + .47, 1.98), (T + .21, 2.42), (T + .20, P + .15), (T - .19, P + .15), (T - .36, 2.30), (T - .44, 1.90)], .06, n)
+    hole = [(T + .115 * math.cos(t), 1.76 + .115 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 20 if b.close else 8, endpoint=False)]
     b.sheet("TURRET CHEEK", "body", o, "side", w, w + .028, .004, both=True, holes=[hole])
-    b.sheet("TURRET CHEEK EDGE", "body", rounded([(T - .30, 1.55), (T + .20, 1.55), (T + .12, 2.27), (T - .20, 2.27)], .08, n), "side", w + .027, w + .034, 0, both=True, holes=[hole])
-    b.sheet("TURRET FRONT", "body", [(-w, 1.40), (w, 1.40), (w, 2.24), (-w, 2.24)], "front", T - .43, T - .405)
-    b.box("TURRET FLOOR", "body", (T - .42, T + .26), (-w, w), (1.40, 1.43), 0)
+    b.sheet("TURRET CHEEK EDGE", "body", rounded([(T - .30, z0 + .03), (T + .28, z0 + .03), (T + .12, 2.27), (T - .20, 2.27)], .08, n), "side", w + .027, w + .034, 0, both=True, holes=[hole])
+    b.sheet("TURRET FRONT", "body", [(-w, z0), (w, z0), (w, 2.24), (-w, 2.24)], "front", T - .41, T - .385)
+    b.sheet("TURRET FRONT", "body", [(-w, 1.98), (w, 1.98), (w, 2.36), (-w, 2.36)], "front", T + .16, T + .18) if not b.near else None
     for k in range(3) if b.near else ():
-        b.box("TURRET RIB", "body", (T - .40, T - .385 + .12), (-w + .12 + k * (w - .12), -w + .135 + k * (w - .12)), (1.43, 2.10), 0)
+        b.box("TURRET RIB", "body", (T - .385, T - .265), (-w + .12 + k * (w - .12), -w + .135 + k * (w - .12)), (z0, 2.10), 0)
     r = .078
     b.pipe("BOOM PIN", "steel", [(T, -w - .05, P), (T, w + .05, P)], r, 18)
     for s in (1, -1) if b.near else ():
@@ -64,9 +73,9 @@ def turret(b: Works, a: PA.Arm, q, pipe):
     now = float(q[0])
     val = lambda xs: float(np.interp(now, qs, xs))                               # noqa: E731
     home, out = float(np.hypot(*(E - F))), float(rod[-1])
-    b.box("RAM FOOT", "body", (F[0] - .13, F[0] + .11), (-w, w), (1.088, 1.10), 0)
+    b.pipe("LINK PIN", "steel", [n3(F, -w - .05), n3(F, w + .05)], .048, 14)
     for s in (1, -1):
-        b.sheet("RAM BRACKET", "body", rounded([(F[0] - .15, 1.09), (F[0] + .13, 1.09), (F[0] + .09, F[1] + .10), (F[0] - .09, F[1] + .10)], .06, n), "side", s * .125, s * .150)
+        b.lathe("RAM FOOT", "body", [(.050, 0), (.085, 0), (.085, w - .115), (.050, w - .115)], (F[0], s * .115, F[1]), "y" if s > 0 else (0, -1.0, 0), 18)
     with b.move("ram_a", n3(F), UP, float(tilt[np.abs(tilt).argmax()]), val(tilt)):
         g = F + v * (home - .13)
         b.pipe("RAM BARREL", "body", [n3(F + v * .05), n3(g)], .105, 22)
@@ -80,22 +89,22 @@ def turret(b: Works, a: PA.Arm, q, pipe):
             b.pipe("RAM ROD EYE", "steel", [n3(E, -.075), n3(E, .075)], .095, 18)
     # the pipe: up through the middle of the ring, out to the side, up beside the cheek
     y = PA.LANES[1]
-    line = [(T, 0, .80), (T, 0, 1.27), (T, y, 1.27), (T, y, P), (T, (y + PA.LANES[0]) / 2, P)]
+    line = [(T, 0, .80), (T, 0, 1.76), (T, y, 1.76), (T, y, P), (T, (y + PA.LANES[0]) / 2, P)]
     b.pipe("CONCRETE PIPE", pipe, bow(b, line, BEND * 1.6), PIPE_R, 18)
-    for p, w3 in (((T, y, 1.56), (0, 0, 1.0)), ((T, y, P - .30), (0, 0, 1.0))):
+    for p, w3 in (((T, y, 2.02), (0, 0, 1.0)), ((T, y, P - .30), (0, 0, 1.0))):
         clamp(b, pipe, p, w3)
-    for z in (1.85, 2.25) if b.near else ():
+    for z in (2.14, 2.34) if b.near else ():
         b.beam("PIPE BRACKET", "body", (T, w + .02, z), (T, y - PIPE_R, z), .06, .014)
         if b.close:
             b.pipe("PIPE STRAP", "steel", [(T, y, z - .02), (T, y, z + .02)], PIPE_R + .010, 18)
     # hoses from the ring to the arm's root, valve block with its solenoids
     if b.near:
-        b.box("VALVE BLOCK", "alu", (T - .56, T - .46), (-.24, .20), (1.52, 1.74), .008)
+        b.box("VALVE BLOCK", "alu", (T - .56, T - .46), (-.24, .20), (1.66, 1.88), .008)
         for k in range(6) if b.close else ():
-            b.pipe("SOLENOID", "black", [(T - .66, -.20 + .072 * k, 1.63), (T - .56, -.20 + .072 * k, 1.63)], .022, 10)
+            b.pipe("SOLENOID", "black", [(T - .66, -.20 + .072 * k, 1.77), (T - .56, -.20 + .072 * k, 1.77)], .022, 10)
         for k in range(5 if b.close else 0):
             yy = -.19 + .055 * k
-            b.hose([(T - .50, yy, 1.74), (T - .53, yy, 2.0 + .03 * k), (T - .46, yy, 2.45), (T - .27, yy * .9, P + .16), (T - .05, yy * .8, P + .175)], .013, "rubber", 6)
+            b.hose([(T - .50, yy, 1.88), (T - .53, yy, 2.08 + .03 * k), (T - .46, yy, 2.45), (T - .27, yy * .9, P + .16), (T - .05, yy * .8, P + .175)], .013, "rubber", 6)
     return b
 
 
@@ -188,7 +197,15 @@ def legs(b: Works, v, size, fold, make, share, down):
                 b.sheet("LEG POST", "body", rounded([(d0 - .13, s * .42), (d1 + .13, s * .42), (d1 + .13, s * (PS.HINGE_Y + .10)), (d0 - .13, s * (PS.HINGE_Y + .10))], .08, 5 if b.close else 2), "top", *z)
             b.box("LEG POST", "body", (d0 - .12, d1 + .12), tuple(sorted((s * .42, s * .665))), (.10, .96), .01)
             for d in {round(hf, 3), round(d1 - .02, 3)}:
-                b.lathe("LEG PIN", "steel", [(0, .36), (.065, .36), (.065, .985), (.085, .985), (.085, 1.005), (0, 1.005)], (d, s * PS.HINGE_Y, 0), "z", 20)
+                b.lathe("LEG PIN", "steel", [(.065, .36), (.065, .985), (.085, .985), (.085, 1.005), (0, 1.005)], (d, s * PS.HINGE_Y, 0), "z", 16)
+            if make == "swing" and d1 - .02 > hf and b.near:                    # one smooth side from leg to leg: a plate before the pins, the field runs on over it
+                y0, c0, c1 = PS.HINGE_Y + .167, hf - .055, hr + .026
+                y1 = tuple(sorted((s * y0, s * (y0 + .012))))
+                b.sheet("LEG PANEL", "body", rounded([(c0, .20), (c1, .20), (c1, 1.0), (c0, 1.0)], .02, 2), "side", *y1, .003)
+                b.box("PANEL FIELD", "body", (c0 + .002, c1 - .002), tuple(sorted((s * (y0 + .012), s * (y0 + .0132)))), (.40, .86), 0)
+                b.box("PANEL LINE", "galv", (c0 + .002, c1 - .002), tuple(sorted((s * (y0 + .012), s * (y0 + .0132)))), (.315, .335), 0)
+                for z in (.405, .965):
+                    b.box("PANEL STAY", "body", ((d0 + d1) / 2 - .06, (d0 + d1) / 2 + .06), tuple(sorted((s * (PS.HINGE_Y + .08), s * (y0 + .002)))), (z - .012, z + .012), 0)
 
 
 PANEL_FROM = PS.FRONT_JACK[0] + .79                                             # the field on the front leg's panel begins here
@@ -201,8 +218,8 @@ def box_leg(b, g, hf, foot, side, out, dn, fz):
     z0, z1 = .455, .915
     n = 4 if b.close else 2
     tube = rounded(rect(y - .150, z0, y + .150, z1, 0), .02, n)
-    b.sheet("LEG BOX", "body", tube, "front", d0, hf - .10, 0, holes=[rounded(rect(y - .136, z0 + .014, y + .136, z1 - .014, 0), .012, n)])
-    b.sheet("LEG BOX END", "body", rounded([(hf - .16, y - .150), (hf - .16, y + .150), (hf + .05, y + .150), (hf + .14, y + .05), (hf + .14, y - .05), (hf + .05, y - .150)], .03, n), "top", z0, z1)
+    b.sheet("LEG BOX", "body", tube, "front", d0, hf - .162, 0, holes=[rounded(rect(y - .136, z0 + .014, y + .136, z1 - .014, 0), .012, n)])
+    b.sheet("LEG BOX END", "body", knuckle(hf, y, s, -1), "top", z0, z1)
     b.box("LEG BOX COLLAR", "body", (d0 - .006, d0 + .10), (y - .163, y + .163), (z0 - .013, z0 + .001), .004)
     b.box("LEG BOX COLLAR", "body", (d0 - .006, d0 + .10), (y - .163, y + .163), (z1 - .001, z1 + .013), .004)
     for q in (-1, 1):
@@ -219,6 +236,13 @@ def box_leg(b, g, hf, foot, side, out, dn, fz):
             b.sheet("LEG BEAM HEAD", "body", [(d0 - .045, y - .11), (d0 - .045, y + .11), (g.jack[0] + .06, jy + .075), (g.jack[0] + .06, jy - .075)] if s > 0 else
                     [(d0 - .045, y + .11), (d0 - .045, y - .11), (g.jack[0] + .06, jy - .075), (g.jack[0] + .06, jy + .075)], "top", z0 + .06, z1 - .06)
             jack(b, g, dn, fz, foot)
+
+
+def knuckle(h, y, s, way):
+    """A leg's end round its pin, seen from above: narrower on the outside, so that it turns behind the plate that covers the pins. ``way``: +1 = the leg goes to the rear."""
+    P = [(.166, -.148), (.166, .050), (.135, .098), (.092, .136), (.035, .148), (-.05, .140), (-.13, .06), (-.13, -.06), (-.05, -.148)]
+    P = [(h + way * d, y + s * q) for d, q in P]
+    return P if way * s < 0 else P[::-1]
 
 
 def side_panel(b, o, y, s, field, place):
@@ -242,9 +266,9 @@ def rear_leg(b, g, hr, foot, dn, fz):
     s, y, j = g.side, g.hinge[1], g.jack[0]
     n = 6 if b.close else 2
     far = j - hr
-    o = [(hr - .15, .455), (hr + far * .55, .455), (j - .06, .555), (j - .06, .850), (hr + far * .42, .925), (hr - .15, .925)]
+    o = [(hr + .162, .455), (hr + far * .55, .455), (j - .06, .555), (j - .06, .850), (hr + far * .42, .925), (hr + .162, .925)]
     b.box_beam("LEG BOX", "body", rounded(o, .02, 2), y - .150, y + .150, .014, .012)
-    b.sheet("LEG BOX END", "body", rounded([(hr - .12, y - .148), (hr - .12, y + .148), (hr + .10, y + .148), (hr + .10, y - .148)], .05, n), "top", .45, .93)
+    b.sheet("LEG BOX END", "body", knuckle(hr, y, s, 1), "top", .45, .93)
     yy = y + s * .150
     o = [(hr + .16, .20), (hr + far * .30, .20), (hr + far * .52, .33), (j - .14, .50), (j - .14, .74), (hr + far * .62, .95), (hr + far * .40, 1.02), (hr + .16, 1.0)]
     side_panel(b, o, yy, s, (hr + .16, hr + far * .40), "rear")
@@ -310,15 +334,13 @@ def deck(b: Works, v, size, fold, make, pipe):
     b.box("DECK WALL", "body", (.10, .14), (-.44, .44), (.10, .78), 0)
     if make == "swing":
         b.box("DECK WALL", "body", (1.42, 1.45), (-.44, .44), (.10, .78), 0)
-    b.lathe("SLEW RING", "steel", [(0, 0), (.56, 0), (.56, .045), (.50, .05), (.50, .115), (0, .115)], (T, 0, .955), "z", 48)
+    h = RING - .955                                                             # a round column carries the slewing ring at the height of the cab's window sill
+    b.lathe("COLUMN", "body", [(0, 0), (.50, 0), (.50, .025), (.40, .035), (.385, .09), (.385, h - .06), (.43, h - .02), (.43, h), (0, h)], (T, 0, .955), "z", 48)
+    b.lathe("SLEW RING", "steel", [(0, 0), (.448, 0), (.448, .055), (.415, .060), (.415, .085), (0, .085)], (T, 0, RING), "z", 48)
     if b.close:
         for k in range(22):
             t = 2 * math.pi * k / 22
-            b.pipe("RING BOLT", "steel", [(T + .53 * math.cos(t), .53 * math.sin(t), .99), (T + .53 * math.cos(t), .53 * math.sin(t), 1.022)], .012, 5)
-    for s in (1, -1):                                                           # the slewing gear's motors
-        b.lathe("SLEW MOTOR", "body", [(0, 0), (.095, 0), (.095, .10), (.07, .12), (.07, .26), (.05, .28), (0, .28)], (T + .02, s * .68, .965), "z", 18)
-        if b.near:
-            b.lathe("SLEW MOTOR", "black", [(0, 0), (.055, 0), (.055, .09), (0, .09)], (T + .02, s * .68, 1.244), "z", 14)
+            b.pipe("RING BOLT", "steel", [(T + .46 * math.cos(t), .46 * math.sin(t), .975), (T + .46 * math.cos(t), .46 * math.sin(t), 1.000)], .012, 5)
     # ---- tanks and lockers
     s0, front = pump_room(size, fold, make)
     if make == "slide":
@@ -371,24 +393,33 @@ def deck(b: Works, v, size, fold, make, pipe):
         for d in np.arange(d0_ + .15, d1_, .85):
             for s in (1, -1):
                 b.beam("WALKWAY FOOT", "chassis", (d, s * .43, .09), (d, s * .60, CURB - .02), .05, .04)
+    # ---- the rest the folded arm lies on, with a rubber pad
+    if make != "slide":
+        r = PS.rest(size, fold)
+        d, top = r[0], r[1]
+        for s in (1, -1):
+            b.beam("ARM REST", "body", (d, s * .345, .10), (d, s * .345, top - .09), .08, .08)
+            b.beam("ARM REST", "body", (d + .26, s * .345, .12), (d + .03, s * .345, top - .24), .05, .05)
+        b.beam("ARM REST", "body", (d, -.385, top - .075), (d, .385, top - .075), .10, .07)
+        b.box("REST PAD", "rubber", (d - .06, d + .06), (-.24, .24), (top - .04, top), .006)
     # ---- the delivery line: from under the hopper along the right to the turret
     y, zz = -.575, .30
     r = g["h1"]
-    line = [(r - .16, -.20, -.035), (r + .135, -.20, -.035), (r + .135, -.87, -.035), (h0 + .55, -.87, -.035), (h0 - .05, y, zz), (2.72, y, zz), (2.05, y, .862), (T, y, .862), (T, 0, .862), (T, 0, .90)]
-    b.box("OUTLET HOUSING", "castiron", (r - .30, r - .06), (-.36, -.04), (-.13, .12), .04, 2)
+    line = [(r - .36, -.20, -.035), (r - .075, -.20, -.035), (r - .075, -.87, -.035), (h0 + .55, -.87, -.035), (h0 - .05, y, zz), (2.72, y, zz), (2.05, y, .862), (T, y, .862), (T, 0, .862), (T, 0, .90)]
+    b.box("OUTLET HOUSING", "castiron", (r - .50, r - .28), (-.36, -.04), (-.13, .12), .04, 2)
     P = bow(b, line, .20)
     b.pipe("DELIVERY LINE", pipe, P, PIPE_R + .006, 18)
     for d in np.linspace(2.95, h0 - .15, max(2, round((h0 - 3.0) / 2.6))):
         clamp(b, pipe, (d, y, zz), (1.0, 0, 0), PIPE_R + .006)
         if b.near:
             b.box("LINE FOOT", "chassis", (d + .10, d + .15), (y - .05, y + .15), (.10, zz - .04), 0)
-    for p, w in (((r + .135, -.60, -.035), (0, 1.0, 0)), ((1.90, y, .862), (1.0, 0, 0))):
+    for p, w in (((r - .075, -.60, -.035), (0, 1.0, 0)), ((1.90, y, .862), (1.0, 0, 0))):
         clamp(b, pipe, p, w, PIPE_R + .006)
     return front
 
 
 # --------------------------------------------------------------------------------------------- hopper and rear end
-def hopper(b: Works, v, size, fold, work, lid=True):
+def hopper(b: Works, v, size, fold, work, lid=True, up=False):
     """The hopper: bent plate, a rim one can hold, bars over it, paddles on a shaft under them with a motor at each end, the rubber lip a mixer backs to, its lid."""
     g = rear(size, fold)
     d0, d1, w, z1 = g["h0"], g["h1"], .74, .46
@@ -434,15 +465,15 @@ def hopper(b: Works, v, size, fold, work, lid=True):
     # the lid: two leaves, a warning on each, on hinges at the front
     if lid:
         zz = z1 + .055
-        with b.move("hopper_lid", (d0 - .01, 0, zz), UP, 86.0, 86.0 if work else 0.0):
+        with b.move("hopper_lid", (d0 - .01, 0, zz), UP, 86.0, 86.0 if up else 0.0):
             b.sheet("HOPPER LID", "alu", [(d0, zz), (d1 - .04, zz), (d1 + .02, zz - .022), (d1 + .02, zz - .012), (d1 - .036, zz + .012), (d0, zz + .012)], "side", -w - .01, w + .01)
             for s in (1, -1):
                 b.box("LID EDGE", "alu", (d0, d1 - .02), tuple(sorted((s * (w - .012), s * (w + .012)))), (zz - .03, zz + .016), .003)
                 lean = 1 if s > 0 else -1
                 y0, y1 = sorted((s * .06, s * (w - .06)))
                 q = zz + .012
-                with b.set_at((0, 0, 0)):
-                    lid_stripes(b, d1 - .34, d1 - .10, y0, y1, q, lean)
+                b.sheet("LID BOARD", "alu", [(d1 - .30, q - .004), (d1 - .292, q - .004), (d1 - .352, q + .19), (d1 - .360, q + .19)], "side", y0, y1)
+                lid_board(b, d1 - .292, d1 - .352, y0 + .01, y1 - .01, q + .006, q + .186, lean)
                 if b.near:
                     b.pipe("LID GRIP", "steel", [(d1 - .52, s * .22, q), (d1 - .52, s * .22, q + .05), (d1 - .52, s * .42, q + .05), (d1 - .52, s * .42, q)], .009, 7)
             if b.near:
@@ -453,26 +484,40 @@ def hopper(b: Works, v, size, fold, work, lid=True):
         S = np.stack([G[0] + (G[1] - G[0]) * t for t in np.linspace(0, 1, 5)])
         M = np.stack([N[0]] * 5)
         b.crust(S + M * .011, M, much * 2.4, .010, 3, .07, lambda p, q: .35 + .65 * np.abs(q - .5) * 2, near=v.used == "caked", run=2)
+    if v.used == "caked":
         lip = np.array([[(-(d1 + .013 + .05 * t), y, z1 + .033 - .185 * t) for t in np.linspace(0, 1, 4)] for y in np.linspace(-w + .05, w - .05, 8)])
         b.crust(lip, np.broadcast_to(np.array([-.96, 0, .27]), lip.shape), much * 1.2, .006, 8, .045, run=2)
         back = np.array([[(-(d1 - .03 + .03 * (z - .30) / .16) - .002, y, z) for z in np.linspace(.44, .16, 5)] for y in np.linspace(-w + .02, w - .02, 9)])
         b.crust(back, np.broadcast_to(np.array([-.98, 0, -.2]), back.shape), much * .75, .004, 5, .035, lambda p, q: .05 + .95 * (1 - q) ** 2)
 
 
-def lid_stripes(b, d0, d1, y0, y1, z, lean):
-    """Yellow and red stripes on the lid, seen from above and behind."""
+def lid_board(b, d0, d1, y0, y1, z0, z1, lean):
+    """Yellow and red stripes on the board that stands on the lid, seen from behind."""
     if not b.near:
-        b.box("LID STRIPES", "yellow_hose", (d0, d1), (y0, y1), (z, z + .001), 0)
         return
-    import manifold3d as m3
-    from ..kit import TOP, prism, solid
-    flat = m3.CrossSection([[(-d1, y0), (-d0, y0), (-d0, y1), (-d1, y1)]], m3.FillRule.NonZero)
-    w, h = .16, d1 - d0
-    for mat, k0 in (("lens_red", 0), ("yellow_hose", 1)):
-        lanes = [m3.CrossSection([[(-d1 - .01, q), (-d1 - .01, q + w), (-d0 + .01, q + w + lean * h), (-d0 + .01, q + lean * h)]], m3.FillRule.NonZero) for q in np.arange(y0 - h - w + k0 * w, y1 + h + w, 2 * w)]
-        cs = m3.CrossSection.batch_boolean(lanes, m3.OpType.Add) ^ flat
-        if cs.area() > 1e-4:
-            b.add(solid("LID STRIPES", mat, prism(cs, TOP, z, z + .0015), 30))
+    h = float(np.hypot(d1 - d0, z1 - z0))
+    q = np.linspace(y0 - h, y1 + h, round((y1 - y0 + 2 * h) / .155) + 1)
+    at = lambda y, t: (-(d0 + (d1 - d0) * t) - .0012, y, z0 + (z1 - z0) * t)     # noqa: E731
+    for i, (p, r) in enumerate(zip(q, q[1:])):
+        P = [(p, 0.0), (r, 0.0), (r + lean * h, 1.0), (p + lean * h, 1.0)]
+        for sign, edge in ((1, y0), (-1, y1)):                                  # cut off at both ends
+            Q = []
+            for (ya, ta), (yb, tb) in zip(P, P[1:] + P[:1]):
+                ia, ib = sign * (ya - edge) >= 0, sign * (yb - edge) >= 0
+                if ia:
+                    Q.append((ya, ta))
+                if ia != ib:
+                    c = (edge - ya) / (yb - ya)
+                    Q.append((edge, ta + (tb - ta) * c))
+            P = Q
+            if len(P) < 3:
+                break
+        if len(P) >= 3:
+            V = np.array([at(*c) for c in P])
+            T = np.array([(0, k, k + 1) for k in range(1, len(P) - 1)])
+            if np.cross(V[T[0, 1]] - V[T[0, 0]], V[T[0, 2]] - V[T[0, 0]])[0] > 0:
+                T = T[:, ::-1]
+            b.add(part("LID STRIPES", "lens_red" if i % 2 else "yellow_hose", V, T, 30))
 
 
 def rear_end(b: Works, v, size, fold, work, drum=False):
@@ -541,6 +586,18 @@ def rear_end(b: Works, v, size, fold, work, drum=False):
             b.lathe("BUCKET", "black", [(0, 0), (.11, 0), (.135, .25), (.128, .25), (.105, .012), (0, .012)], (q + .15, .50, CURB), "z", 20)
             # the ball that cleans the pipe, on a hook
             b.lathe("SPONGE BALL", "yellow_hose", [(.075 * math.sin(t), .075 * math.cos(t)) for t in np.linspace(0, math.pi, 9)], (q + .15, .50, CURB + .24), "z", 16)
+    # under the hopper, before the beam: the valves with their hoses, the cylinders that swing the pump's tube over
+    for s in (1, -1):
+        b.pipe("SWING CYLINDER", "body", [(h0 + .10, s * .30, -.07), (h0 + .56, s * .17, -.07)], .058, 16)
+        if b.near:
+            b.pipe("SWING CYLINDER", "steel", [(h0 + .06, s * .311, -.07), (h0 + .13, s * .292, -.07)], .070, 14)
+    b.box("VALVE BLOCK", "castiron", (h0 + .34, h0 + .66), (.48, .72), (-.13, .03), .012)
+    if b.close:
+        for k in range(4):
+            q = h0 + .39 + .075 * k
+            b.pipe("SOLENOID", "black", [(q, .72, -.05), (q, .80, -.05)], .024, 10)
+            b.hose([(q, .60, .03), (q - .05, .62, .08), (q - .22, .60 - .02 * k, .06), (h0 - .05, .56 - .03 * k, .03), (h0 - .45, .56 - .03 * k, .05)], .013, "rubber", 6)
+            b.hose([(h0 + .36, .50 + .05 * k, -.09), (h0 + .22, .48 + .04 * k, -.16 - .015 * k), (h0 + .12, .36, -.15 - .01 * k), (h0 + .12, .30, -.10)], .011, "rubber", 5)
     # the beam at the very end: lamps hang on it (the truck's own), striped boards left and right
     b.box("REAR BEAM", "body", (L - .13, L - .05), (-1.20, 1.20), (-.27, -.15), .012)
     for s in (1, -1):

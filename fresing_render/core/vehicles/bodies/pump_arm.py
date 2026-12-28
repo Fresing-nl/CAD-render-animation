@@ -25,6 +25,8 @@ TOP = 2.875                                                    # nothing of the 
 NEST = .78                                                     # the room a bent root takes: the sections that lie within it end that much earlier
 PAST = -.16                                                    # the last section lies beside the others; its end with the hose's swivel comes as far back as they do
 GAP = .034                                                     # air between two that lie on each other
+LOW = 1.13                                                     # the lowest section lies this high at the least: just over the legs' boxes
+DROP = {24: .42, 28: .42, 36: .40}                             # the others hang at most this much lower than close under A (the other sizes: .32); in a zigzag shared out
 HINGE = .09                                                    # the room for the last section's hinge between two of the others
 BESIDE = -.43                                                  # y of the last section
 LANES = (.37, .60)                                             # y of the concrete pipe, by turns
@@ -137,6 +139,15 @@ def arm(size=42, fold="both") -> Arm:
 
     # ---- how high each lies: stacked at the front and at the rear with their thickness there; the last one lies beside, in its place of the row
     mid = {}
+    end = lambda k, w: (root if (k % 2 == 0) == (w == 0) else tip)[k]            # noqa: E731
+    if fold == "z":                                                             # (here the last one is the lowest)
+        stack = max(sum(end(k, w) + GAP for k in row) for w in (0, 1)) + .02
+    else:
+        stack = max(sum(end(k, w) + GAP for k in row if k != n - 1) + HINGE * ((n % 2 == 1) == (w == 0)) for w in (0, 1))
+    drop = min(DROP.get(size, .32), max(0.0, TOP - stack + GAP - LOW))
+    if size == 24 and fold == "roll":
+        drop = min(drop, .06)                                                   # (its mixer drum turns under it)
+    gaps = [drop, *[0.0] * n] if fold != "z" else [min(.12, drop / (n - 1))] * n
     for where in (0, 1):                                                        # 0 = front, 1 = rear
         z = TOP
         for i, k in enumerate(row):
@@ -146,7 +157,7 @@ def arm(size=42, fold="both") -> Arm:
                 z -= HINGE if (k % 2 == 0) == (where == 0) else 0.0             # its hinge stands up out of the section it hangs on: the next ones lie lower there
                 continue
             mid[k, where] = z - h / 2
-            z -= h + GAP
+            z -= h + GAP + gaps[i]
     line = lambda k, x: mid[k, 0] + (mid[k, 1] - mid[k, 0]) * (x - (FRONT - TURRET)) / (rear - FRONT)     # noqa: E731
     thick = lambda k, x: (lambda t: root[k] + (tip[k] - root[k]) * t)(min(1, max(0, (x - d[k]) / (d[k + 1] - d[k]))))    # noqa: E731
 
@@ -155,7 +166,7 @@ def arm(size=42, fold="both") -> Arm:
         x = d[k + 1]
         up = 1 if row.index(k + 1) < row.index(k) else -1
         side.append(up * (1 if k % 2 == 0 else -1))
-        J.append(np.array([x, line(k, x) + up * (thick(k, x) / 2 + GAP / 2)]))
+        J.append(np.array([x, line(k, x) + up * (thick(k, x) / 2 + GAP / 2 + (gaps[k] / 2 if fold == "z" else 0.0))]))
     J.append(np.array([d[n], line(n - 1, d[n])]))
     J, side = np.array(J), np.array(side)
 
@@ -255,12 +266,12 @@ def linkage(a: Arm, k: int, m: int = 25) -> Linkage:
 
 
 # the ram that lifts the arm: its foot on the turret, its eye under A (the arm's plane)
-FOOT, EYE = np.array([.42, 1.20]), .64
+FOOT, EYE = np.array([.66, 1.13]), .66
 
 
 def lifter(a: Arm, m: int = 20):
     """(eye in A's own frame, eye folded, table of q, the barrel's turn about ``FOOT``, the rod's way out)"""
-    t0, q = math.radians(-31), np.linspace(0, a.most[0], m)
+    t0, q = math.radians(-30), np.linspace(0, a.most[0], m)
     E = a.joints[0] + EYE * np.stack([np.cos(t0 + np.radians(q)), np.sin(t0 + np.radians(q))], -1)
     v = E - FOOT
     w, L = np.degrees(np.unwrap(np.arctan2(v[:, 1], v[:, 0]))), np.hypot(*v.T)

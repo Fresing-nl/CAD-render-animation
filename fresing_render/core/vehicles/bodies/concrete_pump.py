@@ -106,7 +106,7 @@ def make(v):
     work = v.pose not in ("road",)
     TR.deck(b, v, size, fold, legs, pipe)
     TR.legs(b, v, size, fold, legs, {n: float(n in st.out) for n in NODES}, {n: float(n in st.down) for n in NODES})
-    TR.hopper(b, v, size, fold, work, v.drum != "yes")
+    TR.hopper(b, v, size, fold, work, v.drum != "yes", work and float(q[0]) > 25)              # (its lid opens under a raised arm only)
     TR.rear_end(b, v, size, fold, work, v.drum == "yes")
     if v.drum == "yes":
         DR.draw(b, v, size, fold)

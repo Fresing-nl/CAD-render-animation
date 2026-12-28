@@ -223,7 +223,7 @@ class Boom:
         inner = self.inside(k)
         val = lambda xs: float(np.interp(q, L.q, xs))                          # noqa: E731
         M, R, G, Q = g["M"], g["R"], g["G"], g["Q"]
-        r = .165 * u
+        r = .185 * u
         v = (R - M) / np.hypot(*(R - M))
         n = lambda p: (float(p[0]), 0.0, float(p[1]))                          # noqa: E731
         home = float(np.hypot(*(R - M)))
@@ -349,9 +349,9 @@ class Boom:
         w = float(a.wide[k])
         L = float(a.long[k])
         x0, x1 = float(a.bones[k][3 if len(a.bones[k]) < 12 else 6][0]), L - 1.7 * float(a.tip[k])
-        n = min(6, 2 * many) if b.close else 2
-        off = [.0165 * (i - (n - 1) / 2) for i in range(n)] if b.close else [0.0, .05]
-        side = -(w + .008)
+        n = min(4, 2 * many) if b.close else 2
+        off = [.036 * (i - (n - 1) / 2) for i in range(n)] if b.close else [0.0, .05]
+        side = -(w + .030)
         for i, o in enumerate(off):
             pts = []
             for x in np.linspace(x0, x1, 3):
@@ -359,11 +359,11 @@ class Boom:
                 if c is not None:
                     p = c + self.N[k] * (o - .18 * a.tip[k] * a.side[k + 1])
                     pts.append((p[0], side, p[1]))
-            b.pipe("OIL PIPE", "steel" if b.close else "black", pts, .0065 if b.close else .02, 6)
-        for x in np.arange(x0 + .3, x1, .9) if b.close else ():
+            b.pipe("OIL PIPE", "steel" if b.close else "black", pts, .0100 if b.close else .02, 6)
+        for x in np.arange(x0 + .3, x1, 1.45) if b.close else ():
             c, _h = self._mid(k, x)
             p = c - self.N[k] * (.18 * a.tip[k] * a.side[k + 1])
-            self.slab("PIPE BLOCK", "black", quad(p, self.X[k], self.N[k], -.015, .015, off[0] - .013, off[-1] + .013), side - .012, side + .006)
+            self.slab("PIPE BLOCK", "black", quad(p, self.X[k], self.N[k], -.015, .015, off[0] - .020, off[-1] + .020), side - .014, side + .030)
 
     def loop(self, k, amount=3):
         """The hoses from section k - 1 to section k round the hinge: drawn at the opening it stands at, on the arm (they bend, so they belong to the section before)."""

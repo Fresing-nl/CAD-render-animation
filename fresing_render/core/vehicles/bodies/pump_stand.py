@@ -112,6 +112,26 @@ def bar(what, p, q, half, top):
     return Post(what, tuple(map(tuple, (p - n, q - n, q + n, p + n))), top)
 
 
+def pump_front(size, make="swing"):
+    """How far before the body's end the pump's drive cylinders begin (the bent legs may push it back a little: ``pump_truck.pump_room``)."""
+    s = .80 if make == "slide" else 1.40 if size <= 36 else 1.70
+    return 1.12 + .02 + s + .36 + s + .06
+
+
+@functools.lru_cache(None)
+def rest(size, fold) -> tuple:
+    """(d, z) of the pad the folded arm lies on: over the pump's front end."""
+    a = PA.arm(size, fold)
+    d = length(size, fold) - pump_front(size) + .10
+    low = 9.0
+    for k, s in enumerate(a.skeleton(PA.folded(a))):
+        if abs(a.y[k]) - a.wide[k] < .42:
+            u = s[:, 0] if s[0, 0] < s[-1, 0] else s[::-1, 0]
+            zz = (s[:, 1] - s[:, 2]) if s[0, 0] < s[-1, 0] else (s[:, 1] - s[:, 2])[::-1]
+            low = min(low, float(np.interp([d - .06 - PA.TURRET, d + .06 - PA.TURRET], u, zz).min()))
+    return round(d, 3), round(low - .012, 3)
+
+
 DECK = .98                                     # the front deck, the boxes of the legs
 LOW = .62                                      # the walkway and the pump behind it
 RAIL = 1.42                                    # the control stand and its rail, at the rear on the left
@@ -123,8 +143,11 @@ def truck(size, fold, make="swing", out=("front.L", "front.R", "rear.L", "rear.R
     """What the truck puts in the arm's way, with the legs named in ``out`` standing out."""
     L = length(size, fold)
     got = [box("cab", -cab_gap - 2.45, -cab_gap, -1.30, 1.30, cab_roof - frame_z), box("deck", 0.0, L - 3.2, -1.25, 1.25, DECK), box("deck", L - 3.2, L, -1.25, 1.25, LOW),
-           box("control stand", L - 2.9, L - 1.2, STAND_Y, 1.25, RAIL)]
-    if make == "slide":                                                    # (this one carries a mixer drum)
+           box("control stand", L - 2.9, L - .76, STAND_Y, 1.25, RAIL)]
+    if make != "slide":
+        d, z = rest(size, fold)
+        got.append(box("arm rest", d - .08, d + .08, -.40, .40, z))
+    else:                                                                  # (this one carries a mixer drum)
         got.append(box("drum", 2.2, L - 1.5, -.96, .96, 2.10))
     for g in legs(size, fold, make):
         if g.node in out and g.kind != "down":

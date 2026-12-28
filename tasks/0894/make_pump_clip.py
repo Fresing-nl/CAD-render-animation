@@ -224,13 +224,18 @@ def frames():
     scene.collection.objects.link(cam)
     scene.camera, cam.data.clip_end = cam, 1000.0
     sun = bpy.data.objects.new("Clip sun", bpy.data.lights.new("Clip sun", "SUN"))
-    sun.data.energy, sun.data.angle, sun.rotation_euler = 4.2, .02, (.62, .50, .55)
+    sun.data.energy, sun.data.angle, sun.rotation_euler = 5.2, .02, (.62, .50, .55)
     sun.data.color = (1.0, .93, .84)
     scene.collection.objects.link(sun)
     w = bpy.data.worlds.new("Clip sky")
     scene.world = w
     w.use_nodes = True
-    next(n for n in w.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.50, .66, .88, 1.0)
+    t = w.node_tree                                                              # light at the horizon, blue above
+    co, sep, ramp = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeSeparateXYZ"), t.nodes.new("ShaderNodeValToRGB")
+    t.links.new(co.outputs["Generated"], sep.inputs[0])
+    t.links.new(sep.outputs["Z"], ramp.inputs[0])
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color, ramp.color_ramp.elements[1].position = (.80, .84, .88, 1), (.16, .34, .72, 1), .22
+    t.links.new(ramp.outputs[0], next(n for n in t.nodes if n.type == "BACKGROUND").inputs[0])
     todo = list(range(0, int(LONG * FPS), step))
     if os.environ.get("CLIP_ONLY"):
         todo = [int(float(q) * FPS) for q in os.environ["CLIP_ONLY"].split(",")]
@@ -240,10 +245,10 @@ def frames():
             continue
         t = f / FPS
         pose(t)
-        near, wide = ease(t, 2.6, 5.2), ease(t, 6.6, 9.4)                                       # near the truck while the legs come out, further and higher for the arm
-        eye = Vector((tx + 15.0, 11.0, 5.0)).lerp(Vector((tx + 25.0, 13.0, 17.0)), near).lerp(Vector((tx + 25.0, 6.0, 19.0)), wide)
-        to = Vector((tx - 2.0, -1.0, 1.6)).lerp(Vector((tx - 2.5, -3.6, 7.6)), near).lerp(Vector((tx - 3.0, -8.4, 6.0)), wide)
-        cam.location, cam.data.lens = eye, 28.0
+        near, wide = ease(t, 2.6, 4.9), ease(t, 4.7, 6.6)                                       # near the truck while the legs come out, further and higher for the arm
+        eye = Vector((tx + 15.0, 11.0, 5.0)).lerp(Vector((tx + 25.0, 12.0, 15.0)), near).lerp(Vector((tx + 26.0, 7.0, 18.0)), wide)
+        to = Vector((tx - 2.0, -1.0, 1.6)).lerp(Vector((tx - 2.5, -4.6, 8.8)), near).lerp(Vector((tx - 3.0, -8.4, 8.4)), wide)
+        cam.location, cam.data.lens = eye, 28.0 - 4.0 * wide
         cam.rotation_euler = (to - eye).to_track_quat("-Z", "Y").to_euler()
         r.filepath = path
         bpy.ops.render.render(write_still=True)
