@@ -163,6 +163,30 @@ def ties(shape, plan, how: str = "auto") -> list:
     return out
 
 
+def again(shape, plan, tie):
+    """A line drawn anew from the same eye after the load or a support was moved; None = nothing to hold there any more."""
+    if tie.what == "strap":
+        got = _over(shape, plan, "strap") if plan.style in ("saddles", "cradles") else _over_box(shape, plan)
+        got = [t for t in got if abs(t.points[0][0] - tie.points[0][0]) < .8]
+        return min(got, key=lambda t: abs(t.points[0][0] - tie.points[0][0])) if got else None
+    A, Z = tie.points[0], tie.points[-1]
+    side = 1 if A[1] > 0 else -1
+    Q = _best(shape, plan.at, side, np.array(A, float), float(np.sign(Z[0] - A[0])), WIRE_UP if tie.what == "wire" else CHAIN_UP, plan)
+    return Tie(tie.what, (A, Q)) if Q is not None else None
+
+
+def one_more(shape, plan, x, y, what="chain", used=()):
+    """A line more, from the eye or beam's end nearest to (x, y). None = no free way up to the load from there."""
+    side = 1 if y > 0 else -1
+    eyes_, beams = anchors(plan, side)
+    way = 1 if x < plan.at[0] else -1
+    for w in (way, -way):
+        got = _line(shape, plan, side, x, w, WIRE_UP if what == "wire" else CHAIN_UP, [u for u in used], eyes_, beams)
+        if got:
+            return Tie(what, got)
+    return None
+
+
 def _taut(P) -> list:
     """The string round points (y, z) from the first to the last, over the top."""
     a, b = P[0], P[-1]

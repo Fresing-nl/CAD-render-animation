@@ -3,7 +3,7 @@
 ``Shape(parts)`` = a load read from its triangles: how low it is at every place (``low``), how far it reaches to each side at every height. Its own axes:
 x along its long side, y to the left, z up; 0 = the middle of its box, its lowest point.
 ``plan(shape, …)`` -> ``Plan``: the transporter's choices, where the load stands over it, every ``Piece`` with its place and sizes, what a line carries, where the
-centre of gravity lies. ``fitted(piece, …)`` = a piece that was moved or added, its height worked out again.
+centre of gravity lies. ``stool(shape, …)`` = one support at one place, for a piece that was moved or added.
 
 Places of pieces: a transporter's own (``spmt_frame.Layout``): x = 0 its first line, y = 0 its middle, z = 0 the ground.
 **It looks right; it is no transport plan** (``spmt.SAID``)."""
@@ -95,6 +95,8 @@ class Shape:
             raise ValueError("It has no underside to stand on")
         self.tonnes = max(.01, float(tonnes))
         self.cog = np.asarray(cog, float) - self.zero if cog is not None else np.array([0, 0, self.high / 2])
+        small = min(self.long, self.wide)
+        self.foot = .42 if small >= 2.2 else round(min(.42, max(.14, .19 * small)), 2)                      # the side of a stool under it
         self.step = step or min(.25, max(.03, max(self.long, self.wide) / 420))
         self.lo = -np.array([self.long, self.wide]) / 2
         self.n = tuple(max(1, math.ceil(v / self.step - 1e-6)) for v in (self.long, self.wide))
@@ -111,6 +113,19 @@ class Shape:
         self.side = {1: raster(S, np.array([self.lo[0], 0.0]), self.step, (self.n[0], self.tall), True)[0],
                      -1: raster(S * (1, 1, -1), np.array([self.lo[0], 0.0]), self.step, (self.n[0], self.tall), True)[0]}
 
+    def feet(self):
+        """(x from, x to) between the outer feet of a load that stands on feet, not on a floor; None for the others."""
+        down = ((self.low < .10) & self.strong).any(1)
+        if down.sum() < 2:
+            return None
+        i = np.nonzero(down)[0]
+        gap = int(np.diff(i).max())
+        if gap * self.step < .3 * self.long:
+            return None
+        k = int(np.argmax(np.diff(i)))
+        xs = self.lo[0] + (i + .5) * self.step
+        return float((xs[0] + xs[k]) / 2), float((xs[k + 1] + xs[-1]) / 2)
+
     # ---- asked at one place
     def cell(self, x, y):
         return np.floor((np.asarray(x) - self.lo[0]) / self.step).astype(int), np.floor((np.asarray(y) - self.lo[1]) / self.step).astype(int)
@@ -121,8 +136,9 @@ class Shape:
         s = (slice(max(0, int(i0)), max(0, int(i1) + 1)), slice(max(0, int(j0)), max(0, int(j1) + 1)))
         return self.low[s], self.strong[s], (int(i1) - int(i0) + 1) * (int(j1) - int(j0) + 1), s
 
-    def under(self, x, y, half=.2):
+    def under(self, x, y, half=None):
         """How the load lies over a square: {"z" its lowest point there, "slope" (x, y) metres a metre, "good" 0 … 1} or None: nothing to stand under."""
+        half = half or .48 * self.foot
         z, strong, cells, s = self.patch(x, y, half)
         ok = np.isfinite(z)
         if not ok.any():
@@ -268,14 +284,14 @@ def stool(shape: Shape, at, x, y, z0, top="timber", tube=False, room=None, force
     u, v = x - at[0], y - at[1]
     got = shape.under(u, v)
     if got is None and force:
-        got = shape.under(u, v, .10) or shape.under(u, v, .35)
+        got = shape.under(u, v, .24 * shape.foot) or shape.under(u, v, .83 * shape.foot)
     if got is None:
         return None
     h = at[2] + got["z"] - z0
     if h < TOP - .012 or h > REACH + 6 * force:
         return None
     sx, sy = got["slope"]
-    a = {"high": round(h, 4), "d": .42 if h < 1.6 else .54, "top": top, "sx": 0.0, "sy": 0.0, "lean": 0.0, "tube": bool(tube and h > .45)}
+    a = {"high": round(h, 4), "d": shape.foot if h < 1.6 else .54, "top": top, "sx": 0.0, "sy": 0.0, "lean": 0.0, "tube": bool(tube and h > .45)}
     steep = math.hypot(sx, sy)
     if steep > .02:
         a["sx"], a["sy"] = round(max(-.5, min(.5, sx)), 4), round(max(-.5, min(.5, sy)), 4)
@@ -309,7 +325,7 @@ def _spread(n: int, half: float) -> list:
 
 def _row(shape, at, x, z0, half, want: int, top, tube) -> list:
     """The stools on one cross beam (from −half to half over the bed's middle): about ``want`` of them, evenly to both sides."""
-    ys = np.arange(-half + .25, half - .25 + 1e-6, .1)
+    ys = np.arange(-half + .25, half - .25 + 1e-6, min(.1, .25 * shape.foot))
     got = {}
     for y in ys:
         p = stool(shape, at, x, float(y), z0, top, tube, (-half + .25, half - .25))
@@ -318,18 +334,22 @@ def _row(shape, at, x, z0, half, want: int, top, tube) -> list:
             got[round(float(y), 3)] = (p, under["good"] - .05 * p.size["high"] - .3 * abs(p.size.get("lean", 0)))
     if not got:
         return []
+    low = min(p.size["high"] for p, _g in got.values())
+    deep = {k: v for k, v in got.items() if v[0].size["high"] < low + 1.3}                              # not under a wing when there is a floor
+    if max(deep) - min(deep) > 1.4:
+        got = deep
     out, used = [], []
     y0, y1 = min(got), max(got)
     for y in _spread(max(2, want), 1.0):
         aim = (y0 + y1) / 2 + y * .42 * (y1 - y0) * (1.0 if want > 2 else .86)
-        free = [k for k in got if all(abs(k - u) > .75 for u in used)]
+        free = [k for k in got if all(abs(k - u) > 1.78 * shape.foot for u in used)]
         if not free:
             break
         k = max(free, key=lambda q: got[q][1] - .8 * abs(q - aim))
         used.append(k)
         out.append(got[k][0])
     lowest = min(got, key=lambda q: got[q][0].size["high"])                    # a keel stands on its own blocks, always
-    if got[lowest][0].size["high"] < min(p.size["high"] for p in out) - .15 and all(abs(lowest - u) > .6 for u in used):
+    if got[lowest][0].size["high"] < min(p.size["high"] for p in out) - .15 and all(abs(lowest - u) > 1.4 * shape.foot for u in used):
         out.append(got[lowest][0])
     return out
 
@@ -344,12 +364,17 @@ def _hull_holds(points, c, by=.05) -> bool:
     return bool(np.diff(np.r_[a, a[0] + 2 * math.pi]).max() < math.pi - by / max(by, far))
 
 
-def plan(shape: Shape, sp: dict | None = None, style="auto", top="timber", kind="normal", lines=0, trains="auto", higher=0.0, stands=False, tube_stools=False) -> Plan:
+def plan(shape: Shape, sp: dict | None = None, style="auto", top="timber", kind="normal", lines=0, trains="auto", higher=0.0, tube_stools=False) -> Plan:
     """Everything between a load and a transporter. ``sp`` = one that is there already. ``higher`` = metres the load is lifted above the lowest it can stand (stools get longer,
-    then towers). ``stands`` = the cross beams stick out far enough for stands under their ends."""
+    then towers)."""
     said = []
     if sp is None:
         sp = transporter(shape.long, shape.wide, shape.high, shape.tonnes * 1.04 + .3, kind, lines, trains)
+        far = shape.feet()
+        if far and not lines:                                        # its feet stand at its ends: the bed reaches under them
+            need = math.ceil((far[1] - far[0] + 1.2) / spmt.TYPES[kind].spacing) + 1
+            if need > sp["lines"]:
+                sp = SP.new("spmt", **{**{k: sp[k] for k in ("type", "trains", "beside", "gap") if sp.get(k) is not None}, "lines": min(100, need + need % 2)})
     lay = FRAME.layout(sp)
     if lay.clashes:
         raise ValueError(lay.clashes[0].text)
@@ -357,9 +382,10 @@ def plan(shape: Shape, sp: dict | None = None, style="auto", top="timber", kind=
         raise ValueError(f"This transporter carries {lay.most:.0f} t; the load weighs {shape.tonnes:.0f} t")
     x0, x1, half, z = lay.free()
     round_ = shape.tube()
-    if style == "auto":
+    own = style == "auto"
+    if own:
         style = "beams" if round_ is None else "cradles" if shape.wide < 1.6 else "saddles"
-        if round_ is None and shape.long < .62 * (x1 - x0) and shape.tonnes / lay.count > 4 and shape.wide > 1.7:
+        if round_ is None and (shape.long < .62 * (x1 - x0) and shape.tonnes / lay.count > 4 and shape.wide > 1.7 or shape.long < 2.6 * lay.t.spacing):
             style = "along"
     if style in ("saddles", "cradles") and round_ is None:
         raise ValueError("It is not a tube that lies down: saddles and cradles need one. Choose beams")
@@ -368,9 +394,15 @@ def plan(shape: Shape, sp: dict | None = None, style="auto", top="timber", kind=
     swing = max(0.0, (x1 - x0) / 2 - .4)                              # the centre of gravity over the middle of the lines, exactly, as in reality
     ax, ay = float(np.clip(ax, mid - swing - shape.long, mid + swing + shape.long)), float(np.clip(-shape.cog[1], -.4, .4))
     if style in ("saddles", "cradles"):
-        got = _tube_plan(shape, lay, ax, ay, z, round_, style, top, higher, stands, said)
+        got = _tube_plan(shape, lay, ax, ay, z, round_, style, top, higher, said)
     else:
-        got = _beam_plan(shape, lay, ax, ay, z, style, top, higher, stands, tube_stools, said)
+        try:
+            got = _beam_plan(shape, lay, ax, ay, z, style, top, higher, tube_stools, said)
+        except ValueError:
+            if not own or style == "along":
+                raise
+            style = "along"                                          # its feet stand between the bed's cross members: long beams first, then a beam across lies anywhere
+            got = _beam_plan(shape, lay, ax, ay, z, style, top, higher, tube_stools, said)
     at, pieces = got
     out = Plan(sp, lay, at, pieces, style, said, shape.tonnes)
     feet = [q for p in pieces if p.kind in ("stool", "tower", "saddle", "cradle") for q in _feet(p)]
@@ -395,15 +427,17 @@ def _pick(xs, u0, u1, want) -> list:
     want = min(want, len(can))
     out = []
     for t in np.linspace(min(can), max(can), want):
-        free = [x for x in can if x not in out]
-        out.append(min(free, key=lambda x: abs(x - t)))
+        free = [x for x in can if all(abs(x - u) > .40 for u in out)]
+        if free:
+            out.append(min(free, key=lambda x: abs(x - t)))
     return sorted(out, reverse=True)
 
 
-def _beam_plan(shape, lay, ax, ay, z, style, top, higher, stands, tube, said) -> tuple:
+def _beam_plan(shape, lay, ax, ay, z, style, top, higher, tube, said) -> tuple:
     xs = cross_places(lay)
     reach = lay.half_reach if hasattr(lay, "half_reach") else lay.wide / 2
-    lo, hi = ax - shape.long / 2 + .25, ax + shape.long / 2 - .25
+    inset = min(.25, .16 * shape.long)
+    lo, hi = ax - shape.long / 2 + inset, ax + shape.long / 2 - inset
     want = max(2, math.ceil(shape.tonnes / 110), math.ceil(shape.long / 5.2))
     pieces = []
     if style == "along":                                             # two or more long beams spread a short heavy load over many lines
@@ -413,9 +447,12 @@ def _beam_plan(shape, lay, ax, ay, z, style, top, higher, stands, tube, said) ->
             for s in (1, -1):
                 pieces.append(Piece("along", (round((xs[0] + xs[-1]) / 2, 4), round(y + s * lay.t.pair, 4), z), {"long": round(long, 3), "high": a, "wide": .30, "wood": WOOD}))
         z += a + WOOD
+        mid = (xs[0] + xs[-1]) / 2                                    # on these a beam across lies anywhere
+        n = max(3, 2 * round((hi - lo) / .5) + 1)
+        xs = sorted((float(x) for x in np.linspace(lo, hi, n) if abs(x - mid) < long / 2 - .15), reverse=True)
     each = shape.tonnes / want
     b = beam_high(each)
-    half = max(reach + (STAND_ROOM if stands else STICKS_OUT), min(shape.wide / 2 + .15, reach + 1.6))
+    half = max(reach + STICKS_OUT, min(shape.wide / 2 + .15, reach + 1.6))
     z0 = z + b + WOOD
     at = (float(ax), float(ay), z0 + TOP + higher)
     # a beam goes where the load has something over it
@@ -427,13 +464,17 @@ def _beam_plan(shape, lay, ax, ay, z, style, top, higher, stands, tube, said) ->
                 rows[x] = got
     if len(rows) < 2:
         raise ValueError("No two places were found under it where beams can carry it: its underside is too narrow, too steep or more than 6 m above its lowest point")
+    low = min(p.size["high"] for got in rows.values() for p in got)
+    deep = {x: got for x, got in rows.items() if min(p.size["high"] for p in got) < low + .30}           # it stands on its feet where it has some
+    if len(deep) >= 2 and max(deep) - min(deep) > .4 * (max(rows) - min(rows)):
+        rows = deep
     for x in _pick(list(rows), min(rows), max(rows), want):
-        pieces.append(Piece("cross", (x, 0.0, z), {"long": round(2 * half, 3), "high": b, "wide": .30 if b < .5 else .36, "wood": WOOD}))
+        pieces.append(Piece("cross", (round(x, 4), 0.0, z), {"long": round(2 * half, 3), "high": b, "wide": .30 if b < .5 else .36, "wood": WOOD}))
         pieces += rows[x]
     return at, pieces
 
 
-def _tube_plan(shape, lay, ax, ay, z, round_, style, top, higher, stands, said) -> tuple:
+def _tube_plan(shape, lay, ax, ay, z, round_, style, top, higher, said) -> tuple:
     xs = cross_places(lay)
     reach = lay.wide / 2
     n = max(2, math.ceil(shape.tonnes / 420), math.ceil(shape.long / 32))
@@ -450,7 +491,7 @@ def _tube_plan(shape, lay, ax, ay, z, round_, style, top, higher, stands, said) 
     base = .38 + WOOD
     lift = base + .10 + (0 if r_max > 1 else .12) + higher
     at = (float(ax), float(ay), z + lift)
-    half = max(reach + (STAND_ROOM if stands else 0.0), min(r_max * .8, reach + 1.2))
+    half = max(reach, min(r_max * .8, reach + 1.2))
     pieces = []
     for x in used:
         r, m = round_(x - ax)
@@ -460,27 +501,32 @@ def _tube_plan(shape, lay, ax, ay, z, round_, style, top, higher, stands, said) 
 
 
 # --------------------------------------------------------------------------------------------- one piece again
-def stands_under(pieces, lay, low: float) -> list:
-    """Stands on the ground under the ends of the beams (or saddles) that stick out: they take the load when the bed goes down. ``low`` = the height of
-    their top above the ground. ValueError in words when nothing sticks out far enough."""
-    out, reach = [], lay.wide / 2
-    for p in pieces:
-        if p.kind not in ("cross", "saddle", "cradle"):
-            continue
-        half = p.size["long" if p.kind == "cross" else "wide"] / 2
-        if half < reach + .7:
-            continue
+def stands_under(pieces, lay, low: float) -> tuple:
+    """Stands on the ground under the ends of the beams or saddles: they take the load when the bed goes down. ``low`` = the bed's height at which it lies on them (with the mat under every beam).
+    Returns (the stands, the beams made long enough for it [(old, new)]). ValueError in words when what lies on the bed cannot be left standing."""
+    reach, z = lay.wide / 2, lay.free()[3]
+    if any(p.kind == "along" for p in pieces):
+        raise ValueError("Its beams lie along the bed: nothing could stand under them. Choose 'Beams across' and carry it once more")
+    rows = [p for p in pieces if p.kind in ("cross", "saddle", "cradle")]
+    if not rows:
+        raise ValueError("There is no beam to put stands under")
+    if len(rows) > 4:                                                # the outer ones and two between carry it
+        xs = sorted({p.at[0] for p in rows})
+        keep = {xs[round(k)] for k in np.linspace(0, len(xs) - 1, 4)}
+        rows = [p for p in rows if p.at[0] in keep]
+    out, longer = [], []
+    for p in rows:
+        key = "long" if p.kind == "cross" else "wide"
+        half = p.size[key] / 2
+        if half < reach + STAND_ROOM - .01:
+            half = reach + STAND_ROOM
+            new = Piece(p.kind, p.at, {**p.size, key: round(2 * half, 3)})
+            longer.append((p, new))
         y = (reach + .16 + half) / 2 + .04
         for s in (1, -1):
             out.append(Piece("trestle", (p.at[0], round(s * y + (p.at[1] if p.kind != "cross" else 0), 4), 0.0),
-                             {"high": round(low, 4), "wide": round(min(1.1, half - reach - .12), 3), "long": 1.0 if p.kind == "cross" else round(p.size["long"] + .2, 3)}))
-    if not out:
-        raise ValueError("No beam sticks out beside the bed: tick 'Room for stands' and carry it once more")
-    if len(out) > 8:                                                 # the outer ones and every so many between
-        rows = sorted({p.at[0] for p in out})
-        keep = {rows[round(k)] for k in np.linspace(0, len(rows) - 1, 4)}
-        out = [p for p in out if p.at[0] in keep]
-    return out
+                             {"high": round(low + p.at[2] - z, 4), "wide": round(min(1.1, half - reach - .12), 3), "long": 1.0 if p.kind == "cross" else round(p.size["long"] + .2, 3)}))
+    return out, longer
 
 
 def carrier_under(pieces, x, y, z_bed) -> tuple:

@@ -494,7 +494,12 @@ def change(scene, root, **choices) -> dict:
         sp["made"] = SP.version_now(sp)
     V._check(sp)
     root[V.TEXT] = SP.write(sp)
-    if SP.shape_key(sp) != SP.shape_key(old):
+    from . import vehicle_supports as SU
+    on_it, new_bed = [], SP.shape_key(sp) != SP.shape_key(old)
+    if new_bed:
+        root[V.TEXT] = SP.write(old)                                     # (what stands on it: measured on the bed that is there)
+        on_it = SU.before_change(scene, root)
+        root[V.TEXT] = SP.write(sp)
         bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
         _make_parts(scene, root)
         lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
@@ -512,11 +517,19 @@ def change(scene, root, **choices) -> dict:
         it["height"] = min(max(float(choices.get("height", it.height)), t.low), t.high)
         bpy.context.view_layer.update()
         stand(scene, it)
+    SU.after_change(scene, root, on_it)
     return sp
 
 
 def remove(scene, item) -> None:
-    """Take it out of the scene, with its drives."""
+    """Take it out of the scene, with its drives. What it carried on supports (task 0889d) goes back to where it stood."""
+    from . import vehicle_supports as SU
+    name = item.name
+    on = SU.on_item(scene, item)
+    if on is not None:
+        SU._keep(on, made=False)
+        SU.take_off(scene, on)
+        item = get(scene, name)
     root = top_of(scene, item)
     items(scene).remove(items(scene).find(item.name))
     scene.fresing.transporters_index = min(scene.fresing.transporters_index, len(items(scene)) - 1)
@@ -745,14 +758,24 @@ def _world_rows(k, ob, n: int) -> np.ndarray:
     return (P @ rest) @ D_[i]
 
 
-def _set_rows(k, ob, W, label: str = "") -> None:
-    """Keys that put ``ob`` at the world places ``W`` (frames, 4, 4); where it stood is kept for Stop."""
+def _set_rows(k, ob, W, label: str = "", beds=()) -> None:
+    """Keys that put ``ob`` at the world places ``W`` (frames, 4, 4); where it stood is kept for Stop. ``beds`` = [(bed object, its world places)]: one that is held to
+    a bed (``build.HOLD``, task 0889d) rides along by itself and gets keys only where it leaves it."""
     if HOME not in ob:
         ob[HOME] = json.dumps([v for row in ob.matrix_basis for v in row] + [ob.rotation_mode])
     if label and ob.name in k.okeys:
         k.warnings.append(f"Another step moves '{DR.shown_name(ob)}' too; {label} takes it along")
     P, rest = DR._parent_world(ob), np.array(build.rest_basis(ob), float)
-    delta = DR._as_keyed(ob, rest, np.linalg.inv(P @ rest) @ W)
+    on = build.held_on(ob)
+    if on is not None:
+        c = np.array(ob.constraints[build.HOLD].inverse_matrix, float)
+        P = next((B for bed, B in beds if bed == on), np.array(on.matrix_world, float)) @ c
+        delta = np.linalg.inv(P @ rest) @ W
+        if np.abs(delta - delta[0]).max() < 1e-5:
+            delta = np.tile(delta[0], (len(W), 1, 1))
+    else:
+        delta = np.linalg.inv(P @ rest) @ W
+    delta = DR._as_keyed(ob, rest, delta)
     k.okeys[ob.name] = _thin(delta)
 
 
@@ -880,6 +903,7 @@ def _write(k, q, n: int) -> None:
     k.warnings += [f"'{item.name}': {q}" for q in r.said]
     STATS[item.name] = {"slide": r.slide, "hangs": float(r.bed.hangs.max()), "lean": float(np.degrees(np.arctan(np.hypot(r.bed.a, r.bed.b).max()))), "quick": math.degrees(r.quick)}
     q.update(bed=np.einsum("nij,njk->nik", rootW, bed))
+    q["body"] = (body, q["bed"])
 
 
 # ---- how a thing lies
@@ -1112,10 +1136,17 @@ def _carry(k, item, beds, one, two, n, ground) -> None:
                 S = _ship_rows(ship, None, n)
                 moved[c:] = S[c:] @ np.linalg.inv(S[c]) @ rest
             on = None
-    if np.abs(moved - np.eye(4)).max() < 1e-9:
+    from . import vehicle_supports as SU
+    for ob in SU.lines_of(objs):                                        # tied down only while it rides (task 0889d)
+        for f0, f1, _h, _a, _b, act, _name in acts:
+            if act != "KEEP":
+                keys = k.vkeys.setdefault(ob.name, [])
+                keys += ([] if keys else [(1, act == "TAKE", "CONSTANT", "AUTO")]) + [(f1 if act == "TAKE" else f0, act == "LEAVE", "CONSTANT", "AUTO")]
+    held = [q["body"] for q in (one, *two)]
+    if np.abs(moved - np.eye(4)).max() < 1e-9 and not any(build.held_on(ob) for ob in objs):
         return
     for ob in objs:
-        _set_rows(k, ob, moved @ np.array(ob.matrix_world, float), label)
+        _set_rows(k, ob, moved @ np.array(ob.matrix_world, float), label, held)
 
 
 def _rests(scene, objs, solids, now, one, two, ground) -> bool:

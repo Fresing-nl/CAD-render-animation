@@ -207,8 +207,8 @@ def _shapes(scene, obs) -> list:
 
 
 def _only_drawn(ob) -> bool:
-    """Something the app only draws or a flat sticker: no foot to stand on, no ground either."""
-    if ob.get("fr_decal") or ob.display_type in ("WIRE", "BOUNDS"):
+    """Something the app only draws, a chain that ties a load down (task 0889d) or a flat sticker: no foot to stand on, no ground either."""
+    if ob.get("fr_decal") or "fr_support_tie" in ob or ob.display_type in ("WIRE", "BOUNDS"):
         return True
     return False
 
