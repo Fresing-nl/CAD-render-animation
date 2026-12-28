@@ -34,7 +34,7 @@ def coils(v):
         low[1:1] = [(mid - free - .35, z - .30), (mid - free + .75, z - deep), (mid + free - .75, z - deep), (mid + free + .35, z - .30)]
     Y = w - .06
     G.frame(s, v, Y, z, .3, low=low, cross=np.linspace(-L + .8, L - .8, 6), hang=.10)
-    a = L - .42                                                          # the hoods reach from one end wall to the other
+    a = L - .26                                                          # the hoods reach from one end wall to the other
     long = 2 * a / 3
     s.boxes.append(((2 * a, 2 * w, h - z), (0, 0, (h + z) / 2)))
     under = lambda x: float(np.interp(x, *np.array(low).T))                                                            # noqa: E731
@@ -151,7 +151,8 @@ def letter(s, v, at, long, a, w, z, h, L, Y, under, closed):
         for name, c, half, z0, zt in (("NUMBER PLATE", hx + k * (long / 2 - .20 - wide / 2), wide / 2, z + .36, z1 - .14), ("MARK PLATE", hx - k * (long / 2 - .22 - .55), .55, z + .72, z1 - .14)):
             s.put(M.slab(name, C, rect(c - half, z0, c + half, zt, .012, 1), SIDE, *sorted((k * (y - .05), k * y)), 0))
             if name == "MARK PLATE":
-                s.logo.append((k, c, (z0 + zt) / 2, 2 * half - .12, min(.62, zt - z0 - .08), y + .002))
+                s.logo.append((k, c, (z0 + zt) / 2 + .09, 2 * half - .12, min(.62, zt - z0 - .26), y + .002))
+                G.owner(s, k, c, z0 + .12, y, high=(2 * half - .08) / 9, wide=2 * half - .08)
                 continue
             left = c + k * (half - .07)
             G.load_table(s, k, left, zt - .33, y, (41, 50, 58, 67))
@@ -163,6 +164,6 @@ def letter(s, v, at, long, a, w, z, h, L, Y, under, closed):
 
 
 MODULES = (
-    Body("coils", "Coils under hoods", coils, version=2, says=("number", "mark"), zone=0, weight=2, length=(9.0, 16.0, .01, 12.04), over=2.52, holds=lambda v: 6.2 * v.length, mass=lambda v: 1.05 * v.length, usual={**W, "body_across": 2.9, "body_bed": 1.17, "body_top": 3.95}, **OVER,
+    Body("coils", "Coils under hoods", coils, version=2, says=("number", "name", "mark"), zone=0, weight=2, length=(9.0, 16.0, .01, 12.04), over=2.52, holds=lambda v: 6.2 * v.length, mass=lambda v: 1.05 * v.length, usual={**W, "body_across": 2.9, "body_bed": 1.17, "body_top": 3.95}, **OVER,
          **{**sized(FULL[:-1], fields=(Field("hoods", "Hoods", (Option("closed", "Closed"), Option("front", "Open at the front"), Option("rear", "Open at the rear"))), Field("coils", "Coils in it", (Option("yes", "Yes"), Option("no", "No"))))), "close": True}),
 )

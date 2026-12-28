@@ -154,6 +154,7 @@ def letter(s, v, L, w, z, wall, posts, door):
         x = k * (a + b) / 2
         left = x + k * size / 2
         G.number(s, k, x, z + 1.02, y, high=min(.105, size / 8.6), wide=size)
+        G.owner(s, k, x, z + 1.20, y, high=min(.09, size / 9), wide=size)
         G.write(s, k, left, z + .80, y, (0, .055, "EAOS" if v.length < 13.3 else "EANOS", .070), (0, -.045, f"{v.length + 1.24:.2f} M", .046), (size - .38, -.045, "22.0 T", .046))
         if size > .74:
             G.load_table(s, k, left, z + .42, y, (44, 52, 60, 68))
@@ -169,7 +170,7 @@ def letter(s, v, L, w, z, wall, posts, door):
 
 
 MODULES = (
-    Body("open", "Open box", opened, version=2, says=("number", "mark"), zone=0, weight=5, length=(6.0, 20.0, .01, 14.04), over=2.52, belly=lambda v: v.bed - .8, holds=dense(.8), mass=lambda v: .85 * v.length,
+    Body("open", "Open box", opened, version=2, says=("number", "name", "mark"), zone=0, weight=5, length=(6.0, 20.0, .01, 14.04), over=2.52, belly=lambda v: v.bed - .8, holds=dense(.8), mass=lambda v: .85 * v.length,
          usual={**W, "body_across": 3.0, "body_bed": 1.235, "body_top": 3.25}, **OVER,
          **{**sized(FULL, fields=(Field("doors", "Doors", (Option("two", "Two double doors a side"), Option("none", "None"))), G.goods_field("scrap"), G.USED)), "close": True}),
 )

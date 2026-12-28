@@ -51,3 +51,25 @@ Held beside it: [a wagon of this kind from the side](https://commons.wikimedia.o
 
 What the photos taught: the frame is **three times as deep between the bogies**, with one long soft bend, not a slope; the bogies are nearly black, the frame has the colour; a **tall yellow pole** at the corner
 where a shunter gets on; large handwheels at the side; the pins stand **where containers' feet can be**, in pairs, not at even distances; numbers on a container follow its folds and break up when seen along the wall.
+
+## The goods wagons (task 0905c2)
+
+Held beside them: [open wagon](https://commons.wikimedia.org/wiki/File:Szeged-R%C3%B3kus_PL-ZOS_Eaos_33_51_5373_820-8_teherkocsi_2018-02-25.JPG) · [larger open wagon](https://commons.wikimedia.org/wiki/File:Szolnok_A-%C3%96BB_Eanos_5380_281-0_teherkocsi_2013-11-03.JPG) · [coal hopper](https://commons.wikimedia.org/wiki/File:DB_Falns_183_-_wagon_in_de_regen_-_Markweg_-_Europoort_-_Port_of_Rotterdam_%2820034351561%29.jpg) · [tank wagon](https://commons.wikimedia.org/wiki/File:K%C3%BCrt%C3%B6s_NL-GATXD_Zacns_3784_7840_196-1_tart%C3%A1lykocsi_2016-07-10.JPG) · [gas tank wagon](https://commons.wikimedia.org/wiki/File:Kiskunf%C3%A9legyh%C3%A1za_D-GATXD_Zagkks_3380_7921_222-5_tart%C3%A1lykocsi_2015-11-20.JPG) · [coil wagon from the corner](https://commons.wikimedia.org/wiki/File:Shimmns-u-708-in-Horka.jpg) · [coil wagon from the side](https://commons.wikimedia.org/wiki/File:Shimmns-u_730.JPG) ·
+[flat wagon](https://commons.wikimedia.org/wiki/File:Szeged-R%C3%B3kus_TH-RCH_31_55_3946_119-6_Res_teherkocsi_2021-02-23.JPG) · [timber wagon](https://commons.wikimedia.org/wiki/File:Kiskunf%C3%A9legyh%C3%A1za_NL-ORME_Smnps_37_84_4616_210-9_teherkocsi_2018-01-13.JPG) · [sliding wall wagon](https://commons.wikimedia.org/wiki/File:J37_186_Touax-Schiebewandwagen.jpg). No photo was found for: box wagons, ballast, grain, cement silo, six-axle flat and the American ones; they follow the numbers in `REF-trains.md` and what is usual [E].
+Lengths, bogie middles, empty weight and height of every sort: `REF-trains.md`, family 2 [S / O]. Here only what the photos added.
+
+| What | mm | From |
+| --- | --- | --- |
+| Open: floor above the rail · doors a side | 1,235 · two pairs | S |
+| Hopper: the lower flap leans out, the tub above it leans in; a belt between them | – | P |
+| Tank barrel across: oil · gas · cement | 2,900 · 3,110 · 2,800 | P · S · P |
+| Tank ends: a dished end, large middle radius and small corner radius | 2 r and 0.2 r | E |
+| Coil wagon: lower edge of the frame in the middle | 490 above the rail | P |
+| Coil wagon: three hoods, the front and rear one slide over the middle one | frame 10,800 long | P · S |
+| Flat wagon: floor above the rail · loading length | 1,250 · 21,000 | S |
+| Heavy flat: loading length | 15,000 | S |
+| Sliding wall wagon: over the walls | 2,900 | S |
+| Box wagon: door, wide | 2,500 (ours 2,620 with its frame) | O |
+
+What the photos taught: text stands on **smooth sheets let into** the folded wall, never across the folds; the gas tank's orange line runs **along** the barrel; a yellow lever and a yellow pole at each corner; a used wall is
+dented between its posts, not at them; **a mark or a number leans with the sheet it is on** (the owner, 28 Dec 2026: ours stood upright in front of the hopper's flap; `tests/wagon_measure.ink_off` now measures all of them).

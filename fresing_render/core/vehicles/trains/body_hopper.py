@@ -164,6 +164,7 @@ def letter(s, v, L, w, z, t, belt):
         G.number(s, k, left - k * 1.62, c + .27, 0, high=.105, wide=1.35)
         G.write(s, k, left - k * .95, c + .06, 0, (0, 0, "FALNS" if belt > 2.2 else "FACCNS", .070), (.55, .01, f"{v.length + 1.24:.2f} M", .046))
         G.write(s, k, left, c - .02, 0, (0, .07, "24.5 T", .050), (.36, .07, "EMPTIES ITSELF", .040), (.36, 0, "BOTH SIDES", .040))
+        G.owner(s, k, -k * L * .47, max(fold + .10, c - .34), 0, wide=1.3)
         G.inspection(s, k, left - k * 1.45, c - .30, 0)
         own = s.out[was:]
         del s.out[was:]
@@ -252,6 +253,7 @@ def covered(v):
         size = min(1.6, bay - .28)
         y = yw + .002
         G.number(s, k, left - k * size / 2, z + 1.55, y, high=min(.105, size / 8.6), wide=size)
+        G.owner(s, k, left - k * size / 2, z + 1.73, y, high=min(.09, size / 9), wide=size)
         G.write(s, k, left, z + 1.33, y, (0, .045, "TAGNPPS", .065), (0, -.045, f"{v.length + 1.24:.2f} M", .046), (.42, -.045, "20.0 T", .046))
         G.load_table(s, k, left, z + .98, y, (44, 52, 60, 70))
         x0 = [q for q in -a + bay * np.arange(m + 1) if abs(q) < .6 * bay]
@@ -271,7 +273,7 @@ def ends(s, v, L, a, w, z, h, eave, foot, r, n):
             s.put(M.slab("END BEAM", C, rect(-w + .05, z - .36, w - .05, z, 0), FRONT, *sorted((k * L, k * (L - .06))), 0))
             continue
         G.headstock(s, v, k, px, w - .06, z, L, r)
-        s.both(M.slab("SOLE BAR", C, rect(*((k * (abs(px) - .6), z - .26, k * L, z) if k > 0 else (-L, z - .26, k * (abs(px) - .6), z)), 0), SIDE, w - .10, w - .06, r, seg=1),
+        s.both(M.slab("SOLE BAR", C, [(k * q, h) for q, h in ((L, z - .26), (L, z), (abs(px) - 1.0, z), (abs(px) - 1.0, z - .06), (abs(px) - .5, z - .26))][::k], SIDE, w - .10, w - .06, r, seg=1),
                tube("END STRUT", C, [(k * (a - .05), .55, foot(a)), (k * (abs(px) - .35), .55, z - .05)], .045, n))
         s.put(M.slab("END RIB", C, [(k * a, eave - .9), (k * (a + .07), eave - .9), (k * (a + .07), eave - .80), (k * a, eave - .80)], SIDE, -w + .08, w - .08, r, seg=1), M.slab("END RIB", C, [(k * a, foot(a) + .02), (k * (a + .07), foot(a) + .02), (k * (a + .07), foot(a) + .12), (k * a, foot(a) + .12)], SIDE, -w + .08, w - .08, r, seg=1))
         for y in (-.52, .52):
@@ -289,6 +291,6 @@ def ends(s, v, L, a, w, z, h, eave, foot, r, n):
 
 
 MODULES = (
-    Body("hopper", "Hopper", hopper, version=2, says=("number", "mark"), zone=0, weight=4, length=(8.0, 21.0, .01, 12.54), over=2.52, holds=dense(.85), mass=lambda v: 1.1 * v.length, usual={**W, "body_across": 3.0, "body_bed": 1.25, "body_top": 4.0}, **OVER,
+    Body("hopper", "Hopper", hopper, version=2, says=("number", "name", "mark"), zone=0, weight=4, length=(8.0, 21.0, .01, 12.54), over=2.52, holds=dense(.85), mass=lambda v: 1.1 * v.length, usual={**W, "body_across": 3.0, "body_bed": 1.25, "body_top": 4.0}, **OVER,
          **{**sized(FULL, fields=(Field("cover", "Top", (Option("open", "Open"), Option("roof", "Roof with hatches"))), G.goods_field("coal"), G.USED)), "close": True}),
 )

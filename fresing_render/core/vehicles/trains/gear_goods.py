@@ -139,7 +139,7 @@ def single(v):
     span = .62
     if not v.near:
         s.box("AXLE BOX", "chassis", (-.14, .14), (y - .06, y + .10), (r - .14, r + .16), 0, 0, both=True)
-        s.box("AXLE SPRINGS", B, (-span - .09, span + .09), (y - .05, y + .05), (seat + .08, top - .10), 0, 0, both=True)
+        s.box("AXLE GUARD", B, (-span - .09, span + .09), (y - .05, y + .05), (seat + .08, top - .10), 0, 0, both=True)
         return s.ready()
     q = [p for p in quarter(v, s, 0.0, y, r, g) if not p.name.startswith(("AXLE SPRING", "SPRING", "HORN", "AXLE BOX"))]
     # the box: a cast body with a round lid and a seat for the spring's clamp

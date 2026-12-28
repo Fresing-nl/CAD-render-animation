@@ -184,18 +184,20 @@ def letter(s, v, L, w, z, eave, y, c, a, Y, top, sheets, bay=1.62, door=0.0):
     for k in (1, -1):
         if sheets:
             left, size, face = k * (a - .22), 1.55, w - .001
-            s.put(M.slab("TEXT PLATE", C, rect(min(left + k * .07, left - k * (size + .07)), z + .10, max(left + k * .07, left - k * (size + .07)), z + .94, .02, 2), SIDE, *sorted((k * (w - .02), k * (w - .002))), 0))
+            s.put(M.slab("TEXT PLATE", C, rect(min(left + k * .07, left - k * (size + .07)), z + .10, max(left + k * .07, left - k * (size + .07)), z + 1.10, .02, 2), SIDE, *sorted((k * (w - .02), k * (w - .002))), 0))
             q = [z + .78, z + .34, z + .12]
             G.number(s, k, left - k * size / 2, q[0], face, high=.115, wide=size)
+            G.owner(s, k, left - k * size / 2, z + .98, face, wide=size)
             G.write(s, k, left, q[0] - .21, face, (0, 0, "HABBIINS" if v.length > 18 else "HBBINS", .070), (.66, .010, f"{v.length + 1.24:.2f} M", .050), (1.14, .010, f"{v.length * .9 * 2.9 * 2.7:.0f} M3", .050))
             G.load_table(s, k, left, q[1] - .10, face, (36, 45, 54, 62) if v.length > 18 else (16, 20, 25, 27))
             G.inspection(s, k, left - k * .95, q[1] - .08, face)
             s.logo.append((k, -k * a * .48, z + (eave - z) * .60, min(3.0, a * .55), .95, None))
         else:
-            s.put(M.slab("NUMBER PLATE", C, rect(k * c - bay / 2, z + .52, k * c + bay / 2, z + 1.42, .01, 1), SIDE, *sorted((k * (y - .02), k * y)), 0))
+            s.put(M.slab("NUMBER PLATE", C, rect(k * c - bay / 2, z + .52, k * c + bay / 2, z + 1.60, .01, 1), SIDE, *sorted((k * (y - .02), k * y)), 0))
             left, face = k * (c + bay / 2 - .05), y + .001
             size = bay - .10
             G.number(s, k, k * c, z + 1.30, face, high=min(.105, size / 8.6), wide=size)
+            G.owner(s, k, k * c, z + 1.48, face, high=min(.085, size / 9), wide=size)
             G.write(s, k, left, z + 1.10, face, (0, 0, "GBS", .070), (.42, .010, f"{v.length + 1.24:.2f} M", .046))
             if size > .74:
                 G.load_table(s, k, left, z + .74, face, (16, 20, 25, 27))
@@ -209,7 +211,7 @@ def letter(s, v, L, w, z, eave, y, c, a, Y, top, sheets, bay=1.62, door=0.0):
 
 
 MODULES = (
-    Body("closed", "Closed", closed, version=2, says=("number", "mark"), zone=0, weight=4, length=(7.0, 25.0, .01, 23.9), over=2.6, belly=lambda v: v.bed - .8, holds=dense(.35), mass=lambda v: .8 * v.length,
+    Body("closed", "Closed", closed, version=2, says=("number", "name", "mark"), zone=0, weight=4, length=(7.0, 25.0, .01, 23.9), over=2.6, belly=lambda v: v.bed - .8, holds=dense(.35), mass=lambda v: .8 * v.length,
          usual={**W, "body_across": 2.9, "body_bed": 1.2, "body_top": 4.25}, **OVER,
          **{**sized(FULL[:-1], fields=(Field("door", "Doors", (Option("walls", "Sliding walls"), Option("one", "One door a side"), Option("none", "None"))), ROOF, G.USED)), "close": True}),
 )

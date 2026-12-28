@@ -267,6 +267,7 @@ def board(s, v, r, z, zc, Y, a, b, mid):
             s.put(M.slab("BOARD HOLDER", "chassis", rect(q - .03, z - .18, q + .03, hi - .08, 0), SIDE, *sorted((k * (Y - .02), k * (y - .015))), 0))
         G.load_table(s, k, x + k * 1.0, lo + .18, y, (41, 49, 58, 66))
         G.number(s, k, x - k * .42, lo + .36, y, high=.095, wide=1.10, ink="white")
+        G.owner(s, k, x - k * .42, lo + .07, y, high=.075, wide=1.10, ink="white")
         G.write(s, k, x - k * .0, lo + .175, y, (0, 0, {"yes": "ZAGNS"}.get(v.shield, "ZACNS"), .070), (.42, .010, f"{v.length + 1.24:.2f} M", .046), mat="white")
         G.write(s, k, x + k * 1.0, lo + .05, y, (0, 0, "24.0 T   REV 05.26", .044), mat="white")
         w = [q for q in s.out if q.name == "LETTERS" and q.mat == "marking"]
@@ -379,8 +380,8 @@ OWN = (TANK, Field("inside", "What is in it", tuple(Option(i, q[0]) for i, q in 
        Field("band", "Orange line", (Option("no", "No"), Option("yes", "Yes"))))
 _ = (rounded,)
 MODULES = (
-    Body("tank", "Tank", tank, version=2, says=("number", "mark"), zone=0, weight=5, length=(8.0, 20.0, .01, 17.0), over=2.77, holds=lambda v: round((v.length - 1.6) * .785 * (v.tank - .02) ** 2 * .85, 1), mass=lambda v: .9 * v.length,
+    Body("tank", "Tank", tank, version=2, says=("number", "name", "mark"), zone=0, weight=5, length=(8.0, 20.0, .01, 17.0), over=2.77, holds=lambda v: round((v.length - 1.6) * .785 * (v.tank - .02) ** 2 * .85, 1), mass=lambda v: .9 * v.length,
          usual={**W, "body_across": 2.7, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.90}, **{**sized(FULL[:-1], fields=OWN), "close": True, "width": lambda v: max(v.across, v.tank), "clear": lambda v: min(v.bed - .22, v.top - v.tank - .25)}),
-    Body("silo", "Silo for powder", silo, version=2, says=("number", "mark"), zone=0, weight=2, length=(8.0, 20.0, .01, 16.24), over=2.52, low=lambda v: 0.0, holds=lambda v: round((v.length - 1.8) * .785 * v.tank ** 2 * 1.0, 1), mass=lambda v: .7 * v.length,
+    Body("silo", "Silo for powder", silo, version=2, says=("number", "name", "mark"), zone=0, weight=2, length=(8.0, 20.0, .01, 16.24), over=2.52, low=lambda v: 0.0, holds=lambda v: round((v.length - 1.8) * .785 * v.tank ** 2 * 1.0, 1), mass=lambda v: .7 * v.length,
          usual={**W, "body_across": 2.9, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.8}, clear=lambda v: min(v.bed - .22, v.top - v.tank - .2), **{**sized(FULL[:-1], fields=(TANK,)), "close": True}),
 )

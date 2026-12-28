@@ -277,6 +277,11 @@ def number(s, sgn, x, z, y, high=.12, wide=1.55, ink="auto"):
     s.put(words.strip("number", high, wide, (x, sgn * y, z), (0, sgn, 0), ink, name="WAGON NUMBER", lift=.002))
 
 
+def owner(s, sgn, x, z, y, high=.09, wide=1.3, ink="auto"):
+    """The name one types (nothing stands there until then)."""
+    s.put(words.strip("name", high, wide, (x, sgn * y, z), (0, sgn, 0), ink, name="WAGON NAME", lift=.002))
+
+
 def small_print(s, sgn, x, z, y, whole, tare, sort):
     """Length, empty weight and the sort's letters, under the number: ``x`` = its left end."""
     write(s, sgn, x, z, y, (0, 0, sort, .070), (.62, 0, f"{whole:.2f} M", .048), (1.16, 0, f"{tare * 1000:.0f} KG", .048))

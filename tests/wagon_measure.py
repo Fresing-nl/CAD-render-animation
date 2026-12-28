@@ -12,7 +12,7 @@ import train_measure as T  # noqa: E402
 
 SORTS = ("open", "open_large", "hopper", "hopper_ballast", "hopper_grain", "us_hopper", "tank", "tank_gas", "us_tank", "silo", "coils", "flat_stakes", "timber", "flat_six", "sliding_four", "sliding_two", "box_two", "box_short", "box_four")
 MINE = ("open", "hopper", "tank", "silo", "coils", "flat", "closed")
-INK = ("LETTERS", "WAGON NUMBER")
+INK = ("LETTERS", "WAGON NUMBER", "WAGON NAME")
 # a sort: length over buffers, bogie (or axle) middles, and one or two numbers of its own: (what, the parts' name, x y or z, "top" / "low" / "long", the real one in mm, from, how far ours may be off)
 REAL = {
     "open": (14040, 9000, ("Floor above the rail", "WOOD FLOOR", 2, "top", 1235, "S", 5),),
@@ -21,7 +21,7 @@ REAL = {
     "tank": (17000, 11460, ("Barrel across", "TANK SHELL", 1, "long", 2900, "P", 10),),
     "tank_gas": (18000, 12000, ("Barrel across", "TANK SHELL", 1, "long", 3110, "S", 10),),
     "silo": (16240, 11200, ("Barrel across", "TANK SHELL", 1, "long", 2800, "P", 10),),
-    "coils": (12040, 7000, ("Loading length", "HOOD FOOT", 0, "long", 10800, "S", 900), ("Middle of the frame above the rail", "SOLE BAR", 2, "low", 490, "P", 60)),
+    "coils": (12040, 7000, ("Frame between the buffer plates, length", "SOLE BAR", 0, "long", 10800, "S", 20), ("Middle of the frame above the rail", "SOLE BAR", 2, "low", 490, "P", 60)),
     "flat_stakes": (22350, 17000, ("Floor above the rail", "PLANK", 2, "top", 1250, "S", 20), ("Loading length", "PLANK", 0, "long", 21000, "S", 200)),
     "flat_six": (16400, 9150, ("Loading length", "PLANK", 0, "long", 15000, "S", 200),),
     "sliding_four": (23900, 18700, ("Width", "SLIDING WALL", 1, "long", 2900, "S", 40),),
@@ -81,8 +81,8 @@ def ink_off(sort, most=.006, **choices) -> list:
         d = [a - b if b is not None else 9 for a, b in got]
         if min(d) < -.0003 or max(d) > most:
             bad.append((q.name, c.round(2).tolist(), round(min(d) * 1000, 1), round(max(d) * 1000, 1)))
-    if sorted(q[0] for q in m.logo) != [-1, 1] or len([q for q in strips if q.name == "WAGON NUMBER"]) != 2:
-        bad.append(("a side without mark or number",))
+    if sorted(q[0] for q in m.logo) != [-1, 1] or any(len([q for q in strips if q.name == n]) != 2 for n in INK[1:]):
+        bad.append(("a side without mark, number or name",))
     return bad
 
 

@@ -930,6 +930,22 @@ def _company_picture(kit_name: str, colour: str):
     return img
 
 
+def over(ys, mx, mz, most=.012):
+    """A grid of ``ys``'s every ``mx``-th / ``mz``-th value, each raised where the skin between the points would stand in front of it."""
+    g = ys[::mz, ::mx].copy()
+    nz, nx = g.shape[0] - 1, g.shape[1] - 1
+    b, a = np.arange(ys.shape[0]) / mz, np.arange(ys.shape[1]) / mx
+    j, i = np.minimum(b.astype(int), nz - 1), np.minimum(a.astype(int), nx - 1)
+    t, u = (b - j)[:, None], (a - i)[None, :]
+    J, K = j[:, None], i[None, :]
+    flat = (g[J, K] * (1 - u) + g[J, K + 1] * u) * (1 - t) + (g[J + 1, K] * (1 - u) + g[J + 1, K + 1] * u) * t
+    more, up = np.clip(ys - flat, 0, most), np.zeros_like(g)
+    J, K = np.broadcast_to(J, ys.shape), np.broadcast_to(K, ys.shape)
+    for q, r in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        np.maximum.at(up, (J + q, K + r), more)
+    return g + up
+
+
 def _logo_mesh(near, img, side, x, z, w, h, y):
     """A grid laid on the vehicle's side, 2 mm off its skin; ``side`` None: a flat one at the rear, its middle at y = ``x``, at x = ``y``. Equal ones are shared."""
     name = f"FR vehicle logo {img.name} {near.get(SHAPE) or near[pieces.PIECE]} {side} {w:.3f}"
@@ -952,13 +968,15 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
         me.polygons.foreach_get("material_index", slot)
         T = T.reshape(-1, 3)[np.isin(slot, [me.materials.find("FR vehicle body"), me.materials.find("FR vehicle tarp")])]
         cast = BVHTree.FromPolygons(V.reshape(-1, 3).tolist(), T.tolist()).ray_cast
-        hit = [cast(Vector((p[0], 3.0 * side, p[2])), Vector((0, -side, 0)))[0] for p in P.tolist()]
-        ys = np.array([q.y if q is not None and q.y * side > .5 else np.nan for q in hit])
+        fine = [np.linspace(q.min(), q.max(), n * m + 1) for q, n, m in ((P[:, 0], nx, 2), (P[:, 2], nz, 4))]       # between the grid's points too: an edge of a coarse round barrel must not come through
+        fine[0] = fine[0][::-side]                                       # from left to right as one looks at it, like the picture
+        hit = [cast(Vector((a, 3.0 * side, b)), Vector((0, -side, 0)))[0] for b in fine[1].tolist() for a in fine[0].tolist()]
+        ys = np.array([q.y * side if q is not None and q.y * side > .5 else np.nan for q in hit]).reshape(4 * nz + 1, 2 * nx + 1)
         if np.isfinite(ys).mean() < .5:                                  # its door stands open: there is no side to put it on
             return None
         mid = np.nanmedian(ys)
         ys = np.where(np.isfinite(ys) & (np.abs(ys - mid) < .12), ys, mid)
-        P[:, 1] = ys + .002 * side
+        P[:, 1] = (over(ys, 2, 4) + .002).ravel() * side
     me = bpy.data.meshes.new(name[:60])
     k = nx + 1
     F = [(a, a + 1, a + k + 1, a + k) for j in range(nz) for a in range(j * k, j * k + nx)]

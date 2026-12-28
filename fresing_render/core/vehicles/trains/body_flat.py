@@ -108,6 +108,7 @@ def plates(v, L, w, z, top, mid, free, under):
     for k in (1, -1):
         taken = [(mid + k * .9 - .22, mid + k * .9 + .56), (mid + k * e - .26, mid + k * e + .26)]
         for name, want, sizes in (("NUMBER PLATE", -.42 * free - .6, ((1.70, .30, .30, 0), (1.50, .20, .26, 0), (1.25, .125, .160, 1), (.95, .125, .160, 1))), ("MARK PLATE", 1.7, ((1.10, .34, .28, 0), (.80, .22, .26, 0), (.60, .125, .160, 1))),
+                                  ("NAME", 3.0, ((1.30, .16, .22, 0), (1.0, .125, .160, 1), (.80, .125, .160, 1))),
                                   ("TABLE PLATE", .35, ((.92, .30, .30, 0), (.92, .28, .25, 0)))):
             for long, high, down, shallow in sizes:
                 x = free_place(mid - k * want, long, top - down - high + .035 * shallow, taken + pockets * shallow, under, L)
@@ -122,6 +123,9 @@ def letter(s, v, Y, got):
     """Number, name, tables on their plates."""
     y = Y + .048
     for (k, name), (x, long, z0, z1) in got.items():
+        if name == "NAME":
+            G.owner(s, k, x, (z0 + z1) / 2, Y, high=min(.09, long / 9), wide=long)
+            continue
         s.put(M.slab(name, C, rect(x - long / 2, z0, x + long / 2, z1, .01, 1), SIDE, *sorted((k * (Y + .03), k * y)), 0))
         left, high = x + k * (long / 2 - .06), z1 - z0
         if name == "MARK PLATE":
@@ -135,7 +139,7 @@ def letter(s, v, Y, got):
 
 
 MODULES = (
-    Body("flat", "Flat", flat, version=2, says=("number", "mark"), zone=0, weight=4, length=(5.0, 27.0, .01, 22.35), over=2.7, belly=lambda v: v.bed - .8, bays=lambda v: bed(v, takes=(*OPEN, "coil")), gives=("bays",), mass=lambda v: .7 * v.length,
+    Body("flat", "Flat", flat, version=2, says=("number", "name", "mark"), zone=0, weight=4, length=(5.0, 27.0, .01, 22.35), over=2.7, belly=lambda v: v.bed - .8, bays=lambda v: bed(v, takes=(*OPEN, "coil")), gives=("bays",), mass=lambda v: .7 * v.length,
          usual={**W, "body_across": 2.8, "body_bed": 1.25, "body_top": 1.25, "body_stake_high": 1.3}, **OVER,
          **{**sized(ASKS, top=(.3, 1.8), bed=(.4, 1.6), fields=(Field("stakes", "Stakes", (Option("none", "Down"), Option("up", "Up"))), Number("stake_high", "Stakes' height", .4, 3.0, .05), Field("ends", "End walls", (Option("no", "Down"), Option("yes", "Up"))))),
             "close": True, "high": lambda v: max(v.top, v.bed + (v.stake_high if v.stakes != "none" else 0), v.bed + (.8 if v.ends == "yes" else 0))}),

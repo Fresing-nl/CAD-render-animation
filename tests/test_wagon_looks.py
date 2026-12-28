@@ -89,3 +89,16 @@ def test_no_log_lies_in_another():
     for i, (y, z, r) in enumerate(rows):
         for y1, z1, r1 in rows[:i]:
             assert np.hypot(y - y1, z - z1) > r + r1 - 1e-6
+
+
+def test_a_mark_on_a_coarse_round_barrel_is_not_cut_by_its_edges():
+    """On the Normal shape the barrel's edges stood through the mark (28 Dec 2026)."""
+    from fresing_render.blender import vehicles as B
+    ang = np.linspace(-np.pi / 2, np.pi / 2, 19)                                                    # half a barrel of 36 sides
+    z = np.linspace(-.21, .53, 33)
+    skin = np.repeat(np.interp(z, 1.45 * np.sin(ang), 1.45 * np.cos(ang))[:, None], 49, 1)
+    g = B.over(skin, 2, 4) + .002
+    laid = np.stack([np.interp(z, z[::4], g[:, i]) for i in range(g.shape[1])], 1)
+    assert (laid - skin[:, ::2]).min() > .0015 and (laid - skin[:, ::2]).max() < .016
+    plain = np.stack([np.interp(z, z[::4], skin[::4, i]) for i in range(g.shape[1])], 1)
+    assert (plain - skin[:, ::2]).min() < -.002                                                     # without it: the edges come through
