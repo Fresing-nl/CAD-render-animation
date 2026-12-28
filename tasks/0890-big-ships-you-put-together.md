@@ -168,7 +168,8 @@ Page: https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54 (`tasks/0890_page/b/`). 
 - Paint schemes and parts by 0903a: nothing built beside them.
 
 **Tested** on the 4-core web machine: eight ship test files (`test_ship_*.py`), all green; new: `test_ship_carrier.py`, `test_ship_cranes.py`, `test_ship_ropes.py`.
-**Runs:** @RUNS@
+**Runs:** four full runs. 51846420051 started by itself on the first half (a shared file changed). 52396110736 red: the key `fr_lamp_window` was not in the list of saved fields (mine: the check had been started with the wrong Python and its message not read), one Windows job hung in the checkout, one piece ran over 15 minutes because `test_vehicle_combos_break.py` had no recorded time. ed923bd15: pushed before the CI tests were read, 186 planned jobs against 178 allowed, stopped by the next push. 52405863923: the times of 45 test files recorded and `TARGET_MIN` 8.4 (the same line as on 0870d's branch).
+**For the lead:** `test_ship_frame.py` (0890a) took 594 s on GitHub, over the 5 minutes a file may take: it wants cutting in two.
 **Subagents:** the reviewer of the car carrier, once. **Opus · High** was right: new hull lines, ramps and ropes.
 
 # 0890c – Semi-submersible platforms · 0890d – Cargo and inland ships · 0890e – Offshore and harbour work ships
