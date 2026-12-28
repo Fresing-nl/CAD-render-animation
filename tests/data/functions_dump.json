@@ -6485,7 +6485,7 @@
 "scene.vehicles"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.705",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -6518,7 +6518,7 @@
 "scene.vehicles"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.705",
 "changed": "",
 "workspaces": [
 "offshore",

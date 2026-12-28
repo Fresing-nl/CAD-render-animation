@@ -6912,7 +6912,7 @@
   {
    "id": "scene.vehicles",
    "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
-   "since": "next",
+   "since": "0.2.705",
    "modes": [
     "full"
    ],

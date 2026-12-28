@@ -796,7 +796,7 @@
    "title": "Vehicles of the app",
    "models": [],
    "build": "build_road_vehicles",
-   "added": "next",
+   "added": "0.2.705",
    "changed": ""
   },
   {
@@ -2251,7 +2251,7 @@
    "title": "Vehicles: pick, change, many",
    "see": "A queue of vehicles and one that stands alone with its hazard lamps on. Try it: click the one that stands alone and press Change…: a page with a picture of every design opens; pick another one, or press Random, then Change. It keeps its place and its lamps (a design that is new on this PC takes up to a minute first: the bar at the bottom shows it). Shuffle makes other vehicles of the whole queue.",
    "where": "5 Scene & Render > Vehicles > Add vehicle…",
-   "since": "next",
+   "since": "0.2.705",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -10994,7 +10994,7 @@
   },
   "road_vehicles": {
    "fp": "8cbabb5c438ffcc3",
-   "added": "next",
+   "added": "0.2.705",
    "changed": "",
    "models": [],
    "helpers": [
@@ -11003,7 +11003,7 @@
    "stops": {
     "road_vehicles": {
      "fp": "e543f7c89a44465e",
-     "since": "next",
+     "since": "0.2.705",
      "changed": ""
     }
    }

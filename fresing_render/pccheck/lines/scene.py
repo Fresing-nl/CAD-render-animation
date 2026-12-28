@@ -4426,7 +4426,7 @@ def structure_parts_own(ctx):
     return note
 
 
-@line("scene.vehicles", "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened", "next",
+@line("scene.vehicles", "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened", "0.2.705",
       what="A queue of vehicles is made with one button, one of them is changed in place, Shuffle makes the others anew and leaves that one alone; 60 "
            "vehicles more with their time; saved and opened again all still there; a small picture (processor, draft): judge that every vehicle "
            "stands on the ground and looks real", order=2650)

@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="next", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -26,4 +26,4 @@ stop("road_vehicles", LOOK, "road_vehicles", "Vehicles: pick, change, many",
      "A queue of vehicles and one that stands alone with its hazard lamps on. Try it: click the one that stands alone and press Change…: a page "
      "with a picture of every design opens; pick another one, or press Random, then Change. It keeps its place and its lamps (a design that is new on this PC takes up to a minute first: the bar at the bottom shows it). Shuffle makes other "
      "vehicles of the whole queue.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle…", since="next", check=_check_vehicles, order=291)
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle…", since="0.2.705", check=_check_vehicles, order=291)
