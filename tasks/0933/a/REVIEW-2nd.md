@@ -5,7 +5,8 @@
 - Protect the previous print first. An interruption left half-size pieces beside the old dimensions.
 - A submerged deck can read clear. A soil change can leave that reading stale. One pair of tracks can sink all eight.
 - A moving cable can lose its depth line. A restarted render can keep an old one.
-- A fresh render matched the app still within the picture test’s tolerance. I checked the deep slot separately pending 0920.
+- Build twice, jumps, reopen and undo matched at frame 216. A fresh render passed the still comparison.
+- 458 selected tests passed. I checked the deep slot separately pending 0920.
 
 ## Faults, worst first
 
@@ -36,8 +37,8 @@ Source paths start in `fresing_render/blender`. Test and guide paths start at th
 
 I used 266 invented parts. Add OVERHEAD and GUIDE from `make_test_ground_cables` without its second SHARE to `make_test_wading`. Put the arm of `make_test_chains` on the tool at (3100, 0, 730) mm. Use `wading_example.set_up(seconds=8, before=0.25)`, five example cables, wet sand, dust 40%, sight 2 m and North Sea force 3. Set a 7 m travelling cut on the machine, SHARE digging, Cable 1 at 62%. Drive 9.6 m at 24 fps. Lower Tool 1.35 m at 0 s and Guide 0.9 m at 0.1 s, both over 1.6 s. Run the cutter at 90 m/min for 3 s.
 
-- At frames 1, 108 and 216 the ground under the machine origin was +0.154, −0.285 and −0.592 m relative to still water. At 216 the machine pitched 4.2°, the chain had run 4.5 m and SHARE had cut down 0.85 m. Prints, wet ground, crumbs and cloud were present. Build warned of tight bends, cables up to 0.29 m above the bottom and water using the largest cutter shape.
-- I jumped straight to 216, played 1–216, jumped 1 → 108 → 216, saved, built again and reopened the saved film. Exact matches at 216 for the machine transform, SHARE position, one link per track, cutter vertices, all five cables’ ring centres, 120 bed samples, moving water heights and cut-mark vertices.
+- At frames 1, 108 and 216 the terrain under the machine origin was +0.154, −0.285 and −0.592 m relative to still water. At 216 the machine was pitched 4.2°, the chain had run 4.5 m and SHARE had cut down 0.85 m. Prints, wet ground, crumbs and cloud were present. Build warned of tight bends, cables up to 0.29 m above the bottom and water using the largest cutter shape.
+- I jumped straight to 216, played 1–216, jumped 1 → 108 → 216, saved, built again and reopened the saved film. I switched off the cut and used Blender Undo. I repeated reopen and Undo in a fresh Blender process. Every check at 216 exactly matched the first jump for the machine transform, SHARE position, one link per track, cutter vertices, all five cables’ ring centres, 120 bed samples, moving water heights and cut-mark vertices.
 - First Build 31.9 s plus 97 s to save and prepare soil and water. Second Build 125.9 s plus 0.6 s to prepare. First jump 49.2 s. The next 215 frame changes took **1.96 s median**, 4.05 s at the 95th percentile and 5.22 s worst. I timed `frame_set` without screen drawing on four shared CPU cores with other checks running.
 - **Fresh render.** The background queue took 97.3 s to render frame 216. Against the app’s still from the same camera at 270 × 270, mean absolute RGB channel difference 0.91/255, maximum 39. No pixel exceeded the queue test’s 40 threshold. This camera shows the waterline and open ground. I checked the buried cables numerically.
 - **Slot outside the app.** I took the cutter’s 5,752 vertices at 216 in machine coordinates and ran their convex hull over level wet sand for 216 steps along 9.6 m with `soil.Slot(hold=3, within=2, shuts=1)`. At the guide exit 4.2 m back, the 0.25 m chain width left both outer cable centres outside. At 1 m all five centres fitted, bottom 0.868 m down. The sample 0.1 m from the start had closed.
