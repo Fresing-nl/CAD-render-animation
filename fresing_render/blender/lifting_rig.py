@@ -1310,6 +1310,19 @@ def rest_matrix(load) -> np.ndarray:
     return np.eye(4)
 
 
+def still_matrix(load) -> np.ndarray:
+    """``rest_matrix`` of a load that hangs still: what the plan's numbers read, also at a frame of a built film where the
+    picture shows it swinging (task 0803b)."""
+    if load.rig_state == "HUNG" and load.hang is not None and load.hang.name in bpy.data.objects:
+        return swing.still(load.hang)
+    return rest_matrix(load)
+
+
+def to_still(load) -> np.ndarray:
+    """From where the picture shows the load to where it hangs still (4 x 4, world): nothing, unless it swings."""
+    return still_matrix(load) @ np.linalg.inv(rest_matrix(load))
+
+
 def load_points(load, rest: bool = False) -> np.ndarray:
     """The vertices of the load's parts (world, m; n x 3): where they are now, or (``rest``) where they stand at rest."""
     out = []
@@ -1418,14 +1431,16 @@ LIVE_MOST = 8              # rays at most for the live row (redraws while a join
 def ground_gap(scene, load, pose=None, base=None, most: int = MOST) -> dict | None:
     """How far the load's lowest point is above what is under it (m; below 0: inside it): {"gap", "what", "at"}.
     ``pose``: the load moved from its rest place by this 4 x 4 (the hang worked out, before it is put in the scene);
-    None: as it stands now. ``base``: (rest points, ignored names) kept by the caller (the live row: reading them
+    None: as it stands now, a swinging load as it hangs still (task 0803b). ``base``: (rest points, ignored names) kept by the caller (the live row: reading them
     cost 2 ms of a 4 ms look); ``most``: rays at most. None when the load has no parts."""
     if base is not None:
         R, ign = base
-        M = np.asarray(rest_matrix(load) if pose is None else pose, float)
+        M = np.asarray(still_matrix(load) if pose is None else pose, float)
         P = R @ M[:3, :3].T + M[:3, 3] if len(R) else R
     elif pose is None:
         P = load_points(load)
+        K = to_still(load)
+        P = P @ K[:3, :3].T + K[:3, 3]
     else:
         P = load_points(load, rest=True)
         P = P @ np.asarray(pose, float)[:3, :3].T + np.asarray(pose, float)[:3, 3]

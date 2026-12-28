@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting_around as A
-from . import build, lifting
+from . import build, lifting, swing
 
 ENV_TAG = "fr_env"
 WATER, PHOTO, SMALL_PLANTS = "the water", "the photo around it", "grass and small stones"
@@ -128,6 +128,7 @@ class Around:
         self.box = (self.centre - far, self.centre + far)
         self.pieces, self.unseen = [], []
         self._dg = None
+        self.upright = swing.Still(scene)                     # task 0803b: another crane's load, as it hangs still
         root = surroundings.root_object()
         self.kind = str(root.get("fr_kind", "")) if root is not None else ""
         env, own = [], []
@@ -136,7 +137,7 @@ class Around:
                 own += self._instances(ob)
             elif ob.get("fr_scatter_layer") is not None:
                 own += self._plants(scene, ob)
-            elif self._near(*_box(ob)):
+            elif self._near(*_box(ob, Matrix(self.upright(ob).tolist()))):
                 if ob.get(ENV_TAG) is not None:
                     env += self._surroundings(ob)
                 else:
@@ -201,11 +202,11 @@ class Around:
                 self._not(f"{name} (no faces)")
                 return []
             try:
-                v, t = _placed(me, np.array(ob.matrix_world))
+                v, t = _placed(me, self.upright(ob))
             finally:
                 ev.to_mesh_clear()
         else:
-            v, t = _placed(ob.data, np.array(ob.matrix_world))
+            v, t = _placed(ob.data, self.upright(ob))
         if own and len(t) and (np.any(v[:, :2].min(axis=0) < self.box[0]) or np.any(v[:, :2].max(axis=0) > self.box[1])):
             x = A.crop(v[t], *self.box)                       # a hall's roof runs on far past the lift
             return [A.Piece(name, x, _family(ob), ob.name)] if len(x) else []

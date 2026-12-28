@@ -261,7 +261,7 @@ def _uid(scene) -> str:
     return f"part {n}"
 
 
-def _sync(scene, root, kind, s) -> tuple:
+def _sync(scene, root, kind, s, groups=None) -> tuple:
     """The objects under ``root`` made to agree with the settings: (new objects, names of parts that went, notes)."""
     col = root.users_collection[0]
     uid, have = root[build.PROP_UID], objects(root)
@@ -301,20 +301,21 @@ def _sync(scene, root, kind, s) -> tuple:
                 under(ob, owner)
                 new.append(ob)
             notes += _mesh(ob, kind, m)
-            _dress(scene, ob, kind, look, ob in new)
+            _dress(scene, ob, kind, look, ob in new, (groups or {}).get(key, ""))
     gone = [k for k in have if k not in keep]
     _remove(scene, [have[k] for k in sorted(gone, key=lambda k: "/" not in k)])
     return new, gone, notes
 
 
-def _dress(scene, ob, kind, look: str, new: bool) -> None:
-    """The kind's look on a part. A part the user moved to another group stays there."""
+def _dress(scene, ob, kind, look: str, new: bool, group: str = "") -> None:
+    """The kind's look on a part. A part the user moved to another group stays there. ``group``: the one a new part goes in
+    instead of its kind's (an own part's look, task 0859i)."""
     from . import materials
     was = ob.get(LOOK, "")
     if not new and was == look:
         return
     if new or not was or ob.get("fr_group_manual") == _look_of(kind, was).group:
-        g = _group(scene, _look_of(kind, look))
+        g = group or _group(scene, _look_of(kind, look))
         ob["fr_group_manual"] = g
         if not new:                                                      # (a new one: sorted by ``logic.apply_rules``)
             ob[build.PROP_GROUP] = g
@@ -365,10 +366,11 @@ def _known(kind, s: dict) -> dict:
     return s
 
 
-def make(scene, kind_id: str, s: dict | None = None, at=None, on=None, turns: bool = False, name: str = ""):
+def make(scene, kind_id: str, s: dict | None = None, at=None, on=None, turns: bool = False, name: str = "",
+         groups: dict | None = None):
     """A new part; returns its root. ``s``: its settings (missing ones = the kind's start). ``at``: where it goes as the
     scene stands now – a point or a 4 x 4 matrix in metres (``frame_on``, ``to_m``). ``on``: the part of a machine it is
-    fixed to. ``turns``: with its joints."""
+    fixed to. ``turns``: with its joints. ``groups``: {key: group} for parts that do not go in their kind's group."""
     try:
         kind = core.get(kind_id)
     except KeyError as e:
@@ -392,7 +394,7 @@ def make(scene, kind_id: str, s: dict | None = None, at=None, on=None, turns: bo
         root.matrix_basis = _motion_now(on).inverted() @ _placed(at)
     build.set_mat(root, build.PROP_REST_BASIS, root.matrix_basis)
     try:
-        new, _gone, _notes = _sync(scene, root, kind, s)
+        new, _gone, _notes = _sync(scene, root, kind, s, groups)
     except Exception:
         for ob in list(col.objects):
             bpy.data.objects.remove(ob, do_unlink=True)

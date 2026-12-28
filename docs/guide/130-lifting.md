@@ -671,6 +671,24 @@ sheave friction factor K. The library's cranes have K = 1.02 (2 % per sheave on 
 without one counts 1.04 (API RP 9B). Example: 10 t on 14 falls: E = 86.2 %, line pull 0.83 t – 9.7 % of the AT-100's winch
 (8.5 t). It leaves out the rope's own weight, acceleration and the drum's layers.
 
+<a id="lifting-load-swings"></a>
+### The load swings in the film
+
+**Load swings** in Equipment, under the hoist rope: **None**, **Calm** (at most 3°) or **Lively** (at most 8°). When the
+crane starts, stops or slews in a film, the hook, the slings and the load swing on a little and come to rest. A crane you
+place or set up now starts at **Calm**; the cranes in your older projects stay at **None** until you pick another.
+
+1. Pick the crane in the list at the top of **Equipment** and click None, Calm or Lively.
+2. Press **Build & play** in 6 Animation: the swing is worked out there. The sliders show the load hanging straight.
+
+- **The plan does not change.** Crane use, clearances, the height above the ground and the plan sheet are always for a load
+  that hangs still, also while a film is shown in which it swings. The panel and the plan sheet then say: *The film shows
+  the load swinging. All numbers on this plan are for a load that hangs still.*
+- **The last metre above the ground is guided by hand**: the load is set down without swinging.
+- **More than one crane on a load:** it hangs straight, whatever you picked. The Multi-crane lift window says so.
+- **On a loader crane's fixed hook** (see below) the load hangs straight too: there is no rope to swing on.
+- The clash check does look at the swinging load. More about the swing: [Loads that swing on the hook](#load-swings).
+
 <a id="lifting-two-hooks"></a>
 ### A loader crane's two hooks
 

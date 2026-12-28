@@ -99,6 +99,7 @@ def test_hold_keeps_the_hook_level_between_the_frames_of_a_film():
     from fresing_render.blender import animation
     sc = T.on_deck()
     a = T.crane(sc, 0)
+    a.load_swing = "NONE"                       # the hold alone (task 0803b: a new crane's load swings, up to 5 mm higher)
     DE.set_to(sc, a, Tilt=-25.0, Hoist=2000.0)
     z = lifting._hook_block_world(sc, a)[2]
     an = sc.fresing.animations.add()
