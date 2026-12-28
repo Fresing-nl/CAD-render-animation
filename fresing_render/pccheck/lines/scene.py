@@ -2712,7 +2712,7 @@ def maker_crane(ctx):
             f"{info['seconds']} s")
 
 
-@line("maker.jibs", "Surroundings maker: jib and gantry cranes in the workshop", "next",
+@line("maker.jibs", "Surroundings maker: jib and gantry cranes in the workshop", "0.2.696",
       what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a "
            "wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, "
            "the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof "

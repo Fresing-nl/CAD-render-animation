@@ -6160,7 +6160,7 @@
   {
    "id": "maker.jibs",
    "title": "Surroundings maker: jib and gantry cranes in the workshop",
-   "since": "next",
+   "since": "0.2.696",
    "modes": [
     "full"
    ],

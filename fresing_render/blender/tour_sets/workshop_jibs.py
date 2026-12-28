@@ -10,7 +10,7 @@ from ..tour import ALL, Build, MOTION, _animation, _check, _shot, _update, stop,
 JIBS_ANIM = "Four cranes at work"
 
 
-@tour_set("workshop_jibs", "Jib and gantry cranes", "test_mill.step", added="next", order=646)
+@tour_set("workshop_jibs", "Jib and gantry cranes", "test_mill.step", added="0.2.696", order=646)
 def build_workshop_jibs(b: Build):
     from .. import lead_motions, maker_cranes
     got = maker_cranes.set_up_kinds(b.scene)
@@ -46,5 +46,5 @@ stop("maker_jibs", MOTION, "workshop_jibs", "Jib and gantry cranes",
      "Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: pick a kind beside Add crane, press Add crane "
      "and click where it goes. With Pick you drag one over the floor or along its wall; the line under the buttons says "
      "what is in its way.",
-     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="next", animation=JIBS_ANIM, at=0.5,
+     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="0.2.696", animation=JIBS_ANIM, at=0.5,
      play=True, check=_check_jibs, auto="clip", models=ALL, order=1045.7)
