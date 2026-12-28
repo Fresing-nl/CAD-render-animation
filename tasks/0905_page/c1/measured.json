@@ -1,0 +1,692 @@
+{
+ "electric_six": {
+  "sizes": [
+   [
+    "Length over buffers",
+    19490,
+    19492,
+    2,
+    "O",
+    true
+   ],
+   [
+    "Height, pantographs down",
+    4478,
+    4511,
+    33,
+    "O",
+    true
+   ],
+   [
+    "Axles, first to last",
+    13660,
+    13660,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles in a bogie, first to last",
+    4450,
+    4450,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    9210,
+    9210,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Wheel",
+    1250,
+    1250,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Body, width",
+    3110,
+    3114,
+    4,
+    "O",
+    true
+   ],
+   [
+    "Buffer middles apart",
+    1750,
+    1750,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Buffer head, width",
+    565,
+    567,
+    2,
+    "P",
+    true
+   ],
+   [
+    "Head lamps apart",
+    [
+     1300,
+     1400
+    ],
+    1344,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Head lamps above the rail",
+    1494,
+    1494,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Top lamp above the rail",
+    2700,
+    2700,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Cab roof above the rail",
+    3930,
+    3930,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Lower edge of the side",
+    850,
+    850,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Lower edge of the front",
+    1310,
+    1310,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Line round it, above the rail",
+    1810,
+    1810,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Door, width",
+    870,
+    857,
+    -13,
+    "P",
+    true
+   ],
+   [
+    "Door, height",
+    1645,
+    1629,
+    -16,
+    "P",
+    true
+   ],
+   [
+    "Pane, width",
+    960,
+    944,
+    -16,
+    "P",
+    true
+   ],
+   [
+    "Pane, height",
+    670,
+    660,
+    -10,
+    "P",
+    true
+   ],
+   [
+    "Air filters, length",
+    3620,
+    3623,
+    3,
+    "P",
+    true
+   ],
+   [
+    "Air filters, height",
+    690,
+    682,
+    -8,
+    "P",
+    true
+   ],
+   [
+    "Side window, width",
+    1030,
+    1046,
+    16,
+    "P",
+    true
+   ]
+  ],
+  "steps": [
+   [
+    "Pane behind its bright frame",
+    27,
+    12
+   ],
+   [
+    "Lamp's ring before the front",
+    38,
+    20
+   ],
+   [
+    "Lamp plate before the front",
+    20,
+    12
+   ],
+   [
+    "Beam before the dark under the front",
+    491,
+    200
+   ],
+   [
+    "Buffer head before the beam",
+    621,
+    500
+   ],
+   [
+    "Door behind the side",
+    22,
+    15
+   ],
+   [
+    "Door glass behind the door",
+    11,
+    10
+   ],
+   [
+    "Steps cut into the side",
+    170,
+    140
+   ],
+   [
+    "Handrail before the side",
+    77,
+    50
+   ],
+   [
+    "Filter frame behind the side",
+    12,
+    10
+   ],
+   [
+    "Filter blades behind their frame",
+    11,
+    8
+   ],
+   [
+    "Window behind its rubber",
+    26,
+    15
+   ],
+   [
+    "Ribs before the side",
+    9,
+    6
+   ],
+   [
+    "Bogie frame behind the side",
+    452,
+    200
+   ],
+   [
+    "Wheel behind the bogie frame",
+    306,
+    100
+   ]
+  ]
+ },
+ "diesel_six": {
+  "sizes": [
+   [
+    "Length over buffers",
+    21350,
+    21352,
+    2,
+    "O",
+    true
+   ],
+   [
+    "Height",
+    [
+     3900,
+     3910
+    ],
+    3905,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Bogie middles apart",
+    13140,
+    13140,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles in a bogie, first to last",
+    4150,
+    4150,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheel",
+    1066,
+    1066,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Body, width",
+    2640,
+    2666,
+    26,
+    "O",
+    true
+   ],
+   [
+    "Buffer middles apart",
+    1750,
+    1750,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Buffer head, width",
+    570,
+    567,
+    -3,
+    "P",
+    true
+   ],
+   [
+    "White lamps apart",
+    2054,
+    2054,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Red lamps apart",
+    1534,
+    1534,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Lamps above the rail",
+    1636,
+    1636,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Top lamp above the rail",
+    3384,
+    3350,
+    -34,
+    "P",
+    true
+   ],
+   [
+    "Pane, width",
+    975,
+    1003,
+    28,
+    "P",
+    true
+   ],
+   [
+    "Pane, height",
+    770,
+    750,
+    -20,
+    "P",
+    true
+   ],
+   [
+    "Nose, upper edge",
+    2360,
+    2362,
+    2,
+    "P",
+    true
+   ],
+   [
+    "Nose, lower edge",
+    1335,
+    1321,
+    -14,
+    "P",
+    true
+   ],
+   [
+    "Apron above the rail",
+    180,
+    171,
+    -9,
+    "P",
+    true
+   ],
+   [
+    "Lower edge of the side",
+    1660,
+    1660,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Door, width",
+    640,
+    614,
+    -26,
+    "P",
+    true
+   ],
+   [
+    "Radiator, height",
+    1170,
+    1174,
+    4,
+    "P",
+    true
+   ],
+   [
+    "Side window, height",
+    700,
+    690,
+    -10,
+    "P",
+    true
+   ],
+   [
+    "Fuel tank, length",
+    4400,
+    4500,
+    100,
+    "P",
+    true
+   ]
+  ],
+  "steps": [
+   [
+    "Pane behind its rubber",
+    27,
+    12
+   ],
+   [
+    "Visor before the pane",
+    213,
+    90
+   ],
+   [
+    "Nose before the front",
+    25,
+    0
+   ],
+   [
+    "Lamp plate before the nose",
+    12,
+    10
+   ],
+   [
+    "Apron under the nose",
+    339,
+    200
+   ],
+   [
+    "Door behind the side",
+    52,
+    30
+   ],
+   [
+    "Handrail before the side",
+    75,
+    40
+   ],
+   [
+    "Radiator frame behind the side",
+    6,
+    4
+   ],
+   [
+    "Blades behind their frame",
+    12,
+    5
+   ],
+   [
+    "Sill behind the side",
+    12,
+    8
+   ]
+  ]
+ },
+ "shunter_new": {
+  "sizes": [
+   [
+    "Length over buffers",
+    10350,
+    10352,
+    2,
+    "O",
+    true
+   ],
+   [
+    "Width",
+    3080,
+    3092,
+    12,
+    "O",
+    true
+   ],
+   [
+    "Height, with its exhaust",
+    4225,
+    4225,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Wheel",
+    1000,
+    1000,
+    0,
+    "O",
+    true
+   ],
+   [
+    "Axles, first to last",
+    4400,
+    4400,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Buffer middles apart",
+    1750,
+    1750,
+    0,
+    "S",
+    true
+   ],
+   [
+    "Walkway above the rail",
+    1430,
+    1430,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Frame, lower edge",
+    810,
+    810,
+    0,
+    "P",
+    true
+   ],
+   [
+    "Cab, length",
+    2030,
+    1994,
+    -36,
+    "P",
+    true
+   ],
+   [
+    "Side window's sill",
+    3160,
+    3164,
+    4,
+    "P",
+    true
+   ],
+   [
+    "Edge of the roof",
+    3830,
+    3810,
+    -20,
+    "P",
+    true
+   ],
+   [
+    "Long hood, top",
+    3300,
+    3317,
+    17,
+    "P",
+    true
+   ],
+   [
+    "Short hood, top",
+    3490,
+    3498,
+    8,
+    "P",
+    true
+   ],
+   [
+    "Rail beside the cab",
+    2820,
+    2828,
+    8,
+    "P",
+    true
+   ],
+   [
+    "Rail further on",
+    2470,
+    2498,
+    28,
+    "P",
+    true
+   ],
+   [
+    "White lamps above the rail",
+    1930,
+    1920,
+    -10,
+    "P",
+    true
+   ],
+   [
+    "Lowest step",
+    520,
+    480,
+    -40,
+    "P",
+    true
+   ]
+  ],
+  "steps": [
+   [
+    "Lamp's collar before its housing",
+    32,
+    15
+   ],
+   [
+    "Housing before the hood",
+    1074,
+    700
+   ],
+   [
+    "Mesh behind its frame",
+    6,
+    4
+   ],
+   [
+    "Guard behind the beam",
+    36,
+    30
+   ],
+   [
+    "Door before the hood",
+    14,
+    10
+   ],
+   [
+    "Hood behind the cab's side",
+    640,
+    500
+   ],
+   [
+    "Rail before the hood",
+    609,
+    400
+   ],
+   [
+    "Pane behind its rubber",
+    29,
+    8
+   ],
+   [
+    "Wheel behind the frame",
+    726,
+    500
+   ]
+  ]
+ }
+}

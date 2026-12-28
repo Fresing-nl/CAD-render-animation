@@ -94,8 +94,9 @@ Held beside it: [corner, measured](https://commons.wikimedia.org/wiki/File:Vossl
 
 | What | mm | From |
 | --- | --- | --- |
-| Over buffers · width · height · wheel | 10,350 · 3,080 · 4,225 · 1,000 | O |
-| Axles, first to last | 4,400 | P |
+| Over buffers · width · height with the exhaust · wheel | 10,350 · 3,080 · 4,225 · 1,000 | O |
+| Cab roof, highest | about 4,000: thin and nearly flat, wide eaves; the exhaust stands above it | P |
+| Axles, first to last · the middle one | 4,400 · about 700 towards the cab, not in the middle | P |
 | Walkway · frame's lower edge | 1,430 · 810 | P |
 | Cab: length · side upright up to · from there leaning in to | 2,030 · 3,160 · 3,830 | P |
 | Long hood · short hood, top; half their width | 3,300 · 3,490 · 950 (soft) | P |
