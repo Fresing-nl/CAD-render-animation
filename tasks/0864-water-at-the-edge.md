@@ -40,8 +40,8 @@ Study 0646, W1: `proto.py`, `proto_rows.py`, FINDINGS rows 5 and 8. Prices there
 Background & surroundings (on when a sea is picked; a project from before keeps its picture); guide, tour set `sea_edge`, PC-check
 line `scene.water_edge`. A part that a step lowers into the sea comes up dripping (keys at Build). Notes: `tasks/layout/0864a.md`.
 
-**Pictures:** `tasks/0864a/quay-wall.jpg`, `pile.jpg`, `hull.jpg` (Beaufort 2, 5, 8, before and after), `clip_ship_quay_bft5.mp4`
-(6 s); made by `tasks/0864a/shots.py`.
+**Pictures:** `tasks/0864a/quay-wall.jpg`, `pile.jpg`, `hull.jpg` (Beaufort 2, 5, 8, before and after), the clip in the private
+`Fresing-nl/fresing-render-clips`, `0864a/clip.mp4`; made by `tasks/0864a/shots.py`.
 
 **Render time** (4-core web machine, processor, 480 x 270, 24 samples, Beaufort 5, best of 6, band and foam together):
 
@@ -60,6 +60,16 @@ almost nothing (1.00 – 1.04); the cost is the band's sums at every spot where 
 hide / show; foam lines halfway between two things; foam over a plate under water; Show / Hide steps; the wrong end wet on a
 part that turns; the drips gone after the tick off / on in a built film; no edges after a studio scene. Held: tick off = `main`
 pixel for pixel (SEA, DECK, QUAY); the same film after a second start; 300 legs: 0.8 s to make, 83 -> 97 ms a frame.
+
+**Round 2 (28 Dec, `tasks/answers/2026-12-28.md`):**
+1. *The smooth white patch* was the sea's own white cap (`main` draws it so, also in 0920's clip): near the camera a soft ramp
+   with blotches of 2 m. With the tick on a cap is now torn foam with holes, crisp at its edge, up to 80 m from the camera; from
+   there to 250 m it goes over into the look of before. Without the tick: as `main`. 0920 gets it when this is on `main` and its
+   sea has the tick. A fine sea made at Quality Medium / High keeps its own pattern.
+2. *The clip* is 13 s (325 pictures), the same camera. The foam only hugged the hull: now patches let go, go out about 3 m and
+   break up, each stretch at its own moment.
+Also: a saved scene and a template keep the tick only once it was chosen (`main` had begun to keep every `water_…` setting by
+itself). Render time, ship at the quay, Beaufort 5: 8.7 -> 11.6 s, 1.33 x as before round 2.
 
 **Left open:** posing with a slider shows wet and foam only at the next change of the surroundings or Build; surf near a drawn
 coast and the fine sea's small waves are not in the band's height; at most 40 moving parts have foam; a part without a material
