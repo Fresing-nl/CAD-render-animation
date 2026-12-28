@@ -775,12 +775,12 @@ def cell_bins(b, v, d0, d1, yb, yf, z0, z1):
 
 
 def cell_reels(b, v, d0, d1, yb, yf, z0, z1):
-    R = min(.20, (z1 - z0) * .24)
+    R = min(.17, (z1 - z0) * .24)
     n = min(3, max(1, int((d1 - d0) / .22)))
-    b.beam("REEL BAR", "galv", (d0 - .01, yf - .30, z1 - 2 * R - .19), (d1 + .01, yf - .30, z1 - 2 * R - .19), .04, .04, .003)
+    b.beam("REEL BAR", "galv", (d0 - .01, yf - .285, z1 - 2 * R - .19), (d1 + .01, yf - .285, z1 - 2 * R - .19), .04, .04, .003)
     for k in range(n):
         d = d0 + (d1 - d0) * (k + .5) / n
-        b.hose_reel(d, yf - .32, z1 - R - .115, R, .075, hose=("rubber", "box_blue", "yellow_hose")[k % 3], out=R * 2.0)
+        b.hose_reel(d, yf - .285, z1 - R - .115, R, .075, hose=("rubber", "box_blue", "yellow_hose")[k % 3], out=R * 2.0)
         b.gun(d, yf - .06, z0 + .28)
     b.box("DRIP TRAY", "galv", (d0, d1), (yb + .05, yf - .01), (z0, z0 + .05), .004)
 
