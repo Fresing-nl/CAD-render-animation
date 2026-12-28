@@ -78,6 +78,10 @@ Today a side door is "none, left, right, both", at one fixed place.
 
 **Runs:** `[full run]` 51845425663 on 25 Dec, green (one piece run again: its machine hung while fetching the code); on 28 Dec after the merge of `main` 52382549157, red in one piece: far off, the cloth of an awning that is out was left out as too thin (`test_truck_frame` found the empty part). Mended, with a test that opens every sort at every distance; a second `[full run]` 52386201259, green (one piece run again: its machine hung while fetching the code).
 
+**Queued with `--as-merged`:** `--queue` said that the merge of `main` (a66007f93) lost the file lists of 18 saved keys in `tests/data/compat/fields.json`. Nothing is lost: git's merge of
+that file hung for over 4 minutes (two merge bases), so `main`'s file was taken whole. Checked: it is `main`'s file to the letter, and the branch had no key, setting or file name there that
+`main` lacks. This task stores no new field. (Seen beside it, on `main` too: `fr_vehicle_part` still names `ground_drag.py`, which no longer uses it; the next `--record` takes it out.)
+
 **Model and effort:** Opus · High, right: the giving way and the shapes in five walls needed it.
 
 # 0893b – Closed bodies: the roof that opens, the car box, the race team, more kinds
