@@ -240,7 +240,8 @@ def s_tiles():
     _w, _a, region = ui()
     at = (region.x + 300, region.y + 300)
     STATE["before"] = steps_now()
-    for _ in range(5):                                          # Orbit, Loop, Push in, Pull out, Crane up
+    key("HOME", at)                                             # the first tile: whether one is chosen as it opens depends on the test before (0836g)
+    for _ in range(4):                                          # Orbit, Loop, Push in, Pull out, Crane up
         key("DOWN_ARROW", at)
     key("RET", at)
     return 1.5
