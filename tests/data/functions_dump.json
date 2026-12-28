@@ -464,6 +464,7 @@
 "animation.build",
 "animation.camera_moves",
 "animation.camera_path",
+"animation.camera_shake",
 "animation.cards",
 "animation.clash",
 "animation.email_clip",
@@ -1009,6 +1010,7 @@
 "animation.build",
 "animation.camera_moves",
 "animation.camera_path",
+"animation.camera_shake",
 "animation.cards",
 "animation.clash",
 "animation.email_clip",
@@ -10615,7 +10617,7 @@
 },
 {
 "id": "animation.camera_moves",
-"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Fly-over, Follow, Focus pull; shake",
 "family": "animation",
 "panel": "FRESING_PT_animation",
 "fold": "",
@@ -10624,18 +10626,44 @@
 "prop": "",
 "guide": "camera-moves",
 "tour": [
-"camera_moves"
+"camera_moves",
+"camera_more_moves"
 ],
 "pccheck": [
-"camera.moves"
+"camera.moves",
+"camera.more_moves"
 ],
 "lesson": "",
 "since": "0.2.664",
-"changed": "0.2.687",
+"changed": "0.2.695",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Camera moves"
+},
+{
+"id": "animation.camera_shake",
+"title": "Shake on any camera step: hand-held, walking, vehicle, on deck",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "cam_shake",
+"guide": "camera-shake",
+"tour": [
+"camera_more_moves"
+],
+"pccheck": [
+"camera.more_moves"
+],
+"lesson": "",
+"since": "0.2.695",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera shake"
 },
 {
 "id": "animation.camera_curve",

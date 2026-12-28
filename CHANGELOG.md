@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.695 – 27 Dec 2026 – More camera moves: fly over, follow, focus pull, shake (task 0854e)
+
+- **6 Animation > + > Camera moves**, and the picture tiles of a Camera step, have three more:
+  **Fly-over** flies over the whole machine from one end to the other, never through it; **Follow** goes along with a part or
+  a vehicle that moves, a little late, and catches up softly; **Focus pull** is sharp on a near part first and then on one
+  further away – you pick both parts and when it changes.
+- **Right-click a part > Follow this** puts a Follow in at the playhead.
+- **Shake** on every camera step: Hand-held, Walking, Vehicle or On deck, with sliders for **Strength** and
+  **Shake speed**. A Loop still starts again without
+  a jump.
+- **Sliders on the ready-made moves**: Speed, Height, Distance, Lag and the others can be dragged to any value; the ready choices
+  (Close, Normal, Roomy …) are under the small arrow at the end of the row. The camera follows while you drag.
+- **Move to** with **In an arc** keeps all of the machine in the picture on the way; from the front to the top it grew out of it.
+
 ## 0.2.694 – 27 Dec 2026 – A crane's winch at sea (0858d) · Look into the ground (0869b) · Tracks that give with the ground (0922a)
 
 ### A crane's winch at sea (task 0858d)
