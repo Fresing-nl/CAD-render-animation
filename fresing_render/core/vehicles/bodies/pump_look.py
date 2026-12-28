@@ -148,8 +148,8 @@ class Boom:
             t = self.bones[k]
             wi, t18 = w - .001, .018 if last else .022
             root = hulls(np.array([(*c, lug), *([tuple(q) for q in t[:3]])])) if len(t) > 12 else hulls(np.array([(*c, lug), (*t[1][:2], t[1][2] * .96), (*(t[1][:2] + (t[2][:2] - t[1][:2]) * .55), t[1][2] * .9)]))
-            self.slab("BOOM ROOT", "body", root, y - wi, y - wi + t18)
-            self.slab("BOOM ROOT", "body", root, y + wi - t18, y + wi)
+            for y0, y1 in ((-wi, -wi + t18), (wi - t18, wi)) if b.near else ((-wi, wi),):
+                self.slab("BOOM ROOT", "body", root, y + y0, y + y1)
         if b.close:
             self.seams(k, parts, y, w)
 
@@ -418,7 +418,7 @@ class Boom:
             b.pipe("HOSE ELBOW", self.pipe_mat, bow(b, [(c[0], y, c[1]), o, s], BEND), PIPE_R, 16)
             clamp(b, self.pipe_mat, s, v)
             m = 9 if b.close else 5
-            at = lambda t: s + v * (L - BEND) * t + np.array([0, .018 * math.sin(t * 5.2) * (self.hose > 0), 0])          # noqa: E731
+            at = lambda t: s + v * (L - BEND * 1.25) * t + np.array([0, .018 * math.sin(t * 5.2) * (self.hose > 0), 0])          # noqa: E731
             b.pipe("END HOSE", "rubber", [at(t) for t in np.linspace(0, 1, m)], .078, 16)
             if b.near:
                 b.pipe("HOSE END", "steel", [at(1) - v * .07, at(1) + v * .004], .083, 16)

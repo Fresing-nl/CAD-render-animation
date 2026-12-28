@@ -149,6 +149,17 @@ changed, its shape cannot; Delete in the view removes it. Drag a vehicle over th
 
 Vehicles in a project stay as they were made. When a newer version of the app has a better shape of that design, the button **Newest shape** appears.
 
+<a id="pump-reach"></a>
+**Concrete pump: Reach there.** The truck's body **Concrete pump** comes in six sizes, 24 to 60 m, with an arm of three to six sections. Under **Stands** you
+choose how it stands: folded for the road, on its legs, unfolding, over a wall, low under a roof, or as far as it goes. To bring its hose to a place of yours:
+
+1. Put the 3D cursor there: **Shift + right click** in the view.
+2. Click the pump and press **Reach there** in **5 Scene & Render > Vehicles**.
+
+The legs go out, every section turns, and the hose ends at the cursor. The arm keeps clear of the truck, of itself and of the ground. When it cannot get there,
+a sentence says why (too far, too near, too high) and nothing changes. A wall it must reach over is set on the page (**Change…**): how far away it stands and
+how high it is. A size brings the axles it needs; the 24 m pump can carry its own mixer drum.
+
 <a id="many-vehicles"></a>
 #### Many vehicles at once
 

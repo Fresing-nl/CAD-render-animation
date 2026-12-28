@@ -432,5 +432,6 @@
  ["drive a heavy load onto a barge", ["heavy-transporters"]],
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
+ ["bring the hose of the concrete pump to a place", ["pump-reach"]],
  ["parking bays with vans", ["many-vehicles"]]
 ]

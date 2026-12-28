@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 
 from ..core.vehicles import truck_frame as F
-from ..core.vehicles.bodies import pump_arm as PA
+from ..core.vehicles.bodies import concrete_pump as CP, pump_arm as PA, pump_reach as R
 from . import ops_vehicles, vehicles
 
 PUMP = "concrete_pump"
@@ -27,6 +27,14 @@ def numbers(root, point) -> dict:
     x, y, z = root.matrix_world.inverted() @ Vector(point)
     x -= lay.body_front - PA.TURRET
     return {"body_pose": "point", "body_turn": round(math.degrees(math.atan2(-y, -x)), 1), "body_reach": round(math.hypot(x, y), 2), "body_lift": round(z, 2)}
+
+
+def hose_end(root):
+    """Where the hose ends now, in the scene."""
+    lay = F.FRAME.layout(vehicles.spec(root))
+    st = CP.of(lay.body_values())
+    x, y, z = R.hose_end(st.site, st.pose)
+    return root.matrix_world @ Vector((x + lay.body_front - PA.TURRET, y, z))
 
 
 def reach(scene, root, point) -> dict:

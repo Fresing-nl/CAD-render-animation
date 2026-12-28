@@ -52,6 +52,9 @@ fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers c
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="add-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"))
+fn(id="scene.pump_reach", order=1473, title="Concrete pump: its arm brings the hose to the 3D cursor", short="Reach there",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_pump_reach", guide="pump-reach",
+   pccheck=("scene.pump_reach",), since="next", workspaces=("offshore", "product", "education", "lifting"))
 fn(id="scene.vehicles_many", order=1474, title="Many vehicles at once: on a road, in a queue, in parking bays, on the quay", short="Many vehicles",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_many", guide="many-vehicles", tour=("road_vehicles",),
    pccheck=("scene.vehicles",), since="0.2.705", workspaces=("offshore", "product", "education", "lifting"))

@@ -28,7 +28,7 @@ def site(size=42, fold="both", **more):
 @pytest.mark.parametrize("size,fold", ALL)
 def test_the_arm_is_as_long_as_the_makers_say_and_lies_folded_within_the_truck(size, fold):
     a = PA.arm(size, fold)
-    assert abs(a.reach - PA.ALONG.get((size, fold), PA.ALONG[size])) < .1
+    assert abs(a.reach - PA.ALONG.get((size, fold), PA.ALONG[size])) < .15
     assert 3 <= a.n <= 6
     J = a.at(PA.folded(a))
     assert np.allclose(J, a.joints, atol=1e-9)

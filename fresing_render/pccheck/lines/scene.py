@@ -4426,6 +4426,39 @@ def structure_parts_own(ctx):
     return note
 
 
+@line("scene.pump_reach", "Concrete pump: its hose goes to the 3D cursor, too far is said", "next",
+      what="A truck with the 24 m concrete pump is put down, Reach there brings its hose to the 3D cursor; a place too far away is refused in a sentence and changes nothing", order=2651)
+def scene_pump_reach(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import vehicle_pump as VP, vehicles as B
+    from ...core import vehicles as V
+    scene = ctx.fresh(CRANE_A)
+    sp = V.change(V.new("truck", design="truck_site"), axles="6x4", cab="day")
+    root = B.add(scene, V.change(sp, body="concrete_pump", body_size="24"), (0.0, 30.0, 0.0))
+    _update()
+    bpy.ops.object.select_all(action="DESELECT")
+    root.select_set(True)
+    bpy.context.view_layer.objects.active = root
+    scene.cursor.location = root.matrix_world @ Vector((-4.0, 9.0, 3.0))
+    t0 = time.perf_counter()
+    _check(bpy.ops.fresing.veh_pump_reach() == {"FINISHED"}, "Reach there did not finish")
+    ctx.metric("vehicles.pump_reach", time.perf_counter() - t0, "s")
+    _update()
+    off = (VP.hose_end(root) - scene.cursor.location).length
+    _check(off < .05, f"the hose ends {off * 1000:.0f} mm from the cursor")
+    before = root[B.TEXT]
+    try:
+        VP.reach(scene, root, root.matrix_world @ Vector((0.0, 60.0, 1.0)))
+    except ValueError as exc:
+        said = str(exc)
+    else:
+        raise AssertionError("a place 60 m away was not refused")
+    _check(root[B.TEXT] == before, "the refused place changed the pump")
+    return f"hose {off * 1000:.0f} mm from the cursor; 60 m away: {said}"
+
+
 @line("scene.vehicles", "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened", "0.2.705",
       what="A queue of vehicles is made with one button, one of them is changed in place, Shuffle makes the others anew and leaves that one alone; 60 "
            "vehicles more with their time; saved and opened again all still there; a small picture (processor, draft): judge that every vehicle "

@@ -40,7 +40,8 @@ def turret(b: Works, a: PA.Arm, q, pipe):
     """The slewing column with the two cheeks A hinges between, its ram, the concrete pipe going up. Call inside ``move("turret")``."""
     w, P = float(a.wide[0]) + .010, PA.PIVOT
     b.lathe("TURRET RING", "body", [(0, 0), (.435, 0), (.435, .055), (0, .055)], (T, 0, RING + .085), "z", 40)
-    b.sheet("TURRET BASE", "body", rounded([(T - .50, -.34), (T - .50, .34), (T - .22, .62), (T + .10, .62), (T + .36, w + .03), (T + .36, -w - .03), (T + .10, -.62), (T - .22, -.62)], .08, 5 if b.close else 2), "top", RING + .14, RING + .165)
+    o = [(T - .50, -.34), (T - .50, .34), (T - .22, .62), (T + .10, .62), (T + .36, w + .03), (T + .36, -w - .03), (T + .10, -.62), (T - .22, -.62)]
+    b.sheet("TURRET BASE", "body", rounded(o, .08, 5 if b.close else 2) if b.near else o, "top", RING + .14, RING + .165)
     for s in (1, -1):                                                           # the slewing gear hangs beside the ring, its pinion in the ring's teeth
         c = (T - .20, s * .50)
         b.lathe("SLEW GEAR", "body", [(0, -.32), (.055, -.32), (.055, -.20), (.10, -.18), (.105, .14), (0, .14)], (*c, RING), "z", 20)
@@ -52,9 +53,9 @@ def turret(b: Works, a: PA.Arm, q, pipe):
             b.pipe("RING BOLT", "steel", [(T + .40 * math.cos(t), .40 * math.sin(t), RING + .160), (T + .40 * math.cos(t), .40 * math.sin(t), RING + .182)], .013, 5)
     n = 7 if b.close else 2
     z0 = RING + .165                                                            # behind the ring the cheeks go down and carry the ram's foot
-    o = rounded([(T - .44, z0), (T + .50, z0), (T + .50, 1.03), (T + .80, 1.03), (T + .81, 1.40), (T + .47, 1.98), (T + .21, 2.42), (T + .20, P + .15), (T - .19, P + .15), (T - .36, 2.30), (T - .44, 1.90)], .06, n)
+    o = rounded([(T - .44, z0), (T + .50, z0), (T + .50, 1.03), (T + .80, 1.03), (T + .81, 1.40), (T + .47, 1.98), (T + .21, 2.42), (T + .20, P + .15), (T - .19, P + .15), (T - .36, 2.30), (T - .44, 1.90)], .06 if b.near else 0, n if b.near else 1)
     hole = [(T + .115 * math.cos(t), 1.76 + .115 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 20 if b.close else 8, endpoint=False)]
-    b.sheet("TURRET CHEEK", "body", o, "side", w, w + .028, .004, both=True, holes=[hole])
+    b.sheet("TURRET CHEEK", "body", o, "side", w, w + .028, .004, both=True, holes=[hole] if b.near else [])
     b.sheet("TURRET CHEEK EDGE", "body", rounded([(T - .30, z0 + .03), (T + .28, z0 + .03), (T + .12, 2.27), (T - .20, 2.27)], .08, n), "side", w + .027, w + .034, 0, both=True, holes=[hole])
     b.sheet("TURRET FRONT", "body", [(-w, z0), (w, z0), (w, 2.24), (-w, 2.24)], "front", T - .41, T - .385)
     b.sheet("TURRET FRONT", "body", [(-w, 1.98), (w, 1.98), (w, 2.36), (-w, 2.36)], "front", T + .16, T + .18) if not b.near else None
@@ -348,8 +349,8 @@ def deck(b: Works, v, size, fold, make, pipe):
     elif make == "swing":
         a, e = d1 + .10, front - .12
         m = a + (e - a) * .55
-        b.box("OIL TANK", "body", (a, m - .04), (-.42, .42), (.135, .90), .03, 2)
-        b.box("WATER TANK", "alu", (m + .04, e), (-.42, .42), (.135, .90), .05, 3)
+        b.box("OIL TANK", "body", (a, m - .04), (-.42, .42), (.135, .90), .03 * b.near, 2)
+        b.box("WATER TANK", "alu", (m + .04, e), (-.42, .42), (.135, .90), .05 * b.near, 3)
         tops = ((a + m) / 2, (m + e) / 2)
     else:
         for s, mat, name in ((1, "alu", "WATER TANK"), (-1, "body", "OIL TANK")):

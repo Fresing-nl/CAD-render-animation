@@ -256,4 +256,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
+| concrete pump, boom pump, pump truck, pour concrete, long arm truck | #pump-reach |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
