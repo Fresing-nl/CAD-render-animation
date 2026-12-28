@@ -32,7 +32,7 @@ from ..core import lifting_drawing as LD
 from ..core import lifting_reach as LR
 from ..core import lifting_sheet as LS
 from ..core import lifting_zones as Z
-from . import build, lifting, logic
+from . import build, lifting, logic, swing
 
 MOST_STEPS = 24                       # pages: the pick + at most this many steps
 SUPPORT_DIRECTIONS = 2048             # a part's outline points: the furthest in this many directions (3-D)
@@ -119,9 +119,9 @@ def _verts(ob) -> np.ndarray:
 _SUPPORT: dict = {}                      # task 0661: mesh -> (its vertex count, its support points in its own space)
 
 
-def _support_of(ob) -> np.ndarray:
+def _support_of(ob, M: np.ndarray) -> np.ndarray:
     """``support`` of a part's points, world: worked out once per mesh in the mesh's own space (a bolt used 400 times
-    once) and put in place – the corners of its outline stay corners when it is moved, turned or scaled."""
+    once) and put in place (``M``) – the corners of its outline stay corners when it is moved, turned or scaled."""
     me = ob.data
     key = build.mesh_id(me)
     n = len(me.vertices)
@@ -133,7 +133,6 @@ def _support_of(ob) -> np.ndarray:
         me.vertices.foreach_get("co", v)
         got = (n, support(v.reshape(-1, 3).astype(np.float64)))
         _SUPPORT[key] = got
-    M = np.array(logic.world(ob))            # task 0381a: also a part disabled in viewports
     return got[1] @ M[:3, :3].T + M[:3, 3]
 
 
@@ -174,6 +173,7 @@ class Parts:
         for key, g in ((data.get("rig") or {}).get("groups") or {}).items():
             for nm in g.get("parts") or ():
                 groups[str(nm)] = key
+        upright = swing.Still(scene)            # task 0803b; also a part disabled in viewports (0381a)
         self.items = []                         # (name, kind, joint, points at zero)
         for ob in lifting.crane_objects(scene, crane):
             if ob.type != "MESH" or not LZ._visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
@@ -186,7 +186,7 @@ class Parts:
                 jn = None
             if not len(ob.data.vertices):
                 continue
-            pw = _support_of(ob)
+            pw = _support_of(ob, upright(ob))
             G = self.motion(jn, vals) if jn else np.eye(4)
             z = (pw - G[:3, 3]) @ G[:3, :3]
             self.items.append((str(ob.get(build.PROP_NAME, ob.name)), _kind_of(ob, jn, self.rig, groups), jn, z))
@@ -200,7 +200,7 @@ class Parts:
             for ob, kind in parts:
                 if not len(ob.data.vertices):
                     continue
-                pw = _support_of(ob)
+                pw = _support_of(ob, upright(ob))
                 z = (pw - G[:3, 3]) @ G[:3, :3]
                 self.items.append((load.name if kind == "load" else "Rigging", kind, hoist, z))
         self.items = _merged(self.items)
@@ -676,6 +676,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
         notes.insert(1, ("At sea: the Clearance row counts the ship's motion along the path. " if fresh else
                          "At sea: the Clearance row is for the ship as she lies at the pose shown. ")
                      + "The drawings and the distances in them are for a still sea.")
+    if swing.swings(scene, crane):                      # task 0803b
+        notes.insert(1, LS.SWINGS)
     sample = bool(ro.sample)
     if sample:
         notes.insert(0, core.SAMPLE_MARK)

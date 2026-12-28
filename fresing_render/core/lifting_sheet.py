@@ -32,6 +32,10 @@ RED_TEXT = (0.78, 0.12, 0.12)       # a use over 100 % (the window's red)
 GREEN = (0.29, 0.45, 0.20)          # Fresing green for the title
 
 
+# task 0803b: a note of the sheet and a line of the panel, only when the crane's load swings in the film
+SWINGS = "The film shows the load swinging. All numbers on this plan are for a load that hangs still."
+
+
 @dataclass
 class Info:
     """What the sheet says about the lift (plain words, already in the project's units)."""

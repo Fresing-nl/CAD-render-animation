@@ -8923,6 +8923,32 @@
 "short": "Reeve the rope"
 },
 {
+"id": "lifting.load_swings",
+"title": "The load of a crane of the lifting plan swings when the crane starts, stops or slews: None, Calm or Lively; the plan's numbers stay those of the still load",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "load_swing",
+"guide": "lifting-load-swings",
+"tour": [
+"load_swings"
+],
+"pccheck": [
+"lifting.load_swings"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane load swing"
+},
+{
 "id": "lifting.hook_choice",
 "title": "A loader crane's two hooks: the rope's own and the one fixed to the boom's end, picked by the load",
 "family": "lifting",

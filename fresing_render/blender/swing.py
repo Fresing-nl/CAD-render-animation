@@ -76,6 +76,130 @@ def offered(j) -> bool:
     return d.length > 0.0 and abs(d.normalized().z) >= math.cos(math.radians(PLUMB))
 
 
+# ---------------------------------------------------------------------------
+# a placed crane, a crane of the user's own (8 Lifting plan > Equipment, task 0803b)
+# ---------------------------------------------------------------------------
+
+NEW = "CALM"                 # a crane placed or set up from task 0803b on: its load swings a little (0803, the owner)
+STYLE_KEYS = ("NONE", "CALM", "LIVELY")
+
+
+def crane_hoist(scene, crane):
+    """The hoist joint of a crane of the lifting plan, where the choice is kept; None: its file or its joint is gone."""
+    from . import joints, lifting
+    try:
+        return joints.find(scene, lifting.prefix(crane) + lifting.rig_of(crane).role["hoist"])
+    except (lifting.LR.ReachError, RuntimeError, KeyError):
+        return None
+
+
+def start(j) -> None:
+    """A new crane's hoist joint starts on Calm; cranes a project has already stay as they are."""
+    if j is not None:
+        with set_by_app():
+            j.swing = NEW
+
+
+def _crane_get(self) -> int:
+    j = crane_hoist(self.id_data, self)
+    return STYLE_KEYS.index(j.swing) if j is not None else 0
+
+
+def _crane_set(self, value: int) -> None:
+    j = crane_hoist(self.id_data, self)
+    if j is not None and j.swing != STYLE_KEYS[value]:
+        j.swing = STYLE_KEYS[value]
+
+
+CRANE_PROPS = {                                  # (nothing stored: the hoist joint has it)
+    "load_swing": bpy.props.EnumProperty(
+        name="Load swings", get=_crane_get, set=_crane_set,
+        description="How much the load on this crane's hook swings when the crane starts, stops or slews in a film. It is "
+                    "worked out when you press Build & play; the sliders and the plan's numbers are always for a load "
+                    "that hangs still",
+        items=[("NONE", "None", "The load always hangs straight", 0),
+               ("CALM", "Calm", "A good crane driver: at most 3°, and it soon dies out", 1),
+               ("LIVELY", "Lively", "At most 8°, and it goes on for a while", 2)]),
+}
+
+
+def shared(scene, crane) -> bool:
+    """Does this crane hold a load together with another one (a multi-crane lift)? Then it hangs straight."""
+    from . import lifting
+    return any(c.crane == crane.name for it in lifting.plan(scene).multi_lifts for c in it.cranes)
+
+
+def fixed(crane) -> bool:
+    """Does the load hang on a loader crane's second hook, fixed to the boom's end without a rope? Then it hangs straight:
+    that hook is no part of what the hoist carries, the slings would swing out of it."""
+    from . import lifting_hook_choice
+    return lifting_hook_choice.in_use(crane)
+
+
+def swings(scene, crane) -> bool:
+    """May the film show the load of this crane swinging?"""
+    j = crane_hoist(scene, crane)
+    return j is not None and j.swing != "NONE" and not shared(scene, crane) and not fixed(crane)
+
+
+def _off(fr) -> np.ndarray:
+    """What takes the swing of the hook frame ``fr`` off a place in the world (4 x 4)."""
+    from . import logic
+    at, turn = _rest(fr)
+    now = Matrix.LocRotScale(fr.delta_location, fr.delta_rotation_euler, None)
+    own = Matrix.Translation(fr.location)
+    # the frame's basis is T(own + delta) · turn · its rest: the same rest under the straight delta
+    basis = fr.matrix_basis
+    rest = own @ Matrix.LocRotScale(Vector(at), Euler(turn), None) @ (own @ now).inverted() @ basis
+    F = np.array(logic.world(fr), dtype=float)
+    return F @ np.array(basis.inverted() @ rest, dtype=float) @ np.linalg.inv(F)
+
+
+def _carrier(ob):
+    """What carries ``ob``: what its Child Of holds on to (the parts of a load on the hook: ``lifting_rig.hang``), else
+    its parent."""
+    for c in ob.constraints:
+        if c.type == "CHILD_OF" and c.target is not None and not c.mute and c.influence > 0.0:
+            return c.target
+    return ob.parent
+
+
+def still(ob) -> np.ndarray:
+    """Where ``ob`` is (world, 4 x 4) with every load hanging straight, worked out: nothing in the project is touched, so
+    a panel may ask while it draws."""
+    from . import logic
+    W = np.array(logic.world(ob), dtype=float)
+    fr = ob
+    while fr is not None:
+        if WAS in fr:                            # (a hook hangs on one that swings at most: ``_pick``)
+            W = _off(fr) @ W
+        fr = _carrier(fr)
+    return W
+
+
+class Still:
+    """``still`` for many objects at one frame (the lifting plan's bodies and obstacles): ``Still(scene)(ob)``. Costs
+    nothing in a film without a swing."""
+
+    def __init__(self, scene):
+        self.off = {j.frame.name: _off(j.frame) for j in scene.fresing.joints if j.frame is not None and WAS in j.frame}
+        self.known: dict = {}
+
+    def _of(self, ob):
+        if ob is None:
+            return None
+        if ob.name not in self.known:
+            up, own = self._of(_carrier(ob)), self.off.get(ob.name)
+            self.known[ob.name] = up if own is None else own if up is None else up @ own
+        return self.known[ob.name]
+
+    def __call__(self, ob) -> np.ndarray:
+        from . import logic
+        W = np.array(logic.world(ob), dtype=float)
+        D = self._of(ob) if self.off else None
+        return W if D is None else D @ W
+
+
 def hooks(scene) -> list:
     return [j for j in scene.fresing.joints if j.swing != "NONE" and j.kind == "SLIDE" and j.frame and j.motion]
 
@@ -122,6 +246,12 @@ def _shared(scene, j) -> bool:
     pl = lifting.plan(scene)
     names = {c.crane for it in pl.multi_lifts for c in it.cranes}
     return any(j.name.startswith(lifting.prefix(c)) for c in pl.cranes if c.name in names)
+
+
+def _fixed(scene, j) -> bool:
+    """Is this the hoist of a crane whose load hangs on its fixed hook?"""
+    from . import lifting
+    return any(j.name.startswith(lifting.prefix(c)) and fixed(c) for c in lifting.plan(scene).cranes)
 
 
 class _Hung:
@@ -287,10 +417,13 @@ def _pick(scene) -> tuple[list, list[str]]:
     notes, picked = [], []
     js = hooks(scene)
     shared = [_shared(scene, j) for j in js]
-    on = {j.motion.name for j, two in zip(js, shared)                    # (a hook that cannot swing carries none along)
-          if not two and abs(j.frame.matrix_world.to_3x3().normalized().col[2].z) >= STEEP}
-    for j, two in zip(js, shared):
-        if two:
+    pinned = [_fixed(scene, j) for j in js]
+    on = {j.motion.name for j, two, pin in zip(js, shared, pinned)       # (a hook that cannot swing carries none along)
+          if not two and not pin and abs(j.frame.matrix_world.to_3x3().normalized().col[2].z) >= STEEP}
+    for j, two, pin in zip(js, shared, pinned):
+        if pin:
+            notes.append(f"'{j.name}': the load hangs straight – it hangs on the fixed hook at the boom's end")
+        elif two:
             notes.append(f"'{j.name}': the load hangs straight – two cranes hold it together")
         elif any(o.name in on for o in _chain(j.frame)):
             notes.append(f"'{j.name}' hangs on another hook that swings: it swings along with that one")

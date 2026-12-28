@@ -391,6 +391,22 @@
    "code": "3607f7265434104c"
   },
   {
+   "id": "lifting.load_swings",
+   "title": "Lifting plan: the load swings when the crane slews, the plan's numbers do not",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the height above the ground are those of the still load; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_load_swings",
+   "code": "758e960e5e1aea49"
+  },
+  {
    "id": "lifting.ground",
    "title": "Lifting sample: the hung load is above the ground",
    "since": "0.2.354",
@@ -8383,6 +8399,7 @@
   "lifting_hook",
   "lifting_hooks",
   "lifting_in_hook",
+  "lifting_load_swings",
   "lifting_make",
   "lifting_mobile_look",
   "lifting_multi_sheet",
@@ -8696,6 +8713,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -9330,6 +9348,7 @@
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
+    "lifting.load_swings",
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
@@ -10125,6 +10144,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
