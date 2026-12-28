@@ -278,9 +278,12 @@ def test_on_a_loader_cranes_fixed_hook_the_load_hangs_straight(registered):
         c.hook_choice = hook
         words = row_words(sc, c)
         picked, notes = swing._pick(sc)
+        c.load_swing = "LIVELY"                                     # asked for by hand: Build says why it does not
+        assert len(swing._pick(sc)[1]) == (hook == "FIXED")
+        c.load_swing = "CALM"
         seen[hook] = (swing.swings(sc, c), [j.name for j in picked], len(notes), len(words))
         assert (" ".join(w for w in words if w).endswith(ui_lifting.PINNED)) == (hook == "FIXED")
-    assert seen["ROPE"][:3] == (True, [lifting.prefix(c) + "Hoist"], 0) and seen["FIXED"][:3] == (False, [], 1)
+    assert seen["ROPE"][:3] == (True, [lifting.prefix(c) + "Hoist"], 0) and seen["FIXED"][:3] == (False, [], 0)
     assert seen["ROPE"][3] == seen["FIXED"][3]                      # the rows below stay where they are
 
 

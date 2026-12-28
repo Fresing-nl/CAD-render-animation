@@ -119,9 +119,9 @@ def _verts(ob) -> np.ndarray:
 _SUPPORT: dict = {}                      # task 0661: mesh -> (its vertex count, its support points in its own space)
 
 
-def _support_of(ob, M: np.ndarray) -> np.ndarray:
+def _support_of(ob, M: np.ndarray | None = None) -> np.ndarray:
     """``support`` of a part's points, world: worked out once per mesh in the mesh's own space (a bolt used 400 times
-    once) and put in place (``M``) – the corners of its outline stay corners when it is moved, turned or scaled."""
+    once) and put in place (``M``; None: where it is) – the corners of its outline stay corners when it is moved, turned or scaled."""
     me = ob.data
     key = build.mesh_id(me)
     n = len(me.vertices)
@@ -133,6 +133,7 @@ def _support_of(ob, M: np.ndarray) -> np.ndarray:
         me.vertices.foreach_get("co", v)
         got = (n, support(v.reshape(-1, 3).astype(np.float64)))
         _SUPPORT[key] = got
+    M = np.array(logic.world(ob)) if M is None else M        # task 0381a: also a part disabled in viewports
     return got[1] @ M[:3, :3].T + M[:3, 3]
 
 

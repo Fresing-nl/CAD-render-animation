@@ -156,9 +156,9 @@ def _off(fr) -> np.ndarray:
 
 
 def _carrier(ob):
-    """What carries ``ob``: what its Child Of holds on to (the parts of a load on the hook: ``lifting_rig.hang``), else
-    its parent."""
-    for c in ob.constraints:
+    """What carries ``ob``: what its last Child Of holds on to (the parts of a load on the hook: ``lifting_rig.hang``; on a
+    ship the one before it takes her motion off), else its parent."""
+    for c in reversed(ob.constraints):
         if c.type == "CHILD_OF" and c.target is not None and not c.mute and c.influence > 0.0:
             return c.target
     return ob.parent
@@ -421,7 +421,9 @@ def _pick(scene) -> tuple[list, list[str]]:
     on = {j.motion.name for j, two, pin in zip(js, shared, pinned)       # (a hook that cannot swing carries none along)
           if not two and not pin and abs(j.frame.matrix_world.to_3x3().normalized().col[2].z) >= STEEP}
     for j, two, pin in zip(js, shared, pinned):
-        if pin:
+        if (pin or two) and j.swing == NEW:
+            pass                                 # (Calm is what a crane starts with, not a wish: its row and the lift's box say it)
+        elif pin:
             notes.append(f"'{j.name}': the load hangs straight – it hangs on the fixed hook at the boom's end")
         elif two:
             notes.append(f"'{j.name}': the load hangs straight – two cranes hold it together")
