@@ -215,7 +215,7 @@ def test_no_forbidden_word_in_any_result_text():
 
 
 def test_no_forbidden_word_in_module_words():
-    texts = list(L.STATUS_WORDS.values()) + list(L.NOT_DONE) + [L.SAMPLE_MARK, L.NOT_CHECKED_BY_APP, L.DAF_NOTE]
+    texts = list(L.STATUS_WORDS.values()) + list(L.NOT_DONE) + [L.SAMPLE_MARK, L.NOT_CHECKED_BY_APP, L.DAF_NOTE, L.AT_SEA]
     for text in texts:
         assert not _FORBIDDEN.search(text), text
 

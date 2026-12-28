@@ -140,7 +140,7 @@ class Layout:
         n = own_l if own_l is not None else self.usual("length") or normal
         self.length = float(n)
         self.gauge = int(self.one("gauge")) / 1000
-        self.facts = {"whole": self.length, "gauge": self.gauge}
+        self.facts = {"@": (F.SHELF, self), "whole": self.length, "gauge": self.gauge}
         g = self.gear
         gv = self.val("gear", g)
         self.wheel_r, self.offsets, self.half = float(g.wheel(gv)), tuple(float(a) for a in g.axles(gv)), float(g.half(gv))

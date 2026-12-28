@@ -74,7 +74,7 @@ def off(A, B, thin=0):
     return worst
 
 
-UNDER = ("DAMPER", "INNER SHELL", "WHEEL HOUSE", "BOLT", "JOINT BACK", "CAB REAR", "CAB FRONT", "CAB SPRING", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "ENGINE", "COOLER", "LOOM")        # stands behind the wheels, the chassis and the engine
+UNDER = ("DAMPER", "INNER SHELL", "WHEEL HOUSE", "BOLT", "JOINT BACK", "CAB REAR", "CAB FRONT", "CAB SPRING", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "ENGINE", "COOLER", "LOOM", "CAB MOUNT", "CAB SILL", "BUMPER IRON")        # stands behind the wheels, the chassis and the engine
 
 
 def worst(near, coarse, sides=SIDES, pixel=.010):

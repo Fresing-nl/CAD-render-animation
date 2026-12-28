@@ -1,7 +1,7 @@
 # Excavators you put together: the joints (task 0908a, for 0908b – f)
 
 No Blender. Read `tasks/0891/MACHINE-API.md` first; this is what came on top. **State:** all five parts are built and tested on
-`claude/brave-darwin-9wmb4m` (start from it, or from `main` once 0908a is there); an independent test is going on, so numbers may still move a little, names not.
+`claude/brave-darwin-9wmb4m` (start from it, or from `main` once 0908a is there); what the independent tester found is mended, names and numbers stand.
 
 ## 1. What sits between arm and tool – built
 
@@ -12,7 +12,7 @@ No Blender. Read `tasks/0891/MACHINE-API.md` first; this is what came on top. **
 | --- | --- | --- |
 | `tilt` | `rotor_two`, `rotor_one`, `rotor_none` (two, one, no tilt cylinders), `tilt_only` (tilts, does not turn) | `to_tilt_head` ± 45 / 40 / 50 / 60°, `to_rotor` ± 180° |
 | `under` | `low`, `gripper` | `to_grip` 0 – 40° |
-| `thumb` | `thumb` | `to_thumb` 0 (folded back) – 110° |
+| `thumb` | `thumb` (not with a tilting head, a front shovel, a sliding stick or a telescopic boom) | `to_thumb` 0 (folded back) – 110° |
 
 - **To give a machine type the choice:** `has={…, "coupler": ("", "hitch"), "tilt": ("", "rotor_two", …), "under": ("", "low", "gripper"), "thumb": ("", "thumb")}`; `""` first = it has none by default.
 - **A module of the chain** is a `Coupler`, `TiltHead` or `Under`: either rigid (`make`, `ahead(v)`) or with `rig(v, base, at)` as a tool has. `Rig.head` =
@@ -53,9 +53,10 @@ Machine `walker` (`offered=False`), arm `digger_slide`, legs `walker`. Four legs
 | `to_lift_<k>` | the leg up (–) and down (+) | ° |
 | `to_side_<k>` | the leg out to its side (+) | ° |
 | `to_turn_<k>` | its wheel steered, left + | ° |
-| `to_foot_fl`, `to_foot_fr` | the front feet slid out | m |
+| `to_foot_fl`, `to_foot_fr` | the front feet slid out (+), drawn up (–, to –.36) | m |
 
-A number `to_turn_<k>` that turns the wheel more than 10° into its own leg is refused in a sentence. `m.steers == "each"` = every wheel has its own number, there is no `to_steer`.
+A number `to_turn_<k>` that turns the wheel more than 10° into its own leg is refused in a sentence, a front wheel more than 70° the other way (its foot) too. A foot is drawn up by `stand` and `steps` where the ground beside its wheel is higher (a side slope).
+**How it drives** is the machine's own: `Machine(drives={"raise": …, "stick": …, "curl": …})`, from where the arm goes up until its tool is clear of its legs. A tool or boom in its own legs, or (under a tiltrotator) in its own boom, is refused. `m.steers == "each"` = every wheel has its own number, there is no `to_steer`.
 
 `Legs.feet(v)` → `[machine_stand.Leg, …]` = what of each leg can stand on the ground; `Legs.axles(v)` = its wheels. A machine whose legs give `feet` can `stand`.
 
@@ -80,7 +81,7 @@ Between two rows every number runs evenly, so rows are keys: put them on the tim
 steep the legs' slopes are and how the feet stand is as in the text (wheels straight, legs beside the frame as far as the slope asks). **What it does:** up to 20° on even ground it rolls. Steeper up: bucket in the ground ahead,
 front legs up, the arm pulls while the rear wheels roll (2.3 m at most), front legs down. Down: the upper part turned round, the bucket holds it from above. Over a hole: the front legs over it with
 the arm pulling, then the rear legs with the upper part turned round and the arm pushing – a ditch up to about 2.3 m. `W.why` = "" when it came there, else why not and after how many metres; `rows` go as far as it came.
-A ground without a height somewhere gives NaN there. A walk of 20 m takes 3 – 8 s to work out: do it when asked, not at every redraw; a `stand` .01 – .6 s, a `reach` with `before` about 3 ms.
+A ground without a height somewhere gives NaN there (a hole; a wheel is put on neither side of it). A walk of 20 m takes 3 – 8 s to work out: do it when asked, not at every redraw; a `stand` .01 – .6 s, a `reach` with `before` about 3 ms.
 Its legs level it up to 24° along with the front uphill, 30° with the front downhill, 45° and more across; steeper it leans, and says how much.
 
 ## 5. The tool at a place – `reach`
@@ -91,4 +92,4 @@ R.pose, R.off (metres), R.turned (degrees), R.words
 ```
 
 `place` in the world when `stands` is given, else in the machine's own coordinates. `edge` = the direction the bucket's edge lies along (either way round), `into` = the way the tool points; both may be
-left out. `before` = the pose it comes from: the answer nearest to it, never a jump. `free=("raise", …)` = only these may change. To pull a flat slope: walk `place` down the slope in steps of 5 – 10 cm, `edge` along it, each time `before` = the last answer.
+left out. `before` = the pose it comes from: the answer nearest to it, never a jump. `free=("raise", …)` = only these may change. To pull a flat slope: walk `place` down the slope in steps of 5 – 10 cm, `edge` along it, each time `before` = the last answer. `R.anew` = it could not come from `before` without a jump: another pose was looked for.

@@ -14,6 +14,10 @@ are drawn and ``Layout.hidden`` says how many steps are left out (the time line 
 what is REACHED – a state (a pose, a camera, a view at 60 %) is a key at its end with its name, the move into it the bar
 before it, a hold a thin line; what plays stays a bar, a mark a tick. A row per kind of track while names fit, else
 packed. The roles, tracks and rules are ``core/key_states.py``'s; the ghost of a drag is the layout of ``previewed``.
+
+**What is not a step (task 0856g):** labels shown during one step, picture cards, the title and end card and the music
+(``blender/film_extras.py``) are bars too, with row numbers from ``EXTRA`` down, in rows of their own under the steps
+(``Layout.extras``) – only where every row still shows names; ``Layout.unseen`` counts the ones left out.
 """
 
 from __future__ import annotations
@@ -44,6 +48,8 @@ KEY_R = 5.0             # px: half a key's width as drawn (never more than half 
 KEY_HIT = 7.0           # px: a press this near a key's middle is on it
 KEY_HIT_NEXT = 3.0      # px: … at its right side, where the next move starts at that very moment
 START_W = 11.0          # px at a move's left end: a press there changes when the move starts
+MORE = 280.0            # px at UI scale 1: how high "More rows" makes the time line (more when its rows need more)
+LOW = 83.0              # px at UI scale 1: … and the app's own time line ("Fewer rows" when nobody knows what it was)
 EDGE_PX = 28.0          # px: a drag this near the time line's side scrolls it
 
 # what a step whose length is not its own says when its end is dragged (CLAUDE.md: refuse in words)
@@ -51,6 +57,7 @@ FIXED_LENGTH = {
     "GCODE": "A G-code step lasts as its program: change the program or its speed in the step",
     "SEQUENCE": "An Assembly sequence lasts as its parts: change Time per part in the step",
 }
+EXTRA = -10             # ``Bar.index`` of the first bar that is no step; the next is one lower
 NO_LENGTH = "has no length (it happens at one moment): drag its bar to move it"
 
 
@@ -70,6 +77,7 @@ class Bar:
     track: tuple = ()
     covers: tuple = ()            # tracks it moves as well (a full pose puts the exploded parts back)
     fixed: bool = False           # its length follows from its program or its parts
+    grips: tuple = ()             # not a step (``index`` <= EXTRA): the ends that can be dragged, START / END
 
     @property
     def is_key(self) -> bool:
@@ -108,6 +116,8 @@ class Layout:
     hidden: int = 0               # steps left out because their row did not fit
     scale: float = 1.0
     states: bool = False          # drawn as States
+    extras: list = field(default_factory=list)     # what is not a step, in rows under the steps
+    unseen: int = 0               # … left out: there is no room for their rows
 
     @property
     def text(self) -> bool:
@@ -312,12 +322,16 @@ def _pack(bars: list[Bar], groups: list[int], near: float) -> list[int]:
 
 
 def state_rows(bars: list[Bar], room: float, px_per_s: float, scale: float = 1.0) -> list[int]:
-    """The row of every bar as States: a row per kind of track, else machine / camera / the rest, else all packed –
-    the first of them whose rows are tall enough for names; when none is, the one with the fewest rows."""
+    """The row of every bar as States: a row per track where the time line is high enough for full rows (task 0856f), else a
+    row per kind of track, else machine / camera / the rest, else all packed – the first of them whose rows are tall enough
+    for names; when none is, the one with the fewest rows."""
     if not bars:
         return []
     near = 2 * KEY_R * scale / max(px_per_s, 1e-6)
     heads = [HEADS.index(head(b)) if head(b) in HEADS else len(HEADS) for b in bars]
+    rows = _pack(bars, track_groups(bars), near)
+    if (max(rows) + 1) * (ROW_MAX + GAP) - GAP <= room / scale:
+        return rows
     best = None
     for groups in (heads, [group(b) for b in bars], [0] * len(bars)):
         rows = _pack(bars, groups, near)
@@ -327,6 +341,46 @@ def state_rows(bars: list[Bar], room: float, px_per_s: float, scale: float = 1.0
         if best is None or n < max(best) + 1:
             best = rows
     return best
+
+
+def track_groups(bars: list[Bar]) -> list[int]:
+    """A group per track, the machine first (``HEADS``), what has no track last."""
+    order = sorted({(HEADS.index(head(b)) if head(b) in HEADS else len(HEADS), b.track) for b in bars},
+                   key=lambda k: (k[0], tuple(map(str, k[1]))))
+    at = {track: i for i, (_h, track) in enumerate(order)}
+    return [at[b.track] for b in bars]
+
+
+def full_height(rows: int, scale: float = 1.0) -> float:
+    """The region's height in which ``rows`` rows stand with their names, as high as a row gets."""
+    return (TOP + BOTTOM + rows * ROW_MAX + max(0, rows - 1) * GAP) * scale
+
+
+def rows_wanted(bars: list[Bar], extras, states: bool, px_per_s: float, scale: float = 1.0) -> int:
+    """How many rows show everything: a row per track (States) or as Moves packs them, and those of what is no step."""
+    if not states:
+        return max(rows_of(bars), default=-1) + 1
+    near = 2 * KEY_R * scale / max(px_per_s, 1e-6)
+    return max(_pack(bars, track_groups(bars), near), default=-1) + 1 + max(rows_of(extras), default=-1) + 1
+
+
+def more_height(rows: int, header: float, window: float, scale: float = 1.0) -> int:
+    """How high "More rows" makes the time line's area: ``MORE``, or what its rows need, never over half the window."""
+    return int(min(max(MORE * scale, header + full_height(rows, scale)), window / 2))
+
+
+def rows_with(bars: list[Bar], extra_rows: int, room: float, px_per_s: float, scale: float = 1.0) -> tuple:
+    """(the row of every step, how many of ``extra_rows`` more rows fit under them). The steps come first: a row that
+    would cost any of them its name is not given."""
+    for more in range(extra_rows, 0, -1):
+        rows = state_rows(bars, room - more * (ROW_TEXT + GAP) * scale, px_per_s, scale)
+        if _names_fit(max(rows, default=-1) + 1 + more, room, scale):
+            return rows, more
+    return state_rows(bars, room, px_per_s, scale), 0
+
+
+def _names_fit(n: int, room: float, scale: float) -> bool:
+    return n < 1 or (room - GAP * scale * (n - 1)) / n >= ROW_TEXT * scale
 
 
 def related(a: Bar, b: Bar) -> bool:
@@ -356,18 +410,24 @@ def holds(bars: list[Bar], last: float) -> dict:
 
 
 def lay_out_states(bars: list[Bar], x_of, height: float, scale: float = 1.0, rows: list[int] | None = None,
-                   hold: dict | None = None) -> Layout:
-    """``lay_out`` as States. ``rows``: every bar's row (a drag keeps the rows it began with); ``hold``: ``holds``."""
+                   hold: dict | None = None, extras=(), extra_rows: int | None = None) -> Layout:
+    """``lay_out`` as States. ``rows``: every bar's row (a drag keeps the rows it began with); ``hold``: ``holds``.
+    ``extras``: bars that are no steps; ``extra_rows``: how many rows there are for them (``rows_with``)."""
     room = height - (TOP + BOTTOM) * scale
     lay = Layout(scale=scale, states=True)
     if not bars or room < ROW_MIN * scale:
-        lay.hidden = len(bars)
+        lay.hidden, lay.unseen = len(bars), len(extras)
         return lay
+    under = rows_of(extras) if extras else []
+    need = max(under, default=-1) + 1
     if rows is None:
-        rows = state_rows(bars, room, x_of(1.0) - x_of(0.0), scale)
+        rows, extra_rows = rows_with(bars, need, room, x_of(1.0) - x_of(0.0), scale)
     n = max(rows) + 1
+    more = min(need, extra_rows if extra_rows is not None else need)
+    while more and not _names_fit(n + more, room, scale):
+        more -= 1
     lay.rows = shown = n
-    h = min(ROW_MAX * scale, (room - GAP * scale * (n - 1)) / n)
+    h = min(ROW_MAX * scale, (room - GAP * scale * (n + more - 1)) / (n + more))
     if h < ROW_MIN * scale:
         h = ROW_MIN * scale
         shown = max(1, int((room + GAP * scale) // (h + GAP * scale)))
@@ -393,6 +453,13 @@ def lay_out_states(bars: list[Bar], x_of, height: float, scale: float = 1.0, row
             p.x1 = max(p.x1, p.x0 + 2 * scale)
         starts.setdefault(r, []).append(p.x0)
         lay.placed.append(p)
+    for b, k in zip(extras, under):
+        if k >= more:
+            lay.unseen += 1
+            continue
+        y1 = top - (n + k) * (h + GAP * scale)
+        x0 = zero + b.start * per_s
+        lay.extras.append(Placed(b, n + k, x0, max(zero + b.end * per_s, x0 + 2 * scale), y1 - h, y1))
     for row in starts.values():
         row.sort()
     for p in lay.placed:
@@ -431,6 +498,11 @@ def _hit_states(lay: Layout, x: float, y: float):
         if handle(p, s) and x <= p.x0 + HANDLE_W * s:
             return p, SCRUB
         return p, BODY
+    for p in reversed(lay.extras):
+        if p.y0 <= y <= p.y1 and p.x0 - 1 <= x <= p.x1 + 1:
+            if END in p.bar.grips and x >= p.x1 - END_W * s:
+                return p, END
+            return p, START if START in p.bar.grips and x <= p.x0 + START_W * s else BODY
     return None
 
 

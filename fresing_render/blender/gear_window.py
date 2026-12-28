@@ -24,8 +24,9 @@ under the mouse** – the slice of that part where the sling would go round it, 
 as a faint disc (``blender/lifting_wrap.preview``) – and a click on ANY face of a load part stores the end's spot
 (``lifting_wrap.pick``: ``FRLiftLoad.wraps``, never ``ld.points``), one undo step. A marker with the end's letter sits
 on the spot. **Put on the load** puts a set of round-part ends on through ``lifting_wrap.put_on``: only red checks stop
-it (pick 4), amber ones are said. A set mixing lift points and round parts, or round parts below a spreader, is refused
-in words (``gear_points.refusal``; the owner's answers of 11 Dec 2026).
+it (pick 4), amber ones are said. What cannot be hung – two spreaders, some ends below one and some not – is refused in
+words (``gear_points.refusal``). **Both in one set** (task 0656a): a click in a hole a shackle fits is the next lift
+point's, any other the next sling's; Put on writes the length of each lift point's sling as it hangs (``FRLiftPoint.length``).
 """
 from __future__ import annotations
 
@@ -397,21 +398,19 @@ def look_wrap(context, origin, direction, ld, nid, why=""):
 
 def look(context, origin, direction, ld):
     """What a click along this ray would do: (hover, why it is refused or '', the node it goes to or None)."""
-    from . import hover
     g0 = graph(ld)
+    h = None
     if has_wraps(g0):                                          # task 0604c: a set of slings round a part
-        nid, why = GP.target(g0, GN.selected(), taken(ld), wraps_taken(ld))
-        if nid is not None and not is_round(g0, nid):
-            pass                                               # (a lift point is the target: the holes below)
-        else:
-            return look_wrap(context, origin, direction, ld, nid, why)
-    h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
-    if h.kind != "hole" or h.part not in _load_objects(ld):
-        thru, t = _through_hole(context, origin, direction, ld)
-        if thru is not None:
-            _ob, _i, loc, _n = hover.cast(context.scene, context.evaluated_depsgraph_get(), origin, direction)
-            if loc is None or (Vector(loc) - Vector(origin)).length > t - 1e-4:
-                h = thru
+        pin = True
+        if GP.numbered(g0):                                    # task 0656a: with lift points too – a hole or not?
+            h = _look_hole(context, origin, direction, ld)
+            pin = _pin_hole(h, ld)
+        nid, why = GP.target(g0, GN.selected(), taken(ld), wraps_taken(ld), hole=pin)
+        mine = nid is not None and nid == GN.selected()
+        if (nid is None or is_round(g0, nid)) and not (pin and h is not None and not mine and _point_at(ld, h)):
+            return look_wrap(context, origin, direction, ld, nid, why)      # (else: a lift point – the holes below)
+    if h is None:
+        h = _look_hole(context, origin, direction, ld)
     if not h.part:
         return h, GP.NOT_HOLE, None
     if h.part not in _load_objects(ld):
@@ -419,17 +418,43 @@ def look(context, origin, direction, ld):
     if h.kind != "hole" or h.diameter <= 0:
         return h, GP.NOT_HOLE, None
     g = graph(ld)
-    ob = bpy.data.objects.get(h.part)
-    centre = _hole_of(ob, h)[0]
-    for nid, i in taken(ld).items():
-        p = ld.points[i]
-        if p.obj is not None and GP.same_hole(world_point(p), centre):
-            sel = GN.selected()
-            if sel == nid:
-                return h, "", nid                             # the same hole again for its own node: kept
-            return h, GP.already(GP.number_of(g, nid) or 0), None
+    nid = _point_at(ld, h)
+    if nid is not None:
+        if GN.selected() == nid:
+            return h, "", nid                                 # the same hole again for its own node: kept
+        return h, GP.already(GP.number_of(g, nid) or 0), None
     nid, why = GP.target(g, GN.selected(), taken(ld), wraps_taken(ld))
     return h, why, nid
+
+
+def _look_hole(context, origin, direction, ld):
+    """The face under a ray, or the hole of the load it goes through without touching its bore."""
+    from . import hover
+    h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+    if h.kind != "hole" or h.part not in _load_objects(ld):
+        thru, t = _through_hole(context, origin, direction, ld)
+        if thru is not None:
+            _ob, _i, loc, _n = hover.cast(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+            if loc is None or (Vector(loc) - Vector(origin)).length > t - 1e-4:
+                h = thru
+    return h
+
+
+def _pin_hole(h, ld) -> bool:
+    """The hovered face is a hole of the load a shackle's pin can go through (task 0656a: not a pipe's own bore)."""
+    if h.kind != "hole" or h.diameter <= 0 or h.part not in _load_objects(ld):
+        return False
+    _c, _a, hole, plate = _hole_of(bpy.data.objects.get(h.part), h)
+    return GP.pin_hole(hole, plate)
+
+
+def _point_at(ld, h) -> str | None:
+    """The set's lift point that has the hovered hole already."""
+    if h.kind != "hole" or h.part not in _load_objects(ld):
+        return None
+    centre = _hole_of(bpy.data.objects.get(h.part), h)[0]
+    return next((nid for nid, i in taken(ld).items() if ld.points[i].obj is not None
+                 and GP.same_hole(world_point(ld.points[i]), centre)), None)
 
 
 def _hole_of(ob, h):
@@ -771,6 +796,11 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     if missing:
         raise ValueError("Pick the spot of sling " + ", ".join(missing)
                          + " on the load first (click the part it goes round, in the view on the right).")
+    at = taken(ld)
+    missing = [str(k) for k, nid in enumerate(GP.numbered(g), 1) if nid not in at]    # task 0656a: lift points beside them
+    if missing:
+        raise ValueError("Pick the hole of point " + ", ".join(missing)
+                         + " on the load first (click it in the view on the right).")
     _drop_put(ld)
     LWB.take_off(ld)
     lifting._update()
@@ -781,8 +811,9 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
         words.insert(0, ("Not put on: a red check below – change the set or the spot and press again", "bad"))
     from . import gear_rating as RT                 # task 0833a: the same hang rates the window and the list
     kg = RT.design_kg(ld)
-    k = RT.key(ld)
-    RT._keep(k, RT.from_wrapped(ld, g, res, kg))
+    k = RT.key(ld)                                  # (task 0656a: with the lift points' lengths Put on just wrote)
+    if not (got["blocked"] and getattr(res, "mixed", None) is not None):    # (blocked: they were not written)
+        RT._keep(k, RT.from_wrapped(ld, g, res, kg))
     inp = RT.of(ld, g)
     rated = inp.rate()
     rating = float(rated.rating or 0.0)

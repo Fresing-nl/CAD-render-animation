@@ -4,6 +4,8 @@
 * a beam on the crane's base, its size typed; a bolt in an empty hole (it takes the hole's size); a wheel on the boom's pin, which
   turns: it turns along; a pipe drawn through three points; a pair of gears on the floor, made to turn in one click;
 * every one is one undo step; R, Esc and Ctrl+Z while it hangs on the mouse;
+* a pipe line of four points ended with Enter, the last point taken back; Keep this part… and the kept one on the mouse; Save as STEP… beside
+  the app;
 * a green arrow pulled: the size follows, one undo step; a size typed in the box; the Client view refuses.
 
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
@@ -12,7 +14,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_parts)."""
 
 META = {
     "key": "parts",
-    "checks": 32,
+    "checks": 40,
     "run": "app",
     "about": ("Real app: the parts library – a beam on a face with a typed size, a bolt in a hole, a wheel on a pin that turns, a "
               "pipe through three points, gears that turn, a pulled arrow, the Assets window's Parts tab, one Ctrl+Z each "
@@ -22,6 +24,7 @@ META = {
 import importlib
 import math
 import os
+import shutil
 import subprocess
 import time
 import traceback
@@ -620,6 +623,134 @@ def s_hand_undone():
         return "again"
     check("Ctrl+Z with a part on the mouse: it goes, and the last step is undone", S["had"] and hand() is None and len(roots()) == S["count"] - 1,
           f"{S['had']} {len(roots())}/{S['count']}")
+    look((-1.5, -2.0, 0.0), (0.3, 1.0, -1.1), 9.0)
+    O().start_from_window("pipe_line")
+    return 1.0
+
+
+# ---- task 0859i: many points, an own part, STEP out
+def points_step(p, press=True):
+    """Two steps: the mouse goes to ``p``, then a click."""
+    def to():
+        if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+            return "again"
+        move(px(p))
+        return 0.4
+
+    def click():
+        tap()
+        return 0.4
+    to.__name__, click.__name__ = f"s_line_to_{p}", f"s_line_click_{p}"
+    step(to)
+    if press:
+        step(click)
+
+
+for _p in ((-3.0, -2.5, 0.0), (-2.0, -2.5, 0.0), (-2.0, -1.5, 0.0), (-1.0, -1.5, 0.0), (-1.0, -3.0, 0.0)):
+    points_step(_p)
+
+
+@step
+def s_line_back():
+    h = hand()
+    check("a pipe line goes on after the third click", h is not None and len(h.points) == 5, f"{h and h.points}")
+    key("BACK_SPACE")
+    return 0.4
+
+
+@step
+def s_line_enter():
+    h = hand()
+    check("Backspace takes the last point back", h is not None and len(h.points) == 4, f"{h and h.points}")
+    grab("11_line.png")
+    key("RET")
+    return 1.0
+
+
+@step
+def s_line_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
+    r = last()
+    check("Enter ends it, at the last click", r is not None and P().data(r)["kind"] == "pipe_line" and len(P().settings(r)["points"]) == 4,
+          str(r and P().settings(r)))
+    S["lib"] = os.path.join(OUT, "own")
+    shutil.rmtree(S["lib"], ignore_errors=True)                          # (this test's own, of a run before)
+    os.makedirs(S["lib"])
+    mod("blender.locations").set_mine_root(S["lib"])
+    with override():
+        bpy.ops.fresing.part_keep("INVOKE_DEFAULT")
+    return 1.0
+
+
+@step
+def s_keep_window():
+    fw = mod("blender.form_window")
+    if ui_wait.more("the window Keep this part", lambda: fw.is_open("fresing.part_keep")):
+        return "again"
+    d = fw.data("fresing.part_keep")
+    check("Keep this part… opens its window with a name in it", d.name.startswith("Pipe along a line"), d.name)
+    d.name = "Unsere Leitung Ø 114"
+    return 1.0
+
+
+@step
+def s_keep():
+    grab("11b_keep.png")
+    with override():
+        mod("blender.form_window").press_ok("fresing.part_keep", bpy.context)
+    return 1.0
+
+
+@step
+def s_kept():
+    files = [os.path.join(d, f) for d, _s, fs in os.walk(S["lib"]) for f in fs]
+    check("Keep this part… makes its file", len(files) == 1 and files[0].endswith("Unsere Leitung Ø 114.frpart"), str(files))
+    S["own"] = files[0]
+    with override():
+        why = O().start_key(mod("blender.ops_parts_own").key_of(files[0]))
+    log("own part:", why or "on the mouse")
+    return 1.0
+
+
+@step
+def s_own():
+    if ui_wait.more("the own part on the mouse", lambda: hand() is not None and hand().own is not None):
+        return "again"
+    move(px((-3.0, -3.4, 0.0)))
+    return 0.5
+
+
+@step
+def s_own_click():
+    grab("12_own.png")
+    tap()
+    return 1.0
+
+
+@step
+def s_own_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
+    r = last()
+    check("the kept part put down as it was kept", r is not None and P()._name(r).startswith("Unsere Leitung") and len(P().settings(r)["points"]) == 4,
+          str(r and P()._name(r)))
+    S["step"] = os.path.join(OUT, "own.step")
+    if os.path.exists(S["step"]):
+        os.remove(S["step"])
+    with override():
+        bpy.ops.fresing.part_step("EXEC_DEFAULT", filepath=S["step"], in_place=True)
+    check("Save as STEP… runs beside the app", mod("blender.ops_parts_own").STATE["task"] is not None)
+    return 0.6
+
+
+@step
+def s_step_written():
+    if ui_wait.more("the STEP file", lambda: mod("blender.ops_parts_own").STATE["task"] is None):
+        return "again"
+    check("… and the file is there", os.path.isfile(S["step"]) and os.path.getsize(S["step"]) > 10000)
+    grab("13_step.png")
+    ready()
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Client view")
     return 1.0

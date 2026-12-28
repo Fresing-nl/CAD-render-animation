@@ -316,6 +316,8 @@ def test_a_try_or_a_built_film_in_the_way(crane):
     call(ses, "build_animation", animation="Out")
     assert animation.has_keys(crane)
     assert "is built and holds the model" in helper.call(ses, "set_joint", {"joint": "Trolley", "value": 100})["refused"]
+    out = call(ses, "hide_parts", parts=["BASE"])                    # task 0835k: the card says what Stop does
+    assert any("Stop shows the hidden parts again" in x for x in ses.call("card_state", {"card": out["card"]})["app_notes"])
     out = call(ses, "add_parts_to_joint", joint="Trolley", parts=["COVER"])
     assert not animation.has_keys(crane)
     assert any("Build it again" in x for x in ses.call("card_state", {"card": out["card"]})["app_notes"])

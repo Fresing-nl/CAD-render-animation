@@ -9,6 +9,7 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 - One module = one file, or a few alike in one file, with a line `MODULE = …` or `MODULES = (…)`. It is **found by its name**; no list to edit. Files that start with `_` are not looked at.
 - A module says three things: **how much room it takes, what it needs, how it is drawn**. Places, wheelbase, weights, refusals and what gives way are worked out for it (`truck_space.py`).
 - It draws itself **in its own coordinates**, from what it asked for and nothing else. Equal values = one mesh, shared by every truck.
+- A body's `hangs` = metres at its rear end where it hangs down beside the frame (a refuse body's hopper 1.45; 0883i): the last axle then stands that much further forward, and nothing hangs on the frame's sides there.
 - No module names another. When two do not go together, say so with tags (`needs`, `gives`).
 
 | Folder in `core/vehicles/` | What | Class | Whose |
@@ -45,12 +46,12 @@ What is still over the limit is thinned by itself; planned thinning looks better
 
 `make(v) -> kit.Model`. `v` holds the module's own choices and the facts it lists in `asks`; asking for anything else is an error, on purpose.
 Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`, `half`, `deep` (a cab's mount, for what stands on it); since 0883e `lead`, `first`, `partner`, `lifts`, `pusher`, `guards`, `hubs`, `motor` …
-**Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: one line in `FACTS` and one in `Layout.facts`, agreed with whoever has 0883a's files.
+**Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: a line `FACTS = {"name": Fact("what it is", lambda lay: …, example)}` in your own file or in `bodies/facts.py` (task 0915; `VEHICLE-API.md` section 7).
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
 
-- **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`; k uses it).
-- **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates.
+- **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`), 3 = a crane (set for you). All about paint, letters and contour tape: `PAINT-API.md`.
+- **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates. `how`: `"z"` upright hinge, `"y"` across (+ lifts what lies ahead), `"x"` along (+ lifts what lies left; 0883h), `"slide"`.
 - **Lamps:** `core/lamps.py` kinds and names; left ones end in `.L`. Two modules may use the same name: a second one gets a number.
   Behind a 2.55 m wide body the outer edge of the low beam and of the roof marker lamps stands at |y| ≥ 0.875 (R48: at most 400 mm from the vehicle's side), also on a narrow cab.
 - **`boxes`** = (size, middle) of the far shape's boxes. **`logo`** = where a sticker may go.
@@ -177,6 +178,7 @@ MODULE = Thing("tank_example", "Fuel tank", tank, where="side", room=room, mass=
 ## A body
 
 Own zero: its front wall x = 0 (it reaches back to −`v.length`), the frame's upper edge z = 0. Its own subframe is part of it.
+Since 0883g a `Body` may also say: `floor` (its loading floor above the frame; a tail lift comes up to it) · `bearing(v)` (that floor as data, read by `Layout.floors()`) · `check(v, layout)` = `(("why not, one sentence", ("choice that gives way", …)), …)` · `usual` as a function of its own choices · `kit.Door(…, "x", …)` = swings up about a hinge along the vehicle.
 
 ```python
 # bodies/box_smooth.py
@@ -202,6 +204,9 @@ MODULE = Body("box_smooth", "Box, smooth", make, weight=3, length=(3.6, 9.6, .05
 
 - `length` = least, most, step, usual; `None` = a fifth wheel. The user's choice is `body_length`; wheelbase and frame follow it.
 - `v.length` is always the whole length it is drawn at; `v.bed` (asked) the same for `mass` and `least`. `least(v)` = tonnes it must be able to carry to make sense: more axles are asked for when they are not left.
+- (0883h) `standing(v)` = True when it is drawn at work (tipped, ramps down): the law's sizes then do not count. `reach(v)` = metres it reaches behind its length. `floor(v)` = `Floor(z, front, rear, width, strong, each, lash)`: where a load stands – height, free area, the strongest places and the tonnes each carries, the lashing rings; on the truck `layout.floor()` gives it in the truck's coordinates (`None` = nothing to stand on).
+- (0883h) The state a body has on the road is called `rest`, `closed`, `up` or `folded`, a state at work has a name no other body uses: a choice with the same id goes along when the body is changed.
+- (0883h) One piece, or works over the rear: `needs=ONE_PIECE` / `OVER_THE_REAR` from `bodies/_open.py`. That file and `bodies/_loads.py` have the parts bodies share: bed, sides, posts, rams, rings, props, and loads (heaps, pallets, drums, logs, pipes, beams).
 - `conditioned=True`: may be 2.60 m wide. `usual`: things every truck with it has.
 
 ## A crane
@@ -229,6 +234,8 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 
 `crane_at` says where: behind the cab, in the middle (the bed is split in two), at the rear. `v.pose` changes `high` and `width` too when it does so in reality.
 **In its `room` the crane has the truck to itself, the frame's sides too** (support legs); a wheel may be there: folded legs end above z = 0.
+**There is one (0883j):** `cranes/loader.py`, every choice in it. The fact `crane_at` tells a crane which way the bed lies. For the page (g, m): `blender/vehicle_crane.py`
+has the button `fresing.vehicle_working_crane` ("Make it a working crane"), `spec(root)` = is this a truck with such a crane, `why_not(root)` and `WORDS`, the two sentences that say which crane it is.
 
 **Body and cab:** nothing of a body stands before its front wall (x = 0) lower than the cab's roof. A canopy over the cab asks for `cab_roof` and `frame_z` and is drawn only when it clears it.
 

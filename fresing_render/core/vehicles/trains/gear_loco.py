@@ -26,7 +26,7 @@ def _wheelset(v):
     n = v.pick(56, 26, 12)
     if not v.near:
         prof = [(0, .135), (r, .135), (r + .024, .0), (0, .0)]
-        s.both(M._revolved("WHEEL", "rust", [(a, back + b) for a, b in prof[::-1]], n, 40))
+        s.both(M._revolved("WHEEL", "wheelrust", [(a, back + b) for a, b in prof[::-1]], n, 40))
         return s.ready()
     if v.close:
         inner = [(hub, -.02), (hub + .03, .040), (r - .105 * k, .030), (r - .066 * k, 0), (r + .010, 0)]
@@ -36,7 +36,7 @@ def _wheelset(v):
         inner = [(.085, 0), (hub + .02, .0), (hub + .03, .04), (r - .10 * k, .03), (r - .07 * k, 0), (r + .012, 0)]
         flange = [(r + .012, 0), (r + .028, .012), (r + .002, .040), (r - .008, .135)]
         outer = [(r - .008, .135), (r - .066 * k, .135), (r - .08 * k, .075), (hub + .03, .092), (hub, .140), (.085, .140)]
-    rim = "wheelpaint" if big else "rust"
+    rim = "wheelpaint" if big else "wheelrust"
     for name, mat, prof in (("WHEEL", rim, inner), ("WHEEL TREAD", "tread", flange), ("WHEEL", rim, outer)):
         s.both(M._revolved(name, mat, [(a, back + b) for a, b in prof], n, 34))
     if big:                                                     # the brake disc bolted on: a ring in the wheel's hollow

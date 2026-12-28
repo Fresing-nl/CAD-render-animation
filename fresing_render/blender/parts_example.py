@@ -3,6 +3,9 @@ typed sizes and clicks as the mouse gives. The tour's set "parts", the PC check'
 from __future__ import annotations
 
 import math
+import os
+import tempfile
+import time
 
 import bpy
 from mathutils import Matrix, Vector
@@ -88,3 +91,25 @@ def faults(scene) -> list:
     if len(parts.turns(scene, got["gears"])) != 2:
         out.append("the gears do not turn")
     return out
+
+
+def keep_and_write(scene, folder: str = "") -> str:
+    """The beam kept and the beam and the wheel written as STEP, in ``folder`` or one that is gone afterwards – never in the user's own;
+    RuntimeError in words when something is not as it should be, else a line for the tour."""
+    from . import ops_parts_own as OWN
+    if not folder:
+        with tempfile.TemporaryDirectory(prefix="fresing_parts_", ignore_cleanup_errors=True) as tmp:
+            return keep_and_write(scene, tmp)
+    got = {parts.data(r)["kind"]: r for r in parts.roots(scene)}
+    p, _lost = OWN.kept_of(scene, got["beam"], "Own beam")
+    path = os.path.join(folder, "Own beam" + OWN.PF.EXT)
+    OWN.PF.write(p, path, "")
+    if OWN.load(path).settings() != parts.settings(got["beam"]):
+        raise RuntimeError("the kept beam has another size than the beam")
+    step = os.path.join(folder, "Beam and wheel.step")
+    t = OWN.StepTask(OWN.job_of([got["beam"], got["wheel"]], True, "Beam and wheel"), step)
+    while not t.poll():
+        time.sleep(0.05)
+    if t.error or not os.path.isfile(step):
+        raise RuntimeError(f"no STEP file: {t.error}")
+    return f"a kept part of {os.path.getsize(path)} bytes; {t.result['bodies']} solids in a STEP file of {os.path.getsize(step) // 1000} kB"
