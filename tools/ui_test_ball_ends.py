@@ -193,6 +193,7 @@ def start(idname):
 
 
 STEPS = []
+ROW = ["L1"]                    # the level the user picks with, before this test
 
 
 def step(fn):
@@ -222,6 +223,7 @@ def s_wait():
     if sc.fresing.model_count == 0:
         return "wait"
     mod("blender.workspaces").use_all(sc)
+    ROW[0] = mod("blender.pick").row_id()
     mod("blender.pick").set_row("PART", create=True)            # a selected part is that part, not its assembly
     mod("blender.ball_pick").set_up_test_model(sc)
     C = mod("blender.cylinders")
@@ -380,6 +382,7 @@ def s_finish():
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
+    mod("blender.pick").set_row(ROW[0], create=True)     # kept per user: the next test in the job picks by it
     bpy.ops.wm.quit_blender()
     return None
 

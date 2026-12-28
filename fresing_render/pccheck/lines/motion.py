@@ -2496,7 +2496,7 @@ def motion_exploded_views(ctx):
     import numpy as np
     from mathutils import Vector
 
-    from ...blender import cameras, render, xviews
+    from ...blender import cameras, pick, render, xviews
     scene = ctx.fresh(CRANE_A)
 
     def places():
@@ -2521,7 +2521,13 @@ def motion_exploded_views(ctx):
     bpy.ops.fresing.xv_explode()
     _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
     wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
-    xviews.clicked(scene, wheel)
+    old = pick.row_id()                      # the user's own level (the row Pick: Part · Sub · 1 …) may be another
+    try:
+        pick.set_row("L1", create=True)
+        pick.forget()
+        xviews.clicked(scene, wheel)
+    finally:
+        pick.set_row(old, create=True)
     st = xviews.state()
     _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
     at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
