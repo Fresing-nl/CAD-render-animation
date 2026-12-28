@@ -739,6 +739,20 @@ def sea_of(scene):
     return next((o for o in S._objects(scene) if o.get(S.TAG) == "sea"), None)
 
 
+def place(scene) -> tuple:
+    """Where the sea's own (0, 0) lies in the world (x, y): under the machine's middle. The shore's maps, their pictures and
+    the drawn waves all count from there (``shore_maps.Job``); the ground counts from the world's. From the parent chain:
+    a sea made a moment ago has no world matrix yet."""
+    from . import surroundings as S
+    ob, root = sea_of(scene), S.root_object()
+    if ob is None:
+        return 0.0, 0.0
+    m = ob.matrix_basis
+    if ob.parent is not None and ob.parent == root:
+        m = root.matrix_basis @ ob.matrix_parent_inverse @ m
+    return round(float(m.translation.x), 4), round(float(m.translation.y), 4)
+
+
 def framed(scene) -> bool:
     """Is everything there that ``put_on`` writes into?"""
     ob = sea_of(scene)

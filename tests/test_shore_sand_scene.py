@@ -67,7 +67,7 @@ class Numbers(Num):
     def __init__(self, v, x, y, t, drain, tops, order):
         super().__init__({})
         self.v, self.p = v, (x, y)
-        self.values = [t, 0.8]
+        self.values = [t, 0.8, 3.0, -2.0]                # the time, the swash's frequency, the sea's own place
         self.gin = {"Drain": drain, "Tops": tops, "Order": order}
         self.out = _Node()
 
@@ -106,7 +106,7 @@ def test_the_nodes_are_the_formulas(monkeypatch, kind):
     v = np.stack([rng.uniform(-3, 3, n), np.cos(ph), np.sin(ph), np.where(rng.random(n) < 0.3, 1.4, 1.0)], -1)
     x, y, order = rng.uniform(-50, 50, n), rng.uniform(-50, 50, n), rng.random(n)
     k = WS.of(kind)
-    nodes = Numbers(v, x, y, 12.7, k.drain, k.tops, order)
+    nodes = Numbers(v, x + 3.0, y - 2.0, 12.7, k.drain, k.tops, order)
     monkeypatch.setattr(surroundings, "_NB", lambda _nt: nodes)
     monkeypatch.setattr(shore.N, "_op", lambda s, op, p, q: shore.N(s.b, s.b.math(op, *(
         w.s if isinstance(w, shore.N) else float(w) for w in (p, q)))))
@@ -125,7 +125,7 @@ def test_the_beach_carries_its_numbers(scene):
     here = v[..., 3] > 0
     assert here.any() and not here.all()
     a = U.Arrays(info["atlas"])
-    setup, half, _c, _s = a.tile(info["atlas"].groups + 2, X, Y)
+    setup, half, _c, _s = a.tile(info["atlas"].groups + 2, X - info["at"][0], Y - info["at"][1])
     level = info["maps"].level
     at = here & (np.abs(v[..., 0]) < 2.0)
     assert np.abs(t.h - level - setup - half * v[..., 0])[at].max() < 1e-3

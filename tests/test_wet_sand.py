@@ -45,6 +45,35 @@ def test_the_time_since_the_water_left_is_the_waters_own():
             assert np.abs(since - (i * dt - last)).max() < 0.05
 
 
+class Gusty(U.Arrays):
+    """The reference with waves that are not alike: smooth made-up noise, as quick as the picture's."""
+    @staticmethod
+    def noise(x, y, z, w, scale, _detail=2.0):
+        p, q, r = x * scale, y * scale, np.asarray(z, float) + 5.1 * w
+        return 0.45 * (np.sin(5.0 * p + 4.1 * r + 0.3) + np.sin(4.3 * q - 5.3 * r + 1.9)) * np.cos(2.7 * r + p - q)
+
+
+def test_the_sand_never_shines_before_the_water_came():
+    """The clip of 28 Dec 2026: the shine crept up the beach ahead of the foam (it asked for the swash of now)."""
+    F = Gusty(None)
+    X, B = np.meshgrid(np.linspace(0.0, 120.0, 25), np.linspace(-0.3, 1.8, 141))
+    one, dt, turn = np.ones_like(X), 1.0 / 24.0, 2 * math.pi / OMEGA
+    last, early, late = np.full(X.shape, -1e9), 0, 1.0
+    for i in range(int(6 * turn / dt)):
+        t = i * dt
+        g, tongue = U.gusts(F, X, 0.0 * X, t)
+        last[B <= level(t) * g + tongue] = t                       # the water itself, as ``surf.drawn`` has it
+        if t < 2 * turn or i % 3:
+            continue
+        film = WS.wet(F, (B, math.cos(0.7) * one, math.sin(0.7) * one, one), X, 0.0 * X, t, OMEGA)[1]
+        early = max(early, float(film[t - last > 1.6 * turn].max(initial=0.0)))
+        fresh = (t - last < 0.3) & np.roll(t - last < 0.3, -12, 0)     # just left, and not at the very top of the wave
+        fresh[-12:] = False
+        late = min(late, float(film[fresh].min(initial=1.0)))
+    assert early < 0.06, f"shines {early:.2f} where no water was"
+    assert late > 0.6, f"only {late:.2f} right behind the water"
+
+
 def test_film_right_behind_the_water_gone_before_the_next_wave():
     b = np.array([0.5])
     ts = np.arange(0.0, 2 * math.pi / OMEGA, 0.05)

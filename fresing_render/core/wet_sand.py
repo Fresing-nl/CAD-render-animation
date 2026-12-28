@@ -23,13 +23,14 @@ import numpy as np
 
 from . import surf as U
 
-VERSION = 1              # raise it when the shader has to be made again
+VERSION = 2              # raise it when the shader has to be made again
 ATTR = "fr_sw"           # on the terrain's tiles: ``values``
 HIGH = 6.0               # half swashes: further from the set-up nothing changes any more
 REACH = 1.15             # half swashes: the ground is dark up to about here (an even wave reaches 1, a strong one 1.65) …
 DRIES = 0.55             # … and dry this much higher
 FULL = -0.35             # below this the ground never drains between two waves: it keeps a film
 SOAKED = 0.55            # … of this strength
+TURNS = 0.5              # rad: the swash turns at most this long before or after its crest
 
 
 @dataclass(frozen=True)
@@ -80,23 +81,47 @@ def values(atlas: U.Atlas, x, y, high, other=0.0) -> np.ndarray:
 
 def wet(F, v, x, y, t, omega: float, drain=2.6, tops=0.0, order=0.5) -> tuple:
     """(damp, film, since) at the time ``t``: 0 … 1, 0 … 1, and the seconds since the water was here. ``v`` = the four of
-    ``values``; ``order`` = how high the spot stands in the ground's own relief, 0 … 1 (``tops``: ``Kind``)."""
+    ``values``; ``order`` = how high the spot stands in the ground's own relief, 0 … 1 (``tops``: ``Kind``).
+
+    No two waves run up alike (``surf.gusts``), so the film asks how far the **last** wave came, at the moment it stood
+    highest, and the one before it – never how strong the waves are now: then the shine crept up the beach ahead of the
+    water (the clip's review, 28 Dec 2026)."""
     b, c, s, _on = v
-    gust, tongue = U.gusts(F, x, y, t)
-    u = (b - tongue) / gust                               # the water is here while sin(phase - omega t) >= u
-    held = F.most(F.least(u, 1.0), -1.0)
-    leaves = F.atan2(held, F.sqrt(F.most(1.0 - held * held, 0.0)))         # … it goes when the angle is down to this
     turn = 2.0 * math.pi
-    since = F.mod(leaves - F.atan2(s, c) + omega * t, turn)
-    under = F.smooth(since, turn - math.pi + 2.0 * leaves - 0.02, turn - math.pi + 2.0 * leaves)    # 1 = the water is back
-    since = since * (1.0 - under) / omega
+    # the last crest at the top of the beach: ``past`` s ago (a little under 0: it is almost there)
+    past = (F.mod(omega * t - F.atan2(s, c) + 0.5 * math.pi + TURNS, turn) - TURNS) * (1.0 / omega)
+    ago = F.most(past, 0.0)
+    gust, tongue = U.gusts(F, x, y, t)
+    level = F.cos(omega * past) * gust + tongue           # the water's edge now, as ``surf.drawn`` has it
+    under = F.smooth(level - b, 0.0, 0.02)                # 1 = the water is here
+    g1, t1 = U.gusts(F, x, y, t - ago)
+
+    def angle(u):                                         # how long after the crest the water stays, as an angle
+        u = F.most(F.least(u, 1.0), -1.0)
+        return F.atan2(F.sqrt(F.most(1.0 - u * u, 0.0)), u)
+    # when it left: the swash's strength at that moment, not at the crest
+    d = F.least(F.most(angle((b - t1) / g1) * (1.0 / omega), 0.4), ago)
+    g2, t2 = U.gusts(F, x, y, t - ago + d)
+    since = F.most(past - angle((b - t2) / g2) * (1.0 / omega), 0.0)
+    # how high it came: while the swash grew or fell it stood highest a moment after or before the crest
+    rise = ((g2 + t2) - (g1 + t1)) / F.most(d, 0.05)
+    most = TURNS / omega
+    off = F.most(F.least(F.least(rise / (g1 * (omega * omega)), most), ago), -1.0 * most)
+    top = F.cos(omega * F.least(past, 0.0)) * g1 + t1 + rise * off - g1 * (0.5 * omega * omega) * off * off
+    # the wave before
+    g0, t0 = U.gusts(F, x, y, t - past - turn / omega)
+    before = past + (turn - angle((b - t0) / g0)) * (1.0 / omega)
     lift = (order - 0.5) * tops
-    # fine edges: the film breaks up where the wave turned, the damp ground dries in patches
+    # fine edges: the film breaks up where the wave turned (never above it), the damp ground dries in patches
     fray = F.noise(x, y, 0.0, 3.0, 0.9, 3.0)
-    reach = 1.0 - F.smooth(u + fray * 0.06, 0.93, 1.03)
-    film = F.exp(-1.0 * since / drain) * reach
+    ragged = (F.most(F.least(fray, 1.0), -1.0) + 1.0) * 0.03
+
+    def reach(high):
+        return F.smooth(high - b - ragged, 0.0, 0.06)
+    film = F.most(F.exp(-1.0 * since / drain) * reach(top), F.exp(-1.0 * before / drain) * reach(g0 + t0))
     low = 1.0 - F.smooth(b + fray * 0.12, FULL - 0.5, FULL)
-    film = F.most(film, low * SOAKED)
+    film = F.most(F.most(film, under), low * SOAKED)
     old = b + lift + fray * 0.16 + F.noise(x, y, 0.0, 11.0, 0.13, 2.0) * 0.22        # where the strong waves of before came
     damp = 1.0 - F.smooth(old, REACH, REACH + DRIES)
-    return F.most(damp, film), film, since
+    came = F.smooth(top - b, 0.0, 0.001)
+    return F.most(damp, film), film, (before + (since - before) * came) * (1.0 - F.smooth(level - b, -0.0005, 0.0005))

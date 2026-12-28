@@ -415,7 +415,8 @@ def write_shore(scene, me=None, c=None) -> None:
         co = np.empty(len(me.vertices) * 3, np.float32)
         me.attributes["position"].data.foreach_get("vector", co)
         x, y, z = co[0::3], co[1::3], co[2::3]
-        a = shore_sand.WS.values(info["atlas"], x, y, z - info["maps"].level, c.wet_at(x, y, z) if c is not None else 0.0)
+        a = shore_sand.WS.values(info["atlas"], x - info["at"][0], y - info["at"][1], z - info["maps"].level,
+                                  c.wet_at(x, y, z) if c is not None else 0.0)
     if a is None or not a.any():
         at = me.attributes.get(shore_sand.ATTR)
         if at is None:

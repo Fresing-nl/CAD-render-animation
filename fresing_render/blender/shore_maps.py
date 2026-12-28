@@ -68,19 +68,32 @@ def _signature(scene):
     if t is None:
         return "", None, None, 0.0, None
     spec, level = MW._sea_spec(scene), float(sh.level)
-    return (id(t), t.version, round(level, 4), repr(spec)), t, sh, level, spec
+    return (id(t), t.version, round(level, 4), repr(spec), shore.place(scene)), t, sh, level, spec
 
 
 # ---------------------------------------------------------------------------------------------------- the work
 
+def moved(t, at):
+    """A copy of the terrain ``t`` with its places counted from ``at`` (x, y): the ground as the sea sees it."""
+    class Moved(type(t)):
+        origin = property(lambda self: (t0[0] - at[0], t0[1] - at[1]))
+    t0 = t.origin
+    out = copy.copy(t)
+    out.h = t.h.copy()                              # (the user goes on brushing)
+    out.__class__ = Moved
+    return out
+
+
 class Job:
     """The maps for one signature, made in a thread. ``result``: ``shore.write``'s, or None (no coast, stopped)."""
 
-    def __init__(self, sig, t, sh, level: float, spec, folder: str, old=None, beyond=None):
+    def __init__(self, sig, t, sh, level: float, spec, folder: str, old=None, beyond=None,
+                 place=(0.0, 0.0)):
         self.sig, self.sh, self.level, self.spec, self.folder, self.old = sig, sh, level, spec, folder, old
-        self.beyond = beyond                        # heights of a coast that goes on past the terrain
-        self.t = copy.copy(t)
-        self.t.h = t.h.copy()                       # (the user goes on brushing)
+        self.place = place                          # the sea's own (0, 0): the maps count from there
+        # heights of a coast that goes on past the terrain
+        self.beyond = None if beyond is None else lambda x, y: beyond(x + place[0], y + place[1])
+        self.t = moved(t, place)
         self.done, self.result, self.error, self._stop = 0.0, None, "", False
         self.ended, self.at = False, time.monotonic()
         self.working = False                        # the waves are really other ones (a hill inland changes nothing)
@@ -125,6 +138,7 @@ class Job:
         elif os.path.isfile(path):
             os.utime(path)
         got = shore.write(m, self.t, self.level, self.folder, self.beyond)
+        got["at"] = self.place
         tidy(self.folder, name)
         return got
 
@@ -158,7 +172,8 @@ def tidy(folder: str, keep: str = "", n: int = KEEP) -> int:
 def _job(scene, sig, t, sh, level, spec) -> Job:
     old = shore.INFO.get(scene.name)
     from . import maker_coast
-    return Job(sig, t, sh, level, spec, shore.cache_dir(), old["maps"] if old else None, maker_coast.goes_on(scene))
+    return Job(sig, t, sh, level, spec, shore.cache_dir(), old["maps"] if old else None, maker_coast.goes_on(scene),
+               sig[-1])
 
 
 # ---------------------------------------------------------------------------------------------------- putting them on

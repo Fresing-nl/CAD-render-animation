@@ -97,7 +97,8 @@ def check(scene) -> str:
         if t.shares[kinds.index(kind)][up, i][np.abs(Y[up, i] - y) < 12.0].mean() < 0.8:
             raise RuntimeError(f"there is no {kind} where it was painted")
         four = [v[up, i, n] for n in range(4)]
-        damp, film, _s = zip(*[WS.wet(F, four, X[up, i], Y[up, i], q, om, k.drain, k.tops) for q in np.arange(0.0, 24.0, 0.5)])
+        damp, film, _s = zip(*[WS.wet(F, four, X[up, i] - info["at"][0], Y[up, i] - info["at"][1], q, om, k.drain, k.tops)
+                              for q in np.arange(0.0, 24.0, 0.5)])
         damp, film = np.array(damp), np.array(film)
         h = t.h[up, i] - c.world()
         wet, dry = damp.min(0) > 0.9, (damp.max(0) < 0.05) & (h > 0.0)

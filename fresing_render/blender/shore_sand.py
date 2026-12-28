@@ -26,6 +26,7 @@ SOCKETS = {"wet": ((("Drain", "Float"), ("Tops", "Float"), ("Order", "Float")),
            "near": ((), (("Near", "Float"),))}
 NEAR_AT = WS.REACH + WS.DRIES + 0.6           # half swashes: up to here the ground is drawn as near ground (it shines)
 OMEGA = "fr_omega"                 # the node with the swash's frequency
+AT = ("fr_at_x", "fr_at_y")
 TIME = "fr_time"                   # … and the time (``surroundings._drive_time``)
 STATS = {"tiles": 0}               # what the last ``write`` wrote (tests)
 
@@ -66,13 +67,16 @@ def _wet_nodes(nt) -> None:
     pos = b.sep(b.new("ShaderNodeNewGeometry").outputs["Position"])
     time, omega = b.new("ShaderNodeValue"), b.new("ShaderNodeValue")
     time.name, omega.name = TIME, OMEGA
+    x0, y0 = b.new("ShaderNodeValue"), b.new("ShaderNodeValue")      # the waves count from the sea's own (0, 0)
+    x0.name, y0.name = AT
 
     def n(v):
         return shore.N(b, v)
     F = shore.Nodes(b, None, None)
     here = b.ramp(at["Alpha"], 0.0, 1.0)
     also = b.ramp(at["Alpha"], 1.0, 2.0)
-    damp, film, _since = WS.wet(F, [n(c.outputs[i]) for i in range(3)] + [n(here)], n(pos["X"]), n(pos["Y"]),
+    damp, film, _since = WS.wet(F, [n(c.outputs[i]) for i in range(3)] + [n(here)], n(b.math("SUBTRACT", pos["X"], x0.outputs[0])),
+                                n(b.math("SUBTRACT", pos["Y"], y0.outputs[0])),
                                 n(time.outputs[0]), n(omega.outputs[0]), n(gin["Drain"]), n(gin["Tops"]), n(gin["Order"]))
     b.put(gout.inputs["Here"], here)
     b.put(gout.inputs["Damp"], F.most(damp, n(also)).s)
@@ -89,7 +93,7 @@ def _near_nodes(nt) -> None:
     b.put(gout.inputs["Near"], b.math("MULTIPLY", b.math("LESS_THAN", c.outputs[0], NEAR_AT), at["Alpha"]))
 
 
-def fill(scene, omega: float, moving: bool) -> None:
+def fill(scene, omega: float, moving: bool, at=(0.0, 0.0)) -> None:
     """The two groups with their nodes and the sea's numbers (nothing where the terrain's material has none yet)."""
     from . import surroundings as S
     for ng in _have():
@@ -98,9 +102,10 @@ def fill(scene, omega: float, moving: bool) -> None:
             (_wet_nodes if ng[TREE] == "wet" else _near_nodes)(ng)
             ng["fr_v"] = WS.VERSION
         if ng[TREE] == "wet":
-            out = ng.nodes[OMEGA].outputs[0]
-            if abs(out.default_value - omega) > 1e-6:
-                out.default_value = omega
+            for name, v in ((OMEGA, omega), (AT[0], at[0]), (AT[1], at[1])):
+                out = ng.nodes[name].outputs[0]
+                if abs(out.default_value - v) > 1e-6:
+                    out.default_value = v
             S._drive_time(types.SimpleNamespace(node_tree=ng), scene, moving)
 
 
@@ -136,7 +141,7 @@ def values(scene, t, info) -> np.ndarray:
     """``core/wet_sand.values`` at every point of the terrain."""
     X, Y = t.grid(t.whole())
     also = _also(scene, t)
-    v = WS.values(info["atlas"], X, Y, np.asarray(t.h, float) - info["maps"].level, 0.0 if also is None else also)
+    v = WS.values(info["atlas"], X - info["at"][0], Y - info["at"][1], np.asarray(t.h, float) - info["maps"].level, 0.0 if also is None else also)
     from . import maker_water as MW
     sh = MW.shore(scene, t)
     if sh is not None:
@@ -160,7 +165,7 @@ def write(scene, t=None) -> int:
     if info is None and not any(ob.data.attributes.get(ATTR) is not None for ob in have.values() if MT._full(ob)):
         return 0
     if info is not None:                           # (the material may have been made just now)
-        fill(scene, float(info["atlas"].omega), bool(scene.fresing.sea_moving))
+        fill(scene, float(info["atlas"].omega), bool(scene.fresing.sea_moving), info["at"])
     kept = _KEPT.setdefault(tc.as_pointer(), {})
     v = values(scene, t, info) if info is not None else None
     n = 0
