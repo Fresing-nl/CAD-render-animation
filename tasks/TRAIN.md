@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0859j · task/0859j-parts-guide-lesson · 6f46e88988f1c19f5bee94683461bd231ffc021c · run 52383888978 · queued 28 Dec 22:39
 
 ## Left the train
 
