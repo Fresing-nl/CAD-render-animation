@@ -157,13 +157,13 @@ def draw_page(op, context) -> None:
     left, right = split.column(), split.column()
     icon = VP.icon_id(sp, live=True)
     if icon:
-        S_["last"] = icon
-    if S_["last"]:
+        S_["last"], S_["of"] = icon, sp["design"]
+    if S_["last"] and S_.get("of") == sp["design"]:                      # (another design's picture beside this one's name would mislead)
         left.template_icon(icon_value=S_["last"], scale=9.5)
     else:
         c = left.column()
         c.scale_y = 9.5
-        c.label(text="Drawing…", icon="IMAGE_DATA")
+        c.label(text="No picture" if VP.failed(sp) else "First time: drawing…", icon="IMAGE_DATA")
     chars = max(22, int(width * .40 / 7.0))
     for t in (textwrap.wrap(SP.title(sp), chars) + ["", ""])[:2]:
         left.label(text=t)

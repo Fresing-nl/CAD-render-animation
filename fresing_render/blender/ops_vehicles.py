@@ -252,23 +252,22 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
 
 
 def _changed(op, context, jobs, words) -> set:
-    names = [(r.name, sp) for r, sp in jobs]
-    return vehicle_ahead.when_ready(op, context, [sp for _n, sp in names], lambda o, c: _change_now(o, c, names, words), plural(len(names), "vehicle"))
+    names = [(r.name, sp) for r, sp in jobs]                              # (time may go by before ``now``)
 
+    def now(op, context) -> set:
+        jobs = [(r, sp) for r, sp in ((context.scene.objects.get(n), sp) for n, sp in names) if r is not None and B.is_vehicle(r)]
+        with wait_cursor(context):
+            n, more = S.change_all(context.scene, jobs)
+        said = words + more
+        if not n:
+            op.report({"ERROR"}, said[0] if said else "Nothing changed")
+            return {"CANCELLED"}
+        from .ops_panels import undo_step
+        undo_step("Change vehicle")
+        op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))
+        return {"FINISHED"}
 
-def _change_now(op, context, names, words) -> set:
-    """``names`` = [(a vehicle's name, its new spec)]: time may have gone by since the button."""
-    jobs = [(r, sp) for r, sp in ((context.scene.objects.get(n), sp) for n, sp in names) if r is not None and B.is_vehicle(r)]
-    with wait_cursor(context):
-        n, more = S.change_all(context.scene, jobs)
-    words = words + more
-    if not n:
-        op.report({"ERROR"}, words[0] if words else "Nothing changed")
-        return {"CANCELLED"}
-    from .ops_panels import undo_step
-    undo_step("Change vehicle")
-    op.report({"WARNING"} if words else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {words[0]}" if words else ""))
-    return {"FINISHED"}
+    return vehicle_ahead.when_ready(op, context, [sp for _n, sp in names], now, plural(len(names), "vehicle"))
 
 
 class FRESING_OT_veh_pick(_Page, bpy.types.Operator):
@@ -706,29 +705,30 @@ def put_many(op, context, a: dict, sid: str = "", shuffle: bool = False) -> set:
         op.report({"ERROR"}, str(exc))
         return {"CANCELLED"}
     specs = [p.spec for p in planned["puts"]]
-    now = not vehicle_ahead.ahead.missing(specs, vehicle_ahead.folder())
-    return vehicle_ahead.when_ready(op, context, specs, lambda o, c: _put_now(o, c, a, sid, shuffle, planned if now else None), plural(len(specs), "vehicle"))
+    if vehicle_ahead.ahead.missing(specs, vehicle_ahead.folder()):
+        planned = None                                                   # (time goes by while they are made: it is worked out again)
 
+    def now(op, context) -> set:
+        if sid and S.wishes(context.scene, sid) is None:                       # (undone or removed while its shapes were made)
+            return {"CANCELLED"}
+        wm = context.window_manager
+        t0 = time.perf_counter()
+        wm.progress_begin(0, 100)
+        try:
+            go = lambda u: wm.progress_update(int(100 * u))                              # noqa: E731
+            _sid, n, words = S.make(context.scene, a, sid, go, planned)
+        except ValueError as exc:
+            op.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        finally:
+            wm.progress_end()
+        from .ops_panels import undo_step
+        undo_step("Shuffle vehicles" if shuffle else "Many vehicles")
+        print(f"Fresing Render: {plural(n, 'vehicle')} in {time.perf_counter() - t0:.1f} s")
+        op.report({"INFO"} if n else {"WARNING"}, f"{plural(n, 'vehicle')}" + "".join(f". {w}" for w in words))
+        return {"FINISHED"}
 
-def _put_now(op, context, a: dict, sid: str, shuffle: bool, planned) -> set:
-    if sid and S.wishes(context.scene, sid) is None:                       # (undone or removed while its shapes were made)
-        return {"CANCELLED"}
-    wm = context.window_manager
-    t0 = time.perf_counter()
-    wm.progress_begin(0, 100)
-    try:
-        go = lambda u: wm.progress_update(int(100 * u))                              # noqa: E731
-        sid, n, words = S.make(context.scene, a, sid, go, planned)
-    except ValueError as exc:
-        op.report({"ERROR"}, str(exc))
-        return {"CANCELLED"}
-    finally:
-        wm.progress_end()
-    from .ops_panels import undo_step
-    undo_step("Shuffle vehicles" if shuffle else "Many vehicles")
-    print(f"Fresing Render: {plural(n, 'vehicle')} in {time.perf_counter() - t0:.1f} s")
-    op.report({"INFO"} if n else {"WARNING"}, f"{plural(n, 'vehicle')}" + "".join(f". {w}" for w in words))
-    return {"FINISHED"}
+    return vehicle_ahead.when_ready(op, context, specs, now, plural(len(specs), "vehicle"))
 
 
 class _Set(_Base):

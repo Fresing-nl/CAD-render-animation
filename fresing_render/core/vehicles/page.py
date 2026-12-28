@@ -57,7 +57,9 @@ def said_of(sp: dict, name: str) -> str:
 
 def scheme_label(sp: dict, s: str) -> str:
     """The name of a paint scheme on this vehicle: a trailer has no cab, there it is the frame."""
-    t = paint.SCHEMES[s][0].partition(",")[0]
+    t, _, more = paint.SCHEMES[s][0].partition(",")
+    if sum(v[0].partition(",")[0] == t for v in paint.SCHEMES.values()) > 1:      # "New body, in primer" and "New body, bare aluminium"
+        t = more.strip().capitalize()
     return t.replace("Cab", "Frame") if s == "cab" and spec.get(sp["kind"]).group == "trailer" else t
 
 

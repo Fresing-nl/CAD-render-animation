@@ -136,3 +136,10 @@ def test_a_picture_shows_the_vehicle_in_its_paint(tmp_path):
     blue = {**red, "paint": {"scheme": "one", "c1": "RAL 5010"}}
     assert picture.key(red) != picture.key(blue) and np.abs(picture.draw(a, blue, 96) - im).max() > .2
     assert bake is not None
+
+
+def test_no_two_paint_buttons_read_the_same():
+    for design in ("van_large", "truck_town", "semi_curtain_long"):
+        sp = PG.sample(V.design(design))
+        names = [PG.scheme_label(sp, n) for n in PG.paint.schemes(sp)]
+        assert len(set(names)) == len(names)

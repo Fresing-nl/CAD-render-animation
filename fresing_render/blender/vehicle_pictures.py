@@ -49,7 +49,8 @@ def make(sp: dict, base: str, shapes: str = "") -> np.ndarray:
     key = SP.shape_key(sp)
     a = S["shapes"].get(key)
     if a is None:
-        vehicle_ahead.ensure([sp], ("light",), shapes, stop=lambda: S["stop"])
+        more = max(0, vehicle_ahead.clash_pool.default_helpers() - 1)     # the next pictures' shapes with it: one per helper
+        vehicle_ahead.ensure([sp, *(j[1] for j in list(S["todo"])[:more])], ("light",), shapes, stop=lambda: S["stop"])
         a = P.shape(sp, shapes)
         S["shapes"][key] = a
         while len(S["shapes"]) > SHAPES:
