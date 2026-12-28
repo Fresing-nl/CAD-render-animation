@@ -125,7 +125,7 @@ merge `main` if any is left, then `--queue`.
 
 # 0888b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** his OK on 0887b's first van is there (25 Dec); starts after 0887b part 2's green run (from its branch; p's glass table is there)
+**Who:** worker · **Model:** Opus · effort High · **Status:** built (29 Dec), `[full run]` running · **Branch:** `claude/nifty-wright-x9ghjh`
 **Area:** `core/vehicles/buses/city.py`, `coach.py`, new `bus_kit.py`, `tasks/0888_page/b/`, `tasks/0888/BUS-WAY.md`; takes the pane, frame and lamp tools of 0887b and 0883b, never a second copy
 **Where it runs:** where pictures can be looked at (as 0887b)
 
@@ -137,6 +137,46 @@ Type **1 (city bus)** first, then type **2 (touring coach)**: together they have
 4. Each at two lengths.
 
 **After the city bus stop once: "WAITING FOR YOU:"** page `tasks/0888_page/b/index.html`: front corner, front, side with doors shut and open, rear corner; close at the screen, a door and a lamp; the grey picture; the glass table with outlines real / ours; two lengths; by day and at dusk with the inside lit; links to the real ones; a tick, a remark, a Copy bar; every table as HTML, checked at 390 px. The coach goes on the same page after his answer.
+
+### Report 0888b (29 Dec 2026)
+
+**What there is now.** The electric city bus (his OK 28 Dec) and the touring coach are drawn as real ones, each at several lengths, with everything he asked for in `tasks/answers/2026-12-28.md`. Page: `tasks/0888_page/b/index.html`
+(coach, and the new choices of the city bus: 40 pictures); the city bus he said OK to stays in `city.html`. How to draw the next types: `tasks/0888/BUS-WAY.md`, `BUS-API.md` (both on `main`). Nothing is on offer in the app yet
+(`offered=False`, as 0888a left it): that is 0888g.
+
+**His wishes, each a choice the vehicle window draws by itself:**
+- **Mirrors:** cameras, on arms, on the side pillars, one of each; on the coach hanging from the roof's edge besides. Housing black or in the bus's colour. None reaches into the glass or an opening door (tested).
+- **More to choose:** typed destination sign with amber, white or green lamps, bus number, bumper, wheel covers, four kinds of doors, sliding panes, roof units with or without covers, bicycle rack, advertising frame. Paint schemes, company
+  names and logo are 0883k's: they now find the free paint on sides made of many pieces.
+- **What opens, 0 – 100 %:** motor cover, flaps along the sill, luggage flaps on arms, covers of batteries and air conditioning, charging lid or filler, front flap, driver's window; behind each there is something: drive, engine, batteries, fuses, suitcases.
+
+**Measured** (4-core web machine, no graphics card)
+
+| What | City bus | Coach |
+| --- | --- | --- |
+| Glass and body against photos | 42 of 43 numbers inside what is allowed | 25 of 26 |
+| Outside | second door 88 mm wider (both doors use one size) | rear edge of the driver's window 110 mm (allowed 50): the bay beside the driver is as wide as the front door |
+| Triangles, 12 m, whole bus: Close-up / Normal / Traffic | 157,000 / 44,000 / 3,100 | 170,000 / 47,000 / 3,400 |
+
+The limits are 300,000 / 60,000 / 6,000; tests hold each piece to its own. Where a photo cannot be read to 30 mm, the table allows more and says so (window joints of the coach: 80 mm). The coach's joints lie 44 – 76 mm forward of the real ones.
+
+**The independent look** (one subagent, did not build it): once at the city bus, once at the coach. On the coach: "at a glance it reads as a coach", and ten giveaways. Worked on: roof edge, height of the rear window, notches at the corners, mirrors, joints of
+the band under the windows, driver's window, roof housing, bumper colour, beads at the rear, lower edge. **It has not seen the result.** Left as they are: the top front corner is a little tight from the side (0.50 m between front and door), the
+gloss of the paint (shared by all vehicles). In the striped sky one spike of 2° shows above the crease at the rear; paint does not show it.
+
+**For the lead**
+- **Thin dark lines in a windscreen:** the invisible cards that carry the glow of the lamps (`blender/lamps.py`, "FR lamp glow") are drawn with the lamps off too, and their edges showed as thin dark dashes in a pane behind them, from straight ahead. My pictures
+  hide them (`tools/van_sheet.py`). I did not look at it in the app or on other vehicles; it may show there: a small task for the lamps.
+- **0888f:** its flaps and mine use the same hinge; whoever lands second settles the two lists (`Opens` in `bus_open.py`).
+- **The coach's rear at Normal** had 7,000 triangles; thinning went round 30 times (21 s) and wore the window's edge down from 2,068 to 33 triangles. With 9,500 (the coach only; the articulated city bus is near its 60,000): 8 s, and the edge keeps about 600.
+- **The full plan stands at 178 jobs, its ceiling** (`layout_too_big`). The bus tests had 153 s recorded and take 720 s; they are recorded now and `test_bus_frame_b.py` is cut in two. The next task with new tests goes over it: `ci_layout.TARGET_MIN` or times recorded from a green run.
+- **Raised limits:** a unique piece may have 160,000 triangles close, a side piece 86 in Traffic, a mirror reaches .39 m.
+- 0910's test of smooth surfaces is not on `main` yet and so has not run on these two.
+- Seats and driver's place are simple: 0888e.
+
+**Runs and model.** The `[full run]` is started twice: `main` got 0.2.708, with changes in the same vehicle code, minutes after the first, which was cancelled. Before it 1,506 tests of buses, vans, trucks and vehicles ran here; two were lists that did not know the new things, both mended.
+**My mistake:** I pushed `BUS-API.md` to `main` with this branch's triangle limits, and a test on `main` compares that table with the code there: `main`'s full runs were red from 28 Dec 22:38 until I put `main`'s numbers back (29 Dec). A note that a test reads goes to `main` only as far as it is true for `main`.
+**Model:** Opus, High: right for the shapes; the page and the choices would have done with Medium. The session grew very long (coach, choices and covers together): next time one type per session.
 
 # 0888c – The look: regional, articulated · 0888d – The look: double-decker, old one
 
