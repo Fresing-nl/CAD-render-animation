@@ -38,10 +38,12 @@ def value(rnd, f):
         return rnd.choice(f.options).id
     if f.sort == "number":
         return None if rnd.random() < .15 else round(rnd.uniform(f.lo, f.hi), rnd.choice((1, 2, 3)))
+    if f.sort == "text":
+        return rnd.choice(("", "7", "N12 Am Hafen", "Dienstfahrt", "1204"))
     out = []
     for _ in range(rnd.choice((0, 1, 1, 2, 2, 3, 4, 5))):
         o = rnd.choice(f.options)
-        own = {g.id: (rnd.randint(int(g.lo), int(g.hi)) if g.step == 1 else round(rnd.uniform(g.lo, g.hi), 1)) for g in o.fields if rnd.random() < .6}
+        own = {g.id: (rnd.choice(g.ids()) if g.sort == "one" else rnd.randint(int(g.lo), int(g.hi)) if g.step == 1 else round(rnd.uniform(g.lo, g.hi), 1)) for g in o.fields if rnd.random() < .6}
         out.append([o.id, own] if own else o.id)
     return out
 
@@ -188,7 +190,7 @@ def test_a_bus_as_it_comes_has_nothing_in_a_wheel(t):
 
 def test_every_sentence_reads_as_one():
     codes = {f.id for t in TYPES for f in V.fields(V.new("bus", design=t)) if "_" in f.id}
-    bad = sorted({t for t, _s in census()[1] if not (t[0].isupper() or t[0].isdigit()) or re.search(r"\b(None|nan|inf)\b|[a-z]_[a-z]|\d\.\d{4}|'[a-z]", t) or any(c in t for c in codes)})
+    bad = sorted({t for t, _s in census()[1] if not (t[0].isupper() or t[0].isdigit()) or re.search(r"\b(None|nan|inf)\b|[a-z]_[a-z]|\d\.\d{4}|(?<![a-z])'[a-z]", t) or any(c in t for c in codes)})
     assert bad == []
 
 

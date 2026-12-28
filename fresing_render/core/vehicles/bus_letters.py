@@ -95,6 +95,8 @@ GLYPHS = {**GLYPH, "J": [".9,1 .9,.25 .65,0 .25,0 0,.2"], "Q": [*GLYPH["O"], ".6
 def painted(v):
     """The number of the bus in white letters: ``v.high`` = metres of a capital."""
     text, high = v.words, v.high
+    if not v.near:
+        return Model([])
     shapes, u = [], 0.0
     for c in text:
         if c in GLYPHS:

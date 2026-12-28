@@ -21,17 +21,21 @@ class Room(Bench):
         self.w, self.h = self.y1 - self.y0, self.z1 - self.z0
 
     def box(self, name, mat, a, b, r=.008):
-        """From one corner to the other."""
+        """From one corner to the other. (Far away only the large ones are left, here and below.)"""
         a, b = np.minimum(a, b), np.maximum(a, b)
+        if not self.near and np.prod(b - a) < .025:
+            return
         self.add(rbox(name, mat, tuple(b - a), tuple((a + b) / 2), r if self.near else 0, self.v.pick(2, 1, 0)))
 
     def drum(self, name, mat, at, axis, r, long, n=28, edge=.10):
         """A cylinder with soft ends round ``at``."""
         e, h = min(edge * r, long / 4), long / 2
-        self.add(revolve(name, mat, [(0, -h), (r - e, -h), (r, -h + e), (r, h - e), (r - e, h), (0, h)], self.v.pick(n, max(8, n // 2), 5), axis).moved(t=at))
+        if self.near:
+            self.add(revolve(name, mat, [(0, -h), (r - e, -h), (r, -h + e), (r, h - e), (r - e, h), (0, h)], self.v.pick(n, max(8, n // 2), 5), axis).moved(t=at))
 
     def disc(self, name, mat, at, axis, rows, n=28):
-        self.add(revolve(name, mat, rows, self.v.pick(n, max(8, n // 2), 5), axis).moved(t=at))
+        if self.near:
+            self.add(revolve(name, mat, rows, self.v.pick(n, max(8, n // 2), 5), axis).moved(t=at))
 
     def hose(self, name, mat, pts, r, spline=6):
         if self.near:
@@ -45,7 +49,7 @@ class Room(Bench):
 # --------------------------------------------------------------------------------------------- the motor room at the rear: open towards -x
 def motor_room(v):
     b = Room(v)
-    b.add(*nook("MOTOR ROOM", "dark", v.room, "-x", "interior"))
+    b.add(*nook("MOTOR ROOM", "room_grey", v.room, "-x", "interior"))
     (electric if v.power in ELECTRIC else engine)(b, v)
     if b.near:                                                         # its floor: a tray with two bearers
         for y in (-.42, .42):
@@ -147,7 +151,7 @@ def fan(b, at, r):
 def sill_room(v):
     """In turn: air tanks, the 24 V batteries, pump and pipes of the heating."""
     b = Room(v)
-    b.add(*nook("SILL ROOM", "dark", v.room, "+y", "interior"))
+    b.add(*nook("SILL ROOM", "room_grey", v.room, "+y", "interior"))
     L, m = b.x1 - b.x0, (b.x0 + b.x1) / 2
     y, z = b.y1 - .105, b.z0 + .115
     if v.nth % 3 == 0:                                                 # two tanks for the air, one behind the other, with their straps and cock
@@ -161,16 +165,18 @@ def sill_room(v):
             b.hose("AIR PIPE", "black", [(c[0] + k * long * .40, y, c[2] + r - .003), (c[0] + k * long * .38, y + .02, c[2] + r + .05), (m + k * .05, y + .03, b.z1 - .055), (m, y + .03, b.z1 - .045)], .006, 5)
         b.box("AIR VALVE", "alu", (m - .05, y - .01, b.z1 - .085), (m + .05, y + .06, b.z1 - .030))
     elif v.nth % 3 == 1:                                               # two batteries on their tray
-        b.box("BATTERY TRAY", "chassis", (m - .56, b.y0 + .01, b.z0 + .015), (m + .56, b.y1 - .02, b.z0 + .040))
+        w = min(.56, L / 2 - .01)
+        u, h = w / 2 - .005, w / 2 - .025                              # a battery's middle, half its length
+        b.box("BATTERY TRAY", "chassis", (m - w, b.y0 + .01, b.z0 + .015), (m + w, b.y1 - .02, b.z0 + .040))
         for k in (-1, 1):
-            x0 = m + k * .275
-            b.box("STARTER BATTERY", "black", (x0 - .255, b.y0 + .02, b.z0 + .042), (x0 + .255, b.y1 - .035, b.z0 + .245), .010)
-            b.box("BATTERY LID", "grey", (x0 - .250, b.y0 + .025, b.z0 + .240), (x0 + .250, b.y1 - .040, b.z0 + .262), .006)
+            x0 = m + k * u
+            b.box("STARTER BATTERY", "black", (x0 - h, b.y0 + .02, b.z0 + .042), (x0 + h, b.y1 - .035, b.z0 + .245), .010)
+            b.box("BATTERY LID", "grey", (x0 - h + .005, b.y0 + .025, b.z0 + .240), (x0 + h - .005, b.y1 - .040, b.z0 + .262), .006)
             for q, mat in ((-1, "cap_red"), (1, "black")):
-                b.disc("BATTERY POLE", mat, (x0 + q * .19, y + .03, b.z0 + .260), "z", [(.024, 0), (.024, .028), (.018, .034), (0, .034)], 18)
-        for q, mat in ((-.465, "cable_red"), (.465, "black")):
+                b.disc("BATTERY POLE", mat, (x0 + q * (h - .065), y + .03, b.z0 + .260), "z", [(.024, 0), (.024, .028), (.018, .034), (0, .034)], 18)
+        for q, mat in ((-u - h + .065, "cable_red"), (u + h - .065, "black")):
             b.hose("BATTERY CABLE", mat, [(m + q, y + .03, b.z0 + .285), (m + q * .94, y + .04, b.z0 + .325), (m + q * .6, y + .01, b.z0 + .335), (m + q * .5, y - .06, b.z0 + .30)], .009, 6)
-        b.hose("BATTERY CABLE", "black", [(m - .085, y + .03, b.z0 + .285), (m - .05, y + .035, b.z0 + .318), (m + .05, y + .035, b.z0 + .318), (m + .085, y + .03, b.z0 + .285)], .009, 6)
+        b.hose("BATTERY CABLE", "black", [(m - u + h - .065, y + .03, b.z0 + .285), (m - .05, y + .035, b.z0 + .318), (m + .05, y + .035, b.z0 + .318), (m + u - h + .065, y + .03, b.z0 + .285)], .009, 6)
     else:                                                              # the heating: its box, the pump, pipes that run on
         b.box("HEATER", "alu", (m - .34, b.y0 + .01, b.z0 + .03), (m + .10, b.y1 - .05, b.z0 + .250), .014)
         b.drum("PUMP", "black", (m + .28, y, z), "x", .055, .17, 24)
@@ -178,6 +184,49 @@ def sill_room(v):
         for q, mat in ((.0, "cable_red"), (.06, "cable_blue")):
             b.hose("HEATING PIPE", mat, [(m - L / 2 + .02, y + .02, b.z1 - .055 - q * .8), (m - .1, y + .02, b.z1 - .055 - q * .8), (m + .2, y + .02, b.z1 - .055 - q * .8), (m + L / 2 - .02, y + .02, b.z1 - .055 - q * .8)], .015, 0)
         b.hose("HOSE", "black", [(m + .09, y, z + .02), (m + .13, y + .02, z + .03), (m + .19, y, z)], .020, 5)
+    return b.done()
+
+
+# --------------------------------------------------------------------------------------------- the hold under a coach's floor: open towards +y
+CASES = ("case_red", "case_blue", "case_green", "case_grey", "case_black", "case_yellow")
+
+
+def luggage_room(v):
+    """Suitcases and bags in rows, another order behind every flap; one in three is half empty."""
+    b = Room(v)
+    b.add(*nook("LUGGAGE ROOM", "room_grey", v.room, "+y", "dark"))
+    rnd = np.random.default_rng(23 + int(v.nth))
+    if b.near:                                                         # ribs on the floor, a lamp under the ceiling
+        for k in range(v.pick(5, 3, 0)):
+            y = b.y0 + .12 + (b.w - .2) * k / (v.pick(5, 3, 2) - 1)
+            b.box("HOLD RIB", "alu", (b.x0 + .02, y - .015, b.z0 + .002), (b.x1 - .02, y + .015, b.z0 + .012), 0)
+        b.box("HOLD LAMP", "white_lamp", ((b.x0 + b.x1) / 2 - .12, b.y1 - .16, b.z1 - .022), ((b.x0 + b.x1) / 2 + .12, b.y1 - .11, b.z1 - .004), .004)
+    x, end = b.x0 + .03, b.x1 - .03
+    if int(v.nth) % 3 == 2:
+        end = x + (end - x) * .55
+    while True:                                                        # upright cases with their narrow side out, soft bags between
+        soft = rnd.random() < .22
+        w = float(rnd.uniform(.26, .34) if not soft else rnd.uniform(.34, .46))
+        h = min(float(rnd.uniform(.58, .76) if not soft else rnd.uniform(.28, .36)), b.h - .05)
+        if x + w > end:
+            break
+        d, y1 = float(rnd.uniform(.44, .52)), b.y1 - .03 - float(rnd.uniform(0, .07))
+        mat = CASES[int(rnd.integers(len(CASES)))]
+        z = b.z0 + .014
+        b.box("BAG" if soft else "SUITCASE", mat, (x + .008, y1 - d, z + (0 if soft else .035)), (x + w - .008, y1, z + h), .07 if soft else .030)
+        m = x + w / 2
+        if soft and b.near:
+            b.hose("BAG STRAP", "black", [(m - .09, y1 - .10, z + h - .010), (m - .06, y1 - .12, z + h + .060), (m + .06, y1 - .12, z + h + .060), (m + .09, y1 - .10, z + h - .010)], .009)
+        elif b.near:                                                   # wheels, ribs, a handle on its narrow side
+            for q in (-1, 1):
+                b.box("CASE WHEEL", "black", (m + q * w * .30 - .014, y1 - .07, z), (m + q * w * .30 + .014, y1 - .02, z + .045), .006 if v.close else 0)
+            for k in range(3 if v.close else 0):
+                q = x + w * (.28 + .22 * k)
+                b.box("SUITCASE", mat, (q - .012, y1 - .02, z + .10), (q + .012, y1 + .006, z + h - .07), .004)
+            b.box("CASE HANDLE", "black", (m - .012, y1 + .004, z + h * .52), (m + .012, y1 + .026, z + h * .52 + .15), .006 if v.close else 0)
+        if h < b.h * .52 and rnd.random() < .7:                        # another one lies on top
+            b.box("BAG", CASES[int(rnd.integers(len(CASES)))], (x + .02, y1 - d + .02, z + h), (x + w - .02, y1 - .03, min(z + h + .26, b.z1 - .03)), .06)
+        x += w + .006
     return b.done()
 
 
@@ -215,7 +264,7 @@ def filler_room(v):
 # --------------------------------------------------------------------------------------------- behind the front flap: open towards +x
 def front_room(v):
     b = Room(v)
-    b.add(*nook("FRONT ROOM", "dark", v.room, "+x"))
+    b.add(*nook("FRONT ROOM", "room_grey", v.room, "+x"))
     x, z0, z1 = b.x1 - .06, b.z0, b.z1
     b.box("WASHER BOTTLE", "white_lamp", (x - .13, .24, z0 + .02), (x, .50, z0 + .22), .03)
     b.disc("WASHER CAP", "blue_cap", (x - .065, .43, z0 + .215), "z", [(.030, 0), (.030, .038), (.024, .044), (0, .044)], 20)
@@ -284,7 +333,31 @@ def cooler_room(v):
     return b.done()
 
 
+def bottle_room(v):
+    """Five long bottles side by side in their straps, a valve and a pipe at one end."""
+    b = Room(v)
+    gas = v.power == "gas"
+    name, mat, n = ("GAS BOTTLE", "white_lamp", 5) if gas else ("HYDROGEN BOTTLE", "black", 5)
+    L, r = b.x1 - b.x0, min((b.y1 - b.y0) / n / 2 - .018, b.h / 2 - .015)
+    for q in (.22, .78):                                               # two saddles under them
+        x = b.x0 + L * q
+        b.box("BOTTLE SADDLE", "alu", (x - .05, b.y0 + .01, b.z0), (x + .05, b.y1 - .01, b.z0 + .05), .003)
+    for k in range(n):
+        y, z = b.y0 + (b.y1 - b.y0) * (k + .5) / n, b.z0 + .02 + r
+        if not b.near:
+            b.box(name, mat, (b.x0 + .06, y - r, z - r), (b.x1 - .06, y + r, z + r))
+            continue
+        h = L / 2 - .10
+        b.disc(name, mat, ((b.x0 + b.x1) / 2, y, z), "x", [(0, -h), (.25 * r, -h), (.72 * r, -h + .30 * r), (r, -h + .80 * r), (r, h - .80 * r), (.72 * r, h - .30 * r), (.25 * r, h), (0, h)], 28)
+        b.disc("BOTTLE VALVE", "brass", (b.x1 - .085, y, z), "x", [(0, .045), (.022, .045), (.022, 0), (.034, 0), (.034, -.03)], 14)
+        for q in (.22, .78):
+            b.disc("BOTTLE STRAP", "steel" if gas else "alu", (b.x0 + L * q, y, z), "x", [(r, -.022), (r + .005, -.022), (r + .005, .022), (r, .022)], 28)
+    if b.near:
+        b.hose("GAS PIPE", "copper" if gas else "steel", [(b.x1 - .030, b.y0 + .06, b.z0 + .02 + r), (b.x1 - .030, b.y1 - .06, b.z0 + .02 + r)], .008, 0)
+    return b.done()
+
+
 ASKS = ("room", "nth", "power")
 MODULES = tuple(Shape(i, label, make, asks=ASKS) for i, label, make in (
-    ("motor_room", "Motor room", motor_room), ("sill_room", "Behind a flap along the sill", sill_room), ("filler_room", "Socket or filler", filler_room), ("front_room", "Behind the front flap", front_room),
-    ("pack_room", "Batteries on the roof", pack_room), ("cooler_room", "Air conditioning", cooler_room)))
+    ("motor_room", "Motor room", motor_room), ("sill_room", "Behind a flap along the sill", sill_room), ("filler_room", "Socket or filler", filler_room), ("luggage_room", "The luggage hold", luggage_room), ("front_room", "Behind the front flap", front_room),
+    ("pack_room", "Batteries on the roof", pack_room), ("cooler_room", "Air conditioning", cooler_room), ("bottle_room", "Bottles on the roof", bottle_room)))

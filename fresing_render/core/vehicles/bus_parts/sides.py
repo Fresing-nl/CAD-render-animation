@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import high
 from ..bus_frame import Shape, Side, Window
 from ..bus_kit import LOW, SKIRT, Tile, box, circle, cover, cross, m3, rounded, swing
 from ..bus_open import Opens
@@ -44,21 +45,22 @@ def sill_rooms(v) -> list:
 
 def panel(flap):
     def make(v):
+        if high.high(v):
+            return high.panel(v, flap)
+        if flap:
+            return high.lower_flap(v)
         b, L = Tile(v), v.length
         low = LOW if skirted(v) else v.z0
         b.behind(0, -L, low - .02 if low > v.z0 else v.z0 + .12, v.z1 + .02)
         flaps = {} if flap else {f"side_flap_{'abcdefgh'[k]}": q for k, q in enumerate(sills(v))}
         for node, (x0, x1) in flaps.items():
-            cover(b, node, "SKIRT PANEL", SKIRT, box(x0, x1, v.z0, LOW, 0, 1), Hinge((0.0, v.half - .012, LOW - .004), "x", 78.0), low=True, bow=.0008)
+            cover(b, node, "SKIRT PANEL", SKIRT, box(x0, x1, v.z0, LOW, 0, 1), Hinge((0.0, v.half - .012, LOW - .004), "x", 104.0), low=True, bow=.0008)
             for x in (x0 - .16, x1 + .16) if v.close else ():
                 b.sheet("FLAP LOCK", "black", circle(x, v.z0 + .055, .011, 14), .002 - .006, gap=0, r=.001, depth=.003, node=node)
         swing(b, {n: v.open_flaps for n in flaps})
         if low > v.z0 and not flaps:
             skirt(b, v, 0, -L)
         b.sheet("SIDE PANEL", "body", box(0, -L, low, v.z1, 0, 1), low=low <= v.z0, bow=.0014)
-        if flap and v.close:
-            for x in (-.16, -L + .16):
-                b.sheet("FLAP HANDLE", "black", box(x + .07, x - .07, v.z0 + .16, v.z0 + .20, .018), .003, gap=0, r=.002, depth=.004)
         if L > .9:
             z = v.z0 + .07
             for x, nm in ((-.26 if L > 2.0 else -L / 2, "side.L"), *(((-L + .26, "side_2.L"),) if L > 2.0 else ())):
@@ -79,9 +81,10 @@ def window(kind):
             b.sheet("SIDE PANEL", "gloss", box(0, -L, v.z0, v.z1, 0, 1))
             b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
             return b.done()
-        e = min(E, .12 * L)
-        clear = box(-e, -L + e, z0 + .012, z1, .075, 7)
-        b.glazed("SIDE GLASS", box(0, -L, v.z0, v.z1, .006, 2), clear, mat="tint")
+        coach = v.z0 >= high.BELT                                      # one dark strip from front to rear: only thin joints in it
+        e = min(.030 if coach else E, .12 * L)
+        clear = box(-e, -L + e, z0 + .012, z1, .030 if coach else .075, 7)
+        b.glazed("SIDE GLASS", box(0, -L, v.z0, v.z1, .006, 2), clear, mat="tint_dark" if coach else "tint")
         if not b.near:
             return b.done()
         b.behind(0, -L, v.z0 - .02, v.z1 + .02, [box(-.05, -L + .05, z0 + .006, z1 + .006, .035)])
@@ -109,6 +112,10 @@ def window(kind):
 def post(v):
     """What is left between a bay and a door or a wheel arch."""
     b, L = Tile(v), v.length
+    if high.high(v):
+        return high.post(v)
+    if v.place == "rear" and v.z0 >= high.BELT and L > .15:
+        return high.tail(v)
     if v.z0 > v.skirt + .001:
         b.sheet("SIDE POST", "gloss", box(0, -L, v.z0, v.z1, 0, 1), gap=min(.008, L / 4))
         b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
@@ -135,6 +142,8 @@ def arch(v):
         b.behind(0, -L, LOW - .02, v.z1 + .02, [hole])
         b.sheet("WHEEL ARCH", SKIRT, a, .003, [hole], .005, .006, .034, low=False)
         b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [cross(a).offset(.0025, m3.JoinType.Round, 2.0, 12)])
+    elif high.high(v):
+        high.arch(b, v, hole, top)
     else:
         b.behind(0, -L, v.z0 + .12, v.z1, [hole])
         b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [hole], .008, .006, .034)
@@ -172,6 +181,12 @@ def lid_room(v) -> list:
 def driver_side(v):
     """Opposite the front door: the driver's window with its lower edge falling to the front, a sliding pane in it, a panel with a flap below."""
     b, L, z = Tile(v), v.length, max(1.15, v.driver_z + .85) + .03
+    q = lid(v)
+    if v.sweep:                                                        # a coach: black all round the window
+        high.driver(b, v, q)
+        b.add(flat("FLOOR", "grey", [(0, .60, v.floor_z), (0, v.half - .03, v.floor_z), (-L, v.half - .03, v.floor_z), (-L, .60, v.floor_z)]))
+        swing(b, {"filler_lid": v.open_filler, "drivers_window": v.open_window})
+        return b.done()
     top = driver_top(v)
     back = max(z + .15, min(1.32, z + .3))
     low = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
@@ -180,7 +195,6 @@ def driver_side(v):
     b.behind(0, -L, max(low - .02, v.z0 + .12), v.z1 + .02, [[(-e, z + .10), (-e, top), (-L + e, top), (-L + e, back + .05)]])
     if low > v.z0:
         skirt(b, v, 0, -L)
-    q = lid(v)
     f = [box(*q, .03)] if q else []
     b.sheet("SIDE PANEL", "body", [*line, (-L, low), (0, low)], holes=f, low=low <= v.z0, bow=.0014)
     if q:                                                              # the lid before the socket or the caps where it is filled
@@ -222,13 +236,16 @@ def driver_top(v):
     return v.z1 - .24 if v.z1 - (max(1.15, v.driver_z + .85) + .03) < 1.75 else min(v.z1 - .2, v.driver_z + 1.95)
 
 
+FLAPS = Opens("flaps", {f"side_flap_{c}": "Flap along the sill" for c in "abcdefgh"}, "sill_room", sill_rooms, when=lambda v: bool(sills(v)))
+FILLER = Opens("filler", {"filler_lid": "Charging or filling flap"}, "filler_room", lid_room, when=lambda v: bool(lid(v)))
+SASH = Opens("window", {"drivers_window": "Driver's window"})
 BAY = ("length", "z0", "z1", "half", "skirt", "floor_z")
 PANE = ("length", "z0", "z1", "half", "glass", "pane")
 MODULES = (
-    Side("panel", "Panel", panel(False), asks=(*BAY, "open_flaps"),
-         opens=(Opens("flaps", {f"side_flap_{c}": "Flap along the sill" for c in "abcdefgh"}, "sill_room", sill_rooms),)), Side("flap", "Luggage flap", panel(True), asks=BAY),
+    Side("panel", "Panel", panel(False), asks=(*BAY, "open_flaps", "sweep", "vent"),
+         opens=(FLAPS,), moving=FLAPS.nodes), Side("flap", "Luggage flap", panel(True), asks=(*BAY, "open_luggage", "sweep", "vent"), opens=(high.LUGGAGE,), moving=high.LUGGAGE.nodes),
     Window("fixed", "Fixed panes", window("fixed"), asks=PANE, weight=3), Window("flap", "Small windows that tip in", window("flap"), asks=PANE, not_for=("coach",), weight=2), Window("slider", "Small sliding windows", window("slider"), asks=PANE, not_for=("coach",)),
-    Shape("post", "Post", post, asks=BAY), Shape("arch", "Wheel arch", arch, asks=(*BAY, "axle_z", "arch_r", "tyre_r", "box")), 
-    Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z", "open_filler", "open_window"),
-          opens=(Opens("filler", {"filler_lid": "Charging or filling flap"}, "filler_room", lid_room, when=lambda v: bool(lid(v))), Opens("window", {"drivers_window": "Driver's window"}))),
+    Shape("post", "Post", post, asks=(*BAY, "sweep", "place")), Shape("arch", "Wheel arch", arch, asks=(*BAY, "sweep", "axle_z", "arch_r", "tyre_r", "box")), 
+    Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z", "open_filler", "open_window", "sweep"),
+          opens=(FILLER, SASH), moving={**FILLER.nodes, **SASH.nodes}),
 )
