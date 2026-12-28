@@ -497,19 +497,24 @@ def follow(c: M.Crane, room: Room, line: Line, load: Load, a0: float | None, wha
     way[-1] = j
     for i in range(n - 1, 0, -1):
         way[i - 1] = way[i] + back[i, way[i]]
-    a = A[way]
-    if a0 is not None:
-        a = a + (a0 - a[0]) * np.clip(1 - np.arange(n) * .04 / 1.2, 0, 1)
-    for wide in (.9, .5, .25, 0.0):                                     # as smooth as the room allows
-        s = _soft(a, wide / .04)
+    a, held = A[way], False
+    far = np.arange(n) * .04
+    # as smooth as the room allows; from the angle it has now to the way's own over so long a bit
+    for ramp, wide in ((1.2, .9), (1.2, .5), (1.2, .25), (1.2, 0.0), (.5, .25), (.5, 0.0), (.2, 0.0)):
+        s = a if a0 is None else a + (a0 - a[0]) * np.clip(1 - far / ramp, 0, 1)
+        s = np.clip(_soft(s, wide / .04), A[0], A[-1])
         s[0] = a[0] if a0 is None else a0
         bb, LL, ok = booms(c, u, tipz, s)
+        fits = (LL >= c.shortest - .002) & (LL <= c.longest + .002) & (bb <= c.up + .01)
         ok &= clear(c, room, slew, s, bb, LL, load, (u, line.z), line.yaw)
         if ok[1:].all():
+            held = True
             break
-    else:                                                               # (just outside by the rounding of the angles: held inside)
-        if not (ok | (np.arange(n) < 40)).all():
-            raise No(f"The booms cannot follow the hook with {what}: there is too little room")
+        if (ok | (far < 1.6)).all() and fits.all():                    # just outside by the rounding of the angles at its start: held inside
+            held = True
+            break
+    if not held:
+        raise No(f"The booms cannot follow the hook with {what}: there is too little room")
     return Follow(line, slew, s, bb, LL - c.shortest)
 
 
@@ -585,12 +590,12 @@ def rows(c, f: Follow, q, legs: M.State) -> M.State:
     """The crane at every frame, worked out anew at the hook's exact place (not between two answers)."""
     i = np.arange(len(f.line))
     at = lambda v: _cubic(q, i, v)                                      # noqa: E731
-    r, phi, z, a, yaw = at(f.line.r), at(f.line.phi), at(f.line.z), at(f.a), at(f.line.yaw)
+    r, phi, z, a, yaw = at(f.line.r), at(f.line.phi), at(f.line.z), np.minimum(at(f.a), steepest(c)), at(f.line.yaw)
     u = upright(c, r)
     b, L, _ok = booms(c, u, z + c.seat, a)
     n = len(q)
     same = lambda v: np.repeat(np.asarray(v), n, 0)                     # noqa: E731
-    return M.State(phi + np.arctan2(c.off, u), a, b, L - c.shortest, same(legs.legs), same(legs.down), same(legs.feet), yaw, np.zeros((n, 3)))
+    return M.State(phi + np.arctan2(c.off, u), a, b, np.clip(L - c.shortest, 0, c.longest - c.shortest), same(legs.legs), same(legs.down), same(legs.feet), yaw, np.zeros((n, 3)))
 
 
 def _cubic(q, i, v):
