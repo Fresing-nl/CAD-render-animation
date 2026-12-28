@@ -706,6 +706,10 @@ def prepare(scene, anim, frames: int) -> list[str]:
             f = np.flatnonzero(low[mid:]) + mid
             span = (int(f[0]), frames - 1) if len(f) and low[-1] else None
         if span is None:
+            if sea and S is None:
+                notes.append(f"{load.name} does not {'start' if k == 'take' else 'end'} standing: nothing that goes with the ship "
+                             "is under it there")
+                continue
             notes.append(f"{load.name} does not {'start' if k == 'take' else 'end'} standing: the crane is not over where it stands "
                          "– Propose again")
             continue
@@ -970,7 +974,7 @@ def off(emp) -> np.ndarray:
 
 def standing(load) -> bool:
     """Does the built film show the load on the ground, or coming off it, now?"""
-    emp = load.hang if load is not None else None
+    emp = getattr(load, "hang", None)
     if emp is None or BASIS not in emp:
         return False
     return float(np.abs(np.array(_basis(emp)) - np.array(emp.matrix_basis)).max()) > 1e-5

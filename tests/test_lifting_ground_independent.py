@@ -701,3 +701,38 @@ def test_the_web_page_gets_straight_slings():
     LG.web_end(st)
     T._update()
     assert np.abs(drawn() - base).max() == pytest.approx(slack, abs=1e-5)
+
+
+def test_at_sea_the_load_stands_on_the_deck_that_moves(tmp_path):
+    """A rough sea: the load stands still on the deck as the ship sees it, though the hook over it moves."""
+    import test_lifting_at_sea as A
+    animation, BL, _LF, LG, LP, RG = _m()
+    from fresing_render.blender import vessel_motion as VM
+    T.OUT = str(tmp_path)
+    sc = T._new()
+    c, ld = T._crane(sc), T._skid(sc)
+    T._above(sc, c, ld)
+    RG.hang(sc, c, ld)
+    P = RG.load_points(ld, rest=True)
+    deck = mesh_ob(sc, "DECK", box(24, 24, 0.4), (P[:, 0].mean(), P[:, 1].mean(), P[:, 2].min() - 0.4), part=True)
+    up = next(o for o in sc.objects if o.name.startswith("CONTAINER")).parent
+    deck.parent, deck.matrix_parent_inverse = up, up.matrix_world.inverted()
+    T._update()
+    A.sea_on(sc, "SEA")
+    sc.fresing.sea_state = "ROUGH"
+    sc.frame_set(1)
+    T._update()
+    with VM.at_rest(sc):
+        hook = BL.hook_world(sc, c)
+        top, still = P[:, 2].min(), np.linalg.inv(np.array(deck.matrix_world))
+    assert LP.propose(sc, point=(hook[0], hook[1] + 3.0, top)).ok
+    assert animation.bake(sc, LP.path_anim(sc))["warnings"] == []
+    s, tilts = LG.LAST["spans"], []
+    for f in (1, 20, s["take"][1] - 20, s["put"][1] - 20, sc.frame_end):
+        sc.frame_set(f)
+        M = np.array(deck.matrix_world) @ still
+        tilts.append(math.degrees(math.acos(min(1.0, M[2, 2]))))
+        M = np.linalg.inv(M)
+        Q = RG.load_points(ld) @ M[:3, :3].T + M[:3, 3]
+        assert abs(Q[:, 2].min() - top) < 0.003, f
+    assert max(tilts) > 1.0
