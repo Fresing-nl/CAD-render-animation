@@ -14,7 +14,7 @@ from ..lamps import Lamp
 from . import bake
 from .far import LIMIT
 from .kit import Door, rbox
-from .modular import Posed, hung, on, placed_lamps, placed_logo, renamed, stood_lamps
+from .modular import Posed, Turned, hung, inner_name, inner_on, on, placed_lamps, placed_logo, renamed, stood_lamps
 
 
 LAMPS = 64                                              # triangles of the far shape for its lamps
@@ -39,7 +39,7 @@ class Row:
     turn: tuple
     rest_at: tuple
     first: int = 0
-    rot: tuple = ()                                     # a turn, row by row, before it is moved to ``at`` (a boom's section: ``modular.Posed``)
+    rot: tuple = ()                                     # a turn, row by row, before it is moved to ``at`` (a boom's section: ``modular.Posed``, a wheel pair that steers: ``Turned``)
 
 
 @dataclass
@@ -74,14 +74,17 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         every += here
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
         places += [[*_moved(q, p), s.key, list(p.at)] for q in m.get("places", ())]
-        doors.update({p.prefix + k + p.tag: asdict(hung(p, Door(**d), m["doors"])) for k, d in m["doors"].items()})
+        if isinstance(p, Turned):                                      # a wheel pair that steers: its parts are called after its node
+            doors.update({inner_name(p, k): {**d, "pivot": list(on(p, d["pivot"])), "on": inner_on(p, k, d.get("on", ""))} for k, d in m["doors"].items()})
+        else:
+            doors.update({p.prefix + k + p.tag: asdict(hung(p, Door(**d), m["doors"])) for k, d in m["doors"].items()})
         if p.hinge is not None:
             doors[p.node] = asdict(p.hinge)
         if p.on:
             along[p.node] = p.on
         steer = steer or ([list(on(p, m["steer"][0])), list(on(p, m["steer"][1], False))] if m["steer"] else ())
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
-            node = p.node if part in ("", "body") else p.prefix + part + p.tag
+            node = p.node if part in ("", "body") else inner_name(p, part) if isinstance(p, Turned) else p.prefix + part + p.tag
             node = node if split else "body"
             if node == "body":
                 at = p.at
@@ -95,14 +98,14 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
                 names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
                 mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) if node != "body" else q for q, o in zip(here, own) if o.name in names]
             row = rows.setdefault(node, [])
-            row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, []))))
+            row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, [])), () if split else getattr(p, "rot", ())))
             lamps[node] += mine
     if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
         far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
         lamps = {n: [replace(q, ahead=far_out[q.name]) for q in some] for n, some in lamps.items()}
     out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, **({"on": along} if along else {})})
     if not split:
-        out.far = _far(placed, axles, lamps["body"])
+        out.far = _far(placed, axles, lamps["body"], far_budget.get("most", LIMIT))
     return out
 
 
@@ -174,12 +177,13 @@ def _groups(axles) -> list:
     return out
 
 
-def _far(placed, axles, lamps) -> dict:
-    """The far shapes of the pieces in one mesh of at most 300 triangles: cab, body and wheels first, then the largest things."""
-    axles = [a for a in axles if any(p.kind.startswith("wheel") and p.node in a.wheels.values() for p, _s in placed)]       # (a train's are in its bogies' shapes)
+def _far(placed, axles, lamps, most: int = LIMIT) -> dict:
+    """The far shapes of the pieces in one mesh of at most 300 triangles (``most``: a transporter of 100 lines has a few boxes a line): cab, body and
+    wheels first, then the largest things."""
+    axles = [a for a in axles if any(p.kind.startswith("wheel") and p.node in a.wheels.values() for p, _s in placed)]       # (a train's are in its bogies' shapes, a transporter's in its pairs')
     P, N, U, slot, keys = [], [], [], [], []
     lamp_V, lamp_T, own, names = bake.far_lamps(lamps, lambda p: .05 + p.ahead if p.ahead else .06, LAMPS)
-    room = LIMIT - len(lamp_T)
+    room = most - len(lamp_T)
 
     def take(p, s, V=None, n=None):
         nonlocal room
@@ -190,7 +194,9 @@ def _far(placed, axles, lamps) -> dict:
         room -= len(V) // 3
         if s.key not in keys:
             keys.append(s.key)
-        v, w, t = V * [*p.turn, 1] + p.at, n * [*p.turn, 1], f["uv"]
+        c, z = np.cos(getattr(p, "spin", 0.0)), np.sin(getattr(p, "spin", 0.0))
+        R = np.array([[c, z, 0], [-z, c, 0], [0, 0, 1]])
+        v, w, t = V * [*p.turn, 1] @ R + p.at, n * [*p.turn, 1] @ R, f["uv"]
         if p.turn[0] * p.turn[1] < 0:
             v, w, t = (a.reshape(-1, 3, a.shape[1])[:, ::-1].reshape(-1, a.shape[1]) for a in (v, w, t))
         P.append(v), N.append(w), U.append(t)

@@ -128,6 +128,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  transporter_panel  the panel 4 Motion > Heavy transporters with a transporter and its load (panel_transporters; as "panels", task 0889c).
+      Its wide picture view_transporter.jpg is a frame of tools/spmt_clip.py.
   vehicle_tyres  the test truck's twin tyres, round and soft (view_vehicle_tyres.jpg, task 0847e; as "render").
   vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
       Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
@@ -1556,7 +1558,7 @@ elif MODE == "update":
 
 elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "transporter_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1578,7 +1580,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
-                "vehicle_panel": os.path.join(DATA, "test_truck.step"),
+                "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE,
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "wading_panel": os.path.join(DATA, "test_wading.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
@@ -1987,6 +1989,15 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 2.0
         step(_vehicle_setup)
         _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
+
+    elif MODE == "transporter_panel":
+
+        def _transporter_setup():
+            sc = bpy.context.scene
+            mod("blender.transporter_example").yard(sc, 60.0)
+            return 2.0
+        step(_transporter_setup)
+        _grab("panel_transporters", [("FRESING_PT_transporters", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site

@@ -25,17 +25,24 @@ class _Kind:
     title: str
     make: object
     presets: tuple = ("",)
+    own: bool = False
 
 
-def register(kind: str, make, title: str = "", presets=("",)) -> None:
-    """``make(preset)`` -> a Model. Registering a kind again replaces it (a module that is loaded twice)."""
+def register(kind: str, make, title: str = "", presets=("",), own: bool = False) -> None:
+    """``make(preset)`` -> a Model. Registering a kind again replaces it (a module that is loaded twice). ``own``: only a thing
+    that says so itself drives this way (a modular transporter, task 0889c); the panel's list leaves it out."""
     if not kind or not callable(make):
         raise ValueError("A kind needs a name and a function that makes its model.")
-    _KINDS[kind] = _Kind(title or kind.capitalize(), make, tuple(presets) or ("",))
+    _KINDS[kind] = _Kind(title or kind.capitalize(), make, tuple(presets) or ("",), own)
 
 
 def kinds() -> list:
     return sorted(_KINDS)
+
+
+def for_all() -> list:
+    """The kinds anything can drive as."""
+    return [k for k in kinds() if not _KINDS[k].own]
 
 
 def _kind(kind: str) -> _Kind:
