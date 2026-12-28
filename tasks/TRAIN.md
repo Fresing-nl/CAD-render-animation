@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0861c · claude/task-0861c-cad-render-oxwfc4 · e08527144afab2b75b8c45f9f8ee94bf20e00c8f · run 52315581735 · queued 28 Dec 15:47
 
 ## Left the train
 
