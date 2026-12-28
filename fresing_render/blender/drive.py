@@ -626,10 +626,14 @@ def prepare(scene, anim, b, warnings) -> None:
         warnings.append(f"'{animation.block_label(b)}': {exc}")
         return
     keep_track(item, animation.fps_of(anim), track)
-    _READY[b.as_pointer()] = (item.name, track, G)
+    from . import drive_road
+    road = drive_road.own(read(item))                 # task 0847d: along a road braking for a corner is how one drives: told, no warning
+    told = [t for t in track.notes if road and "bends slow it down" in t]
+    _READY[b.as_pointer()] = (item.name, track, G, [f"'{item.name}': {t}" for t in told])
     b.duration = track.seconds
     for text in [*track.notes, *said]:
-        warnings.append(f"'{item.name}': {text}")
+        if text not in told:
+            warnings.append(f"'{item.name}': {text}")
 
 
 def bake(k, b, f0, _f1) -> None:
@@ -638,7 +642,8 @@ def bake(k, b, f0, _f1) -> None:
     got = _READY.pop(b.as_pointer(), None)
     if got is None:
         return
-    name, track, G = got
+    name, track, G, told = got
+    k.notes += told
     item = get(k.scene, name)
     ob = thing_of(k.scene, item)
     label = animation.block_label(b)

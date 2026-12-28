@@ -275,6 +275,9 @@ project too early (the safety copy of a newer project was not made). 2 (51695266
 2. **The car's rear was cut off in the yard:** the camera stands further back and aims at the middle of the car. The truck on the
    muddy track touched the picture's edge the same way: mended too.
 
+3. **Braking for a corner is a note now, no warning,** on a drive along a road. From a lane nearer the middle the left turn at the crossing is tighter: the car goes
+   round it at about 8 km/h, and Build counted that as a warning.
+
 Merging `main` (0869b had taken the name `ground_marks` for something else): the potholes and ruts are `terrain_marks` now, and the page's step is **10**, after Car parks.
 
 
