@@ -146,7 +146,7 @@ def _bridge(v, lamps):
     L, R = _main(v), v.reach
     a = _truss("GANGWAY BRIDGE", "crane", .15, L, 1.62, 1.95, "gangway_rise", .075, max(5, round(L / 1.9)))
     x0 = _out(v)
-    b = _truss("GANGWAY END", "upper", 1.2, L + 1.5, 1.18, 1.35, "gangway_out", .055, max(5, round(L / 1.6)), low=.10)
+    b = _truss("GANGWAY END", "upper", .5, L + 1.5, 1.18, 1.35, "gangway_out", .055, max(5, round(L / 1.6)), low=.10)
     tip = L + 1.5
     if not K.light():
         a += [PL.slab("GANGWAY PORTAL", "crane", x - .07, x + .07, -.90, .90, 1.95, 2.45, .02) for x in (.3, L - .1)] + [PL.slab("GANGWAY PORTAL", "crane", x - .07, x + .07, s * .84 - .06, s * .84 + .06, -.1, 2.45, .02) for x in (.3, L - .1) for s in (-1, 1)]

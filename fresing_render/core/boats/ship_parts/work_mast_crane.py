@@ -23,13 +23,13 @@ REST = 4.0                                                              # degree
 def _plan(v) -> dict:
     """Its main places, the boom lying to +x before it is turned."""
     k = _k(v)
-    R = 4.9 * k                                                          # the ring's radius
+    R = 4.1 * k                                                          # the ring's radius (3,000 t: 5.1 m; foot 14.6 m square, mast 7.2 m thick at its foot – measured on an owner's drawing)
     z1 = v.high + 2.2 * k                                                # the machine deck
     hinge = E([1.62 * R, 0, z1 + .55 * k])
     a = math.radians(v.rise)
     d, q = E([math.cos(a), 0, math.sin(a)]), E([-math.sin(a), 0, math.cos(a)])
     H = v.high + v.mast
-    return dict(k=k, R=R, z1=z1, hinge=hinge, d=d, q=q, H=H, B=1.62 * R, r0=.80 * R, r1=.50 * R, wide=.95 * R, deep=2.1 * k + .014 * v.reach)
+    return dict(k=k, R=R, z1=z1, hinge=hinge, d=d, q=q, H=H, B=1.42 * R, r0=.70 * R, r1=.53 * R, wide=.95 * R, deep=2.1 * k + .014 * v.reach)
 
 
 def _tone(v):
@@ -39,7 +39,7 @@ def _tone(v):
 # ------------------------------------------------------------------------------------------------- the foot and the mast
 def _ring_of(D, z, h):
     """The foot's outline at a height: a square with round corners at the deck, a circle at the ring."""
-    q = min(1.0, max(0.0, (z / h - .30) / .66))
+    q = min(1.0, max(0.0, (z / h - .52) / .44))
     b = D["B"] * (1 - q) + 1.03 * D["R"] * q
     p = 9.0 * (1 - q) ** 2 + 2.0 * (1 - (1 - q) ** 2)                                        # (a power curve: 2 = a circle, 7 = nearly a square)
     a = np.linspace(0, 2 * math.pi, 16 if K.light() else 32 if PL.plain() else 64, endpoint=False) + math.pi / 64
@@ -400,7 +400,7 @@ def _lift(f):
 
 
 def _reach(f):
-    return round(float(np.clip(.52 * f["length"], 34, 125)))
+    return round(float(np.clip(.45 * f["length"], 34, 125)))
 
 
 def _over(f) -> bool:
@@ -420,7 +420,7 @@ def _high(f):
         L = _reach(f)
         need = f["up"] + 2.4 + .56 * (2.1 * k + .014 * L) + .5 * k - 2.75 * k - math.tan(math.radians(REST)) * max(0.0, f["ahead"] - 7.9 * k)
         return round(float(np.clip(need, 9 * k, 32)), 1)
-    return round(float(np.clip(.46 * f["beam"], 7, 26)), 1)
+    return round(float(np.clip(.58 * f["beam"], 8, 30)), 1)
 
 
 def _turn(f):

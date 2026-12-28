@@ -118,8 +118,8 @@ def _turbines(v):
                 parts += tower(D["r"], D["h"] * (1.0 if i % 2 else .93), (x, y, 0))
         LN = min(.95 * 2 * s, 3.4 * D["r"], D["free"] * .95 / .45)
         for j in range(D["k"]):                                         # heads on their feet at the fore end
-            x = B / 2 - 1 - (j + .5) * s
-            LJ = min(LN, s * .95)
+            x = B / 2 - 1.4 - (j + .5) * s
+            LJ = min(LN, s * .84)
             c = E([x, y, .60 * .42 * LJ + .6])
             parts += [p.moved(t=c) for p in nacelle(LJ)]
             if not K.light():
@@ -129,7 +129,7 @@ def _turbines(v):
 
 def _turbine_rooms(v):
     D = _turbine_plan(v)
-    B, W = v.bed / 2, v.wide / 2
+    B, W = v.bed / 2 - .4, v.wide / 2
     H = .5 + D["high"] * (1.5 * D["d"] + .35) + .9 * D["d"]
     return ((-B, B, -W, -W + D["strip"] + .3, 0, H), (-B, B, -W + D["strip"] - .2, W, 0, max(D["h"] if D["n"] else .3, H if D["k"] else 0) + .3))
 
@@ -178,7 +178,7 @@ def _piles(v):
             parts.append(PL.slab("PILE BEAM", "casing", x - .55, x + .55, y - r - .45, y + r + .45, 0, .32, .02))
     for j in range(D["m"]):
         rt, h = D["rt"], D["ht"]
-        parts += transition((B - .6 - rt, (j - (D["m"] - 1) / 2) * (2 * rt + 1.8), 0), rt, h)
+        parts += transition((B - 1.1 - rt, (j - (D["m"] - 1) / 2) * (2 * rt + 1.8), 0), rt, h)
     return O.lean(Model(O.merged(parts)))
 
 

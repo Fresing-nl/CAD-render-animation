@@ -34,7 +34,7 @@ def plan(v) -> dict:
     step = -l + 2 * half + 1.4 if boats else -l + .30 * v.long
     x1 = l - STEP * (n - 1) - 1.6
     R = float(np.clip(.52 * v.wide, 8.0, 11.5))
-    return dict(l=l, w=w, r=w, b=b, step=step, low=low, boats=boats, x1=x1, x0=max(x1 - 8.8, -l + 3.7), hb=min(w - .9, 9.6), tall=tall, R=R, hx=l + .10 * R, hz=top(v) + BRIDGE + 1.1)
+    return dict(l=l, w=w, r=w, b=b, step=step, low=low, boats=boats, x1=x1, x0=max(x1 - 8.8, -l + 3.7), hb=min(w - .9, 9.6), tall=tall, R=R, hx=l + .5 * R, hz=top(v) + BRIDGE + 1.1)
 
 
 def total(v) -> float:
@@ -53,7 +53,7 @@ def _floors(v, D, parts, many):
     for q in range(n):
         z = q * FLOOR
         P = nose(D, -l, w, q) if q < low else [(-l, -b), (step, -b), *nose(D, step, w, q)[0:-1], (step, w), (step, b), (-l, b)]
-        dress = "topside" if v.dress == "hull" and q == 0 else "upper"
+        dress = "topside" if v.dress == "hull" and q < low else "upper"
         W = S.Walls(P, z - (.02 if q else 0), z + FLOOR - (.02 if q == n - 1 else 0), mat=dress)
         for i in range(len(W.P)):
             o, u, m, L = W.edge(i)
@@ -97,7 +97,8 @@ def _things(v, D, parts, many, lamps):
     l, w, b, step, low, t = D["l"], D["w"], D["b"], D["step"], D["low"], top(v)
     if K.light():
         return
-    landings(l, b, int(v.floors), t, parts, many)
+    if v.long > 17:                                                    # (the smallest have their stairs inside: the deck begins right behind the house)
+        landings(l, b, int(v.floors), t, parts, many)
     for s in (-1, 1):
         x = step + 1.5
         many += [("hoop", {}, [(x, s * w, 3 * i + .2, s * np.pi / 2) for i in range(int((low * FLOOR) / 3))])]
@@ -173,13 +174,16 @@ def _rooms(v):
     D, t = plan(v), top(v)
     l, w, b, step, low = D["l"], D["w"], D["b"], D["step"], D["low"] * FLOOR
     zr = t + BRIDGE + .75
-    out = [(-l - .2, l + .35, -w - .35, w + .35, 0, low + .1), (-l - 1.7, step, -b - 1.5, b + 1.5, 0, t), (step - .3, l + .1, -w - .3, w + .3, low, t + 1.3), (-l - .1, min(D["x0"] + 1, -l + 3.4), -b - .2, b + .2, t, t + 6.2)]
+    out = [(-l - .2, l + .35, -w - .35, w + .35, 0, low + .1), (-l - (1.7 if v.long > 17 else .25), step, -b - 1.5, b + 1.5, 0, t), (step - .3, l + .1, -w - .3, w + .3, low, t + 1.3), (-l - .1, min(D["x0"] + 1, -l + 3.4), -b - .2, b + .2, t, t + 6.2)]
     out += [(-l - .2, step + .3, *sorted((s * (b - .1), s * (w + .3))), low - .1, low + D["tall"] + .1) for s in (1, -1)] if D["boats"] else [(-l - .2, step + .3, -w - .3, w + .3, low - .1, low + 1.3)]
     out += [(D["x0"] - 5.2, D["x1"] + 2.3, -D["hb"] - 1.9, D["hb"] + 1.9, t, zr - .16), (D["x1"] - 2.3, D["x1"] + 2.3, -D["hb"] - 1.9, D["hb"] + 1.9, zr - .2, zr + 1.9), (D["x0"] - 5.2, D["x0"] + .3, -D["hb"] - 1.9, D["hb"] + 1.9, zr - .2, zr + 1.2),
             *((D["x0"] - .9, D["x1"] + 2.3, *sorted((s * (D["hb"] + 1.9), s * (D["hb"] - .4))), zr - .2, zr + 1.2) for s in (1, -1))]
+    a0 = D["x0"] - 4.2
+    if a0 - (-l + 3.6) > 2.5:
+        out.append((a0 - 2.9, a0, -1.3, 2.8, t, t + 1.8))
     if heli(v):
         R = D["R"] + 1.75
-        out += [(D["hx"] - R, D["hx"] + R, -R, R, D["hz"] - 1.2, D["hz"] + .4), (D["x1"] - .2, D["hx"] + .3 * D["R"], -.65 * D["R"], .65 * D["R"], FLOOR, D["hz"])]
+        out += [(D["hx"] - R, D["hx"] + R, -R, R, D["hz"] - 1.2, D["hz"] + .4), (D["x1"] - .2, l + .05, -.65 * D["R"], .65 * D["R"], FLOOR, D["hz"]), (l, D["hx"] + .3 * D["R"], -.65 * D["R"], .65 * D["R"], FLOOR + 2.0, D["hz"])]
     return tuple(out)
 
 
@@ -187,5 +191,5 @@ MODULE = House("work_sleek", "Round-fronted house with a bridge that looks both 
                roof=lambda v: (plan(v)["x0"] + .3, plan(v)["x1"] - 2.3, plan(v)["hb"] - .4, top(v) + BRIDGE + .58), eye=lambda v: (plan(v)["x1"], top(v) + 1.8), high=lambda v: .45 * total(v), mass=lambda v: .085 * v.long * v.wide * top(v) + 40,
                fields=(Number("floors", "Floors with the bridge", 3, 8, 1, "", True, G), Number("wide", "Breadth", 9, 40, .1, "m", True, G), Number("long", "Length", 11.5, 44, .1, "m", True, G),
                        Field("heli", "Helicopter deck over the bow", (Option("no", "No"), Option("yes", "Yes", .6)), True, G),
-                       Field("dress", "Lowest floor", (Option("hull", "In the hull's colour, a stripe over it"), Option("white", "In the house's colour", .7)), True, G)),
-               auto={"floors": lambda f: 5, "wide": lambda f: min(f["wide"], .97 * f["beam"]), "long": lambda f: float(np.clip(f["bed"] - 1.0, 11.5, 36)), "heli": lambda f: "yes" if f["beam"] > 21 else "no"})
+                       Field("dress", "Broad lower floors", (Option("hull", "In the hull's colour, a stripe over them"), Option("white", "In the house's colour", .7)), True, G)),
+               auto={"floors": lambda f: 5, "wide": lambda f: min(f["wide"], .97 * f["beam"]), "long": lambda f: float(np.clip(f["bed"] - 1.0 if f["bed"] < 18 else max(17.0, f["bed"] - 2.9), 11.5, 36)), "heli": lambda f: "yes" if f["beam"] > 21 else "no"})
