@@ -25,7 +25,7 @@ import numpy as np                                                              
 FPS = 20
 GROUND, X, HEAD = -.62, 60.0, math.radians(65.0)                 # the grass below the rails' top; the crossing's middle; the road's way over it
 WIRE, MAST_Y, MASTS = 5.55, 3.6, (32.0, 82.0, 132.0, 182.0)
-SHOTS = {"onto": 7.0, "front": 4.0, "rear": 4.0, "away": 5.0, "van": 6.0, "platform": 6.0, "crane": 7.0, "off": 6.0}
+SHOTS = {"onto": 7.0, "front": 4.0, "rear": 4.0, "away": 5.0, "van": 6.0, "platform": 6.0, "crane": 8.0, "up": 7.0, "off": 5.0}
 ORANGE = {"scheme": "one", "c1": "RAL 2009"}
 
 
@@ -130,15 +130,65 @@ def sleepers(scene, name, n, at, turn=0.0, slings=False):
     if slings:
         for x in (-.95, .95):
             for s in (-1, 1):
-                y.rod("sling", (x, s * (.17 * n - .01), .30), (0, 0, 2.05), .012, 7)
                 y.rod("sling", (x, s * (.17 * n - .01), .30), (x, s * (.17 * n - .01), .06), .012, 7)
             y.box("sling", (.05, .34 * n, .014), (x, 0, .072))
-        y.rod("steel", (0, -.03, 2.05), (0, .03, 2.05), .05, 14)
     y.done()
+    if slings:
+        ring = P.Yard(scene)
+        ring.mats = {"ring": y.mats["steel"]}
+        ring.rod("ring", (0, -.03, 0), (0, .03, 0), .05, 14)
+        ring.done()
+        legs = bpy.data.objects.new("legs", bpy.data.meshes.new("legs"))
+        legs.data.materials.append(y.mats["sling"])
+        scene.collection.objects.link(legs)
     for o in set(scene.objects) - before:
         o.parent = top
     top.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z")
     return top
+
+
+LEGS = [np.array((x, s * .50, .30)) for x in (-.95, .95) for s in (-1, 1)]         # where the four slings leave the bundle
+RING = 2.05                                                                       # their ring above the bundle's underside when they are tight
+
+
+def leg(a, h, n=28):
+    """One sling from ``a`` to its ring at height ``h``: as long as ever, so it hangs through when the ring is lower. -> points"""
+    long = np.linalg.norm(np.array((0, 0, RING)) - a)
+    t = np.linspace(0, 1, n)[:, None]
+
+    def line(sag):                                                                  # hanging through and out to the side, lying on the sleepers where it reaches them
+        p = a + t * (np.array((0, 0, h)) - a) + (np.array((math.copysign(.45, a[0]), math.copysign(.25, a[1]), -4.0)) * sag) * t * (1 - t)
+        p[:, 2] = np.maximum(p[:, 2], .312)
+        return p
+    lo, hi = 0.0, 2.0
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if np.linalg.norm(np.diff(line(mid), axis=0), axis=1).sum() < long else (lo, mid)
+    return line(lo if h < RING - .002 else 0.0)
+
+
+def hang(scene, h, r=.012, k=8):
+    """The four slings and their ring with the ring ``h`` above the bundle's underside."""
+    V, F = [], []
+    for a in LEGS:
+        q, base = leg(a, h), len(V)
+        for i, p in enumerate(q):
+            d = q[min(i + 1, len(q) - 1)] - q[max(i - 1, 0)]
+            d /= np.linalg.norm(d)
+            u = np.cross(d, (d[1], -d[0], 0))
+            u /= np.linalg.norm(u)
+            w = np.cross(d, u)
+            V += [tuple(p + r * (math.cos(f) * u + math.sin(f) * w)) for f in np.arange(k) * 2 * math.pi / k]
+        F += [(base + i * k + j, base + i * k + (j + 1) % k, base + (i + 1) * k + (j + 1) % k, base + (i + 1) * k + j) for i in range(len(q) - 1) for j in range(k)]
+    me = scene.objects["legs"].data
+    if len(me.vertices) != len(V):
+        me.clear_geometry()
+        me.from_pydata(V, [], F)
+        me.shade_smooth()
+    else:
+        me.vertices.foreach_set("co", np.array(V, np.float32).ravel())
+        me.update()
+    scene.objects["ring"].location = (0, 0, h)
 
 
 # --------------------------------------------------------------------------------------------- the vehicles
@@ -208,12 +258,15 @@ def ease(u):
     return u * u * (3 - 2 * u)
 
 
+SLACK, TIGHT, STANDS = .80, .16, .78                                               # the crane's shot: how far the slings hang through, when they are tight, when the load stands
+
+
 class Shot:
     """One shot: what is in the scene, where the camera is, what happens at ``u`` = 0 … 1."""
     def __init__(self, scene, name):
         self.scene, self.name, self.speed = scene, name, 1.0
         place(scene, name in ("platform",))
-        getattr(self, "make_" + ("truck" if name in ("onto", "front", "rear", "away", "off") else name))()
+        getattr(self, "make_" + ("truck" if name in ("onto", "front", "rear", "away", "up", "off") else name))()
 
     def timed(self, t0, t1):
         self.t0, self.t1 = t0, t1
@@ -224,7 +277,7 @@ class Shot:
         self.root, self.gear, self.done = vehicle(self.scene, "truck")
         d, part = self.done, self.done.part
         self.timed(*{"onto": (max(part("road_on")[1] - 26.0, .2), part("lock_on")[1] + .2), "front": (part("front_down")[1] - 5.4, part("front_down")[1] + .4), "rear": (part("rear_down")[1] - 5.4, part("rear_down")[1] + .4),
-                     "away": (part("ride")[0] + 2.0, part("ride")[0] + 21.0), "off": (part("front_up")[1] - 4.5, min(part("road_off")[1] + 17.0, d.seconds))}[self.name])
+                     "away": (part("ride")[0] + 2.0, part("ride")[0] + 21.0), "up": (part("ride")[1] - 3.5, part("front_up")[1] + .6), "off": (part("front_up")[1] + .6, min(part("road_off")[1] + 17.0, d.seconds))}[self.name])
 
     def make_van(self):
         self.kind = "van"
@@ -241,7 +294,9 @@ class Shot:
         self.timed(0, 14.0)
         a, b = self.done.part("ride")
         ts = np.linspace(a, b, 2000)
-        self.on = float(ts[np.argmax(self.done.at(ts).place[:, 0, 3])])               # where the trip along the track turns round, under a mast
+        x = self.done.at(ts).place[:, 0, 3]
+        ts, x = ts[:np.argmax(x) + 1], x[:np.argmax(x) + 1]
+        self.on = float(ts[np.argmin(abs(x - x[-1] + 8.0))])                           # 8 m before the trip turns round under a mast: its arm hides nobody
         got = {o[PART]: o for o in self.root.children_recursive if o.get(PART) in ("mast_1", "mast_2", "platform")}
         self.moving = {k: (o, o.matrix_basis.copy()) for k, o in got.items()}
         before = set(self.scene.objects)
@@ -263,13 +318,15 @@ class Shot:
         root = self.crane.root.matrix_world
         self.bed = root @ Vector((3.05, 0, 1.455))
         self.ways = self.plan_crane()
+        self.straight = self.ways[0][1]["Slew"]
 
     def plan_crane(self):
         """The crane's joint values at a few moments, worked out by the app from where the hook has to be."""
         from mathutils import Vector
         up = Vector((0, 0, 2.02))
         hold, a, b = [], self.from_, self.bed
-        for u, p in ((0.0, a + Vector((0, 0, .9))), (.16, a), (.24, a), (.46, a + Vector((0, 0, 2.6))), (.78, b + Vector((0, 0, .75))), (.92, b), (1.0, b)):
+        low = Vector((0, 0, -SLACK))                                                     # the ring hangs in the hook from the start, the slings slack
+        for u, p in ((0.0, a + low), (.06, a + low), (TIGHT, a), (.40, a + Vector((0, 0, 2.6))), (.66, b + Vector((0, 0, .75))), (STANDS, b), (.92, b + low), (1.0, b + low)):
             got = self.L.hook_to(self.scene, self.crane, p + up)
             v = dict(self.L.values(self.scene, self.crane))
             h = self.L.hook_world(self.scene, self.crane)
@@ -290,15 +347,15 @@ class Shot:
             import bpy
             bpy.context.view_layer.update()
             h = Vector(self.L.hook_world(self.scene, self.crane))
-            if u > .92:
-                h = self.bed + Vector((0, 0, 2.02))
-            if u > .20:
-                slew = {n: a[n] + e * (b[n] - a[n]) for n in a}["Slew"] - self.ways[2][1]["Slew"]
-                self.load.matrix_world = Matrix.Translation(h - Vector((0, 0, 2.02))) @ Matrix.Rotation(math.pi / 2 + math.radians(slew), 4, "Z")
+            slew = {n: a[n] + e * (b[n] - a[n]) for n in a}["Slew"] - self.straight
+            at = self.from_ if u <= TIGHT else self.bed if u >= STANDS else h - Vector((0, 0, 2.02))
+            self.load.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(math.pi / 2 + math.radians(slew), 4, "Z")
+            hang(self.scene, h.z + RING - 2.02 - at.z)
             return Matrix.Translation((96.0, 0, 0))
         pose = RR.put(self.scene, self.root, self.done, self.on if self.name == "platform" else t)
         if self.name == "platform":
-            rise, turn = .92 * ease(u / .45), math.radians(74.0) * ease((u - .42) / .48)
+            # a little up, out beside the wire, and only then the helmets go up past it
+            rise, turn = .45 * ease(u / .28) + .47 * ease((u - .64) / .30), math.radians(74.0) * ease((u - .24) / .44)
             for k, (o, M) in self.moving.items():
                 o.matrix_basis = Matrix.Translation((0, 0, rise * (1 if k == "mast_1" else 2))) @ M @ (Matrix.Rotation(-turn if k == "platform" else 0.0, 4, "Z"))
         return Matrix(pose.place[0].tolist())
@@ -321,10 +378,15 @@ class Shot:
             return Q((90.0, -5.4, .75)), Q((66.0, 0, 1.3)).lerp(Q((104.0, 0, 1.3)), min(1, max(0, (o.x - 64.0) / 40.0))), 26
         if self.name == "van":
             return Q((69.5, -7.0, 1.9)).lerp(Q((70.5, -7.0, 1.7)), e), Q((62.0, 0, .75)).lerp(Q((66.0, 0, .85)), ease((u - .75) / .25)), 28
-        if self.name == "platform":
-            return Q((o.x + 9.5, -11.0, 2.3)).lerp(Q((o.x + 8.0, -12.0, 3.0)), e), Q((o.x - 2.2, .3, 2.7)).lerp(Q((o.x - 2.0, .8, 3.7)), e), 25
-        if self.name == "crane":
-            return Q((86.5, -14.6, 3.2)).lerp(Q((84.0, -15.6, 3.8)), e), Q((94.4, -1.6, 2.2)).lerp(Q((93.8, -.6, 3.9)), ease(u / .6)), 26
+        if self.name == "platform":                                                  # up beside the wire and along it: one sees how far they are from it
+            k = ease(u / .45)
+            return Q((o.x + 9.5, -11.0, 2.6)).lerp(Q((o.x + 7.5, -.25, 8.8)), k), Q((o.x - 2.2, .3, 2.9)).lerp(Q((o.x - 2.4, .9, 4.3)), k), 25 + 3 * k
+        if self.name == "crane":                                                     # up over the side board before the load comes down
+            a, b = ease((u - .10) / .28), ease((u - .46) / .30)
+            at = Q((88.6, -12.6, 3.3)).lerp(Q((86.0, -14.0, 4.0)), a).lerp(Q((87.9, -6.0, 5.0)), b)
+            return at, Q((94.0, -3.2, 1.9)).lerp(Q((93.6, -1.6, 3.1)), a).lerp(Q((91.6, 0, 2.5)), b), 32 - 6 * a + 6 * b
+        if self.name == "up":                                                        # square from the side, both axles in the picture
+            return Q((58.2, -10.5, 1.5)).lerp(Q((60.2, -10.0, 1.4)), e), Q((59.2, 0, 1.25)).lerp(Q((60.4, 0, 1.2)), e), 30
         return Q((71.0, -15.0, 3.0)).lerp(Q((73.5, -13.0, 4.0)), e), Q((61.0, 0, 1.2)).lerp(Q((66.0, 9.0, 1.2)), ease((u - .35) / .65)), 27
 
 
@@ -373,7 +435,9 @@ def check(scene, shot, n=24):
         place_ = [scene.objects[k] for k in ("galv", "copper", "isolator") if k in scene.objects]
         if shot.name == "platform":
             top = next(o for o in shot.root.children_recursive if o.get(PART) == "platform")
-            got = through(solids([top, *top.children]), solids(place_))
+            truck = [o for o in shot.root.children_recursive if o.get(PART) in ("cab", "body", "chassis")]
+            print(round(float(u), 2), "helmets", [(round(min(v.y for v in q), 2), round(max(v.z for v in q), 2)) for q in ([o.matrix_world @ type(o.location)(c) for c in o.bound_box] for o in top.children if o.name.startswith("man"))])
+            got = through(solids([top, *top.children]), solids(place_ + truck))
         elif shot.name == "crane":
             got = through(solids(shot.load.children), solids([o for o in shot.crane.root.children_recursive]))
         else:
