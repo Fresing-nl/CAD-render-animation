@@ -192,7 +192,9 @@ Seats in four kinds (city shell, regional, coach with belts and headrests, old b
 2. **The turn:** lane lines with a mark every 2 m (also in the tour set), camera further back, slower (3x, was 8x), ends when the bus leaves the ring.
 3. **Wipers:** a picture of their own from the front and a little to the side, half speed.
 4. **The stop to its end:** ramp in, arm down, doors shut, the bus rises and drives off.
-Also: `main` of 28 Dec merged (0.2.70x).
+The clip lies in the private repository `Fresing-nl/fresing-render-clips`, `0888f/clip.mp4` (61 s), no longer on this branch. The first pictures (stop, ramp, arm, the four doors) are those of round 1: nothing of them changed.
+Also: `main` of 28 Dec merged. A vehicle's place as drawn is stored in `vehicles.drawn_here` (0915's `_add_parts` keeps it). The guide's contents are 2 px a chapter tighter: 4 Motion had one row too many for a screen.
+**For 0888b:** the lift is `bus_parts/moving.py`'s `lift`, not in your `doors.py`; a new hinge that must not turn with the part it sits on gets `follows = ""` in `bus_moves.joints`.
 
 **Used:** Opus · Medium, right for it. No subagent; the independent check is the second AI's after the merge.
 

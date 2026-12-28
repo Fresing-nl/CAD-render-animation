@@ -56,7 +56,7 @@ def frames():
         eye, at, lens, t0, t1 = ((x + 3.6, y - 12.5, 3.0), (x - 4.2, y, 1.5), 27.0, 1.9, 9.0) if which == "coach" else ((x + 6.4, y - 2.6, 2.3), (x + 2.7, y - .15, 1.62), 42.0, .3, 2.1) if which == "wipers" else ((x - .6, y - 7.6, 2.7), (x - 5.0, y - 1.4, 1.1), 32.0, 9.0, 33.0)
     else:
         root, a = T.round_about(scene)
-        eye, at, lens, t0, t1 = None, None, 30.0, 11.0, 47.0
+        eye, at, lens, t0, t1 = None, None, 30.0, 11.0, 39.2
         move = root
     animation.bake(scene, a)
     cam = bpy.data.objects.new("Clip", bpy.data.cameras.new("Clip"))
