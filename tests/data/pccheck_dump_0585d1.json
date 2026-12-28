@@ -391,6 +391,22 @@
    "code": "3607f7265434104c"
   },
   {
+   "id": "lifting.load_swings",
+   "title": "Lifting plan: the load swings when the crane slews, the plan's numbers do not",
+   "since": "0.2.702",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the height above the ground are those of the still load; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_load_swings",
+   "code": "758e960e5e1aea49"
+  },
+  {
    "id": "lifting.ground",
    "title": "Lifting sample: the hung load is above the ground",
    "since": "0.2.354",
@@ -501,6 +517,22 @@
    "limit": 0.0,
    "fn": "lifting_wrap_across",
    "code": "7d7c3668e24d38e9"
+  },
+  {
+   "id": "lifting.mixed",
+   "title": "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10",
+   "since": "0.2.700",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the same under the built-in spreader beam SB-10 (the card 'Beam + 2 slings round a part' with sling B taken off and a chain added): the spool level (< 1°), the padeye's leg and the sling in the hang, no red check; a small picture of the first (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_mixed",
+   "code": "bb8b626d54e09f0c"
   },
   {
    "id": "lifting.gear_fold",
@@ -645,6 +677,22 @@
    "limit": 0.0,
    "fn": "lifting_winch_sea",
    "code": "56e5831702d10039"
+  },
+  {
+   "id": "lifting.multi_sea",
+   "title": "Lifting plan: two cranes on one load at sea",
+   "since": "0.2.704",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beam of 2.4 t on two small cranes in a rough sea, once both on the app's own vessel and once one on her and one on a quay: in both films each hook stays within 5 mm over the load while it hangs, Check says how the two sides move against each other, red with the winch Off, and two winch modes that do not go together are refused",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_multi_sea",
+   "code": "06c8f247c87df1b8"
   },
   {
    "id": "lifting.path",
@@ -1832,6 +1880,22 @@
    "limit": 0.0,
    "fn": "motion_vehicle_ride",
    "code": "2684d0f9a3613e2b"
+  },
+  {
+   "id": "motion.transporters",
+   "title": "A modular transporter takes a section round a corner, level",
+   "since": "0.2.703",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A transporter of two trains of 8 lines drives under a steel section, lifts it off its stands, takes it round a corner and sets it down; every wheel pair rolls without sliding, the section stays level, a wheel stands where the sums say, and Stop puts everything back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_transporters",
+   "code": "c69b4ce20098f71e"
   },
   {
    "id": "motion.trailers",
@@ -6238,6 +6302,22 @@
    "code": "6a8c4c24369a304f"
   },
   {
+   "id": "maker.small_cranes",
+   "title": "Surroundings maker: a light crane in a garage, and the other small cranes",
+   "since": "0.2.703",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; the garage rendered small (processor, draft): judge a yellow bridge under the roof between two grey tracks, its hook over the mill",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_small_cranes",
+   "code": "03c4577eebb00803"
+  },
+  {
    "id": "maker.terrain",
    "title": "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
    "since": "0.2.474",
@@ -6814,6 +6894,22 @@
    "code": "40b0e9bedac12b22"
   },
   {
+   "id": "structure.parts_own",
+   "title": "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again",
+   "since": "0.2.701",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed solids; the time of the writing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts_own",
+   "code": "6ae9a90ae271b50b"
+  },
+  {
    "id": "scene.moving_water",
    "title": "Water that moves round parts",
    "since": "0.2.674",
@@ -6828,6 +6924,22 @@
    "limit": 0.0,
    "fn": "scene_moving_water",
    "code": "21853e589e7a9873"
+  },
+  {
+   "id": "scene.vehicles",
+   "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
+   "since": "0.2.705",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A queue of vehicles is made with one button, one of them is changed in place, Shuffle makes the others anew and leaves that one alone; 60 vehicles more with their time; saved and opened again all still there; a small picture (processor, draft): judge that every vehicle stands on the ground and looks real",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles",
+   "code": "fb9a9381cbac5f60"
   },
   {
    "id": "heavy.scene",
@@ -8447,8 +8559,11 @@
   "lifting_hook",
   "lifting_hooks",
   "lifting_in_hook",
+  "lifting_load_swings",
   "lifting_make",
+  "lifting_mixed",
   "lifting_mobile_look",
+  "lifting_multi_sea",
   "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_multi_window",
@@ -8508,6 +8623,7 @@
   "maker_plants_brush",
   "maker_presets",
   "maker_roofs",
+  "maker_small_cranes",
   "maker_terrain",
   "maker_terrain_photo",
   "maker_water_line",
@@ -8566,6 +8682,7 @@
   "motion_track_stones",
   "motion_tracks",
   "motion_trailers",
+  "motion_transporters",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
@@ -8660,6 +8777,7 @@
   "scene_turntable",
   "scene_under_water",
   "scene_vehicle_lamps",
+  "scene_vehicles",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -8679,6 +8797,7 @@
   "steps_together",
   "structure_move",
   "structure_parts",
+  "structure_parts_own",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -8764,6 +8883,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -8771,6 +8891,7 @@
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
+   "lifting.mixed",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -8780,6 +8901,7 @@
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
    "lifting.winch_sea",
+   "lifting.multi_sea",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -8854,6 +8976,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.transporters",
    "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
@@ -9122,6 +9245,7 @@
    "maker.crane",
    "lifting.own_gear_use",
    "maker.jibs",
+   "maker.small_cranes",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
@@ -9158,7 +9282,9 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "structure.parts_own",
+   "scene.moving_water",
+   "scene.vehicles"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9402,6 +9528,7 @@
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
+    "lifting.load_swings",
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
@@ -9409,6 +9536,7 @@
     "lifting.wrap",
     "lifting.wrap_spreader",
     "lifting.wrap_across",
+    "lifting.mixed",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -9418,6 +9546,7 @@
     "lifting.deck_cranes",
     "lifting.ship_own_cranes",
     "lifting.winch_sea",
+    "lifting.multi_sea",
     "lifting.path",
     "lifting.zones",
     "lifting.plan",
@@ -9492,6 +9621,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.transporters",
     "motion.trailers",
     "motion.vehicle_tyres",
     "motion.track_drive",
@@ -9760,6 +9890,7 @@
     "maker.crane",
     "lifting.own_gear_use",
     "maker.jibs",
+    "maker.small_cranes",
     "maker.terrain",
     "maker.presets",
     "maker.buildings",
@@ -9796,7 +9927,9 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water"
+    "structure.parts_own",
+    "scene.moving_water",
+    "scene.vehicles"
    ],
    "heavy": [
     "heavy.scene",
@@ -9883,6 +10016,7 @@
     "tour.under_water",
     "tour.under_water_looks",
     "tour.half_in_water",
+    "tour.road_vehicles",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -9990,9 +10124,12 @@
     "tour.lay_window",
     "tour.lay_touchdown",
     "tour.vehicle_drive_truck",
+    "tour.transporter_corner",
     "tour.lay_whole",
     "tour.trailers_corner",
+    "tour.transporter_barge",
     "tour.trailers_dock",
+    "tour.transporter_long",
     "tour.trailers_fetch",
     "tour.vessel_work",
     "tour.float_let_go",
@@ -10022,6 +10159,8 @@
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
+    "tour.lifting_mixed",
+    "tour.lifting_mixed_beam",
     "tour.multi_lift_film",
     "tour.lifting_two_hooks",
     "tour.lifting_wrap_across",
@@ -10030,6 +10169,7 @@
     "tour.lifting_own_gear",
     "tour.deck_crane_areas",
     "tour.winch_sea",
+    "tour.multi_sea",
     "tour.lifting_path",
     "tour.lifting_zones",
     "tour.lifting_plan",
@@ -10057,6 +10197,7 @@
     "tour.drive",
     "tour.drive_dots",
     "tour.parts_library",
+    "tour.parts_own",
     "tour.drive_live",
     "tour.soil",
     "tour.drive_device",
@@ -10078,6 +10219,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_jibs",
+    "tour.maker_garage",
     "tour.maker_doors",
     "tour.load_swings",
     "tour.doors_page",
@@ -10205,6 +10347,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -10212,6 +10355,7 @@
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
+   "lifting.mixed",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -10221,6 +10365,7 @@
    "lifting.deck_cranes",
    "lifting.ship_own_cranes",
    "lifting.winch_sea",
+   "lifting.multi_sea",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -10295,6 +10440,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.transporters",
    "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
@@ -10563,6 +10709,7 @@
    "maker.crane",
    "lifting.own_gear_use",
    "maker.jibs",
+   "maker.small_cranes",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
@@ -10599,7 +10746,9 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "structure.parts_own",
+   "scene.moving_water",
+   "scene.vehicles"
   ]
  }
 }

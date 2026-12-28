@@ -289,6 +289,8 @@ def lay_now():
 def s_start():
     _win, _area, region, _sb = ui()
     bpy.context.preferences.system.use_region_overlap = False
+    path = R()._path()                                          # what the user's folder remembers: put back at the end
+    STATE["kept"] = open(path, "rb").read() if os.path.isfile(path) else None
     ev("ESC", "PRESS", region.x + 300, region.y + 300)
     ev("ESC", "RELEASE", region.x + 300, region.y + 300)
     return 1.0
@@ -826,6 +828,12 @@ def s_finish():
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
+    path = R()._path()                      # (task 0889c: a high time line left behind moved the next test's menu under its mouse)
+    if STATE.get("kept") is not None:
+        with open(path, "wb") as fh:
+            fh.write(STATE["kept"])
+    elif os.path.isfile(path):
+        os.remove(path)
     bpy.ops.wm.quit_blender()
     return None
 

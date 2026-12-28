@@ -17,6 +17,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | 3d print, 3d printer, 3d printed, print the machine, printed model, scale model, maquette, slicer, Bambu, Bambu Studio, 3mf, filament, resin | #print-model |
 | gap test, which gap, gap of my printer, clearance, tolerance for printing, play in the joint | #print-gap |
+| my own parts, own library, standard parts of our company, reuse a part, favourite part | #parts-own |
+| step export, export step, stp, part to Inventor, part to Fusion, solid for a supplier | #parts-step |
 | hinge in the print, pin, M2 screw, printed joint | #print-joints |
 | too thin to print, wall thickness, glue the pieces | #print-pieces |
 | name plate, logo on the plate, ground plate | #print-base |
@@ -37,6 +39,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | no-go area, no-go sector, slew limit, slewing range, boom over the house, forbidden sector | #deck-crane-areas |
 | winch speed, rope speed, off-lead, side-lead, sidelead, wave height chart, Hs chart, sea state chart, significant wave height | #deck-crane-winch |
 | heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
+| two cranes of one ship lift together | #multi-crane-sea |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
@@ -149,7 +152,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall, crane in the way of a door | #maker-cranes |
 | swinging load, load swings, pendulum, sway, hook sways, swaying hook, rope leans, swing out | #load-swings |
+| does the lifting plan count a swinging load, crane use while the load swings | #lifting-load-swings |
 | jib crane, pillar crane, column crane, slewing crane, wall crane, swing arm crane, gantry crane, portal crane, goliath crane, semi-gantry, semi-portal crane, crane on rails on the floor, crane in the yard, move a crane by dragging | #maker-jibs |
+| garage crane, light crane, workstation crane, monorail, chain hoist, crane in a garage, small workshop crane, low ceiling, crane under the roof, portable gantry, mobile gantry, crane on castors, crane on wheels | #maker-small-cranes |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
 | random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
@@ -244,8 +249,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | rear steering, steer the back axles, crab | #trailer-steer |
 | reverse a truck, dock, loading bay, parking a trailer | #trailer-back-in |
 | swept path, turning space, does it fit round the corner, transport check | #trailer-room |
+| how much room does the transport need | #trailer-room |
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
+| spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
+| car, truck, lorry, van, trailer | #add-vehicles |
+| traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |

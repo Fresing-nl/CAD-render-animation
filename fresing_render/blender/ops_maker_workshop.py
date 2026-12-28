@@ -428,8 +428,9 @@ def _picked_words(scene) -> str:
         try:
             name = q.crane.name
             if q.made and q.crane.kind != "BRIDGE":              # task 0626b
-                from ..core import workshop_crane_kinds as KINDS
-                size = f"span {_show(q.crane.span)}" if q.crane.kind in KINDS.GANTRIES else f"reach {_show(q.crane.reach)}"
+                if q.crane.kind == "MONORAIL":                   # task 0831b
+                    return f"\"{name}\": {q.crane.capacity_t:g} t, track {_show(q.crane.length)}"
+                size = f"span {_show(q.crane.span)}" if not q.crane.kind.startswith("JIB") else f"reach {_show(q.crane.reach)}"
                 return f"\"{name}\": {q.crane.capacity_t:g} t, {size}"
             return (f"The crane \"{name}\": {q.crane.capacity_t:g} t, span {_show(q.crane.span)}, "
                     f"rail {_show(q.crane.rail_z)}" if q.made else f"The crane \"{name}\" (cannot stand there now)")

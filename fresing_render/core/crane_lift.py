@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from . import workshop_crane as C
 from .lead_motions import ease
+from .workshop_crane_light import KINDS as SMALL
 
 GAP = 0.05                          # m kept free between the hook's underside and the machine's top
 SIDE = 0.1                          # m kept free beside the hook block and the bridge
@@ -62,6 +63,8 @@ def _stand_moving(c: C.Crane, s) -> list:
         if q is not None:                                        # chain bag, not the pendant (whoever drives holds it aside)
             out.append(("trolley", (s.r_min - q.u0, -q.v, s.z_rope - 0.02 - q.bag[3]), (s.r_min + q.u1, q.v, s.z_gb)))
         return out
+    if c.kind in SMALL:
+        return _small_moving(c, s)
     out = []
     g = got["girders"]
     xs, ys = [p[0] for p in g.outline], [p[1] for p in g.outline]
@@ -72,6 +75,28 @@ def _stand_moving(c: C.Crane, s) -> list:
         if z is not None:
             ys = [p[1] for p in z.outline]
             out.append(("bridge", (x0, min(ys), z.z0), (x1, max(ys), z.z1)))
+    return out
+
+
+def _small_moving(c: C.Crane, s) -> list:
+    """``_moving`` of a small crane (task 0831b); a gantry on castors where it stands across (``side`` = 0). Its pendant or
+    hand chain does not count: whoever drives holds it aside."""
+    from .workshop_stands import _spaces
+    (_b0, b1), (t0, t1) = s.limits["bridge"], s.limits["trolley"]
+    shift = float(c.aside) if c.kind == "GANTRY_CASTORS" else 0.0
+    out = []
+    for z in _spaces(c):
+        if not z.moving:
+            continue
+        (x0, y0), (x1, y1) = (min(p[i] for p in z.outline) for i in (0, 1)), (max(p[i] for p in z.outline) for i in (0, 1))
+        if z.name == "trolley" and c.kind == "MONORAIL":         # (it runs along x)
+            out.append(("trolley", (x0 - t0, y0, z.z0), (x1 - t1, y1, z.z1)))
+        elif z.name == "trolley":
+            out.append(("trolley", (x0, y0 - t0 + shift, z.z0), (x1 - b1, y1 - t1 - shift, z.z1)))
+        elif z.name.startswith("frame"):                         # (``zones``: rolled to either side)
+            out.append(("bridge", (x0, y0 + shift, z.z0), (x1 - b1, y1 - shift, z.z1)))
+        else:
+            out.append(("bridge", (x0, y0 + shift, z.z0), (x1 - b1, y1 - shift, z.z1)))
     return out
 
 
@@ -90,7 +115,7 @@ def posed(c: C.Crane, b: float, t: float, h: float) -> list:
     if c.kind == "BRIDGE":
         out += [(_corners(p[0], p[1], q[0], q[1]), p[2], q[2]) for w, p, q in R.crane_room(c) if w in ("beam", "bracket")]
     else:
-        out += [(list(k.outline), k.z0, k.z1) for k in _spaces(c) if k.name in ("foot", "runway")]
+        out += [(list(k.outline), k.z0, k.z1) for k in _spaces(c) if k.name in ("foot", "runway") or (c.kind in SMALL and not k.moving)]
     return out
 
 
@@ -109,6 +134,12 @@ class _Way:
         self.boxes = _moving(c, self.s)
         self.r = max(self.s.block_w / 2.0, self.s.block_r) + 0.03 + SIDE
 
+    def shift(self, what: str, b: float, t: float) -> tuple:
+        """How far a box has gone (x, y) with the joints at (b, t): a single track's trolley runs along x."""
+        if self.c.kind == "MONORAIL":
+            return (t if what == "trolley" else 0.0), 0.0
+        return b, (t if what == "trolley" else 0.0)
+
     def at(self, b: float, t: float, more: float = 0.0) -> list:
         """The boxes that travel, with the bridge (or the arm's turn) at ``b`` and the trolley at ``t``, ``more`` bigger
         all round: [(four corners, z0, z1)]."""
@@ -120,8 +151,8 @@ class _Way:
                 pts = [(self.s.axis + x * k[0] - y * k[1], x * k[1] + y * k[0])
                        for x, y in _corners(p[0] + out_ - more, p[1] - more, q[0] + out_ + more, q[1] + more)]
             else:
-                dy = t if what == "trolley" else 0.0
-                pts = _corners(p[0] + b - more, p[1] + dy - more, q[0] + b + more, q[1] + dy + more)
+                b_, dy = self.shift(what, b, t)
+                pts = _corners(p[0] + b_ - more, p[1] + dy - more, q[0] + b_ + more, q[1] + dy + more)
             out.append((pts, p[2], q[2]))
         return out
 
@@ -136,8 +167,8 @@ class _Way:
             me = _corners(lo[0], lo[1], hi[0], hi[1])
             return any(z0 - GAP < hi[2] and z1 > lo[2] and not _apart(pts, me, 0.0) for pts, z0, z1 in self.at(b, t, SIDE))
         for what, p, q in self.boxes:
-            dy = t if what == "trolley" else 0.0
-            if p[0] + b - SIDE < hi[0] and q[0] + b + SIDE > lo[0] and p[1] + dy - SIDE < hi[1] \
+            b_, dy = self.shift(what, b, t)
+            if p[0] + b_ - SIDE < hi[0] and q[0] + b_ + SIDE > lo[0] and p[1] + dy - SIDE < hi[1] \
                     and q[1] + dy + SIDE > lo[1] and p[2] - GAP < hi[2] and q[2] > lo[2]:
                 return True
         return False

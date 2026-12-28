@@ -353,3 +353,48 @@ def test_rigging_says_both_kinds_and_the_tilt(model, monkeypatch):
     text = "\n".join(said)
     assert "2 lift points + 1 sling" in text and "3 / 4 legs" in text
     assert "off level" in text and "C4 sling on point 1" in text and "C4 shackle on point 2" in text, text
+
+
+# ---- task 0656b: the invented spool with a padeye (test_mixed.step), by the clicks -----------------------------------
+
+MIXED_STEP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test_mixed.step")
+
+
+def test_the_spool_model_is_the_same_in_the_extension():
+    with open(MIXED_STEP, "rb") as a, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                        "fresing_render", "data", "test_mixed.step"), "rb") as b:
+        assert a.read() == b.read(), "copy tests/data/test_mixed.step to fresing_render/data/"
+
+
+def test_the_card_is_the_set_the_guide_says():
+    from fresing_render.blender import ops_gear
+    g = ops_gear.card_graph(LS.PADEYE_ROUND)
+    assert (LS.PADEYE_ROUND, "Padeye + sling round a part") in [(n, t) for n, t, _k, _p in ops_gear.CARDS]
+    assert len(GP.numbered(g)) == 1 and len(GP.round_parts(g)) == 1 and GP.refusal(g) == ""
+    assert ops_gear.card_picture(LS.PADEYE_ROUND)[0] == LS.ROUND_PART
+
+
+@pytest.mark.parametrize("beam", [False, True])
+def test_the_spool_by_the_clicks(model, beam):
+    """The tour's own steps: the card, the padeye's hole clicked through its middle, the pipe clicked, Put on, Hang."""
+    from fresing_render.blender.tour_sets import lifting_mixed as TM
+    sc = T._new(MIXED_STEP)
+    c = T._crane(sc, at=(-5.0, 7.6, 0.0))
+    TM.set_up_example(sc, c, beam=beam)
+    TM._check_hung(sc, beam)
+
+
+def test_a_taken_hole_and_a_full_set_are_said(model):
+    from fresing_render.blender import gear_window as GW
+    from fresing_render.blender.tour_sets import lifting_mixed as TM
+    sc = T._new(MIXED_STEP)
+    ld, _put = TM.set_up_example(sc, hang=False)
+    ray = next(r for r in GW.hole_rays(TM.spool_part(sc, "PADEYE")) if 1.0 < r[2] < 100.0)
+    c = np.array(ray[0])
+    got, why = GW.pick_ray(bpy.context, (float(c[0]), float(c[1]) - 1.0, float(c[2])), (0.0, 1.0, 0.0))
+    assert got == 0 and why == GP.already(1), why          # the hole has its point; no node is selected
+    pipe = TM.spool_part(sc, "PIPE")
+    bb = np.array([pipe.matrix_world @ Vector(v) for v in pipe.bound_box])
+    got, why = GW.pick_ray(bpy.context, (0.4, float(bb[:, 1].mean()), float(bb[:, 2].max()) + 1.0), (0.0, 0.0, -1.0))
+    assert got == 0 and why == GP.full_both(1, 1), why
+    assert len(ld.points) == 1 and len(ld.wraps) == 1

@@ -113,7 +113,7 @@ stop("deck_crane_areas", MOTION, "deck_cranes", "A crane's no-go areas",
      order=816)
 
 
-@tour_set("ship_own_cranes", "A vessel's own cranes set up", "deck_cranes/test_workboat.step", added="0.2.685", order=609)
+@tour_set("ship_own_cranes", "A vessel's own cranes set up", "deck_cranes/test_workboat.step", added="0.2.685", changed="0.2.701", order=609)
 def build_ship_own_cranes(b: Build):
     """The two cranes drawn in the small workboat's model, set up with the buttons and taken into the plan."""
     from .. import deck_example as DE, states

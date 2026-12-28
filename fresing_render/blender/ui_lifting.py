@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 
 import bpy
+import numpy as np
 
 from . import units_fields as UF
 from ..core import lifting as core
@@ -299,6 +300,8 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    _draw_swing(layout, context, scene, c)
+    gap(layout)
     from . import vehicle_presets                    # task 0847b
     if vehicle_presets.road_layout(c) is not None:
         layout.operator("fresing.crane_road", icon="AUTO")
@@ -313,6 +316,36 @@ def _draw_crane(layout, context, scene, c):
     sub.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
     row.operator("fresing.lifting_remove", text="Remove", icon="TRASH")
     said(layout, context, "equip", lines=2)
+
+
+# task 0803b: what stands under the row Load swings
+HANGS = "The film shows the load hanging straight. Calm or Lively lets it swing when the crane starts, stops or slews."
+PINNED = "In the film this load hangs straight, whatever is picked here: it hangs on the fixed hook, without a rope."
+TOGETHER = "In the film this load hangs straight, whatever is picked here: more than one crane holds it."
+
+
+def _draw_swing(layout, context, scene, c):
+    """Load swings: None, Calm, Lively. The words under it take the same number of lines for every choice, so that the rows
+    below stay where they are."""
+    import textwrap
+
+    from . import swing
+    from ..core import lifting_sheet
+    from .ui import _chars_per_line
+    j = swing.crane_hoist(scene, c)
+    shared = swing.shared(scene, c)
+    layout.label(text="Load swings")
+    row = layout.row(align=True)
+    pinned = swing.fixed(c)
+    row.active = j is not None and not shared and not pinned
+    row.prop(c, "load_swing", expand=True)
+    n = _chars_per_line(context, 0)
+    texts = [textwrap.wrap(x, n) for x in (HANGS, TOGETHER, PINNED, lifting_sheet.SWINGS)]
+    now = texts[1 if shared else 2 if pinned else 3 if swing.swings(scene, c) else 0]
+    col = layout.column(align=True)
+    col.active = False
+    for i in range(max(len(x) for x in texts)):
+        col.label(text=now[i] if i < len(now) else "")
 
 
 def _draw_library(layout, context, L):
@@ -427,6 +460,8 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         by_hand = lifting.cog_by_hand(ld)
         if cog is not None:
             col = layout.column(align=True)
+            from . import lifting_rig as RG
+            cog = (RG.to_still(ld) @ np.append(cog, 1.0))[:3]           # task 0803b: of the load as it hangs still
             col.label(text="CoG " + ("set by hand" if by_hand else "computed"), icon="PIVOT_MEDIAN")
             col.label(text=cog_line(cog), icon="BLANK1")
         row = layout.row(align=True)
