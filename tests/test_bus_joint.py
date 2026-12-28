@@ -66,6 +66,31 @@ def test_the_regional_ends_meet_roof_and_sides(floor):
     assert abs(low - end) < .025 and end - s[:, 2].min() > .8 * louvre.RISE, (low, end)
 
 
+@pytest.mark.parametrize("floor,up", (("entry", 0.0), ("high", .28)))
+def test_the_regional_panes_mirror_calmly(floor, up):
+    """As on the city bus (``test_bus_look``): the shine of neighbours differs only as an even bend does."""
+    P = {p.kind: drawn(p) for p in bus("regional", floor=floor).pieces() if p.kind in ("front", "rear")}
+    for end, name, low, high in (("front", "WINDSCREEN", 1.30, 2.30), ("front", "SIGN GLASS", 2.45, 2.66), ("rear", "REAR GLASS", 1.85, 2.35)):
+        p = next(q for q in P[end].parts if q.name == name)
+        on = (np.abs(p.V[:, 1]) < .90) & (p.V[:, 2] > low + up) & (p.V[:, 2] < high + up)
+        N, V_ = p.N[on], p.V[on]
+        lift = np.degrees(np.arcsin(N[:, 2]))
+        A = np.stack([np.ones(len(V_)), V_[:, 1] ** 2, V_[:, 2]], 1)
+        rest = lift - A @ np.linalg.lstsq(A, lift, rcond=None)[0]
+        assert len(V_) > 12 and np.abs(rest).max() < .5, (name, len(V_), np.abs(rest).max())
+
+
+def test_mirrors_hold_on_to_a_leaning_front():
+    """The root of the mirror's arm lies in or on the front's corner, not before it."""
+    ps = bus("regional").pieces()
+    face, arm = (modular.placed(drawn(p), p) for p in (next(p for p in ps if p.kind == "front"), next(p for p in ps if p.module.role == "mirror")))
+    F_ = np.concatenate([p.V for p in face.parts])
+    A = np.concatenate([p.V for p in arm.parts if p.name == "MIRROR ARM"])
+    root = A[A[:, 0] < A[:, 0].min() + .02].mean(0) * [1, 0, 1] + [0, np.abs(A[A[:, 0] < A[:, 0].min() + .02][:, 1]).mean(), 0]
+    near = F_[(np.abs(np.abs(F_[:, 1]) - root[1]) < .10) & (np.abs(F_[:, 2] - root[2]) < .15)]
+    assert near[:, 0].max() > root[0] - .03, (root, near[:, 0].max())
+
+
 def test_the_regional_sides_reach_down_in_one_piece():
     """No skirt in the second colour on this type; the city bus keeps its."""
     for design, floor, has in (("regional", "entry", False), ("regional", "high", False), ("city", "low", True)):

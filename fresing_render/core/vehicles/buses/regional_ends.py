@@ -38,8 +38,8 @@ NOSE = [(.190, .283, .02, .02), (.075, .287, .07, .02), (.026, .330, .12, .02), 
 LOWER = [(0, 0), (.40, .006), (.80, .040), (1.0, .086), (1.15, .140), (1.275, .200)]
 UPPER = [(0, 0), (.40, .005), (.80, .036), (1.0, .080), (1.14, .132), (1.275, .190)]
 SCREEN = rounded([(-1.105, 1.175), (1.105, 1.175), (1.135, 1.80), (1.110, 2.362), (-1.110, 2.362), (-1.135, 1.80)], [.09, .09, .3, .05, .05, .3], 6)
-SIGN = rect(-.940, 2.425, .940, 2.670, .02, 3)
-FIELD = rounded([(-1.172, 1.010), (0, .955), (1.172, 1.010), (1.196, 1.80), (1.152, 2.540), (1.085, 2.745), (0, 2.768), (-1.085, 2.745), (-1.152, 2.540), (-1.196, 1.80)], [.05, 1.0, .05, .4, .3, .10, 1.0, .10, .3, .4], 7)  # all the black: one pane over screen and sign, a panel of it under the wipers
+SIGN = rect(-.945, 2.445, .945, 2.690, .02, 3)
+FIELD = rounded([(-1.172, 1.010), (0, .955), (1.172, 1.010), (1.196, 1.80), (1.160, 2.540), (1.100, 2.785), (0, 2.805), (-1.100, 2.785), (-1.160, 2.540), (-1.196, 1.80)], [.05, 1.0, .05, .4, .3, .10, 1.0, .10, .3, .4], 7)  # all the black: one pane over screen and sign, a panel of it under the wipers
 JOINT_Z = 1.085                                                                           # … the joint between the two
 BREAST = [(0, .585), (.30, .588), (.60, .604), (.80, .628), (1.0, .655), (1.12, .672), (1.24, .685), (1.60, .685)]                         # between the painted face and the bumper; the lamps' upper edge lies on it
 LAMP = rounded([(.690, .487), (.728, .612), (.80, .622), (1.0, .649), (1.12, .666), (1.24, .678), (1.60, .678), (1.60, .452), (1.02, .448), (.80, .462)], [.02, .03, 0, 0, 0, 0, 0, 0, .06, .05], 5)
@@ -80,7 +80,7 @@ def front(v):
     low = ahead(under(BREAST))
     mid = ahead([(-.705, -1), (.705, -1), (.705, .66), (-.705, .66)])
     s.cut("BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.004)
-    flap = ahead(h(rounded([(-.98, .52), (.98, .52), (1.02, .990), (-1.02, .990)], [0, 0, 0, 0], 2)))
+    flap = ahead(h(rounded([(-.98, .52), (.98, .52), (1.03, 1.04), (-1.03, 1.04)], [0, 0, 0, 0], 2)))
     s.cut("FRONT PANEL", both(flap, seen([(-1, -1), (9, -1), (9, 1.06 + up), (-1, 1.06 + up)])), "body", gap=.005, r=.004, depth=.022, lift=.0015)   # the flap over the washer's tank and the wipers' motor
     s.rest("ROOF FRONT PANEL")
     dressed(e, s, v, h)
@@ -160,11 +160,11 @@ def dressed(e, s, v, h):
     c = s.line([(1.020, .368)], "front")[0][0] - [.028, 0, 0]
     L += bowl("FOG LAMP", "fog.L", c, .038, .030, 1, True)
     lamps.append(round_lamp("fog.L", "front_fog", c, .038))
-    P, N = s.line(h([(.845, 2.842)]), "front")
+    P, N = s.line(h([(.850, 2.872)]), "front")
     p = tagged(dress(s.S, "OUTLINE LAMP", "white_lamp", P[0] + N[0] * .010, N[0], (.085, .030, .020), .008), "outline_front.L", "face")
     L.append(p), lamps.append(lamp_over("outline_front.L", "outline_front", [p], (1, 0, 0)))
     e.pair(L, lamps)
-    board(e, s, 2.435 + up, 2.660 + up, "12 Centrum", "sign_front", .0118, (1.92, .25))
+    board(e, s, 2.455 + up, 2.680 + up, "12 Centrum", "sign_front", .0118, (1.92, .25))
     x = float(s.front_x(0, .39)) - .012
     out.append(rbox("PLATE PANEL", "bumper_black", (.05, .58, .135), (x - .028, 0, .390), .006, 1))
     out.extend(number_plate(np.array([x, 0, .390]), np.array([1.0, 0, 0])))
@@ -208,7 +208,7 @@ PANEL = rounded([(-1.100, 1.560), (1.100, 1.560), (1.128, 1.72), (1.105, 2.50), 
 WINDOW = rounded([(-.880, 1.800), (.880, 1.800), (.845, 2.300), (-.845, 2.300)], .070, 7)
 FLAP = rounded([(-.800, .740), (.800, .740), (.965, 1.500), (-.965, 1.500)], .035, 4)
 SLOTS = [rounded([(a, 1.268), (b, 1.268), (b + .022 * (b > 0) - .0 * (b < 0), 1.408), (a - .022 * (a < 0), 1.408)], .022, 4) for a, b in ((-.80, -.06), (.06, .80))]
-HOUSE = rounded([(.900, .735), (1.045, 1.395), (1.60, 1.420), (1.60, .700), (.940, .700)], [.04, .06, 0, 0, .03], 5)                              # the black house of the lamps round the corner
+HOUSE = rounded([(.900, .735), (.985, 1.395), (1.60, 1.420), (1.60, .700), (.940, .700)], [.04, .06, 0, 0, .03], 5)                              # the black house of the lamps round the corner
 HOUSE_SIDE = rounded([(1.0, 1.430), (.205, 1.405), (.185, 1.370), (.250, 1.20), (.262, .760), (.290, .690), (1.0, .690)], [0, .02, .03, .08, .05, .02, 0], 4)
 ROUNDS = ((.800, .988, "reversing", "reversing", "lens_white", .050), (.945, 1.010, "turn_rear", "indicator", "lens_amber", .062), (1.105, 1.036, "tail", "tail", "lens_red", .062), (1.268, 1.070, "stop", "stop", "lens_red", .062))    # (z, y, …, radius)
 SEAT = rounded([(-.60, .452), (.60, .452), (.54, .640), (-.54, .640)], .030, 4)
@@ -234,7 +234,7 @@ def rear(v):
     low = ahead([(-3, -1), (3, -1), (3, .685), (-3, .685)])
     mid = ahead([(-.86, -1), (.86, -1), (.86, .80), (-.86, .80)])
     s.cut("REAR BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.006)
-    s.cut("REAR BUMPER CORNER", low, "body", gap=.006, r=.005, depth=.026, lift=.006)
+    s.cut("REAR BUMPER CORNER", low, "body", gap=.005, r=.004, depth=.026)
     s.rest("ROOF REAR PANEL")
     # ---- the lamps: four round ones on the black, each with a ring of light of its own; two more high up
     L, lamps = [], []
@@ -255,8 +255,8 @@ def rear(v):
     zu = lambda z: h([(0, z)])[0][1]                                                                                                    # noqa: E731
     for z, y, nm, kind, mat, r in ROUNDS:
         disc("REAR LAMP", nm + ".L", kind, mat, y, zu(z), r, "left" if kind == "indicator" else "")
-    disc("REAR LAMP HIGH", "stop_high_2.L", "stop", "lens_red", 1.010, 2.585 + up, .040, "", .008)
-    disc("REAR LAMP HIGH", "turn_high.L", "indicator", "lens_amber", 1.018, 2.487 + up, .040, "left", .008)
+    disc("REAR LAMP HIGH", "stop_high_2.L", "stop", "lens_red", .982, 2.585 + up, .040, "", .008)
+    disc("REAR LAMP HIGH", "turn_high.L", "indicator", "lens_amber", .994, 2.487 + up, .040, "left", .008)
     for y, z, nm, kind, size, name in ((1.02, .600, "reflector.L", "reflector_red", (.105, .034, .008), "REFLECTOR"), (.90, 2.805 + up, "outline_rear.L", "outline_rear", (.085, .030, .020), "OUTLINE LAMP")):
         P, N = s.line([(y, z)], "front")
         q = tagged(dress(s.S, name, "lens_red", P[0] + N[0] * .011, N[0], size, .004), nm, "face")
@@ -287,9 +287,10 @@ def rear(v):
             out.append(dress(s.S, "FLAP HINGE", "black", P[1] + N[1] * .005, N[1], (.10, .028, .014), .005))
         P, N = s.line([(0, 2.765 + up)], "front")
         out.append(dress(s.S, "REAR CAMERA", "black", P[0] + N[0] * .022, N[0], (.11, .055, .055), .014))
-        if v.power in ("diesel", "hybrid", "gas"):                                             # its end pipe, under the bumper on the left
-            out.append(tube("EXHAUST PIPE", "alu", [(-.25, -.70, .38), (.02, -.70, .38), (.13, -.70, .355)], .038, 16))
-            out.append(tube("EXHAUST PIPE", "black", [(-.10, -.70, .38), (.02, -.70, .38), (.126, -.70, .356)], .034, 16))
+        if v.power in ("diesel", "hybrid", "gas"):                                             # its end pipe, open, under the bumper on the left
+            at = (.215, -.70, v.skirt + RISE - .060)
+            out.append(revolve("EXHAUST PIPE", "castiron", [(.036, -.45), (.036, -.002), (.034, 0), (.031, -.002), (.031, -.14)], 20 if e.close else 10, "x").moved(t=at))
+            out.append(revolve("EXHAUST PIPE", "black", [(.031, -.14), (0, -.14)], 20 if e.close else 10, "x").moved(t=at))
         out.append(rbox("REAR WALL", "interior", (.03, 2 * v.half - .14, 1.10 + up), (BACK - .15, 0, 1.24 + up / 2), 0, 0))
         out.append(shelf(s, 1.775 + up, "REAR SHELF", v.half - .10, 0.0))
     e.lining(s, 1.66 + up, v.skirt + .20)
