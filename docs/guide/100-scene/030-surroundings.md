@@ -205,6 +205,8 @@ round it instead: 1.5 m to walk round the machine and a bench wall along one sid
   roller door.
 - **The crane** is a light one that hangs from the roof: 0.5, 1 or 2 t by the machine's size, a rule of thumb for the
   picture, not a calculation. The walls are made just high enough for its hook to pass 0.5 m over the machine.
+- **Lift and move** ends over the machine's middle. The crane's push-button control hangs beside the hook and may hang through
+  a tall machine there: end the lift a little beside it.
 - **How big a machine:** up to 6 m² of floor and 3 m high. A bigger one gets the crane hall, and the line under the
   choice says "Your machine needs the crane hall."
 - **Look in from outside:** put the camera in front of the open door. That wall stays whole; the other walls and the roof

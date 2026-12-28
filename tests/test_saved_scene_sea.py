@@ -93,6 +93,8 @@ def test_every_background_setting_is_kept_or_has_its_reason():
     kept = set(json.loads(states.settings_json(s, states.WORLD_KEYS)))
     s.background = "SHOWROOM"
     kept |= set(json.loads(states.settings_json(s, states.WORLD_KEYS)))
+    s.background = "WORKSHOP_CRANE"                                  # task 0639d: its Size
+    kept |= set(json.loads(states.settings_json(s, states.WORLD_KEYS)))
     s.background = "COLOR"
     for g in ("sea", "weather", "vessel_work"):
         kept |= {f"{g}.{k}" for k in json.loads(states.settings_json(s, states.WORLD_KEYS))[g]}

@@ -2733,8 +2733,8 @@
    "id": "bg_workshop_small",
    "group": "Look",
    "set": "bg_workshop_small",
-   "title": "Workshop with overhead crane: Small workshop",
-   "see": "The test mill in a small workshop of about 6 x 6 m made close round it: painted block walls, a workbench with a vice and a tool board, a red cabinet, a shelf, and a yellow 2 t light crane hanging from the roof. Click Size: Crane hall and the big hall stands there instead; Small workshop brings this room back. On the top bar, Lead motions > Lift and move takes the hook from the open door to over the mill.",
+   "title": "Small workshop, light crane",
+   "see": "The test mill in a small workshop of about 6 x 6 m made close round it: painted block walls, a workbench with a vice and a tool board, a red cabinet, a shelf, and a yellow 2 t light crane hanging from the roof. Click Size: Crane hall and the big hall stands there instead; Small workshop brings this room back. On the top bar, Lead motions > Lift and move takes the hook from the open door to over the mill, its push-button pendant clear of the column.",
    "where": "5 Scene & Render > Background & surroundings > Size",
    "since": "next",
    "changed": "",
@@ -11143,7 +11143,7 @@
    }
   },
   "bg_workshop_small": {
-   "fp": "91e8e60a8bb3c6e5",
+   "fp": "33392c4267872797",
    "added": "next",
    "changed": "",
    "models": [
@@ -11154,7 +11154,7 @@
    ],
    "stops": {
     "bg_workshop_small": {
-     "fp": "292a2e741ec430e6",
+     "fp": "6bac4df5e10a0fb0",
      "since": "next",
      "changed": ""
     }

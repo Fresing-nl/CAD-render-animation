@@ -25,10 +25,11 @@ def _check_bg_workshop_small(scene):
         _check(False, str(exc))
 
 
-stop("bg_workshop_small", LOOK, "bg_workshop_small", "Workshop with overhead crane: Small workshop",
+stop("bg_workshop_small", LOOK, "bg_workshop_small", "Small workshop, light crane",
      "The test mill in a small workshop of about 6 x 6 m made close round it: painted block walls, a workbench with a vice "
      "and a tool board, a red cabinet, a shelf, and a yellow 2 t light crane hanging from the roof. Click Size: Crane hall "
      "and the big hall stands there instead; Small workshop brings this room back. On the top bar, Lead motions > Lift "
-     "and move takes the hook from the open door to over the mill.",
+     "and move takes the hook from the open door to over the mill, "
+     "its push-button pendant clear of the column.",
      where="5 Scene & Render > Background & surroundings > Size", shot="@bg_workshop_small", since="next",
      check=_check_bg_workshop_small, models=ALL, order=298.75)

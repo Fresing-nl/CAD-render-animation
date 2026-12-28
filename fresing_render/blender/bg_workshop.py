@@ -338,6 +338,7 @@ def leave(scene) -> bool:
 
 # ---------------------------------------------------------------------------------- the tour stop and the PC check
 
+BESIDE = -0.65                      # m, where the small workshop's Lift and move ends beside the machine's middle
 SMALL_AT = 45.0                     # … of the small workshop's
 VIEW_AT = 67.0                      # % of Lift and move in the tour and the PC check's picture
 
@@ -371,7 +372,11 @@ def set_up_small(scene):
     s = scene.fresing
     s.env_workshop_size, s.background = "SMALL", KIND
     if len(s.lead_motions):
-        s.lead_motions[-1].position = SMALL_AT
+        lm = s.lead_motions[-1]
+        bridge = next((r for r in lm.rows if r.joint.endswith("bridge")), None)
+        if bridge is not None:                              # beside the mill's column, as in the garage (0831b): over its
+            bridge.v1 += BESIDE                             # middle the pendant, which hangs at the hoist, would be in it
+        lm.position = SMALL_AT
     bpy.context.view_layer.update()
     cam = cameras.add_camera(scene, "ISO", 16.0, "Small workshop")
     cam.matrix_world = small_view(scene)
