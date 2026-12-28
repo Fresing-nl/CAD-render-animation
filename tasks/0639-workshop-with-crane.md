@@ -115,7 +115,7 @@ same id).
 **Measured (4-core web machine, no graphics card):** picking the small workshop 2.7 s, the crane hall 2.7 s.
 
 **Tested:** 20 tests of the rules (60 random machines among them), 21 in the scene, the real-app script 17 of 17, the PC-check
-line `scene.bg_workshop_small`. GitHub: `[full run]` 52368018236, still running when this was written.
+line `scene.bg_workshop_small`. GitHub: `[full run]` 52368018236: one piece red (real app r5, PC check piece 1, stopped at its 10 minutes: "Learning hub (3 of 6)" took 455 s, 209.5 s are recorded – not this task's), that job started again.
 
 **Pictures:** `tasks/0639_prep/img/0639d/` – mill and bench machine, inside and through the door, a person in each.
 
