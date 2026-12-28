@@ -285,8 +285,12 @@ def _shape_coll(type_id: str, age: str, what: str, level: str, new: bool = True)
         c = bpy.data.collections.new(f"FR rail {what} {level}")
         c[SHAPES] = tag
         for v in range(_count(what)):
-            me = bpy.data.meshes.new(f"FR rail {what} {v}")
-            _materials(me)
+            if v:                          # (a copy of the empty first one: every material added looks through all of the project's parts)
+                me = first.copy()
+                me.name = f"FR rail {what} {v}"
+            else:
+                me = first = bpy.data.meshes.new(f"FR rail {what} {v}")
+                _materials(me)
             ob = bpy.data.objects.new(f"FR rail {what} {type_id} {age} {level} {v:02d}", me)
             ob[SHAPES] = tag
             c.objects.link(ob)

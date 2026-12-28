@@ -740,10 +740,3 @@ def sweep(q: Piece, level: str = "close", sharp: float = math.radians(35)) -> di
             t = t[:, ::-1]
         tris.append(t)
     return dict(co=co, quads=f, tris=np.concatenate(tris) if tris else np.zeros((0, 3), int), place=place, go=go)
-
-
-def head_plan(q: Piece, at: float = 0.0):
-    """(inner edge, outer edge) of the piece's head in plan, (n, 2) each, with its drive at ``at`` (for tests)."""
-    head = LIP if q.kind == "lip" else P.RT.RAILS[q.rail].head
-    p = q.p + q.go * at
-    return p[:, :2] + q.out[:, :2] * np.maximum(q.lo, 0.0)[:, None], p[:, :2] + q.out[:, :2] * np.clip(q.hi, 0, head)[:, None]

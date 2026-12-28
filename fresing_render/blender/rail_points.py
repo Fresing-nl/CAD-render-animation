@@ -19,7 +19,7 @@ from mathutils import Matrix
 from . import maker_scatter as MS
 
 MOVE = "move"
-AT = "fr_at"                      # on the object: how it stands
+AT = "fr_rail_at"                 # on the object: how it stands
 SET = "fr_rail_set"               # … and as the net said last: only a change there moves it
 GROUP = "FR rail moves"
 GROUP_VERSION = 1
