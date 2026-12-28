@@ -7,5 +7,5 @@ ENTRY = Level("Low entry, high behind", (Band("lower", .29, 1.20, LOWER, fill=Tr
               tags=("entry",))
 HIGH = Level("High floor", (Band("lower", .29, 1.28, (2.00,), between="flap", behind="louvre", fill=True), Band("side", 1.28, 1.76, (2.80,), fill=True), Band("glass", 1.76, 3.00, (1.40,), (1.82, 2.86), fill=True)), roof=3.10, fairing=.18, belt=0.0, floor=.891, seats=.21, ceiling=2.08, step=.361,
              driver=.75, clear=2.60, standing=2.0, tags=("high",))
-MODULE = Bus("regional", "Regional bus", kin=("regional", "service"), ahead=2.60, near_axle=1.10, steps=(Step("l1", 10.75, (5.27,)), Step("l2", 12.20, (6.20,)), Step("l3", 13.10, (7.00,)), Step("l4", 13.50, (7.25,)), Step("l5", 14.90, (7.15, 8.75))), levels={"entry": ENTRY, "high": HIGH},
+MODULE = Bus("regional", "Regional bus", kin=("regional", "service"), ahead=2.60, near_axle=1.60, steps=(Step("l1", 10.75, (5.27,)), Step("l2", 12.20, (6.20,)), Step("l3", 13.10, (7.00,)), Step("l4", 13.50, (7.25,)), Step("l5", 14.90, (7.15, 8.75))), levels={"entry": ENTRY, "high": HIGH},
              doors=("front_middle", "front"), pitch=.77, kerb=11.3, person=.071, usual={"length": "l2", "power": "diesel", "door": "swing_out", "on_roof": ("aircon", "hatch")}, often=4, about="Low at the front, or high with luggage below")

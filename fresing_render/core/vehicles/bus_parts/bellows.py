@@ -58,17 +58,22 @@ def looks(q):
     return np.stack([d[:, 1], -d[:, 0]], 1) / np.linalg.norm(d, axis=1, keepdims=True)
 
 
+def shallow(q, z0, least, r):
+    """How much of its depth a fold keeps at each point: all of it at the sides, ``least`` along the bottom – there is only a hand's breadth between the plate one stands on and the lower edge; ``r`` = the lower corner's radius."""
+    return (least + (1 - least) * np.clip((q[:, 1] - z0 - .2 * r) / (.8 * r), 0, 1))[:, None]
+
+
 def outline(v, off=0.0, n=None):
     top = v.roof_z + v.fairing
-    q = hoop(v.half, v.skirt + .035, shoulder(v.half, top, n=n or v.pick(9, 4, 3), inner=0.0), .10, v.pick(5, 3, 2))
-    return q - looks(q) * off
+    q = hoop(v.half, v.skirt + .010, shoulder(v.half, top, n=n or v.pick(9, 4, 3), inner=0.0), .10, v.pick(5, 3, 2))
+    return q - looks(q) * off * shallow(q, v.skirt + .010, .30, .10)
 
 
 def inside(v, off=0.0):
     z1, r = v.floor_z + v.ceiling - .10, .24
     t = np.radians(np.linspace(0, 90, v.pick(6, 3, 2)))
-    q = hoop(INNER, v.floor_z - .012, np.concatenate([np.stack([INNER - r + r * np.cos(t), z1 - r + r * np.sin(t)], 1), [(0, z1 + .012)]]), .05, v.pick(3, 2, 2))
-    return q - looks(q) * off
+    q = hoop(INNER, v.floor_z - .022, np.concatenate([np.stack([INNER - r + r * np.cos(t), z1 - r + r * np.sin(t)], 1), [(0, z1 + .012)]]), .05, v.pick(3, 2, 2))
+    return q - looks(q) * off * shallow(q, v.floor_z - .022, .08, .05)
 
 
 # --------------------------------------------------------------------------------------------- the folds

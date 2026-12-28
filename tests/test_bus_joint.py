@@ -132,8 +132,12 @@ def test_the_turntable_turns_freely(joint):
     for a in np.linspace(-F.BEND, F.BEND, 25):
         assert (front ^ rear.rotate(float(a))).area() < 1e-4, a
     p, m = joint[1]["bellows"]
+    z = joint[0].level.floor                                      # and no fold comes up through the plate one stands on: what runs across, from corner to corner
+    for q in m.parts:
+        across = [t for t in q.V[q.T] if np.ptp(t[:, 1]) > 1.5 and t[:, 2].min() < 1.0]
+        if q.name != "BELLOWS FRAME" and across:
+            assert np.max(across, axis=(0, 1))[2] < z - .009, q.name
     low = np.concatenate([q.V for q in m.parts if q.name.startswith("BELLOWS INSIDE")])                          # below the plates the folds go on from side to side: nobody sees the road
-    z = joint[0].level.floor
     low = low[(np.abs(low[:, 2] - z) < .08) & (np.abs(low[:, 1]) < B.INNER - .045)]
     assert low[:, 2].max() < z - .005 and np.ptp(low[:, 1]) > 1.7
 
