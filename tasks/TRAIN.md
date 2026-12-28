@@ -15,7 +15,7 @@ task 0889c · claude/keen-rubin-n6u8za · f6f895137290ccfe18e404ecb91174def281e6
 
 ## On the train
 
-train 0.2.697 · train/0.2.697 · 00d4cabb84151dcdb7fc0c39d45778a750d867cd · tasks 0857g · started 28 Dec 01:56
+train 0.2.697 · train/0.2.697 · 00d4cabb84151dcdb7fc0c39d45778a750d867cd · tasks 0857g · started 28 Dec 01:56 · re-runs 1
 task 0857g · claude/inspiring-meitner-i1z19w · 2bd5b1544586110985032edb9c558d4e39c9e032 · run 52176476710 · queued 27 Dec 23:15
 
 ## Left the train
