@@ -2765,6 +2765,55 @@ def maker_jibs(ctx):
     return f"{note}; made in {made:.2f} s, one moved in {moved:.2f} s; render {info['seconds']} s"
 
 
+@line("maker.small_cranes", "Surroundings maker: a light crane in a garage, and the other small cranes", "0.2.703",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a garage round the test mill, too low for an overhead "
+           "crane; Add crane hangs a light crane under its roof with its Lift and move; the roof raised 1 m takes it along, "
+           "the same joints stay; then the single track, both on their own frame and the gantry on castors are put down in turn; "
+           "the garage rendered small (processor, draft): judge a yellow bridge under the roof between two grey tracks, "
+           "its hook over the mill", order=2580)
+def maker_small_cranes(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render, workshop_crane as WC
+    from ...core import workshop as W
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    got = MC.set_up_garage(scene)
+    note, cid = MC.check_garage(scene), got["crane"]
+    root = MC.roots(scene)[cid]
+    names = [WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")]
+    _small_output(s)
+    s.use_gpu = False
+    got["lead_motion"].position = 60.0
+    scene.camera = MC.garage_camera(scene)
+    _update()
+    path = os.path.join(ctx.work, "maker_small_cranes.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_small_cranes", "A light crane in a garage (processor, draft)", model_check=False)
+    was = WC.crane_of(root).height
+    ws = M.copy(scene)
+    ws.rooms[0].eaves += 1.0
+    M.rebuild(scene, ws, set(W.parts(ws)))
+    root = MC.roots(scene)[cid]
+    _check(WC.crane_of(root).height > was + 0.8, "the light crane did not go up with the roof")
+    _check([WC.joint(scene, root, j).name for j in ("bridge", "trolley", "hoist")] == names, "it lost its joints")
+    MC.remove(scene, cid)
+    x, y = (sum(p[i] for p in ws.nodes.values()) / len(ws.nodes) for i in (0, 1))
+    said = []
+    for kind, supports in (("MONORAIL", ""), ("LIGHT", "COLUMNS"), ("MONORAIL", "COLUMNS"), ("GANTRY_CASTORS", "")):
+        if kind == "MONORAIL" and not supports:
+            cid = MC.add_small(scene, ws.rooms[0].id, kind)
+        else:
+            cid = MC.add_stand(scene, kind, {"x": x, "y": y, "turn": 0.0}, **({"supports": supports} if supports else {}))
+        p = next(q for q in MC.placed(scene) if q.id == cid)
+        _check(p.made and cid in MC.roots(scene), f"{p.crane.name}: " + "; ".join(q.sentence() for q in p.problems))
+        said.append(p.crane.name.lower())
+        MC.remove(scene, cid)
+    bpy.context.view_layer.update()
+    ctx.metric("maker_small_cranes.add", got["added"], "s")
+    return f"{note}; added in {got['added']:.2f} s; also put down: {', '.join(said)}; render {info['seconds']} s"
+
+
 @line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
       what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
            "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "

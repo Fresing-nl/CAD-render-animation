@@ -1,4 +1,4 @@
-"""Truck crane (number 21, task 0897b): the loader crane of a truck sets itself up, lifts one thing to another place, or folds. Its length comes from the way
+"""Truck crane (number 22, task 0897b): the loader crane of a truck sets itself up, lifts one thing to another place, or folds. Its length comes from the way
 the hook goes (``blender/loader_crane.py``); Build writes every piece's place at every frame."""
 
 from __future__ import annotations
@@ -51,6 +51,6 @@ def _check(scene, b) -> str:
 
 TIME_LINE = OnTimeLine(PLAY, _track, check=_check)
 
-KINDS = (Kind("TRUCK_CRANE", 21, "Truck crane", "The loader crane of a truck sets itself up, lifts one thing to another place, or folds for the road. "
+KINDS = (Kind("TRUCK_CRANE", 22, "Truck crane", "The loader crane of a truck sets itself up, lifts one thing to another place, or folds for the road. "
               "The way the hook goes gives the step its length", "MOD_SIMPLEDEFORM", motion=True, length="PROGRAM", label_of=label, prepare=prepare,
               bake=bake, draw=draw, add=add, cleared=cleared, time_line=TIME_LINE),)

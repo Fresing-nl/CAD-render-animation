@@ -1042,6 +1042,6 @@ def remove_building(ws: W.Workshop, b: Building) -> None:
                                        and _finite(p[1]) and holds(*p) for p in m["points"]))]
     if isinstance(ws.cranes, list) and ws.cranes:        # task 0626b: jib and gantry cranes in it or on its walls
         from . import workshop_stands as STANDS
-        ws.cranes = [e for e in ws.cranes if not (STANDS.is_stand(e) and (
-            e.get("wall") in walls or (STANDS.has_place(e) and holds(*STANDS.middle(e)))))]
+        ws.cranes = [e for e in ws.cranes if not (STANDS.is_stand(e) and (       # (0831b: or hung from its roof)
+            e.get("wall") in walls or (STANDS.SMALL.hung(e) and e.get("room") in b.rooms) or (STANDS.has_place(e) and holds(*STANDS.middle(e)))))]
     ws.sync_rooms()

@@ -15,6 +15,9 @@ are ``core/workshop_crane_kinds.py``'s (task 0626a).
 * ``{"id", "kind": "SEMI_GANTRY", "room", "wall", "rail_z"}`` – one rail on that wall (or on the columns along it), the
   other on the floor ``span`` further in; it runs from end to end of the wall.
 
+* the small cranes (task 0831b: light crane, single track, gantry on castors) – ``core/workshop_small.py`` (**SM**) says
+  what they save and works out where they stand.
+
 A height is over the floor the crane stands on: its room's, its yard's, else 0.
 
 **What is said** (rules of thumb for a picture, never a statement that a crane is safe): each space the crane needs over
@@ -34,12 +37,17 @@ from dataclasses import replace
 from . import workshop as W
 from . import workshop_crane as C
 from . import workshop_crane_kinds as K
+from . import workshop_small as SMALL
 
-KINDS = ("JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY")
+JIBS_AND_GANTRIES = ("JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY")
+KINDS = JIBS_AND_GANTRIES + SMALL.KINDS
+NAMES = {**{k: K.NAMES[k] for k in JIBS_AND_GANTRIES}, **SMALL.L.NAMES}
+START = {**{k: K.START[k] for k in JIBS_AND_GANTRIES}, **SMALL.L.START}
 COLUMN_REACH = 1.5     # m: a jib on a column stays with the nearest column this far from where it was put
 COLUMN_NEAR = 1.3      # m: columns this close to a wall carry a semi-gantry's beam in its place
 FIRST_REACHES = (4.0, 3.0, 2.0)        # m: the arms ``fit`` tries
 ROOF_GAP = 0.1         # m: less than this between a crane's top and what hangs lowest over it is said
+AREAS = ("arm", "girders", "beam", "tracks", "tracks −y")      # the space that is a crane's floor area, first found
 _NEEDS = {"JIB_PILLAR": ("x", "y"), "GANTRY": ("x", "y"), "JIB_WALL": (), "SEMI_GANTRY": ()}
 
 
@@ -53,6 +61,8 @@ def own_keys(kind: str) -> tuple:
     from . import workshop_runway as R
     if kind not in KINDS:
         return R.OWN
+    if kind in SMALL.KINDS:
+        return SMALL.own_keys(kind)
     out = R.OWN + K._OWN[kind]
     return out + {"GANTRY": ("span", "length"), "SEMI_GANTRY": ("span",)}.get(kind, ())
 
@@ -60,8 +70,8 @@ def own_keys(kind: str) -> tuple:
 def words(kind: str, raw: dict) -> str:
     """The crane in a sentence: 'The pillar jib crane "Jib 2"'."""
     name = raw.get("name") if isinstance(raw, dict) else None
-    what = K.NAMES[kind].lower()
-    return f"The {what} \"{W._q(name)}\"" if isinstance(name, str) and name and name != K.NAMES[kind] else f"The {what}"
+    what = NAMES[kind].lower()
+    return f"The {what} \"{W._q(name)}\"" if isinstance(name, str) and name and name != NAMES[kind] else f"The {what}"
 
 
 def _num(v) -> bool:
@@ -183,6 +193,8 @@ class Site:
 def _spaces(c: C.Crane) -> list:
     """The spaces a crane needs while it runs (``K.zones`` without the hoist's), the pendant of a gantry and a wall
     jib's brackets no bigger than they are."""
+    if c.kind in SMALL.KINDS:
+        return SMALL.spaces(c)
     c = C.fitted(c)
     out = [z for z in K.zones(c) if z.name != "hoist"]
     s = C.sizes(c)
@@ -289,10 +301,11 @@ def plan_one(ws, e: dict, seen: set, site: Site) -> list:
     probs: list = []
     own = R._own_of(raw, cid, probs, own_keys(kind), words(kind, raw))
     said = words(kind, raw)
-    c = C.Crane(**{"kind": kind, "name": K.NAMES[kind], **K.START[kind], **own})      # (as chosen: not brought in range yet)
+    c = C.Crane(**{"kind": kind, "name": NAMES[kind], **START[kind], **own})      # (as chosen: not brought in range yet)
     if kind in K.JIBS and "hoist" not in own and _num(c.capacity_t) and c.capacity_t > K._light().JIB_CHAIN:
         c = replace(c, hoist="ROPE")                     # (0831a's chain hoist lifts up to 1 t: above it a wire rope hoist)
-    where = _where(site, e, kind, c, said, cid, probs)
+    small = kind in SMALL.KINDS
+    where = SMALL.where(site, e, c, own, said, cid, probs) if small else _where(site, e, kind, c, said, cid, probs)
     if where is None:
         return [R.Placed(cid, cid, 0, C.fitted(c), [], probs, e.get("room") or "")]
     c, matrix, room, more = where
@@ -305,9 +318,11 @@ def plan_one(ws, e: dict, seen: set, site: Site) -> list:
                  more.get("rail_fit"))
     p.skip = more.get("skip", {})
     space = spaces_of(p)
-    p.area = tuple(next(o for n, o, *_ in space if n in ("arm", "girders")))
+    p.area = tuple(next(o for a in AREAS for n, o, *_ in space if n == a))
     lamp = _against(site, p, space, said, cid)
     p.lamp_drop = lamp
+    if small:
+        SMALL.hook_remark(site, p, said, cid)
     return [p]
 
 
@@ -469,6 +484,8 @@ def _meets(a, b) -> bool:
 
 
 def _part_words(kind: str, name: str) -> str:
+    if kind in SMALL.KINDS:
+        return SMALL.part_words(name)
     if name == "foot":
         return "pillar" if kind == "JIB_PILLAR" else "bracket"
     return {"arm": "arm", "pendant": "pendant", "trolley": "hoist", "runway": "beam", "girders": "girder", "remote": "remote's stand"}.get(
@@ -477,7 +494,7 @@ def _part_words(kind: str, name: str) -> str:
 
 _FIX = {"JIB_PILLAR": "Move it, or give it a shorter arm or less of a turn",
         "JIB_WALL": "Move it along the wall, or give it a shorter arm or less of a turn",
-        "GANTRY": "Move it, or change its span or the length of its track", "SEMI_GANTRY": "Change its span"}
+        "GANTRY": "Move it, or change its span or the length of its track", "SEMI_GANTRY": "Change its span", **SMALL.FIX}
 
 
 def hits(site: Site, p, space=None) -> list:
@@ -512,7 +529,7 @@ def hits(site: Site, p, space=None) -> list:
     for o, _spec, boxes in site.doors():
         for what, pts, z0, z1 in boxes:
             for name, outline, a, b, moving in space:
-                foot = name == "foot" or name.startswith("track") or name == "remote" or name == "runway"
+                foot = name in ("foot", "remote", "runway") or name.startswith(("track ", "posts", "frame"))
                 if (what == "way" and not foot) or (what == "hole" and name != "foot"):
                     continue
                 if _meets((outline, a, b), (pts, z0, z1)):
@@ -521,7 +538,10 @@ def hits(site: Site, p, space=None) -> list:
             else:
                 continue
             break
-    if p.room:
+    if p.room and p.carried == "roof":                   # (it hangs as high as fits; its lamps: under the bridge)
+        if SMALL.lamps_in(site, p):
+            out.append(("lamp", p.room, ""))
+    elif p.room:
         from . import workshop_runway as R
         top = max(z1 for _n, _o, _z0, z1, _m in space) - lv
         if top > site.ceiling(p.room, [q for _n, o, *_ in space for q in o]) - ROOF_GAP:
@@ -543,6 +563,8 @@ def _against(site: Site, p, space, said: str, cid: str):
         rf = site.frames[p.room]
         if rf.lamps in ("highbay", "line"):
             top = max(z1 for _n, _o, _z0, z1, _m in space) - p.matrix[2][3]
+            if p.carried == "roof":
+                top = SMALL.lamps_over(p)
             drop = max(0.05, math.floor((rf.eaves - top - R.LAMP_CLEAR) * 100.0 + 1e-6) / 100.0)
     lamp = None
     for what, ident, name in hits(site, p, space):
@@ -560,6 +582,11 @@ def _against(site: Site, p, space, said: str, cid: str):
                       "have": (max(z1 for _n, _o, _z0, z1, _m in space) - p.matrix[2][3], "distance")}
             text = f"{said} is too high for its hall: its top is at {{have}}, and what hangs lowest there is at " \
                    f"{{most}}. Make it lower."
+        elif what == "lamp" and p.carried == "roof" and not SMALL.lamps_help(site, p, drop):
+            text = f"A lamp of {R._room_words(site.frames[p.room])} hangs where {said[0].lower()}{said[1:]} runs: drag the " \
+                   f"crane beside it, or space the lamps differently."
+            p.problems.append(W.Problem("crane_stand_lamp", text, ("crane", cid), {}, stops=False))
+            continue
         elif what == "lamp":
             lamp = drop
             values = {"drop": (drop, "size")}
@@ -578,6 +605,8 @@ def _against(site: Site, p, space, said: str, cid: str):
         p.problems.append(W.Problem({"wall": "crane_stand_wall", "column": "crane_stand_column", "deck":
                                      "crane_stand_deck", "roof": "crane_stand_high", "lamp": "crane_lamps"}.get(
             what, "crane_stand_door"), text, ("room", p.room) if what == "lamp" else ("crane", cid), values, stops=False))
+    if p.carried == "roof":                              # (it keeps under the lamps by itself wherever it can)
+        return lamp
     return lamp if lamp is not None else drop
 
 
@@ -630,7 +659,7 @@ def new_name(ws, kind: str) -> str:
     """"Pillar jib crane", the next one "Pillar jib crane 2"."""
     have = {c.get("name") for e in ws.cranes if isinstance(e, dict) and isinstance(e.get("cranes"), list)
             for c in e["cranes"] if isinstance(c, dict)} if isinstance(ws.cranes, list) else set()
-    base, n = K.NAMES[kind], 2
+    base, n = NAMES[kind], 2
     if base not in have:
         return base
     while f"{base} {n}" in have:
@@ -639,9 +668,13 @@ def new_name(ws, kind: str) -> str:
 
 
 def new_entry(ws, kind: str, place: dict, **own) -> dict:
-    """An entry of ``kind`` at ``place`` (the keys of the module's docstring), its choices ``K.START``'s and ``own``."""
+    """An entry of ``kind`` at ``place`` (the keys of the module's docstring), its choices ``START``'s and ``own``."""
     keys = own_keys(kind)
-    start = {k: v for k, v in K.START[kind].items() if k in keys}
+    start = {k: v for k, v in START[kind].items() if k in keys}
+    if kind in ("LIGHT", "MONORAIL"):
+        start.pop("girders", None)                       # (one or two: by its load and span until chosen)
+        if own.get("supports") != "COLUMNS":             # (hung: its sizes are the room's until typed)
+            start = {k: v for k, v in start.items() if k not in SMALL.ROOM_SIZES}
     start["name"] = new_name(ws, kind)
     return {"id": new_id(ws), "kind": kind, **place, "cranes": [{**start, **{k: v for k, v in own.items() if k in keys}}]}
 
@@ -725,6 +758,8 @@ def fit(ws, e: dict, typed=(), site: Site | None = None) -> dict:
     ``typed`` (choices the user gave) is touched. The first way with nothing in the way is taken, else the one with the
     fewest."""
     kind = e["kind"]
+    if SMALL.hung(e):                                    # (fits itself in its room, whatever changes)
+        return e
     site = site or Site(ws)
     own = e["cranes"][0]
 
@@ -736,6 +771,7 @@ def fit(ws, e: dict, typed=(), site: Site | None = None) -> dict:
     got = trial(own)
     if not got[1] and got[2].made:
         return got[0]
+    low_as = None
     # lower first: under the roof, the lamps and (on a wall or column) what carries it
     if "height" in own_keys(kind) and "height" not in typed and got[2].made:
         p = got[2]
@@ -749,29 +785,41 @@ def fit(ws, e: dict, typed=(), site: Site | None = None) -> dict:
         if kind == "JIB_WALL":
             top = next((x.values["have"][0] for x in p.problems if x.code == "crane_stand_low"), math.inf)
             room_ = min(room_, top - 0.02)
+        step = 20
+        if kind in SMALL.KINDS:                          # (every centimetre of hook counts in a low room)
+            room_, step = room_ + 0.1, 100
         if env.z_top > room_:
-            low = K._ranges(kind)["height"][0]
+            low = (SMALL.L.RANGES[kind] if kind in SMALL.KINDS else K._ranges(kind))["height"][0]
             h = float(p.crane.height)
             for _ in range(6):
-                h = max(low, math.floor((h - (C.envelope(C.fitted(replace(p.crane, height=h))).z_top - room_)) * 20) / 20)
+                h = max(low, math.floor((h - (C.envelope(C.fitted(replace(p.crane, height=h))).z_top - room_)) * step + 1e-6) / step)
                 if C.envelope(C.fitted(replace(p.crane, height=h))).z_top <= room_ or h <= low:
                     break
             own = {**own, "height": round(h, 2)}
-            got = trial(own)
+            got, low_as = trial(own), room_
             if not got[1]:
                 return got[0]
     best = got
     for choices, place in _ways(ws, kind, e, own, typed, got[2], site):
         t = trial({**own, **choices}, place)
         if not t[1]:
-            return t[0]
+            best = t
+            break
         if len(t[1]) < len(best[1]):
+            best = t
+    up = SMALL.raised(best[0], best[2], low_as) if kind in SMALL.KINDS and low_as and best[2].made else None
+    if up is not None:
+        t = trial(up, {k: v for k, v in best[0].items() if k in ("x", "y", "turn")})
+        if len(t[1]) <= len(best[1]):
             best = t
     return best[0]
 
 
 def _ways(ws, kind: str, e: dict, own: dict, typed, p, site: Site):
     """The other shapes ``fit`` tries, the nicest first: (choices, place)."""
+    if kind in SMALL.KINDS:
+        yield from SMALL.ways(ws, e, own, typed, p, site)
+        return
     if kind in K.JIBS:
         r0 = float(own.get("reach", 4.0))
         reaches = [r0] if "reach" in typed else [r for r in FIRST_REACHES if r <= r0 + 1e-9] or [r0]
@@ -828,7 +876,7 @@ def move(e, f, turn: float = 0.0) -> None:
     """The place of an entry moved by ``f(x, y) -> (x, y)`` and turned (degrees), as a building or a whole workshop is."""
     if has_place(e):
         e["x"], e["y"] = (float(v) for v in f(float(e["x"]), float(e["y"])))
-        if _num(e.get("turn", 0.0)):
+        if _num(e.get("turn", 0.0)) and not SMALL.hung(e):       # (a hung one's way is its room's)
             e["turn"] = (float(e.get("turn", 0.0)) + float(turn)) % 360.0
 
 
