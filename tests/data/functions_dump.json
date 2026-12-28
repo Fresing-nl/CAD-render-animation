@@ -11740,34 +11740,6 @@
 "short": "Ground marks"
 },
 {
-"id": "motion.cable_run",
-"title": "A cable run inland: one line from the sea to an open pit – the machine digs, lays its cables, turns and lifts where it must",
-"family": "motion",
-"panel": "FRESING_PT_cable_run",
-"fold": "",
-"button": "fresing.run_draw",
-"text": "",
-"prop": "",
-"guide": "cable-run",
-"tour": [
-"cable_run"
-],
-"pccheck": [
-"motion.cable_run"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [
-"use",
-7200,
-"draw the way, work out every bend, key the tool's depth, the turns and the pit, and join the pieces by hand"
-],
-"headline": true,
-"short": "Cable run"
-},
-{
 "id": "motion.wading",
 "title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
 "family": "motion",
@@ -11794,6 +11766,58 @@
 ],
 "headline": true,
 "short": "Into the sea"
+},
+{
+"id": "motion.wading_cut",
+"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_cut",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea-cut",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cut the sea open"
+},
+{
+"id": "motion.cable_run",
+"title": "A cable run inland: one line from the sea to an open pit – the machine digs, lays its cables, turns and lifts where it must",
+"family": "motion",
+"panel": "FRESING_PT_cable_run",
+"fold": "",
+"button": "fresing.run_draw",
+"text": "",
+"prop": "",
+"guide": "cable-run",
+"tour": [
+"cable_run"
+],
+"pccheck": [
+"motion.cable_run"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"draw the way, work out every bend, key the tool's depth, the turns and the pit, and join the pieces by hand"
+],
+"headline": true,
+"short": "Cable run"
 },
 {
 "id": "motion.cable_run_tight",
@@ -11842,30 +11866,6 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Run in pieces"
-},
-{
-"id": "motion.wading_cut",
-"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
-"family": "motion",
-"panel": "FRESING_PT_drive",
-"fold": "",
-"button": "fresing.wading_cut",
-"text": "",
-"prop": "",
-"guide": "drive-into-sea-cut",
-"tour": [
-"into_the_sea"
-],
-"pccheck": [
-"motion.wading"
-],
-"lesson": "",
-"since": "0.2.698",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [],
-"headline": false,
-"short": "Cut the sea open"
 },
 {
 "id": "view.measure",
