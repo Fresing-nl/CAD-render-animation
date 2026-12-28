@@ -474,7 +474,7 @@ def _work(scene, crane, j, tip, hook, last: int, film: bool, mode: str | None = 
 def swings(scene, j) -> bool:
     """Does Build let the load on this hoist swing (``swing.bake`` then hangs it plumb under the boom's tip)?"""
     from . import swing
-    return j.swing != "NONE" and not swing._shared(scene, j)
+    return j.swing != "NONE" and not swing._shared(scene, j) and not swing._fixed(scene, j)
 
 
 def _load_on(scene, j) -> float | None:

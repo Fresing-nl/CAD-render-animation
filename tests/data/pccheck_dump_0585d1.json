@@ -391,6 +391,22 @@
    "code": "3607f7265434104c"
   },
   {
+   "id": "lifting.load_swings",
+   "title": "Lifting plan: the load swings when the crane slews, the plan's numbers do not",
+   "since": "0.2.702",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the height above the ground are those of the still load; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_load_swings",
+   "code": "758e960e5e1aea49"
+  },
+  {
    "id": "lifting.ground",
    "title": "Lifting sample: the hung load is above the ground",
    "since": "0.2.354",
@@ -6814,6 +6830,22 @@
    "code": "40b0e9bedac12b22"
   },
   {
+   "id": "structure.parts_own",
+   "title": "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again",
+   "since": "0.2.701",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed solids; the time of the writing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts_own",
+   "code": "6ae9a90ae271b50b"
+  },
+  {
    "id": "scene.moving_water",
    "title": "Water that moves round parts",
    "since": "0.2.674",
@@ -8463,6 +8495,7 @@
   "lifting_hook",
   "lifting_hooks",
   "lifting_in_hook",
+  "lifting_load_swings",
   "lifting_make",
   "lifting_mixed",
   "lifting_mobile_look",
@@ -8696,6 +8729,7 @@
   "steps_together",
   "structure_move",
   "structure_parts",
+  "structure_parts_own",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -8781,6 +8815,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -9175,6 +9210,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
+   "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles"
   ],
@@ -9420,6 +9456,7 @@
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
+    "lifting.load_swings",
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
@@ -9814,6 +9851,7 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
+    "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles"
    ],
@@ -10078,6 +10116,7 @@
     "tour.drive",
     "tour.drive_dots",
     "tour.parts_library",
+    "tour.parts_own",
     "tour.drive_live",
     "tour.soil",
     "tour.drive_device",
@@ -10226,6 +10265,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -10620,6 +10660,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
+   "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles"
   ]
