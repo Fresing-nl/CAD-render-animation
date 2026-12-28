@@ -174,6 +174,7 @@ MODULES = (
           mass=lambda v: .10 * v.long * v.wide * v.high, far="funnel", fields=(SIDE, X, Number("long", "Length", 5, 16, .1, "m", True, G), Number("wide", "Breadth", 3, 9, .1, "m", True, G), Number("high", "Height", 4, 16, .1, "m", True, G)),
           auto={"long": lambda f: float(np.clip(.050 * f["length"], 6, 12)), "wide": lambda f: float(np.clip(.15 * f["beam"], 3.6, 6)), "high": lambda f: float(np.clip(.042 * f["length"], 5.5, 10))}),
     Unit("fan_box", "Fan housing", _fan_box, fields=(Number("wide", "Breadth", 1, 5, .05), Number("high", "Height", 1, 5, .05), Field("kind", "Kind", (Option("louvre", "Louvres"), Option("drum", "Drum")))), size=lambda v: (2.6, v.wide, v.high)),
+    Unit("deck_tube", "Lamp under a car deck's ceiling", lambda v: Model([PL.slab("TUBE LIGHT", "tube_light", -.65, .65, -.07, .07, -.04, .04, 0)]), size=lambda v: (1.3, .14, .08)),
     Unit("side_vent", "Louvre in her side", _side_vent, size=lambda v: (.1, .8, .6)),
     Unit("parked_car", "Car on a car deck", _parked_car, fields=(Field("kind", "Model", tuple(Option(k, k) for k in KINDS)), Field("tone", "Colour", tuple(Option(k, k) for k in TONES))), size=lambda v: (4.8, 2.1, 1.7)),
 )

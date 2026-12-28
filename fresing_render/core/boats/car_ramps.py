@@ -17,6 +17,7 @@ from .cabin import ccw
 from .model import Move
 
 E = np.array
+LEAN = 84.0                                                             # how steep the big ramp stands when it is folded: it leans out a little, between its two arms
 KERB = .34                                                              # how far a leaf's side beams stand over what one drives on
 
 
@@ -165,8 +166,8 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
     l1, l2, l3 = C.leaves()
     w, d = C.wide, .052 * l1 + .10
     down = v.ramp == "down"
-    q1, q2 = C.angles() if down else (91.0, -181.0)
-    up1, up2 = (91.0, -181.0)
+    up1, up2 = LEAN, -181.0
+    q1, q2 = C.angles() if down else (up1, up2)
     dn1, dn2 = C.angles()
     out, H = [], E([.62, 0, C.z])
     # the three leaves, each in the frame of the one before
@@ -191,12 +192,14 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
             for x in np.arange(1.6, l1 - 1, 3.6):
                 out += A1([PL.slab("RAMP LAMP", "white", x, x + .22, *sorted((s * (w / 2 - .30), s * (w / 2 - .24))), .16, .24, 0, "ramp_1")])
     # what holds it: a frame round the doorway, two posts with sheaves over the top deck, a beam between them, winches behind
-    g, zt = w / 2 + .75, C.top + 2.7
+    g, zt = w / 2 + .75, C.top + max(2.7, .021 * v.length)
     if K.light():
-        out += [PL.slab("RAMP POST", "casing", -.6, .3, s * g - .35, s * g + .35, C.low, zt, 0) for s in (-1, 1)]
+        out += [PL.slab("RAMP POST", "casing", -.6, .3, s * g - .35, s * g + .35, C.z - 1.5, zt, 0) for s in (-1, 1)]
     else:
         for s in (-1, 1):
-            out += [PL.slab("RAMP POST", "casing", -.75, .42, s * g - .34, s * g + .34, C.low, C.top + .1, .03), PL.slab("RAMP POST", "casing", -.75, .10, s * g - .30, s * g + .30, C.top, zt, .04)]
+            out += [PL.slab("RAMP POST", "casing", -.75, .42, s * g - .34, s * g + .34, C.z - 1.5, C.top + .1, .03)]
+            V = E([(x, s * g + q, z) for q in (-.30, .30) for x, z in ((-1.5, C.top - .1), (.40, C.top - .1), (.40, zt), (-.35, zt))])      # its arm over the deck, tapering to the sheaves
+            out.append(part("RAMP POST", "casing", *arrays(m3.Manifold.hull_points([tuple(p) for p in V])), 25))
             out += [PL.slab("RAMP POST PLATE", "casing", -.6, .55, s * g - q - .03, s * g - q + .03, zt - .75, zt + .15, .02) for q in (-.32, .32)]
             out += [PL.cyl("SHEAVE", "steel", (.12, s * g - q, zt - .15), (.12, s * g - q + .12, zt - .15), .36, 20) for q in (.18, -.06)]
             out += [PL.slab("STAY", "casing", -2.6, -.6, s * g - .06, s * g + .06, C.top, C.top + .25, 0), PL.tube("STAY", "casing", [(-3.2, s * g, C.top + .1), (-.6, s * g, zt - .5)], .12, 8)]
@@ -209,7 +212,7 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
                     *[PL.cyl("WINCH FLANGE", "winch", (-4.3, s * (g - 1.0) + q - .04, wz + .85), (-4.3, s * (g - 1.0) + q + .04, wz + .85), .66, 20) for q in (-.72, .72)], PL.rbox("WINCH GEAR", "gear", (.8, .5, .8), (-4.3, s * (g - 1.0) + 1.0, wz + .7), .06, 1)]
             if v.wires == "yes":
                 out.append(_wire((-4.3 + .1, s * g - .1, wz + 1.25), (.12, s * g - .1, zt + .20)))
-        out += [PL.slab("RAMP HEAD", "casing", -.70, -.10, -g, g, zt - .55, zt - .05, .04)]
+        out += [PL.slab("RAMP HEAD", "casing", -1.4, -.7, -g, g, C.top, C.top + .55, .04)]
         out += [PL.slab("DOOR HEAD", "casing", -.10, .42, -g + .3, g - .3, C.z + 5.3, C.z + 5.75, .03), PL.slab("SILL", "casing", -.10, .50, -w / 2 - .3, w / 2 + .3, C.z - .75, C.z - .20, .03)]
         for y in np.linspace(-w / 2 + .5, w / 2 - .5, 6):
             out.append(PL.slab("SILL BRACKET", "casing", -.05, .62, y - .03, y + .03, C.z - 1.35, C.z - .22, 0))
@@ -346,7 +349,7 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
         q = flat ^ m3.CrossSection([[(x - .01, -99), (x + .01, -99), (x + .01, 99), (x - .01, 99)]])
         u = q.bounds()
         return u[1], u[3]
-    xs = np.arange(x0 + 1.0, x1 - .3, 3.2)
+    xs, tubes = np.arange(x0 + 1.0, x1 - .3, 3.2), []
     for x in xs:                                                        # beams under the ceiling, a frame down each wall
         y0, y1 = across(x)
         out.append(PL.slab("CEILING BEAM", "lining", x - .08, x + .08, y0, y1, zc - .48, zc + .02, 0))
@@ -354,7 +357,7 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
         n = max(2, round((y1 - y0) / 4.2))
         for i in range(n):
             y = y0 + (i + .5) / n * (y1 - y0)
-            out.append(PL.slab("TUBE LIGHT", "tube_light", x + .9, x + 2.2, y - .07, y + .07, zc - .30, zc - .22, 0))
+            tubes.append((float(x + 1.55), float(y), float(zc - .26), 0.0))
     y0, y1 = -b + .5, b - .5
     for i, (y, r, mat) in enumerate(((y1 - .5, .09, "red"), (y1 - .9, .06, "steel"), (y0 + .5, .11, "white"), (0.35, .22, "steel"), (-.2, .05, "red"))):
         xa = x0 + .5 if y > -.3 * b else next((x for x in np.arange(x0 + .5, x1, .5) if free(x, y, .4)), x1)
@@ -365,14 +368,18 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
             if not free(x, y, 1.2) or (C is not None and _before(C, x, y) < 7.5):
                 continue
             out.append(PL.slab("PILLAR", "lining", x - .20, x + .20, y - .20, y + .20, z, zc - .4, .03))
-            out += [PL.slab("RAMP STRIPE", ("yellow", "black")[k % 2], x - .206, x + .206, y - .206, y + .206, z + .1 + .28 * k, z + .1 + .28 * (k + 1), 0) for k in range(5)]
+            out += [PL.slab("RAMP STRIPE", ("yellow", "black")[k % 2], x - .215, x + .215, y - .215, y + .215, z + .1 + .28 * k, z + .1 + .28 * (k + 1), 0) for k in range(5)]
             if not PL.plain():
                 out += F.letters(f"{i + 3}", .34, lambda a, h, x=x, y=y: ((x - .212, y - a, z + 2.0 + h), (-1, 0, 0)), name="PILLAR NUMBER")
-    pitch, lane, taken = 4.95, 2.08, []
+    pitch, lane, taken, dashes, tris = 4.95, 2.08, [], [], []
     n = int((2 * b - 1.6) / lane)
     for j in range(n):
         y = (j - (n - 1) / 2) * lane
-        out += [PL.slab("LANE", "mark", x, x + 2.0, y - lane / 2 - .04, y - lane / 2 + .04, z + .001, z + .006, 0) for x in np.arange(x0 + 1, x1 - 2, 4.0) if free(x + 1, y - lane / 2, 1.2)]
+        for x in np.arange(x0 + 1, x1 - 2, 4.0):
+            if free(x + 1, y - lane / 2, 1.2):
+                k, q = 4 * len(dashes), y - lane / 2
+                dashes.append([(x, q - .05, z + .012), (x + 2, q - .05, z + .012), (x + 2, q + .05, z + .012), (x, q + .05, z + .012)])
+                tris += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
         if any(abs(y - q) < 1.15 for q in rows):
             continue
         for i, x in enumerate(np.arange(x1 - 3.0, x0 + 2, -pitch)):
@@ -383,6 +390,9 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
             if v.side_ramp == "down" and abs(x - Q.x) < Q.wide / 2 + 2.0:
                 continue
             taken.append((x, y))
+    if dashes:
+        out.append(part("LANE", "mark", np.concatenate(dashes), E(tris), 30))
+    many += [("deck_tube", {}, tubes)]
     from .steel_house import pick
     kinds, tones = ("hatch", "suv", "saloon", "suv", "estate", "small"), ("white", "silver", "anthracite", "silver", "white", "night_blue", "red", "anthracite", "steel_blue")
     got = {}

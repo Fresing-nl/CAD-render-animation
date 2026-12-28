@@ -159,7 +159,7 @@ def _side_work(v, parts, many):
             continue
         for q in _galleries(v):                                        # a steep ladder up from the floor below
             z = q * FLOOR
-            xa, xb = x0 - 1.5, x0 + .1
+            xa, xb = x1 + 1.5, x1 - .1                                 # (at the forward end: aft the crane's machine house turns over that place)
             parts += [PL.tube("LADDER CHEEK", "upper", [(xa, s * (b + .55 + g), z - FLOOR + .05), (xb, s * (b + .55 + g), z)], .05, 5) for g in (0, .7)] + [PL.slab("LADDER STEP", "gear", xa + (xb - xa) * t - .11, xa + (xb - xa) * t + .11, *sorted((s * (b + .56), s * (b + 1.24))), z - FLOOR + .05 + (FLOOR - .05) * t - .015, z - FLOOR + .05 + (FLOOR - .05) * t + .015, 0) for t in np.arange(1, 12) / 12]
             parts += [PL.tube("LADDER RAIL", "rail", [(xa, s * (b + .55 + g), z - FLOOR + .9), (xb, s * (b + .55 + g), z + .9)], .022, 5) for g in (0, .7)]
         t = top(v)
@@ -303,12 +303,17 @@ def _funnel(v, parts, many):
 
 
 def _crane(v, parts, moves):
-    """A folding crane to port on its pedestal, laid down forward along the house."""
-    b, _w, step, r = main(v)
+    """A folding crane to port on its pedestal, laid down forward along the house. Its boom ends before the wing begins: under the wing and between its stays it could never be lifted or turned
+    out (owner, 28 Dec 2026)."""
+    b, w, step, r = main(v)
     l = v.long / 2
-    got, m = SC.folding((-l + 1.9, min(b + 3.0, r - 5.4), 0.0), FLOOR + 3.4, .62 * v.long + 1.0, rest=FLOOR if .70 * (.62 * v.long + 1.0) + 2.4 < l + step else 0.0)
+    x, front = -l + 1.9, max(step - 1.0, l - 9.0)                       # its middle; where the wing and its stays begin
+    long = front - 1.5 - x
+    if long < 7.0:
+        return
+    got, m = SC.folding((x, min(b + 3.0, r - 5.4), 0.0), FLOOR + 3.4, long, rest=FLOOR if x + .70 * long + .5 < step else 0.0)
     parts += got
-    moves.update(m)
+    moves.update({n: replace(q, lo=0) if n == "crane_slew" else q for n, q in m.items()})
 
 
 def _make(v):

@@ -58,7 +58,12 @@ class Carrier(One):
     # ---- her top deck: it rises to the fore part in one sweep, its front edge is round
     @property
     def lip(self):
-        return min(3.2, .09 * self.beam)
+        """How far back the rounding of her front edge reaches; it drops ``drop`` metres."""
+        return .27 * self.beam
+
+    @property
+    def drop(self):
+        return .085 * self.beam
 
     def _rise(self, x):
         f = self.bow - self.n.fore
@@ -67,7 +72,7 @@ class Carrier(One):
     def deck(self, x) -> float:
         z = self.n.depth - self.n.draught + self.n.fore_high * self._rise(x)
         q = (x - (self.bow - self.lip)) / self.lip
-        return z - self.lip * (1 - math.sqrt(max(0.0, 1 - q * q))) if q > 0 else z
+        return z - self.drop * (1 - math.sqrt(max(0.0, 1 - q * q))) if q > 0 else z
 
     def _areas(self) -> tuple:
         f = self.bow - self.n.fore if self.n.fore and self.n.fore_high else self.bow - self.lip
@@ -166,8 +171,9 @@ def _both(f, v, c) -> bool:
 DEEP = 1.9                                                              # how deep a mooring place is let into her
 
 
-def _post(c, n, d, g) -> tuple:
-    p = c - n * 1.15 + d * g
+def _post(f, c, n, d, g) -> tuple:
+    """The post a rope is made fast to: behind the opening, far enough in to stand inside her flare."""
+    p = c - n * max(1.15, _under(f, c - E([0, 0, .8]), n) + .62) + d * g
     return (float(p[0]), float(p[1]), float(c[2] - .78), .95, .17)
 
 
@@ -179,12 +185,24 @@ def fairleads(v) -> list:
     for c, d, n, wide, high in (*_bow_places(f), *_stern_places(f, v)):
         if n[0] < -.9 or c[0] < 0 and not _both(f, v, c):                 # (those in her stern look aft, over the ramp's way)
             continue
-        out.append(Lead(tuple(c), tuple(d), tuple(n), wide - .3, high, (_post(c, n, d, 0.0),)))
+        out.append(Lead(tuple(c), tuple(d), tuple(n), wide - .3, high, (_post(f, c, n, d, 0.0),)))
     return out
 
 
 # ------------------------------------------------------------------------------------------------- openings
-def _place(M, parts, c, d, n, wide, high, both, inner=.72):
+def _under(f, p, n) -> float:
+    """How far a point must go back along ``n`` to lie inside her plates (she flares: a room as deep below as behind its opening would come out of her)."""
+    a, b = 0.0, 4.0
+    if n[0] < -.9:
+        return 0.0
+    for _i in range(18):
+        t = (a + b) / 2
+        x, y, z = p - n * t
+        a, b = (a, t) if x < float(f.front(z + f.draught)) and abs(y) < f.side(x, z) else (t, b)
+    return b
+
+
+def _place(f, M, parts, c, d, n, wide, high, both, inner=.72):
     """One mooring place cut into the plates: a room behind the opening, its rim, rollers, a post for the rope."""
     if K.light():
         return M
@@ -195,11 +213,13 @@ def _place(M, parts, c, d, n, wide, high, both, inner=.72):
         R[:, 0] = -R[:, 0]
     hole = E(rounded([(-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)], .22, 1 if PL.plain() else 4))
     A = np.concatenate([R, (c - n * .30)[:, None]], 1)
-    room = m3.Manifold.cube([wide + 1.1, high + inner, DEEP - .22]).translate([-(wide + 1.1) / 2, -high / 2 - .38, 0])
-    B = np.concatenate([R, (c - n * DEEP)[:, None]], 1)
-    cut = m3.CrossSection([ccw(hole)]).extrude(1.6).transform(A) + room.transform(B)
+    zs, xs = (-high / 2 - .38, high / 2 + inner - .38), (-(wide + 1.1) / 2, 0.0, (wide + 1.1) / 2)
+    deep = max(DEEP, _under(f, c - E([0, 0, .8]), n) + 1.35)
+    P = [c + R[:, 0] * x + R[:, 1] * z for x in xs for z in zs]
+    room = m3.Manifold.hull_points([tuple(p - n * d) for p in P for d in (deep, max(.22, _under(f, p, n) + .20))])
+    cut = m3.CrossSection([ccw(hole)]).extrude(1.6).transform(A) + room
     got = [PL.tube("CHOCK", "topside", c + hole[:, :1] * R[:, 0] + hole[:, 1:] * R[:, 1] + n * .02, .075, 5 if PL.plain() else 8, closed=True)]
-    x, y, z, h, r = _post(c, n, d, 0.0)
+    x, y, z, h, r = _post(f, c, n, d, 0.0)
     got.append(PL.cyl("MOORING POST", "gear", (x, y, z - .05), (x, y, z + h), r, 14, bevel=.03))
     if not PL.plain():
         got += [PL.cyl("CHOCK ROLLER", "steel", c - n * .30 + d * g - E([0, 0, high / 2 + .02]), c - n * .30 + d * g + E([0, 0, high / 2 + .02]), .085, 10) for g in (-wide / 2 + .06, wide / 2 - .06)]
@@ -313,7 +333,7 @@ def _paint_line(f, v):
 
 def _make(v):
     f, k = form(v), H.growth(v)
-    M = f.solid((v.pick(84, 30, 12), v.pick(200, 64, 30)))
+    M = f.solid((v.pick(76, 30, 12), v.pick(170, 64, 30)))
     M, parts = _tunnels(f, v, M)
     whole = arrays(M)
     many, moves, lamps = [], {}, []
@@ -327,11 +347,11 @@ def _make(v):
         M = _lifeboat(f, v, M, parts, many)
     if v.moor != "none":
         for c, d, n, wide, high in _bow_places(f):
-            M = _place(M, parts, c, d, n, wide, high, True)
+            M = _place(f, M, parts, c, d, n, wide, high, True)
         for c, d, n, wide, high in _stern_places(f, v):
-            M = _place(M, parts, c, d, n, wide, high, False)
+            M = _place(f, M, parts, c, d, n, wide, high, False)
             if n[1] > .5 and _both(f, v, c):
-                M = _place(M, parts, c * [1, -1, 1], d, n * [1, -1, 1], wide, high, False)
+                M = _place(f, M, parts, c * [1, -1, 1], d, n * [1, -1, 1], wide, high, False)
     C, Q = corner(v), slot(v)
     if v.ramp != "none":
         M = CR.quarter(C, v, M, parts, many, moves, lamps)
@@ -370,6 +390,7 @@ def _make(v):
                     continue
                 p.mat = tone if p.mat in ("hull", "recess") else p.mat
                 parts.append(p)
+    parts += _foremast(f, many)
     many += _rails(f, v)
     parts += _signs(f, v, whole, k)
     lamps.append(F.nav(parts, "stern", "stern", (f.stern - .12, 0, .72 * z_deck), (-1, 0, 0), d=.22, h=.28))
@@ -382,6 +403,19 @@ def _make(v):
     return PL.trimmed(Model(S._joined(parts), whole, lamps, moves, logo, (), K.gather([q for q in many if q[2]])))
 
 
+def _foremast(f, many) -> list:
+    """The small mast on her round fore deck: a post with its light, two stays, a ladder, a whistle."""
+    if K.light():
+        return []
+    x = f.bow - f.lip - 1.6
+    z, h = f.deck(x), .034 * f.length
+    out = [PL.cyl("FOREMAST", "upper", (x, 0, z), (x, 0, z + h), .19, 16, r2=.11), PL.slab("FOREMAST FOOT", "upper", x - .5, x + .5, -.5, .5, z, z + .35, .03), PL.slab("FOREMAST TABLE", "upper", x - .45, x + .55, -.45, .45, z + .80 * h, z + .80 * h + .06, .01),
+           PL.slab("FOREMAST ARM", "upper", x - .05, x + .05, -1.1, 1.1, z + .92 * h, z + .92 * h + .08, .01), PL.cyl("WHISTLE", "steel", (x + .1, -.75, z + .80 * h), (x + .75, -.75, z + .80 * h), .10, 12, r2=.20)]
+    out += [PL.tube("FOREMAST STAY", "steel", [(x, 0, z + .9 * h), (x - .55 * h, s * .5 * h, z)], .018, 5) for s in (-1, 1)]
+    out += [PL.tube("WHIP AERIAL", "upper", [(x, s * 1.05, z + .92 * h), (x, s * 1.05, z + .92 * h + 1.9)], .015, 5) for s in (-1, 1)]
+    return out + F.ladder((x - .22, 0, z + .35), (x - .22, 0, z + .78 * h))
+
+
 def _on_line(p) -> bool:
     return not len(p.T)
 
@@ -391,11 +425,11 @@ def _rails(f, v) -> list:
     many, out = [], []
     b = f.beam / 2
     a = f.bow - f.n.fore + 1.0
-    xs = np.r_[np.linspace(a, a + SLOPE - 1, 5), np.linspace(a + SLOPE, f.bow - f.lip - .4, 14)]
+    xs = np.r_[np.linspace(a, a + SLOPE - 1, 5), np.linspace(a + SLOPE, f.bow - f.lip - .2, 14)]
     for s in (1, -1):
         out.append([(x, s * (min(f.edge(x), b) - .25), f.deck(x)) for x in xs])
         out.append([(x, s * (f.edge(x) - .25), f.deck(x)) for x in np.linspace(max(f.stern + .3, f.stern + corner(v).face * math.sin(corner(v).turn) + .5 if s < 0 and v.ramp != "none" else notch(v)[2] + .3 if s > 0 and v.boat == "slide" else -999), a - .3, 14)])
-    e = f.bow - f.lip - .4
+    e = f.bow - f.lip - .2
     out.append([(e, -(f.edge(e) - .25), f.deck(e)), (e, f.edge(e) - .25, f.deck(e))])
     y0 = notch(v)[0] if v.boat == "slide" else b - .3
     out.append([(f.stern + .25, -b + corner(v).face * math.cos(corner(v).turn) + .5 if v.ramp != "none" else -b + .3, f.deck(f.stern)), (f.stern + .25, y0 - .2, f.deck(f.stern))])
@@ -485,6 +519,6 @@ def _extent(v):
     return x0 - .3, v.length / 2, y + .5, top + 5.5, v.draught
 
 
-MODULE = Hull("carrier", "Car carrier's hull", _make, normal=1.9, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=lambda v: Carrier(_numbers(v)), fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
+MODULE = Hull("carrier", "Car carrier's hull", _make, fine=1.75, normal=1.9, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=lambda v: Carrier(_numbers(v)), fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
               auto={**ONE.auto, "full": lambda f: .60, "middle": lambda f: .20, "tunnels": lambda f: 1, "fore": lambda f: .27 * f["length"], "fore_high": lambda f: .018 * f["length"], "sheer": lambda f: 0,
                     "aft": lambda f: 0, "aft_high": lambda f: 0, "cars_at": lambda f: round(f["draught"] + .025 * f["length"], 2), "quay": lambda f: round(max(1.6, .025 * f["length"] - 1.9), 1)})

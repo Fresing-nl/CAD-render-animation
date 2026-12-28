@@ -94,7 +94,7 @@ def folding(at, h, long, jib=2.6, r=.85, rest=None, names=("crane_slew", "crane_
                 V, T = arrays(m3.CrossSection([ccw([(r - .02, z), (r + .22, z), (r - .02, z + w * .42)])]).extrude(.03).rotate([90, 0, 0]).translate([0, .015, 0]))
                 parts.append(part("CRANE KNEE", "upper", V, T, 20).moved(E([[c, -s, 0], [s, c, 0], [0, 0, 1]]), at))
         parts += [PL.rbox("CRANE HATCH", "upper", (.06, .62, 1.3), at + [-r - .01, 0, 1.1], .02, 1)]
-        parts += F.ladder(at + [0, -r - .22, .2], at + [0, -r - .22, h + .9], .42) + [PL.slab("LADDER BRACKET", "upper", at[0] - .2, at[0] + .2, at[1] - r - .24, at[1] - r + .04, z, z + .05, 0) for z in np.arange(1.0, h - .4, 1.5)]
+        parts += F.ladder(at + [0, -r - .22, .2], at + [0, -r - .22, h - .30], .42) + [PL.slab("LADDER BRACKET", "upper", at[0] - .2, at[0] + .2, at[1] - r - .24, at[1] - r + .04, z, z + .05, 0) for z in np.arange(1.0, h - .4, 1.5)]
         parts += [PL.tube("CRANE PIPE", "upper", [at + [(r + .06) * math.cos(a), (r + .06) * math.sin(a), .1], at + [(r + .06) * math.cos(a), (r + .06) * math.sin(a), h - .5]], .035, 6) for a in (2.4, 2.52, 2.64)]
     # turns with the column
     Ht = 3.1

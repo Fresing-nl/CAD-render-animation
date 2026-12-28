@@ -52,6 +52,7 @@ class Part(Module):
     far: str = "house"                  # the paint of its box from far away
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    fine: float = 1.0                   # the same at Close-up
     normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
 
 
@@ -311,7 +312,7 @@ def slim(parts, most: int) -> list:
 def may(p, level: str) -> int:
     """The triangles one shape of this module may have, before its share of what the ship has to spare."""
     k = LEVELS.index(level)
-    return int(BUDGET[p.kind][k] * (getattr(p.module, "normal", 1.0) if k == 1 else 1))
+    return int(BUDGET[p.kind][k] * getattr(p.module, {0: "fine", 1: "normal"}.get(k, ""), 1.0))
 
 
 def share(pieces: list, level: str, count=None) -> float:

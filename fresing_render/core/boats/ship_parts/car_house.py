@@ -8,7 +8,7 @@ from . import heavy_house as H
 
 E = np.array
 G = "House"
-STEP, DEEP = .85, 7.2                                                   # how high the bridge's floor lies over the deck; the bridge from back to front
+STEP, DEEP = .85, 8.4                                                   # how high the bridge's floor lies over the deck; the bridge from back to front
 
 
 def _bridge_at(v) -> tuple:
@@ -88,7 +88,7 @@ def _rooms(v):
     x0, x1, b, hf, t = _bridge_at(v)
     l, w, h = v.long / 2, v.wide / 2, int(v.floors) * H.FLOOR
     top = _high(v)
-    return ((-l - .5, x0, -w - .35, w + .35, 0, h + 2.2), (x0 - .75, x1 + 1.5, -b, b, 0, top + .1), (x0 - 1.0, x1 + 2.15, -b - 1.45, b + 1.45, 1.02, top + .15), (x1 - 2.2, x1 + 1.0, -b, b, 0, top + 1.8), (x0 - 1.0, x0, w, b, 0, 1.0))
+    return ((-l - .5, x0, -w - .35, w + .35, 0, h + 2.2), (x0 - .75, x1 + 1.5, -b, b, 0, top), (x0 - 1.0, x1 + 2.15, -b - 1.8, b + 1.8, 1.02, top + .02), (x1 - 1.45, x1 + 1.0, -b, b, 0, top + 1.8), (x0 - 1.0, x0, w, b, 0, 1.0))
 
 
 MODULE = House("car_bridge", "Bridge across her whole beam, cabins behind", _make, normal=1.7, places=("fore",), ships=(100, 270), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, _high(v)),
