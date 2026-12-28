@@ -503,6 +503,22 @@
    "code": "7d7c3668e24d38e9"
   },
   {
+   "id": "lifting.mixed",
+   "title": "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10",
+   "since": "0.2.700",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the same under the built-in spreader beam SB-10 (the card 'Beam + 2 slings round a part' with sling B taken off and a chain added): the spool level (< 1°), the padeye's leg and the sling in the hang, no red check; a small picture of the first (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_mixed",
+   "code": "bb8b626d54e09f0c"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -8448,6 +8464,7 @@
   "lifting_hooks",
   "lifting_in_hook",
   "lifting_make",
+  "lifting_mixed",
   "lifting_mobile_look",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -8771,6 +8788,7 @@
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
+   "lifting.mixed",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -9409,6 +9427,7 @@
     "lifting.wrap",
     "lifting.wrap_spreader",
     "lifting.wrap_across",
+    "lifting.mixed",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -10021,6 +10040,8 @@
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
+    "tour.lifting_mixed",
+    "tour.lifting_mixed_beam",
     "tour.multi_lift_film",
     "tour.lifting_two_hooks",
     "tour.lifting_wrap_across",
@@ -10212,6 +10233,7 @@
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
+   "lifting.mixed",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
