@@ -109,10 +109,16 @@ class Edge:
     path: list = field(default_factory=list)
 
 
+def _look(ref: str):
+    """An item of the set with the project's own gear (kept with Use once or saved) looked at first (task 0926)."""
+    from . import lifting_rig as RG
+    return RG.lookup()(ref)
+
+
 def _shackle_inside(n: dict) -> float:
     """m from a shackle's pin to its crown (where the leg above starts)."""
     from ..core import lifting_snap as SN
-    data = LS.default_lookup(n["ref"]) if n.get("ref") else None
+    data = _look(n["ref"]) if n.get("ref") else None
     try:
         s = SN.Shackle.of_item(data) if data else SN.Shackle.of_wll(float(n.get("wll", 4.75)), n.get("style", "bow"))
     except Exception:  # noqa: BLE001 – a size the table does not know: no length counted for it
@@ -124,7 +130,7 @@ def _own_length(g, nid: str, words: list) -> float:
     n = g.node(nid) or {}
     k = n.get("kind")
     if k in LS.SLINGS:
-        num = LS.numbers(n)
+        num = LS.numbers(n, _look)
         if num.problems:
             words.append(f"The {g.title(nid)}: " + (num.problems[0].split(": ", 1)[-1]))
         return float(num.length)
@@ -323,12 +329,12 @@ def _spreader_numbers(n: dict) -> dict:
     """A spreader node's numbers with its library item's under them (as ``lifting_snap.place_spreader`` reads them)."""
     d = dict(n)
     if n.get("ref"):
-        data = LS.default_lookup(n["ref"]) or {}
+        data = _look(n["ref"]) or {}
         d = {**dict(data.get("rigging") or {}), **{k: v for k, v in n.items() if k != "ref"}}
         if "mass" not in d and data.get("mass") is not None:
             d["mass"] = data["mass"]
-    d["bottom"] = [list(map(float, b))[:3] + [0.0] * (3 - len(b)) for b in LS.spreader_bottom(n)]
-    top = LS.spreader_top(n) or [[0.0, 0.0, float(d.get("height", 0.3)) / 2.0]]
+    d["bottom"] = [list(map(float, b))[:3] + [0.0] * (3 - len(b)) for b in LS.spreader_bottom(n, _look)]
+    top = LS.spreader_top(n, _look) or [[0.0, 0.0, float(d.get("height", 0.3)) / 2.0]]
     d["top"] = [list(map(float, t))[:3] + [0.0] * (3 - len(t)) for t in top]
     d["cog"] = [float(x) for x in (d.get("cog") or (0.0, 0.0, 0.0))][:3]
     return d
@@ -482,7 +488,7 @@ def parts(scene, it, load) -> Parts:
     bodies = []
     for sp in order:
         n = g.node(sp)
-        mass = float(LS.numbers(n).mass or nums[sp].get("mass") or 0.0)
+        mass = float(LS.numbers(n, _look).mass or nums[sp].get("mass") or 0.0)
         c = (rest[sp] @ np.r_[nums[sp]["cog"], 1.0])[:3]
         bodies.append(LH.Body(mass, tuple(float(x) for x in c), n.get("name") or g.title(sp)))
     return Parts(holds, bodies, links, order, [rest[sp] for sp in order], [nums[sp] for sp in order],

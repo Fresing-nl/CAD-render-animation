@@ -25,7 +25,15 @@ Read `SHIP-API.md` first, then `ship_parts/heavy_hull.py` and `heavy_house.py`. 
 
 **Normal is a drawing of its own.** Draw every shape with `plain.py` (`PL.slab`, `PL.cyl`, `PL.tube`, `PL.rbox`) and end a module with `PL.trimmed(Model(…))`: at Normal no small roundings, few sides, tiny things left out; Close-up is not touched. The automatic thinning must have nothing left to do: it crumples a hull and closes windows. A test counts it (`test_at_normal_nothing_large_is_thinned`); a large module says `normal=1.6`. What repeats at one size goes into a unit (window rims: 17,600 triangles became none).
 
+**Ready to use on any ship** (0890b, second half)
+- **Ropes to a quay:** `mooring.lines(layout, model, (distance, height), bollards, side)`; your hull says where its openings are: `fairleads(v)` -> `[mooring.Lead(…)]`, each with its bollards on deck. A rope that would touch anything is not given. `clearway(v)` = room no rope may hang in (over a ramp). Test: `tests/test_ship_ropes.py`.
+- **Lifeboat** `ship_lifeboat.boat` (alone) / `on_davits`; **folding deck crane** `ship_crane.folding`; **inside of a bridge** `ship_bridge.room` with desks, chairs, screens and people; **walls that are not bare** `steel_house.dress`. The car carrier's house shows how the bridge of `heavy_house._bridge(at=…)` is used under another house.
+- **A crane must be able to work:** its boom goes up, then round, through its whole range, and touches nothing (owner, 28 Dec: one lay under the bridge's wing, between its stays). Add your ship to `SHIPS` in `tests/test_ship_cranes.py`. The same for a ramp: `tests/test_ship_carrier.py` turns it from folded to lowered.
+- **An opening in a flared bow:** the room behind it must slope with the plates (`car_hull._under`), or its floor comes out under the opening.
+
 **Traps**
+- Two faces in one plane show as a black strip or a black deck: let a wall end inside the deck plate (8 cm lower), draw a parapet as one strip.
+- Over its limit at Close-up a shape is thinned as well: small stripes and figures fold into triangles first. Say `fine=…`, or make repeated things units.
 - A hull part that the frame's rail or drive relies on is measured by `form(v)`: cut into the solid, never move the form.
 - Two paints on one side: split the solid at the paint line, or triangles across it show both.
 - The way round the bow for seams is `x - |y|`, not `x + y`; right at the stem leave upright seams out, they turn into arcs.
