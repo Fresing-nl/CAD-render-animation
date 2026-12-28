@@ -131,7 +131,7 @@ a section deleted while its start was dragged; a pit at the wrong end or in the 
 **Also changed in others' files:** `core/land_lay.py` (that fault; Build faster for cables side by side), `core/surf.py` (the water under dry land lies at sea level: it
 showed as pale patches on the beach), `blender/soil.py` (`AFTER`, `CHANGED`).
 
-**On main 0.2.699** (28 Dec, with 0861c and 0874): main merged in, eight files with conflicts, all of them lists or two additions side by side; the
+**On main** (28 Dec, first 0.2.699 with 0861c and 0874, then 0.2.702): main merged in, eight files with conflicts, all of them lists or two additions side by side; the
 three places in the function list moved behind main's new entries. The 300 m film builds as before (1,599 pictures, 64 s, 85 s Build with the
 tests running beside it). Seven moments of the clip rendered again: the same pictures, only single points along edges differ, so the clip stands.
 The guide's panel picture made again: identical.
@@ -144,7 +144,7 @@ The second (52341077264) was red in three pieces: the PC check's
 `tour.make_3` with three heavy new projects side by side ran past ten minutes on a slow runner (the projects are now dealt out in turn over the six parts:
 104 – 155 s of making each in place of 38 – 304 s, none made twice); real-app `cameradoors` fails whenever it runs after `more_rows`, which left its high time
 line behind (seen again here, mended in `more_rows`; the new tests' times had only changed the order); `gearnodes` 158.7 ms against 150 ms for a drop at 190 nodes,
-code this task does not touch. The third (52350298366), with main 0.2.702: still going. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
+code this task does not touch. The third (52350298366), with main 0.2.702: **green** on commit `4f4a4ec05`; "test suite 46" had hung in the checkout's git fetch and was run again alone. Model Opus · High, right for it (cables, slot, terrain and film at once); one subagent, the independent tester.
 
 **Left open:**
 - 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
