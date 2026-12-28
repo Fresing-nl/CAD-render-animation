@@ -944,7 +944,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0936 | **Two cranes, sea and slewing: the numbers agree** (large reviews of 28 Dec) | worker | Opus · Medium | **running** (28 Dec, `claude/optimistic-thompson-6sr73f`) | tasks/0934-what-the-large-reviews-found.md |
 | 0937 | **What changed is seen: pictures rendered before, clash check, the server's Stop** (large reviews of 28 Dec) | worker | Opus · Medium | **open – can start** | tasks/0934-what-the-large-reviews-found.md |
 | 0938 | **Coupling and changing vehicles loses nothing of the user's** (large reviews of 28 Dec) | worker | Opus · Medium | open – after 0931 and 0929 are on `main` (same files) | tasks/0934-what-the-large-reviews-found.md |
-| 0939 | **Six small ones: STEP scale, real speed, accents, music, Follow, water** (large reviews of 28 Dec) | second AI | GPT-6 | **running (second AI)**; then the lead checks and queues | tasks/0934-what-the-large-reviews-found.md |
 | 0940 | **Vehicles: room, dock, drive time, bays, soft tyres** (large reviews of 28 Dec) | second AI | GPT-6 | open – after 0938 and 0847d are on `main` | tasks/0934-what-the-large-reviews-found.md |
 | 0941 | **The look into the ground reads the right depth** (large reviews of 28 Dec) | worker | Opus · Medium | open – after 0925 is on `main`, then first (the digging film shows these numbers) | tasks/0934-what-the-large-reviews-found.md |
 | 0942a | **Large review: the digging film's branches before they land** (findings only) | second AI | GPT-6 | **open – can start, first** (needed by 30 Dec, evening) | tasks/0942-reviews-before-landing.md |
@@ -955,6 +954,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0939 | **Six small ones** – STEP scale, real speed after a pose change, accents in part names, music, Follow warnings and water on deck and quay. See tasks/0934-what-the-large-reviews-found.md | train |
 | 0926 | **Lift points and slings in one set say the truth** – a slack sling is amber everywhere, an offered length levels the load as it reads (200 random sets, 11 unit choices), no shackle drawn that is not in the set, a spreader kept in the project works, box loads are in the clash check; tasks/0926-mixed-lifting-sets-mended.md | 0.2.706 |
 | 0858f | **Cranes on a ship's deck: two cranes at sea on one load** – both on one ship (their winches work as one) or on a ship and a quay / two ships, with how far the two sides move against each other in the panel, at Check and on the sheet, red without a winch that holds and never green; hooks within 1 mm over the load in both films; an independent tester found eight faults, seven mended; tasks/0858-cranes-on-ships.md | 0.2.704 |
 | 0656b | **Points and slings in one set: it shows** – card "Padeye + sling round a part", test spool with a padeye, two tour stops (one hook, under a beam), PC-check line, guide section with a picture; tasks/0656-points-and-round.md | 0.2.700 |
