@@ -28,13 +28,25 @@ Reproduced on main at `a20266d8c` with Blender 5.2.3 on Linux. Paths below start
 
 7. **Switching vessel motion on leaves the wrong film marked current.** Use `scene(True, "OFF")` with the original 2.4 t beam. Turn vessel motion off, Build the 12 s move, turn motion back on and update the view. At frame 100 the distance from ship hook to pin is **269 mm short of 1.2 m**. `animation.is_stale` stays false and `lifting_multi_sea.up_to_date` true. Rebuild → both legs within **0.86 mm** throughout frames 100–240. `blender/lifting_multi_sea.py:53–56,709–715,744–750` saves nothing for a still sea and accepts a missing record. The test at `tests/test_lifting_multi_sea_independent_b.py:150` switches motion the other way.
 
-## Smaller point
+8. **A reachable A-frame gives “no chart for this set-up”.** With `file()` and `tables_of` from `tests/test_lifting_frame.py`, use `lifting_path.Checks` with 13 t, Tilting on, Tilt 0°, Hoist 3000 mm. Aim at the hook itself (900, 0, 3223) mm, on the tilt line. Check gives **12 t, 108% red**. `lift_place.words(at_point(...))` gives only “Radius 0.9 m” and “no chart for this set-up”. With 4 t and Hs 1 m the same refusal is green (8 t, 50%). `core/lifting_frame.py:456–465` fills the tilt row, capacity and use. `core/lift_place.py:51–54,77–79` looks for a radius chart first.
 
-The combined sheet gives two motions for the same hooks in case 2. Its opening line says **±1.56 m up, ±0.44 m sideways**, then the warning says **±1.59 m, ±0.42 m**. `blender/lifting_multi_plan.py:168–174` inserts the panel’s current pose. `core/lifting_multi_sea.py:365` uses 50% of the slider. Only the warning names its pose.
+## Smaller points
 
-## Scope so far
+- **Wrong wave column named.** In case 2 with the original 2.4 t, set the ship crane’s Hs to 1.2 m. Check says “86 % of its chart for waves of 1.2 m”. The crane readout says “the next higher Hs column 1.5 m”. Both 1.2 and 1.5 use 1.60 t and give 86%. `blender/lifting_multi_sea.py:336` passes the entry to `core/lifting_multi_sea.py:454–458` as the chart height.
 
-0626b, 0803b/c, 0807e, 0831b, 0833b/d, 0851e, 0852h/n/o, 0857c/g and 0858b/d/f. More comparisons in progress.
+- The combined sheet gives two motions for the same hooks in case 2. Its opening line says **±1.56 m up, ±0.44 m sideways**, then the warning says **±1.59 m, ±0.42 m**. `blender/lifting_multi_plan.py:168–174` inserts the panel’s current pose. `core/lifting_multi_sea.py:365` uses 50% of the slider. Only the warning names its pose.
+
+## Checks across tasks
+
+- **0803b, 0858d/f.** Ship and quay, Active, Lively on both, 2.4 t. Both Builds warned the shared load hangs straight. Identical load centres and legs within 0.75 mm on every frame from 100 to 240.
+- **0626b, 0803c, 0831b.** All five small cranes together in a 10 × 7 × 4.5 m hall, Lift and move for 4 s at 25 fps. All started Calm. On Lively the swings peaked at 7.14–7.49° and chain ends stayed within 0.002 mm of their attachments throughout.
+- **0852n, 0858f.** Both cranes on the same ship, Active. Compared the exported 3D page with the app using `tests/ride_page.py`. Beam, first hook and second sheave agreed within 0.05 mm at nine frames from 1 to 315.
+- **0857c/g.** Swashplate and all six ready joints. Updating from the same `test_ready_joints.step` kept all 27 joints. Under 0.0004 mm error at frames 1, 113, 50, 175, 89 and 2. Removing the swashplate left the other 15 joints.
+
+## What I did not check
+
+- Windows, the native mouse interaction, a printed sheet or a rendered movie. I used the placement functions, PDF drawing text, Blender frames and export data.
+- Real crane ratings or private projects. I saw no private equipment in the reviewed changes.
 
 ## Fix rows
 
@@ -47,3 +59,5 @@ The combined sheet gives two motions for the same hooks in case 2. Its opening l
 | Refresh wire warnings on joint edits | `blender/route_help.py`, `blender/joints.py` | Small |
 | Check a changed mesh again before render | `blender/film_check.py`, `blender/clash.py` | Medium |
 | Ask for Build when a shared lift starts moving with the sea | `blender/lifting_multi_sea.py`, `blender/winch_sea.py` | Small |
+| Show the tilt table’s capacity and use while placing | `core/lift_place.py` | Small |
+| Name the wave column actually used | `blender/lifting_multi_sea.py`, `core/lifting_multi_sea.py` | Small |
