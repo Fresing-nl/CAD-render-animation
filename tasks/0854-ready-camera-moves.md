@@ -315,3 +315,46 @@ Read `tasks/0854/MOVES-API.md` and `tasks/0854/STEP-API.md` ("For 0854e") first.
 6. New kinds and options are added at the **end** of their lists (the numbers are saved). The three new moves get their tiles, readable in Light and Dark.
 
 **Done when:** the three moves and the shake in the panel, the + menu and (Follow) the right-click · tests with the numbers above on the test crane, a 3 m machine and a 130 m ship · **a clip for the owner's OK ("WAITING FOR YOU:"):** each new move about 5 s, one after the other · tour stop, PC-check line, guide · one green `[full run]`, `changes/0854e.md`, report, queued. After a merge with `main` write the step dump again (0854c was sent back twice for it).
+
+## Report 0854e (26 Dec)
+
+**State:** done. The owner said OK to the clip on 26 Dec and asked for sliders; they are in.
+
+**What changed:**
+- Three more ready-made moves: **Fly-over**, **Follow**, **Focus pull** – in the box, the + menu, as picture tiles (now three beside each
+  other), and **Follow this** in the right-click on a part. **Shake** on every camera step.
+- **Sliders:** Speed, Height, Distance, How close, How high, How far, Lag, Turns sharp, and for the shake Strength and Shake speed. The
+  ready words are under the arrow at the end of the row; Speed takes the place of Pace in the panel. Only Speed needs a new Build.
+- The arc of "Move to" widens so all of the machine stays in the picture.
+- Tour stop, PC-check line "Fly over, focus pull, follow and shake", guide with new pictures, `tasks/layout/0854e.md`.
+
+**Tested and measured (4-core web machine, no graphics card):**
+- Numbers on the test crane, a 3 m machine and a 130 m ship; every slider at its ends stays in the picture (reach 1.0 or less), out
+  of the machine and above the ground. A slider on a word's number gives that word's move bit for bit.
+- Shake None gives the same camera keys as without the shake code, byte for byte; a Loop still closes.
+- PC check: over the crane at 3.9 m, 1.5 m along with the boom's 1.6 m, sharp at 11.8 m and then at 13.9 m (before the Fly-over was
+  made to end higher). Real app: right-click, + menu, tiles 11 of 11.
+- Not tried: dragging a slider with a real mouse, and the speed of it on a big model.
+
+**Runs on GitHub:** four. (1) before the clip: the right-click test did not know "Follow this" (fixed), and
+`test_render_server.py::test_both_cards_share_the_film_and_the_faster_does_more` failed by chance (90 of 90 here). (2) stopped for the
+sliders. (3) the tour's ceiling of 320 stops (fixed), the lifting-gear window 2 ms over its 50 ms on a slow runner (not this
+task's), three pieces stopped at their 15 minutes. (4) "test suite 87" stopped at its 15 minutes, no test failed.
+(5) after `main` was merged in: "test suite 6" stopped at its 15 minutes, "test suite 44" stopped while it fetched the code, and
+"Hide from a window without a 3D view" failed once; only these three were run again.
+They were green the second time (run 51991600898).
+**Queued with `--as-merged`:** the step boxes' word rows became sliders and two tour texts were changed after the first merge of `main`;
+all 309 rows the check named were read and are this task's own.
+**Sent back once (27 Dec 22:08):** `main` had gained 0856f's button for more rows on the time line, and the step dump of this task's new
+tour animation did not have it. `main` merged in, the lists written again, (6) run 52175208690 green at once. A trial merge with 0.2.694
+settled by itself.
+**For the lead:** `tests/test_ship_frame.py` (0890a) was the test running when pieces 87 and 6 were stopped. It takes 6 min 20 s
+(89 tests, 4-core web machine), over the 5 minutes of 0877a, and has no time in `tools/ci_times.json`, so its piece gets too much. It
+needs a recorded time or a split.
+
+**Open points:**
+- A Focus pull does not see a third part that stands in the way; **From side** is the way out.
+- Plain camera steps (Cut to, Move to, Orbit, Fly a path) got the shake sliders only; their speed is still their length.
+- `tests/test_tour.py`'s ceiling on the number of stops is `main`'s (340).
+
+**Model:** Opus · Medium, which fitted. No subagents; the second AI reviews after the merge.

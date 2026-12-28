@@ -999,6 +999,8 @@ def remap_uids(scene, mapping: dict) -> None:
                 b.target_uid = mapping[b.target_uid]
             if b.aim_uid in mapping:                  # a camera step's part to keep in the middle (task 0087)
                 b.aim_uid = mapping[b.aim_uid]
+            if b.far_uid in mapping:                  # … and a Focus pull's far part (task 0854e)
+                b.far_uid = mapping[b.far_uid]
 
 
 def unique_pose_name(scene, base="Pose") -> str:

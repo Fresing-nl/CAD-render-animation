@@ -451,7 +451,8 @@
       "r": 110.0,
       "w": 320.0,
       "joint": "Slew",
-      "own": true
+      "own": true,
+      "part": "HOIST DRUM"
     },
     "k": 1.04,
     "guessed": true
@@ -464,6 +465,12 @@
     "modes": [
       "passive",
       "active"
-    ]
+    ],
+    "passive": {
+      "stroke": 5.0,
+      "period": 30.0,
+      "load_min": 0.5,
+      "load_max": 8.0
+    }
   }
 }

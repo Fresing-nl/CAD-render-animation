@@ -8,7 +8,8 @@ What belongs to a crane that stands on a vessel and is not in ``lifting_ship.py`
   boom's foot – from the shapes themselves, not from their boxes. A proposal: the user takes, changes or removes each.
 * **The winch** in the crane's file: ``"winch": {"speed": 2.0, "accel": 1.5, "delay": 0.1, "modes": ["passive", "active"],
   "lead": [x, y, z], "hold": true}`` (m/s and m/s² of rope at the drum, s; ``lead`` = where the rope leaves the drum, in the
-  rig's mm; ``hold`` = an A-frame's Hold the hook's height) and ``limits.off_lead`` / ``limits.side_lead`` (degrees). A number that is
+  rig's mm; ``hold`` = an A-frame's Hold the hook's height; ``passive`` = {"stroke": m at the hook, "period": s, "load_min",
+  "load_max": t}, its passive unit, task 0858d) and ``limits.off_lead`` / ``limits.side_lead`` (degrees). A number that is
   not known is left out: it stays unknown everywhere and is named, never filled in.
 
 Units: m, degrees; the ship seen from above.
@@ -25,6 +26,7 @@ from . import lifting_reach as LR, lifting_ship as K, units_text as ut
 
 STERN, STARBOARD, BOW, PORT = 0.0, 90.0, 180.0, 270.0
 MODE_KEYS = (K.PASSIVE, K.ACTIVE, K.TENSION)             # Off needs no entry: every winch can stand still
+PASSIVE_FIELDS = (("stroke", "stroke"), ("period", "own period"), ("load_min", "smallest load"), ("load_max", "largest load"))
 MARGIN = 1.0               # m the boom keeps clear of what it passes, in a proposal
 GAP = 6.0                  # degrees: two areas of one thing this close are one
 JOIN = 15.0                # degrees: two pieces of one thing nearer than this are one area (no boom works in between)
@@ -48,6 +50,12 @@ def file_problems(data: dict) -> list:
         m = w.get("modes")
         if m is not None and (not isinstance(m, list) or any(x not in K.MODES for x in m)):
             out.append("The winch's modes must be a list of: " + ", ".join(MODE_KEYS) + ".")
+        p = w.get("passive")
+        if p is not None and not isinstance(p, dict):
+            out.append("The winch's 'passive' must be a table (stroke, period, load_min, load_max).")
+        for k, word in PASSIVE_FIELDS if isinstance(p, dict) else ():
+            if p.get(k) is not None and not (LR._number(p[k]) and p[k] > 0):
+                out.append(f"The passive unit's {word} must be a number above 0 (leave it out when it is not known).")
         if w.get("lead") is not None and LR._vec3(w["lead"]) is None:
             out.append("The winch's place ('lead') must be [x, y, z].")
     s = data.get("stands_on")
@@ -70,10 +78,11 @@ def winch_numbers(data: dict) -> dict:
         return float(d[k]) if LR._number(d.get(k)) else None
     return {"speed": num(w, "speed"), "accel": num(w, "accel"), "delay": num(w, "delay"),
             "modes": [m for m in MODE_KEYS if m in (w.get("modes") or ())], "off_lead": num(lim, "off_lead"),
-            "side_lead": num(lim, "side_lead"), "hold": bool(w.get("hold", False))}
+            "side_lead": num(lim, "side_lead"), "hold": bool(w.get("hold", False)),
+            "passive": {k: num(w["passive"] if isinstance(w.get("passive"), dict) else {}, k) for k, _word in PASSIVE_FIELDS}}
 
 
-def winch_block(speed=None, accel=None, delay=None, modes=(), lead=None, hold=None) -> dict:
+def winch_block(speed=None, accel=None, delay=None, modes=(), lead=None, hold=None, passive=None) -> dict:
     """The file's ``winch`` table; unknown numbers are left out ({} = nothing known)."""
     out = {k: round(float(v), 6) for k, v in (("speed", speed), ("accel", accel), ("delay", delay)) if v is not None}
     m = [x for x in MODE_KEYS if x in modes]
@@ -83,6 +92,9 @@ def winch_block(speed=None, accel=None, delay=None, modes=(), lead=None, hold=No
         out["lead"] = [round(float(v), 3) for v in lead]
     if hold is not None:
         out["hold"] = bool(hold)
+    unit = {k: round(float(passive[k]), 6) for k, _word in PASSIVE_FIELDS if (passive or {}).get(k)}
+    if unit:
+        out["passive"] = unit
     return out
 
 

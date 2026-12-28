@@ -464,6 +464,7 @@
 "animation.build",
 "animation.camera_moves",
 "animation.camera_path",
+"animation.camera_shake",
 "animation.cards",
 "animation.clash",
 "animation.email_clip",
@@ -552,6 +553,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.track_stones",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -924,6 +926,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.track_stones",
 "machines.tracks",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
@@ -1013,6 +1016,7 @@
 "animation.build",
 "animation.camera_moves",
 "animation.camera_path",
+"animation.camera_shake",
 "animation.cards",
 "animation.clash",
 "animation.email_clip",
@@ -4765,6 +4769,30 @@
 "short": "Vehicle presets"
 },
 {
+"id": "machines.track_stones",
+"title": "Tracks that give with the ground: over stones, planks and kerbs, also without pivots",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "",
+"text": "The frame",
+"prop": "level",
+"guide": "track-stones",
+"tour": [
+"track_stones"
+],
+"pccheck": [
+"motion.track_stones"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Over stones"
+},
+{
 "id": "machines.track_drive",
 "title": "A track that follows a joint (a motor, a cable)",
 "family": "machines",
@@ -6452,6 +6480,40 @@
 ],
 "headline": false,
 "short": "Workshop cranes"
+},
+{
+"id": "scene.maker_jibs",
+"title": "Workshop: jib cranes and gantry cranes – click where one goes, drag it in the view; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_place",
+"text": "",
+"prop": "",
+"guide": "maker-jibs",
+"tour": [
+"maker_jibs"
+],
+"pccheck": [
+"maker.jibs"
+],
+"lesson": "",
+"since": "0.2.696",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a jib or gantry crane to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Jibs, gantries"
 },
 {
 "id": "scene.maker_presets",
@@ -8987,6 +9049,32 @@
 "short": "A-frame"
 },
 {
+"id": "lifting.winch_sea",
+"title": "A crane's winch against the ship's motion: Off, Passive, Active or Constant tension, over the seabed or another deck",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.lifting_sea_mode",
+"text": "",
+"prop": "",
+"guide": "winch-at-sea",
+"tour": [
+"winch_sea"
+],
+"pccheck": [
+"lifting.winch_sea"
+],
+"lesson": "",
+"since": "0.2.694",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",
@@ -10538,7 +10626,7 @@
 },
 {
 "id": "animation.camera_moves",
-"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Fly-over, Follow, Focus pull; shake",
 "family": "animation",
 "panel": "FRESING_PT_animation",
 "fold": "",
@@ -10547,18 +10635,44 @@
 "prop": "",
 "guide": "camera-moves",
 "tour": [
-"camera_moves"
+"camera_moves",
+"camera_more_moves"
 ],
 "pccheck": [
-"camera.moves"
+"camera.moves",
+"camera.more_moves"
 ],
 "lesson": "",
 "since": "0.2.664",
-"changed": "0.2.687",
+"changed": "0.2.695",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Camera moves"
+},
+{
+"id": "animation.camera_shake",
+"title": "Shake on any camera step: hand-held, walking, vehicle, on deck",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "cam_shake",
+"guide": "camera-shake",
+"tour": [
+"camera_more_moves"
+],
+"pccheck": [
+"camera.more_moves"
+],
+"lesson": "",
+"since": "0.2.695",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera shake"
 },
 {
 "id": "animation.camera_curve",
@@ -11353,7 +11467,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -11381,7 +11495,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -11405,7 +11519,7 @@
 "motion.ground_cut"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.694",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
