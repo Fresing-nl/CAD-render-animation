@@ -2,7 +2,7 @@
 
 **Two tasks (lead, 28 Dec, 23:1x), so that part of it starts now:**
 - **0930a = points 3 and 4** · **Who:** second AI builds (`tasks/SECOND-AI.md`), the lead checks · **Status:** open – can start · **Branch:** `task/0930a-spreader-copies-and-km` · **Area:** only `core/gear_layout.py`, `core/lifting_set.py`, `core/lifting_mixed.py`, tests, `changes/0930a.md`
-- **0930b = points 1, 2 and 5** · **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0852m, 0928 and 0930a are on `main` (same files) · **Branch:** the session's
+- **0930b = points 1, 2 and 5** · **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0852m is on `main`; `lifting_mixed.py` is 0930a's: point 1 by `_key` in `lifting_rig.py` · **Branch:** the session's
 **Started by:** lead, 28 Dec 2026, from `tasks/0926/REVIEW-2nd.md` (the second AI's review of 0926: its four faults are mended for new hangs; these are what is left)
 **Area:** `core/lifting_mixed.py`, `core/lifting_path.py` (the rigging rows), `core/lifting_set.py`, `core/gear_layout.py`, `blender/lifting_rig.py` (`_key`), `blender/lifting_wrap.py`; tests
 
