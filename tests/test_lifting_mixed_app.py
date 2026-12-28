@@ -226,6 +226,7 @@ def test_a_strap_on_a_padeye_hangs_off_level_and_says_what_levels_it(model):
     assert got.tilt > 1.0 and ld.points[0].length == pytest.approx(2.6)
     h, r = _hang(sc, c, ld)
     assert "would level it" in r["off_level"]
+    assert _vertical(r) == pytest.approx(r["mass"] * core.G, rel=0.01)
     inp = RT.of(ld)
     assert "off level" in inp.off_level and RT.verdict(inp, inp.rate())[1] in ("warn", "bad")
     assert "off level" in LP.gear_of(ld).summary                        # on the plan sheet
@@ -235,6 +236,7 @@ def test_a_strap_on_a_padeye_hangs_off_level_and_says_what_levels_it(model):
     ld.points[0].length = L
     h, r = _hang(sc, c, ld)
     assert r["tilt"] < 0.6 and r["off_level"] == ""
+    assert _vertical(r) == pytest.approx(r["mass"] * core.G, rel=0.01)
     assert RT.of(ld).not_checked and "own" in " ".join(RT.of(ld).not_checked)     # (not the set's own length: said)
 
 

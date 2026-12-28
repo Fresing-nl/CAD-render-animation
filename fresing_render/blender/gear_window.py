@@ -788,7 +788,8 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     from . import lifting_wrap as LWB
     t0 = time.perf_counter() if t0 is None else t0
     g = graph(ld) if g is None else g
-    why = GP.refusal(g)
+    from . import lifting_rig as RG
+    why = GP.refusal(g, RG.lookup(context.scene))       # task 0926: a spreader kept in the project too
     if why:
         raise ValueError(why)
     have = wraps_taken(ld)

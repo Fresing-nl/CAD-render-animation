@@ -453,6 +453,11 @@ shackle on the padeye, and a sling round the plain end.
 **A load that hangs tilted is allowed.** A strap on a padeye cannot be shortened, nor can a chain that is already too
 short: more than 1° off level is amber, with the length that would level it (for example "hangs 6° off level – a sling
 of 1.85 m on point 1 would level it"), in the window, in Rigging and on the plan sheet.
+The length is hung as it is written before it is offered: type it into **Leg** as it reads. A sling that hangs loose says
+"slack – it carries nothing", in amber.
+
+**Without a shackle** the sling's own end goes through the padeye's hole: leave the shackle out of the set and none is
+drawn. An end that is thicker than the hole is red ("does not go through the hole – put a shackle between").
 
 <a id="lifting-wrap-across"></a>
 #### One sling across two padeyes
