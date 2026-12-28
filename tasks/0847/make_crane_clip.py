@@ -1,6 +1,7 @@
 """Task 0847f: the clip for the owner's OK – the AT-40 drives in and sets itself up (the button's own function), rendered on the processor.
 
     ~/venv/bin/python tasks/0847/make_crane_clip.py <out folder> <start> <step> [last] [WxH]    (every step-th picture as PNG, from start)
+The film goes to the private repository of the clips, ``0847f/clip.mp4``, never into this one.
 """
 import os
 import sys
