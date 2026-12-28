@@ -105,7 +105,7 @@ fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animat
    title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
    panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),
    pccheck=("motion.track_stones",), since="0.2.694")     # task 0922a
-fn(id="machines.track_tension", order=1039, short="Track tensioner", task_ws=('animator', 'builder'),
+fn(id="machines.track_tension", order=1039.5, short="Track tensioner", task_ws=('animator', 'builder'),
    title="Hydraulic track tensioner: a cylinder that pushes an end wheel outward and gives way over a stone", family="machines",
    panel="FRESING_PT_track_sets", button="fresing.trackset_setup", guide="track-tension", tour=("track_tension",),
    pccheck=("motion.track_tension",), since="next")     # task 0922c

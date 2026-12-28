@@ -710,6 +710,7 @@ def same_tension(rig, i: int) -> None:
 def tension_parts(scene, rig, what: str, objs: list) -> str:
     """The clicked parts are the sets' ``what`` ("wheels" | "rods" | "barrels"), each for the set it lies nearest to; that set's
     tensioner is ticked. RuntimeError in words; what was done, in words."""
+    from . import tracks
     sp = draft(rig)
     keys = list(dict.fromkeys(k for o in objs for k in _keys_of(scene, rig, [o])))
     if not keys:
@@ -739,10 +740,22 @@ def tension_parts(scene, rig, what: str, objs: list) -> str:
     else:
         model = _Model(scene, rig.top)
         M = np.linalg.inv(_levelled(model, sp))
+        turning = {_uid(w.part) for t in tracks.items(scene) for w in t.wheels if w.part is not None}
+        links = {_uid(o) for t in tracks.items(scene) for o in tracks.parts_of(scene, t)}
+        long = max(S.box_of(s)[1] - S.box_of(s)[0] for s in sp["sets"] if s["tracks"])
         for k in keys:
             ob = model.by.get(k)
             if ob is None:
                 continue
+            name = ob.get(build.PROP_NAME, ob.name)
+            if k in turning or k in links:                          # (neither slides on its own nor stays)
+                raise RuntimeError(f"'{name}' is a {'wheel' if k in turning else 'link'} of a track: click the fork and the rod of the "
+                                   "cylinder" if what == "rods" else f"'{name}' is a {'wheel' if k in turning else 'link'} of a track: "
+                                   "click the barrel of the cylinder")
+            if what == "rods":
+                x = (np.array([list(v) + [1.0] for v in ob.bound_box]) @ (M @ model.at(ob)).T)[:, 0]
+                if np.ptp(x) > 0.5 * long:
+                    raise RuntimeError(f"'{name}' is longer than half the track: a fork or a rod is shorter")
             W = M @ model.at(ob)
             c = W[:3, :3] @ np.mean([list(v) for v in ob.bound_box], 0) + W[:3, 3]
 

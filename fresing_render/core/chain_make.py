@@ -591,7 +591,7 @@ def statics(m: Made) -> list:
     for i, gap in ((low, 2.7 * rr), (top, None)):
         a, b = runs[i]
         if m.tens > 0.0:                                    # from beside one wheel to beside the other, room for the idler to come in
-            places = _apart(m, a, b, 4.6 * rr if gap else 12.0 * rr)
+            places = _apart(m, a, b, 7.0 * rr if gap else 12.0 * rr)
             out += [(n + 2, -1, *(float(v) for v in c - outward[i] * (m.half + rr)), 0.0) for c in places]
             continue
         span = float(np.linalg.norm(b - a))
@@ -626,7 +626,10 @@ def _apart(m: Made, a, b, gap: float) -> list:
 def small_wheels(m: Made) -> list:
     """(x, y) of what stands still inside the loop: its rollers (and the frame's middle)."""
     n = len(shapes_of_links(m))
-    return [(q[2], q[3]) for q in statics(m) if q[1] < 0 and q[0] < n + 4]
+    still = [q for q in statics(m) if q[1] < 0 and q[0] < n + 4]
+    if m.tens > 0.0:                                            # (the shoes wrap a stone under the frame's middle too)
+        still = [q for q in still if q[0] == n + 2] or still
+    return [(q[2], q[3]) for q in still]
 
 
 def shapes_of_links(m: Made) -> list:

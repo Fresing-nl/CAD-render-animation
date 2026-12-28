@@ -49,11 +49,13 @@ ROUNDS = 6              # how often the string is worked out anew
 LEVER = 0.3                 # m of lift per metre from a wheel, at most
 SHOULDER = 0.5              # how steep the ground goes down beside an edge, at most (0.5 = 27°)
 AIR = -900.0
-STEEP = (0.9, 0.5)          # with a tensioner: the steepest a shoe lies beside a stone, soft … firm (without one: 0.5)
+SHAPE = 1.6                 # with a tensioner: how softly the shoes begin to give beside a roller
+STEEP = (0.7, 0.4)          # … the steepest a shoe lies beside a stone, soft … firm (without one: 0.5)
 WRAP = 0.6                  # … and the highest it is lifted, as a share of the end wheels' round
 EASE = 0.4                  # m the wheel slides per metre of chain, at most
 CALM = 0.04                 # m of chain its way is smoothed over
 STILL = 0.0006              # m of chain the tensioner does not answer to: on even ground it stands still
+MOST_IN = 0.8               # … at most this share of its own round: further in the links no longer find their way round it
 CLEAR = 0.01                # m that stay between the sliding wheel and the roller next to it
 
 
@@ -137,7 +139,7 @@ class Chain:
         if self.stroke:                                             # as steep as ``push`` lets it beside the rollers, too
             steep = STEEP[0] + (STEEP[1] - STEEP[0]) * self.push
             most = np.minimum(most, np.minimum(max(MOST_GIVE, WRAP * self.wheel), steep * room / math.pi))
-            up = 0.9 * most * np.sin(math.pi * u) ** 1.25
+            up = 0.9 * most * np.sin(math.pi * u) ** SHAPE
             # beside the wheels no more than the shoes can do there (``_most_ground``), the sliding one in as far as such a stone
             # needs it: a bow A over a gap g takes (πA)²/4g of chain
             in_ = min(self.stroke, float(((0.9 * math.pi * most) ** 2 / np.maximum(4.0 * room, 1e-6)).max(initial=0.0)))
@@ -366,7 +368,8 @@ def tension(ch: Chain, travel, x0=0.0, step: float = FINE, ground=None, part: in
 
 def eased(way, u, stroke: float) -> np.ndarray:
     """``u`` (n,) without jumps along ``way`` (n,; metres of chain, never falling): the wheel is on its way in a little before the
-    stone needs it and comes out again as smoothly, never less far in than needed."""
+    stone needs it and comes out again as smoothly. What it lacks at the very top (a few mm) the upper run gives: a wheel that is
+    further in than needed lets that run hang and whip."""
     way, u = np.asarray(way, float), np.asarray(u, float)
     if len(u) < 2 or u.max() <= 0.0:
         return u.copy()
@@ -381,15 +384,14 @@ def eased(way, u, stroke: float) -> np.ndarray:
     g = np.interp(grid, way[order], v[order])
     r = max(1, int(round(CALM / (grid[1] - grid[0]))))
     pad = np.pad(g, r, mode="edge")
-    top = np.max([pad[k:k + m] for k in range(2 * r + 1)], 0)       # (the highest near by, then the mean: never below)
     k = np.hanning(2 * r + 3)[1:-1]
-    g = np.convolve(np.pad(top, r, mode="edge"), k / k.sum(), "valid")
+    g = np.convolve(pad, k / k.sum(), "valid")
     return np.clip(np.interp(way, grid, g), 0.0, stroke)
 
 
 def _solve(ch: Chain, travel, x0, step, ground, slide):
     """``slide`` (n,): how far the tensioner's wheel stands in; None: only how much chain the lower run takes then, with the wheel as
-    drawn and as much chain as it wants."""
+    drawn and the run pulled tight."""
     n, N, L = len(travel), ch.links, ch.length
     p = L / N
     q = p + ch.play
@@ -415,7 +417,7 @@ def _solve(ch: Chain, travel, x0, step, ground, slide):
     s = first[None, :] + np.arange(m + 1)[:, None] * p              # (m + 1, n), as drawn
     on = s >= lo1 - 1e-9                                            # past the lower run: on the wheel
     pin = ch.at(s)
-    lagged = np.full(n, -m * ch.play) - in_
+    start = lagged = np.full(n, -m * ch.play) - in_
     if slides:
         on = s - lagged >= lo1 - 1e-9
         pin = np.where(on[..., None], ch.at(s - lagged) + push, ch.at(np.minimum(s, lo1)))
@@ -431,7 +433,7 @@ def _solve(ch: Chain, travel, x0, step, ground, slide):
     # how much both runs bend, squared: what the lower run leaves of the slack is what the upper run hangs with
     most = np.broadcast_to((slack + in_) / cube, (n,))
     lo_u, hi_u, lo_h, hi_h = np.zeros(n), most.copy(), slack + in_, -(slack + in_)
-    square = np.full(n, ch.slack / max(_bows(ch)[1], 1e-12)) if ask else 0.5 * most
+    square = np.zeros(n) if ask else 0.5 * most                     # (asked: pulled tight, as the cylinder does over a pit)
     ground = np.minimum(_shoulders(ground, step), _most_ground(ch, x0, step, ground.shape[1], way, line, push[:, 0]))
     for turn in range(ROUNDS):
         # the string: heights of the pins at the x they have now
@@ -450,9 +452,11 @@ def _solve(ch: Chain, travel, x0, step, ground, slide):
         if turn == ROUNDS - 1:
             break
         if slides:                                                  # (which pins are on the wheel now)
+            wild = np.abs(np.hypot(X[1:] - X[:-1], Z[1:] - Z[:-1]) - q).max(0) > 1e-3
+            lagged = np.where(wild, start, lagged)                  # (a run that hung too deep: no pin finds the wheel – once more)
             on = s - lagged >= lo1 - 1e-9
             on[m] = True
-        if ask:                                                     # (as much chain as it wants, the bow of even ground)
+        if ask:
             if turn > 2:
                 return over
             continue
@@ -468,6 +472,19 @@ def _solve(ch: Chain, travel, x0, step, ground, slide):
         if turn == 1:                                               # (its shape has settled: only now it counts)
             square = np.where(up, square, 0.0)
             hi_u = np.where(up, hi_u, 0.0)
+    torn = lambda X, Z: np.flatnonzero(np.abs(np.hypot(np.diff(X, axis=0), np.diff(Z, axis=0)) - q).max(0) > 1e-3)     # noqa: E731
+    w = torn(X, Z) if slides else ()
+    if len(w):                                                      # (ground too wild for it: pulled tight, it always closes)
+        few = [v[:, w] for v in (X, Z, s)]
+        lag_, over_ = start[w], None
+        flat = line(few[0])
+        few[1] = flat
+        for _turn in range(3):
+            on_ = few[2] - lag_ >= lo1 - 1e-9
+            on_[m] = True
+            few[0], few[1], lag_, over_ = _lay(ch, few[0], np.where(on_, few[1], line(few[0])), on_, few[2], A[w], q, way, line, lag_,
+                                               push[w])
+        X[:, w], Z[:, w], on[:, w], lag[w], over[w] = few[0], few[1], on_, lag_, over_
     # (``over`` counts from the wheel as drawn: with it ``in_`` metres in, the lower run is that much shorter)
     much = over + in_ > 0.95 * (slack + in_)
     if much.any():                                                  # more than the chain has: the stone wins less

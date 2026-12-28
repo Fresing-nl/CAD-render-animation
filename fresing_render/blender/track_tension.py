@@ -13,7 +13,7 @@ MODEL = "test_tensioner.step"
 ANIMATION = "Track tensioner"
 WAY, SPEED = 6.0, 0.5                       # m, m/s
 STONE = (3.3, 0.24, 0.34, 0.26, 12.0)       # x from the machine's middle, length, width, height (m), turned (degrees)
-STROKE, PUSH = 0.15, 0.1
+STROKE, PUSH = 0.15, 0.0
 SLIDES = ("IDLER FORK", "TENSIONER ROD")
 
 

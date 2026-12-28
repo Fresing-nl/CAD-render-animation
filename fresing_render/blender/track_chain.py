@@ -118,8 +118,8 @@ def of_track(scene, model, M: np.ndarray, item, tr: dict, tens: dict | None = No
             return None
         plane = W[np.ix_([0, 2], [0, 1, 3])]
         if tens:                                                       # (its rollers make room, also before Set it up)
-            m.tens = float(tens["stroke"])
             m.idler = int(np.argmax(np.linalg.norm(m.centres - m.centres[0], axis=1)))
+            m.tens = min(float(tens["stroke"]) / math.sqrt(abs(float(np.linalg.det(plane[:, :2])))), K.MOST_IN * float(m.radii[m.idler]))
         small = C.small_wheels(m)
         ch = K.of_loop(m.loop, m.links, plane, 0.0, small, small)
         back = np.zeros((3, 2))
@@ -227,7 +227,7 @@ def tense(scene, d: Drawn, tens: dict, ends, which: list, drive: int, small: flo
         return
     ch.push = min(max(float(tens["push"]), 0.0), 1.0)
     # (before it meets a roller)
-    ch.stroke = min(float(tens["stroke"]), ch.room(small), 0.35 * abs(ch.at(ch.low[0])[0] - ch.at(ch.low[1])[0]))
+    ch.stroke = min(float(tens["stroke"]), ch.room(small), K.MOST_IN * ch.wheel, 0.35 * abs(ch.at(ch.low[0])[0] - ch.at(ch.low[1])[0]))
     if ch.stroke < 0.002:
         ch.stroke, d.why = 0.0, "a roller stands right beside its end wheel: there is no room to slide"
     d.at = ends[at[0]]
@@ -274,7 +274,8 @@ def tension_words(scene, rig, sp: dict) -> list:
                 w = d.item.wheels[d.wheel].name if d.wheel is not None and d.wheel < len(d.item.wheels) else "its idler"
                 text = f"Tensioner of '{name}': '{w}' slides in up to {ut.mm(d.chain.stroke, 0)}"
                 if d.chain.stroke < t["stroke"] - 5e-4:
-                    text += ", then it would meet the roller beside it"
+                    text += ", more is too far for a wheel of this size" if d.chain.stroke > (K.MOST_IN - 1e-3) * d.chain.wheel else \
+                        ", then it would meet the roller beside it"
                 if not d.rods and not is_drawn(d.item):
                     text += ". Click its fork and rod in step 5 to see them move too"
                 out.append((text, False, i))
@@ -307,7 +308,7 @@ def draw_cylinders(scene, rig, sp: dict, off: bool = False) -> None:
             if d is not None and d.chain.stroke and not d.rods:
                 m = chain_make.solved(item)[0]
                 way = d.back[:2] @ d.chain.inward
-                want = float(min(S.tens_of(s)["stroke"], 0.5 * d.size * np.linalg.norm(m.centres[0] - m.centres[1])))
+                want = float(min(S.tens_of(s)["stroke"], K.MOST_IN * d.chain.wheel, 0.5 * d.size * np.linalg.norm(m.centres[0] - m.centres[1])))
                 place = m.index.index(d.wheel) if len(item.wheels) else 1
                 new = {"stroke": round(want / d.size, 6), "idler": place, "way": [round(float(v), 6) for v in way / np.linalg.norm(way)]}
             chain_make.set_tension(scene, item, new)
@@ -476,10 +477,11 @@ def _slide(scene, d: Drawn, u) -> None:
             continue
         P = np.array(logic.world(ob.parent) @ ob.matrix_parent_inverse, float)[:3, :3] if ob.parent is not None else np.eye(3)
         v = np.linalg.solve(P, way)
-        ob[SLID] = True
+        own = json.loads(ob[SLID]) if SLID in ob else [float(q) for q in ob.delta_location]       # (one the user gave it stays)
+        ob[SLID] = json.dumps(own)
         cb = animation._channelbag(ob, "OBJECT")
         for i in range(3):
-            animation._write(cb, "delta_location", i, [(int(f) + 1, float(v[i] * u[f]), "LINEAR", "AUTO") for f in at])
+            animation._write(cb, "delta_location", i, [(int(f) + 1, own[i] + float(v[i] * u[f]), "LINEAR", "AUTO") for f in at])
 
 
 def _under(ob, names: set) -> bool:
@@ -576,7 +578,7 @@ def after_clear(scene) -> None:
     from . import chain_make, tracks
     if any('"tens"' in r.made for r in scene.fresing.track_rides):
         for ob in [o for o in scene.objects if SLID in o]:
-            ob.delta_location = (0.0, 0.0, 0.0)
+            ob.delta_location = json.loads(ob[SLID])
             del ob[SLID]
     col = bpy.data.collections.get(flex.COLLECTION)
     gone = [o for o in col.objects if GIVES in o] if col is not None else []

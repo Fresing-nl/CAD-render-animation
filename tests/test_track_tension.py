@@ -43,7 +43,7 @@ def test_over_a_stone_the_wheel_gives_way_and_comes_back(drive, turn, push):
     x, low, G = over(ch, way, turn=turn)
     u = slid(ch, way, x, G)
     assert u[0] == 0.0 and u[-1] == 0.0                                  # before and after the stone the cylinder has it out
-    assert (0.03 if push == 0.0 else 0.012) < u.max() <= ch.stroke
+    assert (0.03 if push == 0.0 else 0.008) < u.max() <= ch.stroke
     assert np.abs(np.diff(u)).max() < 0.5 * 0.01                         # smoothly: under half as fast as the chain runs
     P = K.solve(ch, way, x[0], K.FINE, G, slide=u)
     assert np.abs(lengths(P) - ch.pitch).max() < 1e-3                    # pins together within 1 mm, the chain as long as before
@@ -86,6 +86,26 @@ def test_the_same_way_back_gives_the_same_chain():
     P = K.solve(ch, way, x[0], K.FINE, G, slide=u)
     assert np.abs(u - u[::-1]).max() < 1e-9 and np.abs(P - P[::-1]).max() < 1e-9
     assert np.ptp(u[200:220]) < 1e-9                                      # standing still it stands still
+
+
+@pytest.mark.parametrize("pitch,stroke", [(0.17, 0.1), (0.17, 0.3), (0.13, 0.12), (0.13, 0.3)])
+def test_no_ground_is_too_wild_with_a_tensioner_too(pitch, stroke):
+    """A track that hangs free over a pit, half over an edge, on a slope, on a stone with nothing beside it: the chain never opens
+    (it tore by 12 – 53 cm: the run hung too deep in the first round, and no pin found the wheel any more)."""
+    ch = tense(stroke=stroke, push=0.0, pitch=pitch)
+    rng = np.random.default_rng(3)
+    n = 60
+    way = rng.uniform(-3, 3, n)
+    x, low, flat = looks(ch, 0.0, n)
+    at = rng.uniform(-1.5, 1.5, (n, 1))
+    pit, give = np.full(flat.shape, K.AIR), low + ch.give(x)
+    grounds = {"nothing": pit, "an edge": np.where(x < at, flat, pit),
+               "a slope": np.minimum(flat + rng.uniform(-0.3, 0.3, (n, 1)) * x, give),
+               "a stone": np.minimum(np.where(np.abs(x - at) < 0.15, low + 0.3, flat - rng.uniform(0, 1, (n, 1))), give)}
+    for name, G in grounds.items():
+        u = K.tension(ch, way, x[0], K.FINE, G)
+        P = K.solve(ch, way, x[0], K.FINE, G, slide=u)
+        assert np.isfinite(P).all() and np.abs(lengths(P) - ch.pitch).max() < 1e-3, name
 
 
 def test_the_stroke_used_up():

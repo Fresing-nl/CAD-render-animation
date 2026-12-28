@@ -106,6 +106,58 @@ def test_saved_and_opened_it_plays_the_same(scene, tmp_path):
     assert TR.active(scene).sets[0].tens and TR.active(scene).sets[0].tens_stroke == pytest.approx(X.STROKE)
 
 
+def test_a_track_over_a_pit_holds_together(two):  # noqa: F811
+    """A hole of a metre under one track the app made: its chain hangs, it does not tear."""
+    scene, rig = opened(two)
+    for row in rig.sets:
+        row.tens, row.tens_stroke, row.tens_push = True, 0.1, 0.5
+    rig = TR.set_up(scene, rig)
+    ts = [t for s in TR.spec(rig)["sets"] for t in s["tracks"]]
+    made = [TR.track_item(scene, t["key"]) for t in ts]
+    level, y = low(scene, made), max(t["y"] for t in ts)
+    M = TR.place_now(scene, rig)
+    corners = lambda x0, x1, y0, y1, z: [tuple((M @ [x, v, 0.0, 1.0])[:2]) + (level + z,) for x, v in    # noqa: E731
+                                         ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    V, F = [], []
+    for q in ((-6, 14, -6, y - 0.6, 0.0), (-6, 2.5, y - 0.6, 6, 0.0), (6.5, 14, y - 0.6, 6, 0.0), (2.5, 6.5, y - 0.6, 6, -1.0)):
+        F.append(tuple(range(len(V), len(V) + 4)))
+        V += corners(*q)
+    me = bpy.data.meshes.new("Ground")
+    me.from_pydata(V, [], F)
+    scene.collection.objects.link(bpy.data.objects.new("Ground", me))
+    gaps, put = [], TC._put
+
+    def look(scene, d, off, rows, *a):
+        rows = np.asarray(rows)
+        P = d.chain.drawn(RUN[d.item.name] * d.size + d.start) + np.concatenate([0.0 * off[:1], off])[rows] @ np.linalg.pinv(d.back).T
+        gaps.append(float(np.abs(np.linalg.norm(np.roll(P, -1, 1) - P, axis=2) - d.chain.pitch).max()))
+        return put(scene, d, off, rows, *a)
+    RUN, one = {}, TC._bake_one
+
+    def first(scene, d, run, *a):
+        RUN[d.item.name] = np.array(run)
+        return one(scene, d, run, *a)
+    TC._put, TC._bake_one = look, first
+    try:
+        drive(scene, build.model_root_of(rig.top) or rig.top, [(0, 0), (7, 0)], 1.0)
+    finally:
+        TC._put, TC._bake_one = put, one
+    assert gaps and max(gaps) < 1e-3, gaps
+
+
+def test_stop_gives_a_rod_its_own_place_back(scene):
+    animation.clear_keys(scene)
+    rod = X.assemblies(scene)[0]["TENSIONER ROD"][0]
+    rod.delta_location.z = 0.02
+    bpy.context.view_layer.update()
+    was = np.array(rod.matrix_world)
+    animation.bake(scene, scene.fresing.animations[0])
+    scene.frame_set(150)
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    assert rod.delta_location.z == pytest.approx(0.02) and np.abs(np.array(rod.matrix_world) - was).max() < 1e-6
+
+
 def use(what, *obs):
     return bpy.ops.fresing.trackset_tens_parts(what=what, names=";".join(o.name for o in obs))
 
@@ -120,6 +172,12 @@ def test_the_buttons_and_what_is_refused(scene):
         use("wheels", p[1]["TRACK ROLLER"][0])
     with pytest.raises(RuntimeError, match="no wheel of a track"):
         use("wheels", p[1]["SIDE FRAME"][0])
+    with pytest.raises(RuntimeError, match="'SIDE FRAME' is longer than half the track"):
+        use("rods", p[0]["SIDE FRAME"][0])
+    with pytest.raises(RuntimeError, match="'TRACK ROLLER' is a wheel of a track: click the fork"):
+        use("rods", p[0]["TRACK ROLLER"][0])
+    with pytest.raises(RuntimeError, match="'TRACK LINK' is a link of a track: click the barrel"):
+        use("barrels", p[0]["TRACK LINK"][0])
     assert use("wheels", p[1]["IDLER"][0]) == {"FINISHED"}
     sp = TR.draft(rig)
     assert [len(S.tens_of(s)["wheels"]) for s in sp["sets"]] == [1, 1]
@@ -134,7 +192,7 @@ def test_the_buttons_and_what_is_refused(scene):
     for row in rig.sets:
         row.tens_stroke = 0.9
     TR.set_up(scene, rig)
-    assert sum("then it would meet the roller beside it" in t for t in texts(scene, rig)) == 2
+    assert sum("more is too far for a wheel of this size" in t for t in texts(scene, rig)) == 2
 
 
 def test_which_end_drives_is_read_and_never_guessed(scene):
@@ -221,7 +279,7 @@ def test_a_track_the_app_made_draws_its_cylinder(two):  # noqa: F811
     shown = points(scene, made)
     y = max(t["y"] for s in TR.spec(rig)["sets"] for t in s["tracks"])
     level = low(scene, made)
-    box(3.4, y, level, 0.25, 0.4, 0.18)
+    box(3.4, y, level, 0.15, 0.4, 0.14)
     a, _item, got = drive(scene, build.model_root_of(rig.top) or rig.top, [(0, 0), (4, 0)], 0.6)
     assert not got["warnings"], got["warnings"]
     most = max(v.get("slide", 0.0) for v in TC.STATS.values())
