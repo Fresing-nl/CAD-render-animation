@@ -601,7 +601,10 @@ class Layout:
         ahead = [q.at[0] - p.at[0] for q in legs if q.at[0] > p.at[0] + 1]
         z = p.at[2] + h
         m, v = self.thing(i, mine, gap=round(min(ahead or [self.length]), 2), side=side, tall=round(z, 3), leg=round(r, 3), seat=round(b, 3), inboard=round(abs(p.at[1]), 2), **self.before(p.at[0], z))
-        return [[(m, v, (p.at[0], p.at[1], z), t)] for t in ((1, 1), (-1, -1))]
+        w = v
+        if any(f.id == "rest" for f in m.fields):                      # turned to face aft its boom lies over the free deck: no frame stands ahead of it
+            m, w = self.thing(i, {**mine, "rest": "no"}, gap=round(min(ahead or [self.length]), 2), side=side, tall=round(z, 3), leg=round(r, 3), seat=round(b, 3), inboard=round(abs(p.at[1]), 2), **self.before(p.at[0], z))
+        return [[(m, q, (p.at[0], p.at[1], z), t)] for q, t in ((v, (1, 1)), (w, (-1, -1)))]
 
     def load(self) -> None:
         m = F.chosen(self.sp, "load") if self.one("load") != "none" else None

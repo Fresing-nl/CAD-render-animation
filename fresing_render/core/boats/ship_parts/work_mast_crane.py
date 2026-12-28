@@ -77,14 +77,17 @@ def _foot(v, D, parts, many, lamps):
         x, w = -wall(z0) - .02, .56 * B - .035 * B * i
         a, e = (-w, w) if i % 2 else (w, -w)
         s = 1 if e > a else -1
-        parts.append(PL.slab("CRANE LANDING", "gear", x - 1.15, -wall(z) + .1, *sorted((e - s * .5, e + s * 1.1)), z - .08, z, 0))
+        g0 = .15 + .9 * (i % 2)                        # one flight beside the next, so that nobody walks into the one above
+        parts.append(PL.slab("CRANE LANDING", "gear", x - 2.05, -wall(z) + .1, *sorted((e - s * .5, e + s * 1.1)), z - .08, z, 0))
         parts += [PL.slab("LANDING BRACKET", tone, x - 1.0, -wall(z - .3) + .1, e + s * g - .04, e + s * g + .04, z - .55, z - .08, 0) for g in (-.3, .9)]
-        many += K.guard([(x - .05, e + s * 1.05, z), (x - 1.1, e + s * 1.05, z), (x - 1.1, e - s * .45, z)] if i == m - 1 else [(x - .05, e + s * 1.05, z), (x - 1.1, e + s * 1.05, z)])
+        many += K.guard([(x - .05, e + s * 1.05, z), (x - 2.0, e + s * 1.05, z), (x - 2.0, e - s * .45, z)])
         st = max(6, int((z - z0) / .24))
-        parts += [PL.tube("LADDER CHEEK", tone, [(x - .15 - g, a, z0), (x - .15 - g, e - s * .5, z)], .055, 5) for g in (0, .8)] + [PL.tube("LADDER RAIL", "rail", [(x - .15 - g, a, z0 + 1), (x - .15 - g, e - s * .5, z + 1)], .022, 4) for g in (0, .8)]
-        parts += [PL.slab("LADDER STEP", "gear", x - .95, x - .15, a + (e - s * .5 - a) * (j + .5) / st - .12, a + (e - s * .5 - a) * (j + .5) / st + .12, z0 + (z - z0) * (j + .5) / st, z0 + (z - z0) * (j + .5) / st + .03, 0) for j in range(st)]
-    parts += O.cage_ladder((x - .20, 0, 2.9 * m), (-1.18 * R, 0, h + .4), (-1, 0, .15)) if h - 2.9 * m > 3 else []
-    parts.append(PL.slab("CRANE LANDING", "gear", x - 1.15, -wall(2.9 * m) + .1, *sorted((e, 0)), 2.9 * m - .08, 2.9 * m, 0))
+        parts += [PL.tube("LADDER CHEEK", tone, [(x - g0 - g, a, z0), (x - g0 - g, e - s * .5, z)], .055, 5) for g in (0, .8)] + [PL.tube("LADDER RAIL", "rail", [(x - g0 - g, a, z0 + 1), (x - g0 - g, e - s * .5, z + 1)], .022, 4) for g in (0, .8)]
+        parts += [PL.slab("LADDER STEP", "gear", x - g0 - .8, x - g0, a + (e - s * .5 - a) * (j + .5) / st - .12, a + (e - s * .5 - a) * (j + .5) / st + .12, z0 + (z - z0) * (j + .5) / st, z0 + (z - z0) * (j + .5) / st + .03, 0) for j in range(st)]
+    z, y0 = 2.9 * m, e + s * 1.1 - s * 3.6                              # the last landing leads to a porch in the wall: from there one climbs inside
+    x = -wall(z) - .25
+    parts += [PL.slab("CRANE LANDING", "gear", x - 1.1, -wall(z) + .1, *sorted((e - s * .5, y0)), z - .08, z, 0), PL.slab("CRANE PORCH", tone, x, -wall(z) + 1.2, y0 + s * 1.0 - .8, y0 + s * 1.0 + .8, z, z + 2.35, .03)]
+    many += K.guard([(x - 1.05, y0 + s * .05, z), (x - .05, y0 + s * .05, z)]) + K.door((x - .01, y0 + s * 1.0, z), math.pi)
     lamps += [F.flood(parts, f"flood.foot.{i}", (1.12 * R * math.cos(t), 1.12 * R * math.sin(t), h - .3), (math.cos(t), math.sin(t), -1.3), .55, .42) for i, t in enumerate((.7, -.7, 2.45, -2.45))]
 
 
@@ -362,7 +365,7 @@ def _rooms(v):
     def box(x0, x1, y0, y1, z0, z1):
         Q = _spin(v, [(x, y, 0) for x in (x0, x1) for y in (y0, y1)])
         return (*(float(q) for q in (Q[:, 0].min(), Q[:, 0].max(), Q[:, 1].min(), Q[:, 1].max())), float(z0), float(z1))
-    out = [(-B - 1.25, B + 1.2, -B - .5, B + .5, 0, .5 * v.high), (-B - 1.25, B, -B, B, .5 * v.high, v.high), (-1.55 * R - .4, 1.55 * R + .4, -1.55 * R - .4, 1.55 * R + .4, v.high - .9, z1 - .8 * k)]
+    out = [(-B - 2.15, B + 1.2, -B - .5, B + .5, 0, .5 * v.high), (-B - 2.15, B, -B, B, .5 * v.high, v.high), (-1.55 * R - .4, 1.55 * R + .4, -1.55 * R - .4, 1.55 * R + .4, v.high - .9, z1 - .8 * k)]
     out += [box(-2.14 * R, 1.72 * R + .3 * k, -1.40 * R - 3.0, 1.46 * R, z1 - 1.4 * k, z1 + 3.0 * min(k, 1.25) + 1.8)]
     out += [(-D["r0"] - 1.8, D["r0"] + 1.8, -D["r0"] - 1.8, D["r0"] + 1.8, z1, H - 3.7 * k), box(-D["r1"] - 2.1, D["r1"] + 2.4 * k, -D["r1"] - 2.1, D["r1"] + 2.1, H - 3.8 * k, H + 1.7 * k + 3.2)]
     if v.rest == "yes":

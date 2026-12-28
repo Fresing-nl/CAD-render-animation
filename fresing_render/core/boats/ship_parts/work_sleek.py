@@ -11,7 +11,7 @@ from ..cabin import ccw
 from ..model import Model
 from ..ship_frame import Field, House, Number, Option
 from .heavy_house import BRIDGE, FLOOR
-from .work_house import BOAT, G, _boats, bridge, helideck, landings, stacks
+from .work_house import EAVE, BOAT, G, _boats, bridge, helideck, landings, stacks, rungs
 
 E = np.array
 STEP = .55                                                              # m a floor's front stands behind the one under it
@@ -34,7 +34,8 @@ def plan(v) -> dict:
     step = -l + 2 * half + 1.4 if boats else -l + .30 * v.long
     x1 = l - STEP * (n - 1) - 1.6
     R = float(np.clip(.52 * v.wide, 8.0, 11.5))
-    return dict(l=l, w=w, r=w, b=b, step=step, low=low, boats=boats, x1=x1, x0=max(x1 - 8.8, -l + 3.7), hb=min(w - .9, 9.6), tall=tall, R=R, hx=l + .5 * R, hz=top(v) + BRIDGE + 1.1)
+    c = min(.72 * l, 9.0)
+    return dict(l=l, w=w, r=w, b=b, step=step, door=-l + .30 * (2 * l - c), pipe=l - c - 1.0, low=low, boats=boats, x1=x1, x0=max(x1 - 8.8, -l + 3.7), hb=min(w - .9, 9.6), tall=tall, R=R, hx=l + .5 * R, hz=top(v) + BRIDGE + 1.1)
 
 
 def total(v) -> float:
@@ -59,15 +60,19 @@ def _floors(v, D, parts, many):
             o, u, m, L = W.edge(i)
             aft, side = m[0] < -.9, abs(m[1]) > .9
             hung = []
+            if side and q < low:                                         # nothing behind the pipes, the buoy, the locker
+                hung = [(x, m[1] * w) for x in (D["pipe"] + .15, D["door"] + 1.4, D["door"] + 2.5, *((step - .9,) if D["boats"] else ()))]
+            if aft and L > 4:
+                hung = [(-l, y) for y in (-.73 * b - .5, -.73 * b + .5, .78 * b, .78 * b + .7)]
             if L < 1.8:
                 continue
-            if aft and L > 4 and q < 2 or side and L > 5 and q in (0, low):
-                at = L * (.42 if aft else .30)
+            if aft and L > 4 or abs(m[1]) > .999 and L > 5 and q == 0:
+                at = L * .42 if aft else abs(D["door"] - o[0])
                 W.door(i, at, z + .04, .4 if q == 0 else 0)
-                hung = [tuple((o + u * at)[:2])]
+                hung = [*hung, tuple((o + u * at)[:2])]
             if aft and q == 0:
-                for g in (.14, .86, .70):
-                    W.louvre(i, g * L, 1.0, 1.8, 1.5)
+                for y in (.73 * b, -.73 * b):
+                    W.louvre(i, abs(y - o[1]), 1.0, 1.8, 1.5)
                 continue
             if m[0] > .3 and q in (1, n - 1):                            # day rooms and cabins of the officers look forward: broad panes, one beside the other
                 k = max(1, int((L - .5) / 1.75))
@@ -88,7 +93,7 @@ def _floors(v, D, parts, many):
             e = [p for p in outer if p[0] > D["l"] - 9.5]
             many += K.guard([(x - .22 * (1 if abs(y) < .5 * w else .6), y * .985, z + .05) for x, y in e[1:-1]]) if q > 1 else []
     if D["boats"]:                                                       # the deck the boats stand on
-        parts += S.deck_plate([(-l, -w), (step, -w), (step, w), (-l, w)], low * FLOOR + .05, .22)
+        parts += S.deck_plate([(-l - EAVE, -w - EAVE), (step, -w - EAVE), (step, w + EAVE), (-l - EAVE, w + EAVE)], low * FLOOR + .06, .24)
         many += K.guard([(-l + .1, -w + .1, low * FLOOR + .05), (-l + .1, -b + .1, low * FLOOR + .05)]) + K.guard([(-l + .1, w - .1, low * FLOOR + .05), (-l + .1, b - .1, low * FLOOR + .05)])
 
 
@@ -100,12 +105,11 @@ def _things(v, D, parts, many, lamps):
     if v.long > 17:                                                    # (the smallest have their stairs inside: the deck begins right behind the house)
         landings(l, b, int(v.floors), t, parts, many)
     for s in (-1, 1):
-        x = step + 1.5
-        many += [("hoop", {}, [(x, s * w, 3 * i + .2, s * np.pi / 2) for i in range(int((low * FLOOR) / 3))])]
-        parts += S.pipes([(x + 1.6, s * (w + .09), .1), (x + 1.6, s * (w + .09), t - .5)], .06, 3, .2, "upper", (-1, 0, 0)) + S.cabinet((step - 3.0, s * w, .9), (.8, .25, .9), 90 * s) + F.lifebuoy((step - 1.4, s * w, 1.45), (0, s, 0))
+        if D["boats"]:                                                   # up to the deck the boats stand on
+            many += [("hoop", {}, [(step - .9, s * w, z, s * np.pi / 2) for z in rungs(low * FLOOR + .6)])]
+        parts += S.pipes([(D["pipe"] + .3, s * (w + .09), .1), (D["pipe"] + .3, s * (w + .09), low * FLOOR - .3)], .06, 3, .2, "topside" if v.dress == "hull" else "upper", (-1, 0, 0)) + S.cabinet((D["door"] + 2.5, s * w, .9), (.8, .25, .9), 90 * s) + F.lifebuoy((D["door"] + 1.4, s * w, 1.45), (0, s, 0))
         parts += S.cabinet((l, s * .10 * w, .9), (.7, .25, 1.0), 0, "red" if s > 0 else "white")
         parts += [PL.slab("WALL LAMP", "white", q - .16, q + .16, *sorted((s * w, s * (w + .15))), 2.45, 2.58, 0) for q in np.arange(-l + 2, step, 5.0)]
-        parts.append(PL.slab("SIDE FENDER", "rubber", -l + .4, step, *sorted((s * w, s * (w + .10))), .25, .45, .02))
 
 
 def _above(v, D, parts, many, lamps):
@@ -113,7 +117,7 @@ def _above(v, D, parts, many, lamps):
     l, w, b, step, t = D["l"], D["w"], D["b"], D["step"], top(v)
     n = int(v.floors) - 1
     P = [(-l, -b), (step, -b), *nose(D, step, w, n - 1)[0:-1], (step, w), (step, b), (-l, b)]
-    parts += S.deck_plate(P, t + .06, .28)
+    parts += S.deck_plate(S.offset(P, EAVE), t + .06, .28)
     z = t + .06
     front = [p for p in P if p[0] > D["x1"] - 4]
     many += K.guard([(x - .15, y * .985, z) for x, y in front]) if len(front) > 1 else []

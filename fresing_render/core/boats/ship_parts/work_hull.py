@@ -11,7 +11,7 @@ from ..model import Model
 from ..ship_form import One, painted
 from ..ship_frame import Field, Hull, Option, form
 from .heavy_hull import Heavy, _anchors, _bulwark, _gutter, _rails, _signs, _skegs, decal
-from .hulls import ONE, _bitts, _numbers, _strip, _tunnels
+from .hulls import ONE, _bitts, _free, _numbers, _strip, _tunnels, tunnel_places
 
 E = np.array
 
@@ -116,13 +116,20 @@ def _make(v):
     parts += _gutter(f, v)
     _bitts(f, v, many)
     T = f.draught
-    lamps = [F.nav(parts, "stern", "stern", (f.stern - .12, 0, main.z - .6), (-1, 0, 0), d=.22, h=.28)]
+    lamps = [F.nav(parts, "stern", "stern", (f.stern + .02, 0, main.z + 1.55), (-1, 0, 0), d=.22, h=.28)]       # (over her name, on a pole at the rail)
+    parts.append(PL.tube("LAMP POLE", "upper", [(f.stern + .16, 0, main.z), (f.stern + .16, 0, main.z + 1.6)], .05, 6))
+    y = f.edge(f.stern + .3) - .3
+    many += [q for run in _free([(f.stern + .25, -y, main.z), (f.stern + .25, y, main.z)], v.busy) for q in K.guard(run)]
     if not K.light():
         q = .72 * f.r
         pts = [(x, f.side(x, -T + q), -T + q) for x in np.linspace(-.32 * f.length, .24 * f.length, 16)]
         w = .42 * k
         parts += F.both([K.part("BILGE KEEL", "shell", *_strip([(x, y - .05, z + .03) for x, y, z in pts], [(x, y + w * .72, z - w * .70) for x, y, z in pts]), 30)])
-        got = _signs(f, v, whole, k, main, fore, cut if fore else None)
+        r, zt, mouths = tunnel_places(f, v)
+        q = .62 * k if fore and fore.z - main.z < 5 else k
+        ax, az = f.bow - 14.0 * q, (fore.z if fore else main.z) - 6.6 * q
+        shut = lambda x, z: any(math.hypot(x - m, z - zt) < r + .9 for m in mouths) or fore is not None and abs(x - ax) < 3.4 * q and z > az - 2.6 * q   # noqa: E731
+        got = _signs(f, v, whole, k, main, fore, cut if fore else None, shut)
         parts += got
         if v.trim != "none":
             tree = F.tree_of(*whole)

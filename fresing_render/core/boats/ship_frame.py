@@ -360,13 +360,16 @@ def new_names(names, taken: set) -> dict:
     return out
 
 
+READ = ("LEG FIGURES",)
+
+
 def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
     """The shape where it stands, its moving parts and lamps with names of their own."""
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
     node, lamp = new_names(sorted(m.moves), taken), new_names([q.name for q in m.lamps], lamps)
     parts = []
-    for q in m.parts:
-        r = q.moved(R, t, node=node.get(q.node, q.node))
+    for q in m.parts:                                                  # (figures all round a leg stay readable: they are not mirrored)
+        r = q.moved(np.eye(3) if flip and q.name in READ else R, t, node=node.get(q.node, q.node))
         a, _, b = r.lamp.rpartition(":")
         r.lamp = f"{lamp[a]}:{b}" if a else r.lamp
         parts.append(r)

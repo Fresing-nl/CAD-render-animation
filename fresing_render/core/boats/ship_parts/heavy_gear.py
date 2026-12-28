@@ -170,7 +170,7 @@ def _foredeck(v):
         parts += [PL.rbox("ANCHOR CLAMP", "crane", (.62 * k, .30 * k, .12 * k), (-3.1 * k, 6.1 * k, z * k), .02, 1) for z in (1.55, 2.02)]
         parts += _odds(k, many)
         parts += [PL.tube("DAVIT", "winch", [(.2 * k, -5.9 * k, 0), (.2 * k, -5.9 * k, 2.3), (1.6, -5.4 * k, 3.6)], .10, 10), PL.cyl("DAVIT RAM", "chrome", (.3 * k, -5.8 * k, 1.2), (1.0, -5.65 * k, 2.8), .05, 8)]
-        parts += [PL.rbox("CRATE", "timber", (1.1, .9, .7), (-3.4 * k, 4.9 * k, .35), .02, 1), PL.rbox("CRATE", "yellow", (.8, 1.1, .8), (-1.0 * k, -7.4 * k, .4), .04, 1)]
+        parts += [PL.rbox("CRATE", "timber", (1.1, .9, .7), (-3.4 * k, 4.9 * k, .35), .02, 1), PL.rbox("CRATE", "yellow", (.8, 1.1, .8), (-1.0 * k, -min(7.4 * k, 8.1 * k - .57), .4), .04, 1)]
         coil = [(math.cos(a) * r - 3.0 * k, math.sin(a) * r + -4.6 * k, .07 + .10 * i) for i in range(4) for r in (.55 * k,) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]
         parts.append(PL.tube("ROPE COIL", "rope", coil, .055, 5))
     # the foremast, with its ladder, its stay and a platform for the lamp

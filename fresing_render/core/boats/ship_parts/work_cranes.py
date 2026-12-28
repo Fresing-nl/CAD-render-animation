@@ -35,7 +35,7 @@ def _plan(v) -> dict:
     a = math.radians(v.rise)
     d, q = E([math.cos(a), 0, math.sin(a)]), E([-math.sin(a), 0, math.cos(a)])
     H = z1 + max(.27 * v.reach, 3.4 * k + 6)
-    return dict(k=k, R=R, z1=z1, hinge=hinge, d=d, q=q, H=H, top=E([-max(.62 * R, v.leg + 2.9 * k), 0, H]), yt=max(.42 * R, v.leg + 1.1 * k), wide=.62 * R, deep=2.5 * k + .012 * v.reach)
+    return dict(k=k, R=R, z1=z1, hinge=hinge, d=d, q=q, H=H, top=E([-max(.62 * R, v.leg + 2.9 * k), 0, H]), yt=max(.42 * R, v.leg + .35 + 1.1 * k if v.leg else 0), wide=.62 * R, deep=2.5 * k + .012 * v.reach)
 
 
 def _foot(v, D) -> float:
@@ -203,14 +203,14 @@ def _frame(v, D, up, lamps):
             up.append(PL.rbox("CRANE GUSSET", tone, (1.5 * w, .92 * w, 1.6 * w), (0, 0, 0), .02, 1).moved(np.stack([c, np.cross(g, c), g], 1), p, n))
     cross = lambda q, back=False: [((E([-1.52 * R if back else .86 * R, s * .92 * R, z1]) * (1 - q) + (top + E([0, s * yt, 0])) * q)) for s in (-1, 1)]           # noqa: E731
     lo = .74 if v.leg else .40                                           # (the leg stands between the front legs up to where they are behind it)
-    q0 = (.86 * R + v.leg + .6) / (.86 * R - top[0]) if v.leg else .4
+    q0 = (.86 * R + v.leg + .8 + .4 * k) / (.86 * R - top[0]) if v.leg else .4
     up += [O.beam("CRANE FRAME", tone, *cross(min(.9, max(lo, q0))), .55 * w, .8 * w, node=n), O.beam("CRANE FRAME", tone, *cross(.45, True), .45 * w, .6 * w, node=n), O.beam("CRANE FRAME", tone, *cross(1.0), .9 * w, 1.2 * w, node=n)]
     if not K.light():
         a, b = cross(.47, True), cross(.95, True)
         up += [K.tube("CRANE BRACE", tone, [a[i], b[1 - i]], .16 * k, 8, n) for i in (0, 1)]
         g = cross(1.0)                                                  # its head: sheaves for the boom's ropes, a platform, a ladder up the back leg
         m = 4
-        up += [O.sheave("CRANE SHEAVE", top + E([.75 * w, (i - (m - 1) / 2) * .19 * R, .35 * w]), (0, 1, 0), .62 * k, .16 * k, n) for i in range(m)] + [PL.cyl("CRANE PIN", "steel", top + E([.75 * w, -.42 * R, .35 * w]), top + E([.75 * w, .42 * R, .35 * w]), .12 * k, 12, n)]
+        up += [O.sheave("CRANE SHEAVE", top + E([.75 * w, y, .35 * w]), (0, 1, 0), .62 * k, .16 * k, n) for y in ([s * (v.leg + .35 + .25 * k + j * .42 * k) for s in (-1, 1) for j in (0, 1)] if v.leg else [(i - (m - 1) / 2) * .19 * R for i in range(m)])] + [PL.cyl("CRANE PIN", "steel", top + E([.75 * w, -yt, .35 * w]), top + E([.75 * w, yt, .35 * w]), .12 * k, 12, n)]
         p = top + E([-1.25 * w, 0, -.75 * w])
         up += [PL.slab("CRANE PLATFORM", "gear", p[0] - .7, p[0] + .7, -yt - .4, yt + .4, p[2] - .08, p[2], 0, n)] + O.railing([(p[0] + .65, -yt - .35, p[2]), (p[0] - .65, -yt - .35, p[2]), (p[0] - .65, yt + .35, p[2]), (p[0] + .65, yt + .35, p[2])], 1.1, 1.5, n)
         f0, f1 = E([-1.52 * R, .92 * R, z1 + .6 * w]), g[1]
@@ -295,18 +295,21 @@ def _hooks(v, D, P, m0, tip, hh, out, lamps):
     mid = f + u * .40 * l                                                # two blocks with ropes between them, from there bars to the boom
     r = .030 * k + .014
     ys = [y * .19 * R for y in (-1.5, -.5, .5, 1.5)]
+    aft, eyes = [y * .55 for y in ys], [y * .55 for y in ys]
+    if v.leg:                                                          # the leg stands up through the frame: the ropes pass it at both sides and come together only ahead of it
+        ys = aft = [s * (v.leg + .35 + .25 * k + j * .42 * k) for s, j in ((-1, 1), (-1, 0), (1, 0), (1, 1))]
     sag = 0.0 if v.rise > 55 else .006 * l
     if K.light():
-        out += [K.tube("CRANE STAY", "steel", [f + E([0, y, 0]), far + E([0, y * .5, 0])], .12 * k, 3, n) for y in (ys[0], ys[-1])]
+        out += [K.tube("CRANE STAY", "steel", [f + E([0, y, 0]), mid + E([0, m, 0]), far + E([0, e, 0])], .12 * k, 3, n) for y, m, e in ((ys[0], aft[0], eyes[0]), (ys[-1], aft[-1], eyes[-1]))]
     else:
-        for y in ys:
-            out += [O.rope("CRANE BOOM ROPE", f + E([0, y + g * k, .3 * k]), mid + E([0, y * .55 + g * .7 * k, 0]), r, sag * .3, n, "steel", 6) for g in (-.16, .16)]
-            out.append(O.rope("CRANE STAY", mid + E([0, y * .55, 0]), far + E([0, y * .55, 0]), .050 * k + .02, sag, n, "steel", 8))
-            out.append(PL.rbox("CRANE STAY EYE", "crane", (.7 * k, .16 * k, .34 * k), far + E([0, y * .55, -.1 * k]), .02, 1, n))
-        out += [PL.rbox("CRANE STAY BLOCK", "crane", (1.2 * k, .19 * R * 2.4, .34 * k), (0, 0, 0), .04, 1, n).moved(np.stack([u, [0, 1.0, 0], np.cross(u, [0, 1.0, 0])], 1), mid)]
+        for y, m, e in zip(ys, aft, eyes):
+            out += [O.rope("CRANE BOOM ROPE", f + E([0, y + g * k, .3 * k]), mid + E([0, m + g * .7 * k, 0]), r, sag * .3, n, "steel", 6) for g in (-.16, .16)]
+            out.append(O.rope("CRANE STAY", mid + E([0, m, 0]), far + E([0, e, 0]), .050 * k + .02, sag, n, "steel", 8))
+            out.append(PL.rbox("CRANE STAY EYE", "crane", (.7 * k, .16 * k, .34 * k), far + E([0, e, -.1 * k]), .02, 1, n))
+        out += [PL.rbox("CRANE STAY BLOCK", "crane", (1.2 * k, 2 * aft[-1] + .5 * k, .34 * k), (0, 0, 0), .04, 1, n).moved(np.stack([u, [0, 1.0, 0], np.cross(u, [0, 1.0, 0])], 1), mid)]
         out += [O.beam("CRANE STAY POST", "crane", P(.88 * L, .30 * D["deep"], y), P(.88 * L, .5 * D["deep"] * .8 + .45 * k, y * .9), .25 * k, .35 * k, node=n) for y in (-.16 * D["wide"], .16 * D["wide"])]
         for i, (y, to) in enumerate(((.26 * R, P(L - .3 * k, .72 * hh + .5 * k)), (-.26 * R, tip + q * .55 * k))):      # hoist ropes from the frame's foot along the boom's back
-            a = E([-.9 * R, y, D["z1"] + 2.6 * k]) if not v.leg else E([-.2 * R, max(v.leg + .5, .34 * R) * (1 if y > 0 else -1), D["z1"] + 3.6 * k])
+            a = E([-.9 * R, y, D["z1"] + 2.6 * k]) if not v.leg else E([-.2 * R, max(1.06 * v.leg + .9, .34 * R) * (1 if y > 0 else -1), D["z1"] + 3.6 * k])
             b = P(.16 * L, .5 * D["deep"] + .5 * k, y * .8)
             out += [O.rope("HOIST ROPE", a, b, r, .2, n, "steel", 5), O.rope("HOIST ROPE", b, to, r, 0, n, "steel"), PL.cyl("CRANE ROLLER", "gear", b - E([0, .5 * k, .16 * k]), b + E([0, .5 * k, -.16 * k]), .15 * k, 10, n)]
             out += [PL.cyl("CRANE ROLLER", "gear", P(t * L, .5 * D["deep"] + .1 * k, y * .8 * (1 - t) - .35 * k), P(t * L, .5 * D["deep"] + .1 * k, y * .8 * (1 - t) + .35 * k), .11 * k, 8, n) for t in (.34, .52, .70)]
@@ -357,10 +360,60 @@ def _hung(v, D, at, out, n):
 
 
 # ------------------------------------------------------------------------------------------------- the whole
+def _rest_plan(v, D):
+    """The frame its boom lies in at sea, close behind the house: where, how it is turned, how high; None = nothing lies ahead."""
+    if getattr(v, "rest", "no") != "yes" or v.ahead <= 5:
+        return None
+    t = math.radians(_turn(dict(ahead=v.ahead, inboard=v.inboard, side=1 if v.stand == "port" else -1, length=v.length)))
+    k, half = D["k"], .5 * D["wide"] + .9 * D["k"]
+    x = (v.ahead - 1.6 * k - 4.4 - (1.12 * half + .85 * k) * abs(math.sin(t))) / math.cos(t)
+    a = math.radians(3.0)
+    s = (x - D["hinge"][0]) / math.cos(a)
+    if not .30 * v.reach < s < .90 * v.reach:
+        return None
+    foot = -(v.tall - (v.depth - v.draught))                             # it stands on her deck, the crane on a jacking house
+    return dict(t=t, x=x, half=half, z0=foot, z=float(D["hinge"][2] + s * math.sin(a) - .5 * D["deep"] - .55 * k))
+
+
+def _rest(v, D, parts, lamps):
+    T = _rest_plan(v, D)
+    if not T:
+        return
+    k, y, z0, z = D["k"], T["half"], T["z0"], T["z"]
+    out, n, r = [], v.pick(14, 8, 5), .26 * k + .06
+    at = lambda q: y * (1.12 - .12 * q)                                  # noqa: E731
+    lift = lambda q: z0 + (z - z0) * q                                   # noqa: E731
+    for s in (-1, 1):
+        for g in (-1, 1):
+            out.append(PL.tube("BOOM REST", "upper", [(g * .85 * k, s * at(0), z0), (g * .60 * k, s * at(1), z)], r, n))
+        if K.light():
+            continue
+        out.append(PL.slab("BOOM REST PLATE", "upper", -1.5 * k, 1.5 * k, s * at(0) - .8 * k, s * at(0) + .8 * k, z0, z0 + .08, .01))
+        Q = np.linspace(.06, .97, 6)
+        for i, (a, b) in enumerate(zip(Q, Q[1:])):
+            u = lambda q: (.85 - .25 * q) * k                            # noqa: E731
+            out += [PL.tube("BOOM REST BRACE", "upper", [(-u(a), s * at(a), lift(a)), (u(a), s * at(a), lift(a))], .10 * k, 8), PL.tube("BOOM REST BRACE", "upper", [((-1) ** i * u(a), s * at(a), lift(a)), (-(-1) ** i * u(b), s * at(b), lift(b))], .08 * k, 8)]
+    if not K.light():
+        for g in (-1, 1):                                                # crosses between its two sides
+            for a, b in ((.10, .52), (.52, .94)):
+                w = lambda q: g * (.85 - .25 * q) * k                    # noqa: E731
+                out += [PL.tube("BOOM REST BRACE", "upper", [(w(a), s * at(a), lift(a)), (w(b), -s * at(b), lift(b))], .11 * k, 8) for s in (-1, 1)] + [PL.tube("BOOM REST BRACE", "upper", [(w(b), -at(b), lift(b)), (w(b), at(b), lift(b))], .12 * k, 8)]
+        out += O.cage_ladder((-.95 * k - .1, at(0), z0 + .1), (-.72 * k - .1, at(1), z - .2), (-1, 0, .05))
+        out += [PL.slab("BOOM REST WALK", "gear", *sorted((g * .7 * k, g * (.7 * k + .9))), -y, y, z - .30 * k - .08, z - .30 * k, 0) for g in (-1, 1)]
+        for g in (-1, 1):
+            out += O.railing([(g * (.7 * k + .85), -y + .05, z - .30 * k), (g * (.7 * k + .85), y - .05, z - .30 * k)], 1.05, 1.5)
+        out += [K.side("BOOM REST HORN", "crane", [(-.45 * k, z), (.45 * k, z), (.2 * k, z + 1.5 * k), (-.2 * k, z + 1.5 * k)], s * y - .14 * k, s * y + .14 * k) for s in (-1, 1)]
+    out += [PL.slab("BOOM REST BEAM", "crane", -.62 * k, .62 * k, -y - .3 * k, y + .3 * k, z - .30 * k, z + .30 * k, .02), PL.slab("BOOM REST PAD", "timber", -.5 * k, .5 * k, -.5 * D["wide"] - .2 * k, .5 * D["wide"] + .2 * k, z + .30 * k, z + .50 * k, .02)]
+    c, s = math.cos(T["t"]), math.sin(T["t"])
+    R = E([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+    parts += [q.moved(R, (T["x"] * c, T["x"] * s, 0)) for q in out]
+
+
 def _crane(v):
     D = _plan(v)
     parts, up, lamps, low = [], [], [], []
     _tub(v, D, parts, low)
+    _rest(v, D, parts, low)
     _machine(v, D, up, lamps)
     _frame(v, D, up, lamps)
     boom, P, m0, tip, hh = _boom(v, D, lamps)
@@ -409,7 +462,7 @@ def _rooms(v):
         w = (.85 * R + .7 * k) if i == 0 and s0 < .10 * L else .5 * D["wide"] + .5 * k if s0 > .13 * L else .80 * R
         C = [D["hinge"] + D["d"] * s + D["q"] * z for s in (s0, s1) for z in (-.62 * h - .5 * k, .5 * h + 1.1 * k)]
         x, z = [c[0] for c in C], [c[2] for c in C]
-        out += _around(v, min(x), max(x), -w, w, min(z), max(z), 0)
+        out += _around(v, min(x), max(x), -w, w, min(z), max(z), e)
     end = D["hinge"] + D["d"] * L
     fly = D["d"] * (.055 * L) + D["q"] * (.3 * .62 * h)
     low = 3.4 + 1.6 * k + 4.6 * k if v.hook == "none" else _hang(v, D)[0] + 5 * k + _hang(v, D)[1] + 2.4 * _hang(v, D)[2] + 6
@@ -417,6 +470,11 @@ def _rooms(v):
     out += _around(v, end[0] - 1.6 * k - (0 if v.hook == "none" else rr), end[0] + .6 * k + (0 if v.hook == "none" else rr), -rr, rr, end[2] - low - .6 * h, end[2] + .7 * h, 0)
     tip = end + fly
     out += _around(v, end[0] - .6 * k, tip[0] + 1.0 * k, -.6 * k - .1, .6 * k + .1, tip[2] - 2.6 - 4.2 * k, tip[2] + 2.8, 0)
+    T = _rest_plan(v, D)
+    if T:
+        c, s, y = math.cos(T["t"]), math.sin(T["t"]), 1.12 * T["half"] + .85 * k
+        Q = [(x * c - g * s, x * s + g * c) for x in (T["x"] - 1.6 * k - .3, T["x"] + 1.6 * k) for g in (-y, y)]
+        out.append((min(q[0] for q in Q), max(q[0] for q in Q), min(q[1] for q in Q), max(q[1] for q in Q), T["z0"] + .12, T["z"] + 1.6 * k))
     return tuple(out)
 
 
@@ -440,7 +498,7 @@ def _lift(f):
 
 
 def _reach(f):
-    return round(float(np.clip(.84 * f["length"], 45, 160)))
+    return round(float(np.clip(.97 * f["length"], 45, 165)))
 
 
 def _turn(f):
@@ -461,8 +519,8 @@ OWN = (Number("lift", "Lifts", 200, 6000, 50, "t", True, G), Number("reach", "Bo
        Field("hook", "On the hook", (Option("none", "Nothing"), Option("tower", "Turbine tower", 0), Option("nacelle", "Turbine head", 0), Option("piece", "Yellow foundation piece", 0)), True, G))
 AUTO = {"lift": _lift, "reach": _reach, "high": _high, "rise": _rise, "turn": _turn}
 SIDES = Field("stand", "Stands", (Option("starboard", "Starboard side"), Option("port", "Port side")), True, G)
-LEG_CRANE = Thing("leg_crane", "Big crane round a leg", _crane, normal=2.6, close=1.5, where="crane", most=1, rides=True, ships=(70, 190), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2 * _ring(v), 2 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
-                  needs=(("leg", "Big crane round a leg: she has no legs"),), mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(SIDES, Field("end", "Which leg", (Option("aft", "The hindmost"), Option("fore", "The foremost", 0)), True, G), *OWN), auto=AUTO)
+LEG_CRANE = Thing("leg_crane", "Big crane round a leg", _crane, normal=2.6, close=1.6, where="crane", most=1, rides=True, ships=(70, 190), over=True, weight=0, asks=("leg", "seat", "tall", "ahead", "inboard", "length", "depth", "draught"), size=lambda v: (2 * _ring(v), 2 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
+                  needs=(("leg", "Big crane round a leg: she has no legs"),), mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(SIDES, Field("end", "Which leg", (Option("aft", "The hindmost"), Option("fore", "The foremost", 0)), True, G), Field("rest", "Frame its boom rests in", (Option("yes", "Yes"), Option("no", "No", .2)), True, G), *OWN), auto=AUTO)
 TUB_CRANE = Thing("tub_crane", "Big crane on its tub", _crane, normal=2.6, close=1.5, where="crane", onward=True, likes=.2, most=2, ships=(70, 260), over=True, weight=0, asks=("leg", "seat", "tall"), size=lambda v: (2.3 * _ring(v), 2.3 * _ring(v), _plan(v)["H"] + 4), rooms=_rooms, far="crane",
                   mass=_mass, high=lambda v: v.high + 6 * _k(v), fields=(_stand("starboard"), X, *OWN), auto=AUTO)
 MODULES = (LEG_CRANE, TUB_CRANE)

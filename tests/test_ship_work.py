@@ -13,7 +13,7 @@ HAVE = {"wind_installer": {"work_house", "work_legs", "leg_crane", "work_mast", 
         "service_ship": {"work_sleek", "boat_landing", "work_winches", "azimuths"}}
 LONG = {"wind_installer": range(80, 176, 6), "crane_ship": range(110, 231, 8), "service_ship": range(50, 136, 5)}
 # ropes and stays that hang free over the deck, and what stands inside the hull
-FREE = ("RAIL", "ROPE", "STAY", "FALL", "LEG RING", "CAP", "CRATE", "CRANE TUB", "CRANE RING")
+FREE = ("RAIL", "ROPE", "STAY", "FALL", "LEG RING", "CAP", "CRANE TUB", "CRANE RING")
 
 
 def _lay(design, **kw):
@@ -106,6 +106,53 @@ def test_pushed_all_the_way_out_the_inner_part_still_sits_in_the_outer_one():
         a = np.concatenate([q.V for q in P if q.name == "GANGWAY BRIDGE"])
         b = np.concatenate([q.V for q in P if q.name == "GANGWAY END"])
         assert a[:, 1].max() - b[:, 1].min() > .15 * reach, reach
+
+
+@pytest.mark.parametrize("design, crane", (("wind_installer", "leg_crane"), ("crane_ship", "great_crane")))
+def test_the_boom_lies_forward_in_a_frame_on_her_deck(design, crane):
+    for load in ("none", "foundations"):
+        for n in LONG[design][::3]:
+            L = _lay(design, length=n, load=load)
+            p = _piece(L, crane)
+            V = [q.V for q in _made(p).parts if q.name.startswith("BOOM REST")]
+            assert p.turn == (1, 1) and V, (n, load)
+            V = np.concatenate(V) * [*p.turn, 1] + p.at
+            deck = L.areas["main"]
+            assert abs(V[:, 2].min() - deck.z) < .1 and V[:, 0].max() < deck.x1 and np.abs(V[:, 1]).max() < L.beam / 2, (n, load, V.min(0), V.max(0))
+
+
+def _gap(V, T, axis):
+    """The smallest distance, seen from above, of a part's edges from an upright line."""
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    A, d = V[e[:, 0], :2] - axis, V[e[:, 1], :2] - V[e[:, 0], :2]
+    t = np.clip(-(A * d).sum(1) / ((d * d).sum(1) + 1e-12), 0, 1)
+    return float(np.hypot(*(A + t[:, None] * d).T).min())
+
+
+@pytest.mark.parametrize("level", ("close", "near", "light"))
+def test_nothing_of_the_crane_goes_through_a_leg(level):
+    """Owner, 28 Dec 2026: the boom's ropes ran straight through the leg the crane stands round."""
+    for n, kind in ((80, "round"), (110, "lattice"), (140, "round"), (175, "lattice"), (175, "round")):
+        for rise, turn in ((None, 0), (60, -80), (78, 35)):
+            own = {} if rise is None else {"cranes": [["leg_crane", {"rise": rise, "turn": turn, "rest": "no"}]]}
+            own["stands"] = [["work_legs", {"kind": kind}]]
+            L = _lay("wind_installer", length=n, **own)
+            c = _piece(L, "leg_crane")
+            parts = F.placed(_made(c, level), c, set(), set()).parts
+            for p in (p for p in L.puts if p.module.id == "work_legs"):
+                r = max(np.hypot(q.V[:, 0], q.V[:, 1]).max() for q in _made(p).parts if q.name in ("LEG", "LEG RACK", "LEG BRACE", "LEG HEAD"))
+                bad = {(q.name, round(g - r, 2)) for q in parts if q.node != "body" for g in [_gap(np.asarray(q.V), np.asarray(q.T), p.at[:2])] if g < r + .05}
+                assert not bad, (n, rise, p.at, bad)
+
+
+def test_figures_on_the_legs_can_be_read_on_both_sides():
+    L = _lay("wind_installer")
+    legs = [F.placed(_made(p), p, set(), set()) for p in L.puts if p.module.id == "work_legs"]
+    # the same figures, only somewhere else: nothing is mirrored
+    F_ = [np.concatenate([q.V for q in m.parts if q.name == "LEG FIGURES"]) for m in legs]
+    at = [p.at for p in L.puts if p.module.id == "work_legs"]
+    for V, p in zip(F_[1:], at[1:]):
+        assert np.allclose(V - p, F_[0] - at[0], atol=1e-3)
 
 
 def test_a_helicopter_deck_leaves_the_service_ship_her_own_house():

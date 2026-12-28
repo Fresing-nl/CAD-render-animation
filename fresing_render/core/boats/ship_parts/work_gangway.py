@@ -201,9 +201,14 @@ def _make(v):
              "gangway_out": Move(tuple(_spin(v, hinge)), tuple(d), "slide", -_out(v), .40 * v.reach - _out(v), on="gangway_rise", title="Gangway: out")}
     if v.crutch == "yes" and not K.light():                               # where it lies at sea: on a post in the deck, under its outer half
         x, z = -(HINGE + .74 * _main(v)), v.high + HEAD - .30
-        parts += [PL.cyl("CRUTCH", "upper", (x, 0, 0), (x, 0, z - .75), .30, 18), PL.cyl("CRUTCH FOOT", "upper", (x, 0, 0), (x, 0, .08), .62, 18), *[K.side("CRUTCH KNEE", "upper", [(x + g * .28, .08), (x + g * .60, .08), (x + g * .28, .75)], -.03, .03) for g in (-1, 1)]]
+        foot = 1.55
+        at = lambda q: foot + (.62 - foot) * q / (z - .75)               # noqa: E731
+        parts += [PL.tube("CRUTCH", "upper", [(x, s * foot, 0), (x, s * .62, z - .75)], .20, 14) for s in (-1, 1)] + [PL.slab("CRUTCH FOOT", "upper", x - .45, x + .45, s * foot - .45, s * foot + .45, 0, .08, .01) for s in (-1, 1)]
+        parts += [K.side("CRUTCH KNEE", "upper", [(x + g * .16, .08), (x + g * .42, .08), (x + g * .16, .75)], s * foot - .03, s * foot + .03) for g in (-1, 1) for s in (-1, 1)]
+        H = np.linspace(.12, .96, 4) * (z - .75)
+        parts += [PL.tube("CRUTCH BRACE", "upper", [(x, -at(q), q), (x, at(q), q)], .08, 8) for q in H] + [PL.tube("CRUTCH BRACE", "upper", [(x, s * at(q), q), (x, -s * at(u), u)], .06, 8) for q, u, s in zip(H, H[1:], (1, -1, 1))]
         parts += [O.beam("CRUTCH ARM", "upper", (x, 0, z - .95), (x, s * .98, z - .12), .22, .24) for s in (-1, 1)] + [PL.slab("CRUTCH PAD", "rubber", x - .16, x + .16, *sorted((s * .62, s * 1.0)), z - .10, z + .06, .01) for s in (-1, 1)] + [PL.slab("CRUTCH PAD", "gear", x - .14, x + .14, *sorted((s * .98, s * 1.06)), z - .12, z + .55, .01) for s in (-1, 1)]
-        parts += O.cage_ladder((x + .36, 0, .1), (x + .36, 0, z - 1.2), (1, 0, 0))
+        parts += O.cage_ladder((x + .28, 0, .1), (x + .28, 0, z - 1.2), (1, 0, 0))
     return O.lean(Model(O.merged([*parts, *move]), lamps=lamps, moves=moves, many=K.gather(many)))
 
 
@@ -223,7 +228,7 @@ def _rooms(v):
     out.append(box(.9, HINGE + .45 * _main(v), -1.3, 1.3, h, h + HEAD + 1))
     if v.crutch == "yes":
         x = -(HINGE + .74 * _main(v))
-        out.append((x - .7, x + 1.2, -1.1, 1.1, 0, h + HEAD + .4))
+        out.append((x - .7, x + 1.2, -2.05, 2.05, 0, h + HEAD + .4))
     return tuple(out)
 
 

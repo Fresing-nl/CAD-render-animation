@@ -104,12 +104,9 @@ def _anchor(f, v, k):
     return F.both([p.moved(R, (x, y0, z)) for p in P])
 
 
-def _tunnels(f, v, M):
-    """Bow thrusters: tubes right through her."""
-    r = min(.17 * f.draught, 1.5)
-    n, parts = int(v.tunnels), []
-    if not n:
-        return M, parts
+def tunnel_places(f, v):
+    """Her bow thrusters: (radius, height, [x])."""
+    r, n = min(.17 * f.draught, 1.5), int(v.tunnels)
     z = -.62 * f.draught
     x, got = float(f.front(.38 * f.draught)) - 1.0, []
     while len(got) < n and x > .1 * f.length:
@@ -118,6 +115,13 @@ def _tunnels(f, v, M):
             x -= 3.2 * r
         else:
             x -= .5 * r
+    return r, z, got
+
+
+def _tunnels(f, v, M):
+    """Bow thrusters: tubes right through her."""
+    parts = []
+    r, z, got = tunnel_places(f, v)
     k = 10 if K.light() else 28
     for x in got:
         M = M - m3.Manifold.cylinder(f.beam * 1.2, r, r, k).rotate([90, 0, 0]).translate([x, f.beam * .6, z])

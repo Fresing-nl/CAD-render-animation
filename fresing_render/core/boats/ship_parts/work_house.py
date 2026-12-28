@@ -15,6 +15,7 @@ from .heavy_house import BRIDGE, FLOOR, _bridge as _panes, _Like
 
 E = np.array
 G = "House"
+EAVE = .07                                                              # a deck on top of walls stands out over them: two faces in one place show black
 BOAT = 8.5
 INSIDE = ("BRIDGE FLOOR", "BRIDGE WALL", "BRIDGE CEILING", "BRIDGE DESK", "SCREEN", "CHAIR", "CHAIR BACK", "CHAIR FOOT")
 
@@ -67,10 +68,15 @@ def _block(v, D, parts, many):
             for q in floors:
                 z = q * FLOOR
                 hung = []
-                if (aft or abs(n[1]) > .9) and L > 4 and (q < 2 or not aft):
+                side, inner = abs(n[1]) > .9, D["boats"] and abs(abs(W.P[i][1]) - b) < .1
+                if aft and L > 5 and q > 0:                             # nothing behind the trunk and the pipes
+                    hung = [(-l, y) for y in (-.73 * b - .5, -.73 * b + .5, .78 * b, .78 * b + .7)]
+                if side and not inner:                                  # nor behind the ladder to the roof and the pipes beside it
+                    hung = [(l - .55 * D["cut"] - 1.6, n[1] * w), (l - .55 * D["cut"] - 3.3, n[1] * w)]
+                if L > 4 and (aft or side and (q == 0 or inner and q > 2)):  # a door only where one can stand: on deck, a landing, a gallery
                     at = L * (.42 if aft else .5)
                     W.door(i, at, z + .04, .4 if q == 0 else 0)
-                    hung = [tuple((W.edge(i)[0] + W.edge(i)[1] * at)[:2])]
+                    hung = [*hung, tuple((W.edge(i)[0] + W.edge(i)[1] * at)[:2])]
                 if n[0] > .3 and q == 0 and L > 3:                      # by the mooring winches: doors, no cabins
                     W.door(i, L * .3, .04, .4)
                     continue
@@ -83,7 +89,7 @@ def _block(v, D, parts, many):
                 W.row(i, z + S.SILL + S.HIGH / 2, 5 + 31 * i + 7 * q, hung, step=2.65 if n[0] > .3 else 3.2)
         aft = next(i for i in range(len(W.P)) if W.edge(i)[2][0] < -.9 and W.edge(i)[3] > 5)
         if floors[0] == 0:
-            for s, z in ((.14, 1.0), (.86, 1.0), (.64, FLOOR + .7), (.80, FLOOR + .7)):
+            for s, z in ((.14, 1.0), (.86, 1.0)):
                 W.louvre(aft, s * 2 * b, z, 2.0, 1.6)
         parts += W.parts()
         many += W.many
@@ -96,11 +102,11 @@ def _block(v, D, parts, many):
                     c = m3.CrossSection([ccw(S.offset(Q, .05 if not last else .035))]) - m3.CrossSection([ccw(S.offset(Q, -.04))])
                     parts.append(S.extruded("HOUSE LEDGE", "upper" if not last else v.band, c, z - (0 if not last else .85), z + (.07 if not last else -.12)))
     if zf < t:
-        parts += S.deck_plate([(D["x1"] + .9, -w), (l - .55 * D["cut"], -w), (l + .05, -w + D["cut"]), (l + .05, w - D["cut"]), (l - .55 * D["cut"], w), (D["x1"] + .9, w)], zf + .04, .22)
+        parts += S.deck_plate(S.offset([(D["x1"] + .9, -w), (l - .55 * D["cut"], -w), (l, -w + D["cut"]), (l, w - D["cut"]), (l - .55 * D["cut"], w), (D["x1"] + .9, w)], EAVE), zf + .04, .22)
         many += K.guard([(D["x1"] + 1.1, -w + .1, zf + .04), (l - .55 * D["cut"], -w + .1, zf + .04), (l - .1, -w + D["cut"], zf + .04), (l - .1, w - D["cut"], zf + .04), (l - .55 * D["cut"], w - .1, zf + .04), (D["x1"] + 1.1, w - .1, zf + .04)])
     if K.light():
         return
-    many += [("hoop", {}, [(l - .55 * D["cut"] - 1.6, s * w, 3 * i + .2, s * math.pi / 2) for i in range(int(zf / 3)) for s in (1, -1)])]
+    many += [("hoop", {}, [(l - .55 * D["cut"] - 1.6, s * w, z, s * math.pi / 2) for z in rungs(zf) for s in (1, -1)])]
     for s in (-1, 1):                                                   # what hangs on the walls
         x = l - .55 * D["cut"] - 3.0
         parts += S.pipes([(x, s * (w + .09), .1), (x, s * (w + .09), zf - .5)], .06, 3, .2, "upper", (-1, 0, 0)) + S.cabinet((step + 1.2, s * w, .9), (.8, .25, .9), 90 * s) + S.cabinet((l, s * .30 * w, .9), (.7, .25, 1.0), 0, "red" if s > 0 else "white")
@@ -109,18 +115,31 @@ def _block(v, D, parts, many):
     landings(l, b, int(v.floors), t, parts, many)
 
 
+def rungs(high):
+    """Where the 3 m lengths of a wall ladder stand so that it ends at ``high``."""
+    n = max(1, math.ceil((high - .2) / 3))
+    return [round(q / .3) * .3 + .2 for q in np.linspace(0, max(0.0, high - 3.1), n)]
+
+
 def landings(l, b, floors, t, parts, many):
-    """On a house's back wall (x = -l, half breadth b): landings with stairs from floor to floor, pipes, a trunk."""
+    """On a house's back wall (x = -l, half breadth b): landings with a door each, stairs that come up through an opening at their outer side, pipes, a trunk."""
+    y0, y1 = -.30 * b, .62 * b
+    run = max(.50 * (y1 - y0 - 1.0), min(2.3, y1 - y0 - 1.6))              # how far a flight goes along the wall
     for q in range(1, floors - 1):
         z = q * FLOOR
-        y0, y1 = -.30 * b, .62 * b
-        parts += S.deck_plate([(-l - 1.5, y0), (-l, y0), (-l, y1), (-l - 1.5, y1)], z, .10)
-        many += K.guard([(-l - .05, y1 - .05, z), (-l - 1.45, y1 - .05, z), (-l - 1.45, y0 + .05, z), (-l - .05, y0 + .05, z)])
-        parts += [PL.slab("LANDING BRACKET", "upper", -l - 1.3, -l, y - .04, y + .04, z - .5, z - .1, .01) for y in np.linspace(y0 + .2, y1 - .2, 3)]
-        a, e = (y0 + .5, y1 - .5) if q % 2 else (y1 - .5, y0 + .5)
-        parts += [PL.tube("LADDER CHEEK", "upper", [(-l - .35 - g, a, z - FLOOR + .05), (-l - .35 - g, a + (e - a) * .45, z)], .045, 5) for g in (0, .7)] + [PL.slab("LADDER STEP", "gear", -l - 1.04, -l - .36, a + (e - a) * .45 * h - .11, a + (e - a) * .45 * h + .11, z - FLOOR + .05 + FLOOR * h, z - FLOOR + .09 + FLOOR * h, 0) for h in np.linspace(.08, .94, 5 if PL.plain() else 11)]
-        parts += [PL.tube("LADDER RAIL", "rail", [(-l - .35 - g, a, z - FLOOR + .95), (-l - .35 - g, a + (e - a) * .45, z + .9)], .022, 5) for g in (0, .7)]
-    parts += S.pipes([(-l - .1, .78 * b, .1), (-l - .1, .78 * b, t - .4)], .07, 4, .22, "upper", (0, 1, 0)) + [PL.slab("TRUNK", "upper", -l - .55, -l, -.86 * b, -.60 * b, 3.4, t - .4, .03)]
+        a, up = (y0 + .5, 1) if q % 2 else (y1 - .5, -1)
+        e = a + up * run                                                # it comes up from ``a`` to ``e``
+        hole = sorted((a + up * .12 * run, e))
+        P = [(-l - 1.62, y0), (-l, y0), (-l, y1), (-l - 1.62, y1)]
+        c = m3.CrossSection([ccw(P)]) - m3.CrossSection([ccw([(-l - 1.55, hole[0]), (-l - .80, hole[0]), (-l - .80, hole[1]), (-l - 1.55, hole[1])])])
+        parts += [S.extruded("DECK", "deck", c.offset(-.03, m3.JoinType.Miter), z - .02, z), S.extruded("DECK EDGE", "upper", c, z - .12, z - .02)]
+        many += K.guard([(-l - .05, y1 - .05, z), (-l - 1.58, y1 - .05, z), (-l - 1.58, y0 + .05, z), (-l - .05, y0 + .05, z)])
+        many += K.guard([(-l - 1.52, hole[0] if up > 0 else hole[1], z), (-l - .76, hole[0] if up > 0 else hole[1], z), (-l - .76, hole[1] if up > 0 else hole[0], z)])
+        parts += [PL.slab("LANDING BRACKET", "upper", -l - 1.4, -l, y - .04, y + .04, z - .5, z - .12, .01) for y in (y0 + .1, y1 - .1)]
+        n = 12
+        parts += [PL.tube("LADDER CHEEK", "upper", [(-l - g, a, z - FLOOR + .05), (-l - g, e, z)], .045, 5) for g in (.84, 1.50)] + [PL.tube("LADDER RAIL", "rail", [(-l - g, a, z - FLOOR + .95), (-l - g, e, z + .9)], .022, 5) for g in (.84, 1.50)]
+        parts += [PL.slab("LADDER STEP", "gear", -l - 1.48, -l - .86, *sorted((a + (e - a) * h - .11, a + (e - a) * h + .11)), z - FLOOR + .05 + (FLOOR - .05) * h - .04, z - FLOOR + .05 + (FLOOR - .05) * h, 0) for h in (np.arange(n) + .5) / n]
+    parts += S.pipes([(-l - .1, .78 * b, .1), (-l - .1, .78 * b, t - .4)], .07, 4, .22, "upper", (0, 1, 0)) + [PL.slab("TRUNK", "upper", -l - .55, -l, -.73 * b - .8, -.73 * b + .8, 1.95, t - .4, .03)]
 
 
 def _boats(v, D, parts, many, moves):
@@ -157,7 +176,7 @@ def _wings(v, D, parts, many, lamps):
     x0, x1 = D["wing0"], D["wing1"]
     xf = D["x1"] + 1.3
     back = [(-l, -b), (step, -b), (step, -w), (x0, -w), (x0, -r), (x1, -r), (x1, -w), (xf, -.80 * w), (xf, .80 * w), (x1, w), (x1, r), (x0, r), (x0, w), (step, w), (step, b), (-l, b)]
-    parts += S.deck_plate(back, t + .06, .34)
+    parts += S.deck_plate(S.offset(back, EAVE), t + .06, .34)
     for s in (-1, 1):
         parts += S.parapet([(x0 + .05, s * (w + .1)), (x0 + .05, s * (r - .05)), (x1 - .05, s * (r - .05)), (x1 - .05, s * (w + .05))], t + .06)
         if r - w > 2.5:

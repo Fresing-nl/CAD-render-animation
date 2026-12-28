@@ -71,11 +71,13 @@ def bulb_sign(k=1.0):
     return m3.CrossSection([[(x * k, z * k) for x, z in ((-.62, .5), (.20, .5), (.20, .34), (-.28, -.18), (.42, -.18), (.60, -.30), (.60, -.42), (.42, -.52), (-.62, -.52), (-.62, -.36), (.0, .34), (-.62, .34))]])
 
 
-def metres(tree, line, z0, z1, side, h, draught, big=1.0):
+def metres(tree, line, z0, z1, side, h, draught, big=1.0, shut=None):
     """Draught figures: a number every metre, a tick every 0.2 m; ``line(z)`` = x of the scale at height z."""
     out = []
     for m in range(int(math.ceil(z0 + draught)), int(z1 + draught) + 1):
         z = m - draught
+        if shut is not None and shut(line(z), z):                      # a thruster's mouth, the anchor
+            continue
         out += F.letters(str(m), h, F.on_side(tree, line(z) + side * h * 1.35 * big, z, side), name="DRAUGHT MARKS")
         for q in (0, .2, .4, .6, .8):
             if z + q < z1:
@@ -439,7 +441,7 @@ def _name(text, ways):
     return []
 
 
-def _signs(f, v, whole, k, main, fore, cut):
+def _signs(f, v, whole, k, main, fore, cut, shut=None):
     out, tree, T = [], F.tree_of(*whole), f.draught
     h = 1.9 * k
     for s in (1, -1):
@@ -450,7 +452,7 @@ def _signs(f, v, whole, k, main, fore, cut):
             out += _name(v.name, [(.55 * main.z * g, F.on_side(tree, NAME_AT * f.length, .60 * main.z, s)) for g in (1, .75, .5)])
         x_f = lambda z: float(f.front(z + T)) - (.030 * f.length + .10 * max(0.0, z))                 # noqa: E731
         top = min((cut or main.z) - 1.2, 14.0) if fore else main.z - .4
-        out += metres(tree, x_f, -T + 1, top, s, .28 * k, T)
+        out += metres(tree, x_f, -T + 1, top, s, .28 * k, T, shut=shut)
         for x in (-.02 * f.length, -.462 * f.length):
             out += metres(tree, lambda z, x=x: x, -T + (1 if x > -.4 * f.length else T - 1.2), main.z - .35, s, .24 * k, T)
         # the load line at half her length: ring, bar, ladder
