@@ -480,3 +480,21 @@ def test_the_time_line_draws_and_finds_them(media):
     assert small.unseen == 1 and not small.hidden
     sc.fresing.bars_view = "MOVES"
     assert not anim_bars.layout(reg, sc, a)[0].extras
+
+
+def test_music_ghost_shrinks_and_grows_with_the_room_left(media):
+    sc = media
+    assert add(sc, "MUSIC", t=1.0)[0]
+    for by, expected in ((4, (5, 6)), (-4, (1, 5))):
+        d = drag(sc, "Music", by)
+        bar = next(b for b in d.ghost.extras if b.label == "Music")
+        assert d.finish()[1]
+        saved = extras(sc)["Music"]
+        assert (saved.start, saved.end) == pytest.approx(expected)
+        assert (bar.start, bar.end) == pytest.approx(expected)
+    assert add(sc, "ENDCARD")[0]
+    d = drag(sc, "Music", 6)
+    assert d.now.end == pytest.approx(9) and d.finish()[1]
+    d = drag(sc, "Music", 3)
+    assert all(b.label != "Music" for b in d.ghost.extras)
+    assert d.finish()[1] and "Music" not in extras(sc)
