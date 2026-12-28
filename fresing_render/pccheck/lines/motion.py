@@ -3184,7 +3184,7 @@ def motion_truck_crane(ctx):
         root = scene.objects[a.blocks[0].crane_truck]
         far = O.lift(scene, root, ob, (root.matrix_world.translation.x, root.matrix_world.translation.y + 40.0, 0.0))[2]
         _check("Too far" in far and len(a.blocks) == n, f"a place 40 m away: '{far}', {len(a.blocks)} steps")
-        home = {o.name: np.array(o.matrix_world) for o in scene.objects if not o.hide_viewport and o.type != "LIGHT"}
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects if not o.hide_viewport and o.type not in ("LIGHT", "CAMERA")}
         t0 = time.time()
         animation.bake(scene, a)
         ctx.metric(f"truck crane, {key}: Build", time.time() - t0, "s")
@@ -3201,8 +3201,9 @@ def motion_truck_crane(ctx):
         animation.clear_keys(scene)
         scene.frame_set(1)
         bpy.context.view_layer.update()
-        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items() if "Beacon" not in n)
-        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off ({key})")
+        off, what = max((float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()), n) for n, m in home.items()
+                        if "Beacon" not in n and n != "FR lamp eye")       # (it turns by itself; it goes with the camera)
+        _check(off < 1e-5, f"Stop leaves '{what}' {off * 1000:.2f} mm off ({key})")
     return "; ".join(notes)
 
 

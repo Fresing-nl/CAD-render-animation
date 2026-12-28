@@ -219,7 +219,6 @@ def ready_row(c: M.Crane) -> M.State:
     return st
 
 
-UP = math.radians(45)
 _STEEP: dict = {}
 
 
@@ -240,7 +239,7 @@ def booms(c: M.Crane, u, z, a):
     L = np.sqrt(np.maximum(dx * dx + dz * dz - c.tz ** 2, 1e-9))
     b = np.arctan2(dz, dx) - np.arctan2(c.tz, L)
     rel = b - a
-    ok = (L >= c.shortest + SPARE) & (L <= c.longest - SPARE) & (rel >= c.low_rel + .01) & (rel <= c.high_rel) & (b >= M.LOWEST) & (b <= UP)
+    ok = (L >= c.shortest + SPARE) & (L <= c.longest - SPARE) & (rel >= c.low_rel + .01) & (rel <= c.high_rel) & (b >= M.LOWEST) & (b <= c.up)
     return b, L, ok
 
 
@@ -463,7 +462,7 @@ def follow(c: M.Crane, room: Room, line: Line, load: Load, a0: float | None, wha
             raise No(f"Too near: {what} would hang {line.r[k]:.1f} m from the crane's column, and the boom cannot fold closer than {max(near, line.r[k] + .1):.1f} m there")
         if not far:
             raise No(f"Too high: the hook would have to go {tipz[k] - c.seat + c.frame_z:.1f} m up, higher than this crane gets")
-        raise No(f"Too far: {what} is {line.r[k]:.1f} m from the crane and its boom reaches {far:.1f} m at that height – park the truck {line.r[k] - far + .1:.1f} m nearer")
+        raise No(f"Too far: {what} is {max(line.r[k], far + .1):.1f} m from the crane and its boom reaches {far:.1f} m at that height – park the truck {line.r[k] - far + .15:.1f} m nearer")
     free = can & clear(c, room, slew[:, None], A[None], b, L, load, (u[:, None], line.z[:, None]), line.yaw[:, None])
     if not free.any(1).all():
         k = int(np.argmin(free.any(1)))
@@ -549,6 +548,8 @@ def timed(f: Follow, way: Way, fps: float) -> np.ndarray:
     x, y = f.line.xy().T
     P = np.stack([x, y, f.line.z], 1)
     ds = np.linalg.norm(np.diff(P, axis=0), axis=1)
+    if n < 3:                                                           # it is there already
+        return np.linspace(0, n - 1, max(2, int(round(.2 * fps))))
     k = max(way.speed, .05)
     lim = np.full(n - 1, 1e9)
     for v, top in ((ds, SPEED["hook"]), (np.abs(np.diff(f.slew)), SPEED["slew"]), (np.abs(np.diff(f.a)), SPEED["a"]), (np.abs(np.diff(f.b)), SPEED["b"]),
@@ -706,7 +707,7 @@ def unfold(c: M.Crane, room: Room, way: Way, fps: float, legs: M.State) -> M.Sta
         points = [(s0, a0, b0, 0.0), (s0, math.radians(50), math.radians(50) + (b0 - a0), 0.0)]
         if abs(s1 - s0) > .01:
             points += [(s0, aR, aR + (b0 - a0) + math.radians(12), 0.0), (s1, aR, aR + (b0 - a0) + math.radians(12), 0.0)]
-        points += [(s1, aR, bR, OUT)]
+        points += [(s1, aR, bR, 0.0), (s1, aR, bR, OUT)]                # (the hook hangs before the boom slides out under it)
         J = _along_joints(points, rate, way, fps)
         lane = np.abs(J[:, 0] - s0) < 1e-3                              # not turned yet
         ok = np.where(lane, *(clear(c, room, J[:, 0], J[:, 1], J[:, 2], c.shortest + J[:, 3], over=h) for h in (room.lane, room.bare)))
@@ -782,7 +783,8 @@ def fold(c: M.Crane, heights: Heights, start: M.State, way: Way = Way(), fps: fl
     first, _r = go(c, room, start.row(-1), (p[1] * math.cos(p[0]), p[1] * math.sin(p[0]), p[2], back.yaw[-1]), empty(c), way, fps, "the empty hook")
     # the last bit of the main boom's angle: the same place of the hook, folded from there
     f, l = first.row(-1), back.row(-1)
-    blend = _blend(f, l, 1.2 / max(way.speed, .2), fps)
+    far = max(abs(wrap(float(l.slew[0] - f.slew[0]))) / SPEED["slew"], *(abs(float(getattr(l, k)[0] - getattr(f, k)[0])) / SPEED[k] for k in ("a", "b", "ext")))
+    blend = _blend(f, l, max(1.2, 1.9 * far) / max(way.speed, .2), fps)
     legs = _legs(c, start.feet[-1], way, fps)
     turn = lambda s: M.State(*(getattr(s, k)[::-1].copy() for k in M.FIELDS))                                                       # noqa: E731
     st = M.State.joined([first, blend, turn(back), turn(legs)])
@@ -803,6 +805,8 @@ def empty(c) -> Load:
 
 def lift(c: M.Crane, heights: Heights, start: M.State, thing: Thing, to: Place, way: Way = Way(), fps: float = 25.0) -> Motion:
     """Takes the thing to its place. ``heights`` = everything but the thing itself and what moves of the crane."""
+    if math.dist((thing.x, thing.y, thing.z), (to.x, to.y, to.z)) < .01 and abs(wrap(to.yaw - thing.yaw)) < .01:
+        raise No(f"Already there: '{thing.name}' stands at this place – click another one")
     parts, marks, notes = [], {}, []
     row = start.row(-1)
     _weight(c, thing, to, notes)
@@ -897,7 +901,7 @@ def _by_slings(c, room, heights, row, t: Thing, to: Place, way, fps, parts, mark
     ring = np.where(lifted & (f < marks["tight"]), np.minimum(S[:, 2] - t.top, rig), ring)
     ring = np.where(f > marks["stands"], np.where(f <= slack, np.clip(S[:, 2] - to.z - t.high, 0, rig), np.maximum(hover * (1 - off), low)), ring)
     held = lifted.astype(float)
-    return _done(c, all_, t, to, marks, notes, ring, held, rig, far, way, fps, S)
+    return _done(c, all_, t, to, marks, notes, ring, held, rig, far, way, fps, S, room)
 
 
 def _smooth(x):
@@ -932,7 +936,25 @@ def _straight(c, room, row, z, load, way, fps, t, soft=False) -> M.State:
 
 
 # ................................................................................................ the swing, and where the thing is
-def _done(c, st: M.State, t: Thing, to: Place, marks, notes, ring, held, rig, far, way, fps, S) -> Motion:
+def _room_to_swing(room, st, t: Thing, S, rig, on, fps) -> np.ndarray:
+    """(n) how much of its swing the thing and the hook keep, so that it goes past what stands close by (0897b: 9 cm of swing went into a truck's side)."""
+    i = np.flatnonzero(on)
+    long = room.c.seat + rig + t.high
+    yaw = t.yaw + st.yaw[i] - st.yaw[i[0]]
+    free = np.zeros(len(i))
+    for g in (.05, .1, .2, .35, .5):
+        need = room.need(S[i, :2], yaw, Load(t.hx + g, t.hy + g, 0, 0), False)
+        free = np.where((free >= g - .16) & (need <= S[i, 2] - rig - t.high + .02), g, free)
+    share = np.ones(len(st))
+    share[i] = np.minimum(1.0, np.maximum(free - .03, 0) / np.maximum(np.linalg.norm(st.lean[i], axis=1) * long, 1e-6))
+    steep = np.maximum(room.c.up - st.b, 0)          # … and the hook past the boom's end
+    share = np.minimum(share, steep / np.maximum(np.linalg.norm(st.lean, axis=1), 1e-6))
+    w = max(1, int(1.1 * fps))
+    least = np.min(np.lib.stride_tricks.sliding_window_view(np.pad(share, w, mode="edge"), 2 * w + 1), axis=1)
+    return np.convolve(np.pad(least, w, mode="edge"), np.ones(2 * w + 1) / (2 * w + 1), "valid")
+
+
+def _done(c, st: M.State, t: Thing, to: Place, marks, notes, ring, held, rig, far, way, fps, S, room) -> Motion:
     n = len(st)
     f = np.arange(n)
     tip = M.tips(c, st)
@@ -951,8 +973,9 @@ def _done(c, st: M.State, t: Thing, to: Place, marks, notes, ring, held, rig, fa
         hold = np.maximum(hold, np.clip(lie * 1.5, 0, 1))
         u = swing.shown(swing.solve(tip, long, fps, style, np.clip(hold, 0, 1)), style)
         free = 1.0 - np.clip(hold, 0, 1) ** 4                           # by hand means still
-        quiet = _still_ends(n, fps)
+        quiet = _still_ends(n, fps) * np.clip(long / 1.2, .35, 1.0)     # a bare hook on its short links would rattle
         st.lean = swing.turn(np.tile([0, 0, -1.0], (n, 1)), u, free * quiet)
+        st.lean *= _room_to_swing(room, st, t, S, rig, on, fps)[:, None]
     # the thing: with the hook from when the slings are tight until it stands
     M4 = np.tile(np.eye(4), (n, 1, 1))
     i0, i1 = marks["leaves"], min(marks["stands"], n - 1)

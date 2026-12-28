@@ -176,3 +176,17 @@ def test_slings_hold_the_thing(how):
     assert all(np.isfinite(q).all() for q in points) and max(rings) == pytest.approx(g.rig, abs=.02)
     tight, loose = points[int(np.argmax(rings))], points[int(np.argmin(rings))]
     assert tight[:, 2].max() > .5 * g.rig > loose[:, 2].max() * .5 and min(float(q[:, 2].min()) for q in points) > -.96
+
+
+def test_the_hook_stays_clear_of_the_boom_s_end():
+    """Folded, sliding out, and as steep as the outer boom goes (0897b: the independent tester saw the hook inside the boom's end at both)."""
+    for size in N.SIZES:
+        for n in {2, N.SIZES[size].usual}:
+            H = Hits(values(size, "behind_cab", extensions=n), "near")
+            c = H.c
+            H.parts = {k: p for k, p in H.parts.items() if k in ("hook", "outer") or k.startswith("ext")}
+            st = M.State.joined([L.ready_row(c)] * 24)
+            st.a[:], st.b[:], st.yaw[:] = math.radians(60), np.repeat([c.up, c.up - .1], 12), st.slew + np.tile(np.radians(np.arange(0, 360, 30)), 2)
+            assert not H.at(st), (size, n)
+        up = L.unfold(c, L.Room(c, yard(c)), L.Way(), 25.0, L.ready_row(c))
+        assert not H.at(M.State(*(getattr(up, k)[::4] for k in M.FIELDS))), size

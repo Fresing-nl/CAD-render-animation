@@ -202,6 +202,12 @@ def still(v):
     return w.finish()
 
 
+# how steep (degrees) the outer boom may stand with the hook still clear of its end whichever way the hook is turned, by the number of extensions: measured on
+# the drawn shapes, one degree less (task 0897b; a change of what is drawn at the boom's end: tests/test_loader_crane_move.py says so)
+CLEAR = {"xs": (28, 21, 21, 27, 28, 28, 31, 31), "s": (29, 22, 28, 28, 29, 29, 32, 32), "m": (25, 24, 25, 25, 31, 31, 33, 33),
+         "l": (27, 25, 27, 32, 32, 33, 33, 33), "xl": (28, 26, 28, 30, 30, 35, 35, 35)}
+
+
 @dataclass(frozen=True)
 class Crane:
     """What the solver and the drawing know of one crane; made by :func:`crane_of`."""
@@ -232,6 +238,7 @@ class Crane:
     wide: float                         # … half its width
     tonne_m: float
     two: bool                           # the legs' beams have two stages
+    up: float                           # the outer boom stands no steeper with a hook on it
 
     @property
     def shortest(self) -> float:
@@ -290,7 +297,7 @@ def crane_of(v) -> Crane:
         top = .11 * c.k + .008
         _CRANES[key] = Crane(S, p.n, min(p.n, S.pushed), v.crane_at == "behind_cab", v.frame_z, c.k, p.p1, c.off, c.last.pin[1], c.link, c.seat, c.deep,
                              c.eye, c.stow, (p.a, p.b), (-c.ahead, p.side), c.front, c.zc, c.y_in, S.spread / 2, p.side, long - top + .05, c.pad, c.bh / 2,
-                             c.bw / 2 + .02, _class(v), S.spread / 2 - c.y_in > 1.5)
+                             c.bw / 2 + .02, _class(v), S.spread / 2 - c.y_in > 1.5, math.radians(CLEAR[v.size][max(1, min(p.n, 8)) - 1]))
         off = c.last.pin[0] - S.outer
         if abs(off) > 1e-6:
             raise RuntimeError(f"the boom's end lies {off:.3f} m from where its numbers say")
