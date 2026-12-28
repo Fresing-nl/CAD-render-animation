@@ -64,6 +64,10 @@ page: `tasks/0896_page/b/index.html` (made by `tools/truck_axles_sheet.py`).
 - **Estimates, not sheets:** the weights of springs, locks and oil motors, how far a loaded leaf sinks, the 120 mm a driven front axle lifts the frame. The 8 x 8's numbers are from search summaries; there is no sheet of a 10 x 8.
 - **Open:** a leaf half turns stiff at its eye, it does not bend while the truck drives (the shape does flatten with the load). A truck driven live keeps the plate as it stands; the film moves it. 0896a's shafts, transfer box and electric axle
   overlap with this task's: whoever lands second keeps one of each (`AXLE-API.md`).
+- **Tests:** 43 new ones in `tests/test_truck_axles.py`, one for the plate in `tests/test_vehicle_combos.py`. One `[full run]`, green on 5cd886d (run 52331739179); an earlier push of the same work was replaced after two minutes, for a column of the
+  page. No independent check was made: the brief asks for none, the second AI's review comes after the merge.
+- **Sites that stayed closed** (the environment could not be changed): Mercedes, Tatra, Rheinmetall and two Australian dealers. The 8 x 8's numbers want a look at a real sheet.
+- **Model:** Opus · High; right for the springs and the rig, the page and the texts would have done with less.
 - **Found on the way:** arms pinned close under the rail pulled 60 mm at their axle: they are pinned deeper now, as the real ones are (a small change to 0883e's air springs).
 
 # 0896c – Off-road trucks
