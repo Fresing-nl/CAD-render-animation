@@ -21985,6 +21985,18 @@
    ],
    "kind": "derived"
   },
+  "fr_multi_sea": {
+   "files": [
+    "blender/lifting_multi_sea.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_multi_sea_built": {
+   "files": [
+    "blender/lifting_multi_sea.py"
+   ],
+   "kind": "derived"
+  },
   "fr_multi_spreader": {
    "files": [
     "blender/lifting_multi_sets.py"

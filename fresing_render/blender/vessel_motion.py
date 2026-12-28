@@ -535,8 +535,8 @@ def _still_owners(scene, marks: dict) -> dict:
 
 
 def _in_lifts(scene) -> tuple[dict, list]:
-    """The lifts now (task 0817): ({object name: (object, the empty its hang's Child Of follows)}, [(empty, the root of a
-    crane it moves like | None, the load it holds | None)] of the empties that hang on nothing)."""
+    """The lifts now (task 0817): ({object name: (object, the empty its hang's Child Of follows)}, [(empty, the roots of the
+    cranes that hold it, none for a load set down)] of the empties that hang on nothing)."""
     from . import lifting, lifting_multi, lifting_rig
     pl = lifting.plan(scene)
     hung, free = {}, {}
@@ -547,16 +547,16 @@ def _in_lifts(scene) -> tuple[dict, list]:
                 continue
             hung[ob.name] = (ob, c.target)
             if c.target.parent is None:                       # set down: the empty stands by itself
-                free[c.target.name] = (c.target, None)
+                free[c.target.name] = (c.target, [])
     roots = {c.name: c.root for c in pl.cranes if c.root is not None}
     for it in pl.multi_lifts:
-        root = next((roots[r.crane] for r in it.cranes if r.crane in roots), None)
+        held = [roots[r.crane] for r in it.cranes if r.crane in roots]
         for objs in lifting_multi.body_objects(scene, it):
             for ob in objs:
                 c = ob.constraints.get(HANGS[1])
                 if c is not None and c.target is not None:
                     hung[ob.name] = (ob, c.target)
-                    free[c.target.name] = (c.target, root)
+                    free[c.target.name] = (c.target, held)
     return hung, list(free.values())
 
 
@@ -608,8 +608,12 @@ def _layout(scene, owners: dict) -> tuple[dict, dict]:
             if mode:
                 modes[ob.name] = mode
                 add(ob, con_of[mode])
-    for emp, root in free:
-        mode = _mode(root, moving, owners) if root is not None else str(emp.get(ASHORE, "") or "")
+    for emp, held in free:
+        got = [_mode(root, moving, owners) for root in held]
+        if len(set(got)) > 1:                       # task 0858f: on a crane of the ship and on one that is not: the lift's own
+            modes[emp.name] = "STILL"               # curves carry the load (``lifting_multi_sea``)
+            continue
+        mode = got[0] if got else str(emp.get(ASHORE, "") or "")
         moving.add(emp.name)
         add(emp, CON)
         if mode in con_of:
