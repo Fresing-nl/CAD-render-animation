@@ -8,7 +8,8 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 | Bent, 39 t | [39 t](https://www.volvoce.com/-/media/volvoce/global/products/articulated-haulers/brochures/brochure_a35g_a40g_stageii_en_30_20057407_c.pdf) (O) | 4,518 + 1,940 | 3,430 | 3,599 | 70° | bends 45° |
 | Site, 6 t | [with a tub that turns](https://www.ardenthire.com/file/464-466-6-tonne-powerswivel-uk-1-.pdf) (O); [with a cab](https://hertstools.co.uk/wp-content/uploads/2023/05/Thwaites-6-Tonne-Cabbed-Dumper.pdf) (O / S) | 2,480 | 2,280 | 3,390; 3,140 | – | bends 30° (E) |
 | Site, 1, 3 and 9 t | [the sizes sold](https://l-lynch.com/uploads/Product%20Specification%20Sheets/Lynch_DualViewDumper-WackerNeuson_DV90.pdf) (O) | 1,500 – 2,700 | 990 – 2,493 | 2,550 – 3,353 | – | the same |
-| Site, tips high; the driver's place turns | the same sheets' tables and drawings of all sizes (O) | – | – | – | 60° (E) | bends 30° (E) |
+| Site, the driver's place turns, 6 and 9 t | the same sheets, its own columns and photographs (O; the shapes measured in the photographs, E) | 2,485; 2,700 | 2,230; 2,420 | 3,390; 3,353 with the lamp | 60° (E) | bends 30° (E) |
+| Site, tips high | the same sheets' tables and drawings of all sizes (O) | – | – | – | 60° (E) | bends 30° (E) |
 | Tracks, 0.7 and 1.2 t | a maker's sheet of a 1.2-tonner, 2019 (O); the 0.7 t is the same machine × 0.88 (E) | 832 between the track's wheels | 790 over the tracks | 1,280 | 57° | two tracks |
 | Tracks, 3.7 t, its top turns | a maker's sheet of a 2.5-tonner, 2019 (O), drawn × 1.2 (E) | 1,923 × 1.2 | 2,000 | 2,720 | 65° | two tracks |
 | Tracks with a cab, 10 t load | a maker's sheet (O): long 5,963, wide 2,900, high 3,050, with the beacon 3,360 | 3,764 | 2,900; belts 750 | 3,036 the roof | 62° (E) | two tracks |

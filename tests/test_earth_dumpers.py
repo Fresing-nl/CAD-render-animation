@@ -14,6 +14,8 @@ from fresing_render.core.vehicles import machine_frame as F, modular as M      #
 
 # machine, size -> the front end, the rear end (x from the front axle or track wheel), the highest place, half the width over tyres or tracks (tasks/0891/REF-dumpers.md), metres
 DRAWN = {("dumper", "29"): (2.756, -7.502, None, 1.488), ("rigid_dumper", "60"): (3.316, -7.386, 4.44, None), ("track_dumper_cab_10t", "10"): (1.472, -4.481, 3.036, 1.45), ("track_dumper", "1.2"): (.33, -1.505, None, .43)}
+# for the owner's page: wheelbase, width over the tyres, height of the driver's place, metres
+REAL = {("site_dumper_dual", "6"): (2.485, 2.23, 2.945), ("site_dumper_dual", "9"): (2.70, 2.42, 2.945), ("track_dumper_cab_10t", "10"): (None, 2.90, 3.036)}
 MOVES = {"dumper": {"tip"}, "rigid_dumper": {"tip"}, "site_dumper": {"tip"}, "site_dumper_dual": {"tip", "look"}, "track_dumper": {"tip"}, "track_dumper_turning": {"tip", "slew"}, "track_dumper_cab_10t": {"tip"}}
 TIPS = {"dumper": 74.0, "rigid_dumper": 48.0, "track_dumper_cab_10t": 62.0, "track_dumper_turning": 65.0, "track_dumper": 60.0, "site_dumper": 60.0, "site_dumper_dual": 60.0}
 SHARED = ("beacon", "ram_tube")                                  # on the shelf all machines share
@@ -66,6 +68,15 @@ def test_what_moves_and_that_it_is_not_offered_yet(kind):
     assert next(q.hi for q in lay.rig.moves if q.id == "tip") == TIPS[kind]
     top = lambda s: max(p.V[:, 2].max() for pc, p in parts(s) if pc.kind == "arm")      # noqa: E731
     assert top({**sp, "to_tip": 45.0}) > top(sp) + .2                # tipped it stands higher
+
+
+@pytest.mark.parametrize("kind,size", sorted(REAL))
+def test_as_large_as_the_real_one(kind, size):
+    import test_earth_machines as T
+    lay = F.FRAME.layout(machine(kind, size))
+    got = T.sizes(lay, [(pc, M.placed(M.model_of(pc, "near", False, F.BUDGET), pc)) for pc in lay.pieces()])
+    for ours, real in zip(got, REAL[kind, size]):
+        assert real is None or ours == pytest.approx(real, abs=.06)
 
 
 def test_the_high_one_lifts_before_it_tips():

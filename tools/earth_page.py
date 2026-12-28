@@ -51,18 +51,28 @@ KINDS: dict = {
         ("corner", "25 t, front corner", "--size 25 --shots corner"), ("rear", "25 t, rear corner", "--size 25 --shots rear"),
         ("up", "39 t: body up, bent to the side", "--size 39 --pose tip=70,steer=30 --cam \"5.0,10.5,9.5 -3.9,.4,2.2 31 .9\""), ("large", "39 t", "--size 39 --shots corner"),
         ("old", "The nineties: angular bonnet", "--size 25 --set body=dumper_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 25 --grey --shots corner")]),
-    "site_dumper": ("Site dumper", "1, 3, 6 and 9 t. The tub is in front of the driver; on some it also turns to the side.", [
+    "rigid_dumper": ("Stiff dump truck", "60 t, for quarries. It does not bend: the front wheels steer.", [
+        ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
+        ("up", "Bed up", "--pose tip=48 --cam \"9.5,-10.5,4.6 -2.4,0,3.0 40 .8\""), ("grey", "Grey: only the shape speaks", "--grey --shots corner")]),
+    "site_dumper": ("Site dumper", "1, 1.5, 3, 6 and 9 t. The tub is in front of the driver; on some it also turns to the side.", [
         ("corner", "6 t with a roll bar", "--size 6 --shots corner"), ("rear", "9 t with a cab, rear corner", "--size 9 --set place=site_cab --shots rear"),
         ("up", "6 t: tub tipped to the front", "--size 6 --pose tip=60 --shots corner"), ("side", "6 t, tub on a turntable: tipped to the side", "--size 6 --set arm=site_turntable --pose turn=80,tip=55 --shots corner"),
-        ("small", "1 t, the roll bar folded", "--size 1 --set place_bar=folded --shots corner"), ("grey", "Grey: only the shape speaks", "--size 6 --grey --shots corner")]),
+        ("small", "1 t, the roll bar folded", "--size 1 --set place_bar=folded --shots corner"), ("high", "1.5 t that lifts its tub before it tips", "--size 1.5 --set arm=site_high --pose lift=60,tip=45 --shots corner"), ("grey", "Grey: only the shape speaks", "--size 6 --grey --shots corner")]),
+    "site_dumper_dual": ("Site dumper, the driver's place turns", "6 and 9 t. It drives with its engine first, like a small truck; to tip, the driver turns round with seat and wheel.", [
+        ("corner", "9 t, driving: the engine is in front", "--size 9 --cam=\"-7.4,4.4,2.4 -1.35,0,1.4 40 .75\""), ("rear", "6 t, from the tub's side", "--size 6 --pose look=180 --cam \"5.6,-5.2,2.5 -1.3,0,1.35 40 .75\""),
+        ("up", "9 t with panes: he looks at the tub as he tips", "--size 9 --set place=dual_cab --pose look=180,tip=60 --cam \"6.4,-6.6,2.7 -1.2,0,1.4 40 .8\""),
+        ("side", "9 t, tub on a turntable: tipped to the side", "--size 9 --set arm=site_tub_dual --pose turn=80,tip=55,look=180 --cam \"6.2,5.6,2.9 -.9,.3,1.4 38 .8\"")]),
     "track_dumper": ("Tracked dumper, walked behind", "0.7 and 1.2 t on rubber tracks, with a tub or a flat bed.", [
         ("corner", "0.7 t, front corner", "--size 0.7 --shots corner"), ("rear", "1.2 t with a step to stand on, rear corner", "--size 1.2 --set place_step=step --shots rear"),
         ("up", "0.7 t: tub tipped", "--size 0.7 --pose tip=60 --shots corner"), ("flat", "0.7 t with a flat bed", "--size 0.7 --set arm=track_flat --shots corner")]),
     "track_dumper_turning": ("Tracked dumper whose top turns", "3.7 t on rubber tracks, with a roll bar or a cab.", [
         ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
         ("up", "With a cab, turned to the side and tipped", "--set place=site_cab --pose slew=60,tip=60 --cam=\"-6.2,5.2,2.9 -.9,.3,1.35 36 .85\"")]),
+    "track_dumper_cab_10t": ("Tracked dumper with a cab", "Carries 10 t over soft ground on two wide rubber tracks.", [
+        ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
+        ("up", "Bed up", "--pose tip=62 --cam \"7.2,-7.6,3.4 -1.6,0,1.9 40 .8\""), ("grey", "Grey: only the shape speaks", "--grey --shots corner")]),
 }
-OUT = "Left out because it is too rare here: the stiff dump truck, which only works in quarries."
+OUT = "Still missing: the small loader that bends in the middle, and the wheel loader with an arm that slides out."
 
 
 def make(folder, kind):
@@ -80,11 +90,12 @@ def measured(kind):
     """[(size, what, the real one's, ours)] in mm, ours from the finished pieces."""
     import bpy  # noqa: F401
     sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import test_earth_dumpers as D
     import test_earth_machines as T
     import test_earth_skids as S
     from fresing_render.core.vehicles import machine_frame as F, modular as M
     out = []
-    for (k, size), real in {**T.REAL, **S.REAL}.items():
+    for (k, size), real in {**T.REAL, **S.REAL, **D.REAL}.items():
         if k != kind:
             continue
         lay = F.FRAME.layout(T.machine(k, size))
