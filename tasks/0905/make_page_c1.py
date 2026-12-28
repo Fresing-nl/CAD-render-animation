@@ -64,7 +64,7 @@ def lighter(k):
     return ("Lamps on, and the lighter shapes", "", 2, (f"{k}_dusk", "Dusk: three white in front"), (f"{k}_near", "Normal shape, used from about 15 m"), (f"{k}_light", "Traffic shape, used from about 70 m"), (f"{k}_grey", "In one grey, to judge the depth"))
 
 
-body = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0905c1 – Locomotives</title><meta name="viewport" content="width=device-width,initial-scale=1">{style}</head><body>
+body = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0905c1 – Locomotives</title><meta name="claude:search" content="Pictures of three locomotives built for trains one puts together: a heavy electric one, a diesel for the line and a shunter, with their choices and measured sizes. Tick the good ones, write what should change and copy the answer."><meta name="viewport" content="width=device-width,initial-scale=1">{style}</head><body>
 <header class="band top"><div class="in"><h1>0905c1 – Three locomotives</h1><p>A heavy electric one, a diesel for the line and a shunter. Tick the ones that are good, or write what should change, and press Copy my answer. A two-way locomotive for a yard and an old one are still to come.</p></div></header>
 <main class="band"><div class="in">
 {section(1, "heavy electric", "Heavy electric locomotive, six axles", "The 1970s kind: rounded cabs, windows and air filters high in the side.", E, ("e_corner", "The standard"),

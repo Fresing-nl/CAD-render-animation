@@ -123,20 +123,20 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 
 ### Report 0905c1 (28 Dec 2026) – three locomotives; waits for his OK
 
-**Page:** `tasks/0905_page/c1/index.html` (pictures, choices, size tables). **Built, in the brief's order:** the heavy electric one with six axles (`electric_six`), the diesel for the line with six axles (`diesel_six`), the shunter with a hood (`shunter_new`).
+**Page:** https://claude.ai/artifact/NCfVSECL7UH7whEgZA2vNE (his, private) = `tasks/0905_page/c1/index.html` (pictures, choices, size tables). **Built, in the brief's order:** the heavy electric one with six axles (`electric_six`), the diesel for the line with six axles (`diesel_six`), the shunter with a hood (`shunter_new`).
 **Not built, the rest of c1:** the two-way locomotive for a yard and an old one. The brief says stop after a finished one when the session grows long; a new session takes them from this branch.
 
 - **New shapes** (`trains/`): `cab_seventy`, `body_seventy`, `cab_low`, `body_low`, `body_hood` + `walk` (hood, cab right across, walkway, steps, lamps), `gear_six` (three axles, large and usual; axles in a stiff frame, evenly or not), the `diesel` bogie, `screw_wide` (buffer heads 560 mm), `rail_blades`, `fuel_tank`. Ids of the plain ones are kept.
   The hood parts also dress `diesel_hood`, `diesel_dutch`, `shunter_two / three / four / battery`, `us_six`: they lay out and stay within the limits; only `diesel_hood` and `shunter_three` are looked at in a picture.
 - **To choose on each:** number, mark (Fr, own logo, a word), the twelve paint schemes, coupling, length, dirt, and its own: sides (electric), air conditioning, tank depth, a typed name (diesel), where the cab stands, its length, hood height and width, deep or shallow frame, number, size and spacing of the axles (shunter).
 - **Sizes:** every one in the tables within its tolerance (`tests/train_measure.py <start>`); published ones to a few millimetres, those from photos ± 50 mm. Sources: `REF-looks.md`. Weakest: the hood's width on the shunter.
-- **Triangles** Close / Normal / Traffic: electric 277,980 / 56,035 / 3,284 · diesel 243,718 / 47,914 / 3,154 · shunter 157,836 / 41,178 / 1,180. Limits 300,000 / 60,000 / 6,000.
+- **Triangles** Close / Normal / Traffic: electric 277,980 / 56,035 / 3,284 · diesel 243,718 / 47,914 / 3,154 · shunter 157,836 / 41,178 / 1,324. Limits 300,000 / 60,000 / 6,000.
 - **Independent reviewer** (subagent, had not built it, photographs beside our pictures): said none was real at 20 m. Put right: empty light bogies (now dark, with sand boxes, second springs, cylinders), dampers that ended in the air, the shunter's roof (a tall lid, now thin and low), its evenly spaced axles, the pole lamp, rails that ended in the air,
   the empty data table, the row of black holes, the electric one's bare roof and its flat plough. **Not followed:** the diesel's brow and grille (the photo shows the same shape). **Left as it is:** the pantograph and the lamps' glass are 0905b's, the brown wheel face too; the electric one's dark band is still broken up more than the real one's.
   Not looked at again by the reviewer after the changes.
 - **Two faults found on the way.** (1) 0905b's last change to where the search for a cab's front face starts broke things on a long cab: on **0905b's own electric locomotive the radiator's frame ran 3 m back into the cab**, on the diesel here lamps and window frames fell inside. Now a number on the cab's shell (`Shell.ahead`), 9 m for trains, 3 m for trucks as before; a test holds it. **If 0905b lands first, its locomotive has that fault until this lands.**
   (2) The weight of uneven axles in one frame did not add up; `forces` counts it, and the builder's ballast stands over their middle.
-- **Tests:** new `tests/test_train_locos.py`; run here: it, `test_train_looks`, `test_train_frame`, `test_train_note`, `test_train_texts`, the truck cab tests. No `[full run]` yet: it goes with the last code push after his OK and after 0905b is on `main`.
+- **Tests:** new `tests/test_train_locos.py`; run here: it, `test_train_looks`, `test_train_frame`, `test_train_note`, `test_train_texts`, the truck cab tests. The first push ran in full by itself (52407024176; no failure among the jobs that had finished) and was replaced by the `[full run]` of `fbbff8869`: **read its result before queueing.** After his OK: 0905b on `main`, merge `main` (a catch-up run if nothing else changed), queue.
 - Model Opus · High: right for the cabs and hoods. One subagent (the reviewer).
 
 # 0905e – Trains drive on the tracks
