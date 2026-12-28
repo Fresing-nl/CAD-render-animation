@@ -266,6 +266,8 @@ PLACES = {
                             "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
     B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
                           "Blender's own alert red."),
+    B + "ui_cable_run.py": row("What is too tight for the machine, its tool or its cables, in 4 Motion > Cable run (task 0879b)", "panel", "no",
+                               FINE, "Blender's own alert red."),
     B + "web3d_film.py": row("Web 3D film", "n/a", "no", OUT_, "Web 3D page."),
     B + "video.py": row("Video strips: labels, cards, text strips and image pixels for the render", "n/a", "no", OUT_, "Videos: brand look."),
     B + "render.py": row("Render setup (image pixels read for speed tests, gpu settings)", "n/a", "no", OUT_, "Renders."),

@@ -124,7 +124,7 @@ class FRRunSection(bpy.types.PropertyGroup):
                        description="What the line lies in here. It is read from the terrain and the sea; pick another when it is not right")
     depth: FloatProperty(name="Depth", unit="LENGTH", default=2.0, min=0.0, max=10.0, step=10, precision=2, update=_changed,
                          description="How deep the slot is here, from the ground down. 0 = the tool is up and the machine only drives. From one "
-                                     "depth to the next it goes down or up on the way, 10 cm per metre")
+                                     "depth to the next it goes down or up on the way, on a slope of 1 in 10")
     speed: FloatProperty(name="Speed", default=3.0, min=0.1, soft_max=20.0, max=200.0, step=10, precision=1, update=_changed,
                          description="Metres per minute here. In a bend it goes slower when the outer track would run too fast")
     gives: FloatProperty(name="Walls give way", unit="LENGTH", default=0.0, min=0.0, soft_max=0.2, max=1.0, step=1, precision=3, update=_changed,

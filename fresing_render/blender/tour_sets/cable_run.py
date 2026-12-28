@@ -41,7 +41,7 @@ def _check_run(scene):
             f"marks up to {got['marks'] * 100:.0f} cm high")
 
 
-stop("cable_run", MOTION, "cable_run", "Five cables from the beach to an open pit",
+stop("cable_run", MOTION, "cable_run", "Five cables from beach to pit",
      "Press Build & play and wait until the bars are full (about a minute). The machine digs a slot and lays five cables in it, over the "
      "beach and into the grass. It lifts its tool, turns on the spot and goes on; the tracks leave churned ground there and the grass "
      "lies torn beside the slot. Build says how tightly the cables bend at that turn: that is meant. At the end it "
