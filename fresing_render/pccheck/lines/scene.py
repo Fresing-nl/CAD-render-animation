@@ -4353,12 +4353,26 @@ def scene_vehicle_lamps(ctx):
 @line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "0.2.669",
       what="Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns "
            "with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened "
-           "again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end", order=2640)
+           "again all still there; one click in a hole of the foot puts a bolt in all four; rendered small (processor, draft): judge the five parts, "
+           "the wheel on the pin's end", order=2640)
 def structure_parts(ctx):
     import bpy
 
-    from ...blender import ops_parts as O, parts, parts_example as E, render
+    from mathutils import Vector
+
+    from ...blender import build, logic, ops_parts as O, parts, parts_example as E, parts_put as PP, render
+    from ...blender.lessons import parts as L
+    from ...core import parts as core
     scene = ctx.fresh(CRANE_A, quality="draft")
+    screws = [o for o in build.iter_parts(scene) if o.get(build.PROP_NAME, "").startswith(L.SCREWS)]
+    logic.set_hidden_many(screws, True)                    # empty holes in the yellow foot (task 0859j)
+    _update()
+    eye, at = (Vector(p) for p in L.HOLE_RAY)
+    k = core.get("bolt_set")
+    sp = PP.under(scene, bpy.context.evaluated_depsgraph_get(), eye, at - eye, k.id, k.settle({}).s)
+    _check(sp is not None and sp.how == "hole" and sp.s["n"] == 4, f"a bolt in every hole: {sp and (sp.how, sp.words, sp.note)}")
+    logic.set_hidden_many(screws, False)
+    _update()
     got = E.set_up_test(scene)
     _check(not E.faults(scene), "; ".join(E.faults(scene)))
     beam = got["beam"]

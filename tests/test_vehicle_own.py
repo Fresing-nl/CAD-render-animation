@@ -59,7 +59,7 @@ def test_random_for_one_group_leaves_the_others(design):
         for seed in range(12):
             new = PG.another_group(sp, heading, seed)
             assert not S.problems(new), (heading, seed, S.problems(new))
-            was = other_groups(sp, heading)
+            was = {k: v for k, v in other_groups(sp, heading).items() if v is not None or k in new}      # (a choice nobody made goes with its wall)
             assert {k: v for k, v in other_groups(new, heading).items() if k in was} == was, (heading, seed)
             assert new["paint"] == sp["paint"] and new["plate"] == sp["plate"]
             seen.add(S.write(new))

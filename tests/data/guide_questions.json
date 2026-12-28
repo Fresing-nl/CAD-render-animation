@@ -306,7 +306,13 @@
  ["put the machine on a slope", ["ground-drag"]],
  ["drag a crane over the terrain", ["ground-drag"]],
  ["add a beam to my machine", ["parts-library"]],
- ["put a bolt in a hole", ["parts-library"]],
+ ["bolts in every hole of a flange", ["parts-holes", "parts-library"]],
+ ["put a handrail and stairs on my machine", ["parts-kinds", "parts-library"]],
+ ["a pipe with a bend and flanges", ["parts-drive", "parts-kinds"]],
+ ["put a gearbox on the motor shaft", ["parts-drive", "parts-library"]],
+ ["add a control cabinet", ["parts-kinds", "parts-library"]],
+ ["put a bollard on the deck", ["parts-kinds", "parts-library"]],
+ ["put a bolt in a hole", ["parts-library", "parts-holes"]],
  ["make a library part longer", ["parts-size", "parts-library"]],
  ["keep a part for other projects", ["parts-own"]],
  ["save a library part as step for inventor", ["parts-step"]],
@@ -433,6 +439,7 @@
  ["put a truck beside the machine", ["add-vehicles"]],
  ["traffic on the road", ["many-vehicles"]],
  ["parking bays with vans", ["many-vehicles"]],
+ ["put a side door in a truck body", ["truck-doors"]],
  ["save my own truck", ["own-vehicles"]],
  ["my logo on a truck", ["add-vehicles", "own-vehicles"]]
 ]
