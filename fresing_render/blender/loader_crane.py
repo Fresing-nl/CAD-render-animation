@@ -476,7 +476,6 @@ def prepare(scene, anim, b, warnings) -> None:
 
 def bake(k, b, f0, _f1) -> None:
     """The keys of the crane, of the thing and of its slings."""
-    from . import animation
     job = _JOBS.pop(b.as_pointer(), None)
     if job is None:
         return
@@ -502,9 +501,6 @@ def bake(k, b, f0, _f1) -> None:
         G.bake(k, b, job, t, f0, len(k.crane_sets))
         G.shown(k.crane_sets)
     k.last_key = max(k.last_key, f0 + len(m) - 1)
-    for text in m.said if job.thing and not getattr(k, "_crane_said", False) else ():
-        k.warnings.append(f"'{animation.block_label(b)}': {text}")
-        k._crane_said = True
 
 
 def _keys(k, ob, f0: int, B, first: int = 0, last: int | None = None) -> list:
@@ -647,6 +643,18 @@ def after(scene, a, before=None):
     return _RUN.pop(a.as_pointer(), None)
 
 
+_SAID: dict = {}                    # {what a step asks: the estimate of its weight and reach}
+
+
+def _asked(b) -> tuple:
+    return b.crane_truck, b.crane_thing, tuple(round(v, 3) for v in b.crane_to), round(b.crane_weight, 3)
+
+
+def estimate(b) -> str:
+    """What the last try said of the weight and the reach of this lift; "" before it was tried as it stands now."""
+    return _SAID.get(_asked(b), "")
+
+
 def try_out(scene, a, upto) -> str:
     """Works the truck's steps out as Build will: the sentence why ``upto`` cannot be, or "". Every step gets its length."""
     from . import animation, vessel_motion
@@ -656,7 +664,10 @@ def try_out(scene, a, upto) -> str:
     with vessel_motion.at_rest(scene):
         for b in steps_of(a):
             try:
-                b.duration = max((len(work_out(scene, a, b, fps).motion) - 1) / fps, .04)
+                job = work_out(scene, a, b, fps)
+                b.duration = max((len(job.motion) - 1) / fps, .04)
+                if job.thing:
+                    _SAID[_asked(b)] = " ".join(job.motion.said)
             except L.No as exc:
                 if b.as_pointer() == upto.as_pointer():
                     out = str(exc)

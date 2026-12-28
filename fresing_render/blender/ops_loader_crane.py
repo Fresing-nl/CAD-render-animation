@@ -386,7 +386,7 @@ class FRESING_OT_crane_lift(bpy.types.Operator):
         if why:
             raise ValueError(why)
         tl.done += 1
-        text = f"{LC.label(b)}: {b.duration:.0f} s"
+        text = f"{LC.label(b)}: {b.duration:.0f} s. {LC.estimate(b) if tl.done == 1 else ''}".rstrip(" .")
         undo_step("Lift something")
         self.report({"INFO"}, text + " – Build & play in 6 Animation shows it")
         if tl.step is None:

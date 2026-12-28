@@ -168,6 +168,12 @@ fn(id="motion.trailer_room", order=2329.35, task_ws=('animator', 'builder', 'vid
    title="Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
    family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_room", guide="trailer-room", tour=("trailers_corner",),
    pccheck=("motion.trailers",), since="0.2.697", manual_estimate=("use", 1500, "draw the truck and trailer at many places of the way and trace round them"))
+# task 0897b: a truck's loader crane at work
+fn(id="motion.truck_crane", order=2329.341, task_ws=('animator', 'builder', 'video'), short="Truck crane", headline=True,
+   title="Lift something with a truck's crane: click the thing, click where it goes; legs, booms, slings and the way over what stands in between come by themselves",
+   family="motion", panel="FRESING_PT_truck_crane", button="fresing.crane_lift", guide="truck-crane", tour=("truck_crane_small", "truck_crane_large"),
+   pccheck=("motion.truck_crane",), since="next",
+   manual_estimate=("use", 5400, "key the legs, the booms, their cylinders, the hook and the slings of a truck crane for one lift, without a boom through the load"))
 fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
    title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
    panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),

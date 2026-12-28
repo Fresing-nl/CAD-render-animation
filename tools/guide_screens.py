@@ -113,6 +113,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
                 trencher, task 0869b).
   ground_cut    the ground cut open beside it, rendered (render_ground_cut.jpg, task 0869b; as "render").
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
+  crane_panel     4 Motion > Truck crane with three lifts (panel_truck_crane; as "panels", task 0897b).
   trailer_panel   its fold Trailer with a coupled trailer, steered by hand (panel_trailer; as "panels", task 0884c).
   moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
       river, task 0862b).
@@ -1552,7 +1553,7 @@ elif MODE == "update":
 
 elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel", "ground_cut_panel"):
+              "second_end_panel", "drive_panel", "trailer_panel", "crane_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel", "ground_cut_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1572,7 +1573,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "soil_panel": os.path.join(DATA, "test_soil.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "crane_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
@@ -1917,6 +1918,21 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 1.0
         step(_trailer_setup)
         _grab("panel_trailer", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "crane_panel":
+        # task 0897b: 4 Motion > Truck crane, a truck that takes three pallets over a wall
+        def _crane_setup():
+            sc, T = bpy.context.scene, mod("blender.tour_sets.truck_crane")
+            with override():
+                for r in list(mod("blender.build").model_roots(sc)):
+                    r.location = (0.0, -60.0, 0.0)
+                a = T.large(sc)
+                truck = sc.objects[a.blocks[0].crane_truck]
+                sc.fresing.last_message = ""
+                select_only(truck)
+            return 1.0
+        step(_crane_setup)
+        _grab("panel_truck_crane", [("FRESING_PT_truck_crane", False, True)])
 
     elif MODE == "soil_panel":
         # task 0861b: 4 Motion > Live ground on the invented trencher, its film worked out, the share clicked

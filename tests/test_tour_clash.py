@@ -73,6 +73,11 @@ def check_set(sid, tmp_path):
         with pytest.MonkeyPatch.context() as m:
             if a.name in PARTLY:
                 partly(m, sc, a.name)
+            if sid == "truck_crane":                          # task 0897b: a truck and props, no parts of a machine
+                import loader_touch
+                assert not loader_touch.rows(sc, a)
+                n += 1
+                continue
             rows = clash.check(sc, store=False).rows
         n += 1
         if sid == "clash":

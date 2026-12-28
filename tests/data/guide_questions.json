@@ -412,6 +412,8 @@
  ["steer the rear axles of a trailer", ["trailer-steer"]],
  ["back a trailer to a dock", ["trailer-back-in"]],
  ["how much room does the transport need", ["trailer-room"]],
+ ["unload a truck with its own crane", ["truck-crane"]],
+ ["let the truck crane lift a machine over a wall", ["truck-crane"]],
  ["put a jib crane on a pillar in the workshop", ["maker-jibs"]],
  ["gantry crane in the yard", ["maker-jibs"]]
 ]

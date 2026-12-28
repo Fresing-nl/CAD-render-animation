@@ -3156,6 +3156,56 @@ def motion_trailers(ctx):
     return "; ".join(notes)
 
 
+@line("motion.truck_crane", "Truck cranes: a small one sets a machine down, a large one unloads pallets over a wall", "next",
+      what="A small truck's crane puts its legs down, unfolds, fetches the slings of a pump set, lifts it off the bed and sets it on a slab; a large one "
+           "takes three pallets over a wall. Every thing must end where it was sent, hang in the hook on the way and pass over the wall; a place too far "
+           "away is refused with a sentence; Stop puts everything back; rendered small (processor, draft): judge the crane with the pallet over the wall",
+      order=719.5)
+def motion_truck_crane(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, ops_loader_crane as O, render, workspaces
+    from ...blender.tour_sets import trailers, truck_crane as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for key, make, name in (("small", T.small, T.SMALL), ("large", T.large, T.LARGE)):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        workspaces.use_all(bpy.context.scene)
+        scene = bpy.context.scene
+        s = scene.fresing
+        trailers.yard(scene)
+        t0 = time.time()
+        a = make(scene)
+        ctx.metric(f"truck crane, {key}: set up", time.time() - t0, "s")
+        bpy.context.view_layer.update()
+        n = len(a.blocks)
+        ob = scene.objects[next(b.crane_thing for b in a.blocks if b.crane_job == "LIFT")]
+        root = scene.objects[a.blocks[0].crane_truck]
+        far = O.lift(scene, root, ob, (root.matrix_world.translation.x, root.matrix_world.translation.y + 40.0, 0.0))[2]
+        _check("Too far" in far and len(a.blocks) == n, f"a place 40 m away: '{far}', {len(a.blocks)} steps")
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects if not o.hide_viewport and o.type != "LIGHT"}
+        t0 = time.time()
+        animation.bake(scene, a)
+        ctx.metric(f"truck crane, {key}: Build", time.time() - t0, "s")
+        notes.append(T.check(scene, name))
+        if key == "large":
+            scene.frame_set(int(scene.frame_end * 0.26))
+            y = T.LARGE_AT[1]
+            side_camera(_Scene(scene), "PC check truck crane", (6.0, y + 17.0, 7.0), (-3.0, y + 2.0, 2.3), 30.0)
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "truck_crane.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "truck_crane", "A truck crane unloads pallets over a wall (processor, draft)")
+        animation.clear_keys(scene)
+        scene.frame_set(1)
+        bpy.context.view_layer.update()
+        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items() if "Beacon" not in n)
+        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off ({key})")
+    return "; ".join(notes)
+
+
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
