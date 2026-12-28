@@ -336,3 +336,89 @@ def test_the_hall_is_lit_by_the_sky_and_the_panel_says_what_it_is(sc):
     assert MW.get(sc).weather == "new" and BG.line(sc).startswith("A ")
     s.env_floor = "USED"
     assert MW.get(sc).weather == "used"
+
+
+# ------------------------------------------------------------------------------------------ Size (task 0639d)
+
+def _names(sc):
+    """What stands: the workshop's, the crane's and the doors' joints, lead motions, collections."""
+    _bg, _j, _l, MC, _d, MW, SB = _m()
+    return (sorted(MW.objects(sc)), len(MC.roots(sc)), sorted(j.name for j in sc.fresing.joints),
+            [lm.name for lm in sc.fresing.lead_motions], sorted(c.name for c in bpy.data.collections),
+            sorted(ob[SB.TAG] for ob in SB._objects(sc)))
+
+
+def test_size_there_and_back_leaves_nothing_behind(sc):
+    BG, joints, _l, MC, _d, MW, SB = _m()
+    s = sc.fresing
+    was = _counts(sc)
+    at = [np.array(r.matrix_world) for r in MW.machine_roots(sc)]
+    assert s.env_workshop_size == "HALL"                                     # the start
+    s.background = KIND
+    hall, n = _names(sc), len(bpy.data.objects)
+    for _ in range(2):
+        s.env_workshop_size = "SMALL"
+        assert BG.check_test(sc).startswith("small workshop") and core.touched(MW.get(sc)) is False and BG.ours(sc)
+        assert "2 t light crane" in BG.line(sc) and MW.checked(sc) == []
+        assert W.room_level(MW.get(sc), "r1") == pytest.approx(-0.9, abs=1e-4)
+        assert not [j.name for j in s.joints if j.motion is None] and len(s.lead_motions) == 1
+        s.env_workshop_size = "HALL"
+        assert all(joints.get_value(_d.joint(sc, o.id)) == pytest.approx(0.0, abs=1e-5) for o in MW.get(sc).openings
+                   if o.kind != "window" and o.wall != core.END_WALL)
+        assert BG.check_test(sc).startswith("hall") and _names(sc) == hall and len(bpy.data.objects) == n
+    s.env_workshop_size = "SMALL"
+    assert all(np.allclose(a, np.array(r.matrix_world)) for a, r in zip(at, MW.machine_roots(sc)))
+    s.background = "COLOR"
+    now = _counts(sc)
+    assert not MW.has_workshop(sc) and not MC.roots(sc) and not SB._objects(sc) and now[:2] == was[:2] and now[2] <= was[2] + 2
+
+
+def test_a_machine_too_big_for_the_small_workshop_gets_the_hall_and_the_words(sc):
+    from fresing_render.core import bg_workshop_small as small
+    BG, _j, _l, _MC, _d, MW, _SB = _m()
+    s = sc.fresing
+    s.env_workshop_size, s.background = "SMALL", KIND
+    MW.machine_roots(sc)[0].scale = (3.0, 3.0, 1.4)
+    bpy.context.view_layer.update()
+    assert bpy.ops.fresing.env_place() == {"FINISHED"}
+    assert core.record(MW.get(sc))["size"] == "HALL" and s.env_workshop_size == "SMALL"          # the row stays
+    assert BG.line(sc).startswith(small.NEEDS_HALL) and "crane." in BG.line(sc)
+
+
+def test_a_small_workshop_changed_in_the_maker_stays(sc):
+    BG, _j, _l, _MC, _d, MW, _SB = _m()
+    s = sc.fresing
+    s.env_workshop_size, s.background = "SMALL", KIND
+    MW.set_room(sc, "r1", eaves=4.9)
+    text = MW.state(sc).workshop
+    s.env_workshop_size = "HALL"
+    assert MW.state(sc).workshop == text and BG.line(sc) == BG.CHANGED
+
+
+def test_the_small_workshops_door_wall_is_never_cut(sc):
+    BG, _j, _l, _MC, _d, MW, _SB = _m()
+    s = sc.fresing
+    s.env_workshop_size, s.background = "SMALL", KIND
+    cut = {ob.name for ob in bpy.data.objects if BG.CUT_R in ob}
+    obs = MW.objects(sc)
+    assert obs["wall wAB"].name in cut and obs["wall wBC"].name in cut and obs["wall wDA"].name not in cut
+    s.env_workshop_size = "HALL"                                             # the hall's end wall is cut, as before
+    assert MW.objects(sc)["wall wDA"].name in {ob.name for ob in bpy.data.objects if BG.CUT_R in ob}
+
+
+def test_the_size_is_kept_in_a_project_and_a_saved_scene(sc, tmp_path):
+    import json
+
+    from fresing_render.blender import states
+    BG, _j, _l, _MC, _d, MW, _SB = _m()
+    s = sc.fresing
+    s.env_workshop_size, s.background = "SMALL", KIND
+    assert json.loads(states.settings_json(s, ("background",)))["env_workshop_size"] == "SMALL"
+    text = MW.state(sc).workshop
+    path = str(tmp_path / "small.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    assert sc.fresing.env_workshop_size == "SMALL" and MW.state(sc).workshop == text and BG.ours(sc)
+    sc.fresing.background = "COLOR"
+    assert "env_workshop_size" not in json.loads(states.settings_json(sc.fresing, ("background",)))

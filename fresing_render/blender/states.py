@@ -690,6 +690,8 @@ def settings_json(s, keys) -> str:
         keys = tuple(keys) + ("ship",)           # task 0837b
     if "background" in keys and s.background == "SHOWROOM":
         keys = tuple(keys) + STAND_KEYS          # task 0643
+    if "background" in keys and s.background == "WORKSHOP_CRANE":
+        keys = tuple(keys) + ("env_workshop_size",)      # task 0639d
     sea = sea_data(s) if "background" in keys else {}      # task 0866d
     return json.dumps({**sea, **{k: _ship().data_of(s) if k == "ship" else ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}

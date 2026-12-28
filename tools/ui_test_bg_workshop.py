@@ -5,6 +5,7 @@ The test mill is imported; then
 * **Background** is set to Workshop with overhead crane (as the drop-down does it: the value set, then Blender's undo
   push): hall, crane, doors, contents, yard and *Lift and move* stand;
 * **Ctrl+Z**: all gone, **Ctrl+Shift+Z**: all back – twice, and the project is redrawn each time;
+* **Size: Small workshop** (task 0639d), Ctrl+Z, Ctrl+Shift+Z, Crane hall and Ctrl+Z: one undo step each way;
 * the slider of **Lift and move** to 60 %, Ctrl+Z;
 * another background and back again with Ctrl+Z: the hall stands again and still goes with its background;
 * the **eaves changed** in the Surroundings maker, another background picked: the hall stays.
@@ -20,7 +21,7 @@ Blender a little later).
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "bg_workshop",
-    "checks": 13,
+    "checks": 17,
     "run": "app",
     "about": ("Real app: Background: Workshop with overhead crane (task 0639a) – picked, Ctrl+Z / Ctrl+Shift+Z twice, "
               "Lift and move, another background and Ctrl+Z, changed in the maker: it stays (ui_test_bg_workshop.py)"),
@@ -243,6 +244,59 @@ def s_back_at_0():
     j = mod("blender.workshop_crane").joint(sc, next(iter(mod("blender.maker_cranes").roots(sc).values())), "bridge")
     v = mod("blender.joints").get_value(j)
     check("Ctrl+Z: the crane is parked again", abs(v) < 1e-4 and state() == S["with"], f"{v:.3f} m")
+    size("SMALL")
+    return 1.0
+
+
+def size(value):
+    """Task 0639d: the row Size, as a click on it does it."""
+    bpy.context.scene.fresing.env_workshop_size = value
+    bpy.ops.ed.undo_push(message="Size")
+    redraw()
+
+
+def standing():
+    """The size that stands, and the row's own."""
+    sc = bpy.context.scene
+    ws = mod("blender.maker_workshop").get(sc)
+    return mod("core.bg_workshop").record(ws)["size"], sc.fresing.env_workshop_size
+
+
+@step
+def s_small():
+    st = S["small"] = state()
+    try:
+        told, ok = mod("blender.bg_workshop").check_test(bpy.context.scene), True
+    except ValueError as exc:
+        told, ok = str(exc), False
+    check("Size: Small workshop: the room stands with its light crane, as many joints as the hall had or fewer",
+          ok and standing() == ("SMALL", "SMALL") and st[2] == 1 and st[3] <= S["with"][3] and st[4] == S["with"][4]
+          and not sound(), f"{told} {st} {sound()}")
+    subprocess.run(["import", "-window", "root", os.path.join(IMG, "0639d_small.png")], check=False)
+    key("Z", ctrl=True)
+    return 1.5
+
+
+@step
+def s_small_undone():
+    check("Ctrl+Z: the hall stands again", state() == S["with"] and standing() == ("HALL", "HALL") and not sound(),
+          f"{state()} {standing()} {sound()}")
+    key("Z", ctrl=True, shift=True)
+    return 1.5
+
+
+@step
+def s_small_redone():
+    check("Ctrl+Shift+Z: the small workshop is back", state() == S["small"] and standing() == ("SMALL", "SMALL")
+          and not sound(), f"{state()} {standing()} {sound()}")
+    size("HALL")
+    return 1.0
+
+
+@step
+def s_hall_by_size():
+    check("Size: Crane hall: the hall as it was, nothing of the small workshop left", state() == S["with"]
+          and standing() == ("HALL", "HALL") and not sound(), f"{state()} {standing()} {sound()}")
     pick("FACTORY")
     return 1.0
 

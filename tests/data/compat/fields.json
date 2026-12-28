@@ -12402,6 +12402,16 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRSceneSettings.env_workshop_size": {
+   "default": "HALL",
+   "file": "blender/bg_workshop.py",
+   "items": {
+    "HALL": 0,
+    "SMALL": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.explode_direction": {
    "default": "RADIAL",
    "file": "blender/props.py",

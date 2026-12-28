@@ -1187,6 +1187,45 @@ def scene_bg_workshop(ctx):
     return f"{told}; rendered in {info['seconds']} s"
 
 
+@line("scene.bg_workshop_small", "Surroundings: small workshop", "next",
+      what="Task 0639d: the test mill, Background on Workshop with overhead crane, Size on Small workshop: a close room "
+           "with a bench wall and a light crane whose hook comes 0.5 m over the mill, the door open; rendered small "
+           "(processor, draft); then Size: Crane hall and back: the same number of joints and objects as before; the mill "
+           "made four times as big gets the hall, with the words that say so", order=1454)
+def scene_bg_workshop_small(ctx):
+    import bpy
+
+    from ...blender import bg_workshop, maker_cranes, maker_workshop
+    from ...core import bg_workshop as core
+    from ...core import bg_workshop_small as small
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    s.env_detail = "SIMPLE"
+    t0 = time.perf_counter()
+    bg_workshop.set_up_small(scene)
+    ctx.metric("pick the small workshop", time.perf_counter() - t0, "s")
+    told = bg_workshop.check_test(scene)
+    _small_output(s, 640, 360)
+    info = _cpu_still(ctx, scene, "bg_workshop_small", "The mill in a small workshop: a workbench, a red cabinet, a shelf and "
+                      "a yellow light crane under the roof (processor, draft)", model_check=False)
+
+    def count():
+        return len(s.joints), len(s.lead_motions), len(maker_cranes.roots(scene)), len(maker_workshop.objects(scene))
+    was = count()
+    s.env_workshop_size = "HALL"
+    _check(core.record(maker_workshop.get(scene))["size"] == "HALL", "Size: Crane hall did not make the hall")
+    bg_workshop.check_test(scene)
+    s.env_workshop_size = "SMALL"
+    _check(count() == was, f"Size there and back left something behind ({was} -> {count()})")
+    for r in maker_workshop.machine_roots(scene):
+        r.scale = (4.0, 4.0, 4.0)
+    _update()
+    bpy.ops.fresing.env_place()
+    _check(core.record(maker_workshop.get(scene))["size"] == "HALL" and small.NEEDS_HALL in bg_workshop.line(scene),
+           "a machine too big for the small workshop did not get the hall")
+    return f"{told}; rendered in {info['seconds']} s"
+
+
 @line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.475",
       what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
            "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "

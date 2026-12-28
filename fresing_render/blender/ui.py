@@ -1243,6 +1243,13 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if offshore:                                      # task 0402: Ocean type, Simple, More, presets
             from . import ui_sea
             ui_sea.draw(layout, col, context, s, bg)
+        if bg == env.CRANE_HALL:                          # task 0639d
+            row = col.split(factor=0.22, align=True)      # (more room than Detail's row: "Small workshop" whole)
+            row.use_property_split = False
+            row.alignment = "RIGHT"
+            row.label(text="Size")
+            row = row.row(align=True)
+            row.prop(s, "env_workshop_size", expand=True)
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)

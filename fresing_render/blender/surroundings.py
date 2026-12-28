@@ -260,6 +260,8 @@ def _settings_key(s, kind: str) -> dict:
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
     if kind == S.CRANE_HALL:                     # task 0639a: the workshop's floor lies there
         key["gap"] = round(float(s.floor_offset), 4)
+        if s.env_workshop_size != "HALL":        # task 0639d (left out for the hall: one of before stands)
+            key["size"] = s.env_workshop_size
     if kind == "SHOWROOM":                       # task 0643: the style, the things, the brand kit as it is now
         key["stand"] = showroom_looks.key_of(s.id_data)
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)

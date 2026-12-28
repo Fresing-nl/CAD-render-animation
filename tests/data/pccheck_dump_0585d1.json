@@ -3618,6 +3618,22 @@
    "code": "805a7080a4557bea"
   },
   {
+   "id": "scene.bg_workshop_small",
+   "title": "Surroundings: small workshop",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0639d: the test mill, Background on Workshop with overhead crane, Size on Small workshop: a close room with a bench wall and a light crane whose hook comes 0.5 m over the mill, the door open; rendered small (processor, draft); then Size: Crane hall and back: the same number of joints and objects as before; the mill made four times as big gets the hall, with the words that say so",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_bg_workshop_small",
+   "code": "11c6ca4e287a35e3"
+  },
+  {
    "id": "scene.hall_floor",
    "title": "Halls: a floor that is worked on, the warehouse from bay copies",
    "since": "0.2.475",
@@ -8696,6 +8712,7 @@
   "roads_line",
   "rules_switch",
   "scene_bg_workshop",
+  "scene_bg_workshop_small",
   "scene_blur",
   "scene_camera_names",
   "scene_car_parks",
@@ -9033,6 +9050,7 @@
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
+   "scene.bg_workshop_small",
    "scene.hall_floor",
    "scene.showroom",
    "scene.outdoor_look",
@@ -9675,6 +9693,7 @@
     "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
+    "scene.bg_workshop_small",
     "scene.hall_floor",
     "scene.showroom",
     "scene.outdoor_look",
@@ -9982,6 +10001,7 @@
     "tour.maker_mezzanine",
     "tour.bg_workshop",
     "tour.maker_generate",
+    "tour.bg_workshop_small",
     "tour.maker_markings",
     "tour.showroom",
     "tour.looks",
@@ -10488,6 +10508,7 @@
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
+   "scene.bg_workshop_small",
    "scene.hall_floor",
    "scene.showroom",
    "scene.outdoor_look",

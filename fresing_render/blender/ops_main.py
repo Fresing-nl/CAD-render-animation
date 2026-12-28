@@ -575,6 +575,7 @@ def _template_from_scene(scene) -> Template:
         "sea_under_look", *(u.prop for u in under.SLIDERS),
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
         + (("env_things",) if s.is_property_set("env_things") else ())
+        + (("env_workshop_size",) if s.is_property_set("env_workshop_size") else ())
         + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     from . import ship
     if ship.shown(s) and ship.data_of(s):        # task 0837b: her paint and set-up, when not today's

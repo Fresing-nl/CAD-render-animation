@@ -18,7 +18,8 @@ The background's own record is ``ws.more["background"]`` (kind, what it was made
 hash of them: a later version that adds a setting reads both with its start value, so an update of the app never makes
 an untouched hall look changed.
 
-``RULES`` = one rule set per ``choices["size"]`` ("HALL"; task 0639d adds "SMALL").
+``RULES`` = one rule set per ``choices["size"]``: "HALL", and "SMALL" (task 0639d, ``core/bg_workshop_small.py``: a close
+room with a light crane; a machine too big for it gets the hall, and the line says so).
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from . import bg_workshop_small as SM
 from . import surroundings as S
 from . import workshop as W
 from . import workshop_crane as C
@@ -231,6 +233,7 @@ class Spot:
     door: tuple | None              # the largest door: (width, height)
     no: list                        # boxes (x0, x1, y0, y1): ways through doors, their leaves, columns, rooms in it
     outline: list                   # the room's corners
+    size: str = "HALL"              # the rule set of the hall it belongs to: what furnishes it (``_groups``)
 
     def to(self, x: float, y: float) -> tuple:
         """A world point in this frame."""
@@ -287,6 +290,7 @@ def spot(ws: W.Workshop, room: str) -> Spot | None:
         u, v = out.to(x, y)
         out.no.append((u - r, u + r, v - r, v + r))
     out.no += [out.box(h) for h in rf.holes]
+    out.size = (record(ws) or {}).get("size") or "HALL"
     return out
 
 
@@ -311,6 +315,8 @@ def _groups(sp: Spot, detailed: bool) -> list:
     that is left out whole when it does not fit. Three welding bays at the far end; along the back wall plates on
     trestles in the load bay, racks with steel and the gas bottles; benches and a tool trolley along the front wall;
     ``detailed``: pallets with loads too."""
+    if sp.size == "SMALL":
+        return SM.groups(sp, detailed)
     rng = random.Random(639)
     L, wide, face = sp.length, sp.width, sp.face
     out: list = []
@@ -398,29 +404,46 @@ def contents(ws: W.Workshop, room: str, lo, hi, root: tuple, detailed: bool = Fa
     return S.place(out, sp.at[0] - root[0], sp.at[1] - root[1], W.room_level(ws, room) - root[2], sp.turn)
 
 
-def yard(ws: W.Workshop, root: tuple) -> list:
-    """The asphalt outside the open door of a hall this background made (gone when the user took that door away)."""
-    o = next((o for o in ws.openings if o.wall == END_WALL and o.kind in D.KINDS), None)
-    if o is None:
-        return []
+def _out(ws: W.Workshop, rf, o) -> tuple:
+    """(the middle of an opening on its wall's outer face, the direction out of the room)."""
     spec = W.opening_spec(ws, o.id)
-    room = next((r.id for r in ws.rooms if r.id == ROOM), None)
-    rf = W.room_frame(ws, room) if room else None
-    if rf is None:
-        return []
     (cx, cy), (dx, dy) = spec["centre"], spec["along"]
     nx, ny = -dy, dx                                        # out of the hall: away from the room's middle
     mx, my = rf.xy((rf.umin + rf.umax) / 2.0, rf.vm)
     if (mx - cx) * nx + (my - cy) * ny > 0:
         nx, ny = -nx, -ny
-    far = spec["thickness"] / 2.0 + YARD / 2.0
+    t = spec["thickness"] / 2.0
+    return (cx + nx * t, cy + ny * t), (nx, ny)
+
+
+def yard(ws: W.Workshop, root: tuple) -> list:
+    """The asphalt outside the open door of a hall this background made (gone when the user took that door away). At a
+    small workshop it runs on along the front wall, under the personnel door's step: a camera outside sees that wall."""
+    o = next((o for o in ws.openings if o.wall == END_WALL and o.kind in D.KINDS), None)
+    if o is None:
+        return []
+    room = next((r.id for r in ws.rooms if r.id == ROOM), None)
+    rf = W.room_frame(ws, room) if room else None
+    if rf is None:
+        return []
+    (cx, cy), (nx, ny) = _out(ws, rf, o)
     broad = max(YARD, ws.length(END_WALL) + 10.0)
     z = W.room_level(ws, room) - root[2]
-    return [S.Box("asphalt", cx + nx * far - root[0], cy + ny * far - root[1], z - 0.2, YARD, broad, 0.2,
-                  math.atan2(ny, nx))]
+
+    def slab(x, y, deep, wide):
+        return S.Box("asphalt", x - root[0], y - root[1], z - 0.2, deep, wide, 0.2, math.atan2(ny, nx))
+    out = [slab(cx + nx * YARD / 2.0, cy + ny * YARD / 2.0, YARD, broad)]
+    side = next((q for q in ws.openings if q.wall == SM.FRONT_WALL and q.kind == "door"), None)
+    if side is not None and (record(ws) or {}).get("size") == "SMALL":
+        (px, py), (sx, sy) = _out(ws, rf, side)
+        face = (px - cx) * sx + (py - cy) * sy               # from the big door's middle to the front wall's face
+        wide, deep = broad / 2.0 - face, ws.length(SM.FRONT_WALL) + YARD / 2.0
+        u, v = -deep / 2.0, face + wide / 2.0
+        out.append(slab(cx + nx * u + sx * v, cy + ny * u + sy * v, deep, wide))
+    return out
 
 
-RULES = {"HALL": _plan_hall}
+RULES = {"HALL": _plan_hall, "SMALL": SM.plan}
 
 
 def plan(lo, hi, choices: dict | None = None) -> Plan:
@@ -429,7 +452,11 @@ def plan(lo, hi, choices: dict | None = None) -> Plan:
     ``weather`` (``workshop.WEATHERS``: the looks' wear)."""
     ch = dict(choices or {})
     size = ch.get("size") if ch.get("size") in RULES else "HALL"
+    big = size == "SMALL" and SM.too_big(*(max(0.2, float(b) - float(a)) for a, b in zip(lo, hi)))
+    size = "HALL" if big else size                          # (what is made; the user's choice is the panel's row)
     p = RULES[size](lo, hi, ch)
+    if big:
+        p.notes.insert(0, SM.NEEDS_HALL)
     p.ws.weather = ch.get("weather") or p.ws.weather
     stamp(p.ws, size=size, box=[[float(v) for v in lo], [float(v) for v in hi]], floor_gap=float(ch.get("floor_gap") or 0.0),
           capacity_t=p.capacity_t)

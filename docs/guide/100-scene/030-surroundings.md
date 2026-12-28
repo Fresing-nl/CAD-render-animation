@@ -172,6 +172,7 @@ plates, gas bottles and workbenches. The big door at the end stands open to a ya
 
 Under the choice:
 
+- **Size**: **Crane hall** (above) or **Small workshop** ([below](#bg-workshop-size)).
 - **Detail**: **Detailed** puts more on the welding bays, racks and benches; the building itself stays the same.
 - **Floor**: **Used** (a workshop that is worked in) or **Clean** (as new).
 - A line says what stands now, for example "A 30 by 15 m hall, 10 t crane.", or that your own workshop or your
@@ -191,6 +192,26 @@ Overcast), **Sun height** and **Turn sun** are under **Light**, as on the sea.
   size again. A hall whose crane is used in an animation stays too.
 - **You already have a workshop of your own:** it stays. The background puts the welding bays, racks and benches in it
   where there is room, and a crane when the machine's room has none.
+
+<a id="bg-workshop-size"></a>
+##### Small workshop
+
+A machine on a bench or a small mill looks lost in a 30 m hall. Choose **Size: Small workshop** and a close room stands
+round it instead: 1.5 m to walk round the machine and a bench wall along one side, at least 5 × 4 m.
+
+<img src="img/scene_bg_workshop_small.jpg" alt="The test mill in the small workshop: a workbench with a tool board, a red cabinet, a shelf and a yellow light crane">
+
+- **In it:** a workbench with a vice and a tool board, a tool cabinet, a shelf, a personnel door, windows and one open
+  roller door.
+- **The crane** is a light one that hangs from the roof: 0.5, 1 or 2 t by the machine's size, a rule of thumb for the
+  picture, not a calculation. The walls are made just high enough for its hook to pass 0.5 m over the machine.
+- **How big a machine:** up to 6 m² of floor and 3 m high. A bigger one gets the crane hall, and the line under the
+  choice says "Your machine needs the crane hall."
+- **Look in from outside:** put the camera in front of the open door. That wall stays whole; the other walls and the roof
+  open round the machine as in the hall.
+
+**Size** changes the room at once, there and back, and one Ctrl+Z takes it back. A workshop you changed in the maker stays as
+it is.
 
 <a id="showroom"></a>
 #### Exhibition stand
