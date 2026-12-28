@@ -8,7 +8,7 @@ from ...core import places
 from ..tour import ALL, Build, MOTION, _check, _shot, stop, tour_set
 
 
-@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.685", order=616)
+@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", changed="0.2.701", order=616)
 def build_parts(b: Build):
     """Task 0859b: a beam, a bolt in a hole, a wheel on the turning pin, a pipe with a bend and gears."""
     from .. import parts_example
@@ -40,4 +40,4 @@ def _check_own(scene):
 stop("parts_own", MOTION, "parts", "Keep a part, save it as STEP",
      "The same five parts. Try it: click the beam, press Keep this part… and give it a name: it then stands in Add a part… under My own, "
      "in every project. Save as STEP… writes it as a solid for Inventor or Fusion; Esc stops the writing.",
-     where=places.where("FRESING_PT_parts") + " > Keep this part…", since="next", models=ALL, check=_check_own, order=988.5)
+     where=places.where("FRESING_PT_parts") + " > Keep this part…", since="0.2.701", models=ALL, check=_check_own, order=988.5)

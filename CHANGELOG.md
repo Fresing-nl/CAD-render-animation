@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.701 – 28 Dec 2026 – Your own parts, and parts out as STEP (task 0859i)
+
+- **2 Structure > Parts library > Keep this part…**: keep a part of the library with your size, looks and name, for yourself, your department or your company. It stands in **Add a part…** under **My own**, with its picture, in every project.
+- A kept part and the parts in your projects never change by themselves. When the app draws a kind better, **Take the new shape** now says first what gets another size.
+- **Save as STEP…**: one part or all selected library parts as true solids in mm, with names and colours, for Inventor or Fusion. At the zero point, or where they stand. It is written beside the app; Esc stops it.
+- **Pipe lines, handrails, fences and cable trays** take up to 40 points: click on, Enter ends it, Backspace takes the last point back.
+- A pipe line with several bends came out damaged in a STEP file: corrected. Names with accents (ä, ø) come out right.
+
 ## 0.2.700 – 28 Dec 2026 – Padeye and sling round a part: the card (task 0656b)
 
 - **8 Lifting plan > Rigging > Lifting gear…**: a new card **Padeye + sling round a part** – a chain with a shackle for a padeye and a web sling for the plain end, on one hook. Click the padeye's hole, then the pipe.

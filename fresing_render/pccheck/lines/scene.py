@@ -4341,7 +4341,7 @@ def structure_parts(ctx):
     return f"5 parts; a new size in {max(times):.2f} s"
 
 
-@line("structure.parts_own", "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again", "next",
+@line("structure.parts_own", "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again", "0.2.701",
       what="A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the "
            "wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed "
            "solids; the time of the writing", order=2641)

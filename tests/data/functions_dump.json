@@ -2910,7 +2910,7 @@
 "structure.parts_own"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.701",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -2940,7 +2940,7 @@
 "structure.parts_own"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.701",
 "changed": "",
 "workspaces": [
 "cnc",

@@ -6816,7 +6816,7 @@
   {
    "id": "structure.parts_own",
    "title": "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again",
-   "since": "next",
+   "since": "0.2.701",
    "modes": [
     "full"
    ],
