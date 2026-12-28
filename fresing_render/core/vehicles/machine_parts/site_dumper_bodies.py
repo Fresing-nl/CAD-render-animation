@@ -178,7 +178,7 @@ def rear(v):
     k, wi, yf = halves(v)
     q = Spots(v)
     R, xw = v.rear_r, -v.wheelbase
-    open_ = v.place not in ("site_cab", "round_cab", "turning_cab")
+    open_ = v.place not in ("site_cab", "round_cab")
     x1, xr, zf, zu = q.x1, v.rear, v.floor, v.under + .22 * k
     xe = v.waist - .185 * k                                                # the platform's front edge
     back = v.seat[0] - v.room[0] / 2

@@ -7,7 +7,6 @@ from .. import earth_kit as X
 from ..earth_kit import K, drawn, few, math, near, np, pick
 from ..kit import Model
 from ._kit import Arm, Bench, Move, Node, Put, Rig, Shape
-from .dumper_cabs import SITE, place
 from .earth_cabs import driver
 from .site_dumper_tubs import ASKS, MODULES as TUBS
 
@@ -40,4 +39,4 @@ def turned(i):
     return replace(tub, id=i + "_dual", label=tub.label + ", the driver's place turns", weight=2, asks=(*ASKS, "seat", "floor"), rig=rig, moves=(*tub.moves, LOOK))
 
 
-MODULES = (turned("site_turntable"), turned("site_tub"), place("turning_cab", "Cab, the driver's place in it turns", replace(SITE, lever=None)), Shape("turning_seat", "Driver's place that turns", turning_seat, asks=()))
+MODULES = (turned("site_turntable"), turned("site_tub"), Shape("turning_seat", "Driver's place that turns", turning_seat, asks=()))

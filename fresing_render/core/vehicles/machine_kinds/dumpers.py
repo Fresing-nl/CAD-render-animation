@@ -67,7 +67,7 @@ def site_plan(g) -> Plan:
     waist = -.44 * g.wheelbase
     floor = 2 * g.r1 + .155 * k
     x1 = waist - {"1": .62, "1.5": .57, "3": .70, "6": .54}.get(g.id, .665) * k
-    room = max(g.room, 1.45) if g.place == "turning_cab" else g.room   # seat and wheel go round in it
+    room = g.room
     seat = (x1 - room / 2, 0.0)
     deck = floor + (.30 + .10 * k if k < 1 else .40 * k)
     back = x1 - room
@@ -86,10 +86,24 @@ SMALL = Machine("site_dumper", "Site dumper", None, kind=("site_dumper", "Site d
                 usual={"size": "6", "things": ("beacon",)}, colour="RAL 1003", about="Carries earth over a building site; the tub is in front of the driver and tips forward.",
                 starts={"site_dumper_6t": ("Site dumper, 6 t, the tub turns", {"arm": "site_turntable"}), "site_dumper_cab": ("Site dumper, 6 t, with a cab", {"place": "round_cab", "arm": "site_turntable"}), "site_dumper_1t": ("Site dumper, 1 t", {"size": "1"}), "site_dumper_high": ("Site dumper, 1.5 t, that tips high", {"size": "1.5", "arm": "site_high"}),
                         "site_dumper_3t": ("Site dumper, 3 t", {"size": "3"}), "site_dumper_9t": ("Site dumper, 9 t", {"size": "9", "arm": "site_turntable"})})
-ROUND = Machine("site_dumper_dual", "Site dumper, the driver's place turns", None, kind=("site_dumper", "Site dumper"), sizes=SITE[-2:], plan=site_plan, steers=("bent",), tyres=("air",),
-                has={"body": ("site_dumper",), "drive": ("diesel", "electric"), "run": ("four_site",), "place": ("turning_cab",), "arm": ("site_turntable_dual", "site_tub_dual")},
-                usual={"size": "6", "things": ("beacon",)}, colour="RAL 1003", about="In its cab seat, wheel and pedals turn round together: the driver looks at the tub while he tips, and over the hood while he drives.",
-                starts={"site_dumper_dual_6t": ("Site dumper, 6 t, the driver's place turns", {}), "site_dumper_dual_9t": ("Site dumper, 9 t, the driver's place turns", {"size": "9", "arm": "site_tub_dual"})})
+DUAL = (Klass("6", "6 t", 6.0, small(2.485, 2.23, 4.733, 1.091, 2.945, 3.39, 1.912, 1.55, .521, .42), 3), Klass("9", "9 t", 9.0, small(2.70, 2.42, 5.05, 1.193, 2.945, 3.353, 1.985, 1.55, .59, .50), 2))
+
+
+def dual_plan(g) -> Plan:
+    """The front half is the site dumper's; behind the waist an engine with the driver's place on top of it."""
+    k, q = g.r1 / .53, g.r1 / .59
+    waist, floor, deck = -.44 * g.wheelbase, 2 * g.r1 + .155 * k, 2 * g.r1 + .155 * k + .47
+    x0, x1, w = g.rear + .055, waist - .80 * k, .745 * q + .02
+    solids = ((g.rear, waist - .18 * k, .37 * min(g.width / 2 - .10 * k, .98 * k), floor - .10 * k, floor - .02, False), (x0, x1, w, floor - .03, deck, False), (x0 + .2 * q, x1, w - .05, deck, g.top, False),
+              (-g.wheelbase - .66 * k, x1, g.width / 2 - .13 * q, floor - .20, floor - .03, False))
+    return Plan(g.rear, g.face, .36 * k, floor, deck, ((x0 + .2 * q + x1 - .06) / 2, 0.0), (x1 - x0 - .3 * q, 2 * w - .13), (.34 * k, 0.0, .80 * k), g.width, g.face, waist=waist, solids=solids,
+                mounts={"hood": Mount((x0 + .12 * q, 0.0, deck - .01), (0, 0, 1), .4 * k)}, exhaust=())
+
+
+ROUND = Machine("site_dumper_dual", "Site dumper, the driver's place turns", None, kind=("site_dumper", "Site dumper"), sizes=DUAL, plan=dual_plan, steers=("bent",), tyres=("air",),
+                has={"body": ("dual_body",), "drive": ("diesel",), "run": ("four_site",), "place": ("dual_frame", "dual_cab"), "arm": ("site_turntable_dual", "site_tub_dual")},
+                usual={"size": "6", "things": ("beacon",)}, colour="RAL 1003", about="It drives with its engine first, like a small truck; seat, wheel and pedals turn round together when the driver tips the tub behind him.",
+                starts={"site_dumper_dual_6t": ("Site dumper, 6 t, the driver's place turns", {}), "site_dumper_dual_9t": ("Site dumper, 9 t, the driver's place turns", {"size": "9", "arm": "site_tub_dual"}), "site_dumper_dual_cab": ("Site dumper, 9 t, the driver's place turns, with panes", {"size": "9", "place": "dual_cab"})})
 
 
 # ------------------------------------------------------------------------------------------------- on rubber tracks
