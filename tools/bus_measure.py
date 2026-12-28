@@ -141,7 +141,7 @@ def regional(m, V):
     add("Rear window: lies in a dark panel, lower edge", 1750, 1900, 1000 * r[:, 1].min(), trust=50)
     W = np.concatenate([p.V for p in m.parts if not p.name.startswith(("MIRROR", "WIPER", "SIDE MARKER", "ROOF COOLER", "ROOF GRILLE", "ROOF HATCH", "DOOR SENSOR"))])
     add("Length", 13000, 13100, 1000 * np.ptp(W[:, 0]), trust=50), add("Wheelbase", 6950, 7000, 1000 * (m.axles[0].x - m.axles[1].x)), add("Width without mirrors", 2550, 2550, 2000 * np.abs(W[:, 1]).max())
-    add("Height of the roof without its units", 2950, 3070, 1000 * W[:, 2].max())
+    add("Height of the roof without its units", 2950, 3070, 1000 * max(p.V[:, 2].max() for p in of("ROOF EDGE PANEL", "ROOF FRONT PANEL", "ROOF REAR PANEL")))
     return rows, lines
 
 
@@ -219,11 +219,12 @@ def steps(m):
     last = lambda n, q=.5: 1000 * float(np.percentile(np.concatenate([a for a in P[n] if a[:, 0].min() < -5])[:, 0], q))   # noqa: E731
     row = lambda what, want, v: [what, want, round(v, 1)]                                                      # noqa: E731
     half = 1275.0
+    sign = max((1000 * float(np.median(a[:, 0])) for a in P.get("SIGN LAMPS", ())), default=0.0)                    # (the one in front, not the one at the side)
     if "GRILLE SLOT" in P:                                                                                          # the regional bus
         jb = np.concatenate(P["JOINT BACK"])
         return [row("Wheel housing: from the side inwards", "≥ 500", half - 1000 * float(np.abs(np.concatenate(P["WHEEL HOUSING"])[:, 1]).min())), row("Door leaves behind the side", "10 – 20", half - y("DOOR EDGE")),
                 row("Joint between panels: down to the dark behind it", "≥ 15", half - 1000 * float(np.abs(jb[:, 1]).max())), row("Lamp: cover to the front of its lenses", "≥ 20", x("HEAD LAMP COVER") - x("HEAD LAMP LENS")),
-                row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)), row("Dark line between the lamps: depth", "≥ 40", x("BUMPER") - x("GRILLE SLOT", 2)), row("Destination sign behind its glass", "20 – 90", x("SIGN GLASS", 50) - x("SIGN LAMPS", 50)),
+                row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)), row("Dark line between the lamps: depth", "≥ 40", x("BUMPER") - x("GRILLE SLOT", 2)), row("Destination sign behind its glass", "20 – 90", x("SIGN GLASS", 50) - sign),
                 row("Slats at the side: to the dark behind them", "≥ 50", half - 1000 * float(np.abs(np.concatenate(P["SIDE GRILLE"])[:, 1]).min())), row("Cooling opening at the rear: depth", "≥ 50", last("REAR GRILLE", 98) - last("ENGINE COVER PANEL"))]
     half, has, out = 1275.0, lambda *n: all(q in P for q in n), []                                             # noqa: E731
     out.append(row("Wheel housing: from the side inwards", "≥ 500", half - 1000 * float(np.abs(np.concatenate(P["WHEEL HOUSING"])[:, 1]).min())))
@@ -235,7 +236,7 @@ def steps(m):
     out += [row("Lamp: cover to the front of its lenses", "≥ 20", x("HEAD LAMP COVER") - x("HEAD LAMP LENS")), row("Lamp: cover to the back of its bowl", "≥ 80", x("HEAD LAMP COVER") - x("HEAD LAMP REFLECTOR", 1)),
             row("Air opening in the bumper: depth", "≥ 50", x("BUMPER") - x("BUMPER MOUTH", 2))]
     if has("SIGN GLASS", "SIGN LAMPS"):
-        out.append(row("Destination sign behind its glass", "20 – 90", x("SIGN GLASS", 50) - x("SIGN LAMPS", 50)))
+        out.append(row("Destination sign behind its glass", "20 – 90", x("SIGN GLASS", 50) - sign))
     return [*out, row("Cooling opening at the rear: depth", "≥ 50", last("REAR GRILLE", 98) - last("ENGINE COVER PANEL"))]
 
 
