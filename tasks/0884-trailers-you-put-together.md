@@ -173,7 +173,7 @@ Pictures: `tasks/0884/img/0884a-on-a-truck.jpg`, `-alone.jpg`, `-lengths-and-und
 
 # 0884c – In the app: couple, drive, steer, reverse
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
 
 1. **Couple** with a click, or by driving under it: heights are checked, legs go up, hoses and cables hang between truck and trailer and follow without cutting through the cab. **Uncouple** leaves it standing on its legs. Works for the app's own vehicles and for an imported model with a coupling set (RIG-API).
 2. On a path the trailer comes along by itself: every wheel turns and steers as b says, on the ground and over bumps as the truck does (0847c, d).
@@ -181,6 +181,51 @@ Pictures: `tasks/0884/img/0884a-on-a-truck.jpg`, `-alone.jpg`, `-lengths-and-und
 4. **Back it in:** draw the way for the trailer's rear, or click a dock; the truck's way is worked out, with the word when it cannot be.
 5. **Show the room it needs:** the swept area as a coloured band on the ground, wheels and overhang apart, red where it meets something. Useful for a real transport check; says that it is no approval.
 6. Nothing in Python while playing. Clip for his OK: a pole trailer round a tight corner, stiff and steered beside each other, then a semi-trailer backed to a dock.
+
+### Report (0884c, 26 Dec 2026)
+
+**Clip approved by the owner, 26 Dec:** `tasks/0884/trailer_clip.mp4` (35 s; made by `tasks/0884/make_trailer_clip.py`). Hand-over note: `tasks/0884/COMBO-API.md`;
+modules: `tasks/layout/0884c.md`; what a vehicle's text got more: `tasks/0847/RIG-API.md`, `tasks/0846/APP-API.md`.
+
+**What the owner sees** (4 Motion > Drive along a path > Trailer): Couple by a click or by driving under it, legs up, hoses that hang and follow; Uncouple; fetch a
+trailer; what a path does where it ends (stays on, put down, couple one); axles as built / straight / led / by hand (points in the panel, Q and E while driving);
+Back it in (dock clicked or way drawn, else a sentence); the strip of room, red where it meets something, "no approval". App vehicles and imported ones.
+
+**Measured** (4-core web machine, no graphics card)
+
+| What | Result |
+| --- | --- |
+| 16 m pole trailer, 11 m bend: axles straight · steered | 8.57 m, meets a post · 6.83 m, meets nothing |
+| Backed to a dock | 9 cm in front of the wall, 0 cm beside the middle, 0.0° |
+| King pin on the coupling, every picture | within 0.01 mm |
+| Build of the three films | 0.7 – 2.7 s; the way back worked out in 0.2 – 0.4 s |
+| Driving live, truck and an eight-axle trailer with all wheels turning (27 Dec) | 6.3 ms a picture; nothing in Python while playing |
+| – its wheels live against the film, after 27 m with a bend | rolled within 0.5 %, steering within 0.01°, king pin within 1 mm |
+
+**Independent tester** (subagent, did not write the code): 18 faults, all repaired, its 27 tests are `tests/test_vehicle_combos_break.py`. The worst: coupling read
+a list row that had moved in memory (could stop Blender) · cargo and place in the project lost when a vehicle was made into moving parts · two trucks' overlapping
+paths judged by which began first · driving again from the middle lost the hand steering · hoses of a hidden or deleted vehicle stayed · broken text stopped Build.
+Tests of the task: 31 + 27, the real app 18 checks, PC-check line `motion.trailers`, tour set "trailers" (3 stops, 0 clashes).
+
+**Left open**
+- Steering by hand is points in the panel, not a curve to drag.
+- Two trailers behind each other cannot be backed in (0884b's limit; said in a sentence). Pole trailers up to 16 m.
+- A drawbar's eye is not tilted to the hook: about 9 cm lower. A van has no tow ball by itself.
+- A project with only the app's own vehicles shows no section 4 Motion (an older rule: it needs an imported model).
+- Not tried: two scenes in one file, a changed STEP of a coupled imported trailer beyond carry-over, the terrain maker's ground.
+
+**Runs:** three full runs. The first (51950577892) was red in three pieces: a tour title too long and a set without a model of its own · an array written into a
+dict the wrong way by our rule · `main`'s own `CLAUDE.md` line, mended there meanwhile. The second (51954224337, 3411774) is green; its precheck had hung once
+while fetching the repository and was run again.
+
+**After the merge of `main` (27 Dec, 0915 and 0916b in it):** 0916b moves a truck's wheels and springs while it is driven. So: the king pin follows the sprung truck · a
+trailer's wheels turn and steer live too, also in the drawn stand-in of big projects (there the app's own vehicles had lost their wheel groups through this task's
+`solid`) · coupling a trailer that was not on its wheels yet made the project's lists longer under 0916b's hands (could have stopped Blender): looked up again. Four
+new tests. `tests/test_module_props.py` (undo) fails on a web machine on plain `main` too: the bare Blender has no `manifold3d`, which `core/vehicles` now imports. Checked again after the merge: the task's 31 + 27
+tests, `main`'s live-drive tests, the real app 18 / 18, PC-check line `motion.trailers`, tour clash 0. Third full run: 52178387716 (9617dbd, after the merge), green;
+its precheck hung while fetching the repository, that job was run again.
+
+**Model:** Opus · High was right (many states in time, live and built).
 
 # 0884d – Under the bed: chassis, axles, legs, hoses, lamps
 
@@ -284,3 +329,9 @@ bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the w
 `tests/test_tour.py` now knows that the sets `trailers` and `vehicle_moves` are made of the app's own vehicles, without a STEP file. `tests/test_vehicle_moves.py` (33), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
 independent check. **Model and effort:** Opus · Medium, right.
 
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0884h (the cars as loads, `stand_ins.car`; the same file as 0894c):** the last line builds each piece anew and loses the kit's mark. Make it `return lit([Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy(), sheet=p.sheet) for p in got])` with `from .kit import lit`. Tried on 0894c: 349 → 195 places. The two boats as loads: HOUSE and FOREDECK dents of 7° (`trailer_loads/boats.py` `_house`).
+- **0884e:** SLIDING COVER (10°), RIM (11°), CHIPS (28°). **0884f:** RIM (11°), SILO SHELL (5°), MANHOLE (7°). **0884i, d:** the rims (up to 12°).

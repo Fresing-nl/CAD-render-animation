@@ -144,6 +144,9 @@ search results: the pages themselves could not be opened from the session.** Wit
 **Runs:** two full runs. The first was red by my faults: maker names in a source comment, the crane stop's title too long and without its model, a test's stand-in layout
 without menus, the real-app step of point 5. The second (51691139652) is green; one piece (Lifting gear window opened in 10.24 s, limit 10) was re-run by itself and passed: a slow
 runner, that window was not touched.
+**Sent back by the train (25 Dec)** for a conflict with `main` in `core/drive_car.py` (0866g's fifth wheel) and `tools/guide_screens.py`: merged, both sides kept. Run 51846259203 on
+the merge is green; one piece was stopped at 15 minutes in `tests/test_parts_kinds.py` (the parts library's, not this task's: over 5 minutes there) and passed when re-run by itself. One run before it
+was replaced after a minute: `tools/guide_screens.py` would have conflicted with the train then riding. **For the lead:** that file's list of picture modes conflicts for every task that adds a picture.
 **Model:** Opus · Medium was right for the features; the crab sums and the match were its hard end.
 
 ---
@@ -225,11 +228,42 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 # 0847e – Tyres that squash, motion blur (V9)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0847c · **Area:** new `blender/vehicle_tyres.py`, the Drive step's box
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued · **Branch:** `claude/gracious-brahmagupta-y7rnz2` · **Area:** new `blender/vehicle_tyres.py`, the Drive step's box
 
 1. A flat where the tyre stands and a bulge above it, by the load the ride gives per frame. Prototype "FR soft ground": branch `task/0300-study-soft-parts` (0.15 – 0.20 ms a tyre). Tyre pressure: Hard · Normal · Soft.
 2. Twin wheels, tracks left alone, a tyre made of several parts. Clash check and 3D page say what they do with it.
 3. **"Motion blur for this drive"**, one tick, off, with the reason beside it: at 25 pictures a second a five-spoke rim seems to turn backwards from 20 km/h. It says what it costs, measured.
+
+## Report 0847e (26 Dec 2026)
+
+**What changed**
+- **4 Motion > Vehicles on their wheels > Tyres:** Round · Hard · Normal · Soft. After Build & play each tyre stands on a flat and its walls bulge beside the ground, by
+  the weight the ride gives that wheel at that picture. The vehicle stands that much lower, and rides harder or softer. **Round is the start value** (as before),
+  so no existing film changes its look by itself – say so if new vehicles should start with Normal.
+- **Drive step > Motion blur for this drive**, off. On only for the pictures of that drive, in the film and in Render image; Stop puts Blender's settings back. The text
+  beside it gives this vehicle's own speed ("from 20 km/h" for the test car, 29 for the test truck) and what it costs.
+- Twin tyres bulge without touching; a tyre of several parts and a wheel of one part work (tried on the test car with its wheels joined into one part, not on a library vehicle); wheels in a track stay round and Build says so. The clash
+  check uses a tyre cut to its smallest radius (0 rows on the ground); the 3D page takes the tyres round and says that.
+- New: `core/vehicle_tyres.py`, `blender/vehicle_tyres.py`, `blender/vehicle_blur.py`, `blender/ops_vehicle_tyres.py`; tour stop "Soft tyres", PC check line
+  "A truck on soft tyres", two function entries, guide text and pictures, two guide questions. Hand-over: `tasks/0847/RIG-API.md` section 4.
+
+**Measured** (web machine, 4 cores, no graphics card)
+| What | Number |
+| --- | --- |
+| Normal tyres, standing still | test car gives 2 cm; test truck's soft tyres stand on flats of 38 – 45 cm |
+| Tyre against the ground, read back from Blender (what the tests hold it to) | 3 mm on a floor, 4 mm on slopes (18 % along, 12 % across), 6 mm in a bend |
+| The nodes against the sums (test limit) | 0.1 mm |
+| Playing | about 1 ms a tyre and picture (6 ms for the truck's six) – more than the study's 0.15 – 0.20 ms: a CAD tyre's wall is one strip high and is cut finer first, and its shading goes along |
+| Build, truck, 1 km (2,082 pictures) | 7.2 s round, 7.9 s with tyres |
+| Motion blur, test car, 960 × 540, Preview, processor | 23.1 s → 31.4 s a picture: about a third longer; the time said before a film counts it |
+
+**Left open**
+- What motion blur costs on the graphics card: only the owner's PC can say; the PC check line times it on the processor only.
+- In sunlight that just grazes a tyre's wall, short faint stripes can show above the flat (test truck, soft).
+- The 3D page's tyres reach a little way into the ground. Tyres squash on a drive only, not under "Try it" or in a pose.
+- The ground itself is not pressed in (0847d's ruts are a different thing).
+
+**Runs, model:** One `[full run]`, green at the first try (run 51949856411, 15 min). Opus · Medium was right. No subagents. Locally: the tests of vehicles, drives, estimate, 3D page, guide and the lists.
 
 ---
 
@@ -299,6 +333,8 @@ from the places, not looked at in a blurred picture.
 
 **Runs:** three full runs. 1: one red piece of ~170 (the rule against storing arrays in project data took a plain list for one: line reworded). 2, with `main` merged in: every other piece green, but "test
 suite 80" stopped at its 15 minutes, twice (none of this task's files in it; the same on 0866g and 0862b tonight). Cause: `test_lifting_pose_clash_kb.py::test_the_fixed_hook_hangs_free` (221 s and 100 s)
-and `test_track_sets_break.py` had no recorded time, so the piece was planned at 6.6 minutes; their times are recorded now. 3: green (run 51699233925).
+and `test_track_sets_break.py` had no recorded time, so the piece was planned at 6.6 minutes; their times are recorded now. 3: green (run 51699233925). **Sent back by the train on 25 Dec** (0877a had cut
+`test_tour_clash.py` into eight files): `main` merged, the rule for the two long drives now sits in the shared `check_set`; full run 51851729604 green after two pieces were run again: a chips render
+stopped at its 300 s (85 s on the web machine), and piece 43 stopped at 15 minutes, 89 % done, no test failed.
 **Model:** Opus · Medium was right. No subagents; the second AI's review follows after the merge.
 

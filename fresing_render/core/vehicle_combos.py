@@ -473,7 +473,7 @@ def _sprung(want: np.ndarray, fps: float, state=None) -> tuple:
 
 # ------------------------------------------------------------------------------------------- the joints of its steering
 
-def steering(unit, sp: dict) -> tuple:
+def steering(unit, sp: dict, most: float | None = None) -> tuple:
     """((n,) the rig's ``steer``, (n,) its crab angle) out of how a unit's axles stand (``Unit.stands``)."""
     st = unit.stands
     n = len(st)
@@ -486,7 +486,7 @@ def steering(unit, sp: dict) -> tuple:
         bend = slope * np.cos(crab)
     else:
         bend, crab = t @ X / (X @ X), np.zeros(n)
-    most = V.largest_steer(sp)
+    most = V.largest_steer(sp) if most is None else most         # (0.1 s for eight axles: who asks at every picture gives it)
     return np.clip(np.arctan(bend * V.steer_base(sp)), -most, most), crab
 
 

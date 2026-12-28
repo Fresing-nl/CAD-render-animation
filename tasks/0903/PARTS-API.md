@@ -85,7 +85,7 @@ MODULE = Cab("note_cab", "Cab of the note", make, asks=("doors",), seam=lambda v
 | `room` | metres a part may reach behind the surface and out of it. **Rooms of two slots never overlap**, so two parts never stand in one place |
 | `bow`, `lean` | the surface: metres out by the way across, and by the way up (a round nose is `bow=((-1.2, -.3), (0, 0), (1.2, -.3))`) |
 | `form` | the name of its opening, for lamps made for one opening only |
-| `inside` | cut into which slot: `"bumper"` or `"hatch"` |
+| `inside` | cut into which slot: `"bumper"`, `"hatch"`, or `"arches"` for a marker lamp in the edge |
 | `tags` | what parts ask for with `fits`: `truck` / `van`, `old` / `now` / `new`, `site`, `round_nose` … Add your own when a part needs it |
 | `standard` | a part of the shelf stands there from the start; then the type does not draw that place (`drawn=()`) |
 | `bare` | may be left away: the page also offers "None" (a visor, deflectors). Never lamps |
@@ -162,7 +162,7 @@ A part draws from the slot's zero: x forward, y left, z up. **Of a pair it draws
 | `forms` | lamps: the openings they are made for. `()` = drawn to any outline they are given |
 | `openings` | its own openings for other slots, below |
 | `mounts` | where other things go on it, below |
-| `takes` | what it takes beside its slot: a slot (`"intake"`: a one-piece front), a mount (`"roof_rear"`), a place at a van's rear (`"step"`, `"tow"`, `"low"`, `"lamps"`) |
+| `takes` | what it takes beside its slot: a slot (`"intake"`: a one-piece front), a mount (`"roof_rear"`), a place at a van's rear (`"step"`, `"tow"`, `"low"`, `"lamps"`). Taking a slot does not take what is cut into it: name those too. **Taking `headlamps`, `taillamps` or a rear bumper: draw their lamps and say `gives=("headlamps",)`**, else it is refused |
 | `ahead` | metres the vehicle gets longer with it, at the front or at the rear. The legal length counts it |
 | `beside`, `above` | metres it stands out at each side; its top above the slot's zero when that may be the vehicle's highest point |
 | `couplings` | `{"ball": (x, y, z)}` from its zero |
@@ -181,7 +181,7 @@ A part draws from the slot's zero: x forward, y left, z up. **Of a pair it draws
 1. The opening belongs to what it is cut into: `headlamps` has `inside="bumper"` (or `"hatch"`).
 2. **A bumper that says nothing about a slot keeps the type's opening there:** same place, same outline. It gets it in `v.holes` and leaves it free. The type's own lamps stay, and so does another lamp that was chosen.
 3. **A bumper with another opening says it: `Opening(at, outline, fill, form)`** and always brings its own lamps, `fill` = the id of a part. "Standard" then means that part. The type's own lamps do not fit there any more and are not drawn.
-4. **A closed opening: `None`.** Nothing stands there. Headlamps and rear lamps can never be closed (UN R48).
+4. **A closed opening: `None`.** Nothing stands there. Headlamps and rear lamps can never be closed (UN R48): such a part is refused, with a sentence.
 5. **Refused, each with one sentence:** lamps whose `forms` do not have the opening's `form` ("Round lamps: made for another shape of opening than the one in this bumper"), lamps for a closed opening ("… has no opening for fog lamps"), an outline larger or smaller than `wide` / `high`, two parts in one place through `takes`, a thing on a mount that is taken or gone. On the page such a choice is grey and shows the sentence. When the bumper is chosen last, the lamps give way: back to "Standard", and that is said.
 
 ## What it moves with

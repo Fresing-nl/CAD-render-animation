@@ -79,7 +79,9 @@ def _write_blend(scene, objs, note: dict, where: str) -> None:
     from . import review_try
     path = core.blend_path(note, where)
     with review_try.taken_out():                # task 0835h: written later than Copy – a value tried since stays here
-        bpy.data.libraries.write(path, {scene}, path_remap="ABSOLUTE", compress=False)
+        # (task 0881d: the own Blender materials are kept by name only – named here, or the file leaves them out)
+        mats = {bpy.data.materials.get(pm.blend_mat) for pm in scene.fresing.project_materials if pm.blend_mat}
+        bpy.data.libraries.write(path, {scene} | (mats - {None}), path_remap="ABSOLUTE", compress=False)
     note = {k: v for k, v in note.items() if k != "pending"}
     note["uids"] = [copy._uid(o) for o in objs]
     core.write_note(note, where)

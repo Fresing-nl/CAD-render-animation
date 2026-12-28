@@ -39,7 +39,7 @@ def curtain(v):
     TW.rear_doors(s, L, 2.55, 0, H, bars=2, frame="alu", head=.10 if boards else .14, mat="alu" if boards else "body")
     _lamps(s, v)
     if not boards:
-        s.tape(.2, L - .2, -.055, 1.2775, (L + .011, 1.25, -.055))
+        s.tape(.2, L - .2, -.055, 1.2775, (L + .011, 1.25, -.055, H - .06), H - .16)
         TW.buffers(s, L, 2.55, -.14, .26)
     return s.ready(_far(v, 1.275))
 
@@ -71,7 +71,7 @@ def box(v):
     else:
         TW.rear_doors(s, L, w, 0, H, frame="alu", head=.12, hinges=5)
         s.zone = 0
-        s.tape(.2, L - .2, .02, w / 2 - .0015, (L + .011, 1.25, -.055))
+        s.tape(.2, L - .2, .02, w / 2 - .0015, (L + .011, 1.25, -.055, H - .06), H - .20)
     _lamps(s, v, 1.10, .16 if style != "ribbed" else .06, .06)
     TW.buffers(s, L, w, -.14, .26)
     return s.ready(_far(v, w / 2))
@@ -90,7 +90,8 @@ def cooled(v):
     deep, wide, z = _cooler(v)
     TW.cooler(s, 0, z, wide, _MOST[v.cooler], v.cooler, v.ahead)
     _lamps(s, v, 1.12, .08, .08)
-    s.tape(.2, L - .2, .32, w / 2 - .0015, (L + .011, 1.27, -.10))
+    round_it = v.cooler == "tall"        # (the corners of 0883k; the town one keeps its line)
+    s.tape(.2, L - .2, .32, w / 2 - .0015, (L + .011, 1.27, -.10, H - .06) if round_it else (L + .011, 1.27, -.10), H - .20 if round_it else None)
     TW.buffers(s, L, w, -.19, .24)
     return s.ready([*_far(v, w / 2), (-deep, 0, wide / 2, *z)])
 

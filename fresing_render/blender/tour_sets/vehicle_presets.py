@@ -19,7 +19,7 @@ TRUCK_ANIM = "Truck from a preset"
 CRAB = 6.0                        # degrees
 
 
-@tour_set("vehicle_presets", "Vehicle presets, a crane on the road", "test_truck.step", added="next", order=269)
+@tour_set("vehicle_presets", "Vehicle presets, a crane on the road", "test_truck.step", added="0.2.682", order=269)
 def build_vehicle_presets(b: Build):
     import bpy
 
@@ -87,12 +87,12 @@ stop("vehicle_preset", MOTION, "vehicle_presets", "A truck set up by a preset",
      "The test truck on its wheels with one click: Use a preset in 4 Motion > Vehicles on their wheels, then 'Test truck'. The app "
      "found its parts by their names and sizes. It rolls, steers and goes over its springs' travel as one set up by hand; Save as "
      "preset… keeps a set-up of your own.",
-     where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="next", models=("truck",),
+     where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="0.2.682", models=("truck",),
      check=lambda scene: check_vehicle(scene, "Preset truck"), auto="clip", order=677)
 
 stop("crane_road", MOTION, "vehicle_presets", "A crane ready for the road",
      "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: "
      "every axle steers, and it crabs – all wheels stand 6° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
      "goes slantwise without turning. Back to start puts it back.",
-     where=places.where("FRESING_PT_lifting_equipment"), since="next", shot="@crane_road", models=("crane",),
+     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", shot="@crane_road", models=("crane",),
      check=check_crane, order=679)

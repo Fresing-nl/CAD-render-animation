@@ -51,7 +51,10 @@ class FRESING_PT_floaters(_Panel, bpy.types.Panel):
         if 0 <= fl.index < n:
             self._thing(layout, context, scene, fl.items[fl.index])
         gap(layout)
-        layout.prop(fl, "wet", text="Foam and wet band")
+        col = layout.column(align=True)
+        col.prop(fl, "wet", text="Foam and wet band")
+        col.prop(scene.fresing, "float_bump")
+        col.prop(scene.fresing, "float_ship_waves")
         self._state(layout, context, scene, n)
 
     def _thing(self, layout, context, scene, it):

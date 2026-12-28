@@ -25,6 +25,15 @@ hesitation, is the way it moves in the film.
 The keys stand at the bottom of the view, and light up while you press them. A tracked machine and a crane with crab steering
 have more keys: they are shown there too. With a [game controller](#drive-controller) you steer and brake by feel.
 
+<a id="drive-live-wheels"></a>
+**A vehicle on its wheels** ([Set up a vehicle…](#vehicles-on-wheels)) moves as it will in the film, while you drive: every wheel rolls and
+follows the ground, the front wheels and the steering wheel turn, the body leans in a bend and dips when you brake. A crane with
+crab steering turns all its axles. Steer while it stands and the wheels turn over; the film shows that too.
+
+- After **Esc** the wheels stand as before the drive.
+- A machine on [track sets](#track-sets): its tracks run. How its sets tilt over a bump shows after **Build & play**.
+- Tyres that [squash](#vehicle-tyres) are drawn round until then.
+
 **The boom, the forks, a door while it drives.** A machine with [lead motions](#lead-motions) shows them with a number. Press
 the number, then hold **R** (up) or **F** (down). The film moves it at the same moments. Only lead motions whose joints are
 all on this machine are there, at most nine. Two at the same time do not go: drive that stretch, or add a Lead motion step.

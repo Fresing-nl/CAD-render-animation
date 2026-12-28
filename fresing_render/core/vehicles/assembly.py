@@ -13,11 +13,10 @@ import numpy as np
 from ..lamps import Lamp
 from . import bake
 from .far import LIMIT
-from .kit import rbox
-from .modular import on, placed_lamps, placed_logo, renamed
+from .kit import Door, rbox
+from .modular import Posed, Turned, hung, inner_name, inner_on, on, placed_lamps, placed_logo, renamed, stood_lamps
 
 
-WHEELS = ("wheel", "wheels")                            # ("wheels" = the small twin ones of a heavy trailer)
 LAMPS = 64                                              # triangles of the far shape for its lamps
 
 
@@ -40,6 +39,7 @@ class Row:
     turn: tuple
     rest_at: tuple
     first: int = 0
+    rot: tuple = ()                                     # a turn, row by row, before it is moved to ``at`` (a boom's section: ``modular.Posed``, a wheel pair that steers: ``Turned``)
 
 
 @dataclass
@@ -56,41 +56,93 @@ def _lamps_of(data) -> list:
 
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
-    shapes, rows, lamps, seen, doors, pivots, steer, logo, placed = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], []
+    shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
     for p in pieces:
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
             p = replace(p, mirrored=True, turn=(p.turn[0], -p.turn[1]))
             s, own = _shape(shapes, p, budget, far_budget, folder, split)
         placed.append((p, s))
+        if isinstance(p, Posed):                                       # on something that moves: a boom, a mast, a turning upper part
+            steer = _posed(p, s, own, split, rows, lamps, seen, pivots, doors) or steer
+            continue
         m = s.data["meta"]
         here = placed_lamps(own, p)
         new = renamed(seen, [q.name for q in here])
         seen |= set(new.values())
         here = [replace(q, name=new[q.name]) for q in here]
+        every += here
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
-        doors.update({k: {**d, "pivot": list(on(p, d["pivot"]))} for k, d in m["doors"].items()})
+        places += [[*_moved(q, p), s.key, list(p.at)] for q in m.get("places", ())]
+        if isinstance(p, Turned):                                      # a wheel pair that steers: its parts are called after its node
+            doors.update({inner_name(p, k): {**d, "pivot": list(on(p, d["pivot"])), "on": inner_on(p, k, d.get("on", ""))} for k, d in m["doors"].items()})
+        else:
+            doors.update({p.prefix + k + p.tag: asdict(hung(p, Door(**d), m["doors"])) for k, d in m["doors"].items()})
+        if p.hinge is not None:
+            doors[p.node] = asdict(p.hinge)
+        if p.on:
+            along[p.node] = p.on
         steer = steer or ([list(on(p, m["steer"][0])), list(on(p, m["steer"][1], False))] if m["steer"] else ())
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
-            node = p.node if part in ("", "body") else part
+            node = p.node if part in ("", "body") else inner_name(p, part) if isinstance(p, Turned) else p.prefix + part + p.tag
             node = node if split else "body"
             if node == "body":
                 at = p.at
-            else:                                                      # a wheel turns about its middle, a door about its hinge
+            else:                                                      # a wheel turns about its middle, a door and a body of its own about their hinge
                 mid = p.at if part in ("", "body") else on(p, m["pivots"][part])
-                hinge = pivots.setdefault(node, list(mid))             # several pieces that move as one have the first one's
+                first = p.hinge.pivot if part in ("", "body") and p.hinge is not None else mid
+                hinge = pivots.setdefault(node, list(first))           # several pieces that move as one have the first one's
                 at = tuple(a - b for a, b in zip(mid, hinge))
             mine = here
             if split:                                                  # the lamps a part carries, from its own hinge
                 names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
                 mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) if node != "body" else q for q, o in zip(here, own) if o.name in names]
             row = rows.setdefault(node, [])
-            row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, []))))
+            row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, [])), () if split else getattr(p, "rot", ())))
             lamps[node] += mine
-    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo})
+    if any(p.kind == "part" for p in pieces):                          # a lamp and the nose around it are different shapes now
+        far_out = {q.name: q.ahead for q in bake.clear_of(every, _nose(placed))}
+        lamps = {n: [replace(q, ahead=far_out[q.name]) for q in some] for n, some in lamps.items()}
+    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places, **({"on": along} if along else {})})
     if not split:
-        out.far = _far(placed, axles, lamps["body"])
+        out.far = _far(placed, axles, lamps["body"], far_budget.get("most", LIMIT))
     return out
+
+
+def _nose(placed) -> np.ndarray:
+    """The points of the cab or van and its parts, where they stand on the vehicle."""
+    out = []
+    for p, s in placed:
+        if p.kind in ("cab", "part"):
+            for k, d in s.data.items():
+                if k.partition(":")[0] == "near":
+                    V = d["V"] + np.asarray(s.data["meta"]["pivots"].get(k.partition(":")[2], (0.0, 0.0, 0.0)))
+                    out.append(V * [*p.turn, 1] + p.at)
+    return np.concatenate(out)
+
+
+def _posed(p, s, own, split, rows, lamps, seen, pivots, doors):
+    """A ``modular.Posed`` piece in the lists of ``put_together``: in parts it hangs on its node, from the node's hinge. -> its steering wheel."""
+    m, here = s.data["meta"], stood_lamps(own, p)
+    new = renamed(seen, [q.name for q in here])
+    seen |= set(new.values())
+    here = [replace(q, name=new[q.name]) for q in here]
+    doors.update({k: {**d, "pivot": list(p.point(d["pivot"])), "on": d.get("on") or p.node} for k, d in m["doors"].items()})
+    for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
+        inner = part not in ("", "body")
+        node = (part if inner else p.node) if split else "body"
+        at, mine = tuple(p.at), here
+        if node != "body":
+            pivots[node] = list(p.point(m["pivots"][part])) if inner else list(p.pivot)
+            at = (0.0, 0.0, 0.0) if inner else tuple(a - b for a, b in zip(p.at, p.pivot))
+            if inner:                                                  # (it goes along with what carries it)
+                doors.setdefault(node, {"pivot": pivots[node], "how": "z", "far": 0.0, "on": p.node})
+        if split:
+            names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
+            mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) for q, o in zip(here, own) if o.name in names]
+        rows.setdefault(node, []).append(Row(s.key, part, at, tuple(p.turn), tuple(p.rest_at), len(lamps.setdefault(node, [])), tuple(p.rot)))
+        lamps[node] += mine
+    return [list(p.point(m["steer"][0])), list(p.point(m["steer"][1], False))] if m["steer"] else ()
 
 
 def _shape(shapes, p, budget, far_budget, folder, split):
@@ -98,6 +150,13 @@ def _shape(shapes, p, budget, far_budget, folder, split):
     if s is None:
         s = shapes[p.key] = Shape(p.key, p.kind, p.module.label, bake.cached_piece(p, budget, 0 if split else far_budget.get(p.kind, 0), folder, split))
     return s, _lamps_of(s.data)
+
+
+def _moved(place, p) -> list:
+    """A place for letters (``lettering.free``) where the piece stands."""
+    k = 1 if place[0] == "rear" else 0
+    ends = sorted(a * p.turn[k] + p.at[k] for a in place[1:3])
+    return [place[0], *(round(float(v), 4) for v in (*ends, place[3] + p.at[2], place[4] + p.at[2], place[5] + p.at[0] if k else 0.0))]
 
 
 def lamps_in(shape: Shape, part: str) -> list:
@@ -118,20 +177,26 @@ def _groups(axles) -> list:
     return out
 
 
-def _far(placed, axles, lamps) -> dict:
-    """The far shapes of the pieces in one mesh of at most 300 triangles: cab, body and wheels first, then the largest things."""
+def _far(placed, axles, lamps, most: int = LIMIT) -> dict:
+    """The far shapes of the pieces in one mesh of at most 300 triangles (``most``: a transporter of 100 lines has a few boxes a line): cab, body and
+    wheels first, then the largest things."""
+    axles = [a for a in axles if any(p.kind.startswith("wheel") and p.node in a.wheels.values() for p, _s in placed)]       # (a train's are in its bogies' shapes, a transporter's in its pairs')
     P, N, U, slot, keys = [], [], [], [], []
     lamp_V, lamp_T, own, names = bake.far_lamps(lamps, lambda p: .05 + p.ahead if p.ahead else .06, LAMPS)
-    room = LIMIT - len(lamp_T)
+    room = most - len(lamp_T)
 
     def take(p, s, V=None, n=None):
         nonlocal room
         f = s.data["far"]
         V, n = f["V"] if V is None else V, f["N"] if n is None else n
+        if isinstance(p, Posed):
+            V, n = (a * [*p.turn, 1] @ np.array(p.rot).reshape(3, 3).T * [*p.turn, 1] for a in (V, n))      # (the sides are swapped below)
         room -= len(V) // 3
         if s.key not in keys:
             keys.append(s.key)
-        v, w, t = V * [*p.turn, 1] + p.at, n * [*p.turn, 1], f["uv"]
+        c, z = np.cos(getattr(p, "spin", 0.0)), np.sin(getattr(p, "spin", 0.0))
+        R = np.array([[c, z, 0], [-z, c, 0], [0, 0, 1]])
+        v, w, t = V * [*p.turn, 1] @ R + p.at, n * [*p.turn, 1] @ R, f["uv"]
         if p.turn[0] * p.turn[1] < 0:
             v, w, t = (a.reshape(-1, 3, a.shape[1])[:, ::-1].reshape(-1, a.shape[1]) for a in (v, w, t))
         P.append(v), N.append(w), U.append(t)
@@ -145,13 +210,13 @@ def _far(placed, axles, lamps) -> dict:
     for p, s in have:
         if p.kind in ("cab", "body"):
             take(p, s)
-        elif p.kind in WHEELS and p.node in lead:
+        elif p.kind.startswith("wheel") and p.node in lead:
             take(p, s)
-        elif p.kind not in WHEELS:
+        elif not p.kind.startswith("wheel"):
             rest.append((p, s))
     for block in blocks:
         lo, hi = min(a.x - a.r for a in block), max(a.x + a.r for a in block)
-        p, s = next((p, s) for p, s in have if p.kind in WHEELS and p.node == block[0].wheels["L"])
+        p, s = next((p, s) for p, s in have if p.kind.startswith("wheel") and p.node == block[0].wheels["L"])
         black = np.array([s.data["far"]["uv"].min(0)])                 # (a dark corner of the tyre's picture)
         for sign in (1, -1):
             q = rbox("w", "rubber", (hi - lo, block[0].w, 2 * block[0].r), ((lo + hi) / 2, sign * block[0].y, block[0].r), 0, 0)

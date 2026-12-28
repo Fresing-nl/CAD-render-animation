@@ -58,8 +58,14 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # the Learning hub's PC-check line in four). 6 gave ~95 jobs; the owner asked for at least ~125.
 # Task 0848 (23 Dec 2026): 6.5 – at 5 a full run had grown to ~190 jobs, more than three runs at once can hold
 # (ci_precheck.layout_too_big); ~163 now, and the longest single piece, which sets the run's length, is the same.
-TARGET_MIN = 6.5
-WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
+# Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
+# Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
+TARGET_MIN = 8.0
+PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the real app: each is stopped after 10 minutes, and one planned at 7.6 was (task 0915)
+# The Windows pieces' target (None: TARGET_MIN). Task 0656a (28 Dec 2026): 7.6 – they wait for the build too, so at 8 they set
+# the run's planned length to exactly the 10 min of tests/test_ci_tools.py and every task with a new check broke it; 9.6 now,
+# one job more.
+WIN_TARGET_MIN = 7.6
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
 XDIST_WORKERS = 4
@@ -108,8 +114,8 @@ REAL_DEFAULT = 90.0                # s: a real-app test not recorded yet
 PRECHECK = 0.8                     # every job waits for the precheck
 BUILD = 1.3                        # the Windows jobs wait for the zip's build (they prepare meanwhile)
 WIN_UPDATE = 1.6                   # Windows u: old build installed, Update now, helper, restart
-WIN_INSTALL = 4.6                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
-                                   # self-test 2.1, uninstall 0.2
+WIN_INSTALL = 5.7                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
+                                   # self-test 2.1, render server 1.1 (task 0878a), uninstall 0.2
 DEMO_MAKE = 1.5                    # the demo project made before its files (tests/demo_made.py)
 TIMEOUT_MIN = 15                   # a job's timeout (40 before 0583a, 20 before 0583d): a stuck job fails within this; a
                                    # piece planned longer gets
@@ -377,7 +383,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     keys = [k for k in ci_real_app.TESTS if k not in PCC_KEYS and (real_keys is None or k in real_keys)]
     real = [(k, float(ra.get(k, REAL_DEFAULT)) / 60) for k in keys]
     pieces: list[tuple[str, float, dict]] = []
-    cap_line = max(0.5, target - SETUP["real"] - PCC_START)
+    cap_line = max(0.5, min(target, PCC_TARGET_MIN) - SETUP["real"] - PCC_START)
 
     def cut(kind: str, own: list[str], order: list[str], fixed: float = 0.0):
         work = [(i, float(pcc_lin.get(i, LINE_DEFAULT)) / 60) for i in own]

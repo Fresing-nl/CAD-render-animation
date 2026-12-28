@@ -17,12 +17,15 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | 3d print, 3d printer, 3d printed, print the machine, printed model, scale model, maquette, slicer, Bambu, Bambu Studio, 3mf, filament, resin | #print-model |
 | gap test, which gap, gap of my printer, clearance, tolerance for printing, play in the joint | #print-gap |
+| my own parts, own library, standard parts of our company, reuse a part, favourite part | #parts-own |
+| step export, export step, stp, part to Inventor, part to Fusion, solid for a supplier | #parts-step |
 | hinge in the print, pin, M2 screw, printed joint | #print-joints |
 | too thin to print, wall thickness, glue the pieces | #print-pieces |
 | name plate, logo on the plate, ground plate | #print-base |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
+| render without the check, render anyway, clashes in my video, collision in the film, check before the render | #clash-before-render |
 | good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
 | cut between cameras, camera cuts, change camera in the film, several cameras in one film, close shot in the film | #shots-in-film |
 | way back, there and back, backwards, reverse the film, go back, return movement, close again, undo the movement | #there-and-back |
@@ -32,6 +35,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces, #looks-words |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
+| offshore crane, deck crane, pedestal crane, crane on a ship, crane on a vessel, crane moves with the ship, the ship's own crane | #deck-cranes |
+| no-go area, no-go sector, slew limit, slewing range, boom over the house, forbidden sector | #deck-crane-areas |
+| winch speed, rope speed, off-lead, side-lead, sidelead, wave height chart, Hs chart, sea state chart, significant wave height | #deck-crane-winch |
+| heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
+| two cranes of one ship lift together | #multi-crane-sea |
+| A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
@@ -49,7 +58,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
 | moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part | #moving-water |
-| shed, store, office, warehouse, buildings, yard, parking, apron, levelling, move a building, place a building | #outdoor-buildings |
+| shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
+| parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
+| parking slots, slots, bays on a deck, parking on my own model, car deck | #slots-here |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around, draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
@@ -61,13 +72,15 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | which way is plus, positive direction, plus is up, goes down instead of up, reverse direction, rides on, mounted on | #motion |
 | blender button, full blender, blender switch, switch to blender, back to fresing, pill | #blender-switch |
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
+| server, render farm, other computer, second pc, two graphics cards, several graphics cards, remote, network render, tailscale, vpn | #render-server |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
 | gangway, walk to work, motion compensation, motion compensated, stewart platform, tilting table, six cylinders, three cylinders | #platforms |
 | compensated, heave compensation, stays level, stays still on a ship | #platform-still |
+| swashplate, helicopter, rotor head, collective, cyclic, pitch link, blade pitch, tail rotor, wobble plate | #swashplate |
 | linkage, scissor, four bar, lever | #mechanisms |
-| closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
+| closed loop, closed chain, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
@@ -90,7 +103,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cut, section view, cross section, cutaway | #slice |
 | ruler, distance, measure distance, distance between two parts, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
+| quay on the page, ground on the page, hall on the page, people on the page, how long does a 3d page export take | #web3d-around |
+| wake on the page, ship trail on the 3d page, water behind the boat on the web page | #web3d-wake |
+| ship sails on the page, moving ship on the 3d page, view goes with the ship, follow the ship, floating things on the web page | #web3d-sail |
 | gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
+| real speed, ramp, accelerate, acceleration, motor speed, faster than real, data sheet speed | #real-speed |
 | slow, speed, quick, quicker, render time | #faster-renders |
 | solidworks, inventor, fusion 360, creo, catia | #inventor-export |
 | stp, step file, iges | #import |
@@ -100,10 +117,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
-| lesson sea cable, cable lesson, lesson cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
+| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
+| bump, bumps, hit, hits, push aside, pushed away, ship hits container, bow wave, wash, rocked, squeezed, float through each other | #float-hits |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
 | small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |
 | person, human, worker, mannequin, scale figure | #props |
@@ -123,6 +141,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
 | heave compensator, passive heave compensator, passive heave unit, gas spring, shock absorber on the hook, ship motion damper | #lifting-heave-unit |
+| lifting at sea with vessel motion, offshore lift, lift from a ship at sea, clearance on a moving ship | #lifting-at-sea |
 | e-mail, email, whatsapp, small video | #email-clip |
 | watermark, company logo | #watermark, #brand-kit |
 | hero shot, marketing picture, sales picture, catalogue picture | #brochure |
@@ -132,6 +151,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, make my own spreader, make my own spreader beam, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall, crane in the way of a door | #maker-cranes |
+| swinging load, load swings, pendulum, sway, hook sways, swaying hook, rope leans, swing out | #load-swings |
+| does the lifting plan count a swinging load, crane use while the load swings | #lifting-load-swings |
+| jib crane, pillar crane, column crane, slewing crane, wall crane, swing arm crane, gantry crane, portal crane, goliath crane, semi-gantry, semi-portal crane, crane on rails on the floor, crane in the yard, move a crane by dragging | #maker-jibs |
+| garage crane, light crane, workstation crane, monorail, chain hoist, crane in a garage, small workshop crane, low ceiling, crane under the roof, portable gantry, mobile gantry, crane on castors, crane on wheels | #maker-small-cranes |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
 | random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
@@ -189,10 +212,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
 | game controller, gamepad, joypad, joystick, xbox, stick, trigger, controller settings, dead zone, steering wheel, pedals, stick drift, turns by itself, the stick turns the car while I hold nothing | #drive-controller |
+| test track, drive ground, try a car, try the controller, play, driving game, parking, cones, figure of eight, start driving | #test-drive |
 | take, takes, second try, drive again, do it again, redo a stretch, re-drive | #drive-takes |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
+| ball joint, ball and socket, spherical joint, tow hook, universal joint, cardan, Hooke's joint, propeller shaft, screw, spindle, lead screw, nut, thread, pitch, jack, vice, cylindrical joint, quill, planar joint, slides on a table, pin in a slot, slotted link, latch | #ready-joints |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
 | sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
@@ -209,10 +234,26 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
+| drive into the water | #drive-into-sea |
+| how deep can the machine go | #drive-into-sea |
+| wet tracks | #drive-into-sea |
+| dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
+| wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| bury a cable, burial, trench, slot, cable into the ground, underground cable, lay cables on land, land cable, data cable, fibre, plough, cable guide | #ground-cables |
+| not all my steps show on the time line, make the time line higher, time line too low, time line is too small | #more-rows |
+| saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
+| the wheels seem to turn backwards in my film | #drive-blur |
 | lorry, articulated truck, hitch, tow, fifth wheel, king pin, drawbar | #trailers |
 | pick up a trailer, drop a trailer | #trailer-fetch |
 | rear steering, steer the back axles, crab | #trailer-steer |
 | reverse a truck, dock, loading bay, parking a trailer | #trailer-back-in |
 | swept path, turning space, does it fit round the corner, transport check | #trailer-room |
+| how much room does the transport need | #trailer-room |
 | how far can a joint go before it hits something | #joint-limits |
+| cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
+| soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
+| dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
+| spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
+| car, truck, lorry, van, trailer | #add-vehicles |
+| traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |

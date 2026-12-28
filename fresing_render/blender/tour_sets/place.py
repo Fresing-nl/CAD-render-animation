@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _ob, _place_setup, _shot, _studio, _update, stop, tour_set
 
 
-@tour_set("place", "Place and remove", "test_crane_a.step", added="0.2.219", changed="0.2.349", order=610)
+@tour_set("place", "Place and remove", "test_crane_a.step", added="0.2.219", changed="0.2.685", order=610)
 def build_place(b: Build):
     """The crane with the crane lesson's joints, cylinder and animation, placed 1 m along X and turned a quarter turn
     with 2 Structure > Place; its trolley removed with Remove… (the trolley's joint went with it)."""

@@ -3,7 +3,7 @@ step and puts it back at its end.
 
 The train is ``drive_trailer.Follower``, one step at a time; each trailer is shown as the driven thing is (the object itself, or drawn). ``Q`` / ``E`` (or
 the controller's sideways stick) steer the rear axles of a trailer that can be steered by hand, both together straighten them. Backed under a
-standing trailer's king pin it couples by itself; ``U`` lets the last trailer go. All of it goes into the take
+standing trailer's king pin it couples by itself; every wheel of a trailer turns and steers as it goes (``Behind``); ``U`` lets the last trailer go. All of it goes into the take
 (``Drive.extra["combo"]``, see ``vehicle_combos.py``)."""
 
 from __future__ import annotations
@@ -15,10 +15,13 @@ from mathutils import Matrix
 
 from ..core import drive_trailer as T
 from ..core import vehicle_combos as C
+from ..core import vehicle_live as L
 from ..core import vehicle_rig as V
 from ..core.drive_controls import Axis, ControlsMap
-from . import drive
+from . import animation, drive, joints
 from . import vehicle_combos as VC
+from . import vehicle_drive as VD
+from . import vehicle_live
 from . import vehicle_ride as RD
 from . import vehicle_rig as VR
 
@@ -49,6 +52,62 @@ class _Shown:
         self.basis = ob.matrix_basis.copy()
         self.parent = drive._parent_world(ob)
         self.home = np.linalg.inv(np.array(ob.matrix_world, float))
+
+
+class Behind(vehicle_live.Wheels):
+    """The wheels of a trailer that is pulled: what ``vehicle_live.Wheels`` shows, out of the train's sums instead of its own drive."""
+
+    def __init__(self, live, rig, home):
+        self.live, self.rig, self.sp = live, rig, VR.spec(rig)
+        self.home = np.asarray(home, float)                        # the trailer's frame where its thing stood
+        js = {k: j for k, j in VR.joints_of(live.scene, rig).items() if j.motion is not None}
+        self.js = {k: j for k, j in js.items() if not j.follows}
+        self.limit = {k: joints.limits(j) for k, j in self.js.items()}
+        self.was = {k: joints.get_value(j) for k, j in js.items()}
+        self.sign = {k: VR.roll_sign(j) if k.endswith(".roll") else 1.0 for k, j in js.items()}
+        self.plan = VD._plan(rig)
+        st = [(V.key(i, s, "roll"), V.radius(d)) for i, s, d in V.stations(self.sp) if V.key(i, s, "roll") in self.js]
+        self.roll = L.LiveRoll(self.plan, [k for k, _r in st], [r for _k, r in st])
+        self.first = np.array([self.was[k] * self.sign[k] for k, _r in st])
+        self.vals = {k: v for k, v in self.was.items() if not k.endswith(".roll")}
+        self.most = V.largest_steer(self.sp) if "steer" in self.was else 0.0
+        self.over, self.at = None, None                            # ``at`` = the moment its wheels were turned to; None: not yet
+        self.fps = float(animation.fps_of(animation.active(live.scene)) if animation.active(live.scene) is not None else 25)
+        self.x = {V.key(i, s): (float(V.centre(d)[0]), float(V.centre(d)[1])) for i, s, d in V.stations(self.sp)}
+
+    def to(self, t: float, frame, travel: dict, unit, stands, turn) -> None:
+        """At ``t`` s it stands at ``frame``, its wheels at the heights ``travel``, its axles as ``stands`` says, its turning front at ``turn``."""
+        for k, (x, y) in self.x.items():
+            if f"{k}.travel" in self.was:
+                self.vals[f"{k}.travel"] = float(travel[k][0]) if k in travel else _between(travel, self.x, x, y)
+        if "steer" in self.was:
+            steer, crab = C.steering(_Stands(unit.law, [stands]), self.sp, self.most) if stands is not None else ([0.0], [0.0])
+            self.vals["steer"] = float(steer[0])
+            if "crab" in self.was:
+                self.vals["crab"] = float(crab[0])
+        if turn is not None and "dolly" in self.was:
+            most = float((self.sp.get("dolly") or {}).get("most") or 2.0)
+            self.vals["dolly"] = float(np.clip(turn, -most, most))
+        if self.at is None:
+            self.roll.start(frame, self.vals)
+        else:                                                      # (as ``Wheels._step``: it adds up at the film's pictures)
+            gap = max(t - self.at, 1e-9)
+            self.roll.go(frame, self.vals, [min(max((k / self.fps - self.at) / gap, 0.0), 1.0)
+                                            for k in range(math.floor(self.at * self.fps + 1e-6) + 1, math.floor(t * self.fps + 1e-6) + 1)])
+        self.at = t
+
+
+class _Stands:
+    """What ``core/vehicle_combos.steering`` reads of a unit."""
+
+    def __init__(self, law, stands):
+        self.law, self.stands = law, stands
+
+
+def _between(travel: dict, at: dict, x: float, y: float) -> float:
+    """The height of a wheel that is not looked up on the ground: between the first and the last axle's on its side."""
+    side = sorted((at[k][0], float(v[0])) for k, v in travel.items() if (at[k][1] > 0.0) == (y > 0.0))
+    return float(np.interp(x, [q[0] for q in side], [q[1] for q in side])) if side else 0.0
 
 
 def towed(live):
@@ -90,6 +149,7 @@ class Towed:
                       and not VC._elsewhere(live.scene, ob, live.ob, on)]
         self._no_ground()
         self.history = [(0.0, self._state())]
+        self.marks: list = []                                      # (s, {pair: how far its wheels have turned}) of every picture
         ACTIVE[0] = self
 
     # ---- the train
@@ -118,7 +178,9 @@ class Towed:
                 sh.move = drive_live.Real(sh) if real else drive_live.StandIn(sh)
                 sh.rig, sh.limits = VC.rig_of(self.scene, c.trailer), RD.limits(VR.joints_of(self.scene, VC.rig_of(self.scene, c.trailer)))
                 sh.wheels = _few(C.wheels_of(VR.spec(sh.rig), sh.limits))
-                sh.inv = np.linalg.inv(np.array(VR.frame(sh.rig), float))
+                F = np.array(VR.frame(sh.rig), float)
+                sh.inv = np.linalg.inv(F)
+                sh.rolls = Behind(self.live, sh.rig, np.linalg.inv(sh.home) @ F)
                 self.shown[c.name] = sh
 
     @property
@@ -155,9 +217,14 @@ class Towed:
             self._catch(t)
         self.history.append((t, self._state()))
 
+    def _puller(self) -> np.ndarray:
+        """The frame of what drives, in the world: as it stands on its springs."""
+        W = self.live.wheels.place() if getattr(self.live, "wheels", None) is not None else None
+        return (self.live.G @ self.live.N if W is None else W) @ np.array(VR.frame(self.rig), float)
+
     def _pin(self) -> np.ndarray:
         """Where its coupling is in the world now."""
-        W = self.live.G @ self.live.N @ np.array(VR.frame(self.rig), float)
+        W = self._puller()
         return (W @ np.r_[np.array(VC.coupling(self.rig)["at"], float), 1.0])[:3]
 
     def _catch(self, t: float) -> None:
@@ -170,13 +237,24 @@ class Towed:
             was, self.near[ob.name] = self.near.get(ob.name, math.inf), d
             if d < C.CATCH and (d < 0.01 or d > was - 1e-5) and abs(a) < math.radians(80.0) and abs(p[2] - q[2]) < C.HIGH:      # as near as it comes
                 c = VC.pair_for(self.scene, self.live.ob, VC.ready(self.scene, ob).top)
-                self.rig = VC.rig_of(self.scene, self.live.ob)      # (a set-up moved the list)
+                self._found()                                      # (a set-up moved the lists)
                 self.pairs = [c]
                 self.names = [c.name]
                 self.events.append([round(t, 3), C.PICK, c.name])
                 self._train(self.live.rec.state, [a, 0.0])
                 self.said = f"{c.name} is coupled"
                 return
+
+    def _found(self) -> None:
+        """The vehicles and joints of what is driven looked up again: a trailer that was put on its wheels made the lists longer, and what was
+        read out of them before is dead."""
+        self.rig = VC.rig_of(self.scene, self.live.ob)
+        w = getattr(self.live, "wheels", None)
+        if w is not None:
+            w.again(self.scene, self.live.ob)
+        for sh in self.shown.values():
+            sh.rig = VC.rig_of(self.scene, sh.ob) or sh.rig
+            sh.rolls.again(self.scene, sh.ob)
 
     def _no_ground(self) -> None:
         """A trailer it can couple is no ground: it backs under it, not up onto it, and has it behind after that."""
@@ -207,8 +285,7 @@ class Towed:
     def show(self) -> None:
         if self.f is None:
             return
-        W, rig = self.live.G @ self.live.N, self.rig
-        A = W @ np.array(VR.frame(rig), float)
+        A, rig = self._puller(), self.rig
         ground = _Ground(self.live.ground, self.live.climb)
         B = type("Now", (), {"of": self.f.of, "units": self.f.units})
         for i, (c, q) in enumerate(zip(self.pairs, self.qs)):
@@ -220,13 +297,23 @@ class Towed:
             turn = np.array([self.f.places[front][2] - h[0]]) if front is not None else None
             r = C.ride(pin[None], at, h, sh.wheels, ground, 60.0, turn, VC._pivot(q, at), springs=False)
             A, rig = r.place[0], sh.rig
+            sh.rolls.to(self.live.t0 + self.live.rec.seconds, A, r.travel, self.f.units[body], self.f.stands[body], None if turn is None else turn[0])
+            sh.rolls.show(sh.move)
             world = A @ sh.inv
             sh.move.show(world @ sh.home, Matrix((np.linalg.inv(sh.parent) @ world).tolist()))
             sh.world = world
+        self.marks.append((self.live.rec.seconds, {c.name: self.shown[c.name].rolls.roll.mark() for c in self.pairs}))
 
     def back(self, t: float) -> None:
         while len(self.history) > 1 and self.history[-1][0] > t + 1e-6:
             self.history.pop()
+        while self.marks and self.marks[-1][0] > t + 1e-6:
+            self.marks.pop()
+        for name, sh in self.shown.items():                        # its wheels as they were turned then
+            m = self.marks[-1][1].get(name) if self.marks else None
+            sh.rolls.at = self.live.t0 + self.marks[-1][0] if m is not None else None
+            if m is not None:
+                sh.rolls.roll.back_to(m)
         f, names, self.steer, n, rows = self.history[-1][1]
         self.events = self.events[:n]
         self.rows = {k: v[:rows.get(k, 0)] for k, v in self.rows.items()}
@@ -243,6 +330,7 @@ class Towed:
     def _home(self, sh) -> None:
         sh.ob.matrix_basis = sh.basis
         sh.ob.update_tag(refresh={"OBJECT"})
+        sh.rolls.put_back()
 
     def words(self) -> list:
         """[(cap, what it does, pressed now)] for the screen."""
