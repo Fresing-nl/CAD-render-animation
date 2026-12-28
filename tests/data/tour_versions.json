@@ -251,6 +251,16 @@
    "changed": "0.2.656",
    "fp": "f43adf7277f3dfb2"
   },
+  "lifting_mixed": {
+   "added": "0.2.700",
+   "changed": "",
+   "fp": "cfa16eb1ff19531d"
+  },
+  "lifting_mixed_beam": {
+   "added": "0.2.700",
+   "changed": "",
+   "fp": "4ded28c84639b9c1"
+  },
   "lifting_two_hooks": {
    "added": "0.2.663",
    "changed": "",

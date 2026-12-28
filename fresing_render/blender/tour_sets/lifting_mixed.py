@@ -174,7 +174,7 @@ def _build(b: Build, beam: bool, camera: str, shot: str):
     _shot(b, shot)
 
 
-@tour_set("lifting_mixed", "Lifting plan, a padeye and a sling round a part", "test_mixed.step", added="next",
+@tour_set("lifting_mixed", "Lifting plan, a padeye and a sling round a part", "test_mixed.step", added="0.2.700",
           order=609.4)
 def build_lifting_mixed(b: Build):
     """Task 0656b: the spool on a quayside yard with a chain on its padeye and a web sling round its pipe, on the hook
@@ -194,12 +194,12 @@ stop("lifting_mixed", MOTION, "lifting_mixed", "Lifting: padeye and a sling",
      "hangs level. Hang on the hook hung it on the AT-40: the chain runs down to the padeye, the sling down to the pipe "
      "and once round it. Rigging lists a row for the sling and two C4 rows, one for the lift points and one for the "
      "slings round a part, none red.",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="next", check=_check_lifting_mixed, setup=None,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.700", check=_check_lifting_mixed, setup=None,
      models=ALL, order=813.3)
 
 
 @tour_set("lifting_mixed_beam", "Lifting plan, a padeye and a sling round a part from a spreader", "test_mixed.step",
-          added="next", order=609.5)
+          added="0.2.700", order=609.5)
 def build_lifting_mixed_beam(b: Build):
     """Task 0656b: the same spool under the SB-10: the chain from one padeye of the beam, the sling from the other."""
     _build(b, True, "Tour lifting mixed beam", "@lifting_mixed_beam")
@@ -215,5 +215,5 @@ stop("lifting_mixed_beam", MOTION, "lifting_mixed_beam", "Lifting: padeye, sling
      "under the beam's other padeye. Sling A, made 4 m long, runs round the pipe near one end; the chain runs to the "
      "padeye near the other, shortened so the spool hangs level under the beam. Rigging lists the sling, the lift "
      "point, the spreader and its top legs, none red.",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="next", check=_check_lifting_mixed_beam, setup=None,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.700", check=_check_lifting_mixed_beam, setup=None,
      models=ALL, order=813.4)

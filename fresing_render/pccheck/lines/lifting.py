@@ -469,7 +469,7 @@ def lifting_wrap_across(ctx):
     return msg
 
 
-@line("lifting.mixed", "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10", "next",
+@line("lifting.mixed", "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10", "0.2.700",
       what="Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without "
            "the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's "
            "spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the "

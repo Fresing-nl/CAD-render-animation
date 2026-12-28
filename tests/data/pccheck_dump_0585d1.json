@@ -505,7 +505,7 @@
   {
    "id": "lifting.mixed",
    "title": "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10",
-   "since": "next",
+   "since": "0.2.700",
    "modes": [
     "full"
    ],

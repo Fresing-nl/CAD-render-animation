@@ -1106,7 +1106,7 @@
     "test_mixed.step"
    ],
    "build": "build_lifting_mixed",
-   "added": "next",
+   "added": "0.2.700",
    "changed": ""
   },
   {
@@ -1116,7 +1116,7 @@
     "test_mixed.step"
    ],
    "build": "build_lifting_mixed_beam",
-   "added": "next",
+   "added": "0.2.700",
    "changed": ""
   },
   {
@@ -5123,7 +5123,7 @@
    "title": "Lifting: padeye and a sling",
    "see": "A pipe spool (Ø610 mm, 4.4 m, 1 t – invented) lies on two saddles; it has one padeye on one end and plain pipe on the other. In 8 Lifting plan > Rigging > Lifting gear… the card 'Padeye + sling round a part' started its set: a crane hook, a master link, a web sling ending in 'Round a part' and a 10 mm chain with a shackle ending in lift point 1. The padeye's hole was clicked, then the pipe, and Put on the load shortened the chain until the spool hangs level. Hang on the hook hung it on the AT-40: the chain runs down to the padeye, the sling down to the pipe and once round it. Rigging lists a row for the sling and two C4 rows, one for the lift points and one for the slings round a part, none red.",
    "where": "8 Lifting plan > Rigging > Lifting gear…",
-   "since": "next",
+   "since": "0.2.700",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -5144,7 +5144,7 @@
    "title": "Lifting: padeye, sling, beam",
    "see": "The same spool under the built-in spreader beam SB-10. The set was the card 'Beam + 2 slings round a part' with sling B taken off (select the sling and its end on the canvas, X) and a chain, a shackle and a lift point added under the beam's other padeye. Sling A, made 4 m long, runs round the pipe near one end; the chain runs to the padeye near the other, shortened so the spool hangs level under the beam. Rigging lists the sling, the lift point, the spreader and its top legs, none red.",
    "where": "8 Lifting plan > Rigging > Lifting gear…",
-   "since": "next",
+   "since": "0.2.700",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -11695,7 +11695,7 @@
   },
   "lifting_mixed": {
    "fp": "cfa16eb1ff19531d",
-   "added": "next",
+   "added": "0.2.700",
    "changed": "",
    "models": [
     "test_mixed.step"
@@ -11706,14 +11706,14 @@
    "stops": {
     "lifting_mixed": {
      "fp": "0d8a26602afd470e",
-     "since": "next",
+     "since": "0.2.700",
      "changed": ""
     }
    }
   },
   "lifting_mixed_beam": {
    "fp": "4ded28c84639b9c1",
-   "added": "next",
+   "added": "0.2.700",
    "changed": "",
    "models": [
     "test_mixed.step"
@@ -11724,7 +11724,7 @@
    "stops": {
     "lifting_mixed_beam": {
      "fp": "7a08d6f625a0baad",
-     "since": "next",
+     "since": "0.2.700",
      "changed": ""
     }
    }
