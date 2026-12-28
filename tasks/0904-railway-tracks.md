@@ -189,7 +189,7 @@ does not know the names: a plain name, one sentence and a picture for each, for 
 - **Changed in 0904b's `rails.py`:** it tells who follows the tracks (`FOLLOW`, `READY`), and gives its weathering per key.
 - **Not done:** no real photo was laid beside the pictures; he judges by eye. Many sizes are estimates, marked in the rows. The 3D web page says the line
   stays behind. No independent tester: the brief asked for none.
-- **Model:** Opus, High: right for the solver. **Runs:** RUNS.
+- **Model:** Opus, High: right for the solver. **Runs:** one full run, green at once (1a70e586e; 178 pieces, 51 min, GitHub was short of machines).
 
 # 0904f2 – Signals, platforms, buffer stops, fences
 
