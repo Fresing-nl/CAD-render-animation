@@ -125,8 +125,12 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 - The reason was only `main` moving on: conflicts in `drive.py`, `test_tour.py`, `colour_inventory.py`; no test was red. Both kinds of hooks for "is no ground" stay (`NOT_GROUND`, `MOVES`).
 - Two faults the merge would have hidden, each with a test that fails without the fix: a trailer looking for what is in its way stopped with an error at a transporter that stands with
   turned wheels; one that drives had an empty box, so a truck went through it and a load dragged onto its bed fell to the floor.
-- Checked here again: LOCAL4
-- Runs: RUN4
+- Checked here again: the task's own 78 tests, 0889a's 84 and the note's, 60 test files of vehicles, trailers, drives, ground, wading and lists, the real app 6 of 6, the tour stops of transporters
+  and trailers with their clash check. The Drive panel's new "In the sea" (0874) works on a transporter's drive and builds without a warning; its own look when wet was not judged, and the
+  deck line says "none found" until the bed is picked.
+- Runs: three `[full run]`s. 52319816548 went green on its second attempt (two jobs had hung in the checkout), but `main` had moved with a new conflict meanwhile (0.2.698), so the merge with 0.2.699 needed
+  its own: 52329616589, red in one real-app piece, `cameradoors`. Not chance: the test before it in that piece, `more_rows`, left its high time line in the settings, and
+  the picture menu then opened under the mouse. `more_rows` puts its setting back now (red before, green after, in that order). A third `[full run]`, 52337876405, was needed for it: green on its second attempt (three jobs had hung in GitHub's checkout, no test failed).
 
 **Open points**
 - Not tried: a graphics card; a transporter on a ship that moves with the waves; walls higher than the bed across the way (only steps up to about 1.1 m are seen and said).
