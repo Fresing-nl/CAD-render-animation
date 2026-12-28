@@ -159,7 +159,7 @@ def doing(run, track) -> Clock:
             m = rows & (t >= t0 - 1e-9)
             f = np.clip((t[m] - t0) * lifts / max(d, 1e-9), 0.0, 1.0)
             depth[m] = d * (1.0 - f) if kind == "up" else d * f
-            what[m], s[m] = kind, s_now
+            what[m], s[m] = kind if d > 0.05 else "drive", s_now        # (it breaks the ground as it drives on: no stop in the film)
             t0 += d / lifts
         wait.clear()
         return t0

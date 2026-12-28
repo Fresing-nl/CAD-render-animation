@@ -43,7 +43,7 @@ def test_the_bow_is_no_tighter_than_they_take_and_stays(turn):
             p = c.mark(m)
             assert np.linalg.norm(p[f1 + 1:] - p[-1], axis=1).max() < 1e-6, (c.name, m)
         if abs(turn) < 45:                                  # before the machine and over it neither (past that Build says it; the
-            assert c.tightest[0] > 0.9 * BEND, c.tightest   # top of this invented machine's guide bends them to 1.84 m as it goes down)
+            assert c.tightest[0] > 0.88 * BEND, c.tightest  # top of this invented machine's guide bends them to 1.8 m as it goes down)
             assert steps(c, 3.0)[0] < 0.75
     if abs(turn) < 45:
         assert min(g[0] for g in lay.gaps(5)) > -1e-3
@@ -95,3 +95,34 @@ def test_the_ends_lie_on_the_bottom_whatever_the_tool_does_then():
         assert np.abs(p[m < 6.0][:, 2] - (-2.0 + 0.5 * d)).max() < 0.01
         p = c.mark(0.02)
         assert np.linalg.norm(p[out + 12:] - p[-1], axis=1).max() < 1e-3
+
+
+def test_a_loose_end_hangs_down_and_never_into_the_ground():
+    x = np.arange(0.0, 40.0, 0.1)
+    made = cables(bend=BEND)
+    for c in made:
+        c.ahead = 12.0
+    lay = L.lay(poses(x), made, guide(), 0.0, 1.8, behind=5.0)
+    low = {}
+    for c in lay.cables:
+        end = c.mark(0.0)
+        assert c.lies[-1] >= c.length - 1e-6
+        assert c.tightest[0] > 0.8 * BEND, c.tightest        # (no tighter than the whole cable at the top of the guide)
+        assert np.linalg.norm(np.diff(end, axis=0), axis=1).max() < 0.45
+        top = next(k for k, words in c.where if words == "at the top of the guide")
+        out = c.middle_s[:, top] - (c.middle_s[:, -1] - (c.length - c.lies))       # metres of it before the guide
+        for f in range(1, len(x)):
+            p, m = c.at(f)
+            assert np.abs(np.linalg.norm(np.diff(p, axis=0), axis=1).sum() - c.length) < 0.03
+            before = (m < c.length - c.lies[f]) & (p[:, 0] > x[f] - 1.0)
+            assert p[before][:, 2].min(initial=1.0) > 0.2 * c.thickness
+        f = int(np.argmin(np.abs(out - 2.0)))
+        low[c.name] = float(end[f][2] - c.middle[f, top][2])
+        # a metre up it hangs under the wheel: down, not along the ground
+        up = np.flatnonzero((end[:, 2] > 1.0) & (end[:, 2] < 1.6) & (end[:, 0] > x + 5.0))
+        for f in up:
+            p, m = c.at(f)
+            q = p[np.searchsorted(m, 0.3)] - p[0]
+            assert q[2] > 0.8 * np.linalg.norm(q)
+        assert len(up)
+    assert low["Cable 3"] < low["Cable 2"] - 0.05, low       # the thin one hangs lower than the thick one

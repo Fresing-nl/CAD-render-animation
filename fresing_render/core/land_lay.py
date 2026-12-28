@@ -53,6 +53,8 @@ DOWN = 24                       # … down the guide
 FLARE = 0.2                     # the cables' places are this much further apart at the top of the guide than at its foot
 SETTLE = 24                     # … from a mouth beside its line to where the cable lies
 BOW = 40                        # … along the bow of a machine that turned on the spot
+SAG = 14                        # points between the last wheel and the guide, where a loose end hangs down …
+STIFF = 1200.0                  # … as a beam of its own weight: its stiffness by its weight a metre is this x its thickness² (m³)
 WIDER = 1.2                     # … that bow is this much wider than the tightest they take
 FLAT = 0.6                      # … and begins so many bend radii past where the slot ends: until there a stiff cable still comes up
 OPEN = 0.06                     # m: a mouth no deeper than this lays the cables on the open ground
@@ -1294,7 +1296,8 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     s_mouth, end = np.empty(F), np.empty((F, 3))
     tail = np.zeros((F, 0, 3))
     if settle.any() or bow:
-        back = 1.0 - np.linspace(0.0, 1.0, (BOW if bow else SETTLE) + 1)[1:]
+        n = BOW if bow else SETTLE                          # (without a bow the rest of its points lie at the end: close ones read as tight bends)
+        back = np.maximum(1.0 - np.arange(1, n + 1) / SETTLE, 0.0)
         tail = np.empty((F, len(back), 3))
     for v, line in enumerate(lines):
         g = np.flatnonzero(version == v)
@@ -1319,6 +1322,7 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     top_at = down.at(shift[:, None], left, up)[:, 0]
 
     counts = None
+    loose_n = SAG if c.ahead is not None else 0             # (only a cable with an end can hang loose there)
 
     def over_machine(T):
         E_m = np.einsum("fji,fj->fi", R3, top_at - t3)
@@ -1348,7 +1352,8 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
         rest = down.at(s, left, up)
         rest += _smooth(np.linspace(0.0, 1.0, DOWN))[:, None] * (end - rest[:, -1])[:, None]
         way = P._unit(down.at((cut + 1e-4)[:, None], left, up)[:, 0] - rest[:, 0])
-        pts = np.concatenate([span[:, :-1], run[:, :-1], a[:, None], _corner(a, d * flat, rest[:, 0], way, bm, CORNER), rest, tail], axis=1)
+        free = low[:, None] + (a - low)[:, None] * np.linspace(0.0, 1.0, loose_n + 2)[1:-1, None]
+        pts = np.concatenate([span[:, :-1], run[:, :-1], free, a[:, None], _corner(a, d * flat, rest[:, 0], way, bm, CORNER), rest, tail], axis=1)
         ms = np.concatenate([np.zeros((F, 1)), np.cumsum(np.linalg.norm(np.diff(pts, axis=1), axis=2), axis=1)], axis=1)
         return pts, ms, res, slope
 
@@ -1378,6 +1383,8 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     loose = back_m + size > length + 1e-9                   # its end has come up: it is drawn in towards the wheel
     if loose.any():
         g = np.flatnonzero(loose)
+        a = 1.1 * bend                                      # (no steeper up from the ground than a hanging line this wide at its foot)
+        least = min(max(least, rad[0] + a * math.acosh(1.0 + max(float(high.max()), 0.0) / a)), reach)
         tries = np.linspace(least, reach, 40)
         lam = under[g, None] + tries
         p, way = ahead.at(lam), -ahead.way(lam)
@@ -1440,7 +1447,10 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     for k in range(W):
         where += [(int(first[k]), f"on wheel {k + 1}")]
         where += [(int(first[k] + counts[k]), f"between wheel {k + 1} and {k + 2}" if k + 1 < W else f"after wheel {k + 1}")]
-    n0 = SPAN - 1 + res["points"].shape[1] - 1
+    n0 = SPAN - 1 + res["points"].shape[1] - 1 + loose_n
+    if loose_n:
+        _hangs(pts, ms, n0 - loose_n - 1, n0, size + back_m - length, c.thickness, bend)
+        _dangles(pts, ms, size + back_m - length, bend, read, r)
     where += [(n0, "at the top of the guide"), (n0 + CORNER + 1, "in the guide")]
     if tail.shape[1]:
         where += [(n0 + CORNER + 1 + DOWN, "just behind the guide")]
@@ -1463,6 +1473,56 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
         notes.append(f"{name} bends to a radius of {ut.m(got.tightest[0], 2)} {got.tightest[4]} (picture {got.tightest[1] + 1}): "
                      f"tighter than the {ut.m(bend, 2)} it can take.")
     return got
+
+
+def _hangs(pts, ms, off: int, top: int, end, thick: float, bend: float) -> None:
+    """Once a cable's end (``end`` (F,), metres along ``ms``) is off the last wheel (point ``off``) it hangs down from the guide's top (point ``top``):
+    a beam held there that carries itself. As long as before; ``pts`` is changed."""
+    g = np.flatnonzero((end > ms[:, off]) & (end < ms[:, top]))
+    if not len(g):
+        return
+    root, long = ms[g, top], (ms[g, top] - end[g])
+    kappa = 0.5 * long * long / (STIFF * thick * thick)     # its curve at the guide: no tighter than it takes
+    less = np.minimum(1.0, 1.0 / np.maximum(kappa * 1.1 * bend, 1e-9)) * _smooth((end[g] - ms[g, off]) / 0.5)
+    v = np.diff(pts[g, off:top + 1][:, ::-1], axis=1)       # from the guide out to the wheel
+    x = root[:, None] - 0.5 * (ms[g, off:top] + ms[g, off + 1:top + 1])[:, ::-1]
+    x = np.minimum(np.maximum(x, 0.0), long[:, None])
+    turn = (long[:, None] ** 3 - (long[:, None] - x) ** 3) / (6.0 * STIFF * thick * thick) * less[:, None]
+    flat = np.linalg.norm(v[..., :2], axis=-1)
+    size, was = np.hypot(flat, v[..., 2]), np.arctan2(v[..., 2], flat)
+    now = np.minimum(np.maximum(was - turn, -1.4), was)
+    e = v[..., :2] / np.maximum(flat, 1e-9)[..., None]
+    v = np.concatenate([e * (size * np.cos(now))[..., None], (size * np.sin(now))[..., None]], axis=-1)
+    pts[g, off:top] = (pts[g, top][:, None] + np.cumsum(v, axis=1))[:, ::-1]
+
+
+def _dangles(pts, ms, end, bend: float, read, r: float) -> None:
+    """A cable's end that has left the ground before the first wheel hangs straight down from it, as far as the ground lets it."""
+    top = SPAN - 1
+    g = np.flatnonzero((end > 0.0) & (end < ms[:, top]))
+    if not len(g):
+        return
+    v = np.diff(pts[g, :top + 1][:, ::-1], axis=1)          # from the wheel down to the end
+    x = ms[g, top][:, None] - 0.5 * (ms[g, :top] + ms[g, 1:top + 1])[:, ::-1]
+    flat = np.linalg.norm(v[..., :2], axis=-1)
+    size, was = np.hypot(flat, v[..., 2]), np.unwrap(np.arctan2(v[..., 2], flat), axis=1)
+    e = v[..., :2] / np.maximum(flat, 1e-9)[..., None]
+    turns = np.minimum(-1.5 - was, 0.0) * _smooth(x / (2.0 * bend))
+    seen = ms[g, :top + 1][:, ::-1] <= end[g][:, None]      # (points past its end)
+
+    def shape(share):
+        a = was + turns * share[:, None]
+        w = np.concatenate([e * (size * np.cos(a))[..., None], (size * np.sin(a))[..., None]], axis=-1)
+        return pts[g, top][:, None] + np.concatenate([np.zeros((len(g), 1, 3)), np.cumsum(w, axis=1)], axis=1)
+    lo, hi = np.zeros(len(g)), _smooth(end[g] / 1.5)
+    most = hi
+    for _ in range(14):
+        p = shape(hi)
+        ok = np.where(seen, np.inf, p[..., 2] - read(p[..., 0], p[..., 1]) - r).min(axis=1) > 0.0
+        lo = np.where(ok, hi, lo)
+        most = np.where(ok, most, hi)
+        hi = np.where(lo >= most - 1e-9, lo, 0.5 * (lo + most))
+    pts[g, :top + 1] = shape(lo)[:, ::-1]
 
 
 def _under(q, h, bend: float, still=()):

@@ -336,10 +336,10 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
         if out is not None:                                 # each cable ends where it lies at that picture: how long is it then?
             for c in cables:
                 c.ahead = None
-            long = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower())
+            long = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower(), runs_out=out)
             for c, q in zip(cables, long.cables):
                 c.ahead = max(float(q.lies[out] - q.lies[0] - q.middle_s[0, -1]), 0.1)
-        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower())
+        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=behind, draw_from=lay.draw_from.lower(), runs_out=out)
     except L.LayError as exc:
         raise L.LayError(_plain(str(exc), its)) from None
     laid.notes[:] = [_plain(n, its) for n in laid.notes]

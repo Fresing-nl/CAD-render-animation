@@ -27,6 +27,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
 
 from ..core import cable_run as C
 from ..core import drive as D
+from ..core import land_lay as LL
 from ..core import run_film as F
 from ..core import run_ground as G
 from ..core import units
@@ -585,28 +586,46 @@ def _soil_name(scene) -> str:
     return soil.KINDS.get(scene.fresing.soil.kind, "Dry sand")
 
 
+TURNS = math.radians(12.0)                                 # a turn on the spot by less than this is a corner the cables take as they are
 UP, OFF = "Tool up", "Drives off"                          # the stretches the run puts in by itself
 
 
+RISES = 0.15                                               # m the tool comes up per metre driven before a turn on the spot
+SINKS_IN = 0.065                                           # … and goes in per metre: the guide behind it stands on the slot's bottom all the way
+
+
+def _sinks(depth: float, room: float) -> float:
+    """m the tool goes in per metre driven, with ``room`` metres for it: standing still it would press the cables behind it down through the ground."""
+    return max(depth, 0.1) / min(max(depth, 0.1) / SINKS_IN, max(room, 1.0))
+
+
 def _after_turns(P, marks, secs, m: C.Machine) -> list:
-    """The sections with the tool left up after each turn on the spot until the cables' way out stands over the corner: else they would lie
-    in a loop beside it."""
+    """The sections with a turn on the spot as a crew does it: the tool comes up as the machine drives, far enough before the corner that the cables lie
+    open there in a bow no tighter than they take (``land_lay.bow_room``); it turns; the tool goes down again as it drives on."""
     out, at = list(secs), 0.0
     cut = [0, *marks, len(P) - 1]
     legs = [D.Curve(np.asarray(P, float)[a:b + 1]) for a, b in zip(cut[:-1], cut[1:])]
-    bend = max((c.bend for c in m.cables), default=0.0)
-    for k, (a, b) in enumerate(zip(legs[:-1], legs[1:])):
+    bend = max((c.bend + abs(c.side) for c in m.cables), default=0.0)
+    free = 0.0                                               # from here on the line is not yet a turn's
+    for a, b in zip(legs[:-1], legs[1:]):
         at += a.length
         turn = abs(float(D.wrap(float(b.heading(np.array([0.0]))[0]) - float(a.heading(np.array([a.length]))[0]))))
         here = [q for q in out if q.start <= at + 1e-6][-1]
-        if turn < math.radians(12.0) or here.depth <= 0.0 or not m.cables:
+        if turn < TURNS or here.depth <= 0.0 or not m.cables:
+            free = at
             continue
-        far = max(-m.tool.mouth_at(here.depth)[0], 0.0) + min(bend * math.tan(0.5 * min(turn, 2.6)), 3.0) + 0.3
-        far = min(far, 0.6 * b.length)
-        then = [q for q in out if q.start <= at + far][-1]
-        out = [q for q in out if q.start < at - 1e-6 or q.start > at + far]
-        out += [C.Section(at, UP, 0.0, here.speed), C.replace(then, start=at + far)]
+        lies = LL.bow_room(turn, max(-m.tool.mouth_at(0.0)[0], 0.0), LL.WIDER * bend) + LL.FLAT * bend + 0.5
+        rise = here.depth / RISES
+        room = 0.9 * (at - max(free, here.start if here.eases is None else 0.0))
+        less = min(room / (lies + rise), 1.0)                # (a short line: as far as it goes; Build says it when the bow gets too tight)
+        up, down = at - less * (lies + rise), at + 0.5
+        then = [q for q in out if q.start <= down][-1]
+        eases = _sinks(then.depth, 0.35 * b.length)
+        out = [q for q in out if q.start < up - 1e-6 or q.start > down]
+        out += [C.Section(up, UP, 0.0, here.speed, eases=here.depth / max(less * rise, 0.1)),
+                C.replace(then, start=down, eases=eases)]
         out.sort(key=lambda q: q.start)
+        free = down + then.depth / eases
     return out
 
 
@@ -656,9 +675,13 @@ def work_out(scene, q: dict, rows: list) -> Worked:
                 _p, x = _pit(s, m, first.depth, (0.0, 0.0), 0.0, True, soil)
                 need = x + 0.5 * float(s.pit_long) + slope + back + 1.0
                 w.ends = L - need - 2.0
-                if w.ends < max(first.start + 2.0, 5.0):
+                goes = first.depth / first.eases if first.eases else 0.0       # (after a turn it is still going down there)
+                if w.ends < max(first.start + goes + 2.0, 5.0):
                     raise C.RunError(f"The last section is too short for the pit: the machine needs {ut.m(need + 4.0)} of line behind where the "
                                      "digging starts there. Draw the line further, or take the pit off.")
+                if secs[0].depth > 0.0 and secs[0].eases is None and m.cables:
+                    end = min([q.start for q in secs[1:]] + [w.ends])
+                    secs[0] = C.replace(secs[0], eases=_sinks(secs[0].depth, 0.5 * end))
                 w.route = C.Route(P, [*secs, C.Section(w.ends, OFF, 0.0, first.speed)], tuple(marks), q["back"], q["own"])
                 w.opens = w.ends + need
             else:
@@ -817,12 +840,18 @@ def make_takes(scene, w: Worked, again: bool = False) -> None:
     if s.own_takes and len(s.takes):
         return
     got = F.takes_of(w.run)
-    ways = [(q.start, n.start) for q, n in zip(w.route.sections, w.route.sections[1:]) if q.name == UP]
-    for a, b in ways:                                         # the turn and the way with the tool up are one piece
-        one = next((t for t in got if t.view == "TOP" and t.s0 <= a <= t.s1), None)
-        if one is not None:
-            one.s1, one.seconds = min(b + 3.0, w.run.length), one.seconds + 3.0
-            got = [t for t in got if t is one or not one.s0 <= t.s0 < one.s1]
+    ways = [(q.start + (w.run.depth[int(np.searchsorted(w.run.s, q.start))] / q.eases if q.eases else 0.0), n.start)
+            for q, n in zip(w.route.sections, w.route.sections[1:]) if q.name == UP]
+    for a, b in ways:                                         # the tool comes out, the bow, the turn and the tool going in again are one piece
+        one = next((t for t in got if t.view == "TOP" and a <= 0.5 * (t.s0 + t.s1) <= b + 1.0), None)
+        if one is None:
+            continue
+        one.s0, one.s1 = max(a - 3.0, 0.0), min(b + 8.0, w.run.length)
+        one.seconds = F._seconds(w.run, one.s0, one.s1) + 1.0
+        got = [t for t in got if t is one or not one.s0 - 2.0 <= t.s0 < one.s1]
+        for t in got:
+            if t is not one and t.s0 < one.s0:
+                t.s1 = min(t.s1, one.s0)
     if w.pit is not None and w.inland == "END":               # the cables' ends run over the machine and out; then the open pit with it beyond
         L, e = w.run.length, w.ends
         front = max(float(p[0]) for o in w.machine.outlines for p in o.points)

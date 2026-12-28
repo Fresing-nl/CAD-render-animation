@@ -30,6 +30,7 @@ NOTE = "It looks at shapes. It is no calculation of forces, grip or strength."
 KINDS = {"In the water": "Wet sand", "Beach": "Dry sand", "Dune gap": "Dry sand", "Inland": "Clay"}      # and the soil each starts with
 TOUCH = 0.002                   # m: less than this in the wall is touching it
 SLOPE = 0.10                    # the tool changes its depth by this much per metre driven
+BREAKS = 0.03                   # m: … and in or out of the ground while it drives begins or ends with this much
 MOST = 16000                    # places a line is worked out at (at least 5 cm, at most 25 cm apart)
 UNDUG = 0.25                    # m: a part this much deeper than the slot was dug is said
 OPEN_PLAY = 0.25                # m: a cable on open ground rounds a kink of its line by this much
@@ -448,13 +449,15 @@ def problems(machine: Machine, depth: float, backwards: bool = False) -> list:
 @dataclass
 class Section:
     """From ``start`` (m along the line) to the next section. ``speed`` in m/s (None: as fast as the tracks run); ``gives`` = m the slot's
-    walls give way here (0: not at all)."""
+    walls give way here (0: not at all). ``eases`` = m the tool goes up or down per metre driven where the section begins, into the ground and out of
+    it too (None: ``SLOPE``, and in or out standing still)."""
     start: float = 0.0
     name: str = "Beach"
     depth: float = 0.0
     speed: float | None = None
     soil: str | None = None                 # one of ``soil.SOILS`` (None: what goes with the name, else dry sand)
     gives: float = 0.0
+    eases: float | None = None
 
     def __post_init__(self):
         self.start = _num(self.start, "A section starts at a number of metres, 0 or more.", 0.0)
@@ -462,6 +465,8 @@ class Section:
         self.gives = _num(self.gives, "How far the slot's walls give way is a number, 0 or more.", 0.0)
         if self.speed is not None:
             self.speed = _num(self.speed, f"The speed in the section {self.name} is a number above 0.", above=0.0)
+        if self.eases is not None:
+            self.eases = _num(self.eases, "How quickly the tool goes up and down as it drives is a number above 0.", above=0.0)
         if self.soil is None:
             self.soil = KINDS.get(self.name, "Dry sand")
         if self.soil not in SOILS:
@@ -650,7 +655,13 @@ class Run:
 
 def _depths(route: Route, knots, length: float):
     """(s, depth) corners of the tool's depth, and where it goes into the ground or comes out of it while the machine stands."""
-    s, d, now = [0.0], [route.sections[0].depth], route.sections[0].depth
+    first = route.sections[0]
+    s, d, now = [0.0], [first.depth], first.depth
+    if first.eases is not None and first.depth > BREAKS:    # it drives off with the tool up
+        end = min(route.sections[1].start if len(route.sections) > 1 else length, length)
+        far = min((first.depth - BREAKS) / first.eases, end)
+        now = BREAKS + far * first.eases
+        s, d = [0.0, far], [BREAKS, now]
     for i, q in enumerate(route.sections[1:], 1):
         end = min(route.sections[i + 1].start if i + 1 < len(route.sections) else length, length)
         a = q.start
@@ -658,7 +669,21 @@ def _depths(route: Route, knots, length: float):
             continue
         s.append(a)
         d.append(now)
-        if (now > 0.0) != (q.depth > 0.0):                  # in or out: standing still
+        if q.eases is not None and q.depth != now:          # while it drives, in and out too
+            to = q.depth or min(BREAKS, now)
+            if now <= 0.0:
+                now = min(BREAKS, q.depth)
+                s.append(a)
+                d.append(now)
+            far = min(abs(to - now) / q.eases, end - a)
+            now += math.copysign(far * q.eases, to - now)
+            s.append(a + far)
+            d.append(now)
+            if q.depth <= 0.0:
+                now = 0.0
+                s.append(a + far)
+                d.append(now)
+        elif (now > 0.0) != (q.depth > 0.0):                # in or out: standing still
             now = q.depth
             s.append(a)
             d.append(now)
