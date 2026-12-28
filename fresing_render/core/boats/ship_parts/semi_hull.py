@@ -265,8 +265,9 @@ def _under(f, parts):
         return
     n, z = f.n, f.low - f.draught
     b, w = n.box / 2, n.beam / 2
-    parts += [PL.slab("BOX GIRDER", "topside", -b + .6, b - .6, y - .12, y + .12, z - .75, z + .05, 0) for y in np.linspace(-w + 3, w - 3, max(5, round(n.beam / 8)))]
-    parts += [PL.slab("BOX RIB", "topside", x - .06, x + .06, -w + .8, w - .8, z - .40, z + .05, 0) for x in np.linspace(-b + 2, b - 2, max(9, round(n.box / (6.4 if PL.plain() else 3.2))))]
+    parts.append(PL.slab("BOX BOTTOM", "upper", -b + .35, b - .35, -w + .35, w - .35, z - .03, z + .05, 0))        # light paint underneath: one sees what hangs there
+    parts += [PL.slab("BOX GIRDER", "upper", -b + .6, b - .6, y - .12, y + .12, z - .75, z + .05, 0) for y in np.linspace(-w + 3, w - 3, max(5, round(n.beam / 8)))]
+    parts += [PL.slab("BOX RIB", "upper", x - .06, x + .06, -w + .8, w - .8, z - .40, z + .05, 0) for x in np.linspace(-b + 2, b - 2, max(9, round(n.box / (6.4 if PL.plain() else 3.2))))]
     y = f.yc - n.across / 2 - 2.2
     for s in (-1, 1):
         parts += [PL.tube("UNDER PIPE", mat, [(-b + 4, s * (y - d), z - 1.05), (b - 4, s * (y - d), z - 1.05)], r, 10) for mat, r, d in (("red", .15, 0), ("upper", .24, .8), ("gear", .12, 1.4), ("upper", .16, 1.9))]

@@ -547,7 +547,7 @@ class Layout:
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
                 m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
                 l, w, _h = m.size(v)
-                want = x if x is not None else {"aft": x0 + l / 2 + .05, "fore": x1 - l / 2 - .05}.get(m.near, x0 + (x1 - x0) * (same.index(n) + .5) / len(same))
+                want = x if x is not None else x0 + l / 2 + .05 + (x1 - x0 - l - .1) * {"aft": 0, "fore": 1}.get(m.near, m.near) if m.near != "" else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
                 trial = []
                 for q in [0] if x is not None else [s * j * self.length / 60 for j in range(60) for s in ((1, -1) if j else (1,))]:
                     at = want + q

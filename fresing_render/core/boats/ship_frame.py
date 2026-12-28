@@ -103,7 +103,7 @@ class Thing(Part):
     likes: float = .5                   # where along the free deck, 0 = aft
     spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, edge(x0, x1) = half the deck's breadth there)
     over: bool = False                  # may stand out over the side
-    near: str = ""                      # a crane at the side: "aft" / "fore" = its place is at that end of the deck, not shared out along it
+    near: object = ""                   # a crane at the side: "aft" / "fore" or a share (0 aft, 1 fore) = its place along the deck, not shared out along it
     ways: Callable = lambda side: ((-1, -1), (1, 1))    # a crane's turns to try, the first that is free; side = 1 to port, -1 to starboard, 0 in the middle
     grow: str = ""
     role = "thing"
