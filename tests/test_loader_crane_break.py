@@ -374,7 +374,6 @@ def test_yards_refusals_do_not_contradict_themselves(lifts):
     assert not bad, told(bad)
 
 
-@still_open("names the first place on the way out of reach, not the thing's or the place's own distance")
 @pytest.mark.parametrize("which", ["thing", "place"])
 def test_too_far_says_how_far_it_is(which):
     """30 m away: the first place on the way that is out of reach is named, not the thing, and "park the truck 0.2 m nearer" does not help."""
@@ -397,7 +396,6 @@ def test_too_heavy_by_a_little_names_two_weights():
     assert "Too heavy" in why and not odd(why), why
 
 
-@still_open("a height of 30 m is refused as Too near")
 def test_a_height_that_was_asked_for_is_named_when_it_is_the_reason():
     r = rig("m", "behind_cab")
     t, to = small(r, -3, 3), L.Place(-3, -3.4, r.ground)
@@ -450,7 +448,6 @@ def test_set_up_and_then_folded(size):
     assert not shaky(r.c, m.st, 1) and not shaky(r.c, back.st, 1)
 
 
-@still_open("set down as near as the crane gets, the empty hook has no way up again: Fold is refused, with nothing the user can do about it")
 @pytest.mark.parametrize("size, near", [("xs", 1.6), ("s", 2.0), ("m", 2.0), ("l", 2.0), ("xl", 2.8)])
 def test_after_a_lift_the_crane_can_fold(size, near):
     """A box put on the bed close behind the crane: the lift is done, so the crane has to come back from there, or the lift is what is refused."""
@@ -530,7 +527,6 @@ def test_a_fence_thinner_than_a_cell_is_seen():
     assert not got, {k: v[0] for k, v in got.items()}
 
 
-@still_open("what is thinner than a cell has no name: \"the boom cannot get over the ground\"")
 def test_a_thin_wall_in_the_way_is_named():
     """The same with a rail of the truck itself."""
     r = rig("m", "behind_cab")
@@ -574,7 +570,7 @@ def test_at_work_the_crane_does_not_go_through_itself(size):
     assert not got, {k: f"{len(v)} of {len(rows)}, first at {rows[v[0]][:4]}" for k, v in got.items()}
 
 
-@pytest.mark.parametrize("size", ["xl", *(pytest.param(z, marks=still_open("the lift cylinder's lower end goes through the oil tank over the bed")) for z in SIZES[:-1])])
+@pytest.mark.parametrize("size", SIZES)
 def test_the_lift_cylinder_goes_past_the_oil_tank(size):
     """The tank stands still beside the column; the cylinder that lifts the main boom turns with it."""
     r = rig(size, "behind_cab")
@@ -586,7 +582,6 @@ def test_the_lift_cylinder_goes_past_the_oil_tank(size):
     assert not got, f"{len(got)} of {len(rows)} (main boom, slewed): {got[:12]}"
 
 
-@still_open("Heights.copy shares its thin arrays")
 def test_a_copy_of_the_heights_is_its_own():
     """``Heights.copy`` hands out the same ``thin`` arrays: an edge drawn into the copy stands in the first map too."""
     h = yard(rig("m", "behind_cab"))

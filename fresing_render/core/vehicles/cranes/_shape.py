@@ -368,7 +368,8 @@ class Work:
         v, k = self.v, self.k
         y0, x = self.p.side, -(self.tw / 2 + .03)
         d = min(.34, .16 + .15 * k)
-        h, w = .30 + .24 * k, .34 + .30 * k
+        # as high as fits under the lifting cylinder, which turns with the column over the bed (task 0897b: it went through the tank)
+        h, w = min(.30 + .24 * k, .51 * k - .09), .34 + .30 * k
         c = (x - d / 2, y0 - .02, .03 + h / 2)
         self.base(rbox("CRANE OIL TANK", "chassis", (d, w, h), c, .03, v.pick(4, 1, 0)))
         if not v.near:

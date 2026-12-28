@@ -231,14 +231,14 @@ def places(scene, t: Truck, W, skip, names_of) -> L.Heights:
     h.names = names
     h.own = shown(t.root)
     h.ground = ground
-    _thin(h, ground, t, W, reach)
+    _thin(h, ground, t, W, reach, names_of)
     return h
 
 
 THIN = 300_000                      # edges: a denser shape is looked at by its surface alone
 
 
-def _thin(h, ground, t: Truck, W, reach) -> None:
+def _thin(h, ground, t: Truck, W, reach, names_of) -> None:
     """The edges of what stands round: a rail or a mirror between two looks down."""
     inv = np.linalg.inv(np.array(W, float))
     mid = np.array(W, float)[:2, 3]
@@ -259,7 +259,7 @@ def _thin(h, ground, t: Truck, W, reach) -> None:
         co, E = parts[me.name]
         M = inv @ np.array(M, float)
         P = co @ M[:3, :3].T + M[:3, 3]
-        h.edges(P[E[:, 0]], P[E[:, 1]], vehicles.of(ob) == t.root)
+        h.edges(P[E[:, 0]], P[E[:, 1]], vehicles.of(ob) == t.root, names_of(ground, i))
 
 
 def shown(ob) -> str:

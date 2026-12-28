@@ -57,6 +57,7 @@ class Heights:
     # that goes past or over, not for where a thing is set down: that may be close beside its neighbour.
     thin: np.ndarray | None = None
     thin_own: np.ndarray | None = None
+    thin_who: np.ndarray | None = None              # whose the others' are
 
     @classmethod
     def flat(cls, z: float, reach: float, cell: float = .10) -> "Heights":
@@ -64,7 +65,8 @@ class Heights:
         return cls(-n * cell, -n * cell, cell, np.full((2 * n, 2 * n), float(z)), np.full((2 * n, 2 * n), -1, np.int32), [])
 
     def copy(self) -> "Heights":
-        return replace(self, z=self.z.copy(), who=self.who.copy(), names=list(self.names))
+        own = lambda v: None if v is None else v.copy()                 # noqa: E731
+        return replace(self, z=self.z.copy(), who=self.who.copy(), names=list(self.names), thin=own(self.thin), thin_own=own(self.thin_own), thin_who=own(self.thin_who))
 
     def index(self, x, y):
         i = np.floor((np.asarray(x) - self.x0) / self.cell).astype(int)
@@ -98,7 +100,7 @@ class Heights:
         up = inside & (top > z)
         z[up], who[up] = top, w
 
-    def edges(self, P, Q, own: bool) -> None:
+    def edges(self, P, Q, own: bool, name: str = "") -> None:
         """Lines (n, 3) to (n, 3) that stand there, so thin that a look down at every cell's middle may miss them."""
         long = np.linalg.norm((Q - P)[:, :2], axis=1)
         n = np.minimum(np.ceil(long / (.6 * self.cell)).astype(int), 4000) + 1
@@ -106,10 +108,38 @@ class Heights:
         k = np.arange(len(at)) - np.repeat(np.cumsum(n) - n, n)
         A = P[at] + (Q - P)[at] * (k / np.maximum(n[at] - 1, 1))[:, None]
         i, j, ok = self.index(A[:, 0], A[:, 1])
-        name = "thin_own" if own else "thin"
-        if getattr(self, name) is None:
-            setattr(self, name, np.full_like(self.z, -np.inf))
-        np.maximum.at(getattr(self, name), (i[ok], j[ok]), A[ok, 2])
+        if not ok.any():
+            return
+        if self.thin is None:
+            self.thin, self.thin_own = (np.full_like(self.z, -np.inf) for _ in range(2))
+            self.thin_who = np.full(self.z.shape, -1, np.int32)
+        cell, z = i[ok] * self.z.shape[1] + j[ok], A[ok, 2]
+        order = np.lexsort((z, cell))
+        last = order[np.r_[np.diff(cell[order]) > 0, True]]              # the highest over every cell
+        cell, z = cell[last], z[last]
+        t = (self.thin_own if own else self.thin).reshape(-1)
+        up = z > t[cell]
+        t[cell[up]] = z[up]
+        if not own:
+            if name and name not in self.names:
+                self.names.append(name)
+            self.thin_who.reshape(-1)[cell[up]] = self.names.index(name) if name else -1
+
+    def highest_name(self, x, y) -> str:
+        """Whose the highest is over these places, thin things as well."""
+        i, j, ok = self.index(x, y)
+        i, j = i[ok], j[ok]
+        if not len(i):
+            return ""
+        best, name = -np.inf, ""
+        for z, who in ((self.z, self.who), (self.thin, self.thin_who), (self.thin_own, None)):
+            if z is None:
+                continue
+            q = int(np.argmax(z[i, j]))
+            if z[i[q], j[q]] > best + 1e-6:
+                w = -1 if who is None else int(who[i[q], j[q]])
+                best, name = z[i[q], j[q]], self.own if who is None else self.names[w] if 0 <= w < len(self.names) else ""
+        return name
 
     def wider(self, r: float) -> np.ndarray:
         """The heights with everything ``r`` wider on all sides."""
@@ -483,6 +513,9 @@ def follow(c: M.Crane, room: Room, line: Line, load: Load, a0: float | None, wha
             raise No(f"Too near: {what} would hang {line.r[k]:.1f} m from the crane's column, and the boom cannot fold closer than {max(near, line.r[k] + .1):.1f} m there")
         if not far:
             raise No(f"Too high: the hook would have to go {tipz[k] - c.seat + c.frame_z:.1f} m up, higher than this crane gets")
+        most = int(np.argmax(np.where(can.any(1), -1.0, line.r)))       # (not the first place out of reach: how far it is)
+        reach = far_at(c, float(tipz[most]))[1]
+        k, far = (most, reach) if reach else (k, far)
         raise No(f"Too far: {what} is {max(line.r[k], far + .1):.1f} m from the crane and its boom reaches {far:.1f} m at that height – park the truck {line.r[k] - far + .15:.1f} m nearer")
     free = can & clear(c, room, slew[:, None], A[None], b, L, load, (u[:, None], line.z[:, None]), line.yaw[:, None])
     if not free.any(1).all():
@@ -660,6 +693,22 @@ def turns(c, phi0: float, x: float, y: float, side: str) -> list:
     return got
 
 
+def _outward(c, room, line: Line, load: Load) -> Line | None:
+    """The same way, but never nearer to the column than the boom's end can get at each height: what was set down close by lets the hook go outward."""
+    tip = line.z + c.seat
+    z = np.linspace(tip.min(), tip.max(), 24)
+    near = np.array([far_at(c, float(v))[0] for v in z])
+    if (near <= 0).any():
+        return None
+    r = np.maximum(line.r, np.interp(tip, z, near) + .07 * np.minimum(1, np.arange(len(tip)) / 5))        # (it starts where it hangs)
+    if (r <= line.r + .005).all():
+        return None
+    new = spaced(line.phi, _soft(r, .12 / .04), line.z, line.yaw)
+    new.r[0] = line.r[0]
+    low = room.need(new.xy(), new.yaw, load, False) + load.low
+    return new if (new.z[3:] >= low[3:] + .02).all() else None
+
+
 def go(c, room, row, to, load: Load, way: Way, fps, what, base=-np.inf, side="AUTO") -> tuple:
     """The hook from where it is to ``to`` = (x, y, z, yaw): (rows, the farthest it was). Tries higher and nearer to the crane before it says no."""
     A = seat_of(c, row)
@@ -674,6 +723,15 @@ def go(c, room, row, to, load: Load, way: Way, fps, what, base=-np.inf, side="AU
                 first = first or e
                 continue
             return rows(c, f, timed(f, way, fps), row), float(line.r.max())
+        if load.up == 0.0 and str(first).startswith("Too near"):         # (the empty hook)
+            for more in (0, .3, .9):
+                line = _outward(c, room, over(room, A, B, load, base, more, 0), load)
+                try:
+                    if line is not None:
+                        f = follow(c, room, line, load, float(row.a[0]), what)
+                        return rows(c, f, timed(f, way, fps), row), float(line.r.max())
+                except No:
+                    continue
     raise first
 
 
@@ -782,8 +840,7 @@ def _who(c, room, j) -> str:
 def _name(H: Heights, x, y, r) -> str:
     d = np.arange(-r, r + 1e-6, H.cell)
     X, Y = np.meshgrid(x + d, y + d)
-    q = int(np.argmax(H.at(X, Y)))
-    return H.name(X.ravel()[q], Y.ravel()[q])
+    return H.highest_name(X.ravel(), Y.ravel())
 
 
 def _legs(c, feet, way, fps) -> M.State:
@@ -924,7 +981,13 @@ def _by_slings(c, room, heights, row, t: Thing, to: Place, way, fps, parts, mark
     turn = wrap(to.yaw - t.yaw)
     base = ground + way.height if way.height > 0 else -np.inf
     B = (to.x, to.y, to.z + t.high + rig, float(row.yaw[0]) + float(turn))
-    st, far = go(c, room, row, B, load, way, fps, f"'{t.name}'", base, way.side)
+    try:
+        st, far = go(c, room, row, B, load, way, fps, f"'{t.name}'", base, way.side)
+    except No:
+        if way.height <= 0:
+            raise
+        go(c, room, row, B, load, way, fps, f"'{t.name}'", -np.inf, way.side)      # (it says what is wrong without the height)
+        raise No(f"Too high: this crane cannot take '{t.name}' there at least {way.height:g} m high – give it less height") from None
     a = sum(map(len, parts))
     parts.append(st)
     reach += [a, a + len(st)]                                           # it leaves, it stands
