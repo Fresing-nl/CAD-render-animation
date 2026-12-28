@@ -214,3 +214,41 @@ def test_what_cannot_be_is_said(scene):
     with pytest.raises(ValueError, match="tube"):
         SU.carry(scene, root)
     assert not len(T.items(scene)) and not SU.tops(scene)
+
+
+def test_the_buttons(scene):
+    """What the panel's buttons do, one after the other, as a user presses them."""
+    from fresing_render.blender import support_picture as P
+    op = bpy.ops.fresing
+    assert not op.supports_carry.poll() and not op.supports_off.poll()
+    scene.cursor.location = (3.0, 4.0, 0.0)
+    assert op.supports_load(kind="transformer", long=9.0) == {"FINISHED"}
+    ob = bpy.context.view_layer.objects.active
+    assert 8.8 < ob.dimensions.x < 10.5 and abs(world(ob)[0, 3] - 3) < 1e-5
+    start = world(ob)
+    scene.fresing.vehicle_support.tonnes = 90.0
+    scene.fresing.vehicle_support.style = "beams"
+    assert op.supports_carry() == {"FINISHED"}
+    top = SU.current(bpy.context)
+    assert SU.load_of(scene, top) == ob and SU.kept(top)["tonnes"] == 90 and SU.kept(top)["source"] == "typed"
+    n = len(SU.pieces_of(top))
+    assert op.supports_add(kind="stairs") == {"FINISHED"} and len(SU.pieces_of(top)) == n + 1
+    assert op.supports_remove() == {"FINISHED"} and len(SU.pieces_of(top)) == n, "the new piece was selected"
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    assert op.supports_lash(how="none") == {"FINISHED"} and not SU.ties_of(top)
+    assert op.supports_lash(how="chains") == {"FINISHED"} and len(SU.ties_of(top)) >= 4
+    assert op.supports_fit() == {"FINISHED"} and op.supports_stands() == {"FINISHED"} and top[SU.STANDS].children
+    img = P.draw(T.machine(SU.item_of(scene, top).top)[0], SU.kept(top)["rim"], SU.kept(top)["cog"], P.spots(p for _o, p in SU.pieces_of(top)))
+    assert img.shape == (P.SIZE, P.SIZE, 4) and (img[..., 2] > .8).sum() > 100 and img[0, 0, 3] == 0
+    assert op.supports_off() == {"FINISHED"} and np.allclose(world(ob), start, atol=1e-5)
+    assert not SU.tops(scene) and not [o for o in scene.objects if SU.PIECE in o or SU.TIE in o]
+
+
+def test_the_two_examples(scene):
+    from fresing_render.blender import vehicle_supports_example as X
+    a, top = X.left_behind(scene)
+    X.section(scene, 60.0)
+    assert not animation.bake(scene, a)["warnings"]
+    assert X.loose(scene, top) < .002
+    assert all(X.measure(scene, t)["gap"] < .03 and not X.measure(scene, t)["said"] for t in SU.tops(scene))

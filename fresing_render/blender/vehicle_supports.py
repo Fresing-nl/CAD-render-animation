@@ -221,6 +221,11 @@ def carry(scene, root, item=None, **over):
     h, _mid = heading_of(scene, root)
     F = Matrix.Rotation(h, 4, "Z")
     got = Reading(scene, root, F, q["tonnes"])
+    if got.shape.wide > .75 * got.shape.long and got.shape.tube() is None:       # a short tube, wider than it is long, still lies along the bed
+        other = Reading(scene, root, Matrix.Rotation(h + math.pi / 2, 4, "Z"), q["tonnes"])
+        if other.shape.tube() is not None:
+            got, h = other, h + math.pi / 2
+            F = Matrix.Rotation(h, 4, "Z")
     sp = None if item is None else V.spec(item.top)
     try:
         plan = S.plan(got.shape, sp, q["style"], q["top"], lines=q["lines"], trains=q["trains"], higher=q["higher"])

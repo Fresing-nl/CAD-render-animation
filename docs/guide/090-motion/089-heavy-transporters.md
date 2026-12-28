@@ -61,4 +61,5 @@ distance. The load lies on both and turns with them. Only the first one needs st
 - It drives at walking pace, slower with a load. A step's length is the time the way takes.
 - Joints, hoses and cables on the load stay with it.
 - The tonnes in the panel are an estimate that looks right; this is no transport plan.
-- **Remove** (the minus beside the list) takes the transporter and its paths out of the scene. The load stays.
+- **Remove** (the minus beside the list) takes the transporter and its paths out of the scene. The load stays. A model that
+  [Carry my model](#carry-my-model) lifted goes back to where it stood.

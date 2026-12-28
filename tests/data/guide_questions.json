@@ -409,5 +409,7 @@
  ["change the colours of the marks in the ground", ["look-into-the-ground-marks"]],
  ["move a ship section on many wheels", ["heavy-transporters"]],
  ["spmt", ["heavy-transporters"]],
- ["drive a heavy load onto a barge", ["heavy-transporters"]]
+ ["drive a heavy load onto a barge", ["heavy-transporters"]],
+ ["put my machine on a transporter with stools and chains", ["carry-my-model"]],
+ ["where is the centre of gravity of my load", ["carry-my-model"]]
 ]

@@ -1866,6 +1866,22 @@
    "code": "674cb51bff91829e"
   },
   {
+   "id": "motion.carry_model",
+   "title": "Your model on a heavy transporter, on stools and tied down",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane is put on a transporter by the button's own function: it is only lifted, every stool ends under a face of it, chains hold it, the tonnes on a line are said; it rides 20 m along with its supports, and Take it off puts it back to the millimetre",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_carry_model",
+   "code": "c8e503548ad03ed5"
+  },
+  {
    "id": "motion.hose_clash",
    "title": "Every hose in the clash check",
    "since": "0.2.374",
@@ -8448,6 +8464,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_carry_model",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -8771,6 +8788,7 @@
    "motion.transporters",
    "motion.vehicle_tyres",
    "motion.track_drive",
+   "motion.carry_model",
    "motion.hose_clash",
    "motion.gcode",
    "gcode.round",
@@ -9404,6 +9422,7 @@
     "motion.transporters",
     "motion.vehicle_tyres",
     "motion.track_drive",
+    "motion.carry_model",
     "motion.hose_clash",
     "motion.gcode",
     "gcode.round",
@@ -9896,6 +9915,8 @@
     "tour.lay_whole",
     "tour.transporter_barge",
     "tour.transporter_long",
+    "tour.carry_ship_section",
+    "tour.carry_and_leave",
     "tour.vessel_work",
     "tour.float_let_go",
     "tour.float_bumps",
@@ -10197,6 +10218,7 @@
    "motion.transporters",
    "motion.vehicle_tyres",
    "motion.track_drive",
+   "motion.carry_model",
    "motion.hose_clash",
    "motion.gcode",
    "gcode.round",
