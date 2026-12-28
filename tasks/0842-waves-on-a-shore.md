@@ -112,7 +112,7 @@ taken back: it had been looked at in other frames than the faulty ones (the scen
 
 # 0842c – Wet sand, and a coast that changes
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK on the pictures · **Branch:** `claude/bold-davinci-h6goqs`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, clip mended after the second AI's review, waits for the owner's OK · **Branch:** `claude/bold-davinci-h6goqs`
 **Area:** `blender/shore.py`, the ground's material, tour, PC check, functions, guide
 
 Sand darkens and shines where the last waves reached and dries again; gravel and rock each in their own way. A brush stroke in or before the band says "waves are being worked out again" and does it; one on dry land does not. Tour stop "A beach", guide section, times on the web machine. Pictures for his OK.
@@ -153,6 +153,24 @@ No subagent; the independent check is the second AI's review after the merge.
 - **For the lead: `tour.make_3` (Learning hub 3 of 6) is near the limit** – 434 and 381 s against 210 s recorded, by newer stops ("Into the sea"
   66 s, a boat that bumps 63 s, cables from the ground 53 s), none of them 0842c's. Its recorded time wants renewing, or the line a further cut.
 - The times above are from 25 Dec, not measured again.
+
+**Mended after the second AI's review of the clip (`tasks/0842c/CLIP-2nd.md`), 28 Dec:**
+- **It was the sand turning wet too early,** not clear water in front of the foam: with the water hidden the grey patches were still there.
+- **Why:** the sea is drawn from the machine's middle, the shore's maps counted from the world's zero. So the drawn waves ran on a beach 4.3 m
+  beside the real one (in 0842b already), while the sand was right. The water stood on average 87 - 104 mm off the ground it runs on; now 4 mm.
+- **Mended:** the maps count from the sea's own place, and so do the wet sand and the machine in the sea (0874), which would else have
+  met other waves than the drawn ones. A second, small fault: sand shone where the last wave had not been, because its strength was taken from
+  the wave of now.
+- **Seen in the new clip:** pictures 4 - 16 right and 84 - 95 below left: no grey ahead of the white edge. Shine and drying are as they were.
+  The two stills and the guide's picture were made again; the close one shows another moment (frame 112), the old one is mostly water now.
+- **What follows from it:** when the machine's middle moves and the surroundings are built again, the waves on the shore are worked out again.
+- Render 640 x 360, 12 samples, five each: median 7.4 s with the wet sand, 7.1 s without; single ones scatter by up to 2 s.
+- New tests: the drawn water stands on the real ground with a machine beside the zero; no shine where no water came; the machine meets the wave
+  at its place in the world. Shore, wet sand, surf and machine-in-the-sea tests: 81 passed here.
+- GitHub: two `[full run]`s. The first (52383469622) was red: two new names were missing in the list of saved fields (mine); r10 stopped at its
+  10 minutes on the Learning hub 3 of 6 again (451 s; see above, for the lead) and suite 39 hung while fetching the repository. The second
+  (52391502583), with the clip and pictures in it: green, all 178.
+- Main was merged in before (its newest then); only lists the train settles were in conflict.
 
 **Open points**
 - A vessel, floating things and the web page still read the open sea without the shore (as 0842b). Playing a beach in the view is slow.
