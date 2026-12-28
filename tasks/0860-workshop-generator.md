@@ -273,7 +273,7 @@ stopped at its 15 minutes on a slow runner, in the middle of an ordinary import;
 
 # 0860h – Generated yards, quays and fields (brief 28 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/cool-cray-35l3tm`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK · **Branch:** `claude/cool-cray-35l3tm`
 **Read first:** `tasks/0860/AREA-API.md`, `tasks/0860/GEN-API.md`, the study's section 5 (`tasks/0635-study-workshop-generator.md`) and `tasks/0635/proto/area_gen.py` (its rules, not its code: it stands on a stand-in terrain)
 **Area:** new `core/area_gen.py`, new `blender/maker_area.py`, `ops_maker_area.py`, `ui_maker_area.py`; small hooks in the Outdoor tab; tests, tour, PC check, guide. **Not:** `workshop_presets.py`, `maker_presets.py` (0860d, f), the fittings and things themselves (0860c, d), roads' own code (0629e runs in `core/roads.py`)
 
@@ -287,3 +287,54 @@ stopped at its 15 minutes on a slow runner, in the middle of an ordinary import;
 **Measure:** time from the click to the picture for each kind and size, triangles, the view's update beside the 11,500-part model.
 **Pictures for the owner's OK ("WAITING FOR YOU:"),** on a page: each kind with three numbers, from eye height and from above, one with a machine at work in it. A drydock (0641) and a portal crane are not in this task.
 **Done when:** the pictures have his OK · tour stop, PC-check line, function entry, guide · one green `[full run]`, `changes/0860h.md`, report, queued.
+
+## Report – 0860h (28 Dec 2026)
+
+![A crane at work on a generated quay, two yards, two quays, a field](0860/img/areas.jpg)
+
+**What there is now** (tab Outdoor of Fresing > Surroundings maker…)
+- **Generate a yard, quay or field…** at the top: three tiles, a size, a number, "Hold what matters" (hall, store, fence, parking, containers,
+  pond, trees), Generate, Again, Back. The machine never moves. Keep my workshop lays the place round the user's own buildings.
+- It ends as ordinary pieces: pads, surfaces, quay, fence and gates, roads, buildings, car park, sea or pond, plants, props.
+- **Step 10 Surfaces, quays, fences:** draw each with clicks, change its look and sizes, Move…, Turn, Remove, Gate….
+- **Put this workshop on my terrain** (step 8): level ground and a road to the main door, round car parks and other buildings; it refuses in words
+  when something stands right before the door.
+- The question before Generate, Again and Back names what the user changed or made (terrain, buildings, pieces, things).
+- New on the way: a light mast as a prop, container colours, gravel car parks.
+
+**Never wrong:** 1,000 numbers a kind through the generator's own checks (`tests/test_area_gen.py`), 0 faults; the same number gives the same area
+(golden hashes, rules' number 1). Left out because it did not fit (60 numbers each): yard M containers 1×; yard L masts 3×, containers 1×;
+quay S masts 6×; quay M masts 10×; quay L containers 3×, mast 1×; field S pond 3×, L 4×. The rest had everything.
+
+**Measured** (4-core web machine, no graphics card, other work running beside it; `tasks/0860/area_measure.py`). From Generate to the finished scene,
+in seconds; the first one in a session also makes the plants and looks:
+
+| | Small | Medium | Large | Medium beside 11,500 more objects |
+| --- | --- | --- | --- | --- |
+| Yard | 10.5 – 19.3 | 13.1 – 14.0 | 18.1 – 20.3 | 21.1 – 22.5 |
+| Quay | 9.6 – 15.2 | 10.8 – 12.2 | 14.2 – 14.6 | 25.1 |
+| Field | 6.6 – 17.6 | 8.6 – 10.0 | 9.6 – 10.7 | 23.4 |
+
+Triangles in the scene (million): yard 1.3 / 1.8 / 2.5, quay 1.6 / 2.2 / 2.8, field 1.1 / 1.4 / 1.9 (S / M / L), nearly all of it the terrain.
+The scene's update after one object moved: 0.2 ms without, 1.4 – 3.1 ms with an area; beside 11,500 objects 26 – 43 ms without and 33 – 44 ms with
+(the values swing by about 10 ms). **Not measured:** the 3D view's own redraw on a graphics card. Clearing the old plants' shapes goes in one removal
+now (about 1 s less per Again). What is left is mostly the hall's looks (nodes) and the terrain.
+
+**Tested:** `tests/test_area_gen.py`, `tests/test_maker_area.py` (13), real app `tools/ui_test_maker_area.py` (12 checks with mouse clicks: the tiles, Again,
+Back, Ctrl+Z, the question with Esc, drawing a surface and a fence, a gate, Move…, a hall put on the terrain), tour stop, PC check `maker.area`, Heavy
+`heavy.area`, guide section with picture. No lesson: the Outdoor tab's set has none for this.
+
+**Found and mended on the way:** a black face beside the gate (a slab's corners on one line: `area_shapes._ears`; the same weakness is still in
+`core/workshop._triangles`, not touched here); tracks too steep or with a too tight bend; Again piled up the plant layers; the road to a hall's door
+ran across a car park; the view looked at the hall only, now at the whole area.
+
+**What is missing for a really real look:** people, forklifts and lorries at work; painted lines on the yard; rails, a crane or a moored ship at the
+quay; the sea's light foam patches in calm water beside the quay; the lamps behind a hall's high windows are bright by day. Drydock and portal crane:
+not in this task.
+
+**Runs:** three full runs. The first was red for my own colour list and for my real-app test (a car park it had left before the hall's door: the app rightly
+refused the road), and for one PC-check piece on a slow machine (over 10 minutes). The second had one red job, `cameradoors`: its arrow keys in the
+camera tiles went one too far, depending on the test that ran before it (red on three other branches today). 0836g had just mended it on its branch;
+the same change is taken here. The third (52358741205) is green; two of its jobs hung while GitHub fetched
+the repository, before any test, and were run once more.
+**Model:** Opus · Medium, right for this task (long, but no going in circles).
