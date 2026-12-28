@@ -1681,6 +1681,8 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
     chain) – the spot is picked in the window."""
     if name == BEAM_ROUND:
         return beam_round_part_set()
+    if name == PADEYE_ROUND:
+        return padeye_round_set()
     if name in ROUND_TEMPLATES:
         return round_part_set(2 if name.startswith("2") else 1, sling, "choke",
                               wll if wll is not None else 2.0, 3.0 if length == 2.5 else length, diameter, grade)
@@ -1760,6 +1762,7 @@ TEMPLATES = ("1 leg", "2 legs", "4 legs", "spreader", "hoist")
 MORE_TEMPLATES = ("frame on 2 legs",)              # task 0545: a frame hung by two legs (the mock-up's "Spreader + 4")
 BEAM_ROUND = "beam 2 round part"                  # task 0655b (owner's answer 1 of 14 Dec): Beam + 2 slings round a part
 ROUND_TEMPLATES = ("round part", "2 round part", BEAM_ROUND)   # task 0604b: slings choked round a part (0604d's cards)
+PADEYE_ROUND = "padeye and round part"           # task 0656b: a lift point's chain and a sling round a part
 
 
 def beam_round_part_set(spreader: str = "builtin:SB-10", kind: str = WEB_SLING, wll: float = 1.0,
@@ -1776,6 +1779,28 @@ def beam_round_part_set(spreader: str = "builtin:SB-10", kind: str = WEB_SLING, 
         g.link(sp, leg, i)
         end = g.add(ROUND_PART, name=chr(ord("A") + i), hitch="choke", wraps=1, turn=0.0, pads=pads)
         g.link(leg, end)
+    return g
+
+
+def padeye_round_set(wll: float = 2.0, length: float = 5.0, chain: float = 4.0, shackle: float = 3.25) -> Graph:
+    """Task 0656b: the card "Padeye + sling round a part" – a crane hook, a master link and under it a web sling choked
+    round the part (``wll`` t x ``length`` m, with pads) and a 10 mm grade-8 chain (``chain`` m long; Put on the load
+    shortens it until the load hangs level) with a ``shackle`` t bow shackle on a lift point. The hole and the sling's
+    spot are clicked on the load in the window."""
+    g = Graph()
+    top = g.add("crane_hook")
+    ml = g.add("master_link", wll=round(1.4 * wll, 2), mass=2.0)
+    g.link(top, ml)
+    web = g.add(WEB_SLING, wll=wll, length=length)
+    g.link(ml, web, 0)
+    end = g.add(ROUND_PART, name="A", hitch="choke", wraps=1, turn=0.0, pads=True)
+    g.link(web, end)
+    leg = g.add(**_leg("chain", 10, chain, 8, None))
+    g.link(ml, leg, 1)
+    s = g.add("shackle", wll=shackle, style="bow", pin="safety")
+    g.node(s)["mass"] = _shackle_mass(shackle)
+    g.link(leg, s)
+    g.link(s, g.add("lift_point", name="1"))
     return g
 
 

@@ -10,9 +10,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
+## On the train
+
+train 0.2.701 · train/0.2.701 · 07c129142d38a2a9a6ab9c6a3e56e29247424fdd · tasks 0859i · started 28 Dec 17:55
+task 0859i · claude/loving-carson-lx2ah1 · 1c21a904f8e8d93457681afad9bbf1806a144e4c · run 52331498767 · queued 28 Dec 17:45
+
 ## Left the train
 
-- 26 Dec 19:22 task 0626b sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:22 task 0857g sent back: a conflict with main in tests/test_tour.py – merge main into your branch, push, queue again
 - 26 Dec 19:42 train 0.2.692 landed on main: tasks 0831a, 0856f, 0833d (56bcae8)
 - 26 Dec 20:10 train 0.2.693 landed on main: tasks 0916a (6202fb3)
@@ -42,3 +46,4 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 28 Dec 13:35 task 0861c sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 28 Dec 16:01 train 0.2.698 landed on main: tasks 0861c (1d06fa7)
 - 28 Dec 16:37 train 0.2.699 landed on main: tasks 0857g (53c97e4)
+- 28 Dec 17:53 train 0.2.700 landed on main: tasks 0656b (4357dc5)
