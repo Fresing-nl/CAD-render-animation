@@ -1,7 +1,7 @@
 """What drives her (task 0890a): propellers with rudders, pods, thrusters that turn round, water jets. ``v.spots`` = where the hull has room for them."""
 import numpy as np
 
-from .. import fit as F, ship_kit as K
+from .. import fit as F, plain as PL, ship_kit as K
 from ...vehicles.kit import rbox, revolve
 from ..model import Model, Move
 from ..ship_frame import Drive, Number
@@ -49,7 +49,7 @@ def _hangs(v, ring):
         moves[a + "_prop"] = Move(mv[a + "_prop"].at, mv[a + "_prop"].axis, free=True, on=a, title=mv[a + "_prop"].title)
         if ring:
             parts += [p.moved(node=a) for p in F.nozzle((x - .92 * r, y, z), r * 1.0, r * .85)]
-    return Model(parts, moves=moves)
+    return PL.trimmed(Model(parts, moves=moves))
 
 
 def _jets(v):

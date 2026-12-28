@@ -592,9 +592,9 @@ def strokes(text, h):
     return out, x - h * .22
 
 
-def letters(text, h, place, mat="mark", name="LETTERS", bold=.15):
+def letters(text, h, place, mat="mark", name="LETTERS", bold=.15, step=.25):
     """A text painted on a surface: ``place(s, t)`` -> (point, normal) for ``s`` metres to the right of its middle and ``t`` up; None = there is no
-    surface: nothing is painted, a torn text least of all. Nor over a step in it."""
+    surface: nothing is painted, a torn text least of all. Nor over a step in it. ``step`` m = how often a line is laid on it anew: large where it is flat."""
     L, w = strokes(text, h)
     V, T, N = [], [], []
     for P in L:
@@ -604,7 +604,7 @@ def letters(text, h, place, mat="mark", name="LETTERS", bold=.15):
             q = np.linalg.norm(d)
             u = d / q * h * bold / 2
             v = E([-u[1], u[0]])
-            m = max(1, int(q / .25))
+            m = max(1, int(q / step))
             n = sum(map(len, V))
             rows = []
             for k in range(m + 1):

@@ -137,7 +137,7 @@ class Walls:
         self._cut(A, out, self.thick + .35)
         self._flat("LOUVRE FRAME", self.mat, A, [(-w / 2 - .09, -.09), (w / 2 + .09, -.09), (w / 2 + .09, h + .09), (-w / 2 - .09, h + .09)], -.02, .06, (out,))
         self._flat("LOUVRE DARK", "dark", A, out, -.45, -.42)
-        n = max(3, int(h / (.17 if F.LEVEL[0] == "close" else .34)))
+        n = max(3, int(h / (.17 if F.LEVEL[0] == "close" else .5)))
         for k in range(n):
             y = (k + .5) * h / n
             V = E([[x, y + a, b] for x in (-w / 2, w / 2) for a, b in ((.09, -.16), (-.07, .02), (-.05, .03), (.11, -.15))])

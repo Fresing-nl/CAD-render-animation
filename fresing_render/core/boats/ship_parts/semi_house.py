@@ -4,12 +4,12 @@ in front of it, out over the bow, the helicopter deck on its legs; along the dec
 Pieces: ``steel_house`` (walls with real windows), ``heavy_house._bridge`` (the bridge with its people), ``ship_lifeboat``.
 """
 import math
-from dataclasses import replace
 
 import manifold3d as m3
 import numpy as np
 
 from .. import fit as F, plain as PL, ship_bridge as SB, ship_kit as K, ship_lifeboat as LB, steel_house as S
+from ...vehicles import kit
 from ...vehicles.kit import part
 from ..cabin import ccw
 from ..hull import arrays
@@ -313,7 +313,7 @@ def _helideck_rooms(v):
     return ((-2.45, -.05, -.80 * r - 4.1, .80 * r + 4.1, 0, z + .4), (-1.3, x + r, -.85 * r, .85 * r, .3, z - .8), (x - r - 1.9, x + r + 1.9, -r - 2.6, r + 2.6, z - 2.0, z + 3.7))
 
 
-HELIDECK = Thing("bow_helideck", "Helicopter deck out over the bow", _helideck, where="bow", ships=(60, 260), weight=0, fine=2.0, normal=2.6, over=True, far="deck", size=lambda v: (2.5, 2 * (.80 * v.across / 2 + 4.1), v.high + 3.7), rooms=_helideck_rooms,
+HELIDECK = Thing("bow_helideck", "Helicopter deck out over the bow", _helideck, where="bow", ships=(60, 260), weight=0, fine=2.0, normal=3.4, over=True, far="deck", size=lambda v: (2.5, 2 * (.80 * v.across / 2 + 4.1), v.high + 3.7), rooms=_helideck_rooms,
                  mass=lambda v: .14 * v.across ** 2, high=lambda v: .8 * v.high, fields=(Number("across", "Across", 18, 32, .5, "m", True, "Bow and stern"), Number("high", "Height over the deck", 6, 40, .1, "m", True, "Bow and stern"), Number("over_house", "Reaches back over the deck", 0, 12, .5, "m", True, "Bow and stern")),
                  auto={"across": lambda f: 28.0 if f["length"] > 190 else 25.0 if f["length"] > 150 else 22.0, "high": lambda f: float(np.clip(.115 * f["length"], 11, 25)), "over_house": lambda f: .5})
 
@@ -330,14 +330,16 @@ def _row(v):
         got, mid = LB.on_davits(v.long, x, s * .55, s, 3.4, node, 2 * i + (2 if s > 0 else 1))
         parts += got
         moves[node] = Move(tuple(mid * E([1, s, 1])), (0, 0, -1), "slide", 0, 34, title=f"Lifeboat {i + 1} {'to port' if s > 0 else 'to starboard'}")
+    if not PL.plain() and not K.light():                               # three boats of them: their small gear a little coarser than on a ship with one
+        fine = {"LIFEBOAT": .8, "LIFEBOAT LINE": .4, "LIFEBOAT FENDER": .5, "LIFEBOAT LEDGE": .5, "LIFEBOAT TAPE": .5, "LIFEBOAT EYE": .4, "LIFEBOAT HATCH SEAL": .4, "PROPELLER BLADE": .4, "LIFEBOAT RING": .5}
+        parts = [kit.thinned(p, fine[p.name]) if p.name in fine and len(p.T) > 40 else p for p in parts]
     if s < 0:
         parts = [p.moved(np.diag([1.0, -1.0, 1.0]), node=p.node) for p in parts]
     return PL.trimmed(Model(S._joined(parts), moves=moves))
 
 
 SIDE = Field("side", "Side", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, "On deck")
-ROW = Thing("boat_row", "Lifeboats in a row", _row, where="edge", likes=.93, most=2, over=True, ships=(60, 260), weight=0, fine=3.0, normal=3.0, far="orange", size=lambda v: (v.boats * (v.long + 2.3), 5.4, 6.8), rooms=lambda v: ((-v.boats * (v.long + 2.3) / 2 - .3, v.boats * (v.long + 2.3) / 2 + .3, -2.7, 2.8, 0, 7.3),),
+ROW = Thing("boat_row", "Lifeboats in a row", _row, where="edge", likes=.93, most=2, over=True, ships=(60, 260), weight=0, fine=4.0, normal=3.4, far="orange", size=lambda v: (v.boats * (v.long + 2.3), 5.4, 6.8), rooms=lambda v: ((-v.boats * (v.long + 2.3) / 2 - .3, v.boats * (v.long + 2.3) / 2 + .3, -2.7, 2.8, 0, 7.3),),
             mass=lambda v: 9.0 * v.boats, fields=(SIDE, Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck"), Number("boats", "Boats", 1, 6, 1, "", True, "On deck"), Number("long", "Length of a boat", 6.5, 12, .1, "m", True, "On deck")),
             auto={"boats": lambda f: 3 if f["length"] > 190 else 2, "long": lambda f: 9.6 if f["length"] > 150 else 8.4})
-del replace
 MODULES = (MODULE, HELIDECK, ROW)

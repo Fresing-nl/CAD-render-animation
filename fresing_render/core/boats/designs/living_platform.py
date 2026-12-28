@@ -7,7 +7,7 @@ EDGE = [["boat_row", {"side": "port", "boats": 3}], ["boat_row", {"side": "starb
 DESIGN = start(Type(
     "living_platform", "Living quarters on pontoons", "platform", (92, 125, 106), ((93.5, 66, 35.2, 8.6), (106, 70, 37, 9.2), (118, 78, 39, 9.8)),
     usual={"hull": "semi", "hull_columns": "4", "hull_stout": 1.0, "hull_box": lambda L: round(.86 * L, 1), "hull_run": lambda L: round(.16 * L, 1), "house": "semi_house", "house_at": "fore", "house_floors": 9, "house_long": lambda L: round(.34 * L, 1), "house_wide": lambda L: round(.44 * L, 1),
-           "funnel": "none", "deck": "laydown", "load": "none", "drive": "thrusters", "drive_count": 6, "cranes": TWO, "ends": ["bow_helideck"], "top": ["domes"], "stands": EDGE},
-    often={"hull": {"semi": 1}, "house": {"semi_house": 1}, "house_at": {"fore": 1}, "deck": {"laydown": 1}, "load": {"none": 1}, "drive": {"thrusters": 1}, "funnel": {"none": 1}},
+           "funnel": "none", "deck": "laydown", "load": "supplies", "drive": "thrusters", "drive_count": 6, "cranes": TWO, "ends": ["bow_helideck"], "top": ["domes"], "stands": EDGE},
+    often={"hull": {"semi": 1}, "house": {"semi_house": 1}, "house_at": {"fore": 1}, "deck": {"laydown": 1}, "load": {"supplies": 3, "none": 1}, "drive": {"thrusters": 1}, "funnel": {"none": 1}},
     sets={"cranes": ((TWO, 3), (TWO[:1], 1)), "ends": ((["bow_helideck"], 1),), "top": ((["domes"], 1),), "stands": ((EDGE, 1),)}, sunk=((93.5, 17), (106, 18.5), (118, 20)), limits={"beam": (54, 92), "depth": (30, 46), "draught": (7, 26)},
     slim=(1.15, 2.0), flat=(2.6, 9.5), free=.30, vessel="JACKUP", knots=8, scheme="WHITE", about="A hotel at sea: she lies still beside a platform on her two pontoons, and hundreds of its people sleep on her and walk across the bridge to work."))

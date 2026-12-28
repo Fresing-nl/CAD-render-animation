@@ -232,9 +232,9 @@ def _racks(p, v, parts, many):
                         if light and (i or j):
                             continue
                         d = .18 * ((i * 7 + j * 3) % 5) / 4
-                        parts.append(PL.tube("PIPES", mat, [(cx - ll / 2 + d, y, z), (cx + ll / 2 - .2 + d, y, z)], q * .97, 5 if q < .15 else 7 if PL.plain() else 9 if q < .3 else 18))
+                        parts.append(PL.tube("PIPES", mat, [(cx - ll / 2 + d, y, z), (cx + ll / 2 - .2 + d, y, z)], q * .97, 5 if q < .15 else 6 if PL.plain() else 9 if q < .3 else 18))
                         if big and not light:
-                            parts += [PL.cyl("RISER PIPE", "steel", (cx - ll / 2 + d - .7, y, z), (cx + ll / 2 - .2 + d + .7, y, z), .24, 12), *[PL.cyl("RISER FLANGE", "gear", (cx + e * (ll / 2 + .55) + d - .1, y, z), (cx + e * (ll / 2 + .55) + d, y, z), .46, 14) for e in (-1, 1)]]
+                            parts += [PL.cyl("RISER PIPE", "steel", (cx - ll / 2 + d - .7, y, z), (cx + ll / 2 - .2 + d + .7, y, z), .24, 12), *[PL.cyl("RISER FLANGE", "gear", (cx + e * (ll / 2 + .55) + d - .1, y, z), (cx + e * (ll / 2 + .55) + d, y, z), .46, 7 if PL.plain() else 14) for e in (-1, 1)]]
         # the walk in the middle: up the slide onto the drill floor
         s = 1 if k == 0 else -1
         xe = p.x + s * (p.f + .1)
@@ -275,6 +275,19 @@ def _plant(p, v, parts, many):
                                 W.louvre(e, t, .8 if (e + kind) % 2 or h < 4 else h - 2.6, 1.7, 1.5)
                 parts += W.parts()
                 many += W.many
+                if not light:                                          # what hangs on such walls: lamps, pipes, boxes, trays, a hose, a ring to throw
+                    shut = [tuple((W.edge(e)[0] + W.edge(e)[1] * W.edge(e)[3] * .5)[:2]) for e in range(4)]
+                    parts += S.dress(W, max(1, int(h / 2.9)), 2.9, 5 + i + 3 * (s > 0), shut)
+                    for e in range(4):
+                        o_, u_, n_, L = W.edge(e)
+                        if L < 7:
+                            continue
+                        o_, u_, n_ = (E([*q[:2], 0.0]) for q in (o_, u_, n_))
+                        turn = math.degrees(math.atan2(n_[1], n_[0]))
+                        a = o_ + u_ * (L * .5 - 1.35)
+                        parts += S.cabinet(tuple(a + [0, 0, 1.0]), (.7, .26, .9), turn, "red") + ([] if PL.plain() and e % 2 else F.lifebuoy(tuple(o_ + u_ * (L * .5 + 1.35) + n_ * .06 + [0, 0, 1.45]), tuple(n_)))
+                        parts += S.pipes([o_ + u_ * .55 + n_ * .12 + [0, 0, .1], o_ + u_ * .55 + n_ * .12 + [0, 0, h - .2]], .06, 3, .17, "gear" if e % 2 else "upper", tuple(u_))
+                        parts.append(O._beam("CABLE TRAY", o_ + u_ * .5 + n_ * .16 + [0, 0, h - .45], o_ + u_ * (L - .5) + n_ * .16 + [0, 0, h - .45], .30, .08, "body", "gear", tuple(n_)))
                 parts += S.deck_plate(S.offset([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .22), h + .02, .22, "deck", "upper")
                 if light:
                     continue
@@ -284,7 +297,7 @@ def _plant(p, v, parts, many):
                     n = max(1, int((x1 - x0 - 1.6) / 3.6))
                     for t in range(n):
                         x = xm + (t - (n - 1) / 2) * 3.6
-                        parts += [PL.cyl("SILO", "white", (x, ym, h + 1.6), (x, ym, h + 5.4), 1.45, 28), F.cone("SILO", "white", (x, ym, h + .7), (x, ym, h + 1.6), .4, 1.45, 28) if hasattr(F, "cone") else PL.cyl("SILO", "white", (x, ym, h + .7), (x, ym, h + 1.6), .4, 28, r2=1.45), PL.cyl("SILO", "white", (x, ym, h + 5.4), (x, ym, h + 5.9), 1.45, 28, r2=.6)]
+                        parts += [PL.cyl("SILO", "white", (x, ym, h + 1.6), (x, ym, h + 5.4), 1.45, 12 if PL.plain() else 28), F.cone("SILO", "white", (x, ym, h + .7), (x, ym, h + 1.6), .4, 1.45, 12 if PL.plain() else 28) if hasattr(F, "cone") else PL.cyl("SILO", "white", (x, ym, h + .7), (x, ym, h + 1.6), .4, 12 if PL.plain() else 28, r2=1.45), PL.cyl("SILO", "white", (x, ym, h + 5.4), (x, ym, h + 5.9), 1.45, 12 if PL.plain() else 28, r2=.6)]
                         parts += [PL.tube("SILO LEG", "gear", [(x + 1.2 * math.cos(a), ym + 1.2 * math.sin(a), h), (x + 1.2 * math.cos(a), ym + 1.2 * math.sin(a), h + 2.0)], .09, 7) for a in (.8, 2.35, 3.95, 5.5)]
                     parts += [PL.tube("PLANT PIPE", "orange", [(xm - (n - 1) * 1.8, ym, h + 5.9), (xm - (n - 1) * 1.8, ym, h + 6.4), (xm + (n - 1) * 1.8, ym, h + 6.4), (xm + (n - 1) * 1.8, ym, h + 5.9)], .12, 10)] if n > 1 else []
                 else:
@@ -295,9 +308,9 @@ def _plant(p, v, parts, many):
                 n = max(1, int((yb - ya) / 3.2))
                 for t in range(n):
                     y = s * (ya + 1.6 + t * 3.2)
-                    parts += [PL.cyl("PLANT TANK", "upper" if t % 2 else "white", (x0 + 1.4, y, 1.9), (x1 - 1.4, y, 1.9), 1.35, 12 if light else 28)]
+                    parts += [PL.cyl("PLANT TANK", "upper" if t % 2 else "white", (x0 + 1.4, y, 1.9), (x1 - 1.4, y, 1.9), 1.35, 12 if light or PL.plain() else 28)]
                     if not light:
-                        parts += [PL.cyl("PLANT TANK", "upper" if t % 2 else "white", (x + e * .0, y, 1.9), (x + e * .45, y, 1.9), 1.35, 28, r2=.75) for x, e in ((x0 + 1.4, -1), (x1 - 1.4, 1))] + [PL.slab("SADDLE", "gear", x - .2, x + .2, y - 1.2, y + 1.2, 0, 1.4, .02) for x in np.linspace(x0 + 2.6, x1 - 2.6, 3)]
+                        parts += [PL.cyl("PLANT TANK", "upper" if t % 2 else "white", (x + e * .0, y, 1.9), (x + e * .45, y, 1.9), 1.35, 12 if PL.plain() else 28, r2=.75) for x, e in ((x0 + 1.4, -1), (x1 - 1.4, 1))] + [PL.slab("SADDLE", "gear", x - .2, x + .2, y - 1.2, y + 1.2, 0, 1.4, .02) for x in np.linspace(x0 + 2.6, x1 - 2.6, 3)]
                         parts += [PL.tube("PLANT PIPE", "red", [(x0 + 2.0, y, 3.2), (x0 + 2.0, y, 3.9), (x1 - 2.0, y, 3.9), (x1 - 2.0, y, 3.2)], .09, 8)]
         if not light:                                                  # pipes along the foot of it all
             for d, (mat, q) in enumerate((("orange", .14), ("red", .11), ("upper", .17), ("steel", .10))):

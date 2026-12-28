@@ -18,7 +18,7 @@ def few(n: int, r: float) -> int:
     """The sides of something round with radius r, m."""
     if not plain():
         return n
-    return min(n, 5 if r < .06 else 6 if r < .16 else 8 if r < .35 else 12 if r < .8 else 18)
+    return min(n, 3 if r < .04 else 4 if r < .075 else 5 if r < .11 else 6 if r < .16 else 8 if r < .35 else 12 if r < .8 else 18)
 
 
 def _small(r):
@@ -44,14 +44,17 @@ def tube(name, mat, pts, r, n=10, node="body", closed=False, spline=0, flat=1.0,
         big = max(float(q) for q in r)
     if plain() and closed and len(pts) > 16:
         pts = pts[::2]
+    if plain() and big < .5 and name.rpartition(" ")[2] in OPEN:
+        caps = False
     return kit.tube(name, mat, pts, r, few(n, big), node, closed, min(spline, 2) if plain() else spline, flat, caps)
 
 
+OPEN = ('BRACE', 'GUARD', 'WIRE', 'RAIL', 'NET', 'STAIR', 'SIDE', 'LEG')  # thin tubes that end in something else: no lid at Normal
 # what nobody sees from where Normal is used, and what may be coarse there: small things only. Plates, walls and decks are never touched.
 GONE = ("RAFT STRAP", "LIFEBUOY BAND", "DOOR RIM", "DOOR HANDLE", "DOOR HINGE", "CABINET LATCH", "ANCHOR PIPE LIP", "CHOCK ROLLER", "SIDE PLATFORM HINGE", "SCUPPER", "SCUPPER INSIDE", "GUTTER BAR", "BUFFER STAY",
         "WIPER", "LIFEBOAT LINE", "LADDER CAGE", "WINCH FOOT", "LIFEBOAT PATCH", "VALVE LEVER", "PIPE CLAMP", "HOSE REEL FOOT", "SENSOR POST", "LIFEBOAT HOOK", "EXHAUST RIM", "MAST RAIL", "BELL", "TREAD", "TURNBUCKLE", "LASHING EYE", "PILLAR FOOT",
-        "STAGE EYE", "FALL RING", "FALL SHEAVE", "LIFEBOAT LEDGE", "LIFEBOAT HOOK", "RAFT CRADLE", "CURTAIN", "WALL LAMP", "RAIL CLIP", "SIDE ROLLER", "LADDER RAIL", "GRILLE SLAT", "COMPASS")
-COARSE = {"VENT": .35, "LAMP": .30, "RAFT": .35, "LIFEBUOY": .30, "LIFEBOAT": .55, "ANCHOR": .6, "HORN": .3, "ROPE COIL": .5, "CHAIN": .6, "RADAR": .5, "ANTENNA": .5, "DISH": .4, "DOME": .4, "WINCH": .5, "PROPELLER BLADE": .5, "SHAFT FIN": .5, "AERIAL FOOT": .5}
+        "STAGE EYE", "FALL RING", "FALL SHEAVE", "LIFEBOAT LEDGE", "LIFEBOAT HOOK", "RAFT CRADLE", "CURTAIN", "WALL LAMP", "GRILLE FRAME", "LOUVRE FRAME", "GALLERY BRACKET", "LADDER RUNG", "WIRE GUIDE", "RAIL CLIP", "SIDE ROLLER", "LADDER RAIL", "GRILLE SLAT", "COMPASS", "BOOM REST RIB", "CRANE PEDESTAL RIB", "CRANE RING BOLT", "SCREEN CASE")
+COARSE = {"VENT": .35, "LAMP ROUND": .10, "LAMP SHELF": .3, "LAMP DECK": .15, "LAMP SEARCH": .15, "LAMP": .30, "RAFT": .35, "LIFEBUOY": .15, "LIFEBOAT HATCH": .3, "LIFEBOAT WINDOW": .3, "LIFEBOAT TAPE": .3, "LIFEBOAT FENDER": .4, "LIFEBOAT": .45, "ANCHOR CROWN": .3, "ANCHOR RACK": .4, "ANCHOR": .6, "HORN": .3, "ROPE COIL": .5, "CHAIN": .6, "RADAR": .5, "ANTENNA": .5, "DISH": .4, "DOME": .4, "WINCH": .5, "PROPELLER": .15, "HELIDECK LEG": .5, "NOZZLE": .2, "GAS BOTTLE": .5, "PUMP": .5, "POD": .3, "LEG": .4, "CRANE SHEAVE": .2, "CRANE BLOCK SHEAVE": .2, "CRANE HOOK": .15, "CRANE ROPE DRUM": .4, "CRANE DRUM": .4, "CRANE FAN": .4, "MAN BASKET": .4, "SLING": .4, "CRANE RING BOLT": .4, "DAVIT": .4, "FALL": .5, "SHACKLE": .4, "EXHAUST": .5, "SEAT": .4, "CEILING LAMP": .3, "STORE TANK": .6, "SHAFT FIN": .5, "AERIAL FOOT": .5}
 
 
 def trimmed(m):

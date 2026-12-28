@@ -9,7 +9,7 @@ import numpy as np
 
 from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
 from ..model import Model, Move
-from ..ship_frame import Field, Number, Option, Thing
+from ..ship_frame import Field, Load, Number, Option, Thing
 from . import offshore_crane as O
 
 E = np.array
@@ -64,7 +64,7 @@ def _post_crane(v):
         up += [PL.slab("CRANE CAB", "upper", x0, x1, y0, y1, zc, zc + .5, .03, SLEW), PL.slab("CRANE CAB ROOF", "upper", x0 - .05, x1 + .15, y0 - .05, y1 + .05, zc + 2.25, zc + 2.40, .03, SLEW), PL.slab("CRANE CAB", "upper", x0, x0 + .10, y0, y1, zc + .5, zc + 2.25, 0, SLEW)]
         up += [PL.slab("CRANE CAB GLASS", "clear", x1 - .06, x1 - .03, y0 + .05, y1 - .05, zc + .5, zc + 2.25, 0, SLEW)] + [PL.slab("CRANE CAB GLASS", "clear", x0 + .10, x1 - .05, y - .015, y + .015, zc + .5, zc + 2.25, 0, SLEW) for y in (y0 + .04, y1 - .04)]
         up += [PL.slab("CRANE CAB POST", "upper", x - .04, x + .04, y - .04, y + .04, zc + .5, zc + 2.25, 0, SLEW) for x in (x0 + 1.1, x1 - .05) for y in (y0 + .05, y1 - .05)]
-        up += [q.moved(node=SLEW) for q in F.seat((x0 + .95, (y0 + y1) / 2, zc + .5), 0)] + [PL.slab("CRANE CAB ARM", "crane", x0 + .2, x1 - .3, *sorted((s * 1.6 * k, s * (1.8 * k + 1.7))), zc - .22, zc, .02, SLEW)]
+        up += [q.moved(node=SLEW) for q in ([] if PL.plain() else F.seat((x0 + .95, (y0 + y1) / 2, zc + .5), 0))] + [PL.slab("CRANE CAB ARM", "crane", x0 + .2, x1 - .3, *sorted((s * 1.6 * k, s * (1.8 * k + 1.7))), zc - .22, zc, .02, SLEW)]
         for y in (-1, 1):
             up += [q.moved(node=SLEW) for q in F.louvre((-1.9 * k, y * (1.5 * k + .01), z + .7 * k), 1.5 * k, 1.1 * k, 90 * y, 8, "upper")]
         up += [PL.slab("CRANE DOOR", "upper", -.95 * k - .4, -.95 * k + .4, y * (1.5 * k) - .03, y * (1.5 * k) + .03, z + .1, z + 2.0, .01, SLEW) for y in (-1, 1)]
@@ -189,7 +189,7 @@ def _rigging(v):
     n = 14
     parts += [PL.cyl("MAN BASKET", "orange", (13.8, -1.2, 0), (13.8, -1.2, .14), 1.0, 20)] + [PL.tube("MAN BASKET", "orange", [(13.8 + 1.0 * math.cos(a), -1.2 + 1.0 * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]], .05, 5, closed=True) for z in (.6, 1.1)] + [PL.tube("MAN BASKET", "orange", [(13.8 + 1.0 * math.cos(a), -1.2 + 1.0 * math.sin(a), .1), (13.8 + .4 * math.cos(a), -1.2 + .4 * math.sin(a), 2.5)], .03, 4) for a in np.arange(6) * math.pi / 3]
     for i in range(5):
-        parts += [PL.slab("TIMBER", "timber", 12.2, 17.6, 2.0 + .42 * g, 2.0 + .42 * g + .36, .02 + i * .33, .02 + i * .33 + .30, .01) for g in range(5 - (i == 4) * 2)]
+        parts += [PL.slab("TIMBER", "timber", 12.2, 17.6, 2.0 + .42 * g, 2.0 + .42 * g + .36, .02 + i * .33, .02 + i * .33 + .30, 0) for g in range(5 - (i == 4) * 2)]
     many += [("person", {"pose": "POINTING", "look": 0}, [(3.9, .9, 0, .6)]), ("person", {"pose": "STANDING", "look": 1}, [(5.1, 1.5, 0, -2.4)]), ("person", {"pose": "WALKING", "look": 2}, [(-4.4, .6, 0, 2.9)])]
     if v.much == "short":                                              # the workshops and the first rack alone, about their own middle
         far = [q for q in parts if q.V[:, 0].max() < 1.6]
@@ -199,7 +199,7 @@ def _rigging(v):
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
 
-RIG = Thing("rigging", "Riggers' corner: slings, hook block, workshops", _rigging, where="edge", likes=.25, most=2, ships=(80, 260), weight=0, size=lambda v: (37.0 if v.much == "long" else 20.6, 9.0, 5.6), mass=lambda v: 160.0 if v.much == "long" else 70.0, far="white",
+RIG = Thing("rigging", "Riggers' corner: slings, hook block, workshops", _rigging, where="edge", likes=.25, most=2, normal=1.4, ships=(80, 260), weight=0, size=lambda v: (37.0 if v.much == "long" else 20.6, 9.0, 5.6), mass=lambda v: 160.0 if v.much == "long" else 70.0, far="white",
             fields=(Field("much", "How much of it", (Option("long", "All of it"), Option("short", "The workshops and one rack")), True, "On deck"), Field("side", "Side", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, "On deck"), Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck")))
 
 
@@ -289,5 +289,73 @@ def _gangway_rooms(v):
 GANGWAY = Thing("platform_gangway", "Bridge to a platform, slides out", _gangway, where="edge", likes=.05, most=2, over=True, ships=(60, 260), weight=0, fine=1.6, normal=2.0, far="yellow", size=lambda v: (13.6, 5.2, 11.8), rooms=_gangway_rooms, mass=lambda v: 60 + 1.6 * v.reach, high=lambda v: 6.0, asks=("afloat",),
                 fields=(Field("side", "Side", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, "On deck"), Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck"), Number("reach", "Length when it is out", 24, 50, .5, "m", True, "On deck"),
                         Field("out", "The bridge", (Option("auto", "Out when she is sunk to work"), Option("yes", "Out over the side"), Option("no", "Lies along the side")), True, "On deck")),
-                auto={"reach": lambda f: float(np.clip(round(.32 * f["length"]), 24, 38))})
-MODULES = (POST, RIG, GANGWAY)
+                auto={"reach": lambda f: float(np.clip(round(.30 * f["length"]), 24, 38))})
+
+
+# ------------------------------------------------------------------------------------------------- what a platform is supplied with
+CELL = (8.4, 4.3)                                                      # m of deck for one piece, room to walk round it and to hook it on
+
+
+def _cells(v) -> list:
+    """[(x, y, kind)] in rows, those at the edges of the field first; the lane along the middle stays free for the trolley."""
+    nx, ny = int(min(v.bed - 1, 90) / CELL[0]), int((v.wide / 2 - 2.6) / CELL[1])
+    P = [((i - (nx - 1) / 2) * CELL[0], s * (2.6 + (j + .5) * CELL[1]), i, j * s + (s < 0) * 50) for i in range(nx) for j in range(ny) for s in (-1, 1)]
+    rng = np.random.default_rng(11)
+    P.sort(key=lambda q: -abs(q[1]) / 6 + rng.random() * 3.2)
+    kinds = ("box", "pipes", "tanks", "box", "totes", "stack", "basket", "box", "timber", "tanks")
+    return [(x, y, kinds[(3 * i + 7 * abs(j) + n) % 10]) for n, (x, y, i, j) in enumerate(P[:max(1, round(len(P) * v.amount / 100))])] if P else []
+
+
+def _basket(x, y, l, w, h, parts, mat="yellow"):
+    parts += [PL.slab("CARGO BASKET", mat, x - l / 2, x + l / 2, y - w / 2, y + w / 2, .12, .22, .01)] + [PL.slab("CARGO BASKET", mat, x + d - .1, x + d + .1, y - w / 2, y + w / 2, 0, .13, 0) for d in (-.3 * l, .3 * l)]
+    n = max(3, round(l / 1.2))
+    for s in (-1, 1):
+        parts += [PL.tube("CARGO BASKET", mat, [(x + (i / n - .5) * (l - .06), y + s * (w / 2 - .04), .2), (x + (i / n - .5) * (l - .06), y + s * (w / 2 - .04), h)], .035, 5) for i in range(n + 1)]
+    parts += [PL.tube("CARGO BASKET", mat, [(x - l / 2 + .03, y - w / 2 + .04, z), (x + l / 2 - .03, y - w / 2 + .04, z), (x + l / 2 - .03, y + w / 2 - .04, z), (x - l / 2 + .03, y + w / 2 - .04, z)], .035, 5, closed=True) for z in ((h,) if PL.plain() else (h, .5 * h + .1))]
+
+
+def _supplies(v):
+    """Containers, open baskets with pipes, tanks in their frames, white cubes in cages on pallets, timber: each on its own place."""
+    parts, many = [], []
+    for k, (x, y, kind) in enumerate(_cells(v)):
+        if K.light():
+            parts.append(PL.slab("STORES", ("white", "orange", "yellow", "hull")[k % 4], x - 3, x + 3, y - 1.2, y + 1.2, 0, 2.5 if kind in ("box", "stack", "tanks") else 1.2, 0))
+            continue
+        if kind in ("box", "stack"):
+            many += [("container", {"long": 6.06, "tone": ("white", "box", "orange", "white")[(k + t) % 4]}, [(x, y, .02 + 2.62 * t, 0.0 if k % 3 else math.pi)]) for t in range(1 + (kind == "stack"))]
+        elif kind in ("pipes", "basket"):
+            _basket(x, y, 7.2 if kind == "pipes" else 5.0, 1.7, 1.15, parts, "yellow" if k % 2 else "hull")
+            if kind == "pipes":
+                r = (.10, .15)[k % 2]
+                parts += [PL.tube("PIPES", "steel" if (i + j) % 4 else "rusty", [(x - 3.3 + .1 * (i % 2), y - .72 + r + i * 2.1 * r, .24 + r + j * 1.8 * r), (x + 3.2, y - .72 + r + i * 2.1 * r, .24 + r + j * 1.8 * r)], r, 8) for j in range(3) for i in range(int(1.44 / (2.1 * r))) if not PL.plain() or j == 2 or i in (0, int(1.44 / (2.1 * r)) - 1)]
+            else:
+                parts += [PL.rbox("CRATE", ("timber", "box", "red")[(k + i) % 3], (1.1, 1.2, .8 + .2 * (i % 2)), (x - 1.7 + 1.25 * i, y, .22 + .4 + .1 * (i % 2)), .03, 1) for i in range(3)]
+        elif kind == "tanks":
+            for d in (-1.75, 1.75):
+                a = E([x + d, y, 0])
+                parts += [PL.tube("TANK FRAME", "hull", [a + [i * 1.4, j * 1.15, 0], a + [i * 1.4, j * 1.15, 2.5]], .06, 6) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("TANK FRAME", "hull", [a + [i * 1.4, j * 1.15, z] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .06, 6, closed=True) for z in (.12, 2.45)]
+                parts += [PL.cyl("STORE TANK", "white" if k % 2 else "steel", a + [-1.05, 0, 1.3], a + [1.05, 0, 1.3], .98, 22), *[PL.cyl("STORE TANK", "white" if k % 2 else "steel", a + [e * 1.05, 0, 1.3], a + [e * 1.30, 0, 1.3], .98, 22, r2=.6) for e in (-1, 1)], PL.cyl("STORE TANK LID", "gear", a + [0, 0, 2.2], a + [0, 0, 2.42], .28, 14)]
+        elif kind == "totes":
+            for i in range(4):
+                for j in range(2):
+                    a = (x - 2.1 + 1.4 * i, y - .72 + 1.44 * j)
+                    parts += [PL.slab("PALLET", "timber", a[0] - .6, a[0] + .6, a[1] - .5, a[1] + .5, 0, .14, 0), PL.rbox("TOTE", "white", (1.08, .92, .92), (*a, .62), .06, 1)] + ([PL.tube("TOTE CAGE", "steel", [(a[0] + p * .57, a[1] + q * .48, z) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, 4, closed=True) for z in (.3, .6, .9, 1.1)] if not PL.plain() else [])
+        else:
+            parts += [PL.slab("TIMBER", "timber", x - 2.4 + .05 * (g % 3), x + 2.4 - .06 * (h % 2), y - .85 + .43 * g, y - .85 + .43 * g + .38, .10 + h * .30, .10 + h * .30 + .27, 0) for h in range(4) for g in range(4 - (h == 3))] + [PL.slab("PALLET", "timber", x + d - .06, x + d + .06, y - .9, y + .9, 0, .10, 0) for d in (-1.8, 0, 1.8)]
+    if not K.light() and v.bed > 14:
+        many += [("person", {"pose": "WALKING", "look": 2}, [(-.12 * v.bed, .4, 0, .3)]), ("person", {"pose": "POINTING", "look": 0}, [(.22 * v.bed, -.8, 0, 2.6)])]
+    return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
+
+
+def _supply_rooms(v):
+    return tuple((x - 3.7, x + 3.7, y - 1.4, y + 1.4, 0, 5.3 if kind == "stack" else 2.7) for x, y, kind in _cells(v)) or ((-.1, .1, -.1, .1, 0, .1),)
+
+
+def _supply_size(v):
+    B = E(_supply_rooms(v))
+    return 2 * float(np.abs(B[:, :2]).max()), 2 * float(np.abs(B[:, 2:4]).max()), float(B[:, 5].max())
+
+
+SUPPLIES = Load("supplies", "Stores: containers, baskets, tanks", _supplies, asks=("bed", "wide"), weight=0, ships=(60, 260), once=True, size=_supply_size, rooms=_supply_rooms, mass=lambda v: 7.0 * len(_cells(v)), high=lambda v: 1.2, far="white", fine=1.2, normal=2.4,
+                fields=(Number("amount", "How full the deck is", 5, 100, 5, "%", True, "Load"),), auto={"amount": lambda f: 45.0})
+MODULES = (POST, RIG, GANGWAY, SUPPLIES)

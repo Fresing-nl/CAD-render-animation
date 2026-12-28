@@ -303,7 +303,9 @@ def _figures(f, tree, x, s, ink):
     out, T, h = [], f.draught, .42
     for m in range(int(math.ceil(f.n.high + 1)), int(f.low) - 1):
         z = m - T
-        out += F.letters(str(m), h, F.on_side(tree, x + s * 1.35 * h, z, s), ink(z), "DRAUGHT MARKS")
+        if m % 2 and PL.plain():                                       # (at Normal every second metre)
+            continue
+        out += F.letters(str(m), h, F.on_side(tree, x + s * 1.35 * h, z, s), ink(z), "DRAUGHT MARKS", step=2.0)
         for q in (0, .5) if PL.plain() else (0, .2, .4, .6, .8):
             out += decal(F.on_side(tree, x, z + q, s), _box2(-.22 * (1.7 if not q else 1) * h, -.05, .22 * h, .05), ink(z + q), "DRAUGHT MARKS")
     return out
@@ -342,7 +344,7 @@ def _columns(f, v, tree, parts, many):
                     xa, xb = max(xl + 3.0, x - .1 * flat), x + flat - .8
                 parts += [PL.slab("FENDER BAR", "gear", xa, xb, *sorted((s * (w - .02), s * (w + .34))), z - .17, z + .17, 0) for z in (za + .9, (za + zb) / 2, zb - .9)]
                 m = max(4, round((xb - xa) / (1.3 if PL.plain() else .85)))
-                parts += [PL.slab("FENDER TIMBER", "timber", q - .20, q + .20, *sorted((s * (w + .32), s * (w + .72))), za, zb, .03) for q in np.linspace(xa + .3, xb - .3, m)]
+                parts += [PL.slab("FENDER TIMBER", "timber", q - .20, q + .20, *sorted((s * (w + .32), s * (w + .72))), za, zb, 0) for q in np.linspace(xa + .3, xb - .3, m)]
     if light or not int(v.anchors):
         return
     # the anchor wires: from the deck's corner down the short side of the corner column to a wheel near the bottom; the anchors hang on their racks

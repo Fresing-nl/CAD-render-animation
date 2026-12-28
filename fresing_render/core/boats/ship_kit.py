@@ -91,11 +91,12 @@ def stair(a, b, w=.9) -> list:
     s = E([-d[1], d[0], 0]) / max(1e-6, np.hypot(d[0], d[1])) * w / 2
     out = [tube("STAIR", "house", [a + k * s, b + k * s], .05, 4) for k in (-1, 1)]
     if not light():
-        n = max(2, int(d[2] / .23))
+        few = F.LEVEL[0] == "near"                                       # (at Normal every third step and the upper rail)
+        n = max(2, int(d[2] / (.69 if few else .23)))
         turn = math.degrees(math.atan2(d[1], d[0]))
         for k in range(1, n):
             out += F.turned([rbox("STEP", "deck", (.24, w, .03), (0, 0, 0), 0, 0)], z=turn, t=a + d * k / n)
-        out += [tube("STAIR RAIL", "rail", [a + k * s + E([0, 0, q]), b + k * s + E([0, 0, q])], .02, 5) for k in (-1, 1) for q in (.5, 1.0)]
+        out += [tube("STAIR RAIL", "rail", [a + k * s + E([0, 0, q]), b + k * s + E([0, 0, q])], .02, 3 if few else 5) for k in (-1, 1) for q in ((1.0,) if few else (.5, 1.0))]
     return out
 
 
