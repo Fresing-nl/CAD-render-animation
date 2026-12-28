@@ -334,6 +334,9 @@ steps on one joint could get it. Mended in `animation.frame_of`, with a test tha
 **And the Review check** took the jump into "Ready for the road" at the very start for a move of the film and said the boom's hook goes into the cab. A pose the film starts in is no move now
 (`film_walk.walk`), with a test.
 
+**Not of this task:** `tasks/0888/BUS-API.md` had the triangle limits of a branch that is not on `main` yet, so `test_bus_note` was red for everybody. This branch has the same four rows as 0929's
+branch (the code's limits), so both merge without a conflict.
+
 **Subagents:** none. **Model:** Opus · High: right for the sling (a rope round a hook), more than the steps and texts needed.
 
 ---
