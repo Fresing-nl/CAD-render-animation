@@ -686,6 +686,6 @@ mine added; all 24 pass. One is a rough sea: the load stands still on a deck tha
 
 **Runs on GitHub:** the first push ran in full by itself: two lists of functions and PC-check lines were out of date. First `[full run]`:
 174 jobs green, one test red because of this change (a stand-in load without a field), and two pieces stopped because GitHub's own download
-of the repository hung, so their tests did not run. Second `[full run]`, on 01ab7664 with 0926 merged in: still going when this was written.
+of the repository hung, so their tests did not run. Second `[full run]`, on 01ab7664 with 0926 merged in: green, 178 jobs, those two pieces too.
 
 **Model and effort:** Opus · High, right: the tester's findings needed new geometry. One subagent (the tester).
