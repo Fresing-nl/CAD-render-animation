@@ -664,7 +664,8 @@ Make the lift as above, on a still sea. Then switch on 5 Scene & Render > **Vess
   other crane on the same load gets the same one. Two winches on one load work as one, with the numbers of the weaker one, so
   they never pull against each other. A mode or a **Holds still against** that differs is refused, and the app says why.
 - **A ship's crane and a crane on a quay, or cranes of two ships:** the two hooks move against each other. The line under the shares
-  and in the window says how far: ± metres up and down and ± metres sideways, in ten minutes of the sea you set. Set the ship's crane
+  and in the window says how far: ± metres up and down and ± metres sideways, in ten minutes of the sea you set, with the load half
+  way. Check and the sheets give the same numbers, wherever the slider stands. Set the ship's crane
   to **Active** or **Tension**, holding against what the other crane stands on. Without that the line is **red**. A winch only works up
   and down: sideways the load goes along with both.
 - A crane that stands on land while the sea moves: select it and use **Stays still** in Vessel motion.
@@ -672,7 +673,8 @@ Make the lift as above, on a still sea. Then switch on 5 Scene & Render > **Vess
   person who directs the lift.
 
 **Check** and the plan sheets add a line for each crane: how much the ship's lean changes its share, and how much heavier it gets
-for a moment. A load that is jerked off its place pulls more; that is not in the number. While the load still stands on something that
+for a moment. It names the wave column of the chart it read. On the sheets the curves, the events and the drawings show the lift as on
+a still sea, and a sentence says so. A load that is jerked off its place pulls more; that is not in the number. While the load still stands on something that
 moves otherwise than the hook, the winch waits, and takes up the motion over 4 seconds once the load hangs.
 
 **Not possible:** a vessel that sails along her line while a crane that does not go along holds the same load, and a crane on something
@@ -823,7 +825,8 @@ that. **Winch at sea** shows it in the view and in the film. The row stands unde
 4. **Build & play**. The film shows what the winch cannot keep up with too.
 
 **The line under it** says how far the hook still moves, how far the boom's tip does, and how often the winch is at its limit, in ten
-minutes of the sea you set – after Build in the film. It says what moves, not whether that is good enough: the limits for a lift
+minutes of the sea you set – after Build in the film. When two cranes hold one load, it is the hook of this crane, and in the film
+only the time **while the load hangs** counts: before that the winch waits. It says what moves, not whether that is good enough: the limits for a lift
 come from its plan and from the people who are responsible for it. A winch that is too slow for the sea comes after the ship all the
 time and can make it worse than Off: the line says so.
 

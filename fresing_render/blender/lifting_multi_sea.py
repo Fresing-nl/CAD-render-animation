@@ -745,8 +745,11 @@ def up_to_date(scene) -> bool:
     """Was the built film made with the winches and the sea there are now?"""
     for it in lifting.plan(scene).multi_lifts:
         for e in _empties(scene, it)[:1]:
-            if BUILT in e and e[BUILT] != _settings(scene, it, _cranes(scene, it)):
-                return False
+            if BUILT in e:
+                if e[BUILT] != _settings(scene, it, _cranes(scene, it)):
+                    return False
+            elif it.made and _lifts(scene) and (is_apart(scene, it) or refused(scene, it)):
+                return False                                   # task 0936: built on a still sea – the load needs its own way now
     return True
 
 
@@ -765,6 +768,9 @@ def after_clear(scene) -> bool:
 
 def _line_key(scene, it) -> str:
     got = _cranes(scene, it)
+    if it.made:                                                # task 0936: with the load half way, wherever the slider stands now
+        from . import lifting_multi_table as T
+        return _settings(scene, it, got) + T.key(scene, it)
     if scene.fresing.anim_baked:
         return _settings(scene, it, got)
     return _settings(scene, it, got) + json.dumps([np.round(_winches()._pose(scene, j)[1], 2).tolist() for _c, j, _s in got])
@@ -779,9 +785,14 @@ def _work_line(scene, it) -> tuple:
     if len({st.key for _c, _j, st in got}) < 2:
         bad = core.agree(sides(scene, it)) if got else ""
         return bad, bool(bad), "The winches do not go together" if bad else ""
-    t, at0, _k = _winches()._times(scene, 0, K.STRETCH)
-    parts = _parts(scene, got, t)
-    b = core.between(parts, {c.name: _winches()._pose(scene, j)[1] for c, j, _s in got}, float(t[1] - t[0]), len(t), at0)
+    lift = _core(scene, it) if it.made else None
+    sea = sea_of(scene, it)
+    if sea is None or sea.refused or not sea.parts:
+        return "", False, ""
+    if lift is not None and lift.plan is not None:             # (the numbers of the Check and the sheets, never others)
+        b = sea.between(lift)
+    else:
+        b = core.between(sea.parts, {c.name: _winches()._pose(scene, j)[1] for c, j, _s in got}, sea.dt, sea.n, sea.start)
     bad = core.agree(sides(scene, it))
     row = core.between_row(b)
     text = b.words() if b.held else row.words.rsplit(" – ", 1)[0]
