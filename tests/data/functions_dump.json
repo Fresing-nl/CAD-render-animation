@@ -6542,6 +6542,35 @@
 "short": "Vehicles"
 },
 {
+"id": "scene.truck_doors",
+"title": "Doors, windows and hatches where you want them in a truck's body",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "truck-doors",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.708",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Truck doors"
+},
+{
 "id": "scene.vehicles_many",
 "title": "Many vehicles at once: on a road, in a queue, in parking bays, on the quay",
 "family": "scene",
