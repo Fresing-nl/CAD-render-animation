@@ -143,7 +143,7 @@ smooth and clean, less small gear than a real one.
 
 ## Report 0890e1 (28 Dec 2026): three offshore work ships – waits for the owner's answer
 
-**Where it stands.** Built on `claude/cool-faraday-3gc5ht` (from 0890b's branch). Page: `tasks/0890_page/e1/index.html` (__URL__). After his OK: 0890b on `main` first, then merge `main`, one `[full run]`, report push, queue. New session: "continue task 0890e1 from its branch".
+**Where it stands.** Built on `claude/cool-faraday-3gc5ht` (from 0890b's branch). Page: `tasks/0890_page/e1/index.html` (https://claude.ai/artifact/RZ5ZNXpnCb5D37CKj2EnNL). After his OK: 0890b on `main` first, then merge `main`, one `[full run]`, report push, queue. New session: "continue task 0890e1 from its branch".
 
 **Built.** `wind_installer` (80 – 175 m; 4 or 6 legs, round or lattice; large crane round one leg), `service_ship` (50 – 135 m; gangway on a tower, work boat, boat landing) and `crane_ship` (110 – 230 m; one large crane on a mast). Each empty or with a load. No cable-lay equipment, no real ship.
 
@@ -153,7 +153,7 @@ smooth and clean, less small gear than a real one.
 **The owner's find on a picture (28 Dec):** the boom's ropes of the ship on legs ran straight through the leg, at every length. They pass it on both sides now; `test_nothing_of_the_crane_goes_through_a_leg` measures it. Found with it: raised, the crane fitted only at exactly 90 degrees; now at every turn tried.
 
 **Triangles** (Close-up / Normal / Light / Far): crane ship 180 m 257,616 / 73,245 / 5,043 / 389; service ship 85 m 184,655 / 53,573 / 4,996 / 400; on legs 140 m 325,576 / 79,340 / 5,820 / 400 (Normal is close to the 80,000 limit); other sizes in `e1/numbers.json`, all inside.
-**Tested** on the 4-core web machine: the six ship test files, 184 tests: 183 passed; the one that failed (a door's rain strip outside its room) was mended and passes, with the 23 beside it run again. No GitHub run yet (pushes marked `[skip ci]`); the `[full run]` comes after his OK.
+**Tested** on the 4-core web machine: the six ship test files: 118 tests on the last state (`test_ship_work.py`, `test_ship_frame.py`), and 66 in the other four files, all passed. Every length from 80 to 175 m tried with each load. The page at 390 and 1,200 px: no sideways scroll, no missing picture, the Copy line right. No GitHub run yet (pushes marked `[skip ci]`); the `[full run]` comes after his OK.
 **Subagents:** the reviewer, once. **Opus · High** was right. **Left for later:** 0910's note on the hull's shine (merge 0910 when it is on `main`).
 
 # 0890c – Semi-submersible platforms · 0890d – Cargo and inland ships · 0890e – Offshore and harbour work ships

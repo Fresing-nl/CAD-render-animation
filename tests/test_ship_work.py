@@ -11,7 +11,7 @@ from fresing_render.core.vehicles import kit
 LOADS = {"wind_installer": ("none", "turbines", "foundations"), "crane_ship": ("none", "foundations", "turbines"), "service_ship": ("none", "cargo", "containers")}
 HAVE = {"wind_installer": {"work_house", "work_legs", "leg_crane", "work_mast", "work_winches", "azimuths"}, "crane_ship": {"work_house", "great_crane", "work_mast", "work_winches", "azimuths"},
         "service_ship": {"work_sleek", "boat_landing", "work_winches", "azimuths"}}
-LONG = {"wind_installer": range(80, 176, 6), "crane_ship": range(110, 231, 8), "service_ship": range(50, 136, 5)}
+LONG = {"wind_installer": (*range(80, 175, 6), 175), "crane_ship": range(110, 231, 8), "service_ship": range(50, 136, 5)}
 # ropes and stays that hang free over the deck, and what stands inside the hull
 FREE = ("RAIL", "ROPE", "STAY", "FALL", "LEG RING", "CAP", "CRANE TUB", "CRANE RING")
 
@@ -111,7 +111,7 @@ def test_pushed_all_the_way_out_the_inner_part_still_sits_in_the_outer_one():
 @pytest.mark.parametrize("design, crane", (("wind_installer", "leg_crane"), ("crane_ship", "great_crane")))
 def test_the_boom_lies_forward_in_a_frame_on_her_deck(design, crane):
     for load in ("none", "foundations"):
-        for n in LONG[design][::3]:
+        for n in (*LONG[design][::3], max(LONG[design])):
             L = _lay(design, length=n, load=load)
             p = _piece(L, crane)
             V = [q.V for q in _made(p).parts if q.name.startswith("BOOM REST")]

@@ -366,7 +366,7 @@ def _rest_plan(v, D):
         return None
     t = math.radians(_turn(dict(ahead=v.ahead, inboard=v.inboard, side=1 if v.stand == "port" else -1, length=v.length)))
     k, half = D["k"], .5 * D["wide"] + .9 * D["k"]
-    x = (v.ahead - 1.6 * k - 4.4 - (1.12 * half + .85 * k) * abs(math.sin(t))) / math.cos(t)
+    x = (v.ahead - 1.6 * k - 5.6 - (1.12 * half + .85 * k) * abs(math.sin(t))) / math.cos(t)
     a = math.radians(3.0)
     s = (x - D["hinge"][0]) / math.cos(a)
     if not .30 * v.reach < s < .90 * v.reach:
@@ -505,7 +505,7 @@ def _turn(f):
     """Its boom lies past the mast, not over it, and between the foremost legs."""
     if f["ahead"] <= 5 or not f["inboard"]:
         return 0.0
-    a = math.degrees(math.atan2(f["inboard"] + 6.5, f["ahead"] + .06 * f["length"]))
+    a = math.degrees(math.atan2(f["inboard"] + 6.5 + max(0.0, .05 * (92 - f["length"])), f["ahead"] + .06 * f["length"]))
     return round(-f["side"] * min(a, 40.0), 1)
 
 

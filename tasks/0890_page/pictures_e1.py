@@ -44,7 +44,7 @@ SHIPS = {
         ({"length": 58}, "close", [], "", {"small": views(58, 26, 7)["bow"]}), ({"length": 120, "house_heli": "yes"}, "close", [], "", {"large": views(120, 44, 13)["bow"]})]),
     "w": ("wind_installer", [
         ({}, "close", [], "dry_bow,dry_stern,scale", {**views(140, 84, 27), "bridge": cam([78, -20, 29], [50, -3, 27], 36), "anchor": cam([80, 38, 8], [56, 18, 5], 40), "deck_low": cam([-67, 4, 6.4], [0, -2, 12], 25)}),
-        ({}, "close", [], "", {"leg": cam([-78, -58, 24], [-38, -16, 17], 32), "house": cam([2, 52, 26], [42, 4, 20], 30), "boom": cam([112, -46, 40], [52, -6, 30], 32)}),
+        ({}, "close", [], "", {"leg": cam([-78, -58, 24], [-38, -16, 17], 32), "house": cam([2, 52, 26], [42, 4, 20], 30), "boom": cam([112, -46, 40], [52, -6, 30], 32), "ropes": cam([-4, -66, 90], [-36, -17, 66], 40)}),
         (LEGS, "close", DOWN, "", {"work": cam([150, -180, 22], [-8, -20, 64], 29), "hook": cam([-120, 95, 40], [-14, 0, 30], 32)}),
         ({}, "near", [], "", {"grey_near": views(140, 84, 27)["grey"], "bow_near": views(140, 84, 27)["bow"]}),
         ({"length": 95}, "close", [], "", {"small": views(95, 60, 20)["bow"]}), ({"length": 172}, "close", [], "", {"large": views(172, 120, 38)["bow"]})]),

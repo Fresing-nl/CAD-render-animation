@@ -17,11 +17,11 @@ PHOTO = "https://commons.wikimedia.org/wiki/Category:"
 SHIPS = (
     ("w", "Wind-turbine installation ship on legs", "80 to 175 m, here 140 m",
      "Four legs through jacking houses, a large crane round one leg, the house and helicopter deck at the bow, free deck behind.",
-     (("leg", "Crane round its leg; the stairs"), ("boom", "The boom passes the house"), ("house", "House, lifeboat and leg from the deck"), ("deck_low", "On deck")),
+     (("ropes", "The crane’s ropes pass the leg on both sides"), ("leg", "Crane round its leg"), ("boom", "The boom passes the house"), ("house", "House, lifeboat and leg from the deck"), ("deck_low", "On deck")),
      (("work", "At work: legs down, hull out of the water, a tower part on the hook"), ("hook", "Towers, blades and machine houses on deck")),
      (("small", "95 m"), ("large", "172 m")),
      "Any length from 80 to 175 m. To choose: 4 or 6 legs, round or lattice; the crane’s lift, reach, side, turn and height of the boom; what hangs on the hook; empty, turbines or foundations on deck.",
-     "The legs stand further apart than on the 139 m ship, because each jacking house stands at the deck’s edge. On the larger real ones they stand that far out too.",
+     "The legs stand further apart than on the 139 m ship, because each jacking house stands at the deck’s edge. On the larger real ones they stand that far out too. The legs at the bow stand 12 m further aft than on the real one.",
      (("Owner’s sheet with drawing, 139 m", "https://www.vanoord.com/drupal/media/data/default/2024-09/Leaflet%20Aeolus%202023.pdf"), ("Owner’s sheet with drawing, 175 m", "https://www.vanoord.com/drupal/media/data/default/2024-09/Leaflet%20Boreas%202022.PDF"), ("Photos, 139 m", PHOTO + "Aeolus_(ship,_2014)"))),
     ("s", "Service ship with a gangway", "50 to 135 m, here 85 m",
      "The house goes with her turned-back bow; a gangway on a tower lets people step over to a turbine; a low working deck behind.",
@@ -65,7 +65,7 @@ def ship(i, k, name, sizes, what, close, work, other, choose, differ, links, m):
 def main():
     m, n = json.load(open(os.path.join(E1, "measured.json"))), json.load(open(os.path.join(E1, "numbers.json")))["triangles"]
     tri = P.table([(k, *(f"{q:,}" for q in v[:4])) for k, v in n.items()] + [("Limit", *(f"{q:,}" for q in P.LIMITS))], ("Ship", "Close-up", "Normal", "Light", "Far"))
-    body = """<section class="d"><h2>What you missed on the first ship</h2><p>Here from the start: ropes through the middle of the fairleads, lifeboats with their small parts, cranes with cylinders, hoses, rope, hook block, cab, ladders and a rest for the boom, a bridge you can look into, no large bare walls.</p>
+    body = """<section class="d"><h2>What you missed on the first ship</h2><p>Here from the start: ropes through the middle of the fairleads, lifeboats with their small parts, cranes with cylinders, hoses, rope, hook block, cab, ladders and a rest for the boom, a bridge you can look into, fewer bare walls.</p>
 <p><b>The 2D drawings.</b> The real sizes come from the owners’ and makers’ sheets linked below. Three of them have a side and top view; against those the cranes changed: a thinner foot, a higher mast, booms of the right length.</p>
 <p><b>The crane cable through the leg.</b> You were right: it ran straight through. The ropes now pass the leg on both sides and meet ahead of it. A test measures this at four lengths, with round and lattice legs, the boom down and up.</p></section>"""
     body += "".join(ship(i, *q, m) for i, q in enumerate(SHIPS, 1))
