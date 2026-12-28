@@ -50,6 +50,7 @@ def perfect(sc, name=W.P) -> None:
     w.delay_known, w.delay = True, 0.0
     w.modes = {"passive", "active", "tension"}
     w.unit_stroke, w.unit_period = 5.0, 30.0
+    W.hoist(sc, name).swing = "NONE"            # the winch alone (task 0803b: a new crane is Calm, and a hook that swings rises)
 
 
 @pytest.fixture(scope="module")

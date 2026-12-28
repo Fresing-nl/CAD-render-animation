@@ -391,6 +391,22 @@
    "code": "3607f7265434104c"
   },
   {
+   "id": "lifting.load_swings",
+   "title": "Lifting plan: the load swings when the crane slews, the plan's numbers do not",
+   "since": "0.2.702",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The pump skid of test_loads.step (6 t) in its slings on a new AT-40, which starts on Load swings: Calm; a film slews the crane 40° in 4 s and stops. Calm swings up to 3°, Lively up to 8°, None not at all; at the widest swing the slings and the skid still sit in the hook as they were hung, and the crane use, every check and the height above the ground are those of the still load; a picture of the widest swing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_load_swings",
+   "code": "758e960e5e1aea49"
+  },
+  {
    "id": "lifting.ground",
    "title": "Lifting sample: the hung load is above the ground",
    "since": "0.2.354",
@@ -501,6 +517,22 @@
    "limit": 0.0,
    "fn": "lifting_wrap_across",
    "code": "7d7c3668e24d38e9"
+  },
+  {
+   "id": "lifting.mixed",
+   "title": "Lift points and slings round a part in one set: a chain on a padeye, a sling round the pipe, to one hook and under the SB-10",
+   "since": "0.2.700",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0656b: the invented pipe spool of test_mixed.step (1 t) as a load; the Lifting gear window's steps without the window – the card 'Padeye + sling round a part', the padeye's hole clicked through its middle, the sling's spot on the pipe clicked from above, Put on the load, hung on the AT-40's hook; then, on a fresh project, the same under the built-in spreader beam SB-10 (the card 'Beam + 2 slings round a part' with sling B taken off and a chain added): the spool level (< 1°), the padeye's leg and the sling in the hang, no red check; a small picture of the first (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_mixed",
+   "code": "bb8b626d54e09f0c"
   },
   {
    "id": "lifting.gear_fold",
@@ -6814,6 +6846,22 @@
    "code": "40b0e9bedac12b22"
   },
   {
+   "id": "structure.parts_own",
+   "title": "Parts library: a part kept as your own, placed again; parts saved as STEP and imported again",
+   "since": "0.2.701",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beam of the library kept as a small file (in the check's own folder) and put down again from it with the same size; the beam and the wheel saved as a STEP file where they stand, by the program beside the app; imported again: the same size within 0.01 mm, closed solids; the time of the writing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts_own",
+   "code": "6ae9a90ae271b50b"
+  },
+  {
    "id": "scene.moving_water",
    "title": "Water that moves round parts",
    "since": "0.2.674",
@@ -8447,7 +8495,9 @@
   "lifting_hook",
   "lifting_hooks",
   "lifting_in_hook",
+  "lifting_load_swings",
   "lifting_make",
+  "lifting_mixed",
   "lifting_mobile_look",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -8679,6 +8729,7 @@
   "steps_together",
   "structure_move",
   "structure_parts",
+  "structure_parts_own",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -8764,6 +8815,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -8771,6 +8823,7 @@
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
+   "lifting.mixed",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -9158,6 +9211,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
+   "structure.parts_own",
    "scene.moving_water"
   ],
   "ci_layout.lines.H": [
@@ -9402,6 +9456,7 @@
     "lifting.setup",
     "lifting.hook",
     "lifting.hang",
+    "lifting.load_swings",
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
@@ -9409,6 +9464,7 @@
     "lifting.wrap",
     "lifting.wrap_spreader",
     "lifting.wrap_across",
+    "lifting.mixed",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -9796,6 +9852,7 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
+    "structure.parts_own",
     "scene.moving_water"
    ],
    "heavy": [
@@ -10024,6 +10081,8 @@
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
+    "tour.lifting_mixed",
+    "tour.lifting_mixed_beam",
     "tour.multi_lift_film",
     "tour.lifting_two_hooks",
     "tour.lifting_wrap_across",
@@ -10059,6 +10118,7 @@
     "tour.drive",
     "tour.drive_dots",
     "tour.parts_library",
+    "tour.parts_own",
     "tour.drive_live",
     "tour.soil",
     "tour.drive_device",
@@ -10207,6 +10267,7 @@
    "lifting.setup",
    "lifting.hook",
    "lifting.hang",
+   "lifting.load_swings",
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
@@ -10214,6 +10275,7 @@
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
+   "lifting.mixed",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -10601,6 +10663,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
+   "structure.parts_own",
    "scene.moving_water"
   ]
  }

@@ -630,7 +630,7 @@ def write_step(root: Asm, path: str) -> None:
     labels: dict = {}
 
     def name(lab, text):
-        TDataStd_Name.Set_s(lab, TCollection_ExtendedString(text))
+        TDataStd_Name.Set_s(lab, TCollection_ExtendedString(text, True))      # (True = UTF-8: "Träger Ø 40", task 0859i)
 
     def label(node):
         key = id(node)
