@@ -439,7 +439,7 @@ def _mass(v):
     return .80 * v.lift ** .93 + 3.2 * v.reach * _k(v) ** 1.4 + 26 * (v.high + .5 * v.mast) * _k(v) ** 1.3
 
 
-MODULE = Thing("great_crane", "Great mast crane", _crane, normal=2.6, close=1.5, where="crane", onward=True, likes=.12, most=1, ships=(70, 260), over=True, weight=0, asks=("tall", "inboard"), size=lambda v: (2 * _plan(v)["B"] + 1.2, 2 * _plan(v)["B"] + 1.2, _plan(v)["H"] + 6), rooms=_rooms, far="crane",
+MODULE = Thing("great_crane", "Great mast crane", _crane, normal=3.2, close=1.75, where="crane", onward=True, likes=.12, most=1, ships=(70, 260), over=True, weight=0, asks=("tall", "inboard"), size=lambda v: (2 * _plan(v)["B"] + 1.2, 2 * _plan(v)["B"] + 1.2, _plan(v)["H"] + 6), rooms=_rooms, far="crane",
                mass=_mass, high=lambda v: v.high + 8 * _k(v),
                fields=(_stand("starboard"), X, Number("lift", "Lifts", 200, 6000, 50, "t", True, G), Number("reach", "Boom", 30, 150, 1, "m", True, G), Number("high", "Height of the foot", 5, 36, .5, "m", True, G), Number("mast", "Mast over the foot", 20, 110, 1, "m", True, G),
                        Number("rise", "Boom up", 0, 80, 1, "°", True, G), Number("turn", "Boom to port (to starboard: below 0)", -180, 180, 1, "°", True, G),

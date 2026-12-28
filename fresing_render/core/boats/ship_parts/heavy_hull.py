@@ -97,15 +97,19 @@ def _plan(f, a, x0):
 def _bulwark(f, a, k):
     """The closed rail round the bow, with the openings the lines go through."""
     x0, z, h = a.x0 + .40 * a.length, a.z, 1.25
+    tip = float(f.front(z + f.draught)) + .12                          # (a stem that leans back ends short of the hull's foremost point)
     P = m3.CrossSection([_plan(f, a, x0 - 2)])
-    keep = m3.CrossSection([[(x0, -99), (a.x1 + 9, -99), (a.x1 + 9, 99), (x0, 99)]])
+    keep = m3.CrossSection([[(x0, -99), (min(tip, a.x1 + 9), -99), (min(tip, a.x1 + 9), 99), (x0, 99)]])
     wall = ((P - P.offset(-.10, m3.JoinType.Miter)) ^ keep).extrude(h + .05).translate([0, 0, z - .05])
     cap = ((P.offset(.07, m3.JoinType.Round) - P.offset(-.24, m3.JoinType.Miter)) ^ keep).extrude(.10).translate([0, 0, z + h])
     M = wall + cap
+    if tip < a.x1 - .3:                                                # the plate that closes it over such a stem
+        e = f.edge(tip - .12)
+        M = M + m3.Manifold.cube([.12, 2 * e, h + .05]).translate([tip - .12, -e, z - .05]) + m3.Manifold.cube([.38, 2 * e + .14, .10]).translate([tip - .28, -e - .07, z + h])
     M = M - side_prism([(x0 - .1, z + .30), (x0 - .1, z + h + 1), (x0 + 1.6, z + h + 1)], -99, 99)            # it begins low
     parts, many = [], []
     if not K.light():
-        L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, a.x1 - .6, 160)])
+        L = E([(x, f.edge(x)) for x in np.linspace(x0 + 2.5, min(tip, a.x1) - .6, 160)])
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
         n = max(4, int(s[-1] / 4.6))
         for i in range(n):

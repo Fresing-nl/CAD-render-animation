@@ -309,7 +309,7 @@ def _front(v):
     return v.long / 2 + .3
 
 
-MODULE = House("work_house", "House with boats beside it, bridge with open wings", _make, normal=1.7, places=("fore",), ships=(80, 260), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)), front=_front,
+MODULE = House("work_house", "House with boats beside it, bridge with open wings", _make, normal=1.85, places=("fore",), ships=(80, 260), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)), front=_front,
                roof=lambda v: (plan(v)["x0"] + .3, plan(v)["x1"] - 2.3, plan(v)["hb"] - .4, top(v) + BRIDGE + .58), eye=lambda v: (plan(v)["x1"], top(v) + 1.8), high=lambda v: .45 * total(v), mass=lambda v: .095 * v.long * v.wide * top(v) + 60,
                fields=(Number("floors", "Floors with the bridge", 3, 9, 1, "", True, G), Number("wide", "Breadth", 12, 50, .1, "m", True, G), Number("long", "Length", 14, 40, .1, "m", True, G),
                        Field("heli", "Helicopter deck over the bow", (Option("yes", "Yes"), Option("no", "No", .8)), True, G),

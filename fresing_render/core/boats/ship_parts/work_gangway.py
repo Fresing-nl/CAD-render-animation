@@ -214,7 +214,7 @@ def _rooms(v):
     def box(x0, x1, y0, y1, z0, z1):
         Q = _spin(v, [(x, y, 0) for x in (x0, x1) for y in (y0, y1)])
         return (*(float(q) for q in (Q[:, 0].min(), Q[:, 0].max(), Q[:, 1].min(), Q[:, 1].max())), float(z0), float(z1))
-    out = [(-2.6, 3.35, -3.2, 2.35, 0, h + 1.3), (-3.1, 3.3, -3.2, 3.0, h, h + HEAD + 3.0)]
+    out = [(-2.6, 3.35, -3.2, 2.35, 0, h + 1.3), (-3.1, 3.3, -3.2, 3.0, h, h + HEAD + 3.8)]
     m = max(2, int((far - 1.0) / 6))
     for i in range(m):
         s0, s1 = 1.0 + (far - 1.0) * i / m, 1.0 + (far - 1.0) * (i + 1) / m
@@ -236,7 +236,7 @@ def _reach(f):
 
 
 TONES = (Option("white", "White"), Option("crane", "In the crane's colour", .6), Option("hull", "In the hull's colour", .5))
-GANGWAY = Thing("work_gangway", "Gangway on a tower with a lift", _make, normal=3.4, close=2.2, where="edge", most=1, likes=.72, over=True, ships=(55, 220), weight=0, size=lambda v: (6.8, 6.4, v.high + 4.6), rooms=_rooms, far="crane",
+GANGWAY = Thing("work_gangway", "Gangway on a tower with a lift", _make, normal=4.2, close=2.2, where="edge", most=1, likes=.72, over=True, ships=(55, 220), weight=0, size=lambda v: (6.8, 6.4, v.high + 4.6), rooms=_rooms, far="crane",
                 mass=lambda v: 26 + 2.4 * v.high + 1.1 * v.reach, high=lambda v: .75 * v.high,
                 fields=(SIDE, X, Number("high", "Height of the tower", 5, 26, .5, "m", True, G), Number("reach", "Gangway, all the way out", 14, 45, 1, "m", True, G), Number("turn", "Turned out (0 = at rest, along the ship)", -30, 180, 1, "°", True, G),
                         Number("rise", "Up (down: below 0)", -20, 20, 1, "°", True, G), Number("out", "Pushed out", 0, 100, 5, "%", True, G), Field("tone", "Tower", TONES, True, G),
@@ -312,6 +312,10 @@ def _workboat(v):
     names = {p.name for p in O.lifeboat(l, "workboat")}
     y, z = 2.35 + .02 * l, 2.75
     parts = [p for p in parts if p.name not in names] + F.turned(_boat(l), t=(0, y, z))
+    if not K.light():                                                    # slings from the blocks to the eyes on her deck
+        for x in (-.36 * l, .37 * l):
+            up = z + .155 * l * .95 + .42
+            parts += [PL.tube("WORKBOAT SLING", "steel", [(x * .985, y, up), (x + g, y + q, z + (.35 if x > 0 else .08))], .022, 5, "workboat") for g in (-.45, .45) for q in (-.45, .45)] + [PL.cyl("WORKBOAT EYE", "steel", (x + g, y + q, z - .05), (x + g, y + q, z + (.38 if x > 0 else .12)), .035, 8, "workboat") for g in (-.45, .45) for q in (-.45, .45)]
     many = [] if K.light() else K.guard([(-.5 * l, .05, 0), (.5 * l, .05, 0)])
     return O.lean(Model(O.merged([p.moved(t=(0, -.5 * O.davit_room(l)[1] - .05, 0), node=p.node) for p in parts]), moves={n: _to(m, -.5 * O.davit_room(l)[1] - .05) for n, m in moves.items()}, many=K.gather(K.moved_many(many, E([0, -.5 * O.davit_room(l)[1] - .05, 0])))))
 
