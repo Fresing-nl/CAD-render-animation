@@ -379,7 +379,7 @@ Full runs: 52327616822 (28 Dec) had one real failure (the coupled truck, mended)
 **Changed outside its own files:** a vehicle lamp's light is drawn tiny in the view (no cones over 500 vehicles; the light in a render is the same: at most 5e-6 apart in Cycles, 1.6e-3 in EEVEE);
 the ground drag and X know vehicles; `clash_pool.Pool(master_helps=False)`; a cab's near and light shape are kept in two files.
 
-**Left open:** Shuffle of 500 beside 25,000 objects takes about a minute; Random on a van needs 10 s and more for each body this PC has not made yet; no entry in the picker (Assets window) – the button is in the side
+**Left open:** the first time a new van or truck is **driven or coupled** (0884c), the app stands still while its moving parts are made: 40 – 80 s here, once per PC – the helper programs should do that too; Shuffle of 500 beside 25,000 objects takes about a minute; Random on a van needs 10 s and more for each body this PC has not made yet; no entry in the picker (Assets window) – the button is in the side
 panel; the bays on the quay are 10 m deep, so there only short vehicles stand; no lesson (0836h).
 
 Opus · Medium was right. No subagents; no independent tester: the second AI reviews it after the merge.
