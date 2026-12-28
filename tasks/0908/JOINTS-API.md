@@ -50,7 +50,7 @@ Machine `walker` (`offered=False`), arm `digger_slide`, legs `walker`. Four legs
 
 | Number | What | |
 | --- | --- | --- |
-| `to_lift_<k>` | the leg up (–) and down (+) | ° |
+| `to_lift_<k>` | the leg up (–) and down (+), −28 … 61; its cylinder `lift_<k>` lies **on top** of the leg since 0908b round 3 (`EAR`, `INTO` in `walker_legs.py`: 0.63 – 1.02 m long, lever 0.16 – 0.28 m) and gets longer to press the leg down | ° |
 | `to_side_<k>` | the leg out to its side (+) | ° |
 | `to_turn_<k>` | its wheel steered, left + | ° |
 | `to_foot_fl`, `to_foot_fr` | the front feet slid out (+), drawn up (–, to –.36) | m |

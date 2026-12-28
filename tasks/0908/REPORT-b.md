@@ -1,6 +1,29 @@
-# 0908b – report (22 t, round 2; the walking one beside it)
+# 0908b – report (22 t and the walking one, round 3)
 
-**State (26 Dec 2026):** the 22 t on tracks is ready for his second look: page `tasks/0908_page/b/index.html`, private: https://claude.ai/artifact/DCGJKvRg85VSTXT4jh5c4t. Branch `claude/awesome-euler-96bbmz` (starts from 0891h's `claude/eloquent-cori-5v56x9`, merged 0891b's at `58884d31e`). `offered=False` until his OK. No `[full run]` yet, nothing queued.
+**State (28 Dec 2026):** round 3 is ready for his look: page `tasks/0908_page/b/index.html`, private: https://claude.ai/artifact/DCGJKvRg85VSTXT4jh5c4t. Branch `claude/awesome-euler-96bbmz`, `main` merged on 28 Dec (0915, 0836g are in).
+After his OK: `main` once more, one `[full run]`, queue – only when 0891b is on `main`. **This session has grown very long;** everything it knows is in this report, `EXCAVATOR-WAY.md` and `tasks/layout/0908b.md`: a new one can go on from the branch.
+
+## Round 3 (28 Dec 2026)
+
+**22 t, right side** (looked at first: the brochures of EC220E, PC220, R 938)
+1. One skin: doors, oil tank, fuel tank, tool box and counterweight in one plane, gaps 7 mm, edges 7 – 10 mm, one lower edge, one top line with two clear steps on the tank. Filler neck, drain cover, hinges, locks. In front an open step: grip plate, three brackets, a second step hung below. Left side and rear the same way.
+2. Rails: every foot a plate with two bolts on a flat place; the front rail from the open step to the tank's top.
+3. A choice by the new rule: `body_handrails` = handrails on the deck: both sides, right side, none (a `Field`, so the vehicle window shows it).
+
+**The walking one, legs**
+1. Lift cylinder on top, all four legs: from an ear on the turning block into the leg's back, between two cheek plates. The arm under the pin is gone, the underside closed with a wear plate.
+2. Travel as before, −28 … 61°. Cylinder 0.63 – 1.02 m (1.61 ×; limit 1.8), lever 0.16 – 0.28 m. All four together lift 14 t at 294 – 306 bar over the whole travel. That is worked out, not measured on a real one; one leg with a third of the weight at rest would need about 400 bar to *lift* it.
+3. Hoses start at a turning joint on the upright pin and keep 2 cm clear at every angle; nothing touches at both ends of every move.
+4. **Can a stone hit the other two?** The swing cylinders lie flat beside the frame, over its bottom plate, as on the real ones in the brochures; they stuck out beside it, so each has a guard plate below now. A small steering cylinder at the wheel is on several real ones (at the fork, behind the wheel); ours turns the wheel by a drive on the upright pin of the leg's head, above the axle: nothing of it hangs under the leg.
+
+**New tests**
+- `tests/test_machine_fittings.py`, every machine: rail feet, steps, brackets touch what holds them (2 mm) and go through nothing (5 mm). It found 1 bracket and the mirror on the 22 t and 12 steps and brackets 7 – 11 mm deep in the frame and box on the walking one: mended.
+  **On other machines, not mended:** forklift (0891b): the two step hangers hang 10 mm beside what holds them; scissor lift: two ladder rungs 8 mm beside the ladder's holder, railing posts 6 mm deep in the toe board. They stand in `KNOWN` there. The other five: nothing.
+- `tests/test_walker_underneath.py`: on the flat, 20, 35 and 45°, up, down and across: no cylinder, hose or joint of a leg lower than its leg.
+
+MEASURED
+
+**Open:** choices still to come for excavators (0908c, d): kinds of counterweight, exhaust, lamps, cameras, tank steps, extinguisher; paint schemes and own logo by 0883k.
 
 ## Round 2 (26 Dec 2026, his answer "decent, but could get some more details")
 

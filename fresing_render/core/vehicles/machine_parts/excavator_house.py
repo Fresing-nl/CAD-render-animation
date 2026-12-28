@@ -12,7 +12,7 @@ import numpy as np
 from .. import excavator_kit as X
 from ..excavator_kit import BOTH, drawn, few, pick, tube
 from ..kit import FRONT, SIDE, TOP, Model, part, rbox, rounded, solid
-from ._kit import Body, Drive, Weight
+from ._kit import Body, Drive, Field, Option, Weight
 
 K = X.K
 GAP = .0035                                                         # half the gap between two doors or covers: they lie in one skin
@@ -149,7 +149,7 @@ def house(v):
     f = Frame(v)
     out = [*chassis(f), *right_front(f), *engine_room(f), *middle(f)]
     if X.near():
-        out += rails(f)
+        out += rails(f, v.handrails)
     m = Model(out)
     x, z = f.x, f.z
     if X.K.close():
@@ -371,8 +371,8 @@ def engine_room(f) -> list:
     return out
 
 
-def rails(f) -> list:
-    """Every rail stands on a flat place, on a plate with two bolts."""
+def rails(f, deck="both") -> list:
+    """Every rail stands on a flat place, on a plate with two bolts. ``deck`` = where there are any beside the engine; the one at the steps is always there."""
     x, z, W, h = f.x, f.z, f.half, 1.306
     out, yo = [], -W + .055
     foot = lambda a, y, b: ((x(a), y, z(b)), (0, 0, 1), (0, 1, 0))    # noqa: E731  (long to the front and the rear: the edge is beside it)
@@ -381,6 +381,8 @@ def rails(f) -> list:
     out += rail([(x(-1.063), yo, z(2.55)), (x(-1.80), yo, z(2.55))], r=.0130)
     # on the deck, both sides
     for q, a, b in ((1, -2.34, -2.96), (-1, -2.10, -2.96)):
+        if deck == "none" or deck == "right" and q > 0:
+            continue
         y = q * (W - .080)
         out += rail([(x(a), y, z(DECK)), (x(a), y, z(3.045)), (x(b), y, z(3.045)), (x(b), y, z(DECK))], bend=.11, feet=[foot(a, y, DECK), foot(b, y, DECK)])
         out += rail([(x(a), y, z(2.63)), (x(b), y, z(2.63))], r=.0130)
@@ -586,5 +588,6 @@ def wrapped(ps, c, zc) -> list:
 
 
 ASKS = ("ring", "width", "n")
-MODULES = (Body("excavator_house", "Upper part of a real one", house, weight=5, asks=ASKS, base="excavator_base"), Drive("excavator_diesel", "Diesel under its hood", diesel, weight=5, asks=ASKS),
+MODULES = (Body("excavator_house", "Upper part of a real one", house, weight=5, asks=ASKS, base="excavator_base",
+                fields=(Field("handrails", "Handrails on the deck", (Option("both", "Both sides", 5), Option("right", "Right side only", 2), Option("none", "None", 1))),)), Drive("excavator_diesel", "Diesel under its hood", diesel, weight=5, asks=ASKS),
            Weight("excavator_cast", "Cast in one piece", weight, weight=5, asks=ASKS))

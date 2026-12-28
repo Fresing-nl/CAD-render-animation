@@ -249,7 +249,7 @@ Between them: [R855](https://www.euromach.com/pdf/R855-big-foot-forester-manuale
 | Claw spread | 2,540 narrow → 4,980 wide (S12), 6,610 (S10) | O |
 | Turning radius with all wheels | outer 6,890 – 8,510, inner 4,530 – 6,170 | O |
 | Wades | 2,450 deep (S12) | O |
-| Parts of one leg | a cross-pin block at the frame · a welded box leg · one lift cylinder above or below · one swing cylinder at the frame · a wheel fork with motor and a small steering cylinder · parallel rods that keep the wheel upright while the leg goes up and down | E, seen in the drawings |
+| Parts of one leg | a cross-pin block at the frame with an ear that stands up · a welded box leg, closed and smooth underneath · one lift cylinder **on top**: from that ear down into the leg's back, between two cheek plates (Kaiser SX, Menzi Muck A91, Euromach R1255; the owner 28 Dec: never under the leg, where a stone hits it) · one swing cylinder beside the frame, over its bottom plate · a wheel fork with motor and a small steering cylinder · parallel rods that keep the wheel upright while the leg goes up and down | E, seen in the drawings |
 
 **Slope**
 - One maker writes: **45° straight up or down, 30° across**, widest stand 6 m [O, Menzi Muck]. Another: 100 % (45°) while moving [O, R1055].

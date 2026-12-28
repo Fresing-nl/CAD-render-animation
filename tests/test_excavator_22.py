@@ -107,3 +107,13 @@ def test_every_corner_has_a_way_out(close):
             if not (n > .9).all():
                 lost[p.name] = int((~(n > .9)).sum())
     assert lost == {}
+
+
+def test_the_handrails_on_the_deck_are_a_choice():
+    """The rule of 28 December: what one sees different on real ones can be chosen. The standard draws what it drew."""
+    feet = {}
+    for q in ("both", "right", "none"):
+        lay = F.FRAME.layout(new(body_handrails=q))
+        feet[q] = sum(p.name == "RAIL FOOT" for p in F.make(new(body_handrails=q), "close").parts)
+        assert H.fittings(lay) == [], q
+    assert feet == {"both": 6, "right": 4, "none": 2}

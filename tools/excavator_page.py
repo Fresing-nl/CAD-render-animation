@@ -38,54 +38,35 @@ def sizes() -> list:
 
 
 def excavator(folder):
+    """Round 3 (his answer of 28 December): the 22 t's right side and rails, the walking one's legs. Rounds 1 and 2 are in the history of this file."""
     pic = lambda names, cols="two": P.pictures(folder, names, cols)                                             # noqa: E731
-    pair = lambda name, now: pic([("old_" + name, "Before: round 1"), (name, "Now: " + now)])                   # noqa: E731
+    pair = lambda name, now: pic([("old_" + name, "Before"), (name, "Now: " + now)])                            # noqa: E731
     out = [
-        ("metres", "From 3 m and from 10 m", "At a person's eye height. Click a picture to see it large.", pic([("metres_3", "3 m away"), ("metres_10", "10 m away")])),
-        ("bucket", "The bucket", "Wear plates and strips with their welds, beads round every rib and ear, hard blocks low on the side, the lifting eye, the cutting edge with teeth on adapters and their pins. The fold beside the ears is a rolled plate now, not paper.",
-         pair("links", "welds, wear plates, blocks") + pic([("teeth", "Cutting edge, teeth, side cutters")], "one")),
-        ("arm", "The arm", "Weld seams, bolted inspection covers, grease lines to the pins from one block, lifting eyes, guards round the hoses, and the lines for a hammer and a rotator with their taps and couplings.", pair("joint", "taps, couplings, grease lines") + pic([("arm", "The stick, close")], "one")),
-        ("tracks", "The tracks", "Four bolts on every shoe, mud holes, the sprocket's teeth between the links, the tensioner's grease valve, bolted roller guards, the drive motor behind its bolted cover.", pair("tracks", "bolts, guards, valve, mud holes") + pic([("drive", "Rollers, links, roller guards")], "one")),
-        ("under", "Under and between", "The turning ring with its bolts and seal, the swivel in the middle, hoses from there to both motors, bolted plates below.", pair("foot", "hoses, pins, turning motor") + pic([("under", "Seen from low down")], "one")),
-        ("upper", "The upper part", "Rubber in the gaps of the doors, hinges, locks, a cooler behind the grille, caps, fire extinguisher, cameras, a raised edge along the walkway, battery switch, plates and our own warning signs.",
-         pair("tail", "reflectors, plates, camera") + pic([("upper", "Left side"), ("right_side", "Right side")])),
-        ("cab", "The cab", "Wiper with arm and motor, roof hatch on two struts with a blind, a lit screen, levers with buttons, red belt, ribbed mat, foot rests, heater vents.", pair("cab", "wiper, hatch, handles") + pic([("front_pane", "Through the front window"), ("seat", "From the driver's seat")])),
-        ("wear", "New, used, worn", "Wear and dirt are numbers, not part of the drawing: at 0 the machine is brand new. The other pictures on this page show it nearly new. The sliders in the app come with another task.",
-         pic([("new_corner", "New"), ("used_corner", "Used"), ("worn_corner", "Worn")], "three") + pic([("new_links", "New"), ("used_links", "Used"), ("worn_links", "Worn")], "three")),
-        ("sides", "From all sides", "", pair("corner", "front corner") + pic([("rear", "Rear corner"), ("side", "Side"), ("above", "From above"), ("engine", "Hood, walkway, exhaust")])),
-        ("poses", "Reaching far, folded for the lorry", "Everything follows: cylinders, links, hoses. It is a picture, not a load chart.", pic([("reach", "Reaching far"), ("lorry", "Folded for transport")])),
-        ("grey", "The grey picture", "One grey, a low sun: only the shape speaks.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner")])),
-        ("stripes", "Striped light", STRIPED, pic([("stripes_tail", "Counterweight and hood"), ("stripes_cab", "Cab and roof"), ("stripes_side", "Side and arm"), ("stripes_rear", "Rear corner")])),
-        ("levels", "Near and far", "Close-up has at most 350,000 triangles, Normal 60,000. The new details are only in Close-up.", pic([("near_corner", "The same corner at Normal")], "one")),
-        ("sizes", "The sizes, against the data sheet", "Ours measured on the finished machine.", P.glass(sizes()))]
-    if os.path.exists(os.path.join(folder, "img", "w_corner.jpg")):
-        out += walker(pic)
-    intro = ("<p>Round 2 of the 22 t excavator: your list from 26 December, point by point, with the old picture beside the new one. Below it, for the first time, the walking excavator. Name, badge, colours and face are ours.</p>"
+        ("right_side", "22 t: the right side, your first picture's camera", "One skin from the counterweight to the front: doors, covers, tank and tool box lie flush, with gaps of 7 mm, small edges, one lower line and clear steps on top. In front an open step with a grip plate.",
+         pair("right_side", "one body")),
+        ("rails", "22 t: the rails, your second picture's camera", "Every foot is a plate with two bolts on a flat place. The front rail stands on the open step and on the tank's top, the rear ones on the deck.",
+         pair("rail_foot", "feet on flat places") + pic([("rail_step", "The front rail on the open step")], "one")),
+        ("right_all", "22 t: the whole machine from the right", "", pair("right_front", "front right") + pair("right_rear", "rear right") + pair("right", "straight from the right")),
+        ("left_all", "22 t: left side and rear", "The same narrow gaps and small edges as on the right.", pic([("corner", "Front left"), ("rear", "Rear left"), ("tail", "Rear right, close"), ("engine", "Deck and hood")])),
+        ("stripes", "22 t: striped light and grey", STRIPED, pic([("stripes_right_front", "Striped light, front right"), ("stripes_right_rear", "Striped light, rear right")]) + pic([("grey_right_front", "Grey, a low sun")], "one")),
+        ("w_leg_his", "Walking excavator: the leg, your picture's camera", "The lift cylinder lies on top now: from an ear that stands up on the turning block down into the leg's back, between two side plates. The arm that hung down under the pin is gone.", pair("w_leg_his", "cylinder on top")),
+        ("w_leg_low", "Walking excavator: the leg from the side and from below", "The leg is a closed box underneath with a wear plate bolted on. The swing cylinders beside the frame got a guard plate each.", pair("w_leg_side", "from the side") + pair("w_leg_below", "from below")),
+        ("w_leg_front", "Walking excavator: the leg from its end", "You look along the leg, between its two side plates.", pair("w_leg_front", "cylinder between the side plates")),
+        ("w_rocks", "Walking excavator: standing on boulders", "The app set the legs itself. Upper part level, all four wheels on the ground.", pic([("w_rocks", "The whole machine"), ("w_rocks_low", "Low, between the wheels")])),
+        ("w_all", "Walking excavator: the whole machine", "", pic([("w_corner", "Front corner"), ("w_side", "Side"), ("w_leg", "Leg and foot"), ("w_frame", "Frame between the legs")]))]
+    intro = ("<p>Round 3, from your answer of 28 December: the right side and the rails of the 22 t excavator, and the legs of the walking one. Old pictures beside new ones, from the same camera.</p>"
              "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
-    links = [("Volvo EC220E, brochure and data sheet", BROCHURES, " – our sizes and side view come from here"), ("Komatsu PC220LC, brochure", KOMATSU, " – boom, stick, pipes and hoses"), ("Liebherr R 938, brochure", LIEBHERR, " – tracks and counterweight")]
-    two = os.path.exists(os.path.join(folder, "img", "w_corner.jpg"))
-    return P.page("The 22 t excavator, round 2" + (", and the walking one" if two else ""), intro, out, links + LINKS).replace('"0891b"', '"0908b"').replace(
-        "</title>", '</title><meta name="claude:search" content="Pictures of a 22-tonne tracked excavator drawn as a 3D model, second round: old beside new, close-ups, new, used and worn, a grey picture and striped light. '
+    links = [("Volvo EC220E, brochure", BROCHURES, " – 22 t, right side"), ("Komatsu PC220LC, brochure", KOMATSU, " – 22 t, right side and rails"), ("Liebherr R 938, brochure", LIEBHERR, " – right side, tank steps")]
+    return P.page("Excavators, round 3: right side, rails, walking legs", intro, out, links + LINKS).replace('"0891b"', '"0908b"').replace(
+        "</title>", '</title><meta name="claude:search" content="Pictures of a 22-tonne tracked excavator and a 14-tonne walking excavator drawn as 3D models, third round: right side, handrails and leg cylinders, old beside new, striped light. '
         'The viewer ticks each part, writes remarks and copies the picks.">', 1)
 
 
-STRIPED = ("Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides: 0 faults in the check at Close-up. "
+STRIPED = ("Every surface a mirror under long stripes. On a good surface they run in even curves; a dent or a flat would bend or break them. Counterweight, hood, roof, doors and cab sides: SMOOTH "
            "Uneven on purpose: weld beads, the bucket's strips, grip plates, tracks, bolts and hoses; rubber seals and rims a few mm wide are drawn in few steps.")
-LINKS = [("Menzi Muck M5x", "https://menzimuck.com/en/product/walking-excavator/menzi-muck-m5x/", " – walking excavator"),
+LINKS = [("Kaiser SX, photo", "https://commons.wikimedia.org/wiki/File:Schreitbagger_Kaiser_SX_-_3.jpg", " – walking excavator, the legs"), ("Menzi Muck A91, photo", "https://commons.wikimedia.org/wiki/File:Schreitbagger_MM_A91.jpg", " – walking excavator, the legs"),
+         ("Menzi Muck M5x", "https://menzimuck.com/en/product/walking-excavator/menzi-muck-m5x/", " – walking excavator"),
          ("Kaiser S10 / S12, brochure", "https://www.kaiser.li/fileadmin/user_upload/products/gallery/S12/Kaiser_Produktfolder_S10S12_EN_250206_WEB.pdf", " – walking excavator")]
-
-
-def walker(pic) -> list:
-    """The walking excavator, 14 t: the first round of it."""
-    return [
-        ("w_all", "The walking excavator: from all sides", "New on this page. 14 t, four legs that move by themselves, feet in front for a slope, a stick that slides out.",
-         pic([("w_corner", "Front corner"), ("w_rear", "Rear corner"), ("w_side", "Side"), ("w_above", "From above")])),
-        ("w_legs", "The walking excavator: legs and wheels", "Each leg is a welded box on two pins with its own cylinders to lift and swing it; a motor in every wheel, hoses to all of them.",
-         pic([("w_leg", "A leg"), ("w_wheel", "Wheel and tyre"), ("w_frame", "Frame between the legs"), ("w_bucket", "Foot and bucket")])),
-        ("w_upper", "The walking excavator: cab, body, arm", "", pic([("w_cab", "Cab"), ("w_inside", "Seen into the cab"), ("w_engine", "Hood"), ("w_tank", "Tank side"), ("w_joint", "Sliding stick with its hoses")])),
-        ("w_poses", "The walking excavator: legs spread, reaching far", "", pic([("w_wide", "Legs swung out"), ("w_reach", "Stick slid out, reaching far")])),
-        ("w_wear", "The walking excavator: used, worn, grey, striped light", "Counterweight, hood, engine door and cab body: 0 faults in the smooth check at Close-up; one faint line on a grab rail.",
-         pic([("w_used_corner", "Used"), ("w_worn_corner", "Worn"), ("w_grey_corner", "Grey"), ("w_stripes_tail", "Striped light: rear"), ("w_stripes_cab", "Striped light: cab")]))]
 
 
 def main(argv=None):

@@ -21,5 +21,10 @@ Read `tasks/0891/MACHINE-WAY.md` first (how a machine is taken for a real one), 
 8. **Close-up, 0.5 – 5 m** (round 2): `X.fillet` / `round_weld` / `ring_weld` = a bead between two pieces (looks "weld", "blackweld", "greyweld"); `cover_plate`, `plate_sign`, `nipple`, `grease_block`, `thin_line`, `sleeve` (hose guard), `X.put(pieces, place, facing, up)`. All in `few(…)` or `if X.K.close()`: Normal does not grow.
 9. **Wear is numbers** (`core/vehicles/wear.py`, `blender/machine_wear.py`, names of `tasks/0921/WEAR-API.md`). The shape only says *where*: "bodywear" = painted steel that digs, "ironwear" = bare steel that digs. Pictures: `--wear new|nearly|used|worn`.
 10. **Another arm on the same stick:** aim at `STICK_EAR` and `CURL_RAM`, never at own numbers; a wide stick narrows by itself.
+11. **The skin of the upper part is one body** (round 3): doors, covers, tank and tool box stand in one plane from the counterweight to the front, `GAP` = 7 mm between them, edges 7 – 10 mm (`plate_box`), one lower edge (`LOW`), one line on top with clear steps;
+    rubber deep in the gaps. Round, thick cushions with gaps of centimetres look like four boxes. A step is a step: grip plate, open side, brackets.
+12. **Rails, steps, brackets:** `rail(points, feet=[(place, up, long side)])`: the foot's plate lies on a flat place, the rail ends in it. `tests/test_machine_fittings.py` looks at every machine: touches what holds it (2 mm), goes through nothing (5 mm).
+13. **Nothing that breaks hangs low:** `tests/test_walker_underneath.py`: cylinders and hoses of a leg stay over the leg's own underside, on the flat and on slopes up to 45°. Hoses over a pin start at a turning joint on that pin.
+14. **What differs on real ones is a `Field`** of its module (`body_handrails` = handrails on the deck: both, right, none). Next to come for 0908c, d: counterweight, exhaust, lamps, camera, tank steps.
 
 **Open:** the hammer's chisel can be folded into the boom (stick below −147°, tool below −85°): the frame checks a tool against the machine, not against its own arm (`machine_space.py`, 0908a's file).
