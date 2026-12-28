@@ -77,6 +77,11 @@ def field_row(layout, sp: dict, f) -> None:
     row = split.row(align=True)
     if f.sort == "number":
         _number(row, f.id, sp.get(f.id) is None, f)
+    elif f.sort == "text":
+        if hasattr(bpy.context.window_manager, O.prop_of(f.id)):
+            row.prop(bpy.context.window_manager, O.prop_of(f.id), text="")
+            op = row.operator("fresing.veh_set", text="Auto", depress=sp.get(f.id) is None)
+            op.path, op.act = f.id, "AUTO"
     elif f.sort == "one":
         _one(row, f.id, f, SP.value(sp, f.id), lambda o: SP.why_not(sp, f.id, o))
     else:

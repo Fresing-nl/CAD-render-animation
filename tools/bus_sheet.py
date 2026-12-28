@@ -4,7 +4,7 @@
     ~/venv/bin/python tools/bus_sheet.py city --size "l1 open=all" --cam "6.1,-3.9,1.6 0.6,0,1.35 50 .7" --out …   (from any place: at, aim, mm, height by width)
     … --grey  --stripes  --dusk  --level near  --keep /tmp/made  --colour "RAL 5015"
 
-What ``--size`` takes: a length ("l1"), or any choice of the bus by its name ("doors=three", "open=front", "mirror=cameras")."""
+What ``--size`` takes: a length ("l1"), or any choice of the bus by its name ("doors=three", "open=front", "mirror=cameras", "open_motor=100", "sign=7_Hafen")."""
 from __future__ import annotations
 
 import math
@@ -28,7 +28,7 @@ def spec_of(kind, size="", **more):
     from fresing_render.core import vehicles as V
     for t in size.split():
         k, _, v = t.rpartition("=")
-        more[k or "length"] = v
+        more[k or "length"] = v.replace("_", " ") if k in ("sign", "number") else int(v) if k.startswith("open_") else v
     sp = V.new("bus", design="bus_" + kind, dirt=0.0, seed=3)
     return V.change(sp, **more) if more else sp
 

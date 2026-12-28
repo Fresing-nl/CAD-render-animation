@@ -1,13 +1,13 @@
-"""What stands on the roof, hangs at the rear and along the sides, and the mirrors (task 0888a, plain). Sizes: REF-buses.md, part 5."""
+"""What stands on the roof, hangs at the rear and along the sides (task 0888a, plain; what opens: 0888b). Sizes: REF-buses.md, part 5."""
 from __future__ import annotations
-
-from dataclasses import replace
 
 import numpy as np
 
-from ..bus_frame import Mirror, Number, Thing
-from ..parts import mirror as head
-from ._kit import Bench, loft, part, rbox, revolve, tube
+from ..bus_frame import Field, Number, Option, Thing
+from ..bus_kit import hollow, swing
+from ..bus_open import Opens
+from ..kit import Door as Hinge
+from ._kit import Bench, rbox, revolve
 
 PACK = .72                              # metres of the roof one pack of batteries takes
 
@@ -33,12 +33,69 @@ def whole(n) -> int:
     return int(round(n or 1))
 
 
+COVER = Field("cover", "Cover", (Option("with", "With covers", 5), Option("without", "Without: one sees what is there", 1)))
+LETTERS = "abcdefghi"                   # a lid each
+
+
+def covered(b, name, L, w, h, n, node, share, joint=.006):
+    """A housing on the roof: a low frame, over it ``n`` lids side by side along the bus, each hinged at its left edge."""
+    v, t = b.v, .055
+    if not b.near:
+        b.block(name, "body", (L, w, h), (-L / 2, 0, h / 2), 0, 0, far=True)
+        return
+    for y in (-1, 1):
+        b.add(rbox("ROOF FRAME", "body", (L, .028, h - t), (-L / 2, y * (w / 2 - .020), (h - t) / 2), .004, 0))
+    for x in (-.014, -L + .014):
+        b.add(rbox("ROOF FRAME", "body", (.028, w - .05, h - t), (x, 0, (h - t) / 2), .004, 0))
+    b.boxes = [((L, w, h), (-L / 2, 0, h / 2))]
+    for k in range(n):
+        q, d = f"{node}_{LETTERS[k]}", L / n
+        lid_ = rbox(name, "body", (d - joint, w, t), (-d * (k + .5), 0, h - t / 2), .016, v.pick(3, 1, 0), node=q)
+        b.add(*hollow(lid_))
+        if v.close:                                                    # two locks, a rib pressed into it
+            for x in (-.22, .22):
+                b.add(rbox("ROOF LOCK", "black", (.05, .035, .008), (-d * (k + .5) + x * d, -w / 2 + .055, h + .002), .002, 1, node=q))
+        b.doors[q] = Hinge((0.0, w / 2 - .012, h - t), "x", -68.0)
+    swing(b, {q: share for q in b.doors})
+
+
 def packs(v):
-    b, L = Bench(v), v.length
-    b.block("BATTERY COVER", "body", (L, 2.05, .26), (-L / 2, 0, .13), .05 if b.near else 0, v.pick(3, 1, 0), far=True)
-    for k in range(1, whole(v.packs)) if v.close else ():
-        b.block("BATTERY JOINT", "black", (.012, 2.0, .004), (-.05 - PACK * k, 0, .2605), 0, 0)
+    b = Bench(v)
+    if v.cover == "with":
+        covered(b, "BATTERY COVER", v.length, 2.05, .26, whole(v.packs), "battery_cover", v.open_roof)
+    elif not b.near:
+        b.block("BATTERY COVER", "alu", (v.length, 1.9, .23), (-v.length / 2, 0, .115), 0, 0, far=True)
     return b.done()
+
+
+def air(v):
+    """The air conditioning: under its lid, in which two grilles let the fans blow out."""
+    b, L, w, h = Bench(v), v.length, 1.90, .24
+    if v.cover == "with":
+        covered(b, "ROOF COOLER", L, w, h, 1, "roof_cover", 0.0)
+        for k in (-1, 1) if b.near else ():
+            x, r = -L / 2 + k * .28 * L, .25
+            rows = [(revolve("ROOF GRILLE", "black", [(r + .02, 0), (r + .016, .008), (r, .008), (r - .004, .001), (0, .001)], 40, "z"), 0)]
+            rows += [(revolve("ROOF GRILLE", "dark", [(q + .007, .001), (q + .005, .006), (q - .005, .006), (q - .007, .001)], 32, "z"), 0) for q in np.arange(.05, r - .01, .034)] if v.close else []
+            rows += [(rbox("ROOF GRILLE", "black", (2 * r, .012, .006), (0, 0, .007), 0, 0), a) for a in ((0, 60, 120) if v.close else ())]
+            for p, a in rows:
+                c, s = np.cos(np.radians(a)), np.sin(np.radians(a))
+                p.node = "roof_cover_a"
+                b.add(p.moved(np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]), (x, 0, h)))
+        swing(b, {"roof_cover_a": v.open_roof})
+    elif not b.near:
+        b.block("ROOF COOLER", "alu", (L, 1.8, .20), (-L / 2, 0, .10), 0, 0, far=True)
+    return b.done()
+
+
+def over(name, h, deep=.98):
+    """What lies under such a lid, as ``Opens`` needs it."""
+    return lambda v: [(-v.length + .035, -.035, -deep, deep, .004, h)]
+
+
+BARE = lambda v: v.cover == "without"                                                                                         # noqa: E731
+PACKS = Opens("roof", {f"battery_cover_{c}": "Cover of the batteries" for c in LETTERS}, "pack_room", over("pack", .195, .985), bare=BARE, nth=lambda v: whole(v.packs))
+AIR = Opens("roof", {"roof_cover_a": "Cover of the air conditioning"}, "cooler_room", over("air", .180, .91), bare=BARE)
 
 
 def bottles(n, r, name, mat):
@@ -106,41 +163,14 @@ def advert(v):
     return b.done()
 
 
-def mirrors(v):
-    b, z = Bench(v), min(v.edge, v.upper_z or 9.0, 3.1) - .22
-    arms = [tube("MIRROR ARM", "black", [(-.10, v.half - .16, z + .12), (.16, v.half + .02, z + .16), (.24, v.half + .10, z + .02)], .022, 10 if b.near else 4)]
-    b.pair([*arms, *(p.moved(t=(.24, v.half - .05, z - .28)) for p in head(.52, .26, .14, near=v.close))] if b.near else [rbox("MIRROR ARM", "black", (.14, .26, .50), (.20, v.half + .08, z - .26), 0, 0)])
-    return b.done()
-
-
-def cameras(v):
-    """Two short arms at the upper edge of the front corners, a camera in each looking back along the side."""
-    b, z = Bench(v), min(v.edge - .13, v.upper_z + .03 if v.upper_z else 9.0, 3.04)
-    if not b.near:
-        b.pair([rbox("MIRROR CAMERA", "black", (.15, .32, .09), (-.57, v.half + .145, z), 0, 0)])
-        return b.done()
-    x, y = -.57, v.half                                                  # behind the joint of the front, on the flat of the side
-    rows = [(.004, .150, .050, 0, 0), (.05, .125, .044, .01, .004), (.14, .105, .038, .015, .010), (.21, .130, .044, .010, .012), (.27, .165, .050, 0, .010), (.295, .150, .040, 0, .008), (.302, .10, .022, 0, .006)]
-    n = v.pick(20, 12, 6)
-    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    sq = lambda q: np.sign(q) * np.abs(q) ** .55                                                                              # noqa: E731
-    rings = [np.stack([x + dx - long / 2 * sq(np.cos(t)), np.full(n, y + out), z + dz + high * sq(np.sin(t))], 1) for out, long, high, dx, dz in rows]
-    last = rings[-1]
-    body = [loft("MIRROR CAMERA", "black", rings, 45), part("MIRROR CAMERA", "black", np.concatenate([last, [last.mean(0)]]), np.array([(k, (k + 1) % n, n) for k in range(n)]), 45)]
-    eye = [revolve("MIRROR CAMERA EYE", m, [(0, d), (r, d), (r, 0)], 16, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], (x - .080, y + .262, z + .010)) for m, r, d in (("bezel", .020, .006), ("gloss", .013, .010))]
-    body = [p if np.einsum("ij,ij->", p.V[p.T[:, 0]] - [x, y + .16, z], np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]])) > 0 else replace(p, T=p.T[:, ::-1], N=-p.N) for p in body]
-    b.pair([*body, *eye])
-    return b.done()
-
-
 HELD = ("energy_roof", "The batteries are not on the roof here: say so under Drive")
 MODULES = (
-    Thing("batteries", "Batteries", packs, asks=("length",), room=lambda v: .10 + PACK * whole(v.packs), high=lambda v: .26, wide=lambda v: 2.05, mass=lambda v: .52 * whole(v.packs), most=1, each=True, grow="packs", likes=5, mount="rear",
-          fields=(Number("packs", "Packs", 2, 9, 1, ""),), needs=(("battery", "Batteries on the roof belong to a battery bus"), HELD), weight=2),
+    Thing("batteries", "Batteries", packs, asks=("length", "open_roof"), room=lambda v: .10 + PACK * whole(v.packs), high=lambda v: .26, wide=lambda v: 2.05, mass=lambda v: .52 * whole(v.packs), most=1, each=True, grow="packs", likes=5, mount="rear",
+          fields=(Number("packs", "Packs", 2, 9, 1, ""), COVER), opens=(PACKS,), needs=(("battery", "Batteries on the roof belong to a battery bus"), HELD), weight=2),
     box("battery_small", "Hybrid battery", "BATTERY COVER", 1.2, 1.7, .26, mass=.35, needs=(("hybrid", "This battery belongs to a hybrid bus"), HELD)),
     Thing("gas_bottles", "Gas bottles", bottles(5, .18, "GAS BOTTLE", "white_lamp"), asks=("length",), room=lambda v: 3.4, high=lambda v: .42, wide=lambda v: 2.0, mass=.75, most=2, needs=(("gas", "Gas bottles belong to a gas bus"),)),
     Thing("hydrogen_bottles", "Hydrogen bottles", bottles(5, .19, "HYDROGEN BOTTLE", "black"), asks=("length",), room=lambda v: 3.2, high=lambda v: .44, wide=lambda v: 2.1, mass=.70, most=2, needs=(("hydrogen", "Hydrogen bottles belong to a hydrogen bus"),)),
-    box("aircon", "Air conditioning", "ROOF COOLER", 2.1, 1.9, .20, ribs=6, mass=.22, each=True, weight=4),
+    Thing("aircon", "Air conditioning", air, asks=("length", "open_roof"), room=lambda v: 2.1, high=lambda v: .24, wide=lambda v: 1.9, mass=.22, each=True, weight=4, fields=(COVER,), opens=(AIR,)),
     Thing("rails", "Charging rails", rails, asks=("length",), room=lambda v: 1.4, high=lambda v: .20, wide=lambda v: 1.3, mass=.05, mount="front", gives=("rails",), needs=(("battery", "Charging rails belong to a battery bus"), ("-arm", "The bus has a charging arm of its own"))),
     Thing("arm", "Charging arm", arm, asks=("length",), room=lambda v: 1.7, high=lambda v: .28, wide=lambda v: 1.1, mass=.12, mount="front", gives=("arm",), weight=.4, needs=(("battery", "A charging arm belongs to a battery bus"), ("-rails", "The bus has charging rails, the arm is on the pole"))),
     box("hatch", "Roof hatch", "ROOF HATCH", .90, .80, .06, most=3, mass=.01, weight=2),
@@ -149,5 +179,4 @@ MODULES = (
     Thing("ski_box", "Ski box", ski, where="rear", room=lambda v: .575, slots=("back",), mass=.18, weight=.5, fits=("coach",), not_for=("old",)),
     Thing("tow_bar", "Tow bar", ball, where="rear", room=lambda v: .12, slots=("low",), mass=.04, weight=.3, gives=("ball",), fits=("coach", "regional")),
     Thing("advert", "Advertising frame", advert, where="side", asks=("length",), room=lambda v: v.metres or 2.0, tall=lambda v: .62, most=4, mass=.02, grow="", fields=(Number("metres", "Length", .8, 4.0, .1),), fits=("service", "old_city")),
-    Mirror("mirrors", "Mirrors", mirrors, asks=("half", "edge", "upper_z"), weight=3), Mirror("cameras", "Cameras", cameras, asks=("half", "edge", "upper_z"), not_for=("old",)),
 )

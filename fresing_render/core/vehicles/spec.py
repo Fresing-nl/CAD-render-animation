@@ -6,8 +6,8 @@ A **kind** (``Kind``: van, truck, …) lists its **fields** (cab, body, doors �
 ``write`` / ``read`` turn it into the text a project stores. Whoever shows choices asks ``options(sp, field)``: only what
 fits is in it. Everything the app does not know (a newer app's words) is kept as it is.
 
-**Three sorts of field** (task 0883a): ``Field`` = one of a list, ``Number`` = metres, litres, tonnes from … to (None = automatic: it follows
-the other choices), ``Several`` = any of a list, also more than once, each with choices of its own (None = the usual ones). Which fields a vehicle
+**Four sorts of field** (tasks 0883a, 0888b): ``Field`` = one of a list, ``Number`` = metres, litres, tonnes from … to (None = automatic: it follows
+the other choices), ``Several`` = any of a list, also more than once, each with choices of its own (None = the usual ones), ``Text`` = words he types (None = automatic). Which fields a vehicle
 has may depend on its choices: ask ``fields(sp)``, never ``kind.fields``. A design with a ``frame`` is put together from modules
 (``truck_frame.py``): that object then answers what fits.
 
@@ -119,6 +119,34 @@ class Several:
             if o is None or any(next((not f.takes(x) for f in o.fields if f.id == n), True) for n, x in got[1].items()):
                 return False
         return True
+
+
+@dataclass(frozen=True)
+class Text:
+    """Words the user types: a bus's destination, its number (task 0888b). None = automatic: ``value(sp, id)`` says what stands there then; "" = nothing."""
+    id: str
+    label: str
+    most: int = 24                      # letters
+    letters: str = ""                   # those there are; "" = all
+    shape: bool = True
+    group: str = ""
+    sort = "text"
+    options = ()
+
+    def ids(self) -> tuple:
+        return ()
+
+    def takes(self, v) -> bool:
+        return v is None or isinstance(v, str) and not self.why(v)
+
+    def why(self, v) -> str:
+        """Why these words cannot stand there; "" = they can."""
+        if not isinstance(v, str):
+            return "it takes words"
+        if len(v) > self.most:
+            return f"at most {self.most} letters"
+        bad = next((c for c in v if not c.isprintable() or self.letters and c not in self.letters), "")
+        return "" if not bad else f"the sign \"{bad}\" cannot be written there" if bad.isprintable() else "one line without tabs"
 
 
 def entry(e) -> Optional[tuple]:
@@ -371,7 +399,7 @@ def options(sp: dict, name: str) -> list:
     if name == "design":
         return [Option(d.id, d.title, d.weight) for d in designs_of(sp.get("kind", "-")) if not why_not(sp, "design", d.id)]
     f = field_of(sp, name)
-    return [o for o in f.options if not why_not(sp, name, o.id)] if f and f.sort != "number" else []
+    return [o for o in f.options if not why_not(sp, name, o.id)] if f and f.sort not in ("number", "text") else []
 
 
 def legal(sp: dict) -> list:

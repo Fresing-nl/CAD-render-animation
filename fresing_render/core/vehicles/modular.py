@@ -276,7 +276,7 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
-        if flip and r.name.endswith("SIGN LAMPS"):                     # letters stay readable on the other side
+        if flip and r.name.endswith(("SIGN LAMPS", "BUS NUMBER")):                     # letters stay readable on the other side
             r = readable(r)
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
@@ -382,6 +382,8 @@ def shown(f, v) -> str:
     """A value in words: "2.9 m", "steel box", "fuel tank and tool box"."""
     if f.sort == "number":
         return f"{v:g} {f.unit}".strip()
+    if f.sort == "text":
+        return f"\"{v}\"" if v else "nothing"
     names = {o.id: small(o.label) for o in f.options}
     if f.sort == "several":
         return " and ".join(names.get((entry(e) or ("",))[0], "?") for e in v) or "nothing"
@@ -470,7 +472,7 @@ class Frame:
         if f.sort == "several" and entry(option) is not None:
             option = [*self.layout(sp).listed(name), option]
         if not f.takes(option):
-            return f"{f.label}: {f.range()}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
+            return f"{f.label}: {f.why(option)}" if f.sort == "text" else f"{f.label}: {f.range()}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
                 else "This vehicle does not have that choice"
         old = {c.text for c in self.faults(sp)}
         return next((c.text for c in self.faults(self.settle({**sp, name: option}, sp)) if c.text not in old), "")
@@ -517,7 +519,7 @@ class Frame:
             if f is None and n not in self.words._FREE:
                 raise ValueError(f"{k.title} has no choice '{n}'")
             if f is not None and not f.takes(v):
-                raise ValueError(f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
+                raise ValueError(f"{f.label}: {f.why(v)}" if f.sort == "text" else f"{f.label}: {f.range()}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
             if f is not None and v is not None:
                 t[n] = v
         if not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made"}:
@@ -549,6 +551,8 @@ class Frame:
                     out.append(f"{f.label}: {w} instead of {u}")
             elif mine and not other and f.sort == "one" and g is None and not (f.id.partition("_")[0] in self.prefixes and f.id not in self.prefixes):
                 out.append(f"{f.label}: this one has no such choice")
+            elif mine and not other and f.sort == "text":
+                out.append(f"{f.label}: {shown(f, a)} is not there any more")
             elif mine and not other and f.sort == "number":
                 out.append(f"{f.label} follows the rest again" if g is not None else f"{f.label}: {shown(f, a)} is not there any more")
             elif mine and not other and f.sort == "several" and not any(q.partition(" went")[0] in [o.label for o in f.options] for q in said if " went" in q):
@@ -607,7 +611,7 @@ class Frame:
                 m = self.shelf.get("thing", now[k][0])
                 out.append(([*v[:k], *v[k + 1:]], f"{m.label if m else now[k][0]} went: {small(why)}"))
             return out
-        if name in keep:
+        if name in keep or f.sort == "text":                          # (words are in nobody's way)
             return []
         if f.sort == "number":
             return [(None, f"{f.label} follows the rest again: {small(why)}")] if v is not None else []
