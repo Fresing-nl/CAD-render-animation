@@ -115,15 +115,17 @@ same id).
 **Measured (4-core web machine, no graphics card):** picking the small workshop 2.7 s, the crane hall 2.7 s.
 
 **Tested:** 20 tests of the rules (60 random machines among them), 21 in the scene, the real-app script 17 of 17, the PC-check
-line `scene.bg_workshop_small`. GitHub: two `[full run]`s so far, both red. 52368018236 and
-52374616812: three faults of this task (the pendant through the mill's column in the tour stop, the stop's title too long, Size
-not covered by the saved-scene test) – mended, the next full run has to show it. In the first one also PC check piece 1 over its
+line `scene.bg_workshop_small`. GitHub: three `[full run]`s. 52383330587 is green (one job that hung in
+the checkout was run again). The two before it were red, 52368018236 and 52374616812: three faults of this task (the pendant through the mill's column in the tour stop, the stop's title too long, Size
+not covered by the saved-scene test), mended. In the first one also PC check piece 1 over its
 10 minutes ("Learning hub (3 of 6)" took 455 and 475 s, 209.5 s were planned; not this task's stops): the measured time is in
 `tools/ci_layout_times.json`. In the second one also a job that hung in the checkout.
 
 **Pictures:** `tasks/0639_prep/img/0639d/` – mill and bench machine, inside and through the door, a person in each.
 
 **Open:**
+- The light crane's pendant hangs beside the hook: at the end of *Lift and move* it can hang through a tall machine (0831b's known
+  limit; the clash check reports it, the guide says it). The tour stop ends 0.65 m short of the mill's middle for that.
 - 0639b is built but not merged and changes the same two files (`core/` and `blender/bg_workshop.py`): whoever lands second
   settles it by hand, and b's doll's house (`planes`) must leave the small room's door wall whole (`_open_wall`).
 - The panel line ends with 0831b's sentence that the app does not check whether the roof can carry the crane.
