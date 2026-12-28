@@ -83,7 +83,9 @@ class Drawn:
 @dataclass
 class Beside:
     """Something of the railway the map gives a place (a signal, a platform, a milestone, a stop): ``track`` and ``m`` =
-    the nearest track and its metre there ("" = none within 30 m), ``points`` = where it lies."""
+    the nearest track and its metre there ("" = none within 30 m), ``points`` = where it lies. ``area``: ``rings`` = its
+    outlines, the largest first; a ring inside another one is an opening in it (stairs, a lift). ``points`` are the first
+    ring's."""
     what: str
     track: str
     m: float
@@ -91,6 +93,7 @@ class Beside:
     tags: dict
     thing: str
     area: bool = False
+    rings: tuple = ()
 
 
 @dataclass
@@ -457,15 +460,32 @@ class _Clean:
                 many[n] = int(v)
         if not many:
             return
-        for n in list(many):                               # each track drawn by itself: the number tells of its neighbours
+        # each track drawn by itself: the number tells of its neighbours. Judged for all lines that are joined to each other
+        # together – between turnouts a short line has its neighbours too near or too far to tell by itself
+        group = {n: n for n in many}
+
+        def top(n):
+            while group[n] != n:
+                n = group[n]
+            return n
+        first: dict = {}
+        for n in many:
+            for key in self.ways[n].keys:
+                group[top(n)] = top(first.setdefault(key, n))
+        seen: dict = {}
+        for n in many:
             w = self.ways[n]
             q = _along(w.p, 15.0)
             others = [o for k, o in enumerate(self.ways) if k != n and (o.p.min(0) <= q.max(0) + 9).all() and
                       (o.p.max(0) >= q.min(0) - 9).all()]
+            share = 0.0
             if others:
                 d = _far(q, np.vstack([o.p[:-1] for o in others]), np.vstack([o.p[1:] for o in others]))
-                if float(np.mean((d > 2.0) & (d < 9.0))) > 0.4:
-                    del many[n]
+                share = float(np.mean((d > 2.0) & (d < 9.0)))
+            long, beside = seen.get(top(n), (0.0, 0.0))
+            here = float(_metres(w.p)[-1])
+            seen[top(n)] = (long + here, beside + share * here)
+        many = {n: v for n, v in many.items() if seen[top(n)][1] <= 0.4 * seen[top(n)][0]}
         if not many:
             return
         ends: dict = {}
@@ -2783,6 +2803,11 @@ def _tell(out: Rails, lay: _Layer, graph: _Graph):
                          "drawn (a guess).")
 
 
+def _area(r) -> float:
+    q = r - r[0]
+    return 0.5 * float((q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]).sum())
+
+
 def _beside(out: Rails, lay: _Layer, points, rect):
     """Signals, platforms, milestones and stops with the track they belong to."""
     x0, y0, x1, y1 = rect
@@ -2791,12 +2816,17 @@ def _beside(out: Rails, lay: _Layer, points, rect):
                        "crossing", "tram_level_crossing", "tram_crossing"):
             continue
         area = isinstance(p, list)
-        q = np.vstack(p) if area else np.asarray(p, float)
+        rings = [np.asarray(r, float) for r in p if len(r) > 2] if area else []
+        if area and not rings:
+            continue
+        rings.sort(key=lambda r: -abs(_area(r)))
+        q = rings[0] if area else np.asarray(p, float)
         c = q.mean(0)
         if not (x0 <= c[0] <= x1 and y0 <= c[1] <= y1):
             continue
         hit = _nearest(lay.build, c, 30.0) or ("", 0.0, 0.0)
-        out.beside.append(Beside(th.what, hit[0], round(hit[1], 2), tuple(map(tuple, q.tolist())), dict(th.tags), th.id, area))
+        out.beside.append(Beside(th.what, hit[0], round(hit[1], 2), tuple(map(tuple, q.tolist())), dict(th.tags), th.id, area,
+                                 tuple(tuple(map(tuple, r.tolist())) for r in rings)))
 
 
 def _streets(out: Rails, lay: _Layer, graph: _Graph, roads, points=()):

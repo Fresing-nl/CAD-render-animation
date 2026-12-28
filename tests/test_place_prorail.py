@@ -274,3 +274,34 @@ def test_the_same_twice(railway, sample, place):
     assert [p for p in b.rails.net.points] == [p for p in place.rails.net.points]
     assert math.isclose(sum(w.length for w in b.rails.worked.tracks.values()),
                         sum(w.length for w in place.rails.worked.tracks.values()))
+
+
+def test_a_crossover_only_the_map_has_leaves_no_stub_and_a_real_siding_stays():
+    from fresing_render.core.mapdata import Thing
+    ways = [PR.Track(f"t{i}", GV.Given([GV.Row(800.0, 0.0, 0.0, (-400.0, y, 0.0), (400.0, y, 0.0))]), 100.0, ("wire", 1500.0, 0.0),
+                     ("", ""), "") for i, y in enumerate((0.0, 9.0))]
+    rail = PR.Railway(tracks=ways)
+
+    def line(name, p):
+        p = np.array(p, float)
+        return Thing(name, "rail", "rail", {"railway": "rail"}, p, tuple((name, k) for k in range(len(p)))), p
+    main = [line("m0", [(-400, 0), (400, 0)]), line("m1", [(-400, 9), (400, 9)])]
+    stub = line("x", [(-60, 0), (60, 9)])
+    works = line("w", [(100, 9), (200, 9), (260, 30), (380, 90)])
+    lines, _p, _k, _n = PR.with_map(rail, [*main, stub, works], [])
+    names = [th.id for th, _q in lines]
+    assert not [n for n in names if n.startswith("x")]
+    assert [n for n in names if n.startswith("w")]
+
+
+def test_a_platforms_openings_stay_rings_of_their_own():
+    from fresing_render.core.mapdata import Thing
+    hole = np.array([(0, 6), (4, 6), (4, 8), (0, 8)], float)
+    edge = np.array([(-50, 3), (50, 3), (50, 11), (-50, 11)], float)
+    p = np.array([(-300.0, 0.0), (300.0, 0.0)])
+    from fresing_render.core import real_rails as RR
+    r = RR.make([(Thing("a", "rail", "rail", {"railway": "rail"}, p, (1, 2)), p)],
+                [(Thing("p", "rail_point", "platform", {"railway": "platform"}, None, (), (hole, edge)), [hole, edge])],
+                (-500.0, -100.0, 500.0, 100.0), 52.0, 5.0, "NL")
+    b = next(q for q in r.beside if q.what == "platform")
+    assert b.area and [len(q) for q in b.rings] == [4, 4] and np.allclose(b.rings[0], edge) and np.allclose(b.points, edge)

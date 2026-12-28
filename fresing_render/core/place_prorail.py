@@ -40,6 +40,7 @@ MARGIN = 60.0               # m asked for round the square (a turnout lies partl
 MEET = 0.05                 # m: ends of tracks nearer than this are one place
 SAME = 2.5                  # m: a line of the map this near to one of ProRail's is that track
 LEFT = 25.0                 # m: a shorter rest of the map's line is only its drawing's error
+BETWEEN = 120.0             # m: a shorter rest between two places on ProRail's tracks joins nothing: not drawn
 
 
 class ProRailError(ValueError):
@@ -682,6 +683,8 @@ class _Together:
                 continue
             for n, (a, b, yes) in enumerate(_stretches(alone.tolist(), m, LEFT)):
                 if not yes or b - a < LEFT:
+                    continue
+                if a > 0.0 and b < long and b - a < BETWEEN:   # the middle of a crossover ProRail has elsewhere, or no more
                     continue
                 s = np.concatenate([[0.0], np.cumsum(np.sqrt((np.diff(p, axis=0) ** 2).sum(1)))])
                 inside = [k for k in range(len(p)) if a + 1.0 < s[k] < b - 1.0]
