@@ -6531,6 +6531,36 @@
 "short": "Many vehicles"
 },
 {
+"id": "scene.keep_open",
+"title": "Keep open: place one thing after another without opening the window again",
+"family": "scene",
+"panel": "FRESING_PT_props",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "keep_placing",
+"guide": "keep-open",
+"tour": [
+"keep_open"
+],
+"pccheck": [
+"scene.keep_open"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Keep open"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",

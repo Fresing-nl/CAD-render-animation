@@ -32,6 +32,7 @@ def build_props(b: Build):
     _surround(b, "FACTORY")
     cameras.add_camera(b.scene, "ISO", 50.0, "Tour props", points=props_scale.corners(obs))
     _shot(b, "@props")
+    _shot(b, "@keep_open")
 
 
 def _check_props(scene):
