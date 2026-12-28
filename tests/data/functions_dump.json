@@ -7885,6 +7885,108 @@
 "short": "Slots here"
 },
 {
+"id": "scene.area_generate",
+"title": "Generate a yard, a quay or a field with a road round the machine from one number; Again makes another one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.area_generate",
+"text": "",
+"prop": "",
+"guide": "outdoor-generate",
+"tour": [
+"maker_area"
+],
+"pccheck": [
+"maker.area"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the ground, a road, a paved yard or a quay with its wall, a hall, a fence and plants round the machine"
+],
+"headline": false,
+"short": "Generate yard"
+},
+{
+"id": "scene.area_pieces",
+"title": "Surfaces, quays and fences outdoors: drawn with clicks, changed, moved, taken away; gates",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.area_draw",
+"text": "",
+"prop": "",
+"guide": "outdoor-surfaces",
+"tour": [
+"maker_area"
+],
+"pccheck": [
+"maker.area"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"model a slab with its falls and drains, a quay wall or a fence that follows the ground"
+],
+"headline": false,
+"short": "Yard surfaces"
+},
+{
+"id": "scene.area_workshop",
+"title": "Put this workshop on my terrain: level ground under it and a road to its main door",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.area_workshop",
+"text": "",
+"prop": "",
+"guide": "outdoor-workshop-down",
+"tour": [
+"maker_area"
+],
+"pccheck": [
+"maker.area"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"level the ground under the hall and shape a road that meets its door"
+],
+"headline": false,
+"short": "Workshop on land"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",

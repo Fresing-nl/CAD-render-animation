@@ -551,7 +551,6 @@ def _clear_plants(scene) -> None:
         _drop(ob)
     bpy.data.collections.remove(coll)
     MS.forget()
-    MS._drop_unused()
 
 
 def _clear(scene, keep_workshop: bool) -> None:
@@ -628,6 +627,7 @@ def generate(scene, kind: str, size: str, number: int, fixed: dict | None = None
         k, name, where = G.PLANTS[what]
         more = {"place": where} if where else {}
         MS.add_layer(scene, k, name=name, seed=number % 100000 + 1, **more)
+    MS._drop_unused()                                      # (only now: the next area mostly shows the same plants)
     TIMES["plants"] = time.perf_counter() - t1
     t1 = time.perf_counter()
     if p["halls"]:
@@ -820,3 +820,5 @@ def unregister():
         while fn in lst:
             lst.remove(fn)
     _CACHE.clear()
+    from . import ui_maker_area
+    ui_maker_area.free_pictures()

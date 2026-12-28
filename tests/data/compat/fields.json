@@ -8246,10 +8246,38 @@
    "type": "FLOAT"
   },
   "FRMaker.area_w_containers": {
-   "default": 0,
+   "default": "ANY",
    "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "N0": 1,
+    "N1": 2,
+    "N10": 11,
+    "N11": 12,
+    "N12": 13,
+    "N13": 14,
+    "N14": 15,
+    "N15": 16,
+    "N16": 17,
+    "N17": 18,
+    "N18": 19,
+    "N19": 20,
+    "N2": 3,
+    "N20": 21,
+    "N21": 22,
+    "N22": 23,
+    "N23": 24,
+    "N24": 25,
+    "N3": 4,
+    "N4": 5,
+    "N5": 6,
+    "N6": 7,
+    "N7": 8,
+    "N8": 9,
+    "N9": 10
+   },
    "kind": "derived",
-   "type": "INT"
+   "type": "ENUM"
   },
   "FRMaker.area_w_fence": {
    "default": "ANY",

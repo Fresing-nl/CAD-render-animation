@@ -745,6 +745,7 @@ def set_up_test(scene) -> str:
     forget()
     scene.fresing.maker.tab = "OUTDOOR"
     OPEN["on"] = True
+    _fill(scene)                                          # (what stands there now is read first, then the test's choice)
     FORM.update(kind=TEST[0], size=TEST[1])
     return generate(scene, TEST[2])
 

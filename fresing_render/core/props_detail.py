@@ -854,7 +854,8 @@ def lamp_mast(n: int = 16, detailed: bool = True, h: float = 12.0) -> list:
             rings = [[_t((x + sx * w / 2, -0.24 + sy * d / 2 * c + z1 * k, h - 0.16 + sy * d / 2 * k + z1 * c - 0.02))
                       for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z1 in (lo, hi)]
             s.append(_loft(mat, rings, smooth=False))
-        s.append(Box("galvanized", x, -0.08, h - 0.2, 0.05, 0.05, 0.14))
+        if detailed:
+            s.append(Box("galvanized", x, -0.08, h - 0.2, 0.05, 0.05, 0.14))
     return s
 
 

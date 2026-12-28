@@ -543,19 +543,13 @@ def _drop_unused() -> int:
             for mod in ob.modifiers:
                 if mod.type == "NODES" and mod.node_group is not None:
                     used |= {get_input(mod, n) for n in ("Detailed", "Light", "View", "Far shapes", "Clumps")}
-    gone = 0
-    for col in list(root.children):
-        if col in used or col.get("fr_scatter_view_of") is not None:
-            continue
-        meshes = {ob.data for ob in col.objects}
-        for ob in list(col.objects):
-            bpy.data.objects.remove(ob)
-        bpy.data.collections.remove(col)
-        for me in meshes:
-            if me is not None and me.users == 0:
-                bpy.data.meshes.remove(me)
-        gone += 1
-    return gone
+    cols = [c for c in root.children if c not in used and c.get("fr_scatter_view_of") is None]
+    if cols:                                              # (in one go: one after the other took 1.1 s in a big project, task 0860h)
+        meshes = {ob.data for c in cols for ob in c.objects if ob.data is not None}
+        gone = {ob for c in cols for ob in c.objects} | set(cols)
+        bpy.data.batch_remove(gone)
+        bpy.data.batch_remove([me for me in meshes if me.users == 0])
+    return len(cols)
 
 
 def kind_sources(scene, kind: str) -> tuple:

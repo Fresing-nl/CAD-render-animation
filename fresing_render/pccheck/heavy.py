@@ -2056,6 +2056,52 @@ def heavy_generate(ctx):
             f"looks {looks:.2f} s, only the things {things:.2f} s")
 
 
+@line("heavy.area", "Big machine: a yard, a quay and a field generated round it", "next", (H,),
+      requires=("heavy.import",), expected=120,
+      what="An industrial yard, a quay at the sea and a field with a road, Medium, generated one after the other round the "
+           "3,000-part machine, with their halls, things, cars and plants",
+      shows="How long you wait after Generate with a big model in the project, what a step of the time line costs with the yard "
+            "in it, and whether the machine stays where it stands",
+      not_shown="The window's own redraw (what the graphics card draws)")
+def heavy_area(ctx):
+    import bpy
+
+    from ..blender import maker_area, maker_terrain, maker_workshop, ops_maker_area as O
+    scene = ctx.scene_of("heavy.import")
+    tab, mode = scene.fresing.maker.tab, scene.fresing.maker.mode
+    root = maker_workshop.machine_roots(scene)[0]
+    stood = root.matrix_world.translation.copy()
+    O.forget()
+    O.FORM["size"] = "S" if small() else "M"
+    made, now = {}, scene.frame_current
+
+    def step():
+        t0 = time.perf_counter()
+        scene.frame_set(now)
+        return time.perf_counter() - t0
+    alone = min(step() for _ in range(3))
+    for kind in ("quay", "field", "yard"):
+        O.FORM["kind"] = kind
+        t0 = time.perf_counter()
+        O.generate(scene, "1")
+        bpy.context.view_layer.update()
+        made[kind] = time.perf_counter() - t0
+        if (root.matrix_world.translation - stood).length > 1e-6:
+            raise RuntimeError(f"the machine moved for the {kind}")
+        ctx.metric(f"a {kind}", made[kind], "s")
+    beside = min(step() for _ in range(3))
+    n = len(scene.objects)
+    maker_area._clear(scene, False)               # the lines after this one see the machine as it was
+    maker_terrain.remove(scene, put_back=True)
+    O.forget()
+    scene.fresing.maker.tab, scene.fresing.maker.mode = tab, mode
+    ctx.metric("a step of the time line, the machine alone", alone, "s")
+    ctx.metric("a step of the time line in the yard", beside, "s")
+    _memory(ctx)
+    return (f"{n} objects: {', '.join(f'{k} {v:.1f} s' for k, v in made.items())}; a step of the time line {alone * 1000:.0f} ms alone, "
+            f"{beside * 1000:.0f} ms in the yard")
+
+
 @line("heavy.float", "Big machine: 100 things float on the sea beside it", "0.2.657", (H,),
       requires=("heavy.import",), expected=90,
       what="The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in "
