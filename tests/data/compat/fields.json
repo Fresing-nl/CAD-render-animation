@@ -21273,7 +21273,7 @@
    "files": [
     "blender/ship_looks.py"
    ],
-   "kind": "derived"
+   "kind": "choice"
   },
   "fr_lamps": {
    "files": [
