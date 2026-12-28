@@ -8,12 +8,13 @@ import math
 import numpy as np
 
 from ..bus_frame import BUDGET, Front, Rear
-from ..bus_kit import (FRONT, SKIRT, Cut, End, Pressed, bar, both, bowl, circle, cross, cutter, dress, fr_badge, grown, grown_cut, lamp_box, lamp_over, less, m3, number_plate, part, rbox, rect, revolve, round_lamp, rounded,
-                       seen, shoulder, sign, smoothstep, sticker, tagged, through, tube)
-from ..kit import prism
+from ..bus_kit import (FRONT, Cut, End, Pressed, bar, both, bowl, circle, cross, cutter, dress, fr_badge, grown, grown_cut, lamp_box, lamp_over, less, m3, number_plate, part, rbox, rect, revolve, round_lamp, rounded,
+                       seen, shoulder, smoothstep, sticker, tagged, through, tube)
+from ..bus_open import Opens
+from ..kit import Door as Hinge, prism
 from ..van_kit import solid
 from ..bus_parts.louvre import RISE
-from .city_ends import ahead, form, frame, lying, shelf, under
+from .city_ends import ahead, form, frame, lying, on, rubber, shelf, skirt_mat, under
 
 TOP0 = 3.00                                                                               # roof + fairing of the low floor (``regional.py``)
 FOLD = (.70, .92)                                                                         # between these heights the painted face is made higher
@@ -48,6 +49,7 @@ EYES = rounded([(.780, .490), (1.075, .490), (1.075, .600), (.800, .592)], .02, 
 SLOT = rounded([(-.655, .505), (.655, .505), (.690, .568), (-.690, .568)], [.02, .02, .02, .02], 4)                                               # the dark line from lamp to lamp
 MOUTH = rounded([(-.52, .318), (.52, .318), (.60, .345), (.545, .462), (-.545, .462), (-.60, .345)], [.03, .03, .03, .03, .03, .03], 4)
 FOG = circle(1.020, .368, .056, 28)
+HATCH = [(-.985, .656), (-.80, .631), (-.60, .607), (-.30, .591), (0, .588), (.30, .591), (.60, .607), (.80, .631), (.985, .656), (1.028, 1.02), (-1.028, 1.02)]              # the front flap: from the bumper up to the black
 
 
 def front(v):
@@ -79,16 +81,18 @@ def front(v):
     s.sunk("FOG LAMP BOWL", Cut(cutter(FOG, FRONT, -.6, 2.0), True), .035, "black", "black", gap=.002, r=.005)
     low = ahead(under(BREAST))
     mid = ahead([(-.705, -1), (.705, -1), (.705, .66), (-.705, .66)])
-    s.cut("BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.004)
-    flap = ahead(h(rounded([(-.98, .52), (.98, .52), (1.03, 1.04), (-1.03, 1.04)], [0, 0, 0, 0], 2)))
-    s.cut("FRONT PANEL", both(flap, seen([(-1, -1), (9, -1), (9, 1.06 + up), (-1, 1.06 + up)])), "body", gap=.005, r=.004, depth=.022, lift=.0015)   # the flap over the washer's tank and the wipers' motor
+    if v.bumper == "strips":
+        rubber(s, [(1.115, .397), (1.175, .399), (1.235, .402)])
+    s.cut("BUMPER", both(low, mid), skirt_mat(v), gap=.006, r=.005, depth=.026, lift=.004)
+    top = .950 + up
+    e.flap(s, "front_flap", "FRONT PANEL", ahead(h(HATCH)), Hinge((float(s.front_x(0, top)) - .004, 0.0, top), "y", 80.0), gap=.005, r=.004, depth=.022, lift=.0015)          # over the washer's tank and the wipers' motor
     s.rest("ROOF FRONT PANEL")
     dressed(e, s, v, h)
     e.lining(s, 1.05 + up, v.skirt + .10)
     out.append(shelf(s, 1.165 + up, "DASH", 1.10, .02))
     back(e, v, "ROOF FRONT")
     e.calm(f, ("WINDSCREEN", "SIGN GLASS", "WINDSCREEN EDGE", "FRONT FIELD"), 1.20 + up, 2.58 + up, 1.02, top=2.69 + up)
-    return e.finish(BUDGET["front"])
+    return e.finish(BUDGET["front"], shares={"front_flap": v.open_front})
 
 
 class Raised:
@@ -126,16 +130,12 @@ def ribbon(e, s, nm, kind, yz, high, deep, mat, fn="", tag="DAY LIGHT"):
     return [g], lamp_over(nm, kind, [g], function=fn)
 
 
-def board(e, s, a, b, text, tag, pitch, size, mat="dark"):
-    """A sign behind its pane between the heights ``a`` and ``b`` in the middle, lamps on it."""
+def board(e, s, a, b, size, mat="dark"):
+    """The box of the sign behind its pane between the heights ``a`` and ``b`` in the middle (its lamps: ``sign_at``)."""
     p, q = s.line([(0, a), (0, b)], "front")[0]
     up = (q - p) / np.linalg.norm(q - p)
     n = np.array([up[2], 0, -up[0]])
-    m = (p + q) / 2 - n * .055
-    e.out.append(rbox("DESTINATION SIGN", mat, (.03, *size), (-.017, 0, 0), .004, 0).moved(np.stack([n, [0, 1.0, 0], up], 1), m))
-    t = sign("DESTINATION SIGN LAMPS", text, m + n * .002, n, up, pitch)
-    e.out.append(tagged(t, tag, "face"))
-    e.lamps.append(lamp_over(tag, "sign", [t]))
+    e.out.append(rbox("DESTINATION SIGN", mat, (.03, *size), (-.017, 0, 0), .004, 0).moved(np.stack([n, [0, 1.0, 0], up], 1), (p + q) / 2 - n * .055))
 
 
 def dressed(e, s, v, h):
@@ -164,13 +164,13 @@ def dressed(e, s, v, h):
     p = tagged(dress(s.S, "OUTLINE LAMP", "white_lamp", P[0] + N[0] * .010, N[0], (.085, .030, .020), .008), "outline_front.L", "face")
     L.append(p), lamps.append(lamp_over("outline_front.L", "outline_front", [p], (1, 0, 0)))
     e.pair(L, lamps)
-    board(e, s, 2.455 + up, 2.680 + up, "12 Centrum", "sign_front", .0118, (1.92, .25))
+    board(e, s, 2.455 + up, 2.680 + up, (1.92, .25))
     x = float(s.front_x(0, .39)) - .012
     out.append(rbox("PLATE PANEL", "bumper_black", (.05, .58, .135), (x - .028, 0, .390), .006, 1))
     out.extend(number_plate(np.array([x, 0, .390]), np.array([1.0, 0, 0])))
     s.across("GRILLE SLAT", "black", SLOT, (.524, .548), [(-.020, -.004), (0, -.006), (.003, 0), (0, .006), (-.020, .004)], .010)
     P, N = s.line(h([(0, .745)]), "front")
-    out.extend(fr_badge(P[0] + N[0] * .008, N[0], .100, e.close))
+    out.extend(on("front_flap", fr_badge(P[0] + N[0] * .008, N[0], .100, e.close)))
     if not near:
         return
     wipers(e, s, up)
@@ -225,15 +225,20 @@ def rear(v):
     s.holes.append(s.by("front", grown(window, .012))())
     s.cut("REAR GLASS EDGE", s.by("front", panel), "frit", gap=.010, r=.002, depth=.010)
     for o in slots:                                                                          # where the engine blows out
-        s.sunk("REAR GRILLE", s.by("front", o), .055, "black", "dark", gap=.003, r=.005)
+        on("motor_cover", s.sunk("REAR GRILLE", s.by("front", o), .050, "black", "dark", gap=.003, r=.005))
+        n = len(out)
         s.across("REAR GRILLE SLAT", "black", o, [z + up for z in (1.288, 1.311, 1.334, 1.357, 1.380)], [(-.030, -.004), (0, -.012), (.003, -.009), (-.026, .003)], .005)
+        on("motor_cover", out[n:])
     s.sunk("PLATE BOWL", s.by("front", SEAT), .038, "bumper_black", "bumper_black", gap=.003, r=.010)
-    s.cut("ENGINE COVER PANEL", s.by("front", flap), "body", gap=.008, r=.005, depth=.024, lift=.002)
+    top, holes = 1.500 + up, [s.by("front", o) for o in slots]
+    e.flap(s, "motor_cover", "ENGINE COVER PANEL", s.by("front", flap), Hinge((float(s.front_x(0, top)) + .004, 0.0, top), "y", 98.0), holes=Cut(lambda off=0.0: holes[0](off) + holes[1](off)), gap=.008, r=.005, depth=.024, lift=.002)
     house = s.wrap(h(HOUSE), h(HOUSE_SIDE), )
     s.cut("TAIL LAMP HOUSE", house, "gloss", gap=.007, r=.003, depth=.016, lift=.001)
     low = ahead([(-3, -1), (3, -1), (3, .685), (-3, .685)])
     mid = ahead([(-.86, -1), (.86, -1), (.86, .80), (-.86, .80)])
-    s.cut("REAR BUMPER", both(low, mid), SKIRT, gap=.006, r=.005, depth=.026, lift=.006)
+    if v.bumper == "strips":
+        rubber(s, [(.665, .528), (.95, .528), (1.235, .528)])
+    s.cut("REAR BUMPER", both(low, mid), skirt_mat(v), gap=.006, r=.005, depth=.026, lift=.006)
     s.cut("REAR BUMPER CORNER", low, "body", gap=.005, r=.004, depth=.026)
     s.rest("ROOF REAR PANEL")
     # ---- the lamps: four round ones on the black, each with a ring of light of its own; two more high up
@@ -268,22 +273,17 @@ def rear(v):
     P, N = s.line([(0, 2.668 + up)], "front")
     q = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .004, N[0], (.40, .026, .010), .003), "stop_high", "face")
     out.append(q), e.lamps.append(lamp_over("stop_high", "stop", [q], (1, 0, 0)))
-    a, c = s.line([(.66, 2.345 + up), (.66, 2.645 + up)], "front")[0]                          # the line's number behind the dark pane, over the window
-    w = (c - a) / np.linalg.norm(c - a)
-    n = np.array([w[2], 0, -w[0]])
-    text = sign("DESTINATION SIGN LAMPS", "12", (a + c) / 2 + n * .003, n, w, .0125)
-    out.append(tagged(text, "sign_rear", "face")), e.lamps.append(lamp_over("sign_rear", "sign", [text], (1, 0, 0)))
     x = float(s.front_x(0, .54)) - .030
     out.extend(number_plate(np.array([x, 0, .540]), np.array([1.0, 0, 0])))
     for k in (1, -1):
         q, a = lamp_box("PLATE LAMP", "plate.L" if k > 0 else "plate.R", "plate", (.014, .06, .006), (x + .018, k * .13, .628), (-.36, 0, -.93), .002, "white_lamp")
         out.append(q), e.lamps.append(a)
     P, N = s.line([(0, 1.005 + up)], "front")
-    out.extend(fr_badge(P[0] + N[0] * .008, N[0], .100, e.close))
+    out.extend(on("motor_cover", fr_badge(P[0] + N[0] * .008, N[0], .100, e.close)))
     if near:
         for y in (-.62, .62):                                                                  # the flap's locks, its hinges above
             P, N = s.line([(y, .815 + .5 * up), (y, 1.506 + up)], "front")
-            out.append(revolve("FLAP LOCK", "black", [(0, .003), (.014, .003), (.017, 0), (.017, -.01)], 20, "x").moved(lying(N[0]), P[0] + N[0] * .002))
+            out.extend(on("motor_cover", [revolve("FLAP LOCK", "black", [(0, .003), (.014, .003), (.017, 0), (.017, -.01)], 20, "x").moved(lying(N[0]), P[0] + N[0] * .002)]))
             out.append(dress(s.S, "FLAP HINGE", "black", P[1] + N[1] * .005, N[1], (.10, .028, .014), .005))
         P, N = s.line([(0, 2.765 + up)], "front")
         out.append(dress(s.S, "REAR CAMERA", "black", P[0] + N[0] * .022, N[0], (.11, .055, .055), .014))
@@ -291,14 +291,56 @@ def rear(v):
             at = (.215, -.70, v.skirt + RISE - .060)
             out.append(revolve("EXHAUST PIPE", "castiron", [(.036, -.45), (.036, -.002), (.034, 0), (.031, -.002), (.031, -.14)], 20 if e.close else 10, "x").moved(t=at))
             out.append(revolve("EXHAUST PIPE", "black", [(.031, -.14), (0, -.14)], 20 if e.close else 10, "x").moved(t=at))
-        out.append(rbox("REAR WALL", "interior", (.03, 2 * v.half - .14, 1.10 + up), (BACK - .15, 0, 1.24 + up / 2), 0, 0))
+        w, x = 2 * v.half - .14, BACK - .15                                                     # inside: a wall before the motor, a ledge over it, the wall up to the window
+        out += [rbox("REAR WALL", "interior", (.03, w, .845 + up), (-.245, 0, 1.1125 + up / 2), 0, 0), rbox("REAR WALL", "interior", (x + .26, w, .03), ((x - .26) / 2, 0, 1.535 + up), 0, 0),
+                rbox("REAR WALL", "interior", (.03, w, .24), (x, 0, 1.670 + up), 0, 0)]
         out.append(shelf(s, 1.775 + up, "REAR SHELF", v.half - .10, 0.0))
     e.lining(s, 1.66 + up, v.skirt + .20)
     back(e, v, "ROOF REAR")
     e.calm(f, ("REAR GLASS", "REAR GLASS EDGE"), 1.62 + up, 2.62 + up, .98)
-    return e.finish(BUDGET["rear"], True)
+    return e.finish(BUDGET["rear"], True, {"motor_cover": v.open_motor})
 
 
-ASKS = ("length", "half", "skirt", "roof_z", "fairing")
-MODULES = (Front("regional", "One large screen", front, asks=ASKS, fits=("regional",), not_for=("double",), deep=DEEP, leans=.27, weight=6),
-           Rear("regional", "With a rear window, round lamps", rear, asks=(*ASKS, "power"), fits=("regional",), not_for=("double",), deep=BACK, gives=("rear_window",), weight=6))
+ASKS = ("length", "half", "skirt", "roof_z", "fairing", "bumper")
+
+
+def higher(v) -> float:
+    """How much higher this one is than the low floor (of a ``Level`` or of what a piece is told)."""
+    return (v.roof if hasattr(v, "roof") else v.roof_z) + v.fairing - TOP0
+
+
+def sign_at(level):
+    """Where the lamps of the destination lie: (the middle, where it looks, up), metres wide, from lamp to lamp."""
+    return ((X_SIGN[0], 0.0, X_SIGN[1] + higher(level)), (X_SIGN[2], 0.0, X_SIGN[3]), (-X_SIGN[3], 0.0, X_SIGN[2])), 1.80, .0118
+
+
+def line_at(level):
+    return ((X_LINE[0], -.66, X_LINE[1] + higher(level)), (-X_LINE[2], 0.0, X_LINE[3]), (X_LINE[3], 0.0, X_LINE[2])), .46, .0125
+
+
+def arm_at(level):
+    """A mirror's arm is bolted on at the corner, beside the black round the sign."""
+    return ARM[0], ARM[1], ARM[2] + higher(level)
+
+
+def number_at(level):
+    P, N, U = NUMBER
+    return ((P[0], P[1], P[2] + higher(level)), N, U), .042
+
+
+def rear_number_at(level):
+    P, N, U = REAR_NUMBER
+    return ((P[0], P[1], P[2] + higher(level)), N, U), .085
+
+
+# measured on the shapes for the low floor (``tests/test_bus_joint.py`` holds them to it): x, z, and where it looks
+X_SIGN = (.2462, 2.5601, .9902, .1394)
+X_LINE = (-.3097, 2.4952, .9972, .0754)
+ARM = (.1074, 1.215, 2.620)
+NUMBER = ((.4356, -.86, 1.035), (0.9754, -0.1909, 0.1099), (-0.1079, 0.0211, 0.9939))
+REAR_NUMBER = ((-.3516, -.86, 1.680), (-0.9972, -0.0584, 0.0468), (0.0467, 0.0027, 0.9989))
+MOTOR = Opens("motor", {"motor_cover": "Motor cover"}, "motor_room", lambda v: [(-.355, .220, -.96, .96, .720, 1.500 + higher(v))])
+FLAP_ROOM = Opens("front", {"front_flap": "Front flap"}, "front_room", lambda v: [(.170, .440, -.600, .600, .665, .940 + higher(v))])
+MODULES = (Front("regional", "One large screen", front, asks=(*ASKS, "open_front"), fits=("regional",), not_for=("double",), deep=DEEP, weight=6, arm=arm_at, sign=sign_at, number=number_at, opens=(FLAP_ROOM,), moving=FLAP_ROOM.nodes),
+           Rear("regional", "With a rear window, round lamps", rear, asks=(*ASKS, "power", "open_motor"), fits=("regional",), not_for=("double",), deep=BACK, gives=("rear_window",), weight=6, opens=(MOTOR,), moving=MOTOR.nodes,
+                sign=line_at, number=rear_number_at))

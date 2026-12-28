@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 from itertools import product
 
-from . import bus_frame as F, spec as SP, truck_space as TS
+from . import bus_frame as F, bus_open as O, spec as SP, truck_space as TS
 from .kit import Axle, Door
 from .modular import Piece, pack, small, values
 from .spec import Size, entry
@@ -30,6 +30,7 @@ POST = .002                             # what is shorter than this is no gap
 WIDEST = 2.25                           # metres of the widest pane a filled band makes of one stretch: a wider one becomes two
 POST_FILL = .35                         # … in a band that is filled
 CAB = 1.60                              # metres the driver's place takes from where the sides begin
+BELT_HIGH = 1.95                        # panels that reach this high are a coach's: smooth, luggage flaps under them (``bus_parts/high.py``)
 STAIR = 1.9                             # metres of a staircase between two decks
 FEET = .30                              # metres of floor before a bench that stands on the box over a wheel
 ON_BOX = .36                            # a bench's lower edge above the platform of its row
@@ -96,6 +97,11 @@ def under(x0: float, x1: float, joints, want: float) -> list:
 def without(free: list, a: float, b: float) -> list:
     """The free stretches [(from, to)] without a … b (a before b)."""
     return [q for x, y in free for q in ((x, max(y, a)), (min(x, b), y)) if q[0] - q[1] > POST]
+
+
+def at_floor(where, level):
+    """Where a sign, a number, a mirror's arm sits on an end: fixed, or worked out for this floor (a function of the ``Level``)."""
+    return where(level) if callable(where) else where
 
 
 @dataclass
@@ -173,6 +179,8 @@ class Layout(TS.Layout):
         self.front, self.rear, self.power, self.seat, self.door, self.window, self.mirror = (F.part_of(sp, n) for n in ("front", "rear", "power", "seat", "door", "window", "mirror"))
         self.energy = self.one("energy_at") if "energy_at" in self.f else ""
         self.s = -1 if self.one("traffic") != "left" else 1            # the side the doors are on
+        self.now = {n: (self.num(n) or 0.0) / 100 for n in O.FACTS}    # how far each cover stands open
+        self.said.update({n: 0 for n in O.FACTS if n in self.f}, sign="12 Centrum" if "service" in t.kin else "", number="")
         self.along()
         self.place_doors()
         self.sides()
@@ -364,7 +372,8 @@ class Layout(TS.Layout):
         t, L = self.bus, self.level
         r, w, rim = t.tyre
         got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "belt": L.belt, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
-               "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch}
+               "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch,
+               "bumper": self.one("bumper"), "shell": self.one("mirror_shell"), "sign_colour": self.one("sign_colour"), **self.now}
         return {**got, **more}
 
     def roof_room(self) -> list:
@@ -716,16 +725,65 @@ class Layout(TS.Layout):
             out.append(("stairs", "deck_0", x, x - STAIR, *sorted((-self.s * .3, -self.s * (half - .10))), L.floor, L.upper))
         return out
 
-    def pieces(self) -> list:
-        """The shapes and their places, body by body."""
-        P, L, t, out = Piece, self.level, self.bus, []
+    def written(self, name: str) -> str:
+        """What the sign says, the number of the bus."""
+        v, f = self.sp.get(name), self.f.get(name)
+        return v.strip() if f is not None and v is not None and f.takes(v) else self.said.get(name, "")
+
+    def shares(self) -> dict:
+        """{the part that moves: how far its choice opens it, 0 … 1}: for a bus in parts, which is drawn shut."""
+        if not any(self.now.values()):
+            return {}
+        return {p.prefix + n + p.tag: self.now[O.fact(o.id)] for p in self.pieces(True) for o in getattr(p.module, "opens", ()) if self.now[O.fact(o.id)] and o.when(p.v) for n in o.nodes}
+
+    def dressed_side(self, c) -> dict:
+        """What the side of a coach has at one place only: the black that falls from the belt line to the front, the grille beside the engine."""
+        mine = [q for q in self.cells if q.side == c.side and q.body == c.body and q.z0 == c.z0]
+        front = c.side == -self.s and not c.body and self.level.bands[0].z1 >= BELT_HIGH and c.z0 <= self.level.skirt + .001
+        beside = [q for q in mine if q.what == "panel" and not c.body]
+        first = max(beside, key=lambda q: q.x0, default=None)
+        last = min((q for q in mine if q.what == "panel"), key=lambda q: q.x1, default=None)
+        coach = self.level.bands[0].z1 >= BELT_HIGH and c.z0 <= self.level.skirt + .001
+        sweep = 0.0
+        if coach and c.what == "driver_side":
+            sweep = 1.25
+        elif coach and c.what == "door" and c.x0 > self.xs[0][0]:
+            sweep = 1.66
+        elif coach and c is first and c.x0 > self.xs[0][0]:
+            sweep = 1.25 if front else 1.66
+        return {"sweep": sweep, "vent": coach and c is last and c.x1 < min(q[0] for q in self.xs) and self.power.id not in ("battery", "hydrogen")}
+
+    def pieces(self, parts: bool = False) -> list:
+        """The shapes and their places, body by body. ``parts``: covers shut, with what is behind them."""
+        P, L, t, out, count = Piece, self.level, self.bus, [], {}
         shape = {m.id: m for m in F.modules("shape")}
-        base = self.facts()
+        base = self.facts(**({n: 0.0 for n in self.now} if parts else {}))
         hinge = {n: Door((b.joint, 0.0, L.floor), "z", F.BEND, self.bodies[n - 1].node) for n, b in enumerate(self.bodies) if n}
 
         def put(m, more, at, side=1, n=0, kind="side", own=None, node="", tag="", way=1):
             at = tuple(round(float(c), 4) for c in at)
-            out.append(P(m, values(m, own or {}, {**base, **more}), at, (way, side), node or self.bodies[n].node, kind, tag=tag, hinge=None if node else hinge.get(n), on=self.bodies[n].node if node and n else ""))
+            opens = getattr(m, "opens", ())
+            if opens and kind in ("side", "thing"):                    # each of them has hinges of its own
+                tag = f"_{count.setdefault('opens', 1)}"
+                count["opens"] += 1
+            v = values(m, own or {}, {**base, **more})
+            out.append(P(m, v, at, (way, side), node or self.bodies[n].node, kind, tag=tag, hinge=None if node else hinge.get(n), on=self.bodies[n].node if node and n else ""))
+            for o in opens:                                            # what is seen behind a cover: only when somebody can see it
+                if o.behind and o.when(v) and (o.bare(v) or parts or self.now[O.fact(o.id)]):
+                    for room in o.room(v):
+                        count[o.behind] = count.get(o.behind, -1) + 1
+                        put(shape[o.behind], {"room": tuple(round(float(q), 4) for q in room), "nth": o.nth(v) if o.nth else count[o.behind]}, at, side, n, "room", way=way)
+
+        def write(words, plane, wide, pitch, lamp, at, side=1, n=0):
+            """Lamps of a sign: a piece of its own, so another text is there at once."""
+            if words:
+                put(shape["sign"], {"words": words, "plane": plane, "wide": wide, "pitch": pitch, "lamp": lamp}, at, side, n, "sign")
+
+        def paint(plane, high, at, side=1, n=0):
+            if number:
+                put(shape["number"], {"words": number, "plane": plane, "high": high}, at, side, n, "sign")
+        text, number = self.written("sign"), self.written("number").upper()
+        line = text.split()[0] if text.split() and len(text.split()[0]) <= 4 and (len(text.split()) > 1 or any(c.isdigit() for c in text)) else ""      # "12" of "12 Centrum"
 
         def seam(x):                                                   # the side it meets: every band's edges, and the pane in it
             e = self.edges(x)
@@ -734,9 +792,16 @@ class Layout(TS.Layout):
         s, last = -self.s, len(self.bodies) - 1                        # (all of it is drawn with the driver on the left)
         put(self.front, {"length": self.front.deep, "bands": seam(self.bodies[0].x0 - .01)}, (self.bodies[0].x0, 0, 0), s, 0, "front", self.own("front", self.front))
         put(self.rear, {"length": self.rear.deep, "bands": seam(self.bodies[-1].x1 + .01)}, (self.bodies[-1].x1, 0, 0), s, last, "rear", self.own("rear", self.rear))
+        for e, x, n, words, lamp in ((self.front, self.bodies[0].x0, 0, text, "sign_front"), (self.rear, self.bodies[-1].x1, last, line, "sign_rear")):
+            if e.sign:
+                write(words, *at_floor(e.sign, L), lamp, (x, 0, 0), s, n)
+            if e.number:
+                paint(*at_floor(e.number, L), (x, 0, 0), s, n)
+        named = set()
         for c in self.cells:
             f = {"length": round(c.x0 - c.x1, 4), "z0": c.z0, "z1": c.z1, "place": c.more.get("place", ""), "floor_z": self.floor_at((c.x0 + c.x1) / 2), "box": next((.40 if on else .60 for x0, x1, _n, on in boxes if x1 < (c.x0 + c.x1) / 2 < x0), 0.0) if c.what == "arch" else 0.0, "glass": c.more.get("glass", ()), "pane": c.more.get("pane", "")}
             at = (c.x0, 0, 0)
+            f.update(self.dressed_side(c))
             if c.what == "door":
                 g = c.more["gap"]
                 f.update(leaves=g.leaves, clear=g.clear, open=self.one("open") == "all" or self.one("open") == "front" and g.slot == "front", floor_z=self.floor_at(g.x1 + .01))
@@ -745,6 +810,13 @@ class Layout(TS.Layout):
                 put(shape["driver_side"], f, at, c.side, c.body)
             elif c.what == "window":
                 put(self.window, f, at, c.side, c.body)
+                if f.get("pane") == "sign":
+                    write(text, ((round(-f["length"] / 2, 4), round(t.width / 2 - .0585, 4), round(c.z1 - .150, 4)), (0, 1, 0), (0, 0, 1)), round(min(.90, f["length"] - .26), 4), .0068, f"sign_side_{count.setdefault('side signs', 0) + 1}.L", at, c.side, c.body)
+                    count['side signs'] += 1
+                if c.side not in named and c.body == 0 and f["length"] > .9:             # in the dark above the first window of each side
+                    named.add(c.side)
+                    top = f["glass"][1] if f.get("glass") else c.z1 - .2
+                    paint(((round(-f["length"] / 2, 4), t.width / 2, round((top + c.z1) / 2 + .01, 4)), (0, 1, 0), (0, 0, 1)), round(min(.10, (c.z1 - top) * .42), 3), at, c.side, c.body)
             elif c.what == "panel":
                 put(self.panel(c.more["what"]), f, at, c.side, c.body)
             else:
@@ -774,7 +846,8 @@ class Layout(TS.Layout):
             put(shape["bellows"], {"length": BELLOWS}, at, 1, n - 1, "joint")
             put(shape["turntable"], {"length": BELLOWS}, at, 1, n - 1, "joint")
             put(shape["turntable_rear"], {"length": BELLOWS}, at, 1, n, "joint")
-        put(self.mirror, {}, (round(self.x_front - self.front.leans, 4), 0, 0), s, 0, "thing")
+        q = at_floor(self.front.arm, L) or (.065, t.width / 2 + .005, max(min(L.edge, L.upper or 9.0, 3.1) - .10, self.clear("front") + .12))
+        put(self.mirror, {"foot": (round(q[0] - self.front.deep, 4), *q[1:]), "clear": self.clear("front")}, (self.x_front, 0, 0), s, 0, "thing")
         for p in self.puts:
             f = {"length": round(p.length, 3), "side": p.side, "floor_z": p.at[2] if p.field == "inside" else base["floor_z"]}
             put(p.thing, f, p.at if p.field != "inside" else (p.at[0], 0, 0), p.side if p.field in ("inside", "at_side") else s, p.body, "inside" if p.field == "inside" else "thing", p.own)
@@ -788,8 +861,7 @@ class Layout(TS.Layout):
 
     def panel(self, what: str):
         """The panel below the windows: a luggage flap where the type has them, else its own."""
-        ms = [m for m in F._choices(self.bus.id, "panel")]
-        return next((m for m in ms if m.id == what), None) or next(m for m in ms if m.id not in ("flap", "louvre"))
+        return F.panel_of(self.bus.id, what)
 
     @staticmethod
     def in_sections(a: float, b: float, put) -> None:

@@ -62,9 +62,9 @@ def test_a_sign_reads_from_outside_on_both_sides(lay):
     """The line's number stands beside the front door only, and never mirrored."""
     got = []
     for p in lay.pieces():
-        if p.kind == "side":
+        if p.kind == "sign" and p.v.lamp.startswith("sign_side"):
             for q in modular.placed(modular.model_of(p, "near", False, F.BUDGET), p).parts:
-                if q.name == "SIDE SIGN LAMPS":
+                if q.name == "SIGN LAMPS":
                     got.append((np.sign(q.V[:, 1].mean()), q))
     assert len(got) == 1 and got[0][0] < 0                                                       # on the right, where the doors are
     q = got[0][1]

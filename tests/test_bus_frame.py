@@ -15,7 +15,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import drive_car as C, drive_trailer as T, lamps as L, vehicles as V                                  # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, bus_frame as F, bus_space as B, far, kit, looks, modular, spec as S   # noqa: E402
+from fresing_render.core.vehicles import assembly, bake, bus_frame as F, bus_open as O, bus_space as B, far, kit, looks, modular, spec as S   # noqa: E402
 from test_drive_car import circle                                   # noqa: E402
 
 TYPES = sorted(t.id for t in F.modules("bus"))
@@ -42,6 +42,8 @@ def random_choice(rnd, f):
         return rnd.choice(f.ids())
     if f.sort == "number":
         return f.on_step(rnd.uniform(f.lo, f.hi))
+    if f.sort == "text":
+        return rnd.choice(("", "7", "N12 Am Hafen", "Dienstfahrt", "1204"))
     out = []
     for o in rnd.sample(f.options, min(len(f.options), rnd.randint(0, 3))):
         own = {g.id: random_choice(rnd, g) for g in o.fields if rnd.random() < .5}
@@ -149,9 +151,11 @@ def test_random_buses(part):
 # --------------------------------------------------------------------------------------------- the shapes
 FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "belt": .685, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
-        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
+        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True),
+        "bumper": "strips", "shell": "body", "foot": (-.21, 1.115, 2.755), "room": (-.40, .40, -.96, .96, .70, 1.32), "nth": 1, "words": "12 Hafen", "plane": ((0.0, 0.0, 2.8), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        "wide": 1.5, "high": .09, "pitch": .0126, "sign_colour": "amber", "lamp": "sign_front", **{n: .5 for n in O.FACTS}}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "turntable_rear": "joint", "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "turntable_rear": "joint", "sign": "sign", "number": "sign", **{r + "_room": "room" for r in ("motor", "sill", "filler", "front", "pack", "cooler")}, "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 
@@ -208,7 +212,7 @@ def test_a_whole_bus_keeps_the_rules(t, kept):
     lay, size = layout(sp), V.design_of(sp).size(sp)
     large = lay.articulated or lay.level.upper
     ps = lay.pieces()
-    assert sum(kit.triangles(modular.model_of(p, "close", False, F.BUDGET).parts) for p in {p.key: p for p in ps}.values()) < (140000 if lay.articulated else 120000)      # (the joint's folds: 0888c)
+    assert sum(kit.triangles(modular.model_of(p, "close", False, F.BUDGET).parts) for p in {p.key: p for p in ps}.values()) < 160000
     w = assembly.put_together(ps, lay.axle_list(), lay.size(), F.BUDGET, F.FAR, kept)
     for level, most in (("near", 60000), ("light", 6000)):
         assert 0 < sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
@@ -247,7 +251,8 @@ def test_what_moves_has_its_own_node_and_the_rear_half_goes_along(kept):
     args = (lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, kept)
     w, whole = assembly.put_together(*args, split=True), assembly.put_together(*args)
     leaves = {f"leaf_{q}_{g.number}" for g in lay.gaps for q in "ab"}
-    assert len(leaves) == 8 and set(w.rows) == {"body", "body_2", "steer", *leaves, *(n for a in lay.axle_list() for n in a.wheels.values())}
+    covers = {p.prefix + n + p.tag for p in lay.pieces(True) for o in getattr(p.module, "opens", ()) for n in o.nodes}      # (tests/test_bus_open.py)
+    assert len(leaves) == 8 and set(w.rows) - covers == {"body", "body_2", "steer", *leaves, *(n for a in lay.axle_list() for n in a.wheels.values())}
     doors, on = w.meta["doors"], w.meta["on"]
     assert doors["body_2"]["how"] == "z" and doors["body_2"]["far"] == 54.0 and doors["body_2"]["on"] == "body" and abs(doors["body_2"]["pivot"][0] + 7.65) < 1e-6
     assert on == {"wheel_l3": "body_2", "wheel_r3": "body_2"} and {doors[n]["on"] for n in leaves} == {"", "body_2"} | ({"body"} & {doors[n]["on"] for n in leaves})

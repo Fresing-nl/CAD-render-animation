@@ -100,9 +100,29 @@ def _declare(path: str, f) -> None:
     NUMBERS[name] = sign
 
 
+def _declare_text(f) -> None:
+    """What the user types into the vehicle: the sign of a bus, its number."""
+    name = prop_of(f.id)
+    sign = (f.most, f.letters, f.label, "text")
+    if NUMBERS.get(name) == sign:
+        return
+
+    def get(_self):
+        return str(SP.value(page().sp, f.id) or "") if page() is not None and SP.field_of(page().sp, f.id) is not None else ""
+
+    def put(_self, t):
+        if page() is not None and t != get(None):
+            page().choose(f.id, t)
+            ready()
+    setattr(bpy.types.WindowManager, name, StringProperty(name=f.label, description=f"{f.label}: type it, at most {f.most} letters. Enter puts it on the vehicle", get=get, set=put))
+    NUMBERS[name] = sign
+
+
 def declare_numbers(sp: dict) -> None:
     for f in core.fields(sp):
-        if f.sort == "number":
+        if f.sort == "text":
+            _declare_text(f)
+        elif f.sort == "number":
             _declare(f.id, f)
         elif f.sort == "several":
             for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):

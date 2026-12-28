@@ -51,7 +51,9 @@ def aisle(v):
     for s in (1, -1):
         b.add(rbox("CEILING LIGHT", "white_lamp", (L, .13, .02), (-L / 2, s * .62, z - .012), 0, 0) if b.near else flat("CEILING LIGHT", "white_lamp", [(0, s * .62 - .05, z - .02), (-L, s * .62 - .05, z - .02), (-L, s * .62 + .05, z - .02), (0, s * .62 + .05, z - .02)]))
         tagged(b.out[-1], "inside", "face")
-        if b.near:
+        if v.floor_z > .9:                                             # a coach (its driver sits at .91): nobody stands there; a rack for bags over the seats
+            b.add(rbox("LUGGAGE RACK", "grey", (L, .46, .035), (-L / 2, s * .96, z - .13), 0, 0)) if b.near and v.floor_z > 1.2 else None
+        elif b.near:
             b.rail("GRAB BAR", "alu", [(0, s * .40, bar), (-L, s * .40, bar)], .016, 10)
             x = -L * (.30 if s > 0 else .80)                           # a pole from the floor up to the rail, on each side in turn
             b.rail("GRAB POLE", "yellow_hose", [(x, s * .288, v.floor_z), (x, s * .288, bar - .30), (x, s * .305, bar - .20), (x, s * .385, bar - .05), (x, s * .40, bar)], .0155, v.pick(12, 8, 5))

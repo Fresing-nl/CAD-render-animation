@@ -10,6 +10,7 @@ come), every field by its sort –
 | --- | --- |
 | `one` | up to 4 short options: buttons side by side; more: a menu. An option that does not fit is greyed, `spec.why_not` is its tooltip |
 | `number` | a slider with its unit + **Auto** (None = automatic, `spec.value` says what it is then) |
+| `text` | a box to type in + **Auto** (`spec.Text`: at most `most` letters, of `letters`; 0888b: a bus's sign and number). What cannot be written is refused with a sentence |
 | `several` | **Add…** + one row per thing with its own fields and an X |
 
 A new **sort** = a branch in `ui_vehicles.field_row`, its change in `page.Page` (a method that ends in `_set`) and a small operator like `FRESING_OT_veh_set`.

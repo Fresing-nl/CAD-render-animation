@@ -16,9 +16,9 @@ from dataclasses import replace
 import numpy as np
 
 from .bus_parts._kit import Wall, flat                                                  # noqa: F401
-from .kit import (LEVEL, Model, Part, add_lips, bar, circle, cross, cutter, loops, m3, part, plate, rbox, rect, revolve, rounded, smoothstep, tube, weld, FRONT, SIDE, TOP)      # noqa: F401
+from .kit import (LEVEL, Door, Model, Part, add_lips, bar, circle, cross, cutter, loops, m3, part, plate, rbox, rect, revolve, rounded, smoothstep, tube, weld, FRONT, SIDE, TOP)      # noqa: F401
 from .modular import swapped
-from .parts import bowl, dress, fr_badge, lamp_box, lamp_over, number_plate, piece, resample, round_lamp, tagged                                        # noqa: F401
+from .parts import bowl, dress, fr_badge, lamp_box, lamp_over, number_plate, opened, piece, resample, round_lamp, tagged                                        # noqa: F401
 from .van_kit import Cut, Form, Pressed, Sheet, Van, curve, fewer, grown, grown_cut, halves, less, poly_sd, sym, through        # noqa: F401
 
 LOW = .685                              # the line between skirt and side of a city bus, metres above the road
@@ -206,16 +206,30 @@ class End(Van):
                 return replace(p, V=V, T=T, N=N)
         return p
 
-    def finish(self, limits, turn=False) -> Model:
-        """``limits`` = triangles (close, near, light); ``turn`` = it is the rear: turned half round."""
+    def finish(self, limits, turn=False, shares=None) -> Model:
+        """``limits`` = triangles (close, near, light); ``turn`` = it is the rear: turned half round; ``shares`` = how far what moves stands open (``self.doors``)."""
+        if any((shares or {}).values()):
+            self.out = opened(self.out, self.doors, shares)
         most = limits[("close", "near", "light").index(self.level)]
         parts, lamps = [self._calmed(p) for p in fewer(self.out, self.level, most - (900 if self.near and self.even_ones else 0), [n for q in self.even_ones for n in q[1]])], self.lamps
         if turn:
             R = np.diag([-1.0, -1.0, 1.0])
+            self.doors = {n: replace(d, pivot=(-d.pivot[0], -d.pivot[1], d.pivot[2]), far=(-d.far[0], -d.far[1], d.far[2]) if d.how == "slide" else d.far if d.how == "z" else -d.far) for n, d in self.doors.items()}
             parts = [replace(p.moved(R), lamp=":".join((swapped(p.lamp.rpartition(":")[0]), p.lamp.rpartition(":")[2])) if p.lamp else "") for p in parts]
             other = {"left": "right", "right": "left"}
             lamps = [replace(q, name=swapped(q.name), at=(-q.at[0], -q.at[1], q.at[2]), aim=(-q.aim[0], -q.aim[1], q.aim[2]), function=other.get(q.function, q.function)) for q in lamps]
-        return Model(parts, None, lamps)
+        return Model(parts, None, lamps, doors=self.doors)
+
+    def flap(self, s, node, name, c, hinge, mat="body", holes=None, **kw):
+        """A flap in the skin (``s`` = its sheet): the piece, its inner side, its hinge, and the way free behind it. ``holes`` = a ``Cut`` left out of the inner side. -> the piece"""
+        p = s.cut(name, c, mat, node=node, **kw)
+        s.holes.append(c(0))
+        if self.near:
+            inner = c if holes is None else Cut(lambda off=0.0: c(off) - holes(-off))
+            for q in s.inset(name + " BACK", "dark", inner, BEHIND + .004, .020, "black"):
+                q.node = node
+        self.doors[node] = hinge
+        return p
 
 
 def _across(P):
@@ -279,6 +293,55 @@ def sides(half, skirt=.29):
     return [*((float(q), half + float(tuck(q, skirt))) for q in z), (skirt + .6, half), (9.0, half)]
 
 
+# --------------------------------------------------------------------------------------------- what opens (``bus_open.py``)
+def swing(b, shares: dict) -> None:
+    """The bench's moving pieces put where they are now (in parts they are drawn shut: every share is 0)."""
+    if any(shares.values()):
+        b.out = opened(b.out, b.doors, shares)
+
+
+def cover(b, node, name, mat, outline, hinge: Door, holes=(), gap=JOINT, out=0.0, **kw):
+    """A flap in a side: the sheet, its dark inner side, its hinge. Cut the same outline out of what lies round it."""
+    p = b.sheet(name, mat, outline, out, holes, gap, node=node, **kw)
+    if b.near:
+        b.sheet(name + " BACK", "dark", outline, out - BEHIND, holes, 0, lip=False, node=node, low=kw.get("low", False))
+        b.sheet(name + " BACK", "black", outline, out - BEHIND - .001, holes, .02, lip=False, node=node, look=-1, low=kw.get("low", False))
+    b.doors[node] = hinge
+    return p
+
+
+def hollow(p: Part, thick=.014) -> list:
+    """A lid from a box: without its underside, with an inner side."""
+    lo = p.V[:, 2].min()
+    keep = ~((p.V[p.T][:, :, 2] < lo + .002).all(1))
+    c = (p.V.max(0) + p.V.min(0)) / 2
+    h = (p.V.max(0) - p.V.min(0)) / 2
+    c[2], h[2] = lo, 2 * h[2]
+    T = p.T[keep]
+    inner = replace(p, name=p.name + " BACK", mat="black", V=c + (p.V - c) * (1 - thick / np.maximum(h, .05)), T=T[:, ::-1], N=-p.N)
+    return [replace(p, T=T), inner]
+
+
+def nook(name, mat, room, away, case="", node="body"):
+    """The five inner sides of a room (x0, x1, y0, y1, z0, z1), open towards ``away`` ("+x", "-x", "+y", "+z"); ``case`` = the look of the same box from outside."""
+    x0, x1, y0, y1, z0, z1 = room
+    sides = {"-x": [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], "+x": [(x1, y1, z0), (x1, y0, z0), (x1, y0, z1), (x1, y1, z1)], "-y": [(x1, y0, z0), (x0, y0, z0), (x0, y0, z1), (x1, y0, z1)],
+             "+y": [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], "-z": [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], "+z": [(x0, y1, z1), (x1, y1, z1), (x1, y0, z1), (x0, y0, z1)]}
+    out, c = [], np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
+    for s, q in sides.items():
+        if s == away:
+            continue
+        q = np.array(q, float)
+        n = np.cross(q[1] - q[0], q[2] - q[0])
+        if n @ (q.mean(0) - c) > 0:                                    # it looks into the room
+            q = q[::-1]
+        out.append(flat(name, mat, q, node))
+        if case:
+            n = q.mean(0) - c
+            out.append(flat(name, case, q[::-1] + n / np.linalg.norm(n) * .002, node))
+    return out
+
+
 # --------------------------------------------------------------------------------------------- small signs
 def stroke(points, w):
     """A line with round ends, ``w`` wide, as a flat shape."""
@@ -313,35 +376,14 @@ def sticker(what, P, N, size=.14, up=(0, 0, 1.0), mat="sign_blue"):
     return out
 
 
-# --------------------------------------------------------------------------------------------- letters of lamps
-FONT = {"0": "01110100011001110101110011000101110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111", "3": "11111000100010000010000011000101110", "4": "00010001100101010010111110001000010",
-        "5": "11111100001111000001000011000101110", "6": "00110010001000011110100011000101110", "7": "11111000010001000100010000100001000", "8": "01110100011000101110100011000101110", "9": "01110100011000101111000010001001100",
-        "C": "01110100011000010000100001000101110", "e": "00000000000111010001111111000001110", "n": "00000000001011011001100011000110001", "t": "01000010001110001000010000100100110", "r": "00000000001011011001100001000010000",
-        "u": "00000000001000110001100011001101101", "m": "00000000001101010101101011000110001", "H": "10001100011000111111100011000110001", "a": "00000000000111000001011111000101111", "v": "00000000001000110001100010101000100",
-        "S": "01110100011000001110000011000101110", "i": "00100000000110000100001000010001110", "o": "00000000000111010001100011000101110", " ": "0" * 35}
-
-
-def dots(text, pitch):
-    """A text in lamps -> the middles of its dots (u to the right, v up), centred; each letter 5 by 7 doubled."""
-    P, u = [], 0
-    for c in text:
-        q = np.array([int(k) for k in FONT[c]]).reshape(7, 5)
-        w = [k for k in range(5) if q[:, k].any()] or [0, 1, 2]
-        for r, k in np.argwhere(q):
-            P += [(u + 2 * (k - w[0]) + a, 2 * (6 - r) + b) for a in (0, 1) for b in (0, 1)]
-        u += 2 * (len(w) if c != " " else 2) + 2
-    P = np.array(P, float)
-    return (P - (P.max(0) + P.min(0)) / 2) * pitch
-
-
-def sign(name, text, P, N, up, pitch=.0165, mat="lens_amber", size=.78):
-    """Lamps that write a text, on a plane: ``P`` its middle, ``N`` where it looks, ``up``."""
+# --------------------------------------------------------------------------------------------- lamps that write (the letters: ``bus_letters.py``)
+def sign(name, Q, P, N, up, pitch=.0165, mat="lens_amber", size=.78):
+    """Lamps on a plane: ``Q`` = their middles (to the right, up), ``P`` the plane's middle, ``N`` where it looks, ``up``."""
     N, up = np.asarray(N, float), np.asarray(up, float)
     N = N / np.linalg.norm(N)
     x = np.cross(up, N)
     x = x / np.linalg.norm(x)
     z = np.cross(N, x)
-    Q = dots(text, pitch)
     if LEVEL[0] == "light":                                                                    # from far: one lit line
         w, h = Q.max(0) + pitch / 2
         V = np.asarray(P, float) + np.array([(-w, -.3 * h), (w, -.3 * h), (w, .3 * h), (-w, .3 * h)]) @ np.stack([x, z])

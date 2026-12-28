@@ -42,9 +42,9 @@ def edged(v):
     if b.near:                                                         # its edge towards the roof, dark behind the joints
         q = P[-1]
         rows += [("ROOF EDGE PANEL", "body", np.array([q, q + [-.006, -.004], q + [-.009, -.012], (q[0] - .012, v.roof_z)]), g), ("ROOF JOINT", "dark", P - [.012, .008], 0)]
-        rows += [("ROOF PANEL", "white_lamp", np.array([(1.045, v.roof_z), (.95, v.roof_z + .012), (0, v.roof_z + .022)]), 0)]
+        rows += [("ROOF PANEL", "white_lamp" if v.fairing > .1 else "body", np.array([(1.045, v.roof_z), (.95, v.roof_z + .012), (0, v.roof_z + .022)]), 0)]
     else:
-        rows += [("ROOF PANEL", "white_lamp", np.array([P[-1], (P[-1, 0], v.roof_z), (0, v.roof_z + .02)]), 0)]
+        rows += [("ROOF PANEL", "white_lamp" if v.fairing > .1 else "body", np.array([P[-1], (P[-1, 0], v.roof_z), (0, v.roof_z + .02)]), 0)]
     for name, mat, Q, g in rows:
         n = len(Q)
         V = np.concatenate([np.stack([np.full(n, x), Q[:, 0], Q[:, 1]], 1) for x in (-g, -L + g)])
