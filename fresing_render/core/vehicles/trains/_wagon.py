@@ -53,6 +53,68 @@ def patch(name, mat, a, b, c, d, dent=0.0, thick=.006, seed=1, step=.16, zone=No
     return faces
 
 
+def ribbed(v, name, mat, x0, x1, p, q, pitch=.24, deep=.045, flat=.42, end=.10):
+    """A sheet pressed into upright folds between two lines along x, ``p`` and ``q`` = their (y, z), p the lower one on the left: ``deep`` = how far a fold goes in, ``flat`` = its share of the pitch,
+    ``end`` = metres left straight at both ends."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = (q - p) / np.linalg.norm(q - p)
+    out = np.array([d[1], -d[0]]) * (1 if p[0] >= 0 else -1)              # away from the middle
+    k = max(1, round((x1 - x0 - 2 * end) / pitch))
+    step = (x1 - x0 - 2 * end) / k
+    X, D = [x0], [0.0]
+    if v.near:
+        for i in range(k):
+            a = x0 + end + step * i
+            s, f = step * (1 - flat) * .5, step * .10
+            X += [a + s - f, a + s, a + step - s, a + step - s + f]
+            D += [0, deep, deep, 0]
+    X, D = np.array([*X, x1]), np.array([*D, 0.0])
+    P = np.concatenate([np.stack([X, c[0] - out[0] * D, c[1] - out[1] * D], 1) for c in (p, q)])
+    n = len(X)
+    i = np.arange(n - 1)
+    T = np.concatenate([np.stack([i, i + 1, i + n + 1], 1), np.stack([i, i + n + 1, i + n], 1)])
+    f = np.cross(P[T[0, 1]] - P[T[0, 0]], P[T[0, 2]] - P[T[0, 0]])
+    T = T if f[1] * out[0] + f[2] * out[1] > 0 else T[:, ::-1]
+    N = np.array([0, *out]) * .004
+    return [M.part(name, mat, P, T, 20), M.part(name, mat, P - N, T[:, ::-1], 20)]
+
+
+def coil(v, r, w, seed=0, straps=3, bare="steel"):
+    """A steel coil lying across, its middle at 0: the wound sheet's edges show as rings on its faces, straps round it, the last turn's end."""
+    g = np.random.default_rng([31, seed])
+    n, e = v.pick(56, 26, 10), .30 if r > .5 else .55 * r
+    prof = [(e, -w / 2), (r, -w / 2), (r, w / 2), (e, w / 2)]
+    if v.near:                                                           # some turns stand out a little
+        k = v.pick(15, 5, 1)
+        q = np.linspace(e, r, k + 1)
+        off = g.uniform(-.004, .004, k) * (g.random(k) < .7)
+        prof = [(a, -w / 2 - o) for a0, a1, o in zip(q[:-1], q[1:], off) for a in (a0, a1)] + [(a, w / 2 - o) for a0, a1, o in zip(q[:-1][::-1], q[1:][::-1], off[::-1]) for a in (a1, a0)]
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    ring = lambda q, y: np.stack([q * np.cos(a), np.full(n, y), q * np.sin(a)], 1)                                              # noqa: E731
+    out = [_spun("STEEL COIL", bare, [*prof, prof[0]], ring, n)]
+    if v.near:
+        for y in np.linspace(-w * .3, w * .3, straps):
+            out += [_spun("COIL STRAP", "castiron", [(r + .001, y - .016), (r + .004, y - .016), (r + .004, y + .016), (r + .001, y + .016)], ring, n)]
+        t = g.uniform(.6, 2.4)
+        out.append(M.slab("COIL END", bare, rect(-.12, 0, .12, .005, 0), SIDE, -w / 2 + .004, w / 2 - .004, 0).moved(_turn(np.pi / 2 - t), (r * np.cos(t), 0, r * np.sin(t))))
+        s_ = np.radians(g.uniform(200, 340))
+        for y in (-1, 1) if v.close else ():                              # a strap through the eye, a sticker
+            out.append(M.slab("COIL LABEL", "plate_white", rect(-.09, -.06, .09, .06, 0), SIDE, *sorted((y * (w / 2 + .005), y * (w / 2 + .006))), 0).moved(t=((r + e) / 2 * np.cos(s_), 0, (r + e) / 2 * np.sin(s_))))
+    return out
+
+
+def _turn(a):
+    return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+
+
+def _spun(name, mat, prof, ring, n):
+    P = np.concatenate([ring(q, y) for q, y in prof])
+    i = np.arange(n)
+    j = (i + 1) % n
+    T = np.concatenate([np.concatenate([np.stack([k * n + i, k * n + j, k * n + n + j], 1), np.stack([k * n + i, k * n + n + j, k * n + n + i], 1)]) for k in range(len(prof) - 1)])
+    return M.part(name, mat, P, T, 34)
+
+
 def heap(v, x0, x1, half, floor, level, mat, peaks=2, over=.0):
     """Goods as they fell: hills under the places they were tipped from, lumps of three sizes; ``level`` = how high they lie in the middle, ``over`` = how much higher a hill may stand."""
     if mat == "scrap":

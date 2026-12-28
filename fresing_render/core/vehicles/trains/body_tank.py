@@ -25,7 +25,14 @@ def barrel(name, mat, prof, z, n, x0=0.0):
 
 
 def dish(r, deep, n):
-    """[(how far out of the barrel's end, radius)] of a dished end: a flat ball with a tight bend at its rim."""
+    """[(how far out of the barrel's end, radius)] of a dished end: a flat ball with a tight bend at its rim; a deep one is half an egg."""
+    if deep < .5 * r:                                                  # crown = twice the radius, bend = a fifth of it
+        c, k = 2 * r, .2 * r
+        a = np.arcsin((r - k) / (c - k))
+        d = c - (c - k) * np.cos(a)
+        m = max(2, n // 2)
+        out = [((k * np.sin(q)), r - k + k * np.cos(q)) for q in np.linspace(0, np.pi / 2 - a, m)] + [(c * np.cos(q) - c + d, c * np.sin(q)) for q in np.linspace(a, 0, n - m + 1)[1:]]
+        return [(x * deep / d, y) for x, y in out]
     t = np.linspace(0, np.pi / 2, n)
     return [(deep * np.sin(q) ** .9, r * np.cos(q) ** .62) for q in t[:-1]] + [(deep, 0.0)]
 
@@ -58,7 +65,7 @@ def tank(v):
     mid, zc = (v.front_x + v.rear_x) / 2, h - r - (.25 if not gas else .10)
     x1 = L - (1.02 if v.walk == "end" else .42)                       # the platform stands before its front end
     x0 = -L + .30
-    deep = min(.62, .42 * r) if not gas else .62 * r
+    deep = .40 * r if not gas else .62 * r
     Y = 1.30
     n = v.pick(96, 40, 10)
     s.boxes.append(((x1 - x0, 1.72 * r, 1.8 * r), ((x0 + x1) / 2, 0, zc)))
@@ -84,8 +91,8 @@ def tank(v):
     for i in range(k + 1):
         x = a + (b - a) * i / k
         if v.skin == "jacket":
-            s.put(strap("JACKET BAND", C, x, .075, r, .012, zc, n + 1))
-            s.close(strap("JACKET SEAM", C, x + .045, .012, r, .005, zc, n + 1))
+            s.put(strap("JACKET BAND", C, x, .10, r, .020, zc, n + 1))
+            s.close(strap("JACKET SEAM", C, x + .30, .016, r, .006, zc, n + 1))
         else:
             s.put(strap("WELD SEAM", C, x, .022, r, .0035, zc, n + 1))
     if gas:
@@ -154,7 +161,7 @@ def stripe(s, v, a, b, r, zc):
     n = v.pick(5, 3, 2)
     for sgn in (1, -1):
         t = np.radians(np.linspace(-5.6, 5.6, n))
-        P = np.stack([np.stack([np.full(n, x), sgn * (r + .003) * np.cos(t), zc + (r + .003) * np.sin(t)], 1) for x in (a - .02, b + .02)])
+        P = np.stack([np.stack([np.full(n, x), sgn * (r + .006) * np.cos(t), zc + (r + .006) * np.sin(t)], 1) for x in (a - .02, b + .02)])
         i = np.arange(n - 1)
         T = np.concatenate([np.stack([i, i + n, i + n + 1], 1), np.stack([i, i + n + 1, i + 1], 1)])
         s.put(M.part("TANK LINE", "tank_orange", P.reshape(-1, 3), T if sgn < 0 else T[:, ::-1], 34))
@@ -267,7 +274,7 @@ def board(s, v, r, z, zc, Y, a, b, mid):
             q.mat = "white"
         # on the barrel
         t = lambda q, d=.004: (k * np.sqrt(max((r + d) ** 2 - (q - zc) ** 2, .01)))                                  # noqa: E731
-        s.logo.append((k, mid - k * .1, zc + .42, 2.2, .95, r + .02) if v.skin != "jacket" else (k, mid - k * .1, zc + .42, 1.7, .95, r + .02))
+        s.logo.append((k, mid - k * .1, zc + (.46 if v.shield == "yes" else .16), 1.9, .46 if v.shield == "yes" else .74, None))          # it follows the round
         if up:
             q, X = z + .02, x - k * 1.62
             y = Y + .006
