@@ -68,10 +68,12 @@ def new_sea():
 @pytest.fixture(scope="module")
 def made(cache):
     sc = new_sea()
+    sc.fresing.water_edge = False                            # (its foam puts extra nodes in too, task 0864a)
     bare = {"mats": [m.name for m in shore.sea_of(sc).data.materials], "mods": [m.name for m in shore.sea_of(sc).modifiers],
             "extra": shore.sea_of(sc).data.materials[0].get("fr_extra"), "nodes": len(
                 shore.sea_of(sc).data.materials[0].node_tree.nodes), "net": shore.net_of(sc),
             "images": [i.name for i in bpy.data.images if i.get("fr_shore_map")], "about": shore.about(sc)}
+    sc.fresing.water_edge = True
     lay(sc)
     t0 = time.perf_counter()
     assert shore_maps.sync(sc)
@@ -288,10 +290,17 @@ def test_the_water_with_extra_nodes_is_the_water_made_new(scene):
         return kinds, links(nt, order)
     grown = state(mat)
     text = mat["fr_shore"]
+    both = len(mat["fr_extra"])
     build = lambda nt: surroundings._make("water", mat, nt)  # noqa: E731
     assert surroundings._build_tree(mat, mat.node_tree, build), "replayed"
     del mat["fr_shore"]
+    assert surroundings._build_tree(mat, mat.node_tree, build)
+    assert 0 < len(mat["fr_extra"]) < both, "the foam at the edge stays (task 0864a)"
+    edge = mat["fr_edge"]
+    del mat["fr_edge"]
     assert surroundings._build_tree(mat, mat.node_tree, build) and "fr_extra" not in mat
+    mat["fr_edge"] = edge
+    assert surroundings._build_tree(mat, mat.node_tree, build)
     plain = state(mat)
     mat.node_tree.nodes.clear()
     assert not surroundings._build_tree(mat, mat.node_tree, build) and state(mat) == plain

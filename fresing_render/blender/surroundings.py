@@ -2857,8 +2857,9 @@ def _water_shader(t: _NT, mat):
         foam = surf if foam is None else sh.b.math("MAXIMUM", sh.b.math("MULTIPLY", foam, sh.open), surf)
         col, normal = sh.colour(col, lit), sh.lumpy(normal)
     if mat.get("fr_edge"):               # task 0864a: the lace round what stands in the water
-        lace = _edge().foam(_NB(_ExtraNodes(t.nt)), mat["fr_edge"], x, y, time, height, sig)
-        foam = lace if foam is None else b.math("MAXIMUM", foam, lace)
+        eb = _NB(_ExtraNodes(t.nt))
+        lace = _edge().foam(eb, mat["fr_edge"], x, y, time, height, sig)
+        foam = lace if foam is None else eb.math("MAXIMUM", foam, lace)
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
     if work and foam_on:                 # task 0154: the thrusters' jets
