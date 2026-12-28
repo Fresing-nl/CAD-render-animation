@@ -68,6 +68,7 @@ class Band:
     glass: tuple = ()                   # the pane in it: from, to (metres above the road); () = a panel
     between: str = ""                   # another panel between the first and the last axle ("flap" = a luggage flap)
     fill: bool = False                  # its bays follow doors and wheels, as on a city bus: every stretch in bays of ``widths[0]``, the last one takes what is over; the lowest band's joints lie under the windows' (half to one and a half as long), no post is left
+    arches: bool = False                # windows of a coach: they also meet over the edges of the wheel arches (the front edge of the first arch excepted: one long pane runs over it)
 
 
 @dataclass(frozen=True)
@@ -236,7 +237,7 @@ FACTS = {
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",
     "steered": "… steered", "track": "the middle of the wheel", "axle_z": "the wheels' middle above the road", "arch_r": "the wheel arch's radius", "outline": "hull: ((from x, to x, from z, to z, material), …) of the door side", "wheels": "hull: ((x, tyre's radius, rim's radius), …)", "ends": "hull: has it the bus's front, has it a rear window",
-    "bumper": "how the bumpers look: parts, dark, body, strips", "shell": "mirrors: black, body", "sweep": "a coach's side: how high the black of its front ends at the front of this bay, 0 = none here", "vent": "the engine breathes through this bay", "foot": "mirrors: where an arm is bolted on, x from the front face", "room": "a room behind a cover: from x, to x, from y, to y, from z, to z", "nth": "… the how manieth of its kind (batteries: how many packs)",
+    "bumper": "how the bumpers look: parts, dark, body, strips", "shell": "mirrors: black, body", "sweep": "a coach's side: how high the black of its front ends at the front of this bay, 0 = none here", "vent": "the engine breathes through this bay", "last": "the last window of a coach's side: its black ends in a slant", "foot": "mirrors: where an arm is bolted on, x from the front face", "room": "a room behind a cover: from x, to x, from y, to y, from z, to z", "nth": "… the how manieth of its kind (batteries: how many packs)",
     "words": "what is written there", "plane": "where: its middle, where it looks, up", "wide": "metres at most", "high": "metres of a capital", "pitch": "metres from lamp to lamp", "sign_colour": "amber, white, green",
     "lamp": "the sign's name among the lamps", **O.FACTS}
 
@@ -292,8 +293,8 @@ def _pick(t: Bus, n: str, label: str, names, ids, group: str, shape=True, weight
 
 
 @lru_cache(None)
-def _fields(i: str, step: str, power: str, *parts) -> tuple:
-    """The choices there are: they depend on the type, how many axles and joints this length has, and the parts with choices of their own."""
+def _fields(i: str, step: str, power: str, *parts, floor: str = "") -> tuple:
+    """The choices there are: they depend on the type, its floor (flaps for luggage only where there is room below), how many axles and joints this length has, and the parts with choices of their own."""
     t = module("bus", i)
     s = next(q for q in t.steps if q.id == step)
 
@@ -328,7 +329,7 @@ def _fields(i: str, step: str, power: str, *parts) -> tuple:
     elif len(s.axles) > 1:
         out.append(_pick(t, "third", "Third axle", THIRD, [q[0] for q in THIRD], "Drive", False))
     ends = [module(r, parts[k]) for r, k in (("front", 0), ("rear", 1))]
-    drawn = [*ends, *modules("shape"), *(panel_of(i, b.between) for q in t.levels.values() for b in q.bands[:1]), *(module("thing", o.id) for o in _things(i, "roof"))]
+    drawn = [*ends, *modules("shape"), *(panel_of(i, b.between) for n, q in t.levels.items() if n == floor or floor not in t.levels for b in q.bands[:1]), *(module("thing", o.id) for o in _things(i, "roof"))]
     more = [Text("sign", "Destination sign", 24, LETTERS, True, "Signs"), _pick(t, "sign_colour", "Its lamps", SIGNS, [q[0] for q in SIGNS], "Signs", True, {"amber": 1.0, "white": .3, "green": .1}),
             Text("number", "Number of the bus", 8, PAINTED + PAINTED.lower().strip(" -0123456789"), True, "Signs")]
     if any("bumper" in m.asks for m in ends if m is not None):
@@ -363,7 +364,7 @@ def part_of(sp: dict, role: str):
 def fields(sp: dict) -> tuple:
     i = lambda m: m.id if m is not None else ""                                                     # noqa: E731
     p = i(part_of(sp, "power"))
-    return _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")))
+    return _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")), floor=v if (v := sp.get("floor")) and isinstance(v, str) else next(iter(bus_of(sp).levels)))
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:

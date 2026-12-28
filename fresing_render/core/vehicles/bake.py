@@ -153,7 +153,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     best = made[levels[0]]
     lamps = clear_of_nose(best) if best.lamps else []
     out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {},
-                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else []}
+                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else lettering.on_piece(best.parts, p.kind) if p.kind in ("side", "rear") else []}
     for name, m in made.items():
         for node in sorted({q.node for q in m.parts}) if split else ("",):
             at = pivot(best, node) if split and node != "body" else np.zeros(3)

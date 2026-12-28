@@ -169,6 +169,53 @@ def free(parts, what: str, hinge: float | None = None) -> list:
     return out
 
 
+def on_piece(parts, kind: str) -> list:
+    """The free paint on one piece of a bus: ``[["tile", from, to, bottom, top, how far out]]`` on a piece of its "side" (drawn for the left), ``[["rear", …]]`` as in ``free``."""
+    if kind == "rear":
+        return [q for q in free(parts, "body") if q[0] == "rear"]
+    parts = [p for p in parts if len(p.T)]
+    if not any(p.mat == "body" for p in parts):
+        return []
+    _who, flat, deep, a0, z0 = _seen(parts, "left")
+    if not flat.any():
+        return []
+    far = float(np.nanpercentile(deep[flat], 90))
+    got = largest(_closed(flat & (deep > far - .012), 1))
+    if got is None or (got[1] - got[0]) * CELL < .3:
+        return []
+    face = float(max(p.V[:, 1].max() for p in parts if p.mat == "body"))
+    return [["tile", *(round(float(v), 3) for v in (a0 + got[2] * CELL, a0 + got[3] * CELL, z0 + got[0] * CELL, z0 + got[1] * CELL, face))]]
+
+
+def along_side(tiles: dict) -> list:
+    """One place for letters along a whole bus. ``tiles`` = {1: […], -1: […]}, the free paint of its pieces on the left and the right as (from, to, bottom, top, out, …): the
+    stretch both sides have free where a line gets largest -> [["side", from, to, bottom, top, out, …]] (… = what the piece on the left at its middle came with)."""
+    runs = {}
+    for side, some in tiles.items():
+        some, runs[side] = sorted(some, key=lambda q: q[0]), []
+        for i, q in enumerate(some):
+            a, b, z0, z1 = q[:4]
+            runs[side].append((a, b, z0, z1))
+            for r in some[i + 1:]:
+                z0, z1 = max(z0, r[2]), min(z1, r[3])
+                if r[0] - b > .12 or z1 - z0 < .3:
+                    break
+                b = r[1]
+                runs[side].append((a, b, z0, z1))
+    best = None
+    for p in runs.get(1, ()):
+        for q in runs.get(-1, ()):
+            a, b, z0, z1 = max(p[0], q[0]), min(p[1], q[1]), max(p[2], q[2]), min(p[3], q[3])
+            size = min(z1 - z0, (b - a) / ASPECT) + .01 * (b - a)
+            if b - a >= .6 and z1 - z0 >= .3 and (best is None or size > best[0] + 1e-9):
+                best = size, a, b, z0, z1
+    if best is None:
+        return []
+    mid = (best[1] + best[2]) / 2
+    at = min(tiles[1], key=lambda q: max(q[0] - mid, mid - q[1], 0.0))
+    return [["side", *(round(v, 4) for v in best[1:]), *at[4:]]]
+
+
 # ------------------------------------------------------------------------------------------- what goes where
 SMALL = .36                                            # the height of the line's row by the name's
 GRID = (14, 28)                                        # looks at the paint under a place: up, along

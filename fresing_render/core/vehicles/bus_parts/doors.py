@@ -54,7 +54,7 @@ def smooth_leaf(b, node, a, c, z0, z1):
 def dressed_foot(b, node, a, c, z0, line):
     """The lower part of a coach's front door: the bus's colour comes up to a line that falls to the front."""
     w = a - c
-    o = through([(a - .004, line - .30), (a - .30 * w, line - .26), (a - .62 * w, line - .06), (c + .004, line)], .03)
+    o = [(a - .004, line - .30), (c + .004, line)] if not b.near else through([(a - .004, line - .30), (a - .30 * w, line - .26), (a - .62 * w, line - .06), (c + .004, line)], .03)
     b.sheet("DOOR FOOT", "body", [*[tuple(q) for q in o], (c + .004, z0 + .012), (a - .004, z0 + .012)], -IN + .0022, gap=0, r=.002, depth=.006, node=node)
 
 

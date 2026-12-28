@@ -822,7 +822,7 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
     for what, a0, a1, z0, z1, x, *where in meta.get("places", ()):     # and where there turned out to be room
         what = "side" if what == "curtain" else what
         if what == "rear" or not any(q[0] == what for q in rows):
-            rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else None, *where) for s in ((None,) if what == "rear" else (1, -1))]
+            rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else x or None, *where) for s in ((None,) if what == "rear" else (1, -1))]
     want = pt.get("logo_at") or ("side",)
     for what, side, x, z, w, h, y, *where in rows:
         if what not in ((want,) if isinstance(want, str) else want):

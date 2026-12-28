@@ -76,6 +76,19 @@ def tiles(room: float, band) -> tuple:
     return [w] * (n - 1) + [round(room - (n - 1) * w, 4)], 0.0
 
 
+def at_arches(free: list, axles, arch: float) -> list:
+    """The stretches of glass of a coach, cut where a wheel arch ends: (from, to) from front to rear."""
+    cut = [x for n, a in enumerate(axles) for x in ((a + arch, a - arch) if n else (a - arch,))]
+    out = []
+    for x0, x1 in free:
+        for x in cut:
+            if x0 - POST_FILL > x > x1 + POST_FILL:
+                out.append((x0, round(x, 4)))
+                x0 = round(x, 4)
+        out.append((x0, x1))
+    return out
+
+
 def under(x0: float, x1: float, joints, want: float) -> list:
     """The panels of one stretch below the glass: their joints lie under joints of the windows, as near to ``want`` metres long as that allows."""
     can = sorted((j for j in joints if x1 + POST_FILL < j < x0 - POST_FILL), reverse=True)
@@ -324,8 +337,10 @@ class Layout(TS.Layout):
                         free = without(free, x0, x1) if many > 1 else free
                     if self.x_step is not None:
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
+                    if L.bands[1].arches:
+                        free = at_arches(free, [x for x, _kind in self.xs], self.arch)
                     for x0, x1 in free:
-                        for w in tiles(x0 - x1, L.bands[1])[0][:-1]:
+                        for w in tiles(x0 - x1, L.bands[1])[0]:
                             x0 = round(x0 - w, 4)
                             joints.append(x0)
                 for k, band in enumerate(L.bands):
@@ -340,11 +355,15 @@ class Layout(TS.Layout):
                                 self.cells.append(Cell("arch", side, round(x0, 4), round(x1, 4), *self.edges(x)[:2], n, band.id))
                     if self.x_step is not None and k > 0 or self.x_step is not None and L.up:
                         free = [q for x0, x1 in free for q in (((x0, self.x_step), (self.x_step, x1)) if x0 - POST > self.x_step > x1 + POST else ((x0, x1),))]
+                    if band.arches:
+                        free = at_arches(sorted(free, reverse=True), [x for x, _kind in self.xs], self.arch)
                     number = 0
                     for x0, x1 in sorted(free, reverse=True):
                         widths, left = (under(x0, x1, joints, band.widths[0]), 0.0) if k == 0 and joints else tiles(x0 - x1, band)
                         e, x = self.edges((x0 + x1) / 2), x0
                         for w in (*widths, *((left,) if left > POST else ())):
+                            if x < x1 + .001:                          # (the bay before took the rest)
+                                break
                             end = x1 if x - w - x1 < 2 * POST else round(x - w, 4)
                             mid = (x + end) / 2
                             place = "front" if mid > first else "rear" if mid < last else "middle"
@@ -747,7 +766,8 @@ class Layout(TS.Layout):
             sweep = 1.66
         elif coach and c is first and c.x0 > self.xs[0][0]:
             sweep = 1.25 if front else 1.66
-        return {"sweep": sweep, "vent": coach and c is last and c.x1 < min(q[0] for q in self.xs) and self.power.id not in ("battery", "hydrogen")}
+        glass = [q for q in self.cells if q.side == c.side and q.what == "window" and q.body == len(self.bodies) - 1]
+        return {"last": self.level.bands[0].z1 >= BELT_HIGH and c.what == "window" and c.z0 >= BELT_HIGH and c is min(glass, key=lambda q: q.x1), "sweep": sweep, "vent": coach and c is last and c.x1 < min(q[0] for q in self.xs) and self.power.id not in ("battery", "hydrogen")}
 
     def pieces(self, parts: bool = False) -> list:
         """The shapes and their places, body by body. ``parts``: covers shut, with what is behind them."""

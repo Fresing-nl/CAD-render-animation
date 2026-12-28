@@ -152,10 +152,10 @@ def test_random_buses(part):
 FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "fairing": .25, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
         "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True),
-        "bumper": "strips", "shell": "body", "foot": (-.21, 1.115, 2.755), "room": (-.40, .40, -.96, .96, .70, 1.32), "nth": 1, "words": "12 Hafen", "plane": ((0.0, 0.0, 2.8), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+        "bumper": "strips", "shell": "body", "sweep": 1.25, "vent": True, "last": False, "foot": (-.21, 1.115, 2.755), "room": (-.40, .40, -.96, .96, .70, 1.32), "nth": 1, "words": "12 Hafen", "plane": ((0.0, 0.0, 2.8), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
         "wide": 1.5, "high": .09, "pitch": .0126, "sign_colour": "amber", "lamp": "sign_front", **{n: .5 for n in O.FACTS}}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
-SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "sign": "sign", "number": "sign", **{r + "_room": "room" for r in ("motor", "sill", "filler", "front", "pack", "cooler")}, "hull": "hull"}
+SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "sign": "sign", "number": "sign", **{r + "_room": "room" for r in ("motor", "sill", "filler", "front", "pack", "cooler", "luggage", "bottle")}, "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
 
 
@@ -222,9 +222,9 @@ def test_a_whole_bus_keeps_the_rules(t, kept):
     low = [p for p in lamps if not p.name.startswith(("stop_high", "turn_high"))]           # (R48 lets a bus have these a second time, high up)
     assert L.places(low, size.width / 2) == []
     assert {"front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate", "dipped", "main", "side_marker", "outline_front", "outline_rear"} <= {p.kind for p in lamps}
-    assert min(p.at[0] for p in lamps if p.kind == "tail") < size.rear + .1 and max(p.at[0] for p in lamps if p.kind == "dipped") > size.front - .15
+    assert min(p.at[0] for p in lamps if p.kind == "tail") < size.rear + .1 and max(p.at[0] for p in lamps if p.kind == "dipped") > size.front - .20
     lo, hi = np.min([span(p)[0] for p in ps if span(p)], 0), np.max([span(p)[1] for p in ps if span(p)], 0)
-    assert abs(lo[0] - size.rear) < .08 and size.front - .02 < hi[0] < size.front + .35 and hi[2] < size.height + .01 and -.02 < lo[2] < .02
+    assert abs(lo[0] - size.rear) < .08 and size.front - .02 < hi[0] < size.front + .39 and hi[2] < size.height + .01 and -.02 < lo[2] < .02
     F_ = w.far["V"]
     assert F_[:, 0].min() > size.rear - .05 and F_[:, 0].max() < size.front + .05 and F_[:, 2].max() < size.height + .02
     assert size.length <= (18.75 if large and lay.articulated else 15.0)

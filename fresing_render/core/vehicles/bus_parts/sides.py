@@ -84,7 +84,10 @@ def window(kind):
         coach = v.z0 >= high.BELT                                      # one dark strip from front to rear: only thin joints in it
         e = min(.030 if coach else E, .12 * L)
         clear = box(-e, -L + e, z0 + .012, z1, .030 if coach else .075, 7)
-        b.glazed("SIDE GLASS", box(0, -L, v.z0, v.z1, .006, 2), clear, mat="tint_dark" if coach else "tint")
+        edge = box(0, -L, v.z0, v.z1, .006, 2)
+        if v.last:
+            edge, clear = high.last_pane(b, v, clear)
+        b.glazed("SIDE GLASS", edge, clear, mat="tint_dark" if coach else "tint")
         if not b.near:
             return b.done()
         b.behind(0, -L, v.z0 - .02, v.z1 + .02, [box(-.05, -L + .05, z0 + .006, z1 + .006, .035)])
@@ -240,7 +243,7 @@ FLAPS = Opens("flaps", {f"side_flap_{c}": "Flap along the sill" for c in "abcdef
 FILLER = Opens("filler", {"filler_lid": "Charging or filling flap"}, "filler_room", lid_room, when=lambda v: bool(lid(v)))
 SASH = Opens("window", {"drivers_window": "Driver's window"})
 BAY = ("length", "z0", "z1", "half", "skirt", "floor_z")
-PANE = ("length", "z0", "z1", "half", "glass", "pane")
+PANE = ("length", "z0", "z1", "half", "glass", "pane", "last")
 MODULES = (
     Side("panel", "Panel", panel(False), asks=(*BAY, "open_flaps", "sweep", "vent"),
          opens=(FLAPS,), moving=FLAPS.nodes), Side("flap", "Luggage flap", panel(True), asks=(*BAY, "open_luggage", "sweep", "vent"), opens=(high.LUGGAGE,), moving=high.LUGGAGE.nodes),
