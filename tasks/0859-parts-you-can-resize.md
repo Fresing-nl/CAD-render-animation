@@ -501,7 +501,7 @@ Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.m
 
 # 0859j – Guide, lesson, tour set (brief 28 Dec, lead)
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – after 0859i is on `main` (a – h are in) · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (a – i are on `main`) · **Branch:** the session's
 **Read first:** the notes `tasks/0859/*-API.md` (what each says for 0859j), 0859i's report, `docs/dev/learning.md`, one lesson as a pattern (`blender/lessons/winch.py`)
 **Area:** new `blender/lessons/parts.py`, `blender/tour_sets/parts.py`, `docs/guide/070-structure.md` and its pictures, `core/functions/`, `tests/data/guide_questions.json`, `pccheck/lines/`. **Not:** the kinds in `core/parts/` and `blender/parts.py`: a fault found there is written in the report, a small one mended with a test
 

@@ -553,7 +553,12 @@ class FRESING_OT_veh_remove(_Selected, bpy.types.Operator):
 
 def remove_selected(context) -> int:
     roots = [r for r in selected(context) if not S.on_axles(r)]           # (those go by the app's Remove window, joints and all)
-    B.remove(context.scene, *roots)
+    from . import transporter
+    driving = [(r, transporter.of(context.scene, r)) for r in roots]
+    for r, item in driving:
+        if item is not None:
+            transporter.remove(context.scene, transporter.of(context.scene, r))      # (with its row in the list, its drives and its table)
+    B.remove(context.scene, *[r for r, item in driving if item is None])
     return len(roots)
 
 

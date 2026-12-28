@@ -153,6 +153,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | swinging load, load swings, pendulum, sway, hook sways, swaying hook, rope leans, swing out | #load-swings |
 | does the lifting plan count a swinging load, crane use while the load swings | #lifting-load-swings |
 | jib crane, pillar crane, column crane, slewing crane, wall crane, swing arm crane, gantry crane, portal crane, goliath crane, semi-gantry, semi-portal crane, crane on rails on the floor, crane in the yard, move a crane by dragging | #maker-jibs |
+| garage crane, light crane, workstation crane, monorail, chain hoist, crane in a garage, small workshop crane, low ceiling, crane under the roof, portable gantry, mobile gantry, crane on castors, crane on wheels | #maker-small-cranes |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
 | random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
@@ -247,9 +248,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | rear steering, steer the back axles, crab | #trailer-steer |
 | reverse a truck, dock, loading bay, parking a trailer | #trailer-back-in |
 | swept path, turning space, does it fit round the corner, transport check | #trailer-room |
+| how much room does the transport need | #trailer-room |
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
+| spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |

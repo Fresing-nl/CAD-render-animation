@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.702"
+__version__ = "0.2.703"
 
 _modules = []
 
@@ -357,6 +357,8 @@ def register():
     vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
     from .blender import track_ride
     track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
+    from .blender import transporter
+    transporter.register()                   # task 0889c: modular transporters do too
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -512,6 +514,8 @@ def unregister():
     free_way.unregister()                    # task 0852j
     from .blender import track_ride
     track_ride.unregister()                  # task 0868a
+    from .blender import transporter
+    transporter.unregister()                 # task 0889c
     from .blender import place_fetch
     place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig

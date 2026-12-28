@@ -284,3 +284,22 @@ def test_a_truck_with_its_trailer_is_one_thing(scene):
     n, words = T.change_all(scene, [(truck, {**B.spec(truck), "paint": {"scheme": "one", "c1": "RAL 3020"}})])
     assert n == 1 and not words and B.spec(truck)["paint"]["c1"] == "RAL 3020" and (truck.matrix_world.translation - at).length < 1e-4
     assert ops.veh_remove() == {"CANCELLED"} and bpy.data.objects.get("Truck") is truck
+
+
+def test_a_transporter_that_drives_is_changed_and_removed_as_one(scene):
+    """Task 0889c met 0836g on main: Change… made it one that does not drive, Remove left its row and its table behind."""
+    from fresing_render.blender import transporter as TR
+    it, other = TR.add(scene, lines=4), TR.add(scene, lines=4, at=(0, 20, 0))
+    root = it.top
+    n, words = T.change_all(scene, [(root, S.change(B.spec(root), lines=6))])
+    assert (n, words) == (1, []) and TR.part_of(root, "wheels") is not None and len(TR.machine(root)[1].places) == 12
+    text = root[B.TEXT]
+    n, words = T.change_all(scene, [(root, curtain())])
+    assert n == 0 and "it drives" in words[0] and root[B.TEXT] == text and TR.part_of(root, "wheels") is not None
+    left = other.top
+    for o in scene.objects:
+        o.select_set(o == root)
+    bpy.context.view_layer.objects.active = root
+    assert O.remove_selected(bpy.context) == 1
+    assert [q.top for q in scene.fresing.transporters] == [left] and B.vehicles(scene) == [left]
+    assert len([o for o in bpy.data.objects if TR.TABLE in o]) == 1
