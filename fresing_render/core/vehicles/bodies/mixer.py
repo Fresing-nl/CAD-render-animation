@@ -638,7 +638,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("mixer", "Concrete mixer", make, weight=0, version=2, length=(5.75, 7.25, .05, 6.8), over=OVER, clear=.15, high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun")}, gives=("closed", "mixer"), least=lambda v: 12.0,
+MODULE = Body("mixer", "Concrete mixer", make, weight=2, version=2, length=(5.75, 7.25, .05, 6.8), over=OVER, clear=.15, high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun")}, gives=("closed", "mixer"), least=lambda v: 12.0,
               fields=(Field("pose", "Chute", (O("road", "Folded away", 9), O("work", "At work", 0))),
                       Field("drum_look", "Drum's paint", (O("plain", "One colour", 5), O("bands", "Slanting bands", 4), O("ring", "Two rings", 2), O("fields", "Fields", 1), O("wind", "A stripe that winds round", 3), O("halves", "Two colours", 2),
                                                           O("steel", "Bare steel", 1))),
