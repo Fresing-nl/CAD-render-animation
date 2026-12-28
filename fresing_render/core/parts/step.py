@@ -90,7 +90,10 @@ def solid(pieces):
 def _melted(every, pieces):
     """The solids as one. OpenCascade now and then loses half of a shape without a word (a pipe with a bend of 65°, found by
     0859a's independent tester), another order of the same solids does not: so what comes out is held against the mesh's
-    own union, and when no order is right the solids stay apart."""
+    own union, and when no order is right the solids stay apart. A volume that is nearly right is not enough: a pipe line with two
+    bends came out 0.3 % too heavy and broken inside (0859i), so OpenCascade's own check has to pass too."""
+    from OCP.BRepCheck import BRepCheck_Analyzer
+
     from ...demo_model import geom as G
 
     def one_by_one(*s):
@@ -98,19 +101,25 @@ def _melted(every, pieces):
         for x in s[1:]:
             out = G.fuse(out, x)
         return out
+
+    def in_pairs(*s):                                                    # neighbours first, then what came of them
+        s = list(s)
+        while len(s) > 1:
+            s = [G.fuse(*s[i:i + 2]) if i + 1 < len(s) else s[i] for i in range(0, len(s), 2)]
+        return s[0]
     each = [G.volume(s) for s in every]
     lo, hi = _box(every)
     want = union_volume(pieces, sum(each))
     ways = [one_by_one, lambda *s: G.fuse(*s[::-1]), G.fuse]
-    for way in ways if len(every) <= 12 else ways[:0:-1]:
+    for way in [*(ways if len(every) <= 12 else ways[:0:-1]), in_pairs, lambda *s: one_by_one(*s[::-1])]:
         try:
             s = way(*every)
             v = G.volume(s)
-        except (RuntimeError, ValueError):
+        except Exception:  # noqa: BLE001 - OpenCascade's own failures (Standard_Failure) are no RuntimeError: another order
             continue
         a, b = _box([s])
         if np.abs(np.concatenate((a - lo, b - hi))).max() < 0.05 + 1e-4 * np.abs(hi - lo).max() and (
-                abs(v - want) < 0.01 * want if want else max(each) * 0.999 <= v <= sum(each) * 1.001):
+                abs(v - want) < 0.01 * want if want else max(each) * 0.999 <= v <= sum(each) * 1.001) and BRepCheck_Analyzer(s).IsValid():
             return s
     return G.compound(*every)
 
@@ -139,19 +148,20 @@ def union_volume(pieces, exact):
     return float(Manifold.batch_boolean(solid_, OpType.Add).volume()) * exact / sum(volume(m) for m in ms)
 
 
-def assembly(kind, s, name=""):
-    """The part as ``demo_model/geom.py``'s tree: its sub-assemblies, each body a part of its own, named and coloured."""
+def assembly(kind, s, name="", poses=None):
+    """The part as ``demo_model/geom.py``'s tree: its sub-assemblies, each body a part of its own, named and coloured. ``poses``
+    = {"Gear 1" or "Gear 1/Gear": 4 x 4 in what it hangs in, mm} for what was turned or moved; the rest as drawn."""
     from OCP.TopAbs import TopAbs_ShapeEnum
     from OCP.TopExp import TopExp_Explorer
 
     from .. import ral
     from ...demo_model import geom as G
-    top = G.Asm(name or kind.label)
+    top, poses = G.Asm(name or kind.label), poses or {}
     for asm, ps in kind.parts(kind.settle(s).s).items():
         to = top
         if asm:
             to = G.Asm(asm)
-            top.add(to)
+            top.add(to, poses.get(asm))
         for n, (look, pieces) in ps.items():
             e, bodies = TopExp_Explorer(solid(pieces), TopAbs_ShapeEnum.TopAbs_SOLID), []
             while e.More():
@@ -161,7 +171,7 @@ def assembly(kind, s, name=""):
             c = ral.parse_colour(k.colour) if k.colour else None
             rgb = c[1] if c else BLACK if "rubber" in k.material else GREY
             for i, b in enumerate(bodies):
-                to.add(G.Part(n if len(bodies) == 1 else f"{n} {i + 1}", b, rgb))
+                to.add(G.Part(n if len(bodies) == 1 else f"{n} {i + 1}", b, rgb), poses.get(f"{asm}/{n}"))
     return top
 
 

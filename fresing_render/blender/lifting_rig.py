@@ -1179,17 +1179,24 @@ def off_level(mx) -> str:
 
 def _point_row(mx) -> dict:
     """Task 0656a: the C4 row of the lift points beside slings round a part: each one's sling and shackle against what it
-    is planned for (its shackle at the share of its WLL a side pull leaves)."""
+    is planned for (its shackle at the share of its WLL a side pull leaves). ``rule``: how it is judged
+    (``lifting_mixed.read_row`` reads an older one)."""
+    from ..core import lifting_mixed as MX
     parts = []
     for p, r in zip(mx.points, mx.rows):
         said = {s: w for w, s in reversed(r["words"])}
         steep = r["angle"] > core.MAX_LEG_ANGLE + 1e-6
-        slack = "slack – it carries nothing"
+        own = r["reds"] if p.shackle is None else []      # (task 0926: its own end does not go through the hole)
         use = r["planned"] / core.G / p.wll if p.wll > 0 else None
-        parts.append({"title": f"sling on point {p.name}", "use": use,
-                      "status": core.RED if steep else core.NOT_CHECKED if use is None else _use_status(use),
-                      "message": said.get("bad", "") if steep else
-                      f"{ut.t(core.tonnes(r['planned'] / core.G), 2)} at {ut.deg(r['angle'], 0)}" if r["taut"] else slack})
+        status = core.RED if steep or own else core.NOT_CHECKED if use is None else _use_status(use)
+        message = said.get("bad", "") if steep or own else \
+            f"{ut.t(core.tonnes(r['planned'] / core.G), 2)} at {ut.deg(r['angle'], 0)}"
+        if not r["taut"]:                                 # task 0926: amber, as the solver's own row says it
+            if status != core.RED:
+                status, message = core.AMBER, MX.SLACK
+            else:
+                message += f"; now {MX.SLACK}"
+        parts.append({"title": f"sling on point {p.name}", "use": use, "status": status, "message": message})
         if p.shackle is None:
             continue
         share = float(r["share"])
@@ -1205,7 +1212,7 @@ def _point_row(mx) -> dict:
     return {"check": "C4", "title": "Lift points", "status": worst,
             "use": max((x["use"] for x in parts if x["use"] is not None), default=None),
             "message": "; ".join(f"{x['title']}: {x['message']}" for x in parts) + ".",
-            "words": core.STATUS_WORDS[worst], "parts": parts}
+            "words": core.STATUS_WORDS[worst], "parts": parts, "rule": MX.RULE}
 
 
 def _use_status(use: float) -> str:
@@ -1281,8 +1288,9 @@ def wrap_rows(scene, load) -> list:
 
 
 def result(load) -> dict | None:
+    from ..core import lifting_mixed as MX
     try:
-        return json.loads(load.rig_result) if load.rig_result else None
+        return MX.read_row(json.loads(load.rig_result) if load.rig_result else None)
     except ValueError:
         return None
 
@@ -1308,6 +1316,19 @@ def rest_matrix(load) -> np.ndarray:
     if load.rig_state != "NONE" and load.hang is not None and load.hang.name in bpy.data.objects:
         return np.array(load.hang.matrix_world)
     return np.eye(4)
+
+
+def still_matrix(load) -> np.ndarray:
+    """``rest_matrix`` of a load that hangs still: what the plan's numbers read, also at a frame of a built film where the
+    picture shows it swinging (task 0803b)."""
+    if load.rig_state == "HUNG" and load.hang is not None and load.hang.name in bpy.data.objects:
+        return swing.still(load.hang)
+    return rest_matrix(load)
+
+
+def to_still(load) -> np.ndarray:
+    """From where the picture shows the load to where it hangs still (4 x 4, world): nothing, unless it swings."""
+    return still_matrix(load) @ np.linalg.inv(rest_matrix(load))
 
 
 def load_points(load, rest: bool = False) -> np.ndarray:
@@ -1418,14 +1439,16 @@ LIVE_MOST = 8              # rays at most for the live row (redraws while a join
 def ground_gap(scene, load, pose=None, base=None, most: int = MOST) -> dict | None:
     """How far the load's lowest point is above what is under it (m; below 0: inside it): {"gap", "what", "at"}.
     ``pose``: the load moved from its rest place by this 4 x 4 (the hang worked out, before it is put in the scene);
-    None: as it stands now. ``base``: (rest points, ignored names) kept by the caller (the live row: reading them
+    None: as it stands now, a swinging load as it hangs still (task 0803b). ``base``: (rest points, ignored names) kept by the caller (the live row: reading them
     cost 2 ms of a 4 ms look); ``most``: rays at most. None when the load has no parts."""
     if base is not None:
         R, ign = base
-        M = np.asarray(rest_matrix(load) if pose is None else pose, float)
+        M = np.asarray(still_matrix(load) if pose is None else pose, float)
         P = R @ M[:3, :3].T + M[:3, 3] if len(R) else R
     elif pose is None:
         P = load_points(load)
+        K = to_still(load)
+        P = P @ K[:3, :3].T + K[:3, 3]
     else:
         P = load_points(load, rest=True)
         P = P @ np.asarray(pose, float)[:3, :3].T + np.asarray(pose, float)[:3, 3]

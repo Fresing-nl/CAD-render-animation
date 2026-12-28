@@ -6663,8 +6663,9 @@ class FRLiftPoint(bpy.types.PropertyGroup):
     co: FloatVectorProperty(size=3, description="The lift point in the part's own coordinates (m)")
     length: FloatProperty(
         name="Leg", default=0.0, min=0.0, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
-        description="This leg's length, m (from what it hangs in on the hook to the shackle's pin). 0 = the sling set's "
-                    "leg length. Hang on the hook again after a change")
+        description="This leg's length. Lift points only: from what it hangs in on the hook to the shackle's pin. In a set "
+                    "that also has slings round a part: the sling itself, eye to eye, without its shackle. 0 = the "
+                    "sling set's leg length. Hang on the hook again after a change")
     named: BoolProperty(default=False, description="Found by its part's name (a padeye, a corner casting)")
     # task 0546: a point picked in the Lifting gear window – the hole it was picked in and the set's node it belongs to
     node: StringProperty(default="", description="The lift point of the Lifting gear set this point belongs to (its "
@@ -8824,8 +8825,8 @@ class FRMaker(bpy.types.PropertyGroup):
         description="The room the picked crane's runway runs in. Another room: the runway moves there and takes the "
                     "room's width and height")
     crane_capacity: FloatProperty(
-        name="Capacity (t)", min=0.25, max=50.0, precision=2, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
-        description="How much the picked crane lifts, in tonnes (1–50 t; a jib crane 0.25–5 t). It sets the size of its girders, trolley "
+        name="Capacity (t)", min=0.08, max=50.0, precision=2, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
+        description="How much the picked crane lifts, in tonnes (1–50 t; a jib crane 0.25–5 t, a light crane or single track 0.08–3.2 t, a gantry on castors 0.25–2 t). It sets the size of its girders, trolley "
                     "and hook block; the crane is made again in its place")
     crane_girders: EnumProperty(
         name="Girders", get=_KC["gird"][0], set=_KC["gird"][1],
@@ -10270,7 +10271,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
                                                      "tilting table: the base, the platform, its cylinders"),
                ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
-                                                     "per tilt angle")])
+                                                     "per tilt angle"),
+               ("SWASHPLATE", "Swashplate", "A helicopter's rotor head: five clicked parts, the links and other blades are "
+                                            "found, four sliders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "

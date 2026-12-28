@@ -5,6 +5,94 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.706 – 28 Dec 2026 – Lift points and slings in one set say the truth (task 0926)
+
+- **8 Lifting plan > Rigging, a set with lift points and slings round a part**: a sling that hangs slack is amber ("slack – it
+  carries nothing") in Rigging and at Check, as the Lifting gear window already said. Both showed it green. A project saved
+  before says it right when you open it.
+- **"… would level it"**: the length it names now levels the load when you type it as it reads, in every unit. It says
+  more decimals when your own are too coarse for that.
+- **A sling put straight on a lift point, without a shackle**: Hang on the hook no longer draws a shackle that is not in the
+  set. Put on the load and Hang on the hook draw the same: the sling's end through the hole. An end too thick for the hole
+  is said in red.
+- **A spreader kept in the project** (Make lifting gear > Use once) works for slings round a part: Put on the load refused it
+  with "The spreader has no bottom padeye 1".
+- **Clash check**: a load made with **Box…** is checked too.
+
+## 0.2.705 – 28 Dec 2026 – Vehicles: choose from pictures, random, many at once (task 0836g)
+
+- **5 Scene & Render > Vehicles**: **Add vehicle…** opens a page with a picture of every design. Pick one, set its length, paint and what is on it – or
+  press **Random** – and click where it goes. It stands on the ground and leans with a slope; R turns it; beside a road it turns with the lane.
+- **Change…** makes a vehicle that stands there another one: its place, its direction and its lamps stay. **Another at random** does it in one click.
+  Small locks keep what must stay, for example the paint.
+- **What there is to choose:** six trucks (two long-haul, square and round, a town truck, a building-site truck, an electric one and an old one with a
+  bonnet), three vans (large, medium, electric) with their bodies, and twenty semi-trailers.
+- **The first time a cab or a van's body is used, the app makes its shape**: 10 – 60 seconds, once per PC. It does so beside your work; the bar at the
+  bottom shows how far it is and Esc stops it. After that it is there at once.
+- **Many at once…** fills a road, a queue at a gate, parking bays or the quay. **Shuffle** gives other vehicles on the same places; what you changed or
+  moved yourself stays, and each one can be changed or deleted by itself.
+- The plain vans and flat-beds of the real quay can be changed into these vehicles with one button. The app never does it by itself.
+
+## 0.2.704 – 28 Dec 2026 – Two cranes at sea on one load (task 0858f)
+
+- **Two cranes of one ship on one load:** the lift is made as on land. With **Vessel motion** on, the load rides with her and both hooks stay over it in every picture.
+- **Their winches work as one:** pick a mode under **Winch at sea** and the other crane on the same load gets it too, so two winches never pull against each other. Two modes that do not go together are refused in plain words.
+- **A ship's crane and a crane on a quay, or cranes of two ships:** one load can hang on both. The line under the shares, Check and the plan sheet say how far the two hooks move against each other, up and down and sideways. It is red when no winch holds against the other side, and never green.
+- **Check** and the plan sheets show for each crane how the ship's lean changes its share and how much heavier it gets for a moment.
+- A vessel that sails while a crane that does not go along holds the same load is refused in plain words.
+
+## 0.2.703 – 28 Dec 2026 – Small workshop cranes for a garage or a low room (0831b) · Heavy transporters that work (with 0889a) (0889c)
+
+### Small workshop cranes for a garage or a low room (task 0831b)
+
+- **Fresing > Surroundings maker…, Workshop, 6 Cranes**: **Add crane** now also works in a small or low room. Where no overhead crane
+  fits, a **light crane** hangs under the roof: two thin tracks, a slim bridge and a small chain hoist. Without a roof it stands on its own
+  frame. **Overhead crane** on the Simple page does the same.
+- The list beside **Add crane** has five new kinds, for any room: light crane, light crane on its own frame, single track, single track on
+  posts, and a gantry on castors that you push over the floor.
+- A crane under the roof follows the room when you make it larger or smaller. **Hoist** is a motor or a hand chain.
+- A line says when the hook stays under 1.5 m and what helps. Under a hung crane it always says: "Hangs from the roof. The app does
+  not check whether the roof can carry it."
+- **Lift and move** works for every kind. Cranes you made before stay as they are.
+- **Review**: a workshop crane is only said to run into something where your film uses it, not on the unused rest of its track.
+
+### Heavy transporters that work (with 0889a) (task 0889c)
+
+- **4 Motion > Heavy transporters** (new): put a modular transporter down, tell it what to carry, and press a ready way: **Drive under, lift, drive away** · **Corner left / right** · **Set down and drive out** · **Onto the ship**. Each adds ordinary steps you can change.
+- Every wheel pair steers to its own angle and rolls without sliding. **How it goes** in Drive along a path: all lines steer, rear lines straight, crab, sideways, round a point, and turning on the spot.
+- New step **Bed** in 6 Animation: up, down, leaning, taking and leaving the load. Over a ramp or rough ground every arm finds its height and the load stays level; when a line runs out of stroke, the app says which one and where.
+- Onto a barge over a ramp: the barge goes down a little as the lines come on, or stays level. Two transporters can carry one long load round a corner.
+
+## 0.2.702 – 28 Dec 2026 – Loads swing on the lifting plan's cranes too (task 0803b)
+
+- **8 Lifting plan > Equipment** has a row **Load swings** for every crane: None, Calm (at most 3°) or Lively (at most 8°). When the crane starts, stops or slews in a film, the hook, the slings and the load swing on a little and come to rest.
+- A crane you place or set up from now on starts at Calm. The cranes in your projects stay as they are (None).
+- The plan's numbers do not change: crane use, clearances and the height above the ground are always for a load that hangs still, also while the film shows it swinging. The panel and the plan sheet say so when a crane's load swings.
+- A load on two or three cranes hangs straight; the Multi-crane lift window says so. So does a load on a loader crane's fixed hook, which has no rope.
+
+## 0.2.701 – 28 Dec 2026 – Your own parts, and parts out as STEP (task 0859i)
+
+- **2 Structure > Parts library > Keep this part…**: keep a part of the library with your size, looks and name, for yourself, your department or your company. It stands in **Add a part…** under **My own**, with its picture, in every project.
+- A kept part and the parts in your projects never change by themselves. When the app draws a kind better, **Take the new shape** now says first what gets another size.
+- **Save as STEP…**: one part or all selected library parts as true solids in mm, with names and colours, for Inventor or Fusion. At the zero point, or where they stand. It is written beside the app; Esc stops it.
+- **Pipe lines, handrails, fences and cable trays** take up to 40 points: click on, Enter ends it, Backspace takes the last point back.
+- A pipe line with several bends came out damaged in a STEP file: corrected. Names with accents (ä, ø) come out right.
+
+## 0.2.700 – 28 Dec 2026 – Padeye and sling round a part: the card (task 0656b)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a new card **Padeye + sling round a part** – a chain with a shackle for a padeye and a web sling for the plain end, on one hook. Click the padeye's hole, then the pipe.
+- **User guide** and **test tour**: how a lift point and a sling round a part hang together, to one hook or under a spreader beam, with a picture.
+
+## 0.2.699 – 28 Dec 2026 – A helicopter's swashplate from five clicks (task 0857g)
+
+- **4 Motion > Swashplates**, new: click the housing, the mast, both rings and one blade. The app finds the ball, the cylinders, the pitch
+  links, the scissor links and the other blades; a line without a tick was not certain and says why.
+- Four sliders: **All blades**, **Tilt back / forward**, **Tilt left / right** and **Rotor**. A slider stops at the last place every link and
+  cylinder reaches, and names the one that ran out. They work in steps, poses and Build like every joint.
+- Two to eight blades, with three cylinders under the rings or none. A blade that flaps or bends, and two rotors on one mast, cannot be done.
+- **Model update**: equal parts that are turned round one middle (blades, links) keep their own place. They could be swapped before, even with
+  an unchanged file.
+
 ## 0.2.698 – 28 Dec 2026 – The live ground looks real (0861c) · Into the sea (0874)
 
 ### The live ground looks real (task 0861c)

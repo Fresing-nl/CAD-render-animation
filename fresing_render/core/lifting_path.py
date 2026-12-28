@@ -706,7 +706,8 @@ def search(at, t0: float, t1: float, keys=(), inner: int = 3, rounds: int = 14, 
     for cid in ids:
         def key(t, cid=cid):
             r = ev(t)[1].get(cid)
-            return r.key if r is not None else (-1, -1.0)
+            # rounded (task 0803b): of moments that are equally bad the first one, not the one a last digit makes "worse"
+            return tuple(round(x, 9) for x in r.key) if r is not None else (-1, -1.0)
         vals = [key(t) for t in grid]
         n = len(grid)
         best_i = max(range(n), key=lambda i: vals[i])

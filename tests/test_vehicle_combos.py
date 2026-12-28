@@ -50,7 +50,7 @@ def tractor(sc, at=(0.0, 0.0), heading=0.0):
 
 
 def pair(sc, kind="semi_curtain", at=(0.0, 0.0), **choices):
-    a = tractor(sc, at) if kind.startswith("semi") else put(sc, "van", at) if kind == "trailer_car" else \
+    a = tractor(sc, at) if kind.startswith("semi") else put(sc, "van", at, design="van_city") if kind == "trailer_car" else \
         put(sc, "truck", at, body="box", rear=["lamps", "underrun", "drawbar"])
     return a, put(sc, kind, (at[0] - 25.0, at[1]), **choices)
 
@@ -168,7 +168,7 @@ def test_legs_and_uncouple(scene):
 
 
 def test_what_does_not_fit_is_said_in_words_and_changes_nothing(scene):
-    a = put(scene, "van")
+    a = put(scene, "van", design="van_city")
     b = put(scene, "semi_curtain", (-20.0, 0.0))
     was = place(b)
     with pytest.raises(RuntimeError) as why:

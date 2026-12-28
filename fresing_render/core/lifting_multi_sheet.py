@@ -115,11 +115,13 @@ def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | No
     bands = lift.bands(moments=live)
     cache: dict = {(round(m.p, 6), not planar): m for m in live}
     worst = lift.worst(exact=True, cache=cache)
+    lift.add_sea(worst)                                    # task 0858f
     problems, notes = [], []
     for _k, f in worst.items():
         for r in f.worst.values():
-            if r.status == lifting.RED:
-                problems.append(f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider).")
+            w = f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider)."
+            if r.status == lifting.RED and w not in problems:
+                problems.append(w)
     for m in list(cache.values()):
         for w in m.problems:
             if w not in problems:

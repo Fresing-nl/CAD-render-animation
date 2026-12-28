@@ -379,11 +379,17 @@ def test_saved_and_read_again_it_is_the_same():
 @pytest.mark.parametrize("kind", S.KINDS)
 def test_the_way_over_a_machine_never_touches_it(kind):
     """The boxes ``crane_lift`` moves hold the crane's real shapes, and the way it finds keeps them off the machine."""
-    c = C.fitted(K.start(kind, height=4.5) if kind != "SEMI_GANTRY" else K.start(kind))
+    across = 0.0 if kind == "GANTRY_CASTORS" else 0.8                                          # (between its narrow legs)
+    c = C.fitted(C.Crane(**{"kind": kind, **S.START[kind], **({} if kind == "SEMI_GANTRY" else {"height": 4.5})}))
     s = C.sizes(c)
     lim = s.limits
     parts = C.parts(c)
     v = np.vstack([np.asarray(m.v, float) for g in ("bridge",) for q in parts[g] for m in q._m])
+    if kind == "MONORAIL":                                                                     # (its track stands still)
+        v = np.vstack([np.asarray(m.v, float) for q in parts["trolley"] for m in q._m if "endant" not in q.name])
+        v = v[v[:, 2] > s.z_rope - 0.05]
+    if kind == "LIGHT":                                                                        # (its wheels run in the tracks)
+        v = v[v[:, 2] < s.z_gt]
     boxes = crane_lift._Way(c, None).at(0.0, 0.0, 0.02)
     inside = np.zeros(len(v), bool)
     for pts, z0, z1 in boxes:
@@ -393,9 +399,9 @@ def test_the_way_over_a_machine_never_touches_it(kind):
     if kind.startswith("JIB"):                                                                 # (its post is part of the foot)
         inside |= np.hypot(v[:, 0] - s.axis, v[:, 1]) < 0.6
     assert inside.mean() > 0.97, v[~inside][:5]
-    a = C.hook_point(c, lim["bridge"][0] * 0.5 if kind.startswith("JIB") else lim["bridge"][0], lim["trolley"][1] * 0.8,
+    a = C.hook_point(c, lim["bridge"][0] * 0.5 if kind.startswith("JIB") else lim["bridge"][0], lim["trolley"][1] * across,
                      lim["hoist"][1])
-    e = C.hook_point(c, lim["bridge"][1] * 0.5, lim["trolley"][1] * 0.8, 0.0)
+    e = C.hook_point(c, lim["bridge"][1] * 0.5, lim["trolley"][1] * across, 0.0)
     box = [(e[0] - 0.4, e[1] - 0.4, 0.0), (e[0] + 0.4, e[1] + 0.4, 1.0)]
     got = crane_lift.ends(c, a, (e[0], e[1], 1.5), box)
     assert got.kind == "over" and crane_lift._Way(c, box).free(got.start, got.end)

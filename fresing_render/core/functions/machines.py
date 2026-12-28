@@ -34,6 +34,10 @@ fn(id="machines.loops", order=895, task_ws=('animator', 'builder'), short="Close
    title="Closed rings: the app works out the joints that follow", family="machines", panel="FRESING_PT_loops",
    button="fresing.loop_hold", guide="closed-rings", tour=("ring_lift",), pccheck=("joints.closed_ring",), since="0.2.665",
    manual_estimate=("use", 3600, "bones and inverse kinematics, or every joint keyed by hand, frame by frame"))
+fn(id="machines.swashplate", order=897, task_ws=('animator', 'builder'), short="Swashplates", family="machines",
+   title="Swashplate: a helicopter's rotor head from five clicks", panel="FRESING_PT_swashplates",
+   button="fresing.swash_setup", guide="swashplate", tour=("swashplate",), pccheck=("motion.swashplate",), since="0.2.699",
+   manual_estimate=("use", 7200, "twelve joints, four rods and three cylinders with ball ends, and the closed ring that holds them"))
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
    since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
@@ -107,6 +111,10 @@ fn(id="machines.vehicle_presets", order=1038, task_ws=('animator', 'builder'), s
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
    button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")
+fn(id="machines.transporters", order=1041, short="Transporters", task_ws=('animator', 'builder'),
+   title="A modular transporter drives under a load, lifts it and takes it round a corner, level", family="machines",
+   panel="FRESING_PT_transporters", button="fresing.transporter_add", guide="heavy-transporters",
+   tour=("transporter_corner", "transporter_barge", "transporter_long"), pccheck=("motion.transporters",), since="0.2.703")     # task 0889c
 fn(id="machines.track_stones", order=1039, short="Over stones", task_ws=('animator', 'builder'),
    title="Tracks that give with the ground: over stones, planks and kerbs, also without pivots", family="machines",
    panel="FRESING_PT_track_sets", prop="level", text="The frame", guide="track-stones", tour=("track_stones",),

@@ -362,6 +362,46 @@ def joints_closed_ring(ctx):
     return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
 
 
+@line("motion.swashplate", "A helicopter's swashplate from five clicks", "0.2.699",
+      what="Housing, mast, two rings and one blade are given: the links, cylinders, scissor and the other three blades are found "
+           "and set up. Every link keeps its length at 40 slider places while the rotor turns, a slider stops where a cylinder ends "
+           "and says which, and in a film too", order=589)
+def motion_swashplate(ctx):
+    import random
+    import time
+
+    from ...blender import animation, loops_examples, swashplate
+    from ..checks import SWASHPLATE
+    scene = ctx.fresh(SWASHPLATE)
+    t0 = time.time()
+    a = swashplate.set_up_test(scene)
+    ctx.metric("find and set up a swashplate", time.time() - t0, "s")
+    item = swashplate.active(scene)
+    n = {k: len(swashplate.used(swashplate.made(item), k)) for k in ("LINK", "LEG", "SCISSOR", "PIN")}
+    _check(n == {"LINK": 4, "LEG": 3, "SCISSOR": 1, "PIN": 1}, f"not everything was found: {n}")
+    rnd, worst = random.Random(5), 0.0
+    for _ in range(40):
+        item.height, item.tilt_x, item.tilt_y = (rnd.uniform(-0.04, 0.04), rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2))
+        item.rotor = rnd.uniform(-7.0, 7.0)
+        _update()
+        worst = max(worst, loops_examples.test_swash_errors(scene)["worst"])
+    _check(worst < 0.01, f"a link is {worst:.3f} mm off")
+    swashplate.back_to_start(scene, item)
+    item.height = 0.5                                     # further than any cylinder reaches: it stops by itself
+    said = swashplate.state_words(scene, item)[0]
+    _check(said.startswith("Stops here"), f"the slider did not stop: {said}")
+    swashplate.back_to_start(scene, item)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    film = 0.0
+    for k in range(24):
+        scene.frame_set(1 + round(k * (scene.frame_end - 1) / 23))
+        _update()
+        film = max(film, loops_examples.test_swash_errors(scene)["worst"])
+    _check(film < 0.05, f"a link is {film:.3f} mm off in the film")
+    return f"links to {worst:.4f} mm by the sliders, {film:.4f} mm in the film; {said}"
+
+
 @line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
@@ -1690,6 +1730,44 @@ def motion_track_stones(ctx):
     _check(back < 1e-4, f"Stop leaves it {back * 1000:.2f} mm off")
     _check(not [o for o in bpy.data.objects if track_chain.GIVES in o], "Stop leaves the tracks' tables behind")
     return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
+
+
+@line("motion.transporters", "A modular transporter takes a section round a corner, level", "0.2.703",
+      what="A transporter of two trains of 8 lines drives under a steel section, lifts it off its stands, takes it round a corner and sets it "
+           "down; every wheel pair rolls without sliding, the section stays level, a wheel stands where the sums say, and Stop puts "
+           "everything back", order=719)
+def motion_transporters(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, render, transporter, transporter_example, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    s = scene.fresing
+    t0 = time.time()
+    a, it, load = transporter_example.yard(scene)
+    ctx.metric("put the transporter down and add its steps", time.time() - t0, "s")
+    start = load.matrix_world.copy()
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the film", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = transporter_example.measure(scene, it, load)
+    _check(got["lean"] < .02 and got["hangs"] < .001, f"the section leans {got['lean']:.2f}°, a pair hangs {got['hangs'] * 1000:.0f} mm")
+    _check(got["slide"] < .5, f"a wheel slides {got['slide']:.2f}°: at most 0.5°")
+    _check(got["up"] > .14 and got["went"] > 25.0, f"the section rose {got['up'] * 1000:.0f} mm and went {got['went']:.1f} m")
+    scene.frame_set(int(scene.frame_end * .62))
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Yard view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "transporter.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "transporters", "A modular transporter with a section on it, in a corner (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (load.matrix_world.translation - start.translation).length
+    _check(back < 1e-4 and transporter.HOME not in load, f"Stop leaves the section {back * 1000:.2f} mm off")
+    return f"the section went {got['went']:.1f} m, level to {got['lean']:.2f}°, wheels roll to {got['slide']:.2f}°"
 
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",

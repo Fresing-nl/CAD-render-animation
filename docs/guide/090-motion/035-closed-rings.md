@@ -4,8 +4,8 @@
 Parts often hold each other in a ring: a lever pushes a rod, the rod pushes an arm, and the arm is held by its foot. Move one
 and the others **must** follow. Working those angles out by hand is not doable. With a **closed ring** you tell the app where parts
 stay together; it works out the joints that follow, and you move only the ones that are left. It works in any
-direction, not only in one plane, and with more than one joint of your own: a platform on several rods, a steering, a helicopter's
-swashplate. (For a scissor lift, a four-bar or a crank on its own, **Mechanisms** above is shorter.)
+direction, not only in one plane, and with more than one joint of your own: a platform on several rods, a steering.
+(For a scissor lift, a four-bar or a crank on its own, **Mechanisms** above is shorter; for a helicopter's rotor head, [Swashplates](#swashplate).)
 
 <img class="panel" src="img/panel_4_closed_rings.png" alt="Closed rings: what holds the lift's ring together, and who moves each joint">
 

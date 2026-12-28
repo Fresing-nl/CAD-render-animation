@@ -81,6 +81,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       as "render".
 
   closed_rings  4 Motion > Closed rings with the scissor lift on its lever and rod (task 0857f; as "panels").
+  swashplate  4 Motion > Swashplates on its test model, the rings up and tilted forward (task 0857g; as "panels"). The Set-up
+      window's page (setup_swashplate.png) and the view (view_swashplate.jpg) are pictures of tools/ui_test_swashplate.py.
   spools_panel   the panel 4 Motion > Drums and carousels (panel_spools; as "panels", on test_spool.step, task 0080).
 
   welds_panel   the panel 3 Looks > Welds (panel_3_welds; as "panels", on test_weldment.step, task 0319): every joint
@@ -128,6 +130,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  transporter_panel  the panel 4 Motion > Heavy transporters with a transporter and its load (panel_transporters; as "panels", task 0889c).
+      Its wide picture view_transporter.jpg is a frame of tools/spmt_clip.py.
   vehicle_tyres  the test truck's twin tyres, round and soft (view_vehicle_tyres.jpg, task 0847e; as "render").
   vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
       Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
@@ -833,6 +837,7 @@ if MODE == "panels":
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
+        ("panel_5_vehicles", [("FRESING_PT_road_vehicles", False, True)]),
         ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
         ("panel_5_real_sun", [("FRESING_PT_scene", False, True)]),         # task 0863e, on the quay
@@ -1062,6 +1067,12 @@ if MODE == "panels":
                         o.select_set(False)
                     person.select_set(True)
                     bpy.context.view_layer.objects.active = person
+            elif name == "panel_5_vehicles":            # a queue, and the one that stands alone selected (task 0836g; its window: ui_test_vehicles_page.py)
+                got = mod("blender.ops_vehicles").set_up_test(sc)
+                for o in bpy.context.selected_objects:
+                    o.select_set(False)
+                sc.objects[got["alone"]].select_set(True)
+                bpy.context.view_layer.objects.active = sc.objects[got["alone"]]
             elif name == "panel_5_vessel_motion":       # on, a beam sea, the trolley kept still
                 sc.fresing.env_detail = "DETAILED"
                 sc.fresing.background = "DECK"
@@ -1556,7 +1567,7 @@ elif MODE == "update":
 
 elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "float_panel", "parts_panel", "soil_panel",
+              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "vehicle_cab_panel", "transporter_panel", "float_panel", "parts_panel", "soil_panel",
               "wading_panel", "ground_cut_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
@@ -1578,7 +1589,7 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
-                "vehicle_panel": os.path.join(DATA, "test_truck.step"),
+                "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE,
                 "vehicle_cab_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "wading_panel": os.path.join(DATA, "test_wading.step"),
@@ -1999,6 +2010,15 @@ elif MODE in ("moving_water_panel", "vehicle_presets_panel", "waycover", "air", 
             return 2.0
         step(_cab_setup)
         _grab("panel_vehicle_cab", [("FRESING_PT_vehicles", False, True)])
+
+    elif MODE == "transporter_panel":
+
+        def _transporter_setup():
+            sc = bpy.context.scene
+            mod("blender.transporter_example").yard(sc, 60.0)
+            return 2.0
+        step(_transporter_setup)
+        _grab("panel_transporters", [("FRESING_PT_transporters", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site
@@ -2458,6 +2478,26 @@ elif MODE == "closed_rings":
         return 2.5
     step(_ring_setup)
     step(lambda: (shoot_sidebar("panel_4_closed_rings"), 0.5)[1])
+
+elif MODE == "swashplate":
+    # task 0857g: 4 Motion > Swashplates on its test model, the rings up and tilted
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_swashplate.step")))
+    step(_wait_import)
+
+    def _swash_setup():
+        sc = bpy.context.scene
+        mod("blender.workspaces").use_all(sc)
+        item = mod("blender.swashplate").example(sc)
+        item.height, item.tilt_y, item.rotor = 0.02, math.radians(8), math.radians(30)
+        bpy.context.view_layer.update()
+        select_only()
+        show_only([("FRESING_PT_swashplates", False, True)])
+        wiggle()
+        return 2.5
+    step(_swash_setup)
+    step(lambda: (shoot_sidebar("panel_4_swashplates"), 0.5)[1])
+
 elif MODE == "tour":
     # task 0059: the Test tour panel (Help > Make test tour project, then open it). Same command as "panels"
     # (xvfb 1500x7000), with GUIDE_SHOTS=tour. The tour is made in the scratch folder; two stops marked, stop 7 picked.

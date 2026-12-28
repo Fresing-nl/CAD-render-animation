@@ -162,14 +162,27 @@ def test_a_side_pull_takes_from_the_shackle(axis, share):
     assert row["use"] == pytest.approx(lg.force / G / (2000.0 * share), rel=1e-6)
 
 
-@pytest.mark.parametrize("change", [dict(L=6.0, pitch=0.0), dict(L=1.0), dict(shackle=55.0), dict(shackle=None),
-                                    dict(z=2.4), dict(z=6.0), dict(z=-1.0), dict(wll=0.0)])
-def test_odd_input_is_answered_in_words(change):
+@pytest.mark.parametrize("change, want", [
+    (dict(L=6.0, pitch=0.0), "off level"), (dict(L=1.0), "off level"), (dict(shackle=55.0), "does not go through"),
+    (dict(z=2.4), "its sling is slack"), (dict(z=6.0), "too short to reach the hook"),
+    (dict(z=-1.0), "would roll over")])
+def test_odd_input_is_answered_in_words(change, want):
     mx = X.solve([_end("A", -0.8)], [_point("1", 1.2, **change)], M, COG, [0.0, 0.0, 5.0])
     said = " ".join(mx.problems + [w for w, _s in mx.words])
-    want = {"L": "off level", "shackle": "does not go through" if change.get("shackle") else "", "z": "l", "wll": ""}
-    assert want[next(iter(change))] in said
+    assert want in said, said
     assert "nan" not in said
+
+
+def test_no_shackle_and_no_wll_are_said_too():
+    """Task 0926: these two only had to say something that is not "nan" – an empty answer passed."""
+    mx = X.solve([_end("A", -0.8)], [_point("1", 1.2, shackle=None)], M, COG, [0.0, 0.0, 5.0])
+    row = mx.rows[0]
+    assert row["taut"] and row["share"] == 1.0 and row["use"] == pytest.approx(mx.leg("1").force / G / 2000.0)
+    assert "shackle" not in " ".join(w for w, _s in row["words"])                # nothing said of one that is not there
+    mx = X.solve([_end("A", -0.8)], [_point("1", 1.2, wll=0.0)], M, COG, [0.0, 0.0, 5.0])
+    row = mx.rows[0]
+    assert "WLL of its sling is not known" in " ".join(w for w, _s in row["words"]) and row["status"] == "warn"
+    assert row["use"] == pytest.approx(mx.leg("1").force / G / 2000.0)           # its shackle's alone
 
 
 def test_a_length_that_is_offered_levels_a_single_strap():
@@ -177,6 +190,8 @@ def test_a_length_that_is_offered_levels_a_single_strap():
         mx = X.solve([_end("A", -0.8)], [_point("1", 1.2, L=L, pitch=0.0)], M, COG, HOOK)
         again = X.solve([_end("A", -0.8)], [_point("1", 1.2, L=round(mx.levels["1"], 2), pitch=0.0)], M, COG, HOOK)
         assert mx.tilt > 1.0 and again.tilt <= 0.5
+        for x in (mx, again):                              # (task 0926: off level or not, the slings hold the load)
+            assert sum(lg.force * _unit(lg)[2] for lg in x.wrap.hang.legs) == pytest.approx(M * G, rel=0.01)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

@@ -180,8 +180,19 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
 
 
 def cached_piece(p, budget: dict, far_limit: int, folder: str = "", split: bool = False, levels=("near", "light")) -> dict:
+    if p.kind == "cab" and len(levels) > 1 and not split:                       # (10 – 30 s each: every level by itself, so two can be made at once, and a picture needs one)
+        out = cached_piece(p, budget, far_limit, folder, split, levels[:1])
+        for level in levels[1:]:
+            more = cached_piece(p, budget, 0, folder, split, (level,))
+            out["meta"]["names"].update(more["meta"]["names"])
+            out.update({k: a for k, a in more.items() if k != "meta"})
+        return out
+    return _kept(piece_path(p, folder, split, levels), lambda: bake_piece(p, budget, far_limit, split, levels))
+
+
+def piece_path(p, folder: str, split: bool, levels) -> str:
     from .modular import piece_file
-    return _kept(os.path.join(folder, piece_file(p, "+".join(levels), split, CODE, "part")) if folder else "", lambda: bake_piece(p, budget, far_limit, split, levels))
+    return os.path.join(folder, piece_file(p, "+".join(levels), split, CODE, "part")) if folder else ""
 
 
 def far_lamps(lamps, ahead, most: int = LIMIT) -> tuple:

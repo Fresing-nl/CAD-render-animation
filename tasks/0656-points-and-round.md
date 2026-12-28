@@ -102,3 +102,36 @@ sets its own level (on a PC with the row on Part it would have failed too); the 
 planned run is 9.6 min and no longer exactly the allowed 10. That second run (52284101441) was red: the PC check's
 stored list was not written again after its line changed (my miss), and `lessoni` ("Show me still does the step", seen at
 random before; 40/40 here); the third (52287659082) is green, 14.5 min. **Model:** Opus · Medium – right. **Subagents:** one (the independent check).
+
+## Report – 0656b
+
+**Done.** The card, the test model, two tour stops, the PC-check line, the function's entry and the guide section.
+
+**What changed**
+- Lifting gear window: card **Padeye + sling round a part** (`core/lifting_set.padeye_round_set`): crane hook, master link,
+  web sling 2 t × 5 m choked with pads, 10 mm chain (4 m, shortened by Put on) with a 3.25 t bow shackle and a lift point.
+  After the card the window says to click the padeye's hole, then the part.
+- Test model `test_mixed.step` (`tools/make_test_mixed.py`): an invented pipe spool Ø610 × 4.4 m, 1 t, a flange at each end,
+  a padeye with a Ø20 hole on one end, on two saddles; copies in `tests/data/` and `fresing_render/data/`.
+- Tour: `tour_sets/lifting_mixed.py`, two sets (a stop's camera belongs to its set), one to one hook and one under the
+  SB-10. PC-check line `lifting.mixed`, function `lifting.wrap_mixed`, guide section `lifting-wrap-mixed` with a picture.
+- Under the beam the set is not the new card: it is *Beam + 2 slings round a part* with sling B taken off and a chain added,
+  because a card under one hook cannot be turned into a set with both legs on a spreader's two padeyes.
+- How it hangs and is rated is 0656a's and unchanged.
+
+**Tested** (4-core web machine, no graphics card)
+- PC-check line OK; 16 s in all (card to hung: one hook 8.8 s, first use of the gear shapes included; under the beam 2.2 s).
+- Both tour stops' checks: level within 0.4°, no red or amber check, one hook rated 2.24 t for the 1 t spool.
+- `test_lifting_mixed_app.py`: 5 new (the card, the two copies of the model, both clicks to hung, a taken hole and a full set
+  refused in words) – the click test 0656a left open.
+- The guide picture is the real app's window after Put on. The clicks in it, in the tour and in the PC check are the
+  window's own ray (`pick_ray`), not mouse events.
+
+**Left open** – nothing new. 0656a's open points stand.
+
+**Runs:** the first full run was green after one job that hung on GitHub's checkout was re-run. Then two trains landed; merging
+`main` needed the generated tour list made again by hand, which gave only a lane run, so a second `[full run]` followed
+(with the set order 609 → 609.4, which a set of the vessel's cranes already had). It was green after re-running a hung
+checkout and one failed check of `ui_test_forms.py` ("Make a crane… and the window closes"), which passed the second time –
+not from this task's files; worth a look if it is seen again.
+**Model:** Sonnet · Medium – right. **Subagents:** none.

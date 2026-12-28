@@ -573,6 +573,8 @@ def make_hook(scene, block, sheave_point) -> dict:
     h = joints.create(scene, "SLIDE", [block], p, -UP, name=joints.unique_name(scene, "Hoist"), base=hoist_base)
     h = joints.find(scene, h.name)
     h.role = "hoist"
+    from . import swing
+    swing.start(h)                              # task 0803b: a crane set up now starts on Calm
     root = model_root(scene)                    # limits to start with: rope up (0) to the hook on the ground; the
     if root is not None:                        # maker's rope length goes into Max
         mn, _mx = build.world_bounds(parts_of([root]))

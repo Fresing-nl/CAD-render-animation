@@ -1992,6 +1992,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     winch_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import transporter
+    transporter.after_clear(scene)                 # a modular transporter, its bed and its load stand where they stood (0889c)
     from . import platforms
     platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
@@ -2828,6 +2830,9 @@ def _bake(scene, anim) -> dict:
                         f"to frame {f_end}")
         scene.frame_end = f_end
         seconds = (f_end - 1) / fps
+
+    from . import transporter                  # task 0889c: beds, arms, wheels and loads, from where the steps drive them
+    transporter.bake(k, f_end)
 
     # ---- write keys ----------------------------------------------------------
     want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)
