@@ -175,7 +175,7 @@ def _build(b: Build, beam: bool, camera: str, shot: str):
 
 
 @tour_set("lifting_mixed", "Lifting plan, a padeye and a sling round a part", "test_mixed.step", added="next",
-          order=609)
+          order=609.4)
 def build_lifting_mixed(b: Build):
     """Task 0656b: the spool on a quayside yard with a chain on its padeye and a web sling round its pipe, on the hook
     of the AT-40 behind it."""
