@@ -2035,6 +2035,24 @@ class FRSoilSettings(bpy.types.PropertyGroup):
                                 ("COARSE", "Coarse (10 cm)", "For big machines", 3),
                                 ("ROUGH", "Rough (25 cm)", "For ship-sized buckets and long ways", 4)],
                          description="How fine the ground is worked out. Finer takes longer")
+    # task 0861c: how it looks
+    crumbs: BoolProperty(name="Crumbs and lumps", default=True, update=_soil_changed,
+                         description="Lays loose crumbs and lumps on the heaps and at the foot of the slopes, near the camera. "
+                                     "A render shows all of them, the 3D view only the larger ones")
+    water_on: BoolProperty(name="Ground water", default=False, update=_soil_changed,
+                           description="Below this height the soil is wet, dark and shining, and what is dug up from there "
+                                       "lies wet on the heap. Under the app's sea it is wet anyway")
+    water: FloatProperty(name="Height of the ground water", default=-0.5, subtype="DISTANCE", unit="LENGTH", step=5, precision=3,
+                         update=_soil_changed,
+                         description="How high the water stands in the ground, as a height in the scene (0 is the floor)")
+    dust: FloatProperty(name="Dust", default=40.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
+                        update=_soil_changed,
+                        description="Dust where a part digs or drives in dry sand, dry clay or gravel. The wind of Weather & "
+                                    "time takes it along. 0 %: none. It makes a render slower")
+    sight: FloatProperty(name="Cloud sight", default=3.0, min=0.0, soft_max=10.0, max=100.0, subtype="DISTANCE",
+                         unit="LENGTH", step=10, precision=2, update=_soil_changed,
+                         description="How far you can see in the cloud of stirred-up soil under water: less is thicker. "
+                                     "0: no cloud. It drifts with the sea's current")
 
 
 def _anim_block_timing(self, context):
@@ -10244,7 +10262,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("PLATFORM", "Platform on cylinders", "A platform on three or six cylinders – a gangway kept still at sea, a "
                                                      "tilting table: the base, the platform, its cylinders"),
                ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
-                                                     "per tilt angle")])
+                                                     "per tilt angle"),
+               ("SWASHPLATE", "Swashplate", "A helicopter's rotor head: five clicked parts, the links and other blades are "
+                                            "found, four sliders")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -10286,7 +10306,7 @@ _uf.twins(FRCable, "distance", None, "a_free", "b_free")
 _uf.twins(FRJoint, "turning", "°/s", "real_turn")
 _uf.twins(FRJoint, "speed", "m/min", "real_slide")
 _uf.twins(FRDrive, "distance", "m", "radius")
-_uf.twins(FRSoilSettings, "distance", "m", "hard", "level")
+_uf.twins(FRSoilSettings, "distance", "m", "hard", "level", "water", "sight")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")

@@ -464,3 +464,19 @@ Study 0827 (how a part is kept, "Own parts"; row L9) and `tasks/0859/PARTS-API.m
 6. Refused in words: a folder that cannot be written, a file made by a newer app, a kind this app does not know, a name that exists (replace or keep both).
 
 **Done when:** every kind on `main` kept, placed again and written as STEP (a test that goes over all kinds by itself) · a file spoilt by hand is refused, nothing crashes · one green `[full run]`, `changes/0859i.md`, report with what 0859j needs, queued.
+
+---
+
+# 0859j – Guide, lesson, tour set (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – after 0859i is on `main` (a – h are in) · **Branch:** the session's
+**Read first:** the notes `tasks/0859/*-API.md` (what each says for 0859j), 0859i's report, `docs/dev/learning.md`, one lesson as a pattern (`blender/lessons/winch.py`)
+**Area:** new `blender/lessons/parts.py`, `blender/tour_sets/parts.py`, `docs/guide/070-structure.md` and its pictures, `core/functions/`, `tests/data/guide_questions.json`, `pccheck/lines/`. **Not:** the kinds in `core/parts/` and `blender/parts.py`: a fault found there is written in the report, a small one mended with a test
+
+1. **Go through it as a new user first,** in the real app: every group of the library once from *Add a part…* to a part that stands right. Write down where you stopped and what was unclear; those places get the guide's words first.
+2. **Lesson "Parts you can resize",** 10 to 14 steps on a public test model: a beam typed as a size · made longer with the green arrow · a size that does not exist · a bolt set in every hole of a pattern · a pipe along a line with a bend and flanges · a motor with its gearbox on a shaft, *Make it turn* · a part of your own kept in the library and placed again · out as STEP. The three ways as in the other lessons: View, Show me, Build it yourself.
+3. **Tour set "parts":** today one stop with five of the first parts. One stop for each group (fasteners, steel and stairs, pipes, drives, controls, ship and quay, own parts), each with its own check; what moves gives 0 clashes.
+4. **Guide:** the section *Parts library* gets a table of all kinds, made from the code so that a new kind is never missing, a picture for each group, and short how-to parts for the lesson's subjects. A guide question for each group; search words a user would type (HEB, DN 200, M20, handrail, bollard).
+5. **A test that goes over all kinds by itself:** each has a guide row, a search word and a tour stop.
+
+**Done when:** the lesson runs through in all three ways in the real app · every kind on `main` is in the guide's table · one green `[full run]`, `changes/0859j.md`, report with the list of point 1, queued.
