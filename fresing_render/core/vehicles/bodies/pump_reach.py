@@ -17,11 +17,11 @@ import numpy as np
 
 from . import pump_arm as PA, pump_stand as PS
 
-HOSE_Y = -.62                                                  # the hose hangs beside the arm, on the pipe's side
-ELBOW = .22                                                    # from the arm's end down to where the hose begins
+HOSE_Y = -.844                                                 # the hose hangs beside the arm, on a swivel at the pipe's end
+PAST = .10                                                     # the swivel is this far behind the last joint line's end
 AIR = .10                                                      # kept free of everything, metres
 CLOSE = .02                                                    # between two sections: they are made to lie that close
-STRIP = .70                                                    # half the arm's width with its pipe
+STRIP = (-.93, .70)                                            # from the hose to the outer lane of the pipe, across
 SMALL_SIDE = math.sin(math.radians(6))                         # to a side with its legs in the arm may point no further than this
 
 
@@ -76,11 +76,11 @@ def _posts(site: Site):
     return out
 
 
-def _strip(poly, half):
-    """The part of an outline (u, v) with v between -half and half: its least and largest u, or None."""
+def _strip(poly, lo, hi):
+    """The part of an outline (u, v) with v between these: its least and largest u, or None."""
     P = poly
     for s in (1, -1):
-        v = half - s * P[:, 1]
+        v = (hi if s > 0 else -lo) - s * P[:, 1]
         Q, w = np.roll(P, -1, 0), np.roll(v, -1)
         got = []
         for a, b, p, q in zip(v, w, P, Q):
@@ -94,12 +94,12 @@ def _strip(poly, half):
     return float(P[:, 0].min()), float(P[:, 0].max())
 
 
-def obstacles(site: Site, turn: float, half=STRIP) -> list:
+def obstacles(site: Site, turn: float, strip=STRIP) -> list:
     """In the arm's plane at this turn: [(what, u0, u1, z0, z1)]."""
     u, n = _way(turn)
     out = [("ground", -99.0, 99.0, -99.0, -site.frame_z)]
     for what, P, z0, z1 in _posts(site):
-        got = _strip(np.column_stack([P @ u, P @ n]), half)
+        got = _strip(np.column_stack([P @ u, P @ n]), *strip)
         if got:
             out.append((what, *got, z0, z1))
     return out
@@ -127,6 +127,12 @@ def _placed(a, q, rows):
     return [P[:, k, None] + r[None, :, :1] * X[:, k, None] + r[None, :, 1:2] * N[:, k, None] for k, r in enumerate(rows)], P
 
 
+def swivel(a, J):
+    """Where the hose hangs (…, 2): a hand's breadth behind the last section's end."""
+    v = J[..., -1, :] - J[..., -2, :]
+    return J[..., -1, :] + v * (PAST / a.long[-1])
+
+
 def _gap(A, ra, B, rb):
     """The least air between points (m, i, 2) and lines through (m, j, 2)."""
     p, v = B[:, :-1], B[:, 1:] - B[:, :-1]
@@ -145,8 +151,8 @@ def air(site: Site, turn: float, Q, hose=None, legs_only=False):
     r = np.concatenate([w[:, 2] for w in rows])
     hang = site.hose if hose is None else hose
     if hang:                                                                   # the hose hangs from the arm's end
-        s = np.linspace(0, ELBOW + hang, 9)
-        pts = np.concatenate([pts, np.stack([np.repeat(J[:, -1:, 0], 9, 1), J[:, -1:, 1] - s], -1)], 1)
+        end, s = swivel(a, J), np.linspace(0, hang, 9)
+        pts = np.concatenate([pts, np.stack([np.repeat(end[:, None, 0], 9, 1), end[:, None, 1] - s], -1)], 1)
         r = np.concatenate([r, np.full(9, .08)])
     hung = np.zeros(len(r), bool)
     hung[len(r) - 9 if hang else len(r):] = True
@@ -192,10 +198,10 @@ def clear(site: Site, pose: Pose, least=0.0) -> str:
 # --------------------------------------------------------------------------------------------- where is what
 def hose_end(site: Site, pose: Pose):
     """(x, y, z) of the hose's lower end, from the turret's axis and the ground."""
-    u, z = site.arm.at(np.array(pose.q))[-1]
+    u, z = swivel(site.arm, site.arm.at(np.array(pose.q)))
     along, left = _way(pose.turn)
     x, y = along * u + left * HOSE_Y
-    return float(x), float(y), float(z + site.frame_z - ELBOW - pose.hose)
+    return float(x), float(y), float(z + site.frame_z - pose.hose)
 
 
 def heading(point):
@@ -254,8 +260,9 @@ def follow(a, Q, goal, rounds=40, ease=0.0):
     way = np.concatenate([[1.0], -a.side[1:].astype(float)])
     for k in range(rounds):
         P = a.at(Q)
-        r = goal - P[:, -1]
-        d = P[:, -1:] - P[:, :-1]
+        end = swivel(a, P)
+        r = goal - end
+        d = end[:, None] - P[:, :-1]
         J = np.stack([-d[..., 1], d[..., 0]], 1) * way                           # (m, 2, n) metres a radian
         stuck = ((Q <= 1e-9) & (np.einsum("mc,mcn->mn", r, J) < 0)) | ((Q >= a.most - 1e-9) & (np.einsum("mc,mcn->mn", r, J) > 0))
         J = np.where(stuck[:, None], 0, J)
@@ -266,7 +273,7 @@ def follow(a, Q, goal, rounds=40, ease=0.0):
             g = -ease * _slope(a, Q)
             step += g - np.einsum("mcn,mc->mn", J, np.linalg.solve(A, np.einsum("mcn,mn->mc", J, g)[..., None])[..., 0])
         Q = np.clip(Q + np.degrees(np.clip(step, -.5, .5)), 0, a.most)
-    return Q, np.hypot(*(goal - a.at(Q)[:, -1]).T)
+    return Q, np.hypot(*(goal - swivel(a, a.at(Q))).T)
 
 
 @functools.lru_cache(16)
@@ -302,10 +309,10 @@ def reach(site: Site, point, hose=None, near=None) -> Pose:
         raise CannotReach(no)
     if z < 0:
         raise CannotReach("That is under the ground")
-    goal = np.array([u, z + hose + ELBOW - site.frame_z])
+    goal = np.array([u, z + hose - site.frame_z])
     d = float(np.hypot(*(goal - a.joints[0])))
-    if d > a.reach - .01:
-        raise CannotReach(f"Too far: from the turret to there the arm would have to be {d:.1f} m long, it is {a.reach:.1f} m")
+    if d > a.reach + PAST - .01:
+        raise CannotReach(f"Too far: from the turret to there the arm would have to be {d:.1f} m long, it is {a.reach + PAST:.1f} m")
     best = None
     for tries, (start, ease) in enumerate(((_starts(site.size, site.fold), .10), (_starts(site.size, site.fold), 0.0), (_starts(site.size, site.fold, 1500, 11), 0.0))):
         Q, left = follow(a, start if near is None or tries else np.concatenate([start, [near.q]]), goal, 60 if ease else 34, ease)

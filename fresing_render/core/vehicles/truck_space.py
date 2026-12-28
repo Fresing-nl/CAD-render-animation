@@ -227,6 +227,8 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
+            if self.body.long:                                         # its length follows from what else was chosen
+                L = l0 = l1 = usual = round(self.body.long(self.own("body", self.body)), 4)
             over = self.body.over
             fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
@@ -295,6 +297,9 @@ class Layout:
         free = self.between_wheels()
         if self.crane:
             a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE
+            free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
+        for d0, d1 in () if self.tractor else self.body.beside(self.own("body", self.body)):
+            a, b = self.body_front - d0 + BESIDE, self.body_front - d1 - BESIDE
             free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
         return free
 
@@ -442,7 +447,7 @@ class Layout:
                     self.clash(already(t, taken[bad]), "rear", *(("crane_at", "crane") if taken[bad] is self.crane else ()), entry=("rear", k))
                 continue
             taken.update({s: t for s in t.slots})
-            self.puts.append(Put(t, "rear", k, own, (self.end, 0.0, self.frame_z)))
+            self.puts.append(Put(t, "rear", k, own, (round(self.end - (self.over if self.body.lamps_out else 0.0), 4), 0.0, self.frame_z)))
 
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:

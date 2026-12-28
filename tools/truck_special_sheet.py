@@ -4,7 +4,7 @@
 
 One picture per text: the body, its choices (``length`` = its length, ``cab=``, ``axles=`` … = the truck's own), ``@view`` (front, rear, side, right, top, close=<x,y,z> of the body looked at from
 2.5 m; ``@cam=x,y,z,to x,y,z`` = from there to there, ``,lens``), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``, ``paint=r,g,b`` the body's colour,
-``cabpaint=`` the cab's, ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.
+``cabpaint=`` the cab's, ``zone4=``, ``zone5=``, ``zone6=`` its working parts' (``Body.painted``), ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ warnings.simplefilter("ignore", DeprecationWarning)
 GREY = (.2, .2, .2)
 SUIT = {  # body: the truck it stands on, the paint
     "tank_fuel": ("cab=day axles=6x2", (.55, .56, .56)), "tank_milk": ("cab=day axles=6x2", (.75, .76, .76)), "tank_water": ("cab=day axles=4x2", (.70, .20, .02)),
-    "silo": ("cab=day axles=8x4", (.72, .73, .74)), "mixer": ("cab=day axles=8x4", (.62, .33, .02)), "concrete_pump": ("cab=day axles=8x4", (.70, .06, .03)),
+    "silo": ("cab=day axles=8x4", (.72, .73, .74)), "mixer": ("cab=day axles=8x4", (.62, .33, .02)), "concrete_pump": ("cab=day axles=8x4 guards=metal", (.70, .06, .03)),
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
     "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
@@ -42,14 +42,14 @@ def spec(text):
         k, x = w.split("=", 1)
         if k == "level":
             level = x
-        elif k in ("paint", "cabpaint", "as"):
+        elif k in ("paint", "cabpaint", "as", "zone4", "zone5", "zone6"):
             continue
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "front", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
         elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
         else:
-            own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
+            own["body_" + k] = x if k in ("size", "hose") else float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
     design = truck.pop("design", "truck_site" if "truck_site" in ids else ids[0])
     sp = V.new("truck", design=design)
@@ -87,9 +87,10 @@ def picture(text, out, width=960, samples=24, elevation=None):
     rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731
     paint = rgb(said["paint"]) if "paint" in said else SUIT.get(body, ("", (.5, .1, .02)))[1]
     cab_paint = rgb(said["cabpaint"]) if "cabpaint" in said else paint
+    zones = {k: rgb(said.get(f"zone{k}", said.get("paint", ",".join(map(str, paint))))) for k in (4, 5, 6)}
     by = {}
     for p in m.parts if not row else ():
-        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint if p.zone else cab_paint), []).append(p)
+        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", zones.get(p.zone, paint) if p.zone else cab_paint), []).append(p)
     if row:
         everyone = []
         for k, i in enumerate(SUIT):

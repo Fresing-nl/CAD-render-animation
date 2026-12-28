@@ -146,6 +146,9 @@ class Body(Module):
     ready: tuple = ()                   # ready paints: ``paint.Ready``
     logo_at: tuple = ()                 # where ``spots`` has room for a logo: names of ``spots.NAMES``
     letters: Callable = None            # letters(v) -> places for a name or a logo that ``lettering.free`` cannot find itself (a drum), in its form
+    long: Callable = None               # long(its own choices) -> its length, for one whose length follows from them (a pump's arm): nobody chooses it then
+    lamps_out: bool = False             # what is at the rear (lamps, underrun) hangs at the end of the body that reaches ``over`` the frame, not at the frame's end
+    beside: Callable = lambda v: ()     # ((from, to) metres behind its front, …) where it hangs down beside the frame (a pump's front legs): nothing else goes there
     floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
     role = "body"
 
@@ -264,7 +267,7 @@ def crane_of(sp: dict) -> Optional[Crane]:
 def _of_body(i: str) -> tuple:
     m = module("body", i)
     out = [replace(f, id="body_" + f.id, group="Body") for f in m.fields]
-    if m.length:
+    if m.length and not m.long:
         out.insert(0, Number("body_length", "Body length", m.length[0], m.length[1], m.length[2], "m", True, "Body"))
     return tuple(out)
 

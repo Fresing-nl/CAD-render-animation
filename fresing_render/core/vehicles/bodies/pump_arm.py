@@ -23,12 +23,12 @@ FRONT = 1.78                                                   # as far to the f
 PIVOT = 2.68                                                   # where A hinges, above the frame
 TOP = 2.875                                                    # nothing of the arm is higher when it is folded
 NEST = .78                                                     # the room a bent root takes: the sections that lie within it end that much earlier
-PAST = .38                                                     # the last section lies beside the others, its end looks out behind them
+PAST = -.16                                                    # the last section lies beside the others; its end with the hose's swivel comes as far back as they do
 GAP = .034                                                     # air between two that lie on each other
 BESIDE = -.43                                                  # y of the last section
 LANES = (.37, .60)                                             # y of the concrete pipe, by turns
 PIPE = .0665
-ALONG = {24: 19.5, 28: 23.7, 36: 31.2, 42: 37.2, 52: 47.4, 60: 56.3}           # metres from the turret's axis to the end of the arm
+ALONG = {24: 19.5, 28: 23.7, 36: 31.2, 42: 37.2, 52: 47.4, 60: 56.3, (36, "roll"): 30.6}           # metres from the turret's axis to the end of the arm
 TURN = 185.0                                                   # the turret, each way (makers: 365 - 370 degrees in all)
 LIFT = 95.0
 
@@ -131,7 +131,7 @@ def arm(size=42, fold="both") -> Arm:
     # (their sum grows evenly with ``rear``: from two values the one wanted)
     along = lambda r: sum(abs(b - a) for a, b in zip(places(r), places(r)[1:]))                           # noqa: E731
     a0, a1 = along(6.0), along(7.0)
-    rear = 6.0 + (ALONG[size] - a0) / (a1 - a0)
+    rear = 6.0 + (ALONG.get((size, fold), ALONG[size]) - a0) / (a1 - a0)
     d = np.array(places(rear)) - TURRET
 
     # ---- how high each lies: stacked at the front and at the rear with their thickness there; the last one lies beside, in its place of the row

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-NAMES = {"side": "Sides", "drum": "Drum", "cab": "Doors", "rear": "Rear", "tank": "Water tank", "flaps": "Mud flaps"}
+NAMES = {"side": "Sides", "drum": "Drum", "cab": "Doors", "rear": "Rear", "tank": "Water tank", "flaps": "Mud flaps", "boom": "Arm", "hopper": "Hopper"}
 OFF = .004                                              # metres off the skin: a round one has corners
 
 
