@@ -9,10 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0852m · claude/determined-knuth-3u878d · 01ab766407551cfd474496dbb2da2e029d6add2a · run 52391896300 · queued 28 Dec 23:43
+task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7343a · run 52391502583 · queued 29 Dec 00:07
+task 0905b · claude/great-noether-tznltb · 784613c34abfa439f9d9115752709cc93af1a571 · run 52398676474 · queued 29 Dec 00:33
 
 ## On the train
 
-train 0.2.708 · train/0.2.708 · 45aa07ba23a3198e74738944f3374d05fa9ef4e0 · tasks 0893a · started 28 Dec 23:22
+train 0.2.708 · train/0.2.708 · 45aa07ba23a3198e74738944f3374d05fa9ef4e0 · tasks 0893a · started 28 Dec 23:22 · re-runs 1
 task 0893a · claude/jolly-turing-j5m6m5 · f32a8377333ebbb6b8d285232de535cd3bb57861 · run 52386201259 · queued 28 Dec 23:13
 
 ## Left the train
