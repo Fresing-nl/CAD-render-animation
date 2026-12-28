@@ -61,7 +61,8 @@ class Hull(Part):
     form: Callable = None
     family: str = "one"                 # one, two, tube, pontoons
     extent: Optional[Callable] = None   # extent(v) -> (from, to, half her breadth, height, depth) with what is fixed to her, when that stands out; ``rooms`` = what stands on her deck
-    fairleads: Callable = lambda v: ()  # fairleads(v) -> (mooring.Lead, …), port side: where a rope may leave her (``mooring.ropes``)
+    fairleads: Callable = lambda v: ()  # fairleads(v) -> (mooring.Lead, …), port side: where a rope may leave her (``mooring.lines``)
+    clearway: Callable = lambda v: ()   # clearway(v) -> parts (never drawn): the space no rope may hang in, the way over a ramp
     asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "busy", "house_from", "house_to")
     role = "hull"
 

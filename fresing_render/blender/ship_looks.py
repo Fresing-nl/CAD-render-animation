@@ -72,6 +72,13 @@ def fill(b, key: str, out) -> None:
         b.put(p.inputs["Emission Strength"], b.m("ADD", .35, b.m("MULTIPLY", lit(b), 7.0)))
         link(p.outputs[0], out)
         return
+    if key == "tube_light":                                             # a car deck's lamps: always on, bright enough to see the deck past daylight
+        p = b.new("ShaderNodeBsdfPrincipled")
+        b.put(p.inputs["Base Color"], (.80, .80, .78, 1))
+        b.put(p.inputs["Emission Color"], (1.0, .97, .90, 1))
+        b.put(p.inputs["Emission Strength"], 26.0)
+        link(p.outputs[0], out)
+        return
     if key == "display":                                                # charts, radars, tables of numbers: each screen its own, always on
         side = b.m("ADD", y, b.m("MULTIPLY", x, .37))
         which = _cell(b, side, z, .62, 9.0)

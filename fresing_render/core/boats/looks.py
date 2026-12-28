@@ -14,6 +14,8 @@ GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
 # task 0890b, big ships: the same paints on plates of real size (``blender/ship_looks.py``): the side with its underwater paint and boot-top, white steel, a casing's
 # side, the cargo deck; and rooms behind windows, timber, bare steel, a bridge's screens and lamps, people. The second word: which of her colours ("" = its own).
 SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", "casing": "hull", "laydeck": "deck", "cabin": "", "timber": "", "rusty": "", "winch": "", "brow": "house",
-        "display": "", "ceiling_lamp": "", "lining": "", "skin": "", "hair": "", "cloth": "", "shirt": ""}
-FLAT = {"lining": ((.62, .60, .54), .55), "skin": ((.46, .26, .17), .55), "hair": ((.035, .022, .014), .7), "cloth": ((.018, .024, .045), .9), "shirt": ((.56, .60, .64), .85)}       # what one sees through a bridge's glass
+        "display": "", "ceiling_lamp": "", "lining": "", "skin": "", "hair": "", "cloth": "", "shirt": "",
+        "silver": "", "anthracite": "", "night_blue": "", "steel_blue": "", "tube_light": ""}
+FLAT = {"lining": ((.62, .60, .54), .55), "skin": ((.46, .26, .17), .55), "hair": ((.035, .022, .014), .7), "cloth": ((.018, .024, .045), .9), "shirt": ((.56, .60, .64), .85),
+        "silver": ((.42, .43, .44), .28), "anthracite": ((.045, .047, .052), .25), "night_blue": ((.012, .030, .085), .25), "steel_blue": ((.075, .16, .27), .25)}       # what one sees through a bridge's glass
 KEYS = (*PAINT, *GLASS, *PLAIN, *SHIP)

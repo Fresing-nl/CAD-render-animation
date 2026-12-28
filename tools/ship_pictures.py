@@ -61,6 +61,33 @@ def shots(s, lay):
     }
 
 
+def car_shots(s, lay):
+    """The same for a car carrier: her quay lies to starboard, where her ramps come down."""
+    L, a, b, w, f = s.length, lay.form.stern, lay.form.bow, lay.beam / 2, lay.form
+    v, top = lay.hull_put.v, lay.areas["main"].z
+    from fresing_render.core.boats.ship_parts import car_hull as CH
+    C, Q, q = CH.corner(v), CH.slot(v), v.quay
+    h = lay.home
+    hx, hz = h.at[0], h.at[2] + h.module.size(h.v)[2]
+    hf = h.at[0] + h.v.long / 2
+    m = C.mid + C.out * .5 * C.long
+    k = L / 200
+    return {
+        "bow": ((b + .50 * L, .52 * L, 4.5), (.17 * L, 0, .40 * top), 45, "day"), "side": ((.02 * L, 1.7 * L, 8.0), (.01 * L, 0, .42 * top), 58, "day"),
+        "stern": ((a - .36 * L, .44 * L, 7), (-.16 * L, 0, .42 * top), 38, "day"), "above": ((b + .25 * L, -.60 * L, .62 * L), (.03 * L, 0, 0), 42, "day"),
+        "quarter": ((a - .33 * L, -.31 * L, q + 7), (a + .08 * L, -.25 * w, .44 * top), 36, "day"),
+        "ramp_down": ((a - 40 * k, -(w + 47 * k), q + 9), (a + 5 * k, -w - 3, q + 6), 32, "quay"), "ramp_man": (tuple(C.mid + C.out * (C.long + 9) + C.across * 7 + [0, 0, q + 1.75]), tuple(C.mid + C.across * -1 + [0, 0, C.z + 3.4]), 26, "quay"),
+        "car_deck": (tuple(C.mid + C.out * 1.5 + C.across * -1.5 + [0, 0, C.z + 2.7]), tuple(C.mid - C.out * 24 + [0, 6 * k, C.z + 1.2]), 20, "quay"), "car_deck_in": ((a + 14 * k, -.30 * w, C.z + 2.3), (a + 45 * k, .25 * w, C.z + 1.3), 20, "quay"),
+        "side_ramp": ((Q.x - 26 * k, -(w + 30 * k), q + 5), (Q.x + 1, -w, q + 7.5), 30, "quay"), "fans": ((hx - 20, .30 * w, top + 9), (a + .2 * L, .62 * w, top + .5), 24, "day"),
+        "bridge": ((hf + 24, w + 14, hz + 4), (hf - 7, .35 * w, hz - 3.5), 34, "day"), "bridge_dusk": ((hf + 26, -(w + 2), hz + 2.5), (hf - 7, -.20 * w, hz - 3.0), 38, "dusk"), "funnel": ((a + 34, w + 24, top + 9), (a + 13, .6 * w, top + 2), 36, "day"),
+        "lifeboat": ((a - 17, w + 9, top + .5), (a + 4, .74 * w, top - 4.5), 42, "day"), "anchor": ((b + 26, w + 12, .30 * top), (b - 14, .40 * w, .36 * top), 48, "day"), "low_doors": ((.10 * L + 20, w + 17, 4), (.05 * L, w, 3.2), 32, "day"),
+        "dry_bow": ((b + .42 * L, .46 * L, 2.2 - s.deep), (.20 * L, 0, .15 * top), 38, "dry"), "dry_stern": ((a - .22 * L, .24 * L, 2.0 - s.deep), (a + .10 * L, 0, .1 * top), 34, "dry"),
+        "grey": ((b + .46 * L, .55 * L, .16 * L), (.14 * L, 0, .32 * top), 38, "grey"), "grey_quarter": ((a - .33 * L, -.31 * L, q + 7), (a + .08 * L, -.25 * w, .44 * top), 36, "grey"),
+        "dusk": ((a - .42 * L, -.52 * L, 9), (a + .22 * L, 0, .46 * top), 40, "dusk"), "ropes": ((b + 14, -(w + 20), q + 9), (b - 12, -.55 * w, .30 * top), 38, "quay"), "ropes_stern": ((a - 19, w + 22, q + 8), (a + 4, .7 * w, .40 * top), 40, "quay"),
+        "scale": ((b + 22, -(w + 42), q + 1.7), (b - 34, -w + 6, 11), 27, "quay"),
+    }
+
+
 # --------------------------------------------------------------------------------------------- the sea
 def _material(name):
     import bpy
@@ -292,10 +319,15 @@ def drawn(scene, parts, name, colour, rough=.9):
 
 
 def quay(scene, s, lay):
-    """A quay at her port side with a lorry and a person on it, her lines made fast to it."""
+    """A quay at her port side (to starboard, and as high as her ramps are set for, when she has a ramp) with a lorry and a person on it, her lines made fast to it."""
     import bpy
     from fresing_render.blender import props_scale, vehicles
-    y = s.width / 2 + 3.0
+    v = lay.hull_put.v
+    sd, QUAY = (-1, v.quay) if hasattr(v, "quay") else (1, globals()["QUAY"])
+    y = (lay.beam if sd < 0 else s.width) / 2 + 3.0
+
+    def slab(sc, name, box, colour):
+        globals()["slab"](sc, name, box if sd > 0 else (box[0], box[1], -box[3], -box[2], *box[4:]), colour)
     was = set(bpy.data.objects)
     slab(scene, "quay", (s.stern - 200, s.bow + 300, y, y + 300, -14, QUAY), (.30, .295, .28))
     slab(scene, "kerb", (s.stern - 200, s.bow + 300, y, y + .4, QUAY, QUAY + .3), (.62, .42, .05))
@@ -310,18 +342,18 @@ def quay(scene, s, lay):
         slab(scene, "joint", (s.stern - 200, s.bow + 300, y + q, y + q + .05, QUAY, QUAY + .004), (.05, .05, .05))
     from fresing_render.core.boats import mooring, ship_frame as FR
     from fresing_render.core.vehicles import kit
-    drawn(scene, [kit.revolve("BOLLARD", "black", [(0, 0), (.42, 0), (.42, .06), (.25, .10), (.21, .42), (.30, .60), (.33, .72), (.24, .82), (0, .86)], 24, "z", 40).moved(t=(x, y + 1.15, QUAY)) for x in posts], "bollard", (.02, .02, .02), .6)
+    drawn(scene, [kit.revolve("BOLLARD", "black", [(0, 0), (.42, 0), (.42, .06), (.25, .10), (.21, .42), (.30, .60), (.33, .72), (.24, .82), (0, .86)], 24, "z", 40).moved(t=(x, sd * (y + 1.15), QUAY)) for x in posts], "bollard", (.02, .02, .02), .6)
     with kit.at_level("near"):
         ship = FR.joined(lay, "near")
-    lines = mooring.ropes(lay.form, lay.hull_put.module.fairleads(lay.hull_put.v), ship, (y + 1.15, QUAY + .40), posts)
+    lines = mooring.lines(lay, ship, (y + 1.15, QUAY + .40), posts, sd)
     drawn(scene, mooring.parts(lines), "rope", (.42, .40, .33))
     from fresing_render.core import props_detail, vehicles as VC
-    vehicles.add(scene, VC.new("truck"), (s.bow - 26, y + 7, QUAY), 0.0)
+    vehicles.add(scene, VC.new("truck"), (lay.form.bow - 26, sd * (y + 7), QUAY), 0.0)
     me = props_scale.make_mesh("PERSON", "person", dict(props_detail.PERSON_DEFAULTS), scene=scene)
     who = bpy.data.objects.new("person", me)
     scene.collection.objects.link(who)
     props_scale.ensure_modifier(who, scene)
-    who.location, who.rotation_euler = (s.bow - 5, y + 5.2, QUAY), (0, 0, math.radians(200))
+    who.location, who.rotation_euler = (lay.form.bow - 5, sd * (y + 5.2), QUAY), (0, 0, math.radians(200))
     return [o for o in bpy.data.objects if o not in was]
 
 
@@ -354,7 +386,7 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = shots(s, lay)
+    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
         todo["fit"] = (q["at"], q["aim"], q["lens"], a.look or "day", q.get("roll", 0))

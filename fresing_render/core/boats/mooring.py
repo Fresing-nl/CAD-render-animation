@@ -1,7 +1,7 @@
 """A ship made fast to a quay (task 0890b; no Blender): every rope comes from a bollard on her deck, goes through the middle of an opening her hull has for it and sags down
 to a bollard on the quay. The hull says where its openings are (``ship_frame.Hull.fairleads``); nothing here knows a type of ship.
 
-``ropes(layout, model, quay, bollards)`` -> [``Rope``]; ``parts(ropes)`` draws them. A rope is only given when it is clear of everything on board: the next bollard, then the
+``lines(layout, model, quay, bollards, side)`` -> [``Rope``]; ``parts(ropes)`` draws them. A rope is only given when it is clear of everything on board: the next bollard, then the
 next opening is tried. What stays impossible is left out.
 """
 from __future__ import annotations
@@ -143,6 +143,14 @@ def clear(P, lead: Lead, post, parts) -> float:
 
 
 WAYS = (("bow", 1.0, 1), ("bow", .82, 1), ("bow", .45, -1), ("stern", .04, 1), ("stern", 0.0, -1), ("stern", .16, -1))
+
+
+def lines(layout, model, quay, bollards, side=1) -> list:
+    """The ropes of a worked-out ship (``ship_frame.FRAME.layout``); ``model`` = all of her, ``quay`` = (how far from her middle line to the bollards, the height of their heads)."""
+    h = layout.hull_put
+    way = list(h.module.clearway(h.v))
+    whole = type(model)([*model.parts, *way], many=model.many) if way else model
+    return ropes(layout.form, h.module.fairleads(h.v), whole, (side * abs(quay[0]), quay[1]), bollards, side)
 
 
 def ropes(f, leads, model, quay, bollards, side=1, ways=WAYS) -> list:

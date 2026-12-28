@@ -160,14 +160,16 @@ def _bulwark(f, a, k):
     return [K.part("BULWARK", "brow", V, T, 30), *parts], many, x0
 
 
-def _anchors(f, v, M, k):
-    """A pocket in each bow, its lip, the pipe in it and the anchor home in it."""
-    if f.n.fore:
+def _anchors(f, v, M, k, at=None):
+    """A pocket in each bow, its lip, the pipe in it and the anchor home in it; ``at`` = (x, z) of its middle, None: where a heavy transport ship has it."""
+    if at is not None:
+        z = at[1]
+    elif f.n.fore:
         z = f.areas()[-1].z - 6.6 * k
     else:                                                              # an open bow: a small pocket close under the deck
         z = .52 * (f.depth - f.draught)
         k = min(k, .40 * (f.depth - f.draught) / 2.15)
-    x = f.bow - 14.0 * k
+    x = f.bow - 14.0 * k if at is None else at[0]
     y = f.side(x, z)
     r = (1.60 if f.n.fore else 2.15) * k
     if y < 1.3 * r or z < 1.1 * r:

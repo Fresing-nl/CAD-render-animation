@@ -204,10 +204,11 @@ def _wings(v, parts, many, lamps):
     many += K.guard([(-l + .1, -b + .1, t + .06), (-l + .1, b - .1, t + .06)]) + K.guard([(x1 + .2, -w + .3, t + .06), (l + 1.05, -w * .80, t + .06), (l + 1.05, w * .80, t + .06), (x1 + .2, w - .3, t + .06)])
 
 
-def _bridge(v, parts, many, lamps, moves):
-    """The bridge itself: tall panes that lean out, a broad eyebrow over them, a chart room behind; things inside to see through the glass."""
-    x0, x1, hb, hf = bridge(v)
-    t = top(v) + .06
+def _bridge(v, parts, many, lamps, moves, at=None):
+    """The bridge itself: tall panes that lean out, a broad eyebrow over them, a chart room behind; things inside to see through the glass. ``at`` = (back, front, half its breadth, half the
+    breadth of its flat front, its deck) for another house than this file's."""
+    x0, x1, hb, hf = bridge(v) if at is None else at[:4]
+    t = top(v) + .06 if at is None else at[4]
     z1, lean = t + BRIDGE, .62
     cut = hb - hf
     P = [(x0, -hb), (x1 - .85 * cut, -hb), (x1, -hf), (x1, hf), (x1 - .85 * cut, hb), (x0, hb)]
@@ -250,7 +251,7 @@ def _bridge(v, parts, many, lamps, moves):
     parts += [S.extruded("EYEBROW UNDER", "upper", a, z1 - .17, z1 - .12), S.extruded("BRIDGE ROOF", "deck", S.offset(b, -.10), z1 + .42, z1 + .52)]
     many += K.guard([(*q, z1 + .52) for q in (*S.offset(b, -.35), S.offset(b, -.35)[0])])
     if not K.light():                                                  # what one sees through the panes
-        parts += SB.room(x0 + 2.6, x1, hf, hb, t + .10, BRIDGE - .50, many, sill, lean)
+        parts += SB.room(x0 + (2.6 if at is None else 1.2), x1, hf, hb, t + .10, BRIDGE - .50, many, sill, lean)
         parts += [PL.tube("WIPER", "black", [(x1 + .30 * lean + .06, y, t + sill + .35), (x1 + .72 * lean + .07, y + .45, t + sill + 1.3)], .015, 4) for y in np.linspace(-hf * .8, hf * .8, max(2, round(hf / .9)))]
     zr = z1 + .52
     lp, mv = F.search(parts, "search.p", (x1 - 1.0, .55 * hb, zr), .20, "search_p")
@@ -423,7 +424,7 @@ SIDE_HOUSE = House("side_house", "Tall house on the edge of the deck", _side, no
                    mass=lambda v: .10 * v.long * (v.foot + v.over) * total(_high(v)[0]) + 40,
                    fields=(Number("floors", "Floors with the bridge", 4, 10, 1, "", True, G), Number("foot", "Breadth of its foot", 6, 14, .1, "m", True, G), Number("over", "Out over the water", 2, 10, .1, "m", True, G), Number("long", "Length", 14, 30, .1, "m", True, G), PANES),
                    auto={"floors": lambda f: 8, "foot": lambda f: 10.5, "over": lambda f: 6.0, "long": lambda f: 20.0})
-BOW_HOUSE = House("bow_house", "House with open wings, boats and a crane", _make, normal=1.6, places=("fore",), ships=(130, 300), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
+BOW_HOUSE = House("bow_house", "House with open wings, boats and a crane", _make, normal=1.65, places=("fore",), ships=(130, 300), share=.62, weight=0, asks=("beam",), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
                roof=lambda v: (bridge(v)[0] + .3, bridge(v)[1] - 2.4, bridge(v)[2] - .4, total(v) - .17), eye=lambda v: (bridge(v)[1], top(v) + 1.8), high=lambda v: .45 * total(v), mass=lambda v: .10 * v.long * v.wide * total(v) + 60,
                fields=(Number("floors", "Floors with the bridge", 3, 8, 1, "", True, G), Number("wide", "Breadth", 14, 50, .1, "m", True, G), Number("long", "Length", 14, 34, .1, "m", True, G), PANES, Field("lift", "Crane beside it", (Option("crane", "Folding crane"), Option("none", "None")), True, G)),
                auto={"floors": lambda f: 5, "wide": lambda f: min(f["wide"], .70 * f["beam"]), "long": lambda f: float(np.clip(f["bed"] - 2.2, 16, .55 * f["beam"]))})
