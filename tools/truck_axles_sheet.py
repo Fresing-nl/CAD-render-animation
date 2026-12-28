@@ -86,7 +86,7 @@ def add(group, name, caption, what):
 # --- driven axles
 G = "Driven axles"
 for name, label, own, k in (("single", "Single reduction: a large housing with one large crown wheel", {"axles": "4x2"}, 1),
-                            ("hub", "Hub reduction: half as much housing over the road, planet gears in the hubs", {"axles": "4x2", "final_drive": "hub"}, 1),
+                            ("hub", "Hub reduction: a smaller housing with more road free under it, planet gears in the hubs", {"axles": "4x2", "final_drive": "hub"}, 1),
                             ("tandem", "Two driven axles: the first has a gear case and hands the shaft on to the second", {"axles": "6x4"}, 1),
                             ("tandem_hub", "The same with hub reduction, on leaves", {"axles": "6x4", "final_drive": "hub", "springs": "leaves"}, 1),
                             ("front_driven", "Driven steered front axle: a joint in a ball at each end, the shaft beside the oil pan", {"axles": "4x4", "springs": "steel"}, 0),
@@ -99,7 +99,7 @@ add(G, "hubs", "Hubs beside each other: half shaft, planet gears, front: bearing
 add(G, "hubs_grey", "The same in grey", (lambda: (hubs(), None), ((.45, 4.9, .80), (0, 0, .52), 48), True))
 add(G, "locks_rear", "Differential locks on the rear axles: a small air cylinder on each housing, one more between the two axles", show("axle", 1, kinds=("axle",), view=lambda lay: ((lay.xs[1][0] + 1.35, 1.05, 1.45), (lay.xs[1][0] - .30, .0, .60), 40), axles="6x4", final_drive="hub", springs="steel"))
 add(G, "locks_none", "No locks: the cylinders are gone", show("axle", 1, kinds=("axle",), view=lambda lay: ((lay.xs[1][0] + 1.35, 1.05, 1.45), (lay.xs[1][0] - .30, .0, .60), 40), axles="6x4", final_drive="hub", springs="steel", locks="none"))
-add(G, "locks_all", "On all driven axles: the front axle has one, too", show("axle", 0, kinds=("axle",), view=lambda lay: ((-.95, .62, 1.02), (-.05, -.06, .60), 40), axles="4x4", locks="all", springs="steel"))
+add(G, "locks_all", "On all driven axles: the front axle has one, too", show("axle", 0, kinds=("axle",), view=lambda lay: ((-.70, .22, 1.10), (-.08, -.08, .58), 28), axles="4x4", locks="all", springs="steel"))
 
 # --- springs
 G = "Springs at the rear"
@@ -297,7 +297,7 @@ def page(one=False) -> str:
     real = "".join(f'<li><a href="{u}">{esc(t)}</a></li>' for t, u in REAL)
     more = """.two{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}.small{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}.t{overflow-x:auto}a{color:inherit}@media(max-width:800px){.two{grid-template-columns:1fr}}"""
     return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hub reduction, all-wheel drive, springs</title><style>{STYLE}{more}</style></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hub reduction, all-wheel drive, springs</title><meta name="claude:search" content="Picture page of a truck's driven axles, axle sets and springs, empty and loaded, and crossed axles over a kerb. Tick what is good, write remarks, copy the picks."><style>{STYLE}{more}</style></head><body>
 <header class="band top"><div class="in"><h1>Hub reduction, all-wheel drive, springs</h1><p>Tick what is good. Write a remark where something should be different. Then press Copy my picks and paste it in the chat.</p>
 <p>Wheels, mudguards and bodies are left out where they would hide the axle.</p></div></header>
 <main class="band"><div class="in">{"".join(body)}
