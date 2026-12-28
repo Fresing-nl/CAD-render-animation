@@ -5,19 +5,19 @@
 ## In short
 
 Nine reproducible faults. A 6 m beam went out as 3 m in STEP.
-Replacing a pose can put two moves across each other despite a clear preview.
-A retry can keep pictures made with an older texture. Two **Stop now** requests can leave the server rendering.
+Replacing a pose can put two moves across each other despite a preview that shows no overlap.
+The server marked a film complete with half its frames from the old texture sequence. Two **Stop now** requests can leave the server rendering.
 The other five affect paint selection, music length, texture names and warnings for Follow and water.
 
 ## Findings
 
-- **0859i · A scaled part leaves at the wrong size.** Make a default beam named Träger Ø 40. In Blender set the part root’s scale to (2, 2, 2), update the view and export with Where it stands. Using `test_parts_own_step.corners`, `run(tmp_path, job_of([root], True, "Süd"))` and `read` in an accented folder, the scene measured 400 × 400 × 6000 mm. The STEP solid measured 200 × 200 × 3000 mm. The name survived. At scale 1 both measured 3000 mm. `blender/ops_parts_own.py:393–401,424–429` takes only rotation and translation and silently writes the original dimensions. This used Blender scaling on the root, outside the size fields.
+- **0859i · STEP export loses the part’s scale.** Make a default beam named Träger Ø 40. In Blender set the part root’s scale to (2, 2, 2), update the view and export with Where it stands. Using `test_parts_own_step.corners`, `run(tmp_path, job_of([root], True, "Süd"))` and `read` in an accented folder, the scene measured 400 × 400 × 6000 mm. The STEP solid measured 200 × 200 × 3000 mm. The name survived. At scale 1 both measured 3000 mm. `blender/ops_parts_own.py:393–401,424–429` takes only rotation and translation and silently writes the original dimensions. This used Blender scaling on the root, outside the size fields.
 
 - **0856d/e · A drop that looks clear gives two overlapping moves.** On `test_key_states.make_crane` (25 fps), set Boom to 20°/s and Trolley to 3 m/min. Drop Lifted at 3 s, Home at 8 s, Reached at 14 s. Set Home to At real speed and call `animation.resolve_times`. Drag Low reach over Lifted at 3 s (`ops_add_drag.held`, States). The ghost kept Home at 3–5.25 s. Release said “built”. Home now ends at 10.854 s, across Reached’s 8 s start. At frame 132 (5.24 s) the trolley was still 145 mm out. Build again warned that both joints move twice. `blender/key_states.py:222–225,349–355,470–475` plans with the old pose’s travel time and recalculates after writing. Preview the new travel before accepting the drop.
 
-- **0878a · A changed texture passes the test for keeping old frames.** Use the six-frame crane in `test_render_server_app.project`. Open a copy, run `queue._setup_animation` and render frame 1 at 240 × 136. Save the fingerprint. Replace `board.png` with `row/no_001.png`, reopen and render the same frame separately. The control matched the PC run exactly. With the new image the largest channel change was 7/255, yet the fingerprint stayed equal and `keep_frames` retained the old PNG. `server/sender.py:242–260` sends outside files and existing frames. `blender/queue.py:3126–3147,3309–3343,3395–3407` compares names and settings without the image contents.
+- **0878a · A server retry joins old and new pictures.** Run the six-frame crane of `test_render_server_app.both` at 240 × 136. Keep frames 1–3 and `fingerprint.txt` in the job folder. Replace all six `row/no_00N.png` textures with copies of `board.png`, keeping their paths. Reopen and send only that job to the test server with two Blender workers. It reported DONE and saved the MP4. Frames 1–3 matched the old PNGs pixel for pixel. Frames 4–6 changed by up to 8/255 per channel. Rendering frame 1 afresh gave a change of 12/255, yet the stamp was identical. `server/sender.py:242–260` sends both outside files and existing frames. The shared PC and server check in `blender/queue.py:3126–3147,3309–3343,3395–3407` ignores the image contents.
 
-- **0878a/b · Double Stop now can leave a job rendering.** Use `test_render_server_app.fake` (real sender and receiver, two stand-in workers). After five of twelve frames arrive, switch the receiver off and call `queue.kill(sc)` twice back to back. Switch it on and send a different job. The PC said STOPPED for the first job. No pending stop file was written. On the server its run still had no stop flag and finished all twelve frames and the video. The second job finished too. `blender/ops_server.py:147–149` promises a stop at next contact. `blender/queue.py:2469–2477` can kill the sender before `server/sender.py:498–511,563–564` records it.
+- **0878a/b · Pressing Stop now twice can leave a job rendering.** Use `test_render_server_app.fake` (real sender and receiver, two stand-in workers). After five of twelve frames arrive, switch the receiver off and call `queue.kill(sc)` twice back to back. Switch it on and send a different job. The PC said STOPPED for the first job. No pending stop file was written. On the server its run still had no stop flag and finished all twelve frames and the video. The second job finished too. `blender/ops_server.py:147–149` promises a stop at next contact. `blender/queue.py:2469–2477` can kill the sender before `server/sender.py:498–511,563–564` records it.
 
 - **0881b · An accented exact name also paints another part.** Give `core/look_words.plan` the two parts `RÉSERVOIR` and `RESERVOIR`, each keyed by its name. “réservoir red” gave both RAL 3020, with no problem listed. “Träger rot” likewise painted both Träger and Traeger. `core/look_words.py:274–282,789–793` removes the distinction before comparing names. Prefer the exact spelling or ask about the tie.
 
@@ -35,7 +35,7 @@ I read the briefs, reports and changes on main. The checks below used Linux, Ble
 
 | Task | Check and result |
 | --- | --- |
-| 0840c | Barge and three containers, 12.5 s at 25 fps, every third frame. Worst sampled overlap was 3.9 mm. The first two travelled 26.81 and 15.53 m. The third rocked 0.97°. The report gives 3.7° for the separate tug study and lists exceptions to 20 mm. |
+| 0840c | Two Builds agreed, and turning bumps and waves off worked. Barge and three containers, 12.5 s at 25 fps, every third frame. Worst sampled overlap was 3.9 mm. The first two travelled 26.81 and 15.53 m. The third rocked 0.97°. The report gives 3.7° for the separate tug study and lists exceptions to 20 mm. |
 | 0844a | Wake shader against the core in Chromium passed straight, stop and loop. The largest single slick difference at a stop was 0.887, in line with the report. Export size, wake switches and leaving the script out are covered by the tests. |
 | 0844b | Two ships, camera, floats, switches and page size passed. On the barge run, comparing page nodes with the app every fourth frame gave at most 0.051 mm per coordinate. That uses the Python reader of the exported keys. The two-ship browser check also passed for positions, follow, Film, picking the same spot and slicing. |
 | 0854c, e | Found tiles, + menu, right-click, tour and guide. Follow came in e as allowed. Fly-over, lag, focus, shake, loops and view arcs passed their step tests. The Follow warning was wrong both before and after the model update. |
@@ -64,7 +64,7 @@ I found no private equipment, drawings or credentials in the reviewed changes.
 
 | Title | Files under fresing_render, plus tests | Size |
 | --- | --- | --- |
-| Check scale before exporting STEP | blender/ops_parts_own.py, test_parts_own_step.py | S |
+| Refuse unsupported scale before exporting STEP | blender/ops_parts_own.py, test_parts_own_step.py | S |
 | Recalculate real speed for a replacement in the ghost and Build | blender/key_states.py, blender/real_speed.py, test_add_drag.py | M |
 | Invalidate saved frames when an external image changes | blender/queue.py, server/sender.py, test_render_server_app.py | M |
 | Record a pending server stop before ending the sender | blender/queue.py, server/sender.py, test_render_server_app.py | M |
