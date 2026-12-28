@@ -49,7 +49,7 @@ def rear(look):
             band = band ^ cut([(xb + 1, z0 - 1), (xb + 1, zb + 1), (x0 - .1, zb + 1), (x0 - .1, zb - .05), (x0 + .03, zb - .05), (x0 + .05 * k, z0 + .16 * k), (x0 + .22 * k, z0 - .01)])
             ho = yh - .07 * k
             line = [(x0 + .015, zb - .10), (x0 + .02, zb + .22 * k), (x0 + .17 * k, zt - .02 * k), (xh + .02, zt + .02), (xh + .02, zb - .10)]
-            hood = X.cushion(line, [0, .10 * k, .16 * k, 0, 0], SIDE, -ho, ho, .115 * k, pick(12, 7, 2), pick(8, 5, 1))
+            hood = X.cushion(line, [0, .10 * k, .16 * k, 0, 0], SIDE, -ho, ho, .115 * k, pick(12, 7, 1), pick(8, 5, 1))
             hood = hood ^ X.cushion([(x0 - .02, -ho - .01), (x0 - .02, ho + .01), (xb, ho + .01), (xb, -ho - .01)], [.20 * k, .20 * k, 0, 0], TOP, zb - .2, zt + .5, 0, pick(12, 8, 1))
             for w in wells:
                 band, hood = band - w, hood - w
@@ -62,12 +62,12 @@ def rear(look):
             win = cross(rounded([(x0 + .32 * k, zb + .06 * k), (x1w, zb + .06 * k), (x1w, zt - .125 * k), (x0 + .41 * k, zt - .135 * k)], .05 * k, pick(5, 2, 1)))
             sides = [prism(win, SIDE, *sorted((s * (ho - .04), s * (ho + .1)))) for s in BOTH]
             panel = m3.Manifold.batch_boolean([hood ^ q for q in sides], m3.OpType.Add)
-            for q in sides:
+            for q in sides if near else ():
                 hood = hood - q
             if close:                                                 # slits all round the grille, the lid's seam
                 for z in np.arange(zb + .085 * k, zt - .10 * k, .034 * k):
                     grille = grille - (prism(cross([(x0 - .2, z), (x0 + .20 * k, z), (x0 + .20 * k, z + .011 * k), (x0 - .2, z + .011 * k)]), SIDE, -3, 3) - X.cushion([(x0 + .022, -ho + .012), (x0 + .022, ho - .012), (xb, ho - .012), (xb, -ho + .012)], [.19 * k, .19 * k, 0, 0], TOP, z - .1, z + .1, 0, 8))
-            b.add(solid("TAIL", "body", band, 32), solid("HOOD", "body", hood, 32), solid("GRILLE", "blackpaint", grille, 32), solid("SIDE VENT", "blackpaint", panel, 32),
+            b.add(solid("TAIL", "body", band, 32), solid("HOOD", "body", hood, 32), solid("GRILLE", "blackpaint", grille, 32), *([solid("SIDE VENT", "blackpaint", panel, 32)] if near else []),
                   rbox("ENGINE", "dark", (xh - x0 - .2 * k, 2 * ho - .16 * k, zt - zb - .12 * k), ((xh + x0 + .1 * k) / 2, 0, (zt + zb - .06 * k) / 2), 0, 0))
             zl, yl = zb - .15 * k, yh - rc * 1.2 - .10 * k
             xl = x0 + .03 + (.02 * k) * (zb - .05 - zl) / (zb - .05 - z0 - .16 * k)
@@ -142,6 +142,9 @@ def rear(look):
             ys = min(W / 2 - .05, half + .06)
             o = [(xa + .02, zs0), (xb_ - .10 * k, zs0), (xb_, zs0 + .10 * k), (xb_, v.floor - .05), (xa - .02, v.floor - .05)]
             for s in BOTH:
+                if not near:
+                    b.add(rbox("SILL", "body", (xb_ - xa, ys - yf - .055, v.floor - .05 - zs0), ((xa + xb_) / 2, s * (yf + ys - .015) / 2, (v.floor - .05 + zs0) / 2), 0, 0))
+                    continue
                 b.add(X.pressed("SILL", "body", o, [.03, .05, .05, .01, .01], SIDE, *sorted((s * (yf + .02), s * (ys - .035))), .018, pick(5, 2, 1), pick(3, 1, 1)))
                 b.add(rbox("STEP", "blackpaint", (xb_ - xa - .10 * k, .09, .022), ((xa + xb_ - .06 * k) / 2, s * (ys - .01), zs0 + .04), .004 if close else 0, 1 if close else 0))
                 b.add(*few(*(rbox("STEP TREAD", "greypaint", (.010, .075, .006), (x, s * (ys - .01), zs0 + .054), 0, 0) for x in np.linspace(xa + .05, xb_ - .12 * k, 6))))
@@ -253,8 +256,8 @@ def roof_mounts(v) -> dict:
 
 YARD_CAB = C.Look(front=((.02, -.02), (.0, .06), (.0, .36), (.115, .925)), back=((.965, .925), (1.0, .50), (1.0, .235), (.52, .205), (.40, -.02)), round_=(.04, .8, .8, .09, .09, .8, .05, .16, .03), panes=((2, 3),), left=(("door", .03, .52, .03), ("pane", .58, .955, .42)),
                   right=(("pane", .04, .52, .06), ("pane", .58, .955, .42)), rear=.44, posts=.046, over=(.10, .05, .025), high=.090, mirrors=.10, lamps=1, seat=.66, foot=.40, pan=YARD.pan, body=((1.3, .40), (.555, .40), (.555, -.3), (1.3, -.3)))
-TELE_CAB = C.Look(front=((.02, -.02), (.0, .08), (.0, .32), (.135, .925)), back=((.93, .925), (1.0, .46), (1.0, .235), (.50, .205), (.40, -.02)), round_=(.05, .9, .9, .16, .16, .9, .06, .18, .03), panes=((2, 3),), left=(("door", .03, .52, .03), ("pane", .58, .945, .38)),
-                  right=(("pane", .04, .52, .05), ("pane", .58, .945, .38)), rear=.36, posts=.054, over=(.14, .10, .02), high=.150, mirrors=.18, lamps=2, seat=.60, foot=.40, roof="blackpaint", dome=True)
+TELE_CAB = C.Look(front=((.02, -.02), (.0, .08), (.0, .32), (.135, .925)), back=((.93, .925), (1.0, .46), (1.0, .235), (.50, .205), (.40, -.02)), round_=(.05, .15, .15, .16, .16, .15, .06, .18, .03), panes=((2, 3),), left=(("door", .03, .52, .03), ("pane", .58, .945, .38)),
+                  right=(("pane", .04, .52, .05), ("pane", .58, .945, .38)), rear=.36, posts=.054, over=(.14, .10, .02), high=.150, mirrors=.18, lamps=1, seat=.60, foot=.40, roof="blackpaint", dome=True)
 YSIZE = (*SIZES, "waist", "lifts")
 MODULES = (
     Body("yard", "Yard loader's two halves", rear(YARD), weight=4, asks=YSIZE, base="yard_front"), Shape("yard_front", "Front half with the arm's tower", front(YARD), asks=(*YSIZE, "face")),

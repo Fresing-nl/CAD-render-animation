@@ -1,4 +1,4 @@
-"""Loaders with one arm in the middle (task 0891f, round 2): the small yard loader, 1 to 3 t, and the bigger one whose arm slides out, 5 and 7 t. Both bend in the middle.
+"""Loaders with one arm in the middle (task 0891f, round 2): the small yard loader, 1.9 to 2.7 t, and the bigger one whose arm slides out, 5 and 7 t. Both bend in the middle.
 Sizes: ``tasks/0891/REF-yard-loader.md``."""
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ def y(wheelbase, width, top, rear, face, r, tw, ax, az, out):
     return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "face": face, "r1": r, "w1": tw, "r2": r, "w2": tw, "ax": ax, "az": az, "out": out}
 
 
-YARD = (Klass("1", "1.3 t", 1.3, y(1.20, 1.00, 2.10, -2.12, .62, .30, .22, -.33, 1.26, .40), 1), Klass("2", "2.3 t", 2.3, y(1.468, 1.10, 2.26, -2.55, .68, .36, .27, -.45, 1.42, .50), 4), Klass("3", "3.2 t", 3.2, y(1.65, 1.33, 2.38, -2.90, .80, .42, .32, -.46, 1.58, .55), 2))
-TELE = (Klass("5", "5 t", 5.0, y(2.19, 1.75, 2.45, -3.72, 1.40, .50, .38, -.60, 1.66, .75), 2), Klass("7", "7 t", 7.0, y(2.50, 2.14, 2.70, -4.25, 1.55, .60, .46, -.70, 1.90, .85), 3))
+YARD = (Klass("1", "1.9 t", 1.9, y(1.20, 1.181, 2.10, -2.02, .62, .295, .22, -.33, 1.26, .45), 1), Klass("2", "2.3 t", 2.3, y(1.468, 1.044, 2.26, -2.55, .68, .35, .25, -.45, 1.42, .50), 4), Klass("3", "2.7 t", 2.7, y(1.453, 1.331, 2.38, -2.46, .80, .40, .31, -.44, 1.56, .55), 2))
+TELE = (Klass("5", "5 t", 5.0, y(2.189, 1.75, 2.45, -3.72, 1.40, .50, .38, -.60, 1.66, .75), 2), Klass("7", "7 t", 7.0, y(2.50, 2.29, 2.70, -4.25, 1.55, .60, .48, -.70, 1.90, .85), 3))
 TOOLS = ("bucket", "forks", "forks_move", "forks_turn", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "broom", "plough")
 
 
@@ -35,7 +35,7 @@ HAS = {"drive": ("diesel", "electric"), "run": ("four_yard", "four_block"), "cou
 MODULES = (
     Machine("yard_loader", "Yard loader", None, kind=("yard_loader", "Yard loader"), sizes=YARD, plan=plan(False), steers=("bent",), tyres=("air", "foam"), has={"body": ("yard",), "place": ("yard_roof", "yard_cab"), "arm": ("yard", "tele"), **HAS},
             usual={"size": "2"}, colour="RAL 3001", about="A small loader for farms, streets and gardens; it bends in the middle to steer.",
-            starts={"yard_2t": ("Yard loader, 2.3 t", {}), "yard_2t_cab": ("Yard loader with a cab, 2.3 t", {"place": "yard_cab"}), "yard_1t": ("Yard loader, 1.3 t", {"size": "1"}), "yard_3t": ("Yard loader, 3.2 t", {"size": "3", "place": "yard_cab"}), "yard_3t_tele": ("Yard loader, its arm slides out, 3.2 t", {"size": "3", "arm": "tele"})}),
+            starts={"yard_loader_2t": ("Yard loader, 2.3 t", {}), "yard_loader_2t_cab": ("Yard loader with a cab, 2.3 t", {"place": "yard_cab"}), "yard_loader_small": ("Yard loader, its arm slides out, 1.9 t", {"size": "1", "arm": "tele"}), "yard_loader_3t": ("Yard loader with a cab, 2.7 t", {"size": "3", "place": "yard_cab"})}),
     Machine("tele_loader", "Wheel loader with an arm that slides out", None, kind=("tele_loader", "Wheel loader with an arm that slides out"), sizes=TELE, plan=plan(True), steers=("bent",), tyres=("air", "foam"), has={"body": ("tele",), "place": ("tele_cab",), "arm": ("tele",), **HAS},
             usual={"size": "7", "things": ("beacon",)}, colour="RAL 6018", about="Loads higher and further than a wheel loader of its size.",
             starts={"tele_loader_7t": ("Wheel loader, its arm slides out, 7 t", {}), "tele_loader_5t": ("Wheel loader, its arm slides out, 5 t", {"size": "5"})}))

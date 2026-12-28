@@ -24,6 +24,15 @@ KINDS: dict = {
         ("up", "20 t: arms up, bucket tipped, bent to the side", "--size 20 --shots rear --pose raise=40,tip=-40,steer=30"), ("low", "12 t: bucket flat on the ground", "--size 12 --shots corner --pose raise=-40,tip=0"),
         ("small", "5 t", "--size 5 --shots corner"), ("large", "52 t", "--size 52 --shots corner"),
         ("old", "The nineties: square hood, painted rims", "--size 12 --set body=loader_old,place=loader_cab_old,run=four_old --shots corner"), ("grey", "Grey: only the shape speaks", "--size 20 --grey --shots corner")]),
+    "yard_loader": ("Yard loader", "New: 1.9, 2.3 and 2.7 t. A small loader for farms, streets and gardens; it bends in the middle. The real ones have one arm in the middle, made of two plates.", [
+        ("corner", "2.3 t, front corner", "--size 2 --shots corner"), ("rear", "2.3 t, rear corner", "--size 2 --shots rear"),
+        ("up", "2.3 t: arm up, bucket tipped, bent to the side", "--size 2 --pose raise=52,tip=-35,steer=30 --shots corner"), ("cab", "2.3 t with a cab", "--size 2 --set place=yard_cab --shots corner"),
+        ("large", "2.7 t with a cab, rear corner", "--size 3 --set place=yard_cab --shots rear"), ("small", "1.9 t, its arm slides out", "--size 1 --set arm=tele --pose raise=30,tip=5,extend=1 --shots corner"),
+        ("side", "2.3 t from the side", "--size 2 --shots side"), ("grey", "Grey: only the shape speaks", "--size 2 --grey --shots corner")]),
+    "tele_loader": ("Wheel loader with an arm that slides out", "New: 5 and 7 t. Reaches higher and further than a wheel loader of its size. The real ones have one thick arm in the middle.", [
+        ("corner", "7 t, front corner", "--size 7 --shots corner"), ("rear", "7 t, rear corner", "--size 7 --shots rear"),
+        ("up", "7 t: arm up and slid out, bucket tipped", "--size 7 --pose raise=48,extend=1,tip=-35 --shots corner"), ("reach", "7 t: reaching forward over a load", "--size 7 --pose raise=5,extend=1,tip=0 --shots side"),
+        ("small", "5 t with forks", "--size 5 --set tool=forks --shots corner"), ("grey", "Grey: only the shape speaks", "--size 7 --grey --shots corner")]),
     "backhoe": ("Backhoe loader", "6, 8 and 9 t. In front a shovel; behind an arm that slides from side to side, swings, bends and digs, and two feet to stand on.", [
         ("corner", "8 t, front corner", "--size 8 --shots corner"), ("rear", "8 t, rear corner", "--size 8 --shots rear"),
         ("dig", "Digging: feet down, arm slid and swung to the left", "--size 8 --pose legs=100,slide=.45,hoe_swing=25,hoe=36,dip=-100,scoop=-35 --cam=\"-8.2,5.6,2.8 -3.4,.3,1.1 34 .68\""),
@@ -72,7 +81,6 @@ KINDS: dict = {
         ("corner", "Front corner", "--shots corner"), ("rear", "Rear corner", "--shots rear"),
         ("up", "Bed up", "--pose tip=62 --cam \"7.2,-7.6,3.4 -1.6,0,1.9 40 .8\""), ("grey", "Grey: only the shape speaks", "--grey --shots corner")]),
 }
-OUT = "Still missing: the small loader that bends in the middle, and the wheel loader with an arm that slides out."
 
 
 def make(folder, kind):
@@ -93,9 +101,10 @@ def measured(kind):
     import test_earth_dumpers as D
     import test_earth_machines as T
     import test_earth_skids as S
+    import test_earth_yards as Y
     from fresing_render.core.vehicles import machine_frame as F, modular as M
     out = []
-    for (k, size), real in {**T.REAL, **S.REAL, **D.REAL}.items():
+    for (k, size), real in {**T.REAL, **S.REAL, **D.REAL, **Y.REAL}.items():
         if k != kind:
             continue
         lay = F.FRAME.layout(T.machine(k, size))
@@ -122,7 +131,7 @@ def main(argv=None):
         if text.startswith("# 0891f"):
             what = re.search(r"The real (.+?) we looked at", text)[1]
             links += [(f"{what}: {t}", u, "") for t, u in re.findall(r"\[([^\]]+)\]\((https?://\S+?)\)", text)]
-    intro = (f"<p>The machines that dig, load and carry, each after a real one of its size. Colour, badge, name and face are ours. They are not in the app's list until you say yes. {e(OUT)}</p>"
+    intro = (f"<p>The machines that dig, load and carry, each after a real one of its size. Colour, badge, name and face are ours. They are not in the app's list until you say yes.</p>"
              "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat.</p>")
     text = P.page("Digging and loading", intro, sections, links).replace('"0891b"', '"0891f"')
     with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as g:

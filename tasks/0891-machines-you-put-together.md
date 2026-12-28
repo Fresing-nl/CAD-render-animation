@@ -236,3 +236,18 @@ a seam, a rail or a round corner, the backhoe's name without its size, two pictu
 and the driver gets a file of 44,000 lines); stopped by hand, `git merge-file` as the driver for that one merge did it in seconds. `tools/ci_times.json` held `test_vehicle_sheet`, `test_vehicles` and `test_vehicles_core`
 twice after the merge of `main`; the measured numbers were kept.
 
+### Report 0891f, round 2 (27 – 28 Dec 2026)
+
+**The owner, 27 Dec:** "I want all the different types not happy with the looks/bodies yet. Look up the machine types front the internet and 2d drawings and pictures." Every body was drawn again after makers' side views, tables and
+photographs (links in `tasks/0891/REF-*.md`), and the missing types were added. Nothing is offered or queued before his OK on the new pictures.
+
+**New bodies:** wheel loader (5, 12, 20, 52 t), backhoe loader (6, 8, 9 t), skid steers and track loaders, all dumpers. The 5 and 20 t loader and the 8 t backhoe were laid over the makers' drawings.
+**New types:** skid steer and track loader with a large cab (3.3 to 5.3 t; first drawn after a real type with one arm, changed to two arms on the owner's word), loader on steel tracks (17, 22 t), stiff dump truck (60 t), site dumper whose
+driver's place turns (6, 9 t), site dumper that lifts its tub (1.5 t), tracked dumper with a cab (10 t), **yard loader** (1.9, 2.3, 2.7 t; seat under a roof, a cab, an arm that slides out), **wheel loader whose arm slides out** (5, 7 t).
+**Checked:** `test_earth_machines`, `test_earth_skids`, `test_earth_dumpers`, `test_earth_yards` (sizes, nothing in each other or loose at the ends of every movement, no piece thinned, the bucket's height, the sliding arm stays in its box); half-way
+through every movement and in 30 random poses with a script (`mid.py`, not kept) for the standard sizes.
+**Faults found in shared shapes and put right:** `loader_bodies.ears` (the front half's hinge plates ended at the pin on every loader), `machine_tools/couplers.py` (the quick coupler's plugs hung 1 – 4 cm in the air on larger machines),
+`machine_tools/jibs.py` (`marks`: a hanging load counts in the size).
+**Known differences:** the two new kinds come from photographs and tables only (the makers' sites cannot be reached from here), their heights are partly estimated; the 1.9 t is longer behind than the real one; the 29 t dumper has 76 places with
+a slightly uneven shine, not visible in a close picture. Real loaders of these two new kinds have **one** arm in the middle.
+**Subagents:** two (skid steers and track loaders; dumpers), own files each.

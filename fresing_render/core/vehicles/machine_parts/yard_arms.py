@@ -36,7 +36,7 @@ def reach(v) -> tuple:
 
 
 def slides(v) -> float:
-    return round(min(float(dict(v.n).get("out", 0.0)), .35 * reach(v)[0]), 2)
+    return round(min(float(dict(v.n).get("out", 0.0)), .33 * reach(v)[0]), 2)
 
 
 def work(tele):
