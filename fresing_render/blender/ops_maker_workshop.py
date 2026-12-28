@@ -427,6 +427,10 @@ def _picked_words(scene) -> str:
             return "Nothing picked"
         try:
             name = q.crane.name
+            if q.made and q.crane.kind != "BRIDGE":              # task 0626b
+                from ..core import workshop_crane_kinds as KINDS
+                size = f"span {_show(q.crane.span)}" if q.crane.kind in KINDS.GANTRIES else f"reach {_show(q.crane.reach)}"
+                return f"\"{name}\": {q.crane.capacity_t:g} t, {size}"
             return (f"The crane \"{name}\": {q.crane.capacity_t:g} t, span {_show(q.crane.span)}, "
                     f"rail {_show(q.crane.rail_z)}" if q.made else f"The crane \"{name}\" (cannot stand there now)")
         except (AttributeError, TypeError, ValueError):
@@ -448,25 +452,64 @@ def _picked_words(scene) -> str:
 
 class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
     """Picks what you click in the view – a corner, a wall, a door or window, a column or a room – so the page shows
-    its settings. Press on a corner and drag it to move it (the walls follow); Delete removes the picked item.
+    its settings. Press on a corner and drag it to move it (the walls follow), or on a jib or gantry crane; Delete removes the picked item.
     Esc stops"""
 
     bl_idname = "fresing.ws_pick"
     bl_label = "Pick"
     bl_options = set()                       # no UNDO: a moved corner pushes its own step (task 0565)
     WHO = "pick"
-    WORDS = ("Click a corner, wall, door, column, crane or room to pick it · drag a corner to move it, a wall or room to"
-             " move the building · Delete removes · Esc")
+    WORDS = ("Click a corner, wall, door, column, crane or room to pick it · drag a corner, a jib or a gantry crane to"
+             " move it, a wall or room to move the building · Delete removes · Esc")
 
     @classmethod
     def poll(cls, context):
         return context.scene is not None and maker_workshop.has_workshop(context.scene)
 
     def began(self):
-        return self._drag.start if self._drag is not None else None
+        return self._crane[0].grab if self._crane is not None else self._drag.start if self._drag is not None else None
+
+    def _crane_event(self, context, event) -> set:
+        """Task 0626b: one event while a jib or gantry crane is held – outlines while it moves, made once at the release."""
+        scene, (job, moved) = context.scene, self._crane
+        words = ""
+        if self.stops(event) or _undo_key(event):
+            words = "The crane is back"
+        elif event.type == "LEFTMOUSE" and event.value == "RELEASE":
+            words = _picked_words(scene)
+            if moved:
+                try:
+                    if job.put():
+                        _push("Move crane")
+                        words = "The crane was moved" + (f": {job.words}" if job.words else "")
+                    else:
+                        words = "The crane is back"
+                except W.WorkshopError as e:
+                    words = str(e)
+        elif event.type == "MOUSEMOVE":
+            f = self.floor(context, event)
+            if f is not None and (moved or math.dist(f[:2], job.grab) > 4.0 * f[2]):
+                self._crane[1] = True
+                p = (self.on_wall(context, event) or f) if job.e["kind"] == "JIB_WALL" else f
+                try:
+                    caught = job.to(p[:2], self.radius(f), not event.ctrl)
+                except W.WorkshopError as e:
+                    caught, job.words = "none", str(e)
+                DR.DRAW["mezz"] = job.outlines
+                maker_window.say((job.words + " · " if job.words else "") + "Release to put the crane down · Ctrl: no "
+                                 "catching · Esc puts it back", job.grab, p[:2], T.SNAP_WORDS.get(caught, "") or "none",
+                                 _show(math.dist(job.grab, p[:2])))
+            return {"RUNNING_MODAL"}
+        else:
+            return {"RUNNING_MODAL"}
+        self._crane = None
+        DR.DRAW["mezz"] = []
+        maker_window.say(words + " · " + self.WORDS)
+        return {"RUNNING_MODAL"}
 
     def invoke(self, context, event):
         self._drag = None
+        self._crane = None                   # task 0626b: a jib or gantry crane held: [its Move, has it moved]
         self._hold = None                    # task 0630b: the whole building, taken hold of by a wall or room
         maker_window.say(self.WORDS)
         return self.start_tool(context)
@@ -490,6 +533,11 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
 
     def modal(self, context, event):
         scene = context.scene
+        if self._crane is not None:
+            if self.gone() or not maker_workshop.has_workshop(scene):
+                DR.DRAW["mezz"] = []
+                return self.end(context)
+            return self._crane_event(context, event)
         if self._hold is not None:
             if self.gone():
                 from . import maker_site_view as V
@@ -542,6 +590,12 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
                     self._drag = _Drag(scene, text.split(" ", 1)[1])
                 except W.WorkshopError:
                     self._drag = None
+            elif text.startswith("crane "):                          # task 0626b: one with a place of its own
+                from .ops_maker_crane_place import Move
+                try:
+                    self._crane = [Move(scene, text.split(" ", 1)[1].partition(".")[0], p), False]
+                except (W.WorkshopError, StopIteration):
+                    self._crane = None
             elif text.split(" ", 1)[0] in ("wall", "room", ""):     # task 0630b: the whole building
                 from . import maker_site_view as V
                 self._hold = V.hold_at(scene, event, self._area)

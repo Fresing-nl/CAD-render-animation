@@ -5,6 +5,40 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.697 – 28 Dec 2026 – Lift points and slings round a part in one set (0656a) · Trailers: couple, drive, steer, back in (0884c)
+
+### Lift points and slings round a part in one set (task 0656a)
+
+- **Lifting gear…**: one set may now have lift points on one side and slings round the part on the other, to one hook or
+  under one spreader beam or frame. Click a hole on the load and it becomes the next lift point; click anywhere else on a
+  part and the next sling goes round it there.
+- **Put on the load** draws both. A chain on a lift point is shortened in whole links so the load hangs level; its length
+  then stands in 8 Lifting plan > Rigging.
+- **A load that hangs off level is allowed and said** in amber, with the length that would level it: "The load hangs 6° off
+  level – a sling of 1.85 m on point 1 would level it" – in the window, in Rigging and on the lifting plan sheet.
+- **Hang on the hook** hangs and checks both kinds together: Rigging has a row for the slings round a part and one for the
+  lift points (each sling and shackle, side pull included). With three or more supports the "3 / 4 legs" choice counts for
+  both kinds.
+- **Hang on the hook** can now be pressed for a set that has only slings round a part (the button was grey).
+- After a model update both kinds are kept; a lift point whose part is gone is said in words.
+
+### Trailers: couple, drive, steer, back in (task 0884c)
+
+- **4 Motion > Drive along a path > Trailer**: click the truck, press **Couple a trailer…**, click the trailer. It comes behind the truck, its legs go up, its hoses go on, and it comes along on every path with every wheel turning.
+- **Fetch a trailer…**: the truck backs under a trailer that stands somewhere and takes it along. A path can also put its trailer down.
+- **Back it in…**: click the wall of a dock and the app works out how the truck has to steer. When it cannot be done from there, it says so.
+- **Its axles**: a trailer whose axles steer does it by itself. Hold them straight to see the difference, or steer the rear by hand: with points, or with **Q** and **E** while you drive it yourself.
+- **Show the room it needs**: a strip on the ground – blue under the wheels, orange under what hangs over, red where something stands in the way. It is a picture and no approval.
+- The app's own vehicles now count with their real shape when something else drives past them, stands on them or is dragged over the ground.
+
+## 0.2.696 – 28 Dec 2026 – Jib and gantry cranes in your workshop (task 0626b)
+
+- **Surroundings maker, Workshop, 6 Cranes:** beside **Add crane** is a list with four new kinds – a pillar jib, a wall jib, a gantry crane and a semi-gantry. Pick one, press Add crane and click where it goes; it is drawn under the mouse first.
+- **Drag them with Pick:** a pillar jib and a gantry over the floor, a wall jib along its wall or to another wall or column, a semi-gantry's floor rail in and out. Ctrl+Z takes it back.
+- **Yards too:** a gantry crane also stands in a yard or on open ground.
+- **What is in the way:** the line under the buttons looks at walls, columns, mezzanines, the roof, lamps, doors and the other cranes.
+- **Lift and move** works for every kind, and says when it would run into another crane as that one stands.
+
 ## 0.2.695 – 27 Dec 2026 – More camera moves: fly over, follow, focus pull, shake (task 0854e)
 
 - **6 Animation > + > Camera moves**, and the picture tiles of a Camera step, have three more:

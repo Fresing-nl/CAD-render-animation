@@ -2534,7 +2534,7 @@ def motion_exploded_views(ctx):
     import numpy as np
     from mathutils import Vector
 
-    from ...blender import cameras, render, xviews
+    from ...blender import cameras, pick, render, xviews
     scene = ctx.fresh(CRANE_A)
 
     def places():
@@ -2559,7 +2559,13 @@ def motion_exploded_views(ctx):
     bpy.ops.fresing.xv_explode()
     _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
     wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
-    xviews.clicked(scene, wheel)
+    old = pick.row_id()                      # the user's own level (the row Pick: Part · Sub · 1 …) may be another
+    try:
+        pick.set_row("L1", create=True)
+        pick.forget()
+        xviews.clicked(scene, wheel)
+    finally:
+        pick.set_row(old, create=True)
     st = xviews.state()
     _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
     at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
@@ -3142,6 +3148,50 @@ def motion_vehicle_drive(ctx):
     off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
     _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
     return note
+
+
+@line("motion.trailers", "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched", "0.2.697",
+      what="Two trucks take the same corner with the same pole trailer, one held straight, one that steers: the strip on the ground must be narrower "
+           "for the one that steers and red for the other, which meets a post. A semi-trailer is backed to a dock and must stand square before it. A "
+           "truck fetches a trailer that stands on its legs. King pins must stay on their plates, Stop puts everything back; rendered small "
+           "(processor, draft): judge the trailer before the dock and the hoses behind the cab", order=719)
+def motion_trailers(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, render, workspaces
+    from ...blender.tour_sets import trailers as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    notes = []
+    for key, make, check in (("corner", T.corner, T.check_corner), ("fetch", T.fetches, T.check_fetch), ("dock", T.dock, T.check_dock)):
+        bpy.ops.wm.read_homefile(use_empty=True)
+        workspaces.use_all(bpy.context.scene)
+        scene = bpy.context.scene
+        s = scene.fresing
+        T.yard(scene)
+        t0 = time.time()
+        a = make(scene)
+        ctx.metric(f"trailers, {key}: set up", time.time() - t0, "s")
+        bpy.context.view_layer.update()
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects if not o.hide_viewport}
+        t0 = time.time()
+        animation.bake(scene, a)
+        ctx.metric(f"trailers, {key}: Build", time.time() - t0, "s")
+        notes.append(check(scene))
+        if key == "dock":
+            scene.frame_set(int(scene.frame_end * 0.55))
+            x, y = T.DOCK_AT
+            side_camera(_Scene(scene), "PC check dock", (x + 34.0, y - 22.0, 12.0), (x + 17.0, y + 3.0, 1.5), 28.0)
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "trailers.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "trailers", "A semi-trailer backed to a dock (processor, draft)")
+        animation.clear_keys(scene)
+        bpy.context.view_layer.update()
+        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off ({key})")
+    return "; ".join(notes)
 
 
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",

@@ -1834,6 +1834,22 @@
    "code": "2684d0f9a3613e2b"
   },
   {
+   "id": "motion.trailers",
+   "title": "Trailers: a long one round a corner stiff and steered, one backed to a dock, one fetched",
+   "since": "0.2.697",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two trucks take the same corner with the same pole trailer, one held straight, one that steers: the strip on the ground must be narrower for the one that steers and red for the other, which meets a post. A semi-trailer is backed to a dock and must stand square before it. A truck fetches a trailer that stands on its legs. King pins must stay on their plates, Stop puts everything back; rendered small (processor, draft): judge the trailer before the dock and the hoses behind the cab",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_trailers",
+   "code": "330f0fca493e41fa"
+  },
+  {
    "id": "motion.vehicle_tyres",
    "title": "A truck on soft tyres: a flat under each tyre, motion blur while it drives",
    "since": "0.2.691",
@@ -2511,7 +2527,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_exploded_views",
-   "code": "1f691f15eafd5365"
+   "code": "088092b9b1de0b2f"
   },
   {
    "id": "anim.xview",
@@ -6174,6 +6190,22 @@
    "code": "052c595b7e5981a5"
   },
   {
+   "id": "maker.jibs",
+   "title": "Surroundings maker: jib and gantry cranes in the workshop",
+   "since": "0.2.696",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: a made-up hall round the test mill with a pillar jib, a wall jib, a gantry and a semi-gantry; each stands clear and has its Lift and move; the pillar jib is moved 1 m, the wall jib along its wall, the gantry's span changed – the same joints stay; rendered small from under the roof (processor, draft): judge four yellow cranes, an arm on a pillar beside the mill, an arm on the wall, a gantry on two floor rails, one with a leg on the back wall's side",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_jibs",
+   "code": "6a8c4c24369a304f"
+  },
+  {
    "id": "maker.terrain",
    "title": "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
    "since": "0.2.474",
@@ -8419,6 +8451,7 @@
   "maker_doors",
   "maker_generate",
   "maker_ground_edges",
+  "maker_jibs",
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
@@ -8483,6 +8516,7 @@
   "motion_track_stones",
   "motion_track_tension",
   "motion_tracks",
+  "motion_trailers",
   "motion_vehicle_drive",
   "motion_vehicle_presets",
   "motion_vehicle_ride",
@@ -8769,6 +8803,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
@@ -9033,6 +9068,7 @@
    "maker.kept",
    "maker.crane",
    "lifting.own_gear_use",
+   "maker.jibs",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
@@ -9402,6 +9438,7 @@
     "motion.vehicle_presets",
     "motion.vehicle_drive",
     "motion.vehicle_ride",
+    "motion.trailers",
     "motion.vehicle_tyres",
     "motion.track_drive",
     "motion.hose_clash",
@@ -9666,6 +9703,7 @@
     "maker.kept",
     "maker.crane",
     "lifting.own_gear_use",
+    "maker.jibs",
     "maker.terrain",
     "maker.presets",
     "maker.buildings",
@@ -9894,6 +9932,9 @@
     "tour.lay_touchdown",
     "tour.vehicle_drive_truck",
     "tour.lay_whole",
+    "tour.trailers_corner",
+    "tour.trailers_dock",
+    "tour.trailers_fetch",
     "tour.vessel_work",
     "tour.float_let_go",
     "tour.float_bumps",
@@ -9976,6 +10017,7 @@
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_crane",
+    "tour.maker_jibs",
     "tour.maker_doors",
     "tour.load_swings",
     "tour.doors_page",
@@ -10193,6 +10235,7 @@
    "motion.vehicle_presets",
    "motion.vehicle_drive",
    "motion.vehicle_ride",
+   "motion.trailers",
    "motion.vehicle_tyres",
    "motion.track_drive",
    "motion.hose_clash",
@@ -10457,6 +10500,7 @@
    "maker.kept",
    "maker.crane",
    "lifting.own_gear_use",
+   "maker.jibs",
    "maker.terrain",
    "maker.presets",
    "maker.buildings",
