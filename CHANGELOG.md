@@ -5,6 +5,343 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.705 – 28 Dec 2026 – Vehicles: choose from pictures, random, many at once (task 0836g)
+
+- **5 Scene & Render > Vehicles**: **Add vehicle…** opens a page with a picture of every design. Pick one, set its length, paint and what is on it – or
+  press **Random** – and click where it goes. It stands on the ground and leans with a slope; R turns it; beside a road it turns with the lane.
+- **Change…** makes a vehicle that stands there another one: its place, its direction and its lamps stay. **Another at random** does it in one click.
+  Small locks keep what must stay, for example the paint.
+- **What there is to choose:** six trucks (two long-haul, square and round, a town truck, a building-site truck, an electric one and an old one with a
+  bonnet), three vans (large, medium, electric) with their bodies, and twenty semi-trailers.
+- **The first time a cab or a van's body is used, the app makes its shape**: 10 – 60 seconds, once per PC. It does so beside your work; the bar at the
+  bottom shows how far it is and Esc stops it. After that it is there at once.
+- **Many at once…** fills a road, a queue at a gate, parking bays or the quay. **Shuffle** gives other vehicles on the same places; what you changed or
+  moved yourself stays, and each one can be changed or deleted by itself.
+- The plain vans and flat-beds of the real quay can be changed into these vehicles with one button. The app never does it by itself.
+
+## 0.2.704 – 28 Dec 2026 – Two cranes at sea on one load (task 0858f)
+
+- **Two cranes of one ship on one load:** the lift is made as on land. With **Vessel motion** on, the load rides with her and both hooks stay over it in every picture.
+- **Their winches work as one:** pick a mode under **Winch at sea** and the other crane on the same load gets it too, so two winches never pull against each other. Two modes that do not go together are refused in plain words.
+- **A ship's crane and a crane on a quay, or cranes of two ships:** one load can hang on both. The line under the shares, Check and the plan sheet say how far the two hooks move against each other, up and down and sideways. It is red when no winch holds against the other side, and never green.
+- **Check** and the plan sheets show for each crane how the ship's lean changes its share and how much heavier it gets for a moment.
+- A vessel that sails while a crane that does not go along holds the same load is refused in plain words.
+
+## 0.2.703 – 28 Dec 2026 – Small workshop cranes for a garage or a low room (0831b) · Heavy transporters that work (with 0889a) (0889c)
+
+### Small workshop cranes for a garage or a low room (task 0831b)
+
+- **Fresing > Surroundings maker…, Workshop, 6 Cranes**: **Add crane** now also works in a small or low room. Where no overhead crane
+  fits, a **light crane** hangs under the roof: two thin tracks, a slim bridge and a small chain hoist. Without a roof it stands on its own
+  frame. **Overhead crane** on the Simple page does the same.
+- The list beside **Add crane** has five new kinds, for any room: light crane, light crane on its own frame, single track, single track on
+  posts, and a gantry on castors that you push over the floor.
+- A crane under the roof follows the room when you make it larger or smaller. **Hoist** is a motor or a hand chain.
+- A line says when the hook stays under 1.5 m and what helps. Under a hung crane it always says: "Hangs from the roof. The app does
+  not check whether the roof can carry it."
+- **Lift and move** works for every kind. Cranes you made before stay as they are.
+- **Review**: a workshop crane is only said to run into something where your film uses it, not on the unused rest of its track.
+
+### Heavy transporters that work (with 0889a) (task 0889c)
+
+- **4 Motion > Heavy transporters** (new): put a modular transporter down, tell it what to carry, and press a ready way: **Drive under, lift, drive away** · **Corner left / right** · **Set down and drive out** · **Onto the ship**. Each adds ordinary steps you can change.
+- Every wheel pair steers to its own angle and rolls without sliding. **How it goes** in Drive along a path: all lines steer, rear lines straight, crab, sideways, round a point, and turning on the spot.
+- New step **Bed** in 6 Animation: up, down, leaning, taking and leaving the load. Over a ramp or rough ground every arm finds its height and the load stays level; when a line runs out of stroke, the app says which one and where.
+- Onto a barge over a ramp: the barge goes down a little as the lines come on, or stays level. Two transporters can carry one long load round a corner.
+
+## 0.2.702 – 28 Dec 2026 – Loads swing on the lifting plan's cranes too (task 0803b)
+
+- **8 Lifting plan > Equipment** has a row **Load swings** for every crane: None, Calm (at most 3°) or Lively (at most 8°). When the crane starts, stops or slews in a film, the hook, the slings and the load swing on a little and come to rest.
+- A crane you place or set up from now on starts at Calm. The cranes in your projects stay as they are (None).
+- The plan's numbers do not change: crane use, clearances and the height above the ground are always for a load that hangs still, also while the film shows it swinging. The panel and the plan sheet say so when a crane's load swings.
+- A load on two or three cranes hangs straight; the Multi-crane lift window says so. So does a load on a loader crane's fixed hook, which has no rope.
+
+## 0.2.701 – 28 Dec 2026 – Your own parts, and parts out as STEP (task 0859i)
+
+- **2 Structure > Parts library > Keep this part…**: keep a part of the library with your size, looks and name, for yourself, your department or your company. It stands in **Add a part…** under **My own**, with its picture, in every project.
+- A kept part and the parts in your projects never change by themselves. When the app draws a kind better, **Take the new shape** now says first what gets another size.
+- **Save as STEP…**: one part or all selected library parts as true solids in mm, with names and colours, for Inventor or Fusion. At the zero point, or where they stand. It is written beside the app; Esc stops it.
+- **Pipe lines, handrails, fences and cable trays** take up to 40 points: click on, Enter ends it, Backspace takes the last point back.
+- A pipe line with several bends came out damaged in a STEP file: corrected. Names with accents (ä, ø) come out right.
+
+## 0.2.700 – 28 Dec 2026 – Padeye and sling round a part: the card (task 0656b)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a new card **Padeye + sling round a part** – a chain with a shackle for a padeye and a web sling for the plain end, on one hook. Click the padeye's hole, then the pipe.
+- **User guide** and **test tour**: how a lift point and a sling round a part hang together, to one hook or under a spreader beam, with a picture.
+
+## 0.2.699 – 28 Dec 2026 – A helicopter's swashplate from five clicks (task 0857g)
+
+- **4 Motion > Swashplates**, new: click the housing, the mast, both rings and one blade. The app finds the ball, the cylinders, the pitch
+  links, the scissor links and the other blades; a line without a tick was not certain and says why.
+- Four sliders: **All blades**, **Tilt back / forward**, **Tilt left / right** and **Rotor**. A slider stops at the last place every link and
+  cylinder reaches, and names the one that ran out. They work in steps, poses and Build like every joint.
+- Two to eight blades, with three cylinders under the rings or none. A blade that flaps or bends, and two rotors on one mast, cannot be done.
+- **Model update**: equal parts that are turned round one middle (blades, links) keep their own place. They could be swapped before, even with
+  an unchanged file.
+
+## 0.2.698 – 28 Dec 2026 – The live ground looks real (0861c) · Into the sea (0874)
+
+### The live ground looks real (task 0861c)
+
+- Dry sand, wet sand, clay, gravel and mud in **4 Motion > Live ground** now each have their own colour, grain and broken edge.
+  Dug soil runs on into your terrain or seabed without a line.
+- Crumbs and lumps lie on the heaps near the camera. Tracks and tyres leave their print.
+- **Ground water**: below its height the soil is wet and dark, and wet soil lies on the heap.
+- **Dust** blows away with the wind behind a digging part. Under water it is a cloud that drifts with the current; you say how far
+  one can see in it. Both can be put on 0.
+- On the **Detailed ocean floor** its patches, ripples, pebbles, shells and stones run on over the live ground. What is dug away is gone,
+  and other shells and pebbles come up with the soil and lie on the heaps.
+- Crumbs, ground water, dust and cloud are in the new box **How it looks**.
+
+### Into the sea (task 0874)
+
+- A machine can drive from the beach into the sea and work there: its tracks follow the ground under water, and the sea – with its waves – moves and foams round legs and tracks (**Moves the water** now works in the sea on a beach too).
+- **Live ground** goes on through the water line: the water stands in the trench a tool digs on the sea bed.
+- What came under water gets dark and shines and dries slowly afterwards; the tracks can carry sand.
+- 4 Motion > **Drive along a path** > **In the sea**, new: how deep the water gets, how much room is left under the deck, and where a wave first touches it. From the shapes only: no stability or strength calculation.
+- **Cut the sea open here** takes the water away round the machine, so tracks, tool and trench show.
+- Picking another ocean type keeps the beach's own sea bed (it dropped to the open sea's depth before).
+
+## 0.2.697 – 28 Dec 2026 – Lift points and slings round a part in one set (0656a) · Trailers: couple, drive, steer, back in (0884c)
+
+### Lift points and slings round a part in one set (task 0656a)
+
+- **Lifting gear…**: one set may now have lift points on one side and slings round the part on the other, to one hook or
+  under one spreader beam or frame. Click a hole on the load and it becomes the next lift point; click anywhere else on a
+  part and the next sling goes round it there.
+- **Put on the load** draws both. A chain on a lift point is shortened in whole links so the load hangs level; its length
+  then stands in 8 Lifting plan > Rigging.
+- **A load that hangs off level is allowed and said** in amber, with the length that would level it: "The load hangs 6° off
+  level – a sling of 1.85 m on point 1 would level it" – in the window, in Rigging and on the lifting plan sheet.
+- **Hang on the hook** hangs and checks both kinds together: Rigging has a row for the slings round a part and one for the
+  lift points (each sling and shackle, side pull included). With three or more supports the "3 / 4 legs" choice counts for
+  both kinds.
+- **Hang on the hook** can now be pressed for a set that has only slings round a part (the button was grey).
+- After a model update both kinds are kept; a lift point whose part is gone is said in words.
+
+### Trailers: couple, drive, steer, back in (task 0884c)
+
+- **4 Motion > Drive along a path > Trailer**: click the truck, press **Couple a trailer…**, click the trailer. It comes behind the truck, its legs go up, its hoses go on, and it comes along on every path with every wheel turning.
+- **Fetch a trailer…**: the truck backs under a trailer that stands somewhere and takes it along. A path can also put its trailer down.
+- **Back it in…**: click the wall of a dock and the app works out how the truck has to steer. When it cannot be done from there, it says so.
+- **Its axles**: a trailer whose axles steer does it by itself. Hold them straight to see the difference, or steer the rear by hand: with points, or with **Q** and **E** while you drive it yourself.
+- **Show the room it needs**: a strip on the ground – blue under the wheels, orange under what hangs over, red where something stands in the way. It is a picture and no approval.
+- The app's own vehicles now count with their real shape when something else drives past them, stands on them or is dragged over the ground.
+
+## 0.2.696 – 28 Dec 2026 – Jib and gantry cranes in your workshop (task 0626b)
+
+- **Surroundings maker, Workshop, 6 Cranes:** beside **Add crane** is a list with four new kinds – a pillar jib, a wall jib, a gantry crane and a semi-gantry. Pick one, press Add crane and click where it goes; it is drawn under the mouse first.
+- **Drag them with Pick:** a pillar jib and a gantry over the floor, a wall jib along its wall or to another wall or column, a semi-gantry's floor rail in and out. Ctrl+Z takes it back.
+- **Yards too:** a gantry crane also stands in a yard or on open ground.
+- **What is in the way:** the line under the buttons looks at walls, columns, mezzanines, the roof, lamps, doors and the other cranes.
+- **Lift and move** works for every kind, and says when it would run into another crane as that one stands.
+
+## 0.2.695 – 27 Dec 2026 – More camera moves: fly over, follow, focus pull, shake (task 0854e)
+
+- **6 Animation > + > Camera moves**, and the picture tiles of a Camera step, have three more:
+  **Fly-over** flies over the whole machine from one end to the other, never through it; **Follow** goes along with a part or
+  a vehicle that moves, a little late, and catches up softly; **Focus pull** is sharp on a near part first and then on one
+  further away – you pick both parts and when it changes.
+- **Right-click a part > Follow this** puts a Follow in at the playhead.
+- **Shake** on every camera step: Hand-held, Walking, Vehicle or On deck, with sliders for **Strength** and
+  **Shake speed**. A Loop still starts again without
+  a jump.
+- **Sliders on the ready-made moves**: Speed, Height, Distance, Lag and the others can be dragged to any value; the ready choices
+  (Close, Normal, Roomy …) are under the small arrow at the end of the row. The camera follows while you drag.
+- **Move to** with **In an arc** keeps all of the machine in the picture on the way; from the front to the top it grew out of it.
+
+## 0.2.694 – 27 Dec 2026 – A crane's winch at sea (0858d) · Look into the ground (0869b) · Tracks that give with the ground (0922a)
+
+### A crane's winch at sea (task 0858d)
+
+- **8 Lifting plan > Equipment > Winch at sea** (a crane that stands on a vessel): **Off**, **Passive**, **Active** or **Tension**. The winch pays rope out and in against the ship's motion, so the hook holds still – in the view and in the film, with the winch's own limits.
+- **Holds still against:** the seabed, another vessel in the scene, or a part you select (a quay, a platform).
+- One line says how far the hook still moves and how often the winch is at its limit. A mode that needs a number you did not enter is grey and names it.
+- **The crane's own winch drum turns** with the rope paid out – also when an A-frame tilts.
+- **Winch and leads** has the passive unit's stroke, its own period and its load range.
+- Off is the start, also for cranes you already placed: their films stay as they are.
+
+### Look into the ground (task 0869b)
+
+- **4 Motion > Look into the ground**, new: the earth is cut open beside your machine. You see the layers, the slot, and the
+  chain, guide and cables in it, whole.
+- The opening goes along with the machine, or lies along a line you type. In a film it slides open and shut: 6 Animation > Add
+  step > **Cut the ground**.
+- Six ready-made grounds as pictures: beach, sand on clay, clay coast, peat on sand, gravel and rock, seabed. Change every layer
+  after that: name, soil, thickness, order, colour. The borders run straight, slightly wavy or uneven.
+- A scale in metres, the layers with their names, the groundwater, and a line down to the cable. Its number follows while the cable
+  goes deeper.
+- Four styles for these marks as pictures: technical drawing, clean, bold for film, my brand kit. Change text size, colours, line
+  thickness, the plate behind the text and which marks are shown. **Save my style** keeps yours for the next project.
+- It works on a terrain, on a beach and under the sea, with or without live ground. Water and ground are cut along one plane.
+- It shows how it works. It is no calculation of depth, forces or stability.
+
+### Tracks that give with the ground (task 0922a)
+
+- **4 Motion > Machines on track sets**: the shoes of a track now lie over what is under them. A stone, a plank or a kerb lifts the shoes between two rollers until the chain is tight, then it lifts the machine. The chain keeps its length: the upper run hangs in a bow and gets tight or loose with it. Nothing to switch on – Build & play does it.
+- **A machine without pivots** (two tracks fast in the frame, as on an excavator): new choice **No pivots** in the Set-up window, picked by itself when the model has no pins. It climbs a stone, balances and tips over slowly on the other side.
+- Tracks the app made itself (Make a track) work on track sets too.
+- **On the live ground** ticked tracks press in a little – how much depends on the soil – and leave their print. The machine rides on the ground as it was before anything was dug, so its own bucket never lifts it.
+- Small stones and sharp edges are seen better: the ground is read every 3 cm where something lies on it.
+- On even ground everything is as before, also the time a Build takes.
+
+## 0.2.693 – 26 Dec 2026 – Test drive with one click (task 0916a)
+
+- **4 Motion > Drive along a path > Test drive…** (also in **Fresing > Settings…**, tab **Controllers**): click a vehicle and a ground,
+  press **Start driving**, and you sit at the wheel. A test car, a truck, the AT-40 crane, a machine on tracks or a tool trolley; with
+  the arrow keys or a game controller.
+- **Drive ground**, 200 × 200 m: a figure of eight, a parking bay between cones, a gravel road over a hill, a plank deck, a wavy field
+  and a side slope. **Flat yard** for a slow PC.
+- At the wheel: **H** = back to the start, **V** = another vehicle.
+- It is a new project of its own; your open project is asked about first. **Enter** keeps a drive for your animation, as always.
+
+## 0.2.692 – 26 Dec 2026 – Lifting at sea: the ship's motion counts, and what is left out is said (0833d) · More rows on the time line (0856f)
+
+### Lifting at sea: the ship's motion counts, and what is left out is said (task 0833d)
+
+- **8 Lifting plan > Lift path & checks**: with vessel motion on, **Check along the path** takes the ship's motion into the
+  **Clearance**: the smallest gap to a quay, a platform or another ship over the whole film, with its frame. Before, it
+  measured at the one frame you were looking at and could say amber where the film turned red.
+- A short film is not enough waves: the closest poses are also held over 2 minutes of the same waves, and the row says when
+  that comes closer.
+- The result is no longer "out of date" only because you show another frame of a ship that moves.
+- The panel, the plan sheet and the gear list say in one line that the ship's motion is **not** in the loads (crane use,
+  line pull, slings and gear) and that an offshore lift needs its own calculation by a competent person.
+- A plan checked at sea with an older version asks for the check once more.
+
+### More rows on the time line (task 0856f)
+
+- **More rows** in the time line's header: one click makes it high enough for a row per track, with labels, cards and music, at
+  most half the window. **Fewer rows** puts back the height it had. Also at 125, 150 and 200 % text size.
+- Your choice is kept for every project. A height you drag yourself stays as it is.
+- A time line that was folded opens; one that was closed comes back with **6 Animation > More rows on the time line**.
+- When a row you drag from **Add to the animation** has no room on the time line, the words name the button.
+
+## 0.2.691 – 26 Dec 2026 – The plan counts a shackle that is pulled sideways (0833b) · Tyres that squash, motion blur for a drive (0847e) · Two real truck cabs (0883b) · Two more truck cabs, and parts to change on them (0883c) · Two more truck cabs, with parts to choose (0883d) · Closed truck bodies (0883g) · Truck bodies: open and tipping (0883h) · Cranes on the truck (0883j) · Paint for trucks, bodies, trailers and vans (0883k) · Random trucks that make sense (0883l) · Trailers put together from parts: the frame (0884a) · The large van, drawn again (0887b) · The medium and the electric van, drawn again (0887c) · Buses and coaches put together from parts: the frame (0888a) · The new vehicles in one update (with 0887a, 0891a, 0891h, 0903a, 0905a, 0905e, 0908a) (0915) · Wheels move while you drive (0916b) · Learning hub: less text above Go and Next (0917)
+
+### The plan counts a shackle that is pulled sideways (task 0833b)
+
+- **8 Lifting plan**: a shackle whose leg pulls it out of its bow's plane carries less, and the plan's shackle row (C4) now
+  counts that: "Shackle A, pulled 38° sideways: carries 70 % of its WLL". Up to 5° it keeps 100 %, up to 45° 70 %, up to
+  90° 50 %, or what the shackle's own library file says. Until now only the Lifting gear window counted it.
+- Straight shackles keep their numbers. A load that hangs from lifting eyes shows "out of date" once: press **Hang on the
+  hook** again.
+- When the app picks the shackles for you, it picks them big enough for the sideways pull.
+- While a load hangs, the **Lifting gear** window counts the same sideways pull, so it is never milder than the plan.
+
+### Tyres that squash, motion blur for a drive (task 0847e)
+
+- **4 Motion > Vehicles on their wheels > Tyres**: Round, Hard, Normal or Soft. On a drive every tyre then stands on a flat and its walls bulge beside
+  the ground, by the weight on that wheel at that moment: the front tyres get flatter when the vehicle brakes. Twin tyres do not touch each other, tyres
+  made of several parts work too, and the vehicle rides harder or softer with them. Round is as before, and what every vehicle starts with.
+- Wheels that run in a track stay round. The clash check knows the tyre stands on the ground and does not hit it. The 3D page shows the tyres round.
+- **6 Animation > Drive step > Motion blur for this drive** (off): turning rims no longer seem to stand still or turn backwards in a film. The film and
+  Render image show it, only while that thing drives; the text beside the tick says from which speed it helps.
+
+### Two real truck cabs (task 0883b)
+
+- **Trucks**: two cabs drawn after real ones, in three sizes each: a long-distance cab with a round nose, and a building-site cab. Doors, hatch, grille, lamps and steps are pieces of their own, and the cab stands on its springs.
+- **Trucks**: both cabs keep their shape from far away: a better one for traffic up to about 70 m, and a very light one for further off.
+- There is no button yet: the page to put a truck together comes with a later update.
+
+### Two more truck cabs, and parts to change on them (task 0883c)
+
+- **Trucks**: a long-distance cab with a square front, as they were built 10 to 20 years ago, in three sizes, and a low cab for town and region in four sizes, one of them a crew cab with four doors that open.
+- **Trucks**: other bumpers, headlamps, grilles, mirrors and sun visors that fit both cabs: a painted bumper with a dark lip, one in two colours, one of steel in three pieces, round lamps or square blocks, upright bars, slim bars or honeycomb, and more.
+- There is no button yet: the page to put a truck together comes with a later update.
+
+### Two more truck cabs, with parts to choose (task 0883d)
+
+- **Trucks**: an electric cab with a closed face (day, sleeper, high roof, low entry), and an old one with a bonnet (day, sleeper, short or long bonnet). Drawn after real ones; doors, bonnet and front hatch open.
+- **Trucks**: on both you can change the bumper, headlamps, grille, sun visor and mirrors for another kind, and on the electric one also the lower grille and the edges of the wheel arches.
+- There is no button yet: the page to put a truck together comes with a later update.
+
+### Closed truck bodies (task 0883g)
+
+- **Trucks**: six closed bodies in their real sizes: box (smooth, posts, ribbed), refrigerated with its cooling unit over the cab or under the floor, curtain side, furniture box also over the cab, beverage body, livestock body with one to three decks.
+- Their doors, curtains, side walls, shutters and ramps open, with pallets, crates, furniture or straw inside, or empty.
+- Tail lifts: one that closes against the doors, one that folds away under the floor; put away, level with the floor or on the ground.
+- There is no button yet: the page to choose trucks comes with a later update.
+
+### Truck bodies: open and tipping (task 0883h)
+
+- Eleven open and tipping bodies for the trucks you put together: flat bed, drop sides with stakes, tipper to the rear (square, half round, insulated), three-way tipper, hook lift, skip loader, 20 ft container carrier, swap body on its legs, timber, beaver tail with ramps, steel and pipes.
+- Sides fold down, tippers tip, ramps, container doors and legs go up and down, a container or skip is set down on the road.
+- Length and height go in real steps: a longer body gets more posts, nothing is stretched. Loads to choose: sand, gravel, asphalt, rubble, pallets, cable drums, logs, pipes, steel.
+- There is no button yet: the page to choose a truck comes with a later update.
+
+### Cranes on the truck (task 0883j)
+
+- Trucks put together from parts can carry a real loader crane now: five sizes, behind the cab, in the middle or at the rear, on a flat bed, a tipper or a tractor.
+- It stands folded for the road, lies over the bed or works: say how far, how high and to which side the hook must be, and it finds its own booms, legs and cylinders. 2 to 8 extensions, a jib, remote control, levers or a high seat; hook, rope winch, grab, clamshell or pallet fork.
+- On the road the hook lies on a peg along the boom, clear of everything.
+- The size of the crane decides the room behind the cab, the weight, the height and how many axles the truck needs.
+- "Make it a working crane" puts the app's own crane truck in its place, with joints, a load chart and checks. The first crane is only for the picture. Its button comes with the vehicle page.
+
+### Paint for trucks, bodies, trailers and vans (task 0883k)
+
+- **Vehicles** (no buttons yet): 21 paint schemes that run on from the cab over the body and the trailer – stripes, swoosh, diagonal, fading, large lettering, old style, contractor, municipal, rescue, utility, heavy haulage, rental, and your own company with its logo on side, cab and rear.
+- Cab, lower cab, frame, wheels, body, its edges, tarpaulin and crane each in their own colour; gloss, metallic, pearl, matt, primer or bare metal; washed, dusty, muddy, salted or faded and rusty.
+- Invented company names, telephone and fleet numbers are placed where they fit and can be read; box bodies and closed trailers wear reflecting contour tape by the rules.
+
+### Random trucks that make sense (task 0883l)
+
+- A random truck now starts from what it is for: curtain side across Europe, parcels, builder's merchant with a crane, sand and gravel, timber, farm animals and more – 24 uses, at eight kinds of places (motorway, town, port road, building site …).
+- Cab, axles, body or trailer, lengths, colours, lamps and dirt go together. Anything can be held, the rest follows; the same number gives the same truck again, also in a later version.
+- A row of trucks has no two alike within ten, or is a fleet of one owner.
+- There is no button yet: it comes with the page to choose trucks.
+
+### Trailers put together from parts: the frame (task 0884a)
+
+- A trailer is now put together from parts, as the trucks are: coupling, front or neck, frame, axles, tyres, legs, bed or body, load, lamps, and what hangs under it, on its sides, at its front and at its rear.
+- What belongs together stays together. Length and load give the number of axles; the legs and the neck leave room for the truck's rear end in a bend; a long trailer needs axles that steer. What does not fit is refused with a sentence that says why, and what had to change along is said too.
+- The twenty semi-trailers are now starting points: same sizes as before, and every one can be made longer, lower or wider, or get another body. New beside them: trailers with a drawbar, a small one behind a car, a dolly, and a link trailer for long combinations up to 25.25 m.
+- A trailer with sixteen axles is hardly heavier for the PC than one with eight: wheels, axles and posts are one shape, repeated.
+- There is no button yet: the page to choose them, more bodies and the driving come with later updates.
+
+### The large van, drawn again (task 0887b)
+
+- The large van is a new model after a large van of today: real windscreen, side windows and pillars, folded and pressed sides, lamps you can look into, a handle you could take hold of, a lit number plate.
+- Six sizes: 5.99, 6.84 and 7.39 m long, with a low, a high or an extra-high roof.
+- Every build has it: closed, crew, half glazed, glazed, chassis, crew chassis and platform.
+- In Traffic it keeps its folds, wheel arches and round wheels.
+
+### The medium and the electric van, drawn again (task 0887c)
+
+- The medium van and the electric van are new models after vans of today: real windscreen, side windows and pillars, pressed sides, lamps you can look into, handles you could take hold of.
+- The medium van: 4.90 and 5.30 m long, with a low, a raised or a high roof, as closed van, crew van, with windows, chassis and platform.
+- The electric van: 4.71 and 4.96 m long, a closed face, the wheels far out, also in two colours.
+- Both let you change the nose: two more bumpers, two more pairs of headlamps and two more grilles each, beside mirrors, handles and steps.
+
+### Buses and coaches put together from parts: the frame (task 0888a)
+
+- A bus is now put together from parts: length, floor, front, rear, windows, doors, drive, seats, and what stands on its roof and hangs at its rear.
+- Eight types with their lengths as sold: city, regional, coach, articulated, double-deck city and coach, and two older ones. A longer bus has more windows and more rows of seats, not wider ones.
+- What does not fit is not offered, and a sentence says why: a wheel in the way of a door, too little roof, too long, too high, too heavy.
+- An articulated bus is two halves with a joint between them, ready to be driven like a truck with its trailer.
+- There is no button yet, and the shapes are still plain: the real buses and the page to choose them come with later updates.
+
+### The new vehicles in one update (with 0887a, 0891a, 0891h, 0903a, 0905a, 0905e, 0908a) (task 0915)
+
+- Truck cabs, chassis, bodies, cranes, trailers, vans, a bus, excavators, forklifts, their tools and loads, and trains are now in one version of the app and use the same looks: sand is the same sand in a tipper and in a bucket.
+- There is no button for most of them yet: the page to add vehicles comes with a later update.
+
+### Wheels move while you drive (task 0916b)
+
+- **4 Motion > Drive along a path > Drive it yourself…**: a vehicle on its wheels now moves as in the film while you drive it. Every wheel rolls and follows the
+  ground, the front wheels and the steering wheel turn, the body leans in bends and dips when you brake.
+- A crane with crab steering turns all its axles while you drive. A machine on track sets runs its tracks.
+- Steer while it stands: the wheels turn over, and the film shows it as you did it.
+- The film shows what you saw: every wheel within 5 mm and 1° on roads, slopes and decks.
+- **Drive along a path**: a long machine stays on a hill it drives up. Before, the film could leave a long climb and go on level through it.
+- A machine that drives off ground lying below the studio floor no longer flies up.
+- Esc, or 5 seconds back with Backspace: the wheels go back too.
+
+### Learning hub: less text above Go and Next (task 0917)
+
+- **Learning hub stops**: the long list "New or changed since …" is gone, so Go and Next stay in sight after a big update. The stops in the list still say "– New" or "– Changed".
+- When only some sample projects are made, one short line says how many stops' projects are missing, with **Make the whole Learning hub** under it.
+
 ## 0.2.690 – 26 Dec 2026 – Milling plays smoother beside a big model (task 0861f)
 
 - **4 Motion > CNC machine**: with a big model in the same project, a milled block whose cut does not change from one

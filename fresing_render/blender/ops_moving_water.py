@@ -42,6 +42,8 @@ def _look(scene) -> None:
     MW.runtime(scene).paused = False
     MW.plan(scene)
     MW.sweep(scene)
+    from . import surroundings                          # task 0874: no hull foam round what makes its own in the sea
+    surroundings.outline_again(scene)
     MW.wake(scene)
 
 

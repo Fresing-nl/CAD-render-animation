@@ -14,6 +14,9 @@ the rope, the slower it swings, and it dies out by itself. There are three choic
 
 - **An overhead crane of the Surroundings maker** (also a jib crane or a gantry): **More**, step 6 Cranes, the row under
   the walkway. A new crane starts at **Calm**; a crane that was in your project before stays at **None** until you change it.
+- **A crane of 8 Lifting plan** (from the library, or your own from *Set up a crane…*): **Equipment**, the row under the
+  hoist rope. A new crane starts at **Calm** too, a crane that was in your project before stays at **None**. See [The load
+  swings in the film](#lifting-load-swings).
 - **Any hoist joint of your own:** in 4 Motion > Joints pick the joint and unfold **Set-up: what moves, axis, type**. The
   row is there for a slide joint that runs straight up and down. It starts at **None**. **Hangs from** is how far above the
   joint's start the rope comes off its sheave – the point the load swings about. Leave it at 0 when the joint starts
@@ -26,4 +29,4 @@ The sliders, the lead motions and the poses always show the load hanging straigh
 the [web 3D model](#web3d). The web model's **Film** swings as the video does. The clash check looks at the swinging hook too: a load that
 swings into the machine is a clash.
 
-A few things it does not do: a load on two hooks hangs straight, wind does not push it, and it does not turn on its rope.
+A few things it does not do: a load on two cranes hangs straight, wind does not push it, and it does not turn on its rope.

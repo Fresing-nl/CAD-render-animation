@@ -73,8 +73,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.689",
-   "fp": "42c30916f8060370"
+   "changed": "0.2.695",
+   "fp": "683d710701ed7d09"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -181,6 +181,11 @@
    "changed": "0.2.368",
    "fp": "1dda5aa018f21c3d"
   },
+  "ground_cut": {
+   "added": "0.2.694",
+   "changed": "",
+   "fp": "a2ea6cde79321bf8"
+  },
   "ground_drag": {
    "added": "0.2.629",
    "changed": "0.2.685",
@@ -245,6 +250,16 @@
    "added": "0.2.159",
    "changed": "0.2.656",
    "fp": "f43adf7277f3dfb2"
+  },
+  "lifting_mixed": {
+   "added": "0.2.700",
+   "changed": "",
+   "fp": "cfa16eb1ff19531d"
+  },
+  "lifting_mixed_beam": {
+   "added": "0.2.700",
+   "changed": "",
+   "fp": "4ded28c84639b9c1"
   },
   "lifting_two_hooks": {
    "added": "0.2.663",
@@ -361,6 +376,11 @@
    "changed": "0.2.656",
    "fp": "d04b61daac1af47f"
   },
+  "multi_sea": {
+   "added": "0.2.704",
+   "changed": "",
+   "fp": "1b875d867f516506"
+  },
   "multi_window": {
    "added": "0.2.591",
    "changed": "0.2.649",
@@ -393,8 +413,8 @@
   },
   "parts": {
    "added": "0.2.669",
-   "changed": "0.2.685",
-   "fp": "ed3fd4c6bd2d393c"
+   "changed": "0.2.701",
+   "fp": "ed8b515ee3445b02"
   },
   "paste_across": {
    "added": "0.2.391",
@@ -451,6 +471,11 @@
    "changed": "0.2.685",
    "fp": "2003beaec09d9524"
   },
+  "road_vehicles": {
+   "added": "0.2.705",
+   "changed": "",
+   "fp": "8cbabb5c438ffcc3"
+  },
   "rotary4": {
    "added": "0.2.52",
    "changed": "0.2.361",
@@ -493,8 +518,8 @@
   },
   "ship_own_cranes": {
    "added": "0.2.685",
-   "changed": "",
-   "fp": "54a4b107e9f8ac1e"
+   "changed": "0.2.701",
+   "fp": "411740802765e0be"
   },
   "shots": {
    "added": "0.2.615",
@@ -511,6 +536,11 @@
    "changed": "",
    "fp": "987230119fbfc1a3"
   },
+  "soil_look": {
+   "added": "0.2.698",
+   "changed": "",
+   "fp": "6d721b80fd68d2b8"
+  },
   "spool": {
    "added": "0.2.85",
    "changed": "0.2.652",
@@ -521,6 +551,11 @@
    "changed": "0.2.685",
    "fp": "e06638e24fb12a71"
   },
+  "swashplate": {
+   "added": "0.2.699",
+   "changed": "",
+   "fp": "56c3b58664627646"
+  },
   "swivel": {
    "added": "0.2.138",
    "changed": "0.2.199",
@@ -530,6 +565,11 @@
    "added": "0.2.603",
    "changed": "",
    "fp": "8fd7abfdf1b82c56"
+  },
+  "test_drive": {
+   "added": "0.2.693",
+   "changed": "",
+   "fp": "a4c737c567977ce7"
   },
   "toolpath": {
    "added": "0.2.55",
@@ -551,6 +591,21 @@
    "changed": "",
    "fp": "b0698848376a5974"
   },
+  "trackstones": {
+   "added": "0.2.694",
+   "changed": "",
+   "fp": "20fa3127be5fb5ac"
+  },
+  "trailers": {
+   "added": "0.2.697",
+   "changed": "",
+   "fp": "79990233b3c1631c"
+  },
+  "transporters": {
+   "added": "0.2.703",
+   "changed": "",
+   "fp": "973c9732b969361f"
+  },
   "under_water": {
    "added": "0.2.665",
    "changed": "",
@@ -563,8 +618,8 @@
   },
   "vehicle_drive": {
    "added": "0.2.682",
-   "changed": "",
-   "fp": "646afe01554372c7"
+   "changed": "0.2.697",
+   "fp": "dd4383e0f302c6eb"
   },
   "vehicle_presets": {
    "added": "0.2.682",
@@ -573,8 +628,13 @@
   },
   "vehicle_ride": {
    "added": "0.2.664",
-   "changed": "0.2.682",
-   "fp": "5cd24cbe6c26cb69"
+   "changed": "0.2.691",
+   "fp": "c036ceeb4ca71181"
+  },
+  "vehicle_tyres": {
+   "added": "0.2.691",
+   "changed": "",
+   "fp": "e13f60f45523e101"
   },
   "vehicles": {
    "added": "0.2.649",
@@ -590,6 +650,11 @@
    "added": "0.2.127",
    "changed": "0.2.682",
    "fp": "94e31f5afa701982"
+  },
+  "wading": {
+   "added": "0.2.698",
+   "changed": "",
+   "fp": "43ece4b625c20aa5"
   },
   "water": {
    "added": "0.2.619",
@@ -621,10 +686,25 @@
    "changed": "0.2.604",
    "fp": "b96f92f24fb602a1"
   },
+  "winch_sea": {
+   "added": "0.2.694",
+   "changed": "",
+   "fp": "2af6dd4e7485d9dd"
+  },
   "workshop_crane": {
    "added": "0.2.465",
    "changed": "0.2.686",
    "fp": "59b9a2172480b744"
+  },
+  "workshop_garage": {
+   "added": "0.2.703",
+   "changed": "",
+   "fp": "f17a597383d3926e"
+  },
+  "workshop_jibs": {
+   "added": "0.2.696",
+   "changed": "",
+   "fp": "d91e380e3c4ba4a7"
   }
  }
 }

@@ -115,4 +115,4 @@ def size(sp) -> Size:
     return Size(REAR, x, W, 10.81 if sp["boom"] == "up" else 2.68)
 
 
-DESIGN = Design("telehandler_site", "Building site, 4 t / 17 m, two stabilisers", "telehandler", size, make, weight=3.0, colour="RAL 1007", waist=lambda sp: 1.0)
+DESIGN = Design("telehandler_site", "Building site, 4 t / 17 m, two stabilisers", "telehandler", size, make, offered=False, weight=3.0, colour="RAL 1007", waist=lambda sp: 1.0)

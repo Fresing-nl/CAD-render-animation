@@ -45,7 +45,14 @@ def _spool_mod():
 
 def _on(ob) -> bool:
     """A modifier of the object changes what is drawn (shown in renders)."""
-    return any(m.show_render for m in ob.modifiers)
+    from . import vehicle_tyres                 # task 0847e: a tyre goes along round, as the part it is
+    return any(m.show_render and not vehicle_tyres.ours(m) for m in ob.modifiers)
+
+
+def shaped(ob) -> bool:
+    """It has a modifier the page has to look at (a squashed tyre goes along as it was drawn)."""
+    from . import vehicle_tyres
+    return any(not vehicle_tyres.ours(m) for m in ob.modifiers)
 
 
 def spool_objects(scene) -> list:
@@ -144,7 +151,7 @@ def is_drawn(ob) -> bool:
         from . import web3d_doors              # task 0736: an overhead crane's hoist rope
         if web3d_doors.is_rope(ob):
             return True
-    if ob.type == "MESH" and not len(ob.modifiers):
+    if ob.type == "MESH" and not shaped(ob):
         return False
     return ob.type == "MESH" and _on(ob) and not (
         ob.get(build.PROP_KIND) == kind and ob.get("fr_spool_role") == "solid")
@@ -257,8 +264,10 @@ class Drawn:
         self.levels: dict = {}              # task 0735: name -> the stiff copy drawn (one level of detail; a bevel)
         self.notes: list = []
         self.rides = None                   # task 0866a: ``web3d_ride.Rides`` – what each of them is carried by
+        from . import crane_chain
         try:
-            self._make(obs, animated)
+            with crane_chain.plain(obs):                         # task 0831a: a load chain is a tube on the page
+                self._make(obs, animated)
         except BaseException:
             self.close()                    # its mesh copies never stay in the project
             raise
@@ -349,7 +358,8 @@ class Drawn:
                 return it
         own = ob.data
         from . import web3d_doors
-        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
+        from . import crane_chain
+        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob) or crane_chain.is_feed(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
             it = Item(ob, SHAPE)
             it.mesh = self._copy(ob, dg)
             return it

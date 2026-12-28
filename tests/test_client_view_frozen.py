@@ -82,11 +82,14 @@ FROZEN_WINDOWS = [
     "fresing.coast_make", "fresing.coast_water",    # task 0873a
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b
-    "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
+    "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save",
+    "fresing.ground_style_save",    # task 0869b
+    "fresing.group_add",
     "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
     "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
+    "fresing.part_keep",    # task 0859i
     "fresing.pattern",    # task 0798
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save",
     "fresing.print_model", "fresing.print_result",    # task 0871
@@ -96,9 +99,10 @@ FROZEN_WINDOWS = [
     "fresing.shot_save",    # screens_window: task 0579b2
     "fresing.sling_tables",    # task 0657c
     "fresing.split_bodies",    # task 0760
-    "fresing.terrain_grow", "fresing.terrain_hills", "fresing.text_size",    # terrain: task 0627b
+    "fresing.terrain_grow", "fresing.terrain_hills", "fresing.test_drive", "fresing.text_size",    # terrain: task 0627b
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
+    "fresing.veh_many", "fresing.veh_page",    # task 0836g
     "fresing.vehicle_preset_save", "fresing.vehicle_preset_use",
     "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",

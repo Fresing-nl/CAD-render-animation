@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..core.vehicles import looks
 
 IRON = ("castiron", "ironwear", "forged", "chain", "steel", "greased", "zinc", "worn")
-PAINT = (*looks.PAINTED, "blackpaint", "greypaint", "blackweld", "undergrey", "greyweld", "chassis", "wheelpaint")
+PAINT = (*looks.COLOURED, "blackpaint", "greypaint", "blackweld", "undergrey", "greyweld", "chassis", "wheelpaint")
 SOFT = ("plastic", "hose", "solid_rubber", "rubber", "seal")
 KEYS = (*PAINT, *IRON, *SOFT)
 SCUFFED = {"bodywear": .60, "ironwear": .62, "chain": .40, "castiron": .10}
@@ -52,7 +52,7 @@ def over(b, key, clean, col, rough, metal, coat, coat_normal=None, normal=None):
             rough = b.m("ADD", rough, b.m("MULTIPLY", used, b.m("ADD", b.m("MULTIPLY", tone, .10), b.m("MULTIPLY", spots, .12))))
             coat = b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, b.m("MULTIPLY", used, b.m("ADD", .08, b.m("MULTIPLY", spots, .45)))))
             c, ro, co = col, rough, coat
-            pale = _mix(b, .35, col, (.62, .58, .50) if key in looks.PAINTED else (.12, .12, .12))
+            pale = _mix(b, .35, col, (.62, .58, .50) if key in looks.COLOURED else (.12, .12, .12))
             c = _mix(b, b.m("MULTIPLY", W["fade"], b.m("ADD", .55, b.m("MULTIPLY", wide, .45))), col, pale)
             ro = b.m("ADD", rough, b.m("MULTIPLY", W["fade"], .30))
             co = b.m("MULTIPLY", coat, b.m("SUBTRACT", 1.0, W["fade"]))

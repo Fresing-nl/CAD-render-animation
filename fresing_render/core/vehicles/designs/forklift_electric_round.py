@@ -79,4 +79,4 @@ def size(sp) -> Size:
     return Size(REAR, FACE + 1.10, W, 4.10 if sp["mast"] == "up" else 2.20 if sp["extra"] == "beacon" else H)
 
 
-DESIGN = Design("forklift_electric_round", "Electric, 2 t, three wheels, short and round", "forklift", size, make, weight=2.0, colour="RAL 6018", waist=lambda sp: .6)
+DESIGN = Design("forklift_electric_round", "Electric, 2 t, three wheels, short and round", "forklift", size, make, offered=False, weight=2.0, colour="RAL 6018", waist=lambda sp: .6)

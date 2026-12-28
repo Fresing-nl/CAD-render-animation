@@ -1344,13 +1344,13 @@ class Worked:
                     stand = {(q, i): v for q, i, v in (*(e.stay or ()), *e.needs)}
                     legs, left, _w = self._run(Place(t2, m2, d2), turn_back, {**{k: 0 for k in self.stands()}, **stand})
                     if not left and not any(v[0] in avoid for v in legs):
-                        last = legs[-1]
                         path = (*trail, (*leg, e.needs, False)) if e.to is not None else trail
                         out = [(v[0], v[1], v[2], v[3], self._straight(v), (), False) for v in legs]
                         if e.to is None:
                             out[0] = (tid, m, out[0][2], d, self._straight((tid, m, out[0][2], d)), (), False)
-                        heapq.heappush(heap, (cost + run + turn_back + 50.0, n, last[0], last[2], -last[3], None,
-                                              (*path, *out)))
+                        # back the way it came, as far as the turnout: until then a part of the train still stands beyond it
+                        back = [(v[0], v[2], v[1], -v[3], self._straight((v[0], v[2], v[1], -v[3])), (), False) for v in reversed(legs)]
+                        heapq.heappush(heap, (cost + run + 2.0 * turn_back + 50.0, n, t2, m2, -d2, None, (*path, *out, *back)))
                         n += 1
                 if e.stay is None:
                     over = e.m
@@ -1358,7 +1358,7 @@ class Worked:
                 needs += [(abs(e.m - m), *v) for v in e.stay]
             if goal >= 0.0:
                 ahead = [e for e in self.exits[(tid, d)] if e.stay is None and d * (e.m - m) >= 0]
-                if not ahead or d * (ahead[0].m - m) >= goal - 1e-9:
+                if (not ahead or d * (ahead[0].m - m) >= goal - 1e-9) and (best is None or cost + goal < best[0]):
                     best = (cost + goal, (*trail, (tid, m, float(b.m), d, tuple(v for v in needs if v[0] <= goal), (), False)))
         return Route(self, best[1]) if best else None
 

@@ -207,7 +207,8 @@ def test_a_marker_per_sling_carries_its_letter(tmp_path, model):
     assert at[0] == pytest.approx(0.0, abs=2e-3) and at[2] == pytest.approx(0.455 + PIPE_R, abs=0.01)
 
 
-def test_mixed_sets_are_refused_at_the_click_and_at_put_on(tmp_path, model):
+def test_a_set_of_both_takes_the_sling_from_the_same_click_and_asks_for_the_hole(tmp_path, model):
+    """Task 0656a (it was refused until then)."""
     sc = _scene(tmp_path, model)
     _b, _GN, GW, _BL, _LW, _l = _m()
     g = LS.round_part_set(2, "round_sling")
@@ -215,8 +216,8 @@ def test_mixed_sets_are_refused_at_the_click_and_at_put_on(tmp_path, model):
     g.remove(GP.round_parts(g)[1])
     g.link(leg, g.add("lift_point", name="1"))
     ld, pipe = _load(sc, g)
-    assert GW.pick_ray(bpy.context, *_top_ray(pipe, 0.0)) == (0, GP.MIXED) and len(ld.wraps) == 0
-    with pytest.raises(ValueError, match="not both – for now"):
+    assert GW.pick_ray(bpy.context, *_top_ray(pipe, 0.0)) == ("A", "") and len(ld.wraps) == 1 and not len(ld.points)
+    with pytest.raises(ValueError, match="Pick the hole of point 1 on the load first"):
         GW.put_on(bpy.context, ld)
 
 

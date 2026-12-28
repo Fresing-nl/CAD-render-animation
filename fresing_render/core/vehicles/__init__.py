@@ -6,8 +6,10 @@
 - ``far.py``    the far shape: at most 300 triangles and a small picture
 - ``bake.py``   a shape as plain arrays, kept on disk
 - one file per family of kinds, with the choices they have: ``vans.py``, ``trucks.py`` …
-- ``modular.py`` vehicles put together from modules; trucks: ``truck_frame.py`` ``truck_space.py`` and the modules in ``cabs/`` ``chassis/`` ``bodies/`` …
-  (``tasks/0883/TRUCK-API.md``)
+- ``modular.py`` vehicles put together from modules, ``assembly.py`` their shapes in their places. **One family of them** (trucks, vans, trailers, buses,
+  machines, trains) is a file ``<family>_frame.py``: what its modules say, its ``SHELF`` = the folders they stand in; ``<family>_space.py`` = where they go.
+  Its first lines name its folders and its note (``tasks/…/…-API.md``)
+- ``looks/``    the plain materials, one file per task that brought some
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
@@ -19,16 +21,16 @@ import importlib
 import os
 import re
 
-from . import machine_frame, paint, spec, truck_frame                                                            # noqa: F401
+from . import paint, spec
 from .spec import Field, Number, Several, change, change_said, design, design_of, designs_of, entry, field_of, fields, get, kinds, listed, new, options, problems, random_spec, read, title, trailers, value, version_now, why_not, write    # noqa: F401
 
-_LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN")}
+_LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN", "SHELF")}
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def found(what: str = "KINDS", folder: str | None = None) -> list:
-    """The names of the files that bring kinds, or with ``"DESIGN"`` of the designs' files, in name order."""
-    folder = folder or (_HERE if what == "KINDS" else os.path.join(_HERE, "designs"))
+    """The names of the files that bring kinds, with ``"DESIGN"`` of the designs' files, with ``"SHELF"`` of the families' frames, in name order."""
+    folder = folder or (os.path.join(_HERE, "designs") if what == "DESIGN" else _HERE)
     out = []
     for entry in sorted(os.listdir(folder)):
         if entry.endswith(".py") and not entry.startswith("_"):
@@ -39,16 +41,17 @@ def found(what: str = "KINDS", folder: str | None = None) -> list:
 
 
 for _name in found():
-    for _k in importlib.import_module(f"{__name__}.{_name}").KINDS:
+    _file = importlib.import_module(f"{__name__}.{_name}")
+    spec.GROUPS.update(getattr(_file, "GROUP", {}))  # ``GROUP = {"boat": "Boats"}`` beside the first kinds of a new group
+    for _k in _file.KINDS:
         spec.register(_k)
 for _name in found("DESIGN"):
     _d = importlib.import_module(f"{__name__}.designs.{_name}").DESIGN
     if _d.id != _name:
         raise ValueError(f"vehicle design '{_d.id}' stands in designs/{_name}.py: the file's name is the design's id")
     spec.register_design(_d)
-truck_frame.SHELF.load()
-for _d in truck_frame.designs():                    # a cab is a design of the kind "truck"
-    spec.register_design(_d)
-machine_frame.SHELF.load()
-for _d in machine_frame.designs():                  # a machine type is a design of its kind (tasks/0891/MACHINE-API.md)
-    spec.register_design(_d)
+for _name in found("SHELF"):                        # the families put together from modules
+    _frame = importlib.import_module(f"{__name__}.{_name}")
+    _frame.SHELF.load()
+    for _d in getattr(_frame, "designs", tuple)():  # a cab, a van type, a bus type … is a design of its kind
+        spec.register_design(_d)

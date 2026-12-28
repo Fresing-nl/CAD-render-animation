@@ -13,6 +13,7 @@ import json
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 from mathutils import Matrix
 
@@ -88,8 +89,8 @@ def library(sp, key: str, split: bool) -> dict:
                 lamps._store(out[name].data, w.lamps[node]) if w.lamps[node] else None
     if not split:
         out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
-    if split and hasattr(drawn, "doors"):                              # the hinges of a machine's moving parts
-        w.meta["doors"] = {**drawn.doors(), **w.meta["doors"]}
+    if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts
+        w.meta["doors"] = {**drawn.hinges(), **w.meta["doors"]}
     meta = json.dumps(w.meta)
     for level, ob in out.items():
         ob[B.SHAPE] = ob.data[B.SHAPE] = key
@@ -171,18 +172,22 @@ def _far(name, w):
     return me
 
 
+def places(combination) -> list:
+    """[(shape, 4 x 4 in the combination's own coordinates)] of its pieces, one that leans or steers turned as it is shown."""
+    out = []
+    for key, at, turn, _first, *rot in json.loads(combination.get(ROWS, "[]")):
+        P = np.diag([turn[0], turn[1], 1.0, 1.0])
+        if rot:
+            P[:3, :3] = np.array(_turned(rot[0])) @ P[:3, :3]
+        P[:3, 3] = at
+        out.append((key, P))
+    return out
+
+
 def stands_at(ob, matrix, combination, root) -> bool:
     """Is the shared shape ``ob``, met at ``matrix``, one of those of ``combination`` where ``root`` stands?"""
     M = np.array(root.matrix_world)
-    for key, at, turn, _first, *rot in json.loads(combination.get(ROWS, "[]")):
-        if key == ob[PIECE]:
-            P = np.diag([turn[0], turn[1], 1.0, 1.0])
-            if rot:
-                P[:3, :3] = np.array(_turned(rot[0])) @ P[:3, :3]
-            P[:3, 3] = at
-            if np.allclose(M @ P, matrix, atol=1e-3):
-                return True
-    return False
+    return any(key == ob[PIECE] and np.allclose(M @ P, matrix, atol=1e-3) for key, P in places(combination))
 
 
 def of_key(key: str):
