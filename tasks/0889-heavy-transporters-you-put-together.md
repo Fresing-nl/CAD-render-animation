@@ -67,6 +67,41 @@ Read `tasks/0884/REF-trailers.md` first, "Modules, girder frame …": what stand
 
 With a's wheel pair and arm where the real one has them: **yard transporter** for ship sections (one long bed, cab below at one or both ends, 50 – 1,000 t) · **factory platform** (small, 5 – 100 t, on tyres; one with air cushions; one without driver, with scanners and light strips) · **steel works:** slab, coil, ladle and slag-pot carrier (its fork or yoke moves) · **port:** platform that lifts cassettes, roll trailer with its tug · **bridge-beam carrier** as a pair · **reel carrier** and **tube carrier** with saddles, for his own trade. Each in its real steps of size, two looks. What p calls too rare is left out and named. **Pictures:** every kind once empty and once loaded, one at three sizes.
 
+### Report (0889b, 28 Dec 2026, Claude Code on the web, Opus · effort Medium) – waits for the owner's OK on the pictures
+
+**What is there:** twelve machines, one file each in `core/vehicles/heavy_kinds/`, each in two looks, empty and loaded, four levels of detail. Page with 66 pictures (https://claude.ai/artifact/GYRa4RBb59njkhws5jEqPn): `tasks/0889_page/b/`.
+How to use them: `tasks/0889/CARRIER-API.md`. Not offered in the app yet (page, random, tour, PC check, guide: 0889f).
+
+| Machine | Triangles empty: close / near / light | loaded |
+| --- | --- | --- |
+| yard_transporter | 145,412 / 33,834 / 1,956 | 189,550 / 49,364 / 2,256 |
+| steel_table (slabs, coils) | 67,646 / 18,254 / 1,148 | 71,242 / 19,250 / 1,400 |
+| beam_carrier (the pair) | 108,732 / 30,254 / 1,652 | 113,376 / 30,930 / 1,696 |
+| reel_carrier | 81,890 / 21,696 / 1,280 | 101,586 / 28,496 / 1,488 |
+| tube_carrier | 140,734 / 31,304 / 2,168 | 143,502 / 33,672 / 2,384 |
+| factory_platform | 31,668 / 9,988 / 520 | 36,528 / 10,648 / 628 |
+| factory_robot | 14,764 / 8,732 / 596 | 19,528 / 9,392 / 704 |
+| air_platform | 21,304 / 8,460 / 426 | 28,784 / 11,312 / 498 |
+| pot_carrier | 37,058 / 14,162 / 1,056 | 40,330 / 16,218 / 1,276 |
+| slab_carrier | 38,136 / 14,712 / 1,148 | 39,568 / 14,904 / 1,196 |
+| cassette_platform with tug | 62,568 / 17,074 / 1,180 | 65,028 / 19,278 / 1,240 |
+| roll_trailer with tug | 65,958 / 18,734 / 1,180 | 74,206 / 26,982 / 2,660 |
+
+**Tested:** `tests/test_carriers.py`, 121 tests (15 s, 4 cores): every choice, three sizes in both looks, 40 random ones a machine, wheels square to one point, the load on what carries it, the hinges (parts moved by
+`pose` = the machine drawn whole, within 4 mm). Two searches by hand over all machines: steel faces lying on each other, parts that touch nothing; what could be seen of both is put right.
+**Real sizes:** pot carrier (six), air cushions (seven), roll trailer, yard transporter follow makers' tables. **Estimated:** slab carrier, cassette carrier at 40 and 90 t, reel, tube and beam tables, all cabs.
+
+**Left out as too rare, named on the page:** ladle carrier, tunnel supply vehicle, mining cassette carrier, platforms on roller wheels, anode and crucible carriers, rocket and antenna carriers.
+
+**Shared with 0889e** (whichever lands second keeps one copy): `heavy_kinds/__init__`, `_straddle`, `_steel`, `_wheels`, the loader in `vehicles/__init__.py` and `far.py` are 0889e's, unchanged. Added here:
+`spmt.Type.solid`, the smooth tyre in `heavy_parts/pairs.py`. 0889e calls `assembly.put_together` with its own `nodes`; here it is 0889c's version with hinges on the pieces, so 0889e has to settle that when it merges.
+
+**Runs:** one `[full run]` (52325398078, 179 jobs, 17 min), green at the first attempt. After it small fixes to shapes (lane run). A last full run follows after his OK, with 0889c on `main` merged in.
+**Model and effort:** Opus · Medium was right for the machines; no subagent.
+
+**Open:** the owner's OK · 0889c on `main` · steering and rolling on a path for these machines (0889c's drive kind knows only the modular transporter) · cylinders do not stretch in parts · when a joint raises the pot's
+arms, the pot's own joint has to turn back by as much (0889f could couple them) · no independent tester (the brief asks for none).
+
 # 0889c – It drives, steers, lifts and levels
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note and 0884b on `main`
