@@ -88,7 +88,7 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 - **A fault found on the way:** a logo asked for "on the sides" of a truck whose body gives a place by itself stood on the cab's door (`blender/vehicles._logo`); test in `tests/test_vehicle_ready.py`.
 - **Left open:** no conveyor belt on the mixer (a machine of its own size; own task if wanted) · one long mudguard over both rear axles belongs to the chassis (`guards`) · on 5 axles only the 12 m³ mixer fits, the refuse collector on none · the ribs' own stamped inner shape is simple.
 - **Shared files touched, for the lead:** `truck_frame.py` (`Body.over`, `clear`, `painted`, `ready`, `logo_at`, `letters`), `truck_space.py`, `modular.py` (`spots`), `chassis/axle_sets.py`, `chassis/at_rear.py` (lamps, underrun, drawbar need a body without a low tail), `paint.py`, `page.py`, `lettering.py`, `truck_uses.py`, `looks/works.py`, `blender/vehicles.py`, `vehicle_paint.py`, `ops_vehicles.py`, `ui_vehicles.py`, `tools/truck_special_sheet.py`; new `spots.py`, `tools/body_paint_sheet.py`. For 0894d – h: `tasks/0894/BODY-WAY.md` (on `main`).
-- **Runs:** RUNS_NOTE
+- **Runs:** one `[full run]` (935205f7b), going when this line was written; before it only local tests.
 
 # 0894c – The car transporter
 
