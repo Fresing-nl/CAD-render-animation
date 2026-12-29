@@ -123,6 +123,9 @@ class Nose(Tapered):
         z = np.linspace(S.P[0, 1], S.P[-1, 1], 1500)
         self._z = z
         self._w = np.interp(z, S.P[:, 1], S.P[:, 0])
+        steep = np.abs(np.gradient(self._w, z))
+        up = z > S.high * .7
+        self._over = float(z[up][np.argmax(steep[up] > .45)]), float(z[up][np.argmax(steep[up] > 2.2)])
         y = np.linspace(0, S.w, 900)
         k = int(np.argmax(S.P[:, 0]))
         self._y, self._top = y, np.interp(y, S.P[k:, 0][::-1], S.P[k:, 1][::-1])
@@ -141,7 +144,9 @@ class Nose(Tapered):
         b = (q - np.interp(Y, self._y, self._top)) / k
         tb = (np.interp(Y + e, self._y, self._top) - np.interp(Y - e, self._y, self._top)) / (2 * e) / (k * h)
         fa, fb = a / np.sqrt(1 + ta * ta), b / np.sqrt(1 + tb * tb)
-        s = np.where((q > fold) & ((np.abs(ta) > 1) | (q > self.sec.high - .02)), fb, fa)
+        t = np.clip((q - self._over[0]) / (self._over[1] - self._over[0]), 0, 1)         # from the one to the other without a step
+        t = t * t * (3 - 2 * t)
+        s = fa * (1 - t) + fb * t
         f = _round(x - self.nose_at(y, z), s, self._c(z))
         f = _round(f, self._k(z) - x, self.rb)
         return _round(f, self.low - z, self.rl)

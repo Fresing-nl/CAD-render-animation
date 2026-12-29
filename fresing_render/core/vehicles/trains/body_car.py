@@ -16,7 +16,7 @@ from ..train_frame import Body, Field, Number, Option
 from ..trains_plain.cars import COACH, IN, carriage, places as evenly
 from . import _inside as I
 from ._look import LIMITS, Look, drawn
-from ._side import Section, Side, box, grown, union
+from ._side import Section, Side, box, grown, union, sharp
 
 TWO_LEAVES = 1.10                              # from this width on a door has two leaves
 WALL = .085                                    # from the outer sheet to the lining
@@ -95,6 +95,11 @@ class Plan:
         if self.two and self.lowdeck and self.a > 1.5:           # the upper windows run on over the doors
             self.row(self.mid - self.a + .30, self.mid + self.a - .30, up, up + .70, min(up + 1.38, self.S.gutter - .06), 1)
 
+    @property
+    def corner(self):
+        """Lines round the corner of a pane: at Normal fewer when there are many of them."""
+        return self.v.pick(6, 3 if len(self.panes) < 17 else 2, 1)
+
     def row(self, p, q, f, z0, z1, deck):
         n = max(1, round((q - p) / (self.v.pane_wide + .24)))
         w, g = (q - p) / n, len(self.groups)
@@ -112,11 +117,11 @@ class Plan:
         a0, a1 = self.mid - self.a, self.mid + self.a
         P = [(a0 + e, lo), (a1 - e, lo), (a1, hi), (L, hi), (L, S.end), (-L, S.end), (-L, hi), (a0, hi)]
         r = [.10, .10, .12, 0, 0, 0, 0, .12]
-        return cross(rounded(P, r, self.v.pick(6, 3, 1)))
+        return cross(rounded(P, r, self.corner))
 
     def door(self, x, h, more=0.0):
         z0, z1 = self.door_z
-        return box(x - h - more, self.S.at_z(z0) - more, x + h + more, self.S.at_z(z1) + more, .07 + more, self.v.pick(6, 3, 1))
+        return box(x - h - more, self.S.at_z(z0) - more, x + h + more, self.S.at_z(z1) + more, .07 + more, self.corner)
 
     def leaf(self, x, h):
         """The leaves of a door and their panes."""
@@ -129,7 +134,7 @@ class Plan:
             gap = .004 if len(cells) > 1 else 0
             leaves.append(whole ^ box(p + gap * (p == x), s0 - 1, q - gap * (q == x), s1 + 1))
             c, w = (p + q) / 2, (q - p) * (.29 if len(cells) > 1 else .30)
-            panes.append(box(c - w, s0 + .78, c + w, s1 - .20, .075, self.v.pick(6, 3, 1)))
+            panes.append(box(c - w, s0 + .78, c + w, s1 - .20, .075, self.corner))
         return leaves, panes
 
 
@@ -138,6 +143,7 @@ def car(v):
     s = Look(v, LIMITS["body"], 1, drop=("PERSON BOOK", "SEAT ARM", "SEAT POST", "SEAT FOOT", "RACK BRACKET"))
     P = Plan(v)
     A = Side(P.S, v, s.put)
+    A.many = len(P.panes) > 12
     L, w = P.L, P.S.w
     s.boxes.append(((2 * L, v.wide, v.high - .30 - P.top_low), (0, 0, (v.high - .30 + P.top_low) / 2)))
     s.boxes.append(((2 * L, v.wide - .70, .30), (0, 0, v.high - .15)))
@@ -186,7 +192,7 @@ def outside(s, A, P, v):
 
 def openings(P, v):
     """[(the opening in the sheet, the clear parts of its panes, kind, joints)]."""
-    S, out, n = P.S, [], v.pick(6, 3, 1)
+    S, out, n = P.S, [], P.corner
     if v.panes == "band":
         for g, (p, q, z0, z1, _f, _d) in enumerate(P.groups):
             o = box(p, S.at_z(z0), q, S.at_z(z1), .10, n)
@@ -197,14 +203,15 @@ def openings(P, v):
     m = .12 if v.panes == "single" else .16
     for i, (a, b, z0, z1, _f, _d, _g) in enumerate(P.panes):
         o = box(a + m, S.at_z(z0), b - m, S.at_z(z1), .10, n)
-        out.append((o, [grown(o, -.030, 24)], "white" if v.toilet == "yes" and i == frosted(P) else "single", []))
+        out.append((o, [grown(o, -.030, 24) if v.close else sharp(o, -.030)], "white" if v.toilet == "yes" and i == frosted(P) else "single", []))
     return out
 
 
 def frosted(P):
     """Which pane is the toilet's: the last one before the first door from behind."""
     i = [k for k, w in enumerate(P.panes) if w[5] == 0]
-    return i[len(i) // 2 + 1] if len(i) > 4 else -1
+    behind = [k for k in i if any(0 < P.panes[k][0] - (x + h) < .6 for x, h in P.doors)]
+    return behind[0] if behind and len(i) > 4 else -1
 
 
 def window(s, A, P, v, o, clear, kind, posts):
@@ -221,15 +228,16 @@ def window(s, A, P, v, o, clear, kind, posts):
         m = (np.asarray(cuts)[i] + np.asarray(cuts)[i + 1]) / 2
         return .011 * (x - m), .010 * (z - cs) + .0016 * np.sin(5 * m)
     c = union(clear)
-    glass = grown(o, -.010, 24)
+    glass = grown(o, -.010, 24) if v.close else sharp(o, -.010)
     lines = union([box(x - .0035, b[1], x + .0035, b[3]) for x in posts])
     A.sheet("WINDOW GLASS", "rail_frost" if kind == "white" else "glass", c, d=-.005, bend=bend)
     A.sheet("WINDOW PRINT", "frit", glass - c - lines, d=-.005, bend=bend)
     if posts:
         A.sheet("WINDOW JOINT", "rubber", lines, d=-.007)
-    A.ring("WINDOW RUBBER", "rubber", grown(o, -.004, 24), [(-.012, -.006), (-.010, .001), (.0, .0035), (.0045, .0005), (.0045, -.014)] if v.close else [(-.011, -.005), (-.002, .003), (.0045, -.010)])
+    A.ring("WINDOW RUBBER", "rubber", grown(o, -.004, 24) if v.close else sharp(o, -.004), [(-.012, -.006), (-.010, .001), (.0, .0035), (.0045, .0005), (.0045, -.014)] if v.close else [(-.011, -.004), (.0045, .002)] if A.many else [(-.011, -.005), (-.002, .003), (.0045, -.010)])
     # ---- the reveal: from the pane back to the lining
-    A.ring("WINDOW REVEAL", "rail_wall", c, [(.004, -.010), (.020, -WALL)])
+    if not A.many:
+        A.ring("WINDOW REVEAL", "rail_wall", c, [(.004, -.010), (.020, -WALL)])
     if v.close and kind == "single" and b[3] - b[1] > .7 and v.panes == "single":              # the upper part opens inwards on some: a bar across
         z = b[3] - .27
         A.panel("WINDOW BAR", "black", box(b[0] + .03, z - .012, b[2] - .03, z + .012), d=-.012, r=.003, deep=.012)
@@ -354,7 +362,7 @@ def inside(s, A, P, v):
     rows = [(cz, -L + .3, L - .3)] + ([(P.upper - .10, a0 + .1, a1 - .1)] if P.two and P.lowdeck else [])
     for i, (z, x0, x1) in enumerate(rows):
         for k, yy in enumerate((.62, -.62)):
-            p, q = lamp_box("CEILING LIGHT", f"inside_{i}{k}", "window", (x1 - x0, .13, .03), ((x0 + x1) / 2, yy, z - .012), (0, 0, -1), .004, "white_lamp", function="pos", power=9.0, colour=(1.0, .93, .82))
+            p, q = lamp_box("CEILING LIGHT", f"inside_{i}{k}", "inside", (x1 - x0, .13, .03), ((x0 + x1) / 2, yy, z - .012), (0, 0, -1), .004, "white_lamp")
             s.put(p)
             s.lamps.append(q)
     seating(P, v, out)
@@ -422,19 +430,26 @@ def seating(P, v, out):
 
 def beds(P, v, out, x0, x1, f, full, rng):
     """Compartments on the right, a corridor on the left: walls across, bunks with linen, a ladder, curtains drawn aside."""
-    wall, n = P.S.w - WALL - .02, max(1, round((x1 - x0) / 1.55))
-    w = (x1 - x0) / n
+    wall = P.S.w - WALL - .02
+    cells = [(max(a, x0), min(b, x1)) for a, b, *_r in P.panes if min(b, x1) - max(a, x0) > .9] or [(x0, x1)]          # one behind every window
     out.append(rbox("COMPARTMENT WALL", "rail_wood", (x1 - x0, .03, 2.1), ((x0 + x1) / 2, .52, f + 1.05), 0, 0))
-    for k in range(n + 1):
-        out.append(rbox("COMPARTMENT WALL", "rail_wood", (.03, wall + .52, 2.1), (x0 + k * w, (.52 - wall) / 2, f + 1.05), 0, 0))
-    for k in range(n):
-        c = x0 + (k + .5) * w
+    out.append(tube("CORRIDOR RAIL", "stainless", [(x0 + .1, wall - .03, f + .95), (x1 - .1, wall - .03, f + .95)], .014, v.pick(8, 4, 3)))
+    for x in sorted({round(q, 3) for c in cells for q in c}):
+        out.append(rbox("COMPARTMENT WALL", "rail_wood", (.03, wall + .52, 2.1), (x, (.52 - wall) / 2, f + 1.05), 0, 0))
+    for k, (a, b) in enumerate(cells):
+        w, c = b - a, (a + b) / 2
+        # ---- its door to the corridor: light, with a mirror strip, a pull and a small number plate
+        out += [rbox("COMPARTMENT DOOR", "rail_shell", (.70, .012, 1.98), (b - .50, .541, f + 1.0), .004, 0), rbox("COMPARTMENT DOOR", "rail_wall", (.60, .012, 1.88), (b - .50, .546, f + 1.0), .004, 0),
+                rbox("COMPARTMENT PLATE", "black", (.10, .008, .10), (b - .97, .539, f + 1.55), .002, 0), rbox("COMPARTMENT PULL", "stainless", (.03, .03, .28), (b - .78, .565, f + 1.02), .008, 1)]
         for z in (.45, 1.15, 1.80):
-            out += [rbox("BUNK", "rail_shell", (.72, 1.78, .05), (c - w / 2 + .39, -wall + .92, f + z), .01, 1), rbox("BUNK LINEN", "rail_linen", (.68, 1.74, .10), (c - w / 2 + .39, -wall + .92, f + z + .07), .03, 1),
-                    rbox("BUNK PILLOW", "rail_linen", (.50, .32, .11), (c - w / 2 + .39, -wall + .22, f + z + .16), .04, 1), rbox("BUNK COVER", "rail_seat", (.70, 1.05, .03), (c - w / 2 + .39, -wall + 1.24, f + z + .13), .01, 1)]
-        for sgn in (1, -1):
-            out.append(rbox("CURTAIN", "rail_seat", (.13, .03, 1.05), (c + sgn * (w / 2 - .13), -wall + .02, f + 1.28), .01, 1))
-        if full and rng.random() < .5:
+            out += [rbox("BUNK", "rail_shell", (.72, 1.78, .05), (a + .39, -wall + .92, f + z), .01, 1), rbox("BUNK LINEN", "rail_linen", (.68, 1.74, .10), (a + .39, -wall + .92, f + z + .07), .03, 1),
+                    rbox("BUNK PILLOW", "rail_linen", (.50, .32, .11), (a + .39, -wall + .22, f + z + .16), .04, 1), rbox("BUNK COVER", "rail_seat", (.70, 1.05, .03), (a + .39, -wall + 1.24, f + z + .13), .01, 1)]
+        out += [tube("BUNK LADDER", "stainless", [(a + .80, -wall + y, f), (a + .80, -wall + y, f + 1.85)], .012, v.pick(8, 4, 3)) for y in (1.45, 1.78)]
+        for sgn, far in ((1, .20), (-1, .20)) if k % 4 != 2 else ((1, .20), (-1, .62)):                   # a curtain in folds at both sides; one here and there half drawn
+            x = c + sgn * (w / 2 - .20)
+            for i in range(max(2, round(far / .07))):
+                out.append(tube("CURTAIN", "rail_seat", [(x - sgn * i * .065, -wall + .045, f + .72), (x - sgn * i * .065, -wall + .045, f + 2.0)], .036, v.pick(8, 5, 3)))
+        if full and rng.random() < .6:
             out += I.many(I.person(k * 5 + 2, v.close), [(c + .1, .80, f - .10, 1)])
 
 

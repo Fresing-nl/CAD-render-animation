@@ -524,7 +524,10 @@ class Layout:
                 t, turn = on[s.shared][0], 0.0
                 t += given.get(s.shared, t if more is None else 0.0)
             else:
-                e = "middle" if "middle" in on else min((q for q in on if q not in push), key=lambda q: abs(at[q] - s.x))
+                top = s                                               # the end it belongs to is the one its uppermost beam stands at, not the one it is nearest to
+                while top.on:
+                    top = next(q for q in self.supports if q.name == top.on)
+                e = "middle" if "middle" in on else min((q for q in on if q not in push), key=lambda q: abs(at[q] - top.x))
                 t, turn = on[e][0] / F.COUNT[self.one("under")], on[e][1]
                 if e == "middle" and s.on:                            # two under a beam share a weight that stands to one side
                     dx = s.x - at[e]

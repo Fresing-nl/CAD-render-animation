@@ -170,6 +170,13 @@ def test_the_loads_axle_weights_add_up():
     assert sum(q.axle_t.values()) == pytest.approx(q.gross) and max(q.axle_t.values()) > min(q.axle_t.values())
 
 
+def test_four_bogies_at_one_end_carry_what_stands_on_that_end():
+    """Task 0905d1: the last of them stood nearer to the shared bogie at the other end and was given that one's share."""
+    q = lay(V.change(new("container_80_half"), gear="narrow_goods", gauge="1000", under="four", rear="shared"))
+    axles, push = q.forces(more={})
+    assert sum(axles.values()) + sum(push.values()) == pytest.approx(q.gross, abs=1e-6)
+
+
 def test_any_number_or_choice_gives_a_whole_vehicle_or_a_sentence():
     rnd = random.Random(905)
     for _k in range(500):

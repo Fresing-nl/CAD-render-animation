@@ -89,6 +89,11 @@ def grown(c, d, n=20):
     return c.offset(d, ROUND, 2.0, n)
 
 
+def sharp(c, d):
+    """``grown`` that keeps every corner as it is, with no point more."""
+    return c.offset(d, m3.JoinType.Miter, 3.0, 4)
+
+
 def union(cs):
     cs = list(cs)
     return m3.CrossSection.batch_boolean(cs, m3.OpType.Add) if cs else m3.CrossSection()
@@ -97,7 +102,7 @@ def union(cs):
 class Side:
     """What draws on a section: ``put`` takes the parts (left side; it mirrors them)."""
     def __init__(self, section, v, put):
-        self.S, self.v, self.put = section, v, put
+        self.S, self.v, self.put, self.many = section, v, put, False            # many = at Normal its edges plain: a side full of windows
         self.lines = section.rows(v.pick(.0009, .0025, .02), v.pick(6.0, 11.0, 35.0))
         self.xs = None                                                         # lines across the length, for a sheet that is not quite even
 
@@ -148,7 +153,7 @@ class Side:
     def edge(self, name, mat, c, d=0.0, r=.004, deep=.02, both=True, out=True, steps=None, skip=None):
         """The rolled edge round every loop of an outline: from the sheet's plane over a radius ``r`` down to ``deep`` under it. The sheet is drawn ``r`` smaller
         by whoever calls. ``skip(x, s)`` = True where no edge is wanted (the car's ends)."""
-        steps = self.v.pick(3, 1, 1) if steps is None else steps
+        steps = self.v.pick(3, 0 if self.many else 1, 1) if steps is None else steps
         A, M, X, n = [], [], [], 0
         for P in c.to_polygons():
             P = self.fine(P)
@@ -199,10 +204,11 @@ class Side:
         """A sheet with its rolled edge."""
         if not self.v.near or r <= 0:
             return self.sheet(name, mat, c, d, wave, both, zone=zone, bend=bend)
-        q = grown(c, -r, 12)
+        by = (lambda c: grown(c, -r, 12)) if self.v.close else (lambda c: sharp(c, -r))
+        q = by(c)
         if skip is not None:                                                   # the car's ends stay where they are
             b = c.bounds()
-            q = (grown(union([c, *[box(x - .2, b[1], x + .2, b[3]) for x in (b[0], b[2])]]), -r, 12)) ^ c
+            q = by(union([c, *[box(x - .2, b[1], x + .2, b[3]) for x in (b[0], b[2])]])) ^ c
         p = self.sheet(name, mat, q, d, wave, both, zone=zone, bend=bend)
         self.edge(name + " EDGE", mat, q, d, r, deep, both, skip=skip)
         return p
