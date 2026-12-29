@@ -23,10 +23,12 @@ to it); the target's ±X, ±Y, ±Z, the outward ones first (up before sideways w
 is often drawn into its tapped hole at the tap-drill size, which the rays would read as stuck. A fastener running along
 its axis never stops for another fastener on the same axis (a nut on its bolt, a washer under it).
 
-**The order** (``solve``): the biggest piece stays (the base, as the prototype found: without it the housing slid off
-its own bearings) and so does every piece the user kept in place. Then the pieces leave in rounds: in each round every
+**The order** (``solve``): the piece the assembly starts with stays (the base, ``stand``: what the machine stands on, or
+the user's pick; the biggest without one – as the prototype found: without a base the housing slid off its own
+bearings) and so does every piece the user kept in place. Then the pieces leave in rounds: in each round every
 piece with a free way among the pieces still in place leaves – fasteners first, in a round of their own while any
-fastener can go (they come off before what they hold). When a round frees nothing, the pieces left try their ways once
+fastener can go (they come off before what they hold), pieces that stand on the ground only when nothing else can go
+(task 1000a). When a round frees nothing, the pieces left try their ways once
 more over a **short way** only (``NEAR`` x their own length along it plus their size: a nut on a long straight pipe
 line, whose way along the line meets the next flange metres further on) and go that far at most. A piece that never
 gets a free way while others are left **stays** ("no way out – stays"), with the pieces that block its first way named.
@@ -36,6 +38,10 @@ gets a free way while others are left **stays** ("no way out – stays"), with t
 third of the median piece, as Explode's), then stacked: a piece that leaves earlier goes further than one leaving
 later along nearly the same way across it (``core/sequence._travels``), so no piece flies through the place where an
 earlier one waits.
+
+**As it is played** (task 1000a): the ways above are free among the pieces still in their place. ``freeways_played.arrange``
+then looks at the pieces that move at the same time and at those already parked, and puts rounds, ways and distances
+right so that nothing meets on the way.
 
 **The windows** (owner's pick I, "like a lead-motion row"): round k of R moves in ``(k / R, (k + 1) / R)`` of the
 slider; ``window_at`` turns the slider into each piece's own share.
@@ -192,55 +198,65 @@ class _Proj:
         self.u = u
         self.E = E
         a2, b2, c2 = A @ E, B @ E, C @ E
-        self.a2 = a2
-        self.v0 = b2 - a2
-        self.v1 = c2 - a2
-        den = self.v0[:, 0] * self.v1[:, 1] - self.v0[:, 1] * self.v1[:, 0]
+        v0, v1 = b2 - a2, c2 - a2
+        den = v0[:, 0] * v1[:, 1] - v0[:, 1] * v1[:, 0]
         good = np.abs(den) > 1e-18
-        self.a2, self.v0, self.v1, den = self.a2[good], self.v0[good], self.v1[good], den[good]
-        A, B, C = A[good], B[good], C[good]
-        self.inv = 1.0 / den
+        a2, b2, c2, v0, v1, den = a2[good], b2[good], c2[good], v0[good], v1[good], den[good]
         self.nu = (n[ok][good].astype(float) @ u) if len(n) else np.zeros(0)    # which way each face looks along u
-        self.ad = A @ u
-        self.bd = B @ u - self.ad
-        self.cd = C @ u - self.ad
-        k = len(self.ad)
+        k = len(den)
         self.k = k
         self.box = (np.zeros(2), np.zeros(2))
         if k == 0:
             return
-        lo2 = np.minimum(np.minimum(a2[good], b2[good]), c2[good])
-        hi2 = np.maximum(np.maximum(a2[good], b2[good]), c2[good])
+        lo2 = np.minimum(np.minimum(a2, b2), c2)
+        hi2 = np.maximum(np.maximum(a2, b2), c2)
         self.lo = lo2.min(axis=0)
         self.box = (self.lo, hi2.max(axis=0))
+        # each triangle's three straight functions of (x, y) from ``lo``: its two shares and its depth (one table, so a
+        # ray reads one row: a third faster than six arrays, task 1000a)
+        a2 = a2 - self.lo
+        ad = A[good] @ u
+        bd, cd = B[good] @ u - ad, C[good] @ u - ad
+        S = np.stack((v1[:, 1], -v1[:, 0], a2[:, 1] * v1[:, 0] - a2[:, 0] * v1[:, 1]), axis=1) / den[:, None]
+        T = np.stack((-v0[:, 1], v0[:, 0], a2[:, 0] * v0[:, 1] - a2[:, 1] * v0[:, 0]), axis=1) / den[:, None]
+        D = S * bd[:, None] + T * cd[:, None]
+        D[:, 2] += ad
+        self.shares, self.depth = np.concatenate((S, T), axis=1), D
         ext = hi2.max(axis=0) - self.lo
         size = (hi2 - lo2).max(axis=1)
-        h = max(float(np.median(size)) * 1.5, float(ext.max()) / 256.0, 1e-9)
-        self.h = h
-        i0 = np.floor((lo2 - self.lo) / h).astype(np.int64)
-        i1 = np.floor((hi2 - self.lo) / h).astype(np.int64)
-        self.nx = int(i1[:, 0].max()) + 1
-        self.ny = int(i1[:, 1].max()) + 1
+        self.h = max(float(np.median(size)) * 1.5, float(ext.max()) / 256.0, 1e-9)
+        self.lo2, self.hi2 = lo2, hi2
+        self.ny = int(np.floor(ext[1] / self.h)) + 1
+        self.nx = int(np.floor(ext[0] / self.h)) + 1
+        self._cells: dict = {}
+
+    def cells(self, side: float) -> tuple:
+        """(the big triangles, their boxes, the cells' keys sorted, the triangle of each) of the faces that look along the
+        way (``side`` 1) or against it (-1) – made when asked: a ray only ever asks for one side."""
+        got = self._cells.get(side)
+        if got is not None:
+            return got
+        mine = np.flatnonzero(self.nu * side > 0.0)
+        i0 = np.floor((self.lo2[mine] - self.lo) / self.h).astype(np.int64)
+        i1 = np.floor((self.hi2[mine] - self.lo) / self.h).astype(np.int64)
         span = i1 - i0 + 1
         cells = span[:, 0] * span[:, 1]
         big = cells > self.CELL_MAX
-        self.big = np.flatnonzero(big)
-        self.big_lo, self.big_hi = lo2[self.big], hi2[self.big]
         small = np.flatnonzero(~big)
         reps = cells[small]
         tri = np.repeat(small, reps)
         off = np.repeat(np.cumsum(reps) - reps, reps)
         loc = np.arange(len(tri)) - off
         sy = span[tri, 1]
-        cx = i0[tri, 0] + loc // sy
-        cy = i0[tri, 1] + loc % sy
-        keys = cx * self.ny + cy
+        keys = (i0[tri, 0] + loc // sy) * self.ny + i0[tri, 1] + loc % sy
         order = np.argsort(keys, kind="stable")
-        self.keys = keys[order]
-        self.tris = tri[order]
+        big = mine[big]
+        got = self._cells[side] = (big, self.lo2[big], self.hi2[big], keys[order], mine[tri[order]])
+        return got
 
-    def _look(self, p2):
-        """Every triangle a line along the way through each point of ``p2`` (m, 2) meets: (point, triangle, depth)."""
+    def _look(self, p2, side: float):
+        """Every triangle that looks along the way (``side`` 1) or against it (-1) which a line along the way through a
+        point of ``p2`` (m, 2) meets: (point, triangle, depth)."""
         none = np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0)
         if self.k == 0 or not len(p2):
             return none
@@ -249,63 +265,59 @@ class _Proj:
                                 & (p2[:, 1] >= self.box[0][1]) & (p2[:, 1] <= self.box[1][1]))
         if not len(within):
             return none                                # (beside it: most of the points of two neighbours)
-        if len(self.big):
-            q = p2[within]
-            near = ((q[:, None, 0] >= self.big_lo[None, :, 0]) & (q[:, None, 0] <= self.big_hi[None, :, 0])
-                    & (q[:, None, 1] >= self.big_lo[None, :, 1]) & (q[:, None, 1] <= self.big_hi[None, :, 1]))
+        big, big_lo, big_hi, keys, tris = self.cells(side)
+        q = p2[within]
+        if len(big):
+            x, y = q[:, 0, None], q[:, 1, None]
+            near = (x >= big_lo[:, 0]) & (x <= big_hi[:, 0]) & (y >= big_lo[:, 1]) & (y <= big_hi[:, 1])
             a, b = np.nonzero(near)
             cand_p.append(within[a])
-            cand_t.append(self.big[b])
-        c = np.floor((p2 - self.lo) / self.h).astype(np.int64)
-        inside = (c[:, 0] >= 0) & (c[:, 0] < self.nx) & (c[:, 1] >= 0) & (c[:, 1] < self.ny)
-        if inside.any() and len(self.keys):
-            pi = np.flatnonzero(inside)
-            key = c[pi, 0] * self.ny + c[pi, 1]
-            s = np.searchsorted(self.keys, key, side="left")
-            e = np.searchsorted(self.keys, key, side="right")
-            cnt = e - s
-            if cnt.sum():
-                rp = np.repeat(pi, cnt)
-                off = np.repeat(np.cumsum(cnt) - cnt, cnt)
-                idx = np.arange(int(cnt.sum())) - off + np.repeat(s, cnt)
-                cand_p.append(rp)
-                cand_t.append(self.tris[idx])
+            cand_t.append(big[b])
+        if len(keys):
+            c = np.floor((q - self.lo) / self.h).astype(np.int64)
+            key = np.minimum(c[:, 0], self.nx - 1) * self.ny + np.minimum(c[:, 1], self.ny - 1)
+            s = np.searchsorted(keys, key, side="left")
+            cnt = np.searchsorted(keys, key, side="right") - s
+            n = int(cnt.sum())
+            if n:
+                off = np.repeat(np.cumsum(cnt) - cnt - s, cnt)
+                cand_p.append(np.repeat(within, cnt))
+                cand_t.append(tris[np.arange(n) - off])
         if not cand_p:
             return none
         P = np.concatenate(cand_p)
         T = np.concatenate(cand_t)
-        w = p2[P] - self.a2[T]
-        v0, v1, inv = self.v0[T], self.v1[T], self.inv[T]
-        s_ = (w[:, 0] * v1[:, 1] - w[:, 1] * v1[:, 0]) * inv
-        t_ = (v0[:, 0] * w[:, 1] - v0[:, 1] * w[:, 0]) * inv
-        ins = (s_ >= -EPS_BARY) & (t_ >= -EPS_BARY) & (s_ + t_ <= 1.0 + EPS_BARY)
-        P, T, s_, t_ = P[ins], T[ins], s_[ins], t_[ins]
-        return P, T, self.ad[T] + s_ * self.bd[T] + t_ * self.cd[T]
+        x, y = (p2[P] - self.lo).T
+        g = self.shares[T].T
+        s_ = g[0] * x + g[1] * y + g[2]
+        t_ = g[3] * x + g[4] * y + g[5]
+        ins = np.flatnonzero((s_ >= -EPS_BARY) & (t_ >= -EPS_BARY) & (s_ + t_ <= 1.0 + EPS_BARY))
+        P, T = P[ins], T[ins]
+        d = self.depth[T].T
+        return P, T, d[0] * x[ins] + d[1] * y[ins] + d[2]
 
     def first(self, pts, limit: float = FAR, back: bool = False) -> float | None:
         """How far a ray from any of ``pts`` (m, 3) along the way (``back``: against it) gets before it hits a triangle
         – further ahead than ``MIN_HIT`` and not beyond ``limit`` –, or None."""
         if self.k == 0 or not len(pts):
             return None
-        P, T, depth = self._look(pts @ self.E)
-        if not len(P):
-            return None
-        depth = depth - (pts @ self.u)[P]
-        nu = self.nu[T]
-        if back:
-            depth, nu = -depth, -nu
         # only a face the ray goes INTO (it looks against the ray): a point that starts inside another piece – two
         # parts drawn a little into each other, the stress model's gratings – leaves it through faces that look along
         # the ray, and those do not stop it
-        hit = (nu < 0.0) & (depth > MIN_HIT) & (depth <= limit)
-        return float(depth[hit].min()) if hit.any() else None
+        P, _T, depth = self._look(pts @ self.E, 1.0 if back else -1.0)
+        if not len(P):
+            return None
+        depth = depth - (pts @ self.u)[P]
+        if back:
+            depth = -depth
+        hit = depth[(depth > MIN_HIT) & (depth <= limit)]
+        return float(hit.min()) if len(hit) else None
 
     def faces(self, p2, side: float):
         """(point, depth) of the faces that look along the way (``side`` 1) or against it (-1) on the line through each
         point of ``p2``."""
-        P, T, depth = self._look(p2)
-        ok = self.nu[T] * side > 0.0
-        return P[ok], depth[ok]
+        P, _T, depth = self._look(p2, side)
+        return P, depth
 
 
 def _shrink(size: float) -> float:
@@ -384,13 +396,11 @@ class Mesh:
             sel = np.flatnonzero(k == m)
             if not len(sel):
                 continue
-            for i in range(m):
-                for j in range(m - i):
-                    s, t = (i + 1.0 / 3.0) / m, (j + 1.0 / 3.0) / m
-                    if s + t > 1.0:
-                        continue
-                    pts.append(A[sel] + s * (B[sel] - A[sel]) + t * (C[sel] - A[sel]))
-                    nrm.append(n[sel])
+            st = [((i + 1.0 / 3.0) / m, (j + 1.0 / 3.0) / m) for i in range(m) for j in range(m - i)]
+            st = np.array([x for x in st if x[0] + x[1] <= 1.0])
+            a = A[sel]
+            pts.append((a[None] + st[:, :1, None] * (B[sel] - a)[None] + st[:, 1:, None] * (C[sel] - a)[None]).reshape(-1, 3))
+            nrm.append(np.tile(n[sel], (len(st), 1)))
         pts, nrm = np.concatenate(pts), np.concatenate(nrm)
         shrink = _shrink(L)
         pts = pts - nrm * shrink
@@ -721,15 +731,18 @@ class Model:
             ok = (gap > MIN_HIT) & (gap <= limit)
             return Pi[a[ok]], gap[ok]
         L, gap = gaps(g)
+        if not len(L):
+            return None
         # none nearer than ``room`` to an edge as seen along the way (a shaft that slides in a bore of other facets)
-        for step in ((room, 0.0), (-room, 0.0), (0.0, room), (0.0, -room)):
-            if not len(L):
-                return None
-            lines = np.unique(L)
-            Q, d = gaps(g[lines] + step)
-            Q = lines[Q]
-            keep = np.array([bool(np.any(np.abs(d[Q == k] - x) <= 4.0 * room)) for k, x in zip(L, gap)], bool)
-            L, gap = L[keep], gap[keep]
+        lines = np.unique(L)
+        steps = room * np.array(((1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)))
+        Q, d = gaps((g[lines][None] + steps[:, None]).reshape(-1, 2))
+        near = np.abs(d[None, :] - gap[:, None]) <= 4.0 * room
+        at = np.searchsorted(lines, L)
+        keep = np.ones(len(L), bool)
+        for k in range(4):
+            keep &= np.any(near & (Q[None, :] == (at + k * len(lines))[:, None]), axis=1)
+        gap = gap[keep]
         return float(gap.min()) if len(gap) else None
 
 
