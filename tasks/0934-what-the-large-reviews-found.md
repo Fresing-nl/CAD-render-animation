@@ -213,3 +213,18 @@ From 0933c: **7** and the smaller point about a moved post (the load counts for 
 ---
 
 ## Reports
+
+### 0939 – Six small ones
+
+GPT-6, second AI, from `main` at `b20bf19d8`. All six reproduced there with failing tests. One commit per fix.
+
+- **STEP** – Where it stands keeps uniform scale. A 3 m beam came back from STEP at 6 m and at 1.5 m, within 0.01 mm. Uneven, mirrored or zero scale stops the export before it touches the old file. Unticked still means as drawn.
+- **Real speed** – replacing Lifted with Low reach now shows Home ending at 10.854 s instead of 5.25 s. Build agrees. We keep the next fixed arrival at 14 s and start its move later. If no time remains for that move, the drop is refused and the old pose stays.
+- **Accents** – an exact spelling wins regardless of case. Without one, both names are shown and neither is painted. An unclear exception also stops “everything” from painting both.
+- **Music** – the 4 s track dragged to 5 s shows 5–6 s in the 6 s film. Dragging it back restores the full length. An end card counts towards the video.
+- **Follow** – only the second of two steps on the boom says it stood still, also after updating crane A to B.
+- **Water** – the drop names the sea state left out on deck and quay as it does on the open sea.
+
+Linux, Blender 5.2.3 as a Python module. 646 tests passed across STEP export, key states, real speed, dragging from the list, looks from words, film extras and camera steps. The guide already describes the behaviour these fixes restore. Six lines in What’s new.
+
+One `[full run]` requested. The lead needs to check the GitHub verdict before queueing. No merge or queue by the builder.
