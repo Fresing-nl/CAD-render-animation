@@ -44,7 +44,7 @@ def make(v):
     for s in (1, -1):
         with b.only(s):
             hole = holes["left" if s > 0 else "right"] = things.holes("left" if s > 0 else "right") if v.places is not None else tuple(side_door(b, d, min(b.top - .22, FLOOR + 2.25), node=f"side_door{k + 1}_l", share=1.0 if beside else 0.0, wide=1.15) for k, d in enumerate((.55, b.L * .55)[:n])) if s < 0 else ()
-            (wall if v.places is None else S.side_wall)(b, "plain", hole, d0=.0 if over else .07)
+            (wall if v.places is None else S.side_wall)(b, "plain", hole, d0=.0 if over else .07, inside="ply_wall")
             if b.near and v.look == "band":                                  # a pressed band with an edge above and below
                 for z in (b.top * .46, b.top * .46 + .30):
                     for a, e in S.spans(.09, b.L - .11, hole, z - .014, z + .014):
@@ -123,6 +123,6 @@ FIELDS = (Field("over", "Over the cab", (Option("no", "No", 2), Option("yes", "Y
           Field("rear", "Rear", (Option("double", "Two doors", 1), Option("roller", "Roller door", 0), S.CLOSED)),
           height(2.4, 3.05), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)),
           Field("cargo", "Inside", (Option("none", "Empty", 1), Option("household", "Furniture and cartons", 1))), S.PLACES, *I.fields())
-MODULE = Body("furniture", "Furniture box", make, weight=2, fields=FIELDS, length=(4.8, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+MODULE = Body("furniture", "Furniture box", make, version=2, weight=2, fields=FIELDS, length=(4.8, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .7 + .22 * v.bed + I.heavier(v), asks=("bed", "cab_roof", "frame_z"), usual=REAR, check=check,
               walls=walls, stands=stands, short=("side_doors",), says=lambda v: I.says(v, high(v)))
