@@ -680,6 +680,40 @@ class Vessel(Works):
             if self.close:
                 self.add(tube_("GUN GUARD", "black", [(-.10, 0, -.02), (-.085, 0, -.095), (.0, 0, -.085), (.015, 0, -.02)], .007, 6), tube_("GUN LEVER", "red_hose", [(-.085, 0, -.030), (-.06, 0, -.055), (.0, 0, -.045)], .007, 6))
 
+    def runs(self, G, N, amount=.35, seed=1, where=None, mat="stain_dark", node="body", name="RUN", width=.020):
+        """What ran down a surface and dried: narrow tongues that begin at the grid's first row and narrow to a rounded end, a wide short one now and then. ``amount`` 0 … 1 = how
+        many and how long, ``where(v)`` 0 … 1 = where along the row they begin."""
+        if not self.close:
+            return
+        G, N = np.asarray(G, float), np.asarray(N, float)
+        rng, across, down = np.random.default_rng(900 + seed), float(np.linalg.norm(np.diff(G[0], axis=0), axis=1).sum()), float(np.linalg.norm(np.diff(G[:, 0], axis=0), axis=1).sum())
+        rows, k = 10, 3
+        P, M, T = [], [], []
+
+        def on(A, u, w):
+            i, j = min(int(u * (len(A) - 1)), len(A) - 2), min(int(w * (A.shape[1] - 1)), A.shape[1] - 2)
+            a, c = u * (len(A) - 1) - i, w * (A.shape[1] - 1) - j
+            return (A[i, j] * (1 - c) + A[i, j + 1] * c) * (1 - a) + (A[i + 1, j] * (1 - c) + A[i + 1, j + 1] * c) * a
+        for q in range(max(2, round((.25 + amount) * across / width * .62))):
+            w0, wide, far, chance, sway = rng.random(), width * rng.choice([.35, .55, .8, 1.5], p=[.35, .35, .2, .1]), rng.beta(1.3, 2.4), rng.random(), rng.normal(0, .12, 2)
+            here = 1.0 if where is None else float(where(w0))
+            if chance > here or here <= 0:
+                continue
+            far = max(.04, min(.97, far * (.45 + 1.1 * amount) * (.5 + .5 * here))) * (.55 if wide > width else 1)
+            n0 = len(P)
+            for r in range(rows):
+                t = r / (rows - 1)
+                half = wide / 2 * ((1 - t) ** .5 if t > .9 else (1.35 - .75 * t ** .6) * (1 + .16 * math.sin(5 * t + 9 * chance))) if r < rows - 1 else wide * .03
+                mid = w0 + wide * (sway[0] * math.sin(4 * t) + sway[1] * math.sin(9 * t)) / across
+                for e in np.linspace(-1, 1, k):
+                    u, w = t * far, min(1.0, max(0.0, mid + e * half / across))
+                    P.append(on(G, u, w) + on(N, u, w) * (.0004 + .00012 * (q % 6) + .0005 * (1 - abs(e))))
+                    M.append(on(N, u, w))
+            T.append(faces(rows, k, np.ones((rows - 1, k - 1), bool)) + n0)
+        if T and down > 0:
+            V = np.array(P)
+            self.add(Part(name, mat, *auto_smooth(V, facing(V, np.concatenate(T), np.array(M)), 70), node))
+
     def hose_drum(self, at, R=.30, wide=.42, rope=.040, full=.9, axis="y", mat="rubber", rim="galv", node="hose_reel", core=.12):
         """A hose reel: two thin pressed cheeks with a rolled rim, spokes pressed in, the hose turn beside turn, its shaft and the swivel at its end."""
         n0, w = len(self.out), wide / 2

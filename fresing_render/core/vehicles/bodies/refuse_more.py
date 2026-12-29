@@ -212,10 +212,10 @@ def side_make(b, v):
 def side_dirt(b, v, g):
     much = .32 if v.used == "worked" else .62
     G = np.array([[(-d, .9012, z) for d in np.linspace(H0 + .05, H1 - .04, 31)] for z in np.linspace(SILL - .05, S_FL + .35, 9)])
-    b.crust(G, np.full(G.shape, [0, 1.0, 0]), much * .8, .0008, 5, .022, lambda u, w: 1 - .8 * u, "stain_dark", name="REFUSE JUICE RUN", run=12)
+    b.runs(G, np.full(G.shape, [0, 1.0, 0]), much, 5, name="REFUSE JUICE RUN")
     for s in (1, -1):
         G = np.array([[(-d, s * (S_W + .0108), z) for d in np.linspace(H1 + .02, g.c - .05, 51)] for z in np.linspace(S_FL + .10, S_FL - .05, 4)])
-        b.crust(G, np.full(G.shape, [0, s, 0], float), much * .8, .0010, 9 + s, .06, None, "stain", name="REFUSE JUICE RUN", run=2)
+        b.runs(G, np.full(G.shape, [0, s, 0], float), much, 9 + s, None, "stain", name="REFUSE JUICE RUN", width=.03)
 
 
 def side_letters(v):
@@ -403,7 +403,7 @@ def front_make(b, v):
         much = .30 if v.used == "worked" else .60
         for s in (1, -1):
             G = np.array([[(-d, s * 1.0492, z) for d in np.linspace(F0 + .05, F1 - .05, 41)] for z in np.linspace(F_T, F_FL + .5, 11)])
-            b.crust(G, np.full(G.shape, [0, s, 0], float), much * .8, .0008, 5 + s, .022, lambda u, w: 1 - .8 * u, "stain_dark", name="REFUSE JUICE RUN", run=12)
+            b.runs(G, np.full(G.shape, [0, s, 0], float), much, 5 + s, name="REFUSE JUICE RUN")
     b.boxes = [((g.c - F0, 2 * F_W, F_T - F_FL), (-(g.c + F0) / 2, 0, (F_T + F_FL) / 2))]
     b.logo = [(s, -(F1 + g.c) / 2, 1.6, .6 * (g.c - F1), .7, F_W + .002) for s in (1, -1)]
     arm = 5 if v.livery == "arms" else 4

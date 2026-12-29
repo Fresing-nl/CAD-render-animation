@@ -205,9 +205,9 @@ def smeared(b, v, g):
     much = .32 if v.used == "worked" else .60
     k = 9
     G = np.array([[(-(g.c + .34 * t + .013), y, FL + .30 + (g.lip - .05 - FL - .30) * t) for y in np.linspace(-W + .10, W - .10, 37)] for t in np.linspace(1, .25, k)])
-    b.crust(G, np.full(G.shape, [-.94, 0, -.34]), much, .003, 3, .06, lambda u, w: 1 - .8 * u, "peel", name="FOOD RUN", run=2.6)
+    b.runs(G, np.full(G.shape, [-.94, 0, -.34]), much, 3, name="FOOD RUN", width=.026)
     G = np.array([[(-d, y, g.lip + .0365) for y in np.linspace(-W + .06, W - .06, 41)] for d in np.linspace(g.c + .31, g.c + .37, 3)])
-    b.crust(G, np.full(G.shape, [0, 0, 1.0]), much + .15, .008, 6, .07, None, "peel", name="FOOD RUN")
+    b.crust(G, np.full(G.shape, [0, 0, 1.0]), much, .003, 6, .05, None, "stain_dark", name="FOOD RUN")
 
 
 def letters(v):

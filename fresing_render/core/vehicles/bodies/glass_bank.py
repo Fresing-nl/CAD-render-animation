@@ -313,7 +313,7 @@ def scratched(b, v, g):
         b.crust(G, np.full(G.shape, [0, 0, 1.0]), much + .16, .0010, 8 + s, .07, None, "steel", name="SCRAPED RIM", run=.7)
         if v.sides != "ribs" and b.close:
             G = np.array([[(-d, s * (W - .0068), z) for d in np.linspace(g.d0 + .1, g.c - .1, 61)] for z in np.linspace(RIM - .06, RIM - .55, 9)])
-            b.crust(G, np.full(G.shape, [0, s, 0], float), much * .55, .0010, 15 + s, .05, lambda u, w: (1 - u) ** 1.5, "rust", name="RUST RUN", run=3.2)
+            b.runs(G, np.full(G.shape, [0, s, 0], float), much * .4, 15 + s, None, "rust", name="RUST RUN", width=.03)
 
 
 def check(v, lay):

@@ -120,6 +120,20 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 | **f** | cherry picker (small on a van to 70 m) · sliding bed · heavy recovery · tow truck with wheel lift · road works with board and cushion · **new:** pothole mender with hot box · tar sprayer · road marking. (The concrete pump: 0894h) |
 | **g** | mobile winch · cable drums (both also for his own trade: rope, guides and brakes right) · workshop and service, with tyre and lorry service as a filling · **new:** overhead line and mast truck · drilling rig for wells |
 
+### Report 0894e (29 Dec 2026)
+
+**All twelve kinds are built, and four more waste trucks after the photos he sent on 29 Dec. The pictures wait for his OK.** Page `tasks/0894_page/e` (every kind: before and after, at work, close by, three lengths, every choice, ready paints), clip `0894e/clip.mp4` in the private repository of clips. Model · effort: Opus · High was right (new shapes); long: next time cut in two.
+
+- **Made again:** fuel, milk, water, silo (standing or tipping), vacuum and sewer, sweeper, gritter with plough. **New:** suction excavator, glass and bottle banks with crane, food waste 7.5 t, animal feed, gas in bulk (`suction_dig.py`, `glass_bank.py`, `food_waste.py`, `feed.py`, `tank_gas.py`). **After his photos:** side loader with arm, front loader, rear loader with crane, turning drum (`refuse_more.py`). His third photo, the low cab, was there: refuse collector + electric cab + low entry.
+- **Moves:** doors, lids and hatches; tipping with its rams; suction boom and reel; suction trunk and legs; feed auger; bin lifts, side arm, front arms and forks; drum, disc, plough. At work is a choice of each body ("Stands").
+- **The truck's own crane** carries the bell or the underground container over the hopper; where its hook does not reach, the sentence says which height or reach it needs.
+- **Limits held:** at most 80,000 triangles close by, 9,000 at 5 m, 900 far; what is open or at work may cost a third more. At least six ready paints each; parts in colours of their own; name or logo.
+- **Saved trucks** keep every choice they had (old option names stay).
+- **Tests:** new `tests/test_truck_tanks.py`; `tests/test_truck_bodies_special.py` knows the new bodies. They found: lamps missing from further off, lamps on the wrong side after the side loader was turned round, pieces in the wheels, three hoses wider than the truck may be.
+- **Random draws none of them yet** (`weight=0` until his OK). Then: ways in `truck_uses.py` for fuel, milk, water, powder, refuse, sewer, sweeping, gritting; ids in `LIKED`.
+- **Sources:** firm for fuel, sweeper, sewer truck, suction excavator; **thin** for milk, water, silo, gritter, feed, gas, food waste, front and side loader (photos and searches, no maker's drawing): judge those on photos.
+- **Open:** @@LOOK@@
+
 # 0894h – The concrete pump with its long arm
 
 **Who:** worker · **Model:** Opus · effort High (a folding boom of 3 – 6 parts) · **Status:** open – can start (`BODY-WAY.md` is on `main`; merge `claude/nice-galileo-5cy35a` first, queue after 0894b) · **Started by:** owner, 28 Dec 2026: "And also want a long-arm concrete pump truck."

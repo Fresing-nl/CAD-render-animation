@@ -212,12 +212,12 @@ def worn(b, v, g):
         for s in (1, -1):
             G = np.array([[(-(d + w), s * o[k, 0], o[k, 1]) for w in np.linspace(.035, .17, 7)] for k in side])
             N = np.array([[(0, s * N2[k, 0], N2[k, 1])] * 7 for k in side])
-            b.crust(G, N, much, .0010, 5 + q + s, .035, lambda u, w: (1 - w) ** 1.5 * (.4 + .6 * u), "rust", name="RUST RUN", run=6.0)
+            b.runs(G, N, min(1.0, much * 3), 5 + q + s, lambda w: (1 - w) ** 1.5, "rust", name="RUST RUN", width=.018)
     top = [k for k in range(m // 4, m // 2 + 1) if o[k, 0] < .9]
     for q, d in enumerate(g.lids):
         G = np.array([[(-(d + w), o[k, 0], o[k, 1]) for w in np.linspace(-.2, .2, 9)] for k in top[::-1]])
         N = np.array([[(0, *N2[k])] * 9 for k in top[::-1]])
-        b.crust(G, N, much + .1, .0012, 31 + q, .05, lambda u, w: (1 - u) * (1 - abs(2 * w - 1)) ** .5, "lime", name="LIME RUN", run=5.0)
+        b.runs(G, N, much + .2, 31 + q, lambda w: (1 - abs(2 * w - 1)) ** .5, "lime", name="LIME RUN", width=.02)
 
 
 def litres(v):
@@ -227,8 +227,8 @@ def litres(v):
 
 def high(v):
     g = shape(v)
-    top = max(g.walk + .10, g.z1 + .20)
-    return max(top, g.gun[2] + .52) if g.gun else top
+    top = max(g.walk + .17, g.z1 + .20)
+    return max(top, g.gun[2] + (.64 if v.gun == "rear" else .47)) if g.gun else top
 
 
 def letters(v):

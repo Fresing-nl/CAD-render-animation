@@ -259,7 +259,7 @@ def dusty(b, v, g, skin):
             if g.tips and v.pose == "tipped":
                 c, Q = np.array([-g.pivot[0], 0, g.pivot[2]]), turn("y", -TIP)
                 G, N = (G - c) @ Q.T + c, N @ Q.T
-            b.crust(G, N, much, .0016, 3 + 2 * q + s, .05, lambda u, w: (1 - u) ** .6 * (1 - abs(2 * w - 1)) ** .5, "dried", node=node, name="DUST RUN", run=4.0)
+            b.runs(G, N, much * 2, 3 + 2 * q + s, lambda w: (1 - abs(2 * w - 1)) ** .5, "dried", node, "DUST RUN", .035)
 
 
 def cubes(v):

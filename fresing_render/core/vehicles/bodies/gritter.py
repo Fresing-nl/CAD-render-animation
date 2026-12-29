@@ -254,7 +254,7 @@ def salted(b, v, g):
             for s in (1, -1):
                 h = rng.uniform(.18, .46)
                 G = np.array([[(-(d + w), s * (HALF + .0006), z) for w in (-.031, -.010, .012, .031)] for z in np.linspace(KNEE - .05, KNEE - .05 + h, 7)])
-                b.crust(G, np.full(G.shape, [0, s, 0], float), much * .8, .0010, 40 + q + 9 * s, .030, lambda u, w: 1 - u, "rust", name="RUST RUN", run=3.0)
+                b.runs(G[::-1], np.full(G.shape, [0, s, 0], float), much, 40 + q + 9 * s, None, "rust", name="RUST RUN", width=.014)
 
 
 def letters(v):

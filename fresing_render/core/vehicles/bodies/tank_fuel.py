@@ -363,7 +363,7 @@ def streaks(b, v, g):
     for q, d in enumerate(g.lids[:3]):
         G = np.array([[(-(d + w), *o[i]) for w in np.linspace(-.16, .16, 9)] for i in k[::-1]])
         N = np.array([[(0, *N2[i])] * 9 for i in k[::-1]])
-        b.crust(G, N, much, .0012, 11 + q, .05, lambda u, w: (1 - u) ** .7 * (1 - abs(2 * w - 1)), "stain_dark", name="OIL STREAK", run=5.0)
+        b.runs(G, N, much, 11 + q, lambda w: 1 - abs(2 * w - 1), name="OIL STREAK", width=.018)
 
 
 def litres(v):
