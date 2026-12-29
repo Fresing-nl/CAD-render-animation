@@ -233,3 +233,21 @@ Built on `task/0946-restore-and-charts` from `5a6a8a047`. All seven findings rep
 **For the lead.** One `[full run]` requested with this report. This environment allows Git over HTTPS for the repository but blocks the Actions API. Check the verdict on GitHub. No desktop Blender check here (the 5.2.3 download returned HTTP 403). The panel and confirmation tests used simulated layouts. No queue or merge.
 
 GPT-6, default effort (sufficient), no subagents.
+
+### 0948 – Thin parts between cable points
+
+Built on `task/0948-lifted-cable-between-its-points` from `82262397b`. This main already contained 0870d (`72fe7993f`).
+
+**Repeated 0942a, finding 1 first.** Short lift, Cable 2, frame 464 alone, Check hoses on, 1 mm clash depth. Both positions of the 100 mm cube cut 44 face pairs. The new test failed on main with one clash at the sample and zero between samples. Both now give one.
+
+The check keeps the lifted cable’s drawn points, including bends and the length beyond the old 40 m cut. For lifted and laid cables it checks the part’s box across frames, then each nearby segment against the mesh. It narrows the search where the distance could cross a warning threshold or improve the reported depth by 0.05 mm.
+
+**50 mm cube.** At 200 seeded random positions on Cable 2 (100 during the lift and 100 after release), the old check called only 12 of the 200 overlaps clashes. With the fix, all 200 overlaps of 2 mm were clashes. All 200 exact touches gave a near warning with warnings set to 10 mm. All 200 gaps of 20 mm stayed clear. The 1 mm clash setting still applies.
+
+**Timing.** Linux, AMD EPYC 9V74 with a limit of four CPUs, Blender 5.2.3 LTS as a Python module. Same saved short lift, 984 frames, 310 parts, 1 mm, near warnings off. One full clash check each took 202.48 s before and 193.73 s after (0.96 ×, limit 1.2 ×), both with zero clashes. The cable check alone on the same recorded poses took 17.73 s before and 3.58 s after (medians of three each). Other local work ran alongside these timings.
+
+**Distance check.** The corner test distinguishes 0.99 mm from 1.01 mm of overlap and checks a crossing with a repeated point. Separately, a local comparison against the signed distance to a 50 mm cube, minimised along 3,000 seeded random segments, agreed at both thresholds. The largest error in warning range was 0.0498 mm or less.
+
+**For the lead.** 50 local tests passed in `test_cable_lift_app.py` and `test_paths_ground.py` (49 together plus the corner test separately). Local precheck passed without the GitHub release lookup. One `[full run]` requested with this report. Please check the verdict on GitHub as the cloud environment blocks the Actions API. Kept the single push for this branch, leaving the running row on main untouched. No queue.
+
+GPT-6, default effort (sufficient), no subagents.

@@ -1197,16 +1197,15 @@ def _still(pack, end: int, shift: float, lifted) -> bool:
 
 
 def lifted_lines(scene, item, first: int, middle):
-    """The lines (F, n, 3) the clash check looks at: ``middle``, with the cable as it is drawn in the pictures it is lifted in."""
+    """One line per picture. Keep the drawn vertices during a lift: joining evenly spaced samples can cut across bends."""
     from . import paths_ground
     rows = [r for r in rows_of(scene, item.name) if r.until > int(first)]
     pack = paths_ground.pack_of(scene, item) if rows else None
     if pack is None or len(pack.table) != len(middle):
         return middle
-    out = np.array(middle)
+    out = list(middle)
     for f in range(min(int(rows[0].until) - int(first), len(out))):
-        p, s = pack.at(f)
-        out[f] = LO.at(p, s, np.linspace(max(s[0], s[-1] - 40.0), s[-1], out.shape[1]))
+        out[f] = pack.at(f)[0]
     return out
 
 
