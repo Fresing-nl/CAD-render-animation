@@ -28,6 +28,7 @@ def put(scene, kind: str, text: str, *rays):
     h.take()                                     # Enter ends the size before L starts a line
     if len(rays) > 1 and not h.line:
         h.type("L")
+        h.take()                                 # L alone can also start a size, as for an angle
     ready = False
     for eye, at in rays:
         bpy.context.view_layer.update()

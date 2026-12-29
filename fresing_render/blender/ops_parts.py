@@ -309,15 +309,19 @@ class Hold:
         return self.spot is not None
 
     # -- the keys
-    def type(self, char: str) -> bool:
-        what = H.key(self.typing, char, self.lines)
+    def _command(self, what: str, char: str) -> None:
         if what == "turn":
             self.turn = (self.turn + (-15.0 if char == "R" else 15.0)) % 360.0
         elif what == "line":
             self.line, self.points, self.next, self.spot, self.length = not self.line, [], None, None, None
-        elif what == "text":
+
+    def type(self, char: str) -> bool:
+        what = H.key(self.typing, char, self.lines, self.kind.tries)
+        if what == "text":
             self.typing += char
             self.typed_at = time.perf_counter()
+        else:
+            self._command(what, char)
         return bool(what)
 
     def back(self) -> None:
@@ -336,18 +340,31 @@ class Hold:
             return False
         quiet = time.perf_counter() - self.typed_at
         if quiet > DONE:
+            if self._shortcut():
+                return self.take()
             self.typing = ""
             return True
-        if quiet < TYPED or self.typing == self.drawn:
+        if quiet < TYPED or self.typing == self.drawn or self._shortcut():
             return False
         was = self.typing
         self.take()
         self.typing = self.drawn = was
         return True
 
+    def _shortcut(self) -> str:
+        if len(self.typing) == 1:
+            what = H.key("", self.typing, self.lines)
+            if what in ("line", "turn"):
+                return what
+        return ""
+
     def take(self) -> bool:
-        """What was typed becomes its size. False = nothing was typed."""
+        """What was typed becomes its size. A lone shortcut still works on Enter, click or timeout."""
+        shortcut = self._shortcut()
         text, self.typing, self.drawn = self.typing.strip(), "", ""
+        if shortcut:
+            self._command(shortcut, text)
+            return True
         if not text:
             return False
         L = H.only_length(text) if self.line and self.points else None

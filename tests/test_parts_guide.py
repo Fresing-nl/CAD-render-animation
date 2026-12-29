@@ -1,6 +1,7 @@
 """Task 0859j: every kind of the parts library has a row in the guide, is found by Find and has a tour stop for its group –
 a kind added later fails here until it has them. And "a bolt in every hole", the click the lesson teaches."""
 import os
+import re
 import sys
 
 import bpy  # noqa: I001 - addon_utils comes with it
@@ -141,3 +142,55 @@ def test_three_clicks_make_the_lesson_pipe(crane):
     assert (s["dn"], s["run"], s["a"], s["b"]) == (100, "bend", 2000, 1000)
     assert L._piped(crane)
     assert tour_parts._pipes(crane, {"pipe": [root]})
+
+
+def guide_examples():
+    with open(PG.PAGE, encoding="utf-8") as fh:
+        table = fh.read().split(PG.START)[1].split(PG.END)[0]
+    by_label = {core.get(kind).label: kind for kind in KINDS}
+    for line in table.splitlines():
+        if line.startswith("| ") and "`" in line:
+            _, label, examples, _, _ = line.split("|")
+            for text in re.findall(r"`([^`]+)`", examples):
+                yield by_label[label.strip()], text
+
+
+@pytest.mark.parametrize("kind,text", list(guide_examples()))
+def test_type_guide_example_key_by_key(kind, text):
+    h = O.Hold(bpy.context.scene, kind)
+    expected = h.kind.read(text, h.base)
+    line = h.line
+    for char in text:
+        assert h.type(char)
+        assert h.turn == 0 and h.line == line
+    assert h.typing == text and h.take()
+    assert (h.base, h.note, h.anyway) == expected
+    assert h.turn == 0 and h.line == line
+
+
+def test_special_placements_are_in_the_table():
+    assert "hole pattern" in PG.goes_on(core.get("bolt_set"))
+    assert "shaft" in PG.goes_on(core.get("gearbox_line"))
+
+
+@pytest.mark.parametrize("kind,char", [("angle", "L"), ("tube", "r"), ("twist_lock", "R")])
+@pytest.mark.parametrize("pause", [True, False])
+def test_one_letter_alone_still_works(kind, char, pause):
+    h = O.Hold(bpy.context.scene, kind)
+    assert h.type(char)
+    h.typed_at -= O.TYPED + 0.1
+    assert not h.rest() and h.typing == char
+    if pause:
+        h.typed_at -= O.DONE
+        assert h.rest()
+    else:
+        assert h.take()
+    assert not h.typing
+    assert h.line == (kind == "angle")
+    assert h.turn == {"L": 0, "r": 15, "R": 345}[char]
+
+
+def test_angle_can_still_be_drawn_by_the_example_hand(crane):
+    root = L.put(crane, "angle", "L 100 x 10 x 1200", *L.PIPE_RAYS[:2])
+    s = P.settings(root)
+    assert (s["a"], s["t"], s["length"]) == (100, 10, 2000)
