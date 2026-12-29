@@ -1,7 +1,7 @@
 """Task 0894h: the clip for the owner's OK – the 42 m concrete pump drives up, puts its legs out, unfolds the way a real one does and reaches over a wall; a mixer backs to its hopper.
 
     ~/venv/bin/python tasks/0894/make_pump_clip.py frames <out folder> [part] [of] [step]     (frames as PNG; part 0 … of - 1)
-    ~/venv/bin/python tasks/0894/make_pump_clip.py film <out folder> <clip.mp4>               (puts them together)
+    ~/venv/bin/python tasks/0894/make_pump_clip.py film <out folder> <clip.mp4>               (puts them together; the clip goes to the private Fresing-nl/fresing-render-clips, 0894h/)
     ~/venv/bin/python tasks/0894/make_pump_clip.py check <out folder>                         (every frame: what the solver says stands in the way)
 
 Every place comes from the app's own numbers: ``pump_reach.reach`` and ``unfold``, the parts' hinges, ``concrete_pump.follows`` for the cylinders.

@@ -124,7 +124,7 @@ session grows long, stop after a finished one and name the rest.** Page for his 
 
 ### Report 0894h (28 Dec 2026 – pictures and clip wait for the owner's answer)
 
-**To look at:** `tasks/0894_page/h/index.html` (tick, remark, Copy my picks) and `tasks/0894h/clip.mp4` (10 s, 1280 x 720, 25 pictures a second). The second AI looks at the clip first
+**To look at:** `tasks/0894_page/h/index.html` (tick, remark, Copy my picks) and `0894h/clip.mp4` in the private `Fresing-nl/fresing-render-clips` (10 s, 1280 x 720, 25 pictures a second). The second AI looks at the clip first
 (`tasks/CLIP-REVIEW.md`).
 
 **What there is.** Six sizes (24, 28, 36, 42, 52, 60 m) with 3 to 6 sections, three ways of folding, two kinds of front legs, the 24 m one also with its own mixer drum; two to six axles by a

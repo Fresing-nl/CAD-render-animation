@@ -147,7 +147,7 @@ def main():
     pic = lambda n: f'<figure><a href="img/{n}.jpg"><img src="img/{n}.jpg" loading="lazy" alt="{e(cap[n])}"></a><figcaption>{e(cap[n])}</figcaption></figure>'  # noqa: E731
     each = ""
     for n, (title, about, names) in enumerate(BLOCKS, 1):
-        film = '<video controls muted loop playsinline preload="metadata" src="../../0894h/clip.mp4"></video>' if title == "The clip" else ""
+        film = '<p id="film"><a href="https://github.com/Fresing-nl/fresing-render-clips/blob/main/0894h/clip.mp4">The clip (private, 10 seconds)</a></p>' if title == "The clip" else ""     # (a clip that waits for a look is never kept here: tasks/CLIP-REVIEW.md)
         each += (f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(title)}"><h2>{n} · {e(title)}</h2></label>' + (f"<p>{e(about)}</p>" if about else "") + film
                  + (f'<div class="six{" two" if len(names) in (2, 4) else ""}">{"".join(map(pic, names))}</div>' if names else "") + (tables() + reach_picture() if title == "Six sizes" else "")
                  + f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>')
