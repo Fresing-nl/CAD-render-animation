@@ -65,6 +65,8 @@ FACE_SHARE = 0.08           # a flat face counts for "away from its face" with t
 FAR = 1e6                   # m: "any distance"
 NEAR = 2.0                  # a short way: this times the piece's length along it, plus its box diagonal
 EPS_BARY = 1e-9
+GRID = 12                   # where two pieces only meet in a small window as seen along the way: a net of this many lines
+FEW = 24                    # … when fewer of their own points than this lie in it
 KEEP_TRIS = 1_000_000       # up to here the triangles stay for another spread (~50 bytes each), else they are read again
 WORLD = {"+X": (1.0, 0.0, 0.0), "-X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "-Y": (0.0, -1.0, 0.0),
          "+Z": (0.0, 0.0, 1.0), "-Z": (0.0, 0.0, -1.0)}
@@ -199,11 +201,13 @@ class _Proj:
         self.cd = C @ u - self.ad
         k = len(self.ad)
         self.k = k
+        self.box = (np.zeros(2), np.zeros(2))
         if k == 0:
             return
         lo2 = np.minimum(np.minimum(a2[good], b2[good]), c2[good])
         hi2 = np.maximum(np.maximum(a2[good], b2[good]), c2[good])
         self.lo = lo2.min(axis=0)
+        self.box = (self.lo, hi2.max(axis=0))
         ext = hi2.max(axis=0) - self.lo
         size = (hi2 - lo2).max(axis=1)
         h = max(float(np.median(size)) * 1.5, float(ext.max()) / 256.0, 1e-9)
@@ -216,6 +220,7 @@ class _Proj:
         cells = span[:, 0] * span[:, 1]
         big = cells > self.CELL_MAX
         self.big = np.flatnonzero(big)
+        self.big_lo, self.big_hi = lo2[self.big], hi2[self.big]
         small = np.flatnonzero(~big)
         reps = cells[small]
         tri = np.repeat(small, reps)
@@ -229,18 +234,23 @@ class _Proj:
         self.keys = keys[order]
         self.tris = tri[order]
 
-    def first(self, pts, limit: float = FAR, back: bool = False) -> float | None:
-        """How far a ray from any of ``pts`` (m, 3) along the way (``back``: against it) gets before it hits a triangle
-        – further ahead than ``MIN_HIT`` and not beyond ``limit`` –, or None."""
-        if self.k == 0 or not len(pts):
-            return None
-        p2 = pts @ self.E
-        pd = pts @ self.u
+    def _look(self, p2):
+        """Every triangle a line along the way through each point of ``p2`` (m, 2) meets: (point, triangle, depth)."""
+        none = np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0)
+        if self.k == 0 or not len(p2):
+            return none
         cand_p, cand_t = [], []
+        within = np.flatnonzero((p2[:, 0] >= self.box[0][0]) & (p2[:, 0] <= self.box[1][0])
+                                & (p2[:, 1] >= self.box[0][1]) & (p2[:, 1] <= self.box[1][1]))
+        if not len(within):
+            return none                                # (beside it: most of the points of two neighbours)
         if len(self.big):
-            m = len(pts)
-            cand_p.append(np.repeat(np.arange(m), len(self.big)))
-            cand_t.append(np.tile(self.big, m))
+            q = p2[within]
+            near = ((q[:, None, 0] >= self.big_lo[None, :, 0]) & (q[:, None, 0] <= self.big_hi[None, :, 0])
+                    & (q[:, None, 1] >= self.big_lo[None, :, 1]) & (q[:, None, 1] <= self.big_hi[None, :, 1]))
+            a, b = np.nonzero(near)
+            cand_p.append(within[a])
+            cand_t.append(self.big[b])
         c = np.floor((p2 - self.lo) / self.h).astype(np.int64)
         inside = (c[:, 0] >= 0) & (c[:, 0] < self.nx) & (c[:, 1] >= 0) & (c[:, 1] < self.ny)
         if inside.any() and len(self.keys):
@@ -256,27 +266,46 @@ class _Proj:
                 cand_p.append(rp)
                 cand_t.append(self.tris[idx])
         if not cand_p:
-            return None
+            return none
         P = np.concatenate(cand_p)
         T = np.concatenate(cand_t)
-        if not len(P):
-            return None
         w = p2[P] - self.a2[T]
         v0, v1, inv = self.v0[T], self.v1[T], self.inv[T]
         s_ = (w[:, 0] * v1[:, 1] - w[:, 1] * v1[:, 0]) * inv
         t_ = (v0[:, 0] * w[:, 1] - v0[:, 1] * w[:, 0]) * inv
         ins = (s_ >= -EPS_BARY) & (t_ >= -EPS_BARY) & (s_ + t_ <= 1.0 + EPS_BARY)
-        if not ins.any():
+        P, T, s_, t_ = P[ins], T[ins], s_[ins], t_[ins]
+        return P, T, self.ad[T] + s_ * self.bd[T] + t_ * self.cd[T]
+
+    def first(self, pts, limit: float = FAR, back: bool = False) -> float | None:
+        """How far a ray from any of ``pts`` (m, 3) along the way (``back``: against it) gets before it hits a triangle
+        – further ahead than ``MIN_HIT`` and not beyond ``limit`` –, or None."""
+        if self.k == 0 or not len(pts):
             return None
-        depth = self.ad[T] + s_ * self.bd[T] + t_ * self.cd[T] - pd[P]
+        P, T, depth = self._look(pts @ self.E)
+        if not len(P):
+            return None
+        depth = depth - (pts @ self.u)[P]
         nu = self.nu[T]
         if back:
             depth, nu = -depth, -nu
         # only a face the ray goes INTO (it looks against the ray): a point that starts inside another piece – two
         # parts drawn a little into each other, the stress model's gratings – leaves it through faces that look along
         # the ray, and those do not stop it
-        hit = ins & (nu < 0.0) & (depth > MIN_HIT) & (depth <= limit)
+        hit = (nu < 0.0) & (depth > MIN_HIT) & (depth <= limit)
         return float(depth[hit].min()) if hit.any() else None
+
+    def faces(self, p2, side: float):
+        """(point, depth) of the faces that look along the way (``side`` 1) or against it (-1) on the line through each
+        point of ``p2``."""
+        P, T, depth = self._look(p2)
+        ok = self.nu[T] * side > 0.0
+        return P[ok], depth[ok]
+
+
+def _shrink(size: float) -> float:
+    """How far inside a piece of ``size`` (its box's diagonal) its points are drawn."""
+    return min(SHRINK_MAX, max(SHRINK_MIN, SHRINK_SHARE * size))
 
 
 def _first_per_cell(pts, lo, cell) -> np.ndarray:
@@ -358,7 +387,7 @@ class Mesh:
                     pts.append(A[sel] + s * (B[sel] - A[sel]) + t * (C[sel] - A[sel]))
                     nrm.append(n[sel])
         pts, nrm = np.concatenate(pts), np.concatenate(nrm)
-        shrink = min(SHRINK_MAX, max(SHRINK_MIN, SHRINK_SHARE * L))
+        shrink = _shrink(L)
         pts = pts - nrm * shrink
         cell = L / 20.0
         for _ in range(10):                              # one point per cell; coarser until few enough
@@ -641,7 +670,62 @@ class Model:
         if a is not None and not played:
             return a
         b = _ray_first(sj, mi, u, back=True, limit=limit)
-        return b if a is None else a if b is None else min(a, b)
+        c = self._window(mi, mj, si, sj, np.zeros(3) if r is None else r, u, limit) if a is None and b is None else None
+        got = [x for x in (a, b, c) if x is not None]
+        return min(got) if got else None
+
+    def _window(self, mi, mj, si, sj, r, u, limit) -> float | None:
+        """The rays from a net of points where the two pieces overlap as seen along ``u`` – a lip of 12 mm on a side
+        plate of half a metre that slides over a rail has hardly a point of its own (task 1000a)."""
+        pi, pj = mi.proj(u), mj.proj(u)
+        if not pi.k or not pj.k:
+            return None
+        r2 = r @ pi.E
+        lo2 = np.maximum(pi.box[0] + r2, pj.box[0])
+        hi2 = np.minimum(pi.box[1] + r2, pj.box[1])
+        room = max(_shrink(mi.diag), _shrink(mj.diag))
+        if np.any(hi2 - lo2 <= 2.0 * room):
+            return None
+        a2 = si @ pi.E
+        b2 = (sj + r) @ pi.E
+        if int(np.all((a2 > lo2) & (a2 < hi2), axis=1).sum()) >= FEW and \
+                int(np.all((b2 > lo2) & (b2 < hi2), axis=1).sum()) >= FEW:
+            return None
+        side = 1.0 if float(_unit(u) @ pi.u) > 0.0 else -1.0
+        at = (np.arange(GRID) + 0.5) / GRID
+        g = np.stack(np.meshgrid(at, at, indexing="ij"), axis=-1).reshape(-1, 2) * (hi2 - lo2) + lo2
+        rd = float(r @ pi.u)
+
+        def gaps(q):
+            """(line, how far from a front of the one to the next face of the other that looks against it)."""
+            Pi, di = pi.faces(q - r2, side)
+            if not len(Pi):
+                return Pi, di
+            Pj, dj = pj.faces(q, -side)
+            if not len(Pj):
+                return Pj, dj
+            o = np.argsort(Pj, kind="stable")
+            Pj, dj = Pj[o], dj[o]
+            s = np.searchsorted(Pj, Pi, side="left")
+            cnt = np.searchsorted(Pj, Pi, side="right") - s
+            if not cnt.sum():
+                return Pi[:0], di[:0]
+            a = np.repeat(np.arange(len(Pi)), cnt)
+            b = np.arange(int(cnt.sum())) - np.repeat(np.cumsum(cnt) - cnt, cnt) + np.repeat(s, cnt)
+            gap = side * (dj[b] - di[a] - rd)
+            ok = (gap > MIN_HIT) & (gap <= limit)
+            return Pi[a[ok]], gap[ok]
+        L, gap = gaps(g)
+        # none nearer than ``room`` to an edge as seen along the way (a shaft that slides in a bore of other facets)
+        for step in ((room, 0.0), (-room, 0.0), (0.0, room), (0.0, -room)):
+            if not len(L):
+                return None
+            lines = np.unique(L)
+            Q, d = gaps(g[lines] + step)
+            Q = lines[Q]
+            keep = np.array([bool(np.any(np.abs(d[Q == k] - x) <= 4.0 * room)) for k, x in zip(L, gap)], bool)
+            L, gap = L[keep], gap[keep]
+        return float(gap.min()) if len(gap) else None
 
 
 # ---------------------------------------------------------------------------
@@ -809,10 +893,10 @@ def solve_steps(pieces: list, spread: float = 1.0, pool=None, shards: int = 1, p
         est = max(est, len(rounds) + 1)
     for i in range(n):
         model.ways(i)                    # (known before the triangles go: a stays row names its first way)
-    answers, R = _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread)
+    answers, R, met = _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread)
     if model.triangles() > KEEP_TRIS:
         model.slim()
-    stats = {"seconds": time.perf_counter() - t0, "pieces": n, "rounds": R, "tests": model.tests,
+    stats = {"seconds": time.perf_counter() - t0, "pieces": n, "rounds": R, "met": met, "tests": model.tests,
              "helpers": getattr(runner, "stats", {}).get("helpers", 0)}
     yield progress(1.0)
     res = Result(answers, R, stats)
@@ -827,8 +911,8 @@ def respread(res: Result, spread: float) -> Result:
     ctx = getattr(res, "_ctx", None)
     if ctx is None or abs(getattr(res, "spread", spread) - spread) < 1e-12:
         return res
-    answers, R = _answers(*ctx, spread)
-    out = Result(answers, R, dict(res.stats, rounds=R))
+    answers, R, met = _answers(*ctx, spread)
+    out = Result(answers, R, dict(res.stats, rounds=R, met=met))
     out.spread = spread
     out._ctx = ctx
     return out
@@ -845,7 +929,7 @@ def solve(pieces: list, spread: float = 1.0) -> Result:
 
 
 def _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread) -> tuple:
-    """(the answers, how many rounds) of the rounds and ways found, at ``spread``."""
+    """(the answers, how many rounds, the uids no clear way was found for) of the rounds and ways found, at ``spread``."""
     n = len(model.pieces)
     left = set(left) | set(fixed)
     R = len(rounds)
@@ -856,9 +940,10 @@ def _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, sho
     dist = _distances(model, rounds, round_of, dirs, gap)
     for i in shorts:                                    # a short way: that far at most
         dist[i] = min(float(dist[i]), model.reach(i, dirs[i]))
+    met: list = []                                      # the pieces that go through a parked one all the same
     if model.armed:                                     # task 1000a: nothing meets on the way either
         from . import freeways_played
-        rounds, chosen, dist, _met = freeways_played.arrange(
+        rounds, chosen, dist, met = freeways_played.arrange(
             model, rounds, chosen, dist, left, blocked, shorts, lambda i, u, among: (_need(model, i, u, among), gap))
         R = len(rounds)
         wins = round_windows(R)
@@ -889,7 +974,7 @@ def _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, sho
                             break
             a.blocked_by = [model.pieces[j].uid for j in bl]
         out.append(a)
-    return out, R
+    return out, R, [model.pieces[i].uid for i in met]
 
 
 def _gap(model: Model, rounds, dirs, spread: float) -> float:

@@ -26,7 +26,7 @@ def bake(k, b, f0, f1) -> None:
     block_label = animation.block_label
     from ...core import unscrew, xview_play
     from ...core import xviews as XV
-    from .. import xview_places, xviews
+    from .. import xview_places, xview_touch, xviews
 
     def natural(ob):
         """What a joint's holder, or a part that goes along with its sub-assembly, has at Build without the view."""
@@ -48,6 +48,10 @@ def bake(k, b, f0, f1) -> None:
     its = [it for it in xview_places.items(mdl, view.kind, plan, spins, natural)
            if not it.ob.get(build.PROP_ROOT) and xview_places.moves(it)]
     frames = _frames([wins.get(u) for it in its for _v, u in it.steps], a, z, f0, max(f1, f0 + 1))
+    film = None
+    if view.kind == "REALISTIC" and its:
+        film = xview_touch.Film(view, block_label(b), plan, wins, frames, a, z, f0, max(f1, f0 + 1),
+                                animation.ease_of(b), bool(k.jkeys or okeys))
     for it in its:
         ob = it.ob
         try:
@@ -88,10 +92,41 @@ def bake(k, b, f0, f1) -> None:
         _merge(keys, fb, d1, "CONSTANT")
         ostate[ob.name] = d1
         n += it.piece
+    if film is not None:                               # task 1000a: tested along the way as it is played
+        if film.posed:
+            _FILMS.append(film)
+        else:
+            warnings += film.words(scene)
+        also = _together(k, b)
+        if also:
+            warnings.append(f"'{block_label(b)}': '{block_label(also[0])}' moves joints at the same time – the pieces go "
+                            "along and are not tested against each other then")
     animation.XVIEW_STATS.update(pieces=n, seconds=time.perf_counter() - t)
     if not n:
         warnings.append(f"'{block_label(b)}': the view '{view.name}' moves no piece – press Explode in its "
                         "window")
+
+
+def _together(k, b) -> list:
+    """The other steps that move joints while this one plays: the pieces go with them, untested."""
+    from .. import animation
+    from . import get
+    end = b.start + b.duration
+    return [o for o in k.anim.blocks if o.enabled and o.kind != b.kind and getattr(get(o.kind), "ways", None) is not None
+            and o.start < end - 1e-6 and o.start + o.duration > b.start + 1e-6 and not animation.is_instant(o)]
+
+
+_FILMS: list = []           # the steps whose pieces are tested once the film is there (task 1000a)
+
+
+def prepare(scene, anim, b, warnings) -> None:
+    _FILMS.clear()                              # (a Build that stopped half-way left its films)
+
+
+def after(scene, anim, blocks, warnings) -> None:
+    films, _FILMS[:] = list(_FILMS), []
+    for film in films:
+        warnings += film.words(scene)
 
 
 def _frames(windows, a: float, z: float, f0, f1) -> dict:
@@ -177,4 +212,4 @@ TIME_LINE = OnTimeLine(STATE, _track, check=_check, link=_link, name_of=_name)
 KINDS = (Kind("XVIEW", 16, "Explode to view", "Plays an exploded view: its pieces move from their places at From % to "
               "their places at To % (0 % = where the CAD file has them, 100 % = the exploded view). Back to CAD brings "
               "them back", "FULLSCREEN_ENTER", motion=True, label_of=label, bake=bake, draw=draw, add=add,
-              time_line=TIME_LINE),)
+              prepare=prepare, after=after, time_line=TIME_LINE),)
