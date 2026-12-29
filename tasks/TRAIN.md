@@ -18,7 +18,7 @@ task 0937 · claude/hopeful-carson-b3mycr · cab536239d3a1bc9b5cca92968dc89da159
 
 ## On the train
 
-train 0.2.711 · train/0.2.711 · 57909d6c1a38df7ea8854ec091c089e2c314bcbd · tasks 0936, 0931, 0890b, 0894b, 0934 · started 29 Dec 04:21
+train 0.2.711 · train/0.2.711 · 57909d6c1a38df7ea8854ec091c089e2c314bcbd · tasks 0936, 0931, 0890b, 0894b, 0934 · started 29 Dec 04:21 · re-runs 1
 task 0936 · claude/optimistic-thompson-6sr73f · d9b4937980be5fb53dd8798389bead4f7c3eb352 · run 52412536531 · queued 29 Dec 03:24
 task 0931 · claude/adoring-rubin-m9lv29 · 0181c50e0b1093064ba158f636765b2e76039b4e · run 52417232976 · queued 29 Dec 03:24
 task 0890b · claude/zen-fermi-65v24t · 3c6a3081b9301cd91b382967dbff9156b71e49b8 · run 52413581473 · queued 29 Dec 03:25
