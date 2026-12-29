@@ -1,0 +1,9 @@
+# 0976a – Digging film (second AI, GPT-6, 29 Dec 2026) · Faults need follow-up
+Temporary merge on `61f97f6c1` in order 0920 `8c249ac6b`, 0925 `ca35a71bd`, 0879b `435dd2624`. Linux bpy 5.2.3. High effort appropriate for comparing actual geometry.
+- **0925 · The cut shows the final depth from frame 1.** In `ground_cut_example.set_up_test(20)` replace travel with a linear 1 m downward slide of CHAIN, leave the cut open and target the bottom. Frame 1 lowest tooth −1.901 m, drawn bottom −2.897 m. Frame 251 tooth −2.401 m, same bottom. `core/ground_cut.py:267–268` updates the low every 2 mm but never updates when it was reached below 4 mm per frame.
+- **0925 × 0920 · Test fails after merge.** `pytest tests/test_soil_look.py -k low_puff` gets None at −30 m. It passes 0.14 m directly to `box`. The app uses `cell_of` (0.56 m here), which returns a visible cloud when passed to `box`.
+- **0879b · Wide bend report differs.** Import `test_run_box.step` at draft quality, run `cable_run_example.set_up(scene)` and Build. 1,717 frames in eight pieces. Build warns of Cable 1 radius 1.04 m in the guide at frame 460 against 1.35 m allowed. The report says 1,735 and no bend warning. Actual radius unverified.
+- **Conflicts.** Kept current TASKS and 0920 notes/change, both 0920 soil_air files with 0925’s thin-cloud check and both sets of soil tests. Kept that core file again at 0879b. Kept current search, questions, compatibility, tour, PC and timing lists locally for regeneration at landing.
+- Still checking jumps, reopening, pit and queue. No Windows, GPU or private clips.
+- Fix M · Track the time of slow cuts in `core/ground_cut.py` and check against the moving tooth in `tests/test_ground_cut_slot.py`.
+- Fix S · Use the current cell size and compare physical quantities in `tests/test_soil_look.py`.
