@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import sys
 import time
@@ -34,6 +35,18 @@ def _lamps():
     return train_frame.LAMPS
 
 
+@functools.lru_cache(1)
+def _code():
+    """What all of the vehicles' code says, as one short word."""
+    import glob
+    import hashlib
+    h = hashlib.sha1()
+    for f in sorted(glob.glob(os.path.join(ROOT, "fresing_render/core/vehicles/**/*.py"), recursive=True)):
+        with open(f, "rb") as q:
+            h.update(q.read())
+    return h.hexdigest()
+
+
 def model(design, level="close", only="", **choices):
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import train_frame as T
@@ -50,15 +63,13 @@ def model(design, level="close", only="", **choices):
     joined, was = modular.joined, modular.model_of
 
     def kept(p, *a):
-        """A module's shape from the last time, when its file has not changed since."""
+        """A module's shape from the last time, when its file has not changed since: none of the vehicles' code, a module draws with others' tables too (task 0905d2: a changed table showed the old shape)."""
         import hashlib
-        import inspect
         import pickle
         import tempfile
         if p.module.make is None:
             return was(p, *a)
-        src = inspect.getsourcefile(inspect.unwrap(p.module.make))
-        h = hashlib.sha1((open(src).read() + open(os.path.join(ROOT, "fresing_render/core/vehicles/trains/_look.py")).read() + repr(sorted(p.v.key())) + p.v.key() + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
+        h = hashlib.sha1((_code() + repr(sorted(p.v.key())) + p.v.key() + repr(a[:2]) + p.module.id + str(p.mirrored)).encode()).hexdigest()
         f = os.path.join(tempfile.gettempdir(), "train_sheet", h)
         if not os.path.exists(f):
             os.makedirs(os.path.dirname(f), exist_ok=True)

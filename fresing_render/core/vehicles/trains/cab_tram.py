@@ -11,7 +11,7 @@ from .. import machine_kit as M
 from ..kit import bar, rbox, revolve, rounded, tube
 from ..parts import Lamp, both_sides, front_line, side_line, tagged
 from ..train_frame import Field, Head, Option
-from .body_tram import DEEP, shape
+from .body_tram import shape
 from .cab_rail import SHEETS, SIGNS, Sheet, head
 
 
@@ -65,9 +65,9 @@ def modern(s, q, c, v, sh):
     indicator(s, q, v, sh.lamp[2][0] * c.k + .045, sh.lamp[2][1] - .085, .030, .042)
     eyes(s, q, c, v, .72, 2.36)
     flap(s, q, c, v, .46, .40, .80)
-    if v.near:                                                                         # behind, the roof's trough ends at a plate; the light glass wall behind the driver
-        t = c.w - .27
-        s.box("ROOF END", "roofgrey", (.0, .02), (-t, t), (v.high - DEEP - .02, v.high - .055), 0, 0)
+    S = shape(v.wide, v.floor, v.high)                                                 # a rim as high as the car: it closes the roof's trough and the seam in the corners
+    edge = [(float(S.half(z)), z) for z in np.linspace(v.high - .32, v.high - .004, v.pick(24, 9, 4))]
+    s.put(M.slab("ROOF RIM", "body", [*edge, *[(-y, z) for y, z in edge[::-1]]], M.FRONT, -.002, .035, v.pick(.008, 0, 0), seg=2))
 
 
 def bygone(s, q, c, v, sh):
@@ -90,7 +90,7 @@ def bygone(s, q, c, v, sh):
 
 
 TRAM = Sheet(
-    1.70, front=[(.20, .20), (.32, .09), (.50, .02), (.70, .0), (.95, .02), (1.20, .085), (1.6, .235), (2.0, .40), (2.4, .585), (2.75, .775), (3.05, .97), (3.30, 1.18), (3.45, 1.35), (3.55, 1.55)],
+    1.70, front=[(.20, .20), (.32, .09), (.50, .02), (.70, .0), (.95, .02), (1.20, .085), (1.6, .235), (2.0, .40), (2.4, .585), (2.75, .775), (3.05, .96), (3.30, 1.12), (3.45, 1.22), (3.55, 1.30)],
     roof=[(-.3, 0), (.10, 0), (.30, .012), (.55, .075), (.85, .20), (1.2, .40), (1.7, .75)], draw=[(-.3, 1), (.30, 1), (.70, .985), (1.05, .940), (1.4, .860), (1.8, .75)],
     bow=[(.2, .23), (1.0, .22), (2.0, .19), (3.5, .17)], corner=[(.2, .40), (1.0, .40), (2.0, .37), (3.5, .36)],
     screen=[(0, 1.010), (.930, 1.090), (.925, 1.70), (.790, 2.610), (0, 2.680)], cap=(.790, .600, 2.705, 3.9, 1.50),
