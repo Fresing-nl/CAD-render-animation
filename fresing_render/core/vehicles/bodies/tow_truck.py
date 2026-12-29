@@ -182,7 +182,7 @@ def wheel_lift(b, v, g, e):
                         b.pipe("TYRE BAR", "works", [(c + .06, y + q0, z - .01), (c + .13, y + q0, z - .01)], .020, 8)
                     b.beam("TYRE BAR", "works", (c + .13, y - .22, z - .01), (c + .13, y + .22, z - .01), .05, .075, .008)
                     k = s * (.88 + .12)
-                    with b.move("claw." + ("L" if s > 0 else "R"), (c, s * .88, z), "z", -s * 88.0, 1 - e.arms):
+                    with b.move("claw." + ("L" if s > 0 else "R"), (c, s * .88, z), "z", s * 88.0, s * 88.0 * (1 - e.arms)):
                         b.pipe("CLAW", "works", [(c, s * .86, z - .01), (c, k, z - .01), (c + .72, k, z - .01), (c + .72, s * .60, z - .01)], .030, 12, bend=.06)
                         b.lathe("CLAW HINGE", "steel", [(0, -.055), (.040, -.055), (.040, .055), (0, .055)], (c, s * .88, z), "z", 16)
 
@@ -255,7 +255,7 @@ READY = (
 )
 
 O = Option
-MODULE = Body("tow_truck", "Tow truck, wheel lift", make, weight=0, version=1, over=OVER, hangs=.06, length=(3.8, 5.4, .05, 4.4), high=high, width=lambda v: 2.46, usual={}, gives=("closed", "recovery", "low_tail"), least=lambda v: 1.5,
+MODULE = Body("tow_truck", "Tow truck, wheel lift", make, weight=0, version=1, over=OVER, hangs=.06, length=(4.0, 5.4, .05, 4.4), high=high, width=lambda v: 2.46, usual={}, gives=("closed", "recovery", "low_tail"), least=lambda v: 1.5,
               fields=(Field("pose", "Stands", (O("road", "On the road", 9), O("lift", "Wheel lift down", 0), O("tow", "With a car on the lift", 0), O("work", "Boom up", 0))),
                       Field("car", "Which car", (O("hatch", "Hatchback", 5), O("small", "Small car", 3), O("saloon", "Saloon", 3), O("estate", "Estate", 3), O("suv", "SUV", 3))),
                       Field("car_paint", "Its colour", (O("silver", "Silver", 4), O("red", "Red", 3), O("white", "White", 4), O("blue", "Blue", 3), O("dark", "Black", 4))),

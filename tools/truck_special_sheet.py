@@ -26,7 +26,7 @@ SUIT = {  # body: the truck it stands on, the paint
     "silo": ("cab=day axles=8x4", (.72, .73, .74)), "mixer": ("cab=day axles=8x4", (.62, .33, .02)), "concrete_pump": ("cab=day axles=8x4", (.70, .06, .03)),
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
-    "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "tow_truck": ("cab=day axles=4x2", (.62, .06, .03)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
+    "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "hot_box": ("cab=day axles=4x2", (.75, .30, .01)), "tar_sprayer": ("cab=day axles=4x2", (.70, .70, .68)), "road_marking": ("cab=day axles=6x2", (.75, .75, .74)), "tow_truck": ("cab=day axles=4x2", (.62, .06, .03)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
     "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
@@ -44,9 +44,9 @@ def spec(text):
             level = x
         elif k in ("paint", "cabpaint", "as"):
             continue
-        elif k in ("cab", "axles", "height", "design", "permit", "crane", "front", "guards", "hubs", "rim", "tyre", "twins"):
+        elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
-        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down, or rear=crash_cushion:kind~whole:boxes~alu
+        elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down, or rear=crash_cushion:kind~whole:boxes~alu
             truck[k] = [[q.split(":")[0], dict(w.split("~") if "~" in w else (THING.get(q.split(":")[0], "pose"), w) for w in q.split(":")[1:])] if ":" in q else q for q in x.split(",")]
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x

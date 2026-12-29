@@ -37,7 +37,7 @@ def lamps_on(show):
 def arrow(b, v, d, z, up, show):
     """The board: stripes along its foot, the blue disc with its arrow, the lamps in a black field, two large flashing lamps above; its back has ribs and a cable box."""
     w, h = 2.24, 2.10
-    with b.move("arrow_board", (d, 0, z), "y", -90.0, 90.0 * (1 - up)):
+    with b.move("arrow_board", (d, 0, z), "y", 90.0, 90.0 * (1 - up)):
         b.box("ARROW BOARD", "yellow_hose" if v.back == "yellow" else "plate_white" if v.back == "white" else "grey", (d, d + .030), (-w / 2, w / 2), (z, z + h), .006)
         for y in (-w / 2 + .012, w / 2 - .012):
             b.beam("BOARD FRAME", "alu", (d + .012, y, z), (d + .012, y, z + h), .05, .064, .008)

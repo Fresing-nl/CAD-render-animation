@@ -15,10 +15,10 @@ from fresing_render.core.vehicles import kit, truck_frame as F  # noqa: E402
 from fresing_render.core.vehicles.bodies import cable_drums, car_transporter, recovery, road_works, winch, workshop  # noqa: E402
 from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
 
-BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery",
+BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery", "tow_truck", "hot_box", "tar_sprayer", "road_marking",
           "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch")
-THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear")
-WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs", "over", "far", "back", "second", "tow", "side", "corners"}        # states a truck does not drive in
+THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear", "marking_guns", "sight_arm")
+WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs", "over", "far", "back", "second", "tow", "side", "corners", "narrow"}        # states a truck does not drive in
 BOOM = {"cherry_picker", "heavy_recovery"}                     # with a boom: up to 120,000 from a hand's distance (tasks/0894)
 MOST = {"close": 80000, "near": 9000, "light": 900}
 FACTS = {"cab_roof": 2.615, "frame_z": .825, "tyre_r": .4, "gap": .1}
