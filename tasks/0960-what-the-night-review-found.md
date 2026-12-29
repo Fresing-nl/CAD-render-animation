@@ -90,3 +90,41 @@ Elsewhere: 0959a 6, the third case (a picture that cannot be removed) → 0952 �
 ---
 
 ## Reports
+
+### 0964 – Picking up a stopped film
+
+**0959a 6, repeated on 6d402517f.** PC queue, public test crane, Boom up, six 32 × 32 draft PNGs, stopped after three.
+I moved a cube into an existing collection with rendering off, moved the points of its active shape key 4 m and
+overwrote a 3,172-byte red PNG with blue while keeping size and times fixed. In each separate test only frames 4–6
+matched a fresh render. Now all six match. The failed removal case belongs to 0952. No change to `queue.py`.
+
+**0959a 9, repeated on the same film.** Overlap from 10% to 20% remade three byte-identical PNGs. Now the queue
+makes only frames 4–6. Stage and Overlap count through the times written by **Order by stages**. The next cable’s
+kind, thickness and speed joint, and lead motion defaults for new steps and the menu also leave finished frames alone.
+
+**How it works.** The stamp follows collection links through every view layer, including children and a second visible
+link. It reads shape key points, including curve handles. Before reusing a file’s SHA-256 it checks file identity,
+the change time (Windows `FileBasicInfo.ChangeTime`), and the bytes of small files or 4 KiB at each end and the middle
+of a large one. Without a change time or file ID it reads the whole file. A file system reporting an unchanged,
+nonzero change time could still miss an edit outside those blocks if the write time is restored too.
+
+**Checks.** All four queue tests failed before the fix. 124 local tests passed across both film stamp files,
+the queue fixes and the two file mark checks. In 100 edits of the crane film (seed 964), 90 changed the stamp and
+the other 10 gave six byte-identical PNGs each. A Windows stand-in on Linux also caught a change outside
+the sampled blocks and exercised the full read when the query failed. Actual Windows file handling needs the lead’s check.
+
+**Time.** Four Linux cores, Blender 5.2.3, the crane with 500 external 3840 × 2160 JPEGs of 4.99 MB each, one node
+per file. Alternating the old and new queue comparisons, medians of five empty caches and 25 warm comparisons each.
+First 0.974 → 1.142 s (1.17×), warm 0.214 → 0.261 s (1.22×). Both within 1.5× here. The old code also ran slower
+here than in 0959a.
+
+**Other gaps found by reading the data types.** These still need separate render tests.
+- Geometry and objects – vertex group weights, the parent link when the starting world transform stays the same,
+  and point rearrangements that preserve the mean and spread of curves or generated shapes.
+- Images and materials – unsaved edits to pixels of a file-backed image and geometry node modifier inputs stored as
+  custom properties. Generated float images use summary values and large generated images can skip the pixels.
+- Animation – sampled F-curves, easing parameters, NLA strip blending, driver target transform spaces and camera
+  switches on timeline markers. Scene references in compositor nodes and sequencer strips count by name only.
+
+**Handoff.** GPT-6. Medium effort looks right for a fix of this size. One branch push with `[full run]`. GitHub Actions status is
+unavailable here. The lead checks the run and handles the task list and queue.
