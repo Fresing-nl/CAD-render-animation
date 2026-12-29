@@ -212,6 +212,17 @@ def rows(group: str = "") -> list:
     return ok + [r for r in LIST["rows"] if r.sp is None]
 
 
+def types(p) -> list:
+    """The types Mine and Ready-made show: that of the whole first – a truck with its trailer is saved as a truck –, then that of the one that is changed."""
+    return list(dict.fromkeys((p.lead, p.group)))
+
+
+def mine(p) -> list:
+    """``rows`` of the page's types."""
+    got = [r for g in types(p) for r in rows(g) if r.sp is not None]
+    return got + [r for r in LIST["rows"] if r.sp is None]
+
+
 def specs() -> list:
     """The own vehicles, for Random."""
     return [r.sp for r in LIST["rows"] if r.sp is not None]
@@ -238,13 +249,13 @@ def shown() -> dict:
     if p is not None and s is not None and s["what"] == "trailers" and (p.one or not C.pulls(p.whole) or int(s["arg"] or 1) > len(p.row)):
         s = None
     if s is None or p is not None and s["what"] == "field" and not _there(p.sp, s["arg"]):
-        s = O.PAGE["show"] = {"what": "own" if p is not None and any(r.sp for r in rows(p.group)) else "designs", "arg": "", "act": "SET", "at": 0}
+        s = O.PAGE["show"] = {"what": "own" if p is not None and any(r.sp for r in mine(p)) else "designs", "arg": "", "act": "SET", "at": 0}
     return s
 
 
 def _there(sp: dict, path: str) -> bool:
     name, *rest = path.split(".")
-    if SP.field_of(sp, name) is None:
+    if not hasattr(SP.field_of(sp, name), "options"):                    # (axles: pictures on a truck, a plain number on a trailer)
         return False
     return not rest or int(rest[0]) < len(PG.entries(sp, name))
 

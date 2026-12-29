@@ -146,7 +146,7 @@ def draw_pictures(layout, p, width: float) -> None:
     s = T.shown()
     what = s["what"]
     row = layout.row(align=True)
-    for w, text in (("own", f"Mine {len(T.rows(p.group))}"), ("designs", "Designs"), ("ready", "Ready-made")):
+    for w, text in (("own", f"Mine {len(T.mine(p))}"), ("designs", "Designs"), ("ready", "Ready-made")):
         row.operator("fresing.veh_show", text=text, depress=what == w).what = w
     title, cells = _cells(p, s)
     at = min(s["at"], max(0, (len(cells) - 1) // T.CELLS * T.CELLS))
@@ -229,9 +229,9 @@ def _cells(p, s) -> tuple:
                 row.context_string_set("fr_vpath", path)
                 row.menu("FRESING_MT_veh_own", text="", icon="DOWNARROW_HLT")
             return draw
-        return "Vehicles you saved", [one(r.name, r.sp, r.path == p.own, button("fresing.veh_put", path=r.path), menu=menu(r.path)) for r in T.rows(p.group)]
+        return "Vehicles you saved", [one(r.name, r.sp, r.path == p.own, button("fresing.veh_put", path=r.path), menu=menu(r.path)) for r in T.mine(p)]
     if what == "ready":
-        return "Ready vehicles to start from", [one(n, q, False, button("fresing.veh_put", ready=i)) for i, n, q in OW.ready(p.group)]
+        return "Ready vehicles to start from", [one(n, q, False, button("fresing.veh_put", ready=i)) for g in T.types(p) for i, n, q in OW.ready(g)]
     if what == "trailers":
         from . import ops_truck_row as R
         at = int(s["arg"] or 1)

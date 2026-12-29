@@ -287,7 +287,8 @@ class FRESING_OT_veh_place(_Modal, bpy.types.Operator):
             n = len(C.row(what[0]))
             op.report({"INFO"}, f"{root.name} stands there{', coupled to what it pulls' if n > 1 else ''}. Change… in {_where()} alters it")
             return {"FINISHED"}
-        return self.end(context, vehicle_ahead.when_ready(self, context, [q for q, _dx in C.apart(what[0])], put))
+        row = [q for q, _dx in C.apart(what[0])]
+        return self.end(context, vehicle_ahead.when_ready(self, context, row, put, parts=len(row) > 1))
 
 
 class FRESING_OT_veh_line(_Modal, bpy.types.Operator):

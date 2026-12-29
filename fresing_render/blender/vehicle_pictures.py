@@ -90,19 +90,20 @@ def _key(sp: dict, plain: dict | None = None, live: bool = False) -> str:
     return P.option_key(plain, sp) if plain is not None else P.key(sp) + ("L" if live else "")
 
 
-def _warm(those: list, base: str) -> None:
+def _warm(those: list, base: str, parts: bool = False) -> None:
+    """``parts``: they will be coupled – with wheels that turn."""
     from ..core.vehicles import assembly, bake
-    vehicle_ahead.ensure(those, base=base, stop=lambda: S["stop"] or bool(S["todo"]))      # (a picture that is asked for goes before)
+    vehicle_ahead.ensure(those, base=base, stop=lambda: S["stop"] or bool(S["todo"]), parts=parts)      # (a picture that is asked for goes before)
     for i, sp in enumerate(those):
         if S["stop"] or S["todo"]:
-            S["warmed"].difference_update(SP.shape_key(q) for q in those[i:])
+            S["warmed"].difference_update((SP.shape_key(q), parts) for q in those[i:])
             return
         d = SP.design_of(sp)
         if d.frame is None:
-            bake.cached(sp, base)
+            bake.cached(sp, base, parts) if parts else bake.cached(sp, base)
         else:
             lay = d.frame.layout(sp)
-            assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base)
+            assembly.put_together(d.frame.drawn(sp, parts).pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base, parts)
 
 
 def _quick(sp: dict, shapes: str) -> np.ndarray | None:
@@ -239,16 +240,20 @@ def logo(kit: str, colour: str) -> None:
     P.LOGOS[(kit, colour)] = px
 
 
+def _warm_key(sp: dict, q: dict) -> tuple:
+    return SP.shape_key(q), len(combination.row(sp)) > 1
+
+
 def warm(sp: dict) -> None:
     """Make its shape ready on the disk while the user is still looking (when the pictures are done); of a combination each one's."""
     from . import vehicles
     base = vehicles._folder()
-    those = [q for q in combination.row(sp) if SP.shape_key(q) not in S["warmed"]] if base else []
+    those = [q for q in combination.row(sp) if _warm_key(sp, q) not in S["warmed"]] if base else []
     if not those:
         return
-    S["warmed"].update(SP.shape_key(q) for q in those)
+    S["warmed"].update(_warm_key(sp, q) for q in those)
     with _LOCK:
-        S["warm"] = (those, base)
+        S["warm"] = (those, base, len(combination.row(sp)) > 1)
         _start()
         _LOCK.notify_all()
 

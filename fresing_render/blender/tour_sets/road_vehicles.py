@@ -39,3 +39,24 @@ stop("vehicle_own", LOOK, "road_vehicles", "Vehicles: save your own",
      "name. It stands under Mine on the page, and first in the Assets window's tab Vehicles, in every project. The arrow beside its name renames, "
      "copies or deletes it. The check saves one vehicle of every type in a temporary folder and reads it back.",
      where=places.where("FRESING_PT_road_vehicles") + " > Change… > Save as mine…", since="0.2.713", shot="Vehicles: pick, change, many", check=_check_own, order=291.5)
+
+
+def _check_row(_scene):
+    from ...core.vehicles import combination as C, own as OW, page as PG, spec as SP
+    ready = [sp for i, _n, sp in OW.ready("truck") if len(C.row(sp)) > 1]
+    _check(len(ready) == 10 and not any(SP.problems(sp) for sp in ready), "the ready combinations are not all there")
+    p = PG.Page(PG.sample(SP.design("truck_town")))
+    t = PG.sample(SP.design("semi_curtain_long"))
+    _check("fifth wheel" in p.does_not_hang(1, t), "a trailer behind a truck with a box is not grey")
+    _check(p.hang(1, t) and p.whole["body"] == "tractor" and bool(p.said), "the truck did not give way for its trailer")
+    p.random(3, all_=True)
+    _check(len(p.row) == 2 and not SP.problems(p.whole), "Random made two that do not fit")
+    b = C.bend(p.whole)
+    return f"truck and trailer, {C.size_words(p.whole)}; tightest circle {2 * b.outer:.1f} m across"
+
+
+stop("vehicle_row", LOOK, "road_vehicles", "Vehicles: truck and trailer together",
+     "Try it: press Add vehicle…, then Trucks, then Add a trailer… and pick a picture. The box at the top shows truck and trailer, a row each, and the bend they need "
+     "from above. Click a name to change that one; try Random: truck and trailer, and Truck's paint on both. Then Place it: one click puts both down, coupled. "
+     "The check puts a pair together on the page's rules, without the scene.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trucks > Add a trailer…", since="next", check=_check_row, order=291.7)

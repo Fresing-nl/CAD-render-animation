@@ -511,7 +511,7 @@ class TrailerFrame(Frame):
     def title(self, sp) -> str:
         lay = self.layout(sp)
         head = {"fifth_wheel": "semi-trailer", "drawbar": "drawbar trailer", "ball": "trailer behind a car"}[lay.C.how]
-        body = lay.B.label if lay.B.id != "open" else lay.F.label
+        body = lay.B.label if lay.B.id not in ("open", "bare") else lay.F.label      # ("Nothing on it" says little)
         more = [f"{len(lay.at.axles)} axles" if len(lay.at.axles) > 1 else "1 axle", *([lay.L.label] if lay.L.id != "none" else []), *(["pulled out"] if lay.pull else [])]
         return ", ".join([f"{body}, {head}", *(m if m[:1].isdigit() else _low(m) for m in more)])
 

@@ -379,7 +379,7 @@ def _train_changed(op, context, names: list, whole: dict) -> set:
         undo_step("Change vehicle")
         op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))
         return {"FINISHED"}
-    return vehicle_ahead.when_ready(op, context, [q for q, _dx in C.apart(whole)], now, plural(len(C.row(whole)), "vehicle"))
+    return vehicle_ahead.when_ready(op, context, [q for q, _dx in C.apart(whole)], now, plural(len(C.row(whole)), "vehicle"), parts=True)
 
 
 class FRESING_OT_veh_pick(_Page, bpy.types.Operator):

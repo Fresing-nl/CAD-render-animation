@@ -35,11 +35,11 @@ def put(scene, whole: dict, x: float, y: float, heading: float = 0.0, z: float |
     """The vehicle with all behind it on the ground, coupled, straight -> the first one's top object. ``RuntimeError`` in words when they cannot be coupled:
     then nothing is there."""
     parts = C.apart(whole)
-    vehicle_ahead.ensure([sp for sp, _x in parts])
+    vehicle_ahead.ensure([sp for sp, _x in parts], parts=True)           # (coupled they stand on wheels that turn)
     ground, tops = S.ground_of(scene), []
     try:
         for sp, dx in parts:
-            tops.append(_behind(scene, sp, tops[0], dx, ground) if tops else S.put(scene, sp, x, y, heading, z, ground))
+            tops.append(_behind(scene, sp, tops[0], dx, ground) if tops else S.put(scene, sp, x, y, heading, z, ground, parts=True))
         return _couple(scene, tops)[0]
     except (RuntimeError, ValueError):
         _clear(scene, tops)
@@ -50,7 +50,7 @@ def _behind(scene, sp: dict, lead, dx: float, ground):
     """One vehicle ``dx`` metres along the lead's own axis, on the ground there."""
     M = lead.matrix_world @ Matrix.Translation((dx, 0.0, 0.0))
     p = M.translation
-    return S.put(scene, sp, p.x, p.y, S.heading_of(lead), p.z, ground)
+    return S.put(scene, sp, p.x, p.y, S.heading_of(lead), p.z, ground, parts=True)
 
 
 def _couple(scene, tops: list) -> list:
@@ -116,7 +116,7 @@ def change(scene, names: list, whole: dict) -> tuple:
     parts = C.apart(whole)
     if _same([B.spec(r) for r in roots], whole):
         return S.change_all(scene, list(zip(roots, [sp for sp, _x in parts])))
-    vehicle_ahead.ensure([sp for sp, _x in parts])
+    vehicle_ahead.ensure([sp for sp, _x in parts], parts=True)
     for n in reversed(names):                                            # off their wheels, the rear one first
         _off(scene, scene.objects[n])
     bpy.context.view_layer.update()
@@ -139,3 +139,33 @@ def change(scene, names: list, whole: dict) -> tuple:
     except (RuntimeError, ValueError) as exc:
         words = [*words, f"They stand behind each other but are not coupled: {exc}"]
     return max(done, len(parts)), words
+
+
+def trial(scene, folder: str, at=(0.0, 0.0), metric=lambda name, s: None) -> str:
+    """The PC check's round: put together, saved as one, put down twice, the trailer changed. ``RuntimeError`` in words when something is wrong."""
+    import time
+
+    from ..core.vehicles import own as OW, page as PG
+
+    def must(ok, words):
+        if not ok:
+            raise RuntimeError(words)
+    p = PG.Page(PG.sample(SP.design("truck_long_round")))
+    must(p.hang(1, PG.sample(SP.design("semi_curtain_long"))), "; ".join(p.said))
+    p.same_paint(True)
+    p.look_at(0)
+    p.set_paint(scheme="one", c1="RAL 5010")
+    got = OW.load(OW.save(p.whole, folder, "Check truck and trailer", replace=True))
+    must(len(C.row(got)) == 2 and C.runs_on(C.row(got)[1]), "the file does not hold both, or not their paint")
+    for i, name in enumerate(("first", "again")):
+        t0 = time.perf_counter()
+        root = put(scene, got, at[0], at[1] - 8 * i)
+        metric(name, time.perf_counter() - t0)
+    row = those(scene, root)
+    must(len(row) == 2, "they stand there, but are not coupled")
+    p = PG.Page(*read(scene, root)[:1])
+    must(p.hang(1, PG.sample(SP.design("semi_flat_long"))), "; ".join(p.said))
+    _n, said = change(scene, [o.name for o in row], p.whole)
+    lead = next((o for o in B.vehicles(scene) if len(those(scene, o)) == 2 and B.spec(those(scene, o)[1])["design"] == "semi_flat_long"), None)
+    must(lead is not None, f"the other trailer is not behind the truck: {'; '.join(said)}")
+    return f"{C.size_words(p.whole)}; coupled, saved as one, trailer changed"
