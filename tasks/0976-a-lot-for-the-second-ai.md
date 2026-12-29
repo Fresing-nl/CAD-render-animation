@@ -1,7 +1,8 @@
 # 0976 – 0981 – A lot for the second AI: finished branches, parts nobody read twice, tests that notice, small faults
 
 **Started by:** lead, 29 Dec 2026 (owner: "let's use the ChatGPT limit, so we need to start a lot of tasks for it").
-**One chat a part.** The parts stand on their own: any number side by side, in any order; the ones marked **first** are needed soonest.
+The parts stand on their own: any number side by side; the ones marked **first** are needed soonest.
+**One chat does several, one after the other,** in the order of its prompt. Finish one wholly first (its file pushed, or its branch with "READY FOR THE LEAD:" and its report), then `git fetch`, start the next from `main` as it is then, and carry nothing over but what stands in the repository. When a part is stuck, write why, push, go on to the next. Look first whether the part's file is on `main` already: then it is done.
 **How:** `AGENTS.md`, `tasks/SECOND-AI.md`. Reviews (0976, 0977) write **only** their own `REVIEW-2nd.md` and change no code; builds (0978 – 0981) get a branch of their own. **Push early and add as you go,** so that nothing is lost when a limit stops you; a later chat goes on from what stands there.
 
 | Task | What | Who · model |
