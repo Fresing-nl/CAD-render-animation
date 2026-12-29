@@ -10,6 +10,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 0961 · task/0961-no-overload-unsaid · 59c88f3f3ef021a480b4d00ce9ad3cb3b6b2b13a · run 52495776898 · queued 29 Dec 17:22
+task 0948 · task/0948-lifted-cable-between-its-points · db0c841e773cb8f7ceb5ff7876da148a2833b0d5 · run 52495835289 · queued 29 Dec 17:22
 
 ## On the train
 
