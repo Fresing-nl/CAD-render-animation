@@ -37,7 +37,7 @@
 
 **Who:** worker · **Model:** Opus · effort Medium · **Starts when 0941 and 0879b are on `main`** (same files; 0879b brings the stand-in) · **Not urgent**
 **Owner, 29 Dec:** the two-track trencher (0869b) and the wheeled carrier with five cables (0870b) may stay in the repository, but **not in the app itself**.
-**Files:** `blender/ground_cut_example.py`, `ground_cable_example.py`, `tour_sets/ground_cut.py`, `groundcables.py`, their lines in `pccheck/lines/motion.py` and `tools/guide_screens.py`, their pictures in `docs/img/`, guide, tests
+**Files:** `blender/ground_cut_example.py`, `ground_cable_example.py`, `tour_sets/ground_cut.py`, `groundcables.py`, their lines in `pccheck/lines/motion.py` and `tools/guide_screens.py`, their pictures in `docs/img/`, guide, tests; and **0870d's example of Lift a cable over**, which uses the same carrier (`cable_lift_example.py`, `tour_sets/cablelift.py`, `view_cable_lift.jpg`)
 1. **Nothing the app ships has them:** no STEP file in `fresing_render/data/`, no example script, tour stop, PC-check line or guide picture. All of these go over to **0879b's stand-in** (a plain box on two long tracks, a simple digging arm, a bent guide, two cables), one model for both, set up twice.
 2. **`tests/data/` and `tools/make_test_*.py` may keep the two old models,** for tests only. The test that wants a copy of every model in `fresing_render/data/` gets a short list of models that are for tests only.
 3. A test on the built extension: neither the two files nor their part names are inside. The general part above holds, except point 3 (the history): these two were public and may stay so.
