@@ -65,6 +65,7 @@ FACE_SHARE = 0.08           # a flat face counts for "away from its face" with t
 FAR = 1e6                   # m: "any distance"
 NEAR = 2.0                  # a short way: this times the piece's length along it, plus its box diagonal
 EPS_BARY = 1e-9
+KEEP_TRIS = 1_000_000       # up to here the triangles stay for another spread (~50 bytes each), else they are read again
 WORLD = {"+X": (1.0, 0.0, 0.0), "-X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "-Y": (0.0, -1.0, 0.0),
          "+Z": (0.0, 0.0, 1.0), "-Z": (0.0, 0.0, -1.0)}
 
@@ -228,11 +229,11 @@ class _Proj:
         self.keys = keys[order]
         self.tris = tri[order]
 
-    def hit(self, pts, limit: float = FAR, back: bool = False) -> bool:
-        """Does a ray from any of ``pts`` (m, 3) along the way (``back``: against it) hit a triangle further ahead than
-        ``MIN_HIT`` and not beyond ``limit``?"""
+    def first(self, pts, limit: float = FAR, back: bool = False) -> float | None:
+        """How far a ray from any of ``pts`` (m, 3) along the way (``back``: against it) gets before it hits a triangle
+        – further ahead than ``MIN_HIT`` and not beyond ``limit`` –, or None."""
         if self.k == 0 or not len(pts):
-            return False
+            return None
         p2 = pts @ self.E
         pd = pts @ self.u
         cand_p, cand_t = [], []
@@ -255,18 +256,18 @@ class _Proj:
                 cand_p.append(rp)
                 cand_t.append(self.tris[idx])
         if not cand_p:
-            return False
+            return None
         P = np.concatenate(cand_p)
         T = np.concatenate(cand_t)
         if not len(P):
-            return False
+            return None
         w = p2[P] - self.a2[T]
         v0, v1, inv = self.v0[T], self.v1[T], self.inv[T]
         s_ = (w[:, 0] * v1[:, 1] - w[:, 1] * v1[:, 0]) * inv
         t_ = (v0[:, 0] * w[:, 1] - v0[:, 1] * w[:, 0]) * inv
         ins = (s_ >= -EPS_BARY) & (t_ >= -EPS_BARY) & (s_ + t_ <= 1.0 + EPS_BARY)
         if not ins.any():
-            return False
+            return None
         depth = self.ad[T] + s_ * self.bd[T] + t_ * self.cd[T] - pd[P]
         nu = self.nu[T]
         if back:
@@ -274,7 +275,8 @@ class _Proj:
         # only a face the ray goes INTO (it looks against the ray): a point that starts inside another piece – two
         # parts drawn a little into each other, the stress model's gratings – leaves it through faces that look along
         # the ray, and those do not stop it
-        return bool(np.any(ins & (nu < 0.0) & (depth > MIN_HIT) & (depth <= limit)))
+        hit = ins & (nu < 0.0) & (depth > MIN_HIT) & (depth <= limit)
+        return float(depth[hit].min()) if hit.any() else None
 
 
 def _first_per_cell(pts, lo, cell) -> np.ndarray:
@@ -364,6 +366,14 @@ class Mesh:
             if len(first) <= SAMPLES:
                 break
             cell *= 1.4
+        while 2 * len(first) < min(SAMPLES, len(pts)):   # a long thin piece (a rail: 20 points, all on its top) gets as
+            cell /= 1.4                                  # many as a block, on every side (task 1000a)
+            more = _first_per_cell(pts, self.lo, cell)
+            if len(more) > SAMPLES:
+                break
+            first = more
+            if cell < 1e-6:
+                break
         self._samples = pts[np.sort(first)]
         return self._samples
 
@@ -419,6 +429,15 @@ class Mesh:
             return None
         return d if r_hi > r_lo else -d
 
+    def radii(self, axis) -> tuple:
+        """(the smallest, the largest distance of its points from its axis)."""
+        k = ("radii",)
+        if k not in self._parts:
+            P, d = self.points.astype(float) - np.asarray(axis[0], float), _unit(axis[1])
+            rad = np.linalg.norm(P - np.outer(P @ d, d), axis=1) if len(P) else np.zeros(1)
+            self._parts[k] = (float(rad.min()), float(rad.max()))
+        return self._parts[k]
+
     def big_faces(self) -> list:
         """The outward directions of its biggest flat faces (at least ``FACE_SHARE`` of its area), biggest first."""
         if not len(self.n):
@@ -438,13 +457,14 @@ class Mesh:
         return out
 
 
-def _ray_hit(pts, mesh: Mesh, u, back: bool = False, limit: float = FAR) -> bool:
-    """Does a ray from any of ``pts`` along ``u`` (``back``: against it) hit ``mesh`` (one look shared by ±u)?"""
+def _ray_first(pts, mesh: Mesh, u, back: bool = False, limit: float = FAR) -> float | None:
+    """How far a ray from any of ``pts`` along ``u`` (``back``: against it) gets before it hits ``mesh`` (one look
+    shared by ±u), or None."""
     if not len(pts):
-        return False
+        return None
     pr = mesh.proj(u)
     flip = float(np.dot(_unit(u), pr.u)) < 0.0
-    return pr.hit(pts, limit=limit, back=back != flip)
+    return pr.first(pts, limit=limit, back=back != flip)
 
 
 # ---------------------------------------------------------------------------
@@ -466,15 +486,31 @@ class Model:
             self.whole_lo = self.whole_hi = np.zeros(3)
         self.far = float(np.linalg.norm(self.whole_hi - self.whole_lo)) * 2.0 + 1.0
         self.middle = (self.whole_lo + self.whole_hi) / 2.0
+        self.corners = np.array([[[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+                                 for lo, hi in zip(self.lo, self.hi)]).reshape(n, 8, 3)
+        self.armed = True                    # it has its triangles (``slim``)
         self._ways: dict = {}
         self.tests = 0
 
     def slim(self) -> None:
-        """Drop every triangle once the rounds are decided: the answer (and another spread) needs only the boxes and
-        the ways chosen."""
+        """Drop every triangle once the answer is known: a row's words need only the boxes and the ways chosen (another
+        spread: ``arm``)."""
         for m in self.meshes:
             m.A = m.B = m.C = m.n = m.area = m.points = np.zeros((0, 3), np.float32)
             m._proj, m._samples, m._parts = {}, None, {}
+        self.armed = False
+
+    def arm(self, pieces: list) -> bool:
+        """The triangles again (``pieces`` as they were read then): another spread is put right with them. False when
+        they are not the same pieces."""
+        if [p.uid for p in pieces] != [p.uid for p in self.pieces]:
+            return False
+        self.meshes = [Mesh(p.points, p.tris) for p in pieces]
+        self.armed = True
+        return True
+
+    def triangles(self) -> int:
+        return int(sum(len(m.A) for m in self.meshes))
 
     def ways(self, i: int) -> list:
         """The ways piece ``i`` tries, in order (see the module's text)."""
@@ -542,23 +578,70 @@ class Model:
 
     def blocks(self, i: int, way: Way, j: int, limit: float = FAR) -> bool:
         """Does piece ``j``, in its place, stop piece ``i`` sliding along ``way`` (``limit``: that far only)?"""
-        self.tests += 1
+        return self.first(i, way.u, j, limit=limit, head=way.head, coaxial=way.coaxial) is not None
+
+    def head_of(self, i: int, u, r=None):
+        """The head of fastener ``i`` when it goes along ``u`` head first out of its own hole (``r`` = how far out of its
+        place it is, along that axis), else None."""
+        p = self.pieces[i]
+        if not p.fastener or p.axis is None:
+            return None
+        d = _unit(p.axis[1])
+        if abs(float(d @ u)) < SAME or (r is not None and float(np.linalg.norm(r - (r @ d) * d)) > MIN_HIT):
+            return None
+        h = self.meshes[i].head_end(p.axis)
+        if h is None or float(h @ u) <= 0.0 or (r is not None and float(r @ h) < -MIN_HIT):
+            return None
+        b = self.meshes[i].band(p.axis, h)
+        return b if len(b.A) else None
+
+    def _on_axis(self, i: int, j: int) -> bool:
+        """Two fasteners on one axis (a nut on its bolt, a washer under it)?"""
         pi, pj = self.pieces[i], self.pieces[j]
-        if way.coaxial and pj.fastener and pj.axis is not None and pi.axis is not None:
-            d = _unit(pi.axis[1])
-            if abs(float(d @ _unit(pj.axis[1]))) > SAME:
-                r = np.asarray(pj.axis[0], float) - np.asarray(pi.axis[0], float)
-                off = float(np.linalg.norm(r - (r @ d) * d))
-                if off < max(1e-3, 0.25 * min(self.meshes[i].diag, self.meshes[j].diag)):
-                    return False
-        mi = self.meshes[i].band(pi.axis, way.u) if way.head else self.meshes[i]
-        mj = self.meshes[j]
-        if way.head and not len(mi.A):
-            mi = self.meshes[i]
-        si = mi.samples() if way.head else self.meshes[i].samples()
-        if _ray_hit(si, mj, way.u, limit=limit):
-            return True
-        return _ray_hit(mj.samples(), mi, way.u, back=True, limit=limit)
+        if not (pi.fastener and pj.fastener) or pj.axis is None or pi.axis is None:
+            return False
+        d = _unit(pi.axis[1])
+        if abs(float(d @ _unit(pj.axis[1]))) <= SAME:
+            return False
+        r = np.asarray(pj.axis[0], float) - np.asarray(pi.axis[0], float)
+        return float(np.linalg.norm(r - (r @ d) * d)) < max(1e-3, 0.25 * min(self.meshes[i].diag, self.meshes[j].diag))
+
+    def _sits_in(self, i: int, j: int) -> bool:
+        """Does fastener ``i`` run through the hole of ``j`` (a stud in its nut: the thread is drawn into it)?"""
+        return self.meshes[i].radii(self.pieces[i].axis)[1] <= 1.15 * self.meshes[j].radii(self.pieces[j].axis)[0]
+
+    def first(self, i: int, u, j: int, r=None, limit: float = FAR, head: bool = False, coaxial: bool = True,
+              played: bool = False) -> float | None:
+        """How far piece ``i`` gets along ``u`` before it runs into piece ``j`` in its place (within ``limit``), or
+        None. ``r``: piece ``i`` stands that far from its own place (task 1000a: the pieces as they are ``played``,
+        ``core/freeways_played.py``)."""
+        self.tests += 1
+        mi, mj = self.meshes[i], self.meshes[j]
+        if head:
+            mi = mi.band(self.pieces[i].axis, u)
+            if not len(mi.A):
+                mi = self.meshes[i]
+        elif played:
+            mi = self.head_of(i, u, r) or mi
+            mj = self.head_of(j, -np.asarray(u, float), None if r is None else -r) or mj
+        if coaxial and self._on_axis(i, j) and abs(float(_unit(self.pieces[i].axis[1]) @ u)) > SAME:
+            # the thread of one is drawn into the other: of a bolt only the head counts (task 1000a: a washer under
+            # the head waits until the bolt is out), a stud and its nut pass
+            h = self.meshes[j].head_end(self.pieces[j].axis)
+            if h is not None:
+                mj = self.meshes[j].band(self.pieces[j].axis, h)
+            elif mi is self.meshes[i] and (self._sits_in(i, j) or self._sits_in(j, i)):
+                if mi.head_end(self.pieces[i].axis) is None:
+                    return None
+                mi = mi.band(self.pieces[i].axis, mi.head_end(self.pieces[i].axis))
+        si, sj = mi.samples(), mj.samples()
+        if r is not None:
+            si, sj = si + r, sj - r
+        a = _ray_first(si, mj, u, limit=limit)
+        if a is not None and not played:
+            return a
+        b = _ray_first(sj, mi, u, back=True, limit=limit)
+        return b if a is None else a if b is None else min(a, b)
 
 
 # ---------------------------------------------------------------------------
@@ -726,23 +809,26 @@ def solve_steps(pieces: list, spread: float = 1.0, pool=None, shards: int = 1, p
         est = max(est, len(rounds) + 1)
     for i in range(n):
         model.ways(i)                    # (known before the triangles go: a stays row names its first way)
-    model.slim()
-    answers = _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread)
-    stats = {"seconds": time.perf_counter() - t0, "pieces": n, "rounds": len(rounds), "tests": model.tests,
+    answers, R = _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread)
+    if model.triangles() > KEEP_TRIS:
+        model.slim()
+    stats = {"seconds": time.perf_counter() - t0, "pieces": n, "rounds": R, "tests": model.tests,
              "helpers": getattr(runner, "stats", {}).get("helpers", 0)}
     yield progress(1.0)
-    res = Result(answers, len(rounds), stats)
+    res = Result(answers, R, stats)
     res.spread = spread
     res._ctx = (model, rounds, chosen, left, fixed, base, blocked, first_block, shorts)
     return res
 
 
 def respread(res: Result, spread: float) -> Result:
-    """The same take-apart with another spread: only the distances change (no ray is cast again)."""
+    """The same take-apart with another spread: only the distances change – and what they need so that nothing meets on
+    the way (task 1000a; without the triangles, ``Model.arm``, the distances alone)."""
     ctx = getattr(res, "_ctx", None)
     if ctx is None or abs(getattr(res, "spread", spread) - spread) < 1e-12:
         return res
-    out = Result(_answers(*ctx, spread), res.rounds, dict(res.stats))
+    answers, R = _answers(*ctx, spread)
+    out = Result(answers, R, dict(res.stats, rounds=R))
     out.spread = spread
     out._ctx = ctx
     return out
@@ -758,15 +844,25 @@ def solve(pieces: list, spread: float = 1.0) -> Result:
             return stop.value
 
 
-def _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread) -> list:
+def _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, shorts, spread) -> tuple:
+    """(the answers, how many rounds) of the rounds and ways found, at ``spread``."""
     n = len(model.pieces)
+    left = set(left) | set(fixed)
     R = len(rounds)
     wins = round_windows(R)
     round_of = {i: k for k, r in enumerate(rounds) for i in r}
     dirs = [model.ways(i)[chosen[i]].u if i in chosen else np.zeros(3) for i in range(n)]
-    dist = _distances(model, rounds, round_of, dirs, spread)
+    gap = _gap(model, rounds, dirs, spread)
+    dist = _distances(model, rounds, round_of, dirs, gap)
     for i in shorts:                                    # a short way: that far at most
         dist[i] = min(float(dist[i]), model.reach(i, dirs[i]))
+    if model.armed:                                     # task 1000a: nothing meets on the way either
+        from . import freeways_played
+        rounds, chosen, dist, _met = freeways_played.arrange(
+            model, rounds, chosen, dist, left, blocked, shorts, lambda i, u, among: (_need(model, i, u, among), gap))
+        R = len(rounds)
+        wins = round_windows(R)
+        round_of = {i: k for k, r in enumerate(rounds) for i in r}
     out = []
     for i, p in enumerate(model.pieces):
         a = Answer(p.uid)
@@ -793,46 +889,51 @@ def _answers(model, rounds, chosen, left, fixed, base, blocked, first_block, sho
                             break
             a.blocked_by = [model.pieces[j].uid for j in bl]
         out.append(a)
-    return out
+    return out, R
 
 
-def _distances(model: Model, rounds, round_of, dirs, spread: float) -> np.ndarray:
+def _gap(model: Model, rounds, dirs, spread: float) -> float:
+    """The room a piece leaves behind it: a third of the median piece (along its way) and 2 % of the whole."""
+    lengths = [float(np.ptp(model.corners[i] @ dirs[i])) for r in rounds for i in r]
+    med = float(np.median(lengths)) if lengths else 0.0
+    return max(0.0, spread) * (0.35 * med + 0.02 * float(np.linalg.norm(model.whole_hi - model.whole_lo)))
+
+
+def _need(model: Model, i: int, u, among) -> float:
+    """How far piece ``i`` goes along ``u`` to be clear of the pieces ``among`` it sits in or beside across its way: its
+    back end past their front end. A piece wholly ahead is not in its way (the way is free to the end), it passes it –
+    clearing that too sent the mill's screws 1.7 m up past the column."""
+    from .sequence import _across_rows
+    idx = np.asarray(sorted(among) if isinstance(among, set) else among, np.int64)
+    idx = idx[idx != i]
+    if not len(idx):
+        return 0.0
+    along = model.corners[i] @ u
+    lo_i, hi_i = float(along.min()), float(along.max())
+    a = model.corners[idx] @ u
+    near = (a.min(axis=1) < hi_i - MIN_HIT) & (a.max(axis=1) > lo_i)
+    idx, a = idx[near], a[near]
+    if not len(idx):
+        return 0.0
+    hit = _across_rows(model.corners[i], model.corners[idx], u)
+    return max(0.0, float(a[hit].max()) - lo_i) if hit.any() else 0.0
+
+
+def _distances(model: Model, rounds, round_of, dirs, gap: float) -> np.ndarray:
     """How far each leaving piece goes (see the module's text)."""
-    from .sequence import _across_rows, _travels
+    from .sequence import _travels
     n = len(model.pieces)
     out = np.zeros(n)
     leaving = [i for r in rounds for i in r]
     if not leaving:
         return out
-    corners = np.array([[[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
-                        for lo, hi in zip(model.lo, model.hi)])
-    lengths = [float(np.ptp(corners[i] @ dirs[i])) for i in leaving]
-    med = float(np.median(lengths)) if lengths else 0.0
-    whole = float(np.linalg.norm(model.whole_hi - model.whole_lo))
-    gap = max(0.0, spread) * (0.35 * med + 0.02 * whole)
     bases = np.zeros(n)
     rnd = np.full(n, 10**9)
     for i, k in round_of.items():
         rnd[i] = k
-    for i in leaving:
-        u = dirs[i]
-        along = corners[i] @ u
-        lo_i, hi_i = float(along.min()), float(along.max())
-        # what is still in place when it leaves, and only what it sits in or beside: a piece wholly ahead is not in
-        # its way (the way is free to the end), it passes it – clearing that too sent the mill's screws 1.7 m up past
-        # the column
-        idx = np.flatnonzero(rnd > round_of[i])
-        need = 0.0
-        if len(idx):
-            a = corners[idx] @ u
-            near = (a.min(axis=1) < hi_i - MIN_HIT) & (a.max(axis=1) > lo_i)
-            idx, a = idx[near], a[near]
-            if len(idx):
-                hit = _across_rows(corners[i], corners[idx], u)
-                if hit.any():
-                    need = max(0.0, float(a[hit].max()) - lo_i)
-        bases[i] = need + gap
-    went = _travels(corners, leaving, dirs, bases, max(gap, 1e-3))
+    for i in leaving:                        # (what is still in place when it leaves)
+        bases[i] = _need(model, i, dirs[i], np.flatnonzero(rnd > round_of[i])) + gap
+    went = _travels(model.corners, leaving, dirs, bases, max(gap, 1e-3))
     for i in leaving:
         out[i] = went[i]
     return out

@@ -240,7 +240,15 @@ def result(scene, view, compute: bool = True):
                 break
     res = _C["result"]
     if res is not None and abs(getattr(res, "spread", view.spread) - view.spread) > 1e-12:
-        res = _C["result"] = F.respread(res, view.spread)
+        ctx = getattr(res, "_ctx", None)
+        if ctx is not None and not ctx[0].armed:       # a big one: its triangles are read again (task 1000a)
+            pieces = read(scene, view).pieces
+            if ctx[0].arm(pieces):
+                pieces = None
+        out = F.respread(res, view.spread)
+        if ctx is not None and ctx[0].triangles() > F.KEEP_TRIS:
+            ctx[0].slim()
+        res = _C["result"] = out
     return res
 
 
