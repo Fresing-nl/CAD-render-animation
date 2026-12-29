@@ -147,7 +147,7 @@ class Layout:
 
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
-                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, **more}
+                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, "behind": 0, **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""
@@ -323,7 +323,7 @@ class Layout:
                 """Its values and its place within ``lim``."""
                 wide = self.beam
                 for n in range(24):                                     # its breadth follows the deck where it stands, and that its place
-                    fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, .36 * self.beam if aside else wide - 2 * sides), 2), place=place)
+                    fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, .36 * self.beam if aside else wide - 2 * sides), 2), place=place, behind=int(behind))
                     v = values(m, self.own("house", m, fa), fa)
                     l, w, _h = m.size(v)
                     x = self.num("house_x")
@@ -370,7 +370,7 @@ class Layout:
                 x = self.usual("funnel_back")                          # (a type may keep room for cargo behind it)
                 x = self.seat((-l / 2, l / 2), w / 2 + .3, self.lim["main"], "aft") if x is None else round(x + l / 2, 3)
                 x = self.form.stern + l if x is None else x
-            fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0)
+            fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0, behind=int(behind))
             fv = values(fu, self.own("funnel", fu, fa), fa)
             self.put(fu, fv, (x, y, self.level(x - l / 2, x + l / 2)), field="funnel")
 

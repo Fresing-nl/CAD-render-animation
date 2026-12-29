@@ -93,5 +93,5 @@ def _rooms(v):
 CELLS = Deck("lash_deck", "Hatches with lashing bridges", _cells, asks=("bed", "wide"), weight=0, least=BAY, ships=(90, 420), normal=1.6, whole=True, size=lambda v: (len(_bays(v)) * BAY - 1.6, v.wide, _top(v) + TIER * v.bridges), rooms=_rooms,
              floor=lambda v: (_bays(v)[0] - 6.4, _bays(v)[-1] + 6.4, _rows(v) * ROW / 2, _top(v)), mass=lambda v: .30 * v.bed * v.wide, posts=lambda v: () if v.bridges else tuple((a + b) / 2 for a, b in zip(_bays(v), _bays(v)[1:])),
              fields=(Number("bridges", "Lashing bridges, floors", 0, 4, 1, "", True, G), Number("high", "Height of the frames", .8, 5, .1, "m", True, G)),
-             auto={"bridges": lambda f: float(np.clip(round(f["length"] / 125 - .6), 0, 4)), "high": lambda f: float(np.clip(.8 + .0045 * f["length"], 1.2, 2.6))})
+             auto={"bridges": lambda f: float(np.clip(round(f["length"] / 112 - .4), 0, 4)), "high": lambda f: float(np.clip(.8 + .0045 * f["length"], 1.2, 2.6))})
 MODULES = (CELLS,)

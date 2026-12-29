@@ -24,9 +24,9 @@ SHIPS = [("inland_ship", {"length": n}, 1.6) for n in (38.5, 67, 85, 110, 135)] 
     ("bulk_carrier", {"length": n}, 3.2) for n in (120, 171, 200, 292)] + [("bulk_carrier", {"length": 200, "deck_cover": "open", "deck_inside": q}, 3.2) for q in ("empty", "grain", "ore")] + [
     ("gas_carrier", {"length": n, "deck_kind": q}, 3.2) for n in (95, 180, 290) for q in ("trunk", "balls")]
 # what stands on a ship of this design whatever her size: a piece that finds no room is left out by ``new`` without a word
-ALWAYS = {"inland_ship": (), "container_ship": ("heavy_foredeck", "cargo_house", "cargo_funnel", "lash_deck", "cargo_winches", "cargo_boat"), "container_ship_large": ("heavy_foredeck", "breakwater", "cargo_house", "cargo_funnel", "lash_deck", "stowed", "cargo_winches"),
-          "general_cargo": ("heavy_foredeck", "cargo_house", "cargo_funnel", "cargo_hatches", "cargo_winches"), "tanker": ("heavy_foredeck", "cargo_house", "cargo_funnel", "ship_tanks", "hose_crane", "cargo_winches", "cargo_boat"),
-          "bulk_carrier": ("heavy_foredeck", "cargo_house", "cargo_funnel", "cargo_hatches", "cargo_winches", "cargo_boat"), "gas_carrier": ("heavy_foredeck", "cargo_house", "cargo_funnel", "ship_gas", "hose_crane", "cargo_winches", "cargo_boat")}
+ALWAYS = {"inland_ship": (), "container_ship": ("cargo_foredeck", "cargo_house", "cargo_funnel", "lash_deck", "cargo_winches", "cargo_boat"), "container_ship_large": ("cargo_foredeck", "breakwater", "cargo_house", "cargo_funnel", "lash_deck", "stowed", "cargo_winches"),
+          "general_cargo": ("cargo_foredeck", "cargo_house", "cargo_funnel", "cargo_hatches", "cargo_winches"), "tanker": ("cargo_foredeck", "cargo_house", "cargo_funnel", "ship_tanks", "hose_crane", "cargo_winches", "cargo_boat"),
+          "bulk_carrier": ("cargo_foredeck", "cargo_house", "cargo_funnel", "cargo_hatches", "cargo_winches", "cargo_boat"), "gas_carrier": ("cargo_foredeck", "cargo_house", "cargo_funnel", "ship_gas", "hose_crane", "cargo_winches", "cargo_boat")}
 NAMES = [f"{d}{''.join(f'-{v}' for v in c.values())}" for d, c, _q in SHIPS]
 each = pytest.mark.parametrize("design, choices, quay", SHIPS, ids=NAMES)
 
@@ -121,3 +121,12 @@ def test_an_inland_ships_lamps_follow_the_rhine_rules(length):
     assert L["stern"][0] < -.4 * length
     assert ("masthead.aft" in L) == (length > 110) and "masthead" not in L
     assert length <= 110 or L["masthead.aft"][2] > fore[2]
+
+
+@pytest.mark.parametrize("design,length", sorted({(d, c["length"]) for d, c, _q in SHIPS if d != "inland_ship" and "length" in c}))
+def test_her_name_stands_on_both_bows_and_her_stern(design, length):
+    """A name that finds no plating is left out without a word."""
+    lay, m = ship(design, {"length": length}, "close")
+    P = np.concatenate([np.asarray(p.V) for p in m.parts if p.name == "NAME"])
+    assert all((P[:, 0] > .3 * length)[s * P[:, 1] > .1].any() for s in (1, -1))
+    assert (P[:, 0] < -.49 * length).any()

@@ -43,6 +43,19 @@ def _lines(ys, x0, x1, z, r, tone="silver", skip=()) -> list:
     return out
 
 
+def _bends(ys, x0, x1, z, r, foot, tone="silver") -> list:
+    """Where the pipes end each goes down through the deck, with a valve before the bend."""
+    out = []
+    for j, y in enumerate(ys):
+        q = r * (1.0 if j % 3 else .72)
+        for x, s in ((x0, -1), (x1, 1)):
+            t = tone if j % 4 != 3 else "gear"
+            out.append(PL.tube("CARGO PIPE", t, [(x - s * .05, y, z + q), (x + s * 2.4 * q, y, z + q), (x + s * 2.4 * q, y, foot)] if K.light() else F._soft([(x - s * .05, y, z + q), (x + s * 2.4 * q, y, z + q), (x + s * 2.4 * q, y, foot)], .2), q, 6 if K.light() else 14))
+            if not K.light():
+                out += _valve(x - s * 3.2 * q, y, z + q, q) + [PL.cyl("PIPE FLANGE", "steel", (x + s * 2.4 * q, y, foot), (x + s * 2.4 * q, y, foot + .14), 1.5 * q, 14)]
+    return out
+
+
 def _walk(y, x0, x1, z, parts, many, wide=1.1, gaps=(), legs=True) -> None:
     """A raised walk along her with rails on both sides; ``gaps`` = where stairs lead off it to port."""
     parts.append(PL.slab("WALKWAY", "steel", x0, x1, y - wide / 2, y + wide / 2, z - .10, z, 0))
@@ -122,12 +135,12 @@ def _oil(v):
     n = max(3, int(v.hoses))
     step = 1.75 * k
     span = n * step / 2 + 1.2 * k
-    parts += _lines(ys, a + .6, b - .8, zp, r)
+    parts += _lines(ys, a + 1.6, b - 1.6, zp, r) + _bends(ys, a + 1.6, b - 1.6, zp, r, 0)
     _cross(0, w, zc, n, ys, zp, .31 * k, parts, k, step)
     zw = zc + .9 * k + .25
     m = max(2, int(v.tanks))
     X = np.linspace(a, b, m + 1)
-    down = [x for x in (.5 * a, .5 * b)]
+    down = [a + .8, .5 * a, .5 * b, b - .8]                              # (one at each end: to the house's door and to the foredeck)
     _walk(yw, a, b, zw, parts, many, gaps=[x - .1 for x in down])
     if K.light():
         return Model(S._joined(parts), many=K.gather(many))
@@ -213,6 +226,25 @@ def _radius(v) -> float:
     return min(v.across / 2, (c[1] - c[0]) / 2 - .9)
 
 
+def _ball(v) -> tuple:
+    """How high the round cover begins over the deck, and its height as a share of its radius."""
+    return .13 * _radius(v), .95
+
+
+def _ball_houses(v) -> list:
+    """Between two balls, in the corners at her sides: [(x, side, length, breadth, height, number)]."""
+    r, w, C, xm = _radius(v), v.wide / 2, _cells(v), _mid(v)
+    out = []
+    for i, (p, _q) in enumerate(C[1:]):
+        wide = min(5.6, .30 * r)
+        yi = w - 1.9 - wide                                             # its inner corner, a metre clear of the covers
+        room = 2 * ((C[0][1] - C[0][0]) / 2 - math.sqrt(max(0, (r + 1.6) ** 2 - yi ** 2)))
+        for s in (-1, 1):
+            if abs(p - xm) > .1 and room > 4 and (i + (s > 0)) % 3 != 2:
+                out.append((p, s, min(room, 11.0 if s > 0 else 7.0), wide, 3.9 if s > 0 else 3.0, 2 * i + (s > 0)))
+    return out
+
+
 def _mid(v) -> float:
     """Where the crossing is: between two tanks."""
     X = [q[1] for q in _cells(v)[:-1]]
@@ -274,7 +306,7 @@ def _gas(v):
         many += K.guard([(a + .8 * h + .2, s * (y0 - .15), h) for s in (-1, 1)]) + [g for s in (-1, 1) for g in K.guard([(a + .8 * h + .2, s * (y0 - .15), h), (xm - 9 * k, s * (y0 - .15), h)]) + K.guard([(xm + 9 * k, s * (y0 - .15), h), (b - .8 * h - .2, s * (y0 - .15), h)])]
         ys = [(i - 2) * .85 * k for i in range(5)]
         zw, yw = h + 2.6 * k + .3, 4.6 * k
-        parts += _lines(ys, a + .8 * h + 1.0, b - .8 * h - 1.0, zp, .26 * k)
+        parts += _lines(ys, a + .8 * h + 1.8, b - .8 * h - 1.8, zp, .26 * k) + _bends(ys, a + .8 * h + 1.8, b - .8 * h - 1.8, zp, .26 * k, h)
         if not K.light():
             for x0, x1 in C[1:]:                                            # where one tank ends
                 parts.append(PL.slab("DECK SEAM", "gear", x0 - .06, x0 + .06, -y0 + .3, y0 - .3, h, h + .06, 0))
@@ -289,7 +321,7 @@ def _gas(v):
     else:
         ys = []
         t = np.linspace(0, math.pi / 2, 5 if K.light() else 16)
-        z0, q9 = .10 * r, .86                                             # (the cover is flatter than the ball under it)
+        z0, q9 = _ball(v)
         zt = z0 + q9 * r
         zw, yw = zt + .9, 0.0
         for i, (x0, x1) in enumerate(C):
@@ -308,23 +340,54 @@ def _gas(v):
                 parts += [PL.tube("TANK LADDER", "rail", [(x - .30, -(r + .16) * math.cos(q), z0 + q9 * (r + .16) * math.sin(q)), (x + .30, -(r + .16) * math.cos(q), z0 + q9 * (r + .16) * math.sin(q))], .018, 4) for q in np.linspace(.03, 1.40, int(4.6 * r))]
                 many.append(("rib", {"high": 1.0, "tone": "house"}, [(x + (r + .02) * math.cos(q), (r + .02) * math.sin(q), .4, q) for q in np.arange(24) * math.pi / 12 if abs(math.sin(q) + 1) > .1]))
             _mast(x + .22 * r, .30 * r, z0 + q9 * r * math.sqrt(1 - .22 ** 2 - .30 ** 2) - .3, 8.0 * k, parts)
-        # the bridge of pipes and the walk that runs over all of them
-        x0, x1 = a + .4, b - .4
+        # the bridge of pipes and the walk that runs over all of them, from the house to the foremost tank: it lies on their tops
+        mids = [(c[0] + c[1]) / 2 for c in C]
+        x0, x1 = a + .1, mids[-1] + .34 * r
         parts += [PL.tube("GAS PIPE", "silver", [(x0, y, zw + .45), (x1, y, zw + .45)], q * k, 6 if K.light() else 14) for y, q in ((-1.3, .30), (-2.05, .34), (-2.75, .22), (-3.25, .22))]
-        for q in [a + .8, *[(c[1]) for c in C[:-1]], b - .8]:                # between the balls it stands on frames
-            L = [(q, s * 3.4 * k, 0) for s in (-1, 1)]
-            parts += [PL.tube("PIPE FRAME", "gear", [L[0], (q, -2.6, zw - .3)], .28, 6 if K.light() else 12), PL.tube("PIPE FRAME", "gear", [L[1], (q, 1.4, zw - .3)], .28, 6 if K.light() else 12)]
+        free, zl = math.sqrt(1 - (1 - 2.6 / (q9 * r)) ** 2) * r if 2.6 < q9 * r else r, zw - 2.0      # so far from a tank's middle its cover lies under the lower beams
+        beams = ((-3.5, -3.3), (.72, .92))
+        parts += [PL.slab("PIPE BEAM", "gear", x0, x1, y0, y1, zw - .30, zw, 0) for y0, y1 in beams]
+        for m in mids:                                                      # its feet on the covers
+            for q in (-.30 * r, .30 * r):
+                parts += [PL.slab("BRIDGE FOOT", "gear", m + q - .14, m + q + .14, y0, y1, z0 + q9 * r * math.sqrt(max(0, 1 - .30 ** 2 - (.5 * (y0 + y1) / r) ** 2)) - .15, zw - .25, 0) for y0, y1 in beams]
+        for g0, g1 in zip([a - free, *mids], mids):                          # between two tanks a frame of beams carries it
+            p, q = g0 + free, g1 - free
+            if q - p < 3:
+                continue
+            n_ = max(2, round((q - p) / 3.2))
+            X = np.linspace(p, q, n_ + 1)
+            for y0, y1 in beams:
+                y = (y0 + y1) / 2
+                parts.append(PL.slab("PIPE BEAM", "gear", p, q, y0, y1, zl - .12, zl + .10, 0))
+                if K.light():
+                    continue
+                parts += [PL.tube("PIPE FRAME STAY", "gear", [(X[i], y, zl if i % 2 else zw - .2), (X[i + 1], y, zw - .2 if i % 2 else zl)], .075, 6) for i in range(n_)] + [PL.tube("PIPE FRAME STAY", "gear", [(x, y, zl), (x, y, zw - .2)], .055, 5) for x in X]
             if not K.light():
-                for t0, t1 in ((.15, .42), (.42, .69), (.69, .94)):
-                    A = [E(L[0]) + (E([q, -2.6, zw - .3]) - L[0]) * f for f in (t0, t1)]
-                    D = [E(L[1]) + (E([q, 1.4, zw - .3]) - L[1]) * f for f in (t0, t1)]
-                    parts += [PL.tube("PIPE FRAME STAY", "gear", [A[0], D[0]], .11, 8), PL.tube("PIPE FRAME STAY", "gear", [A[0], D[1]], .09, 7)]
-        parts.append(PL.slab("PIPE BEAM", "gear", x0, x1, -3.5, -3.3, zw - .30, zw + .0, 0))
-        parts.append(PL.slab("PIPE BEAM", "gear", x0, x1, .72, .92, zw - .30, zw + .0, 0))
+                parts += [PL.slab("PIPE BEAM TIE", "gear", x - .06, x + .06, -3.4, .9, zl - .06, zl + .06, 0) for x in X]
+        L = [(xm, s * 3.4 * k, 0) for s in (-1, 1)]                          # one stand, where the pipes to the crossing come down
+        T = [(xm, -3.4, zl), (xm, .82, zl)]
+        parts += [PL.tube("PIPE FRAME", "gear", [p, q], .24, 6 if K.light() else 12) for p, q in zip(L, T)]
         if not K.light():
-            parts += [PL.slab("PIPE BEAM TIE", "gear", x - .08, x + .08, -3.4, .9, zw - .12, zw + .0, 0) for x in np.arange(x0 + 1, x1, 3.0)]
+            for t0, t1 in ((.12, .40), (.40, .68), (.68, .94)):
+                A, D = ([E(p) + (E(q) - p) * f for f in (t0, t1)] for p, q in zip(L, T))
+                parts += [PL.tube("PIPE FRAME STAY", "gear", [A[0], D[0]], .10, 8), PL.tube("PIPE FRAME STAY", "gear", [A[0], D[1]], .08, 7)]
+            parts += [PL.slab("PIPE BEAM TIE", "gear", x - .08, x + .08, -3.4, .9, zw - .12, zw, 0) for x in np.arange(x0 + 1, x1, 3.0)]
+        for x, s, long, wide, high, i in _ball_houses(v):                    # in the corners between them: the compressors, motors, stores
+            Q = S.Walls([(x - long / 2, min(s * (w - 1.9), s * (w - 1.9 - wide))), (x + long / 2, min(s * (w - 1.9), s * (w - 1.9 - wide))), (x + long / 2, max(s * (w - 1.9), s * (w - 1.9 - wide))), (x - long / 2, max(s * (w - 1.9), s * (w - 1.9 - wide)))], 0, high)
+            if not K.light():
+                Q.door(3, .5 * wide, .04, .3)
+                out = 0 if s < 0 else 2
+                for q in np.arange(1.5, long - 1.2, 2.6):
+                    Q.louvre(out, q, .9, 1.6, 1.4) if (i + int(q)) % 3 else Q.window(out, q, 1.55, .6, .6)
+            parts += Q.parts()
+            many += Q.many
+            if not K.light():
+                y = s * (w - 1.9 - wide / 2)
+                many.append(("fan", {"wide": 1.3, "high": 1.4}, [(x + q * long, y, high, 0.0) for q in ((-.25, .2) if i % 2 else (.0,))]))
+                parts += [PL.tube("GAS PIPE", "silver", F._soft([(x + q, y - s * wide * .5, 1.2), (x + q, y - s * (wide * .5 + .9), 1.2), (x + q, y - s * (wide * .5 + .9), .02)], .2), .16, 10) for q in (-1.1, -.5, .6)]
+                parts += _foam(x + (long / 2 + 1.6) * (1 if i % 2 else -1), s * (w - 2.6), 0, 40) + S.cabinet((x - (long / 2 + 1.4) * (1 if i % 2 else -1), s * (w - 1.7), 0), (.75, .38, 1.05), 90 * s, "red")
         wc, tray = w - .3, 2.4 * k
-    _walk(yw, a + (.8 * h + 1 if h else .4), b - (.8 * h + 1 if h else .4), zw, parts, many, 1.2, legs=False)
+    _walk(yw, a + (.8 * h + 1 if h else .1), b - .8 * h - 1 if h else x1, zw, parts, many, 1.2, legs=False)
     if v.kind == "trunk" and not K.light():
         parts += [PL.slab("WALKWAY POST", "gear", x - .09, x + .09, y - .07, y + .07, h, zw - .1, 0) for x in np.arange(a + .8 * h + 2, b - .8 * h - 1, 6.0) for y in (yw - .42, yw + .42)]
     zc = tray + 1.35
@@ -371,7 +434,7 @@ def _gas(v):
 
 
 def _gas_high(v) -> float:
-    return _trunk_high(v) + 12.2 * _k(v) if v.kind == "trunk" else .96 * _radius(v) + 9.2 * _k(v)
+    return _trunk_high(v) + 12.2 * _k(v) if v.kind == "trunk" else _ball(v)[0] + _ball(v)[1] * _radius(v) + 9.2 * _k(v)
 
 
 def _gas_rooms(v):
@@ -383,11 +446,11 @@ def _gas_rooms(v):
         q = 8.5 * k
         return ((a, b, -.5 * v.across, .5 * v.across, 0, h), (a, b, -y0, y0, h, h + 4.5), (xm - q, xm + q, -w + .3, w - .3, 0, h + 4.4 * k + 1))
     r = _radius(v)
-    out = [((c[0] + c[1]) / 2 - f * r - .3, (c[0] + c[1]) / 2 + f * r + .3, -g * r - .3, g * r + .3, 0, .1 * r + .88 * r * z) for c in _cells(v) for f, g, z in ((1, .45, .55), (.92, .92, .45), (.45, 1, .55), (.6, .6, 1.0))]
-    return (*out, (a, b, -3.6 * k - .4, 3.6 * k + .4, 0, .96 * r + 3), (xm - 5.5 * k, xm + 5.5 * k, -w + .3, w - .3, 0, 5.2 * k), *(((c[0] + c[1]) / 2 - 1, (c[0] + c[1]) / 2 + .22 * r + 1.6, 0, .3 * r + 1.6, 0, _gas_high(v)) for c in _cells(v)))
+    out = [((c[0] + c[1]) / 2 - f * r - .3, (c[0] + c[1]) / 2 + f * r + .3, -g * r - .3, g * r + .3, 0, .13 * r + .97 * r * z) for c in _cells(v) for f, g, z in ((1, .45, .55), (.92, .92, .45), (.45, 1, .55), (.6, .6, 1.0))]
+    return (*out, *((x - l / 2 - .1, x + l / 2 + .1, *sorted((s * (w - 1.8), s * (w - 2.0 - d))), 0, h_ + 1.6) for x, s, l, d, h_, _i in _ball_houses(v)), (a + 2.2, b, -3.6 * k - .4, 3.6 * k + .4, 0, 1.08 * r + 3), (xm - 5.5 * k, xm + 5.5 * k, -w + .3, w - .3, 0, 5.2 * k), *(((c[0] + c[1]) / 2 - 1, (c[0] + c[1]) / 2 + .22 * r + 1.6, 0, .3 * r + 1.6, 0, _gas_high(v)) for c in _cells(v)))
 
 
 GAS = Deck("ship_gas", "Gas tanks: trunk or balls", _gas, asks=("bed", "wide"), weight=0, normal=1.8, fine=1.6, least=30, whole=True, ships=(85, 340), size=lambda v: (v.bed, v.wide - .6, _gas_high(v)), floor=lambda v: None, mass=lambda v: .20 * v.bed * v.across, high=lambda v: .25 * _gas_high(v), far="gas_white", rooms=_gas_rooms,
            fields=(Field("kind", "Tanks", (Option("trunk", "Under a raised trunk"), Option("balls", "Balls under round covers")), True, G), Number("tanks", "How many", 2, 6, 1, "", True, G), Number("across", "Breadth", 6, 55, .1, "m", True, G)),
-           auto={"tanks": lambda f: float(np.clip(round(f["bed"] / (1.15 * f["wide"])), 2, 5)), "across": lambda f: min(.92 * f["wide"], f["wide"] - 6.4)})
+           auto={"tanks": lambda f: float(np.clip(round(f["bed"] / (1.15 * f["wide"])), 2, 5)), "across": lambda f: min(.94 * f["wide"], f["wide"] - 5.0)})
 MODULES = (OIL, GAS)

@@ -190,6 +190,21 @@ def _laid(parts, k, deg=66.0):
     return [p.moved(R, o - R @ o) if "FLUKE" in p.name else p for p in parts]
 
 
+def foremast(m, h, parts, many) -> list:
+    """The mast on her foredeck at x = ``m``, ``h`` high -> its lamps."""
+    # the foremast, with its ladder, its stay and a platform for the lamp
+    r, lamps = .30, []
+    parts += [PL.cyl("FOREMAST", "crane", (m, 0, 0), (m, 0, h), r, 8 if K.light() else 24, r2=.62 * r), PL.tube("MAST STAY", "crane", [(m - 2.2, 0, .1), (m, 0, .55 * h)], .13, 5 if K.light() else 12), PL.tube("MAST YARD", "crane", [(m, -1.6, .90 * h), (m, 1.6, .90 * h)], .07, 5 if K.light() else 10)]
+    parts += [PL.slab("MAST SHELF", "crane", m - .1, m + 1.0, -.6, .6, .80 * h, .80 * h + .08, .01)]
+    if not K.light():
+        many += [("hoop", {}, [(m - r - .04, 0, .3 + 3 * i, math.pi) for i in range(int((.8 * h) / 3))])]
+        parts += [PL.tube("MAST RAIL", "crane", [(m + .1, -.55, .8 * h), (m + .1, -.55, .8 * h + 1), (m + .95, -.55, .8 * h + 1), (m + .95, .55, .8 * h + 1), (m + .1, .55, .8 * h + 1), (m + .1, .55, .8 * h)], .025, 5), PL.cyl("BELL", "bronze", (m + r + .25, 0, 2.6), (m + r + .25, 0, 2.95), .20, 16, r2=.10)]
+    lamps += [F.nav(parts, "masthead", "masthead", (m + .7, 0, .8 * h + .35), d=.24, h=.3), F.nav(parts, "anchor", "round_white", (m, 0, h + .2), d=.2, h=.25)]
+    if not K.light():
+        lamps += [F.flood(parts, f"flood.fore.{s}", (m + .1, s * 1.5, .90 * h - .2), (.6, s * .3, -.8), .4, .3) for s in (-1, 1)]
+    return lamps
+
+
 def _foredeck(v):
     """Both anchor winches, their chains, stoppers and pipes, mooring winches, bollards, the store's hatch and the foremast."""
     k, h = v.scale, v.high
@@ -221,16 +236,7 @@ def _foredeck(v):
         parts += [PL.rbox("CRATE", "timber", (1.1, .9, .7), (-3.4 * k, 4.9 * k, .35), .02, 1), PL.rbox("CRATE", "yellow", (.8, 1.1, .8), (-1.0 * k, -7.4 * k, .4), .04, 1)]
         coil = [(math.cos(a) * r - 3.0 * k, math.sin(a) * r + -4.6 * k, .07 + .10 * i) for i in range(4) for r in (.55 * k,) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]
         parts.append(PL.tube("ROPE COIL", "rope", coil, .055, 5))
-    # the foremast, with its ladder, its stay and a platform for the lamp
-    m, r = -3.0 * k, .30
-    parts += [PL.cyl("FOREMAST", "crane", (m, 0, 0), (m, 0, h), r, 8 if K.light() else 24, r2=.62 * r), PL.tube("MAST STAY", "crane", [(m - 2.2, 0, .1), (m, 0, .55 * h)], .13, 5 if K.light() else 12), PL.tube("MAST YARD", "crane", [(m, -1.6, .90 * h), (m, 1.6, .90 * h)], .07, 5 if K.light() else 10)]
-    parts += [PL.slab("MAST SHELF", "crane", m - .1, m + 1.0, -.6, .6, .80 * h, .80 * h + .08, .01)]
-    if not K.light():
-        many += [("hoop", {}, [(m - r - .04, 0, .3 + 3 * i, math.pi) for i in range(int((.8 * h) / 3))])]
-        parts += [PL.tube("MAST RAIL", "crane", [(m + .1, -.55, .8 * h), (m + .1, -.55, .8 * h + 1), (m + .95, -.55, .8 * h + 1), (m + .95, .55, .8 * h + 1), (m + .1, .55, .8 * h + 1), (m + .1, .55, .8 * h)], .025, 5), PL.cyl("BELL", "bronze", (m + r + .25, 0, 2.6), (m + r + .25, 0, 2.95), .20, 16, r2=.10)]
-    lamps = [F.nav(parts, "masthead", "masthead", (m + .7, 0, .8 * h + .35), d=.24, h=.3), F.nav(parts, "anchor", "round_white", (m, 0, h + .2), d=.2, h=.25)]
-    if not K.light():
-        lamps += [F.flood(parts, f"flood.fore.{s}", (m + .1, s * 1.5, .90 * h - .2), (.6, s * .3, -.8), .4, .3) for s in (-1, 1)]
+    lamps = foremast(-3.0 * k, h, parts, many)
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather(many)))
 
 

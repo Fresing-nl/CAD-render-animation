@@ -160,7 +160,7 @@ def _bulwark(f, a, k, h=1.25, holes=None, begin=.40):
     return [K.part("BULWARK", "brow", V, T, 30), *parts], many, x0
 
 
-def _anchors(f, v, M, k, at=None):
+def _anchors(f, v, M, k, at=None, swell_by=.70):
     """A pocket in each bow, its lip, the pipe in it and the anchor home in it; ``at`` = (x, z) of its middle, None: where a heavy transport ship has it."""
     if at is not None:
         z = at[1]
@@ -189,9 +189,9 @@ def _anchors(f, v, M, k, at=None):
         A[:, 0] *= -1
     cups = cup.transform(A)
     if f.n.fore:                                                       # the bolster: a swelling of plate that holds the anchor clear of the side
-        swell = m3.Manifold.revolve(m3.CrossSection([[(0, -1.6 * k), (1.72 * r, -1.6 * k), (1.58 * r, -.2 * k), (1.38 * r, .30 * k), (1.14 * r, .62 * k), (1.0 * r, .70 * k), (0, .70 * k)]]), s).transform(A)
+        swell = m3.Manifold.revolve(m3.CrossSection([[(0, -1.6 * k), (1.72 * r, -1.6 * k), (1.58 * r, -.2 * k), (1.38 * r, .43 * swell_by * k), (1.14 * r, .886 * swell_by * k), (1.0 * r, swell_by * k), (0, swell_by * k)]]), s).transform(A)
         M = M + swell + swell.mirror([0, 1, 0])
-        off = .70 * k
+        off = swell_by * k
     M = M - cups - cups.mirror([0, 1, 0])
     a = np.linspace(0, 2 * math.pi, s, endpoint=False)
     rim = [F.outward(PL.tube("ANCHOR LIP", "shell", [(1.02 * r * math.cos(t), off, 1.02 * r * math.sin(t)) for t in a], .10 * k, 5 if K.light() else 10, closed=True)),

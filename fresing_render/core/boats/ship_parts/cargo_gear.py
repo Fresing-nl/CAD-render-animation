@@ -6,7 +6,7 @@ import numpy as np
 from .. import fit as F, plain as PL, ship_kit as K, ship_lifeboat as LB, steel_house as S
 from ..model import Model
 from ..ship_frame import Number, Thing
-from .heavy_gear import drum_winch
+from .heavy_gear import chain, drum_winch, foremast
 
 E = np.array
 G = "Things on deck"
@@ -42,6 +42,66 @@ def _winch_scale(f):
 WINCHES = Thing("cargo_winches", "Mooring winches at the stern", _winches, where="aft", ships=(60, 420), normal=2.0, fine=1.6, size=lambda v: (4.6 * v.scale, 11.0 * v.scale, 2.0 * v.scale), fields=(Number("scale", "Size", .5, 1.4, .05, "", True, G),), auto={"scale": _winch_scale}, mass=lambda v: 14 * v.scale ** 3, far="winch")
 
 
+# --------------------------------------------------------------------------------------------- the foredeck
+def _foredeck(v):
+    """An anchor winch on each side in line with its anchor, chain and stopper before it; behind them the mooring winches across her; the foremast between, the store's hatch, vents, reels."""
+    k, h, ya = v.scale, v.high, v.apart
+    parts, many = [], []
+    n = 8 if K.light() else 24
+    reels = [] if not K.light() else None
+    size = round(k * 20) / 20
+    g = drum_winch((0, .75 * k, 0), k, 1, 1, reels=reels)                # the anchor winch, its chain wheel at y = 0
+    g += chain((.55 * k, 0, 1.30 * k), (3.1 * k, 0, .55 * k), k) + [PL.cyl("CHAIN PIPE", "band", (3.0 * k, 0, .60 * k), (3.72 * k, 0, .32 * k), .40 * k, n), PL.cyl("CHAIN PIPE INSIDE", "dark", (2.985 * k, 0, .61 * k), (3.05 * k, 0, .57 * k), .33 * k, n)]
+    if not K.light():
+        g += [PL.slab("CHAIN STOPPER", "band", 1.55 * k, 2.25 * k, -.42 * k, .42 * k, 0, .62 * k, .03), PL.slab("CHAIN STOPPER", "yellow", 1.75 * k, 2.05 * k, .30 * k, .44 * k, .62 * k, 1.15 * k, .02), PL.slab("CHAIN STOPPER", "yellow", 1.75 * k, 2.05 * k, -.44 * k, -.30 * k, .62 * k, 1.15 * k, .02),
+              PL.rbox("CONTROL STAND", "winch", (.40, .55, 1.05), (-1.5 * k, 1.2 * k, .52), .05, 1), PL.tube("LEVER", "red", [(-1.5 * k, 1.2 * k, 1.05), (-1.6 * k, 1.2 * k, 1.30)], .02, 5)]
+        g += [PL.slab("TREAD", "gear", -.9 * k + q * k, -.66 * k + q * k, -.62 * k, -.50 * k, .06, .10, 0) for q in np.arange(0, 3.4, .30)]
+    a = math.radians(TURN)
+    c, s_ = math.cos(a), math.sin(a)
+    port = F.turned(g, z=TURN, t=(.7 * k, ya, 0))
+    parts += port + [p.mirrored() for p in port]
+    many += [("rope_drum", {"size": size}, [(.7 * k + c * x - s_ * y, t * (ya + s_ * x + c * y), z, t * a) for x, y, z in reels for t in (1, -1)])] if reels else []
+    reels = [] if not K.light() else None                              # the mooring winches behind them
+    drums = 2 if k > .75 else 1
+    w = drum_winch((-5.2 * k, 1.5 * k, 0), .95 * k, drums, 0, reels=reels)
+    parts += w + [p.mirrored() for p in w]
+    many += [("rope_drum", {"size": round(.95 * k * 20) / 20}, [(x, t * y, z, .0) for x, y, z in reels for t in (1, -1)])] if reels else []
+    lamps = foremast(-2.4 * k, h, parts, many)
+    if K.light():
+        return Model(S._joined(parts), lamps=lamps)
+    many += [("bitts", {"high": 1.1 if k > .8 else .8}, [(x * k, t * y, 0, r) for x, y, r in ((3.6, ya + 1.9 * k, .5), (-2.9, ya + 3.4 * k, .1)) for t in (1, -1)])]
+    for t in (1, -1):                                                  # rollers that lead the lines to the openings, a line on each
+        for x, y in ((-2.9 * k, 2.3 * k), (4.0 * k, .8 * k)):
+            parts += [PL.cyl("ROLLER POST", "band", (x, t * y, 0), (x, t * y, .6 * k), .16 * k, 16), PL.cyl("ROLLER", "steel", (x, t * y, .6 * k), (x, t * y, 1.0 * k), .23 * k, 18, bevel=.04)]
+        q = np.linspace(0, 1, 8)
+        parts.append(PL.tube("MOORING LINE", "rope", [((-5.0 + 1.98 * e) * k, t * (2.25 - .20 * e) * k, (.94 - .16 * math.sin(math.pi * e) - .12 * e) * k) for e in q], .045, 6))
+        A = np.linspace(0, 6.28 * 3.2, 34)                             # line in bights beside the winches
+        parts.append(PL.tube("ROPE BIGHT", "rope", [(-3.6 * k + (.35 + .05 * e) * math.cos(e) * 1.4, t * 4.4 * k + (.35 + .05 * e) * math.sin(e), .05 + .004 * e) for e in A], .045, 4))
+        parts += F.vent((-4.0 * k, t * .7 * k, 0), 1.1, .16, 180, "band") + F.vent((-6.5 * k, t * 2.2 * k, 0), .9, .13, 180, "band")
+        parts += S.cabinet((-6.5 * k, t * 3.6 * k, 0), (.9, .4, 1.1), 180, "white" if t > 0 else "red")
+        parts += [PL.cyl("HOSE REEL", "red", (-1.4 * k, t * .75 * k + b, .62), (-1.4 * k, t * .75 * k + b + .03, .62), .45, 20) for b in (-.25, .22)] + [PL.cyl("HOSE", "rubber", (-1.4 * k, t * .75 * k - .22, .62), (-1.4 * k, t * .75 * k + .22, .62), .34, 20), PL.slab("REEL STAND", "winch", -1.4 * k - .3, -1.4 * k + .3, t * .75 * k - .26, t * .75 * k + .26, 0, .20, .01)]
+        parts += [PL.tube("DECK PIPE", ("red", "winch")[j], [(-6.6 * k, t * (.95 + .14 * j) * k, .16), (-3.4 * k, t * (.95 + .14 * j) * k, .16), (-3.4 * k, t * (3.0 + .14 * j) * k, .16), (-1.2 * k, t * (3.0 + .14 * j) * k, .16)], .045, 6) for j in range(2)]
+    parts += [PL.rbox("STORE HATCH", "band", (1.4 * k, 1.4 * k, .55 * k), (-5.3 * k, 0, .28 * k), .05, 1), PL.rbox("STORE HATCH LID", "crane", (1.5 * k, 1.5 * k, .10), (-5.3 * k, 0, .60 * k), .03, 1)]
+    return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather(many)))
+
+
+TURN = 16.0                                                             # degrees her chains run outward
+
+
+def _apart(f):
+    k = _fore_scale(f)
+    return round(float(np.clip(.155 * f["wide"], 1.7 * k, 3.6 * k)), 2)
+
+
+def _fore_scale(f):
+    return round(float(np.clip((f["length"] / 217) ** .62, .46, 1.35)) * 20) / 20
+
+
+FOREDECK = Thing("cargo_foredeck", "Two anchor winches apart, foremast", _foredeck, normal=3.0, fine=1.6, where="fore", ships=(60, 420), weight=0, size=lambda v: (11.0 * v.scale, 2 * v.apart + 5.0 * v.scale, v.high + .5), mass=lambda v: 40 * v.scale ** 3, far="crane",
+                 rooms=lambda v: ((1.2 * v.scale, 4.8 * v.scale, -v.apart - 2.4 * v.scale, v.apart + 2.4 * v.scale, 0, 1.9 * v.scale), (-1.9 * v.scale, 1.2 * v.scale, -v.apart - 4.2 * v.scale, v.apart + 4.2 * v.scale, 0, 1.9 * v.scale), (-6.8 * v.scale, -1.9 * v.scale, -7.0 * v.scale, 7.0 * v.scale, 0, 1.9 * v.scale), (-2.4 * v.scale - 2.4, -2.4 * v.scale + 1.3, -1.8, 1.8, 0, v.high + .5)),
+                 fields=(Number("scale", "Size", .4, 1.6, .05, "", True, G), Number("apart", "Anchor winches from the middle", .8, 8, .05, "m", True, G), Number("high", "Height of the mast", 5, 25, .1, "m", True, G)), auto={"scale": _fore_scale, "apart": _apart, "high": lambda f: float(np.clip(.055 * f["length"], 7, 15))})
+
+
 # --------------------------------------------------------------------------------------------- the wall that breaks the seas
 def _breakwater(v):
     """Two leaning plates that meet in a point ahead, stiffened behind: what comes over the bow runs off to the sides instead of against the boxes."""
@@ -59,6 +119,12 @@ def _breakwater(v):
             for t in (np.arange(n) + .5) / n:
                 x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
                 parts.append(K.side("BREAKWATER STAY", "band", [(x - .05, 0), (x - .55 * h, 0), (x + lean - .10, .92 * h)], y - .03, y + .03))
+            on = lambda t, q: (x0 + (x1 - x0) * t + lean * q + .015, y0 + (y1 - y0) * t, h * q)                       # noqa: E731, B023  (a point on its front)
+            parts += [PL.tube("BREAKWATER SEAM", "band", [on(.01, q), on(.99, q)], .045, 6) for q in (.36, .70)]        # what its front shows: stiffeners, seams, holes where the water behind it runs off
+            parts += [PL.tube("BREAKWATER SEAM", "band", [on(t, .01), on(t, .98)], .028, 5) for t in np.linspace(0, 1, max(3, n // 2) + 1)[1:-1]]
+            for t in (np.arange(max(2, n // 2)) + .5) / max(2, n // 2):
+                u, z9 = .22 / math.hypot(x1 - x0, y1 - y0), .16 / h
+                parts.append(PL.tube("BREAKWATER HOLE", "dark", [on(t - u, z9 * .7), on(t + u, z9 * .7)], .075, 8))
     return PL.trimmed(Model(S._joined(parts)))
 
 
@@ -113,4 +179,4 @@ def _slide_rooms(v):
 
 
 SLIDE = Thing("cargo_boat", "Lifeboat on its slide", _slide, where="stern", over=True, normal=2.2, fine=1.6, ships=(60, 420), size=lambda v: (10.6, 4.0, v.lift + 7.0), rooms=_slide_rooms, fields=(Number("lift", "Height over the deck", .3, 12, .1, "m", True, G),), auto={"lift": lambda f: 1.2}, mass=lambda v: 12, far="orange")
-MODULES = (WINCHES, BREAK, SLIDE)
+MODULES = (WINCHES, FOREDECK, BREAK, SLIDE)

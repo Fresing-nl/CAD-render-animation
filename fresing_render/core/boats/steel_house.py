@@ -55,6 +55,12 @@ def rows(long, seed, step=3.1, side=1.3) -> list:
     return [t for t in out if side * .7 < t < long - side * .7]
 
 
+def columns(long, seed, step=2.7, side=1.3) -> list:
+    """The same for a newer ship: every floor's windows over the ones below, here and there one missing."""
+    n = int((long - 2 * side) / step) + 1
+    return [long / 2 + (i - (n - 1) / 2) * step for i in range(n) if pick(seed, i, 2) > .05] if long >= 2 * side else []
+
+
 class Walls:
     """The walls of a block from ``z0`` to ``z1`` over an outline [(x, y)]; windows, doors and louvres are cut through them."""
 
@@ -107,10 +113,10 @@ class Walls:
             e = w * (.25 + q)
             self._flat("CURTAIN", "white" if q < .2 else "canvas", A, [(-w / 2, -h / 2), (-w / 2 + e, -h / 2), (-w / 2 + e, h / 2), (-w / 2, h / 2)], -.24, -.22)
 
-    def row(self, i, z, seed, shut=(), size=(), **kw):
-        """One floor's windows along a wall; none within a metre of ``shut`` = [(x, y)], where something hangs on it."""
+    def row(self, i, z, seed, shut=(), size=(), way=rows, **kw):
+        """One floor's windows along a wall; none within a metre of ``shut`` = [(x, y)], where something hangs on it. ``way``: ``rows`` or ``columns``."""
         o, u, _n, L = self.edge(i)
-        for s in rows(L, seed, **kw):
+        for s in way(L, seed, **kw):
             if all(np.hypot(*(o + u * s)[:2] - q) > 1.0 for q in shut):
                 self.window(i, s, z, *size)
 

@@ -91,6 +91,8 @@ def _crane(v):
         parts += [PL.rbox("CRANE HATCH", "upper", (.06, .75, 1.75), (-r - .01, 0, 1.15), .03, 1)] + F.ladder((0, r + .20, .2), (0, r + .20, z1 - .3), .42) + [PL.slab("LADDER BRACKET", "upper", -.2, .2, r - .03, r + .22, z, z + .05, 0) for z in np.arange(1.2, z1 - .6, 1.8)]
         for a in np.arange(8) * math.pi / 4 + .2:
             parts.append(PL.slab("CRANE KNEE", "upper", r - .03, r + .28 * k, -.02, .02, 0, .5 * k, 0).moved(E([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])))
+    if v.lifted < 1 and v.gear == "hook" and not K.light():              # at sea its hook is tied up under the boom
+        boom += [PL.tube("HOOK LASHING", "rope", [b0 - [0, 0, 1.45 * k], on(L - 2.6 * k, y * k, -.30 * k)], .03, 5, q2) for y in (-.4, .4)]
     a = math.radians(v.turned)
     R = E([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
     parts += [p.moved(R, node=p.node) for p in slew + boom]
@@ -123,7 +125,7 @@ CRANE = Thing("cargo_crane", "Crane between the hatches", _crane, normal=2.0, fi
               mass=lambda v: 16 * _k(v) ** 3 + .30 * v.reach * _k(v) ** 2 + 1.0 * v.high, high=lambda v: v.high * .8, fields=(
                   _stand("middle"), X, Number("lift", "Lifts", 5, 200, 1, "t", True, G), Number("reach", "Reach", 8, 50, .5, "m", True, G), Number("high", "Height of the boom's pin", 4, 30, .1, "m", True, G),
                   Number("lifted", "Boom lifted", 0, 75, 1, "°", True, G), Number("turned", "Turned", -180, 180, 1, "°", True, G), Number("hang", "Hook hangs", 1, 30, .1, "m", True, G), Field("gear", "On its hook", (Option("hook", "Nothing"), Option("grab", "Grab", .5)), True, G)),
-              auto={"lift": lambda f: 36, "reach": lambda f: float(np.clip(f["gap"] - 6.0 if f["gap"] > 15 else 24, 11, 32)), "high": lambda f: float(np.clip(4.5 + .037 * f["length"], 6, 14)), "lifted": lambda f: 0, "turned": lambda f: 0, "hang": lambda f: 1.4})
+              auto={"lift": lambda f: 36, "reach": lambda f: float(np.clip(f["gap"] - 6.0 if f["gap"] > 15 else 24, 11, 32)), "high": lambda f: float(np.clip(4.5 + .037 * f["length"], 6, 14)), "lifted": lambda f: 0, "turned": lambda f: 0, "hang": lambda f: 1.0})
 
 # --------------------------------------------------------------------------------------------- the crane for hoses
 def _hose_crane(v):

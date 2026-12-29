@@ -48,7 +48,7 @@ class Stow:
         p = lambda *k: _pick(seed, b, *k)                                 # noqa: E731
         if n > 4 and p(1) > .90 + .10 * fill and p(1) < .995:             # waits for the next port
             return
-        r, block = 0, 0
+        r, block, inner = 0, 0, []
         plugs = cold == "many" and b % 3 != 1 or cold == "few" and b % 5 == 2
         while r < rows:
             w = min(rows - r, 2 + int(p(block, 2) * 4.2))
@@ -58,6 +58,11 @@ class Stow:
             if p(block, 5) < .55 * (1 - fill):
                 full *= .45
             high = most * min(1.0, full)
+            if r + w >= rows and inner:                                  # the outermost never stand higher than what stands inside them
+                high = min(high, inner[-1])
+            elif r == 0 and rows - w > 2:
+                high = min(high, most * .5 * (1 + fill))
+            inner.append(high)
             for q in range(r, r + w):
                 self._row(b, x, q, rows, high - (LOW if p(q, 6) < .20 else 0), most, home, plugs, p)
             r, block = r + w, block + 1
@@ -195,13 +200,23 @@ def _box(v):
     if v.kind == "dry" and v.mark != "m0" and l > 4:                       # the line's name, large, on its sides; its number on doors and side
         word = WORDS[[q for q, _w in LINES].index(t)] if t in dict(LINES) else "BRENNA"
         tone = "white" if t not in ("box_white", "box_grey", "box_sand") else "box_blue"
-        big = v.mark == "m1"
+        i = WORDS.index(word)
+        high, along, up = ((.95, -1.2, .85), (1.25, .2, .66), (.80, 2.4, 1.25), (1.05, 0, .80), (.72, -2.6, 1.40), (1.15, -.6, .72), (.88, 1.8, .55), (1.0, -2.2, .85), (.78, 0, 1.0))[i] if v.mark == "m1" else (.55, (3.2, 1.0, 3.8)[i % 3], 1.55)
         for s in (1, -1):
-            out += _letters(word, .95 if big else .55, (s * (-1.2 if big else -3.2), w - .018, .85 if big else 1.55), s, tone)
+            out += _letters(word, high, (s * along, w - .018, up), s, tone)
+    if v.close and v.kind != "tank":                                       # its own number high at the right-hand end of each side and on the door, with lines of small print
+        t9 = "box_blue" if t in ("box_white", "box_grey", "box_sand") else "white"
+        i = [q for q, _w in LINES].index(t) if t in dict(LINES) else 0
+        code = f"{WORDS[i][:3]}U {204817 + 73019 * i + 4177 * int(v.mark[1]) + int(v.tall * 100) % 97}"
+        for s in (1, -1):
+            out += _letters(code, .15, (-s * (l - 1.25), w - .018, h - .44), s, t9)
+            out += [PL.slab("CONTAINER PRINT", t9, *sorted((-s * (l - .45), -s * (l - .45 - q))), *sorted((s * (w - .024), s * (w - .016))), h - .60 - .10 * j, h - .57 - .10 * j, 0) for j, q in enumerate((.9, .6))]
+        out += [PL.slab("CONTAINER PRINT", t9, -l + .03, -l + .037, -.95, -.95 + q, h - .42 - .09 * j, h - .38 - .09 * j, 0) for j, q in enumerate((.62, .5, .36, .6, .44, .55, .3))]
     return Model(S._joined(out))
 
 
 def _letters(text, h, at, s, mat):
+    """Painted on a side (s = 1: port)."""
     shape, _w = _lettered(text, h)
     P = shape.to_polygons()
     import manifold3d as m3
