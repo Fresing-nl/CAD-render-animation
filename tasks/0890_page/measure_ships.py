@@ -78,9 +78,9 @@ def _triangles(q):
 
 def platforms():
     """Task 0890c -> c/measured.json, c/numbers.json: sizes against the real ones, figures at both draughts, triangles."""
-    real = {"crane_platform": {"length": 201.6, "beam": 88.4, "depth": 49.5, "sails": 11.9, "works": 31.6}, "drill_platform": {"length": 112.0, "beam": 78.0, "depth": 41.5, "top": 97.5, "works": 23.0},
+    real = {"crane_platform": {"length": 201.6, "beam": 88.4, "depth": 49.5, "sails": 11.9, "deep": 31.6}, "drill_platform": {"length": 112.0, "beam": 78.0, "depth": 41.5, "top": 97.5, "works": 23.0},
             "living_platform": {"over": 106.0, "depth": 35.2, "pontoon": 93.5, "outer": 64.5, "gangway": 38.0}}
-    said = {"over": "length with the helideck", "length": "length over all", "beam": "beam over all", "depth": "keel to main deck", "sails": "draught, travelling", "works": "draught, at work (the real crane vessel: at most)", "top": "keel to top of the tower", "pontoon": "pontoon, length",
+    said = {"over": "length with the helideck", "length": "length over all", "beam": "beam over all", "depth": "keel to main deck", "sails": "draught, travelling", "works": "draught, at work", "deep": "draught, at work (real: as deep as she can)", "top": "keel to top of the tower", "pontoon": "pontoon, length",
             "outer": "over the outer sides of the pontoons", "gangway": "gangway, reach"}
     rows, figures = [], []
     for name, kw in (*PLATFORMS, SAME):
@@ -92,7 +92,7 @@ def platforms():
         low = H[H[:, 2] < H[:, 2].min() + 3.0]
         keel, deck = -L.draught, L.areas["main"].z
         gang = [p.v for p in W.puts if p.module.id == "platform_gangway"]
-        got = {"over": float(np.ptp(V[:, 0])), "length": float(np.ptp(H[:, 0])), "beam": float(np.ptp(H[:, 1])), "depth": deck - keel, "sails": L.draught, "works": W.draught, "top": float(V[:, 2].max()) - keel,
+        got = {"over": float(np.ptp(V[:, 0])), "length": float(np.ptp(H[:, 0])), "beam": float(np.ptp(H[:, 1])), "depth": deck - keel, "sails": L.draught, "works": W.draught, "deep": W.draught, "top": float(V[:, 2].max()) - keel,
                "pontoon": float(np.ptp(low[:, 0])), "outer": float(np.ptp(low[:, 1])), "gangway": gang[0].reach if gang else 0.0}
         if (name, kw) != PLATFORMS[2]:
             rows += [[f"{name}: {said[k]}", r, round(got[k], 2)] for k, r in real[d].items()]

@@ -104,9 +104,9 @@ def platform_shots(s, lay):
         "column": ((a - 14, w + 22, 5.5), (a + 12, .8 * w, .5 * under + 4), 26, "day"), "gallery": ((a + .30 * L, w + 22, under + 6), (a + .16 * L, w - 6, under + 6.5), 34, "day"),
         "under": ((a - 16, -.30 * w, 4.0), (.10 * L, .10 * w, under - 1), 24, "day"), "anchors": ((a - 26, w + 8, 6), (a, .72 * w, 7), 34, "day"),
         "deck_low": ((a + .10 * L, -.30 * w, z + 1.7), (hx, .10 * w, z + 9), 22, "day"),
-        "dry_bow": ((b + .52 * L, .56 * L, 2.4 - s.deep), (.02 * L, 0, .30 * z), 32, "dry"), "dry_stern": ((a - .40 * L, .36 * L, 2.0 - s.deep), (a + .16 * L, 0, 2), 28, "dry"),
+        "dry_bow": ((b + .60 * R, .60 * R, 6 - s.deep), (.02 * L, 0, .38 * top), 32, "dry"), "dry_stern": ((a - .34 * L, .34 * L, 2.0 - s.deep), (a + .16 * L, 0, 8), 26, "dry"),
         "grey": ((a - .60 * R, .66 * R, .14 * R), (-.04 * L, 0, mid), 32, "grey"), "grey_house": ((hf + 34, w + 20, hz - 2), (hf - 10, 0, hz - 12), 32, "grey"),
-        "dusk": ((a - .60 * R, -.64 * R, .08 * R), (-.02 * L, 0, mid), 32, "dusk"), "dusk_bow": ((b + .58 * R, .60 * R, .08 * R), (.04 * L, 0, mid), 32, "dusk"),
+        "dusk": ((a - .68 * R, -.72 * R, .08 * R), (-.02 * L, 0, 1.12 * mid), 34, "dusk"), "dusk_bow": ((b + .58 * R, .60 * R, .08 * R), (.04 * L, 0, mid), 32, "dusk"),
         "scale": ((b + 30, w + 40, QUAY + 1.7), (b - 30, w - 6, 16), 24, "quay"),
     }
     for p in lay.puts:
@@ -391,7 +391,8 @@ def quay(scene, s, lay):
     with kit.at_level("near"):
         ship = FR.joined(lay, "near")
     lines = mooring.lines(lay, ship, (y + 1.15, QUAY + .40), posts, sd)
-    drawn(scene, mooring.parts(lines), "rope", (.42, .40, .33))
+    if lines:                                                          # (a platform lies on her anchors)
+        drawn(scene, mooring.parts(lines), "rope", (.42, .40, .33))
     from fresing_render.core import props_detail, vehicles as VC
     vehicles.add(scene, VC.new("truck"), (lay.form.bow - 26, sd * (y + 7), QUAY), 0.0)
     me = props_scale.make_mesh("PERSON", "person", dict(props_detail.PERSON_DEFAULTS), scene=scene)
