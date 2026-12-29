@@ -56,7 +56,7 @@ def shape(v):
 
 def make(v):
     b, g = Fire(v), shape(v)
-    b.keep = ("SHUTTER", "SIDE PANEL", "LADDER RAIL", "TALL LOCKER", "PODIUM EDGE", "LADDER CLADDING", "CAGE FLOOR", "CAGE SIDE", "CAGE FRONT", "WHEEL ARCH", "TURRET", "SEAT SHELL", "LEG BEAM", "CONTROL STAND", "CYLINDER EYE", "CYLINDER BEAM", "CAGE ARM", "LEG HOUSING", "STEP", "LADDER LINE", "LADDER LATTICE", "CAGE STRIPES") if v.near else ()
+    b.keep = ("SHUTTER", "SIDE PANEL", "LADDER RAIL", "TALL LOCKER", "PODIUM EDGE", "LADDER CLADDING", "CAGE FLOOR", "CAGE SIDE", "CAGE FRONT", "WHEEL ARCH", "TURRET", "TURRET CHEEK", "TURRET BLOCK", "SEAT", "LADDER RUNG", "CAGE DOOR", "LEG CASE", "LEG", "LEG STRIPES", "HATCHED REAR", "LADDER END", "TURNTABLE RING", "LEG FOOT", "LEG END", "CYLINDER", "CYLINDER ROD", "SEAT HOUSING", "TURRET CABINET", "CAGE RAIL", "SEAT SHELL", "LEG BEAM", "CONTROL STAND", "CYLINDER EYE", "CYLINDER BEAM", "CAGE ARM", "LEG HOUSING", "STEP", "LADDER LINE", "LADDER LATTICE", "CAGE STRIPES") if v.near else ()
     left, right = open_sides(v.shutters)
     b.open = v.pose == "work"
     b.subframe(BOX + .1, g.p - .7, mat="chassis")
@@ -220,7 +220,10 @@ def behind(b, v, g):
     mats = {"yellow": ("lens_red", "bright_yellow"), "white": ("lens_red", "plate_white"), "blue": ("mark_blue", "plate_white")}.get(v.hatch)
     if mats:
         for y0, y1, k in ((.34, w - .20, -1), (-w + .20, -.34, 1)):
-            b.stripes("front", (y0, y1), (z0 + .37, z1 - .12), d, mats, step=.105, lean=k, name="HATCHED REAR", thick=.0016, out=-1)
+            if b.close:
+                b.stripes("front", (y0, y1), (z0 + .37, z1 - .12), d, mats, step=.105, lean=k, name="HATCHED REAR", thick=.0016, out=-1)
+            else:
+                b.flat_stripes((y0, y1), (z0 + .37, z1 - .12), d + .004, mats, .105, k)
     for nm, kind, z, mt, fn in (("turn_rear.L", "indicator", .20, "lens_amber", "left"), ("tail.L", "tail", .085, "lens_red", ""), ("stop.L", "stop", -.03, "lens_red", ""), ("reverse.L", "reversing", -.145, "lens_white", "")):
         b.round("REAR LAMP", nm, kind, L - .031, w - .105, z, .050, mt, True, fn)
     b.lamp("REAR FOG LAMP", "rear_fog", "rear_fog", (.02, .10, .06), (-(L - .02), w - .105, -.25), (-1, 0, 0), .006 if b.close else 0, "lens_red")
@@ -257,10 +260,12 @@ def legs(b, g):
             lean = drop / out
             y0 = .02
             end, inner = (c, s * y1, z1), (c, s * y0, z1 + (y1 - y0) * lean)
-            b.beam("LEG CASE", "chassis", (c, s * .10, z1 + (y1 - .10) * lean), (c, s * 1.13, z1 + (y1 - 1.13) * lean), .150, .150, .006, wall=.012 if b.near else 0)
+            b.beam("LEG CASE", "chassis", (c, s * .10, z1 + (y1 - .10) * lean), (c, s * 1.13, z1 + (y1 - 1.13) * lean), .150, .150, .006 if b.close else 0, wall=.012 if b.close else 0)
             with b.move(f"leg_{k + 1}" + (".L" if s > 0 else ".R"), end, "slide", (0.0, s * out, -drop), g.legs):
                 b.beam("LEG", "black", inner, end, .110, .110, .006)
-                if b.near:
+                if not b.close and b.near:
+                    leg_marks(b, c, s, y1, z1, lean)
+                if b.close:
                     q = [(y1 - .05 - t, z1 + (.05 + t) * lean) for t in (0.0, .92)]
                     for face in (1, -1):
                         n = 9
@@ -282,7 +287,7 @@ def legs(b, g):
 def turret(b, v, g):
     """What turns: the ring, the base with the stand one drives it from, the cheeks that carry the ladder, the two cylinders that raise it."""
     p, z = g.p, g.P
-    b.lathe("TURNTABLE RING", "black", [(0, -.02), (.66, -.02), (.66, .03), (.60, .035), (.60, .115), (0, .115)], (p, 0, z), "z", 40)
+    b.lathe("TURNTABLE RING", "black", [(0, -.02), (.66, -.02), (.66, .03), (.60, .035), (.60, .115), (0, .115)] if b.close else [(.66, -.02), (.64, .115)], (p, 0, z), "z", 40)
     if b.close:
         b.bolts([(p + .63 * math.cos(t), .63 * math.sin(t), z + .03) for t in np.linspace(0, 2 * math.pi, 25)[:-1]], "z")
     with b.move("turret", (p, 0, z), "z", 360.0, g.turn):
@@ -290,12 +295,12 @@ def turret(b, v, g):
         b.sheet("TURRET", "body", rounded([(p - .92, -.50), (p + .60, -.72), (p + .80, -.50), (p + .80, .50), (p + .60, .72), (p - .92, .50)], .12, 3 if b.close else 1), "top", zt, zt + .10, .012)
         for s in (1, -1):                                                              # the cheeks, leaning back up to the ladder's hinge
             o = [(p - .30, zt + .09), (p + .62, zt + .09), (g.hd + .17, g.hz - .10), (g.hd + .14, g.hz + .12), (g.hd - .12, g.hz + .14), (g.hd - .22, g.hz - .10), (p - .10, zt + .34)]
-            b.sheet("TURRET CHEEK", "body", rounded(o, .06, 3 if b.close else 1), "side", *sorted((s * .55, s * .655)), .03 if b.close else .015)
+            b.sheet("TURRET CHEEK", "body", rounded(o, .06, 3) if b.close else o, "side", *sorted((s * .55, s * .655)), .03 if b.close else 0)
             b.lathe("HINGE COVER", "black", [(0, .0), (.125, 0), (.125, .012), (.105, .024), (0, .024)], (g.hd, s * .655, g.hz), "y" if s > 0 else (0, -1, 0), 16)
             b.lathe("HINGE PIN", "steel", [(0, .0), (.050, 0), (.050, .014), (.03, .02), (0, .02)], (g.hd, s * .679, g.hz), "y" if s > 0 else (0, -1, 0), 14)
         b.box("TURRET BLOCK", "castiron", (p + .10, p + .55), (-.48, .48), (zt + .10, zt + .42), .03, 2)
         stand(b, v, g, zt)
-        for k in range(4) if b.near else ():                                            # oil and current go up to the ladder
+        for k in range(4) if b.close else ():                                            # oil and current go up to the ladder
             y = -.44 + .045 * k
             b.pipe("HOSE BUNDLE", "black", [(p + .45, y, zt + .40), (p + .62, y, zt + .62), (g.hd + .10, y, g.hz - .16), (g.hd - .10, y, g.hz - .02)], .016, 6, bend=.10)
         # the cylinders
@@ -340,8 +345,8 @@ def stand(b, v, g, z):
     shell = [(q + .02, z + .42), (q + .34, z + .42), (q + .50, z + 1.42), (q + .42, z + 1.52), (q + .27, z + 1.50), (q + .13, z + .66), (q - .30, z + .60), (q - .34, z + .47)]
     b.sheet("SEAT SHELL", "body", rounded(shell, .05, 4 if b.close else 1), "side", y0 + .02, y1 - .02, .03 if b.close else .015)
     b.box("SEAT FOOT", "body", (q - .10, q + .20), (y0 + .10, y1 - .10), (z + .05, z + .45), .03)
-    b.box("SEAT", "seat", (q - .33, q + .12), (y0 + .06, y1 - .06), (z + .59, z + .67), .03, 2)
-    b.beam("SEAT", "seat", (q + .15, (y0 + y1) / 2, z + .66), (q + .27, (y0 + y1) / 2, z + 1.44), .07, y1 - y0 - .12, .025)
+    b.box("SEAT", "seat", (q - .33, q + .12), (y0 + .06, y1 - .06), (z + .59, z + .67), .03 if b.close else 0, 2)
+    b.beam("SEAT", "seat", (q + .15, (y0 + y1) / 2, z + .66), (q + .27, (y0 + y1) / 2, z + 1.44), .07, y1 - y0 - .12, .025 if b.close else 0)
     arm = [(q - .28, z + .74), (q + .20, z + .70), (q + .28, z + 1.02), (q - .22, z + .98), (q - .34, z + .90)]
     b.sheet("SEAT ARM", "body", rounded(arm, .06, 4 if b.close else 1), "side", y1 - .02, y1 + .055, .02 if b.close else .01)
     if b.near:
@@ -409,6 +414,20 @@ def ladders(b, v, g):
         m.__exit__(None, None, None)
 
 
+def leg_marks(b, c, s, y1, z1, lean, n=9):
+    """The red and white of a leg from 5 m: flat, two triangles a field."""
+    for i, mat in enumerate(("lens_red", "plate_white")):
+        V, T, N = [], [], []
+        for j in range(i, n, 2):
+            a, e = (.05 + .92 * j / n, .05 + .92 * (j + 1) / n)
+            for face in (1, -1):
+                k = len(V)
+                V += [(-c - face * .058, s * (y1 - u - v), z1 + u * lean + w) for u, v, w in ((a, 0, -.045), (e, 0, -.045), (e, .035, .045), (a, .035, .045))]
+                N += [(-face, 0.0, 0.0)] * 4
+                T += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
+        b.lay("LEG STRIPES", mat, V, N, T)
+
+
 def lattice(b, a, e, w, h, z, k, line):
     """One ladder from ``a`` (its tip) to ``e``: two lower rails, two upper ones, posts and diagonals between them, rungs across."""
     m = "alu" if k else "slats"
@@ -421,18 +440,23 @@ def lattice(b, a, e, w, h, z, k, line):
     pitch = .60 if b.near else 1.6
     n = max(1, round((e - a - .25) / pitch))
     y = w - .022
+    far = []
     for s in (1, -1):
         for i in range(n):
             p, q = a + .25 + (e - a - .25) * i / n, a + .25 + (e - a - .25) * (i + 1) / n
             c = (p + q) / 2
             lo, hi = z + rail[1] - .01, z + h - top[1] + .01
             for u, v_ in (((p, hi), (c, lo)), ((c, lo), (q, hi))):
-                b.beam("LADDER LATTICE", m, (u[0], s * y, u[1]), (v_[0], s * y, v_[1]), .030, .030, 0)
+                A, E = (u[0], s * y, u[1]), (v_[0], s * y, v_[1])
+                b.beam("LADDER LATTICE", m, A, E, .030, .030, 0) if b.close else far.append((A, E))
+    if far:
+        b.bars("LADDER LATTICE", m, far, .020)
     if b.near and k != 0 or b.close:
         r = max(2, round((e - a - .1) / (.30 if b.close else .60)))
         for i in range(r):
             d = a + .08 + (e - a - .16) * i / (r - 1)
-            b.pipe("LADDER RUNG", m, [(d, -w + .03, z + .055), (d, w - .03, z + .055)], .016, 8 if b.close else 4)
+            across = (d, -w + .03, z + .055), (d, w - .03, z + .055)
+            b.pipe("LADDER RUNG", m, across, .016, 8) if b.close else b.bars("LADDER RUNG", m, [across], .018)
             if b.close and k == 3:
                 b.pipe("RUNG GRIP", "black", [(d, -w + .06, z + .055), (d, w - .06, z + .055)], .0185, 8)
 
@@ -453,7 +477,10 @@ def cladding(b, v, g, w, h, z):
         b.box("LADDER WINCH", "castiron", (e - .55, e - .15), (-w + .10, w - .10), (z - .02, z + .20), .02)
         b.lathe("WINCH DRUM", "steel", [(0, -.26), (.13, -.26), (.13, -.24), (.085, -.24), (.085, .24), (.13, .24), (.13, .26), (0, .26)], (e - .35, 0, z + .28), "y", 14)
         for s in (1, -1):
-            b.stripes("front", tuple(sorted((s * .06, s * (w - .02)))), (z - .02, z + .34), e + .006, ("lens_red", "plate_white"), step=.08, lean=-s, name="LADDER END", thick=.002, out=-1)
+            if b.close:
+                b.stripes("front", tuple(sorted((s * .06, s * (w - .02)))), (z - .02, z + .34), e + .006, ("lens_red", "plate_white"), step=.08, lean=-s, name="LADDER END", thick=.002, out=-1)
+            else:
+                b.flat_stripes(tuple(sorted((s * .06, s * (w - .02)))), (z - .02, z + .34), e + .010, ("lens_red", "plate_white"), .08, -s, "LADDER END")
         b.box("LADDER END PLATE", "black", (e - .004, e + .006), (-w + .01, w - .01), (z - .03, z + .36), .004)
 
 
@@ -497,7 +524,10 @@ def cage(b, v, d, z):
     b.pipe("CAGE RAIL", "slats", [(d0 + .01, -m, f + h), (d0 + .01, m, f + h)], .021, 10)
     if b.near:
         for s in (1, -1):
-            b.stripes("front", tuple(sorted((s * (m - .20), s * (m - .015)))), (f + .19, f + .88), d0 - .002, ("lens_red", "plate_white"), step=.105, lean=s, name="CAGE STRIPES", thick=.002, out=1)
+            if b.close:
+                b.stripes("front", tuple(sorted((s * (m - .20), s * (m - .015)))), (f + .19, f + .88), d0 - .002, ("lens_red", "plate_white"), step=.105, lean=s, name="CAGE STRIPES", thick=.002, out=1)
+            else:
+                b.flat_stripes(tuple(sorted((s * (m - .20), s * (m - .015)))), (f + .19, f + .88), d0 - .004, ("lens_red", "plate_white"), .105, s, "CAGE STRIPES", 1)
         b.box("CAGE STAND", "body", (d0 + .02, d0 + .24), (-.24, .24), (f + .03, f + .98), .02, 2)
         b.beam("CAGE PANEL", "black", (d0 + .13, -.20, f + 1.02), (d0 + .13, .20, f + 1.02), .22, .06, .012)
         for y in (-.12, .12):

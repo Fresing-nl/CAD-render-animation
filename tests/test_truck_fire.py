@@ -186,3 +186,14 @@ def test_from_five_metres_it_keeps_what_one_knows_it_by(text):
     assert kit.triangles(m.parts) <= 9000
     assert {"LADDER", "LADDER RUNG", "MAST TUBE", "MAST HEAD", "HATCHED REAR", "SHUTTER"} <= names
     assert kit.triangles(model(text, "close")[2].parts) <= 80000
+
+
+@pytest.mark.parametrize("text", ("fire_ladder", "fire_ladder pose=work raised=62 out=60 turned=25", "fire_ladder pose=work shutters=open monitor=yes cage=five"))
+def test_the_ladder_stands_on_something_from_five_metres(text):
+    """The cheeks that carry the ladder, its rungs, its legs and the cage's door were left out for the lattice's sake."""
+    m = model(text)[2]
+    assert kit.triangles(m.parts) <= 9000
+    assert {"TURRET CHEEK", "LADDER LATTICE", "LADDER RUNG", "LADDER END", "TURNTABLE RING", "CYLINDER", "CYLINDER ROD", "SEAT", "CAGE DOOR", "CAGE RAIL", "HATCHED REAR", "LEG"} <= {p.name for p in m.parts}
+    for p in m.parts:                                                              # every face looks to the side its normal says
+        c = np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]])
+        assert (np.einsum("ij,ij->i", c, p.N[p.T[:, 0]]) > -1e-9).all(), p.name

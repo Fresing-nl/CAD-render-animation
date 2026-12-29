@@ -34,11 +34,11 @@ SHOTS = {
         "p_german": (">ready=german @front", "German: red, white frames, yellow line"), "p_german_day": (">ready=german_day @rear", "German: day-glow red"), "p_dutch": (">ready=dutch @front", "Dutch: blue and white stripes"),
         "p_british": (">ready=british @rear", "British: yellow squares"), "p_red_white": (">ready=red_white @front", "Red and white"), "p_yellow": (">ready=yellow @front", "Yellow"), "p_plain": (">ready=plain @front", "All red"),
         "p_name": (">ready=german name=Halmerick @side", "With a name of your own"),
-        "blue": (">ready=dutch @cam=5.5,3.2,2.6,1.0,0,2.2,34", "The blue bar on the cab, lamps in the grille"),
+        "blue": (">ready=dutch @cam=6.4,3.6,2.5,1.0,0,1.75,34", "The blue bar on the cab, lamps in the grille"),
     },
     "l": {
         "front": (">ready=german @front", "Front corner, on the road"), "rear": (">ready=german @rear", "Rear corner"), "side": (">ready=german @side", "Side"),
-        "work": (">ready=german pose=work raised=62 out=60 turned=25 @front", "At work, legs out"), "bent": ("pose=work raised=55 out=65 bend=60 turned=0 @side", "The last piece bent over a roof"),
+        "work": (">ready=german pose=work raised=62 out=60 turned=-60 @cam=23,23,3.0,-3.0,-3.0,9.2,28", "At work, legs out"), "bent": ("pose=work raised=55 out=65 bend=60 turned=0 @side", "The last piece bent over a roof"),
         "cage_close": ("monitor=yes @cam=6.4,3.4,3.7,2.4,.0,2.9,36", "Rescue cage with a water cannon, over the cab"), "turret_close": ("@cam=-9.6,4.4,3.4,-5.0,0,1.7,44", "Turntable, seat for the driver, cylinders"),
         "legs_close": ("pose=legs @cam=-3.4,7.6,1.8,-4.4,1.0,.75,33", "Legs out, their feet on plates"), "locker_close": ("shutters=left @cam=-3.6,7.4,1.9,-4.2,.6,1.15,34", "Lockers in the podium"),
         "len_a": ("length=5.7 axles=4x2 @side", "Two axles, 8.9 m"), "len_b": ("@side", "Two axles, 9.5 m: the usual one"), "len_c": ("length=7.2 axles=4x2 @side", "Two axles, 10.4 m"),
@@ -49,7 +49,7 @@ SHOTS = {
         "p_british": (">ready=british @rear", "British: yellow squares"), "p_red_white": (">ready=red_white @front", "Red and white"), "p_plain": (">ready=plain @front", "All red"),
     },
     "r": {
-        "front": (">ready=german edge=yes @front", "Front corner, crane folded behind the cab"), "rear": (">ready=german edge=yes @rear", "Rear corner"), "open": (">ready=german edge=yes shutters=open flaps=down back=open @cam=-13.5,8.5,3.6,-1.4,0,2.9,44", "Shutters up, footboards down, mast up"),
+        "front": (">ready=german edge=yes @front", "Front corner, crane folded behind the cab"), "rear": (">ready=german edge=yes @rear", "Rear corner"), "open": (">ready=german edge=yes shutters=open flaps=down back=open @cam=-14.5,9,3.6,-1.8,0,2.0,42", "Shutters up, footboards down, mast up"),
         "side": (">ready=german @side", "Side"),
         "left_close": ("shutters=left flaps=down @cam=-2.8,7.4,1.6,-3.1,.6,1.4,37", "Lockers on the left"), "right_close": ("shutters=right @cam=-2.8,-7.4,1.6,-3.1,-.6,1.4,37", "Lockers on the right"),
         "back_close": ("back=open @cam=-11,.6,1.8,-5.0,0,1.2,48", "The rack behind the rear shutter; folded step, shackles"), "roof_close": ("lids=open edge=yes @cam=2.6,5.0,6.4,-3.6,0,2.9,46", "Boxes on the roof, open"),

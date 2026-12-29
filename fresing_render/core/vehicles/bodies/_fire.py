@@ -728,8 +728,8 @@ class Fire(Works):
         if ladder:
             self.climb(g, -(half + y1) / 2 - .02, d)
 
-    def flat_stripes(self, u, v, d, mats, step, lean, name="HATCHED REAR"):
-        """The hatching as one sheet without edges, looking to the rear."""
+    def flat_stripes(self, u, v, d, mats, step, lean, name="HATCHED REAR", look=-1):
+        """The hatching as one sheet without edges, looking to the rear (``look`` = 1: to the front)."""
         s, h = step * math.sqrt(2), v[1] - v[0]
         got = ([], [], []), ([], [], [])
         for k, q in enumerate(np.arange(math.floor((u[0] - h) / s) * s, u[1] + h + s, s)):
@@ -751,8 +751,32 @@ class Fire(Works):
         for mat, (V, T, _n) in zip(mats, got):
             if T:
                 V, T = np.array(V, float), np.array(T)
-                N = np.tile([-1.0, 0.0, 0.0], (len(V), 1))
+                N = np.tile([float(look), 0.0, 0.0], (len(V), 1))
                 self.add(Part(name, mat, *auto_smooth(V, facing(V, T, N), 5)))
+
+    def bars(self, name, mat, ends, r):
+        """Many thin bars seen from 5 m, ``[((d, y, z), (d, y, z)), …]``: three sides each and no ends, six triangles a bar."""
+        V, N, T = [], [], []
+        for A, E in ends:
+            A, E = np.array((-A[0], *A[1:]), float), np.array((-E[0], *E[1:]), float)
+            t = (E - A) / np.linalg.norm(E - A)
+            u = np.cross(t, (0, 1, 0) if abs(t[1]) < .9 else (0, 0, 1))
+            u /= np.linalg.norm(u)
+            w = np.cross(t, u)
+            ring = [r * (math.cos(q) * u + math.sin(q) * w) for q in (2 * math.pi * k / 3 for k in range(3))]
+            for k in range(3):
+                p, q, n = ring[k], ring[(k + 1) % 3], len(V)
+                V += [A + p, A + q, E + q, E + p]
+                N += [(p + q) / np.linalg.norm(p + q)] * 4
+                T += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+        self.lay(name, mat, V, N, T)
+
+    def lay(self, name, mat, V, N, T):
+        """Triangles as they are, each turned to the side its normal looks to."""
+        V, N, T = np.array(V, float), np.array(N, float), np.array(T)
+        turned = np.einsum("ij,ij->i", np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), N[T[:, 0]]) < 0
+        T[turned] = T[turned][:, ::-1]
+        self.add(Part(name, mat, V=V, T=T, N=N))
 
     def folded_steps(self, g, half=.62, sides=(1, -1), winch=False):
         """Footboards of steel mesh, folded up against the hatched panels, and the shackles below for a tow rope."""
