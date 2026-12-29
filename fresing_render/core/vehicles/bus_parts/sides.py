@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import high
+from . import decks, high, old_sides
 from ..bus_frame import Shape, Side, Window
 from ..bus_kit import LOW, SKIRT, Tile, box, circle, cover, cross, m3, rounded, swing
 from ..bus_open import Opens
@@ -22,11 +22,16 @@ def floor(b, v):
 
 def skirted(v):
     """The side of a bus with a low belt: under the line runs a skirt of its own."""
-    return v.z0 <= v.skirt + .001 and v.z1 < 1.70
+    return v.z0 <= v.skirt + .001 and v.z1 < 1.70 and not old_sides.old(v)
+
+
+def second(v) -> str:
+    """What the skirt and the wheel arches are painted with: a coach with two decks has one colour all over."""
+    return "body" if v.build == "coach" else SKIRT
 
 
 def skirt(b, v, x0, x1):
-    b.sheet("SKIRT PANEL", SKIRT, box(x0, x1, v.z0, LOW, 0, 1), low=True, bow=.0008)
+    b.sheet("SKIRT PANEL", second(v), box(x0, x1, v.z0, LOW, 0, 1), low=True, bow=.0008)
 
 
 SILL = .90                              # a shorter panel has no flap
@@ -34,7 +39,7 @@ SILL = .90                              # a shorter panel has no flap
 
 def sills(v) -> list:
     """The flaps along the sill of this bay: [(from x, back to x)], about 1.2 m each; only a bus with a low belt has them."""
-    n = max(1, round(v.length / 1.25)) if skirted(v) and v.length >= SILL else 0
+    n = max(1, round(v.length / 1.25)) if skirted(v) and v.length >= SILL and not (v.vent and v.decks > 1) else 0
     return [(-v.length * k / n, -v.length * (k + 1) / n) for k in range(n)]
 
 
@@ -45,16 +50,22 @@ def sill_rooms(v) -> list:
 
 def panel(flap):
     def make(v):
+        if old_sides.old(v):
+            return old_sides.panel(v, flap)
+        if decks.belt(v):
+            return decks.between(v)
         if high.high(v):
             return high.panel(v, flap)
         if flap:
             return high.lower_flap(v)
         b, L = Tile(v), v.length
+        if v.vent and v.decks > 1 and L > .55:
+            return decks.grille(b, v)
         low = LOW if skirted(v) else v.z0
         b.behind(0, -L, low - .02 if low > v.z0 else v.z0 + .12, v.z1 + .02)
         flaps = {} if flap else {f"side_flap_{'abcdefgh'[k]}": q for k, q in enumerate(sills(v))}
         for node, (x0, x1) in flaps.items():
-            cover(b, node, "SKIRT PANEL", SKIRT, box(x0, x1, v.z0, LOW, 0, 1), Hinge((0.0, v.half - .012, LOW - .004), "x", 104.0), low=True, bow=.0008)
+            cover(b, node, "SKIRT PANEL", second(v), box(x0, x1, v.z0, LOW, 0, 1), Hinge((0.0, v.half - .012, LOW - .004), "x", 104.0), low=True, bow=.0008)
             for x in (x0 - .16, x1 + .16) if v.close else ():
                 b.sheet("FLAP LOCK", "black", circle(x, v.z0 + .055, .011, 14), .002 - .006, gap=0, r=.001, depth=.003, node=node)
         swing(b, {n: v.open_flaps for n in flaps})
@@ -74,6 +85,8 @@ def panel(flap):
 
 def window(kind):
     def make(v):
+        if old_sides.old(v):
+            return old_sides.window(v, kind)
         b, L = Tile(v), v.length
         z0, z1 = v.glass
         if v.pane == "closed":
@@ -81,7 +94,7 @@ def window(kind):
             b.sheet("SIDE PANEL", "gloss", box(0, -L, v.z0, v.z1, 0, 1))
             b.inner("LINING", "interior", 0, -L, v.z0, v.z1)
             return b.done()
-        coach = v.z0 >= high.BELT                                      # one dark strip from front to rear: only thin joints in it
+        coach = v.build == "coach" if v.build else v.z0 >= high.BELT   # one dark strip from front to rear: only thin joints in it
         e = min(.030 if coach else E, .12 * L)
         clear = box(-e, -L + e, z0 + .012, z1, .030 if coach else .075, 7)
         edge = box(0, -L, v.z0, v.z1, .006, 2)
@@ -96,7 +109,7 @@ def window(kind):
         b.inner("LINING", "interior", 0, -L, z1 - .01, v.z1, .080)
         b.add(flat("LINING", "interior", [(0, v.half - .02, z1 - .01), (-L, v.half - .02, z1 - .01), (-L, v.half - .08, z1 - .01), (0, v.half - .08, z1 - .01)]))
         frame = [(-.014, -.013), (.0025, -.011), (.0035, -.006), (.0035, .006), (.0025, .011), (-.014, .013)]
-        if kind != "fixed" and L > 1.1:                                # a small sash along the top: it tips in, or slides
+        if kind != "fixed" and L > 1.1 and v.pane != "stairs":                                # a small sash along the top: it tips in, or slides
             low = z1 - .43
             b.ring("WINDOW FRAME", "black", box(-e - .022, -L + e + .022, low, z1 - .020, .035), frame, n=0)
             if kind == "slider":
@@ -115,6 +128,10 @@ def window(kind):
 def post(v):
     """What is left between a bay and a door or a wheel arch."""
     b, L = Tile(v), v.length
+    if old_sides.old(v):
+        return old_sides.post(v)
+    if decks.belt(v):
+        return decks.between(v)
     if high.high(v):
         return high.post(v)
     if v.place == "rear" and v.z0 >= high.BELT and L > .15:
@@ -138,13 +155,18 @@ def arch(v):
     c, zc = -L / 2, v.axle_z + .015
     hole = np.concatenate([circle(c, zc, r, v.pick(34, 18, 6), 0, 180), [(c - r, zc - 1.0), (c + r, zc - 1.0)]])
     top = min(v.z1 - .055, zc + r + .13)
-    if skirted(v):
+    if skirted(v) and v.build == "coach":                              # one smooth sheet round the wheel
+        b.behind(0, -L, v.z0 + .12, v.z1, [hole])
+        b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [hole], .006, .006, .034, low=False)
+    elif skirted(v):
         n = v.pick(5, 3, 1)
         a = np.array([(0, v.z0), (0, LOW + .05), (-.115, top - .13), (-.215, top), (-L + .215, top), (-L + .115, top - .13), (-L, LOW + .05), (-L, v.z0)])
         a = rounded([tuple(q) for q in a[::-1]], [0, .12, .16, .10, .10, .16, .12, 0][::-1], n)
         b.behind(0, -L, LOW - .02, v.z1 + .02, [hole])
-        b.sheet("WHEEL ARCH", SKIRT, a, .003, [hole], .005, .006, .034, low=False)
+        b.sheet("WHEEL ARCH", second(v), a, .003, [hole], .005, .006, .034, low=False)
         b.sheet("WHEEL ARCH PANEL", "body", box(0, -L, v.z0, v.z1, 0, 1), 0, [cross(a).offset(.0025, m3.JoinType.Round, 2.0, 12)])
+    elif old_sides.old(v):
+        old_sides.arch(b, v, hole, top)
     elif high.high(v):
         high.arch(b, v, hole, top)
     else:
@@ -168,9 +190,16 @@ def arch(v):
     return b.done()
 
 
+def window_low(v) -> float:
+    """The lower edge of the driver's window; with two decks its upper edge lies low, and so does this one."""
+    return max(1.15, v.driver_z + (.68 if v.decks > 1 else .85)) + .03
+
+
 def lid(v) -> tuple:
     """Where the lid of the socket or the filler is in the driver's side: (x0, x1, z0, z1), () = no room."""
-    z = max(1.15, v.driver_z + .85) + .03
+    if v.build == "ribbed":                                            # below the ribs
+        return (-.20, -.56, .98, 1.25) if v.length > .75 else ()
+    z = window_low(v)
     if v.sweep:                                                        # a coach: under the foot of the black
         return (-.20, -.56, v.sweep - .515, v.sweep - .245) if v.length > .75 else ()
     base = LOW if v.z1 < 3.2 and z > LOW + .3 else v.z0
@@ -185,10 +214,19 @@ def lid_room(v) -> list:
 
 def driver_side(v):
     """Opposite the front door: the driver's window with its lower edge falling to the front, a sliding pane in it, a panel with a flap below."""
-    b, L, z = Tile(v), v.length, max(1.15, v.driver_z + .85) + .03
+    b, L, z = Tile(v), v.length, window_low(v)
     q = lid(v)
     if v.sweep:                                                        # a coach: black all round the window
         high.driver(b, v, q)
+        b.add(flat("FLOOR", "grey", [(0, .60, v.floor_z), (0, v.half - .03, v.floor_z), (-L, v.half - .03, v.floor_z), (-L, .60, v.floor_z)]))
+        swing(b, {"filler_lid": v.open_filler, "drivers_window": v.open_window})
+        return b.done()
+    if old_sides.old(v):
+        old_sides.driver_side(b, v, q, z)
+        if q:
+            cover(b, "filler_lid", "FILLER LID", "body", box(*q, .03), Hinge((q[0] + .004, v.half - .006, (q[2] + q[3]) / 2), "z", -112.0))
+            if v.close:
+                b.sheet("FLAP LOCK", "black", circle(q[1] + .055, (q[2] + q[3]) / 2, .013, 14), .002, gap=0, r=.001, depth=.003, node="filler_lid")
         b.add(flat("FLOOR", "grey", [(0, .60, v.floor_z), (0, v.half - .03, v.floor_z), (-L, v.half - .03, v.floor_z), (-L, .60, v.floor_z)]))
         swing(b, {"filler_lid": v.open_filler, "drivers_window": v.open_window})
         return b.done()
@@ -234,18 +272,20 @@ def pane(v) -> tuple:
     """The driver's window that slides: (x0, x1, z0, z1)."""
     top, long = driver_top(v), min(.80, v.length - .55)
     x1 = -v.length + .095
-    return x1 + long, x1, top - .892, top - .110
+    return (x1 + long, x1, max(top - .892, window_low(v) + .19), top - (.050 if v.decks > 1 else .110))
 
 
 def driver_top(v):
+    if v.decks > 1:
+        return v.z1 - .075
     return v.z1 - .24 if v.z1 - (max(1.15, v.driver_z + .85) + .03) < 1.75 else min(v.z1 - .2, v.driver_z + 1.95)
 
 
 FLAPS = Opens("flaps", {f"side_flap_{c}": "Flap along the sill" for c in "abcdefgh"}, "sill_room", sill_rooms, when=lambda v: bool(sills(v)))
 FILLER = Opens("filler", {"filler_lid": "Charging or filling flap"}, "filler_room", lid_room, when=lambda v: bool(lid(v)))
 SASH = Opens("window", {"drivers_window": "Driver's window"})
-BAY = ("length", "z0", "z1", "half", "skirt", "floor_z")
-PANE = ("length", "z0", "z1", "half", "glass", "pane", "last")
+BAY = ("length", "z0", "z1", "half", "skirt", "floor_z", "build", "decks", "upper_z", "fore")
+PANE = ("length", "z0", "z1", "half", "glass", "pane", "last", "build")
 MODULES = (
     Side("panel", "Panel", panel(False), asks=(*BAY, "open_flaps", "sweep", "vent"),
          opens=(FLAPS,), moving=FLAPS.nodes), Side("flap", "Luggage flap", panel(True), asks=(*BAY, "open_luggage", "sweep", "vent"), opens=(high.LUGGAGE,), moving=high.LUGGAGE.nodes),

@@ -10,7 +10,7 @@ The law (read on 25 Dec 2026 for ``tasks/0888/REF-buses.md``, part 1): Directive
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 from itertools import product
 
@@ -358,8 +358,9 @@ class Layout(TS.Layout):
                     if band.arches:
                         free = at_arches(sorted(free, reverse=True), [x for x, _kind in self.xs], self.arch)
                     number = 0
+                    high_up = [*joints, *(q for t in tall if t[2] > 1 for q in t[:2])] if k > 1 and band.glass and band.fill else []                 # two decks: the upper panes meet over the lower ones
                     for x0, x1 in sorted(free, reverse=True):
-                        widths, left = (under(x0, x1, joints, band.widths[0]), 0.0) if k == 0 and joints else tiles(x0 - x1, band)
+                        widths, left = (under(x0, x1, high_up or joints, band.widths[0]), 0.0) if (k == 0 or high_up) and joints else tiles(x0 - x1, band)
                         e, x = self.edges((x0 + x1) / 2), x0
                         for w in (*widths, *((left,) if left > POST else ())):
                             if x < x1 + .001:                          # (the bay before took the rest)
@@ -386,7 +387,7 @@ class Layout(TS.Layout):
     def facts(self, **more) -> dict:
         t, L = self.bus, self.level
         r, w, rim = t.tyre
-        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
+        got = {"@": (F.SHELF, self), "half": round(t.width / 2, 4), "skirt": L.skirt, "edge": L.edge, "roof_z": L.roof, "fairing": L.fairing, "step": L.step, "clear": L.clear, "decks": 2 if L.upper else 1, "build": t.build, "upper_z": L.upper, "driver_z": L.driver, "ceiling": L.ceiling,
                "floor_z": L.floor, "under": L.skirt, "power": self.power.id, "energy_at": self.energy, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": "road", "axle_z": self.axle_z, "arch_r": self.arch,
                "bumper": self.one("bumper"), "shell": self.one("mirror_shell"), "sign_colour": self.one("sign_colour"), **self.now}
         return {**got, **more}
@@ -499,6 +500,7 @@ class Layout(TS.Layout):
             c = max(lo, min(hi, (two.x0 if two else (b.x0 + b.x1) / 2) + .1))
             c = c if max(hi - c, c - lo) > 1.42 else max(lo, min(hi, lo))
             self.stairs = [round(a, 4), round(c, 4)]
+            self.stair_glass(d)
             for side in (1, -1):
                 free[1, 0, side] = [(round(b.x0 - .55, 4), round(b.x1 + .10, 4))]
             for x in self.stairs:
@@ -526,6 +528,22 @@ class Layout(TS.Layout):
             self.seats += t.back_row * (2 if L.upper else 1)
         inside = sum(b.x0 - b.x1 for b in self.bodies)
         self.standing = int(L.standing * inside * (1.6 if self.seat is None else 1.0))
+
+    def stair_glass(self, side) -> None:
+        """A city bus with two decks: a pane between the decks beside its front stairs, one sees who climbs them."""
+        if self.bus.build != "city":
+            return
+        hi, lo = round(self.stairs[0] + .02, 4), round(self.stairs[0] - STAIR - .02, 4)
+        out, z = [], None
+        for c in self.cells:
+            if c.side != side or c.band != "belt" or c.x1 > hi - POST or c.x0 < lo + POST:
+                out.append(c)
+                continue
+            z = c.z0, c.z1
+            out += [replace(c, x0=a, x1=e, more=dict(c.more)) for a, e in ((c.x0, hi), (lo, c.x1)) if a - e > POST]
+        if z:
+            out.append(Cell("window", side, hi, lo, *z, 0, "belt", {"place": "middle", "pane": "stairs", "glass": (round(z[0] + .075, 4), round(z[1] - .075, 4))}))
+        self.cells = out
 
     def on_boxes(self, free, boxes) -> None:
         """Where the floor is low, two benches stand back to back on the box over a wheel, feet on the floor before and behind it."""
@@ -771,7 +789,12 @@ class Layout(TS.Layout):
         elif coach and c is first and c.x0 > self.xs[0][0]:
             sweep = 1.25 if front else 1.66
         glass = [q for q in self.cells if q.side == c.side and q.what == "window" and q.body == len(self.bodies) - 1]
-        return {"last": self.level.bands[0].z1 >= BELT_HIGH and c.what == "window" and c.z0 >= BELT_HIGH and c is min(glass, key=lambda q: q.x1), "sweep": sweep, "vent": coach and c is last and c.x1 < min(q[0] for q in self.xs) and self.power.id not in ("battery", "hydrogen")}
+        two = bool(self.level.upper)
+        fore = 0.0
+        if two and self.bus.build == "coach" and c.what in ("panel", "post") and self.level.bands[0].z1 < c.z0 < self.level.upper + .3:                              # the black goes back to just behind the first door
+            fore = max(0.0, round(c.x0 - min(q.x1 for q in self.cells if q.side == c.side and q.what in ("door", "driver_side") and q.x0 > self.xs[0][0]) + .42, 4))
+        return {"last": (two or self.level.bands[0].z1 >= BELT_HIGH) and c.what == "window" and c.z0 >= BELT_HIGH and c is min((q for q in glass if q.z0 >= BELT_HIGH), key=lambda q: q.x1), "sweep": sweep, "fore": fore,
+                "vent": (coach or (two or self.bus.build in ("riveted", "ribbed")) and c.z0 <= self.level.skirt + .001) and c is last and c.x1 < min(q[0] for q in self.xs) and self.power.id not in ("battery", "hydrogen")}
 
     def pieces(self, parts: bool = False) -> list:
         """The shapes and their places, body by body. ``parts``: covers shut, with what is behind them."""
@@ -848,7 +871,7 @@ class Layout(TS.Layout):
                 self.in_sections(a, c, lambda x, d: put(shape["floor"], {"length": d, "floor_z": self.floor_at(x - d / 2)}, (x, 0, 0), 1, n, "floor"))
                 self.in_sections(a, c, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": self.floor_at(x - d / 2), "ceiling": round((L.upper - .06 if L.upper else L.edge) - .004 - self.floor_at(x - d / 2), 3)}, (x, 0, 0), 1, n, "inside"))
             if L.upper:
-                self.in_sections(b.x0, b.x1, lambda x, d: put(shape["deck"], {"length": d}, (x, 0, 0), 1, n, "floor"))
+                self.in_sections(b.x0, b.x1, lambda x, d: put(shape["deck"], {"length": d, "hole": tuple((round(min(q - x, 0.0), 4), round(max(q - STAIR - x, -d), 4)) for q in self.stairs if q - STAIR < x - .01 and q > x - d + .01)}, (x, 0, 0), s, n, "floor"))
         put(shape["driver"], {}, (self.driver_x, 0, 0), s, 0, "inside")
         for k, x in enumerate(self.stairs):
             put(shape["stairs"], {"length": STAIR}, (x if k else x - STAIR, 0, 0), s, 0, "inside", way=1 if k else -1)

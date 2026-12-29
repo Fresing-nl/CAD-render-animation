@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from ..bus_frame import Seat, Shape, Thing
-from ..bus_parts._kit import Bench, flat, rbox, tube
+from ..bus_parts._kit import Bench, flat, plate, rbox, tube
+from ..kit import SIDE
 from ..parts import Lamp, seat as chair, steering, tagged
 
 
@@ -62,13 +63,23 @@ def aisle(v):
 
 
 def stairs(v):
+    """Steps with a light edge between two walls, rails on both sides (task 0888d: one sees them through the glass)."""
     b, L, up = Bench(v), v.length, v.upper_z - v.floor_z
     n = v.pick(8, 8, 4)
     for k in range(n):
-        h = up * (k + 1) / n
-        b.block("STAIR", "trim", (L / n, .72, .04 if b.near else up / n), (-L * (k + .5) / n, .84, v.floor_z + h - (.02 if b.near else up / n / 2)), 0, 0)
+        h, x = up * (k + 1) / n, -L * k / n
+        if not b.near:
+            b.block("STAIR", "trim", (L / n, .72, up / n), (x - L / n / 2, .84, v.floor_z + h - up / n / 2), 0, 0)
+            continue
+        b.block("STAIR", "grey", (L / n + .03, .72, .035), (x - L / n / 2 + .015, .84, v.floor_z + h - .0175), 0, 0)
+        b.block("STEP EDGE", "reflex_amber", (.035, .70, .004), (x + .012, .84, v.floor_z + h + .001), 0, 0)
+        b.block("STAIR RISER", "trim", (.016, .72, up / n - .035), (x - .008, .84, v.floor_z + h - .035 - (up / n - .035) / 2), 0, 0)
     if b.near:
-        b.rail("GRAB BAR", "alu", [(-.05, .46, v.floor_z + .95), (-L, .46, v.upper_z + .85)], .018, 10)
+        z = v.floor_z
+        rail = lambda y, a, c: b.rail("GRAB BAR", "yellow_hose", [(-.05, y, z + a), (-L + .06, y, v.upper_z + c)], .017, v.pick(12, 8, 5))                                    # noqa: E731
+        rail(.500, .90, .62), rail(1.165, .90, .62)
+        b.rail("GRAB POLE", "yellow_hose", [(-.05, .500, z), (-.05, .500, z + 1.70)], .017, v.pick(12, 8, 5))
+        b.add(plate("STAIR WALL", "interior", [(-.10, z), (-.10, z + .42), (-L, v.upper_z + .16), (-L, v.upper_z - .30), (-.62, z)], SIDE, .462, .478))
     return b.done()
 
 
