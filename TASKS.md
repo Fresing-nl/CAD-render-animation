@@ -959,7 +959,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **open – can start** | tasks/0960-what-the-night-review-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | open – after 0930b is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
-| 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **open – can start** | tasks/0960-what-the-night-review-found.md |
+| 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
 | 0964 | **A film that goes on never mixes old and new pictures** (0959) | second AI | GPT-6 | **open – can start** (second AI builds, the lead checks) | tasks/0960-what-the-night-review-found.md |
 | 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | open – after 0953 is on `main`; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
