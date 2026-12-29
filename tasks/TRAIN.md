@@ -9,14 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0884m · claude/quirky-volta-nyq4k4 · 7d3272dd03cd0dc22df7036f4acbac29e8e54679 · run 52595013110 · queued 29 Dec 21:34
+task 0825b · claude/bold-pasteur-xwoeet · b1370d0c5e1623ec27b4d9069c4f3481d345efe1 · run 52601176588 · queued 29 Dec 22:03
+
+## On the train
+
+train 0.2.727 · train/0.2.727 · 69d09a1b1d4415b38b7b6a344e6228dc02e06999 · tasks 0987a, 0984b, 0862c, 0899a, 0858e, 0890d · started 29 Dec 22:03
 task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
 task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
 task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
 task 0899a · claude/0899a-run · b542442ebc407741b4c52ae9642f981abc3ebb43 · run 52598005205 · no version · queued 29 Dec 21:24
 task 0858e · claude/stoic-turing-ym5rks · ba130981f2a97f9e65a76f0a5fda162d765c689b · run 52594632466 · queued 29 Dec 21:29
 task 0890d · claude/upbeat-darwin-3dnu2z · 0be0a9f31bfd0900f6777689c103aba3ea848166 · run 52600290183 · queued 29 Dec 21:34
-task 0884m · claude/quirky-volta-nyq4k4 · 7d3272dd03cd0dc22df7036f4acbac29e8e54679 · run 52595013110 · queued 29 Dec 21:34
-task 0825b · claude/bold-pasteur-xwoeet · b1370d0c5e1623ec27b4d9069c4f3481d345efe1 · run 52601176588 · queued 29 Dec 22:03
 
 ## Left the train
 
