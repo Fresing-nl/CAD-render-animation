@@ -50,6 +50,17 @@ class Put:
         h = self.module.high(self.v) or self.module.size(self.v)[2] / 2
         return self.at[0], self.at[1], self.at[2] + h
 
+    @property
+    def pulls(self) -> list:
+        """[(x, y, z, tonnes), …]: its weight where it weighs on the ship – a load in a crane at the end of the boom, not at the crane's foot."""
+        out = [(*(a + t * q for a, t, q in zip(self.at, self.turn, w)), self.at[2] + w[2], w[3]) for w in self.module.away(self.v)]
+        return [(*self.middle, self.tonnes - sum(w[3] for w in out)), *out]
+
+    @property
+    def side(self) -> float:
+        """How much it pulls her over, tonne-metres, to port +."""
+        return float(sum(w[1] * w[3] for w in self.pulls))
+
 
 def m1(x: float) -> str:
     return f"{x:.1f} m"
@@ -702,7 +713,7 @@ class Layout:
                 if y > e - .5:
                     runs = [r for r0, r1 in runs for r in ((r0, min(r1, b[0] - .1)), (max(r0, b[1] + .1), r1)) if r[1] - r[0] > 1.4]
             rails += [(round(r0, 2), round(r1, 2), s) for r0, r1 in runs]
-        busy = tuple(sorted({tuple(round(q, 2) for q in b) for p in self.puts if p.module.role != "drive" for b in p.boxes if any(b[4] < q.z + 1.1 and b[5] > q.z + .3 and b[0] < q.x1 and b[1] > q.x0
+        busy = tuple(sorted({tuple(round(q, 2) for q in b) for p in self.puts if p.module.role != "drive" for b in p.boxes if any(b[4] < q.z + 9 and b[5] > q.z + .3 and b[0] < q.x1 and b[1] > q.x0
                                                                                                                                for q in self.areas.values())}))
         h = self.home
         l = h.module.size(h.v)[0] / 2 if h else 0
@@ -758,7 +769,7 @@ class Layout:
         W, M, X = body, body * .52 * self.depth, 0.0
         for p in self.puts:
             t = p.tonnes
-            W, M, X = W + t, M + t * (p.middle[2] + self.draught), X + t * p.at[0]
+            W, M, X = W + t, M + sum(q[3] * (q[2] + self.draught) for q in p.pulls), X + sum(q[0] * q[3] for q in p.pulls)
         self.light = W
         rest = self.weight - W
         self.too_heavy = 0.0
@@ -778,11 +789,11 @@ class Layout:
             self.clash(f"She would fall over: her stability (GM) is {self.gm:.2f} m, she needs {GM:.2f} m", *(self.about(high) if high else ()), "load", "cranes", "beam", "house_floors", "draught", "depth", entry=high.entry if high else None)
 
         # cranes and cargo at one side: ballast at the other holds her upright, as far as she can still carry it
-        side = sum(p.tonnes * p.at[1] for p in self.puts)
+        self.side = side = sum(p.side for p in self.puts)
         over = abs(side) - max(0, rest) * .3 * self.beam
         lean = math.degrees(math.atan2(over, max(self.weight, W) * max(self.gm, GM))) if over > 0 else 0.0
         if lean > 3:
-            far = max(self.puts, key=lambda p: p.tonnes * p.at[1] * (1 if side > 0 else -1))
+            far = max(self.puts, key=lambda p: p.side * (1 if side > 0 else -1))
             self.clash(f"She would lean {lean:.0f} degrees to {'port' if side > 0 else 'starboard'}, also with all the ballast she can carry", *self.about(far), "cranes", "load", "beam", "draught", entry=far.entry)
 
     # ------------------------------------------------------------------ what follows

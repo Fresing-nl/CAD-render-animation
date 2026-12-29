@@ -50,8 +50,8 @@ def _post_crane(v):
         q = np.linspace(0, 2 * math.pi, 21)
         ring = E([(1.95 * r * math.cos(a), 1.95 * r * math.sin(a)) for a in q[:-1]])
         out += [S.extruded("CRANE PEDESTAL WALK", "gear", ring, z - .08, z), PL.tube("CRANE PEDESTAL EDGE", "yellow", [(*c, z - .03) for c in ring], .06, 5, closed=True)]
-        out += O.rails([(1.93 * r * math.cos(a), 1.93 * r * math.sin(a), z) for a in q], 1.0, "body")
-        out += O._ladder((-1.10 * r - .12, 0, .1), (-1.10 * r - .12, 0, z + 1.0), "body")
+        out += O.rails([(1.93 * r * math.cos(a), 1.93 * r * math.sin(a), z) for a in np.linspace(math.pi + .36 / r, 3 * math.pi - .36 / r, 21)], 1.0, "body")          # (open where the ladder comes up outside its edge)
+        out += O._ladder((-1.95 * r - .16, 0, .1), (-1.95 * r - .16, 0, z + 1.0), "body", (-1, 0)) + [PL.tube("LADDER STAY", "rail", [(-r, y, h), (-1.95 * r - .16, y, h)], .02, 4, caps=False) for h in np.arange(2.4, z - 1, 2.6) for y in (-.21, .21)]
     # what turns: the bed, the machine house behind, the cabin beside the boom, the frame
     z = p.floor
     up += [PL.slab("CRANE BED", "crane", -3.5 * k, 2.3 * k, -1.75 * k, 1.75 * k, H + .4 * k, z, .05, SLEW), PL.slab("CRANE HOUSE", "upper", -3.4 * k, -.2 * k, -1.5 * k, 1.5 * k, z, z + 2.5 * k, .06, SLEW), PL.slab("CRANE HOUSE ROOF", "upper", -3.5 * k, -.1 * k, -1.6 * k, 1.6 * k, z + 2.5 * k, z + 2.6 * k, .03, SLEW), PL.slab("CRANE WEIGHT", "crane", -4.1 * k, -3.5 * k, -1.6 * k, 1.6 * k, H + .1 * k, z + 1.3 * k, .08, SLEW)]
@@ -77,7 +77,7 @@ def _post_crane(v):
     if not light:
         f = E([.35, .7])
         up += [O._beam("CRANE FRAME BEAM", (-3.0 * k + (p.top[0] + 3.0 * k) * t, -(1.35 - .6 * t) * k, z + 2.5 * k + (p.top[2] - z - 2.5 * k) * t), (-3.0 * k + (p.top[0] + 3.0 * k) * t, (1.35 - .6 * t) * k, z + 2.5 * k + (p.top[2] - z - 2.5 * k) * t), .2 * k, .2 * k, up=(0, 0, 1.0)) for t in f]
-        up += O._ladder((-3.15 * k, 0, z + 2.6 * k), (p.top[0] - .3 * k, 0, p.top[2] + .4 * k))
+        up += O._ladder((-3.15 * k, 0, z + 2.6 * k), (p.top[0] - .3 * k, 0, p.top[2] + .4 * k), way=(-1, 0))
     # the boom: four chords, braces, its heel and head
     U = (0, .10, .80, 1.0)
     c = lambda u, i, j: p.at(u, i * p.w(u) / 2, j * p.h(u) / 2)                              # noqa: E731

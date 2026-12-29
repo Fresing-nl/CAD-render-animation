@@ -72,6 +72,21 @@ def fill(b, key: str, out) -> None:
         b.put(p.inputs["Emission Strength"], b.m("ADD", .35, b.m("MULTIPLY", lit(b), 7.0)))
         link(p.outputs[0], out)
         return
+    if key == "room_lamp":                                              # the lamps in a bridge one looks into by day: so bright that desks and people show behind the panes
+        p = b.new("ShaderNodeBsdfPrincipled")
+        b.put(p.inputs["Base Color"], (.80, .80, .78, 1))
+        b.put(p.inputs["Emission Color"], (1.0, .93, .82, 1))
+        b.put(p.inputs["Emission Strength"], b.m("SUBTRACT", 26.0, b.m("MULTIPLY", lit(b), 19.0)))
+        link(p.outputs[0], out)
+        return
+    if key == "net":                                                    # wire mesh, 6 cm: the wires, and nothing between them
+        wire = b.m("MAXIMUM", _seam(b, b.m("ADD", b.m("ADD", x, y), z), .085, .011), _seam(b, b.m("SUBTRACT", b.m("SUBTRACT", x, y), b.m("MULTIPLY", z, .6)), .085, .011))
+        mx = b.new("ShaderNodeMixShader")
+        b.put(mx.inputs[0], wire)
+        link(b.new("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1])
+        link(_surface(b, (.33, .34, .34), .45, .6), mx.inputs[2])
+        link(mx.outputs[0], out)
+        return
     if key == "tube_light":                                             # a car deck's lamps: always on, bright enough to see the deck past daylight
         p = b.new("ShaderNodeBsdfPrincipled")
         b.put(p.inputs["Base Color"], (.80, .80, .78, 1))
@@ -116,6 +131,7 @@ def fill(b, key: str, out) -> None:
     if key == "laydeck":
         link(_deck(b, rest, x, y, col, wear, big, mid, fine), out)
         return
+    used, key = key in ("leg", "leg_wet", "deckbox"), {"leg": "brow", "leg_wet": "belly", "deckbox": "topside"}.get(key, key)      # (task 0890c: a platform's own sides: never in a dock for years)
     belly, waterline, key = key == "belly", key == "shell", "shell" if key in ("belly", "topside") else key                  # (the same plates, in the paint for under water: the shape says where it ends)
     hull = key in ("shell", "brow")
     key = "upper" if key == "brow" else key                             # (the white plates of the bow: laid like the side, worn like the house)
@@ -163,7 +179,28 @@ def fill(b, key: str, out) -> None:
     rust = b.m("MAXIMUM", b.m("MULTIPLY", from_seam, .62), spots)
     col = _mix(b, b.m("MULTIPLY", rust, .85), col, _mix(b, fine, *RUST))
     col = _mix(b, b.m("MULTIPLY", seams, .26 if hull and not waterline else .50), col, b.v("SCALE", col, scale=.45))
+    if used:
+        col, rust = _years(b, rest, along, z, level, col, rust, wear, big, mid, fine, seams, streak)
     link(_surface(b, col, b.m("ADD", rough, b.m("MULTIPLY", rust, .35)), 0.0, .10 if key == "shell" else .22, normal), out)
+
+
+def _years(b, rest, along, z, level, col, rust, wear, big, mid, fine, seams, streak):
+    """A platform's side after years at sea: plates painted over in another tone, broad brown runs that start at seams and fade downwards, dirty water, bare places."""
+    from .boats import _mix, _noise
+    patch = _cell(b, b.m("ADD", along, b.m("MULTIPLY", b.m("SUBTRACT", mid, .5), .25)), level, 4.1, 1.7, .31)       # painted over with a roller, by hand
+    fresh = b.m("MULTIPLY", b.m("GREATER_THAN", patch, .93), b.m("MULTIPLY", wear, 1.8, clamp=True))
+    col = _mix(b, b.m("MULTIPLY", fresh, .75), col, b.v("ADD", b.v("SCALE", col, scale=.80), (.035, .036, .038)))
+    dirt = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", big, .55), b.m("MULTIPLY", streak, .45)), .42, .62), b.m("MULTIPLY", wear, 1.8, clamp=True))
+    col = _mix(b, b.m("MULTIPLY", dirt, .60), col, b.v("ADD", b.v("SCALE", col, scale=.48), (.030, .024, .014)))
+    long = _noise(b, b.v("MULTIPLY", rest, (1.15, 1.15, .035)), 1.0, 5.0, .62)                                     # runs of ten metres and more, narrow
+    where = b.step(_noise(b, b.v("ADD", rest, (13.0, 5.0, 40.0)), .075, 3.0), .40, .56)
+    run = b.m("MULTIPLY", b.m("MULTIPLY", b.step(b.m("ADD", long, b.m("MULTIPLY", b.m("SUBTRACT", fine, .5), .10)), .47, .60), where), b.m("MULTIPLY", wear, 2.6, clamp=True))
+    col = _mix(b, b.m("MULTIPLY", run, .80), col, _mix(b, mid, (.095, .034, .013), (.23, .095, .032)))
+    bare = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", mid, .55), b.m("ADD", b.m("MULTIPLY", fine, .35), b.m("MULTIPLY", big, .20))), .635, .665), b.m("MULTIPLY", wear, 1.5, clamp=True))
+    col = _mix(b, bare, col, _mix(b, fine, *RUST))
+    at_seam = b.m("MULTIPLY", b.m("MULTIPLY", seams, b.step(mid, .46, .60)), wear)
+    col = _mix(b, b.m("MULTIPLY", at_seam, .7), col, RUST[1])
+    return col, b.m("MAXIMUM", rust, b.m("MAXIMUM", bare, b.m("MULTIPLY", run, .7)))
 
 
 def _deck(b, rest, x, y, col, wear, big, mid, fine):

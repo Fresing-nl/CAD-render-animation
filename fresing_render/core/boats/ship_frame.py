@@ -52,6 +52,7 @@ class Part(Module):
     rooms: Optional[Callable] = None    # rooms(v) -> ((x0, x1, y0, y1, z0, z1), …): what it takes, when that is not one box
     far: str = "house"                  # the paint of its box from far away
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
+    away: Callable = lambda v: ()       # what of its ``mass`` does not weigh on its foot: ((x, y, z, tonnes), …), a crane's boom and what hangs from its end
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
     fine: float = 1.0                   # the same at Close-up
     normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
@@ -159,6 +160,7 @@ class Type:
     weight: float = 1.0
     offered: bool = False
     scheme: str = "BLUE"
+    close: int = 0                      # triangles the whole ship may have at Close-up; 0 = as every ship (``WHOLE``)
     about: str = ""
     version: int = 1
 
@@ -404,17 +406,18 @@ def may(p, level: str) -> int:
     return int(BUDGET[p.kind][k] * getattr(p.module, {0: "fine", 1: "normal"}.get(k, ""), 1.0))
 
 
-def share(pieces: list, level: str, count=None) -> float:
+def share(pieces: list, level: str, count=None, close: int = 0) -> float:
     """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
-    In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
+    In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then. ``close`` = the whole ship's limit at Close-up when her type has one of its own."""
     k = LEVELS.index(level)
+    whole = close if close and k == 0 else WHOLE[k]
     used = sum(may(p, level) for p in {p.key: p for p in pieces}.values())
-    more = max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
+    more = max(1, math.floor(2 * whole * .97 / max(used, 1))) / 2
     if count is not None:
         more = max(more, 1.0)                                          # most shapes stay under what they may have: what counts is what is drawn
-    if count is not None and sum(may(p, level) for p in pieces) * more > WHOLE[k]:
+    if count is not None and sum(may(p, level) for p in pieces) * more > whole:
         for more in (q for q in (more, 1.0, .75, .5, .35, .25) if q <= more):
-            if sum(count(p, more) for p in pieces) <= WHOLE[k]:
+            if sum(count(p, more) for p in pieces) <= whole:
                 break
     return more
 
@@ -492,7 +495,7 @@ def joined(lay, level: str, units: bool = False) -> Model:
         if (p.key, more) not in kept:
             kept[p.key, more] = model_of(p, level, more)
         return kept[p.key, more]
-    more = share(pieces, level, lambda p, q: kit.triangles(shape(p, q).parts))
+    more = share(pieces, level, lambda p, q: kit.triangles(shape(p, q).parts), getattr(lay.type, "close", 0))
     for p in pieces:
         m = placed(shape(p, more), p, taken, lamps)
         out.parts += m.parts

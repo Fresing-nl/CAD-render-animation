@@ -111,7 +111,7 @@ def _lookout(x, z, w, parts, many):
     for a, b in ((-.80 * w, -.12 * w), (.12 * w, .80 * w)):
         inside += SB.console(.0, a, b, 0.0)
     parts += [p.moved(E([[-1.0, 0, 0], [0, -1.0, 0], [0, 0, 1]]), (x - d + .75, 0, z + .30), node=p.node) for p in inside]
-    parts += [PL.slab("LOOKOUT LAMP", "ceiling_lamp", x - 2.4, x - 2.1, y - .5, y + .5, z + h - .06, z + h - .01, 0) for y in (-.55 * w, 0, .55 * w)]
+    parts += [PL.slab("LOOKOUT LAMP", "room_lamp", x - 2.4, x - 2.1, y - .5, y + .5, z + h - .06, z + h - .01, 0) for y in (-.55 * w, 0, .55 * w)]
     many += [("person", {"pose": "STANDING", "look": 1}, [(x - d + 1.9, -.45 * w, z + .30, math.pi)]), ("person", {"pose": "PANEL", "look": 0}, [(x - d + 1.75, .40 * w, z + .30, math.pi)])]
 
 
@@ -126,7 +126,7 @@ def _exhausts(x, y, z, parts, many):
         return
     for q in (-1.9, 0, 1.9):
         parts += F.louvre((x - a - .02, y + q, z + .9), 1.5, 2.2, 180, 9, "funnel")
-    many += K.guard([(x - a + .1, y - b + .1, z + h + .06), (x - a + .1, y + b - .1, z + h + .06)]) + [("hoop", {}, [(x + .5, y + b, z + 3 * i, math.pi / 2) for i in range(2)])]
+    many += K.guard([(x - a + .1, y - b + .1, z + h + .06), (x - a + .1, y + b - .1, z + h + .06)]) + [("hoop", {}, [(x + .5, y + b, z + 3 * i, math.pi / 2) for i in range(2)]), ("ladder_cage", {}, [(x + .5, y + b, z + 3, math.pi / 2)])]
 
 
 def _make(v):
@@ -178,6 +178,8 @@ def _make(v):
     parts += S.deck_plate(top, t1 + .06, .34)
     many += K.guard([(xb - .2, -wu - .2, t1 + .06), (xf + .9, -wu - .2, t1 + .06), (xf + .9, wu + .2, t1 + .06), (xb - .2, wu + .2, t1 + .06), (xb - .2, -wu - .2, t1 + .06)])
     _bridge(v, parts, many, lamps, moves, at=(*br, t1 + .06))
+    for q in parts:                                                    # lamps that light it by day too: one looks in from the deck and the helicopter
+        q.mat = "room_lamp" if q.name == "CEILING LAMP" else q.mat
     zl = t1 - FLOOR
     _lookout(xb, zl, .62 * wu, parts, many)
     if n1 > 1 and not K.light():                                      # it stands on legs over the lower roof
@@ -237,6 +239,25 @@ def _flat(c, z, mat, name):
     return part(name, mat, V, T, 30)
 
 
+def _painted(v, x, z, r, C, ring) -> list:
+    """What else is on a helicopter deck: plates with gaps, points to tie down to, the net over the ring, corners hatched yellow and black, the largest weight and size in figures, boards at its edge, hoses."""
+    out = [PL.slab("HELIDECK SEAM", "dark", x + t, x + t + .022, -(r if abs(t) < .41 * r else r - (abs(t) - .41 * r)) + .1, (r if abs(t) < .41 * r else r - (abs(t) - .41 * r)) - .1, z - .01, z + .004, 0) for t in np.arange(-r + 1.0, r - .5, 2.4) if not PL.plain()]
+    if PL.plain():
+        return out
+    for g in np.arange(.52 * r, .95 * r, .20 * r):
+        n = max(8, round(2 * math.pi * g / 3.2))
+        out += [PL.cyl("TIE DOWN", "steel", (x + g * math.cos(a), g * math.sin(a), z - .01), (x + g * math.cos(a), g * math.sin(a), z + .008), .09, 8) for a in (np.arange(n) + .5) * 2 * math.pi / n]
+    s = .60 * r                                                        # the net: ropes both ways, 20 cm apart as a look, its hem of rope
+    out += [part("LANDING NET", "net", E([(x - s, -s, z + .012), (x + s, -s, z + .012), (x + s, s, z + .012), (x - s, s, z + .012)]), E([(0, 1, 2), (0, 2, 3)]), 0), PL.tube("LANDING NET ROPE", "rope", [(x - s, -s, z + .02), (x + s, -s, z + .02), (x + s, s, z + .02), (x - s, s, z + .02)], .022, 5, closed=True)]
+    band = C.offset(-.60, m3.JoinType.Miter) - C.offset(-1.5, m3.JoinType.Miter)
+    for i in range(12):                                                # the sector no helicopter comes from, on the ship's side
+        y = (i - 5.5) * .5
+        out.append(_flat(band ^ m3.CrossSection.square((3.0, .5), True).translate((x - r, y)), z + .001, "yellow" if i % 2 else "black", "HELIDECK HATCHING"))
+    d = f"{2 * r:.0f}"
+    out += F.letters(d, 1.0, lambda a, b: ((x - .78 * r - b, a, z + .003), (0, 0, 1)), "white", "HELIDECK FIGURES", step=.6) + F.letters("12t", 1.2, lambda a, b: ((x + .70 * r + b, -.36 * r - a, z + .003), (0, 0, 1)), "white", "HELIDECK FIGURES", step=.6)
+    return [q for q in out if len(q.T)]
+
+
 def _helideck(v):
     """A deck of eight sides on beams and leaning legs, out over the bow: a white edge, the yellow ring to come down on, the H, a net round it, green lamps, foam guns, a wind bag, two stairs."""
     x, z, r = _pad(v)
@@ -251,6 +272,8 @@ def _helideck(v):
     parts.append(_flat(ring(.5 * r + .5, .5 * r - .5, n), z, "yellow", "HELIDECK CIRCLE"))
     H = m3.CrossSection.batch_boolean([m3.CrossSection.square((.75, 4.0), True).translate((d, 0)) for d in (-1.125, 1.125)] + [m3.CrossSection.square((3.0, .75), True)], m3.OpType.Add)
     parts.append(_flat(H.rotate(90).translate((x, 0)), z, "white", "HELIDECK H"))
+    if not K.light():
+        parts += _painted(v, x, z, r, C, ring)
     # beams under it, legs from the ship's edge
     n = 3 if K.light() else 7
     for y in np.linspace(-.8 * r, .8 * r, n):
@@ -281,12 +304,15 @@ def _helideck(v):
     parts.append(PL.tube("HELIDECK NET", "rail", [(*o, z + .10) for o in O], .045, 6, closed=True))
     mid = (E(O) + E(I)) / 2
     parts.append(PL.tube("HELIDECK NET", "rail", [(*o, z - .06) for o in mid], .018, 4, closed=True))
-    k = 4 if PL.plain() else 14
+    k = 4 if PL.plain() else 5
     arms = []
+    for a, b, c_, d in zip(I, np.roll(I, -1, 0), O, np.roll(O, -1, 0)):  # mesh in frames between them
+        Q = E([(*a, z - .20), (*b, z - .20), (*d, z + .10), (*c_, z + .10)])
+        parts.append(part("HELIDECK MESH", "net", Q, E([(0, 1, 2), (0, 2, 3)]), 0))
     for a, b, c_, d in zip(I, np.roll(I, -1, 0), O, np.roll(O, -1, 0)):
         for i in range(k):
             t = i / k
-            arms.append(PL.tube("HELIDECK NET", "rail", [(*(a + (b - a) * t), z - .20), (*(c_ + (d - c_) * t), z + .10)], .035 if i % 3 == 0 or PL.plain() else .014, 4))
+            arms.append(PL.tube("HELIDECK NET", "rail", [(*(a + (b - a) * t), z - .20), (*(c_ + (d - c_) * t), z + .10)], .035, 4))
     parts += arms
     # lamps round the edge, flood lights low at it
     k = 0

@@ -137,6 +137,19 @@ def test_the_great_crane_carries_a_module_when_asked():
     assert not L.clashes and _count(L)["offshore_crane"] == 2
 
 
+def test_the_load_of_a_turned_crane_weighs_where_it_hangs():
+    """0976/d: turned out over the side it pulls her over from 98 m beside her middle, not from the crane's foot (it was counted there: 60,700 tonne-metres short)."""
+    def heel(**own):
+        L = F.FRAME.layout(B.change(_new("crane_platform", length=201.6), cranes=[["offshore_crane", {"stand": "port", **own}], ["offshore_crane", {"stand": "starboard"}]]))
+        return L, next(p for p in L.puts if p.module.id == "offshore_crane" and p.v.stand == "port")
+    (_, ahead), (L, out), (_, bare) = heel(lifted=60, carries="module"), heel(lifted=60, turned=90, carries="module"), heel(lifted=60, turned=90)
+    far = max(q[1] for q in out.pulls)
+    assert far > L.beam / 2 + 40 and out.tonnes == ahead.tonnes
+    assert out.side - bare.side == pytest.approx(900 * far, rel=.03)
+    assert out.side - ahead.side > 60000
+    assert sum(q[3] for q in out.pulls) == pytest.approx(out.tonnes)
+
+
 @pytest.mark.parametrize("design", HAS)
 def test_ten_by_chance_are_whole(design):
     for seed in range(10):

@@ -18,6 +18,7 @@ from ..model import Model
 from ..ship_form import RHO, closed, painted
 from ..ship_forms import Floats, Pontoons, weigh
 from ..ship_frame import Field, Hull, Number, Option, form
+from . import semi_dress as D
 from .heavy_gear import _laid, drum_winch
 from .heavy_hull import _box2, _name, anchor, decal, thruster_sign, word
 from .hulls import _free, _guards
@@ -195,6 +196,12 @@ def _bays(f, M, parts, many):
                 continue
             many += K.door((x - wide / 2 + 1.0, y + s * .02, z + .03), s * math.pi / 2)
             parts += [PL.slab("BAY LAMP", "tube_light", x - .7, x + .7, *sorted((y + s * 1.9, y + s * 2.1)), z + h - .12, z + h - .04, 0), PL.slab("BAY EDGE", "upper", x - wide / 2 - .16, x + wide / 2 + .16, *sorted((s * (w - .02), s * (w + .07))), z - .16, z - .02, .01)]
+            wall, b = s * math.pi / 2, y + s * .02                     # what hangs on its back wall and stands in the corners
+            many += [("hung_hose", {"tone": "red" if what == "fans" else "yellow"}, [(x - wide / 2 + 2.1, b, z + 1.75, wall)]), ("sign_boards", {}, [(x + wide / 2 - 1.2, b, z + 1.5, wall)])]
+            if what == "store":
+                many += [("drums", {"tone": "box"}, [(x - wide / 2 + 1.2, y + s * 2.6, z, 0.0)]), ("rope_coil", {"tone": "rope"}, [(x + .5, y + s * 2.7, z, 0.0)])]
+            elif what == "fans" and s > 0 or what == "winch" and s < 0:
+                D.somebody(int(abs(x) * 7) % 23, x + wide / 2 - 1.0, s * (w - .8), z, wall, many)
             if what == "winch":
                 reels = []
                 parts += drum_winch((x + .3, y + s * 1.3 - (.0 if s > 0 else 0) , z), .82, 1, 0, 90 * s if False else 90, reels)
@@ -211,6 +218,11 @@ def _bays(f, M, parts, many):
 def _rungs(x, y, z0, z1, turn) -> list:
     """The places of a ladder's pieces of three metres from z0 up to z1; the last one ends exactly there."""
     return [(x, y, float(z), turn) for z in (*np.arange(z0, z1 - 3.0, 3.0), max(z0, z1 - 3.0))]
+
+
+def _caged(P) -> list:
+    """A ladder of such pieces, with hoops round it from the second piece on: nobody climbs higher than three metres without."""
+    return [("hoop", {}, P), ("ladder_cage", {}, [q for q in P if q[2] > P[0][2] + 2.0])]
 
 
 def _wires(f, v) -> list:
@@ -250,7 +262,7 @@ def _box_side(f, v, parts, many):
             y = s * (w + .32)
             xl = x + wide / 2 + 1.0                                    # (none where something stands over it on the deck's edge)
             if not any(b[0] - .6 < xl < b[1] + .6 and b[2] - .5 < s * w < b[3] + .5 and b[4] < top + 1 and b[5] > top for b in v.busy):
-                many.append(("hoop", {}, _rungs(xl, s * w, g + .02, top, s * math.pi / 2)))
+                many += _caged(_rungs(xl, s * w, g + .02, top, s * math.pi / 2))
             if i % 2:
                 many += K.door((x - wide / 2 - 1.5, s * (w + .02), g + .03), s * math.pi / 2)
             x2 = x + wide / 2 + 3.2
@@ -268,6 +280,8 @@ def _box_side(f, v, parts, many):
             if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f))):
                 parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
+        shut = [(p[0] - p[1] / 2 - 2.4, p[0] + p[1] / 2 + 2.2) for p in B] + [(p - .7, p + .7) for p in _climbs(f)]
+        D.gallery(np.arange(x0 + 2.0, x1 - 2, 3.4), s * (w + .03), s, g, many, shut)
     wires = _wires(f, v)
     for e in (-1, 1):                                                  # the two short walls: bar, louvres, pipes; where the anchor wires come out: a frame round a dark opening, a wheel in it
         for y in wires:
@@ -352,7 +366,7 @@ def _columns(f, v, tree, parts, many):
                 parts += _figures(f, tree, x + e * (flat - .9), s, ink)
             # a ladder with landings, outboard
             xl = x - .62 * flat
-            many.append(("hoop", {}, _rungs(xl, s * w, z0 + .3, _levels(f)[0], s * math.pi / 2)))
+            many += _caged(_rungs(xl, s * w, z0 + .3, _levels(f)[0], s * math.pi / 2))
             g = _levels(f)[0]                                          # it comes up through a hatch in the gallery, whose lid leans against the wall
             parts += [PL.slab("LADDER HATCH", "dark", xl - .42, xl + .42, *sorted((s * (w + .02), s * (w + .82))), z, z + .02, 0) for z in (g + .005, g - .13)] + [PL.slab("LADDER HATCH LID", "yellow", xl - .45, xl + .45, *sorted((s * w, s * (w + .05))), g + .04, g + .88, .01)]
             for z in np.arange(z0 + 9.3, z1 - 3, 9.0):
@@ -391,6 +405,24 @@ def _columns(f, v, tree, parts, many):
                 parts += F.turned(_laid(anchor(.82 * k), .82 * k, 20.0), z=-90 * e, t=(x + e * 1.35, y, zb - .6))
 
 
+def _climbs(f) -> list:
+    """Where along the ship the ladders on her columns are."""
+    return [x - .62 * (run / 2 - .17 * min(run, f.n.across)) for x, run in zip(f.xs, f.runs)]
+
+
+def _side_things(f, v, many):
+    """Great fenders full of air, hung before the timber ones at every other column between the corners."""
+    n, T, w = f.n, f.draught, f.beam / 2 - INSET
+    if K.light() or n.shape != "square":
+        return
+    for i, (x, run) in enumerate(zip(f.xs, f.runs)):
+        flat = run / 2 - .17 * min(run, n.across)
+        if v.fenders == "timber" and 0 < i < len(f.xs) - 1 and i % 2 == 0:
+            size = round(min(3.4, .30 * run), 1)
+            z = n.wet - T + 1.2
+            many += [("air_fender", {"size": size, "hangs": round(min(20.0, _levels(f)[0] - z - .3), 1)}, [(x + .25 * flat, s * (w + .74), z, s * math.pi / 2)]) for s in (-1, 1)]
+
+
 def _names(f, v, tree, parts):
     n, T = f.n, f.draught
     g, z, _h = _levels(f)
@@ -420,6 +452,7 @@ def _deck_gear(f, v, many):
             if not any(b[0] - 1.6 < x < b[1] + 1.6 and b[2] - .8 < y < b[3] + .8 and b[4] < a.z + 1 and b[5] > a.z + .05 for b in v.busy):
                 P.append((float(x), float(y), a.z, 0.0))
     many.append(("bitts", {"high": .9}, P))
+    D.deck(a, v, many, [(x, y, 1.5) for x, y, _z, _t in P])
 
 
 # ------------------------------------------------------------------------------------------------- the whole
@@ -445,15 +478,15 @@ def _make(v):
         inside = (np.abs(c[:, 1]) < w - .02) & (np.abs(c[:, 0]) < n.box / 2 - .5) & (c[:, 2] > zb - .02) & (c[:, 2] < zb + hb + .02) & ~((nn[:, 1] * np.sign(c[:, 1]) > .3) & (np.abs(c[:, 1]) > w - .8))        # (the round corner is outside)
         K_[(K_ == "box") & inside & (nn[:, 2] > .9)] = "gear"
         K_[(K_ == "box") & inside] = "upper"
-    wet = "belly"
-    dry = {"hull": "topside", "house": "brow"}[v.paint]
+    wet = "leg_wet"
+    dry = {"hull": "deckbox", "house": "leg"}[v.paint]
     hi, lo = M.split_by_plane([0, 0, 1], line)
     top_, mid = hi.split_by_plane([0, 0, 1], low)                       # (a column's side may lie in one plane with the box's: each its own paint)
     for m, tone in ((lo, wet), (mid, dry), (top_, dry)):
         for p in painted(f, m, 32.0, keys):
             if p.mat == "cut":
                 continue
-            p.mat = tone if p.mat in ("hull", "house") else "topside" if p.mat == "box" else p.mat
+            p.mat = tone if p.mat in ("hull", "house") else "deckbox" if p.mat == "box" else p.mat
             parts.append(p)
     got, main = _guards(f, v)
     many += got
@@ -463,6 +496,7 @@ def _make(v):
     _box_side(f, v, parts, many)
     _under(f, parts, v.holes)
     _columns(f, v, tree, parts, many)
+    _side_things(f, v, many)
     _names(f, v, tree, parts)
     if not K.light():
         _deck_gear(f, v, many)

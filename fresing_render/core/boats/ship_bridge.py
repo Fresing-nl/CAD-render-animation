@@ -150,12 +150,15 @@ def _look(mat, look):
     return "cloth" if "trouser" in mat or look % 2 and "dark" not in mat else "cloth" if "navy" in mat and "dark" in mat else "shirt"
 
 
-def person(pose, look) -> list:
-    """Somebody of the crew, standing at (0, 0, 0) and looking along +x."""
+OUTSIDE = {"cloth_orange": "orange", "reflective": "white", "hivis": "yellow", "helmet": "white", "glove": "orange", "boots": "black", "sole": "black"}
+
+
+def person(pose, look, wears="", helmet=False) -> list:
+    """Somebody of the crew, standing at (0, 0, 0) and looking along +x. ``wears`` = overalls with bright bands, for work on deck."""
     from ..props_detail import LIGHT, model
     out = []
-    for q in model("PERSON", lod=LIGHT, pose=pose, look=look, outfit="WORKSHOP", helmet=False):
-        if "hivis" in q.mat or "reflect" in q.mat:
+    for q in model("PERSON", lod=LIGHT, pose=pose, look=look, outfit=wears or "WORKSHOP", helmet=helmet):
+        if not wears and ("hivis" in q.mat or "reflect" in q.mat):
             continue
         R = E([[tuple(p) for p in r] for r in q.rings], float)
         m, n = R.shape[:2]
@@ -166,6 +169,7 @@ def person(pose, look) -> list:
         if q.caps and q.closed:
             k = np.arange(1, n - 1)
             T += [np.stack([0 * k, k + 1, k], 1), (m - 1) * n + np.stack([0 * k, k, k + 1], 1)]
-        p = part("PERSON", _look(q.mat, look), V, np.concatenate(T), 60)
+        out_ = next((w for k, w in OUTSIDE.items() if q.mat.startswith(k)), None) if wears else None
+        p = part("PERSON", out_ or ("cloth" if wears and "cloth" in q.mat else _look(q.mat, look)), V, np.concatenate(T), 60)
         out.append(F.outward(p) if q.closed else p)
     return out

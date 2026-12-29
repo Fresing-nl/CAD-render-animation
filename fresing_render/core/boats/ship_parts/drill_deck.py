@@ -11,7 +11,7 @@ import numpy as np
 from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
 from ..model import Model
 from ..ship_frame import Deck, Field, Number, Option, Thing
-from . import offshore_crane as O
+from . import offshore_crane as O, semi_dress as D
 
 E = np.array
 G = "Deck"
@@ -127,10 +127,15 @@ def _derrick(p, v, parts, lamps):
         for s in (-1, 1):                                              # a walk outside it on two sides
             parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x + q + e, *sorted((s * q, s * (q + e))), zz - .1, zz, 0)]
             parts += O.rails([(p.x - q - e, s * (q + e - .05), zz), (p.x + q + e, s * (q + e - .05), zz)], node="body")
-        parts += [PL.slab("DERRICK WALK", "gear", p.x - q - e, p.x - q, -q - e, q + e, zz - .1, zz, 0)] + O.rails([(p.x - q - e + .05, -q - e, zz), (p.x - q - e + .05, q + e, zz)], node="body")
+        yl = .55 * half(tz) * (1 if tz == tf else -1)                   # the ladder comes up through an opening in it
+        hole = (p.x - q - 1.0, p.x - q - .06, yl - O.HATCH[0], yl + O.HATCH[0])
+        parts += [PL.slab("DERRICK WALK", "gear", *c, zz - .1, zz, 0) for c in O.clear((p.x - q - e, p.x - q, -q - e, q + e), () if PL.plain() else (hole,))]
+        if not PL.plain():
+            parts += [PL.slab("PLATFORM HATCH", "yellow", *c, zz - .12, zz + .08, 0) for c in O.clear((hole[0] - .05, hole[1] + .05, hole[2] - .05, hole[3] + .05), (hole,))]
+        parts += O.rails([(p.x - q - e + .05, -q - e, zz), (p.x - q - e + .05, q + e, zz)], node="body")
     for a, b, y in ((0.0, tf, 1), (tf, min(.86, tf + .26), -1), (min(.86, tf + .26), 1.0, 1)):
         P0, P1 = at(a, -1, y * .55), at(b, -1, y * .55)
-        parts += O._ladder(P0 - [.35, 0, 0], P1 + [-.35, 0, 1.0], "body")
+        parts += O._ladder(P0 - [.35, 0, 0], P1 + [-.35, 0, 1.0], "body", (-1, 0))
     # stands of pipe that lean in the racks at both sides of the well, as many as the choice says
     if v.pipes != "empty":
         rng = np.random.default_rng(3)
@@ -200,7 +205,10 @@ def _floor(p, v, parts, many):
     parts += [PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -2.2, z + .1, z + .95, .03), PL.slab("DRILLER CABIN", "upper", c0 - .1, c1 + .1, -4.8, -2.0, z + 2.7, z + 2.9, .03), PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -4.6, z + .9, z + 2.7, 0), PL.slab("CABIN GLASS", "glass", c0 + .05, c1 - .05, -4.6, -2.25, z + .95, z + 2.7, 0)]
     xw = p.x - p.legs + 1.6
     parts += [PL.cyl("DRAW WORKS", "rope", (xw, -1.4 + 4.0, z + 1.1), (xw, 1.4 + 2.6, z + 1.1), .65, 22), *[PL.cyl("DRAW WORKS", "winch", (xw, y - .06, z + 1.1), (xw, y + .06, z + 1.1), 1.0, 24) for y in (2.55, 4.05)], PL.rbox("DRAW WORKS", "winch", (1.7, 1.0, 1.5), (xw, 4.7 if p.legs > 5.6 else 4.55, z + .75), .06, 1)]
-    many += [("person", {"pose": "STANDING", "look": 0}, [(p.x + 1.5, -1.3, z, 2.4)]), ("person", {"pose": "WALKING", "look": 1}, [(p.x + f - 1.4, 3.9, z, 1.0)])]
+    many += [("worker", {"pose": "STANDING", "look": 0, "wears": "OFFSHORE"}, [(p.x + 1.5, -1.3, z, 2.4)]), ("worker", {"pose": "WALKING", "look": 1, "wears": "OFFSHORE"}, [(p.x + f - 1.4, 3.9, z, 1.0)])]
+    many += [("worker", {"pose": q, "look": i % 4, "wears": "OFFSHORE" if i % 3 else "WORKSHOP"}, [(p.x + x, y, z, t)]) for i, (q, x, y, t) in enumerate((("POINTING", -1.6, 1.5, -.7), ("PANEL", .2, -1.75, 1.5), ("STANDING", -f + .8, -f + 1.6, 1.0), ("WALKING", f - 1.0, -5.6, 1.4)))]
+    many += [("drums", {"tone": "red"}, [(p.x - f + 1.2, -f + 3.4, z, 0.0)]), ("hung_hose", {"tone": "red"}, [(p.x + f - .12, y, z + 1.02, math.pi) for y in (4.6, 5.4)]), ("bottle_rack", {}, [(p.x - f + 1.6, f - 1.0, z, 0.0)]), ("rope_coil", {"tone": "box"}, [(p.x + f - 2.4, f - 1.2, z, math.pi)])] if f > 7 else []
+    many += [("deck_winch", {"tone": "yellow"}, [(p.x + e * (f - 1.7), -f + 1.7, z, 0.0 if e < 0 else math.pi) for e in ((1,) if f > 7 else ())])]
     # stairs down on both sides
     n = max(2, round(z / 3.2))
     h = z / n
@@ -267,7 +275,7 @@ def _racks(p, v, parts, many):
                 parts += [O._beam("PIPE SLIDE EDGE", (xs + .6, y, 1.2), (xe, y, p.z + .35), .14, .5, "body", "yellow") for y in (-.98, .98)] + [PL.tube("PIPES", "steel", [(xa + 1.5, .1, 1.35), (min(xa + 12.6, p.b / 2 - .1), .1, 1.35)], .14, 9)]
     if light:
         return
-    many += [("person", {"pose": "WALKING", "look": 2}, [(p.fore[0] + 6, -.7, 1.15, math.pi)])] if p.fore[1] - p.fore[0] > 10 else []
+    many += [("worker", {"pose": "WALKING", "look": 2, "wears": "OFFSHORE"}, [(p.fore[0] + 6, -.7, 1.15, math.pi)])] if p.fore[1] - p.fore[0] > 10 else []
 
 
 def _plant(p, v, parts, many):
@@ -310,6 +318,8 @@ def _plant(p, v, parts, many):
                         parts += S.pipes([o_ + u_ * .55 + n_ * .12 + [0, 0, .1], o_ + u_ * .55 + n_ * .12 + [0, 0, h - .2]], .06, 3, .17, "gear" if e % 2 else "upper", tuple(u_))
                         parts.append(O._beam("CABLE TRAY", o_ + u_ * .5 + n_ * .16 + [0, 0, h - .45], o_ + u_ * (L - .5) + n_ * .16 + [0, 0, h - .45], .30, .08, "body", "gear", tuple(n_)))
                 parts += S.deck_plate(S.offset([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .22), h + .02, .22, "deck", "upper")
+                xc, yc = (x0 + x1) / 2, (y0 + y1) / 2
+                D.roof(x0, x1, y0, y1, h + .02, many, 30 + i + 5 * (s > 0), ((x0, x1, yc - 1.9, yc + 1.9) if kind == 0 else (xc - 3.6, xc + 5.2, yc - 1.0, yc + 1.0),))
                 if light:
                     continue
                 many += K.guard([(*q, h + .02) for q in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))])
@@ -325,6 +335,7 @@ def _plant(p, v, parts, many):
                     many += [("fan", {"wide": 1.4, "high": 1.6}, [(xm + e * 2.6, ym, h + .02, 0.0) for e in (-1, 1)])]
                     parts += [PL.tube("PLANT PIPE", "steel", [(xm + 4.0, ym + e, h), (xm + 4.0, ym + e, h + 1.9), (xm + 4.5, ym + e, h + 2.4)], .24, 12) for e in (-.6, .3)] if x1 - x0 > 11 else []
                 many.append(("hoop", {}, [(x0 - .06, (y0 + y1) / 2 + 1.7, z, math.pi) for z in np.arange(0, h - 1.5, 3.0)]))
+                many.append(("ladder_cage", {}, [(x0 - .06, (y0 + y1) / 2 + 1.7, z, math.pi) for z in np.arange(3.0, h - 1.5, 3.0)]))
             else:                                                      # lying tanks, a winch, boxes on an open deck
                 n = max(1, int((yb - ya) / 3.2))
                 for t in range(n):
