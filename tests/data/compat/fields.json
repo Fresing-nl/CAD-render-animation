@@ -8815,6 +8815,46 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.interchange_follow": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.interchange_form": {
+   "default": "DIAMOND",
+   "file": "blender/props.py",
+   "items": {
+    "CLOVERLEAF": 2,
+    "DIAMOND": 0,
+    "TRUMPET": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_speed": {
+   "default": "S80",
+   "file": "blender/props.py",
+   "items": {
+    "S100": 1,
+    "S120": 2,
+    "S80": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.junction_apron": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -8849,6 +8889,7 @@
    "default": "CROSSING",
    "file": "blender/props.py",
    "items": {
+    "BRIDGE": 2,
     "CROSSING": 0,
     "ROUNDABOUT": 1
    },
@@ -9160,6 +9201,7 @@
    "items": {
     "farm": 5,
     "lane": 1,
+    "motorway": 6,
     "road": 2,
     "street": 3,
     "track": 4,

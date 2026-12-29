@@ -32,6 +32,7 @@ import numpy as np
 
 from . import road_look as L
 from . import roads as R
+from . import road_interchange as I  # noqa: F401 - (task 0629e)
 from . import terrain as T
 
 KINDS = ("crossing", "roundabout")
@@ -1042,6 +1043,8 @@ def nodes_of(t: T.Terrain, road: R.Road) -> tuple:
         j = next((j for j in js if tuple(j.at) == tuple(p)), None)
         if j is None:
             continue
+        if road.kind == R.MOTORWAY:
+            raise T.TerrainError(f"'{road.id}' is a motorway: it has no {_word(j)}s – put an interchange on it")
         g = j.geo()
         k = next(k for k, r in enumerate(g.roads) if r is road or r.id == road.id)
         back, ahead = g.zone(k)
@@ -1118,6 +1121,10 @@ def check(t: T.Terrain) -> None:
                 raise T.TerrainError(f"'{a.id}' and '{b.id}' touch: move them further apart, or make them smaller")
     for j in js:
         g = j.geo()
+        for iv in I.interchanges(t):                      # task 0629e
+            d, _h = iv.layout().field(np.array([j.at[0]]), np.array([j.at[1]]), g.core + 2.0)
+            if d[0] < g.core + 1.0:
+                raise T.TerrainError(f"'{j.id}' lies on '{iv.id}': move it further away")
         on = {r.id: k for k, r in enumerate(g.roads)}
         for r in R.roads(t):
             xy, ss = r.line().xy, r.line().s
@@ -1263,7 +1270,74 @@ def make_crossings(t: T.Terrain, road: R.Road) -> list:
         if hit is None:
             break
         other, xy = hit
+        if R.MOTORWAY in (road.kind, other.kind):      # task 0629e: a motorway is crossed on a bridge
+            up = other if road.kind == R.MOTORWAY != other.kind else road
+            down = road if up is other else other
+            bridge(t, up, down)
+            continue
         out.append(_cross_at(t, road, other, xy))
+    return out
+
+
+def bridge(t: T.Terrain, up: R.Road, down: R.Road) -> None:
+    """Task 0629e: ``up`` passes over ``down`` from now on (inside ``roads._change``; the heights follow in ``roads._commit``)."""
+    up.over = (*up.over, down.id)
+    R.bridges(t, up)                                 # (refused in words where it is too short for one)
+
+
+def to_bridge(t: T.Terrain, jid: str, top: str | None = None) -> tuple:
+    """Task 0629e: a crossing of two roads becomes a bridge: ``top`` (None: the crossing's second road) passes over the other
+    one. Returns (the road above, the road below)."""
+    j = junction(t, jid)
+    ms = members(t, j)
+    if len(ms) != 2 or any(not 0 < i < len(r.points) - 1 for r, i in ms):
+        raise T.TerrainError(f"A bridge needs two roads that go on past '{jid}': one of them ends here, or there are more")
+    names = [r.id for r, _i in ms]
+    up = top or names[1]
+    if up not in names:
+        raise T.TerrainError(f"'{up}' does not cross at '{jid}'")
+    down = names[1 - names.index(up)]
+    with R._change(t):
+        t.stamps.remove(j)
+        a, b = t.stamp(up), t.stamp(down)
+        a.nodes = b.nodes = ()
+        a.over = (*a.over, down)
+        for r in (b, a):
+            R._settle_road(t, r, r.follow, nodes=False)
+            R._follow(t, r.id)
+        settle(t)
+    return up, down
+
+
+def swap_bridge(t: T.Terrain, up: str, down: str) -> None:
+    """The road below passes over from now on."""
+    a, b = R._road(t, up), R._road(t, down)
+    if down not in a.over:
+        raise T.TerrainError(f"'{up}' has no bridge over '{down}'")
+    with R._change(t):
+        a.over = tuple(v for v in a.over if v != down)
+        b.over = (*b.over, up)
+        for r in (a, b):
+            R._settle_road(t, r, r.follow)
+            R._follow(t, r.id)
+        settle(t)
+
+
+def to_crossing(t: T.Terrain, up: str, down: str) -> list:
+    """The bridge away: the two roads cross on the ground. Returns the new crossings' names."""
+    a, b = R._road(t, up), R._road(t, down)
+    if down not in a.over:
+        raise T.TerrainError(f"'{up}' has no bridge over '{down}'")
+    if R.MOTORWAY in (a.kind, b.kind):
+        raise T.TerrainError("A motorway is only crossed on a bridge: remove one of the roads, or put an interchange here")
+    with R._change(t):
+        a.over = tuple(v for v in a.over if v != down)
+        R._settle_road(t, a, a.follow)
+        out = make_crossings(t, a)
+        for r in (a, b):
+            R._settle_road(t, r, r.follow)
+            R._follow(t, r.id)
+        settle(t)
     return out
 
 
@@ -1511,7 +1585,7 @@ def remove(t: T.Terrain, jid: str) -> None:
 
 def country_of(t: T.Terrain) -> str | None:
     """The country the terrain's roads look like ("" = plain, as before there were countries; None = no roads yet)."""
-    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction))]
+    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction, R.I.Interchange))]
     return next((st.country for st in sts if st.country), "") if sts else None
 
 
@@ -1602,6 +1676,7 @@ def dress(t: T.Terrain, cid: str, ids=None) -> list:
             if ids is None or r.id in ids:
                 for k, v in L.road_settings(cid, r).items():
                     setattr(r, k, v)
+        R.I.dress(t, cid, ids)
         todo = [(j, L.settings(cid, j.kind, [r for r, _i in members(t, j)])) for j in junctions(t)
                 if ids is None or j.id in ids]
         try:
