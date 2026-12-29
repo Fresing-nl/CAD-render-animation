@@ -98,7 +98,7 @@ def platform_shots(s, lay):
     R, mid = max(L, 1.45 * top), .43 * top                             # (as far away as she is long or high)
     out = {
         "bow": ((b + .62 * R, .66 * R, .16 * R), (.02 * L, 0, mid), 34, "day"), "side": ((0, 1.75 * R, .10 * R), (0, 0, mid), 44, "day"),
-        "stern": ((a - .60 * R, .66 * R, .14 * R), (-.04 * L, 0, mid), 32, "day"), "above": ((a - .30 * L, -.55 * L, .62 * L), (.02 * L, 0, z), 34, "day"),
+        "stern": ((a - .60 * R, .66 * R, .14 * R), (-.04 * L, 0, 1.1 * mid), 28, "day"), "above": ((a - .30 * L, -.55 * L, .62 * L), (.02 * L, 0, z), 34, "day"),
         "boat": ((b + .40 * L, .52 * L, 3.2), (0, 0, z + 4), 30, "day"), "bridge": ((hf + 26, w * .55, hz + 5), (hf - 7, 0, hz - 6), 34, "day"), "wheelhouse": ((hf + 5.5, 6.5, hz - 1.0), (hf - 7, -1.5, hz - 4.2), 30, "day"),
         "helideck": ((b + 26, -.80 * w, z + 34), (b - 2, 0, z + 14), 32, "day"), "lifeboat": ((hx + 4, w + 24, z + 9), (hx + 2, w - 4, z + 3.6), 30, "day"),
         "column": ((a - 14, w + 22, 5.5), (a + 12, .8 * w, .5 * under + 4), 26, "day"), "gallery": ((a + .30 * L, w + 22, under + 6), (a + .16 * L, w - 6, under + 6.5), 34, "day"),
