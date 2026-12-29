@@ -192,6 +192,7 @@ class End(Van):
 
     even_ones: list
     fine = ()                              # names of painted parts that are no "body" and still keep their shape at Normal (a bumper in the second colour)
+    quick = ()                                                         # (where thinning begins, how fast it goes on): ``van_kit.fewer``; two decks have twice as many pieces to thin
 
     def _calmed(self, p: Part) -> Part:
         for form, names, high, wide, a, b in self.even_ones:
@@ -212,7 +213,7 @@ class End(Van):
         if any((shares or {}).values()):
             self.out = opened(self.out, self.doors, shares)
         most = limits[("close", "near", "light").index(self.level)]
-        parts, lamps = [self._calmed(p) for p in fewer(self.out, self.level, most - (900 if self.near and self.even_ones else 0), [n for q in self.even_ones for n in q[1]] + list(self.fine))], self.lamps
+        parts, lamps = [self._calmed(p) for p in fewer(self.out, self.level, most - (900 if self.near and self.even_ones else 0), [n for q in self.even_ones for n in q[1]] + list(self.fine), self.quick)], self.lamps
         if turn:
             R = np.diag([-1.0, -1.0, 1.0])
             self.doors = {n: replace(d, pivot=(-d.pivot[0], -d.pivot[1], d.pivot[2]), far=(-d.far[0], -d.far[1], d.far[2]) if d.how == "slide" else d.far if d.how == "z" else -d.far) for n, d in self.doors.items()}

@@ -50,8 +50,12 @@ def span(p, level="near"):
     return a.min(0), a.max(0)
 
 
-@pytest.mark.parametrize("t", TYPES)
-def test_a_whole_bus_keeps_the_rules(t, kept):
+@pytest.mark.parametrize("t", [t for t in TYPES if not t.startswith(("double", "old"))])
+def test_a_whole_bus_keeps_the_rules(t, kept):                       # (the double-deckers and the old ones: test_bus_frame_f.py)
+    whole(t, kept)
+
+
+def whole(t, kept):
     big = max(F.module("bus", t).steps, key=lambda s: (s.length <= 18.75, s.length))
     sp = bus(t, length=big.id)
     lay, size = layout(sp), V.design_of(sp).size(sp)

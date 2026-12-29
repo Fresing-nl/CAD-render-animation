@@ -8,7 +8,7 @@ from ..bus_frame import Front, Rear
 from ..bus_kit import (FRONT, Cut, End, Pressed, bar, both, cutter, dress, fr_badge, grown, lamp_box, lamp_over, number_plate, part, rbox, rect, revolve, rounded, seen, tagged, through)
 from ..bus_open import Opens
 from ..kit import Door as Hinge
-from ._double import board, closed, rim, small_lamp
+from ._double import QUICK, board, closed, rim, small_lamp
 from .city_ends import ahead, eyes, form, light, lying, on, rubber, shelf, skirt_mat, tail_lamps, under, under_floor, wipers
 from .coach_ends import minus
 
@@ -35,6 +35,7 @@ HATCH = [(-.665, .60), (.665, .60), (.700, .88), (.780, 1.30), (-.780, 1.30), (-
 
 def front(v):
     e = End(v)
+    e.quick = QUICK
     f = form(NOSE, DEEP, LOWER, UPPER, v, high=(3.60, HIGH))
     p = Pressed()
     p.crease([(-1.235, .560), (-.9, .550), (0, .540), (.9, .550), (1.235, .560)], .010, .028, "front", ends=.17)
@@ -136,6 +137,7 @@ ROWS = ((.722, .806, "reversing", "reversing", "lens_white"), (.809, .910, "turn
 
 def rear(v):
     e = End(v)
+    e.quick = QUICK
     f = form(STERN, BACK, BLUNT, BLUNT, v)
     p = Pressed()
     p.crease([(-1.10, 2.690), (-.70, 2.640), (0, 2.620), (.70, 2.640), (1.10, 2.690)], .009, .062, "front", ends=.22)

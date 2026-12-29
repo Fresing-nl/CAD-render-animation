@@ -8,7 +8,7 @@ from ..bus_frame import Front, Rear
 from ..bus_kit import FRONT, Cut, End, Pressed, bar, both, circle, cutter, dress, fr_badge, grown, lamp_box, lamp_over, number_plate, part, rbox, rect, revolve, rounded, seen, sticker, tagged, through
 from ..bus_open import Opens
 from ..kit import Door as Hinge
-from ._double import board, closed, lifted, rim, small_lamp
+from ._double import QUICK, board, closed, lifted, rim, small_lamp
 from .city_ends import ahead, behind, eyes, form, light, lying, on, rubber, shelf, skirt_mat, tail_lamps, under, under_floor, wipers
 from .coach_ends import minus
 from ..parts import bowl, round_lamp
@@ -50,6 +50,7 @@ def field(k, r=1):
 
 def front(v):
     e = End(v)
+    e.quick = QUICK
     k = knots(v.roof_z)
     up = lambda q: np.array(lifted(q, k))                                                     # noqa: E731
     z = lambda q: float(np.interp(q, *k))                                                     # noqa: E731
@@ -158,6 +159,7 @@ ROWS = ((.698, .776, "reversing", "reversing", "lens_white"), (.779, .872, "turn
 
 def rear(v):
     e = End(v)
+    e.quick = QUICK
     k = knots(v.roof_z)
     up = lambda q: np.array(lifted(q, k))                                                     # noqa: E731
     z = lambda q: float(np.interp(q, *k))                                                     # noqa: E731

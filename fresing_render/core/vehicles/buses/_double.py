@@ -5,6 +5,8 @@ import numpy as np
 
 from ..bus_kit import dress, lamp_over, part, rbox, shoulder, smoothstep, tagged
 
+QUICK = (5e-5, 1.3)                                                  # how these ends are thinned (``End.quick``): half the time of the usual way
+
 
 def lifted(points, knots, k=1):
     """Heights drawn for one bus, moved to another's: ``knots`` = ((as drawn, …), (as it is, …))."""

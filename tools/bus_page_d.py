@@ -48,14 +48,14 @@ def sections():
          pic(("oc_screen", "The two screens and the box for the sign"), ("oc_door", "The front door open, with the steps"), ("oc_lamp", "Square lamps, a bumper of sheet metal"), ("oc_window", "Windows with sliding tops, riveted sheets under them"))),
         ("oc_paint", "City bus of about 1990: tired paint", "In the app an old bus comes with dull paint, scratches along the lower edge and road dirt; new paint can still be chosen.",
          pic(("oc_worn", "As the app gives it"), ("oc_worn_near", "Close by"), ("oc_dusk", "At dusk"), ("oc_grey", "Only the shape"), ("oc_l2", "18 m long, with a joint"), ("oc_near", "The lighter version for further away"))),
-        ("oc_table", "City bus of about 1990: measured", *table("old_city", "The door's place comes from the frame all buses share; the length is over the bumpers. ")),
+        ("oc_table", "City bus of about 1990: measured", *table("old_city", "The door's place comes from the frame all buses share; the body is 12.00 m long, both bumpers come on top. ")),
         ("oh", "Coach of about 1990: from all sides", "12 m long, screen in two halves with a bar in the middle, ribs along the sides.",
          pic(("oh_corner", "Front, driver's side"), ("oh_rear", "Rear, driver's side"), ("oh_front", "Straight from the front"), ("oh_back", "Straight from behind")) + pic(("oh_right", "Door side, doors shut"), ("oh_right_open", "Door side, doors and luggage flaps open"), cols="one")),
         ("oh_close", "Coach of about 1990: close by", "Round lamps, rubber round every pane.",
          pic(("oh_screen", "The screen in two halves"), ("oh_door", "The front door open"), ("oh_lamp", "Head lamps, bumper, fog lamps"), ("oh_ribs", "Ribs under the windows, catches of the luggage flaps"))),
         ("oh_paint", "Coach of about 1990: tired paint, dusk, shorter", "Cream with a wine-red line: one of the colour sets of that time the app picks from.",
          pic(("oh_worn", "Worn paint in the colours of the time"), ("oh_doors", "Seen from the pavement, all open"), ("oh_dusk", "At dusk"), ("oh_grey", "Only the shape")) + pic(("oh_l1", "The shorter one"), cols="one") + pic(("oh_near", "The lighter version for further away"))),
-        ("oh_table", "Coach of about 1990: measured", *table("old_coach", "The door's place comes from the frame all buses share; the length is over the bumpers. "))]
+        ("oh_table", "Coach of about 1990: measured", *table("old_coach", "The door's place comes from the frame all buses share; the body is 12.00 m long, both bumpers come on top. "))]
 
 
 LINKS = [("Van Hool TDX27 Astromega in service", C + "Qbuzz_Qliner_7684.jpg", " – the double-decker coach follows its proportions"), ("The same type, front", C + "Van_Hool_TDX27_Astromega_01.jpg", ""), ("The same type, rear", C + "Van_Hool_TDX27_Astromega_02.jpg", ""),

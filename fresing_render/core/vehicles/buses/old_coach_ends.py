@@ -8,7 +8,7 @@ from ..bus_frame import Front, Rear
 from ..bus_kit import Cut, End, Pressed, both, dress, fr_badge, grown, lamp_box, lamp_over, number_plate, part, rbox, rect, revolve, rounded, seen, tagged
 from ..bus_open import Opens
 from ..kit import Door as Hinge
-from ._double import board, closed, small_lamp
+from ._double import QUICK, board, closed, small_lamp
 from ._old import beam, bumper, form, ring, slats, square
 from .city_ends import ahead, lying, on, shelf, under_floor, wipers
 
@@ -26,6 +26,7 @@ HATCH = rect(-1.060, .625, 1.060, 1.245, .02, 3)
 
 def front(v):
     e = End(v)
+    e.quick = QUICK
     f = form(NOSE, DEEP, PLAN, PLAN, v, high=(3.000, HIGH))
     p = Pressed()
     p.crease([(-1.16, 1.330), (0, 1.322), (1.16, 1.330)], .007, .05, "front", ends=.2)
@@ -103,6 +104,7 @@ SEAT = rounded([(-.330, .790), (.330, .790), (.330, .985), (-.330, .985)], .02, 
 
 def rear(v):
     e = End(v)
+    e.quick = QUICK
     f = form(STERN, BACK, BLUNT, BLUNT, v)
     s = e.sheet(f, Pressed())
     near, out = e.near, e.out

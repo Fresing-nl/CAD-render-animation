@@ -11,7 +11,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DC, DI, OC, OH = "sign=300_Emmen number=7684", "traffic=left sign=21_Kade number=753", "sign=52_Station number=52", "number=41"
+DC, DI, OC, OH = "sign=300_Haven number=4108", "traffic=left sign=21_Kade number=753", "sign=52_Station number=52", "number=41"
 TALL = "l1 floor=tall " + DI
 
 # picture: type | size and choices | a named shot of tools/bus_sheet.py, or a camera (at, aim, lens, height by width) | more ("paint" = in the app's own paint)

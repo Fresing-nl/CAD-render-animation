@@ -2,6 +2,7 @@
 their glass where it is on real ones."""
 import importlib.util
 import os
+from functools import lru_cache
 
 import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
@@ -17,12 +18,24 @@ def lay(t, **more):
     return F.FRAME.layout(V.new("bus", design="bus_" + t, **more))
 
 
+@lru_cache(None)
+def _shape(key, level):
+    return modular.model_of(_PIECE[key], level, False, F.BUDGET)
+
+
+_PIECE: dict = {}
+
+
+def shape(p, level="near"):
+    """The piece in its own place, drawn once for all tests of this file."""
+    _PIECE.setdefault(p.key, p)
+    return _shape(p.key, level)
+
+
 def pieces(L, kinds, level="near"):
-    done = {}
     for p in L.pieces():
         if p.kind in kinds:
-            done.setdefault(p.key, modular.model_of(p, level, False, F.BUDGET))
-            yield p, modular.placed(done[p.key], p)
+            yield p, modular.placed(shape(p, level), p)
 
 
 def points(L, kinds, *names, level="near"):
@@ -42,7 +55,7 @@ def test_the_ends_meet_the_roof_at_every_level(t, level):
         ends = np.concatenate([p.V for p in m.parts if not p.name.endswith(("LAMP", "HOLDER"))])
         assert ends[:, 2].max() < top + .012, (t, level, ends[:, 2].max())
     for p, _ in pieces(L, ("front", "rear"), level):                                           # in the piece's own place: the joint is at x = 0
-        m = modular.model_of(p, level, False, F.BUDGET)
+        m = shape(p, level)
         P = np.concatenate([q.V for q in m.parts if not q.name.endswith("BACK")])
         P = P[(np.abs(P[:, 0]) < .006) & (P[:, 2] > top - .34) & (np.abs(P[:, 1]) > 1.05)]
         out = np.array([np.abs(P[:, 1]).max()]) if len(P) else np.array([1.275])
@@ -64,7 +77,7 @@ def test_no_step_where_an_end_meets_the_side(t):
     order, far = np.argsort(turn), np.hypot(*(line - c).T)
     for p, _ in pieces(L, ("front", "rear"), "close"):
         cut = []
-        for q in modular.model_of(p, "close", False, F.BUDGET).parts:
+        for q in shape(p, "close").parts:
             if q.name.endswith("BACK") or q.mat not in ("body", "frit", "gloss"):
                 continue
             for i, j in ((0, 1), (1, 2), (2, 0)):
