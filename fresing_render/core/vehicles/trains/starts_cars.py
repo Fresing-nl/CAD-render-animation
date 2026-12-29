@@ -45,7 +45,7 @@ MODULES = (
     # ---- metro
     metro("metro_end", "Metro, end car", {"body": "metro_car", "length": 20.296, "pivots": 12.6, "shift": -.4, "head": "cab_metro", "front": "metro", "gear_motor": "yes", "power": 420, "speed": 90, "roof": ("air",)}, 33.0, weight=0),
     metro("metro_mid", "Metro, middle car", {"body": "metro_car", "length": 18.89, "pivots": 12.6, "gear_motor": "yes", "power": 420, "speed": 90, "roof": ("air",)}, 31.0, weight=0),
-    metro("metro_tube", "Metro for a small round tube", {"body": "metro_car", "length": 16.66, "pivots": 10.4, "body_across": 2.68, "body_top": 2.883, "body_bed": .7, "body_doors": "3", "head": "cab_flat", "front": "metro", "rear": "metro", "tail": "wall"}, 24.6, weight=.5),
+    metro("metro_tube", "Metro for a small round tube", {"body": "metro_car", "length": 16.66, "pivots": 10.4, "body_across": 2.68, "body_top": 2.883, "body_bed": .7, "body_doors": "3", "head": "cab_tube", "gear": "metro_low", "front": "metro", "rear": "metro", "tail": "wall"}, 24.6, weight=.5),
     # ---- tram
     tram("tram_end", "Tram, end body on a bogie", {**FLOOR, "length": 5.4, "under": "middle", "shift": -.45, "head": "cab_tram", "front": "tram", "rear": "carries", "body_doors": "0", "gear_motor": "yes", "power": 240, "speed": 70}, 9.0, weight=0),
     tram("tram_mid", "Tram, hanging body with doors", {**FLOOR, "length": 7.2, "body_doors": "2", "speed": 70, "roof": ("air",)}, 5.6, "stands on its neighbours", weight=0),

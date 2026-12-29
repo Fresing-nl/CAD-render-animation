@@ -12,13 +12,14 @@ from ._look import LIMITS, Look, drawn
 from .end_screw import _x, buffer
 
 
-def coupler(s, v, z, X):
-    """The head on its shaft. The cone is on its right as it looks, the cup on its left: two of them fit."""
+def coupler(s, v, z, X, under=True):
+    """``under`` False: a small one for a city train, its contacts in a box on each side. The head on its shaft. The cone is on its right as it looks, the cup on its left: two of them fit."""
     n = v.pick(28, 14, 6)
     G = "castiron"
     if not v.near:
         s.box("COUPLER HEAD", G, (-.16, 0), (-.20, .20), (z - .17, z + .17), 0, 0)
-        s.box("COUPLER CONTACTS", "chassis", (-.20, -.02), (-.18, .18), (z - .36, z - .20), 0, 0)
+        if under:
+            s.box("COUPLER CONTACTS", "chassis", (-.20, -.02), (-.18, .18), (z - .36, z - .20), 0, 0)
         s.put(tube("COUPLER SHAFT", G, [(X, 0, z), (-.15, 0, z)], .07, 5))
         return
     corners = [(-.205, z - .125), (-.150, z - .175), (.150, z - .175), (.205, z - .125), (.205, z + .125), (.150, z + .175), (-.150, z + .175), (-.205, z + .125)]
@@ -41,6 +42,11 @@ def coupler(s, v, z, X):
     for y, r in ((-.055, .026), (.055, .020)):
         s.put(tube("AIR PIPE", "zinc", [(-.24, y, z + .175), (-.10, y, z + .205), (-.002, y, z + .205)], r, v.pick(16, 9, 5)), M.turned("AIR RING", "rubber", [(r * .5, -.01), (r * 1.3, -.01), (r * 1.3, .006), (r * .5, .006)], v.pick(18, 10, 6)).moved(_x(), (0, y, z + .205)))
     s.put(M.slab("AIR HOLDER", G, rounded([(-.10, z + .165), (.10, z + .165), (.09, z + .245), (-.09, z + .245)], .02, 2), FRONT, -.050, -.018, v.pick(.004, 0, 0), seg=1))
+    if not under:
+        s.both(M.slab("COUPLER CONTACTS", "chassis", rounded([(.215, z - .115), (.325, z - .115), (.325, z + .115), (.215, z + .115)], .018, 3), FRONT, -.230, -.045, v.pick(.005, 0, 0), seg=1),
+               M.slab("CONTACTS FLAP", "alu", rounded([(.225, z - .105), (.315, z - .105), (.315, z + .105), (.225, z + .105)], .014, 2), FRONT, -.045, -.030, v.pick(.003, 0, 0), seg=1))
+        s.both(M.hose([(-.232, .27, z - .04), (-.29, .28, z - .10), (X + .08, .22, z - .12), (X + .02, .16, z - .10)], .015))
+        return
     s.put(M.slab("COUPLER CONTACTS", "chassis", rounded([(-.195, z - .385), (.195, z - .385), (.195, z - .215), (-.195, z - .215)], .022, 3), FRONT, -.260, -.050, v.pick(.005, 0, 0), seg=1),
           M.slab("CONTACTS FLAP", "alu", rounded([(-.180, z - .372), (.180, z - .372), (.180, z - .228), (-.180, z - .228)], .018, 2), FRONT, -.050, -.034, v.pick(.003, 0, 0), seg=1), tube("FLAP HINGE", "zinc", [(-.185, 0, 0), (.185, 0, 0)], .010, v.pick(8, 5, 4)).moved(np.array([[0, -1.0, 0], [1.0, 0, 0], [0, 0, 1.0]]), (-.040, 0, z - .218)))
     s.both(tube("CONTACTS ROD", "zinc", [(-.24, .130, z - .290), (X + .06, .130, z - .255)], .012, v.pick(8, 5, 4)))
@@ -72,3 +78,13 @@ MODULES = (
     End("auto", "Automatic coupler", auto, version=2, weight=3, kinds=("rail_loco", "rail_wagon", "rail_coach"), joins=("type10",), height=(1.02, 1.04, 1.025), apart=.02, reach=.45, mass=.5, **A),
     End("both", "Buffers and an automatic coupler", both, version=2, weight=.3, kinds=MAIN, joins=("screw", "type10"), height=(.94, 1.065, 1.03), heads=.55, mass=1.0, **A),
 )
+
+
+@drawn
+def metro(v):
+    s = Look(v, LIMITS["end"])
+    coupler(s, v, v.end_z, -v.reach, under=False)
+    return s.ready()
+
+
+MODULES += (End("metro", "Metro coupler", metro, version=2, weight=3, kinds=("rail_metro",), joins=("metro",), height=(.6, .9, .75), apart=.03, reach=.35, mass=.3, **A),)

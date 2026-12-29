@@ -22,8 +22,8 @@ def corners(s, q):
         s.put(p, p.mirrored(), p.moved(np.diag([-1., -1, 1])), p.mirrored().moved(np.diag([-1., -1, 1])))
 
 
-@drawn
-def bogie(v):
+def draw(v, more=None):
+    """``more(s, v, y, X, r, top)`` = what another sort of bogie carries besides."""
     s, r, X, top = Look(v, LIMITS["bogie"], drop=("FLANGE",)), v.wheel_r, v.axles_x[0], v.gear_high
     g = (v.gauge - 1.435) / 2
     y, q = 1.0 + g, []
@@ -83,7 +83,14 @@ def bogie(v):
             q.append(M.slab("BRAKE CALIPER", B, rounded([(X - R * .98, r - .05), (X - R * .45, r + .02), (X - R * .45, r + .16), (X - R * .98, r + .15)], .03, 2), SIDE, yy - .095, yy - .060, .004, seg=1))
     corners(s, q)
     middle(s, v, y, top, lo - dip, hi - dip + .03, X, r)
+    if more:
+        more(s, v, y, X, r, top)
     return s.ready()
+
+
+@drawn
+def bogie(v):
+    return draw(v)
 
 
 def driven(v):

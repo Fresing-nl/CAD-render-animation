@@ -51,6 +51,8 @@ class Sheet:
     door_z: tuple = (1.98, 2.86, 3.06)           # the door's pane from, to; the door's upper edge
     up: float = .06                              # the cab's floor above the car's
     deep: float = 1.6                            # how far behind the foremost point the screen ends
+    guard: bool = True                           # the bent plate that clears the rails
+    board: tuple = (.62, .085, .105)             # the display: half its width, half its height, its letters' height
 
 
 REGIONAL = Sheet(
@@ -165,9 +167,9 @@ def nose(sh: Sheet, c: Size, v, out) -> Nose:
 
 
 @lru_cache(12)
-def _made(kind, wide, floor, high, reach, lamps, mask, closed, sign, pivot, half, level):
+def _made(kind, wide, floor, high, reach, lamps, mask, closed, sign, pivot, half, level, out="no"):
     m = SHELF.get("head", kind)
-    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "reach": reach, "lamps": lamps, "mask": mask, "cover": closed, "sign": sign, "pivot": pivot, "gear_half": half}, level)
+    v = Values(m, {"wide": wide, "floor": floor, "high": high, "end": "front", "reach": reach, "lamps": lamps, "mask": mask, "cover": closed, "sign": sign, "pivot": pivot, "gear_half": half, "way_out": out}, level)
     with detail(v):
         return _head(SHEETS[kind], v)
 
@@ -186,7 +188,7 @@ def head(v):
     pivot = (v.front_x if v.end == "front" else -v.rear_x) - v.length / 2                       # of the bogie nearest to it, from where the car begins
     long = SHEETS[v._module.id].long
     pivot = round(pivot, 2) if -v.gear_half - .3 < pivot < long + 1 else -99.0
-    m = _made(v._module.id, v.wide, v.floor, v.high, v.reach, v.lamps, v.mask, v.cover, v.sign, pivot, v.gear_half, v.level)
+    m = _made(v._module.id, v.wide, v.floor, v.high, v.reach, v.lamps, v.mask, getattr(v, "cover", "open"), v.sign, pivot, v.gear_half, v.level, getattr(v, "way_out", "no"))
     other = {train_lamp("front", c): train_lamp(v.end, c) for c in ("white", "red")}
     return replace(m, parts=[replace(p) for p in m.parts if v.end == "front" or p.name != "DRIVER"], lamps=[replace(q, function=other.get(q.function, q.function)) for q in m.lamps], boxes=list(m.boxes))
 
@@ -234,11 +236,12 @@ def _head(sh, v):
     screen = sym(rounded(ys, [0, .10, 0, .10, 0], near))
     pane(q, "WINDSCREEN", screen, "front", .055, sh.deep + out)
     a, b, z0, z1, back = sh.cap
-    zt, wt, ht = sh.top
-    top = rounded(c.yz([(-wt * .80, zt - ht), (wt * .80, zt - ht), (wt, zt + ht), (-wt, zt + ht)]), .045, near)
     deep = back + out
-    q.cut("TOP LAMP COVER", q.f(top, deep), "clear", gap=.006, r=.003, depth=.018, lift=-.003)
-    q.sunk("TOP LAMP", top, "front", .12, "bezel", "bezel", way=(-1, 0, -.35), deep=deep, shrink=.80, cut=False)
+    if sh.top:
+        zt, wt, ht = sh.top
+        top = rounded(c.yz([(-wt * .80, zt - ht), (wt * .80, zt - ht), (wt, zt + ht), (-wt, zt + ht)]), .045, near)
+        q.cut("TOP LAMP COVER", q.f(top, deep), "clear", gap=.006, r=.003, depth=.018, lift=-.003)
+        q.sunk("TOP LAMP", top, "front", .12, "bezel", "bezel", way=(-1, 0, -.35), deep=deep, shrink=.80, cut=False)
     if dark:
         cap = sym(rounded([(0, z(z0)), (a * c.k, z(z0)), (b * c.k, z(z1)), (0, z(z1))], [0, .03, 0, 0], near))
         q.cut("FRONT CAP", q.f(cap, deep), "gloss", gap=.006, r=.004, depth=.02)
@@ -274,8 +277,8 @@ def _head(sh, v):
     plough(s, v, sh, X, under)
     s.out += cab.out + cab.fixed
     s.lamps += cab.lamps
-    m = sh.long * .62
-    s.boxes += [((m, v.wide, z(3.55) - sh.low), (m / 2, 0, (z(3.55) + sh.low) / 2)), ((m * .8, v.wide * .74, .40 * c.e), (m * .4, 0, v.high - .20 * c.e)), ((X - m, v.wide * .88, z(2.3) - sh.low), ((X + m) / 2, 0, (z(2.3) + sh.low) / 2))]
+    m, zb = sh.long * .62, min(3.55, sh.high - .30)
+    s.boxes += [((m, v.wide, z(zb) - sh.low), (m / 2, 0, (z(zb) + sh.low) / 2)), ((m * .8, v.wide * .74, .40 * c.e), (m * .4, 0, v.high - .20 * c.e)), ((X - m, v.wide * .88, z(2.3) - sh.low), ((X + m) / 2, 0, (z(2.3) + sh.low) / 2))]
     return s.ready()
 
 
@@ -333,7 +336,8 @@ def lamps(s, q, c, v, sh):
         for p in bowl("HEAD LAMP", "", P[0] - [.060, 0, 0], more[2], .7 * more[2], 1, True):
             p.lamp = ""
             s.both(p)
-    round_lamp(s, q, v, "top", "white", 0.0, c.z(sh.top[0]), min(.060, sh.top[2] * .62 * c.e), .050, two=False)
+    if sh.top:
+        round_lamp(s, q, v, "top", "white", 0.0, c.z(sh.top[0]), min(.060, sh.top[2] * .62 * c.e), .050, two=False)
 
 
 # --------------------------------------------------------------------------------------------- what stands on the front and the sides
@@ -358,11 +362,27 @@ def front(s, q, c, v, sh, mouth):
         for sgn in (1, -1):
             P, N = front_line(q.S, [(sgn * (.60 - .10 * t) * k, z(lo + .02 + (zs - .11 - lo) * t)) for t in np.linspace(0, 1, 40)])
             s.put(bar("HOOD JOINT", "dark", P + N * .0012, [(0, -.0035), (.0006, 0), (0, .0035)], N))
+    if v.way_out == "yes":
+        way_out(s, q, c, v, sh)
     # ---- the unit's number beside the middle
-    zn = (max(h for _x, h in sh.apron) + max(zs - .10, 1.45)) / 2
+    zn = (max(h for _x, h in [*sh.apron, *sh.mouth]) + max(zs - .10, 1.45)) / 2
     P, N = front_line(q.S, [(0, z(zn))])
     skin = lambda Q: front_line(q.S, [(y, h) for _x, y, h in Q])                                                       # noqa: E731
     s.put(words.strip("number", .085, .70, P[0], N[0], name="FRONT NUMBER", lift=.002, on=skin, bends=v.pick(8, 4, 1)))
+
+
+def way_out(s, q, c, v, sh):
+    """A door in the middle of the front: a rubber joint round it over pane and paint, hinges, a handle, a rail on each side."""
+    a, z0, z1, r = .36, max(h for _x, h in [*sh.apron, *((y, h) for y, h in sh.mouth)]) + .035, max(h for _y, h in sh.screen) - .04, .06
+    o = rounded([(-a, c.z(z0)), (a, c.z(z0)), (a, c.z(z1)), (-a, c.z(z1))], r, v.pick(6, 3, 1))
+    P, N = q.ring(o, "front", v.pick(150, 60, 20))
+    s.put(bar("FRONT DOOR RUBBER", "rubber", P + N * .001, [(-.010, -.011), (.005, -.009), (.007, 0), (.005, .009), (-.010, .011)], N, closed=True))
+    zs = min(h for _y, h in sh.screen)
+    for h in (z0 + .10, (z0 + zs) / 2 + .05, z1 - .12):
+        P, N = front_line(q.S, [(-a - .035, c.z(h))])
+        s.put(M.laid(rbox("FRONT DOOR HINGE", "blackpaint", (.075, .11, .022), (0, 0, .010), .006, 1), M.against(P[0], N[0])))
+    P, N = front_line(q.S, [(a - .09, c.z(zs) - .10 - .03 * k) for k in range(5)])
+    s.put(tube("FRONT DOOR HANDLE", "stainless", P + N * np.array([.0, .028, .032, .028, .0])[:, None], .009, v.pick(8, 5, 3), spline=v.pick(3, 0, 0)))
 
 
 def sides(s, q, c, v, sh):
@@ -373,7 +393,7 @@ def sides(s, q, c, v, sh):
         for x in (x0 - .055, x1 + .055):                                             # two long rails beside the door
             if x < .02:
                 x = .045
-            a, b = zd + .06, z(2.58)
+            a, b = zd + .06, z(min(2.58, sh.high - .90))
             P, N = side_line(q.S, [(x, a), (x, a), (x, a + .05), (x, (a + b) / 2), (x, b - .05), (x, b), (x, b)])
             off = np.array([-.01, .02, .045, .048, .045, .02, -.01])
             s.both(tube("DOOR RAIL", "stainless", P + N * off[:, None], .0135, v.pick(10, 6, 4), spline=v.pick(3, 0, 0)))
@@ -385,7 +405,7 @@ def sides(s, q, c, v, sh):
                 P, _N = side_line(q.S, [((x0 + x1) / 2, h)])
                 s.both(rbox("CAB STEP", "dark", (.36, .012, .13), (float((x0 + x1) / 2), float(P[0][1]) - .004, h), .004, 1), rbox("CAB STEP", "stainless", (.34, .05, .012), (float((x0 + x1) / 2), float(P[0][1]) - .012, h - .055), .003, 0))
     if v.close:                                                                      # the camera that looks back along the train
-        P, _N = side_line(q.S, [(.05, z(3.12))])
+        P, _N = side_line(q.S, [(.05, z(min(3.12, sh.high - .72)))])
         at = P[0]
         s.both(revolve("SIDE CAMERA", "blackpaint", [(0, .045), (.028, .043), (.040, .030), (.044, .006), (.055, .004), (.055, -.02), (0, -.02)], 24, "y").moved(t=at + [.03, 0, 0]),
                revolve("SIDE CAMERA LENS", "gloss", [(0, .051), (.012, .050), (.016, .042)], 14, "y").moved(t=at + [.03, 0, 0]))
@@ -398,16 +418,16 @@ def inside(s, q, c, v, sh, X):
     z, w = c.z, c.w
     if not v.near:
         return
-    fl = v.floor + sh.up
-    s.box("CAB WALL", "rail_wall", (.02, .05), (-w + .10, w - .10), (fl, z(3.42)), 0, 0)
+    fl, up = v.floor + sh.up, min(3.42, sh.high - .38)
+    s.box("CAB WALL", "rail_wall", (.02, .05), (-w + .10, w - .10), (fl, z(up)), 0, 0)
     x0 = np.linspace(.02, X - .3, 14)
     y0 = [room(q.B, x, (fl - .03, fl), .10) for x in x0]
     e = [(x, y) for x, y in zip(x0, y0) if y > .2]
     s.put(plate("CAB FLOOR", "rail_floor", [*e, *[(x, -y) for x, y in e[::-1]]], TOP, fl - .03, fl))
-    e = [x for x in np.linspace(.1, sh.long * .6, 20) if room(q.B, x, (z(3.42), z(3.44)), .07) > .5]
+    e = [x for x in np.linspace(.1, sh.long * .6, 20) if room(q.B, x, (z(up), z(up + .02)), .07) > .5]
     if e:
-        s.box("CAB CEILING", "rail_wall", (.04, max(e)), (-.5, .5), (z(3.42), z(3.44)), 0, 0)
-    s.box("CAB WALL DOOR", "rail_shell", (.048, .066), (-.34, .34), (fl, z(3.22)), .01, 0)
+        s.box("CAB CEILING", "rail_wall", (.04, max(e)), (-.5, .5), (z(up), z(up + .02)), 0, 0)
+    s.box("CAB WALL DOOR", "rail_shell", (.048, .066), (-.34, .34), (fl, z(up - .20)), .01, 0)
     zs = min(h for _y, h in sh.screen)
     x1 = float(q.B.nose_at(0, z(zs))) - .10
     wd = min(.98 * c.k, *[room(q.B, a, (b,), .09) for a, b in ((x1, z(zs) - .04), (x1 - .18, z(zs) + .03), (x1 - .5, z(zs)))])
@@ -423,16 +443,16 @@ def inside(s, q, c, v, sh, X):
         s.put(revolve("SEAT POST", "black", [(0, 0), (.16, 0), (.15, .03), (.05, .05), (.05, .52), (0, .52)], 14, "z").moved(t=(x, 0, fl)))
         s.put(*[p.moved(t=(x - .23, 0, fl + .14), name="DRIVER") for p in I.person(3, True)])
     if sh.display:
-        h = z(sh.display)
+        h, wb, hb, tall = z(sh.display), sh.board[0] * c.k, sh.board[1], sh.board[2]
         x = float(q.B.nose_at(.45, h)) - .085
-        while x > .3 and q.B.field(np.array([(x, y, h + a) for y in (-.62 * c.k, .62 * c.k) for a in (-.085, .085)])).max() > -.045:          # its corners stay behind the pane
+        while x > .3 and q.B.field(np.array([(x, y, h + a) for y in (-wb, wb) for a in (-hb, hb)])).max() > -.045:          # its corners stay behind the pane
             x -= .01
-        s.box("DISPLAY", "gloss", (x - .05, x), (-.62 * c.k, .62 * c.k), (h - .085, h + .085), .01, 0)
+        s.box("DISPLAY", "gloss", (x - .05, x), (-wb, wb), (h - hb, h + hb), .01, 0)
         if v.close and SIGNS[v.sign][1]:
-            ps = M.letters(SIGNS[v.sign][1], .105, "lens_amber", weight=.15, name="DISPLAY TEXT")
+            ps = M.letters(SIGNS[v.sign][1], tall, "lens_amber", weight=.15, name="DISPLAY TEXT")
             m = (min(p.V[:, 0].min() for p in ps) + max(p.V[:, 0].max() for p in ps)) / 2
             R = np.stack([np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0])], 1)
-            ps = [tagged(p.moved(R, (x + .001, -m, h - .052)), "sign_letters", "face") for p in ps]
+            ps = [tagged(p.moved(R, (x + .001, -m, h - tall / 2)), "sign_letters", "face") for p in ps]
             s.put(*ps)
             s.lamps.append(lamp_over("sign_letters", "sign", ps, (1, 0, 0)))
 
@@ -448,7 +468,7 @@ def plough(s, v, sh, X, under):
     low = [(x, room(s.skin.body, x, (sh.low + .06,), .03)) for x in np.linspace(X * .5, X - .25, 7)]
     low = [q for q in low if q[1] > .2]
     s.put(plate("NOSE FLOOR", "dark", [(.40, -v.wide * .44), *[(x, -y) for x, y in low], *[(x, y) for x, y in low[::-1]], (.40, v.wide * .44)], TOP, sh.low + .06, sh.low + .07))
-    if not v.near:
+    if not v.near or not sh.guard:
         return
     a = np.linspace(-1, 1, v.pick(17, 9, 3))
     B = s.skin.body
@@ -460,10 +480,10 @@ def plough(s, v, sh, X, under):
         s.put(rbox("RAIL GUARD ARM", "chassis", (.05, .06, .28), (float(np.interp(y, B.wide * .4 * a, x)) - .10, y, .34), .005, 0))
 
 
-SIGNS = {"regio": ("Regio 905", "REGIO 905"), "city": ("Intercity 905", "INTERCITY 905"), "night": ("Night 905", "NIGHT 905"), "special": ("Special", "SPECIAL"), "off": ("Dark", "")}
+SIGNS = {"regio": ("Regio 905", "REGIO 905"), "city": ("Intercity 905", "INTERCITY 905"), "night": ("Night 905", "NIGHT 905"), "special": ("Special", "SPECIAL"), "line": ("Line 5", "5 CENTRAL STATION"), "ring": ("Ring line", "9 RING"), "school": ("Not in service", "NOT IN SERVICE"), "off": ("Dark", "")}
 CHOICES = (Field("lamps", "Its lamps", (Option("round", "Round lamps"), Option("slim", "Lines of light"))), Field("mask", "Round the screen", (Option("cap", "A dark cap up to the roof"), Option("slim", "Only the screen dark"))),
            Field("cover", "Round the coupling", (Option("open", "Open, ready to couple"), Option("shut", "Closed by a cover"))),
-           Field("sign", "Sign over the screen", tuple(Option(k, q[0]) for k, q in SIGNS.items())))
+           Field("sign", "Sign over the screen", tuple(Option(k, SIGNS[k][0]) for k in ("regio", "city", "night", "special", "off"))))
 
 
 def one(id_, label, mass, weight=3, kinds=("rail_coach",), **kw):

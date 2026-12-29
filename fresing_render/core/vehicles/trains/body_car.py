@@ -40,13 +40,21 @@ def doors(v):
 @lru_cache(64)
 def section(wide, floor, high, low, decks="one"):
     """The section of a car and of the head before it. A double-decker leans in from the upper windows' lower edge."""
+    if high < 3.2:                                                              # a car for a small round tunnel (task 0905d2): nearly round over the waist
+        S = Section(wide, high, low, floor, lean=.11, foot=.06, edge=.92, crown=.16, waist=floor + .50)
+        S.gutter = high - .19                                                   # the roof's own sheet begins over the doors, which reach round the bend
+        return S
     if decks == "two":
         return Section(wide, high, low, floor, lean=.15, foot=.05, edge=.55, crown=.10, waist=1.75)
     return Section(wide, high, low, floor, lean=.075, foot=.045, edge=.50 if high > 3.6 else .40, crown=.10)
 
 
 class Plan:
-    """Where everything of a car is: worked out once, drawn by the functions below."""
+    """Where everything of a car is: worked out once, drawn by the functions below. ``steps`` = a coach's own steps at a high floor, ``classes`` = first and second
+    written beside the doors, ``proud`` = how far the doors stand out of their place, ``glass`` = a door's pane: over its foot, under its top, half its width by the leaf's
+    (one leaf, two) – the city cars of task 0905d2 say it otherwise."""
+    steps, classes, proud, glass = True, True, 0.0, (.78, .20, .30, .29)
+
     def __init__(self, v):
         self.v, self.L, self.two = v, v.length / 2, v.decks == "two"
         self.bed, self.entry, self.high = v.floor, min(v.entry or v.floor, v.floor), v.high
@@ -135,8 +143,8 @@ class Plan:
         for p, q in cells:
             gap = .004 if len(cells) > 1 else 0
             leaves.append(whole ^ box(p + gap * (p == x), s0 - 1, q - gap * (q == x), s1 + 1))
-            c, w = (p + q) / 2, (q - p) * (.29 if len(cells) > 1 else .30)
-            panes.append(box(c - w, s0 + .78, c + w, s1 - .20, .075, self.corner))
+            c, w = (p + q) / 2, (q - p) * self.glass[3 if len(cells) > 1 else 2]
+            panes.append(box(c - w, s0 + self.glass[0], c + w, s1 - self.glass[1], .075, self.corner))
         return leaves, panes
 
 
@@ -274,7 +282,7 @@ def grille(A, v, o):
 
 def door(s, A, P, v, x, h, d):
     """A door of one or two leaves in its frame: rubber in the joint, tall panes, buttons, a step below, a lamp over it."""
-    S = P.S
+    S, e = P.S, P.proud
     leaves, panes = P.leaf(x, h)
     if not v.near:
         A.sheet("CAR DOOR", "rail_door", d, d=.003)
@@ -283,17 +291,17 @@ def door(s, A, P, v, x, h, d):
         return
     A.panel("DOOR SEAL", "rubber", grown(d, .008) - grown(d, -.014), d=-.012, r=0)
     for lf, p in zip(leaves, panes):
-        A.panel("CAR DOOR", "rail_door", lf - p, d=-.016, r=.006, deep=.030)
+        A.panel("CAR DOOR", "rail_door", lf - p, d=e - .016, r=.006, deep=.030 + e)
         c = grown(p, -.024, 24)
-        A.sheet("DOOR GLASS", "glass", c, d=-.020, bend=lambda q, z, m=(p.bounds()[0] + p.bounds()[2]) / 2: (.02 * (q - m), .006 * (z - 2)))
-        A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=-.020)
-        A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)])
+        A.sheet("DOOR GLASS", "glass", c, d=e - .020, bend=lambda q, z, m=(p.bounds()[0] + p.bounds()[2]) / 2: (.02 * (q - m), .006 * (z - 2)))
+        A.sheet("DOOR GLASS PRINT", "frit", grown(p, -.005) - c, d=e - .020)
+        A.ring("DOOR GLASS RUBBER", "rubber", grown(p, -.002, 24), [(-.008, -.021), (-.004, -.012), (.004, -.018)], d=e)
         A.sheet("DOOR BACK", "rail_door", lf - p, d=-.055, back=True)
         A.ring("DOOR REVEAL", "rail_door", c, [(.004, -.022), (.010, -.055)])
     z0, z1 = P.door_z
     s0 = S.at_z(z0)
     if len(leaves) > 1:                                                        # the finger guard where the leaves meet
-        A.panel("DOOR EDGE", "rubber", box(x - .010, s0 + .01, x + .010, S.at_z(z1) - .01), d=-.014, r=.003 if v.close else 0, deep=.01)
+        A.panel("DOOR EDGE", "rubber", box(x - .010, s0 + .01, x + .010, S.at_z(z1) - .01), d=e - .014, r=.003 if v.close else 0, deep=.01)
     # ---- the button, at the height the rule wants it: a green ring with a dark middle
     bx = x + (.30 * h if len(leaves) > 1 else -h * .78)
     zb = z0 + 1.0
@@ -315,7 +323,7 @@ def door(s, A, P, v, x, h, d):
     if v.close:
         for k in range(int(2 * h / .10)):
             s.box("DOOR STEP RIB", "stainless", (x - h + .05 + .10 * k, x - h + .11 + .10 * k), (y - .03, y + .008), (zs - .006, zs - .002), 0, 0, both=True)
-    if P.entry > .95:                                                          # a coach's own steps down to a low platform
+    if P.steps and P.entry > .95:                                                          # a coach's own steps down to a low platform
         for k, q in enumerate((.36, .72)):
             if zs - q > .45:
                 s.box("COACH STEP", "stainless", (x - h + .03, x + h - .03), (y - .30 + .02 * k, y - .02), (zs - q - .02, zs - q), .005, 1, both=True)
@@ -355,7 +363,8 @@ def m3box(y0, z0, y1, z1, r):
 
 
 # --------------------------------------------------------------------------------------------- inside
-def inside(s, A, P, v):
+def inside(s, A, P, v, sit=None, screens=None):
+    """``sit`` and ``screens`` = another car's own seats and what stands at its doors."""
     S, L, out = P.S, P.L, []
     put, close = out.append, v.close
     holes = openings(P, v)
@@ -394,8 +403,8 @@ def inside(s, A, P, v):
             p, q = lamp_box("CEILING LIGHT", f"inside_{i}{k}", "inside", (x1 - x0, .13, .03), ((x0 + x1) / 2, yy, z - .012), (0, 0, -1), .004, "white_lamp")
             s.put(p)
             s.lamps.append(q)
-    seating(P, v, out)
-    partitions(P, v, out)
+    (sit or seating)(P, v, out)
+    (screens or partitions)(P, v, out)
     s.put(*[p for p in I.merged(out)])
 
 
@@ -636,7 +645,7 @@ def writing(s, A, P, v):
     if not v.close:
         return
     cls = "1" if v.inside == "first" else "2"
-    for x, h in P.doors:
+    for x, h in P.doors if P.classes else ():
         z = P.door_z[1] - .22
         q = x + h + .13
         zs = S.at_z(z)
@@ -647,6 +656,7 @@ def writing(s, A, P, v):
             for p in M.letters(cls, .14, "rail_linen", weight=.15):
                 b = p.V[:, 0].mean()
                 s.put(p.moved(R, (q + sgn * b, sgn * y, z + .018)))
+    for x, h in P.doors:
         # ---- beside the door: a flap over the emergency handle, a small notice under it
         q = x - h - .13
         zs = S.at_z(P.door_z[0]) + 1.42
