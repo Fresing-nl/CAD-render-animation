@@ -187,7 +187,7 @@ cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, the
 
 ## Report 0890c (29 Dec 2026): three platforms on pontoons – the pictures wait for his OK
 
-**Where it stands.** Built on `claude/keen-cerf-d10wkl` (from 0890b's branch `claude/zen-fermi-65v24t`). Page: `tasks/0890_page/c/index.html` (@LINK@). After his OK, and when 0890b is on `main`: `python3 tools/merge_train.py --queue --task 0890c`.
+**Where it stands.** Built on `claude/keen-cerf-d10wkl` (from 0890b's branch `claude/zen-fermi-65v24t`). Page: `tasks/0890_page/c/index.html` (https://claude.ai/artifact/RPLcdaZoJkFSbTXntErNcz). After his OK, and when 0890b is on `main`: `python3 tools/merge_train.py --queue --task 0890c`.
 All three kinds are done; none is left for another session.
 
 **Built.** `crane_platform` (130 – 225 m, shown at 201.6), `drill_platform` (92 – 135 m, shown at 112), `living_platform` (92 – 125 m, shown at 106); each high as she travels or sunk to work.

@@ -71,7 +71,7 @@ def main():
 <li><b>What stands on deck:</b> one or two great cranes, what hangs in the hooks, deck cranes, lifeboats, stores, helicopter deck, and a jacket, stores or a part of a plant as load.</li>
 <li><b>What moves:</b> the great cranes and deck cranes turn and lift, the gangway turns, lifts and slides out. A test turns and lifts every crane and finds it free of everything else.</li></ul>
 <p>Longer ones get more columns, plates, windows and boats; nothing is stretched. How she floats is worked out from her shape and weight; this is no stability calculation.</p></section>
-<section class="d"><h2>How they float</h2>{fig}<p>Weight at each draught is what she and the water in her tanks weigh together. Air draught for the smallest and largest differs.</p>
+<section class="d"><h2>How they float</h2>{fig}<p>Weight at each draught is what she and the water in her tanks weigh together.</p>
 <h3>Someone who did not build them tried to find fault</h3>{review}
 <h3>Triangles</h3>{tri}<p>Rails, doors, windows and lamps are drawn once and repeated up to {max(v[4] for v in n["triangles"].values()):,} times; they are not in this table.</p></section>"""
     page = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Big ships: platforms on pontoons</title><meta name="claude:search" content="Pictures of three invented semi-submersible platforms for approval: a crane vessel, a drilling platform and living quarters; at sea, sunk to work, at dusk, out of the water and in grey, with measured sizes beside real ones. Tick a box or write a remark, then copy the answer."><meta name="viewport" content="width=device-width,initial-scale=1">'
