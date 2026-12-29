@@ -1,4 +1,4 @@
-# 0982 – 0989 – What the seventeen large reviews of 29 December found, mended
+# 0982 – 0990 – What the seventeen large reviews of 29 December found, mended
 
 **Started by:** lead, 29 Dec 2026, from the `REVIEW-2nd.md` files of 0975, 0976 and 0977. The numbers below are the findings' numbers **there**; steps, files and lines stand there and are not copied here.
 **Holds for all builds:** read your section, and in the review only the findings it names. **Repeat each one first;** one that does not happen on today's `main` goes in the report with what you saw. A test that fails before for each. Look once in the same function for its brothers. Only the files of your section; another file really needed: say which and why in the report, change it when no running task has it (`TASKS.md`), and go on – do not stop for it.
@@ -17,6 +17,8 @@ The lead read the code lines of the ones marked •; the others are the second A
 | 0987b | Queue: lens, paint, a short piece, captions | second AI · GPT-6.3 Astra · Medium | after 0971 on `main` |
 | 0988 | Lessons and demo never cost work | second AI · GPT-6.3 Astra · Medium | now |
 | 0989 | Places: three small ones | second AI · GPT-6.3 Astra · Medium | now, in the same chat as 0987a |
+| 0990a | Assets, Uninstall and a print set never cost a file | worker · Opus · High | after 0949a on `main` (same print files) |
+| 0990b | Render server: every picture arrives before anything is deleted | second AI · GPT-6.3 Astra · High | after 0966 on `main` |
 
 **The findings of 0976b – i** belong to the branches they were found on: each branch's own chat mends its lines in `tasks/0976/<part>/REVIEW-2nd.md` after the owner's OK, together with its merge of `main`, in the same `[full run]`. **0976a** does not wait: `tasks/answers/2026-12-29.md`, "Seventh part".
 
@@ -79,3 +81,13 @@ The lead read the code lines of the ones marked •; the others are the second A
 # 0989 – Places: three small ones (the second AI builds)
 
 **Branch:** `task/0989-places-three`. **Files:** `core/workshop_presets.py`, `core/roads.py`, `core/real_houses.py`; tests. The first three of 0977g. (Its fourth, the slow edit of one building among a hundred, goes into 0820c.)
+
+# 0990 – Files and the render server: nothing goes that was not copied (0975b)
+
+The rule behind all twelve: **delete only what this app made, after the copy that replaces it was read back and is the same (checksum), and never through a link.** What is not certain stays, and the message says where it is.
+
+**a – assets, Uninstall, print set** · **Who:** worker · **Model:** Opus · effort High · **Files:** `core/assets_install.py`, `installer/`: Install and both Uninstall scripts, `core/print_set.py`, `core/print_model.py`; tests. Findings **1 first (the only copy of a project can go)**, 2, 6, 7, 4, 5, 8. **Not:** `core/updates.py`, `update_helper.py` (0973).
+**Done when** also: an independent helper who did not write it tries links, same sizes, names in capitals, a stop at every step · 300 random installs and 200 print folders, a list of all files before and after: only our own are gone.
+
+**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
+**Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
