@@ -17,9 +17,9 @@ def form(*a, **kw):
     return f
 
 
-def ring(e, s, outline, look="front", name="SCREEN RUBBER", mat="black", section=RUBBER, n=70):
+def ring(e, s, outline, look="front", name="SCREEN RUBBER", mat="black", section=RUBBER, n=150):
     """Rubber (or a bright strip) all along an outline."""
-    q = resample(np.pad(np.asarray(outline, float), ((0, 0), (0, 1))), n if e.close else n // 2 if e.near else 12, True)[:, :2]
+    q = resample(np.pad(np.asarray(outline, float), ((0, 0), (0, 1))), n if e.close else n * 3 // 5 if e.near else 12, True)[:, :2]
     if e.near:
         s.strip(name, mat, q, section, look, closed=True)
 
@@ -51,4 +51,4 @@ def bumper(e, s, v, z, high, out=.075, half=39.0, c=(-1.15, 0.0), dark="black"):
 def slats(e, s, name, mat, y0, y1, zs, section=((-.004, -.011), (.010, -.009), (.013, 0), (.010, .009), (-.004, .011))):
     """Thin bars across the face."""
     for z in zs if e.near else list(zs)[::3]:
-        s.strip(name, mat, [(y, z) for y in np.linspace(y0, y1, 13)], list(section))
+        s.strip(name, mat, [(y, z) for y in np.linspace(y0, y1, 13)], list(section), "front")

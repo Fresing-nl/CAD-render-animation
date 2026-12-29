@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..kit import Part
 from ..bus_kit import dress, lamp_over, part, rbox, shoulder, tagged
 
 
@@ -33,5 +34,12 @@ def closed(e, v, name, back):
     """The step down behind an end to the roof between the painted edges; the roof's line exactly that of the tiles."""
     t, r = v.roof_z + v.fairing, 1.050
     q = float(shoulder(v.half, t, inner=r)[-1, 1]) - .002
-    e.out.append(part(back, "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
-    e.meet(v.half, t, name)
+    e.out.append(part(back, "body", np.array([(.004, r, v.roof_z - .03), (.004, -r, v.roof_z - .03), (.004, -r, q), (.004, 0, t - .006), (.004, r, q)]), np.array([[0, 2, 1], [0, 3, 2], [0, 4, 3]]), 20))
+    # the line at the joint is read off every piece that reaches it: the painted panel alone ends above the corner glass, which then moved 5 cm inwards
+    V = np.concatenate([p.V for p in e.out if not p.name.endswith("BACK")])
+    V = V[(np.abs(V[:, 0]) < .006) & (V[:, 2] > t - .40)]
+    if len(V) < 4:
+        return
+    e.out.append(Part("LINE BACK", "body", V, np.zeros((0, 3), int), V))
+    e.meet(v.half, t, "LINE BACK")
+    e.out.pop()

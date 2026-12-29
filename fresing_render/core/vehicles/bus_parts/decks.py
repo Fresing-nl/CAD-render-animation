@@ -16,10 +16,6 @@ def belt(v) -> bool:
     return v.decks > 1 and v.z0 > v.skirt + .5 and v.z1 < v.upper_z + 1.0
 
 
-def rounded_to(points, r, n):
-    return rounded(points, r, n)
-
-
 def black(v):
     """The black round a coach's front in this bay: an outline, None = none here."""
     if v.fore <= .005:

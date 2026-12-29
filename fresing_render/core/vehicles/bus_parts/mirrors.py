@@ -118,5 +118,5 @@ def cameras(v):
 
 
 ASKS = ("half", "edge", "foot", "clear", "shell")
-MODULES = (Mirror("ears", "Hanging from the roof's edge", of("ear", "ear"), asks=ASKS, fits=("coach",), not_for=("old",), weight=6), Mirror("mirrors", "Large mirrors on arms", of("arm", "arm"), asks=ASKS, weight=3), Mirror("pillar", "Mirrors on the side pillars", of("pillar", "pillar"), asks=ASKS, weight=1.5),
+MODULES = (Mirror("ears", "Hanging from the roof's edge", of("ear", "ear"), asks=ASKS, fits=("coach",), not_for=("old", "double"), weight=6), Mirror("mirrors", "Large mirrors on arms", of("arm", "arm"), asks=ASKS, weight=3), Mirror("pillar", "Mirrors on the side pillars", of("pillar", "pillar"), asks=ASKS, weight=1.5),
            Mirror("one_each", "One on an arm, one on the pillar", of("pillar", "arm"), asks=ASKS, weight=2), Mirror("cameras", "Cameras", cameras, asks=("half", "edge", "upper_z", "shell"), not_for=("old",)))

@@ -167,8 +167,8 @@ def framed(b, v, x0, x1, z0, z1, kind, r=.085):
             b.sheet("WINDOW FRAME", "alu", box(x0, x1, low - .014, low + .014, 0, 1), .004, gap=0, lip=False)
         return
     q = np.asarray(o, float)
-    b.ring("SIDE GLASS EDGE", "black", q, RUB, n=v.pick(48, 28, 12))
-    b.ring("SIDE GLASS TRIM", "alu" if v.build == "riveted" else "black", cross(q).offset(.004, m3.JoinType.Round, 2.0, 16).to_polygons()[0][::-1], [(.009, -.003), (.013, -.002), (.013, .002), (.009, .003)], n=v.pick(48, 0, 0) or 28) if v.close else None
+    b.ring("SIDE GLASS EDGE", "black", q, RUB, n=0)
+    b.ring("SIDE GLASS TRIM", "alu" if v.build == "riveted" else "black", cross(q).offset(.004, m3.JoinType.Round, 2.0, 16).to_polygons()[0][::-1], [(.009, -.003), (.013, -.002), (.013, .002), (.009, .003)], n=0) if v.close else None
     if split:
         sec = [(-.012, -.015), (.004, -.015), (.007, -.009), (.007, .009), (.004, .015), (-.012, .015)]
         b.strip("WINDOW FRAME", "alu", [(x0 - .010, low), (x1 + .010, low)], sec)
@@ -231,7 +231,8 @@ def arch(b, v, hole, top):
     P = [(c + r * np.cos(k), v.half, zc + r * np.sin(k)) for k in t]
     P = [(P[0][0], v.half, v.z0 + .01), *P, (P[-1][0], v.half, v.z0 + .01)]
     up_ = [(np.cos(k), 0, np.sin(k)) for k in [np.pi, *t, 0]]
-    b.add(bar("WHEEL ARCH LIP", "rubber", P, [(-.004, -.012), (.002, .018), (.036, .016), (.046, .004), (.046, -.012)] if b.near else [(-.004, 0), (.002, .018), (.044, .012)], up_, angle=35))
+    if b.near:
+        b.add(bar("WHEEL ARCH LIP", "rubber", P, [(-.004, -.012), (.002, .018), (.036, .016), (.046, .004), (.046, -.012)], up_, angle=35))
 
 
 def driver_side(b, v, lid, z):
@@ -252,7 +253,7 @@ def driver_side(b, v, lid, z):
     b.sheet("DRIVER WINDOW GLASS", "tint", max(half.to_polygons(), key=len), -.016, gap=0, lip=False, node="drivers_window")
     b.doors["drivers_window"] = Hinge((x0, v.half - .016, (z + top) / 2), "slide", (-(x0 - m) + .03, 0.0, 0.0))
     if b.near:
-        b.ring("WINDOW FRAME", "black", np.asarray(o, float), RUB, n=v.pick(48, 28, 12))
+        b.ring("WINDOW FRAME", "black", np.asarray(o, float), RUB, n=0)
         b.strip("WINDOW FRAME", "alu", [(m, z + .010), (m, top - .010)], [(-.014, -.013), (.003, -.013), (.005, .013), (-.014, .013)])
         b.strip("WINDOW GRIP", "black", [(x0 - .030, (z + top) / 2 - .06), (x0 - .030, (z + top) / 2 + .06)], [(-.030, -.006), (-.012, -.008), (-.012, .008), (-.030, .006)], node="drivers_window")
         for x in (0, -L):

@@ -96,11 +96,11 @@ def window(kind):
             return b.done()
         coach = v.build == "coach" if v.build else v.z0 >= high.BELT   # one dark strip from front to rear: only thin joints in it
         e = min(.030 if coach else E, .12 * L)
-        clear = box(-e, -L + e, z0 + .012, z1, .030 if coach else .075, 7)
+        clear = box(-e, -L + e, z0 + .012, z1, .030 if coach else .075, 7 if v.close or not v.build else 4)
         edge = box(0, -L, v.z0, v.z1, .006, 2)
         if v.last:
             edge, clear = high.last_pane(b, v, clear)
-        b.glazed("SIDE GLASS", edge, clear, mat="tint_dark" if coach else "tint")
+        b.glazed("SIDE GLASS", edge, clear, mat="tint_dark" if coach else "pane" if v.pane == "stairs" else "tint")
         if not b.near:
             return b.done()
         b.behind(0, -L, v.z0 - .02, v.z1 + .02, [box(-.05, -L + .05, z0 + .006, z1 + .006, .035)])
@@ -111,7 +111,9 @@ def window(kind):
         frame = [(-.014, -.013), (.0025, -.011), (.0035, -.006), (.0035, .006), (.0025, .011), (-.014, .013)]
         if kind != "fixed" and L > 1.1 and v.pane != "stairs":                                # a small sash along the top: it tips in, or slides
             low = z1 - .43
-            b.ring("WINDOW FRAME", "black", box(-e - .022, -L + e + .022, low, z1 - .020, .035), frame, n=0)
+            if v.build and not v.close:                                # (two decks have twice as many)
+                frame = [(-.014, -.012), (.0035, -.008), (.0035, .008), (-.014, .012)]
+            b.ring("WINDOW FRAME", "black", box(-e - .022, -L + e + .022, low, z1 - .020, .035, 1 if v.build and not v.close else 4), frame, n=0)
             if kind == "slider":
                 b.strip("WINDOW FRAME", "black", [(-L / 2, low + .005), (-L / 2, z1 - .025)], frame)
             elif v.close:
