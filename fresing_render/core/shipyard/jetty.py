@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from . import carry as C
+from . import detail as D
 from . import kit as S
 from .spec import Field, Kind, Rest
 
@@ -21,7 +22,8 @@ def jetty(b, x0, x1, y0, y1, water, long="x", deep=3.0, mat="timber", z=0.0):
     along, across = (dx, dy) if long == "x" else (dy, dx)
     n = max(2, int(along / .148))
     w = along / n
-    plank = b.piece(f"plank {across:.2f} {w:.3f} {mat}", lambda: S.box("PLANK", mat, (w - .008, across, .038)))
+    nails = lambda: [] if S.light() else [S.join([S.disc("SCREW", "steel", (d * w * .28, v, .0195), .006, .003, "z", 6) for d in (1, -1) for v in (-across * .38, 0, across * .38)], "SCREWS")]      # noqa: E731
+    plank = b.piece(f"plank {across:.2f} {w:.3f} {mat}", lambda: [S.box("PLANK", mat, (w - .008, across, .038)), *nails()])
     dice = np.random.default_rng(int(along * 100))
     for k in range(n):
         u = (k + .5) * w
@@ -41,17 +43,36 @@ def jetty(b, x0, x1, y0, y1, water, long="x", deep=3.0, mat="timber", z=0.0):
     cleat = b.piece("cleat", lambda: [S.bar("CLEAT", "galvanised", (-.13, 0, .07), (.13, 0, .07), .028, .026), *(S.box("CLEAT FOOT", "galvanised", (.035, .05, .07), (s * .05, 0, .035)) for s in (1, -1))])
     for u in np.linspace(.8, along - .8, max(2, int(along / 3))):
         b.put(cleat, (x0 + u, y0 + .12, z) if long == "x" else (x0 + .12, y0 + u, z), 0 if long == "x" else 90, "ground")
+    if S.light():
+        return
+    turn = 0 if long == "x" else 90
+    on = lambda u, v: (x0 + u, y0 + v, z) if long == "x" else (x1 - v, y0 + u, z)     # noqa: E731
+    down = z - water + 1.0
+    b.small(f"swim ladder {down:.2f}", lambda: [S.ladder((0, -.05, -down), (0, -.05, 0), .40, "galvanised", (0, 1), cage=False), *(S.tube("LADDER GRIP", "galvanised", [(q * .20, -.05, 0), (q * .20, -.03, .75), (q * .20, .30, .80), (q * .20, .42, .0)], .019, 8, spline=3) for q in (1, -1))], on(along * .30, 0), turn)
+    b.small("pedestal", D.pedestal, on(along * .62, across - .22), turn + 90)
+    b.small("coil small", lambda: D.coil(.24, .011, 7), on(along * .72, across * .45))
+    for u, r in ((along * .44, 7), (along * .86, 5)):
+        b.small(f"cleat rope {r}", lambda r=r: S.tube("MOORING", "rope_soft", [(.09 * math.cos(a) * (1 - .3 * math.sin(3 * a)), .035 * math.sin(2 * a), .075 + .006 * a) for a in np.linspace(0, r, 30)], .009, 6), on(u, .12), turn)
+    n = max(2, int(along / 2.4))
+    for k in range(n):                                                              # bolts through the timbers, a rubbing strip
+        b.small("coach bolt", lambda: [S.disc("BOLT WASHER", "galvanised", (0, -.002, 0), .028, .005, "y", 12), *S.hexes("COACH BOLT", [(0, -.005, 0)], (0, -1, 0), .014, .012, "galvanised")], on((k + .5) * along / n, 0)[:2] + (z - .14,), turn)
+    a, e = on(.05, -.03), on(along - .05, -.03)
+    b.add(S.rod("RUBBING STRIP", "rubber", (*a[:2], z - .06), (*e[:2], z - .06), .032, 8), node="ground")
 
 
 def hoist_head(r=.075, w=.34):
     """The drive on a pile's top: grooved drum on a shaft in two bearings."""
-    return [S.disc("CABLE DRUM", "galvanised", (0, 0, 0), r, w, "x", 20, r * .35), *(S.rbox("BEARING", "galvanised", (.05, .13, .14), (s * (w / 2 + .06), 0, -.01), .02, 1) for s in (1, -1))]
+    more = [] if S.light() else [S.revolve("ROPE LAYS", "rope_wire", [q for k in range(9) for q in ((r + .001, (k - 4.5) * w * .07), (r + .012, (k - 4) * w * .07))] + [(r + .001, 4.5 * w * .07), (r * .6, 4.5 * w * .07), (r * .6, -4.5 * w * .07)], 20, "x", closed=True), *S.hexes("BEARING BOLT", [(s * (w / 2 + .06), y, .062) for s in (1, -1) for y in (-.045, .045)], r=.010, h=.012),
+                                     S.box("HEAD COVER", "white", (w + .24, .30, .008), (0, 0, r + .07), .003), *(S.box("COVER LEG", "white", (.03, .01, r + .14), (d * (w / 2 + .10), y, 0)) for d in (1, -1) for y in (-.145, .145))]
+    return more + [S.disc("CABLE DRUM", "galvanised", (0, 0, 0), r, w, "x", 20, r * .35), *(S.rbox("BEARING", "galvanised", (.05, .13, .14), (s * (w / 2 + .06), 0, -.01), .02, 1) for s in (1, -1))]
 
 
 def drive(mat="white"):
     """Motor and worm gearbox with its cover."""
     return [S.rbox("GEAR COVER", mat, (.34, .30, .42), (0, 0, .04), .05, 2), S.revolve("LIFT MOTOR", "grey", [(0, 0), (.085, 0), (.085, .26), (.06, .29), (0, .29)], 20, "x").moved(t=(-.17, 0, .07)),
-            S.box("COVER BAND", "galvanised", (.35, .31, .03), (0, 0, -.13))]
+            S.box("COVER BAND", "galvanised", (.35, .31, .03), (0, 0, -.13)),
+            *([] if S.light() else [*(S.disc("COOLING RIB", "grey", (-.23 - k * .03, 0, .07), .095, .006, "x", 24) for k in range(6)), S.box("TERMINAL BOX", "grey", (.10, .09, .05), (-.30, 0, .175), .008), S.tube("MOTOR CABLE", "black", [(-.33, 0, .16), (-.42, .05, .10), (-.43, .12, -.12), (-.38, .17, -.45)], .010, 6, spline=4),
+                                    S.box("RATING PLATE", "alu", (.09, .002, .05), (.05, -.151, .10)), S.box("WARNING", "yellow", (.07, .002, .07), (-.07, -.151, .10)), *S.hexes("COVER SCREW", [(x, -.156, z) for x in (-.14, .14) for z in (-.13,)], (0, -1, 0), .007, .006)])]
 
 
 def pile_lift(b, boat, s):
@@ -105,6 +126,16 @@ def pile_lift(b, boat, s):
     b.control("cradle", "Cradle", -(boat.draught + AIR + .45), .4, 0.0, "m", .025)
     b.move("cradle", "cradle")
     b.rest = Rest(tuple(at), 0.0, "cradle")
+    if not S.light():
+        for q in (1, -1):                                                           # ends of the cables clamped, wear strips on the piles, the load on the beam
+            for x in xs_:
+                b.small("rope clips", lambda: [q_ for z in (.02, .08, .14) for q_ in (S.box("ROPE CLIP", "galvanised", (.022, .030, .018), (0, 0, z)), *S.hexes("CLIP NUT", [(0, d * .012, z + .009) for d in (1, -1)], r=.006, h=.008))], (x + (.045 if w > 4 else 0), q * (half - .13), zc + .16), node="cradle")
+                b.small("pile band", lambda: [S.revolve("PILE BAND", "galvanised", [(r, 0), (r + .008, 0), (r + .008, .06), (r, .06)], 24, "z", closed=True)], (x, q * yp, top - .35))
+                b.small("pile strip", lambda: [S.box("WEAR STRIP", "carpet", (.12, .03, 1.7), (0, 0, 0), .01)], (x, q * (half - .012), zc + .1))
+        b.small("load sign", lambda: D.sign([f"MAX {math.ceil(w * 1.25 * 2) / 2:g} t", "KEEP CLEAR"], .55, .28), (0, -yp + .0, top + .14), 90)
+        b.small("remote", lambda: [S.rbox("REMOTE", "yellow", (.07, .05, .16), (0, 0, 0), .012, 1), *(S.disc("BUTTON", m, (0, -.027, z), .012, .01, "y", 10) for m, z in (("green", .045), ("black", .012), ("red", -.03))), S.tube("REMOTE CABLE", "black", [(0, 0, .08), (.02, .03, .25), (.10, .05, .10), (.16, .06, .45)], .006, 6, spline=4)], (xs_[0] + .35, -yp - r - .20, 1.05))
+        if s["jetty"] != "none":
+            b.person("OPERATOR", (xs_[0] + .3, -yp - r - .75, 0), 90, outfit="OFFICE", look=1)
     x1 = xs_[-1] + 1.6 if s["jetty"] != "none" else 0
     jl = max(boat.length * .5 + 1.0, abs(xs_[0]) + 1.5)
     if s["jetty"] in ("both", "one"):
@@ -118,13 +149,17 @@ def floating_lift(b, boat, s):
     wet = b.water
     L = boat.length * .74
     half = boat.wide / 2 + .32
-    d = max(.42, (boat.weight * .72 / L / 1.0) ** .5)                    # two tanks, half of each under her weight
+    cap = math.ceil(boat.weight * 1.2 * 2) / 2                           # t it is sold for
+    free = .16                                                          # the tanks' tops over the water when she is up
+    d = .46
+    while _bears(L, d * 1.15, d, d - free) < cap + _own(L, d * 1.15, d, half):      # they carry what it is sold for and the lift itself, at that height
+        d += .01
     wt = d * 1.15
     air = .28                                                           # her keel over the water when up
     ox = -float(boat.cx)
     at = np.array([ox, 0.0, wet + air - boat.bottom])
     y = half + wt / 2
-    zt = wet + .16                                                      # the tanks' top when up
+    zt = wet + free                                                     # the tanks' top when up
     n = 1 if S.light() else 5
     for q in (1, -1):
         out = [S.rbox("AIR TANK", "grey", (L, wt, d), (0, q * y, zt - d / 2), d * .28, 3), S.on("TANK DECK", "alu", -L / 2 + .1, L / 2 - .1, q * y - wt * .40, q * y + wt * .40, zt + .02, zt + .05)]
@@ -155,7 +190,28 @@ def floating_lift(b, boat, s):
     if s["jetty"] != "none":
         jetty(b, xe + .15, xe + 2.0, -y - wt / 2 - 1.8, y + wt / 2 + 1.0, wet, "y")
         jetty(b, -L / 2, xe + .15, -y - wt / 2 - 1.8, -y - wt / 2 - .35, wet)
-    b.facts.update(capacity=math.ceil(boat.weight * 1.2 * 2) / 2, tanks=2, tank=(L, wt, d), depth=boat.draught + .3 + d + .2)
+    if not S.light():
+        b.small("tank ends", lambda: [o for q in (1, -1) for x in (1, -1) for o in (S.disc("TANK FLANGE", "galvanised", (x * L / 2, q * y, -d * .45), d * .16, .03, "x", 20), *S.hexes("FLANGE BOLT", [(x * (L / 2 + .015), q * y + d * .125 * math.cos(a), -d * .45 + d * .125 * math.sin(a)) for a in np.arange(6) * math.pi / 3], (x, 0, 0), .010, .012, "galvanised"))], (0, 0, zt), node="lift")
+        for q in (1, -1):
+            for x in np.arange(-L / 2 + .5, L / 2 - .3, .9):
+                b.small("deck strip", lambda: S.box("GRIP STRIP", "black", (.05, wt * .74, .004), (0, 0, 0)), (x, q * y, zt + .052), node="lift")
+            for x in xs_:
+                b.small("beam plate", lambda: [S.box("BEAM PLATE", "galvanised", (.22, .20, .012), (0, 0, 0)), *S.hexes("PLATE BOLT", [(a, e, .006) for a in (-.08, .08) for e in (-.07, .07)], r=.011, h=.013, mat="galvanised")], (x, q * (half + .06), zt + .056), node="lift")
+        b.small("lift sign", lambda: D.sign([f"MAX {cap:g} t"], .5, .2, "white"), (xe + .03, 0, zt + .20), 180, "lift")
+        if s["jetty"] != "none":
+            b.person("OPERATOR", (xe + 1.3, -y + .15, 0), 180, outfit="OFFICE", look=2)
+    b.facts.update(capacity=cap, tanks=2, tank=(L, wt, d), own_weight=round(_own(L, wt, d, half), 1), depth=boat.draught + .3 + d + .2)
+
+
+def _bears(L, wt, d, deep):
+    """t of sea water two tanks with rounded edges push away when they lie ``deep`` in it."""
+    e = d * .28
+    return 2 * 1.025 * (L * wt * deep - (4 - math.pi) / 2 * e * e * (L + wt))       # both lower edges are rounded, at the sides and at the ends
+
+
+def _own(L, wt, d, half):
+    """t the lift weighs: tanks of 8 mm plastic with decks and bands, galvanised beams across."""
+    return 2 * (2 * (L * wt + L * d + wt * d) * .008 * .96 + L * wt * .012) + .012 * 3 * 2 * (half + wt) + .02 * L
 
 
 def post_lift(b, boat, s):
@@ -189,6 +245,14 @@ def post_lift(b, boat, s):
     b.rest = Rest(tuple(at), 0.0, "arms")
     b.put(b.piece("cabinet s", lambda: S.cabinet(.42, .22, 1.1, "white")), (-1.2, yp - .65, 0), 90)
     b.notes.append("Lift her over the jetty before you swing her in.")
+    if not S.light():
+        b.small("sleeve rollers", lambda: [o for z in (-.42, .42) for a in range(0, 360, 90) for o in (S.disc("GUIDE ROLLER", "white", (r + .045, 0, z), .035, .07, "y", 14).moved(S.rotation((0, 0, 1), a)), S.box("ROLLER FORK", "galvanised", (.09, .012, .09), (r + .085, .05, z)).moved(S.rotation((0, 0, 1), a)), S.box("ROLLER FORK", "galvanised", (.09, .012, .09), (r + .085, -.05, z)).moved(S.rotation((0, 0, 1), a)))], (0, yp, zc + .1), node="arms")
+        b.small("arm bolts", lambda: [S.join(S.hexes("ARM BOLT", [(q * dx + a, yp + .55 + e, zc + .10) for q in (1, -1) for a in (-.035, .035) for e in (-.05, .05)], r=.012, h=.014, mat="galvanised"), "ARM BOLTS")], node="arms")
+        b.small("swing lever", lambda: [S.rod("SWING LEVER", "white", (0, 0, 0), (.0, -.75, .05), .02, 10), S.rod("LEVER GRIP", "black", (0, -.62, .043), (0, -.78, .052), .026, 10)], (0, yp - r - .06, zc + .35), 25, "arms")
+        b.small("post sign", lambda: D.sign([f"MAX {math.ceil(boat.weight * 1.25 * 2) / 2:g} t"], .34, .16), (0, yp - r - .47, zc + .35), 90, "arms")
+        b.add(S.tube("POWER CABLE", "black", [(-1.05, yp - .65, .9), (-.7, yp - .6, .25), (-.3, yp - r - .3, .12), (-.1, yp - r - .35, zc + .2)], .012, 7, spline=4), node="ground")
+        if s["jetty"] != "none":
+            b.person("OPERATOR", (-1.2, yp - 1.25, 0), 90, outfit="OFFICE", look=3)
     if s["jetty"] != "none":
         jetty(b, -boat.length * .75, boat.length * .75, yp - r - .06 - boat.beam - 1.6, yp - r - .06, wet)
     b.facts.update(capacity=math.ceil(boat.weight * 1.25 * 2) / 2, post=2 * r, depth=boat.draught + .35 + .4)
@@ -234,6 +298,13 @@ def davits(b, boat, s):
         b.move("hooks", "swing", "slide", (1, 0, 0), table=[(v, x) for v, x, _y in tab])
         b.move("hooks", "swing", "slide", (0, 1, 0), table=[(v, y) for v, _x, y in tab])
         b.notes.append("Lift her over the jetty before you swing her in.")
+    if not S.light():
+        for i, x in enumerate(xs_):
+            n = f"davit {i + 1}"
+            b.small("davit bits", lambda: [*S.hexes("CLAMP BOLT", [(0, -r - .055, z) for z in (.12, .30, .46)], (0, -1, 0), .014, .018, "galvanised"), *(S.revolve("BOLT BOSS", "galvanised", [(0, 0), (.03, 0), (.03, .02), (0, .02)], 12).moved(t=(0, -r - .06, z)) for z in (.12, .30, .46)), S.rod("GRIP", "black", (.28, -r - .30, 1.15), (.40, -r - .30, 1.15), .017, 8),
+                                           S.box("LOAD PLATE", "alu", (.09, .003, .06), (0, -r - .004, 1.62)), S.disc("RATCHET", "steel", (.212, -r - .10, 1.15), .075, .012, "x", 18)], (x, yp, 0), node=n)
+        if s["jetty"] != "none":
+            b.person("OPERATOR", (xs_[0] + .35, yp - r - .72, 0), 90, outfit="OFFICE", look=1)
     if s["jetty"] != "none":
         jetty(b, -boat.length * .8, boat.length * .8, yp - .45 - (boat.beam + 1.4 if swing else 1.3), yp + .35, wet)
     b.facts.update(capacity=math.ceil(boat.weight * 1.25 * 2) / 2, depth=boat.draught + .4)

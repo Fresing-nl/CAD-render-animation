@@ -144,6 +144,8 @@ class Model:
     spec: dict = field(default_factory=dict)
     grown: dict = field(default_factory=dict)          # part -> up to which height it is grown over, as it is drawn; the ground: a hand above the water
     berths: list = field(default_factory=list)         # 4 x 4 each: where other boats of her kind stand (racks, side berths)
+    people: list = field(default_factory=list)         # (pose, part, 4 x 4, outfit, look): who works here
+    rides: list = field(default_factory=list)          # (choices of ``core/vehicles``, part, 4 x 4): vehicles that belong to it
     inside: tuple = ()                                 # the parts that stand in the dock's own water (``rest.water``), not the sea's
 
     def values(self, values: dict | None = None) -> dict:

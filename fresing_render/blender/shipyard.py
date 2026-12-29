@@ -15,8 +15,9 @@ from ..core.shipyard import looks
 from . import build
 from .lamps import _N
 
-VERSION = 1                         # of the materials: raise it when they change
+VERSION = 2                         # of the materials: raise it when they change
 WATER, GROWN, TAG = "fr_yard_water", "fr_yard_grown", "fr_yard"
+PAINTED = ("blue", "yellow", "red", "green", "grey", "white", "dock_wall", "dock_side", "orange")
 MURK = (.010, .034, .036)
 
 
@@ -69,8 +70,17 @@ def material(key: str):
         joint = b.m("MULTIPLY", b.m("GREATER_THAN", b.m("MAXIMUM", *far), .4985), flat)
         c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, .23, 6.0, .65), .42, .66), .5), c, (.20, .19, .175))
         c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, 1.7, 6.0, .75), .56, .72), .35), c, (.11, .105, .10))
+        c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, .9, 7.0, .6), .60, .70), .45), c, (.52, .50, .46))      # worn pale where people drive
+        c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, 60.0, 2.0, .6), .58, .72), .30), c, (.13, .125, .12))    # its stones
+        c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, world, .37, 4.0, .55), .63, .68), .55), c, (.085, .070, .055))  # oil and old rust
+        way = b.v("ADD", world, b.v("SCALE", _vec_noise(b, world, .8), scale=1.1))
+        crack = _cracks(b, way, .11)
+        crack = b.m("MULTIPLY", b.m("MULTIPLY", crack, b.step(_noise(b, world, .12, 3.0, .5), .46, .56)), flat)
+        near = b.m("MULTIPLY", b.m("GREATER_THAN", b.m("MAXIMUM", *far), .487), flat)                              # damp and moss along the joints
+        c = _mix(b, b.m("MULTIPLY", b.m("MULTIPLY", near, b.step(_noise(b, world, .8, 5.0, .7), .45, .60)), .7), c, (.10, .105, .06))
+        joint = b.m("MAXIMUM", joint, crack)
         c = _mix(b, joint, c, (.05, .048, .045))
-        bump = b.m("ADD", b.m("MULTIPLY", fine, .35), b.m("MULTIPLY", joint, -2.0))
+        bump = b.m("ADD", b.m("ADD", b.m("MULTIPLY", fine, .35), b.m("MULTIPLY", _noise(b, world, 45.0, 3.0, .7), .5)), b.m("MULTIPLY", joint, -2.0))
     elif pattern == "planks":
         g = _noise(b, b.v("MULTIPLY", own, (1.3, 26.0, 26.0)), 1.0, 7.0, .65)
         c = _mix(b, b.step(g, .35, .68), c, tuple(v * .52 for v in col))
@@ -95,6 +105,18 @@ def material(key: str):
             x, y, zz = b.split(own)
             seam = b.m("GREATER_THAN", b.m("ABSOLUTE", b.m("SUBTRACT", b.m("FRACT", b.m("DIVIDE", x, 2.4)), .5)), .4965)
             bump = b.m("ADD", b.m("MULTIPLY", big, .7), b.m("MULTIPLY", seam, .8))
+    if key in PAINTED:                                                                      # paint knocked off along the edges, down to primer and rust
+        bv = b.new("ShaderNodeBevel", samples=3)
+        b.put(bv.inputs["Radius"], .010)
+        off = b.m("SUBTRACT", 1.0, b.v("DOT_PRODUCT", bv.outputs[0], geo.outputs["Normal"]))
+        e = b.m("MULTIPLY", b.step(off, .015, .09), b.step(_noise(b, own, 7.0, 5.0, .7), .40, .56), clamp=True)
+        c = _mix(b, e, c, (.15, .070, .038))
+        r = _num(b, e, r, .8)
+    if takes and key not in ("glass", "lamp"):                                              # dirt sits in the corners
+        ao = b.new("ShaderNodeAmbientOcclusion", samples=3)
+        b.put(ao.inputs["Distance"], .35)
+        dirty = b.m("MULTIPLY", b.step(b.m("SUBTRACT", 1.0, ao.outputs["AO"]), .30, .85), b.m("ADD", b.m("MULTIPLY", fine, .8), .25), clamp=True)
+        c = _mix(b, b.m("MULTIPLY", dirty, .7), c, (.055, .046, .036))
     # the water: growth below its line, a wet band, dark and murky underneath
     w, grown = b.attr("OBJECT", WATER), b.attr("OBJECT", GROWN)
     rag = b.m("MULTIPLY", b.m("SUBTRACT", _noise(b, world, 1.3, 6.0, .7), .5), .9)
@@ -126,6 +148,20 @@ def material(key: str):
         b.put(nd.inputs["Height"], bump)
         b.put(p.inputs["Normal"], nd.outputs[0])
     return m
+
+
+def _vec_noise(b, vec, scale):
+    nd = b.new("ShaderNodeTexNoise")
+    b.put(nd.inputs["Vector"], vec)
+    b.put(nd.inputs["Scale"], scale)
+    return nd.outputs[1]
+
+
+def _cracks(b, vec, scale):
+    nd = b.new("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    b.put(nd.inputs["Vector"], vec)
+    b.put(nd.inputs["Scale"], scale)
+    return b.m("LESS_THAN", nd.outputs[0], .0011)
 
 
 def _num(b, f, x, y):
@@ -199,6 +235,14 @@ def sheet(name, outlines, z=0.0, mat="water"):
     return mesh(name, [q])
 
 
+def _person(pose, outfit, look, height):
+    """Somebody of the app's people, standing still; one mesh for all who look the same."""
+    from . import props_scale
+    name = f"FR yard person {pose} {outfit} {look} {height}"
+    me = bpy.data.meshes.get(name)
+    return me or props_scale.make_mesh("PERSON", name, {"height": height, "pose": pose, "outfit": outfit, "helmet": True, "gloves": pose in ("KNEELING", "PANEL"), "look": look})
+
+
 class Yard:
     def __init__(self, scene, model, at=(0, 0, 0), sea=True):
         self.model, self.objects, self.nodes = model, [], {}
@@ -218,6 +262,13 @@ class Yard:
         self.water = self._object("FR yard water", sheet("FR yard water", model.sea), self.root) if sea and model.sea else None
         self.basin = self._object("FR yard dock water", sheet("FR yard dock water", [model.sea[1]]), self.root) if model.rest.water else None
         self.boat = self._object("FR yard boat", None, self.root)
+        self.others = []
+        for i, (pose, node, M, outfit, look) in enumerate(model.people):
+            ob = self._object("FR yard person", _person(pose, outfit, look, (1.75, 1.82, 1.70, 1.78)[i % 4]), self.nodes[node])
+            ob.matrix_basis = Matrix(M.tolist())
+            self.others.append(ob)
+        for choices, node, M in model.rides:
+            self._ride(scene, dict(choices), self.nodes[node], M)
         self.pose({})
 
     def _object(self, name, data, parent=None):
@@ -226,6 +277,20 @@ class Yard:
         ob.parent = parent
         self.objects.append(ob)
         return ob
+
+    def _ride(self, scene, choices, node, M):
+        from ..core import vehicles
+        from . import vehicles as V
+        had = set(scene.objects)
+        root = V.add(scene, vehicles.new(choices.pop("kind"), **choices), lights=False)
+        root.parent, root.matrix_parent_inverse = node, Matrix()
+        root.matrix_basis = Matrix(M.tolist())
+        for ob in [o for o in scene.objects if o not in had]:
+            for c in list(ob.users_collection):
+                c.objects.unlink(ob)
+            self.col.objects.link(ob)
+            self.objects.append(ob)
+            self.others.append(ob)
 
     def carry(self, *objs):
         """These objects are the boat."""
@@ -257,6 +322,8 @@ class Yard:
             ob[WATER] = self.z + (level if inside else m.water)
             g = m.grown.get(node, m.water + .12 if node in ("", "body", "ground") else None)
             ob[GROWN] = -1e4 if g is None else self.z + g + float((P.get(node, np.eye(4)) @ [0, 0, 0, 1])[2])
+        for ob in self.others:                                                      # nobody and no vehicle grows weed
+            ob[GROWN] = -1e4
         for ob in self.boat.children_recursive:
             ob[WATER], ob[GROWN] = self.z + level, -1e4
 

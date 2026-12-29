@@ -6,6 +6,8 @@ import math
 import numpy as np
 
 from . import carry as C
+from . import detail
+from . import detail as D
 from . import kit as S
 from .slipways import size
 from .spec import Field, Kind, Rest, rotation
@@ -64,7 +66,7 @@ def ways_end(b, boat, s):
             for x in C.spread(A + .6, E - .6, 1.25):                                # packing up to her bottom
                 C.stack(b, boat, at, x, q * yw, hg + hs + .02, .5, w * .9, N, ("timber", "timber"), cap=.12, least=.14, name="PACKING")
             # the poppets: a frame at each end holds her where she is sharp
-            for x in (E - .4, E + .05 * boat.length, A + .4):
+            for x in () if k > .35 and not s["poppet"] == "timber" else (E - .4, E + .05 * boat.length, A + .4):
                 got = boat.pad(x - at[0], q)
                 if got is None:
                     continue
@@ -72,12 +74,16 @@ def ways_end(b, boat, s):
                 foot = np.array([x, q * yw, hg + hs])
                 b.add([S.bar("POPPET", "softwood", foot + (d, 0, 0), p + (d * .8, 0, -.10), .34, .34) for d in (-.5, 0, .5)], C.pad_post(foot, p, nr, "softwood", .55, .12, False)[:2],
                       S.bar("POPPET TIE", "steel", foot + (-.7, 0, .5), foot + (.7, 0, .5), .4, .05), node=N)
+        if k > .35 and s["poppet"] != "timber":
+            _poppets(b, boat, at, A, E, yw, hg + hs + .02, w, k, N)
         nk = 0
         if s["blocks"] == "on":                                                      # still on her building blocks
             nk = C.keel_blocks(b, boat, at, 0.0, 2.4, .8, 1.1, "blocks")
         for q in (1, -1):                                                           # the triggers hold the sliding ways
             x = A + (E - A) * .62
             b.add(S.box("TRIGGER", "red", (1.0, .25, .5), (x, q * (yw - w * .85), hg + .10), .02), S.rod("TRIGGER RAM", "chrome", (x - .5, q * (yw - w * .85), hg + .1), (x - 1.5, q * (yw - w * .85), .3), .06, 12), node="ground")
+            b.small("trigger gear", lambda: [S.rod("RAM BODY", "yellow", (-1.5, 0, .3), (-.95, 0, hg * .9 - .02), .10, 16), S.box("RAM FOOT", "yellow", (.5, .5, .35), (-1.7, 0, .17), .02), S.disc("TRIGGER PIN", "steel", (0, 0, hg), .10, .5), *(S.box("TRIGGER CHEEK", "yellow", (.7, .04, hg + .1), (0, d * .20, hg / 2)) for d in (1, -1)), *S.hexes("CHEEK BOLT", [(d, -.225, .15) for d in (-.25, .25)], (0, -1, 0), .03, .03),
+                                               S.tube("RAM HOSE", "black", [(-1.4, 0, .42), (-1.6, -.3, .5), (-1.9, -.6, .05), (-3.2, -.9, .03)], .022, 7, spline=4), S.box("LOCK PLATE", "white", (.3, .02, .2), (.2, -.24, hg * .8))], (x, q * (yw - w * .85), 0))
         # heaps of chain slow her down, each on a wire
         nc = 3 + round(3 * k)
         for q in (1, -1):
@@ -87,10 +93,67 @@ def ways_end(b, boat, s):
                 b.rope("drag wire", (x, y, .5), (x0 + boat.length * (.30 - .25 * i / nc), q * boat.beam * .47, zk + boat.draught * 1.02), f"drag {q * (i + 1)}", N, .02)
                 pull = float_ * (.45 + .06 * i)                                     # it starts to drag when its wire is out
                 b.move(f"drag {q * (i + 1)}", "launch", "slide", tuple(-F[:3, 0]), table=((0, 0), (pull, 0), (float_ + boat.length * .35, max(0.0, min(-dry - 4 + x, float_ + boat.length * .35 - pull)) * .5)))
+        if not S.light():
+            for x in np.arange(-5, dry, -10):
+                b.add(D.text(f"{-x:.0f}", .8, (x, yw + w * 1.4 + .8, .005), (0, 0, 1), (0, 1, 0)), node="ground")
+            for q in (1, -1):                                                       # wedges driven all along between the way and the packing
+                for x in np.arange(A + .7, E - .5, 1.25):
+                    b.small("way wedge", lambda: S.K.plate("WAY WEDGE", "oak", [(-.42, 0), (.42, 0), (.42, .02), (-.42, .15)], S.FRONT, -.11, .11), (x + .45, q * (yw + w * .45), hg + hs + .02), 0 if q > 0 else 180, N)
+            D.workplace(b, x0 - boat.length * .40, x0 + boat.length * .44, -boat.beam * .5 - 1.8, 1, high=min(9.0, max(2, zk + (boat.top - boat.bottom) * .4)), every=18)
+            D.workplace(b, x0 - boat.length * .30, x0 + boat.length * .44, boat.beam * .5 + 1.8, -1, high=0, every=26, seed=2)
+    if not S.light():
+        # the bow's platform where she is named, with flags on lines
+        xb, zb_ = 3.2, max(2.4, min(9.0, (boat.top - boat.bottom) * .5))
+        b.small("naming stage", lambda: [*(S.rod("STAGE POST", "galvanised", (x, y, 0), (x, y, zb_ + 1.1), .045, 8) for x in (-1.5, 1.5) for y in (-2.4, 0, 2.4)), S.box("STAGE FLOOR", "softwood", (3.4, 5.2, .08), (0, 0, zb_)), S.box("STAGE CLOTH", "gel_navy", (.02, 5.2, 1.0), (-1.72, 0, zb_ + .52)), S.handrail([(-1.6, -2.5, zb_), (-1.6, 2.5, zb_), (1.6, 2.5, zb_), (1.6, -2.5, zb_)], foot=0), *S.stairs((1.9 + zb_, 3.2, 0), (1.7, 3.2, zb_), .9, "galvanised"),
+                                         *(S.rod("STAGE BRACE", "galvanised", (-1.5, y, .2), (1.5, y, zb_ - .2), .03, 6) for y in (-2.4, 2.4))], (xb, 0, 0))
+        b.person("POINTING", (xb - .9, .6, zb_ + .04), 180, outfit="OFFICE", look=2)
+        b.person("STANDING", (xb - .8, -.8, zb_ + .04), 180, outfit="OFFICE", look=0)
+        b.person("STANDING", (xb - .6, 1.7, zb_ + .04), 180, outfit="OFFICE", look=3)
+        b.person("PANEL", (2.6, yw + 4.4, 0), 180, look=1)
+        b.small("launch desk", D.desk, (2.05, yw + 4.4, 0))
+        D.clutter(b, [("mast", 8, wide / 2 + 10, 180), ("mast", 8, -wide / 2 - 10, 0), ("skip", 9, -wide / 2 - 2, 0), ("timber", 6, wide / 2, 30), ("timber", 8, wide / 2 + .6, 5), ("fire", 1.6, -yw - 5, 180), ("wire", 7, -wide / 2 + 3, 0), ("puddle2", 9, 5, 0), ("weeds2", 3, -wide / 2, 20), ("barrier", 1.0, wide / 2 + 2, 0), ("barrier", 1.0, wide / 2 + 4.4, 0)])
     b.control("launch", "Launched", 0, float_ + boat.length * .35, 0.0, "m", 5.0)
     b.move(N, "launch", axis=tuple(-F[:3, 0]))
     b.rest = Rest(tuple((F @ [*at, 1])[:3]), deg, N)
     b.facts.update(slope=f"1:{s['slope']:g}", ways=2, way=(round(down, 1), round(w, 2)), pressure=round(boat.weight / (2 * w * .92 * (E - A)), 1), chains=2 * nc, blocks=nk, afloat_after=round(float_, 1))
+
+
+def _poppets(b, boat, at, A, E, yw, z0, w, k, node):
+    """Steel cradles at both ends of the ways: she turns on the forward one when her stern lifts, so it stands on a rocker."""
+    f = C.over(boat, at)
+    for x, ll, fore in ((E - 1.2 - 1.6 * k, 2.6 + 2.6 * k, True), (A + 1.0 + k, 1.6 + 1.6 * k, False)):
+        got = [f(x, y) for y in (-yw, 0.0, yw)]
+        if got[1] is None:
+            continue
+        z1 = got[1]
+        half = min(yw + w * .8, boat.beam * .46)
+        # a saddle cut to her: strips of timber on a steel plate that follows her frame there
+        ys = [y for y in np.linspace(-half, half, 17) if f(x, y) is not None]
+        up = [(y, f(x, y) - .20) for y in ys]
+        if len(up) < 5:
+            continue
+        low = min(z for _y, z in up) - .9 - .6 * k
+        low = max(low, z0 + .30)
+        up = [(y, max(z, low + .3)) for y, z in up]
+        o = [(up[0][0], low), (up[-1][0], low), *up[::-1]]
+        for d in np.linspace(-ll / 2, ll / 2, 4):
+            b.add(S.plate("SADDLE WEB", "yellow", o, S.FRONT, x + d - .03, x + d + .03), node=node)
+        for (y0, a0), (y1, a1) in zip(up, up[1:]):
+            m = (y0 + y1) / 2, (a0 + a1) / 2
+            L = math.hypot(y1 - y0, a1 - a0)
+            R = rotation((1, 0, 0), math.degrees(math.atan2(a1 - a0, y1 - y0)))
+            b.add(S.box("SADDLE PLATE", "yellow", (ll + .3, L + .02, .04), (0, 0, .02)).moved(R, (x, *m)), S.box("CRUSH TIMBER", "softwood", (ll + .1, L - .02, .15), (0, 0, .115)).moved(R, (x, *m)), node=node)
+        b.add(S.box("SADDLE BEAM", "yellow", (ll + .3, 2 * half, .30), (x, 0, low + .10), .02), node=node)
+        for q in (1, -1):
+            gap = low - .05 - z0
+            y = q * min(yw, half - .3)
+            if gap < .12:
+                continue
+            if fore:
+                b.add(S.disc("ROCKER", "steel", (x, y, z0 + gap * .62), min(gap * .36, .5), w * .9, n=32), S.K.plate("ROCKER SEAT", "red", [(x - ll * .42, z0), (x + ll * .42, z0), (x + .34, z0 + gap * .62), (x - .34, z0 + gap * .62)], S.SIDE, y - w * .40, y + w * .40), S.box("ROCKER HEAD", "red", (1.1, w * .8, gap * .38), (x, y, low - .05 - gap * .19), .02), node=node)
+            else:
+                b.add([S.bar("POPPET LEG", "yellow", (x + d, y, z0), (x + d * .7, y, low), .34, .34) for d in (-ll * .35, ll * .35)], node=node)
+        b.add([S.rod("POPPET TIE", "steel", (x + d, -yw, z0 + .25), (x + d, yw, z0 + .25), .05, 10) for d in (-ll * .3, ll * .3)], node=node)
 
 
 def chain_heap():
@@ -131,19 +194,24 @@ def ways_side(b, boat, s):
         with b.tilted(Q):
             S.quay_wall(b, 0, -x1, x1, wet, step=9, deep=6, fenders="")
     N = "slides"
+    tip = min(6.5, boat.beam * .42) if s["ways"] == "tilting" else 0.0                # the last metres tip over with her
     dz = lambda y: -y * math.sin(math.radians(deg)) + F[2, 3]                         # the slope's height there                       # noqa: E731
     with b.tilted(F):
-        Lw = top - y0 + 1.0
+        Lw = top + .7
         for x in X:
-            b.add(S.on("GROUND WAY", "old_timber", x - w / 2 * 1.15, x + w / 2 * 1.15, y0 - top, .7, hg * .5, hg), S.on("GREASE", "grease", x - w * .47, x + w * .47, y0 - top + .2, .7, hg, hg + .012),
-                  [S.on("RIBAND", "timber", x + q * w * .62 - .06, x + q * w * .62 + .06, y0 - top, .7, hg * .9, hg + .18) for q in (1, -1)], node="ground")
+            for u, v, nd in ((y0 - top, -tip + .02, "ground"), (-tip, .7 + tip * .55, "tilting ways")) if tip else ((y0 - top, .7, "ground"),):
+                b.add(S.on("GROUND WAY", "old_timber", x - w / 2 * 1.15, x + w / 2 * 1.15, u, v, hg * .5, hg), S.on("GREASE", "grease", x - w * .47, x + w * .47, u + .02, v, hg, hg + .012),
+                      [S.on("RIBAND", "timber", x + q * w * .62 - .06, x + q * w * .62 + .06, u, v, hg * .9, hg + .18) for q in (1, -1)], node=nd)
+            if tip:                                                                 # a steel beam under it, on a pin over the quay's edge
+                b.add([S.bar("TILT BEAM", "yellow", (x + q * w * .34, -tip, hg * .30), (x + q * w * .34, .7 + tip * .55, hg * .30), .16, hg * .4) for q in (1, -1)], S.disc("TILT PIN", "steel", (x, -.55, hg * .16), hg * .22, w * 1.7, "x", 22), node="tilting ways")
+                b.add([S.K.plate("PIN SEAT", "red", [(-1.0, -.45), (-.1, -.45), (-.35, hg * .30), (-.75, hg * .30)], S.FRONT, x + q * w * .75 - .05, x + q * w * .75 + .05) for q in (1, -1)], node="ground")
             b.add(S.on("SLIDING BLOCK", "timber", x - w * .45, x + w * .45, y0 - boat.beam * .40, y0 + boat.beam * .40, hg + .01, hg + hs, .02), node=N)
             for f in (-.27 * boat.beam, 0, .27 * boat.beam) if len(boat.keel) == 1 else [q.y for q in boat.keel]:
                 C.stack(b, boat, at, x, y0 + f, hg + hs, w * .85, .8 + .3 * k, N, ("timber", "timber"), cap=.12, least=.12, name="PACKING")
             b.add(S.box("TRIGGER", "red", (.18, .5, .45), (x + w * .75, y0 + boat.beam * .44, hg), .02), node="ground")
     # stools carry the ways: the slope stands on level ground
     for x in X:
-        for y in np.linspace(y0 - top + .5, -.6, max(3, int(Lw / 3.2))):
+        for y in np.linspace(y0 - top + .5, -.6 - tip, max(3, int(Lw / 3.2))):
             z = dz(y) + hg * .5
             if z > .15:
                 b.add(S.box("WAY STOOL", "precast", (w * 1.7, .6, z), (x, y, z / 2), .02), node="ground")
@@ -157,6 +225,20 @@ def ways_side(b, boat, s):
     b.control("launch", "Launched", 0, go * 1.7, 0.0, "m", 5.0)
     b.move(N, "launch", axis=(0, 1, 0), table=ys)
     b.move(N, "launch", axis=(0, 0, 1), table=zs)
+    if tip:                                                                         # they lie still until her weight is past the pin, then fall with her and swing back
+        g0, t0 = abs(y0), 24.0
+        b.move("tilting ways", "launch", "turn", (-1, 0, 0), tuple((F @ [0, -.55, hg * .16, 1])[:3]), table=[(0, 0), (g0 * .80, 0), (g0 * 1.05, t0 * .55), (g0 + boat.beam * .35, t0), (g0 + boat.beam * .8, t0), (go * 1.7, 0)])
+    if not S.light():
+        yb = y0 - boat.wide / 2
+        D.workplace(b, -boat.length * .42, boat.length * .42, y0 - top - 2.0, 1, high=0, every=16)
+        for x in X[::3]:
+            b.person("POINTING" if int(x) % 2 else "STANDING", (x + 1.6, y0 - top - 1.2, 0), 90, look=int(abs(x)) % 4)
+        D.clutter(b, [("mast", -boat.length / 2 - 12, yb - 8, 0), ("mast", boat.length / 2 + 12, yb - 8, 180), ("skip", -boat.length * .3, y0 - top - 8, 0), ("timber", 6, y0 - top - 5, 5), ("wire", 9, y0 - top - 5, 0), ("fire", -7, y0 - top - 4, -90), ("puddle2", 14, y0 - top - 6, 0), ("puddle2", boat.length / 2 + 6, -5, 40), ("weeds2", -3, y0 - top - 5, 0), ("barrier", boat.length / 2 + 7, -1.2, 90), ("barrier", boat.length / 2 + 9.4, -1.2, 90)])
+        b.small("launch desk", D.desk, (boat.length / 2 + 8, y0 - 3, 0), 180)
+        b.person("PANEL", (boat.length / 2 + 7.45, y0 - 3, 0), 0, look=2)
+        for i, x in enumerate(X):
+            b.add(D.text(str(i + 1), .55, (x, y0 - top - .9, .006), (0, 0, 1), (0, 1, 0), "yellow"), node="ground")
+            b.small("cut plate", lambda: [S.box("HOLD PLATE", "rust", (.05, 1.7, .22), (0, 0, 0)), *S.hexes("HOLD BOLT", [(.03, d, 0) for d in (-.7, -.5, .5, .7)], (1, 0, 0), .025, .02)], (x + w * .75, float((F @ [0, y0 - boat.beam * .42, hg + .1, 1])[1]), float((F @ [0, y0 - boat.beam * .42, hg + .1, 1])[2])), 0, R=rotation((1, 0, 0), -deg))
     b.rest = Rest(tuple((F @ [*at, 1])[:3]), 0.0, N, roll=deg)
     b.notes.append("She drops off the edge, heels over and throws a wave: keep the other side of the water clear.")
     b.facts.update(slope=f"1:{s['slope']:g}", ways=len(X), way=(round(Lw, 1), round(w, 2)), pressure=round(boat.weight / (len(X) * w * .9 * boat.beam * .8), 1), drop=round(z0 - fl, 1), water_wide=round(boat.wide * 4), high_side=round(rise, 1))
@@ -233,6 +315,16 @@ def airbags(b, boat, s):
     b.rope("holding wire", (12 - r, 0, .18 + S.winch_high(r)), eye, "", "boat", .02 + .012 * k)
     b.put(b.piece("compressor", lambda: [S.rbox("COMPRESSOR", "yellow", (2.6, 1.3, 1.2), (0, 0, 1.0), .12, 3), S.box("COMPRESSOR FRAME", "dark", (3.2, 1.1, .12), (.2, 0, .42)), S.rod("DRAWBAR", "dark", (1.6, 0, .42), (2.7, 0, .42), .05, 8),
                                          *(S.tyre(.34, .2)[0].moved(rotation((0, 0, 1), 90), (0, q * .72, .34)) for q in (1, -1)), *(S.box("LOUVRE", "dark", (.7, .02, .5), (-.6, q * .655, 1.1)) for q in (1, -1))]), (6, boat.beam * .5 + 4, 0), 20, "ground")
+    if not S.light():
+        with b.tilted(F):
+            for i, x in enumerate(X[::2]):
+                b.person("STANDING" if i % 2 else "POINTING", (x, -long / 2 - 3.2, 0), 90, look=i % 4)
+            for i, x in enumerate(X):                                                # air hoses run to the bags, their numbers on the ends
+                b.small("bag hose", lambda: [S.tube("BAG HOSE", "red", [(0, long / 2 + D * .85 + .2, h / 2), (.2, long / 2 + D * .85 + .7, .10), (.9, long / 2 + D * .85 + 1.6, .03), (2.5, long / 2 + D * .85 + 2.4, .03)], .022, 6, spline=4)], (x, 0, 0), node=f"bag {i + 1}") if i % 2 == 0 else None
+            b.small("rope coil", lambda: detail.coil(.55, .035, 5), (x0 - boat.length * .3, -long / 2 - 5, 0))
+        detail.clutter(b, [("bottles", 8, -boat.beam * .5 - 4, 0, .0), ("skip", 14, boat.beam * .5 + 6, 20), ("timber", 4, -boat.beam * .5 - 3, 12), ("wire", 14.5, 3.5, 0, .18), ("mast", 20, boat.beam * .5 + 14, 180), ("fire", 10, 4.4, 0, .18), ("weeds2", 5, boat.beam * .5 + 8, 0), ("weeds2", 9, -boat.beam * .5 - 8, 40), ("hose", 7, boat.beam * .5 + 2, 0)])
+        b.person("OPERATOR", (12 + r * 1.9, -1.3 - .4 * k, .18), 90, look=2)
+        b.small("winch desk", detail.desk, (12 + r * 2.4, -2.9, .18), 90)
     b.rest = Rest(tuple((F @ [*at, 1])[:3]), deg, "boat")
     b.facts.update(slope=f"1:{1 / math.tan(a):.0f}", bags=len(X), bag=(D, round(long, 1)), pressed_to=h, load_each=round(boat.weight / len(X)), afloat_after=round(float_, 1))
     if boat.weight > 1000 and boat.length > 90:
@@ -315,6 +407,27 @@ def loadout(b, boat, s):
         for q in (1, -1):
             b.rope("mooring line", (.55, q * (Bb / 2 + 5), .4), (xb + Lb / 2 - 2.5, q * (Bb / 2 - .8), zb + .4), "", B, .035, "rope_soft")
             b.put("bollard", (.55, q * (Bb / 2 + 5), 0), 0, "ground")
+    if not S.light():
+        D.workplace(b, x0 - boat.length * .40, x0 + boat.length * .42, -boat.wide / 2 - 4, 1, high=0, every=20)
+        D.workplace(b, xb - Lb * .3, xb + Lb * .35, Bb * .40, -1, B, zb, high=0, every=34, seed=1)
+        for i, x in enumerate(xs_):
+            b.add(D.text(str(i + 1), hs * .30, (x, lines[0] - tw * .43 - .012, ht + .02 + hs * .25), (0, -1, 0), mat="black"), node=N)
+            for y in (lines[0], lines[-1]):
+                b.small("shoe hose", lambda: [S.tube("SHOE HOSE", "black", [(0, tw * .46, ht + hs * .4), (.4, tw * .62, ht + hs * .2), (1.2, tw * .62, ht + hs * .16), (1.7, tw * .46, ht + hs * .4)], .018, 6, spline=4)], (x, y, 0), node=N)
+        for y in lines:
+            for x in np.arange(3, xe, 6):
+                b.small("track bolts", lambda: [S.box("TRACK LUG", "blue", (.35, .24, .03), (0, q * (tw * .5 + .12), .015)) for q in (1, -1)] + S.hexes("LUG BOLT", [(d, q * (tw * .5 + .15), .03) for d in (-.1, .1) for q in (1, -1)], r=.022, h=.025), (x, y, 0))
+        for x in (xb + Lb / 2 - 7, xb - Lb / 2 + 6):
+            b.put(b.piece("deck winch", lambda: [*S.winch_frame(.26, .7, "green"), *(p.moved(t=(0, 0, S.winch_high(.26))) for p in S.drum(.26, .7, .02, "green"))]), (x, -Bb * .40, zb), 0, B)
+        for x in np.arange(xb - Lb / 2 + 12, xb + Lb / 2, 12):
+            b.add(S.on("DECK SEAM", "dark", x - .03, x + .03, -Bb / 2 + .3, Bb / 2 - .3, zb, zb + .004), node=B)
+        for q in (1, -1):                                                            # pumps on deck keep her level: hoses over the side
+            b.small("ballast pump", lambda: [S.disc("PUMP", "blue", (0, 0, .5), .34, .8, "z", 22), S.disc("PUMP MOTOR", "blue", (0, 0, 1.15), .22, .5, "z", 20), S.box("PUMP SKID", "dark", (1.1, .9, .12), (0, 0, .06)), S.tube("PUMP HOSE", "blue", [(.34, 0, .5), (1.0, 0, .6), (1.4, .4, .12), (2.0, 1.4, .12), (2.0, 2.4, .10), (2.0, 2.9, -.8)], .10, 12, spline=4)], (xb + Lb * .2, q * (Bb / 2 - 2.6), zb), 0 if q > 0 else 180, B)
+        D.gangway(b, (1.6, Bb * .36, .08), (-gap - 2.0, Bb * .36, zb + .08), "ground", 1.0)
+        b.person("PANEL", (E + 2.0, lines[0] - 2.2, 0), 180, N, "OFFSHORE", 1)
+        b.person("POINTING", (1.5, boat.wide * .5 + 3, 0), 180, look=2)
+        b.person("KNEELING", (-gap - .9, lines[0] - 1.4, zb), 45, B, "OFFSHORE", 3)
+        D.clutter(b, [("mast", 10, Bb / 2 + 8, 180), ("mast", 10, -Bb / 2 - 8, 0), ("fire", 2.4, Bb / 2 + 1, 0), ("skip", 9, -Bb / 2 - 3, 90), ("wire", 4, -Bb / 2 + 1.4, 0), ("timber", 6.5, -Bb / 2 + 1.6, 6), ("puddle2", 12, boat.wide / 2 + 4, 0), ("weeds2", 6, Bb / 2 + 3, 0), ("barrier", 1.2, Bb / 2 - 1, 0), ("barrier", 1.2, -Bb / 2 + 5, 0)])
     b.control("barge", "Barge up and down", -1.5, 1.5, 0.0, "m", .001)
     b.control("skid", "Skidded", 0, go, 0.0, "m", .003)
     b.move(B, "barge")
@@ -326,9 +439,9 @@ def loadout(b, boat, s):
 
 
 KINDS = (
-    Kind("ways_end", "Launching ways, lengthwise", "ship", ways_end, (Field("slope", "Slope, 1 in", lo=10, hi=25, step=1, start=16), Field("blocks", "Building blocks", (("off", "Taken away"), ("on", "Still under her")))), 60000, 260,
+    Kind("ways_end", "Launching ways, lengthwise", "ship", ways_end, (Field("slope", "Slope, 1 in", lo=10, hi=25, step=1, start=16), Field("poppet", "Her ends rest on", (("steel", "Steel cradles, one on a rocker"), ("timber", "Timber frames"))), Field("blocks", "Building blocks", (("off", "Taken away"), ("on", "Still under her")))), 90000, 360,
          "She slides stern first down two greased ways; heaps of chain stop her.", lambda boat, s: (boat.length * .80 + 4) / s["slope"], shortest=18, fin=False),
-    Kind("ways_side", "Launching ways, sideways", "ship", ways_side, (Field("slope", "Slope, 1 in", lo=5, hi=14, step=.5, start=8),), 15000, 170, "She slides over the quay's edge on many short ways and drops in.", 1.6, shortest=18, fin=False),
+    Kind("ways_side", "Launching ways, sideways", "ship", ways_side, (Field("slope", "Slope, 1 in", lo=5, hi=14, step=.5, start=8), Field("ways", "At the quay's edge the ways", (("tilting", "Tip over with her"), ("fixed", "End")))), 15000, 170, "She slides over the quay's edge on many short ways and drops in.", 1.6, shortest=18, fin=False),
     Kind("airbags", "Airbags on a beach", "ship", airbags, (Field("slope", "Slope", lo=1, hi=8, step=.25, unit="°", start=3.0), Field("bag", "Bags", (("auto", "By her weight"), *((f"{d:g}", f"{d:g} m") for d in BAGS)))), 25000, 190,
          "Rubber bags roll under her flat bottom; a winch lets her go.", lambda boat, s: boat.length * .8 * math.sin(math.radians(s["slope"])), flat=.12, shortest=18, fin=False),
     Kind("loadout", "Skids onto a barge", "ship", loadout, (Field("pull", "Moved by", (("strands", "Strand jacks on the barge"), ("skids", "Push units on the tracks"))),), 30000, 230, "From the quay over steel tracks onto a barge, which sinks later or sails with her.", 2.2, shortest=18, fin=False),

@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from . import carry as C
+from . import detail as D
 from . import kit as S
 from .cranes import dock_crane
 from .slipways import size
@@ -137,6 +138,32 @@ def dry_dock(b, boat, s):
                 b.put(b.piece("lamp post", S.lamp_post), (x, q * (out - .8), 0), 90 if q < 0 else -90, "ground")
         for q in (1, -1):
             b.put(b.piece("capstan", lambda: S.revolve("CAPSTAN", "green", [(0, 0), (.42, 0), (.42, .12), (.22, .22), (.18, .55), (.30, .78), (.30, .88), (0, .9)], 28, "z")), (xg + 3, q * (yt + 1.8), 0), 0, "ground")
+    if not S.light():
+        hw = boat.wide / 2
+        big = getattr(b, "building", False)
+        D.workplace(b, -boat.length * .42, boat.length * .42, -hw + .2 if half - hw < 3.2 else -hw - 1.2, 1, W, floor, high=min(8.0, hb + (boat.top - boat.bottom) * .45), every=20)
+        D.workplace(b, -boat.length * .30, boat.length * .42, hw - .2 if half - hw < 3.2 else hw + 1.2, -1, W, floor, high=0, every=30, seed=3)
+        for q in (1, -1):
+            m = max(2, round((xh - xg) / 40))
+            for i in range(m):
+                x = xg + (i + .5) * (xh - xg) / m
+                b.put(b.piece("lifebuoy", D.lifebuoy), (x, q * (yt + 1.1), 0), -90 * q, "ground")
+                b.small("dock power", D.outlet, (x + 5, q * (yt + 1.5), 0), -90 * q, "ground")
+            D.run_tray(b, (xg + 2, q * (yt + .95), 0), (xh - 1, q * (yt + .95), 0), w=.25)
+            for i in range(1, int(-floor)):                                          # how deep the water stands
+                b.add(D.text(f"{i}", .42, (xg + 1.6, q * (half - .012), floor + i), (0, -q, 0), mat="black"), node=W)
+            for x in np.arange(xg + 9, xh - 6, 18):                                   # hoses hang down the wall to where they work
+                b.small(f"wall hoses {yt - half:.1f}", lambda: [S.tube("WALL HOSE", m_, [(d, 1.2, .16), (d, -.1, .22), (d + .02, -(yt - half) * .4 - .12, -.8), (d - .1, -(yt - half) - .15, floor * .6), (d + .2, -(yt - half) - .35, floor + .04), (d + 1.6, -(yt - half) - .9 - d, floor + .04)], .024, 6, spline=3) for d, m_ in ((0, "black"), (.14, "red"), (.27, "blue"))], (x, q * yt, 0), 0 if q > 0 else 180, "ground")
+            for x in np.arange(xg + 4, xh - 2, 9):
+                b.small("wall ring", lambda: [S.tube("WALL RING", "rust", [(.15 * math.cos(a), -.06, .15 * math.sin(a)) for a in np.arange(12) * math.pi / 6], .02, 6, closed=True)], (x, q * half, floor * .3), 0 if q > 0 else 180, W)
+        for x in np.arange(xg + 7, xh - 4, 11):                                       # wet: pools stay on the floor
+            b.small("puddle2", lambda: D.puddle(1.7, 5), (x, hw * (.5 if int(x) % 2 else -.55), floor), int(x) * 37 % 180, W)
+        D.clutter(b, [("fire", xh + 2.4, yt - 1, 180), ("mast", xh + 9, -yt - 6, 90), ("mast", xh + 9, yt + 6, -90), ("skip", xh + 4, 0, 90), ("wire", xh + 3, -4, 0), ("weeds2", xg + 6, yt + 2.6, 0), ("puddle2", xh + 7, 5, 0), ("barrier", xh + 1.6, yt * .5, 0), ("barrier", xh + 1.6, yt * .5 + 2.4, 0)])
+        b.person("POINTING", (xh + 1.7, 1.5, 0), 180, look=0)
+        b.person("WALKING", (0, -yt - 1.5, 0), 0, look=2)
+        b.person("OPERATOR", (mid + .4, 1.0, zc + .02), 0, "gate", "OFFSHORE", 1) if s["gate"] == "floating" else None
+        if not big:
+            b.small("dock sign", lambda: D.sign([f"DOCK 1   {xh - xg:.0f} X {2 * half:.0f} M", "HELMETS   GLASSES   BOOTS"], 5.0, 1.4, "blue", "white", 2.8, .5), (xh + 1.4, -yt * .6, 0), 180)
     b.dry.append([(xg - .36, -yt), (xh + .01, -yt), (xh + .01, yt), (xg - .36, yt)])
     b.rest = Rest(tuple(at), 0.0, "", "water")
     b.grown[W] = b.grown["gate"] = b.grown["gate leaf 1"] = b.grown["gate leaf 2"] = wet + .12
@@ -147,5 +174,5 @@ def dry_dock(b, boat, s):
 KINDS = (
     Kind("dry_dock", "Dry dock", "ship", dry_dock,
          (Field("gate", "Gate", (("floating", "Floating"), ("flap", "Hinged at its foot"), ("leaves", "Two leaves"))), Field("walls", "Walls", (("steps", "With steps"), ("plain", "Straight"))),
-          Field("crane", "Cranes", (("both", "On both sides"), ("one", "One"), ("none", "None")))), 60000, 300, "She floats in, the gate shuts, the water is pumped out.", 2.0, shortest=18, fin=False),
+          Field("crane", "Cranes", (("both", "On both sides"), ("one", "One"), ("none", "None")))), 70000, 350, "She floats in, the gate shuts, the water is pumped out.", 2.0, shortest=18, fin=False),
 )

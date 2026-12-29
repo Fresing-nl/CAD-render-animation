@@ -27,7 +27,7 @@ def boat_of(name, hulls, kept):
         f = os.path.join(hulls or "", f"lib_{name}.npz")
         if hulls and os.path.isfile(f):
             d = np.load(f)
-            kept[name] = Y.Boat(d["V"], d["T"], 0.0, wide=LIST.WIDE.get(name))
+            kept[name] = Y.Boat(d["V"], d["T"], None, float(d["own"])) if "own" in d else Y.Boat(d["V"], d["T"], 0.0, wide=LIST.WIDE.get(name))      # own = a ship without cargo: she floats high
         else:
             kept[name] = Y.Boat(*samples.hull(name))
     return kept[name]
@@ -59,7 +59,8 @@ class Stage:
         r.engine, c.samples, c.use_denoising, c.transparent_max_bounces = "CYCLES", samples, True, 24
         r.resolution_x, r.resolution_y, r.resolution_percentage = width, round(width * .625), 100
         r.image_settings.file_format, r.image_settings.quality = "JPEG", 88
-        sc.view_settings.view_transform, sc.view_settings.exposure = "AgX", .5
+        sc.view_settings.view_transform, sc.view_settings.exposure = "AgX", .35
+        sc.view_settings.look = "AgX - Medium High Contrast"
 
     def _ob(self, name, data):
         ob = self.bpy.data.objects.new(name, data)

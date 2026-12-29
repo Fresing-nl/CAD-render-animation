@@ -25,6 +25,7 @@ class Bench:
         self.water, self.ground, self.rest = water, ground, Rest()
         self.notes, self.facts, self.own = [], {}, {}
         self.grown, self.inside, self.berths, self.wet = {}, [], [], True
+        self.people, self.rides = [], []                            # who works here; vehicles that belong to it
         self.dry = []                                               # outlines the sea leaves out
         self.frame = np.eye(4)
 
@@ -56,6 +57,19 @@ class Bench:
 
     def put(self, key, at=(0, 0, 0), turn=0.0, node="body", R=None, flip=False, stretch=(1, 1, 1)):
         self.places.append((key, node, self.frame @ place(at, turn, R, flip, stretch)))
+
+    def small(self, key, make, at=(0, 0, 0), turn=0.0, node="ground", R=None, flip=False, stretch=(1, 1, 1)):
+        """A thing one only sees close by: its shape once, put down many times; the light level leaves it out."""
+        if not light():
+            self.put(self.piece(key, make), at, turn, node, R, flip, stretch)
+
+    def person(self, pose, at, turn=0.0, node="ground", outfit="WORKSHOP", look=0):
+        """Somebody at work: ``pose`` = STANDING, WALKING, POINTING, PANEL (hands on a panel), KNEELING, OPERATOR; ``turn`` = where they look, 0 = +x."""
+        self.people.append((pose, node, self.frame @ place(at, turn + 90), outfit, look))
+
+    def ride(self, choices, at, turn=0.0, node="ground"):
+        """A vehicle of the app (``core/vehicles``) that belongs to it: its choices, where its x = 0 stands."""
+        self.rides.append((dict(choices), node, self.frame @ place(at, turn)))
 
     def control(self, *a, **k):
         c = Control(*(float(q) if isinstance(q, (int, float)) else q for q in a), **k)
@@ -118,7 +132,7 @@ def beam(name, mat, a, b, h, w, web=None, flange=None, up=(0, 0, 1), ribs=0.0):
 
 def rod(name, mat, a, b, r, n=14):
     """A round bar or pipe between two points."""
-    return tube(name, mat, [a, (np.asarray(a, float) + b) / 2, b], r, n)
+    return tube(name, mat, [a, b], r, n)
 
 
 def disc(name, mat, at, r, w, axis="y", n=36, rim=0.0):
@@ -157,6 +171,8 @@ def handrail(path, h=1.05, step=1.5, mat="yellow", r=.021, foot=.10, closed=Fals
     P = [np.asarray(p, float) for p in path]
     if closed:
         P.append(P[0])
+    if sum(np.linalg.norm(b - a) for a, b in zip(P, P[1:])) > 90:                    # along a whole dock: posts further apart
+        step = max(step, 3.2)
     out, up = [], np.array([0, 0, 1.0])
     for a, b in zip(P, P[1:]):
         L = np.linalg.norm(b - a)
@@ -167,17 +183,30 @@ def handrail(path, h=1.05, step=1.5, mat="yellow", r=.021, foot=.10, closed=Fals
         if foot and not light():
             out.append(bar("KICK STRIP", mat, a + up * foot / 2, b + up * foot / 2, .006, foot))
         n = max(1, round(L / step))
-        out += [rod("RAIL POST", mat, a + (b - a) * k / n, a + (b - a) * k / n + up * h, r, 8) for k in range(n + 1)]
+        out += [rod("RAIL POST", mat, a + (b - a) * k / n, a + (b - a) * k / n + up * h, r, 6) for k in range(n + 1)]
     return join(out, "RAILING") if out else []
 
 
-def ladder(foot, top, w=.42, mat="yellow", face=(1, 0), step=.29):
-    """A ladder from ``foot`` up to ``top``; ``face`` = the way one looks when climbing."""
+def ladder(foot, top, w=.42, mat="yellow", face=(1, 0), step=.29, cage=None):
+    """A ladder from ``foot`` up to ``top``; ``face`` = the way one looks when climbing. A long one has a cage round one's back."""
     a, b = np.asarray(foot, float), np.asarray(top, float)
     s = np.array([-face[1], face[0], 0]) * w / 2
     out = [bar("LADDER SIDE", mat, a + q, b + q, .05, .012) for q in (s, -s)]
     n = max(2, int(np.linalg.norm(b - a) / step))
-    out += [rod("RUNG", mat, a + (b - a) * (k + .5) / n + s, a + (b - a) * (k + .5) / n - s, .011, 6) for k in range(n)]
+    out += [rod("RUNG", mat, a + (b - a) * (k + .5) / n + s, a + (b - a) * (k + .5) / n - s, .011, 4 if n > 24 else 6) for k in range(n)]
+    L = np.linalg.norm(b - a)
+    if not light():
+        f = np.array([face[0], face[1], 0.0]) / math.hypot(*face[:2])
+        d = (b - a) / L
+        for t in np.arange(.6, L - .3, 2.4):                                        # brackets to the wall
+            out += [bar("LADDER BRACKET", mat, a + d * t + q, a + d * t + q + f * .15, .05, .010) for q in (s, -s)]
+        if cage or cage is None and L > 3.4:
+            hoop = lambda t, v: a + d * t + s * (math.cos(v) * .36 / (w / 2)) - f * (.05 + .62 * math.sin(v))      # noqa: E731
+            V = np.linspace(0, math.pi, 7)
+            T = np.linspace(2.3, L - .05, max(2, round((L - 2.3) / 1.6) + 1))
+            for t in T:
+                out.append(K.bar("CAGE HOOP", mat, [a + d * t + s, *(hoop(t, v) for v in V), a + d * t - s], [(-.004, -.025), (.004, -.025), (.004, .025), (-.004, .025)], up=np.array([s, *(hoop(t, v) - a - d * t for v in V), -s]), angle=40))
+            out += [bar("CAGE STRAP", mat, hoop(T[0], v), hoop(T[-1], v), .035, .006, up=tuple(hoop(T[0], v) - a - d * T[0] + f * .2)) for v in V[1:-1:2]]
     return join(out, "LADDER")
 
 
@@ -204,7 +233,8 @@ def stairs(foot, top, w=.8, mat="grey", rail="yellow"):
 
 # ------------------------------------------------------------------------------------------------ rails to run on
 def crane_rail(a, b, h=.12, pad=.35, chair=.75):
-    """A crane rail with its worn bright top on a foot plate, from a to b (its underside on the line)."""
+    """A crane rail with its worn bright top, from a to b (its underside on the line): sole plates with bolted clips, fish plates over its ends (each
+    length brings half of them, so that two lengths make a whole joint)."""
     k = h / .12
     foot = [(0, -.065 * k), (.022 * k, -.065 * k), (.034 * k, -.018 * k), (.075 * k, -.018 * k), (.088 * k, -.036 * k), (.114 * k, -.036 * k), (.114 * k, .036 * k), (.088 * k, .036 * k),
             (.075 * k, .018 * k), (.034 * k, .018 * k), (.022 * k, .065 * k), (0, .065 * k)]
@@ -217,8 +247,23 @@ def crane_rail(a, b, h=.12, pad=.35, chair=.75):
         L, w = np.linalg.norm(B - A), np.cross(up, d)
         R = np.stack([d, w, up], 1)
         n = max(1, int(L / chair))
-        one = join([box("CHAIR", "rail_steel", (.16, pad, .012), (0, 0, .004)), *(box("CLIP", "rail_steel", (.07, .05, .03), (0, s * .085 * k, .03)) for s in (1, -1))])
-        out.append(join([one.moved(R, A + d * (q + .5) * L / n) for q in range(n)], "RAIL CHAIRS"))
+        q = [box("CHAIR", "rail_steel", (.18, pad, .016), (0, 0, .0)), box("GROUT", "precast", (.26, pad + .10, .012), (0, 0, -.009))]
+        for e in (1, -1):
+            y = e * .092 * k
+            q += [plate("RAIL CLIP", "rail_steel", [(y - e * .050, .034 * k), (y + e * .030, .034 * k), (y + e * .030, .006), (y - e * .022, .006), (y - e * .022, .024 * k), (y - e * .050, .024 * k)][::e], FRONT, -.035, .035)]
+            q += [disc("CLIP WASHER", "rail_steel", (0, y + e * .006, .034 * k + .003), .020, .006, "z", 12), *hexes("CLIP BOLT", [(0, y + e * .006, .034 * k + .006)], r=.015, h=.014, mat="rail_steel"),
+                  rod("CLIP STUD", "rail_steel", (0, y + e * .006, .034 * k), (0, y + e * .006, .034 * k + .034), .009, 8)]
+            if pad > .3:
+                q += hexes("SOLE BOLT", [(s * .055, e * (pad / 2 - .035), .008) for s in (1, -1)], r=.014, h=.016, mat="rail_steel")
+        for m in dict.fromkeys(p.mat for p in q):
+            one = join([p for p in q if p.mat == m], "RAIL CHAIR")
+            out.append(join([one.moved(R, A + d * (g + .5) * L / n) for g in range(n)], "RAIL CHAIRS"))
+        web, f = .013 * k, []
+        for e in (1, -1):                                                           # fish plates, half here and half on the next length
+            f += [bar("FISH PLATE", "rail_steel", (x0, e * web, .050 * k), (x1, e * web, .050 * k), .016, .052 * k) for x0, x1 in ((0, .30), (L - .30, L))]
+            f += [disc("FISH BOLT", "rail_steel", (x, e * (web + .013), .050 * k), .013, .016, "y", 6) for x in (.07, .20, L - .20, L - .07)]
+        out.append(join(f, "FISH PLATES").moved(R, A))
+        out.append(box("RAIL GAP", "dark", (.008, .066 * k, .034 * k), (0, 0, .106 * k)).moved(R, A))
     return out
 
 
@@ -237,13 +282,20 @@ def drum(r=.3, w=.8, rope=.012, mat="blue", layers=1):
     n = 1 if light() else min(34, max(6, int(w / (2.2 * rope))))
     p = (w - 2 * e) / n
     prof = [(r * .8, -n * p / 2)]
-    for k in range(n):
+    for k in range(n):                                                              # the last layer is wound over a part of the drum only
         y = (k + .5 - n / 2) * p
-        prof += [(r + p * .12, y - p * .40), (r + p * .5, y), (r + p * .12, y + p * .40)]
+        up = p * .80 if n > 8 and k > n * .42 else 0.0
+        prof += [(r + up + p * .12, y - p * .40), (r + up + p * .5, y), (r + up + p * .12, y + p * .40)]
     prof += [(r * .8, n * p / 2)]
     parts.append(revolve("WOUND ROPE", "rope_wire", prof, 36, angle=50))
     if not light():
         parts += [disc("HOLE", "dark", (math.cos(a) * r * 1.2, s * (w / 2 + e * .5), math.sin(a) * r * 1.2), r * .12, .004, n=12) for a in np.arange(5) * 2 * math.pi / 5 for s in (1, -1)]
+        parts += [box("ROPE CLAMP", "steel", (r * .30, .02, r * .16), (r * 1.18 * math.cos(a), w / 2 + e * .8, r * 1.18 * math.sin(a))) for a in (.7, 1.0)]
+        if r > .22:                                                                 # an open gear ring on one side, black with grease
+            q, m = f * 1.02, 44
+            a = np.arange(m) * 2 * math.pi / m
+            o = [(math.cos(v + d) * (q + g), math.sin(v + d) * (q + g)) for v in a for d, g in ((0, 0), (.022, .045 * q), (.066, .045 * q), (.088, 0))]
+            parts.append(plate("GEAR RING", "grease", o, SIDE, -w / 2 - e * .5 - .05 * f - e, -w / 2 - e * .5))
     return parts
 
 
@@ -263,8 +315,19 @@ def winch_frame(r=.3, w=.8, mat="blue", motor=True):
         out += [revolve("MOTOR", mat, [(0, 0), (mr, 0), (mr, r * 1.5), (mr * .8, r * 1.62), (0, r * 1.62)], 24).moved(t=(-x0, my, z - r * .3))]
         if not light():
             fins = [box("MOTOR FIN", mat, (.005, r * 1.2, mr * .16), (0, r * .7, mr * 1.05)).moved(rotation((0, 1, 0), a)) for a in range(0, 360, 15)]
+            g0, gz = y + r * .5, z - r * .15
+            out += [box("GEARBOX SPLIT", mat, (r * 1.86, r * .92, r * .07), (0, g0, gz + r * .15), .004), *(box("GEARBOX RIB", mat, (.012, r * .92, r * .95), (d * r, g0, gz - r * .4)) for d in (-.55, 0, .55)),
+                    *hexes("SPLIT BOLTS", [(d * r * .84, g0 + q * r * .40, gz + r * .185) for d in (-1, -.35, .35, 1) for q in (1, -1)], r=r * .045, h=r * .05),
+                    disc("OIL GLASS", "glass", (-r * .86, g0, gz - r * .25), r * .09, .02, "x", 16), disc("FILLER", "yellow", (r * .3, g0, gz + r * 1.10), r * .10, r * .12, "z", 12), box("NAME PLATE", "alu", (.006, r * .5, r * .28), (-r * .853, g0, gz + r * .60)),
+                    disc("SHAFT END", "steel", (0, g0 + r * .43, z), r * .16, .06), disc("COUPLING", "red", (-x0, my - r * .05, z - r * .3), r * .27, r * .34, n=20), box("COUPLING GUARD", "yellow", (r * .74, r * .30, .012), (-x0, my - r * .05, z - r * .3 + r * .36), .004),
+                    tube("MOTOR CABLE", "black", [(-x0, my + r * .75, z - r * .3 + mr * 1.2), (-x0 - r * .7, my + r * .95, z - r * .5), (-x0 - r * .9, my + r * .9, .10), (-x0 - r * 1.7, my + r * .7, .02)], .014, 7, spline=4)]
+            yb = -w / 2 - e - .12                                                       # the band brake: its band, lever, spring pot and lifter
+            A = np.linspace(-.5, math.pi + 1.4, 18)
+            out += [K.bar("BRAKE BAND", "dark", [(r * .84 * math.cos(v), yb, z + r * .84 * math.sin(v)) for v in A], [(-.006, -.03), (.006, -.03), (.006, .03), (-.006, .03)], up=np.array([(math.cos(v), 0, math.sin(v)) for v in A]), angle=40),
+                    bar("BRAKE LEVER", "red", (r * .80, yb, z - r * .45), (r * 1.55, yb, z - r * .55), .05, .06), rod("BRAKE LIFTER", "grey", (r * 1.45, yb, .12), (r * 1.45, yb, z - r * .75), r * .16, 14), rod("LIFTER ROD", "chrome", (r * 1.45, yb, z - r * .75), (r * 1.45, yb, z - r * .56), .014, 8),
+                    disc("BRAKE HUB", "steel", (0, yb - .04, z), r * .18, .06, n=16)]
             out += [join(fins, "MOTOR FINS").moved(t=(-x0, my, z - r * .3)), box("JUNCTION BOX", mat, (r * .4, r * .4, r * .25), (-x0, my + r * .6, z - r * .3 + mr * 1.2), .004),
-                    disc("BRAKE", "red", (0, -w / 2 - e - .12, z), r * .8, .05), *hexes("BED BOLTS", [(x, yy, .10) for x in (-r * 1.4, r * 1.4) for yy in np.linspace(-w / 2, w / 2 + r * 2, 4)])]
+                        disc("BRAKE", "red", (0, -w / 2 - e - .12, z), r * .8, .05), *hexes("BED BOLTS", [(x, yy, .10) for x in (-r * 1.4, r * 1.4) for yy in np.linspace(-w / 2, w / 2 + r * 2, 4)])]
     return out
 
 
@@ -275,6 +338,12 @@ def winch_high(r):
 def sheave(r=.2, w=.06, mat="yellow"):
     """A rope wheel, axis along y."""
     g = r * .10
+    if not light() and r > .12:                                                     # its web has holes and a hub, the pin a keeper plate and a grease nipple
+        a = np.arange(5) * 2 * math.pi / 5
+        rim = revolve("SHEAVE", mat, [(r * .74, -w / 2), (r, -w / 2), (r, -w * .35), (r - g, -w * .08), (r - g, w * .08), (r, w * .35), (r, w / 2), (r * .74, w / 2)], 36, closed=True)
+        web = plate("SHEAVE WEB", mat, circle(0, 0, r * .76, 36), SIDE, -w * .12, w * .12, holes=[circle(math.cos(v) * r * .50, math.sin(v) * r * .50, r * .15, 14) for v in a])
+        return [join([rim, web, disc("HUB", mat, (0, 0, 0), r * .27, w * 1.1, n=24)], "SHEAVE"), disc("SHEAVE PIN", "steel", (0, 0, 0), r * .16, w * 1.9, n=16),
+                *(disc("GROOVE GREASE", "grease", (0, 0, 0), r - g * .72, w * .20, n=36),), box("KEEPER PLATE", "steel", (r * .34, .008, r * .10), (0, w * .96, r * .10)), *hexes("KEEPER BOLT", [(d * r * .12, w * .96 + .004, r * .10) for d in (1, -1)], (0, 1, 0), r * .035, .010)]
     return [revolve("SHEAVE", mat, [(0, -w / 2), (r, -w / 2), (r, -w * .35), (r - g, -w * .08), (r - g, w * .08), (r, w * .35), (r, w / 2), (0, w / 2)], 32),
             disc("SHEAVE PIN", "steel", (0, 0, 0), r * .16, w * 1.9, n=16)]
 
@@ -282,10 +351,14 @@ def sheave(r=.2, w=.06, mat="yellow"):
 def tackle(r=.2, n=3, mat="yellow"):
     """A block of ``n`` rope wheels between plates, hanging from / standing on 0; axis along y."""
     w = .055 + r * .12
-    out = [part_ for k in range(n) for part_ in (sheave(r, w * .9, "steel")[0].moved(t=(0, (k - (n - 1) / 2) * w * 1.35, 0)),)]
+    out = [part_ for k in range(n) for part_ in (revolve("SHEAVE", "steel", [(0, -w * .45), (r, -w * .45), (r, -w * .31), (r * .9, -w * .07), (r * .9, w * .07), (r, w * .31), (r, w * .45), (0, w * .45)], 32).moved(t=(0, (k - (n - 1) / 2) * w * 1.35, 0)),)]
     o = rounded([(-r * .62, -r * 1.05), (r * .62, -r * 1.05), (r * .62, r * 1.05), (-r * .62, r * 1.05)], r * .3, 4)
     out += [plate("BLOCK CHEEK", mat, o, SIDE, y - .008, y + .008, .002) for y in (np.arange(n + 1) - n / 2) * w * 1.35]
     out.append(disc("BLOCK PIN", "steel", (0, 0, 0), r * .17, n * w * 1.35 + .07, n=16))
+    if not light():
+        y = n / 2 * w * 1.35 + .008
+        out += [q for s in (1, -1) for q in (disc("PIN COLLAR", mat, (0, s * (y + .006), 0), r * .34, .014, n=20), box("KEEPER PLATE", "steel", (r * .5, .010, r * .13), (0, s * (y + .022), r * .20)), *hexes("BLOCK BOLT", [(d * r * .44, s * y, e * r * .84) for d in (1, -1) for e in (1, -1)] + [(d * r * .18, s * (y + .027), r * .20) for d in (1, -1)], (0, s, 0), r * .055, .012))]
+        out += [rod("SPACER", "steel", (d * r * .44, -y, e * r * .84), (d * r * .44, y, e * r * .84), r * .05, 8) for d in (1, -1) for e in (1, -1)]
     return out
 
 
@@ -300,7 +373,8 @@ def pile(r, z0, z1, mat="old_timber", cap="galvanised"):
 
 
 def bollard(k=1.0, mat="yellow"):
-    return [revolve("BOLLARD", mat, [(0, 0), (.30 * k, 0), (.30 * k, .05 * k), (.17 * k, .09 * k), (.14 * k, .30 * k), (.25 * k, .42 * k), (.25 * k, .50 * k), (.12 * k, .56 * k), (0, .57 * k)], 28, "z")]
+    return [revolve("BOLLARD", mat, [(0, 0), (.30 * k, 0), (.30 * k, .05 * k), (.17 * k, .09 * k), (.14 * k, .30 * k), (.25 * k, .42 * k), (.25 * k, .50 * k), (.12 * k, .56 * k), (0, .57 * k)], 28, "z"),
+            *([] if light() else [revolve("WORN BY ROPES", "rail_top", [(.10 * k, .16 * k), (.1475 * k, .16 * k), (.1435 * k, .30 * k), (.10 * k, .30 * k)], 28, "z", closed=True), *hexes("BOLLARD BOLTS", [(.245 * k * math.cos(a), .245 * k * math.sin(a), .052 * k) for a in np.arange(6) * math.pi / 3], r=.024 * k, h=.022 * k)])]
 
 
 def tyre(r=.52, w=.28):
@@ -315,7 +389,7 @@ def cylinder_fender(r=.4, long=1.8):
 
 
 def lamp_post(h=9.0):
-    return [revolve("LAMP POST", "galvanised", [(0, 0), (.11, 0), (.055, h), (0, h)], 14, "z"), bar("LAMP ARM", "galvanised", (0, 0, h), (-1.1, 0, h + .12), .05, .05),
+    return [box("LAMP BASE", "precast", (.6, .6, .16), (0, 0, .03), .02), *flange_plate("LAMP FOOT", "galvanised", (0, 0, .11), .34, .34, .02), box("LAMP DOOR", "grey", (.012, .10, .32), (-.103, 0, .8)), revolve("LAMP POST", "galvanised", [(0, 0), (.11, 0), (.055, h), (0, h)], 14, "z"), bar("LAMP ARM", "galvanised", (0, 0, h), (-1.1, 0, h + .12), .05, .05),
             box("LAMP HEAD", "grey", (.55, .28, .10), (-1.3, 0, h + .13), .02), box("LAMP GLASS", "lamp", (.45, .22, .01), (-1.3, 0, h + .078))]
 
 
@@ -417,15 +491,36 @@ def capped(name, boat, at, lx, ly, top_boat, z0, mat="softwood", soft=.03):
 
 def block_stack(lx, ly, h, mats=("precast", "old_timber")):
     """A keel block without its cap: concrete foot, timber on top, steel straps. Its foot at 0, ``h`` high."""
-    f = max(.0, h * .62)
-    out = [rbox("BLOCK FOOT", mats[0], (lx, ly, f), (0, 0, f / 2), .03, 1)]
-    n = max(1, round((h - f) / .25))
-    t = (h - f) / n
-    for k in range(n):
-        out.append(rbox("BLOCK TIMBER", mats[1], (lx * (.98 - .01 * (k % 2)), ly * (.98 - .015 * (k % 2)), t - .004), (0, 0, f + t * (k + .5)), .008, 1))
-    if not light():
+    from . import detail as D
+    f = max(.0, h * .56)
+    big = lx > .5 and h > .45 and not light()
+    out = [D.cast("BLOCK FOOT", mats[0], (lx, ly, f), (0, 0, f / 2), int(h * 100 + ly * 10), 4, .08) if mats[0] == "precast" and big else rbox("BLOCK FOOT", mats[0], (lx, ly, f), (0, 0, f / 2), .03, 1)]
+    wood = "oak" if big else mats[1]
+    wedge = .11 if big else 0.0
+    n = max(1, round((h - f - wedge) / .25))
+    t = (h - f - wedge) / n
+    for k in range(n):                                                              # baulks side by side, their joints crossed
+        z = f + wedge + t * (k + .5)
+        if big:
+            m = max(2, round((ly if k % 2 else lx) / .3))
+            out += [box("OAK BAULK", wood, (lx * .97, ly * .96 / m - .008, t - .006) if k % 2 else (lx * .96 / m - .008, ly * .97, t - .006), (0, (i + .5) * ly * .96 / m - ly * .48, z) if k % 2 else ((i + .5) * lx * .96 / m - lx * .48, 0, z)) for i in range(m)]
+        else:
+            out.append(rbox("BLOCK TIMBER", mats[1], (lx * (.98 - .01 * (k % 2)), ly * (.98 - .015 * (k % 2)), t - .004), (0, 0, z), .008, 1))
+    if big:                                                                         # driven wedges in pairs, dogs that hold the baulks, lifting eyes, a number
+        for x in (-lx * .30, 0, lx * .30):
+            for q in (1, -1):
+                o = [(ly * .56, 0), (-ly * .40, 0), (-ly * .40, .018), (ly * .56, .092)]
+                out.append(plate("OAK WEDGE", "oak", o if q > 0 else [(-y, wedge - z) for y, z in o], FRONT, x - lx * .11, x + lx * .11).moved(t=(0, 0, f)))
+        for s in (1, -1):
+            for x in (-lx * .22, lx * .26):
+                y = s * (ly * .485 + .006)
+                z0, z1 = f + wedge + t * .4, h - .04
+                if z1 - z0 > .08:
+                    out += [rod("TIMBER DOG", "rust", (x, y, z0), (x + .05, y, z1), .009, 6)]
+            out += [tube("LIFTING EYE", "rust", [(s * lx * .28 - .05, 0, f * .95), (s * (lx * .5 + .02), -.05, f * .70), (s * (lx * .5 + .05), 0, f * .62), (s * (lx * .5 + .02), .05, f * .70)], .011, 6)]
+            out += [disc("TIE BOLT", "rust", (e * lx * .36, s * (ly * .5 + .006), f * .30), .035, .02, n=6) for e in (1, -1)]
+    elif not light():
         out += [box("STRAP", "rust", (.06, ly + .012, h * .99), (s * lx * .3, 0, h * .495)) for s in (1, -1)]
-        out += [box("LIFTING SLOT", "dark", (lx * .24, ly + .004, .10), (s * lx * .0, 0, .05)) for s in (1,)]
     return out
 
 
@@ -478,10 +573,38 @@ def quay_wall(b, x, y0, y1, water, top=0.0, fenders="tyre", step=6.0, look=180, 
         v = y0 + (k + .5) * L / n
         if key:
             b.put(key, M(-.46 if fenders == "tyre" else -.72, v, max(water + .55, top - 1.1) if fenders == "tyre" else top - 1.6), turn, "ground")
+    if not light():
+        _quay_small(b, x, y0, y1, water, top, turn, M, wall, max(3.0, step))
     b.piece("bollard", bollard)
     for k in range(max(1, round(L / (2 * step)))):
         v = y0 + (k + .5) * L / max(1, round(L / (2 * step)))
         b.put("bollard", M(.55, v + step * .3, top), 0, "ground")
+
+
+def _quay_small(b, x, y0, y1, water, top, turn, M, wall, step):
+    """What hangs and lies along a quay's edge: ladders with their grips, lifebuoys, a kerb, rings, weeds in the joint, chipped coping, ropes."""
+    from . import detail as D
+    L, dice = y1 - y0, np.random.default_rng(int(abs(x) * 7 + abs(y0) * 3))
+    if L < 4 or top - water < .5:
+        return
+    n = max(1, round(L / 1.6))
+    w = L / n
+    for k in range(n):                                                              # the coping is cast in lengths; some have lost a corner
+        i = int(dice.integers(4))
+        b.put(b.piece(f"quay kerb {w:.2f} {i}", lambda i=i: [D.cast("COPING STONE", "precast", (.70, w - .015, .16), (.20, 0, -.045), 11 + i, (3, 9, 14, 6)[i], .09)]), M(0, y0 + (k + .5) * w, top), turn, "ground")
+    down = max(1.0, top - water + 1.6)
+    lad = b.piece(f"quay ladder {down:.2f}", lambda: [ladder((-.16, 0, -down), (-.16, 0, .02), .42, "yellow", (1, 0), cage=False), *(tube("LADDER GRIP", "yellow", [(-.16, q * .21, 0), (-.10, q * .23, .55), (.35, q * .23, .62), (.62, q * .23, .06)], .020, 8, spline=3) for q in (1, -1))])
+    m = max(1, round(L / 28))
+    for k in range(m):
+        v = y0 + (k + .5) * L / m + step * .45
+        if y0 + 1 < v < y1 - 1:
+            b.put(lad, M(0, v, top + .03), turn, "ground")
+            b.put(b.piece("lifebuoy", D.lifebuoy), M(1.15, v + 1.0, top), turn, "ground")
+    for k in range(max(1, int(L / 9))):
+        b.put(b.piece("mooring ring", lambda: [box("RING PLATE", "rust", (.03, .22, .22), (-.18, 0, -.30)), tube("MOORING RING", "rust", [(-.24, .15 * math.cos(a), -.42 + .15 * math.sin(a)) for a in np.arange(14) * math.pi / 7], .017, 7, closed=True)]), M(0, y0 + (k + .3) * L / max(1, int(L / 9)), top), turn, "ground")
+        s = 1 + int(dice.integers(3))
+        b.put(b.piece(f"weeds {s}", lambda s=s: D.weeds(s)), M(.56, y0 + dice.uniform(.03, .97) * L, top), turn + 90, "ground", stretch=(1, 1, dice.uniform(.6, 1.3)))
+    b.put(b.piece("rope coil", lambda: D.coil(.55, .035, 5)), M(1.5, y0 + L * .62, top), 30, "ground")
 
 
 def hose(a, b, down=.3, r=.02, mat="black"):

@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from . import carry as C
+from . import detail as D
 from . import kit as S
 from .spec import Field, Kind, Rest, rotation
 
@@ -78,6 +79,25 @@ def yard_crane(b, boat, s):
     b.move("hook", "hook", on="trolley")
     b.rest = Rest(tuple(at), 0.0, "hook")
     b.put(b.piece("cabinet", lambda: S.cabinet(.7, .4, 1.4)), (-1.9, yp, 0), 90, "ground")
+    if not S.light():
+        cap = math.ceil(w * 1.15)
+        for q in (1, -1):
+            b.small("jib text", lambda: D.text(f"SWL {cap} t", h * .42, (0, 0, 0)), (q * (.11 + .05 * k), (yp + end) / 2 + .3, high + h * .52), 180 if q > 0 else 0, "arm")
+        b.small("festoon", lambda: [S.tube("FESTOON", "black", [(0, i * (reach * .55) / 7 + (reach * .55) / 7 * f, -.30 * 4 * f * (1 - f)) for i in range(7) for f in np.linspace(0, 1, 7)[:6]], .013, 6)] + [S.box("CABLE TROLLEY", "galvanised", (.05, .06, .07), (0, i * (reach * .55) / 7, .02)) for i in range(8)], (.24 + .06 * k, yp + reach * .30, high - .02), 0, "arm")
+        b.small("column bolts", lambda: [S.join(S.hexes("ANCHOR BOLT", [(r * 1.42 * math.cos(a), r * 1.42 * math.sin(a), .05) for a in np.arange(12) * math.pi / 6 + .13], r=.026, h=.035, mat="galvanised"), "ANCHOR BOLTS")], (0, yp, 0))
+        b.small("crane sign", lambda: D.sign([f"MAX {cap} t", "NO ENTRY", "UNDER LOAD"], .8, .6), (-r * 1.1 - .03, yp, 1.75))
+        for x in (Lb * .5, -Lb * .5):
+            b.add([S.box("HAZARD BAND", "black", (.07, .228, .166), (x + d, 0, zs)) for d in np.arange(-.5, .51, .2)], node="hook")
+        b.add(D.text(f"{cap} t", .13, (0, -.112, zs), (0, -1, 0), mat="black"), node="hook")
+        for x in xs_:                                                                # lines with which two hands steer her
+            b.add(S.tube("TAG LINE", "rope_soft", [(x, -sp, zs - .1), (x * 1.05, -sp - .5, zs * .55), (x * 1.1, y0 - .7, 1.15), (x * 1.1 + .1, y0 - .9, .03), (x * 1.1 + .5, y0 - 1.1, .02)], .009, 6, spline=5), node="hook")
+        b.person("OPERATOR", (-2.6, yp + .75, 0), 60, look=1)
+        b.person("POINTING", (xs_[1] * 1.1, y0 - .95, 0), 90, look=2)
+        b.person("STANDING", (xs_[0] * 1.1, y0 - .95, 0), 90, look=0)
+        D.clutter(b, [("fire", 3.4, yp - .5, -90), ("wire", 5.4, yp + .3, 15), ("timber", 7.2, yp, 4), ("weeds", 2.0, yp - 1.6, 20), ("puddle", -4.5, yp + .2, 10), ("oil", .9, yp + .9, 0), ("hose", -5.6, yp - .8, 0)])
+        for i in range(4):
+            b.small("spare sling", lambda: [S.K.bar("SPARE SLING", ("yellow", "blue")[i % 2], [(0, .14 * math.cos(a), .45 * math.sin(a)) for a in np.linspace(0, 6.2, 18)], [(-.004, -.05), (.004, -.05), (.004, .05), (-.004, .05)], up=np.array([(0, math.cos(a), math.sin(a)) for a in np.linspace(0, 6.2, 18)]), angle=40)], (-r - .28 - .10 * i, yp - .15, 1.4))
+        b.small("sling hook", lambda: [S.rod("SLING RAIL", "galvanised", (0, 0, 1.84), (-.95, 0, 1.84), .022, 8)], (-r * .9, yp - .15, 0))
     b.notes.append("Lift her over the quay before you swing her in.")
     if boat.fin:
         b.notes.append("A yacht's mast must be down, or stand beside the jib.")
@@ -107,6 +127,16 @@ def truck(b, w, forks, top, node):
     F += [S.box("CAB GLASS", "glass", (1.36, .012, ch - .2), (cx, q * .60, cz + ch / 2)) for q in (1, -1)] + [S.box("CAB GLASS", "glass", (.012, 1.12, ch - .2), (cx + x, 0, cz + ch / 2)) for x in (-.70, .70)]
     F += [S.disc("BEACON", "amber", (cx, .4, cz + ch + .12), .07, .14, "z", 16), S.ladder((cx, -wd * .46, .35), (cx, -.66, cz), .45, "dark", (0, 1)), S.rod("EXHAUST", "chrome", (lg * .72, wd * .24, 1.9), (lg * .72, wd * .24, 2.75), .055, 12)]
     F += [S.disc("AXLE", "dark", (.55, 0, R), .16, wd * .8, "y", 20), S.disc("REAR AXLE", "dark", (lg - .55, 0, r2), .13, wd * .7, "y", 20)]
+    if not S.light():
+        for q in (1, -1):
+            F += [S.box("HEAD LAMP", "white", (.07, .17, .13), (-.20, q * my, hm * .55 + .3), .015), S.box("LAMP GLASS", "lamp", (.01, .14, .10), (-.24, q * my, hm * .55 + .3), .01), S.box("MIRROR ARM", "black", (.03, .35, .03), (cx - .72, q * .80, cz + ch - .25)), S.rbox("MIRROR", "black", (.03, .17, .30), (cx - .72, q * .99, cz + ch - .35), .012, 1),
+                  S.K.plate("TILT EAR", "dark", [(.05, 1.58), (.24, 1.64), (.24, 1.76), (.05, 1.82)], S.SIDE, q * my - .09, q * my - .07), S.tube("MAST HOSE", "black", [(.13, q * (my - .10), .7), (.16, q * (my - .10), hm * .5), (.13, q * (my - .10), hm - .2)], .018, 8, spline=3), S.tube("MAST HOSE", "black", [(.13, q * (my - .15), .7), (.17, q * (my - .15), hm * .5), (.13, q * (my - .15), hm - .2)], .014, 8, spline=3),
+                  S.box("SIDE STEP", "dark", (.55, .22, .04), (cx, q * wd * .40, .55)), *D.text(f"{max(3, math.ceil(w)):g} t", .26, (lg * .72, q * (wd * .31 + .004), 1.55), (0, q, 0), mat="black"), S.box("AIR FILTER", "black", (.32, .22, .30), (lg * .52, q * wd * .20, 2.0), .06)]
+            F += [S.join([S.rod("MAST CHAIN", "steel", (.05 + d, q * (my - .28), .5), (.05 + d, q * (my - .28), hm - .15), .009, 6) for d in (-.02, .02)], "MAST CHAIN")]
+        for i in range(5):
+            F.append(S.box("HAZARD STRIPE", "black", (.012, .16, .30), (lg + .73 + .15 * k + .004, (i - 2) * wd * .19, .82)).moved())
+        F += [S.box("NUMBER", "white", (.006, .52, .12), (lg + .74 + .15 * k, 0, 1.80)), S.tube("WIPER", "black", [(cx - .71, .1, cz + .3), (cx - .72, -.25, cz + .85)], .008, 5), S.box("DASH", "black", (.22, 1.0, .20), (cx - .55, 0, cz + .55), .03)]
+        F += [S.rod("CAB GRIP", "black", (cx - .62, -.66, cz + .3), (cx - .62, -.66, cz + 1.1), .016, 8), S.box("SPREADER PLATE", "dark", (.06, .10, .18), (.26, 0, .95), .02)]
     b.add(F, node=node)
 
     def wheel(q, w_):
@@ -189,9 +219,9 @@ def boat_forklift(b, boat, s):
             o = [(-.24, zf - .16), (-.24, zf + .85), (-.32, zf + .85), (-.34, zf + .02), (-fl - .3, zf - .02), (-fl - .3, zf - .055), (-fl * .5, zf - .13), (-.34, zf - .16)]
             G += [S.plate("FORK", "steel", o, S.SIDE, q * gap - .09, q * gap + .09, .004), S.rbox("FORK PAD", "carpet", (fl - .25, .24, .05), (-fl / 2 - .32, q * gap, zf + .025), .02, 2)]
         b.add(G, node="forks")
-    D = 2.0 + L * .55 + lg                                                         # how far it drives back before it turns
+    far = 2.0 + L * .55 + lg                                                         # how far it drives back before it turns
     b.control("forks", "Forks", -down, top - zf, 0.0, "m", .4)
-    b.control("drive", "Back from the quay", 0, D, 0.0, "m", 1.5)
+    b.control("drive", "Back from the quay", 0, far, 0.0, "m", 1.5)
     b.control("turn", "Turned to the rack", 0, 90, 0.0, "°", 12)
     b.control("ahead", "Ahead into the rack", 0, L + 3.0, 0.0, "m", .6)
     axle = (xm + .55, 0, 0)
@@ -205,7 +235,7 @@ def boat_forklift(b, boat, s):
     b.motions += own
     b.rest = Rest(tuple(at), 0.0, "forks")
     # the rack: the truck turned stands with its middle line at x = the axle's place after driving back
-    line = axle[0] + D
+    line = axle[0] + far
     wide = round(boat.wide + .75, 1)
     deep = min(L * .72, L - .6)
     dist = 0.0 - (axle[0] - (at[0] + float(boat.cx)))                              # her middle before the axle, along the forks (negative x)
@@ -222,6 +252,23 @@ def boat_forklift(b, boat, s):
         M[:3, :3] = rotation((0, 0, 1), 90)
         M[:3, 3] = (x, y - float(boat.cx), z - .03 - (low2[0] if low2 else boat.bottom))
         b.berths.append(M)
+    if not S.light():
+        x9, y9, H = line - (slot + .5) * wide, yr + deep / 2, first + step * (levels - .45)
+        for i in range(bays):
+            for n in range(levels):
+                nr = f"{'ABCDEFGHIJKL'[i]}{n + 1}"
+                b.add(S.box("BERTH NUMBER", "white", (.44, .012, .26), (x9 + (i + .5) * wide, y9 - .32, first + n * step - .22), .01) if n else [], D.text(nr, .19, (x9 + (i + .5) * wide, y9 - .312, first + n * step - .22), (0, 1, 0), mat="black") if n else D.text(nr, .9, (x9 + (i + .5) * wide, y9 + 1.4, .004), (0, 0, 1), (0, -1, 0)))
+        for i in range(bays + 1):
+            b.small("post guard", lambda: [S.K.plate("POST GUARD", "yellow", [(-.22, 0), (.22, 0), (.22, .22), (.17, .22), (.17, .05), (-.17, .05), (-.17, .22), (-.22, .22)], S.TOP, 0, .55, .01), *(S.box("GUARD STRIPE", "black", (.10, .006, .55), (x, -.003, .275)) for x in (-.13, .09))], (x9 + i * wide, y9 - .03, 0), 180)
+            for n in range(1, levels):
+                b.small("rack bolts", lambda: S.join(S.hexes("RACK BOLT", [(x, .11, z) for x in (-.04, .04) for z in (-.32, -.22, -.12)], (0, 1, 0), .014, .014, "galvanised"), "RACK BOLTS"), (x9 + i * wide, y9 - .15, first + n * step), 0, "body")
+        b.small("rack sign", lambda: D.sign([f"MAX {math.ceil(boat.weight * 1.25)} t", "PER BERTH"], 1.2, .55), (x9 + bays * wide + .13, y9 - .15, 1.9), 90)
+        b.person("POINTING", (xm - 2.0, 3.6, 0), -100, look=1)
+        b.person("STANDING", (x9 + bays * wide + 1.6, y9 + 1.0, 0), 160, outfit="OFFICE", look=2)
+        b.person("KNEELING", (x9 + bays * wide * .5 + .5, y9 + .4, 0), -90, look=3) if bays > 3 else None
+        D.clutter(b, [("power", x9 + bays * wide + 1.4, y9 - 2.2, 0), ("fire", x9 + bays * wide + 1.2, y9 - 3.8, 180), ("hose", x9 + bays * wide + 2.8, y9 - 1.0, 0), ("timber", x9 + bays * wide + 3.8, y9 - 3.6, 85), ("puddle", 4.5, 4.5, 30), ("oil", xm + 3, -.4, 0), ("weeds", 7, 9, 0), ("puddle2", line, y9 + 4.4, 15), ("barrier", 1.0, 6.4, 90), ("barrier", 1.0, 9.0, 90)])
+        for i in range(-1, bays + 1):
+            b.add(S.on("LANE LINE", "white", x9 + i * wide - .06, x9 + i * wide + .06, y9 + .3, y9 + 3.2, .001, .004), node="ground") if i >= 0 else None
     if b.ground:
         x1, y0 = line + (bays - slot) * wide + 14, yr - deep / 2 - 8
         b.add(S.land([(.05, y0), (x1, y0), (x1, 16), (.05, 16)], bottom=wet - 3.6, mat="asphalt"), node="ground")
@@ -251,6 +298,19 @@ def stands(b, boat, s):
     b.rest = Rest(tuple(at), 0.0, "")
     if b.ground:
         S.paved(b, -boat.length * .5 - 25, boat.length * .5 + 25, -boat.wide * .5 - 25, boat.wide * .5 + 25, "concrete")
+    if not S.light():
+        hw = boat.wide / 2
+        L = boat.length
+        if heavy:
+            D.workplace(b, -L * .42, L * .42, -hw - 1.6, 1, high=min(8.0, max(2.0, z + (boat.top - boat.bottom) * .55)), every=12)
+            D.workplace(b, -L * .36, L * .40, hw + 2.0, -1, high=2.0, every=17, seed=2)
+        else:                                                                        # someone at her bottom, a boat ladder, a plank on trestles, tools
+            up = max(1.4, z + (boat.top - boat.bottom) * .86)
+            b.small(f"boat ladder {up:.1f}", lambda: S.ladder((0, 0, 0), (0, .22 * up, up), .42, "alu", (0, 1), cage=False), (-L * .30, -hw - .16 * up - .1, 0))
+            b.person("KNEELING", (L * .06, -hw - .35, 0), 90, look=1)
+            b.person("OPERATOR", (L * .27, hw + .45, 0), -90, look=2)
+            D.clutter(b, [("trestle", L * .16, -hw - 1.5, 90), ("power", -L * .48, -hw - 1.6, 180), ("hose", -.1 * L, -hw - 1.7, 0), ("timber", L * .5 + 1.4, -hw - .2, 80), ("puddle", 0, -hw * .5, 0), ("puddle", L * .3, hw * .6, 40), ("weeds", L * .5 + 2, hw + .6, 0), ("weeds2", -L * .5 - 1.4, .4, 50)])
+            b.small("paint gear", lambda: [S.revolve("PAINT TIN", "white", [(0, 0), (.10, 0), (.10, .22), (.105, .225), (.09, .225), (.09, .18), (0, .18)], 20, "z"), S.disc("PAINT", "red", (0, 0, .185), .09, .01, "z", 20), S.revolve("BUCKET", "black", [(0, 0), (.10, 0), (.14, .26), (.13, .26), (.09, .01), (0, .01)], 20, "z").moved(t=(.34, .10, 0)), S.box("ROLLER TRAY", "black", (.30, .40, .05), (.0, .42, .025), .01), S.rod("ROLLER", "carpet", (-.1, .36, .08), (.1, .36, .08), .03, 12), S.rod("ROLLER ROD", "galvanised", (0, .36, .08), (.2, .9, .03), .008, 6), S.box("DROP CLOTH", "carpet", (1.5, 1.2, .004), (.1, .2, .003))], (L * .06 + .75, -hw - .55, 0))
     b.facts.update(keel_blocks=n, supports=m, keel_height=z)
 
 

@@ -8,6 +8,7 @@ import math
 import numpy as np
 
 from . import carry as C
+from . import detail as D
 from . import kit as S
 from .spec import Field, Kind, Rest
 
@@ -106,6 +107,19 @@ def boat_ramp(b, boat, s):
     b.move("winch", "cradle", "turn", (0, -1, 0), (xw, 0, S.winch_high(r)), math.degrees(1 / r))
     b.rope("winch rope", p, tuple(eye), "", "cradle", .007 + .004 * k)
     b.put(b.piece("cabinet", lambda: S.cabinet(.6, .35, 1.3)), (xw + .3, 1.7 + r * 3, 0), 0, "ground")
+    if not S.light():
+        with b.tilted(F):
+            for x in np.arange(-.6, x0 - boat.length * .2, -3.2):                    # rollers keep the rope off the concrete
+                b.small("rope roller", D.rope_roller, (x, 0, .0), 0) if x > x0 + boat.length * .5 + 1.2 else None
+            for x in X:
+                b.small("cradle bolts", lambda: S.join(S.hexes("CRADLE BOLT", [(d, q * gauge * (1 if railed else .84) + e, hb * .5) for q in (1, -1) for d in (-.03, .03) for e in (-.03, .03)], r=.012, h=.012, mat="galvanised"), "CRADLE BOLTS"), (x, 0, zb), node="cradle")
+            for z in np.arange(-.5, wet - boat.draught * .6, -.5):                   # figures on the wall: how deep it is there
+                x = z / math.tan(a)
+                b.add(D.text(f"{-(z - wet) if z < wet else 0:.1f}", .16, (x / math.cos(a) if abs(x) < down else x, wide / 2 - .16, .35), (0, -1, 0), mat="black"), node="ground") if x > -down + 2 and z < wet + .1 else None
+        b.small("ramp sign", lambda: D.sign(["SLIPWAY", f"MAX {math.ceil(w * 1.25)} t"], 1.0, .55, "blue", "white", 1.9), (.6, -wide / 2 - 1.1, 0), 0)
+        b.person("OPERATOR", (xw + .3, 1.05 + r * 3, 0), 90, look=1)
+        b.person("POINTING", (-1.6, wide / 2 + 1.0, 0), 200, look=3)
+        D.clutter(b, [("fire", 5.6, -3.2, 180), ("power", 6.4, 3.6, 0), ("hose", 1.6, 3.4, 0), ("oil", xw + .2, -.5, 0), ("weeds", 1.3, -wide / 2 - .4, 90), ("weeds2", 6, 5.4, 0), ("puddle", .8, 1.3, 70), ("timber", 7.4, -4.6, 95), ("rope", -2.8, -wide / 2 - 1.6, 0)])
     b.rest = Rest(tuple((F @ [*at, 1])[:3]), deg, "cradle")
     b.grown["ground"] = wet + .1
     b.facts.update(slope=f"1:{1 / math.tan(a):.0f}", travel=round(travel, 1), capacity=math.ceil(w * 1.25), depth=round(deep, 2), pull=round(w * 9.81 * (math.sin(a) + .03) * 1.2))
@@ -124,9 +138,17 @@ def bogies(b, boat, at, x, zr, gauge, half, node, k, mat="yellow", blocks=("old_
         out += [S.bar("CRADLE TIE", mat, (-w * .36, y, zb - zr), (w * .36, y, zb - zr), .14, hb * .7) for y in np.linspace(-half + .1, half - .1, 5)]
         for g in gauge:
             out += [S.box("BOGIE FRAME", mat, (w * 1.35, .05, R * 1.5), (0, g + q * .14, R * 1.05), .03) for q in (1, -1)]
+            if not S.light():
+                out += [S.join(S.hexes("PIN KEEPER", [(q * w * .40 + d * R * .3, g + e * .168, R) for q in (1, -1) for d in (1, -1)], (0, e, 0), .016, .014), "PIN KEEPERS") for e in (1, -1)] + [S.box("RAIL SWEEP", "black", (.03, .16, R * .7), (q * w * .72, g, R * .42)) for q in (1, -1)] + [S.box("SWEEP ARM", mat, (.10, .05, .05), (q * w * .69, g, R * .8)) for q in (1, -1)]
+                out += [S.box("SEAT WELD", mat, (w * .74, .40, .025), (0, g, R * 1.7 + .01), .004)]
             out += [S.disc("AXLE PIN", "steel", (q * w * .40, g, R), R * .22, .40, "y", 14) for q in (1, -1)] + [S.box("BOGIE SEAT", mat, (w * .7, .34, max(.05, zb - zr - hb / 2 - R * 1.7)), (0, g, (zb - zr - hb / 2 + R * 1.7) / 2), .02)]
         return out
     b.put(b.piece(f"cradle {half:.1f} {k:.2f} {mat}", base), (x, 0, zr), 0, node)
+    if not S.light():                                                               # each has its number and what it carries painted on
+        nr = b.count = getattr(b, "count", 0) + 1
+        for q in (1, -1):
+            b.add(S.box("RED END", "red", (w * .72 + .34, .05, hb * 1.02), (x, q * (half + .02), zb), .01), D.text(str(nr), hb * .62, (x, q * (half + .046), zb), (0, q, 0)), node=node)
+            b.small(f"cradle stripe {k:.2f}", lambda: [S.box("HAZARD BAND", "black", (.004, .13, hb * .96), (0, i * .26, 0)) for i in range(3)], (x + w * .36 + .115 + .04 * k, q * (half - .55) - .26, zb), 0, node)
     wh = b.piece(f"bogie wheel {R:.2f}", lambda: S.rail_wheel(R, .13))
     for g in gauge:
         for q in (1, -1):
@@ -249,6 +271,23 @@ def ship_slipway(b, boat, s):
         sh = b.piece("haul block", lambda: [q.moved(S.rotation((1, 0, 0), 90)) for q in S.tackle(.24 + .2 * k, 2)])
         b.put(sh, (float(eye[0]), y, float(eye[2])), 0, "cradle", S.rotation((0, 1, 0), -deg))
     b.move("winch", "cradle", "turn", (0, -1, 0), (xw + .4, 0, S.winch_high(r)), math.degrees(1 / r) * 2)
+    if not S.light():
+        with b.tilted(F):
+            for eye in eyes:
+                for x in np.arange(-3, X[-1] + 2, -6.5):
+                    b.small("rope roller", D.rope_roller, (x, float(eye[1]), 0), 0)
+            for x in np.arange(-6, dry, -10):                                        # metres painted beside the rail
+                b.add(D.text(f"{-x:.0f}", .55, (x, gauge[-1] + .95, .004), (0, 0, 1), (0, 1, 0)), node="ground")
+            for g in gauge:
+                D.gutter(b, (-1.2, g + .75, 0), (max(dry, -40), g + .75, 0), w=.3) if g == gauge[0] and side == 0 else None
+            D.workplace(b, x0 - boat.length * .36, x0 + boat.length * .42, -(half + 1.7), 1, z=0, high=min(8.0, max(2.0, zk + (boat.top - boat.bottom) * .5)), every=13)
+            D.workplace(b, x0 - boat.length * .2, x0 + boat.length * .40, half + 1.7, -1, z=0, high=2.0, every=19, seed=3) if side == 0 else None
+        b.small("winch desk", D.desk, (xw - hd / 2 + 1.0, hw / 2 - 1.3, 0))
+        b.person("PANEL", (xw - hd / 2 + 1.55, hw / 2 - 1.3, 0), 180, look=2)
+        b.person("POINTING", (-1.5, wide / 2 + 2.2, 0), 170, look=0)
+        b.small("house sign", lambda: D.sign([f"SLIP 1   {math.ceil(W * 1.2 / 50) * 50} t", "KEEP OFF THE ROPES"], 3.4, .7, "blue", "white", size=.3), (xw - hd / 2 - .03, -hw * .18, hh - .28))
+        D.run_tray(b, (xw - hd / 2 + .8, -hw / 2 + .35, 0), (xw + hd / 2 - .3, -hw / 2 + .35, 0))
+        D.clutter(b, [("fire", xw - hd / 2 + .5, -hw / 2 - 1.0, 180), ("skip", 3.6, -hw / 2 - 4.5, 80), ("wire", xw - hd / 2 - 1.8, -hw / 2 + .4, 10), ("oil", xw + .3, .7, 0), ("oil", xw - .6, -1.2, 50), ("puddle2", 3.2, 4.4, 20), ("weeds2", 2.0, -wide / 2 - 2, 0), ("weeds", 3.5, hw / 2 + 5, 0), ("mast", 14, -span - 9, 0), ("mast", 14, span + 9, 180), ("barrier", 1.4, wide / 2 - .6, 0), ("barrier", 1.4, wide / 2 + 1.7, 0)])
     for y in (-span - 2, span + 2):
         b.put(b.piece("lamp post", S.lamp_post), (4, y, 0), 0, "ground")
     b.rest = Rest(tuple((F @ [*at, 1])[:3]), deg, "cradle")
