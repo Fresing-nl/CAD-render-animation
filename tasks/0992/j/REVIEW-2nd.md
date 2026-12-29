@@ -1,6 +1,6 @@
 # 0992j · Offshore, cargo, small craft and work ships · 29 Dec 2026
 
-**Photo comparison blocked.** Proxy HTTP 403 on Commons and shipbuilder pages. No real photos opened. All per-type photo sets, ten ranked differences and readiness verdicts remain open. Page checks below use existing branch measurements. GPT-6, exact variant and effort unavailable. Access limited the review.
+The first pass below used the page alone. The [Commons comparisons](#commons) follow it. GPT-6, exact variant and effort unavailable. The limit was access to matching views.
 
 ## 0890e1 · 3fb97871a · tasks/0890_page/e1
 
@@ -54,3 +54,14 @@ Compare [the three sizes per type](https://github.com/Fresing-nl/CAD-render-anim
 |---|---|---|
 | Check leg centres and construction hull depth against drawings | 0890_page/e1/measured.json | Small |
 | Match photos and repeat complete profiles | 0892_page/e and f, 0890_page/e1 | Large |
+
+## Commons
+
+Read each row left to right, then down, largest change first. Far means outline, page means the whole subject, near about 5 m, close a detail. Each linked number opens the photo for that change. These are visible alternatives for the pictured variant. A hidden joint or a size cannot be established from perspective alone. For **ready after these three**, take the first three changes.
+
+### Anchor handler · another round
+
+- **Far** [1](https://commons.wikimedia.org/wiki/File:AHTS_%22Bram_Atlas%22_-offshore_-instashipping_-navship_-Navegantes_%2815680163301%29.jpg) Step the solid bow back above a broad flared lip. [2](https://commons.wikimedia.org/wiki/File:AHTS_%22Bram_Atlas%22_-offshore_-instashipping_-navship_-Navegantes_%2815680163301%29.jpg) Raise a smaller railed platform above the bridge.
+- **Page** [3](https://commons.wikimedia.org/wiki/File:AHTS_%22Bram_Atlas%22_-offshore_-instashipping_-navship_-Navegantes_%2815680163301%29.jpg) Open a second window band under the bridge. [4](https://commons.wikimedia.org/wiki/File:AHTS_%22Bram_Atlas%22_-offshore_-instashipping_-navship_-Navegantes_%2815680163301%29.jpg) Recess the anchors below the colour break. [5](https://commons.wikimedia.org/wiki/File:AHTS_462.jpg) Slope the square stern cheeks down towards the roller. [6](https://commons.wikimedia.org/wiki/File:AHTS_408A.jpg) Fill the open rail below the top tube with deep vertical webs.
+- **Near** [7](https://commons.wikimedia.org/wiki/File:AHTS_462.jpg) Run pipes outside the working rail. [8](https://commons.wikimedia.org/wiki/File:AHTS_408A.jpg) Give the crane a separate grated service landing. [9](https://commons.wikimedia.org/wiki/File:AHTS_462.jpg) Turn the timber strips along the ship between transverse joints.
+- **Close** [10](https://commons.wikimedia.org/wiki/File:AHTS_462.jpg) Paint numbered deck stations beside the working lane.
