@@ -58,3 +58,15 @@ Repeated all four on `main` at `2da20828e`. Each new regression test failed befo
 **Open for the lead.** One branch push with `[full run]`. The GitHub Actions result needs checking. This workspace allows Git over HTTPS only for the selected repositories and has no callable Actions tool. No Windows, GPU or standalone Blender 5.2.3 UI run here. No queue.
 
 GPT-6, default effort, adequate for the four fixes. No subagents.
+
+### 0958 – Truck bodies
+
+Started from main at `59dabad3e` with 0893d at `b3c0b25a9` merged locally. Kept main's task list. All six regression cases failed before the fix.
+
+- **7.** The 150 mm lamp still hung at 0.70 m in the 0.40–1.00 m opening. Its housing, screws, lens and light now move together to the nearest free point, 426 mm in this example including the frame and clearance. Strips move across the roof. Windows and vents count too.
+- **8.** The right post at 1.89 m still went through the 1.80–2.00 m lamp. Its new centre is 1.747 m, leaving 1 mm beyond the bracket. The other five posts stay put. Crowded posts and strips with no room each give a message.
+- **9.** With 16 open doors, middle distance went from 12,952 to 7,784 triangles on the box, 13,650 to 8,968 on the refrigerated body and 13,136 to 7,968 on the furniture body. Crowded walls use simpler hinged doors at middle distance. Close counts stayed 71,508, 79,448 and 73,588 with all 16 detailed leaves. No shared thinning change was needed.
+
+**Checks.** Linux, Blender 5.2.3 Python module. 240 body tests plus 301 clearance and no-room tests passed. Seeds 0–299 each had a door, a roof hatch, inside lamps, a work lamp and a lift. Checked the three triangle limits for body and lift, roof and post clearance and intersections between the moving leaves, lamps and lift. Contacts inside assemblies (such as screws in a frame) are intentional and excluded. Local precheck passed. One branch push requesting a full run. The lead checks before queueing.
+
+GPT-6, default effort (picker details unavailable). Adequate for the three fixes. No subagents.
