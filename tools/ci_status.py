@@ -1356,10 +1356,13 @@ def no_run_note(sha: str, minutes: float) -> str:
     skip = next((w for w in SKIP_WORDS if w in subject), "")
     if skip:
         return f"No run for {sha[:8]}, and none will come: its commit message holds {skip}."
-    word = next((f" {w}" for w in ("[full run]", "[release rehearsal]") if w in subject), "")
+    # an empty commit starts none either (tried 29 Dec 2026, d5116d2e0): paths-ignore skips a push that changes no file
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
     return (f"NO RUN: GitHub has started no run for {sha[:8]} in {minutes:.0f} min; calling again does not help "
-            "(it lost the push, or the push brought only task-list files: those get none). (An older commit's run does not count for this one.) Push an empty commit, then wait for that one:\n"
-            f'  git commit --allow-empty -m "Start the tests again{word}" && git push')
+            "(it lost the push, or the push brought only task-list files: those get none). An older commit's run does "
+            "not count for this one, and an empty commit starts none. Start a full run of the branch's newest commit "
+            "by hand, then wait again:\n"
+            f"  gh api -X POST repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches -f ref={branch}")
 
 
 def wait(args) -> int:

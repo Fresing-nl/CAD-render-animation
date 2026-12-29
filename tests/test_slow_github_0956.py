@@ -193,7 +193,7 @@ def test_a_push_without_a_run_is_said_after_five_minutes(no_run, monkeypatch):
     monkeypatch.setattr(S, "on_github", lambda sha: True)
     code, took, out = no_run()
     assert code == 1 and 300 <= took <= 330
-    assert "no run for dbf2a72a in 5 min" in out and "--allow-empty" in out and "[full run]" in out and "STILL RUNNING" not in out
+    assert "no run for dbf2a72a in 5 min" in out and "/dispatches -f ref=" in out and "--allow-empty" not in out and "STILL RUNNING" not in out
     code, took, out = no_run(wait_min=2)
     assert "STILL RUNNING" in out and "NO RUN" not in out
 
@@ -327,7 +327,7 @@ def test_a_commit_that_asks_for_no_run_is_said_as_that(no_run, monkeypatch):
     monkeypatch.setattr(S, "on_github", lambda sha: True)
     monkeypatch.setattr(S, "_git", lambda *a: "words only [skip ci]\n")
     out = no_run()[2]
-    assert "none will come" in out and "--allow-empty" not in out
+    assert "none will come" in out and "dispatches" not in out
 
 
 def test_every_step_of_a_windows_piece_has_a_limit():

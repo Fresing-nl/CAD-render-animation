@@ -104,7 +104,8 @@ change is fixed and pushed as always.
   60 minutes to get a machine and 26 from its start (`ci_wait_build.py`); a build that failed is said at once.
 - **A checkout that hangs** is stopped after 2 minutes (it takes ~20 s, the longest of 4,000 took 76 s) and tried again, twice.
   The steps stand once in `tests.yml` as YAML anchors (`&checkout_1` …); a new job takes them with `- *checkout_1` ….
-- **A push without a run:** `ci_status.py --wait` says "NO RUN" after 5 minutes (exit 1) and what to push.
+- **A push without a run:** `ci_status.py --wait` says "NO RUN" after 5 minutes (exit 1) and the command that
+  starts a full run of the branch's newest commit by hand. An empty commit starts none (`paths-ignore`, tried).
 - **By name:** the train and `merge_train.py --red <run>` call these "GitHub, not the task"; the train runs only the failed
   pieces again, up to 3 times, and sends nobody back for them. A test that failed beside them is judged as always. After
   three trains in a row red by GitHub alone no new one starts until a person starts a step by hand. A checkout that fails
