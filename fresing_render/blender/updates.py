@@ -238,6 +238,9 @@ def preflight(context, downloaded: bool = False) -> str:
                     "update when that queue has finished")
     except Exception:  # noqa: BLE001
         pass
+    writing = being_written()
+    if writing:
+        return f"{writing}: wait until it is in its folder, or cancel it (Esc), then press Update now"
     other = lock_holder()
     if other.startswith("you,"):
         return ("This project is also open in another Fresing Render window on this PC: close that window "
@@ -251,6 +254,25 @@ def preflight(context, downloaded: bool = False) -> str:
                 "queued render or the PC check). Close it first, then press Update now")
     if not downloaded and not may_ask():          # task 0944: switched off since the check (the zip is here: no matter)
         return ONLINE_OFF
+    return ""
+
+
+def being_written() -> str:
+    """Files a program beside the app is making; the app itself puts them in their folder once that is done (task 0973):
+    closed before that, they are lost. '' = none."""
+    try:
+        from . import ops_print_model as pm
+        task = pm.STATE["task"]
+        if pm.STATE["running"] or task is not None and not task.done:
+            return "The model for 3D printing is being made"
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from . import ops_parts_own
+        if ops_parts_own.STATE["task"] is not None:
+            return "A STEP file of library parts is being written"
+    except Exception:  # noqa: BLE001
+        pass
     return ""
 
 
@@ -537,7 +559,8 @@ def launch_helper(context, zip_path: str, version: str) -> dict:
     work = update_dir()
     os.makedirs(work, exist_ok=True)
     helper = os.path.join(work, "update_helper.py")
-    shutil.copy2(update_helper.__file__, helper)
+    shutil.copy2(update_helper.__file__, helper + ".new")            # whole or not at all: a stopped update is mended
+    update_helper._replace(helper + ".new", helper)                  # with this copy (task 0973)
     try:                                                  # keep the log short: the last runs only
         if os.path.getsize(log_path()) > 500_000:
             os.replace(log_path(), log_path() + ".old")
@@ -748,6 +771,11 @@ def _close_when_saved():
         _failed("The project could not be saved: save it yourself, then press Update now")
         _redraw()
         return None
+    problem = preflight(bpy.context, downloaded=True)            # something started since the save (task 0973)
+    if problem:
+        _failed(problem)
+        _redraw()
+        return None
     try:
         launch_and_quit(bpy.context)
     except Exception as exc:  # noqa: BLE001
@@ -817,6 +845,56 @@ def _tell_window_again():
             tell_window()
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render: could not tell the update window:", exc)
+    return None
+
+
+def after_stopped_update() -> str:
+    """Task 0973: an update was stopped before it was done (power cut, Task Manager): its note is still there. This
+    version whole -> the note and the safety copy go. Half -> the app closes, ``update_helper.mend`` puts the whole version
+    back and opens the app again. Returns what was found ('' = no note)."""
+    global _status
+    folder = update_dir()
+    note = update_helper.note_path(folder)
+    if not os.path.isfile(note) or update_helper.busy_helper(os.path.join(folder, update_helper.BUSY_FILE)) is not None:
+        return ""
+    data = update_helper.read_note(note)
+    if not data or not update_helper.same_place(str(data.get("ext_dir") or PKG_DIR), PKG_DIR):
+        return ""                                          # without words, or another install's: the next update looks
+    to = data.get("to") or ""
+    found = update_helper.standing(data, PKG_DIR, str(data.get("backup") or ""))
+    print(f"Fresing Render: the update to {to} was stopped; this version: {found}")
+    if found in ("old", "old+") or found == "new" and INSTALLED == to:
+        update_helper.forget(folder, data)
+        if not _status:
+            _status = ({"ok": True, "message": f"Updated to {to}.", "from": data.get("old_version", ""), "to": to,
+                        "changes": _installed_changes(data.get("old_version", ""))} if found == "new" else
+                       {"ok": False, "message": f"The update to {to} was stopped before it was done.", "to": to})
+        _redraw()
+        return found
+    if found == "other":                                   # Install.bat was here since
+        return found
+    if project_dirty():
+        text = "Save your project and close Fresing Render: at the next start it puts the whole version back by itself."
+    elif update_helper.start_mend(folder, os.getpid(), INSTALLED, bpy.data.filepath):
+        print("Fresing Render: closing to put the whole version back; it opens again by itself")
+        quit_app(bpy.context, ask=False)
+        return "mending"
+    else:
+        text = "Run Install.bat to put it right: projects and settings stay."
+    _status = {"ok": False, "whole": False, "to": to,
+               "message": f"The update to {to} was stopped half-way and the app's files are not whole. {text}"}
+    _redraw()
+    return found
+
+
+AFTER_STOP_SECONDS = 1.0
+
+
+def _after_stop():
+    try:
+        after_stopped_update()
+    except Exception as exc:  # noqa: BLE001 - never disturb the start of the app
+        print("Fresing Render: could not look after a stopped update:", exc)
     return None
 
 
@@ -1269,6 +1347,8 @@ def register():
     _add_help_entry()
     if not bpy.app.background and not bpy.app.timers.is_registered(_tell_window_again):
         bpy.app.timers.register(_tell_window_again, first_interval=TELL_AGAIN_SECONDS, persistent=True)
+    if not bpy.app.background and not bpy.app.timers.is_registered(_after_stop):
+        bpy.app.timers.register(_after_stop, first_interval=AFTER_STOP_SECONDS, persistent=True)
     if not bpy.app.background and not bpy.app.timers.is_registered(_startup_check):
         bpy.app.timers.register(_startup_check, first_interval=CHECK_DELAY, persistent=True)
 
@@ -1277,6 +1357,8 @@ def unregister():
     bpy.types.TOPBAR_MT_help.remove(_draw_help)
     if bpy.app.timers.is_registered(_startup_check):
         bpy.app.timers.unregister(_startup_check)
+    if bpy.app.timers.is_registered(_after_stop):
+        bpy.app.timers.unregister(_after_stop)
     if bpy.app.timers.is_registered(_tell_window_again):
         bpy.app.timers.unregister(_tell_window_again)
     _dl["stop"] = True

@@ -682,6 +682,21 @@ function Take-OwnOut {
     }
   }
 }
+# Task 0973: an in-app update that was stopped half-way left a note and a safety copy. The update helper (a copy of it lies there
+# too) puts a whole version back first, so this install starts from one. It could not: the copy stays, the install goes on.
+$UpdateDir = Join-Path $Portable "config\fresing_update"
+$StopNote = Join-Path $UpdateDir "backup\not_put_back.json"
+$StopHelper = Join-Path $UpdateDir "update_helper.py"
+$BlenderPython = Join-Path $BlenderDir "$BlenderSeries\python\bin\python.exe"
+if ((Test-Path -LiteralPath $StopNote) -and (Test-Path -LiteralPath $StopHelper) -and (Test-Path -LiteralPath $BlenderPython)) {
+    Step "Putting right what a stopped update left"
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    & $BlenderPython -I -X utf8 $StopHelper --here $UpdateDir (Join-Path $ExtRoot "user_default\fresing_render") (Join-Path $Portable "scripts\startup\bl_app_templates_user\fresing_render") 2>&1 | Out-Null
+    $mended = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    if ($mended -eq 3) { throw "Fresing Render is installing an update right now. Wait until it is done, then run the installer again." }
+    if ($mended -eq 0) { Write-Host "   A whole version stands again" } else { Write-Host "   That did not work; its safety copy stays in $UpdateDir\backup. The install goes on" -ForegroundColor Yellow }
+}
 Put-OwnBack
 
 # Before 0.2.16 an install with -UpdateUrl used a Blender extension repository called "fresing".
