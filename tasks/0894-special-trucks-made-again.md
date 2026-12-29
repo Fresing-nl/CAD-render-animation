@@ -136,18 +136,20 @@ The files and how they hang together: `tasks/layout/0894h.md`.
 - Independent tester (a subagent that did not write the solver; 1,200 points a size, 130 ways of unfolding a size, its own collision check). No pose went through anything, but it found nine
   things. Mended: a crash beside the mixer drum; the turret swung over a side whose legs were in; the folded arm lay in the open hopper lid; rail, rear jacks and mirrors were unknown to the solver; the
   pipe and the tied hose were not in the check; sentences like "37.4 m long, it is 37.4 m"; places close to the turret were refused. Its runs were repeated on the mended state: numbers below.
+- `tests/test_truck_pump.py` 71 and `tests/test_truck_pump_drawn.py` 24 passed (2.6 and about 5 min here with other work beside), `tests/test_vehicle_pump.py` 4.
 - Drawn parts against each other: 18 size and folding pairs x 5 poses, nothing touches.
 - Found late, in the clip and in the repeated runs, and mended: the feet did not go along when a leg was moved by its number (they stood beside the leg); at 60 m the hose could jump over a thin
-  wall between two steps of the way (it now looks in between wherever something is near). From far off the light model also lacked the beams in the legs. Each has a test now.
+  wall between two steps of the way (it now looks in between wherever something is near). From far off the light model also lacked the beams in the
+  legs and the bend the hose hangs on. Each has a test now.
 - Three rounds beside photos of real ones; the third by a subagent that did not build it.
 
 | Size | Poses held (1,100 random places + 70 awkward ones asked) | Poses that touch anything | Ways of unfolding tried in small steps | Ways that touch |
 |---|---|---|---|---|
-| 24 m | 557 + 106 | 0 | @@24 | 0 |
-| 28 m | 607 + 104 | 0 | @@28 | 0 |
-| 36 m | 625 + 87 | 0 | @@36 | 0 |
+| 24 m | 557 + 106 | 0 | 40 | 0 |
+| 28 m | 607 + 104 | 0 | 40 | 0 |
+| 36 m | 625 + 87 | 0 | 40 | 0 |
 | 42 m | 608 + 23 | 0 | 70 | 0 |
-| 52 m | 615 + 21 | 0 | @@52 | 0 |
+| 52 m | 615 + 21 | 0 | 40 | 0 |
 | 60 m | 628 + 15 | 0 | 69 | 0 |
 
 The other places are refused with a sentence (out of reach, behind a wall, over a side whose legs are in).
