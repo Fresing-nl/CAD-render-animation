@@ -111,7 +111,7 @@ that file hung for over 4 minutes (two merge bases), so `main`'s file was taken 
 
 # 0893d – The closed bodies in more detail
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0893a is on `main` · **Started by:** owner, 28 Dec 2026, on 0893a's page: "I want all the options and want them to be made more detailed."
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for his OK on the pictures · **Started by:** owner, 28 Dec 2026, on 0893a's page: "I want all the options and want them to be made more detailed."
 **Area:** `bodies/_closed.py`, `box.py`, `reefer.py`, `furniture.py`, the shapes of `body_places.py`'s things. **Not:** what can be set and its rules (0893a's, all of it stays), new kinds (0893b, c)
 
 The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-WAY.md` when it is there: real ones first, a camera fitted to photos, ours beside it, ten largest differences, three rounds, the last by a subagent that did not build it.
@@ -129,3 +129,41 @@ The way of 0883b, points 1 and 6 (`tasks/0883/CAB-WAY.md`) and `tasks/0894/BODY-
 The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): merge it in when it is on `main`.
 
 - **`test_trucks_saved_before_look_the_same` then fails, on purpose of the mend:** it adds up the points, and corners now have a second one for the shine. The shapes are the same (0910 added up the triangles' corners instead: 168 bodies, no difference). Write the file again **after** merging the kit: `PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_quick.json`. Better: add up `p.V[p.T]`, which no such change moves.
+
+## Report 0893d (29 Dec 2026)
+
+**What changed.** Every one of the twelve things, the three bodies and their inside are drawn again from photos and catalogue sizes (`tasks/0893/REF-detail.md`). Nothing one can set has changed; saved trucks keep every choice.
+- **Things in a wall:** hinges with pins, lock bars with bearings, cams and darker cast keepers, handles that fold, pans, aluminium edges with rubber lips, gas springs, rollers and rail, a shutter with drum and strap, slats, lamp cable, awning arms and cloth, steps that hang clear of the side guard.
+- **Bodies:** wall joints, rivets, posts with cast corners, gutter, cross beams, rubber blocks at the rear, drain, cooling unit with grille and pipes; tail lift with arms, rams, pump and an extruded platform.
+- **Inside:** plywood with grain, lashing rails with holes and slots, kick plate, rings, lamps; the refrigerated body has a flat white roof, a ribbed aluminium floor with a foot strip and drains, an evaporator with fans.
+
+**Triangles** (nothing set; limits 80,000 / 9,000 / 900):
+
+| Body | Close-up before → after | Normal | Traffic |
+| --- | --- | --- | --- |
+| Box | 20,548 → 34,500 | 3,464 → 4,100 | 572 → 572 |
+| Refrigerated | 26,636 → 47,028 | 5,092 → 5,180 | 628 → 628 |
+| Furniture | 24,728 → 48,700 | 4,728 → 5,678 | 608 → 608 |
+| Curtain | 29,944 → 39,332 | 5,248 → 4,588 | 604 → 588 |
+| Beverage | 20,908 → 38,028 | 4,620 → 4,992 | 828 → 828 |
+| Livestock | 22,636 → 19,376 | 3,820 → 3,380 | 716 → 716 |
+
+The fullest ones: 78,712 at Close-up (beverage, open), 8,648 at Normal (curtain side, boards, loaded).
+
+**Three rounds.** 1 and 2 by the worker, 3 by a subagent that did not build it and looked at 33 pictures. Its ten largest differences are all worked on; the worst were a tail-lift platform with a black side, tape corners that did not close, steps that went through the side guard, and a refrigerated body that looked like a dry one inside.
+A sweep of random bodies (about 460) found what no picture had shown: loose brackets, rivets, stays and lamps. It is now a test (20 bodies a run).
+
+**Tests.** New: `tests/test_body_detail.py` (52). Changed on purpose, because the look changed:
+- `tests/data/truck_bodies_quick.json` is written again; it sums the triangles' corners now (0910).
+- `test_body_places_break.py`: `test_older_texts_give_the_same_body` compares places and size, no longer the number of triangles, and its size margin is 35 mm.
+- `core/vehicles/contour.py`: the red tape's corners close; that shows on every body and trailer with contour tape.
+
+**Left open.**
+- **Dirt, scuffs and wear:** 0921's wear is not on `main` yet; the bodies are clean until 0921b brings it.
+- **Close-up** cannot be chosen in the app before 0885b; until then it shows Normal.
+- **A window that slides:** 0893a has "tilts" and "fixed" only, and adding a choice is not this task. Question on the page.
+- **Mudguards** belong to the axles (0883), not to the body; not changed here.
+- **Tour stop and PC-check line** for the doors: still none (0893a left it to 0883m or this task); better with 0883m's page.
+- The new tail lift and hinge sizes are partly estimates: two makers' pages could not be opened from here.
+
+**Model and effort:** Opus · High: right (new geometry, tight triangle limits).
