@@ -102,3 +102,66 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 ---
 
 ## Reports
+
+### 0978d – Files · `task/0978d-notice-files`
+
+**One fault on main.** After 121 occupied names, `core/backups.py:95–108` returns the last occupied path.
+`blender/backups.py:713–715` copies the saved project to that path before restoring, so an earlier backup can be overwritten.
+The check below failed on the unchanged code. It stays here for the fix.
+
+```python
+from datetime import datetime, timedelta
+from pathlib import Path
+from fresing_render.core import backups
+
+
+def test_free_name_after_many_collisions(tmp_path):
+    start = datetime(2026, 1, 1)
+
+    def name(at, seconds):
+        return tmp_path / backups.backup_name("Plate", at, seconds, backups.BEFORE_RESTORE)
+
+    name(start, False).touch()
+    for i in range(120):
+        name(start + timedelta(seconds=i), True).touch()
+    chosen = backups.free_name(str(tmp_path), "Plate", start, backups.BEFORE_RESTORE)
+    assert not Path(chosen).exists()  # got the existing 00-01-59 [before Restore].blend
+```
+
+**Tests only.** The 50 new cases caught 124 breaks missed by the existing cases, including deleting a late edit to an
+old pack, counting a repeated part only once for disk space and accepting a piece 0.03 mm outside the print bed.
+
+In throwaway copies of `c39464ec6`, one change at a time, I ran the relevant existing pytest cases
+and separately replayed each change with the new tests. The counts apply to those cases. A failure in either set
+counts once in “after”. Changes included omitted writes, deletes and checks, swallowed errors, flipped comparisons,
+wrong units, offsets, times and counts.
+
+| File | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| backups.py | 66 | 46 | 66 |
+| updates.py | 28 | 25 | 28 |
+| update_helper.py | 20 | 14 | 20 |
+| assets_install.py | 20 | 9 | 20 |
+| print_files.py | 35 | 11 | 35 |
+| file_marks.py | 25 | 9 | 25 |
+| queue_store.py | 42 | 25 | 42 |
+| server/parts.py | 24 | 12 | 23 |
+| server/store.py | 19 | 3 | 19 |
+| **Total** | **279** | **154** | **278** |
+
+**One left alone.** Changing the compression threshold in `server/parts.py:109` from 97% to 9.7% changed only
+the transfer size. For `bytes(range(256)) * 2` it sent 513 bytes instead of 283. Both gave the same 512 bytes back.
+
+**Checks.** All 50 new cases passed together in 3.03 s on four Linux cores (`pytest -n 4 --dist loadfile`).
+The slowest file alone took 0.33 s. The local area runs passed 595 cases including the 50, with one Windows-only skip.
+The local precheck passed with the version compared to main only.
+
+**Open on GitHub.** One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574705856)
+on `0235bd575`, 176 jobs passed. [Linux test suite 12](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52574705856/job/162676357918)
+and the verdict failed. The only reported test failure was `test_library_keep.py::test_mine_has_the_two_folders`
+(line 342). It got an empty list for Environments, the same intermittent failure recorded in tasks 0831 and 0917.
+The library and new file-mark tests passed together locally (43 cases). GitHub refused the retry with HTTP 403.
+Use **Re-run failed jobs** on that run. A green result is still outstanding.
+
+**Model and effort.** The brief assigned GPT-6.3 Astra · High. Codex reports GPT-6 here without the exact variant
+or effort setting. High was appropriate for distinguishing lost work from harmless changes. No subagents.
