@@ -598,11 +598,13 @@ def beneath(scene, st: Stand, load) -> tuple | None:
     from . import vessel_motion as VM
     with VM.at_rest(scene):
         ignore = RG.ignored(scene, load) | swing._water(scene)
-        gap = RG.ground_gap(scene, load, base=(RG.load_points(load, rest=True), ignore))
+        others = RG.on_other_hooks(scene, ignore)               # (another crane's load counts where it hangs still: task 0928)
+        gap = RG.ground_gap(scene, load, base=(RG.load_points(load, rest=True), ignore, others))
         if gap is None:
             return None
         x, y, z = gap["at"]
-        top = RG.hit_below(scene, (x, y), z + max(-gap["gap"], 0.0) + 0.05, ignore)
+        top = RG.hit_below(scene, (x, y), z + max(-gap["gap"], 0.0) + 0.05, ignore,
+                           RG.Hanging(scene, others) if others else None)
         if top is not None and z - top[0] <= gap["gap"] + 0.01:
             return float(gap["gap"]), thing(scene, st, top[1])
         if surroundings.waterline(scene) is not None:
