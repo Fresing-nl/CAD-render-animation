@@ -150,7 +150,7 @@ def cab(s, v, X):
     s.both(tube("CAB GRIP", YELLOW, [(a - .42, w, z0 + .50), (a - .42, w + .05, z0 + .52), (a - .42, w + .05, z0 + 1.02), (a - .42, w, z0 + 1.04)], .013, v.pick(8, 5, 4)))
     if v.close:                                                     # a wiper, a mirror at each side, the cable that feeds it
         s.put(tube("WIPER", "black", [(a + .012, .10, z1 - .13), (a + .030, .02, z1 - .32), (a + .030, -.16, z1 - .62)], .006, 6), beam("WIPER", "black", (a + .022, -.05, z1 - .28), (a + .022, -.27, z1 - .74), "box", .018, .012, up=(1, 0, 0)))
-        s.both(tube("MIRROR ARM", "black", [(a - .06, w, z1 - .30), (a + .10, w + .10, z1 - .30), (a + .10, w + .12, z1 - .42)], .009, 7), rbox("MIRROR", "black", (.03, .15, .24), (a + .10, w + .13, z1 - .50), .012, 2), M.hose([(b + .04, .55, z1 - .01), (b - .02, .55, z1 + .12), (b - .18, .60, z1 + .10), (b - .34, .72, z1 - .10)], .014, ends=False))
+        s.both(tube("MIRROR ARM", "black", [(a - .06, w, z1 - .30), (a + .10, w + .10, z1 - .30), (a + .10, w + .12, z1 - .42)], .009, 7), rbox("MIRROR", "black", (.03, .15, .24), (a + .10, w + .13, z1 - .50), .012, 2), M.hose([(b, .88, z1 - .40), (b - .08, .88, z1 - .44), (b - .20, .92, z1 - .34), (b - .30, .96, z1 - .12)], .014, ends=False))
     s.put(M.slab("GANTRY CAB BACK", C, rect(-w + .04, z0, w - .04, z1, 0), FRONT, b, b + t, 0, holes=[pane_]), M.slab("GANTRY CAB TOP", C, rect(b, -w + .04, a - .08, w - .04, 0), TOP, z1 - t, z1, 0), M.slab("GANTRY CAB FLOOR", C, rect(b, -w + .04, a - .32, w - .04, 0), TOP, z0, z0 + t, 0))
     # the front: an upright screen and a sloping one down to the floor, in a frame
     up = rounded([(-w + .10, z0 + .50), (w - .10, z0 + .50), (w - .10, z1 - .16), (-w + .10, z1 - .16)], .06, k)

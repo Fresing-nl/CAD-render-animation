@@ -21,9 +21,9 @@ def block(value, title, text, *figs):
 
 body = [
     block("whole", "The whole train", "A laying machine on a crawler, an engine and clip wagon, a wagon with the gantry, then wagons with sleepers: 95 m with two of those. In front of it lies only ballast, behind it a track.",
-          fig("whole", "From the front, with people for size", 800), fig("side", "From the side", 352), fig("front", "The front: two people watch the rails being picked up")),
+          fig("whole", "From the front, with people for size", 800), fig("side", "From the side", 256), fig("front", "The front: from the platform the rails are watched as they are picked up")),
     block("laying part", "The laying part", "Sleepers come down the chute one behind the other. A gripper on a carriage fetches each one and sets it down. The clamps with the red rollers lead the rails over it, in and down.",
-          fig("lay", "The crawler, the gripper, the chute, the clamps on the rail", 992), fig("set", "The gripper with a sleeper, close", 992), fig("clip", "On the next wagon two people press the clips on")),
+          fig("lay", "The crawler, the gripper, the chute, the clamps on the rail", 992), fig("set", "The gripper with a sleeper, close", 992), fig("clip", "On the next wagon: the seats and tools where the clips are pressed on")),
     block("gantry", "The gantry with sleepers", "It drives along the whole train on rails of its own and brings a layer of 24 sleepers forward.", fig("gantry", "The gantry with a layer in its claws, behind it a full wagon"), fig("engine", "The wagon that carries the engine", 992)),
 ]
 other = '''<section class="d"><h2>Which way of building track</h2><p>There are three. I built the first; pick another only if you want that one instead.</p>
@@ -32,7 +32,7 @@ other = '''<section class="d"><h2>Which way of building track</h2><p>There are t
 <label class="h"><input type="radio" name="way" value="C panels"><span><b>Whole panels of track</b> set down by portal cranes. More a crane film than a train.</span></label>
 <p>What real ones look like (their makers' own pages): <a href="https://technology.plassertheurer.com/en/gleisumbau/ablauf-streckenneubau">new track, step by step</a>, <a href="https://technology.plassertheurer.com/en/gleisumbau/ablauf-gleisumbau">renewal</a>, <a href="https://www.matisa.ch/en/matisa_track_construction_trains.php">another maker's trains</a>.</p></section>'''
 bar = bar.replace("ins=$('input');", "ins=$('input');").replace("const on=", "const way=document.querySelector('input[name=way]:checked').value,on=").replace("return '0907c OK: '+(", "return '0907c · way: '+way+' · OK: '+(").replace("i.type=='checkbox'?i.checked", "i.type!='text'?i.checked").replace("if(i.type=='checkbox')i.checked", "if(i.type!='text')i.checked")
-css = css.replace("</style>", ".d input[type=radio]{width:24px;height:24px;flex:none;accent-color:#479b29}.d>figure{margin-bottom:14px}</style>")
+css = css.replace("</style>", ".d input[type=radio]{width:24px;height:24px;flex:none;accent-color:#479b29}.d>figure{margin-bottom:14px}.d:first-child .g2{grid-template-columns:1fr}</style>")
 head = '''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0907c – Track-building train</title><meta name="claude:search" content="Picture page of a made-up train that builds railway track: the whole train, the part that lays sleepers and rails, and the gantry that brings sleepers. The reader ticks what is good, writes what should change and copies the answer."><meta name="viewport" content="width=device-width,initial-scale=1">'''
 top = '''<header class="band top"><div class="in"><h1>0907c – The train that builds track</h1><p>These are its shapes. It does not move yet: that is the next task. It is invented, mixed from several real ones, without a maker's name. Tick what is good, write what should change, and press Copy my answer.</p></div></header>'''
 html = head + css + "</head><body>" + top + '<main class="band"><div class="in">' + "".join(body) + other + "</div></main>" + bar

@@ -269,10 +269,10 @@ def dressing(s, v, L, X, low, high):
         s.put(M.slab("MARK PLATE", C, rect(X(-10.92) - .5, low(X(-10.9)) + .18, X(-10.92) + .5, low(X(-10.9)) + .66, .01, 1), SIDE, min(sgn * (OUT - .012), sgn * OUT), max(sgn * (OUT - .012), sgn * OUT), 0))
         s.put(hazard((L - .20, sgn * (OUT + .001), 1.40), (-sgn, 0, 0), (0, 0, 1), .36, .16), hazard((-L + .16, sgn * (IN + .147), 1.60), (-sgn, 0, 0), (0, 0, 1), .28, .30))
         if v.close:
-            for u in (-3.9, -8.55, -2.8):
+            for u in (-8.55, -2.8):
                 s.put(sign("warn", .15, (X(u), sgn * (OUT + .003), 1.40), o))
-            s.put(say("KEEP CLEAR - SLEEPERS COMING DOWN", .062, (X(-6.0), sgn * (OUT + .001), 1.40), o))
-            s.put(sign("round", .13, (X(-6.0) + sgn * 1.50, sgn * (OUT + .001), 1.40), o))
+            s.put(say("KEEP CLEAR - SLEEPERS COMING DOWN", .052, (X(-5.02), sgn * (OUT + .001), 1.40), o))
+            s.put(sign("round", .13, (X(-6.30), sgn * (OUT + .001), 1.56), o))
     # a cable tray along the outside of the open half, its cables in it; a fire extinguisher; a hose reel
     if v.close:
         tray = [(x, 1.485, low(x) + .13) for x in np.linspace(X(-9.8), -L + .5, 9)]
