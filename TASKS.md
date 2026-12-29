@@ -958,7 +958,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d) | worker | Opus · High | **open – can start** | tasks/0982-what-the-large-reviews-found.md |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d) | second AI | GPT-6.3 Astra · High | **open – can start** | tasks/0982-what-the-large-reviews-found.md |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d) | second AI | GPT-6.3 Astra · High | open – after a, same chat | tasks/0982-what-the-large-reviews-found.md |
-| 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c) | second AI | GPT-6.3 Astra · High | **open – can start** | tasks/0982-what-the-large-reviews-found.md |
+| 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/0982-what-the-large-reviews-found.md |
 | 0986 | **Coupling, change, water depth, ramp, bus letters, logos** (0975c) | second AI | GPT-6.3 Astra · Medium | open – after 0974 and 0884m on `main` | tasks/0982-what-the-large-reviews-found.md |
 | 0987a | **What one hands out: 3D page, STL, instructions** (0977e) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** | tasks/0982-what-the-large-reviews-found.md |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a) | second AI | GPT-6.3 Astra · Medium | open – after 0971 on `main` | tasks/0982-what-the-large-reviews-found.md |
