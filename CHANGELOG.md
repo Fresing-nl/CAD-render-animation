@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.721 – 29 Dec 2026 – When a render waits and where the sea moves (0947) · Thin parts in a cable’s path (0948) · Clearer overload warnings for heavy transporters and tandem lifts (0961)
+
+### When a render waits and where the sea moves (task 0947)
+
+- **Render again** now says when the job waits. **Moves the water** says what you need for the sea.
+- The guide explains how to find poses missing from the time line menus, when to press **Build & play** and when the boom's speed warning appears. It also covers large terrains on a Web 3D page, the wet band on floating parts and the sample lessons.
+
+### Thin parts in a cable’s path (task 0948)
+
+- **6 Animation > Clash check** with **Check hoses** on now finds thin parts between points along a cable, both while the cable is lifted and as it runs over the machine.
+
+### Clearer overload warnings for heavy transporters and tandem lifts (task 0961)
+
+- **Heavy transporters** counts each load once on the beds carrying it. The panel names the transporter with the most tonnes per line. Build warns when a bed is overloaded and names loads left behind, even if nothing went along.
+- Resizing a load updates its estimated weight and drive time. A weight you entered stays as typed. The panel shows **Checking the load…** while it updates the figures after an edit.
+- **Multi-crane lift** keeps the worse warning colour between two calculated positions on the slider.
+
 ## 0.2.720 – 29 Dec 2026 – Shuffle and Remove keep what moves (task 0967)
 
 - **Shuffle** keeps a vehicle if you added a driver to it or one of its parts. It also keeps a trailer you moved just 1 mm sideways or up, even far along a queue.
