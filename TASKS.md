@@ -950,7 +950,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0957 | **The parts library: bolts that fit, sizes that are true, words you can type** (0954) | second AI | GPT-6 | built, read by the lead: right; a stopped piece started again, then the lead queues – `task/0957-parts-say-what-they-are` | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0958 | **Truck bodies: no lamp in a hatch, no post through a lamp, 16 doors within the limit** (0954) | second AI | GPT-6 | open – after 0893d is on `main` (same files) | tasks/0957-what-the-review-of-28-dec-found.md |
 | 0959 | **Large review: what landed in the night of 29 December** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0959/a` – `d/REVIEW-2nd.md` → 0960 – 0969, points in 0932 and 0952 | tasks/0957-what-the-review-of-28-dec-found.md |
-| 0960 | **Uninstall, repair and a new pack never lose a project** (0959) | worker | Opus · High | **running** (29 Dec, branch `claude/funny-ramanujan-7isji0`) | tasks/0960-what-the-night-review-found.md |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959) | second AI | GPT-6 | built; **one thing more** (`tasks/answers/2026-12-29.md`, fourth part) – `task/0961-no-overload-unsaid` | tasks/0960-what-the-night-review-found.md |
 | 0962 | **A saved lift is checked by today's rules; the beam stands on the bed** (0959) | worker | Opus · Medium | **running** (29 Dec; claude/modest-curie-gwbxoz) | tasks/0960-what-the-night-review-found.md |
 | 0963 | **A machine in the sea: a moved deck, the wash, a wire's load** (0959) | worker | Opus · Medium | **running** (branch `claude/optimistic-meitner-ngq7ou`) | tasks/0960-what-the-night-review-found.md |
@@ -965,6 +964,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0960 | **Uninstall, repair and a new pack never lose a project** (0959) – only what stands on a list of the app's own files goes, made at one look; what cannot be read stays and is named; 300 random installs with stops and refusals, and an independent check's twenty points; tasks/0960-what-the-night-review-found.md | train |
 | 0953 | **A scale model leaves out what it says it leaves out** – a cylinder, hose, chain or cable drawn as a sub-assembly goes with all its parts, so the arm's joint is free in the print; no flat triangles in the files, and the check sees them; hidden joints get no line and no row; tasks/0951-what-the-film-from-nothing-found.md | 0.2.716 |
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.715 |
 | 0930a | **Mixed lifting sets** – the canvas counts the padeyes on project and library spreaders, and suggested sling lengths reach millimetre precision even in whole kilometres. tasks/0930-mixed-sets-the-last-four.md | 0.2.715 |
