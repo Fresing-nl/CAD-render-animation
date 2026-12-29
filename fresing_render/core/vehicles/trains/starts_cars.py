@@ -12,25 +12,26 @@ def of(kind):
 
 
 coach, metro, tram = of("rail_coach"), of("rail_metro"), of("rail_tram")
-HAULED = {"body": "car", "front": "screw_wide", "rear": "screw_wide", "body_doors": "2", "body_doors_at": "ends", "body_door_wide": .9}
-FAST = {"body": "car", "gear": "fast", "body_across": 2.95, "body_top": 3.89, "body_doors": "2", "body_doors_at": "ends", "body_door_wide": .9, "roof": ("air", "air")}
-REGIO = {"body": "car", "gear": "regional", "body_across": 2.88, "body_top": 4.3 - .35, "body_bed": 1.1, "body_entry": .76, "body_door_wide": 1.3, "roof": ("air",)}
+HAULED = {"body": "car", "front": "screw_wide", "rear": "screw_wide", "body_doors": "2", "body_doors_at": "ends", "body_door_wide": .9, "body_toilet": "yes"}
+FAST = {"body": "car", "gear": "fast", "body_across": 2.95, "body_top": 3.89, "body_doors": "2", "body_doors_at": "ends", "body_door_wide": .9, "body_panes": "band", "body_pane_wide": 1.5, "body_skirt": "full", "body_toilet": "yes"}
+REGIO = {"body": "car", "gear": "regional", "body_across": 2.88, "body_top": 4.3 - .35, "body_bed": 1.1, "body_entry": .76, "body_door_wide": 1.3, "body_skirt": "full", "roof": ("air",)}
+CITY = {"body": "car", "body_doors": "2", "body_doors_at": "ends", "body_door_wide": 1.0, "body_panes": "band", "body_pane_wide": 1.5, "body_skirt": "full", "body_toilet": "yes", "speed": 160}
 FLOOR = {"body": "tram_car", "gear": "tram"}
 MODULES = (
     # ---- behind a locomotive
     coach("coach", "Coach", {**HAULED, "length": 26.4, "pivots": 19.0}, 42.0, "the European standard one", weight=5, bend=150),
     coach("coach_cab", "Coach with a cab at the end", {**HAULED, "length": 26.4, "pivots": 19.0, "head": "cab_flat"}, 44.0, weight=1, bend=150),
-    coach("sleeper", "Sleeping coach", {**HAULED, "length": 26.4, "pivots": 19.0, "body_doors": "2"}, 50.0, weight=1, bend=150),
+    coach("sleeper", "Sleeping coach", {**HAULED, "length": 26.4, "pivots": 19.0, "body_inside": "beds", "body_panes": "small"}, 50.0, weight=1, bend=150),
     # ---- intercity sets
-    coach("intercity_end", "Intercity, end car", {"body": "car", "length": 26.8, "pivots": 19.0, "head": "cab_flat", "front": "auto", "body_doors": "2", "body_door_wide": 1.0, "gear_motor": "yes", "roof": ("pantograph", "air"), "power": 625, "speed": 160}, 48.0, weight=0),
-    coach("intercity_mid", "Intercity, middle car", {"body": "car", "length": 26.5, "pivots": 19.0, "body_doors": "2", "body_door_wide": 1.0, "roof": ("air",), "speed": 160}, 42.0, weight=0),
-    coach("double_end", "Double deck intercity, end car", {"body": "car_double", "length": 27.0, "pivots": 19.2, "body_across": 3.02, "body_top": 4.67, "head": "cab", "front": "auto", "body_doors": "2", "gear_motor": "yes", "power": 1200, "speed": 160}, 62.0, weight=0),
+    coach("intercity_end", "Intercity, end car", {**CITY, "length": 26.8, "pivots": 18.0, "shift": -.9, "head": "cab_slope", "front": "auto", "gear_motor": "yes", "body_inside": "first", "roof": ("pantograph", "air"), "power": 625}, 48.0, weight=0),
+    coach("intercity_mid", "Intercity, middle car", {**CITY, "length": 26.5, "pivots": 19.0, "roof": ("air",)}, 42.0, weight=0),
+    coach("double_end", "Double deck intercity, end car", {"body": "car_double", "length": 27.0, "pivots": 19.2, "body_across": 3.02, "body_top": 4.67, "head": "cab_tall", "front": "auto", "body_doors": "2", "gear_motor": "yes", "power": 1200, "speed": 160}, 62.0, weight=0),
     coach("double_mid", "Double deck intercity, middle car", {"body": "car_double", "length": 27.0, "pivots": 19.2, "body_across": 3.02, "body_top": 4.67, "body_doors": "2", "speed": 160}, 56.5, weight=0),
     # ---- high speed
-    coach("fast_end", "High speed train, end car", {**FAST, "length": 25.835, "pivots": 17.375, "shift": -.6, "head": "cab_fast", "front": "auto", "gear_motor": "yes", "power": 2000, "speed": 330, "roof": ("air",)}, 53.0, weight=0),
+    coach("fast_end", "High speed train, end car", {**FAST, "length": 25.835, "pivots": 17.375, "shift": -.6, "head": "cab_fast", "front": "auto", "gear_motor": "yes", "power": 2000, "speed": 330}, 53.0, weight=0),
     coach("fast_mid", "High speed train, middle car", {**FAST, "length": 24.775, "pivots": 17.375, "speed": 330}, 50.0, weight=0),
-    coach("fast_wire", "High speed train, middle car with a pantograph", {**FAST, "length": 24.775, "pivots": 17.375, "gear_motor": "yes", "power": 2000, "speed": 330, "roof": ("pantograph", "air")}, 53.0, weight=0),
-    coach("fast_power", "High speed train, power car", {**FAST, "length": 22.15, "pivots": 14.0, "shift": -1.4, "head": "cab_fast", "front": "auto", "body_doors": "0", "gear_motor": "yes", "body_top": 4.1, "roof": ("pantograph", "gear_box", "pantograph"),
+    coach("fast_wire", "High speed train, middle car with a pantograph", {**FAST, "length": 24.775, "pivots": 17.375, "gear_motor": "yes", "power": 2000, "speed": 330, "roof": ("pantograph",)}, 53.0, weight=0),
+    coach("fast_power", "High speed train, power car", {**FAST, "length": 22.15, "pivots": 14.0, "shift": -1.4, "head": "cab_fast", "front": "auto", "body_doors": "0", "gear_motor": "yes", "body_inside": "empty", "body_people": "none", "body_top": 4.1, "roof": ("pantograph", "gear_box", "pantograph"),
                                                         "tail": "wall", "power": 4400, "pull": 180, "speed": 320}, 68.0, "pulls and pushes a row on shared bogies", weight=0),
     coach("fast_shared_end", "High speed double deck, first car", {"body": "car_double", "gear": "shared", "length": 21.8, "pivots": 18.7, "rear": "shared", "head": "wall", "body_across": 2.9, "body_top": 4.303, "body_doors": "1", "speed": 320}, 32.0, weight=0),
     coach("fast_shared_mid", "High speed double deck, on shared bogies", {"body": "car_double", "gear": "shared", "length": 18.7, "front": "rests", "rear": "shared", "body_across": 2.9, "body_top": 4.303, "body_doors": "1", "speed": 320}, 29.0, weight=0),
