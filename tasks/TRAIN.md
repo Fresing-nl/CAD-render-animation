@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.720 · train/0.2.720 · dd3cc3cc61769a35ad71f78194a62225a310ea09 · tasks 0967 · started 29 Dec 17:16
 task 0967 · task/0967-shuffle-keeps-what-moves · 2024bb8f5daa51c5ee61eb76e4723f056d19fed2 · run 52482167183 · queued 29 Dec 17:14
 
 ## Left the train
