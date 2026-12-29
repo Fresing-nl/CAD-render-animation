@@ -10,6 +10,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 0969 · claude/inspiring-davinci-k04ybq · 6113a01e43c6715b1e11b24ca45befcded618874 · run 52484299142 · queued 29 Dec 10:46
+task 0938 · claude/zealous-curie-95gio9 · b593ac4c8f826eca9be6d1a843958da8527fe993 · run 52483175032 · queued 29 Dec 10:49
 
 ## On the train
 
