@@ -210,6 +210,8 @@ def roof(b: Closed, mat="body", trim="alu", over=0.0, wall=.045):
     y = np.linspace(-h + .10, h - .10, 9 if b.near else 3)
     z = t - .016 + .014 * (1 - (y / h) ** 2)
     b.run("ROOF SHEET", mat, [*zip(y, z), *zip(y[::-1], z[::-1] - .018)], .03 - over, b.L - .06)
+    if b.near and mat == "body":                                             # white under it, whatever the truck's colour
+        b.run("ROOF LINING", "plate_white", [*zip(y, z - .0175), *zip(y[::-1], z[::-1] - .0195)], .05, b.L - .10)
     if b.v.close:
         for d in np.arange(.6, b.L - .3, .6):                                # hats, open upwards
             b.across("ROOF BOW", "galv", [(d - .034, t - .036), (d - .018, t - .036), (d - .013, t - .084), (d + .013, t - .084), (d + .018, t - .036), (d + .034, t - .036), (d + .034, t - .033), (d + .015, t - .033), (d + .010, t - .080), (d - .010, t - .080), (d - .015, t - .033), (d - .034, t - .033)], -h + wall + .006, h - wall - .006)

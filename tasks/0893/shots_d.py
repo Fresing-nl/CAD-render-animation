@@ -117,6 +117,8 @@ def things():
             if o and i in ("vent", "lamp", "ladder"):
                 continue
             a, t = at_wall(L, mid, w, z, away=1.5 if not (o and i in ("awning", "flap", "door", "double")) else 2.4, turn=-28 if o and i in ("door", "double", "flap") else 28)
+            if o and i == "awning":                                        # from below, where its arms are
+                a, t, lens = (d0 - 1.3, 1.25 + 4.6, .55), (mid + .1, 1.25 + 1.0, 1.75), 24
             out[f"t_{i}_{state}"] = (dict(body_places=[[i, {**own, **({"open": o} if o else {})}]]), a, t, lens, {"cab": False, "shape": 1.0 if h > 1.5 else .75, "colour": BLUE})
     return out
 

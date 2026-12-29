@@ -299,7 +299,7 @@ def cut_front(b, things) -> None:
 
 def cut_roof(b, things) -> None:
     holes = [i for i in things.on("roof") if P.sort_of(i.sort).hole]
-    _cut(b, ("ROOF SHEET", "ROOF BOW"), [((i.wide, i.high, 1.0), (-(i.at + i.end) / 2, b.h - INSET - (i.up + i.top) / 2, b.top)) for i in holes], lambda p: True)
+    _cut(b, ("ROOF SHEET", "ROOF LINING", "ROOF BOW"), [((i.wide, i.high, 1.0), (-(i.at + i.end) / 2, b.h - INSET - (i.up + i.top) / 2, b.top)) for i in holes], lambda p: True)
 
 
 def _cut(b, names, boxes, mine) -> None:
@@ -722,7 +722,7 @@ def awning(b, i, z0, z1, k, node):
     if near:
         for s, q in ((1, d + .12), (-1, e - .12)):
             side = math.sqrt(max(0.0, half ** 2 - (reach / 2) ** 2))
-            A, B, C = (q, y - .02, z - .035), (q + s * side, y + reach / 2, z - .040 - drop / 2), (q, at, z - .035 - drop)
+            A, B, C = (q, y - .02, z - .040), (q + s * side, y + reach / 2, z - .072 - drop / 2), (q, at, z - .040 - drop)          # (the elbow below the cloth, which sags)
             if not b.v.close:
                 f.rod("AWNING ARM", "plate_white", [A, B, C], .018, 8, 6)
                 continue
