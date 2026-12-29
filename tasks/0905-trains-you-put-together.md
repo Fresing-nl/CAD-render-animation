@@ -182,10 +182,11 @@ His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, se
 - **Redrawn:** all four fronts (`front_city.py`), sides with sills, hatches, hinges, vents and labels (`side_city.py`), what stands on the roof (`roof_city.py`: cabinet, resistor, flat cooler, cable from the pantograph, one with four
   arms), inside (`inside_city.py`), the driver's desk (`desk_city.py`), bogies (dampers, sand pipes, hoses, stops), the old tram's rod (`tram_rod`). New choices: roof things, the rod, the old tram's face.
 - **Changed in shared files:** `cab_rail.py`, `body_car.py`, `_side.py`, `end_gangway.py`, `end_auto.py`, `roof_loco.py`, and `gear_loco.py` (wheels of .28 to .32 m have no axle between them). The coach and locomotive tests are green; the coaches keep their shape.
-- **Measured:** table on the page. Triangles inside the limits at all three levels.
+- **Measured:** table on the page; the largest difference is 5 mm, the metro's width. Triangles of one car: close-up 84,000–251,000, Normal 19,000–45,000, Traffic 800–3,100; all inside the limits.
+- **For the lead:** 0905d1 is queued with the lamp `sign` registered twice; from its landing until this task lands, a bus's destination sign takes the train's look (no glow, other lens).
 - **Open:** the end of the page and the last table of `DIFF-0905d2.md`.
 - **Found by the last look at the pictures:** a train's sign and its light inside were off by day, and the trains' lamp "sign" (0905d1) replaced the buses' lamp of the same name (0888b): now `train_sign`, both burn by day (`lamps.ALL_DAY`). The passage between two tram bodies was closed by its own frame; posts ended in the air. All with a test.
-- **Tests on the 4-core web machine:** TESTS
+- **Tests on the 4-core web machine**, after the last changes: `test_city_looks.py` 52, the metro and tram cars of `test_train_frame.py` 19 (all 257 of it just before the last small change), coaches, locomotives, texts and notes 109, lamps 106, all passed.
 - **Runs:** lane runs only; the `[full run]` comes after his OK, then it lands after 0905d1. **Model · effort:** as in the row; one helper for the photos, one for the independent look. Right for this: the helper's look was worth it.
 
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
