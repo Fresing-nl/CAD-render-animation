@@ -648,15 +648,33 @@ def keep_path(owner, prop: str, memo: str) -> None:
         del owner["_busy"]
 
 
-def program_text(path_prop: str, remembered: str = "") -> tuple[str, str]:
-    """(text, note) of a program: the file, or the copy kept in the project when the file is gone.
-    Keeps the copy up to date. Raises FileNotFoundError when neither is there."""
+def program_text(path_prop: str, remembered: str = "", expected: str = "") -> tuple[str, str]:
+    """Read an imported file or its fallback copy. For a generated program
+    accept only the contents identified by the project's signature."""
     path = file_path(path_prop, remembered)
     key = os.path.normcase(os.path.abspath(path)) if path else ""
     copy = _text_copy(path_prop) or (_text_copy(key) if key else None)
+    if expected:
+        # Save As can rebase a relative path. The generated program belongs to
+        # this project by content, even when a different file has the same name.
+        for saved in bpy.data.texts:
+            if saved.get("fr_gcode_sig") == expected and _sig(saved.as_string()) == expected:
+                copy = saved
+                break
+        else:
+            copy = None
     if path and os.path.isfile(path):
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+        except OSError:
+            if copy is None:
+                raise
+            return copy.as_string(), f"Cannot read {path}. Using the program saved in the project"
+        if expected and _sig(text) != expected:
+            if copy is None:
+                raise FileNotFoundError(f"No matching copy of the generated program at {path}")
+            return copy.as_string(), f"The file differs ({path}). Using the program saved in the project"
         if copy is None or copy.get("fr_gcode_sig") != _sig(text):
             try:
                 if copy is None:
@@ -693,7 +711,8 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
     """(Program, note) for a step; cached. ``mach``: the set-up (else neutral offsets, for the length only).
     ``start``: where X/Y/Z start (else the machine zero); ``rot``: where A, B, C start (degrees; else where they are at
     frame 1)."""
-    text, note = program_text(b.gcode_file, b.get(PROGRAM_ABS, ""))
+    expected = scene.fresing.toolpath.program_sig if b.get("fr_toolpath") else ""
+    text, note = program_text(b.gcode_file, b.get(PROGRAM_ABS, ""), expected)
     path = file_path(b.gcode_file, b.get(PROGRAM_ABS, ""))
     g54 = mach.g54 if mach is not None else (0.0, 0.0, 0.0)
     c = settings(scene)
@@ -1953,7 +1972,8 @@ def _record_run(scene, b, name: str, prog, sch, f0: float, fps: float, probs, mi
     texts = run.travel_texts(breaches)
     for t in texts:
         warnings.append(f"'{name}': {t}")
-    steps.append({"name": name, "file": b.gcode_file, "abs": b.get(PROGRAM_ABS, ""), "probs": by_line,
+    steps.append({"name": name, "sig": scene.fresing.toolpath.program_sig if b.get("fr_toolpath") else "",
+                  "file": b.gcode_file, "abs": b.get(PROGRAM_ABS, ""), "probs": by_line,
                   "travel": texts})
     c[RUN_STEPS] = json.dumps(steps)
     _RUN.clear()
@@ -1986,7 +2006,7 @@ def run_marks(scene) -> list:
 
 def _line_text(step: dict, line: int) -> str:
     """The text of a program line (stripped), read once per file."""
-    key = (step.get("file", ""), step.get("abs", ""))
+    key = (step.get("file", ""), step.get("abs", ""), step.get("sig", ""))
     texts = _RUN.setdefault("texts", {})
     lines = texts.get(key)
     if lines is None:
