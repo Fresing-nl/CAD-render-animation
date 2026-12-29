@@ -7,25 +7,25 @@ changed the picture. The hall's time fell between two dry controls.
 
 | Seconds per picture | 2k | 10k | 25k | 100k | Extra at 25k | RSS MiB at 25k |
 |---|---:|---:|---:|---:|---:|---:|
-| Digging off | 0.047 | 0.245 | 0.612 | … | — | 1,863 |
-| Live ground | 2.867 | 3.039 | 3.033 | … | +2.421 | 2,068 |
-| Wide sky | 0.033 | 0.211 | 0.464 | … | — | 1,844 |
-| Terrain | 0.075 | 0.267 | 0.567 | … | +0.102 | 2,012 |
-| Asphalt yard¹ | 0.111 | 0.456 | 0.987 | … | +0.421 | 2,214 |
-| Three roads¹ | 0.114 | 0.461 | 1.061 | … | +0.494 | 2,238 |
-| Terrain with plants | 0.146 | 0.545 | 1.367 | … | +0.903 | 2,569 |
+| Digging off | 0.047 | 0.245 | 0.612 | 3.451 | — | 1,863 |
+| Live ground | 2.867 | 3.039 | 3.033 | 6.180 | +2.421 | 2,068 |
+| Wide sky | 0.033 | 0.211 | 0.464 | 2.317 | — | 1,844 |
+| Terrain | 0.075 | 0.267 | 0.567 | 2.394 | +0.102 | 2,012 |
+| Asphalt yard¹ | 0.111 | 0.456 | 0.987 | 4.396 | +0.421 | 2,214 |
+| Three roads¹ | 0.114 | 0.461 | 1.061 | 4.885 | +0.494 | 2,238 |
+| Terrain with plants | 0.146 | 0.545 | 1.367 | 5.302 | +0.903 | 2,569 |
 | Wide sky again | 0.040 | 0.178 | 0.436 | 2.642 | — | 1,853 |
 | Detailed sea | 0.103 | 0.331 | 0.780 | 4.517 | +0.344 | 2,034 |
 | Close sky | 0.041 | 0.227 | 0.591 | 3.832 | — | 2,039 |
 | Detailed factory hall | 0.046 | 0.222 | 0.564 | 4.016 | -0.026 | 2,136 |
 | Dry, same close view | 0.042 | 0.236 | 0.554 | 4.019 | — | 2,067 |
 | Full rain | 0.380 | 0.727 | 1.220 | 5.837 | +0.666 | 2,067 |
-| No vehicles | 0.038 | 0.190 | 0.446 | … | — | 1,855 |
-| One truck | 0.117 | 0.334 | 0.747 | … | +0.301 | 2,122 |
-| 10 trucks | 0.118 | 0.362 | 0.739 | … | +0.293 | 2,188 |
-| 50 trucks | 0.140 | 0.355 | 0.793 | … | +0.347 | 2,199 |
-| 100 trucks | 0.143 | 0.372 | 0.911 | … | +0.465 | 2,220 |
-| 200 trucks | 0.184 | 0.404 | 0.898 | … | +0.452 | 2,236 |
+| No vehicles | 0.038 | 0.190 | 0.446 | 2.381 | — | 1,855 |
+| One truck | 0.117 | 0.334 | 0.747 | 3.948 | +0.301 | 2,122 |
+| 10 trucks | 0.118 | 0.362 | 0.739 | 4.729 | +0.293 | 2,188 |
+| 50 trucks | 0.140 | 0.355 | 0.793 | 4.874 | +0.347 | 2,199 |
+| 100 trucks | 0.143 | 0.372 | 0.911 | 5.092 | +0.465 | 2,220 |
+| 200 trucks | 0.184 | 0.404 | 0.898 | 5.281 | +0.452 | 2,236 |
 
 ¹ Yard and roads are additions to terrain. Plants alone added 0.800 s
 to terrain. Keeping just Street after the three roads took 1.316 s
@@ -34,7 +34,10 @@ to terrain. Keeping just Street after the three roads took 1.316 s
 From 25k to 100k, four times the parts cost 6.1 times as much
 in the wide sea control, 5.8 times with sea, 6.5 times in close sky,
 7.1 times in the hall, 7.3 times dry and 4.8 times in full rain.
-The plain views also grow faster than the part count.
+The no-vehicle view grew 5.3 times, trucks 5.3–6.4 times, terrain
+4.2 times, yard 4.5 times and roads 4.6 times. Live ground grew
+2.0 times and terrain with plants 3.9 times. Much of the faster
+than linear growth is also present in plain views.
 
 ## Repeat the measurements
 
@@ -81,7 +84,20 @@ two `xview_trails.end:240` calls. SEA took 0.788 including 0.212 in
 Cycles and 0.040 in four calls of `underwater._on_update:928`. SIMPLE
 sea and hall took 0.769 and 0.560 in the five-frame trials.
 
-Scaling, repeat checks, memory and suggested fixes in progress.
+## Memory
+
+Resident MiB still held after factory reset and garbage collection.
+Zero scene objects in each case. Single end checks, separate processes
+for each row and size. These include Blender's caches and allocator.
+
+| Series | 2k | 10k | 25k | 100k |
+|---|---:|---:|---:|---:|
+| Sky, sea, hall and rain | 671 | 1,170 | 1,990 | 6,231 |
+| Trucks | 870 | 1,272 | 2,166 | 6,390 |
+| Live ground | 731 | 1,177 | 2,006 | 6,204 |
+| Terrain, yard, roads and plants | 1,101 | 1,579 | 2,503 | 7,039 |
+
+Repeat checks and suggested fixes in progress.
 
 Codex (GPT-6). Brief requests GPT-6.3 Astra · High. Exact picker and effort
 unavailable here. High is appropriate for matching the controls.
