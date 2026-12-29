@@ -6,7 +6,7 @@
 Save under the final name before starting the queue. Otherwise a retry can ignore all completed frames.
 A queued still moved one cable end 1.56 m. Check that shot against **Render image**.
 For printing, hide the moving cylinder by hand. The automatic omission failed for two subassemblies.
-Three stills made. The five-second MP4 is rendering.
+The queue made three stills and a five-second film. The video took 18 min 47 s on CPU.
 Reopening and updating the arm kept the project’s colours, movement, cameras, labels and music setting.
 
 ## Faults, worst first
@@ -27,6 +27,14 @@ Paths below start in `fresing_render/`. The numbered steps at the end give the s
 6. **Put selected in counts twice.** Step 2 says “8 parts put in Blue arm”. The group has four meshes. **Back to the rules** says four, then assigning again says eight. `blender/ops_main.py:363–370` counts the selected children again under the selected parent.
 7. **Two missing directions.** `docs/guide/090-motion/060-cables.md:395–404` suggests sliding the machine. Selecting its top row and **Add slide joint** gives “The whole model cannot be a moving part” (`blender/joints.py:2437`). Step 6 gives the selection that worked. `110-animation/150-queue-time-test.md:4` starts Size at 960 × 540. **Very small (480 × 270)** works for the whole film (`blender/ui_motion.py:1374`, `props.py:2899`).
 
+## Done when, line by line
+
+- One project from public STEP files to stills, film and print files. Steps 1–17 and 20 give the route. Steps 18–19 are repeat checks.
+- Guide and button names followed. Step 6 needed trial and error. The two missing directions are in point 7.
+- Close and reopen, keep rendering, then Update. The running job continued. Retrying it wasted frames (point 1). The sampled movement survived Update (step 18).
+- Waits and messages checked in the logs. The first status took just over ten seconds. Point 5 gives the contradictory instructions.
+- Findings and repeat steps above, limits below, then one fix row per point and the timed checklist.
+
 ## What I could not check
 
 I ran the registered operators in Blender’s Python module with the PC queue and its separate renderer. I supplied selections, pin coordinates and the ground cable picker's clicks directly. The first save used Blender’s save operator because its file browser requires a window. No Windows, GPU, physical printing, mouse targeting or visible progress bars. The first queue took 10.11 s from launch to its first renderer status (`queue.json` and `status.json` start times). I could not tell whether the window looked stuck. Later frames had progress messages. No private inputs, models or pictures added.
@@ -37,11 +45,11 @@ I ran the registered operators in Blender’s Python module with the PC queue an
 |---|---|---|---|
 | 1 | Find completed frames by job across a first save | `blender/queue.py`, `core/queue_store.py` | M |
 | 2 | Omit the parts inside a moving cylinder's assemblies | `blender/print_model.py` | S |
-| 3 | Keep the built cable at the queued frame | `blender/ops_motion.py`, `queue.py`, `paths_ground.py` | M |
-| 4 | Check triangle corners after writing both formats | `core/print_files.py`, `print_model.py`, `print_pieces.py` | M |
-| 5 | Leave hidden joints out of the print notes | `blender/print_model.py`, `ops_print_model.py` | S |
+| 3 | Keep the built cable at the queued frame | `blender/ops_motion.py`, `blender/queue.py`, `blender/paths_ground.py` | M |
+| 4 | Check triangle corners after writing both formats | `core/print_files.py`, `core/print_model.py`, `core/print_pieces.py` | M |
+| 5 | Leave hidden joints out of the print notes | `blender/print_model.py`, `blender/ops_print_model.py` | S |
 | 6 | Count each selected part once | `blender/ops_main.py` | S |
-| 7 | Show the slide selection and smallest video size | Both guide files in point 7 | S |
+| 7 | Show the slide selection and smallest video size | `090-motion/060-cables.md`, `110-animation/150-queue-time-test.md` under `docs/guide/` | S |
 
 ## Steps and times
 
@@ -68,3 +76,4 @@ Operator wall times in seconds, including view-layer updates. Reading, choosing 
 | 17 | Repeat Make in a fresh folder. Compare with the limited arm in point 2, cylinder shown then hidden. | 8.70, 6.57, 4.72 |
 | 18 | Extra motion check from the save. Slide MACHINE.ASM +1 m and **Add a Run motor step** on the other copy's chain at 1.5 m/s, both 0–2 s. Build, update the arm, Build. At frames 1, 26, 51, 80 and 125 the two tracks, chain, deck and head wheel agreed within 0.002 mm. In the first film so did the arm, rod pin, barrel, rod, chassis and cable. Camera matrices agreed. | 3.20 + 5.23 + 3.91 |
 | 19 | Repeat frame 100 from above as in point 3. Compare Render image and the queue's still renderer. | 5.28 + 6.50 |
+| 20 | Let the queue from step 15 finish. Decode the MP4. 125 H.264 frames at 25 fps, 480 × 270, 5.000 s. Frame 25 shows the blue arm, Arm and Pin labels and Raise arm. Frames 82 and 122 show the carrier with Lay cable fading by the end. AAC lasts 5.013 s, with the three test tones near 440, 554 and 659 Hz. | 1,126.57 from launch to Done, overlaps steps 16–19 |
