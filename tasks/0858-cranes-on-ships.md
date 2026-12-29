@@ -295,7 +295,7 @@ starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` ins
 
 # 0858e – The lift's checks and the plan (brief 28 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High (a wrong green row is expensive and hard to see) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (a wrong green row is expensive and hard to see) · **Status:** done (29 Dec) · **Branch:** the session's
 **Read first:** `tasks/0858/SHIP-API.md`, `RIDE-API.md` ("For 0858e"), `SETUP-API.md`; the study's section 4 and choices 9 and 10 (`tasks/0616_page/index.html`)
 **Area:** `blender/lifting_path.py`, `lifting_plan.py`, `lifting_zones.py`, `core/lifting_sheet.py`, `core/lifting_drawing.py`, a new module for the ship's rows; tests, tour, PC check, guide. **Not:** the sums (`core/lifting_ship.py`: a fault there is said, mended with a test) · several cranes (0858f) · foundation tools (h)
 
@@ -319,6 +319,49 @@ starts, and the step "tooltip check, guide" of `.github/workflows/tests.yml` ins
 - **Check along the path** runs as a timer job (progress, Cancel, Esc) on a ship; a script or a test calls `check` and gets everything at once.
 - **Sheet:** a "Ship and winch" table (sea, waves, heading, 600 s, winch, numbers typed), the six rows, a list "What these rows leave out"; `lifting_drawing.Step.sectors` + layer `SECTORS`.
 - **Never green when:** the chart's wave height is below the sea's (crane use too), a number is missing, the winch holds against something else than what the load stands on, the crane floats by itself, or a sailing ship's film is shorter than 600 s.
+
+### Report (0858e, 29 Dec 2026, Opus · High; web machine, 4 cores)
+
+**What it does now**
+- 8 Lifting plan > Lift path & checks has six more rows for a crane that stands on a ship: Chart at sea, Rope lean, Winch speed, Left at the hook, Peak weight (the sums call it the weight for a moment), Load's swing. Live for the pose shown, and at the worst moment along the path, for ten minutes of the scene's sea. The line above the table names the sea, its wave height and heading.
+- Every pose of the lift is worked out against every moment of the sea (up to 3,000 poses; of a longer film spread ones, then all round the worst). That turned out quick enough, so nothing has to be guessed. What is shown comes from the sums of 0858a at that pose.
+- New under the crane: **Limits at sea** (Hook may move, Dynamic factor, Stiffness) and a button that takes the scene's wave height for the chart. A row without its number is grey and names the field.
+- Crane use is grey instead of green when its chart is for still water or lower waves than the sea has.
+- The clearance along the path takes the winch in; the sentence that it did not (`lifting_sea.WINCH`) is gone.
+- Check along the path runs in a timer on a ship: share done on the button, Cancel, Esc. After Cancel the rows not looked at are grey.
+- Plan sheet: part Ship and winch (sea, winch, limits, how each row came about, what it leaves out, the splash zone too); slew range and no-go areas in the plan views, PDF and DXF (layer SECTORS).
+- Tour stop "A ship crane's checks", PC-check line `lifting.ship_checks`, function entry, guide part with a picture, two guide questions.
+
+**Measured** (web machine; three small invented cranes, Rough sea, Hs 4.4 m, film of 14 s = 351 frames, 347 poses)
+
+| | |
+| --- | --- |
+| One full check, winch Off / Passive / Active | 2.4 s / 6.5 s / 6.3 s |
+| Rows of the pose shown, once it stands still | about 0.5 s the first time |
+| A redraw with nothing changed | 3.5 ms |
+| Left at the hook, Off / Passive / Active | ±1.76 m / ±0.32 m / ±0.13 m |
+| The study's Rough example in the app: boom's end / Active | ±2.17 m / ±0.150 m (within 2 %) |
+
+The study's Passive number: ±0.38 m there, ±0.41 m here, because the study left out only the first 30 s and this looks at ten whole minutes; the share taken out is 81 % against 82 % (within 2 %). Land lifts: rows, moments and message equal to `main`.
+
+**The independent tester** (a subagent that did not write the code; 25 + 9 tests) worked ten lifts out by hand: lean, winch speed and Peak weight within 2 %, swing within 0.06 s, hook motion within 4 % (Active 12 %). It found eleven faults, all mended; five of them could give a green row that should not be:
+1. The load standing on another ship's deck was said to hang free (two causes; now the app looks under the load).
+2. Another ship that sails in the film was taken as lying still.
+3. The hoist's speed was missing at the moment of lifting off.
+4. A load on the crane's own deck with the winch on was green; now grey, with the reason.
+5. The pose shown left the hoist's speed out, so it was green on a frame that was red along the path.
+6. The rest: an A-frame's chart always red; a false red high in the air when the winch follows a deck; a centre of gravity moved after the check not noticed; units changed during the check; two numbers on the sheet that could not be followed.
+
+Two faults in the sums of 0858a, mended with tests: the pull of lifting off now counts only where the load stands (`Lift.stands`), and the words "the chart holds the motion already" only when such a chart was read.
+
+**Open**
+- Load's swing is amber for ropes of about 6 to 83 m in the Rough sea, because long waves count too (0858a's open question). Left as it is; the lead or the owner decides whether that is too often.
+- Grey on purpose, not worked out: a passive heave unit in the gear, a load on the own deck with the winch on, a ship that sails, the end stops' jerk, two cranes on one load (0858f has its own lines).
+- With an animation of your own Peak weight stays grey along the path: only Propose steps knows what the load stands on.
+- The tester left out three cases of the brief. Tried afterwards by the author: a ship with a list was a false green too (now grey, with a test); a crane moved to another ship makes the check out of date (test); a longer film with only part of the poses looked at finds the same worst ones (test). The end stop of a passive unit was not checked by hand.
+- No Heavy line in the PC check: the work is capped by the number of poses.
+
+**How it was made:** one subagent (the independent tester). Opus · High was right: the tester's five false greens show how easily this goes wrong. GitHub runs: RUNS
 
 ---
 

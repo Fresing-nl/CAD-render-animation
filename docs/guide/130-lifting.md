@@ -954,6 +954,8 @@ for the pose you see and at the worst moment along the path:
 - **On the crane's own deck with the winch on** *Left at the hook* and *Peak weight* are grey: the hook then moves against that deck as much
   as the boom's end does, and that moment is not looked at. The numbers are for the load hanging free.
 - **Another ship that sails** in the film is not looked at either: the rows stay grey when the load is lifted off her or set down on her.
+- **A crane that does not stand upright** while the ship lies still (a list, a trim): *Rope lean* and *Chart at sea* are not green, the lean of
+  the crane is not in them.
 - **The hoist's own speed** counts along the path, and at the pose shown when that is a frame of the built film. At any other pose the row
   *Winch speed* says that it is not in it.
 - **Not in these rows:** the load in the **splash zone** (waves that push on it), wind, the swing itself, tag lines, starting and stopping the

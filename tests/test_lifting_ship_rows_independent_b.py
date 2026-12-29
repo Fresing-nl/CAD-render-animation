@@ -215,3 +215,32 @@ def test_a_load_that_is_not_on_this_hook_is_not_judged(SR):
     LP.forget()
     r = live(sc, ld)["C15"]
     assert r.status == L.NOT_CHECKED and "hangs free" not in r.words
+
+
+def test_a_crane_moved_to_the_other_ship_after_the_check(SR):
+    from fresing_render.blender import build, lifting_deck as LDK, lifting_path as LP, vessel_sail as VS
+    sc, c, ld, ub = alongside(SR)
+    LP.use_animation(sc, W.film(sc, 2.0, [(W.P, "Slew", 0.2, 1.5, 10.0)]).name)
+    LP.check(sc, c, ld)
+    assert not LP.stale(sc) and SR.stand(sc, c).uid != ub
+    before = SR.sea(sc, SR.stand(sc, c).ship).waves
+    berta = VS.ship(sc, ub)
+    deck = max((o for o in build.iter_parts(sc) if (VS.ship_of(sc, o) or berta).uid == ub), key=lambda o: o.dimensions.x)
+    LDK.stand_on(sc, c, deck)
+    W.update()
+    c = W.crane(sc)
+    assert SR.stand(sc, c).uid == ub and LP.stale(sc), before
+
+
+def test_a_ship_with_a_list(SR):
+    """The rope leans against the crane's own upright: a crane that leans with a ship's list is never green at Rope lean."""
+    sc = W.on_deck("CALM")
+    c = W.crane(sc)
+    fill(c)
+    ld = box_on(sc)
+    r = live(sc, ld)
+    assert r["C12"].status == L.OK and "out of plumb" not in r["C12"].words
+    c.root.rotation_euler.x += math.radians(3.0)
+    W.update()
+    r = live(sc, ld)
+    assert r["C12"].status != L.OK and r["C11"].status != L.OK and "3.0° out of plumb" in r["C12"].words, r["C12"].words

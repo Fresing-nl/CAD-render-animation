@@ -35,6 +35,7 @@ from . import winch_sea as WS
 IDS = SP.IDS
 STILL_FOR = 0.3                      # s: the pose shown is worked out once it stood this long (as the clearance)
 SAME_SEA = 0.05                      # m: a wave height typed this near the sea's is the sea's
+PLUMB = 0.1                          # degrees: more than this, and the crane does not stand upright as the ship lies still
 HANGS = 0.3                          # m: a load this near over something stands on it, or is lifted off it
 WORKING, NOT_YET = "being worked out", "not looked at yet: Check along the path again"
 STATS = {"live": 0, "decks": 0}      # what was really worked out (tests)
@@ -158,11 +159,32 @@ def sea(scene, ship=None) -> Sea:
 _DECKS: dict = {}                    # key -> (K.Deck, turn0, origin): numbers only
 
 
+_PIVOT: dict = {}                    # what the hull is made from -> the point she turns about
+
+
+def _pivot(scene):
+    """``vessel_motion.pivot`` of the scene's own vessel, kept: it builds the deck's hull each time (8 ms), and a redraw asks."""
+    from . import ship, surroundings
+    from . import vessel_motion as VM
+    s, v, root, at = scene.fresing, VM.settings(scene), surroundings.root_object(), VM._sea_object()
+    if root is None or at is None:
+        return VM.pivot(scene)
+    f = lambda x: tuple(round(float(c), 6) for c in x)                                                   # noqa: E731
+    place = lambda ob: f(c for row in (*ob.matrix_basis, *ob.matrix_parent_inverse) for c in row)        # noqa: E731
+    key = (scene.name, v.pivot_mode, f(v.pivot), s.background, root.get("fr_kind"), f(root.get("fr_min", ())), f(root.get("fr_max", ())),
+           place(root), place(at), at.parent == root, s.env_detail, round(float(s.water_level), 6), s.env_look, repr(ship.current(s)))
+    if key not in _PIVOT:
+        while len(_PIVOT) >= 6:
+            _PIVOT.pop(next(iter(_PIVOT)))
+        _PIVOT[key] = tuple(VM.pivot(scene))
+    return _PIVOT[key]
+
+
 def _hull_key(scene, sh) -> tuple:
     from . import vessel_motion as VM
     from . import vessel_sail as VS
     if sh is None:
-        return tuple(round(float(x), 5) for x in VM.pivot(scene))
+        return tuple(round(float(x), 5) for x in _pivot(scene))
     h = VS.hull(scene, sh)
     return (sh.uid, round(h.psi, 6), round(h.length, 4), round(h.beam, 4), round(float(sh.roll_period), 4),
             *(round(float(x), 5) for x in (*h.pivot, *h.mid)))
@@ -334,6 +356,11 @@ class Look:
         if not self.hung:
             self.more["C16"].append("The load does not hang on this hook yet: the rope is taken to the hook only.")
             self._grey(("C12", "C15", "C16"), "")
+        up = self.root[:3, :3] @ np.asarray(self.rig.up, float)
+        tilt = math.degrees(math.atan2(math.hypot(up[0], up[1]), up[2]))
+        if tilt > PLUMB:                                        # (list, trim, a pedestal that leans: the sums take an upright crane)
+            self._grey(("C11", "C12"), f"The crane stands {ut.deg(tilt, 1)} out of plumb while the ship lies still: that is not in "
+                                       "the lean and the lever arm.")
         if self._heave_unit():
             self._say("C14", "That is the hook, above the passive heave unit in the gear.")
             self._grey(("C15",), "The gear has a passive heave unit: how the load moves under it is not worked out.")
@@ -529,6 +556,20 @@ def film(scene, st: Stand, frames: int) -> Film:
     return Film(tips, hooks, np.abs(np.gradient(long_)) * fps if len(long_) > 1 else np.zeros(len(long_)))
 
 
+_FILM: dict = {"key": None, "film": None}
+
+
+def film_kept(scene, st: Stand, crane, frames: int, root) -> Film:
+    """``film`` for the pose shown: kept as long as the crane's keys and its place are the same (reading it takes 0.2 s)."""
+    from . import lifting_path as LP
+    key = (scene.name, st.joint.name, st.uid, frames, LP.keys_print(scene, crane), tuple(np.round(np.ravel(root), 5)),
+           scene.render.fps, scene.render.fps_base, round(float(st.joint.swing_top), 5))
+    if _FILM["key"] != key:
+        _FILM.update(key=None, film=film(scene, st, frames))
+        _FILM["key"] = key
+    return _FILM["film"]
+
+
 def film_key(scene, crane, load) -> tuple:
     """The frame, while the lift's film is built: the hoist's speed counts in the pose shown too. () on land."""
     from . import lifting_path as LP
@@ -692,7 +733,7 @@ def _now(scene, crane, load, st: Stand) -> tuple:
         if 1 <= f <= int(f1):
             there = at_vals(float(f))
             if all(abs(float(there.get(k, v)) - float(v)) < 0.5 for k, v in vals.items()):       # (mm, degrees: not moved by hand)
-                shown = film(scene, st, int(f1))
+                shown = film_kept(scene, st, crane, int(f1), look.root)
                 tip, hook, hoist = shown.tips[f - 1], shown.hooks[f - 1], float(shown.speed[f - 1])
     if look.hung:
         a, b = LD.span(scene, crane) if built else (None, None)
@@ -741,6 +782,8 @@ def _later() -> None:
 def forget() -> None:
     _LIVE.update(key=None, rows=None, row_key=None, how={})
     _DECKS.clear()
+    _PIVOT.clear()
+    _FILM.update(key=None, film=None)
 
 
 # =====================================================================================================================
