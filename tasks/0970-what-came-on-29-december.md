@@ -82,3 +82,29 @@ frames each run made, that the edit changed the pictures and that all six resume
 ones byte for byte. No app changes in this follow-up. All 16 tests passed under pytest-xdist with one
 worker. Local precheck passed apart from the unavailable release list. One new full run requested for
 the lead to check.
+
+**0971 follow-up to run 52577450532, piece 86.** Merged main at c113f81d6. A saved film can
+abort on the first frame. The earlier conclusion that it needed a long run was wrong for this failure.
+Blender 5.2.3 defaults both scenes to GPU compositing even when Cycles runs on the CPU. I made
+libEGL.so.1 unavailable to just the test processes with an invalid library first in LD_LIBRARY_PATH.
+The isolated stop phase returned −6 (SIGABRT) in the queue’s render call. The test now runs each
+child with faulthandler and shows its phase, return code and combined output on failure.
+
+The colour warning came from the new Insert scene’s render.image_settings.linear_colorspace_settings.
+I set that test value to Linear Rec.709. With valid colour settings, saving and reopening the film and
+calling the queue directly without the recorder still aborted. With just the main scene’s compositor
+on CPU, all six frames rendered. CPU compositing also worked with the original colour warning.
+This explains the missing-EGL abort. The earlier intermittent segmentation fault with EGL available
+has no proven cause, so the three separate processes stay.
+
+**App fix.** The queue and the still renderer now use the CPU for compositing during a CPU render
+or a background Linux render, where a compute card alone does not guarantee EGL. The device for
+Cycles stays as chosen. The saved compositor choice is restored even on error. This changes the
+one frame call in queue.py beyond the original stamp brief, as requested in Eighth part.
+The test starts with GPU compositing, checks CPU at each render and checks the GPU setting afterwards.
+With EGL unavailable, both the saved film and the stop, resume and fresh comparison passed. Four
+small still renders passed. Five simulated device and error cases restored the original choice.
+No Windows machine or real GPU was tested here.
+
+All 16 tests in test_film_stamp_0971.py passed under pytest-xdist with one worker and EGL unavailable.
+Local precheck passed with the GitHub release list unavailable. One new full run requested.

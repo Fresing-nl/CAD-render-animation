@@ -137,6 +137,7 @@ def example(sc, tmp, kind):
     if kind in ("compositor", "strip"):
         other = bpy.data.scenes.new("Insert")
         other.render.engine = "CYCLES"
+        other.render.image_settings.linear_colorspace_settings.name = "Linear Rec.709"
         other.cycles.samples = 1
         other.cycles.use_denoising = False
         other.render.resolution_x = other.render.resolution_y = 32
@@ -155,6 +156,7 @@ def example(sc, tmp, kind):
         else:
             tree = bpy.data.node_groups.new("Insert", "CompositorNodeTree")
             sc.compositing_node_group = tree
+            sc.render.compositor_device = "GPU"  # the saved choice must survive CPU rendering
             tree.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
             layer = tree.nodes.new("CompositorNodeRLayers")
             layer.scene = other
@@ -190,10 +192,24 @@ def render_film(project, tmp_path, kind, phase):
         return real_result
 
     name = "resume" if stop else phase
+    devices = []
+
+    def observe(scene, *_):
+        devices.append(scene.render.compositor_device)
+
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(queue, "_render_frame", record)
-        with pytest.raises(queue.Stopped) if stop else nullcontext():
-            queue.render_animation(sc, job(tmp_path, name), lambda *_: None, lambda: stop and len(rendered) == 3)
+        if kind == "compositor":
+            bpy.app.handlers.render_pre.append(observe)
+        try:
+            with pytest.raises(queue.Stopped) if stop else nullcontext():
+                queue.render_animation(sc, job(tmp_path, name), lambda *_: None, lambda: stop and len(rendered) == 3)
+        finally:
+            if kind == "compositor":
+                bpy.app.handlers.render_pre.remove(observe)
+    if kind == "compositor":
+        assert devices == ["CPU"] * len(rendered), devices
+        assert sc.render.compositor_device == "GPU"
     assert rendered == list(range(1, 4 if stop else 7)), (kind, phase, rendered)
 
 
@@ -205,7 +221,11 @@ def test_resume(tmp_path, kind):
         if kind == "compositor":
             # Blender aborted on CI after the preceding renders. Share only the saved film
             # and output directory across the three queue runs, never Blender's state.
-            subprocess.run([sys.executable, __file__, project.path, project.film, phase], check=True)
+            child = subprocess.run([sys.executable, "-X", "faulthandler", __file__, project.path, project.film, phase],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if child.returncode:
+                pytest.fail(f"compositor {phase} returned {child.returncode} (negative means signal)\n"
+                            + child.stdout.decode(errors="replace"))
         else:
             render_film(project, tmp_path, kind, phase)
 

@@ -3048,7 +3048,7 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     r.filepath = target
     try:
         with _Watch(say):
-            bpy.ops.render.render(write_still=True, scene=scene.name)
+            render.write_frame(scene)
         t1 = time.time()
         picture_file.when_free(picture_file.check, target)    # task 0849: Blender says nothing when the disk is full
         if setup["composite"]:
