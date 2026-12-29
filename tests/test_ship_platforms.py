@@ -359,3 +359,28 @@ def test_the_supply_hoses_hang_free_of_ladders_and_timbers(design):
             assert a[2] > .5, "a hose hangs in the sea"
             for c, d in others:
                 assert not ((a < d) & (b > c)).all(), (length, a.round(1), b.round(1), c.round(1), d.round(1))
+
+
+def test_the_rail_runs_on_under_a_burner_arm_at_rest():
+    L = _lay("drill_platform")
+    A = L.areas["main"]
+    P = np.concatenate([p for i, _o, p in _units(L) if i == "rail"])
+    arms = [p for p in L.puts if p.module.id == "burner"]
+    assert len(arms) == 2
+    for p in arms:
+        s, b = np.sign(p.at[1]), max(p.boxes, key=lambda q: q[1] - q[0])
+        x = np.sort(P[(np.abs(P[:, 2] - A.z) < .1) & (np.abs(P[:, 1] - s * A.half) < .8) & (P[:, 0] > b[0]) & (P[:, 0] < b[1]), 0])
+        assert len(x) and np.diff(x).max() < 4.5, (s, x.round(1))
+
+
+@pytest.mark.parametrize("design", HAS)
+def test_from_far_away_she_stays_within_400_triangles_and_keeps_her_size(design):
+    """Her columns ask for more than a plain hull: what is over is taken out of her hull, at every length (main's new way asked her form for its length, and a platform had none)."""
+    lo, hi, _usual = F._TYPES[design].length
+    for length in np.linspace(lo, hi, 7).round(1):
+        for afloat in ("sails", "works"):
+            L = _lay(design, length=float(length), afloat=afloat)
+            parts = F.far(L).parts
+            assert kit.triangles(parts) <= F.WHOLE[3], (length, afloat, kit.triangles(parts))
+            V = np.concatenate([p.V for p in parts if p.name.startswith("HULL")])
+            assert np.ptp(V[:, 0]) == pytest.approx(L.length, rel=.03) and np.ptp(V[:, 1]) == pytest.approx(L.form.beam, rel=.05), (length, np.ptp(V, axis=0))

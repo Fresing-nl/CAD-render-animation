@@ -115,6 +115,13 @@ def _lookout(x, z, w, parts, many):
     many += [("person", {"pose": "STANDING", "look": 1}, [(x - d + 1.9, -.45 * w, z + .30, math.pi)]), ("person", {"pose": "PANEL", "look": 0}, [(x - d + 1.75, .40 * w, z + .30, math.pi)])]
 
 
+def _air(x, y, z, s, parts):
+    """A box of the air plant on a roof: louvres, two ducts that bend down through the roof."""
+    parts += [PL.rbox("AIR PLANT", "upper", (3.0, 1.5, 1.7), (x, y, z + 1.05), .04, 1), PL.slab("AIR PLANT SKID", "gear", x - 1.4, x + 1.4, y - .7, y + .7, z, z + .2, 0)] + F.louvre((x - .4, y + s * .76, z + 1.1), 1.5, 1.0, 90 * s, 6, "gear")
+    parts += [PL.tube("AIR DUCT", "steel", F._soft([E(q) for q in ((x + 1.4, y + d, z + 1.35), (x + 2.6, y + d, z + 1.35), (x + 2.6, y + d, z - .02))], .5), .24, 12) for d in (-.36, .36)]
+    parts += [PL.tube("DUCT RING", "gear", [(x + 2.6, y + d, z), (x + 2.6, y + d, z + .10)], .32, 12) for d in (-.36, .36)]
+
+
 def _exhausts(x, y, z, parts, many):
     """The engines' pipes in their casing, black at the top."""
     a, b, h = 2.4, 3.4, 7.2
@@ -211,16 +218,18 @@ def _make(v):
         many += [("fan", {"wide": 1.4, "high": 1.7}, [(-l + 2.2, y, t0, 0.0) for y in (.30 * w, .44 * w)]), ("container", {"long": 6.06, "tone": "white"}, [(-l + 3.6, .12 * w, t0, 0.0)])]
         for y in (-w + 11.0, -w + 12.0, .02 * w):
             parts += F.vent((-l + 1.4, y, t0), 1.0, .16, 180)
-        kept = [(-l + .5, -l + 6.6, -w + 1.2, -w + 9.4), (xr - 2.2, xr + 2.2, w - 10.0, w - 1.4), (-l + .4, -l + 7.4, .12 * w - 1.6, .12 * w + 1.6), (-l + .6, -l + 3.4, .30 * w - 1.2, .44 * w + 1.2), (-l, -l + 2.4, yg - 2.2, yg + 2.2), (-l, -l + 2.2, -w + 10.4, -w + 12.6), (-l, -l + 2.2, .02 * w - .8, .02 * w + .8), (xb - 6.4, xb, -wu, wu)]
-        D.roof(-l, xb - .2, -w, w, t0, many, 11, kept)
+        kept = [(-l + .5, -l + 6.6, -w + 1.2, -w + 9.4), (xr - 2.2, xr + 2.2, w - 10.0, w - 1.4), (-l + .4, -l + 7.4, .12 * w - 1.6, .12 * w + 1.6), (-l + .6, -l + 3.4, .30 * w - 1.2, .44 * w + 1.2), (-l, -l + 2.4, yg - 2.2, yg + 2.2), (-l, -l + 2.2, -w + 10.4, -w + 12.6), (-l, -l + 2.2, .02 * w - .8, .02 * w + .8), (xb - 4.5, xb - 3.5, -.6 * wu, .6 * wu)]
+        upper = [q * wu for q in (-.72, -.30, .30, .72)] if br[0] - xb > 8.4 else []
+        D.roof(-l, xb - .2, -w, w, t0, many, 11, kept, house=True)
+        D.roof(xb + .4, br[0] - 1.8, -wu, wu, t1 + .06, many, 23, [(xb + .4, xb + 6.4, y - 1.4, y + 1.4) for y in upper], house=True)      # (never before the bridge: it looks over this deck)
+        for y in upper:
+            _air(xb + 2.4, y, t1 + .06, 1 if y > 0 else -1, parts)
         for s in (-1, 1):                                              # the air plant on both wings: boxes with louvres, ducts that bend down through the roof
             free, y = w - wu, s * (wu + w) / 2
             for x in np.arange(xb + 4.0, xf - 14.0, 9.5):
                 if free < 3.6:
                     break
-                parts += [PL.rbox("AIR PLANT", "upper", (3.0, 1.5, 1.7), (x, y, t0 + 1.05), .04, 1), PL.slab("AIR PLANT SKID", "gear", x - 1.4, x + 1.4, y - .7, y + .7, t0, t0 + .2, 0)] + F.louvre((x - .4, y + s * .76, t0 + 1.1), 1.5, 1.0, 90 * s, 6, "gear")
-                parts += [PL.tube("AIR DUCT", "steel", F._soft([E(q) for q in ((x + 1.4, y + d, t0 + 1.35), (x + 2.6, y + d, t0 + 1.35), (x + 2.6, y + d, t0 - .02))], .5), .24, 12) for d in (-.36, .36)]
-                parts += [PL.tube("DUCT RING", "gear", [(x + 2.6, y + d, t0), (x + 2.6, y + d, t0 + .10)], .32, 12) for d in (-.36, .36)]
+                _air(x, y, t0, s, parts)
         for s in (-1, 1):
             parts += F.raft((xf - 4.0, s * (wu + 1.1), t0), 0) + F.raft((xf - 6.0, s * (wu + 1.1), t0), 0)
             parts += F.lifebuoy((xf - 9.0, s * (wu + .02), t0 + 1.3), (0, s, 0)) + S.cabinet((xf - 11.0, s * wu, t0 + .7), (.8, .28, 1.1), 90 * s, "red")

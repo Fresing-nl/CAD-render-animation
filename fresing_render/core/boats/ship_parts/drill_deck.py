@@ -415,7 +415,7 @@ def _burner(v):
     for i in (-1, 0, 1):
         a = e + n * i * .85
         parts += [PL.cyl("BURNER HEAD", "steel", a, a + d * 1.1, .20, 8 if light else 16), PL.cyl("BURNER HEAD", "black", a + d * 1.1, a + d * 1.55, .20, 8 if light else 16, r2=.34)]
-    parts += [PL.tube("BURNER HEAD", "steel", [e + n * 1.5 * math.cos(t) + E([0, 0, 1.3 * math.sin(t) + .4]) for t in np.linspace(0, 2 * math.pi, 9 if light else 21)[:-1]], .05, 6, closed=True)]
+    parts += [PL.tube("BURNER HEAD", "steel", [e + n * 1.5 * math.cos(t) + E([0, 0, 1.2 * math.sin(t) + .65]) for t in np.linspace(0, 2 * math.pi, 9 if light else 21)[:-1]], .05, 6, closed=True)]
     if s < 0:
         parts = [q.moved(np.diag([1.0, -1.0, 1.0]), node=q.node) for q in parts]
         for q in parts:
@@ -425,7 +425,7 @@ def _burner(v):
 
 
 def _burner_rooms(v):
-    arm = (-2.0, 2.0, .3, v.long + 3.0, 1.4, 6.0) if on(v.out, v) else (-1.6, v.long + 3.05, -.7, 2.5, 1.0, 3.6)
+    arm = (-2.0, 2.0, .3, v.long + 3.0, 1.4, 6.0) if on(v.out, v) else (-1.6, v.long + 3.05, -.7, 2.5, 1.2, 3.9)          # (the deck's rail runs on underneath)
     return ((-1.6, 1.6, -.7, .95, 0, 8.2), arm)
 
 

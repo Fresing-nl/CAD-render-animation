@@ -125,6 +125,7 @@ class Pontoons(Form):
 
     def __init__(self, n: Floats):
         self.n, self.beam, self.draught, self.depth = n, n.beam, n.draught, n.depth
+        self.length = n.length
         self.stern, self.bow = -n.length / 2, n.length / 2
         self.y0 = (n.beam - n.wide) / 2
         self.low = n.depth - n.thick
