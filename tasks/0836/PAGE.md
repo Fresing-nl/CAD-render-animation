@@ -11,6 +11,7 @@ come), every field by its sort –
 | `one` | up to 4 short options: buttons side by side; more: a menu. An option that does not fit is greyed, `spec.why_not` is its tooltip |
 | `number` | a slider with its unit + **Auto** (None = automatic, `spec.value` says what it is then) |
 | `several` | **Add…** + one row per thing with its own fields and an X |
+| `text` (0905b) | a box to type in; empty = automatic (a number) or nothing. Also inside a thing of `several` (a container's number). What is typed goes through `Page.choose`: too long is refused with a sentence |
 
 A new **sort** = a branch in `ui_vehicles.field_row`, its change in `page.Page` (a method that ends in `_set`) and a small operator like `FRESING_OT_veh_set`.
 

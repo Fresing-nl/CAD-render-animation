@@ -30,9 +30,9 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
-from ..core.vehicles import bake, lettering, looks, paint, spec as SP, truck_rig
+from ..core.vehicles import bake, lettering, looks, paint, spec as SP, truck_rig, words
 from ..core.vehicles.spots import Spot, fits, points
-from . import build, lamps, vehicle_paint, vehicle_pieces as pieces
+from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -43,7 +43,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 6                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 7                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -140,12 +140,11 @@ def _grain(b, scale, strength, distance, detail=1.0):
     return bp.outputs[0]
 
 
-def _signs():
+def _signs(name="FR vehicle plate signs", picture=paint.glyph_picture):
     """The picture of the plates' letters and digits."""
-    name = "FR vehicle plate signs"
     img = bpy.data.images.get(name)
     if img is None or img.get("fr_v") != VERSION:
-        a = paint.glyph_picture()
+        a = picture()
         h, w = a.shape
         img = img or bpy.data.images.new(name, w, h, alpha=False, is_data=True)
         img.colorspace_settings.name = "Non-Color"
@@ -177,6 +176,50 @@ def _plate(b):
     ink = b.m("MULTIPLY", b.step(tex.outputs[0], .46, .54), b.m("MULTIPLY", b.m("GREATER_THAN", t, 0.0), b.m("LESS_THAN", t, float(paint.PLATE_LONG))))
     col = _mix(b, ink, (.78, .78, .76), (.008, .008, .010))
     return _mix(b, b.m("LESS_THAN", u, .066), col, (.005, .035, .30))
+
+
+def _ink(b):
+    """What one can read on the paint here: white, on a light one near black."""
+    return _mix(b, b.m("GREATER_THAN", b.v("DOT_PRODUCT", _painted(b)["Color"], (.2126, .7152, .0722)), .30), (.80, .80, .79), (.010, .011, .013))
+
+
+def _number(b):
+    """The vehicle's typed text on an empty strip (``core/vehicles/words.py``) -> its colour, how much of it is ink."""
+    u, v, _ = b.split(b.new("ShaderNodeUVMap", uv_map="plate").outputs[0])
+    from .vehicle_paint import _Calc
+    k = _Calc(b)
+    code = k.floor(v)
+    up = k.fract(v)
+    ink = k.sub(code, k.mul(k.floor(k.div(code, 4.0)), 4.0))
+    left = k.sub(k.floor(k.div(code, 4.0)), k.mul(k.floor(k.div(code, 8.0)), 2.0))
+    source = k.sub(k.floor(k.div(code, 8.0)), k.mul(k.floor(k.div(code, 32.0)), 4.0))
+    room = k.floor(k.div(code, 32.0))
+    val = [0.0] * 6
+    for s, (one, two) in enumerate((("y1", "y2"), ("y3", "y4"), ("z1", "z2"), ("z3", "z4"))):
+        on = b.m("COMPARE", source, float(s), .1)
+        for j, c in enumerate((*b.split(_own(b, one)), *b.split(_own(b, two)))):
+            val[j] = k.add(val[j], k.mul(c, on))
+    long = val[5]
+    tight = b.m("MINIMUM", 1.0, k.div(room, k.either(long, 1.0)))              # a text longer than its strip is made narrower
+    t = k.add(k.div(u, tight), k.mul(k.no(left), long, .5))
+    i = k.floor(t)
+    word, four = k.floor(k.div(i, 4.0)), 0.0
+    for j in range(5):
+        four = k.add(four, k.mul(val[j], b.m("COMPARE", word, float(j), .1)))
+    at, sign = k.sub(i, k.mul(word, 4.0)), 0.0
+    for j in range(4):
+        whole = float(words.BASE ** (3 - j))
+        n = k.floor(k.div(four, whole))
+        sign = k.add(sign, k.mul(k.sub(n, k.mul(k.floor(k.div(n, float(words.BASE))), float(words.BASE))), b.m("COMPARE", at, float(j), .1)))
+    P = b.new("ShaderNodeCombineXYZ")
+    b.put(P.inputs[0], k.div(k.add(sign, b.m("MINIMUM", k.either(k.fract(t), .02), .98)), float(words.BASE)))
+    b.put(P.inputs[1], k.div(k.sub(up, .02), .96))
+    tex = b.new("ShaderNodeTexImage", interpolation="Linear", extension="EXTEND")
+    tex.image = _signs("FR vehicle number signs", words.signs_picture)
+    b.put(tex.inputs[0], P.outputs[0])
+    on = k.mul(b.step(tex.outputs[0], .44, .56), k.between(t, 0.0, long))
+    col = _mix(b, k.gt(ink, .5), _ink(b), _mix(b, k.gt(ink, 1.5), (.80, .80, .79), (.010, .011, .013)))
+    return col, on
 
 
 def _made_as(key: str) -> int:
@@ -224,6 +267,16 @@ def material(key: str):
         g = _painted(b, 1.0)
         got = _surface(b, g["Color"], .46, 0.0, .12, 1.0, normal=_grain(b, 9.0, .05, .004, 3.0), rusts=False)
         m.diffuse_color = (.8, .8, .8, 1)
+    elif key == "marking":
+        got = _surface(b, _ink(b), .34, 0.0, .5, .8, rusts=False)
+    elif key == "number":
+        col, on = _number(b)
+        mx = b.new("ShaderNodeMixShader")
+        b.put(mx.inputs[0], on)
+        nt.links.new(b.new("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1])
+        nt.links.new(_surface(b, col, .34, 0.0, .5, .8, rusts=False), mx.inputs[2])
+        got = mx.outputs[0]
+        m.diffuse_color = (.8, .8, .8, 0)
     elif key == "plate":
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
         m.diffuse_color = (.8, .8, .78, 1)
@@ -315,7 +368,7 @@ def _mesh(name, a, names, all_lamps, at=None):
     _attribute(me, "rest", "FLOAT_VECTOR", "POINT", a["rest"])
     _attribute(me, "spray", "FLOAT", "POINT", a["spray"])
     _attribute(me, "zone", "FLOAT", "FACE", a["zone"])
-    if (a["mat"] == looks.KEYS.index("plate")).any():
+    if np.isin(a["mat"], [looks.KEYS.index("plate"), looks.KEYS.index("number")]).any():
         me.uv_layers.new(name="plate").data.foreach_set("uv", a["uv"][a["T"].ravel()].ravel())
     _dress(me, [names[i - 1] if i else "" for i in a["lamp"].tolist()], all_lamps, at)
     return me
@@ -758,7 +811,7 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
         lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name), lights=last, family=family)
     elif sp["state"] != old["state"]:
         lamps.set_state(root, sp["state"])
-    if not same or sp["paint"] != old.get("paint"):
+    if not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word")):
         _logo(scene, root, sp, _library(sp, root.type != "MESH"))
     root[TEXT] = SP.write(sp)
     if last:
@@ -796,6 +849,7 @@ def numbers(sp: dict, lib: dict | None = None) -> dict:
         axles = d.frame.layout(sp).axle_list()
         xs = sorted({axles[0].x, next((a.x for a in axles[1:] if a.driven), axles[len(axles) // 2].x), axles[-1].x}, reverse=True)
         out["fr_v_w1"], out["fr_v_w2"] = tuple(100.0 + x for x in xs) + (0.0,) * (3 - len(xs)), (axles[0].r, 0.0, 0.0)
+    out.update({"fr_v_" + k: v for k, v in words.numbers(sp).items()})
     return {**out, **{f"fr_v_t{i + 1}": tuple(t[3 * i:3 * i + 3]) for i in range(3)}}
 
 
@@ -818,9 +872,14 @@ def _logo(scene, root, sp, lib, new: bool = False) -> None:
     if old:
         bpy.data.batch_remove(old)
     pt = sp.get("paint") or {}
-    if not pt.get("kit"):
+    if vehicle_marks.choice(sp) is not None:                          # a train: the Fr emblem, a word, the own logo with any paint
+        places = meta_of(lib)["logo"]
+        img = vehicle_marks.picture(sp, places[0]) if places else None
+        pt = {**pt, "logo_at": "side"}
+    elif not pt.get("kit"):
         return
-    img = _company_picture(str(pt["kit"]), paint.name_colour(sp))
+    else:
+        img = _company_picture(str(pt["kit"]), paint.name_colour(sp))
     if img is None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
