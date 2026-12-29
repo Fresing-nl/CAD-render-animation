@@ -185,6 +185,37 @@ Opus · Medium was right. No subagents.
 4. **6:** Backspace over the moment of coupling, then drive on: it couples again; closing after that leaves no half pair.
 **Done when** also: 100 random trailers with things on them (bare part, own vehicle, lamp, camera, empty with keys), coupled, uncoupled, changed, undone, redone: nothing gone, nothing moved.
 
+### Report 0938 (29 Dec 2026, Opus · Medium)
+
+**Repeated first, on `main` b0c3a099** (the new tests on the old code: 15 of 18 red).
+
+| Finding | On `main` before | Now |
+| --- | --- | --- |
+| 0933c 1 question | no kept drive: work of your own was thrown away without a word | asks whenever something is not saved |
+| 0933c 2 van on a trailer | **did not happen any more**: the van went along (0931 had most likely mended it); the test passes on the old code too | the guess by kind (`_of_the_app`) is gone; what the vehicle made itself is its own, the rest goes along |
+| 0933c 5 bed | what hung on a transporter's bed was deleted with it | hangs on the new bed, at the same place; undo and redo too |
+| 0933c 3 refused | the trailer stood in parts, the built film was gone | both vehicles are worked out first; nothing changes before all checks passed |
+| 0933c 4 keys, pointers | keys gone, a Track To and a camera aim pointed at nothing | keys, NLA, drivers and every pointer go over to the trailer on its wheels |
+| 0933c 6 Backspace | the truck drove through the trailer; Esc left a half pair | couples again; Esc leaves neither a pair nor new wheel sets |
+
+**Found beside them, same functions:** a trailer that could not be coupled stopped the whole drive (now the view says why and the drive goes on); a transporter took the body of a vehicle on
+its bed for its own; a user's joint on the bed was lost when the bed changed (now refused in words); refusing twice in a row gave an error.
+
+**Tested (4-core web machine):**
+- 126 random vehicles in the test, and 100 with other seeds by hand, each about one in five a transporter: things on them and things that look at them, coupled, uncoupled, changed, Ctrl+Z, Ctrl+Shift+Z in the real Blender: 0 gone, 0 moved.
+- Real app: trailers 18/18, test drive 22/22 (one new check: work of your own is asked about without a kept drive), drive with the keys 43/43.
+
+**Good to know**
+- A test drive counts as unsaved once it has started, so Another vehicle is expected to ask nearly every time, also when nothing was done (read from the code, not tried).
+- Not seen by an independent tester; the second AI's review follows after the merge.
+- Fetching a trailer: a way that cannot be drawn is only found once the built film is taken off; then the film has to be built again.
+
+**Files outside the list:** `blender/vehicle_sets.py` (one condition: a transporter's wheels stood on their own load while that was loose), one line in `tests/test_vehicle_keeps.py`, the guide's
+test drive page, `tools/ui_test_test_drive.py`.
+
+**Runs:** one full run on `b593ac4c` (52483175032), green after two jobs were run once more: one hung while fetching the code, one was cut off on a slow machine (all its files took 2 to 4 times their
+usual time, those this task never touched too). **Model:** Opus · Medium was right.
+
 # 0939 – Six small ones (the second AI builds)
 
 **Branch:** `task/0939-six-small-ones`. **Files:** `blender/ops_parts_own.py`, `blender/key_states.py`, `blender/real_speed.py`, `core/look_words.py`, `blender/film_extras.py`, `blender/camera_moves.py`, `blender/scene_keys.py`; their tests; `changes/0939.md`.
