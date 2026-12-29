@@ -1,6 +1,6 @@
 # 1002b – The digging film (second AI, Codex GPT-6, 29 Dec 2026)
 
-**Faults.** A follow-up is needed. Check both lifts and switch off track speed captions before spending a night on the queue. Review in progress. Paths below start in `fresing_render/`.
+**Faults.** A follow-up is needed. Keep **Check hoses** on, check both lifts and switch off track speed captions before spending a night on the queue. Review in progress. Paths below start in `fresing_render/`.
 
 ## What went wrong
 
@@ -14,7 +14,9 @@
 
 3. **The film says both tracks are going forward with the tool digging as the box turns on the spot with the tool up.** In the second recipe tick **Track speeds in the caption**. At frame 203 the box is at (44, 0), turning from 0.53 to 0.96 radians in one frame, depth zero. The run's speeds at that row are −49.7 and +49.7 m/min. The caption for 8.083–9.083 s reads “Left track 3.0 m/min · right track 3.0 m/min · slot 0.2 m deep”. `blender/cable_run.py:1277–1286` samples the middle of each film second and uses that for the entire second. A brief turn can vanish from the explanation.
 
-   **Today** untick **Track speeds in the caption** for a compressed film. Use a step label for the turn.
+   **Even at the sample itself, the two clocks disagree.** Frames 219–242 say +1.1 and +1.1. The sample, frame 231, is turning at (44, 40). At run second 1739.41 the speed table has already finished that turn (1738.66). The drive began it at 1738.50. Compare `core/cable_run.py:1877–1899` with `blender/cable_run.py:1014–1023,1281–1284`. Slowing the view does not solve it. In the film planner with only metres 80–88 over 10 s, sample 133 of that piece still gives +3 and +3 as heading changes from 2.5805 to 2.5981 radians in place.
+
+   **Today** untick **Track speeds in the caption** on runs with turns. Use a step label for the turn.
 
 4. **Make passes 17 flat triangles in each format.** From the same project select the box's top row, **Show only selected > File > Model for 3D printing…** at 1 ∶ 100, **By colour group**, defaults, **Make**. Eleven pieces, one bed, one moving slide, 48.50 mm of travel and 0.20 mm clearance. No errors. Read back the STLs and plate with `core/print_files.py:178,210`. Count zero cross products of the two edges of each triangle. Both have 17 in Welded frames & structures 2. STL triangle 1756 (from zero) has X 14.37833, 12.59833, 13.15833 mm, all three at Y 4.57214, Z 1.52900. Three **different** corners on one line. Both files passed `sound`. Unlike 0950a's repeated corners, these can survive `tidy` (100–123) and `check` (242–264) never tests area. At the same scale **By sub-assembly** still leaves nine in BODY in each format. A slicer may have to repair them.
 
@@ -42,6 +44,17 @@ A 44 m straight start alone still gave a 44 cm complaint. With the longer route 
 - For a depth figure I could keep on screen, clear **Depth line to**, set **Words** to “Slot” and use the slot bottom. Checked nine frames from 276 to 314, all with the dimension line. This measures the hole. Leave it out if the client needs depth to the cable. The earlier 0933a point is not counted again.
 - **Do not present this as a clean lay.** Build also warns about the bend at 239, cables crossing at 280 and the cable up to 25 cm above the bottom at 297. These are warnings on a deliberately hard route.
 - Repeated the 1 ∶ 150 export after these changes. Same travel and clearance. Read all seven STLs and all nine objects in the two 3MFs. No flat triangles this time either.
+
+## How long it took
+
+Seconds on four Linux CPU cores with other checks running. One run at each size. Start with the 201 m project at the 23 m pad setting, before correcting the lifts. Both lifts were skipped in these timings. From 472 imported parts, add static linked copies of the same 170-vertex rack part to reach the counts below. Counts from `build.iter_parts`. Draft, 314 frames, first five actually rendered with Cycles. The queue test scale was 48 × 28 to measure preparation and part count. Use **Time test** at delivery size on the intended PC before promising a date.
+
+| Parts | Build | Start of Build through first PNG | First picture alone | One more picture |
+| ---: | ---: | ---: | ---: | ---: |
+| 3,000 | 124.46 | 229.89 | 6.43 | 4.67 |
+| 10,000 | 373.85 | 704.69 | 12.90 | 8.42 |
+
+Timed `animation.bake` inside `queue._setup_animation`. The total includes preparing live ground and water, checking the film settings, rendering and saving. Excludes opening the project. Last column is the median of pictures 2–5. Shared load varied. These are elapsed times for the rehearsal only.
 
 ## Where the branches meet
 
