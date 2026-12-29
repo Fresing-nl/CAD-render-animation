@@ -1,6 +1,6 @@
 # 1004 – The merge train is stopped by its own size limit
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running – built, its full run is going · **Branch:** `claude/relaxed-johnson-klo27s`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/relaxed-johnson-klo27s`
 **Area:** `tools/ci_layout.py`, `ci_layout_times.json`, `ci_times.json`, `ci_precheck.py` (the limit only), `tests/test_ci_tools.py`; `docs/dev/github-runs.md` where a number changes. No app code, no `changes/` file.
 **Way onto `main`: the claim path, in so many words** (`docs/dev/merge-train.md`, read it first). The train cannot bring it: it is what stops the train.
 
@@ -33,13 +33,14 @@
   half the tasks, the others keep their places in front. One task alone always rides.
 
 **Measured where:** two at a time on the 4-core web machine, six long files: four took 0.7 – 1.06 x their time alone, a pair that
-computes on several cores 1.2 x and 1.8 x. The planner counts with 1.3 x. On GitHub: full run 52628152560, still going when this was written.
+computes on several cores 1.2 x and 1.8 x. The planner counts with 1.3 x. On GitHub (full run 52628152560,
+green, 26 min): the 29 pieces with two at a time took 8.6 min in the middle, 12.3 the longest; the 30 with four 9.0 / 14.1; the 19 with one
+9.1 / 13.3. A piece is stopped at 19.
 
 **Tests:** new `tests/test_merge_train_1004.py` (8) and four in `tests/test_ci_tools.py`; the CI-tool and train tests pass.
 
 **Left open**
 - `tour.make_3` (PC check, Linux) took 369 – 516 s in four runs; its piece is stopped at 10 minutes. It is the next to be cut.
 - A train that goes red for its size after all (a tree the planner cannot read) is judged as before.
-- Not on `main` yet: after the green run by the claim path, then a look that the train goes on.
 
-Model Opus, effort High: right.
+**Runs:** one full run, green at the first try, and the catch-up of the claim path. Model Opus, effort High: right.
