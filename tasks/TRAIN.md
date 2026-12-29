@@ -15,7 +15,7 @@ task 0946 · task/0946-restore-and-charts · fc1652bb088acb028d2ec1bddc68a2c4629
 
 ## On the train
 
-train 0.2.714 · train/0.2.714 · 63b665ad924e84f1215a0284aded1f70d218dcd2 · tasks 0951 · started 29 Dec 08:26
+train 0.2.714 · train/0.2.714 · 63b665ad924e84f1215a0284aded1f70d218dcd2 · tasks 0951 · started 29 Dec 08:26 · re-runs 1
 task 0951 · task/0951-quick-joints-right-counts · 3a60760b5c6bf537c932e998b317c5ea5fcb79de · run 52425312492 · queued 29 Dec 08:24
 
 ## Left the train
