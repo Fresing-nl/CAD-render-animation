@@ -69,11 +69,12 @@ P = {
     "ts_l1": ("length=4.6 @side", "4.6 m"), "ts_l2": ("length=5.6 @side", "5.6 m"), "ts_l3": ("axles=6x4 length=7.2 @side", "7.2 m, three axles"),
     "ts_o_body": ("ready=yellow skin=body seat=no stripes=no @cam=9.8,3.9,2.2,4.5,0,.6,34", "Painted tank; no seat, no boards"),
     # ---- road marking
-    "rm_rear": ("left=marking_guns right=marking_guns @cam=11.6,5.6,2.6,5.2,0,.8,34", "Rear corner"), "rm_front": ("left=marking_guns front=sight_arm:down @cam=-6.4,4.6,1.8,1.4,0,.5,30", "Front corner with the sighting arm out"), "rm_side": ("left=marking_guns @side", "Side"),
+    "rm_rear": ("left=marking_guns right=marking_guns @cam=11.6,5.6,2.6,5.2,0,.8,34", "Rear corner"), "rm_tanks": ("kind=tanks roof=no seat=right right=marking_guns:down:paint~yellow ready=yellow_grey paint=yellow @cam=10.6,-6.4,2.8,4.8,0,.6,32", "The other kind: pressure tanks, no roof, seat right, yellow"), "rm_front": ("left=marking_guns front=sight_arm:down @cam=-6.4,4.6,1.8,1.4,0,.5,30", "Front corner with the sighting arm out"), "rm_side": ("left=marking_guns @side", "Side"),
     "rm_close": ("left=marking_guns:down @cam=3.6,4.6,.5,1.5,1.0,-.35,40", "Close: the marking unit on the road"), "rm_seat": ("@cam=9.2,-3.0,2.4,6.0,0,1.0,34", "Close: the second man's place"),
-    "rm_work": ("left=marking_guns:down front=sight_arm:down @cam=9.4,8.4,2.6,3.4,0,.4,31", "At work on the left"), "rm_tanks": ("kind=tanks roof=no seat=right right=marking_guns:down:paint~yellow ready=yellow_grey paint=yellow @cam=10.6,-6.4,2.8,4.8,0,.6,32", "The other kind: pressure tanks, no roof, seat right, yellow"),
+    "rm_work": ("left=marking_guns:down front=sight_arm:down @cam=9.4,8.4,2.6,3.4,0,.4,31", "At work on the left"),
     "rm_l1": ("axles=4x2 length=5.6 kind=tanks @side", "5.6 m, two axles"), "rm_l2": ("length=6.6 @side", "6.6 m, three axles"), "rm_l3": ("axles=8x4 length=8.0 @side", "8.0 m, four axles"),
     "rm_o_open": ("pose=open stripes=no @cam=8.4,6.2,4.2,3.4,0,1.2,34", "Kettles open, no boards"),
+    "rm_o_noarrow": ("arrow=no left=marking_guns right=marking_guns @cam=11.6,5.6,2.6,5.2,0,.8,34", "No arrow of lamps"),
 }
 for k in BASE:                                                            # grey: is the shape right without colour?
     P[f"{k}_grey"] = ("!grey " + next(w for w in P[f"{k}_rear"][0].split() if w[0] == "@") + (" rear=crash_cushion" if k == "rw" else ""), "Grey, without colour")
@@ -85,7 +86,7 @@ LINKS = [("Palfinger P 370 KS (cherry picker)", "https://www.palfinger.com/"), (
 ABOUT = {
     "cp": "Turret, boom, arm, basket and the four legs each move on their own, within their limits. The working height goes with the truck's length, in the makers' steps.",
     "sb": "The bed slides back and tips down to the road; the fork behind takes a second car.",
-    "hr": "Two kinds: a fixed boom with two winches, or a boom that turns. The underlift folds up for the road and takes a truck by its axle or by its wheels.",
+    "hr": "Two kinds: a fixed boom with its winch, or a boom that turns, with two winches. The underlift folds up for the road and takes a truck by its axle or by its wheels.",
     "tt": "New. A small one for cars: the arms close round the front tyres, the boom has two ropes.",
     "rw": "The arrow board stands up and lights an arrow or its corners. Two kinds of cushion, in the real sizes: one folds on itself, the other stands up whole.",
     "hb": "New. Keeps the asphalt hot. Two kinds: with a chute and a plate compactor, or with an arm that blows the hole clean, sprays tar and shoots chippings.",

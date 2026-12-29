@@ -31,7 +31,7 @@ SHOTS = {
     "tt": (6, f"tow_truck axles=4x2 length=4.4 ready=blue_yellow @cam=8.8,-3.4,1.9,4.4,0,.0,34 {LOOK}", "Tow truck: wheel lift down, out, its arms close round the tyres",
            {"tow_truck": [(.4, (0, 0, .10, 90, 0, 0)), (2.6, (0, 0, .10, -3, 0, 0)), (4.0, (0, 0, .10, -3, .55, 0)), (5.4, (0, 0, .10, -3, .55, 1))]}),
     "ttb": (4, f"tow_truck axles=4x2 length=4.4 ready=blue_yellow @cam=9.6,5.6,2.4,3.8,0,.9,32 {LOOK}", "Its boom",
-            {"tow_truck": [(.4, (0, 0, .10, 90, 0, 0)), (2.0, (30, 0, .4, 90, 0, 0)), (3.5, (30, .6, 1.5, 90, 0, 0))]}),
+            {"tow_truck": [(.4, (0, 0, .10, 90, 0, 0)), (2.0, (17, 0, .4, 90, 0, 0)), (3.5, (17, 1.0, 1.7, 90, 0, 0))]}),
     "rw": (7, f"road_works axles=4x2 length=5.4 ready=orange board=left rear=crash_cushion @cam=15.4,6,3.2,6.0,0,1.0,31 {LOOK}", "Road works: the board up, the arrow on, the cushion down",
            {"road_works": [(.4, (0, 0)), (2.2, (1, 0)), (2.3, (1, 0)), (2.31, (1, 1))], "crash_cushion": [(2.8, (0,)), (6.4, (1,))]}),
     "rww": (5, f"road_works axles=4x2 length=5.4 ready=orange board=left rear=crash_cushion:kind~whole @cam=15.4,6,3.2,6.0,0,1.0,31 {LOOK}", "The other cushion comes down whole",

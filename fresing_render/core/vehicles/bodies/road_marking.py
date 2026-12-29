@@ -302,7 +302,7 @@ def make(v):
         b.logo = [(s, -(d0 + d1) / 2, DECK + .95, .8 * (d1 - d0), .32, 1.028) for s in (1, -1)]
     if v.level == "light":
         names = ("DECK", "DECK EDGE", "ENGINE BOX", "KETTLE", "KETTLE MOUTH", "PRESSURE TANK", "SEAT", "SEAT BACK", "CONTROL BOX", "ROOF", "ROOF POST", "HAND RAIL", "CHIMNEY", "STIRRER MOTOR", "BEAD TANK", "KETTLE LID")
-        b.out = [p for p in b.out if p.lamp or p.name in names]
+        b.out = [p for p in b.out if p.lamp or p.name in names and (p.name != "HAND RAIL" or v.kind != "tanks")]
     m = b.done(1)
     for p in m.parts:
         if p.mat == "second":
