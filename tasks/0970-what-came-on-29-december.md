@@ -31,3 +31,32 @@ The three lines "Other gaps found by reading the data types" in 0964's report (`
 ---
 
 ## Reports
+
+### 0971 – Picking up a stopped film after an edit
+
+**GPT-6, medium effort.** A good fit for reproducing the gaps one at a time. Started at main 55b7c1fea
+and merged 0964 (591ae9bbf) first. Only the film stamp needed changing. The file cache and queue stay as they were.
+
+**Render tests first.** On the public crane, Boom up, stop after three of six 32 × 32 draft PNGs. For each of
+15 edits, 0964 kept at least one wrong frame. After the fix the queue remade all six and every PNG matched
+a fresh render byte for byte. All three groups had visible examples.
+
+- Changing weights on a displacement modifier, changing the parent without moving the box at frame 1,
+  swapping curve points and swapping mesh coordinates while keeping the mean and spread. Generated points
+  now count in order with the existing tolerance. This can make the stamp larger on dense generated shapes.
+- Painting a file image without saving, swapping red for blue in a float image and painting a 4001 × 4001
+  generated image. Dirty images need a temporary float buffer (about 256 MB for the large test). Clean external
+  files still use 0964’s cache. Blender 5.2 exposes geometry node inputs as socket properties. Their values
+  were being skipped with the app’s list rows.
+- Changing a sample, easing, strip fade, driver target space or camera switch. The stamp also follows scenes
+  used by compositor Render Layers and sequencer strips. Hiding an object in the former and changing the
+  background node in the latter each changed the picture.
+
+**Timing.** Four Linux cores, Blender 5.2.3. Recreated 0964’s crane with 500 separate copies of a 3840 × 2160
+JPEG (4.98 MB each), one texture node per file. Alternating 0964 and 0971, median of five empty file caches
+0.631 → 0.562 s (0.89×), 25 warm comparisons 0.131 → 0.132 s (1.005×). Both below 1.2× on this machine.
+
+**Checks and handoff.** 139 local tests passed across the three film stamp files, file marks and queue fixes.
+Seed 971, ten kinds of edits, 100 out of 100 detected. All 100 unchanged comparisons stayed equal.
+Local precheck passed with the release list unavailable. One branch push requesting a full run. GitHub Actions
+status is unavailable here. The lead checks the run and handles the task list and queue.
