@@ -2448,7 +2448,8 @@ def updates_check(ctx):
     url, source = core.index_url_from(bpy.utils.user_resource("CONFIG"))
     if not bpy.app.online_access:
         raise Skipped("Blender's online access is off, so the app does not look for updates")
-    res = core.check(url, __version__, tuple(bpy.app.version), timeout=20)
+    res = core.check(url, __version__, tuple(bpy.app.version), timeout=20,
+                     allowed=lambda: bool(bpy.app.online_access))
     state = res.get("state")
     if state == "error":
         if source == "GitHub" and "HTTP 404" in res.get("message", ""):

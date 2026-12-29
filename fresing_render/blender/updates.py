@@ -216,6 +216,10 @@ def preflight(context, downloaded: bool = False) -> str:
         return "This copy of Fresing Render was not installed with Install.bat, so it cannot update itself"
     if _dl.get("active") and not downloaded:
         return "The update is already being downloaded"
+    busy = update_helper.busy_helper(os.path.join(update_dir(), update_helper.BUSY_FILE))
+    if busy is not None:                          # task 0944: two at once take each other's version away
+        return (f"Fresing Render {busy.get('to', '')} is being installed right now: close this window, the app opens "
+                "again by itself")
     if not downloaded and not may_ask():          # task 0944: switched off since the check (the zip is here: no matter)
         return ONLINE_OFF
     try:
@@ -1159,7 +1163,9 @@ class FRESING_PT_update(bpy.types.Panel):
                 text = (f"Fresing Render was updated from {_status.get('from') or 'the old version'} to "
                         f"{_status.get('to')}. Everything else is as it was.")
             else:
-                text = _status.get("message", "") + f" You are still on {INSTALLED}; it works as before."
+                text = _status.get("message", "")
+                if _status.get("whole") is not False:        # task 0944: mixed files do not "work as before"
+                    text += f" You are still on {INSTALLED}; it works as before."
             wrap(box, context, text, inset=12)
             if _status.get("ok"):
                 body = fold(layout, "fresing_update_new", "What's new", icon="INFO", closed=True)

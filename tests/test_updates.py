@@ -551,8 +551,8 @@ def test_helper_restart_happens_once_even_after_an_error(helper_env, tmp_path, m
     monkeypatch.setattr(update_helper, "restart", restart_then_fail)
     plan_file = tmp_path / "plan.json"
     plan_file.write_text(json.dumps(plan), encoding="utf-8")
-    assert update_helper.main([str(plan_file)]) == 1
-    assert len(calls) == 2                    # asked twice (after the error too)
+    assert update_helper.main([str(plan_file)]) == 0      # task 0944: caught where it happens, nothing is done again
+    assert len(calls) == 1
     assert _status(plan)["ok"]                                       # the good result stays
     assert _wait_for(count)
     time.sleep(1.0)

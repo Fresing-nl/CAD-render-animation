@@ -263,6 +263,193 @@ def test_a_program_that_cannot_be_started_gives_way_to_blenders_own(env, tmp_pat
     assert "could not be started" in pathlib.Path(plan["log_file"]).read_text(encoding="utf-8")
 
 
+# ---------------------------------------------------------------------------------------- the independent check's findings
+
+def _like_blender(plan, starts: bool):
+    """Blender's installer as measured with 5.2.3: it switches the new version on only when the old one was on. A new
+    version that does not start: exit code 1 with the files already in place; installed over itself: exit code 0."""
+    import zipfile
+    ext, tries = pathlib.Path(plan["ext_dir"]), []
+
+    def run(cmd, cwd, seconds):
+        over_old = H.installed_version(str(ext)) == "0.2.14"
+        tries.append(over_old)
+        shutil.rmtree(ext, ignore_errors=True)
+        with zipfile.ZipFile(plan["zip"]) as zf:
+            zf.extractall(ext)
+        if starts or not over_old:
+            return 0, 'STATUS Reinstalled "fresing_render"\n'
+        return 1, f'STATUS Reinstalled "fresing_render"\nException in module register(): {ext}/__init__.py\nError: boom\n'
+    return run, tries
+
+
+def test_a_new_version_that_does_not_start_is_not_a_success(env, monkeypatch):
+    plan, marker, old = env
+    plan["retry_waits"] = [0.0, 0.0]
+    run, tries = _like_blender(plan, starts=False)
+    monkeypatch.setattr(H, "_run_limited", run)
+    assert not H.run(plan)
+    assert tries == [True, True, True]                             # every try is a real update of the old version
+    st = _status(plan)
+    assert _content(plan["ext_dir"]) == old and st["installed"] == "0.2.14" and "does not start on this PC" in st["message"]
+    assert _wait_for(marker)
+
+
+def test_what_blender_says_about_switching_on(tmp_path):
+    ext = str(tmp_path / "user_default" / "fresing_render")
+    line = "Exception in module register(): "
+    assert H.not_switched_on(f"x\n  {line}{ext}/__init__.py\n", ext)
+    assert not H.not_switched_on(f"{line}{tmp_path}/user_default/other_tool/__init__.py\n", ext)
+    assert not H.not_switched_on(f"{line}{ext}_more/__init__.py\n", ext) and not H.not_switched_on("", ext)
+
+
+@pytest.mark.parametrize("text, ok", [('STATUS Reinstalled "fresing_render"\n', True), ("", False),
+                                      ('STATUS Reinstalled "fresing_render"\nError: boom\n', False)])
+def test_blender_that_crashes_while_it_closes(env, monkeypatch, text, ok):
+    """Another add-on or a driver that ends Blender with a code of its own after the install was done: the update counts
+    when Blender said "installed" and nothing else, else the old version is back."""
+    plan, _marker, old = env
+    run, _tries = _like_blender(plan, starts=True)
+    monkeypatch.setattr(H, "_run_limited", lambda *a: (run(*a) and 11, text))
+    assert H.run(plan) is ok
+    assert _status(plan)["installed"] == ("0.2.15" if ok else "0.2.14")
+    assert ok or _content(plan["ext_dir"]) == old
+
+
+@linux
+def test_an_installer_that_takes_too_long_is_ended_with_its_children(env, tmp_path):
+    """Blender's second program (its Python, which unpacks and swaps) holds the output open and would go on."""
+    plan, marker, old = env
+    lock = pathlib.Path(plan["ext_dir"]).parent / ".blender_ext" / "index.lock"
+    late = tmp_path / "late.txt"
+    pathlib.Path(plan["blender"]).write_text(f"""#!{sys.executable}
+import os, subprocess, sys, time
+os.makedirs({str(lock.parent)!r}, exist_ok=True)
+open({str(lock)!r}, "w").write({str(tmp_path)!r})
+open({str(tmp_path / 'tries.txt')!r}, "a").write("x")
+subprocess.Popen([sys.executable, "-c", "import time; time.sleep(3); open({str(late)!r}, 'w').write('swapped')"])
+print("unpacking", flush=True)
+time.sleep(60)
+""", encoding="utf-8")
+    plan.update(install_seconds=1.0, retry_waits=[0.0, 0.0])
+    t0 = time.time()
+    assert not H.run(plan)
+    assert time.time() - t0 < 10 and (tmp_path / "tries.txt").read_text() == "x"      # not tried again
+    st = _status(plan)
+    assert "had not finished after" in st["message"] and _content(plan["ext_dir"]) == old
+    assert not lock.exists() and "unpacking" in pathlib.Path(plan["log_file"]).read_text(encoding="utf-8")
+    assert _wait_for(marker)
+    time.sleep(3.0)
+    assert not late.exists()                                       # nobody swaps files behind the app's back
+
+
+def test_a_lock_left_by_a_killed_installer_goes_a_fresh_one_stays(env):
+    plan, _marker, _old = env
+    lock = pathlib.Path(plan["ext_dir"]).parent / ".blender_ext" / "index.lock"
+    lock.parent.mkdir()
+    lock.write_text("x")
+    H.drop_lock(plan)
+    assert lock.exists()
+    os.utime(lock, (time.time() - 300, time.time() - 300))
+    assert H.run(plan) and not lock.exists()
+
+
+def test_a_second_helper_leaves_the_first_alone(env, tmp_path, monkeypatch):
+    plan, marker, old = env
+    busy = tmp_path / "cfg" / H.BUSY_FILE
+    first = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        text = json.dumps({"pid": first.pid, "to": "0.2.15", "started": time.time(), "exe": sys.executable})
+        busy.write_text(text)
+        backup = tmp_path / "cfg" / H.BACKUP_DIR / "fresing_render"
+        backup.mkdir(parents=True)
+        (backup / "first").write_text("the first helper's")
+        assert not H.run(plan)
+        assert busy.read_text() == text and (backup / "first").exists() and _content(plan["ext_dir"]) == old
+        assert not (tmp_path / "fake.log").exists() and not marker.exists()          # the first one starts the app
+    finally:
+        first.kill()
+        first.wait()
+    assert H.run(plan) and not busy.exists()                       # its note is left over now: no hindrance
+
+
+def test_the_note_that_cannot_be_deleted_says_nobody_installs(env, tmp_path, monkeypatch):
+    plan, _marker, _old = env
+    busy, real = str(tmp_path / "cfg" / H.BUSY_FILE), os.remove
+    monkeypatch.setattr(H.time, "sleep", lambda s: None)
+    monkeypatch.setattr(H.os, "remove", lambda p: (_ for _ in ()).throw(HELD()) if str(p) == busy else real(p))
+    assert H.run(plan)
+    assert open(busy).read() == "{}" and H.busy_helper(busy) is None
+
+
+def _failed_put_back(plan, monkeypatch):
+    """An update whose old version cannot go back: half of the new files stay in place."""
+    ext = pathlib.Path(plan["ext_dir"])
+    with monkeypatch.context() as m:
+        def half(p):
+            (ext / "old_only.py").unlink(missing_ok=True)
+            (ext / "new_only.py").write_text("new")
+            return False, "a file is in use"
+        m.setattr(H, "run_install", half)
+        m.setattr(H, "_swap_back", lambda *a, **k: (_ for _ in ()).throw(HELD()))
+        assert not H.run(dict(plan))
+
+
+def test_a_mixed_version_is_never_called_working(env, monkeypatch):
+    plan, _marker, _old = env
+    _failed_put_back(plan, monkeypatch)
+    st, v = _status(plan), _window(plan)
+    assert st["whole"] is False and st["installed"] == "0.2.14" and "could not be put back" in st["message"]
+    assert "Install.bat" in v["sub"] and "still works" not in v["sub"]
+
+
+def test_the_next_update_first_puts_the_kept_copy_back(env, tmp_path, monkeypatch):
+    """The mixed files still say 0.2.14: the next update used to throw the good copy away and keep the mix."""
+    plan, _marker, old = env
+    _failed_put_back(plan, monkeypatch)
+    assert _content(plan["ext_dir"]) != old
+    monkeypatch.setenv("FAKE_BLENDER_FAIL", "1")                   # and this one fails too
+    assert not H.run(dict(plan))
+    assert _content(plan["ext_dir"]) == old and "whole" not in _status(plan)
+    assert not (tmp_path / "cfg" / H.BACKUP_DIR / H.NOT_PUT_BACK).exists()
+    monkeypatch.delenv("FAKE_BLENDER_FAIL")
+    _failed_put_back(plan, monkeypatch)
+    assert H.run(plan) and _status(plan)["installed"] == "0.2.15"
+
+
+def test_a_kept_copy_never_goes_over_what_install_bat_put_there(env, tmp_path, monkeypatch):
+    plan, _marker, _old = env
+    _failed_put_back(plan, monkeypatch)
+    ext = pathlib.Path(plan["ext_dir"])
+    shutil.rmtree(ext)
+    ext.mkdir()
+    (ext / "blender_manifest.toml").write_text('version = "0.2.20"\n', encoding="utf-8")
+    fresh = _content(ext)
+    monkeypatch.setenv("FAKE_BLENDER_FAIL", "1")
+    assert not H.run(plan)
+    assert _content(ext) == fresh and not (tmp_path / "cfg" / H.BACKUP_DIR / H.NOT_PUT_BACK).exists()
+
+
+def test_a_backup_on_another_disk_is_copied_whole_before_anything_is_touched(env, tmp_path, monkeypatch):
+    plan, _marker, _old = env
+    ext = pathlib.Path(plan["ext_dir"])
+    assert H.make_backup(plan)
+    (ext / "new_only.py").write_text("new")
+    now = _content(ext)
+    monkeypatch.setattr(H, "_same_disk", lambda a, b: False)
+
+    def half(src, dst, **kw):
+        os.makedirs(dst)
+        (pathlib.Path(dst) / "blender_manifest.toml").write_text('version = "0.2.14"')
+        raise FULL()
+    with monkeypatch.context() as m:
+        m.setattr(H.shutil, "copytree", half)
+        assert not H.restore_backup(plan, plan["_backup"])
+    assert _content(ext) == now and sorted(p.name for p in ext.parent.iterdir()) == ["fresing_render"]
+    assert H.restore_backup(plan, plan["_backup"])
+    assert "new_only.py" not in _content(ext) and sorted(p.name for p in ext.parent.iterdir()) == ["fresing_render"]
+
+
 # ---------------------------------------------------------------------------------------- every step fails once
 
 class _Faults:
@@ -324,22 +511,22 @@ def test_every_step_fails_once(env, tmp_path, monkeypatch, scene, error):
         plan_file.write_text(json.dumps(plan), encoding="utf-8")
         started = []
         with monkeypatch.context() as m:
-            def install(cmd, **kw):
-                if scene == "swap fails":
-                    shutil.rmtree(ext, ignore_errors=True)
-                    return subprocess.CompletedProcess(cmd, 1, b"Error: could not rename")
-                import zipfile
-                shutil.rmtree(ext, ignore_errors=True)
-                with zipfile.ZipFile(plan["zip"]) as zf:
-                    zf.extractall(ext)
-                return subprocess.CompletedProcess(cmd, 0, b"Installed")
-
             class App:
+                """A started program: the installer, or the app opened again."""
                 pid = 0
 
                 def __init__(self, cmd, **kw):
-                    started.append(cmd)
-            m.setattr(H.subprocess, "run", install)
+                    if "install-file" not in cmd:
+                        started.append(cmd)
+                        return
+                    import zipfile
+                    shutil.rmtree(ext, ignore_errors=True)
+                    if scene != "swap fails":
+                        with zipfile.ZipFile(plan["zip"]) as zf:
+                            zf.extractall(ext)
+
+                def wait(self, timeout=None):
+                    return 1 if scene == "swap fails" else 0
             m.setattr(H.subprocess, "Popen", App)
             faults = _Faults(m, k, error, H.__file__)
             H.main([str(plan_file)])

@@ -77,7 +77,8 @@ brings the right template too. The files are copied all or none.
 
 **How an update ends (task 0944):** with the expected version or with the old one. The helper copies the installed
 extension and the app template aside first; without that copy (disk full) it changes nothing. Only the installer's OK
-**and** the expected version count as done; anything else puts both back. `tests/test_update_end_0944.py` lets every step
+**and** the expected version count as done; anything else puts both back. The installer is stopped after 15 minutes, with
+every program it started; one helper works at a time (`installing.json`). `tests/test_update_end_0944.py` lets every step
 of the helper fail once and looks at what is left.
 
 ## Other update addresses

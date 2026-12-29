@@ -339,7 +339,10 @@ def view(p: dict | None, now: float, shown_at: float) -> dict:
         if len(msg) > MESSAGE_MAX:                       # three lines at most on the window (the log has it all)
             msg = msg[:MESSAGE_MAX - 1].rstrip() + "…"
         out["line"] = "The update did not work: " + msg
-        if p.get("changed") is False:
+        if p.get("whole") is False:                      # task 0944: the old version could not be put back whole
+            here = f"This is Fresing Render {p['installed']} now, not whole. " if p.get("installed") else ""
+            out["sub"] = here + "Run Install.bat to put it right: projects and settings stay."
+        elif p.get("changed") is False:
             out["sub"] = f"Nothing was changed: {old} still works."
         elif "installed" in p and not p.get("installed"):            # the install failed and nothing was put back
             out["sub"] = ("Start Fresing Render from the Desktop: it says what happened. If it does not open, run "

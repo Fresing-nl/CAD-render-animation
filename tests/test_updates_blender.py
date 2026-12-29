@@ -701,6 +701,49 @@ def test_0944_a_helper_that_cannot_start_leaves_the_app_open(monkeypatch, tmp_pa
     assert not updates._dl["active"] and "could not start (blocked)" in updates._dl["error"]
 
 
+def test_0944_no_second_update_while_one_is_being_installed(clean_state, monkeypatch, tmp_path):
+    """The app was opened again while the helper still waited: Update now there would start a second helper and delete
+    the download the first one is about to install."""
+    import subprocess
+    import time as _time
+    monkeypatch.setenv(core.URL_ENV, _repo(tmp_path))
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    busy = pathlib.Path(updates.update_dir()) / update_helper.BUSY_FILE
+    busy.parent.mkdir(parents=True, exist_ok=True)
+    first = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        busy.write_text(json.dumps({"pid": first.pid, "to": "9.9.8", "exe": sys.executable, "started": _time.time()}))
+        theirs = busy.parent / "p1-fresing_render-9.9.8.zip"
+        theirs.write_bytes(b"zip")
+        assert "9.9.8 is being installed right now" in updates.preflight(bpy.context)
+        with pytest.raises(RuntimeError, match="being installed right now"):
+            bpy.ops.fresing.update_install()
+        assert theirs.exists() and busy.exists()
+    finally:
+        first.kill()
+        first.wait()
+    assert updates.preflight(bpy.context) == ""
+
+
+def test_0944_mixed_files_are_not_said_to_work(clean_state, monkeypatch):
+    texts = []
+    from fresing_render.blender import ui
+    real = ui.wrap
+    monkeypatch.setattr(ui, "wrap", lambda layout, context, text, **kw: (texts.append(text), real(layout, context, text, **kw))[1])
+    for whole, works in ((None, True), (False, False)):
+        texts.clear()
+        updates._status.clear()
+        updates._status.update({"ok": False, "to": "9.9.9", "message": "The old version could not be put back."})
+        if whole is not None:
+            updates._status["whole"] = whole
+        errors: list[str] = []
+        _draw_panel(errors)
+        assert not errors, errors
+        assert any("it works as before" in t for t in texts) is works, texts
+
+
 def test_0944_the_panel_says_when_the_layout_stayed_old(clean_state):
     note = "Its layout files could not be written (the disk is full), so the app still has the old layout."
     folder = clean_state / "fresing_update"

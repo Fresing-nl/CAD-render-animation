@@ -435,6 +435,7 @@ def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: s
     ``progress(done_bytes, total_bytes)`` is called now and then; ``should_stop()`` returning True
     stops the download (DownloadError); ``allowed()`` returning False – before the first byte or at any later piece –
     too (OfflineError). Returns ``dest``."""
+    from ..update_helper import _replace
     _ask_first(allowed)
     folder, name = os.path.split(os.path.abspath(dest))
     os.makedirs(folder, exist_ok=True)
@@ -462,7 +463,7 @@ def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: s
             raise DownloadError(f"the file is not the one the update list names ({done} bytes instead of {size})")
         if sha256 and digest.hexdigest().lower() != sha256.lower():
             raise DownloadError("the download is damaged (its checksum does not match)")
-        os.replace(part, dest)
+        _replace(part, dest)                      # a virus scanner may hold the fresh file for a moment
     except BaseException:
         try:
             os.remove(part)
