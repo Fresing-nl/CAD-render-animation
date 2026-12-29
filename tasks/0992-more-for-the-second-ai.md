@@ -195,7 +195,8 @@ and clips_cameras_0698. They do not measure the whole suite.
   all the outline offsets samples the same symmetric set.
 
 Both files passed on Linux with four cores available. No app fault found in
-these cases. One shared `[full run]` requested with this report. GitHub Actions
-status still needs verification. No queue or merge.
+these cases. The single shared
+[full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612461804)
+passed on `45e7b83` (178 passed, 8 skipped). No queue or merge.
 
 READY FOR THE LEAD: `task/0994gh-notice`
