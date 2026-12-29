@@ -61,6 +61,8 @@ class _Under:
         self.scene = scene
         self.water = surroundings.waterline(scene)
         self.ignore = lifting_rig.ignored(scene, load) | swing._water(scene)
+        self.place = swing.Still(scene, ground=False)          # task 0928: another crane's load, where it hangs still
+        self.hanging = lifting_rig.Hanging(scene, lifting_rig.on_other_hooks(scene, self.ignore))
         self.ground = lifting_rig.ground_z(scene) if self.water is None else -math.inf
         self._boxes, self._at = None, {}
         self._edges: dict = {}
@@ -68,7 +70,7 @@ class _Under:
     def one(self, x, y, z_from: float):
         """(height, object or None) of the first thing below."""
         from . import lifting_rig
-        got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore)
+        got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore, self.hanging)
         if got is not None:
             return got
         return (self.ground if self.ground <= z_from else -math.inf), None
@@ -121,7 +123,7 @@ class _Under:
         dg = bpy.context.evaluated_depsgraph_get()
         for ob in found:
             lo, hi = self.box(ob)
-            W = np.array(logic.world(ob))
+            W = self.place(ob)
             if abs(np.linalg.det(W[:3, :3])) < 1e-12:
                 continue
             Wi = np.linalg.inv(W)
@@ -147,7 +149,7 @@ class _Under:
             obs, B = [], []
             for ob in self.scene.objects:
                 if ob.type == "MESH" and ob.name not in self.ignore and ob.data is not None and len(ob.data.vertices):
-                    b = LD.on(np.array(logic.world(ob)), np.array(ob.bound_box))
+                    b = LD.on(self.place(ob), np.array(ob.bound_box))
                     obs.append(ob)
                     B.append((b.min(axis=0), b.max(axis=0)))
             self._boxes = obs, np.array(B, float).reshape(-1, 2, 3)
@@ -167,7 +169,7 @@ class _Under:
                 co, ed = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.edges) * 2, np.int32)
                 me.vertices.foreach_get("co", co)
                 me.edges.foreach_get("vertices", ed)
-                self._edges[ob.name] = LD.on(np.array(logic.world(ob)), co.reshape(-1, 3)), ed.reshape(-1, 2)
+                self._edges[ob.name] = LD.on(self.place(ob), co.reshape(-1, 3)), ed.reshape(-1, 2)
             V, E = self._edges[ob.name]
             out.append(V[((V >= lo) & (V <= hi)).all(axis=1)])
             A, B = V[E[:, 0]], V[E[:, 1]]
@@ -207,11 +209,11 @@ def _held_among(it, under) -> bool:
     for ob in under.near(lo, hi):
         if ob.get(build.PROP_KIND) not in ("part", None):
             continue
-        W = np.array(ob.matrix_world)
+        W = under.place(ob)
         B = LD.on(W, np.array(ob.bound_box))
         ev = ob.evaluated_get(dg)
         size = max(1e-9, float(np.linalg.norm(W[:3, 0])))
-        inv = ob.matrix_world.inverted_safe()
+        inv = Matrix(W.tolist()).inverted_safe()
         near = pts[((pts > B.min(axis=0) - STANDS) & (pts < B.max(axis=0) + STANDS)).all(axis=1)]
         for p in near:
             try:

@@ -169,3 +169,33 @@ def test_next_render_only_clears_its_own_stops(farm, state, tmp_path):
         RF.send(state, other, wait=True)
         assert RF.job(other)["status"] == "DONE"
         assert S.read_json(path, None) == remaining
+
+
+def test_restart_keeps_frame_folders_and_stops_the_original_server(farm, state, tmp_path, capsys):
+    """0952 and 0966 share one run note. The settings can change while the sender is down."""
+    old = tmp_path / "out" / "old_job1"
+    old.mkdir(parents=True)
+    (old / "fingerprint.txt").write_text("same")
+    (old / "frame_0001.png").write_bytes(RF.png(1))
+    q = RF.make_queue(tmp_path, tell={"slow": 0.3})
+    other = RF.Farm(tmp_path / "other")
+    try:
+        first = S.Sender(q, state)
+        target = S.destination(first.server, first.server.ask("GET", "/hello"))
+        assert first.send(target)
+        assert "folders" not in capsys.readouterr().out
+        run = farm.runs()[0]
+        other.state_file(tmp_path)
+        restarted = S.Sender(q, state)
+        assert restarted.note["folders"] == {"job1": [str(old)]}
+        assert restarted.note["destination"] == target
+        restarted.leave()
+        assert S.hello(state) == 0
+        assert S.read_json(S.left_file(state), []) == [{"id": os.path.basename(run), "destination": target}]
+        assert not os.path.exists(os.path.join(run, "stop_now"))
+        farm.state_file(tmp_path)
+        assert S.hello(state) == 0
+        assert not os.path.isdir(run) or os.path.exists(os.path.join(run, "stop_now"))
+        assert S.read_json(S.left_file(state), None) == []
+    finally:
+        other.off()

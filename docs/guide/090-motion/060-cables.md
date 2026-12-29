@@ -400,7 +400,10 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
    3. the **top** of the guide, where the cables go in;
    4. the **foot** of the guide, where they come out near the ground.
 4. The next cable: set its kind and thickness, press **Next cable…** and click its wheel. One click each: it runs through the same guide.
-5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a [joint](#move-joints) that slides it. Then **Build & play**.
+5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a slide [joint](#move-joints). For the joint, select
+   all subassemblies that drive along, for example the carrier, the guide and the overhead frame (**Shift**+click the second and the
+   next, in the view or in 2 Structure), then click **Add slide joint**. Not the machine's top row in 2 Structure: the app then
+   says "The whole model cannot be a moving part". Then **Build & play**.
 
 **The settings**
 
@@ -448,8 +451,8 @@ the machine's own cable and goes into the ground when the machine drives.
    2. the **rack**;
    3. the crane's **hook** – any part of the crane will do;
    4. the **quadrant** or wheel the cable is laid over.
-3. The other cables: press **Next cable…** and click the cable. One click each. It goes to the quadrant farthest from the rack that has
-   none yet, so no cable is lifted over one that lies already.
+3. Press **Next cable…** and click the next cable on the rack. It goes to the farthest free quadrant.
+   The app skips quadrants used by other steps that are switched on in this animation.
 4. Put the step that drives the machine **after** this one, with its path starting where the machine stands. Then **Build & play**.
 
 <img class="panel" src="img/panel_cable_lift.png" alt="The box of the step Lift a cable over: the crane, two slings of 2.5 m, the list of three cables with their quadrants, the height over the quadrant and the two times">
@@ -460,6 +463,7 @@ the machine's own cable and goes into the ground when the machine drives.
 | --- | --- |
 | **Held by** | **Two slings** hold the cable 1.2 m to both sides, so it keeps a wide bend. **One sling** or a **Cable grip** hold it in the middle. |
 | **Length** | From the hook to the cable. |
+| **In water (kg/m)** | Select each cable in the list and enter what a metre weighs in water. Leave it at 0 if you do not know. |
 | **Goes over by** | How high the chosen cable goes over its quadrant before it is laid down. |
 | **To the cable**, **Lift it over** | The seconds of the empty hook's way, and of the lift. **Propose times** works them out from the way: on average about 2 m/s empty and 1.3 m/s with a cable, and never faster round than 26 degrees a second with an empty hook. |
 
@@ -472,13 +476,25 @@ the machine's own cable and goes into the ground when the machine drives.
 - The cable goes straight up until its loose end is off the rack, then over the machine. The loose end hangs and swings a little.
 - The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why. On a ship that
   moves with the sea a cable cannot be lifted over: switch Vessel motion off.
-- A cable is lifted once in a film: a second step for the same cable is named.
+- Each cable on the rack can be lifted only once in a film. After copying a step, use **Click again…** to give the copy its own cable
+  and quadrant. If the app refuses the picks, the old list and **Lies behind** stay as they were.
+- The arrows beside the list change the order. The step's duration and the start of a drive set to follow it change with the order.
+- If you scale the machine, the app reads the grooves again. If it cannot find one, check the wheel's scale and pick the groove again.
 - After a change of the machine, the cables, the rack or the crane, press **Build & play** again.
 - A cable that bends too tight while it hangs, or is held by something on its way, is named with the frame: use two slings, more height or
   more time.
 - **Lies behind** of the guide is set to 0: before they are lifted over, no cable lies in the ground yet.
 - The slings and the caps on the cables' ends are not on the [3D page](#web3d); the cables and the crane are.
-- It looks right; it is no calculation of forces. Whether the crane may lift it is in [Lifting](#lifting).
+
+**What the crane carries**
+
+After **Build & play**, stop on a picture where the hook holds the cable. In [Lifting](#lifting) open **Hook & capacity**.
+The chart and line pull count the length between the supports either side of the slings or grip, including any free end.
+The app adds back the weight of the water displaced by the cable to estimate its weight in air. It adds the estimated weight
+of the slings or the grip and wire. Any separate load selected in Lifting and its rigging count too.
+
+At **0 kg/m**, both checks say **cable's weight not in it**. After reopening a film, press **Build & play** again to work out
+where the cable rests. These estimates leave out the forces from motion and do not check the strength of the slings or grip.
 
 <a id="into-the-sea"></a>
 #### Into the sea

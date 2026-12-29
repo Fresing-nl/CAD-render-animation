@@ -5,6 +5,7 @@ photo, all outside the project."""
 import glob
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -300,6 +301,36 @@ def test_a_picture_with_other_content_begins_anew(both, project, monkeypatch, wh
     assert len(list(folder.glob("frame_*.png"))) == FRAMES
     assert [f for f, t in old.items() if (folder / f"frame_{f:04d}.png").stat().st_mtime_ns == t] == []
     assert not np.array_equal(pixels(str(folder / "frame_0002.png")), was)       # (rendered twice alike otherwise)
+
+
+def test_a_project_with_a_new_name_takes_its_pictures_along(both, project, monkeypatch):
+    """Task 0952: stopped, saved under another name, started again: the server made every picture once more, into a folder of
+    the new name. Now it makes the missing one, and the older folder is left as it is."""
+    tmp, job, _rows, _left, _qdir = both
+    first = next((tmp / "pc").glob(f"*_{job}"))
+    old = tmp / "renamed" / first.name
+    shutil.copytree(first, old)
+    small_frames(monkeypatch, 0.25)
+    sc = open_project(project, tmp, tmp / "renamed")
+    server_link.set_on(False)                                     # (as another test may have left them: this film's)
+    queue.start(bpy.context, only=[job])
+    wait(sc)
+    server_link.set_on(True)
+    os.remove(old / "frame_0003.png")
+    before = {p.name: p.stat().st_mtime_ns for p in old.iterdir()}
+    bpy.ops.wm.save_as_mainfile(filepath=str(project / "Test crane, second.blend"))
+    sc = bpy.context.scene
+    sc.fresing.queue[0].status = "WAITING"
+    qdir = queue.start(bpy.context, only=[job])
+    assert server_link.goes_there(qdir)
+    wait(sc)
+    assert sc.fresing.queue[0].status == "DONE", sc.fresing.queue[0].message
+    new = [p for p in (tmp / "renamed").glob(f"*_{job}") if p != old]
+    assert len(new) == 1 and new[0].name.startswith("Test_crane_second") or new[0].name.startswith("Test crane, second"), new
+    names = sorted(p.name for p in new[0].glob("frame_*.png"))
+    assert len(names) == FRAMES
+    assert [n for n in names if not (old / n).exists() or not os.path.samefile(old / n, new[0] / n)] == ["frame_0003.png"]
+    assert {p.name: p.stat().st_mtime_ns for p in old.iterdir()} == before
 
 
 # ---------------------------------------------------------------------------------------------------------------------

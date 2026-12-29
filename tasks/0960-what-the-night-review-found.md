@@ -374,3 +374,10 @@ replacement key. Two stand-in servers now answer /hello with a user as the recei
 **Handoff.** One [full run] push. This environment allows Git over HTTPS only, so the lead needs to check
 GitHub Actions. GPT-6. The requested GPT-6.3 Astra · Medium looks appropriate for the task. The exact model
 variant and effort used here were unavailable.
+
+**After the train sent 0966 back.** Merged main at c573abe3d. The saved run now keeps both 0952’s frame
+folders and 0966’s destination. The sent summary still omits folders. A new test failed on the previous
+branch with a missing folders field. A fresh sender now reads both fields after switching to server B.
+Testing B leaves the Stop waiting, and A receives it. All 14 tests in test_render_server_0937.py and
+three checks of folder handling and offline Stop passed locally, including Stop now twice in Blender.
+One more [full run] push for the merge. The lead checks the result.
