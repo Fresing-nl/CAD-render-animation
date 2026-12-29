@@ -46,7 +46,7 @@ def grid(scene, count):
     return col, parts
 
 
-def run(folder, stop, count, mode):
+def run(folder, stop, count, mode, change=None):
     import json
     from time import perf_counter as clock
     from fresing_render.blender import queue
@@ -59,6 +59,8 @@ def run(folder, stop, count, mode):
     digest = hashlib.sha256(path.read_bytes()).digest()
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False)
     scene = bpy.context.scene
+    if change:
+        change(scene.fresing.animations[st.animation])
     setup = queue._setup_animation(scene, dict(animation=st.animation, quality="draft"), lambda *a: None)
     scene.render.resolution_x, scene.render.resolution_y = 96, 54
     scene.render.threads_mode = "FIXED"
@@ -89,17 +91,32 @@ def run(folder, stop, count, mode):
         assert removed == count, removed
         assert len(col.objects) == count//100
         bpy.context.view_layer.update()
+    elif mode in ("nodes", "collection"):
+        from alternatives import as_collection, as_nodes
+        if mode == "nodes":
+            as_nodes(col, parts)
+        else:
+            as_collection(scene, col)
+        bpy.context.view_layer.update()
+        instances = sum(1 for item in bpy.context.evaluated_depsgraph_get().object_instances
+                        if item.is_instance and item.object.name.startswith(("Grid", "Box source")))
+        assert instances == count, instances
+    else:
+        assert mode == "plain"
     prep = clock() - t
     print("prep", prep, flush=True)
     times = []
-    for frame in range(14, 20):
+    frames = range(14, 20)
+    if count == 100:
+        frames = [1 + round((setup["frames"] - 1) * k / 5) for k in range(6)]
+    for frame in frames:
         t = clock()
         queue._render_frame(scene, setup, frame, f"{stem}-{frame}.png")
         times.append(clock()-t)
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
     assert len(engine) == 6 and len(times) == 6
     assert hashlib.sha256(path.read_bytes()).digest() == digest
-    result = dict(stop=stop, n=count, mode=mode, prep=prep, times=times, engine=engine, rss=rss)
+    result = dict(frames=list(frames), stop=stop, n=count, mode=mode, prep=prep, times=times, engine=engine, rss=rss)
     print(result, flush=True)
     stem.with_suffix(".json").write_text(json.dumps(result))
     _cycles.render = original
