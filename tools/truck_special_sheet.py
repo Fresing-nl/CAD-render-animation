@@ -46,8 +46,8 @@ def spec(text):
             continue
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "front", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
-        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
-            truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
+        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down, or rear=crash_cushion:kind~whole:boxes~alu
+            truck[k] = [[q.split(":")[0], dict(w.split("~") if "~" in w else (THING.get(q.split(":")[0], "pose"), w) for w in q.split(":")[1:])] if ":" in q else q for q in x.split(",")]
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
