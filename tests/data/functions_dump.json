@@ -4955,7 +4955,7 @@
 ],
 "lesson": "",
 "since": "0.2.703",
-"changed": "",
+"changed": "0.2.710",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6568,6 +6568,35 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Many vehicles"
+},
+{
+"id": "scene.vehicles_paint",
+"title": "Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_paint",
+"text": "",
+"prop": "",
+"guide": "vehicle-paint",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.711",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle paint"
 },
 {
 "id": "scene.vehicles_own",

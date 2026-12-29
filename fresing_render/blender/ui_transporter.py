@@ -7,7 +7,7 @@ import bpy
 from ..core import heavy_drive as H
 from ..core.vehicles import spmt
 from ..core.words import plural
-from . import drive as DR, transporter as T, units_fields, vehicles as V
+from . import drive as DR, transporter as T, transporter_load as L, units_fields, vehicles as V
 from .ops_transporter import WAYS, piece_of
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
@@ -83,6 +83,13 @@ class FRESING_PT_transporters(_Panel, bpy.types.Panel):
             r.operator("fresing.transporter_unload", text="", icon="X").index = i
         if not len(it.loads):
             hint(box, context, "Nothing yet: select a thing in the view")
+        lead = T.get(scene, it.with_) or it
+        got = L.on_lines(scene, lead)
+        row = split_props(box)
+        row.prop(lead, "load_t", text="Weight (t)")
+        over = got["line"] > got["may"] + .05
+        wrap(box, context, f"{'Too much' if over else 'With its own weight'}: {got['line']:.0f} t on each line. It may carry {got['may']:.0f} t{'' if got['typed'] else ' (estimate)'}."
+             if got["load"] > 0 else f"No load yet. A line may carry {got['may']:.0f} t, its own weight included.", icon="ERROR" if over else "NONE", alert=over)
         if len(s.transporters) > 1:
             split_props(layout).prop_search(it, "with_", s, "transporters", text="Goes along with", icon="LINKED")
 
@@ -107,7 +114,8 @@ class FRESING_PT_transporters(_Panel, bpy.types.Panel):
         units_fields.prop(sub, it, "ship_gives", "Goes down")
 
         gap(layout)
-        hint(layout, context, f"{plural(lay.lines_long, 'line')}, bed from {m.t.low:.2f} to {m.t.high:.2f} m. Carries about {lay.most:.0f} t. {spmt.SAID}.")
+        hint(layout, context, f"{plural(lay.lines_long, 'line')}, bed from {m.t.low:.2f} to {m.t.high:.2f} m. Carries about {lay.most:.0f} t. {spmt.SAID}. "
+                              f"It drives {3.6 * H.top_with(got['share']):.1f} km/h at most{' with this load' if got['load'] > 0 else ''}.")
         for t in T.SAID.get(it.name, [])[:3]:
             wrap(layout, context, t[0].upper() + t[1:], icon="ERROR", alert=True)
 

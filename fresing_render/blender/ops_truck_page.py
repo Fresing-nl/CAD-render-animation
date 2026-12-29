@@ -20,7 +20,7 @@ from . import locations, ops_vehicles as O, vehicle_pictures as VP
 
 CELLS = 15                               # pictures on the page at once
 LIST: dict = {"rows": [], "files": {}, "names": {}}      # rows: Own …; files: path -> ((time, size), vehicle or why not); names: folder -> (when, names)
-WHATS = ("own", "designs", "ready", "field", "paint", "name", "logo", "wear")
+WHATS = ("own", "designs", "ready", "field", "body_paint", "paint", "name", "logo", "wear")
 
 
 class Own:
@@ -184,6 +184,7 @@ class FRESING_OT_veh_show(O._Page, bpy.types.Operator):
                 "designs": "A picture of every design of this type",
                 "ready": "Ready vehicles that come with the app. Click one to start from it",
                 "field": "Shows every option of this choice as a picture, on the left. Click one there to put it on",
+                "body_paint": "Shows this vehicle in every ready paint: cab, frame and body in colours that go together. Click one to take it",
                 "paint": "Shows this vehicle in every paint scheme. Click one to paint it so",
                 "name": "Shows this vehicle with the name of every invented company. Click one to put it on",
                 "logo": "Shows this vehicle with the logo of each of your brand kits. Click one to put it on",
@@ -276,7 +277,7 @@ class FRESING_OT_veh_word(O._Page, bpy.types.Operator):
 
     def execute(self, context):
         p = O.page()
-        {"name": p.name, "logo": p.logo, "logo_at": p.logo_at, "wear": p.wear}.get(self.key, lambda v: p.set_paint(**{self.key: v}))(self.value)
+        {"name": p.name, "logo": p.logo, "logo_at": p.logo_on, "wear": p.wear}.get(self.key, lambda v: p.set_paint(**{self.key: v}))(self.value)
         return self.done()
 
 
@@ -698,7 +699,7 @@ class FRESING_MT_veh_own(bpy.types.Menu):
         col.operator("fresing.veh_own_delete", icon="TRASH").path = path
 
 
-OWN_COLOURS = {**paint.PARTS, "ink": "Letters", "shade": "Letters, second colour"}
+OWN_COLOURS = {**{k: t for k, t in paint.PARTS.items() if k not in O.COLOURS}, "ink": "Letters", "shade": "Letters, second colour"}
 
 CLASSES = (FRESING_OT_veh_show, FRESING_OT_veh_back, FRESING_OT_veh_wish, FRESING_OT_veh_lock_group, FRESING_OT_veh_word, FRESING_OT_veh_logo_file, FRESING_OT_veh_put,
            FRESING_OT_veh_save, FRESING_OT_veh_over, FRESING_OT_veh_own_copy, FRESING_OT_veh_own_rename, FRESING_OT_veh_own_delete, FRESING_OT_veh_own_bring,

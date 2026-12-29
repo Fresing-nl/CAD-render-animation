@@ -10,20 +10,21 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import asdict
 
 import numpy as np
 
 from .. import lifting_pictures as LP
-from . import bake, lettering, looks, paint, spec
+from . import bake, lettering, looks, paint, spec, spots
 
-VERSION = 3                        # raise it when the drawing itself changes: the kept pictures are made again
+VERSION = 4                        # raise it when the drawing itself changes: the kept pictures are made again
 SIZE, LIVE = 224, 336              # pixels: one of many, and the large one of the vehicle being put together
 VIEW = (38.0, -14.0)               # a three-quarter view of the front, from a little above
 BEHIND = (218.0, -14.0)            # … and of the rear
 GLASS, DARK = (.16, .20, .22), (.10, .10, .11)
 MUD = (.20, .155, .105)
 LETTERS: list = [None]             # rows bottom to top, h x w x 2: ink, second ink (0 … 1)
-LOGOS: dict = {}                   # (kit, second colour) -> RGBA as seen, rows bottom to top
+LOGOS: dict = {}                   # (kit, ``paint.name_colour``) -> RGBA as seen, rows bottom to top
 
 
 def _dirt(sp: dict) -> float:
@@ -32,7 +33,7 @@ def _dirt(sp: dict) -> float:
 
 def _logo(sp: dict):
     pt = sp.get("paint") or {}
-    return LOGOS.get((str(pt["kit"]), pt.get("c2") or "RAL 5010")) if pt.get("kit") else None
+    return LOGOS.get((str(pt["kit"]), paint.name_colour(sp))) if pt.get("kit") else None
 
 
 def key(sp: dict) -> str:
@@ -65,7 +66,7 @@ def _put_together(d, sp: dict, folder: str, level: str = "light") -> dict:
     from .modular import placed_logo
     near, far = d.frame.limits
     out, n = {k: [] for k in ("V", "T", "mat", "zone")}, 0
-    meta: dict = {"places": [], "logo": []}
+    meta: dict = {"places": [], "logo": [], "spots": []}
     for p in d.frame.drawn(sp, False).pieces():
         levels = ("light",) if p.kind == "cab" and level == "light" else ("near", "light")
         got = bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels)
@@ -78,6 +79,8 @@ def _put_together(d, sp: dict, folder: str, level: str = "light") -> dict:
         out["mat"].append(a["mat"])
         out["zone"].append(a["zone"])
         n += len(a["V"])
+        if getattr(p.module, "spots", None) is not None:
+            meta["spots"] += [asdict(q.moved(p.turn, p.at)) for q in p.module.spots(p.v)]
         if p.kind in ("cab", "body"):
             meta["places"] += [_moved(q, p) for q in got["meta"].get("places", ())]
             meta["logo"] += [[*q, p.key, list(p.at)] for q in placed_logo(got["meta"].get("logo") or (), p)]
@@ -209,7 +212,7 @@ def _letters(n: dict, P, N, zone, col) -> np.ndarray:
     x, y, z = P.T
     sy = np.sign(y)
     row, _shade, back = n["l5"]
-    where = {"side": (N[:, 1] * sy > .55) & (zone < 2.5), "rear": (N[:, 0] < -.55) & (x < back - 99.7) & (zone < 2.5)}
+    where = {"side": (N[:, 1] * sy > .55) & ((zone < 2.5) | (zone > 3.5) & (zone < 5.5)), "rear": (N[:, 0] < -.55) & (x < back - 99.7) & (zone < 2.5)}
     number = int(round(n["n2"][0])) - 1
     count = 2 if number > 9 else 1
     top = (row - 1) * (L.NAME + L.LINE)
@@ -218,7 +221,8 @@ def _letters(n: dict, P, N, zone, col) -> np.ndarray:
         a0, z0, high = n[name]
         if high < .001 or kind == "digit" and number < 0 or kind != "digit" and row < .5:
             continue
-        t = (z - z0) / high + .5
+        up = z - n["n2"][1] * (a0 - x) if name in ("l0", "l1") else z       # (along a drum that leans)
+        t = (up - z0) / high + .5
         across = (a0 - x) * sy if face == "side" else a0 - y
         if kind == "digit":
             q = across / high / (L.DIGIT / L.NAME) + count / 2
@@ -257,7 +261,26 @@ def _own_logo(a: dict, sp: dict, P, N, col) -> np.ndarray:
         on = np.flatnonzero(face & (u >= 0) & (u < 1) & (v >= 0) & (v < 1))
         got = img[(v[on] * h).astype(int), (u[on] * w).astype(int)]
         col[on] += (got[:, :3] - col[on]) * got[:, 3:4]
+    for s in _spots(a, want):                                            # round a drum, on a tank's end, on the last wheels' flaps
+        fit, high = spots.fits(s, w / h, size)
+        right, up = np.asarray(s.right, float), np.asarray(s.up, float)
+        D, out = P - s.at, np.cross(right, up)
+        across, y = D @ right, D @ up
+        if s.form[0] == "round":
+            y = s.form[1] * np.arcsin(np.clip(y / s.form[1], -1, 1))
+        u, v = across / fit + .5, y / high + .5
+        on = np.flatnonzero((N @ out > .2) & (np.abs(D @ out) < .5) & (u >= 0) & (u < 1) & (v >= 0) & (v < 1))
+        got = img[(v[on] * h).astype(int), (u[on] * w).astype(int)]
+        col[on] += (got[:, :3] - col[on]) * got[:, 3:4]
     return col
+
+
+def _spots(a: dict, want) -> list:
+    want = (want,) if isinstance(want, str) else tuple(want)
+    want = (*want, "drum") if "side" in want else want
+    rows = [spots.Spot(**q) for q in a.get("meta", {}).get("spots", ())]
+    last = min((s.at[0] for s in rows if s.on == "flaps"), default=0.0) + .05
+    return [s for s in rows if s.on in want and (s.on != "flaps" or s.at[0] <= last)]
 
 
 def option_key(sp0: dict, sp: dict) -> str:

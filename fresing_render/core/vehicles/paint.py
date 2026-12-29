@@ -7,6 +7,8 @@ change both). A scheme runs on from the cab over body and trailer: it counts fro
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 import numpy as np
 
 from .. import ral
@@ -59,7 +61,8 @@ SETS = (                    # colours of a livery with a pattern, that look chos
     ("RAL 1021", "RAL 5002", "RAL 9016"), ("RAL 9006", "RAL 5010", "RAL 7016"), ("RAL 2004", "RAL 9016", "RAL 7016"), ("RAL 9005", "RAL 3020", "RAL 9006"))
 
 PARTS = {                   # what has a colour of its own: the paint's word -> what the user reads
-    "low": "Lower cab and bumper", "frame": "Frame", "wheels": "Wheels", "edges": "Body's edges", "tarp": "Tarpaulin", "crane": "Crane"}
+    "low": "Lower cab and bumper", "frame": "Frame", "wheels": "Wheels", "edges": "Body's edges", "tarp": "Tarpaulin", "crane": "Crane",
+    "vessel": "Drum or tank", "second": "Its second colour", "works": "Working part"}         # (what these three are on a body says its ``Body.painted``: zones 4, 5, 6)
 FINISHES = {"gloss": "Gloss", "metallic": "Metallic", "pearl": "Pearl", "matt": "Matt"}                       # the cab's (``finish``) and, but pearl, the body's (``body_finish``)
 BODY_ONLY = {"primer": "Primer", "bare": "Bare metal"}
 WEAR = {                    # id: (words, dirt, mud, salt, age): what one word stands for
@@ -76,6 +79,17 @@ GLYPH = {  # strokes on a 0 … 1 (wide) x 0 … 1 (high) field
     "0": [".25,0 0,.25 0,.75 .25,1 .75,1 1,.75 1,.25 .75,0 .25,0"], "1": [".2,.8 .55,1 .55,0"], "2": ["0,.8 .25,1 .75,1 1,.75 0,0 1,0"], "3": ["0,.85 .25,1 .75,1 1,.78 .7,.53 1,.25 .75,0 .25,0 0,.15"],
     "4": [".75,0 .75,1 0,.3 1,.3"], "5": ["1,1 .1,1 .05,.55 .7,.6 1,.35 .8,.05 .25,0 0,.12"], "6": [".9,1 .4,.95 0,.5 0,.25 .25,0 .75,0 1,.25 .75,.52 .1,.45"], "7": ["0,1 1,1 .35,0"],
     "8": [".25,.53 .02,.76 .25,1 .75,1 .98,.76 .75,.53 .25,.53 0,.27 .25,0 .75,0 1,.27 .75,.53"], "9": [".1,0 .6,.05 1,.5 1,.75 .75,1 .25,1 0,.75 .25,.48 .9,.55"], "-": [".1,.45 .9,.45"]}
+
+
+@dataclass(frozen=True)
+class Ready:
+    """A ready paint of a body (``Body.ready``, task 0894b): cab, frame and body in colours that go together, by the schemes above. ``choose`` = choices of the body's own it
+    comes with ({"drum_look": "wind"})."""
+    id: str
+    label: str
+    paint: dict
+    choose: dict = field(default_factory=dict)
+
 
 LETTERS = "ABDEFGHKLMNPRSTUVXYZ"          # without I, O, Q (read as 1, 0), J, W, C
 DIGITS = "0123456789"
@@ -95,17 +109,18 @@ def light(rgb) -> float:
     return float(.2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2])
 
 
+def apart(p, q) -> float:
+    """How well one colour shows on another: 1 = not at all."""
+    p, q = light(p) + .05, light(q) + .05
+    return max(p, q) / min(p, q)
+
+
 def ink(ground, *wish) -> tuple:
     """A colour one can read on this ground: the first of ``wish`` that stands out, else white or near black."""
-    g = light(ground) + .05
-
-    def apart(c):
-        k = light(c) + .05
-        return max(g, k) / min(g, k)
     for w in wish:
-        if apart(w) >= 3.5:
+        if apart(ground, w) >= 3.5:
             return tuple(w)
-    return max(((.80, .80, .79), (.010, .011, .013)), key=apart)
+    return max(((.80, .80, .79), (.010, .011, .013)), key=lambda c: apart(ground, c))
 
 
 def schemes(sp: dict) -> list:
@@ -223,12 +238,36 @@ def span(sp: dict) -> tuple:
 
 NONE = (0.0, 0.0, 0.0)
 NAMES = ("a", "b", "c", "d", "p", "q", "r", "cl", "cf", "cw", "ce", "ct", "cr", "g", "x", "s", "w", "n", "f", "k", "h", "e1", "e2",
-         "l0", "l1", "l2", "l3", "l4", "l5", "n0", "n1", "n2", "i1", "i2", "i3", "i4")
+         "l0", "l1", "l2", "l3", "l4", "l5", "n0", "n1", "n2", "i1", "i2", "i3", "i4", "cv", "cs", "ck")
 
 
 def said(colour) -> tuple:
     """A colour that may be left out, as numbers: 1 + each, so that three zeros (a vehicle from before, too) = not said."""
     return tuple(1.0 + c for c in (linear(colour) if isinstance(colour, str) else colour)) if colour else NONE
+
+
+def given(c) -> bool:
+    """Whether a colour that may be left out (``said``) is there."""
+    return c[0] > .5
+
+
+def body_of(sp: dict):
+    """The module of a truck's body, or None: it says what of it has a colour of its own (``painted``) and its ready paints."""
+    d = SP.design_of(sp)
+    return getattr(d.frame.layout(sp), "body", None) if d is not None and d.frame is not None and sp.get("body") else None
+
+
+def name_colour(sp: dict) -> str:
+    """The colour of the user's own name when it has no picture: the company's second one; in another paint one that can be read on its sides."""
+    pt = sp.get("paint") or {}
+    if pt.get("scheme", "white") == "company":
+        return pt.get("c2") or "RAL 5010"
+    n = numbers({**sp, "dirt": 0.0})
+    ground = [c - 1 for c in n["cv"]] if given(n["cv"]) else n["b"]
+    if sp.get("body_drum_look") == "steel":
+        ground = (.45, .45, .45)
+    got = ink(ground, n["c"], n["a"])
+    return "#" + "".join(f"{round(255 * min(1, 12.92 * c if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055)):02X}" for c in got)
 
 
 def numbers(sp: dict, places=()) -> dict:
@@ -240,7 +279,7 @@ def numbers(sp: dict, places=()) -> dict:
     4 metallic) · ``x`` front, 1 / length, pearl · ``s`` a curve over the train: z = s0 + s1 T + s2 T² with T = 0 at the front, 1 at the rear · ``w`` a band on it:
     width at the front, how much wider at the rear, 0 = a band, 1 = all below the curve · ``n`` fine lines: lowest, distance, how many · ``f`` fading from T to T
     · ``k`` squares: lowest, size, rows · ``h`` warning strip: lowest, height, which (+ 10: on the bumper too) · ``e1`` mud, salt, age · ``e2`` 1 + how
-    much of the wear cab, body, frame get · lettering (``lettering.py``): ``l0`` … ``n2``, ``i1`` … ``i4`` inks.
+    much of the wear cab, body, frame get · ``cv cs ck`` a drum, its second colour, the working part (``said``; left out: the body's, the cab's, the body's) · lettering (``lettering.py``): ``l0`` … ``n2``, ``i1`` … ``i4`` inks.
     ``places`` = the free places for letters its shape found (``meta["places"]``); without them there are none."""
     pt = sp.get("paint") or {}
     s = pt.get("scheme", "white")
@@ -320,6 +359,10 @@ def numbers(sp: dict, places=()) -> dict:
                cl=said(part["low"]), cf=said(part["frame"]), cw=said(part["wheels"]), ce=said(part["edges"]), ct=said(part["tarp"]), cr=said(part["crane"]),
                g=(w * .98 if part["low"] and s == "old" else w * .80 if part["low"] else 0.0, *grade), x=(front, 1 / max(length, 1.0), 1.0 if finish == "pearl" else 0.0),
                e1=tuple(wear[2:]) if wear else NONE, e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
+    out.update(cv=said(part["vessel"]), ck=said(part["works"]), cs=said(part["second"]))
+    if not part["second"] and "second" in (getattr(body_of(sp), "painted", None) or ()):                              # stripes on a drum: the cab's colour, or one that shows
+        ground = linear(part["vessel"]) if part["vessel"] else out["b"]
+        out["cs"] = said(next((q for q in (out["a"], out["c"], out["d"]) if apart(q, ground) > 1.6), ink(ground)))
     lettering.lay(out, pt, places, s == "letters", s == "old", s in ("rental", "municipal"))
     return out
 
@@ -340,7 +383,6 @@ def colours_at(n: dict, P, zone=0, cloth=False, face=(0.0, 1.0, 0.0)) -> np.ndar
     def put(on, colour):
         nonlocal col
         col = np.where(np.broadcast_to(on, x.shape)[:, None], colour, col)
-    given = lambda c: c[0] > .5                                                                      # noqa: E731
     own = lambda c: tuple(v - 1 for v in c)                                                          # noqa: E731
     cab = zone < .4
     col = np.where(cab[:, None], n["a"], n["b"])
@@ -393,7 +435,9 @@ def colours_at(n: dict, P, zone=0, cloth=False, face=(0.0, 1.0, 0.0)) -> np.ndar
         on, dark = (zone > 1.5) & (z < 1.95), ((np.abs(y) + z) / .40) % 1 < .5
         put(on & dark, two[1])
         put(on & ~dark, two[0])
-    put(zone > 2.5, own(n["cr"]) if given(n["cr"]) else n["a"])
+    put((2.5 < zone) & (zone < 3.5), own(n["cr"]) if given(n["cr"]) else n["a"])
+    for i, k, plain in ((4, "cv", "b"), (5, "cs", "a"), (6, "ck", "b")):   # a drum turns: no pattern counts from the ground on it
+        put(np.round(zone) == i, own(n[k]) if given(n[k]) else n[plain])
     return col
 
 

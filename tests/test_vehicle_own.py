@@ -135,10 +135,10 @@ def test_name_and_logo_share_their_place():
     p.name("Tamsloot")
     p.logo("Our kit")
     assert "name" not in p.sp["paint"] and p.sp["paint"]["kit"] == "Our kit" and p.sp["paint"]["logo_at"] == ["side"]
-    p.logo_at("rear")
+    p.logo_on("rear")
     assert p.sp["paint"]["logo_at"] == ["side", "rear"]
-    p.logo_at("side")
-    p.logo_at("rear")                                                    # the last one stays
+    p.logo_on("side")
+    p.logo_on("rear")                                                    # the last one stays
     assert p.sp["paint"]["logo_at"] == ["rear"]
     p.name("NORVAREL")
     assert not {"kit", "logo_at"} & set(p.sp["paint"])
@@ -303,3 +303,24 @@ def test_the_pictures_of_options_differ(tmp_path_factory):
                           ("body_cargo", ("none", "pallets"))):
         a, b = (P.option(*T.plain_and(sp, name, o), shape_of) for o in options)
         assert int((np.abs(a - b).max(2) > .03).sum()) > 150, name                            # (dark bars before a dark grille: little contrast, clear shapes)
+
+
+def test_the_picture_shows_what_a_mixer_has_of_its_own(monkeypatch):
+    """0894b's drum on this page: its ready paints, its colours, a logo laid round it."""
+    from fresing_render.core.vehicles import picture as P
+    p = PG.Page(S.change(PG.sample(S.design("truck_site")), axles="8x4", cab="day", body="mixer"))
+    a = P.shape(p.sp)
+    assert len({P.key(p.in_ready(r.id)) for r in p.ready()}) == len(p.ready()) >= 6
+    p.set_paint(vessel="RAL 6018", works="RAL 3020")
+    px = P.seen(a, 300)
+    got, zone = P.colours(a, {**p.sp, "dirt": 0.0}, px), np.asarray(a["zone"])[px["tri"]]
+    body = np.isin(np.asarray(a["mat"])[px["tri"]], [P.looks.KEYS.index("body")])
+    drum = body & (np.round(zone) == 4)
+    assert drum.sum() > 300 and np.allclose(got[drum], P._srgb(paint.linear("RAL 6018")), atol=.02)
+    red = np.zeros((40, 120, 4), np.float32)
+    red[..., 0] = red[..., 3] = 1
+    p.logo("Our kit")
+    assert p.logo_at() == ["drum"] and set(p.places()) >= {"drum", "tank", "cab"}
+    monkeypatch.setitem(P.LOGOS, ("Our kit", paint.name_colour(p.sp)), red)
+    on = np.all(P.colours(a, {**p.sp, "dirt": 0.0}, px) == (1, 0, 0), 1)
+    assert on.sum() > 100 and (np.round(zone[on]) >= 4).mean() > .95      # on the drum, nowhere else

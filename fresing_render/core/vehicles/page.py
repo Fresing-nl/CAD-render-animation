@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from .. import ral
-from . import paint, spec, truck_uses
+from . import paint, spec, spots, truck_uses
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
 SCHEME_WORDS = {                    # what each colour of a scheme is on the vehicle (``paint.numbers``)
@@ -19,6 +19,7 @@ SCHEME_WORDS = {                    # what each colour of a scheme is on the veh
     "rescue": ("Colour", "Squares"), "utility": ("Colour", "Band"), "heavy": ("Colour", "Below", "Line"), "rental": ("Colour", "Band"), "primer": ("Cab", "Primer"), "bare": ("Cab",)}
 SCHEME_COLOURS = {s: len(w) for s, w in SCHEME_WORDS.items()}
 USUAL_COLOUR = {("municipal", "c1"): "RAL 2011", ("rescue", "c1"): "RAL 1026", ("utility", "c1"): "RAL 9016", ("rental", "c1"): "RAL 9016", ("primer", "c2"): "RAL 7035", ("old", "c3"): "RAL 1015"}
+LOGO = ("kit", "logo_at", "logo_size")            # of the paint: the user's own logo, whatever the colours are
 PAINT, DIRT = "Paint", "Condition"  # the page's own headings, beside those of the fields
 BACK = 10                           # so many steps back
 MINE = {"NO": "New ones", "HALF": "Half of them mine", "ONLY": "Only mine"}
@@ -388,12 +389,17 @@ class Page:
         else:
             self.set_paint(kit=None, logo_at=None, logo_size=None)
 
-    def logo_at(self, where: str) -> None:
-        """One of side, cab, rear on or off; the last one stays."""
-        have = self.sp["paint"].get("logo_at") or ["side"]
-        have = [have] if isinstance(have, str) else list(have)
-        new = [w for w in ("side", "cab", "rear") if (w in have) != (w == where)]
-        self.set_paint(logo_at=new or have)
+    def logo_on(self, where: str) -> None:
+        """Put the logo there, or take it away; the last one stays."""
+        got = self.logo_at()
+        got = [w for w in got if w != where] if where in got else [*got, where]
+        if got:
+            self._set({"paint": {**self.sp["paint"], "logo_at": got}})
+
+    def logo_at(self) -> list:
+        ok = self.places()
+        got = self.sp["paint"].get("logo_at") or ("side",)
+        return [w for w in dict.fromkeys("drum" if w == "side" and "drum" in ok else w for w in ((got,) if isinstance(got, str) else got)) if w in ok]
 
     def wear(self, w: str) -> None:
         """One word for how it looks after its work; "" = only the dirt that is chosen."""
@@ -402,6 +408,45 @@ class Page:
             return
         t = paint.worn(w, self.sp)
         self._set({"paint": t["paint"], "dirt": t["dirt"]})
+
+    # ---- what a body has of its own (task 0894b)
+    @property
+    def body(self):
+        """The body's module, or None."""
+        return paint.body_of(self.sp)
+
+    def painted(self) -> dict:
+        """{word: label} of what has a colour of its own on this body: {"vessel": "Drum"}."""
+        return dict(getattr(self.body, "painted", None) or {})
+
+    def ready(self) -> tuple:
+        """The body's ready paints."""
+        return tuple(getattr(self.body, "ready", ()) or ())
+
+    def in_ready(self, key: str) -> dict:
+        """This vehicle in one of them."""
+        r = next(r for r in self.ready() if r.id == key)
+        return spec.change(self.sp, **{"body_" + k: v for k, v in r.choose.items()}, paint={**r.paint, **{k: v for k, v in self.sp["paint"].items() if k in LOGO and v}})
+
+    def take_ready(self, key: str) -> None:
+        """One of them; the user's own logo stays on."""
+        r = next((r for r in self.ready() if r.id == key), None)
+        if r is not None:
+            old = self.sp["paint"]
+            self._set({**{"body_" + k: v for k, v in r.choose.items()}, "paint": {**r.paint, **{k: old[k] for k in LOGO if old.get(k)}}})
+
+    def is_ready(self) -> str:
+        """The label of the ready paint it wears now, "" = its own."""
+        pt = {k: v for k, v in self.sp["paint"].items() if k not in LOGO}
+        return next((r.label for r in self.ready() if r.paint == pt and all(spec.value(self.sp, "body_" + k) == v for k, v in r.choose.items())), "")
+
+    def places(self) -> dict:
+        """{id: words}: where a logo can go on this vehicle."""
+        own = getattr(self.body, "logo_at", ()) or ()
+        side = {"drum": "Drum"} if "drum" in own else {"side": "Sides"}
+        truck = spec.design_of(self.sp).frame is not None and self.group == "truck"
+        open_rear = "low_tail" in (getattr(self.body, "gives", ()) or ()) or "drum" in own             # a hopper, a chute: no plate for it there
+        return {**side, **({"cab": "Doors"} if truck else {}), **({} if open_rear else {"rear": "Rear"}), **{k: spots.NAMES[k] for k in own if k != "drum"}, **({"flaps": spots.NAMES["flaps"]} if truck else {})}
 
     # ---- random
     def lock(self, name: str) -> None:

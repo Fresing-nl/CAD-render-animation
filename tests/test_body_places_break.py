@@ -262,7 +262,7 @@ def test_older_texts_give_the_same_body(n):
 
 def test_random_vehicles_are_as_before():
     """The number of a random vehicle keeps its choices; none gets things by itself."""
-    lot = [V.random_spec(i, {"design": "truck_town"}) for i in range(200)]
+    lot = [V.random_spec(i, {"design": "truck_town", "version": 1}) for i in range(200)]      # version 1 of the uses: before the concrete mixer (0894b)
     c = collections.Counter(s["body"] for s in lot)
     assert (c["box"], c["curtain"], c["container"], c["reefer"], c["furniture"], c["livestock"]) == (30, 56, 21, 32, 12, 8)      # (as main gave them before 0893a landed, 0.2.705)
     assert not any(s.get("body_places") for s in lot)

@@ -15,7 +15,6 @@ from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
 
 ACROSS = 5                                 # pictures beside each other
 LAST: dict = {"icon": 0, "of": None}       # the large picture shown before: it stays until the next one is there
-WHERE = {"side": "Sides", "cab": "Cab", "rear": "Rear"}
 
 
 def draw_page(op, context) -> None:
@@ -181,6 +180,8 @@ def _cells(p, s) -> tuple:
     if what == "designs":
         return "Designs", [one(d.title, PG.sample(d), d.id == sp["design"], button("fresing.veh_pick", design=d.id)) for d in PG.designs(p.group, sp["design"])]
     pt = sp["paint"]
+    if what == "body_paint":
+        return "Ready paints: colours that go together", [one(r.label, p.in_ready(r.id), p.is_ready() == r.label, button("fresing.veh_paint", ready=r.id)) for r in p.ready()]
     if what == "paint":
         return "Paint: this vehicle in every scheme", [one(PG.scheme_label(sp, n), p.in_scheme(n), pt.get("scheme") == n, button("fresing.veh_paint", scheme=n)) for n in paint.schemes(sp)]
     if what == "name":
@@ -262,6 +263,8 @@ def draw_paint(col, context, p) -> None:
     wm, sp = context.window_manager, p.sp
     pt = sp["paint"]
     s = pt.get("scheme", "white")
+    if p.ready():                                                         # (task 0894b: chosen for this body)
+        _shows(_row(col, "Ready paints"), "body_paint", p.is_ready() or "Choose…")
     r = _row(col, "Scheme")
     _shows(r, "paint", PG.scheme_label(sp, s))
     lock_button(r, "paint")
@@ -270,15 +273,18 @@ def draw_paint(col, context, p) -> None:
         words = tuple("Frame" if w == "Cab" else w for w in words)
     for i in range(3):                                                    # (always three rows: what is under them stays where it is)
         _colour_row(col, wm, f"c{i + 1}", words[i] if i < len(words) else "–", i < len(words))
+    for k, text in p.painted().items():                                   # what this body has of its own: a drum, a hopper
+        _colour_row(col, wm, k, text, own=True)
     r = _row(col, "Brand kit")
     _menu(r, "", "Its two colours and logo…", menu="FRESING_MT_veh_kits")
-    r = _row(col, "Your logo")
-    _shows(r, "logo", str(pt.get("kit") or "None"))
-    r = _row(col, "Logo on")
+    r = _row(col, "Your logo or name")
+    r.prop(wm, "fr_v_name", text="")
+    _shows(r, "logo", "Logos…")
+    r = _row(col, "Stands on").grid_flow(row_major=True, columns=3, even_columns=True, align=True)
     r.enabled = bool(pt.get("kit"))
-    at = pt.get("logo_at") or ("side",)
-    for w, text in WHERE.items():
-        o = r.operator("fresing.veh_word", text=text, depress=bool(pt.get("kit")) and w in ((at,) if isinstance(at, str) else at))
+    at = p.logo_at()
+    for w, text in p.places().items():
+        o = r.operator("fresing.veh_word", text=text, depress=bool(pt.get("kit")) and w in at)
         o.key, o.value = "logo_at", w
     r = _row(col, "Logo size")
     r.enabled = bool(pt.get("kit"))

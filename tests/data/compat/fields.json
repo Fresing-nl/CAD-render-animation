@@ -16283,6 +16283,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRTransporter.load_about": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTransporter.load_t": {
+   "default": 0.0,
+   "file": "blender/transporter_settings.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRTransporter.loads": {
    "file": "blender/transporter_settings.py",
    "kind": "choice",
@@ -21311,6 +21323,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lamp_window": {
+   "files": [
+    "blender/ship_looks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_lamps": {
    "files": [
     "blender/lamps.py"
@@ -21613,6 +21631,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -24768,12 +24787,6 @@
    ],
    "kind": "derived"
   },
-  "fr_v_c": {
-   "files": [
-    "blender/ops_vehicles.py"
-   ],
-   "kind": "derived"
-  },
   "fr_v_dirt": {
    "files": [
     "blender/ops_vehicles.py",
@@ -24784,6 +24797,13 @@
   "fr_v_logo_size": {
    "files": [
     "blender/ops_truck_page.py",
+    "blender/ui_truck_page.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_name": {
+   "files": [
+    "blender/ops_vehicles.py",
     "blender/ui_truck_page.py"
    ],
    "kind": "derived"
@@ -25442,6 +25462,12 @@
    "kind": "derived"
   },
   "fr_wet_sand": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_way": {
    "files": [
     "blender/wading_machine.py"
    ],

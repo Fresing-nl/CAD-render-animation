@@ -201,6 +201,67 @@ def test_the_line_of_the_drive(film):
     assert deck == part(scene, "HIGH DECK") and not picked
 
 
+def test_the_whole_underside_of_a_pitched_deck(film):
+    """0933a's review: with the machine pitched, the four lowest corners were both ends of one edge, two of them on top."""
+    import bpy
+    from mathutils import Matrix
+
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    top, deck = got["machine"], part(scene, "HIGH DECK")
+    level = WM._underside(top, deck)
+    assert np.ptp(level[:, 0]) > 1 and np.ptp(level[:, 1]) > 1 and np.ptp(level[:, 2]) < 1e-4
+    was = top.matrix_world.copy()
+    try:
+        for a, axis in ((5, "X"), (-5, "Y"), (20, "Y")):
+            top.matrix_world = was @ Matrix.Rotation(np.radians(a), 4, axis)
+            bpy.context.view_layer.update()
+            P = WM._underside(top, deck)
+            assert np.abs(P[np.lexsort(P.round(3).T)] - level[np.lexsort(level.round(3).T)]).max() < 1e-3
+    finally:
+        top.matrix_world = was
+        bpy.context.view_layer.update()
+
+
+def test_another_ground_another_clearance(film):
+    """0933a's review: gravel, then mud – the line still said the gravel's metres."""
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    so = scene.fresing.soil
+    was = so.kind
+    try:
+        room = {}
+        for kind in ("GRAVEL", "MUD"):
+            so.kind = kind
+            room[kind] = WM.deep(scene, got["drive"])[0].room
+        assert abs(room["GRAVEL"] - room["MUD"] - 0.05) < 0.015, room
+    finally:
+        so.kind = was
+
+
+def test_a_link_keeps_its_own_wet_side(film):
+    """The mark of a track's link is asked in the link's own places as it runs round; what the nodes draw is what was read."""
+    import bpy
+
+    from fresing_render.blender import tracks, wading_machine as WM
+    scene, got, _f = film
+    links = [o for o in WM.parts_of(got["machine"]) if o.get(tracks.TAG)]
+    n = int(scene.frame_end - scene.frame_start + 1)
+    where = WM._links(scene, links, scene.frame_start, n)
+    assert len(where) == len(links) > 20
+    f = scene.frame_end - 7
+    scene.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in links[::9]:
+        e, c = o.evaluated_get(dg), where[o][0]
+        a, b = (np.array([v.co[:] for v in m.vertices]) for m in (o.data, e.data))
+        W, M = np.array(e.matrix_world), np.array(c.matrix_world) @ where[o][1][f - scene.frame_start]
+        assert np.abs((b @ W[:3, :3].T + W[:3, 3]) - (a @ M[:3, :3].T + M[:3, 3])).max() < 0.06    # (the ground under it: cm)
+        assert o.data.attributes.get("fr_wet_rest") is not None and WM.WAY in o
+    ways = [np.array(o[WM.WAY][:]) for o in links]
+    assert min(w[2] for w in ways) < -0.5 or max(np.ptp([w[i] for w in ways]) for i in range(3)) > 1.0
+
+
 def test_the_sea_bed_of_the_background_above_the_beach(film):
     """The Water level typed 2 m higher: the flat sea bed lies over the beach, the machine drives on it, and so does the line."""
     from fresing_render.blender import wading_machine as WM
