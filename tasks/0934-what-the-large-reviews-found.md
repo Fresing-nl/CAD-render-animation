@@ -39,6 +39,32 @@ The lead read the lines of the ones marked •; the others are the second AI's w
 From 0933b: **2** (97 % and 103 % on one page) · **3** (58 % stays after the wave height changed) · **4** (a slew step misses a no-go area) · **5** (the winch line says ± 0.05 m, the hooks move ± 0.4 m) · **8** (vessel motion on after Build) · **10** (an A-frame that reaches says "no chart") · both smaller points.
 **Done when** also: 200 random lifts with two cranes (ship and quay, one ship, two ships, every winch mode): panel, Check, sheet and the film's own movement give the same number to its last decimal, or the row says "out of date". A wrong number that reads green is the worst that can happen here.
 
+## Report 0936 (29 Dec 2026)
+
+**All findings happened on `main` of 28 Dec and are mended**; each has a test that failed before (`tests/test_two_cranes_agree_0936.py`).
+
+| Finding | Was | Now |
+| --- | --- | --- |
+| 2 | 97 % beside "103 % of its chart" on one page | the row "The load at sea" prints its own share and use (2.98 t, 103 %); one sentence on each sheet says that the curves, events, drawings and other checks are as on a still sea |
+| 3 | 58 % stayed after another wave height | the bars know all that decides them: waves, counterweight, outriggers, hook, file, load mass, contingency, slings, CoG, joints the lift leaves alone. 58 % becomes 108 %, red |
+| 4 | a slew step missed a no-go area | it starts where the steps before leave the joint (also lead motions, poses; not steps switched off), else where Build starts; the warning stays when the limits' warning shows too |
+| 5 | line ±0.05 m, film ±0.4 m | the numbers of this crane's own hook with the rope the winch really gives; "while the load hangs" when it waited before that |
+| 8 | vessel motion on after Build: old film stayed "up to date" | asks for Build again |
+| 10 | an A-frame that reaches: "no chart" | its capacity and use |
+| smaller | wave column 1.2 m named, 1.5 m read | the column that was read |
+| smaller | two motions of the hooks on one sheet | one, always with the load half way; panel, Check and sheet read the same sum |
+
+**200 random lifts** (`tests/two_cranes_agree.py`, seeds 20 – 23): 80 ship and quay, 80 one ship, 40 two ships, every winch mode (83 with a winch line held against the film); load, waves, winch numbers and slider at random. Panel, Check, sheet, share bars and the film's hooks (read from Blender's own places) agree: 0 differ. After Build something was changed in each (sea, winch, vessel motion): each film that no longer fits says "out of date". Compared to the last digit shown; the film's hook within half of it and the 0.5 mm of its keys. An earlier round found 3 mm (the line counted one moment before and one after the film): mended, then all 200 again. Seven of these lifts run in every full run.
+
+**Files outside the section's list:** `core/lifting_sea.py` (the words of the winch's line and two numbers it needs); guide, notes (`tasks/layout/0936.md`).
+
+**Open**
+- **Check and the sheet in a built film** read a crane's joints that the lift does not move at the frame shown (`lifting_multi.py`, not in this section). With a film that also moves such a joint, press them at the first frame. The share bars no longer do this.
+- For 0928: `winch_sea._work` has two new arguments (`mine`, `given`).
+- `test_deck_cranes_independent.py::test_undo_and_redo_at_every_step` cannot run on a chat machine (the real Blender there has no `manifold3d`); it runs on GitHub.
+
+**Runs:** one `[full run]` (52412536531), still going when this was written: two pieces stopped at their 15 minutes, neither from this change (one hung fetching the code, one passed its 1061 tests too late); they are run again when the rest is finished. **Opus · Medium** was right.
+
 # 0937 – What changed is seen
 
 **Files:** `blender/film_check.py`, `clash.py`, `route_help.py`, `queue.py`, `ground_cut_settings.py` (only what the queue compares), `ops_server.py`, `server/sender.py`, `server/parts.py`.
