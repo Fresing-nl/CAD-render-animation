@@ -5,6 +5,71 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.716 – 29 Dec 2026 – A crane lifts cables from a rack over a machine (0870d) · Two more ways to paint a truck (0905b) · Updates that end well (0944) · A scale model leaves out what it says (0953)
+
+### A crane lifts cables from a rack over a machine (task 0870d)
+
+- **6 Animation > + > Lift a cable over:** a crane takes a cable from its rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. When the hook lets go it is the machine's own cable: it goes into the ground when the machine drives off.
+- The first cable takes four clicks (cable, rack, hook, quadrant). **Next cable…** takes one click each. The app proposes the way, the heights and the times; you can change them.
+- The cable hangs from **two slings**, **one sling** or a **cable grip**, bends as a thick cable does and comes off the rack and over the rims by itself. On the rack it lies straight, its end closed with a cap, and slides off along the supports; in the air the loose end hangs and swings a little. Works with the app's own cranes and with yours from Lifting.
+- What cannot be is said in words: a crane that does not reach, a cable that bends too tight, two cables that cross, a machine that already moves, a cable that another step lifts.
+- It looks right; it is no calculation of forces.
+
+### Two more ways to paint a truck (task 0905b)
+
+- **Vehicles → Paint**: two new schemes. **Two halves, slanting line**: the front in one colour, the rear in another, with a slanting line between them. **Works: one colour, warning strip, worn**: a machine that has worked for years, with chipped paint and a black-and-yellow strip along its lower edge.
+- Behind the scenes: the first two train vehicles in full detail (an electric goods locomotive and a container wagon). You can choose them once trains are finished.
+
+### Updates that end well (task 0944)
+
+- **Update now** ends with the new version or with the one you had, never with something in between. Before it starts it
+  makes a safety copy; when there is no room for that on the disk, nothing is changed and the message says so. If another
+  version than the offered one comes out, the old one goes back, with its layout.
+- A new version that does not start on your PC is no longer reported as "Updated": the old one goes back and the message
+  says why.
+- An installer that hangs is stopped after 15 minutes and never blocks the next update.
+- Only one update runs at a time: a Fresing Render opened while one is being installed does not start a second.
+- When the new version's layout files cannot be written, the app says so instead of "Updated".
+- A second Fresing Render that is opened while the update waits for the first one is waited for too.
+- **Online access off** now also stops an update that was found before: **Update now** asks again when you press it, and
+  a download that is under way stops.
+- An update address set by your company that cannot be read stops the check with one line. The app never asks GitHub
+  instead.
+- The company guide says what "Check for updates at start-up" off leaves on, and names both places in the registry.
+
+### A scale model leaves out what it says (task 0953)
+
+- **File > Model for 3D printing…** now leaves out a cylinder, hose, drag chain or cable that is drawn as a sub-assembly
+  with all its parts. Before, only its name was left out: the tube and the rod were printed, fixed to the base, and the
+  arm could not move. The list has one line for each, with how many parts it has.
+- The files have no flat triangles any more, which some slicers want to repair, and the check of every written file now
+  looks for them, also in the gap test.
+- A joint whose parts are all hidden no longer gets a line in the list and on the picture sheet. A joint that is printed
+  stiff is no longer also said to be "made for 45° each way".
+
+## 0.2.715 – 29 Dec 2026 – Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (0930a) · Six fixes for parts and films (0939) · Restore and crane load charts (0946)
+
+### Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (task 0930a)
+
+- **Lifting gear** now counts the bottom padeyes on a spreader kept in the project or in your own library. With both padeyes of an SB-10 in use, the canvas refuses a third leg.
+- With **Distances** set to whole kilometres, the suggested sling lengths can now show six decimal places when it takes a millimetre to level the load. The app checks the lengths as written before offering them.
+
+### Six fixes for parts and films (task 0939)
+
+- **Save as STEP** with **Where it stands** keeps the size you see. A mirrored part or one scaled differently along its axes stops the export before anything is written.
+- Replace a pose and the time line shows how long the next move takes **At real speed**. If it cannot fit, the old pose stays.
+- **Describe the looks** uses the exact spelling of a part name, including accents. If two names could fit, it asks which one you mean before painting.
+- Drag the music and its bar shows only what will play, up to the end of the video.
+- Two **Follow** steps for the same part each say whether it moves during that step.
+- Drop a saved scene on the time line at the quay or on deck and the app tells you when the film keeps its original water settings.
+
+### Restore and crane load charts (task 0946)
+
+- **Restore** keeps a copy of your latest edits even if you have never saved the project. If the copy fails, your work stays open.
+- For an **A-frame**, Equipment points you to **Load per tilt**. A chart by radius can no longer remove the SAMPLE warning.
+- **Enter your chart…** keeps the hook block setting and wind limit for each matching set-up. Check them before replacing charts if the settings differ or a set-up is new.
+- The lifting guide shows how to work out line pull with two winches, which files you can place and how to put a crane on deck. It lists all the equipment kinds added in format 1.1.
+
 ## 0.2.714 – 29 Dec 2026 – Quicker joints and clicks on large models (task 0951)
 
 - **4 Motion** checks the parents of many selected parts in one pass when you make a joint or add parts to it. Picking another part and finding the centre of selected parts also take less work.

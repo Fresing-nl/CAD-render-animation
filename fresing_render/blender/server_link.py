@@ -289,7 +289,7 @@ def _many(owner) -> bool:
     return getattr(owner, "source", "") == "SEQUENCE" or bool(getattr(owner, "is_sequence", False))
 
 
-LONGER = {"GCODE", "DRIVE", "BED"}                # steps that can run past the length the film says before its Build
+LONGER = {"GCODE", "DRIVE", "BED", "CABLE_LIFT"}  # steps that can run past the length the film says before its Build
 FOR_EVER = 1_048_574                              # Blender's last frame
 
 
