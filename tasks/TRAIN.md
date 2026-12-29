@@ -12,6 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0987a · task/0987a-what-one-hands-out · d9fad9ca8a7bbaad019b948b624bbe91e92f1ab3 · run 52592519832 · queued 29 Dec 20:54
 task 0984b · task/0984b-milling-reading · aaae66764f803b28b1931fca10d252450b963c24 · run 52589429863 · queued 29 Dec 20:55
 task 0862c · claude/peaceful-keller-y7jjsh · 98bc3293d13526e27d80b1bc2eaadc1e0ad089b6 · run 52593185508 · queued 29 Dec 21:09
+task 0899a · claude/0899a-run · b542442ebc407741b4c52ae9642f981abc3ebb43 · run 52598005205 · no version · queued 29 Dec 21:24
 
 ## On the train
 
