@@ -17,3 +17,22 @@
 6. **0952 × 0937/0964 – the old folder can change while frames come across.** Use two folders `first/old_job1` and `second/new_job1`, both stamped A by `queue.keep_frames`. Put `render_farm.png(1)` and `png(2)` in the first as frames 1 and 2. Call `bring_frames` for job1 with first in dirs, second as out_dir, stamp A and range 1–2. In its first progress callback let the original project run `keep_frames` with stamp B on the old folder and write PNGs 9 and 10 there. The copy took **1 and 10 under stamp A**. `broken_frames` at 4 × 4 found no fault and the next A run kept both. `blender/queue.py:3415–3439` checks the source stamp once before the loop. I controlled the order through the callback.
 
 7. **0952 – damage in an old folder blocks a new render.** In the same example replace the old `fingerprint.txt` with one byte FF and request frames 1–3. Even with no third picture there, `bring_frames` raised `UnicodeDecodeError`. `blender/queue.py:3423–3429` only catches OS errors. The same read in `keep_frames` is at lines 3392–3396.
+
+## Checks and limits
+
+- **0937, 0944, 0945, 0952.** 103 server, update and queue tests passed with local sockets enabled. Six were left out. I used a local server with stand-in workers. In point 1 I verified the file arrived, not that anyone opened it.
+- **0938, 0939, 0951, 0957, 0962–0964.** 369 tests passed covering coupling, parent and child picks, the parts guide, STEP files, old lift rules, raised and lowered landing beds, deck movement, wash and four film restarts. Three more wire checks passed. Turning a joint axis or moving a load hook made the warning run again. A still scene reused it.
+- Blender 5.2.3 through Python on Linux CPU. Point 3 used real renders. Point 4 checked position at the render call and point 5 checked mesh flags. Point 6 used a controlled change between copies. I did not run two renderers against a network share, a Windows install, GPU tests or the full suite. Public fixtures only. No private equipment seen in the reviewed changes.
+- Second AI, Codex (GPT-6). The brief assigns GPT-6.3 Astra · High. Exact picker and effort unavailable. High suited the frame comparisons and file checks.
+
+## Fix rows
+
+| Title | Files | Size |
+| --- | --- | --- |
+| Send only earlier frames needed for this job and range | server/sender.py, core/queue_store.py | M |
+| Measure across the hole or refuse unequal scales | blender/parts_put.py | S |
+| Include the UV map selected for rendering in the film stamp | blender/film_stamp.py | S |
+| Warn when the drive in a queued view changes | blender/states.py, blender/queue.py | M |
+| Carry visibility keys onto replacement meshes | blender/vehicle_combos.py | M |
+| Recheck the old stamp and discard copies if it changed | blender/queue.py | M |
+| Skip unreadable old stamps and report damaged current ones | blender/queue.py | S |
