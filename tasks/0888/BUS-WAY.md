@@ -37,7 +37,7 @@ Read `tasks/0887/VAN-WAY.md` first (it all counts here too), then `BUS-API.md` (
 - `resample` closes a line unless told `False`.
 - Road lamps have places (R48: `lamps.places`): position lamps within 0.40 m of the side, indicators below 1.50 m – the second pair high up is allowed on a bus and left out of the test by its name (`turn_high`, `stop_high`). A lit sign is the kind `sign`.
 - Bays follow the doors: another door pattern gives other bays. Do not tune the picture of one length only; look at two.
-- An end takes 5 – 8 s at each level, so tests keep made shapes in one folder (`kept` in `tests/test_bus_frame.py`).
+- An end takes 5 – 8 s at each level, so tests keep made shapes in one folder (`kept` in `tests/test_bus_frame_d.py`).
 - What hangs on the side stays behind the front's joint (x < -0.5): the front goes back round the corner.
 
 ## Triangles (whole bus: 300,000 / 60,000 / 6,000 / 300)

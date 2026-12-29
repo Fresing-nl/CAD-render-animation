@@ -9,7 +9,8 @@
   "tests/test_auto_contacts.py": 0.6,
   "tests/test_auto_joints.py": 206.2,
   "tests/test_auto_joints_score.py": 32.3,
-  "tests/test_bus_frame.py": 227.0,
+  "tests/test_bus_frame.py": 100.0,
+  "tests/test_bus_frame_d.py": 200.0,
   "tests/test_bus_frame_b.py": 162.0,
   "tests/test_bus_note.py": 6.0,
   "tests/test_bus_pieces.py": 98.2,
@@ -1339,7 +1340,7 @@
   "tests/test_site_thor_loop_7.py": 190,
   "tests/test_site_thor_loop_8.py": 316.3,
   "tests/test_tour_clash_2.py": 305.2,
-  "tests/test_tour_clash_3.py": 241.5,
+  "tests/test_tour_clash_3.py": 400.0,
   "tests/test_tour_clash_4.py": 236.6,
   "tests/test_tour_clash_5.py": 425.0,
   "tests/test_tour_clash_6.py": 408.2,
@@ -7194,7 +7195,8 @@
   ],
   "tests/test_tour_clash_3.py": [
    167.6,
-   233.1
+   233.1,
+   400.0
   ],
   "tests/test_tour_clash_4.py": [
    167.6,
@@ -7821,7 +7823,10 @@
    0.2
   ],
   "tests/test_bus_frame.py": [
-   227.0
+   100.0
+  ],
+  "tests/test_bus_frame_d.py": [
+   200.0
   ],
   "tests/test_more_rows.py": [
    0.0
