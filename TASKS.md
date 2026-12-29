@@ -958,13 +958,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0965 | **A 3D print never deletes a file of yours** (0959) | worker | Opus · Medium | running (29 Dec, branch `claude/gracious-newton-zqdf1z`, from 0953's finished branch); queue after 0953; before 0949a, **used from 4 January** | tasks/0960-what-the-night-review-found.md |
 | 0966 | **Stop reaches the right render server** (0959) | second AI | GPT-6 | open – after 0945 is on `main` (same files) | tasks/0960-what-the-night-review-found.md |
 | 0967 | **Shuffle and Remove keep what moves** (0959) | second AI | GPT-6 | built, read by the lead: right; the run goes, then the lead queues – `task/0967-shuffle-keeps-what-moves` | tasks/0960-what-the-night-review-found.md |
-| 0968 | **Vehicle page: save over the right one, logos that travel, a drum that keeps turning** (0959) | worker | Opus · Medium | **running** (29 Dec, branch `claude/sweet-gates-jimogn`; from `claude/great-noether-tznltb` (0905b), queue after it) | tasks/0960-what-the-night-review-found.md |
 | 0969 | **Ships keep their ramps' and cranes' movement; ramps reach the quay** (0959) | worker | Opus · Medium | **running** (worker, 29 Dec); 0890f after it | tasks/0960-what-the-night-review-found.md |
 
 ## Done
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0968 | **Vehicle page: the right file, logos that travel, a drum that keeps turning** – Save over is off after Random; your logo goes along in the vehicle's file and becomes a brand kit at a colleague's; the water tank is offered only when it has room; a part keeps its keys, drivers and load through another paint or shape, and what cannot stay is said first; tasks/0960-what-the-night-review-found.md | train |
 | 0953 | **A scale model leaves out what it says it leaves out** – a cylinder, hose, chain or cable drawn as a sub-assembly goes with all its parts, so the arm's joint is free in the print; no flat triangles in the files, and the check sees them; hidden joints get no line and no row; tasks/0951-what-the-film-from-nothing-found.md | 0.2.716 |
 | 0946 | **Restore keeps your work; load charts keep their warning; the lifting guide** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.715 |
 | 0930a | **Mixed lifting sets** – the canvas counts the padeyes on project and library spreaders, and suggested sling lengths reach millimetre precision even in whole kilometres. tasks/0930-mixed-sets-the-last-four.md | 0.2.715 |
