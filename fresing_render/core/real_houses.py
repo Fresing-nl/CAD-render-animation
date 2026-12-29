@@ -258,7 +258,13 @@ def height_of(h: House) -> None:
         # Compare before rounding to centimetres so unit conversions keep their source.
         if mapped and not math.isclose(drawn, mapped):
             source = "guess"
-            why = f"The map gives {mapped:g} m. The building is drawn at {h.height:g} m to fit the wall and roof limits."
+            why = f"The map gives {mapped:g} m. The height drawn is {h.height:g} m."
+            if h.eaves == W.EAVES_RANGE[1]:
+                why += f" The walls reach {h.eaves:g} m, the most the tool builds."
+            elif h.eaves == W.EAVES_RANGE[0]:
+                why += f" The walls need at least {h.eaves:g} m."
+            else:
+                why += " The roof needs more room."
         facts(h.id, "height", f"{h.height:.1f} m", source, why, h.thing.id)
 
     h.told = []
