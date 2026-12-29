@@ -11,11 +11,13 @@ No new look, so no OK of the owner needed: `changes/<task>.md`, one green `[full
 | 1000c | What goes to a customer: the e-mail clip, the brochure picture | second AI · GPT-6.3 Astra · Medium | now |
 | 1000d | Size and room of a vehicle with its load | second AI · GPT-6.3 Astra · Medium | now |
 | 1000e | Transporter and Remove set, second lot | worker (0999b's chat) · Opus · High | after 0999b on `main` |
-| 1000f | CNC: the rotary table is no motor | second AI · GPT-6.3 Astra · Medium | after 0984b on `main` |
+| 1000f | CNC: the rotary table is no motor | second AI · GPT-6.3 Astra · Medium | **now, starts from 0984b's green branch** `task/0984b-milling-reading` |
 | 1000g | Model update: what moved and got a new name keeps its work, and it is quick | worker · Opus · High | after 0983 on `main` (same files) |
-| 1000h | A film that goes on: the UV map, two folders, damaged notes, restart | second AI · GPT-6.3 Astra · High | after 0971 on `main`, then 0987b in the same chat |
+| 1000h | A film that goes on: the UV map, two folders, damaged notes, restart | second AI · GPT-6.3 Astra · High | **now, starts from 0971's green branch** `task/0971-film-stamp-the-rest`; then 0987b in the same chat, on a branch of its own that starts from 1000h's |
 | 1000i | Five small sums | second AI · GPT-6.3 Astra · Medium | now |
 | 1000j | Print: one project never takes another's set, one answer a part | second AI · GPT-6.3 Astra · Medium | after 0990a on `main` (same files) |
+
+**"Starts from a green branch"** (lead, 29 Dec 23:5x): branch from `main`, merge that branch in first; is it on `main` by then, nothing to merge. Never push to it.
 
 **Points that went to tasks which have the files already:** 0998b **1** → **0990b** · 0998b **5**, 0998c **1**, 0996f's **first fault** (coupling accepts 20.4 t too much on the fifth wheel) → **0986** · 0996b (the hook that does not fit is missing on the PDF; "Shackles, gear" is green beside it) → **0999a**, point 4 · 0998b **4** → **0987b**. Each of these tasks reads its point as if it stood in its own section.
 

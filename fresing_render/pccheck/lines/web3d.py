@@ -223,7 +223,7 @@ def web3d_film(ctx):
     scene = ctx.fresh(CRANE_A)
     film_b.set_up_test(scene)
     out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Crane film.glb"), size=512, animation=True,
-                       film_captions=True, film_labels=True, film_cards=True, light="LIVE")
+                       film_captions=True, film_labels=True, film_cards=True, light="LIVE", hide_names=False)
     with open(out["html"], encoding="utf-8") as fh:
         st = env.page_settings(fh.read())
     films = st.get("films") or []
