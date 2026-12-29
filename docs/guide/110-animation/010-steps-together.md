@@ -3,7 +3,7 @@
 
 <img class="panel" src="img/steps_together_crop.png" alt="Starts With above, Lasts To the end">
 
-Each step has two choices beside its times, so you rarely type a time:
+Click a step in the list in **6 Animation**. **Starts** and **Lasts** are below that step’s own settings.
 
 - **Starts**: **After above** – when the step above it ends (a new step starts so); **With above** – together with
   the step above it, so the two play at the same time; **At a time** – at the time you type; **From state before** –

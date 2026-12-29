@@ -5,14 +5,14 @@
 
 An animation is a list of **steps** on a timeline. Steps that overlap in time play together.
 
-1. Make the joints and poses first (4 Motion), and a saved scene to start from (5 Scene & Render).
-2. Click **+** next to the animation list. Double-click its name to rename it.
+1. For a film of a machine moving, make its joints and poses in **4 Motion**. Add a camera in **5 Scene & Render**.
+   To start with a particular pose, camera and look together, make a **Saved scene** there.
+2. Open **6 Animation**. Click **+** beside the animation list near the top, then double-click the new name to rename it.
 3. **Start scene**: the saved scene at the first frame (the one made last is at the top of the list). **Frame rate**:
    25 fps is usual in Europe.
-   **Hold at end**: how many seconds the last picture stays.
+   **Hold at end (s)** adds a pause on the last picture.
 4. Add steps with **+** next to the list of steps and pick the kind of step. A new step starts **after the one
-   above** it, and moves along when that one gets longer (see **Steps that start together** below); type a time
-   in its grey **Start** and it starts then:
+   above** it, and moves along when that one gets longer. To start at your own time, type the seconds beside **Starts**.
 
     - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
       joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
@@ -53,4 +53,19 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
    stop, **Constant speed**, **Slow start**, **Slow stop**) and a **Label**. Untick a step to leave it
    out. The arrows change the order; the copy button copies a step (the copy starts when the original
    ends). A step for a joint that follows another joint is red: pick the joint it follows instead.
+
+6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
+   <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
+   when it kept a key you changed, or right after you changed one), and the **X** beside it takes the animation off
+   the model, so the joints can be moved by hand again. This clears changes made in the Graph Editor or Dope Sheet.
+   Keys you put on a joint with **I** are kept. Change a
+   step's **Starts**, **Lasts** or **Motion** while it is built and the line says **Built · changed – Build &
+   play**: the view, the clash check ("Check as built before your change") and the video estimate show the animation
+   as it was built until you build it again; an old **Time test** result goes (run it again). While an animation is
+   built, the keys set the joints: a joint's value in 4 Motion shows where the keys put it, and a value you drag
+   there is gone at the next frame – unless you key it ([Your own keys with I](#hand-keys)). Stop animation to move a
+   joint by hand without keys.
+7. **Fit camera to the whole motion** zooms the film's camera out so nothing leaves the picture: the camera you
+   look through, or the one its start scene or Camera steps start from (named in the **Video** box). In a workshop it says
+   so when the camera ends above the roof or inside or behind a wall (the picture would show the roof, not the machine).
 

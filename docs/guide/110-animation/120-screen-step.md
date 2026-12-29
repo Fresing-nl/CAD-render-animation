@@ -1,8 +1,8 @@
 <a id="screen-step"></a>
 ### Screen step: play, pause or switch off a screen
 
-A screen on your model (5 Scene & Render > Screens) can follow the film. **+** next to the steps > **Screen** adds a
-step that says what one screen does *from that moment on*. Pick the **Screen** and what it **Does**:
+Set up the screen and its video or picture in **5 Scene & Render > Screens** first. Then in **6 Animation**, click
+**+** beside **Steps** and choose **Screen**. Set its time beside **Starts**, then pick the **Screen** and what it **Does**.
 
 | Does | What the screen shows from this step on |
 | --- | --- |
