@@ -21,7 +21,7 @@ task 0870d · claude/youthful-wright-2bzrhs · 08b82c3d37fcab14fe3e3bd53a5f2c829
 
 ## On the train
 
-train 0.2.710 · train/0.2.710 · 15f3d452e051140445aab8e856c2561d1a078cd7 · tasks 0929 · started 29 Dec 03:07
+train 0.2.710 · train/0.2.710 · 15f3d452e051140445aab8e856c2561d1a078cd7 · tasks 0929 · started 29 Dec 03:07 · re-runs 1
 task 0929 · claude/trusting-fermat-wrunxx · b7e42f2f7a7c9be62322a7cb7afaafb3fb9d75ba · run 52411281376 · queued 29 Dec 02:40
 
 ## Left the train
