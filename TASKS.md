@@ -971,7 +971,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002b | **Read before it lands: the digging film once more, from nothing** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006c, d, 0879b | tasks/1002-read-before-it-lands.md |
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006a, b, 0986; none of the eight is held back | tasks/1002-read-before-it-lands.md |
 | 1003 | **One speed test turns good work red** (`test_stress_model_steady`: 0979, 0988, 0999b) | worker | Sonnet · Medium | **running** (29 Dec) | tasks/1003-a-steady-speed-test.md |
-| 1004 | **The merge train is stopped by its own size limit** (180 jobs, 178 allowed: every train with new tests goes red) | worker | Opus · High | **built, its full run goes** (52628152560, `claude/relaxed-johnson-klo27s`): 155 jobs instead of 180; claim path. The train itself goes on with half the tasks since 23:31 | tasks/1004-the-train-fits-again.md |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches) | second AI | GPT-6.2 Sol · Medium | **running (second AI)** | tasks/1005-the-guide-in-one-piece.md |
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006b | **Lanes, cabs, bogies: four small ones** (1002c 4 – 6) | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (29 Dec) | tasks/1006-what-the-night-of-29-dec-found.md |
@@ -1008,6 +1007,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1004 | **The merge train is stopped by its own size limit** (180 jobs, 178 allowed: every train with new tests goes red); tasks/1004-the-train-fits-again.md | no version |
 | 0987a | **What one hands out: 3D page, STL, instructions** (0977e); tasks/0982-what-the-large-reviews-found.md | 0.2.727 |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.727 |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
