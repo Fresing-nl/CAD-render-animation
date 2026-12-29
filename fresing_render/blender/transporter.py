@@ -393,10 +393,10 @@ def of(scene, ob):
     return next((it for it in items(scene) if it.top == root), None) if root is not None else None
 
 
-def loads(scene, item) -> list:
+def loads(scene, item, others=()) -> list:
     """The things it carries that still stand in the scene."""
     out = []
-    for q in item.loads:
+    for q in (q for it in (item, *others) for q in it.loads):
         try:
             if q.thing is not None and scene.objects.get(q.thing.name) == q.thing and q.thing not in out:
                 out.append(q.thing)
@@ -859,7 +859,9 @@ def bake(k, f_end: int) -> None:
             for r in got:
                 if r is not None:
                     _write(k, r, f_end)
-            L.carry(k, one, list(dict.fromkeys(ob for o in (one, *(r["item"] for r in along)) for ob in loads(scene, o))), steps, q, along, f_end, ground)
+            L.carry(k, one, loads(scene, one, [r["item"] for r in along]), steps, q, along, f_end, ground)
+
+
 def _one(k, item, beds, n, fps, ground, cast) -> dict:
     """One transporter through the whole film, by itself."""
     scene, root = k.scene, item.top
@@ -1130,6 +1132,8 @@ def carried_names() -> set:
 
 def after_clear(scene) -> None:
     """Stop, or Build's own clear: everything stands where it stood, the arms on the ground there."""
+    from . import transporter_load
+    transporter_load.forget(scene)
     back = [o for o in scene.objects if HOME in o]
     for ob in back:
         try:

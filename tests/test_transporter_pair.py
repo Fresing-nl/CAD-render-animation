@@ -379,10 +379,109 @@ def test_0961_resized_load(scene):
     panel = L.on_lines(scene, it)
     said = built(scene)
     assert panel["line"] == pytest.approx(53.3), (panel, said, first, scene.frame_end)
-    assert scene.frame_end > first and panel["line"] > panel["may"]
+    assert scene.frame_end > first and any("53.3" in w for w in said)
     animation.clear_keys(scene)
     it.load_t = 40
     box.scale.z = 8
     bpy.context.view_layer.update()
     assert L.on_lines(scene, it)["line"] == pytest.approx(16.2)
     assert built(scene) == [] and it.load_t == 40
+
+
+def test_0961_empty_rear_cannot_hide_overload(scene):
+    front, rear, box, *_ = pair(scene, loaded=False)
+    box.scale.x = .15
+    bpy.context.view_layer.update()
+    W.add_loads(scene, front, [box])
+    front.load_t = 200
+    W.go(scene, front, [W.line((0, 0), (-10, 0), reverse=True)])
+    said = built(scene)
+    scene.frame_set(scene.frame_end)
+    assert box.matrix_world.translation.x == pytest.approx(-10, abs=.01)
+    got = L.on_lines(scene, rear)
+    assert got["line"] == pytest.approx(56.2), (got, said)
+    assert got["name"] == "Front" and got["share"] > 1
+    assert any("Front" in w and "56.2" in w and "48.8" in w for w in said)
+
+
+def test_0961_same_beam_on_both_lists(scene):
+    front, rear, box, *_ = pair(scene)
+    W.add_loads(scene, rear, [box])
+    W.go(scene, front, [W.line((0, 0), (-10, 0), reverse=True)])
+    assert built(scene) == []
+    got = L.on_lines(scene, front)
+    assert got["load"] == pytest.approx(251.2), got
+    assert got["line"] == pytest.approx(37.6)
+
+
+def test_0961_two_hundred_loads_by_hand(scene):
+    front, rear, beam, *_ = pair(scene, loaded=False)
+    W.add_loads(scene, front, [beam])
+    rng = np.random.default_rng(961)
+    for i in range(200):
+        # Half stand on one bed (alternating ends), half span the pair.
+        span = i >= 100
+        x = rng.uniform(-7, -3) if span else -10 * (i % 2) + rng.uniform(-1, 1)
+        length = 16 if span else 2
+        beam.scale.x = length / 16
+        beam.location.x = x + 5 * beam.scale.x
+        front.load_t = rng.uniform(10, 450) if i % 3 else 0
+        bpy.context.view_layer.update()
+        weight = front.load_t or length * 2 * 7.85
+        back = weight * (-x / 10 if span else i % 2)
+        per_line = [(weight - back + 24.8) / 4, (back + 24.8) / 4]
+        got = L.on_lines(scene, front)
+        assert got["line"] == pytest.approx(max(per_line), abs=.001), (i, x, got)
+        assert got["name"] == ("Front" if per_line[0] > per_line[1] else "Rear")
+        assert got["load"] == pytest.approx(weight)
+
+
+def test_0961_take_counts_the_supports_even_after_set_down(scene):
+    front, rear, beam, *_ = pair(scene, high=1.3, loaded=False)
+    beam.location = (-2, 0, 1.5)
+    W.add_loads(scene, front, [beam])
+    front.load_t = 300
+    X.stands(scene, [(-6, 0), (-4, 0)], 1.5)
+    bpy.context.view_layer.update()
+    W.bed(scene, front, 1.6, "TAKE")
+    W.bed(scene, front, 1.3, "LEAVE")
+    said = built(scene)
+    got = L.on_lines(scene, rear)
+    assert got["name"] == "Rear" and got["line"] == pytest.approx(58.7)
+    assert any("Rear" in w and "58.7" in w for w in said), said
+
+
+def test_0961_lower_rated_bed_can_be_over_with_fewer_tonnes(scene):
+    front = T.add(scene, at=(0, 0, 0), name="Front", lines=4, height=1.5)
+    rear = T.add(scene, at=(-10, 0, 0), name="Rear", lines=4, height=1.5, type="light")
+    rear.with_ = front.name
+    for it in (front, rear):
+        it.top.location.x -= T.machine(it.top)[1].middle[0]
+    beam = X.mesh_object(scene, "Beam", [((-12.8, -1, 0), (3.2, 1, 1))], X._look("red", X.RED))
+    beam.location.z = 1.5
+    bpy.context.view_layer.update()
+    W.add_loads(scene, front, [beam])
+    front.load_t = 300
+    W.go(scene, front, [W.line((0, 0), (-10, 0), reverse=True)])
+    said = built(scene)
+    got = L.on_lines(scene, front)
+    assert got["name"] == "Front" and got["line"] == pytest.approx(45.2)
+    assert any("Rear" in w and "40.0" in w for w in said), (said, got)
+    assert "Rear" in L.line_text(got) and got["share"] > 1
+
+
+def test_0961_separate_piles_and_one_typed_total(scene):
+    front, rear, box, *_ = pair(scene, loaded=False)
+    box.scale.x = .125
+    red = X._look("red", X.RED)
+    other, top = [X.mesh_object(scene, name, [((-1, -1, 0), (1, 1, 1))], red) for name in ("Other", "Top")]
+    other.location, top.location = (-10, 0, 1.5), (-10, 0, 2.5)
+    bpy.context.view_layer.update()
+    W.add_loads(scene, front, [box, other, top])
+    W.add_loads(scene, rear, [other])
+    front.load_t = 270
+    W.go(scene, front, [W.line((0, 0), (-10, 0), reverse=True)])
+    said = built(scene)
+    got = L.on_lines(scene, front)
+    assert got["name"] == "Rear" and got["line"] == pytest.approx((180 + 24.8) / 4)
+    assert any("Rear" in w and "51.2" in w for w in said)

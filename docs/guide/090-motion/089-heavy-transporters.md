@@ -59,6 +59,8 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 2. Click the second one in the list and pick the first one under **Goes along with**.
 3. Give the first one the load and its steps. The second one needs none.
 
+- A load on one bed counts there alone. A load across both counts more on the bed nearer its middle.
+  Picking the same thing on both lists counts it once.
 - Ahead, the second one follows on the same way. Going back it leads, and the first one follows. Sideways and round a point they move as one.
 - The two keep their distance on the load, and both beds make one plane, so the load lies on both. It turns only when they turn.
 - On a ramp the load stays level as far as the stroke goes. When that is not enough, a Build and the panel say which line hangs, where, and by how
@@ -69,8 +71,11 @@ Click a dot of its path. In 4 Motion > **Drive along a path**, **How it goes** s
 
 - It drives at walking pace, slower with a load: about 1 km/h with all it can carry. A step's length is the time the way takes.
 - **Weight** is what the load weighs in all. At 0 it is estimated from the shapes and their materials (steel where nothing is set). Resize the load and
-  the estimate changes in the panel and on the next Build. A weight you type stays as entered. The panel shows
-  the tonnes on each line beside what a line may carry; "estimate" means the weight was not typed.
+  the estimate changes in the panel and on the next Build. A weight you type stays as entered. With several things on the beds,
+  the app divides a typed total in proportion to their estimated weights.
+- The panel names the transporter with the most tonnes per line, including its own weight. Before a pickup it uses
+  the beds’ starting positions. Build checks which beds actually carry each thing and warns for each bed over its
+  limit. The panel keeps the highest reading through the film, even after the load is set down.
 - Joints, hoses and cables on the load stay with it.
 - The tonnes in the panel are an estimate that looks right; this is no transport plan.
 - **Remove** (the minus beside the list) takes the transporter and its paths out of the scene. The load stays.

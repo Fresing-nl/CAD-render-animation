@@ -100,6 +100,7 @@ class Beds:
         self.q = [one, *two]
         self.long = max(float(np.hypot(q["bed"][0][0, 3] - one["bed"][0][0, 3], q["bed"][0][1, 3] - one["bed"][0][1, 3])) for q in self.q) + max(q["lay"].x1 - q["lay"].x0 for q in self.q)
         self._frames: dict = {}
+        self.pickups = []  # one map of load to supporting beds after each pickup, including the start
 
     def frame(self, which: tuple) -> np.ndarray:
         """(frames, 4, 4) where what lies on these beds is carried: one bed's own place; on several the line from the first one's middle to the last one's."""
@@ -203,12 +204,7 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
     B, fps = Beds(one, two), int(k.scene.render.fps)
     label = f"'{item.name}'"
     if not acts or acts[0][5] == "LEAVE":
-        first = {}
-        for i, t in enumerate(things):
-            which = tuple(j for j in range(len(B.q)) if abs(B.gaps(t, j, [0], np.eye(4))[0][0]) < .02)
-            if which and _drop(t, ground) > NEAR:
-                first[i] = (0, which, 0.0)
-        _attach(things, B, first)
+        _initial(things, B, ground)
     for f0, f1, height, _a, _b, act, name in beds:
         i0, i1 = min(f0, n) - 1, min(f1, n) - 1
         rows = np.arange(i0, min(i1 + fps, n - 1) + 1)
@@ -228,6 +224,10 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
             if g.min() < -INSIDE and g[0] > -.02:
                 k.warnings.append(f"'{name}': the bed comes {-1000 * g.min():.0f} mm into {_names([t.name])}, which it does not carry: " +
                                   ("lower it without a lean" if act == "LEAVE" else "keep it lower, or let the step take the load"))
+    group = [q["item"] for q in B.q]
+    _BUILT[_key(scene, item)] = B.pickups
+    got = _lines(scene, group, objs, B.pickups)
+    k.warnings.extend(got["warnings"])
     left = [t.name for t in things if not t.rode]
     if left and len(left) < len(things):
         one_ = len(left) == 1
@@ -241,6 +241,15 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
 def _names(names) -> str:
     some = [f"'{q}'" for q in names[:4]] + ([f"{len(names) - 4} more"] if len(names) > 4 else [])
     return some[0] if len(some) == 1 else ", ".join(some[:-1]) + " and " + some[-1]
+
+
+def _initial(things, B, ground) -> None:
+    first = {}
+    for i, t in enumerate(things):
+        which = tuple(j for j in range(len(B.q)) if abs(B.gaps(t, j, [0], np.eye(4))[0][0]) < .02)
+        if which and _drop(t, ground) > NEAR:
+            first[i] = (0, which, 0.0)
+    _attach(things, B, first)
 
 
 def _attach(things, B, first: dict) -> None:
@@ -273,6 +282,9 @@ def _attach(things, B, first: dict) -> None:
             t.on = (np.linalg.inv(F0) @ t.moved[c], which)
             t.moved[c:] = F[c:] @ t.on[0]
             t.rode = True
+            t.support = _split(B, which, c, _out((t.lo + t.hi) / 2, t.moved[c]))
+    if first:
+        B.pickups.append({t.ob.session_uid: t.support for t in things if t.on is not None})
 
 
 def _take(k, B, things, rows, last: int, height: float, name: str) -> None:
@@ -417,14 +429,118 @@ def weigh(scene, item) -> None:
         item.load_about = t
 
 
+# Only the fractions survive Build. No Blender references or saved project data.
+_BUILT: dict = {}
+
+
+def _key(scene, item):
+    return scene.session_uid, item.top.session_uid
+
+
+def forget(scene):
+    for key in list(_BUILT):
+        if key[0] == scene.session_uid:
+            del _BUILT[key]
+
+
+def _split(B, which, frame, middle):
+    """Fraction on each support at pickup, by the load's middle along the line of bed centres."""
+    def centre(i):
+        q = B.q[i]
+        return (q["bed"][frame] @ (*q["m"].middle, q["m"].drawn, 1.0))[:2]
+
+    # On a longer train use the two supports bracketing the middle.
+    if len(which) == 1:
+        return {B.q[which[0]]["item"].top.session_uid: 1.0}
+    order = sorted(which, key=lambda i: np.linalg.norm(centre(i) - centre(which[0])))
+    for i, j in zip(order, order[1:]):
+        a = centre(i)
+        d = centre(j) - a
+        u = float((middle[:2] - a) @ d) / max(float(d @ d), 1e-12)
+        if u <= 1:
+            return {B.q[i]["item"].top.session_uid: 1 - max(u, 0), B.q[j]["item"].top.session_uid: max(u, 0)}
+    return {B.q[order[-1]]["item"].top.session_uid: 1.0}
+
+
+def _lines(scene, group, objs, pickups):
+    """Worst line over the film. A typed total is divided in proportion to the loads' estimated weights."""
+    typed = max(float(it.load_t) for it in group)
+    riding = {uid for carried in pickups for uid in carried}
+    weights = {}
+    if not typed or len(riding) > 1:
+        weights = {ob.session_uid: shapes_weigh(scene, [ob]) for ob in objs if ob.session_uid in riding}
+    peak = {}
+    load = 0.0
+    for carried in pickups:
+        total = sum(weights.get(uid, 0) for uid in carried)
+        load = max(load, typed or total)
+        tonnes = {}
+        for uid, supports in carried.items():
+            t = weights.get(uid, 0)
+            if typed:
+                t = typed * t / total if total else typed / len(carried)
+            for bed, share in supports.items():
+                tonnes[bed] = tonnes.get(bed, 0) + share * t
+        for bed, t in tonnes.items():
+            peak[bed] = max(peak.get(bed, 0), t)
+
+    # The heaviest line and the one closest to its limit can be on different beds.
+    rows, share, warnings = [], 0.0, []
+    for it in group:
+        lay = T.machine(it.top)[0]
+        payload = peak.get(it.top.session_uid, 0)
+        share = max(share, payload / max(lay.count * lay.t.tonnes - lay.empty, 1.0))
+        line = (lay.empty + payload) / lay.count
+        row = dict(name=it.name, line=line, may=lay.t.tonnes, typed=typed > 0)
+        rows.append(row)
+        if line > lay.t.tonnes:
+            warnings.append(_reading(row))
+    return dict(max(rows, key=lambda r: r["line"]), load=load, share=share, warnings=warnings)
+
+
+def _reading(row):
+    over = row["line"] > row["may"]
+    return (f"{'Too much on ' if over else ''}'{row['name']}': {row['line']:.1f} t per line including its own weight"
+            f"{'' if row['typed'] else ' (estimate)'}. A line may carry {row['may']:.1f} t.")
+
+
+def line_text(got):
+    return " ".join(dict.fromkeys([_reading(got), *got["warnings"]]))
+
+
+def _preview(scene, group, objs):
+    """Use the same contact and pile test as Build for things already on the beds."""
+    from . import animation
+    beds = []
+    for it in group:
+        lay, m = T.machine(it.top)
+        body = T.part_of(it.top, "body")
+        if body is not None:
+            beds.append(dict(item=it, lay=lay, m=m, bed=np.array(body.matrix_world)[None]))
+    if not beds:
+        return []
+    B = Beds(beds[0], beds[1:])
+    things = [Thing(scene, ob) for ob in objs]
+    for t in things:
+        t.moved = np.eye(4)[None]
+    _initial(things, B, T._ground(scene))
+    a = animation.active(scene)
+    if not B.pickups and a and any(b.enabled and b.kind == "BED" and b.bed_of == group[0].name and b.bed_load == "TAKE" for b in a.blocks):
+        # Before the drive under a load, the pickup pose is not yet known.
+        which = tuple(range(len(beds)))
+        return [{t.ob.session_uid: _split(B, which, 0, (t.lo + t.hi) / 2) for t in things if t.solids}]
+    return B.pickups
+
+
 def on_lines(scene, item) -> dict:
-    """What a line carries: {"load": t, "typed": was the weight typed?, "line": t on each line with it, "may": t a line may carry, "share": 0 … of what they
-    may carry in all}. Two under one load share it."""
-    lead = T.get(scene, item.with_) or item
-    all_ = [lead, *(o for o in T.items(scene) if o != lead and o.with_ == lead.name)]
-    lays = [T.machine(T.top_of(scene, it))[0] for it in all_ if T.top_of(scene, it) is not None]
-    typed = max(float(it.load_t) for it in all_)
-    load = typed or sum(shapes_weigh(scene, T.loads(scene, it)) for it in all_)
-    lines, own = sum(q.count for q in lays), sum(q.empty for q in lays)
-    most = sum(max(q.count * q.t.tonnes - q.empty, 1.0) for q in lays)
-    return {"load": load, "typed": typed > 0, "line": (own + load) / max(lines, 1), "may": min((q.t.tonnes for q in lays), default=0.0), "share": load / max(most, 1.0)}
+    """Panel and drive planning. Use Build's actual pickups throughout playback, even after set-down."""
+    lead = T.get(scene, item.with_)
+    if T.top_of(scene, lead) is None:
+        lead = item
+    others = [o for o in T.items(scene) if o != lead and o.with_ == lead.name and T.top_of(scene, o) is not None]
+    group = [lead, *others]
+    objs = T.loads(scene, lead, others)
+    pickups = _BUILT.get(_key(scene, lead)) if scene.fresing.anim_baked else None
+    if pickups is None:
+        pickups = _preview(scene, group, objs) if objs else []
+    return _lines(scene, group, objs, pickups)
