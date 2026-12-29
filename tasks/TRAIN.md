@@ -9,14 +9,20 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0852m · claude/determined-knuth-3u878d · 01ab766407551cfd474496dbb2da2e029d6add2a · run 52391896300 · queued 28 Dec 23:43
-task 0842c · claude/bold-davinci-h6goqs · 0fa2336f61e9899b22d7f1810fd39302c7f7343a · run 52391502583 · queued 29 Dec 00:07
-task 0905b · claude/great-noether-tznltb · 784613c34abfa439f9d9115752709cc93af1a571 · run 52398676474 · queued 29 Dec 00:33
+task 0936 · claude/optimistic-thompson-6sr73f · d9b4937980be5fb53dd8798389bead4f7c3eb352 · run 52412536531 · queued 29 Dec 03:24
+task 0931 · claude/adoring-rubin-m9lv29 · 0181c50e0b1093064ba158f636765b2e76039b4e · run 52417232976 · queued 29 Dec 03:24
+task 0890b · claude/zen-fermi-65v24t · 3c6a3081b9301cd91b382967dbff9156b71e49b8 · run 52413581473 · queued 29 Dec 03:25
+task 0894b · claude/nice-galileo-5cy35a · e34f45fb684fd83114ce99d4900cd21a07469ef4 · run 52415878568 · queued 29 Dec 03:27
+task 0934 · claude/happy-goodall-l4baz2 · 048b1f182b2e5c703e805e138c3a218b66e515c0 · run 52415635853 · queued 29 Dec 03:31
+task 0905b · claude/great-noether-tznltb · 29285b9ccc6ff2b56b2cabad9f67441cc764e093 · run 52414855906 · queued 29 Dec 03:50
+
+## On the train
+
+train 0.2.710 · train/0.2.710 · 15f3d452e051140445aab8e856c2561d1a078cd7 · tasks 0929 · started 29 Dec 03:07
+task 0929 · claude/trusting-fermat-wrunxx · b7e42f2f7a7c9be62322a7cb7afaafb3fb9d75ba · run 52411281376 · queued 29 Dec 02:40
 
 ## Left the train
 
-- 27 Dec 23:55 train 0.2.696 (tasks 0859i, 0626b, 0857g) red in run 52181563635 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 1
-- 28 Dec 00:31 task 0859i sent back: train 0.2.696 (tasks 0859i) red in run 52184754498 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views) – fix, push, wait for green, queue again
 - 28 Dec 00:32 task 0884c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 00:32 task 0889c waits for the next train: a conflict with task(s) 0626b, 0857g in tools/colour_inventory.py, which are not on main yet
 - 28 Dec 01:03 train 0.2.696 (tasks 0626b, 0857g, 0656a) red in run 52189068281 (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target): looks like main or the test, not the tasks (realapp:pccheck:Exploded, realapp:pccheck:motion.exploded_views failed with task(s) 0859i on board too) – tasks 0626b, 0857g, 0656a wait again in front, at most 1 on the next train
@@ -45,3 +51,5 @@ task 0905b · claude/great-noether-tznltb · 784613c34abfa439f9d9115752709cc93af
 - 28 Dec 22:21 train 0.2.706 landed on main: tasks 0926 (f401886)
 - 28 Dec 23:18 train 0.2.707 landed on main: tasks 0859j (9a047ac)
 - 29 Dec 00:49 train 0.2.708 landed on main: tasks 0893a (ed13a9b)
+- 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
+- 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)
