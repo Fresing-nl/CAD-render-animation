@@ -3508,6 +3508,9 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
+SOIL = os.path.join(DATA, "test_soil.step")
+
+
 @line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "0.2.693", (F,),
       requires=("import.crane",),
       what="Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at "
@@ -3811,3 +3814,46 @@ def motion_ground_cut(ctx):
     _check(abs(again["open"] - got["open"]) < 0.01 and again["over"] == 0 and abs(again["deep"] - got["deep"]) < 0.01,
            "opened again, the project shows another cut")
     return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"
+
+
+@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, a cable lies on its bottom", "next", (F,),
+      what="A plain box on two tracks drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and "
+           "cuts a slot 4 m deep; its walls stand upright, the cable lies on its bottom; a jump shows what playing shows; "
+           "rendered small (processor, draft): judge the straight walls and the cable going in", order=937)
+def motion_slot(ctx):
+    import numpy as np
+
+    from ...blender import animation, cameras, render, slot_example, soil
+    from ...blender.tour_sets import slot as tour
+    scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = slot_example.set_up(scene, **slot_example.DRY)
+    ctx.metric("slot.set_up", time.time() - t0, "s")
+    t0 = time.time()
+    animation.bake(scene, got["animation"])
+    ctx.metric("slot.build", time.time() - t0, "s")
+    t0 = time.time()
+    r = slot_example.result(scene)
+    ctx.metric("slot.picture", 1000 * (time.time() - t0) / scene.frame_end, "ms")
+    wrong = tour.say(r)
+    _check(not wrong, wrong)
+
+    def ground():
+        f = soil.run_of(scene).sim.f
+        return {q: np.stack(t[:2]).copy() for q, t in f.tiles.items()}
+    want = ground()
+    scene.frame_set(scene.frame_start + 60)
+    scene.frame_set(scene.frame_end)
+    now = ground()
+    _check(want.keys() == now.keys() and all(np.array_equal(want[q], now[q]) for q in want), "after a jump the slot is another one")
+    cam = cameras.add_camera(scene, "FRONT", 28.0, "PC check deep slot")
+    slot_example.camera(scene, got, cam)
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "slot.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "slot", "The deep, narrow slot (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    return (f"slot {r['deep']:.1f} m deep and {r['wide']:.2f} m wide, the shoe {r['mouth'] * 100:.0f} cm over its bottom, "
+            f"{len(r['lies'])} places of the cable checked")

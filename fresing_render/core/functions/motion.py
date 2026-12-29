@@ -181,6 +181,9 @@ fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video')
    title="How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
    family="motion", panel="FRESING_PT_soil", prop="dust", guide="live-ground-look", tour=("soil_look",),
    pccheck=("motion.soil_look",), since="0.2.698")
+fn(id="motion.soil_slot", order=2329.88, task_ws=('animator', 'builder', 'video'), short="Deep slot",
+   title="A deep, narrow slot with standing walls, dug by a chain, a boom or a block; it falls shut behind it", family="motion",
+   panel="FRESING_PT_soil", prop="slot", guide="live-ground-slot", tour=("deep_slot",), pccheck=("motion.slot",), since="next")
 fn(id="motion.ground_cut", order=2329.9, task_ws=('animator', 'builder', 'video'), short="Ground cut", headline=True,
    title="Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
    family="motion", panel="FRESING_PT_ground_cut", prop="on", guide="look-into-the-ground", tour=("ground_cut",),
