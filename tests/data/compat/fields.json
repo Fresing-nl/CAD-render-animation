@@ -21559,6 +21559,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/clash.py",
     "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
@@ -25358,6 +25359,12 @@
    "kind": "derived"
   },
   "fr_wet_sand": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wet_way": {
    "files": [
     "blender/wading_machine.py"
    ],

@@ -6,7 +6,7 @@
   another height and another speed at every picture. So a leg stands in real waves, they run up against it, and a wake goes to
   and fro. What is drawn is the **difference** to the sea without the machine (``picture()["z"]``): 0 at the border, so the
   scene adds it to the waves it draws already and there is no seam.
-* ``wet_paths`` – how high the water came on a part and how that dries (three numbers and a direction per picture).
+* ``wet_paths`` – how far the water came on a part and how that dries (two numbers and a direction in the part, per picture).
 * ``how_deep`` – the deepest water on a way, the room left under a deck, where a wave first touches it.
 
 Looks right; it is no calculation of waves on a structure, of forces, stability or strength."""
@@ -106,6 +106,28 @@ class Waves:
         fast = np.hypot(u, v)
         less = np.where(fast > most, most / np.maximum(fast, 1e-9), 1.0) * np.clip((z - b - 0.03) / 0.3, 0.0, 1.0)
         return z, u * less, v * less
+
+
+    def highest(self, x, y, times, bed):
+        """(n,) how high the water comes over the still level at each of the points in all these moments."""
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        if self.atlas is None:                                    # (the open sea: ``_open``'s sum, all moments at once)
+            out = np.full(len(x), -np.inf)
+            rows = [r for r in self.sea.rows if 2.0 * math.pi / r[3] >= 1.0]
+            if not rows:
+                return np.zeros(len(x))
+            R = np.array([(r[0], r[1], r[2], r[3], r[4], r[5] if len(r) > 5 else math.sqrt(G * r[3])) for r in rows], float)
+            ot = np.asarray(times, float)[:, None] * (R[:, 5] if self.moving else 0.0)
+            S, C = -R[:, 0] * np.sin(ot), R[:, 0] * np.cos(ot)
+            for a in range(0, len(x), 2048):
+                e = slice(a, a + 2048)
+                p = R[:, 3, None] * (R[:, 1, None] * x[None, e] + R[:, 2, None] * y[None, e]) + R[:, 4, None]
+                out[e] = (C @ np.sin(p) + S @ np.cos(p)).max(0)
+            return out
+        out = np.full(len(x), -np.inf)
+        for t in times:
+            out = np.maximum(out, self.at(x, y, t, bed)[0])
+        return out
 
 
 # ------------------------------------------------------------------------------------------------------ the sea as a water
@@ -338,40 +360,99 @@ FILM = 150.0                     # s: … and what is left of the film of water 
 EDGE = 0.06                      # m above the water that is wet with it
 
 
+GROWS = 2.0                      # s: a part that went in turned round is wet all over after this time in the water
+NEAR = 0.9                       # its water line follows the water at once while it leans no further than this (cosine) from before
+
+
+def _cap(u, d, e, half):
+    """The highest ``u . x`` among the places x of a box (``half`` (m, 3), round its middle) with ``d . x <= e``; -1e9 where
+    there is none (m,)."""
+    x = np.where(u >= 0, half, -half)
+    top, over = (u * x).sum(1), (d * x).sum(1) - e
+    most = 2.0 * half * np.maximum(d * np.sign(np.where(u == 0, d, u)), 0.0)       # what each axis can take off ``d . x`` …
+    rate = np.abs(u) / np.maximum(np.abs(d), 1e-12)                              # … and what each metre of it costs
+    order = np.argsort(rate, axis=1)
+    over = np.maximum(over, 0.0)
+    for i in range(3):
+        k = order[:, i:i + 1]
+        take = np.minimum(over, np.take_along_axis(most, k, 1)[:, 0])
+        top, over = top - take * np.take_along_axis(rate, k, 1)[:, 0], over - take
+    return np.where(over > 1e-9, -1e9, top)
+
+
 def wet_paths(places, lo, hi, level, dt: float, dries: float = 1.0) -> tuple:
     """How wet parts are, picture by picture, all at once. ``places`` (n, p, 4, 4) their places (not a number: not there), ``lo``
     / ``hi`` (p, 3) their own boxes, ``level`` (n, p) the water's height at them (world; not a number: no water), ``dt`` = seconds
-    between pictures. Returns ``high`` (n, p) = wet up to here along the world's up, in the part's own metres from its origin
-    (``up . own place``, ``up`` of length 1), and ``film`` (n, p) 0 … 1 = how wet what is above the water still is.
-    ``dries`` = times as slow as usual. A part that never touched the water: ``film`` 0 all the way."""
+    between pictures. Returns ``high`` (n, p), ``way`` (n, p, 3) and ``film`` (n, p): wet is every place x of the part (its own
+    coordinates) with ``way . x <= high``, and ``film`` 0 … 1 = how wet it still is. The mark belongs to the part: out of the water
+    it turns with it (``way`` stays) and creeps back along itself. ``dries`` = times as slow as usual. A part that never touched
+    the water: ``film`` 0 all the way.
+
+    In the water the mark follows the water line. A part that goes in with another side down has two wet ends, which one line
+    cannot say: it gets wet all over within ``GROWS`` seconds (a wheel, a link that turns under water), then dries down to the
+    water it stands in."""
     M = np.asarray(places, float)
     n, m = M.shape[:2]
     lo, hi = np.asarray(lo, float), np.asarray(hi, float)
-    mid, half = 0.5 * (lo + hi), 0.5 * (hi - lo)
+    mid, half = 0.5 * (lo + hi), np.maximum(0.5 * (hi - lo), 1e-6)
     level = np.where(np.isfinite(level), level, -1e9)
     dries = max(float(dries), 1e-3)
     creep, fade = math.exp(-dt / (DRIES * dries)), math.exp(-dt / (FILM * dries))
-    high, film = np.zeros((n, m)), np.zeros((n, m))
-    share, wet = np.full(m, -1.05), np.zeros(m)              # the wet edge as a share of the part's height (-1 … 1), the film
+    high, way, film = np.zeros((n, m)), np.zeros((n, m, 3)), np.zeros((n, m))
+    way[..., 2] = 1.0
     ok = np.isfinite(M[:, :, :3]).all((2, 3))
+
+    def reach(d, half=half):
+        return np.maximum((np.abs(d) * half).sum(1), 1e-9)
+    d, e, wet = np.tile([0.0, 0.0, 1.0], (m, 1)), np.full(m, -np.inf), np.zeros(m)       # the mark (round the box's middle), the film
     for k in range(n):
-        up = M[k, :, 2, :3]                                  # d(world z) / d(own place)
-        size = np.maximum(np.linalg.norm(up, axis=1), 1e-9)
-        u = up / size[:, None]
-        reach = np.maximum((np.abs(u) * half).sum(1), 1e-9)
-        c = (u * mid).sum(1)
-        s = ((level[k] + EDGE - M[k, :, 2, 3]) / size - c) / reach
-        now = np.clip(s, -1.05, 1.05)
-        new_wet = np.where(s > -1.0, 1.0, wet * fade)
-        new = np.where(now >= share, now, now + (share - now) * creep)
         here = ok[k]
-        share, wet = np.where(here, new, share), np.where(here, new_wet, wet)
-        high[k] = np.where(here, c + share * reach, high[k - 1] if k else 0.0)
-        film[k] = wet
-    return high, film
+        row = np.where(here[:, None], M[k, :, 2, :3], [0.0, 0.0, 1.0])                 # d(world z) / d(own place)
+        size = np.maximum(np.linalg.norm(row, axis=1), 1e-9)
+        u = row / size[:, None]
+        r = reach(u)
+        t = (level[k] + EDGE - np.where(here, M[k, :, 2, 3], 0.0)) / size - (u * mid).sum(1)          # the water line now
+        t = np.clip(t, -1.05 * r, 1.05 * r)
+        touch = here & (t > -r)
+        # out of the water: the mark creeps back along itself
+        rd = reach(d)
+        old = np.maximum(e, -1.05 * rd)
+        dry = -1.05 * rd + (old + 1.05 * rd) * creep
+        d2, e2 = d.copy(), dry.copy()
+        # in it: at once the water's own line where that takes in what was wet; else …
+        new = touch & ((wet <= 0.05) | (_cap(u, d, dry, half) <= t + 1e-6))
+        d2[new], e2[new] = u[new], t[new]
+        lean = (d * u).sum(1)
+        k_ = np.flatnonzero(touch & ~new)
+        if len(k_):
+            uu, dd, tt, hh, oo = u[k_], d[k_], t[k_], half[k_], old[k_]
+            # … it turns towards the water's line while it dries down to it, and never lies under it
+            turns = lean[k_] > 0.0
+            q = np.where(turns[:, None], uu + (dd - uu) * creep, dd)
+            long = np.linalg.norm(q, axis=1)
+            q = q / long[:, None]
+            c = np.where(turns, (tt + (oo - tt) * creep) / long, oo)
+            rq = reach(q, hh)
+            need = np.where(turns, _cap(q, uu, tt, hh), 1.05 * rq)
+            slow = lean[k_] < NEAR
+            grown = np.where(slow, np.minimum(need, c + 2.1 * rq * dt / GROWS), need)
+            c = np.maximum(c, grown)
+            full = slow & (c >= rq * (1.0 - 1e-9))                      # wet all over: from here on along the water's own line
+            d2[k_] = np.where(full[:, None], uu, q)
+            e2[k_] = np.where(full, 1.05 * r[k_], c)
+        d, e = np.where(here[:, None], d2, d), np.where(here, e2, e)
+        wet = np.where(here, np.where(touch, 1.0, wet * fade), wet)
+        # (never wet yet: a line under it that goes with the water's)
+        never = here & (wet <= 0.0)
+        d[never], e[never] = u[never], -1.05 * r[never]
+        high[k], way[k], film[k] = np.where(np.isfinite(e), e, -1.05 * reach(d)) + (d * mid).sum(1), d, wet
+    return high, way, film
 
 
 # ------------------------------------------------------------------------------------------------------ how deep
+
+PLACES = 64                      # places of the way looked at in one go
+
 
 @dataclass
 class Deep:
@@ -406,43 +487,36 @@ def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: in
     D = np.asarray(deck, float)[:most]
     P = np.einsum("kij,dj->kdi", M[:, :3, :3], D) + M[:, None, :3, 3]
     out.room = float(P[..., 2].min() - waves.level)
-    # the places looked at: evenly along the way
-    want = np.linspace(0.0, way[-1], min(stops, len(M)))
-    ks = np.unique(np.searchsorted(way, want).clip(0, len(M) - 1))
-    Q = P[ks]
-    B = np.asarray(ground(Q[..., 0].ravel(), Q[..., 1].ravel()), float).reshape(Q.shape[:2])
-    wet = B < waves.level - 0.02
-    if not wet.any():
-        return out
+    B = np.asarray(ground(P[..., 0].ravel(), P[..., 1].ravel()), float).reshape(P.shape[:2])
     # what lies higher than any wave of this sea can come (all its rows at once, and as much again on the beach) is not asked
-    near = wet & (Q[..., 2] < waves.level + 2.0 * waves.most())
-    if not near.any():
+    near = (B < waves.level - 0.02) & (P[..., 2] < waves.level + 2.0 * waves.most())
+    times = np.arange(0.0, 60.0 * minutes, 0.45) if waves.moving else np.zeros(1)
+    if not near.any() or not len(times):
         return out
-    times = np.arange(0.0, 60.0 * minutes, 0.45) if waves.moving else [0.0]
 
-    def tops(Q, B, near):
-        x, y, b = Q[..., 0][near], Q[..., 1][near], B[near]
-        high = np.full(len(x), -np.inf)
-        for t in times:
-            high = np.maximum(high, waves.at(x, y, t, b)[0])
-        top = np.full(Q.shape[:2], -np.inf)
-        top[near] = high
-        return top
-    top = tops(Q, B, near)
-    out.crest = float(max(top.max(), 0.0))
-    hit = (top + waves.level >= Q[..., 2]).any(1)
-    if hit.any():
-        i = int(np.argmax(hit))
-        out.touch = float(way[ks[i]])
-        between = np.arange(ks[i - 1] + 1, ks[i]) if i else np.zeros(0, int)      # the first place exactly: between two stops
-        if len(between):
-            Q = P[between]
-            B = np.asarray(ground(Q[..., 0].ravel(), Q[..., 1].ravel()), float).reshape(Q.shape[:2])
-            near = B < waves.level - 0.02
-            if near.any():
-                hit = (tops(Q, B, near) + waves.level >= Q[..., 2]).any(1)
-                if hit.any():
-                    out.touch = float(way[between[int(np.argmax(hit))]])
+    def look(ks):
+        """The first of the places ``ks`` where a wave reaches the deck, or None."""
+        ks = ks[near[ks].any(1)]
+        if not len(ks):
+            return None
+        at = near[ks]
+        Q = P[ks]
+        high = waves.highest(Q[..., 0][at], Q[..., 1][at], times, B[ks][at])
+        out.crest = max(out.crest, float(high.max()))
+        hit = np.zeros(at.shape, bool)
+        hit[at] = high + waves.level >= Q[..., 2][at]
+        hit = np.flatnonzero(hit.any(1))
+        return int(ks[hit[0]]) if len(hit) else None
+    # a few places evenly along the way, then every one before the first that is reached: a short dip counts too
+    first = look(np.unique(np.searchsorted(way, np.linspace(0.0, way[-1], min(stops, len(M)))).clip(0, len(M) - 1)))
+    end = len(M) if first is None else first
+    for a in range(0, end, PLACES):
+        got = look(np.arange(a, min(a + PLACES, end)))
+        if got is not None:
+            first = got
+            break
+    if first is not None:
+        out.touch = float(way[first])
     return out
 
 
@@ -457,10 +531,10 @@ def deep_words(d: Deep, sea: str = "") -> str:
         text += f" · the deck goes {-d.room:.1f} m under water"
     else:
         text += f" · {d.room:.1f} m from the water to the deck"
-    if d.room <= 0 or d.minutes <= 0:
+    if d.minutes <= 0:
         return text
     if d.touch is not None:
         text += f" · a wave reaches the deck after {d.touch:.0f} m"
-    else:
+    elif d.room > 0:
         text += f" · no wave reaches it in {plural(max(round(d.minutes), 1), 'minute')}"
     return text
