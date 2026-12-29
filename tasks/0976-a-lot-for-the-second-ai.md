@@ -136,3 +136,4 @@ or divided by ones is unchanged. For one tyre the infinite gap still leaves the 
 
 Codex (GPT-6, exact variant and effort unavailable). The scope was manageable.
 Together with the nine original files, 205 tests passed in 16.46 s. One full run requested.
+GitHub full run [52583536116](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52583536116) passed on c4fc2bf. READY FOR THE LEAD: task/0978c-notice-joints.
