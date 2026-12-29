@@ -17,3 +17,22 @@
 5. **0961 – six boxes ride for the weight of one.** Start `tests/test_transporter_pair.py:434–448`. Before Build, give the steel box an Array modifier, count 6, relative offset (0, 0, 1.001). Reverse 20 m. The panel calculation gave 31.4 t, **14.05 t per line**, Build gave no warning and 857 frames. Clear keys, apply the modifier and repeat. Same 2 × 2 × 6.005 m stack, same destination, now 188.4 t, **53.3 t per line against 48.8**, warning and 1,859 frames. `ground_drag.py:212–215` marks the evaluated shape. `transporter_load.py:405–423` ignores that flag and weighs the original mesh.
 
 6. **0967 – Remove drops the load’s other parent.** Repeat the keyed mixer hold in `tests/test_vehicle_motion_kept.py` with Cargo already parented to an independent empty at X = 12 m, identity parent inverse. Keep the Child Of hold on the mixer and move it +7 m as in the test. Remove says “it stays where it was”. At frames 1 and 20 Cargo went from X = **15 and 17 m to 3 and 5 m**. The parent became Cargo stand. `vehicle_loads.py:94–104,127–145` replaces the existing parent with the hold offset alone.
+
+## Checks and limits
+
+- **0926, 0930a/b.** Before the bore edit, the built-in SB-10 and project copy gave identical forces on all four legs. Live and sheet both gave 26.57% for C4.
+- **0870d, 0935, 0948, 0972.** The short three-cable example with sliding guide gave 308 print parts. The print list named all three moving cables as omitted and kept the three separate rack pieces. 22 focused cable and ground tests passed, including thin obstacles, refused picks and all three gear choices.
+- **0928, 0961, 0967.** Swing checks included an active winch and another crane’s load. The tandem bar test compared both cranes at 202 slider positions. In a separate process the saved transporter example still warned at 58.7 t per line on Rear at frames 1, 463 and 926.
+- 241 distinct tests passed locally. The two wider runs were stopped after 46 and 154 passes (10 repeats). These included all 200 random mixed sets. The print run passed 29. No private equipment seen in the reviewed changes. Public fixtures only. No Windows, GPU, mouse clicks, full film render or validation of real equipment. I did not establish a panel-only route to the bore edit.
+- Second AI, Codex (GPT-6). The brief assigns GPT-6.3 Astra · High. Exact picker and effort unavailable. High suited the load comparisons.
+
+## Fix rows
+
+| Title | Files | Size |
+| --- | --- | --- |
+| Keep vehicles with animated shape keys | vehicle_loads.py, vehicle_sets.py | S |
+| Count the cable at each checked frame or mark its load unchecked | lifting_path.py, cable_lift.py, lifting_plan.py | M |
+| Use the displayed weight for the pair | transporter_load.py, ui_transporter.py | S |
+| Expire the hang when the hole or plate changes | lifting_rig.py | S |
+| Weigh the same geometry that rides on the bed | transporter_load.py, ground_drag.py | M |
+| Keep the existing parent when releasing a hold | vehicle_loads.py | M |
